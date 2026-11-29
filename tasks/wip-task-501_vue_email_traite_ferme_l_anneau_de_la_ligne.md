@@ -297,6 +297,15 @@ Analysé à api-mail `c15a45bf` (2026-11-29, SonarQube 9.9.8, projet `healthplat
 
 La baseline est la dernière analyse du serveur avant ce run (`459e5769`, task-498).
 
+## Lint log
+
+- Commande : `npx nx affected -t lint --base=origin/next --head=HEAD --parallel=3 --projects=tag:scope:mss`.
+- Arbre lu : `feature/nova-mss-weda-integration`, commit humain « Task 501 » (`9107e88f`) plus les 3 fichiers de la
+  reprise 1.
+- Résultat : **0 erreur**, 13 cibles réussies ; les avertissements sont préexistants et hors task.
+- Aucune itération de correction, aucun fichier modifié. Le vert de `/develop` (reprise 1 : `nx build weda2` vert,
+  mss-lib 2 332 tests verts) tient.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -381,4 +390,7 @@ Relecteur indépendant. Il a lu d'abord le diff de la reprise 1, puis vérifié 
 | /develop | ok | 16 min 27 s | 7 (1 min 20 s) | 17 (27 min 48 s) | — | api-mail 4B/12T, client-mobile 1B/3T, client-angular 2B/2T |
 | /review-code | ok | 5 min 42 s | — | — | — | — |
 | /sonar | ok | 12 min 20 s | 1 (56 s) | 5 (8 min 27 s) | 2 (56 s) | 1 itération(s), api-mail 1B/5T |
-| **Total cycle** | | **34 min 55 s** | **8 (2 min 17 s)** | **22 (36 min 16 s)** | **2 (56 s)** | |
+| /lint-angular | ok | 34 s | — | — | — | — |
+| **Total cycle** | | **35 min 30 s** | **8 (2 min 17 s)** | **22 (36 min 16 s)** | **2 (56 s)** | |
+
+Autres commandes mesurées : lint ×1 (14 s)
