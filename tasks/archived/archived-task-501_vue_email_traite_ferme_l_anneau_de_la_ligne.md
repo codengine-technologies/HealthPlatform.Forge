@@ -592,3 +592,15 @@ Relecteur indépendant. Il a lu d'abord le diff de la reprise 1, puis vérifié 
 | **Total cycle** | | **1 h 11 min** | **9 (2 min 30 s)** | **23 (36 min 58 s)** | **2 (56 s)** | |
 
 Autres commandes mesurées : lint ×2 (30 s)
+
+## Merged
+
+- 2026-11-29, après validation humaine (`/merge task-501 --i-tested`), squash-merge dans l'ordre api-mail puis mobile :
+  - api-mail : `a8f249c0` (PR #385 fermée) ;
+  - client-mobile : `2ddc16a7` (PR #140 fermée).
+- Label `awaiting-human-merge` retiré des deux PR. Branches `fix/task-501-vue-email-traite-ferme-l-anneau-de-la`
+  supprimées (distante et locale), clones revenus sur `develop`.
+- client-angular : géré par l'humain (TFS).
+- CI `develop` : api-mail https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/46310884176,
+  mobile https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/46310905530.
+- Staging : aucune branche `forge/staging-task-*` (task lancée hors `/forge`).
