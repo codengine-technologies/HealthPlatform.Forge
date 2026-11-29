@@ -312,6 +312,32 @@ Relecteur indépendant (sous-agent, code seul). Diffs : api-mail `origin/develop
 - S4 : sous « À traiter » ou « Pour moi », retirer une copie d'un autre dossier pose aussi sa pierre tombale de 90 s.
   C'est mineur : le comportement existait pour la copie désignée.
 
+### Passage 2 (revue anticipée) — APPROVED
+
+Relecteur indépendant. Il a lu d'abord le diff de la reprise 1, puis vérifié les constats du passage 1.
+
+- Approuvé à :
+  - api-mail `c15a45bf` ;
+  - client-mobile `ea7e31a4` ;
+  - client-angular `9107e88f` + arbre de travail (3 fichiers de la reprise, non commités).
+- B1, B2, B3 : corrigés, preuves rouges plausibles. S1 et S5 : corrigés.
+- Relecture des autres appelants de `HandleAsync` et `PublishAsync` (Button, Bulk, vue par étiquettes, Thread, Reply,
+  Forward, Move, gestes sur un document, Remettre à traiter, Annuler) et d'`applyHandling` (temps réel weda2) : aucune
+  régression. Une seule trace `MailMarkedHandled`, au nom de l'auteur réel (règle 14).
+- 4c : aucun impact pour api-mcp, client-mobile et client-angular.
+
+#### Suggestions (non bloquantes, pour une task de prévention)
+- Le dossier figure encore dans les journaux de `SseMailEventBroker` (Information) et de `FlagPropagationService`. Le
+  défaut existait avant la task. La convention « chemin-dans-les-journaux » en est à 3 occurrences : c'est le signal
+  qu'une task de prévention est à ouvrir.
+- Pas d'index sur `Mails.MessageId` : `GetKeysByMessageIdsAsync` parcourt la table une fois par geste, sans lecture de
+  plus qu'avant la task. À mesurer au banc (règle d'or 5).
+- Le geste Ranger publie ses copies sans les marquer lues, alors que les clients posent `isRead: true` dès qu'un message
+  est traité. Le défaut existait avant la task.
+
+#### Arbitrage humain (inchangé)
+- S2 : sur mobile, le premier temps du scénario (« Traité » sur la copie d'Envoyés) n'existe pas. Il est porté dans la PR.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-501 --sync` — ne pas éditer à la main)*
@@ -320,5 +346,5 @@ Relecteur indépendant (sous-agent, code seul). Diffs : api-mail `origin/develop
 |---|---|---|---|---|---|---|
 | /start | ok | 25 s | — | — | — | — |
 | /develop | ok | 16 min 27 s | 7 (1 min 20 s) | 17 (27 min 48 s) | — | api-mail 4B/12T, client-mobile 1B/3T, client-angular 2B/2T |
-| /review-code | changes | 8 min 23 s | — | — | — | reprise 1 |
-| **Total cycle** | | **25 min 15 s** | **7 (1 min 20 s)** | **17 (27 min 48 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 5 min 42 s | — | — | — | — |
+| **Total cycle** | | **22 min 34 s** | **7 (1 min 20 s)** | **17 (27 min 48 s)** | **0 (0.0 s)** | |
