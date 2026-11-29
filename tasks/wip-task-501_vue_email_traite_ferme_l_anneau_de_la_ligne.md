@@ -306,6 +306,11 @@ La baseline est la dernière analyse du serveur avant ce run (`459e5769`, task-4
 - Aucune itération de correction, aucun fichier modifié. Le vert de `/develop` (reprise 1 : `nx build weda2` vert,
   mss-lib 2 332 tests verts) tient.
 
+## Lint mobile log
+
+- `npm run lint` sur `fix/task-501-vue-email-traite-ferme-l-anneau-de-la` (`ea7e31a`) : **All files pass linting**.
+- Aucune itération, aucun commit. Le vert de `/develop` tient : build vert, 2 104 tests verts.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -391,6 +396,7 @@ Relecteur indépendant. Il a lu d'abord le diff de la reprise 1, puis vérifié 
 | /review-code | ok | 5 min 42 s | — | — | — | — |
 | /sonar | ok | 12 min 20 s | 1 (56 s) | 5 (8 min 27 s) | 2 (56 s) | 1 itération(s), api-mail 1B/5T |
 | /lint-angular | ok | 34 s | — | — | — | — |
-| **Total cycle** | | **35 min 30 s** | **8 (2 min 17 s)** | **22 (36 min 16 s)** | **2 (56 s)** | |
+| /lint-mobile | ok | 25 s | — | — | — | — |
+| **Total cycle** | | **35 min 55 s** | **8 (2 min 17 s)** | **22 (36 min 16 s)** | **2 (56 s)** | |
 
-Autres commandes mesurées : lint ×1 (14 s)
+Autres commandes mesurées : lint ×2 (30 s)
