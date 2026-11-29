@@ -2774,7 +2774,7 @@ la base suffisait à tout déchiffrer : le critère de DoD « chiffrés au repos
 - Le test d'intégration fait un appel sur un dossier au nom de patient et affirme que ce nom est absent du journal
   capturé, dont il a d'abord vérifié qu'il n'est pas vide.
 
-**Origine** : task-352, task-353, task-478. **Occurrences** : 2
+**Origine** : task-352, task-353, task-478, task-501. **Occurrences** : 3 (task-501, revue anticipée B3 : `NotifyMailHandlingChangedAsync` journalisait encore `folder=`, que la task étendait aux copies classées dans un dossier au nom de patient ; test `MailEnrichmentNotifierLogTests`.)
 
 ---
 

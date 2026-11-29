@@ -1063,3 +1063,22 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   une prémisse depuis une date servie applique la même lecture.
 - **Origine** : `/e2e` task-498 (E2E-RING-004 mobile, 2026-11-28), reprise 2 B-E1
 - **Occurrences** : 1
+
+### copies-d-un-message — Un état écrit par Message-ID se reporte sur toutes les copies affichées, et rien de plus
+- **Règle** : convention projet (état local des listes, invisible au lint)
+- **Repos** : client-angular (weda2), client-mobile
+- **Piège** (task-501, revue anticipée B1 et B2) : un message que la boîte s'adresse existe en Boîte de réception et dans
+  Envoyés, sous le même Message-ID. L'état de traitement s'écrit côté serveur pour le Message-ID.
+  - Ne corriger que la copie visée laissait la ligne de la Boîte de réception périmée : c'est le bug de recette.
+  - Le premier correctif posait aussi `isRead: true` sur toutes les copies, alors que le serveur ne marquait lue que
+    la copie visée : l'écran mentait au rechargement suivant.
+  - Les copies se cherchaient dans la liste, la recherche et le message ouvert. Aucun test ne plaçait une copie dans
+    la recherche : retirer cette source laissait tout vert.
+- **Consigne** :
+  - Un geste dont l'effet serveur porte sur le Message-ID met à jour **toutes** les copies affichées (`copiesOf`). Le
+    correctif local porte exactement ce que le serveur écrit pour chaque copie, ni plus ni moins. Si le serveur ne le
+    fait pas pour toutes, on change le serveur ou on restreint le correctif.
+  - Une fonction qui réunit plusieurs sources (liste, recherche, message ouvert) a un test par source, chacun prouvé
+    par la mutation qui retire cette source.
+- **Origine** : task-501 (/review --code, passage 1)
+- **Occurrences** : 1

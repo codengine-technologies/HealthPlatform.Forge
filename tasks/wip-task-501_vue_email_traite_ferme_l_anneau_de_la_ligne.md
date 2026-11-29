@@ -231,6 +231,39 @@ Lecture du code et de la base de recette au 2026-11-29 :
   - `front/e2e/mss-e2e/specs/functional.e2e.ts` : E2E-RING-006.
   - `front/e2e/mss-e2e/support/e2e-backend.ts` : `createThreadMessageWithCopyElsewhere`.
 
+### Reprise 1 après /review
+
+- **B1** — un écran qui marque lue une copie que le serveur laisse non lue.
+  - Correctif : « traité implique lu » couvre toutes les copies du Message-ID, sauf le geste Ranger, comme l'état.
+    `MailHandlingService.HandleAsync` marque lus les messages écrits et leurs autres copies (`MarkReadAsync` sur des
+    clés), puis publie le tout.
+  - Test : le test d'intégration lit la copie INBOX relue lue, et l'autre message resté non lu.
+  - Rouge avant le correctif : « traité implique lu : la copie reçue est lue ». Vert après.
+  - Les clients posaient déjà `isRead: true` sur les copies : ce n'est plus un mensonge, ils ne changent pas.
+- **B2** — weda2, recherche non couverte.
+  - Test : « « Traité » sur la copie d'Envoyés ferme sa copie listée dans les résultats de recherche ».
+  - Mutation : retirer `...this.search.mails()` de `copiesOf` fait rougir ce test (1 échec sur 19). Restauré, vert.
+- **B3** — dossier dans le journal. Correctif : `NotifyMailHandlingChangedAsync` ne journalise plus le dossier.
+  - Test : `MailEnrichmentNotifierLogTests` (dossier `Patients/DUPONT Jean`, journal capturé non vide).
+  - Rouge avant le correctif : « Assert.DoesNotContain() Failure: Sub-string found ». Vert après.
+- **S1** — les autres copies se lisent par leurs seules clés : `IMailHandlingRepository.GetKeysByMessageIdsAsync`, sans
+  état ni biologie. Une lecture par geste, qui sert aussi à B1.
+- **S5** — weda2 calculait les copies deux fois. `MailStateService.applyHandling` rend les copies qu'il a corrigées, et
+  `MailHandlingService.apply` les retire des listes sans recalcul.
+- Relecture de la reprise comme un correctif : les autres appelants de `PublishAsync` (« Remettre à traiter »,
+  « Annuler ») gardent la publication à toutes les copies, sans marquer lu. `MarkReadAsync` n'a pas d'autre appelant.
+  Le temps réel weda2 ignore le retour d'`applyHandling`. La suite complète d'api-mail est verte.
+- Prévention (règle d'or) : `conventions/angular.md` « copies-d-un-message » (B1, B2) ; `conventions/csharp.md`
+  « chemin-dans-les-journaux », Occurrences 3 (B3).
+- Validations :
+  - api-mail : build vert, suite complète 7 932 tests verts, 16 ignorés ; commit `c15a45bf`, poussé.
+  - client-angular : `nx test mss-lib` 2 332 tests verts, `nx build weda2` vert, non commité. Fichiers à reporter sur
+    TFS en plus du commit « Task 501 » : `mail-state.service.ts`, `mail-handling.service.ts`,
+    `mail-handling.service.spec.ts`.
+  - client-mobile : inchangé dans cette reprise, son vert de `/develop` tient.
+  - Vert marqué : api-mail, client-angular.
+- Étape suivante : `/review task-501 --code`.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -286,6 +319,6 @@ Relecteur indépendant (sous-agent, code seul). Diffs : api-mail `origin/develop
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 25 s | — | — | — | — |
-| /develop | ok | 1 h 32 min | 5 (50 s) | 9 (18 min 28 s) | — | api-mail 3B/5T, client-mobile 1B/3T, client-angular 1B/1T |
+| /develop | ok | 16 min 27 s | 7 (1 min 20 s) | 17 (27 min 48 s) | — | api-mail 4B/12T, client-mobile 1B/3T, client-angular 2B/2T |
 | /review-code | changes | 8 min 23 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 41 min** | **5 (50 s)** | **9 (18 min 28 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **25 min 15 s** | **7 (1 min 20 s)** | **17 (27 min 48 s)** | **0 (0.0 s)** | |
