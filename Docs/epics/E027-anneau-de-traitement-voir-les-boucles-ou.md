@@ -1,11 +1,11 @@
 # E027 — Anneau de traitement : voir les boucles ouvertes
 
-> **Statut** : 🟡 En cours — 2 features mergées (tasks 497, 500), 1 livrée en attente de validation (task-498) ; 1 au backlog (task-499).
+> **Statut** : 🟡 En cours — 3 features mergées (tasks 497, 498, 500), un correctif en attente de validation (task-501) ; 1 au backlog (task-499).
 > **Modèle** : task-driven
-> **Version** : 0.3
+> **Version** : 0.4
 > **Auteur** : PO forge (task-497)
 > **Audience** : PO, médecins, secrétaires médicales, direction, conformité
-> **Dernière mise à jour** : 2026-11-28
+> **Dernière mise à jour** : 2026-11-29
 > **Vue ingénierie** : [E027-Changelogs.md](E027-Changelogs.md)
 
 ---
@@ -78,9 +78,9 @@ il dessine ce que la boîte sait déjà (lu, traité, attribué, acquitté), pou
 
 | Fonctionnalité | Ce que le praticien peut faire | Tasks | Statut |
 |---|---|---|---|
-| L'anneau dans la liste et le détail | Voir, à la place de l'initiale de l'expéditeur, un anneau qui dit l'étape atteinte par chaque message à traiter : trois étapes pour un courrier (reçu, lu, traité), quatre pour un compte rendu de biologie à acquitter (reçu, pris connaissance, suite donnée, résolu). Lire au centre les initiales de la personne à qui le message est confié, sur fond plein quand c'est soi ; lire à droite « Non affecté », « Attente patient » ou « Attente confrère ». Reconnaître la gravité à la couleur, ambre pour une anomalie, rouge pour une valeur critique. Ouvrir le message et trouver l'anneau, les étapes datées et signées, et les boutons d'acquittement rangés par étape : dans la section « Traitement » du panneau latéral sur le web, en tête du message sur le mobile. Revenir à l'icône classique si on le préfère | task-497 | ✅ Livrée et mergée |
+| L'anneau dans la liste et le détail | Voir, à la place de l'initiale de l'expéditeur, un anneau qui dit l'étape atteinte par chaque message à traiter : trois étapes pour un courrier (reçu, lu, traité), quatre pour un compte rendu de biologie à acquitter (reçu, pris connaissance, suite donnée, résolu). Lire au centre les initiales de la personne à qui le message est confié, sur fond plein quand c'est soi ; lire à droite « Non affecté », « Attente patient » ou « Attente confrère ». Reconnaître la gravité à la couleur, ambre pour une anomalie, rouge pour une valeur critique. Ouvrir le message et trouver l'anneau, les étapes datées et signées, et les boutons d'acquittement rangés par étape : dans la section « Traitement » du panneau latéral sur le web, en tête du message sur le mobile. Revenir à l'icône classique si on le préfère | task-497, task-501 | ✅ Livrée et mergée |
 | Une ligne de liste allégée | Lire une ligne qui ne dit que l'utile : plus de « Non affecté » ni d'identifiant écrits, le nombre de messages d'une conversation en pastille grise sur l'anneau, la réponse envoyée en icône au bord de l'anneau, deux valeurs de biologie au plus puis « +N », une seule date, moins de puces redondantes | task-500 | ✅ Livrée et mergée |
-| Ancienneté et légende des anneaux | Voir depuis combien de temps une boucle est ouverte (« J+N », ou « H+N » pour une valeur critique) dès le premier seuil, et le compteur en fond plein avec « en retard » au dernier ; lire « Ouvert depuis N jours » dans le détail ; régler les seuils de la boîte, partagés par toutes les personnes qui y travaillent ; choisir les signes que l'on veut voir et le contraste renforcé ; ouvrir une légende qui dessine chaque état et cite les seuils en vigueur | task-498 | 🟡 Livrée, en attente de validation |
+| Ancienneté et légende des anneaux | Voir depuis combien de temps une boucle est ouverte (« J+N », ou « H+N » pour une valeur critique) dès le premier seuil, et le compteur en fond plein avec « en retard » au dernier ; lire « Ouvert depuis N jours » dans le détail ; régler les seuils de la boîte, partagés par toutes les personnes qui y travaillent ; choisir les signes que l'on veut voir et le contraste renforcé ; ouvrir une légende qui dessine chaque état et cite les seuils en vigueur | task-498 | ✅ Livrée et mergée |
 | Tableau de bord : boucles en retard et non affectées | Lire sur les tuiles du tableau de bord « dont N en retard » et le nombre de messages que personne n'a pris, puis ouvrir d'un geste la liste correspondante | task-499 | ⏳ À faire |
 
 ---
@@ -106,7 +106,7 @@ flowchart LR
     I -.-> J[Tableau de bord :<br/>en retard, non affectées]
 ```
 
-L'anneau est livré (task-497), l'ancienneté aussi (task-498, en attente de validation). Le trait vers le tableau de
+L'anneau est livré (task-497), l'ancienneté aussi (task-498). Le trait vers le tableau de
 bord est au backlog (task-499).
 
 ### Lire un anneau
@@ -160,6 +160,13 @@ commande l'anneau. « Traité », « Remettre à traiter » et « À traiter par
 
 Chaque geste remplit son segment par une courte transition. Un acquittement, même intermédiaire, met à jour l'anneau
 chez les autres personnes connectées à la boîte, sans rechargement, comme « Traité » et l'attribution (task-497).
+
+Un message peut exister en plusieurs copies : la réponse que la boîte s'est aussi adressée est à la fois dans la Boîte
+de réception et dans Envoyés. « Traité » et « Remettre à traiter » valent pour le message, donc pour toutes ses copies :
+la ligne de la Boîte de réception se ferme et se rouvre sans rechargement, chez la personne qui agit comme chez ses
+collègues, même quand le geste a été fait sur la copie d'Envoyés. Le message traité est lu dans toutes ses copies. Sur
+une conversation, « Vue email » ouvre le message de la ligne d'où la conversation a été ouverte, et non la dernière
+bulle du fil : « Traité » agit alors sur la ligne que voit le praticien (task-501).
 
 ### Préférence d'affichage
 
@@ -221,9 +228,10 @@ traitement » des Paramètres ; sur l'application mobile, l'entrée du même nom
 | L'état en clair ne nomme jamais le patient | Le texte de l'anneau décrit l'étape et la personne responsable, jamais le patient, son INS ni une valeur de biologie | ✅ Implémenté (task-497) |
 | L'anneau appartient à la boîte | Titulaire, délégataire et membre voient les mêmes anneaux, mis à jour en direct. Seul le fond plein des initiales dépend de la personne qui regarde. Une personne sans accès ouvert par l'opérateur ne voit rien | ✅ Implémenté (task-497) |
 | L'affichage est un choix personnel | Le choix entre anneau et icône classique appartient à la personne et n'est pas tracé | ✅ Implémenté (task-497) |
-| Les seuils d'ancienneté appartiennent à la boîte | Trois seuils par catégorie (valeur critique en heures, biologie et courrier en jours), réglables par toute personne active de la boîte ; chaque changement est tracé au nom de son auteur, avec les anciennes et les nouvelles valeurs | 🟡 Implémenté, en attente de validation (task-498) |
-| L'ancienneté part de l'ouverture de la boucle | Elle se compte en jours calendaires depuis l'arrivée du message, ou depuis « Remettre à traiter » s'il a été rouvert ; une boucle fermée ou hors suivi n'en affiche jamais | 🟡 Implémenté, en attente de validation (task-498) |
-| Les signes affichés sont un choix personnel | Chaque personne masque ou montre affectation, attente, gravité, ancienneté et animations, et choisit le contraste renforcé, sans effet pour ses collègues. Une anomalie à acquitter garde toujours son badge ⚠ | 🟡 Implémenté, en attente de validation (task-498) |
+| Les seuils d'ancienneté appartiennent à la boîte | Trois seuils par catégorie (valeur critique en heures, biologie et courrier en jours), réglables par toute personne active de la boîte ; chaque changement est tracé au nom de son auteur, avec les anciennes et les nouvelles valeurs | ✅ Implémenté (task-498) |
+| L'ancienneté part de l'ouverture de la boucle | Elle se compte en jours calendaires depuis l'arrivée du message, ou depuis « Remettre à traiter » s'il a été rouvert ; une boucle fermée ou hors suivi n'en affiche jamais | ✅ Implémenté (task-498) |
+| Les signes affichés sont un choix personnel | Chaque personne masque ou montre affectation, attente, gravité, ancienneté et animations, et choisit le contraste renforcé, sans effet pour ses collègues. Une anomalie à acquitter garde toujours son badge ⚠ | ✅ Implémenté (task-498) |
+| Un message en plusieurs copies a un seul état | Traiter, remettre à traiter ou lire un message vaut pour toutes ses copies (Boîte de réception et Envoyés) ; chaque ligne affichée suit le geste, en direct pour toute la boîte, et le geste reste tracé une seule fois au nom de son auteur | 🟡 Implémenté, en attente de validation (task-501) |
 | « En retard » veut dire la même chose partout | Le tableau de bord et la liste comptent les mêmes boucles en retard, selon les seuils de la boîte | ⏳ À faire (task-499) |
 
 ---
@@ -253,8 +261,8 @@ traitement » des Paramètres ; sur l'application mobile, l'entrée du même nom
 - [ ] Toutes les features du §4 sont livrées et validées par l'humain.
 - [x] Le praticien voit d'un regard où en est chaque message à traiter, à qui il est confié et s'il porte une anomalie
       de biologie (vérifié automatiquement sur l'application mobile et sur l'application web, task-497).
-- [ ] Le praticien voit depuis combien de temps chaque boucle est ouverte, et lesquelles sont en retard (task-498 :
-      livrée et vérifiée automatiquement sur les deux applications, en attente de validation humaine).
+- [x] Le praticien voit depuis combien de temps chaque boucle est ouverte, et lesquelles sont en retard (task-498 :
+      livrée, vérifiée automatiquement sur les deux applications et validée).
 - [ ] Le tableau de bord dit ce qui est en retard et ce que personne n'a pris, et y mène d'un geste (task-499).
 
 ---
@@ -286,16 +294,16 @@ traitement » des Paramètres ; sur l'application mobile, l'entrée du même nom
 
 ---
 
-## État de couverture (2026-11-28)
+## État de couverture (2026-11-29)
 
 | Feature | Statut | Couverture | Tasks contributives |
 |---|---|---|---|
-| L'anneau dans la liste et le détail | ✅ Livrée et mergée | 100 % sur l'application web et l'application mobile | task-497 |
-| Ancienneté et légende des anneaux | 🟡 Livrée, en attente de validation | 100 % sur l'application web et l'application mobile | task-498 |
+| L'anneau dans la liste et le détail | ✅ Livrée et mergée | 100 % sur l'application web et l'application mobile | task-497, task-501 |
+| Ancienneté et légende des anneaux | ✅ Livrée et mergée | 100 % sur l'application web et l'application mobile | ✅ Livrée et mergée |
 | Tableau de bord : boucles en retard et non affectées | ⏳ À faire | 0 % | task-499 |
 | Une ligne de liste allégée | ✅ Livrée et mergée | 100 % sur l'application web et l'application mobile | task-500 |
 
-**Couverture EPIC consolidée : 3 features livrées sur 4** (2 mergées, 1 en attente de validation) ; 1 au backlog.
+**Couverture EPIC consolidée : 3 features livrées sur 4**, toutes mergées ; un correctif de l'anneau en attente de validation (task-501) ; 1 au backlog.
 
 ---
 
@@ -323,6 +331,11 @@ traitement » des Paramètres ; sur l'application mobile, l'entrée du même nom
   jours » dans le détail. Les seuils, trois par catégorie, appartiennent à la boîte et se règlent dans les Paramètres.
   Chacun choisit les signes qu'il veut voir et peut renforcer le contraste ; une légende dessine chaque état avec
   l'anneau réel et cite les seuils en vigueur. Sur l'application web et sur l'application mobile (task-498).
+- **v0.4 — « Traité » ferme la ligne, quelle que soit la copie.** Un message présent en Boîte de réception et dans
+  Envoyés n'a qu'un état : traité, remis à traiter ou lu sur l'une de ses copies, il l'est sur toutes. La ligne suit
+  le geste sans rechargement, chez chacun. Sur une conversation, « Vue email » ouvre le message de la ligne, et non la
+  dernière bulle du fil. Correctif d'un défaut vu en recette sur l'application web, porté aussi sur l'application
+  mobile (task-501).
 
 ### Conformité réglementaire
 
@@ -333,6 +346,8 @@ traitement » des Paramètres ; sur l'application mobile, l'entrée du même nom
 - **v0.3 — Le réglage des seuils est tracé.** Changer les seuils de la boîte est un acte imputé à son auteur réel,
   délégataire compris, avec les anciennes et les nouvelles valeurs ; les choix d'affichage de chacun ne sont pas tracés
   (task-498).
+- **v0.4 — Un geste, une trace.** Mettre à jour les autres copies d'un message n'écrit aucun acte de plus : le geste
+  reste tracé une fois, au nom de la personne réelle, délégataire compris (task-501).
 
 ### Sécurité
 
@@ -340,6 +355,8 @@ traitement » des Paramètres ; sur l'application mobile, l'entrée du même nom
   envoyées aux autres personnes de la boîte ne portent ni nom de patient, ni INS, ni valeur de biologie (task-497).
 - **v0.3 — Les seuils ne s'ouvrent qu'aux personnes autorisées.** Lire ou changer les seuils exige l'accès ouvert par
   l'opérateur pour cette boîte ; la trace du changement ne porte que des nombres (task-498).
+- **v0.4 — Aucun dossier dans le journal.** La mise à jour en direct d'une copie classée dans un dossier au nom d'un
+  patient n'écrit pas ce nom dans les journaux du serveur (task-501).
 
 ### Technique / observabilité (sans impact utilisateur direct)
 
@@ -352,6 +369,10 @@ traitement » des Paramètres ; sur l'application mobile, l'entrée du même nom
   l'ancienneté se calcule sur le poste à partir de la date de référence et des seuils lus avec les réglages. Deux
   parcours automatiques vérifient le compteur, le retard, les seuils et la légende sur les deux applications ; ils ont
   attrapé, avant la mise en revue, un compteur faux d'un jour peu après minuit, aussitôt corrigé (task-498).
+- **v0.4 — Un parcours de plus pour un trou du filet.** Les parcours automatiques ne déposaient que des messages à une
+  seule copie. Un nouveau parcours dépose une réponse en deux copies et vérifie « Vue email » puis « Traité » sur les
+  deux applications. Il était rouge sur le défaut et il est vert sur le correctif. Retrouver les copies d'un message
+  coûte une lecture légère par geste (task-501).
 
 ---
 

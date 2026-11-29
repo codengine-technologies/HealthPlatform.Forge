@@ -4,15 +4,51 @@
 > **Vue produit** : [E027-anneau-de-traitement-voir-les-boucles-ou.md](E027-anneau-de-traitement-voir-les-boucles-ou.md)
 > **Conception** : [`Docs/specs/anneau-de-traitement/`](../specs/anneau-de-traitement/specification.md) (spécification,
 > maquettes variante D, revue de design — validées le 2026-11-27)
-> **Dernière mise à jour** : 2026-11-28
+> **Dernière mise à jour** : 2026-11-29
 
 ---
 
 ## Historique détaillé des changelogs
 
+### v0.4 — task-501 : « Vue email » et copies d'un message, « Traité » ferme la ligne (api-mail, client-mobile, weda2)
+
+- **État** : `done` — PRs en attente du merge humain (HAG). 1 reprise, sur la revue anticipée (B1 à B3).
+- **Origine** : bug de recette du 2026-11-29 (weda2). « Vue email » ouvrait la dernière bulle du fil (copie d'Envoyés
+  retenue par `ConversationService`), « Traité » visait cette copie, et l'écran comme le temps réel ne corrigeaient que
+  la copie visée. Décision humaine du 2026-11-29 : « Vue email » ouvre la ligne.
+- **PRs** : api-mail [#385](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/385), client-mobile
+  [#140](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/140) — label `awaiting-human-merge`, la
+  mobile après api-mail. client-angular en code-only, commité par l'humain sur `feature/nova-mss-weda-integration`
+  (« Task 501 » `9107e88f` et `3c8093c3`). Aucun changement de contrat ; `contract_impact.py check` : aucun impact.
+- **api-mail** (`c15a45bf`) : `MailHandlingService.HandleAsync` lit les autres copies des Message-ID écrits
+  (`IMailHandlingRepository.GetKeysByMessageIdsAsync`, clés seules, génération courante), les marque lues (hors geste
+  Ranger) et publie `MailHandlingChanged` pour elles ; `MarkToHandleAsync` et `UndoHandledAsync` publient aussi toutes
+  les copies. La réponse du geste et « Annuler » ne portent que les messages désignés ; une seule trace
+  `MailMarkedHandled`. `MailEnrichmentNotifier.NotifyMailHandlingChangedAsync` ne journalise plus le dossier.
+- **weda2** : `toEmailView()` ouvre `openedConversation()` d'abord ; `MailStateService.copiesOf` (liste, recherche,
+  message ouvert, Message-ID nu) et `applyHandling(…, messageId)` qui rend les copies corrigées ;
+  `MailHandlingService.apply` retire chaque copie d'une liste « À traiter » / « Pour moi ».
+- **client-mobile** (`ea7e31a4`) : `openEmailView()` ouvre la copie listée du Message-ID de la route, puis sa bulle,
+  puis le dernier message ; `MailStateService.copiesOf` et `applyHandling(…, messageId)`. Une copie d'Envoyés ne
+  propose pas « Traité » sur mobile : le premier temps du scénario est propre au web (arbitrage S2 porté dans les PRs).
+- **Tests** : intégration `FolderOperationsEndToEndTests.HandlingTheSentCopy_NotifiesTheInboxCopyToo_TracesTheDelegate_AndPuttingBackReopensBoth`
+  (délégataire, copie INBOX notifiée, lue et traitée, trace unique, autre Message-ID intact — rouge sur le code d'avant,
+  deux fois) ; `MailEnrichmentNotifierLogTests` (rouge) ; unitaires weda2 (6 + 1, dont la recherche prouvée par
+  mutation) et mobile (7). Suites : api-mail 7 932 verts (16 ignorés), mss-lib 2 332, mobile 2 104.
+- **e2e** : E2E-RING-006 v1 (mobile, angular), outil `message --create … --also-in <dossier>`. Rouge sur le code d'avant
+  (weda2 : ligne restée ouverte ; mobile : « Vue email » ouvrait `Sent/3`), vert après ; voies complètes vertes (mobile
+  88, angular 110 + 1 flaky E2E-SEARCH-004, 5ᵉ occurrence), parité verte.
+- **Sonar** : Quality Gate OK, new_coverage 96,1 %, 0 issue, KPIs projet inchangés (couverture 97,5 %, A/A/A).
+- **Prévention** : `conventions/e2e.md` (trou du filet : messages à copie unique), `conventions/angular.md`
+  (« copies-d-un-message »), `conventions/csharp.md` (« chemin-dans-les-journaux », occurrence 3). `maquettes.html`
+  remise en phase avec le livré (variante D, cernes et envois écartés).
+- **Limites connues (suggestions de revue)** : le dossier figure encore dans les journaux de `SseMailEventBroker` et
+  de `FlagPropagationService` ; pas d'index sur `Mails.MessageId` (à mesurer au banc) ; le geste Ranger publie ses
+  copies sans les marquer lues alors que les clients posent `isRead`. Défauts antérieurs à la task.
+
 ### v0.3 — task-498 : ancienneté, seuils de la boîte, préférences et légende (api-mail, dtos-mss, client-mobile, weda2)
 
-- **État** : `done` — PRs en attente du merge humain (HAG). 2 reprises (1 sur revue anticipée, 1 sur `/e2e` rouge).
+- **État** : `archived` — mergée (PRs #76, #384, #139). 2 reprises (1 sur revue anticipée, 1 sur `/e2e` rouge).
 - **PRs** : dtos-mss [#76](https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/76), api-mail
   [#384](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/384), client-mobile
   [#139](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/139) — label `awaiting-human-merge`.
@@ -210,15 +246,19 @@
 | client-mobile `core/utils/treatment-ring-aging.util.ts`, `core/utils/server-date.util.ts`, `mailbox-aging-thresholds.service.ts`, page `treatment-ring-legend` | ancienneté, lecture des dates serveur, seuils, légende mobile | task-498 |
 | weda2 `libs/mss/src/core/utils/mail-aging.util.ts`, `core/utils/server-date.util.ts`, `RingSettingsService`, section « Anneau de traitement » des Paramètres | ancienneté, lecture des dates serveur, seuils, légende web | task-498 |
 | `Api/Mail/e2e/scenarios.yml` E2E-RING-004, E2E-SETTINGS-006 | parcours de l'ancienneté et de la légende | task-498 |
+| `api-mail` `MailHandlingService.OtherCopiesAsync` / `HandleAsync`, `IMailHandlingRepository.GetKeysByMessageIdsAsync` | publication et lecture de toutes les copies d'un message | task-501 |
+| client-mobile `MailStateService.copiesOf`, `ConversationChatPage.openEmailView` ; weda2 `MailStateService.copiesOf`, `MailConversationComponent.toEmailView` | copies affichées, « Vue email » ouvre la ligne | task-501 |
+| `Api/Mail/e2e/scenarios.yml` E2E-RING-006, outil e2e `--also-in` | parcours d'un message en deux copies | task-501 |
 
 ---
 
-## Annexe B — Inventaire fonctionnel daté (2026-11-28)
+## Annexe B — Inventaire fonctionnel daté (2026-11-29)
 
-- Tasks de l'EPIC : 4 — 2 `archived` (497, 500), 1 `done` (498), 1 `todo` (499).
+- Tasks de l'EPIC : 5 — 3 `archived` (497, 498, 500), 1 `done` (501), 1 `todo` (499).
 - Scénarios e2e de l'EPIC au catalogue : 4 ajoutés (E2E-RING-001, E2E-RING-002, E2E-RING-003, E2E-SETTINGS-005) ;
   5 montés de version (E2E-ASSIGN-001 v3, E2E-BIO-001 v3, E2E-BIO-003 v2, E2E-BIO-007 v2, E2E-DETAIL-004 v2).
-- Ajoutés ensuite : E2E-RING-005 v1 et E2E-RING-003 v2 (task-500), E2E-RING-004 v1 et E2E-SETTINGS-006 v1 (task-498).
+- Ajoutés ensuite : E2E-RING-005 v1 et E2E-RING-003 v2 (task-500), E2E-RING-004 v1 et E2E-SETTINGS-006 v1 (task-498),
+  E2E-RING-006 v1 (task-501).
 - Prévu au backlog : E2E-DASH-002 (task-499).
 
 ---
@@ -228,6 +268,7 @@
 | Task | Contribution | État |
 |---|---|---|
 | task-497 | L'anneau dans la liste et le détail : étape d'acquittement servie sur la ligne sans requête de plus, historique daté dans le détail, évènement en direct pour tout acquittement, anneau et bloc du détail sur les deux clients, initiales dans l'anneau, « Non affecté » / « Attente patient » / « Attente confrère », boutons d'acquittement sous l'anneau (section « Traitement » du panneau latéral sur weda2), préférence anneau / icône classique | `archived` — mergée le 2026-11-27 (PRs #75, #382, #136) |
-| task-498 | Ancienneté : seuils par catégorie réglés au niveau de la boîte (changement tracé), compteur J+N / H+N calculé sur le poste, préférences d'affichage, contraste renforcé, légende ; dates servies sans fuseau lues en UTC | `done` (PRs #76, #384, #139) |
+| task-498 | Ancienneté : seuils par catégorie réglés au niveau de la boîte (changement tracé), compteur J+N / H+N calculé sur le poste, préférences d'affichage, contraste renforcé, légende ; dates servies sans fuseau lues en UTC | `archived` — mergée (PRs #76, #384, #139) |
 | task-499 | Tableau de bord : « dont N en retard » sur les tuiles existantes, tuile « Non affectées », listes filtrées servies par le serveur, après mesure sur une boîte de 10 000 messages | `todo` |
 | task-500 | Ligne de liste allégée : « Non affecté » et identifiant hors de la ligne (survol de l'anneau), compteur de conversation en pastille grise sur l'anneau, icône « répondu » au bord de l'anneau, 2 valeurs de biologie au plus, une seule date, moins de puces redondantes (weda2 et mobile) | `archived` — mergée le 2026-11-27 (PRs #383, #137 ; recette #138) |
+| task-501 | Correctif : « Vue email » ouvre la ligne de la conversation ; un geste de traitement vaut pour toutes les copies d'un message (Boîte de réception et Envoyés) — lecture, publication en direct et écran ; dossier hors du journal | `done` (PRs #385, #140) |

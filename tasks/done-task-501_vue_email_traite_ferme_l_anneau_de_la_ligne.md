@@ -588,6 +588,7 @@ Relecteur indépendant. Il a lu d'abord le diff de la reprise 1, puis vérifié 
 | /lint-mobile | ok | 25 s | — | — | — | — |
 | /e2e | ok | 31 min 13 s | — | — | — | e2e ×3 (29 min 47 s) |
 | /review | ok | 2 min 24 s | 1 (12 s) | 1 (41 s) | — | client-angular 1B/1T |
-| **Total cycle** | | **1 h 09 min** | **9 (2 min 30 s)** | **23 (36 min 58 s)** | **2 (56 s)** | |
+| /tech-writer | ok | 1 min 37 s | — | — | — | — |
+| **Total cycle** | | **1 h 11 min** | **9 (2 min 30 s)** | **23 (36 min 58 s)** | **2 (56 s)** | |
 
 Autres commandes mesurées : lint ×2 (30 s)
