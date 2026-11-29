@@ -548,6 +548,32 @@ Relecteur indépendant. Il a lu d'abord le diff de la reprise 1, puis vérifié 
 #### Arbitrage humain (inchangé)
 - S2 : sur mobile, le premier temps du scénario (« Traité » sur la copie d'Envoyés) n'existe pas. Il est porté dans la PR.
 
+
+### Validation finale — APPROVED
+
+- Build et tests :
+  - api-mail : vert de /sonar réutilisé (`c15a45bf`) ;
+  - client-mobile : vert de /develop réutilisé (`ea7e31a4`) ;
+  - client-angular : rejoué, car le HEAD a changé (`3c8093c3`, commit humain identique à l'arbre approuvé). mss-lib
+    2 332 tests verts, `nx build weda2` vert.
+- DoD : tests unitaires (weda2 et mobile), test d'intégration de la règle 1b, test en boîte partagée et scénario
+  E2E-RING-006 présents. Trou du filet consigné dans `conventions/e2e.md`. Fichiers client-angular listés et commités
+  par l'humain. L'écart S2 (mobile) est porté dans les PR.
+- 4b : `## E2E log` vert (mobile 88, angular 110 et 1 flaky), parité verte.
+- 4c : aucun impact pour api-mcp, client-mobile et client-angular.
+- Revue du diff depuis l'approbation : rien de nouveau (api-mail et mobile inchangés ; client-angular = commit de
+  l'arbre approuvé).
+- Branches à jour avec `origin/develop` : aucun merge nécessaire.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/385, label `awaiting-human-merge`.
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/140, label
+  `awaiting-human-merge`. À merger après api-mail (règle 11).
+- client-angular : code seul. L'humain a commité sur TFS, branche `feature/nova-mss-weda-integration` : « Task 501 »
+  `9107e88f` (version initiale) et `3c8093c3` (reprise 1 : `mail-state.service.ts`, `mail-handling.service.ts`,
+  `mail-handling.service.spec.ts`). Arbre propre, il reste la PR TFS à ouvrir.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-501 --sync` — ne pas éditer à la main)*
@@ -561,6 +587,7 @@ Relecteur indépendant. Il a lu d'abord le diff de la reprise 1, puis vérifié 
 | /lint-angular | ok | 34 s | — | — | — | — |
 | /lint-mobile | ok | 25 s | — | — | — | — |
 | /e2e | ok | 31 min 13 s | — | — | — | e2e ×3 (29 min 47 s) |
-| **Total cycle** | | **1 h 07 min** | **8 (2 min 17 s)** | **22 (36 min 16 s)** | **2 (56 s)** | |
+| /review | ok | 2 min 24 s | 1 (12 s) | 1 (41 s) | — | client-angular 1B/1T |
+| **Total cycle** | | **1 h 09 min** | **9 (2 min 30 s)** | **23 (36 min 58 s)** | **2 (56 s)** | |
 
 Autres commandes mesurées : lint ×2 (30 s)
