@@ -15,7 +15,7 @@
 Dans l'interface Flagsmith, chaque flag de la messagerie porte une **description en français** qui dit :
 
 - ce qu'il active ou désactive, en langage d'exploitant ;
-- où ça se voit : weda2, mobile, Blazor ou backend seul ;
+- où ça se voit : weda2, mobile, backend seul ;
 - son **repli de démarrage à froid** : ce que fait l'application quand Flagsmith n'a jamais répondu (« visible » pour
   les tuiles, « éteint » pour l'IA et Weda).
 
