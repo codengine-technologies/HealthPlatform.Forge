@@ -264,6 +264,39 @@ Lecture du code et de la base de recette au 2026-11-29 :
   - Vert marqué : api-mail, client-angular.
 - Étape suivante : `/review task-501 --code`.
 
+## Sonar log
+
+Analysé à api-mail `c15a45bf` (2026-11-29, SonarQube 9.9.8, projet `healthplatform-api-mail`), avec la propriété
+`sonar.login` (serveur < 10.0). Une analyse complète : begin, build Release, cinq suites avec couverture OpenCover, end.
+
+- Phase 1 (nouveau code) : ✓ Quality Gate OK, new_coverage = 96,1 % (lignes 98,3 %, branches 90,7 %).
+- Phase 1, issues : 0 sur le nouveau code (bugs, vulnérabilités, code smells) ; 0 hotspot à revoir.
+- Phase 1, tests ajoutés : 0 (cible de couverture du nouveau code atteinte).
+- Phase 2 (dette existante) : 0 itération sur 5, non jouée. Toutes les cibles du projet sont tenues : 0 bug, 0
+  vulnérabilité, maintenabilité A, couverture 97,5 % ≥ 95 %.
+- Aucun commit : HEAD inchangé (`c15a45bf`).
+- Build et tests (Release, couverture) :
+  - domain 388 ; application 4 397 ; infrastructure 749 ; api 1 399 ;
+  - integration 1 399, plus 16 ignorés ;
+  - 0 rouge.
+- Vert marqué par /sonar (`c15a45bf`).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 96,1 % | 96,1 % | 0 pt |
+| Bugs | 0 | 0 | 0 |
+| Vulnerabilities | 0 | 0 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 0 | 0 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
+| Duplication | 0,3 % | 0,3 % | 0 pt |
+| Reliability / Security / Maintainability | A/A/A | A/A/A | → |
+
+La baseline est la dernière analyse du serveur avant ce run (`459e5769`, task-498).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -347,4 +380,5 @@ Relecteur indépendant. Il a lu d'abord le diff de la reprise 1, puis vérifié 
 | /start | ok | 25 s | — | — | — | — |
 | /develop | ok | 16 min 27 s | 7 (1 min 20 s) | 17 (27 min 48 s) | — | api-mail 4B/12T, client-mobile 1B/3T, client-angular 2B/2T |
 | /review-code | ok | 5 min 42 s | — | — | — | — |
-| **Total cycle** | | **22 min 34 s** | **7 (1 min 20 s)** | **17 (27 min 48 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 12 min 20 s | 1 (56 s) | 5 (8 min 27 s) | 2 (56 s) | 1 itération(s), api-mail 1B/5T |
+| **Total cycle** | | **34 min 55 s** | **8 (2 min 17 s)** | **22 (36 min 16 s)** | **2 (56 s)** | |
