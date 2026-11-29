@@ -192,10 +192,10 @@
 <div class="bar">
   <h1>Anneau de traitement — maquettes</h1>
   <span class="seg" id="variantSeg" role="group" aria-label="Variante">
-    <button data-v="A">A · Demande littérale</button>
-    <button data-v="B">B · Le centre dit à qui</button>
-    <button data-v="C">C · Sobre</button>
-    <button data-v="D">D · Hybride issu de la revue</button>
+    <button data-v="A">A · Demande littérale (écartée)</button>
+    <button data-v="B">B · Le centre dit à qui (écartée)</button>
+    <button data-v="C">C · Sobre (écartée)</button>
+    <button data-v="D">D · Livrée</button>
     <button data-v="X">Actuel (sans anneau)</button>
   </span>
   <label><input type="checkbox" id="tTrack" checked> Piste des étapes restantes</label>
@@ -213,6 +213,7 @@
   <h2>Mode d'emploi</h2>
   <p class="lead">Maquettes statiques autonomes : aucune donnée réelle, noms fictifs. Le même composant <code>anneau()</code> dessine tous les écrans.
   Le sélecteur du bandeau redessine toute la page dans chaque variante, pour les comparer à données égales. Survoler un anneau affiche son état en clair (infobulle).</p>
+  <p class="lead"><b>La variante D est celle qui est livrée</b> (task-497, task-498, task-500), et la page s'ouvre sur elle. A, B et C sont les explorations écartées par la revue de design. On les garde pour mémoire : leurs cernes, leur pointe de sens et leur balle ne figurent pas dans l'application. Les messages envoyés et l'étape « patient vu » sont hors périmètre (E027 § 9) ; la variante D ne les dessine pas.</p>
   <div class="variant-note" id="variantNote"></div>
 </section>
 
@@ -272,8 +273,8 @@
 </section>
 
 <section class="sheet" id="dash">
-  <h2>4. Tuile du tableau de bord — « Boucles ouvertes »</h2>
-  <p class="lead">Une tuile de plus, à côté de « À traiter », « Pour moi » et « Bio à acquitter ». Chaque ligne ouvre la liste filtrée. La barre montre l'ancienneté des boucles du groupe ; elle n'utilise pas la couleur de gravité.</p>
+  <h2>4. Tableau de bord — boucles en retard et non affectées (task-499, à faire)</h2>
+  <p class="lead"><b>Décision (E027 § 9) : pas de tuile « Boucles ouvertes ».</b> Elle doublerait « À traiter », « Pour moi » et « Bio à acquitter ». C'est l'alternative de droite qui est retenue : les tuiles existantes s'enrichissent et une tuile « Non affectées » s'ajoute. La tuile ci-dessous reste pour mémoire. Proposition écartée : une tuile de plus, à côté de « À traiter », « Pour moi » et « Bio à acquitter ». Chaque ligne ouvre la liste filtrée. La barre montre l'ancienneté des boucles du groupe ; elle n'utilise pas la couleur de gravité.</p>
   <div class="two">
     <div class="dash" id="dashCard"></div>
     <div>
@@ -284,7 +285,7 @@
       <p>Les trois groupes se somment : 12 + 9 + 15 = 36. « Non affectées » et « Pour moi » recoupent ces groupes.</p>
       <p>Les envois sans réponse n'y figurent pas : ils dépendent d'un arbitrage (task-462 annulée le 21/11/2026).</p>
       <p>Le « ? » ouvre la légende (section 5).</p>
-      <h3>Alternative : enrichir les tuiles existantes</h3>
+      <h3>Retenu : enrichir les tuiles existantes</h3>
       <p>Pas de tuile « Boucles ouvertes ». Les trois tuiles d'aujourd'hui gagnent « dont N en retard », et une seule tuile s'ajoute.</p>
       <div class="tiles" id="dashAlt"></div>
     </div>
@@ -307,13 +308,12 @@
         <label><input type="checkbox" data-show="rings" checked> Ancienneté</label>
         <label><input type="checkbox" data-show="anim" checked> Animations</label>
       </fieldset>
-      <fieldset><legend>Seuils d'ancienneté (jours) — réglage de la boîte</legend>
+      <fieldset><legend>Seuils d'ancienneté — réglage de la boîte</legend>
         <div class="thr">
           <span></span><b>1er seuil</b><b>2e seuil</b><b>En retard</b>
           <span>Bio. critique (h)</span><input type="number" min="1" data-thr="crit0" value="4"><input type="number" min="1" data-thr="crit1" value="24"><input type="number" min="1" data-thr="crit2" value="72">
           <span>Biologie</span><input type="number" min="1" data-thr="bio0" value="1"><input type="number" min="1" data-thr="bio1" value="3"><input type="number" min="1" data-thr="bio2" value="7">
           <span>Courrier</span><input type="number" min="1" data-thr="std0" value="3"><input type="number" min="1" data-thr="std1" value="7"><input type="number" min="1" data-thr="std2" value="14">
-          <span>Envoyé</span><input type="number" min="1" data-thr="sent0" value="7"><input type="number" min="1" data-thr="sent1" value="14"><input type="number" min="1" data-thr="sent2" value="30">
         </div>
       </fieldset>
       <fieldset><legend>Accessibilité</legend>
@@ -394,6 +394,11 @@ function describe(s){
     else if (s.days!=null) parts.push(s.days===0 ? "Ouvert aujourd'hui." : 'Ouvert depuis ' + s.days + ' jour' + (s.days>1?'s':'') + (RICH(S.variant) ? (late(s)?' (' + late(s) + (late(s)>1?' cernes':' cerne') + ').':'.') : (late(s)===3?' — en retard.':'.')));
   }
   return parts.join(' ');
+}
+/* task-498 : « H+N » pour une valeur critique jusqu'à 72 heures, « J+N » au-delà et pour tout le reste. */
+function agingCounter(s){
+  if (s.sev===2 && s.hours!=null && s.hours<72) return 'H+' + s.hours;
+  return 'J+' + (s.days!=null ? s.days : Math.floor((s.hours||0)/24));
 }
 function late(s){
   if (s.closed || s.cat==='info') return 0;
@@ -514,12 +519,13 @@ function sideChips(s){
     return h;
   }
   if (V==='D'){
+    // Livré : les messages envoyés n'ont pas d'anneau ni de signe de suivi (E027 § 9).
+    if (s.cat==='sent') return h;
     if (S.show.sev && s.sev) h += `<span class="badge-ack ${s.sev===2?'c':'w'} ${s.sev===2?'solid':''}"${s.closed?' style="opacity:.5"':''}>⚠ ${s.n||1}</span>`;
     if (s.closed) return h;
-    if (s.fail) h += `<span class="chip txt strong">Non distribué</span>`;
-    else if (S.show.ball && s.turn==='ext') h += `<span class="chip txt">${s.extLabel||'Attente'}</span>`;
-    if (S.show.who && s.turn==='none') h += `<span class="chip txt dashed">Non affecté</span>`;
-    if (S.show.rings && late(s)) h += `<span class="chip txt ${late(s)===3?'strong':''}">${s.sev===2&&s.hours!=null?'H+'+s.hours:'J+'+s.days}</span>`;
+    if (S.show.ball && s.turn==='ext') h += `<span class="chip txt">${s.extLabel||'Attente'}</span>`;
+    // task-500 : « Non affecté » n'est plus écrit sur la ligne ; l'état en clair de l'anneau le dit.
+    if (S.show.rings && late(s)) h += `<span class="chip txt ${late(s)===3?'strong':''}">${agingCounter(s)}</span>`;
     return h;
   }
   if (V==='C'){
@@ -564,7 +570,8 @@ const ROWS = [
 ];
 
 function leftSlot(r, kind){
-  if (S.variant==='X' || S.mode==='classic') return kind==='mob' ? `<div class="mav">${r.from[0]}</div>` : `<div class="avatar">${r.from[0]}</div>`;
+  // Livré : un message envoyé garde l'initiale de l'expéditeur (Envoyés, Brouillons, Corbeille n'ont jamais d'anneau).
+  if (S.variant==='X' || S.mode==='classic' || (S.variant==='D' && r.s.cat==='sent')) return kind==='mob' ? `<div class="mav">${r.from[0]}</div>` : `<div class="avatar">${r.from[0]}</div>`;
   return anneau(r.s, PX[S.variant][kind]);
 }
 function renderLists(){
@@ -607,44 +614,52 @@ const BOARDS = [
    [{cat:'std',done:3,closed:true,replied:true},'Traité, réponse envoyée','Pointe de flèche sur le trait, en haut (recette du 28/11)'],
    [{cat:'std',done:2,turn:'me',days:1,replied:true},'Lu, réponse envoyée','La pointe ne ferme pas la boucle : elle dit seulement qu\'une réponse est partie'],
  ]],
- ['Biologie avec anomalie — segments alignés sur l\'acquittement existant (recommandé)', [
+ ['Biologie avec anomalie — segments alignés sur l\'acquittement existant (livré)', [
    [{cat:'bio',done:1,turn:'me',sev:1,days:0},'Reçu — anormal','À acquitter'],
    [{cat:'bio',done:1,turn:'me',sev:2,days:0},'Reçu — critique','Valeur critique (HH, LL, AA)'],
    [{cat:'bio',done:2,turn:'me',sev:1,days:1},'Pris connaissance','Suite à décider'],
    [{cat:'bio',done:3,turn:'ext',sev:1,days:2},'Rappel patient','En attente du patient'],
-   [{cat:'bio',done:3,turn:'ext',sev:2,days:8},'Convocation, J+8','3 cernes : en retard'],
+   [{cat:'bio',done:3,turn:'ext',sev:2,days:8,hours:192,extLabel:'Attente patient'},'Convocation, J+8','« J+8 » en fond plein : en retard (au-delà de 72 h)'],
    [{cat:'bio',done:4,closed:true,sev:1},'Résolu','Fermé'],
  ]],
- ['Biologie — segments de la demande : reçu → patient contacté → patient vu → traité', [
+ ['Biologie — segments de la demande : reçu → patient contacté → patient vu → traité (écarté, hors périmètre : « patient vu » est une donnée qui n\'existe pas)', [
    [{cat:'bioDemande',done:1,turn:'me',sev:1,days:0},'Reçu',''],
    [{cat:'bioDemande',done:2,turn:'ext',sev:1,days:1},'Patient contacté',''],
    [{cat:'bioDemande',done:3,turn:'me',sev:1,days:3},'Patient vu','Donnée absente aujourd\'hui'],
    [{cat:'bioDemande',done:4,closed:true,sev:1},'Traité',''],
  ]],
- ['Message envoyé — sens inverse : envoyé → distribué → lu → répondu', [
+ ['Message envoyé — sens inverse : envoyé → distribué → lu → répondu (écarté, hors périmètre : les envoyés n\'ont pas d\'anneau)', [
    [{cat:'sent',done:1,turn:'ext',days:0},'Envoyé',''],
    [{cat:'sent',done:2,turn:'ext',days:1},'Distribué','Rapport de distribution reçu'],
    [{cat:'sent',done:3,turn:'ext',days:3},'Lu','Accusé de lecture reçu'],
-   [{cat:'sent',done:3,turn:'ext',days:10},'Sans réponse, J+10','1 cerne (seuil 7 j)'],
+   [{cat:'sent',done:3,turn:'ext',days:10},'Sans réponse, J+10','Seuil propre aux envois (7 j), jamais réglé'],
    [{cat:'sent',done:1,turn:'ext',fail:true,days:0},'Non distribué','Échec de remise'],
    [{cat:'sent',done:4,closed:true},'Répondu ou clos','Fermé'],
  ]],
- ['Ancienneté (cernes) et hors suivi', [
-   [{cat:'std',done:2,turn:'me',late:0},'Dans les temps','Aucun cerne'],
-   [{cat:'std',done:2,turn:'me',late:1},'1er palier','1 cerne'],
-   [{cat:'std',done:2,turn:'me',late:2},'2e palier','2 cernes'],
-   [{cat:'std',done:2,turn:'me',late:3},'3e palier','3 cernes : en retard'],
+ ['Ancienneté (compteur J+N, seuils par défaut de la boîte) et hors suivi', [
+   [{cat:'std',done:2,turn:'me',days:2},'Courrier, 2 jours','Avant le 1er seuil (3 j) : rien ne s\'affiche'],
+   [{cat:'std',done:2,turn:'me',days:4},'Courrier, J+4','1er seuil passé (3 j)'],
+   [{cat:'std',done:2,turn:'me',days:8},'Courrier, J+8','2e seuil passé (7 j)'],
+   [{cat:'std',done:2,turn:'me',days:15},'Courrier, J+15','En retard (14 j) : compteur en fond plein'],
+   [{cat:'bio',done:1,turn:'me',sev:1,days:8},'Anomalie, J+8','En retard (7 j)'],
+   [{cat:'bio',done:1,turn:'me',sev:2,days:0,hours:6},'Valeur critique, H+6','Compte en heures jusqu\'à 72 h (1er seuil 4 h)'],
+   [{cat:'bio',done:1,turn:'me',sev:2,days:4,hours:96},'Valeur critique, J+4','En retard (72 h), puis compte en jours'],
    [{cat:'info'},'Pour info / accusé','Pas de boucle, hors compteurs'],
    [{cat:'info'},'Antérieur au suivi','Historique : pas de boucle'],
  ]],
 ];
 function renderBoards(){
   const V = S.variant==='X' ? 'D' : S.variant, px = PX[V];
-  document.getElementById('boards').innerHTML = BOARDS.map(([title, items]) => `
+  // En variante D (livrée), les planches écartées ne sont pas dessinées : l'application ne les connaît pas.
+  const boards = V==='D' ? BOARDS.filter(([title]) => !title.includes('(écarté')) : BOARDS;
+  // Hors A et B, l'ancienneté, l'attente et la gravité s'écrivent à droite de l'anneau : on les montre dessous.
+  const chips = s => RICH(V) ? '' : withV(V, () => sideChips(s));
+  document.getElementById('boards').innerHTML = boards.map(([title, items]) => `
     <h3>${title}</h3>
     <div class="grid states">${items.map(([s,l,d]) => `
-      <div class="state"><div class="big">${anneau(s,px.big,{variant:V})}</div><b>${l}</b><span class="d">${d}</span>
-      <div class="small">${anneau(s,px.web,{variant:V})}${anneau(s,px.mob,{variant:V})}</div></div>`).join('')}</div>`).join('');
+      <div class="state"><div class="big">${anneau(s,px.big,{variant:V})}</div>${chips(s)?`<div class="mchips" style="justify-content:center">${chips(s)}</div>`:''}<b>${l}</b><span class="d">${d}</span>
+      <div class="small">${anneau(s,px.web,{variant:V})}${anneau(s,px.mob,{variant:V})}</div></div>`).join('')}</div>`).join('')
+    + (V==='D' ? '<p class="cap">Écartés et non dessinés ici : les segments « patient vu » de la biologie et l\'anneau des messages envoyés (E027 § 9). Choisir A, B ou C pour les revoir.</p>' : '');
 }
 
 /* ---------- détail interactif ---------- */
@@ -722,7 +737,7 @@ function renderLegend(){
   const V = S.variant==='X' ? 'D' : S.variant, px = Math.max(PX[V].mob, 34), T = S.thr, rich = RICH(V);
   const row = (ic, b, t) => `<div class="lg"><div class="ic">${ic}</div><div><b>${b}</b><span>${t}</span></div></div>`;
   const lg = (states, b, t) => row(states.map(s=>anneau(s,px,{variant:V})).join(''), b, t);
-  const seuils = `Biologie critique : ${T.crit[0]} h, ${T.crit[1]} h, ${T.crit[2]} h. Biologie : ${T.bio[0]} j, ${T.bio[1]} j, ${T.bio[2]} j. Courrier : ${T.std[0]} j, ${T.std[1]} j, ${T.std[2]} j. Envoyé : ${T.sent[0]} j, ${T.sent[1]} j, ${T.sent[2]} j.`;
+  const seuils = `Biologie critique : ${T.crit[0]} h, ${T.crit[1]} h, ${T.crit[2]} h. Biologie : ${T.bio[0]} j, ${T.bio[1]} j, ${T.bio[2]} j. Courrier : ${T.std[0]} j, ${T.std[1]} j, ${T.std[2]} j.`;
   let h = `<div class="q">Où en est-on ?</div>` +
     lg([{cat:'std',done:1,turn:'me'},{cat:'std',done:2,turn:'me'}],'Un segment par étape franchie','Courrier : reçu, lu, traité. Les traits fins sont les étapes qui restent.') +
     lg([{cat:'bio',done:2,turn:'me',sev:1}],'Biologie avec anomalie : quatre étapes','Reçu, pris connaissance, suite donnée (rappel, convocation, adressage), résolu.') +
@@ -740,7 +755,7 @@ function renderLegend(){
   else if (V==='D') h +=
     lg([{cat:'std',done:2,turn:'me',assigned:true}],'À vous','Vos initiales sur fond plein, dans l\'anneau.') +
     lg([{cat:'std',done:2,turn:'peer',who:'CD'}],'À un collègue de la boîte','Ses initiales dans l\'anneau. Ici Cyril DELEGUE.') +
-    row('<span class="chip txt dashed">Non affecté</span>','À personne','Anneau vide et mention écrite. Affiché seulement si la boîte a plusieurs personnes.') +
+    lg([{cat:'std',done:2,turn:'none'}],'Non affecté','Anneau sans initiales : personne n\'est désigné. Dit seulement si la boîte a plusieurs personnes (dans l\'état en clair, plus écrit sur la ligne depuis task-500).') +
     row('<span class="chip txt">Attente patient</span>','À un tiers','Après « Rappel patient », « Convocation » ou « Adressage confrère ».');
   else h +=
     row('<span class="chip mine">VM</span>','À vous','Vos initiales sur fond plein.') +
@@ -749,7 +764,7 @@ function renderLegend(){
     row('<span class="chip txt">Attente patient</span>','À un tiers','Après « Rappel patient », « Convocation » ou « Adressage confrère ».');
   h += `<div class="q">Depuis combien de temps ?</div>`;
   if (rich) h += lg([{cat:'std',done:2,turn:'me',late:1},{cat:'std',done:2,turn:'me',late:2},{cat:'std',done:2,turn:'me',late:3}],'Les cernes', seuils + ' Trois cernes : en retard.');
-  else h += row('<span class="chip txt">J+4</span><span class="chip txt strong">J+15</span><span class="chip txt">H+15</span>','Le compteur', 'Il apparaît au premier seuil et passe en fond plein quand la boucle est en retard. ' + seuils);
+  else h += row('<span class="chip txt">J+4</span><span class="chip txt strong">J+15</span><span class="chip txt">H+15</span>','Le compteur', 'Il apparaît au premier seuil de la boîte et passe en fond plein quand la boucle est en retard. « H+N » compte les heures d\'une valeur critique jusqu\'à 72 h. ' + seuils);
   h += `<div class="q">Est-ce grave ?</div>`;
   if (V==='D') h += row(anneau({cat:'bio',done:1,turn:'me',sev:1},px,{variant:V}) + '<span class="badge-ack w">⚠ 2</span>' + anneau({cat:'bio',done:1,turn:'me',sev:2},px,{variant:V}) + '<span class="badge-ack c solid">⚠ 1</span>',
       'Anormal, critique','Couleur de l\'anneau et pastille : contour = anormal, pleine = critique. Le chiffre est le nombre de comptes rendus à acquitter.');
@@ -775,8 +790,8 @@ function renderAlts(){
      ['Pastille d\'initiales à droite', anneau({cat:'std',done:2,turn:'none'},32,{variant:'D'}) + '<span class="chip">CD</span>', 'L\'existant (task-457). Proposé par la revue, écarté : l\'information serait en double avec l\'anneau.'],
      ['Initiales dans l\'anneau, le reste écrit', anneau({cat:'std',done:2,turn:'peer',who:'CD'},32,{variant:'D'}) + anneau({cat:'std',done:2,turn:'me',assigned:true},32,{variant:'D'}) + '<span class="chip txt dashed">Non affecté</span><span class="chip txt">Attente patient</span>', 'Décision du product owner du 27/11/2026. La pastille d\'initiales disparaît de la ligne et du détail. Fond plein = moi.', true]]],
    ['L\'ancienneté', [
-     ['Cernes', duo({cat:'std',done:2,turn:'me',late:3},{variant:'B'}), 'La demande. Le retard « épaissit » l\'anneau, mais 2 et 3 cernes se confondent et débordent de la ligne.'],
-     ['Compteur J+N', anneau(s2,32,{variant:'D'}) + '<span class="chip txt">J+4</span><span class="chip txt strong">J+15</span>', 'Exact, lu sans apprentissage. Fond plein au dernier seuil.', true]]],
+     ['Cernes', duo({cat:'std',done:2,turn:'me',late:3},{variant:'B'}), 'La demande. Le retard « épaissit » l\'anneau, mais 2 et 3 cernes se confondent et débordent de la ligne. Écartée : l\'application ne la dessine pas.'],
+     ['Compteur J+N', anneau(s2,32,{variant:'D'}) + '<span class="chip txt">J+4</span><span class="chip txt strong">J+15</span>', 'Exact, lu sans apprentissage. Fond plein au dernier seuil. Livré (task-498).', true]]],
    ['La gravité', [
      ['Pastille rouge', duo({cat:'bio',done:1,turn:'me',sev:2},{variant:'A'}), 'La demande. Couleur seule : ne distingue pas anormal de critique.'],
      ['Couleur + triangle', duo({cat:'bio',done:1,turn:'me',sev:2},{variant:'B'}) , 'Forme en plus de la couleur. Le « ! » est illisible à 32 px.'],
@@ -824,7 +839,8 @@ function renderScenarios(){
     ${one('Ven. — rien n\'a bougé',{cat:'std',done:2,turn:'peer',who:'CD',whoName:'Cyril DELEGUE (délégataire)',days:3},'Premier seuil passé. Le médecin voit que sa délégation traîne.')}
     ${one('Ven. 9 h 30',{cat:'std',done:3,closed:true},'Cyril prend le rendez-vous et marque « Traité ».')}
    </div></div>
-  <div class="scn"><h3 style="margin-top:0">Scénario 3 — message envoyé, sans réponse depuis 10 jours</h3>
+  ${V==='D' ? `<div class="scn"><h3 style="margin-top:0">Scénarios 3 et 4 — messages envoyés, accusé de lecture</h3><p class="cap">Hors périmètre (E027 § 9) : un message envoyé n'ouvre pas de boucle, et la ligne garde l'initiale de l'expéditeur. L'accusé de lecture reçu est hors suivi (cercle en pointillé). Choisir A, B ou C pour revoir ces scénarios écartés.</p></div>` : `
+  <div class="scn"><h3 style="margin-top:0">Scénario 3 — message envoyé, sans réponse depuis 10 jours (écarté)</h3>
    <div class="strip">
     ${one('J0',{cat:'sent',done:1,turn:'ext',extLabel:'Attente réponse',extName:'de la réponse du Dr LEROY',days:0},'Demande d\'avis envoyée.')}
     ${one('J0 + 2 min',{cat:'sent',done:2,turn:'ext',extLabel:'Attente réponse',extName:'de la réponse du Dr LEROY',days:0},'Rapport de distribution reçu.')}
@@ -832,12 +848,12 @@ function renderScenarios(){
     ${one('J+10',{cat:'sent',done:3,turn:'ext',extLabel:'Attente réponse',extName:'de la réponse du Dr LEROY',days:10},'Toujours rien. Premier seuil passé (7 j).')}
     ${one('J+11',{cat:'sent',done:4,closed:true},'La réponse arrive, ou le médecin clôt.')}
    </div><p class="cap">Dépend de l'arbitrage sur les messages envoyés (décision 9). Aujourd'hui, les rapports ne sont lus qu'à l'ouverture d'une conversation.</p></div>
-  <div class="scn"><h3 style="margin-top:0">Scénario 4 — accusé de lecture</h3>
+  <div class="scn"><h3 style="margin-top:0">Scénario 4 — accusé de lecture (écarté)</h3>
    <div class="strip">
     ${one('Envoi',{cat:'sent',done:2,turn:'ext',days:0},'Le message envoyé, distribué.')}
     ${one('L\'accusé arrive',{cat:'sent',done:3,turn:'ext',days:0},'Il remplit le segment « lu » du message envoyé.')}
     ${one('Dans la Boîte de réception',{cat:'info'},'L\'accusé lui-même : pas de boucle, hors compteurs.')}
-   </div></div>`;
+   </div></div>`}`;
 }
 
 /* ---------- densité ---------- */
@@ -857,7 +873,7 @@ function renderDense(){
     else s = {cat:'sent',done:1+Math.floor(rnd()*3),turn:'ext',days:Math.floor(rnd()*20)};
     if (s.cat==='bio' && s.closed) s.done = 4;
     const unread = !s.closed && s.done===1;
-    const slot = (S.variant==='X'||S.mode==='classic') ? `<div class="avatar" style="width:24px;height:24px;font-size:11px${unread?';background:var(--primary)':''}">${names[i%8][0]}</div>` : anneau(s, (S.variant==='B'||S.variant==='D')?24:S.variant==='A'?20:16);
+    const slot = (S.variant==='X'||S.mode==='classic'||(S.variant==='D'&&s.cat==='sent')) ? `<div class="avatar" style="width:24px;height:24px;font-size:11px${unread?';background:var(--primary)':''}">${names[i%8][0]}</div>` : anneau(s, (S.variant==='B'||S.variant==='D')?24:S.variant==='A'?20:16);
     h += `<div class="drw ${unread?'unread':''}"><div class="slot">${slot}</div><span>${names[Math.floor(rnd()*8)]} — ${subj[Math.floor(rnd()*8)]}</span></div>`;
   }
   document.getElementById('denseGrid').innerHTML = h;
@@ -868,7 +884,7 @@ const NOTES = {
  A:'<b>Variante A — la demande, au plus près.</b> Anneau de 24 px. Arc en pointe, sens de rotation, balle au centre (à moi) ou dehors (tiers), cernes, couleur de gravité, pastille rouge d\'anomalie, initiales en pastille sur l\'anneau, pastille vide si non affecté. Jusqu\'à quatre satellites autour de l\'anneau.',
  B:'<b>Variante B — « le centre dit à qui ».</b> L\'anneau prend la place et la taille de l\'initiale de l\'expéditeur (32 px web, 40 px mobile). Le centre répond à « à qui le tour » : point plein = moi, initiales = un collègue, rond vide = personne, balle sortie de l\'anneau = un tiers. La gravité double la couleur d\'un triangle. Une coche ferme l\'anneau.',
  C:'<b>Variante C — sobre.</b> Petit anneau de 18 px : étapes et couleur de gravité seulement. Affectation, ancienneté (J+N) et anomalie restent en pastilles de texte, comme aujourd\'hui. Changement minimal.',
- D:'<b>Variante D — hybride issu de la revue contradictoire (recommandée).</b> L\'anneau garde la place et la taille de la variante B, mais ne dit plus que deux choses : l\'avancement et la gravité. Son centre porte une coche (fermé), une croix (non distribué) ou rien. Quand le message est « à traiter par » quelqu\'un, le centre porte ses initiales (fond plein si c\'est moi) et la pastille d\'initiales disparaît de la ligne et du détail. Le reste est écrit à droite : ⚠ n, « Non affecté », « Attente patient », J+N (H+N pour une valeur critique), « Non distribué ». Ni pointe, ni sens de rotation, ni balle, ni cernes.',
+ D:'<b>Variante D — livrée (task-497, task-498, task-500).</b> L\'anneau garde la place et la taille de la variante B, mais ne dit plus que deux choses : l\'avancement et la gravité. Son centre porte une coche (fermé) ou rien. Quand le message est « à traiter par » quelqu\'un, le centre porte ses initiales (fond plein si c\'est moi) et la pastille d\'initiales disparaît de la ligne et du détail. Le reste est écrit à droite : ⚠ n, « Attente patient » ou « Attente confrère », J+N (H+N pour une valeur critique jusqu\'à 72 h), en fond plein au dernier seuil. « Non affecté » ne s\'écrit plus sur la ligne (task-500) : l\'état en clair de l\'anneau le dit. Les messages envoyés n\'ont pas d\'anneau. Ni pointe, ni sens de rotation, ni balle, ni cernes. La pointe « répondu » sur le trait, le « (N) » après l\'objet et les segments adoucis à 80 % (recette du 28/11/2026) sont dans l\'application web ; l\'application mobile ne les a pas encore : elle garde l\'icône « répondu » dans une pastille et le nombre de messages dans une pastille grise sur l\'anneau (task-500).',
  X:'<b>Actuel.</b> L\'écran d\'aujourd\'hui, sans anneau : initiale de l\'expéditeur, pastille d\'initiales, badge d\'acquittement, pastille « Traité ». Sert de point de comparaison. Planche, détail et légende restent dessinés en variante D.'
 };
 function renderAll(){
