@@ -137,3 +137,97 @@ Lecture du code et de la base de recette au 2026-11-29 :
 - **Hébergement HDS** : oui — environnement HDS existant ; aucune donnée de santé nouvelle, les évènements ne portent
   que dossier, UID et état.
 - **AIPD / impact RGPD** : inchangée — aucun traitement nouveau.
+
+## Branches
+- `api-mail` (pushed) : fix/task-501-vue-email-traite-ferme-l-anneau-de-la — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/task-501-vue-email-traite-ferme-l-anneau-de-la
+- `client-mobile` (pushed) : fix/task-501-vue-email-traite-ferme-l-anneau-de-la — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/task-501-vue-email-traite-ferme-l-anneau-de-la
+- `client-angular` (code-only) : forge writes code on the branch currently checked out in `Client/Angular/` (au /start : `feature/nova-mss-weda-integration`, arbre propre) — humain gère branche, commit, push, PR TFS
+
+> Pré-flight 2026-11-29 : tous les repos automatisés sur `develop`. `host` (`Host/Modules`) et `interop` répondent
+> pour le plan de contrôle (`--show-prefix` non vide) : noté, non bloquant, aucun des deux n'est dans les Repos.
+
+## Develop log
+
+- Repos touchés : api-mail, client-mobile, client-angular (code seul, sans git).
+- DTO publiés : aucun changement de contrat. `contract_impact.py check` : aucun impact pour api-mcp, client-mobile et
+  client-angular (avertissements de lecture tolérante préexistants, sans effet).
+- Commits :
+  - api-mail : `9f349965` fix(handling) — publication à toutes les copies ; `99fbed30` test(e2e) — catalogue
+    E2E-RING-006 et option `--also-in` de l'outil e2e ; `5fff153b` test(e2e) — attendu précisé par client.
+  - client-mobile : `508b553` fix(mobile) — « Vue email » ouvre la ligne, un geste suit toutes les copies listées ;
+    `ea7e31a` test(mobile) — E2E-RING-006.
+- **Règle 1 (« Vue email » ouvre la ligne)** :
+  - weda2 : `mail-conversation.component.ts`, `toEmailView()` prend `state.openedConversation()` d'abord, puis la
+    dernière bulle en repli.
+  - mobile : `conversation-chat.page.ts`, `openEmailView()` cherche la copie listée du Message-ID de la route, puis sa
+    bulle, puis le dernier message du fil.
+- **Règle 2 (un geste met à jour toutes les copies)** :
+  - weda2 : `MailStateService.copiesOf` (liste, recherche, message ouvert ; Message-ID nu) et `applyHandling(…,
+    messageId?)`. `MailHandlingService.apply` passe le Message-ID du geste, et retire de « À traiter » / « Pour moi »
+    chaque copie.
+  - mobile : `MailStateService.copiesOf` (liste et message ouvert) et `applyHandling(…, messageId?)`, appelé avec le
+    Message-ID par `markHandled` et `markToHandle`. L'évènement temps réel retrouve le Message-ID dans la liste.
+- **Règle 3 (temps réel pour toute la boîte)** : `MailHandlingService.PublishAsync` publie aussi `MailHandlingChanged`
+  pour les autres copies des Message-ID touchés (`OtherCopiesAsync`, par `GetTargetsByMessageIdsAsync`). La réponse du
+  geste et « Annuler » ne portent que les messages désignés. Le geste reste tracé une fois.
+- **Preuves rouges** :
+  - Intégration api-mail (règle 1b) :
+    `FolderOperationsEndToEndTests.HandlingTheSentCopy_NotifiesTheInboxCopyToo_TracesTheDelegate_AndPuttingBackReopensBoth`.
+    Vraie pile HTTP, PostgreSQL et Dovecot ; seul le relais temps réel est un substitut. Rouge sur le code d'avant :
+    `Expected NotifyMailHandlingChangedAsync(…, "INBOX", 1, …)`, `Received 1 non-matching call (…"Sent"…)`. Vert après.
+    Couvre « Traité » et « Remettre à traiter » sur la copie d'Envoyés, l'absence d'évènement pour un autre Message-ID,
+    et la trace unique au nom de la délégataire (boîte partagée, règle 14).
+  - weda2, unitaires : `mail-handling.service.spec.ts` « un message en plusieurs copies (task-501) » (5 tests) et
+    `mail-conversation.component.spec.ts` (« Vue email » ouvre la ligne ; repli). Rouges sur le code d'avant : 6 échecs
+    sur les assertions prévues, le repli restant vert. Verts après (129/129 sur les specs ciblées).
+  - mobile, unitaires : `mail-handling.service.spec.ts` « a message in several copies (task-501) » (4 tests) et
+    `conversation-chat.page.spec.ts` (3 tests « Vue email »). Rouges sur le code d'avant (fichiers de production mis de
+    côté par `git stash`) : 6 échecs. Verts après. Le jeu d'essai `makeMail` de `mail-state.service.spec.ts` donnait le
+    même Message-ID `'m'` à tous les messages : il en donne un par message (deux messages de même Message-ID sont deux
+    copies du même).
+  - **E2E-RING-006, trou du filet** : banc `npm run e2e:mss -- --serve-only`, serveur et clients revenus au code
+    d'avant le correctif.
+    - weda2 : rouge sur « traité sur la copie d'Envoyés : la ligne, sans rechargement » (`Expected "closed"`,
+      `Received "open"`), le défaut de la recette.
+    - mobile : rouge sur « « Vue email » ouvre la ligne » (`Received …/mail/Sent/3`, attendu `/mail/INBOX/20`).
+    - Correctifs clients remis (serveur encore d'avant) : vert sur les deux clients. La recompilation servie est
+      prouvée par le passage du rouge au vert.
+    - Mutation ciblée weda2, ancien `toEmailView` seul : rouge sur « « Vue email » a ouvert la ligne : « Traité » la
+      vise » (`Received /api/v1/mail/folders/Sent/emails/6/status/handled`). Restauré.
+- **Écart au plan de la DoD, côté mobile** : le premier temps du scénario (« Lire le message complet » puis « Traité » sur
+  la copie d'Envoyés) n'existe pas sur l'application mobile. Une copie d'Envoyés n'y propose pas « Traité » (Envoyés n'a
+  jamais d'anneau), constaté sur le banc. Le catalogue le dit (attendu précisé par client, sans changer `clients`), et le
+  test mobile joue « Vue email » puis « Traité ». De plus, la liste mobile se relit à chaque retour sur la Boîte de
+  réception (`ionViewWillEnter`) : le défaut « sans rechargement » n'y était pas visible du médecin. La mise à jour des
+  copies y reste prouvée par les tests unitaires.
+- Outil e2e : `message --create … --also-in <dossier>` dépose le même message (même Message-ID) dans un second dossier
+  et écrit `copie <dossier> uid=N`. Aides e2e : mobile `createMessageElsewhere(…, { alsoIn })` (rend l'UID de la copie)
+  et `deleteMessageElsewhere(sujet, dossier)` ; weda2 `createThreadMessageWithCopyElsewhere`.
+- Prévention (règle d'or) : ligne « Trous du filet » dans `conventions/e2e.md` (un message peut exister en plusieurs
+  copies ; un geste sur une copie doit se voir sur la ligne).
+- Passe qualité (/simplify), faite par relecture du diff de chaque repo :
+  - api-mail : aucun nettoyage appliqué.
+  - client-mobile : aucun nettoyage appliqué.
+  - client-angular : aucun nettoyage appliqué. Le spec `mail-handling.service.spec.ts` a été restauré après un
+    `prettier --write` qui reformatait des lignes existantes : seul le bloc ajouté est formaté.
+  - Ignorés (porteurs de contrat) : dtos-mss, interop-cda, sdk.
+- Contrôles mécaniques (2b) : aucune occurrence sur le diff C# ni sur le diff TS ; fins de ligne homogènes (CRLF).
+- client-angular, fichiers à commiter sur TFS (branche `feature/nova-mss-weda-integration`, non commités) :
+  - `front/libs/mss/src/features/mail/components/mail-conversation/mail-conversation.component.ts` : règle 1.
+  - `front/libs/mss/src/features/mail/components/mail-conversation/mail-conversation.component.spec.ts` : tests de la
+    règle 1.
+  - `front/libs/mss/src/features/mail/services/mail-state.service.ts` : règle 2 (`copiesOf`, `applyHandling`).
+  - `front/libs/mss/src/features/mail/services/mail-handling.service.ts` : règle 2 (Message-ID du geste, retrait de
+    chaque copie).
+  - `front/libs/mss/src/features/mail/services/mail-handling.service.spec.ts` : tests de la règle 2.
+  - `front/e2e/mss-e2e/specs/functional.e2e.ts` : E2E-RING-006.
+  - `front/e2e/mss-e2e/support/e2e-backend.ts` : `createThreadMessageWithCopyElsewhere`.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-501 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 25 s | — | — | — | — |
+| **Total cycle** | | **25 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
