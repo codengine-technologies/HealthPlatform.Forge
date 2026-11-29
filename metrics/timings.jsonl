@@ -11548,3 +11548,5 @@
 {"ts":"2026-11-29T18:43:53+01:00","run_id":"-","type":"step_start","task":"task-501","step":"lint-mobile"}
 {"ts":"2026-11-29T18:44:10+01:00","run_id":"-","type":"cmd","task":"task-501","step":"lint-mobile","repo":"client-mobile","kind":"lint","label":"","cwd":"Client/Mobile","cmd":"npm run lint","duration_ms":15739,"exit_code":0}
 {"ts":"2026-11-29T18:44:18+01:00","run_id":"-","type":"step","task":"task-501","step":"lint-mobile","status":"ok","note":"","iterations":0,"duration_ms":25150}
+{"ts":"2026-11-29T18:44:29+01:00","run_id":"-","type":"step_start","task":"task-501","step":"e2e"}
+{"ts":"2026-11-29T18:45:00+01:00","run_id":"-","type":"step","task":"task-501","step":"e2e","status":"skipped","note":"ports e2e occupés par la recette humaine (5052, 4200, 8100) — en attente","iterations":null,"duration_ms":31286}
