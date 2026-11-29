@@ -3,6 +3,7 @@
 **Repos**: api-mail, client-angular, client-mobile
 **Dependencies**: task-497, task-500
 **Epic**: E027
+**Reprises**: 1
 
 > **Origine.** Bug constaté par l'humain en recette le 2026-11-29, sur l'application web : « j'ouvre un email qui est
 > une conversation, je clique sur "Vue email", je marque comme traité : cela ne se répercute pas dans la liste des
@@ -230,6 +231,54 @@ Lecture du code et de la base de recette au 2026-11-29 :
   - `front/e2e/mss-e2e/specs/functional.e2e.ts` : E2E-RING-006.
   - `front/e2e/mss-e2e/support/e2e-backend.ts` : `createThreadMessageWithCopyElsewhere`.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur indépendant (sous-agent, code seul). Diffs : api-mail `origin/develop...5fff153b`, client-mobile
+`origin/develop...ea7e31a4`, client-angular `9107e88f` (commit humain « Task 501 », identique à l'arbre validé).
+
+- 4a (règle 1b) : la publication à toutes les copies est prouvée par
+  `FolderOperationsEndToEndTests.HandlingTheSentCopy_NotifiesTheInboxCopyToo_TracesTheDelegate_AndPuttingBackReopensBoth`.
+  Vraie pile HTTP, PostgreSQL et Dovecot. Elle a été vue rouge sur le code d'avant. ✅
+- 4c : `contract_impact.py check`
+  - api-mcp : aucun impact
+  - client-mobile : aucun impact
+  - client-angular : aucun impact
+- 4b, clause DoD : E2E-RING-006 v1 au catalogue, tests mobile et weda2 en `scenario('E2E-RING-006', 1)`. ✅
+
+#### À corriger par la reprise
+- **B1** — l'écran marque « lue » une copie que le serveur laisse non lue. Où :
+  - weda2 `mail-state.service.ts` (`applyHandling` pose `isRead: true` sur toutes les copies) ;
+  - mobile `mail-state.service.ts`, même chose ;
+  - serveur : `MarkReadAsync(written)` ne marque que les copies écrites.
+
+  Au rechargement, la ligne INBOX traitée revient en gras ; le compteur de non-lus ne bouge pas. Correctif : « Traité
+  implique lu » s'étend aux copies, comme l'état, par Message-ID. Le serveur marque lues toutes les copies dans la même
+  passe, hors geste Ranger. Le test d'intégration lit la copie INBOX relue lue, vu rouge.
+- **B2** — weda2 : aucun test ne place une copie dans les résultats de recherche. Retirer `...this.search.mails()` de
+  `copiesOf` laisse tout vert. Correctif : un test où la ligne n'est que dans la recherche, vu rouge par cette mutation.
+- **B3** — `MailEnrichmentNotifier.NotifyMailHandlingChangedAsync` journalise `folder={Folder}`. C'est contraire à
+  `conventions/csharp.md` « chemin-dans-les-journaux » : le défaut existait, mais la task l'étend aux dossiers des
+  autres copies (`Patients/…`). Correctif : retirer le dossier du journal, comme pour l'attribution.
+- **S1** (piège de performance, corrigé dans la même passe) : `OtherCopiesAsync` passe par `TargetsAsync`, avec une
+  requête de biologie à chaque geste, même sans autre copie. Correctif : une lecture des seules clés (dossier, UID) par
+  Message-ID, qui sert aussi à B1.
+- **S5** (qualité, même passe) : weda2 calcule `copiesOf` deux fois par geste ; aligner sur le mobile (le retrait des
+  listes dans `applyHandling`).
+
+#### Arbitrage humain
+- **S2** — mobile : le temps « Lire le message complet » puis « Traité » sur la copie d'Envoyés n'est pas joué, faute de
+  « Traité » sur une copie d'Envoyés dans l'application mobile. Le catalogue précise l'attendu par client. C'est un écart
+  au texte de la DoD, porté dans la PR. Recommandation de la forge : garder le comportement mobile (Envoyés n'a jamais
+  d'anneau).
+
+#### Non bloquant, noté
+- S3 : la règle 3 (second poste) n'est prouvée que par le test d'intégration. E2E-CONV-003, E2E-RING-001 et
+  E2E-TRIAGE-008 sont rejoués par `/e2e` (voies complètes).
+- S4 : sous « À traiter » ou « Pour moi », retirer une copie d'un autre dossier pose aussi sa pierre tombale de 90 s.
+  C'est mineur : le comportement existait pour la copie désignée.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-501 --sync` — ne pas éditer à la main)*
@@ -238,4 +287,5 @@ Lecture du code et de la base de recette au 2026-11-29 :
 |---|---|---|---|---|---|---|
 | /start | ok | 25 s | — | — | — | — |
 | /develop | ok | 1 h 32 min | 5 (50 s) | 9 (18 min 28 s) | — | api-mail 3B/5T, client-mobile 1B/3T, client-angular 1B/1T |
-| **Total cycle** | | **1 h 32 min** | **5 (50 s)** | **9 (18 min 28 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 8 min 23 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 41 min** | **5 (50 s)** | **9 (18 min 28 s)** | **0 (0.0 s)** | |
