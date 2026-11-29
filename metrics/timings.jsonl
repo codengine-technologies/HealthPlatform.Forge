@@ -11550,3 +11550,8 @@
 {"ts":"2026-11-29T18:44:18+01:00","run_id":"-","type":"step","task":"task-501","step":"lint-mobile","status":"ok","note":"","iterations":0,"duration_ms":25150}
 {"ts":"2026-11-29T18:44:29+01:00","run_id":"-","type":"step_start","task":"task-501","step":"e2e"}
 {"ts":"2026-11-29T18:45:00+01:00","run_id":"-","type":"step","task":"task-501","step":"e2e","status":"skipped","note":"ports e2e occupés par la recette humaine (5052, 4200, 8100) — en attente","iterations":null,"duration_ms":31286}
+{"ts":"2026-11-29T18:46:38+01:00","run_id":"-","type":"step_start","task":"task-501","step":"e2e"}
+{"ts":"2026-11-29T19:00:58+01:00","run_id":"-","type":"cmd","task":"task-501","step":"e2e","repo":"client-mobile","kind":"e2e","label":"mobile","cwd":"Client/Mobile","cmd":"npm run e2e:headless","duration_ms":857368,"exit_code":0}
+{"ts":"2026-11-29T19:16:29+01:00","run_id":"-","type":"cmd","task":"task-501","step":"e2e","repo":"client-angular","kind":"e2e","label":"angular","cwd":"Client/Angular/front","cmd":"npm run e2e:mss","duration_ms":929956,"exit_code":0}
+{"ts":"2026-11-29T19:16:58+01:00","run_id":"-","type":"cmd","task":"task-501","step":"e2e","repo":"api-mail","kind":"e2e","label":"gate","cwd":"Api/Mail","cmd":"dotnet tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog e2e/scenarios.yml --report mobile=C:\\Users\\pasca\\AppData\\Local\\Temp/forge-e2e/task-501/mobile-report.json --report angular=C:\\Users\\pasca\\AppData\\Local\\Temp/forge-e2e/task-501/angular-report.json --out C:\\Users\\pasca\\AppData\\Local\\Temp/forge-e2e/task-501/gate.md","duration_ms":194,"exit_code":0}
+{"ts":"2026-11-29T19:17:52+01:00","run_id":"-","type":"step","task":"task-501","step":"e2e","status":"ok","note":"","iterations":null,"duration_ms":1873637}

@@ -1,3 +1,5 @@
+> **Résolu** le 2026-11-29 : l'humain a arrêté son environnement de recette ; /e2e relancé.
+
 # task-501 — /e2e en attente : ports du banc e2e occupés par l'environnement de recette
 
 **Étape** : /e2e (outillage — ni régression, ni parité).
