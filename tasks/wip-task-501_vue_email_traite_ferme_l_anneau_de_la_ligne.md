@@ -211,6 +211,13 @@ Lecture du code et de la base de recette au 2026-11-29 :
   - client-angular : aucun nettoyage appliqué. Le spec `mail-handling.service.spec.ts` a été restauré après un
     `prettier --write` qui reformatait des lignes existantes : seul le bloc ajouté est formaté.
   - Ignorés (porteurs de contrat) : dtos-mss, interop-cda, sdk.
+- Build et tests locaux, sur l'état final :
+  - api-mail : build 0 erreur ; suite complète 7 931 tests verts, 16 ignorés.
+  - client-mobile : `npm run build` vert ; suite complète 2 104 tests verts.
+  - client-angular : `nx test mss-lib` 198 fichiers, 2 331 tests verts (PowerShell) ; `nx build weda2` vert.
+- Vert marqué (`Tools/green/green.py`) : api-mail `5fff153b`, client-mobile `ea7e31a4`, client-angular (arbre `9107e88f`).
+- Poussé : api-mail et client-mobile, branche `fix/task-501-vue-email-traite-ferme-l-anneau-de-la`.
+- Étape suivante : `/review task-501 --code`.
 - Contrôles mécaniques (2b) : aucune occurrence sur le diff C# ni sur le diff TS ; fins de ligne homogènes (CRLF).
 - client-angular, fichiers à commiter sur TFS (branche `feature/nova-mss-weda-integration`, non commités) :
   - `front/libs/mss/src/features/mail/components/mail-conversation/mail-conversation.component.ts` : règle 1.
@@ -230,4 +237,5 @@ Lecture du code et de la base de recette au 2026-11-29 :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 25 s | — | — | — | — |
-| **Total cycle** | | **25 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 32 min | 5 (50 s) | 9 (18 min 28 s) | — | api-mail 3B/5T, client-mobile 1B/3T, client-angular 1B/1T |
+| **Total cycle** | | **1 h 32 min** | **5 (50 s)** | **9 (18 min 28 s)** | **0 (0.0 s)** | |
