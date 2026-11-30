@@ -1,3 +1,6 @@
+> **Résolu** le 2026-11-30 : option A retenue par l'humain (prévenir plutôt que filtrer), décision écrite dans le task
+> file ; `/develop task-479 --reprise` relancé.
+
 # task-479 — Arbitrage : jusqu'où filtrer le texte caché d'un HTML avant de le rendre à l'assistant IA
 
 **Étape** : /review --code, passage 6. Plafond de 5 reprises atteint (règle 13).

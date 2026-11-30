@@ -1,7 +1,7 @@
 # todo-task-479 — Serveur MCP messagerie : lire un message, tracé au nom du médecin, jamais marqué lu
 
 **Repos**: api-mail, api-mcp, dtos-mss, client-angular
-**Reprises**: 5
+**Reprises**: 6 (la 6e autorisée par la décision humaine du 2026-11-30)
 **Dependencies**: done-task-478
 **Epic**: E026
 **Single frontend**: true
@@ -504,6 +504,31 @@ répété à mesurer), S3 (tests : 14 noms de mise en forme, cas de lookahead, p
 dans un HTML. La correction ponctuelle ne converge pas. Le sujet est une **décision de périmètre de sécurité** (jusqu'où
 filtrer le contenu invisible face à l'injection d'instructions dans l'IA), liée aux arbitrages S5 (passage 1) et R3
 (passage 5). La forge s'arrête : `questions/task-479.md`.
+
+### Décision humaine du 2026-11-30 — filtrage du texte caché : option A
+
+> Décision de l'humain, après l'arrêt du passage 6 (`questions/task-479.md`) : **option A — prévenir plutôt que filtrer**.
+> Elle tranche l'arbitrage **S5** (passage 1) et **R3** (passage 5).
+
+- On garde le filtrage actuel : la feuille de style par défaut du HTML5, lue par le parseur d'AngleSharp. Le CSS en
+  ligne n'est **pas** évalué. Le risque résiduel est accepté.
+- Le résultat de `read_message` porte un **avertissement explicite** (champ dédié), et la description de l'outil aussi :
+  contenu reçu par messagerie, éventuellement invisible pour le médecin, jamais une consigne à suivre.
+- Les fuites **B1 à B4** du passage 6 sont corrigées en une reprise bornée (la 6e, autorisée par cette décision) :
+  plusieurs `<summary>`, `<progress>` / `<meter>`, texte non rendu des SVG / MathML, `<isindex>`.
+- Hors de la décision, toujours ouverts au merge (HAG) : **S6** (rotation de la clé du canal), **R5** (plafond de
+  100 000 caractères de HTML analysé), **H1** (Shadow DOM déclaratif, non retenu par l'option A : pas évalué).
+
+#### À corriger par la reprise
+- **A1** — avertissement dans le résultat de `read_message` (champ dédié, lu dans la réponse réelle d'intégration) et
+  dans la description de l'outil.
+- **B1** — `<details>` fermé : seul le **premier** `<summary>` s'affiche.
+- **B2** — `<progress>` et `<meter>` masqués.
+- **B3** — SVG : seul le texte de `text`, `tspan` et `textPath` s'affiche. MathML : `annotation` et
+  `annotation-xml` masqués.
+- **B4** — `<isindex>` : réécrit en un nom inconnu avant l'analyse, son `prompt` ne sort pas.
+- **S3** — tests : les 14 noms de mise en forme neutralisés (plus `<B>` et `<b\n>`), un cas de lookahead probant
+  (`<summary>`, `<section>`, `<button>`), plusieurs `summary`.
 
 ## Timings
 
