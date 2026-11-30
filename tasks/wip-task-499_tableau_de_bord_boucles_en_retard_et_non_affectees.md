@@ -175,8 +175,8 @@ Lecture du code au 2026-11-27 :
 |---|---|---|---|---|---|---|
 | /start | ok | 56 s | — | — | — | — |
 | /develop | ok | 9 min 21 s | 72 (25 min 17 s) | 114 (1 h 46 min) | — | dtos-mss 1B/0T, api-mail 58B/73T, client-mobile 5B/13T, client-angular 8B/28T, reprise 2 |
-| /review-code | changes | 9 min 58 s | — | — | — | reprise 2 (S1 boîte vide) |
-| **Total cycle** | | **20 min 16 s** | **72 (25 min 17 s)** | **114 (1 h 46 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 4 min 08 s | — | — | — | passage 3 APPROVED |
+| **Total cycle** | | **14 min 26 s** | **72 (25 min 17 s)** | **114 (1 h 46 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×3 (3 min 20 s), nuget-wait ×1 (15 s), restore ×1 (9.3 s)
 
@@ -615,4 +615,18 @@ api-mail et le mobile.
 #### Arbitrage humain
 
 Inchangé depuis le passage 1 (coût de l'appel, règle 6 ; « Bio à acquitter », comptes rendus contre messages).
+
+### Passage 3 (revue anticipée, après la reprise 2) — APPROVED
+
+Relecteur indépendant sur `b572b7da..7667ce98` (un commit de test). `AMailboxWithoutAnyOpenLoop_ServesEveryTileAtZero` passe
+par la vraie pile ; sa boîte n'a aucune boucle ouverte (prémisses relues du serveur : `ToHandleCount` INBOX = 0, même
+filtre que `CountInboxWorkAsync`, 2 messages en base) ; la preuve R6 est cohérente avec le code (`record` → `null` →
+`NullReferenceException` → 500). Aucun effet de bord (index 4999, base et boîte propres au test). **S1 du passage 2
+corrigé.** Aucun bloquant, aucune suggestion. 4c : `contract_impact` — api-mcp, client-mobile, client-angular : aucun
+impact.
+
+- **approved at** : api-mail `7667ce98`, client-mobile `826965e0`, dtos-mss `d316a770`, client-angular arbre de travail sur
+  `feature/nova-mss-weda-integration` (`3c8093c3` + modifications de la task, reprises 1 comprises).
+- Vert : api-mail à rejouer (reprise 2 = test seul, non re-marqué) ; client-mobile, client-angular, dtos-mss marqués.
+- Arbitrage humain ouvert : inchangé depuis le passage 1.
 
