@@ -174,15 +174,15 @@ Lecture du code au 2026-11-27 :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 56 s | — | — | — | — |
-| /develop | ok | 27 min 59 s | 74 (26 min 48 s) | 115 (1 h 50 min) | — | dtos-mss 1B/0T, api-mail 58B/73T, client-mobile 5B/13T, client-angular 10B/29T, reprise 3 (e2e) |
+| /develop | ok | 9 min 54 s | 74 (26 min 48 s) | 115 (1 h 50 min) | — | dtos-mss 1B/0T, api-mail 58B/73T, client-mobile 5B/13T, client-angular 10B/29T, reprise 4 (e2e) |
 | /review-code | changes | 5 min 01 s | — | — | — | reprise 4 (B1, B2 récidives e2e) |
 | /sonar | ok | 1 h 06 min | 3 (11 min 42 s) | 11 (31 min 47 s) | 4 (9 min 51 s) | 2 itération(s), api-mail 3B/11T, phase 1 verte, 2 constats de la task corrigés |
 | /lint-angular | ok | 11 min 28 s | — | — | — | 0 erreur |
 | /lint-mobile | ok | 1 min 27 s | — | — | — | 0 erreur |
 | /e2e | changes | 3 h 02 min | — | — | — | e2e ×5 (1 h 22 min), rouge E2E-DETAIL-004 (régression) → reprise 3 |
-| **Total cycle** | | **4 h 55 min** | **77 (38 min 30 s)** | **126 (2 h 22 min)** | **4 (9 min 51 s)** | |
+| **Total cycle** | | **4 h 37 min** | **77 (38 min 30 s)** | **126 (2 h 22 min)** | **4 (9 min 51 s)** | |
 
-Autres commandes mesurées : lint ×6 (16 min 01 s), nuget-wait ×1 (15 s), restore ×1 (9.3 s)
+Autres commandes mesurées : lint ×7 (16 min 32 s), nuget-wait ×1 (15 s), restore ×1 (9.3 s)
 
 ## Develop log
 
@@ -750,6 +750,21 @@ prouve que `nx serve` ait recompilé). Les autres changements weda2 de la task (
   eslint 0. E2E-DASH-001 vert sur le banc. Banc démonté (ports libres, aucun conteneur e2e).
 - Point ouvert : ce qui a décalé de ~20 ms le rendu de la puce depuis task-501 n'est pas identifié (pas le code weda2 de
   la task ; l'api-mail du banc a changé) ; le helper tient désormais dans les deux ordres.
+
+### Reprise 4 après /review
+
+| Constat | Correctif | Preuve |
+|---|---|---|
+| **B1** weda2, E2E-DETAIL-004 : « la puce ouvre la section » non prouvé | après le clic sur `mail-summary-chip-ack`, l'effet s'affirme **sans le helper** : rail visible avant le clic (prémisse), rail à 0 après, `mail-side-panel-section-ring` visible, `biology-ack-panel` dans l'anneau de cette section, bloc de l'anneau absent de la lecture, `biology-ack-status` ; `expectAckUnderRing` retiré à cet endroit | mutation sur le banc (`(click)` de la puce → `$event.stopPropagation()` dans `mail-detail.component.html`, recompilation prouvée par un `console.info` relu dans la trace) : **rouge** « la puce déplie le panneau : le rail a disparu » ; restauré : **vert 3/3** (`--retries=0`) ; fichier produit remis à l'identique |
+| **B2** E2E-DASH-002, point de départ stable | weda2 : boucle explicite, une lecture toutes les 3 s, départ retenu après deux lectures identiques (échec « point de départ instable » au-delà de 60 s). Mobile (`80e7d48`) : `stableWorkCounters` en boucle explicite + fonction pure `sameWorkCounters` (champ omis = `null`) ; `OtherDevice.analyse(uids)` appelé sur les deux dépôts avant `waitUntilCounted` ; `waitForWorkCounters` sans appelant retiré | weda2 : DASH-002 **vert 3/3** (21-29 s, +3 à 6 s d'espacement réel). Mobile : `sameWorkCounters` extraite du source et jouée (`r4-same-proof.log`) — « À traiter » qui bouge → `false` ; mutée (comparaison retirée) → `true` (départ instable retenu) |
+| **S1** weda2 `toHandleUids` | toutes les pages jusqu'à `totalCount` ou une page vide, bornée à 50 | couvert par les passages DASH-002 (seed en une page) |
+
+- Commits : client-mobile `80e7d48` (poussé) ; weda2 : `functional.e2e.ts`, `e2e-backend.ts` (déjà dans la liste TFS),
+  aucun fichier produit changé. Prévention : `conventions/e2e.md` — `deux-depots-un-seul-vu` (« `expect.poll` lit d'abord
+  immédiatement », « une liste lue pour une présence se lit en entier ») et `panneau-qui-s-ouvre-de-lui-meme` (« l'effet
+  sujet du test s'affirme sans le helper qui pourrait le produire »).
+- Validation : `tsc` e2e 0 et eslint 0 erreur dans les deux clients. Banc monté puis démonté (ports libres, `STOP`
+  retirés). Un conteneur Aspire `mss-mail-rediscommander-*` hors banc e2e est resté en marche, laissé en place.
 
 ## Code Review Summary
 

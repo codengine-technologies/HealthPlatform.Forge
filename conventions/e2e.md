@@ -925,6 +925,9 @@ dépassée.
     filtrée, ici `to-handle/page?unassigned=true` / `?overdue=true`), présence **et** absence attendues ;
   - lire le point de départ une fois les compteurs stables (deux lectures identiques à quelques secondes d'écart),
     après tout geste qui fait analyser ou reclasser la boîte (ouverture par une autre personne, réglage du suivi).
+    `expect.poll` lit d'abord **immédiatement** : son `intervals` n'espace pas la première lecture de la précédente.
+    Deux lectures espacées s'écrivent explicitement (boucle avec attente, échéance bornée) ;
+  - une liste lue pour vérifier une présence se lit **en entier** (toutes les pages), jamais sa première page seule.
 - **Preuve** : E2E-DASH-002 vert 5 fois sur 5 sur le banc après la correction (`waitForDepositsCounted`,
   `stableWorkCounters`). Le rouge d'origine (premier essai de `/e2e`, 2026-11-30) n'a pas été reproduit à la demande.
 - **Origine** : task-499 (/e2e, reprise 3)
@@ -940,6 +943,13 @@ dépassée.
 - **Consigne** : un helper qui choisit un geste d'après l'état de l'écran relit cet état à chaque essai
   (`expect(async () => …).toPass()`) : section déjà affichée, rien à faire ; rail présent, son icône, avec un délai
   court. Ne jamais décider une fois pour toutes d'un état lu juste après un geste qui le change.
+  **Revers (revue de task-499, passage 4)** : un helper rendu tolérant sait produire lui-même l'effet. Le test qui a
+  pour sujet « la puce ouvre la section » ne l'appelle donc pas : il affirme l'effet de la puce sans lui (rail à 0, puis
+  la section visible). Sinon, une puce qui n'ouvre plus rien laisse le test vert. L'effet qui est le sujet d'un test
+  s'affirme toujours sans le helper qui pourrait le produire.
+  Preuve : la puce neutralisée (`(click)` sans `openSidePanel('ring')`, recompilation prouvée par un marqueur console) rend
+  E2E-DETAIL-004 rouge sur « la puce déplie le panneau : le rail a disparu », et le test redevient vert, 3 sur 3, une fois
+  la puce restaurée.
 - **Preuve** : E2E-DETAIL-004 rouge avec l'ancien helper (mutation : `support/weda.ts` remis tel qu'en HEAD), vert 5
   fois sur 5 avec le nouveau. Bisection : rouge aussi avec **tous** les fichiers weda2 de la task remis tels qu'en HEAD
   (marqueur console relu dans la trace, pour prouver que le serveur de développement avait recompilé).
