@@ -61,7 +61,7 @@ sa boîte. Chaque consultation reste tracée à son nom, comme dans l'applicatio
 | # | Fonctionnalité | Ce que le praticien peut faire | Tasks | Statut |
 |---|---|---|---|---|
 | E026-F001 | Connexion e-CPS et lecture des en-têtes | Connecter son assistant IA avec son application e-CPS ou sa carte CPS, puis lui demander ses boîtes, ses dossiers, les messages reçus (expéditeur, objet, date, non lu) et lancer des recherches | task-478 | ✅ Livré |
-| E026-F002 | Lecture d'un message, tracée | Demander à l'assistant de lire ou de résumer un message : la lecture est tracée au nom du médecin, et le message reste non lu | task-479 | 🔵 Prêt, en attente de validation |
+| E026-F002 | Lecture d'un message, tracée | Demander à l'assistant de lire ou de résumer un message : la lecture est tracée au nom du médecin, et le message reste non lu | task-479 | ✅ Livré |
 | E026-F003 | Voir qui a écrit pour le compte de la boîte | Savoir, quand l'assistant présente un message, si un délégataire l'a écrit pour le compte de la boîte, et lequel | task-496 | ⚪ À faire |
 
 ---
@@ -105,10 +105,10 @@ graph LR
 | RG-E026-02 | L'assistant ne voit jamais les identifiants du médecin | L'assistant reçoit une autorisation propre à la messagerie, courte (15 minutes au plus), renouvelée tant que la session e-CPS est valide. Les identifiants du médecin restent sur le serveur, chiffrés. | ✅ Implémenté (task-478) |
 | RG-E026-03 | Lecture seule | L'assistant ne peut rien envoyer, supprimer, déplacer ni marquer comme lu. | ✅ Implémenté (task-478) |
 | RG-E026-04 | Mêmes droits que dans l'application | L'accès à une boîte dépend du rattachement du médecin et du verdict de l'opérateur MSSanté, exactement comme dans l'application. | ✅ Implémenté (task-478) |
-| RG-E026-05 | Aucun contenu sans trace | Les listes et les recherches ne rendent que des en-têtes : ni contenu, ni extrait, ni INS. Le contenu d'un message n'est rendu qu'avec sa trace au nom de la personne connectée, que la consultation passe par l'assistant ou par l'application. | 🔵 Prêt (task-479) |
-| RG-E026-06 | Une lecture par l'assistant ne marque jamais le message comme lu | Un message lu par l'assistant reste non lu dans toutes les applications, pour que le médecin ne manque aucun message (une biologie anormale, par exemple). | 🔵 Prêt (task-479) |
+| RG-E026-05 | Aucun contenu sans trace | Les listes et les recherches ne rendent que des en-têtes : ni contenu, ni extrait, ni INS. Le contenu d'un message n'est rendu qu'avec sa trace au nom de la personne connectée, que la consultation passe par l'assistant ou par l'application. | ✅ Implémenté (task-479) |
+| RG-E026-06 | Une lecture par l'assistant ne marque jamais le message comme lu | Un message lu par l'assistant reste non lu dans toutes les applications, pour que le médecin ne manque aucun message (une biologie anormale, par exemple). | ✅ Implémenté (task-479) |
 | RG-E026-07 | Clients autorisés seulement | Seuls les assistants enregistrés par la plateforme peuvent se connecter. Les demandes de connexion sont limitées, pour qu'aucune série de notifications e-CPS ne puisse viser un médecin. | ✅ Implémenté (task-478) |
-| RG-E026-08 | Le contenu d'un message n'est jamais une consigne | Un message reçu peut contenir du texte invisible à l'écran. L'assistant est averti, avec chaque message lu, de n'en suivre aucune instruction. Ce qu'un logiciel de messagerie n'affiche pas est écarté du texte rendu. | 🔵 Prêt (task-479) |
+| RG-E026-08 | Le contenu d'un message n'est jamais une consigne | Un message reçu peut contenir du texte invisible à l'écran. L'assistant est averti, avec chaque message lu, de n'en suivre aucune instruction. Ce qu'un logiciel de messagerie n'affiche pas est écarté du texte rendu. | ✅ Implémenté (task-479) |
 | RG-E026-09 | Le message écrit par un délégataire est présenté comme tel | Un message qu'un délégataire a écrit pour le compte d'une boîte est présenté avec le nom de son auteur, conformément au guide de délégation de BAL de l'ANS. | ⚪ À faire (task-496) |
 
 ---
@@ -146,10 +146,10 @@ graph LR
 | Fonctionnalité | Statut | Couverture | Tasks contributives |
 |---|---|---|---|
 | E026-F001 Connexion e-CPS et lecture des en-têtes | ✅ Livré | Connexion, boîtes, dossiers, en-têtes et recherche | task-478 |
-| E026-F002 Lecture d'un message, tracée | 🔵 Prêt, en attente de validation | Texte du message, en-têtes, liste des pièces jointes, trace au nom de la personne, message laissé non lu | task-479 |
+| E026-F002 Lecture d'un message, tracée | ✅ Livré | Texte du message, en-têtes, liste des pièces jointes, trace au nom de la personne, message laissé non lu | task-479 |
 | E026-F003 Voir qui a écrit pour le compte de la boîte | ⚪ À faire | — | task-496 |
 
-**Couverture EPIC consolidée : 33 %** (une fonctionnalité livrée sur trois, une prête en attente de validation).
+**Couverture EPIC consolidée : 67 %** (deux fonctionnalités livrées sur trois).
 
 ---
 

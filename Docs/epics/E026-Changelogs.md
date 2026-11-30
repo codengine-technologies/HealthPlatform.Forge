@@ -73,8 +73,8 @@
 
 ### v0.3 — task-479 : outil `read_message`, lecture tracée, jamais marqué lu (api-mail, api-mcp, dtos-mss)
 
-- **État** : `done`. PRs ouvertes, en attente du merge humain (HAG). Ordre de merge : dtos-mss, puis api-mail, puis
-  api-mcp (règle 11).
+- **État** : `archived`. PRs mergées le 2026-11-30 après validation humaine (HAG), dans l'ordre dtos-mss, api-mail, api-mcp
+  (règle 11). CI de `develop` verte sur dtos-mss et api-mail ; api-mcp n'a pas de CI.
   - dtos-mss [#78](https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/78) ;
   - api-mail [#387](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/387) (head `581ff660`) ;
   - api-mcp [#3](https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/3) (head `6cbd46c8`).
@@ -183,5 +183,5 @@
 | Task | Contribution | État |
 |---|---|---|
 | task-478 | Serveur MCP : connexion CIBA e-CPS, serveur d'autorisation, quatre outils de lecture des en-têtes | archived (PR #1 mergée) |
-| task-479 | Lecture du contenu d'un message, tracée au nom du médecin, jamais marqué lu (dtos-mss + api-mail + api-mcp) ; RG-E026-05, 06, 08 | done (PRs dtos-mss #78, api-mail #387, api-mcp #3) |
+| task-479 | Lecture du contenu d'un message, tracée au nom du médecin, jamais marqué lu (dtos-mss + api-mail + api-mcp) ; RG-E026-05, 06, 08 | archived (PRs dtos-mss #78, api-mail #387, api-mcp #3 mergées) |
 | task-496 | Auteur réel (`Sender`) d'un message écrit par un délégataire, présenté à l'assistant (ECO.1.2.10) ; RG-E026-09 | todo |

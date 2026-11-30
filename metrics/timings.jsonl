@@ -11976,3 +11976,5 @@
 {"ts":"2026-11-30T22:35:03+01:00","run_id":"-","type":"step","task":"task-479","step":"tech-writer","status":"ok","note":"E026 v0.3, F002 prête, F003 ajoutée","iterations":null,"duration_ms":101312}
 {"ts":"2026-11-30T22:35:30+01:00","run_id":"-","type":"step_start","task":"task-479","step":"merge"}
 {"ts":"2026-11-30T22:41:24+01:00","run_id":"-","type":"step","task":"task-479","step":"merge","status":"ok","note":"dtos#78 api-mail#387 api-mcp#3 mergées, CI develop verte","iterations":null,"duration_ms":353230}
+{"ts":"2026-11-30T23:01:30+01:00","run_id":"-","type":"step_start","task":"-","step":"tech-writer"}
+{"ts":"2026-11-30T23:01:40+01:00","run_id":"-","type":"step","task":"-","step":"tech-writer","status":"ok","note":"E026 : F002 livrée","iterations":null,"duration_ms":10315}
