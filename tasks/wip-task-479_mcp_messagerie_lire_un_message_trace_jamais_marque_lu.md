@@ -712,6 +712,34 @@ une annulation), libération, textes justes avant le correctif (`a` et `font` SV
 > (bornes de temps moins serrées, tests qui distinguent les deux chemins, noms à jour). S1, S2 et S3 restent ouverts
 > au merge.
 
+### Passage 10 (revue anticipée, après la reprise 9) — APPROVED
+
+**Approved at** : api-mail **ad8b2c12** · api-mcp **6cbd46c** · dtos-mss **d5182b9** · client-angular : arbre de travail
+(`audit.model.ts`, `audit.model.spec.ts`, non commités, branche `feature/nova-mss-weda-integration`).
+
+Relecteur indépendant. Serena : indisponible, `git show` / `grep` sur `MessageText.cs` et `UnitTests.cs`. La
+reprise 9 ne casse rien. La regex de `<isindex>` est juste : la fermeture est prouvée par le cas en majuscules, les
+attributs et la casse sont gardés, `<isindex/>` se comporte comme dans un navigateur. La bombe de 1 200 balises ne
+peut pas basculer selon la machine dans le sens dangereux. Aucun plantage ni temps non borné.
+
+4a et 4c sont inchangés depuis le passage 2 :
+- api-mail : chaque comportement est prouvé par son test d'intégration vu rouge (table du passage 1, plus B1 IMAP
+  au passage 2) ;
+- contract_impact : api-mcp et client-mobile sans impact, client-angular IMPACT adapté sur l'arbre de travail.
+
+Suggestions de ce passage, non bloquantes, versées à la PR :
+- **S1** — la réécriture de `<isindex>` s'applique aussi au texte brut d'un `<xmp>`, `<textarea>` ou `<plaintext>`
+  (`<x-isindex foo>` affiché). C'est un écart de fidélité, pas une fuite.
+- **S2** — le `<remarks>` de `MessageText` dit « le HTML n'est jamais réécrit », sans citer l'exception `<isindex>`.
+- **S3** — `Of_ALargeOrdinaryHtml_IsRenderedInFull` n'a pas d'appel de chauffe, et vérifie le début et la fin plutôt
+  que l'égalité complète. Le même risque existe en production : au premier `read_message` après un démarrage, la
+  compilation à froid d'AngleSharp peut approcher le délai de 500 ms (rejoint l'arbitrage S2 du passage 9 sur le délai).
+- **S4** — la bombe de 1 200 balises fait doublon avec celle de 3 000.
+
+Arbitrages ouverts au merge (HAG) : S6 (rotation de la clé du canal), R5 (plafond de 100 000 caractères de HTML),
+S1 / S2 / S3 du passage 9 (liste blanche SVG, valeur du délai, mémoire sous le délai), S2 du passage 7 (noms
+MathML/SVG reconnus sans espace de noms), H1 (Shadow DOM déclaratif, hors option A).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-479 --sync` — ne pas éditer à la main)*
@@ -719,5 +747,5 @@ une annulation), libération, textes justes avant le correctif (`a` et `font` SV
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /develop | ok | 2 min 07 s | 42 (2 min 08 s) | 24 (29 min 02 s) | — | api-mcp 34B/18T, api-mail 8B/6T, reprise 9 |
-| /review-code | failed | 3 min 19 s | — | — | — | passage 9 : reprise autorisée consommée |
-| **Total cycle** | | **5 min 27 s** | **42 (2 min 08 s)** | **24 (29 min 02 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 45 s | — | — | — | passage 10 APPROVED |
+| **Total cycle** | | **3 min 52 s** | **42 (2 min 08 s)** | **24 (29 min 02 s)** | **0 (0.0 s)** | |
