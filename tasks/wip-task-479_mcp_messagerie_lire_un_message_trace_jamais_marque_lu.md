@@ -382,6 +382,36 @@ script isolé).
   (vert ad8b2c12).
 - Next step : /review task-479 --code
 
+## Sonar log
+
+- Mode A (chaîné), api-mail sur `feat/task-479-mcp-messagerie-lire-un-message-trace` (ad8b2c12). SonarQube 9.9.8
+  (`sonar.login`), redémarré par la forge (`sonarqube_db` puis `sonarqube`), port 9000 mesuré.
+- Analyse complète : build Release, 5 suites avec couverture OpenCover, toutes vertes (domain 388, application 4 398,
+  infrastructure 749, api 1 418, intégration 1 405 + 16 ignorés).
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 96,1 % (cible 95 %).
+- Phase 1, issues : 1. `csharpsquid:S3925` sur `AssistantChannelRefusedException` : triplet de constructeurs
+  présent d'emblée, faux positif connu (12e occurrence, `conventions/csharp.md`), marqué FALSE-POSITIVE avec
+  commentaire. Aucun hotspot. Aucun test ajouté (couverture déjà au-dessus de la cible).
+- Phase 2 (legacy) : rien à traiter (0 bug, 0 vulnérabilité, 0 smell hors new code) ; 0 itération.
+- Aucun commit de code : api-mail inchangé.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 96,1 % | 96,1 % | 0 pt |
+| Bugs | 0 | 0 | 0 |
+| Vulnerabilities | 0 | 0 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 0 | 0 (1 faux positif S3925 marqué) | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
+| Duplication | 0,3 % | 0,3 % | 0 pt |
+| Reliability / Security / Maintainability | A/A/A | A/A/A | → |
+
+> La baseline est celle du dernier état analysé du projet. La période de nouveau code est de 30 jours, depuis le
+> 2026-10-30 : le nouveau code de task-479 s'ajoute à celui des tasks récentes, déjà analysé, d'où les mêmes chiffres.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -748,4 +778,5 @@ MathML/SVG reconnus sans espace de noms), H1 (Shadow DOM déclaratif, hors optio
 |---|---|---|---|---|---|---|
 | /develop | ok | 2 min 07 s | 42 (2 min 08 s) | 24 (29 min 02 s) | — | api-mcp 34B/18T, api-mail 8B/6T, reprise 9 |
 | /review-code | ok | 1 min 45 s | — | — | — | passage 10 APPROVED |
-| **Total cycle** | | **3 min 52 s** | **42 (2 min 08 s)** | **24 (29 min 02 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 12 min 12 s | 1 (29 s) | 5 (8 min 50 s) | 2 (50 s) | 1 itération(s), api-mail 1B/5T, QG OK, 1 faux positif S3925 |
+| **Total cycle** | | **16 min 04 s** | **43 (2 min 38 s)** | **29 (37 min 53 s)** | **2 (50 s)** | |
