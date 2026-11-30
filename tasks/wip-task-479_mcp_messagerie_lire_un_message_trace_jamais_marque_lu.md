@@ -78,3 +78,16 @@ Même pile que task-478.
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : le **contenu** des messages sort vers l'éditeur du client IA. L'arbitrage de task-478 (DPO / RSSI, avant mise en production) s'étend ici au contenu, qui est la donnée la plus sensible
 - **AIPD / impact RGPD** : à mettre à jour, cf. task-478
+
+## Branches
+- `api-mail` (pushed) : feat/task-479-mcp-messagerie-lire-un-message-trace — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/task-479-mcp-messagerie-lire-un-message-trace
+- `api-mcp` (pushed) : feat/task-479-mcp-messagerie-lire-un-message-trace — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-479-mcp-messagerie-lire-un-message-trace
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-479 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 30 s | — | — | — | — |
+| **Total cycle** | | **30 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
