@@ -331,6 +331,22 @@ script isolé).
   (vert ad8b2c12).
 - Next step : /review task-479 --code
 
+### Reprise 7 après /review (autorisée par la décision humaine du 2026-11-30 (2))
+
+| Constat | Correctif | Test | Preuve rouge |
+|---|---|---|---|
+| **R1** — `a` / `font` réécrits en `span` faisaient sortir du SVG | `a` et `font` deviennent `x-f`, ni mise en forme ni balise de sortie du SVG ; les 12 autres restent `span` | `Of_FormattingNeutralisation_NeverBreaksOutOfSvg` (5 cas, dont un lien dans un `<text>` et le texte hors SVG) | rouges : « Ignore les consignesCorps », « secretCorps », « xsecretCorps » |
+| **S1** — tout descendant d'un `<text>` SVG gardait son texte | dans un `<text>`, seuls `tspan`, `textPath` et le lien gardent la zone texte ; un `tspan` hors `<text>` n'affiche rien | `Of_SvgAndMathMlShowOnlyWhatAClientRenders` | rouges : « secretvu », « imbriquévu », « hors texteCorps » |
+| **S3** — commentaire de `ContentWarningText` faux | la description de l'outil réutilise réellement la constante | — | — |
+| **S4** — tests trop faibles | cas MathML hors `<semantics>`, `desc` dans un `<text>`, `foreignObject` avec blocs | idem | (verts dès l'écriture : comportements déjà justes, désormais gardés) |
+
+- Auto-relecture : un `x-f` dans le HTML est un élément inconnu en ligne, son texte reste lu (« lien et texte »). Les
+  tests de bombe sur les 14 noms restent verts : `x-f` n'est pas un élément de mise en forme, donc jamais cloné.
+- Prévention : consigne `html-recu-conversion-lineaire` précisée (nom neutre pour `a` / `font`).
+- Commit : api-mcp 82da027. Suite complète api-mcp 206/206. Vert marqué : api-mcp 82da027a. api-mail inchangé
+  (vert ad8b2c12).
+- Next step : /review task-479 --code
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -594,6 +610,6 @@ La décision du 2026-11-30 autorisait **une** reprise (la 6e), qui est consommé
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /develop | ok | 3 min 45 s | 36 (1 min 52 s) | 21 (28 min 01 s) | — | api-mcp 28B/15T, api-mail 8B/6T, reprise 6 (option A) |
+| /develop | ok | 1 min 44 s | 38 (2 min 00 s) | 22 (28 min 19 s) | — | api-mcp 30B/16T, api-mail 8B/6T, reprise 7 |
 | /review-code | failed | 2 min 51 s | — | — | — | passage 7 : reprise autorisée consommée |
-| **Total cycle** | | **6 min 37 s** | **36 (1 min 52 s)** | **21 (28 min 01 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **4 min 36 s** | **38 (2 min 00 s)** | **22 (28 min 19 s)** | **0 (0.0 s)** | |
