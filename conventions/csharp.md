@@ -3181,6 +3181,12 @@ de plusieurs centaines de pages : un convertisseur maison en redécouvre les rè
 - **borner l'entrée avant l'analyse** : le parseur lui-même est super-linéaire sur une imbrication profonde ou des `<`
   en rafale (mesuré : 0,7 s à 100 000 caractères, 2,9 s à 200 000). Couper sans demi-paire de substitution, sans
   entité ni début de balise tronqués, et dire que le corps est tronqué ;
+- **neutraliser les éléments de mise en forme** (`a`, `b`, `i`, `font`, `nobr`… lus comme des `span` avant l'analyse) :
+  des balises aux attributs tous différents, rouvertes sous chaque texte, sont **clonées** par la reconstruction des
+  éléments actifs du HTML5 (mesuré : 20 890 caractères → 1 002 003 éléments, 634 Mo). Les clones ne passent pas par
+  `HtmlParserOptions.OnCreated` : on ne peut pas les compter, il faut les empêcher ;
+- masquer ce que la feuille de style par défaut du HTML5 cache (attribut `hidden`, `noembed`, `noframes`, `datalist`,
+  `dialog` et `details` fermés, repli de `video` / `audio`) : c'est une voie d'injection d'instructions vers une IA ;
 - tester au plafond réel, avec un appel de chauffe et une borne de temps, des entrées hostiles (`<div>`, `<`, `<b><i></b></i>`,
   `<script>`, `<title>`, commentaires répétés) et les cas de bord de la spécification (`<!-->`, `<!--!>`, `--!>`,
   `</script` suivi d'un blanc non ASCII, `<title>` ou `<head>` non fermés, `noscript`, tableaux).

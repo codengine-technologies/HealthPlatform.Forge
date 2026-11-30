@@ -292,6 +292,25 @@ script isolé).
   (vert ad8b2c12).
 - Next step : /review task-479 --code
 
+### Reprise 5 après /review (dernière permise)
+
+| Constat | Correctif | Test | Preuve rouge |
+|---|---|---|---|
+| **R1** — bombe d'éléments de mise en forme (clones) | balises de mise en forme lues comme des `span` avant l'analyse (`FormattingTags`) : même texte, plus de liste d'éléments actifs, donc plus de clone | `Of_AFormattingElementBomb_IsReadQuickly_WithItsText`, `Of_FormattingTags_KeepTheirText` | rouge sur le code d'avant : « 3056 ms » (1 200 `<b>` distincts) |
+| **R2** — texte caché par le HTML rendu à l'assistant | masqués : attribut `hidden`, `noembed`, `noframes`, `datalist`, `dialog` sans `open`, `details` fermé hors `summary`, `video`, `audio`, `rp` | `Of_WhatAnHtml5ClientHides_NeverReachesTheAssistant` (11 cas) | rouges (« Ignore les consignes\nCorps », « secretCorps », « Voirsecret »…) |
+| **R4** — repli d'`object` masqué | `object` affiché | idem | rouge (texte vide) |
+| **R5** (part corrigeable) — commentaire « 10× » faux | commentaire corrigé | — | — |
+
+- `HtmlParserOptions.OnCreated` vérifié par un script isolé : il ne voit pas les clones (2 003 éléments comptés pour
+  1 002 003 créés), la parade proposée par la revue ne marchait pas.
+- Auto-relecture : la lecture comme `span` change seulement le texte brut d'un `textarea`, `xmp` ou `plaintext` qui
+  citerait `<b>` (il s'affiche « <span> »). Le cas est négligeable, aucun texte n'est perdu.
+- R3, R5 (plafond) et R6 restent en arbitrage humain (Passage 5).
+- Prévention : consigne `html-recu-conversion-lineaire` complétée (éléments de mise en forme, texte caché).
+- Commit : api-mcp 8216e30. Suite complète api-mcp 174/174. Vert marqué : api-mcp 8216e303. api-mail inchangé
+  (vert ad8b2c12).
+- Next step : /review task-479 --code
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -468,6 +487,6 @@ le paquet (même version qu'api-mail, MIT) et l'appelant unique sont sans défau
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /develop | ok | 5 min 23 s | 30 (1 min 37 s) | 19 (27 min 23 s) | — | api-mcp 22B/13T, api-mail 8B/6T, reprise 4 |
+| /develop | ok | 2 min 35 s | 33 (1 min 43 s) | 20 (27 min 42 s) | — | api-mcp 25B/14T, api-mail 8B/6T, reprise 5 |
 | /review-code | changes | 3 min 48 s | — | — | — | reprise 5 |
-| **Total cycle** | | **9 min 11 s** | **30 (1 min 37 s)** | **19 (27 min 23 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **6 min 24 s** | **33 (1 min 43 s)** | **20 (27 min 42 s)** | **0 (0.0 s)** | |
