@@ -22,7 +22,7 @@
 
 ## CA1822 — un membre qui n'accède pas à l'état d'instance doit être `static`
 
-**Occurrences : 3** (task-432, `/sonar` — ×9 : des doublures de test (`FakeMailRepository.Load`, `NotAStore.Run`…) qui n'existent que pour être **nommées par réflexion** dans une pile simulée. Une méthode qui ne sert qu'à être trouvée par `GetMethod` est `static`, et sa classe aussi — un type statique ne peut pas être argument générique : passer `typeof(X)` au helper au lieu de `Method<X>()` ; task-200, task-191 — récidive sur code frais : une méthode
+**Occurrences : 4** (task-499, `/sonar` — une méthode de harnais de test d'intégration (`ReceiveWorkBoxAsync`) qui ne lit que son paramètre et l'état statique ; task-432, `/sonar` — ×9 : des doublures de test (`FakeMailRepository.Load`, `NotAStore.Run`…) qui n'existent que pour être **nommées par réflexion** dans une pile simulée. Une méthode qui ne sert qu'à être trouvée par `GetMethod` est `static`, et sa classe aussi — un type statique ne peut pas être argument générique : passer `typeof(X)` au helper au lieu de `Method<X>()` ; task-200, task-191 — récidive sur code frais : une méthode
 d'orchestration de test privée, `RaceTwoIngestionsAsync(connectionString, …)`, qui
 reçoit tout en paramètre et ne lit aucun champ de la classe de test. Un helper de
 test qui ne touche pas à la fixture injectée est `static` — la règle ne se limite
@@ -1493,7 +1493,7 @@ la règle s'applique normalement.
 
 ## CA1866 — `StartsWith(char)` : sans objet dans une expression traduite en SQL
 
-**Occurrences : 1** (task-454 — `MailHandlingQueries.WithState`, `m.MessageId.StartsWith("<") && m.MessageId.EndsWith(">")`
+**Occurrences : 2** (task-499, `/sonar` — `KeepMessageIdChevronsAsync` d'un test d'intégration, `!m.MessageId.StartsWith("<")` dans un `ExecuteUpdateAsync` : même justification, même `#pragma` ; task-454 — `MailHandlingQueries.WithState`, `m.MessageId.StartsWith("<") && m.MessageId.EndsWith(">")`
 dans un `Where` EF Core, ×2)
 
 Même cas que CA1845 ci-dessus : l'analyseur propose la surcharge `char`, mais l'expression est **traduite en SQL**, et

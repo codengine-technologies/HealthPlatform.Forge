@@ -176,7 +176,8 @@ Lecture du code au 2026-11-27 :
 | /start | ok | 56 s | — | — | — | — |
 | /develop | ok | 9 min 21 s | 72 (25 min 17 s) | 114 (1 h 46 min) | — | dtos-mss 1B/0T, api-mail 58B/73T, client-mobile 5B/13T, client-angular 8B/28T, reprise 2 |
 | /review-code | ok | 4 min 08 s | — | — | — | passage 3 APPROVED |
-| **Total cycle** | | **14 min 26 s** | **72 (25 min 17 s)** | **114 (1 h 46 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 1 h 06 min | 3 (11 min 42 s) | 11 (31 min 47 s) | 4 (9 min 51 s) | 2 itération(s), api-mail 3B/11T, phase 1 verte, 2 constats de la task corrigés |
+| **Total cycle** | | **1 h 20 min** | **75 (37 min 00 s)** | **125 (2 h 18 min)** | **4 (9 min 51 s)** | |
 
 Autres commandes mesurées : lint ×3 (3 min 20 s), nuget-wait ×1 (15 s), restore ×1 (9.3 s)
 
@@ -510,6 +511,44 @@ par l'orchestrateur. Chaque correctif vu rouge (sur le code d'avant ou par mutat
   de test seul). Tests : build 0 erreur ; tests task-499 des compteurs 7/7 ; `MailboxWorkCountersServiceTests` 7/7 ;
   contrôles 2b : rien. Suite complète non rejouée (test seul) : vert non re-marqué, rejoué par `/sonar` et vérifié par
   `/review`.
+
+## Sonar log
+
+- Serveur SonarQube 25.6.0 (`sonar.token`), projet `healthplatform-api-mail`. Deux analyses complètes (build Release +
+  5 suites OpenCover). Baseline = dernière analyse du serveur avant la task (2026-11-18, `develop` d'alors).
+- **Phase 1 (nouveau code de la task)** : ✓. Le Quality Gate du projet reste en ERROR, mais pas du fait de la task :
+  sa période de nouveau code court depuis le 2026-04-17 (`PREVIOUS_VERSION`) et englobe les tasks déjà mergées
+  (101 constats, 14 hotspots non revus ; **aucun hotspot et aucun constat de la task** dans ses fichiers).
+  - Constats de la task, corrigés : `CA1822` (`ReceiveWorkBoxAsync` statique) ; `CA1866` (`StartsWith("<")` dans un
+    `ExecuteUpdateAsync` EF : surcharge `string` exigée par Npgsql, `#pragma` justifié) ; code mort `WorkListFilter.None`
+    retiré. Commit `f7742edd`.
+  - Constat restant dans un fichier de la task, **pas de la task** : `S103` `BiologyAcksController.cs:64` (ligne de
+    task-397, 2026-10-29, non modifiée).
+  - Couverture : lignes ajoutées par la task 228, couvertes 97,4 % (cible 95 %). Test ajouté pour la garde
+    « dossier vide » de `GetOverduePendingMailUidsAsync` (`test(sonar/new)` `9cceef3a`), vu rouge en neutralisant la garde
+    (2 rouges « No exception was thrown »). Restent partielles : branches du geste « remis à traiter » d'une biologie
+    (`BiologyAckRepository` 408-412), boîte sans date de suivi (`MailHandlingQueries` 174), accesseurs de `OpenLoopFlags`
+    lus en SQL seulement.
+- **Phase 2 (dette ancienne)** : non jouée (best-effort, hors chemin critique).
+- Build / tests : ✓ vert sur `9cceef3a` (Release) — domain 388, application 4 440, infrastructure 749, api 1 400,
+  intégration 1 406 (+17 ignorés). À la première analyse, deux flaky pré-existants hors diff du registre
+  (`AttachMailboxAsync_UnderConcurrency`, `DetachMailbox_OfTheOnlyDefault_LeavesNoDefault`, vert 2/2 isolé) ; seconde
+  analyse entièrement verte. Vert marqué (`--by sonar`).
+- `conventions/csharp.md` : CA1822 Occurrences 4, CA1866 Occurrences 2.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline (2026-11-18) | Final (`9cceef3a`) | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | ERROR | ERROR | → (période depuis le 2026-04-17, constats d'autres tasks) |
+| New coverage | 97,7 % | 97,5 % | −0,2 pt |
+| Bugs | 2 | 2 | 0 |
+| Vulnerabilities | 2 | 2 | 0 |
+| Security hotspots | 16 | 16 | 0 |
+| Code smells | 95 | 97 | +2 (hors fichiers de la task : code mergé depuis le 18/11) |
+| Coverage (projet) | 97,7 % | 97,6 % | −0,1 pt |
+| Duplication | 0,3 % | 0,3 % | 0 |
+| Reliability / Security / Maintainability | D / D / A | D / D / A | → |
 
 ## Code Review Summary
 
