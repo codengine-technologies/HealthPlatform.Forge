@@ -1,6 +1,7 @@
 # todo-task-479 — Serveur MCP messagerie : lire un message, tracé au nom du médecin, jamais marqué lu
 
 **Repos**: api-mail, api-mcp, dtos-mss, client-angular
+**Reprises**: 1
 **Dependencies**: done-task-478
 **Epic**: E026
 **Single frontend**: true
@@ -201,6 +202,69 @@ Même pile que task-478.
 - Green marked : api-mcp (c21b5815), api-mail (7b72b9df) — `Tools/green/green.py` ; client-angular non marqué (build non joué)
 - Next step : /review task-479 --code
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Revus : api-mail 7b72b9df, api-mcp c21b581, dtos-mss d5182b9, client-angular (arbre non commité), plan de contrôle
+(`Tools/contracts`). Relecteur indépendant (sous-agent, code seul).
+Serena : indisponible pour le relecteur, `git grep` sur `GetEmailContentAsync`, `GetEmailHeadersAsync`,
+`IMailboxAccessGate` / `MailboxNotRequired`, `AuditActionType.MailboxAgingThresholdsChanged`, `ReadOnlyGuardHandler`,
+`Request.Headers`.
+
+**4c — contract_impact** : `api-mcp : aucun impact` · `client-mobile : aucun impact` (avertissement 14 champs, préexistant) ·
+`client-angular : IMPACT — énumération AuditActionType modifiée` → adapté sur l'arbre de travail (`audit.model.ts` +
+spec, liste TFS au `## Develop log`).
+
+**4b** : sans objet — la DoD ne porte aucun scénario e2e (aucun parcours mobile ou Angular changé).
+
+**4a — comportement → test → preuve rouge** :
+
+| Comportement (endpoint) | Test d'intégration | Preuve rouge |
+|---|---|---|
+| `GET api/v1/Assistant/…/content` rend le corps | `TheAssistantReadsAMessage_…` | route absente avant (404) |
+| trace `MailContentViewedByAssistant` au nom de l'auteur réel, boîte, message | `TheAssistantReadsAMessage_…`, `TheHolderAndTheDelegate…` | M2 |
+| canal non déclaratif (403 `ASSISTANT_CHANNEL_REFUSED`, aucune trace) | `AClientImitating…` | M1 |
+| route ordinaire inchangée, sans trace « assistant » | `AnOrdinaryClientReadingTheContent_…` | M2 (même assertion inversée), non muté séparément |
+| jamais marqué lu (base) | `TheAssistantReadsAMessage_…` | M3 |
+| **jamais marqué lu (IMAP `\Seen`)** | `TheAssistantReadsAMessage_…` | **❌ aucune : le contenu vient de la base, voir B1** |
+| aucun contenu dans les journaux | `TheAssistantReadsAMessage_…` | M4 |
+| api-mcp `read_message` (corps, pièces jointes, requête du canal, liste blanche) | `ReadMessage_ReturnsTheBody…`, `EveryTool_…` | MC1, MC2, MC3, MC4 |
+
+Points vérifiés conformes : verrous de la boîte appliqués (pas de `[MailboxNotRequired]`, rattachement + verdict de
+l'opérateur par le middleware) ; imputation (règle 14) ; trace écrite avant le `Ok` ; dossier IMAP ouvert `ReadOnly` ;
+clé comparée en temps constant, jamais journalisée, envoyée sur la seule route de l'assistant, aucun secret versionné ;
+règle 12 ; liste blanche stricte ; pièces jointes sans contenu ; rang 78 cohérent Dtos / Angular.
+
+#### À corriger par la reprise
+- **B1 (bloquant)** — `FolderOperationsEndToEndTests.AssistantRead.cs` : l'assertion « pas de `\Seen` sur Dovecot » est
+  vraie par construction. `ReceiveAssistantMessageAsync` enrichit le message avant la lecture, donc
+  `GetEmailContentInternalAsync` rend la base sans parler au serveur IMAP. Or c'est le cas réel de l'assistant :
+  un message non lu jamais ouvert n'a que ses en-têtes en base. Une régression `ReadWrite` ou une lecture sans
+  PEEK poserait `\Seen` sans rougir la suite.
+  Correctif : un cas sans contenu en base (en-têtes seuls), qui lit par le repli IMAP et affirme `\Seen` absent et
+  `IsRead` faux. Preuve par mutation : ouverture `FolderAccess.ReadWrite` (et lecture non-PEEK si besoin), rouge
+  sur l'assertion IMAP.
+- **S1** — `AssistantController.TraceAsync` : le `catch (Exception)` avale aussi l'annulation (règle 12 : 499
+  central), à filtrer. Second chargement du message (`GetMailAsync(Header)`) : le limiter si possible.
+- **S2** — `HasAttachments` vaut `false` quand le message est introuvable en base : laisser `null` (inconnu).
+- **S3** — `MessageText` : borner l'entrée HTML avant la conversion par expressions rationnelles. Une page de
+  plusieurs Mo ou des `<script` non fermés peuvent dépasser le délai, alors que la trace est déjà écrite.
+  Ajouter un test sur un HTML volumineux.
+- **S4** — minimisation : api-mail rend `Body` et `BodyHtml` (et `MessageId`) alors qu'api-mcp n'en lit qu'un.
+  Ne rendre le HTML que si le texte est vide.
+- **S7** — `Tools/contracts/test_mcp_impact.py` `real()` : le repli sur l'arbre de travail est silencieux pour tout
+  fichier absent d'origin/develop. Le limiter aux fichiers ajoutés par la branche nommés explicitement.
+
+#### Arbitrage humain
+- **S5** — injection de prompt : le corps part brut vers l'assistant, protégé par la seule description de l'outil.
+  Faut-il des délimiteurs ou un avertissement dans le résultat ? Recommandation de la forge : ajouter un champ
+  d'avertissement dans le résultat (coût nul), à décider au merge.
+- **S6** — clé de canal statique unique, sans rotation sans coupure. Accepter deux clés (actuelle et suivante),
+  ou passer à mTLS à terme. Recommandation : deux clés, dans une task d'exploitation.
+- **S8** (hors périmètre) — Blazor : `AuditActionLabelsTests` rougira à sa prochaine montée de Dtos (rang 78 et
+  membres déjà manquants depuis 533).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-479 --sync` — ne pas éditer à la main)*
@@ -208,4 +272,5 @@ Même pile que task-478.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /develop | ok | 44 min 14 s | 8 (28 s) | 10 (17 min 52 s) | — | api-mcp 7B/8T, api-mail 1B/2T |
-| **Total cycle** | | **44 min 14 s** | **8 (28 s)** | **10 (17 min 52 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 4 min 54 s | — | — | — | reprise 1 |
+| **Total cycle** | | **49 min 08 s** | **8 (28 s)** | **10 (17 min 52 s)** | **0 (0.0 s)** | |
