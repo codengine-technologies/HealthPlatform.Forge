@@ -11813,3 +11813,5 @@
 {"ts":"2026-11-30T20:46:13+01:00","run_id":"-","type":"step_start","task":"task-499","step":"develop"}
 {"ts":"2026-11-30T20:55:16+01:00","run_id":"-","type":"cmd","task":"task-499","step":"develop","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx eslint e2e/mss-e2e/specs/functional.e2e.ts e2e/mss-e2e/support/e2e-backend.ts e2e/mss-e2e/support/weda.ts","duration_ms":30840,"exit_code":0}
 {"ts":"2026-11-30T20:56:08+01:00","run_id":"-","type":"step","task":"task-499","step":"develop","status":"ok","note":"reprise 4 (e2e)","iterations":null,"duration_ms":594815}
+{"ts":"2026-11-30T20:56:32+01:00","run_id":"-","type":"step_start","task":"task-499","step":"review-code"}
+{"ts":"2026-11-30T20:59:49+01:00","run_id":"-","type":"step","task":"task-499","step":"review-code","status":"ok","note":"passage 5 APPROVED","iterations":null,"duration_ms":196697}

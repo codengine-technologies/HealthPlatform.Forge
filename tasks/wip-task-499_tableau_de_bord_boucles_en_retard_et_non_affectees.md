@@ -175,12 +175,12 @@ Lecture du code au 2026-11-27 :
 |---|---|---|---|---|---|---|
 | /start | ok | 56 s | — | — | — | — |
 | /develop | ok | 9 min 54 s | 74 (26 min 48 s) | 115 (1 h 50 min) | — | dtos-mss 1B/0T, api-mail 58B/73T, client-mobile 5B/13T, client-angular 10B/29T, reprise 4 (e2e) |
-| /review-code | changes | 5 min 01 s | — | — | — | reprise 4 (B1, B2 récidives e2e) |
+| /review-code | ok | 3 min 16 s | — | — | — | passage 5 APPROVED |
 | /sonar | ok | 1 h 06 min | 3 (11 min 42 s) | 11 (31 min 47 s) | 4 (9 min 51 s) | 2 itération(s), api-mail 3B/11T, phase 1 verte, 2 constats de la task corrigés |
 | /lint-angular | ok | 11 min 28 s | — | — | — | 0 erreur |
 | /lint-mobile | ok | 1 min 27 s | — | — | — | 0 erreur |
 | /e2e | changes | 3 h 02 min | — | — | — | e2e ×5 (1 h 22 min), rouge E2E-DETAIL-004 (régression) → reprise 3 |
-| **Total cycle** | | **4 h 37 min** | **77 (38 min 30 s)** | **126 (2 h 22 min)** | **4 (9 min 51 s)** | |
+| **Total cycle** | | **4 h 35 min** | **77 (38 min 30 s)** | **126 (2 h 22 min)** | **4 (9 min 51 s)** | |
 
 Autres commandes mesurées : lint ×7 (16 min 32 s), nuget-wait ×1 (15 s), restore ×1 (9.3 s)
 
@@ -928,4 +928,20 @@ consommateurs.
 #### Arbitrage humain
 
 Inchangé (coût de l'appel, règle 6 ; « Bio à acquitter », comptes rendus contre messages).
+
+### Passage 5 (revue anticipée, après la reprise 4) — APPROVED
+
+Relecteur indépendant sur le diff de la reprise 4 (mobile `8704858..80e7d487`, weda2 e2e). **B1 corrigé** : prémisse « rail
+visible » avant la puce, puis sans helper rail à 0, section « Traitement », acquittement, « résolu » à l'écran ;
+DETAIL-004 v2 entièrement couvert ; fichier muté pour la preuve remis à l'identique. **B2 corrigé** : deux lectures
+réellement espacées de 3 s dans les deux clients, comparaison complète (champ omis = `null`), dépôts analysés côté mobile
+avant la mesure. **S1 corrigé** : `toHandleUids` weda2 lit toutes les pages, borné. Rien de cassé
+(`waitForWorkCounters` sans appelant). 4c : `contract_impact` — aucun impact pour les trois consommateurs. Suggestions
+appliquées au plan de contrôle : `conventions/e2e.md` Occurrences 2 pour `deux-depots-un-seul-vu` et
+`panneau-qui-s-ouvre-de-lui-meme`, et prémisse de l'état d'avant le geste. Restent non bloquants : `analyse(uids)` mobile
+fait le même POST que `synchronize()` ; le `toHandleUids` mobile rend une liste partielle sans le dire au-delà de 20 pages.
+
+- **approved at** : api-mail `9cceef3a`, client-mobile `80e7d487`, dtos-mss `d316a770`, client-angular arbre de travail sur
+  `feature/nova-mss-weda-integration` (`3c8093c3` + modifications de la task, reprises 1, 3 et 4 comprises).
+- Code de production inchangé depuis le passage 3 (reprises 3 et 4 : e2e seulement).
 
