@@ -177,9 +177,11 @@ Lecture du code au 2026-11-27 :
 | /develop | ok | 9 min 21 s | 72 (25 min 17 s) | 114 (1 h 46 min) | — | dtos-mss 1B/0T, api-mail 58B/73T, client-mobile 5B/13T, client-angular 8B/28T, reprise 2 |
 | /review-code | ok | 4 min 08 s | — | — | — | passage 3 APPROVED |
 | /sonar | ok | 1 h 06 min | 3 (11 min 42 s) | 11 (31 min 47 s) | 4 (9 min 51 s) | 2 itération(s), api-mail 3B/11T, phase 1 verte, 2 constats de la task corrigés |
-| **Total cycle** | | **1 h 20 min** | **75 (37 min 00 s)** | **125 (2 h 18 min)** | **4 (9 min 51 s)** | |
+| /lint-angular | ok | 11 min 28 s | — | — | — | 0 erreur |
+| /lint-mobile | ok | 1 min 27 s | — | — | — | 0 erreur |
+| **Total cycle** | | **1 h 33 min** | **75 (37 min 00 s)** | **125 (2 h 18 min)** | **4 (9 min 51 s)** | |
 
-Autres commandes mesurées : lint ×3 (3 min 20 s), nuget-wait ×1 (15 s), restore ×1 (9.3 s)
+Autres commandes mesurées : lint ×5 (15 min 17 s), nuget-wait ×1 (15 s), restore ×1 (9.3 s)
 
 ## Develop log
 
@@ -549,6 +551,18 @@ par l'orchestrateur. Chaque correctif vu rouge (sur le code d'avant ou par mutat
 | Coverage (projet) | 97,7 % | 97,6 % | −0,1 pt |
 | Duplication | 0,3 % | 0,3 % | 0 |
 | Reliability / Security / Maintainability | D / D / A | D / D / A | → |
+
+## Lint log
+
+- `npx nx affected -t lint --base=origin/next --head=HEAD --parallel=3 --projects=tag:scope:mss` (arbre de
+  `feature/nova-mss-weda-integration`, reprise 1 comprise) : **0 erreur**, 13 cibles réussies (avertissements seulement,
+  antérieurs à la task : `require-example` hors lignes ajoutées, `max-lines`). Aucune itération, aucun fichier modifié ;
+  le vert de `/develop` (reprise 1 : `nx build weda2`, mss-lib 2 410, weda2 2 684) tient.
+
+## Lint mobile log
+
+- `npm run lint` sur `feat/task-499-tableau-de-bord-boucles-en-retard-et-non` (`826965e`) : **All files pass linting**.
+  Aucune itération, aucun commit ; le vert de `/develop` (reprise 1 : build OK, 2 179 verts) tient.
 
 ## Code Review Summary
 
