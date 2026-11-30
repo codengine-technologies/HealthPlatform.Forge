@@ -481,6 +481,30 @@ le paquet (même version qu'api-mail, MIT) et l'appelant unique sont sans défau
   styles. Faut-il le relever une fois R1 neutralisé ?
 - **R6** (suggestion) — les `<option>` d'un `<select>` sortent collées, y compris celles qui ne sont pas choisies.
 
+### Passage 6 (revue anticipée, après la reprise 5) — CHANGES REQUESTED — **arrêt : plafond de 5 reprises atteint**
+
+Revu comme correctif : api-mcp 8216e30. Relecteur indépendant. Serena : indisponible, `git show` / `grep` sur
+`MessageText.cs` et `UnitTests.cs`, recherche de chaînes dans `AngleSharp.dll` 1.8.5. Le correctif ne casse rien :
+la regex `FormattingTags` est juste et linéaire, et la bombe d'éléments a disparu (les 14 éléments clonés par le
+HTML5 sont les 14 de la regex). Aucun autre chemin d'explosion mémoire.
+
+Bloquants restants (texte caché qui fuit vers l'assistant, tous corrigeables) :
+- **B1** — `<details>` fermé avec plusieurs `<summary>` : seul le premier s'affiche, tous sortent.
+- **B2** — `<progress>` et `<meter>` : leur repli sort, alors qu'un client dessine une jauge.
+- **B3** — SVG et MathML : `desc`, `metadata`, texte hors `text` / `tspan` / `textPath`, `annotation` sortent.
+- **B4** — AngleSharp 1.8.5 garde l'ancienne expansion de `<isindex prompt="…">`. L'attribut sort, avec une phrase
+  anglaise inventée.
+
+Arbitrage humain ajouté : **H1** — Shadow DOM déclaratif (`<template shadowrootmode="open">`) : un navigateur à jour
+n'affiche pas le texte de l'élément hôte, AngleSharp l'ignore.
+Suggestions : S1 (`textarea` / `xmp` affichent `<span>` au lieu de `<b>`), S2 (taille après réécriture, cas `<q>`
+répété à mesurer), S3 (tests : 14 noms de mise en forme, cas de lookahead, plusieurs `summary`), S4, S5.
+
+**Constat de méthode** (règle d'or 3) : depuis le passage 3, chaque revue trouve de nouvelles façons de cacher du texte
+dans un HTML. La correction ponctuelle ne converge pas. Le sujet est une **décision de périmètre de sécurité** (jusqu'où
+filtrer le contenu invisible face à l'injection d'instructions dans l'IA), liée aux arbitrages S5 (passage 1) et R3
+(passage 5). La forge s'arrête : `questions/task-479.md`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-479 --sync` — ne pas éditer à la main)*
@@ -488,5 +512,5 @@ le paquet (même version qu'api-mail, MIT) et l'appelant unique sont sans défau
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /develop | ok | 2 min 35 s | 33 (1 min 43 s) | 20 (27 min 42 s) | — | api-mcp 25B/14T, api-mail 8B/6T, reprise 5 |
-| /review-code | changes | 3 min 48 s | — | — | — | reprise 5 |
-| **Total cycle** | | **6 min 24 s** | **33 (1 min 43 s)** | **20 (27 min 42 s)** | **0 (0.0 s)** | |
+| /review-code | failed | 4 min 46 s | — | — | — | plafond de reprises : arbitrage du filtrage HTML |
+| **Total cycle** | | **7 min 21 s** | **33 (1 min 43 s)** | **20 (27 min 42 s)** | **0 (0.0 s)** | |
