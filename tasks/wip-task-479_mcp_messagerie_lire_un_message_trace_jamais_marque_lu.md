@@ -1,7 +1,7 @@
 # todo-task-479 — Serveur MCP messagerie : lire un message, tracé au nom du médecin, jamais marqué lu
 
 **Repos**: api-mail, api-mcp, dtos-mss, client-angular
-**Reprises**: 3
+**Reprises**: 4
 **Dependencies**: done-task-478
 **Epic**: E026
 **Single frontend**: true
@@ -381,6 +381,30 @@ de nouveaux défauts du même code.
   À faire : plafond 20 000, cas `<title>`, `<head><bodyx`, commentaires répétés, et une borne de temps.
 - **F6** — `max * InputFactor` en `int` : calculer en `long`.
 
+### Passage 4 (revue anticipée, après la reprise 3) — CHANGES REQUESTED
+
+Revu comme correctif : api-mcp a7f38a2 (`MessageText`). Le reste est inchangé depuis le passage 2 (4a, 4c inchangés).
+Relecteur indépendant. Serena : indisponible, `git grep` sur `MessageText.`. Le cache `Memo`, la linéarité et
+l'appelant unique sont sans défaut. F1 à F6 sont corrigés.
+
+#### À corriger par la reprise
+- **B1 (bloquant, régression du correctif)** — un `<title>` non fermé n'est plus arrêté par `<body` : le titre se colle
+  au corps (`<html><head><title>CR<body><p>Résultats normaux</p>` → « CRRésultats normaux »), ou le corps est masqué
+  jusqu'à un `</title` lointain.
+- **B2 (bloquant, fuite)** — `--!>` cherché dès `start + 2` : `<!--!> secret -->Message` → « secret -->Message ».
+- **B3 (bloquant, préexistant)** — une coupe juste après un `<` laisse un `<` final (« Bonjour < »).
+- **S1** — `EndsTagName` accepte les blancs Unicode, alors que le HTML n'accepte que les blancs ASCII :
+  `</script >` (espace insécable) fait fuir du script.
+- **S2** — `</td>` et `</th>` ne séparent rien : « Kaliémie5,9 ».
+- **T1** — le cas `<head><bodyx` du test de temps n'exerce plus rien. La borne de 1 s inclut le premier appel.
+
+**Décision de la forge sur l'approche** (règle d'or, point 3 : une récidive est un signal sur la méthode). Trois
+passages de suite, chaque correctif du convertisseur HTML écrit à la main a créé le défaut suivant (S3 → R1 → F1/F2 →
+B1/B2). La reprise 4 remplace le parseur maison par le **parseur HTML5 d'AngleSharp**, déjà utilisé par api-mail
+(1.8.5, même version). Il traite par construction le head implicite, les commentaires et les balises, conformément
+à la spécification. L'entrée reste bornée avant l'analyse. Les tests hostiles et de bord existants restent le
+contrat, et les cas B1, B2, B3, S1 et S2 y sont ajoutés.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-479 --sync` — ne pas éditer à la main)*
@@ -388,5 +412,5 @@ de nouveaux défauts du même code.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /develop | ok | 2 min 07 s | 24 (1 min 26 s) | 18 (27 min 04 s) | — | api-mcp 16B/12T, api-mail 8B/6T, reprise 3 |
-| /review-code | changes | 3 min 11 s | — | — | — | reprise 3 |
-| **Total cycle** | | **5 min 18 s** | **24 (1 min 26 s)** | **18 (27 min 04 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 31 s | — | — | — | reprise 4 |
+| **Total cycle** | | **5 min 38 s** | **24 (1 min 26 s)** | **18 (27 min 04 s)** | **0 (0.0 s)** | |
