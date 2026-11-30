@@ -1,7 +1,7 @@
 # todo-task-479 — Serveur MCP messagerie : lire un message, tracé au nom du médecin, jamais marqué lu
 
 **Repos**: api-mail, api-mcp, dtos-mss, client-angular
-**Reprises**: 8 (6e, 7e et 8e autorisées par les décisions humaines du 2026-11-30)
+**Reprises**: 9 (6e à 9e autorisées par les décisions humaines du 2026-11-30)
 **Dependencies**: done-task-478
 **Epic**: E026
 **Single frontend**: true
@@ -690,6 +690,13 @@ une annulation), libération, textes justes avant le correctif (`a` et `font` SV
   complexe » selon la charge. Délai de 500 ms, ou plus ?
 - **S3** — mémoire d'une bombe arrêtée juste sous le délai : de l'ordre de 150 Mo par appel (extrapolé), multipliée par
   les appels concurrents.
+
+### Décision humaine du 2026-11-30 (4) — 9e reprise autorisée
+
+> Décision de l'humain après l'arrêt du passage 9 : **une 9e reprise est autorisée**, limitée à **F1** (`<isindex>`
+> lu comme un élément inconnu, plus jamais vidé), **S4** (l'avis « trop complexe » respecte le plafond) et **T1**
+> (bornes de temps moins serrées, tests qui distinguent les deux chemins, noms à jour). S1, S2 et S3 restent ouverts
+> au merge.
 
 ## Timings
 

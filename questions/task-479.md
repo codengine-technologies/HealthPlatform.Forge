@@ -1,3 +1,6 @@
+> **Résolu** le 2026-11-30 : 9e reprise autorisée par l'humain (F1, S4, T1), décision écrite dans le task file ;
+> `/develop task-479 --reprise` relancé. S1, S2, S3 laissés au merge.
+
 # task-479 — Une 9e reprise pour la dernière réécriture (`<isindex>`) ?
 
 **Étape** : /review --code, passage 9. La 8e reprise, autorisée le 2026-11-30, est consommée.
