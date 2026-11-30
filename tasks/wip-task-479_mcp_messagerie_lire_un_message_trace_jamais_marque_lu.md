@@ -1,7 +1,7 @@
 # todo-task-479 — Serveur MCP messagerie : lire un message, tracé au nom du médecin, jamais marqué lu
 
 **Repos**: api-mail, api-mcp, dtos-mss, client-angular
-**Reprises**: 6 (la 6e autorisée par la décision humaine du 2026-11-30)
+**Reprises**: 7 (6e et 7e autorisées par les décisions humaines du 2026-11-30)
 **Dependencies**: done-task-478
 **Epic**: E026
 **Single frontend**: true
@@ -579,6 +579,14 @@ Relecteur indépendant. Serena : indisponible, `git grep` sur `ContentWarning*`,
 
 La décision du 2026-11-30 autorisait **une** reprise (la 6e), qui est consommée : la forge s'arrête
 (`questions/task-479.md`).
+
+### Décision humaine du 2026-11-30 (2) — 7e reprise autorisée
+
+> Décision de l'humain après l'arrêt du passage 7 : **une 7e reprise est autorisée**, limitée à **R1** (contournement du
+> correctif SVG par la réécriture en `span`), **S1** (zone texte SVG trop large), **S3** (commentaire faux) et **S4**
+> (tests à durcir). S2 reste ouvert au merge.
+> Constat transmis à l'humain, hors périmètre : `HtmlToTextHelper` (interop), qui nourrit l'IA intégrée d'api-mail, a
+> les mêmes failles (texte caché, récursion, regex sans délai). Une task dédiée est proposée.
 
 ## Timings
 

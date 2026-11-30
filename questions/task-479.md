@@ -1,3 +1,6 @@
+> **Résolu** le 2026-11-30 : 7e reprise autorisée par l'humain (R1, S1, S3, S4), décision écrite dans le task file ;
+> `/develop task-479 --reprise` relancé.
+
 # task-479 — Une reprise de plus pour un contournement du correctif SVG ?
 
 **Étape** : /review --code, passage 7. La reprise autorisée par la décision du 2026-11-30 (option A) est consommée.
