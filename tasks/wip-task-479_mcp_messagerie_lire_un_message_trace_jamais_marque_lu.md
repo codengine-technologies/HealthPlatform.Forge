@@ -367,6 +367,6 @@ de nouveaux défauts du même code.
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /develop | ok | 2 min 36 s | 21 (1 min 20 s) | 16 (26 min 45 s) | — | api-mcp 13B/10T, api-mail 8B/6T, reprise 2 |
+| /develop | ok | 2 min 07 s | 24 (1 min 26 s) | 18 (27 min 04 s) | — | api-mcp 16B/12T, api-mail 8B/6T, reprise 3 |
 | /review-code | changes | 3 min 11 s | — | — | — | reprise 3 |
-| **Total cycle** | | **5 min 47 s** | **21 (1 min 20 s)** | **16 (26 min 45 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **5 min 18 s** | **24 (1 min 26 s)** | **18 (27 min 04 s)** | **0 (0.0 s)** | |
