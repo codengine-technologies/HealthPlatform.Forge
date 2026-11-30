@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques (ingénierie, backlog, dette)
 > **Vue produit** : [E026-messagerie-depuis-un-assistant-ia-mcp.md](E026-messagerie-depuis-un-assistant-ia-mcp.md)
-> **Dernière mise à jour** : 2026-11-13
+> **Dernière mise à jour** : 2026-11-30
 
 ---
 
@@ -71,6 +71,85 @@
 - **Ouvert** : suggestions du passage 5, à savoir un test de `/login/complete` en CARD, et le commentaire XML
   d'`AllowedChannels`, périmé.
 
+### v0.3 — task-479 : outil `read_message`, lecture tracée, jamais marqué lu (api-mail, api-mcp, dtos-mss)
+
+- **État** : `done`. PRs ouvertes, en attente du merge humain (HAG). Ordre de merge : dtos-mss, puis api-mail, puis
+  api-mcp (règle 11).
+  - dtos-mss [#78](https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/78) ;
+  - api-mail [#387](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/387) (head `581ff660`) ;
+  - api-mcp [#3](https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/3) (head `6cbd46c8`).
+  - client-angular, en code seul, à commiter sur TFS par l'humain : `libs/mss/src/core/models/audit.model.ts` et
+    `audit.model.spec.ts`.
+- **Contrat** : `AuditActionType.MailContentViewedByAssistant = 78`, famille HealthDataAccess, rétention 3 653 jours.
+  - NuGet `HealthPlatform.Dtos.Mss` **648.0.0**. La branche a été fusionnée avec `develop` pour embarquer task-499 ;
+    une première publication en 645.0.0 a été dépassée.
+  - Miroirs : `AuditActionTypeContractTests` (80 membres) et `AuditRetentionPolicyTests` côté api-mail ; `audit.model.ts`
+    côté client-angular, décodé par rang.
+- **api-mail** :
+  - `AssistantController` : `GET api/v1/Assistant/folders/{dossier}/emails/{uid}/content`, attribut
+    `[TracedInCode(MailContentViewedByAssistant)]`.
+  - Canal `AssistantChannel` : en-tête `X-Assistant-Channel-Key`, comparaison SHA-256 en temps constant. Sans clé
+    configurée, le canal est fermé. Refus : 403 `ASSISTANT_CHANNEL_REFUSED`, levé par
+    `AssistantChannelRefusedException`, en RFC 7807 via `GlobalExceptionHandler` ; `ErrorCatalog` et
+    `docs/codes-erreur.md` sont à jour.
+  - Lecture par `GetEmailContentAsync`, dossier ouvert en lecture seule, aucun drapeau. La trace est écrite après la
+    lecture, au nom de l'auteur réel (règle 14).
+  - Un seul corps sort : le texte, ou le HTML à défaut.
+  - Le client Keycloak (`azp`) a été écarté : api-mcp et client-mobile passent par la même instance du proxy Keycloak.
+- **api-mcp** :
+  - `MailTools.ReadMessageAsync` (`read_message`), `ApiMailClient.GetAssistantContentAsync` (la clé n'est envoyée que
+    sur cette route) ;
+  - `ApiMailRoutes.AssistantContent` ajoutée à la liste blanche ;
+  - `MessageView` / `AttachmentView` portent `contentWarning`, ajouté à `UntrustedContent` ;
+  - `ApiMail:AssistantChannelKey`, `ApiMail:MaxBodyLength` = 20 000.
+  - **`MessageText`** (conversion HTML → texte) :
+    - parseur HTML5 AngleSharp 1.8.5, sous délai d'analyse de 500 ms ; entrée bornée à 100 000 caractères (10 × le
+      plafond) ;
+    - parcours itératif à pile explicite, car `TextContent` est récursif ;
+    - le texte caché par la feuille de style par défaut est écarté : `head`, `script`, `template`, l'attribut `hidden`,
+      un `details` ou un `dialog` fermé, les conteneurs SVG non rendus… ;
+    - `<isindex>` est réécrit ;
+    - coupe propre (paire de substitution, balise ou entité partielle).
+- **Tests** :
+  - api-mail, 6 tests d'intégration `FolderOperationsEndToEndTests.AssistantRead` sur la vraie pile, PostgreSQL et
+    Dovecot. Couverts : `\Seen` relu sur Dovecot, en base et dans les compteurs ; titulaire et délégataire ; canal
+    imité ; route ordinaire ; message seulement listé (repli IMAP) ; message inconnu. Plus des tests unitaires
+    (`AssistantChannelTests`, `AssistantControllerTests`, `GlobalExceptionHandlerTests`).
+  - Suite api-mail sur l'arbre fusionné : 8 409 tests verts (domaine 388, infrastructure 749, application 4 441,
+    api 1 419, intégration 1 412), 17 ignorés.
+  - api-mcp : 219 tests, dont environ 40 `MessageTextTests`.
+  - Mutations de preuve rouges, consignées au `## Develop log`. Une mutation qui ne compilait pas (CS9113) avait d'abord
+    donné un faux vert ; elle a été réécrite.
+- **Sonar** (api-mail) : Quality Gate OK, couverture du nouveau code 96,1 %, 0 bug, 0 vulnérabilité, 1 faux positif
+  S3925 marqué, A/A/A.
+- **e2e** : vert. Mobile 88 tests, Angular 110 tests plus 1 flaky, parité verte. Aucun parcours médecin créé.
+- **Revue** : 10 passages et 9 reprises. Les 6e à 9e reprises ont été autorisées par l'humain le 2026-11-30, au-delà
+  du plafond de 5.
+  - Presque toutes ont porté sur la conversion HTML → texte : texte caché transmis, récursion, bombe de clones de la
+    liste des éléments de mise en forme actifs (634 Mo sans garde).
+  - Décisions humaines :
+    - option A, prévenir plutôt que filtrer (champ `contentWarning`, risque résiduel accepté pour le CSS en ligne) ;
+    - délai d'analyse plutôt que réécriture des balises.
+  - APPROVED au passage 10 (api-mail `ad8b2c12`, api-mcp `6cbd46c`, dtos-mss `d5182b9`).
+  - Validation finale : le merge de `develop` dans api-mail (task-499) a produit des conflits sur les fichiers de
+    verrouillage et le harnais. Ils ont été résolus mécaniquement, et l'arbre a été entièrement revalidé ; cet écart au
+    playbook est signalé dans la PR.
+- **Prévention** (règle d'or) :
+  - consigne `html-recu-conversion-lineaire` (`conventions/csharp.md`) ;
+  - compteurs S125 → 43 et S3925 → 12 ;
+  - `contract_impact.py` suit `ApiAttachment`, `ApiMailContent`, la route et l'en-tête (32 tests).
+- **Ouvert, arbitrage humain au merge** :
+  - HDS / DPO / RSSI : le contenu sort vers l'éditeur ;
+  - rotation de la clé du canal (S6) ;
+  - valeur du délai d'analyse (500 ms) et appel de chauffe ;
+  - plafond de 100 000 caractères (R5) ;
+  - mémoire sous délai (de l'ordre de 150 Mo extrapolés) ;
+  - cas SVG exotiques ; noms SVG / MathML sans espace de noms ; Shadow DOM déclaratif (H1).
+- **Proposé** : une task sur `HtmlToTextHelper` (interop-cda), qui a les mêmes failles ; le libellé Blazor de
+  `MailContentViewedByAssistant`.
+- **À noter pour task-496** : `read_message` ne porte pas encore le `Sender`. Comme task-479 est livrée avant elle,
+  sa règle 3 fait entrer l'outil de lecture dans son périmètre.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -83,15 +162,18 @@
 | `Grants/` (`DoctorGrantStore`, `DoctorSessionProvider`) | Sessions des médecins chiffrées, rafraîchissement, révocation |
 | `ApiMail/` (`ApiMailClient`, `ApiMailRoutes`, `ApiMailContracts`) | Lecture d'api-mail avec les droits du médecin, liste blanche |
 | `Tools/` (`MailTools`, `ToolViews`, `ToolErrors`) | Outils MCP, projections, messages d'erreur |
+| `Tools/MessageText` | Conversion HTML → texte du corps rendu à l'assistant (AngleSharp, délai d'analyse, texte caché écarté) |
+| api-mail `Controllers/V1/AssistantController` | Route de contenu réservée à l'assistant, trace `MailContentViewedByAssistant` |
+| api-mail `Assistant/AssistantChannel` | Clé du canal de l'assistant, refus `ASSISTANT_CHANNEL_REFUSED` |
 | `Persistence/` (`McpDbContext`, migration `InitialCreate`) | OpenIddict, `doctor_grants`, `DataProtectionKeys` |
 
 ---
 
-## Annexe B — Inventaire fonctionnel (2026-11-13)
+## Annexe B — Inventaire fonctionnel (2026-11-30)
 
-- 4 outils MCP, tous en lecture seule.
-- 2 projets : serveur et tests.
-- 108 tests, dont 35 méthodes de test d'intégration (cas de théorie comptés une fois).
+- 5 outils MCP, tous en lecture seule (`read_message` ajouté par task-479).
+- 2 projets api-mcp : serveur et tests ; 219 tests.
+- 1 route api-mail réservée à l'assistant, 1 action d'audit dédiée.
 - 2 moyens de validation : application e-CPS, carte CPS.
 
 ---
@@ -100,5 +182,6 @@
 
 | Task | Contribution | État |
 |---|---|---|
-| task-478 | Serveur MCP : connexion CIBA e-CPS, serveur d'autorisation, quatre outils de lecture des en-têtes | done (PR #1) |
-| task-479 | Lecture du contenu d'un message, tracée au nom du médecin, jamais marqué lu (api-mail + api-mcp) | todo (attend task-466) |
+| task-478 | Serveur MCP : connexion CIBA e-CPS, serveur d'autorisation, quatre outils de lecture des en-têtes | archived (PR #1 mergée) |
+| task-479 | Lecture du contenu d'un message, tracée au nom du médecin, jamais marqué lu (dtos-mss + api-mail + api-mcp) ; RG-E026-05, 06, 08 | done (PRs dtos-mss #78, api-mail #387, api-mcp #3) |
+| task-496 | Auteur réel (`Sender`) d'un message écrit par un délégataire, présenté à l'assistant (ECO.1.2.10) ; RG-E026-09 | todo |

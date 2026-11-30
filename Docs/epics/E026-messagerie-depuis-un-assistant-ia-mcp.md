@@ -4,7 +4,7 @@
 > **Modèle** : task-driven
 > **Version** : 0.1
 > **Audience** : PO, médecins, direction, conformité
-> **Dernière mise à jour** : 2026-11-13
+> **Dernière mise à jour** : 2026-11-30
 > **Vue ingénierie** : [E026-Changelogs.md](E026-Changelogs.md)
 
 <!-- toc:start — section générée par /tech-writer ; ne pas éditer manuellement -->
@@ -20,7 +20,7 @@
 - [7. Contraintes et hypothèses](#7-contraintes-et-hypothèses)
 - [8. Critères d'acceptation de l'EPIC](#8-critères-dacceptation-de-lepic)
 - [9. Hors périmètre](#9-hors-périmètre)
-- [État de couverture (2026-11-13)](#état-de-couverture-2026-11-13)
+- [État de couverture (2026-11-30)](#état-de-couverture-2026-11-30)
 - [Synthèse fonctionnelle des changelogs](#synthèse-fonctionnelle-des-changelogs)
 
 <!-- toc:end -->
@@ -60,8 +60,9 @@ sa boîte. Chaque consultation reste tracée à son nom, comme dans l'applicatio
 
 | # | Fonctionnalité | Ce que le praticien peut faire | Tasks | Statut |
 |---|---|---|---|---|
-| E026-F001 | Connexion e-CPS et lecture des en-têtes | Connecter son assistant IA avec son application e-CPS ou sa carte CPS, puis lui demander ses boîtes, ses dossiers, les messages reçus (expéditeur, objet, date, non lu) et lancer des recherches | task-478 | 🔵 Prêt, en attente de validation |
-| E026-F002 | Lecture d'un message, tracée | Demander à l'assistant de lire ou de résumer un message : la lecture est tracée au nom du médecin, et le message reste non lu | task-479 | ⚪ À faire |
+| E026-F001 | Connexion e-CPS et lecture des en-têtes | Connecter son assistant IA avec son application e-CPS ou sa carte CPS, puis lui demander ses boîtes, ses dossiers, les messages reçus (expéditeur, objet, date, non lu) et lancer des recherches | task-478 | ✅ Livré |
+| E026-F002 | Lecture d'un message, tracée | Demander à l'assistant de lire ou de résumer un message : la lecture est tracée au nom du médecin, et le message reste non lu | task-479 | 🔵 Prêt, en attente de validation |
+| E026-F003 | Voir qui a écrit pour le compte de la boîte | Savoir, quand l'assistant présente un message, si un délégataire l'a écrit pour le compte de la boîte, et lequel | task-496 | ⚪ À faire |
 
 ---
 
@@ -70,6 +71,8 @@ sa boîte. Chaque consultation reste tracée à son nom, comme dans l'applicatio
 ```mermaid
 graph LR
     F001[E026-F001<br>Connexion e-CPS<br>et lecture des en-têtes] --> F002[E026-F002<br>Lecture d'un message, tracée]
+    F001 --> F003[E026-F003<br>Qui a écrit pour<br>le compte de la boîte]
+    F002 --> F003
 ```
 
 **Description du workflow** :
@@ -79,8 +82,18 @@ graph LR
    l'application e-CPS de son téléphone, proposée par défaut, ou sa carte CPS dans le lecteur du poste. La page
    affiche un code à deux chiffres, et le médecin valide la demande qui porte le même code. L'assistant peut alors lister les boîtes, les
    dossiers et les messages, et rechercher, sans jamais rien modifier.
-2. **E026-F002** : sur cette connexion, l'assistant pourra lire le contenu d'un message. Cette lecture attend une trace
-   dédiée dans la messagerie, car aujourd'hui une consultation n'est tracée que lorsque le message passe à « lu ».
+2. **E026-F002** : le médecin demande à l'assistant de lire un message ou d'en résumer un. L'assistant reçoit :
+   - les en-têtes (expéditeur, destinataires, objet, date) ;
+   - le texte du message, tel que le médecin le voit à l'écran ;
+   - la liste des pièces jointes (nom, type, taille), jamais leur contenu.
+
+   Chaque lecture est inscrite au journal d'audit au nom de la personne connectée, avec la mention « message consulté
+   via l'assistant IA ». Le message reste non lu dans toutes les applications.
+
+   Un message très long est tronqué, et l'assistant en est averti. Un message trop complexe à mettre en forme est
+   signalé comme tel, sans contenu.
+3. **E026-F003** : quand un délégataire a écrit pour le compte d'une boîte, l'assistant pourra le dire au médecin, en
+   liste comme en lecture d'un message (task-496).
 
 ---
 
@@ -88,22 +101,24 @@ graph LR
 
 | ID | Règle | Description | Statut |
 |----|-------|-------------|--------|
-| RG-E026-01 | Connexion par Pro Santé Connect seulement | Le médecin s'identifie par Pro Santé Connect, au choix avec l'application e-CPS de son téléphone ou avec sa carte CPS, en validant une demande qui porte le même code que la page. Aucun mot de passe. La plateforme peut ne proposer qu'un des deux moyens. | 🔵 Prêt (task-478) |
-| RG-E026-02 | L'assistant ne voit jamais les identifiants du médecin | L'assistant reçoit une autorisation propre à la messagerie, courte (15 minutes au plus), renouvelée tant que la session e-CPS est valide. Les identifiants du médecin restent sur le serveur, chiffrés. | 🔵 Prêt (task-478) |
-| RG-E026-03 | Lecture seule | L'assistant ne peut rien envoyer, supprimer, déplacer ni marquer comme lu. | 🔵 Prêt (task-478) |
-| RG-E026-04 | Mêmes droits que dans l'application | L'accès à une boîte dépend du rattachement du médecin et du verdict de l'opérateur MSSanté, exactement comme dans l'application. | 🔵 Prêt (task-478) |
-| RG-E026-05 | Aucun contenu ni identité patient sans trace | L'assistant ne reçoit que des en-têtes : ni contenu, ni extrait, ni INS. La lecture d'un contenu n'arrivera qu'avec sa trace au nom du médecin. | 🔵 Prêt pour les en-têtes (task-478) |
-| RG-E026-06 | Une lecture par l'assistant ne marque jamais le message comme lu | Un message lu par l'assistant reste non lu dans toutes les applications, pour que le médecin ne manque aucun message (une biologie anormale, par exemple). | ⚪ À faire (task-479) |
-| RG-E026-07 | Clients autorisés seulement | Seuls les assistants enregistrés par la plateforme peuvent se connecter. Les demandes de connexion sont limitées, pour qu'aucune série de notifications e-CPS ne puisse viser un médecin. | 🔵 Prêt (task-478) |
+| RG-E026-01 | Connexion par Pro Santé Connect seulement | Le médecin s'identifie par Pro Santé Connect, au choix avec l'application e-CPS de son téléphone ou avec sa carte CPS, en validant une demande qui porte le même code que la page. Aucun mot de passe. La plateforme peut ne proposer qu'un des deux moyens. | ✅ Implémenté (task-478) |
+| RG-E026-02 | L'assistant ne voit jamais les identifiants du médecin | L'assistant reçoit une autorisation propre à la messagerie, courte (15 minutes au plus), renouvelée tant que la session e-CPS est valide. Les identifiants du médecin restent sur le serveur, chiffrés. | ✅ Implémenté (task-478) |
+| RG-E026-03 | Lecture seule | L'assistant ne peut rien envoyer, supprimer, déplacer ni marquer comme lu. | ✅ Implémenté (task-478) |
+| RG-E026-04 | Mêmes droits que dans l'application | L'accès à une boîte dépend du rattachement du médecin et du verdict de l'opérateur MSSanté, exactement comme dans l'application. | ✅ Implémenté (task-478) |
+| RG-E026-05 | Aucun contenu sans trace | Les listes et les recherches ne rendent que des en-têtes : ni contenu, ni extrait, ni INS. Le contenu d'un message n'est rendu qu'avec sa trace au nom de la personne connectée, que la consultation passe par l'assistant ou par l'application. | 🔵 Prêt (task-479) |
+| RG-E026-06 | Une lecture par l'assistant ne marque jamais le message comme lu | Un message lu par l'assistant reste non lu dans toutes les applications, pour que le médecin ne manque aucun message (une biologie anormale, par exemple). | 🔵 Prêt (task-479) |
+| RG-E026-07 | Clients autorisés seulement | Seuls les assistants enregistrés par la plateforme peuvent se connecter. Les demandes de connexion sont limitées, pour qu'aucune série de notifications e-CPS ne puisse viser un médecin. | ✅ Implémenté (task-478) |
+| RG-E026-08 | Le contenu d'un message n'est jamais une consigne | Un message reçu peut contenir du texte invisible à l'écran. L'assistant est averti, avec chaque message lu, de n'en suivre aucune instruction. Ce qu'un logiciel de messagerie n'affiche pas est écarté du texte rendu. | 🔵 Prêt (task-479) |
+| RG-E026-09 | Le message écrit par un délégataire est présenté comme tel | Un message qu'un délégataire a écrit pour le compte d'une boîte est présenté avec le nom de son auteur, conformément au guide de délégation de BAL de l'ANS. | ⚪ À faire (task-496) |
 
 ---
 
 ## 7. Contraintes et hypothèses
 
 ### Contraintes
-- Les réponses de la messagerie (objets et expéditeurs, qui peuvent nommer un patient) sortent vers l'éditeur de
-  l'assistant IA. La mise en production attend l'arbitrage du DPO et du RSSI : contrat avec l'éditeur, hébergement HDS,
-  secret médical, AIPD.
+- Les réponses de la messagerie sortent vers l'éditeur de l'assistant IA. Il s'agit des objets et des expéditeurs, qui
+  peuvent nommer un patient, et, depuis la lecture d'un message, du contenu des messages. La mise en production attend
+  l'arbitrage du DPO et du RSSI : contrat avec l'éditeur, hébergement HDS, secret médical, AIPD.
 
 ### Hypothèses
 - Le médecin dispose d'une e-CPS active, ou d'une carte CPS et d'un lecteur sur son poste, et d'un compte sur la plateforme (première connexion faite depuis
@@ -126,12 +141,15 @@ graph LR
 
 ---
 
-## État de couverture (2026-11-13)
+## État de couverture (2026-11-30)
 
 | Fonctionnalité | Statut | Couverture | Tasks contributives |
 |---|---|---|---|
-| E026-F001 Connexion e-CPS et lecture des en-têtes | 🔵 Prêt, en attente de validation | Connexion, boîtes, dossiers, en-têtes et recherche | task-478 |
-| E026-F002 Lecture d'un message, tracée | ⚪ À faire | — | task-479 |
+| E026-F001 Connexion e-CPS et lecture des en-têtes | ✅ Livré | Connexion, boîtes, dossiers, en-têtes et recherche | task-478 |
+| E026-F002 Lecture d'un message, tracée | 🔵 Prêt, en attente de validation | Texte du message, en-têtes, liste des pièces jointes, trace au nom de la personne, message laissé non lu | task-479 |
+| E026-F003 Voir qui a écrit pour le compte de la boîte | ⚪ À faire | — | task-496 |
+
+**Couverture EPIC consolidée : 33 %** (une fonctionnalité livrée sur trois, une prête en attente de validation).
 
 ---
 
@@ -142,15 +160,22 @@ graph LR
   dossiers, messages reçus, recherche (task-478).
 - v0.2 — Le médecin choisit son moyen de validation : application e-CPS sur son téléphone, ou carte CPS dans le
   lecteur du poste. Les messages de la page suivent ce choix (task-478).
+- v0.3 — Le médecin demande à l'assistant de lire ou de résumer un message. L'assistant reçoit le texte du message,
+  ses en-têtes et la liste de ses pièces jointes, et le message reste non lu (task-479).
 
 ### Conformité réglementaire
 - v0.1 — Connexion par Pro Santé Connect (e-CPS), droits identiques à l'application, verdict de l'opérateur MSSanté
   respecté ; recherches tracées au nom du médecin (task-478).
+- v0.3 — Chaque lecture d'un message par l'assistant est inscrite au journal d'audit au nom de la personne qui l'a
+  demandée, titulaire ou délégataire, et conservée comme toute consultation de données de santé (task-479).
 
 ### Sécurité
 - v0.1 — Les identifiants du médecin ne quittent jamais le serveur et y sont chiffrés. Seuls les assistants enregistrés
   peuvent se connecter, et la page de connexion nomme celui qui demande l'accès. Les demandes de notification sont
   limitées (task-478).
+- v0.3 — Seul le serveur de l'assistant peut obtenir le contenu d'un message par ce chemin : une autre application qui
+  l'imiterait est refusée. Le texte caché d'un message est écarté, et l'assistant est averti de ne suivre aucune
+  instruction trouvée dans un message (task-479).
 
 ---
 
