@@ -1088,3 +1088,20 @@ par lint sur du code frais est un échec de lecture de ce fichier.
     par la mutation qui retire cette source.
 - **Origine** : task-501 (/review --code, passage 1)
 - **Occurrences** : 1
+
+### animation-depend-du-poste — Un test qui affirme une animation ne dépend pas du réglage « animations réduites » du poste
+- **Règle** : convention projet
+- **Repos** : client-mobile (même risque sur weda2)
+- **Piège** : trois specs de l'anneau (task-497) affirment qu'un segment gagné « se remplit par une transition »
+  (`getComputedStyle(…).animationName` différent de `'none'`). Le composant coupe ses animations sous
+  `prefersReducedMotion()`, et la feuille de style sous `@media (prefers-reduced-motion: reduce)`. Le 2026-11-30, après
+  un redémarrage du poste, ces trois specs sont devenues rouges **sur `origin/develop` comme sur la branche de
+  task-499**, qui ne touche pas ces composants. Elles étaient vertes le matin même. Cause la plus probable : le poste
+  signalait désormais « animations réduites ». Le contrôle direct par `matchMedia` n'a pas pu être fait.
+- **Consigne** : un test qui affirme une animation fixe lui-même la préférence. Il remplace `prefersReducedMotion` (fonction
+  injectable ou espionnée) et n'affirme jamais une propriété calculée qui dépend d'une media query du poste. Le cas
+  « animations réduites » se teste à part, la préférence forcée à vrai.
+- **Preuve** : `TOTAL: 3 FAILED, 276 SUCCESS` sur `treatment-ring`, `mail-header` et `mail-detail`, à l'identique sur
+  `origin/develop` (worktree) et sur la branche de task-499. Les specs sont à corriger dans une task dédiée.
+- **Origine** : task-499 (/review, validation finale)
+- **Occurrences** : 1

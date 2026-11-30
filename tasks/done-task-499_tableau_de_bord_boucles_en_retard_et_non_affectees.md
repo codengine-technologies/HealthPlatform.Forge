@@ -180,7 +180,8 @@ Lecture du code au 2026-11-27 :
 | /lint-angular | ok | 51 s | — | — | — | 0 erreur (après reprises 3-4) |
 | /lint-mobile | ok | 45 s | — | — | — | 0 erreur (après reprises 3-4) |
 | /e2e | ok | 42 min 49 s | — | — | — | e2e ×10 (2 h 44 min), vert (mobile 89, angular 109 + 3 flaky) |
-| **Total cycle** | | **58 min 38 s** | **77 (38 min 30 s)** | **126 (2 h 22 min)** | **4 (9 min 51 s)** | |
+| /review | ok | 15 min 47 s | 2 (1 min 32 s) | 3 (4 min 24 s) | — | client-mobile 1B/1T, client-angular 1B/2T, PRs #77, #386, #141 |
+| **Total cycle** | | **1 h 14 min** | **79 (40 min 03 s)** | **129 (2 h 26 min)** | **4 (9 min 51 s)** | |
 
 Autres commandes mesurées : lint ×9 (17 min 39 s), nuget-wait ×1 (15 s), restore ×1 (9.3 s)
 
@@ -738,6 +739,49 @@ Historique : le run précédent (même jour) était **rouge** sur E2E-DETAIL-004
 `openSidePanelSection`, pas le code de la task (reprises 3 et 4) ; un premier essai avait été coupé par un redémarrage du
 poste.
 
+## PRs
+
+- `dtos-mss` : https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/77 — `awaiting-human-merge`
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/386 — `awaiting-human-merge`
+- `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/141 — `awaiting-human-merge`
+  (⚠️ 3 specs d'animation de l'anneau rouges à l'identique sur `origin/develop`, réglage « animations réduites » du poste)
+- `client-angular` : code-only — humain gère commit/push TFS et ouverture PR, sur `feature/nova-mss-weda-integration`.
+  Fichiers modifiés (raisons : `## Develop log`, « client-angular — fichiers à commiter sur TFS », et reprises 1, 3, 4) :
+  - `front/e2e/mss-e2e/specs/functional.e2e.ts`
+  - `front/e2e/mss-e2e/support/e2e-backend.ts`
+  - `front/e2e/mss-e2e/support/weda.ts`
+  - `front/libs/mss/src/core/services/mail-events-stream.service.ts`
+  - `front/libs/mss/src/core/services/mss-api.service.ts`
+  - `front/libs/mss/src/features/dashboard/components/biology-ack-pending-kpi-tile/biology-ack-pending-kpi-tile.component.html`
+  - `front/libs/mss/src/features/dashboard/components/biology-ack-pending-kpi-tile/biology-ack-pending-kpi-tile.component.scss`
+  - `front/libs/mss/src/features/dashboard/components/biology-ack-pending-kpi-tile/biology-ack-pending-kpi-tile.component.spec.ts`
+  - `front/libs/mss/src/features/dashboard/components/biology-ack-pending-kpi-tile/biology-ack-pending-kpi-tile.component.ts`
+  - `front/libs/mss/src/features/dashboard/components/to-handle-kpi-tile/to-handle-kpi-tile.component.html`
+  - `front/libs/mss/src/features/dashboard/components/to-handle-kpi-tile/to-handle-kpi-tile.component.scss`
+  - `front/libs/mss/src/features/dashboard/components/to-handle-kpi-tile/to-handle-kpi-tile.component.spec.ts`
+  - `front/libs/mss/src/features/dashboard/components/to-handle-kpi-tile/to-handle-kpi-tile.component.ts`
+  - `front/libs/mss/src/features/dashboard/mss-dashboard.component.html`
+  - `front/libs/mss/src/features/dashboard/mss-dashboard.component.spec.ts`
+  - `front/libs/mss/src/features/dashboard/mss-dashboard.component.ts`
+  - `front/libs/mss/src/features/mail/components/mail-list/mail-list.chip-counters.spec.ts`
+  - `front/libs/mss/src/features/mail/components/mail-list/mail-list.component.html`
+  - `front/libs/mss/src/features/mail/components/mail-list/mail-list.component.scss`
+  - `front/libs/mss/src/features/mail/components/mail-list/mail-list.component.ts`
+  - `front/libs/mss/src/features/mail/components/mail-list/mail-list.list-sources.spec.ts`
+  - `front/libs/mss/src/features/mail/components/mail-list/mail-list.tag-view.spec.ts`
+  - `front/libs/mss/src/features/mail/mss-mail.component.list-sources.spec.ts`
+  - `front/libs/mss/src/features/mail/mss-mail.component.ts`
+  - `front/libs/mss/src/features/mail/services/mail-assignment.service.spec.ts`
+  - `front/libs/mss/src/features/mail/services/mail-assignment.service.ts`
+  - `front/libs/mss/src/features/mail/services/mail-state.service.handling.spec.ts`
+  - `front/libs/mss/src/features/mail/services/mail-state.service.ts`
+  - `front/libs/mss/src/core/models/dashboard-work-counters.model.ts`
+  - `front/libs/mss/src/core/services/mss-api.work-counters.service.spec.ts`
+  - `front/libs/mss/src/core/utils/mail-aging.shared-cases.spec.ts`
+  - `front/libs/mss/src/features/dashboard/components/unassigned-kpi-tile/`
+  - `front/libs/mss/src/features/dashboard/services/`
+  - `front/libs/mss/src/features/mail/services/mail-state.service.work-filters.spec.ts`
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -916,4 +960,15 @@ fait le même POST que `synchronize()` ; le `toHandleUids` mobile rend une liste
 - **approved at** : api-mail `9cceef3a`, client-mobile `80e7d487`, dtos-mss `d316a770`, client-angular arbre de travail sur
   `feature/nova-mss-weda-integration` (`3c8093c3` + modifications de la task, reprises 1, 3 et 4 comprises).
 - Code de production inchangé depuis le passage 3 (reprises 3 et 4 : e2e seulement).
+
+### Validation finale — APPROVED
+
+- Build + tests : api-mail vert de `/sonar` réutilisé (`9cceef3a`) ; dtos-mss vert de `/develop` réutilisé (`d316a770`) ;
+  client-angular rejoué (`nx build weda2` OK, mss-lib 2 410, weda2 2 684) ; client-mobile rejoué (build OK,
+  **2 176 / 2 179** : 3 specs d'animation de l'anneau de task-497, rouges à l'identique sur `origin/develop` par
+  worktree, réglage « animations réduites » du poste — pré-existant, hors diff ; consigne `animation-depend-du-poste`).
+- DOD : tous les points vérifiables faits ; Stitch `home` à vérifier par l'humain ; observations au Manual Test Plan.
+- 4a : tableau comportement → test → preuve (passage 1 et reprises). 4b : `## E2E log` **vert**. 4c : aucun impact.
+- Étape 5 : aucun code changé depuis l'approbation du passage 5 (diff vide).
+- Synchronisation `develop` : aucune branche en retard, pas de fusion.
 
