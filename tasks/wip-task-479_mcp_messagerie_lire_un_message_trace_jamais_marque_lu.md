@@ -262,6 +262,36 @@ Même pile que task-478.
   (vert ad8b2c12).
 - Next step : /review task-479 --code
 
+### Reprise 4 après /review
+
+**Changement d'approche** : le convertisseur HTML écrit à la main est remplacé par le **parseur HTML5 d'AngleSharp**
+(1.8.5, la version d'api-mail ; paquet ajouté à `Directory.Packages.props` et au projet api-mcp). La référence de rendu
+devient **le texte qu'afficherait un client de messagerie HTML5 sans script**. L'arbre est parcouru avec une pile
+explicite : `TextContent` d'AngleSharp est récursif et déborde la pile sur 8 000 niveaux d'imbrication (mesuré par un
+script isolé).
+
+| Constat | Correctif | Test | Preuve rouge |
+|---|---|---|---|
+| **B1** — `<title>` non fermé collé au corps (« CRRésultats normaux ») | lu comme un client HTML5 : tout ce qui suit est le titre, rien ne fuit ni ne se colle | `Of_AnUnclosedTitle_IsReadLikeAnHtml5Client_NeverGluedToTheBody` | rouge (« CRRésultats normaux ») |
+| **B2** — `<!--!> secret -->Message` → « secret -->Message » | spécification des commentaires (parseur) | `Of_RendersWhatAnHtml5ClientShows` | rouge |
+| **B3** — `<` final après une coupe | `CleanCut` retire un début de balise tronqué | `Of_AnInputCutRightAfterATagOpening_LeavesNoBracket` | rouge (« Bonjour\n< ») |
+| **S1** — `</script` + blanc non ASCII fermait le script | parseur (blancs HTML ASCII seuls) | `Of_RendersWhatAnHtml5ClientShows` | rouge (« var secret;Hi ») |
+| **S2** — cellules collées (« Kaliémie5,9 ») | cellules séparées par une espace, saut de ligne avant un bloc | idem | rouge |
+| constat de la reprise — `noscript` et `template` affichés tels quels | `template` masqué ; `noscript` **affiché**, car un client de messagerie n'exécute pas de script et montre donc ce repli | idem | rouge (« activez JavaScriptgabarit ») |
+| **T1** — test de temps sans cas utile, sans chauffe | appel de chauffe ; cas `<div>` (imbrication), `<b><i></b></i>`, `<a><p></a>`, `<table><td>` ; entrée de 4 × le plafond | `Of_AHostileHtmlAtTheRealCeiling_IsReducedInLinearTime` | rouge avant la borne de l'entrée HTML (« 3067 ms pour « <div> » », « 2815 ms pour « < » ») |
+
+- **Le parseur aussi est super-linéaire** (mesuré : `<div>` répétés : 0,7 s à 100 000 caractères, 2,9 s à 200 000 ;
+  `<` répétés : 0,4 s puis 1,7 s). Le HTML analysé est donc borné à **100 000 caractères**
+  (`MessageText.MaxHtmlInput`), en plus de 10 × `MaxBodyLength`. Au-delà, le corps est tronqué et `bodyTruncated` le
+  dit. Borne de temps du test portée à 2 s (entrée de 400 000 caractères, plafond 100 000).
+- Choix de rendu à confirmer au merge (HAG) : le texte suit ce qu'affiche un client HTML5. Un `<title>` jamais fermé
+  rend donc un corps vide, comme dans le client du médecin, et `noscript` est affiché.
+- Prévention : consigne `html-recu-conversion-lineaire` réécrite (parseur HTML5, jamais de `TextContent` sur un arbre
+  reçu, entrée bornée, tests au plafond réel).
+- Commit : api-mcp 4d9b96b. Suite complète api-mcp 161/161. Vert marqué : api-mcp 4d9b96b1. api-mail inchangé
+  (vert ad8b2c12).
+- Next step : /review task-479 --code
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -411,6 +441,6 @@ contrat, et les cas B1, B2, B3, S1 et S2 y sont ajoutés.
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /develop | ok | 2 min 07 s | 24 (1 min 26 s) | 18 (27 min 04 s) | — | api-mcp 16B/12T, api-mail 8B/6T, reprise 3 |
+| /develop | ok | 5 min 23 s | 30 (1 min 37 s) | 19 (27 min 23 s) | — | api-mcp 22B/13T, api-mail 8B/6T, reprise 4 |
 | /review-code | changes | 3 min 31 s | — | — | — | reprise 4 |
-| **Total cycle** | | **5 min 38 s** | **24 (1 min 26 s)** | **18 (27 min 04 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **8 min 54 s** | **30 (1 min 37 s)** | **19 (27 min 23 s)** | **0 (0.0 s)** | |

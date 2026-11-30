@@ -3160,32 +3160,33 @@ quand le code entre au catalogue) se commite avec le document régénéré :
 
 ---
 
-### html-recu-conversion-lineaire — Un HTML reçu par messagerie se convertit en texte par des passes linéaires, entrée bornée
+### html-recu-conversion-lineaire — Un HTML reçu par messagerie se lit avec un parseur HTML5, jamais avec un convertisseur écrit à la main
 
 **Règle** : convention projet (api-mcp, et tout code qui réduit un HTML de message en texte), invisible au build et aux
 tests sur des HTML ordinaires.
 
-**Piège** (task-479, `/review --code` passages 1 et 2) : la réduction du corps HTML pour l'assistant IA enchaînait des
-expressions rationnelles sur le HTML entier. `<[^>]*>` et `<(script|…)\b[^>]*>[\s\S]*?</\1>` sont quadratiques sur des
-`<` sans `>` ou des `<script>` jamais fermés : un message de 4 Mo dépassait le délai (`RegexMatchTimeoutException`),
-alors que la trace de lecture était déjà écrite. Le premier correctif a ensuite traité `<head>` comme un bloc obligatoirement
-fermé : un HTML sans `</head>` (fermeture facultative) sortait **vide**, et `IndexOf("</head")` attrapait `</header`.
+**Piège** (task-479, `/review --code` passages 1 à 4) : la réduction du corps HTML pour l'assistant IA a été écrite à
+la main, quatre fois, et chaque correctif a créé le défaut suivant. D'abord des regex quadratiques (`RegexMatchTimeoutException`
+sur 4 Mo). Puis un `<head>` sans `</head>` qui sortait vide, et `</header` qui fermait `<head`. Puis une recherche de
+fermeture relancée jusqu'à la fin pour chaque bloc (quadratique), et un `<body>` cité dans un script qui faisait fuir
+le script. Puis un `<title>` non fermé collé au corps, `<!--!>` pris pour une fin de commentaire, un `<` final orphelin,
+des blancs Unicode pris pour des blancs HTML, `noscript` et `template` mal traités. Le HTML est une spécification
+de plusieurs centaines de pages : un convertisseur maison en redécouvre les règles une par une, en revue.
 
 **Consigne** :
-- borner l'entrée avant toute conversion (un multiple du plafond du résultat), et la couper sans demi-paire de
-  substitution ni entité tronquée ;
-- parcourir les blocs masqués et les balises en une passe (`IndexOf` qui avance toujours), pas par une regex à
-  quantificateur paresseux ou à référence arrière ;
-- reconnaître une balise à son **nom entier** (`<head` ≠ `<header`, `</head` ≠ `</header`) ;
-- seuls `script`, `style` et les commentaires non fermés masquent la suite (fin de commentaire : `-->` ou `--!>`) ;
-  `<head>` n'est **pas** un bloc masqué (ce qu'il porte de légitime est un titre, un script, un style ou une balise
-  effacée) : l'arrêter au `<body` faisait fuir un script qui cite `<body>`, et cachait un head mal formé ;
-- **mémoriser** chaque recherche de fermeture : une fermeture absente après une position l'est aussi plus loin. Sans
-  cela, des milliers de blocs jamais fermés relancent chacun une recherche jusqu'à la fin (quadratique) ;
-- tester au **plafond réel** (pas à un plafond réduit où le quadratique ne se voit pas), avec une borne de temps : `<`,
-  `<li`, `<script>`, `<title>`, `<head><bodyx`, `<!--` répétés, un HTML sans `</head>`, un `<body>` cité dans un script.
+- lire le HTML avec le **parseur HTML5 d'AngleSharp** (déjà dans api-mail et api-mcp), en mode sans script, comme un
+  client de messagerie. La référence est **le texte qu'afficherait le client du médecin**, pas une règle maison ;
+- **ne jamais appeler `TextContent`** sur un arbre reçu : il est récursif, et une imbrication profonde (40 000 `<div>`)
+  fait déborder la pile, donc tombe le processus. Parcourir l'arbre avec une pile explicite ;
+- **borner l'entrée avant l'analyse** : le parseur lui-même est super-linéaire sur une imbrication profonde ou des `<`
+  en rafale (mesuré : 0,7 s à 100 000 caractères, 2,9 s à 200 000). Couper sans demi-paire de substitution, sans
+  entité ni début de balise tronqués, et dire que le corps est tronqué ;
+- tester au plafond réel, avec un appel de chauffe et une borne de temps, des entrées hostiles (`<div>`, `<`, `<b><i></b></i>`,
+  `<script>`, `<title>`, commentaires répétés) et les cas de bord de la spécification (`<!-->`, `<!--!>`, `--!>`,
+  `</script` suivi d'un blanc non ASCII, `<title>` ou `<head>` non fermés, `noscript`, tableaux).
 
-**Preuve** : `MessageTextTests.Of_AHugeOrHostileHtml_…` (4 × `RegexMatchTimeoutException` avant), `Of_AnUnclosedHead_…`
-(texte vide avant), `Of_AHeaderTag_NeverClosesTheHead`, `Of_TagsAndCommentsAreRemovedCleanly`.
+**Preuve** : `MessageTextTests` (39 cas), dont `Of_AHostileHtmlAtTheRealCeiling_IsReducedInLinearTime` et
+`Of_RendersWhatAnHtml5ClientShows`, chacun vu rouge sur l'une des versions écrites à la main.
 
-**Origine** : task-479 (reprises 1, 2 et 3 : chaque correctif a créé le défaut suivant, vu par la revue anticipée). **Occurrences** : 1
+**Origine** : task-479 (reprises 1 à 4 : chaque convertisseur écrit à la main a été corrigé en revue anticipée, jusqu'au
+remplacement par le parseur). **Occurrences** : 1
