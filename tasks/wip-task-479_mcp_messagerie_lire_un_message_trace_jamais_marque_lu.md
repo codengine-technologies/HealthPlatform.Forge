@@ -1,7 +1,7 @@
 # todo-task-479 — Serveur MCP messagerie : lire un message, tracé au nom du médecin, jamais marqué lu
 
 **Repos**: api-mail, api-mcp, dtos-mss, client-angular
-**Reprises**: 4
+**Reprises**: 5
 **Dependencies**: done-task-478
 **Epic**: E026
 **Single frontend**: true
@@ -435,6 +435,33 @@ B1/B2). La reprise 4 remplace le parseur maison par le **parseur HTML5 d'AngleSh
 à la spécification. L'entrée reste bornée avant l'analyse. Les tests hostiles et de bord existants restent le
 contrat, et les cas B1, B2, B3, S1 et S2 y sont ajoutés.
 
+### Passage 5 (revue anticipée, après la reprise 4) — CHANGES REQUESTED
+
+Revu comme correctif : api-mcp 4d9b96b (parseur AngleSharp). Le reste est inchangé (4a, 4c inchangés). Relecteur
+indépendant. Serena : indisponible, `git grep` sur `MessageText.`. Le parcours itératif, la voie texte, `CleanCut`,
+le paquet (même version qu'api-mail, MIT) et l'appelant unique sont sans défaut.
+
+#### À corriger par la reprise (la 5e, dernière permise)
+- **R1 (bloquant)** — bombe d'éléments : des `<b>` aux attributs tous différents restent tous dans la liste des
+  éléments de mise en forme actifs (la règle « Noah's Ark » ne compte que les éléments identiques), et chaque texte
+  sous des blocs fermés les clone tous. **Mesuré** : 20 890 caractères → 1 002 003 éléments, 634 Mo, 1,9 s ; à
+  100 000 caractères, un manque de mémoire peut faire tomber api-mcp pour tous les médecins. Les clones ne passent pas
+  par `HtmlParserOptions.OnCreated` (2 003 éléments comptés pour 1 002 003 créés) : la parade proposée ne marche pas.
+- **R2 (bloquant, injection d'instructions)** — du texte que le HTML lui-même cache sort vers l'assistant : attribut
+  `hidden`, `noembed`, `noframes`, `datalist`, `dialog` sans `open`, `details` fermé (au-delà de `summary`), repli de
+  `video` / `audio`.
+- **R4** — `<object>` est masqué, alors que son contenu de repli s'affiche dans un client qui bloque l'objet.
+- **R5 (part corrigeable)** — le commentaire « 10× » est faux depuis le plafond de 100 000 caractères.
+
+#### Arbitrage humain
+- **R3** — le CSS en ligne (`style="display:none"`, `font-size:0`) n'est pas évalué, alors que Gmail et Outlook le
+  respectent. C'est la voie classique d'injection cachée. À trancher avec S5 : périmètre de « ce qu'un client
+  afficherait ».
+- **R5** — le plafond de 100 000 caractères de HTML analysé, gardé contre le coût super-linéaire du parseur, rend un
+  corps tronqué ou vide (`bodyTruncated` vrai) pour un HTML Outlook ou Word dont l'en-tête porte plus de 100 Ko de
+  styles. Faut-il le relever une fois R1 neutralisé ?
+- **R6** (suggestion) — les `<option>` d'un `<select>` sortent collées, y compris celles qui ne sont pas choisies.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-479 --sync` — ne pas éditer à la main)*
@@ -442,5 +469,5 @@ contrat, et les cas B1, B2, B3, S1 et S2 y sont ajoutés.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /develop | ok | 5 min 23 s | 30 (1 min 37 s) | 19 (27 min 23 s) | — | api-mcp 22B/13T, api-mail 8B/6T, reprise 4 |
-| /review-code | changes | 3 min 31 s | — | — | — | reprise 4 |
-| **Total cycle** | | **8 min 54 s** | **30 (1 min 37 s)** | **19 (27 min 23 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 48 s | — | — | — | reprise 5 |
+| **Total cycle** | | **9 min 11 s** | **30 (1 min 37 s)** | **19 (27 min 23 s)** | **0 (0.0 s)** | |
