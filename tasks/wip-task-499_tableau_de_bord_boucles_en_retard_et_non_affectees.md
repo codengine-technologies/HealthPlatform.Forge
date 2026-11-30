@@ -174,9 +174,9 @@ Lecture du code au 2026-11-27 :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 56 s | — | — | — | — |
-| /develop | ok | 45 min 12 s | 69 (21 min 26 s) | 110 (1 h 43 min) | — | dtos-mss 1B/0T, api-mail 55B/69T, client-mobile 5B/13T, client-angular 8B/28T, reprise 1 |
+| /develop | ok | 9 min 21 s | 72 (25 min 17 s) | 114 (1 h 46 min) | — | dtos-mss 1B/0T, api-mail 58B/73T, client-mobile 5B/13T, client-angular 8B/28T, reprise 2 |
 | /review-code | changes | 9 min 58 s | — | — | — | reprise 2 (S1 boîte vide) |
-| **Total cycle** | | **56 min 07 s** | **69 (21 min 26 s)** | **110 (1 h 43 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **20 min 16 s** | **72 (25 min 17 s)** | **114 (1 h 46 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×3 (3 min 20 s), nuget-wait ×1 (15 s), restore ×1 (9.3 s)
 
@@ -497,6 +497,19 @@ par l'orchestrateur. Chaque correctif vu rouge (sur le code d'avant ou par mutat
   **vert dans son lot** `~TenantRegistry` 62/62 ; la task ne touche ni le registre ni ce test). client-mobile `826965e0`
   (poussé) — build OK, 2 179 verts. client-angular (arbre) — `nx build weda2` OK, `mss-lib` 2 410 verts, `weda2`
   2 684 verts. Vert re-marqué : api-mail, client-mobile, client-angular.
+
+### Reprise 2 après /review
+
+| Constat | Ce qui était faux | Correctif | Test | Preuve rouge |
+|---|---|---|---|---|
+| **S1** api-mail | le chemin « zéro groupe » de `CountInboxWorkAsync` (`GroupBy(_ => 1)` → `SingleOrDefaultAsync` → `?? new InboxWorkCounts(0,0,0,0)`), créé par la reprise 1, n'avait aucun test d'intégration | aucun correctif de code : le test fixe le comportement | `FolderOperationsEndToEndTests.AMailboxWithoutAnyOpenLoop_ServesEveryTileAtZero` : boîte partagée à deux messages, aucun à traiter (un traité, un antérieur au suivi) ; `GET dashboard/work-counters` → 200, `toHandle` 0/0, `forMe` 0/0, `biologyPending` 0/0/0/0, `unassigned` présent à 0/0 | R6 (`?? …` → `!`) : rouge, « attendu 200, reçu 500 », `NullReferenceException` ; restauré, build 0 erreur |
+
+- `CountForMeWorkAsync` (deux `CountAsync`) et `GetPendingWorkAsync` (comptage en mémoire) rendent 0 sur un ensemble
+  vide ; le même test les lit à zéro.
+- Commit api-mail `7667ce98` test(dashboard): reprise 2 — boîte sans boucle ouverte, compteurs à zéro (poussé ; fichier
+  de test seul). Tests : build 0 erreur ; tests task-499 des compteurs 7/7 ; `MailboxWorkCountersServiceTests` 7/7 ;
+  contrôles 2b : rien. Suite complète non rejouée (test seul) : vert non re-marqué, rejoué par `/sonar` et vérifié par
+  `/review`.
 
 ## Code Review Summary
 
