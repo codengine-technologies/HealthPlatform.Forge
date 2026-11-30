@@ -11839,3 +11839,5 @@
 {"ts":"2026-11-30T22:01:37+01:00","run_id":"-","type":"step","task":"task-499","step":"review","status":"ok","note":"PRs #77, #386, #141","iterations":null,"duration_ms":947519}
 {"ts":"2026-11-30T22:02:01+01:00","run_id":"-","type":"step_start","task":"task-499","step":"tech-writer"}
 {"ts":"2026-11-30T22:04:32+01:00","run_id":"-","type":"step","task":"task-499","step":"tech-writer","status":"ok","note":"E027 v0.5","iterations":null,"duration_ms":151120}
+{"ts":"2026-11-30T22:08:18+01:00","run_id":"-","type":"step_start","task":"task-499","step":"merge"}
+{"ts":"2026-11-30T22:14:33+01:00","run_id":"-","type":"step","task":"task-499","step":"merge","status":"ok","note":"PRs #77, #386, #141 mergées","iterations":null,"duration_ms":375509}

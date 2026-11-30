@@ -182,7 +182,8 @@ Lecture du code au 2026-11-27 :
 | /e2e | ok | 42 min 49 s | — | — | — | e2e ×10 (2 h 44 min), vert (mobile 89, angular 109 + 3 flaky) |
 | /review | ok | 15 min 47 s | 2 (1 min 32 s) | 3 (4 min 24 s) | — | client-mobile 1B/1T, client-angular 1B/2T, PRs #77, #386, #141 |
 | /tech-writer | ok | 2 min 31 s | — | — | — | E027 v0.5 |
-| **Total cycle** | | **1 h 16 min** | **79 (40 min 03 s)** | **129 (2 h 26 min)** | **4 (9 min 51 s)** | |
+| /merge | ok | 6 min 15 s | — | — | — | PRs #77, #386, #141 mergées |
+| **Total cycle** | | **1 h 23 min** | **79 (40 min 03 s)** | **129 (2 h 26 min)** | **4 (9 min 51 s)** | |
 
 Autres commandes mesurées : lint ×9 (17 min 39 s), nuget-wait ×1 (15 s), restore ×1 (9.3 s)
 
@@ -972,4 +973,19 @@ fait le même POST que `synchronize()` ; le `toHandleUids` mobile rend une liste
 - 4a : tableau comportement → test → preuve (passage 1 et reprises). 4b : `## E2E log` **vert**. 4c : aucun impact.
 - Étape 5 : aucun code changé depuis l'approbation du passage 5 (diff vide).
 - Synchronisation `develop` : aucune branche en retard, pas de fusion.
+
+## Merged
+
+Merge humain déclenché le 2026-11-30 par `/merge task-499` (attestation de test humain, HAG). Squash, ordre dtos-mss →
+api-mail → client-mobile ; branches `feat/task-499-…` supprimées (distante et locale) ; labels `awaiting-human-merge`
+retirés.
+
+| Dépôt | PR | Commit squash sur `develop` | CI `develop` |
+|---|---|---|---|
+| dtos-mss | [#77](https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/77) | `dfb8e745` | ✅ [run](https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/actions/runs/46513541838) |
+| api-mail | [#386](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/386) | `28d3bcaa` | ✅ [run](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/46513582097) |
+| client-mobile | [#141](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/141) | `e36a7e08` | ✅ [run](https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/46513635031) |
+
+- client-angular : managed manually by the human.
+- Staging : aucune branche staging (task lancée par `/start`, hors run `/forge`).
 
