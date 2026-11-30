@@ -242,6 +242,26 @@ Même pile que task-478.
   (vert ad8b2c12 toujours valable).
 - Next step : /review task-479 --code
 
+### Reprise 3 après /review
+
+| Constat | Correctif | Test | Preuve rouge |
+|---|---|---|---|
+| **F1** — quadratique sur des blocs à fermeture facultative jamais fermés | recherches de fermeture mémorisées (`Memo`) | `Of_AHostileHtmlAtTheRealCeiling_IsReducedInLinearTime` (6 cas au plafond réel 20 000, borne 1 s) | rouge sur le code d'avant : « 2924 ms pour « <head><bodyx » » ; vert ensuite (30 tests en 212 ms) |
+| **F2** — un `<body>` cité dans un script du head faisait fuir le script | `<head>` retiré des blocs masqués | `Of_HeadScriptsAndCommentEdges_LeakNothing_AndHideNothing` | rouge (« ");var t='secret';Hi ») |
+| **F3** — head mal formé sans `<body` sorti vide | idem | idem | rouge (texte vide) |
+| **F4** — `--!>` ne fermait pas un commentaire | fin de commentaire `-->` ou `--!>`, la première | idem | rouge (texte vide) |
+| **F5** — tests hostiles à plafond réduit, sans borne de temps | plafond réel, borne de temps, cas `<title>`, `<head><bodyx`, commentaires | ci-dessus | — |
+| **F6** — `max * InputFactor` en `int` | calcul en `long`, borné à `int.MaxValue` | `Of_AHugeCeiling_DoesNotOverflow` | — (débordement inatteignable par une entrée réelle, garde de configuration) |
+
+- Auto-relecture : les tests de R1 (`<head>` non fermé, `</header>`) restent verts sans bloc `head`, puisque le titre
+  reste masqué et que les balises du head sont effacées. Chaque recherche avance toujours vers l'avant : le parcours
+  est linéaire.
+- Prévention : consigne `html-recu-conversion-lineaire` corrigée (head non masqué, mémorisation, tests au plafond
+  réel). S125 porté à 43 (×2 dans un commentaire de test, attrapés avant le commit).
+- Commit : api-mcp a7f38a2. Suite complète api-mcp 152/152. Vert marqué : api-mcp a7f38a25. api-mail inchangé
+  (vert ad8b2c12).
+- Next step : /review task-479 --code
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
