@@ -164,6 +164,34 @@ lignes.
 
 - Un anneau fermé ou hors suivi n'affiche aucune ancienneté.
 
+### 6.1 « En retard » : la même règle sur le serveur et sur les postes (task-499)
+
+- Une boucle est **en retard** quand elle a atteint le dernier seuil de sa catégorie, avec les seuils de la boîte.
+- **Biologie critique** : heures entières écoulées ≥ dernier seuil.
+- **Biologie et courrier** : jours calendaires écoulés ≥ dernier seuil, comptés de minuit à minuit. Le serveur compte à
+  l'heure de Paris, les postes à leur heure locale : identique en métropole, écart possible pour un poste outre-mer.
+- Une date de référence future n'est jamais en retard.
+
+**Jeu de cas partagé.** api-mail (`OverdueRuleTests` et le test d'intégration d'accord SQL / mémoire), weda2
+(`mail-aging.shared-cases.spec.ts`) et le mobile (`treatment-ring-aging.age-cases.spec.ts`) jouent ce même tableau.
+Un cas changé ici se change dans les trois. Maintenant = **2026-11-27 12:00, heure de Paris** ; heures murales de
+Paris, construites avec le constructeur local sur les postes ; seuils par défaut sauf mention.
+
+| Cas | Catégorie | Référence | Seuils | En retard |
+|---|---|---|---|---|
+| AGE-01 | courrier | 2026-11-14 12:00 | défaut | non (13 j) |
+| AGE-02 | courrier | 2026-11-13 12:00 | défaut | **oui** (14 j) |
+| AGE-03 | courrier | 2026-11-13 23:30 | défaut | **oui** (14 j calendaires, moins de 14 × 24 h) |
+| AGE-04 | courrier | 2026-11-14 00:30 | défaut | non (13 j calendaires) |
+| AGE-05 | biologie | 2026-11-20 12:00 | défaut | **oui** (7 j) |
+| AGE-06 | biologie | 2026-11-21 08:00 | défaut | non (6 j) |
+| AGE-07 | biologie critique | 2026-11-24 12:00 | défaut | **oui** (72 h) |
+| AGE-08 | biologie critique | 2026-11-24 12:01 | défaut | non (71 h 59) |
+| AGE-09 | courrier | 2026-11-19 12:00 | courrier 2 / 5 / 8 j | **oui** (8 j) |
+| AGE-10 | courrier | 2026-11-19 12:00 | défaut | non (8 j) |
+| AGE-11 | courrier | 2026-11-28 09:00 | défaut | non (future) |
+| AGE-12 | courrier arrivé le 2026-11-01 12:00, **remis à traiter** le 2026-11-25 12:00 | | défaut | non (la date du geste commande : 2 j) |
+
 ## 7. Gravité
 
 - Neutre : pas d'anomalie. Ambre : anomalie (L, H, A). Rouge : valeur critique (LL, HH, AA).

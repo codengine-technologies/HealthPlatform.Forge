@@ -174,11 +174,11 @@ Lecture du code au 2026-11-27 :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 56 s | — | — | — | — |
-| /develop | ok | 2 h 00 min | 52 (13 min 05 s) | 76 (1 h 01 min) | — | dtos-mss 1B/0T, api-mail 43B/48T, client-mobile 3B/7T, client-angular 5B/21T, dtos-mss, api-mail, client-mobile, client-angular ; 3 agents en parallèle |
+| /develop | ok | 45 min 12 s | 69 (21 min 26 s) | 110 (1 h 43 min) | — | dtos-mss 1B/0T, api-mail 55B/69T, client-mobile 5B/13T, client-angular 8B/28T, reprise 1 |
 | /review-code | changes | 18 min 58 s | — | — | — | reprise 1 (B1, B2 + 8 défauts) |
-| **Total cycle** | | **2 h 20 min** | **52 (13 min 05 s)** | **76 (1 h 01 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **1 h 05 min** | **69 (21 min 26 s)** | **110 (1 h 43 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×2 (1 min 29 s), nuget-wait ×1 (15 s), restore ×1 (9.3 s)
+Autres commandes mesurées : lint ×3 (3 min 20 s), nuget-wait ×1 (15 s), restore ×1 (9.3 s)
 
 ## Develop log
 
@@ -451,6 +451,52 @@ avertissements de lecture tolérante déjà connus). Remarque : le serveur omet 
   catalogue et dans les deux clients : **faits**. Différés : E2E-DASH-002 et E2E-DASH-001 joués par `/e2e` ; Stitch
   `home` à vérifier par l'humain ; observation manuelle (HAG).
 - Next step : `/review task-499 --code`.
+
+### Reprise 1 après /review
+
+Constats du passage 1 (`## Code Review Summary`), corrigés par les trois agents d'origine ; points du plan de contrôle
+par l'orchestrateur. Chaque correctif vu rouge (sur le code d'avant ou par mutation).
+
+| Constat | Ce qui était faux | Correctif | Test | Preuve rouge |
+|---|---|---|---|---|
+| **B1** mobile | `unassigned` omis par le serveur (`WhenWritingNull`) : garde `!== null` vraie sur un champ absent, puis `TypeError` | modèle et e2e typés `unassigned?: … \| null` ; attente `!= null`, erreur explicite si le champ manque | `unassigned-tile` : tuile absente quand la clé est **absente** (fixture `delete`, prémisse `'unassigned' in served === false`) | mutation (garde `!== null`) : rouge, la fixture `null` reste verte ; e2e : `tsc` 0, joué par `/e2e` |
+| **B1** weda2 | mêmes gardes (`not.toBeNull()`), départ à `{0,0}` inventé | gardes `!= null`, `servedUnassigned()` qui lève au lieu d'inventer un zéro, types optionnels | `unassigned-kpi-tile` : clé absente | rejeu de l'ancienne garde sur `{ toHandle }` : passe ; nouvelle : rouge ; mutation tuile : 2 rouges |
+| **B2** weda2 | retour liste INBOX → tableau de bord : `connect()` + `setFolder('INBOX')` ne changeaient aucun signal, aucun `EventSource` | `MailEventsStreamService.enabled` devient un `signal` lu par l'effet : `connect()` rouvre le flux (service partagé, appelants relus avec Serena ; aussi le cas « liste recréée sur le même dossier ») | `dashboard-work-counters.store.live.spec.ts`, **vrai** service, `EventSource` simulé : (1) liste → release → tableau de bord → `MailHandlingChanged` → compteurs relus ; (2) liste recréée | 2 rouges sur le code d'avant |
+| **A-S1** api-mail | risque : Message-ID nul → `CASE … IN` inconnu | aucun correctif : `ToQueryString` montre la compensation d'EF Core (`… IS NOT NULL` / `… IS NULL`) | `AMessageWithoutMessageId_IsToHandle_Overdue_AndUnassigned_InTheCountersAndTheFilteredList` (compteurs + page filtrée ; `ToHandleCount` de `GET mail/folders` inchangé) | vert d'emblée ; R1a et R1b (garde `MessageId != null` sur `IsUnassigned`, puis sur `IsReferencedBefore`) : rouges |
+| **A-S2** api-mail | verdict de l'opérateur sans test sur la route des compteurs | `nameof(DashboardController)` dans la théorie | `MailboxDataRoutesRequireTheOperatorVerdictTests` | R2 (`[MailboxNotRequired]` posé) : rouge |
+| **A-S5** api-mail | `IOverdueCutoffsProvider?` optionnel → 500 non typé | dépendance requise ; trois hôtes de test complétés (`AddProductionOverdueCutoffs`, `TryAdd`) | suites MailListSources, Hprim, SharedMailbox, `BiologyAcksControllerTests` | R3 (enregistrement retiré) : rouge |
+| **A-S6** api-mail | comptage en mémoire | `GroupBy(_ => 1)` + `Count(prédicat)` en SQL | tests des compteurs, listes, délégataire, accord AGE | R4, R5 : rouges |
+| **A-S3** api-mail | étiquettes du harnais fausses | « Existant, code de la branche » / « Nouveau » ; référence `develop` datée | harnais | — |
+| **A-S7** | jeu AGE dans un fichier non versionné | versé par l'orchestrateur dans `specification.md` § 6.1 ; cité par les trois tests | — | — |
+| **C-S1** mobile | tuile « Non affectées » « indisponible » en panne, même seul | absente en panne, comme weda2 | test remplacé | rouge sur le code d'avant |
+| **C-S2** | mobile : `· N critiques` sans `data-testid` ; weda2 : `criticalOverdue` non affiché | `dashboard-biology-critical-overdue` dans les deux clients | specs des deux tuiles | mobile rouge sur le code d'avant ; weda2 2 rouges + mutation `>= 0` |
+| **C-S4** | filtres de travail masqués mais posés (vue par tag ; mobile : repli `settleCountedChip`) | retirés à l'entrée en vue par tag (les deux) et au repli (mobile) | `inbox.page`, `inbox.page.chip-counters`, `mail-state.service.work-filters` | rouges sur le code d'avant |
+
+- Commits : api-mail `b36d5140` fix(dashboard): reprise 1 …, `b572b7da` test(perf): étiquettes du harnais … ; client-mobile
+  `c5cf23b` fix(mobile): reprise 1 …, `826965e` test(mobile): reprise 1 … ; weda2 : arbre de travail, + 2 fichiers à
+  commiter sur TFS : `front/libs/mss/src/core/services/mail-events-stream.service.ts` (modifié, B2) et
+  `front/libs/mss/src/features/dashboard/services/dashboard-work-counters.store.live.spec.ts` (créé, B2).
+- Mesure rejouée (12 000 messages, deux tirs) : appel `GET dashboard/work-counters` **190–193 ms** (p95 197–223) ;
+  référence `develop` du 2026-11-30 12:05 UTC : « À traiter » 109 ms + « Pour moi » 31 ms = 140 ms. Le comptage en
+  SQL ne change pas le coût (115–132 ms contre 93–133 ms) : il reste celui de la règle « À traiter ». L'arbitrage
+  humain du passage 1 est inchangé.
+- Prévention : `conventions/angular.md` `chainage-optionnel-qui-ment`, variante « champ omis par le serveur »,
+  Occurrences 3.
+- Relecture des correctifs (Serena) : `OverdueFilter.ResolveAsync`, `CountInboxWorkAsync`, `MailPredicates.Flags`,
+  `AddProductionBiologyAcks` (api-mail) ; `connect` / `disconnect` / `setFolder` / `reset` / `openTagView` (weda2).
+  Effet de bord signalé (B2) : une liste recréée sur un **autre** dossier peut ouvrir un instant le flux du dossier
+  précédent, de la même boîte, avant son `setFolder` ; la bascule de boîte passe par `reset()`.
+- Tests ciblés : api-mail 639 + 41 + 171 verts ; mobile 357/357 ; weda2 vitest ciblé 2 070 verts ; builds OK ;
+  `tsc` e2e 0 dans les deux clients ; eslint 0 erreur.
+- Serena : api-mail 4 recherches (22 au total), weda2 6 recherches.
+
+- **Validation complète après la reprise** (orchestrateur) : api-mail `b572b7da` (poussé) — build 0 erreur ; domain 388,
+  infrastructure 749, application 4 438, api 1 400, intégration 1 404 verts (+17 ignorés) et **1 rouge pré-existant
+  hors diff** : `TenantRegistryIntegrationTests.AttachMailboxAsync_UnderConcurrency_PersistsExactlyOneTenant` (8
+  « gagnants » rendant la même ligne ; rouge aussi isolé, et sur `origin/develop` d'après la mémoire du projet, task-465 ;
+  **vert dans son lot** `~TenantRegistry` 62/62 ; la task ne touche ni le registre ni ce test). client-mobile `826965e0`
+  (poussé) — build OK, 2 179 verts. client-angular (arbre) — `nx build weda2` OK, `mss-lib` 2 410 verts, `weda2`
+  2 684 verts. Vert re-marqué : api-mail, client-mobile, client-angular.
 
 ## Code Review Summary
 

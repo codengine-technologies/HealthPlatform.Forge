@@ -440,10 +440,16 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   attendu. Voir le test rouge avant de le croire vert.
 - **Preuve** : `mss-contacts-render.component.spec.ts` (j), vert sans les colonnes avec l'ancienne assertion, rouge
   avec la nouvelle, vert une fois les colonnes posées.
-- **Origine** : task-388 (/develop) ; task-393 (/develop, weda2)
-- **Occurrences** : 2 (task-393 — variante Vitest : `expect(undefined).toContain(x)` passe aussi. Le test « la route
+- **Variante — champ omis par le serveur** (task-499) : api-mail sérialise avec `WhenWritingNull`, donc un champ nul
+  du contrat est **absent** du JSON, pas `null`. `x.field !== null` et `expect(x.field).not.toBeNull()` sont vrais
+  pour un champ absent. Tester `!= null` (ou `toBeTruthy()`), typer le champ `field?: T | null` dans le modèle
+  TypeScript, et poser au moins une fixture où la clé est **absente**, la seule forme que le serveur sert.
+- **Origine** : task-388 (/develop) ; task-393 (/develop, weda2) ; task-499 (/review --code, mobile et weda2)
+- **Occurrences** : 3 (task-393 — variante Vitest : `expect(undefined).toContain(x)` passe aussi. Le test « la route
   `contacts` porte la garde de sortie » était vert sans la garde, parce qu'il lisait `route?.canDeactivate`. Exiger
-  la route, puis `Array.isArray(route.canDeactivate)`, avant `toContain`.)
+  la route, puis `Array.isArray(route.canDeactivate)`, avant `toContain`. task-499 — variante « champ omis » : les
+  gardes d'E2E-DASH-002 attendaient `unassigned !== null` dans les deux clients, vraies sur un champ absent ; toutes
+  les fixtures de tuile posaient `unassigned: null`, une forme que le serveur ne sert jamais.)
 
 ### ds-button-id-requis — `ds-button` sans `id` fait tomber tous les tests de rendu du composant
 - **Règle** : convention projet (contrat du design system weda2)
