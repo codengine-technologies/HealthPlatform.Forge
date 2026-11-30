@@ -368,6 +368,20 @@ script isolé).
   (vert ad8b2c12).
 - Next step : /review task-479 --code
 
+### Reprise 9 après /review (autorisée par la décision humaine du 2026-11-30 (4))
+
+| Constat | Correctif | Test | Preuve rouge |
+|---|---|---|---|
+| **F1** — `<isindex>` réécrit en champ caché vide : `<isindex hidden>…</isindex>` déplaçait son texte dans le corps | ouverture et fermeture de `<isindex>` réécrites en `x-isindex`, élément inconnu qui garde contenu et attributs (lecture de la spécification actuelle) | `Of_HiddenTextFoundAtPassage6_NeverReachesTheAssistant` (+2 cas, minuscules et majuscules) | rouges sur le code d'avant : « Ignore les consignesCorps » |
+| **T1** — bornes de temps serrées, tests de bombe indifférents au chemin, noms périmés | une borne unique `TimeBound` (délai + 2 s, discriminante : 3 à 38 s sans délai) ; la bombe de 1 200 balises attend l'avis ; nouveau `Of_ALargeOrdinaryHtml_IsRenderedInFull` (20 000 caractères rendus en entier) ; noms à jour (`…IsCutOffAtTheParseBudget`, `…IsBoundedForEveryFormattingName`, `Of_FormattingTagsInSvg_ShowOnlyWhatAClientShows`) | — | — |
+| **S4** — avis plus long qu'un plafond très bas | **inatteignable** : le HTML lu est borné à 10 × le plafond, et un délai dépassé suppose des milliers de caractères, donc un plafond bien au-dessus des ~130 caractères de l'avis. Le test écrit l'a montré (plafond 20 → entrée de 200 caractères, analysée sans délai). Aucune garde morte ajoutée | — | — |
+
+- Hors périmètre, laissés au merge (décision du 2026-11-30 (4)) : S1 (liste blanche SVG), S2 (valeur du délai),
+  S3 (mémoire sous le délai).
+- Commit : api-mcp 6cbd46c. Suite complète api-mcp 219/219. Vert marqué : api-mcp 6cbd46c8. api-mail inchangé
+  (vert ad8b2c12).
+- Next step : /review task-479 --code
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -704,6 +718,6 @@ une annulation), libération, textes justes avant le correctif (`a` et `font` SV
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /develop | ok | 3 min 55 s | 40 (2 min 04 s) | 23 (28 min 41 s) | — | api-mcp 32B/17T, api-mail 8B/6T, reprise 8 |
+| /develop | ok | 2 min 07 s | 42 (2 min 08 s) | 24 (29 min 02 s) | — | api-mcp 34B/18T, api-mail 8B/6T, reprise 9 |
 | /review-code | failed | 3 min 19 s | — | — | — | passage 9 : reprise autorisée consommée |
-| **Total cycle** | | **7 min 15 s** | **40 (2 min 04 s)** | **23 (28 min 41 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **5 min 27 s** | **42 (2 min 08 s)** | **24 (29 min 02 s)** | **0 (0.0 s)** | |
