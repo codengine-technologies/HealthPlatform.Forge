@@ -179,8 +179,8 @@ Lecture du code au 2026-11-27 :
 | /sonar | skipped | 4.2 s | 3 (11 min 42 s) | 11 (31 min 47 s) | 4 (9 min 51 s) | api-mail 3B/11T, api-mail inchangé depuis l'analyse à 9cceef3a |
 | /lint-angular | ok | 51 s | — | — | — | 0 erreur (après reprises 3-4) |
 | /lint-mobile | ok | 45 s | — | — | — | 0 erreur (après reprises 3-4) |
-| /e2e | changes | 3 h 02 min | — | — | — | e2e ×5 (1 h 22 min), rouge E2E-DETAIL-004 (régression) → reprise 3 |
-| **Total cycle** | | **3 h 17 min** | **77 (38 min 30 s)** | **126 (2 h 22 min)** | **4 (9 min 51 s)** | |
+| /e2e | ok | 42 min 49 s | — | — | — | e2e ×10 (2 h 44 min), vert (mobile 89, angular 109 + 3 flaky) |
+| **Total cycle** | | **58 min 38 s** | **77 (38 min 30 s)** | **126 (2 h 22 min)** | **4 (9 min 51 s)** | |
 
 Autres commandes mesurées : lint ×9 (17 min 39 s), nuget-wait ×1 (15 s), restore ×1 (9.3 s)
 
@@ -572,27 +572,22 @@ par l'orchestrateur. Chaque correctif vu rouge (sur le code d'avant ou par mutat
 
 ## E2E log
 
-Run du 2026-11-30, après un premier essai coupé par un redémarrage du poste (voie mobile arrêtée au 12ᵉ test sur 89,
-sans rapport : non exploitable). Voies rejouées en entier par `Tools/e2e/lane_cache.py`.
+Run final du 2026-11-30, sur le code approuvé au passage 5 (après les reprises 3 et 4). Voies jouées en entier par
+`Tools/e2e/lane_cache.py`. Démontage vérifié : ports libres, aucun conteneur e2e résiduel.
 
 | Voie | Jouée / réutilisée | Dépôts | Résultat |
 |---|---|---|---|
-| mobile | jouée | api-mail `9cceef3a`, client-mobile `826965e0` | **vert** — 88 verts, 1 flaky (E2E-DASH-002), 0 rouge, parité verte |
-| angular | jouée | api-mail `9cceef3a`, weda2 arbre de la task sur `3c8093c3` | **rouge** — 108 verts, 3 flaky (E2E-SEARCH-001, E2E-SEARCH-004, E2E-DASH-002), **1 rouge : E2E-DETAIL-004**, parité verte |
+| mobile | jouée | api-mail `9cceef3a`, client-mobile `80e7d487` | **vert** — 89 verts, 0 flaky, 0 rouge, parité verte |
+| angular | jouée | api-mail `9cceef3a`, weda2 arbre de la task sur `3c8093c3` | **vert** — 109 verts, 3 flaky, 0 rouge, parité verte |
 
-Porte (`mss.mail.e2e gate`) : code 1.
+Porte (`mss.mail.e2e gate`) : code 0.
 
-**E2E : ROUGE** — 1 motif(s) de blocage.
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
 
-**Bloquant** (1) :
+**Flaky (vert au second essai, non bloquant)** (3) :
 
-- [angular] rouge : « détail — lire d’abord : le panneau d’actions, masqué puis retrouvé au message suivant » (E2E-DETAIL-004)
-
-**Flaky (vert au second essai, non bloquant)** (4) :
-
-- [mobile] « tableau de bord — ce qui traîne et ce que personne n’a pris, et la liste filtrée qu’il ouvre » (E2E-DASH-002)
 - [angular] « recherche — composer ses critères puis lancer la recherche » (E2E-SEARCH-001)
-- [angular] « recherche — un nom de patient sans accent trouve ses messages, puis les messages partiels » (E2E-SEARCH-004)
+- [angular] « weda — dossier Weda du patient, ouverture, puis import à la demande dans un dossier » (E2E-WEDA-002)
 - [angular] « tableau de bord — « dont N en retard » et « Non affectées » : comptés par le serveur, ils ouvrent la liste filtrée » (E2E-DASH-002)
 
 **En quarantaine (posée par l'humain, non bloquant)** (1) :
@@ -633,10 +628,10 @@ Porte (`mss.mail.e2e gate`) : code 1.
 | E2E-BIO-004 | 1 | headless | Un compte rendu acquitté puis déplacé depuis un autre client garde son acquittement | ✅ | ✅ |
 | E2E-BIO-007 | 2 | headless | Un compte rendu arrivé avant la date de début du suivi ne réclame rien, et s'acquitte quand même | ✅ | ✅ |
 | E2E-DASH-001 | 1 | headless | Afficher les widgets du tableau de bord | ✅ | ✅ |
-| E2E-DASH-002 | 1 | headless | Le tableau de bord dit ce qui traîne et ce que personne n'a pris, et ouvre la liste filtrée | ⚠️ flaky | ⚠️ flaky |
+| E2E-DASH-002 | 1 | headless | Le tableau de bord dit ce qui traîne et ce que personne n'a pris, et ouvre la liste filtrée | ⚠️ flaky | ✅ |
 | E2E-DETAIL-002 | 1 | headless | Basculer entre texte brut et HTML à la lecture | ✅ | ✅ |
 | E2E-DETAIL-003 | 1 | headless | Répondre à tous depuis la lecture d'un message | ✅ | ✅ |
-| E2E-DETAIL-004 | 2 | headless | Lire un message avec le panneau d'actions, le masquer puis le retrouver au message suivant | ❌ | — |
+| E2E-DETAIL-004 | 2 | headless | Lire un message avec le panneau d'actions, le masquer puis le retrouver au message suivant | ✅ | — |
 | E2E-DETAIL-005 | 1 | headless | Passer rapidement d'un mail à l'autre n'affiche jamais le contenu du précédent | ✅ | ✅ |
 | E2E-DETAIL-006 | 1 | headless | Après une réponse, le message d'origine dit « Vous avez répondu à ce message le… » | ✅ | ✅ |
 | E2E-SETTINGS-002 | 1 | headless | Changer la vue par défaut et la retrouver après rechargement | ✅ | ✅ |
@@ -645,7 +640,7 @@ Porte (`mss.mail.e2e gate`) : code 1.
 | E2E-SEARCH-001 | 2 | headless | Composer ses critères puis lancer la recherche | ⚠️ flaky | ✅ (v1) · divergence (task-450) |
 | E2E-SEARCH-002 | 1 | headless | Un mot rare et accentué trouve le message qui le contient | ✅ | ✅ |
 | E2E-SEARCH-003 | 1 | headless | Un numéro de dossier trouve son message, et un seul | ✅ | ✅ |
-| E2E-SEARCH-004 | 1 | headless | Un nom de patient tapé sans accent ni majuscule trouve ses messages, puis les messages partiels | ⚠️ flaky | ⛔ non joué · divergence (task-450) |
+| E2E-SEARCH-004 | 1 | headless | Un nom de patient tapé sans accent ni majuscule trouve ses messages, puis les messages partiels | ✅ | ⛔ non joué · divergence (task-450) |
 | E2E-SEARCH-005 | 1 | headless | Un mot absent de la boîte affiche « Aucun résultat » | ✅ | ⛔ non joué · divergence (task-450) |
 | E2E-SEARCH-006 | 1 | headless | Plus de résultats qu'une page — « Voir plus » affiche la suite, jusqu'au dernier | ✅ | ⛔ non joué · divergence (task-450) |
 | E2E-SEARCH-007 | 1 | headless | Une recherche en échec affiche un message, et l'ancienne liste n'est plus affichée | ✅ | ⛔ non joué · divergence (task-450) |
@@ -668,7 +663,7 @@ Porte (`mss.mail.e2e gate`) : code 1.
 | E2E-LIVE-001 | 1 | headless | Recevoir un nouveau message en temps réel, sans recharger | ✅ | ✅ |
 | E2E-AI-001 | 1 | headless | Interroger l'assistant sur des messages sélectionnés et poser des questions de suite | ✅ | ✅ |
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
-| E2E-WEDA-002 | 2 | headless | Voir le dossier Weda du patient d'un document reçu, l'ouvrir, puis importer des documents dans un dossier | ✅ | — |
+| E2E-WEDA-002 | 2 | headless | Voir le dossier Weda du patient d'un document reçu, l'ouvrir, puis importer des documents dans un dossier | ⚠️ flaky | — |
 | E2E-WEDA-003 | 2 | headless | Envoyer un document du dossier patient Weda par la nouvelle messagerie | ✅ | — |
 | E2E-RECEIPT-001 | 1 | headless | Demander un accusé de lecture à l'envoi | ✅ | ✅ |
 | E2E-RECEIPT-002 | 1 | headless | Envoyer l'accusé de lecture d'un message reçu, une seule fois | ✅ | ✅ |
@@ -732,44 +727,16 @@ Porte (`mss.mail.e2e gate`) : code 1.
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
-**Diagnostic de l'orchestrateur** : E2E-DETAIL-004 v2 (« lire d'abord : le panneau d'actions, masqué puis retrouvé au
-message suivant ») rougit **3/3** rejoué seul (`--serve-only` + `--grep`, `--retries=0`) : `locator.click` sur
-`mail-rail-icon-ring` dépasse 15 s, « element was detached from the DOM, retrying » en boucle (le panneau « Actions &
-dossier » est re-rendu sans fin). Il était **vert** à la task-501 sur le même weda2 `3c8093c3` (arbre propre) : la
-régression vient de la task. Suspect principal : B2 (reprise 1), `MailEventsStreamService.enabled` en signal, qui rouvre
-le flux SSE à chaque recréation de la liste ; un contre-essai avec le service d'avant n'est **pas concluant** (rien ne
-prouve que `nx serve` ait recompilé). Les autres changements weda2 de la task (filtres de travail dans
-`mail-state.service`, `mail-list`, `mss-mail`, `mail-assignment.service`) restent à mettre hors de cause.
+**Signal de la forge — E2E-DASH-002 (Angular) toujours flaky**, test neuf de la task : premier essai rouge au bout de
+90 s sur `waitForWorkCounters` (« Non affectées » 17 au lieu de 18, « en retard » +1 bien vu), alors que
+`waitForDepositsCounted` venait de voir les **deux** dépôts rangés dans les listes filtrées. Le point de départ stable
+ne suffit donc pas : un **autre** message de la boîte partagée quitte « non affecté » pendant le parcours (base
+mouvante), ou le delta global doit être remplacé par l'appartenance des deux dépôts. Inscrit au registre des flaky ;
+task de stabilisation proposée. Le mobile, qui mesure son delta après `analyse` et un départ stable, est vert sans flaky.
 
-### Reprise 3 après /e2e
-
-| Constat | Ce qui était faux | Correctif | Preuve |
-|---|---|---|---|
-| **E-B1** weda2, E2E-DETAIL-004 rouge | **pas le code de la task** : bisection par fichiers (versions `git show HEAD:…` copiées, recompilation de `nx serve` prouvée par un `console.info` relu dans la trace) — rouge avec B2 retiré, rouge avec **tous** les fichiers messagerie de la task remis tels qu'en HEAD. Cause mesurée (`MutationObserver`, requêtes horodatées) : une **course dans le helper e2e** `openSidePanelSection`. Le clic sur `mail-summary-chip-ack` rend la main à ~62 ms, rail encore présent ; la puce ouvre elle-même le panneau et retire le rail à 77-86 ms, une seule fois, sans requête ni re-rendu répété ; le helper avait lu « rail présent » et cliquait une icône détachée 20 ms plus tard, jamais revenue | `e2e/mss-e2e/support/weda.ts` `openSidePanelSection` : l'état est relu à chaque essai (`expect(…).toPass()`, 15 s) ; section déjà affichée → rien ; sinon clic sur l'icône du rail (délai court). 30 appelants, seulement plus tolérant. B2 gardé | helper corrigé : DETAIL-004 **vert 5/5** (`--retries=0`) ; helper remis tel qu'en HEAD : rouge (`TimeoutError: locator.click`). E2E-ATTACH-001 (autre appelant) vert. Aucun test de composant : le défaut est dans le helper, pas dans un composant |
-| **E-S1** weda2 + mobile, E2E-DASH-002 flaky | le delta était mesuré avant que les **deux** dépôts soient comptés : prémisses lues par message (`mailByUid`, règle en mémoire) et non dans la liste que comptent les compteurs (`to-handle/page`, forme SQL) ; point de départ lu pendant que l'analyse pouvait encore bouger « À traiter » | `OtherDevice.toHandleUids({ overdue, unassigned })` (pages filtrées) ; attente que **chaque** courrier soit compté comme prévu (ancien : non affecté **et** en retard ; du jour : non affecté, **hors** retard), puis seulement le delta. weda2 : point de départ stable (deux lectures identiques à 3 s), `holder.analyse(uid)` à chaque dépôt. Mobile : `countingGaps` (fonction pure), `waitForCountersDelta` en `toEqual` qui affiche l'écart vu | weda2 : DASH-002 **vert 5/5** (`--retries=0`). Mobile : `countingGaps` joué sur l'état du premier essai → « le courrier du jour absent de « À traiter » non affecté » (l'ancienne garde mesurait déjà) ; mutation (contrôle « non affecté » neutralisé) détectée. Voie mobile rejouée par `/e2e` |
-
-- Commits : client-mobile `8704858` (e2e seulement, poussé) ; weda2 : `front/e2e/mss-e2e/support/weda.ts` (**nouveau dans la
-  liste TFS**), `e2e-backend.ts` et `functional.e2e.ts` (déjà listés). **Aucun fichier de code produit changé.**
-- Prévention : `conventions/e2e.md`, consignes `deux-depots-un-seul-vu` et `panneau-qui-s-ouvre-de-lui-meme`.
-- Validation : weda2 vitest ciblé 2 070 verts, `nx build weda2` OK, `tsc` e2e 0, eslint 0 erreur ; mobile `tsc` e2e 0,
-  eslint 0. E2E-DASH-001 vert sur le banc. Banc démonté (ports libres, aucun conteneur e2e).
-- Point ouvert : ce qui a décalé de ~20 ms le rendu de la puce depuis task-501 n'est pas identifié (pas le code weda2 de
-  la task ; l'api-mail du banc a changé) ; le helper tient désormais dans les deux ordres.
-
-### Reprise 4 après /review
-
-| Constat | Correctif | Preuve |
-|---|---|---|
-| **B1** weda2, E2E-DETAIL-004 : « la puce ouvre la section » non prouvé | après le clic sur `mail-summary-chip-ack`, l'effet s'affirme **sans le helper** : rail visible avant le clic (prémisse), rail à 0 après, `mail-side-panel-section-ring` visible, `biology-ack-panel` dans l'anneau de cette section, bloc de l'anneau absent de la lecture, `biology-ack-status` ; `expectAckUnderRing` retiré à cet endroit | mutation sur le banc (`(click)` de la puce → `$event.stopPropagation()` dans `mail-detail.component.html`, recompilation prouvée par un `console.info` relu dans la trace) : **rouge** « la puce déplie le panneau : le rail a disparu » ; restauré : **vert 3/3** (`--retries=0`) ; fichier produit remis à l'identique |
-| **B2** E2E-DASH-002, point de départ stable | weda2 : boucle explicite, une lecture toutes les 3 s, départ retenu après deux lectures identiques (échec « point de départ instable » au-delà de 60 s). Mobile (`80e7d48`) : `stableWorkCounters` en boucle explicite + fonction pure `sameWorkCounters` (champ omis = `null`) ; `OtherDevice.analyse(uids)` appelé sur les deux dépôts avant `waitUntilCounted` ; `waitForWorkCounters` sans appelant retiré | weda2 : DASH-002 **vert 3/3** (21-29 s, +3 à 6 s d'espacement réel). Mobile : `sameWorkCounters` extraite du source et jouée (`r4-same-proof.log`) — « À traiter » qui bouge → `false` ; mutée (comparaison retirée) → `true` (départ instable retenu) |
-| **S1** weda2 `toHandleUids` | toutes les pages jusqu'à `totalCount` ou une page vide, bornée à 50 | couvert par les passages DASH-002 (seed en une page) |
-
-- Commits : client-mobile `80e7d48` (poussé) ; weda2 : `functional.e2e.ts`, `e2e-backend.ts` (déjà dans la liste TFS),
-  aucun fichier produit changé. Prévention : `conventions/e2e.md` — `deux-depots-un-seul-vu` (« `expect.poll` lit d'abord
-  immédiatement », « une liste lue pour une présence se lit en entier ») et `panneau-qui-s-ouvre-de-lui-meme` (« l'effet
-  sujet du test s'affirme sans le helper qui pourrait le produire »).
-- Validation : `tsc` e2e 0 et eslint 0 erreur dans les deux clients. Banc monté puis démonté (ports libres, `STOP`
-  retirés). Un conteneur Aspire `mss-mail-rediscommander-*` hors banc e2e est resté en marche, laissé en place.
+Historique : le run précédent (même jour) était **rouge** sur E2E-DETAIL-004 — course du helper e2e
+`openSidePanelSection`, pas le code de la task (reprises 3 et 4) ; un premier essai avait été coupé par un redémarrage du
+poste.
 
 ## Code Review Summary
 
