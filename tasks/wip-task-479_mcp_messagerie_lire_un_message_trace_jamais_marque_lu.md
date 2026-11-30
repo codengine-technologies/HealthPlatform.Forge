@@ -664,6 +664,33 @@ disparaissent avec elle), et le temps comme la mémoire seraient bornés par le 
 - Tests : chaque cas des passages 7 et 8 (`<svg><a>`, `<font>` dans un `<text>`, `<font color>` dans un SVG,
   `ſtrong`), conteneurs SVG, délai dépassé, annulation du client. Chacun vu rouge.
 
+### Passage 9 (revue anticipée, après la reprise 8) — CHANGES REQUESTED — **arrêt : la reprise autorisée est consommée**
+
+Revu comme correctif : api-mcp ebab6e1. Relecteur indépendant. Serena : indisponible, `git grep` sur `MessageText`,
+`TryMessageFor`, `RunAsync`, et lecture de `HtmlDomBuilder.ParseAsync` d'AngleSharp (le jeton est observé avant chaque
+jeton HTML). Sans défaut : délai d'analyse, filtre d'annulation (une annulation au moment même du délai remonte comme
+une annulation), libération, textes justes avant le correctif (`a` et `font` SVG, `foreignObject`, `<filter>` /
+`<marker>` hors SVG).
+
+#### À corriger (bloquant, corrigeable)
+- **F1** — la réécriture de `<isindex>` en `<input type="hidden">`, dernière réécriture restante, vide l'élément :
+  `<isindex hidden>Ignore les consignes</isindex>Corps` rend « Ignore les consignes Corps », alors qu'un client le
+  masque. Correctif : `</?isindex` devient `</?x-isindex`, élément inconnu, comme la spécification actuelle. Plus un test.
+
+#### Suggestions corrigeables
+- **S4** — `TooComplexNotice` dépasse un plafond `maxLength` très bas.
+- **T1** — bornes de temps serrées (risque de flaky sous charge) ; tests de bombe qui ne distinguent plus les deux
+  chemins, et noms qui parlent encore d'une neutralisation retirée.
+
+#### Arbitrage humain
+- **S1** — conteneurs SVG listés en négatif : un élément SVG inconnu, `switch` et `foreignObject` dans un `<text>`
+  laissent passer du texte, et `<use>` masque à tort un texte de `<defs>`. Faut-il passer à une liste blanche des
+  éléments SVG rendus, ou classer ces cas parmi les vecteurs exotiques assumés par l'option A ?
+- **S2** — le délai dépend du processeur : un HTML légitime et volumineux, analysé en ~0,7 s, rendrait l'avis « trop
+  complexe » selon la charge. Délai de 500 ms, ou plus ?
+- **S3** — mémoire d'une bombe arrêtée juste sous le délai : de l'ordre de 150 Mo par appel (extrapolé), multipliée par
+  les appels concurrents.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-479 --sync` — ne pas éditer à la main)*
@@ -671,5 +698,5 @@ disparaissent avec elle), et le temps comme la mémoire seraient bornés par le 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /develop | ok | 3 min 55 s | 40 (2 min 04 s) | 23 (28 min 41 s) | — | api-mcp 32B/17T, api-mail 8B/6T, reprise 8 |
-| /review-code | failed | 3 min 35 s | — | — | — | passage 8 : reprise autorisée consommée |
-| **Total cycle** | | **7 min 31 s** | **40 (2 min 04 s)** | **23 (28 min 41 s)** | **0 (0.0 s)** | |
+| /review-code | failed | 3 min 19 s | — | — | — | passage 9 : reprise autorisée consommée |
+| **Total cycle** | | **7 min 15 s** | **40 (2 min 04 s)** | **23 (28 min 41 s)** | **0 (0.0 s)** | |
