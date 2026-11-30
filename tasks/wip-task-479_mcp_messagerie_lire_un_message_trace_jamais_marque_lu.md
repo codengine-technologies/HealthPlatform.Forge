@@ -423,6 +423,10 @@ script isolé).
 - Build Angular non joué ici (aucune modification). Les tests mss-lib sont verts depuis /develop (198 fichiers, 2 332
   tests). Vert non marqué : /review rejouera build + tests sur l'arbre.
 
+## Lint mobile log
+
+- skipped — client-mobile non touché (absent des `**Repos**`, `contract_impact` : aucun impact, arbre propre).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -791,4 +795,5 @@ MathML/SVG reconnus sans espace de noms), H1 (Shadow DOM déclaratif, hors optio
 | /review-code | ok | 1 min 45 s | — | — | — | passage 10 APPROVED |
 | /sonar | ok | 12 min 12 s | 1 (29 s) | 5 (8 min 50 s) | 2 (50 s) | 1 itération(s), api-mail 1B/5T, QG OK, 1 faux positif S3925 |
 | /lint-angular | ok | 47 s | — | — | — | 0 erreur, aucun correctif |
-| **Total cycle** | | **16 min 52 s** | **43 (2 min 38 s)** | **29 (37 min 53 s)** | **2 (50 s)** | |
+| /lint-mobile | skipped | 0.7 s | — | — | — | client-mobile non touché |
+| **Total cycle** | | **16 min 53 s** | **43 (2 min 38 s)** | **29 (37 min 53 s)** | **2 (50 s)** | |
