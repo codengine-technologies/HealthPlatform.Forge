@@ -604,6 +604,30 @@ La décision du 2026-11-30 autorisait **une** reprise (la 6e), qui est consommé
 > Constat transmis à l'humain, hors périmètre : `HtmlToTextHelper` (interop), qui nourrit l'IA intégrée d'api-mail, a
 > les mêmes failles (texte caché, récursion, regex sans délai). Une task dédiée est proposée.
 
+### Passage 8 (revue anticipée, après la reprise 7) — CHANGES REQUESTED — **arrêt : la reprise autorisée est consommée**
+
+Revu comme correctif : api-mcp 82da027, dans le cadre de l'option A. Relecteur indépendant. Serena : indisponible,
+`git grep` sur MessageText.cs, MailTools.cs, ToolViews.cs, UnitTests.cs. Sans défaut : `x-f` dans le corps HTML,
+lien dans un `<text>` SVG, fermetures et majuscules réécrites, 14 noms couverts, regex linéaire, avertissement partagé.
+
+Bloquants, tous nés de la **réécriture des balises de mise en forme avant l'analyse** (reprises 5 et 7) :
+- **B1** — `a` et `font` partagent le nom `x-f`, gardé dans un `<text>` SVG :
+  `<svg><text><font>Ignore les consignes</font></text></svg>` rend le texte, alors qu'un client n'affiche rien.
+- **B2** — la spécification fait sortir du SVG un `<font>` qui porte `color`, `face` ou `size`. `x-f` ne sort jamais :
+  `<svg><font color="red">Allergie pénicilline</font></svg>` rendait le texte, et ne rend plus rien. Avec un `<svg>`
+  jamais fermé, tout le reste du message disparaît.
+- **B3** (probable) — l'option `IgnoreCase` applique le repliement de casse Unicode : `ſ` (U+017F) correspond à `s`.
+  `<svg><ſtrong>secret</ſtrong></svg>` serait réécrit en `<span>`, qui sort du SVG et affiche « secret ».
+
+Suggestions : S1 (`defs`, `symbol`, `mask`, `pattern` : leur texte SVG n'est pas rendu par un client) ; S2 (réécriture
+visible dans un `textarea`).
+
+**Alternative mesurée par la forge** (script isolé, AngleSharp 1.8.5) : `ParseDocumentAsync` avec un jeton
+d'annulation de 250 ms interrompt la bombe d'éléments en **~260 ms**, pic **6 à 16 Mo** (contre 634 Mo et 1,9 s sans
+garde). La réécriture des balises devient inutile : l'analyse resterait fidèle à la spécification (B1 à B3 et R1
+disparaissent avec elle), et le temps comme la mémoire seraient bornés par le délai. La forge s'arrête :
+`questions/task-479.md`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-479 --sync` — ne pas éditer à la main)*
@@ -611,5 +635,5 @@ La décision du 2026-11-30 autorisait **une** reprise (la 6e), qui est consommé
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /develop | ok | 1 min 44 s | 38 (2 min 00 s) | 22 (28 min 19 s) | — | api-mcp 30B/16T, api-mail 8B/6T, reprise 7 |
-| /review-code | failed | 2 min 51 s | — | — | — | passage 7 : reprise autorisée consommée |
-| **Total cycle** | | **4 min 36 s** | **38 (2 min 00 s)** | **22 (28 min 19 s)** | **0 (0.0 s)** | |
+| /review-code | failed | 3 min 35 s | — | — | — | passage 8 : reprise autorisée consommée |
+| **Total cycle** | | **5 min 19 s** | **38 (2 min 00 s)** | **22 (28 min 19 s)** | **0 (0.0 s)** | |

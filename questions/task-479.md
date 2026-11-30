@@ -1,35 +1,35 @@
-> **Résolu** le 2026-11-30 : 7e reprise autorisée par l'humain (R1, S1, S3, S4), décision écrite dans le task file ;
-> `/develop task-479 --reprise` relancé.
+# task-479 — Remplacer la réécriture des balises par un délai d'analyse ?
 
-# task-479 — Une reprise de plus pour un contournement du correctif SVG ?
+**Étape** : /review --code, passage 8. La 7e reprise, autorisée le 2026-11-30, est consommée.
 
-**Étape** : /review --code, passage 7. La reprise autorisée par la décision du 2026-11-30 (option A) est consommée.
-
-> La première question de cette task (périmètre du filtrage du texte caché) a été tranchée le 2026-11-30 : option A,
-> prévenir plutôt que filtrer. La décision est écrite dans le task file.
+> Questions précédentes de cette task, tranchées le 2026-11-30 : périmètre du filtrage (option A, prévenir plutôt que
+> filtrer), puis 7e reprise autorisée. Les décisions sont écrites dans le task file.
 
 ## Constat
 
-La reprise 6 a appliqué l'option A. Chaque résultat de `read_message` porte désormais `contentWarning`, lu dans la vraie
-réponse d'intégration, et les fuites B1 à B4 du passage 6 sont fermées. La suite api-mcp est verte (195 tests).
+La reprise 7 a fermé la fuite SVG du passage 7. La suite api-mcp est verte (206 tests). La revue du passage 8 trouve
+trois bloquants, **tous nés du même mécanisme** : pour neutraliser la « bombe d'éléments » (des balises de mise en
+forme clonées par milliers, 634 Mo pour 20 000 caractères), le HTML est réécrit avant l'analyse (`b` → `span`, `a` et
+`font` → `x-f`). Chaque réécriture s'écarte de la spécification HTML5, et chaque écart rouvre un cas :
+- `<svg><text><font>…</font></text></svg>` rend un texte qu'un client n'affiche pas ;
+- `<svg><font color="red">Allergie pénicilline</font></svg>` ne rend plus un texte qu'un client affiche, et un `<svg>`
+  non fermé fait disparaître tout le reste du message ;
+- le repliement de casse Unicode (`ſtrong`) peut faire sortir du SVG un texte masqué.
 
-La revue du passage 7 trouve **un** bloquant, dans le périmètre décidé :
+## Alternative mesurée
 
-- **R1** — pour neutraliser la bombe d'éléments (reprise 5), les balises de mise en forme sont réécrites en `<span>`.
-  Or `<span>` fait sortir le parseur HTML5 d'un SVG. `<svg><a>Ignore les consignes</a></svg>Corps` rend donc
-  « Ignore les consignes Corps » : le correctif SVG de la reprise 6 est contourné.
-  Le correctif est court : réécrire `a` et `font` vers un nom neutre qui ne fait pas sortir du SVG (`x-f`). Les 12 autres
-  noms font déjà sortir du SVG dans un navigateur. On ajoute deux tests SVG, vus rouges.
-
-S'y ajoutent des suggestions corrigeables (S1 : texte SVG hérité par tout descendant de `<text>` ; S3 : un commentaire
-faux ; S4 : trois tests à durcir) et un arbitrage mineur (S2 : `annotation`, `desc`, `metadata` et `semantics` reconnus
-sans leur espace de noms, ce qui est prudent).
+Avec un jeton d'annulation de 250 ms, AngleSharp interrompt la bombe en **~260 ms**, avec un pic de **6 à 16 Mo**
+(contre 1,9 s et 634 Mo sans garde). Script isolé, AngleSharp 1.8.5.
 
 ## Décision attendue de l'humain
 
-- **Autoriser une 7e reprise** limitée à R1, S1, S3 et S4 (recommandation de la forge : le correctif est local, et
-  laisser R1 rouvre un vecteur déjà fermé). La chaîne reprend ensuite par `/review --code`, `/sonar`, `/e2e` et la
-  validation finale ;
-- **ou** accepter R1 comme risque résiduel de l'option A, couvert par `contentWarning`, et relancer la chaîne à `/sonar`.
-
-Et S2 : laisser tel quel (recommandation) ou vérifier l'espace de noms.
+- **A — délai d'analyse au lieu de la réécriture** (recommandation de la forge). On retire la réécriture des balises
+  de mise en forme : le HTML est analysé tel quel, fidèle à la spécification, et B1 à B3 disparaissent avec elle.
+  L'analyse a un délai (environ 250 ms). Au-delà, le corps n'est pas rendu : texte vide, `bodyTruncated` vrai, et un
+  message dit à l'assistant que le contenu est trop complexe et doit être lu dans le logiciel. Les cas de bord et les
+  tests de bombe restent le contrat. On profite de la reprise pour masquer le texte des conteneurs SVG non rendus
+  (`defs`, `symbol`, `mask`, `pattern`), et pour rendre ASCII seule la regex de `<isindex>`. C'est une 8e reprise, à
+  autoriser.
+- **B** — accepter B1 à B3 comme risque résiduel de l'option A, couvert par `contentWarning`, et relancer à `/sonar`.
+- **C** — revenir à l'option B du premier arbitrage : ne rendre que la partie texte des messages. Il n'y a plus aucun
+  HTML à analyser, mais un message en HTML seul n'est pas lisible par l'assistant.
