@@ -202,6 +202,28 @@ Même pile que task-478.
 - Green marked : api-mcp (c21b5815), api-mail (7b72b9df) — `Tools/green/green.py` ; client-angular non marqué (build non joué)
 - Next step : /review task-479 --code
 
+### Reprise 1 après /review
+
+| Constat | Correctif | Test | Preuve rouge |
+|---|---|---|---|
+| **B1** — la non-lecture IMAP n'était prouvée que sur un contenu déjà en base | test d'un message seulement listé (en-têtes en base, `HasContentInBaseAsync` faux vérifié), lu par le repli IMAP | `AMessageOnlyListed_IsReadFromTheMailServer_WithoutSettingSeen_AndOnlyItsTextBodyLeaves` | R1 (dossier ouvert `ReadWrite` + `\Seen` posé dans le repli) → rouge « La lecture par l'assistant a posé \Seen sur le serveur » ; sous R1, l'ancien `TheAssistantReads…` restait **vert**, ce qui confirme B1 |
+| **S1** — `catch (Exception)` avalait l'annulation | `catch … when (ex is not OperationCanceledException)` ; la relecture `Header` est gardée (elle porte objet et correspondants, comme `MailController`) | `AssistantControllerTests.GetEmailContentAsync_CancelledWhileReadingTheContext_PropagatesAndTracesNothing` | R2 (filtre retiré) → rouge |
+| **S2** — `HasAttachments` faux pour un message inconnu de la base | `null` quand le contexte manque | `AMessageUnknownToTheBase_IsStillTraced_WithoutClaimingItHasNoAttachment` (intégration), `…ContextUnreadable_StillTraces_WithAttachmentsUnknown` (unitaire) | rouges sur le code d'avant (« Tuple (1, False, null) »), et sous R3 |
+| **S3** — conversion HTML quadratique, délai dépassé | entrée bornée (10 × `MaxBodyLength`), blocs masqués parcourus en une passe (un bloc non fermé masque la suite), motifs arrêtés au premier chevron, `</header>` et voisins en saut de ligne | `MessageTextTests.Of_AHugeOrHostileHtml_…` (5 cas de 4 Mo), `Of_AnUnclosedScript_…`, `Of_ATagNamedLikeAHiddenOne_…` | rouges sur le code d'avant (4 × `RegexMatchTimeoutException`, script non fermé lu, `<header>` collé) |
+| **S4** — `Body` et `BodyHtml` et `MessageId` sortaient tous | un seul corps : texte, ou HTML à défaut ; ni Message-ID ni résumé | `AMessageOnlyListed_…` (multipart texte + HTML), `AssistantControllerTests.GetEmailContentAsync_RendersOneBodyOnly` | rouge sur le code d'avant, et sous R4 |
+| **S7** — repli silencieux du banc `contract_impact` | repli limité à `BRANCH_ONLY` (fichiers nommés), sinon `FileNotFoundError` | `test_a_file_missing_on_develop_fails_the_bench_unless_declared_branch_only` | mutation S7 (garde neutralisée) → rouge |
+
+- Auto-relecture du correctif : S4 change `ContentType` et retire `MessageId` de la route de l'assistant. Son seul
+  lecteur est api-mcp, qui ne les déclare pas. S3 borne aussi un corps texte, ce qui reste sans effet puisque le
+  résultat est tronqué de toute façon.
+- Contrôle mécanique : 1 S125 de plus (commentaire de test), réécrit avant le commit ; compteur porté à 42.
+- Commits : api-mail ad8b2c12 ; api-mcp 73b6e68 ; plan de contrôle (outil + consigne) au commit de l'étape.
+- Suites complètes : api-mail domain 388, infrastructure 749, application 4 398, api 1 418, intégration 1 405 (+16
+  ignorés), 0 échec ; api-mcp 133/133 ; outil `contract_impact` 32/32. Binaires recompilés après les mutations.
+- Vert marqué : api-mail ad8b2c12, api-mcp 73b6e68c. client-angular inchangé par la reprise (non marqué, build non joué).
+- Arbitrages S5 et S6 non touchés (à trancher au merge).
+- Next step : /review task-479 --code
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -271,6 +293,6 @@ règle 12 ; liste blanche stricte ; pièces jointes sans contenu ; rang 78 cohé
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /develop | ok | 44 min 14 s | 8 (28 s) | 10 (17 min 52 s) | — | api-mcp 7B/8T, api-mail 1B/2T |
+| /develop | ok | 16 min 47 s | 18 (1 min 12 s) | 15 (26 min 25 s) | — | api-mcp 10B/9T, api-mail 8B/6T, reprise 1 |
 | /review-code | changes | 4 min 54 s | — | — | — | reprise 1 |
-| **Total cycle** | | **49 min 08 s** | **8 (28 s)** | **10 (17 min 52 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **21 min 42 s** | **18 (1 min 12 s)** | **15 (26 min 25 s)** | **0 (0.0 s)** | |

@@ -31,13 +31,19 @@ def sh(cwd: Path, *args: str) -> None:
     subprocess.run(args, cwd=cwd, check=True, capture_output=True)
 
 
+# Fichiers qu'une task en cours ajoute et qu'origin/develop n'a pas encore : lus sur la branche, comme l'outil cherche la
+# surface sur origin/develop ET sur la branche (task-479). Tout autre fichier absent d'origin/develop fait échouer le
+# banc : un renommage ou une suppression sur develop ne passe pas en silence. Retirer l'entrée une fois la task mergée.
+BRANCH_ONLY = {('Api/Mail', 'src/Api/Controllers/V1/AssistantController.cs')}
+
+
 def real(repo: str, path: str) -> str:
-    """Le fichier sur origin/develop ; à défaut, tel que la branche l'écrit (un contrôleur ajouté par la task en cours,
-    task-479 : l'outil cherche lui aussi la surface sur origin/develop ET sur la branche)."""
     done = subprocess.run(['git', '-C', str(WORKSPACE / repo), 'show', f'origin/develop:{path}'],
                           capture_output=True, text=True, encoding='utf-8')
     if done.returncode == 0:
         return done.stdout
+    if (repo, path) not in BRANCH_ONLY:
+        raise FileNotFoundError(f'{repo}/{path} absent de origin/develop : banc de test périmé ({done.stderr.strip()})')
     return (WORKSPACE / repo / path).read_text(encoding='utf-8-sig')
 
 
@@ -103,6 +109,11 @@ class SurfaceTests(unittest.TestCase):
         self.assertTrue({'attachments', 'to', 'cc'} <= surface.fields['MailDto'])
         self.assertIn(('GET', 'api/v1/assistant/folders/{}/emails/{}/content'), surface.routes)
         self.assertIn('X-Assistant-Channel-Key', surface.sent_tokens)
+
+    def test_a_file_missing_on_develop_fails_the_bench_unless_declared_branch_only(self):
+        # Reprise 1 de task-479, S7 : le repli sur la branche est nommé, jamais silencieux.
+        with self.assertRaisesRegex(FileNotFoundError, 'absent de origin/develop'):
+            real('Api/Mail', 'src/Api/Controllers/V1/NoSuchController.cs')
 
     def test_a_record_without_declared_dto_is_an_error(self):
         with tempfile.TemporaryDirectory() as tmp:
