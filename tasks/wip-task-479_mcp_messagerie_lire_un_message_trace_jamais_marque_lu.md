@@ -1,7 +1,7 @@
 # todo-task-479 — Serveur MCP messagerie : lire un message, tracé au nom du médecin, jamais marqué lu
 
 **Repos**: api-mail, api-mcp, dtos-mss, client-angular
-**Reprises**: 1
+**Reprises**: 2
 **Dependencies**: done-task-478
 **Epic**: E026
 **Single frontend**: true
@@ -287,6 +287,36 @@ règle 12 ; liste blanche stricte ; pièces jointes sans contenu ; rang 78 cohé
 - **S8** (hors périmètre) — Blazor : `AuditActionLabelsTests` rougira à sa prochaine montée de Dtos (rang 78 et
   membres déjà manquants depuis 533).
 
+### Passage 2 (revue anticipée, après la reprise 1) — CHANGES REQUESTED
+
+Revus d'abord comme correctif : api-mail ad8b2c12, api-mcp 73b6e68, plan de contrôle 5bfc930 ; puis le diff complet.
+Relecteur indépendant. Serena : indisponible, `git grep` sur `GetEmailContentAsync`, `ListHeadersOnlyAsync`,
+`OpenScope`, `assistant/folders` (api-mail, api-mcp, mobile, Blazor, Angular), `MaxBodyLength`, `ApiMailContent`.
+
+**4c** : inchangé (api-mcp, client-mobile aucun impact ; client-angular IMPACT adapté sur l'arbre de travail).
+**4a** : B1 désormais prouvé sur le repli IMAP (`AMessageOnlyListed_…`, R1 rouge) ; S2 / S4 lus dans la vraie réponse
+et le journal relu.
+
+Constats du passage 1 : B1, S1, S2, S3, S4, S7 **corrigés** (vérifiés par le relecteur). S5, S6 : arbitrage humain,
+inchangés.
+
+Le relecteur conclut APPROVED avec une « recommandation forte ». La forge classe R1 **bloquant** : c'est une régression
+née du correctif S3 (une reprise se relit d'abord comme un correctif), et elle fait dire à l'assistant qu'un message est
+vide.
+
+#### À corriger par la reprise
+- **R1 (bloquant)** — `MessageText` : la règle « bloc non fermé masque la suite » s'applique aussi à `<head`, dont la
+  fermeture est facultative en HTML. Et `IndexOf("</head")` attrape `</header`. Conséquences : un HTML seul en
+  `<html><head><title>CR</title><body><p>Résultats…` sort **vide**, avec `Truncated=false` ; sans `</head>`, un
+  `<header>` plus loin ferme le bloc et cache son propre contenu. Correctif : la fermeture se reconnaît au nom de
+  balise entier (`</head` suivi de `>` ou d'un blanc) ; `head` (et `title`) s'arrêtent aussi à `<body` ; seuls
+  `script` et `style` non fermés masquent la suite. Tests vus rouges.
+- **R2** — la coupe de l'entrée bornée peut laisser une demi-paire de substitution, une entité ou une balise tronquée
+  en fin de texte : couper avant le dernier `<` ou `&` non refermé, et jamais au milieu d'une paire.
+- **R3** — `<[^<>]*>` laisse `<img alt="a` visible quand un attribut contient `<` ; `<!-->` (commentaire vide valide)
+  masque jusqu'au `-->` suivant. Effacer une balise jusqu'à son `>` sans retour arrière quadratique, et reconnaître
+  `<!-->` comme commentaire vide.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-479 --sync` — ne pas éditer à la main)*
@@ -294,5 +324,5 @@ règle 12 ; liste blanche stricte ; pièces jointes sans contenu ; rang 78 cohé
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /develop | ok | 16 min 47 s | 18 (1 min 12 s) | 15 (26 min 25 s) | — | api-mcp 10B/9T, api-mail 8B/6T, reprise 1 |
-| /review-code | changes | 4 min 54 s | — | — | — | reprise 1 |
-| **Total cycle** | | **21 min 42 s** | **18 (1 min 12 s)** | **15 (26 min 25 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 32 s | — | — | — | reprise 2 |
+| **Total cycle** | | **20 min 20 s** | **18 (1 min 12 s)** | **15 (26 min 25 s)** | **0 (0.0 s)** | |
