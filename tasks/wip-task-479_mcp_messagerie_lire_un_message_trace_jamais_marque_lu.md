@@ -224,6 +224,24 @@ Même pile que task-478.
 - Arbitrages S5 et S6 non touchés (à trancher au merge).
 - Next step : /review task-479 --code
 
+### Reprise 2 après /review
+
+| Constat | Correctif | Test | Preuve rouge |
+|---|---|---|---|
+| **R1** — `<head>` non fermé masquait tout le message ; `</header` fermait `<head` | blocs reconnus au nom de balise entier ; `head` / `title` s'arrêtent à `<body`, et sans fin trouvée ne masquent que leur balise ; seuls `script`, `style`, commentaire non fermés masquent la suite | `Of_AnUnclosedHead_StopsAtTheBody_AndKeepsTheMessage`, `Of_AHeaderTag_NeverClosesTheHead` | rouges sur le code d'avant (texte vide ; « Corps » sans « Bandeau ») |
+| **R2** — débris en fin d'entrée coupée | coupe sans demi-paire de substitution ni entité tronquée ; une balise tronquée est effacée par le parcours des balises | `Of_AnInputCutInsideATagOrAnEntity_LeavesNoDebris` (×2), `Of_AnInputCutInsideASurrogatePair_LeavesNoHalf` | rouges (« Bonjour
+<sp », « Bonjour
+&ea », demi-paire) |
+| **R3** — `<img alt="a<b">` à moitié visible, `<!-->` masquait la suite ; et « Kaliémie < 3,5 et > 2 » perdait son texte | balises effacées en une passe jusqu'à leur chevron, `<` qui n'ouvre pas de balise gardé, commentaire cherché après « <! » | `Of_TagsAndCommentsAreRemovedCleanly` (×3) | rouges (« Avant<img alt="aaprès », « Un », « Kaliémie 2 ») |
+
+- Auto-relecture du correctif : un « < » suivi d'une lettre reste lu comme une balise, comme avant. Une balise jamais
+  fermée efface désormais la suite, ce que seule une entrée coupée produit en pratique. Le parcours reste linéaire :
+  les tests hostiles de 4 Mo passent.
+- Prévention (règle d'or) : consigne `html-recu-conversion-lineaire` ajoutée à `conventions/csharp.md`.
+- Commit : api-mcp ea8d1b5a. Suite complète api-mcp 141/141. Vert marqué : api-mcp ea8d1b5a. api-mail inchangé
+  (vert ad8b2c12 toujours valable).
+- Next step : /review task-479 --code
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -323,6 +341,6 @@ vide.
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /develop | ok | 16 min 47 s | 18 (1 min 12 s) | 15 (26 min 25 s) | — | api-mcp 10B/9T, api-mail 8B/6T, reprise 1 |
+| /develop | ok | 2 min 36 s | 21 (1 min 20 s) | 16 (26 min 45 s) | — | api-mcp 13B/10T, api-mail 8B/6T, reprise 2 |
 | /review-code | changes | 3 min 32 s | — | — | — | reprise 2 |
-| **Total cycle** | | **20 min 20 s** | **18 (1 min 12 s)** | **15 (26 min 25 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **6 min 08 s** | **21 (1 min 20 s)** | **16 (26 min 45 s)** | **0 (0.0 s)** | |

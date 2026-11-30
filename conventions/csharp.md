@@ -3157,3 +3157,31 @@ quand le code entre au catalogue) se commite avec le document régénéré :
 **Preuve** : `ErrorCatalogDocumentTests` rouge sur `b568314c`, vert après régénération (`61aadb25`).
 
 **Occurrences** : 1
+
+---
+
+### html-recu-conversion-lineaire — Un HTML reçu par messagerie se convertit en texte par des passes linéaires, entrée bornée
+
+**Règle** : convention projet (api-mcp, et tout code qui réduit un HTML de message en texte), invisible au build et aux
+tests sur des HTML ordinaires.
+
+**Piège** (task-479, `/review --code` passages 1 et 2) : la réduction du corps HTML pour l'assistant IA enchaînait des
+expressions rationnelles sur le HTML entier. `<[^>]*>` et `<(script|…)\b[^>]*>[\s\S]*?</\1>` sont quadratiques sur des
+`<` sans `>` ou des `<script>` jamais fermés : un message de 4 Mo dépassait le délai (`RegexMatchTimeoutException`),
+alors que la trace de lecture était déjà écrite. Le premier correctif a ensuite traité `<head>` comme un bloc obligatoirement
+fermé : un HTML sans `</head>` (fermeture facultative) sortait **vide**, et `IndexOf("</head")` attrapait `</header`.
+
+**Consigne** :
+- borner l'entrée avant toute conversion (un multiple du plafond du résultat), et la couper sans demi-paire de
+  substitution ni entité tronquée ;
+- parcourir les blocs masqués et les balises en une passe (`IndexOf` qui avance toujours), pas par une regex à
+  quantificateur paresseux ou à référence arrière ;
+- reconnaître une balise à son **nom entier** (`<head` ≠ `<header`, `</head` ≠ `</header`) ;
+- seuls `script`, `style` et les commentaires non fermés masquent la suite ; un bloc à fermeture facultative
+  (`head`, `title`) s'arrête au corps du document ;
+- tester un HTML hostile de plusieurs Mo (`<`, `<li`, `<script>`, `<!--` répétés) et un HTML sans `</head>`.
+
+**Preuve** : `MessageTextTests.Of_AHugeOrHostileHtml_…` (4 × `RegexMatchTimeoutException` avant), `Of_AnUnclosedHead_…`
+(texte vide avant), `Of_AHeaderTag_NeverClosesTheHead`, `Of_TagsAndCommentsAreRemovedCleanly`.
+
+**Origine** : task-479 (reprises 1 et 2). **Occurrences** : 1
