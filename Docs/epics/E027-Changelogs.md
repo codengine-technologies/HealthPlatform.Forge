@@ -4,15 +4,63 @@
 > **Vue produit** : [E027-anneau-de-traitement-voir-les-boucles-ou.md](E027-anneau-de-traitement-voir-les-boucles-ou.md)
 > **Conception** : [`Docs/specs/anneau-de-traitement/`](../specs/anneau-de-traitement/specification.md) (spécification,
 > maquettes variante D, revue de design — validées le 2026-11-27)
-> **Dernière mise à jour** : 2026-11-29
+> **Dernière mise à jour** : 2026-11-30
 
 ---
 
 ## Historique détaillé des changelogs
 
+### v0.5 — task-499 : tableau de bord, boucles en retard et non affectées (api-mail, dtos-mss, client-mobile, weda2)
+
+- **État** : `done` — PRs en attente du merge humain (HAG). 4 reprises : 2 sur la revue anticipée (passages 1-2), 2 après
+  `/e2e` (passages 4-5) ; revue APPROVED au passage 5.
+- **PRs** : dtos-mss [#77](https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/77), api-mail
+  [#386](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/386), client-mobile
+  [#141](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/141) — label `awaiting-human-merge`, api-mail
+  d'abord. client-angular en code-only sur `feature/nova-mss-weda-integration` (liste TFS au task file).
+- **dtos-mss** (`d316a770`) : `DashboardWorkCountersDto` (`toHandle`, `forMe`, `biologyPending`, `unassigned` nul sous
+  deux personnes actives — omis du JSON, `WhenWritingNull`), `WorkCounterDto`, `BiologyWorkCounterDto` →
+  **HealthPlatform.Dtos.Mss 644.0.0** (CI run 644).
+- **api-mail** (`9cceef3a`) : `GET api/v1/dashboard/work-counters` (`DashboardController`, verdict de l'opérateur,
+  `[TraceExempt]`) ; `overdue` / `unassigned` sur `mail/folders/{f}/emails/to-handle/page`, `overdue` sur
+  `mail/emails/for-me/page` et `biology-acks/pending-mail-uids/page`. `OverdueRule` (règle pure : référence, catégorie,
+  coupures — jours calendaires Europe/Paris par `PractitionerDay`, critique en heures, `<=`) ; forme SQL dans
+  `MailHandlingQueries` (`Overdue`, `IsOverdue`, `IsUnassigned`), `MailPredicates` ; `MailboxWorkCountersService`
+  (registre injoignable → `unassigned` nul) ; `CountInboxWorkAsync` en une requête (`GroupBy(_ => 1)` + `Count(prédicat)`).
+  Ancre Message-ID réécrite (`CASE … IN` au lieu de « égal OU égal sans chevrons ») : « À traiter » 109 → ~85 ms. Drapeau
+  `dashboard_widget_unassigned` (FeatureFlags + FlagsmithSeeder). Aucune migration, aucun code d'erreur.
+- **client-mobile** (`80e7d487`) : `DashboardWorkCountersService` (un appel partagé, `refresh$`), tuiles « À traiter »,
+  « Pour moi », « Bio à acquitter », `mss-unassigned-tile` ; `InboxEntryIntent` + `overdue` / `unassigned`,
+  `mss-work-filter-bar` ; puce bio `[overdue]`. Stitch `home` : édition lancée une fois, non matérialisée au contrôle.
+- **weda2** : `DashboardWorkCountersStore` (SSE `handlingChanged$` / `assignmentChanged$` / `biologyAckChanged$`,
+  `notification$`, `syncCompleted$`), `mss-unassigned-kpi-tile`, tuiles À traiter (légende en fenêtre) et Bio ;
+  `overdue=1` / `unassigned=1` lus par `listenToQueryParams` ; bandeau de filtres de `mail-list` ;
+  `MailEventsStreamService.enabled` en signal (`connect()` rouvre le flux, reprise 1 B2).
+- **Tests et preuves** : 26 mutations api-mail au passage 1, puis R1-R6 ; jeu de cas **AGE-01 à AGE-12** versionné dans
+  `specification.md` § 6.1 et joué par les trois dépôts (+ accord SQL / mémoire en intégration) ; intégration
+  `FolderOperationsEndToEndTests.WorkCounters` (compteurs, listes page par page, délégataire, boîte à une personne,
+  Message-ID nul, boîte sans boucle ouverte). Suites : api-mail 388 / 4 440 / 749 / 1 400 / 1 406 (Release, `/sonar`) ;
+  mss-lib 2 410, weda2 2 684 ; mobile 2 176 / 2 179 (3 specs d'animation de task-497 rouges à l'identique sur develop,
+  réglage « animations réduites » du poste).
+- **Mesure (règle 6)** : boîte de 12 000 messages, appel 190-193 ms (p95 197-223) contre 140 ms pour « À traiter » +
+  « Pour moi » de `develop` ; index candidat non partiel essayé : dégrade (288 ms) → pas d'index. **Arbitrage humain
+  ouvert** au merge (et périmètre docs / messages de « Bio à acquitter »).
+- **e2e** : E2E-DASH-002 v1 (mobile, angular). Run final vert — mobile 89, angular 109 + 3 flaky (E2E-SEARCH-001,
+  E2E-WEDA-002, E2E-DASH-002), parité verte. Run précédent rouge sur E2E-DETAIL-004 : course du helper
+  `openSidePanelSection` (bisection : pas le code de la task), corrigée ; DETAIL-004 prouve désormais sans helper que la
+  puce ouvre la section (mutation).
+- **Sonar** : phase 1 verte sur le code de la task (CA1822, CA1866 corrigés ; couverture des lignes ajoutées 97,4 %) ; QG
+  projet ERROR hors task (période de nouveau code depuis le 2026-04-17) ; KPIs : new_coverage 97,7 → 97,5 %, smells
+  95 → 97 (hors fichiers de la task).
+- **Prévention** : `conventions/angular.md` (`chainage-optionnel-qui-ment` variante « champ omis », `animation-depend-du-poste`) ;
+  `conventions/csharp.md` (CA1822, CA1866) ; `conventions/e2e.md` (`deux-depots-un-seul-vu`,
+  `panneau-qui-s-ouvre-de-lui-meme`, registre des flaky : E2E-DASH-002 instable dès sa création → task de stabilisation).
+- **Limites** : fuseau (serveur Paris, postes heure locale) ; `toHandleUids` mobile partiel au-delà de 20 pages ;
+  `analyse(uids)` mobile doublonne `synchronize()`.
+
 ### v0.4 — task-501 : « Vue email » et copies d'un message, « Traité » ferme la ligne (api-mail, client-mobile, weda2)
 
-- **État** : `done` — PRs en attente du merge humain (HAG). 1 reprise, sur la revue anticipée (B1 à B3).
+- **État** : `archived` — mergée (api-mail `a8f249c0`, mobile `2ddc16a7`). 1 reprise, sur la revue anticipée (B1 à B3).
 - **Origine** : bug de recette du 2026-11-29 (weda2). « Vue email » ouvrait la dernière bulle du fil (copie d'Envoyés
   retenue par `ConversationService`), « Traité » visait cette copie, et l'écran comme le temps réel ne corrigeaient que
   la copie visée. Décision humaine du 2026-11-29 : « Vue email » ouvre la ligne.
@@ -249,17 +297,21 @@
 | `api-mail` `MailHandlingService.OtherCopiesAsync` / `HandleAsync`, `IMailHandlingRepository.GetKeysByMessageIdsAsync` | publication et lecture de toutes les copies d'un message | task-501 |
 | client-mobile `MailStateService.copiesOf`, `ConversationChatPage.openEmailView` ; weda2 `MailStateService.copiesOf`, `MailConversationComponent.toEmailView` | copies affichées, « Vue email » ouvre la ligne | task-501 |
 | `Api/Mail/e2e/scenarios.yml` E2E-RING-006, outil e2e `--also-in` | parcours d'un message en deux copies | task-501 |
+| `api-mail` `DashboardController`, `OverdueRule`, `MailboxWorkCountersService`, `MailHandlingQueries.Overdue` / `IsUnassigned`, `MailPredicates`, `OverdueFilter` | compteurs du tableau de bord, règle « en retard », listes filtrées | task-499 |
+| `dtos-mss` `DashboardWorkCountersDto`, `WorkCounterDto`, `BiologyWorkCounterDto` | contrat des compteurs (644.0.0) | task-499 |
+| client-mobile `DashboardWorkCountersService`, `mss-unassigned-tile`, `mss-work-filter-bar` ; weda2 `DashboardWorkCountersStore`, `mss-unassigned-kpi-tile`, bandeau de filtres de `mail-list` | tuiles et listes filtrées | task-499 |
+| `Api/Mail/e2e/scenarios.yml` E2E-DASH-002 | parcours du tableau de bord en boîte partagée | task-499 |
 
 ---
 
-## Annexe B — Inventaire fonctionnel daté (2026-11-29)
+## Annexe B — Inventaire fonctionnel daté (2026-11-30)
 
-- Tasks de l'EPIC : 5 — 3 `archived` (497, 498, 500), 1 `done` (501), 1 `todo` (499).
+- Tasks de l'EPIC : 5 — 4 `archived` (497, 498, 500, 501), 1 `done` (499).
 - Scénarios e2e de l'EPIC au catalogue : 4 ajoutés (E2E-RING-001, E2E-RING-002, E2E-RING-003, E2E-SETTINGS-005) ;
   5 montés de version (E2E-ASSIGN-001 v3, E2E-BIO-001 v3, E2E-BIO-003 v2, E2E-BIO-007 v2, E2E-DETAIL-004 v2).
 - Ajoutés ensuite : E2E-RING-005 v1 et E2E-RING-003 v2 (task-500), E2E-RING-004 v1 et E2E-SETTINGS-006 v1 (task-498),
   E2E-RING-006 v1 (task-501).
-- Prévu au backlog : E2E-DASH-002 (task-499).
+- Ajouté par task-499 : E2E-DASH-002 v1.
 
 ---
 
@@ -269,6 +321,6 @@
 |---|---|---|
 | task-497 | L'anneau dans la liste et le détail : étape d'acquittement servie sur la ligne sans requête de plus, historique daté dans le détail, évènement en direct pour tout acquittement, anneau et bloc du détail sur les deux clients, initiales dans l'anneau, « Non affecté » / « Attente patient » / « Attente confrère », boutons d'acquittement sous l'anneau (section « Traitement » du panneau latéral sur weda2), préférence anneau / icône classique | `archived` — mergée le 2026-11-27 (PRs #75, #382, #136) |
 | task-498 | Ancienneté : seuils par catégorie réglés au niveau de la boîte (changement tracé), compteur J+N / H+N calculé sur le poste, préférences d'affichage, contraste renforcé, légende ; dates servies sans fuseau lues en UTC | `archived` — mergée (PRs #76, #384, #139) |
-| task-499 | Tableau de bord : « dont N en retard » sur les tuiles existantes, tuile « Non affectées », listes filtrées servies par le serveur, après mesure sur une boîte de 10 000 messages | `todo` |
+| task-499 | Tableau de bord : « dont N en retard » sur les tuiles existantes, tuile « Non affectées », listes filtrées servies par le serveur, règle « en retard » serveur alignée sur les postes (jeu AGE partagé), mesure sur 12 000 messages | `done` (PRs #77, #386, #141) |
 | task-500 | Ligne de liste allégée : « Non affecté » et identifiant hors de la ligne (survol de l'anneau), compteur de conversation en pastille grise sur l'anneau, icône « répondu » au bord de l'anneau, 2 valeurs de biologie au plus, une seule date, moins de puces redondantes (weda2 et mobile) | `archived` — mergée le 2026-11-27 (PRs #383, #137 ; recette #138) |
-| task-501 | Correctif : « Vue email » ouvre la ligne de la conversation ; un geste de traitement vaut pour toutes les copies d'un message (Boîte de réception et Envoyés) — lecture, publication en direct et écran ; dossier hors du journal | `done` (PRs #385, #140) |
+| task-501 | Correctif : « Vue email » ouvre la ligne de la conversation ; un geste de traitement vaut pour toutes les copies d'un message (Boîte de réception et Envoyés) — lecture, publication en direct et écran ; dossier hors du journal | `archived` — mergée (PRs #385, #140) |

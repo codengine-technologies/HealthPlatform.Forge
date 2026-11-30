@@ -181,7 +181,8 @@ Lecture du code au 2026-11-27 :
 | /lint-mobile | ok | 45 s | — | — | — | 0 erreur (après reprises 3-4) |
 | /e2e | ok | 42 min 49 s | — | — | — | e2e ×10 (2 h 44 min), vert (mobile 89, angular 109 + 3 flaky) |
 | /review | ok | 15 min 47 s | 2 (1 min 32 s) | 3 (4 min 24 s) | — | client-mobile 1B/1T, client-angular 1B/2T, PRs #77, #386, #141 |
-| **Total cycle** | | **1 h 14 min** | **79 (40 min 03 s)** | **129 (2 h 26 min)** | **4 (9 min 51 s)** | |
+| /tech-writer | ok | 2 min 31 s | — | — | — | E027 v0.5 |
+| **Total cycle** | | **1 h 16 min** | **79 (40 min 03 s)** | **129 (2 h 26 min)** | **4 (9 min 51 s)** | |
 
 Autres commandes mesurées : lint ×9 (17 min 39 s), nuget-wait ×1 (15 s), restore ×1 (9.3 s)
 

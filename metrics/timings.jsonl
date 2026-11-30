@@ -11837,3 +11837,5 @@
 {"ts":"2026-11-30T21:50:57+01:00","run_id":"-","type":"cmd","task":"task-499","step":"review","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npx nx test mss-lib --skipNxCache --output-style=static","duration_ms":108363,"exit_code":0}
 {"ts":"2026-11-30T21:52:37+01:00","run_id":"-","type":"cmd","task":"task-499","step":"review","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npx nx test weda2 --skipNxCache --output-style=static","duration_ms":94080,"exit_code":0}
 {"ts":"2026-11-30T22:01:37+01:00","run_id":"-","type":"step","task":"task-499","step":"review","status":"ok","note":"PRs #77, #386, #141","iterations":null,"duration_ms":947519}
+{"ts":"2026-11-30T22:02:01+01:00","run_id":"-","type":"step_start","task":"task-499","step":"tech-writer"}
+{"ts":"2026-11-30T22:04:32+01:00","run_id":"-","type":"step","task":"task-499","step":"tech-writer","status":"ok","note":"E027 v0.5","iterations":null,"duration_ms":151120}
