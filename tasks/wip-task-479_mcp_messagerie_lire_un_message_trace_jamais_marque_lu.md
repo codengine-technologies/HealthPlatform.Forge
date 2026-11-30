@@ -412,6 +412,17 @@ script isolé).
 > La baseline est celle du dernier état analysé du projet. La période de nouveau code est de 30 jours, depuis le
 > 2026-10-30 : le nouveau code de task-479 s'ajoute à celui des tasks récentes, déjà analysé, d'où les mêmes chiffres.
 
+## Lint log
+
+- Mode A (chaîné), client-angular en code seul, branche extraite par l'humain `feature/nova-mss-weda-integration`.
+  Arbre de travail : 2 fichiers modifiés par la task (`audit.model.ts`, `audit.model.spec.ts`), rien d'autre.
+- Contournement consigné (task-367) : `npx nx run-many -t lint --projects=mss-lib --skip-nx-cache` → 1 projet,
+  succès, 0 erreur ; aucun avertissement sur les fichiers de la task. ESLint et Prettier propres sur ces deux
+  fichiers (la spec est hors du lint par configuration).
+- Baseline : 0 erreur → aucune itération, aucun correctif.
+- Build Angular non joué ici (aucune modification). Les tests mss-lib sont verts depuis /develop (198 fichiers, 2 332
+  tests). Vert non marqué : /review rejouera build + tests sur l'arbre.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -779,4 +790,5 @@ MathML/SVG reconnus sans espace de noms), H1 (Shadow DOM déclaratif, hors optio
 | /develop | ok | 2 min 07 s | 42 (2 min 08 s) | 24 (29 min 02 s) | — | api-mcp 34B/18T, api-mail 8B/6T, reprise 9 |
 | /review-code | ok | 1 min 45 s | — | — | — | passage 10 APPROVED |
 | /sonar | ok | 12 min 12 s | 1 (29 s) | 5 (8 min 50 s) | 2 (50 s) | 1 itération(s), api-mail 1B/5T, QG OK, 1 faux positif S3925 |
-| **Total cycle** | | **16 min 04 s** | **43 (2 min 38 s)** | **29 (37 min 53 s)** | **2 (50 s)** | |
+| /lint-angular | ok | 47 s | — | — | — | 0 erreur, aucun correctif |
+| **Total cycle** | | **16 min 52 s** | **43 (2 min 38 s)** | **29 (37 min 53 s)** | **2 (50 s)** | |
