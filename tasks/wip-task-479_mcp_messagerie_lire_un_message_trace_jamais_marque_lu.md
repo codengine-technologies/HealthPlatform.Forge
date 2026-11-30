@@ -1,6 +1,6 @@
 # todo-task-479 — Serveur MCP messagerie : lire un message, tracé au nom du médecin, jamais marqué lu
 
-**Repos**: api-mail, api-mcp
+**Repos**: api-mail, api-mcp, dtos-mss, client-angular
 **Dependencies**: done-task-478
 **Epic**: E026
 **Single frontend**: true
@@ -82,6 +82,119 @@ Même pile que task-478.
 ## Branches
 - `api-mail` (pushed) : feat/task-479-mcp-messagerie-lire-un-message-trace — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/task-479-mcp-messagerie-lire-un-message-trace
 - `api-mcp` (pushed) : feat/task-479-mcp-messagerie-lire-un-message-trace — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-479-mcp-messagerie-lire-un-message-trace
+- `dtos-mss` (pushed, branche paresseuse créée par /develop : nouveau membre `AuditActionType.MailContentViewedByAssistant = 78`) : feat/task-479-mcp-messagerie-lire-un-message-trace — https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/tree/feat/task-479-mcp-messagerie-lire-un-message-trace
+- `client-angular` (code-only) : code seul, modifié par /develop (impact contract_impact : `AuditActionType` décodé par rang) sur la branche extraite par l'humain, `feature/nova-mss-weda-integration` — humain gère commit, push, PR TFS
+
+## Develop log
+
+- Repos touched : dtos-mss, api-mail, api-mcp, client-angular (code seul)
+- DTOs published : `HealthPlatform.Dtos.Mss` 641.0.0 → **645.0.0** (run CI 46482472907) — un membre ajouté en fin :
+  `AuditActionType.MailContentViewedByAssistant = 78`. Bump commité dans api-mail (props + lock files).
+  **client-blazor non bumpé** : il n'est pas dans les `**Repos**` (ajout en fin d'énumération, sans effet de
+  compilation). Reste à faire hors task : libellé Blazor (`AuditActionLabels.cs`) au prochain bump de Blazor.
+- Interop published : no interop change
+- **Choix du mécanisme du canal (règle 3 de l'US, laissé à /develop)** : une **route dédiée** d'api-mail,
+  `GET api/v1/Assistant/folders/{dossier}/emails/{uid}/content`, ouverte au seul porteur d'une **clé secrète de canal**
+  partagée entre api-mail (`AssistantChannel:Key`) et api-mcp (`ApiMail:AssistantChannelKey`), présentée dans l'en-tête
+  `X-Assistant-Channel-Key`, comparée en temps constant. Sans clé (ou clé fausse, ou canal non configuré) : 403
+  problem+json `ASSISTANT_CHANNEL_REFUSED`, avant toute lecture. Le client Keycloak (`azp`) a été écarté : api-mcp
+  obtient son jeton par la même instance du proxy Keycloak que client-mobile (`/auth/keycloak-exchange`,
+  `KEYCLOAK_CLIENT_ID` de l'instance), donc le même `azp` — les deux jetons sont indiscernables. La route ordinaire
+  `…/emails/content/{uid}` est inchangée (toujours `TraceExempt`).
+- **Jamais marqué lu** : la route lit par `ServiceImplementation.GetEmailContentAsync` (base, ou IMAP en dossier ouvert
+  `ReadOnly`), n'appelle aucun service de drapeau, n'écrit pas de cache, n'envoie aucun accusé de lecture.
+- Commits :
+  - dtos-mss : d5182b9 feat(dto): MailContentViewedByAssistant
+  - api-mail : e25a6f52 chore(deps) bump 645.0.0 ; 0a8faf74 feat(assistant) route + canal + trace ; 7b72b9df test(assistant) S125
+  - api-mcp : c21b581 feat(tools): read_message
+  - client-angular : non commité (voir la liste ci-dessous)
+- contract_impact (`python Tools/contracts/contract_impact.py check`) :
+  - avant l'adaptation d'api-mcp : `api-mcp : aucun impact` ; `client-mobile : aucun impact` (avertissement : 14 champs lus
+    absents d'origin/develop, lecture tolérante, préexistant) ; `client-angular : IMPACT — dtos-mss : énumération
+    AuditActionType modifiée : client-angular la décode par rang` (avertissement : 13 champs, préexistant) → exit 1.
+  - après les nouveaux contrats d'api-mcp : `api-mcp : ERREUR — contrat api-mcp « ApiAttachment » sans classe dtos-mss
+    déclarée dans RECORD_TO_DTO` (exit 2, l'outil fait son travail). **Outil mis à jour** (plan de contrôle) :
+    `RECORD_TO_DTO` (+ `ApiAttachment → AttachmentDto`, `ApiMailContent → MailContentDto`), `BUILT_ROUTES`
+    (+ `AssistantContent`), `SENT_TOKENS` (+ `X-Assistant-Channel-Key`). Test ajouté, vu rouge avant la mise à jour :
+    `test_surface_covers_the_message_read_by_the_assistant` ; le banc temporaire lit désormais un contrôleur absent
+    d'origin/develop sur la branche (comme l'outil). `python -m unittest Tools/contracts/test_mcp_impact.py
+    Tools/contracts/test_contract_impact.py` : 31/31.
+  - final : api-mcp aucun impact, client-mobile aucun impact, client-angular IMPACT (énumération) — **adapté**, voir ci-dessous.
+  - Limite assumée : le code `ASSISTANT_CHANNEL_REFUSED` vit dans api-mail (pas dans dtos-mss) ; côté api-mcp il est dans
+    `AssistantChannelErrorCodes`, hors de `ApiMailErrorCodes` dont l'outil exige chaque code dans dtos-mss. Sa disparition
+    côté api-mail ne serait donc pas vue par l'outil (le test d'intégration api-mail `AClientImitating…` la verrait).
+- **client-angular — fichiers à commiter sur TFS** (branche `feature/nova-mss-weda-integration`, non commités) :
+  - `front/libs/mss/src/core/models/audit.model.ts` — répond à « énumération AuditActionType modifiée » : membre
+    `MailContentViewedByAssistant: 78` et libellé « Message consulté via l'assistant IA ».
+  - `front/libs/mss/src/core/models/audit.model.spec.ts` — ordinal 78 figé et libellé vérifié ; **vu rouge** avant le
+    modèle (3 échecs, « expected undefined to be 'Message consulté via l'assistant IA' »), vert après (5/5).
+- Tests et preuves rouges (règle 1b) :
+  - api-mail, intégration de bout en bout (`FolderOperationsEndToEndTests.AssistantRead.cs` : vraie pile HTTP,
+    `AssistantController`, `ImapService`, base PostgreSQL de la boîte, Dovecot, vrai `AuditService` jusqu'au journal relu
+    par `GET /api/v1/audit/traces`) :
+    - `TheAssistantReadsAMessage_GetsItsBody_TheJournalNamesTheDoctor_AndTheMessageStaysUnread` : corps lu dans la
+      réponse ; `\Seen` absent relu sur Dovecot par un second client IMAP ; `IsRead` faux en base et dans l'en-tête ;
+      compteur de non lus inchangé ; trace `MailContentViewedByAssistant` au nom du titulaire (RPPS, rôle Holder, nom),
+      boîte, UID, dossier, objet ; aucune trace `MailRead` ; aucun contenu dans les journaux du serveur.
+    - `AnOrdinaryClientReadingTheContent_WritesNoAssistantTrace` (cas d'échec de la DOD : sans le canal, aucune trace).
+    - `AClientImitatingTheAssistantChannel_IsRefused_AndWritesNoAssistantTrace` : sans clé, avec un en-tête
+      `X-Assistant-Channel: mcp`, avec une clé fausse → 403 `ASSISTANT_CHANNEL_REFUSED` sans contenu ; la route
+      ordinaire appelée avec les en-têtes imités → 200 et aucune trace « assistant ».
+    - `TheHolderAndTheDelegateReadTheSameMessageThroughTheAssistant_EachTraceNamesItsAuthor` (règle 14) : deux traces,
+      chacune son auteur réel (titulaire / délégataire), message toujours non lu.
+    - Mutations (chacune recompilée, 0 erreur, puis restaurée et recompilée) :
+      M1 contrôle du canal retiré (`_ = channel;`) → rouge `AClientImitating…` ;
+      M2 trace retirée → rouge `TheAssistantReads…` (« Assert.Single() Failure ») et `TheHolderAndTheDelegate…` ;
+      M3 marquage « lu » injecté (`UpdateEmailReadStatusAsync`) → rouge `TheAssistantReads…` et `TheHolderAndTheDelegate…`
+      (« Assert.False() Failure ») ; M4 corps écrit dans un journal → rouge `TheAssistantReads…` (« Assert.DoesNotContain() »).
+      Une première écriture de M1 ne compilait pas (CS9113) et le test semblait vert sur l'ancien binaire : écartée,
+      réécrite (piège déjà consigné en mémoire), seul le passage compilé fait foi.
+  - api-mail, unitaires : `AssistantChannelTests` (clé exacte, autre valeur, préfixe, suffixe, en-tête absent, en-tête
+    qui nomme le canal sans clé, clé en double, canal non configuré, refus codé) ; `GlobalExceptionHandlerTests.
+    Map_AssistantChannelRefused_Returns403WithItsCode` ; `AuditActionTypeContractTests` (78 figé, 80 membres) ;
+    `AuditRetentionPolicyTests.A_content_viewed_by_the_assistant_is_health_data_access` (3 653 jours).
+    Catalogue d'erreurs : `ASSISTANT_CHANNEL_REFUSED` ajouté, `docs/codes-erreur.md` régénéré.
+  - api-mcp, intégration (vraie pile HTTP MCP, PostgreSQL Testcontainers, api-mail et proxy simulés par WireMock) :
+    - `ReadMessage_ReturnsTheBodyHeadersAndAttachmentList_ThroughTheAssistantChannel` : corps HTML réduit en texte,
+      objet, expéditeur, destinataires, pièces jointes (nom, type, taille) lus dans la réponse réelle ; ni contenu de
+      pièce jointe, ni résumé, ni document analysé, ni INS ; la requête reçue par api-mail simulé est la route de
+      l'assistant **avec** la clé, et la clé ne part sur aucune autre requête ; ni corps ni clé dans les journaux.
+    - `EveryTool_Succeeds_AndCallsExactlyTheExpectedReadRoutesOfApiMail` : 5 outils, liste exacte des routes étendue
+      à la seule `GET /api/v1/Assistant/folders/INBOX/emails/9/content`.
+    - `ReadMessage_ALongBody_IsBoundedAndFlaggedTruncated`, `ReadMessage_WhenApiMailRefusesTheChannel_…`,
+      `ReadMessage_AnUnknownMessage_IsNotFound_WithoutReadingAnyContent`.
+    - Unitaires : `ReadOnlyGuardTests` (route de l'assistant admise ; POST, liste d'UID, dossier non encodé, suffixe
+      `status/read`, route `summary` refusés), `AssistantContent_EncodesTheFolderAsOneSegment`, `ToolErrorsTests`
+      (`ASSISTANT_CHANNEL_REFUSED`), `MessageTextTests` (texte préféré, HTML réduit, troncature, paire de substitution).
+    - Mutations (recompilées) : MC1 clé non envoyée → 3 rouges ; MC2 liste blanche non étendue → 6 rouges ; MC3
+      read_message appelle `POST …/status/read` → la garde la refuse, 4 rouges ; MC4 garde ouverte à tout + marquage
+      « lu » ajouté → 18 rouges dont `EveryTool_…` (liste exacte des routes).
+- Local build / test :
+  - api-mail : build 0 erreur 0 avertissement ; suite complète (avant le correctif de commentaire S125) : domain 388,
+    infrastructure 749, api 1 413, application 4 398, intégration 1 403 (+16 ignorés), 0 échec. Suite finale : voir
+    « Vert marqué ».
+  - api-mcp : build 0/0 ; suite complète 126/126, verte trois fois. Un premier passage a rendu 1 rouge
+    (`EveryTool_…`, à la connexion OAuth de test, `OAuthDriver` ligne 121 `login.Code` nul, avant tout appel d'outil),
+    vert seul deux fois et en suite complète trois fois : instabilité du banc de connexion, non liée à la task.
+  - client-angular : `audit.model.spec.ts` 5/5 (vitest via PowerShell), ESLint et Prettier propres sur les deux fichiers.
+- Contrôles mécaniques §Q 2b : api-mail 1 hit S125 (« …par l'assistant ; chaque trace… », commentaire de test),
+  réécrit avant le push (7b72b9df), compteur S125 de `conventions/csharp.md` porté à 41 ; api-mcp aucun hit.
+- Passe qualité (/simplify) : relecture reuse / simplification / efficacité / altitude du diff de chaque repo éligible —
+  aucune simplification retenue (api-mail : `MailController.DecodeFolderName` déjà réutilisé ; la trace suit la forme de
+  `TraceAttachmentRelease`, privée à `MailController`. api-mcp : la lecture réutilise `GetHeadersAsync` et `SendAsync`).
+  Skipped (contract) : dtos-mss.
+- DOD self-check :
+  - [x] Build + tests verts sur api-mail et api-mcp
+  - [x] Intégration api-mail de bout en bout (corps + trace auteur réel + boîte ; non lu IMAP et base ; cas d'échec sans canal), vu rouge (M2, M3)
+  - [x] Intégration api-mail titulaire + délégataire, chaque trace son auteur
+  - [x] Intégration api-mail en-tête imitant le canal → aucune trace « assistant », vu rouge (M1)
+  - [x] Intégration api-mcp `tools/call read_message` (corps + pièces jointes), requête du canal reçue par api-mail simulé, liste blanche étendue à cette seule route, vu rouge (MC1, MC2)
+  - [x] Aucune route d'état de lecture appelée (liste blanche, MC3 et MC4 rouges)
+  - [x] Aucun contenu dans les journaux d'api-mail (M4 rouge) ni d'api-mcp (assertion sur le journal capturé)
+- Hors périmètre, à trancher par l'humain (Conformité) : sortie du **contenu** vers l'éditeur du client IA (DPO / RSSI,
+  arbitrage de task-478 étendu au contenu) ; AIPD à mettre à jour. Déploiement : générer une clé de canal et la poser
+  des deux côtés (`AssistantChannel__Key` sur api-mail, `ApiMail__AssistantChannelKey` sur api-mcp).
+- Next step : /review task-479 --code
 
 ## Timings
 

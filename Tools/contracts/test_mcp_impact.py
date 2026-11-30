@@ -20,9 +20,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mcp_impact  # noqa: E402
 
 WORKSPACE = mcp_impact.ROOT
-DTO_FILES = ['MailboxDto.cs', 'FolderDto.cs', 'MailDto.cs', 'MailAddressDto.cs', 'SearchRequestDto.cs', 'SearchResultDto.cs']
+DTO_FILES = ['MailboxDto.cs', 'FolderDto.cs', 'MailDto.cs', 'MailAddressDto.cs', 'SearchRequestDto.cs', 'SearchResultDto.cs',
+             'AttachmentDto.cs', 'MailContentDto.cs']
 CONTROLLERS = 'src/Api/Controllers/V1'
-CONTROLLER_FILES = ['AccountController.cs', 'MailController.cs', 'SearchController.cs']
+CONTROLLER_FILES = ['AccountController.cs', 'MailController.cs', 'SearchController.cs', 'AssistantController.cs']
 PROGRAM = 'src/Api/Program.cs'
 
 
@@ -31,8 +32,13 @@ def sh(cwd: Path, *args: str) -> None:
 
 
 def real(repo: str, path: str) -> str:
-    return subprocess.run(['git', '-C', str(WORKSPACE / repo), 'show', f'origin/develop:{path}'],
-                          check=True, capture_output=True, text=True, encoding='utf-8').stdout
+    """Le fichier sur origin/develop ; à défaut, tel que la branche l'écrit (un contrôleur ajouté par la task en cours,
+    task-479 : l'outil cherche lui aussi la surface sur origin/develop ET sur la branche)."""
+    done = subprocess.run(['git', '-C', str(WORKSPACE / repo), 'show', f'origin/develop:{path}'],
+                          capture_output=True, text=True, encoding='utf-8')
+    if done.returncode == 0:
+        return done.stdout
+    return (WORKSPACE / repo / path).read_text(encoding='utf-8-sig')
 
 
 def make_repo(path: Path, files: dict[str, str]) -> None:
@@ -86,6 +92,17 @@ class SurfaceTests(unittest.TestCase):
         self.assertIn(('POST', 'api/v1/search/semantic'), surface.routes)
         self.assertIn(('GET', 'api/v1/mail/folders/{}/emails/{}'), surface.routes)
         self.assertIn('MAILBOX_ACCESS_REFUSED', surface.error_codes)
+
+    def test_surface_covers_the_message_read_by_the_assistant(self):
+        # task-479 — read_message lit le contenu par la route réservée à l'assistant, avec la clé du canal, et la
+        # liste des pièces jointes dans les en-têtes : un retrait de l'un d'eux doit être vu.
+        surface = mcp_impact.derive_surface(WORKSPACE)
+
+        self.assertTrue({'filename', 'contenttype', 'size'} <= surface.fields['AttachmentDto'])
+        self.assertTrue({'body', 'bodyhtml'} <= surface.fields['MailContentDto'])
+        self.assertTrue({'attachments', 'to', 'cc'} <= surface.fields['MailDto'])
+        self.assertIn(('GET', 'api/v1/assistant/folders/{}/emails/{}/content'), surface.routes)
+        self.assertIn('X-Assistant-Channel-Key', surface.sent_tokens)
 
     def test_a_record_without_declared_dto_is_an_error(self):
         with tempfile.TemporaryDirectory() as tmp:
