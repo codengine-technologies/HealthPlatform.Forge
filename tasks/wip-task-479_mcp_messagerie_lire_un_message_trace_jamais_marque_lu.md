@@ -171,12 +171,16 @@ Même pile que task-478.
       « lu » ajouté → 18 rouges dont `EveryTool_…` (liste exacte des routes).
 - Local build / test :
   - api-mail : build 0 erreur 0 avertissement ; suite complète (avant le correctif de commentaire S125) : domain 388,
-    infrastructure 749, api 1 413, application 4 398, intégration 1 403 (+16 ignorés), 0 échec. Suite finale : voir
-    « Vert marqué ».
+    infrastructure 749, api 1 413, application 4 398, intégration 1 403 (+16 ignorés), 0 échec. Suite finale sur l'état
+    poussé (7b72b9df, binaire recompilé après les mutations) : mêmes totaux, 0 échec.
   - api-mcp : build 0/0 ; suite complète 126/126, verte trois fois. Un premier passage a rendu 1 rouge
     (`EveryTool_…`, à la connexion OAuth de test, `OAuthDriver` ligne 121 `login.Code` nul, avant tout appel d'outil),
     vert seul deux fois et en suite complète trois fois : instabilité du banc de connexion, non liée à la task.
-  - client-angular : `audit.model.spec.ts` 5/5 (vitest via PowerShell), ESLint et Prettier propres sur les deux fichiers.
+  - client-angular : suite complète mss-lib verte (198 fichiers, 2 332 tests, `npx vitest run --pool=forks` via
+    PowerShell), ESLint et Prettier propres sur les deux fichiers. Build (`npm run build`) **non joué** : `tsc` nu sur
+    `libs/mss/tsconfig.lib.json` rend des erreurs de configuration propres à `libs/design-system` (aucune sur
+    `audit.model`), ce n'est pas le build Nx. Le vert de client-angular n'est donc **pas marqué** : `/review` rejoue
+    build + tests.
 - Contrôles mécaniques §Q 2b : api-mail 1 hit S125 (« …par l'assistant ; chaque trace… », commentaire de test),
   réécrit avant le push (7b72b9df), compteur S125 de `conventions/csharp.md` porté à 41 ; api-mcp aucun hit.
 - Passe qualité (/simplify) : relecture reuse / simplification / efficacité / altitude du diff de chaque repo éligible —
@@ -194,6 +198,7 @@ Même pile que task-478.
 - Hors périmètre, à trancher par l'humain (Conformité) : sortie du **contenu** vers l'éditeur du client IA (DPO / RSSI,
   arbitrage de task-478 étendu au contenu) ; AIPD à mettre à jour. Déploiement : générer une clé de canal et la poser
   des deux côtés (`AssistantChannel__Key` sur api-mail, `ApiMail__AssistantChannelKey` sur api-mcp).
+- Green marked : api-mcp (c21b5815), api-mail (7b72b9df) — `Tools/green/green.py` ; client-angular non marqué (build non joué)
 - Next step : /review task-479 --code
 
 ## Timings
@@ -202,5 +207,5 @@ Même pile que task-478.
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /start | ok | 30 s | — | — | — | — |
-| **Total cycle** | | **30 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 44 min 14 s | 8 (28 s) | 10 (17 min 52 s) | — | api-mcp 7B/8T, api-mail 1B/2T |
+| **Total cycle** | | **44 min 14 s** | **8 (28 s)** | **10 (17 min 52 s)** | **0 (0.0 s)** | |
