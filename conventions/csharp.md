@@ -3181,12 +3181,14 @@ de plusieurs centaines de pages : un convertisseur maison en redécouvre les rè
 - **borner l'entrée avant l'analyse** : le parseur lui-même est super-linéaire sur une imbrication profonde ou des `<`
   en rafale (mesuré : 0,7 s à 100 000 caractères, 2,9 s à 200 000). Couper sans demi-paire de substitution, sans
   entité ni début de balise tronqués, et dire que le corps est tronqué ;
-- **neutraliser les éléments de mise en forme** avant l'analyse, sous un nom qui ne change pas l'arbre : `span` pour
-  les 12 qui font déjà sortir du contenu SVG, un nom personnalisé (`x-f`) pour `a` et `font`, car `span` ferait sortir
-  du SVG et rendrait visible un texte qu'un client n'affiche pas (task-479, passage 7) :
-  des balises aux attributs tous différents, rouvertes sous chaque texte, sont **clonées** par la reconstruction des
-  éléments actifs du HTML5 (mesuré : 20 890 caractères → 1 002 003 éléments, 634 Mo). Les clones ne passent pas par
-  `HtmlParserOptions.OnCreated` : on ne peut pas les compter, il faut les empêcher ;
+- **ne jamais réécrire le HTML avant l'analyse**, et **borner l'analyse par un délai** (`ParseDocumentAsync` avec un
+  jeton d'annulation). Des balises de mise en forme aux attributs tous différents, rouvertes sous chaque texte, sont
+  **clonées** par la reconstruction des éléments actifs du HTML5 (mesuré : 20 890 caractères → 1 002 003 éléments,
+  634 Mo ; 3 000 balises → 38 s). Les clones ne passent pas par `HtmlParserOptions.OnCreated` : on ne peut pas les
+  compter. Les réécrire (`b` → `span`, `a` → nom neutre) a été tenté aux reprises 5 et 7 de task-479 : chaque
+  réécriture s'écarte de la spécification (sortie du contenu SVG, `font` à attributs) et a rouvert une fuite. Avec
+  un délai de 250 ms, l'analyse s'arrête à ~260 ms et 6 à 16 Mo. Au-delà du délai, le corps n'est pas rendu et
+  l'appelant le dit ; l'annulation de l'appelant reste une annulation ;
 - masquer ce que la feuille de style par défaut du HTML5 cache (attribut `hidden`, `noembed`, `noframes`, `datalist`,
   `dialog` et `details` fermés, repli de `video` / `audio`) : c'est une voie d'injection d'instructions vers une IA ;
 - tester au plafond réel, avec un appel de chauffe et une borne de temps, des entrées hostiles (`<div>`, `<`, `<b><i></b></i>`,

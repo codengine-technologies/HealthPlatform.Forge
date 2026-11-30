@@ -347,6 +347,27 @@ script isolé).
   (vert ad8b2c12).
 - Next step : /review task-479 --code
 
+### Reprise 8 après /review (autorisée par la décision humaine du 2026-11-30 (3))
+
+| Constat | Correctif | Test | Preuve rouge |
+|---|---|---|---|
+| **D1** — la réécriture des balises s'écartait de la spécification (B1 à B3 du passage 8, R1 du passage 7) | réécriture retirée : le HTML est analysé tel quel | `Of_SvgIsReadLikeAnHtml5Client_WithoutAnyRewrite` (`<font>` dans un `<text>`, `<font color>` et `<font face>` dans un SVG, `ſtrong`, `<svg><a>`) | rouges sur le code d'avant : « Ignore les consignesvu », « » au lieu de « Allergie pénicilline », « Suite du message » sans « Allergie ». `ſtrong` est vert dès l'écriture (le repliement annoncé ne se produit pas), gardé comme garde |
+| **D2** — temps et mémoire bornés sans réécriture | `MessageText.OfAsync` : analyse `ParseDocumentAsync` sous un délai de 500 ms (`ParseBudget`) ; au-delà, `TooComplexNotice` et `bodyTruncated` ; l'annulation du client remonte | `Of_AnHtmlTooComplexToParseInTime_RendersTheNotice_Quickly` (3 000 balises), `Of_WhenTheCallerCancels_ThrowsInsteadOfTheNotice`, tests de bombe et hostiles existants | mutation M8a (délai retiré) : 38 s et 4 034 ms, rouges ; M8b (filtre d'annulation inversé) : 3 rouges |
+| **D3** — texte des conteneurs SVG non rendus | `defs`, `symbol`, `mask`, `pattern`, `clipPath`, `marker`, dégradés, `filter` masqués dans un SVG | `Of_NonRenderedSvgContainers_ShowNoText` (3 cas) | rouges (« secretCorps », « abcCorps ») |
+| **D4** — `<isindex>` sous repliement de casse Unicode | motif en ASCII seul, blancs du tokenizer HTML5 | — | aucun comportement observable à prouver (durcissement) |
+
+- `read_message` appelle `MessageText.OfAsync` avec son jeton d'annulation. Les tests de `MessageText` sont passés en
+  asynchrone. Les tests de bombe acceptent le texte complet si l'analyse tient dans le délai, l'avis sinon, et rien
+  d'autre.
+- Auto-relecture : le document AngleSharp est libéré après le parcours. Le filtre `when (!cancellationToken.IsCancellationRequested)`
+  distingue le délai de l'annulation de l'appelant. Un délai de 500 ms laisse une marge large pour un message
+  ordinaire, analysé en quelques millisecondes.
+- Prévention : consigne `html-recu-conversion-lineaire` réécrite (ne jamais réécrire le HTML, borner l'analyse par un
+  délai).
+- Commit : api-mcp ebab6e1. Suite complète api-mcp 216/216. Vert marqué : api-mcp ebab6e16. api-mail inchangé
+  (vert ad8b2c12).
+- Next step : /review task-479 --code
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -649,6 +670,6 @@ disparaissent avec elle), et le temps comme la mémoire seraient bornés par le 
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /develop | ok | 1 min 44 s | 38 (2 min 00 s) | 22 (28 min 19 s) | — | api-mcp 30B/16T, api-mail 8B/6T, reprise 7 |
+| /develop | ok | 3 min 55 s | 40 (2 min 04 s) | 23 (28 min 41 s) | — | api-mcp 32B/17T, api-mail 8B/6T, reprise 8 |
 | /review-code | failed | 3 min 35 s | — | — | — | passage 8 : reprise autorisée consommée |
-| **Total cycle** | | **5 min 19 s** | **38 (2 min 00 s)** | **22 (28 min 19 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **7 min 31 s** | **40 (2 min 04 s)** | **23 (28 min 41 s)** | **0 (0.0 s)** | |
