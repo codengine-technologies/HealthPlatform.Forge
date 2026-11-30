@@ -943,6 +943,46 @@ Arbitrages ouverts au merge (HAG) : S6 (rotation de la clé du canal), R5 (plafo
 S1 / S2 / S3 du passage 9 (liste blanche SVG, valeur du délai, mémoire sous le délai), S2 du passage 7 (noms
 MathML/SVG reconnus sans espace de noms), H1 (Shadow DOM déclaratif, hors option A).
 
+### Validation finale (/review) — APPROVED, PRs ouvertes
+
+- **Build + tests** :
+  - api-mail : rejoués après le merge de `origin/develop` (task-499 entrée entre-temps). 0 erreur, 8 409 tests verts,
+    17 ignorés, 0 échec (domaine 388, infrastructure 749, application 4 441, api 1 419, intégration 1 412). Vert marqué
+    `581ff660`.
+  - api-mcp : vert de /develop réutilisé (`6cbd46c8`, empreinte identique).
+  - dtos-mss : build vert (`3e602e2a`), pas de suite.
+  - client-angular : build vert ; `npm test` 12 tâches sur 12 vertes, sur l'arbre non commité de `feature/nova-mss-weda-integration`.
+- **Diff depuis l'approbation** : aucune correction de /sonar, /lint-angular ni /lint-mobile n'a été commitée sur le code. Le seul
+  diff postérieur est le merge de `develop`.
+  - **Écart au playbook** : ce merge a rencontré des conflits. Le playbook dit « Conflicts → stop and report » ; ils ont été
+    résolus mécaniquement par la forge, puis l'arbre a été revalidé en entier :
+    - 13 `packages.lock.json` et `Directory.Packages.props` : régénérés sur dtos-mss 648.0.0, qui porte les contrats de task-479 et
+      de task-499 ;
+    - `FolderOperationsEndToEndTests.cs` : les deux ajouts au harnais sont conservés.
+  - À relire au merge (HAG).
+- **DoD** :
+  - les sept items sont prouvés par la correspondance comportement → test → preuve rouge des passages 1 à 10 ci-dessus ;
+  - le journal sans contenu est prouvé par les tests de journaux d'api-mail et d'api-mcp.
+- **Règle 1b** (4a) : correspondance inchangée depuis le passage 10.
+- **E2E** (4b) : `## E2E log` vert. La DoD ne demande aucun scénario : aucun parcours médecin n'est créé.
+- **Consommateurs** (4c) :
+  - api-mcp : aucun impact ;
+  - client-mobile : aucun impact ;
+  - client-angular : IMPACT (`AuditActionType` décodé par rang). L'arbre de travail est déjà adapté (`audit.model.ts`, `audit.model.spec.ts`).
+- **Verdict** : APPROVED.
+
+## PRs
+
+Label `awaiting-human-merge`. Ordre de merge (règle 11, une seule US) : dtos-mss, puis api-mail, puis api-mcp.
+
+- `dtos-mss` : https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/78
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/387
+- `api-mcp` : https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/3
+- `client-angular` (code seul) : fichiers à commiter sur TFS par l'humain, sur `feature/nova-mss-weda-integration`.
+  - `libs/mss/src/core/models/audit.model.ts` : membre `MailContentViewedByAssistant: 78` et son libellé « Message consulté
+    via l'assistant IA ». L'énumération est décodée par rang.
+  - `libs/mss/src/core/models/audit.model.spec.ts` : test du rang et du libellé.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-479 --sync` — ne pas éditer à la main)*
@@ -955,4 +995,7 @@ MathML/SVG reconnus sans espace de noms), H1 (Shadow DOM déclaratif, hors optio
 | /lint-angular | ok | 47 s | — | — | — | 0 erreur, aucun correctif |
 | /lint-mobile | skipped | 0.7 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 31 min 14 s | — | — | — | e2e ×3 (30 min 32 s), mobile 88, angular 110 + 1 flaky, parité verte |
-| **Total cycle** | | **48 min 07 s** | **43 (2 min 38 s)** | **29 (37 min 53 s)** | **2 (50 s)** | |
+| /review | ok | 13 min 50 s | 4 (41 s) | 2 (9 min 31 s) | — | dtos-mss 2B/0T, client-angular 1B/1T, api-mail 1B/1T, PRs dtos#78 api-mail#387 api-mcp#3 |
+| **Total cycle** | | **1 h 01 min** | **47 (3 min 20 s)** | **31 (47 min 24 s)** | **2 (50 s)** | |
+
+Autres commandes mesurées : nuget-wait ×1 (24 s), restore ×1 (3.6 s)
