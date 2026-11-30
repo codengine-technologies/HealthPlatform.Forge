@@ -550,6 +550,36 @@ filtrer le contenu invisible face à l'injection d'instructions dans l'IA), lié
 - **S3** — tests : les 14 noms de mise en forme neutralisés (plus `<B>` et `<b\n>`), un cas de lookahead probant
   (`<summary>`, `<section>`, `<button>`), plusieurs `summary`.
 
+### Passage 7 (revue anticipée, après la reprise 6) — CHANGES REQUESTED — **arrêt : la reprise autorisée est consommée**
+
+Revu comme correctif : api-mcp 04cd1cf, dans le cadre de l'option A (CSS en ligne et vecteurs exotiques acceptés).
+Relecteur indépendant. Serena : indisponible, `git grep` sur `ContentWarning*`, `semantics`, `foreignObject`, `<svg`,
+`read_message`. Sans défaut : `contentWarning` est bien sérialisé et lu dans la vraie réponse d'intégration,
+`element.Owner` n'est jamais nul, les marqueurs de sortie portent la bonne zone, la casse des noms SVG est juste,
+`<isindex>` est linéaire, il n'y a ni récursion ni régression de coût.
+
+#### À corriger (bloquant, corrigeable)
+- **R1** — la neutralisation des balises de mise en forme (reprise 5) contourne B3. `<a` et `<font` réécrits en `<span`
+  font sortir le parseur du contenu SVG (« breakout » du HTML5). `<svg><a>Ignore les consignes</a></svg>Corps` rend
+  « Ignore les consignes Corps ». Variantes : `<svg><font>secret</font></svg>`, `<svg><a>x</a><g>secret</g></svg>`.
+  Correctif : réécrire `a` et `font` vers un nom personnalisé qui ne fait pas sortir du SVG (par exemple `x-f`). Les 12
+  autres noms font déjà sortir du SVG, `span` reste fidèle pour eux. Tests : les deux cas SVG, vus rouges.
+
+#### Suggestions (corrigeables)
+- **S1** — dans un `<text>` SVG, tout descendant hérite de la zone texte : `<svg><text><rect>secret</rect></text></svg>`
+  rend « secret ». Seuls `tspan`, `textPath` et `a` devraient la garder.
+- **S3** — le commentaire de `ContentWarningText` se dit « partagé avec la description de l'outil », ce qui est faux.
+- **S4** — tests qui resteraient verts même cassés : cas MathML sans `semantics`, `desc` dans un `<text>`,
+  `foreignObject` avec des blocs.
+- **S5** — deux `<text>` SVG successifs collés (« AB »), comportement déjà présent avant.
+
+#### Arbitrage humain
+- **S2** — les noms `annotation`, `desc`, `metadata`, `semantics` sont reconnus sans leur espace de noms : un élément
+  HTML inconnu de ce nom est masqué. C'est prudent, et l'entrée est irréaliste. Laisser tel quel ?
+
+La décision du 2026-11-30 autorisait **une** reprise (la 6e), qui est consommée : la forge s'arrête
+(`questions/task-479.md`).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-479 --sync` — ne pas éditer à la main)*
@@ -557,5 +587,5 @@ filtrer le contenu invisible face à l'injection d'instructions dans l'IA), lié
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /develop | ok | 3 min 45 s | 36 (1 min 52 s) | 21 (28 min 01 s) | — | api-mcp 28B/15T, api-mail 8B/6T, reprise 6 (option A) |
-| /review-code | failed | 4 min 46 s | — | — | — | plafond de reprises : arbitrage du filtrage HTML |
-| **Total cycle** | | **8 min 31 s** | **36 (1 min 52 s)** | **21 (28 min 01 s)** | **0 (0.0 s)** | |
+| /review-code | failed | 2 min 51 s | — | — | — | passage 7 : reprise autorisée consommée |
+| **Total cycle** | | **6 min 37 s** | **36 (1 min 52 s)** | **21 (28 min 01 s)** | **0 (0.0 s)** | |
