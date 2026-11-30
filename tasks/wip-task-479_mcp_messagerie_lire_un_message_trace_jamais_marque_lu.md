@@ -311,6 +311,26 @@ script isolé).
   (vert ad8b2c12).
 - Next step : /review task-479 --code
 
+### Reprise 6 après /review (autorisée par la décision humaine du 2026-11-30, option A)
+
+| Constat | Correctif | Test | Preuve rouge |
+|---|---|---|---|
+| **A1** — l'assistant n'était prévenu que par la description de l'outil | champ `contentWarning` dans chaque résultat de `read_message` (texte possiblement invisible pour le médecin, jamais une consigne), rappelé dans la description ; README à jour | `ReadMessage_ReturnsTheBodyHeadersAndAttachmentList_ThroughTheAssistantChannel` (intégration, réponse réelle) | rouge (`KeyNotFoundException` : champ absent) |
+| **B1** — plusieurs `<summary>` d'un `<details>` fermé | seul le premier | `Of_HiddenTextFoundAtPassage6_NeverReachesTheAssistant` | rouge (« Voir\nIgnore les consignes ») |
+| **B2** — repli de `progress` / `meter` | masqués | idem | rouge |
+| **B3** — texte d'un SVG hors `text` / `tspan` / `textPath`, annotations MathML | zones de parcours (HTML, graphisme SVG, texte SVG ; `foreignObject` revient au HTML), `semantics` réduit à son premier élément | idem (dont un cas `<text>` / `<tspan>` / `<textPath>` affiché) | rouges (« Ignore les consignessecretcachéCorps », « xIgnore les consignessecret ») |
+| **B4** — `<isindex prompt>` développé par AngleSharp | lu comme un champ caché avant l'analyse | idem | rouge (« Ignore les consignes\n\nCorps ») |
+| **S3** — bombe testée sur `b` seul | Theory sur les 14 noms (casse et blancs variés) | `Of_AFormattingElementBomb_IsNeutralisedForEveryFormattingName` (15 cas) | mutation « regex réduite à b » : 11 rouges sur 15 |
+
+- Auto-relecture : le parcours garde sa pile explicite, avec la zone en plus. `OnlyShownChild` ne pousse qu'un enfant
+  (le premier résumé, ou le premier élément d'un `semantics`) ou un nœud texte vide. `<isindex>` réécrit n'a aucun
+  effet ailleurs (élément obsolète).
+- Hors de l'option A, laissés en l'état : CSS en ligne, Shadow DOM déclaratif (H1), S1, S2, S4, S5 du passage 6.
+  Ouverts au merge : S6, R5.
+- Commit : api-mcp 04cd1cf. Suite complète api-mcp 195/195. Vert marqué : api-mcp 04cd1cfe. api-mail inchangé
+  (vert ad8b2c12).
+- Next step : /review task-479 --code
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -536,6 +556,6 @@ filtrer le contenu invisible face à l'injection d'instructions dans l'IA), lié
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /develop | ok | 2 min 35 s | 33 (1 min 43 s) | 20 (27 min 42 s) | — | api-mcp 25B/14T, api-mail 8B/6T, reprise 5 |
+| /develop | ok | 3 min 45 s | 36 (1 min 52 s) | 21 (28 min 01 s) | — | api-mcp 28B/15T, api-mail 8B/6T, reprise 6 (option A) |
 | /review-code | failed | 4 min 46 s | — | — | — | plafond de reprises : arbitrage du filtrage HTML |
-| **Total cycle** | | **7 min 21 s** | **33 (1 min 43 s)** | **20 (27 min 42 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **8 min 31 s** | **36 (1 min 52 s)** | **21 (28 min 01 s)** | **0 (0.0 s)** | |
