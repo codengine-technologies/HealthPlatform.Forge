@@ -1,7 +1,7 @@
 # todo-task-479 — Serveur MCP messagerie : lire un message, tracé au nom du médecin, jamais marqué lu
 
 **Repos**: api-mail, api-mcp, dtos-mss, client-angular
-**Reprises**: 2
+**Reprises**: 3
 **Dependencies**: done-task-478
 **Epic**: E026
 **Single frontend**: true
@@ -335,6 +335,32 @@ vide.
   masque jusqu'au `-->` suivant. Effacer une balise jusqu'à son `>` sans retour arrière quadratique, et reconnaître
   `<!-->` comme commentaire vide.
 
+### Passage 3 (revue anticipée, après la reprise 2) — CHANGES REQUESTED
+
+Revu d'abord comme correctif : api-mcp ea8d1b5 (`MessageText.cs` + `MessageTextTests`). api-mail, dtos-mss et l'arbre
+Angular sont inchangés depuis le passage 2 (4a et 4c inchangés : api-mcp et client-mobile aucun impact, client-angular
+adapté). Relecteur indépendant. Serena : indisponible, `git grep` sur `MessageText.` et `MaxBodyLength`.
+
+R1, R2, R3 : corrigés. Mais le correctif de R1 a introduit deux bloquants. Ce ne sont pas des récidives : ce sont
+de nouveaux défauts du même code.
+
+#### À corriger par la reprise
+- **F1 (bloquant)** — `EndOf`, blocs à fermeture facultative : pour chaque `<head` ou `<title` sans fin, les
+  recherches de `</head` et de `<body` repartent jusqu'à la fin du document. `"<head>"` ou `"<title>"` répétés
+  jusqu'au plafond réel (200 000 caractères) coûtent de l'ordre de 10⁹ à 10¹⁰ comparaisons : la conversion est de
+  nouveau quadratique. Correctif : mémoriser les recherches de fermeture, puisqu'une fermeture absente après une
+  position l'est aussi après toute position plus loin.
+- **F2 (bloquant)** — un `<body` cité dans un script du `<head>` ferme le `<head>` et fait perdre le script ouvert.
+  `<head><script>document.write("<body>");var t='secret';</script></head><body>Hi` donne
+  `");var t='secret';Hi` : le contenu du script fuit.
+- **F3** — `<head><meta charset=utf-8><div>Message</div></head>` (sans `<body`) sort vide. Correctif commun à F1,
+  F2 et F3 : retirer `<head` des blocs masqués. Ce que le `<head>` contient de légitime est soit un bloc déjà masqué
+  (`title`, `script`, `style`), soit une balise effacée.
+- **F4** — `--!>` ferme un commentaire en HTML : `<!-- x --!>Message` sort vide.
+- **F5** — les tests hostiles tournent à un plafond de 1 000, sans cas `<head>` ou `<title>` et sans borne de temps.
+  À faire : plafond 20 000, cas `<title>`, `<head><bodyx`, commentaires répétés, et une borne de temps.
+- **F6** — `max * InputFactor` en `int` : calculer en `long`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-479 --sync` — ne pas éditer à la main)*
@@ -342,5 +368,5 @@ vide.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /develop | ok | 2 min 36 s | 21 (1 min 20 s) | 16 (26 min 45 s) | — | api-mcp 13B/10T, api-mail 8B/6T, reprise 2 |
-| /review-code | changes | 3 min 32 s | — | — | — | reprise 2 |
-| **Total cycle** | | **6 min 08 s** | **21 (1 min 20 s)** | **16 (26 min 45 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 11 s | — | — | — | reprise 3 |
+| **Total cycle** | | **5 min 47 s** | **21 (1 min 20 s)** | **16 (26 min 45 s)** | **0 (0.0 s)** | |
