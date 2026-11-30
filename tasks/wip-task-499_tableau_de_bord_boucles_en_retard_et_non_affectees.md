@@ -1,7 +1,7 @@
 # todo-task-499.md — Tableau de bord : boucles en retard et non affectées
 
 **Repos**: api-mail, dtos-mss, client-angular, client-mobile
-**Reprises**: 1
+**Reprises**: 2
 **Dependencies**: task-498
 **Epic**: E027
 
@@ -175,8 +175,8 @@ Lecture du code au 2026-11-27 :
 |---|---|---|---|---|---|---|
 | /start | ok | 56 s | — | — | — | — |
 | /develop | ok | 45 min 12 s | 69 (21 min 26 s) | 110 (1 h 43 min) | — | dtos-mss 1B/0T, api-mail 55B/69T, client-mobile 5B/13T, client-angular 8B/28T, reprise 1 |
-| /review-code | changes | 18 min 58 s | — | — | — | reprise 1 (B1, B2 + 8 défauts) |
-| **Total cycle** | | **1 h 05 min** | **69 (21 min 26 s)** | **110 (1 h 43 min)** | **0 (0.0 s)** | |
+| /review-code | changes | 9 min 58 s | — | — | — | reprise 2 (S1 boîte vide) |
+| **Total cycle** | | **56 min 07 s** | **69 (21 min 26 s)** | **110 (1 h 43 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×3 (3 min 20 s), nuget-wait ×1 (15 s), restore ×1 (9.3 s)
 
@@ -571,4 +571,35 @@ dtos-mss `d316a770`, client-angular arbre de travail sur `feature/nova-mss-weda-
 - **« Bio à acquitter » : comptes rendus contre messages** (A-S4, C-S3) : la tuile compte des comptes rendus (INBOX et
   sous-dossiers), la liste montre des messages d'un dossier ; la règle 4 (« le nombre de lignes est celui de la
   tuile ») ne peut pas tenir. Hors périmètre de la task (spécification § 12) : à trancher dans la task dédiée.
+
+### Passage 2 (revue anticipée, après la reprise 1) — CHANGES REQUESTED
+
+Relecteur indépendant sur le diff de la reprise (api-mail `d7a2f0fe..b572b7da`, client-mobile `ae03365..826965e`,
+weda2 arbre de travail, plan de contrôle). **Ce que le correctif a cassé** : rien. `MailEventsStreamService.enabled` en
+signal : pas de double `EventSource`, pas de boucle, pas de mauvaise boîte (`reset()` par `MSS_RESETTABLE_STORES`),
+bail inchangé ; gain : une liste recréée sur le même dossier rouvre maintenant son flux. `IOverdueCutoffsProvider`
+requis : enregistré sans condition par `AddInfrastructure` ; seul `BiologyAcksControllerTests` construit un contrôleur
+à la main, complété. Mobile `setWorkFilters({})` : appelants tous en vue par tag ; le repli ne joue que sur un compteur
+à 0. Les **10 constats du passage 1 sont corrigés**, chacun avec un test qui peut rougir. 4c : `contract_impact` —
+api-mcp, client-mobile, client-angular : aucun impact. Serena : utilisé (5 appels sur serena-angular), git grep pour
+api-mail et le mobile.
+
+#### À corriger par la reprise
+
+1. **S1 — api-mail, boîte sans boucle ouverte non prouvée** (règle 1b). La reprise 1 a créé le chemin
+   `MailHandlingRepository.CountInboxWorkAsync` → zéro groupe → `?? new InboxWorkCounts(0,0,0,0)`. Aucun test
+   d'intégration n'appelle `GET dashboard/work-counters` sur une boîte sans « À traiter » : si le `??` disparaît, toute
+   boîte neuve ou vidée rend un 500 sur le tableau de bord, et rien ne rougit. Ajouter le cas « boîte sans message à
+   traiter → `toHandle`, `forMe`, `biologyPending` à zéro, `200` » (et `unassigned` à zéro en boîte partagée), vu rouge
+   en retirant le `??`.
+
+#### Pour information (aucune action)
+
+- **S2 — weda2** : en venant du tableau de bord vers un autre dossier, `connect()` relance l'effet avant le `setFolder`
+  de la liste : un `EventSource` est construit sur `INBOX` puis fermé dans le même tick. Aucun évènement d'un autre
+  dossier livré, jamais une autre boîte ; coût : une requête SSE avortée. Déjà consigné à la reprise 1.
+
+#### Arbitrage humain
+
+Inchangé depuis le passage 1 (coût de l'appel, règle 6 ; « Bio à acquitter », comptes rendus contre messages).
 
