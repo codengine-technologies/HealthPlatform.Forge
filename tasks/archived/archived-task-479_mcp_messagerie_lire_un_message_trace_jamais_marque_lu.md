@@ -997,6 +997,21 @@ Label `awaiting-human-merge`. Ordre de merge (règle 11, une seule US) : dtos-ms
 | /e2e | ok | 31 min 14 s | — | — | — | e2e ×3 (30 min 32 s), mobile 88, angular 110 + 1 flaky, parité verte |
 | /review | ok | 13 min 50 s | 4 (41 s) | 2 (9 min 31 s) | — | dtos-mss 2B/0T, client-angular 1B/1T, api-mail 1B/1T, PRs dtos#78 api-mail#387 api-mcp#3 |
 | /tech-writer | ok | 1 min 41 s | — | — | — | E026 v0.3, F002 prête, F003 ajoutée |
-| **Total cycle** | | **1 h 03 min** | **47 (3 min 20 s)** | **31 (47 min 24 s)** | **2 (50 s)** | |
+| /merge | ok | 5 min 53 s | — | — | — | dtos#78 api-mail#387 api-mcp#3 mergées, CI develop verte |
+| **Total cycle** | | **1 h 09 min** | **47 (3 min 20 s)** | **31 (47 min 24 s)** | **2 (50 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (24 s), restore ×1 (3.6 s)
+
+## Merged
+
+Mergé le 2026-11-30 par `/merge task-479 --i-tested` (squash, après la validation humaine de bout en bout ; HAG, règle 10).
+
+| Dépôt | PR | Commit squash sur `develop` | CI `develop` |
+|---|---|---|---|
+| `dtos-mss` | #78 | `881d0a1e` | ✅ https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/actions/runs/46518412472 |
+| `api-mail` | #387 | `ee6eea72` | ✅ https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/46518445043 |
+| `api-mcp` | #3 | `26ff7d0` | aucune CI configurée sur le dépôt |
+
+- Les branches `feat/task-479-mcp-messagerie-lire-un-message-trace` ont été supprimées, ref distante et ref locale. Les trois clones sont sur `develop`.
+- `client-angular` : géré à la main par l'humain (TFS).
+- Staging : aucune branche `forge/staging-*` ne couvre cette task. Elle a été lancée par `/start`, hors `/forge`.
