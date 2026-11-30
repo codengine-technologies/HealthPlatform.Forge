@@ -1,0 +1,528 @@
+# todo-task-499.md — Tableau de bord : boucles en retard et non affectées
+
+**Repos**: api-mail, dtos-mss, client-angular, client-mobile
+**Reprises**: 1
+**Dependencies**: task-498
+**Epic**: E027
+
+> **Origine.** Demande humaine du 2026-11-27 (« un widget au dashboard offrant une vision globale de l'état de la
+> messagerie […] l'urgence des éléments très en retard doit ressortir »), phase de conception validée le même jour :
+> `Docs/specs/anneau-de-traitement/` (spécification § 10 et § 11, maquettes section 4, revue de design § 3).
+>
+> **Lecture de la forge, à confirmer avant `/start`** : la décision 7 offrait deux formes, une tuile « Boucles
+> ouvertes » ou l'enrichissement des tuiles existantes. La revue de design préfère la seconde, parce que la tuile
+> unique doublerait « À traiter », « Pour moi » et « Bio à acquitter ». « D'accord pour le reste » est lu comme
+> l'accord sur cette préférence. Si l'humain veut la tuile unique, cette task se réécrit avant d'être lancée.
+
+## Objectif
+
+Le tableau de bord dit ce qui **traîne** et ce que **personne n'a pris**. Les tuiles existantes gagnent « dont N en
+retard », une tuile « Non affectées » s'ajoute, et un clic ouvre la liste correspondante. La légende des anneaux est
+à portée depuis le tableau de bord.
+
+### Ce qui est établi
+
+Lecture du code au 2026-11-27 :
+
+- **Tuiles existantes.**
+  - weda2 (`libs/mss/src/features/dashboard/`) : « À traiter » (`mss-to-handle-kpi-tile`, lit `toHandleCount` de la
+    Boîte de réception) et « Bio à acquitter » (`mss-biology-ack-pending-kpi-tile`,
+    `GET api/v1/biology-acks/pending-summary`). Pas de tuile « Pour moi » : la puce de la liste en tient lieu.
+  - Mobile (`src/app/features/dashboard/components/`) : « À traiter », « Pour moi », « Bio à acquitter ».
+  - Chaque tuile est sous drapeau `dashboard_widget_*` (`Application/Constants/FeatureFlags.cs`).
+- **Compteurs.** `ToHandleCount` et `ForMeCount` sont calculés **par requête à chaque appel** de la liste des
+  dossiers (`MailController.ApplyWorkCountsAsync`, `MailHandlingRepository.CountToHandleByFolderAsync`,
+  `MailAssignmentRepository.CountForMeAsync`). Aucun agrégat n'est tenu à jour.
+- **Ouvrir une liste filtrée.** weda2 : paramètres d'adresse lus par `MssMailComponent.listenToQueryParams`
+  (`toHandle`, `onlyPendingBiologyAck`, `ackAction`). Mobile : intention d'entrée
+  (`MailStateService.requestInboxIntent`). Les vues « À traiter », « Pour moi » et « Bio à acquitter » sont servies
+  par pages par le serveur.
+- **L'ancienneté** est calculée sur le poste (task-498) : le serveur ne sait pas encore dire « en retard ».
+- **Coût déjà connu** : la recherche est linéaire en taille de boîte sur une boîte de 11 000 messages (mesure du
+  2026-11-09). Le coût des compteurs de travail n'a pas été mesuré à cette taille.
+
+### Règles
+
+1. **« En retard »** : une boucle ouverte qui a atteint le dernier seuil de sa catégorie (task-498, règles 1 à 3).
+   Le serveur applique **la même règle** que les postes, avec les seuils de la boîte.
+2. **Tuiles existantes** : chacune ajoute « dont N en retard » sous son nombre, sur son périmètre d'aujourd'hui.
+   Rien ne s'affiche à zéro. La tuile « Bio à acquitter » met en avant le nombre de critiques.
+   - weda2 : « À traiter », « Bio à acquitter ».
+   - Mobile : « À traiter », « Pour moi », « Bio à acquitter ».
+3. **Tuile « Non affectées »**, nouvelle, sous le drapeau `dashboard_widget_unassigned` : le nombre de boucles
+   ouvertes sans attribution, sur le périmètre de la tuile « À traiter », et « dont N en retard ». Elle n'existe que
+   dans une boîte d'au moins **deux personnes actives**.
+4. **Un clic ouvre la liste.**
+   - Sur le nombre : la vue d'aujourd'hui (« À traiter », « Pour moi », « Bio à acquitter ») ; pour « Non
+     affectées », la vue « À traiter » réduite aux messages sans attribution.
+   - Sur « dont N en retard » : la même vue, réduite aux boucles en retard. Un filtre actif « En retard » ou « Non
+     affecté » est visible en tête de liste et se retire d'un geste.
+   - Les listes filtrées sont servies par pages par le serveur : le nombre de lignes est celui de la tuile.
+5. **Légende** : une icône d'aide sur la tuile « À traiter » ouvre la légende des anneaux (task-498).
+6. **Performance — mesurer avant de choisir** (règle d'or 5).
+   - Les compteurs du tableau de bord ont **leur propre appel**. Le chemin de la liste des messages et celui de la
+     liste des dossiers ne s'alourdissent pas.
+   - Le coût est mesuré **avant et après** sur une boîte d'au moins 10 000 messages, et consigné.
+   - Si l'appel coûte plus que le calcul actuel de « À traiter » et « Pour moi » réunis, on ajoute un index sur les
+     boucles ouvertes et on re-mesure. Un agrégat tenu à jour ne vient qu'ensuite, si l'index ne suffit pas.
+   - Aucun compteur ne parcourt les messages sur le poste.
+7. **En direct** : les nombres se mettent à jour quand une boucle est traitée, attribuée ou acquittée, par les
+   évènements existants.
+
+### Hors périmètre
+
+- Une tuile unique « Boucles ouvertes » (non retenue, voir l'encadré).
+- Les envois sans réponse (décision 9).
+- Les deux définitions de « biologie à acquitter » (Boîte de réception pour le résumé, tout dossier pour « à
+  traiter ») : relevées au § 12 de la spécification, à traiter dans une task dédiée. Ici, chaque tuile garde son
+  périmètre.
+- Une tuile « Pour moi » sur weda2.
+
+## Definition of Done
+
+- [ ] Build passes : api-mail, dtos-mss, `nx build weda2`, client-mobile (0 erreur).
+- [ ] Tests pass : api-mail, `nx test mss-lib`, `nx test weda2`, client-mobile (0 échec).
+- [ ] Tests unitaires (api-mail) de la règle « en retard » côté serveur : chaque catégorie avant et au dernier seuil ;
+      biologie critique en heures ; message remis à traiter (la date du geste commande) ; message traité ou hors suivi
+      (jamais en retard) ; seuils de la boîte modifiés. Chacun vu rouge.
+- [ ] Test qui prouve que la règle du serveur et celle des postes **s'accordent** : mêmes cas, même verdict (jeu de
+      cas partagé ou test d'intégration qui compare). Vu rouge.
+- [ ] Test d'intégration de bout en bout pour l'appel des compteurs du tableau de bord : sur une boîte portant 3
+      courriers à traiter dont 1 au-delà du dernier seuil, 1 biologie critique à acquitter depuis plus de 72 heures et
+      1 message attribué à la personne, la réponse réelle rend les nombres et les « en retard » attendus pour « À
+      traiter », « Pour moi », « Bio à acquitter » et « Non affectées ». Cas d'échec : un message traité, un « Pour
+      info » et un message antérieur au suivi ne comptent nulle part. Vu rouge (règle 1b).
+- [ ] Test d'intégration des listes filtrées « en retard » et « non affecté » : les messages rendus sont exactement
+      ceux que les compteurs comptent, page par page, relus dans la réponse réelle. Vu rouge.
+- [ ] Test d'intégration en boîte partagée (règle 14) : le délégataire traite un message en retard ; le titulaire
+      relit les compteurs, qui ont baissé ; la trace du geste porte le délégataire. « Non affectées » est absent de la
+      réponse pour une boîte à une seule personne active. Vu rouge.
+- [ ] **Mesure** consignée dans le `## Develop log` : coût de l'appel des compteurs et de la liste des dossiers, avant
+      et après, sur une boîte d'au moins 10 000 messages (`Tools/timing/measure.sh` ou `DbOperationScope`) ; plan
+      d'exécution relu ; décision « index ou non » justifiée par les chiffres.
+- [ ] Toute migration (index) relue : aucune donnée modifiée ni supprimée, descente propre (règle 7c).
+- [ ] Drapeau `dashboard_widget_unassigned` déclaré et semé comme les autres ; tuile absente quand il est éteint.
+- [ ] dtos-mss : contrats ajoutés publiés, api-mail bumpé ; `python Tools/contracts/contract_impact.py check` sans
+      impact non adapté.
+- [ ] Tests de composant, weda2 et mobile, vus rouges : « dont N en retard » affiché, absent à zéro ; tuile « Non
+      affectées » absente en boîte à une personne ; chaque clic ouvre la bonne vue avec le bon filtre ; le filtre
+      actif est visible et se retire ; l'icône d'aide ouvre la légende ; état « indisponible » si l'appel échoue.
+- [ ] `data-testid` sur chaque nombre, chaque « en retard », la tuile et les filtres ; aucun texte en dur hors de la
+      convention de chaque client.
+- [ ] Mobile : référence Stitch de l'écran `home` mise à jour (`/stitch-design`, best-effort).
+- [ ] Scénario **E2E-DASH-002** (version 1, `mobile: requis`, `angular: requis`) ajouté à
+      `Api/Mail/e2e/scenarios.yml` et implémenté dans les deux clients : en boîte partagée, le test dépose un
+      courrier à traiter arrivé au-delà du dernier seuil et un autre arrivé aujourd'hui, tous deux sans attribution.
+      La tuile « À traiter » annonce « dont 1 en retard » et la tuile « Non affectées » compte les deux, comme le
+      serveur les compte. Le praticien touche « dont 1 en retard » : la liste ne montre que le courrier ancien, filtre
+      « En retard » visible. Il le marque « Traité » ; de retour au tableau de bord, « en retard » a disparu et « Non
+      affectées » a baissé de un.
+- [ ] E2E-DASH-001 rejoué vert, attendu inchangé.
+- [ ] Aucune donnée de santé dans les journaux ni dans la réponse des compteurs (des nombres seulement).
+
+## Manual Test Plan
+
+- Backend : `cd Api/Mail && dotnet run --project src/AppHost` (profil de développement habituel).
+- weda2 : `cd Client/Angular/front && npm run start:weda2`, ouvrir « Tableau de bord ».
+- Mobile : `cd Client/Mobile && npm start`, onglet « Accueil ».
+- Données : une boîte partagée avec un délégataire ; plusieurs courriers à traiter dont un arrivé il y a plus de 14
+  jours ; un compte rendu de biologie critique à acquitter depuis plus de 72 heures ; un message attribué à soi.
+- Référence visuelle : `Docs/specs/anneau-de-traitement/maquettes.html`, section 4, « Alternative : enrichir les
+  tuiles existantes ».
+
+1. Tableau de bord : « À traiter » affiche son nombre et « dont N en retard » ; « Bio à acquitter » met en avant le
+   critique et son retard ; « Non affectées » affiche les messages que personne n'a pris.
+2. Cliquer « dont N en retard » sous « À traiter » : la liste ne montre que les boucles en retard, le filtre « En
+   retard » est visible. Le retirer : la vue « À traiter » complète revient.
+3. Cliquer « Non affectées » : la liste ne montre que les messages sans attribution. En attribuer un : de retour au
+   tableau de bord, le nombre a baissé.
+4. Traiter le courrier en retard depuis un second poste (délégataire) : le tableau de bord du titulaire se met à
+   jour sans rechargement.
+5. Icône d'aide : la légende des anneaux s'ouvre.
+6. Ouvrir une boîte à une seule personne : pas de tuile « Non affectées ».
+7. Refaire 1 à 6 sur le mobile, avec la tuile « Pour moi ».
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : médecine de ville (messagerie MSSanté du cabinet).
+- **Vague Ségur** : hors Ségur — aide à l'organisation du cabinet, aucune exigence DSR nouvelle.
+- **Exigences DSR honorées** : non applicable.
+- **INS** : non applicable — les compteurs ne portent aucun patient.
+- **Authentification PS** : inchangée — session PSC (e-CPS) de la messagerie.
+- **Habilitations** : inchangées. Les compteurs sont ceux de la boîte, vus de toute personne rattachée et active ;
+  « Pour moi » est celui de la personne connectée. Sans verdict récent de l'opérateur, aucun compteur n'est rendu
+  (règle 14).
+- **Interop CI-SIS** : non applicable.
+- **Tracé PGSSI-S** : aucun acte nouveau. Lire des compteurs n'ouvre aucune donnée de santé ; ouvrir un message
+  depuis une liste filtrée est tracé comme aujourd'hui, au nom de la personne réelle.
+- **Consentement patient** : non applicable.
+- **Référentiels métier** : aucun.
+- **Hébergement HDS** : oui — compteurs calculés dans la base de la boîte, environnement HDS existant ; aucune donnée
+  de santé nouvelle.
+- **AIPD / impact RGPD** : inchangée — des nombres, aucune donnée de santé ni décision automatisée.
+
+## Branches
+- `api-mail` (pushed) : feat/task-499-tableau-de-bord-boucles-en-retard-et-non — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/task-499-tableau-de-bord-boucles-en-retard-et-non
+- `client-mobile` (pushed) : feat/task-499-tableau-de-bord-boucles-en-retard-et-non — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/feat/task-499-tableau-de-bord-boucles-en-retard-et-non
+- `dtos-mss` (pushed, paresseuse) : feat/task-499-tableau-de-bord-boucles-en-retard-et-non, créée par `/develop` depuis `origin/develop` au premier contrat touché — https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/tree/feat/task-499-tableau-de-bord-boucles-en-retard-et-non
+- `client-angular` (code-only) : la forge écrit sur la branche extraite dans `Client/Angular/` — au /start : `feature/nova-mss-weda-integration` ; l'humain gère branche, commit, push, PR TFS
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-499 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 56 s | — | — | — | — |
+| /develop | ok | 2 h 00 min | 52 (13 min 05 s) | 76 (1 h 01 min) | — | dtos-mss 1B/0T, api-mail 43B/48T, client-mobile 3B/7T, client-angular 5B/21T, dtos-mss, api-mail, client-mobile, client-angular ; 3 agents en parallèle |
+| /review-code | changes | 18 min 58 s | — | — | — | reprise 1 (B1, B2 + 8 défauts) |
+| **Total cycle** | | **2 h 20 min** | **52 (13 min 05 s)** | **76 (1 h 01 min)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×2 (1 min 29 s), nuget-wait ×1 (15 s), restore ×1 (9.3 s)
+
+## Develop log
+
+Contrat commun fixé par l'orchestrateur avant le code (DTO publié, routes, règle « en retard » et ses instants de
+coupure, jeu de cas partagé AGE-01 à AGE-12, libellés et `data-testid`, texte d'E2E-DASH-002) :
+`scratchpad/t499/contract.md`. Puis trois agents en parallèle (api-mail, weda2, mobile), tests ciblés seulement ;
+validation complète jouée ensuite par l'orchestrateur, une suite à la fois (voir « Validation complète »).
+
+- Repos touchés : dtos-mss, api-mail, client-mobile, client-angular (code seul).
+- DTOs publiés : `HealthPlatform.Dtos.Mss` **644.0.0** (`d316a770`, CI run 644 vert, attente mesurée `nuget-wait`) :
+  `DashboardWorkCountersDto`, `WorkCounterDto`, `BiologyWorkCounterDto`. Pas de passe qualité (porteur de contrat).
+- Interop : aucun changement.
+- Serena : api-mail utilisé (18 recherches : `find_symbol` ×9, `find_referencing_symbols` ×6, `find_implementations`
+  ×3) ; weda2 utilisé (7 recherches, complété par grep pour le texte) ; orchestrateur utilisé (~10 recherches pour
+  fixer le contrat). client-mobile : pas de serveur Serena, `git grep`.
+
+### api-mail
+
+Commits (locaux puis poussés par l'orchestrateur après la validation) :
+
+| SHA | Message |
+|---|---|
+| `e48a2b48` | chore(deps): bump HealthPlatform.Dtos.Mss to 644.0.0 (`Directory.Packages.props` + 13 `packages.lock.json`) |
+| `cfd15661` | feat(dashboard): compteurs de travail — boucles en retard et non affectées (task-499) |
+| `653f5c0f` | test(e2e): scénario E2E-DASH-002 — le tableau de bord dit ce qui traîne (task-499) |
+| `d7a2f0fe` | test(perf): harnais de mesure des compteurs de travail sur 12 000 messages (task-499) |
+
+Fichiers par rôle :
+- Règle pure : `src/Application/Services/Mailboxes/OverdueRule.cs` (`AgingCategory`, `OverdueCutoffs`,
+  `CutoffsAt`, `ReferenceDate`, `CategoryOf`, `IsOverdueLoop` ; boucle ouverte = `MailHandlingRule.IsToHandle`).
+- Service : `src/Application/Services/Mailboxes/MailboxWorkCountersService.cs` (`IOverdueCutoffsProvider`,
+  `IMailboxWorkCountersService` ; « Non affectées » `null` sous deux personnes actives ; registre injoignable →
+  `null` + avertissement, le reste rendu ; une annulation n'est pas avalée).
+- Forme SQL : `MailHandlingQueries.cs` (`Overdue`, `IsOverdue`, `IsUnassigned`, `AnchoredIn`,
+  `CriticalPendingDocuments`), `MailPredicates.cs` (combinateur Et / Ou / Non, projection `OpenLoopFlags`).
+- Dépôts : `MailHandlingRepository.CountInboxWorkAsync` (une requête) et `GetToHandleUidsPageAsync(…, WorkListFilter)` ;
+  `MailAssignmentRepository.CountForMeWorkAsync`, `GetForMePageAsync(…, OverdueCutoffs?)` ;
+  `BiologyAckRepository.GetPendingWorkAsync`, `GetOverduePendingMailUidsAsync` ; `BiologyInterpretation.CriticalCodes`
+  (LL, HH, AA, partagés).
+- Routes : `src/Api/Controllers/V1/DashboardController.cs` (`GET api/v1/dashboard/work-counters`, `[TraceExempt]`,
+  verdict de l'opérateur par le middleware) ; paramètres `overdue` / `unassigned` sur `MailHandlingController`
+  (`to-handle/page`), `MailAssignmentController` (`for-me/page`), `BiologyAcksController` (`pending-mail-uids/page`) ;
+  `src/Api/Helpers/OverdueFilter.cs` ; DI.
+- Drapeau `dashboard_widget_unassigned` : `FeatureFlags.DashboardWidgetUnassigned` (dans `All`, repli à froid
+  `true`), semé dans `FlagsmithSeeder.cs`, ajouté à `FlagsmithMissingFlagIsolationTests` et
+  `FeatureFlagEndpointIntegrationTests`.
+- Aucun code d'erreur nouveau (`ErrorCatalog` inchangé), **aucune migration**.
+
+Règle et coupures retenues :
+- Référence : état `ToHandle` → `MailHandlingStates.At`, sinon `ArrivalDate`, à défaut `SentDate`.
+- Catégorie : compte rendu critique en attente (message suivi) → critique ; sinon compte rendu signalé en attente →
+  biologie ; sinon courrier.
+- Coupures (`OverdueRule.CutoffsAt`) : critique `now − late h`, en retard si `ref <= coupure` ; biologie et courrier :
+  début du jour parisien `aujourd'hui − late + 1` (`PractitionerDay.TimeZone`), en retard si `ref < coupure`. En SQL,
+  comparaison aux mêmes instants, au type de la colonne ; aucune fonction de date dans la requête.
+- « En retard » ⊂ « À traiter » ; « Pour moi en retard » = « Pour moi » ∩ boucles ouvertes en retard ;
+  « Non affectées » = « À traiter » INBOX sans attribution ouverte (`MailAssignmentRule.IsOpen`).
+
+Cas AGE : `OverdueRuleTests.TheSharedAgeCases_GiveTheVerdictOfTheContract` (AGE-01 à AGE-11) et
+`AGE12_AMessagePutBackToHandle_IsDatedByTheGesture_NotByItsArrival`. Accord SQL / C# / contrat prouvé de bout en bout
+par `FolderOperationsEndToEndTests.TheOverdueRuleInSql_AgreesWithTheRuleInMemory_AndWithTheContract_OnTheSharedAgeCases`
+(horloge fixée au 2026-11-27 12:00 Paris, messages déposés à l'`INTERNALDATE` du cas, biologie H / HH, AGE-12 remis à
+traiter avec un Message-ID entre chevrons ; verdicts du contrat, de la page `?overdue=true` + `toHandle.overdue`, et
+de la règle C# sur les `MailDto` servis ; seuils par défaut puis courrier 2/5/8).
+
+Comportement → test → mutation (26 mutations, toutes rouges sur leur assertion, compilation exigée ;
+`scratchpad/t499/mutate.py`, `mutate.out`, `mut-*.log`) :
+
+| # | Comportement | Test | Mutation |
+|---|---|---|---|
+| U1 | Dernier seuil du courrier | `OverdueRuleTests` | « late » → « second » |
+| U2 | Jours calendaires de Paris | idem | `1 - late` → `-late` |
+| U3 | Critique : 72 h pile en retard | idem | `<=` → `<` |
+| U4 | Remis à traiter : la date du geste commande | AGE12 | référence = arrivée |
+| U5 | Traité / hors suivi / Pour info jamais en retard | OnlyAnOpenLoop_IsOverdue | sans `IsToHandle` |
+| U6 | Catégorie critique | TheCategory_… | critique → biologie |
+| U7 | Seuils de la boîte appliqués | cas AGE, TheThresholdsOfTheMailbox | défauts forcés |
+| I1 | SQL : remis à traiter daté du geste | accord AGE (intégration) | arrivée aussi pour les remis |
+| I2 | SQL : critique inclusif | accord AGE | `<=` → `<` |
+| I3 | SQL : biologie à ses seuils | accord AGE | seuils du courrier |
+| I4 | SQL : critique = LL/HH/AA | accord AGE | tout signalé = critique |
+| I5 | « en retard » ⊂ boucles ouvertes | `TheDashboardCounters_…`, `TheOverdueAndUnassignedLists_…` | sans `ToHandle` |
+| I6 | « Non affectées » exclut les attributions ouvertes | DashboardCounters, Lists, `TheDelegateHandles…` | prédicat neutralisé |
+| I7 | Compteur « en retard » | DashboardCounters, Lists, accord AGE | overdue = count |
+| I8 | « Pour moi » en retard | DashboardCounters, Lists, DelegateHandles | `ToHandle` au lieu d'`Overdue` |
+| I9 | Tuile bio : critique compté en heures | DashboardCounters, Lists | catégorie toujours biologie |
+| I10 | Page bio `overdue` | Lists | `Intersect` → `Union` |
+| I11 | Page À traiter `unassigned` | Lists | filtre ignoré |
+| I12 | Page Pour moi `overdue` | Lists | filtre ignoré |
+| I13 | « Non affectées » absent, boîte à une personne | `Unassigned_IsAbsent…` | seuil 2 → 1 |
+| I14 | Registre injoignable : `null`, le reste rendu | `Unassigned_IsAbsent…` | exception non rattrapée → 500 |
+| I15 | Page À traiter `overdue` | Lists, accord AGE | filtre ignoré |
+| A1 | Ancre Message-ID entre chevrons | DashboardCounters, accord AGE | chevrons non retirés (d'abord vert : prémisse `KeepMessageIdChevronsAsync` ajoutée, puis rouge) |
+| S1 | Service : « Non affectées » dès 2 personnes | `MailboxWorkCountersServiceTests` | seuil 2 → 3 |
+| F1 | Drapeau déclaré avec sa politique | `FeatureFlagsConventionTests` (×2) | entrée de repli retirée |
+
+Endpoints touchés d'après le diff, chacun avec son test d'intégration : `GET dashboard/work-counters` ;
+`GET mail/folders/{f}/emails/to-handle/page` (`overdue`, `unassigned`, règle « À traiter » réécrite) ;
+`GET mail/emails/for-me/page?overdue` ; `GET biology-acks/pending-mail-uids/page?overdue` ; `GET mail/folders`
+(compteurs `ToHandleCount` / `ForMeCount`, ancre réécrite : suites FolderOperations, CountingQueries, MailListSources
+vertes).
+
+Boîte partagée (règle 14) : la délégataire traite le courrier en retard ; le titulaire relit `toHandle` −1, `overdue`
+−1, « Pour moi » 2/1 → 1/0 ; le journal (vrai `AuditService` → `PostgresAuditSink` → `GET /audit/traces`) porte
+`MailMarkedHandled` au nom de la délégataire (RPPS, rôle `Delegate`). Scénario de la DoD : 3 courriers (20 j attribué,
+hier, aujourd'hui attribué), un critique HH de 4 j, un H de 2 j → `toHandle` 5/2, `forMe` 2/1, bio 2/1/1/1,
+`unassigned` 3/1 ; un traité, un « Pour info » et un antérieur au suivi (plus de 14 j) ne sont nulle part.
+
+**Mesure (règle 6), boîte de 12 000 messages** — harnais hors suite (`MSS_MEASURE_WORK_COUNTERS=1`), base construite
+par le coureur de migrations de production ; 9 000 messages INBOX, 1 200 boucles ouvertes dont 1 092 en retard (cas
+pessimiste). Médianes sur 25 tirs (rapports `scratchpad/t499/measure-*.md`) :
+
+| Mesure | Code `develop` | 1er jet « ensembles » | Forme retenue |
+|---|---|---|---|
+| « À traiter » INBOX (`CountToHandleByFolderAsync`) | 109 ms (118 566 pages) | — | 78–89 ms |
+| « Pour moi » (`CountForMeAsync`) | 31 ms | — | 22 ms |
+| Liste des dossiers (`GET mail/folders`) | 260 ms | — | 215–229 ms |
+| `CountInboxWorkAsync` (une requête) | — | 1 912–2 574 ms | 93–133 ms |
+| « Pour moi » + retard | — | 1 096 ms | 40–48 ms |
+| Tuile bio | — | — | 7–12 ms |
+| **Appel `GET dashboard/work-counters`** | — | 1 745–3 276 ms | **172–196 ms** |
+| `to-handle/page?overdue=true` | — | 944–1 024 ms | 177–188 ms |
+
+Plans relus (`EXPLAIN (ANALYZE, BUFFERS)`) : l'ancre « égal OU égal sans chevrons » faisait parcourir les états pour
+chaque message (nested loop) ; réécrite en une expression `CASE` comparée par égalité, elle sonde
+`UX_MailHandlingStates_MessageId` par ligne. Le 1er jet relisait toute la Boîte de réception par catégorie
+(1,5 M pages) ; la forme retenue est un prédicat ligne à ligne sur les seules boucles ouvertes (~15 ms au-delà de
+« À traiter »). **Index : non.** L'index candidat `("FolderPath", COALESCE("ArrivalDate","SentDate"))`, essayé dans la
+base mesurée, **dégrade** l'appel (288 ms au lieu de 172 ms, rapport `measure-experiment-index.md`). Aucune migration,
+règle 7c sans objet. Voir « Arbitrage humain » plus bas pour l'écart restant.
+
+E2E-DASH-002 v1 au catalogue (`e2e/scenarios.yml`, après E2E-DASH-001), `seed: [delegataire, boite-praticien]` comme
+E2E-RING-003 ; aucune option ajoutée à l'outil e2e (`--arrived-days-ago` existe). `ScenarioCatalogTests` vert.
+
+Passe qualité §Q (appliquée avant le commit de la fonctionnalité, tests ciblés rejoués verts) : forme « ensembles »
+remplacée par des prédicats ligne à ligne ; `Unassigned(mails)` retiré ; une forme « Pour moi » en une requête essayée
+puis écartée sur mesure ; `CriticalCodes` partagé. Contrôles 2b : S125 ×3 et S103 ×10 réécrits ; xUnit1045, S4457,
+xUnit2032, CA1068, xUnit1051, CA1861, S1905, CA1826 : rien.
+
+### client-mobile
+
+Commits : `9fda336` feat(mobile): tableau de bord — « dont N en retard », tuile « Non affectées », listes filtrées ;
+`9056ed4` test(mobile): jeu de cas partagé AGE-01 à AGE-12 ; `1aa13d0` test(mobile): E2E-DASH-002 ; `ae03365`
+refactor(mobile): simplify pass (/simplify) — task-499. 40 fichiers.
+
+- Contrat et API : `core/models/dashboard.model.ts` (nouveau) ; `mss-api.service.ts` (`getDashboardWorkCounters`,
+  `getToHandlePage(…, filters)`, `getForMePage(…, overdue)`, `getOverdueBiologyAckPendingMailUids` page par page).
+- Tableau de bord : `DashboardWorkCountersService` (fourni par `HomePage`, un appel partagé par les 4 tuiles, relu à
+  chaque `refresh$`, panne → `unavailable`) ; tuiles « À traiter » (`to-handle-total` gardé), « Pour moi »,
+  « Bio à acquitter » (critiques en avant, ventilation toujours lue dans `pending-summary`), « Non affectées »
+  (`mss-unassigned-tile`, nouvelle) ; aide → `/treatment-ring-legend`.
+- En direct : `handlingChanged$`, `assignmentChanged$`, `biologyAckChanged$` → `refresh.trigger()`, entre
+  `ionViewWillEnter` et `ionViewDidLeave`.
+- Liste : `InboxEntryIntent` + `overdue`, `unassigned` ; signaux `overdueFilter` / `unassignedFilter` remis à zéro au
+  changement de boîte ; `mss-work-filter-bar` (nouveau) ; puce bio `@Input() overdue`.
+- Tests (497 verts avant la passe, 927 ciblés verts après), chacun vu rouge (`scratchpad/t499/mobile/`, `mutate.py`,
+  lots A/B/C : 20 + 13 + 2 rouges) : `mss-api.work-counters.spec` (M1, M2), `dashboard-work-counters.service.spec`
+  (M7), `to-handle-tile` (M3, M4, M6, M7), `for-me-tile` (M7, M17), `biology-ack-pending-tile` (M7, M16),
+  `unassigned-tile` (M5 : rendue à 0 dans une boîte d'une personne), `home.page` (M12, M13, M18), `inbox.page` (M8,
+  M9, M17), `work-filter-bar` (M10), `inbox-biology-ack-chip` (M14), `mail-state.work-filters` (M11),
+  `treatment-ring-aging.age-cases` (M15a : 5 rouges ; M15b : AGE-12). Algorithme d'ancienneté inchangé : les 12 cas
+  AGE passent tels quels.
+- E2E-DASH-002 : `e2e/specs/functional.spec.ts` (`isolateAging(other, 30)`, E2E-RING-003 pour la délégataire) ;
+  `npx tsc --noEmit -p e2e/tsconfig.json` = 0. Non joué ici (joué par `/e2e`) ; mutations prévues : `overdue` ignoré
+  par `getToHandlePage`, « dont N en retard » retiré du gabarit, compteurs non relus.
+- Stitch : écran `home` (`8c3d240e346f42f8a4bbd55c57f98a70`) ; `edit_screens` lancé une fois, timeout, **non
+  relancé** ; `get_project` : `updateTime` changé, capture inchangée au contrôle. À vérifier par l'humain dans
+  l'interface Stitch.
+- ESLint : 0 erreur, 0 avertissement sur les 35 fichiers touchés (specs et e2e compris), après la dernière
+  modification. Contrôles 2b : rien.
+- Choix : l'intention « Bio à acquitter » ouvre `{ filter: All, bioAck: true[, overdue] }` ; les filtres de travail
+  tombent au changement manuel de filtre, de dossier ou de boîte.
+
+### client-angular (weda2) — code seul
+
+Branche extraite : `feature/nova-mss-weda-integration` (HEAD `3c8093c3`, arbre propre au départ). Aucune opération
+git. CRLF partout, aucune fin de ligne mêlée.
+
+#### client-angular — fichiers à commiter sur TFS (32 entrées, 36 fichiers)
+
+Modifiés :
+- `front/libs/mss/src/core/services/mss-api.service.ts` — appel des compteurs, `overdue` / `unassigned` des pages.
+- `front/libs/mss/src/features/dashboard/mss-dashboard.component.{ts,html,spec.ts}` — store des compteurs fourni par
+  l'écran, tuile « Non affectées » après « À traiter » sous `dashboard_widget_unassigned`.
+- `front/libs/mss/src/features/dashboard/components/to-handle-kpi-tile/to-handle-kpi-tile.component.{ts,html,scss,spec.ts}`
+  — nombre lu dans les compteurs, « dont N en retard », icône d'aide → légende des anneaux (fenêtre, Échap).
+- `front/libs/mss/src/features/dashboard/components/biology-ack-pending-kpi-tile/biology-ack-pending-kpi-tile.component.{ts,html,scss,spec.ts}`
+  — total, critiques, « en retard » ; répartition par geste gardée ; corrige au passage le libellé visible cassé
+  « Adressage confrÃ¨re ».
+- `front/libs/mss/src/features/mail/services/mail-state.service.ts` (+ `mail-state.service.handling.spec.ts`) —
+  filtres `overdueFilter` / `unassignedFilter` envoyés avec les pages servies par le serveur.
+- `front/libs/mss/src/features/mail/mss-mail.component.ts` (+ `mss-mail.component.list-sources.spec.ts`) —
+  paramètres d'adresse `overdue=1`, `unassigned=1`.
+- `front/libs/mss/src/features/mail/components/mail-list/mail-list.component.{ts,html,scss}`
+  (+ `mail-list.chip-counters.spec.ts`, `mail-list.list-sources.spec.ts`, `mail-list.tag-view.spec.ts`) — bandeau des
+  filtres actifs, retrait d'un geste.
+- `front/libs/mss/src/features/mail/services/mail-assignment.service.{ts,spec.ts}` — sous « Non affecté », un
+  message attribué sort de la liste.
+- `front/e2e/mss-e2e/support/e2e-backend.ts`, `front/e2e/mss-e2e/specs/functional.e2e.ts` — E2E-DASH-002 v1.
+
+Créés :
+- `front/libs/mss/src/core/models/dashboard-work-counters.model.ts` — recopie du contrat (+ `WorkListFilters`).
+- `front/libs/mss/src/core/services/mss-api.work-counters.service.spec.ts` — route et paramètres jusqu'à la requête.
+- `front/libs/mss/src/core/utils/mail-aging.shared-cases.spec.ts` — jeu AGE-01 à AGE-12.
+- `front/libs/mss/src/features/dashboard/services/dashboard-work-counters.store.{ts,spec.ts}` — un appel partagé,
+  relu sur les évènements existants (SSE `handlingChanged$`, `assignmentChanged$`, `biologyAckChanged$` ;
+  `notification$` ; `syncCompleted$`), `switchMap`.
+- `front/libs/mss/src/features/dashboard/components/unassigned-kpi-tile/unassigned-kpi-tile.component.{ts,html,scss,spec.ts}`
+  — tuile « Non affectées ».
+- `front/libs/mss/src/features/mail/services/mail-state.service.work-filters.spec.ts`.
+
+Tests (vitest ciblé `libs/mss` : 168 fichiers, 2 064 verts), chacun vu rouge (`scratchpad/t499/weda2/`, 26
+mutations) : `mss-api.work-counters` (4 rouges avant le code ; M15, M25) ; `mail-aging.shared-cases` (M-AGE1 :
+5 rouges ; M-AGE2 : AGE-12 ; M-AGE3 jours de 24 h : AGE-03) ; store (M1 à M5) ; `to-handle-kpi-tile` (7/8 rouges sur
+HEAD ; M6, M7, M21, M22) ; `biology-ack-pending-kpi-tile` (M10, M11) ; `unassigned-kpi-tile` (M8, M9) ;
+`mss-dashboard` (M12) ; `mail-state.work-filters` (M13, M26 ; M14 a survécu au premier jet, un test ajouté l'a fait
+rougir) ; `mss-mail.list-sources` (M16, M17, M23) ; `mail-list.chip-counters` (M18, M19, M24) ;
+`mail-assignment.service` (M20). Algorithme d'ancienneté inchangé.
+
+E2E-DASH-002 : `functional.e2e.ts`, `scenario('E2E-DASH-002', 1)` ; `npx tsc --noEmit -p e2e/mss-e2e/tsconfig.json`
+= 0 ; non joué ici. `nx build weda2 --skipNxCache` : OK. ESLint sur les 31 fichiers touchés : 0 erreur (49
+avertissements antérieurs, sur des lignes non ajoutées) ; stylelint 0 ; prettier OK. Passe §Q : deux retouches
+(ordre du constructeur de la tuile bio, `openPendingBiology`), specs rejoués verts.
+
+### contract_impact
+
+`python Tools/contracts/contract_impact.py check` : api-mcp, client-mobile, client-angular **sans impact** (seuls les
+avertissements de lecture tolérante déjà connus). Remarque : le serveur omet les nuls (`WhenWritingNull`),
+`unassigned` est donc **absent** de la réponse sous deux personnes ; les deux clients lisent
+`counters()?.unassigned ?? null` (vérifié par l'orchestrateur).
+
+### Arbitrage humain (à trancher au merge, ne bloque pas)
+
+- **Règle 6, coût de l'appel** : l'appel des compteurs coûte ~150–190 ms en base (172–196 ms par HTTP) sur 12 000
+  messages, contre 140 ms pour « À traiter » + « Pour moi » du code `develop`, soit 1,1 à 1,4 fois. La règle demande
+  alors un index : essayé, il **dégrade** (288 ms). Elle prévoit ensuite un agrégat tenu à jour, que la
+  spécification § 11 déconseille (« un anneau qui ment ») et que la forge n'a pas engagé. En contrepartie, la
+  réécriture de l'ancre allège la liste des dossiers (« À traiter » 109 → ~80 ms ; `GET mail/folders` 260 → ~220 ms).
+
+### Limites assumées
+
+1. **Fuseau** : jours calendaires à l'heure de Paris côté serveur, à l'heure locale côté postes. Identique en
+   métropole ; écart possible pour un poste outre-mer, sur la seule ligne de liste (les tuiles affichent les nombres
+   du serveur).
+2. **Périmètre biologie** : la tuile compte des comptes rendus (INBOX et sous-dossiers), la liste « en retard » des
+   messages d'un dossier (spécification § 12, hors périmètre). `lastAction` + `overdue` = intersection.
+3. **Attribution sur un message déjà traité** : compte dans « Pour moi », jamais dans « Pour moi en retard » (règle
+   existante : le message n'est pas « à traiter »).
+4. **Ancre réécrite** (« égal OU égal sans chevrons » → une expression) : équivalente pour des états et attributions
+   enregistrés sans chevrons (`MailHandlingRule.AnchorOf`) ; touche aussi la règle « À traiter » de la liste des
+   dossiers et des vues par tag, dont les suites restent vertes.
+5. **weda2, en direct** : évènements écoutés sur `INBOX` ; un geste dans un sous-dossier n'est vu que par l'avis
+   d'arrivée ou la synchronisation.
+6. **Identifiant de test du nombre « À traiter »** : l'existant est gardé (`to-handle-kpi-total` weda2,
+   `to-handle-total` mobile), comme le contrat le permettait.
+7. **Stitch `home`** : édition non matérialisée au contrôle, à vérifier.
+
+### Validation complète (orchestrateur, une suite à la fois)
+
+- **api-mail** `d7a2f0fe` (poussé) : build 0 erreur, 0 avertissement ; domain 388, infrastructure 749, application
+  4 438, api 1 399, intégration 1 404 (+17 ignorés, dont le harnais de mesure), tous verts.
+- **client-mobile** `ae033658` (poussé) : `npm run build` OK ; suite complète 2 176 verts.
+- **client-angular** (arbre, non commité) : `nx build weda2` OK ; `nx test mss-lib` 2 404 verts (203 fichiers) ;
+  `nx test weda2` 2 684 verts (107 fichiers).
+- **dtos-mss** `d316a770` (poussé) : build 0 erreur.
+- Vert marqué (`Tools/green/green.py`) : api-mail, client-mobile, client-angular (arbre modifié), dtos-mss.
+- DOD self-check : build, tests, unitaires de la règle (cas AGE), accord serveur / postes (AGE dans les trois dépôts
+  + intégration SQL / C#), intégration compteurs, listes filtrées, boîte partagée, mesure et décision d'index, drapeau,
+  dtos publiés et `contract_impact` sans impact, tests de composant weda2 et mobile, `data-testid`, E2E-DASH-002 au
+  catalogue et dans les deux clients : **faits**. Différés : E2E-DASH-002 et E2E-DASH-001 joués par `/e2e` ; Stitch
+  `home` à vérifier par l'humain ; observation manuelle (HAG).
+- Next step : `/review task-499 --code`.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Revue par deux relecteurs indépendants (code et exigences, pas les conclusions de la forge) : api-mail (APPROVED,
+7 suggestions) et clients (CHANGES REQUESTED, 2 bloquants). Sur : api-mail `d7a2f0fe`, client-mobile `ae03365`,
+dtos-mss `d316a770`, client-angular arbre de travail sur `feature/nova-mss-weda-integration` (`3c8093c3` + modifications).
+
+- **4a (règle 1b)** : chaque comportement atteignable par un endpoint a son test d'intégration sur la vraie pile, lu
+  dans la réponse réelle, avec sa preuve rouge (tableau du `## Develop log`, tests vérifiés par le relecteur) :
+  `GET dashboard/work-counters` (`TheDashboardCounters_…`, accord AGE, `TheDelegateHandles…`,
+  `Unassigned_IsAbsent…`), pages `to-handle` / `for-me` / `pending-mail-uids` filtrées (`TheOverdueAndUnassignedLists_…`),
+  `GET mail/folders` après réécriture de l'ancre (suites existantes, A1). Trous : Message-ID nul (A-S1) et verdict de
+  l'opérateur sans test (A-S2), repris ci-dessous.
+- **4b (DOD)** : E2E-DASH-002 v1 au catalogue, `scenario('E2E-DASH-002', 1)` dans les deux clients.
+- **4c** : `contract_impact.py check` — api-mcp : aucun impact ; client-mobile : aucun impact ; client-angular : aucun
+  impact (avertissements de lecture tolérante déjà connus).
+- Serena : relecteur api-mail utilisé (7 recherches) ; relecteur clients utilisé sur weda2 (6 recherches), git grep sur
+  le mobile.
+
+#### À corriger par la reprise
+
+1. **B1 — les deux E2E-DASH-002 : `unassigned` absent pris pour présent** (bloquant). api-mail sérialise avec
+   `WhenWritingNull` : sous deux personnes actives, ou registre injoignable, `unassigned` est **absent**, pas `null`.
+   Mobile : `waitForWorkCounters(…, c => c.unassigned !== null)` puis `before.unassigned as E2eWorkCounter` →
+   `TypeError` à chaque essai, rouge au bout de 90 s avec un diagnostic faux. weda2 : `workCountersWithUnassigned` et
+   `expectDashboardShowsServerCounters` (`expect(read.unassigned).not.toBeNull()`), puis
+   `start.unassigned ?? { count: 0, overdue: 0 }` → attente de 2 au lieu de N+2. Correctif : attendre
+   `unassigned != null` / `toBeTruthy()` ; typer `unassigned?: WorkCounterDto | null` dans les modèles des deux clients
+   et les deux `e2e-backend.ts` ; un test de tuile, dans chaque client, avec la clé **absente** (les fixtures ne
+   posent aujourd'hui que `null`, une forme que le serveur ne sert jamais). **Récidive de lecture** de
+   `conventions/angular.md` `chainage-optionnel-qui-ment` : incrémenter ses Occurrences, et y ajouter la variante
+   « champ omis par le serveur (`WhenWritingNull`) ≠ `null` ».
+2. **B2 — weda2 : pas de mise à jour en direct en revenant de la liste INBOX** (bloquant, règle 7).
+   `dashboard-work-counters.store.ts` `listenToLiveEvents` fait `connect()` puis `setFolder('INBOX')` ; la liste
+   détruite a appelé `disconnect()` en laissant `currentFolder = 'INBOX'` : le signal ne change pas, l'effet de
+   `MailEventsStreamService` ne repasse pas, aucun `EventSource` n'est ouvert jusqu'au prochain jeton. Correctif dans
+   le store ou dans `connect()` (service partagé : vérifier ses appelants avec Serena), et un test qui joue le **vrai**
+   service sur ce parcours (liste INBOX → tableau de bord → évènement), vu rouge.
+3. **A-S1 — api-mail : Message-ID nul** (`MailHandlingQueries.HasAnchorIn`, `.Not()` lignes ~109 et ~170, projection
+   `MailPredicates.Flags`). `Mail.MessageId` peut être nul ; `CASE … IN (sous-requête)` vaut `NULL`, et sa négation
+   aussi, selon la compensation des nuls d'EF Core. Risque : un courrier sans Message-ID, ancien, compte dans « À
+   traiter » mais jamais dans « en retard » ni « Non affectées » (la règle en mémoire et les postes le disent en
+   retard), ou un booléen `NULL` dans la projection. Prouver par un test d'intégration (Message-ID nul sur
+   `work-counters` et `?overdue=true&unassigned=true`), corriger si rouge, et consigner la preuve.
+4. **A-S2 — api-mail : verdict de l'opérateur sans test** : ajouter `nameof(DashboardController)` à la théorie
+   `MailboxDataRoutesRequireTheOperatorVerdictTests` (règle 14), vu rouge en posant `[MailboxNotRequired]`.
+5. **A-S7 — jeu de cas AGE versionné** : le tableau AGE-01 à AGE-12 n'existe que dans un fichier de travail non
+   versionné. Le verser dans `Docs/specs/anneau-de-traitement/specification.md` (§ 6) et citer cette source dans les
+   trois tests.
+6. **C-S1 — mobile : tuile « Non affectées » en panne** : elle affiche « indisponible » même dans une boîte d'une
+   personne. Aligner sur weda2 : absente en panne, « À traiter » dit la panne.
+7. **C-S2 — biologie, critique en retard** : mobile, `· N critiques` en retard sans `data-testid` (DoD) ; weda2
+   n'affiche pas `criticalOverdue`. Aligner les deux clients, `data-testid` `dashboard-biology-critical-overdue`.
+8. **C-S4 — filtres de travail masqués mais toujours posés** : à l'entrée en vue par tag (les deux clients) et au repli
+   automatique `settleCountedChip` du mobile, retirer les filtres de travail.
+9. **A-S5 — `IOverdueCutoffsProvider?` optionnel** dans trois contrôleurs : une dépendance manquante devient un 500
+   non typé à la première requête filtrée. Le rendre requis (ou dire pourquoi il est optionnel).
+10. **A-S6 — `CountInboxWorkAsync`** matérialise une ligne par boucle ouverte pour compter en mémoire : compter en
+    SQL, puis rejouer la mesure de l'appel (harnais `MSS_MEASURE_WORK_COUNTERS=1`) et corriger les étiquettes du
+    harnais (A-S3 : « AVANT » mesure la branche, « GET mail/folders, code inchangé » est faux).
+
+#### Arbitrage humain
+
+- **Règle 6, coût de l'appel** (A-S3) : 172–196 ms sur 12 000 messages, 1,2 à 1,4 fois « À traiter » + « Pour moi »
+  de `develop` (1,6 à 1,8 fois après la réécriture de l'ancre, qui allège la liste des dossiers). L'index essayé,
+  non partiel, dégrade ; la spécification § 11 parle d'un index **partiel**, puis d'un agrégat qu'elle déconseille.
+  Le coût dominant est la règle « À traiter » existante (~80 000 pages), « en retard » n'ajoute que 15 à 40 ms.
+  Recommandation de la forge : accepter en l'état, et ouvrir une task de performance de la règle « À traiter »
+  si le banc le demande.
+- **« Bio à acquitter » : comptes rendus contre messages** (A-S4, C-S3) : la tuile compte des comptes rendus (INBOX et
+  sous-dossiers), la liste montre des messages d'un dossier ; la règle 4 (« le nombre de lignes est celui de la
+  tuile ») ne peut pas tenir. Hors périmètre de la task (spécification § 12) : à trancher dans la task dédiée.
+
