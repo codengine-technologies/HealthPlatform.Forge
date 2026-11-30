@@ -1,7 +1,7 @@
 # todo-task-499.md — Tableau de bord : boucles en retard et non affectées
 
 **Repos**: api-mail, dtos-mss, client-angular, client-mobile
-**Reprises**: 3
+**Reprises**: 4
 **Dependencies**: task-498
 **Epic**: E027
 
@@ -175,12 +175,12 @@ Lecture du code au 2026-11-27 :
 |---|---|---|---|---|---|---|
 | /start | ok | 56 s | — | — | — | — |
 | /develop | ok | 27 min 59 s | 74 (26 min 48 s) | 115 (1 h 50 min) | — | dtos-mss 1B/0T, api-mail 58B/73T, client-mobile 5B/13T, client-angular 10B/29T, reprise 3 (e2e) |
-| /review-code | ok | 4 min 08 s | — | — | — | passage 3 APPROVED |
+| /review-code | changes | 5 min 01 s | — | — | — | reprise 4 (B1, B2 récidives e2e) |
 | /sonar | ok | 1 h 06 min | 3 (11 min 42 s) | 11 (31 min 47 s) | 4 (9 min 51 s) | 2 itération(s), api-mail 3B/11T, phase 1 verte, 2 constats de la task corrigés |
 | /lint-angular | ok | 11 min 28 s | — | — | — | 0 erreur |
 | /lint-mobile | ok | 1 min 27 s | — | — | — | 0 erreur |
 | /e2e | changes | 3 h 02 min | — | — | — | e2e ×5 (1 h 22 min), rouge E2E-DETAIL-004 (régression) → reprise 3 |
-| **Total cycle** | | **4 h 54 min** | **77 (38 min 30 s)** | **126 (2 h 22 min)** | **4 (9 min 51 s)** | |
+| **Total cycle** | | **4 h 55 min** | **77 (38 min 30 s)** | **126 (2 h 22 min)** | **4 (9 min 51 s)** | |
 
 Autres commandes mesurées : lint ×6 (16 min 01 s), nuget-wait ×1 (15 s), restore ×1 (9.3 s)
 
@@ -883,4 +883,34 @@ impact.
 2. **E-S1 — E2E-DASH-002 flaky dans les deux voies** (nouveau test, vert au second essai). Lire la signature du premier
    essai dans les rapports (`$TEMP/forge-e2e/task-499/{mobile,angular}-report.json`) et rendre le test stable
    (`conventions/e2e.md` : état relu du serveur, attentes explicites). Un test neuf ne naît pas flaky.
+
+### Passage 4 (revue anticipée, après la reprise 3) — CHANGES REQUESTED
+
+Relecteur indépendant sur le diff de la reprise 3 (e2e seulement : mobile `826965e..8704858`, weda2 `weda.ts`,
+`e2e-backend.ts`, `functional.e2e.ts`, `conventions/e2e.md`). **Diagnostic d'E-B1 confirmé** : le journal d'appel du
+rapport porte **une seule** ligne « element was detached » (pas de re-rendu sans fin), la capture montre le panneau
+déplié par la puce ; le helper ne masque pas une icône du rail en panne (section visible ⇔ panneau déplié ⇔ rail absent ;
+aucun appelant ne prouve le clic du rail). **E-S1** : l'attente « chaque dépôt compté » lit la même source que les
+compteurs dans les deux clients, deltas en `toEqual` exact. 4c : `contract_impact` — aucun impact pour les trois
+consommateurs.
+
+#### À corriger par la reprise
+
+1. **B1 (récidive d'E-B1) — weda2, E2E-DETAIL-004 : « la puce ouvre la section » n'est pas prouvé** (vert qui ment).
+   `functional.e2e.ts:943-948` : après `mail-summary-chip-ack.click()`, `expectAckUnderRing` → `openSidePanelSection`
+   peut ouvrir le panneau **lui-même** (premier essai ~62 ms, puce ~77-86 ms) ; si le `(click)` de la puce régresse, le
+   rail ouvre et le test reste vert. Après le clic sur la puce, affirmer **sans le helper** `rail` à 0 puis
+   `mail-side-panel-section-ring` visible, puis les assertions d'acquittement. Preuve par mutation : neutraliser
+   l'ouverture du panneau par la puce → rouge. Compléter `panneau-qui-s-ouvre-de-lui-meme` (`conventions/e2e.md`) :
+   l'effet qui est le sujet du test s'affirme sans le helper qui pourrait le produire.
+2. **B2 (récidive d'E-S1) — E2E-DASH-002, point de départ stable** : weda2 `stableWorkCounters`
+   (`functional.e2e.ts:10536-10560`) compare deux lectures à quelques millisecondes (`expect.poll` lit d'abord
+   **immédiatement**) : la garde est sans effet. Mobile (`functional.spec.ts:6116`) : `before` lu aussitôt après
+   `isolateAging`, sans garde ni analyse des dépôts. Écrire explicitement deux lectures espacées de 3 s (weda2 et
+   mobile), et compléter `deux-depots-un-seul-vu` (« `expect.poll` lit d'abord immédiatement »).
+3. **S1** — weda2 `toHandleUids` ne lit que la première page de 200 : lire toutes les pages, comme le mobile.
+
+#### Arbitrage humain
+
+Inchangé (coût de l'appel, règle 6 ; « Bio à acquitter », comptes rendus contre messages).
 
