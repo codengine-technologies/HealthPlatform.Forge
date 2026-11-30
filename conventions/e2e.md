@@ -911,6 +911,41 @@ dépassée.
 - **Origine** : task-495 (/develop)
 - **Occurrences** : 1
 
+### deux-depots-un-seul-vu — Un delta de compteurs se lit une fois chaque dépôt rangé, depuis un départ stable
+- **Piège** : E2E-DASH-002 (weda2) lisait les compteurs du tableau de bord avant le parcours, déposait deux courriers,
+  puis attendait « Non affectées » +2. Premier essai rouge au bout de 90 s : +1 seulement (17 au lieu de 18), alors que
+  « en retard » +1 était bien vu. Les prémisses par message (`mailByUid` : à traiter, non attribué) étaient vertes :
+  elles ne lisent pas la liste que comptent les compteurs. Et le point de départ avait été lu juste après l'ouverture
+  de la boîte par la délégataire et le recul du début du suivi, pendant que l'analyse des messages faisait encore
+  bouger « À traiter ».
+- **Consigne** : avant de juger un delta de compteurs :
+  - faire analyser chaque dépôt comme l'app qui l'affiche (`OtherDevice.analyse`, voir
+    `etat-decide-a-l-analyse-attendu-cote-serveur`) ;
+  - attendre que **chaque** dépôt soit rangé, message par message, dans la liste que le compteur compte (route de page
+    filtrée, ici `to-handle/page?unassigned=true` / `?overdue=true`), présence **et** absence attendues ;
+  - lire le point de départ une fois les compteurs stables (deux lectures identiques à quelques secondes d'écart),
+    après tout geste qui fait analyser ou reclasser la boîte (ouverture par une autre personne, réglage du suivi).
+- **Preuve** : E2E-DASH-002 vert 5 fois sur 5 sur le banc après la correction (`waitForDepositsCounted`,
+  `stableWorkCounters`). Le rouge d'origine (premier essai de `/e2e`, 2026-11-30) n'a pas été reproduit à la demande.
+- **Origine** : task-499 (/e2e, reprise 3)
+- **Occurrences** : 1
+
+### panneau-qui-s-ouvre-de-lui-meme — Un rail lu juste après un geste peut disparaître sous le clic
+- **Piège** : `openSidePanelSection` (weda2, `support/weda.ts`) lisait la présence du rail, puis cliquait l'icône de la
+  section. Après la puce « à acquitter » de l'en-tête, qui ouvre elle-même le panneau sur « Traitement », le rail est
+  encore là quand le clic de Playwright rend la main (weda2 rend sans zone.js), puis il est retiré environ 20 ms plus
+  tard. Le clic suivant visait un élément détaché, et il attendait 15 s un rail qui ne revient pas (« element was
+  detached from the DOM, retrying »). E2E-DETAIL-004 était rouge 3 fois sur 3. Le parcours le lisait comme un
+  re-rendu sans fin, mais aucune requête ni aucune mutation ne se répétait.
+- **Consigne** : un helper qui choisit un geste d'après l'état de l'écran relit cet état à chaque essai
+  (`expect(async () => …).toPass()`) : section déjà affichée, rien à faire ; rail présent, son icône, avec un délai
+  court. Ne jamais décider une fois pour toutes d'un état lu juste après un geste qui le change.
+- **Preuve** : E2E-DETAIL-004 rouge avec l'ancien helper (mutation : `support/weda.ts` remis tel qu'en HEAD), vert 5
+  fois sur 5 avec le nouveau. Bisection : rouge aussi avec **tous** les fichiers weda2 de la task remis tels qu'en HEAD
+  (marqueur console relu dans la trace, pour prouver que le serveur de développement avait recompilé).
+- **Origine** : task-499 (/e2e, reprise 3)
+- **Occurrences** : 1
+
 ## Registre des flaky
 
 *(tenu par `/e2e` : une ligne par test vert au second essai ; troisième occurrence du même test →

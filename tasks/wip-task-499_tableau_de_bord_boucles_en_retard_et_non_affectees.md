@@ -174,15 +174,15 @@ Lecture du code au 2026-11-27 :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 56 s | — | — | — | — |
-| /develop | ok | 9 min 21 s | 72 (25 min 17 s) | 114 (1 h 46 min) | — | dtos-mss 1B/0T, api-mail 58B/73T, client-mobile 5B/13T, client-angular 8B/28T, reprise 2 |
+| /develop | ok | 27 min 59 s | 74 (26 min 48 s) | 115 (1 h 50 min) | — | dtos-mss 1B/0T, api-mail 58B/73T, client-mobile 5B/13T, client-angular 10B/29T, reprise 3 (e2e) |
 | /review-code | ok | 4 min 08 s | — | — | — | passage 3 APPROVED |
 | /sonar | ok | 1 h 06 min | 3 (11 min 42 s) | 11 (31 min 47 s) | 4 (9 min 51 s) | 2 itération(s), api-mail 3B/11T, phase 1 verte, 2 constats de la task corrigés |
 | /lint-angular | ok | 11 min 28 s | — | — | — | 0 erreur |
 | /lint-mobile | ok | 1 min 27 s | — | — | — | 0 erreur |
 | /e2e | changes | 3 h 02 min | — | — | — | e2e ×5 (1 h 22 min), rouge E2E-DETAIL-004 (régression) → reprise 3 |
-| **Total cycle** | | **4 h 35 min** | **75 (37 min 00 s)** | **125 (2 h 18 min)** | **4 (9 min 51 s)** | |
+| **Total cycle** | | **4 h 54 min** | **77 (38 min 30 s)** | **126 (2 h 22 min)** | **4 (9 min 51 s)** | |
 
-Autres commandes mesurées : lint ×5 (15 min 17 s), nuget-wait ×1 (15 s), restore ×1 (9.3 s)
+Autres commandes mesurées : lint ×6 (16 min 01 s), nuget-wait ×1 (15 s), restore ×1 (9.3 s)
 
 ## Develop log
 
@@ -735,6 +735,21 @@ régression vient de la task. Suspect principal : B2 (reprise 1), `MailEventsStr
 le flux SSE à chaque recréation de la liste ; un contre-essai avec le service d'avant n'est **pas concluant** (rien ne
 prouve que `nx serve` ait recompilé). Les autres changements weda2 de la task (filtres de travail dans
 `mail-state.service`, `mail-list`, `mss-mail`, `mail-assignment.service`) restent à mettre hors de cause.
+
+### Reprise 3 après /e2e
+
+| Constat | Ce qui était faux | Correctif | Preuve |
+|---|---|---|---|
+| **E-B1** weda2, E2E-DETAIL-004 rouge | **pas le code de la task** : bisection par fichiers (versions `git show HEAD:…` copiées, recompilation de `nx serve` prouvée par un `console.info` relu dans la trace) — rouge avec B2 retiré, rouge avec **tous** les fichiers messagerie de la task remis tels qu'en HEAD. Cause mesurée (`MutationObserver`, requêtes horodatées) : une **course dans le helper e2e** `openSidePanelSection`. Le clic sur `mail-summary-chip-ack` rend la main à ~62 ms, rail encore présent ; la puce ouvre elle-même le panneau et retire le rail à 77-86 ms, une seule fois, sans requête ni re-rendu répété ; le helper avait lu « rail présent » et cliquait une icône détachée 20 ms plus tard, jamais revenue | `e2e/mss-e2e/support/weda.ts` `openSidePanelSection` : l'état est relu à chaque essai (`expect(…).toPass()`, 15 s) ; section déjà affichée → rien ; sinon clic sur l'icône du rail (délai court). 30 appelants, seulement plus tolérant. B2 gardé | helper corrigé : DETAIL-004 **vert 5/5** (`--retries=0`) ; helper remis tel qu'en HEAD : rouge (`TimeoutError: locator.click`). E2E-ATTACH-001 (autre appelant) vert. Aucun test de composant : le défaut est dans le helper, pas dans un composant |
+| **E-S1** weda2 + mobile, E2E-DASH-002 flaky | le delta était mesuré avant que les **deux** dépôts soient comptés : prémisses lues par message (`mailByUid`, règle en mémoire) et non dans la liste que comptent les compteurs (`to-handle/page`, forme SQL) ; point de départ lu pendant que l'analyse pouvait encore bouger « À traiter » | `OtherDevice.toHandleUids({ overdue, unassigned })` (pages filtrées) ; attente que **chaque** courrier soit compté comme prévu (ancien : non affecté **et** en retard ; du jour : non affecté, **hors** retard), puis seulement le delta. weda2 : point de départ stable (deux lectures identiques à 3 s), `holder.analyse(uid)` à chaque dépôt. Mobile : `countingGaps` (fonction pure), `waitForCountersDelta` en `toEqual` qui affiche l'écart vu | weda2 : DASH-002 **vert 5/5** (`--retries=0`). Mobile : `countingGaps` joué sur l'état du premier essai → « le courrier du jour absent de « À traiter » non affecté » (l'ancienne garde mesurait déjà) ; mutation (contrôle « non affecté » neutralisé) détectée. Voie mobile rejouée par `/e2e` |
+
+- Commits : client-mobile `8704858` (e2e seulement, poussé) ; weda2 : `front/e2e/mss-e2e/support/weda.ts` (**nouveau dans la
+  liste TFS**), `e2e-backend.ts` et `functional.e2e.ts` (déjà listés). **Aucun fichier de code produit changé.**
+- Prévention : `conventions/e2e.md`, consignes `deux-depots-un-seul-vu` et `panneau-qui-s-ouvre-de-lui-meme`.
+- Validation : weda2 vitest ciblé 2 070 verts, `nx build weda2` OK, `tsc` e2e 0, eslint 0 erreur ; mobile `tsc` e2e 0,
+  eslint 0. E2E-DASH-001 vert sur le banc. Banc démonté (ports libres, aucun conteneur e2e).
+- Point ouvert : ce qui a décalé de ~20 ms le rendu de la puce depuis task-501 n'est pas identifié (pas le code weda2 de
+  la task ; l'api-mail du banc a changé) ; le helper tient désormais dans les deux ordres.
 
 ## Code Review Summary
 
