@@ -176,13 +176,13 @@ Lecture du code au 2026-11-27 :
 | /start | ok | 56 s | — | — | — | — |
 | /develop | ok | 9 min 54 s | 74 (26 min 48 s) | 115 (1 h 50 min) | — | dtos-mss 1B/0T, api-mail 58B/73T, client-mobile 5B/13T, client-angular 10B/29T, reprise 4 (e2e) |
 | /review-code | ok | 3 min 16 s | — | — | — | passage 5 APPROVED |
-| /sonar | ok | 1 h 06 min | 3 (11 min 42 s) | 11 (31 min 47 s) | 4 (9 min 51 s) | 2 itération(s), api-mail 3B/11T, phase 1 verte, 2 constats de la task corrigés |
-| /lint-angular | ok | 11 min 28 s | — | — | — | 0 erreur |
-| /lint-mobile | ok | 1 min 27 s | — | — | — | 0 erreur |
+| /sonar | skipped | 4.2 s | 3 (11 min 42 s) | 11 (31 min 47 s) | 4 (9 min 51 s) | api-mail 3B/11T, api-mail inchangé depuis l'analyse à 9cceef3a |
+| /lint-angular | ok | 51 s | — | — | — | 0 erreur (après reprises 3-4) |
+| /lint-mobile | ok | 45 s | — | — | — | 0 erreur (après reprises 3-4) |
 | /e2e | changes | 3 h 02 min | — | — | — | e2e ×5 (1 h 22 min), rouge E2E-DETAIL-004 (régression) → reprise 3 |
-| **Total cycle** | | **4 h 35 min** | **77 (38 min 30 s)** | **126 (2 h 22 min)** | **4 (9 min 51 s)** | |
+| **Total cycle** | | **3 h 17 min** | **77 (38 min 30 s)** | **126 (2 h 22 min)** | **4 (9 min 51 s)** | |
 
-Autres commandes mesurées : lint ×7 (16 min 32 s), nuget-wait ×1 (15 s), restore ×1 (9.3 s)
+Autres commandes mesurées : lint ×9 (17 min 39 s), nuget-wait ×1 (15 s), restore ×1 (9.3 s)
 
 ## Develop log
 
@@ -538,6 +538,7 @@ par l'orchestrateur. Chaque correctif vu rouge (sur le code d'avant ou par mutat
   (`AttachMailboxAsync_UnderConcurrency`, `DetachMailbox_OfTheOnlyDefault_LeavesNoDefault`, vert 2/2 isolé) ; seconde
   analyse entièrement verte. Vert marqué (`--by sonar`).
 - `conventions/csharp.md` : CA1822 Occurrences 4, CA1866 Occurrences 2.
+- **Après les reprises 3 et 4** (e2e seulement) : api-mail inchangé depuis `9cceef3a`, analysé et marqué vert par `/sonar` : skip mesuré, KPIs ci-dessous toujours valables.
 
 ### KPIs qualité (baseline → final)
 
@@ -559,11 +560,15 @@ par l'orchestrateur. Chaque correctif vu rouge (sur le code d'avant ou par mutat
   `feature/nova-mss-weda-integration`, reprise 1 comprise) : **0 erreur**, 13 cibles réussies (avertissements seulement,
   antérieurs à la task : `require-example` hors lignes ajoutées, `max-lines`). Aucune itération, aucun fichier modifié ;
   le vert de `/develop` (reprise 1 : `nx build weda2`, mss-lib 2 410, weda2 2 684) tient.
+- **Après les reprises 3 et 4** (e2e seulement) : même commande sur l'arbre final : **0 erreur**, 13 cibles réussies
+  (avertissements antérieurs). Aucune itération, aucun fichier modifié.
 
 ## Lint mobile log
 
 - `npm run lint` sur `feat/task-499-tableau-de-bord-boucles-en-retard-et-non` (`826965e`) : **All files pass linting**.
   Aucune itération, aucun commit ; le vert de `/develop` (reprise 1 : build OK, 2 179 verts) tient.
+- **Après les reprises 3 et 4** (e2e seulement) : `npm run lint` sur `80e7d48` : **All files pass linting**. Aucune
+  itération, aucun commit.
 
 ## E2E log
 
