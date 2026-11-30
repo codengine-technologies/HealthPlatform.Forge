@@ -77,6 +77,9 @@ RECORD_TO_DTO = {
     'ApiSearchRequest': 'SearchRequestDto',
     'ApiSearchResponse': 'SearchResponseDto',
     'ApiSearchHit': 'SearchHitDto',
+    # task-479 — read_message : la liste des pièces jointes (sans leur contenu) et le contenu par la route de l'assistant.
+    'ApiAttachment': 'AttachmentDto',
+    'ApiMailContent': 'MailContentDto',
 }
 
 # Énumérations qu'api-mcp décode par leur rang (api-mail les sérialise en nombres).
@@ -87,10 +90,13 @@ ENUMS_BY_RANK = ('FolderType', 'FolderSource')
 BUILT_ROUTES = {
     'Folder': ('GET', 'api/v1/mail/folders/{}'),
     'Headers': ('GET', 'api/v1/mail/folders/{}/emails/{}'),
+    # task-479 — le contenu d'un message, par la route d'api-mail réservée à l'assistant IA.
+    'AssistantContent': ('GET', 'api/v1/assistant/folders/{}/emails/{}/content'),
 }
 
 # Ce qu'api-mcp envoie à api-mail : la disparition de l'un de ces jetons le prive d'un réglage.
-SENT_TOKENS = ('Client-Email', 'Client-Session-Id', 'X-Correlation-Id', 'proxy_session_id', 'includeThreadCounts')
+SENT_TOKENS = ('Client-Email', 'Client-Session-Id', 'X-Correlation-Id', 'proxy_session_id', 'includeThreadCounts',
+               'X-Assistant-Channel-Key')
 
 
 def split_top_level(text: str) -> list[str]:
