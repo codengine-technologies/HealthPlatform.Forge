@@ -1,3 +1,6 @@
+> **Résolu** le 2026-11-30 : option A retenue par l'humain (délai d'analyse au lieu de la réécriture), 8e reprise
+> autorisée ; décision écrite dans le task file, `/develop task-479 --reprise` relancé.
+
 # task-479 — Remplacer la réécriture des balises par un délai d'analyse ?
 
 **Étape** : /review --code, passage 8. La 7e reprise, autorisée le 2026-11-30, est consommée.

@@ -1,7 +1,7 @@
 # todo-task-479 — Serveur MCP messagerie : lire un message, tracé au nom du médecin, jamais marqué lu
 
 **Repos**: api-mail, api-mcp, dtos-mss, client-angular
-**Reprises**: 7 (6e et 7e autorisées par les décisions humaines du 2026-11-30)
+**Reprises**: 8 (6e, 7e et 8e autorisées par les décisions humaines du 2026-11-30)
 **Dependencies**: done-task-478
 **Epic**: E026
 **Single frontend**: true
@@ -627,6 +627,21 @@ d'annulation de 250 ms interrompt la bombe d'éléments en **~260 ms**, pic **6 
 garde). La réécriture des balises devient inutile : l'analyse resterait fidèle à la spécification (B1 à B3 et R1
 disparaissent avec elle), et le temps comme la mémoire seraient bornés par le délai. La forge s'arrête :
 `questions/task-479.md`.
+
+### Décision humaine du 2026-11-30 (3) — délai d'analyse au lieu de la réécriture (8e reprise)
+
+> Décision de l'humain après l'arrêt du passage 8 : **option A**. Une 8e reprise est autorisée.
+
+#### À corriger par la reprise
+- **D1** — retirer la réécriture des balises de mise en forme : le HTML est analysé tel quel, fidèle à la
+  spécification. B1 à B3 du passage 8 et R1 du passage 7 disparaissent avec elle.
+- **D2** — borner l'analyse par un délai (annulation d'AngleSharp). Au-delà, le corps n'est pas rendu : l'assistant
+  reçoit un message disant que le contenu est trop complexe, à lire dans le logiciel, et `bodyTruncated` est vrai.
+  L'annulation de l'appel par le client MCP reste une annulation, pas ce message.
+- **D3** — masquer le texte des conteneurs SVG non rendus (`defs`, `symbol`, `mask`, `pattern` et voisins).
+- **D4** — la regex de `<isindex>` ne reconnaît que l'ASCII (pas de repliement de casse Unicode).
+- Tests : chaque cas des passages 7 et 8 (`<svg><a>`, `<font>` dans un `<text>`, `<font color>` dans un SVG,
+  `ſtrong`), conteneurs SVG, délai dépassé, annulation du client. Chacun vu rouge.
 
 ## Timings
 
