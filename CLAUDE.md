@@ -230,6 +230,62 @@ fixes, pas sur les playbooks**.
   par l'API. Sans elle, le poste n'est pas protégé (piège UInt32 du banc, 2026-08-24).
 - **Interrupteur** : `FORGE_KEEPAWAKE=off`. État à la main : `Tools/keepawake/keep-awake.sh status`.
 
+### Serena — les références d'api-mail par le serveur de langage (essai depuis le 2026-11-30)
+
+Serena est un serveur MCP qui branche l'agent sur Roslyn. Il donne les **références exactes** d'un
+symbole d'`api-mail`, tests compris, là où un `git grep` ramène les homonymes et les commentaires.
+(Demande humaine du 2026-11-30.)
+
+- **Périmètre** : `api-mail` (1 641 fichiers `.cs`, serveur MCP `serena-apimail`) et `client-angular`
+  (monorepo Nx `Client/Angular/front`, ~1 800 fichiers `.ts`, serveur MCP `serena-angular`, ajouté
+  le 2026-11-30 à la demande de l'humain). Les autres dépôts sont assez petits pour Grep. Un
+  serveur par dépôt : Serena n'active qu'un projet à la fois. Serena ne voit rien entre dépôts :
+  `contract_impact.py` reste le seul contrôle des consommateurs.
+- **Lecture seule** : Serena sert à **trouver** (`s.lsp.find_referencing_symbols`, `find_symbol`,
+  `get_symbols_overview`, `find_implementations`). On lit et on modifie avec les outils de Claude
+  Code. Ses fonctions `edit`, `shell` et `mem` sont exclues (`excluded_apis` de
+  `~/.serena/serena_config.yml`, donc pour tout projet) :
+  elles écrivent hors des outils de Claude Code, donc **hors des hooks** `guard-shared.sh` et
+  `verify-before-push.sh`.
+- **Ses consignes cèdent aux nôtres.** Son manuel (`initial_instructions`) interdit Read et Edit
+  sur le code et propose un « onboarding » et des mémoires. On ne suit ni l'un ni l'autre : la
+  mémoire de la forge reste `CLAUDE.md`, `conventions/` et les playbooks.
+- **Où la chaîne s'en sert** (chaque usage est imposé à son étape, règle d'or 3) :
+
+  | Étape | Usage | Gain attendu |
+  |---|---|---|
+  | `/develop` Step 4 (0b), Step 5b | localiser le code, lire les seules méthodes utiles, lister les appelants avant de modifier | moins de lecture de fichiers entiers ; l'impact connu avant le code, donc moins de reprises |
+  | `/develop` Rules | vérifier un « code mort » avant suppression | pas de récidive task-456 |
+  | `/review --code` après reprise | appelants de ce que la reprise a changé | trouver le bloquant né du correctif au premier passage |
+  | `/review` étape 5 (relecteur indépendant) | appelants hors diff, harnais d'intégration (règle 1b), accès à une base de boîte (règle 14) | constats plus sûrs, moins de faux positifs d'homonymes |
+- **Best-effort, jamais un motif d'arrêt** : Serena absent, en timeout ou en erreur → `git grep`,
+  comme avant.
+- **Le repli se dit** : le `## Develop log` et le `## Code Review Summary` portent une ligne
+  `Serena : utilisé ({n} recherches)` ou `Serena : indisponible ({raison}), repli git grep`. Sans
+  elle, un repli silencieux rend la mesure inattribuable. Journal de chaque appel, côté poste :
+  `~/.serena/logs/{date}/mcp_*.txt`.
+- **Installation, propre au poste** : entrée `serena-apimail` du `.mcp.json` (non versionné), lancée par
+  `uvx --from git+https://github.com/oraios/serena@{commit} serena start-mcp-server --context claude-code
+  --project D:/TechWatch/HealthPlatform/Api/Mail --open-web-dashboard False` (même commande avec
+  `Client/Angular/front` pour `serena-angular`). Les dossiers `.serena/` sont exclus par le
+  `.git/info/exclude` de chaque dépôt, **jamais commités** : non ignorés, ils changeraient
+  l'empreinte de `lane_cache.py` (voie Angular comprise) et du marqueur vert. Côté
+  `client-angular`, cette ligne d'exclusion locale est la seule écriture dans son `.git` : ni
+  commit, ni branche, et l'humain ne voit pas `.serena/` dans son `git status`. Vérifié le 2026-11-30 : build
+  d'api-mail vert (48 s) avec Serena actif, sans verrou sur `obj/`.
+- **Mises à jour** :
+  - **Le code** : Serena suit les fichiers sans redémarrage. Vérifié le 2026-11-30 : un appelant
+    ajouté dans un nouveau fichier est vu (~30 s la première fois, le temps que Roslyn l'intègre),
+    puis disparaît à la suppression du fichier. Un changement de branche est le même mécanisme.
+  - **Le logiciel** : épinglé sur un commit (`@{commit}` dans `.mcp.json`, aujourd'hui
+    `46f5dca7`, version 2.1.1.dev0). Sans épingle, `uvx` suivrait la branche principale et Serena
+    changerait sans décision ni mesure. Monter de version = changer l'épingle sur les deux entrées,
+    redémarrer, refaire le contrôle Serena / grep, puis noter le nouveau commit ici.
+- **Mesure (règle d'or 5)** : avant l'essai, sur task-462 à task-501 (9 cycles complets), durée
+  de cycle médiane 2 h 50 et 15 reprises (médiane 1). On compare `report.sh --last N` et les
+  `**Reprises**` sur les tasks backend suivantes. Sans gain, Serena se retire (règle d'or 6) :
+  entrée du `.mcp.json`, dossier `.serena/` et cette section.
+
 ### Branche staging par run `/forge`
 
 Chaque run `/forge` **agrège le travail validé de toutes ses tasks sur une

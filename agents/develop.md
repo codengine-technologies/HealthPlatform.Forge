@@ -520,6 +520,14 @@ For each backend repo listed, in order :
    lessons `/sonar` learned from previous tasks. A recurring Sonar new-code
    finding on fresh code means this step was skipped.
 
+0b. **Locate before reading, with Serena** (`api-mail` : MCP `serena-apimail`,
+   CLAUDE.md « Serena »). Find the code to change with `s.lsp.find_symbol` and
+   `get_symbols_overview`, and read only the method bodies you need, not whole
+   files. Before changing a method, property or field, list its callers with
+   `s.lsp.find_referencing_symbols` : that list is the impact of the change (tests
+   to adapt, other paths that read the same thing). Serena unavailable → `git grep`,
+   never a reason to stop. Write the `Serena : …` line in the `## Develop log`.
+
 1. **Restore packages first** (especially after a DTO/interop bump) :
    ```bash
    cd {repo-path}
@@ -695,6 +703,12 @@ to apply from the first line — these are lessons `/lint-angular` and
 `/lint-mobile` learned from previous tasks (e.g. native control flow
 `@if`/`@for`, selector prefixes). A recurring lint error on fresh code
 means this step was skipped.
+
+**In `client-angular` (5b), locate before reading, with Serena** (MCP
+`serena-angular`, project `Client/Angular/front`) : same practice as Step 4,
+item 0b. The monorepo is large (~1 800 `.ts`) and `apps/weda2` consumes
+`libs/mss` : the callers of a changed service, input or model are the impact
+of the change. Serena unavailable → `git grep`.
 
 #### 5a. `client-blazor` (pushable)
 
@@ -973,7 +987,12 @@ before it reaches the PR.
 - **« Dead code » in the task file is a claim to verify, not a licence to delete**
   (task-456, 2026-11-17). Before removing a method the task calls dead, trace
   its callers through every private wrapper (`git grep` on each name in the
-  chain). Remove only what has no caller. Never widen the removal to code that
+  chain). Remove only what has no caller. In `api-mail` (MCP `serena-apimail`) and
+  `client-angular` (MCP `serena-angular`), ask Serena first
+  (`s.lsp.find_referencing_symbols`, CLAUDE.md « Serena ») : it gives the
+  exact callers, tests included, without the homonyms `git grep` returns.
+  Serena unavailable → `git grep`, never a reason to stop. Either way, write
+  the `Serena : …` line in the `## Develop log` (CLAUDE.md « Serena »). Never widen the removal to code that
   has one, nor to the data it produced (CLAUDE.md rule 7c, point 5) : that is a
   product decision, so write `questions/{task-id}.md`.
 - **Passe qualité (§Q) per eligible repo, once, before the push.** Quality

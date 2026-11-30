@@ -32,6 +32,10 @@ working-tree changes since the previous pass — and look for what the fix **bro
 callers of a changed method or field, a parser change applied to neighbouring tokens, a shared
 filter now read differently. Three of task-449's five passes found a blocker born from the
 previous fix (B3 → B4, S4 → B1, S1 → B2). Then check that each listed finding is fixed.
+In `api-mail` (MCP `serena-apimail`) and `client-angular` (MCP `serena-angular`), list those other callers with Serena (`s.lsp.find_referencing_symbols` on each
+changed method, property or field, CLAUDE.md « Serena ») rather than by `git grep` : exact
+references, tests included. Serena unavailable → `git grep`, never a reason to stop. Either way,
+write the `Serena : …` line in the `## Code Review Summary` (CLAUDE.md « Serena »).
 
 **Outcome** :
 - **APPROVED** → write `### Passage N (revue anticipée) — APPROVED` in the `## Code Review
@@ -196,7 +200,13 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
    git diff origin/develop...HEAD
    ```
 
-   Read all changed files and evaluate against these criteria :
+   Read all changed files and evaluate against these criteria. **The independent reviewer is
+   told, in its prompt, to use Serena** (CLAUDE.md « Serena » : MCP `serena-apimail` for
+   `api-mail`, `serena-angular` for `client-angular`) : for each changed method, property or
+   field, the callers outside the diff (5.1 — a caller the change breaks), the integration
+   harnesses that wire the real component (rule 1b), the paths that open a mailbox database
+   (rule 14). Serena unavailable → `git grep`. The reviewer reports `Serena : …` in its
+   findings, copied into the `## Code Review Summary`.
 
    ### 5.1 Correctness
    - Does the implementation match the US objective and Gherkin scenarios?
