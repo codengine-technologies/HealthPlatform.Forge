@@ -85,7 +85,8 @@ ligature, exactement comme la recherche le trouve : « oedeme » surligne « œd
 | /lint-angular | ok | 37 s | — | — | — | lint propre, aucune correction |
 | /lint-mobile | skipped | 0.9 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 32 min 23 s | — | — | — | e2e ×3 (31 min 15 s) |
-| **Total cycle** | | **1 h 07 min** | **2 (23 s)** | **4 (10 min 02 s)** | **0 (0.0 s)** | |
+| /review | ok | 40 s | — | — | — | — |
+| **Total cycle** | | **1 h 08 min** | **2 (23 s)** | **4 (10 min 02 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (11 s)
 
@@ -261,6 +262,18 @@ Aucun test mobile ne porte ce scénario (`mobile: non-applicable`).
   fixe la parité sur `SearchTerms.Ligatures`.
 - « ẞ » (majuscule, U+1E9E) se replie en « ß » et non en « ss » côté TypeScript ; antérieur au diff, et le
   comportement C# sur cette lettre n'a pas été exécuté.
+
+### Passage 2 (validation finale) — APPROVED
+
+- Build + tests : vert de /develop réutilisé pour api-mail (`4700eb2c`) et pour client-angular (`cff2d4a2` + arbre
+  non commité). `green.py check` : sortie 0 pour les deux, rien n'a changé depuis.
+- Diff depuis l'approbation : aucun. `/sonar` et `/lint-mobile` ont sauté, `/lint-angular` n'a rien corrigé.
+- DOD : build et tests verts ; tests unitaires vus rouges (code d'avant, puis M1 à M5) ; table recopiée, source
+  citée, identité vérifiée ; E2E-SEARCH-015 v2 au catalogue, implémenté dans `mss-e2e`, prouvé rouge (E1) et joué
+  vert par `/e2e` ; aucun journal ajouté. Le Manual Test Plan reste à jouer par l'humain (HAG).
+- Verrou e2e : `## E2E log` vert (mobile 89, angular 112, parité verte).
+- Consommateurs du contrat : api-mcp, client-mobile, client-angular — aucun impact (sortie 0).
+- Branche api-mail à jour avec `origin/develop`, sans conflit.
 
 ## Sonar log
 
@@ -445,3 +458,12 @@ Aucun test mobile ne porte ce scénario (`mobile: non-applicable`).
 - E2E-SEARCH-008 [mobile] — les critères médicaux arrivent sur le mobile avec la refonte mobile — résorbée par task-451
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/390 — label `awaiting-human-merge`
+- `client-angular` : code seul — l'humain gère commit, push TFS et ouverture de la PR. Fichiers de la task, non
+  commités sur `feature/nova-mss-weda-integration` (à commiter **avant** le merge de la PR api-mail) :
+  - `front/e2e/mss-e2e/specs/functional.e2e.ts`
+  - `front/libs/mss/src/core/utils/text-highlight.util.spec.ts`
+  - `front/libs/mss/src/core/utils/text-highlight.util.ts`
