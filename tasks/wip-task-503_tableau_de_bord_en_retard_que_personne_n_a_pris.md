@@ -211,3 +211,17 @@ Lecture du code au 2026-12-01 :
 - **Hébergement HDS** : oui — compteurs calculés dans la base de la boîte, environnement HDS existant ; aucune donnée
   de santé nouvelle.
 - **AIPD / impact RGPD** : inchangée — des nombres, aucune donnée de santé ni décision automatisée.
+
+## Branches
+- `api-mail` (pushed) : feat/task-503-tableau-de-bord-en-retard-que-personne-n — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/task-503-tableau-de-bord-en-retard-que-personne-n
+- `client-mobile` (pushed) : feat/task-503-tableau-de-bord-en-retard-que-personne-n — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/feat/task-503-tableau-de-bord-en-retard-que-personne-n
+- `client-angular` (code-only) : la forge écrit sur la branche extraite dans `Client/Angular/` — au /start : `feature/nova-mss-weda-integration` ; l'humain gère branche, commit, push, PR TFS
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-503 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 37 s | — | — | — | — |
+| **Total cycle** | | **37 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
