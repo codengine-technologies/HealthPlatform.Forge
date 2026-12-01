@@ -181,7 +181,8 @@ qu'il commande une ligne et non une tuile.
 | /start | ok | 21 s | — | — | — | — |
 | /develop | ok | 19 min 29 s | 2 (28 s) | 1 (7 min 50 s) | — | api-mail 2B/1T |
 | /review-code | ok | 10 min 28 s | — | — | — | — |
-| **Total cycle** | | **30 min 18 s** | **2 (28 s)** | **1 (7 min 50 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 12 min 00 s | 1 (56 s) | 5 (8 min 45 s) | 2 (51 s) | 1 itération(s), api-mail 1B/5T |
+| **Total cycle** | | **42 min 19 s** | **3 (1 min 24 s)** | **6 (16 min 35 s)** | **2 (51 s)** | |
 
 ## Develop log
 
@@ -357,3 +358,34 @@ Sans objet : aucun parcours médecin ne change, la DoD le dit et le diff le conf
 - Comportement réel de Flagsmith, qu'il n'a pas appelé. `/develop` en a mesuré une partie sur l'instance locale :
   le PATCH de la seule description répond 200 et ne change pas l'état du flag. La taille de page et le retrait des
   espaces ne sont pas mesurés.
+
+## Sonar log
+
+- Analyse complète d'api-mail sur `b9364c27` (SonarQube local, une itération, aucun correctif nécessaire).
+- Phase 1 (code neuf) : ✓ Quality Gate OK, new_coverage = 96,2 %.
+- Phase 1 — Issues à corriger : 0 (0 bug, 0 vulnérabilité, 0 code smell, 0 hotspot à revoir).
+- Phase 1 — Tests ajoutés : 0. Les deux fichiers de la task analysés par Sonar :
+  `FeatureFlags.Descriptions.cs` 97,0 % (60 lignes à couvrir, 0 ligne non couverte, 2 branches non couvertes : le
+  repli « flag sans description déclarée » de `Description` et de `EnvironmentConstraint`, que le test de convention
+  interdit d'atteindre) ; `FeatureFlags.cs` 100 %. Le seeder est hors analyse (`**/AppHost/**` exclu).
+- Phase 2 (dette existante) : sans objet, le projet est à 0 bug, 0 vulnérabilité, 0 code smell.
+- Build / tests : ✓ verts (Release, avec couverture) — domain 388, application 4 449, infrastructure 749, api 1 431,
+  intégration 1 415 (+17 ignorés).
+- Aucune règle corrigée à la main : `conventions/csharp.md` inchangé par cette étape.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 96,2 % | 96,2 % | 0 pt |
+| Bugs | 0 | 0 | 0 |
+| Vulnerabilities | 0 | 0 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 0 | 0 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
+| Duplication | 0,3 % | 0,3 % | 0 pt |
+| Reliability / Security / Maintainability | A/A/A | A/A/A | → |
+
+Détail du code neuf : 5 022 lignes à couvrir (+60), 86 lignes non couvertes (inchangé), 179 branches non couvertes
+(+2, celles citées plus haut).
