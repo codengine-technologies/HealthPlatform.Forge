@@ -4,11 +4,57 @@
 > **Vue produit** : [E027-anneau-de-traitement-voir-les-boucles-ou.md](E027-anneau-de-traitement-voir-les-boucles-ou.md)
 > **Conception** : [`Docs/specs/anneau-de-traitement/`](../specs/anneau-de-traitement/specification.md) (spécification,
 > maquettes variante D, revue de design — validées le 2026-11-27)
-> **Dernière mise à jour** : 2026-11-30
+> **Dernière mise à jour** : 2026-12-01
 
 ---
 
 ## Historique détaillé des changelogs
+
+### v0.6 — task-503 : tableau de bord, « en retard que personne n'a pris » ; biologie sans répétition (api-mail, client-mobile, weda2)
+
+- **État** : `done` — PRs en attente du merge humain (HAG). 0 reprise ; revue anticipée APPROVED au passage 1
+  (0 bloquant, 6 suggestions, 2 arbitrages au merge).
+- **Origine** : décision du product owner du 2026-12-01. La tuile « Non affectées » de task-499 comptait un état
+  normal et ne menait à aucun geste : elle est retirée, remplacée par une ligne d'exception.
+- **PRs** : api-mail [#388](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/388), client-mobile
+  [#142](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/142) — label `awaiting-human-merge`, api-mail
+  d'abord. client-angular en code-only sur `feature/nova-mss-weda-integration` (18 fichiers, liste TFS au task file).
+  `dtos-mss` non touché : contrat inchangé, aucune publication NuGet.
+- **api-mail** (`6bde80fc`) : `GET api/v1/dashboard/work-counters` ne rend `unassigned` que dans une boîte qui pratique
+  l'attribution — `MailboxWorkCountersService.PractisesAssignmentAsync` : au moins 2 personnes actives (registre, lu
+  d'abord), puis `IMailAssignmentRepository.AnyAssignedSinceAsync(maintenant − 30 jours)` (`AnyAsync(a => a.At >= since)`,
+  `TimeProvider`, borne incluse, UTC ; constante `AssignmentPracticeDays = 30`). Une attribution close par un traitement
+  compte, une attribution retirée n'a plus de ligne. Drapeau `dashboard_widget_unassigned` gardé (commentaires seuls).
+  Aucune migration, aucun index, aucun code d'erreur.
+- **client-mobile** (`3dfc2ff`) : `unassigned-tile/` supprimé ; `to-handle-tile` : entrée signal
+  `showUnassignedOverdue = input(true)`, `unassignedOverdue`, `openUnassignedOverdue()`, bouton
+  `dashboard-to-handle-overdue-unassigned` ; `home.page.html` lie l'entrée à
+  `isWidgetVisible('dashboard_widget_unassigned')` ; `biology-ack-pending-tile` : `dashboard-biology-critical-overdue`
+  retiré ; `_work-overdue.scss` : `text-align: start`.
+- **weda2** : `unassigned-kpi-tile/` supprimé ; `to-handle-kpi-tile` : même entrée, même `data-testid`, navigation
+  `toHandle=true&unassigned=1&overdue=1` ; `biology-ack-pending-kpi-tile` : « N critiques · N en retard », séparateur
+  `aria-hidden`, `computed` `criticalOverdue` retiré. Les modèles gardent `unassigned` et `criticalOverdue` (toujours
+  servis).
+- **Tests et preuves** : api-mail, 10 mutations (M1 à M10) toutes rouges, compilation prouvée ; intégration
+  `FolderOperationsEndToEndTests.AssignmentPractice` (boîtes 5031 à 5033 : délégataire qui s'attribue un message, trace
+  `MailAssigned` à son nom, attribution de plus de 30 jours par avance de l'horloge du test, attribution retirée) et
+  `.WorkCounters` (médecin seul durci, deux tests de task-499 adaptés). Mobile : 17 mutations de composant ; weda2 :
+  18 mutations. Suites : api-mail 388 / 4 449 / 749 / 1 419 / 1 415 (+17 ignorés) ; mobile 2 183 ; mss-lib 2 415,
+  weda2 2 684.
+- **Mesure (règle 8)** : harnais de task-499, boîte de 12 000 messages, 400 attributions. Appel entier : 162-164 ms
+  avant, 159-173 ms après ; l'écart est sous le bruit entre tirs (témoin alterné sans la lecture : 161-171 ms).
+  `AnyAssignedSinceAsync` seule : 0,7 ms médiane ; pire cas à 12 400 lignes hors fenêtre : `Seq Scan`, 0,8 ms → pas
+  d'index.
+- **e2e** : E2E-DASH-002 **v2** (mobile, angular). Joué seul par `/develop` sur les deux bancs et vu rouge par
+  mutation (ligne jamais affichée). Voies complètes : mobile 89, angular 112, 0 flaky, parité verte.
+- **Sonar** : Quality Gate OK ; 0 issue sur le nouveau code ; new_coverage 96,1 → 96,2 % ; couverture projet 97,5 %.
+- **Arbitrages au merge** : plus aucun parcours e2e ne clique « dont N en retard » (couvert par les tests de
+  composant) ; deux bords de la fenêtre de 30 jours (attributions ouvertes anciennes, attribution d'un message
+  supprimé).
+- **Limites** : la référence Stitch de l'écran `home` n'a pas pris l'édition (à mettre à jour dans l'interface
+  Stitch) ; la doc XML de `DashboardWorkCountersDto.Unassigned` (dtos-mss) décrit encore l'ancienne condition ;
+  quelques commentaires et titres de specs hors diff citent encore la tuile ; le parcours e2e ne prouve pas l'absence
+  de `unassigned` (le banc pratique déjà l'attribution), preuve portée par l'intégration.
 
 ### v0.5 — task-499 : tableau de bord, boucles en retard et non affectées (api-mail, dtos-mss, client-mobile, weda2)
 
@@ -301,17 +347,22 @@
 | `dtos-mss` `DashboardWorkCountersDto`, `WorkCounterDto`, `BiologyWorkCounterDto` | contrat des compteurs (644.0.0) | task-499 |
 | client-mobile `DashboardWorkCountersService`, `mss-unassigned-tile`, `mss-work-filter-bar` ; weda2 `DashboardWorkCountersStore`, `mss-unassigned-kpi-tile`, bandeau de filtres de `mail-list` | tuiles et listes filtrées | task-499 |
 | `Api/Mail/e2e/scenarios.yml` E2E-DASH-002 | parcours du tableau de bord en boîte partagée | task-499 |
+| `api-mail` `MailboxWorkCountersService.PractisesAssignmentAsync`, `IMailAssignmentRepository.AnyAssignedSinceAsync` | la boîte pratique-t-elle l'attribution (2 personnes actives, attribution de moins de 30 jours) | task-503 |
+| client-mobile `to-handle-tile` (`showUnassignedOverdue`, `dashboard-to-handle-overdue-unassigned`) ; weda2 `to-handle-kpi-tile` (mêmes noms) | ligne « dont N en retard que personne n'a pris » ; `mss-unassigned-tile` et `mss-unassigned-kpi-tile` supprimés | task-503 |
+| client-mobile `biology-ack-pending-tile` ; weda2 `biology-ack-pending-kpi-tile` | chaque nombre une seule fois, `dashboard-biology-critical-overdue` supprimé | task-503 |
+| `Api/Mail/e2e/scenarios.yml` E2E-DASH-002 v2 | parcours du retard que personne n'a pris | task-503 |
 
 ---
 
-## Annexe B — Inventaire fonctionnel daté (2026-11-30)
+## Annexe B — Inventaire fonctionnel daté (2026-12-01)
 
-- Tasks de l'EPIC : 5 — 4 `archived` (497, 498, 500, 501), 1 `done` (499).
+- Tasks de l'EPIC : 6 — 5 `archived` (497, 498, 499, 500, 501), 1 `done` (503).
 - Scénarios e2e de l'EPIC au catalogue : 4 ajoutés (E2E-RING-001, E2E-RING-002, E2E-RING-003, E2E-SETTINGS-005) ;
   5 montés de version (E2E-ASSIGN-001 v3, E2E-BIO-001 v3, E2E-BIO-003 v2, E2E-BIO-007 v2, E2E-DETAIL-004 v2).
 - Ajoutés ensuite : E2E-RING-005 v1 et E2E-RING-003 v2 (task-500), E2E-RING-004 v1 et E2E-SETTINGS-006 v1 (task-498),
   E2E-RING-006 v1 (task-501).
 - Ajouté par task-499 : E2E-DASH-002 v1.
+- Monté de version par task-503 : E2E-DASH-002 v2.
 
 ---
 
@@ -321,6 +372,7 @@
 |---|---|---|
 | task-497 | L'anneau dans la liste et le détail : étape d'acquittement servie sur la ligne sans requête de plus, historique daté dans le détail, évènement en direct pour tout acquittement, anneau et bloc du détail sur les deux clients, initiales dans l'anneau, « Non affecté » / « Attente patient » / « Attente confrère », boutons d'acquittement sous l'anneau (section « Traitement » du panneau latéral sur weda2), préférence anneau / icône classique | `archived` — mergée le 2026-11-27 (PRs #75, #382, #136) |
 | task-498 | Ancienneté : seuils par catégorie réglés au niveau de la boîte (changement tracé), compteur J+N / H+N calculé sur le poste, préférences d'affichage, contraste renforcé, légende ; dates servies sans fuseau lues en UTC | `archived` — mergée (PRs #76, #384, #139) |
-| task-499 | Tableau de bord : « dont N en retard » sur les tuiles existantes, tuile « Non affectées », listes filtrées servies par le serveur, règle « en retard » serveur alignée sur les postes (jeu AGE partagé), mesure sur 12 000 messages | `done` (PRs #77, #386, #141) |
+| task-499 | Tableau de bord : « dont N en retard » sur les tuiles existantes, tuile « Non affectées », listes filtrées servies par le serveur, règle « en retard » serveur alignée sur les postes (jeu AGE partagé), mesure sur 12 000 messages | `archived` — mergée (PRs #77, #386, #141) |
 | task-500 | Ligne de liste allégée : « Non affecté » et identifiant hors de la ligne (survol de l'anneau), compteur de conversation en pastille grise sur l'anneau, icône « répondu » au bord de l'anneau, 2 valeurs de biologie au plus, une seule date, moins de puces redondantes (weda2 et mobile) | `archived` — mergée le 2026-11-27 (PRs #383, #137 ; recette #138) |
 | task-501 | Correctif : « Vue email » ouvre la ligne de la conversation ; un geste de traitement vaut pour toutes les copies d'un message (Boîte de réception et Envoyés) — lecture, publication en direct et écran ; dossier hors du journal | `archived` — mergée (PRs #385, #140) |
+| task-503 | Tableau de bord : tuile « Non affectées » retirée, ligne « dont N en retard que personne n'a pris » sous « À traiter », servie seulement dans une boîte qui pratique l'attribution (2 personnes actives, attribution de moins de 30 jours) ; tuile de biologie : chaque nombre une seule fois | `done` (PRs #388, #142) |

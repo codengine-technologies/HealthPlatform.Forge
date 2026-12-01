@@ -1,11 +1,11 @@
 # E027 — Anneau de traitement : voir les boucles ouvertes
 
-> **Statut** : 🟡 En cours — 4 features livrées : 3 mergées (tasks 497, 498, 500, et le correctif task-501), la quatrième en attente de validation (task-499).
+> **Statut** : 🟡 En cours — 5 features livrées : 4 mergées (tasks 497, 498, 499, 500, et le correctif task-501), la cinquième en attente de validation (task-503).
 > **Modèle** : task-driven
-> **Version** : 0.5
+> **Version** : 0.6
 > **Auteur** : PO forge (task-497)
 > **Audience** : PO, médecins, secrétaires médicales, direction, conformité
-> **Dernière mise à jour** : 2026-11-30
+> **Dernière mise à jour** : 2026-12-01
 > **Vue ingénierie** : [E027-Changelogs.md](E027-Changelogs.md)
 
 ---
@@ -24,7 +24,7 @@
 - [8. Critères d'acceptation de l'EPIC](#8-critères-dacceptation-de-lepic)
 - [9. Hors périmètre](#9-hors-périmètre)
 - [Annexe — Sources documentaires](#annexe--sources-documentaires)
-- [État de couverture (2026-11-30)](#état-de-couverture-2026-11-30)
+- [État de couverture (2026-12-01)](#état-de-couverture-2026-12-01)
 - [Synthèse fonctionnelle des changelogs](#synthèse-fonctionnelle-des-changelogs)
 
 <!-- toc:end -->
@@ -81,7 +81,8 @@ il dessine ce que la boîte sait déjà (lu, traité, attribué, acquitté), pou
 | L'anneau dans la liste et le détail | Voir, à la place de l'initiale de l'expéditeur, un anneau qui dit l'étape atteinte par chaque message à traiter : trois étapes pour un courrier (reçu, lu, traité), quatre pour un compte rendu de biologie à acquitter (reçu, pris connaissance, suite donnée, résolu). Lire au centre les initiales de la personne à qui le message est confié, sur fond plein quand c'est soi ; lire à droite « Non affecté », « Attente patient » ou « Attente confrère ». Reconnaître la gravité à la couleur, ambre pour une anomalie, rouge pour une valeur critique. Ouvrir le message et trouver l'anneau, les étapes datées et signées, et les boutons d'acquittement rangés par étape : dans la section « Traitement » du panneau latéral sur le web, en tête du message sur le mobile. Revenir à l'icône classique si on le préfère | task-497, task-501 | ✅ Livrée et mergée |
 | Une ligne de liste allégée | Lire une ligne qui ne dit que l'utile : plus de « Non affecté » ni d'identifiant écrits, le nombre de messages d'une conversation en pastille grise sur l'anneau, la réponse envoyée en icône au bord de l'anneau, deux valeurs de biologie au plus puis « +N », une seule date, moins de puces redondantes | task-500 | ✅ Livrée et mergée |
 | Ancienneté et légende des anneaux | Voir depuis combien de temps une boucle est ouverte (« J+N », ou « H+N » pour une valeur critique) dès le premier seuil, et le compteur en fond plein avec « en retard » au dernier ; lire « Ouvert depuis N jours » dans le détail ; régler les seuils de la boîte, partagés par toutes les personnes qui y travaillent ; choisir les signes que l'on veut voir et le contraste renforcé ; ouvrir une légende qui dessine chaque état et cite les seuils en vigueur | task-498 | ✅ Livrée et mergée |
-| Tableau de bord : boucles en retard et non affectées | Lire sous les tuiles « À traiter », « Pour moi » (mobile) et « Bio à acquitter » combien de boucles sont en retard ; lire dans la tuile « Non affectées » les messages que personne n'a pris, dans une boîte partagée ; toucher un nombre pour ouvrir la liste correspondante, réduite aux boucles en retard ou non affectées, et retirer ce filtre d'un geste ; ouvrir la légende des anneaux depuis le tableau de bord | task-499 | 🟡 Livrée, en attente de validation |
+| Tableau de bord : boucles en retard | Lire sous les tuiles « À traiter », « Pour moi » (mobile) et « Bio à acquitter » combien de boucles sont en retard ; toucher un nombre pour ouvrir la liste correspondante, réduite aux boucles en retard, et retirer ce filtre d'un geste ; ouvrir la légende des anneaux depuis le tableau de bord | task-499 | ✅ Livrée et mergée |
+| Tableau de bord : le retard que personne n'a pris | Dans une équipe qui se répartit les messages, lire sous « À traiter » la ligne « dont N en retard que personne n'a pris », qui n'apparaît que lorsqu'il y en a ; la toucher pour ouvrir ces seuls messages. La tuile « Non affectées » disparaît : elle comptait tous les messages sans personne attribuée, ce qui est leur état normal. Lire la tuile de biologie à acquitter sans répétition : le nombre de valeurs critiques une seule fois, puis le nombre en retard | task-503 | 🟡 Livrée, en attente de validation |
 
 ---
 
@@ -103,11 +104,11 @@ flowchart LR
     E -.->|À traiter par…| H
     C -.->|Le temps passe| I[J+N, puis en retard]
     E -.->|Le temps passe| I
-    I -.-> J[Tableau de bord :<br/>en retard, non affectées]
+    I -.-> J[Tableau de bord :<br/>en retard, et le retard<br/>que personne n'a pris]
 ```
 
-L'anneau est livré (task-497), l'ancienneté aussi (task-498). Le tableau de bord est livré
-et attend la validation (task-499).
+L'anneau est livré (task-497), l'ancienneté aussi (task-498), et le tableau de bord dit ce qui est en retard
+(task-499). Le signal « en retard que personne n'a pris » est livré et attend la validation (task-503).
 
 ### Lire un anneau
 
@@ -215,22 +216,27 @@ traitement » des Paramètres ; sur l'application mobile, l'entrée du même nom
 
 ### Le tableau de bord : ce qui traîne, ce que personne n'a pris
 
-Les tuiles du tableau de bord disent ce qui est en retard (task-499) :
+Les tuiles du tableau de bord disent ce qui est en retard (task-499), et signalent le retard que personne n'a pris
+(task-503) :
 
 | Tuile | Ce qu'elle dit | Ce qu'elle ouvre |
 |---|---|---|
-| À traiter | Le nombre de messages à traiter de la Boîte de réception, puis « dont N en retard » | La liste « À traiter » ; depuis « dont N en retard », la même liste réduite aux boucles en retard |
+| À traiter | Le nombre de messages à traiter de la Boîte de réception, puis « dont N en retard ». Dans une équipe qui se répartit les messages : « dont N en retard que personne n'a pris » | La liste « À traiter » ; depuis « dont N en retard », la même liste réduite aux boucles en retard ; depuis « que personne n'a pris », les seuls messages en retard sans personne attribuée |
 | Pour moi (application mobile) | Les messages confiés à la personne qui regarde, puis « dont N en retard » | La liste « Pour moi », ou ses seules boucles en retard |
-| Bio à acquitter | Les comptes rendus à acquitter, les valeurs critiques mises en avant, puis « dont N en retard » | La liste des résultats à acquitter, ou ceux en retard |
-| Non affectées | Les messages à traiter que personne n'a pris, et combien sont en retard. Elle n'existe que dans une boîte d'au moins deux personnes | La liste « À traiter » réduite aux messages sans personne attribuée |
+| Bio à acquitter | Les comptes rendus à acquitter, le nombre de valeurs critiques mis en avant, puis le nombre en retard : chaque nombre une seule fois | La liste des résultats à acquitter, ou ceux en retard |
 
-« dont N en retard » n'apparaît que s'il y a au moins une boucle en retard. La liste ouverte affiche son filtre « En
-retard » ou « Non affecté » en tête ; un geste le retire et rend la liste complète. Les nombres se mettent à jour sans
+« dont N en retard » n'apparaît que s'il y a au moins une boucle en retard. La liste ouverte affiche ses filtres « En
+retard » et « Non affecté » en tête ; un geste en retire un et élargit la liste. Les nombres se mettent à jour sans
 rechargement quand une personne de la boîte traite, attribue ou acquitte un message. Une icône d'aide sur la tuile
 « À traiter » ouvre la légende des anneaux. Si les nombres ne peuvent pas être lus, la tuile le dit.
 
 « En retard » veut dire la même chose sur le tableau de bord et sur la ligne de la liste : le dernier seuil de la
 boîte est atteint.
+
+« dont N en retard que personne n'a pris » est un signal d'exception : le message a dépassé son dernier seuil et
+personne ne s'en est chargé. Il n'apparaît que dans une boîte qui pratique l'attribution, c'est-à-dire où au moins deux
+personnes travaillent et où un message a été confié à quelqu'un dans les 30 derniers jours. Un médecin seul ne le voit
+jamais, une équipe qui ne se répartit pas les messages non plus. À zéro, rien ne s'affiche (task-503).
 
 ---
 
@@ -251,8 +257,9 @@ boîte est atteint.
 | L'ancienneté part de l'ouverture de la boucle | Elle se compte en jours calendaires depuis l'arrivée du message, ou depuis « Remettre à traiter » s'il a été rouvert ; une boucle fermée ou hors suivi n'en affiche jamais | ✅ Implémenté (task-498) |
 | Les signes affichés sont un choix personnel | Chaque personne masque ou montre affectation, attente, gravité, ancienneté et animations, et choisit le contraste renforcé, sans effet pour ses collègues. Une anomalie à acquitter garde toujours son badge ⚠ | ✅ Implémenté (task-498) |
 | Un message en plusieurs copies a un seul état | Traiter, remettre à traiter ou lire un message vaut pour toutes ses copies (Boîte de réception et Envoyés) ; chaque ligne affichée suit le geste, en direct pour toute la boîte, et le geste reste tracé une seule fois au nom de son auteur | ✅ Implémenté (task-501) |
-| « En retard » veut dire la même chose partout | Le tableau de bord et la liste comptent les mêmes boucles en retard, selon les seuils de la boîte : dernier seuil atteint, en jours calendaires (en heures pour une valeur critique), depuis l'arrivée ou depuis « Remettre à traiter » | 🟡 Implémenté, en attente de validation (task-499) |
-| « Non affectées » n'existe qu'à plusieurs | La tuile « Non affectées » n'apparaît que dans une boîte d'au moins deux personnes actives, comme le signe « Non affecté » de l'anneau | 🟡 Implémenté, en attente de validation (task-499) |
+| « En retard » veut dire la même chose partout | Le tableau de bord et la liste comptent les mêmes boucles en retard, selon les seuils de la boîte : dernier seuil atteint, en jours calendaires (en heures pour une valeur critique), depuis l'arrivée ou depuis « Remettre à traiter » | ✅ Implémenté (task-499) |
+| Le retard que personne n'a pris ne se signale qu'à une équipe qui se répartit le travail | La ligne « dont N en retard que personne n'a pris » n'apparaît que dans une boîte d'au moins deux personnes actives où un message a été confié à quelqu'un dans les 30 derniers jours, et seulement s'il y a au moins un tel message. Ailleurs, un message sans personne attribuée est l'état normal, pas une exception | 🟡 Implémenté, en attente de validation (task-503) |
+| Un nombre ne s'écrit qu'une fois | La tuile de biologie à acquitter affiche le nombre de valeurs critiques une seule fois, puis le nombre en retard : une valeur critique demande un geste immédiat, en retard ou non | 🟡 Implémenté, en attente de validation (task-503) |
 
 ---
 
@@ -290,7 +297,8 @@ boîte est atteint.
 - [x] Le praticien voit depuis combien de temps chaque boucle est ouverte, et lesquelles sont en retard (task-498 :
       livrée, vérifiée automatiquement sur les deux applications et validée).
 - [ ] Le tableau de bord dit ce qui est en retard et ce que personne n'a pris, et y mène d'un geste (task-499 :
-      livrée, vérifiée automatiquement sur les deux applications, en attente de validation).
+      livrée et validée ; task-503 : livrée, vérifiée automatiquement sur les deux applications, en attente de
+      validation).
 
 ---
 
@@ -302,7 +310,10 @@ boîte est atteint.
 - **Des règles propres à chaque personne** pour décider qu'un message n'attend rien : la règle de la boîte (« Pour
   info », accusés, rapports, messages antérieurs au suivi) s'applique à tous.
 - **Une tuile unique « Boucles ouvertes »** au tableau de bord : elle doublerait « À traiter », « Pour moi » et « Bio à
-  acquitter ». Les tuiles existantes s'enrichissent, et une tuile « Non affectées » s'ajoute (task-499).
+  acquitter ». Les tuiles existantes s'enrichissent (task-499). La tuile « Non affectées », d'abord ajoutée, est
+  remplacée par la ligne « dont N en retard que personne n'a pris » (task-503).
+- **Une vue d'équipe « qui a quoi »**, par personne : à décider plus tard, quand l'usage réel des attributions sera
+  mesuré.
 - **Les codes visuels écartés par la revue de design** : pointe et sens de rotation, balle, cernes d'ancienneté.
 - **L'application Blazor** : les fonctions de suivi du travail n'y existent pas.
 
@@ -321,16 +332,17 @@ boîte est atteint.
 
 ---
 
-## État de couverture (2026-11-30)
+## État de couverture (2026-12-01)
 
 | Feature | Statut | Couverture | Tasks contributives |
 |---|---|---|---|
 | L'anneau dans la liste et le détail | ✅ Livrée et mergée | 100 % sur l'application web et l'application mobile | task-497, task-501 |
 | Une ligne de liste allégée | ✅ Livrée et mergée | 100 % sur l'application web et l'application mobile | task-500 |
 | Ancienneté et légende des anneaux | ✅ Livrée et mergée | 100 % sur l'application web et l'application mobile | task-498 |
-| Tableau de bord : boucles en retard et non affectées | 🟡 Livrée, en attente de validation | 100 % sur l'application web et l'application mobile (tuile « Pour moi » sur le mobile seulement) | task-499 |
+| Tableau de bord : boucles en retard | ✅ Livrée et mergée | 100 % sur l'application web et l'application mobile (tuile « Pour moi » sur le mobile seulement) | task-499 |
+| Tableau de bord : le retard que personne n'a pris | 🟡 Livrée, en attente de validation | 100 % sur l'application web et l'application mobile | task-503 |
 
-**Couverture EPIC consolidée : 4 features livrées sur 4**, dont 3 mergées et 1 en attente de la validation humaine.
+**Couverture EPIC consolidée : 5 features livrées sur 5**, dont 4 mergées et 1 en attente de la validation humaine.
 
 ---
 
@@ -369,6 +381,11 @@ boîte est atteint.
   retard ou non affectées, avec un filtre visible que l'on retire d'un geste ; la légende des anneaux s'ouvre depuis la
   tuile « À traiter ». Les nombres suivent en direct les gestes de toute la boîte. Sur l'application web et sur
   l'application mobile (task-499).
+- **v0.6 — Le tableau de bord ne signale que l'exception.** La tuile « Non affectées » disparaît : elle comptait un
+  état normal, puisque tout message arrive sans personne attribuée. À sa place, la tuile « À traiter » porte « dont N
+  en retard que personne n'a pris », seulement dans une équipe qui se répartit les messages, et seulement quand il y
+  en a. Un geste ouvre ces seuls messages. La tuile de biologie à acquitter n'écrit plus deux fois le nombre de
+  valeurs critiques. Sur l'application web et sur l'application mobile (task-503).
 
 ### Conformité réglementaire
 
@@ -384,6 +401,8 @@ boîte est atteint.
 - **v0.5 — Lire des compteurs n'est pas un acte.** Les tuiles ne montrent que des nombres ; ouvrir un message depuis
   une liste filtrée est tracé comme avant, au nom de la personne réelle. Quand un délégataire traite un message en
   retard, les compteurs du titulaire baissent et la trace porte le délégataire (task-499).
+- **v0.6 — Toujours aucun acte nouveau.** Le signal se déduit des attributions déjà tracées. Quand un délégataire se
+  confie un message, la trace porte son nom, et le titulaire voit apparaître le signal (task-503).
 
 ### Sécurité
 
@@ -395,6 +414,8 @@ boîte est atteint.
   patient n'écrit pas ce nom dans les journaux du serveur (task-501).
 - **v0.5 — Des nombres, et seulement pour qui a l'accès.** Les compteurs ne portent aucune donnée de santé, et ne sont
   rendus qu'aux personnes dont l'accès à la boîte est ouvert par l'opérateur (task-499).
+- **v0.6 — Rien de plus n'est exposé.** Le signal est un nombre, rendu aux mêmes personnes que les autres compteurs
+  (task-503).
 
 ### Technique / observabilité (sans impact utilisateur direct)
 
@@ -416,6 +437,9 @@ boîte est atteint.
   et la liste des dossiers est devenue plus rapide au passage. La règle « en retard » du serveur et celle des postes
   jouent un même jeu de cas, versionné dans la spécification. Un nouveau parcours automatique vérifie, en boîte
   partagée, « dont N en retard », « Non affectées » et la liste filtrée sur les deux applications (task-499).
+- **v0.6 — Un tableau de bord aussi rapide.** Savoir si une équipe se répartit les messages coûte moins d'un
+  millième de seconde, mesuré sur une boîte de 12 000 messages. Le parcours automatique du tableau de bord vérifie
+  désormais le nouveau signal et la liste qu'il ouvre, sur les deux applications (task-503).
 
 ---
 

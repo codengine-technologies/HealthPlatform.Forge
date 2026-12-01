@@ -231,7 +231,8 @@ Lecture du code au 2026-12-01 :
 | /lint-mobile | ok | 26 s | — | — | — | 0 erreur |
 | /e2e | ok | 32 min 48 s | — | — | — | e2e ×3 (31 min 27 s), vert (mobile 89, angular 112, 0 flaky) |
 | /review | ok | 1 min 06 s | — | — | — | APPROVED, PRs api-mail#388, client-mobile#142 |
-| **Total cycle** | | **2 h 16 min** | **63 (5 min 08 s)** | **134 (52 min 40 s)** | **2 (50 s)** | |
+| /tech-writer | ok | 16 min 26 s | — | — | — | E027 v0.6 |
+| **Total cycle** | | **2 h 32 min** | **63 (5 min 08 s)** | **134 (52 min 40 s)** | **2 (50 s)** | |
 
 Autres commandes mesurées : lint ×10 (1 min 57 s)
 
