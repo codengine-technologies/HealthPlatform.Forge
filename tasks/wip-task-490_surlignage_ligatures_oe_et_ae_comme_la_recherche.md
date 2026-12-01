@@ -82,7 +82,10 @@ ligature, exactement comme la recherche le trouve : « oedeme » surligne « œd
 | /develop | ok | 26 min 38 s | 2 (23 s) | 4 (10 min 02 s) | — | client-angular 1B/3T, api-mail 1B/1T |
 | /review-code | ok | 7 min 34 s | — | — | — | — |
 | /sonar | skipped | 1.0 s | — | — | — | aucun fichier analysé par Sonar |
-| **Total cycle** | | **34 min 36 s** | **2 (23 s)** | **4 (10 min 02 s)** | **0 (0.0 s)** | |
+| /lint-angular | ok | 37 s | — | — | — | lint propre, aucune correction |
+| **Total cycle** | | **35 min 13 s** | **2 (23 s)** | **4 (10 min 02 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×1 (11 s)
 
 ## Develop log
 
@@ -263,3 +266,15 @@ Aucun test mobile ne porte ce scénario (`mobile: non-applicable`).
   `e2e/scenarios.yml` (catalogue des scénarios e2e) : aucun fichier C# (`git diff --name-only origin/develop...HEAD
   -- '*.cs'` ne rend rien). Une analyse complète n'aurait rien mesuré (décision humaine du 2026-11-19, task-485).
 - Pas de table de KPIs : aucune analyse jouée. Le vert d'api-mail marqué par `/develop` (`4700eb2c`) reste valable.
+
+## Lint log
+
+- Branche extraite : `feature/nova-mss-weda-integration` ; arbre non commité (les trois fichiers de la task, plus
+  les 18 fichiers de task-503).
+- Lint du projet touché (`nx run-many -t lint --projects=mss-lib`) : 0 erreur, 49 avertissements, aucun dans
+  `text-highlight.util.ts`.
+- ESLint sur les fichiers de la task : `text-highlight.util.ts` 0 erreur, 0 avertissement ; `functional.e2e.ts`
+  0 erreur, 5 avertissements (lignes 501, 814, 842, 4737, 4748), tous hors des lignes de la task (1367 à 1453) ;
+  `text-highlight.util.spec.ts` ignoré par ESLint (les specs le sont), contrôlé par Prettier à `/develop`.
+- **Lint propre sur le code de la task : aucune correction, aucune itération.** L'arbre n'a pas changé : le vert
+  marqué par `/develop` reste valable. `conventions/angular.md` inchangé (aucune règle corrigée à la main).
