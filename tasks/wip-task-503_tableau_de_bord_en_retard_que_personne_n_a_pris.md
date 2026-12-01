@@ -225,7 +225,8 @@ Lecture du code au 2026-12-01 :
 |---|---|---|---|---|---|---|
 | /start | ok | 37 s | — | — | — | — |
 | /develop | ok | 1 h 16 min | 62 (4 min 16 s) | 129 (43 min 23 s) | — | api-mail 57B/66T, client-angular 4B/48T, client-mobile 1B/15T, api-mail 6bde80fc, client-mobile 3dfc2ff, client-angular code seul ; E2E-DASH-002 v2 joué seul et vu rouge |
-| **Total cycle** | | **1 h 17 min** | **62 (4 min 16 s)** | **129 (43 min 23 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 10 min 36 s | — | — | — | passage 1 APPROVED |
+| **Total cycle** | | **1 h 28 min** | **62 (4 min 16 s)** | **129 (43 min 23 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×8 (1 min 06 s)
 
@@ -852,3 +853,72 @@ ni mémoire, ni « onboarding ».
 7. **Commandes hors harnais** : les deux témoins négatifs (`tsc`, `ngc`) et les `prettier --check` n'ont pas de mesure.
 
 - Next step : `/review task-503 --code`
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+Relecteur indépendant (sous-agent à qui le code a été remis, sans le journal de développement), sur les trois
+diffs. Ni build ni test dans cette étape. **0 bloquant, 6 suggestions.**
+
+- **approved at** : api-mail `6bde80fc` ; client-mobile `3dfc2ff` ; client-angular : arbre non commité sur
+  `cff2d4a2` (18 fichiers, vert marqué par `/develop`).
+- Serena : utilisé (13 recherches : 9 sur `serena-apimail`, 4 sur `serena-angular`, en lecture seule) ; pas de
+  serveur Serena pour client-mobile, `grep`.
+- Impact de contrat (`python Tools/contracts/contract_impact.py check`, sortie 0) :
+  - `api-mcp        : aucun impact`
+  - `client-mobile  : aucun impact`
+  - `client-angular : aucun impact`
+- Scénario de la DoD : E2E-DASH-002 est en `version: 2` dans le diff du catalogue (`Api/Mail/e2e/scenarios.yml`), et
+  les deux clients déclarent `scenario('E2E-DASH-002', 2)`.
+
+#### Verrou de la règle 1b — comportement → test d'intégration → preuve rouge
+
+Un seul endpoint voit sa réponse changer : `GET api/v1/dashboard/work-counters`. Tests dans
+`FolderOperationsEndToEndTests.AssignmentPractice.cs` et `.WorkCounters.cs` (vraie pile HTTP, PostgreSQL du fixture,
+vrai client du registre). Preuves consignées au `## Develop log` (journal de l'agent api-mail, mutations M1 à M10,
+compilation prouvée).
+
+| Comportement | Test | Preuve rouge |
+|---|---|---|
+| `unassigned` absent tant que personne n'a rien attribué, servi à (2, 1) après l'attribution de la délégataire | `OnceTheDelegateAssignsALetterToHerself_TheHolderReadsTheOverdueNobodyTook_AndTheJournalNamesTheDelegate` | rouge avant le code ; M1, M6 |
+| La trace `MailAssigned` porte la délégataire (règle 14) | même test | M9, M10 |
+| Attribution de plus de 30 jours : absent ; à 30 jours exactement : servi | `AnAssignmentOlderThanThirtyDays_NoLongerMakesAMailboxThatAssigns_AndTheRestIsServed` | rouge avant le code ; M1, M3, M4, M7 |
+| Attribution retirée : absent, le reste rendu | `ARemovedAssignment_NoLongerMakesAMailboxThatAssigns_AndTheRestIsServed` | rouge avant le code ; M1 |
+| Boîte à une personne qui s'attribue un message : absent ; registre injoignable : absent | `Unassigned_IsAbsentForASinglePersonMailbox_EvenWhenSheAssignsToHerself_AndWhenTheRegistryIsUnreachable` | M2, M5 |
+| Une attribution close par un traitement compte encore | `AMessageWithoutMessageId_…`, `AMailboxWithoutAnyOpenLoop_ServesEveryTileAtZero` | M8 |
+| Liste `to-handle/page?overdue=true&unassigned=true` = `unassigned.overdue` | `TheOverdueAndUnassignedLists_ServePageByPage_ExactlyWhatTheTilesCount` (task-499, code de la liste inchangé) | preuves de task-499 (I5, I6, I11, I15) |
+
+Parcours médecin : E2E-DASH-002 v2 joué seul sur les deux clients et vu rouge par mutation (`## Develop log`).
+
+#### Détail par dépôt
+
+- **api-mail** — ✅ règle au bon endroit (`MailboxWorkCountersService.PractisesAssignmentAsync`), registre d'abord,
+  borne incluse prouvée sur le vrai SQL, `TimeProvider` déjà enregistré en production, aucune autre écriture
+  d'attribution, aucune migration.
+- **client-mobile** — ✅ ligne en `computed` qui couvre l'absence du champ, le `null`, le zéro et le drapeau ; tuile
+  retirée sans référence morte ; biologie « critiques » une seule fois.
+- **client-angular** — ✅ même logique et mêmes `data-testid` ; drapeau testé jusqu'à la ligne rendue ; biologie
+  « 10 critiques · 31 en retard ».
+
+#### Suggestions (non bloquantes)
+
+- **S2** — le parcours mobile n'affirme pas « augmenté de un » mais « égal à la longueur de la liste filtrée » ;
+  conforme à l'attendu du catalogue, pas à la lettre de la DoD. weda2 mesure le +1.
+- **S3** — dans les deux parcours e2e, le retrait de l'attribution du `finally` avale toute erreur. Un retrait en
+  échec laisserait la boîte du banc pratiquer l'attribution 30 jours, sans trace.
+- **S5** — pas d'index sur `MailAssignments.At` : rien à faire maintenant (0,8 ms à 12 400 lignes), à surveiller sur
+  la mesure.
+- **S6** — mentions périmées de la tuile dans des fichiers hors diff : en-tête de `dashboard-work-counters.store.ts`,
+  `e2e-backend.ts:734` et deux titres de specs (weda2) ; deux commentaires de tests d'api-mail ; doc XML de
+  `DashboardWorkCountersDto.Unassigned` (dtos-mss, hors périmètre).
+
+#### Arbitrage humain
+
+- **A1 (ex-S1)** — plus aucun parcours e2e ne **clique** « dont N en retard » : la version 1 d'E2E-DASH-002 le
+  faisait, la version 2 touche la nouvelle ligne et ne fait que lire le texte de l'ancienne. Le clic reste couvert
+  par les tests de composant des deux clients. Recommandation de la forge : accepter pour cette task ; si le clic
+  doit rester prouvé de bout en bout, l'ajouter au scénario par une version 3 du catalogue.
+- **A2 (ex-S4)** — deux bords de la règle 2, conformes à sa lettre : une boîte dont toutes les attributions
+  ouvertes ont plus de 30 jours perd la ligne alors que « Pour moi » les compte encore ; l'attribution d'un message
+  supprimé depuis compte encore 30 jours. Recommandation : laisser en l'état, à revoir avec la mesure d'usage.

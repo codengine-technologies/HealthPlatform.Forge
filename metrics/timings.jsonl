@@ -12181,3 +12181,5 @@
 {"ts":"2026-12-01T12:20:31+01:00","run_id":"-","type":"cmd","task":"task-503","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npx nx test weda2","duration_ms":20287,"exit_code":0}
 {"ts":"2026-12-01T12:21:08+01:00","run_id":"-","type":"cmd","task":"task-503","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npx nx test weda2 --output-style=static --skip-nx-cache","duration_ms":19414,"exit_code":0}
 {"ts":"2026-12-01T12:37:46+01:00","run_id":"-","type":"step","task":"task-503","step":"develop","status":"ok","note":"api-mail 6bde80fc, client-mobile 3dfc2ff, client-angular code seul ; E2E-DASH-002 v2 joué seul et vu rouge","iterations":null,"duration_ms":4616592}
+{"ts":"2026-12-01T12:38:01+01:00","run_id":"-","type":"step_start","task":"task-503","step":"review-code"}
+{"ts":"2026-12-01T12:48:38+01:00","run_id":"-","type":"step","task":"task-503","step":"review-code","status":"ok","note":"passage 1 APPROVED","iterations":null,"duration_ms":636735}
