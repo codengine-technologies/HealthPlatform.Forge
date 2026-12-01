@@ -257,6 +257,15 @@ Paris, construites avec le constructeur local sur les postes ; seuils par défau
 - Elle recoupe les tuiles « À traiter », « Pour moi » et « Bio à acquitter ». Alternative : ne pas la créer, ajouter
   « dont N en retard » à ces trois tuiles, et créer la seule tuile « Non affectées » (décision 7).
 
+> **Décision du product owner du 2026-12-01 (task-503).** La tuile « Non affectées » est **retirée** : elle comptait
+> un état normal (tout message arrive sans attribution) et ne menait à aucun geste. Elle est remplacée par une ligne
+> d'exception sous « À traiter » : « dont N en retard que personne n'a pris ».
+> - La ligne ne s'affiche que si N est supérieur à zéro, dans une boîte qui **pratique l'attribution** : au moins deux
+>   personnes actives, et une attribution posée dans les 30 derniers jours.
+> - Un clic ouvre « À traiter » réduite aux messages en retard et sans attribution.
+> - Tuile de biologie à acquitter : chaque nombre figure une seule fois. Le nombre de critiques en retard n'est plus
+>   affiché.
+
 **Préférences**
 - Par personne : anneau ou icône classique ; éléments affichés (affectation, attente d'un tiers, gravité,
   ancienneté, animations) ; contraste renforcé. Le contraste par défaut est déjà conforme.
@@ -329,7 +338,7 @@ retard d'une étape jusqu'au rechargement.
 | 4 | Réouverture | Règle existante : toute personne active de la boîte, tracé |
 | 5 | Seuils | Par catégorie, réglés au niveau de la boîte ; valeurs du § 6 |
 | 6 | Segments du courrier | Trois. « Affecté » dit qui, pas où l'on en est ; « répondu » est un geste qui ferme |
-| 7 | Périmètre du tableau de bord | La boîte, plus « Pour moi ». Choisir entre une tuile « Boucles ouvertes » et l'enrichissement des trois tuiles existantes, plus « Non affectées ». La revue préfère l'enrichissement |
+| 7 | Périmètre du tableau de bord | La boîte, plus « Pour moi ». Choisir entre une tuile « Boucles ouvertes » et l'enrichissement des trois tuiles existantes, plus « Non affectées ». La revue préfère l'enrichissement. **Revu le 2026-12-01 (task-503)** : la tuile « Non affectées » est retirée, remplacée par la ligne « dont N en retard que personne n'a pris » sous « À traiter » (§ 10) |
 | 8 | Niveaux de réglage | Personne : affichage. Boîte : seuils. Aucun niveau « établissement » n'existe dans le produit |
 | 9 | Messages envoyés | À arbitrer : task-462 a été annulée. Proposition : un lot séparé, limité à l'état d'acheminement (distribué, lu, non distribué), sans attente de réponse |
 | 10 | Archivé non traité | Règle existante : ranger traite, sauf la biologie à acquitter, qui reste une boucle ouverte |
