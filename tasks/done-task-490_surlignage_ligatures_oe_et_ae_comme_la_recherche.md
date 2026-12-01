@@ -86,7 +86,8 @@ ligature, exactement comme la recherche le trouve : « oedeme » surligne « œd
 | /lint-mobile | skipped | 0.9 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 32 min 23 s | — | — | — | e2e ×3 (31 min 15 s) |
 | /review | ok | 40 s | — | — | — | — |
-| **Total cycle** | | **1 h 08 min** | **2 (23 s)** | **4 (10 min 02 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 59 s | — | — | — | — |
+| **Total cycle** | | **1 h 09 min** | **2 (23 s)** | **4 (10 min 02 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (11 s)
 

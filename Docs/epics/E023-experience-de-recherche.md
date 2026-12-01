@@ -70,8 +70,8 @@ le même modèle. Le modèle retenu le 2026-11-10 avec l'humain s'inspire de la 
 | Lire un résultat | Voir l'extrait surligné de chaque résultat et ouvrir le patient trouvé en tête | task-446 | ✅ Livrée dans weda2 |
 | Actions groupées | Sélectionner tous les résultats, même ceux pas encore affichés, et leur appliquer une action | task-448 | ✅ Livrée |
 | Suggestions pendant la frappe | Recevoir des propositions par catégories (patients, messages) dès les premières lettres | task-449 | ⛔ Abandonnée le 2026-11-12 (non livrée) |
-| Surligner ce qui a été cherché | En ouvrant un message depuis une recherche, voir surlignés seulement les mots que la recherche a cherchés, et la phrase entière d'un bloc (« Clinique du Belvédère ») ; plus aucun « du » surligné partout | task-485 | 🟢 Livrée dans weda2 — en attente de validation |
-| Surlignage des ligatures | « oedeme » surligne « œdème », comme la recherche le trouve | task-490 | ⏳ À faire |
+| Surligner ce qui a été cherché | En ouvrant un message depuis une recherche, voir surlignés seulement les mots que la recherche a cherchés, et la phrase entière d'un bloc (« Clinique du Belvédère ») ; plus aucun « du » surligné partout | task-485 | ✅ Livrée dans weda2 |
+| Surlignage des ligatures | Un mot cherché est surligné qu'il soit écrit avec ou sans ligature : « oedeme » surligne « œdème », « cœur » surligne « coeur » | task-490 | 🟢 Livrée dans weda2 — en attente de validation |
 
 > Le bilan d'avancement par feature (statut, couverture, tasks contributives) est consigné en fin de document, dans la
 > section *État de couverture*.
@@ -133,6 +133,8 @@ la rend telle quelle, à la même position.
   montrés, par leurs traits d'identification, jamais par leur INS (task-446).
 - **Le surlignage ne réinterprète jamais un contenu reçu** : un extrait, un objet ou un corps de message s'affichent
   comme du texte, et un message ouvert pendant une recherche garde sa mise en forme (task-446).
+- **Ce que la recherche trouve, le détail le surligne** : mêmes mots ignorés, même seuil de 3 lettres, mêmes
+  ligatures écrites en toutes lettres (« œ » vaut « oe », « æ » vaut « ae ») (task-490).
 - **Le seuil de similarité n'est plus un réglage personnel** : le serveur applique le même pour tous (task-445).
 - **Chaque recherche lancée est tracée au nom de la personne qui l'a faite**, comme tout acte sur la boîte. Cocher un
   critère sans lancer n'est pas un acte.
@@ -168,7 +170,7 @@ la rend telle quelle, à la même position.
 
 ---
 
-## État de couverture (2026-11-19)
+## État de couverture (2026-12-01)
 
 | Feature | Statut | Couverture | Tasks contributives |
 |---|---|---|---|
@@ -179,11 +181,11 @@ la rend telle quelle, à la même position.
 | Lire un résultat | ✅ Livrée dans weda2 | 100 % | task-446 |
 | Actions groupées | ✅ Livrée | 100 % | task-448 |
 | Suggestions pendant la frappe | ⛔ Abandonnée le 2026-11-12 | — | task-449 |
-| Surligner ce qui a été cherché | 🟢 Livrée dans weda2 — en attente de validation | 100 % livré | task-485 |
-| Surlignage des ligatures | ⏳ À faire | 0 % | task-490 |
+| Surligner ce qui a été cherché | ✅ Livrée dans weda2 | 100 % | task-485 |
+| Surlignage des ligatures | 🟢 Livrée dans weda2 — en attente de validation | 100 % livré | task-490 |
 
-**Couverture EPIC consolidée** : 6 features livrées et validées, 1 livrée en attente de validation (task-485), 1 au
-backlog (task-490). « Suggestions pendant la frappe » est abandonnée sur décision humaine du 2026-11-12 : PRs api-mail
+**Couverture EPIC consolidée** : 7 features livrées et validées, 1 livrée en attente de validation (task-490),
+aucune au backlog. « Suggestions pendant la frappe » est abandonnée sur décision humaine du 2026-11-12 : PRs api-mail
 #367 et dtos-mss #65 fermées sans merge.
 
 ---
@@ -223,6 +225,9 @@ backlog (task-490). « Suggestions pendant la frappe » est abandonnée sur déc
   a réellement cherchés (3 lettres au moins, sans les petits mots comme « du », « de », « la ») et la phrase entière
   d'un bloc quand elle y est : « Clinique du Belvédère » ressort, au lieu de tous les « du » du compte rendu, y
   compris dans « produits » ou « durant » (task-485).
+- v0.9 — Dans le détail d'un message ouvert depuis une recherche, un mot est surligné qu'il soit écrit avec ou sans
+  ligature, comme la recherche le trouve : « oedeme » surligne « œdème » et « Œdème », « cœur » surligne « coeur ».
+  La ligature est surlignée en entier (task-490).
 
 **Conformité réglementaire**
 - Chaque recherche lancée reste tracée au nom de son auteur ; la trace ne porte ni le texte cherché, ni l'identité du
@@ -251,6 +256,8 @@ backlog (task-490). « Suggestions pendant la frappe » est abandonnée sur déc
 - v0.8 — Le surlignage du détail suit les règles de la recherche (même liste de mots ignorés, mêmes seuils) : ce qui
   est surligné d'un bloc est ce que la recherche classe en tête. Un parcours automatique le vérifie dans weda2
   (task-485).
+- v0.9 — Le même parcours automatique vérifie en plus qu'une recherche tapée sans ligature surligne le mot écrit
+  avec (task-490).
 
 ---
 

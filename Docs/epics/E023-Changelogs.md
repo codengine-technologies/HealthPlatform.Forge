@@ -319,6 +319,29 @@
 - **Leçons** : Vitest de weda2 rouge en bloc lancé depuis Git Bash, vert via PowerShell (mémoire) ;
   `conventions/e2e.md` : `attendre-le-rendu-apres-la-reponse`, `relais-non-demarre-build-concurrent`, trou du filet.
 
+### v0.9 — task-490 : surlignage, ligatures œ et æ comme la recherche (weda2, api-mail)
+
+- **PR** : api-mail [#390](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/390) (catalogue e2e
+  seul), label `awaiting-human-merge`. weda2 : code-only, trois fichiers non commités sur
+  `feature/nova-mss-weda-integration`, à commiter sur TFS **avant** le merge de la PR api-mail.
+- **weda2 — `core/utils/text-highlight.util.ts`** : table `SEARCH_LIGATURES`, recopiée de `SearchTerms.Ligatures`
+  (identité vérifiée par script : 11 lettres, même ordre — œ Œ æ Æ ß ø Ø ł Ł đ Đ). `foldChar` décompose (`NFD`), puis
+  écrit chaque lettre de la table en toutes lettres, comme `SearchTerms.Normalize`. `foldText` tenait déjà la position
+  d'origine de chaque lettre repliée : la ligature se surligne en entier. Objet, corps texte, corps HTML et document
+  médical passent par ce repliement ; les extraits de la liste (positions du serveur) ne changent pas.
+- **api-mail** : aucun fichier C#. `e2e/scenarios.yml` : `E2E-SEARCH-015` en version 2.
+- **Preuves** : 19 tests ajoutés à l'utilitaire (43 au total), rouges sur le code d'avant ; 5 mutations tuées (lettre
+  retirée de la table ×2, table faussée, table lue avant la décomposition, fin de plage calculée sur le texte replié).
+  Suite mss-lib 2 434/2 434, weda2 2 684/2 684, `nx build weda2` OK ; api-mail : suite complète verte, totaux inchangés.
+- **E2E** : `E2E-SEARCH-015` v2 (angular requis, mobile non-applicable) : rouge par mutation sur l'assertion visée,
+  vert sur le code restauré. Voies complètes : mobile 89 verts, angular 112 verts, 0 flaky, parité verte.
+- **Sonar** : sauté (catalogue YAML seul, aucun fichier analysé).
+- **Revue** : APPROVED au premier passage (relecteur indépendant), 0 bloquant ; suggestions laissées au merge : coût
+  du repliement par caractère (88 ms pour 200 000 caractères, contre 11,6 ms), JSDoc de `searchTermsOf` et
+  `isIgnoredWord` à mettre à jour, aucune garde contre la dérive de la table (trois copies).
+- **Leçons** : Vitest de weda2 tombe en bloc depuis Git Bash quand le répertoire courant est en `d:` minuscule ;
+  lancé depuis `/D/…`, il passe (mémoire). `lane_cache.py` mesure déjà sa voie : pas de `measure.sh` autour (mémoire).
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -334,10 +357,10 @@
 | `Dtos/SearchMatchLocation.cs`, `Dtos/SearchHighlightDto.cs`, `Dtos/SearchFoundPatientDto.cs` | Contrat de la réponse enrichie (task-444) |
 | `Client/Angular/front/libs/mss/src/features/mail/services/mail-search-{session,tags}.ts` | Mode « Résultats de recherche » : session, étiquettes (task-445) |
 | `Client/Angular/front/libs/mss/src/features/mail/components/mail-search-results/` | Espace des résultats : étiquettes, affinage, parties, « Voir plus » (task-445) |
-| `Client/Angular/front/libs/mss/src/core/utils/text-highlight.util.ts` | Surlignage par positions, test de forme partagé avec le cadre (task-446) ; mots cherchés seulement, mots vides recopiés du serveur, bloc d'une phrase (task-485) |
+| `Client/Angular/front/libs/mss/src/core/utils/text-highlight.util.ts` | Surlignage par positions, test de forme partagé avec le cadre (task-446) ; mots cherchés seulement, mots vides recopiés du serveur, bloc d'une phrase (task-485) ; ligatures repliées comme la recherche (task-490) |
 | `Api/Mail/src/Application/Services/Implementation/BulkMailActionService.cs`, `Api/Mail/src/Api/Controllers/V1/BulkMailActionsController.cs` | Actions groupées (task-448) |
 | `Client/Angular/front/libs/mss/src/features/mail/services/mail-search-bulk.service.ts`, `components/mail-search-bulk/` | Tous les résultats et actions groupées dans weda2 (task-448) |
-| `Api/Mail/e2e/scenarios.yml` | Catalogue des parcours : `E2E-SEARCH-001` v2, `004` à `010`, `012`, `015` v1 |
+| `Api/Mail/e2e/scenarios.yml` | Catalogue des parcours : `E2E-SEARCH-001` v2, `004` à `010`, `012`, `015` v2 |
 
 ---
 
@@ -360,5 +383,5 @@
 | task-448 | archived (PRs dtos-mss #62, api-mail #363 mergées ; weda2 à pousser sur TFS) | Sélectionner tous les résultats et actions groupées ; `E2E-SEARCH-012` v1 ; « non lu » tracé |
 | task-449 | abandonnée le 2026-11-12 (PRs dtos-mss #65, api-mail #367 fermées sans merge ; rien de livré) | Suggestions pendant la frappe, préfixes `de :` / `à :` / `objet :`, recherche exacte entre guillemets ; `E2E-SEARCH-013`, `014` v1 |
 | task-452 | supprimée (2026-11-11) | Mesure anonyme de l'expérience : reportée par l'humain |
-| task-485 | done (PR api-mail #376 ; weda2 à pousser sur TFS) | Surlignage du détail : mots cherchés seulement, phrase d'un bloc ; `E2E-SEARCH-015` v1 |
-| task-490 | todo | Surlignage des ligatures (« oedeme » → « œdème ») ; `E2E-SEARCH-015` v2 |
+| task-485 | archived (PR api-mail #376 mergée ; weda2 à pousser sur TFS) | Surlignage du détail : mots cherchés seulement, phrase d'un bloc ; `E2E-SEARCH-015` v1 |
+| task-490 | done (PR api-mail #390 ; weda2 à pousser sur TFS) | Surlignage des ligatures (« oedeme » → « œdème ») ; `E2E-SEARCH-015` v2 |
