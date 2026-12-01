@@ -186,7 +186,8 @@ qu'il commande une ligne et non une tuile.
 | /lint-mobile | skipped | 1.0 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 33 min 09 s | — | — | — | e2e ×3 (32 min 08 s) |
 | /review | ok | 48 s | — | — | — | — |
-| **Total cycle** | | **1 h 16 min** | **3 (1 min 24 s)** | **6 (16 min 35 s)** | **2 (51 s)** | |
+| /merge | ok | 5 min 28 s | — | — | — | — |
+| **Total cycle** | | **1 h 21 min** | **3 (1 min 24 s)** | **6 (16 min 35 s)** | **2 (51 s)** | |
 
 ## Develop log
 
@@ -574,3 +575,12 @@ Détail du code neuf : 5 022 lignes à couvrir (+60), 86 lignes non couvertes (i
 ## PRs
 
 - `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/389 — label `awaiting-human-merge`
+
+## Merged
+
+- Mergé le 2026-12-01 par `/merge task-502 --i-tested` (test humain attesté, HAG).
+- `api-mail` : squash `25d2a7ab` — PR #389 mergée, label `awaiting-human-merge` retiré, branche
+  `feat/task-502-flagsmith-chaque-flag-dit-ce-qu-il` supprimée (distante et locale).
+- CI `develop` api-mail : verte (build et publish) —
+  https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/46749091012
+- Staging : aucune branche staging (task lancée par `/start`, hors run `/forge`).
