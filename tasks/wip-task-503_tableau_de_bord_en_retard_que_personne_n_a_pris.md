@@ -226,7 +226,8 @@ Lecture du code au 2026-12-01 :
 | /start | ok | 37 s | — | — | — | — |
 | /develop | ok | 1 h 16 min | 62 (4 min 16 s) | 129 (43 min 23 s) | — | api-mail 57B/66T, client-angular 4B/48T, client-mobile 1B/15T, api-mail 6bde80fc, client-mobile 3dfc2ff, client-angular code seul ; E2E-DASH-002 v2 joué seul et vu rouge |
 | /review-code | ok | 10 min 36 s | — | — | — | passage 1 APPROVED |
-| **Total cycle** | | **1 h 28 min** | **62 (4 min 16 s)** | **129 (43 min 23 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 12 min 48 s | 1 (52 s) | 5 (9 min 17 s) | 2 (50 s) | 1 itération(s), api-mail 1B/5T, QG OK, 0 issue nouveau code, new_coverage 96,2 % |
+| **Total cycle** | | **1 h 40 min** | **63 (5 min 08 s)** | **134 (52 min 40 s)** | **2 (50 s)** | |
 
 Autres commandes mesurées : lint ×8 (1 min 06 s)
 
@@ -922,3 +923,36 @@ Parcours médecin : E2E-DASH-002 v2 joué seul sur les deux clients et vu rouge 
 - **A2 (ex-S4)** — deux bords de la règle 2, conformes à sa lettre : une boîte dont toutes les attributions
   ouvertes ont plus de 30 jours perd la ligne alors que « Pour moi » les compte encore ; l'attribution d'un message
   supprimé depuis compte encore 30 jours. Recommandation : laisser en l'état, à revoir avec la mesure d'usage.
+
+## Sonar log
+
+Analysé à api-mail `6bde80fc` (2026-12-01, SonarQube 9.9.8, projet `healthplatform-api-mail`), avec la propriété
+`sonar.login` (serveur < 10.0). Une analyse complète : begin, build Release, cinq suites avec couverture OpenCover, end.
+
+- Phase 1 (nouveau code) : ✓ Quality Gate OK, new_coverage = 96,2 % (lignes 98,3 %, branches 91,0 %).
+- Phase 1, issues : 0 sur le nouveau code (bugs, vulnérabilités, code smells) ; 0 hotspot à revoir.
+- Phase 1, tests ajoutés : 0 (cible de couverture du nouveau code atteinte).
+- Phase 2 (dette existante) : 0 itération sur 5, non jouée. Toutes les cibles du projet sont tenues : 0 bug, 0
+  vulnérabilité, maintenabilité A, couverture 97,5 % ≥ 95 %.
+- Aucun commit : HEAD inchangé (`6bde80fc`).
+- Build et tests (Release, couverture) :
+  - domain 388 ; application 4 449 ; infrastructure 749 ; api 1 419 ;
+  - integration 1 415, plus 17 ignorés ;
+  - 0 rouge.
+- Vert marqué par /sonar (`6bde80fc`).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 96,1 % | 96,2 % | +0,1 pt |
+| Bugs | 0 | 0 | 0 |
+| Vulnerabilities | 0 | 0 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 0 | 0 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
+| Duplication | 0,3 % | 0,3 % | 0 pt |
+| Reliability / Security / Maintainability | A/A/A | A/A/A | → |
+
+La baseline est la dernière analyse du serveur avant ce run (`ad8b2c12`, 2026-11-30).
