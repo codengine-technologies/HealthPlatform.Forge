@@ -67,3 +67,16 @@ ligature, exactement comme la recherche le trouve : « oedeme » surligne « œd
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : non — aucune donnée nouvelle stockée ni transmise
 - **AIPD / impact RGPD** : inchangé — aucun traitement nouveau
+
+## Branches
+- `api-mail` (pushed) : feat/task-490-surlignage-ligatures-oe-et-ae-comme-la — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/task-490-surlignage-ligatures-oe-et-ae-comme-la
+- `client-angular` (code-only) : la forge écrit le code sur la branche extraite dans `Client/Angular/` (au /start : `feature/nova-mss-weda-integration`, avec les 18 fichiers non commités de task-503) — l'humain gère branche, commit, push et PR TFS
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-490 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 21 s | — | — | — | — |
+| **Total cycle** | | **21 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |

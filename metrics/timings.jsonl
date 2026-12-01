@@ -12242,3 +12242,5 @@
 {"ts":"2026-12-01T19:45:11+01:00","run_id":"-","type":"step","task":"task-502","step":"review","status":"ok","note":"","iterations":null,"duration_ms":48438}
 {"ts":"2026-12-01T22:27:28+01:00","run_id":"-","type":"step_start","task":"task-502","step":"merge"}
 {"ts":"2026-12-01T22:32:56+01:00","run_id":"-","type":"step","task":"task-502","step":"merge","status":"ok","note":"","iterations":null,"duration_ms":328312}
+{"ts":"2026-12-01T22:34:16+01:00","run_id":"-","type":"step_start","task":"task-490","step":"start"}
+{"ts":"2026-12-01T22:34:37+01:00","run_id":"-","type":"step","task":"task-490","step":"start","status":"ok","note":"","iterations":null,"duration_ms":21624}
