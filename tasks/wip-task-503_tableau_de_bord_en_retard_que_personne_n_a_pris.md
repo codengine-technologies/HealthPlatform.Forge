@@ -228,9 +228,10 @@ Lecture du code au 2026-12-01 :
 | /review-code | ok | 10 min 36 s | — | — | — | passage 1 APPROVED |
 | /sonar | ok | 12 min 48 s | 1 (52 s) | 5 (9 min 17 s) | 2 (50 s) | 1 itération(s), api-mail 1B/5T, QG OK, 0 issue nouveau code, new_coverage 96,2 % |
 | /lint-angular | ok | 53 s | — | — | — | 0 erreur |
-| **Total cycle** | | **1 h 41 min** | **63 (5 min 08 s)** | **134 (52 min 40 s)** | **2 (50 s)** | |
+| /lint-mobile | ok | 26 s | — | — | — | 0 erreur |
+| **Total cycle** | | **1 h 42 min** | **63 (5 min 08 s)** | **134 (52 min 40 s)** | **2 (50 s)** | |
 
-Autres commandes mesurées : lint ×9 (1 min 39 s)
+Autres commandes mesurées : lint ×10 (1 min 57 s)
 
 ## Develop log
 
@@ -966,3 +967,10 @@ La baseline est la dernière analyse du serveur avant ce run (`ad8b2c12`, 2026-1
   (`max-lines`, `@example` vides de fonctions antérieures).
 - Aucune itération de correction, aucun fichier modifié. Le vert de `/develop` tient (`nx build weda2` vert,
   mss-lib 2 415 tests verts, weda2 2 684 tests verts) : `green.py check` rend 0.
+
+## Lint mobile log
+
+- Commande : `npm run lint` (`ng lint`) dans `Client/Mobile`, à `3dfc2ff`.
+- Résultat : **0 erreur, 0 avertissement** (« All files pass linting. »).
+- Aucune itération de correction, aucun fichier modifié, aucun commit. Le vert de `/develop` tient (`npm run build`
+  OK, suite complète 2 183 verts) : `green.py check` rend 0.
