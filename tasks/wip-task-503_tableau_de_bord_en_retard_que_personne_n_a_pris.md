@@ -224,4 +224,631 @@ Lecture du code au 2026-12-01 :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 37 s | — | — | — | — |
-| **Total cycle** | | **37 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 16 min | 62 (4 min 16 s) | 129 (43 min 23 s) | — | api-mail 57B/66T, client-angular 4B/48T, client-mobile 1B/15T, api-mail 6bde80fc, client-mobile 3dfc2ff, client-angular code seul ; E2E-DASH-002 v2 joué seul et vu rouge |
+| **Total cycle** | | **1 h 17 min** | **62 (4 min 16 s)** | **129 (43 min 23 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×8 (1 min 06 s)
+
+## Develop log
+
+Contrat commun fixé par l'orchestrateur avant le code (règle serveur « la boîte pratique l'attribution », libellés,
+`data-testid`, entrée `showUnassignedOverdue`, texte d'E2E-DASH-002 v2) : `scratchpad/t503/contract.md`. Puis trois
+agents en parallèle (api-mail, weda2, mobile), chacun dans son sous-dossier de scratchpad, tests ciblés seulement.
+L'orchestrateur a ensuite joué la validation complète, une suite à la fois, puis le scénario e2e seul sur chaque
+client.
+
+- Repos touchés : api-mail, client-mobile, client-angular (code seul).
+- DTOs publiés : aucun changement de DTO (`dtos-mss` non touché, aucune branche créée).
+- Interop : aucun changement.
+- Commits (poussés) :
+  - api-mail : `1d4b29b0` feat(dashboard): le compteur des non-attribués n'est servi que dans une boîte qui pratique
+    l'attribution ; `6bde80fc` test(e2e): E2E-DASH-002 version 2.
+  - client-mobile : `f9c66ce` feat(mobile): tableau de bord — « en retard que personne n'a pris », biologie sans
+    répétition ; `3dfc2ff` test(mobile): E2E-DASH-002 en version 2.
+  - client-angular : rien de commité (code seul), 18 fichiers dans l'arbre de `feature/nova-mss-weda-integration`.
+- Serena : api-mail utilisé (11 recherches) ; weda2 utilisé (3 recherches, complété par `git grep` pour les
+  gabarits et les specs) ; client-mobile : pas de serveur Serena, `git grep`.
+- Aucune migration, aucun index (règle 7c sans objet).
+
+### Validation complète (orchestrateur, une suite à la fois)
+
+- **api-mail** `6bde80fc` : build 0 erreur, 0 avertissement ; domain 388, infrastructure 749, api 1 419, application
+  4 449, intégration 1 415 (+17 ignorés, dont le harnais de mesure), tous verts ; aucun `FATAL`.
+- **client-mobile** `3dfc2ff` : `npm run build` OK ; suite complète 2 183 verts.
+- **client-angular** (arbre, non commité) : `nx build weda2` OK ; `mss-lib` 2 415 verts (203 fichiers, `npx vitest run
+  --pool=forks` depuis `libs/mss`) ; `nx test weda2` 2 684 verts (107 fichiers, relancé avec `--output-style=static`
+  pour lire le nombre de tests, que la sortie par défaut de Nx masque).
+- `python Tools/contracts/contract_impact.py check` : sortie 0, aucun impact (api-mcp, client-mobile, client-angular ;
+  avertissements de lecture tolérante antérieurs à la task).
+- Vert marqué (`Tools/green/green.py`) : api-mail `6bde80fc`, client-mobile `3dfc2ff0`, client-angular `cff2d4a2` +
+  arbre modifié.
+
+### E2E-DASH-002 v2 joué seul, avec preuve par mutation (orchestrateur, bancs `--serve-only`)
+
+| Client | Jeu | Résultat |
+|---|---|---|
+| mobile | E2E-DASH-002 | vert (39,5 s) |
+| mobile | mutation ME1 : la ligne n'est jamais affichée (`showUnassignedOverdue() && Date.now() < 0` dans `to-handle-tile.component.ts`), recompilation prouvée (`ngserve.log` : 1 → 2 bundles) | **rouge** sur « après les dépôts et l'attribution — « dont N en retard que personne n'a pris » » (`Expected: "dont 1 en retard que personne n'a pris"`, élément absent) |
+| mobile | fichier restauré (3e bundle), E2E-DASH-002 et E2E-DASH-001 | 2 verts |
+| weda2 | E2E-DASH-002 | vert (25,0 s) |
+| weda2 | mutation E1 : `@if (unassignedOverdue() > 503503)` dans `to-handle-kpi-tile.component.html` | **rouge** sur « « dont N en retard que personne n'a pris » : le nombre est celui du serveur » (élément absent) |
+| weda2 | fichier restauré (identique à l'octet), E2E-DASH-002 et E2E-DASH-001 | 2 verts |
+
+Les autres mutations prévues par les agents (ME2 à ME4, E2 à E5) ne sont pas jouées. Les voies complètes restent à
+`/e2e`.
+
+### client-angular — fichiers à commiter sur TFS
+
+Liste régénérée par `git -C Client/Angular status --short -uall` après la dernière modification (18 entrées, branche
+`feature/nova-mss-weda-integration`). Les raisons par fichier sont dans la section weda2 ci-dessous ; s'y ajoute
+`front/libs/mss/src/core/services/mss-api.service.ts` (commentaire de `getDashboardWorkCounters` mis à jour par
+l'orchestrateur : la condition de présence de `unassigned`).
+
+```
+ M front/e2e/mss-e2e/specs/functional.e2e.ts
+ M front/e2e/mss-e2e/support/e2e-backend.ts
+ M front/libs/mss/src/core/models/dashboard-work-counters.model.ts
+ M front/libs/mss/src/core/services/mss-api.service.ts
+ M front/libs/mss/src/features/dashboard/components/biology-ack-pending-kpi-tile/biology-ack-pending-kpi-tile.component.html
+ M front/libs/mss/src/features/dashboard/components/biology-ack-pending-kpi-tile/biology-ack-pending-kpi-tile.component.scss
+ M front/libs/mss/src/features/dashboard/components/biology-ack-pending-kpi-tile/biology-ack-pending-kpi-tile.component.spec.ts
+ M front/libs/mss/src/features/dashboard/components/biology-ack-pending-kpi-tile/biology-ack-pending-kpi-tile.component.ts
+ M front/libs/mss/src/features/dashboard/components/to-handle-kpi-tile/to-handle-kpi-tile.component.html
+ M front/libs/mss/src/features/dashboard/components/to-handle-kpi-tile/to-handle-kpi-tile.component.spec.ts
+ M front/libs/mss/src/features/dashboard/components/to-handle-kpi-tile/to-handle-kpi-tile.component.ts
+ D front/libs/mss/src/features/dashboard/components/unassigned-kpi-tile/unassigned-kpi-tile.component.html
+ D front/libs/mss/src/features/dashboard/components/unassigned-kpi-tile/unassigned-kpi-tile.component.scss
+ D front/libs/mss/src/features/dashboard/components/unassigned-kpi-tile/unassigned-kpi-tile.component.spec.ts
+ D front/libs/mss/src/features/dashboard/components/unassigned-kpi-tile/unassigned-kpi-tile.component.ts
+ M front/libs/mss/src/features/dashboard/mss-dashboard.component.html
+ M front/libs/mss/src/features/dashboard/mss-dashboard.component.spec.ts
+ M front/libs/mss/src/features/dashboard/mss-dashboard.component.ts
+```
+
+### Passe qualité (/simplify)
+
+- Appliquée par chaque agent sur son diff avant le commit (réutilisation, simplification), tests ciblés rejoués
+  verts ; la validation complète ci-dessus porte sur le code après la passe. Aucun commit séparé.
+- api-mail : le test du médecin seul réutilise l'outil de lecture JSON ; une assertion commune pour les cas d'échec.
+  Contrôles mécaniques (S125, xUnit1045, xUnit2032, CA1068, CA1861, CA1826) : 0 ligne (3 commentaires avec « ; »
+  réécrits avant le commit).
+- client-mobile : aucune entrée dupliquée ; forme d'entrée reprise de `work-filter-bar`.
+- client-angular (code seul, non commité) : la ligne d'exception réutilise la classe `to-handle-kpi-tile__overdue`,
+  aucune règle SCSS ajoutée.
+- Sautés (porteurs de contrat ou hors périmètre) : dtos-mss, interop-cda, sdk, devops, psc-proxy-*.
+
+### DOD self-check
+
+- Faits et vérifiés par commande : builds et suites des trois dépôts ; tests unitaires de la règle ; tests
+  d'intégration de `GET dashboard/work-counters` (boîte partagée, trois cas d'échec, trace au nom de la délégataire) ;
+  liste filtrée `overdue=true&unassigned=true` (test de task-499, et la même affirmation sur la boîte 5031) ; mesure
+  avant / après ; aucune migration ; tuiles supprimées sans référence morte ; tests de composant des deux clients ;
+  `data-testid` ; `contract_impact` ; liste TFS ; E2E-DASH-002 v2 au catalogue et dans les deux clients, vu rouge ;
+  E2E-DASH-001 vert sur les deux clients ; spécification annotée (`a60e5fa`) ; aucune donnée de santé dans les
+  journaux ni dans la réponse.
+- **Stitch `home` (best-effort)** : `edit_screens` lancé une fois sur l'écran `8c3d240e346f42f8a4bbd55c57f98a70`,
+  expiré ; contrôlé plus de 15 minutes après, la capture est la même (`files/17443358210974610944`). L'édition n'a
+  pas pris : la maquette reste à mettre à jour par l'humain dans l'interface Stitch.
+- Différés : voies e2e complètes (`/e2e`) ; observation manuelle (HAG).
+
+### Points ouverts relevés par les agents
+
+1. **Mesure de l'appel entier** : l'effet de la lecture ajoutée est sous le bruit entre tirs (± 6 ms). Seule la
+   lecture mesurée seule est sûre (0,7 ms, 0,5 % de l'appel). La cause des deux groupes de médianes (vers 160 ms et
+   vers 171 ms) n'est pas établie ; les deux autres agents compilaient sur le poste pendant les tirs.
+2. **Le parcours e2e ne prouve pas que le serveur retire `unassigned`** : sur le banc, des attributions laissées par
+   d'autres scénarios font déjà une boîte qui pratique l'attribution. Cette preuve repose sur les tests d'intégration
+   d'api-mail.
+3. **Absence dans le JSON** : les tests d'intégration affirment l'absence de l'objet (`"unassigned":{`), forme
+   reprise de task-499 ; ils toléreraient `"unassigned":null`. En production le champ est omis (`WhenWritingNull`).
+4. **weda2, Prettier** : rouge sur 5 fichiers qui l'étaient déjà avant la task (3 gabarits, 1 SCSS, 1 spec), non
+   reformatés (consigne « prettier-fichier-existant »).
+5. **Commentaire de `dtos-mss`** : celui de `DashboardWorkCountersDto.Unassigned` décrit encore l'ancienne condition
+   (deux personnes actives). Dépôt hors périmètre, pas de republication pour un commentaire.
+6. **Mobile** : `text-align: start` ajouté au mixin partagé `_work-overdue.scss` (trois tuiles), sans effet sur une
+   ligne unique.
+
+### Journal de l'agent api-mail
+
+Branche `feat/task-503-tableau-de-bord-en-retard-que-personne-n`, deux commits **locaux**, rien de poussé.
+La suite complète n'a pas été jouée (consigne) : seuls des tests ciblés l'ont été.
+
+#### Commits
+
+| SHA | Message |
+|---|---|
+| `1d4b29b0` | `feat(dashboard): le compteur des non-attribués n'est servi que dans une boîte qui pratique l'attribution (task-503)` |
+| `6bde80fc` | `test(e2e): E2E-DASH-002 version 2, le retard que personne n'a pris (task-503)` |
+
+12 fichiers, +416 / −48 par rapport à `origin/develop`. Aucune migration, aucun index, `dtos-mss` non touché.
+
+#### Ce qui change
+
+`GET api/v1/dashboard/work-counters` ne rend `unassigned` que si la boîte pratique l'attribution : au moins 2
+personnes actives **et** une ligne `MailAssignments` avec `At >= maintenant − 30 jours` (UTC, `TimeProvider`, borne
+incluse). Sinon le champ est `null`, donc omis du JSON en production (`Program.cs`, `WhenWritingNull`, inchangé).
+`toHandle`, `forMe`, `biologyPending` sont toujours rendus. La liste `to-handle/page` n'est pas touchée.
+
+Le registre est interrogé d'abord : une boîte à une personne ne fait aucune lecture de plus qu'avant. Seule une boîte
+d'au moins deux personnes paie la lecture ajoutée (un `EXISTS`).
+
+#### Fichiers par rôle
+
+Code de production :
+- `src/Application/Services/Mailboxes/MailboxWorkCountersService.cs` : règle `PractisesAssignmentAsync`, constante
+  `AssignmentPracticeDays = 30`, `TimeProvider` injecté, message de journal reformulé (aucune donnée de santé).
+- `src/Application/Services/Repository/IMailAssignmentRepository.cs` : `AnyAssignedSinceAsync(DateTime since, …)`.
+- `src/Infrastructure/Repositories/MailDb/MailAssignmentRepository.cs` : son implémentation
+  (`AnyAsync(a => a.At >= since)`).
+
+Commentaires seulement :
+- `src/Application/Constants/FeatureFlags.cs`, `src/AppHost/FlagsmithSeeder.cs` : `dashboard_widget_unassigned`
+  commande la ligne « dont N en retard que personne n'a pris », plus une tuile. Nom gardé.
+- `src/Api/Controllers/V1/DashboardController.cs` : documentation de la route.
+
+Catalogue e2e :
+- `e2e/scenarios.yml` : E2E-DASH-002 en `version: 2`, titre et attendu du § 3 du contrat, mot pour mot. `seed`,
+  `clients`, `mode`, `origine` inchangés.
+
+Tests :
+- `tests/mss.mail.application.tests/Services/Mailboxes/MailboxWorkCountersServiceTests.cs` : tests unitaires de la règle.
+- `tests/mss.mail.integration.tests/UseCases/FolderOperationsEndToEndTests.AssignmentPractice.cs` (nouveau) : trois
+  tests de bout en bout, boîtes 5031, 5032, 5033 (inutilisées ailleurs).
+- `tests/mss.mail.integration.tests/UseCases/FolderOperationsEndToEndTests.WorkCounters.cs` : test du médecin seul
+  durci, deux tests de task-499 adaptés, horloge réglable.
+- `tests/mss.mail.integration.tests/UseCases/FolderOperationsEndToEndTests.WorkCountersCost.cs` : le harnais de mesure
+  chronomètre la lecture ajoutée et relit son plan.
+- `tests/mss.mail.integration.tests/UseCases/UseCaseHttpHost.cs` : l'hôte de test passe l'horloge au service.
+
+#### Comportement → test → preuve rouge
+
+Deux sortes de preuve. « Avant le code » : test écrit d'abord et joué sur le code de `develop`. « Mutation Mn » : défaut
+réinjecté, compilation prouvée (`build=0` pour les deux projets de test), rouge sur l'assertion prévue, restauration
+par copie, recompilation, vert. Les dix mutations ont été rejouées sur le code final, juste avant le commit.
+
+| Mutation | Défaut réinjecté |
+|---|---|
+| M1 | la fenêtre de 30 jours est ignorée (deux personnes suffisent, règle de task-499) |
+| M2 | le nombre de personnes est ignoré (une suffit) |
+| M3 | fenêtre de 31 jours |
+| M4 | fenêtre de 29 jours |
+| M5 | registre injoignable : la boîte est tenue pour partagée |
+| M6 | le compteur n'est jamais servi |
+| M7 | borne des 30 jours exclue (`>` au lieu de `>=`, dans le dépôt) |
+| M8 | seules les attributions encore ouvertes comptent (dans le dépôt) |
+| M9 | l'attribution est tracée sous un autre acte (`MailAssignmentService`) |
+| M10 | mutation du test : le titulaire, pas la délégataire, pose l'attribution |
+
+##### Tests unitaires (`MailboxWorkCountersServiceTests`)
+
+| Comportement | Test | Preuve rouge |
+|---|---|---|
+| 2 personnes, attribution de moins de 30 jours : servi, tous les compteurs rendus | `AMailboxOfTwoPeople_WithAnAssignmentOfLessThanThirtyDays_GetsEveryCounter_WithItsOverdue` | M6 |
+| Borne incluse : 0 jour, 29 j 23 h 59 min 59 s, 30 jours exactement | `AnAssignmentOfThirtyDaysOrLess_MakesAMailboxThatAssigns` (3 cas) | M4 (2 cas), M6 (3 cas) |
+| 2 personnes, seule attribution de plus de 30 jours : absent, non compté | `AMailboxOfTwoPeople_WhoseOnlyAssignmentIsOlderThanThirtyDays_HasNoUnassignedCounter_AndDoesNotCountIt` (30 j + 1 s, 31 j, 400 j) | M1 (3 cas), M3 (2 cas) |
+| 2 personnes sans attribution : absent | `AMailboxOfTwoPeople_WithoutAnyAssignment_HasNoUnassignedCounter_AndDoesNotCountIt` | M1 |
+| 1 personne, attribution récente : absent, aucune attribution lue | `AMailboxOfASinglePerson_WithARecentAssignment_HasNoUnassignedCounter_AndDoesNotCountIt` | M2 |
+| Attribution récente close par un traitement : servi | `ARecentAssignmentClosedByATreatment_StillMakesAMailboxThatAssigns` | M6 (voir la réserve 2) |
+| Registre injoignable : absent, le reste rendu | `AnUnreachableRegistry_DropsTheUnassignedCounter_AndServesTheRest` | M5 |
+
+##### Tests d'intégration (`GET api/v1/dashboard/work-counters`, vraie pile HTTP, PostgreSQL du fixture, Dovecot, vrai client du registre)
+
+| Comportement | Test | Preuve rouge |
+|---|---|---|
+| Boîte partagée : absent tant que personne n'a rien attribué ; la délégataire s'attribue le courrier du jour ; le titulaire lit `unassigned` = (2, 1), dont le courrier de 20 jours en retard | `OnceTheDelegateAssignsALetterToHerself_TheHolderReadsTheOverdueNobodyTook_AndTheJournalNamesTheDelegate` | avant le code (absent avant l'attribution) ; M1 ; M6 (servi après) |
+| La trace `MailAssigned` porte la délégataire (RPPS, rôle `Delegate`, UID), lue dans le journal | même test | M9 (trace absente), M10 (la trace porte le titulaire) |
+| Registre injoignable dans une boîte qui pratique l'attribution : absent, le reste rendu | même test, dernier bloc | M5 |
+| Échec (a) : seule attribution de plus de 30 jours. À 30 jours exactement elle compte, une seconde plus tard `unassigned` est absent ; `toHandle` (3, 3), `forMe` (1, 1), `biologyPending` (1, 1) rendus | `AnAssignmentOlderThanThirtyDays_NoLongerMakesAMailboxThatAssigns_AndTheRestIsServed` | avant le code ; M1, M3 (absent) ; M4, M7 (borne incluse) |
+| Échec (b) : seule attribution retirée : absent ; les trois autres compteurs rendus | `ARemovedAssignment_NoLongerMakesAMailboxThatAssigns_AndTheRestIsServed` | avant le code ; M1 |
+| Échec (c) : boîte à une personne qui s'attribue un message : absent ; le reste rendu ; registre injoignable : absent | `Unassigned_IsAbsentForASinglePersonMailbox_EvenWhenSheAssignsToHerself_AndWhenTheRegistryIsUnreachable` (durci) | M2, M5 |
+| Une attribution close par un traitement compte encore | `AMessageWithoutMessageId_IsToHandle_Overdue_AndUnassigned_InTheCountersAndTheFilteredList` et `AMailboxWithoutAnyOpenLoop_ServesEveryTileAtZero` (adaptés) | rouges après le code tant qu'ils n'avaient pas d'attribution ; M8 |
+
+Pour dater une attribution à plus de 30 jours, **aucune écriture en base** : l'attribution est posée par la vraie route,
+son instant est relu en base, puis l'horloge du test (`TimeProvider` de l'hôte, celle des compteurs) est avancée à
+`At + 30 jours`, puis `At + 30 jours + 1 seconde`.
+
+##### Liste filtrée `to-handle/page?overdue=true&unassigned=true`
+
+Le test existant `TheOverdueAndUnassignedLists_ServePageByPage_ExactlyWhatTheTilesCount` (task-499, non modifié)
+l'affirme déjà : les messages rendus sont `[CriticalReport]` et le total vaut `unassigned.overdue`. Il reste vert.
+Le test 5031 ajoute la même affirmation sur sa boîte (`[OldLetter]`, total = `unassigned.overdue`). Cette assertion
+ajoutée n'a pas de preuve rouge propre : le code de la liste n'a pas changé.
+
+#### Tests ciblés joués (verdict complet lu : aucun `FATAL`, aucun `Test Run Failed`)
+
+| Tir | Résultat |
+|---|---|
+| 3 tests neufs sur le code de `develop` | 0 / 3, rouges sur `Assert.DoesNotContain("unassigned")` |
+| Après le code, tests de task-499 non adaptés | 7 / 9, les 2 rouges attendus (4997, 4999) |
+| Dix mutations sur le code final | toutes rouges, `build=0`, sur les tests du tableau |
+| Code restauré après mutations | unitaires 15 / 15, intégration 9 / 9 |
+| Classe `FolderOperationsEndToEndTests` (code final) | 135 verts, 1 sauté (le harnais de mesure), total 136, 1 min 33 |
+| Unitaires `MailboxWorkCountersServiceTests`, `MailAssignmentServiceTests`, `MailHandlingServiceTests` | 63 / 63 |
+| `mss.mail.api.tests` : catalogue e2e (`ScenarioCatalogTests`, parité, porte), tableau de bord, drapeaux | 185 / 185 |
+| `dotnet build HealthPlatform.Api.Mail.sln` | 0 erreur, 0 avertissement |
+| `python Tools/contracts/contract_impact.py check` | sortie 0, aucun impact (api-mcp, client-mobile, client-angular) |
+
+#### Mesure (règle 8)
+
+Harnais de task-499 (`MSS_MEASURE_WORK_COUNTERS=1`) : boîte de 12 000 messages (9 000 en Boîte de réception), 400
+attributions sur 60 jours, deux personnes actives. Médiane / p95 de 25 appels après 3 tours de chauffe.
+
+`GET dashboard/work-counters`, l'appel entier :
+
+| Tir | Médiane (ms) | p95 (ms) |
+|---|---|---|
+| Avant, tir 1 (code de `develop`) | 162,1 | 176,1 |
+| Avant, tir 2 | 163,8 | 175,3 |
+| Après, tir 1 | 173,3 | 179,9 |
+| Après, tir 2 | 171,6 | 178,4 |
+| Alterné, sans la lecture ajoutée (témoin), 3 tirs | 170,7 / 170,6 / 161,5 | 179,1 / 178,4 / 172,8 |
+| Alterné, code de la branche, 3 tirs | 159,1 / 171,7 / 160,8 | 163,5 / 181,3 / 167,4 |
+
+Lecture : les deux premiers « après » sont 9 ms au-dessus des « avant ». Le tir alterné, joué dans la même fenêtre de
+temps, montre que cet écart ne vient pas de la lecture ajoutée : le témoin sans la lecture rend les mêmes valeurs
+(161 à 171 ms) que la branche (159 à 172 ms). Les dix médianes se rangent en deux groupes, vers 160 ms et vers
+171 ms, sans lien avec la variante. **La cause de ces deux groupes n'est pas établie** (le poste jouait aussi les
+builds des deux autres agents).
+
+La lecture ajoutée, mesurée seule :
+
+| Mesure | Résultat |
+|---|---|
+| `AnyAssignedSinceAsync` par le dépôt, 400 attributions | 0,7 ms médiane, 0,9 ms p95 |
+| Plan, pire cas (aucune ligne dans la fenêtre, table lue en entier), 400 lignes | `Seq Scan`, 6 pages, 0,04 ms |
+| Même pire cas à 12 400 lignes toutes hors fenêtre (base jetable du harnais) | `Seq Scan`, 263 pages, 0,80 ms ; 1,3 ms par le dépôt |
+
+**Index : non nécessaire.** La table porte au plus une ligne par message attribué. Lue en entier à 12 400 lignes, plus
+que la boîte n'a de messages, elle coûte 0,8 ms, soit 0,5 % de l'appel. Aucune migration.
+
+Le chemin de la liste des messages et celui de la liste des dossiers ne sont pas touchés. Les mesures ont été prises
+avant le renommage d'une variable locale par la passe qualité ; le code de production est sinon identique.
+
+#### Contrôles mécaniques
+
+Les six expressions du brief, jouées sur `git diff origin/develop -- '*.cs'` : **0 ligne** chacune. La première en
+avait trouvé trois (commentaires avec « ; »), corrigées avant le commit. En plus : fins de ligne CRLF conservées sur
+les 12 fichiers, aucun octet suspect, aucune ligne ajoutée de plus de 150 caractères.
+
+Passe qualité avant commit : le test du médecin seul réutilise l'outil de lecture JSON, et l'assertion commune des cas
+d'échec affirme la présence de `toHandle`, `forMe` et `biologyPending` dans le JSON réel.
+
+#### Serena
+
+Serena : utilisé (11 recherches, en lecture seule : `find_symbol`, `find_referencing_symbols`, `find_implementations`).
+Il a confirmé les trois sites de construction du service et l'unique implémentation du dépôt.
+
+#### Ouvert ou douteux
+
+1. **Mesure de l'appel entier** : l'effet de la lecture ajoutée est sous le bruit entre tirs (environ ± 6 ms). Seule
+   la lecture mesurée seule (0,7 ms) est sûre. La cause des deux groupes de médianes n'est pas établie.
+2. **Test unitaire « close par un traitement »** : au niveau du service, le dépôt est simulé, donc ce test ne peut pas
+   distinguer une attribution ouverte d'une close. La vraie preuve est en intégration (M8, tests 4997 et 4999).
+3. **Catalogue en version 2 commité** : la porte de parité sera rouge tant que les deux clients n'implémentent pas
+   `scenario('E2E-DASH-002', 2)`.
+4. **Absence dans le JSON** : les tests affirment l'absence de l'objet (`"unassigned":{`), forme reprise de task-499.
+   Ils toléreraient `"unassigned":null`. En production le champ est omis.
+5. **Pour les agents des clients** : dans le banc e2e, une attribution laissée par un autre scénario (E2E-RING-003
+   attribue un message à la délégataire) fait déjà une boîte qui pratique l'attribution. `unassigned` peut donc être
+   servi avant le geste du scénario. Non vérifié de mon côté.
+6. `Dtos` : le commentaire de `DashboardWorkCountersDto.Unassigned` décrit encore l'ancienne condition. Non touché
+   (dtos-mss hors périmètre).
+7. Non fait, à la charge de l'orchestrateur : suite complète d'api-mail, push, `Docs/specs/…`, voies e2e.
+   `metrics/timings.jsonl` (plan de contrôle) a été complété par `measure.sh` et n'est pas commité.
+
+Journaux et scripts : ce dossier (`mutations/`, `mutations-final.log`, `mutations-final-failures.txt`, `ab/`,
+`measure-*.md`, `mutate.py`, `run_mutations.sh`, `run_ab_measure.sh`, `run_worst_case.sh`).
+
+### Journal de l'agent client-mobile
+
+Dépôt `D:/TechWatch/HealthPlatform/Client/Mobile`, branche `feat/task-503-tableau-de-bord-en-retard-que-personne-n`.
+Deux commits **locaux**, rien de poussé. Arbre de travail propre.
+
+#### Commits
+
+| SHA | Message |
+|---|---|
+| `f9c66ce` | `feat(mobile): tableau de bord — « en retard que personne n'a pris », biologie sans répétition (task-503)` |
+| `3dfc2ff` | `test(mobile): E2E-DASH-002 en version 2 — le retard que personne n'a pris (task-503)` |
+
+#### Fichiers
+
+**Supprimés** (`git rm`) : `src/app/features/dashboard/components/unassigned-tile/unassigned-tile.component.{ts,html,scss,spec.ts}`.
+
+**Modifiés, code** :
+- `src/app/features/dashboard/components/to-handle-tile/to-handle-tile.component.{ts,html}` : entrée
+  `showUnassignedOverdue = input(true)`, calcul `unassignedOverdue`, `openUnassignedOverdue()`, bouton
+  `dashboard-to-handle-overdue-unassigned`.
+- `src/app/features/dashboard/components/_work-overdue.scss` : `text-align: start` (ligne longue qui passe à la ligne).
+- `src/app/features/dashboard/components/biology-ack-pending-tile/biology-ack-pending-tile.component.{html,scss,ts}` :
+  `dashboard-biology-critical-overdue` et son style retirés.
+- `src/app/home/home.page.html`, `src/app/home/home.module.ts` : tuile démontée, entrée liée à
+  `isWidgetVisible('dashboard_widget_unassigned')`.
+- Commentaires seuls (la tuile « Non affectées » y était nommée) : `core/models/dashboard.model.ts` (champ `unassigned`
+  **gardé**), `core/services/mss-api.service.ts`, `features/dashboard/services/dashboard-work-counters.service.ts`,
+  `features/mail/components/work-filter-bar/work-filter-bar.component.ts`, `features/mail/services/mail-state.service.ts`,
+  `inbox/inbox.page.ts`.
+
+**Modifiés, tests** : `to-handle-tile.component.spec.ts`, `biology-ack-pending-tile.component.spec.ts`,
+`home/home.page.spec.ts`, `inbox/inbox.page.spec.ts`, `dashboard-work-counters.service.spec.ts` (commentaire),
+`e2e/specs/functional.spec.ts`, `e2e/support/e2e-backend.ts` (`OtherDevice.unassign`).
+
+**Ajoutés** : aucun. `src/app/features/dashboard/testing/dashboard-testing.ts` : inchangé (aucune référence à la tuile).
+
+Références mortes : `git grep "mss-unassigned-tile|dashboard-unassigned|UnassignedTile|critical-overdue"` ne rend plus
+que trois assertions d'absence (spec d'accueil, spec de biologie, E2E-DASH-002).
+
+#### Choix à connaître
+
+- **Forme de l'entrée** : aucun composant du tableau de bord n'avait d'entrée. J'ai repris la forme du voisin le plus
+  proche, `work-filter-bar` (task-499) : entrée signal `input(true)`.
+- **Condition d'affichage** : `showUnassignedOverdue()` **et** `unassigned?.overdue > 0`, indépendante de
+  « dont N en retard » (le contrat ne lie pas les deux lignes).
+- **Entrée de la boîte** : l'intention `{ filter: ToHandle, unassigned: true, overdue: true }` existait déjà (elle était
+  posée par « dont N en retard » de l'ancienne tuile). Recensement des points d'entrée de `requestInboxIntent` sur tout
+  `src/` : `to-handle-tile` (3), `for-me-tile` (2), `biology-ack-pending-tile` (2), `messaging-counters-widget` (2).
+  Plus aucun ne pose `unassigned` seul.
+- **E2E-DASH-002** : l'écart « +2 non affectées » lu au dépôt (version 1) est retiré, parce que `unassigned` peut être
+  absent avant le geste d'attribution. À la place, après l'attribution : `unassigned` servi et stable, la liste
+  `to-handle/page?overdue=true&unassigned=true` (toutes pages) porte le courrier ancien, et `unassigned.overdue` vaut
+  la longueur de cette liste. La DoD dit « augmenté de un » ; le contrat (§ 3) dit « compte le courrier ancien » : j'ai
+  suivi le contrat. L'écart de −1 après « Traité » est, lui, mesuré depuis ce relevé stable.
+
+#### Comportement → test → preuve rouge
+
+Preuves par mutation : `mutate_unit.py` (même dossier). Chaque tour applique la mutation (ancre trouvée une fois,
+marqueur recompté), joue les specs ciblées, restaure à l'octet près. **Compilation prouvée** par la ligne `TOTAL` de
+Karma sous mutation (les tests ont tourné : 113 puis 112 tests, comme sans mutation). Détail : `mutations-unit.md`.
+
+| Comportement | Test | Preuve rouge |
+|---|---|---|
+| Ligne affichée avec le nombre du serveur, bouton, même classe que « dont N en retard », placée dessous | to-handle spec, « shows the line with the number the server counts… » | Rouge avant le code. MT1 (affiche le retard de « À traiter ») : `'dont 4…' to be 'dont 3…'`. MT9 (ordre inversé) : rouge sur l'ordre |
+| Absente à zéro | « shows no line when no unassigned loop is overdue… » | MT2 (`>= 0`) : rouge, bouton présent |
+| Absente quand `unassigned` vaut `null` | « shows no line when the server sends `unassigned: null` » | MT3 (`?? 1`) : rouge |
+| Absente quand la clé est omise (forme réelle, `WhenWritingNull`) | « shows no line when the server omits `unassigned`… » | MT3 : rouge |
+| Absente quand `showUnassignedOverdue` est faux, le reste de la tuile inchangé | « shows no line when `showUnassignedOverdue` is false… » | MT4 (drapeau ignoré) : seul ce test rouge |
+| Affichée par défaut (fail-open) et à vrai | « shows the line by default, and when … is true » | Rouge avant le code. MT5 (`input(false)`) : « entrée non liée » rouge |
+| Le toucher pose `{ ToHandle, unassigned, overdue }` et navigue vers `/tabs/messages` | « a touch opens « À traiter » reduced to the overdue loops nobody took » | Rouge avant le code. MT6 (sans `unassigned`) : rouge sur l'intention. MT7 (sans navigation) : rouge sur `navigateByUrl` |
+| Suit les compteurs (apparaît, disparaît à zéro) | « follows the counters… » | Rouge avant le code. MT1, MT2 : rouge |
+| Ne déborde pas d'une tuile de 358 px (téléphone de 390 px) ni de 220 px (retour à la ligne) | « the line stays inside a tile of 358 px », « … 220 px, wrapping » | Rouges avant le code. MT8 (`white-space: nowrap`) : 220 px rouge, `263,3 ≤ 204,5` attendu |
+| « dont N en retard » inchangé | tests existants + assertion dans le premier test | Tests de task-499, non rejoués en mutation (code non touché) |
+| Accueil : plus de tuile « Non affectées » | home spec, « has no « Non affectées » tile any more… » | Rouge avant le code. MH3 (tuile remontée) : rouge |
+| Accueil : l'entrée de la tuile suit `dashboard_widget_unassigned` | « flag … ON », « flag … OFF » | Rouges avant le code (`undefined`). MH1 (toujours vrai) : OFF rouge. MH2 (inversé) : les deux rouges |
+| Biologie : 10 critiques tous en retard, 31 en retard → « critiques » une fois, « dont 31 en retard » seul, plus de `dashboard-biology-critical-overdue` | bio spec, « says each number once… » | Rouge avant le code (`'dont 31 en retard · 10 critiques'`). MB1 (code de task-499 remis) : rouge |
+| Biologie : « dont N en retard » seul quand une partie des critiques est en retard | « says « dont N en retard » alone when only some… » | MB1 rejoué : `'dont 3 en retard · 1 critique' to be 'dont 3 en retard'` |
+| Biologie : le toucher de « en retard » ouvre la même liste qu'avant | test existant « « dont N en retard » opens the bio-ack filter… » | MB2 (sans `overdue`) : rouge |
+| Boîte : l'entrée par la ligne demande la page `overdue` **et** `unassigned`, deux filtres visibles | inbox spec, « « dont N en retard que personne n'a pris » : la page du serveur… » (nouveau) | MI1 (l'intention perd `unassigned`) : rouge sur la requête |
+| Boîte : retirer « En retard » garde « Non affecté » | inbox spec, « retirer « En retard » garde « Non affecté »… » (nouveau) | MI2 (les deux retirés) : rouge sur la requête |
+
+Deux tests écrits puis **retirés**, parce que la mutation a montré qu'ils ne pouvaient pas rougir :
+- biologie, une boucle sur trois valeurs de `criticalOverdue` dans un seul test : le service des compteurs, fourni au
+  niveau du `TestBed`, ne relit pas entre deux rendus, donc les tours 2 et 3 relisaient le premier relevé. Remplacé par
+  un test simple, vu rouge (MB1 rejoué).
+- tuile « À traiter », « absente en panne » : en panne le bloc entier n'est pas rendu, aucune mutation ne l'affiche.
+
+#### Tests ciblés joués (tous par `Tools/timing/measure.sh`, `--kind test`)
+
+| Passage | Specs | Résultat |
+|---|---|---|
+| Avant le code | to-handle, biologie, accueil | **10 FAILED, 40 SUCCESS** (les 10 rouges attendus) |
+| Après le code | + boîte, service des compteurs | 118 SUCCESS |
+| Mutations, tours 1 à 9 | to-handle, biologie, accueil, boîte (113 tests) | 7, 10, 3, 1, 6, 1, 1, 1, 1 FAILED — chacun sur l'assertion visée |
+| Mutation, tour 1 rejoué | les mêmes (112 tests) | 8 FAILED |
+| Final (après la dernière modification) | to-handle, biologie, accueil, boîte, service des compteurs, for-me, work-filter-bar, `mss-api.work-counters`, `mail-state.work-filters` | **142 SUCCESS, 0 FAILED** |
+
+Non joués, comme demandé : suite complète, `npm run build`, voie e2e.
+
+#### ESLint, type-check, fins de ligne (après la dernière modification)
+
+- `ESLINT_USE_FLAT_CONFIG=false npx eslint` sur les 19 fichiers `.ts` et `.html` touchés, e2e compris : **0 erreur,
+  0 avertissement**. Sans la variable, ESLint 9 sort en erreur et ne lint rien (conventions/angular.md).
+- `npx tsc --noEmit -p e2e/tsconfig.json` : **0 erreur**.
+- `npx ngc -p tsconfig.app.json --noEmit` (gabarits en mode strict, sans rien émettre) : **code 0**, aucun diagnostic
+  sur les fichiers de la task. Il prouve ce que le spec d'accueil ne voit pas (`CUSTOM_ELEMENTS_SCHEMA`) :
+  `showUnassignedOverdue` est bien une entrée de `mss-to-handle-tile`, et plus rien n'importe la tuile supprimée.
+  Joué deux fois, la seconde hors du harnais de mesure (relecture de la sortie).
+- Fins de ligne : les 21 fichiers touchés sont entièrement en CRLF (lignes CRLF = lignes), aucun mélange, aucun
+  octet de contrôle.
+
+#### Largeur de 390 px
+
+Vérifié par test, pas à l'œil : dans une tuile de 358 px (390 − 2 × 16 px de marge de page), « dont 1234 en retard que
+personne n'a pris » tient sur **une** ligne (le bouton mesure environ 247 px pour 326 px disponibles). À 220 px, il passe
+à la ligne et reste dans la tuile. **Non vérifié** : le rendu dans l'application servie (aucune capture).
+
+#### E2E-DASH-002 version 2 — mutations prévues pour la preuve rouge (à jouer par l'orchestrateur)
+
+Le test est écrit et compile ; **il n'a jamais été joué**. Banc `--serve-only`, puis
+`playwright --grep E2E-DASH-002`. Avant chaque jeu : compter « Application bundle generation complete » dans
+`e2e/headless/out/logs/ngserve.log` (doit monter, sans `[ERROR]`), attendre ~15 s, et rejouer le témoin restauré.
+
+| Mutation (toutes compilent) | Fichier | Rouge attendu |
+|---|---|---|
+| ME1 — ligne jamais affichée : `this.showUnassignedOverdue() ? (` → `this.showUnassignedOverdue() && Date.now() < 0 ? (` | `to-handle-tile.component.ts` | étape 4, « après les dépôts et l'attribution — « dont N en retard que personne n'a pris » » |
+| ME2 — le toucher perd « Non affecté » : retirer `unassigned: true, ` de `openUnassignedOverdue()` | `to-handle-tile.component.ts` | étape 5, « la page demandée est réduite aux messages sans attribution » (`null` au lieu de `'true'`) |
+| ME3 — la tuile revient : ajouter `<section data-testid="dashboard-unassigned-tile"></section>` après le `@if` de « À traiter » | `home.page.html` | étape 4, « plus de tuile « Non affectées » » |
+| ME4 — nombre faux : `{{ unassignedOverdue() }}` → `{{ unassignedOverdue() + 1 }}` | `to-handle-tile.component.html` | étape 4, texte de la ligne |
+
+Ne pas choisir « afficher le retard de « À traiter » à la place » (MT1 des specs) : sur le banc, les deux nombres
+peuvent être égaux, et la mutation resterait verte.
+
+#### Ouvert ou douteux
+
+1. **E2E-DASH-002 non joué.** Trois sélecteurs n'ont été vérifiés que par lecture du code : l'option
+   `getByRole('radio', { name: /\(moi\)/ })` de « À traiter par » (libellé `… (moi)` de `personText`),
+   `list-filter-unassigned`, et `DELETE …/emails/{uid}/assignee` pour `OtherDevice.unassign` (route de
+   `MssApiService.unassignMail`).
+2. **Le parcours dépend du serveur de task-503** : sans la règle « la boîte pratique l'attribution », il passe quand
+   même (`unassigned` déjà servi). Il ne prouve donc pas que le serveur **retire** le compteur ; ce sont les tests
+   d'intégration d'api-mail qui le prouvent. Il n'affirme pas non plus « absent avant l'attribution » : des attributions
+   laissées par d'autres scénarios (E2E-ASSIGN-00x, E2E-RING-003, E2E-SETTINGS-005) rendraient cette prémisse instable.
+3. **DoD contre contrat** sur « `unassigned.overdue` augmenté de un » : voir « Choix à connaître ». À aligner avec la
+   version weda2 du scénario.
+4. **`text-align: start`** ajouté au mixin partagé `_work-overdue.scss` (trois tuiles) : sans effet sur une ligne,
+   aucun test ne le couvre.
+5. **Stitch** : la référence de l'écran `home` n'a pas été mise à jour (hors de ce brief ; DoD, best-effort).
+6. `metrics/timings.jsonl` (plan de contrôle) porte les mesures de mes commandes ; je ne l'ai ni stagé ni commité.
+
+### Journal de l'agent client-angular (weda2)
+
+Dépôt `D:/TechWatch/HealthPlatform/Client/Angular`, branche extraite par l'humain `feature/nova-mss-weda-integration`.
+**Code seul : rien n'est commité, aucune commande git qui écrit n'a été jouée.** L'arbre était propre avant ce travail.
+
+#### 1. Fichiers à commiter sur TFS
+
+Liste tirée de `git -C D:/TechWatch/HealthPlatform/Client/Angular status --short -uall` : 17 entrées (13 modifiés, 4 supprimés,
+aucun ajouté). `git diff --stat` : 644 insertions, 518 suppressions.
+
+| État | Fichier (sous `front/`) | Raison |
+|---|---|---|
+| D | `libs/mss/src/features/dashboard/components/unassigned-kpi-tile/unassigned-kpi-tile.component.ts` | Tuile « Non affectées » retirée (règle 1). |
+| D | `libs/mss/src/features/dashboard/components/unassigned-kpi-tile/unassigned-kpi-tile.component.html` | Idem, gabarit. |
+| D | `libs/mss/src/features/dashboard/components/unassigned-kpi-tile/unassigned-kpi-tile.component.scss` | Idem, styles. |
+| D | `libs/mss/src/features/dashboard/components/unassigned-kpi-tile/unassigned-kpi-tile.component.spec.ts` | Idem, tests de la tuile retirée. |
+| M | `libs/mss/src/features/dashboard/mss-dashboard.component.ts` | Import et montage de la tuile retirés. |
+| M | `libs/mss/src/features/dashboard/mss-dashboard.component.html` | Tuile démontée ; `[showUnassignedOverdue]="isWidgetVisible('dashboard_widget_unassigned')"` lié à la tuile « À traiter » (règle 6). |
+| M | `libs/mss/src/features/dashboard/mss-dashboard.component.spec.ts` | Tests : plus de tuile « Non affectées », l'entrée suit le drapeau, et le drapeau jusqu'à la ligne rendue à travers la vraie tuile. |
+| M | `libs/mss/src/features/dashboard/components/to-handle-kpi-tile/to-handle-kpi-tile.component.ts` | Entrée `showUnassignedOverdue` (défaut `true`), `unassignedOverdue`, `openUnassignedOverdue()` (règles 4, 5, 6). |
+| M | `libs/mss/src/features/dashboard/components/to-handle-kpi-tile/to-handle-kpi-tile.component.html` | Bouton `dashboard-to-handle-overdue-unassigned`, « dont N en retard que personne n'a pris », sous « dont N en retard », même classe. |
+| M | `libs/mss/src/features/dashboard/components/to-handle-kpi-tile/to-handle-kpi-tile.component.spec.ts` | 7 tests de la ligne d'exception ; fixture de base sans la clé `unassigned` (la forme que sert le serveur). |
+| M | `libs/mss/src/features/dashboard/components/biology-ack-pending-kpi-tile/biology-ack-pending-kpi-tile.component.ts` | `computed` `criticalOverdue` supprimé (règle 9). |
+| M | `libs/mss/src/features/dashboard/components/biology-ack-pending-kpi-tile/biology-ack-pending-kpi-tile.component.html` | « 10 critiques · 31 en retard » : séparateur décoratif, bouton sans « dont », `dashboard-biology-critical-overdue` supprimé. |
+| M | `libs/mss/src/features/dashboard/components/biology-ack-pending-kpi-tile/biology-ack-pending-kpi-tile.component.scss` | Un commentaire mis à jour (« N en retard »). Aucune règle changée. |
+| M | `libs/mss/src/features/dashboard/components/biology-ack-pending-kpi-tile/biology-ack-pending-kpi-tile.component.spec.ts` | Tests de la règle 9 ; les 2 tests du second nombre de critiques retirés. |
+| M | `libs/mss/src/core/models/dashboard-work-counters.model.ts` | Commentaires seulement : condition de présence de `unassigned`, `criticalOverdue` servi mais plus affiché. Les deux champs restent. |
+| M | `e2e/mss-e2e/specs/functional.e2e.ts` | **E2E-DASH-002 en version 2** (`scenario('E2E-DASH-002', 2)`) et ses aides. Seul le bloc de fin de fichier change (à partir de la ligne 10336). |
+| M | `e2e/mss-e2e/support/e2e-backend.ts` | `OtherDevice.unassign(uid)` (remise en état du parcours) ; commentaire de `unassigned`. |
+
+À commiter sur TFS **avant** le merge de la PR api-mail : `functional.e2e.ts` porte le test du scénario requis E2E-DASH-002 v2
+(conventions/e2e.md, test-angular-non-commite).
+
+#### 2. Comportement → test → preuve rouge
+
+Deux preuves : « avant le code » (specs écrits d'abord, journal `rouge-avant-code.log`, 12 rouges) et « mutation » (`mutate.py` :
+défaut réinjecté, spec rejoué, rouge relevé sur l'assertion, fichier restauré et comparé à l'octet ; `mutations.json`,
+`mutations.txt`, un journal `mutation-M*.log` par mutation). Vitest compile gabarit et classe à chaque lancement : un rouge
+sur une assertion prouve que la mutation a compilé. Les 18 mutations ont été jouées sur la version finale du code.
+
+Tuile « À traiter » — `to-handle-kpi-tile.component.spec.ts` (15 tests)
+
+| Comportement | Test | Preuve rouge |
+|---|---|---|
+| Ligne affichée avec le nombre du serveur, bouton, sous « dont N en retard » | « affiche « dont N en retard que personne n'a pris », avec le nombre du serveur… » | Avant le code (`expected null to be truthy`). M3 (`count` au lieu de `overdue`) : `'dont 5…' to be 'dont 2…'`. M6b (bloc déplacé au-dessus) : rouge sur `nextElementSibling`. |
+| Absente à zéro | « rien à zéro en retard que personne n'a pris » | M1 (`> 0` → `>= 0`) : `expected <button> to be null`. |
+| Absente quand `unassigned` n'est pas servi (clé absente, puis `null`) | « pas de ligne quand le serveur ne sert pas `unassigned` » | M1 : idem. |
+| Absente quand `showUnassignedOverdue` est faux ; revient quand il repasse à vrai | « drapeau éteint (`showUnassignedOverdue` faux), pas de ligne… » | Avant le code. M2 (drapeau ignoré) : `expected <button> to be null`. |
+| Le clic navigue avec `toHandle`, `unassigned`, `overdue` | « la ligne ouvre « À traiter » réduite aux messages en retard et sans attribution » | Avant le code. M4 (sans `unassigned`) et M4b (sans `overdue`) : rouge sur `toHaveBeenCalledWith`. |
+| « dont N en retard » inchangé (texte et clic) | « affiche « dont N en retard » sous le nombre », « « dont N en retard » ouvre toujours la vue des boucles en retard, sans le filtre « Non affecté » » | M5 (clic qui ajoute `unassigned`) : 2 rouges. M6 (testid échangés) : rouge sur les textes. |
+| En direct : une attribution relit les compteurs, la ligne disparaît à zéro (règle 7) | « en direct, une attribution relit les compteurs ; à zéro, la ligne disparaît » | Avant le code. M1 : rouge sur l'absence finale. |
+
+Tableau de bord — `mss-dashboard.component.spec.ts` (9 tests)
+
+| Comportement | Test | Preuve rouge |
+|---|---|---|
+| Plus de tuile « Non affectées » : la colonne porte exactement 4 widgets | « plus de tuile « Non affectées » — la colonne de travail porte quatre widgets… » | Avant le code (forme précédente du test). M15 (tuile remontée) : rouge sur la liste des widgets. |
+| L'entrée de la tuile suit `dashboard_widget_unassigned` | « drapeau … allumé, la tuile « À traiter » reçoit `showUnassignedOverdue` vrai », « … éteint, … faux » | Avant le code (`undefined`). M7 (`true` en dur), M8 (autre drapeau), M16 (`false` en dur). |
+| Du drapeau à la ligne rendue, à travers la vraie tuile | « drapeau … allumé : la tuile « À traiter » affiche la ligne… », « drapeau … éteint : pas de ligne… » | M16 : `expected null to be 'dont 2…'`. M7 et M8 : `expected 'dont 2…' to be null`. |
+
+Tuile de biologie — `biology-ack-pending-kpi-tile.component.spec.ts` (17 tests)
+
+| Comportement | Test | Preuve rouge |
+|---|---|---|
+| 10 critiques tous en retard, 31 en retard : « 10 critiques · 31 en retard » | « 10 critiques tous en retard et 31 en retard → … » | Avant le code (`'10 critiquesdont 31 en retard· 10 cri…'`). |
+| « critiques » une seule fois dans la tuile | même test, `toHaveLength(1)` | M10 (second « critiques » hors de la ligne) : `to have a length of 1 but got 2`. |
+| `dashboard-biology-critical-overdue` n'existe plus | même test, `toBeNull()` | M11 (testid reposé) : `expected <span> to be null`. |
+| Sans critique : « 31 en retard » seul | « sans critique, « 31 en retard » seul » | Avant le code (`'dont 31 en retard'`). M9 (`&&` → `||`) : `'· 31 en retard'`. |
+| Sans retard : « 10 critiques » seul | « sans retard, « 10 critiques » seul » | M9 : `'10 critiques ·'`. M14 (pluriel perdu). |
+| Séparateur décoratif (`aria-hidden`), entre les deux seulement | « le séparateur « · » est décoratif… » | Avant le code. M13 (`aria-hidden` retiré). |
+| Singulier : « 1 critique · 1 en retard » | « au singulier… » | Avant le code. |
+| Le clic sur « en retard » ouvre la même liste qu'avant | « « N en retard » ouvre la même liste qu'avant… » | Avant le code (texte). M12 (sans `overdue`) : rouge sur `toHaveBeenCalledWith`. |
+
+#### 3. Tests ciblés joués
+
+Tous par `Tools/timing/measure.sh --task task-503 --step develop --repo client-angular --cwd Client/Angular/front/libs/mss --kind test -- npx vitest run <specs> --pool=forks`.
+
+| Passe | Périmètre | Résultat |
+|---|---|---|
+| Référence, avant toute modification | `src/features/dashboard` | 6 fichiers, 50 tests verts |
+| Avant le code | les 3 specs modifiés | 12 rouges, 27 verts |
+| **Finale, après la dernière modification** | `src/features/dashboard` + `src/core/services/mss-api.work-counters.service.spec.ts` | **6 fichiers, 61 tests verts** (tuile « À traiter » 15, biologie 17, tableau de bord 9, store et service 20) |
+| Mutations | un spec par mutation, 18 mutations | 18 rouges sur l'assertion visée, 18 restaurations contrôlées |
+
+`--cwd` vaut `Client/Angular/front/libs/mss` et non `Client/Angular/front` : Vitest ne trouve aucun spec depuis `front/`.
+Aucun rouge « en bloc » n'a été vu depuis Git Bash pendant cette session.
+
+**Non joué** (réservé à l'orchestrateur) : `nx test mss-lib` complet, `nx test weda2`, `nx build weda2`, la voie e2e.
+
+#### 4. Lint, format, types, fins de ligne
+
+- **ESLint** (`--kind lint`), après la dernière modification, sur les 4 `.ts` touchés hors specs et les 2 fichiers e2e :
+  **0 erreur**, 19 avertissements, tous hors des lignes de la task (`max-lines`, `@example` vides de fonctions antérieures).
+- **Prettier `--check`** : vert sur les 8 fichiers qui étaient propres en HEAD (4 `.ts`, 2 specs, 2 fichiers e2e).
+  **Rouge sur 5 fichiers, déjà rouges en HEAD** : les 3 gabarits `.html`, le `.scss` de biologie et
+  `mss-dashboard.component.spec.ts`. Ils n'ont pas été reformatés (conventions/angular.md, prettier-fichier-existant).
+  Contrôle fait à la place : les lignes ajoutées au spec et au `.scss` sont toutes au format Prettier ; celles des gabarits
+  suivent le style du fichier (`>texte</button>` sur une ligne, comme les boutons voisins).
+- **Type-check e2e** (`--kind build`) : `npx tsc --noEmit -p e2e/mss-e2e/tsconfig.json`, exit 0, aucune sortie. Témoin
+  négatif : une méthode inconnue injectée dans le scénario sort bien en TS2551, puis fichier restauré à l'octet.
+- **Fins de ligne** : les 13 fichiers modifiés sont entièrement en CRLF, aucun mélange, aucun octet de contrôle
+  (`eol.py`, `eol-after.txt`). Le BOM de `biology-ack-pending-kpi-tile.component.ts` est conservé.
+- **Références mortes** : `git grep` de `mss-unassigned-kpi-tile`, `mss-unassigned-tile`, `dashboard-unassigned-`,
+  `UnassignedKpiTile` : 0. `dashboard-biology-critical-overdue` : 1, l'assertion d'absence exigée par la DoD.
+
+#### 5. E2E-DASH-002 version 2 — écrit, type-checké, **non joué**
+
+Parcours écrit selon le § 3 du contrat. Points de conception :
+
+- Le départ n'exige plus que `unassigned` soit servi (la boîte peut ne pas pratiquer l'attribution). Le retard que personne
+  n'a pris part du compteur s'il est servi, sinon de la liste filtrée `to-handle/page?overdue=true&unassigned=true`.
+- « Le praticien s'attribue le courrier du jour » : geste d'E2E-ASSIGN-001 et d'E2E-RING-003 (`mail-assignee-select` du
+  détail), sur l'option « … (moi) » ; relu du serveur (RPPS du praticien, attribution ouverte).
+- `waitForOverdueCounters` juge trois lectures du serveur : `toHandle.overdue`, `unassigned.overdue` (un champ absent rend
+  `null`, jamais zéro) et la longueur de la liste filtrée.
+- Le `finally` restaure la date de début du suivi, retire l'attribution posée (`OtherDevice.unassign`), supprime les deux
+  courriers et détache la délégataire.
+
+Mutations prévues pour la preuve rouge, à jouer par l'orchestrateur sur le banc `--serve-only`. Chacune compile ; la
+recompilation se prouve par le marqueur cherché dans le bundle servi (https://localhost:4200), présent pendant le jeu,
+absent après restauration.
+
+| # | Fichier (sous `front/libs/mss/src/features/dashboard/`) | Mutation | Marqueur | Rouge attendu |
+|---|---|---|---|---|
+| E1 | `components/to-handle-kpi-tile/to-handle-kpi-tile.component.html` | `@if (unassignedOverdue() > 0)` → `@if (unassignedOverdue() > 503503)` | `503503` | Étape 3, « dont N en retard que personne n'a pris » : le nombre est celui du serveur (ligne absente). |
+| E2 | `components/to-handle-kpi-tile/to-handle-kpi-tile.component.ts` | `(this.store.counters()?.unassigned?.overdue ?? 0)` → `(this.store.counters()?.unassigned?.overdue ?? 0) + 503503` | `503503` | Étape 3, même assertion (nombre faux). |
+| E3 | `components/to-handle-kpi-tile/to-handle-kpi-tile.component.ts`, `openUnassignedOverdue` | `{ toHandle: 'true', unassigned: '1', overdue: '1' }` → `{ toHandle: 'true', overdue: '1', e2eMutation: 'E3' }` | `e2eMutation` | Étape 4 : la requête `to-handle/page` avec `unassigned=true` n'arrive pas (`waitForRequest`, 30 s). |
+| E4 | même méthode | → `{ toHandle: 'true', unassigned: '1', e2eMutation: 'E4' }` | `e2eMutation` | Étape 4 : la requête avec `overdue=true` n'arrive pas. |
+| E5 | `mss-dashboard.component.html` | ajouter `<span data-e2e-mutation="E5">Non affectées</span>` dans `.mss-dashboard__col--biology` | `data-e2e-mutation` | Étape 3 : « le tableau de bord n'a plus de tuile « Non affectées » ». |
+| E6 (serveur, facultatif) | api-mail, règle « la boîte pratique l'attribution » rendue toujours fausse | — | — | Étape 2 : « relu du serveur : … le retard que personne n'a pris, servi, +1 » (`unassigned: null`). |
+
+#### 6. Serena
+
+Serena : utilisé (3 recherches) — `find_referencing_symbols` sur `UnassignedKpiTileComponent`, sur
+`BiologyAckPendingKpiTileComponent/criticalOverdue` et sur `ToHandleKpiTileComponent`. Il ne voit ni les gabarits ni les
+specs : les références de gabarit, de spec et d'e2e ont été cherchées par `git grep`. Lecture seule ; ni édition, ni shell,
+ni mémoire, ni « onboarding ».
+
+#### 7. Ouvert ou douteux
+
+1. **E2E-DASH-002 v2 n'a pas été joué.** Il compile, rien de plus. Points à surveiller au premier passage : l'option
+   « (moi) » du sélecteur ; le délai avant que le serveur serve `unassigned` après l'attribution (attente de 90 s) ; le
+   repli sur la longueur de la liste filtrée quand `unassigned` n'est pas servi au départ, qui suppose que le serveur
+   compte dans `unassigned.overdue` exactement les messages de cette liste.
+2. **Règle 5, « le nombre de lignes est celui de la tuile »** : le parcours ne compare pas la longueur de la liste au nombre de
+   la tuile. Compteur et liste ont chacun leur point de départ et doivent bouger ensemble de +1 puis de −1. L'égalité stricte
+   est laissée au test d'intégration d'api-mail.
+3. **Contrôle de types des gabarits non fait.** Vitest ne type-checke pas. Un essai `npx ngc -p libs/mss/tsconfig.lib.json
+   --noEmit` s'arrête sur 180 erreurs TS6059 de configuration (rootDir) avant les gabarits : son témoin négatif reste muet,
+   il ne prouve rien. **Il a laissé une mesure `kind=build`, `exit_code=1` au journal** (`client-angular`, 4,9 s) : ce n'est
+   pas un build rouge de la task. La liaison `[showUnassignedOverdue]` est prouvée à l'exécution par les deux tests
+   « à travers la vraie tuile » ; le verdict de compilation revient à `nx build weda2`.
+4. **Rendu non vu dans un navigateur.** Le séparateur « · » n'a pas de classe : il est espacé par le `gap` de la ligne
+   (0,5 rem de chaque côté). La ligne d'exception réutilise la classe `to-handle-kpi-tile__overdue` : aucune règle SCSS
+   ajoutée. Cette classe porte une couleur littérale (`#1e293b`) antérieure à la task, non touchée.
+5. **Commentaires laissés en l'état** hors des fichiers touchés : le JSDoc de `getDashboardWorkCounters`
+   (`core/services/mss-api.service.ts`) et l'en-tête de `dashboard-work-counters.store.ts` disent encore « Non affectées »
+   et « `null` dans une boîte à une seule personne active ». Sans effet sur le comportement.
+6. **Lanceur de tests** : la forme PowerShell recommandée par la mémoire de poste a été refusée par le classifieur de
+   permissions de la session. Vitest a été lancé depuis Git Bash, par le harnais : vert stable sur toutes les passes.
+7. **Commandes hors harnais** : les deux témoins négatifs (`tsc`, `ngc`) et les `prettier --check` n'ont pas de mesure.
+
+- Next step : `/review task-503 --code`
