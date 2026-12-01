@@ -3200,3 +3200,28 @@ de plusieurs centaines de pages : un convertisseur maison en redécouvre les rè
 
 **Origine** : task-479 (reprises 1 à 4 : chaque convertisseur écrit à la main a été corrigé en revue anticipée, jusqu'au
 remplacement par le parseur). **Occurrences** : 1
+
+---
+
+### apphost-ne-voit-pas-les-types-de-l-api — L'AppHost Aspire ne référence pas l'assembly des projets qu'il lance
+
+**Règle** : comportement du SDK Aspire (`Aspire.AppHost.Sdk`), invisible à la lecture du `.csproj`.
+
+**Piège** (task-502, `/po` puis `/develop`) : l'US affirmait « l'AppHost référence `mss.mail.api.csproj`, donc atteint
+`Application` ». C'est faux. Le SDK pose `ReferenceOutputAssembly=false` sur toute `ProjectReference` d'un AppHost :
+la référence sert à lancer le projet comme ressource, et ses types ne sont pas visibles du code de l'hôte. Aucun
+fichier de `src/AppHost` n'utilisait d'ailleurs un type de l'API ou d'`Application`.
+
+**Consigne** :
+- avant d'écrire qu'un projet « atteint » un autre par une référence, vérifier qu'un fichier du premier utilise déjà
+  un type du second (`git grep "^using"`), ou lire les cibles du SDK ;
+- pour partager une constante ou une petite classe sans dépendance entre `Application` et l'AppHost, **lier le fichier
+  source** (`<Compile Include="..\Application\…" Link="…" />`), comme `mss.mail.api.tests` compile déjà
+  `AppHostSecrets.cs`, `E2eProfile.cs` et `FlagsmithSeeder.cs`. Ne pas ajouter de référence d'assembly
+  (`IsAspireProjectResource="false"`) : elle tirerait `Application` et ses dépendances dans l'hôte ;
+- un fichier lié ne dépend que de la BCL : il compile dans deux assemblies.
+
+**Preuve** : `Aspire.AppHost.Sdk/Sdk/Sdk.targets` (« Default AppHost ProjectReference items to not be referenced in
+the AppHost »), et le build d'api-mail vert avec `FeatureFlags.cs` et `FeatureFlags.Descriptions.cs` liés.
+
+**Origine** : task-502 (/develop, constaté avant d'écrire le code). **Occurrences** : 1

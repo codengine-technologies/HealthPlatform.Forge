@@ -179,4 +179,99 @@ qu'il commande une ligne et non une tuile.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 21 s | — | — | — | — |
-| **Total cycle** | | **21 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 19 min 29 s | 2 (28 s) | 1 (7 min 50 s) | — | api-mail 2B/1T |
+| **Total cycle** | | **19 min 50 s** | **2 (28 s)** | **1 (7 min 50 s)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- Repos touchés : api-mail.
+- DTOs publiés : aucun changement de DTO (`dtos-mss` non touché, aucune branche créée).
+- Interop : aucun changement.
+- Commit (poussé) : api-mail `b9364c27` feat(flags): chaque flag Flagsmith dit ce qu'il active (task-502).
+- Serena : utilisé (2 recherches : références de `FeatureFlags.All` et de `FeatureFlags.ColdStartDefault`).
+- Aucune migration, aucun contrat d'API changé. `contract_impact.py check` : aucun impact (api-mcp, client-mobile,
+  client-angular ; avertissements de lecture tolérante antérieurs à la task).
+
+### Ce que l'US affirmait et qui était faux
+
+L'US disait : « l'AppHost référence `mss.mail.api.csproj`, donc atteint `Application` ». Le SDK Aspire pose
+`ReferenceOutputAssembly=false` sur les références de projet d'un AppHost : elles servent à lancer le projet, et ses
+types ne sont pas visibles de l'hôte. La source unique est donc tenue autrement : `FeatureFlags.cs` et
+`FeatureFlags.Descriptions.cs` sont **liés** dans `mss.mail.AppHost.csproj` (`<Compile Include … Link … />`). C'est le
+motif déjà utilisé, en sens inverse, par `mss.mail.api.tests` pour les fichiers de l'AppHost. Le seeder n'a plus de
+liste propre et itère `FeatureFlags.All`. Consigné dans `conventions/csharp.md`
+(« apphost-ne-voit-pas-les-types-de-l-api »).
+
+### Ce qui est livré
+
+- `src/Application/Constants/FeatureFlags.Descriptions.cs` (classe partielle de `FeatureFlags`) : pour chaque flag, ce
+  qu'il active, où ça se voit, et la contrainte d'état en recette et en production quand il y en a une.
+  `Description(flag)` compose le texte posé dans Flagsmith ; le mot du repli (« visible » ou « éteint ») vient de
+  `ColdStartDefault`, par `ColdStartLabel`.
+- `src/AppHost/FlagsmithSeeder.cs` : `SyncFeatureFlagsAsync` crée les flags absents avec leur description (POST,
+  `default_enabled = true` inchangé), met à jour par `PATCH …/features/{id}/` un flag dont la description est vide ou
+  différente, et n'écrit rien sur un flag à jour. Le corps du PATCH ne porte que `description`.
+- `docs/feature-flags.md` : généré depuis le code, sur le modèle de `docs/codes-erreur.md`. Régénération :
+  `MSS_WRITE_FEATURE_FLAGS_DOC=1 dotnet test tests/mss.mail.api.tests --filter FeatureFlagsDocumentTests`.
+- Colonne « Où » : celle de l'US mise à jour le 2026-12-01, reprise telle quelle. Les trois flags IA du backend ont été
+  recontrôlés pendant `/develop` : aucun client ne les lit (les seules occurrences côté Blazor sont dans un document).
+
+### Contrôle sur le Flagsmith local, avant d'écrire le code
+
+Lecture de l'API du Flagsmith local (`localhost:8400`) : la liste des flags rend `id`, `name`, `description` ; les
+16 flags existent, tous avec une description nulle, sur une seule page (`next` nul). Un `PATCH` de la seule description
+sur `dashboard_widget_unassigned` a répondu 200, sans changer l'état du flag dans les environnements `Development` et
+`Production` ; la description a ensuite été remise à nul. Le Flagsmith local est donc dans l'état « cas de ton poste »
+de l'étape 1 du Manual Test Plan.
+
+### Validation complète
+
+- Build : 0 erreur, 0 avertissement.
+- Tests : domain 388, infrastructure 749, application 4 449, api 1 431 (1 419 + 12 nouveaux), intégration 1 415
+  (+17 ignorés), tous verts ; aucun `FATAL`, totaux égaux à ceux de task-503 plus les 12 tests ajoutés.
+- Vert marqué (`Tools/green/green.py`) : api-mail `b9364c27`.
+
+### Preuves par mutation (règle 1b, point 3)
+
+Chaque mutation est jouée depuis une copie du fichier, avec `build=0`, puis restaurée ; la série se termine par
+« code restauré : 16 verts sur 16 » (tests ciblés des trois classes).
+
+| Mutation | Tests rouges |
+|---|---|
+| M1 — description de `dashboard_widget_for_me` retirée | `EveryDeclaredFlag_HasADescription` (nomme le flag), et par ricochet le test du document, celui du repli de chaque flag et la théorie de mise à jour |
+| M2a — le mot du repli vaut toujours « visible » | `Description_OfAFailClosedFlag_SaysItStaysOffAtColdStart`, `Description_OfEveryFlag_EndsWithTheFallbackItsColdStartDefaultDeclares`, test du document |
+| M2b — le mot du repli vaut toujours « éteint » | `Description_OfAFailOpenFlag_SaysItStaysVisibleAtColdStart`, `Description_OfEveryFlag_…`, test du document |
+| M3 — le POST de création ne porte plus la description | `AProjectWithoutFlags_CreatesEveryDeclaredFlagWithItsDescription` |
+| M4 — le PATCH porte aussi `default_enabled` | `AnExistingFlagWithAnotherDescription_ReceivesTheReferenceDescriptionAndNothingElse` (3 cas) |
+| M5 — un flag à jour est quand même réécrit | `FlagsAlreadyUpToDate_ReceiveNoWrite` (et deux autres par ricochet) |
+| M6 — une mise à jour refusée lève au lieu d'être journalisée | `ARefusedUpdate_IsLoggedAndTheFollowingFlagsAreStillProcessed` |
+| M7 — une description change dans le code, document non régénéré | `TheDocumentInTheRepository_IsTheOneTheDeclaredFlagsRender` |
+| M8 — une description se termine par une espace | `Description_OfEveryFlag_HasNoLeadingOrTrailingWhitespace` (et quatre autres par ricochet) |
+
+### Passe qualité (/simplify)
+
+- api-mail : faite sur le diff avant la validation complète, donc aucun commit séparé. Une constante inutilisée retirée
+  (`OnBlazorOnly`), et un test tautologique retiré (il comparait le rendu du document à la description dont il est fait,
+  et n'avait été rougi par aucune mutation).
+- Contrôles mécaniques (S125, xUnit1045, S4457, xUnit2032, CA1068, xUnit1051, CA1861, S1905, CA1826) : 0 ligne. Aucune
+  ligne ajoutée au-delà de 150 caractères.
+- Sautés (porteurs de contrat ou hors périmètre) : dtos-mss, interop-cda, sdk, devops, psc-proxy-*.
+
+### DOD self-check
+
+- Faits et vérifiés par commande : build ; suite complète ; description dans `Application` et liste propre du seeder
+  supprimée ; test de convention vu rouge (M1) ; repli dérivé, prouvé sur un flag fail-open et un flag fail-closed
+  (M2a, M2b) ; quatre comportements du seeder testés et vus rouges (M3 à M6) ; document écrit et tenu par un test vu
+  rouge (M7) ; sens des textes de référence respecté ; aucun secret ni donnée de santé dans les descriptions.
+- Règle 1b : non applicable, comme le dit la DoD. Aucun endpoint d'api-mail ne change.
+- Différé au test manuel (HAG) : les cinq étapes du Manual Test Plan, sur l'AppHost et l'interface Flagsmith.
+
+### Limites connues
+
+1. **Première page seulement** : le seeder lit la liste des flags du projet sans suivre la pagination, comme avant.
+   Sur le Flagsmith local, les 16 flags tiennent sur une page. Un flag rendu sur une page suivante serait pris pour
+   absent : le POST serait refusé par Flagsmith et journalisé, et sa description ne serait pas posée.
+2. **Une erreur réseau arrête la boucle** : un refus de Flagsmith (4xx, 5xx) est journalisé et les flags suivants sont
+   traités. Une exception de transport, elle, est journalisée une fois et arrête la synchronisation, comme avant.
+
+- Next step : `/review task-502 --code`
