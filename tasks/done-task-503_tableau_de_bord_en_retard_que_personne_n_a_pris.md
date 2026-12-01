@@ -230,7 +230,8 @@ Lecture du code au 2026-12-01 :
 | /lint-angular | ok | 53 s | — | — | — | 0 erreur |
 | /lint-mobile | ok | 26 s | — | — | — | 0 erreur |
 | /e2e | ok | 32 min 48 s | — | — | — | e2e ×3 (31 min 27 s), vert (mobile 89, angular 112, 0 flaky) |
-| **Total cycle** | | **2 h 15 min** | **63 (5 min 08 s)** | **134 (52 min 40 s)** | **2 (50 s)** | |
+| /review | ok | 1 min 06 s | — | — | — | APPROVED, PRs api-mail#388, client-mobile#142 |
+| **Total cycle** | | **2 h 16 min** | **63 (5 min 08 s)** | **134 (52 min 40 s)** | **2 (50 s)** | |
 
 Autres commandes mesurées : lint ×10 (1 min 57 s)
 
@@ -1138,3 +1139,28 @@ La baseline est la dernière analyse du serveur avant ce run (`ad8b2c12`, 2026-1
 - E2E-SEARCH-008 [mobile] — les critères médicaux arrivent sur le mobile avec la refonte mobile — résorbée par task-451
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+### Passage 2 (validation finale) — APPROVED
+
+- Build et tests : vert de `/sonar` réutilisé pour api-mail (`6bde80fc`) ; vert de `/develop` réutilisé pour
+  client-mobile (`3dfc2ff0`) et client-angular (`cff2d4a2` + arbre non commité). `green.py check` rend 0 sur les
+  trois : aucun build ni test rejoué.
+- Diff depuis l'approbation de la revue anticipée : **aucun**. `/sonar`, `/lint-angular` et `/lint-mobile` n'ont rien
+  modifié. Rien de nouveau à relire.
+- Verrou 1b : inchangé (table du passage 1). Verrou e2e : `## E2E log` vert (mobile 89, angular 112, parité verte),
+  E2E-DASH-002 v2 au catalogue et dans les deux clients.
+- Impact de contrat (`contract_impact.py check`, sortie 0) : `api-mcp : aucun impact`, `client-mobile : aucun impact`,
+  `client-angular : aucun impact`.
+- DOD : tous les points vérifiables par commande sont faits. Restent à l'humain : la référence Stitch de l'écran
+  `home` (l'édition lancée par la forge n'a pas pris) et l'observation du Manual Test Plan (HAG).
+- Branches à jour avec `origin/develop` (0 commit de retard) : aucun merge de synchronisation.
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/388 — label `awaiting-human-merge`
+- `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/142 — label `awaiting-human-merge`
+- `client-angular` : code seul — l'humain gère commit, push TFS et ouverture de la PR. 18 fichiers non commités sur
+  `feature/nova-mss-weda-integration`, listés dans le `## Develop log` (« client-angular — fichiers à commiter sur
+  TFS »).
+
+Ordre de merge : api-mail, puis client-mobile ; le commit TFS de weda2 part avec elles (une seule US, règle 11).
