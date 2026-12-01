@@ -12,13 +12,12 @@
 
 ### v0.6 — task-503 : tableau de bord, « en retard que personne n'a pris » ; biologie sans répétition (api-mail, client-mobile, weda2)
 
-- **État** : `done` — PRs en attente du merge humain (HAG). 0 reprise ; revue anticipée APPROVED au passage 1
+- **État** : `archived` — mergée le 2026-12-01 (squash api-mail `8ec25222`, client-mobile `5ec5247f`). 0 reprise ; revue anticipée APPROVED au passage 1
   (0 bloquant, 6 suggestions, 2 arbitrages au merge).
 - **Origine** : décision du product owner du 2026-12-01. La tuile « Non affectées » de task-499 comptait un état
   normal et ne menait à aucun geste : elle est retirée, remplacée par une ligne d'exception.
 - **PRs** : api-mail [#388](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/388), client-mobile
-  [#142](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/142) — label `awaiting-human-merge`, api-mail
-  d'abord. client-angular en code-only sur `feature/nova-mss-weda-integration` (18 fichiers, liste TFS au task file).
+  [#142](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/142) — mergées, api-mail d'abord. client-angular en code-only sur `feature/nova-mss-weda-integration` (18 fichiers, liste TFS au task file).
   `dtos-mss` non touché : contrat inchangé, aucune publication NuGet.
 - **api-mail** (`6bde80fc`) : `GET api/v1/dashboard/work-counters` ne rend `unassigned` que dans une boîte qui pratique
   l'attribution — `MailboxWorkCountersService.PractisesAssignmentAsync` : au moins 2 personnes actives (registre, lu
@@ -356,7 +355,7 @@
 
 ## Annexe B — Inventaire fonctionnel daté (2026-12-01)
 
-- Tasks de l'EPIC : 6 — 5 `archived` (497, 498, 499, 500, 501), 1 `done` (503).
+- Tasks de l'EPIC : 6, toutes `archived` (497, 498, 499, 500, 501, 503).
 - Scénarios e2e de l'EPIC au catalogue : 4 ajoutés (E2E-RING-001, E2E-RING-002, E2E-RING-003, E2E-SETTINGS-005) ;
   5 montés de version (E2E-ASSIGN-001 v3, E2E-BIO-001 v3, E2E-BIO-003 v2, E2E-BIO-007 v2, E2E-DETAIL-004 v2).
 - Ajoutés ensuite : E2E-RING-005 v1 et E2E-RING-003 v2 (task-500), E2E-RING-004 v1 et E2E-SETTINGS-006 v1 (task-498),
@@ -375,4 +374,4 @@
 | task-499 | Tableau de bord : « dont N en retard » sur les tuiles existantes, tuile « Non affectées », listes filtrées servies par le serveur, règle « en retard » serveur alignée sur les postes (jeu AGE partagé), mesure sur 12 000 messages | `archived` — mergée (PRs #77, #386, #141) |
 | task-500 | Ligne de liste allégée : « Non affecté » et identifiant hors de la ligne (survol de l'anneau), compteur de conversation en pastille grise sur l'anneau, icône « répondu » au bord de l'anneau, 2 valeurs de biologie au plus, une seule date, moins de puces redondantes (weda2 et mobile) | `archived` — mergée le 2026-11-27 (PRs #383, #137 ; recette #138) |
 | task-501 | Correctif : « Vue email » ouvre la ligne de la conversation ; un geste de traitement vaut pour toutes les copies d'un message (Boîte de réception et Envoyés) — lecture, publication en direct et écran ; dossier hors du journal | `archived` — mergée (PRs #385, #140) |
-| task-503 | Tableau de bord : tuile « Non affectées » retirée, ligne « dont N en retard que personne n'a pris » sous « À traiter », servie seulement dans une boîte qui pratique l'attribution (2 personnes actives, attribution de moins de 30 jours) ; tuile de biologie : chaque nombre une seule fois | `done` (PRs #388, #142) |
+| task-503 | Tableau de bord : tuile « Non affectées » retirée, ligne « dont N en retard que personne n'a pris » sous « À traiter », servie seulement dans une boîte qui pratique l'attribution (2 personnes actives, attribution de moins de 30 jours) ; tuile de biologie : chaque nombre une seule fois | `archived` — mergée le 2026-12-01 (PRs #388, #142) |

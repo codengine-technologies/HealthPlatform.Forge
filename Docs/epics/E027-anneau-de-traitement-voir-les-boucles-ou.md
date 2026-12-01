@@ -1,8 +1,8 @@
 # E027 — Anneau de traitement : voir les boucles ouvertes
 
-> **Statut** : 🟡 En cours — 5 features livrées : 4 mergées (tasks 497, 498, 499, 500, et le correctif task-501), la cinquième en attente de validation (task-503).
+> **Statut** : ✅ 5 features livrées et mergées (tasks 497, 498, 499, 500, 503, et le correctif task-501).
 > **Modèle** : task-driven
-> **Version** : 0.6
+> **Version** : 0.7
 > **Auteur** : PO forge (task-497)
 > **Audience** : PO, médecins, secrétaires médicales, direction, conformité
 > **Dernière mise à jour** : 2026-12-01
@@ -82,7 +82,7 @@ il dessine ce que la boîte sait déjà (lu, traité, attribué, acquitté), pou
 | Une ligne de liste allégée | Lire une ligne qui ne dit que l'utile : plus de « Non affecté » ni d'identifiant écrits, le nombre de messages d'une conversation en pastille grise sur l'anneau, la réponse envoyée en icône au bord de l'anneau, deux valeurs de biologie au plus puis « +N », une seule date, moins de puces redondantes | task-500 | ✅ Livrée et mergée |
 | Ancienneté et légende des anneaux | Voir depuis combien de temps une boucle est ouverte (« J+N », ou « H+N » pour une valeur critique) dès le premier seuil, et le compteur en fond plein avec « en retard » au dernier ; lire « Ouvert depuis N jours » dans le détail ; régler les seuils de la boîte, partagés par toutes les personnes qui y travaillent ; choisir les signes que l'on veut voir et le contraste renforcé ; ouvrir une légende qui dessine chaque état et cite les seuils en vigueur | task-498 | ✅ Livrée et mergée |
 | Tableau de bord : boucles en retard | Lire sous les tuiles « À traiter », « Pour moi » (mobile) et « Bio à acquitter » combien de boucles sont en retard ; toucher un nombre pour ouvrir la liste correspondante, réduite aux boucles en retard, et retirer ce filtre d'un geste ; ouvrir la légende des anneaux depuis le tableau de bord | task-499 | ✅ Livrée et mergée |
-| Tableau de bord : le retard que personne n'a pris | Dans une équipe qui se répartit les messages, lire sous « À traiter » la ligne « dont N en retard que personne n'a pris », qui n'apparaît que lorsqu'il y en a ; la toucher pour ouvrir ces seuls messages. La tuile « Non affectées » disparaît : elle comptait tous les messages sans personne attribuée, ce qui est leur état normal. Lire la tuile de biologie à acquitter sans répétition : le nombre de valeurs critiques une seule fois, puis le nombre en retard | task-503 | 🟡 Livrée, en attente de validation |
+| Tableau de bord : le retard que personne n'a pris | Dans une équipe qui se répartit les messages, lire sous « À traiter » la ligne « dont N en retard que personne n'a pris », qui n'apparaît que lorsqu'il y en a ; la toucher pour ouvrir ces seuls messages. La tuile « Non affectées » disparaît : elle comptait tous les messages sans personne attribuée, ce qui est leur état normal. Lire la tuile de biologie à acquitter sans répétition : le nombre de valeurs critiques une seule fois, puis le nombre en retard | task-503 | ✅ Livrée et mergée |
 
 ---
 
@@ -108,7 +108,7 @@ flowchart LR
 ```
 
 L'anneau est livré (task-497), l'ancienneté aussi (task-498), et le tableau de bord dit ce qui est en retard
-(task-499). Le signal « en retard que personne n'a pris » est livré et attend la validation (task-503).
+(task-499). Le signal « en retard que personne n'a pris » est livré lui aussi (task-503).
 
 ### Lire un anneau
 
@@ -258,8 +258,8 @@ jamais, une équipe qui ne se répartit pas les messages non plus. À zéro, rie
 | Les signes affichés sont un choix personnel | Chaque personne masque ou montre affectation, attente, gravité, ancienneté et animations, et choisit le contraste renforcé, sans effet pour ses collègues. Une anomalie à acquitter garde toujours son badge ⚠ | ✅ Implémenté (task-498) |
 | Un message en plusieurs copies a un seul état | Traiter, remettre à traiter ou lire un message vaut pour toutes ses copies (Boîte de réception et Envoyés) ; chaque ligne affichée suit le geste, en direct pour toute la boîte, et le geste reste tracé une seule fois au nom de son auteur | ✅ Implémenté (task-501) |
 | « En retard » veut dire la même chose partout | Le tableau de bord et la liste comptent les mêmes boucles en retard, selon les seuils de la boîte : dernier seuil atteint, en jours calendaires (en heures pour une valeur critique), depuis l'arrivée ou depuis « Remettre à traiter » | ✅ Implémenté (task-499) |
-| Le retard que personne n'a pris ne se signale qu'à une équipe qui se répartit le travail | La ligne « dont N en retard que personne n'a pris » n'apparaît que dans une boîte d'au moins deux personnes actives où un message a été confié à quelqu'un dans les 30 derniers jours, et seulement s'il y a au moins un tel message. Ailleurs, un message sans personne attribuée est l'état normal, pas une exception | 🟡 Implémenté, en attente de validation (task-503) |
-| Un nombre ne s'écrit qu'une fois | La tuile de biologie à acquitter affiche le nombre de valeurs critiques une seule fois, puis le nombre en retard : une valeur critique demande un geste immédiat, en retard ou non | 🟡 Implémenté, en attente de validation (task-503) |
+| Le retard que personne n'a pris ne se signale qu'à une équipe qui se répartit le travail | La ligne « dont N en retard que personne n'a pris » n'apparaît que dans une boîte d'au moins deux personnes actives où un message a été confié à quelqu'un dans les 30 derniers jours, et seulement s'il y a au moins un tel message. Ailleurs, un message sans personne attribuée est l'état normal, pas une exception | ✅ Implémenté (task-503) |
+| Un nombre ne s'écrit qu'une fois | La tuile de biologie à acquitter affiche le nombre de valeurs critiques une seule fois, puis le nombre en retard : une valeur critique demande un geste immédiat, en retard ou non | ✅ Implémenté (task-503) |
 
 ---
 
@@ -291,14 +291,13 @@ jamais, une équipe qui ne se répartit pas les messages non plus. À zéro, rie
 
 ## 8. Critères d'acceptation de l'EPIC
 
-- [ ] Toutes les features du §4 sont livrées et validées par l'humain.
+- [x] Toutes les features du §4 sont livrées et validées par l'humain.
 - [x] Le praticien voit d'un regard où en est chaque message à traiter, à qui il est confié et s'il porte une anomalie
       de biologie (vérifié automatiquement sur l'application mobile et sur l'application web, task-497).
 - [x] Le praticien voit depuis combien de temps chaque boucle est ouverte, et lesquelles sont en retard (task-498 :
       livrée, vérifiée automatiquement sur les deux applications et validée).
-- [ ] Le tableau de bord dit ce qui est en retard et ce que personne n'a pris, et y mène d'un geste (task-499 :
-      livrée et validée ; task-503 : livrée, vérifiée automatiquement sur les deux applications, en attente de
-      validation).
+- [x] Le tableau de bord dit ce qui est en retard et ce que personne n'a pris, et y mène d'un geste (task-499 et
+      task-503 : livrées, vérifiées automatiquement sur les deux applications et validées).
 
 ---
 
@@ -340,9 +339,9 @@ jamais, une équipe qui ne se répartit pas les messages non plus. À zéro, rie
 | Une ligne de liste allégée | ✅ Livrée et mergée | 100 % sur l'application web et l'application mobile | task-500 |
 | Ancienneté et légende des anneaux | ✅ Livrée et mergée | 100 % sur l'application web et l'application mobile | task-498 |
 | Tableau de bord : boucles en retard | ✅ Livrée et mergée | 100 % sur l'application web et l'application mobile (tuile « Pour moi » sur le mobile seulement) | task-499 |
-| Tableau de bord : le retard que personne n'a pris | 🟡 Livrée, en attente de validation | 100 % sur l'application web et l'application mobile | task-503 |
+| Tableau de bord : le retard que personne n'a pris | ✅ Livrée et mergée | 100 % sur l'application web et l'application mobile | task-503 |
 
-**Couverture EPIC consolidée : 5 features livrées sur 5**, dont 4 mergées et 1 en attente de la validation humaine.
+**Couverture EPIC consolidée : 5 features livrées sur 5**, toutes mergées.
 
 ---
 
