@@ -3220,6 +3220,9 @@ fichier de `src/AppHost` n'utilisait d'ailleurs un type de l'API ou d'`Applicati
   `AppHostSecrets.cs`, `E2eProfile.cs` et `FlagsmithSeeder.cs`. Ne pas ajouter de référence d'assembly
   (`IsAspireProjectResource="false"`) : elle tirerait `Application` et ses dépendances dans l'hôte ;
 - un fichier lié ne dépend que de la BCL : il compile dans deux assemblies.
+- le type lié existe alors **en double**, dans `mss.mail.application` et dans `mss.mail.AppHost`. Aucun projet ne
+  référence l'AppHost aujourd'hui. Un projet qui référencerait les deux (tests `Aspire.Hosting.Testing`, par exemple)
+  aurait un CS0433 à chaque usage : lui poser un alias `extern`, ou sortir le type dans une petite bibliothèque.
 
 **Preuve** : `Aspire.AppHost.Sdk/Sdk/Sdk.targets` (« Default AppHost ProjectReference items to not be referenced in
 the AppHost »), et le build d'api-mail vert avec `FeatureFlags.cs` et `FeatureFlags.Descriptions.cs` liés.

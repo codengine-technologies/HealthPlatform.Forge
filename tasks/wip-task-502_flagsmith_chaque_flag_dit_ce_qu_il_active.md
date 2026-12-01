@@ -180,7 +180,8 @@ qu'il commande une ligne et non une tuile.
 |---|---|---|---|---|---|---|
 | /start | ok | 21 s | — | — | — | — |
 | /develop | ok | 19 min 29 s | 2 (28 s) | 1 (7 min 50 s) | — | api-mail 2B/1T |
-| **Total cycle** | | **19 min 50 s** | **2 (28 s)** | **1 (7 min 50 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 10 min 28 s | — | — | — | — |
+| **Total cycle** | | **30 min 18 s** | **2 (28 s)** | **1 (7 min 50 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -275,3 +276,84 @@ Chaque mutation est jouée depuis une copie du fichier, avec `build=0`, puis res
    traités. Une exception de transport, elle, est journalisée une fois et arrête la synchronisation, comme avant.
 
 - Next step : `/review task-502 --code`
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- **approved at** : api-mail `b9364c27`.
+- Relecteur indépendant (sous-agent, code et US seuls, sans les conclusions de `/develop`) : 9 fichiers relus,
+  0 bloquant, 6 suggestions.
+- Serena : utilisé (10 recherches de références : `FeatureFlags.All`, `Description`, `Notes`,
+  `HasDeclaredDescription`, `EnvironmentConstraint`, `ColdStartLabel`, `FlagsmithSeeder.SeedAsync`,
+  `SyncFeatureFlagsAsync`, `PostJsonAsync`, `SendJsonAsync`).
+
+#### Règle 1b — non applicable, confirmé sur le diff
+
+Aucun fichier de `src/Api`, `src/Infrastructure` ni `src/Domain` n'est touché. Dans `src/Application`, seules
+changent la déclaration `partial` de `FeatureFlags` et une classe partielle neuve ; `All` et `ColdStartDefaults` sont
+inchangés. Serena ne trouve aucun appelant de `Description`, `HasDeclaredDescription`, `EnvironmentConstraint` ni
+`ColdStartLabel` hors du seeder de l'AppHost et des tests. `GET /api/v1/FeatureFlag`, le snapshot Redis et le service
+de flags rendent donc la même chose. Le seeder tourne au démarrage de l'AppHost, contre Flagsmith, fournisseur externe.
+
+| Comportement | Test | Preuve rouge |
+|---|---|---|
+| Tout flag de `All` a une description | `EveryDeclaredFlag_HasADescription` | M1 |
+| Le mot du repli suit `ColdStartDefaults` | `Description_OfAFailOpenFlag_…`, `Description_OfAFailClosedFlag_…`, `Description_OfEveryFlag_EndsWith…` | M2a, M2b |
+| Création : POST avec nom, description, `default_enabled = true`, type | `AProjectWithoutFlags_CreatesEveryDeclaredFlagWithItsDescription` | M3 |
+| Flag existant : PATCH de la seule description | `AnExistingFlagWithAnotherDescription_…` (3 cas) | M4 |
+| Flag à jour : aucune écriture | `FlagsAlreadyUpToDate_ReceiveNoWrite` | M5 |
+| Refus de Flagsmith : journalisé, flags suivants traités | `ARefusedUpdate_IsLoggedAndTheFollowingFlagsAreStillProcessed` | M6 |
+| Le document cite chaque flag avec la description du code | `TheDocumentInTheRepository_IsTheOneTheDeclaredFlagsRender` | M7 |
+| Aucune espace de début ou de fin (idempotence) | `Description_OfEveryFlag_HasNoLeadingOrTrailingWhitespace` | M8 |
+
+#### Consommateurs du contrat (`contract_impact.py check`, sortie 0)
+
+- api-mcp : aucun impact
+- client-mobile : aucun impact (avertissement de lecture tolérante, 14 champs, antérieur à la task)
+- client-angular : aucun impact (avertissement de lecture tolérante, 13 champs, antérieur à la task)
+
+#### Clause DoD e2e
+
+Sans objet : aucun parcours médecin ne change, la DoD le dit et le diff le confirme (aucun client touché).
+
+#### Vérifié sans défaut par le relecteur
+
+- Règles 1 à 8 de l'US, une par une ; les 16 noms et leur ordre sont identiques à l'ancienne liste du seeder.
+- Sens des 16 textes de référence, colonne « Où » recontrôlée par `grep` sur les trois clients, hors specs.
+- Manual Test Plan : les messages attendus existent tels quels dans le code.
+- Reste du seeder inchangé : `PostJsonAsync` par `HttpRequestMessage` + `SendAsync` équivaut à `PostAsync` (URI relative,
+  corps bufferisé avec `Content-Length`).
+- Montage du build : `ReferenceOutputAssembly=false` est bien posé par le SDK Aspire ; aucun autre symbole
+  `FeatureFlags` dans l'AppHost ; le Dockerfile ne publie que l'API ; Sonar exclut `**/AppHost/**`.
+- Aucun secret ni donnée de santé dans les 16 textes ni dans les journaux ajoutés.
+
+#### Suggestions (non bloquantes, laissées au merge)
+
+1. **Une erreur de transport sur un flag arrête les suivants** (`FlagsmithSeeder.cs`, `SyncFeatureFlagsAsync`) : le
+   `try/catch` entoure toute la boucle. La règle 5 ne vise que le refus HTTP, qui est traité et testé. Le démarrage
+   suivant reprend là où le précédent s'est arrêté, la synchronisation étant idempotente. Correctif possible : un
+   `try/catch` par flag. Recommandation de la forge : le prendre, dans une task de suivi ou avant le merge.
+2. **Une lecture de liste en échec est muette** (`ReadExistingFeaturesAsync`) : un GET en 500 rend une liste vide sans
+   journal, puis 16 POST refusés. Comportement hérité. Correctif possible : journaliser le statut et sortir.
+   Recommandation : le prendre avec le point 1.
+3. **Faux Flagsmith un peu complaisant** (`FlagsmithSeederFeatureFlagsTests.cs`) : tout GET rend la liste, quel que
+   soit le chemin, et rien n'affirme que le corps part avec un `Content-Length` (piège task-274). Deux assertions
+   suffiraient.
+4. **Type public en double dans deux assemblies** (`mss.mail.AppHost.csproj`) : `FeatureFlags` existe dans
+   `mss.mail.application` et dans `mss.mail.AppHost`. Aucun projet ne référence l'AppHost aujourd'hui. Un futur projet
+   qui référencerait les deux aurait un CS0433. Ajouté à la consigne `apphost-ne-voit-pas-les-types-de-l-api` de
+   `conventions/csharp.md`.
+5. **Le test de convention vérifie la présence d'une entrée, pas un texte non vide** : un effet vide est rattrapé par
+   le test des espaces, un « Où » vide ne l'est pas.
+6. **Mineurs** : le commentaire de `AppHost.cs` (l. 197) cite encore « le tableau FeatureFlags » du seeder, que le diff
+   supprime ; un `foreach` dont tout le corps est un `if` dans `ReadExistingFeaturesAsync` (règle 9 des règles de
+   codage, sans effet Sonar puisque l'AppHost est exclu) ; le câblage `SeedAsync` → `SyncFeatureFlagsAsync` n'est tenu
+   que par le Manual Test Plan.
+
+#### Non vérifié par le relecteur
+
+- Build, suites et mutations non rejoués (mode `--code`).
+- Comportement réel de Flagsmith, qu'il n'a pas appelé. `/develop` en a mesuré une partie sur l'instance locale :
+  le PATCH de la seule description répond 200 et ne change pas l'état du flag. La taille de page et le retrait des
+  espaces ne sont pas mesurés.
