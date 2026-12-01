@@ -79,4 +79,100 @@ ligature, exactement comme la recherche le trouve : « oedeme » surligne « œd
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 21 s | — | — | — | — |
-| **Total cycle** | | **21 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 26 min 38 s | 2 (23 s) | 4 (10 min 02 s) | — | client-angular 1B/3T, api-mail 1B/1T |
+| **Total cycle** | | **27 min 00 s** | **2 (23 s)** | **4 (10 min 02 s)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- Repos touchés : `client-angular` (code seul, non commité), `api-mail` (catalogue e2e seulement).
+- DTOs publiés : aucun changement de DTO. Interop : aucun changement.
+- Serena : utilisé (5 recherches de références sur `serena-angular` : `findTermRanges`, `searchTermsOf`,
+  `highlightHtml`, `foldChar`, `foldText`). Les appelants du repliement sont le corps du message (texte et HTML) et
+  l'objet du détail ; les extraits de la liste lisent les positions du serveur et ne passent pas par lui.
+- Consommateurs du contrat (`contract_impact.py check`, sortie 0) :
+  - api-mcp : aucun impact
+  - client-mobile : aucun impact (avertissement de lecture tolérante, 14 champs, antérieur à la task)
+  - client-angular : aucun impact (avertissement de lecture tolérante, 13 champs, antérieur à la task)
+
+### Ce qui change
+
+- `libs/mss/src/core/utils/text-highlight.util.ts` : table `SEARCH_LIGATURES`, recopiée de `SearchTerms.Ligatures`
+  (source citée, même découpage de lignes, `// prettier-ignore`). `foldChar` décompose (`NFD`), puis écrit chaque
+  lettre de la table en toutes lettres, comme `SearchTerms.Normalize` ; les autres lettres restent repliées comme
+  avant. Rien d'autre ne change : `foldText` tenait déjà la position d'origine de chaque lettre repliée, donc une
+  ligature se surligne en entier (règle 2). Les règles de task-485 sont intactes (règle 3).
+- Identité de la table vérifiée par script (lecture seule des deux fichiers) : 11 paires des deux côtés, mêmes
+  lettres, même ordre.
+- Règle 1b : sans objet. Aucun endpoint ne change, le surlignage se calcule dans le navigateur. La preuve de bout en
+  bout est le scénario E2E-SEARCH-015 v2 (règle 1c).
+
+### Tests unitaires (`text-highlight.util.spec.ts`, 19 tests ajoutés)
+
+Vus rouges sur le code d'avant : 19 échecs, les 24 tests existants verts. Puis une mutation par comportement, chacune
+rouge sur les tests visés, code restauré entre chaque (43/43 verts, aucun marqueur restant) :
+
+| Mutation | Tests rouges |
+|---|---|
+| M1 — « Œ » retirée de la table | « oedeme » surligne « œdème » et « Œdème » ; entrée « Œ » ; mots de la recherche ; corps HTML (4) |
+| M2 — « œ » retirée de la table | « oedeme » ; « cœur » surligne « coeur » ; « oesophage » d'un bloc ; plage entière ; entrée « œ » ; mots de la recherche (6) |
+| M3 — « æ » → « a », « ß » → « s » | entrées « æ » et « ß » ; « caecum » et « hauptstrasse » (3) |
+| M4 — table lue avant la décomposition | une lettre de la table qui porte un accent (« ǿ ») (1) |
+| M5 — fin de plage = début + longueur du mot replié | plage entière ; « oedeme » ; « oesophage » ; 4 entrées à deux lettres ; « caecum » ; corps HTML (10) |
+
+### Parcours e2e — E2E-SEARCH-015 v2
+
+- Catalogue (`Api/Mail/e2e/scenarios.yml`, branche api-mail) : version 2, attendu complété (« oedeme » surligne
+  « œdème » dans le détail du même message). Clients inchangés : `angular: requis`, `mobile: non-applicable`.
+  `yaml.safe_load` relit le fichier ; `ScenarioCatalogTests` verts dans la suite api.
+- Test (`e2e/mss-e2e/specs/functional.e2e.ts`) : `scenario('E2E-SEARCH-015', 2)`. Le message déposé porte une ligne
+  « Membres inférieurs : œdème modéré. ». Après la première recherche, le test rouvre la boîte, cherche « oedeme »,
+  ouvre le message et exige un seul surlignage : « œdème ». La boucle « relancer la recherche jusqu'au résultat, puis
+  ouvrir » est sortie en `openFromSearch`, appelée deux fois.
+- Preuve par mutation, banc `--serve-only` monté avec la mutation en place (consigne task-493) :
+  - E1 — la table n'est plus lue (`String('mutation-t490-e1').length < 0 ? … : undefined`). Marqueur servi : 1 script
+    sur 86. Rouge sur l'assertion visée, « seul « œdème » est surligné, ligature comprise » ; la première moitié du
+    parcours et la recherche « oedeme » passent.
+  - Code restauré : marqueur servi dans 0 script, 15 s d'attente, parcours vert (4,9 s).
+  - Banc démonté, ports libres, aucune mutation laissée dans l'arbre.
+- `npx tsc --noEmit -p e2e/mss-e2e/tsconfig.json` : 0 erreur.
+
+### Validation
+
+- client-angular (arbre final) : `mss-lib` 203 fichiers, 2 434 tests verts (2 415 + 19) ; `nx test weda2` 107
+  fichiers, 2 684 tests verts ; `nx build weda2` vert (2 avertissements de budget, antérieurs).
+- ESLint sur les fichiers touchés : 0 erreur (5 avertissements antérieurs dans `functional.e2e.ts`, hors des lignes
+  de la task). Prettier : les trois fichiers sont propres ; fins de ligne CRLF conservées.
+- api-mail : build 0 erreur, 0 avertissement ; suite complète verte — domain 388, infrastructure 749, application 4 449, api 1 431, intégration 1 415 (+17 ignorés), totaux inchangés.
+
+### client-angular — fichiers à commiter sur TFS
+
+Branche extraite : `feature/nova-mss-weda-integration`. Ces trois fichiers s'ajoutent aux 18 fichiers de task-503,
+toujours non commités ; `functional.e2e.ts` porte les deux tasks.
+
+- `front/libs/mss/src/core/utils/text-highlight.util.ts` — table des ligatures et repliement.
+- `front/libs/mss/src/core/utils/text-highlight.util.spec.ts` — 19 tests.
+- `front/e2e/mss-e2e/specs/functional.e2e.ts` — E2E-SEARCH-015 en version 2. **À commiter avant le merge de la PR
+  api-mail** : le catalogue en version 2 part avec elle, et un test resté en version 1 bloquerait la parité des
+  tasks suivantes (conventions/e2e.md, test-angular-non-commite).
+
+### Passe qualité (/simplify)
+
+- Aucun changement : `client-angular` (trois fichiers relus : la boucle de recherche du test e2e était déjà
+  factorisée à l'écriture), `api-mail` (catalogue seul).
+- Contrôles mécaniques §Q 2b sur le diff TypeScript : aucune minuterie, aucune clé sur l'UID seul, aucun dossier
+  cherché au premier niveau, aucune fin de ligne mêlée.
+
+### Commits
+
+- api-mail : `4700eb2c` test(e2e): E2E-SEARCH-015 v2 — « oedeme » surligne « œdème » dans le détail (task-490), poussé.
+- client-angular : aucun commit (code seul).
+
+### DOD
+
+- Build et tests : vérifiés ci-dessus.
+- Tests unitaires vus rouges par mutation : oui (M1 à M5).
+- Table recopiée, source citée, identité vérifiée : oui.
+- E2E-SEARCH-015 v2 au catalogue, implémenté dans `mss-e2e`, prouvé rouge : oui (E1).
+- Aucune donnée de santé dans les journaux : le surlignage reste dans le navigateur, aucun journal ajouté.
+- Vert marqué : client-angular (`cff2d4a2` + arbre modifié), api-mail (`4700eb2c`) (`Tools/green/green.py`).
+- Étape suivante : `/review task-490 --code`.

@@ -12244,3 +12244,11 @@
 {"ts":"2026-12-01T22:32:56+01:00","run_id":"-","type":"step","task":"task-502","step":"merge","status":"ok","note":"","iterations":null,"duration_ms":328312}
 {"ts":"2026-12-01T22:34:16+01:00","run_id":"-","type":"step_start","task":"task-490","step":"start"}
 {"ts":"2026-12-01T22:34:37+01:00","run_id":"-","type":"step","task":"task-490","step":"start","status":"ok","note":"","iterations":null,"duration_ms":21624}
+{"ts":"2026-12-01T22:34:48+01:00","run_id":"-","type":"step_start","task":"task-490","step":"develop"}
+{"ts":"2026-12-01T22:51:47+01:00","run_id":"-","type":"cmd","task":"task-490","step":"develop","repo":"client-angular","kind":"test","label":"mss-lib","cwd":"Client/Angular/front/libs/mss","cmd":"npx vitest run --pool=forks","duration_ms":46513,"exit_code":0}
+{"ts":"2026-12-01T22:52:21+01:00","run_id":"-","type":"cmd","task":"task-490","step":"develop","repo":"client-angular","kind":"test","label":"weda2","cwd":"Client/Angular/front","cmd":"npx nx test weda2 --output-style=static --skip-nx-cache","duration_ms":25547,"exit_code":0}
+{"ts":"2026-12-01T22:52:37+01:00","run_id":"-","type":"cmd","task":"task-490","step":"develop","repo":"client-angular","kind":"build","label":"weda2","cwd":"Client/Angular/front","cmd":"npx nx build weda2 --output-style=static --skip-nx-cache","duration_ms":15116,"exit_code":0}
+{"ts":"2026-12-01T22:52:53+01:00","run_id":"-","type":"cmd","task":"task-490","step":"develop","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln -nologo -v q","duration_ms":8144,"exit_code":0}
+{"ts":"2026-12-01T22:54:33+01:00","run_id":"-","type":"cmd","task":"task-490","step":"develop","repo":"client-angular","kind":"test","label":"mss-lib","cwd":"Client/Angular/front/libs/mss","cmd":"npx vitest run --pool=forks","duration_ms":47299,"exit_code":0}
+{"ts":"2026-12-01T23:01:03+01:00","run_id":"-","type":"cmd","task":"task-490","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test HealthPlatform.Api.Mail.sln --no-build -nologo","duration_ms":482894,"exit_code":0}
+{"ts":"2026-12-01T23:01:26+01:00","run_id":"-","type":"step","task":"task-490","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":1598911}
