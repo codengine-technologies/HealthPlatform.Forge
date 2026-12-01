@@ -12252,3 +12252,5 @@
 {"ts":"2026-12-01T22:54:33+01:00","run_id":"-","type":"cmd","task":"task-490","step":"develop","repo":"client-angular","kind":"test","label":"mss-lib","cwd":"Client/Angular/front/libs/mss","cmd":"npx vitest run --pool=forks","duration_ms":47299,"exit_code":0}
 {"ts":"2026-12-01T23:01:03+01:00","run_id":"-","type":"cmd","task":"task-490","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test HealthPlatform.Api.Mail.sln --no-build -nologo","duration_ms":482894,"exit_code":0}
 {"ts":"2026-12-01T23:01:26+01:00","run_id":"-","type":"step","task":"task-490","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":1598911}
+{"ts":"2026-12-01T23:01:41+01:00","run_id":"-","type":"step_start","task":"task-490","step":"review-code"}
+{"ts":"2026-12-01T23:09:15+01:00","run_id":"-","type":"step","task":"task-490","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":454642}

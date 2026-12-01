@@ -80,7 +80,8 @@ ligature, exactement comme la recherche le trouve : « oedeme » surligne « œd
 |---|---|---|---|---|---|---|
 | /start | ok | 21 s | — | — | — | — |
 | /develop | ok | 26 min 38 s | 2 (23 s) | 4 (10 min 02 s) | — | client-angular 1B/3T, api-mail 1B/1T |
-| **Total cycle** | | **27 min 00 s** | **2 (23 s)** | **4 (10 min 02 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 7 min 34 s | — | — | — | — |
+| **Total cycle** | | **34 min 35 s** | **2 (23 s)** | **4 (10 min 02 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -176,3 +177,81 @@ toujours non commités ; `functional.e2e.ts` porte les deux tasks.
 - Aucune donnée de santé dans les journaux : le surlignage reste dans le navigateur, aucun journal ajouté.
 - Vert marqué : client-angular (`cff2d4a2` + arbre modifié), api-mail (`4700eb2c`) (`Tools/green/green.py`).
 - Étape suivante : `/review task-490 --code`.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- **approved at** : api-mail `4700eb2c` ; client-angular `cff2d4a2` + arbre de travail non commité (les trois fichiers
+  de la task).
+- Relecteur indépendant (sous-agent, code et US seuls, sans le `## Develop log`) : 4 fichiers relus, 0 bloquant,
+  3 suggestions.
+- Serena : utilisé (9 recherches de références sur `serena-angular` ; `serena-apimail` non sollicité, le diff
+  api-mail ne touche que le catalogue). Appelants hors diff, aucun cassé : `MailBodyComponent.plainSegments`,
+  `mailBodyHtml`, `documentBodyHtml` ; `MailDetailComponent.subjectSegments` et `highlightTerms`.
+
+#### Règle 1b — non applicable, confirmé sur le diff
+
+Le diff d'api-mail ne porte que `e2e/scenarios.yml`. Aucun contrôleur, service, repository, SQL ni contrat ne change.
+Le surlignage se calcule dans le navigateur. La preuve de bout en bout est le scénario E2E-SEARCH-015 v2 (règle 1c).
+
+| Comportement | Test | Preuve rouge (`## Develop log`) |
+|---|---|---|
+| « oedeme » surligne « œdème » et « Œdème » | `« oedeme » surligne « œdème » et « Œdème »` | code d'avant, M1, M2 |
+| « cœur » surligne « coeur » | `« cœur » surligne « coeur », quelle que soit la casse` | code d'avant, M2 |
+| « oesophage » d'un bloc avec un autre mot | `« oesophage » surligne « œsophage », d’un bloc…` | code d'avant, M2, M5 |
+| La plage couvre la ligature entière | `la plage couvre la ligature entière…` | code d'avant, M2, M5 |
+| Les 11 lettres de la table | `« %s » se replie en « %s »…` (11 cas) | code d'avant, M1, M2, M3 |
+| Décomposer, puis lire la table | `une lettre de la table qui porte un accent…` | code d'avant, M4 |
+| Mots de la recherche : ligature comptée pour ses lettres | `les mots de la recherche : une ligature compte…` | code d'avant, M1, M2 |
+| Détail d'un message ouvert depuis la recherche | E2E-SEARCH-015 v2 (weda2) | E1, sur l'assertion visée |
+
+#### Consommateurs du contrat (`contract_impact.py check`, sortie 0)
+
+- api-mcp : aucun impact
+- client-mobile : aucun impact (avertissement de lecture tolérante, 14 champs, antérieur à la task)
+- client-angular : aucun impact (avertissement de lecture tolérante, 13 champs, antérieur à la task)
+
+#### Clause DoD e2e
+
+E2E-SEARCH-015 est en version 2 dans le diff du catalogue, et le test weda2 déclare `scenario('E2E-SEARCH-015', 2)`.
+Aucun test mobile ne porte ce scénario (`mobile: non-applicable`).
+
+#### Vérifié sans défaut par le relecteur
+
+- Table identique, octet par octet, à `SearchTerms.Ligatures` ; `Đ` est bien U+0110.
+- Ordre « décomposer, puis lire la table » identique à `Normalize`. Sur tout le plan de base, le repliement ne change
+  que pour 17 caractères : les 11 lettres de la table et leurs 6 formes accentuées.
+- Plages : les deux lettres d'une ligature renvoient au même caractère d'origine ; aucun décalage d'indice.
+- Règles de task-485 intactes : aucun mot vide ne contient une lettre de la table ; `IGNORED_STOP_WORDS` est
+  initialisé après la table.
+- Sécurité : mécanisme inchangé (positions, texte échappé, aucun HTML reçu injecté).
+- Test e2e : `openInbox` recharge la page, donc rien ne reste de la première recherche ; la ligne cliquée est celle
+  des résultats ; l'attente lit le rendu, pas `isVisible()`.
+- Catalogue : YAML bien formé, `mode` et `origine` à leur place, attendu cohérent avec le test.
+- Aucune donnée de santé réelle, aucun secret.
+
+#### Suggestions (non bloquantes, laissées au merge)
+
+1. **Coût du repliement par caractère** (`text-highlight.util.ts`, `foldChar`) : le nouveau code crée un tableau et
+   une chaîne par caractère. Mesure du relecteur sous Node : 88 ms pour 200 000 caractères, contre 11,6 ms avant.
+   Un message ordinaire (2 à 20 Ko) reste sous 10 ms, et le calcul est gardé en mémoire par message. Le coût ne se
+   voit que sur un très gros corps. Un raccourci pour les caractères ASCII en tête de `foldChar` le ramènerait au
+   niveau d'avant. Recommandation de la forge : le prendre, c'est une ligne.
+2. **JSDoc resté à l'ancien comportement** (même fichier) : `searchTermsOf` dit « 3 caractères au moins, sans doublon
+   d'accent ni de casse », et `isIgnoredWord` décrit un mot « sans accent ». Ni l'un ni l'autre ne cite les
+   ligatures : « bœ » est gardé (il vaut « boe ») et « œdème » / « oedeme » sont dédoublonnés. Recommandation : le
+   corriger avec le point 1.
+3. **Aucune garde contre la dérive de la table** : elle existe en trois copies (C#, TypeScript, `it.each` du spec).
+   Une lettre ajoutée côté serveur ne rougirait rien. Même état que la liste des mots vides de task-485. Une
+   prévention commune aux deux listes (un contrôle du plan de contrôle qui compare les copies) est à décider par
+   l'humain.
+
+#### Non vérifié par le relecteur
+
+- Build, suites, lint et preuves par mutation non rejoués (mode `--code`).
+- Les règles `unaccent` de la SQL `search_normalize` ne sont pas lues : si elles épellent plus de lettres que la
+  table C# (« ĳ », « ﬁ »), recherche et surlignage divergeraient sur ces lettres. Hors de la règle 1 de l'US, qui
+  fixe la parité sur `SearchTerms.Ligatures`.
+- « ẞ » (majuscule, U+1E9E) se replie en « ß » et non en « ss » côté TypeScript ; antérieur au diff, et le
+  comportement C# sur cette lettre n'a pas été exécuté.
