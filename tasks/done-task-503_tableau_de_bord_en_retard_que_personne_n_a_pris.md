@@ -928,6 +928,21 @@ Parcours médecin : E2E-DASH-002 v2 joué seul sur les deux clients et vu rouge 
   ouvertes ont plus de 30 jours perd la ligne alors que « Pour moi » les compte encore ; l'attribution d'un message
   supprimé depuis compte encore 30 jours. Recommandation : laisser en l'état, à revoir avec la mesure d'usage.
 
+### Passage 2 (validation finale) — APPROVED
+
+- Build et tests : vert de `/sonar` réutilisé pour api-mail (`6bde80fc`) ; vert de `/develop` réutilisé pour
+  client-mobile (`3dfc2ff0`) et client-angular (`cff2d4a2` + arbre non commité). `green.py check` rend 0 sur les
+  trois : aucun build ni test rejoué.
+- Diff depuis l'approbation de la revue anticipée : **aucun**. `/sonar`, `/lint-angular` et `/lint-mobile` n'ont rien
+  modifié. Rien de nouveau à relire.
+- Verrou 1b : inchangé (table du passage 1). Verrou e2e : `## E2E log` vert (mobile 89, angular 112, parité verte),
+  E2E-DASH-002 v2 au catalogue et dans les deux clients.
+- Impact de contrat (`contract_impact.py check`, sortie 0) : `api-mcp : aucun impact`, `client-mobile : aucun impact`,
+  `client-angular : aucun impact`.
+- DOD : tous les points vérifiables par commande sont faits. Restent à l'humain : la référence Stitch de l'écran
+  `home` (l'édition lancée par la forge n'a pas pris) et l'observation du Manual Test Plan (HAG).
+- Branches à jour avec `origin/develop` (0 commit de retard) : aucun merge de synchronisation.
+
 ## Sonar log
 
 Analysé à api-mail `6bde80fc` (2026-12-01, SonarQube 9.9.8, projet `healthplatform-api-mail`), avec la propriété
@@ -1139,21 +1154,6 @@ La baseline est la dernière analyse du serveur avant ce run (`ad8b2c12`, 2026-1
 - E2E-SEARCH-008 [mobile] — les critères médicaux arrivent sur le mobile avec la refonte mobile — résorbée par task-451
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
-
-### Passage 2 (validation finale) — APPROVED
-
-- Build et tests : vert de `/sonar` réutilisé pour api-mail (`6bde80fc`) ; vert de `/develop` réutilisé pour
-  client-mobile (`3dfc2ff0`) et client-angular (`cff2d4a2` + arbre non commité). `green.py check` rend 0 sur les
-  trois : aucun build ni test rejoué.
-- Diff depuis l'approbation de la revue anticipée : **aucun**. `/sonar`, `/lint-angular` et `/lint-mobile` n'ont rien
-  modifié. Rien de nouveau à relire.
-- Verrou 1b : inchangé (table du passage 1). Verrou e2e : `## E2E log` vert (mobile 89, angular 112, parité verte),
-  E2E-DASH-002 v2 au catalogue et dans les deux clients.
-- Impact de contrat (`contract_impact.py check`, sortie 0) : `api-mcp : aucun impact`, `client-mobile : aucun impact`,
-  `client-angular : aucun impact`.
-- DOD : tous les points vérifiables par commande sont faits. Restent à l'humain : la référence Stitch de l'écran
-  `home` (l'édition lancée par la forge n'a pas pris) et l'observation du Manual Test Plan (HAG).
-- Branches à jour avec `origin/develop` (0 commit de retard) : aucun merge de synchronisation.
 
 ## PRs
 
