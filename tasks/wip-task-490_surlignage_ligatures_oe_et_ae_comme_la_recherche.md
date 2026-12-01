@@ -83,7 +83,8 @@ ligature, exactement comme la recherche le trouve : « oedeme » surligne « œd
 | /review-code | ok | 7 min 34 s | — | — | — | — |
 | /sonar | skipped | 1.0 s | — | — | — | aucun fichier analysé par Sonar |
 | /lint-angular | ok | 37 s | — | — | — | lint propre, aucune correction |
-| **Total cycle** | | **35 min 13 s** | **2 (23 s)** | **4 (10 min 02 s)** | **0 (0.0 s)** | |
+| /lint-mobile | skipped | 0.9 s | — | — | — | client-mobile non touché |
+| **Total cycle** | | **35 min 14 s** | **2 (23 s)** | **4 (10 min 02 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (11 s)
 
@@ -278,3 +279,7 @@ Aucun test mobile ne porte ce scénario (`mobile: non-applicable`).
   `text-highlight.util.spec.ts` ignoré par ESLint (les specs le sont), contrôlé par Prettier à `/develop`.
 - **Lint propre sur le code de la task : aucune correction, aucune itération.** L'arbre n'a pas changé : le vert
   marqué par `/develop` reste valable. `conventions/angular.md` inchangé (aucune règle corrigée à la main).
+
+## Lint mobile log
+
+- Sauté : `client-mobile` n'est ni listé dans les `**Repos**` ni modifié (clone sur `develop`, arbre propre).
