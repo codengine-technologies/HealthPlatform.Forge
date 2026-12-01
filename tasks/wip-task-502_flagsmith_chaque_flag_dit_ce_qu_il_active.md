@@ -168,3 +168,15 @@ qu'il commande une ligne et non une tuile.
 - **Hébergement HDS** : non — Flagsmith ne reçoit que des noms et des descriptions de flags, jamais de donnée de santé
   (règle 6). L'évaluation par identité de `weda_integration` est inchangée.
 - **AIPD / impact RGPD** : inchangé — aucun traitement de données personnelles nouveau
+
+## Branches
+- `api-mail` (pushed) : feat/task-502-flagsmith-chaque-flag-dit-ce-qu-il — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/task-502-flagsmith-chaque-flag-dit-ce-qu-il
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-502 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 21 s | — | — | — | — |
+| **Total cycle** | | **21 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
