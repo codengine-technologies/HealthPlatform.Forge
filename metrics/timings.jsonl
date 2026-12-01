@@ -12254,3 +12254,5 @@
 {"ts":"2026-12-01T23:01:26+01:00","run_id":"-","type":"step","task":"task-490","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":1598911}
 {"ts":"2026-12-01T23:01:41+01:00","run_id":"-","type":"step_start","task":"task-490","step":"review-code"}
 {"ts":"2026-12-01T23:09:15+01:00","run_id":"-","type":"step","task":"task-490","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":454642}
+{"ts":"2026-12-01T23:09:34+01:00","run_id":"-","type":"step_start","task":"task-490","step":"sonar"}
+{"ts":"2026-12-01T23:09:35+01:00","run_id":"-","type":"step","task":"task-490","step":"sonar","status":"skipped","note":"aucun fichier analysé par Sonar","iterations":null,"duration_ms":1023}

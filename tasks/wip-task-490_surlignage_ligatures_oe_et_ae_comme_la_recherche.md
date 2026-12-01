@@ -81,7 +81,8 @@ ligature, exactement comme la recherche le trouve : « oedeme » surligne « œd
 | /start | ok | 21 s | — | — | — | — |
 | /develop | ok | 26 min 38 s | 2 (23 s) | 4 (10 min 02 s) | — | client-angular 1B/3T, api-mail 1B/1T |
 | /review-code | ok | 7 min 34 s | — | — | — | — |
-| **Total cycle** | | **34 min 35 s** | **2 (23 s)** | **4 (10 min 02 s)** | **0 (0.0 s)** | |
+| /sonar | skipped | 1.0 s | — | — | — | aucun fichier analysé par Sonar |
+| **Total cycle** | | **34 min 36 s** | **2 (23 s)** | **4 (10 min 02 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -255,3 +256,10 @@ Aucun test mobile ne porte ce scénario (`mobile: non-applicable`).
   fixe la parité sur `SearchTerms.Ligatures`.
 - « ẞ » (majuscule, U+1E9E) se replie en « ß » et non en « ss » côté TypeScript ; antérieur au diff, et le
   comportement C# sur cette lettre n'a pas été exécuté.
+
+## Sonar log
+
+- **Sonar : sauté — aucun fichier analysé par Sonar.** Le seul fichier d'api-mail changé par la task est
+  `e2e/scenarios.yml` (catalogue des scénarios e2e) : aucun fichier C# (`git diff --name-only origin/develop...HEAD
+  -- '*.cs'` ne rend rien). Une analyse complète n'aurait rien mesuré (décision humaine du 2026-11-19, task-485).
+- Pas de table de KPIs : aucune analyse jouée. Le vert d'api-mail marqué par `/develop` (`4700eb2c`) reste valable.
