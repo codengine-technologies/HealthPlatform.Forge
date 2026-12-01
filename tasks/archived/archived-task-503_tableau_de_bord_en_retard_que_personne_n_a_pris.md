@@ -232,7 +232,8 @@ Lecture du code au 2026-12-01 :
 | /e2e | ok | 32 min 48 s | — | — | — | e2e ×3 (31 min 27 s), vert (mobile 89, angular 112, 0 flaky) |
 | /review | ok | 1 min 06 s | — | — | — | APPROVED, PRs api-mail#388, client-mobile#142 |
 | /tech-writer | ok | 16 min 26 s | — | — | — | E027 v0.6 |
-| **Total cycle** | | **2 h 32 min** | **63 (5 min 08 s)** | **134 (52 min 40 s)** | **2 (50 s)** | |
+| /merge | ok | 6 min 29 s | — | — | — | PRs #388, #142 mergées |
+| **Total cycle** | | **2 h 39 min** | **63 (5 min 08 s)** | **134 (52 min 40 s)** | **2 (50 s)** | |
 
 Autres commandes mesurées : lint ×10 (1 min 57 s)
 
@@ -1165,3 +1166,16 @@ La baseline est la dernière analyse du serveur avant ce run (`ad8b2c12`, 2026-1
   TFS »).
 
 Ordre de merge : api-mail, puis client-mobile ; le commit TFS de weda2 part avec elles (une seule US, règle 11).
+
+## Merged
+
+Mergé le 2026-12-01 par `/merge task-503 --i-tested` (attestation humaine du test de bout en bout, HAG).
+
+- `api-mail` : PR #388, squash `8ec25222` — CI `develop` verte (build et publish) :
+  https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/46660381298
+- `client-mobile` : PR #142, squash `5ec5247f` — CI `develop` verte (Android Build) :
+  https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/46660439540
+- `client-angular` : géré à la main par l'humain (TFS).
+- Branches `feat/task-503-tableau-de-bord-en-retard-que-personne-n` supprimées, refs distantes et locales ; les deux
+  clones sont revenus sur `develop`.
+- Branche staging : aucune (task lancée par `/start`, hors run `/forge`).

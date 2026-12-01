@@ -12208,3 +12208,5 @@
 {"ts":"2026-12-01T13:37:39+01:00","run_id":"-","type":"step","task":"task-503","step":"review","status":"ok","note":"APPROVED, PRs api-mail#388, client-mobile#142","iterations":null,"duration_ms":66190}
 {"ts":"2026-12-01T13:38:00+01:00","run_id":"-","type":"step_start","task":"task-503","step":"tech-writer"}
 {"ts":"2026-12-01T13:54:27+01:00","run_id":"-","type":"step","task":"task-503","step":"tech-writer","status":"ok","note":"E027 v0.6","iterations":null,"duration_ms":986697}
+{"ts":"2026-12-01T14:48:43+01:00","run_id":"-","type":"step_start","task":"task-503","step":"merge"}
+{"ts":"2026-12-01T14:55:12+01:00","run_id":"-","type":"step","task":"task-503","step":"merge","status":"ok","note":"PRs #388, #142 mergées","iterations":null,"duration_ms":389651}
