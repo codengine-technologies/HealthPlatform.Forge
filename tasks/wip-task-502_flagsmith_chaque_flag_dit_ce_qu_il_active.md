@@ -182,7 +182,9 @@ qu'il commande une ligne et non une tuile.
 | /develop | ok | 19 min 29 s | 2 (28 s) | 1 (7 min 50 s) | — | api-mail 2B/1T |
 | /review-code | ok | 10 min 28 s | — | — | — | — |
 | /sonar | ok | 12 min 00 s | 1 (56 s) | 5 (8 min 45 s) | 2 (51 s) | 1 itération(s), api-mail 1B/5T |
-| **Total cycle** | | **42 min 19 s** | **3 (1 min 24 s)** | **6 (16 min 35 s)** | **2 (51 s)** | |
+| /lint-angular | skipped | 8.8 s | — | — | — | client-angular non touché (18 fichiers de WIP task-503) |
+| /lint-mobile | skipped | 1.0 s | — | — | — | client-mobile non touché |
+| **Total cycle** | | **42 min 29 s** | **3 (1 min 24 s)** | **6 (16 min 35 s)** | **2 (51 s)** | |
 
 ## Develop log
 
@@ -389,3 +391,12 @@ Sans objet : aucun parcours médecin ne change, la DoD le dit et le diff le conf
 
 Détail du code neuf : 5 022 lignes à couvrir (+60), 86 lignes non couvertes (inchangé), 179 branches non couvertes
 (+2, celles citées plus haut).
+
+## Lint log
+
+- skipped — no angular change : `client-angular` n'est pas dans les `**Repos**` et le `## Develop log` ne cite aucun fichier Angular.
+- L'arbre de `Client/Angular` porte 18 fichiers non commités : c'est le travail de task-503, en attente de commit TFS par l'humain, hors du périmètre de cette task. Il ne déclenche pas l'étape.
+
+## Lint mobile log
+
+- skipped — no mobile change : `client-mobile` n'est pas dans les `**Repos**`, son clone est sur `develop`, arbre propre.
