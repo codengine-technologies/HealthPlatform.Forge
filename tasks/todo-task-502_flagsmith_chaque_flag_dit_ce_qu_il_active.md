@@ -9,6 +9,10 @@
 >
 > **Un seul dépôt, justifié** : le changement porte sur le seeder de l'AppHost et sur les constantes de flags
 > d'`Application`, tous deux dans `api-mail`. Aucun contrat d'API ne change, aucun client n'est touché.
+>
+> **Mise à jour du 2026-12-01** (demande humaine, avant `/start`) : le code a bougé depuis la rédaction. Un 16e flag,
+> `dashboard_widget_unassigned`, est né avec task-499 et a changé de sens avec task-503 ; la colonne « Où » est
+> corrigée sur 8 lignes après relecture des trois clients ; les numéros de ligne du seeder sont remis à jour.
 
 ## Objectif
 
@@ -25,14 +29,14 @@ sont créés à la main, la même liste est lisible dans un document destiné à
 
 ### Ce qui est établi
 
-Lecture du code au 2026-11-29 :
+Lecture du code au 2026-12-01 (api-mail `8ec25222`) :
 
 - **Le seeder n'envoie aucune description.** `FlagsmithSeeder.EnsureFeatureFlagsExistAsync`
-  (`Api/Mail/src/AppHost/FlagsmithSeeder.cs`, l. 495-496) crée chaque flag avec
+  (`Api/Mail/src/AppHost/FlagsmithSeeder.cs`, l. 498-499) crée chaque flag avec
   `{ name, default_enabled = true, type = "FLAG" }`. L'API Flagsmith accepte un champ `description` sur une feature.
-- **Les flags existants ne sont jamais revus** : un flag déjà présent est sauté (l. 488). Sur un poste où les
-  15 flags existent, ajouter la description au seul POST ne changerait rien.
-- **La liste des flags est en double.** Le seeder a sa propre liste `FeatureFlags` (l. 35-64), distincte de
+- **Les flags existants ne sont jamais revus** : un flag déjà présent est sauté (l. 493-494). Sur un poste où les
+  16 flags existent, ajouter la description au seul POST ne changerait rien.
+- **La liste des flags est en double.** Le seeder a sa propre liste `FeatureFlags` (l. 35-67), distincte de
   `FeatureFlags.All` (`Api/Mail/src/Application/Constants/FeatureFlags.cs`). L'AppHost référence
   `mss.mail.api.csproj`, donc atteint `Application` : le seeder peut lire la liste canonique.
 - **Le sens des flags est éparpillé** dans les commentaires XML de `FeatureFlags.cs`, les commentaires de la liste du
@@ -45,28 +49,31 @@ Lecture du code au 2026-11-29 :
 ### Textes de référence (sens fixé par le PO)
 
 Le sens de chaque description est fixé ici. `/develop` peut ajuster la formulation, **pas le sens**. Avant d'écrire,
-il revérifie la colonne « Où » dans le code des clients (lecture par `grep` au 2026-11-29, résultat ci-dessous).
+il revérifie la colonne « Où » dans le code des clients (lecture par `grep` au 2026-12-01, résultat ci-dessous ; les trois flags `ai_pipeline`, `ai_embedding` et
+`ai_auto_tagging` n'ont pas été recontrôlés ce jour-là).
 
 | Flag | Ce qu'il active | Où | Repli |
 |---|---|---|---|
 | `ai_pipeline` | Interrupteur général de l'IA sur les messages reçus : résumé d'un message, et condition de `ai_embedding` et `ai_auto_tagging`. Éteint, le résumé est indisponible et aucun traitement IA n'a lieu. | backend (résumé affiché par les clients) | éteint |
 | `ai_embedding` | Indexation sémantique des messages reçus, qui alimente la recherche sémantique. Sans effet si `ai_pipeline` est éteint. | backend | éteint |
 | `ai_auto_tagging` | Étiquettes posées par l'IA sur les messages reçus (urgence, catégorie), et reprise des étiquetages manqués. Sans effet si `ai_pipeline` est éteint. | backend | éteint |
-| `ai_text_correction` | Correction orthographique du message en cours de rédaction. Le texte part chez le fournisseur IA, non qualifié HDS : à laisser éteint en production. | weda2, mobile | éteint |
+| `ai_text_correction` | Correction orthographique du message en cours de rédaction. Le texte part chez le fournisseur IA, non qualifié HDS : à laisser éteint en production. | Blazor, weda2, mobile | éteint |
 | `weda_integration` | Pont entre weda2 et le dossier patient Weda : recherche de patient, classement. Activé par identité pour les pilotes. | weda2 embarqué dans Weda | éteint |
-| `dashboard_widget_mail_counters` | Tuile « compteurs de messages » du tableau de bord. | Blazor, mobile | visible |
-| `dashboard_widget_mail_notifications` | Tuile « notifications de messages » du tableau de bord. | Blazor | visible |
+| `dashboard_widget_mail_counters` | Tuile « compteurs de messages » du tableau de bord. | Blazor, weda2, mobile | visible |
+| `dashboard_widget_mail_notifications` | Tuile « notifications de messages » du tableau de bord. | Blazor, weda2 | visible |
 | `dashboard_widget_today_summary` | Tuile « résumé du jour » du tableau de bord. | mobile | visible |
-| `dashboard_widget_abnormal_biology` | Tuile « biologie anormale » du tableau de bord. | mobile | visible |
-| `dashboard_widget_biology_ack_pending` | Tuile « Bio à acquitter » du tableau de bord. | weda2, mobile | visible |
-| `dashboard_widget_patients` | Tuile « patients » du tableau de bord. | weda2, mobile | visible |
-| `dashboard_widget_sync_progress` | Tuile « progression de la synchronisation » du tableau de bord. | Blazor | visible |
-| `dashboard_widget_offline_status` | Tuile « état hors ligne » du tableau de bord. | Blazor | visible |
+| `dashboard_widget_abnormal_biology` | Tuile « biologie anormale » du tableau de bord. | Blazor, weda2, mobile | visible |
+| `dashboard_widget_biology_ack_pending` | Tuile « Bio à acquitter » du tableau de bord. | Blazor, weda2, mobile | visible |
+| `dashboard_widget_patients` | Tuile « patients » du tableau de bord. | Blazor, weda2, mobile | visible |
+| `dashboard_widget_sync_progress` | Tuile « progression de la synchronisation » du tableau de bord. | Blazor, weda2 | visible |
+| `dashboard_widget_offline_status` | Tuile « état hors ligne » du tableau de bord. | Blazor, weda2 | visible |
 | `dashboard_widget_to_handle` | Tuile « À traiter » du tableau de bord. | weda2, mobile | visible |
 | `dashboard_widget_for_me` | Tuile « Pour moi » du tableau de bord. | mobile | visible |
+| `dashboard_widget_unassigned` | Ligne « dont N en retard que personne n'a pris » de la tuile « À traiter », dans une boîte où l'équipe se répartit les messages. Ce n'est plus une tuile : « Non affectées » a été retirée (task-503), le nom du flag est resté. Sans effet si `dashboard_widget_to_handle` est éteint. | weda2, mobile | visible |
 
 La mention du repli dans la description est **dérivée** de `ColdStartDefaults`, pas recopiée à la main : le repli
-change, la description suit.
+change, la description suit. Le mot du repli fail-open reste « visible » pour `dashboard_widget_unassigned`, bien
+qu'il commande une ligne et non une tuile.
 
 ### Règles
 
@@ -141,7 +148,7 @@ change, la description suit.
    La description de référence est rétablie, et seul ce flag est mis à jour.
 4. **Création** : supprimer un flag dans l'UI (par exemple `dashboard_widget_for_me`). Relancer l'AppHost. Il est
    recréé, actif, avec sa description.
-5. **Document d'exploitation** : ouvrir `Api/Mail/docs/feature-flags.md`. Les 15 flags y sont, avec la même
+5. **Document d'exploitation** : ouvrir `Api/Mail/docs/feature-flags.md`. Les 16 flags y sont, avec la même
    description que dans l'UI, leur repli et les contraintes de recette et de production.
 
 ## Conformité santé / Ségur / ANS
