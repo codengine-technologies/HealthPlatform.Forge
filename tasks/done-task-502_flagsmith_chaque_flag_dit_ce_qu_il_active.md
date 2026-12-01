@@ -185,7 +185,8 @@ qu'il commande une ligne et non une tuile.
 | /lint-angular | skipped | 8.8 s | — | — | — | client-angular non touché (18 fichiers de WIP task-503) |
 | /lint-mobile | skipped | 1.0 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 33 min 09 s | — | — | — | e2e ×3 (32 min 08 s) |
-| **Total cycle** | | **1 h 15 min** | **3 (1 min 24 s)** | **6 (16 min 35 s)** | **2 (51 s)** | |
+| /review | ok | 48 s | — | — | — | — |
+| **Total cycle** | | **1 h 16 min** | **3 (1 min 24 s)** | **6 (16 min 35 s)** | **2 (51 s)** | |
 
 ## Develop log
 
@@ -361,6 +362,17 @@ Sans objet : aucun parcours médecin ne change, la DoD le dit et le diff le conf
 - Comportement réel de Flagsmith, qu'il n'a pas appelé. `/develop` en a mesuré une partie sur l'instance locale :
   le PATCH de la seule description répond 200 et ne change pas l'état du flag. La taille de page et le retrait des
   espaces ne sont pas mesurés.
+
+### Passage 2 (validation finale) — APPROVED
+
+- Build + tests : vert de `/develop` réutilisé (api-mail `b9364c27`, `Tools/green/green.py check` : même empreinte).
+  `/sonar` a rejoué la suite complète en Release sur ce même code, verte.
+- Diff depuis l'approbation : aucun. `/sonar` n'a rien eu à corriger, `/lint-angular` et `/lint-mobile` ont sauté.
+- DoD : toutes les lignes vérifiables par commande sont tenues ; les cinq étapes du Manual Test Plan sont reportées
+  dans la PR pour le test humain.
+- Règle 1b : sans objet (aucun endpoint ne change). Verrou e2e : `## E2E log` vert, mobile 89 et angular 112.
+- `contract_impact.py check` : aucun impact pour api-mcp, client-mobile, client-angular.
+- Branche à jour avec `origin/develop` (`8ec25222`), PR fusionnable.
 
 ## Sonar log
 
@@ -558,3 +570,7 @@ Détail du code neuf : 5 022 lignes à couvrir (+60), 86 lignes non couvertes (i
 - E2E-SEARCH-008 [mobile] — les critères médicaux arrivent sur le mobile avec la refonte mobile — résorbée par task-451
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/389 — label `awaiting-human-merge`
