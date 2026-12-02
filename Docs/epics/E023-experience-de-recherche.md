@@ -1,10 +1,10 @@
 # E023 — Expérience de recherche
 
 > **Statut** : 🟡 En cours (6 features livrées, 1 en attente de validation, 1 au backlog)
-> **Version** : 0.8
+> **Version** : 0.9
 > **Auteur** : PO forge (tasks 442 à 446, 448, 449, 485, 490)
 > **Modèle** : task-driven
-> **Dernière mise à jour** : 2026-11-19
+> **Dernière mise à jour** : 2026-12-02
 > **Vue ingénierie** : [E023-Changelogs.md](E023-Changelogs.md)
 
 ---
@@ -71,7 +71,7 @@ le même modèle. Le modèle retenu le 2026-11-10 avec l'humain s'inspire de la 
 | Actions groupées | Sélectionner tous les résultats, même ceux pas encore affichés, et leur appliquer une action | task-448 | ✅ Livrée |
 | Suggestions pendant la frappe | Recevoir des propositions par catégories (patients, messages) dès les premières lettres | task-449 | ⛔ Abandonnée le 2026-11-12 (non livrée) |
 | Surligner ce qui a été cherché | En ouvrant un message depuis une recherche, voir surlignés seulement les mots que la recherche a cherchés, et la phrase entière d'un bloc (« Clinique du Belvédère ») ; plus aucun « du » surligné partout | task-485 | ✅ Livrée dans weda2 |
-| Surlignage des ligatures | Un mot cherché est surligné qu'il soit écrit avec ou sans ligature : « oedeme » surligne « œdème », « cœur » surligne « coeur » | task-490 | 🟢 Livrée dans weda2 — en attente de validation |
+| Surlignage des ligatures | Un mot cherché est surligné qu'il soit écrit avec ou sans ligature : « oedeme » surligne « œdème », « cœur » surligne « coeur » | task-490 | ✅ Livrée dans weda2 |
 
 > Le bilan d'avancement par feature (statut, couverture, tasks contributives) est consigné en fin de document, dans la
 > section *État de couverture*.
@@ -182,9 +182,9 @@ la rend telle quelle, à la même position.
 | Actions groupées | ✅ Livrée | 100 % | task-448 |
 | Suggestions pendant la frappe | ⛔ Abandonnée le 2026-11-12 | — | task-449 |
 | Surligner ce qui a été cherché | ✅ Livrée dans weda2 | 100 % | task-485 |
-| Surlignage des ligatures | 🟢 Livrée dans weda2 — en attente de validation | 100 % livré | task-490 |
+| Surlignage des ligatures | ✅ Livrée dans weda2 | 100 % | task-490 |
 
-**Couverture EPIC consolidée** : 7 features livrées et validées, 1 livrée en attente de validation (task-490),
+**Couverture EPIC consolidée** : 8 features livrées et validées, aucune en attente de validation,
 aucune au backlog. « Suggestions pendant la frappe » est abandonnée sur décision humaine du 2026-11-12 : PRs api-mail
 #367 et dtos-mss #65 fermées sans merge.
 
