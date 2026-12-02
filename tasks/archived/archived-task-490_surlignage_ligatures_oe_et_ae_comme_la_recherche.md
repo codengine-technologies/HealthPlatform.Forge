@@ -87,7 +87,8 @@ ligature, exactement comme la recherche le trouve : « oedeme » surligne « œd
 | /e2e | ok | 32 min 23 s | — | — | — | e2e ×3 (31 min 15 s) |
 | /review | ok | 40 s | — | — | — | — |
 | /tech-writer | ok | 59 s | — | — | — | — |
-| **Total cycle** | | **1 h 09 min** | **2 (23 s)** | **4 (10 min 02 s)** | **0 (0.0 s)** | |
+| /merge | ok | 5 min 29 s | — | — | — | — |
+| **Total cycle** | | **1 h 14 min** | **2 (23 s)** | **4 (10 min 02 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (11 s)
 
@@ -468,3 +469,13 @@ Aucun test mobile ne porte ce scénario (`mobile: non-applicable`).
   - `front/e2e/mss-e2e/specs/functional.e2e.ts`
   - `front/libs/mss/src/core/utils/text-highlight.util.spec.ts`
   - `front/libs/mss/src/core/utils/text-highlight.util.ts`
+
+## Merged
+
+- Mergé le 2026-12-02 par `/merge task-490 --i-tested` (test humain attesté, HAG).
+- `api-mail` : squash `fbbf9a47` — PR #390 mergée, label `awaiting-human-merge` retiré, branche
+  `feat/task-490-surlignage-ligatures-oe-et-ae-comme-la` supprimée (distante et locale).
+- CI `develop` api-mail : verte (build et publish) —
+  https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/46832523038
+- `client-angular` : géré à la main par l'humain.
+- Staging : aucune branche staging (task lancée par `/start`, hors run `/forge`).
