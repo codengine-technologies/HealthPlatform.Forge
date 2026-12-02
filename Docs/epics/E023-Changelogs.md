@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques (ingénierie, backlog, dette)
 > **Vue produit** : [E023-experience-de-recherche.md](E023-experience-de-recherche.md)
-> **Dernière mise à jour** : 2026-11-12
+> **Dernière mise à jour** : 2026-12-02
 
 ---
 
@@ -322,7 +322,7 @@
 ### v0.9 — task-490 : surlignage, ligatures œ et æ comme la recherche (weda2, api-mail)
 
 - **PR** : api-mail [#390](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/390) (catalogue e2e
-  seul), label `awaiting-human-merge`. weda2 : code-only, trois fichiers non commités sur
+  seul), mergée le 2026-12-02 (squash `fbbf9a47`), CI `develop` verte. weda2 : code-only, trois fichiers non commités sur
   `feature/nova-mss-weda-integration`, à commiter sur TFS **avant** le merge de la PR api-mail.
 - **weda2 — `core/utils/text-highlight.util.ts`** : table `SEARCH_LIGATURES`, recopiée de `SearchTerms.Ligatures`
   (identité vérifiée par script : 11 lettres, même ordre — œ Œ æ Æ ß ø Ø ł Ł đ Đ). `foldChar` décompose (`NFD`), puis
@@ -384,4 +384,4 @@
 | task-449 | abandonnée le 2026-11-12 (PRs dtos-mss #65, api-mail #367 fermées sans merge ; rien de livré) | Suggestions pendant la frappe, préfixes `de :` / `à :` / `objet :`, recherche exacte entre guillemets ; `E2E-SEARCH-013`, `014` v1 |
 | task-452 | supprimée (2026-11-11) | Mesure anonyme de l'expérience : reportée par l'humain |
 | task-485 | archived (PR api-mail #376 mergée ; weda2 à pousser sur TFS) | Surlignage du détail : mots cherchés seulement, phrase d'un bloc ; `E2E-SEARCH-015` v1 |
-| task-490 | done (PR api-mail #390 ; weda2 à pousser sur TFS) | Surlignage des ligatures (« oedeme » → « œdème ») ; `E2E-SEARCH-015` v2 |
+| task-490 | archived (PR api-mail #390 mergée ; weda2 à pousser sur TFS) | Surlignage des ligatures (« oedeme » → « œdème ») ; `E2E-SEARCH-015` v2 |
