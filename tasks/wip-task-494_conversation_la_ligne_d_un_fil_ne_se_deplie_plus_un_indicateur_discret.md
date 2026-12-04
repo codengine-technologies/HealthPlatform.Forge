@@ -140,3 +140,18 @@ et les actions au survol. On le retire. La ligne garde un **indicateur discret**
 - **Hébergement HDS** : oui — l'état lu est celui de la base de la boîte, environnement HDS existant ; aucune donnée
   de santé nouvelle (un booléen dérivé de l'état lu).
 - **AIPD / impact RGPD** : inchangée — même traitement, présentation différente.
+
+## Branches
+- `api-mail` (pushed) : feat/task-494-conversation-la-ligne-d-un-fil-ne-se — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/task-494-conversation-la-ligne-d-un-fil-ne-se
+- `client-mobile` (pushed) : feat/task-494-conversation-la-ligne-d-un-fil-ne-se — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/feat/task-494-conversation-la-ligne-d-un-fil-ne-se
+- `dtos-mss` (branche paresseuse) : aucune branche au /start — `/develop` la crée depuis `origin/develop` au moment où il touche le contrat
+- `client-angular` (code-only) : forge writes code on the branch currently checked out in `Client/Angular/` (au /start : `feature/nova-mss-weda-integration`) — humain gère branche, commit, push, PR TFS
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-494 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 40 s | — | — | — | — |
+| **Total cycle** | | **40 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
