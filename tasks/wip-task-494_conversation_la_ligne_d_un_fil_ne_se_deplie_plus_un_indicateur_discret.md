@@ -1,6 +1,7 @@
 # todo-task-494.md — En mode Conversation, la ligne d'un fil ne se déplie plus : un indicateur discret
 
 **Repos**: api-mail, dtos-mss, client-angular, client-mobile
+**Reprises**: 1
 **Dependencies**: task-487
 **Epic**: E024
 
@@ -345,6 +346,137 @@ Stitch n'a pas été mis à jour avec l'indicateur (best-effort) : à faire par 
 - `conventions/e2e.md` : `absence-pendant-chargement` (récidive : chargée n'est pas stabilisée),
   `depot-en-chaine-deux-fils` et `dernier-depose-n-est-pas-le-dernier-du-fil` (nouveaux).
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED → reprise 1
+
+Revue de code seule (ni build, ni test, ni PR), par trois relecteurs indépendants à qui le code a été remis sans le
+journal de l'implémentation : api-mail + dtos-mss, client-mobile, client-angular (arbre non commité).
+
+- Serena : utilisé — api-mail 10 recherches (`GetThreadFolderViewsAsync`, `ThreadFolderView`, `GetMailsByUidsAsync`,
+  `ComputeThreadCountsAsync`, `LoadBulkMailLookupsAsync`, `ToThreadLink`, `ThreadLink`, `UnreadUidsPerThread`,
+  `HasUnreadInThread`, `CurrentGenerationAsync`) ; client-angular 16 recherches (`updateMailInList`,
+  `markListedRead`, `threadCounts`, `applyHandling`, `refreshRing`, entrées de `mail-header`…), gabarits HTML par
+  `git grep`. client-mobile : `git grep` (24 recherches, pas de serveur Serena pour ce dépôt).
+- Consommateurs du contrat (`contract_impact.py check`, sortie 0) :
+  - api-mcp : aucun impact
+  - client-mobile : aucun impact (avertissement de lecture tolérante, 14 champs, antérieur)
+  - client-angular : aucun impact (avertissement de lecture tolérante, 13 champs, antérieur)
+- Clause DoD du catalogue (4b) : ✅ E2E-CONV-004 v1 (mobile + angular requis), E2E-MAIL-006 v2 et E2E-RING-005 v2 sont
+  dans le diff de `Api/Mail/e2e/scenarios.yml`, aux versions que déclarent les tests des deux clients.
+
+#### Règle 1b — comportement → test → preuve rouge
+
+| Comportement atteignable par un endpoint | Test d'intégration | Preuve rouge |
+|---|---|---|
+| Page d'un dossier, en ligne : `hasUnreadInThread` vrai derrière une feuille lue, `threadCount` = 3, faux après lecture | `AThreadLine_SaysAnOlderMessageIsUnread_BehindItsReadLeaf_UntilThatMessageIsRead` | ✅ M1 |
+| En ligne : un non-lu du fil rangé dans un autre dossier ne compte pas | `AnUnreadMessageOfTheThread_FiledInAnotherFolder_DoesNotMakeTheInboxLineUnread` | ✅ M4 + M5 |
+| Sans les fils (mode Liste) : le champ suit le message | `WithoutThreadCounts_EachLineSaysItsOwnReadState` | ✅ M7 |
+| **Page d'un dossier, hors ligne (chemin base, `OfflineMailDataProvider`)** | **aucun test ne lit le champ dans une réponse HTTP** : prouvé au niveau dépôt seulement (`ThreadCountConvergenceTests`, vrai PostgreSQL) | ❌ A1 |
+
+#### À corriger par la reprise
+
+Bloquants :
+
+- **A1 — api-mail, règle 1b : le chemin hors ligne n'a pas de test de bout en bout.** `MailRepository.HasUnreadInThread`
+  / `BuildBulkMailDto`, servis par `OfflineMailDataProvider.GetEmailHeadersAsync`. Les trois tests HTTP tournent en
+  ligne, où la valeur du chemin base est écrasée. Mutation qui survit : `HasUnreadInThread(...)` → `return
+  !mail.IsRead;`. À écrire : la route `GET folders/{f}/emails/{ids}` hors ligne (le harnais sait basculer,
+  `FolderOperationsEndToEndTests`, `IsOnlineMode`), fil semé en ligne, page réduite à la feuille → `(3, true)`, puis
+  `false` après lecture ; vu rouge par cette mutation.
+- **C1 — mobile et weda2 : la ligne du fil reste en gras quand un message masqué du fil est lu autrement que par la
+  vue chat.** Le champ est une propriété du fil, mais le client le tient message par message : la relecture ne part
+  que pour le message dont `isRead` change, et sa réponse n'est posée que sur lui.
+  - Scénario (données d'E2E-CONV-004) : M1 non lu, M2 et M3 lus, ligne M3 en gras. « Traité » sur la ligne : le serveur
+    traite M3 et ses précédents et les lit (task-493). Le client relit `[M1]` seul, ligne masquée ; la ligne M3 reste
+    en gras alors que tout le fil est lu, jusqu'au rechargement.
+  - Mêmes causes : « Traité » par une autre personne (temps réel), M1 lu depuis la recherche ou une vue paginée par le
+    serveur, M1 hors des pages chargées. Sens inverse : « Marquer non lu » sur M1 ne met pas la ligne du fil en gras.
+  - mobile : `mail-state.service.ts` (`becomesRead`, `threadRowsToReread`), `mail-handling.service.ts` (`apply`,
+    `applyToThread`). Le spec `mail-actions.thread-unread.spec.ts:324-334` fige le défaut (« ni touché ni relu »).
+  - weda2 : `mail-state.service.ts` (`threadUnreadAfter`, `updateMailInList`, `rereadThreadUnread`).
+  - Correctif attendu : quand la lecture d'un message change en mode Conversation, relire (ou mettre à jour) les
+    lignes **affichées du même fil et du même dossier**, toujours une requête par dossier, après la confirmation.
+    Test vu rouge dans chaque client (`applyHandling` sur M1, puis la ligne M3 n'est plus en gras).
+- **M2 — mobile : passer en mode Conversation fait perdre le filtre « Bio à acquitter », la puce restant active.**
+  `inbox.page.ts` : `onViewModeChange` recharge maintenant le dossier, et `loadEmailsForFolder` remet
+  `setBiologyAckFilterUids(null)` ; la puce (`inbox-biology-ack-chip.component.ts`) ne s'éteint que sur un changement
+  de dossier. Le médecin croit voir ses résultats à acquitter et voit toute la boîte. Correctif + spec vu rouge
+  (bascule avec la puce active).
+- **M3 — mobile : `markListedRead` s'applique sans garde de boîte.** `conversation-chat.page.ts` (`loadFirstPage`) et
+  `mail-state.service.ts`. Si le médecin change de boîte pendant que la page 1 est en vol, les lignes de la nouvelle
+  boîte qui portent les mêmes (dossier, UID) passent « lu » et le compteur baisse. Consigne violée :
+  `conventions/angular.md`, `reponse-d-un-contexte-depasse`. Correctif : garde de génération de boîte (ou comparaison
+  du `messageId`), spec vu rouge. **Vérifier le même chemin côté weda2** (`markListedRead` appelé par la vue chat).
+- **W2 — weda2, E2E-RING-005 v2 : les deux mesures de mise en page (`aCote`, `finDeLigne`) ne peuvent pas rougir.**
+  `functional.e2e.ts`. L'objet du test passe à la ligne, donc sa boîte prend toute la largeur : l'écart vaut 4 px
+  avec ou sans la règle CSS. Mutation qui survit : retirer `.mail-line-3-title:has(.mail-thread-indicator)
+  .mail-subject-text { flex-grow: 0 }`. Consigne violée : `conventions/e2e.md`, `assertion-sans-cas-declencheur`.
+  Correctif : objet court qui tient sur une ligne, mesure depuis la fin du texte (`Range.getBoundingClientRect()`),
+  prouvée rouge par cette mutation (recompilation prouvée).
+
+Défauts réels à corriger dans la même passe :
+
+- **A2 — api-mail : les deux chemins divergent sur un fil sans `References`.** En ligne, `PageReadState.UnreadRoots`
+  compare la racine par égalité ; le chemin base passe par `BelongsToThread` (sous-chaîne de `References`). Cas : B
+  répond à A sans `References`, C répond à B ; B non lu et C lu dans la page → base `true`, en ligne `false`. Tester
+  l'appartenance des messages de la page comme `BelongsToThread` ; test de convergence vu rouge. Même famille :
+  `GetThreadFolderViewsAsync` écarte les lignes sans `Message-ID`, pas le chemin base — aligner ou justifier.
+- **A3 — api-mail : commentaires faux.** `MailDto.cs` et `ThreadUnreadFlagTests.cs:126-128` (une notification
+  d'enrichissement peut porter le champ : `ImapService.NotifyAlreadyEnrichedAsync`) ; `PageReadState` (« la
+  messagerie fait foi » : les messages déjà en base sont servis depuis la base) ; `ToThreadLink` « écrite UNE fois »
+  (projection recopiée dans `GetThreadFolderViewsAsync`). Le commentaire de `MailDto` vit dans dtos-mss : ne le
+  corriger que si un autre changement de contrat impose une publication, sinon le noter pour la prochaine.
+- **A4 — api-mail : prémisse manquante.** `BothPathsIgnoreAnUnreadMessageOfTheThreadInAnotherFolder` et
+  `BothPathsSayAFullyReadThreadIsRead` font `Assert.All(fromDb, …)` sans affirmer le nombre de lignes.
+- **M4 — mobile : annulation sur une copie périmée.** `mail-actions.service.ts` (`readStateOf`) restaure le champ de
+  l'objet passé par l'appelant ; le détail garde la copie prise à l'ouverture. Restaurer depuis la ligne de l'état.
+- **M5 — mobile : assertion toujours vraie.** `mail-actions.thread-unread.spec.ts:131-144` : retirer `catchError`
+  laisse le test vert. Appliquer la consigne `erreur-rxjs-non-geree-test-vert` (`config.onUnhandledError`).
+- **M6 — mobile : commentaires inexacts.** `mail-list.thread-row.spec.ts:234-235` (la page ne relit plus la liste au
+  retour de la vue chat) ; `patchMail` et deux specs (un enrichissement peut porter le champ).
+- **W3 — weda2 : code mort.** `MailStateService.threadCounts` n'a plus de consommateur hors de son spec (DoD « sans
+  code mort »).
+- **W4 — weda2 : relecture sans garde de contexte.** `rereadThreadUnread` : une relecture lente arrivée après
+  `markListedRead` ou un changement de dossier ou de boîte remet un état dépassé (`reponse-d-un-contexte-depasse`).
+- **W5 — weda2 : pastille de l'initiale non testée.** `mail-header.component.html:52` (`mail-header-avatar--unread`
+  lié à `isUnread`) : la mutation `!mail.isRead` laisse tout vert.
+
+#### Arbitrage humain (ne bloque pas ; à trancher au merge)
+
+- **H1 — un accusé de lecture non lu, ou la copie reçue d'un message que la boîte s'est adressé, garde la ligne en
+  gras sans que la vue chat puisse l'éteindre.** Le champ compte tout message non lu du fil dans le dossier
+  (`UnreadUidsPerThread`) ; la vue chat ne lit que les bulles reçues, hors accusés, une copie par `Message-ID`
+  (`ConversationService`). La règle 4 de la task dit les deux à la fois : « en gras tant qu'un message du fil est non
+  lu » et « ouvrir la vue chat éteint le gras ». Trois choix : ne compter que ce que la vue chat lit (l'accusé non lu
+  redevient invisible en mode Conversation, comme avant la task) ; faire lire par la vue chat les accusés et toutes
+  les copies du fil dans le dossier (une lecture tracée d'un message que le médecin n'a pas vu) ; accepter (le mode
+  Liste éteint le gras). **Recommandation de la forge : le premier**, parce qu'il garde une sortie au gras sans
+  tracer de lecture fictive (règle 14).
+- **H2 — DoD « plus aucun appel client à `GET /api/v1/mail/thread/{messageId}` »** : la vue chat de task-487
+  l'appelle dans les deux clients. C'est le libellé de la DoD qui est à amender, pas le code.
+- **H3 — un seul indicateur de compte** : E2E-RING-005 v2 retire la pastille de compte de l'anneau (mobile) et
+  « (N) » / « N messages » (weda2), d'après task-500 et la recette weda2 du 2026-11-28. Hors de la DoD écrite.
+- **H4 — filtre « Non lus » en mode Conversation** : un fil dont le message affiché est lu et un ancien non lu en
+  disparaît, alors que le dossier compte 1. Antérieur à la task.
+- **H5 — « Marquer comme lu » sur une ligne en gras par son fil** ne change rien à l'écran (portée inchangée,
+  règle 7) ; seule la vue chat éteint le gras.
+- **H6 — résultats de recherche** : pas d'indicateur (weda2), et la ligne redevient grasse au retour de la vue chat
+  (mobile, instantané `lastResultEmails`). La règle 3 cite la recherche.
+- **H7 — compteur du dossier après la vue chat (mobile)** : faux jusqu'à la prochaine lecture des dossiers quand le
+  non-lu du fil n'est pas dans les pages chargées, ou au-delà de 30 messages. Une relecture des dossiers après la
+  page 1 le réglerait.
+
+#### Trouvé correct
+
+- api-mail : convergence nominale des deux chemins (fil à cheval sur deux pages, autre dossier, UIDVALIDITY changée,
+  fil lu, hors fil, mode Liste, `Message-ID` en double, dossier vide) ; aucune commande SQL de plus ; appelants hors
+  diff intacts ; règles 12 et 14 tenues ; tests HTTP en ligne honnêtes ; catalogue conforme.
+- mobile : retrait du dépliage complet, vue chat intacte ; annulations optimistes depuis la liste sans double
+  décompte ; règles 5, 6, 7 tenues sur les chemins nominaux ; accessibilité et sécurité ; E2E-CONV-004 honnête.
+- weda2 : retrait du dépliage complet, aucune liaison orpheline ; pas de boucle ni de rafale de relecture ; règles 5,
+  6, 7 tenues ; specs Vitest sur la vraie liste ; versions e2e conformes, absences lues sur un état stabilisé.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-494 --sync` — ne pas éditer à la main)*
@@ -353,6 +485,7 @@ Stitch n'a pas été mis à jour avec l'indicateur (best-effort) : à faire par 
 |---|---|---|---|---|---|---|
 | /start | ok | 40 s | — | — | — | — |
 | /develop | ok | 76 h 14 min | 11 (2 min 14 s) | 38 (35 min 36 s) | — | dtos-mss 1B/0T, api-mail 4B/3T, client-mobile 4B/16T, client-angular 2B/19T |
-| **Total cycle** | | **76 h 15 min** | **11 (2 min 14 s)** | **38 (35 min 36 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 13 min 38 s | — | — | — | reprise 1 |
+| **Total cycle** | | **76 h 28 min** | **11 (2 min 14 s)** | **38 (35 min 36 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×7 (1 min 31 s), nuget-wait ×1 (20 s), restore ×1 (3.5 s)
