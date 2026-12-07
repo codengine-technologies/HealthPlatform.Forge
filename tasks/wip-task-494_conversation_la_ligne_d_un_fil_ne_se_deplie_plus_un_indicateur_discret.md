@@ -346,6 +346,82 @@ Stitch n'a pas été mis à jour avec l'indicateur (best-effort) : à faire par 
 - `conventions/e2e.md` : `absence-pendant-chargement` (récidive : chargée n'est pas stabilisée),
   `depot-en-chaine-deux-fils` et `dernier-depose-n-est-pas-le-dernier-du-fil` (nouveaux).
 
+### Reprise 1 (après la revue anticipée, passage 1)
+
+Périmètre : la liste « À corriger par la reprise » du passage 1. Chaque correctif vu rouge.
+
+- Serena : non utilisé dans la reprise, repli `git grep`. api-mail : les symboles changés (`PageReadState`,
+  `SelectLatestPerThread`, `GetThreadFolderViewsAsync`) ont chacun un seul appelant de production, relevé par Serena au
+  passage 1 de la revue. client-angular : l'agent a cherché les appelants par `git grep`. client-mobile : pas de
+  serveur Serena pour ce dépôt.
+- Consommateurs du contrat (`contract_impact.py check`, sortie 0, rejoué) : api-mcp, client-mobile, client-angular :
+  aucun impact.
+
+**api-mail** (`d78dc14e`, poussé)
+
+| Constat | Correctif | Test | Preuve rouge |
+|---|---|---|---|
+| A1 — chemin hors ligne sans test de bout en bout | aucun changement de code | `AThreadLine_ServedOffline_SaysAnOlderMessageIsUnread_UntilThatMessageIsRead` (`ConversationEndToEndTests`, userIndex 4944) : fil lu en ligne, page servie hors ligne par la base seule, `(3, true)` puis `(3, false)` après lecture | N1 — `HasUnreadInThread` du dépôt réduit au message affiché : rouge `(3, True)` attendu, `(3, False)` reçu. Les trois tests en ligne restent verts sous N1, comme le relecteur l'avait dit |
+| A2 — divergence sur une réponse sans `References` | `OnlineMailDataProvider.PageReadState` : un message non lu de la page appartient au fil par les trois critères du dépôt (`BelongsToThread`), plus par la seule égalité des racines | `BothPathsAgreeWhenAnUnreadReplyOfThePageCarriesNoReferences` | N2 — égalité des racines remise : rouge, `True` attendu, `False` reçu |
+| A2 — lignes sans `Message-ID` | le critère « une feuille a un Message-ID » vit dans `SelectLatestPerThread`, pour les deux chemins ; le filtre SQL du seul chemin en ligne est retiré (aucune commande SQL de plus) | `BothPathsAgreeWhenTheLatestMailOfTheThreadCarriesNoMessageId` | N3 — filtre SQL remis : rouge (non-lu ignoré en ligne). N4 — critère retiré de `SelectLatestPerThread` : rouge (le fil perd sa ligne sur le chemin base) |
+| A3 — commentaires faux | `PageReadState`, `ToThreadLink`, `ThreadUnreadFlagTests` corrigés | — | — |
+| A4 — prémisses | `Assert.Equal(2, fromDb.Count)` sur les deux tests de convergence | — | — |
+
+- Le commentaire de `MailDto.HasUnreadInThread` (dtos-mss) dit encore qu'une notification d'enrichissement ne porte
+  pas le champ. Il n'est pas corrigé ici : aucun changement de contrat, donc pas de publication pour un commentaire.
+  À corriger au prochain changement de `MailDto`.
+- Mutations restaurées depuis une copie (SHA-256 identiques), build rejoué. Suite complète sur le code final : domain
+  388, infrastructure 756, application 4 458, api 1 431, integration 1 425 + 17 ignorés, 0 échec. Vert marqué sur
+  `d78dc14e`.
+
+**client-mobile** (`0bc7ce7`, `42e2f6d`, `933d85e`, `7f2108e`, poussés)
+
+| Constat | Correctif | Preuve rouge |
+|---|---|---|
+| C1 — ligne du fil en gras quand un message masqué est lu ailleurs | la relecture vise les lignes listées dont le fil contient le message qui change (appartenance du serveur : racine, réponse directe, références), même dossier, une requête par dossier après la confirmation ; « devenu non lu » met ces lignes en gras sans requête ; un message dont le fil est inconnu (temps réel sans en-têtes, hors des pages chargées) fait relire les lignes en gras par leur fil de ce dossier | code d'avant : 18 specs rouges, dont le cas type de la revue ; mutations R1 à R7, R13 à R19, T1 à T7 |
+| M2 — puce « Bio à acquitter » | `onViewModeChange` : puce active, la bascule relit la liste de la puce avec les fils | R8 : « Expected null to equal Set(3, 1) » |
+| M3 — `markListedRead` sans garde de boîte | `loadFirstPage` capture `session.generation()` avant l'attente | R9 : « Expected spy markListedRead not to have been called » |
+| M4 — annulation sur une copie périmée | `readStateOf` lit la ligne de l'état avant le patch optimiste | R10, R11 |
+| M5 — assertion toujours vraie | le spec capte `config.onUnhandledError` | R12 (`catchError` neutralisé) |
+| M6 — commentaires | trois commentaires corrigés | — |
+| Garde de contexte de la relecture (W4 côté mobile, traité d'office) | chaque ligne relue porte le numéro de la relecture qui a le droit de répondre ; ce droit tombe à une relecture plus récente, à une valeur posée entre-temps, au rechargement de la liste (bascule de boîte comprise) | T8 à T14 |
+
+- Build vert ; Karma 2 268 SUCCESS sur `7f2108e` (2 233 avant la reprise) ; ESLint ciblé 0 erreur. Vert marqué.
+- Le premier tir de la suite a rendu 2 rouges sur `mailbox-switcher.component.spec.ts` (« reading 'onAriaChanged' »),
+  spec sans rapport, pendant que les suites weda2 tournaient en parallèle. Même arbre rejoué au calme : vert. Consigné
+  en mémoire de session (flaky de charge).
+- Aucun parcours e2e changé côté mobile.
+
+**client-angular / weda2** (non commité)
+
+| Constat | Correctif | Preuve rouge |
+|---|---|---|
+| C1 | `MailStateService` : même règle que le mobile (`threadRootOf`, `belongsToThread` dans `core/utils/mail-key.util.ts`) ; `applyHandling` sur un message hors écran relit les lignes de fil en gras du dossier | code d'avant : 7 tests rouges ; 5 mutations (appartenance, relecture des fils en gras, même dossier, mode Conversation, `isHandled`) ; cas « réponse sans References » rouge sur l'égalité des racines |
+| M3 côté weda2 | pas de défaut : une bascule de boîte détruit l'écran routé et son `MailStateService` (`mss-layout`, clé `session.generation()`, task-374) | — |
+| W2 — E2E-RING-005 v2, mesures inertes | objet court qui tient sur une ligne (précondition affirmée), `aCote` mesuré depuis la fin du texte | Eg — `flex-grow: 0` retiré : rouge (≤ 8 attendu, 110,7 reçu) ; Ei — `margin-left: auto` de `.mail-line-end` retiré : `finDeLigne` rouge (113,3) ; Ee rejouée rouge |
+| W3 — code mort | `MailStateService.threadCounts` retiré avec ses assertions | — |
+| W4 — relecture sans garde de contexte | numéro de relecture par ligne, retiré à une valeur posée, à une relecture plus récente, au rechargement | 4 mutations, témoin positif compris |
+| W5 — pastille de l'initiale | deux tests ajoutés | `!mail.isRead` remis : rouge |
+
+- Retrait hors liste : le `margin-right: auto` de l'indicateur (`mail-header.component.scss`) faisait double emploi
+  avec le `margin-left: auto` de `.mail-line-end`. La mutation Eh (le retirer) laissait E2E-RING-005 vert : la
+  déclaration est retirée, la mise en page ne change pas.
+- Parcours rejoués sur l'arbre final, `--retries 0` : E2E-RING-005, E2E-CONV-004, E2E-RING-006 verts. Banc démonté.
+- Arbre final : `nx test mss-lib` 204 fichiers, 2 471 tests ; `nx test weda2` 107 fichiers, 2 684 tests ; `nx build
+  weda2` vert ; eslint 0 erreur ; `tsc` e2e 0. Vert marqué.
+- **Fichiers à commiter sur TFS, en plus de la liste ci-dessus** : `libs/mss/src/core/utils/mail-key.util.ts`
+  (`threadRootOf`, `belongsToThread`) et `libs/mss/src/core/utils/mail-key.util.spec.ts` (7 tests). Retouchés par la
+  reprise : `mail-state.service.ts`, `mail-state.service.spec.ts`, `mail-list.thread-indicator.spec.ts` (34 tests),
+  `mail-header.component.scss`, `e2e/mss-e2e/specs/functional.e2e.ts` (E2E-RING-005 seulement).
+
+Limites connues après la reprise (pour la revue et pour l'humain) :
+- mobile : un geste refusé par le serveur pendant qu'une relecture est en vol perd la réponse de cette relecture pour
+  la ligne, jusqu'à la prochaine lecture de la liste (fenêtre étroite) ;
+- les deux clients : un message traité dont le fil est inconnu fait relire toutes les lignes de fil en gras du
+  dossier, pas le seul fil concerné (une requête) ;
+- weda2 : quand la feuille change de lecture, une ligne d'un message plus ancien du fil dont la racine diffère
+  (réponse sans `References`) n'est pas concernée ; elle est masquée en mode Conversation.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED → reprise 1
@@ -484,8 +560,8 @@ Défauts réels à corriger dans la même passe :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 40 s | — | — | — | — |
-| /develop | ok | 76 h 14 min | 11 (2 min 14 s) | 38 (35 min 36 s) | — | dtos-mss 1B/0T, api-mail 4B/3T, client-mobile 4B/16T, client-angular 2B/19T |
+| /develop | ok | 31 min 39 s | 16 (3 min 25 s) | 58 (51 min 40 s) | — | dtos-mss 1B/0T, api-mail 5B/5T, client-mobile 6B/23T, client-angular 4B/30T, reprise 1 |
 | /review-code | changes | 13 min 38 s | — | — | — | reprise 1 |
-| **Total cycle** | | **76 h 28 min** | **11 (2 min 14 s)** | **38 (35 min 36 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **45 min 58 s** | **16 (3 min 25 s)** | **58 (51 min 40 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×7 (1 min 31 s), nuget-wait ×1 (20 s), restore ×1 (3.5 s)
+Autres commandes mesurées : lint ×11 (1 min 52 s), nuget-wait ×1 (20 s), restore ×1 (3.5 s)
