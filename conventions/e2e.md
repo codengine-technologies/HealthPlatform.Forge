@@ -158,7 +158,12 @@
   chargée (`.sig-empty`, `.mail-list-empty`), avant d'asserter une absence.
 - **Preuve** : no-op `deleteDraft`, `deleteSignature` → DRAFT-001 et SIGNATURE-001 rouges.
 - **Origine** : task-346
-- **Occurrences** : 2
+- **Occurrences** : 3 (task-494, /develop, weda2 — E2E-MAIL-006 v2 lisait « aucune ligne ne porte l'indicateur de
+  fil » dès la ligne visible. Or la ligne s'affiche d'abord **sans** les données du fil : l'indicateur n'arrive qu'à la
+  relecture qui suit l'enrichissement. La mutation qui demandait les fils en mode Liste restait verte. **Une liste
+  « chargée » n'est pas une liste « stabilisée »** : quand la donnée dont on lit l'absence arrive par une seconde
+  réponse, le test attend cette seconde réponse (ici deux réponses terminées de la page d'Envoyés, puis deux images)
+  avant de lire l'absence. Preuve : mutation Ed, rouge « attendu 0, reçu 1 » une fois le test ancré.)
 
 ### isvisible-sans-attente — `isVisible({ timeout })` n'attend pas
 - **Piège** : `isVisible()` rend l'état **instantané** et ignore son `timeout`. Un élément encore en
@@ -958,6 +963,36 @@ dépassée.
 - **Origine** : task-499 (/e2e, reprise 3 ; revue passage 4)
 - **Occurrences** : 2 (task-499, revue passage 4 — récidive sur code frais : après le correctif du helper, DETAIL-004
   appelait encore le helper juste après la puce, qui pouvait donc ouvrir le panneau à sa place.)
+
+### depot-en-chaine-deux-fils — L'outil de dépôt ne chaîne pas : une réponse à une réponse fait deux fils
+- **Piège** : l'outil de dépôt e2e (`E2eMessage.cs`) retrouve l'original par `SubjectContains`, en prenant le dernier
+  trouvé, et n'écrit que **le parent** dans `References`. Un fil de trois messages déposé en chaîne (réponse, puis
+  réponse à la réponse) fait donc **deux fils** côté serveur. E2E-CONV-004 (weda2) voyait deux lignes « 2 messages »
+  au lieu d'une ligne « 3 messages », et le rouge ressemblait à un défaut du code.
+- **Consigne** : pour un fil de N messages dont le test affirme le **compte** ou l'unicité de la ligne :
+  - chaque réponse répond au **premier** message ;
+  - l'objet d'une réponse ne contient pas l'objet du premier message (sinon `SubjectContains` peut la prendre pour
+    l'original de la suivante) ;
+  - une réponse n'est déposée qu'une fois les précédentes arrivées dans la liste.
+
+  Un parcours qui dépose en chaîne sans affirmer de compte n'est pas faux, mais son fil n'est pas celui qu'il croit.
+- **Preuve** : E2E-CONV-004 rouge deux fois sur les données déposées en chaîne (deux lignes « 2 messages »), vert
+  quatre fois de suite une fois les réponses rattachées au premier message.
+- **Origine** : task-494 (/develop, weda2 ; consigne transmise à la voie mobile avant ses parcours)
+- **Occurrences** : 1
+
+### dernier-depose-n-est-pas-le-dernier-du-fil — L'outil de dépôt avance la date d'une réponse d'une minute
+- **Piège** : une réponse déposée dans la même seconde que son original voit sa date avancée d'une minute par l'outil
+  de dépôt e2e. « Le dernier message du fil » n'est donc pas forcément le dernier déposé. E2E-CONV-004 (mobile)
+  cherchait la ligne du fil par l'UID de son dernier dépôt : la ligne affichait la deuxième réponse, pas la troisième,
+  et le rouge ressemblait à un défaut du code.
+- **Consigne** : ne jamais désigner la ligne d'un fil par l'UID du dernier dépôt. La retrouver par une donnée propre au
+  passage (un expéditeur, un objet unique), puis lire **sur elle** le message qu'elle affiche.
+- **Preuve** : E2E-CONV-004 (mobile) rouge sur la ligne introuvable avec l'UID du dernier dépôt, vert une fois la ligne
+  retrouvée par son expéditeur. Le rouge suivant du même parcours était, lui, un vrai défaut du code (la ligne restait
+  en gras au retour de la vue chat).
+- **Origine** : task-494 (/develop, mobile)
+- **Occurrences** : 1
 
 ## Registre des flaky
 

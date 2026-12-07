@@ -1105,3 +1105,33 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   `origin/develop` (worktree) et sur la branche de task-499. Les specs sont à corriger dans une task dédiée.
 - **Origine** : task-499 (/review, validation finale)
 - **Occurrences** : 1
+
+### erreur-rxjs-non-geree-test-vert — Une erreur RxJS non gérée ne fait pas rougir le test qui l'attend
+- **Règle** : convention projet (Vitest, weda2)
+- **Repos** : client-angular
+- **Piège** : un spec de task-494 affirmait qu'une relecture du serveur en échec « laisse la ligne telle quelle, sans
+  erreur ». Sous la mutation qui relance l'erreur, le test restait **vert** : l'erreur part dans un callback RxJS, hors
+  de la pile du test. Seule la ligne `Errors 1 error` de Vitest la montrait, et un tir ciblé qui ne lit que `Tests`
+  ne la voit pas.
+- **Consigne** : un test « l'échec est silencieux » capte lui-même l'erreur non gérée (`config.onUnhandledError` de
+  RxJS, minuteries factices), et affirme que le capteur n'a pas été appelé. Il se prouve par la mutation qui relance
+  l'erreur. Voir aussi `double-incomplet-erreur-non-geree` (lire la ligne `Errors`).
+- **Preuve** : `mail-list.thread-indicator.spec.ts`, « la relecture du serveur en échec laisse la ligne telle quelle,
+  sans erreur » : vert sous mutation avant le capteur, rouge par assertion après.
+- **Origine** : task-494 (/develop, preuve par mutation)
+- **Occurrences** : 1
+
+### style-calcule-vide-sous-ionic — Un style calculé lu trop tôt dans un composant Ionic est vide, et « pas en gras » passe à tort
+- **Règle** : convention projet (Karma, invisible au lint)
+- **Repos** : client-mobile
+- **Piège** : en suite complète, les composants Ionic distribuent leur `slot` de façon asynchrone. Une ligne de liste
+  pas encore distribuée rend `getComputedStyle(…).fontWeight === ''`. Sur task-494, 7 specs neufs étaient rouges en
+  suite complète et verts seuls ; à l'inverse, une assertion « la ligne n'est pas en gras » lue sur une chaîne vide
+  passerait sans rien prouver.
+- **Consigne** : avant d'affirmer un style calculé, attendre (attente bornée) qu'il soit **non vide**, et l'affirmer
+  comme prémisse. Préférer, quand elle existe, la classe d'état posée par le composant (`mail-row--unread`) au style
+  calculé. Un spec de rendu Ionic se juge en suite complète, pas seulement en tir ciblé.
+- **Preuve** : `mail-list.thread-row.spec.ts` et `inbox.page.thread-unread.spec.ts`, 7 rouges au premier passage
+  complet (2188 / 2195), verts après l'attente bornée et la prémisse (2195 / 2195).
+- **Origine** : task-494 (/develop)
+- **Occurrences** : 1
