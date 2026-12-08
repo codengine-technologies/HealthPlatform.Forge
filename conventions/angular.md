@@ -1135,3 +1135,38 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   complet (2188 / 2195), verts après l'attente bornée et la prémisse (2195 / 2195).
 - **Origine** : task-494 (/develop)
 - **Occurrences** : 1
+
+### echo-temps-reel-compte-ses-requetes — Une requête déclenchée par un évènement temps réel se compte par évènement, écho de son propre geste compris
+- **Règle** : convention projet (invisible au lint)
+- **Repos** : les deux
+- **Piège** : le serveur publie un évènement par message et par copie, à toute la boîte, auteur du geste compris.
+  Chaque évènement arrive dans une tâche à part : un regroupement par microtâche ne les réunit pas. Sur task-494, le
+  correctif de la reprise 1 relisait le fil (`GET emails/{ids}`) à chaque `MailHandlingChanged` : un « Traité » sur un
+  fil de 3 messages coûtait 4 requêtes au lieu de 1, chaque « Traité » en vue « À traiter » relisait tous les fils en
+  gras du dossier, et le lot de 30 messages d'un collègue donnait 30 requêtes identiques sur chaque poste. L'écran
+  restait juste : aucun test d'affichage ne le voyait.
+- **Consigne** : tout abonnement temps réel qui déclenche une requête a trois tests de **nombre de requêtes** :
+  l'écho de son propre geste n'en coûte aucune de plus, dans les deux ordres d'arrivée (avant et après la réponse
+  HTTP) ; un évènement qui ne change rien n'en coûte aucune ; une rafale de N évènements en donne une, ou une en vol
+  et un rattrapage. Le regroupement ne survit ni au rechargement de la liste ni à la bascule de boîte.
+- **Preuve** : `mail-actions.thread-unread.spec.ts` (mobile, « évènements temps réel ») et
+  `mail-list.thread-indicator.spec.ts` (weda2), rouges sur le code de la reprise 1 (« called 4 times », « got 30
+  times »).
+- **Origine** : task-494 (/review --code, passage 2 : bloquant né du correctif de la reprise 1)
+- **Occurrences** : 1
+
+### spec-vert-grace-a-un-autre-spec — Un spec qui lit un composant Ionic démarre Ionic lui-même
+- **Règle** : convention projet (Karma, invisible au lint)
+- **Repos** : client-mobile
+- **Piège** : `mail-compose.component.spec.ts` lisait le contenu d'un `ion-modal` présenté, sans démarrer Ionic dans son
+  banc. L'élément n'était défini que si un autre spec (`IonicModule.forRoot()`) avait tourné avant, et Jasmine tire
+  l'ordre au hasard. Les 4 tests « suggestions de destinataires » étaient donc toujours rouges seuls, et rouges en
+  suite complète selon le tirage. Pris à tort pour un flaky de charge sur task-493 et task-500, puis sur task-494.
+- **Consigne** : un spec qui affirme le rendu d'un composant Ionic paresseux (`ion-modal`, `ion-popover`…) pose sa
+  prémisse : `IonicModule.forRoot()` dans son banc, ou `defineCustomElements(window)` de `@ionic/core/loader` en
+  `beforeAll`. Un rouge « flaky » se rejoue d'abord **seul** (`--include`) : rouge seul et vert en suite veut dire
+  que le spec dépend d'un autre, pas de la charge du poste.
+- **Preuve** : le spec seul, 4 FAILED sur 124 avant (trois tirs, dont un sur le commit d'avant la reprise, poste à
+  4 % de CPU, `customElements.get('ion-modal')` indéfini), 124 SUCCESS après ; suite complète 2 291 / 2 291.
+- **Origine** : task-494 (/develop --reprise 2)
+- **Occurrences** : 1

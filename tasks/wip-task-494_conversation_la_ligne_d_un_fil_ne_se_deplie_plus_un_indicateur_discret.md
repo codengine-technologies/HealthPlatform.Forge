@@ -422,6 +422,78 @@ Limites connues après la reprise (pour la revue et pour l'humain) :
 - weda2 : quand la feuille change de lecture, une ligne d'un message plus ancien du fil dont la racine diffère
   (réponse sans `References`) n'est pas concernée ; elle est masquée en mode Conversation.
 
+### Reprise 2 (après la revue anticipée, passage 2)
+
+Périmètre : la liste « À corriger par la reprise » du passage 2 (P1 bloquant, P2 à P5). api-mail et dtos-mss ne sont
+pas touchés (`d78dc14e`, `63ae34a`). Chaque correctif vu rouge.
+
+- Serena : non utilisé dans la reprise, repli `git grep` (client-angular) ; client-mobile n'a pas de serveur Serena.
+- Consommateurs du contrat : api-mail et dtos-mss inchangés depuis le contrôle du passage 2 (sortie 0, aucun impact).
+
+**client-mobile** (`9f44d6c`, poussé)
+
+| Constat | Correctif | Preuve rouge |
+|---|---|---|
+| P1 — une relecture par écho temps réel | `applyHandling` ne nomme plus une copie listée déjà lue et déjà traitée ; `MailHandlingService` retient les messages que ce poste traite (attente d'écho posée **avant** l'envoi, retirée au refus, consommée à l'écho, 60 s au plus) ; les évènements d'une autre personne passent par un minuteur unique de 500 ms, une requête par dossier | code d'avant (les trois mécanismes retirés) : 11 rouges, dont « called 4 times » (écho de son geste), « not to have been called » (rafale, vue « À traiter ») ; 9 mutations unitaires rouges (U1 à U11) ; ordre « écho avant la réponse » : 2 rouges sur `7f0b9b8`, 9 mutations (W1 à W8) |
+| P2 — un enrichissement faisait jeter la réponse de la relecture | `inbox.page.ts` passe par `state.applyLiveEnrichment`, qui patche la ligne sans dépasser les relectures en vol | U12 : 3 rouges (« Expected true to be false ») ; U13 : le test de page rouge |
+| P3 — une relecture valide jetée si la suivante échoue | le droit se prend à la réponse : `beginThreadReread()` rend un numéro, comparé au plancher de la ligne | U14 (droit repris au départ, code d'avant) : 5 rouges, dont « Expected 3 to be 4 » ; U15 à U17 rouges |
+| P4 — un test de C1 ne distinguait pas son correctif | seconde ligne en gras par son fil, d'un autre fil ; `getEmails('INBOX', [3])` attendu seul | U5, la mutation de la revue (retrait de `rereadThreadUnread([mail])`) : rouge |
+
+- Commits : `7f0b9b8` (P1 à P4), `60dee5d` (attente d'écho posée à l'envoi), `9f44d6c` (spec de rédaction, ci-dessous).
+- **Trouvé en jouant la suite, hors liste : 4 tests de `mail-compose.component.spec.ts` dépendaient de l'ordre des
+  specs.** « suggestions de destinataires (task-388) » : 4 FAILED en suite complète, puis seuls, puis seuls sur le
+  commit d'avant la reprise, poste à 4 % de CPU. Cause : le banc du spec ne démarre pas Ionic, donc `ion-modal`
+  n'est défini que si un autre spec l'a défini avant, et Jasmine tire l'ordre au hasard. Correctif de test :
+  `defineCustomElements(window)` en `beforeAll` du describe. Seul : 4 FAILED sur 124 avant, 124 SUCCESS après. Ce
+  rouge était pris pour un flaky de charge depuis task-493.
+- Validation : `npm run build` vert, suite Karma complète **2 291 / 2 291**, jouée seule sur le poste. Vert marqué
+  sur `9f44d6c`.
+
+**client-angular / weda2** (non commité)
+
+| Constat | Correctif | Preuve rouge |
+|---|---|---|
+| P1 — une relecture par écho temps réel | sans minuteur : une seule relecture en vol par dossier, les lignes demandées entre-temps partent ensemble en un rattrapage ; mémoire des états « traité » déjà vus (`handledSeen`), oubliée au « remis à traiter » et au rechargement ; les relectures attendent la fin de la requête du geste (`holdThreadUnreadRereads`, levée par `finalize` dans `markHandled` et `handleBulk`) ; une ligne qui quitte la liste retire sa demande | code d'avant : 10 tests rouges, dont « 1 times, but got 30 times » (lot d'un collègue), « 1 times, but got 2 times » (écho de son geste), « not be called at all, but actually been called 1 times » (vue « À traiter ») ; 10 mutations nommées (M1 à M15) |
+| P2 — enrichissement temps réel | le chemin existait (`EmailsEnriched` porte `hasUnreadInThread`) : seule une valeur décidée par le client retire le droit ; `markListedRead` le retire explicitement | code d'avant et M6 : « expected true to be false » ; M7 rouge |
+| P3 — relecture valide jetée | rendu impossible par P1 : le droit appartient à chaque relecture, et une seule vole par dossier | test « la relecture suivante échoue », rouge sur le code d'avant et sous M13 |
+| P5 — résultats de recherche sans test | 3 tests avec `search.mails()`, sans `selectedMail`. Pas de défaut : le rattachement repose sur les en-têtes, que les résultats portent | M9 (retirer `search.mails()` des messages affichés) : 2 rouges |
+
+- Un test de la reprise 1 est réécrit : « deux relectures se croisent » devient « une ligne redemandée pendant sa
+  relecture : pas de seconde requête en vol, le rattrapage part à la réponse et a le dernier mot ».
+- Arbre final : `nx test mss-lib` 204 fichiers, **2 488** tests ; `nx test weda2` 107 fichiers, **2 684** tests ;
+  `nx build weda2` vert ; eslint 0 erreur sur les fichiers touchés. Vert marqué.
+- **Fichiers à commiter sur TFS, en plus des listes ci-dessus** : `libs/mss/src/features/mail/services/mail-handling.service.ts`
+  (**nouveau dans la liste** : `markHandled` et `handleBulk` retiennent les relectures jusqu'à la fin de leur
+  requête). Retouchés par la reprise 2 : `mail-state.service.ts`, `mail-list.thread-indicator.spec.ts` (51 tests).
+
+Nombre de requêtes de relecture, par scénario de la revue :
+
+| Scénario | Avant la reprise 2 | Après, mobile | Après, weda2 |
+|---|---|---|---|
+| « Traité » sur la ligne d'un fil de 3, échos compris | jusqu'à 4 | 1 | 1 |
+| « Traité » en vue « À traiter », message seul | 1 relecture en bloc par écho | 0 | 0 |
+| Un collègue traite 30 messages en lot | jusqu'à 30 | 1 par fenêtre de 500 ms | 1 en vol + 1 rattrapage |
+
+Limites connues après la reprise 2 (pour la revue et pour l'humain) :
+- mobile : fenêtre fixe de 500 ms, une rafale plus longue donne une requête par fenêtre ;
+- mobile : les messages que le client ne peut pas nommer avant la réponse (précédents du fil hors des pages
+  chargées, contenu d'une vue par tag) gardent une attente posée à la réponse ; si leur écho arrive avant, il coûte
+  une requête et laisse une attente de 60 s ;
+- mobile : pendant que la requête du geste est en vol, l'évènement d'une autre personne sur un message attendu est
+  pris pour l'écho ; si le geste échoue, cet évènement n'est pas relu ;
+- weda2 : un état « traité » déjà vu est ignoré jusqu'au prochain chargement de liste ou à un « remis à traiter » ;
+- weda2 : une requête « Traité » qui ne se termine pas retient les relectures de l'écran jusqu'à sa fin ;
+- les deux clients : un enrichissement calculé avant la lecture mais livré après la réponse de la relecture écrase
+  encore la valeur, comme il le fait déjà pour `isRead` ;
+- l'ordre réel entre l'écho et la réponse HTTP n'a pas été observé sur un banc : les deux ordres sont couverts par
+  des tests.
+
+Leçons capturées (règle d'or) :
+- `conventions/angular.md`, `echo-temps-reel-compte-ses-requetes` : une requête déclenchée par un évènement temps
+  réel se compte par évènement, écho de son propre geste compris ;
+- `conventions/angular.md`, `spec-vert-grace-a-un-autre-spec` : un spec qui lit un composant Ionic démarre Ionic
+  lui-même ; un rouge « flaky » se rejoue d'abord seul.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED → reprise 1
@@ -671,8 +743,8 @@ Inchangé depuis le passage 1 (H1 à H7). La reprise 1 n'en aggrave aucun.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 40 s | — | — | — | — |
-| /develop | ok | 31 min 39 s | 16 (3 min 25 s) | 58 (51 min 40 s) | — | dtos-mss 1B/0T, api-mail 5B/5T, client-mobile 6B/23T, client-angular 4B/30T, reprise 1 |
+| /develop | ok | 45 min 45 s | 23 (4 min 12 s) | 67 (55 min 09 s) | — | dtos-mss 1B/0T, api-mail 5B/5T, client-mobile 12B/30T, client-angular 5B/32T, reprise 2 |
 | /review-code | changes | 12 h 25 min | — | — | — | reprise 2 |
-| **Total cycle** | | **12 h 57 min** | **16 (3 min 25 s)** | **58 (51 min 40 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **13 h 12 min** | **23 (4 min 12 s)** | **67 (55 min 09 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×11 (1 min 52 s), nuget-wait ×1 (20 s), restore ×1 (3.5 s)
+Autres commandes mesurées : lint ×13 (2 min 12 s), nuget-wait ×1 (20 s), restore ×1 (3.5 s)
