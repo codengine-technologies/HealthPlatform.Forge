@@ -795,6 +795,36 @@ Les limites déclarées au `## Develop log` (Reprise 2) ont été jugées une à
 
 Inchangé depuis le passage 1 (H1 à H7), à porter dans les PR. La reprise 2 n'en aggrave aucun.
 
+## Sonar log
+
+Analyse du 2026-12-08 sur api-mail `d78dc14e` (SonarQube 9.9.8, projet `healthplatform-api-mail`), une itération.
+
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 96,1 %
+- Phase 1 — Issues fixées : 0 (aucune issue ouverte, aucun hotspot à revoir)
+- Phase 1 — Tests ajoutés : 0
+- Phase 2 (legacy) : non lancée, toutes les cibles du projet sont déjà tenues (0 issue ouverte)
+- Build / tests : ✓ verts (Release, sous couverture) : domain 388, application 4 458, infrastructure 756, api 1 431,
+  intégration 1 425 + 17 ignorés
+- Code de la task : toutes les lignes ajoutées en production sont couvertes. Trois conditions le sont en partie
+  (`OnlineMailDataProvider.cs:258` et `:272`, `MailRepository.cs:5306`), sans effet sur la cible.
+- Aucun code modifié par cette étape : le vert marqué par `/develop` sur `d78dc14e` tient.
+
+### KPIs qualité (baseline → final)
+
+Baseline : dernière analyse du projet (2026-12-01). La période « new code » du serveur couvre 30 jours.
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 96,2 % | 96,1 % | −0,1 pt |
+| Bugs | 0 | 0 | 0 |
+| Vulnerabilities | 0 | 0 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 0 | 0 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
+| Duplication | 0,3 % | 0,3 % | 0 pt |
+| Reliability / Security / Maintainability | A/A/A | A/A/A | → |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-494 --sync` — ne pas éditer à la main)*
@@ -804,6 +834,7 @@ Inchangé depuis le passage 1 (H1 à H7), à porter dans les PR. La reprise 2 n'
 | /start | ok | 40 s | — | — | — | — |
 | /develop | ok | 45 min 45 s | 23 (4 min 12 s) | 67 (55 min 09 s) | — | dtos-mss 1B/0T, api-mail 5B/5T, client-mobile 12B/30T, client-angular 5B/32T, reprise 2 |
 | /review-code | ok | 6 min 40 s | — | — | — | passage 3 APPROVED |
-| **Total cycle** | | **53 min 06 s** | **23 (4 min 12 s)** | **67 (55 min 09 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 13 min 57 s | 1 (55 s) | 5 (9 min 53 s) | 2 (52 s) | 1 itération(s), api-mail 1B/5T |
+| **Total cycle** | | **1 h 07 min** | **24 (5 min 08 s)** | **72 (1 h 05 min)** | **2 (52 s)** | |
 
 Autres commandes mesurées : lint ×13 (2 min 12 s), nuget-wait ×1 (20 s), restore ×1 (3.5 s)
