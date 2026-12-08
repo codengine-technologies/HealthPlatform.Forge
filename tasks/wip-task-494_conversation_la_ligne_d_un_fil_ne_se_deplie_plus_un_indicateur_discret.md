@@ -1,7 +1,7 @@
 # todo-task-494.md — En mode Conversation, la ligne d'un fil ne se déplie plus : un indicateur discret
 
 **Repos**: api-mail, dtos-mss, client-angular, client-mobile
-**Reprises**: 1
+**Reprises**: 2
 **Dependencies**: task-487
 **Epic**: E024
 
@@ -553,6 +553,117 @@ Défauts réels à corriger dans la même passe :
 - weda2 : retrait du dépliage complet, aucune liaison orpheline ; pas de boucle ni de rafale de relecture ; règles 5,
   6, 7 tenues ; specs Vitest sur la vraie liste ; versions e2e conformes, absences lues sur un état stabilisé.
 
+### Passage 2 (revue anticipée) — CHANGES REQUESTED → reprise 2
+
+Relu le 2026-12-08, après la reprise 1 : api-mail `e01f4cff..d78dc14e`, client-mobile `044aca4..7f2108e`,
+client-angular sur l'arbre de travail. Trois relecteurs indépendants, en lecture seule. Chacun a lu
+d'abord le diff de la reprise pour ce qu'il a cassé, puis vérifié les constats du passage 1.
+
+- Serena : utilisé (7 recherches sur api-mail, 10 sur client-angular) ; client-mobile par `git grep` (16).
+- Contrat (`contract_impact.py check`, sortie 0) :
+  - `api-mcp        : aucun impact`
+  - `client-mobile  : aucun impact`
+  - `client-angular : aucun impact`
+- Catalogue : E2E-CONV-004 v1 (mobile et Angular), E2E-MAIL-006 v2 (Angular), E2E-RING-005 v2 (les deux),
+  aux versions que déclarent les tests.
+- Règle 1b : le test hors ligne `AThreadLine_ServedOffline_…` traverse bien `OfflineMailDataProvider`
+  (harnais `IsOnlineMode = Online`, `AddApplication` de production) et lit `hasUnreadInThread` dans la
+  vraie réponse ; preuve rouge au `## Develop log` (mutation N1). Les deux tests de convergence ajoutés
+  sont rouges sur le code d'avant (N2 à N4).
+
+**Verdict.** api-mail : approuvé à `d78dc14e`, aucun bloquant, rien de cassé par la reprise. Les deux
+clients : un bloquant commun, **né de la reprise 1**, corrigeable. Aucun constat du passage 1 ne
+récidive : tous sont corrigés, tests compris.
+
+#### Constats du passage 1
+
+| Constat | État |
+|---|---|
+| A1 (test de bout en bout hors ligne) | corrigé |
+| A2 à A4 (convergence sans `References`, sans Message-ID, commentaires, prémisses) | corrigés ; le commentaire de `MailDto` attend la prochaine publication du contrat |
+| C1 (message masqué du fil lu ou traité autrement que par la vue chat) | corrigé dans les deux clients |
+| M2 (puce « Bio à acquitter » au passage en Conversation) | corrigé |
+| M3 (garde de boîte de `markListedRead`) | corrigé |
+| M4 à M6 (annulation sur copie périmée, assertion toujours vraie, commentaires) | corrigés |
+| W2 (E2E-RING-005 : mesures inertes) | corrigé |
+| W3 à W5 (`threadCounts` mort, relecture sans garde, pastille sans test) | corrigés |
+
+#### À corriger par la reprise
+
+**Bloquant**
+
+- **P1 — une relecture `GET emails/{ids}` part pour chaque écho temps réel d'un « Traité »**
+  (client-mobile et client-angular ; né du correctif C1 de la reprise 1, donc pas une récidive).
+  - Le serveur publie un `MailHandlingChanged` par message traité et par copie, à toute la boîte, auteur
+    du geste compris (`Api/Mail/src/Application/Services/Implementation/MailHandlingService.cs:483-487`).
+    Chaque évènement arrive dans une tâche à part : le regroupement par microtâche ne les réunit pas.
+  - Mobile : `mail-state.service.ts:634-636` (`applyHandling` rend une ancre pour toute copie traitée,
+    même déjà lue et déjà traitée), `mail-handling.service.ts:228-229` et `:246`, `inbox.page.ts:261-264`,
+    branche « fil inconnu » `mail-state.service.ts:821-829`.
+  - weda2 : `mail-state.service.ts:1101-1106` (`applyHandling`), `:1558-1568` (`rereadUnreadThreadsOf`),
+    `:1536-1546`, appelant `mail-list.component.ts:299-304`.
+  - Scénario 1 : mode Conversation, « Traité » sur la ligne d'un fil de 3 messages → 1 requête pour le
+    geste, puis jusqu'à 3 identiques pour les échos. Avant la reprise 1 : 1.
+  - Scénario 2 : vue « À traiter » ou « Pour moi », mode Conversation. Le message traité quitte la liste ;
+    son écho arrive sans ligne, et toutes les lignes « en gras par leur fil » du dossier sont relues.
+    Cela se produit à chaque « Traité », même sur un message seul, tant que de telles lignes existent.
+  - Scénario 3 : boîte partagée, un collègue traite 30 messages en lot → jusqu'à 30 requêtes identiques
+    sur chaque poste connecté ; seule la dernière réponse sert.
+  - Pourquoi bloquant : l'écran reste juste, mais `GET emails/{ids}` est la requête dominante de la
+    plateforme, et chaque appel refait une lecture IMAP et le calcul des fils. Le geste « Traité » est
+    le geste courant des vues de travail.
+  - Attendu : l'écho du propre geste du médecin ne coûte aucune requête de plus ; un écho qui ne change
+    rien à la lecture d'une copie listée ne relit rien ; une rafale de N évènements sur un dossier
+    donne une requête (fenêtre courte, ou pas de nouvelle relecture en bloc tant qu'une est en vol,
+    avec une seule relecture de rattrapage). Les cas corrigés par C1 restent verts.
+  - Tests, vus rouges : « N évènements → 1 requête », « écho de son propre geste → aucune requête de
+    plus », « "Traité" en vue "À traiter" → pas de relecture en bloc ».
+
+**À corriger dans la même passe (non bloquant)**
+
+- **P2 — mobile : un enrichissement temps réel fait jeter la réponse de la relecture**
+  (`mail-state.service.ts:775-785`, `inbox.page.ts:240`). Un `EmailsEnriched` qui porte
+  `hasUnreadInThread` retire le droit de la relecture en vol, alors que sa valeur a pu être calculée
+  avant la lecture. La ligne reste en gras jusqu'au prochain rechargement. Attendu : une valeur venue
+  d'un enrichissement ne retire pas le droit. Vérifier le même cas dans weda2 et le corriger s'il existe.
+- **P3 — une relecture valide est jetée si la suivante échoue** (mobile ; weda2
+  `mail-state.service.ts:1579-1611`). La relecture R2 reprend le droit ; si elle échoue, la réponse de
+  R1 arrivée ensuite est ignorée. Attendu : une relecture en échec rend le droit à la précédente encore
+  en vol, ou ne le prend qu'à sa réponse.
+- **P4 — mobile : un test de C1 ne distingue pas son correctif** (`mail-actions.thread-unread.spec.ts`,
+  « "Traité" depuis le détail d'un message qui n'est pas listé »). Retirer
+  `this.actions.rereadThreadUnread([mail])` de `mail-handling.service.ts:122` le laisse vert, parce que
+  la branche « fil inconnu » relit la même ligne. Attendu : une seconde ligne en gras par son fil, d'un
+  autre fil du dossier, et `getEmails('INBOX', [3])` attendu seul.
+- **P5 — weda2 : le message lu depuis les résultats de recherche n'a pas de test direct**
+  (`mail-list.thread-indicator.spec.ts:792` ne joue que `selectedMail`). Un test avec `search.mails()`,
+  dont un résultat sans `inReplyTo` ni `references`.
+
+#### Suggestions laissées (api-mail, sans reprise)
+
+Elles ne justifient pas de rejouer la suite d'api-mail ; à reprendre par une task qui touchera ces fichiers.
+
+- Le test hors ligne n'affirme pas que la page vient de la base (valeurs attendues identiques en ligne
+  et hors ligne). Le câblage est bon aujourd'hui.
+- La règle d'appartenance au fil est écrite deux fois (`OnlineMailDataProvider.cs:271-274`,
+  `MailRepository.cs:2476-2477`). Les tests de convergence tiennent les deux copies ensemble.
+- Résidu rare : un fil dont tous les messages du dossier sont sans Message-ID n'a pas de vue
+  (`MailRepository.cs:5310-5312`) ; un non-lu hors page y est vu hors ligne et pas en ligne.
+
+#### Arbitrage humain
+
+Inchangé depuis le passage 1 (H1 à H7). La reprise 1 n'en aggrave aucun.
+
+#### Trouvé correct
+
+- api-mail : aucun fil voisin mis en gras à tort ; feuille, compteur et `IsThreadRoot` intacts ; un
+  prédicat SQL en moins, aucune commande en plus ; `SelectLatestPerThread` n'a que ses deux appelants.
+- client-mobile : `relatesToConversation` inchangé pour la vue chat ; pas de boucle ; une requête par
+  dossier et par geste hors échos ; puce Bio, vue par tag et retour en mode Liste corrects.
+- client-angular : `threadRootOf` reproduit `RootOf` du serveur ; `beginListLoad` n'a que deux appelants,
+  qui remplacent la liste ; retrait SCSS sans effet sur la variante « date de document seule » ;
+  E2E-RING-005 peut maintenant rougir sur ses deux mesures.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-494 --sync` — ne pas éditer à la main)*
@@ -561,7 +672,7 @@ Défauts réels à corriger dans la même passe :
 |---|---|---|---|---|---|---|
 | /start | ok | 40 s | — | — | — | — |
 | /develop | ok | 31 min 39 s | 16 (3 min 25 s) | 58 (51 min 40 s) | — | dtos-mss 1B/0T, api-mail 5B/5T, client-mobile 6B/23T, client-angular 4B/30T, reprise 1 |
-| /review-code | changes | 13 min 38 s | — | — | — | reprise 1 |
-| **Total cycle** | | **45 min 58 s** | **16 (3 min 25 s)** | **58 (51 min 40 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 12 h 25 min | — | — | — | reprise 2 |
+| **Total cycle** | | **12 h 57 min** | **16 (3 min 25 s)** | **58 (51 min 40 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×11 (1 min 52 s), nuget-wait ×1 (20 s), restore ×1 (3.5 s)
