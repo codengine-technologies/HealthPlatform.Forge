@@ -841,6 +841,18 @@ fichiers de la task (`libs/mss`), par `npx eslint --format json` (contournement 
   `jsdoc/require-example`. Les specs et les gabarits HTML sont hors configuration ESLint (11 fichiers ignorés).
 - Aucune règle corrigée à la main : `conventions/angular.md` n'est pas alimenté par cette étape.
 
+## Lint mobile log
+
+**client-mobile** (2026-12-08, `9f44d6c`) : `npm run lint` rend « All files pass linting ». ESLint sur les 20 fichiers
+de la task : 0 erreur, 0 avertissement.
+
+| Iter | Errors before | Errors after | Δ | Warnings before | Warnings after | Build | Tests |
+|------|---------------|--------------|---|-----------------|----------------|-------|-------|
+| 0 (baseline) | 0 | 0 | 0 | 0 | 0 | non rejoué | non rejoué |
+
+- Rien à corriger : aucune itération, aucun commit. Le vert marqué par `/develop` sur `9f44d6c` tient.
+- Aucune règle corrigée à la main : `conventions/angular.md` n'est pas alimenté par cette étape.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-494 --sync` — ne pas éditer à la main)*
@@ -852,6 +864,7 @@ fichiers de la task (`libs/mss`), par `npx eslint --format json` (contournement 
 | /review-code | ok | 6 min 40 s | — | — | — | passage 3 APPROVED |
 | /sonar | ok | 13 min 57 s | 1 (55 s) | 5 (9 min 53 s) | 2 (52 s) | 1 itération(s), api-mail 1B/5T |
 | /lint-angular | ok | 39 s | — | — | — | 0 erreur, rien à corriger |
-| **Total cycle** | | **1 h 07 min** | **24 (5 min 08 s)** | **72 (1 h 05 min)** | **2 (52 s)** | |
+| /lint-mobile | ok | 35 s | — | — | — | lint propre, rien à corriger |
+| **Total cycle** | | **1 h 08 min** | **24 (5 min 08 s)** | **72 (1 h 05 min)** | **2 (52 s)** | |
 
-Autres commandes mesurées : lint ×14 (2 min 18 s), nuget-wait ×1 (20 s), restore ×1 (3.5 s)
+Autres commandes mesurées : lint ×16 (2 min 31 s), nuget-wait ×1 (20 s), restore ×1 (3.5 s)
