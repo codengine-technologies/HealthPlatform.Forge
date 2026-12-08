@@ -567,6 +567,67 @@ Ces points ne bloquent pas. Ils vont dans la PR, à trancher au merge.
 - S6 (weda2) : les retours de la règle 4 (après changement de boîte, par exemple) ne sont couverts qu'en
   unitaire. Le catalogue n'exige pas de parcours.
 
+### Passage 2 (revue anticipée) — APPROVED (2026-12-09)
+
+**approved at** : api-mail `ba23f1dd`, dtos-mss `cabda1a6`, client-mobile `d08020d6`, client-angular arbre non
+commité sur `cff2d4a2`.
+
+Le diff de la reprise 1 a été relu en premier, pour ce qu'il casse : client-mobile `9c07a0a..d08020d` (le test
+e2e seul) et, sur weda2, les deux fichiers de l'écran « messagerie indisponible ». Ni build, ni test, ni PR dans
+ce mode.
+
+Serena : utilisé (3 recherches) — `serena-angular` : références de `LandingPageService.resolve`, de
+`MssMailboxUnavailableComponent`, de `MailboxSessionStore.initialize`. Mobile : Read et Grep.
+
+#### Consommateurs du contrat (`contract_impact.py check`, sortie 0)
+
+- `api-mcp : aucun impact`
+- `client-mobile : aucun impact` (avertissement : 14 champs lus absents de `origin/develop`, lecture tolérante)
+- `client-angular : aucun impact` (avertissement : 13 champs lus absents de `origin/develop`, lecture tolérante)
+
+#### Règle 1b et scénarios
+
+api-mail et dtos-mss ne sont pas touchés par la reprise : la table du passage 1 tient. E2E-SETTINGS-007 reste en
+version 1 au catalogue et dans les deux clients (l'attendu n'a pas changé, seule sa preuve est renforcée).
+
+#### Ce que la reprise casse : rien de trouvé
+
+- La navigation vers le préfixe seul aboutit dans chaque cas de décision de la garde de boîte : boîte ouverte
+  directement, boîte désignée par l'hôte, écran de choix, rattachement, Pro Santé Connect requis. L'adresse est
+  absolue et diffère de l'adresse courante, donc les gardes se déclenchent. Ni boucle ni page blanche :
+  `landingPageGuard` rend toujours une adresse, et la lecture du réglage ne rejette jamais.
+- `MssMailboxUnavailableComponent` n'est référencé que par sa route et son spec. Plus aucune lecture du réglage
+  hors d'une boîte ouverte : restent la garde et cinq écrans, chacun après `open` ou `switchTo`, ou avec la boîte
+  restée ouverte.
+- Le seul parcours e2e qui joue « Réessayer » (E2E-MAILBOX-002, Angular) attend la disparition de l'écran de
+  panne puis navigue lui-même : il ne dépend pas de l'adresse d'arrivée. `/e2e` le rejouera.
+
+#### Constats du passage 1
+
+- **B1 — corrigé.** L'écran ne lit plus le réglage. La lecture part de `landingPageGuard`, après l'ouverture de la
+  boîte par `mailboxGuard` : l'en-tête de boîte est celui de la boîte qui vient de s'ouvrir, boîte désignée
+  comprise (règle 4). Le test modifié est une égalité stricte sur la destination et tombe sur l'ancien code.
+  Consigne `reglage-de-boite-lu-boite-ouverte` ajoutée à `conventions/angular.md`.
+- **R2 — corrigé.** Le journal est armé avant la première entrée et l'étape 1 y affirme `/tabs/home`. L'étape 3
+  affirme que le journal relève l'entrée vers Messages, puis l'absence de l'Accueil. Mutation ME6 rouge sur
+  « aucun passage par l'Accueil, même bref », recompilation prouvée, puis vert après restauration.
+
+#### Suggestions (non bloquantes)
+
+- S8 (weda2, antérieur à la task) : sur l'écran de panne, « Réessayer » redevient actif avant la fin de la
+  navigation. Si la liste retombe en panne entre la relecture de l'écran et celle de la garde, l'écran reste sans
+  dire « toujours indisponible ». Défaut de task-378, non aggravé par la reprise. Task de suivi possible.
+- S9 (weda2) : la règle 4 sur le chemin « Réessayer » tient par composition (composant, ordre des gardes, table
+  des routes), pas par un test qui joint la vraie garde de boîte et la garde d'arrivée. Renfort peu coûteux : une
+  assertion d'adresse d'arrivée dans E2E-MAILBOX-002.
+- S10 (mobile, à surveiller à `/e2e`) : l'étape 3 d'E2E-SETTINGS-007 suppose le réglage lu en moins de 3 s au
+  rechargement. Sur un poste chargé, un dépassement ferait un rouge sur « l'entrée suivante ouvre l'onglet
+  Messages ».
+- Observation (antérieure) : l'application autonome `apps/mss` monte les routes à la racine sans fournir le
+  préfixe du module ; les retours vers `/mss/…` n'y correspondent à aucune route, pour les six écrans.
+
+Les arbitrages A1 et A2 du passage 1 restent ouverts : ils vont dans la PR.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-504 --sync` — ne pas éditer à la main)*
@@ -575,7 +636,7 @@ Ces points ne bloquent pas. Ils vont dans la PR, à trancher au merge.
 |---|---|---|---|---|---|---|
 | /start | ok | 31 s | — | — | — | — |
 | /develop | ok | 6 min 03 s | 5 (40 s) | 16 (13 min 51 s) | — | dtos-mss 1B/0T, api-mail 1B/9T, client-angular 2B/6T, client-mobile 1B/1T, reprise 1 |
-| /review-code | changes | 13 min 16 s | — | — | — | reprise 1 |
-| **Total cycle** | | **19 min 52 s** | **5 (40 s)** | **16 (13 min 51 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 7 min 50 s | — | — | — | — |
+| **Total cycle** | | **14 min 26 s** | **5 (40 s)** | **16 (13 min 51 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (27 s), restore ×1 (3.6 s)
