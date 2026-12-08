@@ -736,6 +736,65 @@ Inchangé depuis le passage 1 (H1 à H7). La reprise 1 n'en aggrave aucun.
   qui remplacent la liste ; retrait SCSS sans effet sur la variante « date de document seule » ;
   E2E-RING-005 peut maintenant rougir sur ses deux mesures.
 
+### Passage 3 (revue anticipée) — APPROVED
+
+Relu le 2026-12-08, après la reprise 2 : client-mobile `7f2108e..9f44d6c`, client-angular par `diff` contre la copie
+d'avant la reprise. Deux relecteurs indépendants, en lecture seule. Chacun a lu d'abord la reprise pour ce qu'elle a
+cassé, puis vérifié les constats du passage 2. api-mail et dtos-mss n'ont pas changé depuis le passage 2.
+
+**Approved at**
+
+| Dépôt | Référence |
+|---|---|
+| api-mail | `d78dc14e` |
+| dtos-mss | `63ae34a` |
+| client-mobile | `9f44d6c` |
+| client-angular | arbre de travail non commité (branche de l'humain), vert marqué par `/develop` |
+
+- Serena : utilisé sur client-angular (5 recherches de références : `updateMailInList`, `holdThreadUnreadRereads`,
+  `removeMailFromList`, `beginListLoad`, `applyHandling`) ; client-mobile par `git grep` (4) ; api-mail non relu
+  (inchangé).
+- Contrat (`contract_impact.py check`, sortie 0, rejoué) :
+  - `api-mcp        : aucun impact`
+  - `client-mobile  : aucun impact`
+  - `client-angular : aucun impact`
+- Règle 1b et catalogue : inchangés depuis le passage 2 (api-mail non touché par la reprise 2).
+
+**Verdict.** Aucun bloquant, aucune récidive. La reprise 2 ne fait naître ni état faux à l'écran, ni donnée perdue,
+ni régression d'un cas corrigé par la reprise 1, ni piège de performance.
+
+#### Constats du passage 2
+
+| Constat | État |
+|---|---|
+| P1 (une relecture par écho temps réel) | corrigé dans les deux clients : l'écho de son propre « Traité » ne coûte aucune requête, dans les deux ordres d'arrivée ; un écho qui ne change rien ne relit rien ; une rafale donne une requête par fenêtre (mobile) ou une en vol et un rattrapage (weda2). Les tests rougissent sans chaque mécanisme |
+| P2 (enrichissement qui retirait le droit) | corrigé dans les deux clients |
+| P3 (relecture valide jetée si la suivante échoue) | corrigé : droit pris à la réponse (mobile), une seule relecture en vol par dossier (weda2) |
+| P4 (test de C1 qui ne distinguait pas son correctif) | corrigé |
+| P5 (résultats de recherche sans test direct) | corrigé, pas de défaut trouvé |
+
+#### Suggestions (non bloquantes, laissées)
+
+Toutes rares et bornées : au pire, une ligne de fil reste en gras jusqu'au prochain chargement de la liste, ou
+quelques requêtes de plus. Aucune ne montre un état de traitement faux.
+
+- mobile, G1 : une réponse de « Traité » arrivée après une bascule de boîte pose des attentes d'écho dans la nouvelle
+  boîte (clé dossier + UID, sans la boîte), `mail-handling.service.ts`, `settleEchoes`.
+- mobile, G2 : écho reçu puis réponse HTTP perdue ; l'attente est retirée mais le fil n'est pas relu.
+- weda2, S-A : l'écho tardif d'un traitement groupé n'est pas reconnu comme le sien (`handleBulk` ne nourrit pas
+  `handledSeen`) ; coût borné par « une en vol plus un rattrapage ». L'ordre « réponse d'abord » du lot n'a pas de test.
+- weda2, S-B : le dossier n'est libéré que par `complete` (`mail-state.service.ts:1655-1675`) ; `finalize` couvrirait
+  aussi une exception dans `next`. Pas de scénario réel connu.
+- weda2, S-C : pas de test de deux gestes « Traité » qui se chevauchent (la retenue est un compteur, lu dans le code).
+- Le `beforeAll` de `mail-compose.component.spec.ts` définit les composants Ionic pour le reste de la suite : les
+  autres tests tournaient déjà dans les deux conditions selon l'ordre tiré, ce n'est pas un état nouveau.
+
+Les limites déclarées au `## Develop log` (Reprise 2) ont été jugées une à une : acceptables telles quelles.
+
+#### Arbitrage humain
+
+Inchangé depuis le passage 1 (H1 à H7), à porter dans les PR. La reprise 2 n'en aggrave aucun.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-494 --sync` — ne pas éditer à la main)*
@@ -744,7 +803,7 @@ Inchangé depuis le passage 1 (H1 à H7). La reprise 1 n'en aggrave aucun.
 |---|---|---|---|---|---|---|
 | /start | ok | 40 s | — | — | — | — |
 | /develop | ok | 45 min 45 s | 23 (4 min 12 s) | 67 (55 min 09 s) | — | dtos-mss 1B/0T, api-mail 5B/5T, client-mobile 12B/30T, client-angular 5B/32T, reprise 2 |
-| /review-code | changes | 12 h 25 min | — | — | — | reprise 2 |
-| **Total cycle** | | **13 h 12 min** | **23 (4 min 12 s)** | **67 (55 min 09 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 6 min 40 s | — | — | — | passage 3 APPROVED |
+| **Total cycle** | | **53 min 06 s** | **23 (4 min 12 s)** | **67 (55 min 09 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×13 (2 min 12 s), nuget-wait ×1 (20 s), restore ×1 (3.5 s)
