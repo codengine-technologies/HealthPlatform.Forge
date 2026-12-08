@@ -825,6 +825,22 @@ Baseline : dernière analyse du projet (2026-12-01). La période « new code » 
 | Duplication | 0,3 % | 0,3 % | 0 pt |
 | Reliability / Security / Maintainability | A/A/A | A/A/A | → |
 
+## Lint log
+
+**client-angular** (2026-12-08, branche `feature/nova-mss-weda-integration`, code-only) : ESLint joué sur les 18
+fichiers de la task (`libs/mss`), par `npx eslint --format json` (contournement noté au playbook depuis task-367).
+
+| Iter | Errors before | Errors after | Δ | Warnings before | Warnings after | Build | Tests |
+|------|---------------|--------------|---|-----------------|----------------|-------|-------|
+| 0 (baseline) | 0 | 0 | 0 | 6 | 6 | non rejoué | non rejoué |
+
+- 0 erreur : rien à corriger, aucune itération, aucun fichier modifié. L'arbre est identique au relevé d'entrée, donc
+  le vert marqué par `/develop` (suites complètes et build) tient.
+- 6 avertissements, tous sur des lignes antérieures à la task : `max-lines` sur `mail-header.component.ts`,
+  `mail-list.component.ts` et `mail-state.service.ts` (déjà au-delà de 500 lignes avant la task), et 3
+  `jsdoc/require-example`. Les specs et les gabarits HTML sont hors configuration ESLint (11 fichiers ignorés).
+- Aucune règle corrigée à la main : `conventions/angular.md` n'est pas alimenté par cette étape.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-494 --sync` — ne pas éditer à la main)*
@@ -835,6 +851,7 @@ Baseline : dernière analyse du projet (2026-12-01). La période « new code » 
 | /develop | ok | 45 min 45 s | 23 (4 min 12 s) | 67 (55 min 09 s) | — | dtos-mss 1B/0T, api-mail 5B/5T, client-mobile 12B/30T, client-angular 5B/32T, reprise 2 |
 | /review-code | ok | 6 min 40 s | — | — | — | passage 3 APPROVED |
 | /sonar | ok | 13 min 57 s | 1 (55 s) | 5 (9 min 53 s) | 2 (52 s) | 1 itération(s), api-mail 1B/5T |
+| /lint-angular | ok | 39 s | — | — | — | 0 erreur, rien à corriger |
 | **Total cycle** | | **1 h 07 min** | **24 (5 min 08 s)** | **72 (1 h 05 min)** | **2 (52 s)** | |
 
-Autres commandes mesurées : lint ×13 (2 min 12 s), nuget-wait ×1 (20 s), restore ×1 (3.5 s)
+Autres commandes mesurées : lint ×14 (2 min 18 s), nuget-wait ×1 (20 s), restore ×1 (3.5 s)
