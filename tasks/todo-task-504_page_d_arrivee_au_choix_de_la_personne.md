@@ -200,3 +200,12 @@ Référence de design du mobile : `/stitch-design` pour l'écran `settings` (bes
 - **Hébergement HDS** : oui — le réglage est stocké avec ceux de la personne, dans la base de la boîte,
   environnement HDS existant ; ce n'est pas une donnée de santé.
 - **AIPD / impact RGPD** : inchangée — préférence d'affichage, sans donnée de santé nouvelle.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-504 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | failed | 14 s | — | — | — | pré-flight : api-mail, client-mobile, dtos-mss sur la branche de task-494 |
+| **Total cycle** | | **14 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
