@@ -1,6 +1,7 @@
 # todo-task-504.md — Réglages : la page d'arrivée au choix de la personne
 
 **Repos**: api-mail, dtos-mss, client-angular, client-mobile
+**Reprises**: 1
 **Dependencies**: aucune
 **Epic**: E024
 
@@ -399,6 +400,111 @@ api-mail**, sinon la voie Angular d'un autre poste décroche du catalogue.
 - Un test du chemin d'échec de la garde mobile passait en attendant le vrai délai de 3 s : la mutation G3 l'a
   montré vert. Réécrit sous `fakeAsync` (« aussitôt, sans attendre le délai »), puis vu rouge.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED (2026-12-09)
+
+Code relu : api-mail `ba23f1dd`, dtos-mss `cabda1a6`, client-mobile `9c07a0a4`, client-angular arbre non commité
+sur `cff2d4a2` (fichiers de la task seulement). Ni build, ni test, ni PR dans ce mode.
+
+Le relecteur indépendant rend APPROVED avec sept suggestions (S1 à S7). Le verdict est relevé à CHANGES REQUESTED
+après vérification dans le code de S4 : c'est un écart réel à la règle 4 de l'US, corrigeable en quelques lignes,
+et il coûte le moins cher maintenant. Un seul bloquant, corrigeable : reprise 1.
+
+Serena : utilisé (4 recherches) — `serena-apimail` 1 (appelants de `IUserSettingsRepository.SaveSettingsAsync`),
+`serena-angular` 3 (appelants de `ComposeIntentLauncherService.take`, de `MSS_HOME_PAGE`, de
+`MssApiService.getUserSettings`). Mobile : Grep.
+
+#### Consommateurs du contrat (`contract_impact.py check`, sortie 0)
+
+- `api-mcp : aucun impact`
+- `client-mobile : aucun impact` (avertissement : 14 champs lus absents de `origin/develop`, lecture tolérante)
+- `client-angular : aucun impact` (avertissement : 13 champs lus absents de `origin/develop`, lecture tolérante)
+
+#### Règle 1b — comportement → test d'intégration → preuve rouge
+
+Tests : `tests/mss.mail.integration.tests/UseCases/FolderOperationsEndToEndTests.LandingPage.cs`, vraie pile HTTP,
+PostgreSQL du fixture, vrai journal d'audit. Seul `IMailServerResolver` est simulé, et la task ne le touche pas.
+
+| Comportement atteignable par endpoint | Test d'intégration | Preuve rouge |
+|---|---|---|
+| Jamais choisi : `landingPage` absent ou nul, jamais une valeur par défaut (`GET getsettings`) | `TheLandingPage_IsAbsentUntilChosen_IsKeptForEachPersonOfTheBox_AndEachSaveIsTracedToItsAuthor` | M2 (défaut `Dashboard` posé à la lecture) |
+| Choix « messagerie » puis « tableau de bord » relus (`POST` puis `GET`) | même test | M1 (champ annulé avant l'écriture) |
+| Deux personnes de la même boîte, chacune son choix | même test (titulaire et délégataire) | M1 |
+| Chaque enregistrement tracé au nom de la personne réelle (règle 14) | même test : 5 traces `SettingsChanged`, 4 du titulaire et 1 du délégataire, aucune en acte système | M3 (`[Audited]` remplacé par `[TraceExempt]`) |
+| Un autre réglage enregistré garde la page d'arrivée | même test (`PageSize = 25`) | M1 |
+| Valeur hors énumération : 400 `problem+json`, réglage précédent intact | `ALandingPageOutsideTheEnumeration_IsRefusedAsProblemJson_AndThePreviousSettingsAreKept` (2, -1, 99) | Rouge avant le correctif : « Attendu 400, reçu 200 » |
+
+Verrou 1b tenu. Côté clients, le test d'intégration est le scénario e2e : E2E-SETTINGS-007 (mobile et Angular) et
+E2E-WEDA-004 (Angular), au catalogue en version 1, déclarés en version 1 dans les tests, vus rouges (E1 à E3,
+ME1 à ME5).
+
+#### Verdict par dépôt
+
+- **dtos-mss** — ✅ `UserSettingsDto.LandingPage` nullable, sans valeur par défaut. Ajout de champ seul.
+- **api-mail** — ✅ `SettingsController` : valeur hors énumération refusée avant toute écriture, 400 `problem+json`
+  par le `GlobalExceptionHandler` (règle 12), `[Audited(SettingsChanged)]` inchangé (règle 14). Le contrôleur est
+  le seul appelant de production de `SaveSettingsAsync`. Catalogue e2e conforme.
+- **client-mobile** — ✅ garde, routage, entrée par `/tabs` après e-CPS et Pro Santé Connect, adresse mémorisée
+  prioritaire, cartes des réglages, tests unitaires. ⚠️ le test e2e porte un négatif non prouvé (R2 ci-dessous).
+- **client-angular** — ✅ service, garde, cinq des six retours, intercepteur silencieux, cartes des réglages,
+  tests unitaires et e2e. ❌ `mss-mailbox-unavailable.component.ts` (B1 ci-dessous).
+
+#### À corriger par la reprise
+
+- **B1 (bloquant, weda2) — l'écran « messagerie indisponible » lit le réglage avant qu'une boîte soit ouverte.**
+  - Fichier : `libs/mss/src/features/mailbox-unavailable/mss-mailbox-unavailable.component.ts`, `retry()`.
+  - Constat : `session.initialize()` relit la liste et n'ouvre aucune boîte (c'est `mailboxGuard` qui ouvre, à la
+    navigation suivante). `landingPage.resolve()` part donc sans boîte ouverte, et le serveur répond pour la boîte
+    par défaut. Quand la garde ouvre ensuite une autre boîte (boîte désignée par Weda), la page ouverte est celle
+    d'une autre boîte. La règle 4 dit : « le réglage lu est celui de la boîte qui vient de s'ouvrir ». Le
+    commentaire du fichier affirme la même chose, à tort.
+  - S'y ajoutent une lecture inutile quand la garde mène au choix ou au rattachement, et, dans Weda avec
+    « Tableau de bord », l'attente de l'intention d'envoi avant même la navigation.
+  - Correctif attendu : naviguer vers le préfixe seul et laisser `landingPageGuard` résoudre la page, après
+    `mailboxGuard`. Retirer l'injection devenue inutile et corriger le commentaire.
+  - Test attendu, vu rouge : après un « Réessayer » réussi, le composant navigue vers le préfixe seul et ne lit
+    pas le réglage lui-même.
+  - Prévention (règle d'or) : une consigne dans `conventions/angular.md` — un réglage de boîte ne se lit qu'une
+    fois la boîte ouverte ; un écran sans boîte ouverte rend la main à la garde d'entrée.
+- **R2 (à corriger dans la même passe, mobile) — négatif sans présence d'avant dans E2E-SETTINGS-007.**
+  - Fichier : `Client/Mobile/e2e/specs/functional.spec.ts`, étape 3.
+  - Constat : « aucun passage par l'Accueil, même bref » lit un journal armé à l'étape 3, qui n'a jamais vu
+    `/tabs/home`. Rien ne prouve que le journal relève une navigation du routeur, et aucune mutation n'a fait
+    tomber cette assertion. Consigne `precondition-du-negatif` de `conventions/e2e.md`, que la version Angular du
+    même scénario applique.
+  - Correctif attendu : armer le journal avant l'étape 1 et y affirmer `/tabs/home`, puis affirmer à l'étape 3
+    qu'aucun nouveau passage n'y figure.
+  - Preuve attendue : une mutation qui fait passer l'entrée par l'Accueil avant Messages tombe sur cette
+    assertion, recompilation prouvée (`mutation-non-servie`). Le scénario est rejoué seul, sur un banc
+    `--serve-only`.
+
+#### Arbitrage humain
+
+Ces points ne bloquent pas. Ils vont dans la PR, à trancher au merge.
+
+- **A1 (weda2 dans Weda) — attente sans écran quand « Tableau de bord » est choisi.**
+  - Pour savoir si une intention d'envoi doit ouvrir la rédaction (règle 5), l'entrée attend la réponse de l'hôte
+    avant d'activer une page. L'hôte peut mettre du temps (conversion d'un document), et le cadre reste vide
+    pendant ce temps, sans le message de préparation que la messagerie affichait.
+  - Sans choix, ou avec « Messagerie », rien ne change. Le résultat est juste, c'est l'attente qui se dégrade.
+  - Recommandation de la forge : accepter pour cette US, et ouvrir une task de suivi pour que l'hôte expose un
+    signal immédiat « une rédaction est demandée ».
+- **A2 (mobile) — choix de boîte à la connexion.** Un compte à plusieurs boîtes sans boîte par défaut passe par
+  l'écran de choix, qui ouvre toujours l'onglet Messages. L'US dit « après un changement de boîte, comme
+  aujourd'hui » et ne tranche pas ce cas. Recommandation : laisser tel quel, sauf avis contraire.
+
+#### Suggestions (non bloquantes)
+
+- S2 (weda2) : le réglage est lu une fois à l'entrée, puis relu par la page ouverte. Coût faible (cache serveur),
+  absence de cache client justifiée dans le service.
+- S3 (weda2) : l'entrée par le préfixe nu ne garde plus les paramètres de requête ni le fragment. Aucun appelant
+  trouvé qui en dépende.
+- S5 (weda2) : le cadre de la carte sélectionnée repose sur le jeton `--ds-color-brand`, défini nulle part.
+  Antérieur à la task, hérité par les nouvelles cartes ; la coche distingue la sélection. Task de suivi à ouvrir.
+- S6 (weda2) : les retours de la règle 4 (après changement de boîte, par exemple) ne sont couverts qu'en
+  unitaire. Le catalogue n'exige pas de parcours.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-504 --sync` — ne pas éditer à la main)*
@@ -407,6 +513,7 @@ api-mail**, sinon la voie Angular d'un autre poste décroche du catalogue.
 |---|---|---|---|---|---|---|
 | /start | ok | 31 s | — | — | — | — |
 | /develop | ok | 1 h 10 min | 4 (28 s) | 14 (12 min 45 s) | — | dtos-mss 1B/0T, api-mail 1B/9T, client-angular 1B/4T, client-mobile 1B/1T |
-| **Total cycle** | | **1 h 11 min** | **4 (28 s)** | **14 (12 min 45 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 13 min 16 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 24 min** | **4 (28 s)** | **14 (12 min 45 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (27 s), restore ×1 (3.6 s)

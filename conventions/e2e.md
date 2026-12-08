@@ -451,8 +451,13 @@
   résultats en attente », qui portait sur les AUTRES comptes rendus. Tant que l'historique n'était pas analysé,
   l'absence passait d'office. **Consigne** : la présence d'avant porte sur **l'objet même** de l'absence
   (ici `mailBySubject('cr-bio-historique').hasAbnormalBiology === true`), jamais sur un voisin.
+- **Récidive task-504 (relevée en revue anticipée, 2026-12-09)** : E2E-SETTINGS-007 (mobile) affirmait « aucun
+  passage par l'Accueil, même bref » sur un journal de navigations armé juste avant, qui n'avait jamais vu
+  `/tabs/home`. Rien ne prouvait que le journal relève une navigation du routeur, et aucune mutation n'avait fait
+  tomber l'assertion. **Consigne** : un journal qui sert à prouver une absence est armé assez tôt pour avoir vu
+  **la chose même** (ici `/tabs/home` à l'entrée sans choix), et cette présence est affirmée avant l'absence.
 - **Origine** : task-349 (/e2e, 2026-10-01)
-- **Occurrences** : 3 (task-349, task-374, task-466)
+- **Occurrences** : 4 (task-349, task-374, task-466, task-504)
 
 ### depot-hors-application — Un message déposé hors de l'app n'apparaît qu'à une relecture du dossier
 - **Piège** : un message déposé directement en IMAP (outil `message --create`, relais `deliver`)
