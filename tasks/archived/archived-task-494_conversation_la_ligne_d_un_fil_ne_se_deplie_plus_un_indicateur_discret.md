@@ -1091,6 +1091,21 @@ modifiés) ; les 20 fichiers de la forge, tous sous `Client/Angular/front/`, son
 La raison de chaque fichier est au `## Develop log` (« client-angular — fichiers à commiter sur TFS », puis les
 ajouts des reprises 1 et 2).
 
+## Merged
+
+Mergée par l'humain le 2026-12-08 (`/merge task-494 --i-tested`), en squash, dans l'ordre dtos-mss, api-mail, client-mobile.
+
+| Dépôt | PR | Commit de squash sur `develop` | Mergée (UTC) | CI `develop` |
+|---|---|---|---|---|
+| dtos-mss | [#79](https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/79) | `7948a4ece1296c2361de912e273dac3a8fbe1fe6` | 2026-12-08 19:50:10 | [verte](https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/actions/runs/48146736662) |
+| api-mail | [#391](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/391) | `4fa36cea5871594580b66ad6dbe03606d1470465` | 2026-12-08 19:50:27 | [verte](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/48146793250) |
+| client-mobile | [#143](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/143) | `2130d97af805b8cca6da03e54f5d1035f161a438` | 2026-12-08 19:50:43 | [verte](https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/48146849042) |
+
+- Branches `feat/task-494-conversation-la-ligne-d-un-fil-ne-se` supprimées, refs distantes et locales ; les trois dépôts sont revenus sur `develop`.
+- Label `awaiting-human-merge` retiré des trois PR.
+- `client-angular` : géré à la main par l'humain (TFS).
+- Aucune branche staging : la task n'a pas été jouée par un run `/forge`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-494 --sync` — ne pas éditer à la main)*
@@ -1106,6 +1121,7 @@ ajouts des reprises 1 et 2).
 | /e2e | ok | 33 min 56 s | — | — | — | e2e ×3 (32 min 38 s) |
 | /review | ok | 3 min 12 s | 1 (2.3 s) | — | — | dtos-mss 1B/0T |
 | /tech-writer | ok | 1 min 59 s | — | — | — | — |
-| **Total cycle** | | **1 h 47 min** | **25 (5 min 10 s)** | **72 (1 h 05 min)** | **2 (52 s)** | |
+| /merge | ok | 6 min 40 s | — | — | — | — |
+| **Total cycle** | | **1 h 54 min** | **25 (5 min 10 s)** | **72 (1 h 05 min)** | **2 (52 s)** | |
 
 Autres commandes mesurées : lint ×16 (2 min 31 s), nuget-wait ×1 (20 s), restore ×1 (3.5 s)
