@@ -201,11 +201,17 @@ Référence de design du mobile : `/stitch-design` pour l'écran `settings` (bes
   environnement HDS existant ; ce n'est pas une donnée de santé.
 - **AIPD / impact RGPD** : inchangée — préférence d'affichage, sans donnée de santé nouvelle.
 
+## Branches
+- `api-mail` (pushed) : feat/task-504-page-d-arrivee-au-choix-de-la-personne — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/task-504-page-d-arrivee-au-choix-de-la-personne
+- `client-mobile` (pushed) : feat/task-504-page-d-arrivee-au-choix-de-la-personne — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/feat/task-504-page-d-arrivee-au-choix-de-la-personne
+- `dtos-mss` (branche paresseuse) : aucune branche au `/start` — `/develop` la crée depuis `origin/develop` au moment où il touche le contrat (`UserSettingsDto.LandingPage`)
+- `client-angular` (code-only) : la forge écrit sur la branche extraite dans `Client/Angular/` — `feature/nova-mss-weda-integration` au moment du `/start` ; l'humain gère branche, commit, push et PR TFS
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-504 --sync` — ne pas éditer à la main)*
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /start | failed | 14 s | — | — | — | pré-flight : api-mail, client-mobile, dtos-mss sur la branche de task-494 |
-| **Total cycle** | | **14 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /start | ok | 31 s | — | — | — | — |
+| **Total cycle** | | **31 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
