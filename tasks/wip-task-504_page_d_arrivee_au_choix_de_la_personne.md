@@ -400,6 +400,68 @@ api-mail**, sinon la voie Angular d'un autre poste décroche du catalogue.
 - Un test du chemin d'échec de la garde mobile passait en attendant le vrai délai de 3 s : la mutation G3 l'a
   montré vert. Réécrit sous `fakeAsync` (« aussitôt, sans attendre le délai »), puis vu rouge.
 
+### Reprise 1 après /review
+
+Périmètre : la liste « À corriger par la reprise » du passage 1 (B1, R2). Les arbitrages A1 et A2 ne sont pas
+touchés.
+
+- **B1 (weda2) — l'écran « messagerie indisponible » lisait le réglage avant qu'une boîte soit ouverte.**
+  - Ce qui n'allait pas : `retry()` relisait la liste, puis lisait la page d'arrivée et y naviguait. Relire la
+    liste n'ouvre aucune boîte : le serveur répondait pour la boîte par défaut, pas pour celle que la garde ouvre
+    ensuite.
+  - Correctif : `mss-mailbox-unavailable.component.ts` navigue vers l'entrée du module (`[prefix]`). La garde
+    de boîte ouvre la boîte, puis `landingPageGuard` lit la page d'arrivée de cette boîte. L'injection de
+    `LandingPageService` est retirée et le commentaire corrigé.
+  - Test : `mss-mailbox-unavailable.component.spec.ts`, « Réessayer — l'API répond : relit la liste puis rend la
+    main à l'entrée de la messagerie, sans lire le réglage ».
+  - Preuve rouge : sur le code d'avant le correctif, « expected "vi.fn()" to be called with arguments:
+    [ [ '/mss' ] ] ». Vert après (les deux specs, écran et garde : 9 tests).
+- **R2 (mobile) — négatif sans présence d'avant dans E2E-SETTINGS-007.**
+  - Ce qui n'allait pas : « aucun passage par l'Accueil, même bref » lisait un journal armé à l'étape 3, qui
+    n'avait jamais vu `/tabs/home`.
+  - Correctif : `e2e/specs/functional.spec.ts`. Le journal est armé avant la première entrée et l'étape 1 affirme
+    qu'il relève le passage par `/tabs/home`. L'étape 3 affirme que le journal relève l'entrée vers Messages, puis
+    qu'aucun nouveau passage par l'Accueil n'y figure. Cette assertion passe avant celle sur `app-home`.
+  - Preuve rouge : mutation ME6 (la garde envoie d'abord vers `/tabs/home`, puis navigue vers `/tabs/messages`),
+    recompilation prouvée (builds 1 → 2, aucun échec). Rouge sur « aucun passage par l'Accueil, même bref ».
+    Restaurée, recompilée (2 → 3), scénario vert.
+  - Scénario rejoué seul sur un banc `--serve-only` : vert avant et après la mutation. Banc arrêté, ports libres,
+    aucun conteneur e2e. Version du scénario inchangée (1) : l'attendu du catalogue ne change pas.
+
+**Relecture du correctif comme correctif** (ce qu'il casse ailleurs) :
+
+- `navigate([prefix])` : l'enfant `''` de `MSS_ROUTES` porte `landingPageGuard`, sous `canActivateChild:
+  [mailboxGuard]`. Le chemin est celui de l'entrée sans destination, déjà couvert par `landing-page.guard.spec.ts`
+  (routage réel). Seul weda2 fournit `MSS_MODULE_PREFIX` (`/messagerie`).
+- Le parcours e2e Angular qui joue « Réessayer » (panne de la liste des messageries) attend seulement que l'écran
+  de panne disparaisse, puis navigue lui-même : il ne dépend pas de l'adresse d'arrivée. Il sera rejoué par `/e2e`.
+- Les cinq autres retours lisent le réglage après `open` ou `switchTo`, ou avec la boîte restée ouverte
+  (accès suspendu) : inchangés.
+- Mobile : seul le test e2e change. Aucun fichier de `src/`.
+
+**Validation** :
+
+- client-angular : suites complètes sur l'arbre final — mss-lib 210 fichiers, 2 545 tests ; weda2 107 fichiers,
+  2 686 tests ; build weda2 vert. ESLint propre sur le composant. Vert marqué (`cff2d4a2` + arbre modifié).
+- client-mobile : commit `d08020d` poussé (test e2e seul, aucun fichier de `src/`). Specs e2e compilées
+  (`tsc -p e2e/tsconfig.json`), ESLint propre, build vert au push. Suite unitaire complète non rejouée, donc vert
+  **non marqué** : la suite sera rejouée par la chaîne (`/lint-mobile` ou `/review`).
+- api-mail et dtos-mss : non touchés par la reprise.
+
+**Fichiers à commiter sur TFS (client-angular), en plus de la liste ci-dessus** : aucun nouveau fichier. Les deux
+fichiers `libs/mss/src/features/mailbox-unavailable/mss-mailbox-unavailable.component.ts` et `.spec.ts` figuraient
+déjà dans la liste ; leur contenu a changé.
+
+**Amélioration continue** :
+
+- `conventions/angular.md`, nouvelle entrée `reglage-de-boite-lu-boite-ouverte` : un écran sans boîte ouverte ne
+  lit aucune donnée de boîte ; il rend la main à l'entrée du module.
+- `conventions/e2e.md`, `precondition-du-negatif` : récidive notée par la revue (Occurrences 3 → 4), avec la
+  consigne pour un journal qui sert à prouver une absence.
+
+Serena : non utilisé — le correctif retire un appel dans un composant, sans changer de signature ; les appelants de
+`LandingPageService.resolve` étaient déjà listés par la revue (Grep : 6 sites).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED (2026-12-09)
@@ -512,8 +574,8 @@ Ces points ne bloquent pas. Ils vont dans la PR, à trancher au merge.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 31 s | — | — | — | — |
-| /develop | ok | 1 h 10 min | 4 (28 s) | 14 (12 min 45 s) | — | dtos-mss 1B/0T, api-mail 1B/9T, client-angular 1B/4T, client-mobile 1B/1T |
+| /develop | ok | 6 min 03 s | 5 (40 s) | 16 (13 min 51 s) | — | dtos-mss 1B/0T, api-mail 1B/9T, client-angular 2B/6T, client-mobile 1B/1T, reprise 1 |
 | /review-code | changes | 13 min 16 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 24 min** | **4 (28 s)** | **14 (12 min 45 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **19 min 52 s** | **5 (40 s)** | **16 (13 min 51 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (27 s), restore ×1 (3.6 s)

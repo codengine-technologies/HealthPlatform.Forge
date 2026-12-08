@@ -1170,3 +1170,21 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   4 % de CPU, `customElements.get('ion-modal')` indéfini), 124 SUCCESS après ; suite complète 2 291 / 2 291.
 - **Origine** : task-494 (/develop --reprise 2)
 - **Occurrences** : 1
+
+### reglage-de-boite-lu-boite-ouverte — Un réglage de boîte ne se lit qu'une fois la boîte ouverte
+- **Règle** : convention projet (invisible au lint)
+- **Repos** : client-angular
+- **Piège** : l'écran « messagerie indisponible » relisait la liste des boîtes (`MailboxSessionStore.initialize()`),
+  puis lisait la page d'arrivée de la personne pour y naviguer. Relire la liste n'ouvre aucune boîte : c'est
+  `mailboxGuard` qui l'ouvre, à la navigation suivante. La lecture partait donc sans boîte ouverte, et le serveur
+  répondait pour la boîte par défaut. Quand la garde ouvrait ensuite une autre boîte (boîte désignée par Weda), la
+  page ouverte était celle d'une autre boîte. Le test unitaire affirmait l'ordre « liste relue, puis réglage lu »,
+  qui ne prouvait rien sur l'ouverture.
+- **Consigne** : un écran sans boîte ouverte (panne, « Pro Santé Connect requis », rattachement avant ouverture) ne
+  lit aucune donnée de boîte, réglages compris. Il navigue vers l'entrée du module (`[prefix]`), dont les gardes
+  ouvrent la boîte puis lisent. Avant de lire un réglage hors d'une garde, vérifier dans le code qui a appelé
+  `open` ou `switchTo` : `initialize()` ne compte pas.
+- **Preuve** : `mss-mailbox-unavailable.component.spec.ts`, « Réessayer — l'API répond », rouge sur le code d'avant
+  (navigation vers `['/mss', 'mail']` au lieu de `['/mss']`).
+- **Origine** : task-504 (/review --code, passage 1, bloquant B1)
+- **Occurrences** : 1
