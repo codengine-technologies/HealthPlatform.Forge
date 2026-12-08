@@ -795,6 +795,45 @@ Les limites déclarées au `## Develop log` (Reprise 2) ont été jugées une à
 
 Inchangé depuis le passage 1 (H1 à H7), à porter dans les PR. La reprise 2 n'en aggrave aucun.
 
+### Validation finale — APPROVED
+
+Jouée le 2026-12-08, après `/sonar`, `/lint-angular`, `/lint-mobile` et `/e2e`.
+
+| Contrôle | Résultat |
+|---|---|
+| Build + tests api-mail | vert de `/develop` réutilisé (`d78dc14e`, marqueur vérifié) ; suite complète rejouée sous couverture par `/sonar` sur le même commit |
+| Build + tests client-mobile | vert de `/develop` réutilisé (`9f44d6c7`) : Karma 2 291 sur 2 291 |
+| Build + tests client-angular | vert de `/develop` réutilisé (`cff2d4a2` + arbre de travail, empreinte inchangée) : `nx test mss-lib` 2 488, `nx test weda2` 2 684, `nx build weda2` vert |
+| Build dtos-mss | rejoué par `/review` (aucun marqueur) : 0 erreur, 0 avertissement. Vert marqué (`63ae34a0`) |
+| Règle 1b (4a) | inchangée depuis le passage 3 : trois tests de bout en bout lisent le champ dans la réponse réelle, vus rouges par mutation |
+| Verrou e2e (4b) | `## E2E log` présent, **E2E : vert**, deux voies jouées sur le code approuvé |
+| Contrat (4c) | `contract_impact.py check`, sortie 0 : `api-mcp : aucun impact`, `client-mobile : aucun impact`, `client-angular : aucun impact` |
+| Diff depuis l'approbation | vide : `/sonar` et les deux lints n'ont modifié aucun fichier, les trois HEAD sont ceux du passage 3 |
+| Synchronisation avec `develop` | rien à fusionner : les trois branches contiennent `origin/develop` |
+
+- Serena : non utilisé à ce passage (aucun diff à relire depuis l'approbation).
+
+**Definition of Done**
+
+| Ligne | État |
+|---|---|
+| Build et tests des quatre dépôts | ✓ |
+| Tests unitaires de la règle (api-mail), vus rouges | ✓ `ThreadUnreadFlagTests` (9) |
+| Test d'intégration de bout en bout de la liste, vu rouge | ✓ `ConversationEndToEndTests` (3) |
+| dtos-mss publié, api-mail monté, contrat sans impact | ✓ 651.0.0 |
+| Tests de composant weda2 et mobile, vus rouges | ✓ |
+| Code de dépliage retiré | ✓ dans les deux clients |
+| « Plus aucun appel client à `GET /api/v1/mail/thread/{messageId}` » | ✗ par nécessité : la vue chat de task-487 l'appelle. Arbitrage H2, la ligne de DoD est à amender |
+| `data-testid` sur l'indicateur, pas de texte en dur | ✓ |
+| Référence Stitch mise à jour (best-effort) | non faite, laissée à l'humain |
+| E2E-CONV-004 v1 au catalogue et dans les deux clients | ✓ vert sur les deux voies |
+| E2E-MAIL-006 v2 (angular) | ✓ vert |
+| E2E-CONV-001 et E2E-CONV-003 rejoués verts | ✓ sur les deux voies |
+| Aucune donnée de santé dans les journaux ni le libellé | ✓ |
+
+**Verdict : APPROVED.** Les arbitrages H1 à H7 sont portés en tête de la revue de code de chaque PR, avec la
+recommandation de la forge.
+
 ## Sonar log
 
 Analyse du 2026-12-08 sur api-mail `d78dc14e` (SonarQube 9.9.8, projet `healthplatform-api-mail`), une itération.
@@ -1022,6 +1061,36 @@ de la task : 0 erreur, 0 avertissement.
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
+## PRs
+
+US complète (règle 11) : les trois PR et le commit TFS de weda2 se testent et se mergent ensemble, dans cet ordre.
+
+| Ordre | Dépôt | PR | Label |
+|---|---|---|---|
+| 1 | dtos-mss | https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/79 | `awaiting-human-merge` |
+| 2 | api-mail | https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/391 | `awaiting-human-merge` |
+| 3 | client-mobile | https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/143 | `awaiting-human-merge` |
+
+**client-angular** : code-only — l'humain gère le commit, le push TFS et l'ouverture de la PR. Branche
+`feature/nova-mss-weda-integration`, `cff2d4a2`. L'arbre porte aussi le travail en cours de l'humain (39 chemins
+modifiés) ; les 20 fichiers de la forge, tous sous `Client/Angular/front/`, sont :
+
+- `e2e/mss-e2e/specs/functional.e2e.ts` (**partagé avec le travail de l'humain** : E2E-CONV-004, E2E-MAIL-006 v2,
+  E2E-RING-005 v2, sélecteur de l'indicateur dans E2E-CONV-001, CONV-003, SHARED-004, RING-006)
+- `libs/mss/src/core/models/mail.model.ts`
+- `libs/mss/src/core/utils/mail-key.util.ts`, `mail-key.util.spec.ts`
+- `libs/mss/src/core/utils/mail-ring.util.ts`, `mail-ring.util.spec.ts`
+- `libs/mss/src/features/mail/components/mail-header/mail-header.component.ts`, `.html`, `.scss`, `.spec.ts`,
+  `mail-header.light-row.spec.ts`
+- `libs/mss/src/features/mail/components/mail-list/mail-list.component.ts`, `.html`, `.spec.ts`,
+  `mail-list.gestures.spec.ts`, `mail-list.thread-indicator.spec.ts` (**nouveau**, non suivi)
+- `libs/mss/src/features/mail/components/mail-search/mail-search.component.spec.ts`
+- `libs/mss/src/features/mail/services/mail-state.service.ts`, `mail-state.service.spec.ts`
+- `libs/mss/src/features/mail/services/mail-handling.service.ts`
+
+La raison de chaque fichier est au `## Develop log` (« client-angular — fichiers à commiter sur TFS », puis les
+ajouts des reprises 1 et 2).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-494 --sync` — ne pas éditer à la main)*
@@ -1035,6 +1104,7 @@ de la task : 0 erreur, 0 avertissement.
 | /lint-angular | ok | 39 s | — | — | — | 0 erreur, rien à corriger |
 | /lint-mobile | ok | 35 s | — | — | — | lint propre, rien à corriger |
 | /e2e | ok | 33 min 56 s | — | — | — | e2e ×3 (32 min 38 s) |
-| **Total cycle** | | **1 h 42 min** | **24 (5 min 08 s)** | **72 (1 h 05 min)** | **2 (52 s)** | |
+| /review | ok | 3 min 12 s | 1 (2.3 s) | — | — | dtos-mss 1B/0T |
+| **Total cycle** | | **1 h 45 min** | **25 (5 min 10 s)** | **72 (1 h 05 min)** | **2 (52 s)** | |
 
 Autres commandes mesurées : lint ×16 (2 min 31 s), nuget-wait ×1 (20 s), restore ×1 (3.5 s)
