@@ -204,8 +204,200 @@ Référence de design du mobile : `/stitch-design` pour l'écran `settings` (bes
 ## Branches
 - `api-mail` (pushed) : feat/task-504-page-d-arrivee-au-choix-de-la-personne — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/task-504-page-d-arrivee-au-choix-de-la-personne
 - `client-mobile` (pushed) : feat/task-504-page-d-arrivee-au-choix-de-la-personne — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/feat/task-504-page-d-arrivee-au-choix-de-la-personne
-- `dtos-mss` (branche paresseuse) : aucune branche au `/start` — `/develop` la crée depuis `origin/develop` au moment où il touche le contrat (`UserSettingsDto.LandingPage`)
+- `dtos-mss` (pushed, branche paresseuse créée par `/develop`) : feat/task-504-page-d-arrivee-au-choix-de-la-personne — https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/tree/feat/task-504-page-d-arrivee-au-choix-de-la-personne
 - `client-angular` (code-only) : la forge écrit sur la branche extraite dans `Client/Angular/` — `feature/nova-mss-weda-integration` au moment du `/start` ; l'humain gère branche, commit, push et PR TFS
+
+## Stitch design log
+
+- Projet Stitch `client-mobile` (id `10088502293310567548`). Écran visé : `settings`.
+- `settings` : **réutilisé** (instance `34d145c4e04d48ebab80ff05afb709af`, titre `settings`). Capture
+  `projects/10088502293310567548/files/9236e00c390a4175931000f0ec4b7b74`, HTML
+  `projects/10088502293310567548/files/00db0533d359454eb3f5301692aa2d7e`.
+- Aucune génération ni modification : l'écran existant donne le cadre (sections en cartes, rangées denses). Les deux
+  cartes « Page d'arrivée » reprennent l'aspect de « Position du volet de lecture » de weda2, comme l'US le demande ;
+  elles ne figurent pas encore sur l'écran Stitch. **À faire par l'humain dans Stitch, s'il le souhaite** : ajouter les
+  deux cartes à `settings`.
+
+## Develop log
+
+- Repos touchés : `dtos-mss` (poussé), `api-mail` (poussé), `client-mobile` (poussé), `client-angular` (code seul,
+  non commité, branche `feature/nova-mss-weda-integration`).
+- DTOs publiés : `HealthPlatform.Dtos.Mss` 651.0.0 → **654.0.0** (`UserSettingsDto.LandingPage`, commit `cabda1a`).
+  api-mail est monté à 654.0.0 (`63e0966c`). Interop : aucun changement.
+- Serena : utilisé (1 recherche, `serena-angular` : les lecteurs de `MSS_HOME_PAGE`). api-mail et mobile : `git grep`
+  (diff api-mail de 7 lignes de code ; pas de serveur Serena pour le mobile).
+- Consommateurs du contrat (`contract_impact.py check`, sortie 0) :
+  - api-mcp : aucun impact
+  - client-mobile : aucun impact (avertissement de lecture tolérante, 14 champs, antérieur à la task)
+  - client-angular : aucun impact (avertissement de lecture tolérante, 13 champs, antérieur à la task)
+- Verts marqués (`green.py mark --by develop`) : api-mail `ba23f1dd`, client-angular `cff2d4a2` + arbre modifié,
+  client-mobile `9c07a0a4`. dtos-mss n'a pas de suite.
+
+### Ce qui change
+
+**Contrat** — `UserSettingsDto.LandingPage` (`LandingPageType?`, `Dashboard = 0`, `Mail = 1`), absent du JSON tant que
+la personne n'a rien choisi. Le serveur ne pose jamais de valeur par défaut : chaque client applique la règle 2.
+Aucune route nouvelle, aucune migration.
+
+**api-mail** (`ba23f1dd`)
+- `POST api/v1/Settings` refuse une page d'arrivée hors de l'énumération : 400 `application/problem+json`
+  (`ValidationException`, règle 12), et les réglages précédents sont conservés. Le reste passe par le stockage
+  existant du JSON des réglages de la personne.
+- Catalogue `e2e/scenarios.yml` : E2E-SETTINGS-007 v1 (mobile requis, angular requis), E2E-WEDA-004 v1 (angular
+  requis, mobile non-applicable).
+
+**client-angular** (code seul)
+- `LandingPageService.resolve()` : la page choisie par la personne dans la boîte ouverte, sinon celle de l'hôte
+  (`MSS_HOME_PAGE`). Lecture silencieuse (`MSS_SILENT_READ`), bornée à 3 s ; illisible : la page de l'hôte, sans
+  erreur. Une intention d'envoi de Weda l'emporte sur le tableau de bord.
+- `landingPageGuard` sur l'entrée sans destination du module, après `mailboxGuard`. Elle redirige toujours : la page
+  non retenue n'est jamais créée.
+- Les six retours qui lisaient `MSS_HOME_PAGE` (sélecteur de boîte, rattachement, choix, gestion, boîte indisponible,
+  accès suspendu) passent par `resolve()`.
+- Réglages, « Organisation », premier champ « Page d'arrivée » : deux cartes illustrées (`settings-landing-page`,
+  `-dashboard`, `-mail`, `-check`), groupe radio, flèches, Espace et Entrée au clavier, coche sur la carte choisie.
+- `error.interceptor` de weda2 : une lecture marquée `MSS_SILENT_READ` n'affiche plus de notification d'erreur.
+
+**client-mobile** (`9c07a0a`)
+- `landingPageGuard` sur l'enfant `''` de la coquille à onglets : onglet Messages si « messagerie » est choisie,
+  Accueil sinon. Réglage illisible ou plus lent que 3 s : Accueil, sans erreur. `/home` renvoie vers `/tabs`.
+- La connexion e-CPS et le retour de Pro Santé Connect entrent par `/tabs` (`LANDING_ENTRY_URL`). Une adresse
+  mémorisée avant la connexion l'emporte toujours.
+- Réglages, « Organisation », premier champ : deux cartes « Accueil » et « Messages », mêmes `data-testid` que weda2.
+  `UserSettingsService.updateLandingPage` enregistre à partir de l'objet lu du serveur.
+- Inchangé, comme l'US le demande : après un changement, un choix ou un rattachement de boîte, le mobile ouvre
+  l'onglet Messages (`/tabs/messages` en dur dans les six écrans de boîte, tests existants inchangés).
+
+### Tests et preuves rouges
+
+**api-mail — intégration de bout en bout (règle 1b)**, `FolderOperationsEndToEndTests.LandingPage.cs`, vraie pile
+HTTP et PostgreSQL du fixture :
+- `TheLandingPage_IsAbsentUntilChosen_IsKeptForEachPersonOfTheBox_AndEachSaveIsTracedToItsAuthor` : absente tant
+  que rien n'est choisi, lue dans la réponse réelle après enregistrement, propre à chaque personne de la boîte, et
+  chaque trace `SettingsChanged` porte la personne réelle (règle 14).
+- `ALandingPageOutsideTheEnumeration_IsRefusedAsProblemJson_AndThePreviousSettingsAreKept` (2 valeurs).
+- Rouge avant le correctif : « Attendu 400, reçu 200 ». Mutations, chacune rouge puis restaurée et recompilée :
+  M1 (`LandingPage` annulée avant l'écriture dans `UserSettingsRepository.SaveSettingsAsync`), M2 (valeur par défaut
+  `Dashboard` posée à la lecture), M3 (`[Audited]` remplacé par `[TraceExempt]`).
+- Suite complète : domaine 388, infrastructure 756, application 4 458, API 1 436, intégration 1 429 réussis et
+  17 ignorés, 0 échec.
+
+**client-angular — unitaires (Vitest)** : lib MSS 210 fichiers / 2 545 tests, weda2 107 fichiers / 2 686 tests, build
+`weda2` vert, sur l'arbre final.
+- Intercepteur : rouge avant le correctif (notification envoyée pour une lecture marquée silencieuse), 24/24 après.
+- Mutations, chacune rouge sur les tests visés puis restaurée :
+  - service : W1 le choix ignoré (5 tests), W2 pas de délai (1), W3 lecture non silencieuse (1), W4 intention
+    d'envoi ignorée (2), W4b intention en échec lue comme absente (1) ;
+  - garde et route : W5 page fixe (3), W5b route sans la garde (1) ;
+  - retours : W6a à W6f, un par écran, `'dashboard'` en dur (1 chacun) ;
+  - réglages : S1 carte par défaut sans l'hôte (2), S2 clic non enregistré (10), S3 réglage perdu au chargement (4),
+    S4 choix fabriqué au chargement (2), S5 clavier neutralisé (6), S5b focus qui ne suit pas (4), S6 coche partout
+    (1), S7 carte déjà choisie réenregistrée (1), S8 `tabindex` toujours 0 (1) ;
+  - règle 12 (`mail-state.service`) : MS1 et MS3 page d'arrivée perdue par un autre enregistrement (2 chacun), MS2
+    et MS4 page fabriquée (2 et 1).
+
+**client-angular — e2e**, banc `--serve-only`, marqueur de la mutation présent dans le bundle servi pendant le jeu,
+absent après restauration :
+- E1 (le service ignore le choix) : E2E-SETTINGS-007 rouge sur « l'entrée suivante ouvre la liste des messages »,
+  E2E-WEDA-004 rouge sur « embarqué, « Tableau de bord » choisi : le tableau de bord ».
+- E2 (la carte par défaut ignore l'hôte) : E2E-WEDA-004 rouge sur « embarqué, sans choix : la carte « Messagerie »
+  est sélectionnée » ; E2E-SETTINGS-007 reste vert, comme attendu.
+- E3 (le clic n'enregistre pas) : E2E-SETTINGS-007 rouge sur « le serveur enregistre la page choisie ».
+- Rejeu sur le code restauré : E2E-SETTINGS-007, E2E-WEDA-004, E2E-WEDA-001, E2E-DASH-001, E2E-MAILBOX-001, 5 verts.
+
+**client-mobile — unitaires (Karma)** : 2 323 tests verts, build de production vert, sur `9c07a0a`.
+- Nouveaux : `landing-page.guard.spec.ts` (garde seule, puis routage réel de l'application avec pages vides),
+  `authentication.page.spec.ts` ; complétés : magasin des réglages, écran Paramètres, connexion, `AuthService`.
+- Mutations, chacune rouge sur les tests visés puis restaurée :
+  - garde : G1 le choix ignoré (4 tests), G2 pas de délai (1), G3 échec de lecture non rattrapé (1), G6 Messages
+    par défaut (9) ;
+  - routage : G4 enfant `''` sans la garde (2), G5 `/home` vers `/tabs/home` (1) ;
+  - connexion : L1 e-CPS vers `/tabs/home` (1), L2 entrée par défaut `/tabs/home` (5), L3 adresse mémorisée
+    ignorée (2) ;
+  - réglages : U1 choix non enregistré (4), P1 carte « Messages » par défaut (1), P2 valeur courante réenregistrée
+    (1), P3 carte déjà choisie réenregistrée (1), P4 coche sur les deux cartes (1), P5 page d'arrivée perdue par un
+    autre enregistrement (2), P6 page fabriquée par un autre enregistrement (1).
+- Changement de boîte → onglet Messages : comportement inchangé, tenu par les tests existants
+  (`mailbox-switcher.component.spec.ts`, `mailbox-unavailable.page.spec.ts`,
+  `mailbox-access-suspended.page.spec.ts`).
+
+**client-mobile — e2e**, E2E-SETTINGS-007, banc `--serve-only`, recompilation prouvée dans `ngserve.log` (un
+« Application bundle generation complete » de plus après chaque mutation et après chaque restauration, aucun échec) :
+- ME1 (la garde ignore le choix) : rouge sur « l'entrée suivante ouvre l'onglet Messages ».
+- ME2 (le toucher n'enregistre pas) : rouge sur « le serveur enregistre la page choisie ».
+- ME3 (`/home` vers `/tabs/home`) : rouge sur « « /home » suit le choix du praticien ».
+- ME4 (carte « Messages » par défaut) : rouge sur « sans choix : la carte « Accueil » est sélectionnée ».
+- ME5 (Messages par défaut à l'entrée) : rouge sur « sans choix : l'entrée ouvre l'onglet Accueil ».
+- Rejeu sur le code restauré : E2E-SETTINGS-007, E2E-SETTINGS-001, E2E-SETTINGS-005, E2E-MAILBOX-001,
+  E2E-DASH-001, 5 verts. Banc démonté par STOP, fichiers STOP retirés, ports libres, aucun conteneur e2e.
+
+### Passe qualité (`/simplify`)
+
+- api-mail : rien à appliquer (diff de 7 lignes de code).
+- client-angular : mise en forme seule (Prettier sur mes fichiers). Les six appels
+  `navigate([prefix, await resolve()])` restent tels quels : une aide commune ferait réécrire six specs.
+- client-mobile : rien à appliquer.
+- dtos-mss : hors passe (porteur de contrat).
+
+### client-angular — fichiers à commiter sur TFS
+
+Arbre non commité de `Client/Angular/front`, branche `feature/nova-mss-weda-integration`. **L'arbre porte aussi les
+fichiers de task-494, non commités par l'humain** : deux fichiers ci-dessous les mêlent, signalés.
+
+| Fichier | Raison |
+|---|---|
+| `libs/mss/src/core/models/user-settings.model.ts` | miroir du contrat : `LandingPage`, `landingPage` |
+| `libs/mss/src/core/tokens/mss-silent-read.token.ts` (nouveau) | marqueur d'une lecture qui n'affiche pas d'erreur |
+| `libs/mss/src/core/index.ts` | exports du marqueur, du service et de la garde |
+| `libs/mss/src/core/services/mss-api.service.ts` | `getUserSettings(context?)` — **porte aussi un bloc de task-494** |
+| `libs/mss/src/core/services/landing-page.service.ts` + `.spec.ts` (nouveaux) | résolution de la page d'arrivée |
+| `libs/mss/src/core/utils/module-url.util.ts` (nouveau) | `moduleUrlTree`, extrait de `mailbox.guard` |
+| `libs/mss/src/core/guards/mailbox.guard.ts` | utilise `moduleUrlTree` |
+| `libs/mss/src/core/guards/landing-page.guard.ts` + `.spec.ts` (nouveaux) | garde de l'entrée sans destination |
+| `libs/mss/src/index.ts` | route d'entrée `''` gardée |
+| `libs/mss/src/ui/mailbox-switcher/mailbox-switcher.component.ts` + `.spec.ts` | retour après changement de boîte |
+| `libs/mss/src/features/mailbox-onboarding/mss-mailbox-onboarding.component.ts`, `mss-mailbox-onboarding.landing-page.spec.ts` (nouveau) | retour après rattachement |
+| `libs/mss/src/features/mailbox-select/mss-mailbox-select.component.ts`, `mss-mailbox-select.landing-page.spec.ts` (nouveau) | retour après choix de boîte |
+| `libs/mss/src/features/mailbox-management/mss-mailbox-management.component.ts` + `.spec.ts`, `mss-mailbox-management.landing-page.spec.ts` (nouveau) | retour depuis la gestion des boîtes |
+| `libs/mss/src/features/mailbox-unavailable/mss-mailbox-unavailable.component.ts` + `.spec.ts` | retour depuis « boîte indisponible » |
+| `libs/mss/src/features/mailbox-access-suspended/mss-mailbox-access-suspended.component.ts` + `.spec.ts` | retour depuis « accès suspendu » |
+| `libs/mss/src/features/settings/mss-settings.component.ts`, `.html`, `.scss`, `mss-settings.landing-page.spec.ts` (nouveau) | les deux cartes « Page d'arrivée » |
+| `libs/mss/src/features/mail/services/mail-state.service.tag-view.spec.ts`, `mail-state.service.handling.spec.ts` | règle 12 : un autre réglage enregistré garde la page d'arrivée |
+| `apps/weda2/src/app/core/interceptors/error.interceptor.ts` + `.spec.ts` | pas de notification pour une lecture silencieuse |
+| `e2e/mss-e2e/specs/functional.e2e.ts` | E2E-SETTINGS-007 et E2E-WEDA-004 (bloc final « task-504 ») — **porte aussi des changements de task-494** |
+
+Les deux scénarios e2e sont requis côté Angular par le catalogue : **à commiter sur TFS avant de merger la PR
+api-mail**, sinon la voie Angular d'un autre poste décroche du catalogue.
+
+### DOD — auto-contrôle
+
+- Builds et suites : verts sur les quatre dépôts (détail ci-dessus).
+- Test d'intégration de bout en bout de `POST api/v1/Settings` puis `GET …/getsettings`, vu rouge : fait.
+- weda2 et mobile : cartes, règles 2 à 7, 10 à 13 couvertes par les tests listés, vus rouges.
+- E2E-SETTINGS-007 (deux clients) et E2E-WEDA-004 (Angular) : au catalogue en version 1, implémentés, vus rouges.
+- Reste à `/e2e` : les voies complètes mobile et Angular.
+
+### Observations
+
+- Jeton `--ds-color-brand` : défini nulle part dans `Client/Angular/front`, alors que les cartes existantes
+  « Position du volet de lecture » s'en servent. Antérieur à la task, hors périmètre ; mes styles n'utilisent que
+  des jetons définis.
+- Mobile : après la connexion d'un compte à plusieurs boîtes sans boîte par défaut, l'écran de choix ouvre
+  l'onglet Messages, quel que soit le réglage. C'est le comportement d'aujourd'hui, laissé tel quel par l'US
+  (« après un changement de boîte… comme aujourd'hui ») : à confirmer par l'humain s'il attendait autre chose.
+- `settings.page.scss` du mobile dépasse le budget d'avertissement de 2 kB (4,12 kB) ; il le dépassait déjà avant
+  la task. Le budget d'erreur est à 8 kB.
+
+### Amélioration continue
+
+- `conventions/e2e.md`, nouvelle entrée `banniere-d-erreur-en-attente` : un build raté pendant l'écriture du code
+  ressort en bannière sur la première page chargée et fait échouer un clic.
+- `conventions/e2e.md`, nouvelle entrée `attente-de-reponse-qui-masque-l-assertion` : un `waitForResponse` qui
+  expire parle à la place de l'assertion ; repli `catch(() => null)`.
+- `conventions/e2e.md`, `mutation-non-servie` : récidive notée (Occurrences 9 → 10), membre privé laissé sans usage
+  par une mutation weda2.
+- Un test du chemin d'échec de la garde mobile passait en attendant le vrai délai de 3 s : la mutation G3 l'a
+  montré vert. Réécrit sous `fakeAsync` (« aussitôt, sans attendre le délai »), puis vu rouge.
 
 ## Timings
 
@@ -214,4 +406,7 @@ Référence de design du mobile : `/stitch-design` pour l'écran `settings` (bes
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 31 s | — | — | — | — |
-| **Total cycle** | | **31 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 10 min | 4 (28 s) | 14 (12 min 45 s) | — | dtos-mss 1B/0T, api-mail 1B/9T, client-angular 1B/4T, client-mobile 1B/1T |
+| **Total cycle** | | **1 h 11 min** | **4 (28 s)** | **14 (12 min 45 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : nuget-wait ×1 (27 s), restore ×1 (3.6 s)

@@ -322,8 +322,11 @@
   l'arbre de `client-angular` quand le banc ne tourne plus** : l'humain sert ce même arbre en recette (task-493 : sa
   recette a démarré sur le code muté, restauré dans la minute).
 - **Origine** : task-343, task-349, task-354, task-363, task-367, task-372 (méthode privée laissée sans appel par la mutation : TS6133, aucun bundle), task-459 (import `replySummaryText` laissé inutilisé par la mutation d'un getter weda2 : la page ne se charge plus et le test tombe sur un clic de `openFolder`, pas sur l'assertion protégée ; une mutation garde ses imports utilisés — `replySummaryText(this.mail.reply && null)`), task-457 (paramètre `mail` laissé inutilisé, puis méthode privée `forMePage$` laissée sans appel : même clic de `openFolder` en échec dans la session de la délégataire, avant le geste visé ; réécrites en `void mail` et `&& Date.now() < 0`, qui gardent tout utilisé), task-493 (serveur weda2 tombé à la recompilation de la mutation)
-- **Occurrences** : 9
-
+- **Récidive task-504 (weda2).** Une mutation qui laissait un membre privé injecté sans usage
+  (`landingPages`) : TS6133, bundle précédent servi, parcours vert sous mutation. Le marqueur cherché
+  dans les chunks servis l'a montré absent avant de conclure. Mutation réécrite pour garder le membre
+  lu (`Date.now() > 0 ? valeurMutée : this.landingPages.hostDefault`), puis rouge sur l'assertion visée.
+- **Occurrences** : 10
 ### predicat-de-reponse — Un prédicat de `waitForResponse` se lit comme du code, pas comme un texte
 - **Piège** : une expression régulière littérale réécrite en ligne de commande est devenue
   `//api/v1/settings$/i`, c'est-à-dire un **commentaire**. Le prédicat acceptait alors tout POST,
@@ -889,6 +892,36 @@ dépassée.
 - **Preuve** : E2E-TAG-004, rouge sur les deux clients avec la règle d'avant réinjectée (une combinaison a un
   compteur « À traiter » inconnu) : la combinaison n'est jamais redemandée avec « Tous ».
 - **Origine** : task-492 (recette du 2026-11-22)
+- **Occurrences** : 1
+
+### banniere-d-erreur-en-attente — Un build raté sans page ouverte ressort à la première page chargée
+- **Piège** : sous un banc `--serve-only`, on écrit le code pendant que le serveur de dev tourne. Un état
+  intermédiaire qui ne compile pas (un fichier modifié, son import pas encore) produit un « Application bundle
+  generation failed ». Le build suivant réussit, mais la première page ouverte ensuite a reçu quand même l'erreur
+  ancienne : `<vite-error-overlay>` recouvre l'écran et intercepte les clics. Le parcours tombe sur
+  `locator.click: Timeout` (« vite-error-overlay intercepts pointer events »), sans rapport avec le code testé.
+  Cause probable (interprétation, non vérifiée dans le code de Vite) : l'erreur est gardée pour le premier
+  client quand aucun navigateur n'était connecté.
+- **Consigne** : avant de juger un premier rouge sous `--serve-only`, lire le journal du serveur de dev
+  (`out/logs/ngserve.log`) : le dernier build doit être « complete ». Un rouge qui cite `vite-error-overlay`
+  n'est pas un rouge du code : rejouer une fois. Et modifier les fichiers liés dans un même geste, pour ne pas
+  laisser d'état non compilable entre deux éditions.
+- **Preuve** : task-504, E2E-SETTINGS-007 mobile : premier jeu rouge sur le clic de l'onglet Paramètres, bannière
+  `TS2304` d'un build raté huit minutes plus tôt ; rejoué aussitôt, vert, puis rouge sur l'assertion visée
+  pour chacune de ses cinq mutations.
+- **Origine** : task-504 (/develop)
+- **Occurrences** : 1
+
+### attente-de-reponse-qui-masque-l-assertion — Un `waitForResponse` qui expire parle à la place de l'assertion
+- **Piège** : `expect((await saved).ok(), 'le serveur enregistre le choix')` : si l'enregistrement ne part
+  jamais, c'est `await saved` qui lève un `TimeoutError` anonyme au bout de 30 s. Le message de l'assertion
+  n'est jamais affiché, et une preuve par mutation tombe « rouge pour une autre raison ».
+- **Consigne** : quand l'absence de la requête est un échec attendu du scénario, armer l'attente avec un repli
+  (`settingsSavedCall(page).catch(() => null)`) et affirmer `(await saved)?.ok() ?? false`. Le rouge porte
+  alors le message de l'assertion.
+- **Preuve** : task-504, mutation « le clic n'enregistre pas » : d'abord `TimeoutError` de `waitForResponse`,
+  puis rouge sur « le serveur enregistre la page choisie » (weda2 et mobile).
+- **Origine** : task-504 (/develop)
 - **Occurrences** : 1
 
 ### stop-du-banc-laisse-en-place — Le fichier `out/STOP` d'un `--serve-only` survit à l'arrêt
