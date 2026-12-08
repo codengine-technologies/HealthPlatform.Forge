@@ -1105,6 +1105,7 @@ ajouts des reprises 1 et 2).
 | /lint-mobile | ok | 35 s | — | — | — | lint propre, rien à corriger |
 | /e2e | ok | 33 min 56 s | — | — | — | e2e ×3 (32 min 38 s) |
 | /review | ok | 3 min 12 s | 1 (2.3 s) | — | — | dtos-mss 1B/0T |
-| **Total cycle** | | **1 h 45 min** | **25 (5 min 10 s)** | **72 (1 h 05 min)** | **2 (52 s)** | |
+| /tech-writer | ok | 1 min 59 s | — | — | — | — |
+| **Total cycle** | | **1 h 47 min** | **25 (5 min 10 s)** | **72 (1 h 05 min)** | **2 (52 s)** | |
 
 Autres commandes mesurées : lint ×16 (2 min 31 s), nuget-wait ×1 (20 s), restore ×1 (3.5 s)

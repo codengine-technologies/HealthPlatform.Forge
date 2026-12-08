@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques (ingénierie, backlog, dette)
 > **Vue produit** : [E024-messagerie-premium-traiter-deleguer-bouc.md](E024-messagerie-premium-traiter-deleguer-bouc.md)
-> **Dernière mise à jour** : 2026-11-25
+> **Dernière mise à jour** : 2026-12-08
 
 ---
 
@@ -585,6 +585,64 @@
   Corbeille / brouillons ; preuve par mutation du parcours weda2 non obtenue (serveur de dev tombé, puis recette de
   l'humain sur les ports), parcours vert sans mutation.
 
+### v0.11 — task-494 : en mode Conversation, la ligne d'un fil ne se déplie plus (api-mail, dtos-mss, client-mobile, weda2)
+
+- **État** : `done` — PRs en attente du merge humain (HAG).
+- **PRs** : dtos-mss [#79](https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/79), api-mail
+  [#391](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/391), client-mobile
+  [#143](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/143). client-angular en code-only, non
+  commité sur `feature/nova-mss-weda-integration` (20 fichiers, liste dans le task file).
+- **Contrat** : `HealthPlatform.Dtos.Mss` **651.0.0** — `MailDto.HasUnreadInThread` (`bool?`, absent du JSON quand il
+  est nul). `contract_impact.py` : api-mcp, client-mobile et client-angular « aucun impact » (ajout de champ).
+- **Règle** : vrai si un message du fil est non lu **dans le dossier listé**, ce message compris, dans la génération
+  courante du dossier (`UidValidity`) ; sans les fils (mode Liste), `!IsRead`. Le compteur de non-lus du dossier et la
+  route `GET /api/v1/mail/thread/{messageId}` ne changent pas (la vue chat de task-487 appelle toujours la route).
+- **api-mail** :
+  - chemin base : `MailRepository.GetThreadFolderViewsAsync` (`ThreadFolderView` : feuille et UID non lus par fil),
+    génération lue par sous-requête scalaire dans la commande des candidates — budget de la page de liste inchangé,
+    32 commandes SQL ; `ComputeThreadCountsAsync`, `BuildBulkMailDto` ;
+  - chemin en ligne : `OnlineMailDataProvider` — l'état lu de la messagerie fait foi pour les messages de la page, la
+    base de la boîte pour les messages du fil hors page ; même appartenance au fil sur les deux chemins (reprise 1).
+- **Clients** : dépliage retiré (état, appels du dépliage, lignes enfants, styles) ; indicateur
+  `mail-list-row-thread-indicator` (bulle + nombre, libellé « N messages », à partir de 2, mode Conversation) qui
+  remplace « (N) » / « N messages » sur weda2 et la pastille de l'anneau sur mobile ; gras
+  `!isRead || (Conversation && hasUnreadInThread === true)` ; `markListedRead` au retour de la vue chat ; relecture du
+  champ après un geste « Lu », une requête par dossier.
+- **Revue** : anticipée passage 1 CHANGES REQUESTED (appartenance au fil sur les deux chemins d'api-mail, preuve hors
+  ligne, état de la ligne après un geste « Lu ») ; reprise 1 ; passage 2 CHANGES REQUESTED — P1, né de la reprise 1 :
+  une relecture `GET emails/{ids}` par écho temps réel d'un « Traité » ; reprise 2 (mobile : attente d'écho posée avant
+  l'envoi, fenêtre de 500 ms, droit de relecture pris à la réponse ; weda2 : une relecture en vol par dossier et un
+  rattrapage, `handledSeen`, retenue pendant `markHandled` / `handleBulk`) ; passage 3 APPROVED ; validation finale
+  APPROVED, sans diff depuis l'approbation.
+- **Tests** :
+  - intégration `ConversationEndToEndTests` (3) : feuille lue et ancien non lu, puis lu ; non-lu rangé dans un autre
+    dossier ; mode Liste. `ThreadCountConvergenceTests` (4), `MailRepositoryThreadUnreadTests` (7, PostgreSQL),
+    `ThreadUnreadFlagTests` (9 unitaires) ;
+  - mutations rouges M1 à M7 et D (ligne réduite au message affiché, base qui fait foi pour la page, non-lus de tous
+    les dossiers, portée au dossier et filtre de génération retirés, génération périmée, pas de champ sans les fils,
+    génération lue à −1) ;
+  - weda2 : `mail-list.thread-indicator.spec` (51), `mail-key.util.spec` (7), specs adaptés de `mail-header`,
+    `mail-list`, `mail-search`, `mail-state.service`, `mail-ring.util` ; mobile : tests de liste, d'état et de
+    traitement qui comptent les requêtes ;
+  - suites : api-mail 388 + 4 458 + 756 + 1 431 + 1 425 (Release, couverture) ; mobile 2 291 ; mss-lib 2 488 ; weda2
+    2 684 ;
+  - e2e : **E2E-CONV-004** v1 (mobile et angular), **E2E-MAIL-006** v2 (angular), **E2E-RING-005** v2 ; voies mobile
+    90/90, angular 113/113, 0 flaky, 1 quarantaine (E2E-COMPOSE-002, 60 jours, à lever), parité verte.
+- **Sonar** : QG OK, new coverage 96,2 → 96,1 %, 0 bug / vulnérabilité / smell, aucune issue à corriger.
+- **Spec stabilisé** (mobile, `9f44d6c`) : `mail-compose.component.spec.ts`, « suggestions de destinataires »
+  (task-388), n'était vert que si un autre spec avait démarré Ionic avant lui (ordre Jasmine aléatoire) ; il définit
+  maintenant les composants Ionic qu'il lit (`defineCustomElements`).
+- **Prévention** : `conventions/csharp.md` S125 (récidive), `premisse-de-test-integration` (récidive),
+  `page-de-liste-budget-sql` (nouveau) ; `conventions/angular.md` `erreur-rxjs-non-geree-test-vert`,
+  `style-calcule-vide-sous-ionic`, `echo-temps-reel-compte-ses-requetes`, `spec-vert-grace-a-un-autre-spec`
+  (nouveaux) ; `conventions/e2e.md` `absence-pendant-chargement` (récidive), `depot-en-chaine-deux-fils`,
+  `dernier-depose-n-est-pas-le-dernier-du-fil` (nouveaux).
+- **Ouvert (arbitrages H1 à H7, portés dans les PR)** : accusé ou copie non lus que la vue chat ne lit pas (H1) ; ligne
+  de DoD « plus aucun appel à la route du fil » à amender (H2) ; un seul indicateur de compte (H3) ; filtre « Non lus »
+  en mode Conversation (H4) ; portée de « Marquer comme lu » sur la ligne (H5) ; résultats de recherche (H6) ; compteur
+  du dossier après la vue chat sur mobile (H7). Suggestions laissées : G1, G2 (mobile), S-A, S-B, S-C (weda2).
+  `state.threadCounts` (weda2) n'est plus lu que par son spec : candidat au retrait. Stitch `mail-list` non mis à jour.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -647,16 +705,21 @@
 | `api-mail` `MailHandlingService` (`PlanAsync`, `PredecessorsAsync`, `HandleWithThreadAsync`), `MailHandlingController` (`thread`) | traiter avec le fil | task-493 |
 | `dtos-mss` `MailHandlingGesture.Thread`, `MailHandlingResultDto` | contrat du geste « avec le fil » | task-493 |
 | weda2 et client-mobile `mail-handling.service.ts`, `mail-handling.util.ts` ; mobile `inbox.page.ts` (`bulkHandle`) | avis, liste, « Annuler », sélection avec fil | task-493 |
+| `dtos-mss/MailDto.cs` (`HasUnreadInThread`) | contrat : un message du fil est non lu dans le dossier | task-494 |
+| `api-mail` `MailRepository.GetThreadFolderViewsAsync`, `ThreadFolderView`, `OnlineMailDataProvider.ApplyThreadFlags` | non-lu du fil par dossier, sur les deux chemins | task-494 |
+| weda2 `mail-header` (indicateur), `mail-state.service.ts` (`markListedRead`, relecture par dossier), `core/utils/mail-key.util.ts` (`threadRootOf`, `belongsToThread`) | indicateur, gras et relecture web | task-494 |
+| client-mobile `mail-list` (indicateur), `mail-state.service.ts` (`applyLiveEnrichment`, `beginThreadReread`), `mail-handling.service.ts` (attentes d'écho) | indicateur, gras et relecture mobile | task-494 |
 
 ---
 
-## Annexe B — Inventaire fonctionnel daté (2026-11-25)
+## Annexe B — Inventaire fonctionnel daté (2026-12-08)
 
-- Tasks de l'EPIC : 15 — 9 `archived` (453, 454, 456, 457, 459, 466, 486, 487, 492), 1 `done` (493), 3 `todo`
-  (458, 488, 494), 2 annulées (465, 462).
-- Scénarios e2e de l'EPIC au catalogue : 17 (E2E-BIO-004, E2E-BIO-007, E2E-DETAIL-006, E2E-TAG-001, E2E-TAG-002,
+- Tasks de l'EPIC : 15 — 10 `archived` (453, 454, 456, 457, 459, 466, 486, 487, 492, 493), 1 `done` (494), 2 `todo`
+  (458, 488), 2 annulées (465, 462).
+- Scénarios e2e de l'EPIC au catalogue : 18 (E2E-BIO-004, E2E-BIO-007, E2E-DETAIL-006, E2E-TAG-001, E2E-TAG-002,
   E2E-TAG-003, E2E-TRIAGE-001 v2, E2E-TRIAGE-002, E2E-TRIAGE-006, E2E-TRIAGE-007, E2E-TRIAGE-008, E2E-SHARED-003,
-  E2E-ASSIGN-001 v2, E2E-ASSIGN-002, E2E-ASSIGN-003, E2E-CONV-001, E2E-CONV-002).
+  E2E-ASSIGN-001 v2, E2E-ASSIGN-002, E2E-ASSIGN-003, E2E-CONV-001, E2E-CONV-002, E2E-CONV-004). task-494 a aussi
+  versionné deux scénarios d'autres EPIC : E2E-MAIL-006 v2 et E2E-RING-005 v2.
 
 ---
 
@@ -675,5 +738,5 @@
 | task-457 | « À traiter par » : attribuer un message à une personne active de la boîte (Message-ID), vue et compteur « Pour moi » sur tous les dossiers, avis ciblé sur la personne, attribution groupée, imputée à l'auteur réel | `archived` (PRs #70, #374, #129) |
 | task-487 | Conversation en chat : fil en bulles, découpage sûr de la citation, état d'envoi par les accusés reçus (jamais des bulles), réponse en une ligne composée par le serveur et adressée à tous les participants, lecture tracée au nom de la personne réelle | `archived` (PRs #71, #375, #130) |
 | task-492 | Puces « À traiter » et « Pour moi » à compteur, masquées à zéro sauf active, repli sur « Tous » ; entrée « Pour moi » retirée du menu de weda2 | `archived` (PRs #379, #133) |
-| task-493 | « Traité » sur un message d'un fil traite aussi ses précédents à traiter (jamais un plus récent, ni un message attribué à un autre, ni une biologie à acquitter), « Annuler » de tout le fil, trace par message « avec le fil », « Traité » sur une sélection avec fil | `done` (PRs #73, #380, #134) |
-| task-494 | Liste en conversation plus sobre : un fil sur une ligne, indicateur discret, plus de dépliage | `todo` |
+| task-493 | « Traité » sur un message d'un fil traite aussi ses précédents à traiter (jamais un plus récent, ni un message attribué à un autre, ni une biologie à acquitter), « Annuler » de tout le fil, trace par message « avec le fil », « Traité » sur une sélection avec fil | `archived` (PRs #73, #380, #134) |
+| task-494 | Liste en conversation plus sobre : un fil sur une ligne, indicateur discret du nombre de messages, plus de dépliage ; la ligne dit qu'un message du fil est non lu dans le dossier (`MailDto.HasUnreadInThread`), calculé par le serveur sur les deux chemins | `done` (PRs #79, #391, #143) |

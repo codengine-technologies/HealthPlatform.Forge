@@ -1,14 +1,14 @@
 # E024 — Messagerie premium : traiter, déléguer, boucler
 
-> **Statut** : 🟡 en cours — 8 features livrées et validées, 3 au backlog (tasks 458, 488, 494). « Traité » sur un
-> message d'un fil traite aussi ses précédents (task-493) : livré, en attente de validation. La relance sans réponse
-> (task-462) est retirée le 2026-11-21.
+> **Statut** : 🟡 en cours — 8 features livrées et validées, 1 livrée et en attente de validation (la liste en
+> conversation plus sobre, task-494), 2 au backlog (tasks 458, 488). La relance sans réponse (task-462) est retirée
+> le 2026-11-21.
 > Le 2026-11-12, toutes les features prévues avaient
 > été retirées du backlog ; une partie y est revenue le 2026-11-13.
-> **Version** : 0.10
+> **Version** : 0.11
 > **Auteur** : PO forge (task-453)
 > **Modèle** : task-driven
-> **Dernière mise à jour** : 2026-11-25
+> **Dernière mise à jour** : 2026-12-08
 > **Vue ingénierie** : [E024-Changelogs.md](E024-Changelogs.md)
 
 ---
@@ -26,7 +26,7 @@
 - [7. Contraintes et hypothèses](#7-contraintes-et-hypothèses)
 - [8. Critères d'acceptation de l'EPIC](#8-critères-dacceptation-de-lepic)
 - [9. Hors périmètre](#9-hors-périmètre)
-- [État de couverture (2026-11-25)](#état-de-couverture-2026-11-25)
+- [État de couverture (2026-12-08)](#état-de-couverture-2026-12-08)
 - [Synthèse fonctionnelle des changelogs](#synthèse-fonctionnelle-des-changelogs)
 
 <!-- toc:end -->
@@ -79,12 +79,12 @@ disparaissent jamais parce que le message a été rangé ailleurs, depuis la pla
 | « Vous avez répondu à ce message le… » | Savoir, en ouvrant un message, qu'on y a déjà répondu, ou qu'un collègue de la boîte l'a fait, quand et combien de fois ; ouvrir la réponse ; repérer d'une icône les messages répondus dans la liste | task-459 | ✅ Livrée et validée |
 | Saisie des tags | Poser un tag en quelques touches : la liste propose les tags de la boîte dès qu'on commence à taper, sans tenir compte des majuscules ni des accents ; un nom de plusieurs mots est accepté, jusqu'à 40 caractères ; « Créer le tag » quand aucun tag ne porte ce nom | task-486 | ✅ Livrée et validée |
 | Tags système et vues par tag | Retrouver d'un coup d'œil la biologie, les patients, les professionnels de santé et les messages reçus pour information, par des tags posés à l'arrivée | task-456 | ✅ Livrée et validée |
-| Marquer un message traité | Voir ce qui reste à traiter, pas seulement ce qui n'est pas lu : un compteur et un filtre « À traiter », un bouton « Traité » (ou un balayage sur mobile), « Annuler » pendant 6 secondes, « Remettre à traiter ». Répondre, ranger ou rattacher un message le traite aussi. Traiter plusieurs messages d'un coup, sans jamais acquitter une biologie. Voir qui a traité et quand. La puce « À traiter » en tête de liste porte le nombre du dossier ou du tag affiché et n'apparaît que s'il y a quelque chose à traiter. « Traité » sur un message d'une conversation traite aussi les messages précédents du fil, jamais un plus récent | task-454, task-492, task-493 | ✅ Livrée et validée (traiter avec le fil, task-493 : en attente de validation) |
+| Marquer un message traité | Voir ce qui reste à traiter, pas seulement ce qui n'est pas lu : un compteur et un filtre « À traiter », un bouton « Traité » (ou un balayage sur mobile), « Annuler » pendant 6 secondes, « Remettre à traiter ». Répondre, ranger ou rattacher un message le traite aussi. Traiter plusieurs messages d'un coup, sans jamais acquitter une biologie. Voir qui a traité et quand. La puce « À traiter » en tête de liste porte le nombre du dossier ou du tag affiché et n'apparaît que s'il y a quelque chose à traiter. « Traité » sur un message d'une conversation traite aussi les messages précédents du fil, jamais un plus récent | task-454, task-492, task-493 | ✅ Livrée et validée |
 | « À traiter par » | Confier un message à une personne de la boîte : la choisir dans la liste des personnes rattachées et actives, avec leur rôle ; la retrouver sur la ligne (initiales) et dans le détail ; attribuer une sélection d'un coup. La personne le trouve sous la puce « Pour moi » de la liste, qui porte son compteur et n'apparaît que si un message lui est attribué, et en est avertie ; traiter le message clôt l'attribution | task-457, task-492 | ✅ Livrée et validée |
 | Conversation en chat | Lire un fil comme une conversation : bulles dans l'ordre, les siennes à droite, auteur réel et rôle, pièces jointes, texte cité et signature repliés seulement quand c'est sûr. Voir l'état de chaque envoi (envoyé, distribué, non distribué, lu à l'heure) sans que les accusés encombrent le fil. Répondre en une ligne à tous les participants, avec un fichier joint (et, sur mobile, un document du dossier patient) ; être averti si les destinataires ont changé | task-487 | ✅ Livrée et validée |
 | Réponse : ne citer que le message d'origine | Répondre en ne citant que ce que le correspondant vient d'écrire, sans tout l'historique ; la citation est retirée, avec un avertissement, vers un destinataire qui n'était pas dans l'échange ; une case « Inclure le message d'origine » | task-488 | ⏳ À faire |
 | Notes internes | Laisser sur un message une note visible des seules personnes de la boîte | task-458 | ⏳ À faire |
-| Liste en conversation plus sobre | En vue Conversation, voir chaque fil sur une seule ligne, avec un indicateur discret du nombre de messages, en gras tant qu'un message du fil reste non lu ; le fil s'ouvre en conversation au lieu de se déplier sous la ligne | task-494 | ⏳ À faire |
+| Liste en conversation plus sobre | En vue Conversation, voir chaque fil sur une seule ligne, avec une petite bulle et le nombre de messages du fil à côté de l'objet. La ligne reste en gras tant qu'un message du fil est non lu dans le dossier affiché, même si le dernier message est lu. Le fil s'ouvre en conversation au lieu de se déplier sous la ligne ; l'ouvrir lit ses messages reçus, et la ligne perd son gras. La vue Liste ne change pas : une ligne par message | task-494 | 🟡 Livrée, en attente de validation |
 
 ---
 
@@ -136,6 +136,12 @@ Pour **répondre**, le praticien ouvre le fil en conversation (task-487) : il li
 messagerie instantanée, voit si ses envois ont été distribués et lus, et répond en une ligne à tous les participants.
 La réponse part comme un vrai courrier (objet « RE: », historique cité, signature), et répondre traite le message
 (task-454) et le signale « répondu » (task-459). Ouvrir le fil marque ses messages lus, au nom de la personne qui l'ouvre.
+
+Dans la **liste en vue Conversation**, un fil tient sur une seule ligne (task-494). Une petite bulle suivie d'un
+nombre, à côté de l'objet, dit combien de messages compte le fil. La ligne est en gras tant qu'un message du fil reste
+non lu dans le dossier affiché : un message ancien non lu n'est jamais caché derrière une réponse déjà lue. Le
+praticien sélectionne la ligne, lit le fil en conversation, et la ligne perd son gras. Pour agir sur un seul message
+d'un fil (le supprimer, le ranger, le rattacher), il passe en vue Liste, où chaque message a sa ligne.
 
 Seuls les messages arrivés depuis la **date de début du suivi** de la boîte entrent dans ce parcours comme travail à
 faire (task-466). L'historique ramené par une première synchronisation reste consultable et s'acquitte si le
@@ -194,7 +200,7 @@ praticien le souhaite, mais il n'encombre ni « Bio à acquitter » ni le tablea
 
 ---
 
-## État de couverture (2026-11-25)
+## État de couverture (2026-12-08)
 
 | Feature | Statut | Couverture | Tasks contributives |
 |---|---|---|---|
@@ -203,15 +209,15 @@ praticien le souhaite, mais il n'encombre ni « Bio à acquitter » ni le tablea
 | « Vous avez répondu à ce message le… » | ✅ Livrée et validée | 100 % | task-459 |
 | Saisie des tags | ✅ Livrée et validée | 100 % | task-486 |
 | Tags système et vues par tag | ✅ Livrée et validée | 100 % | task-456 |
-| Marquer un message traité | ✅ Livrée et validée | 100 % (traiter avec le fil : en attente de validation) | task-454, task-492, task-493 |
+| Marquer un message traité | ✅ Livrée et validée | 100 % | task-454, task-492, task-493 |
 | « À traiter par » | ✅ Livrée et validée | 100 % | task-457, task-492 |
 | Conversation en chat | ✅ Livrée et validée | 100 % (joindre un document du dossier depuis l'application web : en arbitrage) | task-487 |
 | Réponse : ne citer que le message d'origine | ⏳ À faire | 0 % | task-488 |
 | Notes internes | ⏳ À faire | 0 % | task-458 |
-| Liste en conversation plus sobre | ⏳ À faire | 0 % | task-494 |
+| Liste en conversation plus sobre | 🟡 Livrée, en attente de validation | 100 % livré (sept points en arbitrage) | task-494 |
 
-**Couverture EPIC consolidée : 8 features livrées et validées sur 11 retenues**, dont « Marquer un message traité »
-étendu par task-493 (en attente de validation), 3 au backlog.
+**Couverture EPIC consolidée : 8 features livrées et validées sur 11 retenues**, 1 livrée et en attente de validation
+(task-494), 2 au backlog.
 
 ---
 
@@ -312,6 +318,15 @@ praticien le souhaite, mais il n'encombre ni « Bio à acquitter » ni le tablea
   le … (avec le fil) ». Partout où « Traité » se propose : ligne, détail, conversation, balayage sur mobile, sélection ;
   « Traiter les N messages affichés » garde sa règle. Sur l'application web et sur l'application mobile (task-493).
 
+- **v0.11 — La liste en conversation est plus sobre.** En vue Conversation, la ligne d'un fil ne se déplie plus :
+  les messages du fil ne s'affichent plus une seconde fois sous la ligne. À côté de l'objet, une petite bulle et un
+  nombre disent combien de messages compte le fil, tous dossiers confondus ; le libellé « 3 messages » est lu au survol
+  et par le lecteur d'écran. Ce nombre remplace les autres mentions du compte sur la ligne. La ligne est en gras tant
+  qu'un message du fil est non lu dans le dossier affiché, même si le dernier message est lu. Sélectionner la ligne
+  ouvre le fil en conversation, ce qui lit ses messages reçus ; de retour à la liste, la ligne n'est plus en gras. Le
+  compteur de non-lus du dossier continue de compter des messages, et la vue Liste garde une ligne par message, sans
+  indicateur. Sur l'application web et sur l'application mobile (task-494).
+
 ### Conformité réglementaire
 
 - **v0.1 — Imputabilité.** Un acquittement qui revient garde l'auteur réel qui l'avait posé, délégataire compris. Le
@@ -357,6 +372,8 @@ praticien le souhaite, mais il n'encombre ni « Bio à acquitter » ni le tablea
 - **v0.10 — Rien n'est clos sans avoir pu être vu.** Traiter un fil ne clôt jamais un message plus récent que celui
   sur lequel le praticien agit, ne touche pas un message confié à une autre personne et n'acquitte jamais une biologie
   (task-493).
+- **v0.11 — Aucun message non lu ne reste caché.** En vue Conversation, un message ancien non lu, masqué derrière une
+  réponse plus récente déjà lue, garde la ligne de son fil en gras jusqu'à ce qu'il soit lu (task-494).
 - **v0.4 — Refus lisibles.** Un nom de tag refusé (vide, trop long, caractère interdit) l'est avec un
   message en français, affiché sous le champ (task-486).
 
@@ -399,6 +416,12 @@ praticien le souhaite, mais il n'encombre ni « Bio à acquitter » ni le tablea
   standard de la messagerie de santé, dans tous les dossiers, en une seule lecture pour toute une sélection. Un parcours
   automatique vérifie, sur les deux applications, le traitement d'un fil de quatre messages et son annulation ; le
   parcours de la vue Conversation, qui échouait par intermittence, a été stabilisé (task-493).
+
+- **v0.11 — L'état non lu d'un fil est calculé par le serveur.** La liste reçoit, pour chaque ligne, l'information
+  « un message de ce fil est non lu dans ce dossier », sans temps de chargement supplémentaire. Après un geste de
+  lecture, l'écran se met à jour par une seule relecture, y compris quand plusieurs personnes de la boîte traitent des
+  messages au même moment. Un parcours automatique vérifie, sur les deux applications, la ligne unique, son gras,
+  l'ouverture du fil et la lecture des trois messages (task-494).
 
 ---
 
