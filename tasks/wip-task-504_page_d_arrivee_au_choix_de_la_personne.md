@@ -518,6 +518,15 @@ aussi les fichiers de task-494 de l'humain, que la forge ne corrige pas.
   5 `jsdoc/require-example` (4 dans `mss-api.service.ts`, 1 dans `mss-settings.component.ts`, `loadMailServer`).
 - `conventions/angular.md` : rien à ajouter, aucune règle corrigée à la main.
 
+## Lint mobile log
+
+- **Périmètre** : `client-mobile`, branche `feat/task-504-page-d-arrivee-au-choix-de-la-personne`, HEAD `d08020d6` (18 fichiers touchés par la task depuis `origin/develop`).
+- **Baseline** (`npm run lint`, `ng lint`) : **0 erreur, 0 avertissement** — « All files pass linting ».
+- **Itérations** : 0 sur 5. Aucune correction, ni automatique ni manuelle. Aucun commit de cette étape.
+- **Consignes** : `conventions/angular.md` inchangé (aucune règle corrigée à la main).
+- **Filet de non-régression, sur le code final** : `npm run build` vert ; `npm test -- --watch=false --browsers=ChromeHeadless` vert, **2 323 tests, 0 échec**.
+- **Marqueur vert** : `client-mobile d08020d6` marqué par `/lint-mobile`. Le vert de `/develop` ne tenait plus depuis le commit de la reprise 1 (`9c07a0a4` → `d08020d6`, test e2e seul) : la suite complète a été rejouée ici, `/review` n'aura pas à la rejouer.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED (2026-12-09)
@@ -695,6 +704,7 @@ Les arbitrages A1 et A2 du passage 1 restent ouverts : ils vont dans la PR.
 | /review-code | ok | 7 min 50 s | — | — | — | — |
 | /sonar | ok | 20 min 31 s | 1 (49 s) | 6 (16 min 35 s) | 2 (48 s) | api-mail 1B/6T, 1 analyse, aucune issue new code |
 | /lint-angular | ok | 43 s | — | — | — | 0 erreur, aucune correction |
-| **Total cycle** | | **35 min 40 s** | **6 (1 min 30 s)** | **22 (30 min 27 s)** | **2 (48 s)** | |
+| /lint-mobile | ok | 2 min 53 s | 1 (7.6 s) | 1 (35 s) | — | client-mobile 1B/1T |
+| **Total cycle** | | **38 min 34 s** | **7 (1 min 37 s)** | **23 (31 min 02 s)** | **2 (48 s)** | |
 
-Autres commandes mesurées : nuget-wait ×1 (27 s), restore ×1 (3.6 s)
+Autres commandes mesurées : lint ×1 (6.0 s), nuget-wait ×1 (27 s), restore ×1 (3.6 s)
