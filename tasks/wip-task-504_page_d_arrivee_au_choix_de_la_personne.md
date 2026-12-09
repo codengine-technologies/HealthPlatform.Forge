@@ -462,6 +462,43 @@ déjà dans la liste ; leur contenu a changé.
 Serena : non utilisé — le correctif retire un appel dans un composant, sans changer de signature ; les appelants de
 `LandingPageService.resolve` étaient déjà listés par la revue (Grep : 6 sites).
 
+## Sonar log
+
+Analyse complète d'api-mail sur `ba23f1dd` (serveur SonarQube 9.9.8, propriété `sonar.login`), 2026-12-09.
+
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 96,1 %
+- Phase 1 — Issues fixées : 0 (aucune issue ni hotspot sur le nouveau code)
+- Phase 1 — Tests ajoutés : 0. Les lignes ajoutées par la task dans `SettingsController.cs` sont couvertes
+  (2 lignes à couvrir, 0 non couverte, 0 condition non couverte).
+- Phase 2 (legacy) : non jouée, les cibles du projet sont déjà tenues (0 issue ouverte sur le projet)
+- Phase 2 — Issues fixées : 0
+- Phase 2 — Issues restantes : 0
+- Build / tests : ✓ build Release vert ; domaine 388, application 4 458, infrastructure 756, API 1 436,
+  intégration 1 429 (17 ignorés). Aucun commit : le code d'api-mail n'a pas changé depuis `/develop`.
+
+**Incident d'outillage, sans lien avec la task** : la première passe d'intégration, jouée entre 00:00 et 01:00,
+a rendu trois rouges, les trois tests « du jour » connus pour échouer dans cette fenêtre (message daté en heure
+locale, recherche `SINCE` évaluée en UTC par Dovecot) : `FilterTodayEmailsShouldReturnOnlyTodayAsyncAsync`,
+`GetFolderTodayAsync_Inbox_ShouldReturnTheMessageOfTheDayAsync` et
+`GetFolderNotSeenTodayAsync_Inbox_ShouldReturnTheUnreadMessageOfTheDayAsync`. L'analyse n'a pas été envoyée sur
+cette passe. Rejouée à 01:01, la passe est verte (1 429 / 1 429), puis l'analyse a été envoyée.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 96,1 % | 96,1 % | 0 pt |
+| Bugs | 0 | 0 | 0 |
+| Vulnerabilities | 0 | 0 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 0 | 0 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
+| Duplication | 0,3 % | 0,3 % | 0 pt |
+| Reliability / Security / Maintainability | A/A/A | A/A/A | → |
+
+`conventions/csharp.md` : rien à ajouter, aucune règle corrigée à la main.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED (2026-12-09)
@@ -637,6 +674,7 @@ Les arbitrages A1 et A2 du passage 1 restent ouverts : ils vont dans la PR.
 | /start | ok | 31 s | — | — | — | — |
 | /develop | ok | 6 min 03 s | 5 (40 s) | 16 (13 min 51 s) | — | dtos-mss 1B/0T, api-mail 1B/9T, client-angular 2B/6T, client-mobile 1B/1T, reprise 1 |
 | /review-code | ok | 7 min 50 s | — | — | — | — |
-| **Total cycle** | | **14 min 26 s** | **5 (40 s)** | **16 (13 min 51 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 20 min 31 s | 1 (49 s) | 6 (16 min 35 s) | 2 (48 s) | api-mail 1B/6T, 1 analyse, aucune issue new code |
+| **Total cycle** | | **34 min 57 s** | **6 (1 min 30 s)** | **22 (30 min 27 s)** | **2 (48 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (27 s), restore ×1 (3.6 s)
