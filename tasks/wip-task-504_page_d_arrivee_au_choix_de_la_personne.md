@@ -596,6 +596,12 @@ aussi les fichiers de task-494 de l'humain, que la forge ne corrige pas.
   5 `jsdoc/require-example` (4 dans `mss-api.service.ts`, 1 dans `mss-settings.component.ts`, `loadMailServer`).
 - `conventions/angular.md` : rien à ajouter, aucune règle corrigée à la main.
 
+**Second passage, après la reprise 2 (2026-12-09)** : mêmes 17 fichiers source, plus le fichier de specs e2e que la
+reprise a retouché (`e2e/mss-e2e/specs/functional.e2e.ts`, lu par ESLint à la différence des `*.spec.ts`).
+**0 erreur, aucune correction.** 12 avertissements : les 7 déjà relevés, et 5 dans le fichier e2e (`max-lines`,
+4 `jsdoc/require-example`), sur des lignes que la task n'a pas écrites. Aucun fichier modifié par cette étape :
+le vert de `/develop` (reprise 2) tient pour l'arbre.
+
 ## Lint mobile log
 
 - **Périmètre** : `client-mobile`, branche `feat/task-504-page-d-arrivee-au-choix-de-la-personne`, HEAD `d08020d6` (18 fichiers touchés par la task depuis `origin/develop`).
@@ -1032,9 +1038,9 @@ sur `cff2d4a2` (vert marqué par `/develop`, reprise 2).
 | /develop | ok | 13 min 23 s | 7 (1 min 10 s) | 20 (16 min 30 s) | — | dtos-mss 1B/0T, api-mail 1B/9T, client-angular 4B/10T, client-mobile 1B/1T, reprise 2 (après /e2e rouge) |
 | /review-code | ok | 6 min 25 s | — | — | — | passage 3, après reprise 2 |
 | /sonar | skipped | 53 s | 1 (49 s) | 6 (16 min 35 s) | 2 (48 s) | api-mail 1B/6T, analyse réutilisée : api-mail inchangé (ba23f1dd), dernière analyse du serveur sur cette révision, QG OK |
-| /lint-angular | ok | 43 s | — | — | — | 0 erreur, aucune correction |
+| /lint-angular | ok | 1 min 04 s | — | — | — | — |
 | /lint-mobile | ok | 2 min 53 s | 1 (7.6 s) | 1 (35 s) | — | client-mobile 1B/1T |
 | /e2e | failed | 35 min 44 s | — | — | — | e2e ×3 (31 min 58 s), régression : 3 rouges voie Angular (E2E-SETTINGS-007, E2E-WEDA-004, E2E-MAILBOX-007), parité verte |
 | **Total cycle** | | **1 h 00 min** | **9 (2 min 08 s)** | **27 (33 min 41 s)** | **2 (48 s)** | |
 
-Autres commandes mesurées : lint ×1 (6.0 s), nuget-wait ×1 (27 s), restore ×1 (3.6 s)
+Autres commandes mesurées : lint ×2 (50 s), nuget-wait ×1 (27 s), restore ×1 (3.6 s)
