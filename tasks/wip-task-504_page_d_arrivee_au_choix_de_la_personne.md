@@ -556,6 +556,11 @@ locale, recherche `SINCE` évaluée en UTC par Dovecot) : `FilterTodayEmailsShou
 `GetFolderNotSeenTodayAsync_Inbox_ShouldReturnTheUnreadMessageOfTheDayAsync`. L'analyse n'a pas été envoyée sur
 cette passe. Rejouée à 01:01, la passe est verte (1 429 / 1 429), puis l'analyse a été envoyée.
 
+**Second passage, après la reprise 2 (2026-12-09)** : analyse **non rejouée**, réutilisée. La reprise n'a touché que
+le fichier de specs e2e de client-angular ; api-mail est au même commit. Vérifié sur le serveur : la dernière analyse
+du projet porte la révision `ba23f1dd`, le HEAD courant ; Quality Gate OK (new_coverage 96,1 %), 0 issue ouverte.
+Les KPIs ci-dessous valent donc pour le code qui part en PR.
+
 ### KPIs qualité (baseline → final)
 
 | Métrique | Baseline | Final | Δ |
@@ -1026,10 +1031,10 @@ sur `cff2d4a2` (vert marqué par `/develop`, reprise 2).
 | /start | ok | 31 s | — | — | — | — |
 | /develop | ok | 13 min 23 s | 7 (1 min 10 s) | 20 (16 min 30 s) | — | dtos-mss 1B/0T, api-mail 1B/9T, client-angular 4B/10T, client-mobile 1B/1T, reprise 2 (après /e2e rouge) |
 | /review-code | ok | 6 min 25 s | — | — | — | passage 3, après reprise 2 |
-| /sonar | ok | 20 min 31 s | 1 (49 s) | 6 (16 min 35 s) | 2 (48 s) | api-mail 1B/6T, 1 analyse, aucune issue new code |
+| /sonar | skipped | 53 s | 1 (49 s) | 6 (16 min 35 s) | 2 (48 s) | api-mail 1B/6T, analyse réutilisée : api-mail inchangé (ba23f1dd), dernière analyse du serveur sur cette révision, QG OK |
 | /lint-angular | ok | 43 s | — | — | — | 0 erreur, aucune correction |
 | /lint-mobile | ok | 2 min 53 s | 1 (7.6 s) | 1 (35 s) | — | client-mobile 1B/1T |
 | /e2e | failed | 35 min 44 s | — | — | — | e2e ×3 (31 min 58 s), régression : 3 rouges voie Angular (E2E-SETTINGS-007, E2E-WEDA-004, E2E-MAILBOX-007), parité verte |
-| **Total cycle** | | **1 h 20 min** | **9 (2 min 08 s)** | **27 (33 min 41 s)** | **2 (48 s)** | |
+| **Total cycle** | | **1 h 00 min** | **9 (2 min 08 s)** | **27 (33 min 41 s)** | **2 (48 s)** | |
 
 Autres commandes mesurées : lint ×1 (6.0 s), nuget-wait ×1 (27 s), restore ×1 (3.6 s)

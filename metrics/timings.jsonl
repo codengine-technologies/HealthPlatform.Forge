@@ -12490,3 +12490,5 @@
 {"ts":"2026-12-09T09:13:05+01:00","run_id":"-","type":"step","task":"task-504","step":"develop","status":"ok","note":"reprise 2 (après /e2e rouge)","iterations":null,"duration_ms":803926}
 {"ts":"2026-12-09T09:13:23+01:00","run_id":"-","type":"step_start","task":"task-504","step":"review-code"}
 {"ts":"2026-12-09T09:19:48+01:00","run_id":"-","type":"step","task":"task-504","step":"review-code","status":"ok","note":"passage 3, après reprise 2","iterations":null,"duration_ms":385061}
+{"ts":"2026-12-09T09:19:59+01:00","run_id":"-","type":"step_start","task":"task-504","step":"sonar"}
+{"ts":"2026-12-09T09:20:52+01:00","run_id":"-","type":"step","task":"task-504","step":"sonar","status":"skipped","note":"analyse réutilisée : api-mail inchangé (ba23f1dd), dernière analyse du serveur sur cette révision, QG OK","iterations":null,"duration_ms":53129}
