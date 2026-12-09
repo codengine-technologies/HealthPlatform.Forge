@@ -1,3 +1,7 @@
+> **Résolu** le 2026-12-09 : `/develop task-504 --reprise` relancé par l'humain (reprise 2), correctifs 1 à 3 appliqués.
+> Le point « délai de la bascule » n'a pas été tranché : l'option A (recommandée) est appliquée, et le point voyage
+> dans la PR comme arbitrage ouvert (A3).
+
 # task-504 — /e2e rouge : 3 parcours de la voie Angular (régression), corrigeables par une reprise
 
 **Étape** : /e2e (2026-12-09). **Nature du blocage : régression** — 3 tests rouges aux deux essais sur la voie Angular.

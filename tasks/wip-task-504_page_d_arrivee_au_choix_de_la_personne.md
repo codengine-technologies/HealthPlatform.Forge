@@ -1,7 +1,7 @@
 # todo-task-504.md — Réglages : la page d'arrivée au choix de la personne
 
 **Repos**: api-mail, dtos-mss, client-angular, client-mobile
-**Reprises**: 1
+**Reprises**: 2
 **Dependencies**: aucune
 **Epic**: E024
 
@@ -462,6 +462,79 @@ déjà dans la liste ; leur contenu a changé.
 Serena : non utilisé — le correctif retire un appel dans un composant, sans changer de signature ; les appelants de
 `LandingPageService.resolve` étaient déjà listés par la revue (Grep : 6 sites).
 
+### Reprise 2 après /e2e
+
+Lancée par l'humain (`/develop task-504 --reprise`) après l'arrêt de `/e2e` : 3 parcours rouges sur la voie Angular
+(`questions/task-504.md`, résolue). Périmètre : les correctifs 1 à 3 de la question. Seul le fichier de specs e2e
+Angular change ; aucun code d'application, aucun autre dépôt.
+
+- **E1 — E2E-SETTINGS-007 et E2E-WEDA-004 : l'ancre « le tableau de bord est rendu » dépendait des données.**
+  - Ce qui n'allait pas : les deux tests reconnaissaient le tableau de bord à `patient-widget`, rendu seulement s'il
+    reste des patients avec mails non lus. Dans la voie complète, les parcours précédents ont tout lu : le widget
+    affiche son état vide, et l'assertion tombe alors que l'écran est le bon.
+  - Correctif : `e2e/mss-e2e/specs/functional.e2e.ts`, constante `DASHBOARD = 'mss-dashboard .mss-dashboard'` (la
+    racine de l'écran), aux trois assertions. C'est la même racine que celle dont le parcours lit l'absence (« le
+    tableau de bord n'est pas monté »).
+  - Preuve rouge : sur un banc `--serve-only` neuf, `--grep "E2E-MAIL-002|E2E-SETTINGS-007|E2E-WEDA-004"` avec le
+    test d'avant : 2 rouges sur « le tableau de bord est rendu » (`patient-widget` introuvable), « tout marquer lu »
+    étant passé avant. Avec le test corrigé, même séquence : verts.
+  - Les tests attrapent toujours leur défaut : mutation E1 (le service ignore le choix) rejouée, bundle muté servi
+    (`T504_E1` présent), E2E-SETTINGS-007 rouge sur « l'entrée suivante ouvre la liste des messages » et
+    E2E-WEDA-004 rouge sur « embarqué, « Tableau de bord » choisi : le tableau de bord ». Restaurée, bundle relu
+    (`T504_E1` absent).
+- **E2 — E2E-MAILBOX-007 : course entre la navigation du test et celle de la bascule de boîte.**
+  - Ce qui n'allait pas : le sélecteur de boîte lit désormais la page d'arrivée (`landingPage.resolve()`, appel
+    HTTP) avant de naviguer. Le test naviguait vers la liste aussitôt après le clic ; la navigation de la bascule
+    arrivait après et ramenait au tableau de bord.
+  - Correctif : le test attend la page d'arrivée (`toHaveURL(/\/messagerie\/dashboard$/)`, « la bascule rend la
+    main à la page d'arrivée ») avant sa propre navigation. Ses assertions ne changent pas, la version du scénario
+    non plus (1).
+  - Preuve rouge : test d'avant joué seul sur le banc, rouge sur le clic du dossier INBOX (introuvable, 15 s), comme
+    aux deux essais de la voie. Test corrigé : vert.
+  - Le code du sélecteur n'est pas modifié : c'est l'option A de la question, recommandée. Le point reste ouvert
+    pour l'humain (A3, ci-dessous).
+
+**Relecture du correctif comme correctif** (ce qu'il casse ailleurs) :
+
+- Autres usages de `patient-widget` dans la suite Angular : E2E-DASH-001 (« le widget patients est rendu ») et le
+  parcours du widget lui-même. Ils jugent le widget, pas l'écran, et déposent ou supposent les non lus du seed :
+  inchangés.
+- Autre test qui change de boîte (`button.mailbox-item`, embarqué, ligne 4627) : il attend « la boîte courante est
+  la seconde boîte » avant de juger, et ne navigue pas lui-même. Vert dans la voie et au rejeu.
+- Suite mobile : aucun changement, et la voie mobile est verte sur ce code (91 verts).
+- Rejeu sur le banc, code restauré : E2E-MAIL-002, E2E-MAILBOX-001 à 007, E2E-SETTINGS-007, E2E-WEDA-001 à 004 :
+  13 verts. E2E-DASH-001, ajouté au rejeu, est rouge sur « le widget patients est rendu » : le banc avait déjà joué
+  deux fois « tout marquer lu », il ne restait aucun non lu du seed. C'est un effet du rejeu, pas du correctif
+  (vert dans la voie complète du même code) ; la voie complète de `/e2e` le rejuge sur un banc neuf.
+
+**A3 — arbitrage humain ouvert (ne bloque pas)** : entre le clic sur une boîte et la navigation, l'écran de
+l'ancienne boîte reste affiché le temps de lire le réglage (3 s au plus si la lecture traîne), et une navigation
+faite par la personne pendant ce délai est écrasée. Option A, appliquée : garder ce comportement. Option B :
+naviguer aussitôt vers la page de l'hôte puis corriger, au prix d'un passage visible par le tableau de bord.
+
+**Validation** :
+
+- client-angular : specs e2e compilées (`npx tsc -p e2e/mss-e2e/tsconfig.json`), ESLint sans erreur sur le spec.
+  Suites complètes rejouées sur l'arbre final, après la dernière retouche de mise en forme : mss-lib 210 fichiers,
+  2 545 tests ; weda2 107 fichiers, 2 686 tests ; build weda2 vert. Vert marqué (`cff2d4a2` + arbre modifié).
+- Banc `--serve-only` arrêté par le fichier STOP, ports libres, aucun conteneur e2e ; les deux fichiers STOP retirés.
+- api-mail, dtos-mss et client-mobile : non touchés par la reprise (verts marqués toujours valides).
+
+**Fichiers à commiter sur TFS (client-angular)** : aucun nouveau fichier. `e2e/mss-e2e/specs/functional.e2e.ts`
+figurait déjà dans la liste ; son contenu a changé (bloc « task-504 » et E2E-MAILBOX-007).
+
+**Amélioration continue** :
+
+- `conventions/e2e.md`, `ancre-conditionnelle` : récidive (Occurrences 1 → 2), avec la consigne d'ouvrir le
+  template du composant avant de choisir une ancre.
+- `conventions/e2e.md`, `accueil-selon-l-hote` : récidive (Occurrences 1 → 2), avec la consigne de chercher les
+  tests qui font le geste puis naviguent quand une task ajoute une attente avant une navigation du produit.
+- `conventions/e2e.md`, nouvelle entrée `scenario-neuf-vu-vert-seul` : un scénario neuf se rejoue au moins une fois
+  après un parcours qui consomme les données du seed (`--grep "E2E-MAIL-002|E2E-…"`).
+
+Serena : non utilisé — la reprise ne touche qu'un fichier de specs e2e, hors des projets indexés par le serveur de
+langage ; les autres usages de `patient-widget` et de `mailbox-item` ont été cherchés par Grep.
+
 ## Sonar log
 
 Analyse complète d'api-mail sur `ba23f1dd` (serveur SonarQube 9.9.8, propriété `sonar.login`), 2026-12-09.
@@ -873,12 +946,12 @@ Les arbitrages A1 et A2 du passage 1 restent ouverts : ils vont dans la PR.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 31 s | — | — | — | — |
-| /develop | ok | 6 min 03 s | 5 (40 s) | 16 (13 min 51 s) | — | dtos-mss 1B/0T, api-mail 1B/9T, client-angular 2B/6T, client-mobile 1B/1T, reprise 1 |
+| /develop | ok | 13 min 23 s | 7 (1 min 10 s) | 20 (16 min 30 s) | — | dtos-mss 1B/0T, api-mail 1B/9T, client-angular 4B/10T, client-mobile 1B/1T, reprise 2 (après /e2e rouge) |
 | /review-code | ok | 7 min 50 s | — | — | — | — |
 | /sonar | ok | 20 min 31 s | 1 (49 s) | 6 (16 min 35 s) | 2 (48 s) | api-mail 1B/6T, 1 analyse, aucune issue new code |
 | /lint-angular | ok | 43 s | — | — | — | 0 erreur, aucune correction |
 | /lint-mobile | ok | 2 min 53 s | 1 (7.6 s) | 1 (35 s) | — | client-mobile 1B/1T |
 | /e2e | failed | 35 min 44 s | — | — | — | e2e ×3 (31 min 58 s), régression : 3 rouges voie Angular (E2E-SETTINGS-007, E2E-WEDA-004, E2E-MAILBOX-007), parité verte |
-| **Total cycle** | | **1 h 14 min** | **7 (1 min 37 s)** | **23 (31 min 02 s)** | **2 (48 s)** | |
+| **Total cycle** | | **1 h 21 min** | **9 (2 min 08 s)** | **27 (33 min 41 s)** | **2 (48 s)** | |
 
 Autres commandes mesurées : lint ×1 (6.0 s), nuget-wait ×1 (27 s), restore ×1 (3.6 s)

@@ -407,8 +407,14 @@
   conditionne à autre chose que le chargement.
 - **Preuve** : constaté en preuve par mutation sur task-331 (le parcours restauré restait rouge sur
   l'ancre). Avec `mss-mail-body .mail-body`, vert sur un seed neuf.
+- **Récidive task-504 (relevée par /e2e, 2026-12-09)** : E2E-SETTINGS-007 et E2E-WEDA-004 (Angular) disaient « le
+  tableau de bord est rendu » par `patient-widget`, qui n'existe que s'il reste des patients avec mails non lus
+  (`patient-widget-empty` sinon). Verts joués seuls sur un banc neuf, rouges aux deux essais dans la voie complète,
+  où les parcours précédents ont tout lu. Corrigé par la racine de l'écran (`mss-dashboard .mss-dashboard`), la même
+  que celle dont le parcours lit l'absence (« le tableau de bord n'est pas monté »). **Avant de choisir une ancre,
+  ouvrir le template du composant qui la porte** : un testid peut n'exister que dans une des branches d'un `@if`.
 - **Origine** : task-331
-- **Occurrences** : 1
+- **Occurrences** : 2 (task-331, task-504)
 
 ---
 
@@ -804,8 +810,15 @@ dépassée.
 - **Preuve** : task-378. Rouge au premier passage de la voie (test frais), vert une fois la navigation
   explicite ajoutée. Le test a ensuite été prouvé rouge par mutation (`initialize()` remis à « échec =
   zéro boîte ») sur l'assertion « la panne est dite comme une panne », sur les deux clients.
+- **Récidive task-504 (relevée par /e2e, 2026-12-09)** : E2E-MAILBOX-007 cliquait une autre boîte puis naviguait
+  aussitôt vers la liste, sans attendre la navigation de la bascule. Tant que celle-ci partait dès la bascule faite,
+  la course était gagnée. task-504 fait lire le réglage de la personne avant de naviguer (page d'arrivée) : la
+  navigation de la bascule est arrivée après celle du test et a ramené au tableau de bord. **Quand une task ajoute
+  une attente avant une navigation du produit** (ici `landingPage.resolve()` dans le sélecteur de boîte, les écrans
+  de retour et la garde d'entrée), chercher dans les deux suites chaque test qui fait ce geste puis navigue
+  (`git grep -n "mailbox-item"`), et lui faire attendre la page d'arrivée (`toHaveURL`) avant sa propre navigation.
 - **Origine** : task-378 (/e2e)
-- **Occurrences** : 1
+- **Occurrences** : 2 (task-378, task-504)
 
 ---
 
@@ -1030,6 +1043,24 @@ dépassée.
   retrouvée par son expéditeur. Le rouge suivant du même parcours était, lui, un vrai défaut du code (la ligne restait
   en gras au retour de la vue chat).
 - **Origine** : task-494 (/develop, mobile)
+- **Occurrences** : 1
+
+### scenario-neuf-vu-vert-seul — Un scénario neuf vu vert seul, sur un banc neuf, n'a pas vu l'état que la suite lui laisse
+- **Piège** : `/develop` prouve un scénario neuf en le jouant seul sur un banc `--serve-only` neuf (vert, puis rouge
+  sous mutation). Le seed y est intact : des messages non lus, des fiches avec des non lus, rien de choisi. Dans la
+  voie complète, le scénario passe après une centaine d'autres, qui ont tout lu, déplacé et réglé. Sur task-504, deux
+  scénarios neufs étaient verts seuls et rouges aux deux essais dans la voie (voir « ancre-conditionnelle ») : le
+  défaut n'a été vu qu'à `/e2e`, après Sonar et les lints, et a coûté un arrêt de chaîne.
+- **Consigne** : un scénario neuf se rejoue au moins une fois **après** un parcours qui consomme les données du seed,
+  dans la même commande : `--grep "E2E-MAIL-002|E2E-…"` (« tout marquer lu » passe avant, l'ordre est celui du
+  fichier). Tout ce que le scénario lit sans l'avoir posé lui-même (un non lu, une ligne du seed, un réglage par
+  défaut) est une hypothèse sur l'état : soit il le pose, soit il ne s'y appuie pas. À l'inverse, un scénario rejoué
+  sur un banc déjà consommé peut rougir à tort (E2E-DASH-001 exige des non lus du seed) : le dire, et le rejuger sur
+  un banc neuf.
+- **Preuve** : task-504, reprise 2. `--grep "E2E-MAIL-002|E2E-SETTINGS-007|E2E-WEDA-004"` sur un banc neuf : 2 rouges
+  avec l'ancien test (`patient-widget` introuvable), 3 verts avec le test corrigé ; mutation E1 rejouée, rouge sur
+  les assertions attendues.
+- **Origine** : task-504 (/e2e, puis reprise 2)
 - **Occurrences** : 1
 
 ## Registre des flaky
