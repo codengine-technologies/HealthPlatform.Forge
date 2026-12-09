@@ -766,6 +766,84 @@ version 1 au catalogue et dans les deux clients (l'attendu n'a pas changé, seul
 
 Les arbitrages A1 et A2 du passage 1 restent ouverts : ils vont dans la PR.
 
+### Passage 3 (revue anticipée) — APPROVED (2026-12-09)
+
+Après la reprise 2, lancée par l'humain à la suite de `/e2e` rouge. Le diff de la reprise est lu en premier : un seul
+fichier, `Client/Angular/front/e2e/mss-e2e/specs/functional.e2e.ts` (arbre non commité), 4 retouches. Aucun code
+d'application, aucun autre dépôt : api-mail, dtos-mss et client-mobile sont aux SHA approuvés au passage 2.
+
+**Ce que le correctif aurait pu casser — rien trouvé** (relecteur indépendant, code en main) :
+
+- L'attente ajoutée à E2E-MAILBOX-007 ne peut pas passer à tort : l'adresse est `/messagerie/mail` avant le clic, donc
+  `/messagerie/dashboard` ne peut pas correspondre d'avance, et un clic sans effet tombe en délai. Il ne reste pas de
+  course après elle : la navigation du sélecteur (`mailbox-switcher.component.ts`) est la seule navigation tardive.
+- Elle n'est pas polluée par E2E-SETTINGS-007 ni E2E-WEDA-004 : ces deux parcours n'écrivent le réglage que dans la
+  boîte praticien, et la bascule lit celui de la seconde boîte.
+- La nouvelle ancre du tableau de bord est la racine dont l'étape 3 du parcours lit l'absence (« le tableau de bord
+  n'est pas monté ») : la présence d'avant et l'absence d'après se lisent sur le même élément
+  (`precondition-du-negatif`). Les assertions qui attrapent le défaut (adresses, relectures du serveur, journal des
+  pages) sont inchangées.
+- Les six appelants de `LandingPageService.resolve` : la garde d'entrée (une navigation plus récente l'annule,
+  E2E-MAILBOX-002 la traverse), le sélecteur, et quatre écrans de retour qu'aucun test e2e Angular ne clique.
+  E2E-MAILBOX-001 (embarqué) ne navigue pas lui-même. Le mobile ne lit pas la page d'arrivée à la bascule.
+
+**Constats de `/e2e` corrigés** :
+
+| Constat | État | Preuve |
+|---|---|---|
+| E2E-SETTINGS-007 et E2E-WEDA-004 : ancre `patient-widget` dépendante des données | corrigé | rouge reproduit avec l'ancien test après « tout marquer lu », vert avec le test corrigé ; mutation E1 rejouée, rouge sur les assertions attendues |
+| E2E-MAILBOX-007 : course avec la navigation de la bascule | corrigé | ancien test rouge joué seul, test corrigé vert |
+
+Les trois tests prouvent toujours leur scénario du catalogue (avis du relecteur : oui pour les trois).
+
+**Règle 1b** : inchangée depuis le passage 1 (aucun code backend dans la reprise).
+
+**Contrat lu par les consommateurs** (`contract_impact.py check`, sortie 0) :
+
+- `api-mcp        : aucun impact`
+- `client-mobile  : aucun impact`
+- `client-angular : aucun impact`
+
+**Clause de DOD sur les parcours** : E2E-SETTINGS-007 et E2E-WEDA-004 sont au catalogue en version 1, la version que
+les tests déclarent ; E2E-MAILBOX-007 reste en version 1, son attendu ne change pas.
+
+#### Arbitrage humain
+
+- **A3 — le délai de la bascule de boîte.** Après le clic sur une autre boîte, l'écran en cours est reconstruit pour
+  la nouvelle boîte et reste utilisable le temps de lire le réglage (un aller-retour, 3 s au plus), puis l'écran
+  saute à la page d'arrivée. Aucune donnée de l'ancienne boîte n'est affichée, et les actions portent sur la boîte
+  ouverte. Le coût : un clic fait pendant ce délai est écrasé par la navigation tardive. C'est nouveau avec la task.
+  Recommandation de la forge : garder (option A). L'alternative, naviguer aussitôt puis corriger, fait passer par le
+  tableau de bord une personne qui a choisi la messagerie.
+- **A4 — dans Weda, « Tableau de bord » choisi : l'entrée attend la réponse de l'hôte sur l'intention d'envoi.**
+  `resolve()` demande à l'hôte s'il a une rédaction à ouvrir avant d'ouvrir le tableau de bord. Si Weda accepte
+  l'intégration mais ne répond pas, l'entrée attend jusqu'au délai du pont (`GET_COMPOSE_INTENT_TIMEOUT_MS`, 120 s),
+  puis ouvre la messagerie. Avant la task, l'écran de la messagerie s'affichait pendant cette attente. Cas rare
+  (hôte défaillant), borné, sans perte de données. Recommandation de la forge : accepter pour cette task, et ouvrir
+  une task si le cas se présente en recette (borner l'attente côté `resolve()` est un choix produit : une intention
+  arrivée après le délai n'ouvrirait plus la rédaction).
+
+#### Suggestions (non bloquantes)
+
+- **S11** — E2E-MAILBOX-007 suppose « rien de choisi dans la seconde boîte » sans le poser. Vrai aujourd'hui (aucun
+  test n'y écrit le réglage) ; s'il casse, c'est un rouge franc, jamais un faux vert. Durcissement : remettre le
+  réglage à « rien de choisi » dans la seconde boîte avant la bascule.
+- **S12** — l'ancre `mss-dashboard .mss-dashboard` prouve « monté », pas « rempli ». Suffisant pour un parcours de
+  page d'arrivée (un tableau de bord vide est l'affaire d'E2E-DASH-001). Plus strict, toujours indépendant des
+  données : le premier titre de section (`.mss-dashboard__section-title`).
+- **S13** — commentaires périmés dans le code d'application : `mailbox-switcher.component.ts` (« la nouvelle boîte
+  s'ouvre sur sa boîte de réception ») et `mss-mailbox-management.component.ts`, qui ne disent pas la page d'arrivée.
+- **S14** — E2E-DASH-001 exige `patient-widget`, donc des non lus du seed : vert en tête de voie, rouge sur un banc
+  déjà consommé. À durcir dans une task de suivi (accepter l'état vide, ou déposer son propre non lu).
+- **S15** — « le choix s'applique après un changement de boîte » n'a pas de preuve e2e côté Angular, seulement des
+  tests unitaires. La DOD ne la demande pas.
+
+Serena : utilisé (1 recherche — `find_referencing_symbols` sur `LandingPageService/resolve`, 6 appelants, concordant
+avec Grep).
+
+**approved at** : api-mail `ba23f1dd`, dtos-mss `cabda1a6`, client-mobile `d08020d6`, client-angular arbre non commité
+sur `cff2d4a2` (vert marqué par `/develop`, reprise 2).
+
 ## E2E log
 
 > ⚠️ **Quarantaine de plus de 14 jours** : E2E-COMPOSE-002 (angular, `live-ai.e2e.ts`), posée le 2026-10-09 (61 jours), task de correction task-350 **archivée**. Un test en quarantaine ne protège rien : sa correction, ou la levée de la quarantaine, est due.
@@ -947,11 +1025,11 @@ Les arbitrages A1 et A2 du passage 1 restent ouverts : ils vont dans la PR.
 |---|---|---|---|---|---|---|
 | /start | ok | 31 s | — | — | — | — |
 | /develop | ok | 13 min 23 s | 7 (1 min 10 s) | 20 (16 min 30 s) | — | dtos-mss 1B/0T, api-mail 1B/9T, client-angular 4B/10T, client-mobile 1B/1T, reprise 2 (après /e2e rouge) |
-| /review-code | ok | 7 min 50 s | — | — | — | — |
+| /review-code | ok | 6 min 25 s | — | — | — | passage 3, après reprise 2 |
 | /sonar | ok | 20 min 31 s | 1 (49 s) | 6 (16 min 35 s) | 2 (48 s) | api-mail 1B/6T, 1 analyse, aucune issue new code |
 | /lint-angular | ok | 43 s | — | — | — | 0 erreur, aucune correction |
 | /lint-mobile | ok | 2 min 53 s | 1 (7.6 s) | 1 (35 s) | — | client-mobile 1B/1T |
 | /e2e | failed | 35 min 44 s | — | — | — | e2e ×3 (31 min 58 s), régression : 3 rouges voie Angular (E2E-SETTINGS-007, E2E-WEDA-004, E2E-MAILBOX-007), parité verte |
-| **Total cycle** | | **1 h 21 min** | **9 (2 min 08 s)** | **27 (33 min 41 s)** | **2 (48 s)** | |
+| **Total cycle** | | **1 h 20 min** | **9 (2 min 08 s)** | **27 (33 min 41 s)** | **2 (48 s)** | |
 
 Autres commandes mesurées : lint ×1 (6.0 s), nuget-wait ×1 (27 s), restore ×1 (3.6 s)
