@@ -611,6 +611,10 @@ le vert de `/develop` (reprise 2) tient pour l'arbre.
 - **Filet de non-régression, sur le code final** : `npm run build` vert ; `npm test -- --watch=false --browsers=ChromeHeadless` vert, **2 323 tests, 0 échec**.
 - **Marqueur vert** : `client-mobile d08020d6` marqué par `/lint-mobile`. Le vert de `/develop` ne tenait plus depuis le commit de la reprise 1 (`9c07a0a4` → `d08020d6`, test e2e seul) : la suite complète a été rejouée ici, `/review` n'aura pas à la rejouer.
 
+**Second passage, après la reprise 2 (2026-12-09)** : client-mobile n'a pas changé (HEAD `d08020d6`, arbre propre).
+`npm run lint` rejoué : **0 erreur, 0 avertissement**. Build et suite non rejoués : le vert marqué par le premier
+passage tient pour ce commit (`green.py check` : vert).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED (2026-12-09)
@@ -1039,8 +1043,8 @@ sur `cff2d4a2` (vert marqué par `/develop`, reprise 2).
 | /review-code | ok | 6 min 25 s | — | — | — | passage 3, après reprise 2 |
 | /sonar | skipped | 53 s | 1 (49 s) | 6 (16 min 35 s) | 2 (48 s) | api-mail 1B/6T, analyse réutilisée : api-mail inchangé (ba23f1dd), dernière analyse du serveur sur cette révision, QG OK |
 | /lint-angular | ok | 1 min 04 s | — | — | — | — |
-| /lint-mobile | ok | 2 min 53 s | 1 (7.6 s) | 1 (35 s) | — | client-mobile 1B/1T |
+| /lint-mobile | ok | 40 s | 1 (7.6 s) | 1 (35 s) | — | client-mobile 1B/1T |
 | /e2e | failed | 35 min 44 s | — | — | — | e2e ×3 (31 min 58 s), régression : 3 rouges voie Angular (E2E-SETTINGS-007, E2E-WEDA-004, E2E-MAILBOX-007), parité verte |
-| **Total cycle** | | **1 h 00 min** | **9 (2 min 08 s)** | **27 (33 min 41 s)** | **2 (48 s)** | |
+| **Total cycle** | | **58 min 43 s** | **9 (2 min 08 s)** | **27 (33 min 41 s)** | **2 (48 s)** | |
 
-Autres commandes mesurées : lint ×2 (50 s), nuget-wait ×1 (27 s), restore ×1 (3.6 s)
+Autres commandes mesurées : lint ×3 (1 min 21 s), nuget-wait ×1 (27 s), restore ×1 (3.6 s)
