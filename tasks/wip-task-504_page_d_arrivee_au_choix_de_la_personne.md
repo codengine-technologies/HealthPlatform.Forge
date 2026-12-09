@@ -499,6 +499,25 @@ cette passe. Rejouée à 01:01, la passe est verte (1 429 / 1 429), puis l'analy
 
 `conventions/csharp.md` : rien à ajouter, aucune règle corrigée à la main.
 
+## Lint log
+
+ESLint sur les 17 fichiers source écrits par la task dans `Client/Angular/front` (16 de `libs/mss`, plus
+l'intercepteur d'erreurs de weda2), arbre non commité sur `cff2d4a2`, branche `feature/nova-mss-weda-integration`.
+Les specs et les gabarits HTML sont hors du périmètre d'ESLint sur ce dépôt. Lint ciblé par fichier, comme depuis
+task-367 : `nx affected --projects=tag:scope:mss` ne restreint pas le périmètre sur ce workspace, et l'arbre porte
+aussi les fichiers de task-494 de l'humain, que la forge ne corrige pas.
+
+| Iter | Errors before | Errors after | Δ | Warnings before | Warnings after | Build | Tests |
+|------|---------------|--------------|---|-----------------|----------------|-------|-------|
+| 0 (baseline) | 0 | 0 | 0 | 7 | 7 | non rejoué | non rejoué |
+
+- **Lint propre : 0 erreur, aucune correction.** Aucun fichier modifié par cette étape : le vert de `/develop`
+  (reprise 1) tient pour l'arbre (`green.py check` : vert), build et suites non rejoués.
+- Les 7 avertissements sont antérieurs à la task, sur des lignes qu'elle n'a pas écrites (`git diff -U0 HEAD`) :
+  `max-lines` sur `mss-api.service.ts` et `mss-settings.component.ts`, déjà au-delà de 500 lignes avant la task, et
+  5 `jsdoc/require-example` (4 dans `mss-api.service.ts`, 1 dans `mss-settings.component.ts`, `loadMailServer`).
+- `conventions/angular.md` : rien à ajouter, aucune règle corrigée à la main.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED (2026-12-09)
@@ -675,6 +694,7 @@ Les arbitrages A1 et A2 du passage 1 restent ouverts : ils vont dans la PR.
 | /develop | ok | 6 min 03 s | 5 (40 s) | 16 (13 min 51 s) | — | dtos-mss 1B/0T, api-mail 1B/9T, client-angular 2B/6T, client-mobile 1B/1T, reprise 1 |
 | /review-code | ok | 7 min 50 s | — | — | — | — |
 | /sonar | ok | 20 min 31 s | 1 (49 s) | 6 (16 min 35 s) | 2 (48 s) | api-mail 1B/6T, 1 analyse, aucune issue new code |
-| **Total cycle** | | **34 min 57 s** | **6 (1 min 30 s)** | **22 (30 min 27 s)** | **2 (48 s)** | |
+| /lint-angular | ok | 43 s | — | — | — | 0 erreur, aucune correction |
+| **Total cycle** | | **35 min 40 s** | **6 (1 min 30 s)** | **22 (30 min 27 s)** | **2 (48 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (27 s), restore ×1 (3.6 s)
