@@ -12506,3 +12506,5 @@
 {"ts":"2026-12-09T09:42:29+01:00","run_id":"-","type":"step_start","task":"task-504","step":"review"}
 {"ts":"2026-12-09T09:42:38+01:00","run_id":"-","type":"cmd","task":"task-504","step":"review","repo":"dtos-mss","kind":"build","label":"","cwd":"Dtos","cmd":"dotnet build HealthPlatform.Dtos.Mss.csproj","duration_ms":2598,"exit_code":0}
 {"ts":"2026-12-09T09:46:27+01:00","run_id":"-","type":"step","task":"task-504","step":"review","status":"ok","note":"validation finale : APPROVED, 3 PR ouvertes","iterations":null,"duration_ms":238620}
+{"ts":"2026-12-09T09:46:40+01:00","run_id":"-","type":"step_start","task":"task-504","step":"tech-writer"}
+{"ts":"2026-12-09T09:48:39+01:00","run_id":"-","type":"step","task":"task-504","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":118487}

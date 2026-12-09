@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques (ingénierie, backlog, dette)
 > **Vue produit** : [E024-messagerie-premium-traiter-deleguer-bouc.md](E024-messagerie-premium-traiter-deleguer-bouc.md)
-> **Dernière mise à jour** : 2026-12-08
+> **Dernière mise à jour** : 2026-12-09
 
 ---
 
@@ -643,6 +643,64 @@
   du dossier après la vue chat sur mobile (H7). Suggestions laissées : G1, G2 (mobile), S-A, S-B, S-C (weda2).
   `state.threadCounts` (weda2) n'est plus lu que par son spec : candidat au retrait. Stitch `mail-list` non mis à jour.
 
+### v0.12 — task-504 : réglages, la page d'arrivée au choix de la personne (api-mail, dtos-mss, client-mobile, weda2)
+
+- **État** : `done` — PRs en attente du merge humain (HAG).
+- **PRs** : dtos-mss [#80](https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/80), api-mail
+  [#392](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/392), client-mobile
+  [#144](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/144). client-angular en code-only, non
+  commité sur `feature/nova-mss-weda-integration` (33 fichiers, liste dans le task file). Les tests Angular
+  d'E2E-SETTINGS-007 et d'E2E-WEDA-004 sont à commiter sur TFS avant le merge de la PR api-mail (le catalogue les
+  exige).
+- **Contrat** : `HealthPlatform.Dtos.Mss` **654.0.0** — `UserSettingsDto.LandingPage` (`LandingPageType?`,
+  `Dashboard = 0`, `Mail = 1`), absent du JSON tant que rien n'est choisi ; le serveur ne pose aucune valeur par
+  défaut. `contract_impact.py` : api-mcp, client-mobile et client-angular « aucun impact » (ajout de champ). Aucune
+  route nouvelle, aucune migration : le réglage vit dans le JSON de la ligne `UserSettings` de la personne.
+- **api-mail** (`ba23f1dd`) : `SettingsController.SaveSettingsAsync` refuse une valeur hors énumération
+  (`ValidationException` → 400 `problem+json`), réglage précédent conservé ; `[Audited(SettingsChanged)]` inchangé.
+- **weda2** : `LandingPageService.resolve()` (choix de la personne dans la boîte ouverte, sinon `MSS_HOME_PAGE` ;
+  lecture marquée `MSS_SILENT_READ`, bornée à 3 s ; l'intention d'envoi de Weda l'emporte sur le tableau de bord) ;
+  `landingPageGuard` sur l'entrée `''` du module, après `mailboxGuard` ; les retours qui lisaient `MSS_HOME_PAGE`
+  passent par `resolve()` (sélecteur, rattachement, choix, gestion, accès suspendu), et l'écran « messagerie
+  indisponible » rend la main à l'entrée du module ; cartes `settings-landing-page`, `-dashboard`, `-mail`, `-check`
+  (groupe radio, flèches, Espace, Entrée) ; `error.interceptor` de weda2 muet sur une lecture silencieuse.
+- **client-mobile** (`d08020d6`) : `landingPageGuard` sur l'enfant `''` de la coquille à onglets (Messages si choisi,
+  Accueil sinon, repli à 3 s) ; `/home` → `/tabs` ; connexion e-CPS et retour Pro Santé Connect par `/tabs`
+  (`LANDING_ENTRY_URL`), adresse mémorisée prioritaire ; cartes « Accueil » et « Messages » ;
+  `UserSettingsService.updateLandingPage` part de l'objet lu du serveur. Après un changement de boîte : onglet
+  Messages, inchangé.
+- **Revue** : anticipée passage 1 CHANGES REQUESTED (B1 : l'écran « messagerie indisponible » de weda2 lisait le
+  réglage avant qu'une boîte soit ouverte ; R2 : négatif non prouvé dans E2E-SETTINGS-007 mobile) ; reprise 1 ;
+  passage 2 APPROVED ; `/e2e` rouge sur la voie Angular (3 tests : ancre `patient-widget` dépendante des données dans
+  E2E-SETTINGS-007 et E2E-WEDA-004, course avec la navigation de la bascule dans E2E-MAILBOX-007) ; reprise 2 lancée
+  par l'humain, tests seuls ; passage 3 APPROVED ; validation finale APPROVED, sans diff depuis l'approbation.
+- **Tests** :
+  - intégration `FolderOperationsEndToEndTests.LandingPage.cs` (2) : absente tant que rien n'est choisi, relue après
+    enregistrement, propre à chaque personne de la boîte, 5 traces `SettingsChanged` au nom de la personne réelle ;
+    valeur hors énumération refusée (2, -1, 99) ;
+  - rouges : « Attendu 400, reçu 200 » avant le correctif ; mutations M1 (champ annulé avant l'écriture), M2 (défaut
+    posé à la lecture), M3 (`[Audited]` → `[TraceExempt]`) ;
+  - weda2 : `landing-page.service.spec`, `landing-page.guard.spec`, `mss-settings.landing-page.spec`, un
+    `*.landing-page.spec` par écran de retour ; mutations W1 à W6f, S1 à S8, MS1 à MS4 ; mobile :
+    `landing-page.guard.spec` (garde seule puis routage réel), `authentication.page.spec` ; mutations G1 à G6, L1 à
+    L3, U1, P1 à P6 ;
+  - suites : api-mail 388 + 4 458 + 756 + 1 436 + 1 429 (17 ignorés) ; mobile 2 323 ; mss-lib 2 545 ; weda2 2 686 ;
+  - e2e : **E2E-SETTINGS-007** v1 (mobile et angular), **E2E-WEDA-004** v1 (angular) ; mutations servies E1 à E3
+    (Angular), ME1 à ME6 (mobile) ; voies mobile 91/91 (réutilisée, même empreinte), angular 115/115, 0 flaky,
+    1 quarantaine (E2E-COMPOSE-002, 61 jours, à lever), parité verte.
+- **Sonar** : QG OK, new coverage 96,1 %, 0 bug / vulnérabilité / smell, aucune issue à corriger. Analyse réutilisée au
+  second passage de la chaîne (même révision `ba23f1dd` sur le serveur).
+- **Prévention** : `conventions/angular.md` `reglage-de-boite-lu-boite-ouverte` (nouveau) ; `conventions/e2e.md`
+  `banniere-d-erreur-en-attente`, `attente-de-reponse-qui-masque-l-assertion`, `scenario-neuf-vu-vert-seul`
+  (nouveaux), `ancre-conditionnelle`, `accueil-selon-l-hote`, `precondition-du-negatif`, `mutation-non-servie`
+  (récidives).
+- **Ouvert (arbitrages A1 à A4, portés dans les PR)** : dans Weda avec « Tableau de bord » choisi, l'entrée attend la
+  réponse de l'hôte sur l'intention d'envoi, sans écran (A1), jusqu'à 120 s si l'hôte ne répond pas (A4) ; mobile,
+  l'écran de choix de boîte à la connexion ouvre toujours Messages (A2) ; weda2, un clic fait pendant la lecture du
+  réglage après une bascule de boîte est écrasé par la navigation (A3). Suggestions laissées : S2, S3, S5
+  (`--ds-color-brand` défini nulle part), S6, S8 à S15 (dont E2E-DASH-001 dépendant des non lus du jeu de données).
+  Stitch `settings` : les deux cartes restent à ajouter.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -709,17 +767,22 @@
 | `api-mail` `MailRepository.GetThreadFolderViewsAsync`, `ThreadFolderView`, `OnlineMailDataProvider.ApplyThreadFlags` | non-lu du fil par dossier, sur les deux chemins | task-494 |
 | weda2 `mail-header` (indicateur), `mail-state.service.ts` (`markListedRead`, relecture par dossier), `core/utils/mail-key.util.ts` (`threadRootOf`, `belongsToThread`) | indicateur, gras et relecture web | task-494 |
 | client-mobile `mail-list` (indicateur), `mail-state.service.ts` (`applyLiveEnrichment`, `beginThreadReread`), `mail-handling.service.ts` (attentes d'écho) | indicateur, gras et relecture mobile | task-494 |
+| `dtos-mss/UserSettingsDto.cs` (`LandingPage`, `LandingPageType`) | contrat : la page d'arrivée de la personne | task-504 |
+| `api-mail/src/Api/Controllers/V1/SettingsController.cs` (`SaveSettingsAsync`) | refus d'une page d'arrivée hors énumération | task-504 |
+| weda2 `core/services/landing-page.service.ts`, `core/guards/landing-page.guard.ts`, `core/tokens/mss-silent-read.token.ts`, `core/utils/module-url.util.ts` | résolution de la page d'arrivée, garde d'entrée, lecture silencieuse | task-504 |
+| weda2 `features/settings/mss-settings.component.*` (cartes « Page d'arrivée ») | choix de la page d'arrivée web | task-504 |
+| client-mobile `core/auth/landing-page.guard.ts`, `tabs-routing.module.ts`, `settings/settings.page.*`, `user-settings.service.ts` (`updateLandingPage`) | garde d'entrée, cartes et enregistrement mobile | task-504 |
 
 ---
 
-## Annexe B — Inventaire fonctionnel daté (2026-12-08)
+## Annexe B — Inventaire fonctionnel daté (2026-12-09)
 
-- Tasks de l'EPIC : 15 — 10 `archived` (453, 454, 456, 457, 459, 466, 486, 487, 492, 493), 1 `done` (494), 2 `todo`
-  (458, 488), 2 annulées (465, 462).
-- Scénarios e2e de l'EPIC au catalogue : 18 (E2E-BIO-004, E2E-BIO-007, E2E-DETAIL-006, E2E-TAG-001, E2E-TAG-002,
+- Tasks de l'EPIC : 16 — 11 `archived` (453, 454, 456, 457, 459, 466, 486, 487, 492, 493, 494), 1 `done` (504),
+  2 `todo` (458, 488), 2 annulées (465, 462).
+- Scénarios e2e de l'EPIC au catalogue : 20 (E2E-BIO-004, E2E-BIO-007, E2E-DETAIL-006, E2E-TAG-001, E2E-TAG-002,
   E2E-TAG-003, E2E-TRIAGE-001 v2, E2E-TRIAGE-002, E2E-TRIAGE-006, E2E-TRIAGE-007, E2E-TRIAGE-008, E2E-SHARED-003,
-  E2E-ASSIGN-001 v2, E2E-ASSIGN-002, E2E-ASSIGN-003, E2E-CONV-001, E2E-CONV-002, E2E-CONV-004). task-494 a aussi
-  versionné deux scénarios d'autres EPIC : E2E-MAIL-006 v2 et E2E-RING-005 v2.
+  E2E-ASSIGN-001 v2, E2E-ASSIGN-002, E2E-ASSIGN-003, E2E-CONV-001, E2E-CONV-002, E2E-CONV-004, E2E-SETTINGS-007,
+  E2E-WEDA-004). task-494 a aussi versionné deux scénarios d'autres EPIC : E2E-MAIL-006 v2 et E2E-RING-005 v2.
 
 ---
 
@@ -739,4 +802,5 @@
 | task-487 | Conversation en chat : fil en bulles, découpage sûr de la citation, état d'envoi par les accusés reçus (jamais des bulles), réponse en une ligne composée par le serveur et adressée à tous les participants, lecture tracée au nom de la personne réelle | `archived` (PRs #71, #375, #130) |
 | task-492 | Puces « À traiter » et « Pour moi » à compteur, masquées à zéro sauf active, repli sur « Tous » ; entrée « Pour moi » retirée du menu de weda2 | `archived` (PRs #379, #133) |
 | task-493 | « Traité » sur un message d'un fil traite aussi ses précédents à traiter (jamais un plus récent, ni un message attribué à un autre, ni une biologie à acquitter), « Annuler » de tout le fil, trace par message « avec le fil », « Traité » sur une sélection avec fil | `archived` (PRs #73, #380, #134) |
-| task-494 | Liste en conversation plus sobre : un fil sur une ligne, indicateur discret du nombre de messages, plus de dépliage ; la ligne dit qu'un message du fil est non lu dans le dossier (`MailDto.HasUnreadInThread`), calculé par le serveur sur les deux chemins | `done` (PRs #79, #391, #143) |
+| task-494 | Liste en conversation plus sobre : un fil sur une ligne, indicateur discret du nombre de messages, plus de dépliage ; la ligne dit qu'un message du fil est non lu dans le dossier (`MailDto.HasUnreadInThread`), calculé par le serveur sur les deux chemins | `archived` (PRs #79, #391, #143) |
+| task-504 | Page d'arrivée au choix de la personne : tableau de bord ou messagerie, par deux cartes illustrées dans les réglages des deux clients ; choix retenu par personne dans la boîte ouverte (`UserSettingsDto.LandingPage`), sans valeur par défaut côté serveur ; appliqué à l'entrée sur weda2 (autonome et dans Weda) et sur le mobile | `done` (PRs #80, #392, #144) |

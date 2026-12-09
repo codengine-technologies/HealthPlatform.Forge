@@ -1119,6 +1119,7 @@ catalogue.
 | /lint-mobile | ok | 40 s | 1 (7.6 s) | 1 (35 s) | — | client-mobile 1B/1T |
 | /e2e | ok | 17 min 42 s | — | — | — | e2e ×6 (48 min 57 s), mobile réutilisée, angular jouée : 115 verts, parité verte |
 | /review | ok | 3 min 58 s | 1 (2.5 s) | — | — | dtos-mss 1B/0T, validation finale : APPROVED, 3 PR ouvertes |
-| **Total cycle** | | **44 min 40 s** | **10 (2 min 10 s)** | **27 (33 min 41 s)** | **2 (48 s)** | |
+| /tech-writer | ok | 1 min 58 s | — | — | — | — |
+| **Total cycle** | | **46 min 38 s** | **10 (2 min 10 s)** | **27 (33 min 41 s)** | **2 (48 s)** | |
 
 Autres commandes mesurées : lint ×3 (1 min 21 s), nuget-wait ×1 (27 s), restore ×1 (3.6 s)
