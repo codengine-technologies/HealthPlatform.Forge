@@ -865,32 +865,19 @@ sur `cff2d4a2` (vert marqué par `/develop`, reprise 2).
 
 | Voie | Déclencheur | Résultat | Tests | Durée |
 |---|---|---|---|---|
-| mobile | api-mail, dtos-mss et client-mobile touchés | ✅ verte (jouée) | 91 verts, 0 flaky, 0 rouge, 0 quarantaine | 14 min 04 s |
-| angular | api-mail, dtos-mss et client-angular touchés | ❌ **rouge** (jouée) | 112 verts, 0 flaky, **3 rouges**, 1 quarantaine (verte) | 17 min 54 s |
+| mobile | api-mail, dtos-mss et client-mobile touchés ; inchangés depuis le passage vert | ♻️ réutilisée (verte task-504, 2026-12-09 01:28) | 91 verts, 0 flaky, 0 rouge, 0 quarantaine | 0 s (14 min 04 s au passage joué) |
+| angular | api-mail, dtos-mss et client-angular touchés | ✅ verte (jouée) | 115 verts, 0 flaky, 0 rouge, 1 quarantaine (verte) | 16 min 59 s |
 
-- Code joué : api-mail `ba23f1dd`, client-mobile `d08020d6`, client-angular arbre non commité sur `cff2d4a2` (empreinte `980ede23`).
+- Code joué : api-mail `ba23f1dd`, client-mobile `d08020d6`, client-angular arbre non commité sur `cff2d4a2` (après la reprise 2).
 - Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (`feat/task-504-page-d-arrivee-au-choix-de-la-personne`).
 - Quarantaines : E2E-COMPOSE-002 [angular] — verte à ce run — task-350 (voir l'alerte en tête).
 - Divergences ouvertes : 9, toutes côté mobile (E2E-SEARCH-001, 004 à 010, 012 — tasks de résorption task-450 et task-451, non commencées).
 - Parcours touchés sans spec e2e modifié : aucun (les deux clients modifient leurs specs).
 - Durées : dans la norme (médiane des 10 derniers runs : mobile 15 min 07 s, angular 17 min 16 s).
-- Démontage : complet (ports 5052, 4200, 8100, 47399, 3993, 3465, 3143 libres ; aucun conteneur e2e créé par ce run ne reste — les quatre conteneurs `e2e-*` arrêtés depuis 3 jours et 7 semaines sont antérieurs).
+- Démontage : complet (ports 5052, 4200, 8100, 47399, 3993, 3465, 3143 libres ; aucun conteneur e2e créé par ce run ne reste — les quatre conteneurs `e2e-*` arrêtés depuis 3 jours et 8 semaines sont antérieurs).
+- **Premier passage (2026-12-09 01:46), rouge** : voie Angular 112 verts, 3 rouges aux deux essais — E2E-SETTINGS-007 et E2E-WEDA-004 (ancre `patient-widget` dépendante des données de la boîte), E2E-MAILBOX-007 (course avec la navigation de la bascule de boîte). Chaîne arrêtée (`questions/task-504.md`, résolue), tests corrigés par la reprise 2, approuvée au passage 3 de la revue. Les trois parcours sont verts au premier essai à ce passage.
 
-**Les trois rouges, tous sur la voie Angular, rouges aux deux essais** (diagnostic détaillé : `questions/task-504.md`) :
-
-| Scénario | Échec | Cause établie |
-|---|---|---|
-| E2E-SETTINGS-007 (test neuf de la task) | « le tableau de bord est rendu » : `patient-widget` introuvable | **Défaut du test.** Le tableau de bord est bien affiché (URL et copie d'écran). Le marqueur choisi n'existe que s'il reste des patients avec mails non lus ; en suite complète, les parcours précédents ont tout lu, et le widget affiche son état vide. Récidive de la consigne `ancre-conditionnelle`. |
-| E2E-WEDA-004 (test neuf de la task) | même assertion, dans le cadre embarqué | Même défaut. |
-| E2E-MAILBOX-007 (test existant, task-417) | clic sur le dossier INBOX : introuvable, l'écran est le tableau de bord de la seconde boîte | **Course née de la task.** Le sélecteur de boîte lit désormais le réglage de la personne (appel HTTP, 3 s au plus) avant de naviguer vers la page d'arrivée. Le test navigue vers la liste aussitôt après le clic ; la navigation du sélecteur arrive après et ramène au tableau de bord. |
-
-**E2E : ROUGE** — 3 motif(s) de blocage.
-
-**Bloquant** (3) :
-
-- [angular] rouge : « messagerie — après un changement de boîte, l’onglet Patients ne montre plus rien de la précédente » (E2E-MAILBOX-007)
-- [angular] rouge : « paramètres — la page d'arrivée choisie ouvre la messagerie à l'entrée suivante, puis le tableau de bord au retour » (E2E-SETTINGS-007)
-- [angular] rouge : « weda — embarqué, la messagerie s'ouvre sur la page d'arrivée choisie par le praticien » (E2E-WEDA-004)
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
 
 **En quarantaine (posée par l'humain, non bloquant)** (1) :
 
@@ -988,7 +975,7 @@ sur `cff2d4a2` (vert marqué par `/develop`, reprise 2).
 | E2E-SESSION-003 | 2 | headless | La session fermée par Weda fait quitter weda2 | ✅ | — |
 | E2E-SESSION-004 | 1 | headless | Sur un appareil partagé, la personne suivante n'arrive jamais dans la boîte de la précédente | ✅ | ✅ |
 | E2E-AI-002 | 1 | headless | Un délégataire interroge l'assistant dans la boîte qu'il a ouverte | ✅ | ✅ |
-| E2E-MAILBOX-007 | 1 | headless | Après un changement de boîte, l'onglet Patients ne montre plus rien de la précédente | ❌ | ✅ |
+| E2E-MAILBOX-007 | 1 | headless | Après un changement de boîte, l'onglet Patients ne montre plus rien de la précédente | ✅ | ✅ |
 | E2E-ERROR-001 | 1 | headless | Une erreur affiche un code et une référence à transmettre au support | ✅ | ✅ |
 | E2E-TAG-001 | 1 | headless | Choisir un tag de la boîte dans la liste, créer un tag de plusieurs mots | ✅ | ✅ |
 | E2E-TAG-002 | 2 | headless | Les tags système classent la Boîte de réception : Biologie, Patient, Pour info | ✅ | ✅ |
@@ -1015,8 +1002,8 @@ sur `cff2d4a2` (vert marqué par `/develop`, reprise 2).
 | E2E-RING-006 | 1 | headless | « Traité » ferme l'anneau de la ligne, même fait sur la copie d'Envoyés ou depuis « Vue email » | ✅ | ✅ |
 | E2E-SETTINGS-005 | 1 | headless | Choisir « Icône classique » pour la liste, le retrouver après rechargement, revenir à l'anneau | ✅ | ✅ |
 | E2E-SETTINGS-006 | 1 | headless | La légende des anneaux cite les seuils de la boîte ; masquer l'ancienneté est retenu pour la personne | ✅ | ✅ |
-| E2E-SETTINGS-007 | 1 | headless | Choisir la page d'arrivée, la retrouver à l'entrée suivante, revenir au tableau de bord | ❌ | ✅ |
-| E2E-WEDA-004 | 1 | headless | Dans Weda, la messagerie s'ouvre sur la page d'arrivée choisie par le praticien | ❌ | — |
+| E2E-SETTINGS-007 | 1 | headless | Choisir la page d'arrivée, la retrouver à l'entrée suivante, revenir au tableau de bord | ✅ | ✅ |
+| E2E-WEDA-004 | 1 | headless | Dans Weda, la messagerie s'ouvre sur la page d'arrivée choisie par le praticien | ✅ | — |
 
 **Divergences temporaires ouvertes** (9) :
 
@@ -1044,7 +1031,7 @@ sur `cff2d4a2` (vert marqué par `/develop`, reprise 2).
 | /sonar | skipped | 53 s | 1 (49 s) | 6 (16 min 35 s) | 2 (48 s) | api-mail 1B/6T, analyse réutilisée : api-mail inchangé (ba23f1dd), dernière analyse du serveur sur cette révision, QG OK |
 | /lint-angular | ok | 1 min 04 s | — | — | — | — |
 | /lint-mobile | ok | 40 s | 1 (7.6 s) | 1 (35 s) | — | client-mobile 1B/1T |
-| /e2e | failed | 35 min 44 s | — | — | — | e2e ×3 (31 min 58 s), régression : 3 rouges voie Angular (E2E-SETTINGS-007, E2E-WEDA-004, E2E-MAILBOX-007), parité verte |
-| **Total cycle** | | **58 min 43 s** | **9 (2 min 08 s)** | **27 (33 min 41 s)** | **2 (48 s)** | |
+| /e2e | ok | 17 min 42 s | — | — | — | e2e ×6 (48 min 57 s), mobile réutilisée, angular jouée : 115 verts, parité verte |
+| **Total cycle** | | **40 min 41 s** | **9 (2 min 08 s)** | **27 (33 min 41 s)** | **2 (48 s)** | |
 
 Autres commandes mesurées : lint ×3 (1 min 21 s), nuget-wait ×1 (27 s), restore ×1 (3.6 s)
