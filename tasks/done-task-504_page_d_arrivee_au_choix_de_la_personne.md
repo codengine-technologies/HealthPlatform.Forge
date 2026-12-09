@@ -859,6 +859,44 @@ avec Grep).
 **approved at** : api-mail `ba23f1dd`, dtos-mss `cabda1a6`, client-mobile `d08020d6`, client-angular arbre non commité
 sur `cff2d4a2` (vert marqué par `/develop`, reprise 2).
 
+### Validation finale — APPROVED
+
+Jouée le 2026-12-09, après `/sonar`, `/lint-angular`, `/lint-mobile` et `/e2e` (second passage, vert).
+
+| Contrôle | Résultat |
+|---|---|
+| Build + tests api-mail | vert de `/develop` réutilisé (`ba23f1dd`, marqueur vérifié) ; suite complète rejouée sous couverture par `/sonar` sur le même commit |
+| Build + tests client-mobile | vert de `/lint-mobile` réutilisé (`d08020d6`) : build de production vert, Karma 2 323 sur 2 323 |
+| Build + tests client-angular | vert de `/develop` (reprise 2) réutilisé (`cff2d4a2` + arbre de travail, empreinte inchangée) : `nx test mss-lib` 2 545, `nx test weda2` 2 686, `nx build weda2` vert |
+| Build dtos-mss | rejoué par `/review` (aucun marqueur) : 0 erreur, 0 avertissement. Vert marqué (`cabda1a6`) |
+| Règle 1b (4a) | inchangée depuis le passage 1 : deux tests de bout en bout lisent le champ dans la réponse réelle, vus rouges (avant correctif et trois mutations) |
+| Verrou e2e (4b) | `## E2E log` présent, **E2E : vert** : voie mobile réutilisée (91 verts, même empreinte), voie Angular jouée sur le code approuvé (115 verts) |
+| Contrat (4c) | `contract_impact.py check`, sortie 0 : `api-mcp : aucun impact`, `client-mobile : aucun impact`, `client-angular : aucun impact` |
+| Diff depuis l'approbation | vide : `/sonar` a réutilisé son analyse, les deux lints n'ont modifié aucun fichier, les trois HEAD et l'arbre weda2 sont ceux du passage 3 |
+| Synchronisation avec `develop` | rien à fusionner : les trois branches contiennent `origin/develop` |
+
+- Serena : non utilisé à ce passage (aucun diff à relire depuis l'approbation).
+
+**Definition of Done**
+
+| Ligne | État |
+|---|---|
+| Build et tests des quatre dépôts | ✓ |
+| dtos-mss : champ ajouté, absent tant que rien n'est choisi ; paquet publié, api-mail monté ; miroirs TypeScript | ✓ 654.0.0 ; `landingPage` dans les modèles des deux clients |
+| Test d'intégration de bout en bout de `POST api/v1/Settings` puis `GET …/getsettings`, vu rouge | ✓ `FolderOperationsEndToEndTests.LandingPage.cs` (2 tests, les cinq cas de la DOD) |
+| weda2 : cartes dans « Organisation », règles 2 à 7, tests unitaires | ✓ vus rouges par mutation (W1 à W6f, S1 à S8, MS1 à MS4) |
+| Mobile : cartes dans « Organisation », règles 2 à 7, tests unitaires | ✓ vus rouges par mutation (G1 à G6, L1 à L3, U1, P1 à P6) |
+| E2E-SETTINGS-007 v1 au catalogue et dans les deux clients | ✓ vert sur les deux voies |
+| E2E-WEDA-004 v1 (angular requis, mobile non applicable) | ✓ vert |
+| E2E-WEDA-001, E2E-WEDA-003 et E2E-DASH-001 verts sans changement de version | ✓ verts dans la voie Angular, versions inchangées |
+| client-angular : fichiers listés pour le commit TFS, avec la raison de chacun | ✓ `## Develop log`, repris dans `## PRs` |
+| Libellés en français, `data-testid` sur le champ et sur chaque carte | ✓ `settings-landing-page`, `-dashboard`, `-mail` dans les deux clients |
+| Aucune donnée de santé en clair dans les logs | ✓ le code ajouté n'écrit aucun journal |
+| Référence Stitch (best-effort) | écran `settings` réutilisé ; les deux cartes restent à ajouter par l'humain |
+
+**Verdict : APPROVED.** Les arbitrages A1 à A4 sont portés en tête de la revue de code de chaque PR, avec la
+recommandation de la forge.
+
 ## E2E log
 
 > ⚠️ **Quarantaine de plus de 14 jours** : E2E-COMPOSE-002 (angular, `live-ai.e2e.ts`), posée le 2026-10-09 (61 jours), task de correction task-350 **archivée**. Un test en quarantaine ne protège rien : sa correction, ou la levée de la quarantaine, est due.
@@ -1019,6 +1057,54 @@ sur `cff2d4a2` (vert marqué par `/develop`, reprise 2).
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
+## PRs
+
+US complète (règle 11) : les trois PR et le commit TFS de weda2 se testent et se mergent ensemble, dans cet ordre.
+
+| Ordre | Dépôt | PR | Label |
+|---|---|---|---|
+| 1 | dtos-mss | https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/80 | `awaiting-human-merge` |
+| 2 | api-mail | https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/392 | `awaiting-human-merge` |
+| 3 | client-mobile | https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/144 | `awaiting-human-merge` |
+
+**client-angular** : code-only — l'humain gère le commit, le push TFS et l'ouverture de la PR. Branche
+`feature/nova-mss-weda-integration`, `cff2d4a2`. L'arbre porte aussi le travail en cours de l'humain (70 chemins
+modifiés ou nouveaux, dont ceux de task-494 et de task-503) ; les 33 fichiers de la forge pour task-504, tous sous
+`Client/Angular/front/`, sont :
+
+- `e2e/mss-e2e/specs/functional.e2e.ts` (**partagé avec le travail de l'humain** : pour task-504, le bloc final
+  « task-504 » avec E2E-SETTINGS-007 et E2E-WEDA-004, et l'attente ajoutée à E2E-MAILBOX-007)
+- `apps/weda2/src/app/core/interceptors/error.interceptor.ts`, `.spec.ts`
+- `libs/mss/src/index.ts`
+- `libs/mss/src/core/index.ts`
+- `libs/mss/src/core/models/user-settings.model.ts`
+- `libs/mss/src/core/services/mss-api.service.ts` (**partagé avec le travail de l'humain** : pour task-504,
+  `getUserSettings(context?)`)
+- `libs/mss/src/core/services/landing-page.service.ts`, `.spec.ts` (**nouveaux**, non suivis)
+- `libs/mss/src/core/guards/landing-page.guard.ts`, `.spec.ts` (**nouveaux**, non suivis)
+- `libs/mss/src/core/guards/mailbox.guard.ts`
+- `libs/mss/src/core/tokens/mss-silent-read.token.ts` (**nouveau**, non suivi)
+- `libs/mss/src/core/utils/module-url.util.ts` (**nouveau**, non suivi)
+- `libs/mss/src/ui/mailbox-switcher/mailbox-switcher.component.ts`, `.spec.ts`
+- `libs/mss/src/features/mailbox-onboarding/mss-mailbox-onboarding.component.ts`,
+  `mss-mailbox-onboarding.landing-page.spec.ts` (**nouveau**, non suivi)
+- `libs/mss/src/features/mailbox-select/mss-mailbox-select.component.ts`,
+  `mss-mailbox-select.landing-page.spec.ts` (**nouveau**, non suivi)
+- `libs/mss/src/features/mailbox-management/mss-mailbox-management.component.ts`, `.spec.ts`,
+  `mss-mailbox-management.landing-page.spec.ts` (**nouveau**, non suivi)
+- `libs/mss/src/features/mailbox-unavailable/mss-mailbox-unavailable.component.ts`, `.spec.ts`
+- `libs/mss/src/features/mailbox-access-suspended/mss-mailbox-access-suspended.component.ts`, `.spec.ts`
+- `libs/mss/src/features/settings/mss-settings.component.ts`, `.html`, `.scss`,
+  `mss-settings.landing-page.spec.ts` (**nouveau**, non suivi)
+- `libs/mss/src/features/mail/services/mail-state.service.tag-view.spec.ts`,
+  `mail-state.service.handling.spec.ts`
+
+La raison de chaque fichier est au `## Develop log` (« client-angular — fichiers à commiter sur TFS »).
+
+**Avant de merger la PR api-mail** : commiter sur TFS les tests Angular d'E2E-SETTINGS-007 et d'E2E-WEDA-004. Le
+catalogue de la PR api-mail les exige côté Angular ; sans eux, la voie Angular d'un autre poste décroche du
+catalogue.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-504 --sync` — ne pas éditer à la main)*
@@ -1032,6 +1118,7 @@ sur `cff2d4a2` (vert marqué par `/develop`, reprise 2).
 | /lint-angular | ok | 1 min 04 s | — | — | — | — |
 | /lint-mobile | ok | 40 s | 1 (7.6 s) | 1 (35 s) | — | client-mobile 1B/1T |
 | /e2e | ok | 17 min 42 s | — | — | — | e2e ×6 (48 min 57 s), mobile réutilisée, angular jouée : 115 verts, parité verte |
-| **Total cycle** | | **40 min 41 s** | **9 (2 min 08 s)** | **27 (33 min 41 s)** | **2 (48 s)** | |
+| /review | ok | 3 min 58 s | 1 (2.5 s) | — | — | dtos-mss 1B/0T, validation finale : APPROVED, 3 PR ouvertes |
+| **Total cycle** | | **44 min 40 s** | **10 (2 min 10 s)** | **27 (33 min 41 s)** | **2 (48 s)** | |
 
 Autres commandes mesurées : lint ×3 (1 min 21 s), nuget-wait ×1 (27 s), restore ×1 (3.6 s)
