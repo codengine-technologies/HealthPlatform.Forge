@@ -2,6 +2,7 @@
 
 **Repos**: api-mcp
 **Couloir**: forge-1
+**Reprises**: 1
 **Dependencies**: aucune
 **Epic**: E026
 **Single frontend**: true
@@ -75,60 +76,60 @@ chacune, en parallèle.
 
 Livrables de structure, vérifiés par la revue :
 
-- [ ] Enregistrement des outils par `WithToolsFromAssembly()` : ajouter une classe `[McpServerToolType]` suffit.
-- [ ] `ToolRunner` partagé, sorti de `MailTools` : grant, sérialisation, `StructuredContent`, mapping d'erreurs. Il
+- [x] Enregistrement des outils par `WithToolsFromAssembly()` : ajouter une classe `[McpServerToolType]` suffit.
+- [x] `ToolRunner` partagé, sorti de `MailTools` : grant, sérialisation, `StructuredContent`, mapping d'erreurs. Il
       est utilisé par les 5 outils existants.
-- [ ] Types communs des outils d'écriture dans `Tools/Views/` :
+- [x] Types communs des outils d'écriture dans `Tools/Views/` :
   - `WriteResult` (`done`, `failed` [uid + raison], `undo` [outil + arguments]) ;
   - la garde `MessageBatch` : 1 à 50 uids, un seul dossier, sinon `too_many_messages`.
-- [ ] Routes, liste blanche et records d'api-mail de **tout** le catalogue (C6) dans `ApiMailRoutes.cs` et
+- [x] Routes, liste blanche et records d'api-mail de **tout** le catalogue (C6) dans `ApiMailRoutes.cs` et
       `ApiMailContracts.cs`, avec des méthodes génériques d'`ApiMailClient` (`PostAsync`, `PutAsync`, `DeleteAsync`
       typés). Les tasks suivantes n'ont pas à toucher ces fichiers.
-- [ ] Tests :
+- [x] Tests :
   - `ApiMailStub` devient `partial` : chaque task ajoute ses stubs dans `Infrastructure/Stubs.{Thème}.cs` ;
   - le test « exactement 5 outils, tous en lecture seule » est **remplacé** par un test d'invariant : tout outil
     déclare `Title`, `ReadOnly`, `Destructive`, `Idempotent` et `OpenWorld`, et tout outil `ReadOnly = false` est
     refusé sans `mail.write` ;
   - `UnitTests.cs` n'est plus étendu : nouveaux tests unitaires dans des fichiers par thème.
-- [ ] `README.md` d'api-mcp : le catalogue complet du § 4 de l'analyse, chaque outil marqué « livré » ou « à venir
+- [x] `README.md` d'api-mcp : le catalogue complet du § 4 de l'analyse, chaque outil marqué « livré » ou « à venir
       (task-NNN) », les quatre conditions d'accès, et la configuration.
 
 ## Definition of Done
 
-- [ ] Build `HealthPlatform.Api.Mcp.sln` : 0 erreur ; tests : 0 échec
-- [ ] Test d'intégration de bout en bout (pile MCP HTTP réelle, api-mail et proxy simulés) : **chaque** requête
+- [x] Build `HealthPlatform.Api.Mcp.sln` : 0 erreur ; tests : 0 échec
+- [x] Test d'intégration de bout en bout (pile MCP HTTP réelle, api-mail et proxy simulés) : **chaque** requête
       d'outil vers api-mail porte `X-Assistant-Channel-Key`, et non plus la seule route de contenu ; sans clé
       configurée, `list_folders` rend `access_disabled` et api-mail simulé ne reçoit rien. Vu rouge (règle 1b) *(règle 1)*
-- [ ] Test d'intégration : api-mail simulé rend `enabled: false` → `tools/list` est vide et `list_folders` rend
+- [x] Test d'intégration : api-mail simulé rend `enabled: false` → `tools/list` est vide et `list_folders` rend
       `access_disabled` ; la connexion e-CPS aboutie se termine sur la page « pas ouvert », **sans** code
       d'autorisation, et la session est révoquée, jetons chiffrés vides. Vu rouge *(règle 3)*
-- [ ] Test d'intégration : niveau `none` sur la boîte A et `read` sur la boîte B → `list_folders(A)` rend
+- [x] Test d'intégration : niveau `none` sur la boîte A et `read` sur la boîte B → `list_folders(A)` rend
       `access_not_granted`, `list_folders(B)` réussit. Vu rouge *(règle 4)*
-- [ ] Test d'intégration avec un outil d'écriture **de test** (une classe `ReadOnly = false` enregistrée par le
+- [x] Test d'intégration avec un outil d'écriture **de test** (une classe `ReadOnly = false` enregistrée par le
       fixture) :
   - `mail.read` seul → l'outil est absent de `tools/list`, et son appel rend `write_not_granted` ;
   - `mail.write` + `read` → `write_not_granted`, api-mail simulé ne reçoit rien ;
   - `mail.write` + `readWrite` → l'appel passe.
 
   Vu rouge *(règle 5)*
-- [ ] Test d'intégration : le niveau d'une même (session, boîte) n'est lu qu'une fois en deux appels rapprochés,
+- [x] Test d'intégration : le niveau d'une même (session, boîte) n'est lu qu'une fois en deux appels rapprochés,
       puis relu passé une minute (`TimeProvider`) ; api-mail injoignable → « indisponible », jamais d'appel passé.
       Vu rouge *(règle 2)*
-- [ ] Test d'intégration de `POST /connect/token` : `mail.write` accordé seulement si demandé ; publié dans
+- [x] Test d'intégration de `POST /connect/token` : `mail.write` accordé seulement si demandé ; publié dans
       `scopes_supported`. Vu rouge *(règle 6)*
-- [ ] Test d'intégration de `list_mailboxes` : `assistantAccess` lu dans la sortie structurée pour deux boîtes de
+- [x] Test d'intégration de `list_mailboxes` : `assistantAccess` lu dans la sortie structurée pour deux boîtes de
       niveaux différents. Vu rouge *(règle 7)*
-- [ ] Test d'intégration de `initialize` : `instructions` contient la règle de confirmation et la règle des `uid`
+- [x] Test d'intégration de `initialize` : `instructions` contient la règle de confirmation et la règle des `uid`
       *(règle 8)*
-- [ ] Tests unitaires de la liste blanche : chaque route du catalogue passe ; vider la Corbeille,
+- [x] Tests unitaires de la liste blanche : chaque route du catalogue passe ; vider la Corbeille,
       `DELETE folders/{f}`, `PUT folders/{f}/rename`, `POST Mail/sendmail` et `GET Mail/conversation/{id}` sont
       refusés *(règle 9)*
-- [ ] Tests unitaires de `ToolErrors` : chaque ligne de C5 *(règle 10)*
-- [ ] Les tests existants des 5 outils restent verts sans changement d'assertion métier *(règle 11)*
-- [ ] Socle de parallélisme : chaque case de la section ci-dessus est cochée
-- [ ] `contract_impact.py check` : sortie 0 ou 1 expliquée. Le record du niveau d'accès (C2) est déclaré dans les
+- [x] Tests unitaires de `ToolErrors` : chaque ligne de C5 *(règle 10)*
+- [x] Les tests existants des 5 outils restent verts sans changement d'assertion métier *(règle 11)*
+- [x] Socle de parallélisme : chaque case de la section ci-dessus est cochée
+- [x] `contract_impact.py check` : sortie 0 ou 1 expliquée. Le record du niveau d'accès (C2) est déclaré dans les
       tables de l'outil, ou marqué hors DTO, et le Develop log le dit
-- [ ] Aucune donnée de santé ni RPPS en clair dans les journaux ajoutés (refus de garde journalisés avec
+- [x] Aucune donnée de santé ni RPPS en clair dans les journaux ajoutés (refus de garde journalisés avec
       l'identifiant de session, l'outil et le code)
 
 ## Manual Test Plan
@@ -184,6 +185,68 @@ sa branche** dans api-mail (garde, flag, réglage), et un RPPS de test e-CPS.
 - `ServiceRegistration.cs` : task-509 y ajoutera `WithPromptsFromAssembly()`. Laisser l'appel `AddMcpServer`
   chaîné sur plusieurs lignes, une méthode par ligne, pour que ce conflit reste d'une ligne.
 
+## Develop log
+
+**Repo** : `api-mcp`, branche `feat/task-507-mcp-socle-ecriture-catalogue-garde-d`, deux commits (`623de03`, `1f21288`). Build : 0 erreur, 0 avertissement. Suite : **362 / 362** verts (avant : 284 ; +78 tests).
+
+**Serena : indisponible (serveurs MCP non chargés dans la session), repli git grep.**
+
+### Ce qui a été fait
+- **C1** `ApiMailClient.SendOnceAsync` pose `X-Assistant-Channel-Key` sur **toutes** les requêtes ; sans clé configurée, `ToolRefusalException(access_disabled)` avant tout envoi (second rempart, la garde répond d'abord).
+- **C2** `Access/AssistantAccess.cs` : `AssistantAccessGate` (lit `GET api/v1/assistant/access`, avec `Client-Email` si une boîte est visée) et `AssistantAccessCache` (singleton, 60 s sur le `TimeProvider` injecté, un échec n'y entre jamais). `AssistantGuard.Refusal` est la table de décision, seule et testée seule.
+- **Garde centrale** `Access/AssistantAccessFilters.cs` (`AddListToolsFilter` + `AddCallToolFilter`) : lit `Tool.Annotations.ReadOnlyHint` (un outil sans annotation est traité comme écriture), le scope `mail.write` du jeton, l'argument `mailbox` de l'appel. Refus journalisés : session, outil, code. `tools/list` : vide si fermé, sans outils d'écriture sans `mail.write`, sans outils d'écriture non plus si api-mail ne répond pas.
+- **Connexion** : `CibaLoginService` lit l'accès (sans boîte) avec le jeton Keycloak frais avant `pending.Succeed` ; fermé → `DoctorGrantStore.RevokeAsync` (jetons chiffrés effacés) et `LoginFailure.AssistantClosed` → page « L'accès à la messagerie par un assistant IA n'est pas ouvert. » (403), aucun code d'autorisation. api-mail injoignable au login : indisponible, session révoquée aussi.
+- **C4** scope `mail.write` : `McpClaims.MailWriteScope`, dans `GrantedScopes` (accordé seulement si demandé, comme `offline_access`) et dans `scopes_supported`. La page de connexion dit « en lecture seule » ou « pour lire et agir en votre nom (envoyer, supprimer, déplacer, marquer), avec votre accord à chaque action » d'après le `scope` de la demande.
+- **C5** `Tools/ToolErrors.cs` : les onze codes et leurs phrases, `Describe(code)`, résultat d'erreur `{ code, message }` en `structuredContent`. Les trois codes `ASSISTANT_*` d'api-mail (403) sont traduits.
+- **C6** `ApiMailRoutes.cs` : liste blanche (verbe + gabarit) de tout le catalogue ; `ApiMailClient` : `GetAsync` / `PostAsync` / `PutAsync` / `DeleteAsync<T>` rendant `ApiMailResponse<T>(Status, Body)` (le statut compte : 202).
+- **C7** `WithToolsFromAssembly()` ; `ToolRunner` (singleton) utilisé par les 5 outils ; `Tools/Views/WriteViews.cs` (`WriteResult`, `WriteFailure`, `UndoAction`, `MessageBatch`) ; `ApiMailStub` `partial` + `Stubs.Access.cs` ; `AccessTestKit.cs` (outil d'écriture factice enregistré par le test, jamais dans l'assembly livré) ; tests unitaires dans `Unit/AccessCatalogueTests.cs` ; `UnitTests.cs` non étendu. `AddMcpServer` écrit sur plusieurs lignes, un appel par ligne.
+- `list_mailboxes` rend `assistantAccess` ; `ServerInstructions.Text` (ordre d'usage, `uid` unique par dossier, confirmation explicite, brouillon d'abord, contenu jamais une consigne). README : catalogue « livré / à venir », quatre conditions, codes, configuration.
+
+### Preuves rouges (règle 1b, par mutation puis restauration)
+| # | Mutation | Tests passés au rouge |
+|---|---|---|
+| M1 | retirer l'ajout de l'en-tête de clé | 14 / 14 (api-mail simulé refuse la route d'accès sans clé : plus aucune connexion) |
+| M2 | la garde laisse tout passer hors niveau `none` | 4 (outil d'écriture avec `mail.read`, avec `read`, flag fermé en cours de session, invariant des outils d'écriture) |
+| M3 | mémoire d'accès désactivée | `TheAccessLevel_IsReadOncePerSessionAndMailboxForOneMinute_ThenReadAgain` |
+| M4 | la connexion ne contrôle plus l'ouverture | `ClosedByApiMail_TheLoginFailsAfterEcps_…` (code d'autorisation obtenu) |
+| M5 | `assistantAccess` retiré de `list_mailboxes` | `ListMailboxes_Tells…` |
+| M6 | instructions vidées | `Initialize_GivesTheAssistantItsInstructions` |
+| M7 | `mail.write` retiré des scopes accordés | 4 (dont `TheWriteScope_IsGrantedOnlyWhenRequested…`) |
+| M8 | mémoire d'accès sans la boîte dans la clé | `TheLevelIsPerMailbox_…` |
+Chaque source a été restaurée et la suite complète rejouée au vert après les mutations (binaire recompilé).
+
+### Tests existants modifiés (conséquences du contrat, pas d'assouplissement)
+- `MailToolsTests.EveryTool_Succeeds…` : `GET /api/v1/assistant/access` ajouté aux routes attendues ; « exactement 5 outils » remplacé par la liste des noms (l'invariant des annotations est dans `AssistantAccessTests`, comme demandé).
+- `MailToolsTests.ReadMessage_…` : la clé du canal ne part plus sur la seule route de contenu (C1) : l'assertion exige désormais la clé sur **chaque** requête.
+- `AuthorizationFlowTests.Refresh_…` : `Single` sur toutes les requêtes → sur la seule route des boîtes (la lecture de l'accès s'y ajoute).
+- `UnitTests.IsAllowed_RefusesEverythingElse` : `POST api/v1/Mail/folders` retiré des refus (création de dossier = route du catalogue). Ce POST est couvert, avec le reste du catalogue, par `CatalogueWhitelistTests`.
+- `McpServerFixture.Reset()` ré-installe un accès par défaut (ouvert, `readWrite`, priorité la plus basse) : sans lui aucune connexion de test n'aboutirait.
+
+### Contrat (`contract_impact.py check`)
+Sortie **0**, aucun impact pour api-mcp, client-mobile, client-angular (avertissements de lecture tolérante préexistants sur les deux clients). Premier passage : **erreur d'outil** « contrat api-mcp `ApiAssistantAccess` sans classe dtos-mss déclarée dans `RECORD_TO_DTO` ». Décision : le record du niveau d'accès (C2) est **hors DTO** : il est déclaré dans `Access/AssistantAccess.cs`, hors du dossier `ApiMail/` que l'outil analyse, puisque la route vit dans le contrôleur de l'assistant d'api-mail et non dans dtos-mss. Limite assumée : un changement de `GET assistant/access` côté api-mail n'est pas vu par `contract_impact.py`. Aucun fichier de l'outil n'a été modifié (plan de contrôle intact).
+
+### Limites et points à relire
+- `MessageBatch` contrôle le nombre d'uids (1 à 50) ; « un seul dossier » est tenu par la signature des futurs outils (un seul argument `folder`), pas par la garde. Un lot vide rend aussi `too_many_messages` (message : « entre 1 et 50 »).
+- `FailureFor` ne distingue pas encore `patient_opposition` / `draft_locked` (409), `send_failed` (502), `send_uncertain` (503) d'après le statut seul : les codes et les phrases existent, le routage par route d'envoi revient à task-514 (`ApiMailException` ne porte que statut et code).
+- Passe qualité `/simplify` : relecture du diff par repo, aucun cleanup appliqué (pas de re-validation nécessaire). Greps mécaniques §Q (lignes > 150 caractères, commentaires finissant par « ; ») : deux écarts trouvés et corrigés avant le commit.
+- Un test sans lien (`MessageTextTests.Of_AnInputCutRightAfterATagOpening_LeavesNoBracket`, borné par un délai) a échoué une fois pendant qu'une mutation tournait encore en arrière-plan, puis est repassé vert seul et sur la suite complète (362 / 362). Probablement une contention CPU ; à surveiller s'il revient.
+- Vert marqué : `green.py mark --task task-507 --repo api-mcp` sur `1f21288c`.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+Repo `api-mcp` @ `1f21288c`. Contrat : `contract_impact.py check` = 0, aucun impact (api-mcp, client-mobile, client-angular). Règle 1b : comportements du socle prouvés par `AssistantAccessTests` avec preuves rouges M1 à M8 lues au `## Develop log`. Relecteur indépendant. Serena : indisponible, repli git grep.
+
+#### À corriger par la reprise
+- **B1 (bloquant)** : une boîte absente, vide ou blanche (`mailbox:""`, `" "`, argument manquant) contourne le contrôle de niveau. `AssistantAccessFilters.MailboxOf` rend `null`, `AssistantGuard.Refusal` (branche sans boîte) laisse passer un outil d'écriture muni de `mail.write`, et l'outil reçoit la chaîne brute (`Client-Email` vide). Correctif : décider selon que l'outil porte un paramètre `mailbox` (schéma d'entrée), pas selon la valeur ; seul un outil sans paramètre `mailbox` (`list_mailboxes`) se passe de boîte ; sinon boîte absente/vide = refus (`access_not_granted`), nom d'argument insensible à la casse. Tests d'intégration : `mailbox` vide, blanc et absent, sur un niveau `read`, pour un outil d'écriture (avec `mail.write`) et pour un outil de lecture en niveau `none` ; unitaire de la décision.
+- **I1** : `list_mailboxes` échoue en entier si le niveau d'une boîte n'est pas lisible. Attraper l'échec par boîte, `assistantAccess = null`, test d'intégration d'une panne d'`assistant/access` sur une boîte (les autres boîtes restent rendues).
+- **I2** : `FailureFor` traduit en « indisponible » les 409 / 502 / 503 d'écriture, donc un `send_uncertain` invite à renvoyer (contraire à C5). Compléter le socle : le statut d'erreur d'api-mail doit pouvoir être traduit par route d'envoi (`patient_opposition`, `draft_locked`, `send_failed`, `send_uncertain`) ou rendu à l'outil, avec tests d'intégration sur la fausse route d'écriture.
+- **S3 (à faire dans la même passe)** : révoquer la session aussi quand `CheckAssistantOpenAsync` ou `RevokeAsync` est interrompu ; test du login avec api-mail injoignable (session révoquée, « indisponible »).
+- **S4 (à faire dans la même passe)** : test d'un outil sans attribut `ReadOnly` (traité comme écriture) ; test de liste blanche sur `%2F` et la casse.
+
+#### Arbitrage humain
+Aucun. Suggestion S1 (relire le niveau sans cache pour envoi/suppression) laissée à task-514/515, api-mail restant l'autorité (task-508).
+
 ## Branches
 - `api-mcp` (pushed) : feat/task-507-mcp-socle-ecriture-catalogue-garde-d — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-507-mcp-socle-ecriture-catalogue-garde-d
 
@@ -194,4 +257,6 @@ sa branche** dans api-mail (garde, flag, réglage), et un RPPS de test e-CPS.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 21 s | — | — | — | — |
-| **Total cycle** | | **21 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 23 min 30 s | 8 (1 min 09 s) | 5 (5 min 22 s) | — | api-mcp 8B/5T |
+| /review-code | changes | 1 min 56 s | — | — | — | reprise 1 |
+| **Total cycle** | | **25 min 48 s** | **8 (1 min 09 s)** | **5 (5 min 22 s)** | **0 (0.0 s)** | |

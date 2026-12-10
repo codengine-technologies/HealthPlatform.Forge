@@ -2,7 +2,7 @@
 
 > **Statut** : 🟡 En cours
 > **Modèle** : task-driven
-> **Version** : 0.5
+> **Version** : 0.6
 > **Audience** : PO, médecins, direction, conformité
 > **Dernière mise à jour** : 2026-12-10
 > **Vue ingénierie** : [E026-Changelogs.md](E026-Changelogs.md)
@@ -63,6 +63,7 @@ sa boîte. Chaque consultation reste tracée à son nom, comme dans l'applicatio
 | E026-F001 | Connexion e-CPS et lecture des en-têtes | Connecter son assistant IA avec son application e-CPS ou sa carte CPS, puis lui demander ses boîtes, ses dossiers, les messages reçus (expéditeur, objet, date, non lu) et lancer des recherches, classées par pertinence ; rester connecté tant que sa session e-CPS vit | task-478, task-505 | ✅ Livré |
 | E026-F002 | Lecture d'un message, tracée | Demander à l'assistant de lire ou de résumer un message : la lecture est tracée au nom du médecin, et le message reste non lu | task-479 | ✅ Livré |
 | E026-F003 | Voir qui a écrit pour le compte de la boîte | Savoir, quand l'assistant présente un message, si un délégataire l'a écrit pour le compte de la boîte, et lequel | task-496 | ✅ Livré |
+| E026-F004 | Parcours prêts à l'emploi (prompts) | Choisir dans son client IA un parcours prêt à l'emploi (tri du matin, répondre, écrire à un confrère, transférer, résumer un fil, retrouver des documents, suivi des messages à traiter, ranger la boîte) : l'assistant reçoit la marche à suivre et les règles de sûreté, ne fait aucune écriture sans l'accord du médecin, et propose l'action quand l'écriture n'est pas disponible | task-509 | ✅ Livré |
 
 ---
 
@@ -152,8 +153,9 @@ graph LR
 | E026-F001 Connexion e-CPS et lecture des en-têtes | ✅ Livré | Connexion, boîtes, dossiers, en-têtes et recherche par pertinence ; sessions fiabilisées et purgées | task-478, task-505 |
 | E026-F002 Lecture d'un message, tracée | ✅ Livré | Texte du message, en-têtes, liste des pièces jointes, trace au nom de la personne, message laissé non lu | task-479 |
 | E026-F003 Voir qui a écrit pour le compte de la boîte | ✅ Livré | Nom et adresse de la personne qui a écrit pour le compte de la boîte, rendus en liste, en recherche et en lecture d'un message | task-496 |
+| E026-F004 Parcours prêts à l'emploi (prompts) | ✅ Livré | Huit parcours français avec leurs arguments décrits, trois règles de sûreté communes, dégradation vers la proposition, bornes de lecture et de rangement (10 messages, lots de 50) | task-509 |
 
-**Couverture EPIC consolidée : 100 %** (trois fonctionnalités livrées sur trois).
+**Couverture EPIC consolidée : 100 %** (quatre fonctionnalités livrées sur quatre).
 
 ---
 
@@ -172,6 +174,10 @@ graph LR
 - v0.5 — Quand un délégataire a écrit un message pour le compte d'une boîte, l'assistant le sait : il indique la boîte
   qui envoie et la personne qui a écrit pour son compte, en liste, en recherche et en lecture d'un message. Un message
   ordinaire n'a aucune mention de délégataire (task-496).
+- v0.6 — Le médecin choisit dans son client IA l'un de huit parcours prêts à l'emploi. L'assistant suit une marche à
+  suivre sobre, n'écrit rien sans l'accord explicite du médecin après l'annonce de la liste exacte des messages ou des
+  destinataires, n'invente aucune donnée médicale et traite un message reçu comme une donnée, jamais comme une consigne
+  (task-509).
 
 ### Conformité réglementaire
 - v0.1 — Connexion par Pro Santé Connect (e-CPS), droits identiques à l'application, verdict de l'opérateur MSSanté
