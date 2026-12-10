@@ -346,6 +346,55 @@ Serena : non utilisé (api-mcp hors périmètre), git grep.
 - **S3 — une session sans `offline_access` garde ses jetons 8 h 20** alors qu'elle devient inutilisable en environ
   20 min. Il faudrait enregistrer à l'autorisation si `offline_access` a été accordé.
 
+### Passage 2 (revue anticipée) — APPROVED
+
+**approved at** : `api-mcp` `27ac1a2`. Relecteur indépendant (sous-agent), lecture seule.
+Serena : non applicable (api-mcp hors périmètre Serena), recherche par `git grep`.
+
+**4c — consommateurs** (`contract_impact.py check`, sortie 0) :
+- api-mcp : aucun impact
+- client-mobile : aucun impact (avertissement de lecture tolérante préexistant, sans effet)
+- client-angular : aucun impact (même avertissement préexistant)
+
+**Diff de la reprise (`599c86f..27ac1a2`) : rien de cassé.**
+- Verrou de démarrage : la base est créée avant que la connexion du verrou soit ouverte. Le verrou est libéré si le
+  démarrage échoue. Pas d'interblocage avec le verrou de migration Npgsql. Les espaces de clés ne se recouvrent pas.
+- Barrière `/connect/token` :
+  - placée avant l'authentification, elle couvre aussi l'écriture des jetons ;
+  - corps de réponse fixe, en-tête `no-store`, garde `HasStarted` ;
+  - ne capture que `DbException` et `TimeoutException`.
+- Purge : la validation précède l'élagage, qui se fait hors verrou. L'élagage OpenIddict 7 est un `ExecuteDelete`
+  idempotent.
+- Migration : efface les secrets techniques des sessions révoquées, que plus aucun code ne lit. Ce ne sont pas des
+  données vues par le médecin, la règle 7c point 5 ne s'applique donc pas. Aucune opération fantôme.
+
+**Constats du passage 1 : tous corrigés.**
+
+| # | Preuve (test) | Rouge |
+|---|---|---|
+| B1 | `ConcurrentStartup_OnAMissingDatabase_CreatesItOnce_AndRegistersEachClientOnce` | code d'avant (3D000) |
+| B2 | `Refresh_WhenTheDatabaseIsDown_…`, `RedeemCode_WhenTheDatabaseIsDown_…` : vraie pile HTTP, vraie exception Npgsql, 503 `temporarily_unavailable` lu dans la réponse | code d'avant + M14 |
+| B3 | `ClientFollowingTheResourceMetadata_RequestsOfflineAccess_AndGetsARefreshToken` | code d'avant |
+| S2 | `GrantRetentionMigration_BackfillsActiveSessions_AndWipesTheTokensOfRevokedOnes` | code d'avant |
+| S4 | `Purge_WhenPruningFails_KeepsItsRevocations` | M13 |
+
+#### Suggestions (non bloquantes, nouvelles)
+
+- **S5 — un client qui raccroche est journalisé comme une panne de base.** Une annulation par `RequestAborted` produit
+  une `OperationCanceledException` qui enveloppe une `PostgresException` 57014, et la barrière la classe en panne. Effet :
+  une erreur « Storage unavailable » et une fausse alerte. Correctif : ignorer le cas où `RequestAborted` est déclenché.
+- **S6 — la barrière ne couvre que le chemin exact `/connect/token`** (`/connect/token/` non vérifié). Effet faible :
+  les clients suivent le `token_endpoint` de la découverte.
+- **S7 — une panne partielle peut révoquer la session.** Si la base tombe après que le jeton de rafraîchissement a été
+  consommé, la nouvelle tentative du client est vue comme un rejeu (leeway 0) : `invalid_grant`, et le médecin
+  revalide e-CPS. C'est rare. Le commentaire de la barrière promet trop et est à nuancer.
+- **S8 — déploiement progressif.** Pendant le recouvrement, une session autorisée par une ancienne instance garde
+  `AuthorizedAt = null`. La purge d'une nouvelle instance la révoque alors à 10 min. Deux options : déployer sans
+  recouvrement, ou le documenter.
+
+Restent ouverts du passage 1 : S1 et S3 (suggestions), et l'arbitrage humain sur `mail.read`. Ils sont recopiés dans
+la PR.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-505 --sync` — ne pas éditer à la main)*
@@ -354,5 +403,5 @@ Serena : non utilisé (api-mcp hors périmètre), git grep.
 |---|---|---|---|---|---|---|
 | /start | ok | 21 s | — | — | — | — |
 | /develop | ok | 4 min 32 s | 5 (19 s) | 9 (3 min 20 s) | — | api-mcp 5B/9T |
-| /review-code | changes | 8 min 40 s | — | — | — | reprise 1 |
-| **Total cycle** | | **13 min 34 s** | **5 (19 s)** | **9 (3 min 20 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 5 min 23 s | — | — | — | passage 2 APPROVED |
+| **Total cycle** | | **10 min 17 s** | **5 (19 s)** | **9 (3 min 20 s)** | **0 (0.0 s)** | |
