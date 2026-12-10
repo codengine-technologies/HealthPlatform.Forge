@@ -309,7 +309,8 @@ Aucun.
 | /review-code | ok | 1 min 13 s | — | — | — | — |
 | /e2e | skipped | 0.2 s | — | — | — | aucune voie touchée (api-mcp seul) |
 | /review | ok | 2 min 25 s | 1 (8.6 s) | 1 (1 min 13 s) | — | api-mcp 1B/1T |
-| **Total cycle** | | **6 min 17 s** | **16 (2 min 09 s)** | **10 (11 min 13 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 29 s | — | — | — | — |
+| **Total cycle** | | **6 min 46 s** | **16 (2 min 09 s)** | **10 (11 min 13 s)** | **0 (0.0 s)** | |
 
 ## PRs
 - `api-mcp` : https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/7 [label: awaiting-us-completion — à merger avec task-508, règle 11]

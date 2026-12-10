@@ -12715,3 +12715,5 @@
 {"ts":"2026-12-10T23:04:44+01:00","run_id":"-","type":"cmd","task":"task-507","step":"review","repo":"api-mcp","kind":"build","label":"","cwd":"Api/Mcp","cmd":"dotnet build HealthPlatform.Api.Mcp.sln","duration_ms":8693,"exit_code":0}
 {"ts":"2026-12-10T23:05:57+01:00","run_id":"-","type":"cmd","task":"task-507","step":"review","repo":"api-mcp","kind":"test","label":"","cwd":"Api/Mcp","cmd":"dotnet test HealthPlatform.Api.Mcp.sln --no-build","duration_ms":73024,"exit_code":0}
 {"ts":"2026-12-10T23:06:40+01:00","run_id":"-","type":"step","task":"task-507","step":"review","status":"ok","note":"","iterations":null,"duration_ms":145686}
+{"ts":"2026-12-10T23:06:51+01:00","run_id":"-","type":"step_start","task":"task-507","step":"tech-writer"}
+{"ts":"2026-12-10T23:07:21+01:00","run_id":"-","type":"step","task":"task-507","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":29472}
