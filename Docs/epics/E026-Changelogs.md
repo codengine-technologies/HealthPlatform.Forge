@@ -235,6 +235,25 @@
   délimiter les valeurs d'arguments dans le texte rendu (S4).
 - **Règle 14** : servir un prompt n'accède à aucune donnée ; les outils enchaînés sont tracés par api-mail.
 
+
+---
+
+### v0.7 — task-507 : socle de l'écriture (api-mcp)
+
+- **État** : `done` — PR api-mcp [#7](https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/7), label
+  `awaiting-us-completion` (règle 11 : à merger avec task-508 d'api-mail). Approuvée à `1919eb9a` après deux reprises ;
+  `contract_impact.py check` : aucun impact.
+- **Changement** :
+  - `ApiMailClient` : clé de canal sur **toutes** les requêtes, clé absente = `access_disabled` ; verbes génériques ;
+  - `Access/` : niveau par boîte (`AssistantAccess`, cache de 60 s), garde centrale (`AssistantGuard`) appliquée à
+    `tools/list` et aux appels, décidée selon le schéma d'entrée de l'outil (paramètre `mailbox` exact) ;
+  - `ApiMailRoutes` : liste blanche (verbe + gabarit), segments `.` et `..` encodés refusés ;
+  - `ToolErrors` : onze codes d'erreur, traduction des 409 / 502 / 503 sur la route d'envoi ;
+  - connexion : accès fermé = session révoquée et page dédiée ; scope `mail.write` ; `list_mailboxes` porte
+    `assistantAccess`.
+- **Tests** : 433/433 après fusion de `develop`. `AssistantAccessTests` (pile MCP HTTP réelle) et `AccessCatalogueTests` ;
+  rouge par mutation pour le canal, la garde, le cache, la connexion, le scope et la clé de boîte.
+- **Règle 14** : refus tracés avec l'identifiant du grant, l'outil et le code, sans donnée de santé.
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -259,6 +278,7 @@
 
 - 5 outils MCP, tous en lecture seule (`read_message` ajouté par task-479).
 - 8 prompts MCP (task-509).
+- Garde d'accès centrale : niveaux `none` / `read` / `readWrite`, scope `mail.write`, 11 codes d'erreur d'outil (task-507) ; 433 tests api-mcp.
 - 2 projets api-mcp : serveur et tests ; 325 tests.
 - 1 tâche de fond : purge des sessions (task-505).
 - 1 route api-mail réservée à l'assistant, 1 action d'audit dédiée.
@@ -275,3 +295,4 @@
 | task-505 | Correction des 12 défauts de la recherche de bugs : limite par vraie adresse, rafraîchissement unique, purge des sessions, ordre de pertinence, scopes ; RG-E026-07, 10, 11 | done (PR api-mcp #4) |
 | task-496 | Auteur réel (`Sender`) d'un message écrit par un délégataire, présenté à l'assistant (ECO.1.2.10) ; RG-E026-09 | done (PR api-mcp #5) |
 | task-509 | Huit prompts MCP du praticien, règles de sûreté communes, garde d'argument | done (PR api-mcp #6) |
+| task-507 | Socle de l'écriture : canal `X-Assistant-Channel-Key`, niveau d'accès par boîte, garde centrale, liste blanche de routes, codes d'erreur C5, scope `mail.write` ; à merger avec task-508 | done (PR api-mcp #7, `awaiting-us-completion`) |

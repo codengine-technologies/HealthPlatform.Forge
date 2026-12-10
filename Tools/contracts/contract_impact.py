@@ -412,7 +412,9 @@ def class_members(source: str) -> dict[str, dict[str, str]]:
 
 def enum_members(source: str) -> dict[str, list[str]]:
     source = strip_cs_comments(source)
-    return {m.group(1): [x.split('=')[0].strip() for x in re.sub(r'//.*', '', m.group(2)).split(',') if x.strip()]
+    # Un membre à valeur négative explicite (sentinelle « Unknown = -1 ») n'a pas de rang : il ne compte pas.
+    return {m.group(1): [x.split('=')[0].strip() for x in re.sub(r'//.*', '', m.group(2)).split(',')
+                         if x.strip() and not re.search(r'=\s*-', x)]
             for m in re.finditer(r'\benum\s+(\w+)\s*\{([^}]*)\}', source)}
 
 
@@ -490,7 +492,9 @@ def compare(surface: Surface, old: dict[str, str], new: dict[str, str], consumer
 
     old_enums, new_enums = enum_members(old_all), enum_members(new_all)
     for enum in surface.enums:
-        if enum in old_enums and old_enums[enum] != new_enums.get(enum):
+        # Un membre ajouté en fin ne change aucun rang lu : c'est un ajout (task-508, faux positif AuditActionType).
+        kept = new_enums.get(enum, [])[:len(old_enums.get(enum, []))]
+        if enum in old_enums and old_enums[enum] != kept:
             report.reasons.append(f'énumération {enum} modifiée : {consumer} la décode par rang')
 
     old_routes, new_routes = controller_routes(old_all), controller_routes(new_all)
@@ -504,7 +508,8 @@ def compare(surface: Surface, old: dict[str, str], new: dict[str, str], consumer
             if any(token in line for line in removed[0]) and not any(token in line for line in removed[1]):
                 report.reasons.append(f'« {token} » retiré de {path} (utilisé par {consumer})')
         for token in JSON_SHAPE_TOKENS:
-            if any(token in line for line in removed[0] + removed[1]):
+            # Un fichier neuf ne change la forme d'aucun JSON déjà lu (task-508, faux positif AssistantAccessDto).
+            if old.get(path) and any(token in line for line in removed[0] + removed[1]):
                 report.reasons.append(f'forme du JSON modifiée dans {path} (« {token} »)')
                 break
     return report

@@ -2,7 +2,7 @@
 
 **Repos**: api-mcp
 **Couloir**: forge-1
-**Reprises**: 1
+**Reprises**: 2
 **Dependencies**: aucune
 **Epic**: E026
 **Single frontend**: true
@@ -247,6 +247,54 @@ Repo `api-mcp` @ `1f21288c`. Contrat : `contract_impact.py check` = 0, aucun imp
 #### Arbitrage humain
 Aucun. Suggestion S1 (relire le niveau sans cache pour envoi/suppression) laissée à task-514/515, api-mail restant l'autorité (task-508).
 
+### Reprise 1 (corrige le passage 1 de la revue anticipée)
+Suite : **388 / 388** verts (+26 tests). Serena : indisponible, repli git grep. Commit `fix(mcp): reprise 1 …` sur `feat/task-507-…`.
+- **B1** `AssistantAccessFilters` : la décision tient au **schéma d'entrée** de l'outil (paramètre `mailbox`), plus à la valeur. Un outil à boîte appelé avec une boîte absente, vide ou blanche est refusé (`access_not_granted`), nom d'argument lu sans tenir compte de la casse. Tests : `AToolThatTakesAMailbox_WithoutAUsableOne_IsRefused_ForWriteAndForRead` (vide, blanc, absent ; écriture avec `mail.write` et lecture en niveau `none` ; api-mail ne reçoit rien). **Preuve rouge** : condition inversée → 3 / 3 rouges.
+- **I1** `list_mailboxes` : un niveau illisible donne `assistantAccess: null`, la liste des boîtes est rendue. Test `ListMailboxes_WhenOneMailboxLevelCannotBeRead_StillListsEveryMailbox`. **Rouge** : suppression du `catch` → rouge.
+- **I2** `ApiMailException.Route` (gabarit journalisé) ; `ToolErrors.FailureFor(status, code, route)` : sur `ApiMailRoutes.SendRoute` seulement, 409 → `draft_locked` (ou `patient_opposition` si le code d'api-mail contient « OPPOSITION »), 502 → `send_failed`, 503 → `send_uncertain`. Les autres routes gardent « indisponible » (test explicite). L'outil d'envoi des tasks suivantes doit passer `ApiMailRoutes.SendRoute` comme gabarit. Tests d'intégration via `FakeSendTool`. **Rouge** : mapping du 503 retiré → 2 rouges. Limite : le code d'api-mail pour l'opposition n'est pas connu ; la correspondance par sous-chaîne « OPPOSITION » est à confirmer avec task-508.
+- **S3** login : la session créée est révoquée aussi si le contrôle d'ouverture est interrompu (annulation, `CancellationToken.None` pour la révocation). Test du login avec api-mail injoignable (indisponible, session révoquée, jetons vides) : couverture d'un comportement déjà correct, donc pas de rouge ; la branche d'annulation (arrêt de l'application) n'est pas testable en intégration.
+- **S4** liste blanche : segments `.` / `..` / `%2e` refusés ; `%2F` reste un segment, casse ignorée (tests unitaires). Outil sans `ReadOnly` (`FakeUnannotatedTool`) : caché et refusé avec `write_not_granted`. L'invariant des annotations se lit désormais sur les outils livrés seuls (l'hôte factice porte exprès un outil sans annotation).
+- Greps §Q relancés : cinq lignes > 150 caractères corrigées avant le commit. Vert marqué sur le HEAD poussé.
+
+### Passage 2 (revue anticipée, après la reprise 1) — CHANGES REQUESTED
+Repo `api-mcp` @ `00464ebb`. Contrat : aucun impact (3 consommateurs). Le diff de la reprise a été lu d'abord. B1, I1, I2, S3, S4 corrigés. Relecteur indépendant. Serena : indisponible, repli git grep.
+
+#### À corriger par la reprise
+- **B5 (bloquant, né de la reprise 1)** : `AssistantAccessFilters.MailboxOf` lit désormais le nom d'argument sans tenir compte de la casse, alors que le SDK lie l'argument sous le nom exact `mailbox`. Avec `{"Mailbox":"a@x","mailbox":"b@x"}`, la garde contrôle le niveau de `a@x` et l'outil agit sur `b@x`. Correctif : lire la clé exacte `mailbox` (une clé absente ou mal casée est de toute façon refusée par `TakesMailbox`) ; test d'intégration avec clés dupliquées en casse différente (niveau `none` sur la boîte de la clé mal casée, `readWrite` sur l'autre) ; la liste des arguments sans `mailbox` exact reste refusée.
+- **Suggestion à faire dans la même passe** : `HasDotSegment` couvre aussi `%2e.` et `.%2e` ; test unitaire de ces variantes.
+
+#### Arbitrage humain
+Aucun. Rappel pour tasks 510 à 518 (hors périmètre) : l'outil d'envoi doit passer `ApiMailRoutes.SendRoute` comme gabarit, avec un test d'intégration par outil d'envoi.
+
+### Reprise 2 (corrige le passage 2 de la revue anticipée)
+Suite : **392 / 392** verts (+4). Serena : indisponible, repli git grep.
+- **B5** (né du correctif de la reprise 1) : `MailboxOf` lit de nouveau la clé exacte `mailbox`, celle que l'outil lie ; une clé d'une autre casse n'est jamais lue. Test `AMisCasedMailboxKey_NeverSteersTheGuardAwayFromTheMailboxTheToolActsOn` : `{"Mailbox": boîte ouverte, "mailbox": boîte fermée}` refusé (`access_not_granted`), clé mal casée seule refusée, api-mail ne reçoit aucun POST. **Preuve rouge** : le test a été écrit et vu rouge sur le code de la reprise 1 (lecture insensible à la casse), puis vert après le correctif.
+- **Suggestion** : `HasDotSegment` décode chaque segment (`Uri.UnescapeDataString`) avant de comparer à `.` et `..` : `%2e.`, `.%2E`, `%2E%2E` refusés. Tests unitaires ajoutés, vus rouges (deux variantes) avant le correctif.
+- Greps §Q : aucune ligne > 150. Vert marqué sur le HEAD poussé.
+
+### Passage 3 (revue anticipée, après la reprise 2) — APPROVED
+approved at : `api-mcp` `1919eb9a`. Contrat : `contract_impact.py check` = 0 (api-mcp, client-mobile, client-angular : aucun impact). Relecteur : agent `reviewer`. Serena : indisponible, repli git grep. Le diff de la reprise 2 a été lu d'abord : B5 et S4 corrigés, rien de cassé (un seul appelant par méthode changée).
+
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| la garde lit la clé exacte `mailbox` | `AMisCasedMailboxKey_NeverSteersTheGuardAwayFromTheMailboxTheToolActsOn` | reprise 2 (rouge sur le code de la reprise 1) |
+| outil à boîte sans boîte utilisable refusé | `AToolThatTakesAMailbox_WithoutAUsableOne_IsRefused_…` | reprise 1 (3 / 3 rouges) |
+| segments `.` / `..` encodés refusés | unitaires `CatalogueWhitelistEdgeTests` (rempart sortant, sans comportement visible par un endpoint) | reprise 2 |
+
+Suggestion (non bloquante) : `AssistantAccessTests`, cas `misCasedOnly` : n'affirme que `IsError` ; affirmer aussi `access_not_granted`.
+
+#### Arbitrage humain
+Aucun.
+
+## E2E log
+
+| Voie | Déclencheur | Résultat |
+|---|---|---|
+| mobile | `api-mail`, `client-mobile` ou `dtos-mss` touché | non touché (task sur `api-mcp` seul) |
+| Angular | `api-mail`, `client-angular` ou `dtos-mss` touché | non touché |
+
+**E2E : skipped — aucune voie touchée** (`api-mcp` seul ; `api-mcp` n'a pas de voie e2e, la règle 1b passe par ses tests d'intégration). Aucun écran ni parcours de médecin créé ou modifié : pas de scénario au catalogue.
+
 ## Branches
 - `api-mcp` (pushed) : feat/task-507-mcp-socle-ecriture-catalogue-garde-d — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-507-mcp-socle-ecriture-catalogue-garde-d
 
@@ -257,6 +305,15 @@ Aucun. Suggestion S1 (relire le niveau sans cache pour envoi/suppression) laiss�
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 21 s | — | — | — | — |
-| /develop | ok | 23 min 30 s | 8 (1 min 09 s) | 5 (5 min 22 s) | — | api-mcp 8B/5T |
-| /review-code | changes | 1 min 56 s | — | — | — | reprise 1 |
-| **Total cycle** | | **25 min 48 s** | **8 (1 min 09 s)** | **5 (5 min 22 s)** | **0 (0.0 s)** | |
+| /develop | ok | 2 min 16 s | 15 (2 min 01 s) | 9 (10 min 00 s) | — | api-mcp 15B/9T |
+| /review-code | ok | 1 min 13 s | — | — | — | — |
+| /e2e | skipped | 0.2 s | — | — | — | aucune voie touchée (api-mcp seul) |
+| /review | ok | 2 min 25 s | 1 (8.6 s) | 1 (1 min 13 s) | — | api-mcp 1B/1T |
+| /tech-writer | ok | 29 s | — | — | — | — |
+| **Total cycle** | | **6 min 46 s** | **16 (2 min 09 s)** | **10 (11 min 13 s)** | **0 (0.0 s)** | |
+
+## PRs
+- `api-mcp` : https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/7 [label: awaiting-us-completion — à merger avec task-508, règle 11]
+
+### Validation finale
+api-mcp `ff7b858` : `develop` fusionné (task-509, conflit `ServiceRegistration.cs` résolu en gardant filtres d'accès et prompts), build 0 erreur, 433 / 433 tests verts, vert marqué (`review`). Contrat : aucun impact (3 consommateurs). E2E : skipped. Sonar : skipped.
