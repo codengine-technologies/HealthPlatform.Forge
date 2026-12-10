@@ -113,6 +113,14 @@ At each invocation :
   touches `client-angular`, and even for a task carrying
   `**Pré-flight**: limité aux Repos`. Exit 6 → halt with the offender listed,
   same message as the `develop` pre-flight ; never switch the branch.
+- **Pull every repo** (human request, 2026-12-10) : `Tools/repos/pull.sh`, once the
+  branch checks above pass and **before** reading the backlog, so the run sees the
+  latest `todo-*` and the latest code. Fast-forward only, on each repo's integration
+  branch (`feature/nova-mss-weda-integration` for `client-angular`, never `next` or
+  `master`) ; never switches a branch, never merges, never touches local work.
+  Exit 1 (a repo could not advance) is **not** a halt : list its `NON MIS À JOUR`
+  lines in the run report. Each `/start` pulls again (step 0b), so a long run keeps
+  picking up what other lanes and the human merged.
 - Verify `tasks/wip-*.md` count **for this lane** : at most one whose
   `**Couloir**:` is `Tools/lanes/lane.sh id` (the chain serialises within a
   lane). `wip-*` of other lanes are normal since 2026-12-10 (parallel lanes,

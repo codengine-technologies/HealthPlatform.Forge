@@ -75,6 +75,24 @@ philosophy was inverted on 2026-04-27 — see CLAUDE.md "Forge philosophy".
    The forge does NOT switch branches itself — it only reports. The human
    handles the cleanup in WindSurf or the terminal.
 
+0b. **Récupérer la dernière version de tous les dépôts** (demande humaine du 2026-12-10) :
+
+   ```bash
+   Tools/repos/pull.sh   # depuis la racine ; une ligne par dépôt
+   ```
+
+   Après le pré-flight, avant de lire le task file. L'outil fait `git fetch origin {branche}` puis
+   `git merge --ff-only origin/{branche}` sur le plan de contrôle et sur chaque dépôt automatisé :
+   `develop`, ou `feature/nova-mss-weda-integration` pour `client-angular` (jamais `next` ni `master`).
+   Il ne change jamais de branche, ne crée aucun commit de fusion et ne touche pas au travail local.
+   Tests : `bash Tools/repos/test_pull.sh`.
+   - **0** → tout est à jour.
+   - **1** → au moins un dépôt n'a pas pu avancer : sur une autre branche, `develop` local divergé
+     d'origin, modification locale que la mise à jour écraserait, ou fetch en échec. **Non bloquant** :
+     les branches de la task partent d'`origin` de toute façon (step 5). Recopier les lignes
+     `NON MIS À JOUR` dans la sortie de `/start` : un client resté en retard serait rejoué tel quel
+     par `/e2e` sans que la task le touche.
+
 1. **Locate the task file** : `Tools/tasks/task-file.sh path {task-id} todo` — it finds
    `tasks/todo-{task-id}.md` as well as the titled `tasks/todo-{task-id}_{titre}.md`. Exit 1
    (missing) or 2 (two files for the id) → abort and print its message.

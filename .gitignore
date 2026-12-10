@@ -103,6 +103,9 @@ Tools/loadtest-findings/__pycache__/
 # Anti-veille du poste pendant la chaîne (Tools/keepawake/keep-awake.sh) : bail renouvelé par step.sh/measure.sh.
 !Tools/keepawake/
 !Tools/keepawake/**
+# Mise à jour des dépôts avant /start et /forge (Tools/repos/pull.sh) : avance rapide seulement.
+!Tools/repos/
+!Tools/repos/**
 # Marqueur vert partagé (Tools/green/green.py) : /review ne rejoue pas build + tests sur un code déjà validé.
 !Tools/green/
 !Tools/green/**

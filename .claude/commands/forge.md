@@ -37,6 +37,12 @@ share only the control plane. A lane takes a task through `/start` step 4b,
 - the backlog is re-read from the control plane before each task, since other
   lanes move tasks too.
 
+**Dernière version du code (depuis le 2026-12-10, demande humaine).** Le run commence
+par `Tools/repos/pull.sh` (pré-flight de l'orchestrateur), et chaque `/start` le rejoue
+(step 0b) : avance rapide du plan de contrôle et de chaque dépôt automatisé sur sa
+branche d'intégration. Un dépôt qui ne peut pas avancer est signalé, jamais forcé, et
+n'arrête pas le run.
+
 ## ⏱️ Instrumentation du run (obligatoire)
 
 Un run `/forge` regroupe ses mesures sous un **run id**. Les variables

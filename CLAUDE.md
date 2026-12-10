@@ -542,6 +542,15 @@ aborts and lists the offenders. The human finishes, stashes, or checks out
 `develop` (`feature/nova-mss-weda-integration` for `client-angular`) in the listed repos, then retries `/start`. The forge never
 switches branches on the human's behalf.
 
+**Dernière version avant de travailler** (demande humaine du 2026-12-10) : une fois le pré-flight
+passé, `/start` (step 0b) et le pré-flight de `/forge` jouent `Tools/repos/pull.sh`. Sur le plan de
+contrôle et sur chaque dépôt automatisé : `git fetch origin {branche}` puis `git merge --ff-only`
+sur sa branche d'intégration (`feature/nova-mss-weda-integration` pour `client-angular`, jamais
+`next` ni `master`). Avance rapide seulement : ni bascule de branche, ni commit de fusion, ni travail
+local écrasé. Un dépôt qui ne peut pas avancer (autre branche, `develop` local divergé, modification
+locale en conflit, réseau) est listé et **ne bloque pas** : les branches de la task partent
+d'`origin` de toute façon. Tests : `bash Tools/repos/test_pull.sh`.
+
 **Exception humaine — pré-flight limité aux repos de la task** (depuis le 2026-11-13, task-478) :
 le champ `**Pré-flight**: limité aux Repos — décision humaine du {date}`, écrit dans le task file
 sur décision de **l'humain seul**, restreint le contrôle aux repos de son `**Repos**:`. Le contrôle de
@@ -576,6 +585,10 @@ inside one of those repos, never at the workspace root.
 > ⚠️ **Re-corrigé le 2026-10-23 (task-373)** : le clone a été réorganisé, `interop/` porte désormais
 > lui-même le `.git` (remote `interop.cda.parser`) et `interop/interop.cda.parser` n'existe plus.
 > Le chemin du dépôt est donc `interop`. La garde `--show-prefix` reste la seule source de vérité.
+>
+> ⚠️ **Re-corrigé le 2026-12-10** : constaté sur le poste et sur les VM, `interop/` n'a pas de `.git`
+> (`--show-prefix` y rend `interop/`) ; le dépôt est de nouveau `interop/interop.cda.parser`, chemin
+> repris dans le tableau ci-dessous et dans `Tools/repos/pull.sh`.
 
 > ⚠️ **`Host/Modules` n'est pas un dépôt** — il ne contient aucun `.git` et
 > `git ls-files Host/` renvoie 0 fichier. Toute commande git qui le cible
@@ -596,7 +609,7 @@ inside one of those repos, never at the workspace root.
 | `dtos-mss` | `Dtos` | .NET 10 class lib (NuGet) | `dotnet build HealthPlatform.Dtos.Mss.csproj` | n/a |
 | `sdk` | `Sdk` | .NET 10 host SDK | `dotnet build HealthPlatform.Host.Sdk.csproj` | n/a |
 | `host` | `Host/Modules` | .NET 10 modules | `dotnet build` | n/a — ⚠️ **pas de `.git`**, cf. l'avertissement ci-dessus |
-| `interop-cda` | `interop` | .NET 10 | `dotnet build interop.cda.parser.sln` | `dotnet test` |
+| `interop-cda` | `interop/interop.cda.parser` | .NET 10 | `dotnet build interop.cda.parser.sln` | `dotnet test` |
 | `psc-proxy-server` | `psc/proxy/psc.proxy.server` | .NET 10 DDD | `dotnet build psc.proxy.server.sln` | `dotnet test` |
 | `psc-proxy-client` | `psc/proxy/psc.proxy.client` | .NET 10 client | `dotnet build psc.proxy.client.sln` | n/a |
 | `psc-proxy-dto` | `psc/proxy/psc.proxy.dto` | .NET 10 DTOs | `dotnet build psc.proxy.dto.sln` | n/a |
