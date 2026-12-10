@@ -134,7 +134,8 @@ Prérequis : la pile locale de task-478, et un client MCP qui affiche les prompt
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 28 s | — | — | — | — |
-| **Total cycle** | | **28 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 11 min 21 s | 7 (1 min 13 s) | 4 (4 min 15 s) | — | api-mcp 7B/4T |
+| **Total cycle** | | **11 min 50 s** | **7 (1 min 13 s)** | **4 (4 min 15 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
