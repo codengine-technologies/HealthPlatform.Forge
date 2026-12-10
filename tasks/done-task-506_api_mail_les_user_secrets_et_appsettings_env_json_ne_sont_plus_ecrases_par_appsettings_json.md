@@ -67,13 +67,13 @@ réellement lu. C'est le cas de la clé du canal de l'assistant.
 
 ## Definition of Done
 
-- [ ] Build passes on `api-mail` (0 errors)
-- [ ] Suite complète d'`api-mail` verte (0 failure)
-- [ ] Test de l'ordre des sources, vu rouge sur le `Program.cs` actuel, puis vert :
+- [x] Build passes on `api-mail` (0 errors)
+- [x] Suite complète d'`api-mail` verte (0 failure)
+- [x] Test de l'ordre des sources, vu rouge sur le `Program.cs` actuel, puis vert :
   - une clé présente dans `appsettings.json` et dans une source plus forte (fichier d'environnement,
     user-secret ou source équivalente) prend la valeur de la source plus forte ;
   - une variable d'environnement l'emporte toujours sur les fichiers.
-- [ ] Test d'intégration de bout en bout (règle 1b) sur une route du canal de l'assistant
+- [x] Test d'intégration de bout en bout (règle 1b) sur une route du canal de l'assistant
   (en-tête `X-Assistant-Channel-Key`), par la vraie pile HTTP et le vrai `Program`. La clé attendue n'est
   posée **que** dans une source plus forte qu'`appsettings.json`, et `appsettings.json` la laisse vide.
   - Cas nominal : l'appel qui présente cette clé n'est **pas** refusé. On lit dans la réponse réelle
@@ -82,10 +82,10 @@ réellement lu. C'est le cas de la clé du canal de l'assistant.
     `application/problem+json`.
   - Vu rouge sur le `Program.cs` actuel, ou par mutation qui remet le second `AddJsonFile`. La preuve est
     consignée dans le `## Develop log`.
-- [ ] Inventaire R2 consigné dans le `## Develop log` : chaque clé d'`appsettings.Production.json` dont la valeur lue change.
-- [ ] Vérification R3 consignée : AppHost, banc, fixtures d'intégration.
-- [ ] Aucune donnée de santé ni aucun secret dans les logs, les tests ou les fichiers de configuration versionnés.
-- [ ] La règle d'ordre des sources est écrite là où le développeur la lira : commentaire court dans
+- [x] Inventaire R2 consigné dans le `## Develop log` : chaque clé d'`appsettings.Production.json` dont la valeur lue change.
+- [x] Vérification R3 consignée : AppHost, banc, fixtures d'intégration.
+- [x] Aucune donnée de santé ni aucun secret dans les logs, les tests ou les fichiers de configuration versionnés.
+- [x] La règle d'ordre des sources est écrite là où le développeur la lira : commentaire court dans
   `Program.cs`, et README ou doc de configuration d'api-mail s'il en existe une.
 
 ## Manual Test Plan
@@ -207,6 +207,13 @@ réellement lu. C'est le cas de la clé du canal de l'assistant.
 - Green marked : api-mail `a7d302f6` (`Tools/green/green.py`)
 - Next step : /review task-506 --code
 
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/393 (label `awaiting-human-merge`). Base `develop`, tête `a9e1c41a`.
+  - Création : GitHub a répondu 500 pendant environ 12 min, en GraphQL comme en REST et même avec un corps court. La PR est créée au 12ᵉ essai, après vérification qu'aucune n'existait déjà.
+- Aucun autre dépôt : client-angular, client-mobile, api-mcp et dtos-mss ne sont pas touchés.
+- Pas de `/tech-writer` : la task ne déclare aucun EPIC.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — APPROVED
@@ -237,6 +244,24 @@ réellement lu. C'est le cas de la clé du canal de l'assistant.
   - **S1** : les déploiements versionnés (`DevOps/Prod`, `Staging`, `Weda`) tournent en `Staging`, sans `appsettings.Staging.json`. Leur configuration ne change donc pas. L'effet R2 (Debug → Information) ne joue que pour un hôte lancé en `Production`.
   - **S2** : le test de bout en bout passe par la pile HTTP du harnais `UseCaseHttpHost`. La configuration vient du vrai `Program.Main`, et la liaison des options recopie la ligne de `DependencyInjection.cs` au lieu d'appeler `AddApi`.
   - **S3** : la liste des abonnements de `EntryPointConfigurationProbe` n'est pas synchronisée. Ce n'est pas un problème tant que la suite d'intégration reste sérialisée (`xunit.runner.json`).
+
+### Passage 2 (validation finale) — APPROVED
+
+- **Périmètre** : diff postérieur à l'approbation, `a7d302f6..a9e1c41a` (commits de /sonar : `eef596b8` fix(deps), `a9e1c41a` test(api)). Plus 4, 4a, 4b et 4c complets.
+- Build + tests : vert de /sonar réutilisé (`a9e1c41a`, `green.py check` en sortie 0). Suite Release complète : 8 473 tests passent, 0 échec, 17 ignorés.
+- DoD : tous les points sont vérifiés. Le Manual Test Plan revient au test humain (HAG).
+- 4a, règle 1b : inchangé depuis le passage 1. La preuve rouge a été rejouée en isolation, sur un binaire recompilé (`## Sonar log`) : 5 rouges sur leurs assertions, 1 vert de non-régression attendu.
+- 4b : `## E2E log` vert. Voie mobile 91/91, voie Angular 115/115, parité verte.
+- 4c (`contract_impact.py check`, sortie 0) : aucun impact pour api-mcp, client-mobile et client-angular (avertissements préexistants de lecture tolérante).
+- Serena : non utilisé par le relecteur indépendant (deux symboles de test seulement), repli `git grep` (4 recherches).
+- Revue indépendante :
+  - ✅ `ApiContentRoot.cs`. Aucun test n'affirme une clé `OpenAi:*`. La clé factice ne peut pas faire passer un test à tort, et elle n'atteint aucun service : `Main` est interrompu à `HostBuilt`, avant `Run`.
+  - ✅ `Directory.Packages.props` et `mss.mail.application.csproj` : les avis GHSA sont cités, et la référence est placée au plus bas de la pile.
+  - ✅ lock files : trois versions résolues seulement changent (NewtonsoftJson, JsonPatch sa dépendance, Bcl.Cryptography).
+  - ✅ sécurité : la clé et l'autorité sont manifestement fictives, aucun secret n'est commité.
+- Suggestions non bloquantes, ajoutées à S1–S3 :
+  - **S4** : le préfixe `sk-` de la clé factice peut faire réagir un scanner de secrets générique. Un nom sans `sk-` éviterait l'ambiguïté.
+  - **S5** : JwtBearer et EF Core restent en 10.0.13. Aucun avis ne les vise, mais ils sont à aligner au prochain passage des paquets 10.0.x.
 
 ## Sonar log
 
@@ -461,4 +486,5 @@ Prévention : `conventions/csharp.md` § « test-de-program-main-sans-environnem
 | /lint-angular | skipped | 0.8 s | — | — | — | client-angular non listé dans Repos |
 | /lint-mobile | skipped | 0.8 s | — | — | — | client-mobile non listé dans Repos |
 | /e2e | ok | 33 min 30 s | — | — | — | e2e ×3 (32 min 26 s) |
-| **Total cycle** | | **1 h 34 min** | **9 (2 min 33 s)** | **15 (38 min 05 s)** | **4 (1 min 38 s)** | |
+| /review | ok | 13 min 58 s | — | — | — | — |
+| **Total cycle** | | **1 h 48 min** | **9 (2 min 33 s)** | **15 (38 min 05 s)** | **4 (1 min 38 s)** | |
