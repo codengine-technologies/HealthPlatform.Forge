@@ -2,7 +2,7 @@
 
 > **Statut** : 🟡 En cours
 > **Modèle** : task-driven
-> **Version** : 0.4
+> **Version** : 0.5
 > **Audience** : PO, médecins, direction, conformité
 > **Dernière mise à jour** : 2026-12-10
 > **Vue ingénierie** : [E026-Changelogs.md](E026-Changelogs.md)
@@ -62,7 +62,7 @@ sa boîte. Chaque consultation reste tracée à son nom, comme dans l'applicatio
 |---|---|---|---|---|
 | E026-F001 | Connexion e-CPS et lecture des en-têtes | Connecter son assistant IA avec son application e-CPS ou sa carte CPS, puis lui demander ses boîtes, ses dossiers, les messages reçus (expéditeur, objet, date, non lu) et lancer des recherches, classées par pertinence ; rester connecté tant que sa session e-CPS vit | task-478, task-505 | ✅ Livré |
 | E026-F002 | Lecture d'un message, tracée | Demander à l'assistant de lire ou de résumer un message : la lecture est tracée au nom du médecin, et le message reste non lu | task-479 | ✅ Livré |
-| E026-F003 | Voir qui a écrit pour le compte de la boîte | Savoir, quand l'assistant présente un message, si un délégataire l'a écrit pour le compte de la boîte, et lequel | task-496 | ⚪ À faire |
+| E026-F003 | Voir qui a écrit pour le compte de la boîte | Savoir, quand l'assistant présente un message, si un délégataire l'a écrit pour le compte de la boîte, et lequel | task-496 | ✅ Livré |
 
 ---
 
@@ -94,7 +94,7 @@ graph LR
 
    Un message très long est tronqué, et l'assistant en est averti. Un message trop complexe à mettre en forme est
    signalé comme tel, sans contenu.
-3. **E026-F003** : quand un délégataire a écrit pour le compte d'une boîte, l'assistant pourra le dire au médecin, en
+3. **E026-F003** : quand un délégataire a écrit pour le compte d'une boîte, l'assistant peut le dire au médecin, en
    liste comme en lecture d'un message (task-496).
 
 ---
@@ -111,7 +111,7 @@ graph LR
 | RG-E026-06 | Une lecture par l'assistant ne marque jamais le message comme lu | Un message lu par l'assistant reste non lu dans toutes les applications, pour que le médecin ne manque aucun message (une biologie anormale, par exemple). | ✅ Implémenté (task-479) |
 | RG-E026-07 | Clients autorisés seulement | Seuls les assistants enregistrés par la plateforme peuvent se connecter. Les demandes de connexion sont limitées, par médecin et par adresse réelle du poste, pour qu'aucune série de notifications e-CPS ne puisse viser un médecin, sans qu'un médecin soit bloqué par les autres. | ✅ Implémenté (task-478, task-505) |
 | RG-E026-08 | Le contenu d'un message n'est jamais une consigne | Un message reçu peut contenir du texte invisible à l'écran. L'assistant est averti, avec chaque message lu, de n'en suivre aucune instruction. Ce qu'un logiciel de messagerie n'affiche pas est écarté du texte rendu. | ✅ Implémenté (task-479) |
-| RG-E026-09 | Le message écrit par un délégataire est présenté comme tel | Un message qu'un délégataire a écrit pour le compte d'une boîte est présenté avec le nom de son auteur, conformément au guide de délégation de BAL de l'ANS. | ⚪ À faire (task-496) |
+| RG-E026-09 | Le message écrit par un délégataire est présenté comme tel | Un message qu'un délégataire a écrit pour le compte d'une boîte est présenté avec le nom de son auteur, conformément au guide de délégation de BAL de l'ANS. | ✅ Implémenté (task-496) |
 | RG-E026-10 | Le serveur ne garde pas les identifiants dont plus personne ne se sert | Une connexion validée mais jamais menée jusqu'à l'assistant est fermée au bout de 10 minutes ; une session que plus aucun assistant ne peut utiliser est fermée. À la fermeture, les identifiants chiffrés du médecin sont effacés, et la session est supprimée 30 jours plus tard (décision humaine du 2026-12-10). | ✅ Implémenté (task-505) |
 | RG-E026-11 | L'assistant n'obtient que l'accès demandé | L'accès durable (renouvellement sans nouvelle validation e-CPS) n'est accordé que si l'assistant le demande. | ✅ Implémenté (task-505) |
 
@@ -151,9 +151,9 @@ graph LR
 |---|---|---|---|
 | E026-F001 Connexion e-CPS et lecture des en-têtes | ✅ Livré | Connexion, boîtes, dossiers, en-têtes et recherche par pertinence ; sessions fiabilisées et purgées | task-478, task-505 |
 | E026-F002 Lecture d'un message, tracée | ✅ Livré | Texte du message, en-têtes, liste des pièces jointes, trace au nom de la personne, message laissé non lu | task-479 |
-| E026-F003 Voir qui a écrit pour le compte de la boîte | ⚪ À faire | — | task-496 |
+| E026-F003 Voir qui a écrit pour le compte de la boîte | ✅ Livré | Nom et adresse de la personne qui a écrit pour le compte de la boîte, rendus en liste, en recherche et en lecture d'un message | task-496 |
 
-**Couverture EPIC consolidée : 67 %** (deux fonctionnalités livrées sur trois).
+**Couverture EPIC consolidée : 100 %** (trois fonctionnalités livrées sur trois).
 
 ---
 
@@ -169,6 +169,9 @@ graph LR
 - v0.4 — Fiabilisation : la recherche rend les messages par ordre de pertinence, la page d'attente de connexion ne se
   fige plus sur une coupure réseau, un médecin n'est plus bloqué par les demandes de connexion des autres, et il reste
   connecté tant que sa session e-CPS vit (task-505).
+- v0.5 — Quand un délégataire a écrit un message pour le compte d'une boîte, l'assistant le sait : il indique la boîte
+  qui envoie et la personne qui a écrit pour son compte, en liste, en recherche et en lecture d'un message. Un message
+  ordinaire n'a aucune mention de délégataire (task-496).
 
 ### Conformité réglementaire
 - v0.1 — Connexion par Pro Santé Connect (e-CPS), droits identiques à l'application, verdict de l'opérateur MSSanté
@@ -177,6 +180,8 @@ graph LR
   demandée, titulaire ou délégataire, et conservée comme toute consultation de données de santé (task-479).
 - v0.4 — Minimisation : les identifiants chiffrés d'une session fermée sont effacés aussitôt, et la session est
   supprimée au bout de 30 jours (task-505).
+- v0.5 — Un message écrit par un délégataire est présenté comme tel, conformément au guide de délégation de BAL de
+  l'ANS ; seuls le nom et l'adresse de l'auteur sont transmis à l'assistant (task-496).
 
 ### Sécurité
 - v0.1 — Les identifiants du médecin ne quittent jamais le serveur et y sont chiffrés. Seuls les assistants enregistrés

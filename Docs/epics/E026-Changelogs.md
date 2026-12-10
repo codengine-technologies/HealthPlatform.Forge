@@ -148,7 +148,7 @@
 - **Proposé** : une task sur `HtmlToTextHelper` (interop-cda), qui a les mêmes failles ; le libellé Blazor de
   `MailContentViewedByAssistant`.
 - **À noter pour task-496** : `read_message` ne porte pas encore le `Sender`. Comme task-479 est livrée avant elle,
-  sa règle 3 fait entrer l'outil de lecture dans son périmètre.
+  sa règle 3 fait entrer l'outil de lecture dans son périmètre (fait, v0.5).
 
 ### v0.4 — task-505 : corriger les défauts de la recherche de bugs (api-mcp)
 
@@ -191,6 +191,28 @@
   sans `offline_access` gardés 8 h 20 ; S5 client qui raccroche journalisé en panne de base ; S6 barrière limitée au
   chemin exact ; S7 panne partielle après consommation du jeton de rafraîchissement ; S8 déploiement avec recouvrement.
 
+### v0.5 — task-496 : l'assistant voit le `Sender` d'un message écrit pour le compte de la boîte (api-mcp)
+
+- **État** : `done` — PR api-mcp [#5](https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/5), label
+  `awaiting-human-merge`, approuvée à `f310d5c`. Origine : audit de conformité du 2026-11-26 contre le guide ANS de
+  délégation de BAL v1.0, exigence ECO.1.2.10 (écart 4). Dépôt unique : api-mail rend déjà `MailDto.Sender` sur
+  `GET api/v1/Mail/folders/{dossier}/emails/{uids}`. `contract_impact.py check` : aucun impact, `sender` dans la surface
+  lue d'api-mcp.
+- **Changement** :
+  - `ApiMailHeader.Sender` (`ApiAddress`, nom et adresse seulement, aucun RPPS) ;
+  - `MessageHeaderView` et `MessageView` portent `senderName` et `senderAddress`, `null` pour un message ordinaire
+    (règle 3 : `read_message` de task-479 y entre) ;
+  - descriptions de `list_messages`, `search_messages` et `read_message` : `fromName`/`fromAddress` désignent la boîte
+    qui envoie, `senderName`/`senderAddress` la personne qui a écrit pour son compte.
+- **Tests** : 284/284. 3 unit (`SenderViewTests`), 4 tests d'intégration sur la vraie pile HTTP MCP, api-mail simulé
+  (liste, recherche, lecture, descriptions exposées par le serveur). Pré-fix : 6 tests d'intégration rouges
+  (`KeyNotFoundException` sur `senderName`), les unit rouges à la compilation.
+- **Revue** : passage 1 (revue anticipée) APPROVED à `f310d5c`, aucun bloquant ; passage 2 (validation finale),
+  vert de `/develop` réutilisé. Aucune reprise.
+- **Suggestions** : la description dit « vides » alors que les champs sont `null` ; un `Sender` présent mais à chaînes
+  vides sortirait en `""` (api-mail ne le rend que présent et différent du From).
+- **Règle 14** : aucun acte nouveau, liste et recherche déjà tracées au nom du médecin.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -214,7 +236,7 @@
 ## Annexe B — Inventaire fonctionnel (2026-12-10)
 
 - 5 outils MCP, tous en lecture seule (`read_message` ajouté par task-479).
-- 2 projets api-mcp : serveur et tests ; 275 tests.
+- 2 projets api-mcp : serveur et tests ; 284 tests.
 - 1 tâche de fond : purge des sessions (task-505).
 - 1 route api-mail réservée à l'assistant, 1 action d'audit dédiée.
 - 2 moyens de validation : application e-CPS, carte CPS.
@@ -228,4 +250,4 @@
 | task-478 | Serveur MCP : connexion CIBA e-CPS, serveur d'autorisation, quatre outils de lecture des en-têtes | archived (PR #1 mergée) |
 | task-479 | Lecture du contenu d'un message, tracée au nom du médecin, jamais marqué lu (dtos-mss + api-mail + api-mcp) ; RG-E026-05, 06, 08 | archived (PRs dtos-mss #78, api-mail #387, api-mcp #3 mergées) |
 | task-505 | Correction des 12 défauts de la recherche de bugs : limite par vraie adresse, rafraîchissement unique, purge des sessions, ordre de pertinence, scopes ; RG-E026-07, 10, 11 | done (PR api-mcp #4) |
-| task-496 | Auteur réel (`Sender`) d'un message écrit par un délégataire, présenté à l'assistant (ECO.1.2.10) ; RG-E026-09 | todo |
+| task-496 | Auteur réel (`Sender`) d'un message écrit par un délégataire, présenté à l'assistant (ECO.1.2.10) ; RG-E026-09 | done (PR api-mcp #5) |

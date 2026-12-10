@@ -111,7 +111,8 @@ qui l'a écrit et pour quelle boîte, et peut le dire au médecin.
 | /review-code | ok | 32 s | — | — | — | — |
 | /e2e | skipped | 0.4 s | — | — | — | aucune voie touchée (api-mcp seul) |
 | /review | ok | 22 s | — | — | — | — |
-| **Total cycle** | | **6 min 25 s** | **3 (29 s)** | **3 (2 min 48 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 25 s | — | — | — | — |
+| **Total cycle** | | **6 min 50 s** | **3 (29 s)** | **3 (2 min 48 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : restore ×1 (11 s)
 
