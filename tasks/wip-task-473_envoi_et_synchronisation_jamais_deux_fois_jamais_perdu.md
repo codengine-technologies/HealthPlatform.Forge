@@ -179,4 +179,65 @@ Règles :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 40 s | — | — | — | — |
-| **Total cycle** | | **1 min 40 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | failed | 1 h 45 min | 47 (3 min 38 s) | 43 (24 min 26 s) | — | api-mail 47B/43T, arbitrage humain : archivage Envoyés persisté (règle 2) — questions/task-473.md ; reste fait, poussé, vert |
+| **Total cycle** | | **1 h 47 min** | **47 (3 min 38 s)** | **43 (24 min 26 s)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- Repos touched : api-mail (seul repo de la task) — branche `feat/task-473-envoi-et-synchronisation-jamais-deux`.
+- DTOs / interop / SDK : aucun changement de contrat. `contract_impact.py` : sans objet (aucun DTO, aucune route modifiée).
+- Serena : indisponible pour ce cycle (session sans le serveur `serena-apimail`), repli `git grep` / lecture ciblée.
+- Statut : **arrêté sur arbitrage humain** — `questions/task-473.md` (archivage « Envoyés » persisté, règle 2). Tout le
+  reste est fait, poussé et prouvé ; la passe qualité est appliquée et validée.
+
+### Correctifs, tests et preuves rouges
+
+| Défaut (règle de la task) | Commit | Tests | Preuve rouge |
+|---|---|---|---|
+| Double envoi : trace refusée par un journal saturé après le 250 (r. 1) | 06984d80 | `SendPathsEndToEndTests` ×3 (sendmail, confirmation carte, brouillon ; journal saturé par `AuditSaturation`), `SmtpSendAcquiredTests` ×4 | code d'avant : 503 ×3 ; mutations des gardes `SmtpService` (3 unitaires + 3 intégration) et `DraftService` (brouillon) |
+| Connexion SMTP non libérée (r. 3) | 8aa5b9a5 | `SmtpConnectionLeakTests` ×5 | mutation du `finally` : 4 rouges |
+| File des drapeaux : budget, geste opposé en cours, suppression conditionnelle (r. 4) | b1336004 | `PendingActionClaimEndToEndTests` ×7 (Postgres, dépôt de production), unitaires du service et de la propagation | 6 mutations, chacune rouge sur son test |
+| Purge de fond sans borne `UIDNEXT`, caches non évincés (r. 5) | 7e2580fa | `BackgroundSyncIngestionTests` ×2 (arrivée intercalée par `BackgroundSyncInterleave`) | 3 mutations rouges (borne, éviction, règle commune) |
+| `UIDVALIDITY` adoptée sans confrontation au premier plan (r. 5) | 24360da5 | `UidValidityForegroundEndToEndTests` ×2 (Dovecot, dossier recréé ; fantôme d'une autre génération) | confrontation, filtre de génération, éviction : 3 mutations rouges |
+| État Redis de synchro fantôme, statut renaissant, runtime laissé sur panne (r. 5) | 5a395b77 | `SyncStateOwnershipEndToEndTests` ×3 (Redis réel), transaction conditionnelle, panne à la réservation | 4 mutations rouges |
+| Verrou distribué sans jeton, renouvellement ignoré (r. 5) | 4dfcbb67 | `RedisDistributedLockServiceTests` (+6), bail périmé sur Redis réel, renouvellement refusé | 2 mutations rouges (dont Redis réel) |
+| Client IMAP hors verrou après retrait de session (r. 5) | fded6d8d | `HeldImapSessionTests` ×3 | 2 mutations rouges |
+| Contacts en double, consommateurs qui avalent tout (r. 6) | 2ee9409a | `CdaContactUniquenessRaceTests` ×3 (course forcée), `UniqueCdaContactIdentitiesMigrationTests` ×3 (coureur de production), consommateurs ×4 | 5 mutations rouges |
+| Heures : accusé, export, « aujourd'hui », échéances internes (r. 7) | 109a9e15, 12c94690 | `ParisTimeTests` ×8 (hiver, été, passage à l'heure d'été), `ReadReceiptEndToEndTests.TheReceipt_IsDatedInParisTime_WithItsOffset` | 2 mutations rouges ; « aujourd'hui » vu rouge entre 0 h et 1 h à Paris contre Dovecot en UTC, vert après la fenêtre exacte |
+| Règle 14 : envoi du délégataire, trace et « Envoyés » relu par le titulaire | e9f670c1 | `OnBehalfSendEndToEndTests.ADelegatesSend_IsReadByTheHolderInSent_Once` | archivage coupé : rouge |
+| **Archivage « Envoyés » persisté (r. 2)** | — | — | **non fait : arbitrage humain** (`questions/task-473.md`) |
+
+### Migration (règle 7c)
+
+`20261210233700_UniqueCdaContactIdentities` relue : aucune opération fantôme ; dédoublonnage des seuls contacts de source
+CDA avant les index (le plus ancien gardé, favori, étiquettes, groupes et lien des documents reportés) ; contacts saisis
+par une personne jamais touchés ; descente = retrait des index. Numéro postérieur à la dernière migration de
+`origin/develop` (`20261127120000`).
+
+### Écarts et limites, signalés
+
+- Règle 5, clés de cache : la génération n'entre pas dans la clé ; les entrées des UID purgés sont évincées à la
+  confrontation (même garantie, sans lecture base à chaque ouverture). À confirmer — `questions/task-473.md`.
+- Unicité des contacts restreinte à la source CDA (index partiels) : une personne peut toujours saisir le même patient.
+- Le `FETCH INTERNALDATE` de la fenêtre « aujourd'hui » n'est pas compté par le compteur de sollicitations (aucun nom de
+  commande ne le décrit).
+- Trois tests en mémoire de la suppression d'action (EF InMemory ne sait pas `ExecuteDelete`) remplacés par
+  `PendingActionClaimEndToEndTests` sur Postgres.
+
+### Passe qualité (/simplify)
+
+- Appliquée (5 fichiers, sans changement de comportement) : `PractitionerDay` (doc remise en ordre, `DateOf` réutilise
+  `InParis`), `RedisSyncStateStore` (désérialisation factorisée), `SmtpConnectionFactory` (libérations redondantes
+  retirées), `SmtpService` (type d'audit factorisé), `ImapService` (noms des baux).
+- Contrôles mécaniques §Q 2b : 10 commentaires S125 réécrits ; aucun autre motif (le S1905 relevé est une conversion
+  `RedisValue`, nécessaire).
+
+### Préventions (règle d'or)
+
+`conventions/csharp.md` : `apres-envoi-reussi-rien-d-annulable` (occurrence 3, issue jamais requalifiée),
+`unicite-garantie-par-la-base` (occurrence 3, contacts), nouvelles entrées `purge-bornee-a-uidnext`,
+`verrou-distribue-jeton-par-acquisition`, `jamais-datetime-now`. La consigne « un travail promis au client est persisté
+avant la réponse » attend l'arbitrage de l'archivage.
+
+- Next step : arbitrage humain (`questions/task-473.md`), puis `/develop task-473` pour l'archivage seul, puis
+  `/review task-473 --code`.
