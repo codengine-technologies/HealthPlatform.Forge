@@ -173,3 +173,7 @@ Aucun.
 ### Passage 2 (validation finale) — APPROVED
 - Vert de /develop réutilisé (api-mcp f310d5ca), aucun diff depuis l'approbation ; `contract_impact.py check` : aucun impact ; `## E2E log` skipped (aucune voie).
 - DOD : toutes les lignes commandables vérifiées ; Manual Test Plan recopié dans la PR (HAG).
+
+## Merged
+- 2026-12-10T20:31Z — api-mcp : 26676ea (PR #5, squash). Branche supprimée (distante et locale).
+- CI develop : aucune exécution rapportée sur api-mcp (aucun check configuré).
