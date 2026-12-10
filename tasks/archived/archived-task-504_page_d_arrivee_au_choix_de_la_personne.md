@@ -1105,6 +1105,22 @@ La raison de chaque fichier est au `## Develop log` (« client-angular — fichi
 catalogue de la PR api-mail les exige côté Angular ; sans eux, la voie Angular d'un autre poste décroche du
 catalogue.
 
+## Merged
+
+Mergée par l'humain le 2026-12-10 (`/merge task-504 --i-tested`), en squash, dans l'ordre dtos-mss, api-mail, client-mobile.
+
+| Dépôt | PR | Commit de squash sur `develop` | Mergée (UTC) | CI `develop` |
+|---|---|---|---|---|
+| dtos-mss | [#80](https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/80) | `505d7814db5444fa97ff0c860f07dffb3a61f44f` | 2026-12-10 13:12:41 | [verte](https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/actions/runs/48553756748) |
+| api-mail | [#392](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/392) | `d146cc0bbba737176cf35db604dfbd9fd9108a35` | 2026-12-10 13:13:00 | [verte](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/48553814675) |
+| client-mobile | [#144](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/144) | `02b52baf9cd4155af59cbb9b4feb5b9ef230a0ad` | 2026-12-10 13:13:13 | [verte](https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/48553852741) |
+
+- Label `awaiting-human-merge` retiré des trois PR après le merge.
+- Branche `feat/task-504-page-d-arrivee-au-choix-de-la-personne` supprimée sur les trois dépôts, distante et locale ;
+  les trois clones sont revenus sur `develop`.
+- Aucune branche staging : la task n'est pas passée par `/forge`.
+- client-angular : géré par l'humain (TFS).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-504 --sync` — ne pas éditer à la main)*
@@ -1120,6 +1136,7 @@ catalogue.
 | /e2e | ok | 17 min 42 s | — | — | — | e2e ×6 (48 min 57 s), mobile réutilisée, angular jouée : 115 verts, parité verte |
 | /review | ok | 3 min 58 s | 1 (2.5 s) | — | — | dtos-mss 1B/0T, validation finale : APPROVED, 3 PR ouvertes |
 | /tech-writer | ok | 1 min 58 s | — | — | — | — |
-| **Total cycle** | | **46 min 38 s** | **10 (2 min 10 s)** | **27 (33 min 41 s)** | **2 (48 s)** | |
+| /merge | ok | 6 min 40 s | — | — | — | 3 PR squash-mergées, CI develop verte |
+| **Total cycle** | | **53 min 19 s** | **10 (2 min 10 s)** | **27 (33 min 41 s)** | **2 (48 s)** | |
 
 Autres commandes mesurées : lint ×3 (1 min 21 s), nuget-wait ×1 (27 s), restore ×1 (3.6 s)
