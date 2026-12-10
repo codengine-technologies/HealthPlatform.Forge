@@ -123,11 +123,17 @@ réellement lu. C'est le cas de la clé du canal de l'assistant.
   niveau de log par défaut en Production (R2), ce qui va dans le sens de la PGSSI-S § journalisation.
 - **AIPD / impact RGPD** : inchangée, aucun traitement nouveau.
 
+## Branches
+
+- `api-mail` (pushed) : fix/task-506-api-mail-les-user-secrets-et-appsettings — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/task-506-api-mail-les-user-secrets-et-appsettings
+
+> Premier `/start` refusé au pré-flight (api-mcp sur la branche de task-505). Relancé après `/merge task-505 --i-tested`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-506 --sync` — ne pas éditer à la main)*
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /start | failed | 9.6 s | — | — | — | pre-flight refusé : api-mcp sur fix/task-505 (PR #4 en attente de merge) |
-| **Total cycle** | | **9.6 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /start | ok | 18 s | — | — | — | — |
+| **Total cycle** | | **18 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
