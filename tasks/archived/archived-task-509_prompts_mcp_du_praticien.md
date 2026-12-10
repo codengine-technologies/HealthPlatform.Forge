@@ -138,7 +138,8 @@ Prérequis : la pile locale de task-478, et un client MCP qui affiche les prompt
 | /review-code | ok | 1 min 23 s | — | — | — | — |
 | /e2e | skipped | 0.2 s | — | — | — | aucune voie touchée (api-mcp seul) |
 | /review | ok | 24 s | — | — | — | — |
-| **Total cycle** | | **2 min 16 s** | **7 (1 min 13 s)** | **4 (4 min 15 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 27 s | — | — | — | — |
+| **Total cycle** | | **2 min 43 s** | **7 (1 min 13 s)** | **4 (4 min 15 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -194,3 +195,6 @@ Aucun.
 
 ### Passage 2 (validation finale) — APPROVED
 Aucun changement depuis `approved at` cca94386 ; build + tests : vert de /develop réutilisé (cca94386). `## E2E log` skipped accepté. Contrats : aucun impact.
+
+## Merged
+- Fusionnée le 2026-12-10 : api-mcp `0d3c16f` (PR #6, squash). Aucune CI configurée sur le dépôt (aucun run sur `develop`).
