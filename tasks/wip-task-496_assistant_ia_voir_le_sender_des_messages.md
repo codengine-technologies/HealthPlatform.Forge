@@ -107,7 +107,29 @@ qui l'a écrit et pour quelle boîte, et peut le dire au médecin.
 |---|---|---|---|---|---|---|
 | / | en cours | — | — | — | — | — |
 | /start | ok | 19 s | — | — | — | — |
-| **Total cycle** | | **19 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 5 min 09 s | 3 (29 s) | 3 (2 min 48 s) | — | api-mcp 3B/3T |
+| **Total cycle** | | **5 min 28 s** | **3 (29 s)** | **3 (2 min 48 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : restore ×1 (11 s)
 
 ## Branches
 - `api-mcp` (pushed) : feat/task-496-assistant-ia-voir-le-sender-des-messages — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-496-assistant-ia-voir-le-sender-des-messages
+
+## Develop log
+
+- Repos touched : api-mcp
+- DTOs published : no DTO change (api-mail rend déjà `MailDto.Sender`, lu par la route `GET api/v1/Mail/folders/{dossier}/emails/{uids}` : `BuildBulkMailDto`, `MailRepository.cs`)
+- Interop published : no interop change
+- Commits :
+  - api-mcp : f310d5c feat(mcp): render the Sender of a message written on behalf of the mailbox — task-496
+- Contrat : `ApiMailHeader.Sender` ajouté (nom + adresse seulement, aucun RPPS) ; `MessageHeaderView` et `MessageView` (read_message, task-479, règle 3) portent `senderName` / `senderAddress` ; les descriptions de `list_messages`, `search_messages` et `read_message` disent ce que sont From et Sender (règle 2).
+- Tests (règle 1b) : 3 unit (`SenderViewTests`), 4 intégration (`ListMessages_…Sender…`, `SearchMessages_…Sender…`, `ReadMessage_RendersTheSender…`, `TheToolDescription_ExplainsFromAndSender…` ×3 outils), via la vraie pile HTTP MCP, api-mail simulé (WireMock).
+- Preuve rouge : sur le code d'avant (UnitTests.cs remis à HEAD pour compiler), les 6 tests d'intégration échouent (`KeyNotFoundException` sur `senderName` ; descriptions sans « senderName ») ; les 3 unit étaient rouges à la compilation (membres absents). Vert ensuite : 284 tests, 0 échec.
+- contract_impact : `surface --consumer api-mcp` montre `sender` dans `MailDto` ; `check` rc 0 : api-mcp, client-mobile, client-angular « aucun impact » (avertissements de champs lus absents de develop : sans effet, préexistants).
+- Serena : indisponible (non appelé : le changement tient en 3 fichiers de api-mcp, que Serena ne couvre pas), repli lecture directe.
+- Passe qualité (/simplify) : api-mcp : no simplification applied (diff d'une trentaine de lignes de production, rien à réutiliser ni à simplifier). Vérifications mécaniques §Q 2b : un S125 relevé et réécrit avant le commit (virgule au lieu de « ; » dans un commentaire).
+- Skipped (contract/excluded) : dtos-mss, interop-cda, sdk
+- DOD self-check : toutes les lignes commandables vérifiées. Reste au HAG : manual test plan (assistant réel).
+- Aucun RPPS rendu (test : la réponse de list_messages ne contient pas « rpps »), aucun journal ajouté.
+- Green marked : api-mcp (`Tools/green/green.py`)
+- Next step : /review task-496 --code
