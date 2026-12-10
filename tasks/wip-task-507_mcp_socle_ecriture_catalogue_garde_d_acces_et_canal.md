@@ -1,6 +1,7 @@
 # todo-task-507 — Serveur MCP messagerie : socle de l'écriture (catalogue, garde d'accès, canal)
 
 **Repos**: api-mcp
+**Couloir**: forge-1
 **Dependencies**: aucune
 **Epic**: E026
 **Single frontend**: true
