@@ -266,6 +266,12 @@ Repo `api-mcp` @ `00464ebb`. Contrat : aucun impact (3 consommateurs). Le diff d
 #### Arbitrage humain
 Aucun. Rappel pour tasks 510 à 518 (hors périmètre) : l'outil d'envoi doit passer `ApiMailRoutes.SendRoute` comme gabarit, avec un test d'intégration par outil d'envoi.
 
+### Reprise 2 (corrige le passage 2 de la revue anticipée)
+Suite : **392 / 392** verts (+4). Serena : indisponible, repli git grep.
+- **B5** (né du correctif de la reprise 1) : `MailboxOf` lit de nouveau la clé exacte `mailbox`, celle que l'outil lie ; une clé d'une autre casse n'est jamais lue. Test `AMisCasedMailboxKey_NeverSteersTheGuardAwayFromTheMailboxTheToolActsOn` : `{"Mailbox": boîte ouverte, "mailbox": boîte fermée}` refusé (`access_not_granted`), clé mal casée seule refusée, api-mail ne reçoit aucun POST. **Preuve rouge** : le test a été écrit et vu rouge sur le code de la reprise 1 (lecture insensible à la casse), puis vert après le correctif.
+- **Suggestion** : `HasDotSegment` décode chaque segment (`Uri.UnescapeDataString`) avant de comparer à `.` et `..` : `%2e.`, `.%2E`, `%2E%2E` refusés. Tests unitaires ajoutés, vus rouges (deux variantes) avant le correctif.
+- Greps §Q : aucune ligne > 150. Vert marqué sur le HEAD poussé.
+
 ## Branches
 - `api-mcp` (pushed) : feat/task-507-mcp-socle-ecriture-catalogue-garde-d — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-507-mcp-socle-ecriture-catalogue-garde-d
 
@@ -276,6 +282,6 @@ Aucun. Rappel pour tasks 510 à 518 (hors périmètre) : l'outil d'envoi doit pa
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 21 s | — | — | — | — |
-| /develop | ok | 7 min 56 s | 13 (1 min 45 s) | 8 (8 min 49 s) | — | api-mcp 13B/8T |
+| /develop | ok | 2 min 16 s | 15 (2 min 01 s) | 9 (10 min 00 s) | — | api-mcp 15B/9T |
 | /review-code | changes | 1 min 13 s | — | — | — | reprise 2 |
-| **Total cycle** | | **9 min 31 s** | **13 (1 min 45 s)** | **8 (8 min 49 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **3 min 51 s** | **15 (2 min 01 s)** | **9 (10 min 00 s)** | **0 (0.0 s)** | |
