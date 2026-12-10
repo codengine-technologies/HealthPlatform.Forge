@@ -129,6 +129,84 @@ réellement lu. C'est le cas de la clé du canal de l'assistant.
 
 > Premier `/start` refusé au pré-flight (api-mcp sur la branche de task-505). Relancé après `/merge task-505 --i-tested`.
 
+## Develop log
+
+- Repos touched : api-mail
+- DTOs published : no DTO change
+- Interop published : no interop change
+- Commits :
+  - api-mail : `bf114bbc` fix(api) : appsettings.json ne passe plus au-dessus du fichier d'environnement ni des user-secrets
+  - api-mail : `a7d302f6` refactor(api) : simplify pass (/simplify)
+- Serena : non utilisé. Le correctif retire trois lignes de `Program.Main`, qui n'a aucun appelant à lister. Les tests du canal ont été repérés par `git grep`.
+- **Correctif** (`src/Api/Program.cs`) : les lignes `builder.Configuration.AddJsonFile("appsettings.json", …).AddEnvironmentVariables()`
+  sont retirées. Un commentaire les remplace et donne l'ordre des sources standard. Aucune source n'est rajoutée.
+- **Comment les tests lisent le vrai `Program`** (`tests/mss.mail.integration.tests/Harness/`) :
+  - `EntryPointConfigurationProbe` appelle `Program.Main` tel quel, avec `--contentRoot` et `--environment`. Il
+    intercepte l'hôte construit à l'événement `HostBuilt` de la source de diagnostic `Microsoft.Extensions.Hosting`,
+    comme le fait `WebApplicationFactory`. Il recopie la configuration, libère l'hôte, puis interrompt `Main` avant
+    `Run` : aucun port, aucune base, aucun service démarré. Seul l'hôte de l'appel courant est intercepté
+    (`AsyncLocal`), parce que les autres tests construisent leurs hôtes en parallèle.
+  - `ApiContentRoot` est un dossier de contenu jetable. Il porte une copie du vrai `appsettings.json`, complétée d'une
+    autorité Keycloak fictive : hors Development, `Program` refuse de construire l'hôte sans elle. Il porte aussi un
+    fichier d'environnement écrit par le test (environnement `Task506`), ou les vrais fichiers de Production.
+- **Tests et preuve rouge** (règle 1b). Les tests ont été joués sur le `Program.cs` d'avant le correctif, puis sur le
+  correctif :
+
+  | Test | Rouge sur le code d'avant | Vert |
+  |---|---|---|
+  | `ProgramConfigurationPrecedenceTests.AKeyOfTheEnvironmentFile_OverridesTheSameKeyOfAppSettingsJson` | attendu `appsettings.Task506.json`, lu `appsettings.json` | ✓ |
+  | `…AnEmptyValueOfAppSettingsJson_DoesNotHideTheValueOfTheEnvironmentFile` (le cas du 2026-12-10) | attendu la valeur du fichier d'environnement, lu `""` | ✓ |
+  | `…ACommandLineArgument_OverridesEveryFile` | attendu `argument`, lu `appsettings.json` (l'ancien code passait aussi au-dessus des arguments) | ✓ |
+  | `…InProduction_TheDefaultLogLevelIsTheOneOfTheProductionFile` (R2) | attendu `Information`, lu `Debug` | ✓ |
+  | `…AnEnvironmentVariable_OverridesBothFiles` | vert sur le code d'avant : non-régression (les variables restent au-dessus des fichiers) | ✓ |
+  | `FolderOperationsEndToEndTests.TheChannelKeySetAboveAppSettingsJson_OpensTheAssistantRoute_AndOnlyThatKeyDoes` | `Attendu 200, reçu 403` (`ASSISTANT_CHANNEL_REFUSED`) : exactement le défaut du 2026-12-10 | ✓ |
+
+  Le test d'intégration traverse la vraie pile HTTP du harnais `FolderOperationsEndToEndTests` : la route
+  `/api/v1/assistant/…/content`, la gestion d'erreurs RFC 7807, le vrai `ImapService`, la base PostgreSQL de la
+  boîte et Dovecot. Les options du canal y sont liées à la configuration composée par le vrai `Program.Main`, comme le
+  fait `AddApi` (`DependencyInjection.cs`). La clé posée dans le fichier d'environnement ouvre la route et rend le corps
+  du message. La clé du harnais reçoit le 403 codé en `application/problem+json`.
+  - **Limite assumée** : le harnais compose ses services lui-même. Seule la configuration vient du vrai `Program`, pas
+    l'hôte HTTP entier, qui exigerait Redis, RabbitMQ et le registre.
+  - Deux tests sont ignorés (`Assert.SkipWhen`) quand une variable d'environnement du poste l'emporte sur les fichiers :
+    `AssistantChannel__Key` et `Serilog__MinimumLevel__Default`. La première est le contournement proposé le
+    2026-12-10 : la retirer après le merge.
+- **R2, inventaire du jour** : sur les 10 clés d'`appsettings.Production.json`, deux seulement changent de valeur lue en
+  Production :
+  - `Serilog:MinimumLevel:Default` : `Debug` → `Information` ;
+  - `Serilog:MinimumLevel:Override:mss.mail.infrastructure` : la valeur d'`appsettings.json` → celle de
+    `appsettings.Production.json`.
+
+  Aucune autre clé. Aucun déploiement versionné ne tourne en `Production` : `DevOps/Prod`, `DevOps/Staging` et
+  `DevOps/Weda` posent `ASPNETCORE_ENVIRONMENT=Staging`, et il n'existe pas d'`appsettings.Staging.json`. Leur
+  configuration ne change donc pas.
+- **R3, autres hôtes** :
+  - **AppHost et banc** : `ASPNETCORE_ENVIRONMENT=Development`. Leurs réglages passent par des variables
+    d'environnement (`WithEnvironment`), qui restent les plus fortes. Il n'existe pas d'`appsettings.Development.json`,
+    donc rien ne change de ce côté.
+  - **User-secrets du poste** : une seule clé (`AssistantChannel:Key`), lue désormais en Development. C'est le but.
+  - **Fixtures d'intégration** : `appsettings.test.json` est chargé par leur propre `ConfigurationBuilder`, sans passer
+    par `Program`. Elles ne changent pas.
+- **R4** : aucun secret dans un `appsettings*.json`. `AssistantChannel:Key` reste vide dans `appsettings.json`.
+- Contrats (Step 4c, `contract_impact.py check`, sortie 0) :
+  - api-mcp : aucun impact ;
+  - client-mobile : aucun impact (avertissement préexistant : 14 champs lus absents, lecture tolérante) ;
+  - client-angular : aucun impact (avertissement préexistant : 13 champs lus absents, lecture tolérante).
+- Contrôles mécaniques §Q 2b : aucune occurrence (S125, xUnit1045, xUnit2032, CA1068, CA1861, S1905, CA1826).
+- Local build / test : ✓ api-mail. Build 0 erreur, 0 avertissement. Suite complète : 8 490 tests passent, 0 échec, 17 ignorés
+  dans la suite d'intégration. Même total avant et après la passe qualité.
+- Passe qualité (/simplify) :
+  - Applied & committed : api-mail, 1 fichier (`a7d302f6`). Le dossier de contenu commun à deux tests de priorité
+    est factorisé. Aucun utilitaire de dossier temporaire partagé n'existait à réutiliser.
+  - Skipped (contract/excluded) : dtos-mss, interop-cda, sdk, devops, psc-proxy-*
+- DOD self-check :
+  - build, suite, test de priorité vu rouge, test d'intégration vu rouge, inventaire R2 et vérification R3 : ✓ ;
+  - aucune donnée de santé ni aucun secret : ✓ (les clés des tests sont fictives) ;
+  - règle d'ordre écrite dans `Program.cs` : ✓. Pas de README de configuration d'api-mail à mettre à jour ;
+  - Manual Test Plan : reporté au test humain (HAG).
+- Green marked : api-mail `a7d302f6` (`Tools/green/green.py`)
+- Next step : /review task-506 --code
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-506 --sync` — ne pas éditer à la main)*
@@ -136,4 +214,5 @@ réellement lu. C'est le cas de la clé du canal de l'assistant.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 18 s | — | — | — | — |
-| **Total cycle** | | **18 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 26 min 57 s | 5 (39 s) | 5 (19 min 06 s) | — | api-mail 5B/5T |
+| **Total cycle** | | **27 min 15 s** | **5 (39 s)** | **5 (19 min 06 s)** | **0 (0.0 s)** | |
