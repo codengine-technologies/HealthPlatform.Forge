@@ -252,6 +252,28 @@ Aucun RPPS en clair, aucun jeton.
 
 **Serena** : non utilisé (api-mcp hors périmètre de Serena), recherches par `git grep`.
 
+### Reprise 1 (revue anticipée, passage 1)
+
+Commit `27ac1a2`.
+
+| Constat | Correctif | Test | Preuve rouge |
+|---|---|---|---|
+| B1 base absente | `StartupInitializer.EnsureDatabaseAsync` : création avant le verrou de démarrage, `42P04` et `23505` tolérés | `ConcurrentStartup_OnAMissingDatabase_…` (4 hôtes) | code d'avant : 4 sur 4 en `3D000` |
+| B2 base coupée sur `/connect/token` | `TokenEndpointBarrier`, avant l'authentification : `DbException` ou `TimeoutException`, même enveloppée, donne 503 `temporarily_unavailable` | `Refresh_WhenTheDatabaseIsDown_…`, `RedeemCode_WhenTheDatabaseIsDown_…` (hôte dédié, intercepteur qui fait échouer chaque commande) | code d'avant : `NpgsqlException` jusqu'au client ; mutation M14 (barrière retirée) : 2 rouges |
+| B3 `offline_access` non annoncé | `ScopesSupported` = `mail.read`, `offline_access` | `ClientFollowingTheResourceMetadata_…` : scope lu dans `/.well-known/oauth-protected-resource` via le `WWW-Authenticate` du 401 | code d'avant : pas de `refresh_token` |
+| S2 jetons des lignes déjà révoquées | la migration vide leurs jetons | `GrantRetentionMigration_…` : base migrée à `InitialCreate`, lignes insérées, puis migration complète (prouve aussi la reprise d'`AuthorizedAt`) | code d'avant : jeton resté |
+| S4 purge atomique | révocations validées avant l'élagage OpenIddict | `Purge_WhenPruningFails_KeepsItsRevocations` (suppressions OpenIddict en échec) | mutation M13 (validation après l'élagage) : révocation perdue |
+
+- **Correction annexe** : la passe qualité du premier passage avait laissé deux `<summary>` superposés dans
+  `McpServerFixture`. Ils sont remis en ordre.
+- **Tests unitaires** : `TokenEndpointBarrierTests`.
+- **Migration** : seul ajout, la reprise SQL (aucun changement du modèle). Relue, aucune opération fantôme.
+- **Suite** : 275 réussis, 0 échec, sur `27ac1a2` ; vert marqué.
+- **Contrats** : aucun impact sur les trois consommateurs.
+- **Passe qualité** : diff de la reprise relu. Aucun nettoyage : le `PrepareSuccessfulLogin` répété dans les classes
+  de test existait déjà dans `ReviewFindingsTests`, hors du diff.
+- **Serena** : non utilisé (api-mcp hors périmètre), git grep.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -331,6 +353,6 @@ Serena : non utilisé (api-mcp hors périmètre), git grep.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 21 s | — | — | — | — |
-| /develop | ok | 29 min 47 s | 4 (17 s) | 6 (2 min 15 s) | — | api-mcp 4B/6T |
+| /develop | ok | 4 min 32 s | 5 (19 s) | 9 (3 min 20 s) | — | api-mcp 5B/9T |
 | /review-code | changes | 8 min 40 s | — | — | — | reprise 1 |
-| **Total cycle** | | **38 min 49 s** | **4 (17 s)** | **6 (2 min 15 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **13 min 34 s** | **5 (19 s)** | **9 (3 min 20 s)** | **0 (0.0 s)** | |
