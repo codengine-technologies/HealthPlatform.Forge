@@ -1,6 +1,7 @@
 # todo-task-508 — Accès par un assistant IA (MCP) : feature flag, réglage de la personne, garde d'api-mail
 
 **Repos**: api-mail, dtos-mss, client-angular
+**Couloir**: forge-2
 **Dependencies**: aucune
 **Epic**: E026
 **Single frontend**: true
