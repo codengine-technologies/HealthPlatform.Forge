@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques (ingénierie, backlog, dette)
 > **Vue produit** : [E026-messagerie-depuis-un-assistant-ia-mcp.md](E026-messagerie-depuis-un-assistant-ia-mcp.md)
-> **Dernière mise à jour** : 2026-11-30
+> **Dernière mise à jour** : 2026-12-10
 
 ---
 
@@ -150,6 +150,47 @@
 - **À noter pour task-496** : `read_message` ne porte pas encore le `Sender`. Comme task-479 est livrée avant elle,
   sa règle 3 fait entrer l'outil de lecture dans son périmètre.
 
+### v0.4 — task-505 : corriger les défauts de la recherche de bugs (api-mcp)
+
+- **État** : `done` — PR api-mcp [#4](https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/4), label
+  `awaiting-human-merge`, approuvée à `27ac1a2`. Origine : recherche de bugs du 2026-12-10, 12 constats, une seule task
+  (décision humaine). Aucun contrat d'api-mail touché (`contract_impact.py` : aucun impact).
+- **Correctifs** :
+  - `ForwardedHeadersSettings` + `UseDeclaredForwardedHeaders` : `X-Forwarded-For` lu des seuls proxies déclarés
+    (`Mcp:ForwardedHeaders`), la limite CIBA par IP vise le vrai poste (constat 1) ;
+  - `TokenEndpointBarrier` : `/connect/token` ne rend jamais 500 ; corps illisible du proxy ou base indisponible →
+    `temporarily_unavailable` (503 pour la base, `no-store`) (constat 2) ;
+  - `DoctorGrantPurge` (`BackgroundService`, `Mcp:PurgeIntervalMinutes`, 5 par défaut, 0 = coupée) et
+    `GrantRetention` : révocation d'une session jamais autorisée à 10 min ou devenue inutilisable, effacement des
+    jetons chiffrés, suppression à 30 jours, élagage OpenIddict après validation ; une instance à la fois
+    (`pg_try_advisory_xact_lock`) (constat 3) ;
+  - `DoctorSessionProvider.RefreshAsync` sous verrou consultatif PostgreSQL par session, relecture après le verrou ;
+    les 64 sémaphores locaux sont retirés (constats 4 et 8) ;
+  - `search_messages` garde l'ordre de pertinence d'api-mail (constat 5) ; page d'attente qui retente jusqu'à
+    l'échéance (constat 6) ; RPPS `^[0-9]{11}\z` (constat 7) ;
+  - scopes accordés = demandés ∩ autorisés (`McpClaims.Grantable`), `offline_access` annoncé dans `scopes_supported`
+    (constat 9) ; `POST /connect/authorize` reconstruit ses paramètres (constat 10) ;
+  - `AllowInsecureHttp` limité à `Development` et `Testing` (constat 11) ;
+  - démarrage : création de base tolérante, puis migrations et alignement des clients sous verrou de session
+    (`AdvisoryLocks.HoldAsync`) (constat 12).
+  - `Microsoft.Bcl.Cryptography` épinglé en 10.0.16 (GHSA-jhxf-6qff-p2jg) : NU1903 rendait le build rouge, `develop`
+    compris.
+- **Migration** `20261210135438_GrantRetention` : colonne `AuthorizedAt` (reportée sur l'existant), index `RevokedAt`,
+  effacement des jetons des sessions déjà révoquées. Auditée (règle 7c), `has-pending-model-changes` propre.
+- **Tests** : 275/275. Tests d'intégration sur deux hôtes et une base (rafraîchissement unique, démarrage concurrent),
+  temps simulé pour la purge, panne de base par intercepteur EF. Pré-fix : 17 tests sur 26 rouges ; mutations M1 à M14
+  toutes rouges.
+- **Revue** :
+  - passage 1 CHANGES REQUESTED (B1 création de base cassée par le verrou, B2 base coupée → 500, B3 `offline_access`
+    non annoncé ; S2, S4) ;
+  - reprise 1 ;
+  - passage 2 APPROVED à `27ac1a2`.
+- **Ouvert, arbitrage humain au merge** : exiger `mail.read` sur `/mcp` (403 `insufficient_scope`), recommandé par la
+  forge.
+- **Suggestions** : S1 connexion du pool tenue pendant l'appel au proxy (à mesurer au banc) ; S3 jetons d'une session
+  sans `offline_access` gardés 8 h 20 ; S5 client qui raccroche journalisé en panne de base ; S6 barrière limitée au
+  chemin exact ; S7 panne partielle après consommation du jeton de rafraîchissement ; S8 déploiement avec recouvrement.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -159,20 +200,22 @@
 | `Authorization/` (`AuthorizationEndpoints`, `StartupInitializer`, `McpClaims`) | Endpoints OAuth en mode passthrough, synchronisation des clients, scopes |
 | `Login/` (`CibaLoginService`, `CibaThrottle`, `LoginEndpoints`, `LoginPages`) | Page de connexion, CIBA en arrière-plan, limitation |
 | `Proxy/PscProxyClient` | Client de psc-auth-proxy (connect, échange, rafraîchissement) |
-| `Grants/` (`DoctorGrantStore`, `DoctorSessionProvider`) | Sessions des médecins chiffrées, rafraîchissement, révocation |
+| `Grants/` (`DoctorGrantStore`, `DoctorSessionProvider`, `DoctorGrantPurge`, `GrantRetention`) | Sessions des médecins chiffrées, rafraîchissement unique sous verrou, révocation, purge et conservation |
 | `ApiMail/` (`ApiMailClient`, `ApiMailRoutes`, `ApiMailContracts`) | Lecture d'api-mail avec les droits du médecin, liste blanche |
 | `Tools/` (`MailTools`, `ToolViews`, `ToolErrors`) | Outils MCP, projections, messages d'erreur |
 | `Tools/MessageText` | Conversion HTML → texte du corps rendu à l'assistant (AngleSharp, délai d'analyse, texte caché écarté) |
 | api-mail `Controllers/V1/AssistantController` | Route de contenu réservée à l'assistant, trace `MailContentViewedByAssistant` |
 | api-mail `Assistant/AssistantChannel` | Clé du canal de l'assistant, refus `ASSISTANT_CHANNEL_REFUSED` |
-| `Persistence/` (`McpDbContext`, migration `InitialCreate`) | OpenIddict, `doctor_grants`, `DataProtectionKeys` |
+| `Authorization/TokenEndpointBarrier` | `/connect/token` : panne de stockage → `temporarily_unavailable`, jamais 500 |
+| `Persistence/` (`McpDbContext`, `AdvisoryLocks`, migrations `InitialCreate`, `GrantRetention`) | OpenIddict, `doctor_grants`, `DataProtectionKeys`, verrous consultatifs PostgreSQL |
 
 ---
 
-## Annexe B — Inventaire fonctionnel (2026-11-30)
+## Annexe B — Inventaire fonctionnel (2026-12-10)
 
 - 5 outils MCP, tous en lecture seule (`read_message` ajouté par task-479).
-- 2 projets api-mcp : serveur et tests ; 219 tests.
+- 2 projets api-mcp : serveur et tests ; 275 tests.
+- 1 tâche de fond : purge des sessions (task-505).
 - 1 route api-mail réservée à l'assistant, 1 action d'audit dédiée.
 - 2 moyens de validation : application e-CPS, carte CPS.
 
@@ -184,4 +227,5 @@
 |---|---|---|
 | task-478 | Serveur MCP : connexion CIBA e-CPS, serveur d'autorisation, quatre outils de lecture des en-têtes | archived (PR #1 mergée) |
 | task-479 | Lecture du contenu d'un message, tracée au nom du médecin, jamais marqué lu (dtos-mss + api-mail + api-mcp) ; RG-E026-05, 06, 08 | archived (PRs dtos-mss #78, api-mail #387, api-mcp #3 mergées) |
+| task-505 | Correction des 12 défauts de la recherche de bugs : limite par vraie adresse, rafraîchissement unique, purge des sessions, ordre de pertinence, scopes ; RG-E026-07, 10, 11 | done (PR api-mcp #4) |
 | task-496 | Auteur réel (`Sender`) d'un message écrit par un délégataire, présenté à l'assistant (ECO.1.2.10) ; RG-E026-09 | todo |

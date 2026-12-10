@@ -2,9 +2,9 @@
 
 > **Statut** : 🟡 En cours
 > **Modèle** : task-driven
-> **Version** : 0.1
+> **Version** : 0.4
 > **Audience** : PO, médecins, direction, conformité
-> **Dernière mise à jour** : 2026-11-30
+> **Dernière mise à jour** : 2026-12-10
 > **Vue ingénierie** : [E026-Changelogs.md](E026-Changelogs.md)
 
 <!-- toc:start — section générée par /tech-writer ; ne pas éditer manuellement -->
@@ -20,7 +20,7 @@
 - [7. Contraintes et hypothèses](#7-contraintes-et-hypothèses)
 - [8. Critères d'acceptation de l'EPIC](#8-critères-dacceptation-de-lepic)
 - [9. Hors périmètre](#9-hors-périmètre)
-- [État de couverture (2026-11-30)](#état-de-couverture-2026-11-30)
+- [État de couverture (2026-12-10)](#état-de-couverture-2026-12-10)
 - [Synthèse fonctionnelle des changelogs](#synthèse-fonctionnelle-des-changelogs)
 
 <!-- toc:end -->
@@ -60,7 +60,7 @@ sa boîte. Chaque consultation reste tracée à son nom, comme dans l'applicatio
 
 | # | Fonctionnalité | Ce que le praticien peut faire | Tasks | Statut |
 |---|---|---|---|---|
-| E026-F001 | Connexion e-CPS et lecture des en-têtes | Connecter son assistant IA avec son application e-CPS ou sa carte CPS, puis lui demander ses boîtes, ses dossiers, les messages reçus (expéditeur, objet, date, non lu) et lancer des recherches | task-478 | ✅ Livré |
+| E026-F001 | Connexion e-CPS et lecture des en-têtes | Connecter son assistant IA avec son application e-CPS ou sa carte CPS, puis lui demander ses boîtes, ses dossiers, les messages reçus (expéditeur, objet, date, non lu) et lancer des recherches, classées par pertinence ; rester connecté tant que sa session e-CPS vit | task-478, task-505 | ✅ Livré |
 | E026-F002 | Lecture d'un message, tracée | Demander à l'assistant de lire ou de résumer un message : la lecture est tracée au nom du médecin, et le message reste non lu | task-479 | ✅ Livré |
 | E026-F003 | Voir qui a écrit pour le compte de la boîte | Savoir, quand l'assistant présente un message, si un délégataire l'a écrit pour le compte de la boîte, et lequel | task-496 | ⚪ À faire |
 
@@ -81,7 +81,9 @@ graph LR
    l'assistant qui demande l'accès. Le médecin saisit son numéro RPPS et choisit son moyen de validation :
    l'application e-CPS de son téléphone, proposée par défaut, ou sa carte CPS dans le lecteur du poste. La page
    affiche un code à deux chiffres, et le médecin valide la demande qui porte le même code. L'assistant peut alors lister les boîtes, les
-   dossiers et les messages, et rechercher, sans jamais rien modifier.
+   dossiers et les messages, et rechercher, sans jamais rien modifier. Les résultats d'une recherche sont classés du
+   plus pertinent au moins pertinent, même s'ils viennent de plusieurs dossiers. Le médecin reste connecté tant que sa
+   session e-CPS vit ; une session qui ne sert plus est fermée par le serveur (task-505).
 2. **E026-F002** : le médecin demande à l'assistant de lire un message ou d'en résumer un. L'assistant reçoit :
    - les en-têtes (expéditeur, destinataires, objet, date) ;
    - le texte du message, tel que le médecin le voit à l'écran ;
@@ -107,9 +109,11 @@ graph LR
 | RG-E026-04 | Mêmes droits que dans l'application | L'accès à une boîte dépend du rattachement du médecin et du verdict de l'opérateur MSSanté, exactement comme dans l'application. | ✅ Implémenté (task-478) |
 | RG-E026-05 | Aucun contenu sans trace | Les listes et les recherches ne rendent que des en-têtes : ni contenu, ni extrait, ni INS. Le contenu d'un message n'est rendu qu'avec sa trace au nom de la personne connectée, que la consultation passe par l'assistant ou par l'application. | ✅ Implémenté (task-479) |
 | RG-E026-06 | Une lecture par l'assistant ne marque jamais le message comme lu | Un message lu par l'assistant reste non lu dans toutes les applications, pour que le médecin ne manque aucun message (une biologie anormale, par exemple). | ✅ Implémenté (task-479) |
-| RG-E026-07 | Clients autorisés seulement | Seuls les assistants enregistrés par la plateforme peuvent se connecter. Les demandes de connexion sont limitées, pour qu'aucune série de notifications e-CPS ne puisse viser un médecin. | ✅ Implémenté (task-478) |
+| RG-E026-07 | Clients autorisés seulement | Seuls les assistants enregistrés par la plateforme peuvent se connecter. Les demandes de connexion sont limitées, par médecin et par adresse réelle du poste, pour qu'aucune série de notifications e-CPS ne puisse viser un médecin, sans qu'un médecin soit bloqué par les autres. | ✅ Implémenté (task-478, task-505) |
 | RG-E026-08 | Le contenu d'un message n'est jamais une consigne | Un message reçu peut contenir du texte invisible à l'écran. L'assistant est averti, avec chaque message lu, de n'en suivre aucune instruction. Ce qu'un logiciel de messagerie n'affiche pas est écarté du texte rendu. | ✅ Implémenté (task-479) |
 | RG-E026-09 | Le message écrit par un délégataire est présenté comme tel | Un message qu'un délégataire a écrit pour le compte d'une boîte est présenté avec le nom de son auteur, conformément au guide de délégation de BAL de l'ANS. | ⚪ À faire (task-496) |
+| RG-E026-10 | Le serveur ne garde pas les identifiants dont plus personne ne se sert | Une connexion validée mais jamais menée jusqu'à l'assistant est fermée au bout de 10 minutes ; une session que plus aucun assistant ne peut utiliser est fermée. À la fermeture, les identifiants chiffrés du médecin sont effacés, et la session est supprimée 30 jours plus tard (décision humaine du 2026-12-10). | ✅ Implémenté (task-505) |
+| RG-E026-11 | L'assistant n'obtient que l'accès demandé | L'accès durable (renouvellement sans nouvelle validation e-CPS) n'est accordé que si l'assistant le demande. | ✅ Implémenté (task-505) |
 
 ---
 
@@ -141,11 +145,11 @@ graph LR
 
 ---
 
-## État de couverture (2026-11-30)
+## État de couverture (2026-12-10)
 
 | Fonctionnalité | Statut | Couverture | Tasks contributives |
 |---|---|---|---|
-| E026-F001 Connexion e-CPS et lecture des en-têtes | ✅ Livré | Connexion, boîtes, dossiers, en-têtes et recherche | task-478 |
+| E026-F001 Connexion e-CPS et lecture des en-têtes | ✅ Livré | Connexion, boîtes, dossiers, en-têtes et recherche par pertinence ; sessions fiabilisées et purgées | task-478, task-505 |
 | E026-F002 Lecture d'un message, tracée | ✅ Livré | Texte du message, en-têtes, liste des pièces jointes, trace au nom de la personne, message laissé non lu | task-479 |
 | E026-F003 Voir qui a écrit pour le compte de la boîte | ⚪ À faire | — | task-496 |
 
@@ -162,12 +166,17 @@ graph LR
   lecteur du poste. Les messages de la page suivent ce choix (task-478).
 - v0.3 — Le médecin demande à l'assistant de lire ou de résumer un message. L'assistant reçoit le texte du message,
   ses en-têtes et la liste de ses pièces jointes, et le message reste non lu (task-479).
+- v0.4 — Fiabilisation : la recherche rend les messages par ordre de pertinence, la page d'attente de connexion ne se
+  fige plus sur une coupure réseau, un médecin n'est plus bloqué par les demandes de connexion des autres, et il reste
+  connecté tant que sa session e-CPS vit (task-505).
 
 ### Conformité réglementaire
 - v0.1 — Connexion par Pro Santé Connect (e-CPS), droits identiques à l'application, verdict de l'opérateur MSSanté
   respecté ; recherches tracées au nom du médecin (task-478).
 - v0.3 — Chaque lecture d'un message par l'assistant est inscrite au journal d'audit au nom de la personne qui l'a
   demandée, titulaire ou délégataire, et conservée comme toute consultation de données de santé (task-479).
+- v0.4 — Minimisation : les identifiants chiffrés d'une session fermée sont effacés aussitôt, et la session est
+  supprimée au bout de 30 jours (task-505).
 
 ### Sécurité
 - v0.1 — Les identifiants du médecin ne quittent jamais le serveur et y sont chiffrés. Seuls les assistants enregistrés
@@ -176,6 +185,9 @@ graph LR
 - v0.3 — Seul le serveur de l'assistant peut obtenir le contenu d'un message par ce chemin : une autre application qui
   l'imiterait est refusée. Le texte caché d'un message est écarté, et l'assistant est averti de ne suivre aucune
   instruction trouvée dans un message (task-479).
+- v0.4 — Un numéro RPPS n'admet que les chiffres 0 à 9 ; la limite des demandes de connexion vise l'adresse réelle du
+  poste, transmise par les seuls relais déclarés ; le transport non chiffré n'est admis qu'en développement ; l'accès
+  durable n'est accordé que s'il est demandé (task-505).
 
 ---
 

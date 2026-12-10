@@ -416,4 +416,5 @@ Repos touchés : api-mcp seul. api-mail, client-mobile, client-angular et dtos-m
 | /review-code | ok | 5 min 23 s | — | — | — | passage 2 APPROVED |
 | /e2e | skipped | 0.9 s | — | — | — | aucune voie touchée (api-mcp seul) |
 | /review | ok | 52 s | — | — | — | — |
-| **Total cycle** | | **11 min 10 s** | **5 (19 s)** | **9 (3 min 20 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 49 s | — | — | — | — |
+| **Total cycle** | | **11 min 59 s** | **5 (19 s)** | **9 (3 min 20 s)** | **0 (0.0 s)** | |
