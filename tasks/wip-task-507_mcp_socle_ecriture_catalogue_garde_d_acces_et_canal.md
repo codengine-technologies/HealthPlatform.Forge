@@ -2,7 +2,7 @@
 
 **Repos**: api-mcp
 **Couloir**: forge-1
-**Reprises**: 1
+**Reprises**: 2
 **Dependencies**: aucune
 **Epic**: E026
 **Single frontend**: true
@@ -256,6 +256,16 @@ Suite : **388 / 388** verts (+26 tests). Serena : indisponible, repli git grep. 
 - **S4** liste blanche : segments `.` / `..` / `%2e` refusés ; `%2F` reste un segment, casse ignorée (tests unitaires). Outil sans `ReadOnly` (`FakeUnannotatedTool`) : caché et refusé avec `write_not_granted`. L'invariant des annotations se lit désormais sur les outils livrés seuls (l'hôte factice porte exprès un outil sans annotation).
 - Greps §Q relancés : cinq lignes > 150 caractères corrigées avant le commit. Vert marqué sur le HEAD poussé.
 
+### Passage 2 (revue anticipée, après la reprise 1) — CHANGES REQUESTED
+Repo `api-mcp` @ `00464ebb`. Contrat : aucun impact (3 consommateurs). Le diff de la reprise a été lu d'abord. B1, I1, I2, S3, S4 corrigés. Relecteur indépendant. Serena : indisponible, repli git grep.
+
+#### À corriger par la reprise
+- **B5 (bloquant, né de la reprise 1)** : `AssistantAccessFilters.MailboxOf` lit désormais le nom d'argument sans tenir compte de la casse, alors que le SDK lie l'argument sous le nom exact `mailbox`. Avec `{"Mailbox":"a@x","mailbox":"b@x"}`, la garde contrôle le niveau de `a@x` et l'outil agit sur `b@x`. Correctif : lire la clé exacte `mailbox` (une clé absente ou mal casée est de toute façon refusée par `TakesMailbox`) ; test d'intégration avec clés dupliquées en casse différente (niveau `none` sur la boîte de la clé mal casée, `readWrite` sur l'autre) ; la liste des arguments sans `mailbox` exact reste refusée.
+- **Suggestion à faire dans la même passe** : `HasDotSegment` couvre aussi `%2e.` et `.%2e` ; test unitaire de ces variantes.
+
+#### Arbitrage humain
+Aucun. Rappel pour tasks 510 à 518 (hors périmètre) : l'outil d'envoi doit passer `ApiMailRoutes.SendRoute` comme gabarit, avec un test d'intégration par outil d'envoi.
+
 ## Branches
 - `api-mcp` (pushed) : feat/task-507-mcp-socle-ecriture-catalogue-garde-d — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-507-mcp-socle-ecriture-catalogue-garde-d
 
@@ -267,5 +277,5 @@ Suite : **388 / 388** verts (+26 tests). Serena : indisponible, repli git grep. 
 |---|---|---|---|---|---|---|
 | /start | ok | 21 s | — | — | — | — |
 | /develop | ok | 7 min 56 s | 13 (1 min 45 s) | 8 (8 min 49 s) | — | api-mcp 13B/8T |
-| /review-code | changes | 1 min 56 s | — | — | — | reprise 1 |
-| **Total cycle** | | **10 min 14 s** | **13 (1 min 45 s)** | **8 (8 min 49 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 1 min 13 s | — | — | — | reprise 2 |
+| **Total cycle** | | **9 min 31 s** | **13 (1 min 45 s)** | **8 (8 min 49 s)** | **0 (0.0 s)** | |
