@@ -12818,3 +12818,5 @@
 {"ts":"2026-12-11T00:10:24+01:00","run_id":"-","type":"cmd","task":"task-508","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npm test","duration_ms":98080,"exit_code":0}
 {"ts":"2026-12-11T00:18:01+01:00","run_id":"-","type":"cmd","task":"task-508","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test HealthPlatform.Api.Mail.sln --filter FullyQualifiedName~mss.mail.api.tests|FullyQualifiedName~mss.mail.application.tests|FullyQualifiedName~FolderOperationsEndToEndTests|FullyQualifiedName~AddAssistantAccessMigrationTests|FullyQualifiedName~AuditJournalIntegrationTests","duration_ms":432165,"exit_code":1}
 {"ts":"2026-12-11T00:19:39+01:00","run_id":"-","type":"step","task":"task-508","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":1415426}
+{"ts":"2026-12-11T00:19:50+01:00","run_id":"-","type":"step_start","task":"task-508","step":"review-code"}
+{"ts":"2026-12-11T00:23:24+01:00","run_id":"-","type":"step","task":"task-508","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":213746}

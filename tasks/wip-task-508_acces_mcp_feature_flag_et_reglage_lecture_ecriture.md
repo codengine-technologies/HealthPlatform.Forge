@@ -253,6 +253,23 @@ Serena : indisponible (outils non chargés chez le relecteur), repli `git grep`.
 - S8 (`SanitizePath` dans la garde) : exigé par `SensitiveLogTemplateScanTests`.
 - S9 (`takeUntilDestroyed` sur le `PUT`) : même motif que les autres réglages.
 
+### Passage 2 (revue anticipée, après la reprise 1) — APPROVED
+
+Relecteur : `reviewer` (Opus 5.5), reprise relue en premier. Serena : utilisé (4 recherches, api-mail) ; repli `git grep` pour api-mcp, sans serveur Serena.
+**Approved at** : `api-mail` `0329bd0b`, `client-angular` `2642f5c9`, `dtos-mss` `7a06531`.
+
+**Contrat (4c)** : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+**Constats du passage 1** : B1, B2, S3, S4 et S5 vérifiés corrigés dans le code, aucun revenu. Aucun bloquant nouveau : la garde ne touche que les requêtes authentifiées portant une clé de canal valide ; aucune route que le canal appelle (liste blanche d'api-mcp : lectures seules) n'est cassée ; `PUT access` reste exempté (refus `ASSISTANT_CHANNEL_REFUSED`).
+**Règle 1b** : les huit comportements de la DoD gardent leur test d'intégration et leur preuve par mutation ; B1 s'y ajoute (`ARouteWithoutMailbox_…`, vu rouge).
+
+#### Suggestions (non bloquantes)
+- Le commentaire XML de la garde dit encore « route sans boîte : le seul contrôle du flag » (à aligner avec le code).
+- **Écart au texte de la task à confirmer au HAG** : la règle 5 dit « les routes sans boîte ne vérifient que le flag » ; la garde refuse désormais aussi leurs écritures (aucun niveau n'existe sans boîte). Plus strict, sans effet sur les routes que le canal appelle.
+- Si une route sans boîte entre un jour au catalogue d'api-mcp, `ASSISTANT_WRITE_NOT_GRANTED` serait traduit « lecture seule sur cette boîte » (message trompeur) : prévoir un code dédié à ce moment-là.
+
+#### Arbitrage humain (reporté au HAG)
+- Écart C2 (clé du canal facultative sur `GET access`) ; actes système marqués `channel = assistant` dans une requête du canal (recommandation : garder) ; écart à la règle 5 ci-dessus.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-508 --sync` — ne pas éditer à la main)*
@@ -261,7 +278,7 @@ Serena : indisponible (outils non chargés chez le relecteur), repli `git grep`.
 |---|---|---|---|---|---|---|
 | /start | ok | 31 s | — | — | — | — |
 | /develop | ok | 23 min 35 s | 12 (3 min 50 s) | 17 (1 h 15 min) | — | api-mail 10B/13T, client-angular 2B/4T |
-| /review-code | changes | 3 min 00 s | — | — | — | reprise 1 |
-| **Total cycle** | | **27 min 07 s** | **12 (3 min 50 s)** | **17 (1 h 15 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 3 min 33 s | — | — | — | — |
+| **Total cycle** | | **27 min 40 s** | **12 (3 min 50 s)** | **17 (1 h 15 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (32 s), restore ×2 (2 min 33 s)
