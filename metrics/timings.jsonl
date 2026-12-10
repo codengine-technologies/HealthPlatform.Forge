@@ -12610,3 +12610,6 @@
 {"ts":"2026-12-10T21:29:30+01:00","run_id":"-","type":"step","task":"task-496","step":"review","status":"ok","note":"","iterations":null,"duration_ms":22922}
 {"ts":"2026-12-10T21:29:36+01:00","run_id":"-","type":"step_start","task":"task-496","step":"tech-writer"}
 {"ts":"2026-12-10T21:30:02+01:00","run_id":"-","type":"step","task":"task-496","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":25268}
+{"ts":"2026-12-10T22:24:59+01:00","run_id":"-","type":"step_start","task":"task-509","step":"start"}
+{"ts":"2026-12-10T22:25:05+01:00","run_id":"-","type":"step","task":"task-509","step":"start","status":"failed","note":"task file introuvable","iterations":null,"duration_ms":5974}
+{"ts":"2026-12-10T22:25:18+01:00","run_id":"-","type":"step_start","task":"task-509","step":"start"}
