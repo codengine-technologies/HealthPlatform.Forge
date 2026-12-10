@@ -1188,3 +1188,19 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   (navigation vers `['/mss', 'mail']` au lieu de `['/mss']`).
 - **Origine** : task-504 (/review --code, passage 1, bloquant B1)
 - **Occurrences** : 1
+
+---
+
+### enregistrement-immediat-serialise — Un réglage enregistré à chaque geste part un `PUT` à la fois
+
+- **Piège** : task-508 (/review --code, passage 1) : la section « Assistant IA » enregistrait chaque choix par un `PUT`
+  indépendant, et restaurait « le niveau d'avant » à l'échec. A → B → C rapidement : le `PUT` de B échoue après le
+  choix de C, l'erreur remet A à l'écran alors que C est enregistré ; des réponses dans le désordre laissent le serveur
+  sur B et l'écran sur C. Pour un réglage d'accès, l'écran ment sur ce que le serveur applique.
+- **Consigne** : un réglage enregistré immédiatement (sans bouton « Enregistrer ») passe par un `Subject` et un
+  `concatMap` (l'échec traité DANS le `concatMap`). L'écran suit le dernier choix, et ne revient en arrière que
+  lorsque plus rien n'est en attente, vers le **dernier niveau confirmé par le serveur** (pas « la valeur d'avant le
+  geste »). Un test à deux gestes rapides, dont le premier échoue, est obligatoire.
+- **Preuve** : `mss-settings.assistant-access.spec.ts`, « serialise les enregistrements… », rouge sur le code d'avant
+  (deux `PUT` partis sans attendre) ; mutations `mergeMap` et restauration sans garde de file rouges.
+- **Occurrences** : 1

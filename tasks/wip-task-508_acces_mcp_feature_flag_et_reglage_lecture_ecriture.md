@@ -211,6 +211,20 @@ journal de la boîte dit quels actes ont été faits via l'assistant.
 
 **Suite** : `/review task-508 --code`.
 
+### Reprise 1 (corrige le passage 1 de `/review --code`)
+
+**Commits** : `api-mail` `0329bd0b`, `client-angular` `2642f5c9` (`dtos-mss` inchangé).
+
+- **B1** (écritures sans boîte) : la garde classe la requête avant de regarder la boîte ; une écriture via le canal sur une route `[MailboxNotRequired]` rend 403 `ASSISTANT_WRITE_NOT_GRANTED`. Test d'intégration `ARouteWithoutMailbox_RefusesAWriteThroughTheChannel_WhateverTheLevel` (niveaux lecture et lecture-écriture, sur `POST Sync/logout`, seule route sans boîte et sans `[Authorize]` que le harnais atteigne ; le détachement `DELETE Account/mailboxes/{id}` suit la même branche). **Vu rouge** : rouge sur le code d'avant (la requête atteint le contrôleur), puis mutation (refus retiré) rouge, vert après correctif.
+- **B2** (ordre de la garde) : `AssistantGuardPipelineTests` lit `Program.cs` (la garde après `UseAuthentication`, `UseAuthorization` et l'enrichisseur, avant `MapControllers`). **Vu rouge** : garde déplacée avant l'enrichisseur, test rouge, fichier restauré.
+- **S3** (course au double-clic, Angular) : `Subject` + `concatMap`, écran qui suit le dernier choix et ne revient en arrière que sans enregistrement en attente, vers le dernier niveau confirmé. Deux tests Vitest (double clic dont le premier `PUT` échoue ; dernier `PUT` en échec). **Vu rouge** sur le code d'avant ; mutations `mergeMap` et restauration sans garde de file rouges, restaurées.
+- **S5** (migration) : `AddAssistantAccessMigrationTests` rejoue le coureur FluentMigrator (la fixture construit sa base par `EnsureCreated`, le SQL de `Up()` n'y passait jamais). **Vu rouge** : défaut de colonne changé en `2`. La colonne d'audit `channel` était déjà jouée : le journal des tests d'intégration passe par `TenantRegistryMigrator.EnsureUpToDate`.
+- **S4** : libellé « Désactivé » (composant, scénario `E2E-SETTINGS-008`, spec e2e), vérifié par le spec.
+
+**Validations de la reprise** : api-mail, `api.tests` 1437 verts, `application.tests` 4482 verts (un échec `MdnServiceTests`, CRLF sous Linux, fichier non touché), tests d'intégration ciblés (`FolderOperationsEndToEndTests`, migration) verts ; un échec `Le_maintien_des_partitions…` (ordre d'exécution de sa classe, vert seul, test sans lien avec le diff). La suite complète d'api-mail n'est pas rejouée (22 min, 8 échecs d'environnement) : **pas de marqueur vert pour api-mail**. client-angular : build 0, tests (mss-lib), ESLint 0 erreur, **vert marqué** (`2642f5c9`). Mécaniques §Q 2b : rien. Passe `/simplify` non rejouée (diff de reprise de 130 lignes, relu à la main). Serena : indisponible, repli `git grep`.
+
+**Amélioration continue** : `conventions/csharp.md` (garde-route-sans-boite-ecriture) et `conventions/angular.md` (enregistrement-immediat-serialise).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -246,8 +260,8 @@ Serena : indisponible (outils non chargés chez le relecteur), repli `git grep`.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 31 s | — | — | — | — |
-| /develop | ok | 1 h 25 min | 11 (3 min 13 s) | 9 (1 h 01 min) | — | api-mail 10B/6T, client-angular 1B/3T |
+| /develop | ok | 23 min 35 s | 12 (3 min 50 s) | 17 (1 h 15 min) | — | api-mail 10B/13T, client-angular 2B/4T |
 | /review-code | changes | 3 min 00 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 28 min** | **11 (3 min 13 s)** | **9 (1 h 01 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **27 min 07 s** | **12 (3 min 50 s)** | **17 (1 h 15 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (32 s), restore ×2 (2 min 33 s)
