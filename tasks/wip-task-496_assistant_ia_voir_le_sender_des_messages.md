@@ -108,7 +108,8 @@ qui l'a écrit et pour quelle boîte, et peut le dire au médecin.
 | / | en cours | — | — | — | — | — |
 | /start | ok | 19 s | — | — | — | — |
 | /develop | ok | 5 min 09 s | 3 (29 s) | 3 (2 min 48 s) | — | api-mcp 3B/3T |
-| **Total cycle** | | **5 min 28 s** | **3 (29 s)** | **3 (2 min 48 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 32 s | — | — | — | — |
+| **Total cycle** | | **6 min 01 s** | **3 (29 s)** | **3 (2 min 48 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : restore ×1 (11 s)
 
@@ -133,3 +134,23 @@ Autres commandes mesurées : restore ×1 (11 s)
 - Aucun RPPS rendu (test : la réponse de list_messages ne contient pas « rpps »), aucun journal ajouté.
 - Green marked : api-mcp (`Tools/green/green.py`)
 - Next step : /review task-496 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- approved at : api-mcp f310d5ca0b555f87cbe0ad6cf6e55b03dbfee129
+- Règle 1b : comportement (Sender rendu par list_messages, search_messages, read_message) → 4 tests d'intégration sur la vraie pile MCP, lus dans le JSON réel (`senderName`/`senderAddress`, `Null` pour un message ordinaire) → preuve rouge au `## Develop log` (6 échecs sur l'ancien code).
+- Contrats (4c) : api-mcp, client-mobile, client-angular « aucun impact » (`contract_impact.py check`, rc 0).
+- Revue indépendante (sous-agent) : aucun bloquant. Sécurité : seuls nom et adresse déclarés, aucun RPPS ; appelants de `MessageHeaderView` tous à jour.
+- Serena : indisponible (non chargé), repli git grep.
+
+#### Suggestions (non bloquantes)
+- ⚠️ La description dit « vides » alors que les champs sont `null` : sans effet, le test affirme `null`.
+- ⚠️ Un `Sender` présent mais à chaînes vides sortirait en `""` et non `null` : api-mail ne le rend que présent et différent du From, aucun test ne couvre ce cas.
+
+#### À corriger par la reprise
+Aucun.
+
+#### Arbitrage humain
+Aucun.
