@@ -308,4 +308,11 @@ Aucun.
 | /develop | ok | 2 min 16 s | 15 (2 min 01 s) | 9 (10 min 00 s) | — | api-mcp 15B/9T |
 | /review-code | ok | 1 min 13 s | — | — | — | — |
 | /e2e | skipped | 0.2 s | — | — | — | aucune voie touchée (api-mcp seul) |
-| **Total cycle** | | **3 min 51 s** | **15 (2 min 01 s)** | **9 (10 min 00 s)** | **0 (0.0 s)** | |
+| /review | ok | 2 min 25 s | 1 (8.6 s) | 1 (1 min 13 s) | — | api-mcp 1B/1T |
+| **Total cycle** | | **6 min 17 s** | **16 (2 min 09 s)** | **10 (11 min 13 s)** | **0 (0.0 s)** | |
+
+## PRs
+- `api-mcp` : https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/7 [label: awaiting-us-completion — à merger avec task-508, règle 11]
+
+### Validation finale
+api-mcp `ff7b858` : `develop` fusionné (task-509, conflit `ServiceRegistration.cs` résolu en gardant filtres d'accès et prompts), build 0 erreur, 433 / 433 tests verts, vert marqué (`review`). Contrat : aucun impact (3 consommateurs). E2E : skipped. Sonar : skipped.
