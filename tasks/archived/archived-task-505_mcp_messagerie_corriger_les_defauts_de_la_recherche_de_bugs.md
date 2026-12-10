@@ -418,3 +418,10 @@ Repos touchés : api-mcp seul. api-mail, client-mobile, client-angular et dtos-m
 | /review | ok | 52 s | — | — | — | — |
 | /tech-writer | ok | 49 s | — | — | — | — |
 | **Total cycle** | | **11 min 59 s** | **5 (19 s)** | **9 (3 min 20 s)** | **0 (0.0 s)** | |
+
+## Merged
+
+- 2026-12-10 — `/merge task-505 --i-tested` (HAG, testé par l'humain)
+- `api-mcp` : squash `b12a193` (PR #4 fermée, label retiré, branches distante et locale supprimées)
+- CI `develop` : aucun workflow sur api-mcp
+- Staging : aucune branche staging (task hors run /forge)
