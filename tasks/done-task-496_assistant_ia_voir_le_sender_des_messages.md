@@ -110,7 +110,8 @@ qui l'a écrit et pour quelle boîte, et peut le dire au médecin.
 | /develop | ok | 5 min 09 s | 3 (29 s) | 3 (2 min 48 s) | — | api-mcp 3B/3T |
 | /review-code | ok | 32 s | — | — | — | — |
 | /e2e | skipped | 0.4 s | — | — | — | aucune voie touchée (api-mcp seul) |
-| **Total cycle** | | **6 min 02 s** | **3 (29 s)** | **3 (2 min 48 s)** | **0 (0.0 s)** | |
+| /review | ok | 22 s | — | — | — | — |
+| **Total cycle** | | **6 min 25 s** | **3 (29 s)** | **3 (2 min 48 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : restore ×1 (11 s)
 
@@ -164,3 +165,10 @@ Aucun.
 | angular | skipped | api-mail, client-angular et dtos-mss non touchés |
 
 **E2E : skipped — aucune voie touchée** (la task ne touche qu'`api-mcp`, qui n'a pas de voie e2e : son filet est le test d'intégration de la règle 1b, au `## Develop log`).
+
+## PRs
+- `api-mcp` : https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/5 [label: awaiting-human-merge]
+
+### Passage 2 (validation finale) — APPROVED
+- Vert de /develop réutilisé (api-mcp f310d5ca), aucun diff depuis l'approbation ; `contract_impact.py check` : aucun impact ; `## E2E log` skipped (aucune voie).
+- DOD : toutes les lignes commandables vérifiées ; Manual Test Plan recopié dans la PR (HAG).
