@@ -58,7 +58,7 @@ class Report:
 @dataclass(frozen=True)
 class Consumer:
     name: str
-    git_mode: str                               # « pushable » ou « code-only »
+    git_mode: str                               # « pushable » (affiché par `surface` ; client-angular l'est depuis le 2026-12-10)
     derive: Callable[[Path], Surface]
     source: Path                                # dossier dont la présence est exigée
 
@@ -594,7 +594,7 @@ def consumers(base: Base | None = None) -> list[Consumer]:
     return [
         Consumer('api-mcp', 'pushable', derive_mcp_surface, MCP_API_MAIL),
         Consumer('client-mobile', 'pushable', mobile, CLIENT_MOBILE_MODELS),
-        Consumer('client-angular', 'code-only', angular, CLIENT_ANGULAR_MODELS),
+        Consumer('client-angular', 'pushable', angular, CLIENT_ANGULAR_MODELS),
     ]
 
 

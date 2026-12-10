@@ -66,9 +66,10 @@ For every pushable repo of the task **without a PR** :
   un historique : la garder encombre le dépôt sans rien conserver.
 - Des commits sans PR ⇒ **rien n'est supprimé**, l'anomalie est signalée.
 
-For `client-angular` (code-only) : fully out of scope — the forge does no
-git operation and asks no question (the human owns the entire Angular
-lifecycle silently).
+For `client-angular` (Azure DevOps PR, since 2026-12-10) : merged like the
+others, last in the order, through `Tools/azdo/pr.sh complete` (step 6).
+(Before 2026-12-10 it was code-only and fully out of scope : the human merged
+on TFS.)
 
 For excluded repos (`devops`, `psc-proxy-*`) : skipped, log only.
 
@@ -102,9 +103,15 @@ to merge if any of these is true :
    `BEHIND` or `CONFLICTING`. Abort and tell the human to re-run `/review`
    (which does the merge sync) or resolve manually.
 
-6. **Working tree of any target repo has uncommitted changes** outside of
-   `client-angular` — abort, ask the human to clean up first. (For
-   `client-angular`, uncommitted changes are expected — code-only mode.)
+6. **Working tree of any target repo has uncommitted changes** — abort,
+   ask the human to clean up first. `client-angular` included since
+   2026-12-10.
+
+7. **`client-angular` PR not mergeable** — `Tools/azdo/pr.sh show {id}`
+   must print `status=active`, `mergeStatus=succeeded`, `labels=` holding
+   `awaiting-human-merge` and not `awaiting-us-completion`. Otherwise abort
+   (gates 2–5 have no `gh` equivalent on Azure DevOps : this one replaces
+   them for that repo).
 
 If any gate fails → write `questions/merge-{task-id}.md` with the blocker
 and abort. Do NOT merge any PR (atomic — either every PR merges or none).
@@ -116,12 +123,10 @@ Same three-mode taxonomy as the rest of the forge :
 - **Pushable** (`api-mail`, `api-mcp`, `client-blazor`, `client-mobile`, `dtos-mss`,
   `sdk`, `host`, `interop-cda`) : full automation — merge PR, sync `develop`,
   delete branches.
-- **Code-only** (`client-angular`) : **fully out of scope for `/merge`**.
-  The human owns the entire Angular lifecycle (commit, push, PR, merge,
-  branch sync — every git operation). `/merge` does **not** ask about
-  Angular state, does **not** switch branches, does **not** pull, does
-  **not** log a reminder. Skip silently. The human's awareness of the
-  Angular side does not need confirmation by the forge.
+- **`client-angular`** (since 2026-12-10) : pushable, Azure DevOps PR
+  targeting `feature/nova-mss-weda-integration` — merged by
+  `Tools/azdo/pr.sh complete`, integration branch synced, local branch
+  deleted (step 6). ⛔ Never `next`, never `master` (non-negotiable).
 - **Excluded** (`devops`, `psc-proxy-*`) : skip entirely.
 
 ## Steps
@@ -136,8 +141,9 @@ Same three-mode taxonomy as the rest of the forge :
 3. **Read the `## PRs` section** to extract `(repo, pr-url, label)` tuples.
    For each tuple, derive the PR number and the repo path.
 
-4. **Run safety gates 2–6** for each pushable PR (loop). If any gate fails,
-   abort the whole batch — do NOT merge partially.
+4. **Run safety gates 2–6** for each pushable GitHub PR, and gate 7 for the
+   `client-angular` PR (loop). If any gate fails, abort the whole batch — do
+   NOT merge partially.
 
 5. **Merge each pushable PR** in topological order (DTOs first, then
    interop, then backend, then frontend) :
@@ -258,12 +264,23 @@ Same three-mode taxonomy as the rest of the forge :
    `gh pr merge`, jamais avant : tant que la PR n'est pas mergée, le label
    dit vrai.
 
-6. **Skip `client-angular` entirely.** Even when the task lists it, do
-   **not** ask the human about TFS state, do **not** read `git status`,
-   do **not** `git checkout` or `git pull`. The human owns the full
-   Angular lifecycle silently. The final report does not mention Angular
-   beyond a single "managed manually by the human" line if the task
-   listed it.
+6. **Merge the `client-angular` PR** (Azure DevOps, since 2026-12-10), after
+   every GitHub PR (it is a frontend consumer, last in the order). The PR id
+   is the last segment of its URL in `## PRs` (`…/pullrequest/{id}`) :
+   ```bash
+   Tools/azdo/pr.sh complete {id}
+   # 0 : squash fait, branche source supprimée sur TFS
+   # 5 : refus de garde (label, US incomplète, cible autre que la branche d'intégration)
+   # 1 / 2 / 3 : erreur d'API, PAT ou config absent, PR introuvable
+   cd Client/Angular
+   git checkout feature/nova-mss-weda-integration
+   git fetch origin feature/nova-mss-weda-integration
+   git merge origin/feature/nova-mss-weda-integration    # la seule synchronisation permise
+   git branch -D feat/{task-id}-{slug}                   # ref locale (squash ⇒ -D)
+   ```
+   Same guard as the GitHub PRs : nothing after `complete` unless it exited 0
+   and `pr.sh show {id}` reads `status=completed`. ⛔ Non négociable : never
+   `next`, never `master` — no checkout, merge, pull, push or delete on them.
 
 7. **Verify CI green on `develop`** (pushable repos only) within 2 minutes
    (CLAUDE.md rule 5) :
@@ -330,8 +347,8 @@ Same three-mode taxonomy as the rest of the forge :
    - api-mail      : {sha} (PR #N closed)
    - client-blazor : {sha} (PR #N closed)
 
-   Code-only :
-   - client-angular : humain confirme avoir mergé sur TFS
+   Azure DevOps :
+   - client-angular : PR {id} completed (squash) into feature/nova-mss-weda-integration
 
    Excluded (manual) :
    - devops, psc-proxy-* : N/A
@@ -371,9 +388,9 @@ Same three-mode taxonomy as the rest of the forge :
   Deleting early strips the human's batch-test branch mid-run. Staging is a
   forge throwaway → remove both remote and local refs (unlike `feat/*`, whose
   local ref is kept). Best-effort, never aborts the merge.
-- Never touch `client-angular` — no git op, no question, no log line
-  beyond "managed manually by the human". The TFS PR and the local
-  Angular clone are the human's exclusive domain at merge time.
+- On `client-angular`, merge only through `Tools/azdo/pr.sh complete` and
+  sync only by `git merge origin/feature/nova-mss-weda-integration`. Never
+  `next`, never `master` (non-negotiable, 2026-12-10).
 - Never modify `devops` or `psc-proxy-*` — they are entirely manual.
 - The task moves `tasks/done-*.md → tasks/archived/archived-*.md` once every
   pushable PR is merged. The `tasks/archived/` subdir is the terminal

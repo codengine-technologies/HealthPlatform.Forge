@@ -31,6 +31,39 @@ else
   COMMAND=$(echo "$INPUT" | grep -oE '"command"[[:space:]]*:[[:space:]]*"[^"]*' | sed 's/.*"//')
 fi
 
+# ─── RÈGLE NON NÉGOCIABLE (décision humaine du 2026-12-10) ─────────────────────────────────────
+# client-angular (weda2-frontend) : la forge ne touche JAMAIS `next` ni `master`. Sa seule branche
+# racine est feature/nova-mss-weda-integration. Toute commande git qui ÉCRIT ou BASCULE en visant
+# next/master est bloquée : push, pull, merge, rebase, checkout, switch, reset, branch, cherry-pick,
+# worktree, update-ref. Les lectures (fetch, log, diff, show) restent permises.
+# Contexte Angular : la commande cite Client/Angular, ou le dépôt courant est weda2-frontend.
+angular_ctx=0
+if printf '%s' "$COMMAND" | grep -q 'Client/Angular'; then
+  angular_ctx=1
+elif git remote get-url origin 2>/dev/null | grep -q 'weda2-frontend'; then
+  angular_ctx=1
+fi
+if [ "$angular_ctx" -eq 1 ]; then
+  WRITE_SUB='(push|pull|merge|rebase|checkout|switch|reset|branch|cherry-pick|worktree|update-ref)'
+  if printf '%s' "$COMMAND" | grep -qE "git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+$WRITE_SUB\b" \
+     && printf '%s' "$COMMAND" | grep -qE "(^|[[:space:]:/'\"])(next|master)([[:space:]'\";&|)]|$)"; then
+    {
+      echo "BLOCKED: client-angular — la forge ne touche jamais next ni master (règle non négociable du 2026-12-10)."
+      echo "Seule branche racine : feature/nova-mss-weda-integration ; synchroniser par"
+      echo "git merge origin/feature/nova-mss-weda-integration, et toute PR vise cette branche (Tools/azdo/pr.sh)."
+    } >&2
+    exit 2
+  fi
+  # Push implicite (sans refspec) depuis next/master.
+  if printf '%s' "$COMMAND" | grep -qE "git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+push\b"; then
+    cur=$(git branch --show-current 2>/dev/null)
+    if [ "$cur" = "next" ] || [ "$cur" = "master" ]; then
+      echo "BLOCKED: client-angular — push depuis '$cur' refusé (jamais next ni master)." >&2
+      exit 2
+    fi
+  fi
+fi
+
 if ! echo "$COMMAND" | grep -qE '^git push'; then
   exit 0
 fi
@@ -39,9 +72,9 @@ fi
 # Agents MUST cd into the task's repo (declared by **Repo:** in the task file)
 # before invoking git push.
 if ! git rev-parse --show-toplevel >/dev/null 2>&1; then
-  echo "BLOCKED: not inside a git repo (CWD=$(pwd))."
-  echo "This workspace is a polyrepo. Each task declares **Repo:** — cd into that"
-  echo "path before running git/build/test commands."
+  echo "BLOCKED: not inside a git repo (CWD=$(pwd))." >&2
+  echo "This workspace is a polyrepo. Each task declares **Repo:** — cd into that" >&2
+  echo "path before running git/build/test commands." >&2
   exit 2
 fi
 
@@ -62,24 +95,22 @@ if [ -f "$REPO_ROOT/CLAUDE.md" ] && [ -d "$REPO_ROOT/tasks" ] && ! ls "$REPO_ROO
   exit 0
 fi
 
-# Excluded repos — handled manually by the human, never enforced by the forge.
-# Normalize to forward slashes to handle Windows paths uniformly.
-REPO_ROOT_NORM=$(echo "$REPO_ROOT" | tr '\\' '/')
-case "$REPO_ROOT_NORM" in
-  */Client/Angular|*/Client/Angular/*)
-    echo "Pre-push: repo $REPO_ROOT is excluded from forge enforcement (manual handling). Push allowed."
-    exit 0
-    ;;
-esac
+# ⚠️ Inversé le 2026-12-10, décision humaine : client-angular (Client/Angular) n'est plus exclu. La
+# forge y pousse des branches feat/* vers sa branche d'intégration, avec PR Azure DevOps : le push y
+# est vérifié comme partout. Son workspace Nx est dans front/ (voir plus bas).
+# Les dépôts entièrement manuels (devops, psc-proxy-*) ne sont jamais poussés par la forge.
 
 echo "Pre-push verification in $REPO_ROOT"
 
 # Build from the repo root. Each repo's solution/project is auto-discovered by
 # dotnet build when run at its root; npm projects are detected via package.json.
 if ls "$REPO_ROOT"/*.sln >/dev/null 2>&1 || ls "$REPO_ROOT"/**/*.csproj >/dev/null 2>&1; then
-  (cd "$REPO_ROOT" && dotnet build) || { echo "BLOCKED: dotnet build failed in $REPO_ROOT"; exit 2; }
+  (cd "$REPO_ROOT" && dotnet build) || { echo "BLOCKED: dotnet build failed in $REPO_ROOT" >&2; exit 2; }
 elif [ -f "$REPO_ROOT/package.json" ]; then
-  (cd "$REPO_ROOT" && npm run build) || { echo "BLOCKED: npm run build failed in $REPO_ROOT"; exit 2; }
+  (cd "$REPO_ROOT" && npm run build) || { echo "BLOCKED: npm run build failed in $REPO_ROOT" >&2; exit 2; }
+elif [ -f "$REPO_ROOT/front/package.json" ]; then
+  # client-angular : le dépôt est Client/Angular, le workspace Nx est Client/Angular/front.
+  (cd "$REPO_ROOT/front" && npm run build) || { echo "BLOCKED: npm run build failed in $REPO_ROOT/front" >&2; exit 2; }
 else
   echo "WARN: no .sln/.csproj/package.json detected at $REPO_ROOT — skipping build"
 fi

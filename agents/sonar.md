@@ -834,8 +834,8 @@ Sinon, NE PAS appeler `/lint-angular`, `/lint-mobile` ni `/review` — écrire
 4. **Decide the next step** along the fixed pipeline `/lint-angular →
    /lint-mobile → /review` (each self-skips when its repo is untouched) :
    - Task lists `client-angular` in `**Repos**:` **OR**
-     `git -C Client/Angular/front status --porcelain` is non-empty
-     (uncommitted Angular work left by `/develop`) → invoke
+     `git -C Client/Angular diff --name-only origin/feature/nova-mss-weda-integration...HEAD`
+     is non-empty (Angular commits on the task branch, since 2026-12-10) → invoke
      `/lint-angular {task-id}`. That step hands off to `/lint-mobile`,
      then `/review`.
    - Else, task touched `client-mobile` (lists it in `**Repos**:` **OR**

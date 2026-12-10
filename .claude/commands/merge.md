@@ -36,10 +36,14 @@ Steps (high-level — see the agent file for the full spec) :
    `gh pr merge --squash` (never `--delete-branch`), revenir sur `develop`,
    puis supprimer la branche **distante ET locale** (`git push origin --delete`
    puis `git branch -D`). Inversé le 2026-09-16 : conserver la branche locale
-   faisait refuser le pré-flight du `/start` suivant. `client-mobile` is a normal GitHub PR (merged like the others —
-   not asked-about / manual like `client-angular`).
-4. Ask whether the human merged the `client-angular` TFS PR ; if yes,
-   switch the local Angular clone back to `develop`.
+   faisait refuser le pré-flight du `/start` suivant. `client-mobile` is a normal GitHub PR (merged like the others).
+4. **`client-angular`** (Azure DevOps, since 2026-12-10), last in the order :
+   `Tools/azdo/pr.sh complete {id}` (squash, deletes the source branch ; refuses
+   with code 5 a PR without `awaiting-human-merge`, with `awaiting-us-completion`,
+   or whose target is not `feature/nova-mss-weda-integration`), then back on
+   `feature/nova-mss-weda-integration` in `Client/Angular`, synced by
+   `git merge origin/feature/nova-mss-weda-integration`, and the local
+   `feat/*` deleted. ⛔ Never `next`, never `master` (non-negotiable).
 5. Wait up to 2 min for CI green on `develop` (rule 5).
 6. Move the task with `Tools/tasks/task-file.sh move {task-id} archived` →
    `tasks/archived/archived-{task-id}[_{titre}].md`, title kept

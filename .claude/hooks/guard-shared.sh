@@ -33,11 +33,18 @@ fi
 
 if [ -z "$FILE_PATH" ]; then exit 0; fi
 
+# Chemins Windows (`D:\…\src\core\…`) : normalisés en `/`, sinon le motif ne les voyait pas et la
+# garde laissait tout passer sous Windows (constaté le 2026-12-10).
+FILE_PATH=$(printf '%s' "$FILE_PATH" | tr '\\' '/')
+
 if echo "$FILE_PATH" | grep -qE "src\/core\/"; then
   AUTHORIZED=$(grep -rl "MODIFY_FROZEN: authorized" tasks/wip-*.md 2>/dev/null | wc -l)
   if [ "$AUTHORIZED" -eq 0 ]; then
-    echo "BLOCKED: modification of frozen files is forbidden without explicit authorization."
-    echo "Add 'MODIFY_FROZEN: authorized' in your wip-*.md task and create questions/{task-id}-frozen-change.md for arbitration."
+    # Sur stderr : c'est ce que Claude Code rend à l'agent bloqué (test : test_hooks.sh).
+    {
+      echo "BLOCKED: modification of frozen files is forbidden without explicit authorization."
+      echo "Add 'MODIFY_FROZEN: authorized' in your wip-*.md task and create questions/{task-id}-frozen-change.md for arbitration."
+    } >&2
     exit 2
   fi
 fi

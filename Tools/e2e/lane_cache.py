@@ -7,7 +7,8 @@ la rejouer n'apprend rien. Sinon elle est jouée, son rapport copié aussitôt (
 vide le dossier de sortie mobile), et un code 2 (outillage) est rejoué **une fois**.
 
 Empreinte d'un dépôt : son HEAD, le diff de l'arbre de travail et le contenu des fichiers non
-suivis (hors .gitignore). C'est ce qui couvre `client-angular`, en code-only et jamais commité.
+suivis (hors .gitignore). Ce qui couvre aussi un arbre modifié non encore commité (du temps où
+`client-angular` était en code-only, jusqu'au 2026-12-10, c'était son cas permanent).
 
     python Tools/e2e/lane_cache.py run --task task-373 --lane mobile --out "$TEMP/forge-e2e/task-373"
     python Tools/e2e/lane_cache.py fingerprint --lane angular

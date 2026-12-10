@@ -96,16 +96,19 @@ transition.
 
 `/develop` operates in three modes depending on the repo :
 
-- **Pushable** (`api-mail`, `api-mcp`, `client-blazor`, `client-mobile`, `dtos-mss`,
-  `sdk`, `host`, `interop-cda`) : full automation — write code on
+- **Pushable** (`api-mail`, `api-mcp`, `client-blazor`, `client-mobile`, `client-angular`,
+  `dtos-mss`, `sdk`, `host`, `interop-cda`) : full automation — write code on
   `feat/{task-id}-{slug}` (already created by `/start`), build, test, commit,
   push. For `client-mobile` (Ionic/Angular, `Client/Mobile/`) : `npm ci &&
   npm run build` and `npm test -- --watch=false --browsers=ChromeHeadless`.
+  For `client-angular` (Nx, `Client/Angular/front/`, remote TFS) : `npm ci &&
+  npm run build` and `npm test`, from `front/` ; its integration branch is
+  `feature/nova-mss-weda-integration`, not `develop`.
 
-- **Code-only** (`client-angular`) : write code on **the branch currently
-  checked out** in `Client/Angular/` (whatever branch the human chose). Run
-  `npm ci && npm run build` and `npm test` to validate. Do **NOT** commit, do
-  **NOT** push. The human handles git + PR (TFS).
+  > ⚠️ **Règle inversée le 2026-12-10, décision humaine.** `client-angular` était **code-only** :
+  > code écrit sur la branche extraite par l'humain, jamais de commit ni de push, l'humain
+  > commitait sur TFS. Il suit désormais le modèle de `client-mobile`. Pourquoi : avec trois
+  > couloirs de forge en parallèle, le travail non commité restait bloqué sur chaque machine.
 
 - **Entirely excluded** (`devops`, `psc-proxy-dto`, `psc-proxy-server`,
   `psc-proxy-client`) : skip entirely. If the task lists any of these in
@@ -162,7 +165,7 @@ Compute the build/publish order from the listed repos :
 4b. api-mcp        (backend MCP — consomme api-mail en HTTP, par des contrats locaux minimaux : aucune dépendance NuGet)
 5. host            (if listed)
 6. client-blazor   (frontend)
-7. client-angular  (frontend — code-only, no git)
+7. client-angular  (frontend — pushable, TFS, branch from feature/nova-mss-weda-integration)
 8. client-mobile   (frontend — pushable, Ionic/Angular)
 ```
 
@@ -201,8 +204,7 @@ whole cycle, and it doubles as the repo's final verification (Step 6).
 
 | Tier | Repos | Behaviour |
 |---|---|---|
-| Simplify + validate + commit + push | `api-mail`, `client-blazor`, `client-mobile`, `host` | full automation |
-| Simplify + validate, **never git** | `client-angular` | edits left uncommitted (code-only) |
+| Simplify + validate + commit + push | `api-mail`, `api-mcp`, `client-blazor`, `client-mobile`, `client-angular`, `host` | full automation (`client-angular` since 2026-12-10 : its diffs below are taken against `origin/feature/nova-mss-weda-integration`, not `origin/develop`) |
 | **Skipped entirely** | `dtos-mss`, `interop-cda`, `sdk` (contract / data carriers — `sdk` since 2026-09-13, E016), `devops`, `psc-proxy-*` (out of automation) | a cosmetic change on a contract carrier triggers a NuGet republish cascade for zero product value |
 
 **Protocol, per eligible repo :**
@@ -267,7 +269,7 @@ whole cycle, and it doubles as the repo's final verification (Step 6).
    git diff origin/develop...HEAD -- '*.ts' ':!*.spec.ts' | grep -nE '^\+.*folders\(\)\.find\(\(f\) => f\.path ==='
    # TS / HTML / SCSS — mixed line endings : LF lines inserted into a CRLF file (task-459 : 91 lines
    # appended to functional.e2e.ts, 160 to two specs ; prettier « Insert ␍ », seen only by /lint-angular).
-   # client-angular is code-only : list its files with `git diff --name-only` + untracked instead.
+   # client-angular : same loop, against origin/feature/nova-mss-weda-integration instead of origin/develop.
    for f in $(git diff --name-only origin/develop...HEAD -- '*.ts' '*.html' '*.scss'); do
      [ -f "$f" ] && python -c "import sys;b=open(sys.argv[1],'rb').read();c=b.count(b'\r\n');c in (0,b.count(b'\n')) or print(sys.argv[1])" "$f"
    done
@@ -295,16 +297,13 @@ whole cycle, and it doubles as the repo's final verification (Step 6).
      git add {explicit-files}
      git commit -m "refactor({module}): simplify pass (/simplify) — {task-id}"
      ```
-     (`client-angular` : **leave uncommitted**, record the file list for the
-     log — the human owns commit/push to TFS.)
    - **RED** → the "quality only" assumption was violated. **Roll back this
      repo's simplify edits only** (nothing was committed) :
      ```bash
      git restore --source=HEAD --staged --worktree {files-touched-by-simplify}
      ```
      Log "`{repo}` : simplify rolled back (validation RED) — kept as
-     developed" and continue. On `client-angular`, restore **only** the files
-     `/simplify` touched, to preserve any pre-existing human WIP.
+     developed" and continue.
 
 **Best-effort, never a halt.** A repo whose pass can't be validated is rolled
 back and skipped ; implementation is already GREEN and committed, so the cycle
@@ -683,17 +682,26 @@ lignes vont dans le `## Develop log`, avertissements compris.
   4. Rejouer `check` : l'impact reste listé. Le `## Develop log` dit, pour chaque raison, quel fichier
      mobile y répond.
 
-#### 4c-3. `client-angular` touché (code seul)
+#### 4c-3. `client-angular` touché (pushable, depuis le 2026-12-10)
 
-  1. **Aucune opération git** : ni branche, ni commit, ni push. Ajouter `client-angular` au champ
-     `**Repos**:` s'il n'y est pas, et à `## Branches` la ligne « code seul : modifié par /develop
-     (impact contract_impact) sur la branche extraite par l'humain, `{branche courante}` ».
-  2. **Adapter l'Angular au Step 5b**, test d'abord, sur la branche extraite : modèles
-     (`front/libs/mss/src/core/models/`), services, composants, specs vues rouges.
-  3. **Liste pour l'humain** : le `## Develop log` porte une section « client-angular — fichiers à
-     commiter sur TFS » avec, par fichier modifié, la raison de l'outil à laquelle il répond. Le
-     rapport final de `/review` la recopie : c'est l'humain qui commite et pousse.
-  4. Rejouer `check` : l'impact reste listé, et chaque raison a sa réponse dans la liste.
+  1. **Branche paresseuse** si `client-angular` n'est pas déjà listé, depuis **sa** branche
+     d'intégration :
+     ```bash
+     cd Client/Angular
+     git fetch origin feature/nova-mss-weda-integration
+     git checkout -b feat/{task-id}-{slug} origin/feature/nova-mss-weda-integration   # ou checkout de la branche existante
+     git push -u origin feat/{task-id}-{slug}
+     ```
+     Ajouter `client-angular` au champ `**Repos**:` et une ligne à `## Branches` (« créée par
+     /develop : impact détecté par contract_impact »), en citant les raisons de l'outil.
+  2. **Adapter l'Angular au Step 5b**, test d'abord : modèles (`front/libs/mss/src/core/models/`),
+     services, composants, specs vues rouges.
+  3. Build + test, passe qualité §Q, commit et push, comme 4c-2. Le `## Develop log` dit, pour chaque
+     raison, quel fichier Angular y répond.
+  4. Rejouer `check` : l'impact reste listé, et chaque raison a sa réponse dans le log.
+
+  (Avant le 2026-12-10, `client-angular` était adapté sans git, et l'humain commitait sur TFS la
+  liste de fichiers du `## Develop log`.)
 
 ### Step 5 — Implement on frontends (`client-blazor`, `client-angular`, `client-mobile`)
 
@@ -722,26 +730,26 @@ Same pattern as Step 4, with frontend-specific DOD requirements :
 Same ordering as Step 4 : build + test GREEN → commit the feature → **passe
 qualité (§Q)** → push once.
 
-#### 5b. `client-angular` (code-only)
+#### 5b. `client-angular` (pushable, remote TFS — depuis le 2026-12-10)
 
-Only run this step if the task lists `client-angular` in `**Repos**:`. The
-forge does **not** auto-add Angular (paired-frontend safety net is disabled).
+Only run this step if the task lists `client-angular` in `**Repos**:` (or a
+contract adaptation added it, Step 4c-3). The forge does **not** auto-add
+Angular otherwise (paired-frontend safety net is disabled). Same model as
+`client-mobile` (5c), with two differences : the integration branch is
+`feature/nova-mss-weda-integration`, and the remote is TFS (push authenticated
+by the `AZDO_PAT` already configured).
 
-1. **Read the current branch** (do **not** change it) :
+1. **Work on the feature branch** `feat/{task-id}-{slug}` already created by
+   `/start` from `origin/feature/nova-mss-weda-integration` (verify it's
+   checked out in `Client/Angular/`) :
    ```bash
    cd Client/Angular
-   git symbolic-ref --short HEAD
+   git symbolic-ref --short HEAD    # must print feat/{task-id}-{slug}
    ```
-   Whatever it returns is the working branch. The human is responsible for
-   having checked out the right branch before invoking the forge.
 
-2. **Verify the working tree is sane** :
-   ```bash
-   git status --porcelain
-   ```
-   If non-empty, that's the human's pre-existing work-in-progress — leave it
-   alone, just note the state in the final report. Do **not** stash, do
-   **not** reset.
+2. **Verify the working tree is clean** : `git status --porcelain` must be
+   empty. Anything else is unexpected on a branch the forge just created :
+   fail-fast, `questions/{task-id}.md`. Never stash, never reset.
 
 3. **Write code** in `Client/Angular/` per the task's Angular scope :
    - All UI strings via i18n (`@ngx-translate` or equivalent — no hardcoded
@@ -751,7 +759,7 @@ forge does **not** auto-add Angular (paired-frontend safety net is disabled).
 
 4. **Build + test** :
    ```bash
-   cd Client/Angular
+   cd Client/Angular/front
    npm ci          # only if package.json or package-lock.json changed
    npm run build   # MUST exit 0
    npm test        # MUST pass
@@ -759,24 +767,19 @@ forge does **not** auto-add Angular (paired-frontend safety net is disabled).
    On failure → 5 iterations cap applies (same as Step 4). Beyond that, write
    `questions/{task-id}.md` and stop.
 
-5. **Passe qualité (`/simplify`)** — apply **§Q** in code-only mode : run the
-   built-in `/simplify` on the Angular working-tree diff ; if it applied
-   cleanups, re-run `npm run build` + `npm test` once. GREEN → **leave the
-   edits uncommitted** with the rest of the Angular work. RED → restore
-   **only** the files `/simplify` touched (never `git checkout -- .` : that
-   would wipe the feature code and any pre-existing human WIP), log it, move
-   on. No `git add`, no commit, no push — ever, at any point of §Q, on this
-   repo.
+5. **Commit the feature**, then the **passe qualité (§Q)** on the diff against
+   `origin/feature/nova-mss-weda-integration` (re-validate only if cleanups
+   were applied, commit `refactor({module}): simplify pass`, rollback at RED),
+   then **push once** :
+   ```bash
+   cd Client/Angular
+   git add {explicit-files}
+   git commit -m "feat({module}): {description} — {task-id}"
+   git push origin feat/{task-id}-{slug}
+   ```
 
-6. **Do NOT commit, do NOT push.** The Angular changes stay uncommitted in the
-   working tree. The human reviews them in WindSurf, commits, pushes to TFS,
-   and opens the PR there. The forge will re-validate via `npm build && npm
-   test` in `/review`, but never touches git.
-
-7. **In the develop log**, list the Angular files modified (use `git diff
-   --name-only`) and note that they are uncommitted on `{current-branch}`,
-   awaiting human commit/push, and whether the quality pass applied or was
-   rolled back.
+6. **In the develop log**, list the Angular commits (sha + message) and whether
+   the quality pass applied or was rolled back.
 
 #### 5c. `client-mobile` (pushable)
 
@@ -841,8 +844,7 @@ repo (GitHub remote, `develop` branch), so the forge owns git here.
    git status      # must be "up to date" + "nothing to commit"
    ```
 
-   **Skip this for `client-angular`** — code is intentionally uncommitted in
-   code-only mode, no remote sync to verify.
+   `client-angular` included (since 2026-12-10).
 
 2. **Do not re-build what is already proven green.** The last build + test of
    each repo — either the feature validation (nothing applied by §Q) or the
@@ -908,7 +910,7 @@ Quand la task crée ou modifie un **parcours médecin** sur `client-mobile` ou `
 
 Before handing off, **mark the green** of every repo whose build **and full suite**
 passed on its final state : `python Tools/green/green.py mark --task {task-id} --repo {repo} --by develop`
-(`client-angular` : on its final uncommitted tree). `/review` checks the marker and does
+(`client-angular` included, on its final pushed state since 2026-12-10). `/review` checks the marker and does
 not replay build + tests on the same code.
 
 Append a `## Develop log` section to the task file with :
@@ -926,7 +928,6 @@ Append a `## Develop log` section to the task file with :
 - Local build / test : ✓ all repos
 - Passe qualité (/simplify) :
   - Applied & committed : {repo}: {n files} ({sha}) ; ...
-  - Applied (code-only, uncommitted) : client-angular: {n files} ; ...
   - No change : {repos where /simplify found nothing}
   - Rolled back (validation RED) : {repos, if any} — kept as developed
   - Skipped (contract/excluded) : dtos-mss, interop-cda, devops, psc-proxy-*
@@ -960,10 +961,9 @@ skips cleanly otherwise, then chains into `/review` (task-347).
 | no  | no  | no  | `/e2e {task-id}`          |
 
 "client-angular touched" means **either** the task lists `client-angular`
-in `**Repos**:` **or** `git -C Client/Angular/front status --porcelain`
-is non-empty (uncommitted Angular work). The two checks are equivalent in
-the autonomous flow but the second one covers `no-code` re-entry edge
-cases. "client-mobile touched" means the task lists `client-mobile` in
+in `**Repos**:` **or** the branch `feat/{task-id}-{slug}` of `Client/Angular`
+differs from `origin/feature/nova-mss-weda-integration` (or its working tree
+is dirty, for `no-code` re-entry edge cases). "client-mobile touched" means the task lists `client-mobile` in
 `**Repos**:` **or** `git -C Client/Mobile status --porcelain` is non-empty
 (committed mobile work shows up as a diff vs `develop` instead).
 
@@ -1033,9 +1033,9 @@ before it reaches the PR.
 - **HAG (rule 10)** : `/develop` never merges on `develop`. Even when the
   feature branch is green and the PR is ready, the merge is the human's
   exclusive action.
-- **Code-only repo** (`client-angular`) : write code on the branch the human
-  already checked out, run build + test, **never commit, never push**.
-  Uncommitted Angular changes are handed off to the human via the develop log.
+- **`client-angular`** (since 2026-12-10) : pushable like `client-mobile`, on
+  `feat/{task-id}-{slug}` branched from `feature/nova-mss-weda-integration`,
+  remote TFS. Commit + push ; the PR is opened by `/review` (`Tools/azdo/pr.sh`).
 - **Entirely excluded repos** (`devops`, `psc-proxy-*`) : never branch /
   commit / push / write code. Log as "managed manually by the human".
 - **Stop on ambiguity** : if the task is unclear, the DOD is contradictory,
@@ -1085,7 +1085,7 @@ If any cap is hit without success, fail-fast → `questions/{task-id}.md`.
 - It does NOT run the quality pass on `dtos-mss` / `interop-cda`
 - It does NOT split the task into multiple tasks
 - It does NOT open PRs (that's `/review`'s job)
-- It does NOT update `docs/epics/` (that's `/tech-writer`'s job, called by
+- It does NOT update `Docs/epics/` (that's `/tech-writer`'s job, called by
   `/review`)
 - It does NOT touch excluded repos (`client-angular`, `devops`, `psc-proxy-*`)
 - It does NOT regenerate the `.windsurf/dtos-publish-skill/` content — it

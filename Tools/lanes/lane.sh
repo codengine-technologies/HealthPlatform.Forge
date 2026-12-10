@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+# Tools/lanes/lane.sh — couloirs de forge parallèles (VM de dev, depuis le 2026-12-10).
+#
+# Plusieurs forges travaillent en même temps, chacune sur sa machine (un « couloir ») : le poste
+# de l'humain et les VM forge-1 à forge-3. Elles partagent un seul dépôt, le plan de contrôle
+# (tasks/, questions/, metrics/), poussé sur develop. Cet outil est le seul passage obligé pour :
+#
+#   lane.sh id                       nom du couloir : $FORGE_LANE, sinon le nom de la machine
+#   lane.sh claim task-NNN           réserve la task (todo -> wip) de façon atomique, le push
+#                                    sur origin/develop fait foi ; écrit `**Couloir**:` ; imprime
+#                                    le nouveau chemin du task file
+#   lane.sh sync "message" [chemin…] commite (les chemins donnés, sinon ce qui est indexé), fusionne
+#                                    origin/develop (merge, règle 4) et pousse, avec réessais
+#
+# Codes de sortie :
+#   0  fait
+#   1  conflit de fusion non résolu (fusion annulée, rien n'est perdu ; l'humain tranche)
+#   2  réseau ou push refusé après 5 essais
+#   3  claim : la task n'est plus en todo (un autre couloir l'a prise)
+#   4  claim : porteur de contrat occupé (dtos-mss, sdk ou interop-cda touché par une task en cours)
+#   64 usage, ou plan de contrôle hors de la branche develop
+#
+# Porteurs de contrat : deux couloirs qui changent chacun un contrat depuis le même develop
+# publieraient chacun un paquet ignorant l'autre. Une task qui liste dtos-mss, sdk ou interop-cda
+# dans ses **Repos** n'est donc réservée que si aucune task wip-/review- n'en liste un.
+# Limite assumée : dtos-mss a une branche paresseuse (créée par /develop sans être listée) ; une
+# task qui touche un contrat sans le lister échappe à ce contrôle, comme avant.
+set -u
+
+CARRIERS="dtos-mss sdk interop-cda"
+TRIES=5
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+TASKFILE="$HERE/../tasks/task-file.sh"
+
+root() {
+  if [ -n "${FORGE_ROOT:-}" ]; then printf '%s' "$FORGE_ROOT"; else (cd "$HERE/../.." && pwd); fi
+}
+
+lane_id() {
+  if [ -n "${FORGE_LANE:-}" ]; then printf '%s' "$FORGE_LANE"; else hostname | tr 'A-Z' 'a-z'; fi
+}
+
+git_cp() { git -C "$(root)" "$@"; }
+
+require_develop() {
+  local b; b=$(git_cp branch --show-current)
+  [ "$b" = "develop" ] || { echo "lane.sh : le plan de contrôle est sur '$b', pas sur develop" >&2; exit 64; }
+}
+
+# merge_origin : fetch + merge origin/develop ; 1 si conflit (fusion annulée), 2 si réseau.
+merge_origin() {
+  git_cp fetch -q origin develop || return 2
+  if ! git_cp merge -q --no-edit origin/develop >/dev/null 2>&1; then
+    git_cp merge --abort >/dev/null 2>&1 || true
+    echo "lane.sh : conflit en fusionnant origin/develop dans le plan de contrôle — fusion annulée" >&2
+    return 1
+  fi
+}
+
+repos_of() {  # repos_of <fichier> -> liste des repos, un par ligne
+  grep -m1 -E '^\*\*Repos\*\*:' "$1" | sed -E 's/^\*\*Repos\*\*:[[:space:]]*//' | tr -d '\r' \
+    | tr ',' '\n' | sed -E 's/^[[:space:]]+|[[:space:]]+$//g; s/[[:space:]].*$//' | grep -v '^$'
+}
+
+carriers_of() {  # carriers_of <fichier> -> porteurs de contrat listés
+  local r c
+  for r in $(repos_of "$1"); do for c in $CARRIERS; do [ "$r" = "$c" ] && echo "$c"; done; done
+}
+
+carrier_busy() {  # carrier_busy <task-id> -> imprime « task-X (repo) » si un porteur est occupé
+  local id=$1 f mine
+  mine=$(carriers_of "$(root)/$("$TASKFILE" path "$id" todo)")
+  [ -z "$mine" ] && return 1
+  for f in "$(root)"/tasks/wip-task-*.md "$(root)"/tasks/review-task-*.md; do
+    [ -f "$f" ] || continue
+    case "$(basename "$f")" in *"$id"_*|*"$id".md) continue ;; esac
+    local theirs; theirs=$(carriers_of "$f")
+    for c in $mine; do
+      if printf '%s\n' "$theirs" | grep -qx "$c"; then
+        echo "$(basename "$f" .md | sed -E 's/^(wip|review)-//; s/_.*//') ($c)"; return 0
+      fi
+    done
+  done
+  return 1
+}
+
+add_lane_field() {  # add_lane_field <fichier> <couloir> : écrit/remplace **Couloir**: après **Repos**:
+  local f=$1 lane=$2 tmp
+  tmp=$(mktemp)
+  # BINMODE=3 : le gawk de Git Bash retire les CR en lecture et écrit en LF, ce qui convertirait
+  # tout le task file (CRLF sous Windows). Sans effet sur le awk des VM Linux.
+  awk -v BINMODE=3 -v lane="$lane" '
+    /^\*\*Couloir\*\*:/ { next }
+    { print }
+    /^\*\*Repos\*\*:/ && !done { cr = ($0 ~ /\r$/) ? "\r" : ""; print "**Couloir**: " lane cr; done = 1 }
+  ' "$f" > "$tmp" && cat "$tmp" > "$f"
+  rm -f "$tmp"
+}
+
+cmd_claim() {
+  local id=${1:?usage: lane.sh claim task-NNN} lane todo new busy i rc
+  lane=$(lane_id)
+  require_develop
+  for i in $(seq 1 "$TRIES"); do
+    merge_origin; rc=$?; [ "$rc" -ne 0 ] && return "$rc"
+    todo=$("$TASKFILE" path "$id" todo 2>/dev/null) || {
+      echo "lane.sh : $id n'est plus en todo — un autre couloir l'a prise" >&2; return 3; }
+    if busy=$(carrier_busy "$id"); then
+      echo "lane.sh : $id touche un porteur de contrat déjà pris par $busy — task laissée en todo" >&2
+      return 4
+    fi
+    new=$("$TASKFILE" move "$id" wip) || return 2
+    add_lane_field "$(root)/$new" "$lane"
+    git_cp add -- "$new"
+    git_cp commit -q -m "chore($id): /start — réservée par le couloir $lane" -- "$todo" "$new" || return 2
+    if git_cp push -q origin HEAD:develop 2>/dev/null; then
+      printf '%s\n' "$new"; return 0
+    fi
+    # Push refusé : un autre couloir a poussé entre-temps. On défait notre réservation (sans toucher
+    # aux modifications non commitées) et on recommence depuis le develop distant.
+    git_cp reset -q --keep HEAD~1 || return 2
+    sleep $((i * 2))
+  done
+  echo "lane.sh : push refusé $TRIES fois — réservation abandonnée" >&2
+  return 2
+}
+
+cmd_sync() {
+  local msg=${1:?usage: lane.sh sync \"message\" [chemin…]} i rc
+  shift
+  require_develop
+  if [ "$#" -gt 0 ]; then
+    git_cp add -A -- "$@"
+    git_cp diff --cached --quiet -- "$@" || git_cp commit -q -m "$msg" -- "$@" || return 2
+  else
+    git_cp diff --cached --quiet || git_cp commit -q -m "$msg" || return 2
+  fi
+  for i in $(seq 1 "$TRIES"); do
+    merge_origin; rc=$?; [ "$rc" -ne 0 ] && return "$rc"
+    git_cp push -q origin HEAD:develop 2>/dev/null && return 0
+    sleep $((i * 2))
+  done
+  echo "lane.sh : push refusé $TRIES fois" >&2
+  return 2
+}
+
+case "${1:-}" in
+  id)    lane_id; echo ;;
+  claim) shift; cmd_claim "$@" ;;
+  sync)  shift; cmd_sync "$@" ;;
+  *)     sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 64 ;;
+esac

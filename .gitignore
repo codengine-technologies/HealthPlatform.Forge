@@ -125,3 +125,15 @@ metrics/*
 !.env.example
 
 .claude/compact-log.txt
+# Couloirs parallèles (Tools/lanes/lane.sh, 2026-12-10) : réservation atomique des tasks et push du plan de contrôle.
+!Tools/lanes/
+!Tools/lanes/**
+# VM de dev pilotées par Orca (Tools/devvm/, 2026-12-10) : création ESXi, provisionnement, workspace, service Orca.
+!Tools/devvm/
+!Tools/devvm/**
+# Fusion union de metrics/timings.jsonl entre couloirs.
+!.gitattributes
+# PR Azure DevOps de client-angular (Tools/azdo/pr.sh, 2026-12-10) : gh ne parle pas à Azure DevOps.
+!Tools/azdo/
+!Tools/azdo/**
+Tools/azdo/__pycache__/

@@ -107,16 +107,16 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
    `npm run build` / `npm test -- --watch=false --browsers=ChromeHeadless`)
    are run the same way, and its PR is opened via `gh` in step 9.
 
-   **Code-only repos** (`client-angular`) — humain owns git, forge only
-   re-validates :
+   **`client-angular`** (pushable, remote TFS — since 2026-12-10) : validated
+   like `client-mobile`, on `feat/{task-id}-{slug}`, from the Nx workspace :
    ```bash
-   cd Client/Angular
-   git symbolic-ref --short HEAD     # capture current branch (whatever it is)
-   git status --porcelain            # snapshot the working tree state
+   cd Client/Angular/front
    npm ci && npm run build           # MUST exit 0
    npm test                          # MUST pass
-   # Do NOT git fetch, git checkout, git pull — humain owns the branch
    ```
+   (Before 2026-12-10 it was code-only : build + test on the human's branch,
+   no git. ⛔ Non négociable : the forge never touches `next` or `master` on
+   this repo — see CLAUDE.md, section `client-angular`.)
 
    **Entirely excluded repos** (`devops`, `psc-proxy-*`) :
    - Skip entirely. Log "managed manually by the human".
@@ -180,12 +180,12 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
         contracts, WireMock stubs reproducing the new contract, tests seen red), its suite green ;
       - **client-mobile** : a `client-mobile` branch whose diff answers the reasons (models, services,
         screens, unit tests seen red, e2e scenario when a journey reads the field), its suite green ;
-      - **client-angular** (code-only) : the impact is checked on the **uncommitted working tree** of
-        `Client/Angular` (`git diff` + untracked files), never on a branch ; the `## Develop log` carries
-        « client-angular — fichiers à commiter sur TFS » with one reason per file, and the final report
-        copies it for the human.
-      The consumer PRs (api-mcp, client-mobile) are opened with the others, cross-linked, and merged
-      **after** the api-mail one, in the same US (rule 11).
+      - **client-angular** : a `client-angular` branch (cut from
+        `origin/feature/nova-mss-weda-integration`) whose diff answers the reasons (models, services,
+        components, specs seen red, e2e scenario when a journey reads the field), its suite green.
+        (Before 2026-12-10 : checked on the uncommitted working tree, files listed for the human.)
+      The consumer PRs (api-mcp, client-mobile, client-angular) are opened with the others,
+      cross-linked, and merged **after** the api-mail one, in the same US (rule 11).
 
 5. **Code Review** — review the diff on each repo like a second developer.
 
@@ -335,14 +335,21 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
    ```
    Skip pushable repos with no uncommitted changes.
 
-   **Skip `client-angular` entirely** — code-only mode means uncommitted
-   Angular changes are intentional ; the human owns commit/push to TFS. Do
-   NOT `git add`, do NOT `git commit`, do NOT `git push`.
+   `client-angular` is committed and pushed like the others (since
+   2026-12-10), from `Client/Angular`.
 
 8. **Sync each branch with develop** (merge, never rebase) :
    ```bash
    git fetch origin develop
    git merge origin/develop
+   ```
+   **`client-angular`** : its integration branch replaces `develop`, and it is
+   the **only** sync allowed (non-negotiable — never `next`, never `master`,
+   never a rebase) :
+   ```bash
+   cd Client/Angular
+   git fetch origin feature/nova-mss-weda-integration
+   git merge origin/feature/nova-mss-weda-integration
    ```
    Conflicts → stop and report. The human resolves in WindSurf.
 
@@ -388,13 +395,24 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
    into **every** pushable PR body under a `## Parcours e2e` section. The human sees at merge
    time which journeys were replayed, and that both clients still match the catalog.
 
-   **Code-only repo** (`client-angular`) :
-   - Do **NOT** push, do **NOT** attempt `gh pr create` (TFS remote, manual).
-   - Write a note in the task's `## PRs` section : "code-only — humain gère
-     commit/push TFS et ouverture PR. Liste des fichiers modifiés ci-dessous :"
-     followed by the output of `git diff --name-only` in `Client/Angular/`.
-   - The forge has already validated build + test in step 3 ; the human
-     reviews the diff in WindSurf before pushing to TFS.
+   **`client-angular`** (TFS, Azure DevOps — since 2026-12-10) : `gh` does not
+   work there ; the PR goes through `Tools/azdo/pr.sh`, with the **same body**
+   as the GitHub PRs (written to a file first) :
+   ```bash
+   Tools/azdo/pr.sh create \
+     --source feat/{task-id}-{slug} \
+     --title "{type}({module}): {task-title}" \
+     --body-file {body-file} \
+     --label awaiting-human-merge          # awaiting-us-completion when rule 11 applies
+   # prints « {id} {url} »
+   ```
+   - **No `--target`** : the target is locked on `feature/nova-mss-weda-integration`
+     (non-negotiable ; any other target exits 5). Never write another value.
+   - **Idempotent** : re-run, it updates the active PR of that source branch
+     instead of opening a second one.
+   - Azure DevOps caps a PR description at 4 000 characters : `pr.sh` truncates
+     and points to the task file. Nothing to do on our side.
+   - Record `client-angular : {url}` in the task's `## PRs` section like the others.
 
    **Entirely excluded repos** (`devops`, `psc-proxy-*`) :
    - Skip entirely. Write the note "managed manually by the human" in the
@@ -419,10 +437,10 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
     cycle fait partie du compte rendu, comme les KPIs Sonar.
 
 11. **Update the EPIC documentation** — if the task file declares `**Epic**: E{NNN}`,
-    invoke `/tech-writer E{NNN}` to refresh `docs/epics/E{NNN}-{slug}.md`. If no
+    invoke `/tech-writer E{NNN}` to refresh `Docs/epics/E{NNN}-{slug}.md`. If no
     `**Epic**:` field is present, skip with the note "no EPIC linked — skipped
     tech-writer" in the final report. The tech-writer runs read-only on tasks
-    and only writes to `docs/epics/`.
+    and only writes to `Docs/epics/`.
 
 12. **Report** to the human. **Quality monitoring is part of the report** :
     when the task file contains a `## Sonar log`, the final report MUST
@@ -449,9 +467,8 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
     - {repo} : {pr-url}    [label: awaiting-human-merge]
     - ...
 
-    Code-only repo (humain gère git + PR) :
-    - client-angular : N fichier(s) modifié(s), uncommitted sur branche `{branch}` —
-      review le diff puis commit/push TFS + ouvre la PR
+    Azure DevOps PR (client-angular, cible feature/nova-mss-weda-integration) :
+    - client-angular : {pr-url}    [label: awaiting-human-merge]
 
     Excluded repos (manual) :
     - devops, psc-proxy-* : managed manually by the human
@@ -464,7 +481,7 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
     - {signal de /e2e : flaky récurrent, quarantaine > 14 j, divergence à retirer} → task à ouvrir
     (ou : « aucune leçon » — explicitement, jamais omis)
 
-    EPIC doc : docs/epics/E{NNN}-{slug}.md updated
+    EPIC doc : Docs/epics/E{NNN}-{slug}.md updated
                (or : no EPIC linked — skipped tech-writer)
 
     HAG (rule 10) : test manually, then merge the GitHub PRs yourself.
@@ -498,8 +515,9 @@ Tools/timing/step.sh end --task {task-id} --step review --status ok
 - The forge never patches code in `/review` — validation and review are
   read-only on the existing code (`/develop` is the agent that writes code)
 - The forge never merges PRs — HAG (CLAUDE.md rule 10)
-- The forge never commits or pushes `client-angular` (code-only mode —
-  humain gère git + PR TFS) ; build + test are still run
+- On `client-angular`, the forge never touches `next` or `master` (no push,
+  merge from, rebase, checkout, reset, deletion) and its PR targets only
+  `feature/nova-mss-weda-integration` — non-negotiable, 2026-12-10
 - The forge never builds, tests, commits, pushes, or opens PRs for
   `devops` or `psc-proxy-*` (entièrement hors automation)
 - **`/review` is autonomous** : no "yes/no" prompt before commit / PR

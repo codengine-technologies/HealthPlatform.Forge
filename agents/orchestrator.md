@@ -22,7 +22,7 @@ The forge cycle has **8 chained actions** :
 4. **Sonar** — best-effort SonarQube cleanup on `api-mail` (`/sonar`).
    Skipped cleanly when the task didn't touch `api-mail`.
 5. **Lint-Angular** — best-effort ESLint cleanup on `client-angular`
-   (`/lint-angular`, code-only). Skipped cleanly when the task didn't touch
+   (`/lint-angular`, full git automation since 2026-12-10). Skipped cleanly when the task didn't touch
    `client-angular`.
 7. **Lint-Mobile** — best-effort ESLint cleanup on `client-mobile`
    (`/lint-mobile`, full git automation). Skipped cleanly when the task
@@ -70,13 +70,18 @@ same branch name across all of them). See CLAUDE.md for the repo table.
 touche aucun DTO ne laisse donc aucune trace sur ce repo. Voir CLAUDE.md,
 « Repo à branche PARESSEUSE : `dtos-mss` ».
 
-**Code-only repo** : `client-angular`. The orchestrator (via `/develop` and
-`/review`) writes Angular code on the branch the human currently has checked
-out, runs `npm ci && npm run build` and `npm test` to validate, but **never
-touches git** (no fetch, no checkout, no commit, no push). The human owns
-branch selection, commit, push to TFS, and PR opening. A task must list
-`client-angular` explicitly in `**Repos**:` to opt in — the paired-frontend
-safety net is disabled.
+**`client-angular`** (since 2026-12-10, decision humaine — formerly code-only) :
+pushable like `client-mobile`, but its integration branch is
+`feature/nova-mss-weda-integration` (its `develop`) and its remote is TFS.
+`/start` branches `feat/{task-id}-{slug}` from it, `/develop` and
+`/lint-angular` commit and push, `/review` syncs by
+`git merge origin/feature/nova-mss-weda-integration` and opens the Azure DevOps
+PR through `Tools/azdo/pr.sh create` (target locked on the integration
+branch). ⛔ **Non négociable** : the forge never touches `next` or `master` on
+this repo (no push, merge from, rebase, checkout, reset, deletion). A task must
+list `client-angular` explicitly in `**Repos**:` to opt in — the
+paired-frontend safety net is disabled (a contract adaptation may add it,
+`/develop` Step 4c-3).
 
 **Full-automation frontend** : `client-mobile` (Ionic 8 + Angular 20 +
 Capacitor, `Client/Mobile/`). Unlike `client-angular`, its remote is GitHub
@@ -101,15 +106,24 @@ At each invocation :
 - Verify every **forge-automated repo** (`api-mail`, `api-mcp`, `client-blazor`,
   `client-mobile`, `dtos-mss`, `sdk`, `host`, `interop-cda`) is on `develop`.
   Any of these on a feature branch → halt with the offender list, do NOT
-  switch branches. The pre-flight **does not** check `client-angular`
-  (code-only — humain libre de sa branche) or the entirely-excluded repos.
-- Verify `tasks/wip-*.md` count : at most one (the autonomous chain
-  serialises). If multiple `wip-*` coexist → halt with the offender list.
+  switch branches. The pre-flight does not check the entirely-excluded repos.
+- **`Client/Angular` on its integration branch — non négociable (2026-12-10)** :
+  `Tools/azdo/pr.sh preflight` must exit 0 (exit 6 : another branch, printed on
+  stderr). Checked at the start of **every** run, whether or not the backlog
+  touches `client-angular`, and even for a task carrying
+  `**Pré-flight**: limité aux Repos`. Exit 6 → halt with the offender listed,
+  same message as the `develop` pre-flight ; never switch the branch.
+- Verify `tasks/wip-*.md` count **for this lane** : at most one whose
+  `**Couloir**:` is `Tools/lanes/lane.sh id` (the chain serialises within a
+  lane). `wip-*` of other lanes are normal since 2026-12-10 (parallel lanes,
+  one per machine) and are not counted. A `wip-*` without `**Couloir**:`
+  predates the lanes : count it for the human's workstation lane. If this lane
+  holds more than one → halt with the offender list.
 
 - Compute the run's **staging branch name** :
-  `forge/staging-task-{début}-{fin}-{date}` where `{début}` / `{fin}` are the
+  `forge/staging-task-{début}-{fin}-{date}-{couloir}` where `{début}` / `{fin}` are the
   lowest / highest task-id in the `todo-*` backlog (same id twice when a single
-  task) and `{date}` is `YYYYMMDD`. Do NOT create any branch yet — the
+  task), `{date}` is `YYYYMMDD` and `{couloir}` is `Tools/lanes/lane.sh id`. Do NOT create any branch yet — the
   staging branch is created lazily, per repo, the first time a validated task
   pushes a `feat/*` on that repo (see step 2, sub-step 9).
 
@@ -138,7 +152,7 @@ For each `tasks/todo-task-*.md` (sorted by task-id, lowest first) :
                                marker holds, review of the diff since the approval),
                                commits, syncs develop, opens PR,
                                label awaiting-human-merge, rename done-*
-8. /tech-writer E{NNN}       — refresh docs/epics/E{NNN}-{slug}.md
+8. /tech-writer E{NNN}       — refresh Docs/epics/E{NNN}-{slug}.md
                                (skipped if no **Epic**: declared)
 9. Aggregate into staging    — LAST link, only if step 7 succeeded (see below)
 ```
@@ -167,11 +181,11 @@ For each **pushable** repo the task touched (`api-mail`, `api-mcp`, `client-blaz
 cd {repo-path}
 git fetch origin
 # Create the staging branch lazily, fresh from develop, on first touch of this repo :
-git rev-parse --verify --quiet forge/staging-task-{début}-{fin}-{date} \
-  || git checkout -b forge/staging-task-{début}-{fin}-{date} origin/develop
-git checkout forge/staging-task-{début}-{fin}-{date}
+git rev-parse --verify --quiet forge/staging-task-{début}-{fin}-{date}-{couloir} \
+  || git checkout -b forge/staging-task-{début}-{fin}-{date}-{couloir} origin/develop
+git checkout forge/staging-task-{début}-{fin}-{date}-{couloir}
 git merge --no-ff feat/{task-id}-{slug} -m "chore(staging): aggregate {task-id}"
-git push -u origin forge/staging-task-{début}-{fin}-{date}
+git push -u origin forge/staging-task-{début}-{fin}-{date}-{couloir}
 ```
 
 **Best-effort — never a failure point.** A merge conflict → `git merge
@@ -187,7 +201,7 @@ forge never merges `develop`. The per-task `feat/* → develop` PRs
 
 ```
 Staging branch (checkout + test the whole batch) :
-- forge/staging-task-{début}-{fin}-{date} — {repos touched}
+- forge/staging-task-{début}-{fin}-{date}-{couloir} — {repos touched}
   (tasks aggregated : {task-id}, ...)
   (aggregation conflicts, if any : {repo}/{task-id} — resolve manually)
 
@@ -219,7 +233,7 @@ expected once `todo-*` is drained.
   single mandatory human gate.
 - **The staging branch is run-level, best-effort, and never a merge gate.**
   Per `/forge` run you aggregate every task that passed `/review` onto
-  `forge/staging-task-{début}-{fin}-{date}` (per pushable repo, fresh from
+  `forge/staging-task-{début}-{fin}-{date}-{couloir}` (per pushable repo, fresh from
   `develop`, created lazily on first touch) so the human can checkout one
   branch and test the whole batch. Aggregation is the last per-task link,
   after `/review`, so it merges a `feat/*` already cleaned by `/develop`'s
@@ -233,13 +247,14 @@ expected once `todo-*` is drained.
 - **You always use `git merge`, never `git rebase`** when syncing a
   branch with `develop` (CLAUDE.md rule 4).
 - **You respect the per-repo mode** (CLAUDE.md) :
-  - `client-angular` → **code-only** : write code on the branch the human
-    has checked out, build + test only, never touch git.
+  - `client-angular` → **pushable on TFS** (since 2026-12-10), integration
+    branch `feature/nova-mss-weda-integration` ; never `next`, never `master`.
   - `devops`, `psc-proxy-*` → **entirely excluded** : never write code,
     never build, never touch git.
-- **You serialise tasks** — never two `wip-*` simultaneously, never two
-  `/develop` runs in flight, never parallel commits to the same shared
-  repo (`dtos-mss`, `interop-cda`).
+- **You serialise tasks within your lane** — never two `wip-*` of your lane
+  simultaneously, never two `/develop` runs in flight on your machine. Across
+  lanes, `Tools/lanes/lane.sh claim` keeps contract carriers (`dtos-mss`,
+  `sdk`, `interop-cda`) to one task in flight at a time (exit 4 → next task).
 - **You fail fast** — on any unexpected state (missing template, frozen
   file change, ambiguous DOD), write `questions/{task-id}.md` and stop
   the chain for that task.

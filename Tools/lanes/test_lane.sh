@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Tests de Tools/lanes/lane.sh — deux couloirs (clones A et B) sur un origin nu jetable.
+#   bash Tools/lanes/test_lane.sh
+set -u
+
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+T=$(mktemp -d)
+trap 'rm -rf "$T"' EXIT
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
+
+fail=0
+check() {  # check <libellé> <attendu> <obtenu>
+  if [ "$2" = "$3" ]; then echo "ok   - $1"; else echo "FAIL - $1 : attendu [$2], obtenu [$3]"; fail=1; fi
+}
+
+# Faux plan de contrôle : les vrais outils copiés, trois tasks, le .gitattributes du dépôt.
+git init -q --bare -b develop "$T/origin.git"
+git clone -q "$T/origin.git" "$T/seed" 2>/dev/null
+mkdir -p "$T/seed/Tools/lanes" "$T/seed/Tools/tasks" "$T/seed/tasks/archived" "$T/seed/metrics"
+cp "$HERE/lane.sh" "$T/seed/Tools/lanes/"; cp "$HERE/../tasks/task-file.sh" "$T/seed/Tools/tasks/"
+cp "$HERE/../../.gitattributes" "$T/seed/.gitattributes"
+printf '# t\r\n\r\n**Repos**: api-mail\r\n**Epic**: E001\r\n' > "$T/seed/tasks/todo-task-101_simple.md"
+printf '# t\r\n\r\n**Repos**: api-mail, dtos-mss\r\n' > "$T/seed/tasks/todo-task-102_contrat_a.md"
+printf '# t\r\n\r\n**Repos**: sdk, dtos-mss, client-mobile\r\n' > "$T/seed/tasks/todo-task-103_contrat_b.md"
+echo '{"n":0}' > "$T/seed/metrics/timings.jsonl"
+git -C "$T/seed" checkout -q -b develop
+git -C "$T/seed" add -A && git -C "$T/seed" commit -q -m init && git -C "$T/seed" push -q origin develop
+for l in A B; do git clone -q -b develop "$T/origin.git" "$T/$l" 2>/dev/null; done
+lane() {  # lane <A|B> <args…>
+  local l=$1; shift
+  FORGE_ROOT="$T/$l" FORGE_LANE="couloir-$l" bash "$T/$l/Tools/lanes/lane.sh" "$@"
+}
+
+# --- id
+check "id : FORGE_LANE fait foi" "couloir-A" "$(lane A id)"
+
+# --- claim : A prend 101, B arrive après sans avoir fetché -> 3
+# Fins de ligne du task file avant la réservation : CRLF sous Windows (autocrlf), LF sous Linux.
+crlf_before=$(tr -cd '\r' < "$T/A/tasks/todo-task-101_simple.md" | wc -c)
+out=$(lane A claim task-101 2>/dev/null); rc=$?
+check "claim : A réserve task-101" "0" "$rc"
+check "claim : chemin wip imprimé" "tasks/wip-task-101_simple.md" "$out"
+f="$T/A/tasks/wip-task-101_simple.md"
+check "claim : champ Couloir écrit juste après Repos" "**Couloir**: couloir-A" \
+  "$(sed -n 4p "$f" | tr -d '\r')"
+# Fins de ligne conservées : un task file CRLF le reste (une ligne de plus, donc un CR de plus), un
+# task file LF le reste. Le $(…) de Git Bash retire les CR, d'où le comptage par tr sur le fichier.
+cr=$(tr -cd '\r' < "$f" | wc -c)
+if [ "$crlf_before" -gt 0 ]; then expected_cr=$((crlf_before + 1)); else expected_cr=0; fi
+check "claim : fins de ligne du task file conservées" "$expected_cr" "$cr"
+lane B claim task-101 >/dev/null 2>&1; rc=$?
+check "claim : B ne reprend pas une task déjà prise" "3" "$rc"
+check "claim : B a récupéré la réservation de A" "yes" \
+  "$([ -f "$T/B/tasks/wip-task-101_simple.md" ] && echo yes || echo no)"
+
+# --- claim : course — B a un commit local non poussé quand A pousse ; B doit fusionner puis gagner 102
+lane A sync "chore: note A" >/dev/null 2>&1
+echo "note B" > "$T/B/tasks/note-b.txt"; git -C "$T/B" add tasks/note-b.txt; git -C "$T/B" commit -q -m "note B"
+out=$(lane B claim task-102 2>/dev/null); rc=$?
+check "claim : B réserve task-102 malgré un develop distant avancé" "0" "$rc"
+check "claim : la réservation de B est sur origin" "yes" \
+  "$(git -C "$T/origin.git" ls-tree -r --name-only develop | grep -q 'wip-task-102' && echo yes || echo no)"
+
+# --- porteur de contrat : 103 touche dtos-mss, déjà pris par 102 -> 4, task laissée en todo
+lane A claim task-103 >/dev/null 2>&1; rc=$?
+check "claim : porteur de contrat occupé -> 4" "4" "$rc"
+check "claim : 103 reste en todo" "yes" \
+  "$([ -f "$T/A/tasks/todo-task-103_contrat_b.md" ] && echo yes || echo no)"
+
+# --- sync : ajouts concurrents à timings.jsonl, fusion union sans conflit
+echo '{"n":"A"}' >> "$T/A/metrics/timings.jsonl"
+echo '{"n":"B"}' >> "$T/B/metrics/timings.jsonl"
+lane A sync "chore: mesures A" metrics/timings.jsonl >/dev/null 2>&1; rcA=$?
+lane B sync "chore: mesures B" metrics/timings.jsonl >/dev/null 2>&1; rcB=$?
+check "sync : A pousse" "0" "$rcA"
+check "sync : B fusionne (union) et pousse" "0" "$rcB"
+check "sync : les deux lignes sont gardées" "2" \
+  "$(git -C "$T/origin.git" show develop:metrics/timings.jsonl | grep -cE '"n":"(A|B)"')"
+
+# --- garde : hors develop -> 64
+git -C "$T/A" checkout -q -b autre
+lane A sync "x" >/dev/null 2>&1; rc=$?
+check "garde : plan de contrôle hors develop -> 64" "64" "$rc"
+
+[ "$fail" -eq 0 ] && echo "TOUS LES TESTS PASSENT" || { echo "ÉCHECS"; exit 1; }

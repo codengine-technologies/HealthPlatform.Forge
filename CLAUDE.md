@@ -99,7 +99,7 @@ avant la vitesse et avant l'autonomie. Une forge qui corrige les mêmes défauts
     ↓ (auto)                        CHANGES REQUESTED corrigeable → (auto)
                                      /develop --reprise → /review --code → …
     ↓ (auto)
-/tech-writer E{NNN}                 (refresh docs/epics/E{NNN}-{slug}.md)
+/tech-writer E{NNN}                 (refresh Docs/epics/E{NNN}-{slug}.md)
     ↓
 fin de cycle                        (PR en attente de merge humain — HAG)
 ```
@@ -270,8 +270,7 @@ symbole d'`api-mail`, tests compris, là où un `git grep` ramène les homonymes
   `Client/Angular/front` pour `serena-angular`). Les dossiers `.serena/` sont exclus par le
   `.git/info/exclude` de chaque dépôt, **jamais commités** : non ignorés, ils changeraient
   l'empreinte de `lane_cache.py` (voie Angular comprise) et du marqueur vert. Côté
-  `client-angular`, cette ligne d'exclusion locale est la seule écriture dans son `.git` : ni
-  commit, ni branche, et l'humain ne voit pas `.serena/` dans son `git status`. Vérifié le 2026-11-30 : build
+  `client-angular`, l'humain ne voit pas `.serena/` dans son `git status`. Vérifié le 2026-11-30 : build
   d'api-mail vert (48 s) avec Serena actif, sans verrou sur `obj/`.
 - **Mises à jour** :
   - **Le code** : Serena suit les fichiers sans redémarrage. Vérifié le 2026-11-30 : un appelant
@@ -293,15 +292,18 @@ branche staging par repo pushable**, pour que l'humain puisse `git checkout`
 **une** branche et tester le lot complet de bout en bout au lieu de jongler
 entre N branches `feat/*`.
 
-- **Nom** : `forge/staging-task-{début}-{fin}-{date}` (`{début}`/`{fin}` =
+- **Nom** : `forge/staging-task-{début}-{fin}-{date}-{couloir}` (`{début}`/`{fin}` =
   plus petit / plus grand task-id du backlog du run, même id deux fois si une
-  seule task ; `{date}` = `YYYYMMDD`). Même nom sur tous les repos.
+  seule task ; `{date}` = `YYYYMMDD` ; `{couloir}` = `Tools/lanes/lane.sh id`, sans quoi des
+  couloirs parallèles calculeraient le même nom). Même nom sur tous les repos du couloir.
 - **Fraîche depuis `develop`** : créée paresseusement depuis `origin/develop`
   à la première task validée qui pousse un `feat/*` sur ce repo. Jamais
   réutilisée d'un run à l'autre, jamais périmée, jamais de branche vide.
 - **Scope** : repos pushables uniquement (`api-mail`, `api-mcp`, `client-blazor`,
   `client-mobile`, `dtos-mss`, `sdk`, `host`, `interop-cda`). **Jamais**
-  `client-angular` (code-only), `devops`, `psc-proxy-*`.
+  `client-angular`, `devops`, `psc-proxy-*`. `client-angular` est pushable depuis le 2026-12-10,
+  mais reste hors staging : sa branche d'intégration est `feature/nova-mss-weda-integration`, pas
+  `develop`, et une staging tirée de `develop` n'aurait pas de sens pour lui. À reconsidérer.
 - **Dernier maillon par task, après `/review`** : `git merge --no-ff
   feat/{task}` d'une branche **déjà nettoyée par toute la chaîne qualité**
   (la passe `/simplify` de `/develop`, puis `/sonar`, `/lint-angular`,
@@ -315,6 +317,38 @@ entre N branches `feat/*`.
   merge. La branche staging n'a **aucune** PR vers `develop` et la forge ne
   merge **jamais** `develop` (règle 10). Seules les tasks passées par `/review`
   (build + tests + DOD + code review verts) rejoignent staging.
+
+### Couloirs parallèles — une forge par machine (depuis le 2026-12-10)
+
+Demande humaine du 2026-12-10 : trois VM de dev sur l'ESXi (`forge-1` à `forge-3`, Ubuntu 24.04,
+pilotées par Orca) font tourner chacune sa forge, en plus du poste de l'humain. Chaque machine est un
+**couloir** : ses propres clones, son Docker, ses ports e2e. Les couloirs ne partagent qu'une chose,
+le plan de contrôle. Dans un couloir, la chaîne reste séquentielle. Entre couloirs, un seul outil
+arbitre : `Tools/lanes/lane.sh` (tests : `bash Tools/lanes/test_lane.sh`).
+
+- **Réserver une task** : `lane.sh claim {task-id}` (`/start` step 4b, **avant** toute branche). Le
+  push sur `origin/develop` fait foi : deux couloirs qui visent la même task, un seul gagne, l'autre
+  reçoit **3** et prend la suivante. La task porte `**Couloir**: {couloir}` sous `**Repos**:`.
+- **Porteurs de contrat** : une task qui liste `dtos-mss`, `sdk` ou `interop-cda` n'est réservée que si
+  aucune task `wip-`/`review-` n'en liste un (sinon **4**, la task reste en `todo-*`). Deux contrats
+  changés en parallèle depuis le même `develop` publieraient chacun un paquet ignorant l'autre. Les
+  numéros de version, eux, ne se télescopent pas : `{run_number}.0.0` de la CI. Limite assumée : la
+  branche paresseuse de `dtos-mss` échappe au contrôle quand la task ne liste pas le dépôt.
+- **Tout commit du plan de contrôle se pousse par `lane.sh sync "message" [chemins…]`** : commit, fusion
+  d'`origin/develop` (merge, règle 4), push, cinq essais. Plus de `git push` direct depuis la racine :
+  trois couloirs y poussent en même temps.
+- **`metrics/timings.jsonl` fusionne en `union`** (`.gitattributes`) : des ajouts concurrents gardent
+  toutes les lignes au lieu d'un conflit.
+- **Nom du couloir** : `$FORGE_LANE`, sinon le nom de la machine (`lane.sh id`). Les VM le posent dans
+  `~/.forge-vm.env`.
+- **VM** : création, provisionnement, clonage et service Orca par les scripts idempotents de
+  `Tools/devvm/`. Secrets dans `~/.forge-vm.env` (600), jamais commités.
+- **Linux** : le dossier est `Docs/` (majuscule). Écrire `docs/epics` créerait un second dossier
+  (9 playbooks corrigés le 2026-12-10). L'anti-veille est sans effet hors Windows, ce qui ne gêne
+  pas : les VM ne dorment pas.
+- **Mesure (règle d'or 5)** : débit de tasks par jour et durée de cycle par couloir
+  (`report.sh --last N`), comparés à la forge mono-poste. Les tasks qui reviennent en conflit au merge
+  sont le signal à surveiller.
 
 ### Échappatoire — mode `no-code`
 
@@ -336,15 +370,15 @@ l'humain implémente dans WindSurf, puis lance `/review {task-id}` lui-même
 | Étape | Agent / commande | Écrit du code ? | Notes |
 |---|---|---|---|
 | Rédaction US | `/po` (humain) | non | Pas de `.feature`, juste `todo-*.md` |
-| Création branches | `/start` | non | Pre-flight : tous les repos sur `develop` |
-| **Implémentation + passe qualité** | **`/develop`** | **oui** | Test-first, cross-repo dans l'ordre dtos→interop→sdk→backend→frontend, publie NuGet pour DTOs/interop/SDK. Pour `client-angular` : mode **code-only** (écrit le code sur la branche actuellement checked out, build + test, mais ne touche pas à git — humain gère branche, commit, push, PR TFS). **Inclut la passe qualité `/simplify`** (ex-`/forge-simplify`, fusionnée le 2026-08-31) : par repo éligible, une fois, après le vert de la feature et **avant le push** — quality-only (reuse/simplif/efficacité/altitude, jamais de chasse aux bugs), re-validation build+test **seulement si des cleanups sont appliqués**, commit `refactor(module): simplify pass`, rollback au rouge (best-effort). **Jamais** `dtos-mss`/`interop-cda`/`sdk` (porteurs de contrat — `sdk` depuis le 2026-09-13, E016), jamais de git sur `client-angular`. |
+| Création branches | `/start` | non | Pre-flight : tous les repos sur `develop` (`client-angular` : sur `feature/nova-mss-weda-integration`) |
+| **Implémentation + passe qualité** | **`/develop`** | **oui** | Test-first, cross-repo dans l'ordre dtos→interop→sdk→backend→frontend, publie NuGet pour DTOs/interop/SDK. Pour `client-angular` (depuis le 2026-12-10) : écrit sur la branche `feat/*` que `/start` a tirée de `feature/nova-mss-weda-integration`, build + test dans `Client/Angular/front`, commit et push sur le remote TFS, comme `client-mobile`. **Inclut la passe qualité `/simplify`** (ex-`/forge-simplify`, fusionnée le 2026-08-31) : par repo éligible, une fois, après le vert de la feature et **avant le push** — quality-only (reuse/simplif/efficacité/altitude, jamais de chasse aux bugs), re-validation build+test **seulement si des cleanups sont appliqués**, commit `refactor(module): simplify pass`, rollback au rouge (best-effort). **Jamais** `dtos-mss`/`interop-cda`/`sdk` (porteurs de contrat — `sdk` depuis le 2026-09-13, E016). |
 | Cleanup Sonar | `/sonar` (api-mail) | oui | Best-effort 5 itérations, accepte les issues restantes. Skip clean si api-mail non touché. |
-| Cleanup Lint Angular | `/lint-angular` (client-angular) | oui | Best-effort 5 itérations (`lint:fix` + fix manuels), accepte les erreurs restantes. Code-only — ne touche jamais à git. Skip clean si client-angular non touché. |
+| Cleanup Lint Angular | `/lint-angular` (client-angular) | oui | Best-effort 5 itérations (`lint:fix` + fix manuels), accepte les erreurs restantes. **Automation git complète** depuis le 2026-12-10 (remote TFS) : commit/push des fixes sur la branche `feat/*`. Skip clean si client-angular non touché. |
 | Cleanup Lint Mobile | `/lint-mobile` (client-mobile) | oui | Best-effort 5 itérations (`ng lint --fix` + fix manuels), accepte les erreurs restantes. **Automation git complète** (remote GitHub) : commit/push des fixes. Skip clean si client-mobile non touché. |
 | Vérification visuelle — **hors chaîne, à la demande** (depuis task-347) | `/verify-visual` (client-mobile) | non (captures uniquement, commit des PNG) | Playwright headless : session factice + API mockée (fixtures), capture 390×844 de chaque écran touché, pairée à la référence Stitch dans la PR. **Bloquant uniquement sur écran blanc/crash** ; écart design = best-effort (juge = humain au HAG). Skip clean si aucun écran touché. |
 | Parcours e2e | `/e2e` (voies mobile et Angular) | non (lecture seule — rejoue, constate, écrit le `## E2E log`) | Suites headless des tasks 345/346 contre le backend `e2e`, puis la porte `gate` : parité avec `Api/Mail/e2e/scenarios.yml` et tests rouges. **Bloquant sans exemption** (un rouge sur `develop` bloque aussi) ; seule la **quarantaine**, posée par l'humain, exempte un test. Client non touché contrôlé par son listing. Voir « `/e2e` — le filet fonctionnel ». |
 | Validation + PR | `/review` | non (lecture seule sur le code) | Plus de prompt humain — autonome. Recopie KPIs Sonar + table de vérification visuelle + `## E2E log` dans le body des PRs. **Refuse** d'ouvrir une PR si la task touche une voie et que le `## E2E log` est absent ou rouge. |
-| Doc EPIC | `/tech-writer` | non (écrit dans `docs/epics/` uniquement) | Idempotent |
+| Doc EPIC | `/tech-writer` | non (écrit dans `Docs/epics/` uniquement) | Idempotent |
 | **Merge develop** | **humain** | — | **HAG, règle 10 — non négociable** |
 
 ### Sonar + Lint Angular + Lint Mobile — étapes standard du cycle
@@ -366,9 +400,10 @@ fait sauter l'analyse pour cette task, sur décision de **l'humain seul**. Le
 introduite n'est pas mesurée. Build, tests, règle 1b et revue de code ne changent pas.
 
 `/lint-mobile` est le pendant de `/lint-angular` pour `client-mobile` (app
-Ionic/Angular). Différence clé : `client-mobile` a un remote **GitHub** (pas
-TFS), donc `/lint-mobile` est en **automation git complète** — il commit et
-push ses fixes, contrairement à `/lint-angular` qui reste code-only.
+Ionic/Angular). Les deux sont en **automation git complète** depuis le 2026-12-10 : ils
+commitent et poussent leurs fixes sur la branche `feat/*` de la task. Seuls diffèrent le remote
+(GitHub pour `client-mobile`, TFS pour `client-angular`) et la base (`develop` pour l'un,
+`feature/nova-mss-weda-integration` pour l'autre).
 
 ### `/e2e` — le filet fonctionnel, bloquant (task-347, EPIC E018)
 
@@ -410,7 +445,7 @@ tour d'agent au lieu de deux**. Les invariants sont conservés : quality-only
 filet anti-régression, rollback du repo si la re-validation passe au rouge,
 **jamais** `dtos-mss`/`interop-cda`/`sdk` (porteurs de contrat → éviter un republish
 NuGet cosmétique ; `sdk` depuis le 2026-09-13 : il porte les contrats de plateforme
-`IDirectoryClient`/`IAuditSink` de l'EPIC E016, implémentés dans `api-mail`), jamais de git sur `client-angular`. La commande
+`IDirectoryClient`/`IAuditSink` de l'EPIC E016, implémentés dans `api-mail`). La commande
 `/forge-simplify` et `agents/forge-simplify.md` sont supprimés ; le built-in
 `/simplify` standalone reste dispo pour l'usage ad-hoc humain (simplifier le
 diff courant, sans cérémonie forge).
@@ -464,7 +499,7 @@ Exemple : `todo-task-400_delegation_tracer_ce_qui_agit.md`.
 Each `todo-*.md` MAY declare `**Epic**: E{NNN}` to associate the US with a
 broader EPIC. The first task that introduces a new EPIC also declares
 `**EpicTitle**:` so the technical writer can derive the slug. The EPIC
-documentation lives in `docs/epics/E{NNN}-{slug}.md` — **one file per EPIC**,
+documentation lives in `Docs/epics/E{NNN}-{slug}.md` — **one file per EPIC**,
 rebuilt idempotently by `/tech-writer` at the tail of every `/review` cycle.
 Tasks without `**Epic**:` are simply ignored by the tech-writer.
 
@@ -498,17 +533,20 @@ backend".
 **Pre-flight for `/start`** : the forge refuses to create a new working branch
 unless **every forge-automated repo is on `develop`**. The check covers
 `api-mail`, `api-mcp`, `client-blazor`, `client-mobile`, `dtos-mss`, `sdk`, `host`,
-`interop-cda` ; it **explicitly skips** `client-angular` (code-only mode —
-humain libre de sa branche), `devops`, `psc-proxy-server`,
+`interop-cda`, and `client-angular`, which must be on its own integration branch
+`feature/nova-mss-weda-integration` (its `develop`, since 2026-12-10 — `Tools/azdo/pr.sh preflight`,
+checked **whether or not the task touches `client-angular`**, non-negotiable) ; it **explicitly skips** `devops`, `psc-proxy-server`,
 `psc-proxy-client`, `psc-proxy-dto` (entièrement hors automation). If any in-scope repo is on a feature branch
 (finished work not yet cleaned up, or in-flight manual work), `/start`
 aborts and lists the offenders. The human finishes, stashes, or checks out
-`develop` in the listed repos, then retries `/start`. The forge never
+`develop` (`feature/nova-mss-weda-integration` for `client-angular`) in the listed repos, then retries `/start`. The forge never
 switches branches on the human's behalf.
 
 **Exception humaine — pré-flight limité aux repos de la task** (depuis le 2026-11-13, task-478) :
 le champ `**Pré-flight**: limité aux Repos — décision humaine du {date}`, écrit dans le task file
-sur décision de **l'humain seul**, restreint le contrôle aux repos de son `**Repos**:`. Il sert à
+sur décision de **l'humain seul**, restreint le contrôle aux repos de son `**Repos**:`. Le contrôle de
+`Client/Angular` (`pr.sh preflight`) n'en profite jamais : il est inconditionnel (décision humaine du
+2026-12-10). Il sert à
 démarrer une task isolée dans un repo qu'aucune task en cours ne touche (premier cas : `api-mcp`
 pendant que task-466 occupait `api-mail`). Les autres repos ne sont ni contrôlés ni touchés.
 
@@ -553,7 +591,7 @@ inside one of those repos, never at the workspace root.
 | `api-mail` | `Api/Mail` | .NET 10, xUnit | `dotnet build HealthPlatform.Api.Mail.sln` | `dotnet test HealthPlatform.Api.Mail.sln` |
 | `api-mcp` | `Api/Mcp` | .NET 10, serveur MCP + serveur d'autorisation OAuth, xUnit | `dotnet build HealthPlatform.Api.Mcp.sln` | `dotnet test HealthPlatform.Api.Mcp.sln` |
 | `client-blazor` | `Client/Blazor` | Blazor WASM, .NET 10, xUnit | `dotnet build HealthPlatform.Client.sln` | `dotnet test HealthPlatform.Client.sln` |
-| `client-angular` | `Client/Angular` | Angular, Node | `npm ci && npm run build` | `npm test` |
+| `client-angular` | `Client/Angular` (workspace Nx : `front/`) — branche d'intégration **`feature/nova-mss-weda-integration`** | Angular, Nx, Node | `cd front && npm ci && npm run build` | `cd front && npm test` |
 | `client-mobile` | `Client/Mobile` | Ionic 8 + Angular 20 + Capacitor, Node | `npm ci && npm run build` | `npm test -- --watch=false --browsers=ChromeHeadless` |
 | `dtos-mss` | `Dtos` | .NET 10 class lib (NuGet) | `dotnet build HealthPlatform.Dtos.Mss.csproj` | n/a |
 | `sdk` | `Sdk` | .NET 10 host SDK | `dotnet build HealthPlatform.Host.Sdk.csproj` | n/a |
@@ -602,16 +640,17 @@ entièrement automatisé, comme `api-mail` : branche, commit, push, PR, passe qu
   - **`/po`** liste le consommateur touché dans les `**Repos**` d'une US qui touche sa surface.
   - **`/develop`** joue `check` après le code d'api-mail et de dtos-mss (Step 4c). Un consommateur en
     IMPACT entre dans la task :
-    - `api-mcp` et `client-mobile` reçoivent une branche **paresseuse**, comme dtos-mss : seuls ces trois
-      dépôts reçoivent une branche sans être listés au `/start`. Le champ `**Repos**` est complété, le
-      consommateur est adapté (tests vus rouges ; scénario e2e pour le mobile si un parcours lit le
-      champ) et sa suite rejouée ;
-    - `client-angular` est adapté sur la branche extraite par l'humain, **sans git**. Le `## Develop log`
-      liste les fichiers à commiter sur TFS, avec la raison de chacun, et le rapport final la recopie.
+    - `api-mcp`, `client-mobile` et `client-angular` reçoivent une branche **paresseuse**, comme
+      dtos-mss : seuls ces quatre dépôts reçoivent une branche sans être listés au `/start`. Celle de
+      `client-angular` part d'`origin/feature/nova-mss-weda-integration`. Le champ `**Repos**` est
+      complété, le consommateur est adapté (tests vus rouges ; scénario e2e pour un client si un
+      parcours lit le champ), sa suite rejouée, puis commit et push.
+      (Avant le 2026-12-10, `client-angular` était adapté sans git : l'humain commitait sur TFS la liste
+      de fichiers du `## Develop log`.)
   - **`/review`** joue `check` (étape 4c, en `--code` comme en validation finale). Un impact non adapté est
-    un **CHANGES REQUESTED corrigeable**. Pour client-angular, l'adaptation se lit sur l'arbre de travail
-    non commité. Les PR api-mcp et client-mobile se mergent **avec** la PR api-mail (US complète,
-    règle 11), et après elle (ordre de `/merge`).
+    un **CHANGES REQUESTED corrigeable**. L'adaptation se lit sur la branche `feat/*` du consommateur,
+    client-angular compris. Les PR api-mcp, client-mobile et client-angular se mergent **avec** la PR
+    api-mail (US complète, règle 11), et après elle (ordre de `/merge`).
   - **Limite assumée** : psc-auth-proxy et Keycloak sont hors forge. Un changement de leurs contrats
     (`/auth/connect`, `/auth/keycloak-exchange`, `/auth/refresh`, codes `PROXY-*`) reste à reporter à la
     main dans api-mcp.
@@ -620,31 +659,73 @@ entièrement automatisé, comme `api-mail` : branche, commit, push, PR, passe qu
   d'`api-mcp` : vraie pile HTTP MCP, avec api-mail et les proxies simulés comme fournisseurs
   externes.
 
-### Code-only repo : `client-angular`
+### Pushable repo à PR Azure DevOps : `client-angular` (depuis le 2026-12-10)
 
-`client-angular` is in **code-only mode** — the forge writes Angular code, but
-**never touches git**. The remote is TFS (`gh pr` unusable), and the human
-keeps full control of branching, commits, push, and PR opening.
+> ⚠️ **Règle inversée le 2026-12-10, décision humaine.** `client-angular` était en **mode
+> code-only** : la forge écrivait le code sur la branche extraite par l'humain, sans jamais toucher
+> à git, et l'humain commitait, poussait sur TFS et ouvrait la PR. Avec trois couloirs de forge en
+> parallèle (VM `forge-1` à `forge-3`), ce mode laissait du travail non commité sur chaque machine et
+> 70 fichiers en attente sur le poste. L'humain a décidé que `client-angular` suit désormais le
+> modèle des autres dépôts : des sous-branches et des PR.
 
-Concretely :
-- **`/start`** : does **NOT** create a branch on `client-angular`. The human
-  is responsible for checking out the right branch in `Client/Angular/` before
-  invoking `/start`. Pre-flight does **NOT** check the Angular branch.
-- **`/develop`** : writes code on whatever branch is currently checked out in
-  `Client/Angular/`. Runs `npm ci && npm run build` and `npm test` to validate.
-  Does **NOT** commit, does **NOT** push.
-- **`/review`** : re-runs build + test on the current Angular branch.
-  Does **NOT** push, does **NOT** open a PR.
-- **Human owns** : branch selection, commit, push to TFS, opening the PR.
-- A task file MUST list `client-angular` in `**Repos**:` to opt into Angular
-  code generation by the forge. The paired-frontend safety net is disabled
-  (see below) — Angular is never auto-added.
+`client-angular` (`Client/Angular`, remote TFS `dev.azure.com/wedafr/WD/_git/weda2-frontend`) est
+désormais **automatisé comme `client-mobile`**. Une seule différence de fond : sa branche
+d'intégration n'est pas `develop`, c'est **`feature/nova-mss-weda-integration`**, qui tient pour ce
+dépôt le rôle de `develop`. Ce nom se change à **un seul endroit** : le tableau Repos ci-dessus et la
+constante `AZDO_TARGET` de `Tools/azdo/pr.sh`, qui n'est **pas** surchargeable par l'environnement.
+
+> ⛔ **Non négociable (décision humaine du 2026-12-10)** — trois règles, chacune verrouillée par un
+> outil :
+>
+> 1. **La forge ne touche jamais `next` ni `master`** sur `client-angular` : ni push, ni merge
+>    depuis eux, ni rebase, ni checkout, ni reset, ni suppression, ni comme base de lint
+>    `affected`. La seule branche racine est `feature/nova-mss-weda-integration`, et toute
+>    synchronisation se fait par `git merge origin/feature/nova-mss-weda-integration`, rien
+>    d'autre. **Verrou** : le hook `verify-before-push.sh` bloque toute commande git qui vise
+>    `next` ou `master` dans `Client/Angular`.
+> 2. **Refus de démarrer** : `/start` et `/forge` (pré-flight de l'orchestrateur) refusent de
+>    démarrer si `Client/Angular` n'est pas sur `feature/nova-mss-weda-integration`, **que la task
+>    touche `client-angular` ou non**. Ce contrôle échappe à l'exception « pré-flight limité aux
+>    Repos ». **Verrou** : `Tools/azdo/pr.sh preflight` (0 sur la branche d'intégration, 6 sinon,
+>    branche trouvée sur stderr). Même arrêt que le pré-flight `develop` : le fautif est listé, la
+>    forge ne bascule jamais de branche.
+> 3. **Toute PR `client-angular` cible uniquement `feature/nova-mss-weda-integration`.**
+>    **Verrou** : `pr.sh` refuse un `--target` différent (code 5), et `complete` refuse une PR dont la
+>    cible n'est pas la branche d'intégration. Les playbooks omettent `--target` (la cible par défaut
+>    est la branche d'intégration) et n'en écrivent jamais d'autre.
+
+Concrètement :
+- **`/start`** : le pré-flight **contrôle** que `client-angular` est sur
+  `feature/nova-mss-weda-integration` (`Tools/azdo/pr.sh preflight`, règle 2 ci-dessus). La task crée `feat/{task-id}-{slug}` depuis
+  `origin/feature/nova-mss-weda-integration` et la pousse. L'authentification passe par le PAT
+  `AZDO_PAT`, déjà configuré. La garde `--show-prefix` s'applique : le dépôt est `Client/Angular`, le
+  workspace Nx est `Client/Angular/front`.
+- **`/develop`** : écrit sur la branche `feat/*`, build + test dans `Client/Angular/front`, puis
+  commit et push, comme pour `client-mobile`. La passe qualité `/simplify` y est éligible, avec git.
+- **`/lint-angular`** : automatisation git complète, comme `/lint-mobile`. La base du lint `affected`
+  est `origin/feature/nova-mss-weda-integration`.
+- **`/review`** : build + test, synchronisation par `git merge origin/feature/nova-mss-weda-integration`
+  (règle 4), puis ouverture de la PR par
+  `Tools/azdo/pr.sh create --source feat/{task-id}-{slug} --title "{titre}" --body-file {fichier}
+  --label awaiting-human-merge` (cible verrouillée sur la branche d'intégration). L'appel est idempotent :
+  relancé, il met à jour la PR active. Le corps est celui des autres dépôts, tronqué par `pr.sh` à la
+  limite de 4 000 caractères d'Azure DevOps, avec un renvoi au task file. Le label
+  `awaiting-us-completion` (règle 11) s'applique de la même façon.
+- **`/merge`** (humain seul, HAG) : `Tools/azdo/pr.sh complete {id}` fait un squash et supprime la
+  branche source. Il refuse une PR sans le label `awaiting-human-merge`, ou qui porte
+  `awaiting-us-completion`. La branche d'intégration est ensuite synchronisée en local.
+- **Hors staging** : voir « Branche staging par run `/forge` ».
+- **Couloirs** : aucune sérialisation propre à Angular. Les PR règlent les conflits, comme pour les
+  autres dépôts.
+- Une task doit lister `client-angular` dans `**Repos**:` pour que la forge écrive du code Angular. Le
+  filet des frontends appairés est désactivé (voir plus bas) : Angular n'est jamais ajouté d'office,
+  sauf par une adaptation de contrat (`contract_impact.py`, branche paresseuse).
 
 ### Full-automation frontend : `client-mobile`
 
 `client-mobile` (`Client/Mobile`) is the **mobile messaging client** — an
 Ionic 8 + Angular 20 + Capacitor app (plain Angular CLI, **not** Nx). Unlike
-`client-angular`, its remote is **GitHub** (`gh pr` usable) and its
+`client-angular` (TFS remote, PR via `Tools/azdo/pr.sh`), its remote is **GitHub** (`gh pr` usable) and its
 integration branch is **`develop`**, so it is a **fully-automated, pushable
 repo** : the forge writes code **and owns git** (branch, commit, push, PR,
 merge) exactly like `api-mail` / `client-blazor`.
@@ -681,7 +762,7 @@ Concretely :
   Not a contract carrier.
 - **`/lint-mobile`** : its dedicated ESLint cleanup step (`ng lint --fix` +
   manual fixes, best-effort 5 iterations), inserted after `/lint-angular`.
-  Commits/pushes its fixes (git automation, unlike `/lint-angular`).
+  Commits/pushes its fixes (git automation, like `/lint-angular` since 2026-12-10).
 - **`/review`** : build + test on the feature branch, opens the PR via `gh`,
   label `awaiting-human-merge`.
 - **`/merge`** : squash-merges the PR, syncs `develop`, deletes the remote
@@ -1147,7 +1228,7 @@ Never modify without human arbitration:
 | Hook | Trigger | Effect |
 |---|---|---|
 | `guard-shared.sh` | Write/Edit | Blocks modification of frozen files |
-| `verify-before-push.sh` | Bash `git push` | Build + tests MUST pass |
+| `verify-before-push.sh` | Bash `git push` | Build + tests MUST pass. Dans `Client/Angular` : bloque aussi toute commande git qui vise `next` ou `master` (non négociable, 2026-12-10) |
 
 ---
 
@@ -1166,20 +1247,20 @@ Never modify without human arbitration:
 | `/start {task-id} --no-e2e` | Same as `/start {task-id}`, but **`/e2e` is bypassed** on the human's request : the task file gets the field `**E2E**: bypass — décision humaine du {date}`, `/e2e` plays no lane (measured skip), `/review` accepts it and flags it at the top of every PR. Combinable with `--no-code` and `--no-sonar`. |
 | `/start {task-id} --no-sonar` | Same as `/start {task-id}`, but **`/sonar` is bypassed** on the human's request : the task file gets the field `**Sonar**: bypass — décision humaine du {date}`, `/sonar` analyses nothing (measured skip) and hands over to `/lint-angular` ; the api-mail PR and the final report state that the debt is not measured. Combinable with `--no-code` and `--no-e2e`. |
 | `/start {task-id} --no-code` | Create the working branches and **stop**. Task stays in `wip-*` ; the human implements in WindSurf and runs `/review {task-id}` manually when ready. Escape hatch when `/develop` is unsuitable. |
-| `/develop {task-id}` | **Autonomous implementation + passe qualité** : write code + tests, build, test, run the integrated `/simplify` quality pass per eligible repo (quality-only, before the push — ex-`/forge-simplify`, fusionnée le 2026-08-31), publish DTOs / interop / SDK NuGet packages when contracts change, bump consumers, push, mark the green of each validated repo (`Tools/green/green.py mark`), hand off to `/review {task-id} --code` (revue anticipée, depuis le 2026-11-12). Frontends covered : `client-blazor`, `client-angular` (code-only), `client-mobile` (full git automation). For mobile screens, calls `/stitch-design` first to get the design reference. See `agents/develop.md`. |
+| `/develop {task-id}` | **Autonomous implementation + passe qualité** : write code + tests, build, test, run the integrated `/simplify` quality pass per eligible repo (quality-only, before the push — ex-`/forge-simplify`, fusionnée le 2026-08-31), publish DTOs / interop / SDK NuGet packages when contracts change, bump consumers, push, mark the green of each validated repo (`Tools/green/green.py mark`), hand off to `/review {task-id} --code` (revue anticipée, depuis le 2026-11-12). Frontends covered : `client-blazor`, `client-angular` (full git automation since 2026-12-10, branch from `feature/nova-mss-weda-integration`, TFS remote), `client-mobile` (full git automation). For mobile screens, calls `/stitch-design` first to get the design reference. See `agents/develop.md`. |
 | `/stitch-design {task-id}` | **Design sub-step of `/develop`** (mobile only). Ensures each `client-mobile` screen has a matching design in the Stitch project `client-mobile` (id `10088502293310567548`) — reuse if present, **create** via the Stitch MCP if missing (convention : screen title = component kebab-case name, e.g. `mail-list`). Logs the screenshot + HTML/CSS reference so `/develop` codes the Ionic screen against it. Stitch = design source of truth ; output is a **reference, not code**. Best-effort & non-blocking. Stand-alone form `/stitch-design {screen-name}` for manual design create/refresh. See `agents/stitch-design.md`. |
 | `/sonar {task-id}` | Best-effort SonarQube cleanup on `api-mail` (5 iterations max, accepts remaining issues). Standard step in the autonomous chain. Consigne un tableau de **KPIs qualité (baseline → final + Quality Gate)** dans le `## Sonar log` de la task — restitué par `/review` dans le body de la PR api-mail et dans le rapport de fin de cycle (on monitore toujours la qualité, jamais de fin de cycle silencieuse sur ce plan). See `agents/sonar.md`. |
 | `/lint-mobile {task-id}` | Best-effort ESLint cleanup on `client-mobile` (Working dir `Client/Mobile/`). Plain Angular CLI : `ng lint --fix` then manual fixes, build (`npm run build`) + test (`npm test -- --watch=false --browsers=ChromeHeadless`) as the anti-regression net, 5 iterations max, accepts remaining errors. **Full git automation** (GitHub remote) : commits/pushes its fixes, unlike `/lint-angular`. Standard step in the autonomous chain, after `/lint-angular`, skip clean if client-mobile non touché. Hands off to `/e2e`. See `agents/lint-mobile.md`. |
 | `/verify-visual {task-id}` | **[À la demande, hors chaîne autonome depuis task-347]** — son seul cas bloquant (écran blanc, crash de navigation) est couvert par `/e2e`, contre le vrai backend. **Vérification visuelle** des écrans `client-mobile` touchés. Playwright headless (`Tools/visual-verify/`) : session factice, API mockée par fixtures (aucun backend, aucune donnée de santé), capture 390×844 par écran, **pairée à la référence Stitch** dans le `## Visual verify log` (recopié par `/review` dans la PR). Captures rangées par task (`e2e/screenshots/{task-id}/`, liens SHA-pinnés) **et copiées dans `Docs/epics/img/screens/client-mobile/{écran}.png`** (sous-répertoire par app) — l'**état visuel global de l'application**, intégré par `/tech-writer` dans la galerie « État visuel » du doc produit de l'EPIC. Bloquant **uniquement** sur écran blanc/crash de navigation (`questions/` + halt) ; écarts design/outillage = best-effort. Skip clean si aucun écran touché. Forme stand-alone `/verify-visual {screen-name}`. See `agents/verify-visual.md`. |
 | `/e2e {task-id}` | **Filet de non-régression fonctionnel, bloquant** (task-347), entre `/lint-mobile` et `/review`. Rejoue les suites headless des voies touchées : mobile (`api-mail`, `client-mobile` ou `dtos-mss` touché) et Angular (`api-mail`, `client-angular` ou `dtos-mss` touché). Contrôle le client non touché par son listing. La porte `gate` de `tests/mss.mail.e2e` rend le verdict : parité avec `Api/Mail/e2e/scenarios.yml` + tests rouges hors quarantaine. Écrit le `## E2E log` (recopié en PR par `/review`, repris par `/tech-writer` dans E018). **Rouge → `questions/{task-id}.md` (régression / parité / outillage) et arrêt de la chaîne.** Skip mesuré si aucune voie n'est touchée. See `agents/e2e.md`. |
-| `/lint-angular {task-id}` | Best-effort ESLint cleanup on `client-angular` (Working dir `Client/Angular/front/`). Reproduit la forme des commandes lint/build/test du pipeline Azure `Client/Angular/azure-pipelines.yml` (Stage 2 CI), avec deux divergences intentionnelles : (1) default `$BASE_BRANCH = origin/next` (branche d'intégration vivante du repo TFS, pas l'`origin/master` du pipeline) ; (2) lint scopé via `--projects=tag:scope:mss` (le forge ne fixe que le module MSS — `mss` + `mss-lib`). Build/test restent en scope complet pour détecter les régressions downstream. Auto-fix puis fix manuels 5 itérations max, accepte les errors restantes. Code-only — ne touche jamais à git. Standard step in the autonomous chain, skip clean si client-angular non touché. See `agents/lint-angular.md`. |
+| `/lint-angular {task-id}` | Best-effort ESLint cleanup on `client-angular` (Working dir `Client/Angular/front/`). Reproduit la forme des commandes lint/build/test du pipeline Azure `Client/Angular/azure-pipelines.yml` (Stage 2 CI), avec deux divergences intentionnelles : (1) default `$BASE_BRANCH = origin/feature/nova-mss-weda-integration` (branche d'intégration de la forge sur le repo TFS depuis le 2026-12-10, pas l'`origin/master` du pipeline) ; (2) lint scopé via `--projects=tag:scope:mss` (le forge ne fixe que le module MSS — `mss` + `mss-lib`). Build/test restent en scope complet pour détecter les régressions downstream. Auto-fix puis fix manuels 5 itérations max, accepte les errors restantes. **Automation git complète** depuis le 2026-12-10 : commit/push des fixes sur la branche `feat/*`. Standard step in the autonomous chain, skip clean si client-angular non touché. See `agents/lint-angular.md`. |
 | `/sonar-s3776 api-mail` | **[Manual]** Reduce cognitive complexity of ONE method (S3776). One method = one PR. Characterisation tests written first. Out of the autonomous chain. See `.claude/commands/sonar-s3776.md`. |
 | `/loadtest-findings {rapport.md}` | **[Hors chaîne autonome — banc]** (task-433) Après un tir de banc, explore au plus 8 formes SQL coûteuses (signalées par `report_signals.py` d'abord) jusqu'à leur code et leur plan, et ajoute au rapport la section « Findings — analyse de code ». Chaque finding porte : site au commit du tir, plan sur une base du banc, cause, gain borné par le tir, correctif et test (règle 1b), verdict confirmé / plausible / écarté. Tient `Docs/audits/findings-registry.md` (récidives nommées). Contrôle de non-confabulation bloquant (`Tools/loadtest-findings/findings.py check`). Appelé par le skill de banc (§ 5b-quater) pour tout rapport copié dans `Docs/audits/`. **Ne rédige aucune task** : l'humain choisit, puis `/po`. See `agents/loadtest-findings.md`. |
 | `/review {task-id} --code` | **Revue anticipée** (depuis le 2026-11-12) : juste après `/develop`, revue de code + règle 1b sur le diff, **sans build, sans test, sans PR**. APPROVED → `/sonar` (puis lint, `/e2e`, `/review`). CHANGES REQUESTED corrigeable → `/develop {task-id} --reprise` → `/review --code` (boucle courte, 5 reprises au plus, un bloquant toléré une fois en récidive). Après une reprise, lit d'abord le diff de la reprise pour ce qu'il a cassé. |
-| `/review {task-id}` | **Validation finale** : build + tests (sautés par repo si `Tools/green/green.py check` confirme le vert de ce code exact), DOD, verrous 1b / e2e, revue du seul diff postérieur à l'approbation de `--code` (fixes Sonar / lint), commit/push/sync develop, open the PR (label `awaiting-human-merge`), rename `done-*`, chain into `/tech-writer`. Autonomous — no human prompt. |
-| `/merge {task-id} --i-tested` | **[Human only]** After the human has tested the US end-to-end on the open PRs, squash-merge each pushable PR, sync `develop`, delete the branches, move the task into `tasks/archived/archived-{task-id}[_{titre}].md`. Refuses without `--i-tested`, on `awaiting-us-completion` label, or red CI. Never invoked by `/forge` — HAG (rule 10) stays. See `agents/merge.md`. |
-| `/tech-writer E{NNN}` | Refresh `docs/epics/E{NNN}-{slug}.md` from all tasks that declare `**Epic**: E{NNN}` — y compris la galerie **« État visuel de l'application »** (copies d'écran de `Docs/epics/img/screens/{app}/` appartenant à l'EPIC, embeds relatifs, libellés produit). Called automatically at the tail of `/review` ; can be run manually for retro-generation or `--refresh`. See `agents/technical-writer.md`. |
-| `/forge` | Loop autonome : pour chaque `tasks/todo-task-*.md`, déclenche `/start` → `/develop` (code + passe qualité `/simplify`) → `/sonar` → `/lint-angular` → `/lint-mobile` → `/e2e` → `/review` → `/tech-writer`. Séquentiel (pas de parallélisme). Stop sur la première task qui échoue (écrit `questions/`, passe à la suivante). Agrège chaque task validée sur une **branche staging par run** `forge/staging-task-{début}-{fin}-{date}` (fraîche depuis `develop`, par repo pushable, best-effort) pour test du lot complet — voir « Branche staging par run `/forge` ». **Ne déclenche jamais `/merge`**, n'ouvre **aucune** PR staging → develop — HAG, règle 10. |
+| `/review {task-id}` | **Validation finale** : build + tests (sautés par repo si `Tools/green/green.py check` confirme le vert de ce code exact), DOD, verrous 1b / e2e, revue du seul diff postérieur à l'approbation de `--code` (fixes Sonar / lint), commit/push/sync develop (`feature/nova-mss-weda-integration` for `client-angular`), open the PR (label `awaiting-human-merge` ; `gh` on GitHub, `Tools/azdo/pr.sh create` on TFS for `client-angular`, target locked on `feature/nova-mss-weda-integration`), rename `done-*`, chain into `/tech-writer`. Autonomous — no human prompt. |
+| `/merge {task-id} --i-tested` | **[Human only]** After the human has tested the US end-to-end on the open PRs, squash-merge each pushable PR (`client-angular` : `Tools/azdo/pr.sh complete {id}`), sync `develop` (`feature/nova-mss-weda-integration` for `client-angular`), delete the branches, move the task into `tasks/archived/archived-{task-id}[_{titre}].md`. Refuses without `--i-tested`, on `awaiting-us-completion` label, or red CI. Never invoked by `/forge` — HAG (rule 10) stays. See `agents/merge.md`. |
+| `/tech-writer E{NNN}` | Refresh `Docs/epics/E{NNN}-{slug}.md` from all tasks that declare `**Epic**: E{NNN}` — y compris la galerie **« État visuel de l'application »** (copies d'écran de `Docs/epics/img/screens/{app}/` appartenant à l'EPIC, embeds relatifs, libellés produit). Called automatically at the tail of `/review` ; can be run manually for retro-generation or `--refresh`. See `agents/technical-writer.md`. |
+| `/forge` | Loop autonome : pour chaque `tasks/todo-task-*.md`, déclenche `/start` → `/develop` (code + passe qualité `/simplify`) → `/sonar` → `/lint-angular` → `/lint-mobile` → `/e2e` → `/review` → `/tech-writer`. Séquentiel dans un couloir ; plusieurs couloirs (une machine chacun) tournent en parallèle, arbitrés par `Tools/lanes/lane.sh claim` — voir « Couloirs parallèles ». Stop sur la première task qui échoue (écrit `questions/`, passe à la suivante). Agrège chaque task validée sur une **branche staging par run** `forge/staging-task-{début}-{fin}-{date}-{couloir}` (fraîche depuis `develop`, par repo pushable, best-effort) pour test du lot complet — voir « Branche staging par run `/forge` ». **Ne déclenche jamais `/merge`**, n'ouvre **aucune** PR staging → develop — HAG, règle 10. |
 | `/status` | Quick status in < 10 lines |
 | `Tools/timing/report.sh` | **[Outil, pas une commande de chaîne]** Lecture du journal de mesure `metrics/timings.jsonl` : `--task {id}` (coût d'un cycle), `--task {id} --sync` (régénère la section `## Timings` du task file), `--last N` (derniers cycles), `--by-kind` (combien de builds / suites / scans par task, et ce qu'ils coûtent — le tableau qui valide une optimisation). Voir `Tools/timing/README.md`. |
 | `/publish-dtos` | Publish the DTO NuGet package and bump consumers (manual command — `/develop` does the equivalent inline as part of the autonomous cycle). |

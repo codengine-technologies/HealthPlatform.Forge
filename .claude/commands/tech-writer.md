@@ -39,7 +39,7 @@ Invocation manuelle sans task en vol : `--task -`.
 - `/tech-writer {epic-id}`
   Incremental update (Mode 1) or retro-generation (Mode 2 if the EPIC doc does
   not exist yet). Scans `tasks/*-*.md` for `**Epic**: {epic-id}`, rebuilds the
-  writer-owned sections of `docs/epics/E{NNN}-{slug}.md`, preserves the
+  writer-owned sections of `Docs/epics/E{NNN}-{slug}.md`, preserves the
   human-authored sections.
 
 - `/tech-writer {epic-id} --refresh`
@@ -56,7 +56,7 @@ Invocation manuelle sans task en vol : `--task -`.
 
 ## Behaviour
 
-- Produces **exactly one file** : `docs/epics/E{NNN}-{slug}.md`.
+- Produces **exactly one file** : `Docs/epics/E{NNN}-{slug}.md`.
 - Idempotent — two runs back-to-back produce identical output.
 - Writes nothing and asks for clarification if :
   - No task declares `**Epic**: {epic-id}`

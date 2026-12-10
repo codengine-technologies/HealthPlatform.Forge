@@ -46,8 +46,9 @@ Read `agents/develop.md` and execute the full playbook :
    aux bugs**), re-validation build+test **seulement si des cleanups ont été
    appliqués**, commit `refactor(module): simplify pass (/simplify) —
    {task-id}` au vert, `git restore` au rouge (best-effort, jamais bloquant).
-   **Jamais** sur `dtos-mss` / `interop-cda` / `sdk` (porteurs de contrat — `sdk` depuis le 2026-09-13, E016) ; jamais
-   d'opération git sur `client-angular` (code-only). Puis **un seul push** par
+   **Jamais** sur `dtos-mss` / `interop-cda` / `sdk` (porteurs de contrat — `sdk` depuis le 2026-09-13, E016).
+   `client-angular` y est éligible avec git depuis le 2026-12-10 (diff contre
+   `origin/feature/nova-mss-weda-integration`). Puis **un seul push** par
    repo, portant feature + passe qualité
 6. Final verification : DOD self-check, et **pas de re-build** d'un repo déjà
    vert depuis sa dernière validation. **Marquer le vert** de chaque repo dont le

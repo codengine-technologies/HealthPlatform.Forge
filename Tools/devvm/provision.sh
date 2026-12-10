@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+# Provisionnement d'une VM de dev de la forge (Ubuntu 24.04), pilotée par Orca.
+# Idempotent : relançable sans dommage. À exécuter SUR la VM, en tant que l'utilisateur `forge`
+# (sudo sans mot de passe, posé par cloud-init). Ne touche à aucun secret ni à aucun dépôt :
+# le clonage du workspace et les identifiants sont une étape séparée (workspace.sh).
+#
+#   ssh forge-1 'bash -s' < Tools/devvm/provision.sh
+#
+# Versions alignées sur le poste de dev au 2026-12-10 : .NET SDK 10.0, Node 24, Playwright 1.61.1,
+# Orca 1.4.304.
+set -euo pipefail
+
+ORCA_VERSION=1.4.304
+NODE_MAJOR=24
+PLAYWRIGHT_VERSION=1.61.1
+DOTNET_CHANNELS="10.0"
+SWAP_GB=8
+
+log() { printf '\n==> %s\n' "$*"; }
+export DEBIAN_FRONTEND=noninteractive
+APT="sudo -E apt-get -y -q -o Dpkg::Options::=--force-confold"
+
+log "Paquets de base"
+sudo apt-get update -q
+$APT install ca-certificates curl gnupg git jq unzip zip xz-utils build-essential \
+  python3 python3-venv python3-pip tmux rsync htop open-vm-tools
+
+log "Swap de ${SWAP_GB} Go (absorbe les pics build + e2e sur 24 Go)"
+if ! swapon --show | grep -q /swapfile; then
+  sudo fallocate -l "${SWAP_GB}G" /swapfile && sudo chmod 600 /swapfile
+  sudo mkswap /swapfile >/dev/null && sudo swapon /swapfile
+  grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab >/dev/null
+fi
+
+log "Limites noyau : inotify (Nx, Roslyn, watchers) et max_map_count (SonarQube)"
+sudo tee /etc/sysctl.d/90-forge.conf >/dev/null <<'EOF'
+fs.inotify.max_user_watches = 524288
+fs.inotify.max_user_instances = 1024
+vm.max_map_count = 262144
+EOF
+sudo sysctl --system >/dev/null
+
+log "Mises à jour automatiques : sécurité oui, redémarrage automatique non"
+echo 'Unattended-Upgrade::Automatic-Reboot "false";' | sudo tee /etc/apt/apt.conf.d/52forge-no-reboot >/dev/null
+
+log "Docker Engine + compose"
+if ! command -v docker >/dev/null; then
+  sudo install -m 0755 -d /etc/apt/keyrings
+  curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor --yes -o /etc/apt/keyrings/docker.gpg
+  echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
+    | sudo tee /etc/apt/sources.list.d/docker.list >/dev/null
+  sudo apt-get update -q
+  $APT install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+fi
+sudo usermod -aG docker "$USER"
+
+log "GitHub CLI"
+if ! command -v gh >/dev/null; then
+  curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo tee /etc/apt/keyrings/githubcli.gpg >/dev/null
+  echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli.gpg] https://cli.github.com/packages stable main" \
+    | sudo tee /etc/apt/sources.list.d/github-cli.list >/dev/null
+  sudo apt-get update -q
+  $APT install gh
+fi
+
+log "Node ${NODE_MAJOR}"
+if ! node -v 2>/dev/null | grep -q "^v${NODE_MAJOR}\."; then
+  curl -fsSL "https://deb.nodesource.com/setup_${NODE_MAJOR}.x" | sudo -E bash - >/dev/null
+  $APT install nodejs
+fi
+
+log ".NET SDK ${DOTNET_CHANNELS}"
+sudo mkdir -p /usr/share/dotnet
+curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
+for ch in $DOTNET_CHANNELS; do
+  sudo bash /tmp/dotnet-install.sh --channel "$ch" --install-dir /usr/share/dotnet --no-path >/dev/null
+done
+sudo ln -sf /usr/share/dotnet/dotnet /usr/local/bin/dotnet
+sudo tee /etc/profile.d/forge-dotnet.sh >/dev/null <<'EOF'
+export DOTNET_ROOT=/usr/share/dotnet
+export DOTNET_CLI_TELEMETRY_OPTOUT=1
+export PATH="$PATH:$HOME/.dotnet/tools"
+EOF
+
+log "uv (uvx : Serena, outils Python)"
+command -v uv >/dev/null || [ -x "$HOME/.local/bin/uv" ] || curl -LsSf https://astral.sh/uv/install.sh | sh >/dev/null
+
+log "Playwright ${PLAYWRIGHT_VERSION} : Chromium et ses dépendances système"
+# sudo -H : root utilise son propre cache npm. Avec sudo -E, il écrivait dans ~/.npm de `forge`
+# des fichiers root, et le npx suivant échouait en EACCES (constaté au premier provisionnement).
+sudo -H npx -y "playwright@${PLAYWRIGHT_VERSION}" install-deps chromium >/dev/null
+[ -d "$HOME/.npm" ] && sudo chown -R "$USER:$USER" "$HOME/.npm"
+npx -y "playwright@${PLAYWRIGHT_VERSION}" install chromium >/dev/null
+
+log "Claude Code"
+command -v claude >/dev/null || [ -x "$HOME/.local/bin/claude" ] || curl -fsSL https://claude.ai/install.sh | bash >/dev/null
+
+log "Serveur Orca ${ORCA_VERSION}"
+ORCA_DIR="/opt/orca-server-${ORCA_VERSION}"
+if [ ! -x "$ORCA_DIR/bin/orca-ide" ]; then
+  curl -fsSL -o /tmp/orca-server.tar.gz \
+    "https://github.com/stablyai/orca/releases/download/v${ORCA_VERSION}/orca-server-linux-x64.tar.gz"
+  sudo mkdir -p "$ORCA_DIR"
+  sudo tar xzf /tmp/orca-server.tar.gz -C "$ORCA_DIR" --strip-components=1
+  rm -f /tmp/orca-server.tar.gz
+fi
+sudo ln -sfn "$ORCA_DIR" /opt/orca-server
+sudo ln -sf /opt/orca-server/bin/orca-ide /usr/local/bin/orca
+
+grep -q 'forge-path' "$HOME/.bashrc" || echo 'export PATH="$HOME/.local/bin:$PATH"  # forge-path' >> "$HOME/.bashrc"
+
+log "Bilan"
+export PATH="$HOME/.local/bin:$PATH"
+printf '%-10s %s\n' \
+  dotnet "$(dotnet --list-sdks | tail -1)" \
+  node   "$(node -v)" \
+  npm    "$(npm -v)" \
+  docker "$(docker --version | cut -d, -f1)" \
+  compose "$(docker compose version --short)" \
+  gh     "$(gh --version | head -1)" \
+  uv     "$(uv --version)" \
+  claude "$(claude --version 2>/dev/null)" \
+  orca   "$(cat /opt/orca-server/VERSION 2>/dev/null)" \
+  swap   "$(swapon --show=SIZE --noheadings | head -1)"
+echo "PROVISION_OK"

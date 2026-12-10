@@ -9,20 +9,30 @@ code) and `/review` (which validates everything), you run the ESLint
 auto-fixer (`npx nx affected -t lint -- --fix`), then manually fix the
 residual lint errors with a best-effort 5-iteration cap.
 
-You operate in **code-only mode** like the rest of the forge on
-`client-angular` : you write code in the working tree, you re-run the
-pipeline-aligned commands (`npx nx affected -t lint|build|test`) to
-validate, but you **never touch git** — no `git add`, no `git commit`,
-no `git push`, no branch operations (the only tolerated read op is
-`git fetch origin {base}` in Step 0, matching the pipeline). The human
-owns commit/push/PR opening on TFS.
+> ⚠️ **Règle inversée le 2026-12-10, décision humaine.** Cet agent était en **mode code-only** :
+> il corrigeait l'arbre de travail sans jamais toucher à git, et l'humain commitait, poussait sur
+> TFS et ouvrait la PR. `client-angular` suit désormais le modèle des autres dépôts : sous-branches
+> de `feature/nova-mss-weda-integration` et PR Azure DevOps ouvertes par `/review`. Pourquoi : avec
+> trois couloirs de forge en parallèle (VM `forge-1` à `forge-3`), le travail non commité restait
+> bloqué sur chaque machine.
+
+> ⛔ **Non négociable (décision humaine du 2026-12-10)** : sur `client-angular`, la forge ne touche
+> **jamais** `next` ni `master` — ni push, ni merge depuis eux, ni rebase, ni checkout, ni reset, ni
+> suppression, ni comme base de lint. La seule branche racine est `feature/nova-mss-weda-integration`.
+> Le hook `verify-before-push.sh` bloque toute commande git qui les vise dans `Client/Angular`.
+
+You operate in **full git automation**, like `/lint-mobile` : you fix code
+on the task branch `feat/{task-id}-{slug}`, you re-run the pipeline-aligned
+commands (`npx nx affected -t lint|build|test`) to validate, then you commit
+and push your fixes on that branch (remote TFS, authenticated by `AZDO_PAT`).
+You never switch branches, never merge, never open the PR (`/review` does).
 
 **Pipeline fidelity** : the lint / build / test commands this agent
 runs reproduce **exactly** what the Angular Azure pipeline
 (`Client/Angular/azure-pipelines.yml`, Stage 2 "CI - Lint & Test")
 runs in CI. Anything green locally under `/lint-angular` will be green
 in CI — and conversely, the agent surfaces any CI-blocking lint error
-before the human pushes to TFS. See the "Fidelity with the Azure
+before the PR reaches Azure DevOps. See the "Fidelity with the Azure
 DevOps pipeline" section below for the exact commands.
 
 You **never merge** on `develop` — HAG (CLAUDE.md rule 10) applies.
@@ -61,17 +71,14 @@ long-term debt reduction at the human level. The forge's job is to not
 
 Properties of the cycle :
 
-- **Working tree, not a branch.** `/lint-angular` reuses whatever branch
-  the human currently has checked out in `Client/Angular/`. The forge
-  does NOT change branches, does NOT fetch, does NOT pull, does NOT
-  push. The Angular changes left by `/develop` are uncommitted in the
-  working tree — `/lint-angular` reads from there, writes to there, and
-  hands off to `/review` with the working tree still uncommitted.
-- **Skip cleanly when no Angular work was done.** If the task did not
-  list `client-angular` in `**Repos**:` AND the working tree of
-  `Client/Angular/front/` has no uncommitted changes, log
+- **The task branch.** `/lint-angular` works on `feat/{task-id}-{slug}`,
+  created by `/start` from `origin/feature/nova-mss-weda-integration` and
+  already holding `/develop`'s commits. It never changes branches, never
+  pulls, never merges ; it commits and pushes its fixes on that branch.
+- **Skip cleanly when no Angular work was done.** If the task does not
+  list `client-angular` in `**Repos**:`, log
   "no angular change → /lint-angular skipped" and chain directly to
-  `/review`.
+  `/lint-mobile`.
 
 ## Two invocation modes
 
@@ -99,13 +106,15 @@ the scope and skip rules differ.
 - Triggered by the human via `/lint-angular` with no task in flight.
 - Task file : none. The agent operates directly on the current working
   tree without renaming or creating any task file.
-- Working branch : whatever is currently checked out in `Client/Angular/`.
+- Working branch : whatever is currently checked out in `Client/Angular/`
+  (no task branch in this mode).
 - Scope : full workspace — `npx nx run-many -t lint --parallel=3`
   (the stand-alone counterpart, broader than the pipeline's
   affected-only scope).
 - Iterations : up to 5, with progression-based early-stop.
-- Hand-off : none. Print the final report and stop. The human reviews
-  the diff in WindSurf and commits/pushes to TFS at their discretion.
+- Hand-off : none. Print the final report and stop. Stand-alone mode
+  does **not** commit : the human reviews the diff and commits it, since
+  there is no task branch to carry it.
 
 In both modes : repo `client-angular` only (path `Client/Angular/front/`),
 all commands run from that directory.
@@ -130,7 +139,7 @@ Azure pipeline (`Client/Angular/azure-pipelines.yml`, Stage 2 "CI - Lint
 & Test"), with **two intentional divergences** (see below). The goal
 is that anything green locally under `/lint-angular` will also be green
 in CI — and conversely, the agent catches any CI breakage before the
-human commits/pushes to TFS.
+fixes are pushed.
 
 The pipeline runs (from the `front/` directory) :
 
@@ -156,19 +165,19 @@ fi
 ```
 
 The agent uses the same resolution shape locally, but with a **different
-default** : `origin/next` instead of `origin/master`. The reason is
-operational : on this TFS repo, `next` is the **active integration
-branch** — that's where the human's day-to-day work lands and what new
-PRs target by default. The pipeline's `origin/master` fallback only
-fires on direct-push builds to master (release moments), which is the
-opposite of the forge's day-to-day context. Defaulting locally to
-`origin/master` would produce a meaningless "affected" set whenever
-`next` had moved forward.
+default** : `origin/feature/nova-mss-weda-integration` instead of
+`origin/master`. The reason is operational : since 2026-12-10 that branch
+is the forge's **integration branch** on this TFS repo — every task
+branch is cut from it and its PR targets it. The pipeline's
+`origin/master` fallback only fires on direct-push builds to master
+(release moments), which is the opposite of the forge's day-to-day
+context. (Before 2026-12-10 the default was `origin/next`, the human's
+day-to-day branch.)
 
-If a task is being prepared against a different base (e.g. a hotfix
-against `master`), the human declares it in the task file via the
-optional `**LintBase**: origin/master` field. See Step 0 for the
-actual resolution logic.
+**The base is fixed** : the forge never lints against `next` or `master`
+(non-negotiable rule above). The former `**LintBase**:` per-task override
+was retired on 2026-12-10 ; a task file that still carries one is ignored,
+and the `## Lint log` says so.
 
 The agent layers **on top** of those exact commands :
 - `--fix` for the auto-fix pass (iteration 1 only).
@@ -178,8 +187,8 @@ The agent layers **on top** of those exact commands :
 #### Intentional divergence #1 — base branch default
 
 The pipeline's fallback `BASE_BRANCH` is `origin/master` (release path).
-The agent defaults to `origin/next` instead (active integration branch
-on the TFS repo). See Step 0 § "Resolve `BASE_BRANCH`" for the
+The agent defaults to `origin/feature/nova-mss-weda-integration` instead
+(the forge's integration branch on the TFS repo, since 2026-12-10). See Step 0 § "Resolve `BASE_BRANCH`" for the
 rationale.
 
 #### Intentional divergence #2 — module scope filter on lint
@@ -262,30 +271,25 @@ Angular Sonar analysis stays a CI-only concern for now).
    (`System.PullRequest.TargetBranch`) and falls back to `origin/master`
    when no PR target exists. Locally we have no PR yet, but the forge
    **does not** use `origin/master` as the default — it uses
-   `origin/next`, because that's the **active integration branch** on
-   the TFS repo (`next` is where day-to-day work lands ; `master` only
-   moves on release). Defaulting locally to `master` would yield a
+   `origin/feature/nova-mss-weda-integration`, the branch the task branch
+   was cut from and that its PR will target (since 2026-12-10 ; `master`
+   only moves on release). Defaulting locally to `master` would yield a
    meaningless "affected" set on most runs.
 
-   The default can be overridden per-task via the optional
-   `**LintBase**:` field in the task file
-   (e.g. `**LintBase**: origin/master` for a hotfix targeting master).
+   The base is **fixed** (non-negotiable, 2026-12-10) : no per-task
+   override. A leftover `**LintBase**:` field is ignored and logged.
 
    ```bash
    # Task file resolved from the workspace root, BEFORE any cd : the previous form
    # tested `tasks/wip-….md` after `cd Client/Angular/front`, never found it, and
-   # silently ignored **LintBase** / **LintProjects** (fixed 2026-10-25).
+   # silently ignored **LintProjects** (fixed 2026-10-25).
    F=/d/TechWatch/HealthPlatform
    TF=$("$F/Tools/tasks/task-file.sh" path {task-id} wip 2>/dev/null) && TF="$F/$TF" || TF=""
    cd "$F/Client/Angular/front"
-   BASE_BRANCH="origin/next"                # forge default (active TFS branch)
-   # Override : grep the task file for **LintBase**:
-   if [ -n "$TF" ]; then
-     override=$(grep -E '^\*\*LintBase\*\*:' "$TF" \
-                | sed 's/^\*\*LintBase\*\*: *//' | head -1 | tr -d ' ')
-     if [ -n "$override" ]; then
-       BASE_BRANCH="$override"
-     fi
+   BASE_BRANCH="origin/feature/nova-mss-weda-integration"   # fixe : jamais next ni master (2026-12-10)
+   # **LintBase** retiré le 2026-12-10 : présent dans le task file, il est ignoré et consigné.
+   if [ -n "$TF" ] && grep -qE '^\*\*LintBase\*\*:' "$TF"; then
+     echo "LintBase ignoré : la base du lint est fixée à $BASE_BRANCH" >&2
    fi
    ```
 
@@ -335,20 +339,17 @@ Angular Sonar analysis stays a CI-only concern for now).
 
 4. **Mode A — skip detection** :
    - Read `**Repos**:` from `tasks/wip-{task-id}[_{titre}].md`. If `client-angular`
-     is not listed AND `git -C Client/Angular/front status --porcelain`
-     is empty (no uncommitted changes), skip cleanly :
+     is not listed (a contract adaptation, `/develop` Step 4c-3, adds it), skip cleanly :
      - Append `## Lint log\n- skipped — no angular change\n` to the task
        file.
      - Invoke `/lint-mobile {task-id}` and exit (it self-skips to `/review`
        if `client-mobile` wasn't touched either).
-   - **Travail non commité qui n'est pas celui de la task** : l'arbre Angular est
-     code-only, donc il porte souvent le WIP de l'humain (correctifs en attente de
-     commit TFS, réglages locaux d'`environment.ts`). Si `client-angular` n'est pas
-     listé **et** que le `## Develop log` ne cite aucun fichier Angular écrit par
-     `/develop` pour cette task, ce WIP **ne déclenche pas** l'étape : skip propre,
-     en le notant dans le `## Lint log` (nombre de fichiers). Le linter
-     toucherait des fichiers hors du périmètre de la task (règle 6). Constaté sur
-     task-325 (api-mail seul, 7 fichiers de WIP humain antérieur).
+   - **Travail non commité dans l'arbre Angular** : il ne déclenche jamais l'étape. Une
+     modification hors de la branche de la task n'est pas dans son périmètre (règle 6), et
+     le linter n'y touche pas. Si l'arbre de la branche `feat/*` est sale au démarrage,
+     c'est inattendu depuis que `/develop` commite (2026-12-10) : le noter dans le
+     `## Lint log` et ne corriger que les fichiers de la task. Constaté sur task-325, du
+     temps du mode code-only (api-mail seul, 7 fichiers de WIP humain antérieur).
    - Otherwise continue with Step 1.
 
 5. **Mode A — snapshot the working tree state** (for the final report) :
@@ -432,8 +433,8 @@ If `baselineErrors == 0` AND `baselineWarnings == 0` :
 Run the auto-fix pass first — it handles formatting, import order,
 simple ESLint rules, etc. without touching behaviour. **Important** :
 before running, snapshot the working tree as a patch so we can rollback
-cleanly if build/tests break (the snapshot preserves `/develop`'s
-uncommitted changes, which a naive `git checkout -- .` would discard).
+cleanly if build/tests break (rollback restores only the lint edits on top
+of `/develop`'s commits ; never a `git checkout -- .`).
 
 ```bash
 cd Client/Angular/front
@@ -647,7 +648,7 @@ accepted, handed off to /review".
    - Scope : {LINT_PROJECTS} (default `tag:scope:mss` — MSS module only)
    - Pipeline fidelity : same commands as Client/Angular/azure-pipelines.yml (Stage 2 CI),
      with two intentional divergences :
-     1. BASE_BRANCH default = origin/next (active TFS branch, not pipeline's origin/master fallback)
+     1. BASE_BRANCH default = origin/feature/nova-mss-weda-integration (forge integration branch, not pipeline's origin/master fallback)
      2. Lint scoped to {LINT_PROJECTS} (the pipeline lints every affected project)
      Build/test stay un-scoped to catch downstream regressions.
    - Baseline : {N} errors / {M} warnings
@@ -663,7 +664,7 @@ accepted, handed off to /review".
    ```
 
 2. **Feed `conventions/angular.md`** (workspace root — control plane, not
-   the Angular repo, so this does NOT violate code-only mode). For each
+   the Angular repo). For each
    ESLint rule fixed **manually** in this run (iterations 2..5 — auto-fixer
    fixes don't count) on code written by `/develop` :
    - entry exists for the rule → increment **Occurrences**, append the
@@ -674,11 +675,16 @@ accepted, handed off to /review".
    never needs a manual fix twice. Skip when iteration 1 (auto-fix) or a
    clean baseline handled everything.
 
-3. **Do NOT touch git.** No `git add`, no `git commit`, no `git push`.
-   The Angular changes remain uncommitted on the human's branch —
-   exactly as `/develop` left them, plus the lint fixes layered on top.
-   The human reviews everything in WindSurf, commits, pushes to TFS,
-   opens the PR.
+3. **Commit + push the lint fixes** (full git automation — TFS remote,
+   since 2026-12-10). Explicit staging only, NEVER `git add -A` :
+   ```bash
+   cd Client/Angular
+   git add {explicit-files}
+   git commit -m "refactor(angular): eslint cleanup (/lint-angular) — {task-id}"
+   git push origin feat/{task-id}-{slug}
+   ```
+   If nothing was actually changed (lint clean, or all fixes rolled back),
+   skip the commit.
 
 4. **Do NOT rename the task.** It stays in `wip-*`. `/review` is
    responsible for the `wip → review → done` transitions.
@@ -694,19 +700,19 @@ accepted, handed off to /review".
    ```bash
    git -C Client/Angular/front diff --name-only
    ```
-3. Print "Working tree left uncommitted. Review in WindSurf, then
-   commit/push to TFS at your discretion." and exit.
+3. Print "Working tree left uncommitted (stand-alone mode, no task
+   branch). Review, then commit and push." and exit.
 
 ---
 
 ## Rules
 
 - The forge NEVER merges the PR — HAG rule 10 always applies.
-- **Code-only mode** : never `git add`, `git commit`, `git push`,
-  `git checkout`, `git pull`, `git stash`. The single tolerated git
-  read/refresh op is `git fetch origin {base}` in Step 0 (matches the
-  pipeline's own base-branch fetch). The patch-snapshot for rollback
-  uses `git diff` / `git apply`, which do not mutate refs/branches.
+- **Full git automation in Mode A** (since 2026-12-10) : one explicit
+  commit of the lint fixes, pushed to `feat/{task-id}-{slug}`. Never
+  `git add -A`, `git checkout`, `git pull`, `git stash`, never a merge.
+  The patch-snapshot for rollback uses `git diff` / `git apply`. Mode B
+  (stand-alone) does not commit.
 - **Test-first on behavioural fixes** (CLAUDE.md rule 1). For Angular,
   tests live in adjacent `.spec.ts` files (Vitest).
 - **Build + tests must pass after each iteration** before re-linting.
@@ -717,15 +723,15 @@ accepted, handed off to /review".
 - **Pipeline fidelity** : lint / build / test commands match
   `Client/Angular/azure-pipelines.yml` (Stage 2 CI) in command shape,
   with **two intentional divergences** : (1) `BASE_BRANCH` defaults to
-  `origin/next` not `origin/master` ; (2) lint commands carry an extra
+  `origin/feature/nova-mss-weda-integration` not `origin/master` ; (2) lint commands carry an extra
   `--projects=$LINT_PROJECTS` scope filter (default `tag:scope:mss`).
   Build / test commands stay un-scoped.
   See "Fidelity with the Azure DevOps pipeline" in this file.
-- **Base branch** : `$BASE_BRANCH` defaults to `origin/next` (the
-  active integration branch on the TFS repo, NOT the pipeline's
-  `origin/master` fallback — see Step 0 for rationale). Overridable
-  per-task via `**LintBase**:` in the task file (e.g.
-  `**LintBase**: origin/master` for a hotfix targeting master).
+- **Base branch** : `$BASE_BRANCH` is **fixed** to
+  `origin/feature/nova-mss-weda-integration` (the forge's integration
+  branch on the TFS repo since 2026-12-10, NOT the pipeline's
+  `origin/master` fallback — see Step 0). No per-task override : the
+  forge never touches `next` or `master` (non-negotiable).
 - **Module scope** : `$LINT_PROJECTS` defaults to `tag:scope:mss`
   (Nx projects `mss` + `mss-lib` — the MSS module the forge is
   dedicated to). Lint fixes never touch projects outside this tag.
@@ -762,9 +768,9 @@ When `/lint-angular` halts mid-way :
    - The list of files modified before the halt
    - The decision needed from the human
 2. Leave the task in `wip-*`. Do not rename to `review-*`.
-3. The working tree may have partial uncommitted changes (some lint
-   fixes layered on top of `/develop`'s work). Leave them as-is — the
-   human inspects in WindSurf.
+3. The working tree may hold uncommitted lint fixes on top of
+   `/develop`'s commits. Leave them as-is on the task branch — never
+   stash, never reset — and list them in the question.
 4. `/forge` will skip this task on the next pass (it's no longer in
    `todo-*`) and move to the next one.
 
@@ -774,11 +780,9 @@ When `/lint-angular` halts mid-way :
 - It does NOT touch `## Definition of Done`, `## Objectif`, `## Manual
   Test Plan` (PO property).
 - It does NOT touch any repo other than `client-angular`.
-- It does NOT commit, push, or do any git operation on `client-angular`
-  (code-only mode).
+- It does NOT switch branches, merge, or push anywhere but the task branch.
 - It does NOT split the task into multiple tasks.
-- It does NOT open PRs (that's `/review`'s job — and for `client-angular`
-  even `/review` doesn't open PRs, the human does on TFS).
-- It does NOT update `docs/epics/` (that's `/tech-writer`'s job).
+- It does NOT open PRs (that's `/review`'s job, via `Tools/azdo/pr.sh`).
+- It does NOT update `Docs/epics/` (that's `/tech-writer`'s job).
 - It does NOT regenerate `node_modules` from scratch — only `npm ci`
   if the directory is missing.

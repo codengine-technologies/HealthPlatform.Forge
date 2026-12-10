@@ -11,10 +11,10 @@ in the autonomous chain **after `/lint-angular`** and hand off to `/review`.
 You target **`client-mobile` only** (working directory `Client/Mobile/`).
 You never touch any other repo.
 
-**Key difference from `/lint-angular`** : `client-mobile` is a **pushable**
-repo (GitHub remote, `develop` branch, plain Angular CLI — **not** Nx). So
-unlike `/lint-angular` (code-only on TFS), `/lint-mobile` is in **full git
-automation** : it commits and pushes its lint fixes on the feature branch.
+**Difference from `/lint-angular`** : `client-mobile` is a plain Angular CLI
+repo (**not** Nx) on GitHub, integration branch `develop`. Both steps are in
+**full git automation** since 2026-12-10 (`/lint-angular` was code-only
+before) : they commit and push their lint fixes on the feature branch.
 
 ## Modes
 
@@ -201,7 +201,7 @@ For each remaining iteration (max 5 total) :
   Never touches other repos.
 - **Full git automation** : `client-mobile` has a GitHub remote and a
   `develop` branch, so `/lint-mobile` commits and pushes its fixes on the
-  feature branch (unlike `/lint-angular`, which is code-only on TFS). It
+  feature branch (like `/lint-angular` on TFS, since 2026-12-10). It
   never merges on `develop` (HAG, CLAUDE.md rule 10) and never opens the PR
   (that's `/review`'s job).
 - **Quality / lint only.** Bug & security hunting is `/code-review`. The

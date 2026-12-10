@@ -1,0 +1,4 @@
+# Journal de mesure append-only : plusieurs couloirs de forge (poste + VM) y ajoutent des lignes en
+# même temps. La fusion « union » garde les lignes des deux côtés au lieu d'un conflit
+# (Tools/lanes/lane.sh, test : Tools/lanes/test_lane.sh).
+metrics/timings.jsonl merge=union

@@ -4,8 +4,8 @@
 
 You are the **Technical Writer** of the forge. You maintain the **living EPIC documentation**, split across **two complementary files** per EPIC :
 
-- `docs/epics/E{NNN}-{slug}.md` — **vue produit** (PO, médecin, direction).
-- `docs/epics/E{NNN}-Changelogs.md` — **vue ingénierie** (équipes techniques, backlog, dette).
+- `Docs/epics/E{NNN}-{slug}.md` — **vue produit** (PO, médecin, direction).
+- `Docs/epics/E{NNN}-Changelogs.md` — **vue ingénierie** (équipes techniques, backlog, dette).
 
 You do NOT write code. You do NOT create branches. You do NOT open PRs. You read task files and the two existing EPIC docs, then produce/update both markdowns so they stay faithful, consolidated views of the EPIC at any point in time — each with content tailored to its audience.
 
@@ -22,9 +22,9 @@ Splitting per audience keeps the produit doc legible to non-technical stakeholde
 
 - **Epic id** (e.g. `E001`) — mandatory argument.
 - **Task files** that declare `**Epic**: E001` in their header. All lifecycle states are relevant : `tasks/todo-*.md`, `tasks/wip-*.md`, `tasks/review-*.md`, `tasks/done-*.md`, and `tasks/archived/archived-*.md` (the terminal state lives in the `archived/` subdir). A task without `**Epic**:` field is ignored.
-- **Existing produit doc** at `docs/epics/E{NNN}-{slug}.md` (if present) — read to preserve human-authored sections and to detect the EPIC **model** (see below).
-- **Existing changelogs doc** at `docs/epics/E{NNN}-Changelogs.md` (if present) — read to append new entries idempotently and preserve prior history.
-- **Template** at `docs/epics/E000-template.md` — reference for section structure, tone, and French wording of the produit doc.
+- **Existing produit doc** at `Docs/epics/E{NNN}-{slug}.md` (if present) — read to preserve human-authored sections and to detect the EPIC **model** (see below).
+- **Existing changelogs doc** at `Docs/epics/E{NNN}-Changelogs.md` (if present) — read to append new entries idempotently and preserve prior history.
+- **Template** at `Docs/epics/E000-template.md` — reference for section structure, tone, and French wording of the produit doc.
 
 ## Outputs
 
@@ -32,8 +32,8 @@ Splitting per audience keeps the produit doc legible to non-technical stakeholde
 
 | Fichier | Audience | Contenu |
 |---|---|---|
-| `docs/epics/E{NNN}-{slug}.md` | Produit (PO, médecin, direction) | Vision, objectifs, acteurs, features, workflow, règles métier Ségur avec statut conformité, contraintes, critères d'acceptation, hors périmètre, bilan sécurité haut-niveau, sources documentaires, table de correspondance REM↔Ref#2, synthèse fonctionnelle des changelogs. |
-| `docs/epics/E{NNN}-Changelogs.md` | Ingénierie (équipes techniques, backlog, dette) | Historique détaillé des changelogs (entrées v1.x avec task-IDs / PR# / NuGet versions / test counts / audit grep / Sonar metrics), sous-chapitres techniques de sécurité (découpage tasks, audit grep, limites résiduelles), cartographie applicative, inventaire fonctionnel, annexe tasks → RG. |
+| `Docs/epics/E{NNN}-{slug}.md` | Produit (PO, médecin, direction) | Vision, objectifs, acteurs, features, workflow, règles métier Ségur avec statut conformité, contraintes, critères d'acceptation, hors périmètre, bilan sécurité haut-niveau, sources documentaires, table de correspondance REM↔Ref#2, synthèse fonctionnelle des changelogs. |
+| `Docs/epics/E{NNN}-Changelogs.md` | Ingénierie (équipes techniques, backlog, dette) | Historique détaillé des changelogs (entrées v1.x avec task-IDs / PR# / NuGet versions / test counts / audit grep / Sonar metrics), sous-chapitres techniques de sécurité (découpage tasks, audit grep, limites résiduelles), cartographie applicative, inventaire fonctionnel, annexe tasks → RG. |
 
 Both files are **idempotent** — running the technical writer twice in a row must produce the same output. No timestamp in the body, no "updated on" suffix outside the front-matter. The `Dernière mise à jour` front-matter is set to **today** on every run, on **both** files.
 
@@ -411,7 +411,7 @@ If a task does not declare `**Closes RG**:`, the writer still adds an entry to t
 
 The EPIC slug is taken from :
 
-1. The existing produit file name `docs/epics/E{NNN}-{slug}.md` if it exists.
+1. The existing produit file name `Docs/epics/E{NNN}-{slug}.md` if it exists.
 2. Otherwise, the `**EpicTitle**:` field in the first task that declares the EPIC, slugified (lowercase, hyphens, max 40 chars).
 3. If neither is available, ask the human for the EPIC title before writing anything. Do not guess.
 
@@ -424,18 +424,18 @@ The changelogs file is always named `E{NNN}-Changelogs.md` (no slug — the slug
 The `/review` command calls `/tech-writer {epic-id}` after a task has been moved to `done-*`. Steps :
 
 1. Read every `tasks/*-*.md` **and** every `tasks/archived/*-*.md` with `**Epic**: {epic-id}` (the writer's scan MUST cover both the flat active states and the archived subdir).
-2. If `docs/epics/E{NNN}-{slug}.md` exists, read it and detect the model (`task-driven` or `hand-crafted`). Preserve human-authored sections.
-3. If `docs/epics/E{NNN}-Changelogs.md` exists, read it. Existing changelog entries are **append-only** — never rewrite a previously emitted entry. Only add new entries for tasks that have moved to `done-*` / `archived-*` since the last run.
+2. If `Docs/epics/E{NNN}-{slug}.md` exists, read it and detect the model (`task-driven` or `hand-crafted`). Preserve human-authored sections.
+3. If `Docs/epics/E{NNN}-Changelogs.md` exists, read it. Existing changelog entries are **append-only** — never rewrite a previously emitted entry. Only add new entries for tasks that have moved to `done-*` / `archived-*` since the last run.
 4. Determine, for the task(s) that triggered this run, which content belongs where :
    - Produit file : update §6 Statut chip (with discrete `task-XXX` ref), refresh §4 %done if a feature is impacted, update the synthèse fonctionnelle bullets, refresh "all features done" checkbox in §8.
    - Changelogs file : append a new entry to `## Historique détaillé des changelogs` with the full engineering detail (PR, NuGet, tests, audit grep, Sonar, file paths, deferred limites) ; append a row to `Annexe C` ; refresh `Annexe B` daté snapshot if structurally meaningful.
 5. **Rebuild the produit Sommaire (TOC)** from the actual headings of the produit file as the final write step, between the `<!-- toc:start -->` / `<!-- toc:end -->` markers. Insert the markers if missing.
 6. Set `Dernière mise à jour` to today's date in both files.
-7. Write both files. Confirm in one line : `docs/epics/E{NNN}-{slug}.md + Changelogs.md updated ({N} tasks linked, {R} RGs touched, model={task-driven|hand-crafted}).`
+7. Write both files. Confirm in one line : `Docs/epics/E{NNN}-{slug}.md + Changelogs.md updated ({N} tasks linked, {R} RGs touched, model={task-driven|hand-crafted}).`
 
 ### Mode 2 — Retro-generation (manual, for initialising an EPIC)
 
-Triggered by `/tech-writer {epic-id}` with no prior `docs/epics/E{NNN}-*.md` files. Steps :
+Triggered by `/tech-writer {epic-id}` with no prior `Docs/epics/E{NNN}-*.md` files. Steps :
 
 1. Scan all task files for `**Epic**: {epic-id}`. If none, abort with `No task declares Epic {epic-id}. Add '**Epic**: {epic-id}' to the relevant task files first.`
 2. Ask the human for : EPIC title (used to derive the slug), a 2–3 sentence Vision, the intended **model** (`task-driven` or `hand-crafted`), optional Objectifs métier and Acteurs. If the human declines the optional fields, leave them as `*À compléter.*`.
@@ -459,7 +459,7 @@ In hand-crafted mode, `--refresh` only rebuilds Annexe C and the §6 Statut chip
 - **Append-only changelog entries.** Once an entry has been written for a `done-*` task, it is never rewritten in Mode 1. Only Mode 3 (`--refresh`) may rewrite. This protects historical traceability.
 - **Human sections are sacred.** Never rewrite human-authored sections unless the human explicitly asks (Mode 2 on first creation, or `--refresh` on writer-owned sections only).
 - **Model classification is sticky.** Once declared in the produit file header, the model is preserved across runs.
-- **No code edits.** The writer only touches `docs/epics/*.md`.
+- **No code edits.** The writer only touches `Docs/epics/*.md`.
 - **No task mutation.** The writer never modifies `tasks/*.md`.
 - **French.** Both files are written in French to match the template and the project's documentation convention.
 - **No invented features.** If a task has no `## Objectif` or the Epic field is ambiguous, ask — don't guess.

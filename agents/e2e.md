@@ -60,9 +60,10 @@ se mesure aussi (`--status skipped`) : sinon on ne distingue plus « gratuit » 
    - Repo poussable (`api-mail`, `client-mobile`, `dtos-mss`) : touché si sa branche
      `feat/{task-id}-*` (ou `fix/…`) diffère de `origin/develop`
      (`git -C {repo} diff --quiet origin/develop...HEAD` échoue), ou si l'arbre de travail est sale.
-   - `client-angular` (code-only) : touché s'il est listé dans `**Repos**:` **et**
-     `git -C Client/Angular status --porcelain -- front/` n'est pas vide. Lecture seule : aucune
-     autre opération git.
+   - `client-angular` (poussable depuis le 2026-12-10) : touché si sa branche `feat/{task-id}-*`
+     diffère de `origin/feature/nova-mss-weda-integration`
+     (`git -C Client/Angular diff --quiet origin/feature/nova-mss-weda-integration...HEAD` échoue),
+     ou si l'arbre de travail est sale. Sa base n'est jamais `next` ni `master`.
 3. **Règle 1 — déclenchement par voie** :
 
    | Voie | Jouée si la task a touché | Suite |
@@ -106,9 +107,8 @@ dépendances avec la commande standard du repo (mesurée, kind `restore`) :
       --cwd Client/Mobile --kind restore -- npm ci --no-audit --no-fund
 ```
 
-`npm ci` ne touche que `node_modules` : aucun fichier suivi, aucune opération git, donc compatible
-avec le mode code-only de `client-angular`. Un `npm ci` qui échoue reste une panne d'outillage
-(bloquante, Step 4).
+`npm ci` ne touche que `node_modules` : aucun fichier suivi, aucune opération git. Un `npm ci` qui
+échoue reste une panne d'outillage (bloquante, Step 4).
 
 **Jamais de `npm ci` sous un serveur de dev vivant.** `npm ci` **supprime** puis recrée
 `node_modules` : un `nx serve` / `ng serve` / `ionic serve` qui tourne sur ce clone meurt, et le
@@ -134,8 +134,11 @@ git -C Client/Mobile merge --ff-only origin/develop
 
 Pas de checkout, pas d'historique réécrit : on ne fait que rattraper le distant. Si la branche
 n'est pas `develop`, si l'arbre est sale, ou si l'avance rapide est impossible, **ne rien faire** et
-le signaler dans le `## E2E log`. Jamais sur `client-angular` (code-only : la branche est celle de
-l'humain).
+le signaler dans le `## E2E log`. Pour `client-angular` non touché (depuis le 2026-12-10), même
+rattrapage contre **sa** branche d'intégration, et seulement celle-là : branche =
+`feature/nova-mss-weda-integration`, arbre propre, puis
+`git -C Client/Angular merge --ff-only origin/feature/nova-mss-weda-integration`. Jamais `next` ni
+`master` (non négociable).
 
 ## Step 1 — Jouer les voies (séquentiellement, jamais en parallèle)
 
@@ -389,7 +392,8 @@ rapport intermédiaire.
 - **Outillage en panne = bloquant** : la non-régression n'est pas prouvée.
 - **Jamais de modification de code** ni de catalogue par cette étape ; jamais de quarantaine ni de
   divergence posée par la forge.
-- **Jamais de git** sur `client-angular` (code-only) ; aucun checkout ailleurs.
+- **Aucun checkout** ; sur `client-angular`, jamais `next` ni `master` (non négociable, 2026-12-10),
+  et seul le rattrapage `--ff-only` de sa branche d'intégration est permis.
 - **Une voie à la fois** : même ports.
 - **Aucune donnée de santé** dans `questions/`, le `## E2E log` ou les extraits recopiés.
 - **HAG (règle 10) inchangé** : `/e2e` n'ouvre pas de PR et ne merge jamais.

@@ -22,9 +22,20 @@ is a no-op ; no client-angular change → `/lint-angular` is a no-op ; no
 client-mobile change → `/lint-mobile` is a no-op). All are best-effort
 and hand off to the next step even if residual issues remain.
 
-Sequentially, not in parallel. Cross-task interference on shared repos
-(branches, package versions, `Directory.Packages.props`) makes parallel
-execution unsafe.
+Sequentially **within a lane**, not in parallel. Cross-task interference on
+shared repos (branches, package versions, `Directory.Packages.props`) makes
+parallel execution on one machine unsafe.
+
+**Couloirs parallèles (depuis le 2026-12-10).** Several `/forge` runs may work
+at once, **one per machine** (« couloir » : the human's workstation, VMs
+`forge-1` to `forge-3`), each with its own clones, Docker and e2e ports. They
+share only the control plane. A lane takes a task through `/start` step 4b,
+`Tools/lanes/lane.sh claim` :
+- exit **3** (another lane took it) or **4** (contract carrier `dtos-mss` /
+  `sdk` / `interop-cda` already held by a task in flight) → **skip to the next
+  `todo-*`**, silently: neither a failure nor a `questions/` file ;
+- the backlog is re-read from the control plane before each task, since other
+  lanes move tasks too.
 
 ## ⏱️ Instrumentation du run (obligatoire)
 
@@ -60,7 +71,7 @@ Une ligne par task, **sans aucun contenu de task file ni de question** :
 Tools/notify/notify.sh send "📦 Run /forge {run-id} terminé — {n_pr} PR prête(s), {n_q} question(s)
 task-443 ✅ PR prête
 task-444 🛑 question : questions/task-444.md
-Staging : forge/staging-task-{début}-{fin}-{date}"
+Staging : forge/staging-task-{début}-{fin}-{date}-{couloir}"
 ```
 
 Le poste est tenu éveillé pendant tout le run **sans rien à faire de plus** : chaque
@@ -87,18 +98,22 @@ single **staging branch per pushable repo**, so the human can `git checkout`
 **one** branch and test the whole batch end-to-end instead of juggling N
 feature branches.
 
-- **Naming** : `forge/staging-task-{début}-{fin}-{date}` where `{début}` /
+- **Naming** : `forge/staging-task-{début}-{fin}-{date}-{couloir}` where `{début}` /
   `{fin}` are the lowest / highest task-id in the run's `todo-*` backlog
   (collapse to the same id when a single task, e.g.
-  `forge/staging-task-159-159-20260716`) and `{date}` is `YYYYMMDD`. The
-  same branch name is used across every repo.
+  `forge/staging-task-159-159-20260716-forge-1`), `{date}` is `YYYYMMDD` and
+  `{couloir}` is `Tools/lanes/lane.sh id` (parallel lanes see the same backlog,
+  so without it they would compute the same name). The same branch name is
+  used across every repo of the lane.
 - **Fresh from `develop`** : created lazily from `origin/develop` the first
   time a successful task pushes a `feat/*` on that repo — never reused across
   runs, never stale. Repos a run never touches get no staging branch (no
   empty branches).
 - **Scope** : pushable repos only — `api-mail`, `api-mcp`, `client-blazor`,
   `client-mobile`, `dtos-mss`, `sdk`, `host`, `interop-cda`. **Never**
-  `client-angular` (code-only, no git), `devops`, `psc-proxy-*` (excluded).
+  `client-angular`, `devops`, `psc-proxy-*` (excluded). `client-angular` is
+  pushable since 2026-12-10 but stays out of staging : its integration branch
+  is `feature/nova-mss-weda-integration`, not `develop`. To reconsider later.
 - **Aggregation is the last per-task link, after `/review`** : it merges
   (`git merge --no-ff feat/{task}-{slug}`) the feature branch **already
   cleaned by the full quality chain** — `/develop`'s `/simplify` pass,
@@ -135,7 +150,10 @@ build/test red on `develop` after merge), the chain halts for that task :
 - `/forge` logs the failure and **moves to the next task** in `todo-*`
 
 Hard halt of the loop only happens if pre-flight on the workspace itself
-fails (e.g. some repo isn't on `develop` and the human hasn't cleaned up).
+fails (e.g. some repo isn't on `develop`, or `Client/Angular` isn't on
+`feature/nova-mss-weda-integration` — `Tools/azdo/pr.sh preflight`, checked at
+every run whatever the backlog, non-negotiable since 2026-12-10 — and the
+human hasn't cleaned up).
 
 ## Per-cycle output
 
@@ -156,7 +174,7 @@ Task task-018 — feat(mail) ...
   /e2e          : ✓ voie mobile 22/22, voie angular listée, parité verte (cf. 
   /review       : ✓ APPROVED, 3 PRs opened (#42, #43, #44, label awaiting-human-merge)
   staging       : ✓ feat/task-018-... merged into forge/staging-... (api-mail, client-blazor, dtos-mss)
-  /tech-w.      : ✓ docs/epics/E009-... updated
+  /tech-w.      : ✓ Docs/epics/E009-... updated
   coût          : 34 min (11 builds, 9 suites, 3 scans) — cf. ## Timings du task file
 
 Task task-019 — fix(audit) ...
@@ -186,13 +204,15 @@ Tasks blocked, action needed :
 ## Stop conditions
 
 - All `todo-*` processed → loop ends, summary printed
-- Workspace pre-flight fails (some repo not on `develop`) → loop refuses
-  to start, prints the offending repos
+- Workspace pre-flight fails (some repo not on `develop`, or `Client/Angular`
+  not on `feature/nova-mss-weda-integration`) → loop refuses to start, prints
+  the offending repos
 - Genuine emergency stop : the user interrupts manually
 
 ## Rules
 
-- **Sequential only.** Never two tasks in flight at once.
+- **Sequential only within a lane.** Never two tasks in flight at once on the
+  same machine. Across lanes, `lane.sh claim` arbitrates (see above).
 - **HAG (rule 10) is preserved.** The forge never merges a PR onto `develop`.
   Each task ends with a `feat/* → develop` PR labelled `awaiting-human-merge`.
   The staging branch is an aggregation of `feat/*` branches for testing — it

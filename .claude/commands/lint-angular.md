@@ -37,9 +37,13 @@ npx nx affected -t test  --base=$BASE_BRANCH --head=HEAD --parallel=3 \
 
 **Defaults & divergences vs the pipeline** :
 
-- `$BASE_BRANCH` = **`origin/next`** (active TFS integration branch),
-  NOT the pipeline's `origin/master` fallback (which only fires on
-  release pushes). Overridable per-task via `**LintBase**: origin/master`.
+- `$BASE_BRANCH` = **`origin/feature/nova-mss-weda-integration`** (the
+  forge's integration branch on the TFS repo since 2026-12-10, the one the
+  task branch was cut from), NOT the pipeline's `origin/master` fallback
+  (which only fires on release pushes). **Fixed, no per-task override** :
+  on `client-angular` the forge never touches `next` or `master`
+  (non-negotiable, 2026-12-10 ; `**LintBase**:` retired). (Before
+  2026-12-10 the default was `origin/next`.)
 - `$LINT_PROJECTS` = **`tag:scope:mss`** (Nx projects `mss` + `mss-lib`).
   The pipeline lints every affected project ; the forge restricts lint
   fixes to the MSS module so it never touches lint debt outside its
@@ -51,12 +55,21 @@ npx nx affected -t test  --base=$BASE_BRANCH --head=HEAD --parallel=3 \
   on top of these commands ; the pipeline itself runs a single
   gate-style pass.
 
-Like every other forge step on `client-angular`, `/lint-angular` operates
-in **code-only mode** : it modifies files in the working tree, runs the
-pipeline-aligned commands above to validate, but **never** touches git
-(the only tolerated git read op is the Step-0 `git fetch origin
-{base}` so Nx affected has a reliable comparison ref). The human owns
-commit/push to TFS and PR opening.
+> ⚠️ **Règle inversée le 2026-12-10, décision humaine.** `/lint-angular` était en **mode
+> code-only** : il modifiait l'arbre de travail sans jamais toucher à git, et l'humain commitait
+> et poussait sur TFS. `client-angular` suit désormais le modèle des autres dépôts (sous-branches
+> de `feature/nova-mss-weda-integration`, PR Azure DevOps). Pourquoi : avec trois couloirs de forge
+> en parallèle, le travail non commité restait bloqué sur chaque machine.
+
+> ⛔ **Non négociable (décision humaine du 2026-12-10)** : sur `client-angular`, la forge ne touche
+> **jamais** `next` ni `master` — ni push, ni merge depuis eux, ni rebase, ni checkout, ni reset, ni
+> suppression, ni comme base de lint. La seule branche racine est `feature/nova-mss-weda-integration`.
+
+Like `/lint-mobile`, `/lint-angular` is in **full git automation** : it
+modifies files on the task branch `feat/{task-id}-{slug}`, runs the
+pipeline-aligned commands above to validate, then commits and pushes its
+fixes there (remote TFS, authenticated by `AZDO_PAT`). It never merges and
+never opens the PR (that's `/review`'s job).
 
 Read `agents/lint-angular.md` and execute the full playbook :
 
@@ -83,8 +96,7 @@ Best-effort acceptance : remaining lint errors after 5 iterations are
 **not** a chain blocker. They are logged in `## Lint log` and the cycle
 proceeds to `/lint-mobile` (which self-skips to `/review`).
 
-The human merges the PR (HAG rule 10) ; for `client-angular` specifically
-the human also owns commit/push/PR-opening on TFS.
+The human merges the PR (HAG rule 10), on Azure DevOps for `client-angular`.
 
 ## ⏱️ Instrumentation (obligatoire)
 
@@ -112,7 +124,7 @@ Tools/timing/step.sh end --task {task-id} --step lint-angular --status ok
 ## Marqueur vert (depuis le 2026-11-12)
 
 Quand cette étape termine **au vert** sur le build **et la suite complète** d'un repo (dernière
-itération, code final commité ou arbre final pour `client-angular`), elle marque ce vert :
+itération, code final commité), elle marque ce vert :
 `python Tools/green/green.py mark --task {task-id} --repo {repo} --by lint-angular`. `/review` ne
 rejoue alors pas build + tests sur ce code exact. Une étape qui n'a joué que des tests ciblés,
 ou qui a laissé l'arbre modifié après sa dernière suite, ne marque pas.
@@ -125,18 +137,20 @@ ou qui a laissé l'arbre modifié après sa dernière suite, ne marque pas.
   Angular Azure pipeline (`Client/Angular/azure-pipelines.yml`)
   byte-for-byte (modulo the `--fix` flag in iter 1 and the JSON
   formatter `--` passthrough used for parsing).
-- **Base branch** : default `origin/next` (active TFS integration
-  branch). Diverges intentionally from the pipeline's `origin/master`
-  fallback. Overridable per-task via `**LintBase**:` in the task file.
+- **Base branch** : default `origin/feature/nova-mss-weda-integration`
+  (the forge's integration branch on TFS since 2026-12-10). Diverges
+  intentionally from the pipeline's `origin/master` fallback. Fixed : no
+  `**LintBase**:` override (retired 2026-12-10), never `next` or `master`.
 - **Module scope (lint only)** : default `tag:scope:mss` (Nx projects
   `mss` + `mss-lib`). The forge is dedicated to the MSS module — lint
   auto-fixes never touch projects outside this scope. Build / test
   stay on the full affected scope. Overridable per-task via
   `**LintProjects**:` in the task file.
-- **Code-only mode** : never `git add`, `git commit`, `git push`, or any
-  other git mutation on `client-angular`. The only tolerated git read
-  op is `git fetch origin {base}` to refresh the comparison ref
-  (matches the pipeline's own pre-lint fetch).
+- **Full git automation** (since 2026-12-10) : explicit staging only
+  (never `git add -A`), one commit
+  `refactor(angular): eslint cleanup (/lint-angular) — {task-id}`, pushed to
+  `feat/{task-id}-{slug}`. No commit when nothing changed. Never merges,
+  never opens the PR.
 - Test-first on behavioural fixes (CLAUDE.md rule 1) — adjacent
   `.spec.ts` (Vitest).
 - Build + tests MUST pass after every iteration. If a fix breaks them,

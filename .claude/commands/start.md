@@ -28,14 +28,25 @@ philosophy was inverted on 2026-04-27 — see CLAUDE.md "Forge philosophy".
    each is on its `develop` branch. The set is :
 
    - `api-mail`, `api-mcp`, `client-blazor`, `client-mobile`, `dtos-mss`, `sdk`, `host`, `interop-cda`
+   - `client-angular`, contrôlé contre **sa** branche d'intégration
+     `feature/nova-mss-weda-integration` (son `develop`), depuis le 2026-12-10 — voir
+     ci-dessous, contrôle inconditionnel
 
    **Exception humaine** : si le task file porte `**Pré-flight**: limité aux Repos — décision
    humaine du {date}`, ne contrôler que les repos de son `**Repos**:` (CLAUDE.md, « Pre-flight
    for `/start` »). Seul l'humain écrit ce champ ; la forge ne le pose jamais d'elle-même.
 
+   **`Client/Angular` — non négociable (décision humaine du 2026-12-10)** : contrôlé à **chaque**
+   `/start`, que la task touche `client-angular` ou non, et **même** sous l'exception ci-dessus.
+   ```bash
+   Tools/azdo/pr.sh preflight   # 0 : sur feature/nova-mss-weda-integration ; 6 : autre branche (sur stderr)
+   ```
+   Code 6 → `Client/Angular` entre dans la liste des fautifs, et `/start` refuse comme pour les
+   autres. La forge ne bascule jamais la branche elle-même, et ne touche jamais `next` ni
+   `master` sur ce dépôt (le hook `verify-before-push.sh` bloque toute commande git qui les vise).
+
    **Explicitly skipped** (do NOT check their branch) :
 
-   - `client-angular` — code-only mode, humain libre de sa branche
    - `devops`, `psc-proxy-server`, `psc-proxy-client`, `psc-proxy-dto` —
      entièrement hors automation
 
@@ -47,16 +58,18 @@ philosophy was inverted on 2026-04-27 — see CLAUDE.md "Forge philosophy".
      [ -z "$(git rev-parse --show-prefix)" ] || record repo + "pas un dépôt"
      current=$(git symbolic-ref --short HEAD)
      if [ "$current" != "develop" ] : record repo + current branch
+   # client-angular : pas de comparaison à la main — Tools/azdo/pr.sh preflight (ci-dessus).
    ```
 
-   If **any** in-scope repo is not on `develop` → **abort** and print the list :
+   If **any** in-scope repo is not on its integration branch → **abort** and print the list :
 
    ```
    /start refusé — les repos suivants ne sont pas sur develop :
    - api-mail      : feat/back-old-task-012
    - client-blazor : fix/some-hotfix
 
-   Finis, stash ou checkout develop dans ces repos, puis relance /start.
+   Finis, stash ou checkout develop dans ces repos (feature/nova-mss-weda-integration
+   pour client-angular), puis relance /start.
    ```
 
    The forge does NOT switch branches itself — it only reports. The human
@@ -92,12 +105,31 @@ philosophy was inverted on 2026-04-27 — see CLAUDE.md "Forge philosophy".
    - Abort if any entry is unknown (not in the CLAUDE.md repo table)
 
 4. **For each target repo**, look up its mode :
-   - `client-angular` → **code-only**. The forge will write code on the
-     branch currently checked out by the human (no branch creation in this
-     command, no fetch, no checkout).
    - `devops`, `psc-proxy-*` → **entirely excluded**. Skip with the note
      "managed manually by the human".
-   - All other repos → **pushable** (origin is GitHub).
+   - `client-angular` → **pushable, remote TFS**, branche d'intégration
+     `feature/nova-mss-weda-integration` (depuis le 2026-12-10 ; avant, mode code-only
+     sans branche).
+   - All other repos → **pushable** (origin is GitHub, integration branch `develop`).
+
+4b. **Réserver la task pour ce couloir** (couloirs parallèles, depuis le 2026-12-10) :
+
+   ```bash
+   Tools/lanes/lane.sh claim {task-id}   # imprime tasks/wip-{task-id}[_{titre}].md
+   ```
+
+   La réservation se fait **avant** toute branche : deux couloirs ne doivent jamais créer ni
+   pousser la même `feat/{task-id}-…`. `claim` fusionne `origin/develop` dans le plan de
+   contrôle, passe la task en `wip-*`, écrit `**Couloir**: {couloir}` sous `**Repos**:`,
+   commite et pousse. Le push sur `origin/develop` fait foi : si un autre couloir a poussé
+   entre-temps, la réservation est défaite et retentée.
+   - **0** → task réservée ; le chemin imprimé est le seul à citer ensuite.
+   - **3** → un autre couloir l'a prise : **arrêt propre**, sans `questions/` ni branche.
+     `/forge` passe à la task suivante.
+   - **4** → la task touche un porteur de contrat (`dtos-mss`, `sdk`, `interop-cda`) déjà
+     touché par une task en cours : **arrêt propre**, la task reste en `todo-*` pour un
+     prochain passage. `/forge` passe à la suivante.
+   - **1 ou 2** → conflit de fusion ou push refusé : fail-fast, `questions/{task-id}.md`.
 
 5. **Create the branch** in each target repo from the latest `develop` :
 
@@ -114,11 +146,17 @@ philosophy was inverted on 2026-04-27 — see CLAUDE.md "Forge philosophy".
    git push -u origin feat/{task-id}-{slug}
    ```
 
-   **Code-only repos** (`client-angular`) :
-   - **Do nothing.** Do NOT `git fetch`, do NOT `git checkout`, do NOT create
-     a branch. The forge will operate on whatever branch is currently checked
-     out in `Client/Angular/` when `/develop` runs. The human is responsible
-     for the branch selection.
+   **`client-angular`** (remote TFS, depuis le 2026-12-10) : même commande, depuis sa branche
+   d'intégration. Le dépôt est `Client/Angular` (la garde s'y applique) ; le workspace Nx
+   `Client/Angular/front` n'est qu'un sous-dossier. Le push s'authentifie par le PAT
+   `AZDO_PAT`, déjà configuré.
+   ```bash
+   cd Client/Angular
+   [ -z "$(git rev-parse --show-prefix)" ] || abort "Client/Angular n'est pas un dépôt git"
+   git fetch origin feature/nova-mss-weda-integration
+   git checkout -b feat/{task-id}-{slug} origin/feature/nova-mss-weda-integration
+   git push -u origin feat/{task-id}-{slug}
+   ```
 
    **Excluded repos** (`devops`, `psc-proxy-*`) :
    - Skip entirely. Add the note "managed manually by the human" to the
@@ -127,25 +165,20 @@ philosophy was inverted on 2026-04-27 — see CLAUDE.md "Forge philosophy".
    Branch prefix : `feat/`, `fix/`, `wire/`, `chore/` — pick from the task type.
    Confirm with the human if ambiguous.
 
-6. **Rename the task** : `Tools/tasks/task-file.sh move {task-id} wip` — `git mv` to
-   `tasks/wip-{task-id}[_{titre}].md`, title kept ; it prints the new path, the only one to
-   cite afterwards.
+6. **Rename the task** : déjà fait par la réservation (step 4b), qui a déplacé la task en
+   `tasks/wip-{task-id}[_{titre}].md`, titre conservé. Ne **pas** rappeler
+   `Tools/tasks/task-file.sh move` : la task n'est plus en `todo-*`.
 
 7. **Append a `## Branches` section** to the wip task file, listing every repo
-   with its mode (`pushed`, `code-only`, or `manual`) and the relevant info :
+   with its mode (`pushed` or `manual`) and the relevant info :
 
    ```markdown
    ## Branches
    - `api-mail` (pushed) : feat/back-X-001-signalr — https://github.com/.../tree/feat/back-X-001-signalr
    - `client-blazor` (pushed) : feat/back-X-001-signalr — https://...
-   - `client-angular` (code-only) : forge writes code on the branch currently checked out in `Client/Angular/` — humain gère branche, commit, push, PR TFS
+   - `client-angular` (pushed, TFS) : feat/back-X-001-signalr — depuis feature/nova-mss-weda-integration
    - `devops` (manual) : managed manually by the human
    ```
-
-   For `client-angular`, capture the current branch at the time of `/start`
-   so the report has a snapshot, but understand the human may switch branches
-   before `/develop` runs — that's fine, `/develop` reads the current branch
-   at execution time.
 
 8. **Parse the optional `--no-code` argument** :
 
@@ -262,17 +295,16 @@ Tools/timing/step.sh end --task {task-id} --step start --status ok
 ---
 ## Rules
 
-- **1 US = 1 task file = 1 branch name** on every pushable repo the US touches.
-  `client-angular` is **code-only** : no branch creation, the human owns the
-  branch. No split `todo-back-*` / `todo-front-*` — one unified task.
+- **1 US = 1 task file = 1 branch name** on every pushable repo the US touches,
+  `client-angular` included since 2026-12-10 (branched from
+  `feature/nova-mss-weda-integration`). No split `todo-back-*` / `todo-front-*` — one unified task.
 - Never create a branch on a repo not declared in `**Repos**:` — **sans
   exception** depuis le 2026-09-16. `dtos-mss` n'est plus auto-inclus : sa
   branche est créée paresseusement par `/develop`.
-- Never create a branch on `client-angular` — code-only mode
 - Never create a branch on `devops` or `psc-proxy-*` — entirely manual
 - Never skip dependencies
 - Never branch from a stale local ref — always `git fetch origin develop` first
-  (pushable repos only — `client-angular` not concerned)
+  (`git fetch origin feature/nova-mss-weda-integration` for `client-angular`)
 - `/start` itself never writes code — it only creates branches. The
   `/develop` chaining (step 9) is what writes code, and only when the
   `--no-code` flag is absent.

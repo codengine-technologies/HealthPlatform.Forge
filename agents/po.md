@@ -460,8 +460,8 @@ See tests/Features/Auth/Authentication.feature
 `client-angular` (modèles TypeScript recopiés à la main) lisent api-mail sans dépendance NuGet. Toute
 US qui retire ou change un champ, une route, une valeur d'énumération, un code d'erreur ou un en-tête
 de ce que l'un d'eux lit liste ce consommateur dans ses `**Repos**:`, avec une ligne de DoD
-« {consommateur} adapté, sa suite verte » (pour `client-angular` : « fichiers listés pour le commit
-TFS »). La surface exacte s'affiche par
+« {consommateur} adapté, sa suite verte » (pour `client-angular` aussi depuis le 2026-12-10 : il a sa
+branche et sa PR Azure DevOps). La surface exacte s'affiche par
 `python Tools/contracts/contract_impact.py surface --consumer api-mcp|client-mobile|client-angular`.
 En cas d'oubli, `/develop` l'ajoute de lui-même (CLAUDE.md, « La forge suit le contrat que lisent ses
 consommateurs »). Ajouter un champ n'est jamais un impact.
@@ -469,7 +469,8 @@ consommateurs »). Ajouter un champ n'est jamais un impact.
 **Mobile frontend** : `client-mobile` (Ionic/Angular mobile messaging client)
 is an **opt-in** frontend — list it in `**Repos**:` whenever the US impacts
 the mobile app. It is **not** auto-added by the paired-frontend safety net
-(disabled), so it must be explicit. Unlike `client-angular` (code-only, TFS),
+(disabled), so it must be explicit. Like `client-angular` since 2026-12-10
+(TFS, PR Azure DevOps vers `feature/nova-mss-weda-integration`),
 `client-mobile` is fully forge-automated (GitHub : the forge branches,
 commits, pushes, opens the PR, and runs its own `/lint-mobile` cleanup step).
 
@@ -484,7 +485,7 @@ cannot start before another is merged.
 **Epic linkage (optional but recommended) :** add `**Epic**: E{NNN}` to the
 task header when the US belongs to a broader EPIC. The first task that
 introduces a new EPIC also declares `**EpicTitle**: <titre lisible>` so
-`/tech-writer` can derive the slug for `docs/epics/E{NNN}-{slug}.md`.
+`/tech-writer` can derive the slug for `Docs/epics/E{NNN}-{slug}.md`.
 Subsequent tasks on the same EPIC only need `**Epic**: E{NNN}`. When the task
 has no EPIC (true one-off, pure chore), omit the field — `/review` will skip
 the tech-writer step.
