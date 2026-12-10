@@ -1548,7 +1548,7 @@ traduit `FirstOrDefault` en `LIMIT 1`).
 
 ## unicite-garantie-par-la-base — un verrou de processus n'est pas une garantie entre réplicas, et un correctif d'écriture vaut pour ses chemins jumeaux
 
-**Occurrences : 2** (task-486, revue anticipée B4 — la pose d'un tag **utilisateur** créait son tag et sa pose
+**Occurrences : 3** (task-473, /develop — contacts CDA : « vérifier puis insérer » sans index unique, trois résultats du même patient consommés en parallèle créaient trois contacts ; index partiels par boîte, le perdant enrichit le gagnant ; task-486, revue anticipée B4 — la pose d'un tag **utilisateur** créait son tag et sa pose
 sans la reprise sur conflit que les voies IA et catégorie avaient depuis AUD-36 : double clic ou deux personnes de la
 boîte → 23505 sur `IX_Tags_Code` ou `IX_MailTags_MailId_TagId`, rendu en erreur générique. Trois écrivains de `Tags`
 dans le même fichier, un seul oublié ; task-344, AUD-18 b — promotion « en-têtes seuls » → contenu analysé)
@@ -2859,7 +2859,12 @@ Tous les tests étaient verts : aucun n'abandonnait la requête après l'envoi.
 sur le code d'avant (OCE remontée, archivage absent) ; `SendAsync_TheReplyIsRecordedBeforeItsArchiveIsQueued`, rouge
 sur l'ordre inversé de la reprise 1.
 
-**Origine** : task-459 (revue anticipée, B1 ; passage 2, N1 — né du premier correctif). **Occurrences** : 2
+- **Rien de ce qui suit le 250 ne requalifie l'issue** (task-473) : ni une trace d'audit refusée par un journal saturé
+  (`UnavailableException` après avoir parqué la trace), ni une mesure. Dans `SmtpService`, seule la transmission est dans le
+  `try` dont le `catch` décide de l'issue ; les traces de succès et d'échec passent par une garde qui ne relance pas. Une
+  remise incertaine reste incertaine même si sa trace est refusée.
+
+**Origine** : task-459 (revue anticipée, B1 ; passage 2, N1 — né du premier correctif). task-473 (double envoi sur journal saturé : 503, envoi confirmé rendu « prêt à envoyer »). **Occurrences** : 3
 
 ### version-de-migration-unique — Une migration se date à la minute, et après la dernière du jeu
 
@@ -3280,3 +3285,57 @@ rouges en Release sous `/sonar` (autre ordre des fixtures), rouges joués seuls,
 `ApiContentRoot.HostPrerequisites`, verts seuls et en suite Release après.
 
 **Origine** : task-506 (/sonar, attrapé par la passe de couverture Release). **Occurrences** : 1
+
+---
+
+### purge-bornee-a-uidnext — Une purge par différence avec une liste lue plus tôt se borne à l'UIDNEXT lu avec elle
+
+**Règle** : convention projet (`api-mail`), invisible aux tests qui n'intercalent rien entre la lecture et la purge.
+
+**Piège** (task-473) : la synchro de fond supprimait tout UID présent en base et absent du `SEARCH ALL` lu plus tôt. Un mail
+inséré entre-temps par une requête de premier plan était supprimé avec son contenu, ses documents et ses étiquettes, puis
+ré-ingéré sous un autre identifiant, ré-analysé et notifié deux fois. Le premier plan portait déjà la borne (task-353).
+
+**Consigne** : « disparu » = absent de la liste ET inférieur à l'`UIDNEXT` lu avec elle, par `VanishedMails.Among` (helper
+commun aux deux chemins). `UIDNEXT` inconnu : rien n'est disparu. Une purge évince aussi les caches du message.
+
+**Preuve** : `BackgroundSyncIngestionTests.AMailInsertedByTheForegroundDuringTheSync_SurvivesItsPurge` (arrivée intercalée par
+`BackgroundSyncInterleave`), rouge sans la borne.
+
+**Origine** : task-473 (/develop). **Occurrences** : 1
+
+### verrou-distribue-jeton-par-acquisition — Un verrou qu'on libère ou qu'on renouvelle se prend par un bail
+
+**Règle** : convention projet (`IDistributedLockService`).
+
+**Piège** (task-473) : la valeur du verrou était `MachineName:ProcessId`, commune à toutes les acquisitions du processus. Un
+appelant qui dépassait le TTL libérait (ou prolongeait) le verrou qu'un autre appelant du même processus avait repris. Et
+le résultat de `TryRenewAsync` était ignoré : deux pods synchronisaient la même boîte.
+
+**Consigne** : un verrou libéré ou renouvelé se prend par `TryAcquireLeaseAsync` ; le `DistributedLease` (clé + jeton de
+l'acquisition) est seul à le renouveler et à le libérer. Un renouvellement **refusé** arrête le travail qu'il protège
+(une panne, elle, ne l'arrête pas). `TryAcquireAsync` ne sert qu'aux créneaux jamais libérés.
+
+**Preuve** : `SyncControlPlaneIntegrationTests.Un_bail_perime_du_meme_processus_ne_libere_pas_le_verrou_repris_depuis` (Redis
+réel), `BackgroundSyncServiceCoverageTests.StartSyncAsync_WhenTheLeaseRenewalIsRefused_StopsBeforeTheNextFolder`.
+
+**Origine** : task-473 (/develop). **Occurrences** : 1
+
+### jamais-datetime-now — Une échéance interne en UTC (`TimeProvider`), une heure lue par une personne à l'heure de Paris
+
+**Règle** : convention projet (`api-mail`).
+
+**Piège** (task-473) : `DateTime.Now` (heure du serveur) datait les réclamations de la file, l'accusé de lecture (sans
+décalage) et l'export, et décidait « aujourd'hui ». Les pods tournent en UTC, le médecin vit à Paris : à 23 h 30 UTC en
+hiver, « aujourd'hui » était la veille, et l'accusé disait une heure fausse d'une à deux heures.
+
+**Consigne** :
+- jamais `DateTime.Now` ; une échéance interne lit `TimeProvider` (UTC), écrite sans `Kind` dans une colonne sans fuseau
+  (voir `npgsql-instant-utc-colonne-sans-fuseau`) ;
+- ce qu'une personne lit (accusé, export, vues « aujourd'hui ») passe par `PractitionerDay` : `ReadableWithOffset`
+  (« 10/12/2026 23:37 (UTC+01:00) »), `DateOf`, `InParis` ;
+- un test fixe l'horloge (`FakeTimeProvider`) et couvre le passage à l'heure d'été.
+
+**Preuve** : `ParisTimeTests`, `ReadReceiptEndToEndTests.TheReceipt_IsDatedInParisTime_WithItsOffset`.
+
+**Origine** : task-473 (/develop). **Occurrences** : 1
