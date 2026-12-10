@@ -1,6 +1,7 @@
 # todo-task-508 — Accès par un assistant IA (MCP) : feature flag, réglage de la personne, garde d'api-mail
 
 **Repos**: api-mail, dtos-mss, client-angular
+**Reprises**: 1
 **Couloir**: forge-2
 **Dependencies**: aucune
 **Epic**: E026
@@ -210,6 +211,34 @@ journal de la boîte dit quels actes ont été faits via l'assistant.
 
 **Suite** : `/review task-508 --code`.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Serena : indisponible (outils non chargés chez le relecteur), repli `git grep`. Relecteur indépendant (sous-agent), code seul.
+
+**Contrat (4c)** : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact (ajouts seuls, après correction de l'outil).
+**Règle 1b (4a)** : les huit comportements de la DoD ont leur test d'intégration (vraie pile HTTP, vrai PostgreSQL, vrai `AuditService`), lus dans la réponse réelle, avec preuve par mutation m1–m8 au `## Develop log`. Seul manque : l'ordre réel de la garde dans `Program.cs` (B2).
+**Scénario (4b, clause DoD)** : `E2E-SETTINGS-008` v1 au catalogue, implémenté dans la suite Angular.
+**Écart C2** (clé du canal facultative sur `GET access`) : justifié (le client Angular ne détient jamais la clé, la route ne livre que le flag et le niveau de l'appelant). Non bloquant, à confirmer au HAG.
+
+#### À corriger par la reprise
+- **B1** — `AssistantAccessGuardMiddleware.cs:57-60` : une route `[MailboxNotRequired]` ne vérifie que le flag. Avec le flag actif et le niveau `none` ou `read`, une requête portant la clé du canal peut `DELETE api/v1/Account/mailboxes/{id}`, `POST …/mailboxes` (rattachement, règle 14), `PUT …/default`, `POST …/reauthenticate`. Cela contredit « lecture seule : sans rien modifier ». Correctif : sur une route sans boîte, une **écriture** (`AssistantAccessRule.IsWrite`) via le canal est refusée en 403 `ASSISTANT_WRITE_NOT_GRANTED` (plus strict que le texte de la task, sans lui retirer son sens : aucun niveau n'existe sans boîte). Test d'intégration sur `DELETE api/v1/Account/mailboxes/{id}` avec la clé et le niveau `read`, vu rouge (règle 1b).
+- **B2** — l'ordre de la garde n'est prouvé que sur un faux principal (`UseCaseHttpHost.cs:191-202`) : aucun test ne couvre l'ordre réel. Correctif : un test d'architecture sur la source de `Program.cs` (la garde après `UseAuthentication`, `UseAuthorization` et `UserContextEnricherMiddleware`, avant `MapControllers`), sur le modèle de `SqlCallSiteMiddlewareTests.cs:96`, vu rouge par déplacement.
+- **S3 (défaut réel)** — `mss-settings.component.ts` `onAssistantAccessChanged` : pas de sérialisation des `PUT`. A → B → C rapidement : si le `PUT` de B échoue après le choix de C, l'erreur restaure A alors que C est enregistré ; des réponses dans le désordre laissent le serveur sur B et l'écran sur C. Correctif : `concatMap` sur les `PUT` et restauration de la dernière valeur confirmée par le serveur ; test Vitest du double-clic vu rouge.
+- **S5 (défaut réel)** — aucun test n'exécute `AddAssistantAccessMigration` ni `AddAuditChannel` (modèle de `AddSystemTagsMigrationTests.cs`) : le SQL de `Up()` n'est jamais joué. Correctif : un test par migration (table / colonne créée, `Down` symétrique), vu rouge.
+- **S4** — libellé « Aucun accès » alors que la task dit « Désactivé » : aligner le libellé (le `data-testid` `-none` ne change pas) et la description du scénario `E2E-SETTINGS-008`.
+
+#### Arbitrage humain
+- **Libellés de la section** : la task cite « Désactivé » ; la reprise l'applique. À confirmer au HAG si une autre formulation est préférée.
+- **Actes système dans une requête du canal** (`AuditService.cs:108`) : ils portent `channel = assistant` tout en restant `IsSystemAct = true` (« Système via l'assistant IA »). Conforme à la règle 7 de la task (toute trace écrite pendant une requête du canal) ; recommandation de la forge : garder.
+- **Écart C2** ci-dessus.
+
+#### Suggestions non retenues (justifiées)
+- S7 (`GetCurrentUserIdAsync` sans sujet) : n'arrive qu'avec le contournement de test, hors périmètre de la task.
+- S8 (`SanitizePath` dans la garde) : exigé par `SensitiveLogTemplateScanTests`.
+- S9 (`takeUntilDestroyed` sur le `PUT`) : même motif que les autres réglages.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-508 --sync` — ne pas éditer à la main)*
@@ -218,6 +247,7 @@ journal de la boîte dit quels actes ont été faits via l'assistant.
 |---|---|---|---|---|---|---|
 | /start | ok | 31 s | — | — | — | — |
 | /develop | ok | 1 h 25 min | 11 (3 min 13 s) | 9 (1 h 01 min) | — | api-mail 10B/6T, client-angular 1B/3T |
-| **Total cycle** | | **1 h 25 min** | **11 (3 min 13 s)** | **9 (1 h 01 min)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 00 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 28 min** | **11 (3 min 13 s)** | **9 (1 h 01 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (32 s), restore ×2 (2 min 33 s)
