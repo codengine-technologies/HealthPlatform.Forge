@@ -1100,7 +1100,7 @@ task de stabilisation proposée)*
 
 | Test | Client | Task de correction | Posée le |
 |---|---|---|---|
-| rédaction — corriger l'orthographe, appliquer, envoyer (E2E-COMPOSE-002), `Client/Angular/front/e2e/mss-e2e/specs/live-ai.e2e.ts` | angular | task-350 | 2026-10-09 (choix de l'humain, `questions/task-356.md` ; rouge aux deux essais sur deux runs de task-356) |
+| rédaction — corriger l'orthographe, appliquer, envoyer (E2E-COMPOSE-002), `Client/Angular/front/e2e/mss-e2e/specs/live-ai.e2e.ts` | angular | task-350 | 2026-10-09 (choix de l'humain, `questions/task-356.md` ; rouge aux deux essais sur deux runs de task-356). task-506 (2026-12-10) : **62 jours**, verte, task-350 archivée → **à retirer**, signalé en tête du `## E2E log` |
 
 ## Trous du filet
 
