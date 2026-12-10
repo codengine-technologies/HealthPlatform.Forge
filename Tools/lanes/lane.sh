@@ -125,14 +125,57 @@ cmd_claim() {
   return 2
 }
 
+# exec_bits [chemin…] : tout script .sh de l'index (celui de GIT_INDEX_FILE s'il est posé) passe en
+# 100755, et son fichier devient exécutable sur le disque. Sous Windows (core.fileMode=false), git
+# enregistre un nouveau script en 100644 : sur les VM Linux, l'appel direct `Tools/….sh` échouait
+# alors en « Permission denied ». Constaté deux fois le 2026-12-10 (c18a2bbc, ecd6f489).
+exec_bits() {
+  local meta path r; r=$(root)
+  git_cp ls-files -s -- "$@" | while IFS=$'\t' read -r meta path; do
+    case "$path" in
+      *.sh) if [ "${meta%% *}" = "100644" ]; then
+              git_cp update-index --chmod=+x -- "$path" && chmod +x "$r/$path" 2>/dev/null
+            fi ;;
+    esac
+  done
+}
+
+# commit_paths "message" chemin… : commite les seuls chemins donnés, à partir d'un index temporaire
+# tiré de HEAD ; le reste de l'index réel n'est pas touché. Remplace `git commit -- chemins`, qui
+# relit le mode sur le disque : sous Windows, il perdait un bit d'exécution posé dans l'index.
+commit_paths() {
+  local msg=$1 idx head tree commit; shift
+  idx="$(git_cp rev-parse --absolute-git-dir)/lane-sync.index"
+  rm -f "$idx"
+  head=$(git_cp rev-parse HEAD) || return 1
+  if ! { GIT_INDEX_FILE="$idx" git_cp read-tree HEAD && GIT_INDEX_FILE="$idx" git_cp add -A -- "$@"; }; then
+    rm -f "$idx"; return 1
+  fi
+  # Un bit d'exécution posé dans l'index réel (update-index --chmod=+x) est gardé : sous Windows, le
+  # disque l'ignore. On ne retire jamais un bit : sous Linux, le disque fait foi pour le reste.
+  local meta path
+  git_cp ls-files -s -- "$@" | while IFS=$'\t' read -r meta path; do
+    [ "${meta%% *}" = "100755" ] && GIT_INDEX_FILE="$idx" git_cp update-index --chmod=+x -- "$path" 2>/dev/null
+  done
+  GIT_INDEX_FILE="$idx" exec_bits "$@"
+  if GIT_INDEX_FILE="$idx" git_cp diff --cached --quiet HEAD; then rm -f "$idx"; return 0; fi
+  tree=$(GIT_INDEX_FILE="$idx" git_cp write-tree) \
+    && commit=$(git_cp commit-tree "$tree" -p "$head" -m "$msg") \
+    && git_cp update-ref -m "lane.sh sync" HEAD "$commit" "$head"
+  local rc=$?
+  rm -f "$idx"
+  [ "$rc" -eq 0 ] || return 1
+  git_cp reset -q -- "$@" 2>/dev/null || true   # l'index réel suit le nouveau HEAD sur ces chemins
+}
+
 cmd_sync() {
   local msg=${1:?usage: lane.sh sync \"message\" [chemin…]} i rc
   shift
   require_develop
   if [ "$#" -gt 0 ]; then
-    git_cp add -A -- "$@"
-    git_cp diff --cached --quiet -- "$@" || git_cp commit -q -m "$msg" -- "$@" || return 2
+    commit_paths "$msg" "$@" || return 2
   else
+    exec_bits
     git_cp diff --cached --quiet || git_cp commit -q -m "$msg" || return 2
   fi
   for i in $(seq 1 "$TRIES"); do

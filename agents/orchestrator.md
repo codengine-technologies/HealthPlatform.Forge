@@ -120,7 +120,10 @@ At each invocation :
   `master`) ; never switches a branch, never merges, never touches local work.
   Exit 1 (a repo could not advance) is **not** a halt : list its `NON MIS À JOUR`
   lines in the run report. Each `/start` pulls again (step 0b), so a long run keeps
-  picking up what other lanes and the human merged.
+  picking up what other lanes and the human merged. `ATTENTION` lines are handled
+  as in `/start` step 0b : re-read `CLAUDE.md` when it changed ; report a changed
+  `.claude/settings.json` (this session keeps the old hooks) ; call a script that is
+  not executable in git through `bash`, and fix it with the `lane.sh sync` command given.
 - Verify `tasks/wip-*.md` count **for this lane** : at most one whose
   `**Couloir**:` is `Tools/lanes/lane.sh id` (the chain serialises within a
   lane). `wip-*` of other lanes are normal since 2026-12-10 (parallel lanes,

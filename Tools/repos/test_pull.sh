@@ -49,6 +49,30 @@ check "en retard -> 0" 0 "$rc"
 check "api-mail avancé sur origin/develop" "$(origin_of Api/Mail develop)" "$(head_of Api/Mail)"
 check "plan de contrôle avancé sur origin/develop" "$(origin_of . develop)" "$(head_of .)"
 has   "le rapport dit « mis à jour »" "mis à jour" "$out"
+check "plan de contrôle avancé sans CLAUDE.md : aucun avertissement" "0" "$(printf '%s\n' "$out" | grep -c ATTENTION)"
+
+# 2c. CLAUDE.md ou la config des hooks change : une session en cours garde l'ancienne version.
+cp_commit() {  # cp_commit <fichier> <contenu> [mode] : commit poussé sur le plan de contrôle par un tiers
+  local c="$T/cp-$RANDOM"; G clone -q -b develop "$T/origins/..git" "$c"
+  mkdir -p "$c/$(dirname "$1")"; printf '%s\n' "$2" > "$c/$1"
+  ( cd "$c" && G add "$1" && { [ "${3:-}" = "-x" ] && G update-index --chmod=-x "$1" || true; } \
+    && G commit -qm "maj $1" && G push -q origin develop ); rm -rf "$c"
+}
+cp_commit CLAUDE.md "règles v2"; cp_commit .claude/settings.json '{}'
+out=$(run); rc=$?
+check "CLAUDE.md changé -> 0 (un avertissement, pas un échec)" 0 "$rc"
+has   "CLAUDE.md changé : signalé" "ATTENTION : CLAUDE.md a changé" "$out"
+has   "settings.json changé : signalé" "ATTENTION : .claude/settings.json a changé" "$out"
+
+# 2d. Un script du plan de contrôle sans bit d'exécution dans git est signalé.
+cp_commit Tools/x/outil.sh "echo x" -x
+out=$(run); rc=$?
+check "script en 100644 -> 0 (avertissement)" 0 "$rc"
+has   "script en 100644 : signalé" "ATTENTION : Tools/x/outil.sh n'est pas exécutable dans git" "$out"
+( c="$T/cpx"; G clone -q -b develop "$T/origins/..git" "$c" && cd "$c" && G update-index --chmod=+x Tools/x/outil.sh \
+  && G commit -qm "+x" && G push -q origin develop; rm -rf "$c" )
+out=$(run)
+check "script en 100755 : plus d'avertissement" "0" "$(printf '%s\n' "$out" | grep -c "outil.sh n'est pas")"
 
 # 2b. Un `merge.ff = false` dans la config git ne doit jamais produire de commit de fusion.
 G -C "$T/ws/Api/Mail" config merge.ff false

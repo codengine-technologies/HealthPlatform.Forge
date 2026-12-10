@@ -77,6 +77,39 @@ check "sync : B fusionne (union) et pousse" "0" "$rcB"
 check "sync : les deux lignes sont gardées" "2" \
   "$(git -C "$T/origin.git" show develop:metrics/timings.jsonl | grep -cE '"n":"(A|B)"')"
 
+# --- sync : bit d'exécution (2026-12-10 : deux scripts poussés en 100644, « Permission denied » sur les VM)
+mode_on_origin() { git -C "$T/origin.git" ls-tree develop -- "$1" | cut -d' ' -f1; }
+git -C "$T/A" pull -q --no-rebase origin develop 2>/dev/null
+# Sans #! : Git for Windows marque exécutable un fichier qui commence par #!, et masquerait le défaut.
+# GitKraken (libgit2) ne le fait pas : c'est ainsi que Tools/repos/ est parti en 100644 (61ffe080).
+printf 'echo a\n' > "$T/A/Tools/a.sh"; chmod -x "$T/A/Tools/a.sh"
+lane A sync "chore: outil a" Tools/a.sh >/dev/null 2>&1; rc=$?
+check "sync chemins : nouveau script poussé" "0" "$rc"
+check "sync chemins : script poussé en 100755" "100755" "$(mode_on_origin Tools/a.sh)"
+check "sync chemins : index réel réaligné, rien en attente" "" "$(git -C "$T/A" status --porcelain -- Tools/a.sh)"
+
+# Un bit posé à la main dans l'index (update-index --chmod) survit au commit par chemins.
+printf '#!/bin/sh\necho b\n' > "$T/A/Tools/b.txt"; git -C "$T/A" add Tools/b.txt
+git -C "$T/A" commit -q -m "b" && git -C "$T/A" push -q origin HEAD:develop
+git -C "$T/A" update-index --chmod=+x Tools/b.txt; chmod +x "$T/A/Tools/b.txt"
+lane A sync "chore: b exécutable" Tools/b.txt >/dev/null 2>&1
+check "sync chemins : bit posé dans l'index conservé" "100755" "$(mode_on_origin Tools/b.txt)"
+
+# Le commit par chemins n'emporte pas ce qui est indexé ailleurs.
+echo autre > "$T/A/autre.txt"; git -C "$T/A" add autre.txt
+echo x > "$T/A/Tools/c.sh"
+lane A sync "chore: c" Tools/c.sh >/dev/null 2>&1
+check "sync chemins : un fichier indexé hors des chemins n'est pas commité" "" \
+  "$(git -C "$T/origin.git" ls-tree --name-only develop -- autre.txt)"
+check "sync chemins : il reste indexé" "A  autre.txt" "$(git -C "$T/A" status --porcelain -- autre.txt)"
+
+# Sans chemins : ce qui est indexé part, scripts en 100755.
+echo y > "$T/A/Tools/d.sh"; chmod -x "$T/A/Tools/d.sh"; git -C "$T/A" add Tools/d.sh
+lane A sync "chore: d et autre" >/dev/null 2>&1
+check "sync sans chemins : script indexé poussé en 100755" "100755" "$(mode_on_origin Tools/d.sh)"
+check "sync sans chemins : le reste de l'index est poussé" "autre.txt" \
+  "$(git -C "$T/origin.git" ls-tree --name-only develop -- autre.txt)"
+
 # --- garde : hors develop -> 64
 git -C "$T/A" checkout -q -b autre
 lane A sync "x" >/dev/null 2>&1; rc=$?

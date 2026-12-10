@@ -336,7 +336,9 @@ arbitre : `Tools/lanes/lane.sh` (tests : `bash Tools/lanes/test_lane.sh`).
   branche paresseuse de `dtos-mss` échappe au contrôle quand la task ne liste pas le dépôt.
 - **Tout commit du plan de contrôle se pousse par `lane.sh sync "message" [chemins…]`** : commit, fusion
   d'`origin/develop` (merge, règle 4), push, cinq essais. Plus de `git push` direct depuis la racine :
-  trois couloirs y poussent en même temps.
+  trois couloirs y poussent en même temps. `sync` pose aussi le bit d'exécution de tout script `.sh`
+  commité : sous Windows, git et GitKraken l'oublient, et l'appel direct échoue alors sur les VM Linux
+  (deux fois le 2026-12-10). `Tools/repos/pull.sh` signale à chaque `/start` un script resté sans bit.
 - **`metrics/timings.jsonl` fusionne en `union`** (`.gitattributes`) : des ajouts concurrents gardent
   toutes les lignes au lieu d'un conflit.
 - **Nom du couloir** : `$FORGE_LANE`, sinon le nom de la machine (`lane.sh id`). Les VM le posent dans
@@ -346,6 +348,17 @@ arbitre : `Tools/lanes/lane.sh` (tests : `bash Tools/lanes/test_lane.sh`).
 - **Linux** : le dossier est `Docs/` (majuscule). Écrire `docs/epics` créerait un second dossier
   (9 playbooks corrigés le 2026-12-10). L'anti-veille est sans effet hors Windows, ce qui ne gêne
   pas : les VM ne dorment pas.
+- **Mise à jour de la forge elle-même** : son code (`CLAUDE.md`, `.claude/`, `agents/`, `Tools/`) se
+  change sur le poste, est relu par l'humain (règle d'or 7), puis poussé. Chaque couloir le récupère
+  seul : `pull.sh` au début de `/forge` et à chaque `/start`, et la fusion d'`origin/develop` par
+  `lane.sh claim` et `sync`. Un outil, un hook ou un `agents/*.md` s'applique dès l'appel suivant.
+  `CLAUDE.md` et la configuration des hooks (`.claude/settings.json`) sont chargés au démarrage de la
+  session : `pull.sh` signale leur changement, l'agent relit `CLAUDE.md`, et les hooks ne changent qu'à
+  la session suivante. D'où **une nouvelle session de chat par run `/forge`** sur chaque VM. Un
+  changement incompatible (champ renommé, étape qui attend ce que la précédente n'écrit pas encore) se
+  pousse quand aucun couloir n'a de task en `wip-` ni `review-` (`/status`). L'outillage installé sur
+  les VM (Claude Code, serveur Orca, .NET, Playwright) n'est pas dans le dépôt : `Tools/devvm/provision.sh`,
+  idempotent, se relance pour le mettre à jour.
 - **Mesure (règle d'or 5)** : débit de tasks par jour et durée de cycle par couloir
   (`report.sh --last N`), comparés à la forge mono-poste. Les tasks qui reviennent en conflit au merge
   sont le signal à surveiller.

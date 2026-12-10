@@ -92,6 +92,13 @@ philosophy was inverted on 2026-04-27 — see CLAUDE.md "Forge philosophy".
      les branches de la task partent d'`origin` de toute façon (step 5). Recopier les lignes
      `NON MIS À JOUR` dans la sortie de `/start` : un client resté en retard serait rejoué tel quel
      par `/e2e` sans que la task le touche.
+   - Lignes **`ATTENTION`** (le code de sortie n'en dépend pas) :
+     - `CLAUDE.md a changé` → **relire `CLAUDE.md`** (Read) avant l'étape 1 : la session l'a chargé à
+       son démarrage et en garde sinon l'ancienne version.
+     - `.claude/settings.json a changé` → les hooks de cette session restent les anciens jusqu'à une
+       nouvelle session. Le dire dans la sortie de `/start` ; ne pas s'arrêter.
+     - `… n'est pas exécutable dans git` → appeler ce script par `bash {script}`, et corriger par la
+       commande `lane.sh sync` que la ligne donne.
 
 1. **Locate the task file** : `Tools/tasks/task-file.sh path {task-id} todo` — it finds
    `tasks/todo-{task-id}.md` as well as the titled `tasks/todo-{task-id}_{titre}.md`. Exit 1

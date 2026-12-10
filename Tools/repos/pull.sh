@@ -76,11 +76,28 @@ while IFS='|' read -r key path branch; do
   if git -C "$dir" merge --quiet --ff-only "origin/$branch" >/dev/null 2>&1; then
     n=$(git -C "$dir" rev-list --count "$before..$target")
     line "$key" "mis à jour ${before:0:8} → ${target:0:8} ($n commit(s))"
+    if [ "$key" = "forge" ]; then
+      # Claude Code charge CLAUDE.md et la configuration des hooks au démarrage de la session : une
+      # session en cours garde l'ancienne version malgré le pull (2026-12-10).
+      git -C "$dir" diff --name-only "$before" "$target" -- CLAUDE.md .claude/settings.json |
+        while IFS= read -r f; do
+          line "" "ATTENTION : $f a changé — la session en cours en garde l'ancienne version"
+        done
+    fi
   else
     line "$key" "NON MIS À JOUR : des modifications locales seraient écrasées (rien n'a bougé)"; fail=1
   fi
 done <<EOF
 $REPOS
 EOF
+
+# Scripts du plan de contrôle sans bit d'exécution dans git : sur une VM Linux, leur appel direct
+# échoue en « Permission denied ». lane.sh sync le pose de lui-même ; un commit fait par un autre
+# outil (GitKraken : 61ffe080, 2026-12-10) peut encore l'oublier.
+if [ -z "$(git -C "$ROOT" rev-parse --show-prefix 2>/dev/null || echo x)" ]; then
+  git -C "$ROOT" ls-files -s -- '*.sh' | while IFS=$'\t' read -r meta path; do
+    [ "${meta%% *}" = "100644" ] && line "" "ATTENTION : $path n'est pas exécutable dans git — l'appeler par bash, et corriger : Tools/lanes/lane.sh sync \"fix(forge): bit d'exécution\" $path"
+  done
+fi
 
 exit "$fail"
