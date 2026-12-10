@@ -272,6 +272,20 @@ Suite : **392 / 392** verts (+4). Serena : indisponible, repli git grep.
 - **Suggestion** : `HasDotSegment` décode chaque segment (`Uri.UnescapeDataString`) avant de comparer à `.` et `..` : `%2e.`, `.%2E`, `%2E%2E` refusés. Tests unitaires ajoutés, vus rouges (deux variantes) avant le correctif.
 - Greps §Q : aucune ligne > 150. Vert marqué sur le HEAD poussé.
 
+### Passage 3 (revue anticipée, après la reprise 2) — APPROVED
+approved at : `api-mcp` `1919eb9a`. Contrat : `contract_impact.py check` = 0 (api-mcp, client-mobile, client-angular : aucun impact). Relecteur : agent `reviewer`. Serena : indisponible, repli git grep. Le diff de la reprise 2 a été lu d'abord : B5 et S4 corrigés, rien de cassé (un seul appelant par méthode changée).
+
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| la garde lit la clé exacte `mailbox` | `AMisCasedMailboxKey_NeverSteersTheGuardAwayFromTheMailboxTheToolActsOn` | reprise 2 (rouge sur le code de la reprise 1) |
+| outil à boîte sans boîte utilisable refusé | `AToolThatTakesAMailbox_WithoutAUsableOne_IsRefused_…` | reprise 1 (3 / 3 rouges) |
+| segments `.` / `..` encodés refusés | unitaires `CatalogueWhitelistEdgeTests` (rempart sortant, sans comportement visible par un endpoint) | reprise 2 |
+
+Suggestion (non bloquante) : `AssistantAccessTests`, cas `misCasedOnly` : n'affirme que `IsError` ; affirmer aussi `access_not_granted`.
+
+#### Arbitrage humain
+Aucun.
+
 ## Branches
 - `api-mcp` (pushed) : feat/task-507-mcp-socle-ecriture-catalogue-garde-d — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-507-mcp-socle-ecriture-catalogue-garde-d
 
@@ -283,5 +297,5 @@ Suite : **392 / 392** verts (+4). Serena : indisponible, repli git grep.
 |---|---|---|---|---|---|---|
 | /start | ok | 21 s | — | — | — | — |
 | /develop | ok | 2 min 16 s | 15 (2 min 01 s) | 9 (10 min 00 s) | — | api-mcp 15B/9T |
-| /review-code | changes | 1 min 13 s | — | — | — | reprise 2 |
+| /review-code | ok | 1 min 13 s | — | — | — | — |
 | **Total cycle** | | **3 min 51 s** | **15 (2 min 01 s)** | **9 (10 min 00 s)** | **0 (0.0 s)** | |
