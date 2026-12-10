@@ -137,7 +137,8 @@ Prérequis : la pile locale de task-478, et un client MCP qui affiche les prompt
 | /develop | ok | — | 7 (1 min 13 s) | 4 (4 min 15 s) | — | api-mcp 7B/4T, no start marker |
 | /review-code | ok | 1 min 23 s | — | — | — | — |
 | /e2e | skipped | 0.2 s | — | — | — | aucune voie touchée (api-mcp seul) |
-| **Total cycle** | | **1 min 51 s** | **7 (1 min 13 s)** | **4 (4 min 15 s)** | **0 (0.0 s)** | |
+| /review | ok | 24 s | — | — | — | — |
+| **Total cycle** | | **2 min 16 s** | **7 (1 min 13 s)** | **4 (4 min 15 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -187,3 +188,9 @@ Aucun.
 ## E2E log
 
 **E2E : skipped** — aucune voie touchée (la task ne touche que `api-mcp` ; ni `api-mail`, ni `client-mobile`, ni `client-angular`, ni `dtos-mss`). Aucun parcours médecin créé ou modifié.
+
+## PRs
+- `api-mcp` : https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/6 [awaiting-human-merge]
+
+### Passage 2 (validation finale) — APPROVED
+Aucun changement depuis `approved at` cca94386 ; build + tests : vert de /develop réutilisé (cca94386). `## E2E log` skipped accepté. Contrats : aucun impact.
