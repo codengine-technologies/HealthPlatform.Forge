@@ -487,4 +487,13 @@ Prévention : `conventions/csharp.md` § « test-de-program-main-sans-environnem
 | /lint-mobile | skipped | 0.8 s | — | — | — | client-mobile non listé dans Repos |
 | /e2e | ok | 33 min 30 s | — | — | — | e2e ×3 (32 min 26 s) |
 | /review | ok | 13 min 58 s | — | — | — | — |
-| **Total cycle** | | **1 h 48 min** | **9 (2 min 33 s)** | **15 (38 min 05 s)** | **4 (1 min 38 s)** | |
+| /merge | ok | 6 min 01 s | — | — | — | — |
+| **Total cycle** | | **1 h 54 min** | **9 (2 min 33 s)** | **15 (38 min 05 s)** | **4 (1 min 38 s)** | |
+
+## Merged
+
+- 2026-12-10, `/merge task-506 --i-tested` : test attesté par l'humain.
+- `api-mail` : PR #393 mergée en squash, `e86dee1d` sur `develop`. Branche `fix/task-506-api-mail-les-user-secrets-et-appsettings` supprimée en distant et en local. Label `awaiting-human-merge` retiré.
+- CI de `develop` : run 48612094138 « Build and Publish » vert (build, publish).
+- Pas de branche staging : la task n'a pas été jouée par un run `/forge`.
+- Après le merge : retirer la variable `AssistantChannel__Key` du poste si elle a été posée en contournement. La clé vient désormais du user-secret.

@@ -12589,3 +12589,5 @@
 {"ts":"2026-12-10T18:03:44+01:00","run_id":"-","type":"step","task":"task-506","step":"e2e","status":"ok","note":"","iterations":null,"duration_ms":2010234}
 {"ts":"2026-12-10T18:04:07+01:00","run_id":"-","type":"step_start","task":"task-506","step":"review"}
 {"ts":"2026-12-10T18:18:05+01:00","run_id":"-","type":"step","task":"task-506","step":"review","status":"ok","note":"","iterations":null,"duration_ms":838669}
+{"ts":"2026-12-10T19:05:31+01:00","run_id":"-","type":"step_start","task":"task-506","step":"merge"}
+{"ts":"2026-12-10T19:11:32+01:00","run_id":"-","type":"step","task":"task-506","step":"merge","status":"ok","note":"","iterations":null,"duration_ms":361661}
