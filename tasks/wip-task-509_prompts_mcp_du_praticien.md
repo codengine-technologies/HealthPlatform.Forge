@@ -126,3 +126,31 @@ Prérequis : la pile locale de task-478, et un client MCP qui affiche les prompt
 
 ## Branches
 - `api-mcp` (pushed) : feat/task-509-prompts-mcp-du-praticien
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-509 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 28 s | — | — | — | — |
+| **Total cycle** | | **28 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- Repos touched : api-mcp (aucun DTO, aucun interop, aucun SDK)
+- Commits :
+  - api-mcp : 455e040 feat(prompts): les huit prompts MCP du praticien ; cca9438 refactor(prompts): simplify pass (/simplify)
+- Local build / test : ✓ api-mcp (0 erreur, 0 avertissement ; 325 tests, 0 échec)
+- Impl : `Prompts/` (PromptRules, TriagePrompts, WritingPrompts, ReadingPrompts, PromptArgumentGuard), `WithPromptsFromAssembly()` sur sa propre ligne, filtre `AddGetPromptFilter` (le SDK rend sinon « An error occurred. » pour un argument obligatoire manquant), README « Prompts ».
+- Preuves rouges (règle 1b, par mutation, code restauré après chacune) :
+  - prompts non enregistrés → `PromptsTests` rouge (« Method 'prompts/list' is not available ») ;
+  - filtre d'argument retiré → `PromptsGet_WithAMissingRequiredArgument…` rouge (« An error occurred. ») ;
+  - règles de sûreté réduites à une → 9 tests rouges (`PromptsGet_Renders…`, `PromptRulesTests.TheSafetyRules…`).
+- Tests écrits après le code, preuve par mutation plutôt que par code antérieur (le test dépend de l'enregistrement).
+- Passe qualité (/simplify) : appliquée et committée (cca9438) — descriptions d'arguments partagées en constantes, tests allégés. Revalidation verte.
+- contract_impact : api-mcp / client-mobile / client-angular : aucun impact (avertissements de lecture tolérante préexistants).
+- Serena : non utilisé (api-mcp hors périmètre Serena), repli git grep.
+- DOD self-check : build/tests, enregistrement, intégration list/get/argument manquant/sans session, unitaires, README : vérifiés. Manual Test Plan : différé au HAG.
+- Green marked : api-mcp (`Tools/green/green.py`)
+- Next step : /review task-509 --code
