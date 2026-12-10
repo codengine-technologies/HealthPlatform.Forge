@@ -178,6 +178,38 @@ journal de la boîte dit quels actes ont été faits via l'assistant.
 - `dtos-mss` (pushed) : feat/task-508-acces-mcp-feature-flag-et-reglage — https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/tree/feat/task-508-acces-mcp-feature-flag-et-reglage
 - `client-angular` (pushed, TFS) : feat/task-508-acces-mcp-feature-flag-et-reglage — depuis feature/nova-mss-weda-integration
 
+## Develop log
+
+**Dépôts touchés** : `dtos-mss` (`7a06531`, paquet **658.0.0** publié par la CI, non soumis à la passe qualité), `api-mail` (`cd4b0733` feature, `01f67575` passe `/simplify`, Dtos bumpé 654 → 658 ; le lock de l'AppHost n'est pas commité, Linux y change le RID), `client-angular` (`b75fa112`, branche tirée de `feature/nova-mss-weda-integration`). `client-blazor` non touché (hors task), donc pas de bump. `client-mobile` non touché.
+
+**Écart assumé au contrat C2** : `GET api/v1/assistant/access` n'exige plus la clé du canal. L'application lit son propre réglage par la même route, et ne détient jamais la clé (secret du serveur MCP). La clé reste acceptée, api-mcp n'est pas touché ; la route ne livre qu'un réglage de la personne et l'état d'un flag. Prouvé par `TheAccessLevel_IsReadAsAString…` (rouge si la clé redevient obligatoire, mutation m8). **À trancher à la revue / au HAG** (la spec disait « clé du canal obligatoire »).
+
+**Preuves rouges (règle 1b), api-mail** : sept tests d'intégration (`FolderOperationsEndToEndTests.AssistantAccess.cs`), chacun vu rouge par mutation puis restauré :
+- m1 flag non contrôlé → `TheFlagOff_…` rouge ; m2 niveau « aucun » ignoré → `TheContentRouteOfTheAssistant…`, `TwoPeopleOnTheSameMailbox…` rouges ;
+- m3 écriture tolérée en lecture seule → `AReadOnlySetting…` ; m4 `Channel = null` → `TwoPeopleOnTheSameMailbox…` ;
+- m5 refus du canal sur `PUT` retiré → `ChangingTheSetting…` ; m6 niveau toujours nul → trois tests ; m7 enregistrement des autres réglages qui efface la ligne → `SavingTheOtherSettings…` ;
+- m8 clé du canal exigée sur `GET` → `TheAccessLevel_IsReadAsAString…`.
+
+**Preuves rouges, client-angular** (7 mutations, fichiers restaurés) : a1 section toujours visible → 3 tests « masque la section » ; a2 flag ignoré → « flag éteint » ; a3 choix d'avant non rendu à l'échec → 2 tests ; a4 pas de `PUT` → 3 tests ; a5 niveau déjà choisi réenregistré → « ne réenregistre pas » ; a6 mention « via l'assistant IA » retirée → test du journal ; a7 libellé d'`AssistantAccessChanged` → `audit.model.spec`.
+
+**Validations** :
+- api-mail : build 0 erreur ; suite complète rejouée après la passe qualité : domain 388, infrastructure 756, api 1436 verts. Échecs **non liés au diff** : `MdnServiceTests` (CRLF, fichier non touché), 8 tests d'intégration d'environnement (pgvector 3 ≠ 1536 ×4, TLS/GreenMail ×4) et `Le_maintien_des_partitions…` (rouge dans la suite, vert seul : ordre d'exécution, base partagée). Non vérifiés sur `develop`. **Marqueur vert non posé pour api-mail** : `/review` rejouera.
+- client-angular : `npm run build` vert, `npm test` vert (mss-lib 2555 tests, 12 tâches), `npx eslint` sur les fichiers touchés : 0 erreur. **Vert marqué** (`b75fa112`).
+- Scénario `E2E-SETTINGS-008` v1 écrit au catalogue (`mobile: non-applicable`, `angular: requis`) et dans la suite Angular (type-check vert) ; il sera joué par `/e2e`.
+- Migrations (règle 7c) relues : `AddAssistantAccess` et `AddAuditChannel` n'ajoutent qu'une table et une colonne, aucune suppression, aucune opération fantôme.
+- `contract_impact.py check` : api-mcp, client-mobile, client-angular **aucun impact** (ajouts seuls), après correction de l'outil (voir Amélioration continue).
+- Aucune donnée de santé dans les nouveaux journaux ; le chemin passe par `SanitizePath`.
+
+**Passe qualité `/simplify`** : api-mail, un cleanup appliqué (service d'accès résolu seulement pour une requête du canal). Écartés : refactor par attribut `[AssistantReadOnly]` (change le mécanisme, hors diff), constructeurs d'exception inutilisés, clé de cache sans `userId` (règle 14). client-angular : aucune simplification.
+
+**Amélioration continue** :
+- `Tools/contracts/contract_impact.py` : deux faux positifs levés, avec tests rouges (membre ajouté en fin d'énumération ou sentinelle négative `Unknown = -1` ; jeton JSON dans un fichier neuf). **Changement du plan de contrôle : à relire par l'humain avant push (règle d'or 7)**.
+- `conventions/csharp.md` : S125 (45), catalogue d'erreurs (2), et trois entrées neuves (flag ajouté → trois contrôles de la suite complète, dépendance de contrôleur → harnais d'intégration, SQL brut et `DateTime`).
+
+**Serena** : indisponible (non utilisé), repli `git grep`.
+
+**Suite** : `/review task-508 --code`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-508 --sync` — ne pas éditer à la main)*
@@ -185,4 +217,7 @@ journal de la boîte dit quels actes ont été faits via l'assistant.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 31 s | — | — | — | — |
-| **Total cycle** | | **31 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 25 min | 11 (3 min 13 s) | 9 (1 h 01 min) | — | api-mail 10B/6T, client-angular 1B/3T |
+| **Total cycle** | | **1 h 25 min** | **11 (3 min 13 s)** | **9 (1 h 01 min)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : nuget-wait ×1 (32 s), restore ×2 (2 min 33 s)

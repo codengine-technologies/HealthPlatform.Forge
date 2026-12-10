@@ -162,6 +162,25 @@ class CheckTests(unittest.TestCase):
         self.ws.edit(self.ws.dtos, 'FolderDto.cs', 'Inbox,\n    Sent,', 'Sent,\n    Inbox,')
         self.assert_impact('énumération FolderType modifiée')
 
+    def test_appending_a_member_to_an_enum_decoded_by_rank_is_not_an_impact(self):
+        self.ws.edit(self.ws.dtos, 'FolderDto.cs', '    Custom,\n    Tag\n}', '    Custom,\n    Tag,\n    Archive\n}')
+        code, out = self.ws.check()
+        self.assertEqual(0, code, out)
+
+    def test_a_negative_sentinel_after_the_last_member_does_not_count_as_a_rank(self):
+        self.ws.edit(self.ws.dtos, 'FolderDto.cs', '    Custom,\n    Tag\n}', '    Custom,\n    Tag,\n    Unknown = -1\n}')
+        sh(self.ws.dtos, 'git', 'commit', '-q', '-am', 'sentinelle sur develop')
+        sh(self.ws.dtos, 'git', 'update-ref', 'refs/remotes/origin/develop', 'HEAD')
+        self.ws.edit(self.ws.dtos, 'FolderDto.cs', '    Tag,\n    Unknown = -1', '    Tag,\n    Archive,\n    Unknown = -1')
+        code, out = self.ws.check()
+        self.assertEqual(0, code, out)
+
+    def test_a_new_file_carrying_a_json_shape_token_is_not_an_impact(self):
+        (self.ws.dtos / 'NouveauDto.cs').write_text(
+            '[JsonConverter(typeof(JsonStringEnumConverter<Niveau>))]\npublic enum Niveau { A, B }\n', encoding='utf-8')
+        code, out = self.ws.check()
+        self.assertEqual(0, code, out)
+
     def test_removing_a_called_route_is_an_impact(self):
         self.ws.edit(self.ws.api, f'{CONTROLLERS}/SearchController.cs', '[HttpPost("semantic")]', '[HttpPost("semantique")]')
         self.assert_impact('route POST api/v1/search/semantic disparaît')
