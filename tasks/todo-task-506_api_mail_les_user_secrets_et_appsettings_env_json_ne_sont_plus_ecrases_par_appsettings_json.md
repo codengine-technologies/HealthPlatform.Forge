@@ -122,3 +122,12 @@ réellement lu. C'est le cas de la clé du canal de l'assistant.
 - **Hébergement HDS** : non. La task ne crée ni ne déplace aucune donnée de santé. Elle baisse le
   niveau de log par défaut en Production (R2), ce qui va dans le sens de la PGSSI-S § journalisation.
 - **AIPD / impact RGPD** : inchangée, aucun traitement nouveau.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-506 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | failed | 9.6 s | — | — | — | pre-flight refusé : api-mcp sur fix/task-505 (PR #4 en attente de merge) |
+| **Total cycle** | | **9.6 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
