@@ -109,7 +109,8 @@ qui l'a écrit et pour quelle boîte, et peut le dire au médecin.
 | /start | ok | 19 s | — | — | — | — |
 | /develop | ok | 5 min 09 s | 3 (29 s) | 3 (2 min 48 s) | — | api-mcp 3B/3T |
 | /review-code | ok | 32 s | — | — | — | — |
-| **Total cycle** | | **6 min 01 s** | **3 (29 s)** | **3 (2 min 48 s)** | **0 (0.0 s)** | |
+| /e2e | skipped | 0.4 s | — | — | — | aucune voie touchée (api-mcp seul) |
+| **Total cycle** | | **6 min 02 s** | **3 (29 s)** | **3 (2 min 48 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : restore ×1 (11 s)
 
@@ -154,3 +155,12 @@ Aucun.
 
 #### Arbitrage humain
 Aucun.
+
+## E2E log
+
+| Voie | Statut | Détail |
+|---|---|---|
+| mobile | skipped | api-mail, client-mobile et dtos-mss non touchés |
+| angular | skipped | api-mail, client-angular et dtos-mss non touchés |
+
+**E2E : skipped — aucune voie touchée** (la task ne touche qu'`api-mcp`, qui n'a pas de voie e2e : son filet est le test d'intégration de la règle 1b, au `## Develop log`).
