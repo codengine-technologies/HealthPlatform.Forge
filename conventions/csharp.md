@@ -3256,3 +3256,27 @@ page est non lu, donc sur presque toute boîte de réception. La page passait de
 commande des candidates.
 
 **Origine** : task-494 (/develop, attrapé par la suite complète avant tout commit). **Occurrences** : 1
+
+---
+
+### test-de-program-main-sans-environnement-ambiant — Un test qui joue `Program.Main` écrit tous les prérequis du démarrage dans son dossier de contenu
+
+**Règle** : convention projet (isolation des tests d'intégration), invisible au lint et à Sonar.
+
+**Piège** (task-506, `/sonar`) : les tests de préséance de la configuration jouent le vrai `Program.Main` sur un dossier
+de contenu temporaire. Ils ne passaient que si une autre fixture avait déjà chargé `Api/Mail/.env` (`DotEnvLoader`)
+dans l'environnement du **processus** : `OpenAi:ApiKey` y venait. Verts dans la suite Debug de `/develop`, ils étaient
+rouges en Release sous `/sonar` (autre ordre des fixtures), rouges joués seuls, et l'auraient été en CI (pas de `.env`).
+
+**Consigne** :
+- un test qui construit l'hôte de l'API écrit dans son dossier de contenu **toutes** les clés exigées au démarrage
+  (`Keycloak:Authority` hors Development, `OpenAi:ApiKey` quand un fournisseur IA vaut `OpenAI`…), avec des valeurs
+  factices jamais appelées ;
+- une variable d'environnement qui changerait le verdict se teste en tête (`Skip` dynamique), jamais en supposant
+  qu'elle est absente ;
+- un test nouveau se joue **aussi seul** (`--filter`) avant le commit : vert seul et vert en suite.
+
+**Preuve** : `ProgramConfigurationPrecedenceTests`, 5 rouges « La clé OpenAi:ApiKey est exigée » joués seuls avant
+`ApiContentRoot.HostPrerequisites`, verts seuls et en suite Release après.
+
+**Origine** : task-506 (/sonar, attrapé par la passe de couverture Release). **Occurrences** : 1

@@ -238,6 +238,57 @@ réellement lu. C'est le cas de la clé du canal de l'assistant.
   - **S2** : le test de bout en bout passe par la pile HTTP du harnais `UseCaseHttpHost`. La configuration vient du vrai `Program.Main`, et la liaison des options recopie la ligne de `DependencyInjection.cs` au lieu d'appeler `AddApi`.
   - **S3** : la liste des abonnements de `EntryPointConfigurationProbe` n'est pas synchronisée. Ce n'est pas un problème tant que la suite d'intégration reste sérialisée (`xunit.runner.json`).
 
+## Sonar log
+
+**Sonar : 1 itération, Quality Gate OK** sur api-mail `a9e1c41a`, analyse du 2026-12-10 à 16:28 UTC. Aucune issue sur le nouveau code.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline (2026-12-09, `ba23f1d`) | Final (`a9e1c41a`) | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | = |
+| New coverage | 96,1 % | 95,9 % | −0,2 (seuil 95) |
+| Nouveaux bugs / vulnérabilités / smells / hotspots | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | = |
+| Bugs / Vulnérabilités / Smells (projet) | 0 / 0 / 0 | 0 / 0 / 0 | = |
+| Security hotspots | 0 | 0 | = |
+| Coverage projet | 97,5 % | 97,5 % | = |
+| Duplication | 0,3 % | 0,3 % | = |
+| Ratings (fiabilité / sécurité / maintenabilité) | A / A / A | A / A / A | = |
+
+Le seul changement de `src/` retire trois lignes. Les fichiers de test sont exclus de la couverture. L'écart de new coverage vient de la fenêtre du nouveau code, pas de la task.
+
+### Ce que l'étape a corrigé (2 commits api-mail)
+
+La première analyse avait 5 tests rouges en Release : la suite était verte, mais pas dans le même ordre de fixtures. Elle a été rejouée en entier après ces correctifs.
+
+- `a9e1c41a` **test(api)** : les tests qui jouent `Program.Main` ne passaient que si une autre fixture avait déjà chargé `Api/Mail/.env` (`DotEnvLoader`) dans le processus. C'est ce fichier qui fournit `OpenAi:ApiKey`. Résultat : rouges en Release, rouges seuls, et rouges en CI, où il n'y a pas de `.env`. `ApiContentRoot.HostPrerequisites` porte désormais une clé OpenAI factice, jamais appelée. Les 6 tests sont verts seuls et dans la suite Release.
+- `eef596b8` **fix(deps)** : le restore échouait en NU1903 après deux avis publiés le 2026-12-10. Le rouge ne vient pas de la task : `develop` porte les mêmes versions, donc le même restore échoue.
+  - `Microsoft.AspNetCore.Mvc.NewtonsoftJson` passe de 10.0.13 à 10.0.16 (GHSA-ffhp-5cmr-mj35).
+  - `Microsoft.Bcl.Cryptography`, dépendance transitive en 10.0.2, est épinglée en 10.0.16 (GHSA-jhxf-6qff-p2jg). Elle est référencée dans `src/Application`, comme Pkcs depuis task-374, et c'est le même geste qu'api-mcp sur task-505.
+  - Les lock files sont régénérés (`restore --force-evaluate`).
+
+### Preuve rouge rejouée en isolation, binaire recompilé
+
+Le premier essai était un faux vert. Le build de `Program.cs` muté avait échoué en NU1903, donc les tests ont tourné sur l'ancien binaire. L'essai est rejoué après le correctif de dépendances :
+
+1. Ligne `AddJsonFile("appsettings.json")…AddEnvironmentVariables()` réinjectée. Build en code 0, `mss.mail.Api.dll` régénérée (17:17:19).
+2. Les 6 tests joués seuls : **5 rouges sur leurs assertions**.
+   - « Expected appsettings.Task506.json / Actual appsettings.json ».
+   - « Expected Information / Actual Debug ».
+   - « Expected valeur-du-fichier-d-environnement / Actual "" ».
+   - « Expected argument / Actual appsettings.json ».
+   - « Attendu 200, reçu 403 ASSISTANT_CHANNEL_REFUSED ».
+   - 1 vert, attendu : le test des variables d'environnement, qui prouve la non-régression.
+3. Mutation retirée, `Program.cs` identique au commit, rebuild : 6/6 verts.
+
+### Suite complète (Release, couverture)
+
+domain 388, application 4 458, infrastructure 756, api 1 436, integration 1 435 (+17 skips préexistants). 0 échec.
+
+Vert marqué : api-mail `a9e1c41a` (sonar).
+
+Prévention : `conventions/csharp.md` § « test-de-program-main-sans-environnement-ambiant ». Mémoire NU1903 mise à jour (api-mail touché, NewtonsoftJson).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-506 --sync` — ne pas éditer à la main)*
@@ -247,4 +298,5 @@ réellement lu. C'est le cas de la clé du canal de l'assistant.
 | /start | ok | 18 s | — | — | — | — |
 | /develop | ok | 26 min 57 s | 5 (39 s) | 5 (19 min 06 s) | — | api-mail 5B/5T |
 | /review-code | ok | 3 min 32 s | — | — | — | — |
-| **Total cycle** | | **30 min 48 s** | **5 (39 s)** | **5 (19 min 06 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 30 min 07 s | 4 (1 min 53 s) | 10 (18 min 59 s) | 4 (1 min 38 s) | 1 itération(s), api-mail 4B/10T |
+| **Total cycle** | | **1 h 00 min** | **9 (2 min 33 s)** | **15 (38 min 05 s)** | **4 (1 min 38 s)** | |
