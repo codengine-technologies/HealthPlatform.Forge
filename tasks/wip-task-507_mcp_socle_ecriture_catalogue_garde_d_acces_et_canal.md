@@ -247,6 +247,15 @@ Repo `api-mcp` @ `1f21288c`. Contrat : `contract_impact.py check` = 0, aucun imp
 #### Arbitrage humain
 Aucun. Suggestion S1 (relire le niveau sans cache pour envoi/suppression) laissée à task-514/515, api-mail restant l'autorité (task-508).
 
+### Reprise 1 (corrige le passage 1 de la revue anticipée)
+Suite : **388 / 388** verts (+26 tests). Serena : indisponible, repli git grep. Commit `fix(mcp): reprise 1 …` sur `feat/task-507-…`.
+- **B1** `AssistantAccessFilters` : la décision tient au **schéma d'entrée** de l'outil (paramètre `mailbox`), plus à la valeur. Un outil à boîte appelé avec une boîte absente, vide ou blanche est refusé (`access_not_granted`), nom d'argument lu sans tenir compte de la casse. Tests : `AToolThatTakesAMailbox_WithoutAUsableOne_IsRefused_ForWriteAndForRead` (vide, blanc, absent ; écriture avec `mail.write` et lecture en niveau `none` ; api-mail ne reçoit rien). **Preuve rouge** : condition inversée → 3 / 3 rouges.
+- **I1** `list_mailboxes` : un niveau illisible donne `assistantAccess: null`, la liste des boîtes est rendue. Test `ListMailboxes_WhenOneMailboxLevelCannotBeRead_StillListsEveryMailbox`. **Rouge** : suppression du `catch` → rouge.
+- **I2** `ApiMailException.Route` (gabarit journalisé) ; `ToolErrors.FailureFor(status, code, route)` : sur `ApiMailRoutes.SendRoute` seulement, 409 → `draft_locked` (ou `patient_opposition` si le code d'api-mail contient « OPPOSITION »), 502 → `send_failed`, 503 → `send_uncertain`. Les autres routes gardent « indisponible » (test explicite). L'outil d'envoi des tasks suivantes doit passer `ApiMailRoutes.SendRoute` comme gabarit. Tests d'intégration via `FakeSendTool`. **Rouge** : mapping du 503 retiré → 2 rouges. Limite : le code d'api-mail pour l'opposition n'est pas connu ; la correspondance par sous-chaîne « OPPOSITION » est à confirmer avec task-508.
+- **S3** login : la session créée est révoquée aussi si le contrôle d'ouverture est interrompu (annulation, `CancellationToken.None` pour la révocation). Test du login avec api-mail injoignable (indisponible, session révoquée, jetons vides) : couverture d'un comportement déjà correct, donc pas de rouge ; la branche d'annulation (arrêt de l'application) n'est pas testable en intégration.
+- **S4** liste blanche : segments `.` / `..` / `%2e` refusés ; `%2F` reste un segment, casse ignorée (tests unitaires). Outil sans `ReadOnly` (`FakeUnannotatedTool`) : caché et refusé avec `write_not_granted`. L'invariant des annotations se lit désormais sur les outils livrés seuls (l'hôte factice porte exprès un outil sans annotation).
+- Greps §Q relancés : cinq lignes > 150 caractères corrigées avant le commit. Vert marqué sur le HEAD poussé.
+
 ## Branches
 - `api-mcp` (pushed) : feat/task-507-mcp-socle-ecriture-catalogue-garde-d — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-507-mcp-socle-ecriture-catalogue-garde-d
 
@@ -257,6 +266,6 @@ Aucun. Suggestion S1 (relire le niveau sans cache pour envoi/suppression) laiss�
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 21 s | — | — | — | — |
-| /develop | ok | 23 min 30 s | 8 (1 min 09 s) | 5 (5 min 22 s) | — | api-mcp 8B/5T |
+| /develop | ok | 7 min 56 s | 13 (1 min 45 s) | 8 (8 min 49 s) | — | api-mcp 13B/8T |
 | /review-code | changes | 1 min 56 s | — | — | — | reprise 1 |
-| **Total cycle** | | **25 min 48 s** | **8 (1 min 09 s)** | **5 (5 min 22 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **10 min 14 s** | **13 (1 min 45 s)** | **8 (8 min 49 s)** | **0 (0.0 s)** | |
