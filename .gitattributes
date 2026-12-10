@@ -2,3 +2,8 @@
 # même temps. La fusion « union » garde les lignes des deux côtés au lieu d'un conflit
 # (Tools/lanes/lane.sh, test : Tools/lanes/test_lane.sh).
 metrics/timings.jsonl merge=union
+
+# Scripts shell toujours en LF, y compris dans une copie de travail Windows (core.autocrlf=true) :
+# une copie CRLF envoyée à une VM (ssh … 'bash -s' < script, scp, tar) y casse en erreur de syntaxe
+# (constaté le 2026-12-10 avec Tools/repos/test_pull.sh).
+*.sh text eol=lf

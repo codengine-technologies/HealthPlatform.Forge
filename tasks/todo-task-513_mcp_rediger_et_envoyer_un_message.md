@@ -1,0 +1,128 @@
+# todo-task-513 — Serveur MCP messagerie : rédiger et envoyer un message
+
+**Repos**: api-mcp
+**Dependencies**: done-task-507
+**Epic**: E026
+**Single frontend**: true
+
+> **Origine.** Demande humaine du 2026-12-10 (« envoyer un email »). Analyse
+> `Docs/analyse-mcp-messagerie-ecriture-2026-12.md`, §§ 3.2 (confirmation), 4, 7 (C5) et 9 (A5 à A8). Besoin B3.
+>
+> **Vague 2** : démarre quand task-507 est **mergée**. Fichiers propres (C7) : `Tools/DraftTools.cs`,
+> `Tools/Views/DraftViews.cs`, `Integration/DraftToolsTests.cs`, `Infrastructure/Stubs.Drafts.cs`. task-514
+> (répondre, transférer) crée aussi des brouillons, mais par ses propres outils et ses propres fichiers.
+
+## Objectif
+
+Le médecin dicte « écris au Dr X que… » : l'assistant prépare un **brouillon**, visible et modifiable dans
+l'application, le lui montre, et ne l'envoie qu'avec son accord. L'envoi ne part que si les destinataires et
+l'objet confirmés sont exactement ceux du brouillon.
+
+## Décisions prises par défaut (analyse § 9, à confirmer avant `/start`)
+
+- **A5** : tout envoi passe par un brouillon, avec l'écho des destinataires et de l'objet.
+- **A6** : aucun envoi à une adresse de patient (Mon Espace Santé).
+- **A7** : aucune pièce jointe fournie par l'assistant.
+- **A8** : pas d'accusé de lecture par défaut.
+
+## Règles métier
+
+1. **`create_draft(mailbox, to[], cc[]?, subject, body, requestReadReceipt = false)`** écrit un brouillon de la boîte
+   (`POST api/v1/mail/drafts`).
+   - `body` est du texte. L'outil en fait le HTML échappé (retours à la ligne).
+   - La signature par défaut de la personne est ajoutée quand elle existe : le modèle n'en écrit pas.
+   - 20 destinataires au plus, 200 caractères d'objet, 20 000 caractères de texte. Les adresses sont validées.
+   - Rend `draftId`, le récapitulatif (destinataires, objet, début du texte) et `undo` (`delete_draft`).
+2. **`update_draft(mailbox, draftId, …)`** remplace les seuls champs donnés. **`get_draft`** et **`list_drafts`**
+   rendent les brouillons de la boîte (lecture). **`delete_draft`** supprime un brouillon.
+3. **`send_draft(mailbox, draftId, expectedRecipients[], expectedSubject)`** envoie
+   (`POST api/v1/mail/drafts/{id}/send`) **seulement si** l'ensemble des destinataires (à, cc, cci), sans tenir
+   compte de la casse, et l'objet, aux espaces de début et de fin près, sont **exactement** ceux du brouillon
+   enregistré. Sinon `confirmation_mismatch`, et rien ne part. La description dit que ces deux valeurs doivent être
+   celles que le médecin a vues et approuvées.
+4. **Pas d'envoi à un patient** : un brouillon qui vise une adresse patient MSSanté (Mon Espace Santé) est refusé à
+   `create_draft`, à `update_draft` et à `send_draft`, avec un message qui renvoie à l'application.
+5. **Issues de l'envoi** (C5), chacune avec sa phrase :
+   - 200 → envoyé ;
+   - 202 → `awaiting_validation` (« à valider dans l'application avec votre carte ») ;
+   - 409 opposition → `patient_opposition` ; 409 verrou → `draft_locked` ;
+   - 502 → `send_failed` (brouillon conservé) ;
+   - 503 → `send_uncertain`, avec **« ne pas renvoyer, vérifier Envoyés »** (task-473) ;
+   - 404 → brouillon introuvable ou expiré, à recréer.
+6. **Annotations** :
+   - `send_draft` : `Destructive`, `OpenWorld`, non `Idempotent` ;
+   - `create_draft` : non `ReadOnly`, non `Destructive` ;
+   - `update_draft` : non `ReadOnly`, `Idempotent` ;
+   - `delete_draft` : `Destructive`, `Idempotent` ;
+   - `get_draft`, `list_drafts` : `ReadOnly`.
+
+   Les outils d'écriture exigent le niveau « lecture et écriture » (garde de task-507).
+7. **Aucun contenu dans les journaux d'api-mcp** : ni destinataires, ni objet, ni texte ; seulement l'identifiant du
+   brouillon et l'issue.
+
+## Definition of Done
+
+- [ ] Build et tests d'api-mcp verts
+- [ ] Test d'intégration de bout en bout de `create_draft` : le corps envoyé à api-mail simulé porte les
+      destinataires, l'objet, le texte et le HTML échappé (un `<script>` du texte arrive échappé) ; `draftId` et
+      `undo` sont lus dans la sortie. Vu rouge (règle 1b) *(règle 1)*
+- [ ] Test d'intégration de `send_draft` :
+  - écho exact → `POST …/drafts/{id}/send` appelé, « envoyé » rendu ;
+  - un destinataire de plus, en moins, ou un objet différent → `confirmation_mismatch`, et **aucun** appel d'envoi
+    dans les journaux du WireMock.
+
+  Vu rouge *(règle 3)*
+- [ ] Test d'intégration : une adresse patient MSSanté est refusée à la création et à l'envoi, sans appel d'envoi.
+      Vu rouge *(règle 4)*
+- [ ] Test d'intégration, une issue par cas : 202, 409 opposition, 409 verrou, 502, 503 (le message contient « ne
+      pas renvoyer »), 404 — chacun lu avec son `code` *(règle 5)*
+- [ ] Test d'intégration : en niveau `read`, `create_draft` et `send_draft` sont refusés (`write_not_granted`) et
+      `list_drafts` répond *(règle 6)*
+- [ ] Tests unitaires : validation des adresses, plafonds, conversion texte → HTML échappé, comparaison de l'écho
+      (casse, ordre, espaces)
+- [ ] Les journaux ajoutés ne contiennent ni adresse, ni objet, ni texte (test sur le journal capturé) *(règle 7)*
+- [ ] README d'api-mcp : les six outils marqués « livré », avec la règle de l'écho
+
+## Manual Test Plan
+
+Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écriture », client connecté avec `mail.write`,
+boîte de test du bac à sable, et une adresse de test comme destinataire (jamais un vrai confrère).
+
+1. « Écris à {adresse de test} : objet "Essai assistant", texte "Bonjour, ceci est un essai." » : l'assistant crée
+   le brouillon et le montre. Dans l'application, le brouillon apparaît dans « Brouillons ».
+2. Modifier le texte dans l'assistant : le brouillon de l'application suit.
+3. « Envoie-le » : le client demande votre accord en affichant les destinataires et l'objet. Accepter : le message
+   part, il apparaît dans « Envoyés », et le journal de la boîte porte l'envoi à votre nom, via l'assistant IA.
+4. Demander l'envoi d'un brouillon en annonçant un autre objet : refus, rien ne part.
+5. Repasser le réglage sur « Lecture seule » : la demande d'envoi est refusée, avec un message qui renvoie aux
+   Paramètres.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : médecine de ville — envoi MSSanté entre professionnels
+- **Vague Ségur** : hors Ségur — canal d'accès, la fonction d'envoi référencée est celle d'api-mail, inchangée
+- **Exigences DSR honorées** : non applicable — l'envoi MSSanté reste celui d'api-mail (en-têtes, certificat,
+  passerelle inchangés)
+- **INS** : non applicable — l'envoi au patient est exclu (A6) ; aucun INS dans l'objet
+- **Authentification PS** : PSC / e-CPS. L'envoi garde l'exigence d'api-mail : sans session de carte valide, le
+  message attend la validation dans l'application (202)
+- **Habilitations** : niveau « lecture et écriture » de la personne sur la boîte, scope `mail.write`, règle 14
+  (l'envoi pour le compte d'une boîte par un délégataire est présenté comme tel, task-496)
+- **Interop CI-SIS** : MSSanté — transport inchangé, aucune pièce jointe créée (A7)
+- **Tracé PGSSI-S** : `DraftSave`, `DraftSend`, `DraftDelete`, puis `MailSend`, au nom de la personne réelle, avec le
+  marqueur « via l'assistant IA » (task-508) ; `HealthDataAccess` 3 653 jours
+- **Consentement patient** : non applicable — aucun envoi au patient
+- **Référentiels métier** : aucun
+- **Hébergement HDS** : api-mcp dans l'environnement HDS ; le texte rédigé par l'assistant transite par l'éditeur du
+  client IA (arbitrage DPO / RSSI de l'EPIC)
+- **AIPD / impact RGPD** : à mettre à jour avec task-508 (action d'envoi par l'assistant)
+
+## Notes techniques (orientations pour /develop, non contractuelles)
+
+- `DraftId` est généré par le client (GUID) : `create_draft` le crée.
+- Brouillons en Redis, rangés par boîte, durée de vie glissante (`DraftCacheRepository`) : le 404 d'un brouillon
+  expiré est un cas réel.
+- Adresse patient : reprendre la règle qu'applique api-mail pour reconnaître une adresse de patient (opposition,
+  `IsFromPatient`). Ne pas inventer un domaine.
+- Signature : `GET api/v1/Signature/default`. Si la route manque à la liste blanche de task-507, l'ajouter : c'est
+  le seul ajout toléré dans `ApiMailRoutes.cs`.
