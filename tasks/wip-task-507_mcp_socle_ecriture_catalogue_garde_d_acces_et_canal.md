@@ -2,6 +2,7 @@
 
 **Repos**: api-mcp
 **Couloir**: forge-1
+**Reprises**: 1
 **Dependencies**: aucune
 **Epic**: E026
 **Single frontend**: true
@@ -231,6 +232,21 @@ Sortie **0**, aucun impact pour api-mcp, client-mobile, client-angular (avertiss
 - Un test sans lien (`MessageTextTests.Of_AnInputCutRightAfterATagOpening_LeavesNoBracket`, borné par un délai) a échoué une fois pendant qu'une mutation tournait encore en arrière-plan, puis est repassé vert seul et sur la suite complète (362 / 362). Probablement une contention CPU ; à surveiller s'il revient.
 - Vert marqué : `green.py mark --task task-507 --repo api-mcp` sur `1f21288c`.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+Repo `api-mcp` @ `1f21288c`. Contrat : `contract_impact.py check` = 0, aucun impact (api-mcp, client-mobile, client-angular). Règle 1b : comportements du socle prouvés par `AssistantAccessTests` avec preuves rouges M1 à M8 lues au `## Develop log`. Relecteur indépendant. Serena : indisponible, repli git grep.
+
+#### À corriger par la reprise
+- **B1 (bloquant)** : une boîte absente, vide ou blanche (`mailbox:""`, `" "`, argument manquant) contourne le contrôle de niveau. `AssistantAccessFilters.MailboxOf` rend `null`, `AssistantGuard.Refusal` (branche sans boîte) laisse passer un outil d'écriture muni de `mail.write`, et l'outil reçoit la chaîne brute (`Client-Email` vide). Correctif : décider selon que l'outil porte un paramètre `mailbox` (schéma d'entrée), pas selon la valeur ; seul un outil sans paramètre `mailbox` (`list_mailboxes`) se passe de boîte ; sinon boîte absente/vide = refus (`access_not_granted`), nom d'argument insensible à la casse. Tests d'intégration : `mailbox` vide, blanc et absent, sur un niveau `read`, pour un outil d'écriture (avec `mail.write`) et pour un outil de lecture en niveau `none` ; unitaire de la décision.
+- **I1** : `list_mailboxes` échoue en entier si le niveau d'une boîte n'est pas lisible. Attraper l'échec par boîte, `assistantAccess = null`, test d'intégration d'une panne d'`assistant/access` sur une boîte (les autres boîtes restent rendues).
+- **I2** : `FailureFor` traduit en « indisponible » les 409 / 502 / 503 d'écriture, donc un `send_uncertain` invite à renvoyer (contraire à C5). Compléter le socle : le statut d'erreur d'api-mail doit pouvoir être traduit par route d'envoi (`patient_opposition`, `draft_locked`, `send_failed`, `send_uncertain`) ou rendu à l'outil, avec tests d'intégration sur la fausse route d'écriture.
+- **S3 (à faire dans la même passe)** : révoquer la session aussi quand `CheckAssistantOpenAsync` ou `RevokeAsync` est interrompu ; test du login avec api-mail injoignable (session révoquée, « indisponible »).
+- **S4 (à faire dans la même passe)** : test d'un outil sans attribut `ReadOnly` (traité comme écriture) ; test de liste blanche sur `%2F` et la casse.
+
+#### Arbitrage humain
+Aucun. Suggestion S1 (relire le niveau sans cache pour envoi/suppression) laissée à task-514/515, api-mail restant l'autorité (task-508).
+
 ## Branches
 - `api-mcp` (pushed) : feat/task-507-mcp-socle-ecriture-catalogue-garde-d — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-507-mcp-socle-ecriture-catalogue-garde-d
 
@@ -242,4 +258,5 @@ Sortie **0**, aucun impact pour api-mcp, client-mobile, client-angular (avertiss
 |---|---|---|---|---|---|---|
 | /start | ok | 21 s | — | — | — | — |
 | /develop | ok | 23 min 30 s | 8 (1 min 09 s) | 5 (5 min 22 s) | — | api-mcp 8B/5T |
-| **Total cycle** | | **23 min 52 s** | **8 (1 min 09 s)** | **5 (5 min 22 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 1 min 56 s | — | — | — | reprise 1 |
+| **Total cycle** | | **25 min 48 s** | **8 (1 min 09 s)** | **5 (5 min 22 s)** | **0 (0.0 s)** | |
