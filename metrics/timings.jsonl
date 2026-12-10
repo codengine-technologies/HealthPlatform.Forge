@@ -12615,3 +12615,7 @@
 {"ts":"2026-12-10T22:25:18+01:00","run_id":"-","type":"step_start","task":"task-509","step":"start"}
 {"ts":"2026-12-10T22:23:05+01:00","run_id":"-","type":"step_start","task":"task-507","step":"start"}
 {"ts":"2026-12-10T22:23:27+01:00","run_id":"-","type":"step","task":"task-507","step":"start","status":"ok","note":"","iterations":null,"duration_ms":21729}
+{"ts":"2026-12-10T22:24:35+01:00","run_id":"-","type":"step_start","task":"task-508","step":"start"}
+{"ts":"2026-12-10T22:24:37+01:00","run_id":"-","type":"step","task":"task-508","step":"start","status":"failed","note":"task file introuvable","iterations":null,"duration_ms":2583}
+{"ts":"2026-12-10T22:26:53+01:00","run_id":"-","type":"step_start","task":"task-508","step":"start"}
+{"ts":"2026-12-10T22:27:24+01:00","run_id":"-","type":"step","task":"task-508","step":"start","status":"ok","note":"","iterations":null,"duration_ms":31818}
