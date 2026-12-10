@@ -1,6 +1,7 @@
 # todo-task-508 — Accès par un assistant IA (MCP) : feature flag, réglage de la personne, garde d'api-mail
 
 **Repos**: api-mail, dtos-mss, client-angular
+**Couloir**: forge-2
 **Dependencies**: aucune
 **Epic**: E026
 **Single frontend**: true
@@ -171,3 +172,17 @@ journal de la boîte dit quels actes ont été faits via l'assistant.
 - client-angular : copier le groupe radio `listMarker` (`mss-settings.component.html:227-262`) et la lecture fermée
   du flag de `mail-compose.component.ts:580-588`. Le `setup()` des trois specs des Paramètres est à compléter (le
   nouveau service ou les nouvelles méthodes d'API).
+
+## Branches
+- `api-mail` (pushed) : feat/task-508-acces-mcp-feature-flag-et-reglage — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/task-508-acces-mcp-feature-flag-et-reglage
+- `dtos-mss` (pushed) : feat/task-508-acces-mcp-feature-flag-et-reglage — https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/tree/feat/task-508-acces-mcp-feature-flag-et-reglage
+- `client-angular` (pushed, TFS) : feat/task-508-acces-mcp-feature-flag-et-reglage — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-508 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 31 s | — | — | — | — |
+| **Total cycle** | | **31 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |

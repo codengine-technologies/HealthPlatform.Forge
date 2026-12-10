@@ -1,6 +1,7 @@
 # todo-task-473.md — Envoi et synchronisation : jamais deux fois, jamais perdu
 
 **Repos**: api-mail
+**Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13.
@@ -167,3 +168,15 @@ Règles :
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : oui — base de la boîte
 - **AIPD / impact RGPD** : inchangée
+
+## Branches
+- `api-mail` (pushed) : feat/task-473-envoi-et-synchronisation-jamais-deux — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/task-473-envoi-et-synchronisation-jamais-deux
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-473 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 40 s | — | — | — | — |
+| **Total cycle** | | **1 min 40 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
