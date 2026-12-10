@@ -207,6 +207,37 @@ réellement lu. C'est le cas de la clé du canal de l'assistant.
 - Green marked : api-mail `a7d302f6` (`Tools/green/green.py`)
 - Next step : /review task-506 --code
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- **approved at** : api-mail `a7d302f6`
+- Serena : utilisé par le relecteur indépendant (2 recherches, dont `find_symbol SqlCallSiteComments/Configure`), complété par `git grep`.
+- 4c, consommateurs du contrat (`contract_impact.py check`, sortie 0) :
+  - api-mcp : aucun impact ;
+  - client-mobile : aucun impact (avertissement préexistant, lecture tolérante) ;
+  - client-angular : aucun impact (avertissement préexistant, lecture tolérante).
+- 4b : aucun parcours médecin modifié, donc aucun scénario e2e attendu.
+- 4a, règle 1b, comportement → test → preuve rouge :
+
+  | Comportement | Test | Preuve rouge |
+  |---|---|---|
+  | La clé du canal posée au-dessus d'`appsettings.json` ouvre `GET /api/v1/assistant/folders/{f}/emails/{uid}/content`. Une autre clé reçoit le 403 `ASSISTANT_CHANNEL_REFUSED`. | `FolderOperationsEndToEndTests.TheChannelKeySetAboveAppSettingsJson_OpensTheAssistantRoute_AndOnlyThatKeyDoes` | `Attendu 200, reçu 403` sur le `Program.cs` d'avant (Develop log) |
+  | Ordre des sources : fichier d'environnement > `appsettings.json`, valeur vide incluse ; arguments > fichiers ; Production lit son fichier | `ProgramConfigurationPrecedenceTests` (4 tests rouges) | Develop log, tableau |
+  | Variables d'environnement > fichiers | `ProgramConfigurationPrecedenceTests.AnEnvironmentVariable_OverridesBothFiles` | Non-régression, vert avant comme après (attendu par la DoD) |
+
+- Revue indépendante (5.1 à 5.6), fichier par fichier :
+  - ✅ `src/Api/Program.cs`. Aucune autre source n'est rajoutée ailleurs (`src/`, `Sdk/`, ServiceDefaults, AppHost). L'ancien code passait aussi au-dessus des arguments : c'est corrigé.
+  - ✅ R4 et sécurité. La clé reste vide dans `appsettings.json`, et le canal reste fermé sans clé. Les valeurs des tests sont fictives.
+  - ✅ `Harness/EntryPointConfigurationProbe.cs`. L'interception `HostBuilt` est robuste, filtrée par `AsyncLocal`, et l'hôte est libéré. L'état statique touché par `Main` ne fuit pas vers les autres tests : `SqlCallSiteComments` reprend sa valeur par défaut, et `UseVector` est idempotent.
+  - ✅ `Harness/ApiContentRoot.cs`.
+  - ✅ `Harness/ProgramConfigurationPrecedenceTests.cs`.
+  - ✅ `FolderOperationsEndToEndTests.AssistantRead.cs` (règle 1b).
+- Suggestions non bloquantes, à reporter dans la PR :
+  - **S1** : les déploiements versionnés (`DevOps/Prod`, `Staging`, `Weda`) tournent en `Staging`, sans `appsettings.Staging.json`. Leur configuration ne change donc pas. L'effet R2 (Debug → Information) ne joue que pour un hôte lancé en `Production`.
+  - **S2** : le test de bout en bout passe par la pile HTTP du harnais `UseCaseHttpHost`. La configuration vient du vrai `Program.Main`, et la liaison des options recopie la ligne de `DependencyInjection.cs` au lieu d'appeler `AddApi`.
+  - **S3** : la liste des abonnements de `EntryPointConfigurationProbe` n'est pas synchronisée. Ce n'est pas un problème tant que la suite d'intégration reste sérialisée (`xunit.runner.json`).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-506 --sync` — ne pas éditer à la main)*
@@ -215,4 +246,5 @@ réellement lu. C'est le cas de la clé du canal de l'assistant.
 |---|---|---|---|---|---|---|
 | /start | ok | 18 s | — | — | — | — |
 | /develop | ok | 26 min 57 s | 5 (39 s) | 5 (19 min 06 s) | — | api-mail 5B/5T |
-| **Total cycle** | | **27 min 15 s** | **5 (39 s)** | **5 (19 min 06 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 3 min 32 s | — | — | — | — |
+| **Total cycle** | | **30 min 48 s** | **5 (39 s)** | **5 (19 min 06 s)** | **0 (0.0 s)** | |
