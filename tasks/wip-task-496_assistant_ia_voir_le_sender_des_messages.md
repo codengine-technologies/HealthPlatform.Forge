@@ -106,5 +106,8 @@ qui l'a écrit et pour quelle boîte, et peut le dire au médecin.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | / | en cours | — | — | — | — | — |
-| /start | skipped | 32 s | — | — | — | lancé par erreur (/start 496), interrompu par l'humain avant tout pré-flight ; aucune branche créée |
-| **Total cycle** | | **32 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /start | ok | 19 s | — | — | — | — |
+| **Total cycle** | | **19 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Branches
+- `api-mcp` (pushed) : feat/task-496-assistant-ia-voir-le-sender-des-messages — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-496-assistant-ia-voir-le-sender-des-messages
