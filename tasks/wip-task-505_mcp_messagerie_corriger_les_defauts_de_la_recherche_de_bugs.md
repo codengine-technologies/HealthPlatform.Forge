@@ -164,3 +164,99 @@ CIBA `https://localhost:7129/v1`, api-mail par son AppHost). Il faut aussi un RP
 ## Branches
 - `api-mcp` (pushed) : fix/task-505-mcp-messagerie-corriger-les-defauts-de — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/fix/task-505-mcp-messagerie-corriger-les-defauts-de
 - Pré-flight : les 6 dépôts automatisés sur `develop` ; `host` (Host/Modules) et `interop` sans `.git` à leur racine (préfixe non vide), notés, non bloquants.
+
+## Develop log
+
+**Commits api-mcp** (`fix/task-505-…`, depuis `origin/develop` 26ff7d0) :
+
+- `29543d5` fix(deps) — épingle `Microsoft.Bcl.Cryptography` 10.0.16 ;
+- `ff013a4` fix(mcp) — les douze constats ;
+- `599c86f` refactor(mcp) — passe qualité `/simplify`.
+
+**Préalable hors périmètre, bloquant** : l'avis GHSA-jhxf-6qff-p2jg, publié le 2026-12-10, rend
+`Microsoft.Bcl.Cryptography` 10.0.2 vulnérable (NU1903). Cette version arrive en transitif par OpenIddict et
+IdentityModel. Avec `TreatWarningsAsErrors`, le build d'api-mcp était **rouge sur `develop` même**, avant toute
+modification. Correctif : épingle 10.0.16 dans un commit séparé. **À vérifier par l'humain** : les autres dépôts
+.NET qui tirent ce paquet (api-mail, client-blazor…) rougiront de la même façon à leur prochaine restauration.
+
+**Implémentation, règle par règle** :
+
+| Règle | Correctif |
+|---|---|
+| 1 | `Mcp:ForwardedHeaders` (`KnownProxies`, `KnownNetworks`). `UseForwardedHeaders` n'est branché que si un répartiteur est déclaré : le middleware croit tout le monde quand ses listes sont vides. `ForwardLimit` est nul ; une valeur illisible arrête le démarrage. |
+| 2 | `Rpps.IsValid` : `^[0-9]{11}\z` (chiffres ASCII, pas de saut de ligne final). |
+| 3 | Page d'attente : échéance calculée sur `PendingLifetime`. Une erreur réseau ou une réponse non JSON est retentée ; à l'échéance, le message d'expiration s'affiche. |
+| 4 | Retour après connexion rebâti en `GET` depuis tous les paramètres de la demande (`ReturnUrl(OpenIddictRequest)`). La demande arrivée en `POST` est donc reprise avec son formulaire. |
+| 5 | `Mcp:AllowInsecureHttp` refusé hors `Development` et `Testing`. |
+| 6 | `PscProxyClient` : un corps illisible est journalisé (`answered an unreadable body`) puis rendu `Unavailable`. Endpoint de jeton : toute autre erreur inattendue du contrôle de session rend `temporarily_unavailable`, jamais 500. |
+| 7 | Les 64 sémaphores en mémoire sont remplacés par un verrou consultatif PostgreSQL par session (`pg_advisory_xact_lock`, clé 64 bits), dans une transaction. Sous le verrou, la session est relue : si une autre requête l'a déjà rafraîchie, elle est reprise sans rappeler le proxy. L'endpoint de jeton rappelle toujours le proxy (`seen: null`). |
+| 8 | Scopes accordés = scopes demandés ∩ `GrantedScopes` (`McpClaims.Grantable`). Pas de `refresh_token` sans `offline_access`. |
+| 9 | `search_messages` relit les en-têtes dossier par dossier, puis les rend dans l'ordre des hits d'api-mail (`InHitOrder`). |
+| 10 | `DoctorGrantPurge` (`BackgroundService`, `Mcp:PurgeIntervalMinutes`, une instance à la fois via `pg_try_advisory_xact_lock`) : connexion jamais autorisée révoquée à 10 min ; session autorisée révoquée quand plus aucun jeton de rafraîchissement ne peut s'en servir (8 h + 15 min + 5 min) ; jetons chiffrés effacés à toute révocation ; ligne supprimée 30 jours après (décision humaine du 2026-12-10) ; `PruneAsync` des jetons et autorisations OpenIddict. Nouvelle colonne `AuthorizedAt`, posée à l'autorisation. Durée du code d'autorisation fixée à 5 min. |
+| 11 | Démarrage : migrations **et** alignement des clients sous un verrou consultatif de session (`HoldAsync`). |
+
+**Migration `20261210135438_GrantRetention` — audit règle 7c** :
+
+- Relue : `AddColumn AuthorizedAt` (nullable), `CreateIndex IX_doctor_grants_RevokedAt`, et le `Down` symétrique. Aucune
+  opération fantôme ; `.Designer.cs` et snapshot présents.
+- Ajout à la main d'une reprise : `UPDATE doctor_grants SET "AuthorizedAt" = "CreatedAt" WHERE "AuthorizedAt" IS NULL`.
+  Sans elle, la première purge révoquerait toutes les sessions existantes comme « jamais autorisées ».
+- `dotnet ef migrations has-pending-model-changes` : « No changes have been made to the model since the last migration ».
+- Point 5 : la purge supprime des lignes de session (jetons techniques, aucune donnée que voit le médecin). La
+  suppression à 30 jours est la décision humaine du 2026-12-10 (« Supprimer après 30 jours »).
+
+**Preuves rouges (règle 1b)** — tests écrits d'abord, puis joués sur le code d'avant le correctif : 17 rouges, tous
+pour la bonne raison.
+
+| Règle | Test | Rouge constaté |
+|---|---|---|
+| 1 | `LoginStart_BehindADeclaredProxy_…` | 429 pour le second médecin : toutes les requêtes comptées sous l'adresse du répartiteur |
+| 2 | `LoginStart_ANonAsciiRpps_…` + `RppsTests` | page d'attente au lieu du message de format ; `IsValid` vrai sur les chiffres pleine chasse, arabes et `\n` final |
+| 3 | `WaitingPageScriptTests` (×2) | une seule interrogation dans les deux scénarios : la boucle s'arrêtait à la première erreur |
+| 4 | `AuthorizePost_ResumesAfterLogin_…` | retour `/connect/authorize` sans aucun paramètre |
+| 5 | `InsecureHttpGuardTests` | `Staging`, `Recette` : le refus n'était pas celui d'`AllowInsecureHttp` |
+| 6 | `Refresh_WhenTheProxyAnswersAnUnreadableBody_…` | `JsonException` propagée, soit un 500 |
+| 7 | `ConcurrentToolCalls_OnTwoInstances_…` | 2 appels `/auth/refresh` au lieu d'un |
+| 8 | `RedeemCode_IssuesARefreshToken_…` | `refresh_token` émis avec le seul scope `mail.read` |
+| 9 | `SearchMessages_KeepsApiMailRelevanceOrder_…` | ordre INBOX 1, INBOX 3, Sent 2 |
+| 11 | `ConcurrentStartup_OnAnEmptyDatabase_…` | 3 hôtes sur 4 en échec, 23505 sur `IX_OpenIddictApplications_ClientId` |
+
+Code nouveau, prouvé par **mutation** (défaut réinjecté, test vu rouge, code restauré, recompilé) : 12 sur 12 rouges.
+
+| Mutation | Test rouge |
+|---|---|
+| M1 purge sans les connexions abandonnées | `Purge_RevokesAConnectionNeverAuthorized_…` |
+| M2 révocation sans effacement des jetons | les deux tests de révocation de `GrantPurgeTests` |
+| M3 rétention sans la durée du jeton de rafraîchissement | `Purge_RevokesAnAuthorizedSession_…` (révoquée à 8 h) |
+| M4 autorisation non marquée | `Purge_RevokesAnAuthorizedSession_…` |
+| M5 aucune suppression à 30 jours | `Purge_DeletesSessionsRevokedForMoreThanThirtyDays` |
+| M6 purge sans respect du verrou | `Purge_WhileAnotherInstancePurges_DoesNothing` |
+| M7 jetons OpenIddict non purgés | `Purge_RevokesAnAuthorizedSession_…` (code racheté resté en base) |
+| M8 démarrage sans verrou | `ConcurrentStartup_…` (3 sur 4 en échec) |
+| M9 pas de repli sur erreur inattendue (endpoint de jeton) | `Refresh_WhenTheStoredSessionCannotBeRead_…` (`CryptographicException`) |
+| M10 JSON illisible non rattrapé à la source | `Refresh_WhenTheProxyAnswersAnUnreadableBody_…` (journal absent) |
+| M11 session déjà rafraîchie non reprise | `ConcurrentToolCalls_OnTwoInstances_…` |
+| M12 verrou de session sans effet | `ConcurrentToolCalls_OnTwoInstances_…` |
+
+**Constat en cours de route (règle 11)** : la seconde migration a révélé une course de plus. Deux hôtes appliquaient
+la même migration (`42701 column "AuthorizedAt" already exists`). Le verrou de démarrage couvre donc les migrations,
+et pas seulement l'alignement des clients (M8).
+
+**Tests** : `dotnet test HealthPlatform.Api.Mcp.sln` : 267 réussis, 0 échec, sur le code poussé (`599c86f`), vert marqué.
+
+**Contrats** : `contract_impact.py check` : api-mcp, client-mobile et client-angular sans impact.
+
+**Données de santé** : aucune. La purge journalise l'identifiant de session ; le proxy, la route.
+Aucun RPPS en clair, aucun jeton.
+
+**Serena** : non utilisé (api-mcp hors périmètre de Serena), recherches par `git grep`.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-505 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 21 s | — | — | — | — |
+| /develop | ok | 29 min 47 s | 4 (17 s) | 6 (2 min 15 s) | — | api-mcp 4B/6T |
+| **Total cycle** | | **30 min 08 s** | **4 (17 s)** | **6 (2 min 15 s)** | **0 (0.0 s)** | |
