@@ -160,3 +160,7 @@ CIBA `https://localhost:7129/v1`, api-mail par son AppHost). Il faut aussi un RP
   bien son propre verrou.
 - Hors périmètre : fermer la session du proxy à la révocation (route de déconnexion de psc-auth-proxy). À proposer en
   task séparée si l'humain le souhaite.
+
+## Branches
+- `api-mcp` (pushed) : fix/task-505-mcp-messagerie-corriger-les-defauts-de — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/fix/task-505-mcp-messagerie-corriger-les-defauts-de
+- Pré-flight : les 6 dépôts automatisés sur `develop` ; `host` (Host/Modules) et `interop` sans `.git` à leur racine (préfixe non vide), notés, non bloquants.
