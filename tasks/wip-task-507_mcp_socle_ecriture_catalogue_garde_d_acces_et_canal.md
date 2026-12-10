@@ -286,6 +286,15 @@ Suggestion (non bloquante) : `AssistantAccessTests`, cas `misCasedOnly` : n'affi
 #### Arbitrage humain
 Aucun.
 
+## E2E log
+
+| Voie | Déclencheur | Résultat |
+|---|---|---|
+| mobile | `api-mail`, `client-mobile` ou `dtos-mss` touché | non touché (task sur `api-mcp` seul) |
+| Angular | `api-mail`, `client-angular` ou `dtos-mss` touché | non touché |
+
+**E2E : skipped — aucune voie touchée** (`api-mcp` seul ; `api-mcp` n'a pas de voie e2e, la règle 1b passe par ses tests d'intégration). Aucun écran ni parcours de médecin créé ou modifié : pas de scénario au catalogue.
+
 ## Branches
 - `api-mcp` (pushed) : feat/task-507-mcp-socle-ecriture-catalogue-garde-d — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-507-mcp-socle-ecriture-catalogue-garde-d
 
@@ -298,4 +307,5 @@ Aucun.
 | /start | ok | 21 s | — | — | — | — |
 | /develop | ok | 2 min 16 s | 15 (2 min 01 s) | 9 (10 min 00 s) | — | api-mcp 15B/9T |
 | /review-code | ok | 1 min 13 s | — | — | — | — |
+| /e2e | skipped | 0.2 s | — | — | — | aucune voie touchée (api-mcp seul) |
 | **Total cycle** | | **3 min 51 s** | **15 (2 min 01 s)** | **9 (10 min 00 s)** | **0 (0.0 s)** | |
