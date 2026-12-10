@@ -1,6 +1,7 @@
 # todo-task-473.md — Envoi et synchronisation : jamais deux fois, jamais perdu
 
 **Repos**: api-mail
+**Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13.
