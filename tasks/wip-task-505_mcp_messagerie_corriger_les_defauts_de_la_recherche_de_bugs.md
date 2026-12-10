@@ -1,6 +1,7 @@
 # todo-task-505 — Serveur MCP messagerie : corriger les défauts de la recherche de bugs
 
 **Repos**: api-mcp
+**Reprises**: 1
 **Dependencies**: aucune
 **Epic**: E026
 **Single frontend**: true
@@ -251,6 +252,78 @@ Aucun RPPS en clair, aucun jeton.
 
 **Serena** : non utilisé (api-mcp hors périmètre de Serena), recherches par `git grep`.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur indépendant (sous-agent, code et spécification seuls). Diff `origin/develop...599c86f` (37 fichiers).
+Serena : non utilisé (api-mcp hors périmètre), git grep.
+
+**Contrats (4c)** :
+- api-mcp : aucun impact ;
+- client-mobile : aucun impact ;
+- client-angular : aucun impact.
+
+**E2E (4b)** : aucune voie touchée (api-mcp seul), aucun parcours médecin modifié.
+
+**Règle 1b (4a)** — comportement → test d'intégration → preuve rouge :
+
+| Règle | Test d'intégration | Preuve rouge |
+|---|---|---|
+| 1 | `LoginStart_BehindADeclaredProxy_…` | code d'avant |
+| 2 | `LoginStart_ANonAsciiRpps_…` | code d'avant |
+| 3 | `WaitingPageScriptTests` (script réel de la page) | code d'avant |
+| 4 | `AuthorizePost_ResumesAfterLogin_…` | code d'avant |
+| 5 | `InsecureHttpGuardTests` (assemblage réel) | code d'avant |
+| 6 | `Refresh_WhenTheProxyAnswersAnUnreadableBody_…`, `Refresh_WhenTheStoredSessionCannotBeRead_…` | code d'avant ; M9, M10. **Cas « base indisponible » non prouvé : B2** |
+| 7 | `ConcurrentToolCalls_OnTwoInstances_…` | code d'avant ; M11, M12 |
+| 8 | `RedeemCode_IssuesARefreshToken_…` | code d'avant |
+| 9 | `SearchMessages_KeepsApiMailRelevanceOrder_…` | code d'avant |
+| 10 | `GrantPurgeTests` (4 tests) | M1 à M7 |
+| 11 | `ConcurrentStartup_OnAnEmptyDatabase_…` | code d'avant ; M8 |
+
+#### À corriger par la reprise
+
+- **B1 — un démarrage sur une base inexistante plante** (`StartupInitializer`). `HoldAsync` ouvre la connexion avant
+  `MigrateAsync`, qui créait jusqu'ici la base absente. Sur un nouveau poste ou un nouvel environnement, `3D000` et
+  l'hôte ne démarre pas.
+  - Correctif : créer la base absente avant de prendre le verrou, en tolérant `42P04` (une autre instance l'a créée).
+  - Test : démarrage concurrent sur un nom de base inexistant, vu rouge.
+- **B2 — règle 6, base indisponible → 500 possible** (`/connect/token`). Le repli ne couvre que la vérification de la
+  session. OpenIddict lit et écrit la base avant et après le handler, et le pipeline n'a pas de gestionnaire
+  d'exception.
+  - Correctif : barrière sur l'endpoint de jeton, où une `DbException` ou un `TimeoutException` donne
+    `temporarily_unavailable`, jamais 500.
+  - Test : coupure réelle de la base (intercepteur de commande qui lève une `NpgsqlException` sur un hôte dédié),
+    sur un rafraîchissement et sur un échange de code, vu rouge.
+- **B3 — régression du jeton de rafraîchissement** (`ProtectedResourceMetadata.ScopesSupported`). Les métadonnées de la
+  ressource n'annoncent que `mail.read` ; un client MCP conforme demande donc `mail.read` seul, et ne reçoit plus de
+  jeton de rafraîchissement (règle 8). Le médecin revalide sa carte e-CPS toutes les 15 min. Avant la branche,
+  `offline_access` était toujours accordé. Le pilote de test, qui force `offline_access`, le masque.
+  - Correctif : annoncer `offline_access` dans `scopes_supported`.
+  - Test d'intégration : choisir le scope depuis `/.well-known/oauth-protected-resource`, puis obtenir un jeton de
+    rafraîchissement. Vu rouge.
+- **S2 — les lignes révoquées avant la migration gardent leurs jetons chiffrés** jusqu'à 30 jours (règle 10 : effacés à
+  la révocation). Correctif : la migration de reprise vide aussi les jetons des lignes déjà révoquées.
+- **S4 — une purge dont l'élagage OpenIddict échoue annule aussi ses révocations.** Correctif : valider révocations et
+  suppressions avant l'élagage.
+
+#### Arbitrage humain
+
+- **Le scope `mail.read` n'est pas exigé sur `/mcp`.** Depuis la règle 8, un jeton demandé sans scope, ou avec le
+  seul `offline_access`, ne porte pas `mail.read` mais lit quand même la messagerie : le scope ne restreint rien.
+  - Recommandation de la forge : exiger `mail.read` sur `/mcp`, avec un 403 `insufficient_scope`.
+  - Risque : un client qui ne demande aucun scope ne lirait plus rien. À trancher au merge.
+
+#### Suggestions (non bloquantes)
+
+- **S1 — un rafraîchissement lent tient une connexion du pool** : appel au proxy, jusqu'à 30 s, dans la transaction
+  du verrou. Sous un proxy dégradé et à forte charge, environ 100 rafraîchissements simultanés épuiseraient le pool
+  Npgsql par défaut. Avant la branche, aucune connexion n'était tenue pendant l'appel réseau. À mesurer au banc ;
+  alternative : un bail en colonne.
+- **S3 — une session sans `offline_access` garde ses jetons 8 h 20** alors qu'elle devient inutilisable en environ
+  20 min. Il faudrait enregistrer à l'autorisation si `offline_access` a été accordé.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-505 --sync` — ne pas éditer à la main)*
@@ -259,4 +332,5 @@ Aucun RPPS en clair, aucun jeton.
 |---|---|---|---|---|---|---|
 | /start | ok | 21 s | — | — | — | — |
 | /develop | ok | 29 min 47 s | 4 (17 s) | 6 (2 min 15 s) | — | api-mcp 4B/6T |
-| **Total cycle** | | **30 min 08 s** | **4 (17 s)** | **6 (2 min 15 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 8 min 40 s | — | — | — | reprise 1 |
+| **Total cycle** | | **38 min 49 s** | **4 (17 s)** | **6 (2 min 15 s)** | **0 (0.0 s)** | |
