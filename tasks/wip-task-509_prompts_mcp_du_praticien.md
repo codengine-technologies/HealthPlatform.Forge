@@ -136,6 +136,7 @@ Prérequis : la pile locale de task-478, et un client MCP qui affiche les prompt
 | /start | ok | 28 s | — | — | — | — |
 | /develop | ok | — | 7 (1 min 13 s) | 4 (4 min 15 s) | — | api-mcp 7B/4T, no start marker |
 | /review-code | ok | 1 min 23 s | — | — | — | — |
+| /e2e | skipped | 0.2 s | — | — | — | aucune voie touchée (api-mcp seul) |
 | **Total cycle** | | **1 min 51 s** | **7 (1 min 13 s)** | **4 (4 min 15 s)** | **0 (0.0 s)** | |
 
 ## Develop log
@@ -182,3 +183,7 @@ approved at : api-mcp `cca94386321531e1fbcee4a3c396139c3920b205`
 Aucun.
 #### Arbitrage humain
 Aucun.
+
+## E2E log
+
+**E2E : skipped** — aucune voie touchée (la task ne touche que `api-mcp` ; ni `api-mail`, ni `client-mobile`, ni `client-angular`, ni `dtos-mss`). Aucun parcours médecin créé ou modifié.
