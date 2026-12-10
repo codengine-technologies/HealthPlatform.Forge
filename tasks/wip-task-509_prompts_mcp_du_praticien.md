@@ -1,6 +1,7 @@
 # todo-task-509 — Serveur MCP messagerie : les prompts du praticien
 
 **Repos**: api-mcp
+**Couloir**: forge-3
 **Dependencies**: aucune
 **Epic**: E026
 **Single frontend**: true
