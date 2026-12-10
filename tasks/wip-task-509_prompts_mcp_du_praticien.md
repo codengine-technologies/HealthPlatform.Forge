@@ -1,6 +1,7 @@
 # todo-task-509 — Serveur MCP messagerie : les prompts du praticien
 
 **Repos**: api-mcp
+**Couloir**: forge-3
 **Dependencies**: aucune
 **Epic**: E026
 **Single frontend**: true
@@ -122,3 +123,6 @@ Prérequis : la pile locale de task-478, et un client MCP qui affiche les prompt
   task-507.
 - `ServiceRegistration.cs` : ajouter `.WithPromptsFromAssembly()` sur sa propre ligne. task-507 passe en parallèle
   `WithTools<MailTools>()` à `WithToolsFromAssembly()` : le conflit éventuel tient sur ces deux lignes.
+
+## Branches
+- `api-mcp` (pushed) : feat/task-509-prompts-mcp-du-praticien

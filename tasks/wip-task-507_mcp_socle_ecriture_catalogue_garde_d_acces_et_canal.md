@@ -1,6 +1,7 @@
 # todo-task-507 — Serveur MCP messagerie : socle de l'écriture (catalogue, garde d'accès, canal)
 
 **Repos**: api-mcp
+**Couloir**: forge-1
 **Dependencies**: aucune
 **Epic**: E026
 **Single frontend**: true
@@ -182,3 +183,15 @@ sa branche** dans api-mail (garde, flag, réglage), et un RPPS de test e-CPS.
 - Le mode sans état est conservé. Pas d'élicitation (analyse § 3.2).
 - `ServiceRegistration.cs` : task-509 y ajoutera `WithPromptsFromAssembly()`. Laisser l'appel `AddMcpServer`
   chaîné sur plusieurs lignes, une méthode par ligne, pour que ce conflit reste d'une ligne.
+
+## Branches
+- `api-mcp` (pushed) : feat/task-507-mcp-socle-ecriture-catalogue-garde-d — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-507-mcp-socle-ecriture-catalogue-garde-d
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-507 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 21 s | — | — | — | — |
+| **Total cycle** | | **21 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
