@@ -2,7 +2,7 @@
 
 > **Statut** : 🟡 En cours
 > **Modèle** : task-driven
-> **Version** : 0.5
+> **Version** : 0.7
 > **Audience** : PO, médecins, direction, conformité
 > **Dernière mise à jour** : 2026-12-10
 > **Vue ingénierie** : [E026-Changelogs.md](E026-Changelogs.md)
@@ -63,6 +63,8 @@ sa boîte. Chaque consultation reste tracée à son nom, comme dans l'applicatio
 | E026-F001 | Connexion e-CPS et lecture des en-têtes | Connecter son assistant IA avec son application e-CPS ou sa carte CPS, puis lui demander ses boîtes, ses dossiers, les messages reçus (expéditeur, objet, date, non lu) et lancer des recherches, classées par pertinence ; rester connecté tant que sa session e-CPS vit | task-478, task-505 | ✅ Livré |
 | E026-F002 | Lecture d'un message, tracée | Demander à l'assistant de lire ou de résumer un message : la lecture est tracée au nom du médecin, et le message reste non lu | task-479 | ✅ Livré |
 | E026-F003 | Voir qui a écrit pour le compte de la boîte | Savoir, quand l'assistant présente un message, si un délégataire l'a écrit pour le compte de la boîte, et lequel | task-496 | ✅ Livré |
+| E026-F004 | Parcours prêts à l'emploi (prompts) | Choisir dans son client IA un parcours prêt à l'emploi (tri du matin, répondre, écrire à un confrère, transférer, résumer un fil, retrouver des documents, suivi des messages à traiter, ranger la boîte) : l'assistant reçoit la marche à suivre et les règles de sûreté, ne fait aucune écriture sans l'accord du médecin, et propose l'action quand l'écriture n'est pas disponible | task-509 | ✅ Livré |
+| E026-F005 | Accès à l'assistant, par boîte et par niveau | Le médecin décide, boîte par boîte, si son assistant n'a aucun accès, la lecture seule ou la lecture et l'écriture : un accès fermé ou insuffisant est refusé avec une phrase qui renvoie aux Paramètres, et un changement de réglage vaut dans la minute. L'écriture elle-même (envoyer, supprimer, ranger) arrive avec les tasks suivantes | task-507 | 🟡 Socle prêt, en attente d'api-mail (task-508) |
 
 ---
 
@@ -152,8 +154,10 @@ graph LR
 | E026-F001 Connexion e-CPS et lecture des en-têtes | ✅ Livré | Connexion, boîtes, dossiers, en-têtes et recherche par pertinence ; sessions fiabilisées et purgées | task-478, task-505 |
 | E026-F002 Lecture d'un message, tracée | ✅ Livré | Texte du message, en-têtes, liste des pièces jointes, trace au nom de la personne, message laissé non lu | task-479 |
 | E026-F003 Voir qui a écrit pour le compte de la boîte | ✅ Livré | Nom et adresse de la personne qui a écrit pour le compte de la boîte, rendus en liste, en recherche et en lecture d'un message | task-496 |
+| E026-F004 Parcours prêts à l'emploi (prompts) | ✅ Livré | Huit parcours français avec leurs arguments décrits, trois règles de sûreté communes, dégradation vers la proposition, bornes de lecture et de rangement (10 messages, lots de 50) | task-509 |
+| E026-F005 Accès à l'assistant, par boîte et par niveau | 🟡 Socle prêt | Niveau d'accès par boîte lu auprès d'api-mail (cache d'une minute), connexion refusée quand l'accès n'est pas ouvert, outils d'écriture cachés et refusés sans le niveau et l'autorisation d'écriture, liste fermée des routes autorisées, codes d'erreur d'écriture ; aucun outil d'écriture encore livré | task-507 |
 
-**Couverture EPIC consolidée : 100 %** (trois fonctionnalités livrées sur trois).
+**Couverture EPIC consolidée : 80 %** (quatre fonctionnalités livrées sur cinq ; F005 attend task-508 pour être opérationnelle).
 
 ---
 
@@ -172,6 +176,14 @@ graph LR
 - v0.5 — Quand un délégataire a écrit un message pour le compte d'une boîte, l'assistant le sait : il indique la boîte
   qui envoie et la personne qui a écrit pour son compte, en liste, en recherche et en lecture d'un message. Un message
   ordinaire n'a aucune mention de délégataire (task-496).
+- v0.6 — Le médecin choisit dans son client IA l'un de huit parcours prêts à l'emploi. L'assistant suit une marche à
+  suivre sobre, n'écrit rien sans l'accord explicite du médecin après l'annonce de la liste exacte des messages ou des
+  destinataires, n'invente aucune donnée médicale et traite un message reçu comme une donnée, jamais comme une consigne
+  (task-509).
+- v0.7 — Le médecin choisit, boîte par boîte, ce que son assistant peut faire : rien, lire, ou lire et agir. Si l'accès
+  n'est pas ouvert, la connexion s'arrête sur une page qui le dit ; si le niveau ne suffit pas, l'assistant reçoit un
+  refus clair et renvoie aux Paramètres. Rien n'est encore écrit par l'assistant : les outils d'écriture suivront
+  (task-507).
 
 ### Conformité réglementaire
 - v0.1 — Connexion par Pro Santé Connect (e-CPS), droits identiques à l'application, verdict de l'opérateur MSSanté
@@ -182,6 +194,9 @@ graph LR
   supprimée au bout de 30 jours (task-505).
 - v0.5 — Un message écrit par un délégataire est présenté comme tel, conformément au guide de délégation de BAL de
   l'ANS ; seuls le nom et l'adresse de l'auteur sont transmis à l'assistant (task-496).
+- v0.7 — Un assistant ne peut agir que sur une boîte dont le médecin lui a ouvert le niveau voulu ; l'accès est relu
+  auprès de l'opérateur de l'accès (api-mail) au plus toutes les minutes, et fermé par défaut si la clé du canal manque
+  (task-507).
 
 ### Sécurité
 - v0.1 — Les identifiants du médecin ne quittent jamais le serveur et y sont chiffrés. Seuls les assistants enregistrés
@@ -193,6 +208,9 @@ graph LR
 - v0.4 — Un numéro RPPS n'admet que les chiffres 0 à 9 ; la limite des demandes de connexion vise l'adresse réelle du
   poste, transmise par les seuls relais déclarés ; le transport non chiffré n'est admis qu'en développement ; l'accès
   durable n'est accordé que s'il est demandé (task-505).
+- v0.7 — Chaque requête vers la messagerie porte la clé du canal assistant ; seules les routes prévues pour l'assistant
+  sont appelables (les routes d'effacement massif, de renommage de dossier et d'envoi direct sont exclues) ; une boîte
+  absente, vide ou ambiguë dans une demande est refusée (task-507).
 
 ---
 

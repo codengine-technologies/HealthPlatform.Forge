@@ -126,3 +126,75 @@ Prérequis : la pile locale de task-478, et un client MCP qui affiche les prompt
 
 ## Branches
 - `api-mcp` (pushed) : feat/task-509-prompts-mcp-du-praticien
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-509 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 28 s | — | — | — | — |
+| /develop | ok | — | 7 (1 min 13 s) | 4 (4 min 15 s) | — | api-mcp 7B/4T, no start marker |
+| /review-code | ok | 1 min 23 s | — | — | — | — |
+| /e2e | skipped | 0.2 s | — | — | — | aucune voie touchée (api-mcp seul) |
+| /review | ok | 24 s | — | — | — | — |
+| /tech-writer | ok | 27 s | — | — | — | — |
+| **Total cycle** | | **2 min 43 s** | **7 (1 min 13 s)** | **4 (4 min 15 s)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- Repos touched : api-mcp (aucun DTO, aucun interop, aucun SDK)
+- Commits :
+  - api-mcp : 455e040 feat(prompts): les huit prompts MCP du praticien ; cca9438 refactor(prompts): simplify pass (/simplify)
+- Local build / test : ✓ api-mcp (0 erreur, 0 avertissement ; 325 tests, 0 échec)
+- Impl : `Prompts/` (PromptRules, TriagePrompts, WritingPrompts, ReadingPrompts, PromptArgumentGuard), `WithPromptsFromAssembly()` sur sa propre ligne, filtre `AddGetPromptFilter` (le SDK rend sinon « An error occurred. » pour un argument obligatoire manquant), README « Prompts ».
+- Preuves rouges (règle 1b, par mutation, code restauré après chacune) :
+  - prompts non enregistrés → `PromptsTests` rouge (« Method 'prompts/list' is not available ») ;
+  - filtre d'argument retiré → `PromptsGet_WithAMissingRequiredArgument…` rouge (« An error occurred. ») ;
+  - règles de sûreté réduites à une → 9 tests rouges (`PromptsGet_Renders…`, `PromptRulesTests.TheSafetyRules…`).
+- Tests écrits après le code, preuve par mutation plutôt que par code antérieur (le test dépend de l'enregistrement).
+- Passe qualité (/simplify) : appliquée et committée (cca9438) — descriptions d'arguments partagées en constantes, tests allégés. Revalidation verte.
+- contract_impact : api-mcp / client-mobile / client-angular : aucun impact (avertissements de lecture tolérante préexistants).
+- Serena : non utilisé (api-mcp hors périmètre Serena), repli git grep.
+- DOD self-check : build/tests, enregistrement, intégration list/get/argument manquant/sans session, unitaires, README : vérifiés. Manual Test Plan : différé au HAG.
+- Green marked : api-mcp (`Tools/green/green.py`)
+- Next step : /review task-509 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+approved at : api-mcp `cca94386321531e1fbcee4a3c396139c3920b205`
+
+- **Règle 1b** : comportements atteignables par l'endpoint `/mcp` (`prompts/list`, `prompts/get`, erreur d'argument manquant, refus sans session) → `PromptsTests` (pile MCP HTTP réelle, session OAuth), preuves rouges par mutation consignées au `## Develop log` (prompts non enregistrés, filtre retiré, règles de sûreté réduites).
+- **4c** : api-mcp / client-mobile / client-angular : aucun impact (`contract_impact.py check`, code 0).
+- **DOD e2e** : sans objet (aucun parcours client).
+- **Relecteur indépendant** : conformité au §5 et aux règles 1 à 7 confirmée ; garde d'argument correcte, aucune fuite ; politique d'auth `/mcp` commune aux outils.
+- Serena : indisponible (api-mcp hors périmètre), repli git grep.
+
+#### Suggestions (non bloquantes, relevées par le relecteur)
+- S1 : `PromptsGet_Renders…` n'affirme qu'un argument rendu par prompt ; asserter chaque valeur fournie.
+- S2 : descriptions « en français » et « d'où vient la valeur » non affirmées (seulement non vides).
+- S3 : `ecrire_a_un_confrere` n'a pas de boîte (arguments fixés par le §5) : ajouter une étape `list_mailboxes` et demander la boîte s'il y en a plusieurs.
+- S4 : valeurs d'arguments interpolées brutes (un médecin qui colle un message reçu dans `intention`) ; délimiter et ajouter une ligne dans `Compose`.
+- S5 : test « mot pour mot » tautologique ; épingler des fragments littéraux de la spec.
+- S6/S7 : mineurs, aucune action.
+- Sonar ne couvre pas api-mcp : le compteur statique `_nextRpps` (S2696 possible) est à surveiller.
+
+#### À corriger par la reprise
+Aucun.
+#### Arbitrage humain
+Aucun.
+
+## E2E log
+
+**E2E : skipped** — aucune voie touchée (la task ne touche que `api-mcp` ; ni `api-mail`, ni `client-mobile`, ni `client-angular`, ni `dtos-mss`). Aucun parcours médecin créé ou modifié.
+
+## PRs
+- `api-mcp` : https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/6 [awaiting-human-merge]
+
+### Passage 2 (validation finale) — APPROVED
+Aucun changement depuis `approved at` cca94386 ; build + tests : vert de /develop réutilisé (cca94386). `## E2E log` skipped accepté. Contrats : aucun impact.
+
+## Merged
+- Fusionnée le 2026-12-10 : api-mcp `0d3c16f` (PR #6, squash). Aucune CI configurée sur le dépôt (aucun run sur `develop`).
