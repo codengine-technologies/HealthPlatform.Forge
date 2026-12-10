@@ -12534,3 +12534,7 @@
 {"ts":"2026-12-10T15:20:57+01:00","run_id":"-","type":"step","task":"task-505","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":272969}
 {"ts":"2026-12-10T15:22:09+01:00","run_id":"-","type":"step_start","task":"task-505","step":"review-code"}
 {"ts":"2026-12-10T15:27:32+01:00","run_id":"-","type":"step","task":"task-505","step":"review-code","status":"ok","note":"passage 2 APPROVED","iterations":null,"duration_ms":323509}
+{"ts":"2026-12-10T15:27:44+01:00","run_id":"-","type":"step_start","task":"task-505","step":"e2e"}
+{"ts":"2026-12-10T15:27:45+01:00","run_id":"-","type":"step","task":"task-505","step":"e2e","status":"skipped","note":"aucune voie touchée (api-mcp seul)","iterations":null,"duration_ms":918}
+{"ts":"2026-12-10T15:27:51+01:00","run_id":"-","type":"step_start","task":"task-505","step":"review"}
+{"ts":"2026-12-10T15:28:43+01:00","run_id":"-","type":"step","task":"task-505","step":"review","status":"ok","note":"","iterations":null,"duration_ms":52056}

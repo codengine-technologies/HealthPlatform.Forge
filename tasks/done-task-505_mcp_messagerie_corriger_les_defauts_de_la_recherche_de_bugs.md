@@ -79,27 +79,27 @@ plus personne ne se sert.
 
 ## Definition of Done
 
-- [ ] Build `HealthPlatform.Api.Mcp.sln` : 0 erreur ; tests : 0 échec
-- [ ] Tests unitaires par règle : format du RPPS (chiffres ASCII seulement), choix de l'adresse cliente (proxy déclaré / non déclaré), intersection des scopes, remise des résultats de recherche dans l'ordre des hits, critères de révocation et de suppression d'une session, garde `AllowInsecureHttp` par environnement
-- [ ] Test d'intégration de bout en bout pour `POST /login/start` : derrière un proxy déclaré, deux `X-Forwarded-For` différents ont chacun leur propre limite, et le 21e envoi depuis la même adresse (RPPS tous différents) rend 429 ; un `X-Forwarded-For` venu d'un appelant non déclaré est ignoré. Vu rouge (règle 1b) *(règle 1)*
-- [ ] Test d'intégration de bout en bout pour `POST /login/start` : un RPPS en chiffres non ASCII rend le message de format, le proxy simulé ne reçoit aucun appel, et la limite de ce RPPS n'est pas entamée. Vu rouge *(règle 2)*
-- [ ] Test d'intégration de bout en bout pour `POST /connect/authorize` : après la connexion e-CPS, le retour reprend `client_id`, `redirect_uri`, `code_challenge` et `resource`, et un code est délivré au client. Vu rouge *(règle 4)*
-- [ ] Test d'intégration de bout en bout pour `POST /connect/token` (rafraîchissement) : le proxy simulé rend un corps illisible en 200 → `temporarily_unavailable` lu dans la réponse, jamais 500 ; la session n'est pas révoquée. Vu rouge *(règle 6)*
-- [ ] Test d'intégration : deux appels d'outil concurrents sur une session à rafraîchir, servis par **deux hôtes** sur la même base → le proxy simulé reçoit **un seul** `/auth/refresh`, et les deux appels réussissent. Vu rouge *(règle 7)*
-- [ ] Test d'intégration de bout en bout pour `POST /connect/token` : une autorisation demandée sans `offline_access` ne reçoit pas de `refresh_token` ; avec `offline_access`, elle en reçoit un. Vu rouge *(règle 8)*
-- [ ] Test d'intégration de bout en bout pour l'outil `search_messages` : api-mail simulé rend des hits de deux dossiers entrelacés (`INBOX:1, Sent:2, INBOX:3`) → l'outil les rend dans cet ordre. Vu rouge *(règle 9)*
-- [ ] Test d'intégration de la purge, sur la vraie base du fixture :
+- [x] Build `HealthPlatform.Api.Mcp.sln` : 0 erreur ; tests : 0 échec
+- [x] Tests unitaires par règle : format du RPPS (chiffres ASCII seulement), choix de l'adresse cliente (proxy déclaré / non déclaré), intersection des scopes, remise des résultats de recherche dans l'ordre des hits, critères de révocation et de suppression d'une session, garde `AllowInsecureHttp` par environnement
+- [x] Test d'intégration de bout en bout pour `POST /login/start` : derrière un proxy déclaré, deux `X-Forwarded-For` différents ont chacun leur propre limite, et le 21e envoi depuis la même adresse (RPPS tous différents) rend 429 ; un `X-Forwarded-For` venu d'un appelant non déclaré est ignoré. Vu rouge (règle 1b) *(règle 1)*
+- [x] Test d'intégration de bout en bout pour `POST /login/start` : un RPPS en chiffres non ASCII rend le message de format, le proxy simulé ne reçoit aucun appel, et la limite de ce RPPS n'est pas entamée. Vu rouge *(règle 2)*
+- [x] Test d'intégration de bout en bout pour `POST /connect/authorize` : après la connexion e-CPS, le retour reprend `client_id`, `redirect_uri`, `code_challenge` et `resource`, et un code est délivré au client. Vu rouge *(règle 4)*
+- [x] Test d'intégration de bout en bout pour `POST /connect/token` (rafraîchissement) : le proxy simulé rend un corps illisible en 200 → `temporarily_unavailable` lu dans la réponse, jamais 500 ; la session n'est pas révoquée. Vu rouge *(règle 6)*
+- [x] Test d'intégration : deux appels d'outil concurrents sur une session à rafraîchir, servis par **deux hôtes** sur la même base → le proxy simulé reçoit **un seul** `/auth/refresh`, et les deux appels réussissent. Vu rouge *(règle 7)*
+- [x] Test d'intégration de bout en bout pour `POST /connect/token` : une autorisation demandée sans `offline_access` ne reçoit pas de `refresh_token` ; avec `offline_access`, elle en reçoit un. Vu rouge *(règle 8)*
+- [x] Test d'intégration de bout en bout pour l'outil `search_messages` : api-mail simulé rend des hits de deux dossiers entrelacés (`INBOX:1, Sent:2, INBOX:3`) → l'outil les rend dans cet ordre. Vu rouge *(règle 9)*
+- [x] Test d'intégration de la purge, sur la vraie base du fixture :
   - une connexion validée sans autorisation au bout de 10 minutes est révoquée, ses jetons chiffrés sont effacés, et une autorisation tentée ensuite avec ce cookie de connexion échoue ;
   - une session révoquée depuis plus de 30 jours est supprimée, une session révoquée depuis 29 jours est gardée ;
   - un jeton OpenIddict expiré est élagué.
 
   Temps simulé (`TimeProvider`), vu rouge *(règle 10)*
-- [ ] Test d'intégration : deux hôtes démarrent en même temps sur une base vide → aucun ne plante, et chaque client configuré existe une seule fois. Vu rouge *(règle 11)*
-- [ ] Page d'attente : la boucle d'interrogation retente après une erreur réseau ou une réponse non JSON, prouvée par un test qui fait échouer une interrogation puis valide la connexion *(règle 3)*
-- [ ] Démarrage refusé avec `Mcp:AllowInsecureHttp` sous `Staging` (test unitaire ou d'intégration de l'assemblage) *(règle 5)*
-- [ ] Toute migration de schéma relue (règle 7c) : aucune opération fantôme, `has-pending-model-changes` propre
-- [ ] Aucune donnée de santé ni RPPS en clair dans les journaux ajoutés : purge et rafraîchissement journalisent l'identifiant de session, jamais le RPPS en clair ni un jeton
-- [ ] Configuration documentée dans le README d'api-mcp : proxies déclarés (adresses ou réseaux) et réglages de la purge, sans secret commité
+- [x] Test d'intégration : deux hôtes démarrent en même temps sur une base vide → aucun ne plante, et chaque client configuré existe une seule fois. Vu rouge *(règle 11)*
+- [x] Page d'attente : la boucle d'interrogation retente après une erreur réseau ou une réponse non JSON, prouvée par un test qui fait échouer une interrogation puis valide la connexion *(règle 3)*
+- [x] Démarrage refusé avec `Mcp:AllowInsecureHttp` sous `Staging` (test unitaire ou d'intégration de l'assemblage) *(règle 5)*
+- [x] Toute migration de schéma relue (règle 7c) : aucune opération fantôme, `has-pending-model-changes` propre
+- [x] Aucune donnée de santé ni RPPS en clair dans les journaux ajoutés : purge et rafraîchissement journalisent l'identifiant de session, jamais le RPPS en clair ni un jeton
+- [x] Configuration documentée dans le README d'api-mcp : proxies déclarés (adresses ou réseaux) et réglages de la purge, sans secret commité
 
 ## Manual Test Plan
 
@@ -395,6 +395,16 @@ Serena : non applicable (api-mcp hors périmètre Serena), recherche par `git gr
 Restent ouverts du passage 1 : S1 et S3 (suggestions), et l'arbitrage humain sur `mail.read`. Ils sont recopiés dans
 la PR.
 
+## E2E log
+
+Repos touchés : api-mcp seul. api-mail, client-mobile, client-angular et dtos-mss non touchés : aucune voie à jouer (agents/e2e.md, étape 0). api-mcp n'a pas de voie e2e ; son filet est sa suite d'intégration (règle 1b).
+
+**E2E : skipped — aucune voie touchée**
+
+## PRs
+
+- `api-mcp` : https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/4 — label `awaiting-human-merge` (build + tests : vert de /develop réutilisé, `27ac1a2`, 275/275)
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-505 --sync` — ne pas éditer à la main)*
@@ -404,4 +414,6 @@ la PR.
 | /start | ok | 21 s | — | — | — | — |
 | /develop | ok | 4 min 32 s | 5 (19 s) | 9 (3 min 20 s) | — | api-mcp 5B/9T |
 | /review-code | ok | 5 min 23 s | — | — | — | passage 2 APPROVED |
-| **Total cycle** | | **10 min 17 s** | **5 (19 s)** | **9 (3 min 20 s)** | **0 (0.0 s)** | |
+| /e2e | skipped | 0.9 s | — | — | — | aucune voie touchée (api-mcp seul) |
+| /review | ok | 52 s | — | — | — | — |
+| **Total cycle** | | **11 min 10 s** | **5 (19 s)** | **9 (3 min 20 s)** | **0 (0.0 s)** | |
