@@ -134,8 +134,9 @@ Prérequis : la pile locale de task-478, et un client MCP qui affiche les prompt
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 28 s | — | — | — | — |
-| /develop | ok | 11 min 21 s | 7 (1 min 13 s) | 4 (4 min 15 s) | — | api-mcp 7B/4T |
-| **Total cycle** | | **11 min 50 s** | **7 (1 min 13 s)** | **4 (4 min 15 s)** | **0 (0.0 s)** | |
+| /develop | ok | — | 7 (1 min 13 s) | 4 (4 min 15 s) | — | api-mcp 7B/4T, no start marker |
+| /review-code | ok | 1 min 23 s | — | — | — | — |
+| **Total cycle** | | **1 min 51 s** | **7 (1 min 13 s)** | **4 (4 min 15 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -155,3 +156,29 @@ Prérequis : la pile locale de task-478, et un client MCP qui affiche les prompt
 - DOD self-check : build/tests, enregistrement, intégration list/get/argument manquant/sans session, unitaires, README : vérifiés. Manual Test Plan : différé au HAG.
 - Green marked : api-mcp (`Tools/green/green.py`)
 - Next step : /review task-509 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+approved at : api-mcp `cca94386321531e1fbcee4a3c396139c3920b205`
+
+- **Règle 1b** : comportements atteignables par l'endpoint `/mcp` (`prompts/list`, `prompts/get`, erreur d'argument manquant, refus sans session) → `PromptsTests` (pile MCP HTTP réelle, session OAuth), preuves rouges par mutation consignées au `## Develop log` (prompts non enregistrés, filtre retiré, règles de sûreté réduites).
+- **4c** : api-mcp / client-mobile / client-angular : aucun impact (`contract_impact.py check`, code 0).
+- **DOD e2e** : sans objet (aucun parcours client).
+- **Relecteur indépendant** : conformité au §5 et aux règles 1 à 7 confirmée ; garde d'argument correcte, aucune fuite ; politique d'auth `/mcp` commune aux outils.
+- Serena : indisponible (api-mcp hors périmètre), repli git grep.
+
+#### Suggestions (non bloquantes, relevées par le relecteur)
+- S1 : `PromptsGet_Renders…` n'affirme qu'un argument rendu par prompt ; asserter chaque valeur fournie.
+- S2 : descriptions « en français » et « d'où vient la valeur » non affirmées (seulement non vides).
+- S3 : `ecrire_a_un_confrere` n'a pas de boîte (arguments fixés par le §5) : ajouter une étape `list_mailboxes` et demander la boîte s'il y en a plusieurs.
+- S4 : valeurs d'arguments interpolées brutes (un médecin qui colle un message reçu dans `intention`) ; délimiter et ajouter une ligne dans `Compose`.
+- S5 : test « mot pour mot » tautologique ; épingler des fragments littéraux de la spec.
+- S6/S7 : mineurs, aucune action.
+- Sonar ne couvre pas api-mcp : le compteur statique `_nextRpps` (S2696 possible) est à surveiller.
+
+#### À corriger par la reprise
+Aucun.
+#### Arbitrage humain
+Aucun.
