@@ -1,6 +1,7 @@
 # todo-task-496 — Assistant IA : voir qui a écrit pour le compte de la boîte
 
 **Repos**: api-mcp
+**Couloir**: forge-1
 **Dependencies**: aucune
 **Epic**: E026
 
