@@ -22,7 +22,8 @@ Run **only** these steps of the playbook below, on the diff of every touched rep
 - **4b, DOD clause only** — the journey scenario is in the catalog diff, at the version the
   tests declare (the `## E2E log` does not exist yet : it is checked by the final mode) ;
 - **5** — the code review (5.1 to 5.6), by an **independent reviewer** (a sub-agent handed
-  the code, not the forge's conclusions) ;
+  the code, not the forge's conclusions), launched as `Agent(subagent_type: "reviewer")` — see
+  step 5 ;
 - **6** — verdict, triage and automatic reprise, as written below.
 
 **Never** in this mode : build, tests, Sonar, e2e, commit of code, PR (steps 3, 7-12).
@@ -199,6 +200,15 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
    cd {repo-path}
    git diff origin/develop...HEAD
    ```
+
+   **The independent reviewer is the sub-agent `reviewer`** (`.claude/agents/reviewer.md`, model
+   pinned to **Opus 5.5**, `claude-opus-5-5`, human request of 2026-12-10). Launch it with the
+   `Agent` tool, `subagent_type: "reviewer"`, and **without** the `model` parameter (it would
+   override the pinned model). Never use a `general-purpose` or `fork` agent for this step. Hand it
+   the task id, the task file path, the touched repos, the diff range to review and, after a
+   reprise, the list of findings to check — never the forge's own conclusions. If the `reviewer`
+   agent cannot be launched (unknown agent type), say so in the `## Code Review Summary`
+   (`Relecteur : reviewer indisponible ({raison})`) and fall back to a `general-purpose` agent.
 
    Read all changed files and evaluate against these criteria. **The independent reviewer is
    told, in its prompt, to use Serena** (CLAUDE.md « Serena » : MCP `serena-apimail` for
