@@ -215,6 +215,28 @@
 
 ---
 
+### v0.6 — task-509 : les huit prompts MCP du praticien (api-mcp)
+
+- **État** : `done` — PR api-mcp [#6](https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/6), label
+  `awaiting-human-merge`, approuvée à `cca9438`. Vague 1 de l'analyse `Docs/analyse-mcp-messagerie-ecriture-2026-12.md`
+  (§ 5, catalogue contractuel). Dépôt unique ; `contract_impact.py check` : aucun impact.
+- **Changement** :
+  - `Prompts/` : `PromptRules` (trois règles de sûreté en constantes uniques, règle de dégradation, envoi, destinataire,
+    ton), `TriagePrompts`, `WritingPrompts`, `ReadingPrompts` ; `WithPromptsFromAssembly()` sur sa propre ligne ;
+  - `PromptArgumentGuard` (filtre `GetPrompt`) : un argument obligatoire absent rend une erreur française qui le nomme,
+    le SDK répondant sinon « An error occurred. » ;
+  - README : section « Prompts ».
+- **Tests** : 325/325. `PromptsTests` (pile MCP HTTP réelle, session OAuth) : liste des huit prompts, arguments décrits et
+  obligatoires, rendu de chaque prompt, argument manquant ou vide, refus sans session ; `PromptRulesTests` (unitaires) :
+  source unique des règles, `send_draft` et écho, plafond de 50 et annulation, aucun outil hors catalogue du § 4.
+  Rouge par mutation : prompts non enregistrés, filtre retiré, règles de sûreté réduites.
+- **Revue** : passage 1 (revue anticipée) APPROVED, aucun bloquant ; passage 2, vert de `/develop` réutilisé. Aucune reprise.
+- **Suggestions** : durcir les assertions des tests (S1, S2, S5) ; ajouter `list_mailboxes` à `ecrire_a_un_confrere` (S3) ;
+  délimiter les valeurs d'arguments dans le texte rendu (S4).
+- **Règle 14** : servir un prompt n'accède à aucune donnée ; les outils enchaînés sont tracés par api-mail.
+
+---
+
 ## Annexe A — Cartographie des briques applicatives
 
 | Brique | Rôle |
@@ -236,7 +258,8 @@
 ## Annexe B — Inventaire fonctionnel (2026-12-10)
 
 - 5 outils MCP, tous en lecture seule (`read_message` ajouté par task-479).
-- 2 projets api-mcp : serveur et tests ; 284 tests.
+- 8 prompts MCP (task-509).
+- 2 projets api-mcp : serveur et tests ; 325 tests.
 - 1 tâche de fond : purge des sessions (task-505).
 - 1 route api-mail réservée à l'assistant, 1 action d'audit dédiée.
 - 2 moyens de validation : application e-CPS, carte CPS.
@@ -251,3 +274,4 @@
 | task-479 | Lecture du contenu d'un message, tracée au nom du médecin, jamais marqué lu (dtos-mss + api-mail + api-mcp) ; RG-E026-05, 06, 08 | archived (PRs dtos-mss #78, api-mail #387, api-mcp #3 mergées) |
 | task-505 | Correction des 12 défauts de la recherche de bugs : limite par vraie adresse, rafraîchissement unique, purge des sessions, ordre de pertinence, scopes ; RG-E026-07, 10, 11 | done (PR api-mcp #4) |
 | task-496 | Auteur réel (`Sender`) d'un message écrit par un délégataire, présenté à l'assistant (ECO.1.2.10) ; RG-E026-09 | done (PR api-mcp #5) |
+| task-509 | Huit prompts MCP du praticien, règles de sûreté communes, garde d'argument | done (PR api-mcp #6) |
