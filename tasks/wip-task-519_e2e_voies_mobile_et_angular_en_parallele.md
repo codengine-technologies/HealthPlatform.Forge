@@ -283,6 +283,9 @@ identifiant à la première boîte qu'il ouvre. Suffixe de voie dans les deux `O
 - `lane_cache.py` par voie (empreinte, réutilisation, cas concurrent), `agents/e2e.md`, `.claude/commands/e2e.md`, section
   `/e2e` de `CLAUDE.md` : bascule du playbook, session humaine, diff relu avant le push.
 - Mesure après sur les 5 premières tasks à deux voies (`report.sh --last N`), reportée dans `Docs/epics/E018-*.md`.
+- Bascule du playbook (revue, passage 2, S5) : `/e2e` lance `e2e:headless:all` sous le plafond d'arrière-plan de 2 h de
+  l'outil Bash, et le délai de la voie Angular vaut 120 min par défaut. Le playbook pose `E2E_ANGULAR_TIMEOUT_MIN` à
+  100 min au plus et `timeout: 7200000`, pour que l'arrêt et le démontage tiennent dans les 2 h.
 
 ### Reprise 1 après /review
 
@@ -363,6 +366,34 @@ Serena : utilisé (7 recherches `find_referencing_symbols` sur `serena-apimail`)
 
 Aucun.
 
+### Passage 2 (revue anticipée, après la reprise 1) — APPROVED
+
+Approuvé à (`approved at`) : api-mail `f0b5c4e7`, client-mobile `b569e55`, client-angular `1eee24df`. Relecteur : agent
+`reviewer` (Opus 5.5), diff de la reprise lu d'abord. Serena : utilisé (2 recherches `find_referencing_symbols` sur
+`serena-apimail` : `E2eSeedPlan.LaneFrom`, `E2eSeedPlan.LaneVariable`) ; lanceurs Node et suites TypeScript relus par `git grep`.
+
+- **Constats du passage 1** : B1, S1, S2, S3 (durcissement, sans rouge reproductible) et S4 corrigés. Aucune récidive.
+- **Ce que la reprise pouvait casser** : rien de trouvé. `LaneFrom` n'a qu'un appelant (`ToolLane`) ; `reset`, `seed`,
+  `relay`, `parity` et `gate` ne lisent pas la voie ; les deux suites passent `E2E_LANE` par leur seul point d'appel.
+  `runAsync` vérifié en voie seule, en `--serve-only` et en `--backend-session`, sous Windows comme sous Linux.
+- **Règle 1b** : sans objet (outillage de test seulement). Règle 14 : OK.
+- **Consommateurs du contrat** : sur la branche fusionnée à blanc avec `origin/develop`, aucun impact pour api-mcp,
+  client-mobile et client-angular. Sur la branche telle quelle, même faux impact api-mcp qu'au passage 1 (task-508 arrivé
+  sur `develop` après la création de la branche).
+
+#### Suggestions (non bloquantes, pour la PR)
+
+- **S5** — `Client/Mobile/e2e/headless/run.mjs:93`. Le délai par défaut de 120 min égale le plafond d'arrière-plan de 2 h
+  sous lequel `/e2e` lance ses voies : un blocage serait coupé par le harnais avant l'arrêt propre. Repris dans « Hors de
+  ce cycle » pour la bascule du playbook.
+- **S6** — `run.mjs:277-281` (et `front/e2e/mss-e2e/run.mjs:234-248`, antérieur à la task). L'attente synchrone de
+  `stopAngular()` voit vivant, jusqu'à l'échéance, un processus déjà sorti mais pas encore récupéré (zombie), soit 60 s
+  par arrêt anormal (sans doute les « 65 s » de la preuve B1), et 3 min côté Angular en backend propre.
+- **S7** — `run.mjs:13-14`, `:426-438`. En `--serve-only` arrêté par Ctrl+C, `session.env`, qui porte la clé, n'est pas
+  retiré par `teardown()`.
+- **S8** — Develop log, ligne S3 de la reprise 1 : E2E-ASSIGN-001/002 ne sont pas rejoués avec `1eee24df`. `/e2e` les
+  rejoue avant la PR.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-519 --sync` — ne pas éditer à la main)*
@@ -371,7 +402,7 @@ Aucun.
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 01 s | — | — | — | — |
 | /develop | ok | 16 min 46 s | 12 (2 min 13 s) | 14 (31 min 18 s) | — | api-mail 5B/4T, client-mobile 3B/6T, client-angular 4B/4T, reprise 1 |
-| /review-code | changes | 8 min 10 s | — | — | — | reprise 1 |
-| **Total cycle** | | **25 min 59 s** | **12 (2 min 13 s)** | **14 (31 min 18 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 4 min 42 s | — | — | — | passage 2 APPROVED |
+| **Total cycle** | | **22 min 31 s** | **12 (2 min 13 s)** | **14 (31 min 18 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (31 s)
