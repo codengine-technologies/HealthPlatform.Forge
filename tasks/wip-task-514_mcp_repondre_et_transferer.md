@@ -130,6 +130,7 @@ un message reçu d'une adresse de test, si possible avec une pièce jointe.
 | /start | ok | 33 s | — | — | — | — |
 | /develop | ok | 24 min 26 s | 2 (30 s) | 2 (2 min 13 s) | — | api-mcp 2B/2T |
 | /review-code | ok | 2 min 23 s | — | — | — | — |
+| /e2e | skipped | 0.1 s | — | — | — | aucune voie touchée (api-mcp) |
 | **Total cycle** | | **27 min 23 s** | **2 (30 s)** | **2 (2 min 13 s)** | **0 (0.0 s)** | |
 
 ## Develop log
@@ -209,3 +210,9 @@ Serena : non utilisé (api-mcp hors périmètre Serena, grep).
 4. Une pièce jointe sans nom serait reprise avec un nom vide, que l'envoi refuse : l'écarter ou refuser le transfert.
 5. Variante non testée de bout en bout : patient en Reply-To ou en Cc d'un « répondre à tous » (même code de refus).
 6. Conflits probables au merge avec task-513 (ApiMailClient, ApiMailContracts, RECORD_TO_DTO).
+
+## E2E log
+
+**E2E : skipped** — aucune voie touchée : la task ne touche qu'api-mcp (ni api-mail, ni dtos-mss, ni client-mobile, ni
+client-angular). Aucun parcours médecin d'un client n'est modifié ; le filet de la règle 1b est celui des tests
+d'intégration d'api-mcp (vraie pile HTTP MCP).
