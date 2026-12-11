@@ -122,3 +122,18 @@ sans test devenu flaky.
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : non — postes de dev et VM de couloir, données synthétiques uniquement
 - **AIPD / impact RGPD** : inchangé — aucune donnée personnelle réelle
+
+## Branches
+- `api-mail` (pushed) : feat/task-519-e2e-voies-mobile-et-angular-en-parallele — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/task-519-e2e-voies-mobile-et-angular-en-parallele
+- `client-mobile` (pushed) : feat/task-519-e2e-voies-mobile-et-angular-en-parallele — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/feat/task-519-e2e-voies-mobile-et-angular-en-parallele
+- `client-angular` (pushed, TFS) : feat/task-519-e2e-voies-mobile-et-angular-en-parallele — depuis feature/nova-mss-weda-integration
+- `forge` (plan de contrôle) : pas de branche — bascule du playbook après le merge des PR, relue par l'humain avant le push (règle d'or 7, « Mode d'exécution » de la task)
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-519 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 01 s | — | — | — | — |
+| **Total cycle** | | **1 min 01 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
