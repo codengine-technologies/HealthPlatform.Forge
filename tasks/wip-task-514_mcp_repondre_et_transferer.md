@@ -1,6 +1,7 @@
 # todo-task-514 — Serveur MCP messagerie : préparer une réponse, préparer un transfert
 
 **Repos**: api-mcp
+**Couloir**: forge-2
 **Dependencies**: done-task-507
 **Epic**: E026
 **Single frontend**: true
