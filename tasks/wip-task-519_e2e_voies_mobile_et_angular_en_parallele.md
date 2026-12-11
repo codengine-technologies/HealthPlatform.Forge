@@ -341,6 +341,20 @@ Commits : api-mail `f0b5c4e7`, client-mobile `b569e55`, client-angular `1eee24df
 | Duplication | 0,3 % | 0,3 % | 0 |
 | Reliability / Security / Maintainability | A / A / A | A / A / A | → |
 
+## Lint log
+
+### client-angular (`/lint-angular`)
+
+- Branche `feat/task-519-e2e-voies-mobile-et-angular-en-parallele` à `1eee24df`, arbre propre. Base
+  `origin/feature/nova-mss-weda-integration`.
+- Périmètre : les 4 fichiers de la task (`e2e/mss-e2e/run.mjs`, `specs/functional.e2e.ts`, `support/e2e-backend.ts`,
+  `support/session.ts`), par `npx eslint --format json`. C'est le contournement du playbook : `nx affected
+  --projects=tag:scope:mss` ne restreint pas le périmètre sur ce workspace (constaté sur task-367).
+- Baseline : **0 erreur**, 27 avertissements (`jsdoc/require-example` ×25, `max-lines` ×2). Aucun ne porte sur une ligne
+  ajoutée par la task (attribution par `git diff -U0`). Le seul corrigeable automatiquement est antérieur
+  (`e2e-backend.ts:2051`) et reste hors du périmètre de la task (règle 6).
+- **Lint propre pour la task → aucune itération, aucun commit.** Vert de `/develop` (`1eee24df`) inchangé.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -430,6 +444,7 @@ Approuvé à (`approved at`) : api-mail `f0b5c4e7`, client-mobile `b569e55`, cli
 | /develop | ok | 16 min 46 s | 12 (2 min 13 s) | 14 (31 min 18 s) | — | api-mail 5B/4T, client-mobile 3B/6T, client-angular 4B/4T, reprise 1 |
 | /review-code | ok | 4 min 42 s | — | — | — | passage 2 APPROVED |
 | /sonar | ok | 12 min 11 s | 1 (51 s) | 5 (9 min 28 s) | 2 (44 s) | 1 itération(s), api-mail 1B/5T |
-| **Total cycle** | | **34 min 43 s** | **13 (3 min 04 s)** | **19 (40 min 46 s)** | **2 (44 s)** | |
+| /lint-angular | ok | 34 s | — | — | — | 0 erreur, aucun avertissement sur les lignes de la task |
+| **Total cycle** | | **35 min 18 s** | **13 (3 min 04 s)** | **19 (40 min 46 s)** | **2 (44 s)** | |
 
-Autres commandes mesurées : lint ×1 (31 s)
+Autres commandes mesurées : lint ×2 (36 s)
