@@ -189,7 +189,8 @@ Règles :
 | /lint-angular | skipped | 0.9 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.8 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 33 min 15 s | — | — | — | e2e ×3 (31 min 50 s), mobile 91/91, angular 115/115, porte verte |
-| **Total cycle** | | **1 h 30 min** | **54 (6 min 15 s)** | **58 (53 min 23 s)** | **4 (1 min 33 s)** | |
+| /review | ok | 1 min 56 s | — | — | — | PR api-mail #394, awaiting-human-merge |
+| **Total cycle** | | **1 h 32 min** | **54 (6 min 15 s)** | **58 (53 min 23 s)** | **4 (1 min 33 s)** | |
 
 Autres commandes mesurées : restore ×1 (32 s)
 
@@ -412,6 +413,21 @@ plutôt que le `TimeProvider` du conteneur.
 - **A1** appliqué selon la recommandation (notes distinctes concaténées) ; reste perdu un téléphone, une profession ou
   une spécialité différents de ceux du contact gardé.
 - **A2** génération hors des clés de cache ; **A3** arrêt puis démarrage rapprochés de la synchro.
+
+### Validation finale — APPROVED
+
+- Build + tests : vert de `/sonar` réutilisé (`da172976`, `green.py check`). `origin/develop` sans avance : pas de
+  synchronisation.
+- DoD : vérifiée point par point ; règle 2 et son test retirés par décision humaine ; prévention « travail promis
+  persisté » non créée pour la même raison. État de synchro : plus d'état orphelin, redémarrage possible aussitôt
+  après ; la fenêtre résiduelle (démarrage ignoré pendant que le run arrêté rend son verrou) est l'arbitrage A3.
+- `## E2E log` vert (mobile 91/91, angular 115/115, parité verte).
+- Diff postérieur à l'approbation (`815ebd4e..da172976`, correctif S3604) : APPROVED par l'agent `reviewer`.
+  Serena : non utilisé, repli `git grep` (3 recherches).
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/394 — label `awaiting-human-merge`
 
 ## E2E log
 
