@@ -1284,3 +1284,19 @@ scénario qui l'aurait attrapé, prouvé rouge sur le bug)*
 - **Preuve** : run concurrent rejoué après le suffixe de voie, voir le `## Develop log` de task-519.
 - **Origine** : task-519 (/develop)
 - **Occurrences** : 1
+
+### orchestrateur-sourd-aux-signaux — Une suite jouée par `spawnSync` rend l'orchestrateur sourd, et un groupe détaché survit à son arrêt
+- **Piège** (task-519, revue anticipée, B1) : les lanceurs `run.mjs` (mobile et weda2) jouaient leur suite Playwright par
+  `spawnSync`. La boucle d'événements est alors bloquée, et un gestionnaire `process.on('SIGTERM')` ne s'exécute qu'à la
+  fin de la suite. Arrêtée par l'autre voie (délai, montage tombé, signal), la voie Angular ne démontait donc rien.
+  L'arrêt forcé qui suivait tuait le groupe de l'orchestrateur, mais pas weda2, lancé `detached` dans **son propre
+  groupe** : il gardait 4200, et chaque run suivant du couloir tombait au pré-vol. Sur forge-1, ancien code : orchestrateur
+  mobile encore vivant 150 s après SIGTERM, 4200 tenu par `nx run-executor` (groupe de weda2).
+- **Consigne** : un orchestrateur qui doit réagir à un signal joue ses commandes longues par `spawn` (asynchrone), et
+  tient chaque processus qu'il lance dans `children`. `teardown()` tue chaque **groupe** (`process.kill(-pid)`) qu'il a
+  créé. Le pré-vol et le contrôle d'après démontage listent **tous** les ports du run, ceux de l'autre voie compris.
+  Un arrêt se prouve sur Linux : sous Windows, `taskkill /T` tue l'arbre et masque le défaut.
+- **Preuve** : forge-1, SIGTERM à l'orchestrateur mobile pendant les deux suites. Nouveau code : sortie en 65 s,
+  4200 / 47399 / 5052 / 8100 libres, aucun reste. Voir la reprise 1 du `## Develop log` de task-519.
+- **Origine** : task-519 (/review --code, reprise 1)
+- **Occurrences** : 1

@@ -284,6 +284,34 @@ identifiant à la première boîte qu'il ouvre. Suffixe de voie dans les deux `O
   `/e2e` de `CLAUDE.md` : bascule du playbook, session humaine, diff relu avant le push.
 - Mesure après sur les 5 premières tasks à deux voies (`report.sh --last N`), reportée dans `Docs/epics/E018-*.md`.
 
+### Reprise 1 après /review
+
+Commits : api-mail `f0b5c4e7`, client-mobile `b569e55`, client-angular `1eee24df`.
+
+| Constat | Correctif | Preuve |
+|---|---|---|
+| **B1** — arrêt de la voie Angular : délai de 60 min trop court, weda2 survivant sous Linux, 4200 non contrôlé | Les deux lanceurs jouent leur suite par `spawn` asynchrone (`runAsync`), le processus tenu dans `children` et son groupe tué au démontage. Un signal est traité pendant la suite, et la voie Angular démonte weda2. Délai : 120 min par défaut, `E2E_ANGULAR_TIMEOUT_MIN`, contrôlé au pré-vol. | forge-1, SIGTERM à l'orchestrateur mobile pendant les deux suites. **Ancien code** : orchestrateur mobile encore vivant 150 s après le signal, et 4200 tenu par `nx run-executor` (groupe de weda2) une fois l'orchestrateur Angular tué. **Nouveau code** : sortie en 65 s, `[e2e:mss] démontage…` pendant la suite, 4200 / 47399 / 5052 / 8100 libres, aucun processus ni conteneur restant. |
+| **S1** — pré-vol sans les ports de la voie Angular | `RUN_PORTS` = ports du montage + 4200 et 47399 avec `--with-angular`, au pré-vol et après le démontage | lecture du code ; ports relevés libres sur forge-1 après le run |
+| **S2** — clé du run laissée sur le disque | `teardown()` retire `session-angular.env` et `.failed` ; en-tête du script corrigé | forge-1 : `out/` ne contient plus `session-angular.env` après le démontage |
+| **S3** — liste « Pour moi » figée si chargée trop tôt | Ligne absente après l'attente → boîte rouverte avant le tour suivant | non-régression : E2E-ASSIGN-001/002. Le cas d'une liste chargée avant l'attribution ne se reproduit pas à la demande (l'attribution est synchrone avant le premier clic) : durcissement sans rouge observé. |
+| **S4** — voie absente ramenée en silence à mobile | `LaneFrom` refuse un appel sans `E2E_LANE` ; `deliver`, `folder` et `message` sortent en 2 avec le motif | `E2eLaneTests.AToolProcessWithoutLane_IsRefused` **rouge** sur le code d'avant, vert après ; outil lancé sans `E2E_LANE` : « E2E_LANE absente : la voie de l'appel est obligatoire » |
+
+- **Relecture du correctif** (ce qu'il pouvait casser) :
+  - `LaneFrom` n'a qu'un appelant (`ToolLane` de `Program.cs`), et les deux suites passent `E2E_LANE` par leur unique
+    point d'appel `runE2eTool`. Aucun playbook ni script n'appelle `deliver`, `folder` ou `message` (`git grep`).
+  - `runAsync` ajoute Playwright à `children`, qui n'est relu par `waitForHttp` / `assertAlive` qu'avant la suite.
+  - Sous Windows, rien ne change : `detached` reste faux, et `taskkill /T` tue l'arbre.
+- **Build et tests** : api-mail suite complète verte (domain 388, infra 750, application 4 495, api 1 446, intégration
+  1 471 / 17 ignorés). client-angular build, `npm test`, `tsc`, ESLint 0 erreur. client-mobile build, `tsc -p e2e`, Karma
+  2 323 / 2 323. Un premier passage Karma a rendu 3 rouges `HtmlEditorComponent` (« Cannot read properties of undefined
+  (reading '__zone_symbol__addEventListener') ») sur un code applicatif inchangé depuis le run vert. Vert au second
+  passage : flaky. Verts marqués sur les trois dépôts.
+- **Prévention** : `conventions/e2e.md`, `orchestrateur-sourd-aux-signaux`.
+- **Outillage de la revue** : `contract_impact.py check` a remonté un faux impact api-mcp, parce qu'il compare la branche à
+  `origin/develop` lui-même et que `develop` avait reçu task-508 depuis la création de la branche. Il est rendu « aucun
+  impact » sur la branche fusionnée à blanc avec `origin/develop`. Correction de l'outil (comparer à la base commune) :
+  changement de la chaîne, à proposer à l'humain (règle d'or 7).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -342,8 +370,8 @@ Aucun.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 01 s | — | — | — | — |
-| /develop | ok | 5 h 24 min | 9 (1 min 55 s) | 10 (22 min 28 s) | — | api-mail 4B/3T, client-mobile 2B/4T, client-angular 3B/3T |
+| /develop | ok | 16 min 46 s | 12 (2 min 13 s) | 14 (31 min 18 s) | — | api-mail 5B/4T, client-mobile 3B/6T, client-angular 4B/4T, reprise 1 |
 | /review-code | changes | 8 min 10 s | — | — | — | reprise 1 |
-| **Total cycle** | | **5 h 33 min** | **9 (1 min 55 s)** | **10 (22 min 28 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **25 min 59 s** | **12 (2 min 13 s)** | **14 (31 min 18 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (31 s)
