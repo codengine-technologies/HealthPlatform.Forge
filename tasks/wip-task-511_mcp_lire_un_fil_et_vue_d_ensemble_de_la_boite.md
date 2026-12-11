@@ -85,3 +85,6 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture seule »
   d'api-mail sortirait la task du seul dépôt api-mcp.
 - Le `messageId` du fil se lit dans les en-têtes du message de départ (`GetHeadersAsync`).
 - Compteurs : `GET api/v1/Mail/folders` et `GET api/v1/dashboard/work-counters`, routes posées par task-507 (C6).
+
+## Branches
+- `api-mcp` (pushed) : feat/task-511-mcp-lire-un-fil-et-vue-d-ensemble-de-la — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-511-mcp-lire-un-fil-et-vue-d-ensemble-de-la
