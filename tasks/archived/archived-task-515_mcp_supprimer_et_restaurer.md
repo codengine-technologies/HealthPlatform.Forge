@@ -328,3 +328,14 @@ puis `origin/develop...HEAD`. Serena : indisponible (api-mcp hors périmètre), 
 | /review | ok | 34 s | — | — | — | PR api-mcp #12 |
 | /tech-writer | ok | 41 s | — | — | — | E026 v0.13 F010 |
 | **Total cycle** | | **7 min 40 s** | **5 (54 s)** | **2 (3 min 20 s)** | **0 (0.0 s)** | |
+
+## Merged
+
+- **Date** : 2026-12-11, par `/merge task-515 --i-tested` (test manuel attesté par l'humain).
+- `api-mcp` : PR #12 squash-mergée → `0136a0b` sur `develop`. Label `awaiting-human-merge` retiré, branche
+  `feat/task-515-mcp-supprimer-et-restaurer` supprimée (distante et locale).
+- **Avant le merge** : la PR était en conflit après les merges de task-513 (#13) puis task-514 (#11). Deux fusions
+  d'`origin/develop` dans la branche (`0a47598`, `a97f00f`), conflits `README.md` et `ApiMail/ApiMailClient.cs`
+  résolus en gardant les deux côtés ; build vert, suite complète 691/691 sur le code fusionné.
+- CI `develop` : aucun workflow sur api-mcp, rien à attendre.
+- Staging : aucune branche staging (task lancée par `/start`, pas par `/forge`).
