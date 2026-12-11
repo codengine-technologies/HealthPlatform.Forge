@@ -21,9 +21,10 @@ import mcp_impact  # noqa: E402
 
 WORKSPACE = mcp_impact.ROOT
 DTO_FILES = ['MailboxDto.cs', 'FolderDto.cs', 'MailDto.cs', 'MailAddressDto.cs', 'SearchRequestDto.cs', 'SearchResultDto.cs',
-             'AttachmentDto.cs', 'MailContentDto.cs']
+             'AttachmentDto.cs', 'MailContentDto.cs', 'PractitionerDto.cs', 'ReferenceCodeDto.cs', 'ContactDto.cs']
 CONTROLLERS = 'src/Api/Controllers/V1'
-CONTROLLER_FILES = ['AccountController.cs', 'MailController.cs', 'SearchController.cs', 'AssistantController.cs']
+CONTROLLER_FILES = ['AccountController.cs', 'MailController.cs', 'SearchController.cs', 'AssistantController.cs',
+                    'DirectoryController.cs', 'ContactController.cs']
 PROGRAM = 'src/Api/Program.cs'
 
 
@@ -125,6 +126,24 @@ class SurfaceTests(unittest.TestCase):
 
             with self.assertRaisesRegex(LookupError, 'ApiPatient'):
                 mcp_impact.derive_surface(Path(tmp))
+
+
+    def test_surface_covers_the_recipient_search(self):
+        # task-512 — search_directory et search_contacts lisent l'annuaire, sa nomenclature et les contacts : un champ lu
+        # ou une route retirés doivent être vus. Le RPPS et l'INS ne sont pas lus.
+        routes_source = (WORKSPACE / mcp_impact.MCP_API_MAIL / 'ApiMailRoutes.cs').read_text(encoding='utf-8')
+        if 'DirectorySearch' not in routes_source:
+            self.skipTest('api-mcp extrait sans task-512 (autre couloir, avant le merge)')
+        surface = mcp_impact.derive_surface(WORKSPACE)
+
+        self.assertTrue({'lastname', 'specialtylabel', 'city', 'emails'} <= surface.fields['PractitionerDto'])
+        self.assertTrue({'mssaddresses', 'type', 'defaultmssaddress'} <= surface.fields['ContactDto'])
+        self.assertTrue({'code', 'label'} <= surface.fields['ReferenceCodeDto'])
+        self.assertNotIn('rpps', surface.fields['PractitionerDto'] | surface.fields['ContactDto'])
+        self.assertNotIn('ins', surface.fields['ContactDto'])
+        self.assertIn('ContactType', surface.enums)
+        for route in ('api/v1/directory/practitioners/search', 'api/v1/directory/specialties', 'api/v1/contact/search'):
+            self.assertIn(('GET', route), surface.routes)
 
 
 class CheckTests(unittest.TestCase):

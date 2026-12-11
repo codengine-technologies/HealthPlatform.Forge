@@ -80,10 +80,14 @@ RECORD_TO_DTO = {
     # task-479 — read_message : la liste des pièces jointes (sans leur contenu) et le contenu par la route de l'assistant.
     'ApiAttachment': 'AttachmentDto',
     'ApiMailContent': 'MailContentDto',
+    # task-512 — search_directory et search_contacts : l'annuaire, sa nomenclature des spécialités, les contacts.
+    'ApiPractitioner': 'PractitionerDto',
+    'ApiReferenceCode': 'ReferenceCodeDto',
+    'ApiContact': 'ContactDto',
 }
 
 # Énumérations qu'api-mcp décode par leur rang (api-mail les sérialise en nombres).
-ENUMS_BY_RANK = ('FolderType', 'FolderSource')
+ENUMS_BY_RANK = ('FolderType', 'FolderSource', 'ContactType')
 
 # Routes construites par ApiMailRoutes.Folder() et ApiMailRoutes.Headers() : les deux méthodes
 # doivent exister, sinon cette déclaration est périmée.
@@ -93,6 +97,9 @@ BUILT_ROUTES = {
     # task-479 — le contenu d'un message, par la route d'api-mail réservée à l'assistant IA.
     'AssistantContent': ('GET', 'api/v1/assistant/folders/{}/emails/{}/content'),
 }
+
+# task-512 — les routes de lecture qu'ApiMailRoutes déclare en constante : la disparition de l'une est un impact.
+MCP_GET_CONSTANTS = ('DirectorySearch', 'DirectorySpecialties', 'ContactSearch')
 
 # Ce qu'api-mcp envoie à api-mail : la disparition de l'un de ces jetons le prive d'un réglage.
 SENT_TOKENS = ('Client-Email', 'Client-Session-Id', 'X-Correlation-Id', 'proxy_session_id', 'includeThreadCounts',
@@ -157,6 +164,10 @@ def derive_mcp_surface(root: Path = ROOT) -> Surface:
     routes = {('GET', normalize_route(constants['Mailboxes'])),
               ('GET', normalize_route(constants['Folders'])),
               ('POST', normalize_route(constants['Search']))}
+    # task-512 — l'annuaire et les contacts, lus par search_directory et search_contacts.
+    # Une constante absente (api-mcp d'avant task-512, sur un autre couloir) n'est pas lue : ce n'est pas un retrait
+    # d'api-mail, c'est un api-mcp qui n'appelle pas encore la route.
+    routes |= {('GET', normalize_route(constants[name])) for name in MCP_GET_CONSTANTS if name in constants}
     for method, (verb, template) in BUILT_ROUTES.items():
         if not re.search(r'static\s+string\s+' + method + r'\s*\(', routes_source):
             raise LookupError(f'ApiMailRoutes.{method}() introuvable : BUILT_ROUTES est périmé')
