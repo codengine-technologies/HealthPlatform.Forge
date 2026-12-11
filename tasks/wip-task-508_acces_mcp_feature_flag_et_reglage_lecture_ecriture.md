@@ -270,6 +270,26 @@ Relecteur : `reviewer` (Opus 5.5), reprise relue en premier. Serena : utilisé (
 #### Arbitrage humain (reporté au HAG)
 - Écart C2 (clé du canal facultative sur `GET access`) ; actes système marqués `channel = assistant` dans une requête du canal (recommandation : garder) ; écart à la règle 5 ci-dessus.
 
+## Sonar log
+
+**Sonar : joué** (SonarQube 26.12 community, instance locale du couloir forge-2, installée pour l'occasion par `Tools/sonar/setup.sh`). 2 analyses complètes d'api-mail (branche `feat/task-508-…`, build Release + 5 projets de tests sous OpenCover).
+
+| KPI | Valeur |
+|---|---|
+| Quality Gate | **OK** (new_coverage 100 %, new_duplicated_lines_density 0 %, aucune condition rouge) |
+| Issues ouvertes sur les fichiers touchés par la task | **0** (1 trouvée à l'analyse 1 : S6932 `AssistantController.GetAccessAsync`, corrigée) |
+| Couverture globale | 97,4 % |
+| Bugs / vulnérabilités / code smells | 11 / 4 / 9 (tous antérieurs à la task : S8949, S3981, scripts python et k6 de tests ; Phase 2 non jouée) |
+| Hotspots | 0 · Dette A · Fiabilité C · Sécurité D (héritées du legacy) |
+
+**Pas de baseline** : première analyse du projet sur ce serveur. Période de nouveau code réglée sur 1 jour (`NUMBER_OF_DAYS`, API `new_code_periods/set`) : approximation, elle inclut les commits de `develop` des dernières 24 h. Les KPI « baseline → final » ne sont donc pas disponibles pour cette task.
+
+**Itération 1** (commit `1f79d63b`) : S6932 → `[FromHeader(Name = "Client-Email")]` à la place de `Request.Headers` ; tests ajoutés pour les lignes neuves non couvertes (refus 400 d'un niveau inconnu ou d'un corps nul, vu rouge par mutation ; constructeurs des trois exceptions de la garde).
+
+**Suite de tests (tous échecs hors du diff, aucun marqueur vert posé)** : application 1 (`MdnServiceTests…IdentifiesTheReaderByAddress`, CRLF sous Linux) ; intégration 9 en fin d'analyse 2 : pgvector ×4 (dimension 3≠1536), TLS ×1, partitions ×1 (dépend de l'ordre) et 3 tests IMAP/SMTP (`Bench_…`, `TwoPractitioners_…`, `TwoSends…`) qui échouent sur `SMTP … SSL/TLS` dans la suite complète et **passent isolés** (3/3). `/review` rejouera la suite.
+
+**Serveur Sonar** : compose adapté dans `Tools/sonar/`, image épinglée 26.12.0.136340-community (le scanner .NET 12 refuse la 9.9 LTS), `sonar.login` → `sonar.token` dans `agents/sonar.md`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-508 --sync` — ne pas éditer à la main)*
@@ -279,6 +299,7 @@ Relecteur : `reviewer` (Opus 5.5), reprise relue en premier. Serena : utilisé (
 | /start | ok | 31 s | — | — | — | — |
 | /develop | ok | 23 min 35 s | 12 (3 min 50 s) | 17 (1 h 15 min) | — | api-mail 10B/13T, client-angular 2B/4T |
 | /review-code | ok | 3 min 33 s | — | — | — | — |
-| **Total cycle** | | **27 min 40 s** | **12 (3 min 50 s)** | **17 (1 h 15 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 1 h 16 min | 2 (2 min 24 s) | 10 (56 min 10 s) | — | 1 itération(s), api-mail 2B/10T |
+| **Total cycle** | | **1 h 44 min** | **14 (6 min 14 s)** | **27 (2 h 12 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (32 s), restore ×2 (2 min 33 s)
