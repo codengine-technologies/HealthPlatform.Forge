@@ -173,6 +173,12 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écri
   (`agents/develop.md`) ; le piège « l'échappement ne se lit pas dans le journal WireMock » reste propre à ce test.
 - Green marked : api-mcp (`99d5ed57`).
 
+## E2E log
+
+**E2E : skipped** — aucune voie touchée (task limitée à `api-mcp` : ni `api-mail`, ni `client-mobile`, ni
+`client-angular`, ni `dtos-mss`). `/e2e` n'a pas de voie `api-mcp` ; le filet de la règle 1b est la suite
+d'intégration d'api-mcp (`TagToolsTests`, vraie pile HTTP MCP, api-mail simulé). Aucun écran modifié.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -238,4 +244,5 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écri
 | /start | ok | 38 s | — | — | — | — |
 | /develop | ok | 5 min 52 s | 8 (17 s) | 13 (8 min 01 s) | — | api-mcp 8B/13T, reprise 1 |
 | /review-code | ok | 3 min 05 s | — | — | — | — |
-| **Total cycle** | | **9 min 36 s** | **8 (17 s)** | **13 (8 min 01 s)** | **0 (0.0 s)** | |
+| /e2e | skipped | 0.9 s | — | — | — | aucune voie touchée (api-mcp seul) |
+| **Total cycle** | | **9 min 37 s** | **8 (17 s)** | **13 (8 min 01 s)** | **0 (0.0 s)** | |

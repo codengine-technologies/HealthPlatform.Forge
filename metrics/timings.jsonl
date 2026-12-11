@@ -13230,3 +13230,5 @@
 {"ts":"2026-12-12T00:38:44+01:00","run_id":"-","type":"step","task":"task-518","step":"develop","status":"ok","note":"reprise 1","iterations":null,"duration_ms":352864}
 {"ts":"2026-12-12T00:38:54+01:00","run_id":"-","type":"step_start","task":"task-518","step":"review-code"}
 {"ts":"2026-12-12T00:42:00+01:00","run_id":"-","type":"step","task":"task-518","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":185330}
+{"ts":"2026-12-12T00:42:16+01:00","run_id":"-","type":"step_start","task":"task-518","step":"e2e"}
+{"ts":"2026-12-12T00:42:17+01:00","run_id":"-","type":"step","task":"task-518","step":"e2e","status":"skipped","note":"aucune voie touchée (api-mcp seul)","iterations":null,"duration_ms":924}
