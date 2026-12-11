@@ -13147,3 +13147,5 @@
 {"ts":"2026-12-11T18:48:23+01:00","run_id":"-","type":"step","task":"task-513","step":"review","status":"ok","note":"","iterations":null,"duration_ms":50817}
 {"ts":"2026-12-11T18:48:32+01:00","run_id":"-","type":"step_start","task":"task-513","step":"tech-writer"}
 {"ts":"2026-12-11T18:49:35+01:00","run_id":"-","type":"step","task":"task-513","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":62577}
+{"ts":"2026-12-11T20:06:49+01:00","run_id":"-","type":"step_start","task":"task-516","step":"start"}
+{"ts":"2026-12-11T20:06:59+01:00","run_id":"-","type":"step","task":"task-516","step":"start","status":"failed","note":"pre-flight refusé : api-mcp sur feat/task-513-mcp-rediger-et-envoyer-un-message","iterations":null,"duration_ms":10366}

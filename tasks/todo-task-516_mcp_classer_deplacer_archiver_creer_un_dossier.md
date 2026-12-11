@@ -87,3 +87,12 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écri
   `questions/task-516.md`.
 - Existence du dossier cible : `GET api/v1/Mail/folders` (le cache de l'arbre est acceptable ; une course de
   création reste rendue par l'erreur d'api-mail).
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-516 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | failed | 10 s | — | — | — | pre-flight refusé : api-mcp sur feat/task-513-mcp-rediger-et-envoyer-un-message |
+| **Total cycle** | | **10 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
