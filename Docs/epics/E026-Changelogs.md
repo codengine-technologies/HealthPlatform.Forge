@@ -392,6 +392,57 @@
 
 ---
 
+### v0.12 — task-514 : préparer une réponse, préparer un transfert (api-mcp)
+
+- **État** : `done`. PR api-mcp [#11](https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/11), label
+  `awaiting-human-merge`, **à merger après task-513** (outil `delete_draft`, cible de l'annulation).
+  - Approuvée à api-mcp `ad2c097` au premier passage de la revue anticipée, sans reprise.
+  - `contract_impact.py check` : aucun impact sur les trois consommateurs. e2e : skipped, aucune voie touchée.
+- **Changement** :
+  - `reply_to_message(mailbox, folder, uid, mode, body, includeQuote)` :
+    - `mode` `sender` ou `all` ; destinataires tirés de `Reply-To`, sinon de `From`, plus `To`/`Cc` en `all`, la
+      boîte elle-même exclue, doublons écartés sans égard à la casse ;
+    - objet `RE :` sans doublement, `InReplyTo` = `MessageId`, `References` complétées une fois ;
+    - texte d'origine cité (`> `) sous une attribution datée heure de Paris, en texte et en HTML échappé ;
+  - `forward_message(mailbox, folder, uid, to, body)` :
+    - 1 à 20 adresses valides, dédoublonnées ; objet `TR :` ;
+    - bloc « Message transféré » (De, Date, Objet, À) puis le texte d'origine ;
+    - pièces jointes reprises **par référence** (`SourceFolderPath`, `SourceUid`, `SourceOccurrence`), résolues par
+      api-mail à l'envoi, jamais relues par api-mcp ;
+  - les deux outils enregistrent un brouillon (`POST api/v1/mail/drafts`), ne l'envoient jamais, et rendent
+    `PreparedDraftView` (`sent: false`, consigne, `undo` → `delete_draft`) ;
+  - écriture : non `ReadOnly`, donc scope `mail.write` et niveau `readWrite` exigés par la garde centrale ;
+  - refus `patient_recipient` dès qu'un destinataire est en `@patient.mssante.fr` (`PatientAddress`, partagé avec
+    `DirectoryTools`) ;
+  - texte d'origine lu par la route de contenu de l'assistant (trace au nom de la personne), borné à 100 000
+    caractères ;
+  - contrats locaux `ApiSaveDraft`, `ApiDraftAttachment`, `ApiDraftResult` ; `ApiMailHeader` gagne `ReplyTo` et
+    `References` ; `ApiMailClient.GetHeaderAsync` partagé avec `read_message` et `get_thread` ;
+  - plan de contrôle : `RECORD_TO_DTO` (trois entrées) et `MCP_POST_CONSTANTS` (`Drafts`) dans `contract_impact.py`,
+    avec son test.
+- **Décision humaine (2026-12-11)** : la réponse cite **tout** le texte du message d'origine. Ne citer que le message
+  d'origine (sans l'historique déjà cité) est reporté à task-488, qui reçoit `api-mcp` dans ses Repos et branchera
+  l'outil sur sa route `reply-quote`.
+- **Tests** : 604 tests api-mcp verts.
+  - 11 tests d'intégration sur la vraie pile MCP (api-mail simulé par WireMock), qui lisent le corps du brouillon
+    envoyé à api-mail et le contenu structuré rendu.
+  - Tests unitaires de `ReplyDraft` (objets, destinataires, références, citation, HTML) et de `PatientAddress`.
+  - Mutations M1 à M12 vues rouges ; test de surface du contrat vu rouge sous deux mutations.
+- **Qualité** : `/sonar` skipped (api-mail non touché) ; passe `/simplify` appliquée (`PatientAddress`,
+  `GetHeaderAsync`, `ToolViews.Format` réutilisés).
+- **Règle 14** : la lecture du texte cité est tracée au nom de la personne ; le brouillon est écrit dans la base de la
+  boîte par api-mail, avec ses droits ; accès par la garde centrale.
+- **Limite assumée** : `SaveDraftDto` n'a pas de `ForwardedMessageId` : le message d'origine n'est pas marqué
+  « transféré » à l'envoi.
+- **Suggestions ouvertes** :
+  - signaler à l'assistant un texte cité tronqué au-delà de 100 000 caractères ;
+  - `reply` à son propre message envoyé rend une erreur trompeuse ;
+  - une pièce jointe sans nom bloquerait l'envoi du transfert ;
+  - pas de test de bout en bout pour un patient en `Reply-To` ou en `Cc` ;
+  - conflits de fusion probables avec task-513.
+
+---
+
 ## Annexe A — Cartographie des briques applicatives
 
 | Brique | Rôle |
@@ -403,6 +454,7 @@
 | `ApiMail/` (`ApiMailClient`, `ApiMailRoutes`, `ApiMailContracts`) | Lecture d'api-mail avec les droits du médecin, liste blanche |
 | `Tools/` (`MailTools`, `DirectoryTools`, `ToolViews`, `ToolErrors`, `SpecialtyText`) | Outils MCP, projections, messages d'erreur, rapprochement des spécialités |
 | `Tools/MessageFilters`, `ToolDescriptions`, `ToolOutputSchemas` | Filtres de lecture traduits vers la recherche d'api-mail, plafonds écrits en chiffres dans les descriptions, schémas de sortie qui admettent l'échec (task-510) |
+| `Tools/ReplyTools`, `PatientAddress` | Préparation d'une réponse et d'un transfert en brouillon (citation, destinataires, pièces jointes par référence), refus d'un patient (task-514) |
 | `Tools/MessageText` | Conversion HTML → texte du corps rendu à l'assistant (AngleSharp, délai d'analyse, texte caché écarté) |
 | api-mail `Controllers/V1/AssistantController` | Route de contenu réservée à l'assistant, trace `MailContentViewedByAssistant` |
 | api-mail `Assistant/AssistantChannel` | Clé du canal de l'assistant, refus `ASSISTANT_CHANNEL_REFUSED` |
@@ -413,8 +465,9 @@
 
 ## Annexe B — Inventaire fonctionnel (2026-12-11)
 
-- 9 outils MCP, tous en lecture seule (`read_message` ajouté par task-479 ; `get_thread`, `get_mailbox_overview` par task-511 ;
-  `search_directory`, `search_contacts` par task-512).
+- 11 outils MCP : 9 en lecture seule (`read_message` ajouté par task-479 ; `get_thread`, `get_mailbox_overview` par
+  task-511 ; `search_directory`, `search_contacts` par task-512) et 2 qui préparent un brouillon sans l'envoyer
+  (`reply_to_message`, `forward_message`, task-514 ; 604 tests api-mcp).
 - 8 prompts MCP (task-509).
 - Lecture filtrée (task-510) : 4 filtres de liste et une période, 10 filtres de recherche, schémas de sortie qui admettent l'échec ; 506 tests api-mcp.
 - Garde d'accès centrale : niveaux `none` / `read` / `readWrite`, scope `mail.write`, 11 codes d'erreur d'outil (task-507) ; 433 tests api-mcp.
@@ -440,3 +493,4 @@
 | task-511 | Outils `get_thread` et `get_mailbox_overview` (fil en en-têtes borné à 50, compteurs par dossier et de travail) | archived (PR api-mcp #8 mergée) |
 | task-512 | Outils `search_directory` et `search_contacts` (trouver un destinataire, sans RPPS, INS ni adresse de patient) | done (PR api-mcp #10) |
 | task-510 | Lecture filtrée : `filter` / `since` / `until` sur `list_messages` (dont « À traiter »), dix filtres sur `search_messages`, plafonds en chiffres, schémas de sortie qui admettent l'échec | archived (PR api-mcp #9 mergée) |
+| task-514 | Outils `reply_to_message` et `forward_message` : brouillon de réponse ou de transfert, texte cité en entier, pièces jointes par référence, refus d'un patient, jamais d'envoi ; à merger après task-513 | done (PR api-mcp #11) |

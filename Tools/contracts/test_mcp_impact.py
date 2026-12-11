@@ -26,12 +26,15 @@ DTO_FILES = ['MailboxDto.cs', 'FolderDto.cs', 'MailDto.cs', 'MailAddressDto.cs',
              # task-510 — les filtres de la recherche et la page « À traiter ».
              'SearchFilterDto.cs', 'SearchFilterFieldDto.cs', 'SearchFilterStatusDto.cs', 'SearchFilterDateDto.cs',
              'SearchFilterContentTypeDto.cs', 'PagedResultDto.cs',
-             # task-514 — le brouillon de réponse ou de transfert.
-             'SaveDraftDto.cs', 'DraftResultDto.cs']
+             # task-513 — le brouillon écrit et lu, et la signature par défaut ; task-514 — la réponse à l'écriture.
+             'SaveDraftDto.cs', 'DraftDto.cs', 'MailSignatureDto.cs', 'DraftResultDto.cs',
+             # task-515 — l'action groupée de delete_messages et restore_messages.
+             'BulkMailActionRequestDto.cs', 'BulkMailActionResultDto.cs', 'BulkMailActionType.cs', 'MailKeyDto.cs']
 CONTROLLERS = 'src/Api/Controllers/V1'
 CONTROLLER_FILES = ['AccountController.cs', 'MailController.cs', 'SearchController.cs', 'AssistantController.cs',
                     'DirectoryController.cs', 'ContactController.cs', 'DashboardController.cs', 'MailHandlingController.cs',
-                    'DraftController.cs']
+                    # task-513 et task-514 — les brouillons, la signature par défaut ; task-515 — l'action groupée.
+                    'DraftController.cs', 'SignatureController.cs', 'BulkMailActionsController.cs']
 PROGRAM = 'src/Api/Program.cs'
 # task-512 — l'en-tête d'issue de la recherche dans l'annuaire, lu par search_directory.
 DIRECTORY_RESULT = 'src/Application/Services/Implementation/AnnuaireSante/DirectorySearchResult.cs'
@@ -155,7 +158,8 @@ class SurfaceTests(unittest.TestCase):
         # task-514 — reply_to_message et forward_message écrivent un brouillon (POST drafts) avec le fil (Reply-To, In-Reply-To,
         # References) et les pièces jointes d'origine par référence : un retrait de l'un d'eux doit être vu.
         contracts = (WORKSPACE / mcp_impact.MCP_API_MAIL / 'ApiMailContracts.cs').read_text(encoding='utf-8')
-        if 'record ApiSaveDraft(' not in contracts:
+        # ApiSaveDraft ne suffit pas : task-513 le déclare aussi. ApiDraftAttachment n'appartient qu'à task-514.
+        if 'record ApiDraftAttachment(' not in contracts:
             self.skipTest('api-mcp extrait sans task-514 (autre couloir, avant le merge)')
         surface = mcp_impact.derive_surface(WORKSPACE)
 
@@ -203,6 +207,21 @@ class SurfaceTests(unittest.TestCase):
         for route in ('api/v1/directory/practitioners/search', 'api/v1/directory/specialties', 'api/v1/contact/search'):
             self.assertIn(('GET', route), surface.routes)
 
+    def test_surface_covers_the_bulk_action_of_the_trash_tools(self):
+        # task-515 — delete_messages et restore_messages passent par l'action groupée : la requête envoyée, le résultat lu
+        # (chaque échec et sa raison), le rang de l'action et la route.
+        routes_source = (WORKSPACE / mcp_impact.MCP_API_MAIL / 'ApiMailRoutes.cs').read_text(encoding='utf-8')
+        if 'BulkActions' not in routes_source:
+            self.skipTest('api-mcp extrait sans task-515 (autre couloir, avant le merge)')
+        surface = mcp_impact.derive_surface(WORKSPACE)
+
+        self.assertTrue({'action', 'targetfolderpath', 'items'} <= surface.fields['BulkMailActionRequestDto'])
+        self.assertTrue({'folderpath', 'uid'} <= surface.fields['MailKeyDto'])
+        self.assertTrue({'succeeded', 'failed'} <= surface.fields['BulkMailActionResultDto'])
+        self.assertTrue({'uid', 'reason'} <= surface.fields['BulkMailActionFailureDto'])
+        self.assertIn('BulkMailActionType', surface.enums)
+        self.assertIn(('POST', 'api/v1/mail/bulk-actions'), surface.routes)
+
 
 class CheckTests(unittest.TestCase):
     def setUp(self):
@@ -239,6 +258,20 @@ class CheckTests(unittest.TestCase):
         self.ws.edit(self.ws.dtos, 'FolderDto.cs', 'Inbox,\n    Sent,', 'Sent,\n    Inbox,')
         self.assert_impact('énumération FolderType modifiée')
 
+    def test_changing_the_explicit_value_of_a_member_decoded_by_rank_is_an_impact(self):
+        # task-515 — api-mcp envoie l'action groupée par sa valeur (Trash = 6) : la changer enverrait une autre action.
+        self.ws.edit(self.ws.dtos, 'BulkMailActionType.cs', 'Trash = 6,', 'Trash = 7,')
+        self.assert_impact('énumération BulkMailActionType modifiée')
+
+    def test_removing_the_reason_of_a_bulk_failure_is_an_impact(self):
+        # task-515 — sans raison, delete_messages ne dirait plus pourquoi un message n'est pas allé à la Corbeille.
+        self.ws.edit(self.ws.dtos, 'BulkMailActionResultDto.cs', 'public string Reason { get; init; } = string.Empty;', '')
+        self.assert_impact('BulkMailActionFailureDto.reason disparaît')
+
+    def test_removing_the_bulk_action_route_is_an_impact(self):
+        self.ws.edit(self.ws.api, f'{CONTROLLERS}/BulkMailActionsController.cs', '[HttpPost]', '[HttpPut]')
+        self.assert_impact('api/v1/mail/bulk-actions')
+
     def test_appending_a_member_to_an_enum_decoded_by_rank_is_not_an_impact(self):
         self.ws.edit(self.ws.dtos, 'FolderDto.cs', '    Custom,\n    Tag\n}', '    Custom,\n    Tag,\n    Archive\n}')
         code, out = self.ws.check()
@@ -261,6 +294,17 @@ class CheckTests(unittest.TestCase):
     def test_removing_a_called_route_is_an_impact(self):
         self.ws.edit(self.ws.api, f'{CONTROLLERS}/SearchController.cs', '[HttpPost("semantic")]', '[HttpPost("semantique")]')
         self.assert_impact('route POST api/v1/search/semantic disparaît')
+
+    def test_removing_the_draft_send_route_is_an_impact(self):
+        # task-513 — send_draft envoie par cette route : la retirer laisserait l'outil répondre « indisponible ».
+        self.ws.edit(self.ws.api, f'{CONTROLLERS}/DraftController.cs', '[HttpPost("{draftId:guid}/send")]',
+                     '[HttpPost("{draftId:guid}/envoyer")]')
+        self.assert_impact('route POST api/v1/mail/drafts/{}/send disparaît')
+
+    def test_removing_a_draft_field_read_by_send_draft_is_an_impact(self):
+        # task-513 — l'écho de send_draft compare les destinataires cachés (Bcc) du brouillon enregistré.
+        self.ws.edit(self.ws.dtos, 'DraftDto.cs', ' Bcc ', ' BlindCopies ')
+        self.assert_impact('DraftDto.bcc')
 
     def test_renaming_the_directory_outcome_header_is_an_impact(self):
         # task-512 — sans l'en-tête, une panne partielle de l'annuaire passerait pour « aucun résultat ».

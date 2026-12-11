@@ -2,6 +2,7 @@
 
 **Repos**: api-mcp
 **Couloir**: forge-1
+**Reprises**: 1
 **Dependencies**: done-task-507
 **Epic**: E026
 **Single frontend**: true
@@ -63,26 +64,26 @@ l'objet confirmés sont exactement ceux du brouillon.
 
 ## Definition of Done
 
-- [ ] Build et tests d'api-mcp verts
-- [ ] Test d'intégration de bout en bout de `create_draft` : le corps envoyé à api-mail simulé porte les
+- [x] Build et tests d'api-mcp verts
+- [x] Test d'intégration de bout en bout de `create_draft` : le corps envoyé à api-mail simulé porte les
       destinataires, l'objet, le texte et le HTML échappé (un `<script>` du texte arrive échappé) ; `draftId` et
       `undo` sont lus dans la sortie. Vu rouge (règle 1b) *(règle 1)*
-- [ ] Test d'intégration de `send_draft` :
+- [x] Test d'intégration de `send_draft` :
   - écho exact → `POST …/drafts/{id}/send` appelé, « envoyé » rendu ;
   - un destinataire de plus, en moins, ou un objet différent → `confirmation_mismatch`, et **aucun** appel d'envoi
     dans les journaux du WireMock.
 
   Vu rouge *(règle 3)*
-- [ ] Test d'intégration : une adresse patient MSSanté est refusée à la création et à l'envoi, sans appel d'envoi.
+- [x] Test d'intégration : une adresse patient MSSanté est refusée à la création et à l'envoi, sans appel d'envoi.
       Vu rouge *(règle 4)*
-- [ ] Test d'intégration, une issue par cas : 202, 409 opposition, 409 verrou, 502, 503 (le message contient « ne
+- [x] Test d'intégration, une issue par cas : 202, 409 opposition, 409 verrou, 502, 503 (le message contient « ne
       pas renvoyer »), 404 — chacun lu avec son `code` *(règle 5)*
-- [ ] Test d'intégration : en niveau `read`, `create_draft` et `send_draft` sont refusés (`write_not_granted`) et
+- [x] Test d'intégration : en niveau `read`, `create_draft` et `send_draft` sont refusés (`write_not_granted`) et
       `list_drafts` répond *(règle 6)*
-- [ ] Tests unitaires : validation des adresses, plafonds, conversion texte → HTML échappé, comparaison de l'écho
+- [x] Tests unitaires : validation des adresses, plafonds, conversion texte → HTML échappé, comparaison de l'écho
       (casse, ordre, espaces)
-- [ ] Les journaux ajoutés ne contiennent ni adresse, ni objet, ni texte (test sur le journal capturé) *(règle 7)*
-- [ ] README d'api-mcp : les six outils marqués « livré », avec la règle de l'écho
+- [x] Les journaux ajoutés ne contiennent ni adresse, ni objet, ni texte (test sur le journal capturé) *(règle 7)*
+- [x] README d'api-mcp : les six outils marqués « livré », avec la règle de l'écho
 
 ## Manual Test Plan
 
@@ -134,6 +135,120 @@ boîte de test du bac à sable, et une adresse de test comme destinataire (jamai
 
 - `api-mcp` (pushed) : feat/task-513-mcp-rediger-et-envoyer-un-message — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-513-mcp-rediger-et-envoyer-un-message
 
+## Develop log
+
+**Passage 1 — /develop (2026-12-11, couloir forge-1)**
+
+Commits `api-mcp` (`feat/task-513-mcp-rediger-et-envoyer-un-message`, poussée) :
+- `a682ead` feat(mcp) : les six outils, contrats et routes, tests ;
+- `eb32032` refactor(mcp) : passe qualité `/simplify`.
+
+Vert marqué : `api-mcp eb320322 (develop)`. Build 0 avertissement, 0 erreur ; `dotnet test` 617/617.
+
+### Ce qui est livré
+- `Tools/DraftTools.cs` : `create_draft`, `update_draft`, `get_draft`, `list_drafts`, `delete_draft`, `send_draft`, avec
+  les annotations de la règle 6 et un schéma de sortie (`Tools/Views/DraftViews.cs`).
+- `Tools/DraftRules.cs` : adresses seules, plafonds (20 destinataires, objet 200, texte 20 000), texte → HTML échappé
+  (`<br/>`), signature par défaut entre les marqueurs `<!-- signature -->` de l'application, écho (ensemble casse
+  ignorée, objet aux espaces près), adresse de patient.
+- `ToolErrors` : `draft_not_found` (404 sur une route de brouillon) et `patient_recipient_refused` ;
+  `send_uncertain` dit « ne pas renvoyer ».
+- Contrats locaux `ApiSaveDraft`, `ApiDraft`, `ApiSignature` ; route `GET api/v1/Signature/default` ajoutée au
+  catalogue de la liste blanche (lecture seule).
+- README : six outils « livré », section « Rédiger et envoyer : tout passe par un brouillon » (règle de l'écho).
+
+### Règle 1b — comportement → test → preuve rouge
+Tous dans `tests/.../Integration/DraftToolsTests.cs` (vraie pile HTTP MCP, api-mail simulé par WireMock, fournisseur
+externe). Preuve 1 : les 29 cas écrits avant le code, **29 rouges / 0 vert** (outils inconnus). Preuve 2 : mutations,
+chacune réinjectée, vue rouge, restaurée, puis recompilation :
+
+| Mutation | Test vu rouge |
+|---|---|
+| M1 écho ignoré | `SendDraft_WithAWrongEcho_…` (4 variantes : plus, moins, objet, cci) |
+| M2 contrôle patient retiré à l'envoi | `SendDraft_OfADraftToAPatient_IsRefused_AndNothingIsSent` |
+| M3 texte non échappé | `CreateDraft_SendsRecipientsSubjectTextAndEscapedHtml_…` |
+| M4 `update_draft` perd les pièces jointes | `UpdateDraft_ReplacesOnlyTheGivenFields_…` |
+| M5 202 lu comme « envoyé » | `SendDraft_EachOutcomeOfApiMail_IsReadWithItsCode(202)` |
+| M6 l'objet dans le journal | `TheLogs_CarryNeitherAddressNorSubjectNorText_ButTheDraftId` |
+| M7 contrôle patient retiré à la création | `CreateDraft_ToAPatientAddress_IsRefused_AndNoDraftIsWritten` |
+
+(M2 et M5 rejouées avec une condition fausse à l'exécution : `if (false)` ne compile pas, avertissements en erreurs.)
+
+Tests unitaires : `Unit/DraftRulesTests.cs` (32 cas). `MailToolsTests.EveryTool_Succeeds_…` adapté : `get_draft` et
+`list_drafts` sont en lecture seule, donc listés sans `mail.write`, et leurs routes GET entrent dans la liste attendue.
+
+### Contrat (Step 4c)
+`contract_impact.py check` : api-mcp, client-mobile, client-angular **aucun impact**. Déclarations ajoutées :
+`RECORD_TO_DTO` (`ApiSaveDraft`→`SaveDraftDto`, `ApiDraft`→`DraftDto`, `ApiSignature`→`MailSignatureDto`) et
+`DRAFT_ROUTES_IF_PRESENT` (routes des brouillons et de la signature, plusieurs verbes ; à remonter dans `BUILT_ROUTES`
+au merge). Banc `test_mcp_impact.py` : DTO et contrôleurs des brouillons et de la signature ajoutés, deux tests
+(route d'envoi retirée, `DraftDto.Bcc` retiré = impact). Mutation : entrée `DraftSend` retirée → test rouge.
+41/41 verts.
+
+### Écart de contrat relevé (non bloquant, à suivre côté api-mail)
+L'opposition du patient sort d'api-mail en 409 **sans `code`** (`PatientOppositionGuard` → `ConflictException`) :
+api-mcp la lirait `draft_locked`. Inatteignable depuis api-mcp, qui refuse toute adresse de patient en amont (A6).
+Suite proposée : un code `PATIENT_OPPOSITION` dans le ProblemDetails d'api-mail.
+
+### Recouvrement avec task-514 (couloir forge-2, PR api-mcp ouverte, non mergée)
+task-514 (répondre, transférer) a été développée en parallèle sur le même dépôt, depuis le même `develop`. Une fusion
+d'essai (`git merge-tree`) des deux branches donne :
+- des conflits textuels dans `README.md`, `Tools/DirectoryTools.cs` et `Tools/ToolErrors.cs` ;
+- un conflit de sens dans `ApiMailContracts.cs`, fusionné sans conflit textuel mais qui ne compilera pas : deux
+  `record ApiSaveDraft`. Celui de task-514 est réduit et porte des pièces jointes par référence (`ApiDraftAttachment`).
+  Celui de task-513 est complet, pour garder intact un brouillon modifié ;
+- deux aides pour la même règle : `PatientAddress.Is` (task-514) et `DraftRules.IsPatientAddress` (task-513) ;
+- deux codes pour le même refus : `patient_recipient` (task-514) et `patient_recipient_refused` (task-513).
+
+Conduite : la PR de task-513 se merge **après** celle de task-514, puis la branche se synchronise
+(`git merge origin/develop`, règle 4). Il faut alors un seul `ApiSaveDraft`, le complet, dont les pièces jointes
+acceptent la forme par référence, et une seule aide d'adresse de patient (`PatientAddress`). Le choix d'un code
+unique (`patient_recipient` ou `patient_recipient_refused`) est un **arbitrage humain** : il touche le contrat des deux
+US. Côté plan de contrôle, les déclarations de `contract_impact.py` des deux tasks sont déjà réunies. Le test de surface
+de task-514 ne se saute plus que sans `ApiDraftAttachment`, car `ApiSaveDraft` existe désormais aussi dans task-513.
+
+### Passe qualité `/simplify`
+Appliqué : chemin de signature unique (`SignedBodyAsync`), règle d'adresse de patient unique (`DirectoryTools` reprend
+`DraftRules.IsPatientAddress`), `MailTools.MailboxArgument` et `MessageText.CleanCut` réutilisés, gabarits
+`DraftsRoute` / `SignatureRoute` en constantes, refus journalisés par `ToolRunner` seulement, `AllRecipients` par
+`FromApi`, stubs `Draft`/`Drafts` par `ApiMailStub.Get`. Écarté : lectures parallèles brouillon + signature (gain
+faible), champs constants des vues (au schéma de sortie), stubs d'erreur par `Problem` (qui répond à tout verbe).
+Re-validation : build vert, 617/617.
+
+Serena : non utilisé (api-mcp hors périmètre Serena), recherches par Grep.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : sub-agent `reviewer` (Opus 5.5). Diff `api-mcp` `origin/develop...eb32032`, plus `Tools/contracts`.
+Serena : non utilisé (api-mcp hors périmètre Serena ; côté api-mail, contrôleurs, service et DTO lus directement), repli git grep.
+
+Contrat (4c) : api-mcp **aucun impact** · client-mobile **aucun impact** · client-angular **aucun impact**.
+Scénario e2e (4b, DoD) : sans objet (aucun parcours médecin client-mobile ou client-angular).
+
+#### À corriger par la reprise
+- **B1** `update_draft` efface le nom affiché des destinataires « à » et « cc » qu'il ne change pas : `FromApi` puis
+  `ToApi(…, null)`. Le stub `DraftDto` n'a jamais de nom, donc le test ne le voit pas. Garder `current.To` et `current.Cc`
+  tels quels quand le champ est absent, donner un nom au stub, affirmer `put.to[0].name`, et le voir rouge.
+- **B2** `update_draft` ne refuse pas un brouillon dont un destinataire « à » ou « cc » gardé est un patient (règle 4 :
+  refus à la modification). Contrôler à, cc et cci réunis. Test d'intégration avec zéro PUT, vu rouge.
+- **B3** (règle 1b) `update_draft` n'a pas de test d'intégration pour trois cas : le verrou `draft_locked` d'un brouillon
+  en cours d'envoi, que rien ne protège côté api-mail (PUT avec 0 appel, vu rouge) ; le chemin « nouveau texte » (HTML
+  échappé et signature ajoutée de nouveau, vu rouge) ; le refus d'un patient (B2).
+- **S1** (défaut réel, même passe) : entre la relecture et l'envoi, une modification faite dans l'application partirait
+  sans accord. Envoyer comme corps de `POST …/send` le brouillon relu et comparé, et le prouver par un test.
+- **S2** (même passe) : `update_draft` revalide le format des copies cachées gardées, et rend `invalid_argument` sur un
+  argument « bcc » que l'outil n'a pas. Sur les champs gardés, ne contrôler que le patient.
+- **S3** (même passe) : `IsSending` décode `DraftStatusDto` par son rang. Ajouter `DraftStatusDto` à `ENUMS_BY_RANK` de
+  `contract_impact.py`.
+- **S4** (même passe) : sans signature par défaut, le stub rend 200 `null`, mais api-mail rend 204. Pour le 409
+  d'opposition, commenter dans le test que le code `PATIENT_OPPOSITION` n'est pas encore émis par api-mail.
+
+#### Arbitrage humain
+- Code unique pour le refus d'une adresse de patient : `patient_recipient` (task-514) ou `patient_recipient_refused`
+  (task-513). À trancher à la synchronisation après le merge de task-514 (voir le Develop log).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-513 --sync` — ne pas éditer à la main)*
@@ -141,4 +256,6 @@ boîte de test du bac à sable, et une adresse de test comme destinataire (jamai
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 44 s | — | — | — | — |
-| **Total cycle** | | **44 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 30 min 30 s | 2 (15 s) | 3 (4 min 23 s) | — | api-mcp 2B/3T |
+| /review-code | changes | 3 min 22 s | — | — | — | reprise 1 |
+| **Total cycle** | | **34 min 37 s** | **2 (15 s)** | **3 (4 min 23 s)** | **0 (0.0 s)** | |

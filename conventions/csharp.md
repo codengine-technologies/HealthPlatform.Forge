@@ -1391,7 +1391,7 @@ return Attached(chosen);
 
 ## test-de-rejet-attribuable — un test de refus doit échouer pour la raison qu'il nomme
 
-**Occurrences : 1** (task-348, `/develop` — repéré par mutation, avant la revue)
+**Occurrences : 2** (task-348, `/develop` — repéré par mutation, avant la revue ; task-515, `/develop` — idem)
 
 Un test « l'hôte X est rejeté » peut passer alors que la règle qu'il prétend éprouver est
 absente : il suffit qu'une **autre** règle rejette X avant elle. Constaté sur task-348 :
@@ -1410,6 +1410,12 @@ en outre tous non publics : le contrôle des plages les aurait refusés de toute
 
 **Preuve** : `AutoconfigServiceTests.DiscoverAsync_XmlPointingToAnIpLiteral_IsRejected`,
 cas `203.0.113.10` et `[2001:db8::25]` rouges sans le garde, verts avec.
+
+**Récidive task-515 (api-mcp, tests WireMock)** : `RestoreMessages_ToAFolderThatIsNotAnExistingDestination` et
+`DeleteMessages_FromAnUnknownFolder` restaient **verts** une fois la garde retirée. Les en-têtes des messages n'étaient pas
+simulés : WireMock rendait 404 à leur lecture, et l'outil échouait en `not_found` avant d'atteindre la garde. **Consigne
+WireMock** : dans un test de refus, simuler **toutes** les réponses dont l'outil a besoin pour réussir, puis affirmer le
+**code** du refus, pas seulement `IsError`. Seule la règle testée peut alors refuser.
 
 ---
 

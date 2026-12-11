@@ -102,6 +102,125 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écri
 
 - `api-mcp` (pushed) : feat/task-515-mcp-supprimer-et-restaurer — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-515-mcp-supprimer-et-restaurer
 
+## Develop log
+
+**/develop task-515** — couloir forge-3, 2026-12-11. Repo : `api-mcp` (branche `feat/task-515-mcp-supprimer-et-restaurer`).
+Serena : non utilisé (api-mcp hors périmètre de Serena), `git grep`.
+
+### Ce qui est livré
+
+- `delete_messages(mailbox, folder, uids[])` et `restore_messages(mailbox, uids[], targetFolder = INBOX)`
+  (`Tools/TrashTools.cs`, vues `Tools/Views/TrashViews.cs`), sur le socle d'écriture de task-507 (`MessageBatch`,
+  `WriteFailure`, garde centrale `mail.write` + niveau `readWrite`).
+- La Corbeille se reconnaît à son **rôle** (`FolderType.Trash`, rang 3, issu de l'attribut IMAP `\Trash`), jamais à son
+  nom (`ToolViews.IsTrash`). Un dossier nommé « Trash » sans ce rôle est un dossier ordinaire (testé).
+- `delete_messages` depuis la Corbeille → `already_in_trash`, **aucune** requête d'écriture (règle 2). Boîte sans
+  Corbeille connue, ou dossier inconnu → `not_found`, aucune écriture.
+- `restore_messages` vers la Corbeille elle-même → `invalid_argument`, aucune écriture ; destination inconnue →
+  `not_found`.
+- Résultat : `done`, `failed` (uid + raison d'api-mail), `undo` (outil inverse, dossiers, marche à suivre, et
+  objet / expéditeur / date de chaque message traité, lus **avant** l'action). `undo` est nul si rien n'a été fait.
+- Annotations : `delete_messages` Destructive, Idempotent, non OpenWorld ; `restore_messages` non Destructive,
+  Idempotent, non OpenWorld. Descriptions : accord du médecin sur la liste exacte, 1 à 50, aucun effacement définitif,
+  boîte partagée tracée au nom du médecin connecté.
+- README : les deux outils dans la table, catalogue « livré (task-515) ».
+
+### ⚠️ Écart à la DoD, à lire au HAG — route `POST api/v1/mail/bulk-actions` au lieu de `DELETE …/emails/bulk`
+
+La DoD nomme `DELETE api/v1/Mail/folders/{f}/emails/bulk`. Lu dans api-mail, cette route :
+- ne rend qu'un **compte** (`Result<int>`) : impossible de nommer l'uid et la raison de chaque échec, ce qu'exige la
+  règle 4 et la ligne de DoD « échec partiel → `failed` porte les uids et leur raison » ;
+- **efface définitivement** quand le dossier source est la Corbeille : le seul garde serait celui d'api-mcp.
+
+`POST api/v1/mail/bulk-actions` (BulkMailActionsController, task-448) fait le même déplacement vers la Corbeille
+(`Action = Trash`) et la restauration (`Action = Move`, `TargetFolderPath`), rend chaque échec avec sa raison
+(`not_found`, `already_in_trash`, `folder_type_unknown`, `failed`), **refuse lui-même** une source qui est la
+Corbeille (défense en profondeur contre l'effacement définitif), et trace chaque message au nom de la personne
+(règle 14). Les tests de la DoD sont écrits contre cette route (même intention : api-mail simulé reçoit l'action avec
+les uids).
+
+Aucune des deux routes ne rend les **nouveaux uid** dans le dossier d'arrivée : `undo` est donc toujours la marche à
+suivre (règle 4, second cas), jamais l'appel exact.
+
+### Contrat suivi (`Tools/contracts/contract_impact.py`)
+
+- Surface d'api-mcp étendue : `ApiBulkMailActionRequest`, `ApiMailKey`, `ApiBulkMailActionResult`,
+  `ApiBulkMailActionFailure` (RECORD_TO_DTO), `BulkMailActionType` décodé par rang, route `POST` `BulkActions`
+  (`MCP_POST_CONSTANTS`).
+- **Trou de l'outil corrigé** : une énumération décodée par rang n'était comparée que par l'**ordre** de ses membres ;
+  un membre à valeur explicite (`Trash = 6`) qui changeait de valeur passait inaperçu. `enum_members` résout désormais
+  la valeur de chaque membre. Test `test_changing_the_explicit_value_of_a_member_decoded_by_rank_is_an_impact` vu
+  **rouge** avant le correctif (« api-mcp : aucun impact »), vert après. Deux autres tests : raison d'échec retirée,
+  route passée en `PUT`. 45 tests OK ; `check` : aucun impact pour api-mcp, client-mobile, client-angular.
+
+### Preuves rouges (règle 1b) — mutations sur le code final, après la passe qualité
+
+Script de mutation (fichier restauré et recompilé après chaque mutation) ; chaque ligne : la mutation, le test qui
+échoue.
+
+| # | Mutation | Test rouge |
+|---|---|---|
+| T1 | refus de la Corbeille retiré | `DeleteMessages_FromTheTrash_WhateverItsName_IsRefused_AndNothingIsDeleted` |
+| T2 | Corbeille reconnue par son nom (« Trash ») | `…FromTheTrash_WhateverItsName…` + `DeleteMessages_FromAFolderNamedTrash_ThatIsNotTheTrash_MovesItsMessagesToTheTrash` |
+| T3 | plafond de lot retiré | `DeleteMessages_OutsideOneToFifty_IsRefused_WithoutCallingApiMail` (51 et 0) |
+| T4 | échecs d'api-mail ignorés | `DeleteMessages_WhenApiMailFailsSomeMessages_NamesEachFailure_WithItsReason` |
+| T5 | action `Trash` envoyée comme `Move` | `DeleteMessages_FromTheInbox_SendsOneTrashAction_AndSaysWhatWasDone_AndHowToUndo` |
+| T6 | destination de restauration non envoyée | `RestoreMessages_MovesFromTheTrashToTheInbox_ByDefault_AndSaysWhatWasDone` |
+| T7 | restauration vers la Corbeille admise | `RestoreMessages_ToAFolderThatIsNotAnExistingDestination_IsRefused_WithoutMoving(Poubelle)` |
+| T8 | `undo` rendu quand rien n'est fait | `Undo_IsNull_WhenNothingWasDone` + `DeleteMessages_WhenNothingWasDone_OffersNoUndo` |
+| T9 | `delete_messages` non Destructive | `TheTrashTools_AreAnnotated_…` |
+| T10 | dossier inconnu accepté | `DeleteMessages_FromAnUnknownFolder_IsRefused_WithoutDeleting` |
+| T11 | `delete_messages` déclaré en lecture | `TheTrashTools_OnAReadOnlyMailbox_AnswerWriteNotGranted(delete_messages)` |
+| T12 | `undo` cite aussi les échecs | `DeleteMessages_WhenApiMailFailsSomeMessages_…` |
+
+12 / 12 rouges ; binaire recompilé sur le code restauré avant le marquage du vert.
+
+Correctif de test en cours de route : T7 et T10 restaient **verts** au premier tir (tests de rejet « qui mentent ») :
+les en-têtes n'étaient pas simulés, et le 404 de WireMock produisait l'erreur avant la règle testée. Les tests de
+refus simulent désormais tout ce que l'outil lit, et affirment le code précis. Consigne
+`test-de-rejet-attribuable` de `conventions/csharp.md` : occurrence 2 (récidive task-515, cas WireMock ajouté).
+
+### Passe qualité (/simplify, §Q)
+
+Appliqué (sans changement de comportement) :
+- un seul aplatissement des dossiers et une Corbeille cherchée une fois (`PrepareAsync`, commun aux deux outils) ;
+- `ToolViews.IsTrash` partagé au lieu d'un test local sur le nom de rôle ;
+- énumération `ApiBulkMailAction { Move = 5, Trash = 6 }` au lieu de constantes entières ;
+- `RunAsync` construit la requête à partir de (action, destination) ; l'appelant passe la cible de `undo`
+  (`UndoTarget` : outil, argument, dossiers) au lieu d'un branchement sur le nom de l'outil ;
+- `done` = lot moins les échecs par `Except` ; le lot passé sans copie ; `DistinctBy` pour les en-têtes ;
+- `ApiBulkMailActionFailure` réduit aux champs lus (`Uid`, `Reason`) ;
+- tests : `ApiMailStub.Calls(…, BulkActionsPath)` existant au lieu d'un helper dédié, constantes de type privées.
+
+Écarté, noté :
+- réutiliser `WriteResult` / `UndoAction` du socle pour `TrashResultView` : changerait le socle de task-507 et ses
+  consommateurs à venir (task-516+) — suggestion pour la revue ;
+- helpers de test partagés `SignedInAsync` / `Code` : hors du diff ;
+- routes de `contract_impact` déduites du catalogue : refonte plus large que la task ;
+- en-têtes et dossiers lus en parallèle : changerait l'ordre des refus ;
+- retirer les simulations du test 0 / 51 : elles sont la preuve que seul le plafond refuse (consigne
+  `test-de-rejet-attribuable`).
+
+### Vérification
+
+- Commit `eceab8b` poussé sur `feat/task-515-mcp-supprimer-et-restaurer` ; vert marqué (`green.py mark --by develop`).
+
+- `dotnet build HealthPlatform.Api.Mcp.sln` : 0 erreur, 0 avertissement.
+- `dotnet test HealthPlatform.Api.Mcp.sln` : **576 / 576** (dont 20 tests Corbeille), après la passe qualité.
+
+### Auto-contrôle DoD
+
+- [x] Build et tests d'api-mcp verts
+- [x] Bout en bout `delete_messages` depuis INBOX : une action `Trash` (6) avec les uids dédoublonnés, `done` et `undo`
+      lus — route `bulk-actions` (voir l'écart ci-dessus). Vu rouge (T5, T12)
+- [x] Corbeille par rôle, nom quelconque (`Poubelle`) → `already_in_trash`, aucune écriture. Vu rouge (T1, T2)
+- [x] 51 uids (et 0) → `too_many_messages`, seul le chemin d'accès appelé. Vu rouge (T3)
+- [x] Bout en bout `restore_messages` : `Move` (5) de la Corbeille vers INBOX, `done` lu. Vu rouge (T6)
+- [x] Échec partiel → `failed` avec uids et raisons. Vu rouge (T4)
+- [x] Niveau `read` → `write_not_granted` (les deux outils). Vu rouge (T11)
+- [x] Tests unitaires : Corbeille par rôle (même imbriquée, rôle en chaîne), `undo` (ordre, nul, en-tête manquant)
+- [x] README : les deux outils « livré », sans effacement définitif
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-515 --sync` — ne pas éditer à la main)*
@@ -109,4 +228,5 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écri
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 7.8 s | — | — | — | branche api-mcp |
-| **Total cycle** | | **7.8 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 35 min 15 s | 3 (38 s) | 1 (1 min 39 s) | — | api-mcp 3B/1T, api-mcp: 2 outils, 576 tests, 12/12 mutations |
+| **Total cycle** | | **35 min 23 s** | **3 (38 s)** | **1 (1 min 39 s)** | **0 (0.0 s)** | |

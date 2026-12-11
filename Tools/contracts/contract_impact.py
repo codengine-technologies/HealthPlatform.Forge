@@ -99,14 +99,25 @@ RECORD_TO_DTO = {
     'ApiPractitionerSearchQuery': 'PractitionerSearchQueryDto',
     'ApiReferenceCode': 'ReferenceCodeDto',
     'ApiContact': 'ContactDto',
-    # task-514 — reply_to_message et forward_message : le brouillon écrit, ses pièces jointes par référence, la réponse.
+    # task-513 — create_draft, update_draft, get_draft, list_drafts, send_draft : le brouillon écrit et lu, et la
+    # signature par défaut ajoutée au texte.
     'ApiSaveDraft': 'SaveDraftDto',
+    'ApiDraft': 'DraftDto',
+    'ApiSignature': 'MailSignatureDto',
+    # task-514 — reply_to_message et forward_message : le brouillon écrit, ses pièces jointes par référence, la réponse.
     'ApiDraftAttachment': 'AttachmentDto',
     'ApiDraftResult': 'DraftResultDto',
+    # task-515 — delete_messages et restore_messages : l'action groupée, sa requête et son résultat.
+    'ApiBulkMailActionRequest': 'BulkMailActionRequestDto',
+    'ApiMailKey': 'MailKeyDto',
+    'ApiBulkMailActionResult': 'BulkMailActionResultDto',
+    'ApiBulkMailActionFailure': 'BulkMailActionFailureDto',
 }
 
 # Énumérations qu'api-mcp décode par leur rang (api-mail les sérialise en nombres).
-ENUMS_BY_RANK = ('FolderType', 'FolderSource', 'ContactType')
+ENUMS_BY_RANK = ('FolderType', 'FolderSource', 'ContactType',
+                 # task-515 — l'action groupée, envoyée par sa valeur explicite (Move 5, Trash 6).
+                 'BulkMailActionType')
 
 # Routes construites par une méthode d'ApiMailRoutes déjà mergée sur develop : la méthode doit exister, sinon cette
 # déclaration est périmée (code 2). Une route qu'ajoute une task EN COURS va dans BUILT_ROUTES_IF_PRESENT tant que sa
@@ -127,13 +138,23 @@ BUILT_ROUTES_IF_PRESENT = {
     'ToHandlePage': ('GET', 'api/v1/mail/folders/{}/emails/to-handle/page'),
 }
 
+# task-513 — les routes d'écriture des brouillons, lues si la méthode ou la constante existe (même règle que
+# BUILT_ROUTES_IF_PRESENT, mais plusieurs verbes par route). Elles remontent dans BUILT_ROUTES au merge de task-513.
+DRAFT_ROUTES_IF_PRESENT = {
+    'Drafts': (('GET', 'api/v1/mail/drafts'), ('POST', 'api/v1/mail/drafts')),
+    'Draft': (('GET', 'api/v1/mail/drafts/{}'), ('PUT', 'api/v1/mail/drafts/{}'), ('DELETE', 'api/v1/mail/drafts/{}')),
+    'DraftSend': (('POST', 'api/v1/mail/drafts/{}/send'),),
+    'DefaultSignature': (('GET', 'api/v1/signature/default'),),
+}
+
 # task-512 — les routes de lecture qu'ApiMailRoutes déclare en constante : la disparition de l'une est un impact.
 MCP_GET_CONSTANTS = ('DirectorySearch', 'DirectorySpecialties', 'ContactSearch',
                      # task-511 — les compteurs de travail, lus par get_mailbox_overview.
                      'WorkCounters')
 
-# task-514 — les routes d'écriture qu'ApiMailRoutes déclare en constante : l'enregistrement d'un brouillon.
-MCP_POST_CONSTANTS = ('Drafts',)
+# Les routes d'écriture qu'ApiMailRoutes déclare en constante (lues si la constante existe) : task-514,
+# l'enregistrement d'un brouillon ; task-515, l'action groupée de delete_messages et restore_messages.
+MCP_POST_CONSTANTS = ('Drafts', 'BulkActions')
 
 # task-512 — ce qu'api-mcp lit ou envoie hors des DTO : l'en-tête d'issue de la recherche dans l'annuaire
 # (DirectorySearchHeaders.Outcome) et le paramètre q de la recherche de contacts. Retiré, une panne partielle passerait
@@ -215,6 +236,9 @@ def derive_mcp_surface(root: Path = ROOT) -> Surface:
         routes.add((verb, template))
     routes |= {route for method, route in BUILT_ROUTES_IF_PRESENT.items()
                if re.search(r'static\s+string\s+' + method + r'\s*\(', routes_source)}
+    for name, verbs in DRAFT_ROUTES_IF_PRESENT.items():
+        if name in constants or re.search(r'static\s+string\s+' + name + r'\s*\(', routes_source):
+            routes.update(verbs)
 
     codes = set(parse_string_constants(contracts, 'ApiMailErrorCodes').values())
     return Surface(fields=fields, routes=routes, error_codes=codes, enums=ENUMS_BY_RANK,
@@ -464,12 +488,28 @@ def class_members(source: str) -> dict[str, dict[str, str]]:
     return result
 
 
-def enum_members(source: str) -> dict[str, list[str]]:
+def enum_members(source: str) -> dict[str, dict[str, str]]:
+    """Chaque énumération, membre par membre, avec la valeur qui part sur le fil (explicite, sinon la précédente + 1)."""
     source = strip_cs_comments(source)
-    # Un membre à valeur négative explicite (sentinelle « Unknown = -1 ») n'a pas de rang : il ne compte pas.
-    return {m.group(1): [x.split('=')[0].strip() for x in re.sub(r'//.*', '', m.group(2)).split(',')
-                         if x.strip() and not re.search(r'=\s*-', x)]
-            for m in re.finditer(r'\benum\s+(\w+)\s*\{([^}]*)\}', source)}
+    enums = {}
+    for m in re.finditer(r'\benum\s+(\w+)\s*\{([^}]*)\}', source):
+        members, previous = {}, -1
+        for part in re.sub(r'//.*', '', m.group(2)).split(','):
+            if not part.strip():
+                continue
+            name, _, explicit = (x.strip() for x in part.partition('='))
+            # Une sentinelle à valeur négative explicite (« Unknown = -1 ») n'est pas un membre décodé : ignorée.
+            if explicit.startswith('-'):
+                continue
+            name = name.split()[-1]
+            try:
+                previous = int(explicit, 0) if explicit else previous + 1
+                members[name] = str(previous)
+            except (ValueError, TypeError):
+                # Une expression (« A | B ») : comparée telle quelle, et le membre suivant n'a plus de valeur sûre.
+                members[name], previous = re.sub(r'\s+', '', explicit), previous
+        enums[m.group(1)] = members
+    return enums
 
 
 def controller_routes(source: str) -> set[tuple[str, str]]:
@@ -546,9 +586,10 @@ def compare(surface: Surface, old: dict[str, str], new: dict[str, str], consumer
 
     old_enums, new_enums = enum_members(old_all), enum_members(new_all)
     for enum in surface.enums:
-        # Un membre ajouté en fin ne change aucun rang lu : c'est un ajout (task-508, faux positif AuditActionType).
-        kept = new_enums.get(enum, [])[:len(old_enums.get(enum, []))]
-        if enum in old_enums and old_enums[enum] != kept:
+        # Un membre ajouté ne change aucune valeur lue : c'est un ajout (task-508, faux positif AuditActionType). Un membre
+        # retiré, renommé ou dont la valeur change (task-515, « Trash = 6 » explicite) est un impact.
+        before, after = old_enums.get(enum, {}), new_enums.get(enum, {})
+        if enum in old_enums and any(after.get(member) != value for member, value in before.items()):
             report.reasons.append(f'énumération {enum} modifiée : {consumer} la décode par rang')
 
     old_routes, new_routes = controller_routes(old_all), controller_routes(new_all)

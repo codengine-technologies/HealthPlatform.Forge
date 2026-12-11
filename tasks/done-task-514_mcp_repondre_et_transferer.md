@@ -129,7 +129,11 @@ un message reçu d'une adresse de test, si possible avec une pièce jointe.
 |---|---|---|---|---|---|---|
 | /start | ok | 33 s | — | — | — | — |
 | /develop | ok | 24 min 26 s | 2 (30 s) | 2 (2 min 13 s) | — | api-mcp 2B/2T |
-| **Total cycle** | | **25 min 00 s** | **2 (30 s)** | **2 (2 min 13 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 23 s | — | — | — | — |
+| /e2e | skipped | 0.1 s | — | — | — | aucune voie touchée (api-mcp) |
+| /review | ok | 28 s | — | — | — | — |
+| /tech-writer | ok | 1 min 48 s | — | — | — | — |
+| **Total cycle** | | **29 min 40 s** | **2 (30 s)** | **2 (2 min 13 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -185,3 +189,44 @@ pas d'effet de bord dans un prédicat LINQ). Écartés : échappement HTML maiso
 `DraftRecipients` partagés laissés à task-513 (création de brouillon) ; copies de chaînes non critiques ; stubs de tests.
 
 Serena : non utilisé (api-mcp hors périmètre Serena, grep).
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- **approved at** : api-mcp `ad2c097` ; plan de contrôle `Tools/contracts` (commit `ac3f632`).
+- Relecteur : agent `reviewer` (Opus 5.5), indépendant.
+- Contrats (4c) : `contract_impact.py check` → api-mcp : aucun impact ; client-mobile : aucun impact ; client-angular : aucun impact.
+- E2E (4b) : aucun parcours médecin d'un client touché, pas de scénario au catalogue requis.
+- Règle 1b : chaque comportement a son test d'intégration (corps du brouillon lu dans la requête reçue par api-mail
+  simulé) et sa preuve rouge (M1 à M12, voir le Develop log).
+- Serena : non utilisé (api-mcp hors périmètre de Serena), repli git grep (5 recherches).
+
+#### Suggestions (non bloquantes, portées dans la PR)
+1. `undo` désigne `delete_draft`, livré par task-513 (en cours) : avant lui, l'annulation répond « outil inconnu ».
+   **Arbitrage humain au merge** : merger après task-513 (recommandé), ou accepter l'écart.
+2. Un texte d'origine de plus de 100 000 caractères est coupé (« […] ») sans que la vue le dise (`quoteIncluded` reste
+   vrai) : ajouter `quoteTruncated` et une phrase dans `notice`.
+3. `reply` à son propre message envoyé (ou Reply-To = la boîte seule) échoue avec « pas d'expéditeur » ; les
+   applications répondent alors aux destinataires d'origine.
+4. Une pièce jointe sans nom serait reprise avec un nom vide, que l'envoi refuse : l'écarter ou refuser le transfert.
+5. Variante non testée de bout en bout : patient en Reply-To ou en Cc d'un « répondre à tous » (même code de refus).
+6. Conflits probables au merge avec task-513 (ApiMailClient, ApiMailContracts, RECORD_TO_DTO).
+
+## E2E log
+
+**E2E : skipped** — aucune voie touchée : la task ne touche qu'api-mcp (ni api-mail, ni dtos-mss, ni client-mobile, ni
+client-angular). Aucun parcours médecin d'un client n'est modifié ; le filet de la règle 1b est celui des tests
+d'intégration d'api-mcp (vraie pile HTTP MCP).
+
+### Validation finale — APPROVED
+
+- build + tests : vert de /develop réutilisé (api-mcp `ad2c0978`, 604/604).
+- Aucun commit depuis l'approbation (`ad2c097`) : rien de neuf à relire. `develop` déjà inclus dans la branche.
+- DoD : 10/10 (la ligne « texte propre seulement » reportée à task-488 par décision humaine du 2026-12-11).
+- E2E : skipped, aucune voie touchée. Sonar : skipped, api-mail non touché.
+
+## PRs
+
+- `api-mcp` : https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/11 — label `awaiting-human-merge`.
+  Arbitrage au merge : merger **après** task-513 (`delete_draft`).
