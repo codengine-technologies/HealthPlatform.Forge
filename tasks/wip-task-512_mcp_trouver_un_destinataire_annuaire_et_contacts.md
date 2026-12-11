@@ -162,6 +162,31 @@ Mutations du 2026-12-11, chacune restaurée depuis une copie et redatée (`os.ut
 - Green marked : `api-mcp` (`Tools/green/green.py`, `ff8433da`).
 - Next step : /review task-512 --code
 
+### Reprise 1 après /review
+
+Commit `api-mcp` `9010abb` (poussé), suite complète 483/483 verte, vert marqué `9010abb9`. Chaque correctif a été vu rouge par
+mutation (fichier restauré puis daté, convention `mutation-restauree-sans-date`, et suite recompilée avant le marquage).
+
+| Constat | Correctif | Test | Preuve rouge |
+|---|---|---|---|
+| B1 | — (code déjà juste, test manquant) | `SearchDirectory_WithMoreThan20Matches_Returns20_AndSaysTheListIsLimited` ; `PageSize=20` affirmé dans `ByNameAndCity…` | R1 `.Take(MaxResults)` retiré → `Equal` 25≠20 ; R2 raison `limit` perdue → `False` ; R4 `PageSize` large sans spécialité → `ByNameAndCity` rouge |
+| B2 | stub de nomenclature étendu (4 chirurgies, 2 psychiatries) | `…UnknownSpecialty…` (théorie « astrologue », « médecin »), `…MoreThanThreeCodes_RefusesAsTooVague…`, `…TheNomenclatureAnswers503…`, `…OfTwoCodes_MergesBothSearches_WithoutDuplicate_OrRefiltering` | R7 garde « aucun code » retirée → théorie rouge ; R8 plafond de 3 codes → 99, rouge ; R12 503 non traduit → rouge ; R5 `DistinctBy(SourceId)` retiré → collection différente |
+| B3 | — (filtre déjà en place) | `SearchDirectory_NeverRendersAPatientAddress_NorAPractitionerLeftWithoutAddress`, `SearchContacts_NeverRendersAPatientAddress_NorAContactLeftWithoutAddress` | R10 filtre `@patient.mssante.fr` retiré → les deux rouges (`Single` : 2 éléments) |
+| B4 | `contract_impact.py` : `MCP_READ_TOKENS` (en-tête `X-Directory-Search-Outcome`, paramètre `q`) ajoutés aux jetons surveillés ; record `ApiPractitionerSearchQuery` → `PractitionerSearchQueryDto` (paramètres nommés par `nameof`) | `test_renaming_the_directory_outcome_header_is_an_impact`, `test_removing_a_criterion_sent_to_the_directory_is_an_impact`, surface étendue | jetons retirés → « aucun impact », rouge ; record mappé sur un autre DTO → rouge |
+| S1 | voie « ville seule » : pas de refiltrage par libellé (`SpecialtyFilter.Matches = null`) | `…OfTwoCodes…` (fiche « Neuro-psychiatrie » et fiche sans libellé gardées) | R6 refiltrage réinjecté → rouge |
+| S2 | contact sans adresse professionnelle écarté | `SearchContacts_NeverRendersAPatientAddress…` (nom absent du texte brut) | R11 → rouge |
+| S3 | `directory_first_name_alone` avant tout appel | `SearchDirectory_WithAFirstNameButNoLastName_RefusesClearly_WithoutCallingApiMail` | R9 → rouge |
+| S4 | la raison d'api-mail prime sur `limit` | `SearchDirectory_WhenAPartialOutageAndTheLimitCoincide_SaysThePartialOutage` | R3 ordre inversé → rouge |
+
+- Théorie `WithoutTheRequiredCriteria` : `firstName` retiré, pour que chaque cas soit refusé par sa seule règle de critères et pas par la
+  nouvelle garde S3.
+- Plan de contrôle : `test_surface_covers_the_thread_and_the_work_counters` (task-511, autre couloir) échouait dans ce couloir, dont
+  l'api-mcp ne porte pas get_thread. Le couloir de task-511 a posé la même garde de tolérance entre couloirs pendant la reprise :
+  la sienne est gardée à la fusion. Tests de contrat OK (2 skips d'autres couloirs, task-510 et task-511), `check` : aucun impact
+  pour les trois consommateurs.
+- Contrôles §Q 2b : trois « ; » de commentaire réécrits avant le commit (S125), une ligne de plus de 150 caractères repliée.
+- Serena : non utilisé (api-mcp et `Tools/contracts/` hors périmètre Serena), `git grep`.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -205,6 +230,27 @@ Mutations du 2026-12-11, chacune restaurée depuis une copie et redatée (`os.ut
 - Hors diff : `ContactController.SearchAsync` d'api-mail journalise le terme `q` en Information. Ce terme peut être un nom de patient.
   Task api-mail à ouvrir, au choix de l'humain.
 
+### Passage 2 (revue anticipée) — APPROVED
+
+- **approved at** : `api-mcp` `9010abb` ; plan de contrôle `Tools/contracts/` après a2619cb et 6e981f6.
+- Relecteur : sous-agent `reviewer` (Opus 5.5). Diff de la reprise `ff8433d..9010abb` lu en premier, puis le diff complet.
+  La reprise ne casse aucun appelant (`DirectoryCriteria`, `Assemble`, `ToView(ApiContact)`, `ToolErrors`), ni `MailToolsTests`,
+  ni la théorie des critères. La garde S3 est conforme au contrôle d'api-mail (`AnnuaireSanteService.cs:246`).
+- Serena : indisponible (api-mcp et `Tools/contracts/` hors périmètre Serena), repli git grep.
+- `contract_impact.py check` : api-mcp aucun impact · client-mobile aucun impact · client-angular aucun impact.
+- E2E (4b, clause DoD) : sans objet, aucun parcours médecin de client-mobile ou client-angular touché.
+- B1–B4 et S1–S4 : tous corrigés, chacun prouvé par un test d'intégration sur la vraie pile MCP et vu rouge (R1–R12, B4 par banc).
+  Aucune récidive.
+- Suggestions (non bloquantes) :
+  - **S-a, traitée dans ce passage (plan de contrôle)** : `check` ne voyait pas un en-tête d'issue qui n'est plus émis tant que
+    la constante survit (CORS). Jeton `Response.Headers[DirectorySearchHeaders.Outcome]` ajouté à `MCP_READ_TOKENS`, test
+    `test_no_longer_emitting_the_directory_outcome_header_is_an_impact` vu rouge sans le jeton, puis vert.
+  - S-b : la théorie des critères a perdu le cas « prénom seul, rien d'autre ». Couvert aujourd'hui par le test S3 (prénom +
+    structure). À ajouter si la théorie est retouchée.
+  - S-c : affirmer `defaultMssAddress == null` pour le contact dont l'adresse par défaut est celle d'un patient. Elle est couverte
+    aujourd'hui par l'absence de l'INS dans le texte brut.
+- Arbitrage humain : inchangé (passage 1).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-512 --sync` — ne pas éditer à la main)*
@@ -212,6 +258,6 @@ Mutations du 2026-12-11, chacune restaurée depuis une copie et redatée (`os.ut
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 48 s | — | — | — | branche api-mcp |
-| /develop | ok | 26 min 54 s | 5 (47 s) | 4 (5 min 48 s) | — | api-mcp 5B/4T, api-mcp : 2 outils, 473 tests, 11 mutations rouges |
-| /review-code | changes | 3 min 46 s | — | — | — | reprise 1 : B1-B4 tests et surface de contrat |
-| **Total cycle** | | **31 min 29 s** | **5 (47 s)** | **4 (5 min 48 s)** | **0 (0.0 s)** | |
+| /develop | ok | 19 min 04 s | 8 (1 min 22 s) | 6 (8 min 45 s) | — | api-mcp 8B/6T, reprise 1 |
+| /review-code | ok | 4 min 53 s | — | — | — | — |
+| **Total cycle** | | **24 min 46 s** | **8 (1 min 22 s)** | **6 (8 min 45 s)** | **0 (0.0 s)** | |
