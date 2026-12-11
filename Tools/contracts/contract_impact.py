@@ -80,6 +80,13 @@ RECORD_TO_DTO = {
     # task-479 — read_message : la liste des pièces jointes (sans leur contenu) et le contenu par la route de l'assistant.
     'ApiAttachment': 'AttachmentDto',
     'ApiMailContent': 'MailContentDto',
+    # task-510 — les filtres de la recherche (SearchRequestDto.Filters) et la page « À traiter ».
+    'ApiSearchFilters': 'SearchFilterDto',
+    'ApiFieldFilters': 'SearchFilterFieldDto',
+    'ApiStatusFilters': 'SearchFilterStatusDto',
+    'ApiDateFilters': 'SearchFilterDateDto',
+    'ApiContentFilters': 'SearchFilterContentTypeDto',
+    'ApiUidPage': 'PagedResultDto',
     # task-511 — get_thread (le fil) et get_mailbox_overview (les compteurs de travail).
     'ApiMailThread': 'MailThreadInfoDto',
     'ApiThreadItem': 'MailThreadItemDto',
@@ -102,6 +109,8 @@ BUILT_ROUTES = {
     'Headers': ('GET', 'api/v1/mail/folders/{}/emails/{}'),
     # task-479 — le contenu d'un message, par la route d'api-mail réservée à l'assistant IA.
     'AssistantContent': ('GET', 'api/v1/assistant/folders/{}/emails/{}/content'),
+    # task-510 — la page des UID « À traiter », la route de la vue « À traiter » de l'application.
+    'ToHandlePage': ('GET', 'api/v1/mail/folders/{}/emails/to-handle/page'),
 }
 
 # task-511 — routes construites par une méthode qu'un api-mcp d'avant la task n'a pas encore (branche d'un autre
