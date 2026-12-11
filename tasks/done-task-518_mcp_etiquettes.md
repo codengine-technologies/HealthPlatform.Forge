@@ -260,4 +260,5 @@ d'intégration d'api-mcp (`TagToolsTests`, vraie pile HTTP MCP, api-mail simulé
 | /review-code | ok | 3 min 05 s | — | — | — | — |
 | /e2e | skipped | 0.9 s | — | — | — | aucune voie touchée (api-mcp seul) |
 | /review | ok | 52 s | — | — | — | — |
-| **Total cycle** | | **10 min 29 s** | **8 (17 s)** | **13 (8 min 01 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 45 s | — | — | — | — |
+| **Total cycle** | | **11 min 15 s** | **8 (17 s)** | **13 (8 min 01 s)** | **0 (0.0 s)** | |

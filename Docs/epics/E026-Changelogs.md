@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques (ingénierie, backlog, dette)
 > **Vue produit** : [E026-messagerie-depuis-un-assistant-ia-mcp.md](E026-messagerie-depuis-un-assistant-ia-mcp.md)
-> **Dernière mise à jour** : 2026-12-11
+> **Dernière mise à jour** : 2026-12-12
 
 ---
 
@@ -555,6 +555,38 @@
 - **Suggestions ouvertes** : restreindre la liste blanche aux seules routes de statut tracées, par un test ; un cas
   d'intégration pour `handling: null`.
 
+### v0.16 — task-518 : étiquettes (api-mcp)
+
+- **État** : `done`. PR api-mcp [#15](https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/15), label
+  `awaiting-human-merge`.
+  - Revue anticipée : passage 1 CHANGES REQUESTED (B1 : `tag_name_refused` sans test ; S1 à S5 corrigés dans la même reprise :
+    POST vers un message déjà étiqueté, type `CATEGORY`, retrait par le nom, branche 404 morte, codes fictifs dans les
+    simulations), passage 2 APPROVED à api-mcp `99d5ed5`. Une reprise, aucune récidive.
+  - `contract_impact.py check` : aucun impact sur les trois consommateurs. e2e : skipped, aucune voie touchée.
+- **Changement** :
+  - outils `list_tags(mailbox)` et `list_messages_by_tag(mailbox, tag, filter, page, limit)` (`ReadOnly`), et
+    `tag_messages(mailbox, folder, uids[], tag, action)` (non `ReadOnly`, non `Destructive`, `Idempotent`) dans
+    `Tools/TagTools` ;
+  - lecture par `GET api/v1/Mail/tags` et `GET api/v1/Mail/tags/emails` (filtre `to-handle` côté api-mail, page à partir de
+    1, 404 → `tag_not_found`) ;
+  - pose par `POST …/emails/{uid}/tags` (`{ tagName }`, un appel par message, `created` déduit de la liste lue avant ;
+    400 → `tag_name_refused`, lot arrêté) ; retrait par `DELETE …/emails/{uid}/tags/{code}` sur les seuls messages qui la
+    portent ; le code se calcule comme `TagNameRule.Code` d'api-mail (`TagTools.CodeOf`), et un message qui porte déjà
+    l'étiquette n'est pas rappelé ; 500 d'api-mail → `failed` par message ;
+  - contrats locaux `ApiTag`, `ApiMailPage`, `ApiAddTagRequest`, `ApiMailHeader.Tags` ; routes `ApiMailRoutes.TagPage`,
+    `MessageTags`, `MessageTag` (code échappé) ; aucune route de suppression d'une étiquette de la boîte au catalogue ;
+  - passe qualité : `ApiMailClient.GetBatchHeadersAsync` partagé avec `mark_messages`, raisons `not_found` / `failed` et
+    descriptions des arguments `folder` / `uids` mises en commun (`WriteFailure`, `MessageBatch`).
+- **Tests** : 785 tests api-mcp verts ; `TagToolsTests` (vraie pile MCP, api-mail simulé par WireMock avec des codes
+  réels) ; mutations M1 à M8, puis R1 à R5 en reprise, toutes vues rouges.
+- **Plan de contrôle** : `contract_impact.py` déclare `ApiTag` → `TagDto`, `ApiMailPage` → `PagedResultDto`,
+  `ApiAddTagRequest` → `AddTagRequest` (déclarée dans `MailController` : `missing_from_base` cherche aussi dans les
+  contrôleurs) et les quatre routes d'étiquettes ; `test_mcp_impact.py` gagne quatre tests. **Non poussé, relecture
+  humaine (règle d'or 7) : à pousser avant le merge de la PR.**
+- **Qualité** : `/sonar`, `/lint-*` skipped (non touchés).
+- **Suggestions ouvertes** : prouver en intégration la reconnaissance d'une étiquette déjà posée sous une autre casse ;
+  README à aligner (`CATEGORY`, POST sauté) ; renommer `…_DeletesTheTagByItsEscapedCode`.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -570,6 +602,7 @@
 | `Tools/MessageFilters`, `ToolDescriptions`, `ToolOutputSchemas` | Filtres de lecture traduits vers la recherche d'api-mail, plafonds écrits en chiffres dans les descriptions, schémas de sortie qui admettent l'échec (task-510) |
 | `Tools/ReplyTools`, `PatientAddress` | Préparation d'une réponse et d'un transfert en brouillon (citation, destinataires, pièces jointes par référence), refus d'un patient (task-514) |
 | `Tools/DraftTools`, `DraftRules` | Rédaction, modification, lecture, suppression et envoi d'un brouillon ; écho de l'accord, refus d'un patient, signature, texte échappé (task-513) |
+| `Tools/TagTools`, `Views/TagViews` | Étiquettes : liste, messages d'une étiquette, pose par le nom (création signalée) et retrait par le code, un appel par message, aucune suppression d'une étiquette de la boîte (task-518) |
 | `Tools/MarkTools`, `Views/MarkViews` | Marques lu, important, à traiter : action groupée tracée d'api-mail, statut « traité » groupé, « à traiter » message par message, `undo` limité aux messages changés (task-517) |
 | `Tools/TrashTools` | Mise à la Corbeille et restauration par l'action groupée d'api-mail, Corbeille reconnue par son rôle, échecs par message, marche à suivre pour défaire (task-515) |
 | `Tools/MessageText` | Conversion HTML → texte du corps rendu à l'assistant (AngleSharp, délai d'analyse, texte caché écarté) |
@@ -580,7 +613,7 @@
 
 ---
 
-## Annexe B — Inventaire fonctionnel (2026-12-11)
+## Annexe B — Inventaire fonctionnel (2026-12-12)
 
 - 11 outils MCP : 9 en lecture seule (`read_message` ajouté par task-479 ; `get_thread`, `get_mailbox_overview` par
   task-511 ; `search_directory`, `search_contacts` par task-512) et 2 qui préparent un brouillon sans l'envoyer
@@ -593,6 +626,9 @@
   blanche (`GET api/v1/Signature/default`) ; 625 tests api-mcp sur sa branche.
 - 1 outil de marques (`mark_messages`, task-517) : 6 états, 1 à 50 messages, 2 routes de statut api-mail ajoutées à la
   liste blanche ; 739 tests api-mcp sur sa branche.
+- 3 outils d'étiquettes (task-518) : 2 en lecture seule (`list_tags`, `list_messages_by_tag`) et 1 d'écriture
+  (`tag_messages`, 1 à 50 messages) ; 2 codes d'erreur ajoutés (`tag_not_found`, `tag_name_refused`) ; 785 tests api-mcp
+  sur sa branche.
 - 8 prompts MCP (task-509).
 - Lecture filtrée (task-510) : 4 filtres de liste et une période, 10 filtres de recherche, schémas de sortie qui admettent l'échec ; 506 tests api-mcp.
 - Garde d'accès centrale : niveaux `none` / `read` / `readWrite`, scope `mail.write`, 11 codes d'erreur d'outil (task-507) ; 433 tests api-mcp.
@@ -621,4 +657,5 @@
 | task-514 | Outils `reply_to_message` et `forward_message` : brouillon de réponse ou de transfert, texte cité en entier, pièces jointes par référence, refus d'un patient, jamais d'envoi ; à merger après task-513 | archived (PR api-mcp #11 mergée) |
 | task-513 | Outils `create_draft`, `update_draft`, `get_draft`, `list_drafts`, `delete_draft`, `send_draft` : tout envoi par un brouillon, écho de l'accord, refus d'un patient, signature, journaux sans contenu ; à merger avant task-514 | archived (PR api-mcp #13 mergée) |
 | task-515 | Outils `delete_messages` et `restore_messages` : Corbeille reconnue par son rôle, refus depuis la Corbeille, aucun effacement définitif, échecs par message, marche à suivre pour défaire | archived (PR api-mcp #12 mergée) |
-| task-517 | Outil `mark_messages` : lu, non lu, important, non important, à traiter, traité ; marques tracées au nom de la personne, `undo` limité aux messages changés | done (PR api-mcp #14) |
+| task-517 | Outil `mark_messages` : lu, non lu, important, non important, à traiter, traité ; marques tracées au nom de la personne, `undo` limité aux messages changés | archived (PR api-mcp #14 mergée) |
+| task-518 | Outils `list_tags`, `list_messages_by_tag` et `tag_messages` : étiquettes de la boîte, pose par le nom et retrait par le code, aucune suppression d'une étiquette de la boîte, `undo` limité aux messages changés | done (PR api-mcp #15) |
