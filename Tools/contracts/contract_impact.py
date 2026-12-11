@@ -88,6 +88,8 @@ RECORD_TO_DTO = {
     'ApiBiologyWorkCounter': 'BiologyWorkCounterDto',
     # task-512 — search_directory et search_contacts : l'annuaire, sa nomenclature des spécialités, les contacts.
     'ApiPractitioner': 'PractitionerDto',
+    # Les critères envoyés en paramètres de requête ([FromQuery]) : un champ retiré du DTO prive api-mcp d'un critère.
+    'ApiPractitionerSearchQuery': 'PractitionerSearchQueryDto',
     'ApiReferenceCode': 'ReferenceCodeDto',
     'ApiContact': 'ContactDto',
 }
@@ -114,6 +116,11 @@ BUILT_ROUTES_IF_PRESENT = {
 MCP_GET_CONSTANTS = ('DirectorySearch', 'DirectorySpecialties', 'ContactSearch',
                      # task-511 — les compteurs de travail, lus par get_mailbox_overview.
                      'WorkCounters')
+
+# task-512 — ce qu'api-mcp lit ou envoie hors des DTO : l'en-tête d'issue de la recherche dans l'annuaire
+# (DirectorySearchHeaders.Outcome) et le paramètre q de la recherche de contacts. Retiré, une panne partielle passerait
+# pour « aucun résultat », ou la recherche de contacts ne recevrait plus ses termes.
+MCP_READ_TOKENS = ('X-Directory-Search-Outcome', '[FromQuery] string q,')
 
 # Ce qu'api-mcp envoie à api-mail : la disparition de l'un de ces jetons le prive d'un réglage.
 SENT_TOKENS = ('Client-Email', 'Client-Session-Id', 'X-Correlation-Id', 'proxy_session_id', 'includeThreadCounts',
@@ -191,7 +198,7 @@ def derive_mcp_surface(root: Path = ROOT) -> Surface:
 
     codes = set(parse_string_constants(contracts, 'ApiMailErrorCodes').values())
     return Surface(fields=fields, routes=routes, error_codes=codes, enums=ENUMS_BY_RANK,
-                   sent_tokens=SENT_TOKENS, readers={dto: 'api-mcp' for dto in fields})
+                   sent_tokens=SENT_TOKENS + MCP_READ_TOKENS, readers={dto: 'api-mcp' for dto in fields})
 
 
 # --- Lecture des clients TypeScript -------------------------------------------------------------

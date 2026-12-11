@@ -12959,3 +12959,10 @@
 {"ts":"2026-12-11T16:26:27+01:00","run_id":"-","type":"step","task":"task-512","step":"develop","status":"ok","note":"api-mcp : 2 outils, 473 tests, 11 mutations rouges","iterations":null,"duration_ms":1614944}
 {"ts":"2026-12-11T16:26:36+01:00","run_id":"-","type":"step_start","task":"task-512","step":"review-code"}
 {"ts":"2026-12-11T16:30:22+01:00","run_id":"-","type":"step","task":"task-512","step":"review-code","status":"changes","note":"reprise 1 : B1-B4 tests et surface de contrat","iterations":null,"duration_ms":226199}
+{"ts":"2026-12-11T16:30:31+01:00","run_id":"-","type":"step_start","task":"task-512","step":"develop"}
+{"ts":"2026-12-11T16:36:10+01:00","run_id":"-","type":"cmd","task":"task-512","step":"develop","repo":"api-mcp","kind":"build","label":"","cwd":"Api/Mcp","cmd":"dotnet build HealthPlatform.Api.Mcp.sln","duration_ms":18913,"exit_code":0}
+{"ts":"2026-12-11T16:44:28+01:00","run_id":"-","type":"cmd","task":"task-512","step":"develop","repo":"api-mcp","kind":"build","label":"","cwd":"Api/Mcp","cmd":"dotnet build HealthPlatform.Api.Mcp.sln","duration_ms":7436,"exit_code":0}
+{"ts":"2026-12-11T16:45:54+01:00","run_id":"-","type":"cmd","task":"task-512","step":"develop","repo":"api-mcp","kind":"test","label":"","cwd":"Api/Mcp","cmd":"dotnet test HealthPlatform.Api.Mcp.sln --no-build","duration_ms":86377,"exit_code":0}
+{"ts":"2026-12-11T16:46:10+01:00","run_id":"-","type":"cmd","task":"task-512","step":"develop","repo":"api-mcp","kind":"build","label":"","cwd":"Api/Mcp","cmd":"dotnet build HealthPlatform.Api.Mcp.sln","duration_ms":8743,"exit_code":0}
+{"ts":"2026-12-11T16:47:42+01:00","run_id":"-","type":"cmd","task":"task-512","step":"develop","repo":"api-mcp","kind":"test","label":"","cwd":"Api/Mcp","cmd":"dotnet test HealthPlatform.Api.Mcp.sln --no-build","duration_ms":91284,"exit_code":0}
+{"ts":"2026-12-11T16:49:36+01:00","run_id":"-","type":"step","task":"task-512","step":"develop","status":"ok","note":"reprise 1","iterations":null,"duration_ms":1144619}

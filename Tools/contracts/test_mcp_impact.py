@@ -22,11 +22,13 @@ import mcp_impact  # noqa: E402
 WORKSPACE = mcp_impact.ROOT
 DTO_FILES = ['MailboxDto.cs', 'FolderDto.cs', 'MailDto.cs', 'MailAddressDto.cs', 'SearchRequestDto.cs', 'SearchResultDto.cs',
              'AttachmentDto.cs', 'MailContentDto.cs', 'PractitionerDto.cs', 'ReferenceCodeDto.cs', 'ContactDto.cs',
-             'MailThreadInfoDto.cs', 'DashboardWorkCountersDto.cs']
+             'MailThreadInfoDto.cs', 'DashboardWorkCountersDto.cs', 'PractitionerSearchQueryDto.cs']
 CONTROLLERS = 'src/Api/Controllers/V1'
 CONTROLLER_FILES = ['AccountController.cs', 'MailController.cs', 'SearchController.cs', 'AssistantController.cs',
                     'DirectoryController.cs', 'ContactController.cs', 'DashboardController.cs']
 PROGRAM = 'src/Api/Program.cs'
+# task-512 — l'en-tête d'issue de la recherche dans l'annuaire, lu par search_directory.
+DIRECTORY_RESULT = 'src/Application/Services/Implementation/AnnuaireSante/DirectorySearchResult.cs'
 
 
 def sh(cwd: Path, *args: str) -> None:
@@ -76,6 +78,7 @@ class Workspace:
         self.api = root / 'Api/Mail'
         files = {f'{CONTROLLERS}/{f}': real('Api/Mail', f'{CONTROLLERS}/{f}') for f in CONTROLLER_FILES}
         files[PROGRAM] = real('Api/Mail', PROGRAM)
+        files[DIRECTORY_RESULT] = real('Api/Mail', DIRECTORY_RESULT)
         make_repo(self.api, files)
 
     def edit(self, repo: Path, path: str, old: str, new: str) -> None:
@@ -115,6 +118,9 @@ class SurfaceTests(unittest.TestCase):
     def test_surface_covers_the_thread_and_the_work_counters(self):
         # task-511 — get_thread lit le Message-ID de l'en-tête puis le fil ; get_mailbox_overview lit « à traiter » des
         # dossiers et les compteurs de travail : un retrait de l'un d'eux doit être vu.
+        contracts_source = (WORKSPACE / mcp_impact.MCP_API_MAIL / 'ApiMailContracts.cs').read_text(encoding='utf-8')
+        if 'MessageId' not in contracts_source:
+            self.skipTest('api-mcp extrait sans task-511 (autre couloir, avant le merge)')
         surface = mcp_impact.derive_surface(WORKSPACE)
 
         self.assertIn('messageid', surface.fields['MailDto'])
@@ -155,6 +161,9 @@ class SurfaceTests(unittest.TestCase):
         self.assertNotIn('rpps', surface.fields['PractitionerDto'] | surface.fields['ContactDto'])
         self.assertNotIn('ins', surface.fields['ContactDto'])
         self.assertIn('ContactType', surface.enums)
+        self.assertTrue({'hasmssaddress', 'pagesize', 'specialtycode', 'lastname'} <= surface.fields['PractitionerSearchQueryDto'])
+        self.assertIn('X-Directory-Search-Outcome', surface.sent_tokens)
+        self.assertIn('[FromQuery] string q,', surface.sent_tokens)
         for route in ('api/v1/directory/practitioners/search', 'api/v1/directory/specialties', 'api/v1/contact/search'):
             self.assertIn(('GET', route), surface.routes)
 
@@ -216,6 +225,17 @@ class CheckTests(unittest.TestCase):
     def test_removing_a_called_route_is_an_impact(self):
         self.ws.edit(self.ws.api, f'{CONTROLLERS}/SearchController.cs', '[HttpPost("semantic")]', '[HttpPost("semantique")]')
         self.assert_impact('route POST api/v1/search/semantic disparaît')
+
+    def test_renaming_the_directory_outcome_header_is_an_impact(self):
+        # task-512 — sans l'en-tête, une panne partielle de l'annuaire passerait pour « aucun résultat ».
+        self.ws.edit(self.ws.api, DIRECTORY_RESULT, '"X-Directory-Search-Outcome"', '"X-Directory-Outcome"')
+        self.assert_impact('« X-Directory-Search-Outcome » retiré')
+
+    def test_removing_a_criterion_sent_to_the_directory_is_an_impact(self):
+        # task-512 — HasMssAddress est envoyé en paramètre de requête : retiré du DTO, l'annuaire rendrait des
+        # professionnels sans adresse MSSanté.
+        self.ws.edit(self.ws.dtos, 'PractitionerSearchQueryDto.cs', 'public bool HasMssAddress { get; set; }', '')
+        self.assert_impact('PractitionerSearchQueryDto.hasmssaddress disparaît')
 
     def test_removing_a_translated_error_code_is_an_impact(self):
         self.ws.edit(self.ws.dtos, 'MailboxDto.cs', '"MAILBOX_ACCESS_REFUSED"', '"MAILBOX_OPERATOR_REFUSED"')

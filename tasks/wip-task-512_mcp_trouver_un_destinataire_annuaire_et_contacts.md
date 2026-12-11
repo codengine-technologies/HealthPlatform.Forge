@@ -162,6 +162,30 @@ Mutations du 2026-12-11, chacune restaurée depuis une copie et redatée (`os.ut
 - Green marked : `api-mcp` (`Tools/green/green.py`, `ff8433da`).
 - Next step : /review task-512 --code
 
+### Reprise 1 après /review
+
+Commit `api-mcp` `9010abb` (poussé), suite complète 483/483 verte, vert marqué `9010abb9`. Chaque correctif a été vu rouge par
+mutation (fichier restauré puis daté, convention `mutation-restauree-sans-date`, et suite recompilée avant le marquage).
+
+| Constat | Correctif | Test | Preuve rouge |
+|---|---|---|---|
+| B1 | — (code déjà juste, test manquant) | `SearchDirectory_WithMoreThan20Matches_Returns20_AndSaysTheListIsLimited` ; `PageSize=20` affirmé dans `ByNameAndCity…` | R1 `.Take(MaxResults)` retiré → `Equal` 25≠20 ; R2 raison `limit` perdue → `False` ; R4 `PageSize` large sans spécialité → `ByNameAndCity` rouge |
+| B2 | stub de nomenclature étendu (4 chirurgies, 2 psychiatries) | `…UnknownSpecialty…` (théorie « astrologue », « médecin »), `…MoreThanThreeCodes_RefusesAsTooVague…`, `…TheNomenclatureAnswers503…`, `…OfTwoCodes_MergesBothSearches_WithoutDuplicate_OrRefiltering` | R7 garde « aucun code » retirée → théorie rouge ; R8 plafond de 3 codes → 99, rouge ; R12 503 non traduit → rouge ; R5 `DistinctBy(SourceId)` retiré → collection différente |
+| B3 | — (filtre déjà en place) | `SearchDirectory_NeverRendersAPatientAddress_NorAPractitionerLeftWithoutAddress`, `SearchContacts_NeverRendersAPatientAddress_NorAContactLeftWithoutAddress` | R10 filtre `@patient.mssante.fr` retiré → les deux rouges (`Single` : 2 éléments) |
+| B4 | `contract_impact.py` : `MCP_READ_TOKENS` (en-tête `X-Directory-Search-Outcome`, paramètre `q`) ajoutés aux jetons surveillés ; record `ApiPractitionerSearchQuery` → `PractitionerSearchQueryDto` (paramètres nommés par `nameof`) | `test_renaming_the_directory_outcome_header_is_an_impact`, `test_removing_a_criterion_sent_to_the_directory_is_an_impact`, surface étendue | jetons retirés → « aucun impact », rouge ; record mappé sur un autre DTO → rouge |
+| S1 | voie « ville seule » : pas de refiltrage par libellé (`SpecialtyFilter.Matches = null`) | `…OfTwoCodes…` (fiche « Neuro-psychiatrie » et fiche sans libellé gardées) | R6 refiltrage réinjecté → rouge |
+| S2 | contact sans adresse professionnelle écarté | `SearchContacts_NeverRendersAPatientAddress…` (nom absent du texte brut) | R11 → rouge |
+| S3 | `directory_first_name_alone` avant tout appel | `SearchDirectory_WithAFirstNameButNoLastName_RefusesClearly_WithoutCallingApiMail` | R9 → rouge |
+| S4 | la raison d'api-mail prime sur `limit` | `SearchDirectory_WhenAPartialOutageAndTheLimitCoincide_SaysThePartialOutage` | R3 ordre inversé → rouge |
+
+- Théorie `WithoutTheRequiredCriteria` : `firstName` retiré, pour que chaque cas soit refusé par sa seule règle de critères et pas par la
+  nouvelle garde S3.
+- Plan de contrôle : `test_surface_covers_the_thread_and_the_work_counters` (task-511, autre couloir) échouait dans ce couloir, dont
+  l'api-mcp ne porte pas get_thread. Il reçoit la même garde de tolérance entre couloirs que le test de task-512 (skip si
+  `ApiMailContracts.cs` ne lit pas `MessageId`). 39 tests de contrat OK, `check` : aucun impact pour les trois consommateurs.
+- Contrôles §Q 2b : trois « ; » de commentaire réécrits avant le commit (S125), une ligne de plus de 150 caractères repliée.
+- Serena : non utilisé (api-mcp et `Tools/contracts/` hors périmètre Serena), `git grep`.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -212,6 +236,6 @@ Mutations du 2026-12-11, chacune restaurée depuis une copie et redatée (`os.ut
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 48 s | — | — | — | branche api-mcp |
-| /develop | ok | 26 min 54 s | 5 (47 s) | 4 (5 min 48 s) | — | api-mcp 5B/4T, api-mcp : 2 outils, 473 tests, 11 mutations rouges |
+| /develop | ok | 19 min 04 s | 8 (1 min 22 s) | 6 (8 min 45 s) | — | api-mcp 8B/6T, reprise 1 |
 | /review-code | changes | 3 min 46 s | — | — | — | reprise 1 : B1-B4 tests et surface de contrat |
-| **Total cycle** | | **31 min 29 s** | **5 (47 s)** | **4 (5 min 48 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **23 min 39 s** | **8 (1 min 22 s)** | **6 (8 min 45 s)** | **0 (0.0 s)** | |
