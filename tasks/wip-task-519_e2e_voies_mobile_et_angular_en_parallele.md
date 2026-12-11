@@ -2,6 +2,7 @@
 
 **Repos**: api-mail, client-mobile, client-angular, forge *(plan de contrôle `HealthPlatform.Forge` : `agents/e2e.md`, `.claude/commands/e2e.md`, `Tools/e2e/lane_cache.py`, `CLAUDE.md`)*
 **Couloir**: desktop-dev-x2c
+**Reprises**: 1
 **Dependencies**: aucune
 **Epic**: E018
 **Priorité**: 2. C'est le premier gain de durée mesurable sur un cycle (environ −15 min sur 21 tasks sur 25).
@@ -283,6 +284,57 @@ identifiant à la première boîte qu'il ouvre. Suffixe de voie dans les deux `O
   `/e2e` de `CLAUDE.md` : bascule du playbook, session humaine, diff relu avant le push.
 - Mesure après sur les 5 premières tasks à deux voies (`report.sh --last N`), reportée dans `Docs/epics/E018-*.md`.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relu : api-mail `f4ab5229`, client-mobile `2817752`, client-angular `8592ec05`. Relecteur : agent `reviewer` (Opus 5.5).
+Serena : utilisé (7 recherches `find_referencing_symbols` sur `serena-apimail`) ; lanceurs Node et suites TypeScript relus par `git grep`.
+
+- **Règle 1b** : sans objet. Aucun comportement atteignable par un endpoint ne change : la task ne touche que l'outillage
+  de test (outil e2e, lanceurs, suites). Preuves de l'outillage : tests `E2eLaneTests` / `E2eResetTests`, mutations M1 à M6,
+  gardes de voie vues rouges (`## Develop log`).
+- **Règle 14** : OK (une base par boîte, un seul registre e2e). Règles 7c et 12 : sans objet.
+- **Clause DoD du scénario e2e** : sans objet, aucun parcours médecin créé ni modifié.
+- **Consommateurs du contrat** (`contract_impact.py check`) :
+  - sur la branche telle quelle : api-mcp IMPACT (« Client-Email » retiré d'`AssistantController.cs`), client-mobile et
+    client-angular aucun impact. **Faux positif de l'outil** : `origin/develop` a reçu task-508 (#395) après la création de
+    la branche, et l'outil compare l'état de la branche à `origin/develop` lui-même (`git diff origin/develop`), donc il lit
+    comme « retiré par la task » ce que task-508 a ajouté. Le diff de la task (`origin/develop...HEAD`) ne touche ni
+    contrôleur ni contrat (16 fichiers d'outillage e2e, de tests et un commentaire de l'AppHost).
+  - sur la branche fusionnée à blanc avec `origin/develop` (`merge --no-commit`, puis `--abort`) : **aucun impact** pour
+    api-mcp, client-mobile et client-angular.
+
+#### À corriger par la reprise
+
+- **B1 (bloquant)** — `Client/Mobile/e2e/headless/run.mjs:87`, `:229-255`, et `Client/Angular/front/e2e/mss-e2e/run.mjs:281`,
+  `:104`. La voie Angular est arrêtée à 60 min comptées depuis le lancement : sur forge-1, elle dure déjà environ 54 min en
+  concurrent, et un dépassement la rend en code 2 (outillage) alors que sa suite n'a rien de rouge. Sous Linux, son arrêt
+  n'atteint pas weda2 :
+  - l'orchestrateur Angular joue sa suite par `spawnSync`, donc il ne traite le SIGTERM qu'à la fin de Playwright ;
+  - `killTree` tue son groupe de processus, mais weda2 est lancé `detached`, dans son propre groupe : il survit et garde 4200 ;
+  - 4200 n'est pas dans le contrôle des ports après démontage.
+
+  Conséquence : tous les `/e2e` suivants du couloir tombent au pré-vol. Correctif attendu : délai fondé sur les mesures des
+  VM et surchargeable, arrêt qui atteint weda2 sous Linux, contrôle des ports 4200 et 47399 après démontage, preuve rouge
+  sur forge-1.
+- **S1** — `run.mjs:41`, `:181`. En `--with-angular`, le pré-vol mobile ne contrôle ni 4200 ni 47399 : un port tenu par la
+  recette laisse le montage et toute la suite mobile tourner avant de rendre 2. La DoD demande un refus d'emblée
+  (« Pré-vol inchangé »).
+- **S2** — `run.mjs:485`. En `--with-angular`, `session-angular.env` garde la clé du bypass sur le disque après le run,
+  contrairement à ce qu'affirme l'en-tête du script : le retirer au démontage.
+- **S3** — `Client/Angular/front/e2e/mss-e2e/specs/functional.e2e.ts:8745`. Une fois la puce « Pour moi » active, le
+  helper ne relance plus aucune requête : une liste chargée avant l'attribution ne se rafraîchit jamais. Rouvrir la boîte
+  quand la ligne reste absente après l'attente.
+- **S4** — `Api/Mail/tests/mss.mail.testing.shared/E2eSeedPlan.cs:387`. Sans `E2E_LANE`, `deliver`, `folder` et `message`
+  retombent en silence sur la voie mobile : un futur appel de la suite Angular qui ne passerait pas par `runE2eTool`
+  viserait la boîte mobile sans échouer. La DoD veut qu'un tel scénario « échoue au lieu de passer » : exiger la variable
+  pour ces sous-commandes.
+
+#### Arbitrage humain
+
+Aucun.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-519 --sync` — ne pas éditer à la main)*
@@ -291,6 +343,7 @@ identifiant à la première boîte qu'il ouvre. Suffixe de voie dans les deux `O
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 01 s | — | — | — | — |
 | /develop | ok | 5 h 24 min | 9 (1 min 55 s) | 10 (22 min 28 s) | — | api-mail 4B/3T, client-mobile 2B/4T, client-angular 3B/3T |
-| **Total cycle** | | **5 h 25 min** | **9 (1 min 55 s)** | **10 (22 min 28 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 8 min 10 s | — | — | — | reprise 1 |
+| **Total cycle** | | **5 h 33 min** | **9 (1 min 55 s)** | **10 (22 min 28 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (31 s)
