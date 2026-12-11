@@ -129,6 +129,160 @@ sans test devenu flaky.
 - `client-angular` (pushed, TFS) : feat/task-519-e2e-voies-mobile-et-angular-en-parallele — depuis feature/nova-mss-weda-integration
 - `forge` (plan de contrôle) : pas de branche — bascule du playbook après le merge des PR, relue par l'humain avant le push (règle d'or 7, « Mode d'exécution » de la task)
 
+## Develop log
+
+- Repos touchés : api-mail (`tests/mss.mail.e2e`, `tests/mss.mail.testing.shared`, `src/AppHost/E2eProfile.cs`, tests
+  `mss.mail.api.tests/E2e`), client-mobile (`e2e/headless/run.mjs`, `e2e/support`, README, `package.json`),
+  client-angular (`front/e2e/mss-e2e/run.mjs`, `support`, README). Aucun code applicatif : outillage de non-régression.
+- DTOs / interop / SDK : aucun changement de contrat. Plan de contrôle (`agents/e2e.md`, `lane_cache.py`, `CLAUDE.md`) :
+  **non touché**, conformément au « Mode d'exécution » de la task (bascule après le merge, relue par l'humain).
+- Serena : non utilisé (l'outillage e2e et les lanceurs Node sont hors de ce qu'il indexe utilement ; `git grep`).
+
+### Conception livrée
+
+- **Un jeu d'identités par voie** (`E2eSeedPlan.E2eLane`) : `MobileLane` = identités historiques (`praticien@e2e.test`…,
+  index 9001-9003), `AngularLane` = `praticien.weda@`, `cabinet.weda@`, `nouvelle.weda@`, `delegataire.weda@`,
+  `praticien.weda.autre-operateur@` (index 9011-9013). Même contenu, mêmes noms affichés ; aucune adresse, aucun RPPS,
+  aucun sub PSC en commun.
+- **Seed par voie** (`E2eLaneSeed`), un manifeste par voie (`seed-manifest.json`, `seed-manifest-angular.json`, champ
+  `lane`). Le reset supprime les bases des deux voies, et elles seules ; le relais sert la boîte praticien de chaque voie ;
+  le faux Annuaire publie les deux voies ; `deliver`, `folder` et `message` visent la voie d'`E2E_LANE`.
+- **Gardes de voie** : chaque suite déclare `SUITE_LANE`, refuse le manifeste d'une autre voie et passe sa voie à
+  l'outillage qu'elle lance.
+- **Un seul montage** : `npm run e2e:headless:all` (`run.mjs --with-angular`) monte le backend une fois et lance
+  l'orchestrateur Angular (`--backend-session`) dès le départ (weda2 compile pendant le montage). Chaque voie rend son
+  verdict et son `summary.json` ; le montage en échec arrête la voie Angular en outillage (`session-angular.env.failed`) ;
+  le démontage attend le verdict Angular. `--serve-only` reste utilisable voie par voie. Chaque `summary.json` porte
+  désormais `phases` (durée de chaque phase).
+
+### Défaut trouvé en route (règle d'or)
+
+Premier run concurrent : 32 parcours mobiles rouges (« lecture de l'INBOX : HTTP 409 »), Angular vert. Les deux suites
+jouaient leur « autre appareil » sous le même `Client-Session-Id` fixe (`e2e-autre-appareil`) ; le backend lie un
+identifiant à la première boîte qu'il ouvre. Suffixe de voie dans les deux `OtherDevice`. Prévention :
+`conventions/e2e.md` — `identifiant-fige-partage-entre-voies`.
+
+### Mesures (poste Windows)
+
+| Run | Mode | Mobile | Angular | Durée totale |
+|---|---|---|---|---|
+| référence 1 | séquentiel (code de la branche) | 91 verts, 0 flaky | 115 verts, 0 flaky | 895 + 1 050 = 1 945 s |
+| référence 2 | séquentiel (code de la branche) | 90 verts, 1 rouge (E2E-SEARCH-003, antérieur) | 115 verts, 0 flaky | 929 + 1 027 = 1 956 s |
+| concurrent 1 | `e2e:headless:all` | 91 verts, 0 flaky | 115 verts, 0 flaky | 1 055 s |
+| concurrent 2 | `e2e:headless:all` | 91 verts, 0 flaky | 113 verts, 2 flaky | 1 096 s |
+| concurrent 3 | `e2e:headless:all` | 91 verts, 0 flaky | 115 verts, 0 flaky | 1 043 s |
+
+- **Gain** : médiane concurrente **1 055 s (17 min 35 s)** contre ~1 950 s séquentiels (et 30 min 06 s sur task-473 le
+  même jour) : **−46 %**, sous la cible de 20 min. Les suites ne ralentissent presque pas en concurrent (mobile 878-901 s
+  contre 857-892 s ; Angular 1 004-1 057 s contre 986-1 014 s).
+- **Phases** (concurrent, médiane) : build 6 s, reset 1 s, AppHost 17 s, seed des deux voies 15 s, suite mobile 887 s,
+  attente du verdict Angular 119 s, démontage 4 s ; côté Angular, attente du montage 38 s, suite 1 014 s.
+- **Stabilité** : 0 rouge sur les 3 runs concurrents. Flaky : 2 au total (concurrent 2, Angular : E2E-DETAIL-006 et
+  E2E-COMPOSE-002, ce dernier en quarantaine ; ouverture du détail > 15 s, contention). Les références comptent 1 rouge
+  (E2E-SEARCH-003) : pas plus d'instabilité en concurrent.
+- **E2E-SEARCH-003 (antérieur, hors périmètre)** : la recherche du numéro de dossier rend 2 messages, dont « QA E2E —
+  envoi refusé puis renvoyé », laissé dans l'INBOX mobile par E2E-COMPOSE-003 et remonté par la recherche par le sens
+  (fausse IA). Même rouge sur `develop` à forge-1. Relève de `inbox-laissee-en-l-etat` : à traiter par une task.
+
+### Mesure avant — forge-1 (Ubuntu, code `develop`, voies séquentielles)
+
+| Run | Mobile | Angular |
+|---|---|---|
+| 1 | 31 min 09 s (build 20 s, reset 1 s, AppHost 33 s, seed 33 s, suite 29 min 39 s), 89 verts / 2 rouges | 50 min 54 s (montage 1 min 26 s, suite 46 min 27 s, démontage 3 min), 104 verts / 1 flaky / 10 rouges |
+| 2 | 32 min 11 s (build 22 s, AppHost 34 s, seed 35 s, suite 30 min 37 s), 89 verts / 2 rouges | outillage : NuGet 401 (jeton GitHub renouvelé pendant la mesure) |
+
+- Les rouges de forge-1 sont **antérieurs à la task** : recherche (mobile E2E-SEARCH-002/003 ; Angular 9 parcours de
+  recherche et E2E-WEDA-004). La recherche est en panne sur les VM : à instruire par une task.
+- **Prérequis des VM** (bloquaient tout `/e2e` hors du poste) : `Tools/devvm/e2e-prereqs.sh` pose Postgres
+  `postgres-pgvector`, le certificat de dev, les jeux de test, les secrets de l'AppHost dont la clé du Flagsmith **local**
+  de la VM (amorçage par un montage `--serve-only`, adoption du compte `admin@example.com` créé par l'image), Chrome et
+  les dépendances npm. Appliqué à forge-1 et forge-3 ; forge-2 occupée par sa forge.
+
+### Vérification sur la VM forge-1 (Linux, code de la branche, voies concurrentes)
+
+- **Conditions** : worktree détaché `~/t519ws` (les clones de la forge du couloir, occupée par task-510, ne changent pas
+  de branche), forge du couloir active pendant le run (builds et Docker d'api-mcp en parallèle).
+  - Aspire nomme ses conteneurs persistants d'après le chemin de l'AppHost : ceux du worktree (`…-146c033e`) entraient
+    en conflit de ports avec ceux du clone principal. Ceux-ci ont été arrêtés le temps du run (volumes nommés, donc même
+    Flagsmith et même clé), puis retirés : leur réseau Aspire avait disparu. Le clone principal les recrée sur les mêmes
+    volumes (montage `--serve-only` contrôlé ensuite).
+- **Run concurrent** (`npm run e2e:headless:all`, ~54 min) : un montage, deux verdicts, démontage complet, ports libres.
+  - Mobile : 87 verts, 2 flaky, 2 rouges. Les 2 rouges, E2E-SEARCH-002 et E2E-SEARCH-003, sont ceux de la référence
+    `develop`.
+  - Angular : 97 verts, 5 flaky, 13 rouges. 10 sont les rouges de recherche de la référence `develop` (E2E-SEARCH-002 à
+    010, 012, 015). Les 3 autres sont E2E-ASSIGN-002, E2E-INBOX-001 et E2E-PATIENT-002.
+  - Durée : contre 82 min en séquentiel sur `develop` (mobile 31 min 09 s + Angular 50 min 54 s), soit −33 % malgré la
+    charge du couloir. Phases Angular : montage 92 s, suite 52 min 52 s.
+- **Rejoués seuls** (montage `--serve-only`, `--retries 0`) : les 3 rouges et les 5 flaky. 7 verts, 1 rouge :
+  E2E-ASSIGN-002.
+- **Défaut trouvé, corrigé** : le helper `openForMeUntilRow` (weda2, task-457) recliquait la puce « Pour moi » à chaque
+  tour, puis lisait la ligne par `isVisible()` au moment où la requête relancée vidait la liste. La trace montre 20
+  lectures `false`, alors que la capture montre le message sous « Pour moi ». Ce rouge était 4 fois sur 4 sur la VM, et
+  vert sur le poste rapide.
+  - Correctif (`8592ec05`) : la puce n'est cliquée que si elle n'est pas active, puis la ligne est attendue par un
+    `waitFor` borné.
+  - Rejoué ×3 avec E2E-ASSIGN-001 : l'étape « Pour moi » passe à chaque essai (5 verts).
+  - Le 3ᵉ essai d'ASSIGN-002 échoue plus tôt, page du titulaire blanche. Cause : `net::ERR_NETWORK_CHANGED` en série dans
+    la trace. Chrome abandonne ses requêtes quand Docker crée ou retire des réseaux sur la VM : piège d'environnement
+    (mémoire de session), même signature qu'E2E-INBOX-001 dans le run concurrent.
+  - Prévention : `conventions/e2e.md`, `attendre-le-rendu-apres-la-reponse`, occurrence 3. Le contrôle mécanique de
+    cette entrée ratait cette forme (le `isVisible()` sur la ligne qui suit le `return`) ; la commande qui la voit est
+    ajoutée.
+- **Isolation des voies** : aucun rouge ne montre la boîte, l'identité ou la session de l'autre voie.
+
+### Preuves rouges
+
+| Comportement | Test | Preuve |
+|---|---|---|
+| Voies disjointes | `E2eLaneTests.TheTwoLanes_ShareNoAddressNoRppsAndNoPscSub` | M1 : praticien Angular à l'index mobile → rouge |
+| Reset des deux voies, et d'elles seules | `E2eResetTests.DatabasesToDrop_…OfEachLane` | M2 : reset limité à la voie mobile → rouge |
+| Un manifeste par voie | `E2eLaneTests.TheManifestOfALane_…` | M3 : même chemin pour les deux voies → rouge |
+| Voie lue dans `E2E_LANE`, voie inconnue refusée | `…TheLaneOfAToolProcess…`, `…AnUnknownLane_IsRefused` | M4 : toute voie ramenée à mobile → rouge |
+| Faux Annuaire des deux voies | `…TheFakeAnnuaire_PublishesTheIdentitiesOfEachLane` | M5 : Annuaire de la seule voie mobile → rouge |
+| Accusés de la voie Angular chez son praticien | `…ItsReceiptsComeBackToItsOwnPractitioner` | M6 : en-tête du praticien mobile → rouge |
+| Garde de voie mobile | E2E-INBOX-001 avec le manifeste Angular | « manifeste de la voie « angular » … cette suite joue la voie mobile » ; garde neutralisée → le parcours part avec la mauvaise identité (`page.goto`) |
+| Garde de voie Angular | E2E-INBOX-001 avec le manifeste mobile | même refus ; garde neutralisée → `page.goto` |
+| « Pour moi » attendu sans recliquer la puce (weda2) | E2E-ASSIGN-002 | rouge 4 fois sur 4 sur forge-1 avec l'ancien helper (trace : 20 lectures `false` juste après un clic, message à l'écran) ; avec `8592ec05`, étape « Pour moi » verte à chaque essai |
+| Montage partagé, deux verdicts | runs concurrents 1-3 | deux `summary.json`, démontage complet, ports libres |
+| Échec d'une voie pendant l'autre | premier run concurrent (409) | mobile rouge, Angular verdict 0 rendu ; démontage coupé par la limite d'arrière-plan de la session, pas par l'outil |
+
+### Build et tests (état final, après la passe qualité)
+
+- api-mail (`f4ab5229`) : build 0 erreur ; domain 388, infrastructure 750, application 4 495, api 1 445 (dont 9 nouveaux
+  E2e), intégration 1 471 passés / 17 ignorés / 0 échec. Vert marqué.
+- client-angular (`8592ec05`, après la passe qualité et le correctif du helper « Pour moi ») : `npm run build` vert ;
+  `npm test` vert (cache Nx, entrées identiques au run vert du commit de feature : les deux commits suivants ne touchent
+  que l'e2e) ; `tsc -p e2e/mss-e2e` vert ; ESLint `functional.e2e.ts` : 0 erreur (5 avertissements antérieurs) ;
+  Prettier vert. Vert marqué.
+- client-mobile (`2817752`) : `npm run build` vert sur le poste ; `tsc -p e2e` vert ; **suite Karma 2 323 / 2 323 verte
+  sur forge-3** (worktree détaché au même commit). Sur le poste, Karma tombe en outillage avant tout test : Windows
+  Defender (signatures du 2026-12-10) met en quarantaine le bundle compilé de
+  `tag-suggestions.util.spec` (`Trojan:Script/ObfusScript.A!ml`, faux positif, spec de task-486 non touché ici), deux
+  fois. Sur décision de l'humain, exclusion Defender ajoutée pour `Client\Mobile\dist\test-out` ; Karma rejoué sur le
+  poste : **2 323 / 2 323 vert**. Vert marqué.
+
+### Passe qualité (/simplify, quatre relectures : réutilisation, simplification, efficacité, altitude)
+
+- **Appliqué** :
+  - C# : la voie est **obligatoire** dans `E2eImapTargets` et `E2eDeliverTargets` (plus de repli silencieux sur la voie
+    mobile ni de `TargetLane`) ; le destinataire est obligatoire dans `BuildMime` et `E2eWedaImportMessage.Build` ;
+    une seule règle d'identifiant de session du seed (`e2e-seed-{voie}`) ; l'alias statique
+    `E2eSeedPlan.ReadReceiptRequesterHeader`, sans appelant, est retiré ; les fabriques de `E2eMessage` lisent le
+    praticien de l'instance au lieu de le recevoir en paramètre.
+  - Lanceurs : `E2E_LANE` n'est plus posée par les orchestrateurs, `SUITE_LANE` de chaque suite est la seule source ;
+    la voie Angular sort de la liste des ressources du montage (plus d'exception dans `waitForHttp`) ; `summary.json`
+    est réécrit une seule fois après le démontage (durée et phases cohérentes) ; sous Windows, l'arrêt de la voie
+    Angular est immédiat quand sa suite tourne déjà (pas d'attente de 60 s d'un marqueur qu'elle ne lit plus).
+- **Écarté** : chemins des manifestes par la ligne de commande (le contrat actuel `--manifest` + suffixe de voie suffit) ;
+  drapeau de profil du faux Annuaire (hors diff) ; cache des messages du plan (coût négligeable, une fois par seed) ;
+  seed des deux voies en parallèle (15 s au total, gain sous la seconde utile et relecture plus difficile).
+
+### Hors de ce cycle (DoD, après le merge)
+
+- `lane_cache.py` par voie (empreinte, réutilisation, cas concurrent), `agents/e2e.md`, `.claude/commands/e2e.md`, section
+  `/e2e` de `CLAUDE.md` : bascule du playbook, session humaine, diff relu avant le push.
+- Mesure après sur les 5 premières tasks à deux voies (`report.sh --last N`), reportée dans `Docs/epics/E018-*.md`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-519 --sync` — ne pas éditer à la main)*
@@ -136,4 +290,7 @@ sans test devenu flaky.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 01 s | — | — | — | — |
-| **Total cycle** | | **1 min 01 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 5 h 24 min | 9 (1 min 55 s) | 10 (22 min 28 s) | — | api-mail 4B/3T, client-mobile 2B/4T, client-angular 3B/3T |
+| **Total cycle** | | **5 h 25 min** | **9 (1 min 55 s)** | **10 (22 min 28 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×1 (31 s)
