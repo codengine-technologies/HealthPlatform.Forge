@@ -205,6 +205,25 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écri
 #### Arbitrage humain
 - aucun.
 
+### Passage 2 (revue anticipée) — APPROVED
+
+- **approved at** : api-mcp `99d5ed5`.
+- Relecteur : sous-agent `reviewer` (Opus 5.5) ; diff de la reprise (`b03c547..99d5ed5`) lu d'abord, puis l'ensemble.
+- Reprise relue comme un correctif : `SendOneAsync`, `Known`, `CodeOf` n'ont d'appelant que `TagTools` ; le saut du POST garde
+  `done`, `changed`, `undo` et `created` justes ; `CodeOf` reproduit `TagNameRule.Code` (même découpage, même ordre, comparaison
+  `Ordinal` comme `MailRepository`) ; la branche 404 retirée ne correspond à aucun 404 réel d'api-mail.
+- Constats du passage 1 : B1, S1, S2, S3, S4, S5 corrigés, preuves rouges R1 à R5 vérifiées. Aucune récidive.
+- contract_impact (4c) : api-mcp `aucun impact`, client-mobile `aucun impact`, client-angular `aucun impact`.
+- Serena : indisponible (api-mcp hors périmètre ; aucun symbole d'api-mail modifié), repli grep (~12 recherches).
+
+#### Suggestions (non bloquantes, pour la PR)
+- **S-a** — `Known` (code calculé) n'est prouvé qu'en unitaire : un `add "IMAGERIE"` ou `"imagerie "` sur un message qui porte
+  `IMAGERIE` devrait aussi être sauté en intégration.
+- **S-b** — `README.md` : citer `CATEGORY` pour `list_tags`, et dire que le POST ne vise plus que les messages qui ne portent
+  pas déjà l'étiquette.
+- **S-c** — `TagMessagesRemove_ByTheNameTheDoctorSees_DeletesTheTagByItsEscapedCode` : le nom promet l'échappement, que le
+  test `CR/BIO` prouve seul ; renommer.
+
 #### Séquencement (hors code)
 - **S6** — `Tools/contracts/contract_impact.py` et `test_mcp_impact.py` (plan de contrôle, non poussés, règle d'or 7) : à
   pousser **avant** le merge de la PR api-mcp, par `lane.sh sync` en citant leurs seuls chemins ; les routes
@@ -218,5 +237,5 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écri
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
 | /develop | ok | 5 min 52 s | 8 (17 s) | 13 (8 min 01 s) | — | api-mcp 8B/13T, reprise 1 |
-| /review-code | changes | 5 min 42 s | — | — | — | reprise 1 |
-| **Total cycle** | | **12 min 13 s** | **8 (17 s)** | **13 (8 min 01 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 3 min 05 s | — | — | — | — |
+| **Total cycle** | | **9 min 36 s** | **8 (17 s)** | **13 (8 min 01 s)** | **0 (0.0 s)** | |
