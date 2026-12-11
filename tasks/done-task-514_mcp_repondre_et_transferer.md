@@ -132,7 +132,8 @@ un message reçu d'une adresse de test, si possible avec une pièce jointe.
 | /review-code | ok | 2 min 23 s | — | — | — | — |
 | /e2e | skipped | 0.1 s | — | — | — | aucune voie touchée (api-mcp) |
 | /review | ok | 28 s | — | — | — | — |
-| **Total cycle** | | **27 min 51 s** | **2 (30 s)** | **2 (2 min 13 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 1 min 48 s | — | — | — | — |
+| **Total cycle** | | **29 min 40 s** | **2 (30 s)** | **2 (2 min 13 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
