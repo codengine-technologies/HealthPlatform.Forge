@@ -13055,3 +13055,5 @@
 {"ts":"2026-12-11T17:40:17+01:00","run_id":"-","type":"step","task":"task-513","step":"start","status":"ok","note":"","iterations":null,"duration_ms":44966}
 {"ts":"2026-12-11T17:40:48+01:00","run_id":"-","type":"step_start","task":"task-515","step":"start"}
 {"ts":"2026-12-11T17:40:56+01:00","run_id":"-","type":"step","task":"task-515","step":"start","status":"ok","note":"branche api-mcp","iterations":null,"duration_ms":7883}
+{"ts":"2026-12-11T17:57:02+01:00","run_id":"-","type":"step_start","task":"task-519","step":"review-code"}
+{"ts":"2026-12-11T18:05:13+01:00","run_id":"-","type":"step","task":"task-519","step":"review-code","status":"changes","note":"reprise 1","iterations":null,"duration_ms":490772}
