@@ -441,6 +441,50 @@
   - pas de test de bout en bout pour un patient en `Reply-To` ou en `Cc` ;
   - conflits de fusion probables avec task-513.
 
+### v0.13 — task-515 : mettre à la Corbeille, restaurer (api-mcp)
+
+- **État** : `done`. PR api-mcp [#12](https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/12), label
+  `awaiting-human-merge`.
+  - Revue anticipée : passage 1 CHANGES REQUESTED (restauration vers un dossier choisi et son `undo` non prouvés), une
+    reprise, passage 2 APPROVED à api-mcp `3e539bb`.
+  - `contract_impact.py check` : aucun impact sur les trois consommateurs. e2e : skipped, aucune voie touchée.
+- **Changement** :
+  - `delete_messages(mailbox, folder, uids[])` : 1 à 50 uids (`MessageBatch`), `Destructive`, `Idempotent`, non
+    `OpenWorld` ; refus `already_in_trash` si `folder` est la Corbeille, sans écriture ;
+  - `restore_messages(mailbox, uids[], targetFolder = INBOX)` : non `Destructive` ; destination inconnue → `not_found`,
+    destination = Corbeille → `invalid_argument` ;
+  - Corbeille reconnue par son **rôle** (`FolderType.Trash`, attribut IMAP `\Trash`), jamais par son nom
+    (`ToolViews.IsTrash`, `TrashTools.TrashOf`, dossiers virtuels exclus) ; boîte sans Corbeille → `not_found`, sans
+    écriture ;
+  - les deux outils passent par `POST api/v1/mail/bulk-actions` (task-448) : `Action` `Trash` (6) ou `Move` (5) avec
+    `TargetFolderPath`, items `(FolderPath, Uid)` ; contrats locaux `ApiBulkMailActionRequest`, `ApiBulkMailAction`,
+    `ApiMailKey`, `ApiBulkMailActionResult`, `ApiBulkMailActionFailure` ; route ajoutée à la liste blanche ;
+  - résultat `TrashResultView` : `done`, `failed` (uid + raison d'api-mail : `not_found`, `already_in_trash`,
+    `folder_type_unknown`, `failed`), `undo` (`TrashUndoView` : outil inverse, dossiers, marche à suivre, objet /
+    expéditeur / date lus **avant** l'action, nul si rien n'est fait).
+- **Écart à la DoD, arbitrage au merge** : la DoD nommait `DELETE api/v1/Mail/folders/{f}/emails/bulk`. Cette route ne
+  rend qu'un compte (pas d'échec par message) et efface définitivement depuis la Corbeille ; `bulk-actions` nomme chaque
+  échec et refuse elle-même la Corbeille comme source. Aucune des deux ne rend les nouveaux uid : `undo` est toujours
+  une marche à suivre.
+- **Tests** : 579 tests api-mcp verts.
+  - 23 tests Corbeille, dont des tests d'intégration sur la vraie pile MCP (api-mail simulé par WireMock) qui lisent le
+    corps envoyé à api-mail et le contenu structuré rendu.
+  - Mutations T1 à T12 et M1 à M3 vues rouges.
+- **Plan de contrôle** :
+  - `contract_impact.py` : surface étendue à l'action groupée, `MCP_POST_CONSTANTS` (`BulkActions`) ; une énumération
+    décodée par rang est désormais comparée **valeur par valeur** (un membre à valeur explicite qui change de valeur
+    était invisible ; test vu rouge) ;
+  - `conventions/csharp.md` : `test-de-rejet-attribuable`, occurrence 2 (tests WireMock dont le refus venait d'un 404
+    non simulé).
+- **Qualité** : `/sonar` skipped (api-mail non touché) ; passe `/simplify` appliquée (`PrepareAsync` commun,
+  `ToolViews.IsTrash`, énumération typée, `UndoTarget`).
+- **Règle 14** : chaque message est tracé par api-mail au nom de la personne, « via l'assistant IA ». **Règle 7c.5** :
+  aucun effacement définitif possible.
+- **Suggestions ouvertes** :
+  - message dédié quand la boîte n'a pas de Corbeille (aujourd'hui `not_found` générique) ;
+  - `TrashOf` réaplatit une liste déjà plate (coût négligeable) ;
+  - réutiliser `WriteResult` / `UndoAction` du socle de task-507 pour `TrashResultView`.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -455,6 +499,7 @@
 | `Tools/` (`MailTools`, `DirectoryTools`, `ToolViews`, `ToolErrors`, `SpecialtyText`) | Outils MCP, projections, messages d'erreur, rapprochement des spécialités |
 | `Tools/MessageFilters`, `ToolDescriptions`, `ToolOutputSchemas` | Filtres de lecture traduits vers la recherche d'api-mail, plafonds écrits en chiffres dans les descriptions, schémas de sortie qui admettent l'échec (task-510) |
 | `Tools/ReplyTools`, `PatientAddress` | Préparation d'une réponse et d'un transfert en brouillon (citation, destinataires, pièces jointes par référence), refus d'un patient (task-514) |
+| `Tools/TrashTools` | Mise à la Corbeille et restauration par l'action groupée d'api-mail, Corbeille reconnue par son rôle, échecs par message, marche à suivre pour défaire (task-515) |
 | `Tools/MessageText` | Conversion HTML → texte du corps rendu à l'assistant (AngleSharp, délai d'analyse, texte caché écarté) |
 | api-mail `Controllers/V1/AssistantController` | Route de contenu réservée à l'assistant, trace `MailContentViewedByAssistant` |
 | api-mail `Assistant/AssistantChannel` | Clé du canal de l'assistant, refus `ASSISTANT_CHANNEL_REFUSED` |
@@ -468,6 +513,9 @@
 - 11 outils MCP : 9 en lecture seule (`read_message` ajouté par task-479 ; `get_thread`, `get_mailbox_overview` par
   task-511 ; `search_directory`, `search_contacts` par task-512) et 2 qui préparent un brouillon sans l'envoyer
   (`reply_to_message`, `forward_message`, task-514 ; 604 tests api-mcp).
+- 2 outils d'écriture sur la Corbeille (`delete_messages`, `restore_messages`, task-515) : 1 à 50 messages, aucun
+  effacement définitif, 1 route api-mail (`POST api/v1/mail/bulk-actions`) ajoutée à la liste blanche ; 579 tests api-mcp
+  sur sa branche.
 - 8 prompts MCP (task-509).
 - Lecture filtrée (task-510) : 4 filtres de liste et une période, 10 filtres de recherche, schémas de sortie qui admettent l'échec ; 506 tests api-mcp.
 - Garde d'accès centrale : niveaux `none` / `read` / `readWrite`, scope `mail.write`, 11 codes d'erreur d'outil (task-507) ; 433 tests api-mcp.
@@ -491,6 +539,7 @@
 | task-507 | Socle de l'écriture : canal `X-Assistant-Channel-Key`, niveau d'accès par boîte, garde centrale, liste blanche de routes, codes d'erreur C5, scope `mail.write` ; à merger avec task-508 | done (PR api-mcp #7, `awaiting-us-completion`) |
 | task-508 | Accès de l'assistant : flag `mcp_assistant_access`, réglage personnel par boîte, garde d'api-mail, marqueur du canal au journal, section des Paramètres (dtos-mss + api-mail + client-angular) ; à merger avec task-507 | done (PRs api-mail #395, dtos-mss #81, client-angular 12368) |
 | task-511 | Outils `get_thread` et `get_mailbox_overview` (fil en en-têtes borné à 50, compteurs par dossier et de travail) | archived (PR api-mcp #8 mergée) |
-| task-512 | Outils `search_directory` et `search_contacts` (trouver un destinataire, sans RPPS, INS ni adresse de patient) | done (PR api-mcp #10) |
+| task-512 | Outils `search_directory` et `search_contacts` (trouver un destinataire, sans RPPS, INS ni adresse de patient) | archived (PR api-mcp #10 mergée) |
 | task-510 | Lecture filtrée : `filter` / `since` / `until` sur `list_messages` (dont « À traiter »), dix filtres sur `search_messages`, plafonds en chiffres, schémas de sortie qui admettent l'échec | archived (PR api-mcp #9 mergée) |
 | task-514 | Outils `reply_to_message` et `forward_message` : brouillon de réponse ou de transfert, texte cité en entier, pièces jointes par référence, refus d'un patient, jamais d'envoi ; à merger après task-513 | done (PR api-mcp #11) |
+| task-515 | Outils `delete_messages` et `restore_messages` : Corbeille reconnue par son rôle, refus depuis la Corbeille, aucun effacement définitif, échecs par message, marche à suivre pour défaire | done (PR api-mcp #12) |

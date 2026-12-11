@@ -326,4 +326,5 @@ puis `origin/develop...HEAD`. Serena : indisponible (api-mcp hors périmètre), 
 | /review-code | ok | 1 min 05 s | — | — | — | — |
 | /e2e | skipped | 0.2 s | — | — | — | aucune voie (api-mcp seul) |
 | /review | ok | 34 s | — | — | — | PR api-mcp #12 |
-| **Total cycle** | | **6 min 58 s** | **5 (54 s)** | **2 (3 min 20 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 41 s | — | — | — | E026 v0.13 F010 |
+| **Total cycle** | | **7 min 40 s** | **5 (54 s)** | **2 (3 min 20 s)** | **0 (0.0 s)** | |
