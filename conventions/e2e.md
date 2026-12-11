@@ -96,8 +96,17 @@
   `grep -nE "return .*\.isVisible\(\)" e2e/mss-e2e/specs/*.ts` ne doivent rien rendre dans un `expect.poll`.
   Dette relevée le 2026-11-21 : 1 occurrence(s) côté mobile et 13 côté Angular. Toutes ne suivent pas un
   rechargement : chacune se lit avant de corriger. Une task de résorption est à ouvrir par l'humain.
+  Le contrôle ne voit pas un `isVisible()` écrit sur la ligne suivant le `return` (Prettier coupe la chaîne) :
+  c'était la forme d'`openForMeUntilRow`. Le relire aussi : `grep -nE -A3 "return page$" e2e/mss-e2e/specs/*.ts`.
+  Dette relue le 2026-12-11 : 1 côté mobile, 11 côté Angular.
+- **Récidive (task-519, VM forge-1)** : `openForMeUntilRow` (weda2, task-457) recliquait la puce « Pour moi » à chaque
+  tour puis lisait la ligne par `isVisible()`. Le clic relance la requête et vide la liste (`setFilter` n'est pas une
+  bascule). Vert sur le poste, mais E2E-ASSIGN-002 était rouge 4 fois sur 4 sur la VM Linux, plus lente, avec le
+  message affiché sous « Pour moi » sur la capture. La trace montre 20 lectures `false`, chacune juste après un clic.
+  Corrigé : clic seulement si la puce n'est pas active, puis `waitFor` borné. Un correctif de minutage se juge aussi
+  sur une VM de couloir : le poste rapide masque la course.
 - **Origine** : task-485, task-462
-- **Occurrences** : 2
+- **Occurrences** : 3
 
 ### relais-non-demarre-build-concurrent — Un envoi « jamais reçu » peut être un relais qui n'a pas démarré
 - **Piège** : l'AppHost e2e lance trois ressources depuis le même projet d'outillage (`e2e-relay`, `e2e-fake-ai`,

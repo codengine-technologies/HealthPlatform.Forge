@@ -1,6 +1,6 @@
 # todo-task-488.md — Réponse : ne citer que le message d'origine
 
-**Repos**: api-mail, dtos-mss, client-mobile, client-angular
+**Repos**: api-mail, dtos-mss, client-mobile, client-angular, api-mcp
 **Dependencies**: task-487
 **Epic**: E024
 **Priorité**: EPIC E024, demandée par l'humain le 2026-11-18, pendant la recette de task-487. Une réponse recopie
@@ -22,6 +22,13 @@ charge le patient).
 4. **Une case « Inclure le message d'origine », cochée par défaut, dans chaque saisie de réponse** (weda2, mobile, vue
    chat). Pas de réglage persistant.
 5. **Le transfert est inchangé** : il envoie le message entier, par un acte volontaire, sans avertissement.
+
+## Ajout du 2026-12-11 (décision humaine, task-514)
+
+- **api-mcp** : l'outil `reply_to_message` (task-514) cite aujourd'hui tout le texte du message d'origine. Il doit
+  passer par la route `reply-quote` de cette task (texte propre, règle de doute, `includeQuote`), sans aucune règle de
+  découpage propre à api-mcp. DoD : test d'intégration d'api-mcp où la citation d'un message qui cite lui-même un
+  historique ne reprend que son propre texte, vu rouge. La route rejoint le catalogue d'`ApiMailRoutes`.
 
 ## Ce qui est établi
 
