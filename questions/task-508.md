@@ -1,4 +1,4 @@
-# task-508 — /e2e rouge : 13 tests de recherche et « À traiter par », banc de forge-2 incomplet
+# task-508 — RÉSOLU (bypass e2e, décision humaine du 2026-12-11) — /e2e rouge : 13 tests de recherche et « À traiter par », banc de forge-2 incomplet
 
 **Étape** : e2e. Banc monté (Postgres, certificat, XDM : merci), les deux voies ont tourné de bout en bout. **Le scénario de la task, `E2E-SETTINGS-008`, est vert** et la parité au catalogue est verte sur les deux voies.
 

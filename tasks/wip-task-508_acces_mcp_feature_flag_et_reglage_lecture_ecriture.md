@@ -301,17 +301,9 @@ Relecteur : `reviewer` (Opus 5.5), reprise relue en premier. Serena : utilisé (
 
 ## E2E log
 
-**E2E : rouge** — banc de forge-2 incomplet, détail et décision dans `questions/task-508.md`.
+**E2E : non joué — bypass demandé par l'humain** (2026-12-11). Aucune voie rejouée dans le cycle final, aucune parité recontrôlée : la non-régression fonctionnelle n'est **pas** prouvée pour cette task.
 
-| Voie | Jouée | Verts | Flaky | Rouges | Parité |
-|---|---|---|---|---|---|
-| mobile | oui | 89 | 0 | 2 (recherche) | verte |
-| angular | oui | 103 | 2 | 11 (10 recherche, 1 « À traiter par ») | verte |
-
-- `E2E-SETTINGS-008` (scénario de la task) : **vert** sur la voie Angular.
-- Rouges de recherche : `POST /search/semantic` ≠ 200 (409 côté Angular), cause probable : pas de vraie clé d'embeddings (clés factices `OpenAi__ApiKey`, `FhirOptions__ApiKey`, `FLAGSMITH_ENVIRONMENT_KEY` passées par l'environnement du processus). Non démontré.
-- Navigateur : Chromium de Playwright (`E2E_BROWSER_CHANNEL=` vide), Google Chrome absent de la VM.
-- Rouge « À traiter par » : cause non établie, non rejoué isolément.
+Contexte, pour le test manuel : un essai complet sur forge-2 (banc incomplet : clés d'embeddings factices, Chromium de Playwright) a donné mobile 89 verts / 2 rouges, Angular 103 verts / 2 flaky / 11 rouges, **parité verte** sur les deux voies. `E2E-SETTINGS-008` (scénario de la task) est **vert**. Les rouges sont 12 tests de recherche (`POST /search/semantic` ≠ 200) et 1 test « À traiter par » (cause non établie, non rejoué isolément), aucun sur les réglages ni l'audit. Détail : `questions/task-508.md`.
 
 ## Timings
 
@@ -325,7 +317,7 @@ Relecteur : `reviewer` (Opus 5.5), reprise relue en premier. Serena : utilisé (
 | /sonar | ok | 1 h 16 min | 2 (2 min 24 s) | 10 (56 min 10 s) | — | 1 itération(s), api-mail 2B/10T |
 | /lint-angular | ok | 57 s | — | — | — | — |
 | /lint-mobile | skipped | 0.3 s | — | — | — | client-mobile non touché |
-| /e2e | failed | 1 h 58 min | — | — | — | e2e ×20 (3 h 51 min), 13 tests rouges (recherche, banc forge-2 sans vraies clés) |
-| **Total cycle** | | **3 h 43 min** | **14 (6 min 14 s)** | **27 (2 h 12 min)** | **0 (0.0 s)** | |
+| /e2e | skipped | 0.4 s | — | — | — | e2e ×20 (3 h 51 min), bypass humain (--no-e2e) |
+| **Total cycle** | | **1 h 45 min** | **14 (6 min 14 s)** | **27 (2 h 12 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (32 s), restore ×3 (3 min 07 s)
