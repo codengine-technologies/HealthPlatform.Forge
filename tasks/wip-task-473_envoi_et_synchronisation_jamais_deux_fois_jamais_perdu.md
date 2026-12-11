@@ -1,6 +1,7 @@
 # todo-task-473.md — Envoi et synchronisation : jamais deux fois, jamais perdu
 
 **Repos**: api-mail
+**Reprises**: 1
 **Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Epic**: E025
@@ -85,8 +86,11 @@ Règles :
 1. **Un envoi accepté (250) est acquis.** Aucune étape qui suit, trace d'audit comprise, ne le requalifie en échec.
    Si la trace ne peut pas être écrite à cet instant, elle est parquée (comme aujourd'hui) et l'envoi reste « envoyé » ;
    au pire, un échec postérieur au 250 range l'envoi en « remise incertaine ».
-2. **Archivage dans « Envoyés » persisté.** L'intention d'archiver (message ou référence au message) est enregistrée
-   avant la réponse au client, et rejouée au démarrage jusqu'à réussite ; un APPEND réussi n'est jamais rejoué.
+2. ~~**Archivage dans « Envoyés » persisté.**~~ **Retirée — décision humaine du 2026-12-11** : l'archivage dans
+   « Envoyés » reste **en mémoire seulement**. La perte de la copie quand un pod s'arrête pendant l'archivage est un
+   défaut **accepté pour le moment** (arrêt d'un pod rare). Persister l'intention n'est possible sans secret qu'en
+   rejouant au retour de la personne ; rejouer au démarrage exigerait de stocker le cookie `proxy_session_id`, qui
+   donne accès aux jetons Keycloak et PSC (voir `questions/task-473.md`, résolu).
 3. **Connexion SMTP** : toute sortie sans succès libère le client.
 4. **Drapeaux.**
    - Une tentative ne compte qu'une fois par passe de rejeu ; budget de 10 (`MaxReplayAttempts`).
@@ -119,8 +123,8 @@ Règles :
 - [ ] **Test d'intégration de bout en bout (règle 1b) du double envoi** : le journal d'audit refuse (saturation
       simulée) pendant un envoi réussi ; `POST …/sendmail` répond « envoyé » ; le destinataire reçoit **un** message ;
       un envoi différé confirmé dans les mêmes conditions ne revient pas en « prêt à envoyer ». Vu rouge.
-- [ ] **Test d'intégration de l'archivage** : l'hôte s'arrête pendant l'archivage ; au redémarrage, le message est
-      dans « Envoyés », une seule fois. Vu rouge.
+- [x] ~~**Test d'intégration de l'archivage** : l'hôte s'arrête pendant l'archivage ; au redémarrage, le message est
+      dans « Envoyés », une seule fois. Vu rouge.~~ Retiré avec la règle 2 (décision humaine du 2026-12-11).
 - [ ] **Test d'intégration de la purge** : un mail inséré entre la lecture des UID et la purge survit ; un mail
       réellement supprimé du serveur est purgé. Vu rouge.
 - [ ] **Test d'intégration d'UIDVALIDITY** : la génération change ; une lecture de premier plan ne sert aucun contenu de
@@ -145,8 +149,8 @@ Règles :
 ## Manual Test Plan
 
 1. Lancer le backend (`cd Api/Mail/src/AppHost && dotnet run`) et weda2 (`cd Client/Angular/front && npm start`).
-2. Envoyer un message avec pièce jointe, puis arrêter l'API (Ctrl+C) dans la seconde. La relancer : le message est dans
-   « Envoyés », une seule fois.
+2. ~~Envoyer un message avec pièce jointe, puis arrêter l'API (Ctrl+C) dans la seconde. La relancer : le message est
+   dans « Envoyés », une seule fois.~~ Retiré (règle 2, décision humaine du 2026-12-11) : l'archivage reste en mémoire.
 3. Lancer une synchronisation complète et, pendant qu'elle tourne, injecter un nouveau mail : il reste dans la boîte
    après la synchronisation.
 4. Arrêter puis relancer aussitôt la synchronisation (réglages) : elle redémarre, sans « déjà en cours ».
@@ -179,16 +183,21 @@ Règles :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 40 s | — | — | — | — |
-| /develop | failed | 1 h 45 min | 47 (3 min 38 s) | 43 (24 min 26 s) | — | api-mail 47B/43T, arbitrage humain : archivage Envoyés persisté (règle 2) — questions/task-473.md ; reste fait, poussé, vert |
-| **Total cycle** | | **1 h 47 min** | **47 (3 min 38 s)** | **43 (24 min 26 s)** | **0 (0.0 s)** | |
+| /develop | ok | 25 min 22 s | 51 (4 min 25 s) | 48 (34 min 33 s) | — | api-mail 51B/48T, reprise 1 : B1-B4 + 4 défauts, 7 preuves rouges, vert 815ebd4e |
+| /review-code | changes | 11 min 21 s | — | — | — | reprise 1 — B1..B4 corrigeables, A1..A3 au merge |
+| **Total cycle** | | **38 min 24 s** | **51 (4 min 25 s)** | **48 (34 min 33 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
 - Repos touched : api-mail (seul repo de la task) — branche `feat/task-473-envoi-et-synchronisation-jamais-deux`.
 - DTOs / interop / SDK : aucun changement de contrat. `contract_impact.py` : sans objet (aucun DTO, aucune route modifiée).
 - Serena : indisponible pour ce cycle (session sans le serveur `serena-apimail`), repli `git grep` / lecture ciblée.
-- Statut : **arrêté sur arbitrage humain** — `questions/task-473.md` (archivage « Envoyés » persisté, règle 2). Tout le
-  reste est fait, poussé et prouvé ; la passe qualité est appliquée et validée.
+- Statut : **terminé**. Arrêt du 2026-12-10 sur arbitrage (archivage « Envoyés » persisté, règle 2) levé le
+  2026-12-11 : l'humain retire la règle 2, l'archivage reste en mémoire et la perte à l'arrêt d'un pod est acceptée
+  (`questions/task-473.md`, résolu). Rien de plus à coder : tout le reste est fait, poussé et prouvé ; la passe
+  qualité est appliquée et validée ; vert marqué à 67917afc.
+- Règle 5 (génération dans les clés de cache) : écart conservé, l'éviction se fait à la confrontation de la
+  `UIDVALIDITY` (`UidValidityForegroundEndToEndTests`) ; non tranché par l'humain, signalé dans la PR.
 
 ### Correctifs, tests et preuves rouges
 
@@ -205,7 +214,7 @@ Règles :
 | Contacts en double, consommateurs qui avalent tout (r. 6) | 2ee9409a | `CdaContactUniquenessRaceTests` ×3 (course forcée), `UniqueCdaContactIdentitiesMigrationTests` ×3 (coureur de production), consommateurs ×4 | 5 mutations rouges |
 | Heures : accusé, export, « aujourd'hui », échéances internes (r. 7) | 109a9e15, 12c94690 | `ParisTimeTests` ×8 (hiver, été, passage à l'heure d'été), `ReadReceiptEndToEndTests.TheReceipt_IsDatedInParisTime_WithItsOffset` | 2 mutations rouges ; « aujourd'hui » vu rouge entre 0 h et 1 h à Paris contre Dovecot en UTC, vert après la fenêtre exacte |
 | Règle 14 : envoi du délégataire, trace et « Envoyés » relu par le titulaire | e9f670c1 | `OnBehalfSendEndToEndTests.ADelegatesSend_IsReadByTheHolderInSent_Once` | archivage coupé : rouge |
-| **Archivage « Envoyés » persisté (r. 2)** | — | — | **non fait : arbitrage humain** (`questions/task-473.md`) |
+| Archivage « Envoyés » persisté (r. 2) | — | — | **retiré** : décision humaine du 2026-12-11, archivage en mémoire seulement, perte à l'arrêt d'un pod acceptée |
 
 ### Migration (règle 7c)
 
@@ -237,7 +246,109 @@ par une personne jamais touchés ; descente = retrait des index. Numéro postér
 `conventions/csharp.md` : `apres-envoi-reussi-rien-d-annulable` (occurrence 3, issue jamais requalifiée),
 `unicite-garantie-par-la-base` (occurrence 3, contacts), nouvelles entrées `purge-bornee-a-uidnext`,
 `verrou-distribue-jeton-par-acquisition`, `jamais-datetime-now`. La consigne « un travail promis au client est persisté
-avant la réponse » attend l'arbitrage de l'archivage.
+avant la réponse » n'est pas créée : l'humain accepte l'archivage en mémoire (2026-12-11).
 
-- Next step : arbitrage humain (`questions/task-473.md`), puis `/develop task-473` pour l'archivage seul, puis
-  `/review task-473 --code`.
+- Green marked : api-mail (67917afc, `Tools/green/green.py`)
+- Next step : `/review task-473 --code`.
+
+### Reprise 1 après /review
+
+Périmètre : la liste « À corriger par la reprise » du passage 1. Les arbitrages A1 à A3 ne sont pas touchés (A1 : la
+recommandation, notes distinctes concaténées, est appliquée pour ne rien perdre ; à confirmer au merge).
+Serena : non utilisé dans cette reprise (appelants relus par `git grep` : `MarkAsCancelledAsync`, `OriginalMarkedCancelled`,
+`ReleaseClaimAsync`, `PurgeMailsOfFolderAsync`, `TryResolveExistingMailAsync`).
+
+| Constat | Correctif | Test | Preuve rouge |
+|---|---|---|---|
+| **B4** annule-et-remplace : marquage de l'original après le 250, jeton de la requête, sans garde | `MailCancellationService.TryMarkCancelledAsync` : `CancellationToken.None`, échec avalé et journalisé ; l'original non marqué est **dit** (`OriginalMarkedCancelled = false` + avertissement — la réponse annonçait « annulé » à tort, défaut trouvé en écrivant le test) | `SendPathsEndToEndTests.ACancelAndReplace_WhoseOriginalCannotBeMarkedAfterTheSend_IsAnsweredSent_AndLeavesOnce` (HTTP, GreenMail, Dovecot, panne réelle : déclencheur Postgres de la base de la boîte) ; unitaires `…WhenTheRequestIsAbortedRightAfterTheSend…`, `…WhenMarkingThrowsAfterTheSend…` | code d'avant : **500** sur un remplacement parti |
+| **B1** course opportuniste qui compte une tentative | (code de la task) `FlagPropagationService` → `ReturnClaimAsync` | `PendingActionClaimEndToEndTests.ThreeClicksDuringAnOutage_LeaveTheGestureReplayable_WithoutCountingAnAttempt` (propagateur réel, file de fond, Dovecot : dossier absent du serveur) | M1 `ReleaseClaimAsync(…, 3)` remis : rouge (le « lu » est perdu) |
+| **B1** geste opposé et action en cours | (code de la task) `PendingActionService` → `CancelInFlightAsync` | `PendingActionClaimEndToEndTests.TheOppositeGesture_CancelsTheActionInFlight_AndIsQueued` (service réel, Postgres) | M2 appel neutralisé : rouge (le « lu » survit) |
+| **B3** migration : adresses, téléphone, notes des doublons perdus | report des adresses MSSanté absentes (sans doublon de casse ; défaut repris si le gardé n'en a pas), téléphone / profession / spécialité si vides, notes distinctes ajoutées | `UniqueCdaContactIdentitiesMigrationTests.ExistingCdaDoubles_CarryTheirAddressesPhoneAndNotes_ToTheKeptContact` | M4 report neutralisé : rouge |
+| **B2** panne passagère rejouée par le bus (DoD) | (code de la task) filtre `TransientFailure.Is` des consommateurs | `CdaContactTransientFailureReplayTests` (vrai consommateur, `AddMassTransitTestHarness` en mémoire avec `UseMessageRetry`, service et dépôt Postgres, `TimeoutException` injectée une fois avant l'INSERT) | M3 `catch (Exception)` remis : rouge (aucun contact) |
+| `ReleaseClaimAsync` lire puis enregistrer | deux `ExecuteUpdate` conditionnés sur `Processing` ; les 3 tests en mémoire passent sur Postgres | `ReleasingAClaimThatVanishesUnderIt_ReturnsFalse_WithoutThrowing` (règle `DO INSTEAD NOTHING`), `…AtTheReplayBudget…`, `…OfAnotherUserOfTheMailboxDatabase…` | M5 code d'avant : `DbUpdateConcurrencyException` |
+| Purge de toutes les générations | `PurgeMailsOfFolderAsync(path, keptGeneration)` | `UidValidityCollisionIntegrationTests.ASecondConcurrentInvalidation_PurgesOnlyTheOldGeneration_…` | M6 filtre neutralisé : rouge |
+| `CreatedAt` rendu sans fuseau | `Kind=Utc` sur la date rendue ; défaut de l'entité en UTC (`jamais-datetime-now`) | `SendPathsEndToEndTests.AMessageWrittenWithoutTheCard_IsListedWithAUtcTimestamp` (JSON réel) | M7 : rouge (pas de « Z ») |
+| Génération lue deux fois par insertion | une lecture dans `AddNewMailOnceAsync`, passée à la déduplication | suites existantes (comportement inchangé) | refactor, pas de rouge attendu |
+| `GetFolderTodayAsync` / `GetFolderNotSeenTodayAsync` sans appelant de production | **non retiré** : signalé dans la PR (le vrai « aujourd'hui » est `ImapService.CurrentScopeDay`) | — | — |
+
+Préventions (règle d'or) : `conventions/csharp.md` — `apres-envoi-reussi-rien-d-annulable` (occurrence 4 : tous les
+chemins qui suivent un 250), nouvelles entrées `preuve-au-niveau-du-correctif`, `dedoublonnage-reporte-tout`,
+`transition-d-etat-conditionnelle`.
+
+- Commit : api-mail `815ebd4e` (poussé). Suite complète : domain 388, infrastructure 750 (−3 tests en mémoire passés sur
+  Postgres), application 4495, api 1436, intégration 1471 passés / 17 ignorés / 0 échec. Vert marqué à `815ebd4e`.
+- Next step : `/review task-473 --code` (relire d'abord le diff de la reprise, `67917afc..815ebd4e`).
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relu : api-mail `67917afc` (`origin/develop...HEAD`, 81 fichiers). Relecteur : agent `reviewer`. Règle 2 retirée par
+  l'humain (2026-12-11), non relue.
+- Serena : utilisé (16 recherches).
+- Consommateurs du contrat (`contract_impact.py check`, sortie 0) :
+  - api-mcp : aucun impact
+  - client-mobile : aucun impact (avertissement de lecture tolérante, sans effet)
+  - client-angular : aucun impact (avertissement de lecture tolérante, sans effet)
+- Scénario e2e (4b) : sans objet, aucun parcours client modifié.
+
+#### Règle 1b : comportement → test → preuve rouge
+
+| Comportement | Test d'intégration | Preuve rouge | Manque |
+|---|---|---|---|
+| sendmail, confirmation, brouillon sur journal saturé | `SendPathsEndToEndTests` | code d'avant 503, mutation `DraftService` | — |
+| Annule et remplace après 250 | aucun | — | **B4** |
+| Budget des gestes, geste opposé qui annule l'action en cours | dépôt seul (`PendingActionClaimEndToEndTests`) | mutations unitaires | **B1** |
+| Purge bornée à UIDNEXT | `BackgroundSyncIngestionTests` | 3 mutations | — |
+| UIDVALIDITY au premier plan | `UidValidityForegroundEndToEndTests` | 3 mutations | — |
+| État de synchro | `SyncStateOwnershipEndToEndTests` | 4 mutations | — |
+| Contact CDA unique (course) | `CdaContactUniquenessRaceTests` | 5 mutations | — |
+| Erreur transitoire rejouée par le bus | aucun | unitaire seul | **B2** |
+| Migration de dédoublonnage | `UniqueCdaContactIdentitiesMigrationTests` | — | **B3** |
+| Accusé de lecture à l'heure de Paris | `ReadReceiptEndToEndTests` | 2 mutations | heure non affirmée (S) |
+| Envoi du délégataire, trace, « Envoyés » | `OnBehalfSendEndToEndTests` | archivage coupé | — |
+
+#### À corriger par la reprise
+
+1. **B4** `MailCancellationService.cs:220` : `MarkAsCancelledAsync` est appelé après le 250 avec le jeton de la requête,
+   sans garde. Une annulation ou une panne de base requalifie en échec un remplacement parti (règle 1, consigne
+   `apres-envoi-reussi-rien-d-annulable`) : le médecin renvoie, le remplacement part deux fois. Correction :
+   `CancellationToken.None`, échec du marquage traité comme le cas `!marked`. Test d'intégration : jeton annulé
+   pendant l'envoi, l'envoi est constaté en succès. Vu rouge.
+2. **B1 (règle 1b)** `FlagPropagationService.cs:256` (`ReturnClaimAsync`) et `PendingActionService.cs:92`
+   (`CancelInFlightAsync`) ne sont prouvés que par des tests unitaires sur dépôt simulé. Tests attendus, par HTTP ou
+   services réels sur Postgres : IMAP indisponible, trois clics « lu », file drainée → ligne `Pending`,
+   `RetryCount == 0` ; ligne « lu » réclamée puis `MarkUnread` → « lu » supprimée, « non lu » enfilé. Vus rouges par
+   mutation.
+3. **B3 (règle 7c)** `20261210233700_UniqueCdaContactIdentities.cs:90` : le `DELETE` des doublons emporte par cascade
+   leurs `ContactMssAddresses`, et perd `Phone` et `Notes`. Le commentaire « ce sont les mêmes » n'est pas vérifié.
+   Correction : reporter sur le contact gardé les adresses absentes (`IsDefault = false`), reprendre `Phone` et
+   `Notes` quand ceux du gardé sont vides ; test de migration qui affirme le report.
+4. **B2 (DoD)** « une erreur transitoire de base est rejouée » n'a pas de test d'intégration. Test attendu :
+   consommateur réel, `UseMessageRetry`, service et dépôt Postgres, panne transitoire injectée une fois → contact
+   créé au rejeu. Vu rouge en remettant `catch (Exception)`.
+
+Défauts réels à corriger dans la même passe (non bloquants) :
+- `PendingActionRepository.ReleaseClaimAsync` : lecture puis `SaveChanges`, `DbUpdateConcurrencyException` si
+  `CancelInFlightAsync` supprime la ligne entre-temps → `ExecuteUpdate` conditionné sur `Processing`.
+- `FolderRepository.PurgeMailsOfFolderAsync` : purge toutes les générations ; deux listes concurrentes peuvent
+  purger la nouvelle génération → filtrer sur `UidValidity != serverUidValidity`.
+- `PendingActionService.cs:377` : `CreatedAt` UTC sans `Kind`, sérialisé sans `Z` → `Kind=Utc` sur la date rendue.
+- `PendingAction.cs:35` : défaut `DateTime.Now` (consigne `jamais-datetime-now`).
+- `MailRepository` : génération lue deux fois par mail inséré → une lecture dans `AddNewMailOnceAsync`.
+- `GetFolderTodayAsync` / `GetFolderNotSeenTodayAsync` : sans appelant de production (Serena) ; retirer ou le dire
+  dans la PR.
+
+Suggestions : éviction par lot plutôt qu'un aller-retour Redis par UID ; `DraftService.cs:307` journaliser et rendre
+`Sent` si la suppression du brouillon échoue ; `ReadReceiptEndToEndTests` affirmer l'heure ; horloges `internal init`
+plutôt que le `TimeProvider` du conteneur.
+
+#### Arbitrage humain
+
+- **A1** : deux doublons CDA aux `Notes` ou `Phone` différents — lequel garder, ou concaténer ? Recommandation : garder
+  celui du contact conservé, concaténer les notes distinctes.
+- **A2** : génération hors des clés de cache (règle 5). Le relecteur note un cas que l'éviction ne ferme pas : un
+  lecteur concurrent peut remettre l'ancien contenu en cache 15 min sous l'UID du nouveau message. Recommandation :
+  mettre la génération dans la clé.
+- **A3** : arrêt puis démarrage rapprochés, le second démarrage est décliné en silence ; le Manual Test Plan (étape 4)
+  dit « elle redémarre ». Recommandation : le démarrage attend la libération du verrou, borné.
