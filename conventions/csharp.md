@@ -3385,3 +3385,18 @@ lui, convertit à l'écriture ; le SQL brut ne le fait pas.
 **Consigne** : dans un SQL brut, laisser la base poser l'instant (`now() AT TIME ZONE 'utc'`), ou passer par EF.
 
 **Occurrences** : 1
+
+---
+
+### garde-route-sans-boite-ecriture — Une garde qui exempte les routes sans boîte doit encore refuser leurs écritures
+
+- **Piège** : task-508 (/review --code, passage 1, B1) : la garde du canal de l'assistant faisait `return` sur toute route
+  `[MailboxNotRequired]` après le contrôle du flag. Avec le niveau « aucun » ou « lecture », une requête portant la clé
+  du canal pouvait détacher ou rattacher une boîte (`DELETE`/`POST Account/mailboxes`), alors que le réglage promet
+  « lecture seule : sans rien modifier ». Le texte de la task décrivait ce comportement, et il était faux.
+- **Consigne** : une garde fondée sur le niveau d'accès classe la requête (lecture ou écriture) **avant** de regarder si
+  la route a une boîte. Sans boîte, aucun niveau n'existe : seule la lecture passe. Le test d'intégration prend une
+  route sans boîte et sans `[Authorize]` (le harnais n'a pas de schéma d'authentification), par exemple `POST Sync/logout`.
+- **Preuve** : `ARouteWithoutMailbox_RefusesAWriteThroughTheChannel_WhateverTheLevel`, rouge quand le refus est retiré.
+- **Occurrences** : 1
+
