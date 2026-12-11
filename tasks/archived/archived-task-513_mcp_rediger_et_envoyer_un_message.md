@@ -364,3 +364,10 @@ la règle 1b passe par les tests d'intégration d'api-mcp, sur la vraie pile HTT
 | /review | ok | 50 s | — | — | — | — |
 | /tech-writer | ok | 1 min 02 s | — | — | — | — |
 | **Total cycle** | | **11 min 11 s** | **5 (37 s)** | **6 (9 min 44 s)** | **0 (0.0 s)** | |
+
+## Merged
+
+- **Date** : 2026-12-11 (`/merge task-513 --i-tested`, déclenché par l'humain)
+- `api-mcp` : PR [#13](https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/13) squash-mergée → `643986a` sur `develop` ; label `awaiting-human-merge` retiré ; branche `feat/task-513-…` supprimée (distante ; aucune branche locale sur ce couloir)
+- CI `develop` : aucun workflow GitHub Actions sur api-mcp (aucun run à vérifier)
+- Staging : aucune branche `forge/staging-*`
