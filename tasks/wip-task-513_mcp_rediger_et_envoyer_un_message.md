@@ -190,6 +190,26 @@ L'opposition du patient sort d'api-mail en 409 **sans `code`** (`PatientOppositi
 api-mcp la lirait `draft_locked`. Inatteignable depuis api-mcp, qui refuse toute adresse de patient en amont (A6).
 Suite proposée : un code `PATIENT_OPPOSITION` dans le ProblemDetails d'api-mail.
 
+**Reprise 1 — /develop --reprise (2026-12-11)**
+
+Commit `api-mcp` `a908306` (poussé). Vert marqué : `api-mcp a908306c (develop)`. Build 0 avertissement, 0 erreur ;
+`dotnet test` 622/622.
+
+| Constat | Correctif | Test d'intégration | Preuve rouge |
+|---|---|---|---|
+| B1 noms affichés perdus | champ absent renvoyé tel quel (`current.To`, `current.Cc`) | `UpdateDraft_ReplacesOnlyTheGivenFields_…` (stub avec noms, `put.to[0].name` affirmé) | rouge sur le code d'avant (`null`) |
+| B2 patient gardé non refusé | à, cc et cci réunis contrôlés | `UpdateDraft_OfADraftToAPatient_IsRefused_AndNothingIsWritten` | rouge sur le code d'avant, puis mutation M9 |
+| B3 verrou | (garde existante) | `UpdateDraft_OfADraftBeingSent_IsDraftLocked_AndNothingIsWritten` | mutation M8 (garde retirée) → rouge |
+| B3 nouveau texte | — | `UpdateDraft_WithANewText_EscapesItAndAddsTheSignatureAgain` | rouge sur le code d'avant (voir ci-dessous) |
+| S1 fenêtre relecture → envoi | le brouillon relu et comparé est le corps de `POST …/send` | `SendDraft_WithTheExactEcho_…` (corps reçu par api-mail affirmé) | rouge sur le code d'avant, puis mutation M10 (`null`) |
+| S2 bcc revalidé | bcc gardé sans revalidation de format | `UpdateDraft_KeepsAStoredBlindCopy_WithoutRevalidatingIt` | rouge sur le code d'avant |
+| S3 rang de `DraftStatusDto` | `ENUMS_BY_RANK` complété | `test_reordering_the_draft_status_is_an_impact` | entrée retirée → rouge |
+| S4 stubs | signature absente en 204 ; commentaire sur le 409 d'opposition | — | — |
+
+Défaut trouvé par le nouveau test du texte : `WebUtility.HtmlEncode` changeait chaque lettre accentuée en entité
+(`R&#233;sultat`). `ToHtml` n'échappe plus que `& < > " '`. Test unitaire `ToHtml_KeepsAccentedLettersAsTheyAre`.
+Passe qualité : non rejouée en reprise (déjà faite sur ce dépôt, diff de reprise étroit).
+
 ### Recouvrement avec task-514 (couloir forge-2, PR api-mcp ouverte, non mergée)
 task-514 (répondre, transférer) a été développée en parallèle sur le même dépôt, depuis le même `develop`. Une fusion
 d'essai (`git merge-tree`) des deux branches donne :
@@ -256,6 +276,6 @@ Scénario e2e (4b, DoD) : sans objet (aucun parcours médecin client-mobile ou c
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 44 s | — | — | — | — |
-| /develop | ok | 30 min 30 s | 2 (15 s) | 3 (4 min 23 s) | — | api-mcp 2B/3T |
+| /develop | ok | 12 min 40 s | 4 (29 s) | 5 (7 min 57 s) | — | api-mcp 4B/5T, reprise 1 |
 | /review-code | changes | 3 min 22 s | — | — | — | reprise 1 |
-| **Total cycle** | | **34 min 37 s** | **2 (15 s)** | **3 (4 min 23 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **16 min 48 s** | **4 (29 s)** | **5 (7 min 57 s)** | **0 (0.0 s)** | |

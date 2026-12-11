@@ -241,6 +241,11 @@ class CheckTests(unittest.TestCase):
         self.ws.edit(self.ws.dtos, 'FolderDto.cs', 'Inbox,\n    Sent,', 'Sent,\n    Inbox,')
         self.assert_impact('énumération FolderType modifiée')
 
+    def test_reordering_the_draft_status_is_an_impact(self):
+        # task-513 — update_draft refuse un brouillon au rang 1 (Sending) : un réordonnancement désarmerait le verrou.
+        self.ws.edit(self.ws.dtos, 'DraftDto.cs', 'Editing = 0,\n    Sending = 1', 'Sending = 0,\n    Editing = 1')
+        self.assert_impact('énumération DraftStatusDto modifiée')
+
     def test_appending_a_member_to_an_enum_decoded_by_rank_is_not_an_impact(self):
         self.ws.edit(self.ws.dtos, 'FolderDto.cs', '    Custom,\n    Tag\n}', '    Custom,\n    Tag,\n    Archive\n}')
         code, out = self.ws.check()
