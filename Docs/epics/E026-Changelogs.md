@@ -312,7 +312,36 @@
 - **Suggestions ouvertes** : un message de départ sans date peut sortir de la fenêtre des 50 sur un très long fil ; promouvoir
   les entrées de `BUILT_ROUTES_IF_PRESENT` vers `BUILT_ROUTES` après merge.
 
-### v0.10 — task-510 : lecture filtrée et descriptions qu'un modèle sait piloter (api-mcp)
+### v0.10 — task-512 : trouver un destinataire (api-mcp)
+
+- **État** : `done` — PR api-mcp [#10](https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/10), label
+  `awaiting-human-merge`. Approuvée à api-mcp `9010abb` après une reprise (B1 plafond de 20, B2 nomenclature, B3 adresses
+  patient non prouvés en intégration ; B4 en-tête et paramètres hors surface de `contract_impact` ; S1 à S4). Validée à
+  `2654e1f` après fusion de `develop` (task-511). `contract_impact.py check` : aucun impact. e2e : skipped, aucune voie.
+- **Changement** :
+  - outil `search_directory(mailbox, lastName?, firstName?, specialty?, city?, postalCode?, organization?)` :
+    `GET api/v1/Directory/practitioners/search` avec `HasMssAddress=true` ; nom, structure ou ville exigés ; une ville seule
+    exige une spécialité, rapprochée de `GET api/v1/Directory/specialties` (3 codes au plus, recherches fusionnées sans
+    doublon) ; avec un nom ou une structure, page de 100 filtrée sur le libellé de spécialité ; 20 résultats au plus ;
+    en-tête `X-Directory-Search-Outcome` relayé en `isComplete` / `incompleteReason` ; annotations ReadOnly, Idempotent,
+    OpenWorld ;
+  - outil `search_contacts(mailbox, query)` : `GET api/v1/Contact/search?q=`, professionnels et structures, 20 au plus
+    (`moreResults`) ; annotations ReadOnly, Idempotent ;
+  - minimisation : ni RPPS ni INS dans les contrats locaux, adresses `@patient.mssante.fr` filtrées, fiche ou contact sans
+    adresse professionnelle écartés ;
+  - codes d'erreur d'outil : `directory_criteria_required`, `directory_criteria_rejected`, `directory_first_name_alone`,
+    `directory_unavailable`, `specialty_unknown`, `specialty_too_vague`, `contacts_query_required` ;
+  - consignes du serveur : contacts d'abord, puis annuaire ; le médecin choisit, l'adresse n'est jamais construite ;
+  - plan de contrôle : `contract_impact.py` suit `PractitionerDto`, `ReferenceCodeDto`, `ContactDto`,
+    `PractitionerSearchQueryDto`, `ContactType` décodé par rang, l'en-tête d'issue (nom et émission) et le paramètre `q`.
+- **Tests** : tests d'intégration sur la vraie pile HTTP MCP (api-mail simulé par WireMock) ; mutations M1 à M11 puis R1 à
+  R12 vues rouges ; 494 tests api-mcp verts.
+- **Qualité** : `/sonar` skipped (api-mail non touché) ; passe `/simplify` appliquée.
+- **Arbitrages ouverts (HAG)** : paramètre `mailbox` de `search_directory` et ville seule avec spécialité, imposés par
+  api-mail ; journalisation du terme `q` par `ContactController.SearchAsync` d'api-mail (task api-mail à ouvrir).
+- **Suggestions ouvertes** : cas « prénom seul » dans la théorie des critères ; `defaultMssAddress == null` affirmé.
+
+### v0.11 — task-510 : lecture filtrée et descriptions qu'un modèle sait piloter (api-mcp)
 
 - **État** : `done`. PR api-mcp [#9](https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/9), label
   `awaiting-human-merge`.
@@ -372,7 +401,7 @@
 | `Proxy/PscProxyClient` | Client de psc-auth-proxy (connect, échange, rafraîchissement) |
 | `Grants/` (`DoctorGrantStore`, `DoctorSessionProvider`, `DoctorGrantPurge`, `GrantRetention`) | Sessions des médecins chiffrées, rafraîchissement unique sous verrou, révocation, purge et conservation |
 | `ApiMail/` (`ApiMailClient`, `ApiMailRoutes`, `ApiMailContracts`) | Lecture d'api-mail avec les droits du médecin, liste blanche |
-| `Tools/` (`MailTools`, `ToolViews`, `ToolErrors`) | Outils MCP, projections, messages d'erreur |
+| `Tools/` (`MailTools`, `DirectoryTools`, `ToolViews`, `ToolErrors`, `SpecialtyText`) | Outils MCP, projections, messages d'erreur, rapprochement des spécialités |
 | `Tools/MessageFilters`, `ToolDescriptions`, `ToolOutputSchemas` | Filtres de lecture traduits vers la recherche d'api-mail, plafonds écrits en chiffres dans les descriptions, schémas de sortie qui admettent l'échec (task-510) |
 | `Tools/MessageText` | Conversion HTML → texte du corps rendu à l'assistant (AngleSharp, délai d'analyse, texte caché écarté) |
 | api-mail `Controllers/V1/AssistantController` | Route de contenu réservée à l'assistant, trace `MailContentViewedByAssistant` |
@@ -384,9 +413,10 @@
 
 ## Annexe B — Inventaire fonctionnel (2026-12-11)
 
-- 7 outils MCP, tous en lecture seule (`read_message` ajouté par task-479 ; `get_thread`, `get_mailbox_overview` par task-511).
+- 9 outils MCP, tous en lecture seule (`read_message` ajouté par task-479 ; `get_thread`, `get_mailbox_overview` par task-511 ;
+  `search_directory`, `search_contacts` par task-512).
 - 8 prompts MCP (task-509).
-- Lecture filtrée (task-510) : 4 filtres de liste et une période, 10 filtres de recherche, 7 schémas de sortie publiés ; 506 tests api-mcp.
+- Lecture filtrée (task-510) : 4 filtres de liste et une période, 10 filtres de recherche, schémas de sortie qui admettent l'échec ; 506 tests api-mcp.
 - Garde d'accès centrale : niveaux `none` / `read` / `readWrite`, scope `mail.write`, 11 codes d'erreur d'outil (task-507) ; 433 tests api-mcp.
 - 2 projets api-mcp : serveur et tests ; 325 tests.
 - 1 tâche de fond : purge des sessions (task-505).
@@ -408,4 +438,5 @@
 | task-507 | Socle de l'écriture : canal `X-Assistant-Channel-Key`, niveau d'accès par boîte, garde centrale, liste blanche de routes, codes d'erreur C5, scope `mail.write` ; à merger avec task-508 | done (PR api-mcp #7, `awaiting-us-completion`) |
 | task-508 | Accès de l'assistant : flag `mcp_assistant_access`, réglage personnel par boîte, garde d'api-mail, marqueur du canal au journal, section des Paramètres (dtos-mss + api-mail + client-angular) ; à merger avec task-507 | done (PRs api-mail #395, dtos-mss #81, client-angular 12368) |
 | task-511 | Outils `get_thread` et `get_mailbox_overview` (fil en en-têtes borné à 50, compteurs par dossier et de travail) | archived (PR api-mcp #8 mergée) |
+| task-512 | Outils `search_directory` et `search_contacts` (trouver un destinataire, sans RPPS, INS ni adresse de patient) | done (PR api-mcp #10) |
 | task-510 | Lecture filtrée : `filter` / `since` / `until` sur `list_messages` (dont « À traiter »), dix filtres sur `search_messages`, plafonds en chiffres, schémas de sortie qui admettent l'échec | done (PR api-mcp #9) |
