@@ -188,6 +188,29 @@ boîte du bac à sable, aucune donnée réelle).
 - Green marked : api-mcp df9b8f4 (`Tools/green/green.py`)
 - Next step : /review task-510 --code
 
+### Reprise 1 après /review (passage 1, revue anticipée)
+
+- **B1** (contenu structuré d'échec non conforme au `outputSchema`) : nouveau `Tools/ToolOutputSchemas.cs`
+  (`IPostConfigureOptions<McpServerOptions>`) — chaque schéma publié déclare `code` / `message` et ses champs requis
+  deviennent un `anyOf` (ceux du résultat, ou ceux de l'échec). Test
+  `StructuredContent_ConformsToThePublishedOutputSchema_OnSuccessAndOnError` (validation NJsonSchema 10.9.0, paquet
+  de test seulement) : **vu rouge avant le correctif** (`PropertyRequired` sur le résultat d'erreur seulement, le
+  succès conforme), vert après. Aucune vue n'a de propriété `code` ni `message` : rien n'est écrasé.
+- **B2** (`Enum.TryParse` acceptait « unread,important » = toHandle et les rangs « 1 », « 3 ») :
+  `TryParseListFilter` compare au nom exact (insensible à la casse). Cas `"unread,important"`, `"1"`, `"3"` ajoutés à
+  `TryParseListFilter_UnknownName_IsRefused` : **vus rouges avant le correctif** (3 échecs), verts après.
+- **B3** (preuves de fil manquantes) : 3 tests d'intégration, prouvés par mutation (chaque mutation réinjectée,
+  test rouge constaté, fichier restauré) :
+  - `ListMessages_ImportantBetweenTwoDays_SendsIsImportantAndBothBounds` — M6 (important → `IsImportant` false) rouge,
+    M7 (`until` sans fin de journée) rouge ;
+  - `ListMessages_AllWithAPeriod_SendsOnlyTheDates` — all + période : seules les dates partent ;
+  - `SearchMessages_ContentFlagsAndImportantOnly_AreSentUnderApiMailNames` — M8 (`importantOnly` abandonné) rouge,
+    M5 (nom de fil `hasBiologyResults` → `hasBiology` par `JsonPropertyName`) rouge.
+- Contrôle mécanique §Q 2b sur le diff de la reprise : 0 constat.
+- Local build / test : ✓ api-mcp — 493 tests, 0 échec (486 → 493).
+- Green marked : api-mcp 0d97e74 (commit `fix(mcp): … (task-510, reprise 1)`, poussé).
+- Next step : /review task-510 --code (passage 2)
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -254,6 +277,6 @@ boîte du bac à sable, aucune donnée réelle).
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 33 s | — | — | — | — |
-| /develop | ok | 29 min 04 s | 2 (14 s) | 8 (5 min 50 s) | — | api-mcp 2B/8T |
+| /develop | ok | 9 min 22 s | 3 (21 s) | 11 (8 min 54 s) | — | api-mcp 3B/11T, reprise 1 |
 | /review-code | changes | 5 min 06 s | — | — | — | reprise 1 |
-| **Total cycle** | | **34 min 43 s** | **2 (14 s)** | **8 (5 min 50 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **15 min 01 s** | **3 (21 s)** | **11 (8 min 54 s)** | **0 (0.0 s)** | |
