@@ -2,6 +2,7 @@
 
 **Repos**: api-mcp
 **Couloir**: forge-1
+**Reprises**: 1
 **Dependencies**: done-task-507
 **Epic**: E026
 **Single frontend**: true
@@ -187,6 +188,65 @@ boîte du bac à sable, aucune donnée réelle).
 - Green marked : api-mcp df9b8f4 (`Tools/green/green.py`)
 - Next step : /review task-510 --code
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : sous-agent `reviewer` (indépendant), sur `api-mcp` `origin/develop...df9b8f4` et le plan de contrôle
+  (`contract_impact.py`, `test_mcp_impact.py`)
+- Serena : indisponible (api-mcp hors index Serena), repli git grep
+- Contrat (4c) : `api-mcp : aucun impact` · `client-mobile : aucun impact` · `client-angular : aucun impact`
+- E2E (4b, clause DoD) : sans objet — aucune voie touchée (api-mcp seul), aucun parcours médecin dans la DoD
+- Règle 1b — comportement → test → preuve rouge :
+  | Comportement | Test d'intégration | Preuve rouge |
+  |---|---|---|
+  | `list_messages` `unread` + `since` | `ListMessages_UnreadSince_…` | 14/14 avant, M1 |
+  | `list_messages` `toHandle` | `ListMessages_ToHandle_…` | M3 |
+  | `search_messages` sans `query`, `abnormalBiology` + `since`, ordre | `SearchMessages_WithoutQuery_AbnormalBiologySince_…` | M2 |
+  | `from`, `patientName`, `unreadOnly` | `SearchMessages_FromAndPatientName_…` | 14/14 avant |
+  | ni `query` ni filtre → `invalid_argument` | `SearchMessages_WithoutQueryNorFilter_…` | M4 |
+  | date invalide → `invalid_argument` | `ListMessages_AnInvalidDate_…` | 14/14 avant |
+  | `outputSchema`, plafonds, portée de l'uid | `ToolsList_…` (×2 théories) | 14/14 avant |
+  | `filter: important`, `all` + période, `until`, `importantOnly`, `hasAttachments`, `hasMedicalDocuments`, `hasBiology` | **absent** | — (B3) |
+  | erreur conforme au schéma de sortie | **absent** | — (B1) |
+
+#### À corriger par la reprise
+
+- **B1** — `Tools/ToolErrors.cs` (`Result`) / `ToolRunner` / `MailTools.cs` : les cinq outils publient désormais un
+  `outputSchema` (champs `required` du record), mais tout échec pose `StructuredContent = { code, message }`, non
+  conforme. Le SDK TypeScript officiel valide `structuredContent` même sur `isError` : un `invalid_argument`, une
+  session expirée ou un refus d'accès deviennent côté client « Structured content does not match the tool's output
+  schema », et le modèle ne lit jamais le message. Corriger pour que le résultat d'erreur d'un outil à schéma de sortie
+  soit conforme (code ailleurs que dans `structuredContent`, ou schéma qui l'admet), sans perdre le code stable lu par
+  les tests existants. Test d'intégration qui valide `structuredContent` contre l'`outputSchema` publié, sur un succès
+  et sur une erreur `invalid_argument`, vu rouge.
+- **B2** — `Tools/MessageFilters.cs` `TryParseListFilter` : `Enum.TryParse` accepte `"unread,important"` (1|2 = 3 =
+  `toHandle`) et les rangs `"1"`, `"3"` : un filtre composé rend la liste « À traiter » sans erreur. Comparer au nom
+  exact (casse ignorée) ; `"unread,important"` et `"1"` ajoutés au test de refus, vus rouges.
+- **B3** — règle 1b : aucun test d'intégration ne lit sur le fil `filter: important` (`statusFilters.isImportant`),
+  `filter: all` + période, `until` (fin de journée), ni `importantOnly`, `hasAttachments`, `hasMedicalDocuments`,
+  `hasBiology` (→ `hasBiologyResults`, un nom JSON faux serait ignoré par api-mail et rendrait toute la boîte). Étendre
+  les tests d'intégration pour lire chaque champ dans le corps journalisé par WireMock ; preuve rouge par mutation
+  (renommer `HasBiologyResults`, inverser `IsImportant`).
+
+#### Arbitrage humain
+
+- **S1** — une date seule est lue à minuit **UTC** : « depuis hier » perd les messages reçus entre 00 h et 01 h (02 h
+  l'été) heure de Paris, et `until` déborde d'une heure sur le lendemain. La description le dit (« Sans fuseau :
+  UTC »). Recommandation de la forge : lire une date seule en Europe/Paris (le médecin est en France), à décider.
+- **S2** — `list_messages` filtré passe par `POST Search/semantic` : api-mail enregistre alors la liste « non lus » de
+  l'assistant dans l'historique de recherche du médecin (Redis, 7 jours), visible dans l'application. C'était déjà le
+  cas de `search_messages`. Recommandation : accepter, ou demander à api-mail un drapeau « ne pas historiser » pour le
+  canal de l'assistant (task api-mail séparée).
+
+#### Suggestions (non bloquantes)
+
+- S3 `offset` ignoré en silence sur `filter: all` sans période (et `beforeUid` sur une liste filtrée).
+- S4 `ApiMail:MaxPageSize` > 50 ou `offset` > 100 000 seraient refusés par api-mail (`[Range]`) : borner ou contrôler
+  au démarrage.
+- S5 `unreadOnly: false` seul = « aucun filtre », alors que le message d'erreur cite `unreadOnly`.
+- S6 le remplacement des repères dans le schéma d'entrée n'est prouvé qu'en unitaire.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-510 --sync` — ne pas éditer à la main)*
@@ -195,4 +255,5 @@ boîte du bac à sable, aucune donnée réelle).
 |---|---|---|---|---|---|---|
 | /start | ok | 33 s | — | — | — | — |
 | /develop | ok | 29 min 04 s | 2 (14 s) | 8 (5 min 50 s) | — | api-mcp 2B/8T |
-| **Total cycle** | | **29 min 37 s** | **2 (14 s)** | **8 (5 min 50 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 5 min 06 s | — | — | — | reprise 1 |
+| **Total cycle** | | **34 min 43 s** | **2 (14 s)** | **8 (5 min 50 s)** | **0 (0.0 s)** | |

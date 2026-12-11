@@ -12973,3 +12973,5 @@
 {"ts":"2026-12-11T16:26:27+01:00","run_id":"-","type":"step","task":"task-512","step":"develop","status":"ok","note":"api-mcp : 2 outils, 473 tests, 11 mutations rouges","iterations":null,"duration_ms":1614944}
 {"ts":"2026-12-11T16:26:36+01:00","run_id":"-","type":"step_start","task":"task-512","step":"review-code"}
 {"ts":"2026-12-11T16:30:22+01:00","run_id":"-","type":"step","task":"task-512","step":"review-code","status":"changes","note":"reprise 1 : B1-B4 tests et surface de contrat","iterations":null,"duration_ms":226199}
+{"ts":"2026-12-11T16:31:01+01:00","run_id":"-","type":"step_start","task":"task-510","step":"review-code"}
+{"ts":"2026-12-11T16:36:07+01:00","run_id":"-","type":"step","task":"task-510","step":"review-code","status":"changes","note":"reprise 1","iterations":null,"duration_ms":306024}
