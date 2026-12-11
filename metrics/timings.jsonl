@@ -12824,3 +12824,5 @@
 {"ts":"2026-12-11T00:23:24+01:00","run_id":"-","type":"step","task":"task-508","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":213746}
 {"ts":"2026-12-11T00:24:38+01:00","run_id":"-","type":"step_start","task":"task-508","step":"sonar"}
 {"ts":"2026-12-11T00:24:39+01:00","run_id":"-","type":"step","task":"task-508","step":"sonar","status":"failed","note":"SonarQube absent du couloir forge-2 (ni .env, ni conteneur, ni serveur)","iterations":null,"duration_ms":182}
+{"ts":"2026-12-11T09:26:55+01:00","run_id":"-","type":"step_start","task":"task-473","step":"review-code"}
+{"ts":"2026-12-11T09:38:17+01:00","run_id":"-","type":"step","task":"task-473","step":"review-code","status":"changes","note":"reprise 1 — B1..B4 corrigeables, A1..A3 au merge","iterations":null,"duration_ms":681295}

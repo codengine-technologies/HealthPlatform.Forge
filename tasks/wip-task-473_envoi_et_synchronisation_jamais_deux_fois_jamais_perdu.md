@@ -1,6 +1,7 @@
 # todo-task-473.md — Envoi et synchronisation : jamais deux fois, jamais perdu
 
 **Repos**: api-mail
+**Reprises**: 1
 **Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Epic**: E025
@@ -183,7 +184,8 @@ Règles :
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 40 s | — | — | — | — |
 | /develop | ok | 1.8 s | 47 (3 min 38 s) | 43 (24 min 26 s) | — | api-mail 47B/43T, arbitrage levé (règle 2 retirée par l'humain, archivage en mémoire) ; rien à coder, vert 67917afc |
-| **Total cycle** | | **1 min 42 s** | **47 (3 min 38 s)** | **43 (24 min 26 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 11 min 21 s | — | — | — | reprise 1 — B1..B4 corrigeables, A1..A3 au merge |
+| **Total cycle** | | **13 min 04 s** | **47 (3 min 38 s)** | **43 (24 min 26 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -248,3 +250,77 @@ avant la réponse » n'est pas créée : l'humain accepte l'archivage en mémoir
 
 - Green marked : api-mail (67917afc, `Tools/green/green.py`)
 - Next step : `/review task-473 --code`.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relu : api-mail `67917afc` (`origin/develop...HEAD`, 81 fichiers). Relecteur : agent `reviewer`. Règle 2 retirée par
+  l'humain (2026-12-11), non relue.
+- Serena : utilisé (16 recherches).
+- Consommateurs du contrat (`contract_impact.py check`, sortie 0) :
+  - api-mcp : aucun impact
+  - client-mobile : aucun impact (avertissement de lecture tolérante, sans effet)
+  - client-angular : aucun impact (avertissement de lecture tolérante, sans effet)
+- Scénario e2e (4b) : sans objet, aucun parcours client modifié.
+
+#### Règle 1b : comportement → test → preuve rouge
+
+| Comportement | Test d'intégration | Preuve rouge | Manque |
+|---|---|---|---|
+| sendmail, confirmation, brouillon sur journal saturé | `SendPathsEndToEndTests` | code d'avant 503, mutation `DraftService` | — |
+| Annule et remplace après 250 | aucun | — | **B4** |
+| Budget des gestes, geste opposé qui annule l'action en cours | dépôt seul (`PendingActionClaimEndToEndTests`) | mutations unitaires | **B1** |
+| Purge bornée à UIDNEXT | `BackgroundSyncIngestionTests` | 3 mutations | — |
+| UIDVALIDITY au premier plan | `UidValidityForegroundEndToEndTests` | 3 mutations | — |
+| État de synchro | `SyncStateOwnershipEndToEndTests` | 4 mutations | — |
+| Contact CDA unique (course) | `CdaContactUniquenessRaceTests` | 5 mutations | — |
+| Erreur transitoire rejouée par le bus | aucun | unitaire seul | **B2** |
+| Migration de dédoublonnage | `UniqueCdaContactIdentitiesMigrationTests` | — | **B3** |
+| Accusé de lecture à l'heure de Paris | `ReadReceiptEndToEndTests` | 2 mutations | heure non affirmée (S) |
+| Envoi du délégataire, trace, « Envoyés » | `OnBehalfSendEndToEndTests` | archivage coupé | — |
+
+#### À corriger par la reprise
+
+1. **B4** `MailCancellationService.cs:220` : `MarkAsCancelledAsync` est appelé après le 250 avec le jeton de la requête,
+   sans garde. Une annulation ou une panne de base requalifie en échec un remplacement parti (règle 1, consigne
+   `apres-envoi-reussi-rien-d-annulable`) : le médecin renvoie, le remplacement part deux fois. Correction :
+   `CancellationToken.None`, échec du marquage traité comme le cas `!marked`. Test d'intégration : jeton annulé
+   pendant l'envoi, l'envoi est constaté en succès. Vu rouge.
+2. **B1 (règle 1b)** `FlagPropagationService.cs:256` (`ReturnClaimAsync`) et `PendingActionService.cs:92`
+   (`CancelInFlightAsync`) ne sont prouvés que par des tests unitaires sur dépôt simulé. Tests attendus, par HTTP ou
+   services réels sur Postgres : IMAP indisponible, trois clics « lu », file drainée → ligne `Pending`,
+   `RetryCount == 0` ; ligne « lu » réclamée puis `MarkUnread` → « lu » supprimée, « non lu » enfilé. Vus rouges par
+   mutation.
+3. **B3 (règle 7c)** `20261210233700_UniqueCdaContactIdentities.cs:90` : le `DELETE` des doublons emporte par cascade
+   leurs `ContactMssAddresses`, et perd `Phone` et `Notes`. Le commentaire « ce sont les mêmes » n'est pas vérifié.
+   Correction : reporter sur le contact gardé les adresses absentes (`IsDefault = false`), reprendre `Phone` et
+   `Notes` quand ceux du gardé sont vides ; test de migration qui affirme le report.
+4. **B2 (DoD)** « une erreur transitoire de base est rejouée » n'a pas de test d'intégration. Test attendu :
+   consommateur réel, `UseMessageRetry`, service et dépôt Postgres, panne transitoire injectée une fois → contact
+   créé au rejeu. Vu rouge en remettant `catch (Exception)`.
+
+Défauts réels à corriger dans la même passe (non bloquants) :
+- `PendingActionRepository.ReleaseClaimAsync` : lecture puis `SaveChanges`, `DbUpdateConcurrencyException` si
+  `CancelInFlightAsync` supprime la ligne entre-temps → `ExecuteUpdate` conditionné sur `Processing`.
+- `FolderRepository.PurgeMailsOfFolderAsync` : purge toutes les générations ; deux listes concurrentes peuvent
+  purger la nouvelle génération → filtrer sur `UidValidity != serverUidValidity`.
+- `PendingActionService.cs:377` : `CreatedAt` UTC sans `Kind`, sérialisé sans `Z` → `Kind=Utc` sur la date rendue.
+- `PendingAction.cs:35` : défaut `DateTime.Now` (consigne `jamais-datetime-now`).
+- `MailRepository` : génération lue deux fois par mail inséré → une lecture dans `AddNewMailOnceAsync`.
+- `GetFolderTodayAsync` / `GetFolderNotSeenTodayAsync` : sans appelant de production (Serena) ; retirer ou le dire
+  dans la PR.
+
+Suggestions : éviction par lot plutôt qu'un aller-retour Redis par UID ; `DraftService.cs:307` journaliser et rendre
+`Sent` si la suppression du brouillon échoue ; `ReadReceiptEndToEndTests` affirmer l'heure ; horloges `internal init`
+plutôt que le `TimeProvider` du conteneur.
+
+#### Arbitrage humain
+
+- **A1** : deux doublons CDA aux `Notes` ou `Phone` différents — lequel garder, ou concaténer ? Recommandation : garder
+  celui du contact conservé, concaténer les notes distinctes.
+- **A2** : génération hors des clés de cache (règle 5). Le relecteur note un cas que l'éviction ne ferme pas : un
+  lecteur concurrent peut remettre l'ancien contenu en cache 15 min sous l'UID du nouveau message. Recommandation :
+  mettre la génération dans la clé.
+- **A3** : arrêt puis démarrage rapprochés, le second démarrage est décliné en silence ; le Manual Test Plan (étape 4)
+  dit « elle redémarre ». Recommandation : le démarrage attend la libération du verrou, borné.
