@@ -85,8 +85,11 @@ Règles :
 1. **Un envoi accepté (250) est acquis.** Aucune étape qui suit, trace d'audit comprise, ne le requalifie en échec.
    Si la trace ne peut pas être écrite à cet instant, elle est parquée (comme aujourd'hui) et l'envoi reste « envoyé » ;
    au pire, un échec postérieur au 250 range l'envoi en « remise incertaine ».
-2. **Archivage dans « Envoyés » persisté.** L'intention d'archiver (message ou référence au message) est enregistrée
-   avant la réponse au client, et rejouée au démarrage jusqu'à réussite ; un APPEND réussi n'est jamais rejoué.
+2. ~~**Archivage dans « Envoyés » persisté.**~~ **Retirée — décision humaine du 2026-12-11** : l'archivage dans
+   « Envoyés » reste **en mémoire seulement**. La perte de la copie quand un pod s'arrête pendant l'archivage est un
+   défaut **accepté pour le moment** (arrêt d'un pod rare). Persister l'intention n'est possible sans secret qu'en
+   rejouant au retour de la personne ; rejouer au démarrage exigerait de stocker le cookie `proxy_session_id`, qui
+   donne accès aux jetons Keycloak et PSC (voir `questions/task-473.md`, résolu).
 3. **Connexion SMTP** : toute sortie sans succès libère le client.
 4. **Drapeaux.**
    - Une tentative ne compte qu'une fois par passe de rejeu ; budget de 10 (`MaxReplayAttempts`).
@@ -119,8 +122,8 @@ Règles :
 - [ ] **Test d'intégration de bout en bout (règle 1b) du double envoi** : le journal d'audit refuse (saturation
       simulée) pendant un envoi réussi ; `POST …/sendmail` répond « envoyé » ; le destinataire reçoit **un** message ;
       un envoi différé confirmé dans les mêmes conditions ne revient pas en « prêt à envoyer ». Vu rouge.
-- [ ] **Test d'intégration de l'archivage** : l'hôte s'arrête pendant l'archivage ; au redémarrage, le message est
-      dans « Envoyés », une seule fois. Vu rouge.
+- [x] ~~**Test d'intégration de l'archivage** : l'hôte s'arrête pendant l'archivage ; au redémarrage, le message est
+      dans « Envoyés », une seule fois. Vu rouge.~~ Retiré avec la règle 2 (décision humaine du 2026-12-11).
 - [ ] **Test d'intégration de la purge** : un mail inséré entre la lecture des UID et la purge survit ; un mail
       réellement supprimé du serveur est purgé. Vu rouge.
 - [ ] **Test d'intégration d'UIDVALIDITY** : la génération change ; une lecture de premier plan ne sert aucun contenu de
@@ -145,8 +148,8 @@ Règles :
 ## Manual Test Plan
 
 1. Lancer le backend (`cd Api/Mail/src/AppHost && dotnet run`) et weda2 (`cd Client/Angular/front && npm start`).
-2. Envoyer un message avec pièce jointe, puis arrêter l'API (Ctrl+C) dans la seconde. La relancer : le message est dans
-   « Envoyés », une seule fois.
+2. ~~Envoyer un message avec pièce jointe, puis arrêter l'API (Ctrl+C) dans la seconde. La relancer : le message est
+   dans « Envoyés », une seule fois.~~ Retiré (règle 2, décision humaine du 2026-12-11) : l'archivage reste en mémoire.
 3. Lancer une synchronisation complète et, pendant qu'elle tourne, injecter un nouveau mail : il reste dans la boîte
    après la synchronisation.
 4. Arrêter puis relancer aussitôt la synchronisation (réglages) : elle redémarre, sans « déjà en cours ».
@@ -179,16 +182,20 @@ Règles :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 40 s | — | — | — | — |
-| /develop | failed | 1 h 45 min | 47 (3 min 38 s) | 43 (24 min 26 s) | — | api-mail 47B/43T, arbitrage humain : archivage Envoyés persisté (règle 2) — questions/task-473.md ; reste fait, poussé, vert |
-| **Total cycle** | | **1 h 47 min** | **47 (3 min 38 s)** | **43 (24 min 26 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1.8 s | 47 (3 min 38 s) | 43 (24 min 26 s) | — | api-mail 47B/43T, arbitrage levé (règle 2 retirée par l'humain, archivage en mémoire) ; rien à coder, vert 67917afc |
+| **Total cycle** | | **1 min 42 s** | **47 (3 min 38 s)** | **43 (24 min 26 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
 - Repos touched : api-mail (seul repo de la task) — branche `feat/task-473-envoi-et-synchronisation-jamais-deux`.
 - DTOs / interop / SDK : aucun changement de contrat. `contract_impact.py` : sans objet (aucun DTO, aucune route modifiée).
 - Serena : indisponible pour ce cycle (session sans le serveur `serena-apimail`), repli `git grep` / lecture ciblée.
-- Statut : **arrêté sur arbitrage humain** — `questions/task-473.md` (archivage « Envoyés » persisté, règle 2). Tout le
-  reste est fait, poussé et prouvé ; la passe qualité est appliquée et validée.
+- Statut : **terminé**. Arrêt du 2026-12-10 sur arbitrage (archivage « Envoyés » persisté, règle 2) levé le
+  2026-12-11 : l'humain retire la règle 2, l'archivage reste en mémoire et la perte à l'arrêt d'un pod est acceptée
+  (`questions/task-473.md`, résolu). Rien de plus à coder : tout le reste est fait, poussé et prouvé ; la passe
+  qualité est appliquée et validée ; vert marqué à 67917afc.
+- Règle 5 (génération dans les clés de cache) : écart conservé, l'éviction se fait à la confrontation de la
+  `UIDVALIDITY` (`UidValidityForegroundEndToEndTests`) ; non tranché par l'humain, signalé dans la PR.
 
 ### Correctifs, tests et preuves rouges
 
@@ -205,7 +212,7 @@ Règles :
 | Contacts en double, consommateurs qui avalent tout (r. 6) | 2ee9409a | `CdaContactUniquenessRaceTests` ×3 (course forcée), `UniqueCdaContactIdentitiesMigrationTests` ×3 (coureur de production), consommateurs ×4 | 5 mutations rouges |
 | Heures : accusé, export, « aujourd'hui », échéances internes (r. 7) | 109a9e15, 12c94690 | `ParisTimeTests` ×8 (hiver, été, passage à l'heure d'été), `ReadReceiptEndToEndTests.TheReceipt_IsDatedInParisTime_WithItsOffset` | 2 mutations rouges ; « aujourd'hui » vu rouge entre 0 h et 1 h à Paris contre Dovecot en UTC, vert après la fenêtre exacte |
 | Règle 14 : envoi du délégataire, trace et « Envoyés » relu par le titulaire | e9f670c1 | `OnBehalfSendEndToEndTests.ADelegatesSend_IsReadByTheHolderInSent_Once` | archivage coupé : rouge |
-| **Archivage « Envoyés » persisté (r. 2)** | — | — | **non fait : arbitrage humain** (`questions/task-473.md`) |
+| Archivage « Envoyés » persisté (r. 2) | — | — | **retiré** : décision humaine du 2026-12-11, archivage en mémoire seulement, perte à l'arrêt d'un pod acceptée |
 
 ### Migration (règle 7c)
 
@@ -237,7 +244,7 @@ par une personne jamais touchés ; descente = retrait des index. Numéro postér
 `conventions/csharp.md` : `apres-envoi-reussi-rien-d-annulable` (occurrence 3, issue jamais requalifiée),
 `unicite-garantie-par-la-base` (occurrence 3, contacts), nouvelles entrées `purge-bornee-a-uidnext`,
 `verrou-distribue-jeton-par-acquisition`, `jamais-datetime-now`. La consigne « un travail promis au client est persisté
-avant la réponse » attend l'arbitrage de l'archivage.
+avant la réponse » n'est pas créée : l'humain accepte l'archivage en mémoire (2026-12-11).
 
-- Next step : arbitrage humain (`questions/task-473.md`), puis `/develop task-473` pour l'archivage seul, puis
-  `/review task-473 --code`.
+- Green marked : api-mail (67917afc, `Tools/green/green.py`)
+- Next step : `/review task-473 --code`.
