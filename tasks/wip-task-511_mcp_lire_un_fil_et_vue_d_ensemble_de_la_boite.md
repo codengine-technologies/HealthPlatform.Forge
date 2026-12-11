@@ -88,3 +88,67 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture seule »
 
 ## Branches
 - `api-mcp` (pushed) : feat/task-511-mcp-lire-un-fil-et-vue-d-ensemble-de-la — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-511-mcp-lire-un-fil-et-vue-d-ensemble-de-la
+
+## Develop log
+
+- Repos touched : api-mcp (seul dépôt listé). Aucune route d'api-mail ajoutée : `MailThreadItemDto` porte déjà `Uid` et
+  `FolderPath`, le Message-ID se lit dans l'en-tête (`MailDto.MessageId`).
+- DTOs published : no DTO change — Interop published : no interop change
+- Commits api-mcp :
+  - `d31c062` feat(mcp): get_thread et get_mailbox_overview — lire un fil, vue d'ensemble de la boîte (task-511)
+  - `329fa8e` refactor(mcp): simplify pass (/simplify) — task-511
+- Ce qui change :
+  - `Tools/ThreadTools.cs` : `get_thread(mailbox, folder, uid)` lit l'en-tête du message (404 → `not_found`), puis
+    `GET api/v1/Mail/thread/{messageId}` (jamais `conversation/`), trie du plus ancien au plus récent, garde les 50 plus
+    récents (`total`, `hasOlder`, `olderCount`), lit les en-têtes par la route de `list_messages`.
+    `get_mailbox_overview(mailbox)` : `GET api/v1/Mail/folders` (dossiers virtuels exclus, `toHandle` par dossier) et
+    `GET api/v1/dashboard/work-counters`. Annotations `ReadOnly`, `Idempotent`, non `Destructive`, non `OpenWorld` ;
+    `UseStructuredContent` + `OutputSchemaType` publient le schéma de sortie.
+  - `Tools/Views/ThreadViews.cs`, contrats locaux (`ApiMailThread`, `ApiThreadItem`, `ApiWorkCounters`…,
+    `ApiMailHeader.MessageId`, `ApiFolder.ToHandleCount`), `ApiMailRoutes.Thread`, `ApiMailClient`, instructions du
+    serveur, README (deux outils « livré »).
+- Tests (règle 1b, vraie pile HTTP MCP, api-mail simulé par WireMock) — `Integration/ThreadToolsTests.cs` :
+  - `GetThread_ReturnsEveryMessageOfTheThread_OldestFirst_WithFolderAndUid_WithoutTheConversationRoute` (règles 1, 2)
+  - `GetThread_OfSixtyMessages_ReturnsTheFiftyMostRecent_AndSaysOlderOnesExist` (règle 3)
+  - `GetThread_OfAMessageThatNoLongerExists_IsAClearNotFoundError` (règle 1)
+  - `GetMailboxOverview_ReadsTheFolderAndWorkCounters_WithoutVirtualFolders`, `GetMailboxOverview_WithoutAssignment_LeavesUnassignedNull` (règle 4)
+  - `BothTools_OnAMailboxAtLevelNone_AreRefused` (×2, garde de task-507)
+  - `BothTools_AreReadOnlyIdempotentClosed_AndPublishTheirOutputSchema` (×2, annotations, schéma, descriptions)
+  - `MailToolsTests.EveryTool_Succeeds_AndCallsExactlyTheExpectedReadRoutesOfApiMail` étendu aux deux outils et à leurs routes.
+- Preuves rouges : les 9 tests rouges avant le code (`Unknown tool`). Mutations, chacune vue rouge sur l'assertion visée
+  puis restaurée :
+  - M1 tri chronologique retiré → test règles 1-2 rouge (ordre) ;
+  - M2 plafond retiré → test des 60 messages rouge ;
+  - M3 404 avalé (en-tête de départ fabriqué) → test 404 rouge (route du fil appelée) ;
+  - M4 route `conversation/` au lieu de `thread/` → refusée par la garde du catalogue, deux tests du fil rouges ;
+  - M5 `toHandle` à nul → test de la vue d'ensemble rouge ;
+  - M6 dossiers virtuels gardés → test de la vue d'ensemble rouge (liste des chemins) ;
+  - M7 « non assignés » lu sur « à traiter » → deux tests de la vue d'ensemble rouges.
+- contract_impact (Step 4c) : `api-mcp : aucun impact`, `client-mobile : aucun impact`, `client-angular : aucun impact`
+  (avertissements de lecture tolérante préexistants, sans effet). La surface d'api-mcp couvre désormais le fil
+  (`MailThreadInfoDto`, `MailThreadItemDto`, route `GET api/v1/mail/thread/{}`), `MailDto.messageid`,
+  `FolderDto.tohandlecount` et les compteurs de travail (`DashboardWorkCountersDto`…, route `work-counters`) :
+  `RECORD_TO_DTO`, `BUILT_ROUTES` et banc de test complétés, test de surface ajouté (35 tests OK).
+- Local build / test : ✓ api-mcp — build 0 erreur, 442/442 (après la passe qualité)
+- Passe qualité (/simplify) :
+  - Applied & committed : api-mcp: 4 fichiers (`329fa8e`) — mises en garde des descriptions partagées avec `MailTools`,
+    lecture des en-têtes par dossier mise en commun (`ApiMailClient.GetHeadersByFolderAsync`, utilisée aussi par
+    `search_messages`), en-tête de départ non relu, `TakeLast`, conversion des compteurs homogène.
+  - Écarté : appels parallèles (session du médecin non sûre en concurrence), route de fil enrichie (hors dépôt),
+    factorisation des helpers de test (hors diff).
+- Contrôle mécanique §Q 2b : 1 S125 dans un commentaire, réécrit avant le commit (`conventions/csharp.md` : 46).
+- Serena : non utilisé (api-mcp hors périmètre de Serena), recherche par grep.
+- DOD self-check : 7/7 — build et tests verts ; tests d'intégration fil, plafond, 404, vue d'ensemble, refus `none`,
+  annotations et schéma présents ; README à jour.
+- Green marked : api-mcp (`Tools/green/green.py`, `329fa8eb`)
+- Next step : /review task-511 --code
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-511 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 54 s | — | — | — | — |
+| /develop | ok | 27 min 21 s | 2 (17 s) | 5 (6 min 22 s) | — | api-mcp 2B/5T |
+| **Total cycle** | | **28 min 15 s** | **2 (17 s)** | **5 (6 min 22 s)** | **0 (0.0 s)** | |

@@ -80,6 +80,12 @@ RECORD_TO_DTO = {
     # task-479 — read_message : la liste des pièces jointes (sans leur contenu) et le contenu par la route de l'assistant.
     'ApiAttachment': 'AttachmentDto',
     'ApiMailContent': 'MailContentDto',
+    # task-511 — get_thread (le fil) et get_mailbox_overview (les compteurs de travail).
+    'ApiMailThread': 'MailThreadInfoDto',
+    'ApiThreadItem': 'MailThreadItemDto',
+    'ApiWorkCounters': 'DashboardWorkCountersDto',
+    'ApiWorkCounter': 'WorkCounterDto',
+    'ApiBiologyWorkCounter': 'BiologyWorkCounterDto',
 }
 
 # Énumérations qu'api-mcp décode par leur rang (api-mail les sérialise en nombres).
@@ -92,6 +98,8 @@ BUILT_ROUTES = {
     'Headers': ('GET', 'api/v1/mail/folders/{}/emails/{}'),
     # task-479 — le contenu d'un message, par la route d'api-mail réservée à l'assistant IA.
     'AssistantContent': ('GET', 'api/v1/assistant/folders/{}/emails/{}/content'),
+    # task-511 — le fil d'un message, par son Message-ID.
+    'Thread': ('GET', 'api/v1/mail/thread/{}'),
 }
 
 # Ce qu'api-mcp envoie à api-mail : la disparition de l'un de ces jetons le prive d'un réglage.
@@ -156,7 +164,8 @@ def derive_mcp_surface(root: Path = ROOT) -> Surface:
     constants = parse_string_constants(routes_source, 'ApiMailRoutes')
     routes = {('GET', normalize_route(constants['Mailboxes'])),
               ('GET', normalize_route(constants['Folders'])),
-              ('POST', normalize_route(constants['Search']))}
+              ('POST', normalize_route(constants['Search'])),
+              ('GET', normalize_route(constants['WorkCounters']))}
     for method, (verb, template) in BUILT_ROUTES.items():
         if not re.search(r'static\s+string\s+' + method + r'\s*\(', routes_source):
             raise LookupError(f'ApiMailRoutes.{method}() introuvable : BUILT_ROUTES est périmé')

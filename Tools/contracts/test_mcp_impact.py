@@ -21,9 +21,9 @@ import mcp_impact  # noqa: E402
 
 WORKSPACE = mcp_impact.ROOT
 DTO_FILES = ['MailboxDto.cs', 'FolderDto.cs', 'MailDto.cs', 'MailAddressDto.cs', 'SearchRequestDto.cs', 'SearchResultDto.cs',
-             'AttachmentDto.cs', 'MailContentDto.cs']
+             'AttachmentDto.cs', 'MailContentDto.cs', 'MailThreadInfoDto.cs', 'DashboardWorkCountersDto.cs']
 CONTROLLERS = 'src/Api/Controllers/V1'
-CONTROLLER_FILES = ['AccountController.cs', 'MailController.cs', 'SearchController.cs', 'AssistantController.cs']
+CONTROLLER_FILES = ['AccountController.cs', 'MailController.cs', 'SearchController.cs', 'AssistantController.cs', 'DashboardController.cs']
 PROGRAM = 'src/Api/Program.cs'
 
 
@@ -109,6 +109,18 @@ class SurfaceTests(unittest.TestCase):
         self.assertTrue({'attachments', 'to', 'cc'} <= surface.fields['MailDto'])
         self.assertIn(('GET', 'api/v1/assistant/folders/{}/emails/{}/content'), surface.routes)
         self.assertIn('X-Assistant-Channel-Key', surface.sent_tokens)
+
+    def test_surface_covers_the_thread_and_the_work_counters(self):
+        # task-511 — get_thread lit le Message-ID de l'en-tête puis le fil ; get_mailbox_overview lit « à traiter » des
+        # dossiers et les compteurs de travail : un retrait de l'un d'eux doit être vu.
+        surface = mcp_impact.derive_surface(WORKSPACE)
+
+        self.assertIn('messageid', surface.fields['MailDto'])
+        self.assertTrue({'uid', 'folderpath', 'sentdate'} <= surface.fields['MailThreadItemDto'])
+        self.assertIn('tohandlecount', surface.fields['FolderDto'])
+        self.assertTrue({'tohandle', 'forme', 'biologypending', 'unassigned'} <= surface.fields['DashboardWorkCountersDto'])
+        self.assertIn(('GET', 'api/v1/mail/thread/{}'), surface.routes)
+        self.assertIn(('GET', 'api/v1/dashboard/work-counters'), surface.routes)
 
     def test_a_file_missing_on_develop_fails_the_bench_unless_declared_branch_only(self):
         # Reprise 1 de task-479, S7 : le repli sur la branche est nommé, jamais silencieux.
