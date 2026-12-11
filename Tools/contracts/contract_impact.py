@@ -117,7 +117,9 @@ RECORD_TO_DTO = {
 # Énumérations qu'api-mcp décode par leur rang (api-mail les sérialise en nombres).
 ENUMS_BY_RANK = ('FolderType', 'FolderSource', 'ContactType',
                  # task-515 — l'action groupée, envoyée par sa valeur explicite (Move 5, Trash 6).
-                 'BulkMailActionType')
+                 'BulkMailActionType',
+                 # task-513 — DraftStatusDto : update_draft refuse un brouillon au rang 1 (Sending, en cours d'envoi).
+                 'DraftStatusDto')
 
 # Routes construites par une méthode d'ApiMailRoutes déjà mergée sur develop : la méthode doit exister, sinon cette
 # déclaration est périmée (code 2). Une route qu'ajoute une task EN COURS va dans BUILT_ROUTES_IF_PRESENT tant que sa

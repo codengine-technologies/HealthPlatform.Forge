@@ -50,6 +50,19 @@ def sh(cwd: Path, *args: str) -> None:
 BRANCH_ONLY = {('Api/Mail', 'src/Api/Controllers/V1/AssistantController.cs')}
 
 
+def skip_unless_mcp_has(test: unittest.TestCase, marker: str, task: str) -> None:
+    """Saute un test qui affirme une surface qu'une task EN COURS ajoute à api-mcp.
+
+    Chaque couloir lit son propre api-mcp, extrait sur la branche de SA task : la surface d'une autre task n'y est pas
+    avant son merge, et le test y échouerait (task-514, task-515 et task-513, 2026-12-11). Le marqueur est un texte que
+    seule cette task écrit dans ApiMailContracts.cs ou ApiMailRoutes.cs. Retirer l'appel une fois la task mergée.
+    """
+    sources = ''.join((WORKSPACE / mcp_impact.MCP_API_MAIL / name).read_text(encoding='utf-8')
+                      for name in ('ApiMailContracts.cs', 'ApiMailRoutes.cs'))
+    if marker not in sources:
+        test.skipTest(f'api-mcp extrait sans {task} (autre couloir, avant le merge)')
+
+
 def real(repo: str, path: str) -> str:
     done = subprocess.run(['git', '-C', str(WORKSPACE / repo), 'show', f'origin/develop:{path}'],
                           capture_output=True, text=True, encoding='utf-8')
@@ -157,10 +170,8 @@ class SurfaceTests(unittest.TestCase):
     def test_surface_covers_the_reply_and_forward_draft(self):
         # task-514 — reply_to_message et forward_message écrivent un brouillon (POST drafts) avec le fil (Reply-To, In-Reply-To,
         # References) et les pièces jointes d'origine par référence : un retrait de l'un d'eux doit être vu.
-        contracts = (WORKSPACE / mcp_impact.MCP_API_MAIL / 'ApiMailContracts.cs').read_text(encoding='utf-8')
         # ApiSaveDraft ne suffit pas : task-513 le déclare aussi. ApiDraftAttachment n'appartient qu'à task-514.
-        if 'record ApiDraftAttachment(' not in contracts:
-            self.skipTest('api-mcp extrait sans task-514 (autre couloir, avant le merge)')
+        skip_unless_mcp_has(self, 'record ApiDraftAttachment(', 'task-514')
         surface = mcp_impact.derive_surface(WORKSPACE)
 
         self.assertTrue({'replyto', 'references', 'messageid'} <= surface.fields['MailDto'])
@@ -258,6 +269,11 @@ class CheckTests(unittest.TestCase):
         self.ws.edit(self.ws.dtos, 'FolderDto.cs', 'Inbox,\n    Sent,', 'Sent,\n    Inbox,')
         self.assert_impact('énumération FolderType modifiée')
 
+    def test_reordering_the_draft_status_is_an_impact(self):
+        # task-513 — update_draft refuse un brouillon au rang 1 (Sending) : un réordonnancement désarmerait le verrou.
+        self.ws.edit(self.ws.dtos, 'DraftDto.cs', 'Editing = 0,\n    Sending = 1', 'Sending = 0,\n    Editing = 1')
+        self.assert_impact('énumération DraftStatusDto modifiée')
+
     def test_changing_the_explicit_value_of_a_member_decoded_by_rank_is_an_impact(self):
         # task-515 — api-mcp envoie l'action groupée par sa valeur (Trash = 6) : la changer enverrait une autre action.
         self.ws.edit(self.ws.dtos, 'BulkMailActionType.cs', 'Trash = 6,', 'Trash = 7,')
@@ -265,10 +281,12 @@ class CheckTests(unittest.TestCase):
 
     def test_removing_the_reason_of_a_bulk_failure_is_an_impact(self):
         # task-515 — sans raison, delete_messages ne dirait plus pourquoi un message n'est pas allé à la Corbeille.
+        skip_unless_mcp_has(self, 'record ApiBulkMailActionFailure(', 'task-515')
         self.ws.edit(self.ws.dtos, 'BulkMailActionResultDto.cs', 'public string Reason { get; init; } = string.Empty;', '')
         self.assert_impact('BulkMailActionFailureDto.reason disparaît')
 
     def test_removing_the_bulk_action_route_is_an_impact(self):
+        skip_unless_mcp_has(self, 'BulkActions', 'task-515')
         self.ws.edit(self.ws.api, f'{CONTROLLERS}/BulkMailActionsController.cs', '[HttpPost]', '[HttpPut]')
         self.assert_impact('api/v1/mail/bulk-actions')
 
@@ -297,12 +315,14 @@ class CheckTests(unittest.TestCase):
 
     def test_removing_the_draft_send_route_is_an_impact(self):
         # task-513 — send_draft envoie par cette route : la retirer laisserait l'outil répondre « indisponible ».
+        skip_unless_mcp_has(self, 'DraftSend(', 'task-513')
         self.ws.edit(self.ws.api, f'{CONTROLLERS}/DraftController.cs', '[HttpPost("{draftId:guid}/send")]',
                      '[HttpPost("{draftId:guid}/envoyer")]')
         self.assert_impact('route POST api/v1/mail/drafts/{}/send disparaît')
 
     def test_removing_a_draft_field_read_by_send_draft_is_an_impact(self):
         # task-513 — l'écho de send_draft compare les destinataires cachés (Bcc) du brouillon enregistré.
+        skip_unless_mcp_has(self, 'record ApiDraft(', 'task-513')
         self.ws.edit(self.ws.dtos, 'DraftDto.cs', ' Bcc ', ' BlindCopies ')
         self.assert_impact('DraftDto.bcc')
 

@@ -485,6 +485,43 @@
   - `TrashOf` réaplatit une liste déjà plate (coût négligeable) ;
   - réutiliser `WriteResult` / `UndoAction` du socle de task-507 pour `TrashResultView`.
 
+### v0.14 — task-513 : rédiger et envoyer un message (api-mcp)
+
+- **État** : `done`. PR api-mcp [#13](https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/13), label
+  `awaiting-human-merge`. **À merger avant #11** (task-514, dont l'`undo` désigne `delete_draft`) ; #11 se synchronise
+  ensuite (deux `ApiSaveDraft`, aide `PatientAddress`, code de refus d'un patient à unifier : arbitrage humain).
+  - Revue anticipée : passage 1 CHANGES REQUESTED (noms affichés perdus, patient gardé non refusé à la modification,
+    tests manquants, fenêtre entre relecture et envoi), passage 2 CHANGES REQUESTED (corps de l'envoi non prouvé, né du
+    correctif), passage 3 APPROVED à api-mcp `64d6c62`. Deux reprises, aucune récidive.
+  - `contract_impact.py check` : aucun impact sur les trois consommateurs. e2e : skipped, aucune voie touchée.
+- **Changement** :
+  - six outils (`Tools/DraftTools`) : `create_draft`, `update_draft`, `get_draft`, `list_drafts` (50 au plus, sans
+    texte), `delete_draft`, `send_draft`, avec annotations et schémas de sortie ;
+  - `Tools/DraftRules` : adresses seules, plafonds (20 / 200 / 20 000), texte → HTML (cinq caractères réservés échappés,
+    accents gardés, `<br/>`), signature par défaut entre les marqueurs `<!-- signature -->` de l'application, écho
+    (ensemble casse ignorée, objet aux espaces près), adresse de patient ;
+  - `send_draft` relit le brouillon, refuse un patient puis un écho différent (`confirmation_mismatch`), et envoie le
+    brouillon comparé comme corps de `POST …/send`, qu'api-mail enregistre avant l'envoi ;
+  - `update_draft` garde tel quel tout champ absent (noms affichés, cci, pièces jointes avec contenu, fil, drapeaux,
+    annule-et-remplace), refuse un brouillon en cours d'envoi (`draft_locked`) ;
+  - `ToolErrors` : `draft_not_found` (404 sur une route de brouillon), `patient_recipient_refused` ; `send_uncertain` dit
+    « ne pas renvoyer » ;
+  - contrats locaux `ApiSaveDraft`, `ApiDraft`, `ApiSignature` ; `GET api/v1/Signature/default` ajoutée à la liste
+    blanche.
+- **Écart côté api-mail** : l'opposition du patient sort en 409 sans `code`, lue `draft_locked` ; inatteignable (A6).
+  Suite proposée : code `PATIENT_OPPOSITION`.
+- **Tests** : 625 tests api-mcp verts ; 39 tests d'intégration des brouillons sur la vraie pile MCP (api-mail simulé
+  par WireMock), lisant la réponse ou la requête reçue par api-mail ; 33 tests unitaires des règles. 29 cas écrits
+  avant le code (tous rouges), mutations M1 à M13 vues rouges.
+- **Plan de contrôle** : `contract_impact.py` déclare les contrats des brouillons et de la signature
+  (`DRAFT_ROUTES_IF_PRESENT`, plusieurs verbes), `DraftStatusDto` décodé par rang ; `test_mcp_impact.py` gagne
+  `skip_unless_mcp_has` : un test qui affirme la surface d'une task en cours se saute dans un couloir qui n'a pas son
+  api-mcp (les tests de task-515 échouaient sur `develop` dans tout autre couloir).
+- **Qualité** : `/sonar`, `/lint-*` skipped (non touchés) ; passe `/simplify` appliquée (un chemin de signature, une
+  règle d'adresse de patient, gabarits de route en constantes).
+- **Suggestions ouvertes** : résumé périmé de `ApiMailRoutes.DraftSend` ; `oppositionAcknowledged` non affirmé ; pas de
+  test unitaire de `ToApi(adresses, connues)` ; pièces jointes transitant deux fois par la mémoire d'api-mcp.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -499,6 +536,7 @@
 | `Tools/` (`MailTools`, `DirectoryTools`, `ToolViews`, `ToolErrors`, `SpecialtyText`) | Outils MCP, projections, messages d'erreur, rapprochement des spécialités |
 | `Tools/MessageFilters`, `ToolDescriptions`, `ToolOutputSchemas` | Filtres de lecture traduits vers la recherche d'api-mail, plafonds écrits en chiffres dans les descriptions, schémas de sortie qui admettent l'échec (task-510) |
 | `Tools/ReplyTools`, `PatientAddress` | Préparation d'une réponse et d'un transfert en brouillon (citation, destinataires, pièces jointes par référence), refus d'un patient (task-514) |
+| `Tools/DraftTools`, `DraftRules` | Rédaction, modification, lecture, suppression et envoi d'un brouillon ; écho de l'accord, refus d'un patient, signature, texte échappé (task-513) |
 | `Tools/TrashTools` | Mise à la Corbeille et restauration par l'action groupée d'api-mail, Corbeille reconnue par son rôle, échecs par message, marche à suivre pour défaire (task-515) |
 | `Tools/MessageText` | Conversion HTML → texte du corps rendu à l'assistant (AngleSharp, délai d'analyse, texte caché écarté) |
 | api-mail `Controllers/V1/AssistantController` | Route de contenu réservée à l'assistant, trace `MailContentViewedByAssistant` |
@@ -516,6 +554,9 @@
 - 2 outils d'écriture sur la Corbeille (`delete_messages`, `restore_messages`, task-515) : 1 à 50 messages, aucun
   effacement définitif, 1 route api-mail (`POST api/v1/mail/bulk-actions`) ajoutée à la liste blanche ; 579 tests api-mcp
   sur sa branche.
+- 6 outils de brouillon (task-513) : 2 en lecture seule (`get_draft`, `list_drafts`) et 4 d'écriture (`create_draft`,
+  `update_draft`, `delete_draft`, `send_draft`, ce dernier seul `OpenWorld`) ; 1 route api-mail ajoutée à la liste
+  blanche (`GET api/v1/Signature/default`) ; 625 tests api-mcp sur sa branche.
 - 8 prompts MCP (task-509).
 - Lecture filtrée (task-510) : 4 filtres de liste et une période, 10 filtres de recherche, schémas de sortie qui admettent l'échec ; 506 tests api-mcp.
 - Garde d'accès centrale : niveaux `none` / `read` / `readWrite`, scope `mail.write`, 11 codes d'erreur d'outil (task-507) ; 433 tests api-mcp.
@@ -542,4 +583,5 @@
 | task-512 | Outils `search_directory` et `search_contacts` (trouver un destinataire, sans RPPS, INS ni adresse de patient) | archived (PR api-mcp #10 mergée) |
 | task-510 | Lecture filtrée : `filter` / `since` / `until` sur `list_messages` (dont « À traiter »), dix filtres sur `search_messages`, plafonds en chiffres, schémas de sortie qui admettent l'échec | archived (PR api-mcp #9 mergée) |
 | task-514 | Outils `reply_to_message` et `forward_message` : brouillon de réponse ou de transfert, texte cité en entier, pièces jointes par référence, refus d'un patient, jamais d'envoi ; à merger après task-513 | done (PR api-mcp #11) |
+| task-513 | Outils `create_draft`, `update_draft`, `get_draft`, `list_drafts`, `delete_draft`, `send_draft` : tout envoi par un brouillon, écho de l'accord, refus d'un patient, signature, journaux sans contenu ; à merger avant task-514 | archived (PR api-mcp #13 mergée) |
 | task-515 | Outils `delete_messages` et `restore_messages` : Corbeille reconnue par son rôle, refus depuis la Corbeille, aucun effacement définitif, échecs par message, marche à suivre pour défaire | done (PR api-mcp #12) |

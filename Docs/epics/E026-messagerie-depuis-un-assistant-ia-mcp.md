@@ -2,7 +2,7 @@
 
 > **Statut** : 🟡 En cours
 > **Modèle** : task-driven
-> **Version** : 0.13
+> **Version** : 0.14
 > **Audience** : PO, médecins, direction, conformité
 > **Dernière mise à jour** : 2026-12-11
 > **Vue ingénierie** : [E026-Changelogs.md](E026-Changelogs.md)
@@ -70,6 +70,7 @@ sa boîte. Chaque consultation reste tracée à son nom, comme dans l'applicatio
 | E026-F008 | Retrouver en un appel : lecture filtrée | Demander à l'assistant « les non lus depuis hier », « ce qui reste à traiter », « les biologies anormales de la semaine » ou « les messages du Dr X sur tel patient » : il trouve en un appel, sans tout lister puis trier. Il peut filtrer par non lu, important, à traiter, période, expéditeur, nom du patient, pièces jointes, documents médicaux, biologie. Une biologie n'est anormale que si le laboratoire l'a marquée ainsi. Rien n'est marqué comme lu | task-510 | ✅ Livré |
 | E026-F009 | Préparer une réponse, un transfert | Demander à l'assistant de préparer la réponse à un message (à l'expéditeur, ou à tous) ou le transfert d'un message à un confrère : l'assistant prépare un brouillon dans la boîte, avec l'objet « RE : » ou « TR : », le texte du message d'origine cité et, pour un transfert, ses pièces jointes reprises. Rien n'est envoyé : le médecin relit et envoie le brouillon depuis l'application. Une réponse ou un transfert vers un patient est refusé | task-514 | ✅ Livré |
 | E026-F010 | Mettre à la Corbeille, restaurer | Demander à l'assistant de mettre des messages à la Corbeille (« supprime ces deux messages de test »), ou de les en ramener vers la boîte de réception ou un autre dossier : l'assistant annonce la liste exacte (objet, expéditeur, date) et attend l'accord du médecin, 50 messages au plus à la fois. Rien n'est jamais effacé définitivement : un message déjà dans la Corbeille ne peut pas être supprimé par l'assistant, et la Corbeille ne se vide pas. L'assistant dit ce qui a été fait, ce qui a échoué et pourquoi, et comment défaire. Dans une boîte partagée, l'action vaut pour tous et est tracée au nom du médecin | task-515 | ✅ Livré |
+| E026-F011 | Rédiger et envoyer un message | Demander à l'assistant d'écrire un message (« écris au Dr X que… ») : il le prépare en brouillon dans la boîte, signé, que le médecin voit et peut modifier dans l'application. Il peut ensuite le modifier, le relire, lister ou supprimer les brouillons. Il n'envoie que sur l'accord du médecin, après lui avoir montré les destinataires et l'objet ; si le brouillon a changé entre-temps, rien ne part. Jamais d'envoi à un patient, jamais de pièce jointe ajoutée par l'assistant, pas d'accusé de lecture sauf demande. Un envoi incertain est dit comme tel, pour ne pas renvoyer deux fois | task-513 | ✅ Livré |
 
 ---
 
@@ -166,8 +167,9 @@ graph LR
 | E026-F008 Retrouver en un appel : lecture filtrée | ✅ Livré | Liste d'un dossier filtrée (non lus, importants, à traiter comme dans l'application, période) ; recherche avec ou sans termes, par expéditeur, nom du patient, période, non lus, importants, pièces jointes, documents médicaux, biologie et biologie anormale (marquage du laboratoire) ; outils qui annoncent leurs plafonds et la forme de leur résultat ; lecture seule | task-510 |
 | E026-F009 Préparer une réponse, un transfert | ✅ Livré | `reply_to_message` (à l'expéditeur ou à tous, adresse de réponse respectée, boîte elle-même exclue, rattachement au fil) et `forward_message` (1 à 20 confrères, pièces jointes reprises sans être relues) ; brouillon seulement, jamais d'envoi ; texte d'origine cité en entier (citation du seul message d'origine reportée à task-488) ; refus d'un patient ; accès « Lecture et écriture » exigé | task-514 |
 | E026-F010 Mettre à la Corbeille, restaurer | ✅ Livré | `delete_messages` (1 à 50 messages d'un dossier vers la Corbeille, reconnue par son rôle et non par son nom ; refus depuis la Corbeille, aucun effacement définitif ni vidage) et `restore_messages` (de la Corbeille vers un dossier existant, la boîte de réception par défaut) ; échecs nommés message par message, marche à suivre pour défaire ; accès « Lecture et écriture » exigé | task-515 |
+| E026-F011 Rédiger et envoyer un message | ✅ Livré | `create_draft`, `update_draft`, `get_draft`, `list_drafts`, `delete_draft`, `send_draft` ; tout envoi passe par un brouillon de la boîte ; règle de l'écho (destinataires et objet approuvés comparés au brouillon relu, qui part tel quel) ; texte simple échappé, signature par défaut, plafonds (20 destinataires, objet 200, texte 20 000) ; modification partielle qui garde le reste du brouillon ; refus d'une adresse de patient à chaque étape ; issues d'envoi nommées (en attente de la carte, opposition, verrou, échec, incertain, introuvable) ; journaux sans contenu ; accès « Lecture et écriture » exigé | task-513 |
 
-**Couverture EPIC consolidée : 100 %** (dix fonctionnalités livrées sur dix). L'assistant écrit désormais avec l'accord du médecin : il prépare des brouillons sans jamais les envoyer, et met des messages à la Corbeille ou les en ramène, sans jamais rien effacer définitivement. Envoyer et ranger restent à venir.
+**Couverture EPIC consolidée : 100 %** (onze fonctionnalités livrées sur onze). L'assistant écrit désormais avec l'accord du médecin : il rédige, modifie et envoie un message par un brouillon que le médecin voit et approuve, prépare des réponses et des transferts, et met des messages à la Corbeille ou les en ramène, sans jamais rien effacer définitivement. Ranger (déplacer, marquer, étiqueter) reste à venir.
 
 ---
 
@@ -215,6 +217,11 @@ graph LR
 - v0.13 — Le médecin demande à l'assistant de mettre des messages à la Corbeille (« supprime ces deux messages de
   test »), ou de les restaurer. L'assistant annonce lesquels et attend l'accord ; il dit ensuite ce qui a été fait, ce
   qui n'a pas pu l'être, et comment défaire. Rien n'est jamais effacé définitivement par l'assistant (task-515).
+- v0.14 — Le médecin demande à l'assistant d'écrire un message (« écris au Dr X que je le rappelle demain »).
+  L'assistant prépare un brouillon signé dans la boîte, que le médecin voit dans l'application, puis l'envoie quand le
+  médecin a approuvé les destinataires et l'objet qu'il lui montre. Si le brouillon a été modifié entre-temps, rien ne
+  part et l'assistant redemande l'accord. Un envoi dont l'issue est incertaine est signalé, pour ne pas envoyer deux
+  fois (task-513).
 
 ### Conformité réglementaire
 - v0.1 — Connexion par Pro Santé Connect (e-CPS), droits identiques à l'application, verdict de l'opérateur MSSanté
@@ -241,6 +248,9 @@ graph LR
 - v0.13 — Une suppression ou une restauration par l'assistant est inscrite au journal de la boîte au nom de la personne
   qui l'a demandée, message par message, « via l'assistant IA » ; dans une boîte partagée, elle vaut pour tous et la
   description de l'outil le dit (task-515).
+- v0.14 — Aucun message n'est envoyé à une adresse de patient (Mon Espace Santé) par l'assistant, ni préparé pour elle ;
+  le médecin écrit à ses patients depuis l'application. L'envoi est tracé par la messagerie au nom de la personne, « via
+  l'assistant IA », et les journaux du serveur de l'assistant ne portent ni adresse, ni objet, ni texte (task-513).
 
 ### Sécurité
 - v0.1 — Les identifiants du médecin ne quittent jamais le serveur et y sont chiffrés. Seuls les assistants enregistrés
@@ -263,6 +273,9 @@ graph LR
 - v0.13 — Mettre à la Corbeille ou restaurer exige l'accès « Lecture et écriture » ; l'effacement définitif reste
   impossible par deux défenses : le serveur de l'assistant refuse la Corbeille comme dossier de départ, et la messagerie
   le refuse elle-même (task-515).
+- v0.14 — Rédiger ou envoyer exige l'accès « Lecture et écriture » ; l'envoi n'a lieu que si l'écho des destinataires et
+  de l'objet approuvés correspond exactement au brouillon relu, et c'est ce brouillon comparé qui part. Le texte de
+  l'assistant est échappé avant d'entrer dans le message, et l'assistant ne peut joindre aucun fichier (task-513).
 
 ---
 
