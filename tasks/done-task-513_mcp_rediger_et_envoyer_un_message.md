@@ -210,6 +210,21 @@ Défaut trouvé par le nouveau test du texte : `WebUtility.HtmlEncode` changeait
 (`R&#233;sultat`). `ToHtml` n'échappe plus que `& < > " '`. Test unitaire `ToHtml_KeepsAccentedLettersAsTheyAre`.
 Passe qualité : non rejouée en reprise (déjà faite sur ce dépôt, diff de reprise étroit).
 
+**Reprise 2 — /develop --reprise (2026-12-11)**
+
+Commit `api-mcp` `64d6c62` (poussé). Vert marqué : `api-mcp 64d6c624 (develop)`. Build 0 avertissement, 0 erreur ;
+`dotnet test` 625/625.
+
+| Constat | Correctif | Test d'intégration | Preuve rouge |
+|---|---|---|---|
+| B4 corps de l'envoi non prouvé | (code déjà fidèle) stub `DraftFlags` : accusé de lecture, `blockPatientReply`, `references`, annule-et-remplace | `SendDraft_SendsTheComparedDraft_WithEverythingItCarries` (cci avec nom, pièce jointe avec contenu, fil, drapeaux) | mutations M11 (accusé à `false`), M12 (`CancelAndReplaceUid` à `null`), M13 (cci vidée) → rouge |
+| S5 plafond sur les destinataires gardés | `EnsureRecipientCount` seulement si `to` ou `cc` donné | `UpdateDraft_OfAStoredDraftOverTheRecipientCap_StillChangesItsSubject` | rouge sur le code d'avant |
+| S6 nom perdu d'une adresse redonnée | `DraftRules.ToApi(adresses, connues)` reprend le nom, casse ignorée | `UpdateDraft_WithARecipientGivenAgain_KeepsItsDisplayName` | rouge sur le code d'avant |
+
+Plan de contrôle : `skip_unless_mcp_has` dans `test_mcp_impact.py`. Un test qui affirme la surface d'une task en cours
+(513, 514, 515) se saute dans un couloir qui n'a pas son api-mcp. Les deux tests de task-515 échouaient sur
+`origin/develop` dans tout autre couloir, et ceux de task-513 l'auraient fait aussi.
+
 ### Recouvrement avec task-514 (couloir forge-2, PR api-mcp ouverte, non mergée)
 task-514 (répondre, transférer) a été développée en parallèle sur le même dépôt, depuis le même `develop`. Une fusion
 d'essai (`git merge-tree`) des deux branches donne :
@@ -220,7 +235,8 @@ d'essai (`git merge-tree`) des deux branches donne :
 - deux aides pour la même règle : `PatientAddress.Is` (task-514) et `DraftRules.IsPatientAddress` (task-513) ;
 - deux codes pour le même refus : `patient_recipient` (task-514) et `patient_recipient_refused` (task-513).
 
-Conduite : la PR de task-513 se merge **après** celle de task-514, puis la branche se synchronise
+Conduite (corrigée en validation finale, alignée sur task-514) : la PR de task-513 se merge **avant** celle de
+task-514, dont l'`undo` désigne `delete_draft`. La branche de task-514 se synchronise ensuite
 (`git merge origin/develop`, règle 4). Il faut alors un seul `ApiSaveDraft`, le complet, dont les pièces jointes
 acceptent la forme par référence, et une seule aide d'adresse de patient (`PatientAddress`). Le choix d'un code
 unique (`patient_recipient` ou `patient_recipient_refused`) est un **arbitrage humain** : il touche le contrat des deux
@@ -236,6 +252,18 @@ faible), champs constants des vues (au schéma de sortie), stubs d'erreur par `P
 Re-validation : build vert, 617/617.
 
 Serena : non utilisé (api-mcp hors périmètre Serena), recherches par Grep.
+
+## PRs
+
+- `api-mcp` : https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/13 — label `awaiting-human-merge`
+  - **Ordre de merge** : #13 d'abord, puis #11 (task-514), dont l'`undo` désigne `delete_draft`. La branche de #11 se
+    synchronise ensuite : `ApiSaveDraft` en double, codes de refus d'une adresse de patient à unifier (arbitrage humain).
+
+### Validation finale (2026-12-11)
+- Build + tests : vert de /develop réutilisé (`64d6c624`, 625/625), aucun commit depuis l'approbation.
+- `develop` d'api-mcp inchangé depuis la création de la branche : pas de synchronisation.
+- DoD : tous les points cochés. 4a (règle 1b) : prouvée, voir le Develop log. 4b : E2E skipped (aucune voie).
+  4c : aucun impact pour les trois consommateurs.
 
 ## Code Review Summary
 
@@ -290,6 +318,39 @@ Constats du passage 1 : B1, B2, B3, S1, S2, S3, S4 corrigés, aucune récidive.
 #### Arbitrage humain
 - Inchangé : code unique pour le refus d'une adresse de patient, à trancher avec task-514.
 
+### Passage 3 (revue anticipée, après la reprise 2) — APPROVED
+
+**approved at** : `api-mcp` `64d6c62` (feat/task-513-mcp-rediger-et-envoyer-un-message).
+Relecteur : sub-agent `reviewer`. Diff de reprise `a908306..64d6c62` lu d'abord, puis `origin/develop...64d6c62`.
+Serena : indisponible (api-mcp hors périmètre ; `DraftController`, `DraftService` et DTO d'api-mail lus directement), repli git grep.
+Contrat (4c) : api-mcp **aucun impact** · client-mobile **aucun impact** · client-angular **aucun impact**.
+Scénario e2e (4b, DoD) : sans objet (aucun parcours médecin client-mobile ou client-angular).
+Constats : B1 à B4 et S1 à S6 corrigés, aucune récidive.
+
+Règle 1b, de bout en bout (comportement → test d'intégration `DraftToolsTests` → preuve rouge) : voir les tables du
+passage 1 et des reprises 1 et 2 du `## Develop log`. Aucun comportement atteignable par un outil sans test vu rouge.
+
+#### Suggestions (non bloquantes)
+- `ApiMailRoutes.cs:64` : le résumé de `DraftSend` dit encore qu'aucun contenu n'accompagne l'envoi. C'est faux depuis
+  S1, et un lecteur qui le croirait pourrait retirer le corps, ce qui rouvrirait S1. À corriger.
+- `oppositionAcknowledged` n'est affirmé par aucun test (cas inatteignable, A6) : l'ajouter à `DraftFlags`.
+- Pas de test unitaire pour `DraftRules.ToApi(adresses, connues)` (le comportement est couvert en intégration).
+- Les pièces jointes d'un brouillon passent deux fois par la mémoire d'api-mcp, à la relecture puis à l'envoi
+  (conséquence de S1). À surveiller sur les gros brouillons.
+- Traçabilité : `skip_unless_mcp_has` est arrivé dans la résolution de fusion `4cd574c` du plan de contrôle, pas
+  dans le commit de la reprise 2.
+
+#### Arbitrage humain
+- Code unique pour le refus d'une adresse de patient : `patient_recipient` (task-514) ou `patient_recipient_refused`
+  (task-513), à trancher à la synchronisation après le merge de task-514. Recommandation de la forge :
+  `patient_recipient_refused`, qui dit le refus, avec l'aide unique `PatientAddress` de task-514.
+
+## E2E log
+
+**E2E : skipped** — aucune voie touchée (repos touchés : `api-mcp`). `/e2e` n'a pas de voie `api-mcp` : le filet de
+la règle 1b passe par les tests d'intégration d'api-mcp, sur la vraie pile HTTP MCP. `/sonar`, `/lint-angular` et
+`/lint-mobile` ont aussi sauté : `api-mail`, `client-angular` et `client-mobile` ne sont pas touchés.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-513 --sync` — ne pas éditer à la main)*
@@ -297,6 +358,9 @@ Constats du passage 1 : B1, B2, B3, S1, S2, S3, S4 corrigés, aucune récidive.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 44 s | — | — | — | — |
-| /develop | ok | 12 min 40 s | 4 (29 s) | 5 (7 min 57 s) | — | api-mcp 4B/5T, reprise 1 |
-| /review-code | changes | 2 min 47 s | — | — | — | reprise 2 |
-| **Total cycle** | | **16 min 13 s** | **4 (29 s)** | **5 (7 min 57 s)** | **0 (0.0 s)** | |
+| /develop | ok | 6 min 33 s | 5 (37 s) | 6 (9 min 44 s) | — | api-mcp 5B/6T, reprise 2 |
+| /review-code | ok | 1 min 59 s | — | — | — | — |
+| /e2e | skipped | 0.2 s | — | — | — | aucune voie touchée (api-mcp) |
+| /review | ok | 50 s | — | — | — | — |
+| /tech-writer | ok | 1 min 02 s | — | — | — | — |
+| **Total cycle** | | **11 min 11 s** | **5 (37 s)** | **6 (9 min 44 s)** | **0 (0.0 s)** | |
