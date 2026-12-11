@@ -1,6 +1,7 @@
 # todo-task-510 — Serveur MCP messagerie : lecture filtrée et descriptions qu'un modèle sait piloter
 
 **Repos**: api-mcp
+**Couloir**: forge-1
 **Dependencies**: done-task-507
 **Epic**: E026
 **Single frontend**: true
