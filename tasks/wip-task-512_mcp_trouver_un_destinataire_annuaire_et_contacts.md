@@ -1,0 +1,172 @@
+# todo-task-512 — Serveur MCP messagerie : trouver un destinataire (Annuaire Santé, contacts)
+
+**Repos**: api-mcp
+**Couloir**: forge-3
+**Dependencies**: done-task-507
+**Epic**: E026
+**Single frontend**: true
+
+> **Origine.** Analyse du 2026-12-10, `Docs/analyse-mcp-messagerie-ecriture-2026-12.md` (§ 4). Besoins B3 (écrire à
+> un confrère) et B4 (transférer).
+>
+> **Vague 2** : démarre quand task-507 est **mergée**. Fichiers propres (C7) : `Tools/DirectoryTools.cs`,
+> `Tools/Views/DirectoryViews.cs`, `Integration/DirectoryToolsTests.cs`, `Infrastructure/Stubs.Directory.cs`.
+
+## Objectif
+
+« Écris à la cardiologue de Vannes » : le modèle trouve l'adresse MSSanté du bon professionnel dans l'Annuaire
+Santé, ou dans les contacts de la boîte, et la fait choisir au médecin quand il y en a plusieurs. Il ne devine
+jamais une adresse.
+
+## Règles métier
+
+1. **`search_directory(lastName?, firstName?, specialty?, city?, postalCode?, organization?)`** interroge l'Annuaire
+   Santé par api-mail (`GET api/v1/Directory/practitioners/search`).
+   - Ne rend que les professionnels qui ont une adresse MSSanté (`HasMssAddress = true`).
+   - Au moins un critère parmi `lastName`, `organization` et `city`, pour ne pas parcourir l'annuaire.
+   - 20 résultats au plus.
+   - Chaque résultat porte : nom, prénom, profession, spécialité, structure d'exercice, ville, et les adresses
+     MSSanté avec leur type (personnelle ou organisationnelle) quand l'annuaire le donne.
+2. **`specialty` est un texte libre** (« cardiologue ») rapproché des libellés de spécialité rendus. Le modèle n'a
+   pas à connaître les codes de nomenclature. Le résultat dit quand ce rapprochement a été fait.
+3. **`search_contacts(mailbox, query)`** cherche dans les contacts de la boîte (`GET api/v1/Contact/search?q=`),
+   20 résultats au plus.
+4. **Le RPPS n'est jamais un critère ni un champ rendu par ces outils.** Le nom suffit au médecin pour choisir.
+5. **Description et instructions** : en cas d'homonymes ou de plusieurs adresses, le modèle présente les choix au
+   médecin et attend sa réponse. Une adresse n'est jamais construite ni devinée.
+6. Ces outils sont de **lecture** (niveau « lecture » au moins) : trouver une adresse n'envoie rien.
+
+## Definition of Done
+
+- [ ] Build et tests d'api-mcp verts
+- [ ] Test d'intégration de bout en bout de `search_directory` (`lastName` + `city`) : la requête envoyée à
+      api-mail porte les critères et `HasMssAddress=true` ; nom, spécialité, ville et adresses MSSanté sont lus dans
+      la sortie structurée ; aucun RPPS n'y figure. Vu rouge (règle 1b) *(règles 1, 4)*
+- [ ] Test d'intégration : `specialty: "cardiologue"` ne garde que les résultats dont la spécialité correspond, et
+      le dit *(règle 2)*
+- [ ] Test d'intégration : sans aucun des trois critères obligatoires → erreur claire, aucun appel à api-mail
+      *(règle 1)*
+- [ ] Test d'intégration de bout en bout de `search_contacts` : résultats lus, 20 au plus. Vu rouge *(règle 3)*
+- [ ] Test d'intégration : annuaire indisponible (503 d'api-mail) → « indisponible », jamais une liste vide
+      présentée comme « aucun résultat »
+- [ ] Annotations : `ReadOnly`, `Idempotent`. `search_directory` est `OpenWorld` (annuaire externe) ;
+      `search_contacts` ne l'est pas
+- [ ] README d'api-mcp : les deux outils marqués « livré »
+
+## Manual Test Plan
+
+Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture seule » ou plus, Annuaire Santé de test joignable.
+
+1. « Trouve l'adresse MSSanté d'un cardiologue à Vannes » : liste de professionnels avec spécialité et adresses,
+   sans RPPS.
+2. Chercher un nom porté par plusieurs professionnels : l'assistant demande lequel, il ne choisit pas.
+3. « Cherche le secrétariat dans mes contacts » : résultats des contacts de la boîte.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : hors couloir — canal MCP
+- **Vague Ségur** : hors Ségur
+- **Exigences DSR honorées** : non applicable
+- **INS** : non applicable — aucun patient
+- **Authentification PS** : inchangée (PSC / e-CPS)
+- **Habilitations** : niveau « lecture » au moins ; l'annuaire est public. Le RPPS n'est pas exposé à l'assistant
+  (minimisation)
+- **Interop CI-SIS** : Annuaire Santé (ANS) via le service existant d'api-mail ; aucun nouveau format
+- **Tracé PGSSI-S** : annuaire exempt de trace (public), comme dans l'application ; recherche de contacts exempte
+  comme dans l'application
+- **Consentement patient** : non applicable
+- **Référentiels métier** : nomenclature des spécialités de l'annuaire (libellés), rapprochement textuel seulement
+- **Hébergement HDS** : api-mcp dans l'environnement HDS
+- **AIPD / impact RGPD** : inchangée — données publiques de l'annuaire ; contacts de la boîte déjà exposés à
+  l'application. Les contacts sortent vers l'éditeur du client IA : couvert par l'arbitrage DPO / RSSI de l'EPIC
+
+## Notes techniques (orientations pour /develop, non contractuelles)
+
+- `PractitionerSearchQueryDto` n'accepte que des codes de spécialité : le rapprochement du texte se fait sur les
+  libellés des résultats (une page plus large, puis un filtre).
+- Routes posées par task-507 (C6). Le type d'adresse vient de `PractitionerDto.Emails` si l'annuaire le distingue ;
+  sinon, ne pas l'inventer.
+
+## Branches
+- `api-mcp` (pushed) : feat/task-512-mcp-trouver-un-destinataire-annuaire-et — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-512-mcp-trouver-un-destinataire-annuaire-et
+
+## Develop log
+
+- Repos touched : `api-mcp` (seul repo listé). Aucun changement de contrat : ni DTO, ni interop, ni SDK publiés.
+- Serena : non utilisé, le dépôt touché est `api-mcp` (hors périmètre Serena). Recherches dans `api-mail` par `git grep`.
+- Commits (`api-mcp`, poussés) :
+  - `46d2f76` feat(mcp): trouver un destinataire — search_directory (Annuaire Santé) et search_contacts
+  - `ff8433d` refactor(mcp): simplify pass (/simplify)
+- Local build / test : `api-mcp` build ✓, suite complète 473/473 ✓ (rejouée après la passe qualité et sur le dernier état poussé).
+- `contract_impact.py check` (Step 4c) : api-mcp, client-mobile et client-angular sans impact (api-mail et dtos-mss non touchés).
+  La surface d'api-mcp couvre désormais `PractitionerDto`, `ReferenceCodeDto`, `ContactDto`, l'énumération `ContactType`
+  (lue par rang) et les trois routes GET (déclarations ajoutées dans `Tools/contracts/contract_impact.py` ; banc de test
+  étendu, 36 tests verts). Une constante absente d'un api-mcp d'avant cette task est ignorée : les autres couloirs gardent
+  un `check` valide jusqu'au merge.
+
+### Ce que la task demandait et ce que le code d'api-mail imposait (à relire au HAG)
+
+1. **`search_directory` prend un paramètre `mailbox`** (absent de la signature de la règle 1). La route d'annuaire
+   d'api-mail n'est pas `[MailboxNotRequired]` : sans `Client-Email`, sa garde de l'assistant
+   (`AssistantAccessGuardMiddleware`) lit le niveau d'une boîte inexistante et refuse. La boîte donne aussi le niveau
+   « lecture » qu'exige la règle 6.
+2. **Ville seule** : api-mail refuse une recherche par lieu seul (`ValidateSearchCriteria`, « localisation seule »), sauf
+   avec un **code** de spécialité. Le cas 1 du Manual Test Plan (« un cardiologue à Vannes ») passe donc par la
+   nomenclature `GET api/v1/Directory/specialties` (référentiel public, ajouté au catalogue C6 d'`ApiMailRoutes`) : le
+   texte y est rapproché des libellés, puis l'annuaire est interrogé par code (3 codes au plus, sinon
+   `specialty_too_vague` ; aucun, `specialty_unknown`). Une ville sans spécialité est refusée avant tout appel
+   (`directory_criteria_required`). Avec un nom ou une structure, le rapprochement se fait sur les libellés des résultats
+   d'une page de 100, comme le proposaient les notes techniques.
+3. **Type d'adresse** : `PractitionerDto.Emails` est une liste de chaînes, sans type. Le type n'est donc pas rendu (« ne
+   pas l'inventer »).
+4. **Adresses et contacts patients écartés** : une adresse `{INS}@patient.mssante.fr` porte l'INS, et la règle
+   `RecipientRule` des prompts (task-509) interdit de la proposer. `search_contacts` n'expose ni les contacts de type
+   Patient ni ces adresses. Ni RPPS ni INS ne sont déclarés dans les contrats locaux : ils ne sortent jamais.
+5. **Issue de la recherche** : l'en-tête `X-Directory-Search-Outcome` d'api-mail est lu. `isComplete` et
+   `incompleteReason` le relaient. Une panne partielle qui ne laisse aucun résultat est `directory_unavailable`, comme un 503.
+
+### Tests d'intégration (règle 1b) — vraie pile du serveur MCP, api-mail et proxy simulés, vus rouges par mutation
+
+| Test (`DirectoryToolsTests`) | Mutation | Rouge sur |
+|---|---|---|
+| `SearchDirectory_ByNameAndCity_SendsTheCriteriaWithHasMssAddress_AndRendersTheAddresses_NeverTheRpps` | M1 `HasMssAddress` retiré | `Param(HasMssAddress)` |
+| `SearchDirectory_WithASpecialtyInPlainWords_KeepsOnlyTheMatchingSpecialty_AndSaysSo` | M2 filtre neutralisé | résultats gardés |
+| `SearchDirectory_ByCityAndSpecialty_ResolvesTheSpecialtyCode_FromItsLabel` | M3 code non envoyé | `Param(SpecialtyCode)` |
+| `SearchDirectory_WithoutTheRequiredCriteria_RefusesClearly_WithoutCallingApiMail` (×3) | M4 garde retirée | `IsError` / code |
+| `SearchDirectory_WhenTheDirectoryAnswers503_SaysUnavailable_NeverNoResult` | M5 503 non traduit | code |
+| `SearchDirectory_WhenAPartialOutageLeavesNoResult_SaysUnavailable` | M6 liste vide rendue | code |
+| `SearchDirectory_WhenTheDirectoryRejectsTheCriteria_SaysSo` | M11 400 non traduit | code |
+| `SearchContacts_ReturnsTheMailboxContacts_AtMost20_WithoutRppsInsOrPatient` | M7 plafond retiré, M8 patient rendu | nombre ; type |
+| `SearchContacts_WithoutTerms_RefusesClearly_WithoutCallingApiMail` | M10 garde retirée | code |
+| `TheRecipientTools_AreReadOnlyIdempotentReads` | M9 `OpenWorld=false` | annotation |
+
+Aussi : `SearchDirectory_WhenTheSearchIsIncomplete_SaysSo_WithTheReason`,
+`SearchDirectory_OnAMailboxNotOpenedToTheAssistant_IsRefused_WithoutCallingTheDirectory`, et
+`MailToolsTests.EveryTool_Succeeds_AndCallsExactlyTheExpectedReadRoutesOfApiMail`, qui inclut les deux outils et leurs
+routes. Tests unitaires : `SpecialtyTextTests` (rapprochement), `DirectoryOutcomeTests` (issue, traduction des erreurs).
+Mutations du 2026-12-11, chacune restaurée depuis une copie et redatée (`os.utime`). La série s'est terminée par
+« code restauré → 473 verts » après recompilation (voir `mutation-restauree-sans-date`, récidive).
+
+- Passe qualité (/simplify) :
+  - Appliquée et commitée : `api-mcp`, 6 fichiers (`ff8433d`). Panne partielle levée en `ToolRefusalException`
+    plutôt qu'en faux 503 ; 400 « critères refusés » limité à la recherche ; demande découpée une fois par
+    rapprochement ; contacts arrêtés à 21 ; `DirectoryOutcome` réduit à une fonction ; constante d'en-tête reprise dans le stub.
+  - Écartées : `Count` et `IsComplete` dérivables (forme du JSON lue par l'assistant), cache de la nomenclature
+    (api-mail la met déjà en cache Redis), appels par code en parallèle (quota partagé de l'annuaire), helper de
+    connexion commun aux classes de test (hors du diff).
+  - Skipped (contract/excluded) : dtos-mss, interop-cda, sdk, devops, psc-proxy-*
+- Contrôles mécaniques §Q 2b : 1 S125 attrapé avant le commit, réécrit (compteur incrémenté dans `conventions/csharp.md`).
+- DOD self-check : 8/8 critères vérifiables par commande couverts (build et tests, 5 tests d'intégration nommés par la
+  DoD, annotations, README marqué « livré (task-512) »).
+- Green marked : `api-mcp` (`Tools/green/green.py`, `ff8433da`).
+- Next step : /review task-512 --code
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-512 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 48 s | — | — | — | branche api-mcp |
+| /develop | ok | 26 min 54 s | 5 (47 s) | 4 (5 min 48 s) | — | api-mcp 5B/4T, api-mcp : 2 outils, 473 tests, 11 mutations rouges |
+| **Total cycle** | | **27 min 43 s** | **5 (47 s)** | **4 (5 min 48 s)** | **0 (0.0 s)** | |
