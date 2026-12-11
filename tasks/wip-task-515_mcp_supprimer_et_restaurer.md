@@ -2,6 +2,7 @@
 
 **Repos**: api-mcp
 **Couloir**: forge-3
+**Reprises**: 1
 **Dependencies**: done-task-507
 **Epic**: E026
 **Single frontend**: true
@@ -221,6 +222,49 @@ Appliqué (sans changement de comportement) :
 - [x] Tests unitaires : Corbeille par rôle (même imbriquée, rôle en chaîne), `undo` (ordre, nul, en-tête manquant)
 - [x] README : les deux outils « livré », sans effacement définitif
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : sous-agent `reviewer` (Opus 5.5), diff `origin/develop...eceab8b` d'api-mcp + `contract_impact.py` (a4f431a).
+Serena : indisponible (api-mcp hors périmètre ; contrat d'api-mail vérifié par lecture directe), repli git grep.
+
+Contrats (4c) — `contract_impact.py check` :
+- api-mcp : aucun impact
+- client-mobile : aucun impact
+- client-angular : aucun impact
+
+Contrat local vérifié contre api-mail : `BulkMailActionType` Move 5 / Trash 6 sérialisé en nombre, champs et codes de raison
+identiques, refus serveur d'une mise à la Corbeille depuis la Corbeille. Règle 14 : `bulk-actions` classé écriture par la garde du
+canal assistant d'api-mail, chaque message tracé au nom de la personne. Règle 7c.5 : aucun effacement définitif possible.
+Écart de route (`bulk-actions` au lieu de `DELETE …/emails/bulk`) : justifié, à signaler au HAG.
+
+Règle 1b : 11 comportements prouvés (T1–T12, voir Develop log) ; manquants ci-dessous.
+
+#### À corriger par la reprise
+
+- **B1** — `TrashTools.cs:73-74` : `restore_messages` vers un dossier choisi (`targetFolder` ≠ INBOX) et le `undo` de la
+  restauration (`fromFolder`, `toFolder`, argument `folder`) ne sont affirmés par aucun test d'intégration. Deux mutations restent
+  vertes : `targetFolder` remplacé par `"INBOX"` dans l'appel à `RunAsync` ; `FromFolder` / `ToFolder` inversés dans l'`UndoTarget`.
+  Attendu : test d'intégration `restore_messages(targetFolder = "Archives")` affirmant `targetFolderPath == "Archives"` dans le
+  corps envoyé, `undo.fromFolder == "Archives"`, `undo.toFolder == "Poubelle"`, `steps` contenant `folder « Archives »` ; vu rouge
+  par les deux mutations, preuve au Develop log.
+- **D1** (même passe) — `TrashTools.cs:113` : `TrashOf` n'est appelée que par les tests ; `PrepareAsync` cherche la Corbeille
+  autrement. La faire appeler par `PrepareAsync`, pour que ses tests unitaires couvrent le code de production.
+- **D2** (même passe) — boîte sans Corbeille connue → `not_found` sans écriture : comportement affirmé au seul Develop log. Test
+  d'intégration, vu rouge.
+
+#### Arbitrage humain
+
+- Aucun bloquant. À signaler dans la PR : l'écart de route de la DoD (`POST api/v1/mail/bulk-actions` au lieu de
+  `DELETE …/emails/bulk`), recommandé par la forge et par la revue.
+
+#### Suggestions (non bloquantes)
+
+- Message dédié quand la boîte n'a pas de Corbeille (aujourd'hui le `not_found` générique).
+- `enum_members` : un membre implicite qui suit une sentinelle négative au milieu d'une énumération reçoit une valeur fausse (aucune
+  énumération suivie n'a cette forme).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-515 --sync` — ne pas éditer à la main)*
@@ -229,4 +273,5 @@ Appliqué (sans changement de comportement) :
 |---|---|---|---|---|---|---|
 | /start | ok | 7.8 s | — | — | — | branche api-mcp |
 | /develop | ok | 35 min 15 s | 3 (38 s) | 1 (1 min 39 s) | — | api-mcp 3B/1T, api-mcp: 2 outils, 576 tests, 12/12 mutations |
-| **Total cycle** | | **35 min 23 s** | **3 (38 s)** | **1 (1 min 39 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 2 min 47 s | — | — | — | reprise 1 |
+| **Total cycle** | | **38 min 10 s** | **3 (38 s)** | **1 (1 min 39 s)** | **0 (0.0 s)** | |
