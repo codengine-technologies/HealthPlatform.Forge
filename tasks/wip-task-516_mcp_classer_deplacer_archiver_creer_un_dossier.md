@@ -96,7 +96,8 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écri
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 42 s | — | — | — | — |
-| **Total cycle** | | **42 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | failed | 53 s | — | — | — | questions/task-516.md : api-mail ne rend pas le rôle \Archive |
+| **Total cycle** | | **1 min 36 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
 
 ## Branches
 - `api-mcp` (pushed) : feat/task-516-mcp-classer-deplacer-archiver-creer-un — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-516-mcp-classer-deplacer-archiver-creer-un
