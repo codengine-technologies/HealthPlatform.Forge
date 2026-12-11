@@ -189,6 +189,23 @@ L'opposition du patient sort d'api-mail en 409 **sans `code`** (`PatientOppositi
 api-mcp la lirait `draft_locked`. Inatteignable depuis api-mcp, qui refuse toute adresse de patient en amont (A6).
 Suite proposée : un code `PATIENT_OPPOSITION` dans le ProblemDetails d'api-mail.
 
+### Recouvrement avec task-514 (couloir forge-2, PR api-mcp ouverte, non mergée)
+task-514 (répondre, transférer) a été développée en parallèle sur le même dépôt, depuis le même `develop`. Une fusion
+d'essai (`git merge-tree`) des deux branches donne :
+- des conflits textuels dans `README.md`, `Tools/DirectoryTools.cs` et `Tools/ToolErrors.cs` ;
+- un conflit de sens dans `ApiMailContracts.cs`, fusionné sans conflit textuel mais qui ne compilera pas : deux
+  `record ApiSaveDraft`. Celui de task-514 est réduit et porte des pièces jointes par référence (`ApiDraftAttachment`).
+  Celui de task-513 est complet, pour garder intact un brouillon modifié ;
+- deux aides pour la même règle : `PatientAddress.Is` (task-514) et `DraftRules.IsPatientAddress` (task-513) ;
+- deux codes pour le même refus : `patient_recipient` (task-514) et `patient_recipient_refused` (task-513).
+
+Conduite : la PR de task-513 se merge **après** celle de task-514, puis la branche se synchronise
+(`git merge origin/develop`, règle 4). Il faut alors un seul `ApiSaveDraft`, le complet, dont les pièces jointes
+acceptent la forme par référence, et une seule aide d'adresse de patient (`PatientAddress`). Le choix d'un code
+unique (`patient_recipient` ou `patient_recipient_refused`) est un **arbitrage humain** : il touche le contrat des deux
+US. Côté plan de contrôle, les déclarations de `contract_impact.py` des deux tasks sont déjà réunies. Le test de surface
+de task-514 ne se saute plus que sans `ApiDraftAttachment`, car `ApiSaveDraft` existe désormais aussi dans task-513.
+
 ### Passe qualité `/simplify`
 Appliqué : chemin de signature unique (`SignedBodyAsync`), règle d'adresse de patient unique (`DirectoryTools` reprend
 `DraftRules.IsPatientAddress`), `MailTools.MailboxArgument` et `MessageText.CleanCut` réutilisés, gabarits
