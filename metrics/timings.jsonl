@@ -13106,3 +13106,7 @@
 {"ts":"2026-12-11T18:28:11+01:00","run_id":"-","type":"step","task":"task-515","step":"develop","status":"ok","note":"reprise 1","iterations":null,"duration_ms":311072}
 {"ts":"2026-12-11T18:28:21+01:00","run_id":"-","type":"step_start","task":"task-515","step":"review-code"}
 {"ts":"2026-12-11T18:29:26+01:00","run_id":"-","type":"step","task":"task-515","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":65407}
+{"ts":"2026-12-11T18:29:36+01:00","run_id":"-","type":"step_start","task":"task-515","step":"e2e"}
+{"ts":"2026-12-11T18:29:36+01:00","run_id":"-","type":"step","task":"task-515","step":"e2e","status":"skipped","note":"aucune voie (api-mcp seul)","iterations":null,"duration_ms":269}
+{"ts":"2026-12-11T18:29:41+01:00","run_id":"-","type":"step_start","task":"task-515","step":"review"}
+{"ts":"2026-12-11T18:30:15+01:00","run_id":"-","type":"step","task":"task-515","step":"review","status":"ok","note":"PR api-mcp #12","iterations":null,"duration_ms":34283}
