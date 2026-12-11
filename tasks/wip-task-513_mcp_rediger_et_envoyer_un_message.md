@@ -2,7 +2,7 @@
 
 **Repos**: api-mcp
 **Couloir**: forge-1
-**Reprises**: 1
+**Reprises**: 2
 **Dependencies**: done-task-507
 **Epic**: E026
 **Single frontend**: true
@@ -269,6 +269,27 @@ Scénario e2e (4b, DoD) : sans objet (aucun parcours médecin client-mobile ou c
 - Code unique pour le refus d'une adresse de patient : `patient_recipient` (task-514) ou `patient_recipient_refused`
   (task-513). À trancher à la synchronisation après le merge de task-514 (voir le Develop log).
 
+### Passage 2 (revue anticipée, après la reprise 1) — CHANGES REQUESTED
+
+Relecteur : sub-agent `reviewer`. Diff de reprise `eb32032..a908306` lu d'abord, puis `origin/develop...a908306`.
+Serena : indisponible (api-mcp hors périmètre ; api-mail `DraftController` et `DraftService` lus directement), repli git grep.
+Contrat (4c) : api-mcp **aucun impact** · client-mobile **aucun impact** · client-angular **aucun impact**.
+Constats du passage 1 : B1, B2, B3, S1, S2, S3, S4 corrigés, aucune récidive.
+
+#### À corriger par la reprise
+- **B4** (nouveau, né du correctif S1) : depuis S1, le corps de `POST …/send` remplace le brouillon d'api-mail et c'est
+  lui qui part. Or le test d'envoi n'en lit que quatre champs. Si l'on perdait l'accusé de lecture, la copie cachée,
+  les pièces jointes, `references`, `blockPatientReply` ou l'annule-et-remplace, tous les tests resteraient verts.
+  À faire : donner ces champs au brouillon relu (stub), les affirmer dans le corps reçu par api-mail, et voir le test
+  rouge par mutation (accusé de lecture à `false`, `CancelAndReplaceUid` à `null`).
+- **S5** (même passe) : `update_draft` compte les destinataires gardés. Il ne doit contrôler le nombre que si `to` ou
+  `cc` est donné. Sinon, un brouillon de l'application à plus de 20 destinataires ne peut plus changer d'objet.
+- **S6** (même passe) : un `to` ou un `cc` redonné perd le nom affiché d'une adresse déjà présente. Reprendre ce nom,
+  casse ignorée.
+
+#### Arbitrage humain
+- Inchangé : code unique pour le refus d'une adresse de patient, à trancher avec task-514.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-513 --sync` — ne pas éditer à la main)*
@@ -277,5 +298,5 @@ Scénario e2e (4b, DoD) : sans objet (aucun parcours médecin client-mobile ou c
 |---|---|---|---|---|---|---|
 | /start | ok | 44 s | — | — | — | — |
 | /develop | ok | 12 min 40 s | 4 (29 s) | 5 (7 min 57 s) | — | api-mcp 4B/5T, reprise 1 |
-| /review-code | changes | 3 min 22 s | — | — | — | reprise 1 |
-| **Total cycle** | | **16 min 48 s** | **4 (29 s)** | **5 (7 min 57 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 2 min 47 s | — | — | — | reprise 2 |
+| **Total cycle** | | **16 min 13 s** | **4 (29 s)** | **5 (7 min 57 s)** | **0 (0.0 s)** | |
