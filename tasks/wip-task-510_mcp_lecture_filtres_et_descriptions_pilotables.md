@@ -99,3 +99,6 @@ boîte du bac à sable, aucune donnée réelle).
 - `toHandle` : trouver la route que sert la vue « À traiter » de l'application. Si api-mail n'en expose aucune
   réutilisable, retirer ce filtre et le dire dans le Develop log. Ce n'est pas un motif d'arrêt : le prompt
   `suivi_a_traiter` (task-509) dégrade alors vers la proposition.
+
+## Branches
+- `api-mcp` (pushed) : feat/task-510-mcp-lecture-filtres-et-descriptions — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-510-mcp-lecture-filtres-et-descriptions
