@@ -1,6 +1,7 @@
 # todo-task-516 — Serveur MCP messagerie : classer (déplacer, archiver, créer un dossier)
 
 **Repos**: api-mcp
+**Couloir**: forge-1
 **Dependencies**: done-task-507
 **Epic**: E026
 **Single frontend**: true
@@ -94,5 +95,9 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écri
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /start | failed | 10 s | — | — | — | pre-flight refusé : api-mcp sur feat/task-513-mcp-rediger-et-envoyer-un-message |
-| **Total cycle** | | **10 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /start | ok | 42 s | — | — | — | — |
+| /develop | failed | 53 s | — | — | — | questions/task-516.md : api-mail ne rend pas le rôle \Archive |
+| **Total cycle** | | **1 min 36 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Branches
+- `api-mcp` (pushed) : feat/task-516-mcp-classer-deplacer-archiver-creer-un — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-516-mcp-classer-deplacer-archiver-creer-un
