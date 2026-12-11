@@ -280,3 +280,12 @@ dtos-mss). Le filet de la règle 1b passe par les tests d'intégration d'api-mcp
 | /review | ok | 2 min 56 s | 1 (20 s) | 1 (1 min 30 s) | — | api-mcp 1B/1T |
 | /tech-writer | ok | 36 s | — | — | — | — |
 | **Total cycle** | | **28 min 20 s** | **9 (1 min 43 s)** | **7 (10 min 16 s)** | **0 (0.0 s)** | |
+
+## Merged
+
+- `api-mcp` : PR #10 squash-mergée le 2026-12-11 par `/merge --i-tested` (HAG), commit `1c6a008` sur `develop`. Branche
+  `feat/task-512-…` supprimée (distante et locale).
+- Avant le merge, `develop` avait reçu task-510 (#9). Le code assemblé (branche + `develop`) a été vérifié dans un worktree
+  jetable : build vert, 556/556 tests verts.
+- CI : le dépôt api-mcp n'a aucun workflow sur `develop`. Pas de statut à attendre (règle 5 sans objet).
+- Branche staging : aucune (task hors run `/forge`).
