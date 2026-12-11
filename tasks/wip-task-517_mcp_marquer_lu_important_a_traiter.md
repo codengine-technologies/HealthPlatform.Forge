@@ -2,6 +2,7 @@
 
 **Repos**: api-mcp
 **Couloir**: forge-2
+**Reprises**: 1
 **Dependencies**: done-task-507
 **Epic**: E026
 **Single frontend**: true
@@ -95,7 +96,8 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écri
 |---|---|---|---|---|---|---|
 | /start | ok | 33 s | — | — | — | — |
 | /develop | ok | 22 min 21 s | 2 (30 s) | 4 (5 min 37 s) | — | api-mcp 2B/4T |
-| **Total cycle** | | **22 min 55 s** | **2 (30 s)** | **4 (5 min 37 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 44 s | — | — | — | reprise 1 |
+| **Total cycle** | | **26 min 39 s** | **2 (30 s)** | **4 (5 min 37 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -157,3 +159,40 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écri
 - Hors DOD, au test manuel (HAG) : affichage dans l'application, journal de la boîte au nom du médecin (tracé par api-mail).
 - Green marked : api-mcp c8065d5 (`Tools/green/green.py`)
 - Next step : /review task-517 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relu : api-mcp `origin/develop...c8065d5`, plan de contrôle `Tools/contracts/` (entrées task-517).
+- Relecteur : sous-agent `reviewer` (indépendant).
+- Serena : non utilisé (api-mcp hors périmètre ; api-mail lu par grep), repli git grep.
+- Contrat (4c) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- E2E (4b) : aucune voie touchée (api-mcp seul), aucun scénario au catalogue requis par la DOD.
+- Règle 1b : 8 comportements prouvés par `MarkToolsTests`, mutations M1 à M10 (voir `## Develop log`). Manquent l'échec
+  partiel des quatre drapeaux (B1) et l'`undo` de `toHandle` limité aux messages changés (B2).
+
+#### À corriger par la reprise
+
+- **B1 — lu, non lu, important, non important ne sont pas tracés (règle 14).** Les routes
+  `PUT …/emails/bulk/status/{read,unread,flagged,unflagged}` d'api-mail (`EmailFlagService.UpdateEmails*StatusAsync`)
+  n'appellent jamais `auditService.Trace` : `[TracedInCode]` n'est qu'un marqueur. La description de l'outil promet une
+  trace qui n'existe pas. Correctif : fusionner `origin/develop` (task-515 mergée, `0136a0b`), puis passer par
+  `POST api/v1/mail/bulk-actions` (`MarkRead` 1, `MarkUnread` 2, `Flag` 3, `Unflag` 4), qui trace chaque message au nom de
+  la personne et rend un échec par uid. Test d'intégration de l'échec partiel des drapeaux, vu rouge. Mettre à jour
+  `contract_impact.py` (routes `BulkStatus` retirées pour les drapeaux).
+- **B2 — défaire « à traiter » traite (et marque lus) des messages qui étaient déjà à traiter.** `OneByOneAsync` compte
+  tous les messages faits comme changés. Correctif : déclarer `Handling` (`IsToHandle`, `IsHandled`) sur `ApiMailHeader`
+  (`MailDto.Handling`, contrat à déclarer dans `contract_impact.py`), `Changes = h => h.Handling?.IsToHandle != true`
+  pour `toHandle`, test d'intégration (en-tête `isToHandle: true` exclu de `undo`), vu rouge.
+- S1 (avec B2, même donnée) : `handled` dit `done` pour un message à traiter que api-mail n'a ni traité ni exclu (sans
+  Message-ID) : le rendre `failed: cannot_track`, comme `toHandle`.
+- S3 : la description dit que « traité » marque aussi le message lu, et que `undo` ne le remet pas non lu.
+- S4 : `ApiHandledMessage` double `ApiMailKey` (task-515) : réutiliser `ApiMailKey` après la fusion.
+
+#### Arbitrage humain
+
+- Aucun bloquant. Signalé pour la PR (S2) : défaire « traité » rejoue `toHandle` (règle 3 du task file), qui pose un état
+  explicite « remis à traiter », alors que l'« Annuler » de l'application (`PUT …/emails/status/handled/undo`) rend l'état
+  d'avant (aucun état pour un message à traiter par la règle). La règle 3 tranche ; l'humain peut préférer la route
+  d'annulation d'api-mail (hors catalogue aujourd'hui).
