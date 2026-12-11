@@ -326,6 +326,46 @@ boîte du bac à sable, aucune donnée réelle).
 - `hasAttachments: false` et `hasMedicalDocuments` n'ont pas de mutation propre : seul le test entier a été vu rouge.
 - `AdmitFailure` remplacerait un `anyOf` déjà présent à la racine. Prévoir un garde ou un `allOf` pour une vue future.
 
+### Passage 3 (revue anticipée) — APPROVED
+
+- approved at : `api-mcp` d0c5a46
+- Relecteur : sous-agent `reviewer` (indépendant). Il a lu d'abord la fusion de la reprise 2 (`d0c5a46`), puis le
+  diff complet `origin/develop...d0c5a46`.
+- Serena : indisponible (api-mcp hors de l'index Serena), repli sur git grep.
+- Contrat (4c) : `api-mcp : aucun impact` · `client-mobile : aucun impact` · `client-angular : aucun impact`
+- E2E (4b, clause DoD) : sans objet, aucune voie touchée.
+- La fusion ne casse rien :
+  - un seul `ApiSearchRequest`, dont les paramètres ajoutés ont une valeur par défaut ;
+  - les routes et le catalogue de task-511 sont conservés ;
+  - `search_messages` garde l'ordre de pertinence ;
+  - les vues de task-511 n'ont pas de propriété `code` ni `message`.
+- B4 et S7 sont corrigés, avec les preuves M9 et M10. B1, B2 et B3 ne sont pas revenus.
+- Règle 1b, comportement → test → preuve rouge :
+
+  | Comportement | Test d'intégration | Preuve rouge |
+  |---|---|---|
+  | `list_messages` `unread` + `since` | `ListMessages_UnreadSince_…` | 14/14 avant, M1 |
+  | `toHandle` (page, `nextOffset`) | `ListMessages_ToHandle_…` | M3 |
+  | `important` + `since` / `until` (fin de journée) | `ListMessages_ImportantBetweenTwoDays_…` | M6, M7 |
+  | `all` + période | `ListMessages_AllWithAPeriod_SendsOnlyTheDates` | M9 |
+  | recherche sans `query`, `abnormalBiology` + `since`, ordre | `SearchMessages_WithoutQuery_AbnormalBiologySince_…` | M2 |
+  | `from`, `patientName`, `unreadOnly` | `SearchMessages_FromAndPatientName_…` | 14/14 avant |
+  | `importantOnly`, drapeaux de contenu, `hasBiologyResults` | `SearchMessages_ContentFlagsAndImportantOnly_…` | M5, M8 |
+  | ni terme ni filtre, date invalide → `invalid_argument` | `SearchMessages_WithoutQueryNorFilter_…`, `ListMessages_AnInvalidDate_…` | M4, 14/14 avant |
+  | échec conforme au schéma de sortie (5 outils de lecture + 2 de task-511) | `StructuredContent_…` (×2) | rouge avant B1, M10 |
+  | `outputSchema`, plafonds en chiffres, portée de l'uid | `ToolsList_…` (×2) | 14/14 avant |
+
+#### Arbitrage humain (ouvert depuis le passage 1, à trancher au merge)
+
+- S1 : une date seule est lue à minuit UTC, pas à minuit heure de Paris.
+- S2 : une liste filtrée entre dans l'historique de recherche du médecin dans api-mail.
+
+#### Suggestions (non bloquantes)
+
+- `AdmitFailure` remplacerait un `anyOf` déjà présent à la racine : prévoir un garde ou un `allOf`.
+- `hasAttachments: false` et `hasMedicalDocuments` n'ont pas de mutation propre.
+- S3 à S6 du passage 1.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-510 --sync` — ne pas éditer à la main)*
@@ -334,5 +374,5 @@ boîte du bac à sable, aucune donnée réelle).
 |---|---|---|---|---|---|---|
 | /start | ok | 33 s | — | — | — | — |
 | /develop | ok | 7 min 25 s | 4 (36 s) | 12 (10 min 25 s) | — | api-mcp 4B/12T, reprise 2 |
-| /review-code | changes | 2 min 49 s | — | — | — | reprise 2 |
-| **Total cycle** | | **10 min 47 s** | **4 (36 s)** | **12 (10 min 25 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 31 s | — | — | — | — |
+| **Total cycle** | | **9 min 30 s** | **4 (36 s)** | **12 (10 min 25 s)** | **0 (0.0 s)** | |
