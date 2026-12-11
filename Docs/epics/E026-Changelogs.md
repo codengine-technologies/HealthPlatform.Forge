@@ -412,7 +412,7 @@
   - les deux outils enregistrent un brouillon (`POST api/v1/mail/drafts`), ne l'envoient jamais, et rendent
     `PreparedDraftView` (`sent: false`, consigne, `undo` → `delete_draft`) ;
   - écriture : non `ReadOnly`, donc scope `mail.write` et niveau `readWrite` exigés par la garde centrale ;
-  - refus `patient_recipient` dès qu'un destinataire est en `@patient.mssante.fr` (`PatientAddress`, partagé avec
+  - refus `patient_recipient` (unifié en `patient_recipient_refused` à la fusion de task-513) dès qu'un destinataire est en `@patient.mssante.fr` (`PatientAddress`, partagé avec
     `DirectoryTools`) ;
   - texte d'origine lu par la route de contenu de l'assistant (trace au nom de la personne), borné à 100 000
     caractères ;
@@ -582,6 +582,6 @@
 | task-511 | Outils `get_thread` et `get_mailbox_overview` (fil en en-têtes borné à 50, compteurs par dossier et de travail) | archived (PR api-mcp #8 mergée) |
 | task-512 | Outils `search_directory` et `search_contacts` (trouver un destinataire, sans RPPS, INS ni adresse de patient) | archived (PR api-mcp #10 mergée) |
 | task-510 | Lecture filtrée : `filter` / `since` / `until` sur `list_messages` (dont « À traiter »), dix filtres sur `search_messages`, plafonds en chiffres, schémas de sortie qui admettent l'échec | archived (PR api-mcp #9 mergée) |
-| task-514 | Outils `reply_to_message` et `forward_message` : brouillon de réponse ou de transfert, texte cité en entier, pièces jointes par référence, refus d'un patient, jamais d'envoi ; à merger après task-513 | done (PR api-mcp #11) |
-| task-513 | Outils `create_draft`, `update_draft`, `get_draft`, `list_drafts`, `delete_draft`, `send_draft` : tout envoi par un brouillon, écho de l'accord, refus d'un patient, signature, journaux sans contenu ; à merger avant task-514 | done (PR api-mcp #13) |
+| task-514 | Outils `reply_to_message` et `forward_message` : brouillon de réponse ou de transfert, texte cité en entier, pièces jointes par référence, refus d'un patient, jamais d'envoi ; à merger après task-513 | archived (PR api-mcp #11 mergée) |
+| task-513 | Outils `create_draft`, `update_draft`, `get_draft`, `list_drafts`, `delete_draft`, `send_draft` : tout envoi par un brouillon, écho de l'accord, refus d'un patient, signature, journaux sans contenu ; à merger avant task-514 | archived (PR api-mcp #13 mergée) |
 | task-515 | Outils `delete_messages` et `restore_messages` : Corbeille reconnue par son rôle, refus depuis la Corbeille, aucun effacement définitif, échecs par message, marche à suivre pour défaire | done (PR api-mcp #12) |
