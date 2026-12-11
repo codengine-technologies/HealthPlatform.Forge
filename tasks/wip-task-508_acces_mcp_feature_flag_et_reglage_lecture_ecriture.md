@@ -294,6 +294,10 @@ Relecteur : `reviewer` (Opus 5.5), reprise relue en premier. Serena : utilisé (
 
 **/lint-angular** (client-angular) : `nx affected -t lint --projects=tag:scope:mss` contre `origin/feature/nova-mss-weda-integration` → 4 tâches, **0 erreur**, rien à corriger, aucun commit. Build et suite déjà verts sur ce code exact (marqueur vert `develop` à `2642f5c9`, arbre inchangé).
 
+## Lint mobile log
+
+- skipped — client-mobile non touché (Repos : api-mail, dtos-mss, client-angular ; `contract_impact.py` : aucun impact sur client-mobile).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-508 --sync` — ne pas éditer à la main)*
@@ -305,6 +309,7 @@ Relecteur : `reviewer` (Opus 5.5), reprise relue en premier. Serena : utilisé (
 | /review-code | ok | 3 min 33 s | — | — | — | — |
 | /sonar | ok | 1 h 16 min | 2 (2 min 24 s) | 10 (56 min 10 s) | — | 1 itération(s), api-mail 2B/10T |
 | /lint-angular | ok | 57 s | — | — | — | — |
+| /lint-mobile | skipped | 0.3 s | — | — | — | client-mobile non touché |
 | **Total cycle** | | **1 h 45 min** | **14 (6 min 14 s)** | **27 (2 h 12 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (32 s), restore ×2 (2 min 33 s)
