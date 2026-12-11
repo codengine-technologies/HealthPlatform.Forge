@@ -1,6 +1,7 @@
 # todo-task-517 — Serveur MCP messagerie : marquer (lu, important, à traiter)
 
 **Repos**: api-mcp
+**Couloir**: forge-2
 **Dependencies**: done-task-507
 **Epic**: E026
 **Single frontend**: true
