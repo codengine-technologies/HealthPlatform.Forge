@@ -96,8 +96,8 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écri
 |---|---|---|---|---|---|---|
 | /start | ok | 33 s | — | — | — | — |
 | /develop | ok | 13 min 42 s | 5 (1 min 07 s) | 7 (10 min 25 s) | — | api-mcp 5B/7T |
-| /review-code | changes | 3 min 44 s | — | — | — | reprise 1 |
-| **Total cycle** | | **18 min 00 s** | **5 (1 min 07 s)** | **7 (10 min 25 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 40 s | — | — | — | — |
+| **Total cycle** | | **16 min 56 s** | **5 (1 min 07 s)** | **7 (10 min 25 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -227,3 +227,28 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écri
   explicite « remis à traiter », alors que l'« Annuler » de l'application (`PUT …/emails/status/handled/undo`) rend l'état
   d'avant (aucun état pour un message à traiter par la règle). La règle 3 tranche ; l'humain peut préférer la route
   d'annulation d'api-mail (hors catalogue aujourd'hui).
+
+### Passage 2 (revue anticipée) — APPROVED
+
+- **approved at** : api-mcp `6524b55`.
+- Relecteur : sous-agent `reviewer` (indépendant). Diff de la reprise lu d'abord (`6cff1e3..6524b55`) : aucune
+  régression (`ApiMailHeader.Handling` nullable à défaut, aucun appelant positionnel ; rangs `BulkMailActionType` 1-4
+  conformes ; `TrashTools` et `BulkActionAsync` inchangés ; `bulk-actions` n'exige `TargetFolderPath` que pour Move).
+- Constats du passage 1 : B1, B2, S1, S3, S4 corrigés, aucune récidive.
+- Serena : non utilisé (api-mcp hors périmètre), repli git grep.
+- Contrat (4c) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Règle 1b : 10 comportements → `MarkToolsTests`, preuves M1-M10, MB1a, MB1b, MB2, MS1 (`## Develop log`).
+
+#### Suggestions (non bloquantes, pour la PR)
+
+- ⚠️ Le catalogue (`ApiMailRoutes.cs`, ligne de task-507) autorise encore `PUT …/emails/bulk/status/(read|unread|flagged|unflagged)`,
+  les routes d'état qui ne tracent pas. Prévention par test proposée : restreindre le motif à `bulk/status/handled` et aux
+  routes unitaires, et un test `IsAllowed(Put, BulkStatus("INBOX","read")) == false`. Aujourd'hui seul le README
+  d'api-mcp le dit (tasks 516, 518).
+- ⚠️ Aucun cas d'intégration ne couvre `handling: null` (message jamais suivi, rendu tel quel par api-mail).
+
+#### Arbitrage humain (ouvert, à trancher au merge)
+
+- S2 : défaire « traité » rejoue `toHandle` (règle 3), qui pose un état explicite « remis à traiter », alors que
+  l'« Annuler » de l'application (`PUT …/emails/status/handled/undo`) rend l'état d'avant. Recommandation de la forge :
+  garder la règle 3 pour cette task ; si l'humain préfère l'annulation exacte, une task ajoute la route au catalogue.
