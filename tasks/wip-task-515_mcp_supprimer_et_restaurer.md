@@ -287,6 +287,18 @@ Règle 1b : 11 comportements prouvés (T1–T12, voir Develop log) ; manquants c
 - `enum_members` : un membre implicite qui suit une sentinelle négative au milieu d'une énumération reçoit une valeur fausse (aucune
   énumération suivie n'a cette forme).
 
+### Passage 2 (revue anticipée) — APPROVED
+
+**approved at** : api-mcp `3e539bb`. Relecteur : sous-agent `reviewer` (Opus 5.5), diff de la reprise `eceab8b..3e539bb` lu en premier,
+puis `origin/develop...HEAD`. Serena : indisponible (api-mcp hors périmètre), repli git grep.
+
+- La reprise n'a rien cassé : `TrashOf` sur une liste déjà aplatie rend le même dossier (doublons sans effet, ordre et filtre inchangés),
+  aucun autre appelant ; stub `FoldersWithoutTrash` nouveau, aucun stub existant modifié.
+- B1, D1, D2 corrigés et prouvés (M1, M2, M3). Règle 1b : 13 comportements, chacun son test d'intégration et sa preuve rouge.
+- Contrats (4c) : api-mcp, client-mobile, client-angular — aucun impact.
+- ⚠️ Suggestion : `TrashOf` réaplatit une liste déjà plate (coût négligeable) ; documenter ou chercher sur l'arbre brut.
+- Arbitrage à signaler dans la PR : écart de route de la DoD (`POST api/v1/mail/bulk-actions` au lieu de `DELETE …/emails/bulk`).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-515 --sync` — ne pas éditer à la main)*
@@ -295,5 +307,5 @@ Règle 1b : 11 comportements prouvés (T1–T12, voir Develop log) ; manquants c
 |---|---|---|---|---|---|---|
 | /start | ok | 7.8 s | — | — | — | branche api-mcp |
 | /develop | ok | 5 min 11 s | 5 (54 s) | 2 (3 min 20 s) | — | api-mcp 5B/2T, reprise 1 |
-| /review-code | changes | 2 min 47 s | — | — | — | reprise 1 |
-| **Total cycle** | | **8 min 06 s** | **5 (54 s)** | **2 (3 min 20 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 05 s | — | — | — | — |
+| **Total cycle** | | **6 min 24 s** | **5 (54 s)** | **2 (3 min 20 s)** | **0 (0.0 s)** | |
