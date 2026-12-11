@@ -1,6 +1,7 @@
 # todo-task-511 — Serveur MCP messagerie : lire un fil, vue d'ensemble de la boîte
 
 **Repos**: api-mcp
+**Reprises**: 1
 **Couloir**: forge-2
 **Dependencies**: done-task-507
 **Epic**: E026
@@ -143,6 +144,45 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture seule »
 - Green marked : api-mcp (`Tools/green/green.py`, `329fa8eb`)
 - Next step : /review task-511 --code
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : sub-agent `reviewer` (indépendant), diff api-mcp `origin/develop...329fa8e` + `Tools/contracts/*` (9b7cdfc, 624eaf2).
+- contract_impact (4c) : `api-mcp : aucun impact` — `client-mobile : aucun impact` — `client-angular : aucun impact`.
+- E2E (4b) : aucune voie touchée (api-mcp seul), pas de parcours médecin dans la DOD.
+- Serena : non utilisé (api-mcp hors périmètre de Serena), repli git grep (5 recherches).
+- Règle 1b — comportement → test → preuve rouge :
+  | Comportement | Test d'intégration | Preuve rouge |
+  |---|---|---|
+  | fil complet, chronologique, dossier + uid, délégataire, sans `conversation/` (règles 1, 2) | `GetThread_ReturnsEveryMessageOfTheThread_OldestFirst_…` | rouge avant le code, M1, M4 |
+  | plafond 50, `hasOlder`/`olderCount` (règle 3) | `GetThread_OfSixtyMessages_…` | M2 |
+  | 404 → `not_found`, fil non demandé | `GetThread_OfAMessageThatNoLongerExists_…` | M3 |
+  | vue d'ensemble, virtuels exclus, `toHandle` (règle 4) | `GetMailboxOverview_ReadsTheFolderAndWorkCounters_…` | M5, M6, M7 |
+  | `unassigned` nul | `GetMailboxOverview_WithoutAssignment_LeavesUnassignedNull` | M7 |
+  | refus niveau `none` | `BothTools_OnAMailboxAtLevelNone_AreRefused` | rouge avant le code |
+  | annotations + schéma | `BothTools_AreReadOnlyIdempotentClosed_…` | rouge avant le code |
+  | **message sans Message-ID → fil réduit au départ, route du fil non appelée** | **aucun** | **manque (B2)** |
+  | **départ absent du fil d'api-mail → rendu quand même** | **aucun** | **manque (B2)** |
+
+#### À corriger par la reprise
+- **B1** `Tools/contracts/test_mcp_impact.py` — `test_surface_covers_the_thread_and_the_work_counters` lit l'api-mcp extrait : rouge
+  (`KeyError: 'MailThreadItemDto'`) sur tout couloir dont `Api/Mcp` n'est pas sur la branche de task-511. Ajouter la garde
+  `skipTest` sur le modèle de task-512 (absence de `static string Thread(` dans `ApiMailRoutes.cs`) ; vu sauté sans task-511,
+  vert avec.
+- **B2** `ThreadTools.cs` (garde `IsNullOrWhiteSpace(start.MessageId)`, `.Append(start)`) — deux comportements sans test
+  d'intégration (règle 1b) : (a) en-tête sans `messageId` → un seul message rendu, route du fil non appelée ; (b) fil d'api-mail
+  sans le message de départ → départ rendu à sa place chronologique. Chacun vu rouge par mutation.
+- Dans la même passe (suggestions retenues) :
+  - aligner la date du départ sur celle des messages du fil (`SentDate` seule), cohérente avec B2 ;
+  - message dont l'en-tête manque : l'omission est silencieuse alors que `total` le compte. Le dire dans la description
+    de `get_thread` ;
+  - doc de `ApiMailClient.GetHeadersByFolderAsync` : retirer « chaque dossier dans l'ordre reçu » (rend un dictionnaire) ;
+  - test du fil de 3 messages : affirmer les chemins d'en-têtes exacts (`/Sent/emails/4`, `/INBOX/emails/10`).
+
+#### Arbitrage humain
+- aucun
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-511 --sync` — ne pas éditer à la main)*
@@ -151,4 +191,5 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture seule »
 |---|---|---|---|---|---|---|
 | /start | ok | 54 s | — | — | — | — |
 | /develop | ok | 27 min 21 s | 2 (17 s) | 5 (6 min 22 s) | — | api-mcp 2B/5T |
-| **Total cycle** | | **28 min 15 s** | **2 (17 s)** | **5 (6 min 22 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 09 s | — | — | — | reprise 1 |
+| **Total cycle** | | **31 min 25 s** | **2 (17 s)** | **5 (6 min 22 s)** | **0 (0.0 s)** | |
