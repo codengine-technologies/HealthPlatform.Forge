@@ -244,6 +244,11 @@ Preuves rouges (mutation, fichier restauré et binaire recompilé avant le marqu
 
 Vérification : build 0 erreur ; `dotnet test` **579 / 579** ; vert marqué (`3e539bb`).
 
+## E2E log
+
+**E2E : skipped** — aucune voie touchée (task limitée à `api-mcp`, sans voie e2e ; ni api-mail, ni client-mobile, ni client-angular,
+ni dtos-mss). Filet de la règle 1b : tests d'intégration d'api-mcp (pile HTTP MCP réelle, api-mail simulé).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -299,6 +304,17 @@ puis `origin/develop...HEAD`. Serena : indisponible (api-mcp hors périmètre), 
 - ⚠️ Suggestion : `TrashOf` réaplatit une liste déjà plate (coût négligeable) ; documenter ou chercher sur l'arbre brut.
 - Arbitrage à signaler dans la PR : écart de route de la DoD (`POST api/v1/mail/bulk-actions` au lieu de `DELETE …/emails/bulk`).
 
+## PRs
+
+- `api-mcp` : https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/12 — label `awaiting-human-merge`
+
+### Validation finale — APPROVED
+
+- Build + tests : vert de /develop réutilisé (`3e539bb`, 579 / 579) ; branche à jour avec `origin/develop`.
+- Diff depuis l'approbation (`3e539bb`) : vide (ni Sonar ni lint sur api-mcp) — rien à relire.
+- DoD : tous les points cochés (Develop log) ; écart de route signalé dans la PR (arbitrage au merge).
+- E2E : skipped, aucune voie. Qualité : /sonar skipped — api-mail non touché.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-515 --sync` — ne pas éditer à la main)*
@@ -308,4 +324,5 @@ puis `origin/develop...HEAD`. Serena : indisponible (api-mcp hors périmètre), 
 | /start | ok | 7.8 s | — | — | — | branche api-mcp |
 | /develop | ok | 5 min 11 s | 5 (54 s) | 2 (3 min 20 s) | — | api-mcp 5B/2T, reprise 1 |
 | /review-code | ok | 1 min 05 s | — | — | — | — |
+| /e2e | skipped | 0.2 s | — | — | — | aucune voie (api-mcp seul) |
 | **Total cycle** | | **6 min 24 s** | **5 (54 s)** | **2 (3 min 20 s)** | **0 (0.0 s)** | |
