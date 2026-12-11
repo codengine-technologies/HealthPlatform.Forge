@@ -83,3 +83,15 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écri
   `PUT folders/{f}/emails/bulk/status/handled`, `PUT folders/{f}/emails/{uid}/status/to-handle`. Vérifier le
   paramètre `thread` de la version groupée de « traité » : par défaut, ne marquer que les messages désignés, pas
   leur fil.
+
+## Branches
+- `api-mcp` (pushed) : feat/task-517-mcp-marquer-lu-important-a-traiter — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-517-mcp-marquer-lu-important-a-traiter
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-517 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 33 s | — | — | — | — |
+| **Total cycle** | | **33 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
