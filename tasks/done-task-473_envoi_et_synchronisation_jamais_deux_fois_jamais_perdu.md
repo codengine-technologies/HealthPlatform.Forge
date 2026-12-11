@@ -190,7 +190,8 @@ Règles :
 | /lint-mobile | skipped | 0.8 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 33 min 15 s | — | — | — | e2e ×3 (31 min 50 s), mobile 91/91, angular 115/115, porte verte |
 | /review | ok | 1 min 56 s | — | — | — | PR api-mail #394, awaiting-human-merge |
-| **Total cycle** | | **1 h 32 min** | **54 (6 min 15 s)** | **58 (53 min 23 s)** | **4 (1 min 33 s)** | |
+| /tech-writer | ok | 1 min 37 s | — | — | — | E025 créé (mode 2, task-driven) |
+| **Total cycle** | | **1 h 34 min** | **54 (6 min 15 s)** | **58 (53 min 23 s)** | **4 (1 min 33 s)** | |
 
 Autres commandes mesurées : restore ×1 (32 s)
 

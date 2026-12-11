@@ -12870,3 +12870,5 @@
 {"ts":"2026-12-11T11:08:50+01:00","run_id":"-","type":"step","task":"task-473","step":"e2e","status":"ok","note":"mobile 91/91, angular 115/115, porte verte","iterations":null,"duration_ms":1995400}
 {"ts":"2026-12-11T11:09:03+01:00","run_id":"-","type":"step_start","task":"task-473","step":"review"}
 {"ts":"2026-12-11T11:11:00+01:00","run_id":"-","type":"step","task":"task-473","step":"review","status":"ok","note":"PR api-mail #394, awaiting-human-merge","iterations":null,"duration_ms":116115}
+{"ts":"2026-12-11T11:11:15+01:00","run_id":"-","type":"step_start","task":"task-473","step":"tech-writer"}
+{"ts":"2026-12-11T11:12:53+01:00","run_id":"-","type":"step","task":"task-473","step":"tech-writer","status":"ok","note":"E025 créé (mode 2, task-driven)","iterations":null,"duration_ms":97593}
