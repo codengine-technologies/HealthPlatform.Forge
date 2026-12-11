@@ -636,6 +636,20 @@ Approuvé à (`approved at`) : api-mail `f0b5c4e7`, client-mobile `b569e55`, cli
 - `forge` (plan de contrôle) : pas de PR. La bascule du playbook vient après le merge, relue par l'humain.
 - Les trois PR forment une seule US : elles se mergent ensemble (règle 11).
 
+## Merged
+
+Décision humaine de merger du 2026-12-11 (HAG, règle 10), dans la session de la task.
+
+- `api-mail` #396 : squash `eba6e916` sur `develop`, branche distante et locale supprimées.
+- `client-mobile` #145 : squash `ffaaf85` sur `develop`, branche distante et locale supprimées ; CI Android verte.
+- `client-angular` !12386 : squash `93333c0b` sur `feature/nova-mss-weda-integration` (`Tools/azdo/pr.sh complete`),
+  branche source supprimée.
+- Incident d'outillage au merge : `pr.sh complete` refusait la PR, alors que le label `awaiting-human-merge` était posé.
+  Il lisait les labels dans le GET de la PR, qu'Azure DevOps ne renvoie pas. Il les lit désormais par `/labels`, et le faux
+  des tests reproduit l'API réelle (rouge vu sur l'ancien code). Correctif du plan de contrôle relu par l'humain avant
+  le push (règle d'or 7).
+- Reste à faire : bascule du playbook (`agents/e2e.md`, `lane_cache.py` par voie, `CLAUDE.md`), en session avec l'humain.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-519 --sync` — ne pas éditer à la main)*
@@ -651,6 +665,7 @@ Approuvé à (`approved at`) : api-mail `f0b5c4e7`, client-mobile `b569e55`, cli
 | /e2e | ok | 32 min 26 s | — | — | — | e2e ×3 (31 min 19 s), mobile 91, angular 115, porte verte |
 | /review | ok | 1 min 59 s | — | — | — | — |
 | /tech-writer | ok | 1 min 30 s | — | — | — | — |
-| **Total cycle** | | **1 h 11 min** | **13 (3 min 04 s)** | **19 (40 min 46 s)** | **2 (44 s)** | |
+| /merge | ok | 6 min 03 s | — | — | — | — |
+| **Total cycle** | | **1 h 17 min** | **13 (3 min 04 s)** | **19 (40 min 46 s)** | **2 (44 s)** | |
 
 Autres commandes mesurées : lint ×2 (36 s)

@@ -230,3 +230,14 @@ d'intégration d'api-mcp (vraie pile HTTP MCP).
 
 - `api-mcp` : https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/11 — label `awaiting-human-merge`.
   Arbitrage au merge : merger **après** task-513 (`delete_draft`).
+
+## Merged
+
+- **Date** : 2026-12-11 (`/merge` déclenché par l'humain, après task-513)
+- Synchronisation avant merge : `origin/develop` (task-513, #13) fusionné dans la branche (`de68047`). Contrat
+  `ApiSaveDraft` et refus d'un patient repris de task-513 (`DraftRules.IsPatientAddress`, code unifié
+  `patient_recipient_refused` ; `PatientAddress` et `patient_recipient` retirés) ; pièces jointes par référence
+  sérialisées dans `ApiSaveDraft.Attachments`. Build vert, 668/668 tests ; `contract_impact.py check` : aucun impact.
+- `api-mcp` : PR [#11](https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/11) squash-mergée → `c115e9d` sur `develop` ; label `awaiting-human-merge` retiré ; branche `feat/task-514-…` supprimée (distante et locale)
+- CI `develop` : aucun workflow GitHub Actions sur api-mcp (aucun run à vérifier)
+- Staging : aucune branche `forge/staging-*`
