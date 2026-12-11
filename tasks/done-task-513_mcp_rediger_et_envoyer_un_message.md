@@ -252,6 +252,18 @@ Re-validation : build vert, 617/617.
 
 Serena : non utilisé (api-mcp hors périmètre Serena), recherches par Grep.
 
+## PRs
+
+- `api-mcp` : https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/13 — label `awaiting-human-merge`
+  - **Ordre de merge** : après #11 (task-514), puis synchronisation de la branche (`ApiSaveDraft` en double, codes de
+    refus d'une adresse de patient à unifier : arbitrage humain).
+
+### Validation finale (2026-12-11)
+- Build + tests : vert de /develop réutilisé (`64d6c624`, 625/625), aucun commit depuis l'approbation.
+- `develop` d'api-mcp inchangé depuis la création de la branche : pas de synchronisation.
+- DoD : tous les points cochés. 4a (règle 1b) : prouvée, voir le Develop log. 4b : E2E skipped (aucune voie).
+  4c : aucun impact pour les trois consommateurs.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
