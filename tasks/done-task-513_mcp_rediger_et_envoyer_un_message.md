@@ -360,4 +360,5 @@ la règle 1b passe par les tests d'intégration d'api-mcp, sur la vraie pile HTT
 | /develop | ok | 6 min 33 s | 5 (37 s) | 6 (9 min 44 s) | — | api-mcp 5B/6T, reprise 2 |
 | /review-code | ok | 1 min 59 s | — | — | — | — |
 | /e2e | skipped | 0.2 s | — | — | — | aucune voie touchée (api-mcp) |
-| **Total cycle** | | **9 min 18 s** | **5 (37 s)** | **6 (9 min 44 s)** | **0 (0.0 s)** | |
+| /review | ok | 50 s | — | — | — | — |
+| **Total cycle** | | **10 min 09 s** | **5 (37 s)** | **6 (9 min 44 s)** | **0 (0.0 s)** | |
