@@ -13161,3 +13161,4 @@
 {"ts":"2026-12-11T19:58:49+01:00","run_id":"-","type":"cmd","task":"task-514","step":"merge","repo":"api-mcp","kind":"build","label":"","cwd":"Api/Mcp","cmd":"dotnet build HealthPlatform.Api.Mcp.sln","duration_ms":19611,"exit_code":1}
 {"ts":"2026-12-11T19:59:03+01:00","run_id":"-","type":"cmd","task":"task-514","step":"merge","repo":"api-mcp","kind":"build","label":"","cwd":"Api/Mcp","cmd":"dotnet build HealthPlatform.Api.Mcp.sln","duration_ms":9215,"exit_code":0}
 {"ts":"2026-12-11T20:01:03+01:00","run_id":"-","type":"cmd","task":"task-514","step":"merge","repo":"api-mcp","kind":"test","label":"","cwd":"Api/Mcp","cmd":"dotnet test HealthPlatform.Api.Mcp.sln","duration_ms":116102,"exit_code":0}
+{"ts":"2026-12-11T20:10:26+01:00","run_id":"-","type":"step_start","task":"task-516","step":"start"}
