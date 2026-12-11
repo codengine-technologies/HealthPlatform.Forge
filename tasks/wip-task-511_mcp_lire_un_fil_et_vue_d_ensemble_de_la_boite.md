@@ -144,6 +144,33 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture seule »
 - Green marked : api-mcp (`Tools/green/green.py`, `329fa8eb`)
 - Next step : /review task-511 --code
 
+### Reprise 1 après /review
+
+- **B1** — `test_surface_covers_the_thread_and_the_work_counters` lisait l'api-mcp extrait sans garde : rouge
+  (`KeyError: 'MailThreadItemDto'`) sur tout couloir sans task-511. Correctif : `skipTest` quand `ApiMailRoutes.cs` n'a pas
+  `static string Thread(`, sur le modèle de task-512. Preuve : fichiers d'api-mcp d'`origin/develop` posés à la place →
+  `FAILED (errors=1)` avant, `OK (skipped=1)` après ; branche task-511 → `ok`. Fichiers restaurés.
+- **B1, même mécanisme trouvé en corrigeant** — task-510 (autre couloir) avait déclaré `ToHandlePage` dans `BUILT_ROUTES`
+  (méthode obligatoire) : depuis sa fusion sur develop, `contract_impact.py check` sortait en **2** sur tout couloir dont
+  api-mcp n'a pas la méthode, donc ici aussi (« ApiMailRoutes.ToHandlePage() introuvable »). Correctif : `ToHandlePage`
+  passe dans `BUILT_ROUTES_IF_PRESENT`, et son test de surface reçoit la même garde. Vu : `check` exit 2 avant, 0 après.
+  Suite de l'outil : 38 tests OK (2 sautés : task-510, task-512, attendus sur ce couloir).
+- **B2** — branche du message de départ prouvée par deux tests d'intégration :
+  - `GetThread_OfAMessageWithoutMessageId_ReturnsItAlone_WithoutCallingTheThreadRoute` — mutation M8 (garde
+    `IsNullOrWhiteSpace(start.MessageId)` retirée) : rouge (`IsError`, la route `thread/` vide est refusée par le catalogue) ;
+  - `GetThread_WhenApiMailThreadLacksTheStartMessage_StillReturnsIt_InChronologicalOrder` — mutation M9 (`.Append(start)`
+    retiré) : rouge (collections différentes), et le test précédent aussi (collection vide). Restauré.
+- Suggestions appliquées : date du départ = `SentDate` (comme les messages du fil) ; description de `get_thread` : un message
+  supprimé entre-temps est omis ; doc de `GetHeadersByFolderAsync` corrigée ; le test du fil de 3 messages affirme les
+  chemins d'en-têtes exacts (`INBOX/emails/10`, `INBOX/emails/12`, `Sent/emails/4`).
+- Auto-contrôle du correctif : seul `contract_impact.py` lit `BUILT_ROUTES` (`mcp_impact.py` le réexporte) ; sur la branche
+  de task-510 la méthode existe et la route reste lue.
+- Prévention (règle d'or) : la règle « une route d'une task en cours va dans `BUILT_ROUTES_IF_PRESENT`, et son test de
+  surface porte une garde » est écrite en tête de `BUILT_ROUTES` (`contract_impact.py`), là où la prochaine task l'écrira.
+- Commit api-mcp : `3237dfa` test(mcp): get_thread — message sans Message-ID et départ absent du fil prouvés. Build vert,
+  suite 444/444. Passe qualité : non rejouée (reprise de tests et de doc, aucun code nouveau à simplifier).
+- Green marked : api-mcp (`3237dfa7`). Next step : /review task-511 --code
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -190,6 +217,6 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture seule »
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 54 s | — | — | — | — |
-| /develop | ok | 27 min 21 s | 2 (17 s) | 5 (6 min 22 s) | — | api-mcp 2B/5T |
+| /develop | ok | 6 min 17 s | 3 (26 s) | 7 (8 min 42 s) | — | api-mcp 3B/7T |
 | /review-code | changes | 3 min 09 s | — | — | — | reprise 1 |
-| **Total cycle** | | **31 min 25 s** | **2 (17 s)** | **5 (6 min 22 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **10 min 20 s** | **3 (26 s)** | **7 (8 min 42 s)** | **0 (0.0 s)** | |
