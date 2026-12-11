@@ -1,6 +1,7 @@
 # todo-task-516 — Serveur MCP messagerie : classer (déplacer, archiver, créer un dossier)
 
 **Repos**: api-mcp
+**Couloir**: forge-1
 **Dependencies**: done-task-507
 **Epic**: E026
 **Single frontend**: true
