@@ -13025,3 +13025,5 @@
 {"ts":"2026-12-11T16:59:07+01:00","run_id":"-","type":"step","task":"task-510","step":"review","status":"ok","note":"","iterations":null,"duration_ms":42899}
 {"ts":"2026-12-11T16:59:37+01:00","run_id":"-","type":"step_start","task":"task-512","step":"tech-writer"}
 {"ts":"2026-12-11T17:00:14+01:00","run_id":"-","type":"step","task":"task-512","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":36951}
+{"ts":"2026-12-11T17:04:03+01:00","run_id":"-","type":"step_start","task":"task-512","step":"merge"}
+{"ts":"2026-12-11T17:06:53+01:00","run_id":"-","type":"step","task":"task-512","step":"merge","status":"ok","note":"","iterations":null,"duration_ms":169313}
