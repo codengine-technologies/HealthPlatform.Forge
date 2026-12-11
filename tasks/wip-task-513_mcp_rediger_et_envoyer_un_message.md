@@ -210,6 +210,21 @@ Défaut trouvé par le nouveau test du texte : `WebUtility.HtmlEncode` changeait
 (`R&#233;sultat`). `ToHtml` n'échappe plus que `& < > " '`. Test unitaire `ToHtml_KeepsAccentedLettersAsTheyAre`.
 Passe qualité : non rejouée en reprise (déjà faite sur ce dépôt, diff de reprise étroit).
 
+**Reprise 2 — /develop --reprise (2026-12-11)**
+
+Commit `api-mcp` `64d6c62` (poussé). Vert marqué : `api-mcp 64d6c624 (develop)`. Build 0 avertissement, 0 erreur ;
+`dotnet test` 625/625.
+
+| Constat | Correctif | Test d'intégration | Preuve rouge |
+|---|---|---|---|
+| B4 corps de l'envoi non prouvé | (code déjà fidèle) stub `DraftFlags` : accusé de lecture, `blockPatientReply`, `references`, annule-et-remplace | `SendDraft_SendsTheComparedDraft_WithEverythingItCarries` (cci avec nom, pièce jointe avec contenu, fil, drapeaux) | mutations M11 (accusé à `false`), M12 (`CancelAndReplaceUid` à `null`), M13 (cci vidée) → rouge |
+| S5 plafond sur les destinataires gardés | `EnsureRecipientCount` seulement si `to` ou `cc` donné | `UpdateDraft_OfAStoredDraftOverTheRecipientCap_StillChangesItsSubject` | rouge sur le code d'avant |
+| S6 nom perdu d'une adresse redonnée | `DraftRules.ToApi(adresses, connues)` reprend le nom, casse ignorée | `UpdateDraft_WithARecipientGivenAgain_KeepsItsDisplayName` | rouge sur le code d'avant |
+
+Plan de contrôle : `skip_unless_mcp_has` dans `test_mcp_impact.py`. Un test qui affirme la surface d'une task en cours
+(513, 514, 515) se saute dans un couloir qui n'a pas son api-mcp. Les deux tests de task-515 échouaient sur
+`origin/develop` dans tout autre couloir, et ceux de task-513 l'auraient fait aussi.
+
 ### Recouvrement avec task-514 (couloir forge-2, PR api-mcp ouverte, non mergée)
 task-514 (répondre, transférer) a été développée en parallèle sur le même dépôt, depuis le même `develop`. Une fusion
 d'essai (`git merge-tree`) des deux branches donne :
@@ -297,6 +312,6 @@ Constats du passage 1 : B1, B2, B3, S1, S2, S3, S4 corrigés, aucune récidive.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 44 s | — | — | — | — |
-| /develop | ok | 12 min 40 s | 4 (29 s) | 5 (7 min 57 s) | — | api-mcp 4B/5T, reprise 1 |
+| /develop | ok | 6 min 33 s | 5 (37 s) | 6 (9 min 44 s) | — | api-mcp 5B/6T, reprise 2 |
 | /review-code | changes | 2 min 47 s | — | — | — | reprise 2 |
-| **Total cycle** | | **16 min 13 s** | **4 (29 s)** | **5 (7 min 57 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **10 min 06 s** | **5 (37 s)** | **6 (9 min 44 s)** | **0 (0.0 s)** | |
