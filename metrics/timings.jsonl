@@ -12933,3 +12933,5 @@
 {"ts":"2026-12-11T12:40:29+01:00","run_id":"-","type":"cmd","task":"task-519","step":"develop","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build tests/mss.mail.api.tests/mss.mail.api.tests.csproj -nologo -v q","duration_ms":17338,"exit_code":1}
 {"ts":"2026-12-11T12:40:32+01:00","run_id":"-","type":"cmd","task":"task-519","step":"develop","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build tests/mss.mail.e2e -nologo -v q","duration_ms":2194,"exit_code":1}
 {"ts":"2026-12-11T12:41:20+01:00","run_id":"-","type":"cmd","task":"task-519","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-build -nologo --filter FullyQualifiedName~mss.mail.api.tests.E2e","duration_ms":6957,"exit_code":0}
+{"ts":"2026-12-11T15:58:21+01:00","run_id":"-","type":"step_start","task":"task-512","step":"start"}
+{"ts":"2026-12-11T15:59:10+01:00","run_id":"-","type":"step","task":"task-512","step":"start","status":"ok","note":"branche api-mcp","iterations":null,"duration_ms":48493}

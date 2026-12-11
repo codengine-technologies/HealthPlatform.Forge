@@ -86,3 +86,15 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture seule »
   libellés des résultats (une page plus large, puis un filtre).
 - Routes posées par task-507 (C6). Le type d'adresse vient de `PractitionerDto.Emails` si l'annuaire le distingue ;
   sinon, ne pas l'inventer.
+
+## Branches
+- `api-mcp` (pushed) : feat/task-512-mcp-trouver-un-destinataire-annuaire-et — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-512-mcp-trouver-un-destinataire-annuaire-et
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-512 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 48 s | — | — | — | branche api-mcp |
+| **Total cycle** | | **48 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
