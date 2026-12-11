@@ -222,6 +222,28 @@ Appliqué (sans changement de comportement) :
 - [x] Tests unitaires : Corbeille par rôle (même imbriquée, rôle en chaîne), `undo` (ordre, nul, en-tête manquant)
 - [x] README : les deux outils « livré », sans effacement définitif
 
+### Reprise 1 — corrections du passage 1 de la revue anticipée
+
+Commit `3e539bb` (api-mcp). Serena : non utilisé (api-mcp hors périmètre), git grep.
+
+- **B1** — nouveau test d'intégration `RestoreMessages_ToAChosenFolder_SendsItAsTheTarget_AndSaysHowToUndoFromThatFolder` :
+  `targetFolderPath == "Archives"` dans le corps envoyé ; `undo.tool == delete_messages`, `fromFolder == "Archives"`,
+  `toFolder == "Poubelle"`, `steps` contient `folder « Archives »`, objet du message restauré.
+- **D1** — `PrepareAsync` cherche la Corbeille par `TrashOf` : les tests unitaires « Corbeille imbriquée / par rôle » couvrent
+  désormais le code de production.
+- **D2** — nouveau test d'intégration `TheTrashTools_OnAMailboxWithoutATrash_AreRefused_WithoutWriting` (les deux outils) : boîte
+  sans dossier de rôle \Trash (un dossier nommé « Trash » présent) → `not_found`, aucune écriture.
+
+Preuves rouges (mutation, fichier restauré et binaire recompilé avant le marquage) :
+
+| # | Mutation | Test rouge |
+|---|---|---|
+| M1 | `targetFolder` remplacé par `"INBOX"` dans la requête de restauration | `RestoreMessages_ToAChosenFolder_…` |
+| M2 | `FromFolder` / `ToFolder` inversés dans l'`UndoTarget` de la restauration | `RestoreMessages_ToAChosenFolder_…` |
+| M3 | boîte sans Corbeille admise (dernier dossier pris à sa place) | `TheTrashTools_OnAMailboxWithoutATrash_…` (2 cas) |
+
+Vérification : build 0 erreur ; `dotnet test` **579 / 579** ; vert marqué (`3e539bb`).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -272,6 +294,6 @@ Règle 1b : 11 comportements prouvés (T1–T12, voir Develop log) ; manquants c
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 7.8 s | — | — | — | branche api-mcp |
-| /develop | ok | 35 min 15 s | 3 (38 s) | 1 (1 min 39 s) | — | api-mcp 3B/1T, api-mcp: 2 outils, 576 tests, 12/12 mutations |
+| /develop | ok | 5 min 11 s | 5 (54 s) | 2 (3 min 20 s) | — | api-mcp 5B/2T, reprise 1 |
 | /review-code | changes | 2 min 47 s | — | — | — | reprise 1 |
-| **Total cycle** | | **38 min 10 s** | **3 (38 s)** | **1 (1 min 39 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **8 min 06 s** | **5 (54 s)** | **2 (3 min 20 s)** | **0 (0.0 s)** | |
