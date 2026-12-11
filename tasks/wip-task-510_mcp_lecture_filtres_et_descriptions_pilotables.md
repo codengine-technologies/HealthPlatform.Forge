@@ -2,7 +2,7 @@
 
 **Repos**: api-mcp
 **Couloir**: forge-1
-**Reprises**: 1
+**Reprises**: 2
 **Dependencies**: done-task-507
 **Epic**: E026
 **Single frontend**: true
@@ -270,6 +270,41 @@ boîte du bac à sable, aucune donnée réelle).
 - S5 `unreadOnly: false` seul = « aucun filtre », alors que le message d'erreur cite `unreadOnly`.
 - S6 le remplacement des repères dans le schéma d'entrée n'est prouvé qu'en unitaire.
 
+### Passage 2 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : sous-agent `reviewer` (indépendant) ; diff de la reprise `df9b8f4..0d97e74` lu en premier, puis
+  `origin/develop...0d97e74`
+- Serena : indisponible (api-mcp hors index Serena), repli git grep
+- Contrat (4c) : `api-mcp : aucun impact` · `client-mobile : aucun impact` · `client-angular : aucun impact`
+- E2E (4b, clause DoD) : sans objet — aucune voie touchée
+- Diff de la reprise : rien de cassé. `TryParseListFilter` n'a qu'un appelant. `ToolOutputSchemas` n'écrase aucune
+  propriété, il est idempotent et sans conflit d'ordre avec `ToolDescriptions`, et son `anyOf` est accepté par Ajv.
+  Une fois develop fusionné, il corrige aussi les outils de task-511 (`get_thread`, `get_mailbox_overview`).
+- B1 corrigé, B2 corrigé, B3 partiellement revenu (B4).
+- Règle 1b : la table du passage 1 est complétée. Seul `all` + période reste sans preuve rouge (B4).
+
+#### À corriger par la reprise
+
+- **B4 (récidive de B3, partielle)** : `ListMessages_AllWithAPeriod_SendsOnlyTheDates` n'a aucune preuve rouge
+  consignée. Réinjecter une mutation (`ForList` qui rend `null` pour `All` avec une période, ou `Dates` qui ignore
+  `To`), constater le rouge sur l'assertion prévue, restaurer, puis le consigner. Aucun changement de code n'est
+  attendu.
+- **Dans la même passe (S7, défaut réel à prévenir)** : la branche n'a pas fusionné task-511 (`origin/develop`).
+  Fusionner `origin/develop` dans la branche (règle 4). Les conflits attendus se trouvent dans `MailTools.cs`,
+  `ApiMailContracts.cs` et `ToolViews.cs`. Rejouer ensuite la suite complète, et étendre la conformité du contenu
+  structuré d'échec à `get_thread` et `get_mailbox_overview`, avec un test vu rouge, par mutation ou sans
+  `ToolOutputSchemas`.
+
+#### Arbitrage humain
+
+- Aucun nouveau point. S1 (une date seule est lue à minuit UTC) et S2 (la liste filtrée entre dans l'historique de
+  recherche) restent ouverts depuis le passage 1.
+
+#### Suggestions (non bloquantes)
+
+- `hasAttachments: false` et `hasMedicalDocuments` n'ont pas de mutation propre : seul le test entier a été vu rouge.
+- `AdmitFailure` remplacerait un `anyOf` déjà présent à la racine. Prévoir un garde ou un `allOf` pour une vue future.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-510 --sync` — ne pas éditer à la main)*
@@ -278,5 +313,5 @@ boîte du bac à sable, aucune donnée réelle).
 |---|---|---|---|---|---|---|
 | /start | ok | 33 s | — | — | — | — |
 | /develop | ok | 9 min 22 s | 3 (21 s) | 11 (8 min 54 s) | — | api-mcp 3B/11T, reprise 1 |
-| /review-code | changes | 5 min 06 s | — | — | — | reprise 1 |
-| **Total cycle** | | **15 min 01 s** | **3 (21 s)** | **11 (8 min 54 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 2 min 49 s | — | — | — | reprise 2 |
+| **Total cycle** | | **12 min 45 s** | **3 (21 s)** | **11 (8 min 54 s)** | **0 (0.0 s)** | |
