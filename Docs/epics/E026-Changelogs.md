@@ -254,6 +254,39 @@
 - **Tests** : 433/433 après fusion de `develop`. `AssistantAccessTests` (pile MCP HTTP réelle) et `AccessCatalogueTests` ;
   rouge par mutation pour le canal, la garde, le cache, la connexion, le scope et la clé de boîte.
 - **Règle 14** : refus tracés avec l'identifiant du grant, l'outil et le code, sans donnée de santé.
+### v0.8 — task-508 : accès par un assistant IA (feature flag, réglage de la personne, garde) (api-mail, dtos-mss, client-angular)
+
+- **État** : `done` — PRs api-mail [#395](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/395),
+  dtos-mss [#81](https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/81) (paquet 658.0.0), client-angular
+  [12368](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12368) (Azure DevOps), label `awaiting-human-merge`.
+  Approuvée à api-mail `0329bd0b` / client-angular `2642f5c9` / dtos-mss `7a06531` après une reprise ; `contract_impact.py
+  check` : aucun impact. e2e : bypass humain (2026-12-11).
+- **Changement** :
+  - flag global `mcp_assistant_access` (défaut à froid faux, graine active en dev et en e2e) ;
+  - `AssistantAccess` (table MailDb, une ligne par personne, niveau `none` / `read` / `readWrite`, défaut `none`), repository
+    avec cache de 30 s, `AssistantAccessService`, `AssistantAccessRule` (classement lecture / écriture, les trois recherches en
+    `POST` sont des lectures) ;
+  - `AssistantAccessGuardMiddleware` (après `UserContextEnricherMiddleware`, avant `MapControllers`) : 403 `ASSISTANT_DISABLED`,
+    `ASSISTANT_ACCESS_NOT_GRANTED`, `ASSISTANT_WRITE_NOT_GRANTED`, `ASSISTANT_CHANNEL_REFUSED` ; une écriture par le canal
+    sur une route `[MailboxNotRequired]` est refusée ;
+  - `AssistantController` : `GET`/`PUT api/v1/assistant/access` (le `GET` n'exige pas la clé du canal, écart assumé au contrat
+    C2 ; le `PUT` par le canal est refusé) ;
+  - audit : colonne `channel` (migration `AddAuditChannel`), `Channel = "assistant"` sur tout acte d'une requête du canal,
+    type `AssistantAccessChanged = 79` ; migration `AddAssistantAccess` ;
+  - client-angular : section « Assistant IA (MCP) » des Paramètres (`PUT` sérialisés), mention « via l'assistant IA » au
+    journal ; scénario `E2E-SETTINGS-008`.
+- **Tests** : sept tests d'intégration de bout en bout (vraie pile HTTP, vrai PostgreSQL, vrai `AuditService`) plus un test
+  d'intégration des refus 400, tests de migration, test d'architecture de l'ordre de la garde dans `Program.cs`, tests unitaires
+  de la règle et du service ; mutations m1 à m8 vues rouges ; 2 555 tests `mss-lib` verts côté Angular.
+- **Qualité** : SonarQube 26.12 (instance du couloir, `Tools/sonar/`), Quality Gate OK, nouvelle couverture 100 %, 0 issue sur
+  les fichiers touchés (S6932 corrigée) ; couverture globale 97,4 %.
+- **Règle 14** : acte tracé au nom de la personne réelle, avec le marqueur du canal ; le réglage est personnel (par personne et
+  par boîte), jamais copié dans une base par personne.
+- **Arbitrages tranchés (2026-12-11)** : clé du canal facultative sur le `GET` ; actes système marqués `channel = assistant` ;
+  écritures refusées sur route sans boîte.
+- **Limites** : e2e non rejoué en fin de cycle (bypass) ; essai de forge-2 : parité verte, `E2E-SETTINGS-008` vert, 13 tests
+  rouges hors périmètre (recherche, « À traiter par »).
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -274,7 +307,7 @@
 
 ---
 
-## Annexe B — Inventaire fonctionnel (2026-12-10)
+## Annexe B — Inventaire fonctionnel (2026-12-11)
 
 - 5 outils MCP, tous en lecture seule (`read_message` ajouté par task-479).
 - 8 prompts MCP (task-509).
@@ -282,6 +315,7 @@
 - 2 projets api-mcp : serveur et tests ; 325 tests.
 - 1 tâche de fond : purge des sessions (task-505).
 - 1 route api-mail réservée à l'assistant, 1 action d'audit dédiée.
+- Accès de l'assistant (task-508) : 1 flag global, 2 routes `assistant/access`, 1 garde de requête, 4 codes d'erreur 403, 2 migrations api-mail, 1 type d'audit (79), 1 section de Paramètres client-angular.
 - 2 moyens de validation : application e-CPS, carte CPS.
 
 ---
@@ -296,3 +330,4 @@
 | task-496 | Auteur réel (`Sender`) d'un message écrit par un délégataire, présenté à l'assistant (ECO.1.2.10) ; RG-E026-09 | done (PR api-mcp #5) |
 | task-509 | Huit prompts MCP du praticien, règles de sûreté communes, garde d'argument | done (PR api-mcp #6) |
 | task-507 | Socle de l'écriture : canal `X-Assistant-Channel-Key`, niveau d'accès par boîte, garde centrale, liste blanche de routes, codes d'erreur C5, scope `mail.write` ; à merger avec task-508 | done (PR api-mcp #7, `awaiting-us-completion`) |
+| task-508 | Accès de l'assistant : flag `mcp_assistant_access`, réglage personnel par boîte, garde d'api-mail, marqueur du canal au journal, section des Paramètres (dtos-mss + api-mail + client-angular) ; à merger avec task-507 | done (PRs api-mail #395, dtos-mss #81, client-angular 12368) |

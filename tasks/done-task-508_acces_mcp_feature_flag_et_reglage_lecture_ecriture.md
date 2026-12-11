@@ -328,6 +328,7 @@ Contexte, pour le test manuel : un essai complet sur forge-2 (banc incomplet : c
 | /lint-mobile | skipped | 0.3 s | — | — | — | client-mobile non touché |
 | /e2e | skipped | 0.4 s | — | — | — | e2e ×20 (3 h 51 min), bypass humain (--no-e2e) |
 | /review | ok | 57 min 26 s | 1 (1 min 18 s) | 5 (27 min 19 s) | — | api-mail 1B/5T |
-| **Total cycle** | | **2 h 42 min** | **15 (7 min 33 s)** | **32 (2 h 39 min)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 52 s | — | — | — | — |
+| **Total cycle** | | **2 h 43 min** | **15 (7 min 33 s)** | **32 (2 h 39 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (32 s), restore ×3 (3 min 07 s)

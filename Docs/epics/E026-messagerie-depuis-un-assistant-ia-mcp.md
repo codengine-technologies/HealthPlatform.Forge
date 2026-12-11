@@ -2,9 +2,9 @@
 
 > **Statut** : 🟡 En cours
 > **Modèle** : task-driven
-> **Version** : 0.7
+> **Version** : 0.8
 > **Audience** : PO, médecins, direction, conformité
-> **Dernière mise à jour** : 2026-12-10
+> **Dernière mise à jour** : 2026-12-11
 > **Vue ingénierie** : [E026-Changelogs.md](E026-Changelogs.md)
 
 <!-- toc:start — section générée par /tech-writer ; ne pas éditer manuellement -->
@@ -20,7 +20,7 @@
 - [7. Contraintes et hypothèses](#7-contraintes-et-hypothèses)
 - [8. Critères d'acceptation de l'EPIC](#8-critères-dacceptation-de-lepic)
 - [9. Hors périmètre](#9-hors-périmètre)
-- [État de couverture (2026-12-10)](#état-de-couverture-2026-12-10)
+- [État de couverture (2026-12-11)](#état-de-couverture-2026-12-11)
 - [Synthèse fonctionnelle des changelogs](#synthèse-fonctionnelle-des-changelogs)
 
 <!-- toc:end -->
@@ -64,7 +64,7 @@ sa boîte. Chaque consultation reste tracée à son nom, comme dans l'applicatio
 | E026-F002 | Lecture d'un message, tracée | Demander à l'assistant de lire ou de résumer un message : la lecture est tracée au nom du médecin, et le message reste non lu | task-479 | ✅ Livré |
 | E026-F003 | Voir qui a écrit pour le compte de la boîte | Savoir, quand l'assistant présente un message, si un délégataire l'a écrit pour le compte de la boîte, et lequel | task-496 | ✅ Livré |
 | E026-F004 | Parcours prêts à l'emploi (prompts) | Choisir dans son client IA un parcours prêt à l'emploi (tri du matin, répondre, écrire à un confrère, transférer, résumer un fil, retrouver des documents, suivi des messages à traiter, ranger la boîte) : l'assistant reçoit la marche à suivre et les règles de sûreté, ne fait aucune écriture sans l'accord du médecin, et propose l'action quand l'écriture n'est pas disponible | task-509 | ✅ Livré |
-| E026-F005 | Accès à l'assistant, par boîte et par niveau | Le médecin décide, boîte par boîte, si son assistant n'a aucun accès, la lecture seule ou la lecture et l'écriture : un accès fermé ou insuffisant est refusé avec une phrase qui renvoie aux Paramètres, et un changement de réglage vaut dans la minute. L'écriture elle-même (envoyer, supprimer, ranger) arrive avec les tasks suivantes | task-507 | 🟡 Socle prêt, en attente d'api-mail (task-508) |
+| E026-F005 | Accès à l'assistant, par boîte et par niveau | Le médecin décide, boîte par boîte, dans ses Paramètres (« Assistant IA (MCP) »), si son assistant n'a aucun accès, la lecture seule ou la lecture et l'écriture ; le choix est personnel (un délégataire règle le sien) et vaut dans la minute. Un accès fermé ou insuffisant est refusé avec une phrase qui renvoie aux Paramètres. La plateforme peut couper tout accès d'un seul geste. Le journal de la boîte dit quels actes sont passés « via l'assistant IA », au nom de la personne réelle. L'écriture elle-même (envoyer, supprimer, ranger) arrive avec les tasks suivantes | task-507, task-508 | ✅ Livré |
 
 ---
 
@@ -147,7 +147,7 @@ graph LR
 
 ---
 
-## État de couverture (2026-12-10)
+## État de couverture (2026-12-11)
 
 | Fonctionnalité | Statut | Couverture | Tasks contributives |
 |---|---|---|---|
@@ -155,9 +155,9 @@ graph LR
 | E026-F002 Lecture d'un message, tracée | ✅ Livré | Texte du message, en-têtes, liste des pièces jointes, trace au nom de la personne, message laissé non lu | task-479 |
 | E026-F003 Voir qui a écrit pour le compte de la boîte | ✅ Livré | Nom et adresse de la personne qui a écrit pour le compte de la boîte, rendus en liste, en recherche et en lecture d'un message | task-496 |
 | E026-F004 Parcours prêts à l'emploi (prompts) | ✅ Livré | Huit parcours français avec leurs arguments décrits, trois règles de sûreté communes, dégradation vers la proposition, bornes de lecture et de rangement (10 messages, lots de 50) | task-509 |
-| E026-F005 Accès à l'assistant, par boîte et par niveau | 🟡 Socle prêt | Niveau d'accès par boîte lu auprès d'api-mail (cache d'une minute), connexion refusée quand l'accès n'est pas ouvert, outils d'écriture cachés et refusés sans le niveau et l'autorisation d'écriture, liste fermée des routes autorisées, codes d'erreur d'écriture ; aucun outil d'écriture encore livré | task-507 |
+| E026-F005 Accès à l'assistant, par boîte et par niveau | ✅ Livré | Réglage personnel par boîte (aucun accès par défaut), interrupteur général de la plateforme, refus clairs côté messagerie, section dans les Paramètres de l'application, mention « via l'assistant IA » au journal de la boîte, changement de réglage tracé ; l'assistant ne peut pas changer son propre accès ; aucun outil d'écriture encore livré | task-507, task-508 |
 
-**Couverture EPIC consolidée : 80 %** (quatre fonctionnalités livrées sur cinq ; F005 attend task-508 pour être opérationnelle).
+**Couverture EPIC consolidée : 100 %** (cinq fonctionnalités livrées sur cinq). Les outils d'écriture de l'assistant (envoyer, supprimer, ranger) restent à venir.
 
 ---
 
@@ -184,6 +184,10 @@ graph LR
   n'est pas ouvert, la connexion s'arrête sur une page qui le dit ; si le niveau ne suffit pas, l'assistant reçoit un
   refus clair et renvoie aux Paramètres. Rien n'est encore écrit par l'assistant : les outils d'écriture suivront
   (task-507).
+- v0.8 — Dans ses Paramètres, le médecin choisit pour chaque boîte l'accès de son assistant : Désactivé (par défaut),
+  Lecture seule, ou Lecture et écriture. Le choix est personnel : un délégataire règle le sien, jamais celui du
+  titulaire. La plateforme peut couper tout accès d'un seul geste, et la section disparaît alors des Paramètres
+  (task-508).
 
 ### Conformité réglementaire
 - v0.1 — Connexion par Pro Santé Connect (e-CPS), droits identiques à l'application, verdict de l'opérateur MSSanté
@@ -197,6 +201,9 @@ graph LR
 - v0.7 — Un assistant ne peut agir que sur une boîte dont le médecin lui a ouvert le niveau voulu ; l'accès est relu
   auprès de l'opérateur de l'accès (api-mail) au plus toutes les minutes, et fermé par défaut si la clé du canal manque
   (task-507).
+- v0.8 — Le journal de la boîte indique quels actes sont passés « via l'assistant IA », au nom de la personne réelle
+  (jamais de la boîte ni du titulaire) ; un changement de réglage d'accès est lui-même tracé, avec l'ancien et le
+  nouveau niveau (task-508).
 
 ### Sécurité
 - v0.1 — Les identifiants du médecin ne quittent jamais le serveur et y sont chiffrés. Seuls les assistants enregistrés
@@ -211,6 +218,9 @@ graph LR
 - v0.7 — Chaque requête vers la messagerie porte la clé du canal assistant ; seules les routes prévues pour l'assistant
   sont appelables (les routes d'effacement massif, de renommage de dossier et d'envoi direct sont exclues) ; une boîte
   absente, vide ou ambiguë dans une demande est refusée (task-507).
+- v0.8 — La messagerie elle-même fait respecter le choix du médecin à chaque demande de l'assistant, quoi que fasse le
+  serveur de l'assistant : l'assistant ne peut pas modifier son propre accès, et une écriture sur une route sans boîte
+  lui est refusée (task-508).
 
 ---
 
