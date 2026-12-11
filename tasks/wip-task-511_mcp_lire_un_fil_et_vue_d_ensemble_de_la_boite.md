@@ -157,7 +157,8 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture seule »
   Suite de l'outil : 38 tests OK (2 sautés : task-510, task-512, attendus sur ce couloir).
 - **B2** — branche du message de départ prouvée par deux tests d'intégration :
   - `GetThread_OfAMessageWithoutMessageId_ReturnsItAlone_WithoutCallingTheThreadRoute` — mutation M8 (garde
-    `IsNullOrWhiteSpace(start.MessageId)` retirée) : rouge (`IsError`, la route `thread/` vide est refusée par le catalogue) ;
+    `IsNullOrWhiteSpace(start.MessageId)` retirée) : rouge (`IsError` : `MessageId` nul,
+    `Uri.EscapeDataString(null)` lève dans `ApiMailRoutes.Thread` — explication corrigée au passage 2 de la revue) ;
   - `GetThread_WhenApiMailThreadLacksTheStartMessage_StillReturnsIt_InChronologicalOrder` — mutation M9 (`.Append(start)`
     retiré) : rouge (collections différentes), et le test précédent aussi (collection vide). Restauré.
 - Suggestions appliquées : date du départ = `SentDate` (comme les messages du fil) ; description de `get_thread` : un message
@@ -206,6 +207,26 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture seule »
     de `get_thread` ;
   - doc de `ApiMailClient.GetHeadersByFolderAsync` : retirer « chaque dossier dans l'ordre reçu » (rend un dictionnaire) ;
   - test du fil de 3 messages : affirmer les chemins d'en-têtes exacts (`/Sent/emails/4`, `/INBOX/emails/10`).
+
+#### Arbitrage humain
+- aucun
+
+### Passage 2 (revue anticipée) — APPROVED
+
+- approved at : **api-mcp `3237dfa`** ; plan de contrôle : `Tools/contracts/*` du commit de la reprise 1.
+- Relecteur : sub-agent `reviewer`, diff de la reprise lu en premier (`329fa8e..3237dfa` + `Tools/contracts`).
+- contract_impact (4c) : `api-mcp : aucun impact` — `client-mobile : aucun impact` — `client-angular : aucun impact` (exit 0).
+- B1 corrigé (gardes `skipTest`, et `ToHandlePage` de task-510 passé en route facultative) ; B2 corrigé (M8, M9). Aucune récidive.
+- Serena : indisponible (api-mcp hors périmètre), repli git grep (7 recherches).
+- Suggestions non bloquantes (vers la PR) :
+  1. `ThreadTools.cs:39` — un message de départ **sans `SentDate`** se trie en tête (`DateTime.MinValue`) : dans un fil de plus
+     de 50 messages, `TakeLast(50)` l'écarte, et `get_thread` ne rend pas le message demandé. Introduit par la reprise 1
+     (alignement sur `SentDate` ; le repli sur `ArrivalDate` le plaçait parmi les récents). Rare, et déjà vrai pour les
+     messages d'api-mail sans date. Correctif possible : toujours garder le départ dans `kept`, ou trier les dates nulles en fin.
+  2. `contract_impact.py` — rien n'impose qu'une entrée de `BUILT_ROUTES_IF_PRESENT` remonte dans `BUILT_ROUTES` au merge : la
+     garde « déclaration périmée » ne protège plus `Thread` ni `ToHandlePage` tant qu'elles y restent. Piste : un test qui
+     échoue quand une méthode de `BUILT_ROUTES_IF_PRESENT` existe déjà sur `origin/develop` d'api-mcp, ou une étape de `/merge`.
+  3. Explication de M8 dans le Develop log inexacte — corrigée.
 
 #### Arbitrage humain
 - aucun
