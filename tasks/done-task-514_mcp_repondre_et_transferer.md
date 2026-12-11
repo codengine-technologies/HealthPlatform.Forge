@@ -131,7 +131,8 @@ un message reçu d'une adresse de test, si possible avec une pièce jointe.
 | /develop | ok | 24 min 26 s | 2 (30 s) | 2 (2 min 13 s) | — | api-mcp 2B/2T |
 | /review-code | ok | 2 min 23 s | — | — | — | — |
 | /e2e | skipped | 0.1 s | — | — | — | aucune voie touchée (api-mcp) |
-| **Total cycle** | | **27 min 23 s** | **2 (30 s)** | **2 (2 min 13 s)** | **0 (0.0 s)** | |
+| /review | ok | 28 s | — | — | — | — |
+| **Total cycle** | | **27 min 51 s** | **2 (30 s)** | **2 (2 min 13 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -216,3 +217,15 @@ Serena : non utilisé (api-mcp hors périmètre Serena, grep).
 **E2E : skipped** — aucune voie touchée : la task ne touche qu'api-mcp (ni api-mail, ni dtos-mss, ni client-mobile, ni
 client-angular). Aucun parcours médecin d'un client n'est modifié ; le filet de la règle 1b est celui des tests
 d'intégration d'api-mcp (vraie pile HTTP MCP).
+
+### Validation finale — APPROVED
+
+- build + tests : vert de /develop réutilisé (api-mcp `ad2c0978`, 604/604).
+- Aucun commit depuis l'approbation (`ad2c097`) : rien de neuf à relire. `develop` déjà inclus dans la branche.
+- DoD : 10/10 (la ligne « texte propre seulement » reportée à task-488 par décision humaine du 2026-12-11).
+- E2E : skipped, aucune voie touchée. Sonar : skipped, api-mail non touché.
+
+## PRs
+
+- `api-mcp` : https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/11 — label `awaiting-human-merge`.
+  Arbitrage au merge : merger **après** task-513 (`delete_draft`).

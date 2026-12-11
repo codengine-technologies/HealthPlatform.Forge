@@ -13067,3 +13067,5 @@
 {"ts":"2026-12-11T18:07:38+01:00","run_id":"-","type":"step","task":"task-514","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":143226}
 {"ts":"2026-12-11T18:07:49+01:00","run_id":"-","type":"step_start","task":"task-514","step":"e2e"}
 {"ts":"2026-12-11T18:07:49+01:00","run_id":"-","type":"step","task":"task-514","step":"e2e","status":"skipped","note":"aucune voie touchée (api-mcp)","iterations":null,"duration_ms":192}
+{"ts":"2026-12-11T18:07:56+01:00","run_id":"-","type":"step_start","task":"task-514","step":"review"}
+{"ts":"2026-12-11T18:08:25+01:00","run_id":"-","type":"step","task":"task-514","step":"review","status":"ok","note":"","iterations":null,"duration_ms":28435}
