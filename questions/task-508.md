@@ -1,26 +1,32 @@
-# task-508 — /e2e bloqué (outillage) : forge-2 n'a pas le banc e2e
+# task-508 — /e2e rouge : 13 tests de recherche et « À traiter par », banc de forge-2 incomplet
 
-**Résolu** : le blocage Sonar de la version précédente de ce fichier (SonarQube installé sur forge-2, `/sonar` rejoué, Quality Gate OK). Les trois arbitrages (C2, actes système, écriture sans boîte) sont tranchés par l'humain le 2026-12-11.
+**Étape** : e2e. Banc monté (Postgres, certificat, XDM : merci), les deux voies ont tourné de bout en bout. **Le scénario de la task, `E2E-SETTINGS-008`, est vert** et la parité au catalogue est verte sur les deux voies.
 
-**Étape** : e2e (motif **outillage**, code 2 deux fois de suite sur chaque voie). Aucun test n'a tourné : ce n'est pas une régression.
+## Résultat
 
-## Constat
+| Voie | Verts | Flaky | Rouges |
+|---|---|---|---|
+| mobile | 89 | 0 | 2 (recherche) |
+| Angular | 103 | 2 | 11 (10 recherche, 1 « À traiter par ») |
 
-Les deux voies s'arrêtent au montage, sur des prérequis que cette VM n'a pas :
+Les rouges de recherche ne touchent ni les réglages ni l'audit. Elles échouent sur `POST /api/v1/search/semantic` : statut ≠ 200 côté mobile, **409** côté Angular. La recherche vectorielle appelle le fournisseur d'embeddings (OpenAI par défaut, `AppHost.cs` ligne 29).
 
-1. **Voie mobile** : `Impossible de démarrer postgres-pgvector` (conteneur « Postgres du poste » absent ; décrit par `DevOps/Dev/PostgreSQL/docker-compose.yml`, dépôt `devops` non cloné ici). L'AppHost attend `postgres`/`postgres` sur le 5432 de l'hôte. L'image `pgvector/pgvector:pg16` est déjà présente sur la VM.
-2. **Voie Angular** : `Certificat de dev introuvable (~/.aspnet/https/localhost.pem)`. Faisable à la main (certificat auto-signé), mais à confirmer.
-3. **Les deux voies** : le compte rendu de biologie du seed, `Tools/EmailSender.Console/JEUX_TESTS_FULL/BIO-CR-BIO_2024.01_TSH_1/IHE_XDM.ZIP`, est absent (`Tools/` n'est pas versionné). Les jeux d'`Api/Mail/tests/.../cda-samples` ne contiennent pas ce CR (TSH) : y substituer un autre compte rendu fausserait les scénarios qui lisent ses valeurs.
+## Ce que j'ai dû improviser sur forge-2 (à valider ou remplacer)
+
+- L'AppHost refuse de démarrer sans `OpenAi__ApiKey`, `FhirOptions__ApiKey` et `FLAGSMITH_ENVIRONMENT_KEY` : je n'ai **pas** ces clés. Je les ai passées en **valeurs factices** (`e2e-placeholder`) dans l'environnement du seul processus, sans toucher au `.env`. Cause très probable des 409 sur la recherche : pas de vraie clé d'embeddings. Non démontré : je n'ai pas lu le message d'erreur du serveur.
+- Les deux suites exigent Google Chrome (`channel: 'chrome'`), absent de la VM. J'ai utilisé le Chromium de Playwright par `E2E_BROWSER_CHANNEL=` (vide), option prévue par les configs.
+
+## Un rouge à part
+
+`« À traiter par » — traiter un message attribué le retire de « Pour moi »` (Angular, « le message 82 est dans « Pour moi » ») : sans lien avec la recherche, cause non établie. Je ne l'ai pas rejoué isolément.
 
 ## Décision attendue
 
-Fournir à forge-2 (puis forge-1 et forge-3) le banc e2e :
-- le `docker-compose.yml` du Postgres du poste (ou m'autoriser à lancer `pgvector/pgvector:pg16`, nom `postgres-pgvector`, `postgres`/`postgres`, port 5432, sur le modèle du compose de `devops`) ;
-- le dossier `JEUX_TESTS_FULL` (au moins `BIO-CR-BIO_2024.01_TSH_1/IHE_XDM.ZIP`), ou la variable `E2E_XDM_FILE` ;
-- OK pour générer le certificat auto-signé `localhost.pem/.key` dans `~/.aspnet/https`.
-
-Puis relancer `/e2e task-508` (la chaîne reprend à e2e → review → tech-writer).
+Au choix :
+1. **Donner un vrai accès embeddings** à forge-2 (clé OpenAI dans le `.env` ou Ollama joignable), les deux autres clés (`FhirOptions__ApiKey`, `FLAGSMITH_ENVIRONMENT_KEY`) au même endroit, et `E2E_BROWSER_CHANNEL=` dans `~/.forge-vm.env`. Puis `/e2e task-508` : je rejoue les deux voies (≈ 1 h 20) et je regarde le rouge « À traiter par ».
+2. **Mettre les tests de recherche en quarantaine** (décision de l'humain seul : tag `@quarantaine` + task de correction). Je ne le fais pas.
+3. **Bypass e2e** pour cette task (`**E2E**: bypass — décision humaine du {date}`) : non recommandé, le scénario de la task est vert.
 
 ## État
 
-Code approuvé et poussé : api-mail `1f79d63b`, client-angular `2642f5c9`, dtos-mss `7a06531`. `/sonar` : Quality Gate OK. `/lint-angular` : 0 erreur. `/lint-mobile` : skippé. Seul l'e2e est en attente d'outillage. `npm ci` de `Client/Mobile` effectué (aucun fichier suivi modifié).
+Code approuvé et poussé : api-mail `1f79d63b`, client-angular `2642f5c9`, dtos-mss `7a06531`. `/sonar` : Quality Gate OK. `/lint-angular` : 0 erreur. Reste e2e → review → tech-writer.
