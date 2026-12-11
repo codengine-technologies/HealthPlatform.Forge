@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques, backlog, dette.
 > Vue produit : [E018-filet-de-non-regression-fonctionnel.md](E018-filet-de-non-regression-fonctionnel.md).
-> **Dernière mise à jour** : 2026-09-29 (v1.2)
+> **Dernière mise à jour** : 2026-12-11 (v1.3)
 
 ---
 
@@ -157,6 +157,188 @@
 
 ---
 
+### v1.3 — Les deux voies e2e sur un seul montage, jouées en même temps — task-519
+
+- **Task** : task-519, statut `done` (PR ouvertes le 2026-12-11, en attente du merge humain).
+- **PRs** (une seule US, à merger ensemble, règle 11) : `api-mail` https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/396 ; `client-mobile` https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/145 ; `client-angular` (Azure
+  DevOps, cible `feature/nova-mss-weda-integration`) https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12386. Label `awaiting-human-merge`. Branche
+  `feat/task-519-e2e-voies-mobile-et-angular-en-parallele`.
+- **Conception** : un backend e2e, deux voies isolées par les données.
+  - `E2eSeedPlan.E2eLane` : `MobileLane` (identités historiques, index 9001-9003) et `AngularLane` (`praticien.weda@`,
+    `cabinet.weda@`, `nouvelle.weda@`, `delegataire.weda@`, index 9011-9013), même contenu, aucune adresse, aucun RPPS
+    ni sub PSC en commun.
+  - Seed par voie (`E2eLaneSeed`), un manifeste par voie (`seed-manifest.json`, `seed-manifest-angular.json`, champ
+    `lane`). Le reset couvre les bases des deux voies, et elles seules.
+  - L'outillage lancé par les suites (`deliver`, `folder`, `message`) exige `E2E_LANE`. Chaque suite a une garde
+    `SUITE_LANE`, et son « autre appareil » un `Client-Session-Id` suffixé par la voie.
+  - `npm run e2e:headless:all` (`Client/Mobile/e2e/headless/run.mjs --with-angular`) monte une fois et lance
+    l'orchestrateur Angular (`run.mjs --backend-session`). Deux verdicts, deux `summary.json` (avec `phases`), sortie
+    sur le pire des deux. Montage en échec : `session-angular.env.failed`. Suites jouées par `spawn` asynchrone : un
+    signal démonte tout pendant la suite. Délai de la voie Angular : 120 min (`E2E_ANGULAR_TIMEOUT_MIN`). Ports 4200
+    et 47399 contrôlés au pré-vol et après le démontage.
+- **Mesures** : poste, 3 runs concurrents à 1 043, 1 055 et 1 096 s contre 1 945 et 1 956 s en séquentiel (−46 %),
+  0 rouge, 2 flaky au total. forge-1 (Linux) : environ 54 min contre 82 min sur `develop` en séquentiel (−33 %), avec
+  le couloir chargé.
+- **Défauts trouvés en route, et leur prévention** (`conventions/e2e.md`) :
+  - `identifiant-fige-partage-entre-voies` : 32 rouges mobiles en 409 au premier run concurrent ;
+  - `attendre-le-rendu-apres-la-reponse`, occurrence 3 : helper « Pour moi » de weda2, rouge 4/4 sur la VM ;
+  - `orchestrateur-sourd-aux-signaux` : B1 de la revue, weda2 survivant sous Linux.
+- **Preuves** : mutations M1 à M6, gardes de voie vues rouges, `AToolProcessWithoutLane_IsRefused` vu rouge. Pour B1,
+  SIGTERM sur forge-1 : l'ancien code laisse 4200 tenu ; le nouveau sort en 65 s, sans reste.
+- **Tests** : api-mail domain 388, application 4 495, infrastructure 750, api 1 446, intégration 1 471 (17 ignorés) ;
+  client-mobile Karma 2 323 ; client-angular build et `npm test` verts.
+- **Sonar** : Quality Gate OK, new_coverage 95,7 %, 0 constat (code de tests et d'outillage).
+- **Revue** : passage 1 CHANGES REQUESTED (B1, S1 à S4) ; reprise 1 ; passage 2 APPROVED. Suggestions S5 à S8 portées
+  dans les PR.
+- **`/e2e` du cycle** : voies jouées une à une selon le playbook en vigueur : mobile 91/91, angular 115/115, 0 flaky,
+  parité verte. La quarantaine d'E2E-COMPOSE-002 (task-350 archivée, 63 jours) est à retirer.
+- **Reporté après le merge** (« Mode d'exécution » de la task, règle d'or 7) : `lane_cache.py` par voie (dont le rejeu
+  d'un code 2), bascule d'`agents/e2e.md`, de `.claude/commands/e2e.md` et de `CLAUDE.md`, mesure après sur les
+  5 premières tasks à deux voies.
+
+#### Matrice de parité — source task-519, 2026-12-11
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-INBOX-001 | 1 | headless | Filtrer la boîte de réception, basculer liste / conversation, ouvrir la recherche | ✅ | ✅ |
+| E2E-FOLDER-001 | 1 | headless | Naviguer vers les dossiers Archive et Corbeille | ✅ | ✅ |
+| E2E-PATIENT-001 | 1 | headless | Afficher la vue patients | ✅ | ✅ |
+| E2E-PATIENT-002 | 2 | headless | Rattacher à la main un document sans INS à un patient choisi par recherche, puis le détacher | ✅ | ✅ |
+| E2E-PATIENT-003 | 1 | headless | La fiche d'un patient ne montre pas les documents d'un autre patient du même mail | ✅ | ✅ |
+| E2E-PATIENT-004 | 1 | headless | La vue « Mails du patient » reste ouverte et ses pages viennent du serveur | ✅ | — |
+| E2E-CONTACT-001 | 2 | humain | Rechercher dans le carnet et interroger l'annuaire national | 👤 non joué (humain) | 👤 non joué (humain) |
+| E2E-SETTINGS-001 | 1 | headless | Changer le filtre par défaut et le retrouver après rechargement | ✅ | ✅ |
+| E2E-MAIL-001 | 1 | headless | Marquer un message lu puis non lu | ✅ | ✅ |
+| E2E-MAIL-002 | 1 | headless | Tout sélectionner et marquer lu en masse | ✅ | ✅ |
+| E2E-DETAIL-001 | 3 | headless | Répondre et transférer depuis la lecture d'un message | ✅ | ✅ |
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-COMPOSE-002 | 1 | headless | Faire corriger l'orthographe de son texte, appliquer la correction, puis envoyer | ✅ | ✅ |
+| E2E-COMPOSE-003 | 1 | headless | Un envoi refusé par la messagerie laisse le brouillon intact et peut être renvoyé | ✅ | ✅ |
+| E2E-COMPOSE-004 | 1 | headless | Écrire à l'adresse choisie d'un contact à plusieurs adresses, ou à son adresse par défaut | ✅ | ✅ |
+| E2E-COMPOSE-005 | 1 | headless | Une remise incertaine n'est jamais présentée comme un échec à renvoyer | ✅ | ✅ |
+| E2E-MAIL-003 | 1 | headless | Signaler puis ne plus signaler un message | ✅ | ✅ |
+| E2E-MAIL-004 | 1 | headless | Déplacer un message vers Archive puis le ramener | ✅ | ✅ |
+| E2E-MAIL-005 | 1 | headless | Un message supprimé depuis un autre logiciel quitte la liste et ne s'ouvre jamais vide | ✅ | ✅ |
+| E2E-MAIL-006 | 2 | headless | Glisser sur la Corbeille un message d'un fil supprime ce message, et lui seul | ✅ | — |
+| E2E-DRAFT-001 | 1 | headless | Créer un brouillon, le reprendre, le supprimer | ✅ | ✅ |
+| E2E-DRAFT-002 | 1 | headless | Envoyer un message à pièce jointe après l'enregistrement automatique du brouillon | ✅ | ✅ |
+| E2E-DRAFT-003 | 1 | headless | Quitter une rédaction récente ne perd rien | ✅ | ✅ |
+| E2E-DRAFT-004 | 1 | headless | Une rédaction sans texte dans le corps ne laisse ni brouillon ni question | ✅ | ✅ |
+| E2E-BIO-001 | 3 | headless | Acquitter un compte rendu de biologie, à son nom | ✅ | ✅ |
+| E2E-BIO-002 | 1 | headless | La puce « Bio à acquitter » montre tous les résultats en attente, sur toutes les pages | ✅ | ✅ |
+| E2E-BIO-003 | 2 | headless | Lire un résultat HPRIM puis l'acquitter | ✅ | ✅ |
+| E2E-BIO-004 | 1 | headless | Un compte rendu acquitté puis déplacé depuis un autre client garde son acquittement | ✅ | ✅ |
+| E2E-BIO-007 | 2 | headless | Un compte rendu arrivé avant la date de début du suivi ne réclame rien, et s'acquitte quand même | ✅ | ✅ |
+| E2E-DASH-001 | 1 | headless | Afficher les widgets du tableau de bord | ✅ | ✅ |
+| E2E-DASH-002 | 2 | headless | Le tableau de bord dit ce qui traîne, signale le retard que personne n'a pris, et ouvre la liste filtrée | ✅ | ✅ |
+| E2E-DETAIL-002 | 1 | headless | Basculer entre texte brut et HTML à la lecture | ✅ | ✅ |
+| E2E-DETAIL-003 | 1 | headless | Répondre à tous depuis la lecture d'un message | ✅ | ✅ |
+| E2E-DETAIL-004 | 2 | headless | Lire un message avec le panneau d'actions, le masquer puis le retrouver au message suivant | ✅ | — |
+| E2E-DETAIL-005 | 1 | headless | Passer rapidement d'un mail à l'autre n'affiche jamais le contenu du précédent | ✅ | ✅ |
+| E2E-DETAIL-006 | 1 | headless | Après une réponse, le message d'origine dit « Vous avez répondu à ce message le… » | ✅ | ✅ |
+| E2E-SETTINGS-002 | 1 | headless | Changer la vue par défaut et la retrouver après rechargement | ✅ | ✅ |
+| E2E-SETTINGS-003 | 1 | headless | Lire la version du serveur de messagerie dans les Paramètres | ✅ | ✅ |
+| E2E-SETTINGS-004 | 1 | headless | Paramètres indisponibles : rien n'est écrasé | ✅ | — |
+| E2E-SEARCH-001 | 2 | headless | Composer ses critères puis lancer la recherche | ✅ | ✅ (v1) · divergence (task-450) |
+| E2E-SEARCH-002 | 1 | headless | Un mot rare et accentué trouve le message qui le contient | ✅ | ✅ |
+| E2E-SEARCH-003 | 1 | headless | Un numéro de dossier trouve son message, et un seul | ✅ | ✅ |
+| E2E-SEARCH-004 | 1 | headless | Un nom de patient tapé sans accent ni majuscule trouve ses messages, puis les messages partiels | ✅ | ⛔ non joué · divergence (task-450) |
+| E2E-SEARCH-005 | 1 | headless | Un mot absent de la boîte affiche « Aucun résultat » | ✅ | ⛔ non joué · divergence (task-450) |
+| E2E-SEARCH-006 | 1 | headless | Plus de résultats qu'une page — « Voir plus » affiche la suite, jusqu'au dernier | ✅ | ⛔ non joué · divergence (task-450) |
+| E2E-SEARCH-007 | 1 | headless | Une recherche en échec affiche un message, et l'ancienne liste n'est plus affichée | ✅ | ⛔ non joué · divergence (task-450) |
+| E2E-SEARCH-009 | 1 | headless | Fermer la recherche rend le dossier à la même position ; retirer une étiquette relance sans elle | ✅ | ⛔ non joué · divergence (task-450) |
+| E2E-SEARCH-010 | 1 | headless | Reconnaître un résultat et ouvrir le dossier du patient | ✅ | ⛔ non joué · divergence (task-451) |
+| E2E-SEARCH-012 | 1 | headless | Traiter tous les résultats d'une recherche | ✅ | ⛔ non joué · divergence (task-451) |
+| E2E-SEARCH-015 | 2 | headless | Le détail surligne ce qui a été cherché | ✅ | — |
+| E2E-SEARCH-008 | 1 | headless | Restreindre la recherche à un patient et à ses biologies anormales | ✅ | ⛔ non joué · divergence (task-451) |
+| E2E-ATTACH-001 | 1 | headless | Voir les pièces jointes d'un message | ✅ | ✅ |
+| E2E-CONTACT-002 | 2 | headless | Créer un contact à deux adresses, le modifier sans les perdre, puis le supprimer | ✅ | ✅ |
+| E2E-SIGNATURE-001 | 1 | headless | Créer puis supprimer une signature | ✅ | ✅ |
+| E2E-CONTACT-003 | 1 | headless | Créer puis supprimer un groupe de contacts | ✅ | ✅ |
+| E2E-CONTACT-004 | 1 | headless | Consulter un contact depuis le carnet et lui écrire | ✅ | ✅ |
+| E2E-CONTACT-005 | 1 | headless | Une fiche modifiée ne se perd pas sans confirmation, une adresse mal formée est refusée | ✅ | ✅ |
+| E2E-FOLDER-002 | 1 | headless | Créer puis supprimer un dossier | ✅ | ✅ |
+| E2E-FOLDER-003 | 1 | headless | Ouvrir un dossier supprimé depuis un autre logiciel | ✅ | ✅ |
+| E2E-FOLDER-004 | 1 | headless | Actualiser la liste des dossiers après un changement fait dans un autre logiciel | ✅ | ✅ |
+| E2E-AUTH-001 | 1 | humain | Rester connecté quand le jeton d'accès expire | 👤 non joué (humain) | 👤 non joué (humain) |
+| E2E-AUTH-002 | 1 | humain | Se déconnecter | 👤 non joué (humain) | 👤 non joué (humain) |
+| E2E-LIVE-001 | 1 | headless | Recevoir un nouveau message en temps réel, sans recharger | ✅ | ✅ |
+| E2E-AI-001 | 1 | headless | Interroger l'assistant sur des messages sélectionnés et poser des questions de suite | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-WEDA-002 | 2 | headless | Voir le dossier Weda du patient d'un document reçu, l'ouvrir, puis importer des documents dans un dossier | ✅ | — |
+| E2E-WEDA-003 | 2 | headless | Envoyer un document du dossier patient Weda par la nouvelle messagerie | ✅ | — |
+| E2E-RECEIPT-001 | 1 | headless | Demander un accusé de lecture à l'envoi | ✅ | ✅ |
+| E2E-RECEIPT-002 | 1 | headless | Envoyer l'accusé de lecture d'un message reçu, une seule fois | ✅ | ✅ |
+| E2E-RECEIPT-003 | 1 | headless | Refuser l'accusé de lecture d'un message reçu | ✅ | ✅ |
+| E2E-SECURITY-001 | 1 | headless | Un contenu reçu piégé ne s'exécute pas | ✅ | ✅ |
+| E2E-MAILBOX-001 | 1 | headless | Changer de messagerie depuis l'écran mail | ✅ | ✅ |
+| E2E-MAILBOX-002 | 1 | headless | api-mail indisponible à l'entrée — écran de panne puis réessai | ✅ | ✅ |
+| E2E-MAILBOX-003 | 2 | headless | Rattacher ses boîtes depuis « Mes boîtes » en un geste — titulaire et membre | ✅ | ✅ |
+| E2E-MAILBOX-006 | 1 | headless | Après le rattachement, l'identité d'expéditeur et la signature sont déjà là | ✅ | ✅ |
+| E2E-MAILBOX-004 | 1 | headless | Ajouter une BAL déléguée par saisie — et refus de sa propre adresse | ✅ | ✅ |
+| E2E-MAILBOX-005 | 1 | headless | Le délégataire refusé par l'opérateur perd l'accès, en ligne puis hors ligne ; le titulaire garde le sien | ✅ | ✅ |
+| E2E-AUDIT-001 | 1 | headless | Le titulaire lit au journal le message supprimé par son délégataire, au nom du délégataire | ✅ | — |
+| E2E-AUDIT-002 | 1 | headless | Le journal d'audit montre chaque action sur un mail | ✅ | — |
+| E2E-SHARED-001 | 1 | headless | Une boîte partagée, une base — le patient rattaché par le titulaire est vu du délégataire, la signature reste à chacun | ✅ | ✅ |
+| E2E-SHARED-002 | 1 | headless | Le délégataire écrit pour le compte du titulaire — le destinataire voit qui a écrit, sa réponse revient à la boîte | ✅ | ✅ |
+| E2E-SHARED-004 | 1 | headless | Dans la conversation, un message écrit par un délégataire pour le compte de son expéditeur le dit | ✅ | ✅ |
+| E2E-SHARED-005 | 1 | headless | Dans la fiche patient, l'aperçu d'un message écrit par un délégataire le dit sous « De » | ✅ | — |
+| E2E-SESSION-001 | 1 | headless | Naviguer dans Weda ne multiplie pas les sessions de messagerie | ✅ | — |
+| E2E-SESSION-002 | 2 | headless | Quitter weda2 autonome ne ferme pas la session partagée | ✅ | — |
+| E2E-SESSION-003 | 2 | headless | La session fermée par Weda fait quitter weda2 | ✅ | — |
+| E2E-SESSION-004 | 1 | headless | Sur un appareil partagé, la personne suivante n'arrive jamais dans la boîte de la précédente | ✅ | ✅ |
+| E2E-AI-002 | 1 | headless | Un délégataire interroge l'assistant dans la boîte qu'il a ouverte | ✅ | ✅ |
+| E2E-MAILBOX-007 | 1 | headless | Après un changement de boîte, l'onglet Patients ne montre plus rien de la précédente | ✅ | ✅ |
+| E2E-ERROR-001 | 1 | headless | Une erreur affiche un code et une référence à transmettre au support | ✅ | ✅ |
+| E2E-TAG-001 | 1 | headless | Choisir un tag de la boîte dans la liste, créer un tag de plusieurs mots | ✅ | ✅ |
+| E2E-TAG-002 | 2 | headless | Les tags système classent la Boîte de réception : Biologie, Patient, Pour info | ✅ | ✅ |
+| E2E-TAG-003 | 1 | headless | Combiner deux tags et retrouver le filtre « Non lus » | ✅ | ✅ |
+| E2E-TAG-004 | 1 | headless | Une combinaison de tags où rien n'est à traiter s'ouvre sur « Tous », le réglage reste « À traiter » | ✅ | ✅ |
+| E2E-TRIAGE-001 | 2 | headless | Traiter un message le retire de « À traiter », le compteur baisse, « Annuler » le remet | ✅ | ✅ |
+| E2E-TRIAGE-002 | 1 | headless | Traiter les messages affichés laisse le compte rendu de biologie à acquitter | ✅ | ✅ |
+| E2E-TRIAGE-006 | 1 | headless | Dans la vue « Biologie », « Traiter les résultats sans anomalie » laisse le résultat anormal à traiter | ✅ | ✅ |
+| E2E-TRIAGE-007 | 1 | headless | Répondre à un message le fait sortir de « À traiter », libellé « — répondu » | ✅ | ✅ |
+| E2E-TRIAGE-008 | 1 | headless | « Traité » sur un message d'un fil traite aussi ses précédents, jamais le plus récent ; « Annuler » les remet | ✅ | ✅ |
+| E2E-SHARED-003 | 1 | headless | Le délégataire traite un message, le titulaire le voit traité « par » le délégataire | ✅ | ✅ |
+| E2E-ASSIGN-001 | 3 | headless | Le titulaire attribue un message à la secrétaire délégataire, qui le trouve dans « Pour moi » | ✅ | ✅ |
+| E2E-ASSIGN-002 | 1 | headless | Traiter un message attribué le retire de « Pour moi », et le détail dit « traité par » | ✅ | ✅ |
+| E2E-ASSIGN-003 | 1 | headless | La puce « Pour moi » porte son compteur, n'apparaît pas à zéro et reste affichée quand on traite le dernier | ✅ | ✅ |
+| E2E-CONV-001 | 1 | headless | Lire un fil en vue chat et y répondre en une ligne, à tous les participants | ✅ | ✅ |
+| E2E-CONV-002 | 1 | headless | Joindre un fichier depuis la vue chat | ✅ | ✅ |
+| E2E-CONV-003 | 1 | headless | La vue chat s'ouvre d'elle-même sur un fil engagé, et n'existe qu'en mode Conversation | ✅ | ✅ |
+| E2E-CONV-004 | 1 | headless | En mode Conversation, la ligne d'un fil ne se déplie plus et dit qu'un message y est non lu | ✅ | ✅ |
+| E2E-RING-001 | 1 | headless | L'anneau d'un courrier se remplit de « reçu » à « lu » puis se ferme à « traité » | ✅ | ✅ |
+| E2E-RING-002 | 1 | headless | L'anneau d'un compte rendu de biologie à acquitter suit ses acquittements, jusqu'à « résolu » | ✅ | ✅ |
+| E2E-RING-003 | 2 | headless | En boîte partagée, « Non affecté » puis les initiales de la personne attribuée dans l'anneau | ✅ | ✅ |
+| E2E-RING-004 | 1 | headless | Une boucle ouverte porte son ancienneté « J+N », en fond plein et « en retard » au dernier seuil de la boîte | ✅ | ✅ |
+| E2E-RING-005 | 2 | headless | La ligne dit le nombre de messages de la conversation, et l'anneau porte l'icône d'une réponse envoyée | ✅ | ✅ |
+| E2E-RING-006 | 1 | headless | « Traité » ferme l'anneau de la ligne, même fait sur la copie d'Envoyés ou depuis « Vue email » | ✅ | ✅ |
+| E2E-SETTINGS-005 | 1 | headless | Choisir « Icône classique » pour la liste, le retrouver après rechargement, revenir à l'anneau | ✅ | ✅ |
+| E2E-SETTINGS-006 | 1 | headless | La légende des anneaux cite les seuils de la boîte ; masquer l'ancienneté est retenu pour la personne | ✅ | ✅ |
+| E2E-SETTINGS-007 | 1 | headless | Choisir la page d'arrivée, la retrouver à l'entrée suivante, revenir au tableau de bord | ✅ | ✅ |
+| E2E-WEDA-004 | 1 | headless | Dans Weda, la messagerie s'ouvre sur la page d'arrivée choisie par le praticien | ✅ | — |
+
+**Divergences temporaires ouvertes** (9) :
+
+- E2E-SEARCH-001 [mobile] — le mobile adopte le formulaire à un seul niveau avec la refonte mobile de la recherche — résorbée par task-450
+- E2E-SEARCH-004 [mobile] — le mobile adopte le mode résultats avec la refonte mobile de la recherche — résorbée par task-450
+- E2E-SEARCH-005 [mobile] — le mobile adopte le mode résultats avec la refonte mobile de la recherche — résorbée par task-450
+- E2E-SEARCH-006 [mobile] — le mobile adopte le mode résultats avec la refonte mobile de la recherche — résorbée par task-450
+- E2E-SEARCH-007 [mobile] — le mobile adopte le mode résultats avec la refonte mobile de la recherche — résorbée par task-450
+- E2E-SEARCH-009 [mobile] — le mobile adopte le mode résultats avec la refonte mobile de la recherche — résorbée par task-450
+- E2E-SEARCH-010 [mobile] — la lecture enrichie arrive sur le mobile avec la refonte mobile — résorbée par task-451
+- E2E-SEARCH-012 [mobile] — la sélection de tous les résultats arrive sur le mobile avec la refonte mobile — résorbée par task-451
+- E2E-SEARCH-008 [mobile] — les critères médicaux arrivent sur le mobile avec la refonte mobile — résorbée par task-451
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+- **Quarantaines** : E2E-COMPOSE-002 (angular, task-350 archivée) — verte, à retirer.
+- **Divergences ouvertes** (9, mobile) : E2E-SEARCH-001, 004, 005, 006, 007, 009 (task-450) ; E2E-SEARCH-008, 010, 012
+  (task-451). Ni task-450 ni task-451 n'existent au plan de contrôle : à rédiger par `/po`.
+- **Flaky** : aucun.
+
+---
+
 ## Annexe A — Cartographie des briques applicatives
 
 | Brique | Emplacement | Rôle |
@@ -168,19 +350,21 @@
 | Porte `gate` | `Api/Mail/tests/mss.mail.e2e/Parity/E2eGate.cs`, `ParityCheck.cs`, `Program.cs` | Verdict unique de `/e2e` et corps du `## E2E log` |
 | Étape `/e2e` | `agents/e2e.md`, `.claude/commands/e2e.md`, `conventions/e2e.md` | Filet bloquant de la chaîne, registres flaky / quarantaines / trous du filet |
 | Orchestrateur | `Client/Mobile/e2e/headless/run.mjs` | Run headless de bout en bout, démontage |
+| Voies e2e | `Api/Mail/tests/mss.mail.testing.shared/E2eSeedPlan.cs` (`E2eLane`), `tests/mss.mail.e2e/E2eSeed.cs` (`E2eLaneSeed`) | Un jeu d'identités, un seed et un manifeste par voie ; `E2E_LANE` exigée par l'outillage des suites |
+| Montage partagé | `Client/Mobile/e2e/headless/run.mjs --with-angular`, `Client/Angular/front/e2e/mss-e2e/run.mjs --backend-session` | Deux suites en même temps sur un montage, deux verdicts, démontage commun |
 | Suite mobile | `Client/Mobile/e2e/specs/functional.spec.ts`, `e2e/support/*` | Parcours taggés `@E2E-…` + annotation `version` |
 | Suite web (weda2) | `Client/Angular/front/e2e/mss-e2e/` (`specs/functional.e2e.ts`, `support/{session,weda,fixtures}.ts`, `run.mjs`) | Mêmes parcours ; auth simulée dans Playwright ; backend via l'orchestrateur mobile |
 
 ---
 
-## Annexe B — Inventaire fonctionnel (2026-09-29)
+## Annexe B — Inventaire fonctionnel (2026-12-11)
 
-- Scénarios au catalogue : 25, dont 22 headless et 3 humains.
-- Suite mobile headless : 22 tests joués, 22 verts.
-- Suite web headless (weda2) : 22 tests joués, 22 verts.
-- Matrice de parité : 22 scénarios verts sur les deux colonnes (dont 1 flaky web, E2E-FOLDER-001).
-- Tests unitaires de l'outillage e2e (api-mail) : 53 à task-346, puis porte, divergences et quarantaine en plus (task-347, dont 17 tests de porte).
-- Flaky au registre : 1 (E2E-FOLDER-001, web, 1 occurrence). Quarantaines : 0. Divergences ouvertes : 0.
+- Scénarios au catalogue : 117, dont 114 headless et 3 humains.
+- Suite mobile headless : 91 tests joués, 91 verts ; 15 scénarios sans objet sur le mobile, 8 en divergence.
+- Suite web headless (weda2) : 115 tests joués, 115 verts (dont 1 en quarantaine, vert).
+- Matrice de parité : verte.
+- Voies e2e : 2 jeux d'identités disjoints (mobile, angular) ; mode concurrent `e2e:headless:all`.
+- Quarantaines : 1 (E2E-COMPOSE-002, à retirer). Divergences ouvertes : 9 (mobile, recherche).
 
 ---
 
@@ -191,3 +375,4 @@
 | task-345 | archived (mergée) | Backend e2e, outillage, catalogue, filet mobile headless | RG-E018-01, 02, 03 (mobile), 04 |
 | task-346 | archived (mergée ; Angular à pousser sur TFS) | Filet web weda2 sur le même backend et le même catalogue | RG-E018-03 (web) |
 | task-347 | archived (mergée) | Étape `/e2e` bloquante, porte `gate`, clause de DOD, règle d'or | RG-E018-03 (contrôle continu), 05 |
+| task-519 | done (PR ouvertes, en attente du merge) | Deux voies e2e sur un seul montage, jouées en même temps ; une identité par voie | — |
