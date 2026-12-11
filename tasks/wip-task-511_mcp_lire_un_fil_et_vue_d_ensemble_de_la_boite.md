@@ -218,5 +218,5 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture seule »
 |---|---|---|---|---|---|---|
 | /start | ok | 54 s | — | — | — | — |
 | /develop | ok | 6 min 17 s | 3 (26 s) | 7 (8 min 42 s) | — | api-mcp 3B/7T |
-| /review-code | changes | 3 min 09 s | — | — | — | reprise 1 |
-| **Total cycle** | | **10 min 20 s** | **3 (26 s)** | **7 (8 min 42 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 53 s | — | — | — | — |
+| **Total cycle** | | **9 min 05 s** | **3 (26 s)** | **7 (8 min 42 s)** | **0 (0.0 s)** | |
