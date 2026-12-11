@@ -94,4 +94,66 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écri
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 33 s | — | — | — | — |
-| **Total cycle** | | **33 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 22 min 21 s | 2 (30 s) | 4 (5 min 37 s) | — | api-mcp 2B/4T |
+| **Total cycle** | | **22 min 55 s** | **2 (30 s)** | **4 (5 min 37 s)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- Repos touched : api-mcp (seul dépôt de la task). Aucun contrat d'api-mail ni de dtos-mss changé : les routes existent déjà.
+- DTOs published : no DTO change — Interop published : no interop change
+- Serena : non utilisé (api-mcp hors périmètre Serena) ; routes et contrats d'api-mail lus par `git grep`
+  (`MailController` bulk read/unread/flagged/unflagged → `Result<int>` ; `MailHandlingController` bulk handled →
+  `MailHandlingBulkResultDto`, `thread` par défaut faux ; to-handle unitaire → 404 / 409).
+- Commits :
+  - api-mcp : c8065d5 feat(mcp): mark_messages — marquer lu, important, à traiter, et défaire (task-517)
+  - plan de contrôle : `Tools/contracts/contract_impact.py` (RECORD_TO_DTO : `ApiMailHandlingBulkResult`,
+    `ApiHandledMessage` ; routes `BulkStatus` ×5 et `MessageStatus` to-handle dans `DRAFT_ROUTES_IF_PRESENT`, à remonter
+    dans `BUILT_ROUTES` au merge) et `test_mcp_impact.py` (DTO `MailHandlingBulkResultDto.cs` au banc, test de surface 517).
+- Conception :
+  - `mark_messages(mailbox, folder, uids[], state)` : `MarkState.All` est la table état → route (read, unread, flagged,
+    unflagged, handled groupés ; to-handle un appel par uid, faute de route groupée). État inconnu et lot hors 1-50 refusés
+    avant tout appel (`invalid_argument` qui liste les états, `too_many_messages`).
+  - Les en-têtes sont lus d'abord : un uid absent du dossier est `failed: not_found` sans être envoyé, et l'état d'avant
+    (IsRead / IsFlagged) décide de ce que `undo` défait. `undo` = `mark_messages`, même boîte, même dossier, état opposé,
+    **sur les seuls messages dont l'état a changé** (un message déjà lu reste lu après « annuler »). Pour « traité »,
+    les messages réellement traités sont ceux qu'api-mail rend dans `Handled`.
+  - « Traité » : `?thread=false` explicite (les seuls messages désignés, jamais leur fil). Les exclus pour biologie à
+    acquitter → `failed: pending_biology`. « À traiter » : 404 → `not_found`, 409 (sans Message-ID) → `cannot_track` ;
+    tout autre échec arrête l'outil (état idempotent, l'appel se rejoue).
+  - Annotations : non ReadOnly, non Destructive, Idempotent, OpenWorld faux → garde centrale `write_not_granted` en lecture.
+  - Fichiers propres (C7) : `Tools/MarkTools.cs`, `Tools/Views/MarkViews.cs`, `Integration/MarkToolsTests.cs`,
+    `Infrastructure/Stubs.Mark.cs`, `Unit/MarkUnitTests.cs`. Partagés, en bout de fichier pour limiter les conflits avec
+    task-515 (PR #12 en conflit) : deux méthodes + deux gabarits dans `ApiMailRoutes.cs`, deux records à la fin
+    d'`ApiMailContracts.cs` (`ApiHandledMessage` a la forme de `MailKeyDto`, comme l'`ApiMailKey` de task-515 :
+    à fusionner quand les deux seront sur develop).
+- Contrat (Step 4c) : `contract_impact.py check` → api-mcp aucun impact ; client-mobile aucun impact (avertissement :
+  14 champs lus absents d'origin/develop, lecture tolérante) ; client-angular aucun impact (avertissement : 13 champs).
+- Preuves rouges (règle 1b), par mutation de `MarkTools.cs`, chacune vue rouge sur l'assertion prévue puis restaurée :
+  - M1 `important` → `unflagged` : `MarkMessages_SendsTheExpectedApiMailRoute…(important)` et `…ReplayingUndo…(notImportant)`
+  - M2 sans `?thread=false` : `MarkMessages_Handled_MarksTheDesignatedMessagesOnly_NotTheirThread`
+  - M3 `undo` avec le même état : `…ReplayingUndo…` (6 états) et `…SendsTheExpectedApiMailRoute…`
+  - M4 404/409 non attrapés : `MarkMessages_ToHandle_WhenApiMailRefusesSomeMessages_NamesEachFailure_WithItsReason`
+  - M5 exclus biologie comptés faits : `MarkMessages_Handled_WhenSomeMessagesAreExcludedOrMissing…`
+  - M6 uids absents envoyés : `…ExcludedOrMissing…`, `MarkMessages_WhenNoMessageIsInTheFolder_WritesNothing_AndNamesEachOne`
+  - M7 `undo` sur tous les messages : `…AlreadyInThatState_IsDone_ButUndoesOnlyThoseThatChanged`, `…WhenNothingChanged_OffersNoUndo`
+  - M8 `undo` de « traité » sur tous : `…ExcludedOrMissing…`
+  - M9 `ReadOnly = true` : `…OnAReadOnlyMailbox_AnswersWriteNotGranted…`, `…IsAnnotatedWriteIdempotentNotDestructive…`
+  - M10 état inconnu accepté : `…WithAnUnknownStateOrOutsideOneToFifty…(archived, "")`
+- Local build / test : ✓ api-mcp — build 0 erreur, 713/713. Un premier passage complet a rendu 1 rouge hors diff :
+  `MessageTextTests.Of_AnInputCutRightAfterATagOpening_LeavesNoBracket` (budget de temps d'analyse HTML sous charge),
+  vert 3/3 seul puis 713/713 au passage suivant : flaky pré-existant, non touché par la task.
+- Piège de test : la connexion e-CPS est bridée par RPPS. Un même RPPS pour toutes les lignes d'une théorie fait échouer
+  la connexion (`login.Code` nul). `MarkToolsTests` tire un RPPS par cas (`Interlocked.Increment`).
+- Passe qualité (/simplify) : relue à la main sur le diff (réutilisation de `MessageBatch`, `WriteFailure`, `UndoAction`,
+  `ToolRunner`, `GetHeadersAsync`, `PutAsync`) — no simplification applied. Contrôles mécaniques §Q 2b : 0 occurrence.
+- DOD self-check : 6/6 vérifiables par commande
+  - build et tests verts : ✓
+  - intégration par état, `done` et `undo` lus, vus rouges : `MarkMessages_SendsTheExpectedApiMailRoute_WithTheUids_AndSaysDoneAndUndo` (6 états)
+  - `undo` rejoué → appel inverse attendu : `MarkMessages_ReplayingUndo_SendsTheOppositeRoute_WithTheSameUids` (6 états)
+  - état inconnu, 51 uids, niveau `read` : `…WithAnUnknownStateOrOutsideOneToFifty…`, `…OnAReadOnlyMailbox_AnswersWriteNotGranted…`
+  - échec partiel → `failed` avec raisons : `…ToHandle_WhenApiMailRefusesSomeMessages…`, `…Handled_WhenSomeMessagesAreExcludedOrMissing…`
+  - unitaires table état → route et état opposé : `MarkUnitTests`
+  - README : `mark_messages` livré, avec la mise en garde sur « lu »
+- Hors DOD, au test manuel (HAG) : affichage dans l'application, journal de la boîte au nom du médecin (tracé par api-mail).
+- Green marked : api-mcp c8065d5 (`Tools/green/green.py`)
+- Next step : /review task-517 --code

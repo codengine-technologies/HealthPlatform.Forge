@@ -29,7 +29,9 @@ DTO_FILES = ['MailboxDto.cs', 'FolderDto.cs', 'MailDto.cs', 'MailAddressDto.cs',
              # task-513 — le brouillon écrit et lu, et la signature par défaut ; task-514 — la réponse à l'écriture.
              'SaveDraftDto.cs', 'DraftDto.cs', 'MailSignatureDto.cs', 'DraftResultDto.cs',
              # task-515 — l'action groupée de delete_messages et restore_messages.
-             'BulkMailActionRequestDto.cs', 'BulkMailActionResultDto.cs', 'BulkMailActionType.cs', 'MailKeyDto.cs']
+             'BulkMailActionRequestDto.cs', 'BulkMailActionResultDto.cs', 'BulkMailActionType.cs', 'MailKeyDto.cs',
+             # task-517 — le résultat de « traité » en groupe, lu par mark_messages.
+             'MailHandlingBulkResultDto.cs']
 CONTROLLERS = 'src/Api/Controllers/V1'
 CONTROLLER_FILES = ['AccountController.cs', 'MailController.cs', 'SearchController.cs', 'AssistantController.cs',
                     'DirectoryController.cs', 'ContactController.cs', 'DashboardController.cs', 'MailHandlingController.cs',
@@ -232,6 +234,20 @@ class SurfaceTests(unittest.TestCase):
         self.assertTrue({'uid', 'reason'} <= surface.fields['BulkMailActionFailureDto'])
         self.assertIn('BulkMailActionType', surface.enums)
         self.assertIn(('POST', 'api/v1/mail/bulk-actions'), surface.routes)
+
+    def test_the_surface_carries_the_mark_routes_and_the_handled_result(self):
+        # task-517 — mark_messages : les versions groupées des états, « remettre à traiter » un message à la fois, et le
+        # résultat de « traité » en groupe (messages traités, messages exclus pour une biologie à acquitter).
+        routes_source = (WORKSPACE / mcp_impact.MCP_API_MAIL / 'ApiMailRoutes.cs').read_text(encoding='utf-8')
+        if 'BulkStatus' not in routes_source:
+            self.skipTest('api-mcp extrait sans task-517 (autre couloir, avant le merge)')
+        surface = mcp_impact.derive_surface(WORKSPACE)
+
+        for status in ('read', 'unread', 'flagged', 'unflagged', 'handled'):
+            self.assertIn(('PUT', f'api/v1/mail/folders/{{}}/emails/bulk/status/{status}'), surface.routes)
+        self.assertIn(('PUT', 'api/v1/mail/folders/{}/emails/{}/status/to-handle'), surface.routes)
+        self.assertTrue({'handled', 'excludedbiology'} <= surface.fields['MailHandlingBulkResultDto'])
+        self.assertTrue({'folderpath', 'uid'} <= surface.fields['MailKeyDto'])
 
 
 class CheckTests(unittest.TestCase):

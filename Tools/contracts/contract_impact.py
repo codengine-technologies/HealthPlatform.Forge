@@ -112,6 +112,9 @@ RECORD_TO_DTO = {
     'ApiMailKey': 'MailKeyDto',
     'ApiBulkMailActionResult': 'BulkMailActionResultDto',
     'ApiBulkMailActionFailure': 'BulkMailActionFailureDto',
+    # task-517 — mark_messages : le résultat de « traité » en groupe, et ses messages (dossier, uid).
+    'ApiMailHandlingBulkResult': 'MailHandlingBulkResultDto',
+    'ApiHandledMessage': 'MailKeyDto',
 }
 
 # Énumérations qu'api-mcp décode par leur rang (api-mail les sérialise en nombres).
@@ -147,6 +150,11 @@ DRAFT_ROUTES_IF_PRESENT = {
     'Draft': (('GET', 'api/v1/mail/drafts/{}'), ('PUT', 'api/v1/mail/drafts/{}'), ('DELETE', 'api/v1/mail/drafts/{}')),
     'DraftSend': (('POST', 'api/v1/mail/drafts/{}/send'),),
     'DefaultSignature': (('GET', 'api/v1/signature/default'),),
+    # task-517 — mark_messages : les versions groupées (lu, non lu, important, non important, traité) et « remettre à
+    # traiter », un message à la fois. Elles remontent dans BUILT_ROUTES au merge de task-517.
+    'BulkStatus': tuple(('PUT', f'api/v1/mail/folders/{{}}/emails/bulk/status/{status}')
+                        for status in ('read', 'unread', 'flagged', 'unflagged', 'handled')),
+    'MessageStatus': (('PUT', 'api/v1/mail/folders/{}/emails/{}/status/to-handle'),),
 }
 
 # task-512 — les routes de lecture qu'ApiMailRoutes déclare en constante : la disparition de l'une est un impact.
