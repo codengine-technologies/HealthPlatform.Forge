@@ -211,6 +211,27 @@ boîte du bac à sable, aucune donnée réelle).
 - Green marked : api-mcp 0d97e74 (commit `fix(mcp): … (task-510, reprise 1)`, poussé).
 - Next step : /review task-510 --code (passage 2)
 
+### Reprise 2 après /review (passage 2, revue anticipée)
+
+- **B4 (récidive partielle de B3)** : la preuve rouge de `ListMessages_AllWithAPeriod_SendsOnlyTheDates` est maintenant
+  consignée. Mutation M9 : `ForList` rend `null` pour `all`, donc la période passe par le listage du dossier. Ce test
+  est rouge, les 19 autres restent verts. Fichier restauré. Le code n'a pas changé.
+- **S7 (synchronisation avec develop)** : `origin/develop` (task-511) a été fusionné dans la branche (règle 4).
+  - Trois conflits, chacun résolu en gardant les deux côtés : `ApiMailClient.cs`, `ApiMailContracts.cs` (l'ancien
+    `ApiSearchRequest` de develop est remplacé par celui de task-510) et `ApiMailRoutes.cs`.
+  - `MailTools.cs` a fusionné seul : `search_messages` passe par `GetHeadersByFolderAsync` (task-511).
+  - `HeadersInOrderAsync` reste, parce qu'il lit un seul dossier et ne fait pas doublon.
+- **Échec conforme pour les outils de task-511** : nouvelle théorie
+  `StructuredContent_OfAFailure_ConformsToTheOutputSchema_OfEveryToolThatPublishesOne`, pour `get_thread` et
+  `get_mailbox_overview` (refus d'accès au niveau `none`). Mutation M10 : sans l'enregistrement de
+  `ToolOutputSchemas`, les deux cas et le test B1 sont rouges. Fichier restauré.
+- Contrôle mécanique §Q 2b : 0 constat.
+- Local build / test : ✓ api-mcp, 506 tests, 0 échec. Les tests de `contract_impact` passent (38, le test de
+  task-511 compris).
+- Contrat : `api-mcp`, `client-mobile` et `client-angular` sans impact.
+- Green marked : api-mcp d0c5a46 (merge poussé).
+- Next step : /review task-510 --code (passage 3)
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -312,6 +333,6 @@ boîte du bac à sable, aucune donnée réelle).
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 33 s | — | — | — | — |
-| /develop | ok | 9 min 22 s | 3 (21 s) | 11 (8 min 54 s) | — | api-mcp 3B/11T, reprise 1 |
+| /develop | ok | 7 min 25 s | 4 (36 s) | 12 (10 min 25 s) | — | api-mcp 4B/12T, reprise 2 |
 | /review-code | changes | 2 min 49 s | — | — | — | reprise 2 |
-| **Total cycle** | | **12 min 45 s** | **3 (21 s)** | **11 (8 min 54 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **10 min 47 s** | **4 (36 s)** | **12 (10 min 25 s)** | **0 (0.0 s)** | |
