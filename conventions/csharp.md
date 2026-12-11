@@ -3472,6 +3472,24 @@ lui, convertit à l'écriture ; le SQL brut ne le fait pas.
 
 ---
 
+### relire-reecrire-stub-non-defaut — Un outil qui relit puis réécrit un objet se teste sur un stub dont chaque champ porte une valeur non par défaut
+
+- **Piège** : task-513 (/review --code, passages 1 et 2). `update_draft` et `send_draft` relisent un brouillon d'api-mail
+  puis le renvoient entier (PUT, ou corps de l'envoi qui remplace le brouillon enregistré). Le stub `DraftDto` mettait
+  `name = null` et tous les drapeaux à `false`, sans annule-et-remplace. Les tests restaient verts alors que l'outil
+  effaçait le nom affiché des destinataires (B1). Après le correctif S1, ils seraient aussi restés verts si l'envoi
+  avait perdu l'accusé de lecture ou l'annule-et-remplace (B4). Un champ perdu en route reprend sa valeur par défaut,
+  et un stub qui ne porte que des valeurs par défaut ne peut pas voir la perte.
+- **Consigne** : dès qu'un code lit un objet d'un fournisseur et en réécrit tout ou partie, le stub donne à **chaque**
+  champ que le code doit préserver une valeur distincte de son défaut (nom non nul, booléen à `true`, entier non nul,
+  pièce jointe avec contenu). Le test affirme chacun dans la requête reçue par le fournisseur simulé, et se voit rouge
+  par mutation sur au moins un champ. C'est le pendant « API » de `dedoublonnage-reporte-tout`.
+- **Preuve** : `DraftToolsTests.SendDraft_SendsTheComparedDraft_WithEverythingItCarries` (mutations M11 à M13) et
+  `UpdateDraft_ReplacesOnlyTheGivenFields_AndKeepsTheRestOfTheDraft` (nom affiché), rouges sur le code fautif.
+- **Occurrences** : 2 (task-513 B1, puis B4 dans la même task)
+
+---
+
 ## S6932 — lire un en-tête par `[FromHeader]`, pas par `Request.Headers`
 
 **Occurrences : 1** (task-508, `/sonar` — `AssistantController.GetAccessAsync` testait
