@@ -127,3 +127,18 @@ boîte de test du bac à sable, et une adresse de test comme destinataire (jamai
   `IsFromPatient`). Ne pas inventer un domaine.
 - Signature : `GET api/v1/Signature/default`. Si la route manque à la liste blanche de task-507, l'ajouter : c'est
   le seul ajout toléré dans `ApiMailRoutes.cs`.
+
+## Branches
+
+> Décisions A5 à A8 (analyse § 9) : tenues pour confirmées par le lancement de `/start` par l'humain le 2026-12-11.
+
+- `api-mcp` (pushed) : feat/task-513-mcp-rediger-et-envoyer-un-message — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-513-mcp-rediger-et-envoyer-un-message
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-513 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 44 s | — | — | — | — |
+| **Total cycle** | | **44 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
