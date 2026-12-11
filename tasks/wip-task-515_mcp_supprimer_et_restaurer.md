@@ -94,3 +94,19 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écri
   supprimés » varient selon l'opérateur).
 - Un déplacement IMAP donne de nouveaux `uid` dans le dossier d'arrivée. Lire ce que rend la route de suppression
   groupée avant de construire `undo`.
+
+## Branches
+
+> **Décision A4** : la Corbeille seulement (pas d'effacement définitif, pas de vidage). C'est la décision par défaut, « à
+> confirmer avant `/start` ». Le `/start` de l'humain du 2026-12-11 la confirme.
+
+- `api-mcp` (pushed) : feat/task-515-mcp-supprimer-et-restaurer — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-515-mcp-supprimer-et-restaurer
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-515 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 7.8 s | — | — | — | branche api-mcp |
+| **Total cycle** | | **7.8 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
