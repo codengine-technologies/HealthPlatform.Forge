@@ -1,6 +1,7 @@
 # todo-task-513 — Serveur MCP messagerie : rédiger et envoyer un message
 
 **Repos**: api-mcp
+**Couloir**: forge-1
 **Dependencies**: done-task-507
 **Epic**: E026
 **Single frontend**: true
