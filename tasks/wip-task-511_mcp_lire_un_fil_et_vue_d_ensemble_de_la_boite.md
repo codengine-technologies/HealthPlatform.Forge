@@ -172,6 +172,11 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture seule »
   suite 444/444. Passe qualité : non rejouée (reprise de tests et de doc, aucun code nouveau à simplifier).
 - Green marked : api-mcp (`3237dfa7`). Next step : /review task-511 --code
 
+## E2E log
+
+**E2E : skipped** — aucune voie touchée (repos touchés : api-mcp ; ni api-mail, ni dtos-mss, ni client-mobile, ni
+client-angular). `/e2e` n'a pas de voie api-mcp : le filet de la règle 1b passe par les tests d'intégration d'api-mcp.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -240,4 +245,5 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture seule »
 | /start | ok | 54 s | — | — | — | — |
 | /develop | ok | 6 min 17 s | 3 (26 s) | 7 (8 min 42 s) | — | api-mcp 3B/7T |
 | /review-code | ok | 1 min 53 s | — | — | — | — |
-| **Total cycle** | | **9 min 05 s** | **3 (26 s)** | **7 (8 min 42 s)** | **0 (0.0 s)** | |
+| /e2e | skipped | 5.8 s | — | — | — | aucune voie touchée (api-mcp) |
+| **Total cycle** | | **9 min 10 s** | **3 (26 s)** | **7 (8 min 42 s)** | **0 (0.0 s)** | |
