@@ -25,10 +25,14 @@ DTO_FILES = ['MailboxDto.cs', 'FolderDto.cs', 'MailDto.cs', 'MailAddressDto.cs',
              'MailThreadInfoDto.cs', 'DashboardWorkCountersDto.cs', 'PractitionerSearchQueryDto.cs',
              # task-510 — les filtres de la recherche et la page « À traiter ».
              'SearchFilterDto.cs', 'SearchFilterFieldDto.cs', 'SearchFilterStatusDto.cs', 'SearchFilterDateDto.cs',
-             'SearchFilterContentTypeDto.cs', 'PagedResultDto.cs']
+             'SearchFilterContentTypeDto.cs', 'PagedResultDto.cs',
+             # task-513 — le brouillon écrit et lu, et la signature par défaut.
+             'SaveDraftDto.cs', 'DraftDto.cs', 'MailSignatureDto.cs']
 CONTROLLERS = 'src/Api/Controllers/V1'
 CONTROLLER_FILES = ['AccountController.cs', 'MailController.cs', 'SearchController.cs', 'AssistantController.cs',
-                    'DirectoryController.cs', 'ContactController.cs', 'DashboardController.cs', 'MailHandlingController.cs']
+                    'DirectoryController.cs', 'ContactController.cs', 'DashboardController.cs', 'MailHandlingController.cs',
+                    # task-513 — les brouillons et la signature par défaut.
+                    'DraftController.cs', 'SignatureController.cs']
 PROGRAM = 'src/Api/Program.cs'
 # task-512 — l'en-tête d'issue de la recherche dans l'annuaire, lu par search_directory.
 DIRECTORY_RESULT = 'src/Application/Services/Implementation/AnnuaireSante/DirectorySearchResult.cs'
@@ -243,6 +247,17 @@ class CheckTests(unittest.TestCase):
     def test_removing_a_called_route_is_an_impact(self):
         self.ws.edit(self.ws.api, f'{CONTROLLERS}/SearchController.cs', '[HttpPost("semantic")]', '[HttpPost("semantique")]')
         self.assert_impact('route POST api/v1/search/semantic disparaît')
+
+    def test_removing_the_draft_send_route_is_an_impact(self):
+        # task-513 — send_draft envoie par cette route : la retirer laisserait l'outil répondre « indisponible ».
+        self.ws.edit(self.ws.api, f'{CONTROLLERS}/DraftController.cs', '[HttpPost("{draftId:guid}/send")]',
+                     '[HttpPost("{draftId:guid}/envoyer")]')
+        self.assert_impact('route POST api/v1/mail/drafts/{}/send disparaît')
+
+    def test_removing_a_draft_field_read_by_send_draft_is_an_impact(self):
+        # task-513 — l'écho de send_draft compare les destinataires cachés (Bcc) du brouillon enregistré.
+        self.ws.edit(self.ws.dtos, 'DraftDto.cs', ' Bcc ', ' BlindCopies ')
+        self.assert_impact('DraftDto.bcc')
 
     def test_renaming_the_directory_outcome_header_is_an_impact(self):
         # task-512 — sans l'en-tête, une panne partielle de l'annuaire passerait pour « aucun résultat ».

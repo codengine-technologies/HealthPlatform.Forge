@@ -99,6 +99,11 @@ RECORD_TO_DTO = {
     'ApiPractitionerSearchQuery': 'PractitionerSearchQueryDto',
     'ApiReferenceCode': 'ReferenceCodeDto',
     'ApiContact': 'ContactDto',
+    # task-513 — create_draft, update_draft, get_draft, list_drafts, send_draft : le brouillon écrit et lu, et la
+    # signature par défaut ajoutée au texte.
+    'ApiSaveDraft': 'SaveDraftDto',
+    'ApiDraft': 'DraftDto',
+    'ApiSignature': 'MailSignatureDto',
 }
 
 # Énumérations qu'api-mcp décode par leur rang (api-mail les sérialise en nombres).
@@ -121,6 +126,15 @@ BUILT_ROUTES_IF_PRESENT = {
     'Thread': ('GET', 'api/v1/mail/thread/{}'),
     # task-510 — la page des UID « À traiter », la route de la vue « À traiter » de l'application.
     'ToHandlePage': ('GET', 'api/v1/mail/folders/{}/emails/to-handle/page'),
+}
+
+# task-513 — les routes d'écriture des brouillons, lues si la méthode ou la constante existe (même règle que
+# BUILT_ROUTES_IF_PRESENT, mais plusieurs verbes par route). Elles remontent dans BUILT_ROUTES au merge de task-513.
+DRAFT_ROUTES_IF_PRESENT = {
+    'Drafts': (('GET', 'api/v1/mail/drafts'), ('POST', 'api/v1/mail/drafts')),
+    'Draft': (('GET', 'api/v1/mail/drafts/{}'), ('PUT', 'api/v1/mail/drafts/{}'), ('DELETE', 'api/v1/mail/drafts/{}')),
+    'DraftSend': (('POST', 'api/v1/mail/drafts/{}/send'),),
+    'DefaultSignature': (('GET', 'api/v1/signature/default'),),
 }
 
 # task-512 — les routes de lecture qu'ApiMailRoutes déclare en constante : la disparition de l'une est un impact.
@@ -207,6 +221,9 @@ def derive_mcp_surface(root: Path = ROOT) -> Surface:
         routes.add((verb, template))
     routes |= {route for method, route in BUILT_ROUTES_IF_PRESENT.items()
                if re.search(r'static\s+string\s+' + method + r'\s*\(', routes_source)}
+    for name, verbs in DRAFT_ROUTES_IF_PRESENT.items():
+        if name in constants or re.search(r'static\s+string\s+' + name + r'\s*\(', routes_source):
+            routes.update(verbs)
 
     codes = set(parse_string_constants(contracts, 'ApiMailErrorCodes').values())
     return Surface(fields=fields, routes=routes, error_codes=codes, enums=ENUMS_BY_RANK,
