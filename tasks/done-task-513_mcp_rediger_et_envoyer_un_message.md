@@ -235,7 +235,8 @@ d'essai (`git merge-tree`) des deux branches donne :
 - deux aides pour la même règle : `PatientAddress.Is` (task-514) et `DraftRules.IsPatientAddress` (task-513) ;
 - deux codes pour le même refus : `patient_recipient` (task-514) et `patient_recipient_refused` (task-513).
 
-Conduite : la PR de task-513 se merge **après** celle de task-514, puis la branche se synchronise
+Conduite (corrigée en validation finale, alignée sur task-514) : la PR de task-513 se merge **avant** celle de
+task-514, dont l'`undo` désigne `delete_draft`. La branche de task-514 se synchronise ensuite
 (`git merge origin/develop`, règle 4). Il faut alors un seul `ApiSaveDraft`, le complet, dont les pièces jointes
 acceptent la forme par référence, et une seule aide d'adresse de patient (`PatientAddress`). Le choix d'un code
 unique (`patient_recipient` ou `patient_recipient_refused`) est un **arbitrage humain** : il touche le contrat des deux
@@ -255,8 +256,8 @@ Serena : non utilisé (api-mcp hors périmètre Serena), recherches par Grep.
 ## PRs
 
 - `api-mcp` : https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/13 — label `awaiting-human-merge`
-  - **Ordre de merge** : après #11 (task-514), puis synchronisation de la branche (`ApiSaveDraft` en double, codes de
-    refus d'une adresse de patient à unifier : arbitrage humain).
+  - **Ordre de merge** : #13 d'abord, puis #11 (task-514), dont l'`undo` désigne `delete_draft`. La branche de #11 se
+    synchronise ensuite : `ApiSaveDraft` en double, codes de refus d'une adresse de patient à unifier (arbitrage humain).
 
 ### Validation finale (2026-12-11)
 - Build + tests : vert de /develop réutilisé (`64d6c624`, 625/625), aucun commit depuis l'approbation.
@@ -361,4 +362,5 @@ la règle 1b passe par les tests d'intégration d'api-mcp, sur la vraie pile HTT
 | /review-code | ok | 1 min 59 s | — | — | — | — |
 | /e2e | skipped | 0.2 s | — | — | — | aucune voie touchée (api-mcp) |
 | /review | ok | 50 s | — | — | — | — |
-| **Total cycle** | | **10 min 09 s** | **5 (37 s)** | **6 (9 min 44 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 1 min 02 s | — | — | — | — |
+| **Total cycle** | | **11 min 11 s** | **5 (37 s)** | **6 (9 min 44 s)** | **0 (0.0 s)** | |
