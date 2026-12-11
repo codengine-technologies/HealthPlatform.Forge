@@ -934,7 +934,7 @@ mkdir -p TestResults
 dotnet sonarscanner begin \
   /k:"$SONAR_PROJECT_KEY" \
   /d:sonar.host.url="$SONAR_HOST_URL" \
-  /d:sonar.login="$SONAR_TOKEN" \
+  /d:sonar.token="$SONAR_TOKEN" \
   /d:sonar.sourceEncoding=UTF-8 \
   /d:sonar.exclusions="**/devops/**,**/load-tests/**,**/AppHost/**,**/Migrations/**" \
   /d:sonar.cs.opencover.reportsPaths="TestResults/**/coverage.opencover.xml" \
@@ -974,7 +974,7 @@ planifié sur `develop`.
 
 ### End
 ```bash
-dotnet sonarscanner end /d:sonar.login="$SONAR_TOKEN"
+dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
 ```
 
 Si le `end` échoue sur l'authentification, le répertoire `.sonarqube/` reste

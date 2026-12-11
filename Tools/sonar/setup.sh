@@ -34,7 +34,7 @@ done
 
 # 4. Mot de passe admin (admin/admin au premier démarrage)
 if [ -f "$STATE/admin-password" ]; then ADMIN_PW="$(cat "$STATE/admin-password")"; else
-  ADMIN_PW="$(rnd)A1"
+  ADMIN_PW="$(rnd)A1!"
   curl -sf -u admin:admin -X POST "$URL/api/users/change_password" \
     --data-urlencode login=admin --data-urlencode previousPassword=admin \
     --data-urlencode "password=$ADMIN_PW" >/dev/null
