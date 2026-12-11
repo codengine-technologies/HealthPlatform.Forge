@@ -97,6 +97,7 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écri
 | /start | ok | 33 s | — | — | — | — |
 | /develop | ok | 13 min 42 s | 5 (1 min 07 s) | 7 (10 min 25 s) | — | api-mcp 5B/7T |
 | /review-code | ok | 2 min 40 s | — | — | — | — |
+| /e2e | skipped | 0.2 s | — | — | — | aucune voie touchée (api-mcp seul) |
 | **Total cycle** | | **16 min 56 s** | **5 (1 min 07 s)** | **7 (10 min 25 s)** | **0 (0.0 s)** | |
 
 ## Develop log
@@ -190,6 +191,13 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écri
 - Prévention (règle d'or) : le README d'api-mcp porte « Précisions sur les marques » : les routes d'état groupées
   d'api-mail ne tracent pas, tout outil qui change un drapeau passe par `bulk-actions` (lu par les tasks 516 et 518).
 - Green marked : api-mcp 6524b55. Next step : /review task-517 --code
+
+## E2E log
+
+**E2E : skipped** — aucune voie touchée (task limitée à `api-mcp` : ni `api-mail`, ni `client-mobile`, ni
+`client-angular`, ni `dtos-mss`). `/e2e` n'a pas de voie `api-mcp` ; le filet de la règle 1b est la suite
+d'intégration d'api-mcp (`MarkToolsTests`, vraie pile HTTP MCP, api-mail simulé). Aucun écran modifié.
+
 
 ## Code Review Summary
 
