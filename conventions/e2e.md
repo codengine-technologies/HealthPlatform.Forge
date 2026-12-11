@@ -1260,3 +1260,18 @@ scénario qui l'aurait attrapé, prouvé rouge sur le bug)*
 - **Preuve** : voir le `## Develop log` de task-462, reprise 1 (mutations e2e).
 - **Origine** : task-462 (/review --code)
 - **Occurrences** : 1
+
+---
+
+### identifiant-fige-partage-entre-voies — Un identifiant fixe envoyé au backend se croise quand les deux voies jouent ensemble
+- **Piège** (task-519, /develop) : les deux suites jouaient leur « autre appareil » (`OtherDevice`, `support/e2e-backend.ts`)
+  sous le même `Client-Session-Id` fixe, `e2e-autre-appareil`. Le backend lie un identifiant de session à la **première**
+  boîte qu'il ouvre, et refuse en 409 le même identifiant présenté avec une autre. Seules, les voies ne se voyaient pas ;
+  jouées en même temps sur le même backend (`npm run e2e:headless:all`), la première liait l'identifiant à sa boîte et
+  l'autre recevait 409 : 32 parcours mobiles rouges (« lecture de l'INBOX : HTTP 409 »), la voie Angular verte.
+- **Consigne** : tout identifiant **fixe** qu'une suite envoie au backend (session, client, appareil, clé de cache) porte
+  la voie de la suite (`SUITE_LANE`). Les identités viennent du manifeste de la voie, jamais d'une constante partagée.
+  Avant d'ajouter une constante à un en-tête ou à une route, chercher la même dans la suite de l'autre client.
+- **Preuve** : run concurrent rejoué après le suffixe de voie, voir le `## Develop log` de task-519.
+- **Origine** : task-519 (/develop)
+- **Occurrences** : 1
