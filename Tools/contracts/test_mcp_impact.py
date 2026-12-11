@@ -21,9 +21,13 @@ import mcp_impact  # noqa: E402
 
 WORKSPACE = mcp_impact.ROOT
 DTO_FILES = ['MailboxDto.cs', 'FolderDto.cs', 'MailDto.cs', 'MailAddressDto.cs', 'SearchRequestDto.cs', 'SearchResultDto.cs',
-             'AttachmentDto.cs', 'MailContentDto.cs']
+             'AttachmentDto.cs', 'MailContentDto.cs',
+             # task-510 — les filtres de la recherche et la page « À traiter ».
+             'SearchFilterDto.cs', 'SearchFilterFieldDto.cs', 'SearchFilterStatusDto.cs', 'SearchFilterDateDto.cs',
+             'SearchFilterContentTypeDto.cs', 'PagedResultDto.cs']
 CONTROLLERS = 'src/Api/Controllers/V1'
-CONTROLLER_FILES = ['AccountController.cs', 'MailController.cs', 'SearchController.cs', 'AssistantController.cs']
+CONTROLLER_FILES = ['AccountController.cs', 'MailController.cs', 'SearchController.cs', 'AssistantController.cs',
+                    'MailHandlingController.cs']
 PROGRAM = 'src/Api/Program.cs'
 
 
@@ -109,6 +113,18 @@ class SurfaceTests(unittest.TestCase):
         self.assertTrue({'attachments', 'to', 'cc'} <= surface.fields['MailDto'])
         self.assertIn(('GET', 'api/v1/assistant/folders/{}/emails/{}/content'), surface.routes)
         self.assertIn('X-Assistant-Channel-Key', surface.sent_tokens)
+
+    def test_surface_covers_the_filtered_reads(self):
+        # task-510 — list_messages et search_messages filtrent par api-mail : un filtre retiré de SearchFilterDto, ou la
+        # route « À traiter » retirée, priverait l'assistant d'un filtre sans qu'aucun test d'api-mcp ne rougisse.
+        surface = mcp_impact.derive_surface(WORKSPACE)
+
+        self.assertTrue({'filters', 'offset'} <= surface.fields['SearchRequestDto'])
+        self.assertIn('hasabnormalbiology', surface.fields['SearchFilterContentTypeDto'])
+        self.assertTrue({'isread', 'isimportant'} <= surface.fields['SearchFilterStatusDto'])
+        self.assertTrue({'sentdatefrom', 'sentdateto'} <= surface.fields['SearchFilterDateDto'])
+        self.assertTrue({'items', 'totalcount'} <= surface.fields['PagedResultDto'])
+        self.assertIn(('GET', 'api/v1/mail/folders/{}/emails/to-handle/page'), surface.routes)
 
     def test_a_file_missing_on_develop_fails_the_bench_unless_declared_branch_only(self):
         # Reprise 1 de task-479, S7 : le repli sur la branche est nommé, jamais silencieux.

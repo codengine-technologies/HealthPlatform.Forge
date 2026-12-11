@@ -80,6 +80,13 @@ RECORD_TO_DTO = {
     # task-479 — read_message : la liste des pièces jointes (sans leur contenu) et le contenu par la route de l'assistant.
     'ApiAttachment': 'AttachmentDto',
     'ApiMailContent': 'MailContentDto',
+    # task-510 — les filtres de la recherche (SearchRequestDto.Filters) et la page « À traiter ».
+    'ApiSearchFilters': 'SearchFilterDto',
+    'ApiFieldFilters': 'SearchFilterFieldDto',
+    'ApiStatusFilters': 'SearchFilterStatusDto',
+    'ApiDateFilters': 'SearchFilterDateDto',
+    'ApiContentFilters': 'SearchFilterContentTypeDto',
+    'ApiUidPage': 'PagedResultDto',
 }
 
 # Énumérations qu'api-mcp décode par leur rang (api-mail les sérialise en nombres).
@@ -92,6 +99,8 @@ BUILT_ROUTES = {
     'Headers': ('GET', 'api/v1/mail/folders/{}/emails/{}'),
     # task-479 — le contenu d'un message, par la route d'api-mail réservée à l'assistant IA.
     'AssistantContent': ('GET', 'api/v1/assistant/folders/{}/emails/{}/content'),
+    # task-510 — la page des UID « À traiter », la route de la vue « À traiter » de l'application.
+    'ToHandlePage': ('GET', 'api/v1/mail/folders/{}/emails/to-handle/page'),
 }
 
 # Ce qu'api-mcp envoie à api-mail : la disparition de l'un de ces jetons le prive d'un réglage.
