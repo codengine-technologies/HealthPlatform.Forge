@@ -8,6 +8,9 @@
 #
 # client-angular (TFS) n'est pas cloné : décision humaine en attente. Les dépôts exclus de la forge
 # (devops, psc-proxy-*) non plus.
+#
+# Ensuite, depuis le poste : `bash Tools/devvm/e2e-prereqs.sh forge-N` pose ce que /e2e attend et qu'aucun clone
+# n'apporte (Postgres `postgres-pgvector`, certificat de dev, jeux de test non versionnés).
 set -euo pipefail
 
 ROOT="$HOME/HealthPlatform"

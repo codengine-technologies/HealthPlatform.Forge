@@ -344,7 +344,9 @@ arbitre : `Tools/lanes/lane.sh` (tests : `bash Tools/lanes/test_lane.sh`).
 - **Nom du couloir** : `$FORGE_LANE`, sinon le nom de la machine (`lane.sh id`). Les VM le posent dans
   `~/.forge-vm.env`.
 - **VM** : création, provisionnement, clonage et service Orca par les scripts idempotents de
-  `Tools/devvm/`. Secrets dans `~/.forge-vm.env` (600), jamais commités.
+  `Tools/devvm/`. Secrets dans `~/.forge-vm.env` (600), jamais commités. Ce que `/e2e` attend et qu'aucun clone
+  n'apporte (Postgres `postgres-pgvector`, certificat de dev, jeux de test `JEUX_TESTS_FULL` non versionnés) se pose
+  depuis le poste : `bash Tools/devvm/e2e-prereqs.sh forge-1 forge-2 forge-3` (2026-12-11, `/e2e` bloqué sur forge-2).
 - **Linux** : le dossier est `Docs/` (majuscule). Écrire `docs/epics` créerait un second dossier
   (9 playbooks corrigés le 2026-12-10). L'anti-veille est sans effet hors Windows, ce qui ne gêne
   pas : les VM ne dorment pas.
