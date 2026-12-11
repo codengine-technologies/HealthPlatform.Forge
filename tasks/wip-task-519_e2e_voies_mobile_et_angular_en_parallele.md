@@ -315,6 +315,32 @@ Commits : api-mail `f0b5c4e7`, client-mobile `b569e55`, client-angular `1eee24df
   impact » sur la branche fusionnée à blanc avec `origin/develop`. Correction de l'outil (comparer à la base commune) :
   changement de la chaîne, à proposer à l'humain (règle d'or 7).
 
+## Sonar log
+
+- Analyse : SonarQube 9.9.8 (`sonar.login`), révision `f0b5c4e7` (code approuvé au passage 2), build Release, cinq passes
+  de tests avec couverture OpenCover : domain 388, application 4 495, infrastructure 750, api 1 446, intégration 1 471
+  (17 ignorés), 0 échec.
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 95,7 %. Aucun constat sur le nouveau code, aucun hotspot à revoir.
+  La task ne change que du C# de tests et d'outillage e2e (exclu de la couverture) ; l'AppHost est exclu de l'analyse.
+- Phase 1 — Issues fixées : 0. Tests ajoutés : 0.
+- Phase 2 (legacy) : non jouée, cibles du projet déjà atteintes (0 bug, 0 vulnérabilité, maintenabilité A, couverture
+  97,5 %). 0 issue ouverte sur le projet.
+- Build / tests : ✓ verts. `conventions/csharp.md` : rien à consigner (aucune règle corrigée à la main).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 95,7 % | 95,7 % | 0 |
+| Bugs | 0 | 0 | 0 |
+| Vulnerabilities | 0 | 0 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 0 | 0 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,3 % | 0,3 % | 0 |
+| Reliability / Security / Maintainability | A / A / A | A / A / A | → |
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -403,6 +429,7 @@ Approuvé à (`approved at`) : api-mail `f0b5c4e7`, client-mobile `b569e55`, cli
 | /start | ok | 1 min 01 s | — | — | — | — |
 | /develop | ok | 16 min 46 s | 12 (2 min 13 s) | 14 (31 min 18 s) | — | api-mail 5B/4T, client-mobile 3B/6T, client-angular 4B/4T, reprise 1 |
 | /review-code | ok | 4 min 42 s | — | — | — | passage 2 APPROVED |
-| **Total cycle** | | **22 min 31 s** | **12 (2 min 13 s)** | **14 (31 min 18 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 12 min 11 s | 1 (51 s) | 5 (9 min 28 s) | 2 (44 s) | 1 itération(s), api-mail 1B/5T |
+| **Total cycle** | | **34 min 43 s** | **13 (3 min 04 s)** | **19 (40 min 46 s)** | **2 (44 s)** | |
 
 Autres commandes mesurées : lint ×1 (31 s)
