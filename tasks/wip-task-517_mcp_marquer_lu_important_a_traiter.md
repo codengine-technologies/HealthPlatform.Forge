@@ -95,9 +95,9 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écri
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 33 s | — | — | — | — |
-| /develop | ok | 22 min 21 s | 2 (30 s) | 4 (5 min 37 s) | — | api-mcp 2B/4T |
+| /develop | ok | 13 min 42 s | 5 (1 min 07 s) | 7 (10 min 25 s) | — | api-mcp 5B/7T |
 | /review-code | changes | 3 min 44 s | — | — | — | reprise 1 |
-| **Total cycle** | | **26 min 39 s** | **2 (30 s)** | **4 (5 min 37 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **18 min 00 s** | **5 (1 min 07 s)** | **7 (10 min 25 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -159,6 +159,37 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écri
 - Hors DOD, au test manuel (HAG) : affichage dans l'application, journal de la boîte au nom du médecin (tracé par api-mail).
 - Green marked : api-mcp c8065d5 (`Tools/green/green.py`)
 - Next step : /review task-517 --code
+
+### Reprise 1 après /review
+
+- Fusion d'`origin/develop` (task-515 mergée, `0136a0b`) : 6cff1e3, conflit README résolu (lignes de 515 et de 517
+  gardées). Commits : 3274dcb (correctifs), 6524b55 (README). Serena : non utilisé (api-mcp hors périmètre), grep.
+- **B1** (drapeaux non tracés) : vérifié dans api-mail, `EmailFlagService.UpdateEmails*StatusAsync` n'appelle pas
+  `auditService.Trace`, alors que `BulkMailActionService.ChangeFlagsAsync` passe par les versions unitaires tracées et
+  rend un échec par uid. Correctif : lu, non lu, important, non important passent par `POST api/v1/mail/bulk-actions`
+  (`ApiBulkMailAction` MarkRead 1, MarkUnread 2, Flag 3, Unflag 4 ; `ApiMailClient.BulkActionAsync` de task-515), raisons
+  d'api-mail reprises dans `failed`. Test : `MarkMessages_Flags_WhenApiMailFailsSomeMessages_NamesEachFailure_WithItsReason`,
+  et les théories par état réécrites (rang de l'action + messages du corps). Rouge : MB1a (retour à la route d'état non
+  tracée) → 11 tests rouges dont les 8 lignes « drapeaux » des deux théories ; MB1b (échecs ignorés) → le test d'échec
+  partiel. `contract_impact.py` : les quatre routes d'état retirées de la surface, `handled` seul gardé.
+- **B2** (`undo` de « à traiter » sur des messages déjà à traiter) : `ApiMailHeader.Handling` (`ApiMailHandling`,
+  `MailHandlingDto` : IsToHandle, IsHandled) déclaré, lu par la route d'en-têtes (`MailHandlingService.ApplyAsync`, en
+  ligne et hors ligne) ; `Changes` de `toHandle` = pas déjà à traiter, de `handled` = était à traiter. Test :
+  `MarkMessages_ToHandle_OnMessagesAlreadyToHandle_IsDone_ButUndoesOnlyTheOneThatChanged`. Rouge : MB2 (`_ => true`).
+- **S1** : « traité » sur un message à traiter qu'api-mail n'a ni traité ni exclu → `failed: cannot_track`. Test :
+  `MarkMessages_Handled_OnAMessageApiMailCannotTrack_NamesIt_AndDoesNotUndoTheOneNotToHandle`. Rouge : MS1.
+- **S3** : description et README disent que « traité » marque aussi lu et que défaire ne le remet pas non lu.
+- **S4** : `ApiHandledMessage` supprimé, `ApiMailKey` (task-515) réutilisé ; `ApiMailHandling` → `MailHandlingDto` dans
+  `RECORD_TO_DTO`, `MailHandlingDto.cs` au banc de `test_mcp_impact.py`, test de surface 517 réécrit (50 tests OK).
+- Autocontrôle du correctif : `ApiMailHeader` n'est construit nulle part positionnellement (désérialisé seulement), le
+  nouveau champ a une valeur par défaut ; aucune vue ne sérialise l'en-tête brut.
+- Piège d'outillage : après les mutations, un `dotnet test --no-build` a rejoué le binaire du dernier mutant (1 rouge
+  trompeur) ; recompilé, 739/739. C'est la consigne « recompiler avant de marquer » du playbook.
+- Contrat (Step 4c) : api-mcp, client-mobile, client-angular : aucun impact.
+- Build / tests : ✓ api-mcp, 739/739. Contrôles mécaniques §Q 2b : 0 occurrence. Passe qualité : relue, rien appliqué.
+- Prévention (règle d'or) : le README d'api-mcp porte « Précisions sur les marques » : les routes d'état groupées
+  d'api-mail ne tracent pas, tout outil qui change un drapeau passe par `bulk-actions` (lu par les tasks 516 et 518).
+- Green marked : api-mcp 6524b55. Next step : /review task-517 --code
 
 ## Code Review Summary
 
