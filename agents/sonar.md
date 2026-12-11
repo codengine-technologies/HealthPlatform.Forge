@@ -251,7 +251,7 @@ gitignored).
    start with the same one-liner :
 
    ```bash
-   set -a; [ -f /d/TechWatch/HealthPlatform/.env ] && source /d/TechWatch/HealthPlatform/.env; set +a
+   set -a; R="$(git rev-parse --show-toplevel 2>/dev/null)"; for f in /d/TechWatch/HealthPlatform/.env "$R/.env" "$HOME/HealthPlatform/.env"; do [ -f "$f" ] && { source "$f"; break; }; done; set +a; export PATH="$PATH:$HOME/.dotnet/tools"
    ```
 
    That sources the workspace-level `.env` (auto-gitignored — see the
