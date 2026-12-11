@@ -1,6 +1,7 @@
 # todo-task-511 — Serveur MCP messagerie : lire un fil, vue d'ensemble de la boîte
 
 **Repos**: api-mcp
+**Couloir**: forge-2
 **Dependencies**: done-task-507
 **Epic**: E026
 **Single frontend**: true
