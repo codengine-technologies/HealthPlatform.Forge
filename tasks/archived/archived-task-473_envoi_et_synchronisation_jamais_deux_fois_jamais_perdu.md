@@ -585,3 +585,12 @@ plutôt que le `TimeProvider` du conteneur.
 - E2E-SEARCH-008 [mobile] — les critères médicaux arrivent sur le mobile avec la refonte mobile — résorbée par task-451
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## Merged
+
+- 2026-12-11 — merge humain (`/merge task-473 --i-tested`), test manuel attesté.
+- api-mail : squash `6318c43b` (PR [#394](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/394) fermée,
+  label `awaiting-human-merge` retiré), branche `feat/task-473-envoi-et-synchronisation-jamais-deux` supprimée (distante et locale).
+- CI `develop` : verte — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/48762288466
+- Arbitrages A1 à A3 : mergés en l'état (comportement actuel accepté au merge).
+- Staging : aucune branche staging (task démarrée hors run `/forge`).
