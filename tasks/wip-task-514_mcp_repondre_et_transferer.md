@@ -109,3 +109,15 @@ un message reçu d'une adresse de test, si possible avec une pièce jointe.
   brouillon. C'est acceptable en v1. Le noter dans le Develop log comme écart avec l'application, à proposer en task.
 - Le Message-ID et les références d'origine se lisent dans les en-têtes (`GetHeadersAsync`) ; le texte par la route
   de contenu de l'assistant.
+
+## Branches
+- `api-mcp` (pushed) : feat/task-514-mcp-repondre-et-transferer — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-514-mcp-repondre-et-transferer
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-514 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 33 s | — | — | — | — |
+| **Total cycle** | | **33 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
