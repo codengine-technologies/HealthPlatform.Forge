@@ -262,4 +262,5 @@ client-angular). `/e2e` n'a pas de voie api-mcp : le filet de la règle 1b passe
 | /review-code | ok | 1 min 53 s | — | — | — | — |
 | /e2e | skipped | 5.8 s | — | — | — | aucune voie touchée (api-mcp) |
 | /review | ok | 43 s | — | — | — | — |
-| **Total cycle** | | **9 min 54 s** | **3 (26 s)** | **7 (8 min 42 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 1 min 19 s | — | — | — | — |
+| **Total cycle** | | **11 min 14 s** | **3 (26 s)** | **7 (8 min 42 s)** | **0 (0.0 s)** | |
