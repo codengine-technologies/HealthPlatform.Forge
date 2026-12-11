@@ -181,8 +181,9 @@ mutation (fichier restauré puis daté, convention `mutation-restauree-sans-date
 - Théorie `WithoutTheRequiredCriteria` : `firstName` retiré, pour que chaque cas soit refusé par sa seule règle de critères et pas par la
   nouvelle garde S3.
 - Plan de contrôle : `test_surface_covers_the_thread_and_the_work_counters` (task-511, autre couloir) échouait dans ce couloir, dont
-  l'api-mcp ne porte pas get_thread. Il reçoit la même garde de tolérance entre couloirs que le test de task-512 (skip si
-  `ApiMailContracts.cs` ne lit pas `MessageId`). 39 tests de contrat OK, `check` : aucun impact pour les trois consommateurs.
+  l'api-mcp ne porte pas get_thread. Le couloir de task-511 a posé la même garde de tolérance entre couloirs pendant la reprise :
+  la sienne est gardée à la fusion. Tests de contrat OK (2 skips d'autres couloirs, task-510 et task-511), `check` : aucun impact
+  pour les trois consommateurs.
 - Contrôles §Q 2b : trois « ; » de commentaire réécrits avant le commit (S125), une ligne de plus de 150 caractères repliée.
 - Serena : non utilisé (api-mcp et `Tools/contracts/` hors périmètre Serena), `git grep`.
 
@@ -229,6 +230,27 @@ mutation (fichier restauré puis daté, convention `mutation-restauree-sans-date
 - Hors diff : `ContactController.SearchAsync` d'api-mail journalise le terme `q` en Information. Ce terme peut être un nom de patient.
   Task api-mail à ouvrir, au choix de l'humain.
 
+### Passage 2 (revue anticipée) — APPROVED
+
+- **approved at** : `api-mcp` `9010abb` ; plan de contrôle `Tools/contracts/` après a2619cb et 6e981f6.
+- Relecteur : sous-agent `reviewer` (Opus 5.5). Diff de la reprise `ff8433d..9010abb` lu en premier, puis le diff complet.
+  La reprise ne casse aucun appelant (`DirectoryCriteria`, `Assemble`, `ToView(ApiContact)`, `ToolErrors`), ni `MailToolsTests`,
+  ni la théorie des critères. La garde S3 est conforme au contrôle d'api-mail (`AnnuaireSanteService.cs:246`).
+- Serena : indisponible (api-mcp et `Tools/contracts/` hors périmètre Serena), repli git grep.
+- `contract_impact.py check` : api-mcp aucun impact · client-mobile aucun impact · client-angular aucun impact.
+- E2E (4b, clause DoD) : sans objet, aucun parcours médecin de client-mobile ou client-angular touché.
+- B1–B4 et S1–S4 : tous corrigés, chacun prouvé par un test d'intégration sur la vraie pile MCP et vu rouge (R1–R12, B4 par banc).
+  Aucune récidive.
+- Suggestions (non bloquantes) :
+  - **S-a, traitée dans ce passage (plan de contrôle)** : `check` ne voyait pas un en-tête d'issue qui n'est plus émis tant que
+    la constante survit (CORS). Jeton `Response.Headers[DirectorySearchHeaders.Outcome]` ajouté à `MCP_READ_TOKENS`, test
+    `test_no_longer_emitting_the_directory_outcome_header_is_an_impact` vu rouge sans le jeton, puis vert.
+  - S-b : la théorie des critères a perdu le cas « prénom seul, rien d'autre ». Couvert aujourd'hui par le test S3 (prénom +
+    structure). À ajouter si la théorie est retouchée.
+  - S-c : affirmer `defaultMssAddress == null` pour le contact dont l'adresse par défaut est celle d'un patient. Elle est couverte
+    aujourd'hui par l'absence de l'INS dans le texte brut.
+- Arbitrage humain : inchangé (passage 1).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-512 --sync` — ne pas éditer à la main)*
@@ -237,5 +259,5 @@ mutation (fichier restauré puis daté, convention `mutation-restauree-sans-date
 |---|---|---|---|---|---|---|
 | /start | ok | 48 s | — | — | — | branche api-mcp |
 | /develop | ok | 19 min 04 s | 8 (1 min 22 s) | 6 (8 min 45 s) | — | api-mcp 8B/6T, reprise 1 |
-| /review-code | changes | 3 min 46 s | — | — | — | reprise 1 : B1-B4 tests et surface de contrat |
-| **Total cycle** | | **23 min 39 s** | **8 (1 min 22 s)** | **6 (8 min 45 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 4 min 53 s | — | — | — | — |
+| **Total cycle** | | **24 min 46 s** | **8 (1 min 22 s)** | **6 (8 min 45 s)** | **0 (0.0 s)** | |

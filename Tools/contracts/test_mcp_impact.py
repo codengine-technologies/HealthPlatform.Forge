@@ -249,6 +249,13 @@ class CheckTests(unittest.TestCase):
         self.ws.edit(self.ws.api, DIRECTORY_RESULT, '"X-Directory-Search-Outcome"', '"X-Directory-Outcome"')
         self.assert_impact('« X-Directory-Search-Outcome » retiré')
 
+    def test_no_longer_emitting_the_directory_outcome_header_is_an_impact(self):
+        # task-512 (revue, passage 2) — la constante survit (CORS), mais l'en-tête n'est plus émis : api-mcp lirait
+        # « complete » et une panne partielle passerait pour « aucun résultat ».
+        self.ws.edit(self.ws.api, f'{CONTROLLERS}/DirectoryController.cs',
+                     'Response.Headers[DirectorySearchHeaders.Outcome] = result.OutcomeHeaderValue;', '')
+        self.assert_impact('Response.Headers[DirectorySearchHeaders.Outcome]')
+
     def test_removing_a_criterion_sent_to_the_directory_is_an_impact(self):
         # task-512 — HasMssAddress est envoyé en paramètre de requête : retiré du DTO, l'annuaire rendrait des
         # professionnels sans adresse MSSanté.

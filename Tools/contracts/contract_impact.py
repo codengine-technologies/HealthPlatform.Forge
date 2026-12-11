@@ -131,7 +131,8 @@ MCP_GET_CONSTANTS = ('DirectorySearch', 'DirectorySpecialties', 'ContactSearch',
 # task-512 — ce qu'api-mcp lit ou envoie hors des DTO : l'en-tête d'issue de la recherche dans l'annuaire
 # (DirectorySearchHeaders.Outcome) et le paramètre q de la recherche de contacts. Retiré, une panne partielle passerait
 # pour « aucun résultat », ou la recherche de contacts ne recevrait plus ses termes.
-MCP_READ_TOKENS = ('X-Directory-Search-Outcome', '[FromQuery] string q,')
+# L'émission de l'en-tête est surveillée à part : la constante peut survivre (CORS) alors que l'en-tête n'est plus posé.
+MCP_READ_TOKENS = ('X-Directory-Search-Outcome', 'Response.Headers[DirectorySearchHeaders.Outcome]', '[FromQuery] string q,')
 
 # Ce qu'api-mcp envoie à api-mail : la disparition de l'un de ces jetons le prive d'un réglage.
 SENT_TOKENS = ('Client-Email', 'Client-Session-Id', 'X-Correlation-Id', 'proxy_session_id', 'includeThreadCounts',
