@@ -222,6 +222,33 @@ Appliqué (sans changement de comportement) :
 - [x] Tests unitaires : Corbeille par rôle (même imbriquée, rôle en chaîne), `undo` (ordre, nul, en-tête manquant)
 - [x] README : les deux outils « livré », sans effacement définitif
 
+### Reprise 1 — corrections du passage 1 de la revue anticipée
+
+Commit `3e539bb` (api-mcp). Serena : non utilisé (api-mcp hors périmètre), git grep.
+
+- **B1** — nouveau test d'intégration `RestoreMessages_ToAChosenFolder_SendsItAsTheTarget_AndSaysHowToUndoFromThatFolder` :
+  `targetFolderPath == "Archives"` dans le corps envoyé ; `undo.tool == delete_messages`, `fromFolder == "Archives"`,
+  `toFolder == "Poubelle"`, `steps` contient `folder « Archives »`, objet du message restauré.
+- **D1** — `PrepareAsync` cherche la Corbeille par `TrashOf` : les tests unitaires « Corbeille imbriquée / par rôle » couvrent
+  désormais le code de production.
+- **D2** — nouveau test d'intégration `TheTrashTools_OnAMailboxWithoutATrash_AreRefused_WithoutWriting` (les deux outils) : boîte
+  sans dossier de rôle \Trash (un dossier nommé « Trash » présent) → `not_found`, aucune écriture.
+
+Preuves rouges (mutation, fichier restauré et binaire recompilé avant le marquage) :
+
+| # | Mutation | Test rouge |
+|---|---|---|
+| M1 | `targetFolder` remplacé par `"INBOX"` dans la requête de restauration | `RestoreMessages_ToAChosenFolder_…` |
+| M2 | `FromFolder` / `ToFolder` inversés dans l'`UndoTarget` de la restauration | `RestoreMessages_ToAChosenFolder_…` |
+| M3 | boîte sans Corbeille admise (dernier dossier pris à sa place) | `TheTrashTools_OnAMailboxWithoutATrash_…` (2 cas) |
+
+Vérification : build 0 erreur ; `dotnet test` **579 / 579** ; vert marqué (`3e539bb`).
+
+## E2E log
+
+**E2E : skipped** — aucune voie touchée (task limitée à `api-mcp`, sans voie e2e ; ni api-mail, ni client-mobile, ni client-angular,
+ni dtos-mss). Filet de la règle 1b : tests d'intégration d'api-mcp (pile HTTP MCP réelle, api-mail simulé).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -265,6 +292,29 @@ Règle 1b : 11 comportements prouvés (T1–T12, voir Develop log) ; manquants c
 - `enum_members` : un membre implicite qui suit une sentinelle négative au milieu d'une énumération reçoit une valeur fausse (aucune
   énumération suivie n'a cette forme).
 
+### Passage 2 (revue anticipée) — APPROVED
+
+**approved at** : api-mcp `3e539bb`. Relecteur : sous-agent `reviewer` (Opus 5.5), diff de la reprise `eceab8b..3e539bb` lu en premier,
+puis `origin/develop...HEAD`. Serena : indisponible (api-mcp hors périmètre), repli git grep.
+
+- La reprise n'a rien cassé : `TrashOf` sur une liste déjà aplatie rend le même dossier (doublons sans effet, ordre et filtre inchangés),
+  aucun autre appelant ; stub `FoldersWithoutTrash` nouveau, aucun stub existant modifié.
+- B1, D1, D2 corrigés et prouvés (M1, M2, M3). Règle 1b : 13 comportements, chacun son test d'intégration et sa preuve rouge.
+- Contrats (4c) : api-mcp, client-mobile, client-angular — aucun impact.
+- ⚠️ Suggestion : `TrashOf` réaplatit une liste déjà plate (coût négligeable) ; documenter ou chercher sur l'arbre brut.
+- Arbitrage à signaler dans la PR : écart de route de la DoD (`POST api/v1/mail/bulk-actions` au lieu de `DELETE …/emails/bulk`).
+
+## PRs
+
+- `api-mcp` : https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/12 — label `awaiting-human-merge`
+
+### Validation finale — APPROVED
+
+- Build + tests : vert de /develop réutilisé (`3e539bb`, 579 / 579) ; branche à jour avec `origin/develop`.
+- Diff depuis l'approbation (`3e539bb`) : vide (ni Sonar ni lint sur api-mcp) — rien à relire.
+- DoD : tous les points cochés (Develop log) ; écart de route signalé dans la PR (arbitrage au merge).
+- E2E : skipped, aucune voie. Qualité : /sonar skipped — api-mail non touché.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-515 --sync` — ne pas éditer à la main)*
@@ -272,6 +322,9 @@ Règle 1b : 11 comportements prouvés (T1–T12, voir Develop log) ; manquants c
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 7.8 s | — | — | — | branche api-mcp |
-| /develop | ok | 35 min 15 s | 3 (38 s) | 1 (1 min 39 s) | — | api-mcp 3B/1T, api-mcp: 2 outils, 576 tests, 12/12 mutations |
-| /review-code | changes | 2 min 47 s | — | — | — | reprise 1 |
-| **Total cycle** | | **38 min 10 s** | **3 (38 s)** | **1 (1 min 39 s)** | **0 (0.0 s)** | |
+| /develop | ok | 5 min 11 s | 5 (54 s) | 2 (3 min 20 s) | — | api-mcp 5B/2T, reprise 1 |
+| /review-code | ok | 1 min 05 s | — | — | — | — |
+| /e2e | skipped | 0.2 s | — | — | — | aucune voie (api-mcp seul) |
+| /review | ok | 34 s | — | — | — | PR api-mcp #12 |
+| /tech-writer | ok | 41 s | — | — | — | E026 v0.13 F010 |
+| **Total cycle** | | **7 min 40 s** | **5 (54 s)** | **2 (3 min 20 s)** | **0 (0.0 s)** | |

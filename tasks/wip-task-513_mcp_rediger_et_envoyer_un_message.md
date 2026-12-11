@@ -2,7 +2,7 @@
 
 **Repos**: api-mcp
 **Couloir**: forge-1
-**Reprises**: 1
+**Reprises**: 2
 **Dependencies**: done-task-507
 **Epic**: E026
 **Single frontend**: true
@@ -190,6 +190,26 @@ L'opposition du patient sort d'api-mail en 409 **sans `code`** (`PatientOppositi
 api-mcp la lirait `draft_locked`. Inatteignable depuis api-mcp, qui refuse toute adresse de patient en amont (A6).
 Suite proposée : un code `PATIENT_OPPOSITION` dans le ProblemDetails d'api-mail.
 
+**Reprise 1 — /develop --reprise (2026-12-11)**
+
+Commit `api-mcp` `a908306` (poussé). Vert marqué : `api-mcp a908306c (develop)`. Build 0 avertissement, 0 erreur ;
+`dotnet test` 622/622.
+
+| Constat | Correctif | Test d'intégration | Preuve rouge |
+|---|---|---|---|
+| B1 noms affichés perdus | champ absent renvoyé tel quel (`current.To`, `current.Cc`) | `UpdateDraft_ReplacesOnlyTheGivenFields_…` (stub avec noms, `put.to[0].name` affirmé) | rouge sur le code d'avant (`null`) |
+| B2 patient gardé non refusé | à, cc et cci réunis contrôlés | `UpdateDraft_OfADraftToAPatient_IsRefused_AndNothingIsWritten` | rouge sur le code d'avant, puis mutation M9 |
+| B3 verrou | (garde existante) | `UpdateDraft_OfADraftBeingSent_IsDraftLocked_AndNothingIsWritten` | mutation M8 (garde retirée) → rouge |
+| B3 nouveau texte | — | `UpdateDraft_WithANewText_EscapesItAndAddsTheSignatureAgain` | rouge sur le code d'avant (voir ci-dessous) |
+| S1 fenêtre relecture → envoi | le brouillon relu et comparé est le corps de `POST …/send` | `SendDraft_WithTheExactEcho_…` (corps reçu par api-mail affirmé) | rouge sur le code d'avant, puis mutation M10 (`null`) |
+| S2 bcc revalidé | bcc gardé sans revalidation de format | `UpdateDraft_KeepsAStoredBlindCopy_WithoutRevalidatingIt` | rouge sur le code d'avant |
+| S3 rang de `DraftStatusDto` | `ENUMS_BY_RANK` complété | `test_reordering_the_draft_status_is_an_impact` | entrée retirée → rouge |
+| S4 stubs | signature absente en 204 ; commentaire sur le 409 d'opposition | — | — |
+
+Défaut trouvé par le nouveau test du texte : `WebUtility.HtmlEncode` changeait chaque lettre accentuée en entité
+(`R&#233;sultat`). `ToHtml` n'échappe plus que `& < > " '`. Test unitaire `ToHtml_KeepsAccentedLettersAsTheyAre`.
+Passe qualité : non rejouée en reprise (déjà faite sur ce dépôt, diff de reprise étroit).
+
 ### Recouvrement avec task-514 (couloir forge-2, PR api-mcp ouverte, non mergée)
 task-514 (répondre, transférer) a été développée en parallèle sur le même dépôt, depuis le même `develop`. Une fusion
 d'essai (`git merge-tree`) des deux branches donne :
@@ -249,6 +269,27 @@ Scénario e2e (4b, DoD) : sans objet (aucun parcours médecin client-mobile ou c
 - Code unique pour le refus d'une adresse de patient : `patient_recipient` (task-514) ou `patient_recipient_refused`
   (task-513). À trancher à la synchronisation après le merge de task-514 (voir le Develop log).
 
+### Passage 2 (revue anticipée, après la reprise 1) — CHANGES REQUESTED
+
+Relecteur : sub-agent `reviewer`. Diff de reprise `eb32032..a908306` lu d'abord, puis `origin/develop...a908306`.
+Serena : indisponible (api-mcp hors périmètre ; api-mail `DraftController` et `DraftService` lus directement), repli git grep.
+Contrat (4c) : api-mcp **aucun impact** · client-mobile **aucun impact** · client-angular **aucun impact**.
+Constats du passage 1 : B1, B2, B3, S1, S2, S3, S4 corrigés, aucune récidive.
+
+#### À corriger par la reprise
+- **B4** (nouveau, né du correctif S1) : depuis S1, le corps de `POST …/send` remplace le brouillon d'api-mail et c'est
+  lui qui part. Or le test d'envoi n'en lit que quatre champs. Si l'on perdait l'accusé de lecture, la copie cachée,
+  les pièces jointes, `references`, `blockPatientReply` ou l'annule-et-remplace, tous les tests resteraient verts.
+  À faire : donner ces champs au brouillon relu (stub), les affirmer dans le corps reçu par api-mail, et voir le test
+  rouge par mutation (accusé de lecture à `false`, `CancelAndReplaceUid` à `null`).
+- **S5** (même passe) : `update_draft` compte les destinataires gardés. Il ne doit contrôler le nombre que si `to` ou
+  `cc` est donné. Sinon, un brouillon de l'application à plus de 20 destinataires ne peut plus changer d'objet.
+- **S6** (même passe) : un `to` ou un `cc` redonné perd le nom affiché d'une adresse déjà présente. Reprendre ce nom,
+  casse ignorée.
+
+#### Arbitrage humain
+- Inchangé : code unique pour le refus d'une adresse de patient, à trancher avec task-514.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-513 --sync` — ne pas éditer à la main)*
@@ -256,6 +297,6 @@ Scénario e2e (4b, DoD) : sans objet (aucun parcours médecin client-mobile ou c
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 44 s | — | — | — | — |
-| /develop | ok | 30 min 30 s | 2 (15 s) | 3 (4 min 23 s) | — | api-mcp 2B/3T |
-| /review-code | changes | 3 min 22 s | — | — | — | reprise 1 |
-| **Total cycle** | | **34 min 37 s** | **2 (15 s)** | **3 (4 min 23 s)** | **0 (0.0 s)** | |
+| /develop | ok | 12 min 40 s | 4 (29 s) | 5 (7 min 57 s) | — | api-mcp 4B/5T, reprise 1 |
+| /review-code | changes | 2 min 47 s | — | — | — | reprise 2 |
+| **Total cycle** | | **16 min 13 s** | **4 (29 s)** | **5 (7 min 57 s)** | **0 (0.0 s)** | |
