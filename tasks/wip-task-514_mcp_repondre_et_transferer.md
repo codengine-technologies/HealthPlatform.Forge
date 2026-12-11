@@ -22,6 +22,14 @@
 brouillon de réponse ou de transfert correctement construit (destinataires, « RE: » / « TR: », références du fil,
 citation, pièces jointes d'origine pour un transfert). Le médecin n'a plus qu'à relire et envoyer.
 
+## Décision humaine (2026-12-11, au `/develop`)
+
+> **Citation : tout le texte du message en v1.** task-488 (texte propre seulement) n'est pas livrée, et son découpage
+> (`ConversationQuoteSplitter`) n'a aucune route accessible à api-mcp. Décision de l'humain : la citation reprend tout le
+> texte du message d'origine, comme les applications aujourd'hui ; aucune seconde règle de découpage dans api-mcp. La
+> ligne de DoD « la citation … ne reprend que son propre texte » est **reportée à task-488**, qui liste désormais
+> api-mcp et branchera l'outil sur sa route `reply-quote`.
+
 ## Règles métier
 
 1. **`reply_to_message(mailbox, folder, uid, mode, body, includeQuote = true)`**, `mode` = `reply` ou `replyAll` :
@@ -55,8 +63,8 @@ citation, pièces jointes d'origine pour un transfert). Le médecin n'a plus qu'
       *(règle 1)*
 - [ ] Test d'intégration en `replyAll` : destinataires et copies d'origine, **sans** l'adresse de la boîte ;
       « RE: RE: » jamais produit *(règle 1)*
-- [ ] Test d'intégration : la citation d'un message qui cite lui-même un historique ne reprend que son propre texte
-      *(règle 1, task-488)*
+- [x] ~~Test d'intégration : la citation d'un message qui cite lui-même un historique ne reprend que son propre texte
+      *(règle 1, task-488)*~~ — **reportée à task-488** (décision humaine du 2026-12-11)
 - [ ] Test d'intégration de bout en bout de `forward_message` : « TR: objet », bloc d'en-tête, et chaque pièce
       jointe d'origine référencée (dossier, `uid`, occurrence) dans le brouillon, sans son contenu. Vu rouge *(règle 2)*
 - [ ] Test d'intégration : aucun appel d'envoi n'est fait par l'un ou l'autre outil (journaux du WireMock)
