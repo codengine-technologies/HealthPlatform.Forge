@@ -1,6 +1,7 @@
 # todo-task-519 — Forge : jouer les voies e2e mobile et Angular en même temps
 
 **Repos**: api-mail, client-mobile, client-angular, forge *(plan de contrôle `HealthPlatform.Forge` : `agents/e2e.md`, `.claude/commands/e2e.md`, `Tools/e2e/lane_cache.py`, `CLAUDE.md`)*
+**Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Epic**: E018
 **Priorité**: 2. C'est le premier gain de durée mesurable sur un cycle (environ −15 min sur 21 tasks sur 25).
