@@ -332,6 +332,12 @@ passage 1 et des reprises 1 et 2 du `## Develop log`. Aucun comportement atteign
   (task-513), à trancher à la synchronisation après le merge de task-514. Recommandation de la forge :
   `patient_recipient_refused`, qui dit le refus, avec l'aide unique `PatientAddress` de task-514.
 
+## E2E log
+
+**E2E : skipped** — aucune voie touchée (repos touchés : `api-mcp`). `/e2e` n'a pas de voie `api-mcp` : le filet de
+la règle 1b passe par les tests d'intégration d'api-mcp, sur la vraie pile HTTP MCP. `/sonar`, `/lint-angular` et
+`/lint-mobile` ont aussi sauté : `api-mail`, `client-angular` et `client-mobile` ne sont pas touchés.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-513 --sync` — ne pas éditer à la main)*
@@ -341,4 +347,5 @@ passage 1 et des reprises 1 et 2 du `## Develop log`. Aucun comportement atteign
 | /start | ok | 44 s | — | — | — | — |
 | /develop | ok | 6 min 33 s | 5 (37 s) | 6 (9 min 44 s) | — | api-mcp 5B/6T, reprise 2 |
 | /review-code | ok | 1 min 59 s | — | — | — | — |
+| /e2e | skipped | 0.2 s | — | — | — | aucune voie touchée (api-mcp) |
 | **Total cycle** | | **9 min 18 s** | **5 (37 s)** | **6 (9 min 44 s)** | **0 (0.0 s)** | |

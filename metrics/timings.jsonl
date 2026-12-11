@@ -13141,3 +13141,5 @@
 {"ts":"2026-12-11T18:41:30+01:00","run_id":"-","type":"step","task":"task-519","step":"lint-mobile","status":"skipped","note":"aucun fichier de la task dans le périmètre de ng lint (src/)","iterations":null,"duration_ms":37804}
 {"ts":"2026-12-11T18:45:08+01:00","run_id":"-","type":"step_start","task":"task-513","step":"review-code"}
 {"ts":"2026-12-11T18:47:07+01:00","run_id":"-","type":"step","task":"task-513","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":119309}
+{"ts":"2026-12-11T18:47:23+01:00","run_id":"-","type":"step_start","task":"task-513","step":"e2e"}
+{"ts":"2026-12-11T18:47:23+01:00","run_id":"-","type":"step","task":"task-513","step":"e2e","status":"skipped","note":"aucune voie touchée (api-mcp)","iterations":null,"duration_ms":292}
