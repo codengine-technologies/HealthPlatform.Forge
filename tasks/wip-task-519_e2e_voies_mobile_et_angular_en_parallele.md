@@ -355,6 +355,15 @@ Commits : api-mail `f0b5c4e7`, client-mobile `b569e55`, client-angular `1eee24df
   (`e2e-backend.ts:2051`) et reste hors du périmètre de la task (règle 6).
 - **Lint propre pour la task → aucune itération, aucun commit.** Vert de `/develop` (`1eee24df`) inchangé.
 
+## Lint mobile log
+
+- Branche `feat/task-519-e2e-voies-mobile-et-angular-en-parallele` à `b569e55`, arbre propre.
+- Périmètre de `ng lint` : `src/**/*.ts`, `src/**/*.html`. La task n'y touche aucun fichier : elle ne change que
+  `e2e/` (lanceur, support des suites, README) et le script `e2e:headless:all` de `package.json`.
+- À titre d'information, ESLint avec la configuration du dépôt (`.eslintrc.json`, `ESLINT_USE_FLAT_CONFIG=false`) sur
+  `e2e/support/e2e-backend.ts` et `e2e/support/headless.ts` : **0 erreur, 0 avertissement**.
+- **Aucune itération, aucun commit.** Vert de `/develop` (`b569e55`) inchangé.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -445,6 +454,7 @@ Approuvé à (`approved at`) : api-mail `f0b5c4e7`, client-mobile `b569e55`, cli
 | /review-code | ok | 4 min 42 s | — | — | — | passage 2 APPROVED |
 | /sonar | ok | 12 min 11 s | 1 (51 s) | 5 (9 min 28 s) | 2 (44 s) | 1 itération(s), api-mail 1B/5T |
 | /lint-angular | ok | 34 s | — | — | — | 0 erreur, aucun avertissement sur les lignes de la task |
-| **Total cycle** | | **35 min 18 s** | **13 (3 min 04 s)** | **19 (40 min 46 s)** | **2 (44 s)** | |
+| /lint-mobile | skipped | 37 s | — | — | — | aucun fichier de la task dans le périmètre de ng lint (src/) |
+| **Total cycle** | | **35 min 55 s** | **13 (3 min 04 s)** | **19 (40 min 46 s)** | **2 (44 s)** | |
 
 Autres commandes mesurées : lint ×2 (36 s)
