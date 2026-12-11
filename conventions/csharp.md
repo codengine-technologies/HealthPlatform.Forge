@@ -2863,8 +2863,14 @@ sur l'ordre inversé de la reprise 1.
   (`UnavailableException` après avoir parqué la trace), ni une mesure. Dans `SmtpService`, seule la transmission est dans le
   `try` dont le `catch` décide de l'issue ; les traces de succès et d'échec passent par une garde qui ne relance pas. Une
   remise incertaine reste incertaine même si sa trace est refusée.
+- **Tous les chemins qui suivent un 250, pas seulement celui qu'on corrige** (task-473, revue, B4) : la task avait
+  gardé `SmtpService`, `DraftService` et `OutgoingMailService`, et laissé `MailCancellationService` marquer l'original
+  « annulé » avec le jeton de la requête et sans garde. Une panne de base faisait répondre 500 à un annule-et-remplace
+  parti, et le médecin le renvoyait. Avant de clore un correctif de cette règle, lister les appelants de l'envoi
+  (Serena `find_referencing_symbols` sur `ISmtpService.SendMailAsync` et sur les rappels d'envoi) et vérifier chaque
+  `await` qui suit un succès. Un effet non fait (original non marqué) se **dit** dans la réponse, jamais en échec.
 
-**Origine** : task-459 (revue anticipée, B1 ; passage 2, N1 — né du premier correctif). task-473 (double envoi sur journal saturé : 503, envoi confirmé rendu « prêt à envoyer »). **Occurrences** : 3
+**Origine** : task-459 (revue anticipée, B1 ; passage 2, N1 — né du premier correctif). task-473 (double envoi sur journal saturé : 503, envoi confirmé rendu « prêt à envoyer » ; revue, B4 : annule-et-remplace). **Occurrences** : 4
 
 ### version-de-migration-unique — Une migration se date à la minute, et après la dernière du jeu
 
@@ -3400,3 +3406,52 @@ lui, convertit à l'écriture ; le SQL brut ne le fait pas.
 - **Preuve** : `ARouteWithoutMailbox_RefusesAWriteThroughTheChannel_WhateverTheLevel`, rouge quand le refus est retiré.
 - **Occurrences** : 1
 
+---
+
+### preuve-au-niveau-du-correctif — Un correctif dans un service se prouve en exécutant ce service, pas son seul dépôt
+
+- **Piège** : task-473 (/review --code, passage 1, B1 et B2). Le correctif de la file des gestes portait sur
+  `FlagPropagationService` (rendre sans compter) et `PendingActionService` (annuler l'action en cours) ; le test
+  d'intégration n'appelait que le dépôt. Le correctif des consommateurs de contacts (rejouer une panne passagère) n'avait
+  que des tests unitaires sur service simulé, alors que la DoD demandait un test d'intégration. Remettre l'ancien code
+  du service ne faisait rougir aucun test d'intégration.
+- **Consigne** : la mutation qui prouve un correctif (règle 1b) se pose **dans le fichier corrigé**. Si le test qui la
+  voit rouge n'exécute pas ce fichier, ce n'est pas la preuve. Pour un service sans route : le service réel résolu dans
+  un scope de la fixture, sur Postgres et la vraie messagerie. Pour un consommateur du bus : le vrai consommateur
+  derrière `AddMassTransitTestHarness` en mémoire, avec la politique `UseMessageRetry` du point d'entrée, et la panne
+  injectée par un intercepteur de commande. Une ligne de DoD qui dit « test d'intégration » se lit à la lettre.
+- **Preuve** : `PendingActionClaimEndToEndTests.ThreeClicksDuringAnOutage_…`, `TheOppositeGesture_CancelsTheActionInFlight_…`,
+  `CdaContactTransientFailureReplayTests`, rouges par mutation du service ou du consommateur.
+- **Occurrences** : 1
+
+---
+
+### dedoublonnage-reporte-tout — Une migration qui fusionne des doublons reporte tout ce qu'ils portent avant de les supprimer
+
+- **Règle** : CLAUDE.md règle 7c, point 5 (une suppression de données que voit le médecin exige une décision humaine).
+- **Piège** : task-473 (/review --code, passage 1, B3). Le dédoublonnage des contacts CDA reportait favori, étiquettes,
+  groupes et documents, puis supprimait les doublons. La cascade `FK_ContactMssAddresses_Contacts` emportait leurs
+  adresses MSSanté, et le téléphone et les notes saisis sur un doublon étaient perdus. Le commentaire « ce sont les
+  mêmes » n'était vérifié par rien.
+- **Consigne** : avant le `DELETE`, faire l'inventaire de **toutes** les tables enfants en `OnDelete(Cascade)` et de
+  toutes les colonnes qu'une personne peut remplir, et reporter chacune sur la ligne gardée (sans doublon, sans écraser
+  une valeur déjà là). Le test de migration sème une valeur distincte dans chaque table et chaque colonne, et affirme son
+  report. Ce qui ne peut pas être reporté sans choix (deux valeurs différentes) part à l'arbitrage humain.
+- **Preuve** : `UniqueCdaContactIdentitiesMigrationTests.ExistingCdaDoubles_CarryTheirAddressesPhoneAndNotes_ToTheKeptContact`,
+  rouge sans le report.
+- **Occurrences** : 1
+
+---
+
+### transition-d-etat-conditionnelle — Une transition d'état disputée s'écrit en un ordre conditionnel, jamais « lire puis enregistrer »
+
+- **Piège** : task-473 (/review --code, passage 1). `PendingActionRepository.ReleaseClaimAsync` lisait la ligne, la
+  contrôlait, puis `SaveChanges`. Le geste opposé (`CancelInFlightAsync`, ajouté par la même task) pouvait la supprimer
+  entre les deux : `DbUpdateConcurrencyException`, et toute la passe de rejeu s'interrompait.
+- **Consigne** : quand plusieurs acteurs font passer la même ligne d'un état à l'autre (réclamer, rendre, échouer,
+  annuler), chaque transition est un `ExecuteUpdate` / `ExecuteDelete` filtré sur l'état de départ, et le nombre de
+  lignes touchées dit si elle a eu lieu. Ces méthodes ne se testent pas sur le fournisseur en mémoire : sur Postgres.
+  Une règle `DO INSTEAD NOTHING` reproduit la ligne disparue sous l'UPDATE.
+- **Preuve** : `PendingActionClaimEndToEndTests.ReleasingAClaimThatVanishesUnderIt_ReturnsFalse_WithoutThrowing`, rouge sur
+  le code d'avant.
+- **Occurrences** : 1

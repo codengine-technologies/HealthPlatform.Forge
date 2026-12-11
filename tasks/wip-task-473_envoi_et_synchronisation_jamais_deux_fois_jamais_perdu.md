@@ -183,9 +183,9 @@ Règles :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 40 s | — | — | — | — |
-| /develop | ok | 1.8 s | 47 (3 min 38 s) | 43 (24 min 26 s) | — | api-mail 47B/43T, arbitrage levé (règle 2 retirée par l'humain, archivage en mémoire) ; rien à coder, vert 67917afc |
+| /develop | ok | 25 min 22 s | 51 (4 min 25 s) | 48 (34 min 33 s) | — | api-mail 51B/48T, reprise 1 : B1-B4 + 4 défauts, 7 preuves rouges, vert 815ebd4e |
 | /review-code | changes | 11 min 21 s | — | — | — | reprise 1 — B1..B4 corrigeables, A1..A3 au merge |
-| **Total cycle** | | **13 min 04 s** | **47 (3 min 38 s)** | **43 (24 min 26 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **38 min 24 s** | **51 (4 min 25 s)** | **48 (34 min 33 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -250,6 +250,34 @@ avant la réponse » n'est pas créée : l'humain accepte l'archivage en mémoir
 
 - Green marked : api-mail (67917afc, `Tools/green/green.py`)
 - Next step : `/review task-473 --code`.
+
+### Reprise 1 après /review
+
+Périmètre : la liste « À corriger par la reprise » du passage 1. Les arbitrages A1 à A3 ne sont pas touchés (A1 : la
+recommandation, notes distinctes concaténées, est appliquée pour ne rien perdre ; à confirmer au merge).
+Serena : non utilisé dans cette reprise (appelants relus par `git grep` : `MarkAsCancelledAsync`, `OriginalMarkedCancelled`,
+`ReleaseClaimAsync`, `PurgeMailsOfFolderAsync`, `TryResolveExistingMailAsync`).
+
+| Constat | Correctif | Test | Preuve rouge |
+|---|---|---|---|
+| **B4** annule-et-remplace : marquage de l'original après le 250, jeton de la requête, sans garde | `MailCancellationService.TryMarkCancelledAsync` : `CancellationToken.None`, échec avalé et journalisé ; l'original non marqué est **dit** (`OriginalMarkedCancelled = false` + avertissement — la réponse annonçait « annulé » à tort, défaut trouvé en écrivant le test) | `SendPathsEndToEndTests.ACancelAndReplace_WhoseOriginalCannotBeMarkedAfterTheSend_IsAnsweredSent_AndLeavesOnce` (HTTP, GreenMail, Dovecot, panne réelle : déclencheur Postgres de la base de la boîte) ; unitaires `…WhenTheRequestIsAbortedRightAfterTheSend…`, `…WhenMarkingThrowsAfterTheSend…` | code d'avant : **500** sur un remplacement parti |
+| **B1** course opportuniste qui compte une tentative | (code de la task) `FlagPropagationService` → `ReturnClaimAsync` | `PendingActionClaimEndToEndTests.ThreeClicksDuringAnOutage_LeaveTheGestureReplayable_WithoutCountingAnAttempt` (propagateur réel, file de fond, Dovecot : dossier absent du serveur) | M1 `ReleaseClaimAsync(…, 3)` remis : rouge (le « lu » est perdu) |
+| **B1** geste opposé et action en cours | (code de la task) `PendingActionService` → `CancelInFlightAsync` | `PendingActionClaimEndToEndTests.TheOppositeGesture_CancelsTheActionInFlight_AndIsQueued` (service réel, Postgres) | M2 appel neutralisé : rouge (le « lu » survit) |
+| **B3** migration : adresses, téléphone, notes des doublons perdus | report des adresses MSSanté absentes (sans doublon de casse ; défaut repris si le gardé n'en a pas), téléphone / profession / spécialité si vides, notes distinctes ajoutées | `UniqueCdaContactIdentitiesMigrationTests.ExistingCdaDoubles_CarryTheirAddressesPhoneAndNotes_ToTheKeptContact` | M4 report neutralisé : rouge |
+| **B2** panne passagère rejouée par le bus (DoD) | (code de la task) filtre `TransientFailure.Is` des consommateurs | `CdaContactTransientFailureReplayTests` (vrai consommateur, `AddMassTransitTestHarness` en mémoire avec `UseMessageRetry`, service et dépôt Postgres, `TimeoutException` injectée une fois avant l'INSERT) | M3 `catch (Exception)` remis : rouge (aucun contact) |
+| `ReleaseClaimAsync` lire puis enregistrer | deux `ExecuteUpdate` conditionnés sur `Processing` ; les 3 tests en mémoire passent sur Postgres | `ReleasingAClaimThatVanishesUnderIt_ReturnsFalse_WithoutThrowing` (règle `DO INSTEAD NOTHING`), `…AtTheReplayBudget…`, `…OfAnotherUserOfTheMailboxDatabase…` | M5 code d'avant : `DbUpdateConcurrencyException` |
+| Purge de toutes les générations | `PurgeMailsOfFolderAsync(path, keptGeneration)` | `UidValidityCollisionIntegrationTests.ASecondConcurrentInvalidation_PurgesOnlyTheOldGeneration_…` | M6 filtre neutralisé : rouge |
+| `CreatedAt` rendu sans fuseau | `Kind=Utc` sur la date rendue ; défaut de l'entité en UTC (`jamais-datetime-now`) | `SendPathsEndToEndTests.AMessageWrittenWithoutTheCard_IsListedWithAUtcTimestamp` (JSON réel) | M7 : rouge (pas de « Z ») |
+| Génération lue deux fois par insertion | une lecture dans `AddNewMailOnceAsync`, passée à la déduplication | suites existantes (comportement inchangé) | refactor, pas de rouge attendu |
+| `GetFolderTodayAsync` / `GetFolderNotSeenTodayAsync` sans appelant de production | **non retiré** : signalé dans la PR (le vrai « aujourd'hui » est `ImapService.CurrentScopeDay`) | — | — |
+
+Préventions (règle d'or) : `conventions/csharp.md` — `apres-envoi-reussi-rien-d-annulable` (occurrence 4 : tous les
+chemins qui suivent un 250), nouvelles entrées `preuve-au-niveau-du-correctif`, `dedoublonnage-reporte-tout`,
+`transition-d-etat-conditionnelle`.
+
+- Commit : api-mail `815ebd4e` (poussé). Suite complète : domain 388, infrastructure 750 (−3 tests en mémoire passés sur
+  Postgres), application 4495, api 1436, intégration 1471 passés / 17 ignorés / 0 échec. Vert marqué à `815ebd4e`.
+- Next step : `/review task-473 --code` (relire d'abord le diff de la reprise, `67917afc..815ebd4e`).
 
 ## Code Review Summary
 
