@@ -104,6 +104,9 @@ RECORD_TO_DTO = {
     'ApiSaveDraft': 'SaveDraftDto',
     'ApiDraft': 'DraftDto',
     'ApiSignature': 'MailSignatureDto',
+    # task-514 — reply_to_message et forward_message : le brouillon écrit, ses pièces jointes par référence, la réponse.
+    'ApiDraftAttachment': 'AttachmentDto',
+    'ApiDraftResult': 'DraftResultDto',
 }
 
 # Énumérations qu'api-mcp décode par leur rang (api-mail les sérialise en nombres).
@@ -141,6 +144,9 @@ DRAFT_ROUTES_IF_PRESENT = {
 MCP_GET_CONSTANTS = ('DirectorySearch', 'DirectorySpecialties', 'ContactSearch',
                      # task-511 — les compteurs de travail, lus par get_mailbox_overview.
                      'WorkCounters')
+
+# task-514 — les routes d'écriture qu'ApiMailRoutes déclare en constante : l'enregistrement d'un brouillon.
+MCP_POST_CONSTANTS = ('Drafts',)
 
 # task-512 — ce qu'api-mcp lit ou envoie hors des DTO : l'en-tête d'issue de la recherche dans l'annuaire
 # (DirectorySearchHeaders.Outcome) et le paramètre q de la recherche de contacts. Retiré, une panne partielle passerait
@@ -215,6 +221,7 @@ def derive_mcp_surface(root: Path = ROOT) -> Surface:
     # Une constante absente (api-mcp d'avant task-512, sur un autre couloir) n'est pas lue : ce n'est pas un retrait
     # d'api-mail, c'est un api-mcp qui n'appelle pas encore la route.
     routes |= {('GET', normalize_route(constants[name])) for name in MCP_GET_CONSTANTS if name in constants}
+    routes |= {('POST', normalize_route(constants[name])) for name in MCP_POST_CONSTANTS if name in constants}
     for method, (verb, template) in BUILT_ROUTES.items():
         if not re.search(r'static\s+string\s+' + method + r'\s*\(', routes_source):
             raise LookupError(f'ApiMailRoutes.{method}() introuvable : BUILT_ROUTES est périmé')

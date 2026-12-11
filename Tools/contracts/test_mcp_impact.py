@@ -26,12 +26,12 @@ DTO_FILES = ['MailboxDto.cs', 'FolderDto.cs', 'MailDto.cs', 'MailAddressDto.cs',
              # task-510 — les filtres de la recherche et la page « À traiter ».
              'SearchFilterDto.cs', 'SearchFilterFieldDto.cs', 'SearchFilterStatusDto.cs', 'SearchFilterDateDto.cs',
              'SearchFilterContentTypeDto.cs', 'PagedResultDto.cs',
-             # task-513 — le brouillon écrit et lu, et la signature par défaut.
-             'SaveDraftDto.cs', 'DraftDto.cs', 'MailSignatureDto.cs']
+             # task-513 — le brouillon écrit et lu, et la signature par défaut ; task-514 — la réponse à l'écriture.
+             'SaveDraftDto.cs', 'DraftDto.cs', 'MailSignatureDto.cs', 'DraftResultDto.cs']
 CONTROLLERS = 'src/Api/Controllers/V1'
 CONTROLLER_FILES = ['AccountController.cs', 'MailController.cs', 'SearchController.cs', 'AssistantController.cs',
                     'DirectoryController.cs', 'ContactController.cs', 'DashboardController.cs', 'MailHandlingController.cs',
-                    # task-513 — les brouillons et la signature par défaut.
+                    # task-513 et task-514 — les brouillons, la signature par défaut.
                     'DraftController.cs', 'SignatureController.cs']
 PROGRAM = 'src/Api/Program.cs'
 # task-512 — l'en-tête d'issue de la recherche dans l'annuaire, lu par search_directory.
@@ -151,6 +151,22 @@ class SurfaceTests(unittest.TestCase):
         self.assertTrue({'tohandle', 'forme', 'biologypending', 'unassigned'} <= surface.fields['DashboardWorkCountersDto'])
         self.assertIn(('GET', 'api/v1/mail/thread/{}'), surface.routes)
         self.assertIn(('GET', 'api/v1/dashboard/work-counters'), surface.routes)
+
+    def test_surface_covers_the_reply_and_forward_draft(self):
+        # task-514 — reply_to_message et forward_message écrivent un brouillon (POST drafts) avec le fil (Reply-To, In-Reply-To,
+        # References) et les pièces jointes d'origine par référence : un retrait de l'un d'eux doit être vu.
+        contracts = (WORKSPACE / mcp_impact.MCP_API_MAIL / 'ApiMailContracts.cs').read_text(encoding='utf-8')
+        # ApiSaveDraft ne suffit pas : task-513 le déclare aussi. ApiDraftAttachment n'appartient qu'à task-514.
+        if 'record ApiDraftAttachment(' not in contracts:
+            self.skipTest('api-mcp extrait sans task-514 (autre couloir, avant le merge)')
+        surface = mcp_impact.derive_surface(WORKSPACE)
+
+        self.assertTrue({'replyto', 'references', 'messageid'} <= surface.fields['MailDto'])
+        self.assertTrue({'draftid', 'to', 'cc', 'subject', 'body', 'bodyhtml', 'inreplyto', 'references', 'attachments'}
+                        <= surface.fields['SaveDraftDto'])
+        self.assertTrue({'sourcefolderpath', 'sourceuid', 'sourceoccurrence'} <= surface.fields['AttachmentDto'])
+        self.assertIn('draftid', surface.fields['DraftResultDto'])
+        self.assertIn(('POST', 'api/v1/mail/drafts'), surface.routes)
 
     def test_a_file_missing_on_develop_fails_the_bench_unless_declared_branch_only(self):
         # Reprise 1 de task-479, S7 : le repli sur la branche est nommé, jamais silencieux.

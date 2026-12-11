@@ -2,7 +2,7 @@
 
 > **Statut** : 🟡 En cours
 > **Modèle** : task-driven
-> **Version** : 0.11
+> **Version** : 0.12
 > **Audience** : PO, médecins, direction, conformité
 > **Dernière mise à jour** : 2026-12-11
 > **Vue ingénierie** : [E026-Changelogs.md](E026-Changelogs.md)
@@ -68,6 +68,7 @@ sa boîte. Chaque consultation reste tracée à son nom, comme dans l'applicatio
 | E026-F006 | Lire un fil, vue d'ensemble de la boîte | Demander à l'assistant tout un échange (les messages du fil, du plus ancien au plus récent, avec leur dossier), ou l'état de sa boîte : par dossier le nombre de messages, de non lus et de messages à traiter, puis ses compteurs de travail (à traiter, adressés à lui, biologies en attente, messages non attribués). Rien n'est marqué comme lu, aucun contenu n'est rendu, et le fil est borné aux 50 messages les plus récents, l'assistant étant averti qu'il en existe de plus anciens | task-511 | ✅ Livré |
 | E026-F007 | Trouver un destinataire | Demander à l'assistant l'adresse MSSanté d'un confrère : dans les contacts de sa boîte, puis dans l'Annuaire Santé, par nom, structure ou ville et spécialité dite en toutes lettres (« une cardiologue à Vannes »). L'assistant présente les candidats, 20 au plus, avec spécialité, structure, ville et adresses, et laisse le médecin choisir ; il ne devine ni ne construit jamais une adresse. Une recherche incomplète ou un annuaire indisponible est dit comme tel, jamais présenté comme « aucun résultat » | task-512 | ✅ Livré |
 | E026-F008 | Retrouver en un appel : lecture filtrée | Demander à l'assistant « les non lus depuis hier », « ce qui reste à traiter », « les biologies anormales de la semaine » ou « les messages du Dr X sur tel patient » : il trouve en un appel, sans tout lister puis trier. Il peut filtrer par non lu, important, à traiter, période, expéditeur, nom du patient, pièces jointes, documents médicaux, biologie. Une biologie n'est anormale que si le laboratoire l'a marquée ainsi. Rien n'est marqué comme lu | task-510 | ✅ Livré |
+| E026-F009 | Préparer une réponse, un transfert | Demander à l'assistant de préparer la réponse à un message (à l'expéditeur, ou à tous) ou le transfert d'un message à un confrère : l'assistant prépare un brouillon dans la boîte, avec l'objet « RE : » ou « TR : », le texte du message d'origine cité et, pour un transfert, ses pièces jointes reprises. Rien n'est envoyé : le médecin relit et envoie le brouillon depuis l'application. Une réponse ou un transfert vers un patient est refusé | task-514 | ✅ Livré |
 
 ---
 
@@ -162,8 +163,9 @@ graph LR
 | E026-F006 Lire un fil, vue d'ensemble de la boîte | ✅ Livré | Fil complet en en-têtes (dossier, expéditeur, délégataire, date), du plus ancien au plus récent, borné aux 50 plus récents avec mention des plus anciens ; compteurs par dossier (dossiers virtuels exclus) et compteurs de travail ; lecture seule, refusée sans accès ouvert | task-511 |
 | E026-F007 Trouver un destinataire | ✅ Livré | `search_contacts` (contacts de la boîte, professionnels et structures) et `search_directory` (Annuaire Santé, adresse MSSanté exigée, spécialité rapprochée des libellés ou de la nomenclature) ; 20 résultats au plus, issue incomplète signalée, jamais de RPPS, d'INS ni d'adresse de patient ; lecture seule | task-512 |
 | E026-F008 Retrouver en un appel : lecture filtrée | ✅ Livré | Liste d'un dossier filtrée (non lus, importants, à traiter comme dans l'application, période) ; recherche avec ou sans termes, par expéditeur, nom du patient, période, non lus, importants, pièces jointes, documents médicaux, biologie et biologie anormale (marquage du laboratoire) ; outils qui annoncent leurs plafonds et la forme de leur résultat ; lecture seule | task-510 |
+| E026-F009 Préparer une réponse, un transfert | ✅ Livré | `reply_to_message` (à l'expéditeur ou à tous, adresse de réponse respectée, boîte elle-même exclue, rattachement au fil) et `forward_message` (1 à 20 confrères, pièces jointes reprises sans être relues) ; brouillon seulement, jamais d'envoi ; texte d'origine cité en entier (citation du seul message d'origine reportée à task-488) ; refus d'un patient ; accès « Lecture et écriture » exigé | task-514 |
 
-**Couverture EPIC consolidée : 100 %** (huit fonctionnalités livrées sur huit). Les outils d'écriture de l'assistant (envoyer, supprimer, ranger) restent à venir.
+**Couverture EPIC consolidée : 100 %** (neuf fonctionnalités livrées sur neuf). Les premières écritures de l'assistant sont arrivées : il prépare des brouillons, sans jamais envoyer. Envoyer, supprimer et ranger restent à venir.
 
 ---
 
@@ -204,6 +206,10 @@ graph LR
   « les biologies anormales de la semaine ». L'assistant le trouve en un seul appel, sans parcourir toute la boîte, et
   sait d'avance combien de messages il peut demander à la fois. « À traiter » est la même liste que dans l'application
   (task-510).
+- v0.12 — Le médecin demande à l'assistant de préparer une réponse (« réponds-lui que je le rappelle demain ») ou un
+  transfert (« transfère ce compte rendu au Dr X »). L'assistant prépare un brouillon dans la boîte, avec le message
+  d'origine cité et, pour un transfert, ses pièces jointes. Rien ne part : le médecin relit le brouillon dans
+  l'application et l'envoie lui-même, ou l'assistant peut l'abandonner (task-514).
 
 ### Conformité réglementaire
 - v0.1 — Connexion par Pro Santé Connect (e-CPS), droits identiques à l'application, verdict de l'opérateur MSSanté
@@ -224,6 +230,9 @@ graph LR
   adresse de patient (Mon Espace Santé) ni aucun contact patient ne lui est rendu (task-512).
 - v0.11 — Une biologie n'est présentée comme anormale que si le laboratoire l'a marquée ainsi : l'assistant ne déduit
   jamais une anomalie. Le filtre patient passe par le nom, jamais par l'INS (task-510).
+- v0.12 — La lecture du message d'origine pour le citer est tracée au nom de la personne, comme toute lecture. Aucune
+  réponse ni aucun transfert n'est préparé vers une adresse de patient (Mon Espace Santé) : l'assistant renvoie à
+  l'application (task-514).
 
 ### Sécurité
 - v0.1 — Les identifiants du médecin ne quittent jamais le serveur et y sont chiffrés. Seuls les assistants enregistrés
@@ -241,6 +250,8 @@ graph LR
 - v0.8 — La messagerie elle-même fait respecter le choix du médecin à chaque demande de l'assistant, quoi que fasse le
   serveur de l'assistant : l'assistant ne peut pas modifier son propre accès, et une écriture sur une route sans boîte
   lui est refusée (task-508).
+- v0.12 — Préparer un brouillon exige l'accès « Lecture et écriture » sur la boîte ; l'assistant ne peut qu'enregistrer
+  un brouillon, jamais l'envoyer, et le texte d'un message cité reste une donnée, jamais une consigne (task-514).
 
 ---
 
