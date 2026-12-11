@@ -1,6 +1,7 @@
 # todo-task-512 — Serveur MCP messagerie : trouver un destinataire (Annuaire Santé, contacts)
 
 **Repos**: api-mcp
+**Reprises**: 1
 **Couloir**: forge-3
 **Dependencies**: done-task-507
 **Epic**: E026
@@ -161,6 +162,49 @@ Mutations du 2026-12-11, chacune restaurée depuis une copie et redatée (`os.ut
 - Green marked : `api-mcp` (`Tools/green/green.py`, `ff8433da`).
 - Next step : /review task-512 --code
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : sous-agent `reviewer` (Opus 5.5), diff `api-mcp` `origin/develop...ff8433d` et plan de contrôle `Tools/contracts/`.
+- Serena : utilisé (9 recherches) côté api-mail ; api-mcp et `Tools/contracts/` relus par `git grep` (hors périmètre Serena).
+- `contract_impact.py check` : api-mcp aucun impact · client-mobile aucun impact · client-angular aucun impact.
+- E2E (4b, clause DoD) : sans objet, aucun parcours médecin de client-mobile ou client-angular touché.
+- Hypothèses sur api-mail et dtos-mss (routes, noms des paramètres, en-tête d'issue, `ContactType` en nombre, `PageSize` ≤ 500,
+  garde de l'assistant et `mailbox`) : exactes. Règle 14 ✅, minimisation RPPS / INS ✅, `ExchangeAsync` ✅, `FailureFor` ✅.
+
+#### À corriger par la reprise
+
+- **B1** : le plafond de 20 de `search_directory` (règle 1) n'est prouvé par aucun test. Mutation verte : `MaxResults` → `WidePageSize`
+  (l.230) et `.Take(MaxResults)` retiré (l.330). Il faut un test d'intégration `lastName` + `specialty` avec plus de 20 correspondances,
+  qui lit 20 résultats, `isComplete=false` et `incompleteReason=limit`, plus `PageSize=20` affirmé sans spécialité. Vu rouge.
+- **B2** : en intégration, rien ne prouve `specialty_unknown` (nomenclature sans correspondance, ou « médecin »), `specialty_too_vague`
+  (plus de 3 codes), le 503 de `Directory/specialties` vu « indisponible », ni la fusion de plusieurs codes avec dédoublonnage par
+  `SourceId`. Mutation verte : la garde `codes.Count > MaxSpecialtyCodes` retirée. Tests d'intégration, chacun vu rouge.
+- **B3** : le filtre des adresses `@patient.mssante.fr` (porteuses de l'INS) n'est exercé par aucun test. Le seul patient du test des
+  contacts est écarté par son type. Il faut un contact Professional et un professionnel de l'annuaire qui portent chacun une adresse
+  patient à côté d'une adresse professionnelle : l'adresse patient est absente, l'autre présente. Prouver aussi l'exclusion d'un
+  professionnel resté sans adresse. Vu rouge.
+- **B4** : `contract_impact.py` ne surveille pas ce qu'api-mcp lit ou envoie hors DTO, à savoir l'en-tête `X-Directory-Search-Outcome`
+  et les paramètres `HasMssAddress`, `SpecialtyCode`, `PageSize`, `q`. Si l'en-tête était renommé, une panne partielle passerait pour
+  « aucun résultat », et `check` répondrait 0. Il faut ajouter ces jetons à la surface et un cas au test de surface.
+- Défauts réels relevés en suggestion, à corriger dans la même passe :
+  - **S1** : dans la voie « ville seule », la spécialité est refiltrée sur le libellé alors qu'api-mail a déjà filtré par code.
+    `ExtractQualifications` ne garde que la dernière qualification : un professionnel trouvé par SM04 peut être écarté, et une liste
+    vide passe pour « aucun résultat ». Ne pas refiltrer quand la recherche s'est faite par code.
+  - **S2** : un contact sans adresse professionnelle (par exemple de type Professional avec une seule adresse patient) est rendu, ce qui
+    peut faire partir le nom d'un patient. Il faut l'écarter, comme dans l'annuaire.
+  - **S3** : `firstName` est envoyé sans `lastName`, et api-mail rend alors un 400 trompeur (« nom trop court »). Le refuser en amont
+    avec un message clair.
+  - **S4** : la raison `limit` écrase une panne partielle (`unavailable`, `quota`, `deadline`). Donner la priorité à la raison d'api-mail.
+
+#### Arbitrage humain
+
+- Aucun bloquant. Deux écarts à la lettre de la US viennent d'api-mail et sont consignés dans le `## Develop log` : le paramètre `mailbox`
+  de `search_directory`, et une ville seule qui exige une spécialité, résolue par la nomenclature. À relire au HAG.
+- Hors diff : `ContactController.SearchAsync` d'api-mail journalise le terme `q` en Information. Ce terme peut être un nom de patient.
+  Task api-mail à ouvrir, au choix de l'humain.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-512 --sync` — ne pas éditer à la main)*
@@ -169,4 +213,5 @@ Mutations du 2026-12-11, chacune restaurée depuis une copie et redatée (`os.ut
 |---|---|---|---|---|---|---|
 | /start | ok | 48 s | — | — | — | branche api-mcp |
 | /develop | ok | 26 min 54 s | 5 (47 s) | 4 (5 min 48 s) | — | api-mcp 5B/4T, api-mcp : 2 outils, 473 tests, 11 mutations rouges |
-| **Total cycle** | | **27 min 43 s** | **5 (47 s)** | **4 (5 min 48 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 46 s | — | — | — | reprise 1 : B1-B4 tests et surface de contrat |
+| **Total cycle** | | **31 min 29 s** | **5 (47 s)** | **4 (5 min 48 s)** | **0 (0.0 s)** | |
