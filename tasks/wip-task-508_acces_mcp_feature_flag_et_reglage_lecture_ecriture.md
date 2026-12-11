@@ -290,6 +290,10 @@ Relecteur : `reviewer` (Opus 5.5), reprise relue en premier. Serena : utilisé (
 
 **Serveur Sonar** : compose adapté dans `Tools/sonar/`, image épinglée 26.12.0.136340-community (le scanner .NET 12 refuse la 9.9 LTS), `sonar.login` → `sonar.token` dans `agents/sonar.md`.
 
+## Lint log
+
+**/lint-angular** (client-angular) : `nx affected -t lint --projects=tag:scope:mss` contre `origin/feature/nova-mss-weda-integration` → 4 tâches, **0 erreur**, rien à corriger, aucun commit. Build et suite déjà verts sur ce code exact (marqueur vert `develop` à `2642f5c9`, arbre inchangé).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-508 --sync` — ne pas éditer à la main)*
@@ -300,6 +304,7 @@ Relecteur : `reviewer` (Opus 5.5), reprise relue en premier. Serena : utilisé (
 | /develop | ok | 23 min 35 s | 12 (3 min 50 s) | 17 (1 h 15 min) | — | api-mail 10B/13T, client-angular 2B/4T |
 | /review-code | ok | 3 min 33 s | — | — | — | — |
 | /sonar | ok | 1 h 16 min | 2 (2 min 24 s) | 10 (56 min 10 s) | — | 1 itération(s), api-mail 2B/10T |
-| **Total cycle** | | **1 h 44 min** | **14 (6 min 14 s)** | **27 (2 h 12 min)** | **0 (0.0 s)** | |
+| /lint-angular | ok | 57 s | — | — | — | — |
+| **Total cycle** | | **1 h 45 min** | **14 (6 min 14 s)** | **27 (2 h 12 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (32 s), restore ×2 (2 min 33 s)
