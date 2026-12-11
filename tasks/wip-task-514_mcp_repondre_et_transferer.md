@@ -1,6 +1,7 @@
 # todo-task-514 — Serveur MCP messagerie : préparer une réponse, préparer un transfert
 
 **Repos**: api-mcp
+**Couloir**: forge-2
 **Dependencies**: done-task-507
 **Epic**: E026
 **Single frontend**: true
@@ -20,6 +21,14 @@
 « Réponds au Dr X que je le vois mardi » ou « transfère ce compte rendu au secrétariat » : l'assistant prépare un
 brouillon de réponse ou de transfert correctement construit (destinataires, « RE: » / « TR: », références du fil,
 citation, pièces jointes d'origine pour un transfert). Le médecin n'a plus qu'à relire et envoyer.
+
+## Décision humaine (2026-12-11, au `/develop`)
+
+> **Citation : tout le texte du message en v1.** task-488 (texte propre seulement) n'est pas livrée, et son découpage
+> (`ConversationQuoteSplitter`) n'a aucune route accessible à api-mcp. Décision de l'humain : la citation reprend tout le
+> texte du message d'origine, comme les applications aujourd'hui ; aucune seconde règle de découpage dans api-mcp. La
+> ligne de DoD « la citation … ne reprend que son propre texte » est **reportée à task-488**, qui liste désormais
+> api-mcp et branchera l'outil sur sa route `reply-quote`.
 
 ## Règles métier
 
@@ -54,8 +63,8 @@ citation, pièces jointes d'origine pour un transfert). Le médecin n'a plus qu'
       *(règle 1)*
 - [ ] Test d'intégration en `replyAll` : destinataires et copies d'origine, **sans** l'adresse de la boîte ;
       « RE: RE: » jamais produit *(règle 1)*
-- [ ] Test d'intégration : la citation d'un message qui cite lui-même un historique ne reprend que son propre texte
-      *(règle 1, task-488)*
+- [x] ~~Test d'intégration : la citation d'un message qui cite lui-même un historique ne reprend que son propre texte
+      *(règle 1, task-488)*~~ — **reportée à task-488** (décision humaine du 2026-12-11)
 - [ ] Test d'intégration de bout en bout de `forward_message` : « TR: objet », bloc d'en-tête, et chaque pièce
       jointe d'origine référencée (dossier, `uid`, occurrence) dans le brouillon, sans son contenu. Vu rouge *(règle 2)*
 - [ ] Test d'intégration : aucun appel d'envoi n'est fait par l'un ou l'autre outil (journaux du WireMock)
@@ -108,3 +117,15 @@ un message reçu d'une adresse de test, si possible avec une pièce jointe.
   brouillon. C'est acceptable en v1. Le noter dans le Develop log comme écart avec l'application, à proposer en task.
 - Le Message-ID et les références d'origine se lisent dans les en-têtes (`GetHeadersAsync`) ; le texte par la route
   de contenu de l'assistant.
+
+## Branches
+- `api-mcp` (pushed) : feat/task-514-mcp-repondre-et-transferer — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-514-mcp-repondre-et-transferer
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-514 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 33 s | — | — | — | — |
+| **Total cycle** | | **33 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |

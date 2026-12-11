@@ -279,7 +279,8 @@ dtos-mss). Le filet de la règle 1b passe par les tests d'intégration d'api-mcp
 | /e2e | skipped | 0.2 s | — | — | — | aucune voie touchée (api-mcp seul) |
 | /review | ok | 2 min 56 s | 1 (20 s) | 1 (1 min 30 s) | — | api-mcp 1B/1T |
 | /tech-writer | ok | 36 s | — | — | — | — |
-| **Total cycle** | | **28 min 20 s** | **9 (1 min 43 s)** | **7 (10 min 16 s)** | **0 (0.0 s)** | |
+| /merge | ok | 2 min 49 s | — | — | — | — |
+| **Total cycle** | | **31 min 10 s** | **9 (1 min 43 s)** | **7 (10 min 16 s)** | **0 (0.0 s)** | |
 
 ## Merged
 
