@@ -273,3 +273,9 @@ d'intégration d'api-mcp (`MarkToolsTests`, vraie pile HTTP MCP, api-mail simul�
 ## PRs
 
 - `api-mcp` : https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/14 — label `awaiting-human-merge`
+
+## Merged
+
+- 2026-12-11 — merge humain (`/merge task-517 --i-tested`)
+- `api-mcp` : squash `e51cadf` (PR #14 mergée, label `awaiting-human-merge` retiré, branche distante et locale supprimées)
+- CI `develop` : aucun workflow sur api-mcp (`gh run list` vide)
