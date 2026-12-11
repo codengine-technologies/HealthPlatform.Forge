@@ -2,6 +2,7 @@
 
 **Repos**: api-mcp
 **Couloir**: forge-1
+**Reprises**: 1
 **Dependencies**: done-task-507
 **Epic**: E026
 **Single frontend**: true
@@ -216,6 +217,38 @@ Re-validation : build vert, 617/617.
 
 Serena : non utilisé (api-mcp hors périmètre Serena), recherches par Grep.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : sub-agent `reviewer` (Opus 5.5). Diff `api-mcp` `origin/develop...eb32032`, plus `Tools/contracts`.
+Serena : non utilisé (api-mcp hors périmètre Serena ; côté api-mail, contrôleurs, service et DTO lus directement), repli git grep.
+
+Contrat (4c) : api-mcp **aucun impact** · client-mobile **aucun impact** · client-angular **aucun impact**.
+Scénario e2e (4b, DoD) : sans objet (aucun parcours médecin client-mobile ou client-angular).
+
+#### À corriger par la reprise
+- **B1** `update_draft` efface le nom affiché des destinataires « à » et « cc » qu'il ne change pas : `FromApi` puis
+  `ToApi(…, null)`. Le stub `DraftDto` n'a jamais de nom, donc le test ne le voit pas. Garder `current.To` et `current.Cc`
+  tels quels quand le champ est absent, donner un nom au stub, affirmer `put.to[0].name`, et le voir rouge.
+- **B2** `update_draft` ne refuse pas un brouillon dont un destinataire « à » ou « cc » gardé est un patient (règle 4 :
+  refus à la modification). Contrôler à, cc et cci réunis. Test d'intégration avec zéro PUT, vu rouge.
+- **B3** (règle 1b) `update_draft` n'a pas de test d'intégration pour trois cas : le verrou `draft_locked` d'un brouillon
+  en cours d'envoi, que rien ne protège côté api-mail (PUT avec 0 appel, vu rouge) ; le chemin « nouveau texte » (HTML
+  échappé et signature ajoutée de nouveau, vu rouge) ; le refus d'un patient (B2).
+- **S1** (défaut réel, même passe) : entre la relecture et l'envoi, une modification faite dans l'application partirait
+  sans accord. Envoyer comme corps de `POST …/send` le brouillon relu et comparé, et le prouver par un test.
+- **S2** (même passe) : `update_draft` revalide le format des copies cachées gardées, et rend `invalid_argument` sur un
+  argument « bcc » que l'outil n'a pas. Sur les champs gardés, ne contrôler que le patient.
+- **S3** (même passe) : `IsSending` décode `DraftStatusDto` par son rang. Ajouter `DraftStatusDto` à `ENUMS_BY_RANK` de
+  `contract_impact.py`.
+- **S4** (même passe) : sans signature par défaut, le stub rend 200 `null`, mais api-mail rend 204. Pour le 409
+  d'opposition, commenter dans le test que le code `PATIENT_OPPOSITION` n'est pas encore émis par api-mail.
+
+#### Arbitrage humain
+- Code unique pour le refus d'une adresse de patient : `patient_recipient` (task-514) ou `patient_recipient_refused`
+  (task-513). À trancher à la synchronisation après le merge de task-514 (voir le Develop log).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-513 --sync` — ne pas éditer à la main)*
@@ -224,4 +257,5 @@ Serena : non utilisé (api-mcp hors périmètre Serena), recherches par Grep.
 |---|---|---|---|---|---|---|
 | /start | ok | 44 s | — | — | — | — |
 | /develop | ok | 30 min 30 s | 2 (15 s) | 3 (4 min 23 s) | — | api-mcp 2B/3T |
-| **Total cycle** | | **31 min 15 s** | **2 (15 s)** | **3 (4 min 23 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 22 s | — | — | — | reprise 1 |
+| **Total cycle** | | **34 min 37 s** | **2 (15 s)** | **3 (4 min 23 s)** | **0 (0.0 s)** | |
