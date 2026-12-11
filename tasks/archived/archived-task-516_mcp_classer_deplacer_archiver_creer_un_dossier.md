@@ -5,6 +5,12 @@
 **Dependencies**: done-task-507
 **Epic**: E026
 **Single frontend**: true
+**Statut**: annulée — décision humaine du 2026-12-11
+
+> **Annulée le 2026-12-11, décision humaine.** `/develop` s'est arrêté sur `questions/task-516.md` : api-mail ne rend pas
+> le rôle `\Archive` (`FolderType` de dtos-mss sans valeur `Archive`), que la règle 2 exige. L'humain a annulé la task
+> entière : `move_messages`, `archive_messages` et `create_folder` ne sont plus planifiés. La branche api-mcp, sans
+> commit, a été supprimée. Aucun code n'a été écrit.
 
 > **Origine.** Analyse du 2026-12-10, `Docs/analyse-mcp-messagerie-ecriture-2026-12.md` (§ 4). Besoin B8 (ranger).
 >
@@ -100,4 +106,4 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écri
 | **Total cycle** | | **1 min 36 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
 
 ## Branches
-- `api-mcp` (pushed) : feat/task-516-mcp-classer-deplacer-archiver-creer-un — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-516-mcp-classer-deplacer-archiver-creer-un
+- `api-mcp` (supprimée le 2026-12-11, task annulée, aucun commit) : feat/task-516-mcp-classer-deplacer-archiver-creer-un — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-516-mcp-classer-deplacer-archiver-creer-un

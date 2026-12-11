@@ -1,3 +1,5 @@
+> **Résolu** (2026-12-11) — décision humaine : task-516 annulée entièrement, archivée sans code.
+
 # task-516 — archive_messages : api-mail ne rend aucun rôle `\Archive`
 
 **Étape** : /develop, Step 0 (lecture du contrat, avant tout code)
