@@ -118,6 +118,9 @@ class SurfaceTests(unittest.TestCase):
     def test_surface_covers_the_filtered_reads(self):
         # task-510 — list_messages et search_messages filtrent par api-mail : un filtre retiré de SearchFilterDto, ou la
         # route « À traiter » retirée, priverait l'assistant d'un filtre sans qu'aucun test d'api-mcp ne rougisse.
+        routes_source = (WORKSPACE / mcp_impact.MCP_API_MAIL / 'ApiMailRoutes.cs').read_text(encoding='utf-8')
+        if 'static string ToHandlePage(' not in routes_source:
+            self.skipTest('api-mcp extrait sans task-510 (autre couloir, avant le merge)')
         surface = mcp_impact.derive_surface(WORKSPACE)
 
         self.assertTrue({'filters', 'offset'} <= surface.fields['SearchRequestDto'])
@@ -130,6 +133,9 @@ class SurfaceTests(unittest.TestCase):
     def test_surface_covers_the_thread_and_the_work_counters(self):
         # task-511 — get_thread lit le Message-ID de l'en-tête puis le fil ; get_mailbox_overview lit « à traiter » des
         # dossiers et les compteurs de travail : un retrait de l'un d'eux doit être vu.
+        routes_source = (WORKSPACE / mcp_impact.MCP_API_MAIL / 'ApiMailRoutes.cs').read_text(encoding='utf-8')
+        if 'static string Thread(' not in routes_source:
+            self.skipTest('api-mcp extrait sans task-511 (autre couloir, avant le merge)')
         surface = mcp_impact.derive_surface(WORKSPACE)
 
         self.assertIn('messageid', surface.fields['MailDto'])

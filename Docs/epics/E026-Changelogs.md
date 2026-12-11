@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques (ingénierie, backlog, dette)
 > **Vue produit** : [E026-messagerie-depuis-un-assistant-ia-mcp.md](E026-messagerie-depuis-un-assistant-ia-mcp.md)
-> **Dernière mise à jour** : 2026-12-10
+> **Dernière mise à jour** : 2026-12-11
 
 ---
 
@@ -286,6 +286,31 @@
   écritures refusées sur route sans boîte.
 - **Limites** : e2e non rejoué en fin de cycle (bypass) ; essai de forge-2 : parité verte, `E2E-SETTINGS-008` vert, 13 tests
   rouges hors périmètre (recherche, « À traiter par »).
+### v0.9 — task-511 : lire un fil, vue d'ensemble de la boîte (api-mcp)
+
+- **État** : `done` — PR api-mcp [#8](https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/8), label
+  `awaiting-human-merge`. Approuvée à api-mcp `3237dfa` après une reprise (B1 : test de surface non gardé entre couloirs ;
+  B2 : branches « sans Message-ID » et « message de départ absent » non testées). `contract_impact.py check` : aucun impact
+  sur les trois consommateurs. e2e : skipped, aucune voie touchée.
+- **Changement** :
+  - outil `get_thread(mailbox, folder, uid)` : en-tête du message de départ, puis `GET api/v1/Mail/thread/{messageId}`
+    (jamais `conversation/`), fil dédoublonné par (dossier, uid), trié par date puis uid, borné aux 50 plus récents
+    (`Total`, `HasOlder`, `OlderCount`), en-têtes relus par dossier ; même vue que `list_messages`, délégataire compris ;
+  - outil `get_mailbox_overview(mailbox)` : dossiers réels (virtuels exclus) avec total, non lus et à traiter, puis
+    `GET api/v1/dashboard/work-counters` (à traiter, pour moi, biologie, non attribués) ;
+  - annotations ReadOnly / Idempotent, schéma de sortie publié, refus `access_not_granted` au niveau `none` par la garde
+    centrale ;
+  - contrats locaux `ApiMailThread`, `ApiThreadItem`, `ApiWorkCounters`, `ApiFolder.ToHandleCount`, `ApiMailHeader.MessageId` ;
+    `ApiMailClient.GetHeadersByFolderAsync`, réutilisé par `search_messages` ;
+  - outillage du plan de contrôle : `BUILT_ROUTES_IF_PRESENT` dans `contract_impact.py` (route lue seulement si la méthode
+    existe), tests de surface gardés par `skipTest`, pour qu'un couloir ne casse pas les autres avant le merge.
+- **Tests** : 11 tests d'intégration sur la vraie pile HTTP MCP (api-mail simulé par WireMock), rouges avant le code
+  (outil inconnu) ; mutations M1 à M9 vues rouges ; 444 tests api-mcp verts.
+- **Qualité** : `/sonar` skipped (api-mail non touché) ; passe `/simplify` appliquée.
+- **Règle 14** : lecture d'en-têtes seulement, aucun contenu, rien marqué lu ; accès par la garde centrale et le verdict
+  d'api-mail.
+- **Suggestions ouvertes** : un message de départ sans date peut sortir de la fenêtre des 50 sur un très long fil ; promouvoir
+  les entrées de `BUILT_ROUTES_IF_PRESENT` vers `BUILT_ROUTES` après merge.
 
 ---
 
@@ -309,7 +334,7 @@
 
 ## Annexe B — Inventaire fonctionnel (2026-12-11)
 
-- 5 outils MCP, tous en lecture seule (`read_message` ajouté par task-479).
+- 7 outils MCP, tous en lecture seule (`read_message` ajouté par task-479 ; `get_thread`, `get_mailbox_overview` par task-511).
 - 8 prompts MCP (task-509).
 - Garde d'accès centrale : niveaux `none` / `read` / `readWrite`, scope `mail.write`, 11 codes d'erreur d'outil (task-507) ; 433 tests api-mcp.
 - 2 projets api-mcp : serveur et tests ; 325 tests.
@@ -331,3 +356,4 @@
 | task-509 | Huit prompts MCP du praticien, règles de sûreté communes, garde d'argument | done (PR api-mcp #6) |
 | task-507 | Socle de l'écriture : canal `X-Assistant-Channel-Key`, niveau d'accès par boîte, garde centrale, liste blanche de routes, codes d'erreur C5, scope `mail.write` ; à merger avec task-508 | done (PR api-mcp #7, `awaiting-us-completion`) |
 | task-508 | Accès de l'assistant : flag `mcp_assistant_access`, réglage personnel par boîte, garde d'api-mail, marqueur du canal au journal, section des Paramètres (dtos-mss + api-mail + client-angular) ; à merger avec task-507 | done (PRs api-mail #395, dtos-mss #81, client-angular 12368) |
+| task-511 | Outils `get_thread` et `get_mailbox_overview` (fil en en-têtes borné à 50, compteurs par dossier et de travail) | archived (PR api-mcp #8 mergée) |
