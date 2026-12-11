@@ -264,3 +264,10 @@ client-angular). `/e2e` n'a pas de voie api-mcp : le filet de la règle 1b passe
 | /review | ok | 43 s | — | — | — | — |
 | /tech-writer | ok | 1 min 19 s | — | — | — | — |
 | **Total cycle** | | **11 min 14 s** | **3 (26 s)** | **7 (8 min 42 s)** | **0 (0.0 s)** | |
+
+## Merged
+
+- **Date** : 2026-12-11 (`/merge task-511 --i-tested`, déclenché par l'humain)
+- `api-mcp` : PR [#8](https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/8) squash-mergée → `c2e54ec5` sur `develop` ; label `awaiting-human-merge` retiré ; branche `feat/task-511-…` supprimée (distante et locale)
+- CI `develop` : aucun workflow GitHub Actions sur api-mcp (aucun run à vérifier)
+- Staging : aucune branche `forge/staging-*` (task lancée par `/start`, hors run `/forge`)
