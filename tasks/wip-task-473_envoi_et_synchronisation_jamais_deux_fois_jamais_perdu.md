@@ -185,7 +185,8 @@ Règles :
 | /start | ok | 1 min 40 s | — | — | — | — |
 | /develop | ok | 25 min 22 s | 51 (4 min 25 s) | 48 (34 min 33 s) | — | api-mail 51B/48T, reprise 1 : B1-B4 + 4 défauts, 7 preuves rouges, vert 815ebd4e |
 | /review-code | ok | 5 min 19 s | — | — | — | passage 2 APPROVED à 815ebd4e |
-| **Total cycle** | | **32 min 22 s** | **51 (4 min 25 s)** | **48 (34 min 33 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 25 min 11 s | 3 (1 min 50 s) | 10 (18 min 50 s) | 4 (1 min 33 s) | 2 itération(s), api-mail 3B/10T, Phase 1 verte, 2 S3604 corrigés, QG OK, new_coverage 95,7 % |
+| **Total cycle** | | **57 min 33 s** | **54 (6 min 15 s)** | **58 (53 min 23 s)** | **4 (1 min 33 s)** | |
 
 ## Develop log
 
@@ -278,6 +279,34 @@ chemins qui suivent un 250), nouvelles entrées `preuve-au-niveau-du-correctif`,
 - Commit : api-mail `815ebd4e` (poussé). Suite complète : domain 388, infrastructure 750 (−3 tests en mémoire passés sur
   Postgres), application 4495, api 1436, intégration 1471 passés / 17 ignorés / 0 échec. Vert marqué à `815ebd4e`.
 - Next step : `/review task-473 --code` (relire d'abord le diff de la reprise, `67917afc..815ebd4e`).
+
+## Sonar log
+
+- Mode A (enchaîné), SonarQube 9.9.8 (`sonar.login`), analyses de `815ebd4e` puis `da172976`.
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 95,7 %.
+- Phase 1 — Issues fixées : 2 code smells S3604 (`MdnService.Clock`, `SmtpConnectionFactory.NewClient` : initialiseur
+  dans une classe à constructeur primaire) — commit `da172976`, refactor pur. Hotspots : 0.
+- Phase 1 — Tests ajoutés : 0 (couverture du new code au-dessus de la cible).
+- Phase 2 (legacy) : sans objet — aucune issue restante sur le projet.
+- Build / tests : ✓ verts (domain 388, application 4495, infrastructure 750, api 1436, intégration 1471 / 17 ignorés),
+  vert marqué à `da172976` (`--by sonar`).
+- Convention : `conventions/csharp.md` S3604 (occurrence 7, variante du point d'injection de test).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 95,9 % | 95,7 % | −0,2 pt |
+| Bugs | 0 | 0 | 0 |
+| Vulnerabilities | 0 | 0 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 0 | 0 | 0 (2 relevés sur `815ebd4e`, corrigés) |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,3 % | 0,3 % | 0 |
+| Reliability / Security / Maintainability | A/A/A | A/A/A | → |
+
+Baseline : dernière analyse du serveur (révision `a9e1c41a`, autre task) ; final : `da172976`.
 
 ## Code Review Summary
 
