@@ -522,6 +522,39 @@
 - **Suggestions ouvertes** : résumé périmé de `ApiMailRoutes.DraftSend` ; `oppositionAcknowledged` non affirmé ; pas de
   test unitaire de `ToApi(adresses, connues)` ; pièces jointes transitant deux fois par la mémoire d'api-mcp.
 
+### v0.15 — task-517 : marquer lu, important, à traiter (api-mcp)
+
+- **État** : `done`. PR api-mcp [#14](https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/14), label
+  `awaiting-human-merge`.
+  - Revue anticipée : passage 1 CHANGES REQUESTED (B1 : les routes `bulk/status/{read|unread|flagged|unflagged}`
+    d'api-mail ne tracent pas, règle 14 ; B2 : l'`undo` de `toHandle` incluait les messages déjà à traiter), passage 2
+    APPROVED à api-mcp `6524b55`. Une reprise, aucune récidive.
+  - `contract_impact.py check` : aucun impact sur les trois consommateurs. e2e : skipped, aucune voie touchée.
+- **Changement** :
+  - outil `mark_messages(mailbox, folder, uids[], state)` (`Tools/MarkTools`), non `ReadOnly`, non `Destructive`,
+    `Idempotent` ; table `MarkState` (état, opposé, route, prédicat de changement) ;
+  - lu / non lu / important / non important par `POST api/v1/mail/bulk-actions` (`MarkRead`, `MarkUnread`, `Flag`,
+    `Unflag`), route tracée par api-mail ; « traité » par `PUT …/bulk/status/handled?thread=false` (biologie exclue →
+    `pending_biology`, non traité → `cannot_track`) ; « à traiter » par un `PUT` unitaire par uid (404 → `not_found`,
+    409 → `cannot_track`) ;
+  - en-têtes lus d'abord : uid absent → `not_found` ; `undo` limité aux messages réellement changés, `null` si rien n'a
+    changé ;
+  - contrats locaux : `ApiMailHeader.Handling`, `ApiMailHandling`, `ApiMailHandlingBulkResult`, quatre rangs de
+    `ApiBulkMailAction` ; `ApiMailRoutes.BulkStatus` / `MessageStatus`.
+- **Tests** : 739 tests api-mcp verts ; tests d'intégration sur la vraie pile MCP (api-mail simulé par WireMock) pour
+  chaque état (route, uids, `done`, `undo` rejoué), échecs partiels, refus avant appel, `write_not_granted` ;
+  mutations M1 à M10, puis MB1a, MB1b, MB2, MS1 en reprise, toutes vues rouges.
+- **Plan de contrôle** : `contract_impact.py` déclare `ApiMailHandlingBulkResult` et `ApiMailHandling`, et les routes
+  de statut (`DRAFT_ROUTES_IF_PRESENT`) ; `test_mcp_impact.py` gagne le test de surface des marques.
+- **Qualité** : `/sonar`, `/lint-*` skipped (non touchés).
+- **Arbitrage humain ouvert** : l'`undo` de « traité » rejoue « à traiter » plutôt que la route `handled/undo`
+  d'api-mail.
+- **Constat hors task** : les routes `bulk/status/{read|unread|flagged|unflagged}` d'api-mail, non tracées, sont
+  appelées par client-blazor (`MailService`), client-angular (`mss-api.service.ts`, avec `handled`) et client-mobile
+  (lu groupé) : trou de traçabilité (règle 14) à traiter par une task api-mail.
+- **Suggestions ouvertes** : restreindre la liste blanche aux seules routes de statut tracées, par un test ; un cas
+  d'intégration pour `handling: null`.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -537,6 +570,7 @@
 | `Tools/MessageFilters`, `ToolDescriptions`, `ToolOutputSchemas` | Filtres de lecture traduits vers la recherche d'api-mail, plafonds écrits en chiffres dans les descriptions, schémas de sortie qui admettent l'échec (task-510) |
 | `Tools/ReplyTools`, `PatientAddress` | Préparation d'une réponse et d'un transfert en brouillon (citation, destinataires, pièces jointes par référence), refus d'un patient (task-514) |
 | `Tools/DraftTools`, `DraftRules` | Rédaction, modification, lecture, suppression et envoi d'un brouillon ; écho de l'accord, refus d'un patient, signature, texte échappé (task-513) |
+| `Tools/MarkTools`, `Views/MarkViews` | Marques lu, important, à traiter : action groupée tracée d'api-mail, statut « traité » groupé, « à traiter » message par message, `undo` limité aux messages changés (task-517) |
 | `Tools/TrashTools` | Mise à la Corbeille et restauration par l'action groupée d'api-mail, Corbeille reconnue par son rôle, échecs par message, marche à suivre pour défaire (task-515) |
 | `Tools/MessageText` | Conversion HTML → texte du corps rendu à l'assistant (AngleSharp, délai d'analyse, texte caché écarté) |
 | api-mail `Controllers/V1/AssistantController` | Route de contenu réservée à l'assistant, trace `MailContentViewedByAssistant` |
@@ -557,6 +591,8 @@
 - 6 outils de brouillon (task-513) : 2 en lecture seule (`get_draft`, `list_drafts`) et 4 d'écriture (`create_draft`,
   `update_draft`, `delete_draft`, `send_draft`, ce dernier seul `OpenWorld`) ; 1 route api-mail ajoutée à la liste
   blanche (`GET api/v1/Signature/default`) ; 625 tests api-mcp sur sa branche.
+- 1 outil de marques (`mark_messages`, task-517) : 6 états, 1 à 50 messages, 2 routes de statut api-mail ajoutées à la
+  liste blanche ; 739 tests api-mcp sur sa branche.
 - 8 prompts MCP (task-509).
 - Lecture filtrée (task-510) : 4 filtres de liste et une période, 10 filtres de recherche, schémas de sortie qui admettent l'échec ; 506 tests api-mcp.
 - Garde d'accès centrale : niveaux `none` / `read` / `readWrite`, scope `mail.write`, 11 codes d'erreur d'outil (task-507) ; 433 tests api-mcp.
@@ -584,4 +620,5 @@
 | task-510 | Lecture filtrée : `filter` / `since` / `until` sur `list_messages` (dont « À traiter »), dix filtres sur `search_messages`, plafonds en chiffres, schémas de sortie qui admettent l'échec | archived (PR api-mcp #9 mergée) |
 | task-514 | Outils `reply_to_message` et `forward_message` : brouillon de réponse ou de transfert, texte cité en entier, pièces jointes par référence, refus d'un patient, jamais d'envoi ; à merger après task-513 | archived (PR api-mcp #11 mergée) |
 | task-513 | Outils `create_draft`, `update_draft`, `get_draft`, `list_drafts`, `delete_draft`, `send_draft` : tout envoi par un brouillon, écho de l'accord, refus d'un patient, signature, journaux sans contenu ; à merger avant task-514 | archived (PR api-mcp #13 mergée) |
-| task-515 | Outils `delete_messages` et `restore_messages` : Corbeille reconnue par son rôle, refus depuis la Corbeille, aucun effacement définitif, échecs par message, marche à suivre pour défaire | done (PR api-mcp #12) |
+| task-515 | Outils `delete_messages` et `restore_messages` : Corbeille reconnue par son rôle, refus depuis la Corbeille, aucun effacement définitif, échecs par message, marche à suivre pour défaire | archived (PR api-mcp #12 mergée) |
+| task-517 | Outil `mark_messages` : lu, non lu, important, non important, à traiter, traité ; marques tracées au nom de la personne, `undo` limité aux messages changés | done (PR api-mcp #14) |

@@ -99,7 +99,8 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écri
 | /review-code | ok | 2 min 40 s | — | — | — | — |
 | /e2e | skipped | 0.2 s | — | — | — | aucune voie touchée (api-mcp seul) |
 | /review | ok | 39 s | — | — | — | — |
-| **Total cycle** | | **17 min 36 s** | **5 (1 min 07 s)** | **7 (10 min 25 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 34 s | — | — | — | — |
+| **Total cycle** | | **18 min 11 s** | **5 (1 min 07 s)** | **7 (10 min 25 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 

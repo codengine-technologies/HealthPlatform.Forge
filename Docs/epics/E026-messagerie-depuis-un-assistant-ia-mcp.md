@@ -71,6 +71,7 @@ sa boîte. Chaque consultation reste tracée à son nom, comme dans l'applicatio
 | E026-F009 | Préparer une réponse, un transfert | Demander à l'assistant de préparer la réponse à un message (à l'expéditeur, ou à tous) ou le transfert d'un message à un confrère : l'assistant prépare un brouillon dans la boîte, avec l'objet « RE : » ou « TR : », le texte du message d'origine cité et, pour un transfert, ses pièces jointes reprises. Rien n'est envoyé : le médecin relit et envoie le brouillon depuis l'application. Une réponse ou un transfert vers un patient est refusé | task-514 | ✅ Livré |
 | E026-F010 | Mettre à la Corbeille, restaurer | Demander à l'assistant de mettre des messages à la Corbeille (« supprime ces deux messages de test »), ou de les en ramener vers la boîte de réception ou un autre dossier : l'assistant annonce la liste exacte (objet, expéditeur, date) et attend l'accord du médecin, 50 messages au plus à la fois. Rien n'est jamais effacé définitivement : un message déjà dans la Corbeille ne peut pas être supprimé par l'assistant, et la Corbeille ne se vide pas. L'assistant dit ce qui a été fait, ce qui a échoué et pourquoi, et comment défaire. Dans une boîte partagée, l'action vaut pour tous et est tracée au nom du médecin | task-515 | ✅ Livré |
 | E026-F011 | Rédiger et envoyer un message | Demander à l'assistant d'écrire un message (« écris au Dr X que… ») : il le prépare en brouillon dans la boîte, signé, que le médecin voit et peut modifier dans l'application. Il peut ensuite le modifier, le relire, lister ou supprimer les brouillons. Il n'envoie que sur l'accord du médecin, après lui avoir montré les destinataires et l'objet ; si le brouillon a changé entre-temps, rien ne part. Jamais d'envoi à un patient, jamais de pièce jointe ajoutée par l'assistant, pas d'accusé de lecture sauf demande. Un envoi incertain est dit comme tel, pour ne pas renvoyer deux fois | task-513 | ✅ Livré |
+| E026-F012 | Marquer : lu, important, à traiter | Demander à l'assistant de marquer des messages comme lus ou non lus, importants ou non, à traiter ou traités (« mets celui-ci en important », « celui-là est traité ») : un état à la fois, 50 messages au plus, après l'accord du médecin. L'assistant dit ce qui a changé, ce qui a échoué et pourquoi, et comment défaire. Il ne propose de marquer « lu » que si le médecin le demande, pour ne pas lui faire manquer une biologie anormale. Dans une boîte partagée, l'état vaut pour tous et est tracé au nom du médecin | task-517 | ✅ Livré |
 
 ---
 
@@ -168,8 +169,9 @@ graph LR
 | E026-F009 Préparer une réponse, un transfert | ✅ Livré | `reply_to_message` (à l'expéditeur ou à tous, adresse de réponse respectée, boîte elle-même exclue, rattachement au fil) et `forward_message` (1 à 20 confrères, pièces jointes reprises sans être relues) ; brouillon seulement, jamais d'envoi ; texte d'origine cité en entier (citation du seul message d'origine reportée à task-488) ; refus d'un patient ; accès « Lecture et écriture » exigé | task-514 |
 | E026-F010 Mettre à la Corbeille, restaurer | ✅ Livré | `delete_messages` (1 à 50 messages d'un dossier vers la Corbeille, reconnue par son rôle et non par son nom ; refus depuis la Corbeille, aucun effacement définitif ni vidage) et `restore_messages` (de la Corbeille vers un dossier existant, la boîte de réception par défaut) ; échecs nommés message par message, marche à suivre pour défaire ; accès « Lecture et écriture » exigé | task-515 |
 | E026-F011 Rédiger et envoyer un message | ✅ Livré | `create_draft`, `update_draft`, `get_draft`, `list_drafts`, `delete_draft`, `send_draft` ; tout envoi passe par un brouillon de la boîte ; règle de l'écho (destinataires et objet approuvés comparés au brouillon relu, qui part tel quel) ; texte simple échappé, signature par défaut, plafonds (20 destinataires, objet 200, texte 20 000) ; modification partielle qui garde le reste du brouillon ; refus d'une adresse de patient à chaque étape ; issues d'envoi nommées (en attente de la carte, opposition, verrou, échec, incertain, introuvable) ; journaux sans contenu ; accès « Lecture et écriture » exigé | task-513 |
+| E026-F012 Marquer : lu, important, à traiter | ✅ Livré | `mark_messages` : six états (lu, non lu, important, non important, à traiter, traité), un par appel, 1 à 50 messages d'un dossier ; seuls les messages réellement changés sont rendus et défaits ; un message absent, une biologie en attente ou un message impossible à suivre est nommé avec sa raison ; « traité » marque aussi le message lu, comme dans l'application ; chaque marque tracée au nom de la personne ; accès « Lecture et écriture » exigé | task-517 |
 
-**Couverture EPIC consolidée : 100 %** (onze fonctionnalités livrées sur onze). L'assistant écrit désormais avec l'accord du médecin : il rédige, modifie et envoie un message par un brouillon que le médecin voit et approuve, prépare des réponses et des transferts, et met des messages à la Corbeille ou les en ramène, sans jamais rien effacer définitivement. Ranger (déplacer, marquer, étiqueter) reste à venir.
+**Couverture EPIC consolidée : 100 %** (douze fonctionnalités livrées sur douze). L'assistant écrit désormais avec l'accord du médecin : il rédige, modifie et envoie un message par un brouillon que le médecin voit et approuve, prépare des réponses et des transferts, et met des messages à la Corbeille ou les en ramène, sans jamais rien effacer définitivement. Il marque aussi les messages (lu, important, à traiter) et sait défaire. Ranger (déplacer, étiqueter) reste à venir.
 
 ---
 
@@ -222,6 +224,9 @@ graph LR
   médecin a approuvé les destinataires et l'objet qu'il lui montre. Si le brouillon a été modifié entre-temps, rien ne
   part et l'assistant redemande l'accord. Un envoi dont l'issue est incertaine est signalé, pour ne pas envoyer deux
   fois (task-513).
+- v0.15 — Le médecin demande à l'assistant de marquer des messages : lus ou non lus, importants ou non, à traiter
+  ou traités. L'assistant annonce lesquels et attend l'accord, puis dit ce qui a changé et comment l'annuler. Il ne
+  marque un message « lu » que si le médecin le demande (task-517).
 
 ### Conformité réglementaire
 - v0.1 — Connexion par Pro Santé Connect (e-CPS), droits identiques à l'application, verdict de l'opérateur MSSanté
@@ -251,6 +256,9 @@ graph LR
 - v0.14 — Aucun message n'est envoyé à une adresse de patient (Mon Espace Santé) par l'assistant, ni préparé pour elle ;
   le médecin écrit à ses patients depuis l'application. L'envoi est tracé par la messagerie au nom de la personne, « via
   l'assistant IA », et les journaux du serveur de l'assistant ne portent ni adresse, ni objet, ni texte (task-513).
+- v0.15 — Chaque marque posée par l'assistant (lu, important, à traiter, traité) est inscrite au journal de la boîte
+  au nom de la personne qui l'a demandée, « via l'assistant IA » ; dans une boîte partagée, « à traiter » et « traité »
+  valent pour tous et la description de l'outil le dit (task-517).
 
 ### Sécurité
 - v0.1 — Les identifiants du médecin ne quittent jamais le serveur et y sont chiffrés. Seuls les assistants enregistrés
@@ -276,6 +284,8 @@ graph LR
 - v0.14 — Rédiger ou envoyer exige l'accès « Lecture et écriture » ; l'envoi n'a lieu que si l'écho des destinataires et
   de l'objet approuvés correspond exactement au brouillon relu, et c'est ce brouillon comparé qui part. Le texte de
   l'assistant est échappé avant d'entrer dans le message, et l'assistant ne peut joindre aucun fichier (task-513).
+- v0.15 — Marquer exige l'accès « Lecture et écriture » ; un état inconnu ou plus de 50 messages sont refusés avant
+  tout appel à la messagerie (task-517).
 
 ---
 
