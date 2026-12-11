@@ -145,6 +145,11 @@ boîte du bac à sable, aucune donnée réelle).
   grandit : `RECORD_TO_DTO` (+6 : `SearchFilter*Dto`, `PagedResultDto`) et `BUILT_ROUTES` (`ToHandlePage`) déclarés
   dans le plan de contrôle, banc `test_mcp_impact.py` étendu (fichiers DTO et `MailHandlingController.cs`) et test
   `test_surface_covers_the_filtered_reads`. 36 tests verts.
+- **Fusions du plan de contrôle** : task-512 puis task-511 (autres couloirs) ont étendu `contract_impact.py`,
+  `test_mcp_impact.py` et le compteur S125 en même temps ; conflits résolus par addition (48 occurrences). Sur ce poste,
+  `test_surface_covers_the_thread_and_the_work_counters` (task-511) rougit : il lit `messageid` dans l'api-mcp
+  extrait, qui est la branche de task-510, sans le code de task-511. Ce n'est pas un défaut de task-510 ; il passe dès
+  que task-511 est mergée. Les 37 autres tests sont verts (1 sauté).
 - **Tests d'intégration (règle 1b)** — `Integration/ReadFiltersTests.cs`, vraie pile MCP, api-mail simulé (WireMock) :
   - `ListMessages_UnreadSince_SendsTheFilteredRequest_AndReturnsOnlyWhatApiMailReturned` — corps lu dans les journaux
     du WireMock (`isRead=false`, `sentDateFrom`, `folderPath`, `offset`), seuls les messages d'api-mail rendus, aucun
