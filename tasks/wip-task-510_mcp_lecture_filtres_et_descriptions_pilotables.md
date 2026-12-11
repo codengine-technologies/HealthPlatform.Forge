@@ -2,6 +2,7 @@
 
 **Repos**: api-mcp
 **Couloir**: forge-1
+**Reprises**: 2
 **Dependencies**: done-task-507
 **Epic**: E026
 **Single frontend**: true
@@ -102,3 +103,215 @@ boîte du bac à sable, aucune donnée réelle).
 
 ## Branches
 - `api-mcp` (pushed) : feat/task-510-mcp-lecture-filtres-et-descriptions — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-510-mcp-lecture-filtres-et-descriptions
+
+## Develop log
+
+- Repos touched : api-mcp
+- DTOs published : no DTO change · Interop published : no interop change
+- Serena : non utilisé (api-mcp hors périmètre de Serena), repli git grep
+- Commits :
+  - api-mcp : e4a2a83 feat(mcp): lecture filtrée et descriptions pilotables (task-510)
+  - api-mcp : df9b8f4 refactor(mcp): simplify pass (/simplify) — task-510
+- **Règle 1 — `list_messages`** : `filter` (`all`, `unread`, `important`, `toHandle`), `since`, `until`, `offset`.
+  - `unread` / `important` / période : `POST api/v1/Search/semantic` restreint au dossier, sans termes, `StatusFilters`
+    (`IsRead=false` / `IsImportant=true`, ce dernier = `IsFlagged` côté api-mail) et `DateFilters`. Pagination par
+    `offset` / `nextOffset` (la réponse tronquée dit qu'il y a une suite). Le dossier n'est plus listé en entier.
+  - `toHandle` : **la route existe**, `GET api/v1/Mail/folders/{dossier}/emails/to-handle/page` (`MailHandlingController`,
+    task-454), celle de la tuile et de la vue « À traiter » du mobile (`getToHandlePage`). Ajoutée au catalogue de
+    `ApiMailRoutes` (GET, lecture). Page = `offset / limit + 1`, donc `offset` multiple de `limit` ; pas de période
+    (la route n'en a pas) : refus clair.
+- **Règle 2 — `search_messages`** : `from` → `FieldFilters.FromAddress` (api-mail le cherche dans l'adresse **et** le
+  nom), `patientName` → `FieldFilters.PatientLastName` (jamais l'INS), `since` / `until` → `DateFilters`,
+  `unreadOnly` / `importantOnly` → `StatusFilters`, `hasAttachments` / `hasMedicalDocuments` / `hasBiology` →
+  `ContentFilters`. `query` facultatif dès qu'un filtre est donné ; sans les deux : `invalid_argument`, sans appel.
+- **Règle 3** : `abnormalBiology` → `ContentFilters.HasAbnormalBiology = true`, l'indicateur du laboratoire (task-443).
+  Les critères « seulement » (`unreadOnly`, `importantOnly`, `abnormalBiology`) ne filtrent qu'à vrai : faux ne demande
+  jamais l'inverse. La description dit que l'absence d'un message ne prouve pas un résultat normal.
+- **Règle 4** : chaque description dit ses plafonds **configurés** en chiffres. Un attribut ne porte qu'une constante :
+  repères `{maxPageSize}` / `{maxSearchResults}` / `{maxBodyLength}` remplacés au démarrage
+  (`ToolDescriptions`, `IPostConfigureOptions<McpServerOptions>`), par la valeur que `MailTools.Clamp` applique. Le test
+  d'intégration lit `3` et `5`, les plafonds du banc, pas les valeurs par défaut. Plus : portée d'un `uid` (unique dans
+  son dossier), origine de chaque argument, forme du résultat.
+- **Règle 5** : `UseStructuredContent = true` + `OutputSchemaType` sur les cinq outils ; `tools/list` publie un
+  `outputSchema` pour chacun.
+- **Règle 6** : aucune route d'état de lecture ajoutée ; les listes ne rendent que des en-têtes ; `UntrustedData` /
+  `UntrustedContent` conservés. Les tests existants des cinq outils restent verts.
+- **Arguments invalides** : `ToolArgumentException` → code `invalid_argument` (`ToolErrors`), message utile, levé dans
+  le gabarit de l'outil après le contrôle de session et **avant** tout appel à api-mail.
+- **Hors des fichiers de la task** (C7) : `ApiMailContracts.cs` (filtres et page d'UID, toléré par la task),
+  `ApiMailRoutes.cs` (route « À traiter », nécessaire au filtre `toHandle`), `ApiMailClient.cs`
+  (`GetToHandlePageAsync`), `ToolErrors.cs` (`invalid_argument`), `ServiceRegistration.cs` (une ligne).
+- **Contrat (Step 4c)** : `contract_impact.py check` → api-mcp : aucun impact ; client-mobile : aucun impact ;
+  client-angular : aucun impact (avertissements de lecture tolérante préexistants, sans effet). La surface d'api-mcp
+  grandit : `RECORD_TO_DTO` (+6 : `SearchFilter*Dto`, `PagedResultDto`) et `BUILT_ROUTES` (`ToHandlePage`) déclarés
+  dans le plan de contrôle, banc `test_mcp_impact.py` étendu (fichiers DTO et `MailHandlingController.cs`) et test
+  `test_surface_covers_the_filtered_reads`. 36 tests verts.
+- **Fusions du plan de contrôle** : task-512 puis task-511 (autres couloirs) ont étendu `contract_impact.py`,
+  `test_mcp_impact.py` et le compteur S125 en même temps ; conflits résolus par addition (48 occurrences). Sur ce poste,
+  `test_surface_covers_the_thread_and_the_work_counters` (task-511) rougit : il lit `messageid` dans l'api-mcp
+  extrait, qui est la branche de task-510, sans le code de task-511. Ce n'est pas un défaut de task-510 ; il passe dès
+  que task-511 est mergée. Les 37 autres tests sont verts (1 sauté).
+- **Tests d'intégration (règle 1b)** — `Integration/ReadFiltersTests.cs`, vraie pile MCP, api-mail simulé (WireMock) :
+  - `ListMessages_UnreadSince_SendsTheFilteredRequest_AndReturnsOnlyWhatApiMailReturned` — corps lu dans les journaux
+    du WireMock (`isRead=false`, `sentDateFrom`, `folderPath`, `offset`), seuls les messages d'api-mail rendus, aucun
+    listage du dossier ;
+  - `ListMessages_ToHandle_ReadsTheToHandleRouteOfTheApplication_AndRendersItsResult` — `page=2&pageSize=2`, total 7,
+    `nextOffset` 4 ;
+  - `SearchMessages_WithoutQuery_AbnormalBiologySince_SendsTheFilters_AndKeepsTheRelevanceOrder` ;
+  - `SearchMessages_FromAndPatientName_AreSentAsApiMailFieldFilters` ;
+  - `SearchMessages_WithoutQueryNorFilter_IsAClearError_WithoutCallingApiMail` ;
+  - `ListMessages_AnInvalidDate_IsAClearError_WithoutCallingApiMail` ;
+  - `ToolsList_EveryReadTool_PublishesAnOutputSchema_AndItsCapsInFigures` (×5) et
+    `ToolsList_SaysAUidIsUniqueOnlyInItsFolder` (×3).
+- **Vu rouge** : les 14 tests sur le code d'avant (14/14 rouges), puis par mutation, chacun sur l'assertion prévue :
+  - M1 `unread` → `IsRead: true` : `ListMessages_UnreadSince…` rouge (`Assert.False`, Actual True) ;
+  - M2 `abnormal` neutralisé : `SearchMessages_WithoutQuery_AbnormalBiologySince…` rouge (lecture de
+    `contentFilters.hasAbnormalBiology`) ;
+  - M3 page `offset / size` au lieu de `+ 1` : `ListMessages_ToHandle…` rouge (`page` "1" au lieu de "2") ;
+  - M4 garde « ni termes ni filtre » neutralisée (`&& mailbox.Length < 0`) : `SearchMessages_WithoutQueryNorFilter…`
+    rouge (`not_found` au lieu de `invalid_argument`). Restauré, recompilé.
+- **Tests unitaires** — `Unit/MessageFiltersTests.cs` (39) : chaque filtre traduit, critères vides non envoyés, dates
+  ISO 8601 (journée entière, fuseau → UTC), dates invalides et période inversée refusées, offset, ordre des UID,
+  repères des descriptions, traduction de `ToolArgumentException`.
+- Local build / test : ✓ api-mcp — 486 tests, 0 échec (après la passe qualité)
+- Passe qualité (/simplify) :
+  - Applied & committed : api-mcp, 6 fichiers (df9b8f4) — `invalid_argument` remonté dans `ToolErrors`
+    (`ToolArgumentException`), lecture « À traiter » typée (`ApiMailClient.GetToHandlePageAsync`), `FolderPageAsync`
+    par `HeadersInOrderAsync`, `NullIfEmpty` au lieu de trois tests de vide, descriptions `since` / `until` et liste
+    des filtres partagées, plafond des descriptions calculé par `MailTools.Clamp`
+  - Écartés : fusion `InUidOrder` / `InHitOrder` (clés différentes), curseur propre à `toHandle` (choix documenté),
+    micro-allocations
+- Contrôle mécanique §Q 2b : 1 S125 (« … ; … » dans un commentaire de `MessageFilters`) attrapé avant le commit,
+  réécrit ; compteur de `conventions/csharp.md` porté à 46
+- DOD self-check : 9/9 vérifiables par commande (build + tests verts, 5 tests d'intégration nommés, tests unitaires,
+  tests existants verts, README `list_messages` / `search_messages` avec leurs filtres)
+- Green marked : api-mcp df9b8f4 (`Tools/green/green.py`)
+- Next step : /review task-510 --code
+
+### Reprise 1 après /review (passage 1, revue anticipée)
+
+- **B1** (contenu structuré d'échec non conforme au `outputSchema`) : nouveau `Tools/ToolOutputSchemas.cs`
+  (`IPostConfigureOptions<McpServerOptions>`) — chaque schéma publié déclare `code` / `message` et ses champs requis
+  deviennent un `anyOf` (ceux du résultat, ou ceux de l'échec). Test
+  `StructuredContent_ConformsToThePublishedOutputSchema_OnSuccessAndOnError` (validation NJsonSchema 10.9.0, paquet
+  de test seulement) : **vu rouge avant le correctif** (`PropertyRequired` sur le résultat d'erreur seulement, le
+  succès conforme), vert après. Aucune vue n'a de propriété `code` ni `message` : rien n'est écrasé.
+- **B2** (`Enum.TryParse` acceptait « unread,important » = toHandle et les rangs « 1 », « 3 ») :
+  `TryParseListFilter` compare au nom exact (insensible à la casse). Cas `"unread,important"`, `"1"`, `"3"` ajoutés à
+  `TryParseListFilter_UnknownName_IsRefused` : **vus rouges avant le correctif** (3 échecs), verts après.
+- **B3** (preuves de fil manquantes) : 3 tests d'intégration, prouvés par mutation (chaque mutation réinjectée,
+  test rouge constaté, fichier restauré) :
+  - `ListMessages_ImportantBetweenTwoDays_SendsIsImportantAndBothBounds` — M6 (important → `IsImportant` false) rouge,
+    M7 (`until` sans fin de journée) rouge ;
+  - `ListMessages_AllWithAPeriod_SendsOnlyTheDates` — all + période : seules les dates partent ;
+  - `SearchMessages_ContentFlagsAndImportantOnly_AreSentUnderApiMailNames` — M8 (`importantOnly` abandonné) rouge,
+    M5 (nom de fil `hasBiologyResults` → `hasBiology` par `JsonPropertyName`) rouge.
+- Contrôle mécanique §Q 2b sur le diff de la reprise : 0 constat.
+- Local build / test : ✓ api-mcp — 493 tests, 0 échec (486 → 493).
+- Green marked : api-mcp 0d97e74 (commit `fix(mcp): … (task-510, reprise 1)`, poussé).
+- Next step : /review task-510 --code (passage 2)
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : sous-agent `reviewer` (indépendant), sur `api-mcp` `origin/develop...df9b8f4` et le plan de contrôle
+  (`contract_impact.py`, `test_mcp_impact.py`)
+- Serena : indisponible (api-mcp hors index Serena), repli git grep
+- Contrat (4c) : `api-mcp : aucun impact` · `client-mobile : aucun impact` · `client-angular : aucun impact`
+- E2E (4b, clause DoD) : sans objet — aucune voie touchée (api-mcp seul), aucun parcours médecin dans la DoD
+- Règle 1b — comportement → test → preuve rouge :
+  | Comportement | Test d'intégration | Preuve rouge |
+  |---|---|---|
+  | `list_messages` `unread` + `since` | `ListMessages_UnreadSince_…` | 14/14 avant, M1 |
+  | `list_messages` `toHandle` | `ListMessages_ToHandle_…` | M3 |
+  | `search_messages` sans `query`, `abnormalBiology` + `since`, ordre | `SearchMessages_WithoutQuery_AbnormalBiologySince_…` | M2 |
+  | `from`, `patientName`, `unreadOnly` | `SearchMessages_FromAndPatientName_…` | 14/14 avant |
+  | ni `query` ni filtre → `invalid_argument` | `SearchMessages_WithoutQueryNorFilter_…` | M4 |
+  | date invalide → `invalid_argument` | `ListMessages_AnInvalidDate_…` | 14/14 avant |
+  | `outputSchema`, plafonds, portée de l'uid | `ToolsList_…` (×2 théories) | 14/14 avant |
+  | `filter: important`, `all` + période, `until`, `importantOnly`, `hasAttachments`, `hasMedicalDocuments`, `hasBiology` | **absent** | — (B3) |
+  | erreur conforme au schéma de sortie | **absent** | — (B1) |
+
+#### À corriger par la reprise
+
+- **B1** — `Tools/ToolErrors.cs` (`Result`) / `ToolRunner` / `MailTools.cs` : les cinq outils publient désormais un
+  `outputSchema` (champs `required` du record), mais tout échec pose `StructuredContent = { code, message }`, non
+  conforme. Le SDK TypeScript officiel valide `structuredContent` même sur `isError` : un `invalid_argument`, une
+  session expirée ou un refus d'accès deviennent côté client « Structured content does not match the tool's output
+  schema », et le modèle ne lit jamais le message. Corriger pour que le résultat d'erreur d'un outil à schéma de sortie
+  soit conforme (code ailleurs que dans `structuredContent`, ou schéma qui l'admet), sans perdre le code stable lu par
+  les tests existants. Test d'intégration qui valide `structuredContent` contre l'`outputSchema` publié, sur un succès
+  et sur une erreur `invalid_argument`, vu rouge.
+- **B2** — `Tools/MessageFilters.cs` `TryParseListFilter` : `Enum.TryParse` accepte `"unread,important"` (1|2 = 3 =
+  `toHandle`) et les rangs `"1"`, `"3"` : un filtre composé rend la liste « À traiter » sans erreur. Comparer au nom
+  exact (casse ignorée) ; `"unread,important"` et `"1"` ajoutés au test de refus, vus rouges.
+- **B3** — règle 1b : aucun test d'intégration ne lit sur le fil `filter: important` (`statusFilters.isImportant`),
+  `filter: all` + période, `until` (fin de journée), ni `importantOnly`, `hasAttachments`, `hasMedicalDocuments`,
+  `hasBiology` (→ `hasBiologyResults`, un nom JSON faux serait ignoré par api-mail et rendrait toute la boîte). Étendre
+  les tests d'intégration pour lire chaque champ dans le corps journalisé par WireMock ; preuve rouge par mutation
+  (renommer `HasBiologyResults`, inverser `IsImportant`).
+
+#### Arbitrage humain
+
+- **S1** — une date seule est lue à minuit **UTC** : « depuis hier » perd les messages reçus entre 00 h et 01 h (02 h
+  l'été) heure de Paris, et `until` déborde d'une heure sur le lendemain. La description le dit (« Sans fuseau :
+  UTC »). Recommandation de la forge : lire une date seule en Europe/Paris (le médecin est en France), à décider.
+- **S2** — `list_messages` filtré passe par `POST Search/semantic` : api-mail enregistre alors la liste « non lus » de
+  l'assistant dans l'historique de recherche du médecin (Redis, 7 jours), visible dans l'application. C'était déjà le
+  cas de `search_messages`. Recommandation : accepter, ou demander à api-mail un drapeau « ne pas historiser » pour le
+  canal de l'assistant (task api-mail séparée).
+
+#### Suggestions (non bloquantes)
+
+- S3 `offset` ignoré en silence sur `filter: all` sans période (et `beforeUid` sur une liste filtrée).
+- S4 `ApiMail:MaxPageSize` > 50 ou `offset` > 100 000 seraient refusés par api-mail (`[Range]`) : borner ou contrôler
+  au démarrage.
+- S5 `unreadOnly: false` seul = « aucun filtre », alors que le message d'erreur cite `unreadOnly`.
+- S6 le remplacement des repères dans le schéma d'entrée n'est prouvé qu'en unitaire.
+
+### Passage 2 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : sous-agent `reviewer` (indépendant) ; diff de la reprise `df9b8f4..0d97e74` lu en premier, puis
+  `origin/develop...0d97e74`
+- Serena : indisponible (api-mcp hors index Serena), repli git grep
+- Contrat (4c) : `api-mcp : aucun impact` · `client-mobile : aucun impact` · `client-angular : aucun impact`
+- E2E (4b, clause DoD) : sans objet — aucune voie touchée
+- Diff de la reprise : rien de cassé. `TryParseListFilter` n'a qu'un appelant. `ToolOutputSchemas` n'écrase aucune
+  propriété, il est idempotent et sans conflit d'ordre avec `ToolDescriptions`, et son `anyOf` est accepté par Ajv.
+  Une fois develop fusionné, il corrige aussi les outils de task-511 (`get_thread`, `get_mailbox_overview`).
+- B1 corrigé, B2 corrigé, B3 partiellement revenu (B4).
+- Règle 1b : la table du passage 1 est complétée. Seul `all` + période reste sans preuve rouge (B4).
+
+#### À corriger par la reprise
+
+- **B4 (récidive de B3, partielle)** : `ListMessages_AllWithAPeriod_SendsOnlyTheDates` n'a aucune preuve rouge
+  consignée. Réinjecter une mutation (`ForList` qui rend `null` pour `All` avec une période, ou `Dates` qui ignore
+  `To`), constater le rouge sur l'assertion prévue, restaurer, puis le consigner. Aucun changement de code n'est
+  attendu.
+- **Dans la même passe (S7, défaut réel à prévenir)** : la branche n'a pas fusionné task-511 (`origin/develop`).
+  Fusionner `origin/develop` dans la branche (règle 4). Les conflits attendus se trouvent dans `MailTools.cs`,
+  `ApiMailContracts.cs` et `ToolViews.cs`. Rejouer ensuite la suite complète, et étendre la conformité du contenu
+  structuré d'échec à `get_thread` et `get_mailbox_overview`, avec un test vu rouge, par mutation ou sans
+  `ToolOutputSchemas`.
+
+#### Arbitrage humain
+
+- Aucun nouveau point. S1 (une date seule est lue à minuit UTC) et S2 (la liste filtrée entre dans l'historique de
+  recherche) restent ouverts depuis le passage 1.
+
+#### Suggestions (non bloquantes)
+
+- `hasAttachments: false` et `hasMedicalDocuments` n'ont pas de mutation propre : seul le test entier a été vu rouge.
+- `AdmitFailure` remplacerait un `anyOf` déjà présent à la racine. Prévoir un garde ou un `allOf` pour une vue future.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-510 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 33 s | — | — | — | — |
+| /develop | ok | 9 min 22 s | 3 (21 s) | 11 (8 min 54 s) | — | api-mcp 3B/11T, reprise 1 |
+| /review-code | changes | 2 min 49 s | — | — | — | reprise 2 |
+| **Total cycle** | | **12 min 45 s** | **3 (21 s)** | **11 (8 min 54 s)** | **0 (0.0 s)** | |

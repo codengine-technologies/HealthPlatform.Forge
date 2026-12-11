@@ -22,10 +22,13 @@ import mcp_impact  # noqa: E402
 WORKSPACE = mcp_impact.ROOT
 DTO_FILES = ['MailboxDto.cs', 'FolderDto.cs', 'MailDto.cs', 'MailAddressDto.cs', 'SearchRequestDto.cs', 'SearchResultDto.cs',
              'AttachmentDto.cs', 'MailContentDto.cs', 'PractitionerDto.cs', 'ReferenceCodeDto.cs', 'ContactDto.cs',
-             'MailThreadInfoDto.cs', 'DashboardWorkCountersDto.cs', 'PractitionerSearchQueryDto.cs']
+             'MailThreadInfoDto.cs', 'DashboardWorkCountersDto.cs', 'PractitionerSearchQueryDto.cs',
+             # task-510 — les filtres de la recherche et la page « À traiter ».
+             'SearchFilterDto.cs', 'SearchFilterFieldDto.cs', 'SearchFilterStatusDto.cs', 'SearchFilterDateDto.cs',
+             'SearchFilterContentTypeDto.cs', 'PagedResultDto.cs']
 CONTROLLERS = 'src/Api/Controllers/V1'
 CONTROLLER_FILES = ['AccountController.cs', 'MailController.cs', 'SearchController.cs', 'AssistantController.cs',
-                    'DirectoryController.cs', 'ContactController.cs', 'DashboardController.cs']
+                    'DirectoryController.cs', 'ContactController.cs', 'DashboardController.cs', 'MailHandlingController.cs']
 PROGRAM = 'src/Api/Program.cs'
 # task-512 — l'en-tête d'issue de la recherche dans l'annuaire, lu par search_directory.
 DIRECTORY_RESULT = 'src/Application/Services/Implementation/AnnuaireSante/DirectorySearchResult.cs'
@@ -115,11 +118,26 @@ class SurfaceTests(unittest.TestCase):
         self.assertIn(('GET', 'api/v1/assistant/folders/{}/emails/{}/content'), surface.routes)
         self.assertIn('X-Assistant-Channel-Key', surface.sent_tokens)
 
+    def test_surface_covers_the_filtered_reads(self):
+        # task-510 — list_messages et search_messages filtrent par api-mail : un filtre retiré de SearchFilterDto, ou la
+        # route « À traiter » retirée, priverait l'assistant d'un filtre sans qu'aucun test d'api-mcp ne rougisse.
+        routes_source = (WORKSPACE / mcp_impact.MCP_API_MAIL / 'ApiMailRoutes.cs').read_text(encoding='utf-8')
+        if 'static string ToHandlePage(' not in routes_source:
+            self.skipTest('api-mcp extrait sans task-510 (autre couloir, avant le merge)')
+        surface = mcp_impact.derive_surface(WORKSPACE)
+
+        self.assertTrue({'filters', 'offset'} <= surface.fields['SearchRequestDto'])
+        self.assertIn('hasabnormalbiology', surface.fields['SearchFilterContentTypeDto'])
+        self.assertTrue({'isread', 'isimportant'} <= surface.fields['SearchFilterStatusDto'])
+        self.assertTrue({'sentdatefrom', 'sentdateto'} <= surface.fields['SearchFilterDateDto'])
+        self.assertTrue({'items', 'totalcount'} <= surface.fields['PagedResultDto'])
+        self.assertIn(('GET', 'api/v1/mail/folders/{}/emails/to-handle/page'), surface.routes)
+
     def test_surface_covers_the_thread_and_the_work_counters(self):
         # task-511 — get_thread lit le Message-ID de l'en-tête puis le fil ; get_mailbox_overview lit « à traiter » des
         # dossiers et les compteurs de travail : un retrait de l'un d'eux doit être vu.
-        contracts_source = (WORKSPACE / mcp_impact.MCP_API_MAIL / 'ApiMailContracts.cs').read_text(encoding='utf-8')
-        if 'MessageId' not in contracts_source:
+        routes_source = (WORKSPACE / mcp_impact.MCP_API_MAIL / 'ApiMailRoutes.cs').read_text(encoding='utf-8')
+        if 'static string Thread(' not in routes_source:
             self.skipTest('api-mcp extrait sans task-511 (autre couloir, avant le merge)')
         surface = mcp_impact.derive_surface(WORKSPACE)
 

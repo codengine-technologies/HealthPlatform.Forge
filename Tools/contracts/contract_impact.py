@@ -80,6 +80,13 @@ RECORD_TO_DTO = {
     # task-479 — read_message : la liste des pièces jointes (sans leur contenu) et le contenu par la route de l'assistant.
     'ApiAttachment': 'AttachmentDto',
     'ApiMailContent': 'MailContentDto',
+    # task-510 — les filtres de la recherche (SearchRequestDto.Filters) et la page « À traiter ».
+    'ApiSearchFilters': 'SearchFilterDto',
+    'ApiFieldFilters': 'SearchFilterFieldDto',
+    'ApiStatusFilters': 'SearchFilterStatusDto',
+    'ApiDateFilters': 'SearchFilterDateDto',
+    'ApiContentFilters': 'SearchFilterContentTypeDto',
+    'ApiUidPage': 'PagedResultDto',
     # task-511 — get_thread (le fil) et get_mailbox_overview (les compteurs de travail).
     'ApiMailThread': 'MailThreadInfoDto',
     'ApiThreadItem': 'MailThreadItemDto',
@@ -97,8 +104,10 @@ RECORD_TO_DTO = {
 # Énumérations qu'api-mcp décode par leur rang (api-mail les sérialise en nombres).
 ENUMS_BY_RANK = ('FolderType', 'FolderSource', 'ContactType')
 
-# Routes construites par ApiMailRoutes.Folder() et ApiMailRoutes.Headers() : les deux méthodes
-# doivent exister, sinon cette déclaration est périmée.
+# Routes construites par une méthode d'ApiMailRoutes déjà mergée sur develop : la méthode doit exister, sinon cette
+# déclaration est périmée (code 2). Une route qu'ajoute une task EN COURS va dans BUILT_ROUTES_IF_PRESENT tant que sa
+# PR api-mcp n'est pas mergée : les autres couloirs lisent un api-mcp qui n'a pas encore la méthode, et une entrée ici
+# y ferait échouer l'outil (task-510 et task-511, 2026-12-11). Elle remonte ici au merge.
 BUILT_ROUTES = {
     'Folder': ('GET', 'api/v1/mail/folders/{}'),
     'Headers': ('GET', 'api/v1/mail/folders/{}/emails/{}'),
@@ -110,6 +119,8 @@ BUILT_ROUTES = {
 # couloir) : lues si la méthode existe, comme MCP_GET_CONSTANTS. Le fil d'un message, par son Message-ID.
 BUILT_ROUTES_IF_PRESENT = {
     'Thread': ('GET', 'api/v1/mail/thread/{}'),
+    # task-510 — la page des UID « À traiter », la route de la vue « À traiter » de l'application.
+    'ToHandlePage': ('GET', 'api/v1/mail/folders/{}/emails/to-handle/page'),
 }
 
 # task-512 — les routes de lecture qu'ApiMailRoutes déclare en constante : la disparition de l'une est un impact.
