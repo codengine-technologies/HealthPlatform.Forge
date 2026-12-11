@@ -1,0 +1,53 @@
+# SonarQube du couloir (une instance par VM forge). Adapté le 2026-12-11 du compose fourni par l'humain :
+#  - images épinglées (community 26.12, le scanner .NET 12 exige SonarQube >= 2025.1 ; 9.9 LTS refusée ; postgres 15 : l'ancien « latest » change de format de volume) ;
+#  - mots de passe lus de l'environnement, générés par setup.sh (jamais « sonar/sonar ») ;
+#  - ports liés à 127.0.0.1 (le scanner tourne sur la même VM) ;
+#  - mailhog retiré (inutile à la forge) ; noms de conteneurs inchangés : le playbook agents/sonar.md
+#    cherche `sonarqube` et `sonarqube_db`.
+services:
+  sonarqube:
+    image: sonarqube:26.12.0.136340-community
+    container_name: sonarqube
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SONAR_JDBC_USERNAME: sonar
+      SONAR_JDBC_PASSWORD: ${SONAR_DB_PASSWORD:?lancer Tools/sonar/setup.sh}
+      SONAR_JDBC_URL: jdbc:postgresql://db:5432/sonar
+    ports:
+      - "127.0.0.1:9000:9000"
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_extensions:/opt/sonarqube/extensions
+      - sonarqube_logs:/opt/sonarqube/logs
+      - sonarqube_temp:/opt/sonarqube/temp
+    networks: [sonarnet]
+
+  db:
+    image: postgres:15
+    container_name: sonarqube_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sonar
+      POSTGRES_PASSWORD: ${SONAR_DB_PASSWORD:?lancer Tools/sonar/setup.sh}
+      POSTGRES_DB: sonar
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sonar -d sonar"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - postgresql_data:/var/lib/postgresql/data
+    networks: [sonarnet]
+
+networks:
+  sonarnet:
+
+volumes:
+  sonarqube_data:
+  sonarqube_extensions:
+  sonarqube_logs:
+  sonarqube_temp:
+  postgresql_data:

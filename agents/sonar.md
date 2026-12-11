@@ -251,7 +251,7 @@ gitignored).
    start with the same one-liner :
 
    ```bash
-   set -a; [ -f /d/TechWatch/HealthPlatform/.env ] && source /d/TechWatch/HealthPlatform/.env; set +a
+   set -a; R="$(git rev-parse --show-toplevel 2>/dev/null)"; for f in /d/TechWatch/HealthPlatform/.env "$R/.env" "$HOME/HealthPlatform/.env"; do [ -f "$f" ] && { source "$f"; break; }; done; set +a; export PATH="$PATH:$HOME/.dotnet/tools"
    ```
 
    That sources the workspace-level `.env` (auto-gitignored — see the
@@ -934,7 +934,7 @@ mkdir -p TestResults
 dotnet sonarscanner begin \
   /k:"$SONAR_PROJECT_KEY" \
   /d:sonar.host.url="$SONAR_HOST_URL" \
-  /d:sonar.login="$SONAR_TOKEN" \
+  /d:sonar.token="$SONAR_TOKEN" \
   /d:sonar.sourceEncoding=UTF-8 \
   /d:sonar.exclusions="**/devops/**,**/load-tests/**,**/AppHost/**,**/Migrations/**" \
   /d:sonar.cs.opencover.reportsPaths="TestResults/**/coverage.opencover.xml" \
@@ -974,7 +974,7 @@ planifié sur `develop`.
 
 ### End
 ```bash
-dotnet sonarscanner end /d:sonar.login="$SONAR_TOKEN"
+dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
 ```
 
 Si le `end` échoue sur l'authentification, le répertoire `.sonarqube/` reste

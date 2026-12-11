@@ -140,3 +140,6 @@ metrics/*
 !Tools/azdo/
 !Tools/azdo/**
 Tools/azdo/__pycache__/
+# SonarQube par couloir (Tools/sonar/) : compose + setup.sh idempotent, installé sur chaque VM forge.
+!Tools/sonar/
+!Tools/sonar/**
