@@ -12986,3 +12986,5 @@
 {"ts":"2026-12-11T16:40:24+01:00","run_id":"-","type":"step","task":"task-511","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":113465}
 {"ts":"2026-12-11T16:40:50+01:00","run_id":"-","type":"step_start","task":"task-511","step":"e2e"}
 {"ts":"2026-12-11T16:40:56+01:00","run_id":"-","type":"step","task":"task-511","step":"e2e","status":"skipped","note":"aucune voie touchée (api-mcp)","iterations":null,"duration_ms":5818}
+{"ts":"2026-12-11T16:41:04+01:00","run_id":"-","type":"step_start","task":"task-511","step":"review"}
+{"ts":"2026-12-11T16:41:48+01:00","run_id":"-","type":"step","task":"task-511","step":"review","status":"ok","note":"","iterations":null,"duration_ms":43419}
