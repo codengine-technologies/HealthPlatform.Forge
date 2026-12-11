@@ -187,6 +187,11 @@ mutation (fichier restauré puis daté, convention `mutation-restauree-sans-date
 - Contrôles §Q 2b : trois « ; » de commentaire réécrits avant le commit (S125), une ligne de plus de 150 caractères repliée.
 - Serena : non utilisé (api-mcp et `Tools/contracts/` hors périmètre Serena), `git grep`.
 
+## E2E log
+
+**E2E : skipped** — aucune voie touchée : la task ne touche que `api-mcp` (ni api-mail, ni client-mobile, ni client-angular, ni
+dtos-mss). Le filet de la règle 1b passe par les tests d'intégration d'api-mcp (vraie pile HTTP MCP, api-mail et proxy simulés).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -251,6 +256,17 @@ mutation (fichier restauré puis daté, convention `mutation-restauree-sans-date
     aujourd'hui par l'absence de l'INS dans le texte brut.
 - Arbitrage humain : inchangé (passage 1).
 
+### Validation finale — APPROVED
+
+- Build + tests `api-mcp` : rejoués après fusion d'`origin/develop` (task-511, conflits additifs README et `MailToolsTests`,
+  deux côtés gardés) — 494/494 verts, vert marqué `2654e1f8` (review).
+- Diff depuis l'approbation (`9010abb`) : la seule fusion de `develop`. DoD 8/8. E2E : skipped (aucune voie). Sonar : skipped
+  (api-mail non touché). `contract_impact.py check` : aucun impact pour les trois consommateurs.
+
+## PRs
+
+- `api-mcp` : https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/10 — label `awaiting-human-merge`
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-512 --sync` — ne pas éditer à la main)*
@@ -260,4 +276,6 @@ mutation (fichier restauré puis daté, convention `mutation-restauree-sans-date
 | /start | ok | 48 s | — | — | — | branche api-mcp |
 | /develop | ok | 19 min 04 s | 8 (1 min 22 s) | 6 (8 min 45 s) | — | api-mcp 8B/6T, reprise 1 |
 | /review-code | ok | 4 min 53 s | — | — | — | — |
-| **Total cycle** | | **24 min 46 s** | **8 (1 min 22 s)** | **6 (8 min 45 s)** | **0 (0.0 s)** | |
+| /e2e | skipped | 0.2 s | — | — | — | aucune voie touchée (api-mcp seul) |
+| /review | ok | 2 min 56 s | 1 (20 s) | 1 (1 min 30 s) | — | api-mcp 1B/1T |
+| **Total cycle** | | **27 min 43 s** | **9 (1 min 43 s)** | **7 (10 min 16 s)** | **0 (0.0 s)** | |
