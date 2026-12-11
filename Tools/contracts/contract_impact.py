@@ -80,6 +80,12 @@ RECORD_TO_DTO = {
     # task-479 — read_message : la liste des pièces jointes (sans leur contenu) et le contenu par la route de l'assistant.
     'ApiAttachment': 'AttachmentDto',
     'ApiMailContent': 'MailContentDto',
+    # task-511 — get_thread (le fil) et get_mailbox_overview (les compteurs de travail).
+    'ApiMailThread': 'MailThreadInfoDto',
+    'ApiThreadItem': 'MailThreadItemDto',
+    'ApiWorkCounters': 'DashboardWorkCountersDto',
+    'ApiWorkCounter': 'WorkCounterDto',
+    'ApiBiologyWorkCounter': 'BiologyWorkCounterDto',
     # task-512 — search_directory et search_contacts : l'annuaire, sa nomenclature des spécialités, les contacts.
     'ApiPractitioner': 'PractitionerDto',
     'ApiReferenceCode': 'ReferenceCodeDto',
@@ -98,8 +104,16 @@ BUILT_ROUTES = {
     'AssistantContent': ('GET', 'api/v1/assistant/folders/{}/emails/{}/content'),
 }
 
+# task-511 — routes construites par une méthode qu'un api-mcp d'avant la task n'a pas encore (branche d'un autre
+# couloir) : lues si la méthode existe, comme MCP_GET_CONSTANTS. Le fil d'un message, par son Message-ID.
+BUILT_ROUTES_IF_PRESENT = {
+    'Thread': ('GET', 'api/v1/mail/thread/{}'),
+}
+
 # task-512 — les routes de lecture qu'ApiMailRoutes déclare en constante : la disparition de l'une est un impact.
-MCP_GET_CONSTANTS = ('DirectorySearch', 'DirectorySpecialties', 'ContactSearch')
+MCP_GET_CONSTANTS = ('DirectorySearch', 'DirectorySpecialties', 'ContactSearch',
+                     # task-511 — les compteurs de travail, lus par get_mailbox_overview.
+                     'WorkCounters')
 
 # Ce qu'api-mcp envoie à api-mail : la disparition de l'un de ces jetons le prive d'un réglage.
 SENT_TOKENS = ('Client-Email', 'Client-Session-Id', 'X-Correlation-Id', 'proxy_session_id', 'includeThreadCounts',
@@ -172,6 +186,8 @@ def derive_mcp_surface(root: Path = ROOT) -> Surface:
         if not re.search(r'static\s+string\s+' + method + r'\s*\(', routes_source):
             raise LookupError(f'ApiMailRoutes.{method}() introuvable : BUILT_ROUTES est périmé')
         routes.add((verb, template))
+    routes |= {route for method, route in BUILT_ROUTES_IF_PRESENT.items()
+               if re.search(r'static\s+string\s+' + method + r'\s*\(', routes_source)}
 
     codes = set(parse_string_constants(contracts, 'ApiMailErrorCodes').values())
     return Surface(fields=fields, routes=routes, error_codes=codes, enums=ENUMS_BY_RANK,

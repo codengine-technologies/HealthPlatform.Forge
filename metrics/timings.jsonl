@@ -12933,6 +12933,17 @@
 {"ts":"2026-12-11T12:40:29+01:00","run_id":"-","type":"cmd","task":"task-519","step":"develop","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build tests/mss.mail.api.tests/mss.mail.api.tests.csproj -nologo -v q","duration_ms":17338,"exit_code":1}
 {"ts":"2026-12-11T12:40:32+01:00","run_id":"-","type":"cmd","task":"task-519","step":"develop","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build tests/mss.mail.e2e -nologo -v q","duration_ms":2194,"exit_code":1}
 {"ts":"2026-12-11T12:41:20+01:00","run_id":"-","type":"cmd","task":"task-519","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-build -nologo --filter FullyQualifiedName~mss.mail.api.tests.E2e","duration_ms":6957,"exit_code":0}
+{"ts":"2026-12-11T15:58:12+01:00","run_id":"-","type":"step_start","task":"task-511","step":"start"}
+{"ts":"2026-12-11T15:59:06+01:00","run_id":"-","type":"step","task":"task-511","step":"start","status":"ok","note":"","iterations":null,"duration_ms":54125}
+{"ts":"2026-12-11T15:59:18+01:00","run_id":"-","type":"step_start","task":"task-511","step":"develop"}
+{"ts":"2026-12-11T16:03:03+01:00","run_id":"-","type":"cmd","task":"task-511","step":"develop","repo":"api-mcp","kind":"test","label":"","cwd":"Api/Mcp","cmd":"dotnet test HealthPlatform.Api.Mcp.sln --filter FullyQualifiedName~ThreadToolsTests","duration_ms":70678,"exit_code":1}
+{"ts":"2026-12-11T16:04:31+01:00","run_id":"-","type":"cmd","task":"task-511","step":"develop","repo":"api-mcp","kind":"test","label":"","cwd":"Api/Mcp","cmd":"dotnet test HealthPlatform.Api.Mcp.sln --filter FullyQualifiedName~ThreadToolsTests","duration_ms":41203,"exit_code":0}
+{"ts":"2026-12-11T16:13:10+01:00","run_id":"-","type":"cmd","task":"task-511","step":"develop","repo":"api-mcp","kind":"build","label":"","cwd":"Api/Mcp","cmd":"dotnet build HealthPlatform.Api.Mcp.sln","duration_ms":9020,"exit_code":0}
+{"ts":"2026-12-11T16:14:40+01:00","run_id":"-","type":"cmd","task":"task-511","step":"develop","repo":"api-mcp","kind":"test","label":"","cwd":"Api/Mcp","cmd":"dotnet test HealthPlatform.Api.Mcp.sln","duration_ms":88096,"exit_code":1}
+{"ts":"2026-12-11T16:17:07+01:00","run_id":"-","type":"cmd","task":"task-511","step":"develop","repo":"api-mcp","kind":"test","label":"","cwd":"Api/Mcp","cmd":"dotnet test HealthPlatform.Api.Mcp.sln","duration_ms":89487,"exit_code":0}
+{"ts":"2026-12-11T16:18:47+01:00","run_id":"-","type":"cmd","task":"task-511","step":"develop","repo":"api-mcp","kind":"build","label":"","cwd":"Api/Mcp","cmd":"dotnet build HealthPlatform.Api.Mcp.sln","duration_ms":8445,"exit_code":0}
+{"ts":"2026-12-11T16:20:20+01:00","run_id":"-","type":"cmd","task":"task-511","step":"develop","repo":"api-mcp","kind":"test","label":"","cwd":"Api/Mcp","cmd":"dotnet test HealthPlatform.Api.Mcp.sln","duration_ms":93078,"exit_code":0}
+{"ts":"2026-12-11T16:26:40+01:00","run_id":"-","type":"step","task":"task-511","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":1641854}
 {"ts":"2026-12-11T15:58:21+01:00","run_id":"-","type":"step_start","task":"task-512","step":"start"}
 {"ts":"2026-12-11T15:59:10+01:00","run_id":"-","type":"step","task":"task-512","step":"start","status":"ok","note":"branche api-mcp","iterations":null,"duration_ms":48493}
 {"ts":"2026-12-11T15:59:32+01:00","run_id":"-","type":"step_start","task":"task-512","step":"develop"}
