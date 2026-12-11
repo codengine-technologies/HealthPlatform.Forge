@@ -312,6 +312,55 @@
 - **Suggestions ouvertes** : un message de départ sans date peut sortir de la fenêtre des 50 sur un très long fil ; promouvoir
   les entrées de `BUILT_ROUTES_IF_PRESENT` vers `BUILT_ROUTES` après merge.
 
+### v0.10 — task-510 : lecture filtrée et descriptions qu'un modèle sait piloter (api-mcp)
+
+- **État** : `done`. PR api-mcp [#9](https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/9), label
+  `awaiting-human-merge`.
+  - Approuvée à api-mcp `d0c5a46` après deux reprises.
+    - Passage 1, CHANGES REQUESTED :
+      - B1 : l'échec d'un outil n'était pas conforme à son `outputSchema` ;
+      - B2 : `Enum.TryParse` acceptait `"unread,important"` (lu comme `toHandle`) et les rangs ;
+      - B3 : des preuves de fil manquaient.
+    - Passage 2 : B4, la preuve rouge d'`all` + période ; S7, la fusion de task-511.
+    - Passage 3 : APPROVED.
+  - `contract_impact.py check` : aucun impact sur les trois consommateurs. e2e : skipped, aucune voie touchée.
+- **Changement** :
+  - `list_messages` reçoit `filter` (`all`, `unread`, `important`, `toHandle`, nom exact), `since`, `until` (ISO 8601)
+    et `offset` :
+    - `unread`, `important` et une période passent par `POST api/v1/Search/semantic`, restreint au dossier, sans
+      termes, avec `Offset` et `nextOffset` ;
+    - `toHandle` passe par `GET …/emails/to-handle/page`, la route de la vue « À traiter », pagination base 1 ;
+  - `search_messages` :
+    - `query` devient facultatif ;
+    - dix filtres traduits vers `SearchFilterDto` : `FieldFilters.FromAddress`, `PatientLastName`, `StatusFilters`,
+      `DateFilters`, `ContentFilters` (`hasBiology` → `HasBiologyResults`, `abnormalBiology` → `HasAbnormalBiology`) ;
+    - jamais `PatientFilters.Ins` ;
+  - `MessageFilters` :
+    - analyse des filtres et des dates (`yyyy-MM-dd` ou ISO, en UTC) ;
+    - un `until` sans heure vaut la fin de la journée ;
+    - `since > until` est refusé ;
+  - `ToolArgumentException` → code `invalid_argument` (`ToolErrors`), levée dans le gabarit, avant tout appel ;
+  - `ToolDescriptions` (post-configure) : les repères `{maxPageSize}`, `{maxSearchResults}` et `{maxBodyLength}` des
+    descriptions et des schémas d'entrée sont remplacés par la configuration ;
+  - `UseStructuredContent` et `OutputSchemaType` sur les cinq outils de lecture ;
+  - `ToolOutputSchemas` (post-configure) : tout `outputSchema` admet l'échec `{ code, message }` (`anyOf` des champs
+    requis). Les outils de task-511 en bénéficient aussi ;
+  - contrats locaux `ApiSearchFilters` et `ApiUidPage`, route `ToHandlePage` au catalogue ;
+  - plan de contrôle : `RECORD_TO_DTO` (six entrées) et `BUILT_ROUTES` (`ToHandlePage`) dans `contract_impact.py`.
+- **Tests** : 506 tests api-mcp verts.
+  - 18 tests d'intégration sur la vraie pile MCP (api-mail simulé par WireMock), qui lisent le corps envoyé à api-mail
+    et le contenu structuré validé contre le schéma publié (NJsonSchema).
+  - Mutations M1 à M10 vues rouges.
+- **Qualité** : `/sonar` skipped (api-mail non touché) ; passe `/simplify` appliquée.
+- **Règle 14** : en-têtes seulement, aucun contenu, rien n'est marqué comme lu ; accès par la garde centrale.
+- **Arbitrage humain ouvert (au merge)** :
+  - S1 : une date sans heure est lue à minuit UTC, pas à minuit heure de Paris ;
+  - S2 : la liste filtrée entre dans l'historique de recherche du médecin dans api-mail.
+- **Suggestions ouvertes** :
+  - `AdmitFailure` remplacerait un `anyOf` déjà présent à la racine ;
+  - `offset` est ignoré sans filtre ;
+  - les bornes `[Range]` d'api-mail ne sont pas contrôlées au démarrage.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -324,6 +373,7 @@
 | `Grants/` (`DoctorGrantStore`, `DoctorSessionProvider`, `DoctorGrantPurge`, `GrantRetention`) | Sessions des médecins chiffrées, rafraîchissement unique sous verrou, révocation, purge et conservation |
 | `ApiMail/` (`ApiMailClient`, `ApiMailRoutes`, `ApiMailContracts`) | Lecture d'api-mail avec les droits du médecin, liste blanche |
 | `Tools/` (`MailTools`, `ToolViews`, `ToolErrors`) | Outils MCP, projections, messages d'erreur |
+| `Tools/MessageFilters`, `ToolDescriptions`, `ToolOutputSchemas` | Filtres de lecture traduits vers la recherche d'api-mail, plafonds écrits en chiffres dans les descriptions, schémas de sortie qui admettent l'échec (task-510) |
 | `Tools/MessageText` | Conversion HTML → texte du corps rendu à l'assistant (AngleSharp, délai d'analyse, texte caché écarté) |
 | api-mail `Controllers/V1/AssistantController` | Route de contenu réservée à l'assistant, trace `MailContentViewedByAssistant` |
 | api-mail `Assistant/AssistantChannel` | Clé du canal de l'assistant, refus `ASSISTANT_CHANNEL_REFUSED` |
@@ -336,6 +386,7 @@
 
 - 7 outils MCP, tous en lecture seule (`read_message` ajouté par task-479 ; `get_thread`, `get_mailbox_overview` par task-511).
 - 8 prompts MCP (task-509).
+- Lecture filtrée (task-510) : 4 filtres de liste et une période, 10 filtres de recherche, 7 schémas de sortie publiés ; 506 tests api-mcp.
 - Garde d'accès centrale : niveaux `none` / `read` / `readWrite`, scope `mail.write`, 11 codes d'erreur d'outil (task-507) ; 433 tests api-mcp.
 - 2 projets api-mcp : serveur et tests ; 325 tests.
 - 1 tâche de fond : purge des sessions (task-505).
@@ -357,3 +408,4 @@
 | task-507 | Socle de l'écriture : canal `X-Assistant-Channel-Key`, niveau d'accès par boîte, garde centrale, liste blanche de routes, codes d'erreur C5, scope `mail.write` ; à merger avec task-508 | done (PR api-mcp #7, `awaiting-us-completion`) |
 | task-508 | Accès de l'assistant : flag `mcp_assistant_access`, réglage personnel par boîte, garde d'api-mail, marqueur du canal au journal, section des Paramètres (dtos-mss + api-mail + client-angular) ; à merger avec task-507 | done (PRs api-mail #395, dtos-mss #81, client-angular 12368) |
 | task-511 | Outils `get_thread` et `get_mailbox_overview` (fil en en-têtes borné à 50, compteurs par dossier et de travail) | archived (PR api-mcp #8 mergée) |
+| task-510 | Lecture filtrée : `filter` / `since` / `until` sur `list_messages` (dont « À traiter »), dix filtres sur `search_messages`, plafonds en chiffres, schémas de sortie qui admettent l'échec | done (PR api-mcp #9) |

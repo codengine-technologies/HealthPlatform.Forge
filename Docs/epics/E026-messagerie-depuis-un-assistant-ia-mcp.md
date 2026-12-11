@@ -2,7 +2,7 @@
 
 > **Statut** : 🟡 En cours
 > **Modèle** : task-driven
-> **Version** : 0.9
+> **Version** : 0.10
 > **Audience** : PO, médecins, direction, conformité
 > **Dernière mise à jour** : 2026-12-11
 > **Vue ingénierie** : [E026-Changelogs.md](E026-Changelogs.md)
@@ -66,6 +66,7 @@ sa boîte. Chaque consultation reste tracée à son nom, comme dans l'applicatio
 | E026-F004 | Parcours prêts à l'emploi (prompts) | Choisir dans son client IA un parcours prêt à l'emploi (tri du matin, répondre, écrire à un confrère, transférer, résumer un fil, retrouver des documents, suivi des messages à traiter, ranger la boîte) : l'assistant reçoit la marche à suivre et les règles de sûreté, ne fait aucune écriture sans l'accord du médecin, et propose l'action quand l'écriture n'est pas disponible | task-509 | ✅ Livré |
 | E026-F005 | Accès à l'assistant, par boîte et par niveau | Le médecin décide, boîte par boîte, dans ses Paramètres (« Assistant IA (MCP) »), si son assistant n'a aucun accès, la lecture seule ou la lecture et l'écriture ; le choix est personnel (un délégataire règle le sien) et vaut dans la minute. Un accès fermé ou insuffisant est refusé avec une phrase qui renvoie aux Paramètres. La plateforme peut couper tout accès d'un seul geste. Le journal de la boîte dit quels actes sont passés « via l'assistant IA », au nom de la personne réelle. L'écriture elle-même (envoyer, supprimer, ranger) arrive avec les tasks suivantes | task-507, task-508 | ✅ Livré |
 | E026-F006 | Lire un fil, vue d'ensemble de la boîte | Demander à l'assistant tout un échange (les messages du fil, du plus ancien au plus récent, avec leur dossier), ou l'état de sa boîte : par dossier le nombre de messages, de non lus et de messages à traiter, puis ses compteurs de travail (à traiter, adressés à lui, biologies en attente, messages non attribués). Rien n'est marqué comme lu, aucun contenu n'est rendu, et le fil est borné aux 50 messages les plus récents, l'assistant étant averti qu'il en existe de plus anciens | task-511 | ✅ Livré |
+| E026-F007 | Retrouver en un appel : lecture filtrée | Demander à l'assistant « les non lus depuis hier », « ce qui reste à traiter », « les biologies anormales de la semaine » ou « les messages du Dr X sur tel patient » : il trouve en un appel, sans tout lister puis trier. Il peut filtrer par non lu, important, à traiter, période, expéditeur, nom du patient, pièces jointes, documents médicaux, biologie. Une biologie n'est anormale que si le laboratoire l'a marquée ainsi. Rien n'est marqué comme lu | task-510 | ✅ Livré |
 
 ---
 
@@ -158,8 +159,9 @@ graph LR
 | E026-F004 Parcours prêts à l'emploi (prompts) | ✅ Livré | Huit parcours français avec leurs arguments décrits, trois règles de sûreté communes, dégradation vers la proposition, bornes de lecture et de rangement (10 messages, lots de 50) | task-509 |
 | E026-F005 Accès à l'assistant, par boîte et par niveau | ✅ Livré | Réglage personnel par boîte (aucun accès par défaut), interrupteur général de la plateforme, refus clairs côté messagerie, section dans les Paramètres de l'application, mention « via l'assistant IA » au journal de la boîte, changement de réglage tracé ; l'assistant ne peut pas changer son propre accès ; aucun outil d'écriture encore livré | task-507, task-508 |
 | E026-F006 Lire un fil, vue d'ensemble de la boîte | ✅ Livré | Fil complet en en-têtes (dossier, expéditeur, délégataire, date), du plus ancien au plus récent, borné aux 50 plus récents avec mention des plus anciens ; compteurs par dossier (dossiers virtuels exclus) et compteurs de travail ; lecture seule, refusée sans accès ouvert | task-511 |
+| E026-F007 Retrouver en un appel : lecture filtrée | ✅ Livré | Liste d'un dossier filtrée (non lus, importants, à traiter comme dans l'application, période) ; recherche avec ou sans termes, par expéditeur, nom du patient, période, non lus, importants, pièces jointes, documents médicaux, biologie et biologie anormale (marquage du laboratoire) ; outils qui annoncent leurs plafonds et la forme de leur résultat ; lecture seule | task-510 |
 
-**Couverture EPIC consolidée : 100 %** (six fonctionnalités livrées sur six). Les outils d'écriture de l'assistant (envoyer, supprimer, ranger) restent à venir.
+**Couverture EPIC consolidée : 100 %** (sept fonctionnalités livrées sur sept). Les outils d'écriture de l'assistant (envoyer, supprimer, ranger) restent à venir.
 
 ---
 
@@ -193,6 +195,10 @@ graph LR
 - v0.9 — Le médecin demande à l'assistant de lui présenter tout un échange avec un confrère, message par message et
   dans l'ordre, ou de lui dire où en est sa boîte : messages non lus et à traiter par dossier, biologies en attente,
   messages non attribués. L'assistant ne lit aucun contenu pour cela et ne marque rien comme lu (task-511).
+- v0.10 — Le médecin demande en une phrase ce qu'il cherche : « les non lus depuis hier », « ce qui reste à traiter »,
+  « les biologies anormales de la semaine ». L'assistant le trouve en un seul appel, sans parcourir toute la boîte, et
+  sait d'avance combien de messages il peut demander à la fois. « À traiter » est la même liste que dans l'application
+  (task-510).
 
 ### Conformité réglementaire
 - v0.1 — Connexion par Pro Santé Connect (e-CPS), droits identiques à l'application, verdict de l'opérateur MSSanté
@@ -209,6 +215,8 @@ graph LR
 - v0.8 — Le journal de la boîte indique quels actes sont passés « via l'assistant IA », au nom de la personne réelle
   (jamais de la boîte ni du titulaire) ; un changement de réglage d'accès est lui-même tracé, avec l'ancien et le
   nouveau niveau (task-508).
+- v0.10 — Une biologie n'est présentée comme anormale que si le laboratoire l'a marquée ainsi : l'assistant ne déduit
+  jamais une anomalie. Le filtre patient passe par le nom, jamais par l'INS (task-510).
 
 ### Sécurité
 - v0.1 — Les identifiants du médecin ne quittent jamais le serveur et y sont chiffrés. Seuls les assistants enregistrés

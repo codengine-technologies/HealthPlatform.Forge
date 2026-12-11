@@ -400,4 +400,5 @@ couverte par les tests d'intégration d'api-mcp, qui passent par la vraie pile M
 | /review-code | ok | 1 min 31 s | — | — | — | — |
 | /e2e | skipped | 0.2 s | — | — | — | aucune voie touchée (api-mcp seul) |
 | /review | ok | 42 s | — | — | — | — |
-| **Total cycle** | | **10 min 13 s** | **4 (36 s)** | **12 (10 min 25 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 44 s | — | — | — | — |
+| **Total cycle** | | **10 min 57 s** | **4 (36 s)** | **12 (10 min 25 s)** | **0 (0.0 s)** | |
