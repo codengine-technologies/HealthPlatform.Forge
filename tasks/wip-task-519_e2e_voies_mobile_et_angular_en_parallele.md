@@ -315,6 +315,55 @@ Commits : api-mail `f0b5c4e7`, client-mobile `b569e55`, client-angular `1eee24df
   impact » sur la branche fusionnée à blanc avec `origin/develop`. Correction de l'outil (comparer à la base commune) :
   changement de la chaîne, à proposer à l'humain (règle d'or 7).
 
+## Sonar log
+
+- Analyse : SonarQube 9.9.8 (`sonar.login`), révision `f0b5c4e7` (code approuvé au passage 2), build Release, cinq passes
+  de tests avec couverture OpenCover : domain 388, application 4 495, infrastructure 750, api 1 446, intégration 1 471
+  (17 ignorés), 0 échec.
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 95,7 %. Aucun constat sur le nouveau code, aucun hotspot à revoir.
+  La task ne change que du C# de tests et d'outillage e2e (exclu de la couverture) ; l'AppHost est exclu de l'analyse.
+- Phase 1 — Issues fixées : 0. Tests ajoutés : 0.
+- Phase 2 (legacy) : non jouée, cibles du projet déjà atteintes (0 bug, 0 vulnérabilité, maintenabilité A, couverture
+  97,5 %). 0 issue ouverte sur le projet.
+- Build / tests : ✓ verts. `conventions/csharp.md` : rien à consigner (aucune règle corrigée à la main).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 95,7 % | 95,7 % | 0 |
+| Bugs | 0 | 0 | 0 |
+| Vulnerabilities | 0 | 0 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 0 | 0 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,3 % | 0,3 % | 0 |
+| Reliability / Security / Maintainability | A / A / A | A / A / A | → |
+
+## Lint log
+
+### client-angular (`/lint-angular`)
+
+- Branche `feat/task-519-e2e-voies-mobile-et-angular-en-parallele` à `1eee24df`, arbre propre. Base
+  `origin/feature/nova-mss-weda-integration`.
+- Périmètre : les 4 fichiers de la task (`e2e/mss-e2e/run.mjs`, `specs/functional.e2e.ts`, `support/e2e-backend.ts`,
+  `support/session.ts`), par `npx eslint --format json`. C'est le contournement du playbook : `nx affected
+  --projects=tag:scope:mss` ne restreint pas le périmètre sur ce workspace (constaté sur task-367).
+- Baseline : **0 erreur**, 27 avertissements (`jsdoc/require-example` ×25, `max-lines` ×2). Aucun ne porte sur une ligne
+  ajoutée par la task (attribution par `git diff -U0`). Le seul corrigeable automatiquement est antérieur
+  (`e2e-backend.ts:2051`) et reste hors du périmètre de la task (règle 6).
+- **Lint propre pour la task → aucune itération, aucun commit.** Vert de `/develop` (`1eee24df`) inchangé.
+
+## Lint mobile log
+
+- Branche `feat/task-519-e2e-voies-mobile-et-angular-en-parallele` à `b569e55`, arbre propre.
+- Périmètre de `ng lint` : `src/**/*.ts`, `src/**/*.html`. La task n'y touche aucun fichier : elle ne change que
+  `e2e/` (lanceur, support des suites, README) et le script `e2e:headless:all` de `package.json`.
+- À titre d'information, ESLint avec la configuration du dépôt (`.eslintrc.json`, `ESLINT_USE_FLAT_CONFIG=false`) sur
+  `e2e/support/e2e-backend.ts` et `e2e/support/headless.ts` : **0 erreur, 0 avertissement**.
+- **Aucune itération, aucun commit.** Vert de `/develop` (`b569e55`) inchangé.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -403,6 +452,9 @@ Approuvé à (`approved at`) : api-mail `f0b5c4e7`, client-mobile `b569e55`, cli
 | /start | ok | 1 min 01 s | — | — | — | — |
 | /develop | ok | 16 min 46 s | 12 (2 min 13 s) | 14 (31 min 18 s) | — | api-mail 5B/4T, client-mobile 3B/6T, client-angular 4B/4T, reprise 1 |
 | /review-code | ok | 4 min 42 s | — | — | — | passage 2 APPROVED |
-| **Total cycle** | | **22 min 31 s** | **12 (2 min 13 s)** | **14 (31 min 18 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 12 min 11 s | 1 (51 s) | 5 (9 min 28 s) | 2 (44 s) | 1 itération(s), api-mail 1B/5T |
+| /lint-angular | ok | 34 s | — | — | — | 0 erreur, aucun avertissement sur les lignes de la task |
+| /lint-mobile | skipped | 37 s | — | — | — | aucun fichier de la task dans le périmètre de ng lint (src/) |
+| **Total cycle** | | **35 min 55 s** | **13 (3 min 04 s)** | **19 (40 min 46 s)** | **2 (44 s)** | |
 
-Autres commandes mesurées : lint ×1 (31 s)
+Autres commandes mesurées : lint ×2 (36 s)
