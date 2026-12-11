@@ -1,6 +1,7 @@
 # todo-task-518 — Serveur MCP messagerie : étiquettes
 
 **Repos**: api-mcp
+**Couloir**: desktop-dev-x2c
 **Dependencies**: done-task-507
 **Epic**: E026
 **Single frontend**: true
