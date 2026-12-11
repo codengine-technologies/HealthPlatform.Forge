@@ -610,6 +610,32 @@ Approuvé à (`approved at`) : api-mail `f0b5c4e7`, client-mobile `b569e55`, cli
 - **S8** — Develop log, ligne S3 de la reprise 1 : E2E-ASSIGN-001/002 ne sont pas rejoués avec `1eee24df`. `/e2e` les
   rejoue avant la PR.
 
+### Validation finale — APPROVED
+
+- Build + tests : vert réutilisé, sans rejeu, sur le code exact (api-mail `f0b5c4e7` par /sonar, client-mobile `b569e55`
+  et client-angular `1eee24df` par /develop).
+- Diff depuis l'approbation du passage 2 : aucun commit (`/sonar`, `/lint-angular` et `/lint-mobile` n'ont rien changé).
+- `## E2E log` : **E2E : vert** (mobile 91/91, angular 115/115, parité verte).
+- Consommateurs du contrat, sur les branches synchronisées : api-mcp, client-mobile et client-angular, aucun impact.
+- Synchronisation : api-mail fusionné avec `origin/develop` (`b7f2f224`, task-508), client-angular avec
+  `origin/feature/nova-mss-weda-integration` (`044b0cbc`, task-508), sans conflit. client-mobile à jour.
+- DoD :
+  - livrés et prouvés : mesure avant, seed à deux jeux d'identités et reset des deux jeux, une identité par suite (gardes),
+    un montage pour deux suites, `--serve-only` voie par voie, parallélisme prouvé (3 runs), démontage (ports libres,
+    signal pendant la suite, prouvé sur forge-1), voie Angular en outillage sur montage tombé (`.failed`), pré-vol avec les
+    ports des deux voies, vérification sur forge-1, build et tests verts ;
+  - après le merge, comme le prévoit le « Mode d'exécution » de la task : `lane_cache.py` par voie (dont le rejeu
+    d'un code 2), bascule d'`agents/e2e.md`, de `.claude/commands/e2e.md` et de `CLAUDE.md`, relue par l'humain ; la
+    mesure après, sur les 5 premières tasks à deux voies.
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/396 — label `awaiting-human-merge`
+- `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/145 — label `awaiting-human-merge`
+- `client-angular` (Azure DevOps, cible `feature/nova-mss-weda-integration`) : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12386 — label `awaiting-human-merge`
+- `forge` (plan de contrôle) : pas de PR. La bascule du playbook vient après le merge, relue par l'humain.
+- Les trois PR forment une seule US : elles se mergent ensemble (règle 11).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-519 --sync` — ne pas éditer à la main)*
@@ -623,6 +649,7 @@ Approuvé à (`approved at`) : api-mail `f0b5c4e7`, client-mobile `b569e55`, cli
 | /lint-angular | ok | 34 s | — | — | — | 0 erreur, aucun avertissement sur les lignes de la task |
 | /lint-mobile | skipped | 37 s | — | — | — | aucun fichier de la task dans le périmètre de ng lint (src/) |
 | /e2e | ok | 32 min 26 s | — | — | — | e2e ×3 (31 min 19 s), mobile 91, angular 115, porte verte |
-| **Total cycle** | | **1 h 08 min** | **13 (3 min 04 s)** | **19 (40 min 46 s)** | **2 (44 s)** | |
+| /review | ok | 1 min 59 s | — | — | — | — |
+| **Total cycle** | | **1 h 10 min** | **13 (3 min 04 s)** | **19 (40 min 46 s)** | **2 (44 s)** | |
 
 Autres commandes mesurées : lint ×2 (36 s)
