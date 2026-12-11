@@ -83,3 +83,6 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écri
 - Routes : `GET api/v1/Mail/tags`, `GET api/v1/Mail/tags/emails?tag=&filter=&page=&pageSize=`,
   `POST folders/{f}/emails/{uid}/tags` (`AddTagRequest { TagName }`), `DELETE folders/{f}/emails/{uid}/tags/{tagcode}`.
   Pas de route groupée : un appel par message, 50 au plus.
+
+## Branches
+- `api-mcp` (pushed) : feat/task-518-mcp-etiquettes — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/task-518-mcp-etiquettes
