@@ -3460,3 +3460,13 @@ lui, convertit à l'écriture ; le SQL brut ne le fait pas.
 - **Preuve** : `PendingActionClaimEndToEndTests.ReleasingAClaimThatVanishesUnderIt_ReturnsFalse_WithoutThrowing`, rouge sur
   le code d'avant.
 - **Occurrences** : 1
+
+---
+
+## S6932 — lire un en-tête par `[FromHeader]`, pas par `Request.Headers`
+
+**Occurrences : 1** (task-508, `/sonar` — `AssistantController.GetAccessAsync` testait
+`Request.Headers.ContainsKey("Client-Email")`.) Dans une action de contrôleur, un en-tête se lie au modèle :
+`[FromHeader(Name = "Client-Email")] string? clientEmail`, puis `clientEmail is not null`. Même sémantique
+(en-tête absent = `null`), et le contrat apparaît dans la signature. Hors contrôleur (middleware, filtre),
+la règle ne s'applique pas.
