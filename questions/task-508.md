@@ -24,3 +24,11 @@ Le playbook demande d'arrêter et de prévenir l'humain. Un saut de Sonar est un
 ## État
 
 Code approuvé : api-mail `0329bd0b`, client-angular `2642f5c9`, dtos-mss `7a06531`. Rien d'autre n'est bloqué.
+
+## Réponses de l'humain (2026-12-11)
+
+- **Sonar** : installer Sonar sur forge-2 par un `docker compose` que l'humain va fournir, puis relancer `/sonar task-508`. Pas de bypass.
+- **C2 (GET sans clé de canal)** : écart gardé, contrat C2 à amender.
+- **Actes système dans une requête du canal** : marquage `channel=assistant` gardé.
+- **Écriture via le canal sur route sans boîte** : refus validé (écart à la règle 5 de la task accepté).
+Ces trois arbitrages sont à reprendre dans la section « Arbitrage humain » des PRs (tranchés, non ouverts).
