@@ -1,6 +1,7 @@
 # todo-task-518 — Serveur MCP messagerie : étiquettes
 
 **Repos**: api-mcp
+**Reprises**: 1
 **Couloir**: desktop-dev-x2c
 **Dependencies**: done-task-507
 **Epic**: E026
@@ -146,6 +147,43 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écri
 - Green marked : api-mcp (`Tools/green/green.py`, `b03c5479`)
 - Next step : /review task-518 --code
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : sous-agent `reviewer` (Opus 5.5), sur `origin/develop...b03c547` (api-mcp) et le diff non commité de
+  `Tools/contracts/`.
+- contract_impact (4c) : api-mcp `aucun impact`, client-mobile `aucun impact`, client-angular `aucun impact`.
+- 4b : sans objet (aucun parcours médecin, aucune voie e2e touchée).
+- Règle 1b : chaque comportement a son test d'intégration vu rouge (table du relecteur), sauf `tag_name_refused` (B1) et le
+  retrait par le nom (S3).
+- Contrat d'api-mail vérifié fidèle : `to-handle`, page à partir de 1, 404 d'une étiquette inconnue, 500 pour un message
+  absent ou une étiquette non posée, DELETE 200 sans corps, `TagDto` rendu par le POST, `created` et `undo` justes.
+- Serena : indisponible (api-mcp hors périmètre ; api-mail lu sans symbole modifié), repli grep (~20 recherches).
+
+#### À corriger par la reprise
+- **B1** — `ToolErrors.cs:228` : `(400, _) when route == MessageTagsRoute → tag_name_refused` n'a aucun test. Écrire un test
+  d'intégration : le premier `POST …/tags` répond 400 problem+json, l'outil rend `tag_name_refused`, un seul POST part sur un
+  lot de 2, aucune autre écriture. Vu rouge par mutation (ligne 228 retirée → `bad_request`).
+- **S1** — `TagTools.AddAsync` : un message qui porte déjà l'étiquette reçoit un POST, et api-mail trace un `TagAdded` pour un
+  acte qui n'a pas eu lieu. Sauter le POST quand l'en-tête porte déjà l'étiquette du nom demandé (par symétrie avec le
+  retrait), test vu rouge.
+- **S2** — descriptions de `list_tags` et `TagView` : citer le type `CATEGORY` (catégorie de document : Consultation,
+  Imagerie…), absent de la liste des types.
+- **S3** — `remove` par le nom (repli de `Resolve`) : un test d'intégration `remove "Imagerie"` → `DELETE …/tags/{code}`.
+- **S4** — `SendOneAsync` : api-mail ne rend jamais 404 sur ces deux routes (`Result.Error` → 500) ; retirer la branche 404
+  et corriger le commentaire de `Stubs.Tags.cs`.
+- **S5** — stubs : prendre des codes réels (`TagNameRule.Code("Dossier MDPH")` = `DOSSIER MDPH`, avec espace ; Imagerie de
+  type `CATEGORY`) et faire échapper le code par `MessageTagPath`, pour exercer `%20` de bout en bout (DELETE, rejeu d'`undo`).
+
+#### Arbitrage humain
+- aucun.
+
+#### Séquencement (hors code)
+- **S6** — `Tools/contracts/contract_impact.py` et `test_mcp_impact.py` (plan de contrôle, non poussés, règle d'or 7) : à
+  pousser **avant** le merge de la PR api-mcp, par `lane.sh sync` en citant leurs seuls chemins ; les routes
+  `MessageTags` / `MessageTag` remontent dans `BUILT_ROUTES` au merge.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-518 --sync` — ne pas éditer à la main)*
@@ -154,4 +192,5 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écri
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
 | /develop | ok | 22 min 45 s | 5 (11 s) | 8 (5 min 26 s) | — | api-mcp 5B/8T |
-| **Total cycle** | | **23 min 23 s** | **5 (11 s)** | **8 (5 min 26 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 5 min 42 s | — | — | — | reprise 1 |
+| **Total cycle** | | **29 min 06 s** | **5 (11 s)** | **8 (5 min 26 s)** | **0 (0.0 s)** | |
