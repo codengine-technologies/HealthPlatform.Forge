@@ -128,4 +128,60 @@ un message reçu d'une adresse de test, si possible avec une pièce jointe.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 33 s | — | — | — | — |
-| **Total cycle** | | **33 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 24 min 26 s | 2 (30 s) | 2 (2 min 13 s) | — | api-mcp 2B/2T |
+| **Total cycle** | | **25 min 00 s** | **2 (30 s)** | **2 (2 min 13 s)** | **0 (0.0 s)** | |
+
+## Develop log
+
+**Repo** : api-mcp — `feat/task-514-mcp-repondre-et-transferer`, commits `a1abd31` (feature) et `ad2c097` (passe qualité), poussés.
+
+### Ce qui est livré
+- `Tools/ReplyTools.cs` : `reply_to_message` (reply / replyAll, Reply-To lu, boîte exclue, « RE: » jamais doublé,
+  `InReplyTo` et `References`, citation « Le {date}, {expéditeur} a écrit : » + lignes « > », `includeQuote`) et
+  `forward_message` (« TR: », bloc d'en-tête, texte d'origine, pièces jointes par référence avec rang par nom,
+  1 à 20 destinataires). Les deux n'écrivent qu'un brouillon (`POST api/v1/mail/drafts`) et rendent `draftId`, le
+  récapitulatif, `sent: false` et `undo` (`delete_draft`). Annotations : ni ReadOnly, ni Destructive, ni OpenWorld.
+- Refus `patient_recipient` (nouveau code, `ToolErrors`) : réponse à un message de patient, destinataire patient, avant
+  toute lecture du contenu et tout brouillon. Règle partagée `Tools/PatientAddress.cs` (aussi lue par `DirectoryTools`).
+- Contrats : `ApiSaveDraft`, `ApiDraftAttachment`, `ApiDraftResult`, `ApiMailHeader.ReplyTo` / `References` ;
+  `ApiMailClient.SaveDraftAsync` et `GetHeaderAsync` (en-tête d'un message ou 404, repris par `read_message` et
+  `get_thread`).
+- README (deux outils « livré », précisions), `ServerInstructions`.
+- Plan de contrôle : `contract_impact.py` (RECORD_TO_DTO des trois contrats, `MCP_POST_CONSTANTS = ('Drafts',)`), banc
+  `test_mcp_impact.py` (SaveDraftDto, DraftResultDto, DraftController ; test de surface gardé par `skipTest`).
+
+### Décision humaine (2026-12-11)
+Citation entière en v1 ; « texte propre seulement » reporté à task-488 (api-mcp ajouté à ses Repos). Voir l'encadré.
+
+### Vérification du contrat d'api-mail (Notes techniques)
+`AttachmentDto.SourceFolderPath / SourceUid / SourceOccurrence` existent, et `OutgoingMailService` résout ces références à
+l'envoi (400 si une référence est introuvable : aucune pièce perdue). Pas de `questions/`. **Écart assumé** :
+`SaveDraftDto` ne porte pas `ForwardedMessageId`, l'original n'est pas marqué « transféré » à l'envoi du brouillon
+(à proposer en task).
+
+### Tests et preuves rouges (règle 1b)
+- `Integration/ReplyToolsTests.cs` (11 cas, vraie pile HTTP MCP, api-mail simulé par WireMock, corps du brouillon lu dans
+  la requête reçue) et `Unit/ReplyDraftTests.cs` (préfixes, destinataires, références, citation, HTML, adresse patient).
+- Rouges avant le code : ne compilaient pas (outils, `ReplyDraft`, `PatientRecipient` absents).
+- Mutations, chacune rouge sur le test visé, puis restaurée :
+  M1 « RE: » doublé → `ReplyAll…NeverDoublesRe` ; M2 Message-ID absent des References → `Reply_SavesADraftToTheSender…` ;
+  M3 boîte gardée → `ReplyAll…` ; M4 Reply-To ignoré → `GoesToTheReplyToAddress…` ; M5 PJ non reprises → `ForwardMessage_SavesADraft…` ;
+  M6 expéditeur patient accepté → `ToAMessageFromAPatient…` ; M7 transfert patient accepté → `ToAPatientAddress…` ;
+  M8 citation toujours lue → `WithoutQuote_DoesNotRead…` ; M9 outil ReadOnly → `OnAReadOnlyMailbox…` et `AreWriteTools…` ;
+  M10 « TR: » absent et M12 rang toujours 0 → `ForwardMessage_SavesADraft…` ; M11 `InReplyTo` absent → `Reply_SavesADraftToTheSender…`.
+- Outil de contrat : `test_surface_covers_the_reply_and_forward_draft` rouge sans `MCP_POST_CONSTANTS` (route absente) et
+  en erreur sans `ApiDraftAttachment` dans RECORD_TO_DTO.
+- Journaux : aucun texte d'origine dans les journaux d'api-mcp ni dans la réponse à l'assistant (assertions des tests).
+
+### Suites
+- api-mcp : build vert, **604/604** après la passe qualité ; vert marqué `ad2c0978`.
+- `contract_impact.py check` : aucun impact (api-mcp, client-mobile, client-angular). Tests de l'outil : OK.
+
+### Passe qualité (/simplify)
+Appliqué : règle « adresse patient » partagée (`PatientAddress`), `ToolViews.Format` réutilisé, `ReplyDraft.Quote` utilisé en
+production, `ApiMailClient.GetHeaderAsync` (trois copies retirées), local `forwarded`, `Distinct` en boucle (convention :
+pas d'effet de bord dans un prédicat LINQ). Écartés : échappement HTML maison gardé (`WebUtility` encode les accents) ;
+`TooComplexNotice` comparé comme valeur (changer `MessageText` sort du périmètre) ; garde « patient » centrale et
+`DraftRecipients` partagés laissés à task-513 (création de brouillon) ; copies de chaînes non critiques ; stubs de tests.
+
+Serena : non utilisé (api-mcp hors périmètre Serena, grep).
