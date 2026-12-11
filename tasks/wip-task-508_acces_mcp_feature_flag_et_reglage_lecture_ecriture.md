@@ -298,6 +298,10 @@ Relecteur : `reviewer` (Opus 5.5), reprise relue en premier. Serena : utilisé (
 
 - skipped — client-mobile non touché (Repos : api-mail, dtos-mss, client-angular ; `contract_impact.py` : aucun impact sur client-mobile).
 
+## E2E log
+
+**E2E : non joué — outillage en panne** (bloquant, règle « outillage en panne = bloquant »). Voies mobile et Angular : code 2 deux fois de suite au montage (conteneur `postgres-pgvector` absent, certificat de dev absent, CR de biologie du seed `IHE_XDM.ZIP` absent sur forge-2). Aucun test exécuté. Détail et décision attendue : `questions/task-508.md`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-508 --sync` — ne pas éditer à la main)*
@@ -310,6 +314,7 @@ Relecteur : `reviewer` (Opus 5.5), reprise relue en premier. Serena : utilisé (
 | /sonar | ok | 1 h 16 min | 2 (2 min 24 s) | 10 (56 min 10 s) | — | 1 itération(s), api-mail 2B/10T |
 | /lint-angular | ok | 57 s | — | — | — | — |
 | /lint-mobile | skipped | 0.3 s | — | — | — | client-mobile non touché |
-| **Total cycle** | | **1 h 45 min** | **14 (6 min 14 s)** | **27 (2 h 12 min)** | **0 (0.0 s)** | |
+| /e2e | failed | 3 min 11 s | — | — | — | e2e ×6 (8.9 s), outillage : banc e2e absent de forge-2 |
+| **Total cycle** | | **1 h 48 min** | **14 (6 min 14 s)** | **27 (2 h 12 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : nuget-wait ×1 (32 s), restore ×2 (2 min 33 s)
+Autres commandes mesurées : nuget-wait ×1 (32 s), restore ×3 (3 min 07 s)
