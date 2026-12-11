@@ -147,6 +147,32 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écri
 - Green marked : api-mcp (`Tools/green/green.py`, `b03c5479`)
 - Next step : /review task-518 --code
 
+### Reprise 1 après /review
+
+- Commit : api-mcp `99d5ed5` fix(mcp): tag_messages — nom refusé prouvé, aucun POST vers un message déjà étiqueté, codes réels.
+- **B1** — `tag_name_refused` sans test : `TagMessagesAdd_WhenApiMailRefusesTheName_AnswersTagNameRefused_AndStopsBeforeAnyOtherWrite`
+  (400 problem+json au premier POST d'un lot de 2 : code `tag_name_refused`, un seul POST parti). Rouge par mutation : R1 traduction
+  du 400 retirée → `Expected "tag_name_refused"` ; R2 le 400 nommé par message (`catch 400 or 500`) → l'outil ne s'arrête plus.
+- **S1** — POST vers un message déjà étiqueté (trace `TagAdded` fictive) : `TagTools.CodeOf` calcule le code comme api-mail
+  (`TagNameRule.Code` : espaces réduits, majuscules, sans accents ; unitaire `CodeOf_IsTheNameCleanedUppercasedWithoutAccents`), et
+  `AddAsync` saute le POST quand l'en-tête porte déjà l'étiquette de la boîte de ce code. `TagMessagesAdd_WithAKnownTag…` affirme un
+  seul POST (34) : vu rouge **avant** le correctif (POST 33 parti), puis par mutation R3 (garde neutralisée) → même rouge.
+- **S2** — type `CATEGORY` dans les descriptions de `list_tags`, `tag_messages`, `TagView` et du contrat `ApiTag`.
+- **S3** — retrait par le nom : `TagMessagesRemove_ByTheNameTheDoctorSees_DeletesTheTagByItsCode` (« compte rendu écho » →
+  `DELETE …/tags/COMPTE RENDU ECHO`, undo par le nom). Rouge par mutation R4 (repli par le nom retiré). Premier essai avec
+  « dossier mdph » resté vert sous mutation : le code le trouvait déjà à la casse près ; un nom accentué l'exerce vraiment.
+- **S4** — `SendOneAsync` ne nomme plus que le 500 d'api-mail (`failed`) ; la branche 404, que ces routes ne rendent jamais, est
+  retirée, et le commentaire du stub corrigé.
+- **S5** — codes réels dans les simulations (`DOSSIER MDPH`, `ESSAI ASSISTANT`, Imagerie `CATEGORY`) ; l'échappement du code se
+  prouve sur un code à barre : `TagMessagesRemove_OfACodeCarryingASlash_StaysOneSegment_AndIsRemoved`, rouge par mutation R5
+  (code non échappé : la garde du catalogue refuse la requête). WireMock journalise le chemin décodé : un espace ne prouve rien.
+- Autocontrôle du correctif : `SendOneAsync`, `Known`, `CodeOf` n'ont d'appelant que `TagTools` ; rien d'autre ne change.
+- Build + suite api-mcp : 785/785, recompilé après les mutations. Passe qualité : déjà jouée au premier passage, rien de neuf à
+  simplifier dans ce correctif borné.
+- Prévention : aucune consigne nouvelle — « les simulations reproduisent le contrat réel » est déjà la règle de 4c-1
+  (`agents/develop.md`) ; le piège « l'échappement ne se lit pas dans le journal WireMock » reste propre à ce test.
+- Green marked : api-mcp (`99d5ed57`).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -191,6 +217,6 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écri
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
-| /develop | ok | 22 min 45 s | 5 (11 s) | 8 (5 min 26 s) | — | api-mcp 5B/8T |
+| /develop | ok | 5 min 52 s | 8 (17 s) | 13 (8 min 01 s) | — | api-mcp 8B/13T, reprise 1 |
 | /review-code | changes | 5 min 42 s | — | — | — | reprise 1 |
-| **Total cycle** | | **29 min 06 s** | **5 (11 s)** | **8 (5 min 26 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **12 min 13 s** | **8 (17 s)** | **13 (8 min 01 s)** | **0 (0.0 s)** | |
