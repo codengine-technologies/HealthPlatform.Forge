@@ -1,6 +1,7 @@
 # todo-task-508 — Accès par un assistant IA (MCP) : feature flag, réglage de la personne, garde d'api-mail
 
 **Repos**: api-mail, dtos-mss, client-angular
+**E2E**: bypass — décision humaine du 2026-12-11 (choix 3 à la question de /e2e : voies rouges sur le banc incomplet de forge-2 ; scénario E2E-SETTINGS-008 vert)
 **Reprises**: 1
 **Couloir**: forge-2
 **Dependencies**: aucune
