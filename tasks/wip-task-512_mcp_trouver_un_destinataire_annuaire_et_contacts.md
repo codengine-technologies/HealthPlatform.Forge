@@ -1,6 +1,7 @@
 # todo-task-512 — Serveur MCP messagerie : trouver un destinataire (Annuaire Santé, contacts)
 
 **Repos**: api-mcp
+**Couloir**: forge-3
 **Dependencies**: done-task-507
 **Epic**: E026
 **Single frontend**: true
