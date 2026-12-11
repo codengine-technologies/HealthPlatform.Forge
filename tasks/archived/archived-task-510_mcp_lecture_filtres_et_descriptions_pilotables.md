@@ -400,4 +400,15 @@ couverte par les tests d'intégration d'api-mcp, qui passent par la vraie pile M
 | /review-code | ok | 1 min 31 s | — | — | — | — |
 | /e2e | skipped | 0.2 s | — | — | — | aucune voie touchée (api-mcp seul) |
 | /review | ok | 42 s | — | — | — | — |
-| **Total cycle** | | **10 min 13 s** | **4 (36 s)** | **12 (10 min 25 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 44 s | — | — | — | — |
+| /merge | ok | 28 s | — | — | — | — |
+| **Total cycle** | | **11 min 26 s** | **4 (36 s)** | **12 (10 min 25 s)** | **0 (0.0 s)** | |
+
+## Merged
+
+- 2026-12-11, sur attestation humaine (`/merge task-510 --i-tested`)
+- `api-mcp` : PR #9 mergée en squash, commit `5223e39` sur `develop`
+  - label `awaiting-human-merge` retiré
+  - branche `feat/task-510-mcp-lecture-filtres-et-descriptions` supprimée, sur le dépôt distant comme en local
+- CI `develop` : api-mcp n'a aucun workflow, donc aucun run à vérifier
+- Arbitrages S1 et S2 : la PR a été mergée telle quelle, sans retour par `/develop`
