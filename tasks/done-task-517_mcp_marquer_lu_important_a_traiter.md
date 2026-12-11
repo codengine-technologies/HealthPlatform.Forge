@@ -98,7 +98,8 @@ Prérequis : tasks 507 et 508 mergées, flag actif, réglage « Lecture et écri
 | /develop | ok | 13 min 42 s | 5 (1 min 07 s) | 7 (10 min 25 s) | — | api-mcp 5B/7T |
 | /review-code | ok | 2 min 40 s | — | — | — | — |
 | /e2e | skipped | 0.2 s | — | — | — | aucune voie touchée (api-mcp seul) |
-| **Total cycle** | | **16 min 56 s** | **5 (1 min 07 s)** | **7 (10 min 25 s)** | **0 (0.0 s)** | |
+| /review | ok | 39 s | — | — | — | — |
+| **Total cycle** | | **17 min 36 s** | **5 (1 min 07 s)** | **7 (10 min 25 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -260,3 +261,14 @@ d'intégration d'api-mcp (`MarkToolsTests`, vraie pile HTTP MCP, api-mail simul�
 - S2 : défaire « traité » rejoue `toHandle` (règle 3), qui pose un état explicite « remis à traiter », alors que
   l'« Annuler » de l'application (`PUT …/emails/status/handled/undo`) rend l'état d'avant. Recommandation de la forge :
   garder la règle 3 pour cette task ; si l'humain préfère l'annulation exacte, une task ajoute la route au catalogue.
+
+### Validation finale — APPROVED
+
+- Build + tests : vert de /develop réutilisé (api-mcp `6524b55`, 739/739) ; aucun commit depuis l'approbation.
+- DOD : 6/6 vérifiés (tests nommés au `## Develop log`) ; observations du Manual Test Plan reportées au test humain.
+- 4b : `## E2E log` skipped, accepté (aucune voie touchée). 4c : aucun impact pour les trois consommateurs.
+- Sync : branche déjà à jour avec `origin/develop` (`0136a0b`).
+
+## PRs
+
+- `api-mcp` : https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/14 — label `awaiting-human-merge`
