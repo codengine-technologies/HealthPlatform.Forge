@@ -86,10 +86,14 @@ RECORD_TO_DTO = {
     'ApiWorkCounters': 'DashboardWorkCountersDto',
     'ApiWorkCounter': 'WorkCounterDto',
     'ApiBiologyWorkCounter': 'BiologyWorkCounterDto',
+    # task-512 — search_directory et search_contacts : l'annuaire, sa nomenclature des spécialités, les contacts.
+    'ApiPractitioner': 'PractitionerDto',
+    'ApiReferenceCode': 'ReferenceCodeDto',
+    'ApiContact': 'ContactDto',
 }
 
 # Énumérations qu'api-mcp décode par leur rang (api-mail les sérialise en nombres).
-ENUMS_BY_RANK = ('FolderType', 'FolderSource')
+ENUMS_BY_RANK = ('FolderType', 'FolderSource', 'ContactType')
 
 # Routes construites par ApiMailRoutes.Folder() et ApiMailRoutes.Headers() : les deux méthodes
 # doivent exister, sinon cette déclaration est périmée.
@@ -98,9 +102,18 @@ BUILT_ROUTES = {
     'Headers': ('GET', 'api/v1/mail/folders/{}/emails/{}'),
     # task-479 — le contenu d'un message, par la route d'api-mail réservée à l'assistant IA.
     'AssistantContent': ('GET', 'api/v1/assistant/folders/{}/emails/{}/content'),
-    # task-511 — le fil d'un message, par son Message-ID.
+}
+
+# task-511 — routes construites par une méthode qu'un api-mcp d'avant la task n'a pas encore (branche d'un autre
+# couloir) : lues si la méthode existe, comme MCP_GET_CONSTANTS. Le fil d'un message, par son Message-ID.
+BUILT_ROUTES_IF_PRESENT = {
     'Thread': ('GET', 'api/v1/mail/thread/{}'),
 }
+
+# task-512 — les routes de lecture qu'ApiMailRoutes déclare en constante : la disparition de l'une est un impact.
+MCP_GET_CONSTANTS = ('DirectorySearch', 'DirectorySpecialties', 'ContactSearch',
+                     # task-511 — les compteurs de travail, lus par get_mailbox_overview.
+                     'WorkCounters')
 
 # Ce qu'api-mcp envoie à api-mail : la disparition de l'un de ces jetons le prive d'un réglage.
 SENT_TOKENS = ('Client-Email', 'Client-Session-Id', 'X-Correlation-Id', 'proxy_session_id', 'includeThreadCounts',
@@ -164,12 +177,17 @@ def derive_mcp_surface(root: Path = ROOT) -> Surface:
     constants = parse_string_constants(routes_source, 'ApiMailRoutes')
     routes = {('GET', normalize_route(constants['Mailboxes'])),
               ('GET', normalize_route(constants['Folders'])),
-              ('POST', normalize_route(constants['Search'])),
-              ('GET', normalize_route(constants['WorkCounters']))}
+              ('POST', normalize_route(constants['Search']))}
+    # task-512 — l'annuaire et les contacts, lus par search_directory et search_contacts.
+    # Une constante absente (api-mcp d'avant task-512, sur un autre couloir) n'est pas lue : ce n'est pas un retrait
+    # d'api-mail, c'est un api-mcp qui n'appelle pas encore la route.
+    routes |= {('GET', normalize_route(constants[name])) for name in MCP_GET_CONSTANTS if name in constants}
     for method, (verb, template) in BUILT_ROUTES.items():
         if not re.search(r'static\s+string\s+' + method + r'\s*\(', routes_source):
             raise LookupError(f'ApiMailRoutes.{method}() introuvable : BUILT_ROUTES est périmé')
         routes.add((verb, template))
+    routes |= {route for method, route in BUILT_ROUTES_IF_PRESENT.items()
+               if re.search(r'static\s+string\s+' + method + r'\s*\(', routes_source)}
 
     codes = set(parse_string_constants(contracts, 'ApiMailErrorCodes').values())
     return Surface(fields=fields, routes=routes, error_codes=codes, enums=ENUMS_BY_RANK,
