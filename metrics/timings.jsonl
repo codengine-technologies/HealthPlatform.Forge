@@ -12837,3 +12837,5 @@
 {"ts":"2026-12-11T09:51:25+01:00","run_id":"-","type":"cmd","task":"task-473","step":"develop","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln -nologo -v q","duration_ms":7347,"exit_code":0}
 {"ts":"2026-12-11T10:03:24+01:00","run_id":"-","type":"cmd","task":"task-473","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test HealthPlatform.Api.Mail.sln --no-build -nologo","duration_ms":514110,"exit_code":0}
 {"ts":"2026-12-11T10:03:56+01:00","run_id":"-","type":"step","task":"task-473","step":"develop","status":"ok","note":"reprise 1 : B1-B4 + 4 défauts, 7 preuves rouges, vert 815ebd4e","iterations":null,"duration_ms":1522240}
+{"ts":"2026-12-11T10:04:08+01:00","run_id":"-","type":"step_start","task":"task-473","step":"review-code"}
+{"ts":"2026-12-11T10:09:27+01:00","run_id":"-","type":"step","task":"task-473","step":"review-code","status":"ok","note":"passage 2 APPROVED à 815ebd4e","iterations":null,"duration_ms":319279}

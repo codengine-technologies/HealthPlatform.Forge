@@ -184,8 +184,8 @@ Règles :
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 40 s | — | — | — | — |
 | /develop | ok | 25 min 22 s | 51 (4 min 25 s) | 48 (34 min 33 s) | — | api-mail 51B/48T, reprise 1 : B1-B4 + 4 défauts, 7 preuves rouges, vert 815ebd4e |
-| /review-code | changes | 11 min 21 s | — | — | — | reprise 1 — B1..B4 corrigeables, A1..A3 au merge |
-| **Total cycle** | | **38 min 24 s** | **51 (4 min 25 s)** | **48 (34 min 33 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 5 min 19 s | — | — | — | passage 2 APPROVED à 815ebd4e |
+| **Total cycle** | | **32 min 22 s** | **51 (4 min 25 s)** | **48 (34 min 33 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -352,3 +352,29 @@ plutôt que le `TimeProvider` du conteneur.
   mettre la génération dans la clé.
 - **A3** : arrêt puis démarrage rapprochés, le second démarrage est décliné en silence ; le Manual Test Plan (étape 4)
   dit « elle redémarre ». Recommandation : le démarrage attend la libération du verrou, borné.
+
+### Passage 2 (revue anticipée) — APPROVED
+
+- **Approved at** : api-mail `815ebd4e`. Relecteur : agent `reviewer` ; diff de la reprise (`67917afc..815ebd4e`) relu en
+  premier, appelants hors diff vérifiés : rien de cassé. Serena : utilisé (5 recherches), complété par `git grep`.
+- Consommateurs du contrat : api-mcp, client-mobile, client-angular — aucun impact. `OriginalMarkedCancelled` vaut
+  désormais `false` quand l'original n'est pas marqué : client-angular affiche alors l'avertissement
+  (`mail-compose.component.ts:1639`), client-mobile ne lit pas le champ.
+- B1 à B4 corrigés, preuves rouges M1 à M7 consignées. Aucune récidive.
+
+#### Suggestions (non bloquantes, pour la PR)
+
+1. `CdaContactTransientFailureReplayTests` redéclare la politique `UseMessageRetry` au lieu de partager la configuration
+   du point d'entrée de production : un retrait de la politique en production n'y rougirait pas.
+2. Voie praticien (`CreatePractitionerContactConsumer`) : rejeu prouvé en unitaire seulement.
+3. Lignes de la file écrites avant le déploiement en heure de Paris (`DateTime.Now`) : rendues désormais avec « Z »,
+   décalage transitoire de 1 à 2 h à l'affichage et pour la libération des réclamations orphelines. Deux commentaires
+   périmés (`PendingAction.cs:47`, `MailDataContext.cs:545`).
+4. B4, requête abandonnée : `CancellationToken.None` prouvé en unitaire ; le chemin de panne est prouvé de bout en bout.
+5. `GetFolderTodayAsync` / `GetFolderNotSeenTodayAsync` sans appelant de production (non retirés).
+
+#### Arbitrage humain (ouvert, à trancher au merge)
+
+- **A1** appliqué selon la recommandation (notes distinctes concaténées) ; reste perdu un téléphone, une profession ou
+  une spécialité différents de ceux du contact gardé.
+- **A2** génération hors des clés de cache ; **A3** arrêt puis démarrage rapprochés de la synchro.
