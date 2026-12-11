@@ -439,4 +439,4 @@
 | task-508 | Accès de l'assistant : flag `mcp_assistant_access`, réglage personnel par boîte, garde d'api-mail, marqueur du canal au journal, section des Paramètres (dtos-mss + api-mail + client-angular) ; à merger avec task-507 | done (PRs api-mail #395, dtos-mss #81, client-angular 12368) |
 | task-511 | Outils `get_thread` et `get_mailbox_overview` (fil en en-têtes borné à 50, compteurs par dossier et de travail) | archived (PR api-mcp #8 mergée) |
 | task-512 | Outils `search_directory` et `search_contacts` (trouver un destinataire, sans RPPS, INS ni adresse de patient) | done (PR api-mcp #10) |
-| task-510 | Lecture filtrée : `filter` / `since` / `until` sur `list_messages` (dont « À traiter »), dix filtres sur `search_messages`, plafonds en chiffres, schémas de sortie qui admettent l'échec | done (PR api-mcp #9) |
+| task-510 | Lecture filtrée : `filter` / `since` / `until` sur `list_messages` (dont « À traiter »), dix filtres sur `search_messages`, plafonds en chiffres, schémas de sortie qui admettent l'échec | archived (PR api-mcp #9 mergée) |
