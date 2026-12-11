@@ -317,3 +317,6 @@ Aucun.
 
 ### Validation finale
 api-mcp `ff7b858` : `develop` fusionné (task-509, conflit `ServiceRegistration.cs` résolu en gardant filtres d'accès et prompts), build 0 erreur, 433 / 433 tests verts, vert marqué (`review`). Contrat : aucun impact (3 consommateurs). E2E : skipped. Sonar : skipped.
+
+## Merged
+- `api-mcp` : PR #7 squash-mergée, commit `b9a1ed0` sur `develop` (avec task-508 déjà mergée ; label `awaiting-us-completion` remplacé par `awaiting-human-merge` au moment du merge, US complète). Aucun CI configuré sur le dépôt.
