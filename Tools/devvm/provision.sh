@@ -94,6 +94,27 @@ npx -y "playwright@${PLAYWRIGHT_VERSION}" install chromium >/dev/null
 
 log "Claude Code"
 command -v claude >/dev/null || [ -x "$HOME/.local/bin/claude" ] || curl -fsSL https://claude.ai/install.sh | bash >/dev/null
+# Premier lancement sans écran : un worker Orca de /pilote ouvre une session Claude Code neuve, et l'écran de thème
+# d'un premier lancement le bloquait en « agent-interactive-prompt » jusqu'à un geste humain (forge-2 et forge-3,
+# 2026-12-12). On pose ce que cet écran, l'onboarding, la confiance du dossier et le mode bypass écriraient. Les
+# fichiers sont complétés, jamais écrasés : Orca y ajoute sa propre statusLine.
+python3 - "$HOME" <<'PY'
+import json, os, sys
+home = sys.argv[1]
+def merge(path, update):
+    data = json.load(open(path)) if os.path.exists(path) else {}
+    update(data)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    json.dump(data, open(path, "w"), indent=2)
+def settings(d):
+    d.setdefault("theme", "auto")
+    d["skipDangerousModePermissionPrompt"] = True
+def state(d):
+    d["hasCompletedOnboarding"] = True
+    d.setdefault("projects", {}).setdefault(os.path.join(home, "HealthPlatform"), {})["hasTrustDialogAccepted"] = True
+merge(os.path.join(home, ".claude", "settings.json"), settings)
+merge(os.path.join(home, ".claude.json"), state)
+PY
 
 log "Serveur Orca ${ORCA_VERSION}"
 ORCA_DIR="/opt/orca-server-${ORCA_VERSION}"
