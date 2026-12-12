@@ -18,9 +18,11 @@ une nuit verte de cette task.
 > pas les branches de task en attente de merge. Conséquence assumée : une régression qui passe le socle de la boucle
 > agentique peut arriver sur `develop`. Elle est vue la nuit suivante, au plus une journée après le merge.
 >
-> **Arbitrage de l'humain, le 2026-12-13 : une nuit rouge bloque `/merge`.** Tant que la dernière nuit est rouge pour
-> une régression, `/merge` refuse toute PR, sauf celle qui corrige cette nuit. Les cycles des tasks continuent. Une
-> nuit « outillage » ne bloque pas.
+> **Décision de l'humain, le 2026-12-13 : les suites e2e complètes sortent de la boucle agentique, et un merge n'est
+> refusé, côté e2e, que si la dernière nuit complète est rouge.** Tant que la dernière nuit est rouge pour une
+> régression, `/merge` refuse toute PR, sauf celle qui corrige cette nuit (sans quoi la correction ne pourrait jamais
+> être mergée). Les cycles des tasks continuent. Une nuit « outillage » ne bloque pas. Dans la boucle, il ne reste que
+> le socle et les scénarios que la task crée (task-528).
 
 ## Objectif
 
