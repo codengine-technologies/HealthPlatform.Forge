@@ -98,3 +98,12 @@ sur une suite rouge, même si `develop` l'est aussi.
 - **Hébergement HDS** : non — VM de développement, jeux de test synthétiques. Les secrets recopiés du poste restent
   hors dépôt (`~/.forge-vm.env`, 600), et le contrôle d'environnement n'affiche aucune valeur de secret
 - **AIPD / impact RGPD** : inchangé
+
+## Branches
+
+> **Mode** : plan de contrôle + diagnostic sur les VM. `/start` lancé par l'humain le 2026-12-12 sur le poste. La partie
+> `forge` se fait dans la session, sur `develop` du plan de contrôle, et l'humain relit le diff avant le push (règle 5,
+> règle d'or 7), comme task-347, task-433 et task-484.
+
+- `forge` (plan de contrôle, racine du workspace) : **aucune branche**.
+- `api-mail` (pushed) : chore/task-525-vm-de-la-forge-recherche-et-suite-api — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/chore/task-525-vm-de-la-forge-recherche-et-suite-api (ne recevra de commit que si le diagnostic désigne un test non portable)
