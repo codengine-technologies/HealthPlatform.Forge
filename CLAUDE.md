@@ -368,6 +368,21 @@ arbitre : `Tools/lanes/lane.sh` (tests : `bash Tools/lanes/test_lane.sh`).
   (`report.sh --last N`), comparés à la forge mono-poste. Les tasks qui reviennent en conflit au merge
   sont le signal à surveiller.
 
+### Pilotage des couloirs — `/pilote` (Orca, depuis le 2026-12-12)
+
+Demande humaine du 2026-12-12 : une session Orca du poste **coordonne** les couloirs. `/pilote` lance un **worker
+Orca** par VM (`orca orchestration worker-start --on forge-N --worktree name:develop-forge-N --agent claude`), qui
+joue un run `/forge` complet dans une session neuve (`Tools/pilot/brief-forge.md`) ; Orca réveille le coordinateur à
+chaque compte rendu (`worker_done`), qui relance, signale et fait le rapport d'ensemble.
+
+- **`lane.sh claim` reste le seul arbitre des tasks** : le coordinateur dit « lance `/forge` », pas « prends telle
+  task ».
+- **Le coordinateur n'écrit pas de code et ne merge jamais** (HAG). Il ne lance jamais `/forge` sur le poste depuis
+  Orca : les hooks du projet n'y tournent pas ; sur les VM Linux, ils tournent.
+- Les VM sont en mode bypass : un worker ne demande pas de permission (test à blanc du 2026-12-12 sur `forge-1`,
+  `/pilote --test`). Une décision humaine passe toujours par `questions/` et Telegram.
+- Playbook : `.claude/commands/pilote.md`. Guide d'Orca de la version installée : `orca skills get orchestration`.
+
 ### Échappatoire — mode `no-code`
 
 ```
@@ -1299,6 +1314,7 @@ Never modify without human arbitration:
 | `/tech-writer E{NNN}` | Refresh `Docs/epics/E{NNN}-{slug}.md` from all tasks that declare `**Epic**: E{NNN}` — y compris la galerie **« État visuel de l'application »** (copies d'écran de `Docs/epics/img/screens/{app}/` appartenant à l'EPIC, embeds relatifs, libellés produit). Called automatically at the tail of `/review` ; can be run manually for retro-generation or `--refresh`. See `agents/technical-writer.md`. |
 | `/forge` | Loop autonome : pour chaque `tasks/todo-task-*.md`, déclenche `/start` → `/develop` (code + passe qualité `/simplify`) → `/sonar` → `/lint-angular` → `/lint-mobile` → `/e2e` → `/review` → `/tech-writer`. Séquentiel dans un couloir ; plusieurs couloirs (une machine chacun) tournent en parallèle, arbitrés par `Tools/lanes/lane.sh claim` — voir « Couloirs parallèles ». Stop sur la première task qui échoue (écrit `questions/`, passe à la suivante). Agrège chaque task validée sur une **branche staging par run** `forge/staging-task-{début}-{fin}-{date}-{couloir}` (fraîche depuis `develop`, par repo pushable, best-effort) pour test du lot complet — voir « Branche staging par run `/forge` ». **E2E au lot** (2026-12-12) : le `/e2e` de chaque task est différé, les voies se jouent une fois en fin de run sur la staging (`/e2e --lot`), puis les PR passent de `awaiting-e2e-lot` à `awaiting-human-merge`. **Ne déclenche jamais `/merge`**, n'ouvre **aucune** PR staging → develop — HAG, règle 10. |
 | `/status` | Quick status in < 10 lines |
+| `/pilote [forge-N …] [--test \| --etat]` | **[Poste, session Orca]** Coordonne les couloirs : un worker Orca par VM joue un run `/forge` complet, Orca réveille le coordinateur à chaque compte rendu ; relance, rapport d'ensemble, notification. `lane.sh claim` reste le seul arbitre des tasks ; jamais de merge, jamais de `/forge` sur le poste depuis Orca. `--test` : `/status` en lecture seule sur chaque VM. See `.claude/commands/pilote.md`. |
 | `Tools/timing/report.sh` | **[Outil, pas une commande de chaîne]** Lecture du journal de mesure `metrics/timings.jsonl` : `--task {id}` (coût d'un cycle), `--task {id} --sync` (régénère la section `## Timings` du task file), `--last N` (derniers cycles), `--by-kind` (combien de builds / suites / scans par task, et ce qu'ils coûtent — le tableau qui valide une optimisation). Voir `Tools/timing/README.md`. |
 | `/publish-dtos` | Publish the DTO NuGet package and bump consumers (manual command — `/develop` does the equivalent inline as part of the autonomous cycle). |
 | `/kickoff` | Bootstrap a new project (scaffold `.claude/`, agents, templates) |

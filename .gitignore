@@ -109,6 +109,9 @@ Tools/loadtest-findings/__pycache__/
 # Marqueur vert partagé (Tools/green/green.py) : /review ne rejoue pas build + tests sur un code déjà validé.
 !Tools/green/
 !Tools/green/**
+# Pilotage des couloirs depuis une session Orca (/pilote) : briefs des workers lancés sur les VM.
+!Tools/pilot/
+!Tools/pilot/**
 Tools/green/__pycache__/
 # Impact d'une task sur api-mcp (Tools/contracts/mcp_impact.py) : la forge suit le contrat qu'api-mcp consomme.
 !Tools/contracts/
