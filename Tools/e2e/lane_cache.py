@@ -17,6 +17,14 @@ suivis (hors .gitignore). Ce qui couvre aussi un arbre modifié non encore commi
 
 Codes de sortie de `run` : ceux de la voie (0 vert, 1 rouge, 2 outillage). Une voie réutilisée
 sort en 0. Voir agents/e2e.md, Step 1.
+
+Depuis le 2026-12-12 (bascule de task-519), `/e2e` passe toutes ses voies d'un coup :
+
+    python Tools/e2e/lane_cache.py run --task task-373 --lane mobile --lane angular --out "$TEMP/forge-e2e/task-373"
+
+Une voie verte inchangée est réutilisée ; s'il reste les deux voies à jouer, elles sont jouées ENSEMBLE, sur un seul
+montage du backend (`npm run e2e:headless:all`, ~18 min au lieu de ~32 en série) ; s'il n'en reste qu'une, elle est
+jouée seule. Chaque voie garde son verdict, son rapport et sa mémoire de passage vert. Sortie : le pire des codes.
 """
 from __future__ import annotations
 
@@ -43,6 +51,7 @@ LANES = {
         'cwd': 'Client/Mobile',
         'command': ['npm', 'run', 'e2e:headless'],
         'report': 'Client/Mobile/e2e/headless/out/report.json',
+        'summary': 'Client/Mobile/e2e/headless/out/summary.json',
         'env': {},
     },
     'angular': {
@@ -55,8 +64,21 @@ LANES = {
         'cwd': 'Client/Angular/front',
         'command': ['npm', 'run', 'e2e:mss'],
         'report': 'Client/Angular/front/e2e/mss-e2e/out/report.json',
+        'summary': 'Client/Angular/front/e2e/mss-e2e/out/summary.json',
         'env': {'NX_PLUGIN_NO_TIMEOUTS': 'true'},
     },
+}
+
+# task-519 — les deux voies sur UN montage du backend, jouées en même temps par l'orchestrateur mobile
+# (`run.mjs --with-angular`). La voie Angular y est bornée à 100 min (au-delà : code 2), sous la limite de 2 h d'une
+# commande en arrière-plan (mémoire e2e-run-arriere-plan-limite-de-temps). Ce n'est pas une voie : pas d'empreinte, pas
+# de mémoire ; chaque voie couverte garde les siennes.
+BOTH = {
+    'lanes': ('mobile', 'angular'),
+    'repo': 'client-mobile',
+    'cwd': 'Client/Mobile',
+    'command': ['npm', 'run', 'e2e:headless:all'],
+    'env': {'NX_PLUGIN_NO_TIMEOUTS': 'true', 'E2E_ANGULAR_TIMEOUT_MIN': '100'},
 }
 
 
@@ -136,14 +158,32 @@ def git_bash() -> str:
     return 'bash'
 
 
+def nuget_env(environ: dict | None = None, token=None) -> dict:
+    """GH_TOKEN pour la source NuGet GitHub Packages, s'il manque : le jeton de `gh` (best-effort).
+
+    Le montage e2e restaure api-mail ; le nuget.config lit %GH_TOKEN%, défini nulle part sur le poste. Sans lui, une
+    restauration qui doit interroger la source sort en NU1301 / 401, et la voie en code 2 sans rien prouver (constaté au
+    premier passage de la bascule, 2026-12-12 ; mémoire loadtest-bench-prerequis-manquants).
+    """
+    environ = os.environ if environ is None else environ
+    if environ.get('GH_TOKEN'):
+        return {}
+    try:
+        value = token() if token else subprocess.run(['gh', 'auth', 'token'], capture_output=True, text=True,
+                                                     timeout=15).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    return {'GH_TOKEN': value} if value else {}
+
+
 def measure(task: str, lane: str, label: str, command: list[str], cwd: str, env: dict) -> int:
     """Une commande enveloppée par Tools/timing/measure.sh (sortie et code inchangés)."""
-    conf = LANES[lane]
+    conf = BOTH if lane == 'both' else LANES[lane]
     # Chemin RELATIF, résolu depuis ROOT : bash (Git Bash) mutile un chemin Windows absolu à
     # antislashs (« D:TechWatch… », code 127, voie jamais lancée — constaté au premier essai réel).
     args = [git_bash(), 'Tools/timing/measure.sh', '--task', task, '--step', 'e2e',
             '--repo', conf['repo'], '--cwd', cwd, '--kind', 'e2e', '--label', label, '--', *command]
-    code = subprocess.run(args, cwd=ROOT, env={**os.environ, **env}).returncode
+    code = subprocess.run(args, cwd=ROOT, env={**os.environ, **nuget_env(), **env}).returncode
     # Toute sortie autre que 0 (vert) ou 1 (rouge) est une panne d'outillage : la porte ne connaît que
     # 0, 1 et 2, et un 127 (commande introuvable) ne prouve rien.
     return code if code in (0, 1) else 2
@@ -166,27 +206,102 @@ def play(task: str, lane: str, out: Path, command: list[str] | None = None) -> i
     return code
 
 
-def run(task: str, lane: str, out: Path, command: list[str] | None = None) -> int:
-    out.mkdir(parents=True, exist_ok=True)
+def reuse(task: str, lane: str, out: Path) -> dict | None:
+    """La voie, si un passage vert de la même empreinte existe : son rapport recopié, son état écrit. Sinon None."""
     (out / f'{lane}-report.json').unlink(missing_ok=True)
     before = fingerprint(lane)
     known = lookup(lane, before)
-    if known is not None:
-        shutil.copyfile(CACHE / known['report'], out / f'{lane}-report.json')
-        measure(task, lane, f'{lane}-reused', ['true'], '.', {})
-        print(f'[lane-cache] voie {lane} RÉUTILISÉE : verte sur la même empreinte {before["key"]} '
-              f'({known["task"]}, {known["at"]})', flush=True)
-        write_state(out, lane, before, 'reused', known)
-        return 0
+    if known is None:
+        return before
+    shutil.copyfile(CACHE / known['report'], out / f'{lane}-report.json')
+    measure(task, lane, f'{lane}-reused', ['true'], '.', {})
+    print(f'[lane-cache] voie {lane} RÉUTILISÉE : verte sur la même empreinte {before["key"]} '
+          f'({known["task"]}, {known["at"]})', flush=True)
+    write_state(out, lane, before, 'reused', known)
+    return None
 
-    code = play(task, lane, out, command)
+
+def settle(task: str, lane: str, out: Path, before: dict, code: int, mode: str) -> None:
+    """Après une voie jouée : mémoriser un vert dont l'empreinte n'a pas bougé, et écrire son état."""
     after = fingerprint(lane)
     if code == 0 and after['key'] == before['key'] and (out / f'{lane}-report.json').is_file():
         remember(lane, before, out / f'{lane}-report.json', task)
     elif code == 0:
         print(f'[lane-cache] voie {lane} verte, NON mémorisée : le code a changé pendant la voie', flush=True)
-    write_state(out, lane, before, 'played', {'code': code})
+    write_state(out, lane, before, 'played', {'code': code, 'mode': mode, **phases_of(lane)})
+
+
+def run(task: str, lane: str, out: Path, command: list[str] | None = None) -> int:
+    out.mkdir(parents=True, exist_ok=True)
+    before = reuse(task, lane, out)
+    if before is None:
+        return 0
+    code = play(task, lane, out, command)
+    settle(task, lane, out, before, code, 'alone')
     return code
+
+
+def run_lanes(task: str, lanes: list[str], out: Path) -> int:
+    """Toutes les voies demandées : réutilisées si possible, jouées ENSEMBLE s'il en reste deux, seule sinon."""
+    out.mkdir(parents=True, exist_ok=True)
+    pending = {}
+    for lane in dict.fromkeys(lanes):
+        before = reuse(task, lane, out)
+        if before is not None:
+            pending[lane] = before
+    if len(pending) < 2:
+        codes = [play(task, lane, out) for lane in pending]
+        for (lane, before), code in zip(pending.items(), codes):
+            settle(task, lane, out, before, code, 'alone')
+        return max(codes, default=0)
+    codes = play_both(task, out)
+    for lane, before in pending.items():
+        settle(task, lane, out, before, codes[lane], 'both')
+    return max(codes.values())
+
+
+def play_both(task: str, out: Path) -> dict[str, int]:
+    """Les deux voies sur un montage (au plus deux fois sur un code 2) ; le verdict de chacune, lu dans son summary."""
+    codes = {lane: 2 for lane in BOTH['lanes']}
+    for attempt in (1, 2):
+        for lane in BOTH['lanes']:
+            (ROOT / LANES[lane]['report']).unlink(missing_ok=True)
+            (ROOT / LANES[lane]['summary']).unlink(missing_ok=True)
+        code = measure(task, 'both', 'both', BOTH['command'], BOTH['cwd'], BOTH['env'])
+        codes = verdicts(code)
+        for lane in BOTH['lanes']:
+            report = ROOT / LANES[lane]['report']
+            if report.is_file():
+                shutil.copyfile(report, out / f'{lane}-report.json')
+        if 2 not in codes.values():
+            break
+        if attempt == 1:
+            print('[lane-cache] voies mobile + angular : code 2 (outillage), rejouées une fois', flush=True)
+    return codes
+
+
+def verdicts(code: int) -> dict[str, int]:
+    """Le code de chaque voie d'un passage commun : summary mobile (son exitCode, et angular.exitCode), sinon 2."""
+    summary = read_json(ROOT / LANES['mobile']['summary'])
+    mobile = summary.get('exitCode')
+    angular = (summary.get('angular') or {}).get('exitCode')
+    as_code = lambda value: value if value in (0, 1, 2) else 2  # noqa: E731 — un verdict absent ne prouve rien
+    if code == 2 and mobile is None:
+        return {'mobile': 2, 'angular': 2}
+    return {'mobile': as_code(mobile), 'angular': as_code(angular)}
+
+
+def read_json(path: Path) -> dict:
+    try:
+        return json.loads(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+
+
+def phases_of(lane: str) -> dict:
+    """Durée et phases de la voie (summary.json de task-519), pour le ## E2E log : montage, suite, parité, démontage."""
+    summary = read_json(ROOT / LANES[lane]['summary'])
+    return {key: summary[key] for key in ('phases', 'durationMs') if key in summary}
 
 
 def write_state(out: Path, lane: str, fp: dict, how: str, detail: dict) -> None:
@@ -200,7 +315,8 @@ def main() -> int:
     sub = parser.add_subparsers(dest='cmd', required=True)
     p_run = sub.add_parser('run')
     p_run.add_argument('--task', required=True)
-    p_run.add_argument('--lane', required=True, choices=LANES)
+    p_run.add_argument('--lane', required=True, choices=LANES, action='append',
+                       help='une voie, ou les deux (--lane mobile --lane angular) : jouées ensemble s\'il faut les jouer')
     p_run.add_argument('--out', required=True, type=Path)
     p_fp = sub.add_parser('fingerprint')
     p_fp.add_argument('--lane', required=True, choices=LANES)
@@ -210,7 +326,7 @@ def main() -> int:
     args = parser.parse_args()
 
     if args.cmd == 'run':
-        return run(args.task, args.lane, args.out)
+        return run_lanes(args.task, args.lane, args.out)
     if args.cmd == 'fingerprint':
         print(json.dumps(fingerprint(args.lane), indent=2))
         return 0

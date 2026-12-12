@@ -47,7 +47,8 @@ class LaneCacheTests(unittest.TestCase):
         lane_cache.CACHE = self.root / 'cache'
         self.out = self.root / 'out'
         self.calls: list[str] = []
-        self.codes: list[int] = []
+        self.envs: list[dict] = []
+        self.codes: list = []
         lane_cache.measure = self.fake_measure
 
     def tearDown(self) -> None:
@@ -55,16 +56,33 @@ class LaneCacheTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def fake_measure(self, task, lane, label, command, cwd, env) -> int:
-        """Une voie simulée : écrit son rapport et rend le prochain code programmé."""
+        """Une voie simulée : écrit son rapport et rend le prochain code programmé.
+
+        `both` (task-519, les deux voies sur un seul montage) prend un couple (mobile, angular) : chaque voie écrit
+        son rapport et son summary.json, et le summary mobile porte le verdict Angular, comme run.mjs.
+        """
         self.calls.append(label)
+        self.envs.append(env)
         if label.endswith('-reused'):
             return 0
-        code = self.codes.pop(0) if self.codes else 0
-        if code != 2:
-            report = self.root / lane_cache.LANES[lane]['report']
-            report.parent.mkdir(parents=True, exist_ok=True)
-            report.write_text(json.dumps({'code': code, 'run': len(self.calls)}), encoding='utf-8')
-        return code
+        code = self.codes.pop(0) if self.codes else (0, 0) if lane == 'both' else 0
+        if lane != 'both':
+            if code != 2:
+                self.write_lane(lane, code)
+            return code
+        mobile, angular = code if isinstance(code, tuple) else (code, code)
+        if mobile != 2:
+            self.write_lane('mobile', mobile, angular={'exitCode': angular})
+        if angular != 2:
+            self.write_lane('angular', angular)
+        return max(mobile, angular)
+
+    def write_lane(self, lane: str, code: int, **extra) -> None:
+        for kind, body in (('report', {'code': code, 'run': len(self.calls)}),
+                           ('summary', {'exitCode': code, 'phases': {'suite': 1000}, 'durationMs': 1200, **extra})):
+            path = self.root / lane_cache.LANES[lane][kind]
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(body), encoding='utf-8')
 
     def key(self, lane: str) -> str:
         return lane_cache.fingerprint(lane)['key']
@@ -160,6 +178,72 @@ class LaneCacheTests(unittest.TestCase):
         self.codes = [2, 2]
         lane_cache.run('task-1', 'mobile', self.out)
         self.assertFalse((self.out / 'mobile-report.json').exists())
+
+    # --- GH_TOKEN pour la restauration NuGet du montage (2026-12-12) ---------------------------
+
+    def test_a_missing_gh_token_is_taken_from_gh(self) -> None:
+        self.assertEqual({'GH_TOKEN': 'jeton'}, lane_cache.nuget_env({}, token=lambda: 'jeton'))
+
+    def test_a_present_gh_token_is_kept(self) -> None:
+        self.assertEqual({}, lane_cache.nuget_env({'GH_TOKEN': 'deja'}, token=lambda: 'autre'))
+
+    def test_no_gh_means_no_token_and_no_failure(self) -> None:
+        def missing():
+            raise OSError('gh absent')
+        self.assertEqual({}, lane_cache.nuget_env({}, token=missing))
+
+    # --- les deux voies sur un seul montage (task-519, bascule du 2026-12-12) ------------------
+
+    def test_both_lanes_to_play_run_together_on_one_mount_and_are_each_remembered(self) -> None:
+        self.assertEqual(0, lane_cache.run_lanes('task-1', ['mobile', 'angular'], self.out))
+
+        self.assertEqual(['both'], self.calls)
+        for lane in ('mobile', 'angular'):
+            self.assertTrue((self.out / f'{lane}-report.json').is_file())
+            state = json.loads((self.out / f'{lane}-lane.json').read_text(encoding='utf-8'))
+            self.assertEqual(('played', 0, 'both'), (state['how'], state['code'], state['mode']))
+            self.assertIsNotNone(lane_cache.lookup(lane, lane_cache.fingerprint(lane)))
+
+    def test_the_together_run_bounds_the_angular_lane_and_keeps_nx_quiet(self) -> None:
+        lane_cache.run_lanes('task-1', ['mobile', 'angular'], self.out)
+
+        self.assertEqual({'NX_PLUGIN_NO_TIMEOUTS': 'true', 'E2E_ANGULAR_TIMEOUT_MIN': '100'}, self.envs[0])
+
+    def test_a_reused_lane_leaves_the_other_to_play_alone(self) -> None:
+        lane_cache.run('task-1', 'mobile', self.out)
+        self.calls.clear()
+
+        self.assertEqual(0, lane_cache.run_lanes('task-1', ['mobile', 'angular'], self.out))
+
+        self.assertEqual(['mobile-reused', 'angular'], self.calls)
+
+    def test_each_lane_keeps_its_own_verdict_when_they_run_together(self) -> None:
+        self.codes = [(0, 1)]
+
+        self.assertEqual(1, lane_cache.run_lanes('task-1', ['mobile', 'angular'], self.out))
+
+        self.assertIsNotNone(lane_cache.lookup('mobile', lane_cache.fingerprint('mobile')))
+        self.assertIsNone(lane_cache.lookup('angular', lane_cache.fingerprint('angular')))
+        state = json.loads((self.out / 'angular-lane.json').read_text(encoding='utf-8'))
+        self.assertEqual(1, state['code'])
+
+    def test_a_tooling_failure_of_the_together_run_is_replayed_once(self) -> None:
+        self.codes = [(2, 2), (0, 0)]
+
+        self.assertEqual(0, lane_cache.run_lanes('task-1', ['mobile', 'angular'], self.out))
+
+        self.assertEqual(['both', 'both'], self.calls)
+
+    def test_the_phases_of_each_lane_are_kept_for_the_e2e_log(self) -> None:
+        lane_cache.run_lanes('task-1', ['mobile', 'angular'], self.out)
+
+        state = json.loads((self.out / 'angular-lane.json').read_text(encoding='utf-8'))
+        self.assertEqual(({'suite': 1000}, 1200), (state['phases'], state['durationMs']))
+
+    def test_a_single_lane_asked_alone_is_played_alone(self) -> None:
+        self.assertEqual(0, lane_cache.run_lanes('task-1', ['angular'], self.out))
+
+        self.assertEqual(['angular'], self.calls)
 
 
 if __name__ == '__main__':
