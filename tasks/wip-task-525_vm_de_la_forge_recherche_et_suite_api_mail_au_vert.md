@@ -1,6 +1,7 @@
 # todo-task-525 — VM de la forge : la recherche et la suite api-mail au vert
 
 **Repos**: forge, api-mail *(forge : plan de contrôle `HealthPlatform.Forge` — `Tools/devvm/` (`provision.sh`,
+**Couloir**: desktop-dev-x2c
 `e2e-prereqs.sh`, `workspace.sh`), `.claude/commands/review.md`, `CLAUDE.md` ; api-mail : seulement les tests qui ne
 sont pas portables sous Linux, si le diagnostic l'établit)*
 **Dependencies**: aucune. Ne chevauche ni task-520 ni task-523 (fichiers distincts), sauf `CLAUDE.md` (sections
