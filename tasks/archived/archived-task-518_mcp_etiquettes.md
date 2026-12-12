@@ -249,6 +249,19 @@ d'intégration d'api-mcp (`TagToolsTests`, vraie pile HTTP MCP, api-mail simulé
 - Prérequis du merge : pousser `Tools/contracts/contract_impact.py` et `test_mcp_impact.py` (plan de contrôle, relecture
   humaine, règle d'or 7) **avant** de merger la PR.
 
+## Merged
+
+- 2026-12-12 — `/merge task-518 --i-tested` (décision humaine, Manual Test Plan attesté).
+- api-mcp : PR #15 squash-mergée, `37cfe79` sur `develop` ; branche `feat/task-518-mcp-etiquettes` supprimée (distante et
+  locale), label `awaiting-human-merge` retiré.
+- CI `develop` : api-mcp n'a pas de workflow GitHub ; suite complète verte en local (785/785, `99d5ed5`).
+- Prérequis tenu : `Tools/contracts/contract_impact.py` et `test_mcp_impact.py` poussés avant le merge (`4797e0b1`,
+  accord humain du 2026-12-12, règle d'or 7) ; `contract_impact.py check` après merge : aucun impact pour les trois
+  consommateurs.
+- Suite à donner : remonter `MessageTags` / `MessageTag` de `DRAFT_ROUTES_IF_PRESENT` vers `BUILT_ROUTES` et retirer le
+  `skip_unless_mcp_has(…, 'task-518')` des tests, maintenant que le code est sur `develop`.
+- Staging : aucune (task lancée par `/start`, hors run `/forge`).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-518 --sync` — ne pas éditer à la main)*
@@ -261,4 +274,5 @@ d'intégration d'api-mcp (`TagToolsTests`, vraie pile HTTP MCP, api-mail simulé
 | /e2e | skipped | 0.9 s | — | — | — | aucune voie touchée (api-mcp seul) |
 | /review | ok | 52 s | — | — | — | — |
 | /tech-writer | ok | 45 s | — | — | — | — |
-| **Total cycle** | | **11 min 15 s** | **8 (17 s)** | **13 (8 min 01 s)** | **0 (0.0 s)** | |
+| /merge | ok | 3 min 28 s | — | — | — | — |
+| **Total cycle** | | **14 min 43 s** | **8 (17 s)** | **13 (8 min 01 s)** | **0 (0.0 s)** | |
