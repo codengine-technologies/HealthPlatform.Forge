@@ -92,4 +92,32 @@ laisse plus aucun fichier modifié dans le dépôt. Les autres projets d'api-mai
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 32 s | — | — | — | — |
-| **Total cycle** | | **32 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 31 min 35 s | 3 (1 min 36 s) | 3 (26 min 11 s) | — | api-mail 3B/3T |
+| **Total cycle** | | **32 min 07 s** | **3 (1 min 36 s)** | **3 (26 min 11 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : restore ×4 (24 s)
+
+## Develop log
+
+- Repos touched : api-mail (seul listé ; aucun contrat, aucun consommateur)
+- DTOs published : no DTO change — Interop published : no interop change
+- Commits :
+  - api-mail : `23d3c8b2` fix(apphost): l'AppHost ne tient plus de lock file NuGet (task-522)
+- Diff : `src/AppHost/mss.mail.AppHost.csproj` (+7 : `<RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>` et son commentaire) et `src/AppHost/packages.lock.json` supprimé. Aucun autre lock file touché (`git show --stat HEAD` : 2 fichiers).
+- Aucune référence au lock de l'AppHost ailleurs dans le dépôt (`git grep -i packages.lock`, hors lock files : rien ; `RestoreLockedMode` / `--locked-mode` : rien).
+- **Preuve du correctif (forge-1, Linux, SDK .NET 10)** :
+  - **Rouge, sur le code de `develop`** (branche à `eba6e916` = `origin/develop`) : `dotnet restore HealthPlatform.Api.Mail.sln --force-evaluate` → `git status --porcelain` = ` M src/AppHost/packages.lock.json` (4 lignes : `Aspire.Dashboard.Sdk.win-x64` → `linux-x64`, `Aspire.Hosting.Orchestration.win-x64` → `linux-x64`, `contentHash` changés). Un `dotnet restore` sans `--force-evaluate` ne réécrit rien tant que `obj/` est à jour : la preuve exige `--force-evaluate` (ou un `obj/` neuf).
+  - **Vert, sur la branche** : même commande, deux fois → `git status --porcelain` ne liste que les deux changements de la task avant commit, et **vide** après commit ; aucun `packages.lock.json` recréé dans `src/AppHost/`.
+  - **Sous Windows** : non vérifiable depuis la VM, reporté au Manual Test Plan (étape 1, HAG). Même mécanisme : sans lock file, rien ne peut être réécrit.
+- Contrat (`contract_impact.py check`) : api-mcp aucun impact ; client-mobile aucun impact (avertissement de lecture tolérante, 14 champs, sans effet) ; client-angular aucun impact (avertissement de lecture tolérante, 13 champs, sans effet).
+- Local build : 0 erreur, 0 avertissement.
+- **Suite de tests, échecs hors du diff, aucun marqueur vert posé.** Suite complète sur la branche : domain 388, infrastructure 750, api 1447 verts ; application 1 échec / 4522 ; intégration 9 échecs / 1500 (24 min). Aucun projet de test ne référence le projet AppHost (seuls `mss.mail.api.tests` compile cinq de ses fichiers `.cs`, inchangés) : le lock file ne peut pas changer leur verdict. **Comparaison sur `develop`** (même VM, build de `origin/develop`, les 10 tests en échec rejoués par filtre) :
+  - rouges aussi sur `develop`, déterministes : `MdnServiceTests…ForAnAnonymousReaderWithoutRecipients_IdentifiesTheReaderByAddressAsync` (fin de ligne sous Linux) et `SmtpConnectionFactoryTlsIntegrationTests.CreateConnectedClient_OAuth2WithDisallowedCipherSuite_IsRejectedBeforeAnyCredential` (TLS sous OpenSSL) ;
+  - rouges dans la suite complète, verts isolés sur `develop` : pgvector ×4 (`different vector dimensions 3 and 1536`, base partagée), `Le_maintien_des_partitions_est_idempotent_et_concurrent` (ordre), `GreenMailBenchSmokeTests` et `SmtpSessionReuseBenchSmokeTests` ×2 (`SSL/TLS` sur GreenMail ; `TwoPractitioners_…` rouge une fois sur deux même isolé sur la branche : flaky).
+  - Même famille d'échecs que task-508 (archivée), relevés sur une autre VM.
+- Passe qualité (/simplify) : no simplification applied (diff de 7 lignes de csproj et une suppression, relu ; aucun code C# ni TS). Mécaniques §Q 2b : sans objet (aucun `.cs` / `.ts` dans le diff).
+- Serena : non utilisé (aucun symbole C# à localiser ; changement de csproj seul).
+- Règle 1b : non applicable, aucun comportement atteignable par un endpoint ne change (justifié dans la DOD).
+- DOD self-check : csproj ✓, lock supprimé ✓, diff limité à 2 fichiers ✓, build 0 erreur / 0 avertissement ✓, tests : échecs d'environnement préexistants sur `develop` (ci-dessus), preuve rouge/vert Linux ✓, Windows → HAG, AppHost démarre → `/e2e`, pas de test d'intégration ✓.
+- Green marked : aucun (suite complète non verte sur la VM, échecs hors diff) — `/review` rejouera.
+- Next step : /review task-522 --code
