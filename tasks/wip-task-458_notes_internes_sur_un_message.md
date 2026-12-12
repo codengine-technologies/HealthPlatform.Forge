@@ -2,6 +2,7 @@
 
 **Repos**: api-mail, dtos-mss, client-angular, client-mobile
 **Couloir**: forge-1
+**E2E**: lot — forge/staging-task-458-521-20261212-forge-1
 **Dependencies**: done-task-457 (personnes de la boîte, attribution)
 **Epic**: E024
 **Priorité**: EPIC E024, demandée par l'humain le 2026-11-11. Travail à plusieurs dans la boîte partagée. Aujourd'hui,
@@ -92,3 +93,20 @@ Règles :
 - **Hébergement HDS** : oui — la note peut contenir des données de santé ; stockée dans la base de la boîte (HDS)
 - **AIPD / impact RGPD** : à mettre à jour — nouveau contenu libre susceptible de porter des données de santé, durée de
   conservation alignée sur celle du message
+
+## Branches
+> **E2E** : au lot — `/e2e` différé à la fin du run `/forge` (staging `forge/staging-task-458-521-20261212-forge-1`).
+
+- `api-mail` (pushed) : feat/task-458-notes-internes-sur-un-message — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/task-458-notes-internes-sur-un-message
+- `dtos-mss` (pushed) : feat/task-458-notes-internes-sur-un-message — https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/tree/feat/task-458-notes-internes-sur-un-message
+- `client-angular` (pushed, TFS) : feat/task-458-notes-internes-sur-un-message — depuis feature/nova-mss-weda-integration
+- `client-mobile` (pushed) : feat/task-458-notes-internes-sur-un-message — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/feat/task-458-notes-internes-sur-un-message
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-458 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 31 s | — | — | — | — |
+| **Total cycle** | | **31 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |

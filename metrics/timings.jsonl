@@ -13241,3 +13241,5 @@
 {"ts":"2026-12-12T11:51:57+01:00","run_id":"-","type":"cmd","task":"e2e-bascule","step":"e2e","repo":"client-mobile","kind":"e2e","label":"both","cwd":"Client/Mobile","cmd":"npm run e2e:headless:all","duration_ms":15785,"exit_code":2}
 {"ts":"2026-12-12T11:52:11+01:00","run_id":"-","type":"cmd","task":"e2e-bascule","step":"e2e","repo":"client-mobile","kind":"e2e","label":"both","cwd":"Client/Mobile","cmd":"npm run e2e:headless:all","duration_ms":11756,"exit_code":2}
 {"ts":"2026-12-12T12:10:22+01:00","run_id":"-","type":"cmd","task":"e2e-bascule","step":"e2e","repo":"client-mobile","kind":"e2e","label":"both","cwd":"Client/Mobile","cmd":"npm run e2e:headless:all","duration_ms":1076785,"exit_code":0}
+{"ts":"2026-12-12T12:37:44+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-458","step":"start"}
+{"ts":"2026-12-12T12:38:16+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-458","step":"start","status":"ok","note":"","iterations":null,"duration_ms":31652}
