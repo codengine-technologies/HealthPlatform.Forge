@@ -31,7 +31,9 @@ DTO_FILES = ['MailboxDto.cs', 'FolderDto.cs', 'MailDto.cs', 'MailAddressDto.cs',
              # task-515 — l'action groupée de delete_messages et restore_messages.
              'BulkMailActionRequestDto.cs', 'BulkMailActionResultDto.cs', 'BulkMailActionType.cs', 'MailKeyDto.cs',
              # task-517 — le résultat de « traité » en groupe et l'état de traitement, lus par mark_messages.
-             'MailHandlingBulkResultDto.cs', 'MailHandlingDto.cs']
+             'MailHandlingBulkResultDto.cs', 'MailHandlingDto.cs',
+             # task-518 — l'étiquette, lue par list_tags et sur chaque en-tête.
+             'TagDto.cs']
 CONTROLLERS = 'src/Api/Controllers/V1'
 CONTROLLER_FILES = ['AccountController.cs', 'MailController.cs', 'SearchController.cs', 'AssistantController.cs',
                     'DirectoryController.cs', 'ContactController.cs', 'DashboardController.cs', 'MailHandlingController.cs',
@@ -252,6 +254,20 @@ class SurfaceTests(unittest.TestCase):
         self.assertTrue({'istohandle', 'ishandled'} <= surface.fields['MailHandlingDto'])
         self.assertIn('handling', surface.fields['MailDto'])
 
+    def test_the_surface_carries_the_tag_routes_and_the_add_request_declared_in_a_controller(self):
+        # task-518 — list_tags, list_messages_by_tag et tag_messages : les deux lectures, poser et retirer une étiquette d'un
+        # message, l'étiquette lue sur chaque en-tête, et la demande d'ajout, déclarée dans MailController (pas dans dtos-mss).
+        skip_unless_mcp_has(self, 'record ApiTag(', 'task-518')
+        surface = mcp_impact.derive_surface(WORKSPACE)
+
+        for route in (('GET', 'api/v1/mail/tags'), ('GET', 'api/v1/mail/tags/emails'),
+                      ('POST', 'api/v1/mail/folders/{}/emails/{}/tags'), ('DELETE', 'api/v1/mail/folders/{}/emails/{}/tags/{}')):
+            self.assertIn(route, surface.routes)
+        self.assertEqual({'tagname'}, surface.fields['AddTagRequest'])
+        self.assertTrue({'code', 'name', 'type'} <= surface.fields['TagDto'])
+        self.assertTrue({'items', 'totalcount'} <= surface.fields['PagedResultDto'])
+        self.assertIn('tags', surface.fields['MailDto'])
+
 
 class CheckTests(unittest.TestCase):
     def setUp(self):
@@ -308,6 +324,21 @@ class CheckTests(unittest.TestCase):
         skip_unless_mcp_has(self, 'BulkActions', 'task-515')
         self.ws.edit(self.ws.api, f'{CONTROLLERS}/BulkMailActionsController.cs', '[HttpPost]', '[HttpPut]')
         self.assert_impact('api/v1/mail/bulk-actions')
+
+    def test_renaming_the_name_of_the_tag_request_declared_in_a_controller_is_an_impact(self):
+        # task-518 — tag_messages envoie { tagName } : renommé, api-mail recevrait un nom vide et refuserait chaque ajout.
+        skip_unless_mcp_has(self, 'record ApiAddTagRequest(', 'task-518')
+        self.ws.edit(self.ws.api, f'{CONTROLLERS}/MailController.cs', 'public string TagName { get; set; }',
+                     'public string Name { get; set; }')
+        self.assert_impact('AddTagRequest.tagname disparaît')
+
+    def test_removing_the_route_that_removes_a_tag_from_a_message_is_an_impact(self):
+        # task-518 — tag_messages retire une étiquette par cette route : déplacée, chaque retrait répondrait « indisponible ».
+        skip_unless_mcp_has(self, 'MessageTag(', 'task-518')
+        self.ws.edit(self.ws.api, f'{CONTROLLERS}/MailController.cs',
+                     '[HttpDelete("folders/{foldername}/emails/{emailid}/tags/{tagcode}")]',
+                     '[HttpDelete("folders/{foldername}/emails/{emailid}/etiquettes/{tagcode}")]')
+        self.assert_impact('route DELETE api/v1/mail/folders/{}/emails/{}/tags/{} disparaît')
 
     def test_appending_a_member_to_an_enum_decoded_by_rank_is_not_an_impact(self):
         self.ws.edit(self.ws.dtos, 'FolderDto.cs', '    Custom,\n    Tag\n}', '    Custom,\n    Tag,\n    Archive\n}')
@@ -380,6 +411,19 @@ class CheckTests(unittest.TestCase):
 
         self.assertEqual(2, code, out)
         self.assertIn('classe SearchHitDto', out)
+
+
+class BaseTests(unittest.TestCase):
+    def test_a_contract_declared_in_a_controller_is_found_there_not_reported_missing(self):
+        # task-518 — AddTagRequest vit dans MailController : chercher ses champs dans dtos-mss seul en ferait une erreur
+        # d'outil (classe introuvable) ou un faux « champ absent ».
+        surface = mcp_impact.Surface(fields={'AddTagRequest': {'tagname'}}, routes=set(), error_codes=set(), enums=())
+        controller = ('[Route("api/v1/Mail")]\npublic class MailController { }\n'
+                      'public class AddTagRequest\n{\n    public string TagName { get; set; } = string.Empty;\n}\n')
+
+        errors, warnings = mcp_impact.missing_from_base(surface, 'public class TagDto { public string Code { get; set; } }', controller)
+
+        self.assertEqual(([], []), (errors, warnings))
 
 
 class ParserTests(unittest.TestCase):

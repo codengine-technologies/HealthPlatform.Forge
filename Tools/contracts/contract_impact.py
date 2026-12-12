@@ -115,6 +115,12 @@ RECORD_TO_DTO = {
     # task-517 — mark_messages : le résultat de « traité » en groupe, et l'état de traitement lu dans l'en-tête.
     'ApiMailHandlingBulkResult': 'MailHandlingBulkResultDto',
     'ApiMailHandling': 'MailHandlingDto',
+    # task-518 — list_tags, list_messages_by_tag, tag_messages : l'étiquette (aussi lue sur chaque en-tête), la page des
+    # messages d'une étiquette, et la demande d'ajout, déclarée dans MailController et non dans dtos-mss (missing_from_base
+    # cherche aussi dans les contrôleurs).
+    'ApiTag': 'TagDto',
+    'ApiMailPage': 'PagedResultDto',
+    'ApiAddTagRequest': 'AddTagRequest',
 }
 
 # Énumérations qu'api-mcp décode par leur rang (api-mail les sérialise en nombres).
@@ -154,12 +160,18 @@ DRAFT_ROUTES_IF_PRESENT = {
     # par l'action groupée, MCP_POST_CONSTANTS). Elles remontent dans BUILT_ROUTES au merge de task-517.
     'BulkStatus': (('PUT', 'api/v1/mail/folders/{}/emails/bulk/status/handled'),),
     'MessageStatus': (('PUT', 'api/v1/mail/folders/{}/emails/{}/status/to-handle'),),
+    # task-518 — tag_messages : poser une étiquette sur un message, la retirer par son code. Elles remontent dans BUILT_ROUTES
+    # au merge de task-518.
+    'MessageTags': (('POST', 'api/v1/mail/folders/{}/emails/{}/tags'),),
+    'MessageTag': (('DELETE', 'api/v1/mail/folders/{}/emails/{}/tags/{}'),),
 }
 
 # task-512 — les routes de lecture qu'ApiMailRoutes déclare en constante : la disparition de l'une est un impact.
 MCP_GET_CONSTANTS = ('DirectorySearch', 'DirectorySpecialties', 'ContactSearch',
                      # task-511 — les compteurs de travail, lus par get_mailbox_overview.
-                     'WorkCounters')
+                     'WorkCounters',
+                     # task-518 — les étiquettes de la boîte et la page des messages d'une étiquette.
+                     'Tags', 'TagEmails')
 
 # Les routes d'écriture qu'ApiMailRoutes déclare en constante (lues si la constante existe) : task-514,
 # l'enregistrement d'un brouillon ; task-515, l'action groupée de delete_messages et restore_messages.
@@ -641,7 +653,9 @@ def missing_from_base(surface: Surface, dtos: str, controllers: str) -> tuple[li
     par une task pas encore mergée, un champ calculé côté client) : son absence ne casse rien.
     """
     errors, warnings = [], []
-    members = class_members(dtos)
+    # task-518 — un contrat lu peut être déclaré dans un contrôleur d'api-mail (AddTagRequest) : ses champs se cherchent là
+    # aussi. Une classe de dtos-mss garde la priorité sur un homonyme de contrôleur.
+    members = {**class_members(controllers), **class_members(dtos)}
     for dto, read in sorted(surface.fields.items()):
         if dto not in members:
             errors.append(f'classe {dto} (lue par {surface.readers.get(dto, "?")})')
