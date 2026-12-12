@@ -1,3 +1,5 @@
+**Résolu** le 2026-12-12 par l'humain : option 1, bypass e2e (champ `**E2E**` posé dans le task file), `/e2e task-522` relancé sur forge-1.
+
 # task-522 — /e2e rouge : la recherche est en panne sur la VM forge-1 (rouges préexistants, hors diff)
 
 **Étape** : `/e2e` (couloir forge-1). Chaîne arrêtée, task laissée en `wip-*`. Aucune PR ouverte.

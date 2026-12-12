@@ -2,6 +2,7 @@
 
 **Repos**: api-mail
 **Couloir**: forge-1
+**E2E**: bypass — décision humaine du 2026-12-12 (recherche en panne sur les VM, rouges préexistants hors diff ; le montage a prouvé que l'AppHost démarre — questions/task-522.md, option 1)
 **Dependencies**: aucune
 **Epic**: —
 **Single frontend**: true
