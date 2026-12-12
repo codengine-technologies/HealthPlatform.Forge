@@ -44,12 +44,14 @@ SECRETS_ONLY=0
 [ -f "$SRC/$XDM" ] || { echo "jeux de test introuvables sur le poste : $SRC/$XDM" >&2; exit 2; }
 APPHOST_ENV="$ROOT/Api/Mail/.env"
 [ -f "$APPHOST_ENV" ] || { echo "secrets de l'AppHost introuvables sur le poste : $APPHOST_ENV" >&2; exit 2; }
+if [ "$SECRETS_ONLY" = 0 ]; then
 DTO_PACKAGE_VERSION=$(sed -nE 's/.*<PackageVersion Include="HealthPlatform\.Dtos\.Mss" Version="([^"]+)".*/\1/p' "$ROOT/Api/Mail/Directory.Packages.props" | head -n 1)
 [ -n "$DTO_PACKAGE_VERSION" ] || { echo "version de HealthPlatform.Dtos.Mss introuvable dans Directory.Packages.props" >&2; exit 2; }
 DTO_PACKAGE_CACHE="$HOME/.nuget/packages/healthplatform.dtos.mss/$DTO_PACKAGE_VERSION"
 [ -f "$DTO_PACKAGE_CACHE/healthplatform.dtos.mss.$DTO_PACKAGE_VERSION.nupkg" ] || {
   echo "paquet NuGet HealthPlatform.Dtos.Mss $DTO_PACKAGE_VERSION absent du cache poste : $DTO_PACKAGE_CACHE" >&2; exit 2;
 }
+fi
 # Propres à la machine : liés aux volumes persistants Flagsmith / Seq de chaque hôte, ou à son Flagsmith local.
 MACHINE_KEYS='^(FLAGSMITH_ENVIRONMENT_KEY|FLAGSMITH_ADMIN_EMAIL|FLAGSMITH_ADMIN_PASSWORD|FLAGSMITH_DB_PASSWORD|SEQ_ADMIN_PASSWORD)='
 
