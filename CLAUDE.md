@@ -104,7 +104,10 @@ avant la vitesse et avant l'autonomie. Une forge qui corrige les mêmes défauts
 fin de cycle                        (PR en attente de merge humain — HAG)
 ```
 
-`/forge` répète ce cycle séquentiellement sur tous les `tasks/todo-task-*.md`.
+`/forge` répète ce cycle séquentiellement sur tous les `tasks/todo-task-*.md`. **E2E au lot** (décision humaine du 2026-12-12) :
+dans un run `/forge`, le `/e2e` de chaque task est différé, et les voies se jouent **une fois en fin de run** sur la
+staging du run (`/e2e --lot`) ; les PR attendent le label `awaiting-e2e-lot`, que `/merge` refuse, jusqu'au verdict
+vert du lot. Hors `/forge`, une task joue ses voies.
 Si une étape échoue, la chaîne s'arrête, écrit `questions/{task-id}.md`,
 laisse la task dans son état actuel, et `/forge` passe à la task suivante.
 
@@ -299,11 +302,10 @@ entre N branches `feat/*`.
 - **Fraîche depuis `develop`** : créée paresseusement depuis `origin/develop`
   à la première task validée qui pousse un `feat/*` sur ce repo. Jamais
   réutilisée d'un run à l'autre, jamais périmée, jamais de branche vide.
-- **Scope** : repos pushables uniquement (`api-mail`, `api-mcp`, `client-blazor`,
-  `client-mobile`, `dtos-mss`, `sdk`, `host`, `interop-cda`). **Jamais**
-  `client-angular`, `devops`, `psc-proxy-*`. `client-angular` est pushable depuis le 2026-12-10,
-  mais reste hors staging : sa branche d'intégration est `feature/nova-mss-weda-integration`, pas
-  `develop`, et une staging tirée de `develop` n'aurait pas de sens pour lui. À reconsidérer.
+- **Scope** : repos pushables (`api-mail`, `api-mcp`, `client-blazor`, `client-mobile`, `dtos-mss`, `sdk`,
+  `host`, `interop-cda`) et **`client-angular`** depuis le 2026-12-12 (E2E au lot : la voie Angular du lot doit
+  jouer le code Angular du lot). Sa staging est tirée d'`origin/feature/nova-mss-weda-integration`, jamais de `next`
+  ni de `master`, et n'a pas de PR. **Jamais** `devops`, `psc-proxy-*`.
 - **Dernier maillon par task, après `/review`** : `git merge --no-ff
   feat/{task}` d'une branche **déjà nettoyée par toute la chaîne qualité**
   (la passe `/simplify` de `/develop`, puis `/sonar`, `/lint-angular`,
@@ -446,6 +448,12 @@ exactement le code testé.
   (scénario écrit) et HAG ne changent pas.
 - **Voie incrémentale** (depuis le 2026-10-24) : une voie verte dont les dépôts couverts n'ont pas
   changé (HEAD + diff + non suivis) est **réutilisée**, pas rejouée — `Tools/e2e/lane_cache.py`.
+- **Deux voies ensemble** (depuis le 2026-12-12, outillage de task-519) : s'il reste les deux voies à jouer, elles
+  se jouent **en même temps sur un seul montage** du backend (≈ 18 min au lieu de ≈ 32), chacune avec ses identités,
+  son seed et son verdict. Le montage pèse ≈ 35 s : le coût est dans les suites (Playwright `workers: 1`).
+- **Au lot** (décision humaine du 2026-12-12) : dans un run `/forge`, les voies se jouent une fois en fin de run sur la staging
+  (`/e2e --lot`, `Tools/e2e/lot.py`), au lieu d'une fois par task. Les PR portent `awaiting-e2e-lot` jusqu'au verdict
+  vert du lot ; un lot rouge est rejoué par task pour trouver la fautive. Hors `/forge`, rien ne change.
 
 Playbook : `agents/e2e.md`.
 
@@ -1287,9 +1295,9 @@ Never modify without human arbitration:
 | `/loadtest-findings {rapport.md}` | **[Hors chaîne autonome — banc]** (task-433) Après un tir de banc, explore au plus 8 formes SQL coûteuses (signalées par `report_signals.py` d'abord) jusqu'à leur code et leur plan, et ajoute au rapport la section « Findings — analyse de code ». Chaque finding porte : site au commit du tir, plan sur une base du banc, cause, gain borné par le tir, correctif et test (règle 1b), verdict confirmé / plausible / écarté. Tient `Docs/audits/findings-registry.md` (récidives nommées). Contrôle de non-confabulation bloquant (`Tools/loadtest-findings/findings.py check`). Appelé par le skill de banc (§ 5b-quater) pour tout rapport copié dans `Docs/audits/`. **Ne rédige aucune task** : l'humain choisit, puis `/po`. See `agents/loadtest-findings.md`. |
 | `/review {task-id} --code` | **Revue anticipée** (depuis le 2026-11-12) : juste après `/develop`, revue de code + règle 1b sur le diff, **sans build, sans test, sans PR**. APPROVED → `/sonar` (puis lint, `/e2e`, `/review`). CHANGES REQUESTED corrigeable → `/develop {task-id} --reprise` → `/review --code` (boucle courte, 5 reprises au plus, un bloquant toléré une fois en récidive). Après une reprise, lit d'abord le diff de la reprise pour ce qu'il a cassé. |
 | `/review {task-id}` | **Validation finale** : build + tests (sautés par repo si `Tools/green/green.py check` confirme le vert de ce code exact), DOD, verrous 1b / e2e, revue du seul diff postérieur à l'approbation de `--code` (fixes Sonar / lint), commit/push/sync develop (`feature/nova-mss-weda-integration` for `client-angular`), open the PR (label `awaiting-human-merge` ; `gh` on GitHub, `Tools/azdo/pr.sh create` on TFS for `client-angular`, target locked on `feature/nova-mss-weda-integration`), rename `done-*`, chain into `/tech-writer`. Autonomous — no human prompt. |
-| `/merge {task-id} --i-tested` | **[Human only]** After the human has tested the US end-to-end on the open PRs, squash-merge each pushable PR (`client-angular` : `Tools/azdo/pr.sh complete {id}`), sync `develop` (`feature/nova-mss-weda-integration` for `client-angular`), delete the branches, move the task into `tasks/archived/archived-{task-id}[_{titre}].md`. Refuses without `--i-tested`, on `awaiting-us-completion` label, or red CI. Never invoked by `/forge` — HAG (rule 10) stays. See `agents/merge.md`. |
+| `/merge {task-id} --i-tested` | **[Human only]** After the human has tested the US end-to-end on the open PRs, squash-merge each pushable PR (`client-angular` : `Tools/azdo/pr.sh complete {id}`), sync `develop` (`feature/nova-mss-weda-integration` for `client-angular`), delete the branches, move the task into `tasks/archived/archived-{task-id}[_{titre}].md`. Refuses without `--i-tested`, on `awaiting-us-completion` or `awaiting-e2e-lot` label (E2E au lot pas encore vert), or red CI. Never invoked by `/forge` — HAG (rule 10) stays. See `agents/merge.md`. |
 | `/tech-writer E{NNN}` | Refresh `Docs/epics/E{NNN}-{slug}.md` from all tasks that declare `**Epic**: E{NNN}` — y compris la galerie **« État visuel de l'application »** (copies d'écran de `Docs/epics/img/screens/{app}/` appartenant à l'EPIC, embeds relatifs, libellés produit). Called automatically at the tail of `/review` ; can be run manually for retro-generation or `--refresh`. See `agents/technical-writer.md`. |
-| `/forge` | Loop autonome : pour chaque `tasks/todo-task-*.md`, déclenche `/start` → `/develop` (code + passe qualité `/simplify`) → `/sonar` → `/lint-angular` → `/lint-mobile` → `/e2e` → `/review` → `/tech-writer`. Séquentiel dans un couloir ; plusieurs couloirs (une machine chacun) tournent en parallèle, arbitrés par `Tools/lanes/lane.sh claim` — voir « Couloirs parallèles ». Stop sur la première task qui échoue (écrit `questions/`, passe à la suivante). Agrège chaque task validée sur une **branche staging par run** `forge/staging-task-{début}-{fin}-{date}-{couloir}` (fraîche depuis `develop`, par repo pushable, best-effort) pour test du lot complet — voir « Branche staging par run `/forge` ». **Ne déclenche jamais `/merge`**, n'ouvre **aucune** PR staging → develop — HAG, règle 10. |
+| `/forge` | Loop autonome : pour chaque `tasks/todo-task-*.md`, déclenche `/start` → `/develop` (code + passe qualité `/simplify`) → `/sonar` → `/lint-angular` → `/lint-mobile` → `/e2e` → `/review` → `/tech-writer`. Séquentiel dans un couloir ; plusieurs couloirs (une machine chacun) tournent en parallèle, arbitrés par `Tools/lanes/lane.sh claim` — voir « Couloirs parallèles ». Stop sur la première task qui échoue (écrit `questions/`, passe à la suivante). Agrège chaque task validée sur une **branche staging par run** `forge/staging-task-{début}-{fin}-{date}-{couloir}` (fraîche depuis `develop`, par repo pushable, best-effort) pour test du lot complet — voir « Branche staging par run `/forge` ». **E2E au lot** (2026-12-12) : le `/e2e` de chaque task est différé, les voies se jouent une fois en fin de run sur la staging (`/e2e --lot`), puis les PR passent de `awaiting-e2e-lot` à `awaiting-human-merge`. **Ne déclenche jamais `/merge`**, n'ouvre **aucune** PR staging → develop — HAG, règle 10. |
 | `/status` | Quick status in < 10 lines |
 | `Tools/timing/report.sh` | **[Outil, pas une commande de chaîne]** Lecture du journal de mesure `metrics/timings.jsonl` : `--task {id}` (coût d'un cycle), `--task {id} --sync` (régénère la section `## Timings` du task file), `--last N` (derniers cycles), `--by-kind` (combien de builds / suites / scans par task, et ce qu'ils coûtent — le tableau qui valide une optimisation). Voir `Tools/timing/README.md`. |
 | `/publish-dtos` | Publish the DTO NuGet package and bump consumers (manual command — `/develop` does the equivalent inline as part of the autonomous cycle). |

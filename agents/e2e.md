@@ -24,15 +24,15 @@
 
 ```bash
 Tools/timing/step.sh start --task {task-id} --step e2e
-# chaque voie passe par Tools/e2e/lane_cache.py (Step 1), qui l'enveloppe lui-même dans measure.sh
-python Tools/e2e/lane_cache.py run --task {task-id} --lane mobile  --out "$TEMP/forge-e2e/{task-id}"
-python Tools/e2e/lane_cache.py run --task {task-id} --lane angular --out "$TEMP/forge-e2e/{task-id}"
+# les voies passent par Tools/e2e/lane_cache.py (Step 1), en UN appel, qui les enveloppe lui-même dans measure.sh
+python Tools/e2e/lane_cache.py run --task {task-id} --lane mobile --lane angular --out "$TEMP/forge-e2e/{task-id}"
 Tools/timing/measure.sh --task {task-id} --step e2e --repo api-mail --cwd Api/Mail \
     --kind e2e --label gate -- dotnet {outil} gate …
 Tools/timing/step.sh end --task {task-id} --step e2e --status ok|skipped|failed --note "…"
 ```
 
-Le kind `e2e` couvre une **voie** entière (montage, suite, parité, démontage) et la porte. Une voie
+Le kind `e2e` couvre une **voie** entière (montage, suite, parité, démontage) et la porte. Deux voies
+jouées ensemble laissent une seule ligne `--label both`. Une voie
 **réutilisée** (Step 1) laisse une ligne `--label {voie}-reused` de durée nulle : le journal distingue
 ainsi une voie gratuite d'une voie absente. Un skip
 se mesure aussi (`--status skipped`) : sinon on ne distingue plus « gratuit » de « pas mesuré ».
@@ -54,6 +54,10 @@ se mesure aussi (`--status skipped`) : sinon on ne distingue plus « gratuit » 
    - puis chaînage immédiat vers `/review`, comme un skip propre.
    - La forge **ne pose jamais** ce champ d'elle-même, et ne le retire pas. Un champ absent ou
      d'une autre forme (pas « décision humaine ») ne vaut pas bypass.
+0 bis. **E2E au lot** (run `/forge`, décision humaine du 2026-12-12). Si le task file porte `**E2E**: lot — {staging}`
+   (posé par `/start --e2e-lot`), **aucune voie n'est jouée** : skip mesuré
+   (`--note "différé au lot {staging}"`), `## E2E log` « **E2E : différé au lot** » (voir « Mode lot » ci-dessous),
+   puis chaînage vers `/review`. Les voies se jouent en fin de run, sur la staging.
 1. Task file `tasks/wip-{task-id}[_{titre}].md` présent. Sinon, abandon.
 2. **Repos touchés** par la task — pas seulement listés : un repo listé sans aucun changement ne
    déclenche rien.
@@ -140,7 +144,7 @@ rattrapage contre **sa** branche d'intégration, et seulement celle-là : branch
 `git -C Client/Angular merge --ff-only origin/feature/nova-mss-weda-integration`. Jamais `next` ni
 `master` (non négociable).
 
-## Step 1 — Jouer les voies (séquentiellement, jamais en parallèle)
+## Step 1 — Jouer les voies (ensemble, sur un seul montage, depuis le 2026-12-12)
 
 ### Voie incrémentale : ne rejouer que ce qui a changé
 
@@ -149,13 +153,28 @@ rattrapage contre **sa** branche d'intégration, et seulement celle-là : branch
 > l'effet des reprises : chaque retour de `/review` relançait les deux voies, même quand un seul
 > client avait bougé.
 
-Chaque voie passe par **`Tools/e2e/lane_cache.py run`**, jamais par `npm run e2e:*` en direct :
+Les voies passent par **`Tools/e2e/lane_cache.py run`**, en **un seul appel** qui nomme toutes les voies à jouer
+(Step 0), jamais par `npm run e2e:*` en direct :
 
 ```bash
 D="$TEMP/forge-e2e/{task-id}"
-python Tools/e2e/lane_cache.py run --task {task-id} --lane mobile  --out "$D"
-python Tools/e2e/lane_cache.py run --task {task-id} --lane angular --out "$D"
+python Tools/e2e/lane_cache.py run --task {task-id} --lane mobile --lane angular --out "$D"   # ou une seule --lane
 ```
+
+> **Les deux voies ensemble** (bascule du 2026-12-12, outillage de task-519). S'il reste **deux** voies à jouer
+> après la réutilisation, l'outil les joue **en même temps, sur un seul montage du backend**
+> (`npm run e2e:headless:all`, soit `run.mjs --with-angular` dans `Client/Mobile`) : ≈ 18 min au lieu de
+> ≈ 32 min en série (mesure task-519 : 1 055 s médiane contre ~1 950 s, 0 rouge). Chaque voie a ses
+> propres identités (mobile 9001–9003, Angular 9011–9013) et son seed : leurs tests ne se marchent pas dessus.
+> - S'il n'en reste qu'**une**, elle est jouée **seule**, comme avant.
+> - La voie Angular est bornée à **100 min** (`E2E_ANGULAR_TIMEOUT_MIN`) : au-delà, code 2 (outillage),
+>   sous la limite de 2 h d'une commande en arrière-plan.
+> - **Chaque voie garde son verdict** (lu dans `summary.json` : `exitCode` mobile, `angular.exitCode`), son
+>   rapport et sa mémoire de passage vert : une voie verte est mémorisée même si l'autre est rouge.
+> - Sortie de l'outil : le **pire** des codes. Un code 2 du passage commun le rejoue **une fois**, en entier.
+> - `$D/{voie}-lane.json` porte `mode` (`both` ou `alone`), la durée et les **phases** de la voie
+>   (`build`, `apphost`, `seed`, `suite`, `parity`, `teardown`… lues dans son `summary.json`), reprises au
+>   `## E2E log`. Mesure du 2026-12-12 : le montage pèse ≈ 35 s ; la suite, le reste.
 
 - **Empreinte d'une voie** : l'état exact des dépôts qu'elle couvre — HEAD, diff de l'arbre de
   travail et fichiers non suivis (hors `.gitignore`), ce qui couvre `client-angular` non commité.
@@ -182,9 +201,10 @@ python Tools/e2e/lane_cache.py run --task {task-id} --lane angular --out "$D"
 
 ### Ce que fait chaque voie jouée
 
-Les deux voies publient les mêmes ports (5052, 3993, 3465, 3143) : **une à la fois**. Chaque
-orchestrateur monte son backend, seede, joue, contrôle la parité **de sa colonne**, puis démonte,
-y compris sur échec ou Ctrl+C. Il ne retire que les conteneurs apparus pendant son run.
+Un seul `/e2e` à la fois par machine : le montage publie les ports 5052, 3993, 3465, 3143 (et 4200,
+47399 pour la voie Angular). Les deux voies d'un même `/e2e` partagent ce montage (ci-dessus). Chaque
+orchestrateur seede, joue, contrôle la parité **de sa colonne**, puis démonte, y compris sur échec ou
+Ctrl+C. Il ne retire que les conteneurs apparus pendant son run.
 
 | Code retour de la voie | Signification | Suite |
 |---|---|---|
@@ -344,9 +364,12 @@ et par `/tech-writer` dans la doc de l'EPIC E018 :
 
 | Voie | Déclencheur | Résultat | Tests | Durée |
 |---|---|---|---|---|
-| mobile | client-mobile touché | ✅ verte | 22 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 10 s |
+| mobile | client-mobile touché | ✅ verte (jouée, avec angular) | 22 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 10 s |
 | angular | api-mail inchangé, weda2 inchangé | ♻️ réutilisée (verte task-NNN, {date}) | 22 verts | 0 s |
 | angular | non touchée — listing | 📋 listée | 22 tests listés | 12 s |
+
+- Phases (voies jouées, `{voie}-lane.json`) : {voie} — montage {build+reset+apphost+seed} s, suite {suite} s,
+  parité {parity} s, démontage {teardown} s
 
 - Catalogue : `Api/Mail/e2e/scenarios.yml` @ {branche de la task | origin/develop}
 - Quarantaines : aucune | {liste}
@@ -385,6 +408,53 @@ rapport intermédiaire.
 
 **Rouge** : step 4, et arrêt. C'est l'un des deux seuls arrêts légitimes de la chaîne.
 
+## Mode lot — `/e2e --lot {staging}` (E2E au lot, décision humaine du 2026-12-12)
+
+> **Pourquoi** : un passage `/e2e` coûte ≈ 18 min (deux voies ensemble), ≈ 32 min avant la bascule, et il était payé
+> par **chaque** task d'un run. Dans un run `/forge`, les voies se jouent désormais **une fois, en fin de run**, sur la
+> staging du run, qui agrège toutes ses tasks validées (`api-mail`, `client-mobile`, `client-angular` compris). Hors
+> run `/forge` (`/start` à la main), rien ne change : la task joue ses voies.
+
+**Pendant le run.** Chaque task porte `**E2E**: lot — {staging}` (posé par `/start --e2e-lot`, Step 0) :
+- son `/e2e` ne joue rien : skip mesuré (`--note "différé au lot {staging}"`), `## E2E log` :
+  « **E2E : différé au lot** — voies jouées en fin de run /forge sur {staging} ; la PR attend leur verdict
+  (label awaiting-e2e-lot). » ;
+- `/review` l'accepte et ouvre les PR avec le label `awaiting-e2e-lot` ; `/merge` les refuse (et `pr.sh complete`
+  aussi, côté Angular).
+- La clause de DOD sur les scénarios (catalogue + tests écrits) est contrôlée par `/review` comme toujours : différer
+  le **jeu** des voies ne dispense pas d'**écrire** les parcours.
+
+**En fin de run** (`/forge`, après la dernière task, **avant** le rapport) — `/e2e --lot {staging}` :
+
+```bash
+python Tools/e2e/lot.py tasks --run {staging}          # les tasks du lot : done-*, champ E2E lot
+python Tools/e2e/lot.py checkout --run {staging}       # chaque clone sur la staging (HEAD détachée), sinon son intégration
+#   … Step 0 bis (dépendances), puis les deux voies ensemble et la porte (Steps 1 à 3) :
+python Tools/e2e/lane_cache.py run --task {run-id} --lane mobile --lane angular --out "$TEMP/forge-e2e/{run-id}"
+#   … porte : catalogue = Api/Mail/e2e/scenarios.yml de l'arbre (la staging), rapports de $TEMP/forge-e2e/{run-id}
+python Tools/e2e/lot.py restore                        # TOUJOURS, vert, rouge ou panne : chaque clone sur sa branche d'avant
+```
+
+- Aucune task au lot (toutes arrêtées avant `/review`) → rien à jouer : skip mesuré.
+- Mesure : `step.sh start|end --task {run-id} --step e2e-lot` (run id de `metrics/.state/run_id`).
+- Un clone sale refuse le placement (`lot.py` code 3) : rien n'est placé, motif « outillage ». `lot.py` ne crée,
+  ne déplace ni ne supprime aucune branche locale, et ne vise jamais `next` ni `master`.
+- **Lot vert** (porte 0) : pour **chaque** task du lot, ajouter au task file un `## E2E log (lot)` (table des voies,
+  verdict, matrice de la porte, staging et HEAD des clones) puis `python Tools/e2e/lot.py release --task {task-id}`
+  (label `awaiting-e2e-lot` → `awaiting-human-merge` sur chacune de ses PR). Notification :
+  `Tools/notify/notify.sh send "✅ Lot e2e vert ({staging}) — {n} task(s) prêtes au merge : {ids}"`.
+- **Lot rouge ou outillage** (deux codes 2) : trouver la ou les tasks fautives. Pour chaque task du lot :
+  `lot.py checkout --task {task-id}`, les deux voies ensemble et la porte sur ses branches
+  (`$TEMP/forge-e2e/{task-id}`), puis `lot.py restore`.
+  - task verte seule → `## E2E log (lot)` « verte seule, lot rouge » et `release` ;
+  - task rouge seule → `## E2E log (lot)` rouge, `questions/{task-id}.md` (motif régression / parité / outillage,
+    comme le Step 4), label laissé à `awaiting-e2e-lot` ;
+  - **toutes vertes seules, lot rouge** (interaction entre tasks) → `questions/lot-{run-id}.md` qui cite le rouge du
+    lot et les tasks ; aucun label ne bascule : c'est à l'humain d'arbitrer.
+  - Coût : ≈ 18 min par task rejouée, seulement en cas de rouge.
+- Démontage vérifié (Step 5) avant de rendre la main ; le `## E2E log (lot)` ne porte aucune donnée de santé.
+- `/e2e --lot` ne merge rien et n'ouvre aucune PR (HAG, règle 10) : il ne fait que dire si les PR du lot sont prêtes.
+
 ## Règles
 
 - **Bloquante, sans exemption** : un rouge sur `develop` bloque aussi ; seule la quarantaine
@@ -392,8 +462,9 @@ rapport intermédiaire.
 - **Outillage en panne = bloquant** : la non-régression n'est pas prouvée.
 - **Jamais de modification de code** ni de catalogue par cette étape ; jamais de quarantaine ni de
   divergence posée par la forge.
-- **Aucun checkout** ; sur `client-angular`, jamais `next` ni `master` (non négociable, 2026-12-10),
-  et seul le rattrapage `--ff-only` de sa branche d'intégration est permis.
-- **Une voie à la fois** : même ports.
+- **Aucun checkout**, sauf en mode lot, par `Tools/e2e/lot.py` seul (HEAD détachée, puis `restore`) ; sur
+  `client-angular`, jamais `next` ni `master` (non négociable, 2026-12-10), et seul le rattrapage `--ff-only` de sa
+  branche d'intégration est permis.
+- **Un seul `/e2e` à la fois par machine** (mêmes ports) ; ses deux voies partagent un montage.
 - **Aucune donnée de santé** dans `questions/`, le `## E2E log` ou les extraits recopiés.
 - **HAG (règle 10) inchangé** : `/e2e` n'ouvre pas de PR et ne merge jamais.

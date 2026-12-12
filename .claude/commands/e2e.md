@@ -3,6 +3,12 @@
 Usage : `/e2e {task-id}`. Invoqué par `/lint-mobile` dans le cycle autonome, avant `/review`.
 Forme manuelle identique, par exemple pour rejouer après une correction.
 
+`/e2e --lot {staging}` : **mode lot**, invoqué par `/forge` en fin de run (E2E au lot, décision humaine du 2026-12-12). Une task
+d'un run `/forge` porte `**E2E**: lot — {staging}` : son `/e2e` ne joue rien (skip mesuré, « différé au lot ») et ses
+PR attendent le label `awaiting-e2e-lot`. En fin de run, les voies se jouent **une fois** sur la staging du run
+(`Tools/e2e/lot.py checkout --run`, puis `restore`) ; vert → les PR passent à `awaiting-human-merge`
+(`lot.py release`) ; rouge → rejeu par task pour trouver la fautive. Voir « Mode lot » dans `agents/e2e.md`.
+
 Purpose : rejouer les **parcours du médecin** des suites headless (mobile : task-345, Angular :
 task-346) contre le vrai backend `e2e`, confronter chaque client au **catalogue de scénarios**
 (`Api/Mail/e2e/scenarios.yml`), et **arrêter la chaîne** si un parcours régresse ou si un client
@@ -18,13 +24,15 @@ Read `agents/e2e.md` and execute the full playbook :
    - Voie Angular : `api-mail`, `client-angular` ou `dtos-mss` touché, et suite présente. Sinon,
      noter « suite Angular non livrée (task-346) ».
    - Aucune voie : **skip mesuré**, puis `/review`.
-2. Jouer les voies **une à la fois**, sur le checkout courant, sans aucune opération git, **par
-   `Tools/e2e/lane_cache.py run --task {task-id} --lane mobile|angular --out "$TEMP/forge-e2e/{task-id}"`** :
-   - mobile : `npm run e2e:headless` dans `Client/Mobile` ;
-   - Angular : `npm run e2e:mss` dans `Client/Angular/front`.
+2. Jouer les voies **en un seul appel**, sur le checkout courant, sans aucune opération git, **par
+   `Tools/e2e/lane_cache.py run --task {task-id} --lane mobile --lane angular --out "$TEMP/forge-e2e/{task-id}"`**
+   (ne nommer que les voies à jouer) :
+   - les deux à jouer → **ensemble, sur un seul montage** (`npm run e2e:headless:all` dans `Client/Mobile`,
+     ≈ 18 min au lieu de ≈ 32, depuis le 2026-12-12) ;
+   - une seule → seule : mobile `npm run e2e:headless`, Angular `npm run e2e:mss`.
    L'outil **réutilise** une voie verte dont l'empreinte (HEAD + diff + non suivis des dépôts
-   couverts) n'a pas changé, copie le rapport aussitôt, et rejoue **une fois** un code 2. Deux
-   codes 2 de suite : panne d'outillage, l'étape bloque.
+   couverts) n'a pas changé, copie les rapports aussitôt, garde le verdict de chaque voie, et rejoue
+   **une fois** un code 2. Deux codes 2 de suite : panne d'outillage, l'étape bloque.
 3. Client non touché : relever son **listing** (`playwright test --list`) pour la parité, sans le
    rejouer.
 4. **Porte** :
@@ -80,7 +88,8 @@ deux suites avant la PR. Les règles ci-dessous ne changent pas.
   **divergence temporaire** au catalogue (raison + task de résorption).
 - Lecture seule : la forge ne corrige rien, ne pose ni quarantaine ni divergence, ne touche jamais
   git sur `client-angular`, et ne fait aucun checkout.
-- Une voie à la fois (mêmes ports). Démontage vérifié avant de rendre la main.
+- Un seul `/e2e` à la fois par machine (mêmes ports) ; ses deux voies partagent un montage. Démontage
+  vérifié avant de rendre la main.
 - Aucune donnée de santé dans `questions/` ni dans le `## E2E log`.
 - HAG (règle 10) : n'ouvre pas de PR, ne merge jamais.
 

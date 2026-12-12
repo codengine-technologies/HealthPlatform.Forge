@@ -7,6 +7,8 @@ Usage :
   request (see step 8b). Combinable with `--no-code` and `--no-sonar`.
 - `/start {task-id} --no-sonar` — default chaining, but **`/sonar` is bypassed** on the human's
   request (see step 8c). Combinable with `--no-code` and `--no-e2e`.
+- `/start {task-id} --e2e-lot {staging}` — **used by `/forge` only** (E2E au lot, décision humaine du 2026-12-12) :
+  default chaining, but `/e2e` defers the lanes to the end of the run (see step 8d).
 - `/start {task-id} --no-code` — create the branches and **stop**. The task
   stays in `wip-*` and the human implements in WindSurf manually. No
   `/develop` invocation.
@@ -257,6 +259,21 @@ philosophy was inverted on 2026-04-27 — see CLAUDE.md "Forge philosophy".
      `/lint-angular`. Build, tests, rule 1b and the code review are unchanged.
    - The field may also be written by hand in a `todo-*.md` (for `/forge`). **The forge never
      writes it on its own initiative.**
+
+8d. **Parse the optional `--e2e-lot {staging}` argument** — passed by `/forge` **only**, for every task of a
+   run (E2E au lot, décision humaine du 2026-12-12). Never used by hand : a task started outside `/forge` plays its own
+   lanes.
+
+   - Write, just under the `**Repos**:` line of the wip task file, the field :
+
+     ```markdown
+     **E2E**: lot — {staging}
+     ```
+
+   - `/e2e` reads it and plays no lane (measured skip, « différé au lot ») ; `/review` opens the PRs with the label
+     `awaiting-e2e-lot` instead of `awaiting-human-merge` ; `/forge` plays the lanes once, at the end of the run, on
+     `{staging}` (`/e2e --lot {staging}`), and switches the label when the lot is green. `/merge` refuses
+     `awaiting-e2e-lot`.
 
 9. **Chain into `/develop`** (default behaviour) :
 

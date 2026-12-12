@@ -9,8 +9,15 @@ For each `tasks/todo-task-*.md` (lowest task-id first), run the full
 autonomous chain :
 
 ```
-/start {task-id}    → /develop {task-id}    → /review {task-id} --code    → /sonar {task-id}    → /lint-angular {task-id}    → /lint-mobile {task-id}    → /e2e {task-id}    → /review {task-id}    → /tech-writer E{NNN}
+/start {task-id} --e2e-lot {staging}    → /develop {task-id}    → /review {task-id} --code    → /sonar {task-id}    → /lint-angular {task-id}    → /lint-mobile {task-id}    → /e2e {task-id} (différé)    → /review {task-id}    → /tech-writer E{NNN}
+… then, once, at the end of the run : /e2e --lot {staging}
 ```
+
+**E2E au lot (décision humaine du 2026-12-12).** Inside a run, each task's `/e2e` plays nothing (« différé au lot ») and its
+PRs are opened with the label `awaiting-e2e-lot`. At the end of the run, the lanes are played **once** on the run's
+staging (both lanes together on one backend mount) : green → every PR of the lot switches to `awaiting-human-merge` ;
+red → the lanes are replayed per task to find the faulty one(s). `/merge` refuses `awaiting-e2e-lot`. A task
+started by hand (`/start` outside `/forge`) still plays its own lanes. See « Mode lot » in `agents/e2e.md`.
 
 `/develop` now carries the `/simplify` quality pass itself (reuse /
 simplification / efficiency / altitude — quality only, no bug hunting), applied
@@ -115,11 +122,11 @@ feature branches.
   time a successful task pushes a `feat/*` on that repo — never reused across
   runs, never stale. Repos a run never touches get no staging branch (no
   empty branches).
-- **Scope** : pushable repos only — `api-mail`, `api-mcp`, `client-blazor`,
-  `client-mobile`, `dtos-mss`, `sdk`, `host`, `interop-cda`. **Never**
-  `client-angular`, `devops`, `psc-proxy-*` (excluded). `client-angular` is
-  pushable since 2026-12-10 but stays out of staging : its integration branch
-  is `feature/nova-mss-weda-integration`, not `develop`. To reconsider later.
+- **Scope** : pushable repos — `api-mail`, `api-mcp`, `client-blazor`,
+  `client-mobile`, `dtos-mss`, `sdk`, `host`, `interop-cda`, and **`client-angular`** since 2026-12-12 (E2E au lot :
+  the lot's Angular lane must play the lot's Angular code). Its staging is cut from
+  `origin/feature/nova-mss-weda-integration`, never `next` nor `master`, and has no PR. **Never** `devops`,
+  `psc-proxy-*` (excluded).
 - **Aggregation is the last per-task link, after `/review`** : it merges
   (`git merge --no-ff feat/{task}-{slug}`) the feature branch **already
   cleaned by the full quality chain** — `/develop`'s `/simplify` pass,

@@ -94,6 +94,11 @@ to merge if any of these is true :
    (CLAUDE.md rule 11, US-complete merge gate). Abort and print which
    waves/tasks are still pending.
 
+2 bis. **PR label is `awaiting-e2e-lot`** (E2E au lot, décision humaine du 2026-12-12) — the lanes of its `/forge` run have
+   not been played green yet (`/e2e --lot`). Abort, and say so : the lot must go green first (or the human replays
+   the task's lanes, `/e2e {task-id}` outside the lot, and switches the label himself). `pr.sh complete` refuses it
+   too on `client-angular`.
+
 3. **PR has unresolved review comments** — `gh pr view {num} --json reviewDecision`
    returns anything other than `APPROVED` / `null`. Abort.
 

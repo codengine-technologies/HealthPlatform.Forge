@@ -29,7 +29,7 @@ Steps (high-level — see the agent file for the full spec) :
 1. Read the task file (`Tools/tasks/task-file.sh path {task-id} done` →
    `tasks/done-{task-id}[_{titre}].md`) and parse `## PRs`.
 2. Verify safety gates : `--i-tested` present, no `awaiting-us-completion`
-   label, CI green, no `CHANGES_REQUESTED` review, branch up-to-date with
+   label, no `awaiting-e2e-lot` label (E2E au lot : the run's lanes are not green yet), CI green, no `CHANGES_REQUESTED` review, branch up-to-date with
    `develop`, no uncommitted changes.
 3. Squash-merge each pushable PR in topological order
    (`dtos-mss → interop-cda → api-mail → api-mcp → client-blazor → client-mobile`) with
