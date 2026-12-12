@@ -93,7 +93,8 @@ laisse plus aucun fichier modifié dans le dépôt. Les autres projets d'api-mai
 |---|---|---|---|---|---|---|
 | /start | ok | 32 s | — | — | — | — |
 | /develop | ok | 31 min 35 s | 3 (1 min 36 s) | 3 (26 min 11 s) | — | api-mail 3B/3T |
-| **Total cycle** | | **32 min 07 s** | **3 (1 min 36 s)** | **3 (26 min 11 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 07 s | — | — | — | — |
+| **Total cycle** | | **33 min 15 s** | **3 (1 min 36 s)** | **3 (26 min 11 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : restore ×4 (24 s)
 
@@ -121,3 +122,19 @@ Autres commandes mesurées : restore ×4 (24 s)
 - DOD self-check : csproj ✓, lock supprimé ✓, diff limité à 2 fichiers ✓, build 0 erreur / 0 avertissement ✓, tests : échecs d'environnement préexistants sur `develop` (ci-dessus), preuve rouge/vert Linux ✓, Windows → HAG, AppHost démarre → `/e2e`, pas de test d'intégration ✓.
 - Green marked : aucun (suite complète non verte sur la VM, échecs hors diff) — `/review` rejouera.
 - Next step : /review task-522 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- approved at : api-mail `23d3c8b2`
+- Relecteur : sous-agent `reviewer` (indépendant), 0 bloquant.
+- Contrat (`contract_impact.py check`, rc 0) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact (avertissements de lecture tolérante, sans effet).
+- Règle 1b : sans objet — aucun comportement atteignable par un endpoint (csproj d'outillage non livré + suppression d'un lock file) ; preuve rouge puis verte de la restauration Linux au `## Develop log`.
+- E2E (clause DOD) : aucun parcours médecin créé ni modifié, pas de scénario au catalogue requis.
+- ✅ `src/AppHost/mss.mail.AppHost.csproj` : la valeur du projet l'emporte sur `Directory.Build.props` (évaluée après) ; `dotnet msbuild -getProperty` rend `RestorePackagesWithLockFile=false`, `NuGetLockFilePath` vide ; le SDK Aspire 9.3.1 ne touche pas la propriété. Commentaire conforme à la DOD.
+- ✅ `src/AppHost/packages.lock.json` supprimé ; plus aucun lock file `win-x64`. Rien d'autre ne dépend du fichier (CI `dotnet.yml` sans cache ni `--locked-mode`, Dockerfile sans AppHost).
+- ⚠️ DOD Windows (`git status --porcelain` vide) : à présenter comme vérifié par l'humain au HAG, pas par la forge.
+- ⚠️ DOD « 0 échec » : échecs d'environnement préexistants sur `develop` (Develop log) ; la validation finale rejoue la suite et tranche.
+- ⚠️ DOD « l'AppHost démarre » : prouvé par `/e2e`.
+- Serena : sans objet (aucun symbole C# touché), recherches par `git grep`.
