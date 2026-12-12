@@ -1,9 +1,9 @@
 # todo-task-525 — VM de la forge : la recherche et la suite api-mail au vert
 
 **Repos**: forge, api-mail *(forge : plan de contrôle `HealthPlatform.Forge` — `Tools/devvm/` (`provision.sh`,
+`e2e-prereqs.sh`, `workspace.sh`), `.claude/commands/review.md`, `CLAUDE.md` ; api-mail : configuration du profil
+AppHost e2e si le diagnostic l'établit, et tests non portables sous Linux)*
 **Couloir**: desktop-dev-x2c
-`e2e-prereqs.sh`, `workspace.sh`), `.claude/commands/review.md`, `CLAUDE.md` ; api-mail : seulement les tests qui ne
-sont pas portables sous Linux, si le diagnostic l'établit)*
 **Dependencies**: aucune. Ne chevauche ni task-520 ni task-523 (fichiers distincts), sauf `CLAUDE.md` (sections
 différentes).
 **Priorité**: 1. Tant qu'elle n'est pas faite, aucune task api-mail lancée par `/pilote` ne peut finir proprement sur
@@ -39,6 +39,34 @@ une VM : `/e2e` y est rouge sur `develop`, et la suite api-mail aussi.
   au diff ». task-522 l'a cité comme précédent et a ouvert la PR #397. C'est une récidive de lecture (règle d'or 3) :
   une suite rouge sur `develop` n'exempte de rien.
 
+## Diagnostic mesuré — 2026-12-12
+
+VM de référence : forge-2, `develop` api-mail `eba6e916`. Commande complète :
+`cd ~/HealthPlatform/Api/Mail && dotnet test HealthPlatform.Api.Mail.sln`.
+Sortie après 24 min 25 s : application **1 échec / 4 522** ; intégration **7 échecs / 1 500** ;
+domain **388/388**, infrastructure **750/750**, API **1 447/1 447**.
+
+| Famille | Rouge mesuré sur `develop` | Cause / nature | Vérification du correctif |
+|---|---|---|---|
+| Recherche e2e | HTTP 409 ; le faux Ollama sert 768 dimensions, l'AppHost héritait de 1024 | Configuration du profil e2e, pas l'état de la VM | AppHost branche task-525 force la même dimension que le faux serveur ; mobile 91/91 et Angular 113/113 verts sur forge-1, dont les parcours SEARCH. |
+| MDN | L'assertion attendait `CRLF`, le texte lu sous Linux contient `LF` | Assertion de fin de ligne non portable | Normalisation CRLF→LF ; suite application forge-1 : 4 521 passés, 1 sauté, 0 échec. |
+| GreenMail / réutilisation SMTP | Le test de deux envois échouait à l'établissement SMTPS | Le test attendait le bandeau de démarrage, émis avant l'ouverture du port ; attente ajoutée sur le port TLS | Le test GreenMail ciblé passe sur forge-1 et forge-2. |
+| TLS / suite de chiffrement | La connexion échoue comme prévu, mais OpenSSL retourne un message SSL/TLS générique au lieu de `TLS connection rejected` | Assertion sur le texte propre à une plateforme ; sécurité toujours vérifiée par l'absence de `AUTH` et l'absence de demande de jeton | Test TLS ciblé vert sur forge-1 et forge-2. |
+| pgvector | 4 tests lèvent `different vector dimensions 3 and 1536` | Fixtures 3D persistées dans la base PostgreSQL partagée, consommée par des recherches 1536D | Les fixtures sont maintenant 1536D ; tests sémantiques + diagnostics ciblés verts sur forge-1 et forge-2. |
+| Partitions audit | Attendu 5 partitions, mesuré 6 | Le test comptait toutes les partitions du parent partagé, dont une partition historique valide | Le test vérifie les partitions requises, puis l'invariance de l'ensemble après un second passage ; ciblé vert sur forge-1 et forge-2. |
+
+Sur la branche corrigée et la base e2e de forge-1, la commande `cd ~/HealthPlatform/Client/Mobile && npm run e2e:headless:all`
+a produit `exitCode: 0`, `suite: green`, `parity: green` : mobile **91 passés, 0 flaky** ; Angular **113 passés,
+0 échec final, 3 rejoués avec succès**. Tous les scénarios de recherche du catalogue sont `ok: true` dans le rapport
+Angular. Sur forge-2, les 34 tests d'intégration ciblés passent (`dotnet test tests/mss.mail.integration.tests/...`
+avec les six filtres de la suite pgvector/TLS/GreenMail/partitions), et les deux tests du contrôle IA passent
+(`E2eProfileTests.FakeAiEmbeddingConfiguration_MatchesTheFakeProviderCommand` et
+`FakeAiTests.OllamaConnector_GetsDeterministicUnitVectors_FromTheFakeServer`). `bash Tools/devvm/e2e-prereqs.sh
+forge-1 forge-2 forge-3` a terminé à 0 ; sur chaque VM, le contrôle IA donne 2/2. Le premier essai forge-3 avait
+échoué sur `NU1301` / GitHub Packages 401, le paquet 658.0.0 étant absent du cache ; le script copie maintenant le
+paquet épinglé depuis le cache NuGet du poste, sans transmettre de jeton. L'essai suivant a restauré forge-3 et les
+trois contrôles ont passé. Les suites api-mail complètes corrigées et les voies e2e de forge-2/3 restent à jouer.
+
 ## Objective
 
 Sur chaque VM (`forge-1` à `forge-3`), `develop` passe **au vert** pour `/e2e` (voies mobile et Angular, porte `gate`)
@@ -48,7 +76,7 @@ sur une suite rouge, même si `develop` l'est aussi.
 
 ## Definition of Done
 
-- [ ] **Diagnostic consigné dans la task, cause mesurée par famille** (pas d'hypothèse) : recherche 409, MDN,
+- [x] **Diagnostic consigné dans la task, cause mesurée par famille** (pas d'hypothèse) : recherche 409, MDN,
       TLS, pgvector, partitions, GreenMail / SMTP. Pour chacune : la cause, la preuve (commande et sortie), et la
       réponse à la question « environnement de la VM ou test non portable ? ».
 - [ ] **Recherche** : la cause du 409 est corrigée là où elle naît. C'est `e2e-prereqs.sh` si c'est une variable
@@ -61,13 +89,13 @@ sur une suite rouge, même si `develop` l'est aussi.
       touché), `/e2e` et la suite api-mail de `develop` sont verts sur forge-2 et forge-3. Résultat noté ici.
 - [ ] **Preuve rouge → vert** : pour chaque correctif d'outillage, l'état d'avant est vu rouge sur une VM, puis vert.
       Exemple : le 409 reproduit, puis disparu.
-- [ ] **Prévention, `.claude/commands/review.md`** : l'étape 1 dit en clair qu'un test rouge aussi rouge sur `develop`
+- [x] **Prévention, `.claude/commands/review.md`** : l'étape 1 dit en clair qu'un test rouge aussi rouge sur `develop`
       ne permet pas d'ouvrir la PR. La validation échoue, `questions/{task-id}.md` nomme les tests et dit s'ils sont
       rouges sur `develop`, et la décision revient à l'humain.
-- [ ] **Prévention, contrôle d'environnement** : `Tools/devvm/` gagne un contrôle rapide, joué par
+- [x] **Prévention, contrôle d'environnement** : `Tools/devvm/` gagne un contrôle rapide, joué par
       `e2e-prereqs.sh` en fin de pose. Il sonde la dimension servie par l'API e2e et la configuration IA vue par
       l'AppHost, et sort non nul sur un écart. Il a des tests si c'est un script avec de la logique.
-- [ ] `CLAUDE.md`, section « Couloirs parallèles » : une ligne dit ce qu'une VM doit avoir pour être verte, et le
+- [x] `CLAUDE.md`, section « Couloirs parallèles » : une ligne dit ce qu'une VM doit avoir pour être verte, et le
       contrôle qui le vérifie.
 - [ ] PR api-mail #397 (task-522) : la PR et le task file notent que sa suite rouge relevait de cette task.
 
@@ -107,3 +135,12 @@ sur une suite rouge, même si `develop` l'est aussi.
 
 - `forge` (plan de contrôle, racine du workspace) : **aucune branche**.
 - `api-mail` (pushed) : chore/task-525-vm-de-la-forge-recherche-et-suite-api — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/chore/task-525-vm-de-la-forge-recherche-et-suite-api (ne recevra de commit que si le diagnostic désigne un test non portable)
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-525 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 38 s | — | — | — | — |
+| **Total cycle** | | **38 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |

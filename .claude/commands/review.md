@@ -124,6 +124,11 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
 
    Any non-zero exit on build/test → validation FAILS. Stop, report the
    failing command and its output. Do NOT attempt a fix. Leave the task as-is.
+   A test that is also red on `develop` remains a validation failure and never
+   justifies opening the PR. Write `questions/{task-id}.md` with each failing
+   test name, its result on `develop`, and the evidence; stop for the human's
+   decision. Do not relabel a red suite as an environment issue or cite an older
+   PR as precedent.
 
 4. **Check the Definition of Done** item by item. Command-verifiable items are
    run ; observational items are deferred to the Manual Test Plan in the PR

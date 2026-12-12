@@ -31,6 +31,8 @@
 #      que le poste.
 #   6. (constaté le 2026-12-11 sur forge-3) les dépendances npm des deux clients : sans elles, `ng serve` sort en 1
 #      (« could not determine executable to run ») et le montage s'arrête. `npm ci` là où `@playwright/test` manque.
+#   7. Le paquet privé HealthPlatform.Dtos.Mss est copié depuis le cache NuGet du poste : les VM n'ont pas besoin
+#      d'un jeton GitHub Packages pour restaurer api-mail (constaté le 2026-12-12 : forge-3 renvoyait HTTP 401).
 set -euo pipefail
 
 ROOT=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
@@ -42,6 +44,12 @@ SECRETS_ONLY=0
 [ -f "$SRC/$XDM" ] || { echo "jeux de test introuvables sur le poste : $SRC/$XDM" >&2; exit 2; }
 APPHOST_ENV="$ROOT/Api/Mail/.env"
 [ -f "$APPHOST_ENV" ] || { echo "secrets de l'AppHost introuvables sur le poste : $APPHOST_ENV" >&2; exit 2; }
+DTO_PACKAGE_VERSION=$(sed -nE 's/.*<PackageVersion Include="HealthPlatform\.Dtos\.Mss" Version="([^"]+)".*/\1/p' "$ROOT/Api/Mail/Directory.Packages.props" | head -n 1)
+[ -n "$DTO_PACKAGE_VERSION" ] || { echo "version de HealthPlatform.Dtos.Mss introuvable dans Directory.Packages.props" >&2; exit 2; }
+DTO_PACKAGE_CACHE="$HOME/.nuget/packages/healthplatform.dtos.mss/$DTO_PACKAGE_VERSION"
+[ -f "$DTO_PACKAGE_CACHE/healthplatform.dtos.mss.$DTO_PACKAGE_VERSION.nupkg" ] || {
+  echo "paquet NuGet HealthPlatform.Dtos.Mss $DTO_PACKAGE_VERSION absent du cache poste : $DTO_PACKAGE_CACHE" >&2; exit 2;
+}
 # Propres à la machine : liés aux volumes persistants Flagsmith / Seq de chaque hôte, ou à son Flagsmith local.
 MACHINE_KEYS='^(FLAGSMITH_ENVIRONMENT_KEY|FLAGSMITH_ADMIN_EMAIL|FLAGSMITH_ADMIN_PASSWORD|FLAGSMITH_DB_PASSWORD|SEQ_ADMIN_PASSWORD)='
 
@@ -74,10 +82,17 @@ finally:
 PY'
 }
 
+push_private_dto_package() {  # push_private_dto_package HOST : restores the pinned private package without a GitHub token
+  tar -C "$(dirname "$DTO_PACKAGE_CACHE")" -cf - "$DTO_PACKAGE_VERSION" \
+    | ssh "$1" 'mkdir -p ~/.nuget/packages/healthplatform.dtos.mss && tar -C ~/.nuget/packages/healthplatform.dtos.mss -xf -'
+}
+
 for host in "$@"; do
   echo "== $host"
   push_secrets "$host"
   [ "$SECRETS_ONLY" = 1 ] && continue
+  push_private_dto_package "$host"
+  echo "NuGet             : HealthPlatform.Dtos.Mss $DTO_PACKAGE_VERSION added to VM cache (no token copied)"
   tar -C "$SRC" -cf - JEUX_TESTS_FULL \
     | ssh "$host" 'mkdir -p ~/HealthPlatform/Tools/EmailSender.Console && tar -C ~/HealthPlatform/Tools/EmailSender.Console -xf -'
 
@@ -183,6 +198,9 @@ echo "postgres-pgvector : $(docker inspect -f '{{.State.Status}}' postgres-pgvec
 echo "certificat        : $(openssl x509 -in ~/.aspnet/https/localhost.pem -noout -subject -enddate | tr '\n' ' ')"
 echo "jeux de test      : $(find ~/HealthPlatform/Tools/EmailSender.Console/JEUX_TESTS_FULL -type f | wc -l) fichiers, XDM $(stat -c %s ~/HealthPlatform/Tools/EmailSender.Console/$XDM) octets"
 echo "chrome            : $(/opt/google/chrome/chrome --version 2>/dev/null || echo absent)"
+echo "e2e AI profile    : validating fake provider and AppHost configuration..."
+(cd Api/Mail && dotnet test tests/mss.mail.api.tests/mss.mail.api.tests.csproj \
+  --filter 'FullyQualifiedName~E2eProfileTests.FakeAiEmbeddingConfiguration_MatchesTheFakeProviderCommand|FullyQualifiedName~FakeAiTests.OllamaConnector_GetsDeterministicUnitVectors_FromTheFakeServer')
 echo "secrets AppHost   : clés du poste (OpenAi, Fhir…) + FLAGSMITH_ENVIRONMENT_KEY (Flagsmith local) — valeurs non affichées"
 REMOTE
 done

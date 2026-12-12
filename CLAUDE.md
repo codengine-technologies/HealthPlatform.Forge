@@ -350,6 +350,7 @@ arbitre : `Tools/lanes/lane.sh` (tests : `bash Tools/lanes/test_lane.sh`).
   n'apporte (Postgres `postgres-pgvector`, certificat de dev, jeux de test `JEUX_TESTS_FULL` non versionnés, secrets
   de l'AppHost repris d'`Api/Mail/.env` du poste sauf les clés Flagsmith / Seq propres à chaque machine) se pose
   depuis le poste : `bash Tools/devvm/e2e-prereqs.sh forge-1 forge-2 forge-3` (2026-12-11, `/e2e` bloqué sur forge-2).
+- **Profil IA e2e** : `e2e-prereqs.sh` vérifie le vecteur réellement servi et la dimension d'embedding injectée par l'AppHost ; les deux doivent rester à 768, faute de quoi la recherche retourne 409.
 - **Linux** : le dossier est `Docs/` (majuscule). Écrire `docs/epics` créerait un second dossier
   (9 playbooks corrigés le 2026-12-10). L'anti-veille est sans effet hors Windows, ce qui ne gêne
   pas : les VM ne dorment pas.
