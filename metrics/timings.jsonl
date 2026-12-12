@@ -13257,3 +13257,5 @@
 {"ts":"2026-12-12T13:38:29+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-522","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":1895651}
 {"ts":"2026-12-12T13:38:38+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-522","step":"review-code"}
 {"ts":"2026-12-12T13:39:45+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-522","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":67446}
+{"ts":"2026-12-12T13:40:03+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-522","step":"sonar"}
+{"ts":"2026-12-12T13:40:03+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-522","step":"sonar","status":"skipped","note":"aucun fichier analysé par Sonar","iterations":null,"duration_ms":213}

@@ -94,6 +94,7 @@ laisse plus aucun fichier modifié dans le dépôt. Les autres projets d'api-mai
 | /start | ok | 32 s | — | — | — | — |
 | /develop | ok | 31 min 35 s | 3 (1 min 36 s) | 3 (26 min 11 s) | — | api-mail 3B/3T |
 | /review-code | ok | 1 min 07 s | — | — | — | — |
+| /sonar | skipped | 0.2 s | — | — | — | aucun fichier analysé par Sonar |
 | **Total cycle** | | **33 min 15 s** | **3 (1 min 36 s)** | **3 (26 min 11 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : restore ×4 (24 s)
@@ -138,3 +139,9 @@ Autres commandes mesurées : restore ×4 (24 s)
 - ⚠️ DOD « 0 échec » : échecs d'environnement préexistants sur `develop` (Develop log) ; la validation finale rejoue la suite et tranche.
 - ⚠️ DOD « l'AppHost démarre » : prouvé par `/e2e`.
 - Serena : sans objet (aucun symbole C# touché), recherches par `git grep`.
+
+## Sonar log
+
+**Sonar : skipped — aucun fichier analysé par Sonar** (décision humaine du 2026-11-19, task-485). Le diff d'api-mail ne porte
+que `src/AppHost/mss.mail.AppHost.csproj` et la suppression de `src/AppHost/packages.lock.json` : aucun fichier `.cs`
+hors exclusions (`git diff --name-only origin/develop...HEAD -- '*.cs' …` vide). Aucune analyse, aucun KPI pour cette task.
