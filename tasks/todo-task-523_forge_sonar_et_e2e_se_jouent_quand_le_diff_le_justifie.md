@@ -1,6 +1,6 @@
 # todo-task-523 — Forge : `/sonar` et `/e2e` ne se jouent que quand le diff le justifie
 
-**Repos**: forge *(plan de contrôle `HealthPlatform.Forge` : racine du workspace, hors table des repos de code — `Tools/relevance/` (nouveau), `agents/e2e.md`, `agents/sonar.md`, `agents/review.md`, `agents/po.md`, `.claude/commands/e2e.md`, `.claude/commands/sonar.md`, `CLAUDE.md`)*
+**Repos**: forge *(plan de contrôle `HealthPlatform.Forge` : racine du workspace, hors table des repos de code — `Tools/relevance/` (nouveau), `agents/e2e.md`, `agents/sonar.md`, `.claude/commands/review.md`, `agents/po.md`, `.claude/commands/e2e.md`, `.claude/commands/sonar.md`, `CLAUDE.md`)*
 **Dependencies**: aucune. **Chevauche task-520** (`agents/sonar.md`) : traiter l'une après l'autre.
 **Priorité**: 2. `/e2e` est l'étape la plus chère du cycle (≈ 18 min pour les deux voies ensemble) et se joue aujourd'hui
 dès qu'api-mail est touché, quel que soit le changement.
@@ -71,7 +71,7 @@ décidé sont écrits dans le log de l'étape et dans la PR. **Au moindre doute,
       `step.sh end --status skipped --note "pertinence : {raison}"` ou un statut `ok` pour le montage, et un
       `## E2E log` qui le dit en une ligne
 - [ ] `agents/sonar.md` : la règle de task-485 passe par l'outil (même comportement, une seule source de vérité)
-- [ ] `agents/review.md` : `/review` rejoue l'outil sur le code final et refuse un saut que l'outil ne confirme plus
+- [ ] `.claude/commands/review.md` : `/review` rejoue l'outil sur le code final et refuse un saut que l'outil ne confirme plus
       (le diff a changé après `/e2e`) ; la PR annonce en tête un saut ou un montage seul, comme un bypass
 - [ ] `agents/po.md` : une DOD ne demande « `/e2e` vert » que pour un parcours médecin ; pour prouver qu'un
       backend démarre, elle demande le montage
