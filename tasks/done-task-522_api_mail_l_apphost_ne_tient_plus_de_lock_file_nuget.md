@@ -99,7 +99,8 @@ laisse plus aucun fichier modifié dans le dépôt. Les autres projets d'api-mai
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | skipped | 0.2 s | — | — | — | e2e ×2 (48 min 28 s), bypass humain (--no-e2e) |
-| **Total cycle** | | **33 min 16 s** | **3 (1 min 36 s)** | **3 (26 min 11 s)** | **0 (0.0 s)** | |
+| /review | ok | 25 min 32 s | 1 (10 s) | 1 (24 min 32 s) | — | api-mail 1B/1T |
+| **Total cycle** | | **58 min 48 s** | **4 (1 min 47 s)** | **4 (50 min 43 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : restore ×4 (24 s)
 
@@ -143,6 +144,19 @@ Autres commandes mesurées : restore ×4 (24 s)
 - ⚠️ DOD « 0 échec » : échecs d'environnement préexistants sur `develop` (Develop log) ; la validation finale rejoue la suite et tranche.
 - ⚠️ DOD « l'AppHost démarre » : prouvé par `/e2e`.
 - Serena : sans objet (aucun symbole C# touché), recherches par `git grep`.
+
+### Validation finale — APPROVED
+
+- Aucun commit depuis l'approbation (`23d3c8b2`) : pas de diff à relire, relecteur non relancé.
+- Build api-mail : 0 erreur, 0 avertissement. Suite complète (forge-1) : domain 388, infrastructure 750, api 1447 verts ; application 1 échec / 4522 ; intégration 9 échecs / 1500. Les 10 échecs sont exactement ceux relevés sur `develop` au `## Develop log` (environnement des VM), comme pour task-508 ; aucun projet de test ne référence l'AppHost. Pas de marqueur vert.
+- Contrat (`contract_impact.py check`, rc 0) : aucun impact pour api-mcp, client-mobile, client-angular.
+- DOD : csproj ✓ ; lock supprimé ✓ ; diff 2 fichiers ✓ ; build ✓ ; tests : échecs d'environnement préexistants (ci-dessus) ; preuve Linux rouge/vert ✓ ; Windows → test manuel (HAG) ; AppHost démarre → montage du tir `/e2e` réussi, voies en bypass humain ; pas de test d'intégration ✓.
+- E2E : bypass humain (2026-12-12), annoncé en tête de PR.
+- Sync `origin/develop` : déjà à jour.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/397 — label `awaiting-human-merge`
 
 ## Sonar log
 
