@@ -81,3 +81,15 @@ laisse plus aucun fichier modifié dans le dépôt. Les autres projets d'api-mai
 - **Hébergement HDS** : non — l'AppHost orchestre des environnements de développement, de banc et d'e2e, jamais la
   production
 - **AIPD / impact RGPD** : inchangé — aucun traitement de données modifié
+
+## Branches
+- `api-mail` (pushed) : feat/task-522-api-mail-l-apphost-ne-tient-plus-de-lock — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/task-522-api-mail-l-apphost-ne-tient-plus-de-lock
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-522 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 32 s | — | — | — | — |
+| **Total cycle** | | **32 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
