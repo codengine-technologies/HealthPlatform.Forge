@@ -1,6 +1,7 @@
 # todo-task-522 — api-mail : l'AppHost ne tient plus de lock file NuGet
 
 **Repos**: api-mail
+**Couloir**: forge-1
 **Dependencies**: aucune
 **Epic**: —
 **Single frontend**: true
