@@ -1,7 +1,7 @@
 # todo-task-528 — e2e : un socle minimal dans la boucle agentique, les suites complètes la nuit seulement
 
 **Repos**: forge, api-mail, client-mobile, client-angular *(forge : `agents/e2e.md`, `.claude/commands/e2e.md`,
-`.claude/commands/review.md`, `agents/develop.md`, `agents/merge.md`, `.claude/commands/merge.md`,
+`.claude/commands/review.md`, `agents/develop.md`, `agents/po.md`, `agents/merge.md`, `.claude/commands/merge.md`,
 `.claude/commands/forge.md`, `Tools/e2e/lane_cache.py`, `Tools/e2e/lot.py` (retiré), `CLAUDE.md` ; api-mail : catalogue
 `Api/Mail/e2e/scenarios.yml` et porte `tests/mss.mail.e2e` ; client-mobile et client-angular : tag `@socle` sur les
 tests du socle)*
@@ -108,6 +108,10 @@ jouent chaque nuit sur les branches de référence (task-527), et seule une nuit
   merge sur une nuit rouge seulement *(règles 2 à 7)*
 - [ ] `.claude/commands/review.md` (étape 4b) et `agents/develop.md` : le `## E2E log` attendu est celui du socle. La
       clause de DoD « scénario ajouté / versionné » reste vérifiée sur le diff du catalogue *(règles 4, 7)*
+- [ ] `agents/po.md` : une DOD ne demande un `/e2e` vert que pour un parcours médecin. Pour prouver qu'un backend
+      démarre (AppHost, `.csproj`, lock file), elle demande le montage (`run.mjs --serve-only` et sa sonde de santé).
+      Leçon de task-522, reprise de task-523, supprimée le 2026-12-13 parce que task-527 et task-528 la rendent sans
+      objet
 - [ ] Mesure avant / après (règle d'or 5) : durée de l'étape `/e2e` sur les 5 tasks suivantes, comparée à la médiane
       d'environ 30 min, par `report.sh --last N`
 
