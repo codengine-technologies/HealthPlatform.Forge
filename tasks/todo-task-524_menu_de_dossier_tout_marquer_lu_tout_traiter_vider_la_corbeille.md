@@ -1,0 +1,215 @@
+# todo-task-524.md — Menu de dossier : tout marquer comme lu, tout traiter, vider la Corbeille
+
+**Repos**: api-mail, dtos-mss, client-angular, client-mobile
+**Dependencies**: aucune
+**Epic**: E024
+
+> Demande humaine du 2026-12-12 : « quelle option de menu on pourrait placer dans les répertoires IMAP, comme par
+> exemple "tout marquer comme lu", "tout acquitter" etc ».
+>
+> Arbitrages de l'humain, le même jour :
+> - **périmètre** : le niveau 1 seul, sur les deux clients : tout marquer comme lu, tout marquer comme traité, vider
+>   la Corbeille ou les Indésirables, et un raccourci « Voir les résultats à acquitter ». Le niveau 2 (sous-dossier
+>   sous la Réception, actualiser, déplacer tout le contenu) viendra dans une task suivante ;
+> - **pas d'acquittement groupé** : l'acquittement d'un résultat de biologie reste un acte par résultat. Le menu
+>   propose à la place « Voir les résultats à acquitter » ;
+> - **« Tout marquer comme lu » dans une boîte partagée** : toute personne rattachée peut le faire. Dans une boîte
+>   partagée, la confirmation dit que les messages seront lus pour toutes les personnes de la boîte ;
+> - **vider la Corbeille ou les Indésirables** : le titulaire et les membres d'une adresse organisationnelle, jamais
+>   un délégataire ;
+> - **trace** : **une ligne par action**, qui porte la liste des messages touchés. L'historique d'un message retrouve
+>   cette ligne ;
+> - **pas d'action inverse** dans le menu (« tout non lu », « tout remettre à traiter ») : le toast « Annuler », juste
+>   après l'action, suffit.
+
+## Objectif
+
+Le praticien agit sur un dossier entier depuis son menu, sans sélectionner les messages page par page. Il vide la
+Réception de ses non-lus après une absence, clôt d'un geste un dossier dont tout a été vu, et vide sa Corbeille.
+Aujourd'hui, le menu d'un dossier ne propose que créer, renommer et supprimer, et seulement sur les dossiers
+personnels. La Réception, les Envoyés, la Corbeille, les Indésirables et les étiquettes n'en ont aucun.
+
+### Ce qui est établi
+
+- **Le menu existe sur les dossiers personnels seulement.**
+  - weda2 : `libs/mss/src/features/mail/components/mail-folder-item/mail-folder-item.component.html`, bouton `⋯`
+    (`folder-context-menu-btn`), affiché `@if (isCustomFolder)`.
+  - Mobile : `mail-folder-item.component.html` émet `folderMenu`, et `mail-folder-list.component.ts` ouvre une
+    feuille d'actions (Nouveau sous-dossier, Renommer, Supprimer), seulement `@if (isCustom)`.
+- **Les actions groupées du serveur prennent toutes une liste explicite de messages**, jamais un dossier :
+  - `PUT api/v1/Mail/folders/{f}/emails/bulk/status/read` (`MailController`) ;
+  - `PUT api/v1/Mail/folders/{f}/emails/bulk/status/handled` (`MailHandlingController`). Il exclut et compte les
+    comptes rendus de biologie en attente d'acquittement ; « Annuler » passe par `PUT …/emails/status/handled/undo` ;
+  - `DELETE api/v1/Mail/folders/{f}/emails/bulk`, purge définitive depuis la Corbeille ;
+  - `POST api/v1/mail/bulk-actions` (task-448), 2 000 messages au plus, périmètre figé, une trace par message.
+- **Une boîte cible compte environ 10 000 messages** : le client ne peut pas envoyer la liste d'un dossier entier.
+  L'action « dossier entier » est donc une opération du serveur.
+- **L'acquittement de biologie** se fait un document à la fois (`POST medical-documents/{id}/biology-ack`), et
+  task-448 l'a exclu des actions groupées. La file des résultats à acquitter existe
+  (`GET biology-acks/pending-mail-uids/page`, `GET biology-acks/pending-summary`).
+- **Le journal d'audit se filtre par message** : `AuditTraceFilterDto` porte `MailUid` et `MailMessageId`
+  (`GET api/v1/audit/traces`).
+- **api-mcp** ne lit aucune de ces routes. Une route ajoutée n'est pas un impact de contrat.
+
+### Règles
+
+1. **Le menu s'ouvre sur tout dossier** : système, personnel et étiquette. Les entrées dépendent du dossier :
+
+   | Entrée | Réception, personnels, étiquettes | Envoyés, Brouillons | Corbeille | Indésirables |
+   |---|---|---|---|---|
+   | Tout marquer comme lu | oui | non | oui | oui |
+   | Tout marquer comme traité | oui | non | non | non |
+   | Voir les résultats à acquitter | oui, s'il en reste dans le dossier | non | non | non |
+   | Vider la Corbeille / Vider les Indésirables | non | non | oui | oui |
+   | Créer, renommer, supprimer (existant) | dossiers personnels, comme aujourd'hui | non | non | non |
+
+   L'ordre suit le compteur affiché par le dossier (task-454) : « Tout marquer comme traité » en premier quand le
+   compteur montre « À traiter », « Tout marquer comme lu » en premier quand il montre « Non lus ».
+2. **Périmètre figé à la confirmation.** L'action touche les messages présents dans le dossier au moment où le
+   praticien confirme, et seulement eux. Un message arrivé pendant l'action n'est jamais touché : un résultat urgent
+   arrivé à ce moment ne doit pas être marqué lu ou traité sans avoir été vu. Pour une étiquette, le périmètre est
+   celui de la vue de l'étiquette.
+3. **Tout marquer comme lu** : sans confirmation dans une boîte personnelle. Dans une boîte partagée (délégation ou
+   adresse organisationnelle), une confirmation dit : « Ces {N} messages seront marqués comme lus pour toutes les
+   personnes qui travaillent sur cette boîte. » Toute personne rattachée peut le faire. Un toast « {N} messages
+   marqués comme lus » propose « Annuler », qui remet non lus exactement ceux que l'action a touchés.
+4. **Tout marquer comme traité** reprend les règles du traitement groupé d'aujourd'hui :
+   - seuls les messages à traiter changent d'état ;
+   - un compte rendu de biologie en attente d'acquittement reste à traiter, et il est compté ;
+   - un message attribué à une autre personne reste à traiter (task-457).
+
+   Une confirmation donne le nombre : « Marquer {N} messages comme traités ? » Le toast dit « {N} traités, {M} restent
+   à traiter : compte rendu à acquitter » et propose « Annuler ».
+5. **Aucun acquittement groupé.** « Voir les résultats à acquitter » ouvre la file d'acquittement filtrée sur ce
+   dossier. C'est une navigation, pas un acte : rien n'est acquitté.
+6. **Vider la Corbeille / Vider les Indésirables** : suppression définitive. Une confirmation donne le nombre exact
+   et dit « Cette action est irréversible ». Pas d'« Annuler ». Seuls **le titulaire** et **les membres d'une adresse
+   organisationnelle** voient l'entrée, et le serveur refuse un délégataire (403, ProblemDetails). Pour le délégataire,
+   l'entrée n'est pas affichée.
+7. **Traçabilité (règle 14, arbitrage humain)** :
+   - **Une ligne d'audit par action**, au nom de la personne réelle (RPPS, nom PSC, rôle). Elle porte la boîte, le
+     dossier, l'instant, l'action, le nombre de messages touchés et **la liste de leurs identifiants**.
+     « Annuler » écrit sa propre ligne.
+   - **L'historique d'un message retrouve la ligne d'action** : `GET audit/traces` filtré par `MailMessageId` ou
+     `MailUid` rend aussi les actions groupées dont la liste contient ce message.
+   - L'état « traité » de chaque message garde son auteur, comme aujourd'hui : le détail dit « Traité par {personne}
+     le … ».
+8. **Accès** : un délégataire ou un membre sans verdict récent de l'opérateur ne voit ni n'agit (règle 14), comme
+   pour toute action. Hors ligne, les entrées sont désactivées : ce sont des actions du serveur.
+9. **Erreurs** en ProblemDetails (règle 12). Un message déjà supprimé par une autre personne pendant l'action est
+   ignoré, compté et rendu dans la réponse. Il ne fait jamais échouer l'action.
+10. **Aucune donnée de santé** dans les journaux, les toasts ni les confirmations : seulement des nombres et le nom du
+    dossier.
+
+### Hors périmètre
+
+- Créer un sous-dossier sous la Réception, actualiser un dossier, déplacer tout le contenu vers un autre dossier :
+  task suivante (niveau 2).
+- Toute action inverse dans le menu (« tout non lu », « tout remettre à traiter »).
+- Supprimer définitivement hors de la Corbeille et des Indésirables, et rattacher tout un dossier à un patient.
+
+## Definition of Done
+
+- [ ] Build passes : api-mail, dtos-mss (si le contrat change), `nx build weda2`, client-mobile (0 erreur).
+- [ ] Tests pass : api-mail, `nx test mss-lib`, `nx test weda2`, client-mobile (0 échec).
+- [ ] Tests unitaires des services d'api-mail, chacun vu rouge. Ils couvrent :
+  - le périmètre figé : un message arrivé après la confirmation n'est pas touché ;
+  - « tout traiter » : les messages déjà traités restent intacts ; la biologie en attente est exclue et comptée ; un
+    message attribué à une autre personne est exclu ;
+  - « vider » : refusé à un délégataire, accepté pour le titulaire et pour un membre ;
+  - un message disparu pendant l'action est ignoré et compté ;
+  - la ligne d'audit porte la liste des messages touchés.
+- [ ] Test d'intégration de bout en bout pour **« Tout marquer comme lu »**. Sur un dossier de 3 messages non lus, plus
+      un 4ᵉ déposé après la confirmation : les 3 sont lus (relus du serveur), le 4ᵉ reste non lu, la réponse dit 3.
+      « Annuler » les remet non lus. Une seule ligne d'audit porte les 3 identifiants, au nom de la personne réelle.
+      Vu rouge (règle 1b).
+- [ ] Test d'intégration de bout en bout pour **« Tout marquer comme traité »**. Sur un dossier qui contient un message
+      à traiter, un déjà traité par une autre personne, un compte rendu de biologie en attente et un message attribué à
+      une autre personne :
+  - seul le premier devient traité (relu du serveur) ;
+  - les trois autres sont intacts ;
+  - la réponse compte la biologie écartée et le message attribué ;
+  - « Annuler » remet le premier à traiter.
+
+  Vu rouge (règle 1b).
+- [ ] Test d'intégration de bout en bout pour **« Vider la Corbeille »** :
+  - le titulaire vide une Corbeille de 2 messages : ils n'existent plus côté serveur ;
+  - un délégataire reçoit un 403 en ProblemDetails, et rien n'est supprimé.
+
+  Vu rouge (règle 1b).
+- [ ] Test d'intégration où **deux personnes travaillent sur la même boîte** : la délégataire fait « Tout marquer
+      comme lu ». La ligne d'audit porte la délégataire (RPPS, rôle), jamais le titulaire. Le titulaire voit les
+      messages lus. `GET audit/traces?MailMessageId=…` sur l'un d'eux rend la ligne d'action. Vu rouge (règle 1b).
+- [ ] Migration éventuelle (liste des messages d'une ligne d'audit) relue selon la règle 7c, sans opération fantôme.
+- [ ] Tests de composant weda2 et mobile, chacun vu rouge :
+  - le menu s'ouvre sur un dossier système et sur une étiquette, avec les entrées du tableau des règles ;
+  - l'ordre suit le compteur affiché ;
+  - la confirmation de boîte partagée apparaît pour « Tout marquer comme lu » ;
+  - « Vider » est absent pour un délégataire ;
+  - le toast et « Annuler » fonctionnent ;
+  - les entrées sont désactivées hors ligne.
+- [ ] `data-testid` sur tout élément ajouté ; aucun texte en dur hors de la convention de chaque client.
+- [ ] Contrat : dtos-mss publié si les requêtes ou réponses sont nouvelles, consommateurs .NET adaptés ;
+      `contract_impact.py check` sans impact non adapté.
+- [ ] Scénarios ajoutés à `Api/Mail/e2e/scenarios.yml` (version 1, `mobile: requis`, `angular: requis`) et
+      implémentés dans les deux clients. Chaque résultat est relu du serveur.
+  - **E2E-FOLDER-005**, tout marquer comme lu : le test dépose 3 messages non lus dans la Réception, le praticien
+    ouvre le menu de la Réception et choisit « Tout marquer comme lu ». Le compteur tombe à 0, les 3 messages sont lus.
+    « Annuler » les remet non lus.
+  - **E2E-FOLDER-006**, tout marquer comme traité : 2 messages à traiter, dont un compte rendu de biologie en attente,
+    puis « Tout marquer comme traité » depuis le menu. Un message est traité, la biologie reste à traiter, et le toast
+    le dit.
+  - **E2E-FOLDER-007**, vider la Corbeille : 2 messages mis à la Corbeille, puis « Vider la Corbeille » et
+    confirmation. La Corbeille est vide.
+- [ ] Aucune donnée de santé dans les journaux, les toasts ni les confirmations.
+
+## Manual Test Plan
+
+- Backend : `cd Api/Mail && dotnet run --project src/AppHost` (profil de développement habituel).
+- weda2 : `cd Client/Angular/front && npm run start:weda2`, ouvrir la messagerie.
+- Mobile : `cd Client/Mobile && npm start`, ouvrir la boîte.
+- Données : depuis une autre boîte, envoyer 4 messages à la boîte de test, dont un compte rendu de biologie avec une
+  anomalie. Mettre 2 autres messages à la Corbeille.
+
+1. weda2, Réception, compteur « Non lus » : ouvrir le menu `⋯` de la Réception. On voit « Tout marquer comme lu » en
+   premier, puis « Tout marquer comme traité » et « Voir les résultats à acquitter ».
+2. « Tout marquer comme lu » : le compteur tombe à 0, le toast dit « 4 messages marqués comme lus ». « Annuler » :
+   les 4 messages redeviennent non lus.
+3. Basculer le compteur sur « À traiter » : « Tout marquer comme traité » passe en premier. Le choisir et confirmer.
+   Le toast dit « 3 traités, 1 restent à traiter : compte rendu à acquitter ». Le compte rendu reste dans « À traiter ».
+4. « Voir les résultats à acquitter » : la file d'acquittement s'ouvre, filtrée sur la Réception. Rien n'est acquitté.
+5. Corbeille, menu : « Vider la Corbeille ». La confirmation dit « 2 messages, action irréversible ». Après
+   confirmation, la Corbeille est vide.
+6. Se connecter en délégataire sur la même boîte. Le menu de la Corbeille ne propose pas « Vider ».
+   « Tout marquer comme lu » sur la Réception affiche la confirmation de boîte partagée.
+7. Journal d'audit de la boîte : une seule ligne par action, au nom de la personne qui a agi. Ouvrir l'historique d'un
+   des messages : la ligne d'action y figure.
+8. Refaire 1 à 6 sur le mobile, par l'appui sur le dossier ou le bouton d'options.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : médecine de ville (messagerie MSSanté du cabinet).
+- **Vague Ségur** : hors Ségur. Organisation du travail sur des messages déjà reçus, aucune exigence DSR nouvelle.
+- **Exigences DSR honorées** : non applicable, aucun échange ni document nouveau.
+- **INS** : non applicable, aucun patient manipulé ni identifié.
+- **Authentification PS** : inchangée. Session PSC (e-CPS) de la messagerie ; les actions exigent la session en
+  ligne.
+- **Habilitations** :
+  - « Tout marquer comme lu » et « Tout marquer comme traité » : toute personne rattachée (titulaire, délégataire,
+    membre) avec un verdict récent de l'opérateur (règle 14).
+  - « Vider » : titulaire et membres d'une adresse organisationnelle seulement (arbitrage humain du 2026-12-12).
+  - Les messages attribués à une autre personne ne sont pas traités.
+- **Interop CI-SIS** : non applicable, aucun document CDA produit. L'état « lu » est le drapeau IMAP standard
+  `\Seen`.
+- **Tracé PGSSI-S** : une ligne d'audit par action, au nom de la personne réelle (RPPS, nom PSC, rôle), avec la boîte,
+  le dossier, l'instant, l'action, le nombre de messages et la liste de leurs identifiants. L'historique d'un message
+  la retrouve. « Annuler » écrit sa propre ligne. Conservation inchangée : famille `HealthDataAccess`, 3 653 jours.
+- **Suppression de données vues par le médecin (règle 7c, point 5)** : « Vider la Corbeille / les Indésirables » est
+  une suppression définitive voulue par la personne qui la déclenche, confirmée avec le nombre exact. Elle est décidée
+  par l'humain dans cette task (arbitrage du 2026-12-12).
+- **Consentement patient** : non applicable.
+- **Référentiels métier** : aucun.
+- **Hébergement HDS** : oui. Base de la boîte et journal d'audit dans l'environnement HDS existant ; aucune donnée de
+  santé nouvelle.
+- **AIPD / impact RGPD** : inchangée. Même traitement (état de travail des messages, purge de la Corbeille), étendu à
+  un dossier entier par geste.
