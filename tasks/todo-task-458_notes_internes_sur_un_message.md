@@ -1,7 +1,6 @@
 # todo-task-458.md — Notes internes sur un message
 
 **Repos**: api-mail, dtos-mss, client-angular, client-mobile
-**Couloir**: forge-1
 **Dependencies**: done-task-457 (personnes de la boîte, attribution)
 **Epic**: E024
 **Priorité**: EPIC E024, demandée par l'humain le 2026-11-11. Travail à plusieurs dans la boîte partagée. Aujourd'hui,
