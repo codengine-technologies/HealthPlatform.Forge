@@ -13259,3 +13259,7 @@
 {"ts":"2026-12-12T13:39:45+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-522","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":67446}
 {"ts":"2026-12-12T13:40:03+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-522","step":"sonar"}
 {"ts":"2026-12-12T13:40:03+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-522","step":"sonar","status":"skipped","note":"aucun fichier analysé par Sonar","iterations":null,"duration_ms":213}
+{"ts":"2026-12-12T13:40:12+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-522","step":"lint-angular"}
+{"ts":"2026-12-12T13:40:12+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-522","step":"lint-angular","status":"skipped","note":"client-angular non touché","iterations":null,"duration_ms":196}
+{"ts":"2026-12-12T13:40:20+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-522","step":"lint-mobile"}
+{"ts":"2026-12-12T13:40:20+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-522","step":"lint-mobile","status":"skipped","note":"client-mobile non touché","iterations":null,"duration_ms":200}
