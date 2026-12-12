@@ -50,6 +50,8 @@ TRUNC_NOTE = ("\n\n… *(tronqué : limite de 4 000 caractères d'Azure DevOps �
               "est dans le task file de la forge)*")
 HUMAN_MERGE = "awaiting-human-merge"
 US_COMPLETION = "awaiting-us-completion"
+# E2E au lot (décision humaine du 2026-12-12) : la PR attend le verdict des voies e2e jouées en fin de run /forge.
+E2E_LOT = "awaiting-e2e-lot"
 # Branche racine de client-angular : constante, jamais surchargée (ni option, ni variable d'environnement).
 INTEGRATION = "feature/nova-mss-weda-integration"
 FORBIDDEN = ("next", "master")
@@ -140,8 +142,11 @@ def truncate(text: str) -> str:
     return text[: DESC_MAX - len(TRUNC_NOTE)] + TRUNC_NOTE
 
 
-def labels_of(pr: dict) -> list[str]:
-    return [lab["name"] for lab in pr.get("labels") or [] if lab.get("active", True)]
+def labels_of(pr_id: int) -> list[str]:
+    """Les labels actifs d'une PR. Azure DevOps ne les rend pas dans le GET d'une PR : seul `/labels` fait foi
+    (task-519 : lus dans la PR, ils étaient toujours vides, et `complete` refusait toute PR)."""
+    res = call("GET", f"/pullRequests/{pr_id}/labels")
+    return [lab["name"] for lab in res.get("value") or [] if lab.get("active", True)]
 
 
 def find_active(source: str, target: str) -> dict | None:
@@ -166,7 +171,7 @@ def cmd_create(a) -> int:
     if pr:
         pr_id = pr["pullRequestId"]
         call("PATCH", f"/pullrequests/{pr_id}", {"title": a.title, "description": desc})
-        have = labels_of(pr)
+        have = labels_of(pr_id)
     else:
         body = {"sourceRefName": ref(a.source), "targetRefName": ref(target),
                 "title": a.title, "description": desc}
@@ -195,7 +200,7 @@ def get_pr(pr_id: int) -> dict:
 def cmd_show(a) -> int:
     pr = get_pr(a.id)
     print(f"status={pr.get('status')} mergeStatus={pr.get('mergeStatus')} "
-          f"labels={','.join(labels_of(pr)) or '-'} url={web_url(a.id)}")
+          f"labels={','.join(labels_of(a.id)) or '-'} url={web_url(a.id)}")
     return 0
 
 
@@ -211,7 +216,7 @@ def cmd_unlabel(a) -> int:
 
 def cmd_complete(a) -> int:
     pr = get_pr(a.id)
-    labels = labels_of(pr)
+    labels = labels_of(a.id)
     if pr.get("status") != "active":
         raise Fail(5, f"PR {a.id} pas active (status={pr.get('status')})")
     if short(pr.get("targetRefName", "")) != INTEGRATION:
@@ -221,6 +226,8 @@ def cmd_complete(a) -> int:
         raise Fail(5, f"PR {a.id} sans le label {HUMAN_MERGE} : pas prête pour le merge humain")
     if US_COMPLETION in labels:
         raise Fail(5, f"PR {a.id} porte {US_COMPLETION} : la US n'est pas complète (règle 11)")
+    if E2E_LOT in labels:
+        raise Fail(5, f"PR {a.id} porte {E2E_LOT} : les parcours e2e du lot ne sont pas encore verts")
     call("PATCH", f"/pullrequests/{a.id}", {
         "status": "completed",
         "lastMergeSourceCommit": pr["lastMergeSourceCommit"],

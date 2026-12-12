@@ -103,8 +103,9 @@ class PrTests(unittest.TestCase):
         self.assertEqual("Basic " + base64.b64encode(b":secret-pat").decode(), auth)
 
     def test_create_est_idempotent_sur_une_pr_active(self):
-        self.az.routes[("GET", REPO + "/pullrequests")] = (200, {"value": [
-            {"pullRequestId": 7, "labels": [{"name": "awaiting-human-merge", "active": True}]}]})
+        self.az.routes[("GET", REPO + "/pullrequests")] = (200, {"value": [{"pullRequestId": 7}]})
+        self.az.routes[("GET", REPO + "/pullRequests/7/labels")] = (200, {"count": 1, "value": [
+            {"name": "awaiting-human-merge", "active": True}]})
         self.az.routes[("PATCH", REPO + "/pullrequests/7")] = (200, {"pullRequestId": 7})
         code, out, _ = self.run_pr("create", "--source", "feat/task-1-x", "--title", "T2",
                                    "--body-file", str(self.body), "--label", "awaiting-human-merge")
@@ -124,10 +125,13 @@ class PrTests(unittest.TestCase):
         self.assertIn("task file", desc)
 
     # --- complete (HAG)
-    def _pr(self, labels, status="active", target="refs/heads/feature/nova-mss-weda-integration"):
-        return {"pullRequestId": 9, "status": status, "title": "T", "targetRefName": target,
-                "lastMergeSourceCommit": {"commitId": "abc"},
-                "labels": [{"name": n, "active": True} for n in labels]}
+    def _pr(self, labels, status="active", target="refs/heads/feature/nova-mss-weda-integration", pr_id=9):
+        # Comme Azure DevOps : le GET d'une PR ne porte pas ses labels, servis par /labels (task-519 : le faux
+        # les mettait dans la PR, et `complete` refusait en vrai toute PR, label posé ou non).
+        self.az.routes[("GET", REPO + f"/pullRequests/{pr_id}/labels")] = (
+            200, {"count": len(labels), "value": [{"name": n, "active": True} for n in labels]})
+        return {"pullRequestId": pr_id, "status": status, "title": "T", "targetRefName": target,
+                "lastMergeSourceCommit": {"commitId": "abc"}}
 
     # --- règle non négociable : jamais next ni master, cible unique = branche d'intégration
     def test_create_refuse_une_cible_next_ou_master_sans_appeler_l_api(self):
@@ -191,6 +195,15 @@ class PrTests(unittest.TestCase):
         self.assertEqual(5, code)
         self.assertEqual([], self.calls("PATCH", "/pullrequests/9"))
 
+    def test_complete_refuse_une_pr_dont_le_lot_e2e_n_est_pas_vert(self):
+        # E2E au lot (décision humaine du 2026-12-12) : tant que le lot n'est pas vert, la PR porte awaiting-e2e-lot,
+        # y compris pendant la bascule des labels (awaiting-human-merge posé avant que awaiting-e2e-lot soit retiré).
+        self.az.routes[("GET", REPO + "/pullrequests/9")] = (200, self._pr(["awaiting-human-merge", "awaiting-e2e-lot"]))
+        code, _, err = self.run_pr("complete", "9")
+        self.assertEqual(5, code)
+        self.assertIn("awaiting-e2e-lot", err)
+        self.assertEqual([], self.calls("PATCH", "/pullrequests/9"))
+
     def test_complete_squash_et_supprime_la_branche(self):
         self.az.routes[("GET", REPO + "/pullrequests/9")] = (200, self._pr(["awaiting-human-merge"]))
         self.az.routes[("PATCH", REPO + "/pullrequests/9")] = (200, {"status": "completed"})
@@ -214,7 +227,7 @@ class PrTests(unittest.TestCase):
     def test_pat_lu_dans_forge_vm_env(self):
         os.environ.pop("AZDO_PAT")
         Path(self.tmp.name, ".forge-vm.env").write_text("GH_TOKEN=x\nAZDO_PAT=depuis-fichier\n", encoding="utf-8")
-        self.az.routes[("GET", REPO + "/pullrequests/1")] = (200, self._pr([]))
+        self.az.routes[("GET", REPO + "/pullrequests/1")] = (200, self._pr([], pr_id=1))
         self.assertEqual(0, self.run_pr("show", "1")[0])
         self.assertEqual("Basic " + base64.b64encode(b":depuis-fichier").decode(), self.az.calls[0]["auth"])
 
