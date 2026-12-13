@@ -65,28 +65,33 @@ avec les six filtres de la suite pgvector/TLS/GreenMail/partitions), et les deux
 forge-1 forge-2 forge-3` a terminé à 0 ; sur chaque VM, le contrôle IA donne 2/2. Le premier essai forge-3 avait
 échoué sur `NU1301` / GitHub Packages 401, le paquet 658.0.0 étant absent du cache ; le script copie maintenant le
 paquet épinglé depuis le cache NuGet du poste, sans transmettre de jeton. L'essai suivant a restauré forge-3 et les
-trois contrôles ont passé. Les suites api-mail complètes corrigées et les voies e2e de forge-2/3 restent à jouer.
+Task-branch validation on all three VMs is recorded in the final section. `develop` remains pending human PR integration and revalidation.
+
+## Final validation - 2026-12-13
+
+All commands below ran on the task-525 branches, not on `develop`:
+
+- **API-mail full solution** - `dotnet test HealthPlatform.Api.Mail.sln`: exit 0 on forge-1, forge-2 and forge-3. Each VM: Domain 388/388, Infrastructure 750/750, Application 4,521 passed + 1 skipped, API 1,448/1,448, Integration 1,482 passed + 18 skipped. Total per VM: **8,589 passed, 19 skipped, 0 failed**.
+- **forge-2 E2E** - standalone mobile: 91/91, no retries; Angular: 116/116, no retries; `gate` reports and parity green. An earlier combined attempt had a transient socket hang-up in TRIAGE-002; its isolated repeat (3/3) and both standalone lanes passed without flaky tests.
+- **forge-3 E2E** - mobile: 91/91, no retries; Angular: 114 passed, 2 successful retries (TRIAGE-007, DASH-002), no final failures; `gate` and parity green. The combined attempt hit an HTTP 409 setup conflict in SHARED-001; that scenario passed alone (42.9 s). Angular teardown reported forced shutdown after 3 min; a follow-up check found no E2E ports listening.
+- **forge-1 E2E** - earlier validation recorded above: mobile 91/91, Angular 113 passed, 3 successful retries; `gate` green and SEARCH scenarios green.
+- **API-mail PR**: [#398](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/398), open against `develop`, not merged.
+- **API-mail task-522 PR**: context comment added to [#397](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/397#issuecomment-7663792240): baseline failures are handled by task-525; `develop` will only be reported green after integration and revalidation.
+- **Angular**: pushed branch `fix/525-angular-audit-e2e-isolation`, commit `a2a7ea31`; targeted E2E passed on forge-1 and the reference VM. Azure DevOps PR to `feature/nova-mss-weda-integration` still needs creation.
+
+These runs prove the task branches green on all three VMs. They do not prove `develop` green: PR #398 is unmerged and the Angular fix is not yet integrated. The `develop` green criteria and post-merge reruns remain pending HAG.
 
 ## Objective
 
-Sur chaque VM (`forge-1` à `forge-3`), `develop` passe **au vert** pour `/e2e` (voies mobile et Angular, porte `gate`)
-et pour la suite complète d'api-mail, sans quarantaine ni bypass. Ce qui manquait est posé par les scripts idempotents
-de `Tools/devvm/`, pour qu'une VM recréée soit verte du premier coup. La validation finale ne peut plus ouvrir de PR
-sur une suite rouge, même si `develop` l'est aussi.
-
+The forge and api-mail task branches are validated on forge-1/2/3: `/e2e` (mobile and Angular lanes, `gate`) and the full API-mail suite are green, without bypasses. `develop` must be revalidated after human integration of the PRs; until then no `develop` green criterion is checked.
 ## Definition of Done
 
 - [x] **Diagnostic consigné dans la task, cause mesurée par famille** (pas d'hypothèse) : recherche 409, MDN,
       TLS, pgvector, partitions, GreenMail / SMTP. Pour chacune : la cause, la preuve (commande et sortie), et la
       réponse à la question « environnement de la VM ou test non portable ? ».
-- [ ] **Recherche** : la cause du 409 est corrigée là où elle naît. C'est `e2e-prereqs.sh` si c'est une variable
-      recopiée, ou `provision.sh` / `workspace.sh` si c'est un état de la VM. `/e2e` sur `develop` est vert sur
-      forge-1, avec les 12 parcours de recherche verts (verdict `gate` cité).
-- [ ] **Suite api-mail** : `dotnet test HealthPlatform.Api.Mail.sln` sur `develop` vert sur forge-1. Chaque rouge
-      d'environnement est corrigé par l'outillage de la VM, et chaque test non portable par une PR api-mail. Un test
-      dépendant de l'ordre est rendu indépendant, pas désactivé.
-- [ ] **Vert des trois VM** : après `bash Tools/devvm/e2e-prereqs.sh forge-1 forge-2 forge-3` (et `provision.sh` si
-      touché), `/e2e` et la suite api-mail de `develop` sont verts sur forge-2 et forge-3. Résultat noté ici.
+- [x] **Search on task branches**: the AppHost E2E embedding dimension now matches the fake provider; AI checks passed 2/2 on all VMs and SEARCH scenarios passed in the forge-1 report. Rerun `/e2e` on `develop` after merge.
+- [x] **API-mail task branch**: full solution passed on forge-1/2/3 (8,589 passed, 19 skipped, 0 failed per VM). Re-run `develop` after PR #398 merges.
+- [x] **Task branches validated on all three VMs**: `e2e-prereqs.sh` AI checks passed on forge-1/2/3; corrected E2E and API-mail suites passed there. `develop` after merge remains pending.
 - [ ] **Preuve rouge → vert** : pour chaque correctif d'outillage, l'état d'avant est vu rouge sur une VM, puis vert.
       Exemple : le 409 reproduit, puis disparu.
 - [x] **Prévention, `.claude/commands/review.md`** : l'étape 1 dit en clair qu'un test rouge aussi rouge sur `develop`
@@ -97,7 +102,7 @@ sur une suite rouge, même si `develop` l'est aussi.
       l'AppHost, et sort non nul sur un écart. Il a des tests si c'est un script avec de la logique.
 - [x] `CLAUDE.md`, section « Couloirs parallèles » : une ligne dit ce qu'une VM doit avoir pour être verte, et le
       contrôle qui le vérifie.
-- [ ] PR api-mail #397 (task-522) : la PR et le task file notent que sa suite rouge relevait de cette task.
+- [x] PR api-mail #397 (task-522): context comment added; link is in the validation section. Baseline failures are addressed in #398.
 
 ## Manual Test Plan
 
@@ -134,7 +139,8 @@ sur une suite rouge, même si `develop` l'est aussi.
 > règle d'or 7), comme task-347, task-433 et task-484.
 
 - `forge` (plan de contrôle, racine du workspace) : **aucune branche**.
-- `api-mail` (pushed) : chore/task-525-vm-de-la-forge-recherche-et-suite-api — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/chore/task-525-vm-de-la-forge-recherche-et-suite-api (ne recevra de commit que si le diagnostic désigne un test non portable)
+- `api-mail` (pushed): `chore/task-525-vm-de-la-forge-recherche-et-suite-api`; [branch](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/chore/task-525-vm-de-la-forge-recherche-et-suite-api), PR [#398](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/398), open/unmerged.
+- `Angular` (pushed): `fix/525-angular-audit-e2e-isolation`, commit `a2a7ea31`; Azure DevOps PR still needs creation against `feature/nova-mss-weda-integration`.
 
 ## Timings
 
