@@ -13322,3 +13322,5 @@
 {"ts":"2026-12-13T18:25:54+01:00","run_id":"-","type":"step","task":"task-529","step":"develop","status":"ok","note":"Tests forge verts, relecture humaine avant envoi du solde","iterations":null,"duration_ms":175112}
 {"ts":"2026-12-13T18:27:46+01:00","run_id":"-","type":"step_start","task":"task-529","step":"merge"}
 {"ts":"2026-12-13T18:28:09+01:00","run_id":"-","type":"step","task":"task-529","step":"merge","status":"ok","note":"Validation humaine, forge déjà publiée sans PR, archivage","iterations":null,"duration_ms":22979}
+{"ts":"2026-12-13T18:28:57+01:00","run_id":"-","type":"step_start","task":"task-528","step":"start"}
+{"ts":"2026-12-13T18:29:27+01:00","run_id":"-","type":"step","task":"task-528","step":"start","status":"failed","note":"Dépendance task-527 : première nuit E2E verte non publiée","iterations":null,"duration_ms":30251}

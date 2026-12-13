@@ -5,8 +5,8 @@
 `.claude/commands/forge.md`, `Tools/e2e/lane_cache.py`, `Tools/e2e/lot.py` (retiré), `CLAUDE.md` ; api-mail : catalogue
 `Api/Mail/e2e/scenarios.yml` et porte `tests/mss.mail.e2e` ; client-mobile et client-angular : tag `@socle` sur les
 tests du socle)*
-**Dependencies**: task-527 (l'e2e de nuit tourne, avec au moins une nuit verte enregistrée, et `/merge` refuse sur une
-nuit rouge). Sans filet de nuit, réduire l'e2e de la boucle supprimerait toute non-régression complète.
+**Dependencies**: aucune — prérequis de première nuit verte de task-527 levé par décision humaine du 2026-12-13. La nuit complète et le refus de merge sur nuit rouge restent en vigueur.
+**Poste**: exception Orca Windows autorisée pour la 528 dans cette session, contrôles explicites et relecture humaine du plan de contrôle avant envoi.
 **Epic**: E018
 
 > Demande humaine du 2026-12-12 : « réserver un test e2e minimaliste pour la boucle agentique (connexion, réception,
@@ -149,3 +149,12 @@ jouent chaque nuit sur les branches de référence (task-527), et seule une nuit
   simple est d'y faire passer un filtre jusqu'à `playwright test`.
 - `/develop` peut toujours jouer à la main le scénario qu'il écrit (`--serve-only` puis `npx playwright test --grep
   "E2E-…"`) pour le mettre au point : c'est un outil de développement, pas une étape de la chaîne.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-528 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | failed | 30 s | — | — | — | Dépendance task-527 : première nuit E2E verte non publiée |
+| **Total cycle** | | **30 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
