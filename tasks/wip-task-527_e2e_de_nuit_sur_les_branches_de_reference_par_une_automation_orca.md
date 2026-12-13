@@ -4,6 +4,7 @@
 `Tools/devvm/` (serveur Orca et projet sur chaque VM, création des automations), `Tools/notify/` si un format de
 message s'ajoute, `agents/merge.md` et `.claude/commands/merge.md` (blocage sur nuit rouge), `agents/po.md`,
 `CLAUDE.md`)*
+**Couloir**: desktop-dev-x2c
 **Dependencies**: task-525 (les bancs e2e des VM verts sur `develop`. Sans elle, chaque nuit serait rouge pour une
 raison d'environnement)
 **Epic**: E018
@@ -188,3 +189,12 @@ en cause. C'est ce filet qui permet ensuite (task-528) de ne garder dans la bouc
   dossier de nuit à la même disposition. Un worktree partage les objets, mais pas la branche ni l'arbre.
 - Le verrou de nuit peut être un fichier `metrics/e2e-nuit/{date}.lock` poussé par `lane.sh sync` : le premier push
   gagne, et le second voit le fichier après la fusion.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-527 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | failed | 39 s | — | — | — | Poste Orca Windows, plan de contrôle forge, task-525 archivée |
+| **Total cycle** | | **39 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
