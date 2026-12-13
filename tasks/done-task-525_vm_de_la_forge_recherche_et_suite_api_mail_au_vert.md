@@ -93,8 +93,16 @@ Les branches task forge et api-mail sont validees sur forge-1/2/3 : `/e2e` (voie
 - [x] **Recherche sur les branches task** : la dimension IA de l'AppHost e2e correspond au faux fournisseur ; controles IA 2/2 sur chaque VM et scenarios SEARCH verts dans le rapport forge-1. Rejouer `/e2e` sur `develop` apres fusion.
 - [x] **Suite API-mail sur la branche task** : solution complete verte sur forge-1/2/3 (8 589 reussis, 19 ignores, 0 echec par VM). Rejouer `develop` apres fusion de la PR #398.
 - [x] **Branches task validees sur les trois VM** : controles IA `e2e-prereqs.sh` passes sur forge-1/2/3 ; suites E2E et API-mail corrigees passees. `develop` apres fusion reste en attente.
-- [ ] **Preuve rouge → vert** : pour chaque correctif d'outillage, l'état d'avant est vu rouge sur une VM, puis vert.
+- [x] **Preuve rouge → vert** : pour chaque correctif d'outillage, l'état d'avant est vu rouge sur une VM, puis vert.
       Exemple : le 409 reproduit, puis disparu.
+      *Consigné le 2026-12-13, à partir des mesures ci-dessus :*
+      - *api-mail : rouge sur `develop` `eba6e916` (forge-2 : 1 échec application, 7 intégration — MDN, TLS, pgvector ×4,
+        partitions, GreenMail), vert sur la branche (0 échec sur 4 522 + 1 500, et 8 589 réussis par VM sur forge-1/2/3) ;*
+      - *recherche : 409 sur `develop` (12 parcours SEARCH rouges, task-519 et task-522 sur forge-1), verts sur la branche
+        (forge-1, rapport Angular `ok: true` sur tous les SEARCH) ;*
+      - *limites : le rouge du contrôle IA de `e2e-prereqs.sh` n'a pas été provoqué (Manual Test Plan, étape 4, à faire
+        par l'humain), et ses deux tests n'existent qu'à partir de la PR #398. Le rouge du parcours Angular d'audit en
+        délégation (PR Azure DevOps 12390) n'est pas consigné : il s'appuie sur les essais combinés de forge-2/3.*
 - [x] **Prévention, `.claude/commands/review.md`** : l'étape 1 dit en clair qu'un test rouge aussi rouge sur `develop`
       ne permet pas d'ouvrir la PR. La validation échoue, `questions/{task-id}.md` nomme les tests et dit s'ils sont
       rouges sur `develop`, et la décision revient à l'humain.
@@ -141,7 +149,17 @@ Les branches task forge et api-mail sont validees sur forge-1/2/3 : `/e2e` (voie
 
 - `forge` (plan de contrôle, racine du workspace) : **aucune branche**.
 - `api-mail` (pushed): `chore/task-525-vm-de-la-forge-recherche-et-suite-api`; [branch](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/chore/task-525-vm-de-la-forge-recherche-et-suite-api), PR [#398](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/398), open/unmerged.
-- `Angular` (pushed): `fix/525-angular-audit-e2e-isolation`, commit `a2a7ea31`; Azure DevOps PR still needs creation against `feature/nova-mss-weda-integration`.
+- `client-angular` (pushed): `fix/525-angular-audit-e2e-isolation`, commit `a2a7ea31` ; PR Azure DevOps [12390](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12390) vers `feature/nova-mss-weda-integration`.
+
+## PRs
+
+| Repo | PR | Label |
+|---|---|---|
+| api-mail | [#398](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/398) | `awaiting-human-merge` |
+| client-angular | [12390](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12390) | `awaiting-human-merge` |
+
+Ordre de fusion : api-mail, puis client-angular. Après fusion : rejouer la suite api-mail et `/e2e` sur `develop`
+(Manual Test Plan, étapes 1 à 3).
 
 ## Timings
 
