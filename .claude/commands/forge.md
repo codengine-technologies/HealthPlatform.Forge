@@ -1,5 +1,9 @@
 # /forge — Autonomous forge loop
 
+> Pour chaque tâche, `$branch` désigne le nom exact de `## Branches` dans la fiche.
+> Accepter `{type}/hpf-{task-id}-*` et `{type}/{task-id}-*` (feat, fix, chore), sans renommage.
+> Conserver le tiret après le numéro. Si le nom manque, exiger une correspondance unique avant toute action.
+
 Read `agents/orchestrator.md` and execute the autonomous loop on the current
 backlog.
 
@@ -84,7 +88,7 @@ Une ligne par task, **sans aucun contenu de task file ni de question** :
 Tools/notify/notify.sh send "📦 Run /forge {run-id} terminé — {n_pr} PR prête(s), {n_q} question(s)
 task-443 ✅ PR prête
 task-444 🛑 question : questions/task-444.md
-Staging : forge/staging-task-{début}-{fin}-{date}-{couloir}"
+Staging : $staging"
 ```
 
 Le poste est tenu éveillé pendant tout le run **sans rien à faire de plus** : chaque
@@ -111,10 +115,11 @@ single **staging branch per pushable repo**, so the human can `git checkout`
 **one** branch and test the whole batch end-to-end instead of juggling N
 feature branches.
 
-- **Naming** : `forge/staging-task-{début}-{fin}-{date}-{couloir}` where `{début}` /
+- **Naming** : `staging=$(Tools/tasks/task-file.sh staging {début} {fin} {date} {couloir}) || exit $?`
+  from the workspace root, using numeric ids without `task-` and preserving leading zeros, where `{début}` /
   `{fin}` are the lowest / highest task-id in the run's `todo-*` backlog
   (collapse to the same id when a single task, e.g.
-  `forge/staging-task-159-159-20260716-forge-1`), `{date}` is `YYYYMMDD` and
+  `forge/hpf-staging-task-159-159-20260716-forge-1`), `{date}` is `YYYYMMDD` and
   `{couloir}` is `Tools/lanes/lane.sh id` (parallel lanes see the same backlog,
   so without it they would compute the same name). The same branch name is
   used across every repo of the lane.
@@ -128,7 +133,7 @@ feature branches.
   `origin/feature/nova-mss-weda-integration`, never `next` nor `master`, and has no PR. **Never** `devops`,
   `psc-proxy-*` (excluded).
 - **Aggregation is the last per-task link, after `/review`** : it merges
-  (`git merge --no-ff feat/{task}-{slug}`) the feature branch **already
+  (`git merge --no-ff $branch`) the feature branch **already
   cleaned by the full quality chain** — `/develop`'s `/simplify` pass,
   `/sonar`, `/lint-angular`, `/lint-mobile` all committed their fixes onto `feat/*`
   *before* `/review`. Staging inherits every quality fix mechanically ;
@@ -175,7 +180,7 @@ human hasn't cleaned up).
 ========================
 
 Backlog : N tasks in todo-*
-Staging : forge/staging-task-018-019-20260716 (fresh from develop, per repo)
+Staging : forge/hpf-staging-task-018-019-20260716-forge-1 (fresh from develop, per repo)
 
 Task task-018 — feat(mail) ...
   /start        : ✓ branches created on api-mail, client-blazor, dtos-mss
@@ -186,7 +191,7 @@ Task task-018 — feat(mail) ...
   /lint-mobile  : ⤍ skipped — no mobile change
   /e2e          : ✓ voie mobile 22/22, voie angular listée, parité verte (cf. 
   /review       : ✓ APPROVED, 3 PRs opened (#42, #43, #44, label awaiting-human-merge)
-  staging       : ✓ feat/task-018-... merged into forge/staging-... (api-mail, client-blazor, dtos-mss)
+  staging       : ✓ feat/hpf-task-018-... merged into forge/hpf-staging-... (api-mail, client-blazor, dtos-mss)
   /tech-w.      : ✓ Docs/epics/E009-... updated
   coût          : 34 min (11 builds, 9 suites, 3 scans) — cf. ## Timings du task file
 
@@ -198,7 +203,7 @@ Task task-019 — fix(audit) ...
 ...
 
 Staging branch (checkout + test the whole batch) :
-- forge/staging-task-018-019-20260716 — api-mail, client-blazor, dtos-mss
+- forge/hpf-staging-task-018-019-20260716-forge-1 — api-mail, client-blazor, dtos-mss
   (tasks aggregated : task-018)
 
 Coût du run (Tools/timing/report.sh --by-kind) :

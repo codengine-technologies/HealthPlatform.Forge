@@ -1,5 +1,10 @@
 # /merge — Merge the PRs of a done task and sync `develop`
 
+> `$staging` désigne la staging existante (`forge/hpf-staging-task-…` ou `forge/staging-task-…`), suffixe de couloir conservé.
+> Pour chaque tâche, `$branch` désigne le nom exact de `## Branches` dans la fiche.
+> Accepter `{type}/hpf-{task-id}-*` et `{type}/{task-id}-*` (feat, fix, chore), sans renommage.
+> Conserver le tiret après le numéro. Si le nom manque, exiger une correspondance unique avant toute action.
+
 Usage : `/merge {task-id} --i-tested` (e.g. `/merge task-017 --i-tested`)
 
 Purpose : once the human has manually validated the US end-to-end (HAG,
@@ -53,7 +58,7 @@ Steps (high-level — see the agent file for the full spec) :
    (creates the `tasks/archived/` subdir if missing) and append a
    `## Merged` section with the squash commit SHAs.
 7. **Staging cleanup** : delete the run's staging branch
-   `forge/staging-task-{début}-{fin}-{date}` (remote **and** local) **only if
+   `$staging` (remote **and** local) **only if
    the whole run is merged** — no active task file with a numeric id in
    `[début, fin]`. Otherwise keep it. Best-effort, never aborts the merge.
 8. Report.

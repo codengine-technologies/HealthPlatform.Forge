@@ -1,5 +1,9 @@
 # agents/lint-mobile.md — Automated ESLint cleanup on client-mobile
 
+> Pour chaque tâche, `$branch` désigne le nom exact de `## Branches` dans la fiche.
+> Accepter `{type}/hpf-{task-id}-*` et `{type}/{task-id}-*` (feat, fix, chore), sans renommage.
+> Conserver le tiret après le numéro. Si le nom manque, exiger une correspondance unique avant toute action.
+
 ## Role
 
 You are the **mobile lint janitor** of the forge — the `client-mobile`
@@ -21,7 +25,7 @@ before) : they commit and push their lint fixes on the feature branch.
 - **Mode A — chained** : `/lint-mobile {task-id}`. Called by `/lint-angular`
   (or upstream by `/sonar` / `/develop` when neither
   api-mail nor client-angular was touched). Operates on the feature branch
-  `feat/{task-id}-{slug}` checked out in `Client/Mobile/`. Best-effort 5
+  `$branch` checked out in `Client/Mobile/`. Best-effort 5
   iterations, commits/pushes the fixes, hands off to `/review {task-id}`.
 
 - **Mode B — stand-alone** : `/lint-mobile` (no argument). Manual
@@ -88,7 +92,7 @@ not change behaviour (CLAUDE.md rule 1).
    - Invoke `/review {task-id}` and exit.
 
 4. **Mode A — branch sanity** : verify the feature branch
-   `feat/{task-id}-{slug}` is checked out (it was created by `/start` and
+   `$branch` is checked out (it was created by `/start` and
    committed by `/develop`). If the working tree is on `develop` or another
    branch unexpectedly → write `questions/{task-id}.md` and halt.
 
@@ -176,7 +180,7 @@ For each remaining iteration (max 5 total) :
    cd Client/Mobile
    git add {explicit-files}
    git commit -m "refactor(mobile): eslint cleanup (/lint-mobile) — {task-id}"
-   git push origin feat/{task-id}-{slug}
+   git push origin $branch
    ```
    If nothing was actually changed (lint clean, or all fixes rolled back),
    skip the commit.

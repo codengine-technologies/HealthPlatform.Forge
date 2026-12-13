@@ -1,5 +1,9 @@
 # /lint-angular — Automated ESLint cleanup on client-angular
 
+> Pour chaque tâche, `$branch` désigne le nom exact de `## Branches` dans la fiche.
+> Accepter `{type}/hpf-{task-id}-*` et `{type}/{task-id}-*` (feat, fix, chore), sans renommage.
+> Conserver le tiret après le numéro. Si le nom manque, exiger une correspondance unique avant toute action.
+
 Usage :
 - `/lint-angular {task-id}` — **Mode A (chained)**. Called by `/sonar` (or by
   `/develop` when `api-mail` wasn't touched) inside the autonomous cycle.
@@ -66,7 +70,7 @@ npx nx affected -t test  --base=$BASE_BRANCH --head=HEAD --parallel=3 \
 > suppression, ni comme base de lint. La seule branche racine est `feature/nova-mss-weda-integration`.
 
 Like `/lint-mobile`, `/lint-angular` is in **full git automation** : it
-modifies files on the task branch `feat/{task-id}-{slug}`, runs the
+modifies files on the task branch `$branch`, runs the
 pipeline-aligned commands above to validate, then commits and pushes its
 fixes there (remote TFS, authenticated by `AZDO_PAT`). It never merges and
 never opens the PR (that's `/review`'s job).
@@ -149,7 +153,7 @@ ou qui a laissé l'arbre modifié après sa dernière suite, ne marque pas.
 - **Full git automation** (since 2026-12-10) : explicit staging only
   (never `git add -A`), one commit
   `refactor(angular): eslint cleanup (/lint-angular) — {task-id}`, pushed to
-  `feat/{task-id}-{slug}`. No commit when nothing changed. Never merges,
+  `$branch`. No commit when nothing changed. Never merges,
   never opens the PR.
 - Test-first on behavioural fixes (CLAUDE.md rule 1) — adjacent
   `.spec.ts` (Vitest).

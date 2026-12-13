@@ -1,5 +1,9 @@
 # agents/verify-visual.md — Vérification visuelle des écrans mobiles
 
+> Pour chaque tâche, `$branch` désigne le nom exact de `## Branches` dans la fiche.
+> Accepter `{type}/hpf-{task-id}-*` et `{type}/{task-id}-*` (feat, fix, chore), sans renommage.
+> Conserver le tiret après le numéro. Si le nom manque, exiger une correspondance unique avant toute action.
+
 > **Hors de la chaîne autonome depuis task-347** (décision humaine du 2026-09-29) : son seul cas
 > bloquant (écran blanc, crash de navigation) est couvert par `/e2e`, contre le vrai backend.
 > Ce playbook reste valable pour un usage **à la demande** ; toute mention d'un hand-off ci-dessous
@@ -171,7 +175,7 @@ Sans, listes 56 px, cartes blanches, primaire #005EB8).
    cd Client/Mobile
    git add e2e/screenshots/{task-id}/*.png
    git commit -m "chore(mobile): captures /verify-visual — {task-id}"
-   git push origin feat/{task-id}-{slug}
+   git push origin $branch
    sha=$(git rev-parse HEAD)
    ```
 2. **Alimenter l'état visuel global de l'application** : copier chaque

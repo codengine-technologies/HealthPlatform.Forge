@@ -295,7 +295,9 @@ branche staging par repo pushable**, pour que l'humain puisse `git checkout`
 **une** branche et tester le lot complet de bout en bout au lieu de jongler
 entre N branches `feat/*`.
 
-- **Nom** : `forge/staging-task-{début}-{fin}-{date}-{couloir}` (`{début}`/`{fin}` =
+- **Nom** calculé par `Tools/tasks/task-file.sh staging {début} {fin} {date} {couloir}`.
+  Conserver les anciennes branches `forge/staging-task-…` jusqu’à leur nettoyage habituel.
+  Format `forge/hpf-staging-task-{début}-{fin}-{date}-{couloir}` (`{début}`/`{fin}` =
   plus petit / plus grand task-id du backlog du run, même id deux fois si une
   seule task ; `{date}` = `YYYYMMDD` ; `{couloir}` = `Tools/lanes/lane.sh id`, sans quoi des
   couloirs parallèles calculeraient le même nom). Même nom sur tous les repos du couloir.
@@ -307,7 +309,7 @@ entre N branches `feat/*`.
   jouer le code Angular du lot). Sa staging est tirée d'`origin/feature/nova-mss-weda-integration`, jamais de `next`
   ni de `master`, et n'a pas de PR. **Jamais** `devops`, `psc-proxy-*`.
 - **Dernier maillon par task, après `/review`** : `git merge --no-ff
-  feat/{task}` d'une branche **déjà nettoyée par toute la chaîne qualité**
+  $branch` d'une branche **déjà nettoyée par toute la chaîne qualité**
   (la passe `/simplify` de `/develop`, puis `/sonar`, `/lint-angular`,
   `/lint-mobile` ont committé leurs fixes sur `feat/*` **avant** `/review`). Staging hérite mécaniquement
   de tous les fixes qualité ; aucune re-qualification sur staging.
@@ -595,7 +597,14 @@ a `**Repos**:` field (plural). A full-stack feature touches at minimum :
 and, when the mobile messaging client is impacted, `client-mobile`
 (Ionic/Angular mobile frontend), plus possibly `dtos-mss` or others.
 
-**`/start` creates the SAME branch name `feat/{task-id}-{slug}` on each listed
+`/start` reste dans la session courante. Seul `/pilote` lance les tâches sur les VM.
+`Tools/tasks/task-file.sh branch {task-id} [type]` compose le nom (feat par défaut, fix ou chore).
+Le slug garde 40 caractères au plus. Les branches paresseuses reprennent le nom exact de la task.
+Pour une branche existante, lire `## Branches` et conserver le nom sans renommage.
+Accepter `{type}/{task-id}-*` et `{type}/hpf-{task-id}-*` avec le tiret après le numéro.
+En cas de plusieurs correspondances sans nom consigné, arrêter avant toute opération.
+
+**`/start` creates the SAME branch name `{type}/hpf-{task-id}-{slug}` on each listed
 repo** — one logical branch, multiple physical checkouts. The human implements
 the US end-to-end on these branches in WindSurf (backend + blazor + angular in
 lockstep). `/review` validates every repo and opens one PR per pushable repo,
@@ -788,7 +797,7 @@ constante `AZDO_TARGET` de `Tools/azdo/pr.sh`, qui n'est **pas** surchargeable p
 
 Concrètement :
 - **`/start`** : le pré-flight **contrôle** que `client-angular` est sur
-  `feature/nova-mss-weda-integration` (`Tools/azdo/pr.sh preflight`, règle 2 ci-dessus). La task crée `feat/{task-id}-{slug}` depuis
+  `feature/nova-mss-weda-integration` (`Tools/azdo/pr.sh preflight`, règle 2 ci-dessus). La task crée `{type}/hpf-{task-id}-{slug}` depuis
   `origin/feature/nova-mss-weda-integration` et la pousse. L'authentification passe par le PAT
   `AZDO_PAT`, déjà configuré. La garde `--show-prefix` s'applique : le dépôt est `Client/Angular`, le
   workspace Nx est `Client/Angular/front`.
@@ -798,7 +807,7 @@ Concrètement :
   est `origin/feature/nova-mss-weda-integration`.
 - **`/review`** : build + test, synchronisation par `git merge origin/feature/nova-mss-weda-integration`
   (règle 4), puis ouverture de la PR par
-  `Tools/azdo/pr.sh create --source feat/{task-id}-{slug} --title "{titre}" --body-file {fichier}
+  `Tools/azdo/pr.sh create --source "$branch" --title "{titre}" --body-file {fichier}
   --label awaiting-human-merge` (cible verrouillée sur la branche d'intégration). L'appel est idempotent :
   relancé, il met à jour la PR active. Le corps est celui des autres dépôts, tronqué par `pr.sh` à la
   limite de 4 000 caractères d'Azure DevOps, avec un renvoi au task file. Le label
@@ -823,7 +832,7 @@ repo** : the forge writes code **and owns git** (branch, commit, push, PR,
 merge) exactly like `api-mail` / `client-blazor`.
 
 Concretely :
-- **`/start`** : creates the branch `feat/{task-id}-{slug}` from `origin/develop`
+- **`/start`** : creates the branch `{type}/hpf-{task-id}-{slug}` from `origin/develop`
   and pushes it (pushable repo). Pre-flight **checks** that `client-mobile` is
   on `develop`.
 - **`/develop`** : writes code on the feature branch, runs `npm ci && npm run
@@ -901,7 +910,7 @@ implementation as a manual task.
 `dtos-mss` is the shared DTO package consumed by `api-mail` and `client-blazor`.
 
 **`/start` ne crée AUCUNE branche sur `dtos-mss`.** C'est `/develop` qui la crée
-— depuis `origin/develop`, au nom `feat/{task-id}-{slug}` — **au moment où il
+— depuis `origin/develop`, au nom `{type}/hpf-{task-id}-{slug}` — **au moment où il
 touche réellement un contrat** (§ Step 2). Une task qui ne change aucun DTO ne
 produit donc aucune branche sur ce repo.
 
@@ -1051,7 +1060,7 @@ dotnet test  HealthPlatform.Api.Mail.sln    # MUST pass
 - **1 task = 1 branch = 1 PR per repo** towards `develop` — in the **repo declared by the
   task's `**Repos**:` field**. `/start` creates the same branch on every listed repo, `/review` opens one PR per pushable repo.
 - A task that legitimately needs to touch N repos lists each repo — `/start` creates
-  the SAME branch name `feat/{task-id}-{slug}` in each, and `/review` opens N PRs
+  the SAME branch name `{type}/hpf-{task-id}-{slug}` in each, and `/review` opens N PRs
   (one per repo) and links them in the task file.
 - Max ~30 modified files per PR
 - After each merge (by the human) → verify that repo's `develop` CI GREEN within 2 minutes
@@ -1335,7 +1344,7 @@ Never modify without human arbitration:
 | Command | Effect |
 |---|---|
 | `/po` | Write a new US : `todo-*.md` task file only (no .feature). With `--from <doc.md>` : batch-extract US from a markdown document (one-by-one human validation) |
-| `/start {task-id}` | Create the working branches in the target repo(s) and **chain into `/develop`** by default. The full cycle then runs autonomously : `/develop` (code + passe qualité `/simplify`) → `/sonar` → `/lint-angular` → `/lint-mobile` → `/e2e` → `/review` → `/tech-writer`. |
+| `/start {task-id}` | Create `{type}/hpf-{task-id}-{slug}` in the target repos (keep existing branches without `hpf-`) and **chain into `/develop`** by default. The full cycle then runs autonomously : `/develop` (code + passe qualité `/simplify`) → `/sonar` → `/lint-angular` → `/lint-mobile` → `/e2e` → `/review` → `/tech-writer`. |
 | `/start {task-id} --no-e2e` | Same as `/start {task-id}`, but **`/e2e` is bypassed** on the human's request : the task file gets the field `**E2E**: bypass — décision humaine du {date}`, `/e2e` plays no lane (measured skip), `/review` accepts it and flags it at the top of every PR. Combinable with `--no-code` and `--no-sonar`. |
 | `/start {task-id} --no-sonar` | Same as `/start {task-id}`, but **`/sonar` is bypassed** on the human's request : the task file gets the field `**Sonar**: bypass — décision humaine du {date}`, `/sonar` analyses nothing (measured skip) and hands over to `/lint-angular` ; the api-mail PR and the final report state that the debt is not measured. Combinable with `--no-code` and `--no-e2e`. |
 | `/start {task-id} --no-code` | Create the working branches and **stop**. Task stays in `wip-*` ; the human implements in WindSurf and runs `/review {task-id}` manually when ready. Escape hatch when `/develop` is unsuitable. |
@@ -1352,7 +1361,7 @@ Never modify without human arbitration:
 | `/review {task-id}` | **Validation finale** : build + tests (sautés par repo si `Tools/green/green.py check` confirme le vert de ce code exact), DOD, verrous 1b / e2e, revue du seul diff postérieur à l'approbation de `--code` (fixes Sonar / lint), commit/push/sync develop (`feature/nova-mss-weda-integration` for `client-angular`), open the PR (label `awaiting-human-merge` ; `gh` on GitHub, `Tools/azdo/pr.sh create` on TFS for `client-angular`, target locked on `feature/nova-mss-weda-integration`), rename `done-*`, chain into `/tech-writer`. Autonomous — no human prompt. |
 | `/merge {task-id} --i-tested` | **[Human only]** After the human has tested the US end-to-end on the open PRs, squash-merge each pushable PR (`client-angular` : `Tools/azdo/pr.sh complete {id}`), sync `develop` (`feature/nova-mss-weda-integration` for `client-angular`), delete the branches, move the task into `tasks/archived/archived-{task-id}[_{titre}].md`. Refuses without `--i-tested`, on `awaiting-us-completion` or `awaiting-e2e-lot` label (E2E au lot pas encore vert), on red CI, or while the last complete **e2e night** is red (`Tools/e2e/nightly.py merge-check`, task-527 — except the PR whose task file carries `**Corrige la nuit**: {date}`). Never invoked by `/forge` — HAG (rule 10) stays. See `agents/merge.md`. |
 | `/tech-writer E{NNN}` | Refresh `Docs/epics/E{NNN}-{slug}.md` from all tasks that declare `**Epic**: E{NNN}` — y compris la galerie **« État visuel de l'application »** (copies d'écran de `Docs/epics/img/screens/{app}/` appartenant à l'EPIC, embeds relatifs, libellés produit). Called automatically at the tail of `/review` ; can be run manually for retro-generation or `--refresh`. See `agents/technical-writer.md`. |
-| `/forge` | Loop autonome : pour chaque `tasks/todo-task-*.md`, déclenche `/start` → `/develop` (code + passe qualité `/simplify`) → `/sonar` → `/lint-angular` → `/lint-mobile` → `/e2e` → `/review` → `/tech-writer`. Séquentiel dans un couloir ; plusieurs couloirs (une machine chacun) tournent en parallèle, arbitrés par `Tools/lanes/lane.sh claim` — voir « Couloirs parallèles ». Stop sur la première task qui échoue (écrit `questions/`, passe à la suivante). Agrège chaque task validée sur une **branche staging par run** `forge/staging-task-{début}-{fin}-{date}-{couloir}` (fraîche depuis `develop`, par repo pushable, best-effort) pour test du lot complet — voir « Branche staging par run `/forge` ». **E2E au lot** (2026-12-12) : le `/e2e` de chaque task est différé, les voies se jouent une fois en fin de run sur la staging (`/e2e --lot`), puis les PR passent de `awaiting-e2e-lot` à `awaiting-human-merge`. **Ne déclenche jamais `/merge`**, n'ouvre **aucune** PR staging → develop — HAG, règle 10. |
+| `/forge` | Loop autonome : pour chaque `tasks/todo-task-*.md`, déclenche `/start` → `/develop` (code + passe qualité `/simplify`) → `/sonar` → `/lint-angular` → `/lint-mobile` → `/e2e` → `/review` → `/tech-writer`. Séquentiel dans un couloir ; plusieurs couloirs (une machine chacun) tournent en parallèle, arbitrés par `Tools/lanes/lane.sh claim` — voir « Couloirs parallèles ». Stop sur la première task qui échoue (écrit `questions/`, passe à la suivante). Agrège chaque task validée sur une **branche staging par run** `forge/hpf-staging-task-{début}-{fin}-{date}-{couloir}` (fraîche depuis `develop`, par repo pushable, best-effort) pour test du lot complet — voir « Branche staging par run `/forge` ». **E2E au lot** (2026-12-12) : le `/e2e` de chaque task est différé, les voies se jouent une fois en fin de run sur la staging (`/e2e --lot`), puis les PR passent de `awaiting-e2e-lot` à `awaiting-human-merge`. **Ne déclenche jamais `/merge`**, n'ouvre **aucune** PR staging → develop — HAG, règle 10. |
 | `/status` | Quick status in < 10 lines |
 | `/pilote {task …} [--on forge-N …] \| --test \| --etat` | **[Poste, session Orca]** Répartit les tasks listées par l'humain sur les VM libres : un worker Orca par VM joue `/start {task-id}` (cycle complet), les tasks en surnombre attendent en file et partent quand une VM se libère ; tasks sérialisées sur un porteur de contrat ou le plan de contrôle ; rapport d'ensemble, notification. **Ne lance jamais `/forge`**, jamais de merge, rien ne se code sur le poste depuis Orca. `--test` : `/status` en lecture seule sur chaque VM. See `.claude/commands/pilote.md`. |
 | `Tools/timing/report.sh` | **[Outil, pas une commande de chaîne]** Lecture du journal de mesure `metrics/timings.jsonl` : `--task {id}` (coût d'un cycle), `--task {id} --sync` (régénère la section `## Timings` du task file), `--last N` (derniers cycles), `--by-kind` (combien de builds / suites / scans par task, et ce qu'ils coûtent — le tableau qui valide une optimisation). Voir `Tools/timing/README.md`. |

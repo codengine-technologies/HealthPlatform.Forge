@@ -110,6 +110,14 @@ class LotTests(unittest.TestCase):
                     self.assertEqual(self.heads[(path, source)], self.head(path))
         self.assertEqual('origin/develop', lot.checkout_task('task-52')['Api/Mail'])
 
+    def test_ambiguous_or_invalid_task_refuses_before_checkout(self) -> None:
+        path = 'Client/Angular'
+        sh(self.root / path, 'git', 'push', '-q', 'origin', 'HEAD:refs/heads/fix/hpf-task-11-x')
+        for task in ('task-11', 'task-*'):
+            with self.subTest(task=task), self.assertRaises(lot.LotError):
+                lot.checkout_task(task)
+        self.assertFalse(lot.STATE.exists())
+
     def test_the_id_of_a_task_never_catches_a_longer_one(self) -> None:
         placed = lot.checkout_task('task-1')
 

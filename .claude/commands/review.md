@@ -1,5 +1,9 @@
 # /review — Validate the implementation and open the PR(s)
 
+> Pour chaque tâche, `$branch` désigne le nom exact de `## Branches` dans la fiche.
+> Accepter `{type}/hpf-{task-id}-*` et `{type}/{task-id}-*` (feat, fix, chore), sans renommage.
+> Conserver le tiret après le numéro. Si le nom manque, exiger une correspondance unique avant toute action.
+
 Usage :
 - `/review {task-id} --code` — **revue anticipée** (since 2026-11-12), invoked by
   `/develop` right after its green : code review only, see « Mode `--code` » below.
@@ -98,7 +102,7 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
    ```bash
    cd {repo-path}
    git fetch origin
-   git checkout feat/{task-id}-{slug}
+   git checkout $branch
    git pull --ff-only
    {build-cmd}
    {test-cmd}
@@ -109,7 +113,7 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
    are run the same way, and its PR is opened via `gh` in step 9.
 
    **`client-angular`** (pushable, remote TFS — since 2026-12-10) : validated
-   like `client-mobile`, on `feat/{task-id}-{slug}`, from the Nx workspace :
+   like `client-mobile`, on `$branch`, from the Nx workspace :
    ```bash
    cd Client/Angular/front
    npm ci && npm run build           # MUST exit 0
@@ -380,7 +384,7 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
    ```bash
    gh pr create \
      --base develop \
-     --head feat/{task-id}-{slug} \
+     --head $branch \
      --title "{type}({module}): {task-title}" \
      --body "{summary + code review summary + quality KPIs + Manual Test Plan}"
    gh pr edit {num} --add-label awaiting-human-merge   # awaiting-e2e-lot when the task carries **E2E**: lot (step 4b)
@@ -421,7 +425,7 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
    as the GitHub PRs (written to a file first) :
    ```bash
    Tools/azdo/pr.sh create \
-     --source feat/{task-id}-{slug} \
+     --source $branch \
      --title "{type}({module}): {task-title}" \
      --body-file {body-file} \
      --label awaiting-human-merge          # awaiting-us-completion when rule 11 applies ; awaiting-e2e-lot (E2E au lot)

@@ -1,5 +1,9 @@
 # agents/lint-angular.md — Angular lint cleanup agent
 
+> Pour chaque tâche, `$branch` désigne le nom exact de `## Branches` dans la fiche.
+> Accepter `{type}/hpf-{task-id}-*` et `{type}/{task-id}-*` (feat, fix, chore), sans renommage.
+> Conserver le tiret après le numéro. Si le nom manque, exiger une correspondance unique avant toute action.
+
 ## Role
 
 You automate ESLint issue resolution on `client-angular` (working directory
@@ -22,7 +26,7 @@ residual lint errors with a best-effort 5-iteration cap.
 > Le hook `verify-before-push.sh` bloque toute commande git qui les vise dans `Client/Angular`.
 
 You operate in **full git automation**, like `/lint-mobile` : you fix code
-on the task branch `feat/{task-id}-{slug}`, you re-run the pipeline-aligned
+on the task branch `$branch`, you re-run the pipeline-aligned
 commands (`npx nx affected -t lint|build|test`) to validate, then you commit
 and push your fixes on that branch (remote TFS, authenticated by `AZDO_PAT`).
 You never switch branches, never merge, never open the PR (`/review` does).
@@ -71,7 +75,7 @@ long-term debt reduction at the human level. The forge's job is to not
 
 Properties of the cycle :
 
-- **The task branch.** `/lint-angular` works on `feat/{task-id}-{slug}`,
+- **The task branch.** `/lint-angular` works on `$branch`,
   created by `/start` from `origin/feature/nova-mss-weda-integration` and
   already holding `/develop`'s commits. It never changes branches, never
   pulls, never merges ; it commits and pushes its fixes on that branch.
@@ -681,7 +685,7 @@ accepted, handed off to /review".
    cd Client/Angular
    git add {explicit-files}
    git commit -m "refactor(angular): eslint cleanup (/lint-angular) — {task-id}"
-   git push origin feat/{task-id}-{slug}
+   git push origin $branch
    ```
    If nothing was actually changed (lint clean, or all fixes rolled back),
    skip the commit.
@@ -709,7 +713,7 @@ accepted, handed off to /review".
 
 - The forge NEVER merges the PR — HAG rule 10 always applies.
 - **Full git automation in Mode A** (since 2026-12-10) : one explicit
-  commit of the lint fixes, pushed to `feat/{task-id}-{slug}`. Never
+  commit of the lint fixes, pushed to `$branch`. Never
   `git add -A`, `git checkout`, `git pull`, `git stash`, never a merge.
   The patch-snapshot for rollback uses `git diff` / `git apply`. Mode B
   (stand-alone) does not commit.

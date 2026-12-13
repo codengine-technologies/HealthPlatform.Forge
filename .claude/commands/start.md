@@ -24,6 +24,9 @@ philosophy was inverted on 2026-04-27 — see CLAUDE.md "Forge philosophy".
 
 ## Steps
 
+`/start` s’exécute dans la session courante. Seul `/pilote` répartit les tâches sur les VM.
+Si le poste interdit une étape, signaler le blocage sans changer de couloir.
+
 0. **Pre-flight : forge-automated repos on `develop`**
 
    Iterate **only over the forge-automated repos** in CLAUDE.md and verify
@@ -112,9 +115,12 @@ philosophy was inverted on 2026-04-27 — see CLAUDE.md "Forge philosophy".
    - `**Single frontend**:` (optional, default `false`) → if `true`, skip the
      paired-frontend safety net below
    - `**Dependencies**:` → if any dep is not in `done-*`, abort and name it
-   - The branch slug : `Tools/tasks/task-file.sh branch-slug {task-id}` — the file's title,
-     with hyphens, cut at 40 characters. Exit 1 means an older file without a title : derive
-     the slug from the task's H1 instead (lowercase, hyphenated, max 40 chars).
+   - Choisir le type (`feat` par défaut, `fix` ou `chore`). En cas de doute, demander à l’humain.
+     Depuis la racine, calculer une seule fois le nom complet avant tout changement de dossier.
+     `branch=$(Tools/tasks/task-file.sh branch {task-id} {type}) || exit $?`
+     Le titre du fichier, ou le H1 des anciens fichiers, fournit le slug de 40 caractères au plus.
+     Conserver ce nom dans `## Branches` pour tous les dépôts, y compris les branches paresseuses.
+
 
 3. **Resolve the target repos** :
    - Start with the list from `**Repos**:`
@@ -146,7 +152,7 @@ philosophy was inverted on 2026-04-27 — see CLAUDE.md "Forge philosophy".
    ```
 
    La réservation se fait **avant** toute branche : deux couloirs ne doivent jamais créer ni
-   pousser la même `feat/{task-id}-…`. `claim` fusionne `origin/develop` dans le plan de
+   pousser la même `$branch`. `claim` fusionne `origin/develop` dans le plan de
    contrôle, passe la task en `wip-*`, écrit `**Couloir**: {couloir}` sous `**Repos**:`,
    commite et pousse. Le push sur `origin/develop` fait foi : si un autre couloir a poussé
    entre-temps, la réservation est défaite et retentée.
@@ -169,8 +175,8 @@ philosophy was inverted on 2026-04-27 — see CLAUDE.md "Forge philosophy".
    # à pwd : sous Git Bash, l'un rend « D:/… », l'autre « /d/… » (constaté task-367).
    [ -z "$(git rev-parse --show-prefix)" ] || abort "{repo-path} n'est pas un dépôt git"
    git fetch origin develop
-   git checkout -b feat/{task-id}-{slug} origin/develop
-   git push -u origin feat/{task-id}-{slug}
+   git checkout -b $branch origin/develop
+   git push -u origin $branch
    ```
 
    **`client-angular`** (remote TFS, depuis le 2026-12-10) : même commande, depuis sa branche
@@ -181,16 +187,13 @@ philosophy was inverted on 2026-04-27 — see CLAUDE.md "Forge philosophy".
    cd Client/Angular
    [ -z "$(git rev-parse --show-prefix)" ] || abort "Client/Angular n'est pas un dépôt git"
    git fetch origin feature/nova-mss-weda-integration
-   git checkout -b feat/{task-id}-{slug} origin/feature/nova-mss-weda-integration
-   git push -u origin feat/{task-id}-{slug}
+   git checkout -b $branch origin/feature/nova-mss-weda-integration
+   git push -u origin $branch
    ```
 
    **Excluded repos** (`devops`, `psc-proxy-*`) :
    - Skip entirely. Add the note "managed manually by the human" to the
      `## Branches` section.
-
-   Branch prefix : `feat/`, `fix/`, `wire/`, `chore/` — pick from the task type.
-   Confirm with the human if ambiguous.
 
 6. **Rename the task** : déjà fait par la réservation (step 4b), qui a déplacé la task en
    `tasks/wip-{task-id}[_{titre}].md`, titre conservé. Ne **pas** rappeler
@@ -201,9 +204,9 @@ philosophy was inverted on 2026-04-27 — see CLAUDE.md "Forge philosophy".
 
    ```markdown
    ## Branches
-   - `api-mail` (pushed) : feat/back-X-001-signalr — https://github.com/.../tree/feat/back-X-001-signalr
-   - `client-blazor` (pushed) : feat/back-X-001-signalr — https://...
-   - `client-angular` (pushed, TFS) : feat/back-X-001-signalr — depuis feature/nova-mss-weda-integration
+   - `api-mail` (pushed) : feat/hpf-task-001-signalr — https://github.com/.../tree/feat/hpf-task-001-signalr
+   - `client-blazor` (pushed) : feat/hpf-task-001-signalr — https://...
+   - `client-angular` (pushed, TFS) : feat/hpf-task-001-signalr — depuis feature/nova-mss-weda-integration
    - `devops` (manual) : managed manually by the human
    ```
 

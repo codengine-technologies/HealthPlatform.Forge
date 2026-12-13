@@ -1,5 +1,9 @@
 # agents/sonar.md — Sonar cleanup agent
 
+> Pour chaque tâche, `$branch` désigne le nom exact de `## Branches` dans la fiche.
+> Accepter `{type}/hpf-{task-id}-*` et `{type}/{task-id}-*` (feat, fix, chore), sans renommage.
+> Conserver le tiret après le numéro. Si le nom manque, exiger une correspondance unique avant toute action.
+
 ## Role
 
 You automate SonarQube issue resolution on `api-mail`. Since the **autonomous
@@ -79,7 +83,7 @@ to `/review` directly. See `agents/lint-angular.md`.
 Two important properties of the cycle :
 
 - **Same branch as `/develop`.** `/sonar` reuses the feature branch
-  `feat/{task-id}-{slug}` already pushed by `/develop`. It does NOT create
+  `$branch` already pushed by `/develop`. It does NOT create
   a chore branch (the historical "stand-alone Sonar run" mode kept its own
   `chore/sonar-api-mail-{YYYYMMDD}` branch, but in the autonomous chain that
   branch model is replaced by per-task chaining — see "Two invocation modes"
@@ -101,7 +105,7 @@ between them but the pre-flight, branch model and hand-off differ.
 - Triggered by `/develop {task-id}` once the feature implementation is
   committed, pushed, and the `/simplify` quality pass has run
 - Task file : the existing `tasks/wip-{task-id}[_{titre}].md` (no new file)
-- Branch : the existing `feat/{task-id}-{slug}` on `api-mail` (reused)
+- Branch : the existing `$branch` on `api-mail` (reused)
 - Iterations : best-effort 5 max, accept remaining issues
 - Hand-off : `/review {task-id}` (the same task, NOT a separate Sonar PR)
 - Skip cleanly when the task did not touch `api-mail`, **or touched no file Sonar analyses** (C# outside the
@@ -342,7 +346,7 @@ gitignored).
    branch with a clean tree :
    ```bash
    cd Api/Mail
-   git symbolic-ref --short HEAD    # must equal feat/{task-id}-{slug}
+   git symbolic-ref --short HEAD    # must equal $branch
    git status --porcelain            # must be empty (build/test artefacts only)
    ```
    If the task didn't touch `api-mail` (no commits since the merge-base with
@@ -421,7 +425,7 @@ Otherwise, decide which phases to run :
 
 **Mode A — chained** : skip this step entirely. The branch and task already
 exist (created by `/develop`). Jump directly to Step 3 with the existing
-`feat/{task-id}-{slug}` branch.
+`$branch` branch.
 
 **Mode B — stand-alone** :
 

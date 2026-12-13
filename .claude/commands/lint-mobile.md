@@ -1,10 +1,14 @@
 # /lint-mobile — Automated ESLint cleanup on client-mobile
 
+> Pour chaque tâche, `$branch` désigne le nom exact de `## Branches` dans la fiche.
+> Accepter `{type}/hpf-{task-id}-*` et `{type}/{task-id}-*` (feat, fix, chore), sans renommage.
+> Conserver le tiret après le numéro. Si le nom manque, exiger une correspondance unique avant toute action.
+
 Usage :
 - `/lint-mobile {task-id}` — **Mode A (chained)**. Called by `/lint-angular`
   (or upstream by `/sonar` / `/develop` when neither
   api-mail nor client-angular was touched) inside the autonomous cycle.
-  Operates on the feature branch `feat/{task-id}-{slug}` checked out in
+  Operates on the feature branch `$branch` checked out in
   `Client/Mobile/`, best-effort 5 iterations, commits/pushes the fixes,
   hands off to `/review`.
 - `/lint-mobile` (no argument) — **Mode B (stand-alone)**. Manual

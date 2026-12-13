@@ -280,8 +280,9 @@ highest number on `origin/develop` of the control plane, not only in the local
 checkout, which can lag by many commits.
 
 Each file name carries a **title** — see « Naming convention » below. The
-branch created later by `/start` reuses it : `feat/task-401-{slug}`, the same
-words with hyphens, cut at 40 characters.
+branch created by `/start` uses `Tools/tasks/task-file.sh branch {task-id} [type]`.
+It returns `{type}/hpf-{task-id}-{slug}` (feat, fix or chore), with a hyphenated slug of up to
+40 characters. Existing `{type}/{task-id}-{slug}` branches keep their names.
 
 #### Step 5 — Batch summary
 

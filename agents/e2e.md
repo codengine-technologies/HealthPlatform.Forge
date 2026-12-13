@@ -1,5 +1,9 @@
 # agents/e2e.md — Étape `/e2e` : le filet de non-régression fonctionnel, bloquant
 
+> Pour chaque tâche, `$branch` désigne le nom exact de `## Branches` dans la fiche.
+> Accepter `{type}/hpf-{task-id}-*` et `{type}/{task-id}-*` (feat, fix, chore), sans renommage.
+> Conserver le tiret après le numéro. Si le nom manque, exiger une correspondance unique avant toute action.
+
 > **task-347, EPIC E018.** L'étape rejoue les **parcours du médecin** (suites headless des
 > tasks 345 et 346) contre le vrai backend `e2e`, et confronte chaque client au **catalogue de
 > scénarios** (`Api/Mail/e2e/scenarios.yml`). Elle **arrête la chaîne** si un parcours régresse
@@ -64,9 +68,9 @@ se mesure aussi (`--status skipped`) : sinon on ne distingue plus « gratuit » 
 2. **Repos touchés** par la task — pas seulement listés : un repo listé sans aucun changement ne
    déclenche rien.
    - Repo poussable (`api-mail`, `client-mobile`, `dtos-mss`) : touché si sa branche
-     `feat/{task-id}-*` (ou `fix/…`) diffère de `origin/develop`
+     `$branch` diffère de `origin/develop`
      (`git -C {repo} diff --quiet origin/develop...HEAD` échoue), ou si l'arbre de travail est sale.
-   - `client-angular` (poussable depuis le 2026-12-10) : touché si sa branche `feat/{task-id}-*`
+   - `client-angular` (poussable depuis le 2026-12-10) : touché si sa branche `$branch`
      diffère de `origin/feature/nova-mss-weda-integration`
      (`git -C Client/Angular diff --quiet origin/feature/nova-mss-weda-integration...HEAD` échoue),
      ou si l'arbre de travail est sale. Sa base n'est jamais `next` ni `master`.

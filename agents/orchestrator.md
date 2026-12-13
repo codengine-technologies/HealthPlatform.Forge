@@ -1,5 +1,9 @@
 # agents/orchestrator.md — Orchestrator (autonomous)
 
+> Pour chaque tâche, `$branch` désigne le nom exact de `## Branches` dans la fiche.
+> Accepter `{type}/hpf-{task-id}-*` et `{type}/{task-id}-*` (feat, fix, chore), sans renommage.
+> Conserver le tiret après le numéro. Si le nom manque, exiger une correspondance unique avant toute action.
+
 ## Role
 
 You coordinate the forge. **You write code by default** (since the
@@ -73,7 +77,7 @@ touche aucun DTO ne laisse donc aucune trace sur ce repo. Voir CLAUDE.md,
 **`client-angular`** (since 2026-12-10, decision humaine — formerly code-only) :
 pushable like `client-mobile`, but its integration branch is
 `feature/nova-mss-weda-integration` (its `develop`) and its remote is TFS.
-`/start` branches `feat/{task-id}-{slug}` from it, `/develop` and
+`/start` branches `$branch` from it, `/develop` and
 `/lint-angular` commit and push, `/review` syncs by
 `git merge origin/feature/nova-mss-weda-integration` and opens the Azure DevOps
 PR through `Tools/azdo/pr.sh create` (target locked on the integration
@@ -132,7 +136,8 @@ At each invocation :
   holds more than one → halt with the offender list.
 
 - Compute the run's **staging branch name** :
-  `forge/staging-task-{début}-{fin}-{date}-{couloir}` where `{début}` / `{fin}` are the
+  `staging=$(Tools/tasks/task-file.sh staging {début} {fin} {date} {couloir}) || exit $?`
+  from the workspace root, using numeric ids without `task-` and preserving leading zeros, where `{début}` / `{fin}` are the
   lowest / highest task-id in the `todo-*` backlog (same id twice when a single
   task), `{date}` is `YYYYMMDD` and `{couloir}` is `Tools/lanes/lane.sh id`. Do NOT create any branch yet — the
   staging branch is created lazily, per repo, the first time a validated task
@@ -194,11 +199,11 @@ For each **pushable** repo the task touched (`api-mail`, `api-mcp`, `client-blaz
 cd {repo-path}
 git fetch origin
 # Create the staging branch lazily, fresh from develop, on first touch of this repo :
-git rev-parse --verify --quiet forge/staging-task-{début}-{fin}-{date}-{couloir} \
-  || git checkout -b forge/staging-task-{début}-{fin}-{date}-{couloir} origin/develop
-git checkout forge/staging-task-{début}-{fin}-{date}-{couloir}
-git merge --no-ff feat/{task-id}-{slug} -m "chore(staging): aggregate {task-id}"
-git push -u origin forge/staging-task-{début}-{fin}-{date}-{couloir}
+git rev-parse --verify --quiet $staging \
+  || git checkout -b $staging origin/develop
+git checkout $staging
+git merge --no-ff $branch -m "chore(staging): aggregate {task-id}"
+git push -u origin $staging
 ```
 
 **`client-angular`** (E2E au lot, décision humaine du 2026-12-12) : aggregated too, so that the lot's Angular lane plays the
@@ -208,11 +213,11 @@ lot's Angular code. Its staging branch has the same name, but is cut from **`ori
 ```bash
 cd Client/Angular
 git fetch origin feature/nova-mss-weda-integration
-git rev-parse --verify --quiet forge/staging-task-{début}-{fin}-{date}-{couloir} \
-  || git checkout -b forge/staging-task-{début}-{fin}-{date}-{couloir} origin/feature/nova-mss-weda-integration
-git checkout forge/staging-task-{début}-{fin}-{date}-{couloir}
-git merge --no-ff feat/{task-id}-{slug} -m "chore(staging): aggregate {task-id}"
-git push -u origin forge/staging-task-{début}-{fin}-{date}-{couloir}
+git rev-parse --verify --quiet $staging \
+  || git checkout -b $staging origin/feature/nova-mss-weda-integration
+git checkout $staging
+git merge --no-ff $branch -m "chore(staging): aggregate {task-id}"
+git push -u origin $staging
 git checkout feature/nova-mss-weda-integration
 ```
 
@@ -241,7 +246,7 @@ branches to find the faulty task(s), which get a `questions/` file and keep `awa
 
 ```
 Staging branch (checkout + test the whole batch) :
-- forge/staging-task-{début}-{fin}-{date}-{couloir} — {repos touched}
+- $staging — {repos touched}
   (tasks aggregated : {task-id}, ...)
   (aggregation conflicts, if any : {repo}/{task-id} — resolve manually)
 
@@ -275,7 +280,7 @@ expected once `todo-*` is drained.
   single mandatory human gate.
 - **The staging branch is run-level, best-effort, and never a merge gate.**
   Per `/forge` run you aggregate every task that passed `/review` onto
-  `forge/staging-task-{début}-{fin}-{date}-{couloir}` (per pushable repo, fresh from
+  `$staging` (per pushable repo, fresh from
   `develop`, created lazily on first touch) so the human can checkout one
   branch and test the whole batch. Aggregation is the last per-task link,
   after `/review`, so it merges a `feat/*` already cleaned by `/develop`'s

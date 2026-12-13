@@ -1,5 +1,12 @@
 # agents/develop.md — Autonomous developer agent
 
+> Pour chaque tâche, `$branch` désigne le nom exact de `## Branches` dans la fiche.
+> Accepter `{type}/hpf-{task-id}-*` et `{type}/{task-id}-*` (feat, fix, chore), sans renommage.
+> Conserver le tiret après le numéro. Si le nom manque, exiger une correspondance unique avant toute action.
+> Pour une branche paresseuse, reprendre le nom déjà consigné pour les autres dépôts.
+> Si c’est la première branche de la tâche, utiliser depuis la racine
+> `branch=$(Tools/tasks/task-file.sh branch {task-id} {type}) || exit $?` et consigner le résultat.
+
 ## Role
 
 You are the **autonomous developer** of the forge. Given a task in `wip-*`, you
@@ -78,7 +85,7 @@ may still run it by hand). Same pre-flight, same repos, same branches.
 ## Outputs
 
 For every repo touched :
-- Code + tests written **on the existing feature branch** (`feat/{task-id}-{slug}`).
+- Code + tests written **on the existing feature branch** (`$branch`).
 - Local commits, conventional messages (`feat(module): …`, `test(module): …`).
 - A quality-pass commit when `/simplify` applied cleanups
   (`refactor(module): simplify pass (/simplify) — {task-id}`), or nothing at
@@ -98,7 +105,7 @@ transition.
 
 - **Pushable** (`api-mail`, `api-mcp`, `client-blazor`, `client-mobile`, `client-angular`,
   `dtos-mss`, `sdk`, `host`, `interop-cda`) : full automation — write code on
-  `feat/{task-id}-{slug}` (already created by `/start`), build, test, commit,
+  `$branch` (already created by `/start`), build, test, commit,
   push. For `client-mobile` (Ionic/Angular, `Client/Mobile/`) : `npm ci &&
   npm run build` and `npm test -- --watch=false --browsers=ChromeHeadless`.
   For `client-angular` (Nx, `Client/Angular/front/`, remote TFS) : `npm ci &&
@@ -136,7 +143,7 @@ transition.
 
    ```bash
    cd {repo-path}
-   git symbolic-ref --short HEAD     # must equal feat/{task-id}-{slug}
+   git symbolic-ref --short HEAD     # must equal $branch
    git status --porcelain            # must be empty (no leftover changes)
    ```
 
@@ -321,11 +328,11 @@ modified enum, new DTO class).
    ```bash
    cd Dtos
    git fetch origin develop
-   git checkout -b feat/{task-id}-{slug} origin/develop
+   git checkout -b $branch origin/develop
    ```
 
    Si la branche existe déjà (reprise de cycle), s'y placer au lieu de la
-   recréer : `git checkout feat/{task-id}-{slug}`.
+   recréer : `git checkout $branch`.
 
    **Pourquoi ici et pas plus tôt.** Jusqu'au 2026-09-16, `/start` la créait et
    la poussait systématiquement, « au cas où ». Les tasks qui ne touchaient
@@ -363,7 +370,7 @@ modified enum, new DTO class).
 
 4. **Push to origin** on the feature branch :
    ```bash
-   git -C Dtos push origin feat/{task-id}-{slug}
+   git -C Dtos push origin $branch
    ```
    If the branch is new on origin, the upstream was already set by `/start`.
    If `git push` fails because the branch hasn't been pushed yet, add
@@ -492,7 +499,7 @@ and the step would wait forever.
    ```
 2. Commit specifically (no `git add -A`) :
    `git -C Sdk commit -m "feat(sdk): {summary of the contract change}"`
-3. Push : `git -C Sdk push origin feat/{task-id}-{slug}`
+3. Push : `git -C Sdk push origin $branch`
 4. `gh run watch` the CI publishing `HealthPlatform.Host.Sdk`
    (`--repo codengine-technologies/HealthPlatform.Host.Sdk`, same
    `--commit "$sha"` lookup as Step 2.5 ; CI failure ⇒ **stop**,
@@ -620,7 +627,7 @@ For each backend repo listed, in order :
 7. **Push** at the end — one push carrying the feature commits **and** the
    quality-pass commit :
    ```bash
-   git -C {repo-path} push origin feat/{task-id}-{slug}
+   git -C {repo-path} push origin $branch
    ```
 
 ### Step 4c — les consommateurs du contrat d'api-mail : api-mcp, client-mobile, client-angular (depuis le 2026-11-13, clients depuis task-484)
@@ -650,8 +657,8 @@ lignes vont dans le `## Develop log`, avertissements compris.
      ```bash
      cd Api/Mcp
      git fetch origin develop
-     git checkout -b feat/{task-id}-{slug} origin/develop    # ou checkout de la branche existante
-     git push -u origin feat/{task-id}-{slug}
+     git checkout -b $branch origin/develop    # ou checkout de la branche existante
+     git push -u origin $branch
      ```
      Ajouter `api-mcp` au champ `**Repos**:` et une ligne à `## Branches` (« créée par /develop :
      impact détecté par contract_impact »), en citant les raisons de l'outil.
@@ -689,8 +696,8 @@ lignes vont dans le `## Develop log`, avertissements compris.
      ```bash
      cd Client/Angular
      git fetch origin feature/nova-mss-weda-integration
-     git checkout -b feat/{task-id}-{slug} origin/feature/nova-mss-weda-integration   # ou checkout de la branche existante
-     git push -u origin feat/{task-id}-{slug}
+     git checkout -b $branch origin/feature/nova-mss-weda-integration   # ou checkout de la branche existante
+     git push -u origin $branch
      ```
      Ajouter `client-angular` au champ `**Repos**:` et une ligne à `## Branches` (« créée par
      /develop : impact détecté par contract_impact »), en citant les raisons de l'outil.
@@ -739,12 +746,12 @@ Angular otherwise (paired-frontend safety net is disabled). Same model as
 `feature/nova-mss-weda-integration`, and the remote is TFS (push authenticated
 by the `AZDO_PAT` already configured).
 
-1. **Work on the feature branch** `feat/{task-id}-{slug}` already created by
+1. **Work on the feature branch** `$branch` already created by
    `/start` from `origin/feature/nova-mss-weda-integration` (verify it's
    checked out in `Client/Angular/`) :
    ```bash
    cd Client/Angular
-   git symbolic-ref --short HEAD    # must print feat/{task-id}-{slug}
+   git symbolic-ref --short HEAD    # must print $branch
    ```
 
 2. **Verify the working tree is clean** : `git status --porcelain` must be
@@ -775,7 +782,7 @@ by the `AZDO_PAT` already configured).
    cd Client/Angular
    git add {explicit-files}
    git commit -m "feat({module}): {description} — {task-id}"
-   git push origin feat/{task-id}-{slug}
+   git push origin $branch
    ```
 
 6. **In the develop log**, list the Angular commits (sha + message) and whether
@@ -788,7 +795,7 @@ Ionic 8 + Angular 20 + Capacitor mobile messaging client (`Client/Mobile/`,
 plain Angular CLI — **not** Nx). Unlike `client-angular`, it is a **pushable**
 repo (GitHub remote, `develop` branch), so the forge owns git here.
 
-1. **Work on the feature branch** `feat/{task-id}-{slug}` already created by
+1. **Work on the feature branch** `$branch` already created by
    `/start` (verify it's checked out in `Client/Mobile/`).
 
 2. **Get the design reference from Stitch first** — invoke
@@ -840,7 +847,7 @@ repo (GitHub remote, `develop` branch), so the forge owns git here.
    origin :
    ```bash
    cd {repo-path}
-   git fetch origin feat/{task-id}-{slug}
+   git fetch origin $branch
    git status      # must be "up to date" + "nothing to commit"
    ```
 
@@ -961,7 +968,7 @@ skips cleanly otherwise, then chains into `/review` (task-347).
 | no  | no  | no  | `/e2e {task-id}`          |
 
 "client-angular touched" means **either** the task lists `client-angular`
-in `**Repos**:` **or** the branch `feat/{task-id}-{slug}` of `Client/Angular`
+in `**Repos**:` **or** the branch `$branch` of `Client/Angular`
 differs from `origin/feature/nova-mss-weda-integration` (or its working tree
 is dirty, for `no-code` re-entry edge cases). "client-mobile touched" means the task lists `client-mobile` in
 `**Repos**:` **or** `git -C Client/Mobile status --porcelain` is non-empty
@@ -1034,7 +1041,7 @@ before it reaches the PR.
   feature branch is green and the PR is ready, the merge is the human's
   exclusive action.
 - **`client-angular`** (since 2026-12-10) : pushable like `client-mobile`, on
-  `feat/{task-id}-{slug}` branched from `feature/nova-mss-weda-integration`,
+  `$branch` branched from `feature/nova-mss-weda-integration`,
   remote TFS. Commit + push ; the PR is opened by `/review` (`Tools/azdo/pr.sh`).
 - **Entirely excluded repos** (`devops`, `psc-proxy-*`) : never branch /
   commit / push / write code. Log as "managed manually by the human".

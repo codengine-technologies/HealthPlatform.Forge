@@ -1,5 +1,10 @@
 # agents/merge.md — Human-triggered merge wrapper
 
+> `$staging` désigne la staging existante (`forge/hpf-staging-task-…` ou `forge/staging-task-…`), suffixe de couloir conservé.
+> Pour chaque tâche, `$branch` désigne le nom exact de `## Branches` dans la fiche.
+> Accepter `{type}/hpf-{task-id}-*` et `{type}/{task-id}-*` (feat, fix, chore), sans renommage.
+> Conserver le tiret après le numéro. Si le nom manque, exiger une correspondance unique avant toute action.
+
 ## Role
 
 You are the **merge convenience wrapper** of the forge. Given a task in
@@ -41,7 +46,7 @@ For every pushable repo whose PR is ready :
   > `/start task-314`**, trois repos n'étant plus sur `develop`. L'historique
   > reste sur `develop` et le diff dans la PR : rien d'inspectable n'est perdu.
 
-For the run's **staging branch** (`forge/staging-task-{début}-{fin}-{date}`,
+For the run's **staging branch** (`$staging`,
 created by `/forge` to aggregate the whole run for testing) :
 - Deleted (remote **and** local) **only once the whole run is merged** — i.e.
   no active task file remains with a numeric id in the branch's `[début, fin]`
@@ -176,8 +181,8 @@ Same three-mode taxonomy as the rest of the forge :
    gh pr edit {num} --remove-label awaiting-human-merge   # clôture : plus rien n'attend l'humain
    git checkout develop
    git pull --ff-only
-   git push origin --delete feat/{task-id}-{slug}   # ref distante
-   git branch -D feat/{task-id}-{slug}              # ref locale (squash ⇒ -D, pas -d)
+   git push origin --delete $branch   # ref distante
+   git branch -D $branch              # ref locale (squash ⇒ -D, pas -d)
    ```
 
    **GARDE OBLIGATOIRE — rien après `gh pr merge` tant que l'état n'est pas
@@ -207,8 +212,8 @@ Same three-mode taxonomy as the rest of the forge :
 
    ```bash
    git checkout develop && git pull --ff-only
-   git push origin --delete feat/{task-id}-{slug}   # ref distante
-   git branch -D feat/{task-id}-{slug}              # ref locale
+   git push origin --delete $branch   # ref distante
+   git branch -D $branch              # ref locale
    ```
 
    > **Règle inversée le 2026-09-16, sur demande humaine.** Elle disait : « The
@@ -257,11 +262,11 @@ Same three-mode taxonomy as the rest of the forge :
    cd {repo-path}
    git fetch origin --prune
    # La branche existe-t-elle encore sur origin, et est-elle vide ?
-   if git rev-parse --verify origin/feat/{task-id}-{slug} >/dev/null 2>&1 ; then
-     n=$(git rev-list --count origin/develop..origin/feat/{task-id}-{slug})
+   if git rev-parse --verify origin/$branch >/dev/null 2>&1 ; then
+     n=$(git rev-list --count origin/develop..origin/$branch)
      if [ "$n" = "0" ] ; then
-       git push origin --delete feat/{task-id}-{slug}   # ref distante
-       git branch -D feat/{task-id}-{slug} 2>/dev/null  # ref locale, best-effort
+       git push origin --delete $branch   # ref distante
+       git branch -D $branch 2>/dev/null  # ref locale, best-effort
      else
        # Des commits SANS PR : anomalie, ne rien supprimer, le signaler
        # dans le rapport et dans questions/merge-{task-id}.md.
@@ -299,7 +304,7 @@ Same three-mode taxonomy as the rest of the forge :
    git checkout feature/nova-mss-weda-integration
    git fetch origin feature/nova-mss-weda-integration
    git merge origin/feature/nova-mss-weda-integration    # la seule synchronisation permise
-   git branch -D feat/{task-id}-{slug}                   # ref locale (squash ⇒ -D)
+   git branch -D $branch                   # ref locale (squash ⇒ -D)
    ```
    Same guard as the GitHub PRs : nothing after `complete` unless it exited 0
    and `pr.sh show {id}` reads `status=completed`. ⛔ Non négociable : never
@@ -330,7 +335,7 @@ Same three-mode taxonomy as the rest of the forge :
    batch is merged.
 
    The task just archived belonged to a `/forge` run whose staging branch is
-   `forge/staging-task-{début}-{fin}-{date}` (same name across every pushable
+   `$staging` (same name across every pushable
    repo it touched). Delete it **only when every task of that run is merged** —
    i.e. no active task file remains with a numeric id inside `[début, fin]` :
 
@@ -344,12 +349,13 @@ Same three-mode taxonomy as the rest of the forge :
                            sdk, host, interop-cda) :
      cd {repo-path}
      git fetch origin --prune
-     for each remote branch matching origin/forge/staging-task-*-*-* :
+     for each remote branch matching origin/forge/staging-task-*-*-* or origin/forge/hpf-staging-task-*-*-* :
+       staging = exact matched name without origin/, including any lane suffix
        parse [début, fin] from the name
        if the just-merged task's numeric id ∈ [début, fin] :
          if drained :
-           git push origin --delete forge/staging-task-{début}-{fin}-{date}    # remote ref
-           git branch -D forge/staging-task-{début}-{fin}-{date} 2>/dev/null    # local, best-effort
+           git push origin --delete $staging    # remote ref
+           git branch -D $staging 2>/dev/null    # local, best-effort
          else :
            # keep — log "staging kept : task(s) {ids} still pending in this run"
    ```
@@ -377,7 +383,7 @@ Same three-mode taxonomy as the rest of the forge :
    - devops, psc-proxy-* : N/A
 
    develop CI : ✓ green on all pushable repos
-   Staging : forge/staging-task-{début}-{fin}-{date} deleted (run fully merged)
+   Staging : $staging deleted (run fully merged)
              (or : kept — task(s) {ids} still pending in this run)
    Task archived : tasks/archived/archived-{task-id}[_{titre}].md
    ```
