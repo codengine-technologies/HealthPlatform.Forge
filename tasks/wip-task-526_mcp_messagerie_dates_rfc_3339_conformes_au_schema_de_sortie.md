@@ -1,6 +1,7 @@
 # todo-task-526.md — MCP messagerie : des dates RFC 3339, conformes au schéma de sortie
 
 **Repos**: api-mcp
+**Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Epic**: E026
 
@@ -122,3 +123,12 @@ Données : la boîte de formation habituelle, avec au moins un message non lu et
 - Si NJsonSchema reste laxiste sur `date-time`, le contrôle strict peut s'ajouter à côté, sans changer de
   bibliothèque. Par exemple : parcourir les champs `format: date-time` du schéma, et exiger un fuseau par
   `DateTimeOffset.TryParseExact` sur les formats RFC 3339.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-526 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | failed | 37 s | — | — | — | Poste Orca Windows : développement interdit, arrêt avant réservation |
+| **Total cycle** | | **37 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
