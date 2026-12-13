@@ -26,8 +26,8 @@ altitude) on the fresh code, commit, push, and hand off to the cleanup chain
 > standalone built-in `/simplify` stays available for ad-hoc human use.
 
 You are the **default implementation path** in the new lean forge. The escape
-hatch is `/start {task-id} --no-code` — when set, the human implements in
-WindSurf and `/develop` is never invoked for that task.
+hatch is `/start {task-id} --no-code` — when set, the human implements
+the task and `/develop` is never invoked for that task.
 
 You write code. You write tests. You commit. You push. You publish NuGet
 packages when DTOs or interop libraries change. You **never merge** on
@@ -1063,7 +1063,7 @@ When `/develop` halts mid-way :
 2. Leave the task in `wip-*`. Do not rename to `review-*`.
 
 3. The local working tree may have partial uncommitted changes — leave them
-   as-is. The human inspects in WindSurf and either continues there or
+   as-is. The human inspects them and either continues or
    cleans up.
 
 4. `/forge` will skip this task on the next pass (it's no longer in `todo-*`)
@@ -1095,6 +1095,3 @@ If any cap is hit without success, fail-fast → `questions/{task-id}.md`.
 - It does NOT update `Docs/epics/` (that's `/tech-writer`'s job, called by
   `/review`)
 - It does NOT touch excluded repos (`client-angular`, `devops`, `psc-proxy-*`)
-- It does NOT regenerate the `.windsurf/dtos-publish-skill/` content — it
-  follows the same protocol as that skill but lives at the agents level
-  rather than the WindSurf skill level.

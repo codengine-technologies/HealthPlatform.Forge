@@ -50,7 +50,7 @@ avant la vitesse et avant l'autonomie. Une forge qui corrige les mêmes défauts
 > WindSurf le fait » a été inversée le 2026-04-27. Par défaut **la forge
 > développe** ; l'humain n'intervient que pour **merger la PR finale** (HAG,
 > règle 10). L'échappatoire est `/start {task-id} --no-code` qui rebascule
-> l'implémentation côté WindSurf.
+> l'implémentation côté humain.
 
 ### Cycle autonome par défaut
 
@@ -400,7 +400,7 @@ rapport d'ensemble.
 ```
 
 Casse la chaîne après création des branches. La task reste en `wip-*`,
-l'humain implémente dans WindSurf, puis lance `/review {task-id}` lui-même
+l'humain implémente lui-même, puis lance `/review {task-id}` lui-même
 (qui reste autonome — plus de prompt d'approbation côté forge).
 
 À utiliser quand :
@@ -553,7 +553,7 @@ Format d'entrée et protocole détaillés en tête de chaque fichier.
 
 Task lifecycle : `todo → wip → review → done → archived`
 - `tasks/todo-*.md` : PO a rédigé la US, en attente de `/start`
-- `tasks/wip-*.md`  : branche créée, `/develop` en cours **OU** mode `no-code` (humain code dans WindSurf)
+- `tasks/wip-*.md`  : branche créée, `/develop` en cours **OU** mode `no-code` (l'humain code lui-même)
 - `tasks/review-*.md` : implémentation finie (par `/develop` ou par l'humain en `no-code`), en attente de `/review`
 - `tasks/done-*.md` : validée, PR ouverte, en attente du merge humain (HAG, règle 10)
 - `tasks/archived/archived-*.md` : **état terminal**, post-merge. Le fichier est déplacé dans le sous-répertoire `tasks/archived/` par `/merge` une fois la PR mergée par l'humain. Les globs `/forge` et `/status` ne recursent pas — ce sous-dir reste invisible des cycles actifs. Seul `/tech-writer` le scanne pour le changelog historique.
@@ -606,7 +606,7 @@ En cas de plusieurs correspondances sans nom consigné, arrêter avant toute op�
 
 **`/start` creates the SAME branch name `{type}/hpf-{task-id}-{slug}` on each listed
 repo** — one logical branch, multiple physical checkouts. The human implements
-the US end-to-end on these branches in WindSurf (backend + blazor + angular in
+the US end-to-end on these branches (backend + blazor + angular in
 lockstep). `/review` validates every repo and opens one PR per pushable repo,
 linking them together in the task file.
 
@@ -963,7 +963,7 @@ to run the repo-specific build/test before opening one PR per pushable repo.
 
 ```
 Step 0: PO writes the todo-*.md task (Objectif + DOD + Manual Test Plan) — NO .feature file
-Step 1: Human (in WindSurf) writes unit tests for the new behavior → verify RED
+Step 1: Human writes unit tests for the new behavior → verify RED
 Step 2: Human implements until GREEN
 Step 3: Human runs /review → forge validates (build + tests + DOD) and opens the PR
 ```
@@ -1111,7 +1111,7 @@ refactor(module): refactor description
 
 Every task file (`todo-*.md`) MUST include a `## Definition of Done` section with concrete, verifiable criteria. No subjective criteria ("clean code") — only binary checks `/review` can verify.
 
-The DOD is the contract entre la forge (`/develop` qui implémente, `/sonar` qui nettoie, `/review` qui valide) et l'humain. If a criterion is not in the DOD, `/review` won't check it. If it IS in the DOD, `/review` WILL check it and REFUSE to open the PR if it's not met. En mode `no-code`, c'est l'humain qui implémente dans WindSurf, mais le contrat DOD/`/review` reste identique.
+The DOD is the contract entre la forge (`/develop` qui implémente, `/sonar` qui nettoie, `/review` qui valide) et l'humain. If a criterion is not in the DOD, `/review` won't check it. If it IS in the DOD, `/review` WILL check it and REFUSE to open the PR if it's not met. En mode `no-code`, c'est l'humain qui implémente, mais le contrat DOD/`/review` reste identique.
 
 Template:
 ```
@@ -1347,7 +1347,7 @@ Never modify without human arbitration:
 | `/start {task-id}` | Create `{type}/hpf-{task-id}-{slug}` in the target repos (keep existing branches without `hpf-`) and **chain into `/develop`** by default. The full cycle then runs autonomously : `/develop` (code + passe qualité `/simplify`) → `/sonar` → `/lint-angular` → `/lint-mobile` → `/e2e` → `/review` → `/tech-writer`. |
 | `/start {task-id} --no-e2e` | Same as `/start {task-id}`, but **`/e2e` is bypassed** on the human's request : the task file gets the field `**E2E**: bypass — décision humaine du {date}`, `/e2e` plays no lane (measured skip), `/review` accepts it and flags it at the top of every PR. Combinable with `--no-code` and `--no-sonar`. |
 | `/start {task-id} --no-sonar` | Same as `/start {task-id}`, but **`/sonar` is bypassed** on the human's request : the task file gets the field `**Sonar**: bypass — décision humaine du {date}`, `/sonar` analyses nothing (measured skip) and hands over to `/lint-angular` ; the api-mail PR and the final report state that the debt is not measured. Combinable with `--no-code` and `--no-e2e`. |
-| `/start {task-id} --no-code` | Create the working branches and **stop**. Task stays in `wip-*` ; the human implements in WindSurf and runs `/review {task-id}` manually when ready. Escape hatch when `/develop` is unsuitable. |
+| `/start {task-id} --no-code` | Create the working branches and **stop**. Task stays in `wip-*` ; the human implements and runs `/review {task-id}` manually when ready. Escape hatch when `/develop` is unsuitable. |
 | `/develop {task-id}` | **Autonomous implementation + passe qualité** : write code + tests, build, test, run the integrated `/simplify` quality pass per eligible repo (quality-only, before the push — ex-`/forge-simplify`, fusionnée le 2026-08-31), publish DTOs / interop / SDK NuGet packages when contracts change, bump consumers, push, mark the green of each validated repo (`Tools/green/green.py mark`), hand off to `/review {task-id} --code` (revue anticipée, depuis le 2026-11-12). Frontends covered : `client-blazor`, `client-angular` (full git automation since 2026-12-10, branch from `feature/nova-mss-weda-integration`, TFS remote), `client-mobile` (full git automation). For mobile screens, calls `/stitch-design` first to get the design reference. See `agents/develop.md`. |
 | `/stitch-design {task-id}` | **Design sub-step of `/develop`** (mobile only). Ensures each `client-mobile` screen has a matching design in the Stitch project `client-mobile` (id `10088502293310567548`) — reuse if present, **create** via the Stitch MCP if missing (convention : screen title = component kebab-case name, e.g. `mail-list`). Logs the screenshot + HTML/CSS reference so `/develop` codes the Ionic screen against it. Stitch = design source of truth ; output is a **reference, not code**. Best-effort & non-blocking. Stand-alone form `/stitch-design {screen-name}` for manual design create/refresh. See `agents/stitch-design.md`. |
 | `/sonar {task-id}` | Best-effort SonarQube cleanup on `api-mail` (5 iterations max, accepts remaining issues). Standard step in the autonomous chain. Consigne un tableau de **KPIs qualité (baseline → final + Quality Gate)** dans le `## Sonar log` de la task — restitué par `/review` dans le body de la PR api-mail et dans le rapport de fin de cycle (on monitore toujours la qualité, jamais de fin de cycle silencieuse sur ce plan). See `agents/sonar.md`. |
