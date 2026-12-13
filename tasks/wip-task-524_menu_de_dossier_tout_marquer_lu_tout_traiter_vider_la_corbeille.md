@@ -378,6 +378,10 @@ Base origin/feature/nova-mss-weda-integration, arbre propre, ce557caf. Repli tas
 
 Aucun avertissement corrigeable dans le diff. Corrections circulaires dans panel-splitter.component.ts, seul fichier proposé, sortie identique octet pour octet. Aucune écriture, aucun nouveau build ou test. Preuves de développement conservées.
 
+## Lint mobile log
+
+e478019, arbre propre. npm run lint réussi, aucune erreur, aucun avertissement, aucun correctif.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-524 --sync` — ne pas éditer à la main)*
@@ -389,6 +393,7 @@ Aucun avertissement corrigeable dans le diff. Corrections circulaires dans panel
 | /review-code | ok | 45 s | — | — | — | — |
 | /sonar | ok | 13 min 19 s | 1 (23 s) | 5 (10 min 32 s) | 3 (56 s) | 1 itération(s), api-mail 1B/5T |
 | /lint-angular | ok | 1 min 39 s | — | — | — | 1 itération(s) |
-| **Total cycle** | | **29 min 30 s** | **28 (4 min 29 s)** | **52 (1 h 11 min)** | **3 (56 s)** | |
+| /lint-mobile | ok | 16 s | — | — | — | — |
+| **Total cycle** | | **29 min 46 s** | **28 (4 min 29 s)** | **52 (1 h 11 min)** | **3 (56 s)** | |
 
-Autres commandes mesurées : lint ×4 (37 s), nuget-wait ×1 (23 s), restore ×2 (12 s)
+Autres commandes mesurées : lint ×5 (43 s), nuget-wait ×1 (23 s), restore ×2 (12 s)
