@@ -58,6 +58,21 @@ Tout ce qui suit le **premier** `--` est la commande, verbatim : les `--`
 suivants sont préservés (indispensable pour
 `npm test -- --watch=false --browsers=ChromeHeadless`).
 
+### Une commande = une ligne, même imbriquée (task-527)
+
+Un `measure.sh` peut en lancer un autre, directement ou à travers un programme :
+`Tools/e2e/lane_cache.py` mesure lui-même chaque voie, et un appelant l'enveloppait encore dans
+`measure.sh`. Le journal comptait alors chaque voie **deux fois**, à durée identique (task-490, task-508).
+
+Depuis task-527, **la mesure la plus intérieure fait foi** : elle porte la commande réelle (`npm run
+e2e:headless:all`, pas le script qui l'appelle). Chaque `measure.sh` exporte `FORGE_MEASURE_NESTED`, un
+fichier témoin ; une mesure lancée en dessous le crée, et la mesure englobante n'écrit alors **aucune
+ligne**. Une englobante sans mesure intérieure écrit la sienne, comme avant. Le code de sortie reste
+celui de la commande. Tests : `bash Tools/timing/test_measure.sh`.
+
+Envelopper un outil qui se mesure seul n'est donc plus une faute de comptage, mais cela ne sert à rien :
+les playbooks gardent l'appel nu (`agents/e2e.md`, Step 1).
+
 ### Toujours appeler depuis la racine du workspace, avec `--cwd`
 
 Les playbooks font `cd {repo-path}` avant de builder — et là, le chemin relatif

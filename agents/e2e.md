@@ -32,7 +32,9 @@ Tools/timing/step.sh end --task {task-id} --step e2e --status ok|skipped|failed 
 ```
 
 Le kind `e2e` couvre une **voie** entière (montage, suite, parité, démontage) et la porte. Deux voies
-jouées ensemble laissent une seule ligne `--label both`. Une voie
+jouées ensemble laissent une seule ligne `--label both`. **Une voie = une ligne** (task-527) : `lane_cache.py`
+mesure lui-même ses voies ; ne pas l'envelopper dans `measure.sh`. Si cela arrive, `measure.sh` n'écrit que la
+mesure la plus intérieure (`Tools/timing/README.md`, « Une commande = une ligne »). Une voie
 **réutilisée** (Step 1) laisse une ligne `--label {voie}-reused` de durée nulle : le journal distingue
 ainsi une voie gratuite d'une voie absente. Un skip
 se mesure aussi (`--status skipped`) : sinon on ne distingue plus « gratuit » de « pas mesuré ».

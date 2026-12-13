@@ -73,10 +73,25 @@ fi
 # prolonge le bail — une suite e2e de 2 h ne doit pas finir sur un poste endormi.
 bash "$SELF_DIR/../keepawake/keep-awake.sh" ensure >/dev/null 2>&1 || true
 
+# Mesure imbriquée — une commande = une ligne (task-527, règle d'or 5). Un measure.sh lancé sous un
+# autre (lane_cache.py, qui mesure lui-même ses voies, enveloppé à son tour par un appelant) laissait
+# deux lignes de même durée : le coût e2e d'un cycle était compté deux fois. La mesure la plus
+# intérieure fait foi (elle porte la commande réelle) ; chaque mesure englobante, prévenue par un
+# fichier témoin, n'écrit rien.
+[ -n "${FORGE_MEASURE_NESTED:-}" ] && { : > "$FORGE_MEASURE_NESTED"; } 2>/dev/null
+nested="${TMPDIR:-/tmp}/forge-measure.$$.$RANDOM$RANDOM"
+rm -f "$nested" 2>/dev/null
+export FORGE_MEASURE_NESTED="$nested"
+
 t0=$(now_ms)
 "$@"
 rc=$?
 t1=$(now_ms)
+
+if [ -e "$nested" ]; then
+  rm -f "$nested" 2>/dev/null
+  exit "$rc"
+fi
 
 emit_event \
   type=cmd \

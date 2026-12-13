@@ -114,36 +114,36 @@ en cause. C'est ce filet qui permet ensuite (task-528) de ne garder dans la bouc
 
 ## Definition of Done
 
-- [ ] `Tools/e2e/nightly.sh` (ou `.py`), avec deux sous-commandes.
+- [x] `Tools/e2e/nightly.sh` (ou `.py`), avec deux sous-commandes.
   - `precheck` sort en non nul sur chacun des quatre cas de la règle 2. Il pose le verrou de nuit sur `origin`, et
     deux VM qui le tentent ensemble n'obtiennent qu'un gagnant.
   - `run` prépare les clones dédiés aux branches de référence, joue les deux voies et la porte, puis écrit le compte
     rendu.
   - Tests unitaires de la logique (precheck, verrou, classement vert / rouge / outillage), sur le modèle des autres
     tests `Tools/`. Chaque cas est vu rouge *(règles 1, 2, 7)*
-- [ ] Un serveur Orca et le projet sont installés sur forge-1, forge-2 et forge-3, par un script idempotent de
+- [x] Un serveur Orca et le projet sont installés sur forge-1, forge-2 et forge-3, par un script idempotent de
       `Tools/devvm/`. Une automation par VM, aux heures décalées, est visible dans `orca automations list` de chaque
       serveur *(règle 1)*
-- [ ] **Preuve sur VM, consignée dans le `## Develop log`** :
+- [~] **Preuve sur VM, consignée dans le `## Develop log`** *(verrou et VM occupée : faits ; ✅ : reporté à la première nuit, décision humaine du 2026-12-13)* :
   - un `orca automations run` sur une VM libre produit le compte rendu et le message ✅ ;
   - une VM occupée donne `skipped_precheck` ;
   - deux VM déclenchées à la suite : la seconde saute sur le verrou *(règles 1, 2, 6)*
-- [ ] **Preuve d'une nuit rouge**, par mutation sur une branche jetable que la sous-commande `run` accepte en
+- [x] **Preuve d'une nuit rouge**, par mutation sur une branche jetable que la sous-commande `run` accepte en
       surcharge, pour le test seulement. Le compte rendu et le message 🛑 nomment le scénario rouge et les commits en
       cause. Le cas « outillage » est prouvé de même, par un banc volontairement incomplet *(règles 6, 7)*
-- [ ] Aucune opération git sur les clones de travail du couloir pendant un run : leur `git status` et leur branche
+- [x] Aucune opération git sur les clones de travail du couloir pendant un run : leur `git status` et leur branche
       sont identiques avant et après, constat consigné *(règle 3)*
-- [ ] Le double comptage des voies est corrigé dans le journal : une voie = une ligne. Avec un test, ou la règle
+- [x] Le double comptage des voies est corrigé dans le journal : une voie = une ligne. Avec un test, ou la règle
       écrite dans `Tools/timing/README.md` et `agents/e2e.md` (règle d'or 5) *(règle 9)*
-- [ ] `/merge` (`agents/merge.md`, `.claude/commands/merge.md`) applique la règle 8, sur trois cas prouvés sur un
+- [x] `/merge` (`agents/merge.md`, `.claude/commands/merge.md`) applique la règle 8, sur trois cas prouvés sur un
       compte rendu d'essai :
   - une nuit rouge refuse une PR ordinaire et nomme ses scénarios rouges ;
   - une PR dont le task file porte `**Corrige la nuit**` passe ;
   - une nuit outillage, ou l'absence de nuit, est signalée sans refus.
   `agents/po.md` dit d'écrire le champ dans une task de correction de nuit *(règle 8)*
-- [ ] Une première **nuit réelle** verte sur `develop`, avec son compte rendu poussé et sa durée relevée dans le
+- [ ] *(reportée à la nuit qui suit le push, décision humaine du 2026-12-13)* Une première **nuit réelle** verte sur `develop`, avec son compte rendu poussé et sa durée relevée dans le
       journal
-- [ ] `CLAUDE.md`, section « `/e2e` — le filet fonctionnel » : un paragraphe « e2e de nuit ». Il dit ce que la nuit
+- [x] `CLAUDE.md`, section « `/e2e` — le filet fonctionnel » : un paragraphe « e2e de nuit ». Il dit ce que la nuit
       joue, sur quelles branches et où lire son verdict. Il note l'option A et sa conséquence (une régression peut
       être vue après le merge, au plus le lendemain), ainsi que le blocage de `/merge` sur une nuit rouge. La ligne
       `/merge` du tableau des commandes le mentionne
@@ -201,6 +201,77 @@ en cause. C'est ce filet qui permet ensuite (task-528) de ne garder dans la bouc
 
 - `forge` (plan de contrôle, racine du workspace) : **aucune branche**.
 
+## Develop log
+
+> Plan de contrôle seul (`**Repos**: forge`) : aucune branche, aucune PR (règle 5). Clôture demandée par l'humain le
+> 2026-12-13, qui a fait arrêter les derniers passages de preuve : le ✅ et la première nuit verte seront constatés par
+> la première nuit après le push. Serena : non applicable (plan de contrôle, Python et Bash).
+
+### Livré
+
+- `Tools/e2e/nightly.py` : `precheck` (règle 2, codes 10 task / 11 port / 12 montage / 13 nuit prise, puis verrou),
+  `run` (clones dédiés `~/e2e-nuit/ws` en HEAD détachée, les deux voies **l'une après l'autre**, porte `gate`,
+  classement vert / rouge / outillage, code 2 rejoué une fois par voie, compte rendu + mesures en un commit poussé hors
+  de l'arbre, message Telegram), `status`, `merge-check` (règle 8, `--reports` pour l'essai). `--ref` pour l'essai
+  (publie sous `metrics/e2e-nuit/essai/`, sans verrou, nomme les commits de la branche absents de la référence).
+- `Tools/e2e/test_nightly.py` : **50 tests**, verts.
+- `Tools/devvm/e2e-nuit.sh` : installation idempotente depuis le poste (environnement appairé, projet, worktree,
+  automation `e2e-nuit` à heures décalées). Rejoué : « présente — gardée ».
+- `Tools/timing/measure.sh` + `Tools/timing/test_measure.sh` : une commande = une ligne, même imbriquée (règle 9).
+- `agents/merge.md`, `.claude/commands/merge.md` (porte « nuit »), `agents/po.md` (champ `**Corrige la nuit**`),
+  `agents/e2e.md`, `Tools/timing/README.md`, `CLAUDE.md` (paragraphe « e2e de nuit », ligne `/merge`).
+
+### Preuves rouges
+
+- **Mutations de `nightly.py`** (une règle réinjectée fausse, suite rejouée, puis restaurée) : **16 / 16 prises**.
+
+  | Mutation | Test(s) rouge(s) |
+  |---|---|
+  | R2 task du couloir ignorée | `test_task_du_couloir_en_cours_locale`, `…_sur_origin` |
+  | R2 port pris ignoré | `test_port_pris` |
+  | R2 montage docker ignoré | `test_montage_docker`, `test_orchestrateur_vivant` |
+  | R1 verrou sans « premier gagne » | `test_deux_vm_en_meme_temps_un_seul_gagnant`, `test_premier_gagne_second_saute` |
+  | R3 verrou écrit dans l'index du couloir | `test_arbre_de_travail_index_et_branche_intacts` (+3) |
+  | R3 next/master acceptés | `test_refs_interdites_et_inconnues` |
+  | R3 checkout dans le clone de travail | `test_clones_dedies_sur_la_reference` |
+  | R3 conteneurs du couloir non retirés / retrait non vérifié / nuit non retirée / volumes supprimés | `test_couloir_retire_volumes_gardes_puis_nuit_retiree`, `test_echec_du_retrait_arrete_la_nuit` |
+  | R3 tri des conteneurs persistants | `test_tri_couloir_et_nuit` |
+  | R7 rouge ne prime plus / porte muette non outillage | `test_rouge_rapporte_prime_sur_l_outillage`, `test_porte_muette` |
+  | R8 PR corrective refusée / outillage lève un blocage / essai sur comptes rendus | `test_pr_corrective_passe` (+2), `test_outillage_ne_leve_pas_un_blocage`, `test_essai_sur_comptes_rendus_donnes` |
+
+- **`measure.sh`** : `test_measure.sh` sur l'ancienne version → 4 échecs (lignes en double) ; sur la nouvelle → vert.
+
+### Preuves sur VM
+
+| Preuve | Où | Résultat |
+|---|---|---|
+| Verrou : la seconde VM saute | forge-2, automation d'essai déclenchée pendant que forge-1 tenait la nuit | code 3, « nuit déjà prise par forge-1 » |
+| VM occupée | forge-3, port 5052 tenu, automation planifiée | `skipped_precheck`, « exit 11 ; port(s) e2e pris : 5052 » |
+| Outillage | forge-4, `E2E_XDM_FILE` inexistant | code 2, deux passages, 🔧, `essai/2026-12-13-forge-4.md` (342402d8, 9a3849c2) |
+| Nuit rouge par mutation | forge-3, `--ref client-mobile=essai/task-527-nuit-rouge` (unflag cassé, 09ea159) | 🛑 nommant **E2E-MAIL-003** ; voie mobile 90 verts / 1 rouge, parité verte (c6c93bc7). Branche jetable supprimée. |
+| Nuit réelle de bout en bout | forge-1, `orca automations run` | clones, montage, deux voies, porte, compte rendu poussé, message ; 43 min. Verdict publié rouge, **requalifié outillage par l'humain** (021f8586) : voir ci-dessous |
+| Règle 8 sur comptes rendus d'essai | poste, `merge-check --reports` | nuit rouge + PR ordinaire → code 1, rouges nommés ; PR `**Corrige la nuit**: 2026-12-13` → 0 ; nuit outillage → 0 signalée ; aucune nuit → 0 signalée |
+| Clones de travail inchangés | forge-1 (avant / après), forge-4 | branche, HEAD et `git status` identiques (Api/Mail de forge-1 : empreinte 469ab41d avant et après) |
+
+Automations en place (une par VM, Europe/Paris) : forge-1 00:00 `ba841c20`, forge-2 00:20 `9f149147`, forge-3 00:40
+`09df60b4`, forge-4 01:00 `06f57e36`. L'automation d'essai et les copies `~/e2e-nuit-essai` sont retirées.
+
+### Ce que les passages réels ont appris (règle d'or)
+
+1. **Conteneurs persistants d'Aspire** : leur suffixe est le hash du chemin de l'AppHost, figé au build. Le clone de
+   nuit crée un second jeu sur les mêmes ports : bloqué « Created », nuit en outillage. Les **arrêter** ne suffit pas :
+   DCP supprime leur réseau resté vide et ils ne redémarrent plus. La nuit les **retire** (volumes gardés) ; le
+   prochain montage du couloir les recrée. Capturé : commentaire de `nightly.py`, `CLAUDE.md`, mémoire de session.
+2. **Montage commun des deux voies** : `socket hang up` du proxy weda2 sur la voie Angular, des rouges différents
+   d'une VM à l'autre sur le même code. Décision humaine : la nuit joue les voies l'une après l'autre. `/e2e` garde le
+   montage commun ; à surveiller si les mêmes coupures y apparaissent.
+3. Un `pgrep -f` ou `pkill -f` lancé par ssh s'attrape lui-même (déjà en mémoire) : récidive, contournée.
+
+### Reste à constater
+
+- La première nuit réelle **verte**, avec les voies à la suite, après le push : `metrics/e2e-nuit/{date}.md` et le ✅.
+- Sur forge-1, les conteneurs persistants du couloir ont été retirés : son prochain montage e2e les recrée.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-527 --sync` — ne pas éditer à la main)*
@@ -208,4 +279,5 @@ en cause. C'est ce filet qui permet ensuite (task-528) de ne garder dans la bouc
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 51 s | — | — | — | relance poste VS Code ; plan de contrôle, aucune branche |
-| **Total cycle** | | **51 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 7 h 32 min | — | — | — | clôture humaine : preuves VM faites sauf ✅, reporté à la première nuit |
+| **Total cycle** | | **7 h 33 min** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |

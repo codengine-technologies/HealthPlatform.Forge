@@ -31,6 +31,9 @@ Steps (high-level — see the agent file for the full spec) :
 2. Verify safety gates : `--i-tested` present, no `awaiting-us-completion`
    label, no `awaiting-e2e-lot` label (E2E au lot : the run's lanes are not green yet), CI green, no `CHANGES_REQUESTED` review, branch up-to-date with
    `develop`, no uncommitted changes.
+   **Nuit e2e** (task-527, gate 2 ter) : `python Tools/e2e/nightly.py merge-check --task-file {task file}` — code 1
+   (la dernière nuit complète est rouge) refuse la task, sauf la PR corrective dont le task file porte
+   `**Corrige la nuit**: {AAAA-MM-JJ}`. Une nuit outillage, en cours ou absente est signalée sans refus.
 3. Squash-merge each pushable PR in topological order
    (`dtos-mss → interop-cda → api-mail → api-mcp → client-blazor → client-mobile`) with
    `gh pr merge --squash` (never `--delete-branch`), revenir sur `develop`,

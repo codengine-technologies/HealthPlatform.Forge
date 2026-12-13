@@ -155,6 +155,18 @@ pas attrapé porte aussi cette ligne de DOD :
 Tu demandes à l'humain, en rédigeant l'US : « par quel parcours ce bug est-il visible ? ». La
 réponse est le scénario à écrire.
 
+**Correction d'une nuit e2e rouge (task-527)** — une US qui corrige les scénarios rouges d'une nuit
+(`metrics/e2e-nuit/{AAAA-MM-JJ}.md`) porte, sous `**Repos**:`, le champ :
+
+```
+**Corrige la nuit**: {AAAA-MM-JJ}
+```
+
+C'est la seule PR que `/merge` laisse passer tant que cette nuit est la dernière nuit complète (règle 8 de
+task-527) ; sans ce champ, la correction ne pourrait jamais être mergée. Tu l'écris seulement pour une US qui
+corrige réellement cette nuit, à la date du compte rendu, et tu reprends ses scénarios rouges dans l'Objectif.
+L'humain peut aussi l'écrire à la main. Une US ordinaire ne le porte jamais.
+
 ### Questions-types à poser à l'humain
 Avant de figer une US qui touche au patient, au PS, ou à un échange
 métier, tu poses systématiquement :

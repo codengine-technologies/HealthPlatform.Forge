@@ -99,6 +99,21 @@ to merge if any of these is true :
    the task's lanes, `/e2e {task-id}` outside the lot, and switches the label himself). `pr.sh complete` refuses it
    too on `client-angular`.
 
+2 ter. **La dernière nuit e2e complète est rouge** (task-527, arbitrage humain du 2026-12-13, règle 8). Une fois par
+   `/merge`, avant toute PR, depuis la racine :
+   ```bash
+   python Tools/e2e/nightly.py merge-check --task-file tasks/done-{task-id}[_{titre}].md
+   ```
+   - **1** : la dernière nuit complète (verte ou rouge) de `metrics/e2e-nuit/` sur `origin/develop` est **rouge**.
+     Refus de toute la task, en recopiant la ligne de l'outil : elle nomme la nuit et ses scénarios rouges. Seule passe
+     la PR qui corrige la nuit : son task file porte `**Corrige la nuit**: {AAAA-MM-JJ}` (une nuit de la série rouge
+     en cours), écrit par `/po` ou à la main par l'humain. La forge ne pose jamais ce champ pour débloquer un merge.
+   - **0** : la nuit est verte, ou c'est la PR corrective, ou la dernière nuit est « outillage », en cours ou absente.
+     Les trois derniers cas ne bloquent pas : recopier la ligne de l'outil dans le rapport de `/merge`, pour que
+     l'humain sache que la non-régression de la nuit n'est pas établie.
+   - Une nuit outillage ne lève pas un blocage : seule une nuit **verte** le lève.
+   - Les cycles des tasks (`/start` à `/review`) ne lisent jamais la nuit : seul `/merge` est bloqué.
+
 3. **PR has unresolved review comments** — `gh pr view {num} --json reviewDecision`
    returns anything other than `APPROVED` / `null`. Abort.
 
@@ -145,6 +160,9 @@ Same three-mode taxonomy as the rest of the forge :
 
 3. **Read the `## PRs` section** to extract `(repo, pr-url, label)` tuples.
    For each tuple, derive the PR number and the repo path.
+
+3 bis. **Gate 2 ter** (nuit e2e) : `python Tools/e2e/nightly.py merge-check --task-file {task file}`, une fois pour
+   la task. Code 1 → abort, rien n'est mergé.
 
 4. **Run safety gates 2–6** for each pushable GitHub PR, and gate 7 for the
    `client-angular` PR (loop). If any gate fails, abort the whole batch — do
