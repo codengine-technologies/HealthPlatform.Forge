@@ -124,11 +124,47 @@ Données : la boîte de formation habituelle, avec au moins un message non lu et
   bibliothèque. Par exemple : parcourir les champs `format: date-time` du schéma, et exiger un fuseau par
   `DateTimeOffset.TryParseExact` sur les formats RFC 3339.
 
+## Branches
+
+- api-mcp (pushed) — fix/hpf-task-526-mcp-messagerie-dates-rfc-3339-conformes — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/fix/hpf-task-526-mcp-messagerie-dates-rfc-3339-conformes
+
+## Develop log
+
+- Dérogation humaine du 2026-12-13 pour cette session Orca Windows. Garde des chemins et vérification avant push appelées explicitement.
+- api-mcp seul, aucun changement DTO, interop ou SDK. Serena : indisponible (hors périmètre api-mcp), repli git grep.
+- Référence à 37cfe79, 785 tests verts. WireMock fournissait des dates UTC déjà suffixées. Le client C# a accepté la réponse sans fuseau et NJsonSchema sans personnalisation a rendu zéro erreur.
+- Avant correctif, trois échecs sur la pile HTTP MCP et PostgreSQL réels avec api-mail simulé sans fuseau.
+  - StructuredContent_ConformsToThePublishedOutputSchema_OnSuccessAndOnError (list_messages filtré) a reçu 08:04:00 sans Z.
+  - ReadMessage_ReturnsTheBodyHeadersAndAttachmentList_ThroughTheAssistantChannel a reçu 08:00:00 sans Z.
+  - ListDrafts_ReturnsSummariesWithoutText_AndGetDraftReturnsTheDraft a reçu updatedAt sans Z (get_draft). Contrôle des six décimales également sur list_drafts.
+- ToolDateTests, quatre rouges avant correction (Unspecified, Local, +01:00 et -05:00), UTC et null déjà verts.
+- Mutation du convertisseur après correction (Utc remplacé par Unspecified), 8 tests sur 8 rouges sur le contrôle de schéma. Outre les trois ci-dessus, SearchMessages_ReturnsTheHeadersOfTheHits, ListMessagesByTag_WithFilterUnread, GetThread_ReturnsEveryMessageOfTheThread, RestoreMessages_MovesFromTheTrashToTheInbox et DeleteMessages_FromTheInbox refusent le résultat. Mutation retirée et recompilation. Un test permanent retire le Z de messages[0].date et exige DateTimeExpected.
+- Comparaison temporaire de tools/list avec accès lecture et écriture avant et après correction, 23 schémas identiques (SHA-256 3785D7FFCA78E5CC4746808503B55AC0D150412A50F370A82E0473673477D7BE). Validation stricte des succès pour les neuf outils avec date et pour create_draft et update_draft dont le récapitulatif ne publie aucune date.
+
+- Commit api-mcp 4600f34 poussé, build sans avertissement, 791/791 tests verts après restauration. Marqueur vert posé par /develop.
+- Passe qualité §Q effectuée manuellement (outil Claude /simplify absent), contrôles mécaniques sans constat, aucun nettoyage supplémentaire. DoD 8/8. Étape suivante /review task-526 --code.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- api-mcp approved at 4600f3484a9cbfbf92badbcafdd9dc0647271bb8. 11 fichiers, 0 suggestion, 0 bloquant, aucun arbitrage.
+- Relecteur : reviewer indisponible (type Claude non exposé dans Codex), repli sur un agent généraliste indépendant en lecture seule.
+- Serena : indisponible (api-mcp hors périmètre), repli git grep.
+- Règle 1b vérifiée sur HTTP MCP et PostgreSQL réels. Liste filtrée → StructuredContent_Conforms, lecture → ReadMessage_ReturnsTheBody, brouillons → ListDrafts_Returns, trois rouges avant correction. Recherche, étiquettes, fil et corbeille → cinq tests supplémentaires rouges par mutation (noms et preuves dans Develop log).
+- Texte et résultat structuré issus de la même sérialisation. Aucun changement de schéma, de droits ou de traçabilité.
+- api-mcp : aucun impact
+- client-mobile : aucun impact
+- client-angular : aucun impact
+- Avertissements de lecture tolérante sur la référence (14 champs mobile, 13 Angular).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-526 --sync` — ne pas éditer à la main)*
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /start | failed | 37 s | — | — | — | Poste Orca Windows : développement interdit, arrêt avant réservation |
-| **Total cycle** | | **37 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /start | ok | 2 min 36 s | 1 (2.1 s) | 1 (1 min 15 s) | — | api-mcp 1B/1T |
+| /develop | ok | 5 min 51 s | 3 (6.1 s) | 7 (2 min 53 s) | — | api-mcp 3B/7T |
+| /review-code | ok | 1 min 17 s | — | — | — | — |
+| **Total cycle** | | **9 min 45 s** | **4 (8.2 s)** | **8 (4 min 09 s)** | **0 (0.0 s)** | |

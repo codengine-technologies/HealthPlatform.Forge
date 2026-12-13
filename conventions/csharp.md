@@ -3497,3 +3497,15 @@ lui, convertit à l'écriture ; le SQL brut ne le fait pas.
 `[FromHeader(Name = "Client-Email")] string? clientEmail`, puis `clientEmail is not null`. Même sémantique
 (en-tête absent = `null`), et le contrat apparaît dans la signature. Hors contrôleur (middleware, filtre),
 la règle ne s'applique pas.
+
+---
+
+## api-mcp — dates des résultats MCP en RFC 3339
+
+**Occurrences : 1** (task-526, rejet de la liste des messages non lus par un client MCP).
+
+**Consigne** — Une date qui sort d’api-mcp porte son fuseau. Un `DateTime` sans fuseau lu
+d’api-mail est `Unspecified` et vaut UTC. Lui attribuer `Utc` sans décaler l’heure dans la
+sérialisation commune de `ToolRunner`. Convertir une heure locale au même instant UTC.
+En intégration, simuler une date sans fuseau et contrôler les réponses réussies avec le
+validateur strict de `McpTestClient`. NJsonSchema seul accepte une date sans fuseau.
