@@ -75,7 +75,7 @@ porte.
 | Des saisies bornées et des erreurs claires | Recevoir un message d'erreur compréhensible, sans détail technique ; utiliser un assistant qui ne prend jamais le contenu d'un mail pour une consigne | task-474 | ⏳ À venir |
 | Application web : une rédaction fiable et une boîte étanche | Voir l'issue de chaque envoi ; ne jamais perdre ni voir écraser une rédaction ; ne rien retrouver d'une boîte après avoir changé de boîte ou s'être déconnecté | task-475 | ⏳ À venir |
 | Application mobile : une liste fidèle, une panne visible | Voir sur le téléphone la liste du dossier et de la boîte choisis, même sur un réseau instable ; voir une panne comme une panne ; ne jamais voir une action perdue ou appliquée ailleurs | task-476 | ⏳ À venir |
-| Application mobile : session, stockage et écran protégés | Perdre ou prêter son téléphone sans livrer sa session ; ne rien laisser derrière soi en fin de session ; ne pas voir de données de santé à l'écran hors de l'application | task-477 | ⏳ À venir |
+| Application mobile : session, stockage et écran protégés | Perdre ou prêter son téléphone sans livrer sa session ; ne rien laisser derrière soi en fin de session ; ne pas voir de données de santé à l'écran hors de l'application | task-477 | ❌ Abandonnée (décision humaine du 2026-12-13) |
 
 ---
 
@@ -164,7 +164,7 @@ La première livrée porte sur l'envoi et la synchronisation (task-473).
 | Des saisies bornées et des erreurs claires | ⏳ À venir | — | task-474 |
 | Application web : une rédaction fiable et une boîte étanche | ⏳ À venir | — | task-475 |
 | Application mobile : une liste fidèle, une panne visible | ⏳ À venir | — | task-476 |
-| Application mobile : session, stockage et écran protégés | ⏳ À venir | — | task-477 |
+| Application mobile : session, stockage et écran protégés | ❌ Abandonnée (décision humaine du 2026-12-13) | — | task-477 |
 
 **Couverture EPIC consolidée : 1 feature livrée sur 11**, en attente de validation.
 
