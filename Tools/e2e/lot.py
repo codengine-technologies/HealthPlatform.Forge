@@ -97,12 +97,19 @@ def checkout_run(staging: str) -> dict[str, str]:
 
 
 def checkout_task(task: str) -> dict[str, str]:
-    """Une task du lot : sa branche feat/ (ou fix/) dans chaque dépôt qui en a une, la branche d'intégration ailleurs."""
+    """Une task du lot : sa branche actuelle ou historique dans chaque dépôt qui en a une, la branche d'intégration ailleurs."""
+    if not re.fullmatch(r'task-[0-9]+', task):
+        raise LotError(f'identifiant invalide : {task}')
     fetch_all()
     targets = {}
     for _, path, _ in REPOS:
         # Le « - » qui suit l'identifiant empêche task-1 d'attraper task-11.
-        targets[path] = remote_branch(ROOT / path, f'feat/{task}-*') or remote_branch(ROOT / path, f'fix/{task}-*')
+        patterns = [f'origin/{kind}/{prefix}{task}-*'
+                    for kind in ('feat', 'fix', 'chore') for prefix in ('hpf-', '')]
+        refs = git(ROOT / path, 'branch', '-r', '--list', *patterns).split()
+        if len(refs) > 1:
+            raise LotError(f'{path} : plusieurs branches pour {task} : {refs}')
+        targets[path] = refs[0] if refs else None
     return place(targets)
 
 

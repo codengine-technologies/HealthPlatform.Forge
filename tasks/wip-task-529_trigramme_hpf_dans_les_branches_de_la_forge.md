@@ -102,5 +102,9 @@ mêlent aujourd'hui aux `feat/` des autres.
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /start | failed | 42 s | — | — | — | forge absent du tableau Repos (étape 3) |
-| **Total cycle** | | **42 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /start | ok | 33 s | — | — | — | — |
+| /develop | failed | 1 min 14 s | — | 2 (40 s) | — | forge 0B/2T, Arrêt VM à la demande humaine, reprise dans la session locale |
+| **Total cycle** | | **1 min 48 s** | **0 (0.0 s)** | **2 (40 s)** | **0 (0.0 s)** | |
+
+## Branches
+- `forge` sur develop, sans branche applicative (arbitrage humain du 13 décembre 2026). Relecture avant envoi.

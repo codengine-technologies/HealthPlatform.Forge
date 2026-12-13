@@ -87,6 +87,16 @@ class PrTests(unittest.TestCase):
         return [c for c in self.az.calls if c["method"] == method and c["path"] == REPO + suffix]
 
     # --- create
+    def test_create_accepte_une_source_hpf(self):
+        self.az.routes[("GET", REPO + "/pullrequests")] = (200, {"value": []})
+        self.az.routes[("POST", REPO + "/pullrequests")] = (201, {"pullRequestId": 42})
+        source = "feat/hpf-task-529-trigramme"
+        code, _, err = self.run_pr("create", "--source", source, "--title", "T", "--body-file", str(self.body))
+        self.assertEqual(0, code, err)
+        post = self.calls("POST", "/pullrequests")[0]["body"]
+        self.assertEqual("refs/heads/" + source, post["sourceRefName"])
+        self.assertEqual("refs/heads/feature/nova-mss-weda-integration", post["targetRefName"])
+
     def test_create_ouvre_une_pr_vers_la_branche_integration_et_pose_le_label(self):
         self.az.routes[("GET", REPO + "/pullrequests")] = (200, {"value": []})
         self.az.routes[("POST", REPO + "/pullrequests")] = (201, {"pullRequestId": 42})

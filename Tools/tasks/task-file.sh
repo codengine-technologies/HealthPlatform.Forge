@@ -18,6 +18,9 @@
 #   Tools/tasks/task-file.sh slug   "Délégation : tracer ce qui agit" [max]
 #   Tools/tasks/task-file.sh branch-slug task-400       # titre du fichier, en slug de branche (40 car.)
 #
+#   Tools/tasks/task-file.sh branch task-400 [feat|fix|chore]
+#   Tools/tasks/task-file.sh staging 400 410 20261213 forge-2
+#
 # États : todo | wip | review | done | archived (archived vit dans tasks/archived/).
 # Codes : 0 trouvé / fait, 1 absent, 2 ambigu (plusieurs fichiers pour le même id),
 #         64 usage.
@@ -25,7 +28,7 @@
 set -u
 
 TITLE_MAX=100     # longueur maximale du titre (la partie après le `_`)
-BRANCH_MAX=40     # longueur maximale du slug de branche (feat/{task-id}-{slug})
+BRANCH_MAX=40     # longueur maximale du slug de branche
 STATES="wip review done todo archived"
 
 forge_root() {
@@ -142,6 +145,25 @@ cmd_branch_slug() {
   echo
 }
 
+cmd_branch() {
+  local id=${1:-} type=${2-feat} suffix cur title
+  [[ $# -le 2 && $id =~ ^task-[0-9]+$ && $type =~ ^(feat|fix|chore)$ ]] || return 64
+  suffix=$(cmd_branch_slug "$id") || {
+    [ "$?" -eq 1 ] || return 2
+    cur=$(cmd_path "$id") || return $?
+    title=$(grep -m1 '^# ' "$(forge_root)/$cur" | sed -E "s/^# +([a-z]+-)?$id([ :—-]+|$)//")
+    suffix=$(slug "$title" "$BRANCH_MAX" | tr '_' '-')
+  }
+  [ -n "$suffix" ] || { echo "task-file.sh: titre manquant pour $id" >&2; return 1; }
+  printf '%s/hpf-%s-%s\n' "$type" "$id" "$suffix"
+}
+
+cmd_staging() {
+  [[ $# -eq 4 && $1 =~ ^[0-9]+$ && $2 =~ ^[0-9]+$ && $3 =~ ^[0-9]{8}$ &&
+     $4 =~ ^[a-zA-Z0-9_-]+$ ]] || return 64
+  printf 'forge/hpf-staging-task-%s-%s-%s-%s\n' "$@"
+}
+
 action=${1:-}
 [ $# -gt 0 ] && shift
 case "$action" in
@@ -150,6 +172,8 @@ case "$action" in
   name)        cmd_name "$@" ;;
   slug)        [ $# -ge 1 ] || { echo "usage: task-file.sh slug \"{titre}\" [max]" >&2; exit 64; }
                slug "$@"; echo ;;
+  branch)      cmd_branch "$@" ;;
+  staging)     cmd_staging "$@" ;;
   branch-slug) cmd_branch_slug "$@" ;;
   *) sed -n '2,25p' "${BASH_SOURCE[0]}" >&2; exit 64 ;;
 esac

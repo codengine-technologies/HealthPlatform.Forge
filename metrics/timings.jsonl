@@ -13308,3 +13308,11 @@
 {"ts":"2026-12-13T18:12:36+01:00","run_id":"-","type":"step","task":"task-522","step":"merge","status":"ok","note":"PR #397 mergée, CI develop verte","iterations":null,"duration_ms":474416}
 {"ts":"2026-12-13T18:14:57+01:00","run_id":"-","type":"step_start","task":"task-529","step":"start"}
 {"ts":"2026-12-13T18:15:40+01:00","run_id":"-","type":"step","task":"task-529","step":"start","status":"failed","note":"forge absent du tableau Repos (étape 3)","iterations":null,"duration_ms":42816}
+{"ts":"2026-12-13T18:20:34+01:00","run_id":"-","type":"step_start","task":"task-529","step":"start"}
+{"ts":"2026-12-13T18:21:07+01:00","run_id":"-","type":"step","task":"task-529","step":"start","status":"ok","note":"","iterations":null,"duration_ms":33245}
+{"ts":"2026-12-13T18:21:08+01:00","run_id":"-","type":"step_start","task":"task-529","step":"develop"}
+{"ts":"2026-12-13T18:21:33+01:00","run_id":"-","type":"cmd","task":"task-529","step":"develop","repo":"forge","kind":"test","label":"","cwd":".","cmd":"bash Tools/tasks/test_task_file.sh","duration_ms":1130,"exit_code":1}
+{"ts":"2026-12-13T18:22:12+01:00","run_id":"-","type":"cmd","task":"task-529","step":"develop","repo":"forge","kind":"test","label":"","cwd":".","cmd":"python3 -m unittest Tools/e2e/test_lot.py","duration_ms":39395,"exit_code":1}
+{"ts":"2026-12-13T18:22:23+01:00","run_id":"-","type":"step","task":"task-529","step":"develop","status":"failed","note":"Arrêt VM à la demande humaine, reprise dans la session locale","iterations":null,"duration_ms":74853}
+{"ts":"2026-12-13T18:22:59+01:00","run_id":"-","type":"step_start","task":"task-529","step":"develop"}
+{"ts":"2026-12-13T18:23:25+01:00","run_id":"-","type":"cmd","task":"task-529","step":"develop","repo":"forge","kind":"test","label":"","cwd":".","cmd":"python -m unittest Tools.e2e.test_lot.LotTests.test_task_branches_before_and_after_hpf","duration_ms":5832,"exit_code":1}

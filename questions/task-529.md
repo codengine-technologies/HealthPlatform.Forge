@@ -1,3 +1,5 @@
+# Résolu le 13 décembre 2026 — branches rétablies sur les trois VM, précontrôle validé sur forge-2.
+
 ﻿# task-529 — /start — Précontrôle refusé sur les trois VM
 
 Le 13 décembre 2026, l’humain a autorisé le traitement direct sur le plan de contrôle hors Orca Windows, sans branche applicative, avec relecture humaine du diff avant envoi des changements de chaîne. L’arbitrage sur la clé forge est résolu.

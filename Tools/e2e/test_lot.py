@@ -94,6 +94,22 @@ class LotTests(unittest.TestCase):
         for _, path, _ in lot.REPOS:
             self.assertEqual(self.heads[(path, 'feat/task-11-quelque-chose')], self.head(path))
 
+    def test_task_branches_before_and_after_hpf(self) -> None:
+        cases = [('529', 'feat/hpf-'), ('530', 'fix/hpf-'), ('531', 'chore/hpf-'),
+                 ('532', 'chore/'), ('533', 'fix/')]
+        source = 'feat/task-11-quelque-chose'
+        for _, path, _ in lot.REPOS:
+            refs = [f'{self.heads[(path, source)]}:refs/heads/{prefix}task-{number}-x' for number, prefix in cases]
+            sh(self.root / path, 'git', 'push', '-q', 'origin', *refs)
+        for number, prefix in cases:
+            task = f'task-{number}'
+            with self.subTest(task=task):
+                placed = lot.checkout_task(task)
+                for _, path, _ in lot.REPOS:
+                    self.assertEqual(f'origin/{prefix}{task}-x', placed[path])
+                    self.assertEqual(self.heads[(path, source)], self.head(path))
+        self.assertEqual('origin/develop', lot.checkout_task('task-52')['Api/Mail'])
+
     def test_the_id_of_a_task_never_catches_a_longer_one(self) -> None:
         placed = lot.checkout_task('task-1')
 

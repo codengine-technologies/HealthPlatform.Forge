@@ -45,6 +45,21 @@ check "move ancien nom → done" "tasks/done-task-40.md" "$(bash "$SELF" move ta
 check "branch-slug : titre en tirets" "delegation-tracer" "$(bash "$SELF" branch-slug task-400)"
 bash "$SELF" branch-slug task-40 >/dev/null; check "branch-slug : ancien nom → 1" "1" "$?"
 
+# --- branches
+echo '# todo-task-40 — Ancien titre' > "$T/tasks/done-task-40.md"
+check "branch : H1" "feat/hpf-task-40-ancien-titre" "$(bash "$SELF" branch task-40)"
+check "branch : défaut" "feat/hpf-task-400-delegation-tracer" "$(bash "$SELF" branch task-400)"
+for type in fix chore; do
+  check "branch : $type" "$type/hpf-task-400-delegation-tracer" "$(bash "$SELF" branch task-400 "$type")"
+done
+digits=1234567890123456789012345678901234567890
+touch "$T/tasks/todo-task-401_${digits}_suite.md"
+check "branch : 40 caractères" "feat/hpf-task-401-$digits" "$(bash "$SELF" branch task-401)"
+check "staging : couloir" "forge/hpf-staging-task-040-401-20261213-forge-2" \
+  "$(bash "$SELF" staging 040 401 20261213 forge-2)"
+bash "$SELF" branch task-400 wire 2>/dev/null; check "type interdit" 64 "$?"
+bash "$SELF" staging 1 2 20261213 '../x' 2>/dev/null; check "couloir invalide" 64 "$?"
+
 # --- ambiguïté
 touch "$T/tasks/todo-task-500.md" "$T/tasks/wip-task-500_x.md"
 bash "$SELF" path task-500 2>/dev/null; check "path : deux fichiers pour un id → 2" "2" "$?"
