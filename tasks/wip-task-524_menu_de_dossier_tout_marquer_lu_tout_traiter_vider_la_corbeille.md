@@ -5,6 +5,8 @@
 **Dependencies**: aucune
 **Epic**: E024
 
+Décision humaine du 13 décembre 2026 pour « Tout marquer comme traité » : ignorer et compter le message si une copie est hors périmètre, sans modifier aucune copie.
+
 Décision humaine du 13 décembre 2026 pour task-524 uniquement. Dans `Client/Angular/front/libs/mss/src/core/`, seuls les contrats, les appels HTTP et leurs tests sont autorisés.
 Le marqueur du hook a été testé en local puis retiré avant synchronisation, car il ouvre tous les chemins gelés de tous les couloirs. Le réactiver localement uniquement pendant les éditions autorisées de cette tâche.
 
@@ -261,7 +263,28 @@ Dérogation humaine du 13 décembre 2026 pour développer dans cette session Orc
 - Serena : indisponible (aucun serveur exposé à Codex), repli git grep.
 - Contrats 40442b9, build local vert, [CI 662](https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/actions/runs/49160399569) verte, paquet 662.0.0 publié. Blazor hors périmètre, comme pour task-508.
 - API 559abd21 local, restauration 662.0.0 réussie après NU1301 (401) en utilisant l’authentification GitHub de la session. Aucun changement de configuration persistant.
-- Étape 4 suspendue pour arbitrage sur les copies hors dossier, voir [questions/task-524.md](../questions/task-524.md). Aucun test métier exécuté.
+- Étape 4 reprise après [arbitrage](../questions/task-524.md). Toute copie hors de la sélection exclut le message, compté comme ignoré, sans changer l’état de lecture ni de traitement des copies.
+- Dépôts concernés : dtos-mss, api-mail (658.0.0 → 662.0.0), client-angular, client-mobile. Aucun changement interop.
+- API, preuves rouges puis vertes sur le pipeline HTTP réel (PostgreSQL et Dovecot), filtre FolderAction dans FolderOperationsEndToEndTests :
+  - OutsideCopy, DelegateReadsThree, Handled et Empty ont d’abord obtenu 404. Après implémentation, relecture des deux copies inchangées, du message indépendant traité, des exclusions de biologie et d’attribution et de l’auteur antérieur. Délégataire refusé pour la purge (403 ProblemDetails), titulaire autorisé.
+  - DelegateReadsThree relit 3 messages lus et le quatrième non lu, puis l’annulation, les deux traces liées, la délégataire réelle, le filtre MailId positif et négatif et l’index GIN d’une partition. La mutation qui conserve le jeton après lecture a fait échouer le contrôle du rejeu (ligne 80).
+  - UnopenedFolderAndDisappearingMessage a reçu 0 cible au lieu de 2 avant enrichissement du dossier. Une cible disparue est comptée et exclue du tableau de l’unique trace, vérifiée après drainage du journal.
+  - TagPending a obtenu 404 avant création de la route. Vérification des UID filtrés, de l’absence d’acquittement et du périmètre du traitement par étiquette.
+  - FolderActionTests, 5 cas rouges en neutralisant contrôle des rôles, intersection et exclusions, mutations retirées. Seuls les jetons et les comptes transitent pour les gestes de dossier. Redis GETDEL entre réplicas, avec repli mémoire dans les hôtes sans Redis.
+  - Handle_OnlySuccessfulConfirmedTargetsAreAudited, test unitaire du service. Mutation du tableau MailIds en tableau vide, échec sur Assert.Single à la ligne 89. Mutation retirée, 4 528 tests applicatifs réussis après cet ajout. Les six tests HTTP passent également après retrait de la mutation du rejeu.
+- client-angular a8ba771b, menu et historique. Compilation weda2 réussie et 5 249 tests réussis sur mss-lib et weda2. Menu Réception, étiquette et paramètre MailId vus rouges avant implémentation. Tests de confirmation, annulation, ordre, rôle, mode hors ligne et réunion des traces.
+- client-mobile 22ef9fe, feuille de dossier et file de biologie. Compilation réussie et 2 327 tests ChromeHeadless réussis. 3 puis 5 échecs avant implémentation, dont confirmation, ordre, rôle et raccourci de biologie.
+- E2E-FOLDER-005, 006 et 007 version 1 sur chaque client. Mutation Playwright temporaire du POST /mail/folder-actions en succès sans écriture. Les 6 tests ont échoué sur la relecture du serveur (3 non lus, message non traité, Corbeille non vide). Mutation retirée. Banc partagé, 3/3 réussis par client après correction du badge mobile et de l’annulation pendant l’animation Ionic. Type-check des deux suites réussi après formatage. Ces essais ciblés ne remplacent pas la porte /e2e.
+- Passe qualité intégrée avant publication, revue directe des diff en l’absence de /simplify natif. Réutilisation des composants, relecture forcée des compteurs mobiles, invalidations de cache par lots bornés, jetons à usage unique et isolation des boîtes. Pas de changement de la chaîne. Contrats exclus de la passe.
+- contract_impact.py check indique aucun impact pour api-mcp, client-mobile et client-angular, avec avertissements de lecture tolérante.
+
+- API 229767c0, actions de dossier et audit, publiée après le contrôle de compilation. Build Release et 8 611 tests réussis, 17 ignorés. Après ajout du dernier test seul, suite application rejouée intégralement (4 528 au lieu de 4 527), soit 8 612 réussites au total sans double compte.
+- Autocontrôle des 15 critères effectué, vérifications automatisées ci-dessus. L’index GIN et la persistance atomique sont vérifiés en intégration réelle. Les essais manuels restent à faire. Le périmètre est figé au dénombrement avant confirmation puis réduit aux cibles toujours valides. Une arrivée entre affichage et validation reste exclue.
+- Marqueurs verts enregistrés sur dtos-mss, api-mail, client-angular et client-mobile. Étape suivante /review task-524 --code.
+
+## Stitch design log
+
+Stitch indisponible dans cette session (outil list_projects absent). Réutilisation des composants Ionic de mail-folder-item, mail-folder-list et inbox.
 
 ## Timings
 
@@ -270,7 +293,7 @@ Dérogation humaine du 13 décembre 2026 pour développer dans cette session Orc
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 30 s | 4 (49 s) | — | — | api-mail 1B/0T, client-angular 1B/0T, client-mobile 2B/0T |
-| /develop | failed | 3 min 49 s | 1 (1.3 s) | — | — | dtos-mss 1B/0T, Arbitrage sur les copies hors dossier (tasks 501 et 524) |
-| **Total cycle** | | **6 min 20 s** | **5 (50 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 36 min 56 s | 15 (2 min 17 s) | 31 (38 min 10 s) | — | dtos-mss 1B/0T, api-mail 4B/20T, client-angular 5B/6T, client-mobile 5B/5T, e2e ×6 (16 min 10 s) |
+| **Total cycle** | | **39 min 27 s** | **19 (3 min 06 s)** | **31 (38 min 10 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (23 s), restore ×2 (12 s)

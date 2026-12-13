@@ -1,3 +1,5 @@
+# Résolu le 13 décembre 2026 — ignorer et compter le message si une copie est hors périmètre, sans modifier aucune copie.
+
 # task-524 — /develop étape 4 — copies hors du dossier confirmé
 
 La règle 2 de task-524 limite l’action aux messages du dossier ou de la vue d’étiquette à la confirmation. Un message que la boîte s’envoie peut avoir une copie en Réception et une autre dans Envoyés, avec deux Mail.Id distincts.
