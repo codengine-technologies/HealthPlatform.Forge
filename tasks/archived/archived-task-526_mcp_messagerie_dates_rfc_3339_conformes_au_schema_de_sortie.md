@@ -183,4 +183,12 @@ Données : la boîte de formation habituelle, avec au moins un message non lu et
 | /e2e | skipped | 9.7 s | — | — | — | aucune voie touchée |
 | /review | ok | 38 s | — | — | — | — |
 | /tech-writer | ok | 45 s | — | — | — | — |
-| **Total cycle** | | **11 min 19 s** | **4 (8.2 s)** | **8 (4 min 09 s)** | **0 (0.0 s)** | |
+| /merge | ok | 1 min 27 s | 1 (12 s) | — | — | api-mcp 1B/0T |
+| **Total cycle** | | **12 min 46 s** | **5 (20 s)** | **8 (4 min 09 s)** | **0 (0.0 s)** | |
+
+## Merged
+
+- 2026-12-13T20:24:06Z — validation humaine `--i-tested`. [PR api-mcp #16](https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/16) fusionnée par squash dans `develop` à `99bec704d5a69113b4557db9d3316395fae47917`.
+- Aucun workflow CI GitHub configuré, aucun lien de run. Build local vert après fusion. Arbre identique au commit validé par les 791 tests de /develop.
+- Nuit du 13 décembre 2026 en panne d’outillage, aucune nuit complète publiée. Contrôle non bloquant.
+- Branche locale et distante supprimée. Aucune staging concernée.
