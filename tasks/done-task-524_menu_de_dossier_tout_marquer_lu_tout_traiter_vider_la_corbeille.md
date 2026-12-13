@@ -347,6 +347,17 @@ client-mobile  : aucun impact
 client-angular : aucun impact
 ```
 
+### Validation finale — APPROVED
+
+Relecture indépendante après nettoyage, aucun diff supplémentaire sur les 76 fichiers. Marqueurs verts réutilisés pour dtos-mss 40442b9f, client-mobile e4780197 et client-angular ce557caf (/develop), api-mail 1e8251f1 (/sonar). Contrat 4c rejoué, aucun impact sur api-mcp, client-mobile et client-angular. 13 cas HTTP, preuves de mutation, 9 parcours joués, porte verte. Validation manuelle de la story complète et fusion réservées à l’humain.
+
+## PRs
+
+- dtos-mss : https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/82
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/400
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/147
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12395
+
 ## Sonar log
 
 Analyse complète de 1e8251f1 sur SonarQube 9.9.8, cinq rapports OpenCover, 8 620 réussites, 17 ignorés. Référence serveur précédente f0b5c4e7. Phase 1, une analyse, aucun test ajouté. Phase 2, zéro itération, aucun reliquat. Marqueur vert renouvelé.
@@ -420,6 +431,8 @@ Socle + 3 scénarios créés : E2E-FOLDER-005, E2E-FOLDER-006, E2E-FOLDER-007
 | /lint-angular | ok | 1 min 39 s | — | — | — | 1 itération(s) |
 | /lint-mobile | ok | 16 s | — | — | — | — |
 | /e2e | ok | 3 min 35 s | — | — | — | e2e ×2 (2 min 45 s) |
-| **Total cycle** | | **33 min 22 s** | **28 (4 min 29 s)** | **52 (1 h 11 min)** | **3 (56 s)** | |
+| /review | ok | 2 min 16 s | — | — | — | — |
+| /tech-writer | ok | 1 min 13 s | — | — | — | — |
+| **Total cycle** | | **36 min 52 s** | **28 (4 min 29 s)** | **52 (1 h 11 min)** | **3 (56 s)** | |
 
 Autres commandes mesurées : lint ×5 (43 s), nuget-wait ×1 (23 s), restore ×2 (12 s)

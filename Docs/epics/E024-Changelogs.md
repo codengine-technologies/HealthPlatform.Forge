@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques (ingénierie, backlog, dette)
 > **Vue produit** : [E024-messagerie-premium-traiter-deleguer-bouc.md](E024-messagerie-premium-traiter-deleguer-bouc.md)
-> **Dernière mise à jour** : 2026-12-09
+> **Dernière mise à jour** : 2026-12-13
 
 ---
 
@@ -703,6 +703,25 @@
 
 ---
 
+### v0.13 — task-524 — Actions de dossier sur weda2 et mobile
+
+- PR ouvertes le 13 décembre 2026, validation humaine en attente. Contrats 662.0.0.
+- dtos-mss : https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/82
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/400
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/147
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12395
+- `FolderActionService.cs` fige les cibles à la prévisualisation et réduit la sélection à la confirmation.
+  Une copie hors périmètre exclut le message entier. Les résultats à acquitter et les attributions à un tiers
+  sont écartés. Annulation du traitement en transaction, avec contrôle de l'horodatage.
+- Migration 20261213214700 du registre, `audit_traces.mail_ids` en uuid[] et GIN par partition.
+  Le filtre MailId retrouve les cibles. Si la persistance du traitement échoue après la lecture IMAP,
+  une trace liée conserve les nouvelles lectures sans compter de traitement réussi.
+- API 8 620 réussites, 17 ignorés. Tests Angular 5 250, mobile 2 329. SonarQube OK, 95,4 % de couverture
+  du nouveau code. Socle et E2E-FOLDER-005/006/007 v1, neuf parcours verts et parité vérifiée.
+  Les suites intégrales de nuit et la validation manuelle restent distinctes.
+
+---
+
 ## Annexe A — Cartographie des briques applicatives
 
 | Brique | Rôle | Task |
@@ -775,11 +794,11 @@
 
 ---
 
-## Annexe B — Inventaire fonctionnel daté (2026-12-09)
+## Annexe B — Inventaire fonctionnel daté (2026-12-13)
 
-- Tasks de l'EPIC : 16 — 11 `archived` (453, 454, 456, 457, 459, 466, 486, 487, 492, 493, 494), 1 `done` (504),
-  2 `todo` (458, 488), 2 annulées (465, 462).
-- Scénarios e2e de l'EPIC au catalogue : 20 (E2E-BIO-004, E2E-BIO-007, E2E-DETAIL-006, E2E-TAG-001, E2E-TAG-002,
+- 17 tâches historiques, dont 12 archivées (453, 454, 456, 457, 459, 466, 486, 487, 492, 493, 494, 504),
+  une en validation (524), une à faire (488) et trois abandonnées (458, 462, 465).
+- Scénarios e2e de l'EPIC au catalogue : 23 (E2E-FOLDER-005, E2E-FOLDER-006, E2E-FOLDER-007, E2E-BIO-004, E2E-BIO-007, E2E-DETAIL-006, E2E-TAG-001, E2E-TAG-002,
   E2E-TAG-003, E2E-TRIAGE-001 v2, E2E-TRIAGE-002, E2E-TRIAGE-006, E2E-TRIAGE-007, E2E-TRIAGE-008, E2E-SHARED-003,
   E2E-ASSIGN-001 v2, E2E-ASSIGN-002, E2E-ASSIGN-003, E2E-CONV-001, E2E-CONV-002, E2E-CONV-004, E2E-SETTINGS-007,
   E2E-WEDA-004). task-494 a aussi versionné deux scénarios d'autres EPIC : E2E-MAIL-006 v2 et E2E-RING-005 v2.
@@ -803,4 +822,5 @@
 | task-492 | Puces « À traiter » et « Pour moi » à compteur, masquées à zéro sauf active, repli sur « Tous » ; entrée « Pour moi » retirée du menu de weda2 | `archived` (PRs #379, #133) |
 | task-493 | « Traité » sur un message d'un fil traite aussi ses précédents à traiter (jamais un plus récent, ni un message attribué à un autre, ni une biologie à acquitter), « Annuler » de tout le fil, trace par message « avec le fil », « Traité » sur une sélection avec fil | `archived` (PRs #73, #380, #134) |
 | task-494 | Liste en conversation plus sobre : un fil sur une ligne, indicateur discret du nombre de messages, plus de dépliage ; la ligne dit qu'un message du fil est non lu dans le dossier (`MailDto.HasUnreadInThread`), calculé par le serveur sur les deux chemins | `archived` (PRs #79, #391, #143) |
-| task-504 | Page d'arrivée au choix de la personne : tableau de bord ou messagerie, par deux cartes illustrées dans les réglages des deux clients ; choix retenu par personne dans la boîte ouverte (`UserSettingsDto.LandingPage`), sans valeur par défaut côté serveur ; appliqué à l'entrée sur weda2 (autonome et dans Weda) et sur le mobile | `done` (PRs #80, #392, #144) |
+| task-504 | Page d'arrivée au choix de la personne : tableau de bord ou messagerie, par deux cartes illustrées dans les réglages des deux clients ; choix retenu par personne dans la boîte ouverte (`UserSettingsDto.LandingPage`), sans valeur par défaut côté serveur ; appliqué à l'entrée sur weda2 (autonome et dans Weda) et sur le mobile | `archived` (PRs #80, #392, #144) |
+| task-524 | Actions de dossier, file de biologie et historique par message | `done` (PRs #82, #400, #147, Azure 12395) |

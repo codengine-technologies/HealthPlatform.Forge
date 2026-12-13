@@ -1,14 +1,14 @@
 # E024 — Messagerie premium : traiter, déléguer, boucler
 
-> **Statut** : 🟡 en cours — 9 features livrées et validées, 1 livrée et en attente de validation (la page
-> d'arrivée au choix, task-504), 2 au backlog (tasks 458, 488). La relance sans réponse (task-462) est retirée
-> le 2026-11-21.
+> **Statut** : 🟡 en cours — 10 fonctionnalités validées, les actions de dossier en attente de validation
+> (task-524) et la citation du message d'origine à faire (task-488). La relance sans réponse et les notes
+> internes ont été retirées du périmètre.
 > Le 2026-11-12, toutes les features prévues avaient
 > été retirées du backlog ; une partie y est revenue le 2026-11-13.
-> **Version** : 0.12
+> **Version** : 0.13
 > **Auteur** : PO forge (task-453)
 > **Modèle** : task-driven
-> **Dernière mise à jour** : 2026-12-09
+> **Dernière mise à jour** : 2026-12-13
 > **Vue ingénierie** : [E024-Changelogs.md](E024-Changelogs.md)
 
 ---
@@ -26,7 +26,7 @@
 - [7. Contraintes et hypothèses](#7-contraintes-et-hypothèses)
 - [8. Critères d'acceptation de l'EPIC](#8-critères-dacceptation-de-lepic)
 - [9. Hors périmètre](#9-hors-périmètre)
-- [État de couverture (2026-12-09)](#état-de-couverture-2026-12-09)
+- [État de couverture (2026-12-13)](#état-de-couverture-2026-12-13)
 - [Synthèse fonctionnelle des changelogs](#synthèse-fonctionnelle-des-changelogs)
 
 <!-- toc:end -->
@@ -85,7 +85,8 @@ disparaissent jamais parce que le message a été rangé ailleurs, depuis la pla
 | Réponse : ne citer que le message d'origine | Répondre en ne citant que ce que le correspondant vient d'écrire, sans tout l'historique ; la citation est retirée, avec un avertissement, vers un destinataire qui n'était pas dans l'échange ; une case « Inclure le message d'origine » | task-488 | ⏳ À faire |
 | Notes internes | Laisser sur un message une note visible des seules personnes de la boîte | task-458 | ❌ Abandonnée (décision humaine du 2026-12-13) |
 | Liste en conversation plus sobre | En vue Conversation, voir chaque fil sur une seule ligne, avec une petite bulle et le nombre de messages du fil à côté de l'objet. La ligne reste en gras tant qu'un message du fil est non lu dans le dossier affiché, même si le dernier message est lu. Le fil s'ouvre en conversation au lieu de se déplier sous la ligne ; l'ouvrir lit ses messages reçus, et la ligne perd son gras. La vue Liste ne change pas : une ligne par message | task-494 | ✅ Livrée et validée |
-| Page d'arrivée au choix | Choisir, dans ses paramètres, la page sur laquelle la messagerie s'ouvre : le tableau de bord ou la liste des messages. Le choix se fait par deux cartes illustrées, s'enregistre d'un geste et vaut à la prochaine entrée, sur l'application web, dans Weda et sur l'application mobile (onglets « Accueil » et « Messages »). Il est propre à la personne, dans la boîte ouverte. Tant que rien n'est choisi, rien ne change. Un lien direct vers un message ou l'envoi d'un document depuis Weda l'emporte toujours | task-504 | 🟡 Livrée, en attente de validation |
+| Page d'arrivée au choix | Choisir, dans ses paramètres, la page sur laquelle la messagerie s'ouvre : le tableau de bord ou la liste des messages. Le choix se fait par deux cartes illustrées, s'enregistre d'un geste et vaut à la prochaine entrée, sur l'application web, dans Weda et sur l'application mobile (onglets « Accueil » et « Messages »). Il est propre à la personne, dans la boîte ouverte. Tant que rien n'est choisi, rien ne change. Un lien direct vers un message ou l'envoi d'un document depuis Weda l'emporte toujours | task-504 | ✅ Livrée et validée |
+| Actions de dossier | Dans le menu ⋯ du dossier, marquer tous les messages comme lus ou traités, ou afficher les résultats à acquitter. Le compteur choisi détermine la première action proposée. « Annuler » permet de revenir sur la lecture ou le traitement juste après le geste. | task-524 | 🟡 Livrée, en attente de validation |
 
 ---
 
@@ -170,7 +171,8 @@ praticien le souhaite, mais il n'encombre ni « Bio à acquitter » ni le tablea
 | On confie un message à une personne, jamais à un nom saisi | « À traiter par » ne propose que les personnes rattachées à la boîte et actives, avec leur rôle ; une seule personne à la fois, réattribuable ou retirée. Une personne qui perd l'accès n'est plus proposée, et ses attributions en cours affichent « (accès retiré) ». Traiter le message clôt l'attribution | ✅ Implémenté (task-457) |
 | Chaque attribution est imputée et ne prévient que la personne visée | Attribuer, réattribuer ou retirer est tracé au nom de la personne réelle, avec la personne attribuée ; l'avis « … vous a attribué un message » ne parvient qu'à la personne attribuée, sans contenu clinique | ✅ Implémenté (task-457) |
 | Traiter un message, c'est traiter l'échange jusque-là | « Traité » sur un message d'une conversation traite aussi les messages du même fil envoyés avant lui et encore à traiter, dans tous les dossiers sauf la Corbeille. Un message plus récent n'est jamais clos : le praticien ne l'a peut-être pas vu. Un message attribué à une autre personne reste dans son « Pour moi », un compte rendu de biologie à acquitter reste à acquitter, et l'avis le dit. Chaque message traité porte sa propre trace au nom de la personne, « avec le fil » ; « Annuler » les remet tous | ✅ Implémenté (task-493) |
-| La page d'arrivée est le choix de la personne, jamais imposé | Tant que la personne n'a rien choisi, la messagerie s'ouvre comme avant : tableau de bord sur l'application web, boîte de réception dans Weda, « Accueil » sur l'application mobile. Une fois choisie, la page vaut partout. Chaque personne d'une même boîte a son propre choix. La page non retenue n'est jamais affichée, même brièvement, et l'entrée n'est jamais bloquée par ce réglage | 🟡 Implémenté, en attente de validation (task-504) |
+| La page d'arrivée est le choix de la personne, jamais imposé | Tant que la personne n'a rien choisi, la messagerie s'ouvre comme avant : tableau de bord sur l'application web, boîte de réception dans Weda, « Accueil » sur l'application mobile. Une fois choisie, la page vaut partout. Chaque personne d'une même boîte a son propre choix. La page non retenue n'est jamais affichée, même brièvement, et l'entrée n'est jamais bloquée par ce réglage | ✅ Validé (task-504) |
+| Limites du traitement d'un dossier | Si le message existe aussi hors du dossier confirmé, toutes ses copies restent intactes et le message est compté parmi les éléments ignorés. Les résultats à acquitter et les messages confiés à un collègue restent à traiter. | 🟡 En attente de validation (task-524) |
 | Au moindre doute, le message se montre en entier | En conversation, un texte n'est replié que s'il est retrouvé dans le message auquel il répond, et une signature seulement si son début et sa fin sont connus ; sinon la bulle montre tout le message. Masquer à tort une information médicale est pire qu'afficher un historique en trop | ✅ Implémenté (task-487) |
 | Un accusé n'est jamais un message | Les rapports de distribution et les accusés de lecture se rattachent au message envoyé et en donnent l'état (distribué, non distribué, lu à l'heure) ; ils ne deviennent jamais une bulle de la conversation | ✅ Implémenté (task-487) |
 | La date de suivi est une donnée de la boîte | Toute personne rattachée à la boîte (titulaire, membre, délégataire) peut changer la date de début du suivi ; la date ne peut pas être dans le futur, et chaque changement est tracé au nom de son auteur, avec l'ancienne et la nouvelle date | ✅ Implémenté (task-466) |
@@ -208,7 +210,7 @@ praticien le souhaite, mais il n'encombre ni « Bio à acquitter » ni le tablea
 
 ---
 
-## État de couverture (2026-12-09)
+## État de couverture (2026-12-13)
 
 | Feature | Statut | Couverture | Tasks contributives |
 |---|---|---|---|
@@ -223,10 +225,11 @@ praticien le souhaite, mais il n'encombre ni « Bio à acquitter » ni le tablea
 | Réponse : ne citer que le message d'origine | ⏳ À faire | 0 % | task-488 |
 | Notes internes | ❌ Abandonnée (décision humaine du 2026-12-13) | — | task-458 |
 | Liste en conversation plus sobre | ✅ Livrée et validée | 100 % | task-494 |
-| Page d'arrivée au choix | 🟡 Livrée, en attente de validation | 100 % livré (quatre points en arbitrage) | task-504 |
+| Page d'arrivée au choix | ✅ Livrée et validée | 100 % | task-504 |
+| Actions de dossier | 🟡 Livrée, en attente de validation | 100 % livré | task-524 |
 
-**Couverture EPIC consolidée : 9 features livrées et validées sur 12 retenues**, 1 livrée et en attente de validation
-(task-504), 2 au backlog.
+**10 fonctionnalités validées sur 12 retenues.** Les actions de dossier attendent la validation
+du praticien et la citation du message d'origine reste à développer.
 
 ---
 
@@ -345,6 +348,11 @@ praticien le souhaite, mais il n'encombre ni « Bio à acquitter » ni le tablea
   non retenue n'est jamais affichée, même brièvement. Les cartes se choisissent aussi au clavier, et la carte retenue
   porte une coche (task-504).
 
+- **v0.13 — Agir sur tout un dossier.** Après une absence, ouvrez le menu ⋯ de la Réception.
+  Dans une boîte partagée, la lecture vaut pour toute l'équipe. Vérifiez le nombre de messages avant
+  de confirmer. Ceux qui arrivent ensuite restent intacts. Pour examiner les résultats en attente,
+  choisissez « Voir les résultats à acquitter ». Vous gardez la main sur chaque acquittement (task-524).
+
 ### Conformité réglementaire
 
 - **v0.1 — Imputabilité.** Un acquittement qui revient garde l'auteur réel qui l'avait posé, délégataire compris. Le
@@ -399,6 +407,10 @@ praticien le souhaite, mais il n'encombre ni « Bio à acquitter » ni le tablea
   réponse plus récente déjà lue, garde la ligne de son fil en gras jusqu'à ce qu'il soit lu (task-494).
 - **v0.4 — Refus lisibles.** Un nom de tag refusé (vide, trop long, caractère interdit) l'est avec un
   message en français, affiché sous le champ (task-486).
+
+- **v0.13 — Vider la Corbeille ou les Indésirables.** Le titulaire ou un membre de la boîte
+  organisationnelle peut confirmer cette suppression définitive. Un délégataire ne peut pas vider
+  ces dossiers. Le journal indique qui a agi et quels messages ont été touchés (task-524).
 
 ### Technique / observabilité (sans impact utilisateur direct)
 

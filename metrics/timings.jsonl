@@ -13562,3 +13562,7 @@
 {"ts":"2026-12-13T23:07:06+01:00","run_id":"-","type":"cmd","task":"task-524","step":"e2e","repo":"client-mobile","kind":"e2e","label":"both","cwd":"Client/Mobile","cmd":"npm run e2e:headless:all","duration_ms":165737,"exit_code":0}
 {"ts":"2026-12-13T23:07:15+01:00","run_id":"-","type":"cmd","task":"task-524","step":"e2e","repo":"api-mail","kind":"e2e","label":"gate","cwd":".","cmd":"dotnet Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog Api/Mail/e2e/scenarios.yml --scope socle,E2E-FOLDER-005,E2E-FOLDER-006,E2E-FOLDER-007 --report mobile=C:\\Users\\pasca\\AppData\\Local\\Temp/forge-e2e/task-524/mobile-report.json --report angular=C:\\Users\\pasca\\AppData\\Local\\Temp/forge-e2e/task-524/angular-report.json --out C:\\Users\\pasca\\AppData\\Local\\Temp/forge-e2e/task-524/e2e-log.md","duration_ms":195,"exit_code":0}
 {"ts":"2026-12-13T23:07:27+01:00","run_id":"-","type":"step","task":"task-524","step":"e2e","status":"ok","note":"","iterations":null,"duration_ms":215210}
+{"ts":"2026-12-13T23:07:34+01:00","run_id":"-","type":"step_start","task":"task-524","step":"review"}
+{"ts":"2026-12-13T23:09:51+01:00","run_id":"-","type":"step","task":"task-524","step":"review","status":"ok","note":"","iterations":null,"duration_ms":136657}
+{"ts":"2026-12-13T23:09:54+01:00","run_id":"-","type":"step_start","task":"task-524","step":"tech-writer"}
+{"ts":"2026-12-13T23:11:08+01:00","run_id":"-","type":"step","task":"task-524","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":73554}
