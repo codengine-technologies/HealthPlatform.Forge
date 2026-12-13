@@ -167,7 +167,8 @@ jouent chaque nuit sur les branches de référence (task-527), et seule une nuit
 | /start | ok | 2 min 24 s | — | — | — | — |
 | /develop | ok | 18 min 52 s | 3 (17 s) | 16 (13 min 34 s) | — | api-mail 1B/4T, forge 0B/8T, client-angular 1B/2T, client-mobile 1B/2T |
 | /e2e | en cours | — | — | — | — | e2e ×6 (3 min 47 s) |
-| **Total cycle** | | **21 min 16 s** | **3 (17 s)** | **16 (13 min 34 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 4 min 31 s | — | — | — | — |
+| **Total cycle** | | **25 min 48 s** | **3 (17 s)** | **16 (13 min 34 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -179,3 +180,13 @@ jouent chaque nuit sur les branches de référence (task-527), et seule une nuit
 - Passe qualité manuelle des diffs, outil natif /simplify absent. Pas de retouche supplémentaire. Serena indisponible, repli git grep. Contrats sans impact sur les trois consommateurs.
 - DoD technique vérifiée localement. Étape /e2e formelle après nettoyage et comparaison sur les cinq tâches suivantes en attente.
 - Suite : /review task-528 --code.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- Relecteur indépendant reviewer, lecture seule. Approved at forge f23a5e37, api-mail 1326dcfd, client-mobile fc51f976, client-angular 894966e4.
+- Règle 1b vérifiée sur les tests de sélection, de porte, de nuit et l’essai temporaire. Pas de nouveau parcours produit. Aucun impact de contrat. Aucun bloquant.
+- W1 : coordonner la fusion humaine des trois PR avant la prochaine tâche E2E, le sélecteur publié refuse les anciennes références sans socle. Humain averti.
+- Suggestions non bloquantes : préciser le diagnostic d’un tag hors périmètre, contrôler la borne de 15 sur les tests réellement joués, distinguer les éventuels scénarios humains dans le journal.
+- Serena : indisponible (outils MCP non exposés au relecteur), repli git grep.
