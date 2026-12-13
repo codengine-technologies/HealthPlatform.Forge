@@ -168,16 +168,16 @@ jouent chaque nuit sur les branches de référence (task-527), et seule une nuit
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 24 s | — | — | — | — |
-| /develop | ok | 17 s | 3 (17 s) | 16 (13 min 34 s) | — | api-mail 1B/4T, forge 0B/8T, client-angular 1B/2T, client-mobile 1B/2T, Reprise 1, traçabilité seulement |
+| /develop | ok | 56 s | 3 (17 s) | 16 (13 min 34 s) | — | api-mail 1B/4T, forge 0B/8T, client-angular 1B/2T, client-mobile 1B/2T, Reprise 2, lint ciblé et documentation |
 | /e2e | ok | 1 min 15 s | — | — | — | e2e ×9 (4 min 46 s), Socle seul vert, mobile réutilisé et Angular rejoué |
 | /review-code | changes | 2 min 31 s | — | — | — | reprise 2, origine de la récidive |
 | /sonar | ok | 51 s | — | — | — | Cibles atteintes sur la référence Sonar f0b5c4e7, sans nouveau scan |
 | /lint-angular | ok | 2 min 10 s | 2 (4.0 s) | 3 (6.7 s) | — | client-angular 2B/3T, JSDoc corrigée, 0 erreur, 50 avertissements existants |
 | /lint-mobile | ok | 28 s | — | — | — | Aucun écart |
 | /review | changes | 3 min 01 s | — | — | — | reprise 1, traçabilité JSDoc |
-| **Total cycle** | | **13 min 00 s** | **5 (21 s)** | **19 (13 min 41 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **13 min 39 s** | **5 (21 s)** | **19 (13 min 41 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×4 (58 s)
+Autres commandes mesurées : lint ×8 (1 min 11 s)
 
 ## Develop log
 
@@ -193,6 +193,12 @@ Autres commandes mesurées : lint ×4 (58 s)
 ### Reprise 1 — suivi de la récidive
 
 J’ai repris la signature de scenario() sur le modèle du support mobile sans confronter chaque paramètre à la JSDoc Angular existante. Ma lecture des conventions a laissé de côté cette vérification dans les utilitaires de test. L’étape 5 de /develop impose déjà cette lecture. Sur une signature modifiée, vérifier le bloc précédent et les paramètres rest avant le premier commit. Le lint a signalé extraTags et le correctif documentaire 1678d7c6 a ramené les erreurs à zéro. Le contrôle de présence de task-528 et du compteur 16 était négatif avant cette reprise. Aucun changement des dépôts applicatifs.
+
+### Reprise 2 — contrôle ESLint ciblé
+
+J’ai omis le lint ciblé de /develop §Q après la dernière modification des fichiers E2E, avant le premier push. Je m’étais arrêté à TypeScript, aux tests et à la relecture du diff. Cette omission explique pourquoi seul /lint-angular a signalé le paramètre absent. La convention Angular consigne aussi cette cause et le passage du support mobile au support Angular.
+
+Contrôle rattrapé sur les cinq fichiers des deux clients à leurs commits finaux. `npx eslint` sur les trois fichiers Angular donne zéro erreur et cinq avertissements préexistants dans functional.e2e.ts. Sur mobile, la configuration historique requiert ESLINT_USE_FLAT_CONFIG=false et le lanceur .mjs requiert le mode module. Après correction des options de lecture, les deux fichiers passent sans erreur. Aucune modification du code applicatif.
 
 ## Code Review Summary
 
