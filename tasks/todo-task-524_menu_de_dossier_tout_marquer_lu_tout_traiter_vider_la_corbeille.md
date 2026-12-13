@@ -49,6 +49,11 @@ personnels. La Réception, les Envoyés, la Corbeille, les Indésirables et les 
   (`GET biology-acks/pending-mail-uids/page`, `GET biology-acks/pending-summary`).
 - **Le journal d'audit se filtre par message** : `AuditTraceFilterDto` porte `MailUid` et `MailMessageId`
   (`GET api/v1/audit/traces`).
+- **Identifiant canonique disponible côté serveur** : `Mail.Id` est un GUID stable de la ligne de message en base.
+  `MailDto` n'expose actuellement que l'UID IMAP, le dossier et le `Message-ID` RFC 5322 ; l'UID est propre au
+  dossier et à son `UIDVALIDITY`, et le `Message-ID` n'est pas une clé interne garantie unique.
+- **Modèle actuel du journal** : une ligne `audit_traces` ne porte qu'un `MailUid` et un `MailMessageId` ; le journal
+  est partitionné par mois, écrit en lots via un canal asynchrone, et relu sous RLS par boîte.
 - **api-mcp** ne lit aucune de ces routes. Une route ajoutée n'est pas un impact de contrat.
 
 ### Règles
@@ -87,11 +92,23 @@ personnels. La Réception, les Envoyés, la Corbeille, les Indésirables et les 
    organisationnelle** voient l'entrée, et le serveur refuse un délégataire (403, ProblemDetails). Pour le délégataire,
    l'entrée n'est pas affichée.
 7. **Traçabilité (règle 14, arbitrage humain)** :
-   - **Une ligne d'audit par action**, au nom de la personne réelle (RPPS, nom PSC, rôle). Elle porte la boîte, le
-     dossier, l'instant, l'action, le nombre de messages touchés et **la liste de leurs identifiants**.
-     « Annuler » écrit sa propre ligne.
-   - **L'historique d'un message retrouve la ligne d'action** : `GET audit/traces` filtré par `MailMessageId` ou
-     `MailUid` rend aussi les actions groupées dont la liste contient ce message.
+   - **Une ligne d'audit par action groupée**, au nom de la personne réelle (RPPS, nom PSC, rôle). Elle porte la boîte,
+     le dossier ou la vue d'étiquette, l'instant, l'action, le résultat et **les `Mail.Id` des messages effectivement
+     traités avec succès**. Le périmètre demandé, le nombre traité et le nombre ignoré/échoué sont conservés pour
+     distinguer une réussite complète, partielle ou échouée. Les identifiants IMAP observés au moment de l'action
+     (`FolderPath`, `MailUid`, `UIDVALIDITY`) peuvent être conservés comme contexte, mais ne sont pas la clé de liaison.
+   - **Stockage** : ajouter à la trace un tableau PostgreSQL `uuid[]` de `Mail.Id`, persisté sur la même ligne que
+     l'action et indexé par GIN. Cela garde l'événement atomique et permet la recherche inverse par message dans le
+     journal partitionné. Ne pas écrire une trace par message puis tenter de les regrouper ; ne pas créer une table
+     de liaison séparée pour cette task.
+   - **Historique d'un message** : `GET audit/traces` accepte un filtre `MailId` (GUID de `Mail.Id`) qui retrouve
+     aussi toute action groupée dont le tableau de cibles contient ce message. Les filtres existants `MailMessageId`
+     et `MailUid` restent compatibles avec les anciennes traces et les gestes unitaires ; ils ne sont pas la clé du
+     nouveau lien groupé. Exposer `Mail.Id` au client via `MailDto` ou ajouter une route serveur qui résout le message
+     courant en `Mail.Id`, puis adapter le parcours d'historique.
+   - **« Annuler » écrit sa propre ligne**, reliée à l'action d'origine par son identifiant de trace (`RelatedActionId`).
+   - Les cibles sont uniquement des identifiants et des métadonnées d'action : aucun sujet, contenu, destinataire,
+     identifiant patient ou donnée clinique ne doit être ajouté à cette trace groupée.
    - L'état « traité » de chaque message garde son auteur, comme aujourd'hui : le détail dit « Traité par {personne}
      le … ».
 8. **Accès** : un délégataire ou un membre sans verdict récent de l'opérateur ne voit ni n'agit (règle 14), comme
@@ -118,10 +135,13 @@ personnels. La Réception, les Envoyés, la Corbeille, les Indésirables et les 
     message attribué à une autre personne est exclu ;
   - « vider » : refusé à un délégataire, accepté pour le titulaire et pour un membre ;
   - un message disparu pendant l'action est ignoré et compté ;
-  - la ligne d'audit porte la liste des messages touchés.
+  - une seule ligne d'audit porte les `Mail.Id` des messages effectivement traités, les comptes demandé/traité/ignoré,
+    et n'inclut ni sujet ni donnée clinique ; le filtre `MailId` retrouve cette ligne ;
+  - l'écriture du parent et de sa liste de cibles est atomique et la recherche inverse utilise l'index GIN.
 - [ ] Test d'intégration de bout en bout pour **« Tout marquer comme lu »**. Sur un dossier de 3 messages non lus, plus
       un 4ᵉ déposé après la confirmation : les 3 sont lus (relus du serveur), le 4ᵉ reste non lu, la réponse dit 3.
-      « Annuler » les remet non lus. Une seule ligne d'audit porte les 3 identifiants, au nom de la personne réelle.
+      « Annuler » les remet non lus. Une seule ligne d'audit porte les 3 `Mail.Id`, au nom de la personne réelle ;
+      une deuxième ligne d'audit décrit l'annulation et référence l'action d'origine.
       Vu rouge (règle 1b).
 - [ ] Test d'intégration de bout en bout pour **« Tout marquer comme traité »**. Sur un dossier qui contient un message
       à traiter, un déjà traité par une autre personne, un compte rendu de biologie en attente et un message attribué à
@@ -139,8 +159,16 @@ personnels. La Réception, les Envoyés, la Corbeille, les Indésirables et les 
   Vu rouge (règle 1b).
 - [ ] Test d'intégration où **deux personnes travaillent sur la même boîte** : la délégataire fait « Tout marquer
       comme lu ». La ligne d'audit porte la délégataire (RPPS, rôle), jamais le titulaire. Le titulaire voit les
-      messages lus. `GET audit/traces?MailMessageId=…` sur l'un d'eux rend la ligne d'action. Vu rouge (règle 1b).
-- [ ] Migration éventuelle (liste des messages d'une ligne d'audit) relue selon la règle 7c, sans opération fantôme.
+      messages lus. `GET audit/traces?MailId=…` avec le `Mail.Id` d'un message cible rend exactement une fois la ligne
+      d'action groupée. Vu rouge (règle 1b).
+- [ ] Migration obligatoire du journal mutualisé : colonne `uuid[]` des `Mail.Id` sur `audit_traces`, index GIN,
+      migration du contrat DTO/filtre pour `MailId`, et mise à jour du drain, lecteur, projection et clients. Les traces
+      historiques gardent leurs champs unitaires et restent lisibles ; aucune reprise des anciennes traces n'est
+      requise. L'ajout d'identifiants de message respecte la conservation et le périmètre RLS par boîte existants.
+- [ ] Test d'audit partiel : les cibles listées sont exactement celles traitées avec succès ; un message disparu ou
+      refusé n'est pas présenté comme modifié, et les comptes succès/ignoré/échec correspondent à la réponse.
+- [ ] Test de recherche inverse : filtrer par `MailId` d'un message cible retourne la ligne groupée une fois ; un
+      identifiant non ciblé ne retourne pas cette ligne. Vérifier également l'index GIN sur une partition réelle.
 - [ ] Tests de composant weda2 et mobile, chacun vu rouge :
   - le menu s'ouvre sur un dossier système et sur une étiquette, avec les entrées du tableau des règles ;
   - l'ordre suit le compteur affiché ;

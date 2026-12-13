@@ -22,6 +22,9 @@ cp "$HERE/../../.gitattributes" "$T/seed/.gitattributes"
 printf '# t\r\n\r\n**Repos**: api-mail\r\n**Epic**: E001\r\n' > "$T/seed/tasks/todo-task-101_simple.md"
 printf '# t\r\n\r\n**Repos**: api-mail, dtos-mss\r\n' > "$T/seed/tasks/todo-task-102_contrat_a.md"
 printf '# t\r\n\r\n**Repos**: sdk, dtos-mss, client-mobile\r\n' > "$T/seed/tasks/todo-task-103_contrat_b.md"
+# Champ Repos sur plusieurs lignes (tasks du plan de contrôle) : le Couloir va après le champ, pas dedans (task-525).
+printf '# t\r\n\r\n**Repos**: forge, api-mail *(note\r\nsuite de la note)*\r\n**Dependencies**: aucune\r\n' \
+  > "$T/seed/tasks/todo-task-104_repos_multiligne.md"
 echo '{"n":0}' > "$T/seed/metrics/timings.jsonl"
 git -C "$T/seed" checkout -q -b develop
 git -C "$T/seed" add -A && git -C "$T/seed" commit -q -m init && git -C "$T/seed" push -q origin develop
@@ -109,6 +112,15 @@ lane A sync "chore: d et autre" >/dev/null 2>&1
 check "sync sans chemins : script indexé poussé en 100755" "100755" "$(mode_on_origin Tools/d.sh)"
 check "sync sans chemins : le reste de l'index est poussé" "autre.txt" \
   "$(git -C "$T/origin.git" ls-tree --name-only develop -- autre.txt)"
+
+# --- claim : champ Repos sur plusieurs lignes (task-525) : Couloir après la fin du champ
+git -C "$T/A" checkout -q develop
+lane A claim task-104 >/dev/null 2>&1; rc=$?
+check "claim multiligne : task-104 réservée" "0" "$rc"
+f="$T/A/tasks/wip-task-104_repos_multiligne.md"
+check "claim multiligne : Repos intact" "suite de la note)*" "$(sed -n 4p "$f" | tr -d '\r')"
+check "claim multiligne : Couloir juste après le champ" "**Couloir**: couloir-A" "$(sed -n 5p "$f" | tr -d '\r')"
+check "claim multiligne : champ suivant conservé" "**Dependencies**: aucune" "$(sed -n 6p "$f" | tr -d '\r')"
 
 # --- garde : hors develop -> 64
 git -C "$T/A" checkout -q -b autre

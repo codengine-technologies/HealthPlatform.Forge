@@ -89,10 +89,15 @@ add_lane_field() {  # add_lane_field <fichier> <couloir> : écrit/remplace **Cou
   tmp=$(mktemp)
   # BINMODE=3 : le gawk de Git Bash retire les CR en lecture et écrit en LF, ce qui convertirait
   # tout le task file (CRLF sous Windows). Sans effet sur le awk des VM Linux.
+  # Le champ Repos peut s'étendre sur plusieurs lignes (note entre parenthèses des tasks du plan de
+  # contrôle) : Couloir s'écrit après sa dernière ligne, avant le champ suivant ou la ligne vide
+  # (task-525 : il était écrit après la première ligne et coupait le champ en deux).
   awk -v BINMODE=3 -v lane="$lane" '
     /^\*\*Couloir\*\*:/ { next }
+    inrepos && (/^\*\*/ || /^\r?$/) { print "**Couloir**: " lane cr; inrepos = 0; done = 1 }
     { print }
-    /^\*\*Repos\*\*:/ && !done { cr = ($0 ~ /\r$/) ? "\r" : ""; print "**Couloir**: " lane cr; done = 1 }
+    /^\*\*Repos\*\*:/ && !done { cr = ($0 ~ /\r$/) ? "\r" : ""; inrepos = 1 }
+    END { if (inrepos) print "**Couloir**: " lane cr }
   ' "$f" > "$tmp" && cat "$tmp" > "$f"
   rm -f "$tmp"
 }

@@ -10,6 +10,7 @@
 # 2. Re-include forge control plane
 !.gitignore
 !CLAUDE.md
+!/AGENTS.md
 !MEMORY.md
 
 !.claude/
