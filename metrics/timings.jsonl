@@ -13379,3 +13379,5 @@
 {"ts":"2026-12-13T19:04:15+01:00","run_id":"-","type":"step","task":"task-528","step":"review","status":"changes","note":"reprise 1, traçabilité JSDoc","iterations":null,"duration_ms":181943}
 {"ts":"2026-12-13T19:04:20+01:00","run_id":"-","type":"step_start","task":"task-528","step":"develop"}
 {"ts":"2026-12-13T19:04:38+01:00","run_id":"-","type":"step","task":"task-528","step":"develop","status":"ok","note":"Reprise 1, traçabilité seulement","iterations":null,"duration_ms":17929}
+{"ts":"2026-12-13T19:04:44+01:00","run_id":"-","type":"step_start","task":"task-528","step":"review-code"}
+{"ts":"2026-12-13T19:07:15+01:00","run_id":"-","type":"step","task":"task-528","step":"review-code","status":"changes","note":"reprise 2, origine de la récidive","iterations":null,"duration_ms":151159}

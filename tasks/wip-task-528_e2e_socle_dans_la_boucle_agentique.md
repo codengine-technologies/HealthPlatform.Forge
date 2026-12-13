@@ -5,7 +5,7 @@
 `.claude/commands/forge.md`, `Tools/e2e/lane_cache.py`, `Tools/e2e/lot.py` (retiré), `CLAUDE.md` ; api-mail : catalogue
 `Api/Mail/e2e/scenarios.yml` et porte `tests/mss.mail.e2e` ; client-mobile et client-angular : tag `@socle` sur les
 tests du socle)*
-**Reprises**: 1
+**Reprises**: 2
 **Couloir**: desktop-dev-x2c
 **Dependencies**: aucune — prérequis de première nuit verte de task-527 levé par décision humaine du 2026-12-13. La nuit complète et le refus de merge sur nuit rouge restent en vigueur.
 **Poste**: exception Orca Windows autorisée pour la 528 dans cette session, contrôles explicites et relecture humaine du plan de contrôle avant envoi.
@@ -170,12 +170,12 @@ jouent chaque nuit sur les branches de référence (task-527), et seule une nuit
 | /start | ok | 2 min 24 s | — | — | — | — |
 | /develop | ok | 17 s | 3 (17 s) | 16 (13 min 34 s) | — | api-mail 1B/4T, forge 0B/8T, client-angular 1B/2T, client-mobile 1B/2T, Reprise 1, traçabilité seulement |
 | /e2e | ok | 1 min 15 s | — | — | — | e2e ×9 (4 min 46 s), Socle seul vert, mobile réutilisé et Angular rejoué |
-| /review-code | ok | 4 min 31 s | — | — | — | — |
+| /review-code | changes | 2 min 31 s | — | — | — | reprise 2, origine de la récidive |
 | /sonar | ok | 51 s | — | — | — | Cibles atteintes sur la référence Sonar f0b5c4e7, sans nouveau scan |
 | /lint-angular | ok | 2 min 10 s | 2 (4.0 s) | 3 (6.7 s) | — | client-angular 2B/3T, JSDoc corrigée, 0 erreur, 50 avertissements existants |
 | /lint-mobile | ok | 28 s | — | — | — | Aucun écart |
 | /review | changes | 3 min 01 s | — | — | — | reprise 1, traçabilité JSDoc |
-| **Total cycle** | | **15 min 01 s** | **5 (21 s)** | **19 (13 min 41 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **13 min 00 s** | **5 (21 s)** | **19 (13 min 41 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×4 (58 s)
 
@@ -210,6 +210,17 @@ J’ai repris la signature de scenario() sur le modèle du support mobile sans c
 
 - B1. Consigner dans conventions/angular.md la récidive de jsdoc/require-param sur extraTags et la raison de son omission. S1. Rendre le suivi des cinq prochaines tâches explicite dans le plan manuel des PR.
 - Serena indisponible, repli git grep. Aucun changement de comportement demandé.
+
+#### Arbitrage humain
+
+Aucun.
+
+### Passage 3 (revue anticipée) — CHANGES REQUESTED
+
+#### À corriger par la reprise
+
+- B1 (récidive). Le compteur et l’origine sont corrigés. Ajouter la cause dans la convention, préciser le cas du paramètre rest et documenter le lint ciblé omis dans la convention et la fiche.
+- S1 corrigé. Serena indisponible, repli git grep.
 
 #### Arbitrage humain
 
