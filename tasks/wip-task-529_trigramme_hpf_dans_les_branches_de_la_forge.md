@@ -4,6 +4,7 @@
 et ses tests, `Tools/azdo/pr.py` si un contrôle de source le demande, `.claude/hooks/verify-before-push.sh` si un motif
 le demande, les playbooks qui composent ou reconnaissent un nom de branche (`.claude/commands/{start,forge,review,merge,lint-angular,lint-mobile}.md`,
 `agents/{develop,merge,orchestrator,sonar,lint-angular,lint-mobile,e2e,verify-visual,po}.md`), `CLAUDE.md`)*
+**Couloir**: forge-2
 **Dependencies**: aucune
 **Epic**: aucun
 
