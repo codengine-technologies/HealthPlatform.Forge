@@ -5,6 +5,7 @@
 `.claude/commands/forge.md`, `Tools/e2e/lane_cache.py`, `Tools/e2e/lot.py` (retiré), `CLAUDE.md` ; api-mail : catalogue
 `Api/Mail/e2e/scenarios.yml` et porte `tests/mss.mail.e2e` ; client-mobile et client-angular : tag `@socle` sur les
 tests du socle)*
+**Reprises**: 1
 **Couloir**: desktop-dev-x2c
 **Dependencies**: aucune — prérequis de première nuit verte de task-527 levé par décision humaine du 2026-12-13. La nuit complète et le refus de merge sur nuit rouge restent en vigueur.
 **Poste**: exception Orca Windows autorisée pour la 528 dans cette session, contrôles explicites et relecture humaine du plan de contrôle avant envoi.
@@ -81,25 +82,25 @@ jouent chaque nuit sur les branches de référence (task-527), et seule une nuit
 
 ## Definition of Done
 
-- [ ] Catalogue : champ `socle` décrit dans `Api/Mail/e2e/README.md` et vérifié par `ScenarioCatalogTests`. La liste du
+- [x] Catalogue : champ `socle` décrit dans `Api/Mail/e2e/README.md` et vérifié par `ScenarioCatalogTests`. La liste du
       socle est arrêtée parmi les candidats, couvre connexion, réception, lecture et envoi, et compte le moins de tests
       possible, 15 au plus par client *(règle 1)*
-- [ ] Tag `@socle` posé dans `client-mobile` et `client-angular` sur les tests des scénarios du socle *(règle 1)*
-- [ ] Porte `gate` : un périmètre joué (socle + liste d'identifiants). La parité et le verdict portent sur ce
+- [x] Tag `@socle` posé dans `client-mobile` et `client-angular` sur les tests des scénarios du socle *(règle 1)*
+- [x] Porte `gate` : un périmètre joué (socle + liste d'identifiants). La parité et le verdict portent sur ce
       périmètre, et un écart entre `socle: true` et le tag `@socle` est une erreur. Le mode complet reste disponible
       pour la nuit. Tests de l'outil, chaque cas vu rouge *(règles 1, 3)*
-- [ ] `/e2e` (`agents/e2e.md`, `.claude/commands/e2e.md`, `Tools/e2e/lane_cache.py`) calcule les scénarios créés depuis
+- [x] `/e2e` (`agents/e2e.md`, `.claude/commands/e2e.md`, `Tools/e2e/lane_cache.py`) calcule les scénarios créés depuis
       le diff du catalogue (identifiants ajoutés ou de `version` montée) et joue les voies avec ce `--grep`.
       L'empreinte de `lane_cache` inclut le périmètre, et le `## E2E log` le dit. Tests de la logique du calcul :
       scénario ajouté, version montée, scénario retiré (non joué), aucun scénario créé (socle seul), chaque cas vu
       rouge *(règles 2, 3)*
-- [ ] Mode lot retiré, sans référence restante (`git grep -n "awaiting-e2e-lot\|e2e --lot\|lot.py"` vide hors
+- [x] Mode lot retiré, sans référence restante (`git grep -n "awaiting-e2e-lot\|e2e --lot\|lot.py"` vide hors
       historique) *(règle 5)*
-- [ ] `/merge` : plus de refus sur `awaiting-e2e-lot`. La seule condition e2e est celle de task-527 *(règle 6)*
-- [ ] Preuve sur une task réelle : l'étape `/e2e` verte joue le socle et dure 8 min au plus (journal cité). Preuve, sur
+- [x] `/merge` : plus de refus sur `awaiting-e2e-lot`. La seule condition e2e est celle de task-527 *(règle 6)*
+- [x] Preuve sur une task réelle : l'étape `/e2e` verte joue le socle et dure 8 min au plus (journal cité). Preuve, sur
       une branche d'essai qui ajoute un scénario hors socle : ce scénario est joué par `/e2e`, vu rouge puis vert
       *(règles 2, 3, 7)*
-- [ ] `CLAUDE.md` réécrit sur cinq points :
+- [x] `CLAUDE.md` réécrit sur cinq points :
   - la section « `/e2e` — le filet fonctionnel » ;
   - la ligne frontend de la règle 1b et la règle 1c (scénario écrit et joué dans la task, puis chaque nuit) ;
   - « E2E au lot » dans la philosophie et la ligne `/forge` ;
@@ -107,13 +108,13 @@ jouent chaque nuit sur les branches de référence (task-527), et seule une nuit
   - la ligne `/merge`.
   Ils disent le socle et les scénarios créés dans la boucle, les suites complètes la nuit seulement, et le refus de
   merge sur une nuit rouge seulement *(règles 2 à 7)*
-- [ ] `.claude/commands/review.md` (étape 4b) et `agents/develop.md` : le `## E2E log` attendu est celui du socle. La
+- [x] `.claude/commands/review.md` (étape 4b) et `agents/develop.md` : le `## E2E log` attendu est celui du socle. La
       clause de DoD « scénario ajouté / versionné » reste vérifiée sur le diff du catalogue *(règles 4, 7)*
-- [ ] `agents/po.md` : une DOD ne demande un `/e2e` vert que pour un parcours médecin. Pour prouver qu'un backend
+- [x] `agents/po.md` : une DOD ne demande un `/e2e` vert que pour un parcours médecin. Pour prouver qu'un backend
       démarre (AppHost, `.csproj`, lock file), elle demande le montage (`run.mjs --serve-only` et sa sonde de santé).
       Leçon de task-522, reprise de task-523, supprimée le 2026-12-13 parce que task-527 et task-528 la rendent sans
       objet
-- [ ] Mesure avant / après (règle d'or 5) : durée de l'étape `/e2e` sur les 5 tasks suivantes, comparée à la médiane
+- [ ] **Suivi différé aux cinq prochaines tâches.** Mesure avant / après (règle d'or 5) : durée de l'étape `/e2e` sur les 5 tasks suivantes, comparée à la médiane
       d'environ 30 min, par `report.sh --last N`
 
 ## Manual Test Plan
@@ -166,9 +167,15 @@ jouent chaque nuit sur les branches de référence (task-527), et seule une nuit
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 24 s | — | — | — | — |
 | /develop | ok | 18 min 52 s | 3 (17 s) | 16 (13 min 34 s) | — | api-mail 1B/4T, forge 0B/8T, client-angular 1B/2T, client-mobile 1B/2T |
-| /e2e | en cours | — | — | — | — | e2e ×6 (3 min 47 s) |
+| /e2e | ok | 1 min 15 s | — | — | — | e2e ×9 (4 min 46 s), Socle seul vert, mobile réutilisé et Angular rejoué |
 | /review-code | ok | 4 min 31 s | — | — | — | — |
-| **Total cycle** | | **25 min 48 s** | **3 (17 s)** | **16 (13 min 34 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 51 s | — | — | — | Cibles atteintes sur la référence Sonar f0b5c4e7, sans nouveau scan |
+| /lint-angular | ok | 2 min 10 s | 2 (4.0 s) | 3 (6.7 s) | — | client-angular 2B/3T, JSDoc corrigée, 0 erreur, 50 avertissements existants |
+| /lint-mobile | ok | 28 s | — | — | — | Aucun écart |
+| /review | changes | 3 min 01 s | — | — | — | reprise 1, traçabilité JSDoc |
+| **Total cycle** | | **33 min 35 s** | **5 (21 s)** | **19 (13 min 41 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×4 (58 s)
 
 ## Develop log
 
@@ -190,3 +197,65 @@ jouent chaque nuit sur les branches de référence (task-527), et seule une nuit
 - W1 : coordonner la fusion humaine des trois PR avant la prochaine tâche E2E, le sélecteur publié refuse les anciennes références sans socle. Humain averti.
 - Suggestions non bloquantes : préciser le diagnostic d’un tag hors périmètre, contrôler la borne de 15 sur les tests réellement joués, distinguer les éventuels scénarios humains dans le journal.
 - Serena : indisponible (outils MCP non exposés au relecteur), repli git grep.
+
+### Passage 2 (revue finale) — CHANGES REQUESTED
+
+#### À corriger par la reprise
+
+- B1. Consigner dans conventions/angular.md la récidive de jsdoc/require-param sur extraTags et la raison de son omission. S1. Rendre le suivi des cinq prochaines tâches explicite dans le plan manuel des PR.
+- Serena indisponible, repli git grep. Aucun changement de comportement demandé.
+
+#### Arbitrage humain
+
+Aucun.
+
+## Sonar log
+
+Arrêt anticipé selon agents/sonar.md étape 1. SonarQube 9.9.8, dernière analyse serveur du 11 décembre 2026 sur f0b5c4e7. Valeurs réutilisées, aucun scan du commit 1326dcfd. Zéro issue ouverte ou hotspot à revoir en période de nouveau code. Aucune itération ni correction. Builds et tests de /develop.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 95,7 % | 95,7 % | 0 |
+| Bugs | 0 | 0 | 0 |
+| Vulnerabilities | 0 | 0 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 0 | 0 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,3 % | 0,3 % | 0 |
+| Reliability / Security / Maintainability | A/A/A | A/A/A | → |
+
+## Lint log
+
+- Angular, nx affected sur origin/feature/nova-mss-weda-integration. Projet mss-e2e. Une erreur et 51 avertissements avant correction. Documentation de extraTags et exemple complétés dans fixtures.ts, commit 1678d7c6. Zéro erreur et 50 avertissements existants après correction.
+- Aucune cible build ou test Nx affectée. TypeScript vérifié, build et 12 tâches de tests du workspace verts par cache Nx. Marqueur actualisé.
+
+## Lint mobile log
+
+- npm run lint vert, aucune modification.
+
+## E2E log
+
+Socle + 0 scénarios créés. Étape en 1 min 15 s, voir metrics/timings.jsonl du 13 décembre 2026.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| Mobile | API et mobile | Vert réutilisé de task-528 à 18 h 51, même empreinte | 1 vert | 0 s |
+| Angular | API et Angular | Vert rejoué | 2 verts | 54,4 s |
+
+- Angular, montage 34,2 s, suite 20,0 s et parité 0,16 s. Démontage complet, ports libres et aucun conteneur de test résiduel.
+- Catalogue de la branche task-528 à 1326dcfd. Aucun flaky, aucune quarantaine ou divergence dans le périmètre, aucun écran modifié.
+- Essai hors socle rouge puis vert avant retrait, détaillé dans le Develop log.
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
