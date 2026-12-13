@@ -1,7 +1,7 @@
 # todo-task-524.md — Menu de dossier : tout marquer comme lu, tout traiter, vider la Corbeille
 
 **Repos**: api-mail, dtos-mss, client-angular, client-mobile
-**Reprises**: 1
+**Reprises**: 2
 **Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Epic**: E024
@@ -318,6 +318,17 @@ Règle 1b : lecture, historique et index → DelegateReadsThree (404 puis mutati
 
 Aucun.
 
+### Passage 2 (revue anticipée) — CHANGES REQUESTED
+
+Relecture indépendante du diff de reprise, repli git grep (Serena indisponible). B1, B2, B4, B5 nominal et B6 vérifiés, migration vérifiée. Preuves rouges et vertes de reprise ci-dessus, contrôle 4c sans impact api-mcp, client-mobile et client-angular.
+
+#### À corriger par la reprise
+
+- N1. FolderActionService 212–215, MailHandlingRepository 192–203 et 421–450. Rendre atomique l’annulation mixte et tester un refus de la seconde écriture.
+- B3 (récidive). FolderActionService 217–221. Couvrir et tracer le passage à lu si la persistance du traitement échoue après STORE, avec drapeaux mixtes.
+
+Deux corrections autonomes. Règle 1b, preuves manquantes sur ces deux pannes intermédiaires.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-524 --sync` — ne pas éditer à la main)*
@@ -326,7 +337,7 @@ Aucun.
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 30 s | 4 (49 s) | — | — | api-mail 1B/0T, client-angular 1B/0T, client-mobile 2B/0T |
 | /develop | ok | 14 min 36 s | 21 (3 min 01 s) | 44 (51 min 22 s) | — | dtos-mss 1B/0T, api-mail 6B/27T, client-angular 7B/9T, client-mobile 7B/8T, e2e ×6 (16 min 10 s), reprise 1 |
-| /review-code | changes | 3 min 02 s | — | — | — | reprise 1 |
-| **Total cycle** | | **20 min 09 s** | **25 (3 min 50 s)** | **44 (51 min 22 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 1 min 40 s | — | — | — | reprise 2 |
+| **Total cycle** | | **18 min 48 s** | **25 (3 min 50 s)** | **44 (51 min 22 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (23 s), restore ×2 (12 s)
