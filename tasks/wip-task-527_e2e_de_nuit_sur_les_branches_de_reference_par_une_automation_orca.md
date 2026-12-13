@@ -190,11 +190,22 @@ en cause. C'est ce filet qui permet ensuite (task-528) de ne garder dans la bouc
 - Le verrou de nuit peut être un fichier `metrics/e2e-nuit/{date}.lock` poussé par `lane.sh sync` : le premier push
   gagne, et le second voit le fichier après la fusion.
 
+## Branches
+
+> **Mode** : plan de contrôle + mise en place sur les VM. `/start` relancé par l'humain le 2026-12-13 sur le poste,
+> depuis VS Code (hooks actifs), après l'arrêt de la tentative Orca (`questions/task-527.md`, résolue). La task se
+> fait dans la session, sur `develop` du plan de contrôle, et l'humain relit le diff avant le push (règle 5, règle
+> d'or 7), comme task-347, task-433, task-484 et task-525. Les VM (`ssh forge-N`) ne reçoivent que l'installation
+> Orca et les automations, par les scripts de `Tools/devvm/`. Dépendance task-525 : archivée le 2026-12-13, donc
+> satisfaite.
+
+- `forge` (plan de contrôle, racine du workspace) : **aucune branche**.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-527 --sync` — ne pas éditer à la main)*
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /start | failed | 39 s | — | — | — | Poste Orca Windows, plan de contrôle forge, task-525 archivée |
-| **Total cycle** | | **39 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /start | ok | 51 s | — | — | — | relance poste VS Code ; plan de contrôle, aucune branche |
+| **Total cycle** | | **51 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
