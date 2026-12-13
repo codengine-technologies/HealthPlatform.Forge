@@ -347,6 +347,26 @@ client-mobile  : aucun impact
 client-angular : aucun impact
 ```
 
+## Sonar log
+
+Analyse complète de 1e8251f1 sur SonarQube 9.9.8, cinq rapports OpenCover, 8 620 réussites, 17 ignorés. Référence serveur précédente f0b5c4e7. Phase 1, une analyse, aucun test ajouté. Phase 2, zéro itération, aucun reliquat. Marqueur vert renouvelé.
+
+Les quatre alertes de la fenêtre de nouveau code provenaient de 46463f4b (task-508), hors diff 524. Classement FALSE-POSITIVE vérifié côté serveur. Les trois exceptions AssistantAccessRefusedExceptions.cs (7, 35, 63) ont les trois constructeurs requis, la sérialisation demandée par S3925 est obsolète (SYSLIB0051, convention C#). AssistantAccessRuleTests.cs:59 S3415 vérifie que la valeur par défaut du type correspond à None, valeur attendue en premier et expression default testée en second. Aucun changement de code.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 95,7 % | 95,4 % | −0,3 pt |
+| Bugs | 0 | 0 | 0 |
+| Vulnerabilities | 0 | 0 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 0 | 0 | 0 |
+| Coverage (projet) | 97,5 % | 97,4 % | −0,1 pt |
+| Duplication | 0,3 % | 0,3 % | 0 |
+| Reliability / Security / Maintainability | A/A/A | A/A/A | → |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-524 --sync` — ne pas éditer à la main)*
@@ -356,6 +376,7 @@ client-angular : aucun impact
 | /start | ok | 2 min 30 s | 4 (49 s) | — | — | api-mail 1B/0T, client-angular 1B/0T, client-mobile 2B/0T |
 | /develop | ok | 11 min 14 s | 23 (3 min 17 s) | 47 (1 h 00 min) | — | dtos-mss 1B/0T, api-mail 8B/30T, client-angular 7B/9T, client-mobile 7B/8T, e2e ×6 (16 min 10 s), reprise 2 |
 | /review-code | ok | 45 s | — | — | — | — |
-| **Total cycle** | | **14 min 30 s** | **27 (4 min 06 s)** | **47 (1 h 00 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 13 min 19 s | 1 (23 s) | 5 (10 min 32 s) | 3 (56 s) | 1 itération(s), api-mail 1B/5T |
+| **Total cycle** | | **27 min 50 s** | **28 (4 min 29 s)** | **52 (1 h 11 min)** | **3 (56 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (23 s), restore ×2 (12 s)
