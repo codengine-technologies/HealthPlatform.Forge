@@ -334,6 +334,19 @@ Relecture indépendante du diff de reprise, repli git grep (Serena indisponible)
 
 Deux corrections autonomes. Règle 1b, preuves manquantes sur ces deux pannes intermédiaires.
 
+### Passage 3 (revue anticipée) — APPROVED
+
+- approved at api-mail 1e8251f1, dtos-mss 40442b9, client-angular ce557caf, client-mobile e478019.
+- Revue indépendante par sous-agent généraliste, git grep en repli de Serena indisponible. N1 et B3 résolus, aucun autre appelant de production touché, B1 B2 B4 B5 B6 restent validés. Aucun arbitrage.
+- Règle 1b vérifiée avec les preuves de la fiche, notamment les deux pannes de la reprise 2 (1 état sur 4 et trace liée absente avant correction). Suite Release 8 620 réussites, 17 ignorés. Relecture sans nouveau build. E2E-FOLDER-005/006/007 v1 au catalogue et dans les deux clients.
+- Contrôle 4c rejoué, code 0, avertissements de lectures tolérantes.
+
+```
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
+```
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-524 --sync` — ne pas éditer à la main)*
@@ -342,7 +355,7 @@ Deux corrections autonomes. Règle 1b, preuves manquantes sur ces deux pannes in
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 30 s | 4 (49 s) | — | — | api-mail 1B/0T, client-angular 1B/0T, client-mobile 2B/0T |
 | /develop | ok | 11 min 14 s | 23 (3 min 17 s) | 47 (1 h 00 min) | — | dtos-mss 1B/0T, api-mail 8B/30T, client-angular 7B/9T, client-mobile 7B/8T, e2e ×6 (16 min 10 s), reprise 2 |
-| /review-code | changes | 1 min 40 s | — | — | — | reprise 2 |
-| **Total cycle** | | **15 min 26 s** | **27 (4 min 06 s)** | **47 (1 h 00 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 45 s | — | — | — | — |
+| **Total cycle** | | **14 min 30 s** | **27 (4 min 06 s)** | **47 (1 h 00 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (23 s), restore ×2 (12 s)
