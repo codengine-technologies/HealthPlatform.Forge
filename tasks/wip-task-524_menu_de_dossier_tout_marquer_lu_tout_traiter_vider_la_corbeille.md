@@ -1,6 +1,7 @@
 # todo-task-524.md — Menu de dossier : tout marquer comme lu, tout traiter, vider la Corbeille
 
 **Repos**: api-mail, dtos-mss, client-angular, client-mobile
+**Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Epic**: E024
 
@@ -241,3 +242,12 @@ personnels. La Réception, les Envoyés, la Corbeille, les Indésirables et les 
   santé nouvelle.
 - **AIPD / impact RGPD** : inchangée. Même traitement (état de travail des messages, purge de la Corbeille), étendu à
   un dossier entier par geste.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-524 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | failed | 25 s | — | — | — | Poste Orca : développement interdit, arrêt avant réservation |
+| **Total cycle** | | **25 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
