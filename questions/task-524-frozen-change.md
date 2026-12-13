@@ -1,3 +1,5 @@
+# Résolu le 13 décembre 2026 — périmètre autorisé par l’humain pour la tâche 524 uniquement.
+
 # task-524 — Arbitrage sur le client Angular
 
 Le 13 décembre 2026, guard-shared.sh a refusé les trois chemins suivants sous Client/Angular/front/libs/mss/src/core/ (code 2).

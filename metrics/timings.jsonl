@@ -13445,3 +13445,9 @@
 {"ts":"2026-12-13T21:31:28+01:00","run_id":"-","type":"step","task":"task-524","step":"start","status":"ok","note":"","iterations":null,"duration_ms":150923}
 {"ts":"2026-12-13T21:31:29+01:00","run_id":"-","type":"step_start","task":"task-524","step":"develop"}
 {"ts":"2026-12-13T21:31:46+01:00","run_id":"-","type":"step","task":"task-524","step":"develop","status":"failed","note":"Arbitrage requis pour le filtre MailId dans src/core Angular","iterations":null,"duration_ms":16844}
+{"ts":"2026-12-13T21:32:44+01:00","run_id":"-","type":"step_start","task":"task-524","step":"develop"}
+{"ts":"2026-12-13T21:33:44+01:00","run_id":"-","type":"cmd","task":"task-524","step":"develop","repo":"dtos-mss","kind":"build","label":"","cwd":"Dtos","cmd":"dotnet build HealthPlatform.Dtos.Mss.csproj","duration_ms":1392,"exit_code":0}
+{"ts":"2026-12-13T21:34:37+01:00","run_id":"-","type":"cmd","task":"task-524","step":"develop","repo":"dtos-mss","kind":"nuget-wait","label":"","cwd":"Dtos","cmd":"gh run watch 49160399569 --repo codengine-technologies/HealthPlatform.Dtos.Mss --exit-status","duration_ms":23427,"exit_code":0}
+{"ts":"2026-12-13T21:35:07+01:00","run_id":"-","type":"cmd","task":"task-524","step":"develop","repo":"api-mail","kind":"restore","label":"","cwd":"Api/Mail","cmd":"dotnet restore --force-evaluate","duration_ms":9221,"exit_code":1}
+{"ts":"2026-12-13T21:35:29+01:00","run_id":"-","type":"cmd","task":"task-524","step":"develop","repo":"api-mail","kind":"restore","label":"","cwd":"Api/Mail","cmd":"dotnet restore --force-evaluate","duration_ms":2979,"exit_code":0}
+{"ts":"2026-12-13T21:36:33+01:00","run_id":"-","type":"step","task":"task-524","step":"develop","status":"failed","note":"Arbitrage sur les copies hors dossier (tasks 501 et 524)","iterations":null,"duration_ms":229379}

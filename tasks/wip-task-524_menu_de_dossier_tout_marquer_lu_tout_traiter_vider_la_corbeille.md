@@ -5,6 +5,9 @@
 **Dependencies**: aucune
 **Epic**: E024
 
+Décision humaine du 13 décembre 2026 pour task-524 uniquement. Dans `Client/Angular/front/libs/mss/src/core/`, seuls les contrats, les appels HTTP et leurs tests sont autorisés.
+Le marqueur du hook a été testé en local puis retiré avant synchronisation, car il ouvre tous les chemins gelés de tous les couloirs. Le réactiver localement uniquement pendant les éditions autorisées de cette tâche.
+
 > Demande humaine du 2026-12-12 : « quelle option de menu on pourrait placer dans les répertoires IMAP, comme par
 > exemple "tout marquer comme lu", "tout acquitter" etc ».
 >
@@ -251,6 +254,15 @@ Dérogation humaine du 13 décembre 2026 pour développer dans cette session Orc
 - `client-angular` (pushed, TFS) : feat/hpf-task-524-menu-de-dossier-tout-marquer-lu-tout — depuis feature/nova-mss-weda-integration
 - `client-mobile` (pushed) : feat/hpf-task-524-menu-de-dossier-tout-marquer-lu-tout — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/feat/hpf-task-524-menu-de-dossier-tout-marquer-lu-tout
 
+- `dtos-mss` (pushed) : feat/hpf-task-524-menu-de-dossier-tout-marquer-lu-tout — https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/tree/feat/hpf-task-524-menu-de-dossier-tout-marquer-lu-tout
+
+## Develop log
+
+- Serena : indisponible (aucun serveur exposé à Codex), repli git grep.
+- Contrats 40442b9, build local vert, [CI 662](https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/actions/runs/49160399569) verte, paquet 662.0.0 publié. Blazor hors périmètre, comme pour task-508.
+- API 559abd21 local, restauration 662.0.0 réussie après NU1301 (401) en utilisant l’authentification GitHub de la session. Aucun changement de configuration persistant.
+- Étape 4 suspendue pour arbitrage sur les copies hors dossier, voir [questions/task-524.md](../questions/task-524.md). Aucun test métier exécuté.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-524 --sync` — ne pas éditer à la main)*
@@ -258,5 +270,7 @@ Dérogation humaine du 13 décembre 2026 pour développer dans cette session Orc
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 30 s | 4 (49 s) | — | — | api-mail 1B/0T, client-angular 1B/0T, client-mobile 2B/0T |
-| /develop | failed | 16 s | — | — | — | Arbitrage requis pour le filtre MailId dans src/core Angular |
-| **Total cycle** | | **2 min 47 s** | **4 (49 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | failed | 3 min 49 s | 1 (1.3 s) | — | — | dtos-mss 1B/0T, Arbitrage sur les copies hors dossier (tasks 501 et 524) |
+| **Total cycle** | | **6 min 20 s** | **5 (50 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : nuget-wait ×1 (23 s), restore ×2 (12 s)
