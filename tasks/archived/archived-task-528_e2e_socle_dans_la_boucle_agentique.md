@@ -302,3 +302,14 @@ Socle + 0 scénarios créés. Premier passage de l’étape en 1 min 15 s, voir 
 - client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12393
 
 Label `awaiting-human-merge`. Fusion humaine coordonnée des trois PR avant la prochaine tâche E2E.
+
+
+## Merged
+
+Fusion demandée et validation humaine attestée par `/merge 528 --i-tested` le 13 décembre 2026. Dernière fusion à 19 h 28 min 19 s (Paris).
+
+- API Mail [#399](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/399) sur develop, `e8fcdd80bf5a955dbd58e0f9940977ffa43d0732`. [CI develop](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/49146887547) en cours au terme des deux minutes de surveillance, build réussi et publication en cours.
+- Mobile [#146](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/146) sur develop, `aa0cc074154ba9b28da720ddbf84f4b2f0e3cf46`. [CI develop](https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/49146962659) en cours au terme des deux minutes de surveillance, compilation Android en cours.
+- Angular [#12393](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12393) sur feature/nova-mss-weda-integration, `2ba36b9d62b8bb4f6d3138b051a81ac9b674c762`.
+
+CI des PR GitHub vertes et PR Azure DevOps terminée. Branches locales et distantes supprimées, labels retirés et trois clones synchronisés. Aucun staging. Contrôle de nuit du 13 décembre classé « outillage », non bloquant. Aucune nuit complète publiée. Le suivi des cinq prochaines tâches reste ouvert.
