@@ -169,3 +169,14 @@ Ordre de fusion : api-mail, puis client-angular. Après fusion : rejouer la suit
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
 | **Total cycle** | | **38 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+## Merged
+
+Fusionnée le 2026-12-13 par l'humain (`/merge task-525`, HAG) :
+
+| Repo | PR | Commit squash |
+|---|---|---|
+| api-mail | [#398](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/398) | `5e7d2a2b` — CI `develop` verte |
+| client-angular | [12390](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12390) | `4368b1f7` sur `feature/nova-mss-weda-integration` |
+
+Reste à faire (Manual Test Plan, étapes 1 à 4) : rejouer la suite api-mail et `/e2e` sur `develop` d'une VM, puis
+provoquer le rouge du contrôle IA de `e2e-prereqs.sh`.
