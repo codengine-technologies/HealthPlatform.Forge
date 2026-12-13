@@ -382,6 +382,31 @@ Aucun avertissement corrigeable dans le diff. Corrections circulaires dans panel
 
 e478019, arbre propre. npm run lint réussi, aucune erreur, aucun avertissement, aucun correctif.
 
+## E2E log
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | API, contrats et client | verte, jouée avec Angular | 4 verts, 0 flaky, 0 rouge, 0 quarantaine | 165,22 s |
+| angular | API, contrats et client | verte, jouée avec mobile | 5 verts, 0 flaky, 0 rouge, 0 quarantaine | 131,66 s |
+
+Montage partagé 47,08 s. Mobile, suite 114,85 s et parité 0,16 s. Angular, attente serveur 48,18 s, suite 83,22 s et parité 0,21 s. Démontage 2,82 s, six ports libres et aucun conteneur résiduel. Catalogue api-mail 1e8251f1. Aucune divergence, quarantaine ou interface modifiée sans spec. Périmètres identiques, porte 0.
+
+Socle + 3 scénarios créés : E2E-FOLDER-005, E2E-FOLDER-006, E2E-FOLDER-007
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-FOLDER-005 | 1 | headless | Tout marquer comme lu et annuler | ✅ | ✅ |
+| E2E-FOLDER-006 | 1 | headless | Tout marquer comme traité sans acquitter | ✅ | ✅ |
+| E2E-FOLDER-007 | 1 | headless | Vider la Corbeille | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-524 --sync` — ne pas éditer à la main)*
@@ -394,6 +419,7 @@ e478019, arbre propre. npm run lint réussi, aucune erreur, aucun avertissement,
 | /sonar | ok | 13 min 19 s | 1 (23 s) | 5 (10 min 32 s) | 3 (56 s) | 1 itération(s), api-mail 1B/5T |
 | /lint-angular | ok | 1 min 39 s | — | — | — | 1 itération(s) |
 | /lint-mobile | ok | 16 s | — | — | — | — |
-| **Total cycle** | | **29 min 46 s** | **28 (4 min 29 s)** | **52 (1 h 11 min)** | **3 (56 s)** | |
+| /e2e | ok | 3 min 35 s | — | — | — | e2e ×2 (2 min 45 s) |
+| **Total cycle** | | **33 min 22 s** | **28 (4 min 29 s)** | **52 (1 h 11 min)** | **3 (56 s)** | |
 
 Autres commandes mesurées : lint ×5 (43 s), nuget-wait ×1 (23 s), restore ×2 (12 s)
