@@ -283,6 +283,16 @@ Dérogation humaine du 13 décembre 2026 pour développer dans cette session Orc
 - Autocontrôle des 15 critères effectué, vérifications automatisées ci-dessus. L’index GIN et la persistance atomique sont vérifiés en intégration réelle. Les essais manuels restent à faire. Le périmètre est figé au dénombrement avant confirmation puis réduit aux cibles toujours valides. Une arrivée entre affichage et validation reste exclue.
 - Marqueurs verts enregistrés sur dtos-mss, api-mail, client-angular et client-mobile. Étape suivante /review task-524 --code.
 
+### Reprise 1 après /review
+
+- B1. FolderAction_ExternalUnreadAfterRead reçu 0 au lieu de 1. FolderAction_WarmListing avec mutation supprimant le dernier UID du relevé a reçu 1 au lieu de 2. Lecture directe des UID, de la génération et des drapeaux IMAP, même si le cache est chaud. Le second client ajoute un message avant le dénombrement.
+- B2. FolderAction_HeaderOnlyReport reçu (1 traité, 0 écarté) au lieu de (0, 1). Vérification de MailContents et enrichissement des en-têtes seuls avant le traitement, y compris les étiquettes. Arrêt si la synchronisation est incomplète.
+- B3. Handle_OnlySuccessfulConfirmedTargetsAreAudited en erreur en simulant la panne du miroir. En intégration, FolderAction_MirrorFailureAfterStore a obtenu HTTP 500 sous mutation qui laissait remonter l’erreur PostgreSQL. Relecture du drapeau sur Dovecot et de la trace malgré une contrainte temporaire bloquant le miroir. Les suites locales ne retirent plus les succès de la trace. FolderAction_WarmListing vérifie les deux Mail.Id de la purge. Migration 20261213214700 additive relue, aucun fichier compagnon généré par FluentMigrator, HasMigrationsToApplyUp faux avec le coureur du registre.
+- B4. InboxPage et InboxBiologyAckChipComponent ont échoué sur la sortie et l’activation de la file. Le chargement du dossier complet conserve sa pagination pendant le filtrage, la puce se resynchronise sur l’étiquette. Tests ciblés 115/115, mobile e478019, build et 2 329 tests réussis.
+- B5. FolderAction_UndoRestoresImplicitAndExplicitHandling a retrouvé 4 états au lieu d’un. Annuler conserve seulement l’état explicite antérieur et retire le traitement pour les états implicites, sous garde temporelle.
+- B6. Les réponses par MailId et Message-ID sont disjointes. Sans fusion des cibles, échec dans les deux ordres, puis 12/12. Angular ce557caf, build et weda2 réutilisés par Nx, mss-lib rejoué (2 564 réussites), total 5 250.
+- Prévention par tests de régression. Le banc de développement de 5 réplicas lancé séparément à 22 h 23 verrouille les binaires Debug. Aucun processus tiers arrêté. Preuves API en Release, 11/11 tests HTTP ciblés. Commit api-mail 8b0d5284 publié. Build Release et 8 618 réussites, 17 ignorés. Marqueurs verts à jour.
+
 ## Stitch design log
 
 Stitch indisponible dans cette session (outil list_projects absent). Réutilisation des composants Ionic de mail-folder-item, mail-folder-list et inbox.
@@ -315,8 +325,8 @@ Aucun.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 30 s | 4 (49 s) | — | — | api-mail 1B/0T, client-angular 1B/0T, client-mobile 2B/0T |
-| /develop | ok | 36 min 56 s | 15 (2 min 17 s) | 31 (38 min 10 s) | — | dtos-mss 1B/0T, api-mail 4B/20T, client-angular 5B/6T, client-mobile 5B/5T, e2e ×6 (16 min 10 s) |
+| /develop | ok | 14 min 36 s | 21 (3 min 01 s) | 44 (51 min 22 s) | — | dtos-mss 1B/0T, api-mail 6B/27T, client-angular 7B/9T, client-mobile 7B/8T, e2e ×6 (16 min 10 s), reprise 1 |
 | /review-code | changes | 3 min 02 s | — | — | — | reprise 1 |
-| **Total cycle** | | **42 min 29 s** | **19 (3 min 06 s)** | **31 (38 min 10 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **20 min 09 s** | **25 (3 min 50 s)** | **44 (51 min 22 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (23 s), restore ×2 (12 s)
