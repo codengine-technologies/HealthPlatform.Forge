@@ -243,11 +243,20 @@ personnels. La Réception, les Envoyés, la Corbeille, les Indésirables et les 
 - **AIPD / impact RGPD** : inchangée. Même traitement (état de travail des messages, purge de la Corbeille), étendu à
   un dossier entier par geste.
 
+## Branches
+
+Dérogation humaine du 13 décembre 2026 pour développer dans cette session Orca, avec appel explicite des hooks.
+
+- `api-mail` (pushed) : feat/hpf-task-524-menu-de-dossier-tout-marquer-lu-tout — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-524-menu-de-dossier-tout-marquer-lu-tout
+- `client-angular` (pushed, TFS) : feat/hpf-task-524-menu-de-dossier-tout-marquer-lu-tout — depuis feature/nova-mss-weda-integration
+- `client-mobile` (pushed) : feat/hpf-task-524-menu-de-dossier-tout-marquer-lu-tout — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/feat/hpf-task-524-menu-de-dossier-tout-marquer-lu-tout
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-524 --sync` — ne pas éditer à la main)*
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /start | failed | 25 s | — | — | — | Poste Orca : développement interdit, arrêt avant réservation |
-| **Total cycle** | | **25 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /start | ok | 2 min 30 s | 4 (49 s) | — | — | api-mail 1B/0T, client-angular 1B/0T, client-mobile 2B/0T |
+| /develop | failed | 16 s | — | — | — | Arbitrage requis pour le filtre MailId dans src/core Angular |
+| **Total cycle** | | **2 min 47 s** | **4 (49 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
