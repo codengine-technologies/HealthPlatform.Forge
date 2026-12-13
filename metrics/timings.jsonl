@@ -13316,3 +13316,7 @@
 {"ts":"2026-12-13T18:22:23+01:00","run_id":"-","type":"step","task":"task-529","step":"develop","status":"failed","note":"Arrêt VM à la demande humaine, reprise dans la session locale","iterations":null,"duration_ms":74853}
 {"ts":"2026-12-13T18:22:59+01:00","run_id":"-","type":"step_start","task":"task-529","step":"develop"}
 {"ts":"2026-12-13T18:23:25+01:00","run_id":"-","type":"cmd","task":"task-529","step":"develop","repo":"forge","kind":"test","label":"","cwd":".","cmd":"python -m unittest Tools.e2e.test_lot.LotTests.test_task_branches_before_and_after_hpf","duration_ms":5832,"exit_code":1}
+{"ts":"2026-12-13T18:24:01+01:00","run_id":"-","type":"cmd","task":"task-529","step":"develop","repo":"forge","kind":"test","label":"","cwd":".","cmd":"bash Tools/tasks/test_task_file.sh","duration_ms":5293,"exit_code":0}
+{"ts":"2026-12-13T18:24:47+01:00","run_id":"-","type":"cmd","task":"task-529","step":"develop","repo":"forge","kind":"test","label":"","cwd":".","cmd":"python -m unittest Tools/e2e/test_lot.py Tools/azdo/test_pr.py","duration_ms":44166,"exit_code":0}
+{"ts":"2026-12-13T18:24:58+01:00","run_id":"-","type":"cmd","task":"task-529","step":"develop","repo":"forge","kind":"test","label":"","cwd":".","cmd":"bash .claude/hooks/test_hooks.sh","duration_ms":9934,"exit_code":0}
+{"ts":"2026-12-13T18:25:54+01:00","run_id":"-","type":"step","task":"task-529","step":"develop","status":"ok","note":"Tests forge verts, relecture humaine avant envoi du solde","iterations":null,"duration_ms":175112}

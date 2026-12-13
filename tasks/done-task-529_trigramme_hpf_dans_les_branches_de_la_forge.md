@@ -42,19 +42,19 @@ mêlent aujourd'hui aux `feat/` des autres.
 
 ## Definition of Done
 
-- [ ] `Tools/tasks/task-file.sh` rend le nom complet de la branche d'une task avec le trigramme (règle 4), et la
+- [x] `Tools/tasks/task-file.sh` rend le nom complet de la branche d'une task avec le trigramme (règle 4), et la
       branche staging suit la règle 3. Tests dans `Tools/tasks/test_task_file.sh` : nom avec trigramme, type `fix` et
       `chore`, task sans titre (ancien format), longueur du slug inchangée. Chaque cas vu rouge *(règles 1, 3, 4)*
-- [ ] `Tools/e2e/lot.py` retrouve la branche d'une task sous ses deux formes, sans prendre `task-52` pour `task-529`.
+- [x] `Tools/e2e/lot.py` retrouve la branche d'une task sous ses deux formes, sans prendre `task-52` pour `task-529`.
       Tests dans `Tools/e2e/test_lot.py`, vus rouges *(règle 5)*
-- [ ] Les playbooks qui créent une branche (`/start`, `/develop` pour les branches paresseuses, `/forge` pour la
+- [x] Les playbooks qui créent une branche (`/start`, `/develop` pour les branches paresseuses, `/forge` pour la
       staging) passent par l'outil. Plus aucun `feat/{task-id}-{slug}` composé à la main dans `.claude/commands/` ni
       `agents/` : `grep` consigné dans le `## Develop log` *(règles 1 à 4)*
-- [ ] Les playbooks qui retrouvent une branche (`/review`, `/merge`, `/lint-angular`, `/lint-mobile`, `/sonar`, `/e2e`)
+- [x] Les playbooks qui retrouvent une branche (`/review`, `/merge`, `/lint-angular`, `/lint-mobile`, `/sonar`, `/e2e`)
       acceptent les deux formes *(règle 5)*
-- [ ] `Tools/azdo/pr.py` et `.claude/hooks/verify-before-push.sh` acceptent une source `feat/hpf-…`. Tests existants
+- [x] `Tools/azdo/pr.py` et `.claude/hooks/verify-before-push.sh` acceptent une source `feat/hpf-…`. Tests existants
       verts, plus un cas `feat/hpf-…` dans `Tools/azdo/test_pr.py` *(règle 6)*
-- [ ] `CLAUDE.md` : le nom de branche (« 1 US = 1 task file = 1 branch name », « Branche staging par run `/forge` »,
+- [x] `CLAUDE.md` : le nom de branche (« 1 US = 1 task file = 1 branch name », « Branche staging par run `/forge` »,
       tableau des commandes) dit le nouveau format et la transition. `agents/po.md` (« Numbering and naming
       convention ») de même
 - [ ] Une task réelle démarrée après le push crée `feat/hpf-{task-id}-…` sur chacun de ses dépôts, `client-angular`
@@ -103,8 +103,21 @@ mêlent aujourd'hui aux `feat/` des autres.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 33 s | — | — | — | — |
-| /develop | failed | 1 min 14 s | — | 2 (40 s) | — | forge 0B/2T, Arrêt VM à la demande humaine, reprise dans la session locale |
-| **Total cycle** | | **1 min 48 s** | **0 (0.0 s)** | **2 (40 s)** | **0 (0.0 s)** | |
+| /develop | ok | 2 min 55 s | — | 6 (1 min 45 s) | — | forge 0B/6T, Tests forge verts, relecture humaine avant envoi du solde |
+| **Total cycle** | | **3 min 28 s** | **0 (0.0 s)** | **6 (1 min 45 s)** | **0 (0.0 s)** | |
 
 ## Branches
-- `forge` sur develop, sans branche applicative (arbitrage humain du 13 décembre 2026). Relecture avant envoi.
+- `forge` sur develop, sans branche applicative (arbitrage humain du 13 décembre 2026). Diff relu et envoi autorisé.
+
+## Develop log
+
+- Reprise sur desktop-dev-x2c, exception Orca Windows limitée à la 529. Hooks exécutés explicitement.
+- Rouge avant implémentation sur forge-2 pour les six cas de génération (H1, défaut, fix, chore, 40 caractères, staging). Rouge reproduit ici pour lot.py (quatre échecs, retour erroné sur origin/develop).
+- Vert local via measure.sh. 25 contrôles task-file, 31 tests Python (lot et Azure DevOps), 16 contrôles des hooks. Le hook accepte aussi feat/hpf-task-529-trigramme sur un dépôt temporaire avec build factice. Aucun envoi de branche de test.
+- `git grep -n -F 'feat/{task-id}-{slug}' -- .claude/commands agents` ne trouve aucune occurrence (code 1). Diff vérifié depuis 0bd3eb1b, y compris le commit 03f20953 déjà présent sur origin/develop.
+- Nom calculé pour la fiche réelle : `feat/hpf-task-529-trigramme-hpf-dans-les-branches-de-la`. Le découpage existant conserve « de la ».
+- Serena hors périmètre. Aucun changement applicatif. Relecture humaine confirmée le 13 décembre 2026 et envoi du solde autorisé. Constat sur une prochaine tâche applicative après déploiement encore à faire.
+
+## Amélioration continue
+
+Les tests couvrent les deux générations de branches, les collisions de numéros et les branches ambiguës. La procédure /start et CLAUDE.md précisent que seul /pilote répartit les tâches sur les VM.
