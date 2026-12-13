@@ -170,12 +170,12 @@ jouent chaque nuit sur les branches de référence (task-527), et seule une nuit
 | /start | ok | 2 min 24 s | — | — | — | — |
 | /develop | ok | 56 s | 3 (17 s) | 16 (13 min 34 s) | — | api-mail 1B/4T, forge 0B/8T, client-angular 1B/2T, client-mobile 1B/2T, Reprise 2, lint ciblé et documentation |
 | /e2e | ok | 1 min 15 s | — | — | — | e2e ×9 (4 min 46 s), Socle seul vert, mobile réutilisé et Angular rejoué |
-| /review-code | changes | 2 min 31 s | — | — | — | reprise 2, origine de la récidive |
+| /review-code | ok | 1 min 09 s | — | — | — | Reprise 2 approuvée |
 | /sonar | ok | 51 s | — | — | — | Cibles atteintes sur la référence Sonar f0b5c4e7, sans nouveau scan |
 | /lint-angular | ok | 2 min 10 s | 2 (4.0 s) | 3 (6.7 s) | — | client-angular 2B/3T, JSDoc corrigée, 0 erreur, 50 avertissements existants |
 | /lint-mobile | ok | 28 s | — | — | — | Aucun écart |
 | /review | changes | 3 min 01 s | — | — | — | reprise 1, traçabilité JSDoc |
-| **Total cycle** | | **13 min 39 s** | **5 (21 s)** | **19 (13 min 41 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **12 min 18 s** | **5 (21 s)** | **19 (13 min 41 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×8 (1 min 11 s)
 
@@ -231,6 +231,11 @@ Aucun.
 #### Arbitrage humain
 
 Aucun.
+
+### Passage 4 (revue anticipée) — APPROVED
+
+- Reprise 2 approuvée par reviewer. B1 et S1 corrigés, aucun bloquant. Serena indisponible, repli git grep.
+- Approved at forge f55e6514, api-mail 1326dcfd, client-mobile fc51f976, client-angular 1678d7c6. Aucun changement de code dans les reprises.
 
 ## Sonar log
 
