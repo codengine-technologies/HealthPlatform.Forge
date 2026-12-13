@@ -67,22 +67,22 @@ affiche au médecin est la bonne.
 
 ## Definition of Done
 
-- [ ] Build et tests d'api-mcp verts
-- [ ] Test d'intégration de bout en bout de `list_messages` : api-mail simulé rend une date sans fuseau (sa forme
+- [x] Build et tests d'api-mcp verts
+- [x] Test d'intégration de bout en bout de `list_messages` : api-mail simulé rend une date sans fuseau (sa forme
       réelle), et la réponse MCP lue par le test porte `date` en RFC 3339 avec `Z`, au même instant. Vu rouge sur le
       code d'avant (règle 1b) *(règles 1, 3)*
-- [ ] Test d'intégration de bout en bout de `read_message` et d'un outil de brouillon (`UpdatedAt`), même affirmation
+- [x] Test d'intégration de bout en bout de `read_message` et d'un outil de brouillon (`UpdatedAt`), même affirmation
       *(règle 2)*
-- [ ] Contrôle de conformité au schéma **strict sur `date-time`**. Il est prouvé rouge sur une heure sans fuseau
+- [x] Contrôle de conformité au schéma **strict sur `date-time`**. Il est prouvé rouge sur une heure sans fuseau
       (preuve par mutation, consignée dans le `## Develop log`), puis appliqué au résultat réussi de **chaque** outil
       qui rend une date, sans se limiter au chemin d'erreur *(règles 2, 4)*
-- [ ] Tests unitaires de la normalisation : `Unspecified` lu comme UTC, `Utc` inchangé, `Local` et offset convertis
+- [x] Tests unitaires de la normalisation : `Unspecified` lu comme UTC, `Utc` inchangé, `Local` et offset convertis
       au même instant, `null` conservé *(règles 1, 3)*
-- [ ] Le schéma publié de chaque outil est identique avant et après (comparaison dans un test, ou constat consigné)
+- [x] Le schéma publié de chaque outil est identique avant et après (comparaison dans un test, ou constat consigné)
       *(règle 5)*
-- [ ] `conventions/csharp.md` : une consigne, « une date qui sort d'api-mcp porte son fuseau ; un `DateTime` lu
+- [x] `conventions/csharp.md` : une consigne, « une date qui sort d'api-mcp porte son fuseau ; un `DateTime` lu
       d'api-mail est `Unspecified` et vaut UTC » (règle d'or 1)
-- [ ] Les tests existants des outils restent verts
+- [x] Les tests existants des outils restent verts
 
 ## Manual Test Plan
 
@@ -158,6 +158,19 @@ Données : la boîte de formation habituelle, avec au moins un message non lu et
 - client-angular : aucun impact
 - Avertissements de lecture tolérante sur la référence (14 champs mobile, 13 Angular).
 
+### Validation finale — APPROVED
+
+- Build et tests réutilisés via green.py à 4600f34. Aucun diff depuis la revue, branche à jour. 8/8 critères vérifiés, contrat sans impact confirmé sur les trois consommateurs.
+- Sonar et lint hors périmètre. Recette sur boîte de formation et merge réservés à l’humain.
+
+## PRs
+
+- api-mcp — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/16 — awaiting-human-merge
+
+## E2E log
+
+**E2E : skipped** — seule api-mcp change. Aucune voie mobile ou Angular touchée, parité sans objet.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-526 --sync` — ne pas éditer à la main)*
@@ -167,4 +180,7 @@ Données : la boîte de formation habituelle, avec au moins un message non lu et
 | /start | ok | 2 min 36 s | 1 (2.1 s) | 1 (1 min 15 s) | — | api-mcp 1B/1T |
 | /develop | ok | 5 min 51 s | 3 (6.1 s) | 7 (2 min 53 s) | — | api-mcp 3B/7T |
 | /review-code | ok | 1 min 17 s | — | — | — | — |
-| **Total cycle** | | **9 min 45 s** | **4 (8.2 s)** | **8 (4 min 09 s)** | **0 (0.0 s)** | |
+| /e2e | skipped | 9.7 s | — | — | — | aucune voie touchée |
+| /review | ok | 38 s | — | — | — | — |
+| /tech-writer | ok | 45 s | — | — | — | — |
+| **Total cycle** | | **11 min 19 s** | **4 (8.2 s)** | **8 (4 min 09 s)** | **0 (0.0 s)** | |

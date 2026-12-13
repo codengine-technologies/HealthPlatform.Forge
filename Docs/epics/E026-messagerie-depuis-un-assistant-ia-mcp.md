@@ -2,9 +2,9 @@
 
 > **Statut** : 🟡 En cours
 > **Modèle** : task-driven
-> **Version** : 0.16
+> **Version** : 0.17
 > **Audience** : PO, médecins, direction, conformité
-> **Dernière mise à jour** : 2026-12-12
+> **Dernière mise à jour** : 2026-12-13
 > **Vue ingénierie** : [E026-Changelogs.md](E026-Changelogs.md)
 
 <!-- toc:start — section générée par /tech-writer ; ne pas éditer manuellement -->
@@ -20,7 +20,7 @@
 - [7. Contraintes et hypothèses](#7-contraintes-et-hypothèses)
 - [8. Critères d'acceptation de l'EPIC](#8-critères-dacceptation-de-lepic)
 - [9. Hors périmètre](#9-hors-périmètre)
-- [État de couverture (2026-12-11)](#état-de-couverture-2026-12-11)
+- [État de couverture (2026-12-13)](#état-de-couverture-2026-12-13)
 - [Synthèse fonctionnelle des changelogs](#synthèse-fonctionnelle-des-changelogs)
 
 <!-- toc:end -->
@@ -155,7 +155,11 @@ graph LR
 
 ---
 
-## État de couverture (2026-12-12)
+## État de couverture (2026-12-13)
+
+Le correctif en attente de validation permet à l’assistant de présenter les messages non lus même
+quand la messagerie fournit une heure sans fuseau. L’heure du message reste la même dans les deux
+applications lorsqu’elles utilisent le même fuseau (task-526).
 
 | Fonctionnalité | Statut | Couverture | Tasks contributives |
 |---|---|---|---|
@@ -232,6 +236,10 @@ graph LR
 - v0.16 — Le médecin demande à l'assistant ses étiquettes, les messages d'une étiquette, ou d'étiqueter des messages
   (« Dossier MDPH »). L'assistant crée l'étiquette avec le nom exact donné, peut retirer d'un message une étiquette posée
   automatiquement, et ne supprime jamais une étiquette de la boîte (task-518).
+
+- v0.17 — Quand le médecin demande ses dix derniers messages non lus, une heure sans fuseau ne bloque
+  plus la liste. La correction concerne aussi les recherches, les fils de discussion, les messages
+  par étiquette, les brouillons et les messages à retrouver dans la corbeille (task-526).
 
 ### Conformité réglementaire
 - v0.1 — Connexion par Pro Santé Connect (e-CPS), droits identiques à l'application, verdict de l'opérateur MSSanté

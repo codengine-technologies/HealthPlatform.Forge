@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques (ingénierie, backlog, dette)
 > **Vue produit** : [E026-messagerie-depuis-un-assistant-ia-mcp.md](E026-messagerie-depuis-un-assistant-ia-mcp.md)
-> **Dernière mise à jour** : 2026-12-12
+> **Dernière mise à jour** : 2026-12-13
 
 ---
 
@@ -589,6 +589,16 @@
 
 ---
 
+### v0.17 — task-526 · Dates RFC 3339 dans les résultats MCP
+
+- [PR api-mcp #16](https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/16), commit `4600f34`, revue APPROVED, en attente de recette humaine.
+- `Tools/ToolRunner.cs` sérialise chaque date sans fuseau d’api-mail en UTC avec `Z`. Le texte et le résultat structuré proviennent du même JSON. Les 23 schémas de sortie sont inchangés.
+- `Infrastructure/McpTestClient.cs` renforce le contrôle NJsonSchema de `date-time`. Les simulations reproduisent les dates sans fuseau. Les tests contrôlent les succès des neuf outils datés ainsi que la création et la modification des brouillons.
+- Trois tests d’intégration rouges avant correction, huit rouges par mutation, puis 791/791 verts après restauration. Build sans avertissement. Sonar, lint et parcours clients hors périmètre.
+- Recette à faire sur boîte de formation avec Claude Code, en comparant l’heure de Paris avec celle de la messagerie.
+
+---
+
 ## Annexe A — Cartographie des briques applicatives
 
 | Brique | Rôle |
@@ -613,7 +623,9 @@
 
 ---
 
-## Annexe B — Inventaire fonctionnel (2026-12-12)
+## Annexe B — Inventaire fonctionnel (2026-12-13)
+
+- Sur les 23 outils, neuf exposent une date dans leur résultat. Le correctif de task-526 conserve les champs et leur type.
 
 - 11 outils MCP : 9 en lecture seule (`read_message` ajouté par task-479 ; `get_thread`, `get_mailbox_overview` par
   task-511 ; `search_directory`, `search_contacts` par task-512) et 2 qui préparent un brouillon sans l'envoyer
@@ -659,3 +671,4 @@
 | task-515 | Outils `delete_messages` et `restore_messages` : Corbeille reconnue par son rôle, refus depuis la Corbeille, aucun effacement définitif, échecs par message, marche à suivre pour défaire | archived (PR api-mcp #12 mergée) |
 | task-517 | Outil `mark_messages` : lu, non lu, important, non important, à traiter, traité ; marques tracées au nom de la personne, `undo` limité aux messages changés | archived (PR api-mcp #14 mergée) |
 | task-518 | Outils `list_tags`, `list_messages_by_tag` et `tag_messages` : étiquettes de la boîte, pose par le nom et retrait par le code, aucune suppression d'une étiquette de la boîte, `undo` limité aux messages changés | done (PR api-mcp #15) |
+| task-526 | Dates des messages et brouillons en UTC avec fuseau, validation stricte des réponses MCP | done (PR api-mcp #16) |

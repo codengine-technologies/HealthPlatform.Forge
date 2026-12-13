@@ -13426,3 +13426,9 @@
 {"ts":"2026-12-13T19:59:26+01:00","run_id":"-","type":"step","task":"task-526","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":351454}
 {"ts":"2026-12-13T19:59:28+01:00","run_id":"-","type":"step_start","task":"task-526","step":"review-code"}
 {"ts":"2026-12-13T20:00:45+01:00","run_id":"-","type":"step","task":"task-526","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":77128}
+{"ts":"2026-12-13T20:00:51+01:00","run_id":"-","type":"step_start","task":"task-526","step":"e2e"}
+{"ts":"2026-12-13T20:01:01+01:00","run_id":"-","type":"step","task":"task-526","step":"e2e","status":"skipped","note":"aucune voie touchée","iterations":null,"duration_ms":9793}
+{"ts":"2026-12-13T20:01:02+01:00","run_id":"-","type":"step_start","task":"task-526","step":"review"}
+{"ts":"2026-12-13T20:01:41+01:00","run_id":"-","type":"step","task":"task-526","step":"review","status":"ok","note":"","iterations":null,"duration_ms":38729}
+{"ts":"2026-12-13T20:01:43+01:00","run_id":"-","type":"step_start","task":"task-526","step":"tech-writer"}
+{"ts":"2026-12-13T20:02:28+01:00","run_id":"-","type":"step","task":"task-526","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":45161}
