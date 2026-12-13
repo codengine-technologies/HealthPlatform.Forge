@@ -104,7 +104,8 @@ mêlent aujourd'hui aux `feat/` des autres.
 |---|---|---|---|---|---|---|
 | /start | ok | 33 s | — | — | — | — |
 | /develop | ok | 2 min 55 s | — | 6 (1 min 45 s) | — | forge 0B/6T, Tests forge verts, relecture humaine avant envoi du solde |
-| **Total cycle** | | **3 min 28 s** | **0 (0.0 s)** | **6 (1 min 45 s)** | **0 (0.0 s)** | |
+| /merge | ok | 22 s | — | — | — | Validation humaine, forge déjà publiée sans PR, archivage |
+| **Total cycle** | | **3 min 51 s** | **0 (0.0 s)** | **6 (1 min 45 s)** | **0 (0.0 s)** | |
 
 ## Branches
 - `forge` sur develop, sans branche applicative (arbitrage humain du 13 décembre 2026). Diff relu et envoi autorisé.
@@ -121,3 +122,14 @@ mêlent aujourd'hui aux `feat/` des autres.
 ## Amélioration continue
 
 Les tests couvrent les deux générations de branches, les collisions de numéros et les branches ambiguës. La procédure /start et CLAUDE.md précisent que seul /pilote répartit les tâches sur les VM.
+
+
+## Merged
+
+Validation humaine du 2026-12-13T18:28:09+01:00 par `/merge 529 --i-tested`. Plan de contrôle seul, publié directement sur `develop` (règle 5). Aucune PR, branche de tâche ou staging à supprimer. CI de PR et squash sans objet.
+
+- `03f20953` — outils et premiers tests.
+- `f05f129d` — relecture et libération du couloir.
+- `94205908` — publication du solde relu.
+- Contrôle de nuit du 2026-12-13 « outillage », non bloquant. Aucune nuit complète publiée.
+- Les 72 contrôles précédents sont réutilisés. La validation humaine est enregistrée. Aucun exemple de branche d’une tâche ultérieure ne figure encore dans le journal de la forge.
