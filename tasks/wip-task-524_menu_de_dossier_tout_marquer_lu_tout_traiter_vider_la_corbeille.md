@@ -1,6 +1,7 @@
 # todo-task-524.md — Menu de dossier : tout marquer comme lu, tout traiter, vider la Corbeille
 
 **Repos**: api-mail, dtos-mss, client-angular, client-mobile
+**Reprises**: 1
 **Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Epic**: E024
@@ -286,6 +287,27 @@ Dérogation humaine du 13 décembre 2026 pour développer dans cette session Orc
 
 Stitch indisponible dans cette session (outil list_projects absent). Réutilisation des composants Ionic de mail-folder-item, mail-folder-list et inbox.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : reviewer indisponible (outil Claude Agent et Opus 5.5 absents), repli généraliste indépendant. Serena : indisponible, repli git grep. Diff relu à 229767c0, a8ba771b, 22ef9fe et 40442b9.
+Contrats : api-mcp : aucun impact, client-mobile : aucun impact, client-angular : aucun impact. Catalogue 005/006/007 v1 conforme dans les deux clients.
+Règle 1b : lecture, historique et index → DelegateReadsThree (404 puis mutation rejeu). Disparition → UnopenedFolder (0 au lieu de 2). Biologie et attribution → Handled (404). Copies → OutsideCopy (404). Purge → Empty (404). File → TagPending (404).
+
+#### À corriger par la reprise
+
+- B1. FolderActionService 72–83. Relire UID, génération et drapeaux IMAP sans cache avant confirmation, tester avec un deuxième client.
+- B2. Même zone. Vérifier les en-têtes seuls par enrichissement, y compris les étiquettes, avant de traiter la biologie.
+- B3. FolderActionService 175–209, ImapService.FolderActions 29–47. Une panne après STORE ou EXPUNGE ne doit pas faire disparaître les succès du journal. Vérifier aussi les cibles de la trace de purge, et l’absence de migration en attente (règle 7c).
+- B4. inbox.page.ts 204–215. La file mobile doit charger les vrais UID, activer la puce, respecter l’étiquette puis restituer le dossier complet.
+- B5. FolderActionService 196–200. Restaurer l’état implicite ou explicite antérieur en annulant le traitement.
+- B6. mss-audit.component.spec.ts 119–121. Séparer les réponses historique et groupée, vérifier les deux ordres et le rouge sans fusion.
+
+#### Arbitrage humain
+
+Aucun.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-524 --sync` — ne pas éditer à la main)*
@@ -294,6 +316,7 @@ Stitch indisponible dans cette session (outil list_projects absent). Réutilisat
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 30 s | 4 (49 s) | — | — | api-mail 1B/0T, client-angular 1B/0T, client-mobile 2B/0T |
 | /develop | ok | 36 min 56 s | 15 (2 min 17 s) | 31 (38 min 10 s) | — | dtos-mss 1B/0T, api-mail 4B/20T, client-angular 5B/6T, client-mobile 5B/5T, e2e ×6 (16 min 10 s) |
-| **Total cycle** | | **39 min 27 s** | **19 (3 min 06 s)** | **31 (38 min 10 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 02 s | — | — | — | reprise 1 |
+| **Total cycle** | | **42 min 29 s** | **19 (3 min 06 s)** | **31 (38 min 10 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (23 s), restore ×2 (12 s)
