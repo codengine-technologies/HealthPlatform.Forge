@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques, backlog, dette.
 > Vue produit : [E018-filet-de-non-regression-fonctionnel.md](E018-filet-de-non-regression-fonctionnel.md).
-> **Dernière mise à jour** : 2026-12-11 (v1.3)
+> **Dernière mise à jour** : 2026-12-13 (v1.5)
 
 ---
 
@@ -339,6 +339,39 @@
 
 ---
 
+### v1.4 — Suites complètes nocturnes — task-527
+
+Le plan de contrôle exécute les voies mobile puis Angular sur les branches de référence.
+La dernière nuit complète rouge bloque la fusion. La tâche est archivée, avec première nuit verte à confirmer.
+
+### v1.5 — Socle et ajouts par tâche — task-528
+
+La branche `feat/hpf-task-528-e2e-socle-dans-la-boucle-agentique` associe le catalogue et la porte
+de 1326dcfd aux lanceurs mobile fc51f976 et Angular 1678d7c6. Le plan de contrôle f23a5e37 retire
+le lot. L’empreinte inclut le socle et les identifiants ajoutés ou de version supérieure à origin/develop.
+Le scénario temporaire E2E-PROBE-528 a fait échouer la porte puis l’a franchie après correction.
+La qualification simultanée a duré 69 s. Après correction JSDoc, seule la voie Angular a été rejouée.
+La comparaison sur cinq tâches reste à effectuer.
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/399
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/146
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12393
+
+Label `awaiting-human-merge`. Fusion humaine coordonnée des trois PR avant la prochaine tâche E2E.
+
+#### Matrice de parité — source task-528, 2026-12-13
+
+Aucun flaky, aucune quarantaine et aucune divergence dans le périmètre joué.
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+---
+
 ## Annexe A — Cartographie des briques applicatives
 
 | Brique | Emplacement | Rôle |
@@ -357,14 +390,11 @@
 
 ---
 
-## Annexe B — Inventaire fonctionnel (2026-12-11)
+## Annexe B — Inventaire fonctionnel (2026-12-13)
 
-- Scénarios au catalogue : 117, dont 114 headless et 3 humains.
-- Suite mobile headless : 91 tests joués, 91 verts ; 15 scénarios sans objet sur le mobile, 8 en divergence.
-- Suite web headless (weda2) : 115 tests joués, 115 verts (dont 1 en quarantaine, vert).
-- Matrice de parité : verte.
-- Voies e2e : 2 jeux d'identités disjoints (mobile, angular) ; mode concurrent `e2e:headless:all`.
-- Quarantaines : 1 (E2E-COMPOSE-002, à retirer). Divergences ouvertes : 9 (mobile, recherche).
+- 118 scénarios au catalogue. Les listes Playwright complètes concordent avec les déclarations, compte tenu des neuf divergences de recherche sur mobile.
+- Socle exécuté sur les deux clients, un test mobile et deux tests Angular. Les suites complètes restent réservées à la nuit.
+- Les deux voies partagent le montage par tâche et utilisent des montages successifs la nuit.
 
 ---
 
@@ -375,4 +405,6 @@
 | task-345 | archived (mergée) | Backend e2e, outillage, catalogue, filet mobile headless | RG-E018-01, 02, 03 (mobile), 04 |
 | task-346 | archived (mergée ; Angular à pousser sur TFS) | Filet web weda2 sur le même backend et le même catalogue | RG-E018-03 (web) |
 | task-347 | archived (mergée) | Étape `/e2e` bloquante, porte `gate`, clause de DOD, règle d'or | RG-E018-03 (contrôle continu), 05 |
-| task-519 | done (PR ouvertes, en attente du merge) | Deux voies e2e sur un seul montage, jouées en même temps ; une identité par voie | — |
+| task-519 | archived (mergée) | Deux voies e2e sur un seul montage, jouées en même temps ; une identité par voie | — |
+| task-527 | archived | Contrôle nocturne complet et refus de fusion après une nuit rouge | — |
+| task-528 | done (PR ouvertes) | Socle et scénarios ajoutés ou versionnés par tâche, retrait du lot | RG-E018-03, 05 |

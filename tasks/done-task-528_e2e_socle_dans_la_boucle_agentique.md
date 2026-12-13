@@ -169,15 +169,16 @@ jouent chaque nuit sur les branches de référence (task-527), et seule une nuit
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 24 s | — | — | — | — |
 | /develop | ok | 56 s | 3 (17 s) | 16 (13 min 34 s) | — | api-mail 1B/4T, forge 0B/8T, client-angular 1B/2T, client-mobile 1B/2T, Reprise 2, lint ciblé et documentation |
-| /e2e | ok | 1 min 15 s | — | — | — | e2e ×9 (4 min 46 s), Socle seul vert, mobile réutilisé et Angular rejoué |
+| /e2e | ok | 6.0 s | — | — | — | e2e ×12 (4 min 46 s), Socle vert, deux preuves réutilisées |
 | /review-code | ok | 1 min 09 s | — | — | — | Reprise 2 approuvée |
-| /sonar | ok | 51 s | — | — | — | Cibles atteintes sur la référence Sonar f0b5c4e7, sans nouveau scan |
-| /lint-angular | ok | 2 min 10 s | 2 (4.0 s) | 3 (6.7 s) | — | client-angular 2B/3T, JSDoc corrigée, 0 erreur, 50 avertissements existants |
-| /lint-mobile | ok | 28 s | — | — | — | Aucun écart |
-| /review | changes | 3 min 01 s | — | — | — | reprise 1, traçabilité JSDoc |
-| **Total cycle** | | **12 min 18 s** | **5 (21 s)** | **19 (13 min 41 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 13 s | — | — | — | Référence Sonar inchangée, cibles atteintes |
+| /lint-angular | ok | 4.4 s | 2 (4.0 s) | 3 (6.7 s) | — | client-angular 2B/3T, Nx vert, 0 erreur |
+| /lint-mobile | ok | 7.5 s | — | — | — | Aucun écart |
+| /review | ok | 1 min 45 s | — | — | — | APPROVED, PR 399, 146 et 12393 |
+| /tech-writer | ok | 21 s | — | — | — | E018, 6 tâches liées |
+| **Total cycle** | | **7 min 10 s** | **5 (21 s)** | **19 (13 min 41 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×8 (1 min 11 s)
+Autres commandes mesurées : lint ×10 (1 min 19 s)
 
 ## Develop log
 
@@ -237,6 +238,11 @@ Aucun.
 - Reprise 2 approuvée par reviewer. B1 et S1 corrigés, aucun bloquant. Serena indisponible, repli git grep.
 - Approved at forge f55e6514, api-mail 1326dcfd, client-mobile fc51f976, client-angular 1678d7c6. Aucun changement de code dans les reprises.
 
+### Passage 5 (revue finale) — APPROVED
+
+- Relecteur indépendant reviewer. B1 et S1 corrigés, aucun bloquant. Serena indisponible, repli git diff et grep. Aucun comportement exposé par un endpoint ou un écran modifié.
+- Marqueurs verts vérifiés sur les trois commits finaux. Parité recalculée sur les preuves identiques, porte verte, 6 s. Aucun impact de contrat. Mesure sur les cinq tâches suivantes différée au plan manuel.
+
 ## Sonar log
 
 Arrêt anticipé selon agents/sonar.md étape 1. SonarQube 9.9.8, dernière analyse serveur du 11 décembre 2026 sur f0b5c4e7. Valeurs réutilisées, aucun scan du commit 1326dcfd. Zéro issue ouverte ou hotspot à revoir en période de nouveau code. Aucune itération ni correction. Builds et tests de /develop.
@@ -266,14 +272,15 @@ Arrêt anticipé selon agents/sonar.md étape 1. SonarQube 9.9.8, dernière anal
 
 ## E2E log
 
-Socle + 0 scénarios créés. Étape en 1 min 15 s, voir metrics/timings.jsonl du 13 décembre 2026.
+Socle + 0 scénarios créés. Premier passage de l’étape en 1 min 15 s, voir metrics/timings.jsonl du 13 décembre 2026.
 
 | Voie | Déclencheur | Résultat | Tests | Durée |
 |---|---|---|---|---|
 | Mobile | API et mobile | Vert réutilisé de task-528 à 18 h 51, même empreinte | 1 vert | 0 s |
-| Angular | API et Angular | Vert rejoué | 2 verts | 54,4 s |
+| Angular | API et Angular | Vert réutilisé de task-528 à 19 h 01, même empreinte | 2 verts | 0 s |
 
-- Angular, montage 34,2 s, suite 20,0 s et parité 0,16 s. Démontage complet, ports libres et aucun conteneur de test résiduel.
+- Dernière reprise documentaire, deux rapports réutilisés et porte recalculée sur les mêmes commits.
+- Angular au passage précédent, 54,4 s dont montage 34,2 s, suite 20,0 s et parité 0,16 s. Démontage complet, ports libres et aucun conteneur de test résiduel.
 - Catalogue de la branche task-528 à 1326dcfd. Aucun flaky, aucune quarantaine ou divergence dans le périmètre, aucun écran modifié.
 - Essai hors socle rouge puis vert avant retrait, détaillé dans le Develop log.
 
@@ -287,3 +294,11 @@ Socle + 0 scénarios créés. Étape en 1 min 15 s, voir metrics/timings.jsonl d
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/399
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/146
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12393
+
+Label `awaiting-human-merge`. Fusion humaine coordonnée des trois PR avant la prochaine tâche E2E.
