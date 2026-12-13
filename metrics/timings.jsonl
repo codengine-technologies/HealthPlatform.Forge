@@ -13299,3 +13299,8 @@
 {"ts":"2026-12-13T17:16:54+01:00","run_id":"-","type":"step","task":"e2e-nuit-2026-12-13-essai","step":"e2e-nuit","status":"failed","note":"verdict rouge","iterations":null,"duration_ms":2788465}
 {"ts":"2026-12-13T10:19:47+01:00","run_id":"-","type":"step_start","task":"task-527","step":"develop"}
 {"ts":"2026-12-13T17:52:23+01:00","run_id":"-","type":"step","task":"task-527","step":"develop","status":"ok","note":"clôture humaine : preuves VM faites sauf ✅, reporté à la première nuit","iterations":null,"duration_ms":27155897}
+{"ts":"2026-12-13T17:53:26+01:00","run_id":"-","type":"step_start","task":"task-522","step":"review"}
+{"ts":"2026-12-13T17:53:43+01:00","run_id":"-","type":"cmd","task":"task-522","step":"review","repo":"api-mail","kind":"restore","label":"","cwd":"Api/Mail","cmd":"dotnet restore HealthPlatform.Api.Mail.sln --force-evaluate","duration_ms":2399,"exit_code":0}
+{"ts":"2026-12-13T17:54:13+01:00","run_id":"-","type":"cmd","task":"task-522","step":"review","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln","duration_ms":28377,"exit_code":0}
+{"ts":"2026-12-13T18:02:42+01:00","run_id":"-","type":"cmd","task":"task-522","step":"review","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test HealthPlatform.Api.Mail.sln","duration_ms":508036,"exit_code":0}
+{"ts":"2026-12-13T18:04:07+01:00","run_id":"-","type":"step","task":"task-522","step":"review","status":"ok","note":"PR #397 resynchronisée, suite Windows verte","iterations":null,"duration_ms":641493}

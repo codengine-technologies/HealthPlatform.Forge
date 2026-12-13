@@ -99,10 +99,10 @@ laisse plus aucun fichier modifié dans le dépôt. Les autres projets d'api-mai
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | skipped | 0.2 s | — | — | — | e2e ×2 (48 min 28 s), bypass humain (--no-e2e) |
-| /review | ok | 25 min 32 s | 1 (10 s) | 1 (24 min 32 s) | — | api-mail 1B/1T |
-| **Total cycle** | | **58 min 48 s** | **4 (1 min 47 s)** | **4 (50 min 43 s)** | **0 (0.0 s)** | |
+| /review | ok | 10 min 41 s | 2 (39 s) | 2 (33 min 00 s) | — | api-mail 2B/2T, PR #397 resynchronisée, suite Windows verte |
+| **Total cycle** | | **43 min 57 s** | **5 (2 min 15 s)** | **5 (59 min 11 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : restore ×4 (24 s)
+Autres commandes mesurées : restore ×5 (26 s)
 
 ## Develop log
 
@@ -153,6 +153,17 @@ Autres commandes mesurées : restore ×4 (24 s)
 - DOD : csproj ✓ ; lock supprimé ✓ ; diff 2 fichiers ✓ ; build ✓ ; tests : échecs d'environnement préexistants (ci-dessus) ; preuve Linux rouge/vert ✓ ; Windows → test manuel (HAG) ; AppHost démarre → montage du tir `/e2e` réussi, voies en bypass humain ; pas de test d'intégration ✓.
 - E2E : bypass humain (2026-12-12), annoncé en tête de PR.
 - Sync `origin/develop` : déjà à jour.
+
+### Revalidation du 13 décembre 2026 — APPROVED
+
+- La branche intègre `origin/develop` (`5e7d2a2b`, task-525) par fusion dans `1ef1d508`. Les deux fichiers du diff de la PR sont identiques à ceux approuvés sur `23d3c8b2`.
+- Sur Windows, `dotnet restore HealthPlatform.Api.Mail.sln --force-evaluate` laisse `git status --porcelain` vide et ne recrée pas le lock de l’AppHost. MSBuild confirme `RestorePackagesWithLockFile=false`. Preuve Linux rouge puis verte reprise du Develop log.
+- Build sans erreur ni avertissement. Suite .NET complète sur Windows, 8 591 réussites et 0 échec. Le bilan de l’intégration indique 1 483 réussites et 17 tests ignorés sur 1 500 (20 lignes « Skipped » dans la sortie détaillée). Les résultats Linux précédents restent historiques.
+- Relecteur Claude `reviewer` indisponible sur ce poste. Relecture indépendante par le repli généraliste, aucun bloquant. Les 13 fichiers intégrés de la task-525 n’interfèrent pas avec le verrou NuGet. Règle 1b sans objet, aucun changement de comportement exposé par un endpoint dans la PR.
+- Serena indisponible (MCP absent), repli `git grep`.
+- Contrats vérifiés par `contract_impact.py check` (code 0). Aucun impact sur api-mcp, client-mobile et client-angular. Les avertissements de lecture tolérante concernent 14 champs mobile et 13 champs Angular.
+- Bypass E2E humain du 12 décembre maintenu. Validation manuelle attestée par `--i-tested`. Sonar sans objet sur ce diff, aucune modification C#. Aucun EPIC associé.
+- Amélioration continue — le statut GitHub CLEAN peut masquer un retard. Contrôle de l’ascendance et validation de la branche synchronisée selon le cas documenté dans `questions/merge-task-344.md`.
 
 ## PRs
 
