@@ -5,6 +5,7 @@
 `.claude/commands/forge.md`, `Tools/e2e/lane_cache.py`, `Tools/e2e/lot.py` (retiré), `CLAUDE.md` ; api-mail : catalogue
 `Api/Mail/e2e/scenarios.yml` et porte `tests/mss.mail.e2e` ; client-mobile et client-angular : tag `@socle` sur les
 tests du socle)*
+**Couloir**: desktop-dev-x2c
 **Dependencies**: aucune — prérequis de première nuit verte de task-527 levé par décision humaine du 2026-12-13. La nuit complète et le refus de merge sur nuit rouge restent en vigueur.
 **Poste**: exception Orca Windows autorisée pour la 528 dans cette session, contrôles explicites et relecture humaine du plan de contrôle avant envoi.
 **Epic**: E018
