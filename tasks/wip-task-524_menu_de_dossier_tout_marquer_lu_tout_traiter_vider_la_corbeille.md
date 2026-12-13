@@ -293,6 +293,11 @@ Dérogation humaine du 13 décembre 2026 pour développer dans cette session Orc
 - B6. Les réponses par MailId et Message-ID sont disjointes. Sans fusion des cibles, échec dans les deux ordres, puis 12/12. Angular ce557caf, build et weda2 réutilisés par Nx, mss-lib rejoué (2 564 réussites), total 5 250.
 - Prévention par tests de régression. Le banc de développement de 5 réplicas lancé séparément à 22 h 23 verrouille les binaires Debug. Aucun processus tiers arrêté. Preuves API en Release, 11/11 tests HTTP ciblés. Commit api-mail 8b0d5284 publié. Build Release et 8 618 réussites, 17 ignorés. Marqueurs verts à jour.
 
+### Reprise 2 — api-mail 1e8251f1
+
+- FolderAction_HandlingFailure_PreservesUndoOrAuditsOnlyNewReads, deux cas rouges sur HTTP et PostgreSQL avant correction (524-r2red.log). N1 conservait 1 état sur 4. B3 ne produisait aucune trace MailRead liée au traitement échoué malgré le STORE sur Dovecot.
+- N1. Suppression et restauration dans la même transaction, garde sur état et horodatage, contrôle des nombres de lignes. B3. Recherche des non-lus sous verrou IMAP et journalisation distincte des seuls passages à lu en cas d’échec, aucun message compté traité. Tests verts 13/13 (524-r2proof.log), puis suite complète Release après simplification des signatures, build sans avertissement, 8 620 réussis dont 1 496 en intégration, 17 ignorés (524-full5.log). Relecture manuelle du diff en repli de /simplify. Push contrôlé, marqueur vert renouvelé. Autres dépôts inchangés.
+
 ## Stitch design log
 
 Stitch indisponible dans cette session (outil list_projects absent). Réutilisation des composants Ionic de mail-folder-item, mail-folder-list et inbox.
@@ -336,8 +341,8 @@ Deux corrections autonomes. Règle 1b, preuves manquantes sur ces deux pannes in
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 30 s | 4 (49 s) | — | — | api-mail 1B/0T, client-angular 1B/0T, client-mobile 2B/0T |
-| /develop | ok | 14 min 36 s | 21 (3 min 01 s) | 44 (51 min 22 s) | — | dtos-mss 1B/0T, api-mail 6B/27T, client-angular 7B/9T, client-mobile 7B/8T, e2e ×6 (16 min 10 s), reprise 1 |
+| /develop | ok | 11 min 14 s | 23 (3 min 17 s) | 47 (1 h 00 min) | — | dtos-mss 1B/0T, api-mail 8B/30T, client-angular 7B/9T, client-mobile 7B/8T, e2e ×6 (16 min 10 s), reprise 2 |
 | /review-code | changes | 1 min 40 s | — | — | — | reprise 2 |
-| **Total cycle** | | **18 min 48 s** | **25 (3 min 50 s)** | **44 (51 min 22 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **15 min 26 s** | **27 (4 min 06 s)** | **47 (1 h 00 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (23 s), restore ×2 (12 s)
