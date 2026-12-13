@@ -367,6 +367,17 @@ Les quatre alertes de la fenêtre de nouveau code provenaient de 46463f4b (task-
 | Duplication | 0,3 % | 0,3 % | 0 |
 | Reliability / Security / Maintainability | A/A/A | A/A/A | → |
 
+## Lint log
+
+Base origin/feature/nova-mss-weda-integration, arbre propre, ce557caf. Repli task-367 après ENOENT du chemin absolu et sélection de quatre projets par affected. run-many mss,mss-lib et JSON ESLint des fichiers de tâche.
+
+| Passe | Erreurs | Avertissements | Corrigeables |
+|---|---:|---:|---:|
+| Initiale | 0 | 50 | 8 |
+| 1, simulation ESLint | 0 | 50 | 8 |
+
+Aucun avertissement corrigeable dans le diff. Corrections circulaires dans panel-splitter.component.ts, seul fichier proposé, sortie identique octet pour octet. Aucune écriture, aucun nouveau build ou test. Preuves de développement conservées.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-524 --sync` — ne pas éditer à la main)*
@@ -377,6 +388,7 @@ Les quatre alertes de la fenêtre de nouveau code provenaient de 46463f4b (task-
 | /develop | ok | 11 min 14 s | 23 (3 min 17 s) | 47 (1 h 00 min) | — | dtos-mss 1B/0T, api-mail 8B/30T, client-angular 7B/9T, client-mobile 7B/8T, e2e ×6 (16 min 10 s), reprise 2 |
 | /review-code | ok | 45 s | — | — | — | — |
 | /sonar | ok | 13 min 19 s | 1 (23 s) | 5 (10 min 32 s) | 3 (56 s) | 1 itération(s), api-mail 1B/5T |
-| **Total cycle** | | **27 min 50 s** | **28 (4 min 29 s)** | **52 (1 h 11 min)** | **3 (56 s)** | |
+| /lint-angular | ok | 1 min 39 s | — | — | — | 1 itération(s) |
+| **Total cycle** | | **29 min 30 s** | **28 (4 min 29 s)** | **52 (1 h 11 min)** | **3 (56 s)** | |
 
-Autres commandes mesurées : nuget-wait ×1 (23 s), restore ×2 (12 s)
+Autres commandes mesurées : lint ×4 (37 s), nuget-wait ×1 (23 s), restore ×2 (12 s)
