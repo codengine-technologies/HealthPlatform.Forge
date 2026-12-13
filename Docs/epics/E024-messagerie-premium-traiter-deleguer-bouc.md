@@ -83,7 +83,7 @@ disparaissent jamais parce que le message a été rangé ailleurs, depuis la pla
 | « À traiter par » | Confier un message à une personne de la boîte : la choisir dans la liste des personnes rattachées et actives, avec leur rôle ; la retrouver sur la ligne (initiales) et dans le détail ; attribuer une sélection d'un coup. La personne le trouve sous la puce « Pour moi » de la liste, qui porte son compteur et n'apparaît que si un message lui est attribué, et en est avertie ; traiter le message clôt l'attribution | task-457, task-492 | ✅ Livrée et validée |
 | Conversation en chat | Lire un fil comme une conversation : bulles dans l'ordre, les siennes à droite, auteur réel et rôle, pièces jointes, texte cité et signature repliés seulement quand c'est sûr. Voir l'état de chaque envoi (envoyé, distribué, non distribué, lu à l'heure) sans que les accusés encombrent le fil. Répondre en une ligne à tous les participants, avec un fichier joint (et, sur mobile, un document du dossier patient) ; être averti si les destinataires ont changé | task-487 | ✅ Livrée et validée |
 | Réponse : ne citer que le message d'origine | Répondre en ne citant que ce que le correspondant vient d'écrire, sans tout l'historique ; la citation est retirée, avec un avertissement, vers un destinataire qui n'était pas dans l'échange ; une case « Inclure le message d'origine » | task-488 | ⏳ À faire |
-| Notes internes | Laisser sur un message une note visible des seules personnes de la boîte | task-458 | ⏳ À faire |
+| Notes internes | Laisser sur un message une note visible des seules personnes de la boîte | task-458 | ❌ Abandonnée (décision humaine du 2026-12-13) |
 | Liste en conversation plus sobre | En vue Conversation, voir chaque fil sur une seule ligne, avec une petite bulle et le nombre de messages du fil à côté de l'objet. La ligne reste en gras tant qu'un message du fil est non lu dans le dossier affiché, même si le dernier message est lu. Le fil s'ouvre en conversation au lieu de se déplier sous la ligne ; l'ouvrir lit ses messages reçus, et la ligne perd son gras. La vue Liste ne change pas : une ligne par message | task-494 | ✅ Livrée et validée |
 | Page d'arrivée au choix | Choisir, dans ses paramètres, la page sur laquelle la messagerie s'ouvre : le tableau de bord ou la liste des messages. Le choix se fait par deux cartes illustrées, s'enregistre d'un geste et vaut à la prochaine entrée, sur l'application web, dans Weda et sur l'application mobile (onglets « Accueil » et « Messages »). Il est propre à la personne, dans la boîte ouverte. Tant que rien n'est choisi, rien ne change. Un lien direct vers un message ou l'envoi d'un document depuis Weda l'emporte toujours | task-504 | 🟡 Livrée, en attente de validation |
 
@@ -221,7 +221,7 @@ praticien le souhaite, mais il n'encombre ni « Bio à acquitter » ni le tablea
 | « À traiter par » | ✅ Livrée et validée | 100 % | task-457, task-492 |
 | Conversation en chat | ✅ Livrée et validée | 100 % (joindre un document du dossier depuis l'application web : en arbitrage) | task-487 |
 | Réponse : ne citer que le message d'origine | ⏳ À faire | 0 % | task-488 |
-| Notes internes | ⏳ À faire | 0 % | task-458 |
+| Notes internes | ❌ Abandonnée (décision humaine du 2026-12-13) | — | task-458 |
 | Liste en conversation plus sobre | ✅ Livrée et validée | 100 % | task-494 |
 | Page d'arrivée au choix | 🟡 Livrée, en attente de validation | 100 % livré (quatre points en arbitrage) | task-504 |
 
