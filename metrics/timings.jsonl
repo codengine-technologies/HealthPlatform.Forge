@@ -13377,3 +13377,5 @@
 {"ts":"2026-12-13T19:01:11+01:00","run_id":"-","type":"step","task":"task-528","step":"e2e","status":"ok","note":"Socle seul vert, mobile réutilisé et Angular rejoué","iterations":null,"duration_ms":75220}
 {"ts":"2026-12-13T19:01:13+01:00","run_id":"-","type":"step_start","task":"task-528","step":"review"}
 {"ts":"2026-12-13T19:04:15+01:00","run_id":"-","type":"step","task":"task-528","step":"review","status":"changes","note":"reprise 1, traçabilité JSDoc","iterations":null,"duration_ms":181943}
+{"ts":"2026-12-13T19:04:20+01:00","run_id":"-","type":"step_start","task":"task-528","step":"develop"}
+{"ts":"2026-12-13T19:04:38+01:00","run_id":"-","type":"step","task":"task-528","step":"develop","status":"ok","note":"Reprise 1, traçabilité seulement","iterations":null,"duration_ms":17929}

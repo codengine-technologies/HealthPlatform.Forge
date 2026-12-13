@@ -129,6 +129,8 @@ jouent chaque nuit sur les branches de référence (task-527), et seule une nuit
 5. Le lendemain matin : le compte rendu de nuit (task-527) montre les suites complètes sur `develop`. Si la nuit est
    verte, `/merge` accepte la PR ; si elle est rouge, il la refuse en nommant les scénarios rouges.
 
+- [ ] Après les cinq tâches suivantes, comparer leurs durées E2E à la médiane de 30 min avec `Tools/timing/report.sh --last 5`.
+
 ## Conformité santé / Ségur / ANS
 
 - **Couloir Ségur** : hors couloir — outillage de la forge
@@ -166,14 +168,14 @@ jouent chaque nuit sur les branches de référence (task-527), et seule une nuit
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 24 s | — | — | — | — |
-| /develop | ok | 18 min 52 s | 3 (17 s) | 16 (13 min 34 s) | — | api-mail 1B/4T, forge 0B/8T, client-angular 1B/2T, client-mobile 1B/2T |
+| /develop | ok | 17 s | 3 (17 s) | 16 (13 min 34 s) | — | api-mail 1B/4T, forge 0B/8T, client-angular 1B/2T, client-mobile 1B/2T, Reprise 1, traçabilité seulement |
 | /e2e | ok | 1 min 15 s | — | — | — | e2e ×9 (4 min 46 s), Socle seul vert, mobile réutilisé et Angular rejoué |
 | /review-code | ok | 4 min 31 s | — | — | — | — |
 | /sonar | ok | 51 s | — | — | — | Cibles atteintes sur la référence Sonar f0b5c4e7, sans nouveau scan |
 | /lint-angular | ok | 2 min 10 s | 2 (4.0 s) | 3 (6.7 s) | — | client-angular 2B/3T, JSDoc corrigée, 0 erreur, 50 avertissements existants |
 | /lint-mobile | ok | 28 s | — | — | — | Aucun écart |
 | /review | changes | 3 min 01 s | — | — | — | reprise 1, traçabilité JSDoc |
-| **Total cycle** | | **33 min 35 s** | **5 (21 s)** | **19 (13 min 41 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **15 min 01 s** | **5 (21 s)** | **19 (13 min 41 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×4 (58 s)
 
@@ -187,6 +189,10 @@ Autres commandes mesurées : lint ×4 (58 s)
 - Passe qualité manuelle des diffs, outil natif /simplify absent. Pas de retouche supplémentaire. Serena indisponible, repli git grep. Contrats sans impact sur les trois consommateurs.
 - DoD technique vérifiée localement. Étape /e2e formelle après nettoyage et comparaison sur les cinq tâches suivantes en attente.
 - Suite : /review task-528 --code.
+
+### Reprise 1 — suivi de la récidive
+
+J’ai repris la signature de scenario() sur le modèle du support mobile sans confronter chaque paramètre à la JSDoc Angular existante. Ma lecture des conventions a laissé de côté cette vérification dans les utilitaires de test. L’étape 5 de /develop impose déjà cette lecture. Sur une signature modifiée, vérifier le bloc précédent et les paramètres rest avant le premier commit. Le lint a signalé extraTags et le correctif documentaire 1678d7c6 a ramené les erreurs à zéro. Le contrôle de présence de task-528 et du compteur 16 était négatif avant cette reprise. Aucun changement des dépôts applicatifs.
 
 ## Code Review Summary
 

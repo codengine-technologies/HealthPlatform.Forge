@@ -141,7 +141,9 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   task-365 (/lint-angular, 1 `require-param` : paramètre `session` ajouté à `fakeAuthProxy`
   du support e2e sans toucher son JSDoc — le même geste que task-308 et task-310) ;
   task-454 (/lint-angular, 8 `require-jsdoc` + 1 `require-returns` repris à la main)
-- **Occurrences** : 15 (task-454 — trois gestes déjà décrits ici, dans le même diff. (1) `markHandled` inséré
+  et task-528 (/lint-angular, 1 `require-param` pour `...extraTags` ajouté à `scenario()` dans le support
+  e2e sans mise à jour du JSDoc, même omission que task-308, task-310 et task-365)
+- **Occurrences** : 16 (task-454 — trois gestes déjà décrits ici, dans le même diff. (1) `markHandled` inséré
   dans `mail-detail.component.ts` en ancrant sur la signature `openSidePanel(key…)` : le JSDoc d'`openSidePanel`
   est resté au-dessus du bloc neuf, et `openSidePanel` sans bloc — le piège de task-352, la **cinquième** fois ;
   (2) six méthodes **privées** du service neuf `mail-handling.service.ts` (`handleBulk`, `apply`,
