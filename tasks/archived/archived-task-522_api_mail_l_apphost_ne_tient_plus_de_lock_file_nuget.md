@@ -100,7 +100,8 @@ laisse plus aucun fichier modifié dans le dépôt. Les autres projets d'api-mai
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | skipped | 0.2 s | — | — | — | e2e ×2 (48 min 28 s), bypass humain (--no-e2e) |
 | /review | ok | 10 min 41 s | 2 (39 s) | 2 (33 min 00 s) | — | api-mail 2B/2T, PR #397 resynchronisée, suite Windows verte |
-| **Total cycle** | | **43 min 57 s** | **5 (2 min 15 s)** | **5 (59 min 11 s)** | **0 (0.0 s)** | |
+| /merge | ok | 7 min 54 s | — | — | — | PR #397 mergée, CI develop verte |
+| **Total cycle** | | **51 min 52 s** | **5 (2 min 15 s)** | **5 (59 min 11 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : restore ×5 (26 s)
 
@@ -188,3 +189,11 @@ aucune parité contrôlée : la non-régression fonctionnelle n'est **pas** prou
 - Contexte : le tir précédent sur forge-1 (deux voies, montage par l'AppHost de la branche réussi) était rouge sur la
   recherche (`POST /search` en 409, panne des VM hors diff) et deux `socket hang up` ; arbitrage humain option 1 de
   `questions/task-522.md`.
+
+## Merged
+
+- Le 13 décembre 2026 à 17 h 06 min 19 s UTC, squash de la [PR api-mail #397](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/397) dans `develop` à la demande de l’humain après validation `--i-tested`.
+- Commit [`953b91f30b9dc12f9d2cc88e5ed4b610e335bbd1`](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/commit/953b91f30b9dc12f9d2cc88e5ed4b610e335bbd1). Arbre identique à la tête validée `1ef1d508`.
+- [CI de la PR](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/49137987800) et [CI de develop](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/49138281131) vertes. La CI de develop était encore en cours à deux minutes du merge.
+- Nuit E2E du 13 décembre classée « outillage », aucune nuit complète publiée. Bypass de la tâche maintenu.
+- Label retiré, branche supprimée sur origin et en local. Aucune staging associée.
