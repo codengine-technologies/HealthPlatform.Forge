@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """e2e de nuit : les deux suites complètes sur les branches de référence, par une automation Orca (task-527, E018).
 
-Chaque nuit, une VM libre rejoue les deux voies e2e (mobile et Angular, un seul montage) et la porte `gate`, sur l'état
+Chaque nuit, une VM libre rejoue les deux voies e2e (mobile puis Angular, deux montages) et la porte `gate`, sur l'état
 de référence du produit : `origin/develop` pour api-mail et client-mobile, `origin/feature/nova-mss-weda-integration`
 pour client-angular. Le bot constate : il ne modifie aucun code, ne pose ni quarantaine ni divergence, n'ouvre ni task
 ni PR, ne merge rien.
@@ -517,6 +517,7 @@ class Night:
         args = ['bash', 'Tools/timing/measure.sh', '--task', self.task, '--step', 'e2e-nuit', '--repo', repo,
                 '--cwd', str(cwd), '--kind', kind, '--label', label, '--', *command]
         env = {**os.environ, 'FORGE_ROOT': str(self.ledger), **(env or {})}
+        env.pop('E2E_SCOPE', None)  # La nuit doit toujours jouer les suites complètes.
         return subprocess.run(args, cwd=self.root, env=env).returncode
 
     def step(self, action: str, status: str = 'ok', note: str = '') -> None:

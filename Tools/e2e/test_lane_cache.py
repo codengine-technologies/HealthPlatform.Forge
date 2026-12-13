@@ -35,7 +35,8 @@ class LaneCacheTests(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
-        init_repo(self.root / 'Api' / 'Mail', {'e2e/scenarios.yml': 'v1'})
+        init_repo(self.root / 'Api' / 'Mail', {'e2e/scenarios.yml': 'scenarios: [{id: E2E-A-001, version: 1, socle: true}]'})
+        sh(self.root / 'Api/Mail', 'git', 'update-ref', 'refs/remotes/origin/develop', 'HEAD')
         # Les sorties des voies sont ignorées par git, comme dans les vrais dépôts : sans cela, le
         # rapport écrit par la voie changerait l'empreinte, et aucune voie ne serait mémorisée.
         init_repo(self.root / 'Client' / 'Mobile',
@@ -84,6 +85,45 @@ class LaneCacheTests(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(body), encoding='utf-8')
 
+    def test_scope_from_catalog_diff(self) -> None:
+        api = self.root / 'Api/Mail'
+        for change, expected in [('E2E-B-001, version: 1', 'socle,E2E-B-001'),
+                                 ('E2E-A-001, version: 2', 'socle,E2E-A-001'),
+                                 ('E2E-A-001, version: 1', 'socle')]:
+            with self.subTest(change=change):
+                (api / 'e2e/scenarios.yml').write_text('scenarios: [{id: ' + change + ', socle: true}]', encoding='utf-8')
+                self.assertEqual(expected, lane_cache.task_scope(api))
+
+    def test_removed_scenario_changes_scope_even_with_same_head_and_tree(self) -> None:
+        api = self.root / 'Api/Mail'
+        (api / 'e2e/scenarios.yml').write_text('scenarios: [{id: E2E-B-001, version: 1, socle: true}]', encoding='utf-8')
+        sh(api, 'git', 'commit', '-am', 'replace A with B')
+        before = self.key('mobile')
+        sh(api, 'git', 'update-ref', 'refs/remotes/origin/develop', 'HEAD')
+        self.assertNotEqual(before, self.key('mobile'))
+        self.assertEqual('socle', lane_cache.task_scope(api))
+
+    def test_removed_scenario_is_not_requested(self) -> None:
+        api = self.root / 'Api/Mail'
+        catalog = api / 'e2e/scenarios.yml'
+        catalog.write_text('scenarios: [{id: E2E-A-001, version: 1, socle: true}, {id: E2E-B-002, version: 1}]',
+                           encoding='utf-8')
+        sh(api, 'git', 'commit', '-am', 'old catalog')
+        sh(api, 'git', 'update-ref', 'refs/remotes/origin/develop', 'HEAD')
+        sh(api, 'git', 'restore', '--source=HEAD~1', 'e2e/scenarios.yml')
+        self.assertEqual('socle', lane_cache.task_scope(api))
+
+    def test_new_and_versioned_ids_reach_both_lanes_and_the_gate(self) -> None:
+        api = self.root / 'Api/Mail'
+        (api / 'e2e/scenarios.yml').write_text(
+            'scenarios: [{id: E2E-B-002, version: 1}, {id: E2E-A-001, version: 2, socle: true}]', encoding='utf-8')
+        expected = 'socle,E2E-A-001,E2E-B-002'
+        lane_cache.run_lanes('task-1', ['mobile', 'angular'], self.out)
+        self.assertEqual(expected, self.envs[0]['E2E_SCOPE'])
+        self.assertEqual(expected, (self.out / 'scope.txt').read_text())
+        for lane in ('mobile', 'angular'):
+            self.assertEqual(expected, json.loads((self.out / f'{lane}-lane.json').read_text())['scope'])
+
     def key(self, lane: str) -> str:
         return lane_cache.fingerprint(lane)['key']
 
@@ -130,7 +170,7 @@ class LaneCacheTests(unittest.TestCase):
 
     def test_a_change_in_a_covered_repo_replays_the_lane(self) -> None:
         lane_cache.run('task-1', 'mobile', self.out)
-        (self.root / 'Api' / 'Mail' / 'e2e/scenarios.yml').write_text('v2', encoding='utf-8')
+        (self.root / 'Api' / 'Mail' / 'e2e/scenarios.yml').write_text('scenarios: [{id: E2E-A-001, version: 2, socle: true}]', encoding='utf-8')
         lane_cache.run('task-1', 'mobile', self.out)
         self.assertEqual(['mobile', 'mobile'], self.calls)
 
@@ -207,7 +247,7 @@ class LaneCacheTests(unittest.TestCase):
     def test_the_together_run_bounds_the_angular_lane_and_keeps_nx_quiet(self) -> None:
         lane_cache.run_lanes('task-1', ['mobile', 'angular'], self.out)
 
-        self.assertEqual({'NX_PLUGIN_NO_TIMEOUTS': 'true', 'E2E_ANGULAR_TIMEOUT_MIN': '100'}, self.envs[0])
+        self.assertEqual({'NX_PLUGIN_NO_TIMEOUTS': 'true', 'E2E_ANGULAR_TIMEOUT_MIN': '100', 'E2E_SCOPE': 'socle'}, self.envs[0])
 
     def test_a_reused_lane_leaves_the_other_to_play_alone(self) -> None:
         lane_cache.run('task-1', 'mobile', self.out)

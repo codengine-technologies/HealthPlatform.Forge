@@ -151,11 +151,31 @@ jouent chaque nuit sur les branches de référence (task-527), et seule une nuit
 - `/develop` peut toujours jouer à la main le scénario qu'il écrit (`--serve-only` puis `npx playwright test --grep
   "E2E-…"`) pour le mettre au point : c'est un outil de développement, pas une étape de la chaîne.
 
+## Branches
+
+- `forge` sur develop, relecture humaine avant envoi du diff.
+- `api-mail` (pushed) : [feat/hpf-task-528-e2e-socle-dans-la-boucle-agentique](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-528-e2e-socle-dans-la-boucle-agentique)
+- `client-mobile` (pushed) : [feat/hpf-task-528-e2e-socle-dans-la-boucle-agentique](https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/feat/hpf-task-528-e2e-socle-dans-la-boucle-agentique)
+- `client-angular` (pushed, TFS) : feat/hpf-task-528-e2e-socle-dans-la-boucle-agentique — depuis feature/nova-mss-weda-integration.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-528 --sync` — ne pas éditer à la main)*
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /start | failed | 30 s | — | — | — | Dépendance task-527 : première nuit E2E verte non publiée |
-| **Total cycle** | | **30 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /start | ok | 2 min 24 s | — | — | — | — |
+| /develop | ok | 18 min 52 s | 3 (17 s) | 16 (13 min 34 s) | — | api-mail 1B/4T, forge 0B/8T, client-angular 1B/2T, client-mobile 1B/2T |
+| /e2e | en cours | — | — | — | — | e2e ×6 (3 min 47 s) |
+| **Total cycle** | | **21 min 16 s** | **3 (17 s)** | **16 (13 min 34 s)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- Dépôts et commits poussés après relecture humaine du 13 décembre 2026 : api-mail 1326dcfd, client-mobile fc51f976, client-angular 894966e4. Forge sur develop, plan de contrôle relu. Aucun changement de DTO ou d’interop.
+- Builds verts. API 8 600 réussis, 17 ignorés dont les tests IA, aucun échec. Mobile 2 323 réussis. Angular 12 tâches réussies dont 9 en cache. Deux contrôles TypeScript verts. Forge 96 tests verts. Marqueurs verts posés sur les trois commits.
+- Règle 1b. Périmètre et tags → ScenarioCatalogTests et E2eGateTests, six échecs fonctionnels avant correction. Ajout, montée de version, retrait et socle seul → test_lane_cache, rouge initial et retrait vérifié aussi par mutation isolée. Label de lot → test_pr, ancien refus 5 reproduit. Filtre hérité la nuit → test_nightly rouge avant suppression de E2E_SCOPE. Voir metrics/timings.jsonl, task-528.
+- Essai temporaire sur la branche de travail avant commit, retiré ensuite. E2E-PROBE-528 hors socle, mobile uniquement, contrôle de visibilité de la boîte. Porte rouge en 90 812 + 205 ms, puis verte en 66 845 + 203 ms. Rapports locaux sous %TEMP%/forge-e2e/task-528-{red,green}/gate.md.
+- Qualification des commits poussés, 18 h 51. Socle + 0 scénarios créés, COMPOSE-001 sur les deux clients avec session synthétique, WEDA-001 sur Angular. Pas de connexion PSC humaine automatisée. Un montage, mobile 1/1 et Angular 2/2, 68 871 ms + porte 191 ms. Démontage complet. Parité des listes complètes verte sur 118 scénarios, sans exécution nocturne.
+- Passe qualité manuelle des diffs, outil natif /simplify absent. Pas de retouche supplémentaire. Serena indisponible, repli git grep. Contrats sans impact sur les trois consommateurs.
+- DoD technique vérifiée localement. Étape /e2e formelle après nettoyage et comparaison sur les cinq tâches suivantes en attente.
+- Suite : /review task-528 --code.

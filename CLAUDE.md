@@ -84,12 +84,10 @@ avant la vitesse et avant l'autonomie. Une forge qui corrige les mêmes défauts
 /lint-mobile {NNN}                  (cleanup ESLint best-effort 5 itérations,
                                      client-mobile uniquement — skip si non touché)
     ↓ (auto)
-/e2e {NNN}                          (rejoue les parcours du médecin, voies mobile
-                                     et/ou Angular, contre le backend e2e, et
-                                     contrôle la parité avec le catalogue —
-                                     BLOQUANT sur tout parcours rouge, écart de
-                                     parité ou panne d'outillage ; skip si aucune
-                                     voie touchée)
+/e2e {NNN}                          (mobile et Angular : socle + scénarios ajoutés
+                                     ou montés de version, parité sur ce périmètre,
+                                     blocage sur rouge, écart ou panne, skip si
+                                     aucune voie touchée)
     ↓ (auto)
 /review {NNN}                       (VALIDATION FINALE : build + test sautés si
                                      le marqueur vert tient, DOD, e2e, revue du
@@ -104,10 +102,9 @@ avant la vitesse et avant l'autonomie. Une forge qui corrige les mêmes défauts
 fin de cycle                        (PR en attente de merge humain — HAG)
 ```
 
-`/forge` répète ce cycle séquentiellement sur tous les `tasks/todo-task-*.md`. **E2E au lot** (décision humaine du 2026-12-12) :
-dans un run `/forge`, le `/e2e` de chaque task est différé, et les voies se jouent **une fois en fin de run** sur la
-staging du run (`/e2e --lot`) ; les PR attendent le label `awaiting-e2e-lot`, que `/merge` refuse, jusqu'au verdict
-vert du lot. Hors `/forge`, une task joue ses voies.
+`/forge` répète ce cycle séquentiellement sur tous les `tasks/todo-task-*.md`.
+Chaque tâche joue son propre socle et ses scénarios ajoutés ou montés de version avant sa PR.
+Les suites complètes et la parité complète sont réservées à la nuit.
 Si une étape échoue, la chaîne s'arrête, écrit `questions/{task-id}.md`,
 laisse la task dans son état actuel, et `/forge` passe à la task suivante.
 
@@ -137,8 +134,7 @@ de bout en bout, sauf merge final.
 4. **e2e une fois, sur du code approuvé** : `/e2e` ne tourne plus pendant les reprises de revue.
    Quand une reprise corrige un **parcours rouge**, `/develop` rejoue d'abord les seuls scénarios
    rouges (`--serve-only` + `playwright --grep E2E-…`) pour voir le correctif vert, puis la chaîne
-   rejoue les voies complètes à `/e2e` : la non-régression reste prouvée sur les deux suites
-   avant toute PR.
+   rejoue le socle et les scénarios créés ou montés de version sur les deux clients avant la PR.
 
 Les garde-fous : 5 reprises au plus, un même bloquant revenu une seconde fois arrête la chaîne
 (règle 13, relevée le 2026-11-18), HAG au merge. Mesure attendue (règle d'or 5) : un tour de reprise ≈ 15 min au lieu de ≈ 45 min,
@@ -305,8 +301,7 @@ entre N branches `feat/*`.
   à la première task validée qui pousse un `feat/*` sur ce repo. Jamais
   réutilisée d'un run à l'autre, jamais périmée, jamais de branche vide.
 - **Scope** : repos pushables (`api-mail`, `api-mcp`, `client-blazor`, `client-mobile`, `dtos-mss`, `sdk`,
-  `host`, `interop-cda`) et **`client-angular`** depuis le 2026-12-12 (E2E au lot : la voie Angular du lot doit
-  jouer le code Angular du lot). Sa staging est tirée d'`origin/feature/nova-mss-weda-integration`, jamais de `next`
+  `host`, `interop-cda`) et **`client-angular`**. Sa staging est tirée d’`origin/feature/nova-mss-weda-integration`, jamais de `next`
   ni de `master`, et n'a pas de PR. **Jamais** `devops`, `psc-proxy-*`.
 - **Dernier maillon par task, après `/review`** : `git merge --no-ff
   $branch` d'une branche **déjà nettoyée par toute la chaîne qualité**
@@ -419,7 +414,7 @@ l'humain implémente lui-même, puis lance `/review {task-id}` lui-même
 | Cleanup Lint Angular | `/lint-angular` (client-angular) | oui | Best-effort 5 itérations (`lint:fix` + fix manuels), accepte les erreurs restantes. **Automation git complète** depuis le 2026-12-10 (remote TFS) : commit/push des fixes sur la branche `feat/*`. Skip clean si client-angular non touché. |
 | Cleanup Lint Mobile | `/lint-mobile` (client-mobile) | oui | Best-effort 5 itérations (`ng lint --fix` + fix manuels), accepte les erreurs restantes. **Automation git complète** (remote GitHub) : commit/push des fixes. Skip clean si client-mobile non touché. |
 | Vérification visuelle — **hors chaîne, à la demande** (depuis task-347) | `/verify-visual` (client-mobile) | non (captures uniquement, commit des PNG) | Playwright headless : session factice + API mockée (fixtures), capture 390×844 de chaque écran touché, pairée à la référence Stitch dans la PR. **Bloquant uniquement sur écran blanc/crash** ; écart design = best-effort (juge = humain au HAG). Skip clean si aucun écran touché. |
-| Parcours e2e | `/e2e` (voies mobile et Angular) | non (lecture seule — rejoue, constate, écrit le `## E2E log`) | Suites headless des tasks 345/346 contre le backend `e2e`, puis la porte `gate` : parité avec `Api/Mail/e2e/scenarios.yml` et tests rouges. **Bloquant sans exemption** (un rouge sur `develop` bloque aussi) ; seule la **quarantaine**, posée par l'humain, exempte un test. Client non touché contrôlé par son listing. Voir « `/e2e` — le filet fonctionnel ». |
+| Parcours e2e | `/e2e` | non | Socle et scénarios créés ou montés de version sur les deux clients. La porte contrôle le périmètre joué. Un rouge hors quarantaine, un écart de parité ou une panne bloque la PR. |
 | Validation + PR | `/review` | non (lecture seule sur le code) | Plus de prompt humain — autonome. Recopie KPIs Sonar + table de vérification visuelle + `## E2E log` dans le body des PRs. **Refuse** d'ouvrir une PR si la task touche une voie et que le `## E2E log` est absent ou rouge. |
 | Doc EPIC | `/tech-writer` | non (écrit dans `Docs/epics/` uniquement) | Idempotent |
 | **Merge develop** | **humain** | — | **HAG, règle 10 — non négociable** |
@@ -454,12 +449,13 @@ Contrairement aux étapes de cleanup, `/e2e` est **bloquante**. Elle se place en
 `/lint-mobile` et `/review`, **après** tous les fixes qualité, pour que `/review` valide
 exactement le code testé.
 
-- **Voie mobile** : jouée si la task touche `api-mail`, `client-mobile` ou `dtos-mss`
-  (`npm run e2e:headless`).
-- **Voie Angular** : jouée si la task touche `api-mail`, `client-angular` ou `dtos-mss`
-  (`npm run e2e:mss`).
-- **Client non touché** : contrôlé par son **listing** Playwright, sans être rejoué.
-- **Porte `gate`** : un seul verdict. Elle bloque sur tout écart de parité et tout test rouge,
+- **Périmètre par tâche** (task-528) : dès que `api-mail`, `client-mobile`, `client-angular` ou
+  `dtos-mss` change, jouer les deux clients. Le socle couvre l’ouverture de session de test,
+  la réception, la lecture et l’envoi. Chaque scénario `socle: true` porte le tag `@socle`.
+  Ajouter les identifiants nouveaux ou montés de version par rapport à `origin/develop` du
+  catalogue api-mail. Les suppressions sont exclues. Chaque client joue les scénarios requis.
+- **Porte `gate`** : contrôler les deux rapports exécutés sur ce périmètre. Bloquer les écarts
+  de parité (dont le tag socle), les pannes et tout rouge hors quarantaine,
   **y compris** un rouge déjà présent sur `develop`. Elle liste sans bloquer les flaky, les
   quarantaines et les divergences ouvertes.
 - **Échappatoires** : la **quarantaine** d'un test (tag `@quarantaine` + task de correction) et
@@ -473,12 +469,11 @@ exactement le code testé.
   (scénario écrit) et HAG ne changent pas.
 - **Voie incrémentale** (depuis le 2026-10-24) : une voie verte dont les dépôts couverts n'ont pas
   changé (HEAD + diff + non suivis) est **réutilisée**, pas rejouée — `Tools/e2e/lane_cache.py`.
-- **Deux voies ensemble** (depuis le 2026-12-12, outillage de task-519) : s'il reste les deux voies à jouer, elles
-  se jouent **en même temps sur un seul montage** du backend (≈ 18 min au lieu de ≈ 32), chacune avec ses identités,
-  son seed et son verdict. Le montage pèse ≈ 35 s : le coût est dans les suites (Playwright `workers: 1`).
-- **Au lot** (décision humaine du 2026-12-12) : dans un run `/forge`, les voies se jouent une fois en fin de run sur la staging
-  (`/e2e --lot`, `Tools/e2e/lot.py`), au lieu d'une fois par task. Les PR portent `awaiting-e2e-lot` jusqu'au verdict
-  vert du lot ; un lot rouge est rejoué par task pour trouver la fautive. Hors `/forge`, rien ne change.
+- **Montage commun** : les deux voies partagent le backend et gardent leurs identités, seeds et
+  verdicts distincts. L’empreinte de chaque voie inclut le périmètre. Le `## E2E log` indique
+  « socle + N scénarios créés » et les identifiants. `/review` exige le vert avant ouverture de PR.
+- **Nuit seulement** : suites et parité complètes. La dernière nuit complète rouge est le seul
+  motif e2e de refus de `/merge`. Les autres contrôles et l’exception corrective restent en vigueur.
 
 **e2e de nuit** (task-527, décisions humaines du 2026-12-13) : chaque nuit, une VM libre rejoue les **deux suites
 complètes** et la porte `gate` (parité complète, quarantaines exemptées) sur les **branches de référence** seulement :
@@ -1007,7 +1002,7 @@ contrat — **DOIT être prouvé par au moins un test d'intégration** qui :
 - « Au moins un test d'intégration par endpoint » est un **plancher, pas le critère**. Un test
   d'intégration existant sur la route ne couvre pas un comportement qu'il n'affirme pas.
 - **Côté frontend**, le test d'intégration d'un parcours médecin est son **scénario e2e**
-  (règle 1c, `/e2e`).
+  (règle 1c). Le prouver rouge puis vert dans la tâche, puis le rejouer chaque nuit.
 - Les endpoints vides (qui compilent sans rien rendre d'utile) restent des bugs.
 - **`/review` refuse la PR** (CHANGES REQUESTED, bloquant) si un comportement atteignable par
   un endpoint n'a pas son test d'intégration ainsi prouvé.
@@ -1032,7 +1027,8 @@ will produce. Examples:
   — **obligatoire** pour toute US qui crée ou modifie un parcours médecin sur `client-mobile`
   ou `client-angular` (task-347). `/po` fixe la colonne `clients` dès la rédaction, et chaque
   client `requis` figure dans les `**Repos**`, avec `api-mail`. `/develop` écrit l'entrée du
-  catalogue **avant** les tests. `/e2e` rejoue les parcours et bloque sur tout écart.
+   catalogue **avant** les tests. La tâche joue ce scénario et le socle avant la PR.
+   La nuit rejoue les suites complètes et contrôle toute la parité.
 
 `/review` verifies these items before opening the PR.
 
@@ -1353,15 +1349,15 @@ Never modify without human arbitration:
 | `/sonar {task-id}` | Best-effort SonarQube cleanup on `api-mail` (5 iterations max, accepts remaining issues). Standard step in the autonomous chain. Consigne un tableau de **KPIs qualité (baseline → final + Quality Gate)** dans le `## Sonar log` de la task — restitué par `/review` dans le body de la PR api-mail et dans le rapport de fin de cycle (on monitore toujours la qualité, jamais de fin de cycle silencieuse sur ce plan). See `agents/sonar.md`. |
 | `/lint-mobile {task-id}` | Best-effort ESLint cleanup on `client-mobile` (Working dir `Client/Mobile/`). Plain Angular CLI : `ng lint --fix` then manual fixes, build (`npm run build`) + test (`npm test -- --watch=false --browsers=ChromeHeadless`) as the anti-regression net, 5 iterations max, accepts remaining errors. **Full git automation** (GitHub remote) : commits/pushes its fixes, unlike `/lint-angular`. Standard step in the autonomous chain, after `/lint-angular`, skip clean if client-mobile non touché. Hands off to `/e2e`. See `agents/lint-mobile.md`. |
 | `/verify-visual {task-id}` | **[À la demande, hors chaîne autonome depuis task-347]** — son seul cas bloquant (écran blanc, crash de navigation) est couvert par `/e2e`, contre le vrai backend. **Vérification visuelle** des écrans `client-mobile` touchés. Playwright headless (`Tools/visual-verify/`) : session factice, API mockée par fixtures (aucun backend, aucune donnée de santé), capture 390×844 par écran, **pairée à la référence Stitch** dans le `## Visual verify log` (recopié par `/review` dans la PR). Captures rangées par task (`e2e/screenshots/{task-id}/`, liens SHA-pinnés) **et copiées dans `Docs/epics/img/screens/client-mobile/{écran}.png`** (sous-répertoire par app) — l'**état visuel global de l'application**, intégré par `/tech-writer` dans la galerie « État visuel » du doc produit de l'EPIC. Bloquant **uniquement** sur écran blanc/crash de navigation (`questions/` + halt) ; écarts design/outillage = best-effort. Skip clean si aucun écran touché. Forme stand-alone `/verify-visual {screen-name}`. See `agents/verify-visual.md`. |
-| `/e2e {task-id}` | **Filet de non-régression fonctionnel, bloquant** (task-347), entre `/lint-mobile` et `/review`. Rejoue les suites headless des voies touchées : mobile (`api-mail`, `client-mobile` ou `dtos-mss` touché) et Angular (`api-mail`, `client-angular` ou `dtos-mss` touché). Contrôle le client non touché par son listing. La porte `gate` de `tests/mss.mail.e2e` rend le verdict : parité avec `Api/Mail/e2e/scenarios.yml` + tests rouges hors quarantaine. Écrit le `## E2E log` (recopié en PR par `/review`, repris par `/tech-writer` dans E018). **Rouge → `questions/{task-id}.md` (régression / parité / outillage) et arrêt de la chaîne.** Skip mesuré si aucune voie n'est touchée. See `agents/e2e.md`. |
+| `/e2e {task-id}` | Socle + scénarios ajoutés ou montés de version sur mobile et Angular. Porte bloquante sur ce périmètre. Suites et parité complètes la nuit. Voir `agents/e2e.md`. |
 | `/lint-angular {task-id}` | Best-effort ESLint cleanup on `client-angular` (Working dir `Client/Angular/front/`). Reproduit la forme des commandes lint/build/test du pipeline Azure `Client/Angular/azure-pipelines.yml` (Stage 2 CI), avec deux divergences intentionnelles : (1) default `$BASE_BRANCH = origin/feature/nova-mss-weda-integration` (branche d'intégration de la forge sur le repo TFS depuis le 2026-12-10, pas l'`origin/master` du pipeline) ; (2) lint scopé via `--projects=tag:scope:mss` (le forge ne fixe que le module MSS — `mss` + `mss-lib`). Build/test restent en scope complet pour détecter les régressions downstream. Auto-fix puis fix manuels 5 itérations max, accepte les errors restantes. **Automation git complète** depuis le 2026-12-10 : commit/push des fixes sur la branche `feat/*`. Standard step in the autonomous chain, skip clean si client-angular non touché. See `agents/lint-angular.md`. |
 | `/sonar-s3776 api-mail` | **[Manual]** Reduce cognitive complexity of ONE method (S3776). One method = one PR. Characterisation tests written first. Out of the autonomous chain. See `.claude/commands/sonar-s3776.md`. |
 | `/loadtest-findings {rapport.md}` | **[Hors chaîne autonome — banc]** (task-433) Après un tir de banc, explore au plus 8 formes SQL coûteuses (signalées par `report_signals.py` d'abord) jusqu'à leur code et leur plan, et ajoute au rapport la section « Findings — analyse de code ». Chaque finding porte : site au commit du tir, plan sur une base du banc, cause, gain borné par le tir, correctif et test (règle 1b), verdict confirmé / plausible / écarté. Tient `Docs/audits/findings-registry.md` (récidives nommées). Contrôle de non-confabulation bloquant (`Tools/loadtest-findings/findings.py check`). Appelé par le skill de banc (§ 5b-quater) pour tout rapport copié dans `Docs/audits/`. **Ne rédige aucune task** : l'humain choisit, puis `/po`. See `agents/loadtest-findings.md`. |
 | `/review {task-id} --code` | **Revue anticipée** (depuis le 2026-11-12) : juste après `/develop`, revue de code + règle 1b sur le diff, **sans build, sans test, sans PR**. APPROVED → `/sonar` (puis lint, `/e2e`, `/review`). CHANGES REQUESTED corrigeable → `/develop {task-id} --reprise` → `/review --code` (boucle courte, 5 reprises au plus, un bloquant toléré une fois en récidive). Après une reprise, lit d'abord le diff de la reprise pour ce qu'il a cassé. |
 | `/review {task-id}` | **Validation finale** : build + tests (sautés par repo si `Tools/green/green.py check` confirme le vert de ce code exact), DOD, verrous 1b / e2e, revue du seul diff postérieur à l'approbation de `--code` (fixes Sonar / lint), commit/push/sync develop (`feature/nova-mss-weda-integration` for `client-angular`), open the PR (label `awaiting-human-merge` ; `gh` on GitHub, `Tools/azdo/pr.sh create` on TFS for `client-angular`, target locked on `feature/nova-mss-weda-integration`), rename `done-*`, chain into `/tech-writer`. Autonomous — no human prompt. |
-| `/merge {task-id} --i-tested` | **[Human only]** After the human has tested the US end-to-end on the open PRs, squash-merge each pushable PR (`client-angular` : `Tools/azdo/pr.sh complete {id}`), sync `develop` (`feature/nova-mss-weda-integration` for `client-angular`), delete the branches, move the task into `tasks/archived/archived-{task-id}[_{titre}].md`. Refuses without `--i-tested`, on `awaiting-us-completion` or `awaiting-e2e-lot` label (E2E au lot pas encore vert), on red CI, or while the last complete **e2e night** is red (`Tools/e2e/nightly.py merge-check`, task-527 — except the PR whose task file carries `**Corrige la nuit**: {date}`). Never invoked by `/forge` — HAG (rule 10) stays. See `agents/merge.md`. |
+| `/merge {task-id} --i-tested` | **[Human only]** After the human has tested the US end-to-end on the open PRs, squash-merge each pushable PR (`client-angular` : `Tools/azdo/pr.sh complete {id}`), sync `develop` (`feature/nova-mss-weda-integration` for `client-angular`), delete the branches, move the task into `tasks/archived/archived-{task-id}[_{titre}].md`. Refuses without `--i-tested`, on `awaiting-us-completion` label, on red CI, or while the last complete **e2e night** is red (`Tools/e2e/nightly.py merge-check`, task-527 — except the PR whose task file carries `**Corrige la nuit**: {date}`). Never invoked by `/forge` — HAG (rule 10) stays. See `agents/merge.md`. |
 | `/tech-writer E{NNN}` | Refresh `Docs/epics/E{NNN}-{slug}.md` from all tasks that declare `**Epic**: E{NNN}` — y compris la galerie **« État visuel de l'application »** (copies d'écran de `Docs/epics/img/screens/{app}/` appartenant à l'EPIC, embeds relatifs, libellés produit). Called automatically at the tail of `/review` ; can be run manually for retro-generation or `--refresh`. See `agents/technical-writer.md`. |
-| `/forge` | Loop autonome : pour chaque `tasks/todo-task-*.md`, déclenche `/start` → `/develop` (code + passe qualité `/simplify`) → `/sonar` → `/lint-angular` → `/lint-mobile` → `/e2e` → `/review` → `/tech-writer`. Séquentiel dans un couloir ; plusieurs couloirs (une machine chacun) tournent en parallèle, arbitrés par `Tools/lanes/lane.sh claim` — voir « Couloirs parallèles ». Stop sur la première task qui échoue (écrit `questions/`, passe à la suivante). Agrège chaque task validée sur une **branche staging par run** `forge/hpf-staging-task-{début}-{fin}-{date}-{couloir}` (fraîche depuis `develop`, par repo pushable, best-effort) pour test du lot complet — voir « Branche staging par run `/forge` ». **E2E au lot** (2026-12-12) : le `/e2e` de chaque task est différé, les voies se jouent une fois en fin de run sur la staging (`/e2e --lot`), puis les PR passent de `awaiting-e2e-lot` à `awaiting-human-merge`. **Ne déclenche jamais `/merge`**, n'ouvre **aucune** PR staging → develop — HAG, règle 10. |
+| `/forge` | Loop autonome : pour chaque `tasks/todo-task-*.md`, déclenche `/start` → `/develop` (code + passe qualité `/simplify`) → `/sonar` → `/lint-angular` → `/lint-mobile` → `/e2e` → `/review` → `/tech-writer`. Séquentiel dans un couloir ; plusieurs couloirs (une machine chacun) tournent en parallèle, arbitrés par `Tools/lanes/lane.sh claim` — voir « Couloirs parallèles ». Stop sur la première task qui échoue (écrit `questions/`, passe à la suivante). Agrège chaque task validée sur une **branche staging par run** `forge/hpf-staging-task-{début}-{fin}-{date}-{couloir}` (fraîche depuis `develop`, par repo pushable, best-effort) pour test du lot complet — voir « Branche staging par run `/forge` ». Chaque tâche joue son socle et ses scénarios créés avant la PR. **Ne déclenche jamais `/merge`**, n'ouvre **aucune** PR staging → develop — HAG, règle 10. |
 | `/status` | Quick status in < 10 lines |
 | `/pilote {task …} [--on forge-N …] \| --test \| --etat` | **[Poste, session Orca]** Répartit les tasks listées par l'humain sur les VM libres : un worker Orca par VM joue `/start {task-id}` (cycle complet), les tasks en surnombre attendent en file et partent quand une VM se libère ; tasks sérialisées sur un porteur de contrat ou le plan de contrôle ; rapport d'ensemble, notification. **Ne lance jamais `/forge`**, jamais de merge, rien ne se code sur le poste depuis Orca. `--test` : `/status` en lecture seule sur chaque VM. See `.claude/commands/pilote.md`. |
 | `Tools/timing/report.sh` | **[Outil, pas une commande de chaîne]** Lecture du journal de mesure `metrics/timings.jsonl` : `--task {id}` (coût d'un cycle), `--task {id} --sync` (régénère la section `## Timings` du task file), `--last N` (derniers cycles), `--by-kind` (combien de builds / suites / scans par task, et ce qu'ils coûtent — le tableau qui valide une optimisation). Voir `Tools/timing/README.md`. |

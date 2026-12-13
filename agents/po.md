@@ -142,8 +142,11 @@ Tu décides **dès la rédaction** de la colonne `clients` du scénario :
   un oubli. Tu le poses en question. S'il est acté, l'US déclare une **divergence temporaire** sur
   le scénario, avec sa raison et la task qui la résorbera (format : `agents/e2e.md`).
 
-Une US purement backend sans effet visible pour le médecin n'ajoute pas de scénario. Ses parcours
-existants sont rejoués par `/e2e` de toute façon.
+La DOD demande un `/e2e` vert uniquement pour un parcours médecin. Le scénario ajouté ou monté
+de version doit être joué avec le socle dans cette tâche, puis chaque nuit. Pour prouver un
+démarrage backend (AppHost, `.csproj`, lock file), demander depuis `Client/Mobile` le montage
+`node e2e/headless/run.mjs --serve-only`, la réussite de la sonde de santé et le démontage.
+Ce choix de preuve ne change pas les déclencheurs automatiques de la chaîne.
 
 **Trou du filet (règle d'or)** — une US qui corrige un bug **visible du médecin** que `/e2e` n'a
 pas attrapé porte aussi cette ligne de DOD :

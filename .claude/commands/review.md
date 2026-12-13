@@ -168,12 +168,9 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
       `> ⚠️ **Parcours e2e non rejoués** — bypass demandé par l'humain ({date}). La non-régression
       fonctionnelle n'est pas prouvée : à couvrir par le test manuel.`
       The DOD clause on the journey scenario below still applies.
-    - **E2E au lot** (run `/forge`, décision humaine du 2026-12-12) : a `## E2E log` « **E2E : différé au lot** » is
-      accepted **only if** the task file carries the field `**E2E**: lot — {staging}`. The PRs are then opened with
-      the label **`awaiting-e2e-lot`** instead of `awaiting-human-merge` (GitHub and `pr.sh create --label`), and every
-      pushable PR body carries, under `## Parcours e2e` : « > ⏳ **Parcours e2e différés au lot** — joués en fin de run
-      /forge sur {staging} ; ce label passera à awaiting-human-merge quand le lot sera vert. Ne pas merger
-      avant. » `/e2e --lot` switches the label (`Tools/e2e/lot.py release`).
+    - Hors bypass ou skip autorisé, vérifier « socle + N scénarios créés », les deux rapports
+      exécutés et les noms des N scénarios. Comparer à `git -C Api/Mail diff origin/develop -- e2e/scenarios.yml`
+      (nouvel identifiant ou version supérieure). Une omission bloque la PR.
     - **DOD clause** : when the task created or changed a doctor's journey on `client-mobile`
       or `client-angular`, its DOD line « Scénario E2E-… ajouté / versionné dans
       Api/Mail/e2e/scenarios.yml, et implémenté dans chaque client où il est requis » is checked
@@ -387,7 +384,7 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
      --head $branch \
      --title "{type}({module}): {task-title}" \
      --body "{summary + code review summary + quality KPIs + Manual Test Plan}"
-   gh pr edit {num} --add-label awaiting-human-merge   # awaiting-e2e-lot when the task carries **E2E**: lot (step 4b)
+   gh pr edit {num} --add-label awaiting-human-merge
    ```
 
    Include the code review summary in the PR body under a `## Code Review`
@@ -428,7 +425,7 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
      --source $branch \
      --title "{type}({module}): {task-title}" \
      --body-file {body-file} \
-     --label awaiting-human-merge          # awaiting-us-completion when rule 11 applies ; awaiting-e2e-lot (E2E au lot)
+     --label awaiting-human-merge          # awaiting-us-completion when rule 11 applies
    # prints « {id} {url} »
    ```
    - **No `--target`** : the target is locked on `feature/nova-mss-weda-integration`

@@ -14,6 +14,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -238,6 +239,13 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(nightly.lane_verdict({'exitCode': 1}), 1)
         self.assertEqual(nightly.lane_verdict({'exitCode': 0}), 0)
         self.assertEqual(nightly.lane_verdict({}), 2)  # summary absent : jamais vert
+
+    def test_nuit_ignore_le_filtre_de_la_session(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            n = nightly.Night(Path(tmp), Path(tmp) / 'ws', '2026-12-14', 'forge-1', {}, push=False)
+            with patch.dict(os.environ, {'E2E_SCOPE': 'socle'}), patch.object(subprocess, 'run') as run:
+                n.measure('client-mobile', 'e2e', 'mobile', n.ws, ['npm', 'run', 'e2e:headless'])
+                self.assertFalse('E2E_SCOPE' in run.call_args.kwargs['env'])
 
     def test_voies_l_une_apres_l_autre_code_2_rejoue_une_fois(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -3,11 +3,7 @@
 Usage : `/e2e {task-id}`. Invoqué par `/lint-mobile` dans le cycle autonome, avant `/review`.
 Forme manuelle identique, par exemple pour rejouer après une correction.
 
-`/e2e --lot {staging}` : **mode lot**, invoqué par `/forge` en fin de run (E2E au lot, décision humaine du 2026-12-12). Une task
-d'un run `/forge` porte `**E2E**: lot — {staging}` : son `/e2e` ne joue rien (skip mesuré, « différé au lot ») et ses
-PR attendent le label `awaiting-e2e-lot`. En fin de run, les voies se jouent **une fois** sur la staging du run
-(`Tools/e2e/lot.py checkout --run`, puis `restore`) ; vert → les PR passent à `awaiting-human-merge`
-(`lot.py release`) ; rouge → rejeu par task pour trouver la fautive. Voir « Mode lot » dans `agents/e2e.md`.
+Les suites complètes et la parité complète sont réservées à la nuit. Chaque tâche, y compris dans `/forge`, joue le socle et les scénarios ajoutés ou montés de version.
 
 Purpose : rejouer les **parcours du médecin** des suites headless (mobile : task-345, Angular :
 task-346) contre le vrai backend `e2e`, confronter chaque client au **catalogue de scénarios**
@@ -19,26 +15,13 @@ Read `agents/e2e.md` and execute the full playbook :
 1. Pré-flight : **bypass humain** d'abord — si le task file porte `**E2E**: bypass — décision
    humaine du …` (`/start --no-e2e`), aucune voie : skip mesuré (`--note "bypass humain (--no-e2e)"`),
    `## E2E log` « E2E : non joué — bypass demandé par l'humain », puis `/review`. Sinon : repos
-   réellement touchés, puis voies à jouer.
-   - Voie mobile : `api-mail`, `client-mobile` ou `dtos-mss` touché.
-   - Voie Angular : `api-mail`, `client-angular` ou `dtos-mss` touché, et suite présente. Sinon,
-     noter « suite Angular non livrée (task-346) ».
-   - Aucune voie : **skip mesuré**, puis `/review`.
-2. Jouer les voies **en un seul appel**, sur le checkout courant, sans aucune opération git, **par
-   `Tools/e2e/lane_cache.py run --task {task-id} --lane mobile --lane angular --out "$TEMP/forge-e2e/{task-id}"`**
-   (ne nommer que les voies à jouer) :
-   - les deux à jouer → **ensemble, sur un seul montage** (`npm run e2e:headless:all` dans `Client/Mobile`,
-     ≈ 18 min au lieu de ≈ 32, depuis le 2026-12-12) ;
-   - une seule → seule : mobile `npm run e2e:headless`, Angular `npm run e2e:mss`.
-   L'outil **réutilise** une voie verte dont l'empreinte (HEAD + diff + non suivis des dépôts
-   couverts) n'a pas changé, copie les rapports aussitôt, garde le verdict de chaque voie, et rejoue
-   **une fois** un code 2. Deux codes 2 de suite : panne d'outillage, l'étape bloque.
-3. Client non touché : relever son **listing** (`playwright test --list`) pour la parité, sans le
-   rejouer.
-4. **Porte** :
-   `dotnet mss.mail.e2e.dll gate --catalog … --report|--listed mobile=… --report|--listed angular=… --out …`.
-   - Elle bloque sur un test rouge hors quarantaine, un écart de parité, ou une quarantaine sans
-     task de correction.
+   réellement touchés. Si aucun changement dans api-mail, dtos-mss, client-mobile ou client-angular,
+   mesurer le skip puis passer à `/review`.
+2. Jouer les deux clients depuis la racine sur le même montage, avec cache par périmètre et un rejeu du code 2.
+   `python Tools/e2e/lane_cache.py run --task {task-id} --lane mobile --lane angular --out "$TEMP/forge-e2e/{task-id}"`.
+3. Exiger les deux rapports exécutés et le fichier `scope.txt` de ce passage.
+4. Appliquer la porte selon `agents/e2e.md` Step 3 avec ce périmètre. Elle bloque sur les rouges hors
+   quarantaine, les écarts de parité ou une quarantaine sans tâche de correction.
    - Elle liste sans bloquer les tests flaky, les tests en quarantaine et les divergences ouvertes.
 5. Vérifier le démontage : ports libres, aucun conteneur e2e résiduel.
 6. Signaler, sans bloquer, les écrans modifiés sans spec e2e modifié.
@@ -73,12 +56,11 @@ Tools/timing/step.sh end --task {task-id} --step e2e --status ok
 il n'est plus rejoué à chaque reprise de revue (boucle courte `/develop --reprise` →
 `/review --code`). Quand une reprise corrige un **parcours rouge** de cette étape, `/develop`
 rejoue d'abord le seul scénario rouge (`--serve-only` + `playwright --grep`), puis la chaîne
-revient ici et rejoue les **voies complètes** : la non-régression est toujours prouvée sur les
-deux suites avant la PR. Les règles ci-dessous ne changent pas.
+revient ici et rejoue le périmètre de la tâche sur les deux clients avant la PR.
 
 ## Rules
 
-- **Bloquante, sans exemption** : un rouge après `retries: 1` bloque, y compris un rouge déjà présent
+- **Bloquante sur le périmètre joué** : un rouge après `retries: 1` bloque, y compris un rouge déjà présent
   sur `develop`. La seule échappatoire est la **quarantaine**, que **seul l'humain** pose (tag
   `@quarantaine` + annotation citant la task de correction).
 - **Outillage en panne = bloquant** : la non-régression n'est pas prouvée. Le `questions/`

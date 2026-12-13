@@ -24,7 +24,7 @@
   arguments et son contexte. Respecte les conditions de passage, les
   reprises et les arrêts prévus. N'assimile pas un outil natif de Claude
   à une commande de forge s'il n'existe pas de procédure correspondante.
-- Distingue `/start` (une tâche), `/forge` (backlog et E2E au lot) et
+- Distingue `/start` (une tâche), `/forge` (backlog et E2E par tâche) et
   `/pilote` (uniquement les tâches désignées sur les VM). Ne remplace
   jamais une commande par une autre pour pallier un outil absent.
 

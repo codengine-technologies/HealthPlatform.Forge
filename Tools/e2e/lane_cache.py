@@ -2,7 +2,7 @@
 """Voie e2e incrémentale : ne rejouer une voie que si le code qu'elle couvre a changé.
 
 Une voie (mobile, angular) est **réutilisée** quand son empreinte — l'état exact des dépôts
-qu'elle couvre — est celle d'un passage vert déjà enregistré : la preuve existe pour ce code,
+qu'elle couvre et le périmètre joué — est celle d'un passage vert déjà enregistré : la preuve existe pour ce code,
 la rejouer n'apprend rien. Sinon elle est jouée, son rapport copié aussitôt (la voie Angular
 vide le dossier de sortie mobile), et un code 2 (outillage) est rejoué **une fois**.
 
@@ -23,7 +23,7 @@ Depuis le 2026-12-12 (bascule de task-519), `/e2e` passe toutes ses voies d'un c
     python Tools/e2e/lane_cache.py run --task task-373 --lane mobile --lane angular --out "$TEMP/forge-e2e/task-373"
 
 Une voie verte inchangée est réutilisée ; s'il reste les deux voies à jouer, elles sont jouées ENSEMBLE, sur un seul
-montage du backend (`npm run e2e:headless:all`, ~18 min au lieu de ~32 en série) ; s'il n'en reste qu'une, elle est
+montage du backend (`npm run e2e:headless:all`, socle + scénarios ajoutés ou montés de version) ; s'il n'en reste qu'une, elle est
 jouée seule. Chaque voie garde son verdict, son rapport et sa mémoire de passage vert. Sortie : le pire des codes.
 """
 from __future__ import annotations
@@ -33,11 +33,15 @@ import datetime
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
+import yaml
+
+CATALOG = 'e2e/scenarios.yml'
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / 'metrics' / '.state' / 'e2e-green'
 
@@ -103,12 +107,27 @@ def repo_state(path: Path, scope: str | None) -> dict:
     return {'head': head, 'dirty': None if dirty == clean else dirty[:16]}
 
 
-def fingerprint(lane: str, root: Path | None = None) -> dict:
+def task_scope(api: Path) -> str:
+    """Comparer le catalogue de travail (y compris les fichiers non commités) à origin/develop."""
+    base = yaml.safe_load(git(api, 'show', f'origin/develop:{CATALOG}'))['scenarios']
+    versions = {row['id']: row['version'] for row in base}
+    current = yaml.safe_load((api / CATALOG).read_bytes())['scenarios']
+    if not any(row.get('socle') is True for row in current):
+        raise ValueError('Socle vide')
+    changed = sorted(row['id'] for row in current
+                     if row['id'] not in versions or row['version'] > versions[row['id']])
+    if not all(re.fullmatch(r'E2E-[A-Z]+-[0-9]{3}', name) for name in changed):
+        raise ValueError('Identifiant de scénario invalide')
+    return ','.join(['socle', *changed])
+
+
+def fingerprint(lane: str, root: Path | None = None, selection: str | None = None) -> dict:
     """L'état des dépôts couverts par la voie, et son condensé."""
     root = root or ROOT
     repos = {name: repo_state(root / path, scope) for name, path, scope in LANES[lane]['repos']}
-    key = hashlib.sha256(json.dumps(repos, sort_keys=True).encode()).hexdigest()[:20]
-    return {'lane': lane, 'key': key, 'repos': repos}
+    scope = selection or task_scope(root / 'Api/Mail')
+    key = hashlib.sha256(json.dumps([repos, scope], sort_keys=True).encode()).hexdigest()[:20]
+    return {'lane': lane, 'key': key, 'repos': repos, 'scope': scope}
 
 
 def record_path(lane: str, cache: Path | None = None) -> Path:
@@ -189,14 +208,14 @@ def measure(task: str, lane: str, label: str, command: list[str], cwd: str, env:
     return code if code in (0, 1) else 2
 
 
-def play(task: str, lane: str, out: Path, command: list[str] | None = None) -> int:
+def play(task: str, lane: str, out: Path, scope: str, command: list[str] | None = None) -> int:
     """Joue la voie (au plus deux fois sur un code 2) et copie son rapport dans `out`."""
     conf = LANES[lane]
     report = ROOT / conf['report']
     code = 2
     for attempt in (1, 2):
         report.unlink(missing_ok=True)
-        code = measure(task, lane, lane, command or conf['command'], conf['cwd'], conf['env'])
+        code = measure(task, lane, lane, command or conf['command'], conf['cwd'], {**conf['env'], 'E2E_SCOPE': scope})
         if report.is_file():
             shutil.copyfile(report, out / f'{lane}-report.json')
         if code != 2:
@@ -206,10 +225,10 @@ def play(task: str, lane: str, out: Path, command: list[str] | None = None) -> i
     return code
 
 
-def reuse(task: str, lane: str, out: Path) -> dict | None:
+def reuse(task: str, lane: str, out: Path, scope: str | None = None) -> dict | None:
     """La voie, si un passage vert de la même empreinte existe : son rapport recopié, son état écrit. Sinon None."""
     (out / f'{lane}-report.json').unlink(missing_ok=True)
-    before = fingerprint(lane)
+    before = fingerprint(lane, selection=scope)
     known = lookup(lane, before)
     if known is None:
         return before
@@ -236,7 +255,7 @@ def run(task: str, lane: str, out: Path, command: list[str] | None = None) -> in
     before = reuse(task, lane, out)
     if before is None:
         return 0
-    code = play(task, lane, out, command)
+    code = play(task, lane, out, before['scope'], command)
     settle(task, lane, out, before, code, 'alone')
     return code
 
@@ -244,30 +263,34 @@ def run(task: str, lane: str, out: Path, command: list[str] | None = None) -> in
 def run_lanes(task: str, lanes: list[str], out: Path) -> int:
     """Toutes les voies demandées : réutilisées si possible, jouées ENSEMBLE s'il en reste deux, seule sinon."""
     out.mkdir(parents=True, exist_ok=True)
+    (out / 'scope.txt').unlink(missing_ok=True)
+    scope = task_scope(ROOT / 'Api/Mail')
+    (out / 'scope.txt').write_text(scope, encoding='utf-8')
+    print(f'[lane-cache] socle + {scope.count(",")} scénarios créés : {scope}', flush=True)
     pending = {}
     for lane in dict.fromkeys(lanes):
-        before = reuse(task, lane, out)
+        before = reuse(task, lane, out, scope)
         if before is not None:
             pending[lane] = before
     if len(pending) < 2:
-        codes = [play(task, lane, out) for lane in pending]
+        codes = [play(task, lane, out, scope) for lane in pending]
         for (lane, before), code in zip(pending.items(), codes):
             settle(task, lane, out, before, code, 'alone')
         return max(codes, default=0)
-    codes = play_both(task, out)
+    codes = play_both(task, out, scope)
     for lane, before in pending.items():
         settle(task, lane, out, before, codes[lane], 'both')
     return max(codes.values())
 
 
-def play_both(task: str, out: Path) -> dict[str, int]:
+def play_both(task: str, out: Path, scope: str) -> dict[str, int]:
     """Les deux voies sur un montage (au plus deux fois sur un code 2) ; le verdict de chacune, lu dans son summary."""
     codes = {lane: 2 for lane in BOTH['lanes']}
     for attempt in (1, 2):
         for lane in BOTH['lanes']:
             (ROOT / LANES[lane]['report']).unlink(missing_ok=True)
             (ROOT / LANES[lane]['summary']).unlink(missing_ok=True)
-        code = measure(task, 'both', 'both', BOTH['command'], BOTH['cwd'], BOTH['env'])
+        code = measure(task, 'both', 'both', BOTH['command'], BOTH['cwd'], {**BOTH['env'], 'E2E_SCOPE': scope})
         codes = verdicts(code)
         for lane in BOTH['lanes']:
             report = ROOT / LANES[lane]['report']
@@ -306,7 +329,7 @@ def phases_of(lane: str) -> dict:
 
 def write_state(out: Path, lane: str, fp: dict, how: str, detail: dict) -> None:
     """Ce que le ## E2E log cite : la voie, jouée ou réutilisée, et les HEAD des dépôts couverts."""
-    state = {'lane': lane, 'how': how, 'key': fp['key'], 'repos': fp['repos'], **detail}
+    state = {'lane': lane, 'how': how, 'key': fp['key'], 'repos': fp['repos'], 'scope': fp['scope'], **detail}
     (out / f'{lane}-lane.json').write_text(json.dumps(state, indent=2), encoding='utf-8')
 
 
@@ -326,7 +349,11 @@ def main() -> int:
     args = parser.parse_args()
 
     if args.cmd == 'run':
-        return run_lanes(args.task, args.lane, args.out)
+        try:
+            return run_lanes(args.task, args.lane, args.out)
+        except (OSError, subprocess.CalledProcessError, KeyError, TypeError, ValueError, yaml.YAMLError) as exc:
+            print(f'[lane-cache] périmètre ou outillage indisponible : {exc}', file=sys.stderr)
+            return 2
     if args.cmd == 'fingerprint':
         print(json.dumps(fingerprint(args.lane), indent=2))
         return 0

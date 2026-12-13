@@ -18,7 +18,7 @@
 - Invoquée par `/lint-mobile` (ou par `/develop` quand aucun des repos de cleanup n'est touché).
 - **Après** tous les fixes qualité (`/develop` §Q, `/sonar`, `/lint-*`) : `/review` valide exactement
   le code que `/e2e` a testé.
-- **Bloquante, sans exemption.** Le seul arrêt « normal » de la chaîne avant `/review` qui ne soit
+- **Bloquante sur le périmètre joué.** Le seul arrêt « normal » de la chaîne avant `/review` qui ne soit
   pas un plafond d'itérations : un parcours rouge, un écart de parité, ou un outillage en panne. C'est
   un **fail-fast** au sens de la règle 13.
 - **Ne corrige rien.** Comme `/review`, l'étape est en lecture seule sur le code : elle rejoue,
@@ -60,10 +60,6 @@ se mesure aussi (`--status skipped`) : sinon on ne distingue plus « gratuit » 
    - puis chaînage immédiat vers `/review`, comme un skip propre.
    - La forge **ne pose jamais** ce champ d'elle-même, et ne le retire pas. Un champ absent ou
      d'une autre forme (pas « décision humaine ») ne vaut pas bypass.
-0 bis. **E2E au lot** (run `/forge`, décision humaine du 2026-12-12). Si le task file porte `**E2E**: lot — {staging}`
-   (posé par `/start --e2e-lot`), **aucune voie n'est jouée** : skip mesuré
-   (`--note "différé au lot {staging}"`), `## E2E log` « **E2E : différé au lot** » (voir « Mode lot » ci-dessous),
-   puis chaînage vers `/review`. Les voies se jouent en fin de run, sur la staging.
 1. Task file `tasks/wip-{task-id}[_{titre}].md` présent. Sinon, abandon.
 2. **Repos touchés** par la task — pas seulement listés : un repo listé sans aucun changement ne
    déclenche rien.
@@ -74,19 +70,8 @@ se mesure aussi (`--status skipped`) : sinon on ne distingue plus « gratuit » 
      diffère de `origin/feature/nova-mss-weda-integration`
      (`git -C Client/Angular diff --quiet origin/feature/nova-mss-weda-integration...HEAD` échoue),
      ou si l'arbre de travail est sale. Sa base n'est jamais `next` ni `master`.
-3. **Règle 1 — déclenchement par voie** :
-
-   | Voie | Jouée si la task a touché | Suite |
-   |---|---|---|
-   | mobile | `api-mail`, `client-mobile` ou `dtos-mss` | `Client/Mobile` : `npm run e2e:headless` |
-   | angular | `api-mail`, `client-angular` ou `dtos-mss` | `Client/Angular/front` : `npm run e2e:mss` |
-
-   - Une voie dont la **suite n'existe pas** est sautée **avec la mention explicite**, jamais en
-     silence. Voie Angular : si `Client/Angular/front/e2e/mss-e2e/run.mjs` est absent, noter
-     « suite Angular non livrée (task-346) », et la colonne `angular` de la matrice est reportée
-     « non contrôlée (task-346) », **jamais** verte.
-   - **Aucune voie** → skip propre : `step.sh end --status skipped --note "aucune voie touchée
-     ({repos touchés})"`, `## E2E log` d'une ligne, puis chaînage vers `/review`.
+3. Si la tâche touche api-mail, dtos-mss, client-mobile ou client-angular, jouer les deux voies.
+   Une suite manquante bloque. Sinon mesurer le skip « aucune voie touchée », le consigner et passer à `/review`.
 4. **Règle 2 — code testé** : chaque voie tourne sur l'état **courant** de ses repos. Il n'y a
    **aucun checkout** dans cette étape :
    - `api-mail` et `client-mobile` sont sur la branche de la task quand la task les touche, et sur
@@ -164,7 +149,7 @@ Les voies passent par **`Tools/e2e/lane_cache.py run`**, en **un seul appel** qu
 
 ```bash
 D="$TEMP/forge-e2e/{task-id}"
-python Tools/e2e/lane_cache.py run --task {task-id} --lane mobile --lane angular --out "$D"   # ou une seule --lane
+python Tools/e2e/lane_cache.py run --task {task-id} --lane mobile --lane angular --out "$D"
 ```
 
 > **Les deux voies ensemble** (bascule du 2026-12-12, outillage de task-519). S'il reste **deux** voies à jouer
@@ -182,7 +167,7 @@ python Tools/e2e/lane_cache.py run --task {task-id} --lane mobile --lane angular
 >   (`build`, `apphost`, `seed`, `suite`, `parity`, `teardown`… lues dans son `summary.json`), reprises au
 >   `## E2E log`. Mesure du 2026-12-12 : le montage pèse ≈ 35 s ; la suite, le reste.
 
-- **Empreinte d'une voie** : l'état exact des dépôts qu'elle couvre — HEAD, diff de l'arbre de
+- **Empreinte d’une voie** : le périmètre et l’état exact des dépôts qu'elle couvre — HEAD, diff de l'arbre de
   travail et fichiers non suivis (hors `.gitignore`), ce qui couvre `client-angular` non commité.
   - mobile : `Api/Mail` + `Client/Mobile` ;
   - angular : `Api/Mail` + `Client/Angular/front` + `Client/Mobile/e2e` (l'orchestrateur qui monte
@@ -242,40 +227,31 @@ Le run suivant vide ces dossiers.
 > La porte lit ensuite les copies de `$D`, jamais les dossiers `out/`. **Depuis le 2026-10-24,
 > `Tools/e2e/lane_cache.py` fait cette copie lui-même**, dans la même commande que la voie.
 
-## Step 2 — Le client non touché : son listing
+## Step 2 — Vérifier le périmètre
 
-**Règle 11 — le contrôle tourne dès qu'une voie tourne, y compris sur le client que la task ne
-touche pas.** C'est ce qui attrape « comportement changé sur le mobile, Angular resté à l'ancienne
-version ». Le client non touché n'est **pas rejoué** : son **listing** Playwright suffit, avec les
-identifiants et les versions de chaque test, sans rien exécuter.
+`lane_cache.py` requiert PyYAML. Il compare le catalogue du checkout aux versions de
+`origin/develop:e2e/scenarios.yml` dans api-mail. Les identifiants ajoutés ou montés de version
+complètent le socle. Une suppression ne sélectionne aucun test. Le périmètre `socle[,E2E-…]`
+fait partie de l’empreinte et passe aux clients par `E2E_SCOPE`. Chaque lanceur construit le filtre
+Playwright `--grep` sur les tags entiers et passe le même périmètre à `parity`.
+La nuit, les lanceurs sans filtre et la porte complète contrôlent tout le catalogue.
 
-```bash
-# mobile non touché
-cd Client/Mobile && E2E_HEADLESS=1 PLAYWRIGHT_JSON_OUTPUT_NAME=$TEMP/forge-e2e/{task-id}/mobile-listing.json \
-  npx playwright test --config e2e/playwright.config.ts --list --reporter=json
-# angular non touché (seulement si la suite existe)
-cd Client/Angular/front && PLAYWRIGHT_JSON_OUTPUT_NAME=$TEMP/forge-e2e/{task-id}/angular-listing.json \
-  npx playwright test --config e2e/mss-e2e/playwright.config.ts --list --reporter=json
-```
+Exiger les deux rapports exécutés, même si un seul client change. Comparer le périmètre dans
+les deux fichiers `*-lane.json` à `scope.txt`. Un fichier absent ou incohérent bloque.
+Après deux codes 2, appliquer le Step 4. Sur code 1, lire la porte pour distinguer la quarantaine.
 
 ## Step 3 — La porte : un seul verdict
 
-**Catalogue** : celui de la branche de la task si `api-mail` est touché, sinon celui
-d'`origin/develop`. Sans checkout :
-
-```bash
-git -C Api/Mail show origin/develop:e2e/scenarios.yml > $TEMP/forge-e2e/{task-id}/scenarios.yml
-```
-
+Utiliser le catalogue du checkout et l’outil construit par le montage.
 **Outil** : `Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll`. Chaque voie le
 construit.
 
 ```bash
-rm -f $TEMP/forge-e2e/{task-id}/e2e-log.md   # jamais le log d'un run précédent
-dotnet {outil} gate --catalog {catalogue} \
-  --report mobile={rapport}  |  --listed mobile={listing} \
-  --report angular={rapport} |  --listed angular={listing} \
-  --out $TEMP/forge-e2e/{task-id}/e2e-log.md
+test -s "$D/scope.txt" || exit 2
+Tools/timing/measure.sh --task {task-id} --step e2e --repo api-mail --cwd . --kind e2e --label gate -- \
+  dotnet Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate \
+  --catalog Api/Mail/e2e/scenarios.yml --scope "$(cat "$D/scope.txt")" \
+  --report "mobile=$D/mobile-report.json" --report "angular=$D/angular-report.json" --out "$D/e2e-log.md"
 ```
 
 **Codes de la porte** :
@@ -368,11 +344,12 @@ et par `/tech-writer` dans la doc de l'EPIC E018 :
 ```markdown
 ## E2E log
 
+Socle + N scénarios créés — {identifiants ajoutés ou montés de version}.
+
 | Voie | Déclencheur | Résultat | Tests | Durée |
 |---|---|---|---|---|
-| mobile | client-mobile touché | ✅ verte (jouée, avec angular) | 22 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 10 s |
-| angular | api-mail inchangé, weda2 inchangé | ♻️ réutilisée (verte task-NNN, {date}) | 22 verts | 0 s |
-| angular | non touchée — listing | 📋 listée | 22 tests listés | 12 s |
+| mobile | client-mobile touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 10 s |
+| angular | api-mail inchangé, weda2 inchangé | ♻️ réutilisée (verte task-NNN, {date}) | 2 verts | 0 s |
 
 - Phases (voies jouées, `{voie}-lane.json`) : {voie} — montage {build+reset+apphost+seed} s, suite {suite} s,
   parité {parity} s, démontage {teardown} s
@@ -414,61 +391,14 @@ rapport intermédiaire.
 
 **Rouge** : step 4, et arrêt. C'est l'un des deux seuls arrêts légitimes de la chaîne.
 
-## Mode lot — `/e2e --lot {staging}` (E2E au lot, décision humaine du 2026-12-12)
-
-> **Pourquoi** : un passage `/e2e` coûte ≈ 18 min (deux voies ensemble), ≈ 32 min avant la bascule, et il était payé
-> par **chaque** task d'un run. Dans un run `/forge`, les voies se jouent désormais **une fois, en fin de run**, sur la
-> staging du run, qui agrège toutes ses tasks validées (`api-mail`, `client-mobile`, `client-angular` compris). Hors
-> run `/forge` (`/start` à la main), rien ne change : la task joue ses voies.
-
-**Pendant le run.** Chaque task porte `**E2E**: lot — {staging}` (posé par `/start --e2e-lot`, Step 0) :
-- son `/e2e` ne joue rien : skip mesuré (`--note "différé au lot {staging}"`), `## E2E log` :
-  « **E2E : différé au lot** — voies jouées en fin de run /forge sur {staging} ; la PR attend leur verdict
-  (label awaiting-e2e-lot). » ;
-- `/review` l'accepte et ouvre les PR avec le label `awaiting-e2e-lot` ; `/merge` les refuse (et `pr.sh complete`
-  aussi, côté Angular).
-- La clause de DOD sur les scénarios (catalogue + tests écrits) est contrôlée par `/review` comme toujours : différer
-  le **jeu** des voies ne dispense pas d'**écrire** les parcours.
-
-**En fin de run** (`/forge`, après la dernière task, **avant** le rapport) — `/e2e --lot {staging}` :
-
-```bash
-python Tools/e2e/lot.py tasks --run {staging}          # les tasks du lot : done-*, champ E2E lot
-python Tools/e2e/lot.py checkout --run {staging}       # chaque clone sur la staging (HEAD détachée), sinon son intégration
-#   … Step 0 bis (dépendances), puis les deux voies ensemble et la porte (Steps 1 à 3) :
-python Tools/e2e/lane_cache.py run --task {run-id} --lane mobile --lane angular --out "$TEMP/forge-e2e/{run-id}"
-#   … porte : catalogue = Api/Mail/e2e/scenarios.yml de l'arbre (la staging), rapports de $TEMP/forge-e2e/{run-id}
-python Tools/e2e/lot.py restore                        # TOUJOURS, vert, rouge ou panne : chaque clone sur sa branche d'avant
-```
-
-- Aucune task au lot (toutes arrêtées avant `/review`) → rien à jouer : skip mesuré.
-- Mesure : `step.sh start|end --task {run-id} --step e2e-lot` (run id de `metrics/.state/run_id`).
-- Un clone sale refuse le placement (`lot.py` code 3) : rien n'est placé, motif « outillage ». `lot.py` ne crée,
-  ne déplace ni ne supprime aucune branche locale, et ne vise jamais `next` ni `master`.
-- **Lot vert** (porte 0) : pour **chaque** task du lot, ajouter au task file un `## E2E log (lot)` (table des voies,
-  verdict, matrice de la porte, staging et HEAD des clones) puis `python Tools/e2e/lot.py release --task {task-id}`
-  (label `awaiting-e2e-lot` → `awaiting-human-merge` sur chacune de ses PR). Notification :
-  `Tools/notify/notify.sh send "✅ Lot e2e vert ({staging}) — {n} task(s) prêtes au merge : {ids}"`.
-- **Lot rouge ou outillage** (deux codes 2) : trouver la ou les tasks fautives. Pour chaque task du lot :
-  `lot.py checkout --task {task-id}`, les deux voies ensemble et la porte sur ses branches
-  (`$TEMP/forge-e2e/{task-id}`), puis `lot.py restore`.
-  - task verte seule → `## E2E log (lot)` « verte seule, lot rouge » et `release` ;
-  - task rouge seule → `## E2E log (lot)` rouge, `questions/{task-id}.md` (motif régression / parité / outillage,
-    comme le Step 4), label laissé à `awaiting-e2e-lot` ;
-  - **toutes vertes seules, lot rouge** (interaction entre tasks) → `questions/lot-{run-id}.md` qui cite le rouge du
-    lot et les tasks ; aucun label ne bascule : c'est à l'humain d'arbitrer.
-  - Coût : ≈ 18 min par task rejouée, seulement en cas de rouge.
-- Démontage vérifié (Step 5) avant de rendre la main ; le `## E2E log (lot)` ne porte aucune donnée de santé.
-- `/e2e --lot` ne merge rien et n'ouvre aucune PR (HAG, règle 10) : il ne fait que dire si les PR du lot sont prêtes.
-
 ## Règles
 
-- **Bloquante, sans exemption** : un rouge sur `develop` bloque aussi ; seule la quarantaine
+- **Bloquante sur le périmètre joué** : un rouge sur `develop` bloque aussi ; seule la quarantaine
   (humaine) l'exempte.
 - **Outillage en panne = bloquant** : la non-régression n'est pas prouvée.
 - **Jamais de modification de code** ni de catalogue par cette étape ; jamais de quarantaine ni de
   divergence posée par la forge.
-- **Aucun checkout**, sauf en mode lot, par `Tools/e2e/lot.py` seul (HEAD détachée, puis `restore`) ; sur
+- **Aucun checkout** pendant cette étape. Sur
   `client-angular`, jamais `next` ni `master` (non négociable, 2026-12-10), et seul le rattrapage `--ff-only` de sa
   branche d'intégration est permis.
 - **Un seul `/e2e` à la fois par machine** (mêmes ports) ; ses deux voies partagent un montage.

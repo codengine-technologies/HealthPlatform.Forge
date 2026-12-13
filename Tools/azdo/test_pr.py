@@ -205,14 +205,11 @@ class PrTests(unittest.TestCase):
         self.assertEqual(5, code)
         self.assertEqual([], self.calls("PATCH", "/pullrequests/9"))
 
-    def test_complete_refuse_une_pr_dont_le_lot_e2e_n_est_pas_vert(self):
-        # E2E au lot (décision humaine du 2026-12-12) : tant que le lot n'est pas vert, la PR porte awaiting-e2e-lot,
-        # y compris pendant la bascule des labels (awaiting-human-merge posé avant que awaiting-e2e-lot soit retiré).
-        self.az.routes[("GET", REPO + "/pullrequests/9")] = (200, self._pr(["awaiting-human-merge", "awaiting-e2e-lot"]))
-        code, _, err = self.run_pr("complete", "9")
-        self.assertEqual(5, code)
-        self.assertIn("awaiting-e2e-lot", err)
-        self.assertEqual([], self.calls("PATCH", "/pullrequests/9"))
+    def test_complete_ignore_un_label_historique_avec_validation_humaine(self):
+        labels = ["awaiting-human-merge", "historique"]
+        self.az.routes[("GET", REPO + "/pullrequests/9")] = (200, self._pr(labels))
+        self.az.routes[("PATCH", REPO + "/pullrequests/9")] = (200, {"status": "completed"})
+        self.assertEqual(0, self.run_pr("complete", "9")[0])
 
     def test_complete_squash_et_supprime_la_branche(self):
         self.az.routes[("GET", REPO + "/pullrequests/9")] = (200, self._pr(["awaiting-human-merge"]))

@@ -99,11 +99,7 @@ to merge if any of these is true :
    (CLAUDE.md rule 11, US-complete merge gate). Abort and print which
    waves/tasks are still pending.
 
-2 bis. **PR label is `awaiting-e2e-lot`** (E2E au lot, décision humaine du 2026-12-12) — the lanes of its `/forge` run have
-   not been played green yet (`/e2e --lot`). Abort, and say so : the lot must go green first (or the human replays
-   the task's lanes, `/e2e {task-id}` outside the lot, and switches the label himself). `pr.sh complete` refuses it
-   too on `client-angular`.
-
+La dernière nuit complète est le seul contrôle e2e de cette commande. Les autres contrôles restent obligatoires.
 2 ter. **La dernière nuit e2e complète est rouge** (task-527, arbitrage humain du 2026-12-13, règle 8). Une fois par
    `/merge`, avant toute PR, depuis la racine :
    ```bash

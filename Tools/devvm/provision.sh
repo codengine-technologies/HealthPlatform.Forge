@@ -23,7 +23,7 @@ APT="sudo -E apt-get -y -q -o Dpkg::Options::=--force-confold"
 log "Paquets de base"
 sudo apt-get update -q
 $APT install ca-certificates curl gnupg git jq unzip zip xz-utils build-essential \
-  python3 python3-venv python3-pip tmux rsync htop open-vm-tools
+  python3 python3-venv python3-pip python3-yaml tmux rsync htop open-vm-tools
 
 log "Swap de ${SWAP_GB} Go (absorbe les pics build + e2e sur 24 Go)"
 if ! swapon --show | grep -q /swapfile; then

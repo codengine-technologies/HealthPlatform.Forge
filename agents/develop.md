@@ -902,8 +902,10 @@ Quand la task crée ou modifie un **parcours médecin** sur `client-mobile` ou `
    attrapé, le scénario qui l'aurait attrapé est ajouté ou durci et **prouvé rouge sur le bug non
    corrigé**, avant le correctif. La ligne correspondante s'ajoute dans « Trous du filet » de
    `conventions/e2e.md`.
-5. Le lancement complet des suites n'est pas fait ici : c'est `/e2e` qui les joue, après les
-   fixes qualité, et qui bloque la chaîne sur un rouge ou un écart de parité. Un test écrit se
+5. Après les fixes qualité, `/e2e` joue le socle et les scénarios ajoutés ou montés de version
+   dans le diff du catalogue contre `origin/develop`. Vérifier les tags `@socle` des scénarios
+   `socle: true`. Le `## E2E log` doit nommer ces ajouts et porter le verdict vert des deux
+   clients. Les suites complètes sont réservées à la nuit. Un test écrit se
    vérifie au moins en type-check (`npx tsc --noEmit -p e2e/…/tsconfig.json`), en plus de sa
    preuve par mutation.
 

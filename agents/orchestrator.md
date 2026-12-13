@@ -148,9 +148,7 @@ At each invocation :
 For each `tasks/todo-task-*.md` (sorted by task-id, lowest first) :
 
 ```
-1. /start {task-id} --e2e-lot {staging}
-                             — creates branches on every repo in **Repos** ; the task's
-                               /e2e is deferred to the end of the run (E2E au lot, step 2b)
+1. /start {task-id}          — creates branches on every target repo
 2. /develop {task-id}        — writes code + tests, build/test green, then the
                                integrated /simplify quality pass per eligible
                                repo (re-validate only if cleanups applied,
@@ -166,7 +164,8 @@ For each `tasks/todo-task-*.md` (sorted by task-id, lowest first) :
                                (skipped cleanly if client-angular not touched)
 5. /lint-mobile {task-id}    — best-effort 5 iterations on client-mobile, accept remaining
                                (skipped cleanly if client-mobile not touched)
-6. /review {task-id}         — final validation (build + tests skipped where the green
+6. /e2e {task-id}            — socle and new or versioned scenarios on both clients
+7. /review {task-id}         — final validation (build + tests skipped where the green
                                marker holds, review of the diff since the approval),
                                commits, syncs develop, opens PR,
                                label awaiting-human-merge, rename done-*
@@ -206,8 +205,7 @@ git merge --no-ff $branch -m "chore(staging): aggregate {task-id}"
 git push -u origin $staging
 ```
 
-**`client-angular`** (E2E au lot, décision humaine du 2026-12-12) : aggregated too, so that the lot's Angular lane plays the
-lot's Angular code. Its staging branch has the same name, but is cut from **`origin/feature/nova-mss-weda-integration`**
+**`client-angular`** uses the same staging name, cut from **`origin/feature/nova-mss-weda-integration`**
 (never `next`, never `master` — non-negotiable), pushed to TFS, and has no PR either :
 
 ```bash
@@ -226,21 +224,11 @@ the next `/start` pre-flight requires it.
 
 **Best-effort — never a failure point.** A merge conflict → `git merge
 --abort`, log the conflicting repo, leave the task's `feat/* → develop` PR
-intact and the task `done-*`, continue the run. A task whose aggregation conflicted is **not** part of the lot :
-remove its `**E2E**: lot` field and run `/e2e {task-id}` on its own branches before the run's lot (its PR label then
-follows its own verdict). Staging is a test convenience, not a merge gate.
+intact and the task `done-*`, continue the run. Staging is for human testing.
 
 **HAG preserved** : the staging branch has **no** PR toward `develop` and the
 forge never merges `develop`. The per-task `feat/* → develop` PRs
 (`awaiting-human-merge`) remain the merge vehicle.
-
-### 2b. End of run — e2e au lot (décision humaine du 2026-12-12)
-
-Once the backlog is drained, **before** the report : `Skill(e2e, "--lot {staging}")`. The lanes are played **once**,
-on the run's staging (both lanes together, one backend mount), instead of once per task. Lot green → every PR of
-the lot switches from `awaiting-e2e-lot` to `awaiting-human-merge` ; lot red → the lanes are replayed on each task's
-branches to find the faulty task(s), which get a `questions/` file and keep `awaiting-e2e-lot`. See « Mode lot » in
-`agents/e2e.md`. No task reached `/review` → nothing to play (measured skip).
 
 ### 3. Final report
 
@@ -250,9 +238,7 @@ Staging branch (checkout + test the whole batch) :
   (tasks aggregated : {task-id}, ...)
   (aggregation conflicts, if any : {repo}/{task-id} — resolve manually)
 
-E2E au lot ({staging}) : {vert | rouge — tasks fautives : … | skipped}
-
-PRs awaiting your merge (HAG, label awaiting-human-merge once the lot is green) :
+PRs awaiting your merge (HAG, label awaiting-human-merge) :
 - {repo} #{num} — {task-id}
 - ...
 
@@ -287,8 +273,7 @@ expected once `todo-*` is drained.
   `/simplify` pass / `/sonar` / `/lint-*` — no re-qualification on staging. An aggregation
   conflict is logged and skipped, never fails the cycle. The staging branch
   has **no** PR toward `develop` ; the per-task `feat/* → develop` PRs stay the
-  merge vehicle. `client-angular` is aggregated from `feature/nova-mss-weda-integration` (E2E au lot,
-  décision humaine du 2026-12-12) ; never on `devops` / `psc-proxy-*`.
+  merge vehicle. Angular uses `feature/nova-mss-weda-integration`. Exclude `devops` and `psc-proxy-*`.
 - **You never bypass `no-code`** — when the task was started with that
   flag, the orchestrator must not invoke `/develop` even if asked
   retroactively (the human owns the implementation from that point on).

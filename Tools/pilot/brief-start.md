@@ -10,7 +10,7 @@ sur une VM de dev de la forge. Tu es une session neuve : `CLAUDE.md` est celui d
    aller au bout : réservation (`lane.sh claim`), branches, `/develop`, `/review --code`, `/sonar`, lint, `/e2e`,
    `/review`, `/tech-writer` (règle 13). Suis les playbooks à la lettre : ils font foi, pas ce brief.
 2. **Une seule task : {task-id}.** Ne lance jamais `/forge` et ne prends aucune autre task, même si le backlog en
-   contient. Hors `/forge`, la task joue ses propres voies e2e : il n'y a ni staging de run ni `/e2e --lot`.
+   contient. Chaque tâche joue son propre socle et ses scénarios nouveaux ou versionnés.
 3. Les règles de la forge s'appliquent sans exception :
    - **HAG** : aucun merge, jamais (règle 10) ;
    - une décision qui revient à l'humain s'écrit dans `questions/{task-id}.md` (l'humain est prévenu par Telegram),
