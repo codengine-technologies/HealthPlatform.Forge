@@ -364,6 +364,39 @@ Les trois points du passage 1 restent ouverts, sans élément nouveau.
 - Arbitrages humains : les trois points du passage 1 restent ouverts.
 - **approved at** : api-mail 8b520bd4, client-angular 4ab8e315, client-mobile e80b1406.
 
+## Sonar log
+
+**Sonar : joué** sur l'instance SonarQube 26.12 locale du couloir forge-1 : 2 analyses complètes d'api-mail (build Release + 5 projets de tests sous OpenCover).
+
+- **Pas de baseline** : c'est la première analyse du projet sur ce serveur (même cas que task-508 sur forge-2).
+  - La période de nouveau code a été réglée à 1 jour (`NUMBER_OF_DAYS`) ; le serveur la mesure pourtant depuis l'analyse précédente (`new_lines` = 2).
+  - La Phase 1 a donc été vérifiée **ligne à ligne** sur les 25 fichiers `.cs` du diff (`git diff -U0 origin/develop...HEAD` croisé avec `api/sources/lines`).
+  - Les KPI « baseline → final » ne sont pas disponibles.
+- Phase 1, après l'itération 1 : ✓ Quality Gate OK.
+  - Aucune issue ouverte sur les fichiers touchés.
+  - Aucun hotspot à revoir.
+  - Toutes les lignes et conditions modifiées sont couvertes.
+- Phase 1, itération 1 :
+  - *Constat* : `BiologyInterpretation.cs:81` (`MetricLabelOf`) avait une condition non couverte, 7/8 (un code inconnu contenant « < »).
+  - *Correctif* : test complété (`ReadReceived_AFreeTextCode_…` : « <H » compté sous son nom), commit ded483ab `test(sonar/new)`.
+- Issues fixées : 0. Tests complétés : 1.
+- Phase 2 (legacy) : non jouée (best-effort, optionnelle). Les 24 issues ouvertes sont toutes antérieures à la task.
+- Build / tests : ✓ verts, sous l'analyse 2 : domaine 388, application 4568, infrastructure 750, api 1460, intégration 1504 (18 sautés), 0 échec. Vert marqué `--by sonar` sur ded483ab.
+
+### KPIs qualité (final, sans baseline)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | — (première analyse) | OK | — |
+| New coverage (lignes modifiées par la task) | — | 100 % des lignes et conditions modifiées | — |
+| Bugs | — | 11 | — |
+| Vulnerabilities | — | 4 | — |
+| Security hotspots | — | 0 | — |
+| Code smells | — | 9 | — |
+| Coverage (projet) | — | 97,4 % | — |
+| Duplication | — | 0,3 % | — |
+| Reliability / Security / Maintainability | — | C / D / A | — |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-467 --sync` — ne pas éditer à la main)*
@@ -373,4 +406,5 @@ Les trois points du passage 1 restent ouverts, sans élément nouveau.
 | /start | ok | 38 s | — | — | — | — |
 | /develop | ok | 11 min 02 s | 16 (10 min 00 s) | 27 (1 h 47 min) | — | api-mail 7B/12T, client-mobile 5B/9T, client-angular 4B/6T, reprise 2 |
 | /review-code | ok | 1 min 29 s | — | — | — | — |
-| **Total cycle** | | **13 min 11 s** | **16 (10 min 00 s)** | **27 (1 h 47 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 1 h 04 min | 2 (2 min 53 s) | 10 (54 min 37 s) | 4 (2 min 58 s) | 2 itération(s), api-mail 2B/10T |
+| **Total cycle** | | **1 h 17 min** | **18 (12 min 54 s)** | **37 (2 h 42 min)** | **4 (2 min 58 s)** | |

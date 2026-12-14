@@ -3598,3 +3598,23 @@ inopérants.
 
 **Preuve** : `AuditImputationIntegrationTests.TrappedContentAlreadyStored_IsReadBackSanitized_ByEveryRoute`, rouge sur
 la lecture non assainie des trois familles (mutations M1 à M3 de task-469).
+
+---
+
+## harnais-sans-comportement-api-de-production — un harnais d'intégration garde les filtres et le comportement d'API de `Program.cs`
+
+**Occurrences : 1** (task-469, revue anticipée, reprise 1)
+
+`AuditImputationIntegrationTests` montait ses contrôleurs par `AddControllers()` nu : le 400 automatique des
+attributs de validation (`[Required]`, `[MaxLength]`) y restait actif, alors que la production le désactive
+(`SuppressModelStateInvalidFilter = true`, `Program.cs`). Le test « signature sans nom → 400 » passait donc par
+l'attribut, pas par le contrôle du contrôleur : la mutation du contrôle (M6) restait verte en intégration, et une
+signature à contenu vide, acceptée en production, était refusée dans le harnais.
+
+**Consigne** : un harnais d'intégration qui monte des contrôleurs reprend la configuration MVC de `Program.cs` :
+`ModelStateDiagnosticsFilter`, `RequiredBodyFilter.Register(options)` et
+`ConfigureApiBehaviorOptions(o => o.SuppressModelStateInvalidFilter = true)`. Un test de refus (400) se prouve par la
+mutation du contrôle dans le code, jamais par sa seule couleur.
+
+**Preuve** : task-469, M6 (nom de signature non contrôlé) verte en intégration avant l'alignement du harnais, rouge
+après.
