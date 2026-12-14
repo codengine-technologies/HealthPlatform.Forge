@@ -1,6 +1,7 @@
 # todo-task-469.md — Rédaction sans script : citations, brouillons, modèles, signatures
 
 **Repos**: api-mail, client-mobile, client-angular
+**Couloir**: forge-3
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13. Faille la plus grave
