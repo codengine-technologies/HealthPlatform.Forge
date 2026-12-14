@@ -364,6 +364,20 @@ Les trois points du passage 1 restent ouverts, sans élément nouveau.
 - Arbitrages humains : les trois points du passage 1 restent ouverts.
 - **approved at** : api-mail 8b520bd4, client-angular 4ab8e315, client-mobile e80b1406.
 
+### Passage 4 (validation finale) — APPROVED
+
+- Build et tests : vert réutilisé, aucun rejeu. api-mail `ded483ab` (/sonar), client-angular `61c64503` (/lint-angular), client-mobile `e80b1406` (/develop). Les branches sont à jour de leur branche d'intégration et aucun merge n'a été nécessaire.
+- Diff relu depuis l'approbation :
+  - api-mail : le commit Sonar n'ajoute que deux assertions de test (code `<H`) ;
+  - client-angular : le commit lint ne porte que du Prettier et de la JSDoc, sans changement de comportement, sélecteurs e2e compris ;
+  - client-mobile : aucun commit.
+- Relecteur : `reviewer` (Opus 5.5). Serena : non sollicité, aucun symbole de production n'ayant changé. Vérifications faites par `git show`.
+- Règle 1b : la table des passages 1 à 3 reste valable, aucun comportement nouveau.
+- E2E : `## E2E log` vert, socle et 3 scénarios (E2E-BIO-001 v4, E2E-BIO-008 v1, E2E-SEARCH-008 v2), conformes au diff du catalogue.
+- Impact contrat : rc 0, aucun impact pour api-mcp, client-mobile et client-angular.
+- DoD : toutes les lignes sont cochées, et les points observables sont renvoyés au Manual Test Plan.
+- Arbitrages humains : les trois points du passage 1 restent ouverts, à trancher au merge.
+
 ## Sonar log
 
 **Sonar : joué** sur l'instance SonarQube 26.12 locale du couloir forge-1 : 2 analyses complètes d'api-mail (build Release + 5 projets de tests sous OpenCover).
@@ -464,6 +478,13 @@ Socle + 3 scénarios créés : E2E-BIO-001, E2E-BIO-008, E2E-SEARCH-008
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/401 — label `awaiting-human-merge`
+- `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/148 — label `awaiting-human-merge`
+- `client-angular` (Azure DevOps, cible `feature/nova-mss-weda-integration`) : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12452 — label `awaiting-human-merge`. Corps abrégé : `pr.sh` a d'abord refusé le corps complet, `truncate` comptant en caractères Python alors qu'Azure compte en unités UTF-16 (4 000 → 4 001). Le détail complet est dans les PR GitHub.
+- Ordre de merge (règle 11) : api-mail d'abord, puis client-mobile et client-angular.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-467 --sync` — ne pas éditer à la main)*
@@ -477,6 +498,8 @@ Socle + 3 scénarios créés : E2E-BIO-001, E2E-BIO-008, E2E-SEARCH-008
 | /lint-angular | ok | 4 min 20 s | 1 (43 s) | 1 (1 min 42 s) | — | 2 itération(s), client-angular 1B/1T |
 | /lint-mobile | ok | 26 s | — | — | — | lint propre |
 | /e2e | ok | 4 min 26 s | — | — | — | e2e ×2 (3 min 42 s), socle + 3 scénarios, vert, 2 flaky angular |
-| **Total cycle** | | **1 h 26 min** | **19 (13 min 37 s)** | **38 (2 h 44 min)** | **4 (2 min 58 s)** | |
+| /review | ok | 2 min 09 s | — | — | — | — |
+| /tech-writer | ok | 1 min 12 s | — | — | — | — |
+| **Total cycle** | | **1 h 29 min** | **19 (13 min 37 s)** | **38 (2 h 44 min)** | **4 (2 min 58 s)** | |
 
 Autres commandes mesurées : lint ×2 (37 s)
