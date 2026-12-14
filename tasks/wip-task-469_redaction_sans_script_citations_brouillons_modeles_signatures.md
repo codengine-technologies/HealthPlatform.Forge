@@ -2,6 +2,7 @@
 
 **Repos**: api-mail, client-mobile, client-angular
 **Couloir**: forge-3
+**Reprises**: 1
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13. Faille la plus grave
@@ -206,6 +207,50 @@ headless : 0 violation. La voie Angular est jouée par `/e2e`.
   production + 2 352 tests verts ; client-angular `nx build weda2` + `npm test` (12 projets) verts.
 - Serena : non utilisé (localisation par `grep`, périmètre connu par l'audit du task file).
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : sous-agent `reviewer`, sur api-mail `a3669bb8`, client-mobile `3a110f5`, client-angular `9cdc6429`.
+Serena : utilisé (4 recherches).
+
+**4c — consommateurs du contrat** : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact
+(avertissements de lecture tolérante préexistants).
+**4b, clause DoD** : `E2E-COMPOSE-007` v1 au diff du catalogue, déclaré `scenario('E2E-COMPOSE-007', 1)` dans les deux
+clients.
+
+**4a — règle 1b** :
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| Brouillon, modèle, signature POST assainis en stockage et relus | `ADraftATemplateAndASignature_…` | M5, M4 ; modèle : absente (B3) |
+| Lecture d'une donnée déjà stockée (un, liste, catégorie, défaut) | `TrappedContentAlreadyStored_…` | M1, M2, M3 |
+| Signature trop longue ou sans nom → 400 | `ASignatureBeyondTheMaximumOrWithoutName_…` | M6, M6b |
+| Délégataire enregistre, titulaire relit assaini, audit au délégataire | `ATrappedDraftSavedByTheDelegate_…` | M3/M5 ; imputation : chemin inchangé |
+| Envoi d'un brouillon, corps assaini | aucun | aucune (B1) |
+| Modèle POST/PUT invalide → 400 | aucun | aucune (B2) |
+| PUT signature, modèle, brouillon assainis en stockage | aucun | aucune (B4) |
+
+#### À corriger par la reprise
+- **B1** — `DraftService` : l'assainissement à l'envoi d'un brouillon (`SendDraftAsync`, `BuildMailDto`) n'a aucun
+  test. Test d'intégration sur `POST /api/v1/mail/drafts/{id}/send` (harnais `PendingSendConfirmationIntegrationTests`,
+  vrai `DraftService`) : brouillon rangé piégé et contenu courant piégé, le message parti (SMTP simulé ou action en
+  attente) sans `onerror` ni `<script>`, contenu bénin gardé ; mutation consignée pour chaque cas.
+- **B2** — `MailTemplateController.EnsureValid` : test d'intégration POST et PUT `/api/v1/mailtemplate` (nom vide,
+  objet > 500) → 400 `application/problem+json`, rien de stocké ; mutation consignée.
+- **B3** — écriture des modèles : jouer et consigner la mutation « écriture des modèles sans assainissement ».
+- **B4** — mises à jour : test d'intégration PUT de signature, modèle et brouillon, relu en base et dans Redis
+  (assaini en stockage) ; PUT de signature sans nom → 400 ; mutations consignées.
+- **Défaut réel, même passe** — `SignatureController.EnsureValid` rend le **contenu** de signature obligatoire, alors
+  que les deux clients enregistrent une signature avec son seul nom (mobile `signatures.page.ts` `canSave`) : régression
+  d'un parcours qui marchait. L'objectif ne demande que le nom et une taille maximale : accepter un contenu vide
+  (assaini en chaîne vide), garder la borne de taille.
+- **Suggestions à prendre** : déplacer le commentaire task-329 de `DraftService` au-dessus de `MapToDraftDto` ; ajouter
+  au Manual Test Plan un démarrage, une connexion et un envoi sur l'APK (CSP sous `CapacitorHttp`, non éprouvée sur
+  appareil).
+
+#### Arbitrage humain
+- aucun bloquant. Suggestion à surveiller au banc : la liste `GET /mail/drafts` assainit chaque corps à chaque appel.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-469 --sync` — ne pas éditer à la main)*
@@ -213,4 +258,8 @@ headless : 0 violation. La voie Angular est jouée par `/e2e`.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 48 s | — | — | — | — |
-| **Total cycle** | | **48 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 42 min | 7 (5 min 15 s) | 6 (56 min 05 s) | — | api-mail 3B/2T, client-mobile 3B/3T, client-angular 1B/1T |
+| /review-code | changes | 6 min 58 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 50 min** | **7 (5 min 15 s)** | **6 (56 min 05 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : capture ×1 (5 min 43 s)
