@@ -3501,9 +3501,14 @@ lui, convertit à l'écriture ; le SQL brut ne le fait pas.
   inconnu compté par la métrique `mssante_biology_unknown_interpretation_codes_total`), et toute décision
   « anormal / critique » passe par `IsFlaggedCode` / `IsCriticalCode`. Jamais de liste locale de codes. Une requête
   qui compte ou liste des résultats de biologie part de `ActiveMedicalDocuments.Of(db)` (ou `ForPatient`), jamais
-  de la table des documents nue.
+  de la table des documents nue. Cela vaut aussi pour les files internes (`PendingReportsAsync`, qui alimente les
+  compteurs de travail et la liste « en retard »). Chaque route qui en dépend a son test d'intégration.
+- **Consigne (métrique)** : une étiquette de métrique qui reçoit une valeur venue d'un émetteur externe a une
+  cardinalité bornée. On garde une forme fermée (ici `[A-Z<>]`, 16 caractères au plus), et tout le reste est rangé
+  sous `other`. Borner la longueur ne suffit pas.
 - **Preuve** : `LaboratoryFlagsEndToEndTests` (7 tests d'intégration), rouges sur le code d'avant ;
-  `BiologyInterpretationTests` rouges par mutation (normalisation retirée, métrique coupée).
+  `BiologyInterpretationTests` rouges par mutation (normalisation retirée, métrique coupée) ;
+  `ACriticalReportReceivedTwice_…` (reprise 1), rouge par mutation du prédicat de `PendingReportsAsync`.
 - **Origine** : task-467
 - **Occurrences** : 1
 
@@ -3528,6 +3533,48 @@ d’api-mail est `Unspecified` et vaut UTC. Lui attribuer `Utc` sans décaler l�
 sérialisation commune de `ToolRunner`. Convertir une heure locale au même instant UTC.
 En intégration, simuler une date sans fuseau et contrôler les réponses réussies avec le
 validateur strict de `McpTestClient`. NJsonSchema seul accepte une date sans fuseau.
+
+---
+
+### piece-associee-par-appariement-univoque — Une pièce jointe n'est associée à un document que si l'appariement est univoque
+
+- **Piège** : task-468 (bug de recette). Un mail de laboratoire portait un HPRIM à deux patients et deux PDF. Seul le
+  premier PDF du message était lu, et il était attaché à **chaque** compte rendu. Une fois les documents rattachés, la
+  fiche d'un patient affichait le PDF d'un autre patient. Le code supposait « un message = un patient ».
+- **Consigne** : une pièce (PDF, image) ne s'attache à un document que si elle le désigne **lui seul**, et s'il n'est
+  désigné que **par elle**. Un document et une pièce dans le message suffisent. Sinon, il faut le nom du fichier source
+  ou le nom du patient en toutes lettres. Dans le doute, la pièce reste une pièce du message, associée à aucun
+  document. Toutes les pièces candidates sont lues, jamais `Take(1)`. Test obligatoire : deux documents, deux pièces
+  dans l'ordre inverse, plus le cas ambigu.
+- **Preuve** : `HprimMedicalDocumentsTests` (appariement par nom, cas ambigu et homonyme),
+  `IdentityVigilanceEndToEndTests.AnHprimForTwoPatients_WithTwoNamedPdfs_…` et E2E-PATIENT-005, rouges sur la mutation
+  « premier PDF à chaque document ».
+- **Occurrences** : 1
+
+### jamais-de-date-deduite-du-nir — Jamais de date de naissance déduite du NIR
+
+- **Piège** : task-468. `InsValidationService` fabriquait une date de naissance au 1er du mois, avec un siècle deviné,
+  à partir des chiffres 2 à 5 du NIR. Les deux clients l'affichaient dans la confirmation d'identité avant envoi. Le NIR
+  ne porte ni le jour ni le siècle (et les mois 20 à 99 existent) : le médecin confirmait une identité sur une date
+  inventée.
+- **Consigne** : un trait d'identité ne se **déduit** jamais d'un identifiant. Il vient d'une source qui le porte : la
+  fiche patient, le document, l'INSi. Absent, il est absent : le champ reste vide, il ne reçoit pas de valeur par
+  défaut.
+- **Preuve** : `InsValidationServiceTests.NeverDeducesABirthDate`, rouge sur l'ancien service.
+- **Occurrences** : 1
+
+### rattachement-automatique-identite-sure — Un rattachement automatique exige une identité sûre, le doute va à la file à intégrer
+
+- **Piège** : task-468. Un document CDA dont la clé INS était fausse, ou dont la date de naissance contredisait la fiche
+  trouvée par l'INS, était rattaché d'office à cette fiche, voire créait une fiche avec une INS invalide. En
+  identitovigilance, une erreur de rattachement est plus grave qu'un document laissé à intégrer.
+- **Consigne** : un rattachement **automatique** n'a lieu qu'avec une identité sûre. Pour les domaines NIR et NIA, la clé
+  de contrôle doit être valide, et les traits du document (nom de naissance, date de naissance) ne doivent pas
+  contredire la fiche. Au moindre doute, le document va dans la file « à intégrer », avec un log sans donnée de santé
+  (motif et domaine seulement). L'humain tranche par le rattachement manuel, qui reste possible.
+- **Preuve** : `IdentityVigilanceEndToEndTests` (clé fausse, date contradictoire), rouges sur l'ancien rattachement ;
+  `PatientIdentityCheckTests`.
+- **Occurrences** : 1
 
 ---
 

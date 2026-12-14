@@ -1215,6 +1215,37 @@ par lint sur du code frais est un échec de lecture de ce fichier.
 
 ---
 
+### reponse-verifiee-contre-l-objet-affiche — Une réponse asynchrone se vérifie contre l'objet encore affiché avant d'être appliquée
+
+- **Règle** : convention projet
+- **Repos** : les deux
+- **Piège** : task-468. La dialog de rattachement d'un patient est unique dans le détail du mail (mobile). Ouverte
+  pour un document, fermée, puis rouverte pour un autre : la réponse tardive des candidats ou de la recherche du premier
+  document remplaçait la liste du second. Un toucher rattachait alors le document à la fiche d'un autre patient.
+- **Consigne** : une requête lancée pour un objet affiché (document, mail, fiche) garde sa `Subscription`. Elle est
+  annulée quand l'objet change ou que la vue se ferme. Chaque `next` et chaque `error` vérifie, avant d'écrire un
+  signal, que l'objet visé est **encore** celui affiché (`visible() && document()?.id === cible.id`). Test obligatoire
+  avec un `Subject` : la réponse arrive après le changement d'objet, puis après la fermeture.
+- **Preuve** : `patient-attachment-dialog.component.spec.ts`, trois tests « ignores a late … response », rouges sur
+  l'ancien composant.
+- **Occurrences** : 1
+
+### date-sans-heure-sans-new-date — Une date sans heure ne passe jamais par `new Date(chaîne)`
+
+- **Règle** : convention projet
+- **Repos** : les deux
+- **Piège** : task-468. `new Date('1984-03-12')` est minuit UTC, et `toLocaleDateString` ou le pipe `date` l'affichent
+  le 11 mars dans un fuseau négatif (Antilles, Guyane). La date de naissance de la confirmation d'identité reculait
+  d'un jour.
+- **Consigne** : une date de calendrier (naissance, échéance) s'affiche par `formatCalendarDate`
+  (`core/utils/local-date.util.ts`, sur les deux clients), qui lit le préfixe `AAAA-MM-JJ` sans conversion de fuseau.
+  Jamais `new Date(chaîne)`, ni le pipe `date` sur une chaîne. La spec du formateur se rejoue en
+  `TZ=America/New_York`.
+- **Preuve** : `local-date.util.spec.ts` (mobile et web), rouge en `TZ=America/New_York` sur `new Date(...)`.
+- **Occurrences** : 1
+
+---
+
 ### panne-jamais-rendue-comme-vide — Une panne n'est jamais rendue comme un état vide
 - **Règle** : convention projet (invisible au lint)
 - **Repos** : client-angular, client-mobile
@@ -1248,3 +1279,22 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   script ») ; 11 mutations rouges consignées au `## Develop log` de task-469.
 - **Origine** : task-469 (/develop, audit)
 - **Occurrences** : 1
+
+### signalement-lu-du-serveur — Le client lit le signalement du serveur, il ne le recalcule pas
+- **Règle** : convention projet (invisible au lint)
+- **Repos** : client-angular, client-mobile
+- **Piège** : task-467, reprise 1. Les frises web et mobile marquaient une valeur par `isFlagged || codeDeLaTable0078(code)`.
+  Sur une ligne ancienne (« h » stocké avec `isFlagged=false`), la cellule était marquée alors que le filtre
+  « signalés seulement » de la même frise l'écartait. Deux règles dans un même écran, et une troisième copie de la
+  liste des codes dans chaque client.
+- **Consigne** : « anormal » se lit dans le champ rendu par le serveur (`isFlagged`, ou une entrée que le serveur
+  ne liste que signalée). Le code d'interprétation ne donne que le **sens** (bas / haut) et la **gravité**
+  (`LL`, `HH`, `AA`). Jamais de liste de codes « anormaux » côté client.
+- **Preuve** : specs `biology-value`, `biology-timeline` (web et mobile) et `abnormal-biology-widget`, rouges sur le
+  code d'avant la reprise (code « H » non signalé par le serveur, mais marqué).
+- **Récidive task-467, reprise 2** : le tableau mobile (`biology.component.ts` `level()`) rendait « normal » une
+  ligne `isFlagged` dont le code n'était pas dans sa liste `['L','H','A']`. La reprise 1 n'avait corrigé que les
+  frises. **Consigne** : avant de clore, chercher **tous** les endroits qui décident d'un niveau d'après le code
+  (`grep "'LL'\|'HH'\|\['L'"` dans les deux clients), pas seulement ceux que la revue a nommés.
+- **Origine** : task-467 (reprise 1)
+- **Occurrences** : 2

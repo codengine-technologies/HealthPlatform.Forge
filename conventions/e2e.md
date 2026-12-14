@@ -400,8 +400,15 @@
 - **Consigne** : pour chaque test ajouté ou durci, planter un no-op dans l'appel qu'il protège,
   constater le rouge **sur l'assertion prévue**, puis annuler. Consigner la mutation dans le
   `## Develop log`.
+- **Récidive task-467 (relevée en revue anticipée, 2026-12-14)** : E2E-BIO-008 a été prouvé rouge par une mutation
+  serveur qui le faisait tomber **dès l'étape 1**, mais il n'a jamais été joué vert. L'étape 4 sélectionnait
+  « Amoxicilline », que le CDA du seed porte deux fois (deux isolats) : `toHaveCount(1)` était rouge sur le code
+  correct des deux clients. **Consigne** : un scénario neuf est vu **vert de bout en bout** avant la revue
+  (`E2E_SCOPE=socle,E2E-…`), en plus de la preuve rouge. Une mutation qui fait tomber la première étape ne dit rien
+  des suivantes. Une ligne de résultat se désigne par ce qui la rend unique dans le document du seed (sa valeur),
+  jamais par son seul libellé.
 - **Origine** : task-345, task-346, task-347, task-343, task-340
-- **Occurrences** : 5
+- **Occurrences** : 6 (… , task-467)
 
 ---
 
@@ -471,8 +478,13 @@
   `/tabs/home`. Rien ne prouvait que le journal relève une navigation du routeur, et aucune mutation n'avait fait
   tomber l'assertion. **Consigne** : un journal qui sert à prouver une absence est armé assez tôt pour avoir vu
   **la chose même** (ici `/tabs/home` à l'entrée sans choix), et cette présence est affirmée avant l'absence.
+- **Récidive task-467 (relevée en revue anticipée, 2026-12-14)** : E2E-BIO-008 (weda2) affirmait « le résultat
+  signalé n'est jamais affiché normal » par `.bv-value-label.normal` à 0. Une valeur « > … » n'a pas de jauge : le
+  composant passe par la branche sans bornes, où `.bv-value-label` n'existe pas. L'absence passait donc toujours.
+  **Consigne** : une absence de classe se lit sur un élément que l'on sait rendu. Sinon, on affirme le marquage
+  positif de la branche réellement rendue (ici `.bv-value-only.bv-flagged` et `.bv-flag`).
 - **Origine** : task-349 (/e2e, 2026-10-01)
-- **Occurrences** : 4 (task-349, task-374, task-466, task-504)
+- **Occurrences** : 5 (task-349, task-374, task-466, task-504, task-467)
 
 ### depot-hors-application — Un message déposé hors de l'app n'apparaît qu'à une relecture du dossier
 - **Piège** : un message déposé directement en IMAP (outil `message --create`, relais `deliver`)
@@ -1154,6 +1166,7 @@ scénario qui l'aurait attrapé, prouvé rouge sur le bug)*
 | Un compte rendu ouvert depuis une recherche surlignait **tous les « du »** (seuls, et dans « produits », « durant ») pour « Clinique du Belvédère » : le détail découpait lui-même la saisie (2 caractères, mots vides gardés), en divergence avec la recherche ; le vrai résultat était noyé | L'humain le 2026-11-15, non vu par `/e2e` : E2E-SEARCH-010 ne lit que l'**extrait** de la liste (positions du serveur), jamais le surlignage du détail | **E2E-SEARCH-015 v1** (angular requis, mobile non-applicable : le détail mobile ne surligne pas) : message déposé hors de l'application, recherche, résultat ouvert ; les surlignages du corps sont exactement `['Clinique du Belvédère']`. Rouge sur l'utilitaire d'avant (7 surlignages : « du » ×5, « Clinique », « Belvédère »), vert deux fois sur le correctif | task-485 |
 | Une combinaison de tags ouverte sur le filtre retenu « À traiter », où rien n'est à traiter, restait **vide et muette** (« Important » + « Biologie » : 18 messages communs, aucun affiché) : la combinaison n'avait pas de compteur « À traiter », donc pas de retour sur « Tous » (weda2, mobile) | L'humain en recette de task-492, le 2026-11-22 (Seq : `?tag=IMPORTANT&tag=BIOLOGIE&filter=to-handle`). Non vu par `/e2e` : E2E-TAG-003 remet le filtre sur « Tous » avant de commencer (voir `reglage-remis-au-defaut-pour-s-isoler`) | **E2E-TAG-004 v1** (mobile et Angular requis) : filtre retenu « À traiter », deux tags propres à l'essai, la combinaison n'a rien à traiter (relu du serveur) ; elle passe sur « Tous » et montre son message, le réglage reste « À traiter ». Rouge sous mutation (règle d'avant réinjectée) sur le banc `--serve-only` : la combinaison n'est jamais redemandée avec « Tous ». Chemin serveur : `ACombinationOfTags_ServesTheToHandleTotal_EvenAtZeroWhileItStillHoldsMails` (mutation : total compté avant le filtre, 1 au lieu de 0) | task-492 |
 | Sur une conversation, « Vue email » puis « Traité » ne fermait pas l'anneau de la ligne dans la liste (weda2) : « Vue email » ouvrait la dernière bulle du fil, souvent la **copie d'Envoyés** d'une réponse que la boîte s'était adressée ; l'état s'écrit pour le Message-ID, mais l'écran et le temps réel ne corrigeaient que la copie visée. Tous les scénarios de traitement déposaient des messages d'un confrère, **à copie unique**. Consigne : un message peut exister en plusieurs copies (Boîte de réception et Envoyés, même Message-ID) ; un geste fait sur une copie doit se voir sur la ligne, et un parcours de traitement qui passe par la vue chat en dépose un | humain, recette du 2026-11-29 | **E2E-RING-006** (v1, mobile et angular) : réponse en deux copies, « Lire le message complet » sur la copie d'Envoyés puis « Traité » et « Remettre à traiter », puis « Vue email » et « Traité » ; la ligne suit sans rechargement (weda2) | task-501 |
+| Un mail de laboratoire portant un HPRIM à deux patients et deux PDF : seul le premier PDF du message était lu, et **chaque** compte rendu le portait. Rattachés, les documents faisaient afficher à la fiche d'un patient le PDF d'un autre patient (weda2, mobile) | L'humain, en recette (task-468) | **E2E-PATIENT-005 v1** (mobile et Angular) : le compte rendu du premier patient, dont le PDF est la seconde pièce du message, entre dans la fiche avec son PDF (relu du serveur), jamais celui de l'autre ; rouge sur la mutation « premier PDF à chaque document » | task-468 |
 | Un résultat de biologie marqué par le laboratoire « hors échelle » (`>`, `<`), « très anormal » (`AA`) ou en minuscules passait pour **normal** : absent du widget « biologie anormale » et de la puce « Bio à acquitter », sans marque à l'ouverture ; les compteurs comptaient aussi les documents supplantés ou retirés, et un widget en panne se lisait « aucun résultat » | Revue de la chaîne biologie (task-467), non vu par `/e2e` : tous les résultats anormaux du banc portaient `H` ou `L` | **E2E-BIO-008 v1** (mobile et Angular requis) : seed `cr-bio-hors-echelle` (résultat `>` sans autre marque), le widget montre le patient, la puce liste le message, le résultat ouvert est marqué anormal ; état lu côté serveur. Chemin serveur prouvé par `LaboratoryFlagsEndToEndTests`, rouge sur le code d'avant | task-467 |
 
 ---

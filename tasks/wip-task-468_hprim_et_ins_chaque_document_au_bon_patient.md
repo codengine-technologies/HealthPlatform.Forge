@@ -2,6 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Couloir**: forge-2
+**Reprises**: 1
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13. Deuxième du lot :
@@ -114,7 +115,7 @@ Règles :
 - [ ] Aucune INS, aucun nom de patient dans les logs ; `data-testid` sur chaque élément interactif ajouté.
 - [ ] Build et tests verts : `HealthPlatform.Api.Mail.sln`, weda2 (`nx build weda2`, `nx test weda2`,
       `nx test mss-lib`), client-mobile (`npm run build`, `npm test -- --watch=false --browsers=ChromeHeadless`).
-- [ ] client-angular : code-only, aucun commit.
+- [ ] ~~client-angular : code-only, aucun commit.~~ Périmé : client-angular est pushable depuis le 2026-12-10 (CLAUDE.md) ; commits et push TFS sur la branche de la task.
 
 ## Manual Test Plan
 
@@ -155,6 +156,203 @@ Règles :
 - `client-mobile` (pushed) : fix/hpf-task-468-hprim-et-ins-chaque-document-au-bon — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-468-hprim-et-ins-chaque-document-au-bon
 - `client-angular` (pushed, TFS) : fix/hpf-task-468-hprim-et-ins-chaque-document-au-bon — depuis feature/nova-mss-weda-integration
 
+## Develop log
+
+- **Serena** : non utilisé (0 recherche) — repli `git grep` / lecture ciblée.
+- **api-mail** (`fix/hpf-task-468-hprim-et-ins-chaque-document-au-bon`) :
+  - HPRIM : toutes les pièces PDF lues (`MaxHprimPdfs = 100` au lieu de `Take(1)`), chaque pièce garde son nom
+    source (`IheXdmScratchFile.SourceName`). `HprimMedicalDocuments.PairPdfs` : un PDF va au résultat qu'il désigne
+    seul, et qui n'est désigné que par lui (1 résultat / 1 PDF ; même nom que le `.hpm` mono-résultat ; nom du patient
+    parmi les mots du nom du PDF). Sinon le PDF reste une pièce du message.
+  - `HprimReader` : `***FIN***` clôt un résultat comme `****FIN****` ; `yyyyMMdd` essayé avant `ddMMyyyy`, années hors
+    1880..aujourd'hui rejetées, recul d'un siècle réservé aux années à deux chiffres.
+  - `InsValidationService` : clé de contrôle NIR (2A → 19, 2B → 18), **aucune date de naissance** rendue. Changement de
+    comportement : un INS à clé fausse ne rend plus ni adresse ni sexe (aucun client ne les lit dans ce cas).
+  - Ingestion (`MailRepository.ResolveMedicalDocumentPatient`) : pour les OID NIR / NIA, clé invalide ou traits
+    contradictoires (nom de naissance, date de naissance) → aucun rattachement, document dans la file à intégrer, log
+    `LogUnsafeIdentity` (motif, domaine, DocumentId — aucune INS, aucun nom). Le domaine n'est adopté qu'après le
+    contrôle des traits.
+  - Rattachement manuel (`PatientRepository.ManualAttachmentRefusal`) : `CarriesIns` seulement si l'INS du document est
+    celle de la fiche courante. Un document de la file porteur d'INS s'intègre à la main ; un document rattaché à la
+    main ailleurs se détache.
+  - Fixtures existantes passées à des INS à clé valide (`MailRepositoryPatientOidIdentityTests`,
+    `MailRepositoryPatientIdentityIntegrityTests`, `PatientIdentityConcurrencyTests.NewIns`). Corpus ANS : l'archive
+    d'imagerie porte l'OID NIR avec un matricule de 14 caractères ; elle ne crée plus de fiche
+    (`CdaSampleCorpus.SafePatientIns`, test renommé `…_EtUneFicheParIdentiteSureAsync`).
+- **client-mobile** : dialog de rattachement (requêtes annulées au changement de document, réponse tardive ignorée par
+  `isStillShown`) ; confirmation d'identité avant envoi = date de la fiche (`getPatientByIns`), aucune ligne sans date ;
+  `formatCalendarDate` (dialog et confirmation, plus de pipe `date` sur une chaîne).
+- **client-angular** : confirmation d'identité = date de la fiche (`patient.birthday` ou `getPatientByIns`), aucune
+  ligne sans date ; `formatCalendarDate` (aussi pour `{PatientBirthDate}` des modèles). Commit + push TFS (le point DOD
+  « code-only, aucun commit » date d'avant le 2026-12-10 : client-angular est pushable).
+- **Contrat** : `contract_impact.py check` → aucun impact (api-mcp, client-mobile, client-angular). Le champ
+  `InsValidationResultDto.BirthDate` reste au contrat, toujours vide.
+
+### Preuves rouges (règle 1b)
+
+| Test | Preuve |
+|---|---|
+| Application (lecteur HPRIM, appariement, validate-ins, `PatientIdentityCheck`) | 45 rouges sur le code d'avant, verts après |
+| `PatientRepositoryTests` (2 nouveaux) | rouges sur le code d'avant |
+| `IdentityVigilanceEndToEndTests` HPRIM ×2 + `HprimReceptionEndToEndTests` 3898 | M1 « premier PDF à chaque document » → 3 rouges |
+| `IdentityVigilanceEndToEndTests` validate-ins ×3, clé fausse, date contradictoire | M2 (clé = 15 chiffres), M3 (contrôle de clé neutralisé), M4 (contradiction neutralisée) → 5 rouges |
+| `AuditImputationIntegrationTests.ADocumentOfTheQueue_IntegratedByTheDelegate_…` | M5 (refus dès qu'une INS est portée) → rouge |
+| Mobile dialog (3 tests « ignores a late … ») | rouges sur l'ancien composant |
+| Mobile + web confirmation d'identité (2 + 2) | rouges sur l'ancien `mail-compose` |
+| Mobile + web `formatCalendarDate` | rouges en `TZ=America/New_York` sur `new Date(...)` |
+| E2E-PATIENT-005 (mobile, banc `--serve-only`) | M1 → rouge sur « la fiche affiche le PDF du premier patient » ; `E2E-PATIENT-002` et `E2E-MAIL-002` verts dans la même commande |
+
+Mutations appliquées sur copie, fichiers restaurés depuis le scratchpad, `grep MUTATION` vide, recompilé avant les
+suites finales.
+
+### Suites
+
+- api-mail : build vert ; suite complète : domain 388, api 1 459, application 4 574 (+1 ignoré) verts ; infrastructure
+  (11 rouges) et intégration (5 rouges) : fixtures à INS invalide et corpus corrigés, classes concernées rejouées vertes
+  (21 + 26 tests). **Un rouge préexistant, hors périmètre** :
+  `TenantRegistryIntegrationTests.AttachMailboxAsync_UnderConcurrency_PersistsExactlyOneTenant` (8 tenants pour une
+  adresse). Il rougit à l'identique sur `origin/develop` (worktree jetable, 2026-12-14) : à traiter par une task dédiée.
+  Pour cette raison, le vert d'api-mail n'est **pas** marqué (`green.py`) : `/review` rejouera la suite.
+- client-mobile : `npm run build` vert ; `npm test` 2 336 verts ; `tsc -p e2e/tsconfig.json` vert.
+- client-angular : `nx build weda2` vert ; `nx test weda2` 107 fichiers verts ; `nx test mss-lib` 212 fichiers verts ;
+  `tsc -p e2e/mss-e2e/tsconfig.json` vert. Vert non marqué (la suite `npm test` complète, toutes librairies, n'a pas
+  été jouée).
+- Vert marqué : client-mobile `d4165e3c`.
+- E2E-PATIENT-005 sur le code corrigé, banc `--serve-only` commun : Angular `E2E-PATIENT-002|E2E-PATIENT-005` 2 verts ;
+  mobile `E2E-MAIL-002|E2E-PATIENT-002|E2E-PATIENT-005` 3 verts, puis E2E-PATIENT-005 rejoué seul sur le banc consommé,
+  vert. Démontage : arrêt forcé du backend au bout de 3 min, aucun conteneur e2e résiduel.
+
+### Commits
+
+- api-mail `9176facf`, client-mobile `d4165e3c`, client-angular `b8e53c50` (TFS) — poussés.
+
+### Seed e2e
+
+`hprim-deux-patients` : HPRIM à deux résultats (patients fictifs propres `DEUXLABO-UN` / `DEUXLABO-DEUX`, **sans ligne
+RES** : aucun résultat structuré, aucun acquittement), deux PDF nommés d'après eux, celui du premier résultat en seconde
+pièce. Message lu, âgé de 59 min 30 s (entre `cr-bio-hprim` et `mail-lu`, qui reste le plus ancien des messages suivis).
+Vérification `seed-partage-des-deux-clients` : les compteurs de biologie et de non-lus ne bougent pas, aucun document
+n'a d'INS (pas de nouvelle fiche, aucun parcours patient ni tableau de bord touché). Les vues par tag comptent depuis le
+serveur.
+
+### Limites
+
+- Les deux clients cachent encore « changer / détacher » pour un document porteur d'INS rattaché à la main
+  (`isAttachedByHand`), alors que le backend l'autorise désormais. Hors DOD, à reprendre si l'humain le souhaite.
+- E2E-PATIENT-005 juge le PDF sur la pièce servie par la route de l'écran (`download/attachment/{pdfFileName}`), pas
+  sur le rendu de la modale.
+
+### Reprise 1 (après /review --code passage 1)
+
+- **B1** — deux tests d'intégration HTTP sur PostgreSQL (`IdentityVigilanceEndToEndTests`) :
+  - `ADocumentFiledByItsIns_CannotBeMovedOrDetachedByHand` : document classé par son INS, `attach-patient` vers une autre
+    fiche et `detach-patient` → 409, il reste dans sa fiche. **M6** (INS de la fiche courante toujours nulle) → rouge.
+  - `ADocumentOfTheQueueCarryingARefusedIns_IsIntegratedByHand_ThenDetached_BackToTheQueue` : document de la file à clé
+    fausse, intégré à la main (204, dans la fiche, file à 0), puis détaché (204, fiche vide, file à 1). **M5** (refus dès
+    qu'une INS est portée) → rouge.
+  - Mutations restaurées depuis le scratchpad, `grep MUTATION` vide, solution recompilée ; classes
+    `IdentityVigilanceEndToEndTests` + `AuditImputationIntegrationTests` rejouées : 19 verts.
+- Log d'ingestion sans patient : « no INS, or unsafe identity » (motif dans l'avertissement `LogUnsafeIdentity`).
+- client-angular : nom et date de la confirmation d'identité lus dans la même source, la fiche (`getPatientByIns`) ; les
+  contacts ne servent plus qu'en l'absence de fiche. Spec « reads the name in the patient record… » rouge sur
+  `b8e53c50`, verte après ; `nx test mss-lib` 212 fichiers verts, `nx build weda2` vert.
+- Preuve rouge Angular d'E2E-PATIENT-005 : **non rejouée** sous mutation. La mutation M1 est côté serveur, et
+  l'assertion qui rougit (PDF servi par la route de l'écran) est la même dans les deux specs ; la voie Angular a été
+  vue verte sur le code corrigé.
+- DOD : la case « client-angular : code-only » est annotée périmée.
+- Commits : api-mail `37edd38b`, client-angular `4dfc2997` (poussés).
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : sous-agent `reviewer`. Serena : utilisé (15 recherches `serena-apimail`, 9 avec résultat ; `serena-angular`
+non utilisé, grep ciblé sur 6 fichiers).
+Revu à : api-mail `9176facf`, client-mobile `d4165e3`, client-angular `b8e53c50`.
+
+Contrat (`contract_impact.py check`, 4c) :
+- api-mcp : aucun impact
+- client-mobile : aucun impact (avertissements de lecture tolérante préexistants)
+- client-angular : aucun impact (avertissements de lecture tolérante préexistants)
+
+Scénario (4b, clause DOD) : E2E-PATIENT-005 v1 au catalogue, mobile et angular requis, implémenté dans les deux specs
+(`scenario('E2E-PATIENT-005', 1)`).
+
+Règle 1b :
+
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| HPRIM deux patients, deux PDF nommés : chaque fiche lit son PDF | `IdentityVigilanceEndToEndTests.AnHprimForTwoPatients_WithTwoNamedPdfs…` | M1 |
+| Un seul PDF non appariable : aucun document n'a de PDF | `…WithOneUnpairablePdf…`, `HprimReceptionEndToEndTests` 3898 | M1 |
+| validate-ins : Corse, clé fausse, `BirthDate` vide | `ValidateIns_…` | M2 |
+| Ingestion : clé fausse, date contradictoire, nominal | `ACdaWhoseInsKeyIsWrong…`, `ACdaWhoseBirthDateContradicts…`, `ACdaWithAValidKey…` | M3, M4 |
+| Délégataire intègre un document de la file (règle 14) | `AuditImputationIntegrationTests.ADocumentOfTheQueue…` | M5 |
+| Détacher un document porteur d'INS rattaché ailleurs ; refus maintenu pour la fiche de sa propre INS | **aucun (InMemory seulement)** | **❌ B1** |
+| Parcours médecin | E2E-PATIENT-005 | M1 (mobile) |
+
+#### À corriger par la reprise
+
+- **B1 (règle 1b)** — `PatientRepository.ManualAttachmentRefusal` / `LoadForManualAttachmentAsync`
+  (`PatientRepository.cs:1128-1156`) : les comportements exposés par `POST medical-documents/{id}/attach-patient` et
+  `detach-patient` ne sont prouvés que par `PatientRepositoryTests` (InMemory). Ajouter des tests HTTP sur PostgreSQL
+  qui lisent statut et fiche dans la réponse réelle : (a) un document ingéré et classé par son INS, `attach-patient`
+  vers une autre fiche → refusé (`CarriesIns`) ; (b) un document de la file porteur d'INS, intégré à la main à une autre
+  fiche, puis `detach-patient` → 200 et retour dans la file. Chacun vu rouge par mutation (« refus dès qu'une INS est
+  portée », « INS de la fiche courante toujours nulle »).
+- Dans la même passe (suggestions réelles, non bloquantes) :
+  - `MailRepository.cs:390-396` : le log « without patient link (no INS) » est trompeur après un refus d'identité ; le
+    dire ou le sauter quand `LogUnsafeIdentity` a écrit.
+  - client-angular `mail-compose` : lire nom et date dans la même source (la fiche, `getPatientByIns`), comme le mobile.
+  - Develop log : consigner la preuve rouge M1 de la voie Angular.
+  - DOD : la case « client-angular : code-only, aucun commit » est périmée (client-angular pushable depuis le
+    2026-12-10).
+
+#### Arbitrage humain
+
+- `PatientContactPublisher` (hors diff) crée ou enrichit encore un contact patient à partir de l'INS et des traits d'un
+  document dont l'identité a été refusée (INS valide A, traits de B → contact au nom de B, adresse `A@patient.mssante.fr`).
+  La règle 5 de l'US ne vise que la fiche. Recommandation de la forge : appliquer le même contrôle d'identité sûre avant
+  de publier le contact (task de suivi si l'humain le confirme).
+
+#### Suggestions (non bloquantes)
+
+- `MedicalSourceParts.cs:72` : jusqu'à 100 PDF téléchargés par message HPRIM ; pré-filtrer sur les noms du `summary`.
+- `HprimMedicalDocuments.FromFiles(IReadOnlyList<byte[]>)` n'a plus d'appelant de production (tests seulement).
+- Document sans OID : rattachement sans contrôle de clé ni de traits (conforme à la règle 5, limitée à NIR/NIA).
+- Les deux clients cachent « changer / détacher » pour un document porteur d'INS intégré à la main (limite déjà notée).
+
+### Passage 2 (revue anticipée) — APPROVED
+
+Relecteur : sous-agent `reviewer`. Serena : utilisé (7 recherches : 4 `serena-apimail`, 3 `serena-angular`).
+**Approved at** : api-mail `37edd38b`, client-mobile `d4165e3`, client-angular `4dfc2997`.
+
+Contrat (4c) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+
+Diff de la reprise relu en premier : rien de cassé. `resolvePatientRecordByIns` a un seul appelant, l'ancien nom n'a
+plus de référence ; `LoadForManualAttachmentAsync` (appelé par attach et detach) inchangé ; seul le texte d'un log
+change côté api-mail.
+
+Constats du passage 1 : B1 fermé (tests HTTP PostgreSQL, M6 et M5) ; log, source nom/date Angular, case DOD corrigés ;
+preuve M1 Angular consignée (justification, non rejouée).
+
+Règle 1b, lignes ajoutées :
+
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| Document classé par son INS : déplacement et détachement refusés (409), reste dans sa fiche | `ADocumentFiledByItsIns_CannotBeMovedOrDetachedByHand` | M6 |
+| Document de la file à INS refusée : intégré à la main, puis détaché, retour dans la file | `ADocumentOfTheQueueCarryingARefusedIns_IsIntegratedByHand_ThenDetached_BackToTheQueue` | M5 |
+
+#### Arbitrage humain (reporté)
+
+- `PatientContactPublisher` : contact créé ou enrichi à partir d'une identité refusée (voir passage 1).
+
+#### Suggestions (non bloquantes)
+
+- E2E-PATIENT-005 voie Angular : preuve rouge seulement sur la voie mobile ; une mutation M1 rejouée sur Angular fermerait le point.
+- Test (a) : lire le `detail` du ProblemDetails pour distinguer `CarriesIns` de `CurrentPatientChanged` (tous deux 409).
+- `getPatientFullName` rend « undefined undefined » sans noms, donc le repli `|| ins` ne sert jamais (sans effet en production).
+- Cas limite : un document de la file intégré à la main dans la fiche de sa propre INS (traits contradictoires) ne peut plus en être détaché.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-468 --sync` — ne pas éditer à la main)*
@@ -162,4 +360,6 @@ Règles :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 42 s | — | — | — | — |
-| **Total cycle** | | **42 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 8 min 16 s | 21 (9 min 03 s) | 26 (45 min 22 s) | — | api-mail 18B/20T, client-mobile 1B/2T, client-angular 2B/4T, reprise 1 |
+| /review-code | ok | 4 min 05 s | — | — | — | passage 2 APPROVED |
+| **Total cycle** | | **13 min 04 s** | **21 (9 min 03 s)** | **26 (45 min 22 s)** | **0 (0.0 s)** | |

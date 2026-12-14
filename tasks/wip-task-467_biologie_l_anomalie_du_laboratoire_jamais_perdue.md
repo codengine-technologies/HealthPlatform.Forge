@@ -2,7 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Couloir**: forge-1
-**Reprises**: 1
+**Reprises**: 2
 **Dependencies**: aucune
 **Epic**: E025
 **EpicTitle**: Audit 2026-11 : sécurité et fiabilité
@@ -226,6 +226,87 @@ Règles :
 - Serena : non utilisé, recherches par `git grep`.
 - Next step : /review task-467 --code
 
+### Reprise 1 après /review
+
+- **B1 (règle 1b)** :
+  - *Défaut* : aucun test d'intégration ne lisait les compteurs de travail ni la liste « en retard », alimentés par `PendingReportsAsync`, qui est désormais filtrée sur les documents actifs.
+  - *Test ajouté* : `FolderOperationsEndToEndTests.ACriticalReportReceivedTwice_CountsOnce_InTheWorkCounters_TheOverdueListAndTheLastActionFilter`. Le même compte rendu critique est reçu deux fois, il y a quatre jours. Le test lit :
+    - `GET dashboard/work-counters`, où `biologyPending` vaut (1, 1, 1, 1) ;
+    - `pending-mail-uids/page?overdue=true`, qui ne rend que l'original ;
+    - `pending-mail-uids/page?lastAction=none`, qui ne rend que l'original.
+  - *Preuve rouge par mutation* :
+    - prédicat retiré de `PendingReportsAsync` : (2, 2, 2, 2) au lieu de (1, 1, 1, 1) ;
+    - prédicat retiré de `GetFlaggedDocsInFolderAsync` : `[2, 1]` au lieu de `[1]` sur `lastAction=none`.
+
+    Fichier restauré dans les deux cas.
+- **S1 (métrique)** :
+  - *Défaut* : l'étiquette `code` avait une cardinalité ouverte.
+  - *Correctif* : `BiologyInterpretation.MetricLabelOf`. Un code `[A-Z<>]` de 16 caractères au plus garde son nom, tout le reste est rangé sous `other`.
+  - *Test* : `ReadReceived_AFreeTextCode_IsCountedUnderOther_NeverUnderItsText`, rouge avant le correctif (`other` attendu 2, compté 0).
+- **S4 (le client recalculait)** :
+  - *Web* : `BiologyValueComponent` reçoit l'entrée `flagged`, et `isFlagged` vaut `flagged || isCritical`. Le widget des anormaux passe `[flagged]="true"`, puisque le serveur n'y liste que des valeurs signalées. Dans la frise, `getInterpretationClass` ne lit plus que `isFlagged`.
+  - *Mobile* : même correctif sur `getInterpretationClass`.
+  - *Code mort retiré* : `isLaboratoryFlagCode`, `LABORATORY_FLAG_CODES` et `isLowFlagCode` (web), `isLaboratoryFlagCode` et `LABORATORY_FLAG_CODES` (mobile).
+  - *Tests* :
+    - « un code d'anomalie non signalé par le serveur reste normal » (`biology-value`) ;
+    - « … n'est pas marqué » (`biology-timeline`, web et mobile) ;
+
+    Ces tests sont rouges sur le code d'avant la reprise. S'y ajoute « chaque valeur listée est marquée » (`abnormal-biology-widget`), rouge par mutation (`[flagged]` retiré du gabarit).
+- **S2 (vert qui ment, e2e weda2)** :
+  - *Défaut* : E2E-BIO-008 étape 4 affirmait `.bv-value-label.normal` à 0, une assertion qui passait à vide.
+  - *Correctif* : le test affirme maintenant `.bv-value-only.bv-flagged` (1 élément) et `.bv-flag` visible. Ces sélecteurs sont ceux que les specs `biology-value` et `abnormal-biology-widget` prouvent rendus pour une valeur « > » signalée.
+  - *Preuve rouge du scénario* : celle par mutation serveur reste valable (étape 3, voir plus haut). La nouvelle assertion sera rejouée par `/e2e`.
+- **S3 (e2e weda2)** :
+  - *Défaut* : dans E2E-BIO-001 v4, le compte de la puce était lu une seule fois.
+  - *Correctif* : un `expect.poll` relit le texte de la puce et le compte du serveur à chaque essai. `tsc` des e2e est propre.
+- **Contrôle du correctif (ce qu'il casse ailleurs)** :
+  - Web : les autres appelants de `mss-biology-value` (`biology`, `timeline-document-group`) passent déjà `isCritical: isFlagged`.
+  - Mobile : tous les appels de `getInterpretationClass` passent `entry.isFlagged`.
+  - Plus aucune référence aux fonctions retirées (`grep`).
+- **Préventions** :
+  - `conventions/e2e.md` : `precondition-du-negatif`, récidive, 5 occurrences ;
+  - `conventions/csharp.md` : consigne sur la métrique, et file interne sous le prédicat ;
+  - `conventions/angular.md` : `signalement-lu-du-serveur`.
+- Vérification (reprise 1), toutes les suites complètes :
+  - api-mail 8b520bd4 : build vert. Tests : domaine 388, infrastructure 750, api 1460, application 4568 (1 sauté), intégration 1504 (18 sautés), 0 échec.
+  - client-angular ab882544 : `nx build weda2` vert, `nx test mss-lib weda2` vert.
+  - client-mobile c8845d3 : build vert, karma 2339/2339.
+- Vert marqué pour les trois dépôts (`--by develop`).
+- Passe qualité : déjà jouée au premier passage. La reprise est un correctif borné, sans nouvelle passe.
+- Serena : non utilisé, recherches par `git grep`.
+- Next step : /review task-467 --code
+
+### Reprise 2 après /review
+
+- **N1 (mobile, tableau des résultats)** :
+  - *Défaut* : `biology.component.ts` `level()` rendait « normal » une ligne `isFlagged` au code `<`, `>`, `LU`, `HU` ou inconnu.
+  - *Correctif* : une ligne signalée vaut `critical` pour `LL`, `HH` ou `AA` (lu par `flagSeverity`), `abnormal` sinon. Les listes locales `CRITICAL_CODES` et `ABNORMAL_CODES` sont retirées.
+  - *Test* : « never shows a row the server flagged as normal », rouge sur le code d'avant (7 attentes).
+- **N1, même défaut trouvé au contrôle du correctif** :
+  - *Défaut* : la ligne de liste (`mail-header`, web et mobile) ne marquait « anormal » que L, H et A, selon le code.
+  - *Correctif* : `isAbnormalBio` et `getBioLevel` prennent le résultat, et « anormal » veut dire signalé par le serveur et non critique.
+  - *Tests* :
+    - web : spec `mail-header.component.spec.ts`, rouge sur le code d'avant ;
+    - mobile : rouge par mutation (liste `L/H/A` réinjectée : `>`, `<`, `LU`, `HU` attendus vrais, rendus faux), puis restauré.
+- **N2 (e2e, E2E-BIO-008 étape 4, web et mobile)** :
+  - *Défaut* : la ligne était désignée par son seul libellé, or le seed porte deux lignes « Amoxicilline ».
+  - *Correctif* : la ligne est filtrée en plus par sa valeur `0.512`.
+  - *Vu vert* : `E2E_SCOPE=socle,E2E-BIO-008 node e2e/headless/run.mjs --with-angular` donne mobile 2/2 vert, voie Angular rc 0, parité verte. Ce vert complète la preuve rouge par mutation serveur de la première passe.
+- **S5** : dans E2E-BIO-001 v4, le poll lit `chip.textContent({ timeout: 2000 })`.
+- **Contrôle du correctif** :
+  - `grep` des décisions de niveau par code dans les deux clients. Restent : flèches et icônes (le sens), `CRITICAL_CODES` (la gravité), anneau et retard (critiques seulement).
+  - Plus aucune décision « anormal » faite d'après le code.
+- **Préventions** :
+  - `conventions/e2e.md` : `preuve-par-mutation`, récidive (un scénario neuf doit aussi être vu vert de bout en bout) ;
+  - `conventions/angular.md` : `signalement-lu-du-serveur`, récidive, 2 occurrences.
+- Vérification (reprise 2) :
+  - client-angular 4ab8e315 : `nx build weda2` vert, `nx test mss-lib weda2` vert.
+  - client-mobile e80b140 : build vert, karma 2341/2341.
+  - api-mail : inchangé, le vert 8b520bd4 tient.
+  - Vert marqué sur les deux clients.
+- Serena : non utilisé, recherches par `git grep`.
+- Next step : /review task-467 --code
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -251,6 +332,38 @@ Règles :
 2. **Badges des lignes de liste** (`EnrichWithBiologyAcksAsync`, `GetMailProgressAsync`) : ils restent hors du prédicat « document actif ». La ligne du message de la v1 garde donc son badge « à acquitter ». Font-ils partie des « compteurs » de la règle 3 ? Recommandation : à traiter dans une task dédiée, chemin chaud.
 3. **Doublon dont l'original est à la Corbeille** : il sort désormais de la file « à acquitter », comme il sortait déjà de la frise et du widget. Recommandation : garder ce comportement, qui suit le prédicat unique.
 
+### Passage 2 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : `reviewer` (Opus 5.5). Serena : utilisé (3 recherches, serena-angular), repli `git grep` pour mobile et api-mail.
+- Impact contrat : rc 0, aucun impact (api-mcp, client-mobile, client-angular).
+- Diff de la reprise relu en premier : il ne casse rien. Les appelants de `BiologyValueComponent` et de `getInterpretationClass`, les fonctions retirées et `ReadReceived` sont vérifiés.
+- Passage 1 : B1, S1, S2, S3 et S4 sont corrigés, chacun prouvé rouge. Aucun constat n'est revenu.
+
+#### À corriger par la reprise
+- **N1 (bloquant, nouveau)** — mobile `biology.component.ts` `level()` (`ABNORMAL_CODES`) :
+  - *Défaut* : une ligne `isFlagged` au code `<`, `>`, `LU`, `HU` ou inconnu rend `'normal'`. Le résultat hors échelle n'est donc pas mis en évidence (règle 2 de l'Objectif), et E2E-BIO-008 mobile tombe.
+  - *Correctif attendu* : si `isFlagged`, `critical` pour `LL`, `HH` ou `AA`, `abnormal` sinon. Spec à prouver rouge.
+- **N2 (bloquant, nouveau)** — E2E-BIO-008, étape 4, web et mobile :
+  - *Défaut* : le CDA du seed porte deux lignes « Amoxicilline » (isolat 1 `>`, isolat 2 `N`), donc `toHaveCount(1)` est rouge.
+  - *Correctif attendu* : désigner la ligne de façon univoque, sans s'appuyer sur sa classe « signalée » (par la valeur 0.512, par exemple). Puis voir le scénario vert sur les deux clients.
+- **S5 (suggestion)** — E2E-BIO-001 v4 : à l'intérieur du poll, lire `chip.textContent({ timeout: 2000 })`.
+
+#### Arbitrage humain
+Les trois points du passage 1 restent ouverts, sans élément nouveau.
+
+### Passage 3 (revue anticipée) — APPROVED
+
+- Relecteur : `reviewer` (Opus 5.5). Serena : indisponible (aucune session ouverte par le relecteur), repli `git grep`.
+- Impact contrat : rc 0, aucun impact (api-mcp, client-mobile, client-angular).
+- Diff de la reprise 2 relu en premier. Il ne casse rien :
+  - les appelants de `isAbnormalBio` et `getBioLevel` sont les gabarits seulement ;
+  - `level()` mobile est correct ;
+  - le filtre `0.512` désigne une seule ligne (« ≥ 0.512 » rendu par `CDAParser`).
+- N1, N2 et S5 sont corrigés, avec preuve rouge, et N2 est vu vert sur les deux clients. Aucun constat des passages 1 et 2 n'est revenu.
+- ⚠️ Suggestion, non bloquante : `isCriticalBio` (`mail-header`, web et mobile) compare le code sans le normaliser. Un « hh » signalé y serait marqué « anormal » au lieu de « critique ». L'écart existait avant la task.
+- Arbitrages humains : les trois points du passage 1 restent ouverts.
+- **approved at** : api-mail 8b520bd4, client-angular 4ab8e315, client-mobile e80b1406.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-467 --sync` — ne pas éditer à la main)*
@@ -258,6 +371,6 @@ Règles :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
-| /develop | ok | 1 h 25 min | 11 (7 min 00 s) | 20 (1 h 11 min) | — | api-mail 6B/10T, client-mobile 3B/6T, client-angular 2B/4T |
-| /review-code | changes | 5 min 04 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 31 min** | **11 (7 min 00 s)** | **20 (1 h 11 min)** | **0 (0.0 s)** | |
+| /develop | ok | 11 min 02 s | 16 (10 min 00 s) | 27 (1 h 47 min) | — | api-mail 7B/12T, client-mobile 5B/9T, client-angular 4B/6T, reprise 2 |
+| /review-code | ok | 1 min 29 s | — | — | — | — |
+| **Total cycle** | | **13 min 11 s** | **16 (10 min 00 s)** | **27 (1 h 47 min)** | **0 (0.0 s)** | |

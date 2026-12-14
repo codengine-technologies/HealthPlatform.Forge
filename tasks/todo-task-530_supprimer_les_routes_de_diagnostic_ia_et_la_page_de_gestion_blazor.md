@@ -1,0 +1,100 @@
+# todo-task-530.md — Supprimer les routes de diagnostic IA et la page de gestion Blazor
+
+**Repos**: api-mail, client-blazor, dtos-mss
+**Dependencies**: aucune
+**Epic**: E025
+**Priorité**: décision humaine du 2026-12-14 : « ces routes n'ont plus de raison d'exister aujourd'hui […] elles doivent
+être supprimées ainsi que le code qui s'y rattache ». Remplace la règle 2 de task-471 (routes limitées à Development et
+Testing, décision du 2026-11-13).
+
+> **Origine.** task-471 (audit du 2026-11-12/13) relevait que les routes `api/v1/diagnostics` sont servies en
+> production, sans rôle et sans trace (`[TraceExempt]`), et que `test-similarity` rend jusqu'à 200 documents médicaux
+> (corps, titre, nom et prénom du patient). L'audit de la boîte déléguée du 2026-10-30 (M4) en donnait l'exploitation :
+> un délégataire lit les comptes rendus et les identités, et le journal reste vide. L'humain a décidé de supprimer ces
+> routes plutôt que de les garder.
+
+## Ce qui est établi
+
+Contrôle d'usage du 2026-12-14, par `git grep` sur `origin/develop` de chaque dépôt (api-mail, api-mcp, client-blazor,
+client-angular, client-mobile, dtos-mss, sdk, interop-cda, DevOps, plan de contrôle et son outillage) :
+
+- **Aucun appel** depuis client-angular, client-mobile, api-mcp, l'outillage de banc (`Tools/`) ou `DevOps/`.
+- **Seul appelant : la page de gestion de client-blazor**, `Src/Modules/Mss/Plugin/Pages/ManagementPage.razor`
+  (routes `/Management` et `/Admin`, 643 lignes, trois onglets : « Recherche Sémantique », « État des Embeddings »,
+  « Debug Vectoriel »). Aucun lien de navigation n'y mène : elle ne s'ouvre qu'en tapant l'URL. Elle passe par
+  `ManagementService` / `IManagementService` (`Src/Modules/Mss/Application/Services/`), enregistré dans
+  `Application/Extensions/ServiceCollectionExtensions.cs:51`. `recalculate-summary` n'a plus d'appelant depuis
+  task-189, qui a retiré l'onglet « Gestion des Résumés ».
+- **Le trafic de production n'a pas été consulté** : le contrôle porte sur le code seul.
+
+Code rattaché, sans autre usage que ces routes et cette page :
+
+| Dépôt | Code |
+|---|---|
+| api-mail | `src/Api/Controllers/V1/AiDiagnosticsController.cs` en entier (4 routes, `TestSimilarityRequest`, `RecalculateSummaryRequest`, `AiDiagnosticsConstants`) |
+| api-mail | `ISemanticSearchRepository.GetEmailContentsWithEmbeddingsAsync` et `GetMedicalDocumentsWithEmbeddingsAsync`, leurs implémentations dans `SemanticSearchRepository.cs`, et les modèles `EmailContentWithEmbedding` et `MedicalDocumentWithEmbedding` (`src/Application/Models/EmailContentWithEmbedding.cs` ; `VectorSearchResult`, dans le même fichier, est à vérifier avant tout retrait) |
+| api-mail (tests) | `AiDiagnosticsControllerTests`, `AiDiagnosticsControllerCoverageTests` (api et integration), `AiDiagnosticsControllerIntegrationTests`, `TestSimilarityEndpointIntegrationTests` ; les entrées `AiDiagnosticsController` de `SensitiveRateLimitBindingTests` et `RequiredBodyFilterTests` ; les tests des deux méthodes du dépôt dans `RepositoryTests`, `SemanticSearchRepositoryIntegrationTests`, `SemanticSearchRepositoryCoverageIntegrationTests` et `SemanticSearchRepositoryExhaustivenessIntegrationTests` |
+| client-blazor | `ManagementPage.razor`, `ManagementService.cs`, `IManagementService.cs`, l'enregistrement DI |
+| dtos-mss | `ManagementDtos.cs` en entier. Ses 15 classes n'ont aucun usage hors de la page et du service. `PurgeMailsResponseDto`, `EmailManagementDto` et `EmailDetailDto` sont déjà morts depuis task-189 |
+
+## Objective
+
+Les routes `api/v1/diagnostics/*` n'existent plus, sur aucun environnement. Le code qui ne servait qu'à elles, la page
+de gestion de Blazor qui les appelait et leurs DTO partagés sont retirés.
+
+Règles :
+
+1. **Vérifier avant de supprimer** (leçon task-456) : chaque symbole retiré a zéro appelant hors du périmètre ci-dessus,
+   par Serena (`find_referencing_symbols`) ou `git grep`, résultat consigné dans le `## Develop log`. Un appelant imprévu
+   arrête la suppression de ce symbole ; il est noté, sans élargir le périmètre.
+2. **Pas de garde d'environnement** à la place : le code est supprimé, pas désactivé.
+3. **Ne pas toucher** à ce que ces routes appelaient et qui sert ailleurs : `IEmailEmbeddingService.GenerateEmbeddingAsync`
+   (`AddNewMailConsumer`), `IEmailSummaryService.ProcessEmailSummariesAsync` (`MailController`),
+   `ISemanticSearchService.SearchAsync` (`SearchController`), la politique de limitation `SensitivePolicyName`,
+   l'attribut `TraceExempt`.
+4. **Contrat** : `dtos-mss` publie une nouvelle version sans `ManagementDtos.cs`, et client-blazor monte sur cette
+   version après avoir retiré la page (sinon il ne compile plus).
+5. **Prévention** : la consigne de `conventions/csharp.md` sur les vecteurs laissés en base partagée cite
+   `AiDiagnosticsControllerIntegrationTests` comme preuve. La consigne reste, sa preuve est réécrite sur un test qui
+   existe encore, ou marquée « test supprimé par task-530 ».
+
+### Hors périmètre
+
+- Les textes historiques qui citent ces routes (`Docs/epics/*-Changelogs.md`, `Docs/audits/`) ne sont pas réécrits.
+- task-471 garde ses autres règles (jeton, `?token=`, flux SSE, journaux) ; sa règle 2 lui est retirée.
+
+## Definition of Done
+
+- [ ] **Test d'intégration de bout en bout (règle 1b)** : sur la vraie pile, `POST api/v1/diagnostics/test-similarity`,
+      `GET api/v1/diagnostics/check-embeddings-status`, `GET api/v1/diagnostics/debug-vector-search` et
+      `POST api/v1/diagnostics/recalculate-summary` rendent 404, avec un jeton valide. Vu rouge sur le code d'avant.
+- [ ] Zéro appelant restant de chaque symbole retiré, consigné dans le `## Develop log` (règle 1).
+- [ ] `git grep -n "api/v1/diagnostics"` ne rend plus rien dans api-mail ni dans client-blazor.
+- [ ] `ManagementDtos.cs` retiré de dtos-mss, paquet publié, api-mail et client-blazor montés sur la nouvelle version.
+- [ ] Les routes `/Management` et `/Admin` n'existent plus dans client-blazor.
+- [ ] `conventions/csharp.md` : preuve de la consigne des vecteurs mise à jour (règle 5).
+- [ ] Build et tests verts : `HealthPlatform.Api.Mail.sln`, `HealthPlatform.Client.sln`, `HealthPlatform.Dtos.Mss.csproj`.
+      Parcours e2e existants rejoués verts par `/e2e`.
+
+## Manual Test Plan
+
+1. Lancer le backend (`cd Api/Mail/src/AppHost && dotnet run`) et se connecter (jeton valide).
+2. `POST api/v1/diagnostics/test-similarity` avec `{"query":"test"}` : 404. Même chose pour les trois autres routes.
+3. Lancer client-blazor, ouvrir `/Management` puis `/Admin` : page introuvable. Boîte de réception, lecture d'un message
+   et recherche fonctionnent comme avant.
+4. Web (client-angular) et mobile : lire un message et lancer une recherche. Le comportement ne change pas.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : hors couloir — socle de sécurité de l'API
+- **Vague Ségur** : hors Ségur — correctif de sécurité
+- **Exigences DSR honorées** : non applicable — PGSSI-S (minimisation, imputabilité)
+- **INS** : non manipulée ; la route retirée exposait nom et prénom des patients
+- **Authentification PS** : inchangée
+- **Habilitations** : une route qui lisait des documents médicaux sans verdict tracé disparaît (règle 14)
+- **Interop CI-SIS** : non applicable
+- **Tracé PGSSI-S** : plus aucune lecture de données de santé exemptée de trace par ces routes
+- **Consentement patient** : non applicable
+- **Référentiels métier** : aucun
+- **Hébergement HDS** : oui — l'API
+- **AIPD / impact RGPD** : à mettre à jour — retrait d'une voie d'accès aux données de santé (mesure de minimisation)
