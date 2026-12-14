@@ -2,7 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Couloir**: forge-1
-**Reprises**: 1
+**Reprises**: 2
 **Dependencies**: aucune
 **Epic**: E025
 **EpicTitle**: Audit 2026-11 : sécurité et fiabilité
@@ -301,6 +301,25 @@ Règles :
 2. **Badges des lignes de liste** (`EnrichWithBiologyAcksAsync`, `GetMailProgressAsync`) : ils restent hors du prédicat « document actif ». La ligne du message de la v1 garde donc son badge « à acquitter ». Font-ils partie des « compteurs » de la règle 3 ? Recommandation : à traiter dans une task dédiée, chemin chaud.
 3. **Doublon dont l'original est à la Corbeille** : il sort désormais de la file « à acquitter », comme il sortait déjà de la frise et du widget. Recommandation : garder ce comportement, qui suit le prédicat unique.
 
+### Passage 2 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : `reviewer` (Opus 5.5). Serena : utilisé (3 recherches, serena-angular), repli `git grep` pour mobile et api-mail.
+- Impact contrat : rc 0, aucun impact (api-mcp, client-mobile, client-angular).
+- Diff de la reprise relu en premier : il ne casse rien. Les appelants de `BiologyValueComponent` et de `getInterpretationClass`, les fonctions retirées et `ReadReceived` sont vérifiés.
+- Passage 1 : B1, S1, S2, S3 et S4 sont corrigés, chacun prouvé rouge. Aucun constat n'est revenu.
+
+#### À corriger par la reprise
+- **N1 (bloquant, nouveau)** — mobile `biology.component.ts` `level()` (`ABNORMAL_CODES`) :
+  - *Défaut* : une ligne `isFlagged` au code `<`, `>`, `LU`, `HU` ou inconnu rend `'normal'`. Le résultat hors échelle n'est donc pas mis en évidence (règle 2 de l'Objectif), et E2E-BIO-008 mobile tombe.
+  - *Correctif attendu* : si `isFlagged`, `critical` pour `LL`, `HH` ou `AA`, `abnormal` sinon. Spec à prouver rouge.
+- **N2 (bloquant, nouveau)** — E2E-BIO-008, étape 4, web et mobile :
+  - *Défaut* : le CDA du seed porte deux lignes « Amoxicilline » (isolat 1 `>`, isolat 2 `N`), donc `toHaveCount(1)` est rouge.
+  - *Correctif attendu* : désigner la ligne de façon univoque, sans s'appuyer sur sa classe « signalée » (par la valeur 0.512, par exemple). Puis voir le scénario vert sur les deux clients.
+- **S5 (suggestion)** — E2E-BIO-001 v4 : à l'intérieur du poll, lire `chip.textContent({ timeout: 2000 })`.
+
+#### Arbitrage humain
+Les trois points du passage 1 restent ouverts, sans élément nouveau.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-467 --sync` — ne pas éditer à la main)*
@@ -309,5 +328,5 @@ Règles :
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
 | /develop | ok | 39 min 48 s | 14 (8 min 55 s) | 24 (1 h 41 min) | — | api-mail 7B/12T, client-mobile 4B/7T, client-angular 3B/5T, reprise 1 |
-| /review-code | changes | 5 min 04 s | — | — | — | reprise 1 |
-| **Total cycle** | | **45 min 32 s** | **14 (8 min 55 s)** | **24 (1 h 41 min)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 53 s | — | — | — | reprise 2 |
+| **Total cycle** | | **44 min 20 s** | **14 (8 min 55 s)** | **24 (1 h 41 min)** | **0 (0.0 s)** | |

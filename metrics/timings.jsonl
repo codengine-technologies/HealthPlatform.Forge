@@ -13662,3 +13662,5 @@
 {"ts":"2026-12-14T21:51:48+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-467","step":"develop","repo":"client-mobile","kind":"test","label":"","cwd":"Client/Mobile","cmd":"npm test -- --watch=false --browsers=ChromeHeadless","duration_ms":90727,"exit_code":0}
 {"ts":"2026-12-14T22:12:10+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-467","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test HealthPlatform.Api.Mail.sln","duration_ms":1490759,"exit_code":0}
 {"ts":"2026-12-14T22:12:25+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-467","step":"develop","status":"ok","note":"reprise 1","iterations":null,"duration_ms":2388646}
+{"ts":"2026-12-14T22:12:34+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-467","step":"review-code"}
+{"ts":"2026-12-14T22:16:27+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-467","step":"review-code","status":"changes","note":"reprise 2","iterations":null,"duration_ms":233138}
