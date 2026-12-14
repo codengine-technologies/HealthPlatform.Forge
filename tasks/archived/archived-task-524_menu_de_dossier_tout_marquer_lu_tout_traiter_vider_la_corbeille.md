@@ -436,3 +436,17 @@ Socle + 3 scénarios créés : E2E-FOLDER-005, E2E-FOLDER-006, E2E-FOLDER-007
 | **Total cycle** | | **36 min 52 s** | **28 (4 min 29 s)** | **52 (1 h 11 min)** | **3 (56 s)** | |
 
 Autres commandes mesurées : lint ×5 (43 s), nuget-wait ×1 (23 s), restore ×2 (12 s)
+
+
+## Merged
+
+Validation humaine par `/merge 524 --i-tested`. Nuit E2E du 14 décembre 2026 verte. Aucune branche de staging associée.
+
+| Dépôt | Fusion (UTC) | Commit squash | Vérification |
+|---|---|---|---|
+| Dtos | 2026-12-14T18:06:02Z | 4beaef6db6ee0424e658f9a6dc718ca5d914ffae | [CI develop verte](https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/actions/runs/49355948928) |
+| Api/Mail | 2026-12-14T18:06:18Z | 1ed95ec46097790d35da6a00f1d6e084880e07a6 | [CI develop verte](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/49356006319) |
+| Client/Mobile | 2026-12-14T18:06:58Z | 1ac063f227d5b09c8c980ef3e69e67673e88ae18 | [CI develop verte](https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/49356146818) |
+| client-angular | 2026-12-14T18:07:48Z | 4e7eac619f628bdfa0bb4c825f1b1023271f69c2 | [Azure DevOps, PR terminée](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12395) sur feature/nova-mss-weda-integration |
+
+Les CI API et mobile étaient encore en cours au contrôle des deux minutes. Leurs résultats ont été vérifiés à la fin des exécutions. Branches de tâche locales et distantes supprimées.
