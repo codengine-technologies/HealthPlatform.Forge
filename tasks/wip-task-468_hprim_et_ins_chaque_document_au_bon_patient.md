@@ -321,6 +321,38 @@ Règle 1b :
 - Document sans OID : rattachement sans contrôle de clé ni de traits (conforme à la règle 5, limitée à NIR/NIA).
 - Les deux clients cachent « changer / détacher » pour un document porteur d'INS intégré à la main (limite déjà notée).
 
+### Passage 2 (revue anticipée) — APPROVED
+
+Relecteur : sous-agent `reviewer`. Serena : utilisé (7 recherches : 4 `serena-apimail`, 3 `serena-angular`).
+**Approved at** : api-mail `37edd38b`, client-mobile `d4165e3`, client-angular `4dfc2997`.
+
+Contrat (4c) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+
+Diff de la reprise relu en premier : rien de cassé. `resolvePatientRecordByIns` a un seul appelant, l'ancien nom n'a
+plus de référence ; `LoadForManualAttachmentAsync` (appelé par attach et detach) inchangé ; seul le texte d'un log
+change côté api-mail.
+
+Constats du passage 1 : B1 fermé (tests HTTP PostgreSQL, M6 et M5) ; log, source nom/date Angular, case DOD corrigés ;
+preuve M1 Angular consignée (justification, non rejouée).
+
+Règle 1b, lignes ajoutées :
+
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| Document classé par son INS : déplacement et détachement refusés (409), reste dans sa fiche | `ADocumentFiledByItsIns_CannotBeMovedOrDetachedByHand` | M6 |
+| Document de la file à INS refusée : intégré à la main, puis détaché, retour dans la file | `ADocumentOfTheQueueCarryingARefusedIns_IsIntegratedByHand_ThenDetached_BackToTheQueue` | M5 |
+
+#### Arbitrage humain (reporté)
+
+- `PatientContactPublisher` : contact créé ou enrichi à partir d'une identité refusée (voir passage 1).
+
+#### Suggestions (non bloquantes)
+
+- E2E-PATIENT-005 voie Angular : preuve rouge seulement sur la voie mobile ; une mutation M1 rejouée sur Angular fermerait le point.
+- Test (a) : lire le `detail` du ProblemDetails pour distinguer `CarriesIns` de `CurrentPatientChanged` (tous deux 409).
+- `getPatientFullName` rend « undefined undefined » sans noms, donc le repli `|| ins` ne sert jamais (sans effet en production).
+- Cas limite : un document de la file intégré à la main dans la fiche de sa propre INS (traits contradictoires) ne peut plus en être détaché.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-468 --sync` — ne pas éditer à la main)*
@@ -329,5 +361,5 @@ Règle 1b :
 |---|---|---|---|---|---|---|
 | /start | ok | 42 s | — | — | — | — |
 | /develop | ok | 8 min 16 s | 21 (9 min 03 s) | 26 (45 min 22 s) | — | api-mail 18B/20T, client-mobile 1B/2T, client-angular 2B/4T, reprise 1 |
-| /review-code | changes | 7 min 39 s | — | — | — | reprise 1 |
-| **Total cycle** | | **16 min 38 s** | **21 (9 min 03 s)** | **26 (45 min 22 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 4 min 05 s | — | — | — | passage 2 APPROVED |
+| **Total cycle** | | **13 min 04 s** | **21 (9 min 03 s)** | **26 (45 min 22 s)** | **0 (0.0 s)** | |

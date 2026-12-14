@@ -111,6 +111,9 @@ Règles :
 5. Mobile : ouvrir un brouillon A sur réseau lent (outils du navigateur), fermer, ouvrir un brouillon B : la rédaction
    reste celle de B.
 6. Mobile : basculer vers une autre boîte, ouvrir une rédaction : « À » ne propose que les favoris de la nouvelle boîte.
+7. APK (CSP sous `CapacitorHttp`, non éprouvée sur appareil par la forge) : installer l'APK de la configuration
+   `local`, se connecter, ouvrir la boîte, envoyer un message : tout fonctionne, aucun écran blanc.
+8. Mobile : enregistrer une signature avec son seul nom (contenu vide) : elle est enregistrée.
 
 ## Conformité santé / Ségur / ANS
 
@@ -207,6 +210,40 @@ headless : 0 violation. La voie Angular est jouée par `/e2e`.
   production + 2 352 tests verts ; client-angular `nx build weda2` + `npm test` (12 projets) verts.
 - Serena : non utilisé (localisation par `grep`, périmètre connu par l'audit du task file).
 
+### Reprise 1 après /review
+
+- **B1** — `ADraftSent_LeavesSanitized_AndAFailedSendKeepsItSanitized` (`POST /api/v1/mail/drafts/{id}/send`, vrai
+  `DraftService`, Redis réel, SMTP simulé — fournisseur externe) : brouillon rangé piégé, contenu courant piégé, et
+  envoi refusé (502) dont le brouillon gardé est relu dans Redis. Le message parti est assaini par `BuildMailDto` ;
+  l'assainissement du contenu courant ne se voit que dans ce qui est rangé après un échec.
+- **B2** — `ATemplateWithoutNameOrBeyondItsColumns_Is400ProblemJson_AndNothingIsStoredOrChanged` : POST et PUT
+  `/api/v1/mailtemplate` (nom vide ou blanc, objet de 501 caractères) → 400 `application/problem+json`, le modèle
+  stocké inchangé.
+- **B3** — mutation R1 ci-dessous.
+- **B4** — `ADraftSignatureAndTemplate_UpdatedWithActiveContent_AreStoredWithoutIt` : PUT de chaque ressource, relu en
+  base PostgreSQL et dans Redis ; PUT de signature sans nom ajouté au test 400.
+- **Défaut réel** — signature à contenu vide de nouveau permise (les clients l'enregistrent avec son seul nom) ; seule
+  la taille est bornée. Vu rouge avant le correctif : `CreateSignature_WithoutContent_IsStoredEmpty` (unitaire) et le
+  test d'intégration 400 (création de la signature vide refusée).
+- **Harnais aligné sur la production** : `AuditImputationIntegrationTests` montait ses contrôleurs sans
+  `SuppressModelStateInvalidFilter` ni les filtres de `Program.cs`. Le 400 automatique des attributs répondait à la
+  place du contrôle des contrôleurs : M6 restait verte en intégration au passage 1. Consigne ajoutée :
+  `conventions/csharp.md`, `harnais-sans-comportement-api-de-production`.
+- Commentaire task-329 replacé au-dessus de `MapToDraftDto` ; Manual Test Plan : APK sous CSP, signature sans contenu.
+
+| Mutation | Tests rouges |
+|---|---|
+| M6 nom de signature non contrôlé (rejouée) | `CreateSignature_WithoutName_IsRefused`, `CreateSignature_NameBeyondItsColumn_IsRefused` ; intégration `ASignatureBeyondTheMaximumOrWithoutName_…` (verte au passage 1 : harnais) |
+| M6b contenu de signature non borné | `CreateSignature_ContentBeyondTheMaximum_IsRefused`, `UpdateSignature_ContentBeyondTheMaximum_IsRefusedBeforeAnyRead` ; intégration `ASignatureBeyondTheMaximumOrWithoutName_…` |
+| R1 écriture des modèles (création) sans assainissement | `CreateTemplate_StoresTheSanitizedBody` ; intégration `ADraftATemplateAndASignature_SavedWithActiveContent_…` |
+| R2 écriture des modèles (mise à jour) | `UpdateTemplate_StoresTheSanitizedBody` ; intégration `ADraftSignatureAndTemplate_UpdatedWithActiveContent_…` |
+| R3 écriture des signatures (mise à jour) | `UpdateSignature_StoresTheSanitizedHtml` ; intégration `ADraftSignatureAndTemplate_Updated…` |
+| R4 écriture des brouillons (mise à jour) | `UpdateDraft_StoresTheSanitizedBody` ; intégration `ADraftSignatureAndTemplate_Updated…` |
+| R5 contenu courant de l'envoi non assaini | intégration `ADraftSent_LeavesSanitized_AndAFailedSendKeepsItSanitized` |
+| R6 message envoyé non assaini (`BuildMailDto`) | intégration `ADraftSent_LeavesSanitized_AndAFailedSendKeepsItSanitized` |
+| R7 nom de modèle non contrôlé | `CreateTemplate_WithoutName_IsRefused` ; intégration `ATemplateWithoutNameOrBeyondItsColumns_…` |
+| R8 objet de modèle non borné | `CreateTemplate_FieldBeyondItsColumn_IsRefused` ; intégration `ATemplateWithoutNameOrBeyondItsColumns_…` |
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -251,6 +288,24 @@ clients.
 #### Arbitrage humain
 - aucun bloquant. Suggestion à surveiller au banc : la liste `GET /mail/drafts` assainit chaque corps à chaque appel.
 
+### Passage 2 (revue anticipée) — APPROVED
+
+**approved at** : api-mail `296d72d3`, client-mobile `3a110f5`, client-angular `9cdc6429`.
+Relecteur : sous-agent `reviewer`, diff de la reprise lu d'abord (harnais aligné, signature vide, commentaire déplacé) :
+rien de cassé. B1 à B4, le défaut de la signature vide et les suggestions du passage 1 sont corrigés, chacun avec son
+test d'intégration et sa preuve rouge (R1 à R8, M6, M6b). Aucune récidive.
+Serena : utilisé (2 recherches).
+4c : api-mcp, client-mobile, client-angular — aucun impact.
+
+#### Suggestions (non bloquantes, pour la PR)
+- `AuditImputationIntegrationTests.cs:524` : le commentaire « L'envoi n'est pas éprouvé ici. » est périmé depuis le
+  test d'envoi.
+- Contrat `CreateMailSignatureDto` / `UpdateMailSignatureDto` : `[Required]` sur `HtmlContent` alors que le contenu
+  vide est permis ; le filtre de diagnostic journalise un avertissement sans donnée. À traiter dans une task dtos-mss.
+- Une vingtaine de harnais d'intégration montent encore leurs contrôleurs sans le comportement d'API de la production
+  (`UseCaseHttpHost.cs`, `SharedMailboxIntegrationTests.cs`…) : passe de mise en conformité à ouvrir.
+- Le harnais n'a pas l'`AddJsonOptions` de `Program.cs` (antérieur à la task).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-469 --sync` — ne pas éditer à la main)*
@@ -258,8 +313,8 @@ clients.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 48 s | — | — | — | — |
-| /develop | ok | 1 h 42 min | 7 (5 min 15 s) | 6 (56 min 05 s) | — | api-mail 3B/2T, client-mobile 3B/3T, client-angular 1B/1T |
-| /review-code | changes | 6 min 58 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 50 min** | **7 (5 min 15 s)** | **6 (56 min 05 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 00 min | 8 (5 min 42 s) | 7 (1 h 20 min) | — | api-mail 4B/3T, client-mobile 3B/3T, client-angular 1B/1T |
+| /review-code | ok | 2 min 34 s | — | — | — | — |
+| **Total cycle** | | **1 h 03 min** | **8 (5 min 42 s)** | **7 (1 h 20 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×1 (5 min 43 s)
