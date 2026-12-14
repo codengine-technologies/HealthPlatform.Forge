@@ -321,6 +321,11 @@ Base `origin/feature/nova-mss-weda-integration`, lint limité à `tag:scope:mss`
 - `conventions/angular.md` : `jsdoc/require-jsdoc` → 17 occurrences (task-468), consigne « jouer `nx lint mss-e2e`
   après tout code du support e2e Angular ».
 
+## Lint mobile log
+
+- `npm run lint` (`ng lint`) sur `d4165e3` : **All files pass linting** (0 erreur, 0 avertissement signalé). Aucune
+  itération, aucun commit. Vert de /develop (`d4165e3`) toujours valable.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -423,6 +428,7 @@ Règle 1b, lignes ajoutées :
 | /review-code | ok | 4 min 05 s | — | — | — | passage 2 APPROVED |
 | /sonar | ok | 1 h 04 min | 2 (2 min 28 s) | 11 (56 min 13 s) | 4 (2 min 24 s) | 2 itération(s), api-mail 2B/11T, phase 1 : +3 tests ; phase 2 non jouée |
 | /lint-angular | ok | 8 min 40 s | 1 (1 min 09 s) | 1 (1 min 41 s) | — | 2 itération(s), client-angular 1B/1T |
+| /lint-mobile | ok | 31 s | — | — | — | 0 erreur |
 | **Total cycle** | | **1 h 26 min** | **24 (12 min 40 s)** | **38 (1 h 43 min)** | **4 (2 min 24 s)** | |
 
-Autres commandes mesurées : lint ×2 (1 min 14 s)
+Autres commandes mesurées : lint ×3 (1 min 35 s)
