@@ -326,6 +326,33 @@ Base `origin/feature/nova-mss-weda-integration`, lint limité à `tag:scope:mss`
 - `npm run lint` (`ng lint`) sur `d4165e3` : **All files pass linting** (0 erreur, 0 avertissement signalé). Aucune
   itération, aucun commit. Vert de /develop (`d4165e3`) toujours valable.
 
+## E2E log
+
+| Voie | Mode | Jouée / réutilisée | Périmètre | Résultat | Durée | HEAD couverts |
+|---|---|---|---|---|---|---|
+| mobile | montage commun (`both`) | jouée | socle + E2E-PATIENT-005 | 2 verts, 0 flaky, 0 rouge | 3 min 23 s | api-mail `24afa3c4`, client-mobile `d4165e3c` |
+| angular | montage commun (`both`) | jouée | socle + E2E-PATIENT-005 | 3 verts, 0 flaky, 0 rouge | 3 min 20 s | api-mail `24afa3c4`, client-angular `5feaf9e8`, client-mobile/e2e `d4165e3c` |
+
+Phases (mobile) : build 53 s, apphost 32 s, seed 39 s, suite 64 s, parité 1 s, démontage 2 s. Angular : backend 126 s,
+suite 73 s.
+
+Socle + 1 scénario créé : E2E-PATIENT-005
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte (porte `gate`, code 0, `scope.txt` =
+`socle,E2E-PATIENT-005`, identique dans les deux `*-lane.json`).
+
+- Flaky : aucun. Quarantaines : aucune. Divergences ouvertes : aucune.
+- Démontage : ports 5052, 8100, 4200, 3993, 3465, 3143 libres ; aucun conteneur `e2e-dovecot-*` / `e2e-greenmail-*`.
+- Écrans touchés sans spec e2e modifié : aucun (specs mobile et Angular modifiés pour E2E-PATIENT-005).
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-PATIENT-005 | 1 | headless | Un mail de laboratoire à deux patients range chaque compte rendu et son PDF dans la bonne fiche | ✅ | ✅ |
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -429,6 +456,7 @@ Règle 1b, lignes ajoutées :
 | /sonar | ok | 1 h 04 min | 2 (2 min 28 s) | 11 (56 min 13 s) | 4 (2 min 24 s) | 2 itération(s), api-mail 2B/11T, phase 1 : +3 tests ; phase 2 non jouée |
 | /lint-angular | ok | 8 min 40 s | 1 (1 min 09 s) | 1 (1 min 41 s) | — | 2 itération(s), client-angular 1B/1T |
 | /lint-mobile | ok | 31 s | — | — | — | 0 erreur |
-| **Total cycle** | | **1 h 26 min** | **24 (12 min 40 s)** | **38 (1 h 43 min)** | **4 (2 min 24 s)** | |
+| /e2e | ok | 3 min 59 s | — | — | — | e2e ×2 (3 min 24 s), socle + E2E-PATIENT-005, deux voies vertes |
+| **Total cycle** | | **1 h 30 min** | **24 (12 min 40 s)** | **38 (1 h 43 min)** | **4 (2 min 24 s)** | |
 
 Autres commandes mesurées : lint ×3 (1 min 35 s)
