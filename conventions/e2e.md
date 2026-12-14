@@ -471,8 +471,13 @@
   `/tabs/home`. Rien ne prouvait que le journal relève une navigation du routeur, et aucune mutation n'avait fait
   tomber l'assertion. **Consigne** : un journal qui sert à prouver une absence est armé assez tôt pour avoir vu
   **la chose même** (ici `/tabs/home` à l'entrée sans choix), et cette présence est affirmée avant l'absence.
+- **Récidive task-467 (relevée en revue anticipée, 2026-12-14)** : E2E-BIO-008 (weda2) affirmait « le résultat
+  signalé n'est jamais affiché normal » par `.bv-value-label.normal` à 0. Une valeur « > … » n'a pas de jauge : le
+  composant passe par la branche sans bornes, où `.bv-value-label` n'existe pas. L'absence passait donc toujours.
+  **Consigne** : une absence de classe se lit sur un élément que l'on sait rendu. Sinon, on affirme le marquage
+  positif de la branche réellement rendue (ici `.bv-value-only.bv-flagged` et `.bv-flag`).
 - **Origine** : task-349 (/e2e, 2026-10-01)
-- **Occurrences** : 4 (task-349, task-374, task-466, task-504)
+- **Occurrences** : 5 (task-349, task-374, task-466, task-504, task-467)
 
 ### depot-hors-application — Un message déposé hors de l'app n'apparaît qu'à une relecture du dossier
 - **Piège** : un message déposé directement en IMAP (outil `message --create`, relais `deliver`)

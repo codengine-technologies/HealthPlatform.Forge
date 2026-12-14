@@ -1279,3 +1279,17 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   script ») ; 11 mutations rouges consignées au `## Develop log` de task-469.
 - **Origine** : task-469 (/develop, audit)
 - **Occurrences** : 1
+
+### signalement-lu-du-serveur — Le client lit le signalement du serveur, il ne le recalcule pas
+- **Règle** : convention projet (invisible au lint)
+- **Repos** : client-angular, client-mobile
+- **Piège** : task-467, reprise 1. Les frises web et mobile marquaient une valeur par `isFlagged || codeDeLaTable0078(code)`.
+  Sur une ligne ancienne (« h » stocké avec `isFlagged=false`), la cellule était marquée alors que le filtre
+  « signalés seulement » de la même frise l'écartait. Deux règles dans un même écran, et une troisième copie de la
+  liste des codes dans chaque client.
+- **Consigne** : « anormal » se lit dans le champ rendu par le serveur (`isFlagged`, ou une entrée que le serveur
+  ne liste que signalée). Le code d'interprétation ne donne que le **sens** (bas / haut) et la **gravité**
+  (`LL`, `HH`, `AA`). Jamais de liste de codes « anormaux » côté client.
+- **Preuve** : specs `biology-value`, `biology-timeline` (web et mobile) et `abnormal-biology-widget`, rouges sur le
+  code d'avant la reprise (code « H » non signalé par le serveur, mais marqué).
+- **Origine** : task-467 (reprise 1)
