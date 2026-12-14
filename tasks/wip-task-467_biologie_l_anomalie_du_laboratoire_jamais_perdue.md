@@ -1,0 +1,332 @@
+# todo-task-467.md — Biologie : l'anomalie du laboratoire n'est jamais perdue
+
+**Repos**: api-mail, client-angular, client-mobile
+**Couloir**: forge-1
+**Reprises**: 2
+**Dependencies**: aucune
+**Epic**: E025
+**EpicTitle**: Audit 2026-11 : sécurité et fiabilité
+**Priorité**: EPIC E025, issue de l'audit de sécurité et de bugs du 2026-11-12/13, validée par l'humain le
+2026-11-13. **Première du lot** : c'est le risque patient le plus direct. Elle touche le dépôt d'acquittements
+(`BiologyAckRepository`) comme task-466 : si task-466 passe d'abord, partir de son `develop`.
+
+> **Origine.** Audit en lecture seule du 2026-11-12/13 (agents « données, audit, IA », « bugs Angular », « bugs
+> mobile »). Trois audits indépendants ont relevé le même trou : un code de laboratoire hors de la liste fermée du
+> serveur n'est signalé nulle part. Constats relus dans le code par l'orchestrateur le 2026-11-13.
+
+## Ce qui est établi
+
+Lecture du code au 2026-11-13 :
+
+- **Liste fermée, sensible à la casse.** `Application/Helpers/BiologyInterpretation.cs:10-14` ne reconnaît que
+  `L`, `A`, `H`, `LL`, `AA`, `HH`, comparés tels quels. Un code HL7 `<` ou `>` (hors échelle de mesure), `LU`, `HU`,
+  ou un `h` / `H ` venu d'un CDA (`CdaParsingService`, code brut ni rogné ni mis en majuscules) rend
+  `IsFlagged = false` : ni widget des anormaux, ni « à acquitter », ni `HasAbnormalBiology`.
+- **Deux règles divergentes.** L'assistant IA juge « anormal » tout code non vide différent de `N`
+  (`AiConversationService.cs:511-512` et `:527`) : il dit « anormal » pour un résultat que l'écran montre normal.
+- **Web : le vert passe avant le signalement.** `libs/mss/src/ui/biology-value/biology-value.component.ts:102` rend
+  `normal` dès que la valeur est dans les bornes, avant de lire `isFlagged`. Le parseur (`:144`) retire `<` et `>` et
+  colle tous les chiffres : « < 0,10 » avec bornes 0,10–0,50 et code `L` s'affiche en vert.
+- **Frises : `A` et `AA` non marqués.** `getInterpretationClass` traite `N`, `L`, `H`, `LL`, `HH` et rend `''`
+  sinon, sur mobile (`features/patient/components/biology-timeline/biology-timeline.component.ts:276`) comme sur web
+  (`libs/mss/src/features/patient/components/biology-timeline/biology-timeline.component.ts:358`). Une sérologie
+  positive codée `A` paraît neutre.
+- **Mobile : norme à une borne masquée.** `features/mail/components/biology/biology.component.ts:142` n'affiche la
+  norme que si les deux bornes existent (`if (min && max)`).
+- **Biologie d'une fiche : documents inactifs inclus.** `Infrastructure/Repositories/MailDb/BiologyRepository.cs:57`
+  ne filtre que `PatientId`. Le prédicat « document actif » de la frise (`PatientRepository.ActiveDocumentsForPatient`,
+  `:642-658` : retrait accepté, version remplacée, doublon, dossiers Envoyés / Brouillons / Corbeille) n'y est pas
+  appliqué. `BiologyAckRepository` (`GetPendingSummaryAsync`, `GetPendingMailUidsAsync`,
+  `GetPendingMailUidsByActionAsync`) n'en applique aucun non plus : ses compteurs divergent du widget.
+- **Widget « anormaux non lus ».** `BiologyRepository.cs:189-240` groupe par message seul, prend l'identité du
+  **premier** document (un mail HPRIM à deux patients montre les valeurs des deux sous un seul nom), et applique
+  `Take(maxPatients)` **avant** le tri « critique d'abord » : un `HH` peut manquer quand des `H` sont présents.
+- **Pannes muettes.** Web : `ui/abnormal-biology-widget/abnormal-biology-widget.component.ts:67-69` éteint le
+  chargement sur erreur et le gabarit affiche « Aucun résultat anormal non lu ». Mobile :
+  `biology-ack-pending-tile.component.ts:111` pose un résumé vide (« Aucune biologie en attente d'acquittement ») ;
+  `inbox-biology-ack-chip.component.ts:119` applique un ensemble vide et vide la liste.
+- **Acquittement.** Web : `mail-detail.component.ts:2057` ignore `ackFailed`, le panneau n'a pas de zone d'erreur.
+  Mobile : `biology-ack-panel.component.ts:208-216` bascule l'état avant la réponse et lie la requête à la vie de la
+  page (`takeUntilDestroyed`) : quitter l'écran annule l'acte sans retour arrière. Serveur :
+  `BiologyAckService.cs:185-215` écrit la ligne puis lève sur une action hors énumération (400 sans trace, ligne
+  orpheline).
+
+## Objective
+
+Un résultat que le laboratoire a signalé anormal est **toujours** vu par le médecin, sur le serveur, le web et le
+mobile ; une valeur corrigée ou retirée par le laboratoire ne reste pas affichée ; une panne ne se fait jamais passer
+pour « rien à signaler ».
+
+Règles :
+
+1. **Une seule règle « signalé par le laboratoire »**, portée par `BiologyInterpretation`, partagée par le CDA, le
+   HPRIM, l'assistant IA et rendue aux clients par `IsFlagged` (les clients ne recalculent pas).
+   - Codes d'anomalie HL7 (table 0078) : `L`, `H`, `LL`, `HH`, `LU`, `HU`, `A`, `AA`, `<`, `>`. Comparaison après
+     retrait des espaces et mise en majuscules.
+   - Critiques : `LL`, `HH`, `AA` (inchangé).
+   - **Un code inconnu n'est pas signalé** (décision humaine du 2026-11-13). Il est compté dans une métrique (code
+     seul, aucune donnée de santé) pour qu'un code nouveau d'un émetteur se voie.
+   - Rappel (task-392) : seule l'indication du laboratoire fait une anomalie ; les bornes ne sont qu'un affichage.
+2. **L'affichage suit le signalement.**
+   - Une valeur signalée n'est jamais affichée « normale », même comprise dans les bornes.
+   - Une valeur à comparateur (`< 0,10`, `> 500`) est non numérique : affichée telle quelle, sans position sur la
+     jauge.
+   - Les deux frises marquent toute valeur signalée (`A`, `AA` compris), critique pour `LL`, `HH`, `AA`.
+   - Mobile : une norme à une seule borne s'affiche (« < 5 »).
+   - Une valeur hors bornes non signalée reste neutre (inchangé).
+3. **Documents actifs seulement** : la biologie d'une fiche patient (`GET biology/patients/{id}`), les compteurs et la
+   file « à acquitter » appliquent le **même** prédicat que la frise des documents, écrit une seule fois.
+4. **Widget « anormaux non lus »** : une entrée par couple (message, patient), sous l'identité de ce patient ; tri
+   critique d'abord puis date, **avant** la coupe.
+5. **Une panne n'est pas « rien »** : widget des anormaux (web), tuile et puce « Bio à acquitter » (mobile) affichent
+   « Indisponible » avec « Réessayer ». La puce ne s'active pas sur un ensemble qu'elle n'a pas pu lire.
+6. **Acquittement** :
+   - web : un échec s'affiche dans le panneau (message tiré du `ProblemDetails`), avec « Réessayer », et la note
+     saisie est conservée ;
+   - mobile : l'écriture ne dépend plus de la vie de l'écran ; un échec rétablit l'état et s'affiche ;
+   - serveur : une action hors énumération est refusée en 400 **avant** toute écriture.
+
+### Hors périmètre
+
+- La date de début du suivi (task-466) et le suivi daté jusqu'au résultat communiqué (task-463).
+- Le PDF HPRIM associé à chaque document et les dates HPRIM (task-468).
+- Les codes de sensibilité d'un antibiogramme (`S`, `I`, `R`) et les qualitatifs (`POS`, `NEG`) : ils ne sont pas des
+  anomalies au sens de la table 0078 et restent non signalés.
+
+## Definition of Done
+
+- [x] `BiologyInterpretation` porte la règle unique (codes, normalisation, critiques) ; `CdaParsingService`,
+      `HprimStructuredResults` et `AiConversationService` l'appellent, aucune liste locale ne subsiste.
+- [x] Tests unitaires de la règle : chaque code de la liste, minuscules, espaces autour, `N`, `S`, `R`, `POS` non
+      signalés, code inconnu non signalé et compté par la métrique.
+- [x] **Test d'intégration de bout en bout (règle 1b)** : un CDA de biologie porteur d'un résultat `>` et d'un
+      résultat ` h` est ingéré ; `GET biology/patients/{id}` lit `IsFlagged = true` sur les deux, ils sont comptés par
+      `GET biology-acks/pending-summary` et présents dans le widget des anormaux non lus. Cas d'échec : un résultat `N`
+      reste `IsFlagged = false`. Vu rouge.
+- [x] **Test d'intégration des documents actifs** : une v2 d'un CR-BIO remplace la v1 ; la v1 est absente de
+      `GET biology/patients/{id}`, de `pending-summary` et de `pending-mail-uids`. Un doublon confirmé compte une fois ;
+      un document au retrait accepté est absent. Vu rouge.
+- [x] **Test d'intégration du widget** : onze mails non lus porteurs d'anomalies, dont un `HH` le plus ancien ; le
+      `HH` est dans la réponse. Un mail portant les documents de deux patients donne deux entrées, chacune sous
+      l'identité de son patient. Vu rouge.
+- [x] **Test d'intégration de l'acquittement** : une action hors énumération rend 400 en `ProblemDetails`, sans ligne
+      `BiologyAcks` ni trace. Vu rouge.
+- [x] **Deux personnes sur la même boîte** (règle 14) : le délégataire acquitte un résultat ; le titulaire relit
+      l'état ; la trace d'audit porte le délégataire (RPPS, nom, rôle).
+- [x] Tests de composant web et mobile, vus rouges par mutation : valeur signalée dans les bornes jamais « normale » ;
+      comparateur non placé sur la jauge ; `A` et `AA` marqués dans les deux frises ; norme à une borne (mobile) ;
+      états « Indisponible » du widget, de la tuile et de la puce ; échec d'acquittement affiché, note conservée (web) ;
+      échec d'acquittement rétabli et affiché (mobile).
+- [x] **Scénario e2e** `E2E-BIO-008` v1 ajouté à `Api/Mail/e2e/scenarios.yml`, mobile et angular requis : « un résultat
+      hors échelle signalé par le laboratoire apparaît dans les anormaux et à acquitter ». Le seed du banc porte un
+      résultat `>`.
+- [x] Trou du filet : scénario `E2E-BIO-008` prouvé rouge sur le code non corrigé, ligne ajoutée dans
+      `conventions/e2e.md`.
+- [x] Prévention (règle d'or) :
+      - `conventions/csharp.md` : « l'anomalie d'un résultat se lit par `BiologyInterpretation`, jamais par une liste
+        locale ; un compteur de biologie applique le prédicat « document actif » » ;
+      - `conventions/angular.md` : « une panne n'est jamais rendue comme un état vide : état « indisponible » et
+        « Réessayer » ».
+- [x] Aucune donnée de santé dans les logs (la métrique des codes inconnus ne porte que le code) ; `data-testid` sur
+      chaque élément interactif ajouté.
+- [x] Build et tests verts : `HealthPlatform.Api.Mail.sln`, weda2 (`nx build weda2`, `nx test weda2`,
+      `nx test mss-lib`), client-mobile (`npm run build`, `npm test -- --watch=false --browsers=ChromeHeadless`).
+- [x] ~~client-angular : code-only, aucun commit.~~ Ligne obsolète depuis le 2026-12-10 (CLAUDE.md) : branche commitée et poussée sur TFS.
+
+## Manual Test Plan
+
+1. Lancer le backend (`cd Api/Mail/src/AppHost && dotnet run`), weda2 (`cd Client/Angular/front && npm start`) et le
+   mobile (`cd Client/Mobile && npm start`).
+2. Injecter dans la boîte de test un CR-BIO CDA avec un potassium codé `>` et une glycémie codée `L` dont la valeur est
+   comprise dans les bornes (`Tools/EmlFactory`, `--verify` avant injection).
+3. Ouvrir le mail (web, mobile) : les deux valeurs sont marquées anormales, aucune n'est verte. Le potassium « > … »
+   n'est pas placé sur la jauge.
+4. Tableau de bord : le patient apparaît dans « Résultats anormaux non lus » ; la puce et la tuile « Bio à acquitter »
+   le comptent.
+5. Fiche patient, onglet biologie et frise : les deux valeurs sont marquées.
+6. Injecter une v2 du même compte rendu (valeurs corrigées) : la v1 disparaît de la fiche et des compteurs.
+7. Arrêter l'API puis recharger le tableau de bord (web) et l'accueil (mobile) : widget, tuile et puce affichent
+   « Indisponible » et « Réessayer », jamais « aucun ».
+8. API arrêtée, acquitter un résultat (web) : le panneau affiche l'échec et garde la note.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : médecine de ville / biologie médicale (réception des comptes rendus)
+- **Vague Ségur** : V2 — exploitation des comptes rendus de biologie structurés
+- **Exigences DSR honorées** : prolonge LGC.MDV.08 et 09 (comptes rendus de biologie intégrés) ; à confirmer dans le
+  DSR du couloir médecin de ville
+- **INS** : inchangé — le widget sépare les patients d'un même mail sous leur propre identité ; aucune INS n'est
+  ajoutée à l'affichage
+- **Authentification PS** : inchangée — PSC (e-CPS), eIDAS substantiel
+- **Habilitations** : personnes de la boîte sous verdict de l'opérateur (règle 14) ; le signalement reste le jugement
+  du biologiste
+- **Interop CI-SIS** : CR de biologie CDA R2 N3 (`interpretationCode`, table HL7 0078) et HPRIM (champ 8 de `RES|`),
+  lecture élargie aux codes `<`, `>`, `LU`, `HU`
+- **Tracé PGSSI-S** : acquittement imputé à la personne réelle ; action refusée sans trace d'acte ; `HealthDataAccess`,
+  3 653 jours
+- **Consentement patient** : non applicable
+- **Référentiels métier** : HL7 table 0078 (indicateurs d'anomalie), LOINC inchangé
+- **Hébergement HDS** : oui — base de la boîte
+- **AIPD / impact RGPD** : inchangée — aucune donnée nouvelle, correction de l'affichage et des compteurs
+
+## Branches
+- `api-mail` (pushed) : fix/hpf-task-467-biologie-l-anomalie-du-laboratoire — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-467-biologie-l-anomalie-du-laboratoire
+- `client-mobile` (pushed) : fix/hpf-task-467-biologie-l-anomalie-du-laboratoire — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-467-biologie-l-anomalie-du-laboratoire
+- `client-angular` (pushed, TFS) : fix/hpf-task-467-biologie-l-anomalie-du-laboratoire — depuis feature/nova-mss-weda-integration
+
+## Develop log
+
+- Repos touched : api-mail, client-angular, client-mobile
+- DTOs published : no DTO change (`contract_impact.py check` : aucun impact pour api-mcp, client-mobile, client-angular)
+- Interop published : no interop change
+- Serena : non utilisé, repli git grep (recherches d'appelants faites par `git grep`)
+- Commits :
+  - api-mail : 082db894 fix(biology) règle unique, documents actifs, widget par (message, patient) ; 15fe06f4 test(e2e) E2E-BIO-008 + seed `cr-bio-hors-echelle` ; 7abae5df fix(biology) régressions révélées par la suite complète ; 6e45e37d refactor simplify pass
+  - client-angular : 51042e24 fix(mss) ; 26205c97 refactor simplify pass
+  - client-mobile : 3b521d8 fix(biology) ; 6d32dfc refactor simplify pass
+- Serveur :
+  - `BiologyInterpretation` porte la règle unique : codes de la table 0078 (`L`, `H`, `LL`, `HH`, `LU`, `HU`, `A`, `AA`, `<`, `>`), normalisation (espaces, casse), critiques `LL`/`HH`/`AA`, `ReadReceived` à l'ingestion (CDA et HPRIM), code inconnu non signalé et compté par `mssante_biology_unknown_interpretation_codes_total` (code seul). `AiConversationService`, `MailRepository`, `PatientRepository`, `BiologyAckRepository` l'appellent ; plus aucune liste locale côté serveur.
+  - Prédicat « document actif » écrit une fois (`ActiveMedicalDocuments.Of` / `ForPatient`), appliqué à la biologie d'une fiche, au widget, au résumé « à acquitter », à la file des comptes rendus en attente et aux documents signalés d'un dossier.
+  - Widget « anormaux non lus » : une entrée par (message, patient) sous l'identité du patient, tri critique d'abord puis date **avant** la coupe ; seules les valeurs de la table 0078 sont listées, toutes les valeurs signalées sont comptées (comportement d'avant conservé).
+  - Acquittement : une action hors énumération est refusée en 400 avant toute écriture ni trace.
+- Preuves rouges (règle 1b) :
+  - `LaboratoryFlagsEndToEndTests` (7 tests, vraie pile HTTP + PostgreSQL + Dovecot) et `FolderOperationsEndToEndTests.LaboratoryFlags` (2 tests) : tous rouges sur le `src` d'avant, chacun sur son assertion (« > » et « h » non signalés, v2 qui garde v1, doublon confirmé compté deux fois, retrait accepté compté, HH coupé par `Take` avant le tri, mail à deux patients sous un seul nom, action 99 qui écrit une ligne, acquittement du délégataire non vu par le titulaire). Archive du seed relue par l'ingestion réelle : test vert.
+  - Unitaires `BiologyInterpretationTests`, `HprimStructuredResultsTests`, `BiologyAckServiceTests` : 11 rouges par mutation (normalisation retirée, métrique coupée, garde d'énumération retirée), restaurés.
+  - Web (vitest) : `biology-value` 11 rouges sur le code d'avant ; frise 8 rouges ; widget 4 rouges (les cas « réponse vide » et « deux cartes » tombent sur les `data-testid` absents, le cas « Indisponible » sur le comportement) ; panneau d'acquittement 3 rouges.
+  - Mobile (karma) : 9 rouges — tuile, norme à une borne et panneau sur le code d'avant ; puce et frise par mutation (signatures nouvelles) : lecture en échec rendue comme ensemble vide, frise réduite à L/H/LL/HH.
+- Suite complète api-mail : elle a révélé 8 régressions de tests existants, corrigées dans 7abae5df :
+  - widget : les valeurs signalées hors table 0078 (« POS ») sont de nouveau comptées sans être listées ;
+  - message d'action inconnue « Unknown action type » conservé ;
+  - `BiologyRepositoryIntegrationTests` semaient des documents sans message, que le prédicat « document actif » (celui de la frise) exclut : documents rattachés à un message de la boîte de réception ;
+  - `TheDashboardCounters…` envoyait deux fois le même document (même id) : le second est un doublon, que le prédicat compte une fois. Le banc rend chaque compte rendu distinct (`documentKey`).
+- E2E : E2E-BIO-008 v1 (mobile et angular requis) ajouté. Le seed porte un compte rendu de plus, en attente et anormal, donc **E2E-BIO-001 v4** (puce : compte relu du serveur au lieu de « (2) » écrit en dur, weda2 ; version seule côté mobile, qui lisait déjà le serveur) et **E2E-SEARCH-008 v2** (quatre biologies anormales, hors échelle comprise ; weda2 seul, divergence mobile inchangée).
+- Limites assumées :
+  - Restent hors du prédicat « document actif », pour garder la cohérence des lignes de liste et le chemin chaud : l'enrichissement de la liste des messages (`MailRepository`), `GetMailProgressAsync` et `MailHandlingQueries`.
+  - Les lignes stockées avant ce correctif gardent leur `IsFlagged` d'origine (pas de migration de données) ; les écrans lisent le code par la règle, le serveur compte par `IsFlagged`.
+  - Mobile : la flèche du tableau (`biology.component.ts` `arrow()`) et l'icône d'en-tête ne connaissent toujours que L/LL/H/HH. La ligne est bien marquée anormale, mais `<`, `>`, `LU` et `HU` n'ont pas de flèche.
+  - La DoD dit « client-angular : code-only, aucun commit ». Cette ligne est obsolète depuis l'inversion du 2026-12-10 (CLAUDE.md) : la branche est commitée et poussée sur TFS, comme les autres dépôts.
+  - `/stitch-design` : aucun écran nouveau, seulement des états d'erreur sur des écrans existants. Rien n'a été créé dans Stitch.
+- Passe qualité (/simplify) :
+  - Applied & committed : api-mail, 5 fichiers (6e45e37d) ; client-angular, 6 fichiers (26205c97) ; client-mobile, 4 fichiers (6d32dfc)
+  - Skipped (constats écartés) : `AiConversationService` lit `IsFlagged` stocké (la DoD veut qu'il appelle la règle) ; migration des lignes anciennes (hors périmètre) ; troisième copie `IsCritical` dans `Dtos` (porteur de contrat) ; composant partagé « indisponible » (hors du diff)
+  - Skipped (contract/excluded) : dtos-mss, interop-cda, devops, psc-proxy-*
+- Préventions : `conventions/csharp.md` (anomalie-biologie-lue-par-biologyinterpretation), `conventions/angular.md` (panne-jamais-rendue-comme-vide), `conventions/e2e.md` (trou du filet E2E-BIO-008)
+
+- Vérification locale finale, sur l'état poussé :
+  - api-mail 6e45e37d : build 0 erreur. Tests : domaine 388, infrastructure 750, api 1460, application 4567 (1 sauté), intégration 1503 (18 sautés), 0 échec.
+  - client-angular 26205c97 : `nx build weda2` vert, `nx test weda2` vert, `nx test mss-lib` vert. `tsc` des e2e propre.
+  - client-mobile 6d32dfc : `npm run build` vert, karma 2338/2338. `MailboxSwitcherComponent` est flaky (préexistant) : rouge une fois, vert aux rejeux.
+  - `contract_impact.py check` : 0, aucun impact.
+- Preuve rouge e2e (trou du filet) : défaut réinjecté côté serveur (« > » retiré des codes signalés de `BiologyInterpretation`), puis `E2E_SCOPE=socle,E2E-BIO-008` joué sur les deux clients.
+  - mobile : E2E-BIO-008 rouge à la première étape (uid absent de `pending-mail-uids`) ; socle vert.
+  - weda2 : E2E-BIO-008 rouge sur « le serveur compte le résultat hors échelle à acquitter » ; socle vert. La première tentative est tombée sur le `socket hang up` connu du proxy, la seconde sur l'assertion attendue.
+  - Fichier restauré, arbre propre.
+- Vert marqué (`green.py mark --by develop`) : api-mail 6e45e37d, client-angular 26205c97, client-mobile 6d32dfcd. Les marqueurs ont été revérifiés après la preuve de mutation.
+- DoD : tous les points sont cochés. La ligne « code-only » de client-angular est barrée comme obsolète.
+- Serena : non utilisé, recherches par `git grep`.
+- Next step : /review task-467 --code
+
+### Reprise 1 après /review
+
+- **B1 (règle 1b)** :
+  - *Défaut* : aucun test d'intégration ne lisait les compteurs de travail ni la liste « en retard », alimentés par `PendingReportsAsync`, qui est désormais filtrée sur les documents actifs.
+  - *Test ajouté* : `FolderOperationsEndToEndTests.ACriticalReportReceivedTwice_CountsOnce_InTheWorkCounters_TheOverdueListAndTheLastActionFilter`. Le même compte rendu critique est reçu deux fois, il y a quatre jours. Le test lit :
+    - `GET dashboard/work-counters`, où `biologyPending` vaut (1, 1, 1, 1) ;
+    - `pending-mail-uids/page?overdue=true`, qui ne rend que l'original ;
+    - `pending-mail-uids/page?lastAction=none`, qui ne rend que l'original.
+  - *Preuve rouge par mutation* :
+    - prédicat retiré de `PendingReportsAsync` : (2, 2, 2, 2) au lieu de (1, 1, 1, 1) ;
+    - prédicat retiré de `GetFlaggedDocsInFolderAsync` : `[2, 1]` au lieu de `[1]` sur `lastAction=none`.
+
+    Fichier restauré dans les deux cas.
+- **S1 (métrique)** :
+  - *Défaut* : l'étiquette `code` avait une cardinalité ouverte.
+  - *Correctif* : `BiologyInterpretation.MetricLabelOf`. Un code `[A-Z<>]` de 16 caractères au plus garde son nom, tout le reste est rangé sous `other`.
+  - *Test* : `ReadReceived_AFreeTextCode_IsCountedUnderOther_NeverUnderItsText`, rouge avant le correctif (`other` attendu 2, compté 0).
+- **S4 (le client recalculait)** :
+  - *Web* : `BiologyValueComponent` reçoit l'entrée `flagged`, et `isFlagged` vaut `flagged || isCritical`. Le widget des anormaux passe `[flagged]="true"`, puisque le serveur n'y liste que des valeurs signalées. Dans la frise, `getInterpretationClass` ne lit plus que `isFlagged`.
+  - *Mobile* : même correctif sur `getInterpretationClass`.
+  - *Code mort retiré* : `isLaboratoryFlagCode`, `LABORATORY_FLAG_CODES` et `isLowFlagCode` (web), `isLaboratoryFlagCode` et `LABORATORY_FLAG_CODES` (mobile).
+  - *Tests* :
+    - « un code d'anomalie non signalé par le serveur reste normal » (`biology-value`) ;
+    - « … n'est pas marqué » (`biology-timeline`, web et mobile) ;
+
+    Ces tests sont rouges sur le code d'avant la reprise. S'y ajoute « chaque valeur listée est marquée » (`abnormal-biology-widget`), rouge par mutation (`[flagged]` retiré du gabarit).
+- **S2 (vert qui ment, e2e weda2)** :
+  - *Défaut* : E2E-BIO-008 étape 4 affirmait `.bv-value-label.normal` à 0, une assertion qui passait à vide.
+  - *Correctif* : le test affirme maintenant `.bv-value-only.bv-flagged` (1 élément) et `.bv-flag` visible. Ces sélecteurs sont ceux que les specs `biology-value` et `abnormal-biology-widget` prouvent rendus pour une valeur « > » signalée.
+  - *Preuve rouge du scénario* : celle par mutation serveur reste valable (étape 3, voir plus haut). La nouvelle assertion sera rejouée par `/e2e`.
+- **S3 (e2e weda2)** :
+  - *Défaut* : dans E2E-BIO-001 v4, le compte de la puce était lu une seule fois.
+  - *Correctif* : un `expect.poll` relit le texte de la puce et le compte du serveur à chaque essai. `tsc` des e2e est propre.
+- **Contrôle du correctif (ce qu'il casse ailleurs)** :
+  - Web : les autres appelants de `mss-biology-value` (`biology`, `timeline-document-group`) passent déjà `isCritical: isFlagged`.
+  - Mobile : tous les appels de `getInterpretationClass` passent `entry.isFlagged`.
+  - Plus aucune référence aux fonctions retirées (`grep`).
+- **Préventions** :
+  - `conventions/e2e.md` : `precondition-du-negatif`, récidive, 5 occurrences ;
+  - `conventions/csharp.md` : consigne sur la métrique, et file interne sous le prédicat ;
+  - `conventions/angular.md` : `signalement-lu-du-serveur`.
+- Vérification (reprise 1), toutes les suites complètes :
+  - api-mail 8b520bd4 : build vert. Tests : domaine 388, infrastructure 750, api 1460, application 4568 (1 sauté), intégration 1504 (18 sautés), 0 échec.
+  - client-angular ab882544 : `nx build weda2` vert, `nx test mss-lib weda2` vert.
+  - client-mobile c8845d3 : build vert, karma 2339/2339.
+- Vert marqué pour les trois dépôts (`--by develop`).
+- Passe qualité : déjà jouée au premier passage. La reprise est un correctif borné, sans nouvelle passe.
+- Serena : non utilisé, recherches par `git grep`.
+- Next step : /review task-467 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : `reviewer` (Opus 5.5), indépendant. Serena : utilisé (6 recherches).
+- Impact contrat (`contract_impact.py check`, rc 0) :
+  - api-mcp : aucun impact
+  - client-mobile : aucun impact
+  - client-angular : aucun impact
+- Scénarios du catalogue : E2E-BIO-008 v1 ajouté, E2E-BIO-001 v4, E2E-SEARCH-008 v2 (diff de `scenarios.yml`), aux versions que déclarent les tests.
+- Règle 1b : chaque comportement a son test d'intégration vu rouge, sauf la file des comptes rendus en attente (`PendingReportsAsync`), voir B1.
+- Relu sans constat : `BiologyInterpretation` et ses appelants, `ActiveMedicalDocuments`, widget, refus en 400 (ProblemDetails), règle 14 (trace du délégataire), aucune migration, composants web et mobile.
+
+#### À corriger par la reprise
+- **B1 (bloquant, règle 1b)** : `BiologyAckRepository.PendingReportsAsync` filtre désormais sur les documents actifs. Elle alimente le compteur `BiologyPending` des compteurs de travail et la liste des messages en retard, et aucun test d'intégration ne lit ces deux réponses. Correctif : avec une v1 puis une v2 dans `LaboratoryFlagsEndToEndTests`, lire les compteurs de travail (`biologyPending` compte 1) et les messages en retard (v1 absente), vu rouge par mutation (prédicat retiré de `PendingReportsAsync`). Ajouter aussi une assertion sur `pending-mail-uids?lastAction=`.
+- **S2 (vert qui ment, e2e)** : `functional.e2e.ts` E2E-BIO-008 étape 4. `.bv-value-label.normal` à 0 passe à vide : une valeur « > » prend la branche `bv-norange`. Affirmer à la place la présence du marquage signalé de la valeur (`.bv-flagged` ou `.bv-flag`).
+- **S3 (e2e)** : E2E-BIO-001 v4 lit `pendingBiologyUids()` une seule fois, avant l'ouverture de la boîte. Lire le serveur dans un `expect.poll`.
+- **S4 (Objectif, règle 1)** : les frises web et mobile recalculent l'anomalie (`isFlagged || isLaboratoryFlagCode(code)`), alors que les clients doivent lire `IsFlagged`. Le marquage de la cellule et le filtre « signalés seulement » divergent sur une ligne ancienne. Lire `isFlagged` seul, et ne garder côté client que le sens et la gravité.
+- **S1 (métrique)** : l'étiquette `code` de `mssante_biology_unknown_interpretation_codes_total` a une cardinalité ouverte. N'accepter que `[A-Z<>]`, et ranger le reste sous `other`.
+
+#### Arbitrage humain
+1. **Lignes déjà stockées** : les résultats ingérés avant le correctif (`<`, `>`, `LU`, `HU`, minuscules) gardent `IsFlagged=false`. Faut-il les remettre à jour par un UPDATE ? La DoD ne le demande pas. Recommandation de la forge : une task dédiée de reprise des données.
+2. **Badges des lignes de liste** (`EnrichWithBiologyAcksAsync`, `GetMailProgressAsync`) : ils restent hors du prédicat « document actif ». La ligne du message de la v1 garde donc son badge « à acquitter ». Font-ils partie des « compteurs » de la règle 3 ? Recommandation : à traiter dans une task dédiée, chemin chaud.
+3. **Doublon dont l'original est à la Corbeille** : il sort désormais de la file « à acquitter », comme il sortait déjà de la frise et du widget. Recommandation : garder ce comportement, qui suit le prédicat unique.
+
+### Passage 2 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : `reviewer` (Opus 5.5). Serena : utilisé (3 recherches, serena-angular), repli `git grep` pour mobile et api-mail.
+- Impact contrat : rc 0, aucun impact (api-mcp, client-mobile, client-angular).
+- Diff de la reprise relu en premier : il ne casse rien. Les appelants de `BiologyValueComponent` et de `getInterpretationClass`, les fonctions retirées et `ReadReceived` sont vérifiés.
+- Passage 1 : B1, S1, S2, S3 et S4 sont corrigés, chacun prouvé rouge. Aucun constat n'est revenu.
+
+#### À corriger par la reprise
+- **N1 (bloquant, nouveau)** — mobile `biology.component.ts` `level()` (`ABNORMAL_CODES`) :
+  - *Défaut* : une ligne `isFlagged` au code `<`, `>`, `LU`, `HU` ou inconnu rend `'normal'`. Le résultat hors échelle n'est donc pas mis en évidence (règle 2 de l'Objectif), et E2E-BIO-008 mobile tombe.
+  - *Correctif attendu* : si `isFlagged`, `critical` pour `LL`, `HH` ou `AA`, `abnormal` sinon. Spec à prouver rouge.
+- **N2 (bloquant, nouveau)** — E2E-BIO-008, étape 4, web et mobile :
+  - *Défaut* : le CDA du seed porte deux lignes « Amoxicilline » (isolat 1 `>`, isolat 2 `N`), donc `toHaveCount(1)` est rouge.
+  - *Correctif attendu* : désigner la ligne de façon univoque, sans s'appuyer sur sa classe « signalée » (par la valeur 0.512, par exemple). Puis voir le scénario vert sur les deux clients.
+- **S5 (suggestion)** — E2E-BIO-001 v4 : à l'intérieur du poll, lire `chip.textContent({ timeout: 2000 })`.
+
+#### Arbitrage humain
+Les trois points du passage 1 restent ouverts, sans élément nouveau.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-467 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 38 s | — | — | — | — |
+| /develop | ok | 39 min 48 s | 14 (8 min 55 s) | 24 (1 h 41 min) | — | api-mail 7B/12T, client-mobile 4B/7T, client-angular 3B/5T, reprise 1 |
+| /review-code | changes | 3 min 53 s | — | — | — | reprise 2 |
+| **Total cycle** | | **44 min 20 s** | **14 (8 min 55 s)** | **24 (1 h 41 min)** | **0 (0.0 s)** | |

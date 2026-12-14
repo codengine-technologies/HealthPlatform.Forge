@@ -1,0 +1,313 @@
+# todo-task-468.md — HPRIM et INS : chaque document au bon patient
+
+**Repos**: api-mail, client-angular, client-mobile
+**Couloir**: forge-2
+**Reprises**: 1
+**Dependencies**: aucune
+**Epic**: E025
+**Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13. Deuxième du lot :
+un document ou une identité au mauvais patient est un risque d'identitovigilance.
+
+> **Origine.** Audit en lecture seule du 2026-11-12/13 (agents « données, audit, IA » et « bugs mobile »). Le défaut
+> du PDF HPRIM et celui des dates ont été relus dans le code par l'orchestrateur ; ceux de l'INS et de la fenêtre de
+> rattachement mobile aussi, le 2026-11-13.
+
+## Ce qui est établi
+
+Lecture du code au 2026-11-13 :
+
+- **PDF HPRIM attaché à tous les documents.** `IheXdmProcessingService.cs:317` appelle
+  `HprimMedicalDocuments.FromFiles(contents, pdfFiles.FirstOrDefault()?.Content)` ; `HprimMedicalDocuments.cs:68` et
+  `:107-110` attachent ce **premier** PDF à chaque résultat (le commentaire le dit : « le PDF du message est associé à
+  chaque document »). Un mail de laboratoire avec `A.hpm`, `B.hpm`, `A.pdf`, `B.pdf`, ou un seul `.hpm` à plusieurs
+  résultats (jusqu'à 100), range le PDF de A dans le dossier de B une fois les documents rattachés.
+- **Dates HPRIM.** `HprimReader.cs:93-94` essaie `ddMMyyyy` avant `yyyyMMdd` : `20050314` est lu le 20/05/0314. Tout
+  patient né entre 2001 et 2012 (ou 1901-1912) dont le laboratoire écrit `AAAAMMJJ` a une date de naissance fausse ;
+  la suggestion de rattachement par traits (task-391) échoue ou propose un autre patient.
+  `ParseBirthDate` (`:209-213`) ne corrige que les dates futures.
+- **Séparateur à trois étoiles.** Un fichier est reconnu HPRIM sur `***FIN***` (`HprimReader.cs:79-80`), mais un
+  résultat n'est clos que par `****FIN****` exact (`:74`). Un fichier à séparateurs trois étoiles est lu comme un seul
+  résultat : les lignes `RES|` de tous les patients vont sous l'en-tête du premier.
+- **INS corse refusée.** `InsValidationService.cs:31` lit le NIR par `long.TryParse` : un NIR portant `2A` ou `2B`
+  (nés en Corse depuis 1976) échoue, `IsQualified = false`. Les deux clients bloquent alors l'envoi vers Mon Espace
+  Santé (`mail-compose.component.ts:1122` mobile, `:1323` web).
+- **Date de naissance déduite du NIR.** `InsValidationService.cs:64-91` fabrique une date au 1er du mois, avec un
+  siècle deviné (`year <= année courante → 20xx`) : un patient né en 1925 est présenté né en 2025. Les deux clients
+  l'affichent dans la confirmation d'identité avant envoi (`mail-compose.component.ts:1133-1134` mobile, `:1339-1340`
+  web), par `new Date(chaîne)` qui recule d'un jour dans les fuseaux négatifs.
+- **INS à l'ingestion.** `CdaParsingService.cs:331-332` reprend `INSCode.Extension` et `.Key` du CDA reçu ;
+  `MailRepository.cs:463-501` s'en sert comme clé de rattachement automatique, sans contrôle de clé, sans rognage, sans
+  comparer les traits à la fiche trouvée. Une INS fautive ou de remplissage d'un émetteur range le document dans la
+  fiche d'un autre patient, sans alerte.
+- **Fenêtre de rattachement mobile.** `patient-attachment-dialog.component.ts:219-239` (`loadCandidates`) souscrit
+  sans annuler la requête précédente ; l'instance est unique dans le détail du mail. Fermer la fenêtre de DUPONT puis
+  ouvrir celle de MARTIN : la réponse tardive de DUPONT remplace les candidats de MARTIN, et un toucher rattache le
+  document de MARTIN à la fiche de DUPONT (`expectedCurrentPatientId` ne protège pas un document sans patient).
+
+## Objective
+
+Un compte rendu, son PDF et l'identité affichée du patient correspondent toujours au bon patient. Le rattachement
+automatique n'a lieu que sur une identité sûre ; le doute va à l'intégration manuelle.
+
+Règles :
+
+1. **PDF HPRIM.**
+   - Un mail portant **un seul** résultat HPRIM et **un seul** PDF : le PDF est associé à ce document.
+   - Plusieurs résultats : un PDF n'est associé à un document que s'il s'apparie **sans ambiguïté** par son nom de
+     fichier à ce résultat.
+   - Sinon le PDF reste une pièce jointe du message, associée à aucun document.
+2. **Dates HPRIM** : `AAAAMMJJ` est essayé avant `JJMMAAAA` ; une année hors de 1880 à l'année courante est rejetée
+   (date absente plutôt que fausse).
+3. **Séparateur HPRIM** : `***FIN***` et `****FIN****` closent un résultat de la même façon.
+4. **Validation de l'INS** (`POST patients/validate-ins`) :
+   - `2A` vaut 19 et `2B` vaut 18 pour le calcul de la clé (règle NIR) ;
+   - **aucune date de naissance n'est déduite du NIR** : il ne porte ni le jour ni le siècle. Le champ est rendu vide ;
+   - la confirmation d'identité avant envoi affiche la date de naissance de la fiche patient quand elle est connue,
+     sinon aucune date ;
+   - une date de naissance s'affiche sans conversion de fuseau, sur les deux clients.
+5. **INS à l'ingestion** (identitovigilance, validée par l'humain le 2026-11-13) : le rattachement automatique par INS
+   exige, pour les OID NIR (`1.2.250.1.213.1.4.8`) et NIA (`1.2.250.1.213.1.4.9`) :
+   - une clé de contrôle valide ;
+   - des traits du document (nom de naissance, date de naissance) qui **ne contredisent pas** la fiche trouvée. Un
+     trait absent ne contredit pas.
+
+   Sinon le document va dans la file « à intégrer », sans rattachement automatique **ni création de fiche**. Le
+   médecin l'intègre à la main.
+6. **Fenêtre de rattachement (mobile)** : une réponse qui ne concerne plus le document affiché est ignorée.
+
+### Hors périmètre
+
+- Les règles de signalement de la biologie (task-467).
+- Le téléservice INSi et le statut « qualifié » au sens du RNIV : le champ `IsQualified` garde son nom et son sens
+  actuel (clé valide) ; le renommer demanderait une publication de `dtos-mss` sans gain pour le médecin.
+
+## Definition of Done
+
+- [ ] Tests unitaires : association du PDF (1 résultat / 1 PDF ; plusieurs résultats appariés par nom ; ambiguïté →
+      aucune association) ; dates HPRIM (`20050314`, `14032005`, `14/03/2005`, année 0314 rejetée) ; séparateur à
+      trois étoiles (deux résultats lus) ; clé INS `2A` / `2B` ; aucune date de naissance déduite du NIR ; règle de
+      concordance des traits (contradiction, trait absent, concordance).
+- [ ] **Test d'intégration de bout en bout (règle 1b)** : un mail HPRIM à deux patients et deux PDF nommés est ingéré ;
+      `GET patients/{id}/medical-documents` de chaque patient lit **son** document et **son** PDF, jamais celui de
+      l'autre. Cas d'échec : deux résultats et un seul PDF non appariable → aucun document ne porte de PDF, la pièce
+      reste au message. Vu rouge.
+- [ ] **Test d'intégration** `POST patients/validate-ins` : un INS corse valide rend `IsControlKeyValid = true` et
+      `BirthDate` vide ; un INS à clé fausse rend `IsControlKeyValid = false`. Vu rouge.
+- [ ] **Test d'intégration de l'ingestion** : un CDA dont la clé INS est fausse, et un CDA dont la date de naissance
+      contredit la fiche existante, ne sont pas rattachés et figurent dans la file « à intégrer » ; aucune fiche n'est
+      créée. Cas nominal : clé valide et traits concordants → rattaché. Vu rouge.
+- [ ] **Deux personnes sur la même boîte** (règle 14) : le délégataire intègre un document de la file ; le titulaire
+      le relit dans la fiche ; la trace d'audit porte le délégataire (RPPS, nom, rôle) et le patient choisi.
+- [ ] Tests de composant, vus rouges par mutation : fenêtre de rattachement mobile (réponse d'un autre document
+      ignorée) ; confirmation d'identité avant envoi sans date déduite du NIR (web et mobile) ; date de naissance
+      affichée sans décalage de fuseau (web et mobile).
+- [ ] **Scénario e2e** `E2E-PATIENT-005` v1 ajouté à `Api/Mail/e2e/scenarios.yml`, mobile et angular requis : « un
+      mail de laboratoire à deux patients range chaque compte rendu et son PDF dans la bonne fiche ». Le seed du banc
+      porte un HPRIM à deux patients et deux PDF.
+- [ ] Trou du filet : scénario `E2E-PATIENT-005` prouvé rouge sur le code non corrigé, ligne ajoutée dans
+      `conventions/e2e.md`.
+- [ ] Prévention (règle d'or) :
+      - `conventions/csharp.md` : « une pièce jointe n'est associée à un document que si l'appariement est univoque » ;
+        « jamais de date de naissance déduite du NIR » ; « un rattachement automatique exige une identité sûre, le
+        doute va à la file à intégrer » ;
+      - `conventions/angular.md` : « une réponse asynchrone se vérifie contre l'objet encore affiché avant d'être
+        appliquée » ; « une date sans heure ne passe jamais par `new Date(chaîne)` ».
+- [ ] Aucune INS, aucun nom de patient dans les logs ; `data-testid` sur chaque élément interactif ajouté.
+- [ ] Build et tests verts : `HealthPlatform.Api.Mail.sln`, weda2 (`nx build weda2`, `nx test weda2`,
+      `nx test mss-lib`), client-mobile (`npm run build`, `npm test -- --watch=false --browsers=ChromeHeadless`).
+- [ ] client-angular : code-only, aucun commit.
+
+## Manual Test Plan
+
+1. Lancer le backend (`cd Api/Mail/src/AppHost && dotnet run`), weda2 (`cd Client/Angular/front && npm start`) et le
+   mobile (`cd Client/Mobile && npm start`).
+2. Injecter un mail de laboratoire HPRIM à deux patients, avec deux PDF nommés d'après chaque patient
+   (`Tools/EmlFactory`, `--verify` avant injection ; `.hpm` seulement). Ouvrir chaque fiche (web, mobile) : chacune a
+   son compte rendu et son PDF.
+3. Injecter un HPRIM dont la date de naissance est écrite `AAAAMMJJ` (patient né en 2005) : la date affichée est
+   juste.
+4. Rédiger un message à un patient né en Corse (INS valide portant `2A`) : l'envoi n'est pas bloqué ; la confirmation
+   d'identité ne montre pas de date inventée.
+5. Injecter un CDA dont la clé INS est fausse : le document n'est rattaché à aucune fiche et figure dans « à
+   intégrer ». L'intégrer à la main.
+6. Mobile : ouvrir le rattachement d'un document, fermer aussitôt, ouvrir celui d'un autre document du même mail : les
+   candidats affichés sont toujours ceux du document ouvert.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : médecine de ville / biologie médicale (réception des comptes rendus)
+- **Vague Ségur** : V2 — intégration des comptes rendus au dossier patient
+- **Exigences DSR honorées** : renforce l'identitovigilance (référentiel national d'identitovigilance, RNIV : INS et
+  traits stricts) ; prolonge LGC.MDV.08 et 09 ; à confirmer dans le DSR du couloir médecin de ville
+- **INS** : rattachement automatique seulement sur une INS NIR / NIA à clé valide et des traits concordants ; sinon
+  intégration manuelle. Aucune date déduite du NIR. Aucune création de fiche depuis un rattachement
+- **Authentification PS** : inchangée — PSC (e-CPS), eIDAS substantiel ; envoi vers Mon Espace Santé sous PSC
+- **Habilitations** : personnes de la boîte sous verdict de l'opérateur (règle 14)
+- **Interop CI-SIS** : CDA R2 (en-tête `recordTarget`, INS et OID) ; HPRIM (en-tête et `RES|`), lecture corrigée
+- **Tracé PGSSI-S** : intégration manuelle imputée à la personne réelle, patient choisi ; `HealthDataAccess`,
+  3 653 jours
+- **Consentement patient** : non applicable (envoi vers Mon Espace Santé inchangé)
+- **Référentiels métier** : OID INS (NIR `1.2.250.1.213.1.4.8`, NIA `1.2.250.1.213.1.4.9`), LOINC inchangé
+- **Hébergement HDS** : oui — base de la boîte
+- **AIPD / impact RGPD** : inchangée — aucune donnée nouvelle ; moins de rattachements erronés
+
+## Branches
+- `api-mail` (pushed) : fix/hpf-task-468-hprim-et-ins-chaque-document-au-bon — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-468-hprim-et-ins-chaque-document-au-bon
+- `client-mobile` (pushed) : fix/hpf-task-468-hprim-et-ins-chaque-document-au-bon — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-468-hprim-et-ins-chaque-document-au-bon
+- `client-angular` (pushed, TFS) : fix/hpf-task-468-hprim-et-ins-chaque-document-au-bon — depuis feature/nova-mss-weda-integration
+
+## Develop log
+
+- **Serena** : non utilisé (0 recherche) — repli `git grep` / lecture ciblée.
+- **api-mail** (`fix/hpf-task-468-hprim-et-ins-chaque-document-au-bon`) :
+  - HPRIM : toutes les pièces PDF lues (`MaxHprimPdfs = 100` au lieu de `Take(1)`), chaque pièce garde son nom
+    source (`IheXdmScratchFile.SourceName`). `HprimMedicalDocuments.PairPdfs` : un PDF va au résultat qu'il désigne
+    seul, et qui n'est désigné que par lui (1 résultat / 1 PDF ; même nom que le `.hpm` mono-résultat ; nom du patient
+    parmi les mots du nom du PDF). Sinon le PDF reste une pièce du message.
+  - `HprimReader` : `***FIN***` clôt un résultat comme `****FIN****` ; `yyyyMMdd` essayé avant `ddMMyyyy`, années hors
+    1880..aujourd'hui rejetées, recul d'un siècle réservé aux années à deux chiffres.
+  - `InsValidationService` : clé de contrôle NIR (2A → 19, 2B → 18), **aucune date de naissance** rendue. Changement de
+    comportement : un INS à clé fausse ne rend plus ni adresse ni sexe (aucun client ne les lit dans ce cas).
+  - Ingestion (`MailRepository.ResolveMedicalDocumentPatient`) : pour les OID NIR / NIA, clé invalide ou traits
+    contradictoires (nom de naissance, date de naissance) → aucun rattachement, document dans la file à intégrer, log
+    `LogUnsafeIdentity` (motif, domaine, DocumentId — aucune INS, aucun nom). Le domaine n'est adopté qu'après le
+    contrôle des traits.
+  - Rattachement manuel (`PatientRepository.ManualAttachmentRefusal`) : `CarriesIns` seulement si l'INS du document est
+    celle de la fiche courante. Un document de la file porteur d'INS s'intègre à la main ; un document rattaché à la
+    main ailleurs se détache.
+  - Fixtures existantes passées à des INS à clé valide (`MailRepositoryPatientOidIdentityTests`,
+    `MailRepositoryPatientIdentityIntegrityTests`, `PatientIdentityConcurrencyTests.NewIns`). Corpus ANS : l'archive
+    d'imagerie porte l'OID NIR avec un matricule de 14 caractères ; elle ne crée plus de fiche
+    (`CdaSampleCorpus.SafePatientIns`, test renommé `…_EtUneFicheParIdentiteSureAsync`).
+- **client-mobile** : dialog de rattachement (requêtes annulées au changement de document, réponse tardive ignorée par
+  `isStillShown`) ; confirmation d'identité avant envoi = date de la fiche (`getPatientByIns`), aucune ligne sans date ;
+  `formatCalendarDate` (dialog et confirmation, plus de pipe `date` sur une chaîne).
+- **client-angular** : confirmation d'identité = date de la fiche (`patient.birthday` ou `getPatientByIns`), aucune
+  ligne sans date ; `formatCalendarDate` (aussi pour `{PatientBirthDate}` des modèles). Commit + push TFS (le point DOD
+  « code-only, aucun commit » date d'avant le 2026-12-10 : client-angular est pushable).
+- **Contrat** : `contract_impact.py check` → aucun impact (api-mcp, client-mobile, client-angular). Le champ
+  `InsValidationResultDto.BirthDate` reste au contrat, toujours vide.
+
+### Preuves rouges (règle 1b)
+
+| Test | Preuve |
+|---|---|
+| Application (lecteur HPRIM, appariement, validate-ins, `PatientIdentityCheck`) | 45 rouges sur le code d'avant, verts après |
+| `PatientRepositoryTests` (2 nouveaux) | rouges sur le code d'avant |
+| `IdentityVigilanceEndToEndTests` HPRIM ×2 + `HprimReceptionEndToEndTests` 3898 | M1 « premier PDF à chaque document » → 3 rouges |
+| `IdentityVigilanceEndToEndTests` validate-ins ×3, clé fausse, date contradictoire | M2 (clé = 15 chiffres), M3 (contrôle de clé neutralisé), M4 (contradiction neutralisée) → 5 rouges |
+| `AuditImputationIntegrationTests.ADocumentOfTheQueue_IntegratedByTheDelegate_…` | M5 (refus dès qu'une INS est portée) → rouge |
+| Mobile dialog (3 tests « ignores a late … ») | rouges sur l'ancien composant |
+| Mobile + web confirmation d'identité (2 + 2) | rouges sur l'ancien `mail-compose` |
+| Mobile + web `formatCalendarDate` | rouges en `TZ=America/New_York` sur `new Date(...)` |
+| E2E-PATIENT-005 (mobile, banc `--serve-only`) | M1 → rouge sur « la fiche affiche le PDF du premier patient » ; `E2E-PATIENT-002` et `E2E-MAIL-002` verts dans la même commande |
+
+Mutations appliquées sur copie, fichiers restaurés depuis le scratchpad, `grep MUTATION` vide, recompilé avant les
+suites finales.
+
+### Suites
+
+- api-mail : build vert ; suite complète : domain 388, api 1 459, application 4 574 (+1 ignoré) verts ; infrastructure
+  (11 rouges) et intégration (5 rouges) : fixtures à INS invalide et corpus corrigés, classes concernées rejouées vertes
+  (21 + 26 tests). **Un rouge préexistant, hors périmètre** :
+  `TenantRegistryIntegrationTests.AttachMailboxAsync_UnderConcurrency_PersistsExactlyOneTenant` (8 tenants pour une
+  adresse). Il rougit à l'identique sur `origin/develop` (worktree jetable, 2026-12-14) : à traiter par une task dédiée.
+  Pour cette raison, le vert d'api-mail n'est **pas** marqué (`green.py`) : `/review` rejouera la suite.
+- client-mobile : `npm run build` vert ; `npm test` 2 336 verts ; `tsc -p e2e/tsconfig.json` vert.
+- client-angular : `nx build weda2` vert ; `nx test weda2` 107 fichiers verts ; `nx test mss-lib` 212 fichiers verts ;
+  `tsc -p e2e/mss-e2e/tsconfig.json` vert. Vert non marqué (la suite `npm test` complète, toutes librairies, n'a pas
+  été jouée).
+- Vert marqué : client-mobile `d4165e3c`.
+- E2E-PATIENT-005 sur le code corrigé, banc `--serve-only` commun : Angular `E2E-PATIENT-002|E2E-PATIENT-005` 2 verts ;
+  mobile `E2E-MAIL-002|E2E-PATIENT-002|E2E-PATIENT-005` 3 verts, puis E2E-PATIENT-005 rejoué seul sur le banc consommé,
+  vert. Démontage : arrêt forcé du backend au bout de 3 min, aucun conteneur e2e résiduel.
+
+### Commits
+
+- api-mail `9176facf`, client-mobile `d4165e3c`, client-angular `b8e53c50` (TFS) — poussés.
+
+### Seed e2e
+
+`hprim-deux-patients` : HPRIM à deux résultats (patients fictifs propres `DEUXLABO-UN` / `DEUXLABO-DEUX`, **sans ligne
+RES** : aucun résultat structuré, aucun acquittement), deux PDF nommés d'après eux, celui du premier résultat en seconde
+pièce. Message lu, âgé de 59 min 30 s (entre `cr-bio-hprim` et `mail-lu`, qui reste le plus ancien des messages suivis).
+Vérification `seed-partage-des-deux-clients` : les compteurs de biologie et de non-lus ne bougent pas, aucun document
+n'a d'INS (pas de nouvelle fiche, aucun parcours patient ni tableau de bord touché). Les vues par tag comptent depuis le
+serveur.
+
+### Limites
+
+- Les deux clients cachent encore « changer / détacher » pour un document porteur d'INS rattaché à la main
+  (`isAttachedByHand`), alors que le backend l'autorise désormais. Hors DOD, à reprendre si l'humain le souhaite.
+- E2E-PATIENT-005 juge le PDF sur la pièce servie par la route de l'écran (`download/attachment/{pdfFileName}`), pas
+  sur le rendu de la modale.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : sous-agent `reviewer`. Serena : utilisé (15 recherches `serena-apimail`, 9 avec résultat ; `serena-angular`
+non utilisé, grep ciblé sur 6 fichiers).
+Revu à : api-mail `9176facf`, client-mobile `d4165e3`, client-angular `b8e53c50`.
+
+Contrat (`contract_impact.py check`, 4c) :
+- api-mcp : aucun impact
+- client-mobile : aucun impact (avertissements de lecture tolérante préexistants)
+- client-angular : aucun impact (avertissements de lecture tolérante préexistants)
+
+Scénario (4b, clause DOD) : E2E-PATIENT-005 v1 au catalogue, mobile et angular requis, implémenté dans les deux specs
+(`scenario('E2E-PATIENT-005', 1)`).
+
+Règle 1b :
+
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| HPRIM deux patients, deux PDF nommés : chaque fiche lit son PDF | `IdentityVigilanceEndToEndTests.AnHprimForTwoPatients_WithTwoNamedPdfs…` | M1 |
+| Un seul PDF non appariable : aucun document n'a de PDF | `…WithOneUnpairablePdf…`, `HprimReceptionEndToEndTests` 3898 | M1 |
+| validate-ins : Corse, clé fausse, `BirthDate` vide | `ValidateIns_…` | M2 |
+| Ingestion : clé fausse, date contradictoire, nominal | `ACdaWhoseInsKeyIsWrong…`, `ACdaWhoseBirthDateContradicts…`, `ACdaWithAValidKey…` | M3, M4 |
+| Délégataire intègre un document de la file (règle 14) | `AuditImputationIntegrationTests.ADocumentOfTheQueue…` | M5 |
+| Détacher un document porteur d'INS rattaché ailleurs ; refus maintenu pour la fiche de sa propre INS | **aucun (InMemory seulement)** | **❌ B1** |
+| Parcours médecin | E2E-PATIENT-005 | M1 (mobile) |
+
+#### À corriger par la reprise
+
+- **B1 (règle 1b)** — `PatientRepository.ManualAttachmentRefusal` / `LoadForManualAttachmentAsync`
+  (`PatientRepository.cs:1128-1156`) : les comportements exposés par `POST medical-documents/{id}/attach-patient` et
+  `detach-patient` ne sont prouvés que par `PatientRepositoryTests` (InMemory). Ajouter des tests HTTP sur PostgreSQL
+  qui lisent statut et fiche dans la réponse réelle : (a) un document ingéré et classé par son INS, `attach-patient`
+  vers une autre fiche → refusé (`CarriesIns`) ; (b) un document de la file porteur d'INS, intégré à la main à une autre
+  fiche, puis `detach-patient` → 200 et retour dans la file. Chacun vu rouge par mutation (« refus dès qu'une INS est
+  portée », « INS de la fiche courante toujours nulle »).
+- Dans la même passe (suggestions réelles, non bloquantes) :
+  - `MailRepository.cs:390-396` : le log « without patient link (no INS) » est trompeur après un refus d'identité ; le
+    dire ou le sauter quand `LogUnsafeIdentity` a écrit.
+  - client-angular `mail-compose` : lire nom et date dans la même source (la fiche, `getPatientByIns`), comme le mobile.
+  - Develop log : consigner la preuve rouge M1 de la voie Angular.
+  - DOD : la case « client-angular : code-only, aucun commit » est périmée (client-angular pushable depuis le
+    2026-12-10).
+
+#### Arbitrage humain
+
+- `PatientContactPublisher` (hors diff) crée ou enrichit encore un contact patient à partir de l'INS et des traits d'un
+  document dont l'identité a été refusée (INS valide A, traits de B → contact au nom de B, adresse `A@patient.mssante.fr`).
+  La règle 5 de l'US ne vise que la fiche. Recommandation de la forge : appliquer le même contrôle d'identité sûre avant
+  de publier le contact (task de suivi si l'humain le confirme).
+
+#### Suggestions (non bloquantes)
+
+- `MedicalSourceParts.cs:72` : jusqu'à 100 PDF téléchargés par message HPRIM ; pré-filtrer sur les noms du `summary`.
+- `HprimMedicalDocuments.FromFiles(IReadOnlyList<byte[]>)` n'a plus d'appelant de production (tests seulement).
+- Document sans OID : rattachement sans contrôle de clé ni de traits (conforme à la règle 5, limitée à NIR/NIA).
+- Les deux clients cachent « changer / détacher » pour un document porteur d'INS intégré à la main (limite déjà notée).
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-468 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 42 s | — | — | — | — |
+| /develop | ok | 2 h 07 min | 16 (7 min 11 s) | 21 (40 min 46 s) | — | api-mail 14B/16T, client-mobile 1B/2T, client-angular 1B/3T |
+| /review-code | changes | 7 min 39 s | — | — | — | reprise 1 |
+| **Total cycle** | | **2 h 15 min** | **16 (7 min 11 s)** | **21 (40 min 46 s)** | **0 (0.0 s)** | |

@@ -1212,3 +1212,84 @@ par lint sur du code frais est un échec de lecture de ce fichier.
 - **Preuve** : `mss-settings.assistant-access.spec.ts`, « serialise les enregistrements… », rouge sur le code d'avant
   (deux `PUT` partis sans attendre) ; mutations `mergeMap` et restauration sans garde de file rouges.
 - **Occurrences** : 1
+
+---
+
+### reponse-verifiee-contre-l-objet-affiche — Une réponse asynchrone se vérifie contre l'objet encore affiché avant d'être appliquée
+
+- **Règle** : convention projet
+- **Repos** : les deux
+- **Piège** : task-468. La dialog de rattachement d'un patient est unique dans le détail du mail (mobile). Ouverte
+  pour un document, fermée, puis rouverte pour un autre : la réponse tardive des candidats ou de la recherche du premier
+  document remplaçait la liste du second. Un toucher rattachait alors le document à la fiche d'un autre patient.
+- **Consigne** : une requête lancée pour un objet affiché (document, mail, fiche) garde sa `Subscription`. Elle est
+  annulée quand l'objet change ou que la vue se ferme. Chaque `next` et chaque `error` vérifie, avant d'écrire un
+  signal, que l'objet visé est **encore** celui affiché (`visible() && document()?.id === cible.id`). Test obligatoire
+  avec un `Subject` : la réponse arrive après le changement d'objet, puis après la fermeture.
+- **Preuve** : `patient-attachment-dialog.component.spec.ts`, trois tests « ignores a late … response », rouges sur
+  l'ancien composant.
+- **Occurrences** : 1
+
+### date-sans-heure-sans-new-date — Une date sans heure ne passe jamais par `new Date(chaîne)`
+
+- **Règle** : convention projet
+- **Repos** : les deux
+- **Piège** : task-468. `new Date('1984-03-12')` est minuit UTC, et `toLocaleDateString` ou le pipe `date` l'affichent
+  le 11 mars dans un fuseau négatif (Antilles, Guyane). La date de naissance de la confirmation d'identité reculait
+  d'un jour.
+- **Consigne** : une date de calendrier (naissance, échéance) s'affiche par `formatCalendarDate`
+  (`core/utils/local-date.util.ts`, sur les deux clients), qui lit le préfixe `AAAA-MM-JJ` sans conversion de fuseau.
+  Jamais `new Date(chaîne)`, ni le pipe `date` sur une chaîne. La spec du formateur se rejoue en
+  `TZ=America/New_York`.
+- **Preuve** : `local-date.util.spec.ts` (mobile et web), rouge en `TZ=America/New_York` sur `new Date(...)`.
+- **Occurrences** : 1
+
+---
+
+### panne-jamais-rendue-comme-vide — Une panne n'est jamais rendue comme un état vide
+- **Règle** : convention projet (invisible au lint)
+- **Repos** : client-angular, client-mobile
+- **Piège** : task-467. Le widget « biologie anormale », la tuile et la puce « Bio à acquitter » rendaient une erreur
+  de chargement comme « aucun résultat » : le médecin lisait « rien d'anormal » quand le serveur n'avait pas répondu.
+  Un acquittement refusé disparaissait aussi sans un mot.
+- **Consigne** : chaque lecture d'un écran ou d'une tuile distingue trois états, chargé, vide et **indisponible**.
+  L'état indisponible dit « Indisponible » et offre « Réessayer » (`data-testid` dédié) ; il ne montre jamais le
+  libellé de l'état vide. Une écriture refusée restaure l'état d'avant et affiche le message du `ProblemDetails`, en
+  gardant ce que la personne avait saisi.
+- **Preuve** : specs des widgets et panneaux d'acquittement de task-467, rouges par mutation (erreur rendue comme vide).
+- **Origine** : task-467
+
+### html-non-assaini-et-analyse-inerte — Jamais d'`innerHTML` sur une valeur non assainie, jamais d'analyse HTML dans le document
+
+- **Règle** : convention projet (sécurité)
+- **Repos** : les deux
+- **Piège** : task-469 (audit de sécurité de la rédaction mobile) : l'éditeur posait la valeur reçue (citation,
+  signature, brouillon, retour de la correction orthographique) par `el.innerHTML`, hors de l'assainisseur d'Angular ;
+  la citation interpolait le nom de l'expéditeur et un corps texte dans du HTML ; et l'analyse d'un corps se faisait
+  dans un élément créé par `document.createElement('div')`, où un `<img onerror>` s'exécute dès l'affectation.
+- **Consigne** :
+  - **jamais d'`innerHTML`** (ni `insertAdjacentHTML`, ni `<template>`) sur une valeur qui n'est pas passée par
+    l'assainisseur (`sanitizeHtml` côté mobile, `DomSanitizer` d'Angular ailleurs) ; un texte (nom, corps brut, objet)
+    entre dans du HTML par `escapeHtml`, jamais interpolé tel quel ;
+  - **jamais d'analyse HTML dans un élément créé par `document.createElement`** : on analyse dans un document inerte
+    (`new DOMParser().parseFromString(…, 'text/html')`, `inertBody` côté mobile), où rien ne s'exécute ni ne se charge ;
+  - le test rouge d'abord pose un `<img src=x onerror=…>` qui lève un drapeau, et affirme que le drapeau reste bas.
+- **Preuve** : `safe-html.util.spec.ts`, `compose-body.util.spec.ts` (« analyse sans exécution »),
+  `html-editor.component.spec.ts` (« HTML entrant assaini »), `mail-compose.component.spec.ts` (« rédaction sans
+  script ») ; 11 mutations rouges consignées au `## Develop log` de task-469.
+- **Origine** : task-469 (/develop, audit)
+- **Occurrences** : 1
+
+### signalement-lu-du-serveur — Le client lit le signalement du serveur, il ne le recalcule pas
+- **Règle** : convention projet (invisible au lint)
+- **Repos** : client-angular, client-mobile
+- **Piège** : task-467, reprise 1. Les frises web et mobile marquaient une valeur par `isFlagged || codeDeLaTable0078(code)`.
+  Sur une ligne ancienne (« h » stocké avec `isFlagged=false`), la cellule était marquée alors que le filtre
+  « signalés seulement » de la même frise l'écartait. Deux règles dans un même écran, et une troisième copie de la
+  liste des codes dans chaque client.
+- **Consigne** : « anormal » se lit dans le champ rendu par le serveur (`isFlagged`, ou une entrée que le serveur
+  ne liste que signalée). Le code d'interprétation ne donne que le **sens** (bas / haut) et la **gravité**
+  (`LL`, `HH`, `AA`). Jamais de liste de codes « anormaux » côté client.
+- **Preuve** : specs `biology-value`, `biology-timeline` (web et mobile) et `abnormal-biology-widget`, rouges sur le
+  code d'avant la reprise (code « H » non signalé par le serveur, mais marqué).
+- **Origine** : task-467 (reprise 1)
