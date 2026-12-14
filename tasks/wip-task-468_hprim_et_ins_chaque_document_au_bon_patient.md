@@ -1,6 +1,7 @@
 # todo-task-468.md — HPRIM et INS : chaque document au bon patient
 
 **Repos**: api-mail, client-angular, client-mobile
+**Couloir**: forge-2
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13. Deuxième du lot :
