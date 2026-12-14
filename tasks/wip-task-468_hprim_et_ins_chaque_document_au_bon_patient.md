@@ -149,3 +149,17 @@ Règles :
 - **Référentiels métier** : OID INS (NIR `1.2.250.1.213.1.4.8`, NIA `1.2.250.1.213.1.4.9`), LOINC inchangé
 - **Hébergement HDS** : oui — base de la boîte
 - **AIPD / impact RGPD** : inchangée — aucune donnée nouvelle ; moins de rattachements erronés
+
+## Branches
+- `api-mail` (pushed) : fix/hpf-task-468-hprim-et-ins-chaque-document-au-bon — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-468-hprim-et-ins-chaque-document-au-bon
+- `client-mobile` (pushed) : fix/hpf-task-468-hprim-et-ins-chaque-document-au-bon — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-468-hprim-et-ins-chaque-document-au-bon
+- `client-angular` (pushed, TFS) : fix/hpf-task-468-hprim-et-ins-chaque-document-au-bon — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-468 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 42 s | — | — | — | — |
+| **Total cycle** | | **42 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
