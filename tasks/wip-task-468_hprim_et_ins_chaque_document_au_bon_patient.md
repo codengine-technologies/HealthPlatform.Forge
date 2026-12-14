@@ -262,6 +262,44 @@ serveur.
 - DOD : la case « client-angular : code-only » est annotée périmée.
 - Commits : api-mail `37edd38b`, client-angular `4dfc2997` (poussés).
 
+## Sonar log
+
+SonarQube 26.12 du couloir forge-2 (`sonar.token`). Deux analyses complètes, cinq rapports OpenCover, suites vertes à
+chaque fois (domain 388, application 4 574 puis 4 577 + 1 ignoré, infrastructure 752, api 1 459, integration 1 508
++ 18 ignorés).
+
+- Phase 1 (new code), analyse 1 sur `37edd38b` : Quality Gate OK, 0 issue, 0 hotspot, mais new_coverage 92,4 % (< 95 %).
+  Trous du diff de la task : 4 conditions, aucune ligne. Les autres trous (FolderAction*, MailHandlingRepository,
+  ImapService.FolderActions) viennent d'une autre task fusionnée dans la fenêtre, hors périmètre.
+  - `HprimReader.TextLines` : borne « avant-dernière ligne » d'un premier résultat sans fin de résultat →
+    `Read_FirstResultWithoutEndOfResult_ReadsTheTextUpToTheEndOfFile` (rouge sous mutation « borne retirée »).
+  - `HprimReader.ParseAnyYear` : texte nul → `ParseDate_Null_IsNull`.
+  - `HprimMedicalDocuments.Designates` : nom sans mot → `FromFiles_AResultWithoutANameWord_DesignatesNoPdf` (rouge sous
+    mutation « garde `Count > 0` retirée » : le PDF serait donné au document sans nom).
+  - `MedicalSourceParts.HprimSourceParts` : `ContentType?.` inaccessible (MimeKit ne rend jamais de ContentType nul) → `.`.
+  - Commit `24afa3c4`, poussé.
+- Phase 1, analyse 2 sur `24afa3c4` : Quality Gate OK, new_coverage 100 %, 0 issue, 0 hotspot. La période de nouveau
+  code du serveur est « depuis l'analyse précédente » : elle ne porte plus que ce dernier commit.
+- Phase 2 (legacy) : **0 itération, non jouée**. Les 24 issues restantes sont hors du module de la task : concurrence
+  et keepalive de la session IMAP (S8949 / S6966, correctifs comportementaux), scripts de banc Python/k6, une règle de
+  contrôleur. Les toucher sortirait du périmètre (règle 6), à 30 min d'analyse par itération.
+- Tests ajoutés : 3. Aucune règle corrigée à la main, donc rien à ajouter dans `conventions/csharp.md`.
+- Marqueur vert api-mail posé (`24afa3c4`, par sonar).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 100 % (fenêtre précédente) → 92,4 % sur la task | 100 % | +7,6 pt sur la task |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,4 % | 97,4 % | 0 |
+| Duplication | 0,3 % | 0,3 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -362,4 +400,5 @@ Règle 1b, lignes ajoutées :
 | /start | ok | 42 s | — | — | — | — |
 | /develop | ok | 8 min 16 s | 21 (9 min 03 s) | 26 (45 min 22 s) | — | api-mail 18B/20T, client-mobile 1B/2T, client-angular 2B/4T, reprise 1 |
 | /review-code | ok | 4 min 05 s | — | — | — | passage 2 APPROVED |
-| **Total cycle** | | **13 min 04 s** | **21 (9 min 03 s)** | **26 (45 min 22 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 1 h 04 min | 2 (2 min 28 s) | 11 (56 min 13 s) | 4 (2 min 24 s) | 2 itération(s), api-mail 2B/11T, phase 1 : +3 tests ; phase 2 non jouée |
+| **Total cycle** | | **1 h 17 min** | **23 (11 min 31 s)** | **37 (1 h 41 min)** | **4 (2 min 24 s)** | |
