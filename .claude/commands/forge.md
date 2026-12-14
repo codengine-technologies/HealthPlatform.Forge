@@ -34,7 +34,7 @@ parallel execution on one machine unsafe.
 
 **Couloirs parallèles (depuis le 2026-12-10).** Several `/forge` runs may work
 at once, **one per machine** (« couloir » : the human's workstation, VMs
-`forge-1` to `forge-3`), each with its own clones, Docker and e2e ports. They
+`forge-N` paired with Orca — `orca environment list` is the source of truth), each with its own clones, Docker and e2e ports. They
 share only the control plane. A lane takes a task through `/start` step 4b,
 `Tools/lanes/lane.sh claim` :
 - exit **3** (another lane took it) or **4** (contract carrier `dtos-mss` /

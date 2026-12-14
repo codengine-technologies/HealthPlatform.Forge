@@ -1,8 +1,8 @@
 # /pilote — Répartir des tasks choisies sur les VM de la forge, depuis une seule session (Orca)
 
 Usage :
-- `/pilote 488 520 521` — chaque task listée est démarrée par un `/start` sur une VM libre (`forge-1` à `forge-3`),
-  une task par VM. Les tasks en surnombre attendent en file et partent dès qu'une VM se libère.
+- `/pilote 488 520 521` — chaque task listée est démarrée par un `/start` sur une VM libre (toutes les VM `forge-N`
+  appairées à Orca, étape 3), une task par VM. Les tasks en surnombre attendent en file et partent dès qu'une VM se libère.
 - `/pilote 488 520 --on forge-1 forge-3` — seulement sur ces VM.
 - `/pilote --test [forge-N …]` — test à blanc : `/status` en lecture seule sur chaque VM (aucune écriture).
 - `/pilote --etat` — l'état des VM, des workers et des tasks en vol, sans rien lancer.
@@ -53,18 +53,34 @@ le rapport d'ensemble. Il n'écrit aucun code et ne merge jamais.
 
    La seconde attend en file que la première ait rendu.
 
-3. **Machines** (`orca host list --json`) : pour chaque VM `forge-N` visée, `orca worktree list --environment forge-N
-   --json` doit répondre et contenir l'espace `develop-forge-N` (`/home/forge/HealthPlatform`). Une VM est **écartée**,
-   avec sa raison, si :
+3. **Machines** : la liste des VM **se lit dans Orca, jamais dans ce playbook** :
+
+   ```bash
+   orca environment list --json | grep -oE '"name": *"forge-[0-9]+"' | grep -oE 'forge-[0-9]+' | sort -t- -k2 -n
+   ```
+
+   Sans `--on`, toutes ces VM sont visées. Avec `--on`, seulement celles citées, et une VM citée absente de la liste est
+   signalée. **Le rapport de l'étape 4 nomme toutes les VM trouvées** : une VM qui ne reçoit rien y figure avec sa
+   raison, jamais en silence.
+
+   > ⚠️ **Corrigé le 2026-12-14.** Ce playbook écrivait la liste en dur (« de `forge-1` à `forge-3` »). forge-4,
+   > appairée et provisionnée depuis le 2026-12-13, n'aurait jamais rien reçu. Constaté par l'humain lors d'un contrôle
+   > des VM. Une machine ajoutée à Orca est désormais prise d'office.
+
+   Pour chaque VM visée, `orca worktree list --environment forge-N --json` doit répondre et contenir l'espace
+   `develop-forge-N` (`/home/forge/HealthPlatform`). Une VM est **écartée**, avec sa raison, si :
    - elle ne répond pas (`remote_runtime_unavailable`, `runtime_timeout`…) ;
-   - un worker de pilotage y tourne encore (`orca orchestration worker-list --environment local --json`) ;
+   - un worker de pilotage y tourne encore : `orca orchestration worker-list --environment local --json` liste aussi les
+     workers finis, et seul un `state` non terminal compte (`succeeded` et `failed` libèrent la VM) ;
    - une task `wip-*` / `review-*` porte `**Couloir**: forge-N` (un cycle y est déjà en vol, lancé à la main).
 
-4. **Plan de répartition** : la file = les tasks retenues, dans l'ordre donné. Chaque VM libre, de `forge-1` à
-   `forge-3`, reçoit la première task de la file qui peut partir (étape 2). L'afficher avant de lancer :
+4. **Plan de répartition** : la file = les tasks retenues, dans l'ordre donné. Chaque VM libre, dans l'ordre numérique
+   de l'étape 3, reçoit la première task de la file qui peut partir (étape 2). L'afficher avant de lancer :
 
    ```
-   forge-1 ← task-488   forge-2 ← task-520   en file : task-521 (plan de contrôle, après task-520)
+   VM trouvées dans Orca : forge-1, forge-2, forge-3, forge-4
+   forge-1 ← task-488   forge-2 ← task-520   forge-3 : libre (file vide)   forge-4 : écartée (ne répond pas)
+   en file : task-521 (plan de contrôle, après task-520)
    écartées : task-458 (déjà en wip, couloir forge-1)
    ```
 

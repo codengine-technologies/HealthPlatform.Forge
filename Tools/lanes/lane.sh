@@ -2,7 +2,7 @@
 # Tools/lanes/lane.sh — couloirs de forge parallèles (VM de dev, depuis le 2026-12-10).
 #
 # Plusieurs forges travaillent en même temps, chacune sur sa machine (un « couloir ») : le poste
-# de l'humain et les VM forge-1 à forge-3. Elles partagent un seul dépôt, le plan de contrôle
+# de l'humain et les VM forge-N appairées à Orca (`orca environment list`). Elles partagent un seul dépôt, le plan de contrôle
 # (tasks/, questions/, metrics/), poussé sur develop. Cet outil est le seul passage obligé pour :
 #
 #   lane.sh id                       nom du couloir : $FORGE_LANE, sinon le nom de la machine
