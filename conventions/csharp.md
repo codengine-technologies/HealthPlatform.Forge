@@ -3490,6 +3490,25 @@ lui, convertit à l'écriture ; le SQL brut ne le fait pas.
 
 ---
 
+### anomalie-biologie-lue-par-biologyinterpretation — L'anomalie d'un résultat se lit par `BiologyInterpretation`, et un compteur de biologie applique le prédicat « document actif »
+
+- **Règle** : convention projet (invisible à Sonar).
+- **Piège** : task-467. Plusieurs listes locales des codes HL7 (table 0078) décidaient chacune si un résultat était
+  anormal : `">"`, `"<"`, `"LU"`, `"HU"` ou un code en minuscules passaient pour normaux, et le widget « biologie
+  anormale » ne voyait jamais le résultat hors échelle d'un laboratoire. Les compteurs de biologie (fiche patient,
+  widget, puce « Bio à acquitter ») comptaient aussi les documents supplantés, retirés ou doublons confirmés.
+- **Consigne** : un code d'interprétation reçu se lit par `BiologyInterpretation.ReadReceived` (normalisé, un code
+  inconnu compté par la métrique `mssante_biology_unknown_interpretation_codes_total`), et toute décision
+  « anormal / critique » passe par `IsFlaggedCode` / `IsCriticalCode`. Jamais de liste locale de codes. Une requête
+  qui compte ou liste des résultats de biologie part de `ActiveMedicalDocuments.Of(db)` (ou `ForPatient`), jamais
+  de la table des documents nue.
+- **Preuve** : `LaboratoryFlagsEndToEndTests` (7 tests d'intégration), rouges sur le code d'avant ;
+  `BiologyInterpretationTests` rouges par mutation (normalisation retirée, métrique coupée).
+- **Origine** : task-467
+- **Occurrences** : 1
+
+---
+
 ## S6932 — lire un en-tête par `[FromHeader]`, pas par `Request.Headers`
 
 **Occurrences : 1** (task-508, `/sonar` — `AssistantController.GetAccessAsync` testait
