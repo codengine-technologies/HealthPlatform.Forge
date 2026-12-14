@@ -1,6 +1,7 @@
 # todo-task-467.md — Biologie : l'anomalie du laboratoire n'est jamais perdue
 
 **Repos**: api-mail, client-angular, client-mobile
+**Couloir**: forge-1
 **Dependencies**: aucune
 **Epic**: E025
 **EpicTitle**: Audit 2026-11 : sécurité et fiabilité
