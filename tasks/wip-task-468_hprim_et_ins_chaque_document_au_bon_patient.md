@@ -2,6 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Couloir**: forge-2
+**Reprises**: 1
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13. Deuxième du lot :
@@ -241,6 +242,65 @@ serveur.
 - E2E-PATIENT-005 juge le PDF sur la pièce servie par la route de l'écran (`download/attachment/{pdfFileName}`), pas
   sur le rendu de la modale.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : sous-agent `reviewer`. Serena : utilisé (15 recherches `serena-apimail`, 9 avec résultat ; `serena-angular`
+non utilisé, grep ciblé sur 6 fichiers).
+Revu à : api-mail `9176facf`, client-mobile `d4165e3`, client-angular `b8e53c50`.
+
+Contrat (`contract_impact.py check`, 4c) :
+- api-mcp : aucun impact
+- client-mobile : aucun impact (avertissements de lecture tolérante préexistants)
+- client-angular : aucun impact (avertissements de lecture tolérante préexistants)
+
+Scénario (4b, clause DOD) : E2E-PATIENT-005 v1 au catalogue, mobile et angular requis, implémenté dans les deux specs
+(`scenario('E2E-PATIENT-005', 1)`).
+
+Règle 1b :
+
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| HPRIM deux patients, deux PDF nommés : chaque fiche lit son PDF | `IdentityVigilanceEndToEndTests.AnHprimForTwoPatients_WithTwoNamedPdfs…` | M1 |
+| Un seul PDF non appariable : aucun document n'a de PDF | `…WithOneUnpairablePdf…`, `HprimReceptionEndToEndTests` 3898 | M1 |
+| validate-ins : Corse, clé fausse, `BirthDate` vide | `ValidateIns_…` | M2 |
+| Ingestion : clé fausse, date contradictoire, nominal | `ACdaWhoseInsKeyIsWrong…`, `ACdaWhoseBirthDateContradicts…`, `ACdaWithAValidKey…` | M3, M4 |
+| Délégataire intègre un document de la file (règle 14) | `AuditImputationIntegrationTests.ADocumentOfTheQueue…` | M5 |
+| Détacher un document porteur d'INS rattaché ailleurs ; refus maintenu pour la fiche de sa propre INS | **aucun (InMemory seulement)** | **❌ B1** |
+| Parcours médecin | E2E-PATIENT-005 | M1 (mobile) |
+
+#### À corriger par la reprise
+
+- **B1 (règle 1b)** — `PatientRepository.ManualAttachmentRefusal` / `LoadForManualAttachmentAsync`
+  (`PatientRepository.cs:1128-1156`) : les comportements exposés par `POST medical-documents/{id}/attach-patient` et
+  `detach-patient` ne sont prouvés que par `PatientRepositoryTests` (InMemory). Ajouter des tests HTTP sur PostgreSQL
+  qui lisent statut et fiche dans la réponse réelle : (a) un document ingéré et classé par son INS, `attach-patient`
+  vers une autre fiche → refusé (`CarriesIns`) ; (b) un document de la file porteur d'INS, intégré à la main à une autre
+  fiche, puis `detach-patient` → 200 et retour dans la file. Chacun vu rouge par mutation (« refus dès qu'une INS est
+  portée », « INS de la fiche courante toujours nulle »).
+- Dans la même passe (suggestions réelles, non bloquantes) :
+  - `MailRepository.cs:390-396` : le log « without patient link (no INS) » est trompeur après un refus d'identité ; le
+    dire ou le sauter quand `LogUnsafeIdentity` a écrit.
+  - client-angular `mail-compose` : lire nom et date dans la même source (la fiche, `getPatientByIns`), comme le mobile.
+  - Develop log : consigner la preuve rouge M1 de la voie Angular.
+  - DOD : la case « client-angular : code-only, aucun commit » est périmée (client-angular pushable depuis le
+    2026-12-10).
+
+#### Arbitrage humain
+
+- `PatientContactPublisher` (hors diff) crée ou enrichit encore un contact patient à partir de l'INS et des traits d'un
+  document dont l'identité a été refusée (INS valide A, traits de B → contact au nom de B, adresse `A@patient.mssante.fr`).
+  La règle 5 de l'US ne vise que la fiche. Recommandation de la forge : appliquer le même contrôle d'identité sûre avant
+  de publier le contact (task de suivi si l'humain le confirme).
+
+#### Suggestions (non bloquantes)
+
+- `MedicalSourceParts.cs:72` : jusqu'à 100 PDF téléchargés par message HPRIM ; pré-filtrer sur les noms du `summary`.
+- `HprimMedicalDocuments.FromFiles(IReadOnlyList<byte[]>)` n'a plus d'appelant de production (tests seulement).
+- Document sans OID : rattachement sans contrôle de clé ni de traits (conforme à la règle 5, limitée à NIR/NIA).
+- Les deux clients cachent « changer / détacher » pour un document porteur d'INS intégré à la main (limite déjà notée).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-468 --sync` — ne pas éditer à la main)*
@@ -249,4 +309,5 @@ serveur.
 |---|---|---|---|---|---|---|
 | /start | ok | 42 s | — | — | — | — |
 | /develop | ok | 2 h 07 min | 16 (7 min 11 s) | 21 (40 min 46 s) | — | api-mail 14B/16T, client-mobile 1B/2T, client-angular 1B/3T |
-| **Total cycle** | | **2 h 07 min** | **16 (7 min 11 s)** | **21 (40 min 46 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 7 min 39 s | — | — | — | reprise 1 |
+| **Total cycle** | | **2 h 15 min** | **16 (7 min 11 s)** | **21 (40 min 46 s)** | **0 (0.0 s)** | |
