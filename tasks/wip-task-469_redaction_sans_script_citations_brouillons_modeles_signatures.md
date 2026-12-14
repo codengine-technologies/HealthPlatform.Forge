@@ -284,6 +284,12 @@ headless : 0 violation. La voie Angular est jouée par `/e2e`.
   Avertissements restants acceptés (best-effort). Le test E2E-COMPOSE-007 ajouté par la task : aucun constat.
 - Build `nx build weda2` + `npm test` (12 projets) verts. Commit `refactor(angular): eslint cleanup`, poussé.
 
+## Lint mobile log
+
+- `npm run lint` (ng lint) : **0 erreur, 0 avertissement** à la baseline (« All files pass linting ») ; ESLint des
+  fichiers touchés, spec e2e comprise, déjà propre au `/develop`. Aucune itération, aucun commit.
+- Build + tests : vert de `/develop` réutilisé (`3a110f5`, code inchangé depuis).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -357,6 +363,7 @@ Serena : utilisé (2 recherches).
 | /review-code | ok | 2 min 34 s | — | — | — | — |
 | /sonar | ok | 1 h 02 min | 3 (3 min 08 s) | 10 (53 min 28 s) | 4 (2 min 46 s) | 1 itération(s), api-mail 3B/10T |
 | /lint-angular | ok | 2 min 31 s | 1 (3.2 s) | 1 (2.9 s) | — | 2 itération(s), client-angular 1B/1T |
+| /lint-mobile | ok | 32 s | — | — | — | — |
 | **Total cycle** | | **2 h 08 min** | **12 (8 min 53 s)** | **18 (2 h 13 min)** | **4 (2 min 46 s)** | |
 
-Autres commandes mesurées : capture ×1 (5 min 43 s), lint ×2 (47 s)
+Autres commandes mesurées : capture ×1 (5 min 43 s), lint ×3 (1 min 12 s)
