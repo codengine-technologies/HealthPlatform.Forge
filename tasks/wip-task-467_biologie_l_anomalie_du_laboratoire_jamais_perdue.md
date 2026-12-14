@@ -421,6 +421,49 @@ Les trois points du passage 1 restent ouverts, sans élément nouveau.
 - `npm run lint` (`ng lint`) sur la branche de la task : **All files pass linting**. 0 erreur, 0 warning, aucune itération, aucun commit.
 - Le vert de /develop tient : e80b1406, code inchangé depuis.
 
+## E2E log
+
+Socle + 3 scénarios créés ou montés de version — E2E-BIO-001 (v4), E2E-BIO-008 (v1), E2E-SEARCH-008 (v2). Périmètre `socle,E2E-BIO-001,E2E-BIO-008,E2E-SEARCH-008`, identique dans `scope.txt` et les deux `*-lane.json`.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail + client-mobile touchés | ✅ verte (jouée, avec angular) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 41 s |
+| angular | api-mail + client-angular touchés | ✅ verte (jouée, avec mobile) | 5 verts dont 2 flaky, 0 rouge, 0 quarantaine | 3 min 39 s |
+
+- Phases : mobile — montage (build 52 s + reset 1 s + apphost 31 s + seed 38 s), suite 61 s, parité 0,5 s, attente Angular 35 s, démontage 2 s ; angular — backend partagé 122 s, suite 96 s, parité 0,7 s
+- Code joué : api-mail `ded483ab`, client-mobile `e80b1406`, client-angular `61c64503` (arbres propres)
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task
+- Quarantaines : aucune
+- Divergences ouvertes : E2E-SEARCH-008 [mobile] → task-451 (préexistante)
+- Flaky : 2 côté Angular, même signature `socket hang up` du proxy weda2 (port 4200) en montage commun, consignés au registre de `conventions/e2e.md`
+- Parcours touchés sans spec e2e modifié : aucun (specs e2e mobile et Angular modifiées)
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+Socle + 3 scénarios créés : E2E-BIO-001, E2E-BIO-008, E2E-SEARCH-008
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+**Flaky (vert au second essai, non bloquant)** (2) :
+
+- [angular] « recherche — restreindre à un patient et à ses biologies anormales » (E2E-SEARCH-008)
+- [angular] « biologie — acquitter un compte rendu » (E2E-BIO-001)
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-BIO-001 | 4 | headless | Acquitter un compte rendu de biologie, à son nom | ⚠️ flaky | ✅ |
+| E2E-BIO-008 | 1 | headless | Un résultat hors échelle signalé par le laboratoire apparaît dans les anormaux et à acquitter | ✅ | ✅ |
+| E2E-SEARCH-008 | 2 | headless | Restreindre la recherche à un patient et à ses biologies anormales | ⚠️ flaky | ⛔ non joué · divergence (task-451) |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Divergences temporaires ouvertes** (1) :
+
+- E2E-SEARCH-008 [mobile] — les critères médicaux arrivent sur le mobile avec la refonte mobile — résorbée par task-451
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-467 --sync` — ne pas éditer à la main)*
@@ -433,6 +476,7 @@ Les trois points du passage 1 restent ouverts, sans élément nouveau.
 | /sonar | ok | 1 h 04 min | 2 (2 min 53 s) | 10 (54 min 37 s) | 4 (2 min 58 s) | 2 itération(s), api-mail 2B/10T |
 | /lint-angular | ok | 4 min 20 s | 1 (43 s) | 1 (1 min 42 s) | — | 2 itération(s), client-angular 1B/1T |
 | /lint-mobile | ok | 26 s | — | — | — | lint propre |
-| **Total cycle** | | **1 h 22 min** | **19 (13 min 37 s)** | **38 (2 h 44 min)** | **4 (2 min 58 s)** | |
+| /e2e | ok | 4 min 26 s | — | — | — | e2e ×2 (3 min 42 s), socle + 3 scénarios, vert, 2 flaky angular |
+| **Total cycle** | | **1 h 26 min** | **19 (13 min 37 s)** | **38 (2 h 44 min)** | **4 (2 min 58 s)** | |
 
 Autres commandes mesurées : lint ×2 (37 s)
