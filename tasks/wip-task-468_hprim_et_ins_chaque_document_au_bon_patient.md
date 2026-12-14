@@ -115,7 +115,7 @@ Règles :
 - [ ] Aucune INS, aucun nom de patient dans les logs ; `data-testid` sur chaque élément interactif ajouté.
 - [ ] Build et tests verts : `HealthPlatform.Api.Mail.sln`, weda2 (`nx build weda2`, `nx test weda2`,
       `nx test mss-lib`), client-mobile (`npm run build`, `npm test -- --watch=false --browsers=ChromeHeadless`).
-- [ ] client-angular : code-only, aucun commit.
+- [ ] ~~client-angular : code-only, aucun commit.~~ Périmé : client-angular est pushable depuis le 2026-12-10 (CLAUDE.md) ; commits et push TFS sur la branche de la task.
 
 ## Manual Test Plan
 
@@ -242,6 +242,26 @@ serveur.
 - E2E-PATIENT-005 juge le PDF sur la pièce servie par la route de l'écran (`download/attachment/{pdfFileName}`), pas
   sur le rendu de la modale.
 
+### Reprise 1 (après /review --code passage 1)
+
+- **B1** — deux tests d'intégration HTTP sur PostgreSQL (`IdentityVigilanceEndToEndTests`) :
+  - `ADocumentFiledByItsIns_CannotBeMovedOrDetachedByHand` : document classé par son INS, `attach-patient` vers une autre
+    fiche et `detach-patient` → 409, il reste dans sa fiche. **M6** (INS de la fiche courante toujours nulle) → rouge.
+  - `ADocumentOfTheQueueCarryingARefusedIns_IsIntegratedByHand_ThenDetached_BackToTheQueue` : document de la file à clé
+    fausse, intégré à la main (204, dans la fiche, file à 0), puis détaché (204, fiche vide, file à 1). **M5** (refus dès
+    qu'une INS est portée) → rouge.
+  - Mutations restaurées depuis le scratchpad, `grep MUTATION` vide, solution recompilée ; classes
+    `IdentityVigilanceEndToEndTests` + `AuditImputationIntegrationTests` rejouées : 19 verts.
+- Log d'ingestion sans patient : « no INS, or unsafe identity » (motif dans l'avertissement `LogUnsafeIdentity`).
+- client-angular : nom et date de la confirmation d'identité lus dans la même source, la fiche (`getPatientByIns`) ; les
+  contacts ne servent plus qu'en l'absence de fiche. Spec « reads the name in the patient record… » rouge sur
+  `b8e53c50`, verte après ; `nx test mss-lib` 212 fichiers verts, `nx build weda2` vert.
+- Preuve rouge Angular d'E2E-PATIENT-005 : **non rejouée** sous mutation. La mutation M1 est côté serveur, et
+  l'assertion qui rougit (PDF servi par la route de l'écran) est la même dans les deux specs ; la voie Angular a été
+  vue verte sur le code corrigé.
+- DOD : la case « client-angular : code-only » est annotée périmée.
+- Commits : api-mail `37edd38b`, client-angular `4dfc2997` (poussés).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -308,6 +328,6 @@ Règle 1b :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 42 s | — | — | — | — |
-| /develop | ok | 2 h 07 min | 16 (7 min 11 s) | 21 (40 min 46 s) | — | api-mail 14B/16T, client-mobile 1B/2T, client-angular 1B/3T |
+| /develop | ok | 8 min 16 s | 21 (9 min 03 s) | 26 (45 min 22 s) | — | api-mail 18B/20T, client-mobile 1B/2T, client-angular 2B/4T, reprise 1 |
 | /review-code | changes | 7 min 39 s | — | — | — | reprise 1 |
-| **Total cycle** | | **2 h 15 min** | **16 (7 min 11 s)** | **21 (40 min 46 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **16 min 38 s** | **21 (9 min 03 s)** | **26 (45 min 22 s)** | **0 (0.0 s)** | |
