@@ -485,6 +485,7 @@ retirer le test.
 | /lint-mobile | ok | 31 s | — | — | — | 0 erreur |
 | /e2e | ok | 3 min 59 s | — | — | — | e2e ×2 (3 min 24 s), socle + E2E-PATIENT-005, deux voies vertes |
 | /review | ok | 4 min 32 s | 1 (3.3 s) | 1 (1 min 39 s) | — | client-angular 1B/1T, 3 PRs ouvertes |
-| **Total cycle** | | **1 h 35 min** | **25 (12 min 44 s)** | **39 (1 h 44 min)** | **4 (2 min 24 s)** | |
+| /tech-writer | ok | 56 s | — | — | — | — |
+| **Total cycle** | | **1 h 36 min** | **25 (12 min 44 s)** | **39 (1 h 44 min)** | **4 (2 min 24 s)** | |
 
 Autres commandes mesurées : lint ×3 (1 min 35 s)

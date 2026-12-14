@@ -1,8 +1,8 @@
 # E025 — Audit 2026-11 : sécurité et fiabilité
 
-> **Statut** : 🟡 En cours — 1 feature validée et livrée (task-473), 1 livrée en attente de validation (task-467), 2 en cours, 7 à venir, 1 abandonnée.
+> **Statut** : 🟡 En cours — 1 feature validée et livrée (task-473), 2 livrées en attente de validation (task-467, task-468), 1 en cours, 7 à venir, 1 abandonnée.
 > **Modèle** : task-driven
-> **Version** : 0.2
+> **Version** : 0.3
 > **Auteur** : PO forge (audit du 2026-11-12/13)
 > **Audience** : PO, médecins, secrétaires médicales, direction, conformité
 > **Dernière mise à jour** : 2026-12-14
@@ -66,7 +66,7 @@ porte.
 | Fonctionnalité | Ce que le praticien peut faire | Tasks | Statut |
 |---|---|---|---|
 | L'anomalie du laboratoire n'est jamais perdue | Voir toujours un résultat que le laboratoire a signalé anormal, sur le web comme sur le mobile ; ne plus voir une valeur que le laboratoire a corrigée ou retirée ; savoir qu'une panne est une panne, jamais « rien à signaler » | task-467 | 🟡 Livrée, en attente de validation |
-| Chaque document au bon patient | Trouver un compte rendu, son PDF et l'identité affichée toujours rattachés au bon patient ; le rattachement automatique n'a lieu que sur une identité sûre, et le doute part en intégration manuelle | task-468 | 🔧 En cours |
+| Chaque document au bon patient | Trouver un compte rendu, son PDF et l'identité affichée toujours rattachés au bon patient ; le rattachement automatique n'a lieu que sur une identité sûre, et le doute part en intégration manuelle | task-468 | 🟡 Livrée, en attente de validation |
 | Une rédaction sans script | Citer un message reçu, reprendre un brouillon, utiliser un modèle ou une signature sans qu'aucun contenu venu d'ailleurs ne puisse agir dans la rédaction | task-469 | 🔧 En cours |
 | Pièces jointes et contenus distants maîtrisés | Ouvrir une pièce jointe ou un message sans qu'il s'exécute dans l'application ni charge une ressource distante sans votre geste | task-470 | ⏳ À venir |
 | Un accès à la messagerie réservé et des journaux sans donnée de santé | Compter sur un accès ouvert seulement à votre session, refermé dès qu'elle tombe, et sur des journaux techniques qui ne contiennent aucune donnée de santé | task-471 | ⏳ À venir |
@@ -96,7 +96,7 @@ flowchart LR
     D -.- D1[Boîte partagée : acte à son auteur<br/>Session et appareil protégés]
 ```
 
-La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deuxième garantit qu'un résultat anormal n'est jamais perdu (task-467).
+La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deuxième garantit qu'un résultat anormal n'est jamais perdu (task-467) ; la troisième range chaque compte rendu dans la fiche du bon patient (task-468).
 
 ---
 
@@ -116,6 +116,11 @@ La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deu
 | Un résultat signalé n'est jamais affiché « normal » | Une valeur signalée par le laboratoire est toujours mise en évidence, même comprise dans les bornes ; une valeur hors échelle n'est pas placée sur la jauge | 🟡 Livré, en attente de validation (task-467) |
 | Seule la dernière version d'un compte rendu compte | Quand le laboratoire corrige ou retire un compte rendu, l'ancienne version disparaît de la fiche patient, des résultats anormaux, des compteurs et de la liste « à acquitter » ; un compte rendu reçu deux fois ne compte qu'une fois | 🟡 Livré, en attente de validation (task-467) |
 | Une panne n'est jamais « rien à signaler » | Quand les résultats ne peuvent pas être lus, le tableau de bord, la tuile et la puce affichent « Indisponible » et « Réessayer », jamais « aucun » ; un acquittement qui échoue le dit et garde la note | 🟡 Livré, en attente de validation (task-467) |
+| Un PDF ne va qu'au compte rendu qu'il désigne sans ambiguïté | Un mail de laboratoire à un seul résultat et un seul PDF les associe ; à plusieurs résultats, un PDF ne rejoint que le compte rendu dont il porte le nom sans ambiguïté. Sinon il reste une pièce jointe du message | 🟡 Livré, en attente de validation (task-468) |
+| Une date douteuse est absente plutôt que fausse | Les dates des comptes rendus de laboratoire sont lues dans tous les formats usuels ; une année impossible donne une date absente, jamais une date inventée | 🟡 Livré, en attente de validation (task-468) |
+| Le rattachement automatique exige une identité sûre | Un document n'est rangé seul dans une fiche que si son INS est valide et que ses traits concordent avec la fiche ; sinon il part dans « à intégrer ». Aucune fiche n'est créée sur une identité douteuse | 🟡 Livré, en attente de validation (task-468) |
+| Jamais de date de naissance déduite de l'INS | La confirmation d'identité avant envoi lit la date de naissance de la fiche patient ; sans fiche, aucune date n'est affichée. Un INS né en Corse (2A, 2B) est reconnu valide | 🟡 Livré, en attente de validation (task-468) |
+| Le rattachement manuel est imputé à son auteur | Dans une boîte partagée, la personne qui intègre un document à une fiche est tracée à son nom ; un document rangé par son INS ne peut pas être déplacé ni détaché à la main | 🟡 Livré, en attente de validation (task-468) |
 
 ---
 
@@ -160,7 +165,7 @@ La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deu
 | Feature | Statut | Couverture | Tasks contributives |
 |---|---|---|---|
 | L'anomalie du laboratoire n'est jamais perdue | 🟡 Livrée, en attente de validation | Serveur de messagerie, application web et application mobile ; parcours rejoués sur le web et le mobile | task-467 |
-| Chaque document au bon patient | 🔧 En cours | — | task-468 |
+| Chaque document au bon patient | 🟡 Livrée, en attente de validation | Serveur de messagerie, application web et application mobile ; parcours rejoué sur le web et le mobile | task-468 |
 | Une rédaction sans script | 🔧 En cours | — | task-469 |
 | Pièces jointes et contenus distants maîtrisés | ⏳ À venir | — | task-470 |
 | Un accès à la messagerie réservé et des journaux sans donnée de santé | ⏳ À venir | — | task-471 |
@@ -172,7 +177,7 @@ La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deu
 | Plus aucune page de diagnostic exposée | ⏳ À venir | — | task-530 |
 | Application mobile : session, stockage et écran protégés | ❌ Abandonnée (décision humaine du 2026-12-13) | — | task-477 |
 
-**Couverture EPIC consolidée : 2 features livrées sur 12** (une validée, une en attente de validation), 2 en cours, 7 à venir, 1 abandonnée.
+**Couverture EPIC consolidée : 3 features livrées sur 12** (une validée, deux en attente de validation), 1 en cours, 7 à venir, 1 abandonnée.
 
 ---
 
@@ -186,11 +191,16 @@ La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deu
 - v0.2 — Un résultat que le laboratoire a signalé anormal est toujours vu, sur le web comme sur le mobile, y compris
   une valeur hors de l'échelle de mesure ; une version corrigée ou retirée par le laboratoire ne reste plus affichée ;
   une panne s'affiche comme une panne, jamais comme « rien à signaler » (task-467).
+- v0.3 — Un mail de laboratoire qui concerne deux patients range chaque compte rendu et son PDF dans la bonne fiche ;
+  une date de compte rendu écrite à l'envers n'est plus mal lue ; la confirmation d'identité avant envoi ne montre plus
+  de date de naissance inventée, et un patient né en Corse n'est plus refusé (task-468).
 
 ### Conformité réglementaire
 
 - v0.1 — Dans une boîte partagée, l'envoi d'un délégataire est tracé à son nom et le titulaire le retrouve dans
   « Envoyés » (task-473).
+- v0.3 — Identitovigilance : un document n'est rattaché automatiquement que sur une INS valide et des traits
+  concordants ; le doute va à l'intégration manuelle, imputée à la personne qui l'a faite (task-468).
 
 ### Sécurité
 

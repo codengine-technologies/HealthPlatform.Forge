@@ -66,6 +66,69 @@
   `transition-d-etat-conditionnelle`, S3604 (occurrence 7).
 
 
+### v0.3 — task-468 : HPRIM et INS, chaque document au bon patient (api-mail, client-angular, client-mobile)
+
+- **État** : `done`. PR ouvertes le 2026-12-14, en attente du merge humain (HAG). Couloir `forge-2`. Une reprise :
+  - passage 1 de la revue anticipée : CHANGES REQUESTED (B1 : `attach-patient` / `detach-patient` prouvés seulement en InMemory) ;
+  - passage 2 : APPROVED (api-mail `37edd38b`, client-angular `4dfc2997`, client-mobile `d4165e3`) ;
+  - validation finale : APPROVED sur le diff `/sonar` (`24afa3c4`) et `/lint-angular` (`5feaf9e8`).
+- **Origine** : audit du 2026-11-12/13. Trois défauts : un mail HPRIM à plusieurs patients donnait le premier PDF à
+  tous les documents ; la date `AAAAMMJJ` était lue `JJMMAAAA` (année 0314) ; l'ingestion rattachait un document sur
+  une INS à clé fausse ou à traits contradictoires. S'y ajoutaient une date de naissance déduite du NIR et la fenêtre
+  de rattachement mobile, qui appliquait la réponse d'un autre document.
+- **PR** :
+  - api-mail [#402](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/402) ;
+  - client-mobile [#149](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/149) ;
+  - client-angular [!12453](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12453), cible `feature/nova-mss-weda-integration`.
+
+  Les trois portent le label `awaiting-human-merge`. Merger api-mail d'abord (règle 11). `dtos-mss` n'est pas touché.
+  `contract_impact.py` : aucun impact pour api-mcp, client-mobile ni client-angular.
+- **Correctifs** :
+  - **api-mail**
+    - Commits : `9176facf`, reprise `37edd38b`, Sonar `24afa3c4`.
+    - `HprimReader` : découpe sur `***FIN***` ; `yyyyMMdd` avant `ddMMyyyy` ; année bornée de 1880 à l'année courante.
+    - `HprimMedicalDocuments.PairPdfs` / `Designates` : un PDF ne va à un résultat que si l'appariement est univoque
+      (nom du fichier HPRIM à un seul résultat, ou nom du patient parmi les mots du nom du PDF). `IheXdmScratchFile`
+      porte `SourceName` ; `MedicalSourceParts.MaxHprimPdfs = 100`.
+    - `PatientIdentityCheck` (nouveau) et `InsValidationService` : clé de contrôle (2A/2B comprises), plus aucune date
+      de naissance déduite. `MailRepository` : rattachement automatique seulement sur identité sûre, sinon file « à
+      intégrer », avertissement `LogUnsafeIdentity` sans INS ni nom.
+    - `PatientRepository.ManualAttachmentRefusal` : `CarriesIns` ne vaut que si l'INS du document est celle de la fiche courante.
+  - **client-angular**
+    - Commits : `b8e53c50`, reprise `4dfc2997`, lint `5feaf9e8`.
+    - `formatCalendarDate` (date sans heure, sans `new Date(chaîne)`) ; confirmation d'identité de `mail-compose` : nom
+      et date lus dans la fiche (`resolvePatientRecordByIns`), contacts en repli seulement sans fiche.
+  - **client-mobile**
+    - Commit : `d4165e3`.
+    - Fenêtre de rattachement : requêtes annulées et réponse vérifiée contre le document encore affiché ;
+      `formatCalendarDate` ; `mail-compose` lit la date de naissance dans la fiche.
+- **Tests** :
+  - Intégration (règle 1b) : `IdentityVigilanceEndToEndTests` (HPRIM deux patients, PDF non appariable, validate-ins,
+    ingestion clé fausse / date contradictoire / nominale, rattachement manuel refusé et détachement depuis la file),
+    `AuditImputationIntegrationTests` (délégataire). Tous vus rouges par mutation (M1 à M6).
+  - Suite api-mail (`24afa3c4`) : domaine 388, application 4 577, infra 752, api 1 459, intégration 1 508, 0 échec.
+  - Mobile : 2 336 tests. Web : `npm run build` et `nx run-many -t test` (12 tâches) verts.
+- **E2E** : E2E-PATIENT-005 v1 ajouté, mobile et angular requis, seed `hprim-deux-patients`. Vu rouge sur mobile sous
+  M1. `/e2e` : vert, socle + 1 scénario. Mobile : 2 verts. Angular : 3 verts. Parité verte, aucun flaky.
+- **Sonar** : Quality Gate OK. new_coverage 92,4 % puis 100 % après 3 tests ajoutés (`24afa3c4`). Projet : couverture
+  97,4 %, bugs 11, vulnérabilités 4, smells 9, duplication 0,3 %, notes C/D/A. Phase 2 non jouée (dette hors module).
+- **Arbitrage ouvert (au merge)** : `PatientContactPublisher` crée ou enrichit encore un contact à partir d'une
+  identité refusée. La forge recommande le même contrôle d'identité sûre, dans une task de suivi.
+- **Limites** :
+  - les deux clients cachent « changer / détacher » pour un document porteur d'INS intégré à la main ;
+  - un document de la file intégré à la main dans la fiche de sa propre INS ne peut plus en être détaché ;
+  - `TenantRegistryIntegrationTests.AttachMailboxAsync_UnderConcurrency_PersistsExactlyOneTenant` est instable
+    (rouge une fois, aussi sur `origin/develop`, puis vert), hors périmètre.
+- **Préventions** :
+  - `conventions/csharp.md` : `piece-associee-par-appariement-univoque`, `jamais-de-date-deduite-du-nir`,
+    `rattachement-automatique-identite-sure` ;
+  - `conventions/angular.md` : `reponse-verifiee-contre-l-objet-affiche`, `date-sans-heure-sans-new-date`,
+    `jsdoc/require-jsdoc` (17 occurrences, `nx lint mss-e2e` après tout code du support e2e) ;
+  - `conventions/e2e.md` : trou du filet E2E-PATIENT-005.
+- **Outillage** : récidive du défaut de task-467. `Tools/azdo/pr.sh` (`pr.py truncate`) compte en points de code, et
+  Azure DevOps a refusé le corps en 400. La PR Angular porte un corps compact (2 750 unités UTF-16). Le correctif
+  reste à faire par une task du plan de contrôle.
+
 ### v0.2 — task-467 : biologie, l'anomalie du laboratoire n'est jamais perdue (api-mail, client-angular, client-mobile)
 
 - **État** : `done`. PR ouvertes le 2026-12-14, en attente du merge humain (HAG). Couloir `forge-1`. Deux reprises :
@@ -136,7 +199,7 @@
 | Task | État | Repos | Apport |
 |---|---|---|---|
 | task-467 | done (PR api-mail #401, mobile #148, angular !12452) | api-mail, client-angular, client-mobile | Biologie : l'anomalie du laboratoire n'est jamais perdue — règle unique HL7 0078, documents actifs seulement, panne visible |
-| task-468 | wip | api-mail, client-angular, client-mobile | HPRIM et INS : chaque document au bon patient |
+| task-468 | done (PR api-mail #402, mobile #149, angular !12453) | api-mail, client-angular, client-mobile | HPRIM et INS : chaque document au bon patient — PDF par appariement univoque, dates bornées, rattachement automatique sur identité sûre, aucune date déduite de l'INS |
 | task-469 | wip | api-mail, client-mobile, client-angular | Rédaction sans script : citations, brouillons, modèles, signatures |
 | task-470 | todo | api-mail, client-angular, client-mobile | Pièces jointes et contenus distants |
 | task-471 | todo | api-mail | Accès à l'API : jeton, diagnostics, flux temps réel, journaux |
