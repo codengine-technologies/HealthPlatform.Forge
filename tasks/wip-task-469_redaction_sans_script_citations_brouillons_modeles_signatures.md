@@ -69,34 +69,34 @@ Règles :
 
 ## Definition of Done
 
-- [ ] Tests unitaires : citation d'un expéditeur nommé `<img src=x onerror=…>` et d'un corps texte porteur de balises
+- [x] Tests unitaires : citation d'un expéditeur nommé `<img src=x onerror=…>` et d'un corps texte porteur de balises
       (échappés) ; citation d'un corps HTML assaini (gardé) ; assainissement serveur d'un brouillon, d'un modèle et
       d'une signature.
-- [ ] **Test d'intégration de bout en bout (règle 1b)** : un brouillon, un modèle et une signature enregistrés avec
+- [x] **Test d'intégration de bout en bout (règle 1b)** : un brouillon, un modèle et une signature enregistrés avec
       `onerror` et `<script>` sont relus sans eux par `GET` de chaque ressource ; une donnée piégée déjà stockée
       (insérée directement dans le stockage) est relue assainie. Cas d'échec : une signature au-delà de la taille
       maximale ou sans nom rend 400 en `ProblemDetails`. Vu rouge.
-- [ ] **Deux personnes sur la même boîte** (règle 14) : le délégataire enregistre un brouillon piégé ; le titulaire
+- [x] **Deux personnes sur la même boîte** (règle 14) : le délégataire enregistre un brouillon piégé ; le titulaire
       le relit assaini ; la trace d'audit de l'enregistrement porte le délégataire (RPPS, nom, rôle).
-- [ ] Tests de composant mobile, vus rouges par mutation : citation échappée ; éditeur assaini (valeur, signature,
+- [x] Tests de composant mobile, vus rouges par mutation : citation échappée ; éditeur assaini (valeur, signature,
       correction) ; analyse du corps sans exécution ; brouillon et signature tardifs ignorés ; favoris vidés à la
       bascule.
-- [ ] CSP mobile en place pour chaque environnement de build ; l'application démarre, se connecte et envoie sous CSP
+- [x] CSP mobile en place pour chaque environnement de build ; l'application démarre, se connecte et envoie sous CSP
       (vérifié par la voie e2e mobile).
-- [ ] **Scénario e2e** `E2E-COMPOSE-007` v1 ajouté à `Api/Mail/e2e/scenarios.yml`, mobile et angular requis :
+- [x] **Scénario e2e** `E2E-COMPOSE-007` v1 ajouté à `Api/Mail/e2e/scenarios.yml`, mobile et angular requis :
       « répondre à un message dont l'expéditeur et le corps portent du HTML actif n'exécute rien, et la citation montre
       le texte ». Le seed du banc porte ce message.
-- [ ] Trou du filet : scénario `E2E-COMPOSE-007` prouvé rouge sur le mobile non corrigé, ligne ajoutée dans
+- [x] Trou du filet : scénario `E2E-COMPOSE-007` prouvé rouge sur le mobile non corrigé, ligne ajoutée dans
       `conventions/e2e.md`.
-- [ ] Prévention (règle d'or) :
+- [x] Prévention (règle d'or) :
       - `conventions/angular.md` : « jamais d'`innerHTML` sur une valeur non assainie ; jamais d'analyse HTML dans un
         élément créé par `document.createElement` » ;
       - `conventions/csharp.md` : « tout HTML stocké pour être resservi passe par `IHtmlBodySanitizer`, à l'écriture et
         à la lecture ».
-- [ ] Aucune donnée de santé dans les logs ; `data-testid` sur chaque élément interactif ajouté.
-- [ ] Build et tests verts : `HealthPlatform.Api.Mail.sln`, client-mobile (`npm run build`,
+- [x] Aucune donnée de santé dans les logs ; `data-testid` sur chaque élément interactif ajouté.
+- [x] Build et tests verts : `HealthPlatform.Api.Mail.sln`, client-mobile (`npm run build`,
       `npm test -- --watch=false --browsers=ChromeHeadless`), weda2 (`nx test mss-lib` pour le scénario).
-- [ ] client-angular : code-only, aucun commit.
+- [x] client-angular : ~~code-only, aucun commit~~ — périmé depuis le 2026-12-10 : le test e2e est commité et poussé (Develop log).
 
 ## Manual Test Plan
 
@@ -132,6 +132,79 @@ Règles :
 - `api-mail` (pushed) : fix/hpf-task-469-redaction-sans-script-citations — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-469-redaction-sans-script-citations
 - `client-mobile` (pushed) : fix/hpf-task-469-redaction-sans-script-citations — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-469-redaction-sans-script-citations
 - `client-angular` (pushed, TFS) : fix/hpf-task-469-redaction-sans-script-citations — depuis feature/nova-mss-weda-integration
+
+## Develop log
+
+**Dépôts et commits** (branche `fix/hpf-task-469-redaction-sans-script-citations`) :
+- `api-mail` : `c5f41dc6` fix(redaction) — brouillons, modèles et signatures assainis à l'écriture et à la lecture,
+  saisie contrôlée ; `a3669bb8` test(e2e) — `E2E-COMPOSE-007` v1 et le message `mail-html-actif` du seed.
+- `client-mobile` : `f63249d` fix(compose) — citation échappée, HTML entrant assaini, analyse inerte, réponses
+  tardives ignorées, favoris par boîte ; `c85fb17` fix(app) — CSP par environnement de build ; `3a110f5` test(e2e) —
+  `E2E-COMPOSE-007`.
+- `client-angular` : `9cdc6429` test(mss-e2e) — `E2E-COMPOSE-007`. Aucun code produit modifié : weda2 échappait déjà la
+  citation (`quoted-body.util.ts`, `escapeHtml` sur l'adresse et le corps texte). La ligne de DoD « client-angular :
+  code-only, aucun commit » est périmée depuis le 2026-12-10 (Angular automatisé avec git) : le test est commité et
+  poussé sur TFS.
+
+**Serveur (api-mail)** :
+- `SignatureController`, `MailTemplateController` : `IHtmlBodySanitizer` à l'écriture (création, mise à jour) et dans
+  `MapToDto` (lecture : un, liste, par catégorie, défaut). Saisie contrôlée dans le code (`EnsureValid`, avant toute
+  lecture du dépôt) : nom requis ≤ 200, signature ≤ 512 Kio, modèle : catégorie ≤ 100, objet ≤ 500, corps ≤ 1 Mio ;
+  refus en `ValidationException` → 400 `ProblemDetails`.
+- `DraftService` : corps assaini à l'enregistrement, à la mise à jour, à l'envoi d'un brouillon (cas d'un brouillon
+  rangé avant le correctif) et à la lecture. **Décision** : pas de taille maximale pour les brouillons (le corps d'un
+  message n'en a pas ailleurs) ; seul `DraftId` reste contrôlé.
+
+**Mobile (client-mobile)** : `safe-html.util.ts` (`inertBody` par `DOMParser`, `sanitizeHtml`, `escapeHtml`,
+`textToHtml`) ; citation (`buildQuote`) : nom échappé, corps HTML assaini, corps texte échappé ; éditeur : valeur
+reçue assainie (la frappe qui revient n'est pas réécrite), sélection et correction orthographique dans un document
+inerte ; `compose-body.util` et `spelling-correction.util` analysent dans `inertBody` ; `loadDraft` et
+`loadSignatures` gardés par `composeSession` ; favoris vidés à chaque changement de `generation()` et réponse d'une
+boîte quittée ignorée. **CSP** : une balise par index (`index.html` dev, `index.local.html`, `index.prod.html`), après
+`<base>` ; `script-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `connect-src` limité aux hôtes de l'API et du
+proxy d'authentification de l'environnement ; images permises (task-470). En production, `inlineCritical: false` :
+le CSS critique en ligne s'appuie sur un `onload` en ligne que la CSP bloquerait.
+
+**Preuves rouges (règle 1b)** — mutations réinjectées, restaurées depuis une copie puis `touch` :
+| Mutation | Tests rouges |
+|---|---|
+| M1 lecture des signatures sans assainissement | GetDefault/GetSignature/GetSignatures `_AlreadyStoredTrapped_*` ; intégration `TrappedContentAlreadyStored_IsReadBackSanitized_ByEveryRoute` |
+| M2 lecture des modèles sans assainissement | GetTemplate/GetTemplatesByCategory `_AlreadyStoredTrapped_*` ; intégration `TrappedContentAlreadyStored_…` |
+| M3 lecture des brouillons sans assainissement | GetDraft/GetDrafts `_AlreadyStoredTrapped_*` ; intégration `TrappedContentAlreadyStored_…` |
+| M4 écriture des signatures sans assainissement | `CreateSignature_StoresTheSanitizedHtml` ; intégration `ADraftATemplateAndASignature_SavedWithActiveContent_AreReadBackWithoutIt` |
+| M5 écriture des brouillons sans assainissement | `SaveDraft_StoresTheSanitizedBody`, `UpdateDraft_StoresTheSanitizedBody` ; intégration `ADraftATemplate…` |
+| M6 nom de signature non contrôlé (`name is null`) | `CreateSignature_WithoutName_IsRefused` (théorie), `CreateSignature_NameBeyondItsColumn_IsRefused` |
+| M6b contenu de signature non contrôlé (`htmlContent is null`) | `CreateSignature_ContentBeyondTheMaximum_IsRefused`, `UpdateSignature_WithoutContent_IsRefusedBeforeAnyRead` ; intégration `ASignatureBeyondTheMaximumOrWithoutName_Is400ProblemJson_AndNothingIsStored` |
+| MM1 nom d'expéditeur non échappé | reply / forward « le nom de l'expéditeur et un corps texte sont cités échappés » |
+| MM2 corps HTML cité brut | « un corps HTML est cité comme HTML, assaini » |
+| MM3 signature brute | signature par défaut et signature du sélecteur « entre dans le corps assainie » |
+| MM4 brouillon brut | « un brouillon rouvert entre dans le corps assaini, et un brouillon texte échappé » |
+| MM5 / MM6 garde de `loadDraft` retirée (réponse / erreur) | « la réponse tardive du brouillon A… », « l'échec tardif du brouillon A… » |
+| MM7 garde de `loadSignatures` retirée | « la signature tardive d'une rédaction quittée… » |
+| MM8 favoris non oubliés à la bascule | « les favoris appartiennent à la boîte ouverte… » |
+| MM9 setter de l'éditeur sans assainissement | « la valeur reçue… est posée assainie », « la valeur reçue avant l'affichage de la vue… » |
+| MM10 correction orthographique insérée brute | « la correction orthographique est insérée assainie, et rien ne s'exécute » |
+| MM11 analyse dans un `div` du document | `compose-body.util` « normaliser, comparer ou tester un corps piégé n'exécute pas son gestionnaire » |
+
+Le test à deux personnes (`ATrappedDraftSavedByTheDelegate_…`) affirme l'imputation au délégataire (RPPS, nom, rôle)
+par le chemin d'audit existant, que la task ne modifie pas : non muté.
+
+**E2E-COMPOSE-007** (banc `--serve-only`, mobile) : vert sur le correctif ; **rouge sur le mobile non corrigé**
+(`mail-compose`, `html-editor`, `compose-body`, `spelling-correction` d'`origin/develop`) — la citation est
+interprétée (« … a écrit :Message synthétique… », sans le texte `<img src=x onerror=`) ; vert après restauration.
+Socle mobile (`@socle`, E2E-COMPOSE-001) vert sous la CSP de dev. Build de production vérifié sous CSP dans Chromium
+headless : 0 violation. La voie Angular est jouée par `/e2e`.
+
+**Contrôles** :
+- `contract_impact.py check` : aucun impact (api-mcp, client-mobile, client-angular ; avertissements de lecture
+  tolérante préexistants).
+- Contrôles mécaniques §Q 2b : un S125 (`… ; …` en commentaire) et trois lignes > 150 colonnes réécrits avant le push.
+- ESLint (fichiers mobiles touchés, spec e2e comprise) : 0 erreur ; Prettier : fichiers Angular et mobiles conformes
+  (écarts préexistants d'`html-editor` hors diff).
+- Passe qualité §Q : `api-mail`, `client-mobile`, `client-angular` : no simplification applied.
+- Builds et suites : api-mail 8 642 tests verts (1re passe), suite rejouée sur l'état final ; client-mobile build de
+  production + 2 352 tests verts ; client-angular `nx build weda2` + `npm test` (12 projets) verts.
+- Serena : non utilisé (localisation par `grep`, périmètre connu par l'audit du task file).
 
 ## Timings
 

@@ -3509,3 +3509,26 @@ d’api-mail est `Unspecified` et vaut UTC. Lui attribuer `Utc` sans décaler l�
 sérialisation commune de `ToolRunner`. Convertir une heure locale au même instant UTC.
 En intégration, simuler une date sans fuseau et contrôler les réponses réussies avec le
 validateur strict de `McpTestClient`. NJsonSchema seul accepte une date sans fuseau.
+
+---
+
+## html-stocke-assaini — Tout HTML rangé pour être resservi passe par `IHtmlBodySanitizer`, à l'écriture ET à la lecture
+
+**Occurrences : 1** (task-469, audit)
+
+Brouillons (`DraftService`), modèles (`MailTemplateController`) et signatures (`SignatureController`) rangeaient et
+resservaient tel quel le HTML reçu. Une autre personne de la même boîte (délégataire, membre) pouvait y déposer un
+`<img onerror>` exécuté dans la rédaction de la suivante. Les contrôleurs ne contrôlaient pas non plus `ModelState`,
+alors que le 400 automatique est désactivé (`SuppressModelStateInvalidFilter`) : `[Required]` et `[MaxLength]` étaient
+inopérants.
+
+**Consigne** :
+- tout HTML stocké pour être resservi (base, Redis, fichier) passe par `IHtmlBodySanitizer.Sanitize` **à l'écriture et
+  à la lecture** : la lecture couvre ce qui a été rangé avant le correctif, sans reprise de données ;
+- une saisie se contrôle dans le code (champ requis, taille maximale) et un refus lève `ValidationException` (400
+  `ProblemDetails`), **avant** toute lecture du dépôt : un attribut de validation seul ne protège rien ici ;
+- le test d'intégration range la donnée piégée **directement** en base ou dans Redis, puis la relit par chaque route
+  (un, liste, défaut) : c'est lui qui prouve la lecture.
+
+**Preuve** : `AuditImputationIntegrationTests.TrappedContentAlreadyStored_IsReadBackSanitized_ByEveryRoute`, rouge sur
+la lecture non assainie des trois familles (mutations M1 à M3 de task-469).
