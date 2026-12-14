@@ -1243,3 +1243,39 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   `TZ=America/New_York`.
 - **Preuve** : `local-date.util.spec.ts` (mobile et web), rouge en `TZ=America/New_York` sur `new Date(...)`.
 - **Occurrences** : 1
+
+---
+
+### panne-jamais-rendue-comme-vide — Une panne n'est jamais rendue comme un état vide
+- **Règle** : convention projet (invisible au lint)
+- **Repos** : client-angular, client-mobile
+- **Piège** : task-467. Le widget « biologie anormale », la tuile et la puce « Bio à acquitter » rendaient une erreur
+  de chargement comme « aucun résultat » : le médecin lisait « rien d'anormal » quand le serveur n'avait pas répondu.
+  Un acquittement refusé disparaissait aussi sans un mot.
+- **Consigne** : chaque lecture d'un écran ou d'une tuile distingue trois états, chargé, vide et **indisponible**.
+  L'état indisponible dit « Indisponible » et offre « Réessayer » (`data-testid` dédié) ; il ne montre jamais le
+  libellé de l'état vide. Une écriture refusée restaure l'état d'avant et affiche le message du `ProblemDetails`, en
+  gardant ce que la personne avait saisi.
+- **Preuve** : specs des widgets et panneaux d'acquittement de task-467, rouges par mutation (erreur rendue comme vide).
+- **Origine** : task-467
+
+### html-non-assaini-et-analyse-inerte — Jamais d'`innerHTML` sur une valeur non assainie, jamais d'analyse HTML dans le document
+
+- **Règle** : convention projet (sécurité)
+- **Repos** : les deux
+- **Piège** : task-469 (audit de sécurité de la rédaction mobile) : l'éditeur posait la valeur reçue (citation,
+  signature, brouillon, retour de la correction orthographique) par `el.innerHTML`, hors de l'assainisseur d'Angular ;
+  la citation interpolait le nom de l'expéditeur et un corps texte dans du HTML ; et l'analyse d'un corps se faisait
+  dans un élément créé par `document.createElement('div')`, où un `<img onerror>` s'exécute dès l'affectation.
+- **Consigne** :
+  - **jamais d'`innerHTML`** (ni `insertAdjacentHTML`, ni `<template>`) sur une valeur qui n'est pas passée par
+    l'assainisseur (`sanitizeHtml` côté mobile, `DomSanitizer` d'Angular ailleurs) ; un texte (nom, corps brut, objet)
+    entre dans du HTML par `escapeHtml`, jamais interpolé tel quel ;
+  - **jamais d'analyse HTML dans un élément créé par `document.createElement`** : on analyse dans un document inerte
+    (`new DOMParser().parseFromString(…, 'text/html')`, `inertBody` côté mobile), où rien ne s'exécute ni ne se charge ;
+  - le test rouge d'abord pose un `<img src=x onerror=…>` qui lève un drapeau, et affirme que le drapeau reste bas.
+- **Preuve** : `safe-html.util.spec.ts`, `compose-body.util.spec.ts` (« analyse sans exécution »),
+  `html-editor.component.spec.ts` (« HTML entrant assaini »), `mail-compose.component.spec.ts` (« rédaction sans
+  script ») ; 11 mutations rouges consignées au `## Develop log` de task-469.
+- **Origine** : task-469 (/develop, audit)
+- **Occurrences** : 1

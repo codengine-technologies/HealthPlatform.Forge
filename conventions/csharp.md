@@ -3490,6 +3490,25 @@ lui, convertit à l'écriture ; le SQL brut ne le fait pas.
 
 ---
 
+### anomalie-biologie-lue-par-biologyinterpretation — L'anomalie d'un résultat se lit par `BiologyInterpretation`, et un compteur de biologie applique le prédicat « document actif »
+
+- **Règle** : convention projet (invisible à Sonar).
+- **Piège** : task-467. Plusieurs listes locales des codes HL7 (table 0078) décidaient chacune si un résultat était
+  anormal : `">"`, `"<"`, `"LU"`, `"HU"` ou un code en minuscules passaient pour normaux, et le widget « biologie
+  anormale » ne voyait jamais le résultat hors échelle d'un laboratoire. Les compteurs de biologie (fiche patient,
+  widget, puce « Bio à acquitter ») comptaient aussi les documents supplantés, retirés ou doublons confirmés.
+- **Consigne** : un code d'interprétation reçu se lit par `BiologyInterpretation.ReadReceived` (normalisé, un code
+  inconnu compté par la métrique `mssante_biology_unknown_interpretation_codes_total`), et toute décision
+  « anormal / critique » passe par `IsFlaggedCode` / `IsCriticalCode`. Jamais de liste locale de codes. Une requête
+  qui compte ou liste des résultats de biologie part de `ActiveMedicalDocuments.Of(db)` (ou `ForPatient`), jamais
+  de la table des documents nue.
+- **Preuve** : `LaboratoryFlagsEndToEndTests` (7 tests d'intégration), rouges sur le code d'avant ;
+  `BiologyInterpretationTests` rouges par mutation (normalisation retirée, métrique coupée).
+- **Origine** : task-467
+- **Occurrences** : 1
+
+---
+
 ## S6932 — lire un en-tête par `[FromHeader]`, pas par `Request.Headers`
 
 **Occurrences : 1** (task-508, `/sonar` — `AssistantController.GetAccessAsync` testait
@@ -3551,3 +3570,26 @@ validateur strict de `McpTestClient`. NJsonSchema seul accepte une date sans fus
 - **Preuve** : `IdentityVigilanceEndToEndTests` (clé fausse, date contradictoire), rouges sur l'ancien rattachement ;
   `PatientIdentityCheckTests`.
 - **Occurrences** : 1
+
+---
+
+## html-stocke-assaini — Tout HTML rangé pour être resservi passe par `IHtmlBodySanitizer`, à l'écriture ET à la lecture
+
+**Occurrences : 1** (task-469, audit)
+
+Brouillons (`DraftService`), modèles (`MailTemplateController`) et signatures (`SignatureController`) rangeaient et
+resservaient tel quel le HTML reçu. Une autre personne de la même boîte (délégataire, membre) pouvait y déposer un
+`<img onerror>` exécuté dans la rédaction de la suivante. Les contrôleurs ne contrôlaient pas non plus `ModelState`,
+alors que le 400 automatique est désactivé (`SuppressModelStateInvalidFilter`) : `[Required]` et `[MaxLength]` étaient
+inopérants.
+
+**Consigne** :
+- tout HTML stocké pour être resservi (base, Redis, fichier) passe par `IHtmlBodySanitizer.Sanitize` **à l'écriture et
+  à la lecture** : la lecture couvre ce qui a été rangé avant le correctif, sans reprise de données ;
+- une saisie se contrôle dans le code (champ requis, taille maximale) et un refus lève `ValidationException` (400
+  `ProblemDetails`), **avant** toute lecture du dépôt : un attribut de validation seul ne protège rien ici ;
+- le test d'intégration range la donnée piégée **directement** en base ou dans Redis, puis la relit par chaque route
+  (un, liste, défaut) : c'est lui qui prouve la lecture.
+
+**Preuve** : `AuditImputationIntegrationTests.TrappedContentAlreadyStored_IsReadBackSanitized_ByEveryRoute`, rouge sur
+la lecture non assainie des trois familles (mutations M1 à M3 de task-469).
