@@ -364,6 +364,127 @@ Les trois points du passage 1 restent ouverts, sans élément nouveau.
 - Arbitrages humains : les trois points du passage 1 restent ouverts.
 - **approved at** : api-mail 8b520bd4, client-angular 4ab8e315, client-mobile e80b1406.
 
+### Passage 4 (validation finale) — APPROVED
+
+- Build et tests : vert réutilisé, aucun rejeu. api-mail `ded483ab` (/sonar), client-angular `61c64503` (/lint-angular), client-mobile `e80b1406` (/develop). Les branches sont à jour de leur branche d'intégration et aucun merge n'a été nécessaire.
+- Diff relu depuis l'approbation :
+  - api-mail : le commit Sonar n'ajoute que deux assertions de test (code `<H`) ;
+  - client-angular : le commit lint ne porte que du Prettier et de la JSDoc, sans changement de comportement, sélecteurs e2e compris ;
+  - client-mobile : aucun commit.
+- Relecteur : `reviewer` (Opus 5.5). Serena : non sollicité, aucun symbole de production n'ayant changé. Vérifications faites par `git show`.
+- Règle 1b : la table des passages 1 à 3 reste valable, aucun comportement nouveau.
+- E2E : `## E2E log` vert, socle et 3 scénarios (E2E-BIO-001 v4, E2E-BIO-008 v1, E2E-SEARCH-008 v2), conformes au diff du catalogue.
+- Impact contrat : rc 0, aucun impact pour api-mcp, client-mobile et client-angular.
+- DoD : toutes les lignes sont cochées, et les points observables sont renvoyés au Manual Test Plan.
+- Arbitrages humains : les trois points du passage 1 restent ouverts, à trancher au merge.
+
+## Sonar log
+
+**Sonar : joué** sur l'instance SonarQube 26.12 locale du couloir forge-1 : 2 analyses complètes d'api-mail (build Release + 5 projets de tests sous OpenCover).
+
+- **Pas de baseline** : c'est la première analyse du projet sur ce serveur (même cas que task-508 sur forge-2).
+  - La période de nouveau code a été réglée à 1 jour (`NUMBER_OF_DAYS`) ; le serveur la mesure pourtant depuis l'analyse précédente (`new_lines` = 2).
+  - La Phase 1 a donc été vérifiée **ligne à ligne** sur les 25 fichiers `.cs` du diff (`git diff -U0 origin/develop...HEAD` croisé avec `api/sources/lines`).
+  - Les KPI « baseline → final » ne sont pas disponibles.
+- Phase 1, après l'itération 1 : ✓ Quality Gate OK.
+  - Aucune issue ouverte sur les fichiers touchés.
+  - Aucun hotspot à revoir.
+  - Toutes les lignes et conditions modifiées sont couvertes.
+- Phase 1, itération 1 :
+  - *Constat* : `BiologyInterpretation.cs:81` (`MetricLabelOf`) avait une condition non couverte, 7/8 (un code inconnu contenant « < »).
+  - *Correctif* : test complété (`ReadReceived_AFreeTextCode_…` : « <H » compté sous son nom), commit ded483ab `test(sonar/new)`.
+- Issues fixées : 0. Tests complétés : 1.
+- Phase 2 (legacy) : non jouée (best-effort, optionnelle). Les 24 issues ouvertes sont toutes antérieures à la task.
+- Build / tests : ✓ verts, sous l'analyse 2 : domaine 388, application 4568, infrastructure 750, api 1460, intégration 1504 (18 sautés), 0 échec. Vert marqué `--by sonar` sur ded483ab.
+
+### KPIs qualité (final, sans baseline)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | — (première analyse) | OK | — |
+| New coverage (lignes modifiées par la task) | — | 100 % des lignes et conditions modifiées | — |
+| Bugs | — | 11 | — |
+| Vulnerabilities | — | 4 | — |
+| Security hotspots | — | 0 | — |
+| Code smells | — | 9 | — |
+| Coverage (projet) | — | 97,4 % | — |
+| Duplication | — | 0,3 % | — |
+| Reliability / Security / Maintainability | — | C / D / A | — |
+
+## Lint log
+
+### client-angular (/lint-angular)
+
+- **Méthode** : contournement documenté par le playbook (`nx affected --projects=tag:scope:mss` ne restreint pas le périmètre). J'ai lancé `npx eslint --format json` sur les 13 fichiers `.ts` du diff, et attribué chaque message aux lignes ajoutées par `git diff -U0`.
+- **Base** : `origin/feature/nova-mss-weda-integration`.
+
+| Iter | Errors before | Errors after | Δ | Warnings before | Warnings after | Build | Tests |
+|------|---------------|--------------|---|-----------------|----------------|-------|-------|
+| 1 (auto-fix prettier) | 14 | 2 | −12 | 14 | 14 | ✓ | ✓ |
+| 2 (manuel) | 2 | 0 | −2 | 14 | 14 | ✓ | ✓ |
+
+- **Itération 1** : 12 `prettier/prettier` sur des lignes de la task (`functional.e2e.ts`, `biology-result.util.ts`, `biology-ack-panel.component.ts`), corrigés par `prettier --write`.
+- **Itération 2** : 2 `jsdoc/require-jsdoc`, antérieurs à la task (`chooseFolderAction`, `depositForFolder` dans `functional.e2e.ts`). JSDoc ajoutée à la main.
+- **Restent 14 warnings**, tous antérieurs à la task : `max-lines` sur des fichiers déjà longs, `jsdoc/require-example`.
+- **Validation** : `tsc` des e2e propre ; `nx build weda2` vert ; `nx test mss-lib weda2` vert.
+- **Commit** : 61c64503 `refactor(angular): eslint cleanup (/lint-angular) — task-467`, poussé. Vert marqué `--by lint-angular`.
+- **Conventions** : rien à ajouter. Le formatage relève de l'auto-fixer, et les deux JSDoc corrigées sont du code ancien.
+
+## Lint mobile log
+
+- `npm run lint` (`ng lint`) sur la branche de la task : **All files pass linting**. 0 erreur, 0 warning, aucune itération, aucun commit.
+- Le vert de /develop tient : e80b1406, code inchangé depuis.
+
+## E2E log
+
+Socle + 3 scénarios créés ou montés de version — E2E-BIO-001 (v4), E2E-BIO-008 (v1), E2E-SEARCH-008 (v2). Périmètre `socle,E2E-BIO-001,E2E-BIO-008,E2E-SEARCH-008`, identique dans `scope.txt` et les deux `*-lane.json`.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail + client-mobile touchés | ✅ verte (jouée, avec angular) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 41 s |
+| angular | api-mail + client-angular touchés | ✅ verte (jouée, avec mobile) | 5 verts dont 2 flaky, 0 rouge, 0 quarantaine | 3 min 39 s |
+
+- Phases : mobile — montage (build 52 s + reset 1 s + apphost 31 s + seed 38 s), suite 61 s, parité 0,5 s, attente Angular 35 s, démontage 2 s ; angular — backend partagé 122 s, suite 96 s, parité 0,7 s
+- Code joué : api-mail `ded483ab`, client-mobile `e80b1406`, client-angular `61c64503` (arbres propres)
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task
+- Quarantaines : aucune
+- Divergences ouvertes : E2E-SEARCH-008 [mobile] → task-451 (préexistante)
+- Flaky : 2 côté Angular, même signature `socket hang up` du proxy weda2 (port 4200) en montage commun, consignés au registre de `conventions/e2e.md`
+- Parcours touchés sans spec e2e modifié : aucun (specs e2e mobile et Angular modifiées)
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+Socle + 3 scénarios créés : E2E-BIO-001, E2E-BIO-008, E2E-SEARCH-008
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+**Flaky (vert au second essai, non bloquant)** (2) :
+
+- [angular] « recherche — restreindre à un patient et à ses biologies anormales » (E2E-SEARCH-008)
+- [angular] « biologie — acquitter un compte rendu » (E2E-BIO-001)
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-BIO-001 | 4 | headless | Acquitter un compte rendu de biologie, à son nom | ⚠️ flaky | ✅ |
+| E2E-BIO-008 | 1 | headless | Un résultat hors échelle signalé par le laboratoire apparaît dans les anormaux et à acquitter | ✅ | ✅ |
+| E2E-SEARCH-008 | 2 | headless | Restreindre la recherche à un patient et à ses biologies anormales | ⚠️ flaky | ⛔ non joué · divergence (task-451) |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Divergences temporaires ouvertes** (1) :
+
+- E2E-SEARCH-008 [mobile] — les critères médicaux arrivent sur le mobile avec la refonte mobile — résorbée par task-451
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/401 — label `awaiting-human-merge`
+- `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/148 — label `awaiting-human-merge`
+- `client-angular` (Azure DevOps, cible `feature/nova-mss-weda-integration`) : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12452 — label `awaiting-human-merge`. Corps abrégé : `pr.sh` a d'abord refusé le corps complet, `truncate` comptant en caractères Python alors qu'Azure compte en unités UTF-16 (4 000 → 4 001). Le détail complet est dans les PR GitHub.
+- Ordre de merge (règle 11) : api-mail d'abord, puis client-mobile et client-angular.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-467 --sync` — ne pas éditer à la main)*
@@ -373,4 +494,12 @@ Les trois points du passage 1 restent ouverts, sans élément nouveau.
 | /start | ok | 38 s | — | — | — | — |
 | /develop | ok | 11 min 02 s | 16 (10 min 00 s) | 27 (1 h 47 min) | — | api-mail 7B/12T, client-mobile 5B/9T, client-angular 4B/6T, reprise 2 |
 | /review-code | ok | 1 min 29 s | — | — | — | — |
-| **Total cycle** | | **13 min 11 s** | **16 (10 min 00 s)** | **27 (1 h 47 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 1 h 04 min | 2 (2 min 53 s) | 10 (54 min 37 s) | 4 (2 min 58 s) | 2 itération(s), api-mail 2B/10T |
+| /lint-angular | ok | 4 min 20 s | 1 (43 s) | 1 (1 min 42 s) | — | 2 itération(s), client-angular 1B/1T |
+| /lint-mobile | ok | 26 s | — | — | — | lint propre |
+| /e2e | ok | 4 min 26 s | — | — | — | e2e ×2 (3 min 42 s), socle + 3 scénarios, vert, 2 flaky angular |
+| /review | ok | 2 min 09 s | — | — | — | — |
+| /tech-writer | ok | 1 min 12 s | — | — | — | — |
+| **Total cycle** | | **1 h 29 min** | **19 (13 min 37 s)** | **38 (2 h 44 min)** | **4 (2 min 58 s)** | |
+
+Autres commandes mesurées : lint ×2 (37 s)

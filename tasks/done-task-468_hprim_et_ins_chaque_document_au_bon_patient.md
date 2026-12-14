@@ -262,6 +262,103 @@ serveur.
 - DOD : la case « client-angular : code-only » est annotée périmée.
 - Commits : api-mail `37edd38b`, client-angular `4dfc2997` (poussés).
 
+## Sonar log
+
+SonarQube 26.12 du couloir forge-2 (`sonar.token`). Deux analyses complètes, cinq rapports OpenCover, suites vertes à
+chaque fois (domain 388, application 4 574 puis 4 577 + 1 ignoré, infrastructure 752, api 1 459, integration 1 508
++ 18 ignorés).
+
+- Phase 1 (new code), analyse 1 sur `37edd38b` : Quality Gate OK, 0 issue, 0 hotspot, mais new_coverage 92,4 % (< 95 %).
+  Trous du diff de la task : 4 conditions, aucune ligne. Les autres trous (FolderAction*, MailHandlingRepository,
+  ImapService.FolderActions) viennent d'une autre task fusionnée dans la fenêtre, hors périmètre.
+  - `HprimReader.TextLines` : borne « avant-dernière ligne » d'un premier résultat sans fin de résultat →
+    `Read_FirstResultWithoutEndOfResult_ReadsTheTextUpToTheEndOfFile` (rouge sous mutation « borne retirée »).
+  - `HprimReader.ParseAnyYear` : texte nul → `ParseDate_Null_IsNull`.
+  - `HprimMedicalDocuments.Designates` : nom sans mot → `FromFiles_AResultWithoutANameWord_DesignatesNoPdf` (rouge sous
+    mutation « garde `Count > 0` retirée » : le PDF serait donné au document sans nom).
+  - `MedicalSourceParts.HprimSourceParts` : `ContentType?.` inaccessible (MimeKit ne rend jamais de ContentType nul) → `.`.
+  - Commit `24afa3c4`, poussé.
+- Phase 1, analyse 2 sur `24afa3c4` : Quality Gate OK, new_coverage 100 %, 0 issue, 0 hotspot. La période de nouveau
+  code du serveur est « depuis l'analyse précédente » : elle ne porte plus que ce dernier commit.
+- Phase 2 (legacy) : **0 itération, non jouée**. Les 24 issues restantes sont hors du module de la task : concurrence
+  et keepalive de la session IMAP (S8949 / S6966, correctifs comportementaux), scripts de banc Python/k6, une règle de
+  contrôleur. Les toucher sortirait du périmètre (règle 6), à 30 min d'analyse par itération.
+- Tests ajoutés : 3. Aucune règle corrigée à la main, donc rien à ajouter dans `conventions/csharp.md`.
+- Marqueur vert api-mail posé (`24afa3c4`, par sonar).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 100 % (fenêtre précédente) → 92,4 % sur la task | 100 % | +7,6 pt sur la task |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,4 % | 97,4 % | 0 |
+| Duplication | 0,3 % | 0,3 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+## Lint log
+
+### client-angular (/lint-angular)
+
+Base `origin/feature/nova-mss-weda-integration`, lint limité à `tag:scope:mss` (mss, mss-lib, mss-e2e).
+
+| Itération | Erreurs | Avertissements | Action |
+|---|---|---|---|
+| Baseline | 7 (4 prettier, 3 jsdoc) | préexistants (max-lines, require-example, complexity) | — |
+| 1 (`--fix`) | 2 (`require-returns` sur squelettes vides) | inchangés | prettier appliqué ; 3 squelettes JSDoc posés |
+| 2 (manuel) | 0 | inchangés | 3 blocs JSDoc complétés (`attachmentText` de la task ; `chooseFolderAction`, `depositForFolder` d'une autre task, même fichier) |
+
+- Build affecté : `weda2:build:production` vert. `mss:build:production` rouge sur le budget du bundle initial
+  (2,34 MB > 1 MB). **Préexistant** : identique sur `origin/feature/nova-mss-weda-integration` (`4e7eac61`, vérifié dans
+  un worktree jetable, retiré). La commande de build du dépôt (`npm run build` = `nx build weda2`) est verte.
+- Tests affectés : 3 tâches vertes (`--skipNxCache`). `tsc` des specs e2e : vert.
+- Commit `5feaf9e8`, poussé. Marqueur vert non posé (build affecté non entièrement vert, suite `npm test` complète non
+  jouée) : `/review` rejouera.
+- `conventions/angular.md` : `jsdoc/require-jsdoc` → 17 occurrences (task-468), consigne « jouer `nx lint mss-e2e`
+  après tout code du support e2e Angular ».
+
+## Lint mobile log
+
+- `npm run lint` (`ng lint`) sur `d4165e3` : **All files pass linting** (0 erreur, 0 avertissement signalé). Aucune
+  itération, aucun commit. Vert de /develop (`d4165e3`) toujours valable.
+
+## E2E log
+
+| Voie | Mode | Jouée / réutilisée | Périmètre | Résultat | Durée | HEAD couverts |
+|---|---|---|---|---|---|---|
+| mobile | montage commun (`both`) | jouée | socle + E2E-PATIENT-005 | 2 verts, 0 flaky, 0 rouge | 3 min 23 s | api-mail `24afa3c4`, client-mobile `d4165e3c` |
+| angular | montage commun (`both`) | jouée | socle + E2E-PATIENT-005 | 3 verts, 0 flaky, 0 rouge | 3 min 20 s | api-mail `24afa3c4`, client-angular `5feaf9e8`, client-mobile/e2e `d4165e3c` |
+
+Phases (mobile) : build 53 s, apphost 32 s, seed 39 s, suite 64 s, parité 1 s, démontage 2 s. Angular : backend 126 s,
+suite 73 s.
+
+Socle + 1 scénario créé : E2E-PATIENT-005
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte (porte `gate`, code 0, `scope.txt` =
+`socle,E2E-PATIENT-005`, identique dans les deux `*-lane.json`).
+
+- Flaky : aucun. Quarantaines : aucune. Divergences ouvertes : aucune.
+- Démontage : ports 5052, 8100, 4200, 3993, 3465, 3143 libres ; aucun conteneur `e2e-dovecot-*` / `e2e-greenmail-*`.
+- Écrans touchés sans spec e2e modifié : aucun (specs mobile et Angular modifiés pour E2E-PATIENT-005).
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-PATIENT-005 | 1 | headless | Un mail de laboratoire à deux patients range chaque compte rendu et son PDF dans la bonne fiche | ✅ | ✅ |
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/402 — label `awaiting-human-merge` (à merger d'abord)
+- `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/149 — label `awaiting-human-merge`
+- `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12453 — cible `feature/nova-mss-weda-integration`, label `awaiting-human-merge`. Corps compact : `Tools/azdo/pr.py` tronque en points de code, Azure DevOps compte en unités UTF-16 (émojis) → 400 au premier essai.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -353,6 +450,27 @@ Règle 1b, lignes ajoutées :
 - `getPatientFullName` rend « undefined undefined » sans noms, donc le repli `|| ins` ne sert jamais (sans effet en production).
 - Cas limite : un document de la file intégré à la main dans la fiche de sa propre INS (traits contradictoires) ne peut plus en être détaché.
 
+### Passage 3 (validation finale) — APPROVED
+
+Relecteur : sous-agent `reviewer`, sur le diff postérieur à l'approbation : api-mail `37edd38b..24afa3c4` (tests de
+couverture Sonar, `ContentType?.` → `.`), client-angular `4dfc2997..5feaf9e8` (prettier, JSDoc), client-mobile inchangé.
+Serena : non utilisé (diff petit, lecture directe et `git grep`).
+
+- Build + tests : api-mail — vert de /sonar réutilisé (`24afa3c4` : domain 388, application 4 577, infrastructure 752,
+  api 1 459, integration 1 508, 0 échec) ; client-mobile — vert de /develop réutilisé (`d4165e3c`) ; client-angular —
+  `npm run build` vert, `npm test` (`nx run-many -t test`, 12 tâches) vert, vert marqué (`5feaf9e8`).
+- `TenantRegistryIntegrationTests.AttachMailboxAsync_UnderConcurrency_PersistsExactlyOneTenant` : rouge à la première
+  suite de /develop (et sur `origin/develop`), **vert** aux deux suites complètes de /sonar. Test instable préexistant,
+  hors du périmètre de la task ; signalé dans la PR api-mail.
+- Contrat (4c) : api-mcp, client-mobile, client-angular — aucun impact.
+- E2E (4b) : `## E2E log` vert, socle + E2E-PATIENT-005 (seul identifiant ajouté au catalogue, v1), deux rapports
+  exécutés.
+- Règle 1b : aucun comportement nouveau depuis le passage 2 ; table du passage 2 valable.
+- Synchronisation : les trois branches sont à jour avec `origin/develop` / `origin/feature/nova-mss-weda-integration`.
+
+Suggestion : `ParseDate_Null_IsNull` passe `null!` à un paramètre `string` ; déclarer `ParseDate(string? text)`, ou
+retirer le test.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-468 --sync` — ne pas éditer à la main)*
@@ -362,4 +480,12 @@ Règle 1b, lignes ajoutées :
 | /start | ok | 42 s | — | — | — | — |
 | /develop | ok | 8 min 16 s | 21 (9 min 03 s) | 26 (45 min 22 s) | — | api-mail 18B/20T, client-mobile 1B/2T, client-angular 2B/4T, reprise 1 |
 | /review-code | ok | 4 min 05 s | — | — | — | passage 2 APPROVED |
-| **Total cycle** | | **13 min 04 s** | **21 (9 min 03 s)** | **26 (45 min 22 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 1 h 04 min | 2 (2 min 28 s) | 11 (56 min 13 s) | 4 (2 min 24 s) | 2 itération(s), api-mail 2B/11T, phase 1 : +3 tests ; phase 2 non jouée |
+| /lint-angular | ok | 8 min 40 s | 1 (1 min 09 s) | 1 (1 min 41 s) | — | 2 itération(s), client-angular 1B/1T |
+| /lint-mobile | ok | 31 s | — | — | — | 0 erreur |
+| /e2e | ok | 3 min 59 s | — | — | — | e2e ×2 (3 min 24 s), socle + E2E-PATIENT-005, deux voies vertes |
+| /review | ok | 4 min 32 s | 1 (3.3 s) | 1 (1 min 39 s) | — | client-angular 1B/1T, 3 PRs ouvertes |
+| /tech-writer | ok | 56 s | — | — | — | — |
+| **Total cycle** | | **1 h 36 min** | **25 (12 min 44 s)** | **39 (1 h 44 min)** | **4 (2 min 24 s)** | |
+
+Autres commandes mesurées : lint ×3 (1 min 35 s)
