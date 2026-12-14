@@ -1215,6 +1215,19 @@ par lint sur du code frais est un échec de lecture de ce fichier.
 
 ---
 
+### panne-jamais-rendue-comme-vide — Une panne n'est jamais rendue comme un état vide
+- **Règle** : convention projet (invisible au lint)
+- **Repos** : client-angular, client-mobile
+- **Piège** : task-467. Le widget « biologie anormale », la tuile et la puce « Bio à acquitter » rendaient une erreur
+  de chargement comme « aucun résultat » : le médecin lisait « rien d'anormal » quand le serveur n'avait pas répondu.
+  Un acquittement refusé disparaissait aussi sans un mot.
+- **Consigne** : chaque lecture d'un écran ou d'une tuile distingue trois états, chargé, vide et **indisponible**.
+  L'état indisponible dit « Indisponible » et offre « Réessayer » (`data-testid` dédié) ; il ne montre jamais le
+  libellé de l'état vide. Une écriture refusée restaure l'état d'avant et affiche le message du `ProblemDetails`, en
+  gardant ce que la personne avait saisi.
+- **Preuve** : specs des widgets et panneaux d'acquittement de task-467, rouges par mutation (erreur rendue comme vide).
+- **Origine** : task-467
+
 ### html-non-assaini-et-analyse-inerte — Jamais d'`innerHTML` sur une valeur non assainie, jamais d'analyse HTML dans le document
 
 - **Règle** : convention projet (sécurité)
