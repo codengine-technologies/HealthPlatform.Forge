@@ -351,6 +351,19 @@ Règles :
 #### Arbitrage humain
 Les trois points du passage 1 restent ouverts, sans élément nouveau.
 
+### Passage 3 (revue anticipée) — APPROVED
+
+- Relecteur : `reviewer` (Opus 5.5). Serena : indisponible (aucune session ouverte par le relecteur), repli `git grep`.
+- Impact contrat : rc 0, aucun impact (api-mcp, client-mobile, client-angular).
+- Diff de la reprise 2 relu en premier. Il ne casse rien :
+  - les appelants de `isAbnormalBio` et `getBioLevel` sont les gabarits seulement ;
+  - `level()` mobile est correct ;
+  - le filtre `0.512` désigne une seule ligne (« ≥ 0.512 » rendu par `CDAParser`).
+- N1, N2 et S5 sont corrigés, avec preuve rouge, et N2 est vu vert sur les deux clients. Aucun constat des passages 1 et 2 n'est revenu.
+- ⚠️ Suggestion, non bloquante : `isCriticalBio` (`mail-header`, web et mobile) compare le code sans le normaliser. Un « hh » signalé y serait marqué « anormal » au lieu de « critique ». L'écart existait avant la task.
+- Arbitrages humains : les trois points du passage 1 restent ouverts.
+- **approved at** : api-mail 8b520bd4, client-angular 4ab8e315, client-mobile e80b1406.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-467 --sync` — ne pas éditer à la main)*
@@ -359,5 +372,5 @@ Les trois points du passage 1 restent ouverts, sans élément nouveau.
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
 | /develop | ok | 11 min 02 s | 16 (10 min 00 s) | 27 (1 h 47 min) | — | api-mail 7B/12T, client-mobile 5B/9T, client-angular 4B/6T, reprise 2 |
-| /review-code | changes | 3 min 53 s | — | — | — | reprise 2 |
-| **Total cycle** | | **15 min 34 s** | **16 (10 min 00 s)** | **27 (1 h 47 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 29 s | — | — | — | — |
+| **Total cycle** | | **13 min 11 s** | **16 (10 min 00 s)** | **27 (1 h 47 min)** | **0 (0.0 s)** | |
