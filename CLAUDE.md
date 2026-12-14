@@ -388,6 +388,15 @@ rapport d'ensemble.
   hooks du projet n'y tournent pas ; sur les VM Linux, ils tournent.
 - Les VM sont en mode bypass : un worker ne demande pas de permission (test à blanc du 2026-12-12 sur `forge-1`,
   `/pilote --test`). Une décision humaine passe toujours par `questions/` et Telegram.
+- **Bot `pilote-forge`** (décision humaine du 2026-12-14) : le coordinateur devient un bot Orca permanent du poste, créé
+  à la main dans l'interface d'Orca ; la file avance même Orca fermé. Son `SOUL.md` est versionné dans
+  `Tools/pilot/soul.md`. Chaque task est un **item** du bot (comptes rendus, PR). Un worker qui attend l'humain
+  déclenche aussi un message Telegram. `/pilote --reprendre {task-id}` relance, à la demande de l'humain, une task
+  arrêtée sur une question tranchée, sur la VM de son couloir.
+- **Veille des silences** : l'automation `pilote-point` (toutes les 15 min) lance en precheck un détecteur
+  déterministe, `Tools/pilot/point.py`, qui lit le journal de mesure poussé sur `origin/develop` et compare le silence
+  de chaque task au p95 mesuré de son étape. Le bot n'est réveillé que par un silence nouveau ; une task qui attend
+  l'humain n'en est jamais un. Lecture seule : la veille prévient, l'humain décide.
 - Playbook : `.claude/commands/pilote.md`. Guide d'Orca de la version installée : `orca skills get orchestration`.
 
 ### Échappatoire — mode `no-code`
