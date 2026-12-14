@@ -352,6 +352,16 @@ Serena : utilisé (2 recherches).
   (`UseCaseHttpHost.cs`, `SharedMailboxIntegrationTests.cs`…) : passe de mise en conformité à ouvrir.
 - Le harnais n'a pas l'`AddJsonOptions` de `Program.cs` (antérieur à la task).
 
+### Passage 3 (validation finale) — APPROVED
+
+Build + tests : verts de /sonar (api-mail `73b45e5b`), /develop (client-mobile `3a110f5`), /lint-angular (client-angular
+`ac3ee34c`) réutilisés (`green.py check`). Branches à jour avec `origin/develop` et `origin/feature/nova-mss-weda-integration`.
+Relecteur : sous-agent `reviewer`, sur le diff postérieur à l'approbation (api-mail `296d72d3..73b45e5b`, client-angular
+`9cdc6429..ac3ee34c`, client-mobile : aucun commit) : tests de couverture et JSDoc seulement, aucun code de production.
+Serena : non sollicité (aucun symbole de production modifié), repli git grep (3 recherches).
+4c : api-mcp, client-mobile, client-angular — aucun impact. 4b : `## E2E log` vert, socle + E2E-COMPOSE-007.
+Suggestion ajoutée : « null stocké vide » des modèles et signatures prouvé seulement par tests unitaires.
+
 ## E2E log
 
 Périmètre : `socle,E2E-COMPOSE-007` (scénario créé par rapport à `origin/develop`). Deux voies jouées sur un montage commun (`lane_cache.py run`, joué, pas de cache).
@@ -377,6 +387,11 @@ Socle + 1 scénario créé : E2E-COMPOSE-007
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
+## PRs
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/403 — label `awaiting-human-merge` (à merger en premier)
+- `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/150 — label `awaiting-human-merge`
+- `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12454 — cible `feature/nova-mss-weda-integration`, label `awaiting-human-merge`
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-469 --sync` — ne pas éditer à la main)*
@@ -390,6 +405,7 @@ Socle + 1 scénario créé : E2E-COMPOSE-007
 | /lint-angular | ok | 2 min 31 s | 1 (3.2 s) | 1 (2.9 s) | — | 2 itération(s), client-angular 1B/1T |
 | /lint-mobile | ok | 32 s | — | — | — | — |
 | /e2e | ok | 3 min 40 s | — | — | — | e2e ×2 (3 min 06 s) |
-| **Total cycle** | | **2 h 12 min** | **12 (8 min 53 s)** | **18 (2 h 13 min)** | **4 (2 min 46 s)** | |
+| /review | ok | 1 min 45 s | — | — | — | — |
+| **Total cycle** | | **2 h 14 min** | **12 (8 min 53 s)** | **18 (2 h 13 min)** | **4 (2 min 46 s)** | |
 
 Autres commandes mesurées : capture ×1 (5 min 43 s), lint ×3 (1 min 12 s)
