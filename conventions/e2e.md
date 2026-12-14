@@ -400,8 +400,15 @@
 - **Consigne** : pour chaque test ajouté ou durci, planter un no-op dans l'appel qu'il protège,
   constater le rouge **sur l'assertion prévue**, puis annuler. Consigner la mutation dans le
   `## Develop log`.
+- **Récidive task-467 (relevée en revue anticipée, 2026-12-14)** : E2E-BIO-008 a été prouvé rouge par une mutation
+  serveur qui le faisait tomber **dès l'étape 1**, mais il n'a jamais été joué vert. L'étape 4 sélectionnait
+  « Amoxicilline », que le CDA du seed porte deux fois (deux isolats) : `toHaveCount(1)` était rouge sur le code
+  correct des deux clients. **Consigne** : un scénario neuf est vu **vert de bout en bout** avant la revue
+  (`E2E_SCOPE=socle,E2E-…`), en plus de la preuve rouge. Une mutation qui fait tomber la première étape ne dit rien
+  des suivantes. Une ligne de résultat se désigne par ce qui la rend unique dans le document du seed (sa valeur),
+  jamais par son seul libellé.
 - **Origine** : task-345, task-346, task-347, task-343, task-340
-- **Occurrences** : 5
+- **Occurrences** : 6 (… , task-467)
 
 ---
 

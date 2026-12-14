@@ -276,6 +276,37 @@ Règles :
 - Serena : non utilisé, recherches par `git grep`.
 - Next step : /review task-467 --code
 
+### Reprise 2 après /review
+
+- **N1 (mobile, tableau des résultats)** :
+  - *Défaut* : `biology.component.ts` `level()` rendait « normal » une ligne `isFlagged` au code `<`, `>`, `LU`, `HU` ou inconnu.
+  - *Correctif* : une ligne signalée vaut `critical` pour `LL`, `HH` ou `AA` (lu par `flagSeverity`), `abnormal` sinon. Les listes locales `CRITICAL_CODES` et `ABNORMAL_CODES` sont retirées.
+  - *Test* : « never shows a row the server flagged as normal », rouge sur le code d'avant (7 attentes).
+- **N1, même défaut trouvé au contrôle du correctif** :
+  - *Défaut* : la ligne de liste (`mail-header`, web et mobile) ne marquait « anormal » que L, H et A, selon le code.
+  - *Correctif* : `isAbnormalBio` et `getBioLevel` prennent le résultat, et « anormal » veut dire signalé par le serveur et non critique.
+  - *Tests* :
+    - web : spec `mail-header.component.spec.ts`, rouge sur le code d'avant ;
+    - mobile : rouge par mutation (liste `L/H/A` réinjectée : `>`, `<`, `LU`, `HU` attendus vrais, rendus faux), puis restauré.
+- **N2 (e2e, E2E-BIO-008 étape 4, web et mobile)** :
+  - *Défaut* : la ligne était désignée par son seul libellé, or le seed porte deux lignes « Amoxicilline ».
+  - *Correctif* : la ligne est filtrée en plus par sa valeur `0.512`.
+  - *Vu vert* : `E2E_SCOPE=socle,E2E-BIO-008 node e2e/headless/run.mjs --with-angular` donne mobile 2/2 vert, voie Angular rc 0, parité verte. Ce vert complète la preuve rouge par mutation serveur de la première passe.
+- **S5** : dans E2E-BIO-001 v4, le poll lit `chip.textContent({ timeout: 2000 })`.
+- **Contrôle du correctif** :
+  - `grep` des décisions de niveau par code dans les deux clients. Restent : flèches et icônes (le sens), `CRITICAL_CODES` (la gravité), anneau et retard (critiques seulement).
+  - Plus aucune décision « anormal » faite d'après le code.
+- **Préventions** :
+  - `conventions/e2e.md` : `preuve-par-mutation`, récidive (un scénario neuf doit aussi être vu vert de bout en bout) ;
+  - `conventions/angular.md` : `signalement-lu-du-serveur`, récidive, 2 occurrences.
+- Vérification (reprise 2) :
+  - client-angular 4ab8e315 : `nx build weda2` vert, `nx test mss-lib weda2` vert.
+  - client-mobile e80b140 : build vert, karma 2341/2341.
+  - api-mail : inchangé, le vert 8b520bd4 tient.
+  - Vert marqué sur les deux clients.
+- Serena : non utilisé, recherches par `git grep`.
+- Next step : /review task-467 --code
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -327,6 +358,6 @@ Les trois points du passage 1 restent ouverts, sans élément nouveau.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
-| /develop | ok | 39 min 48 s | 14 (8 min 55 s) | 24 (1 h 41 min) | — | api-mail 7B/12T, client-mobile 4B/7T, client-angular 3B/5T, reprise 1 |
+| /develop | ok | 11 min 02 s | 16 (10 min 00 s) | 27 (1 h 47 min) | — | api-mail 7B/12T, client-mobile 5B/9T, client-angular 4B/6T, reprise 2 |
 | /review-code | changes | 3 min 53 s | — | — | — | reprise 2 |
-| **Total cycle** | | **44 min 20 s** | **14 (8 min 55 s)** | **24 (1 h 41 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **15 min 34 s** | **16 (10 min 00 s)** | **27 (1 h 47 min)** | **0 (0.0 s)** | |

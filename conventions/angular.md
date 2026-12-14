@@ -1292,4 +1292,9 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   (`LL`, `HH`, `AA`). Jamais de liste de codes « anormaux » côté client.
 - **Preuve** : specs `biology-value`, `biology-timeline` (web et mobile) et `abnormal-biology-widget`, rouges sur le
   code d'avant la reprise (code « H » non signalé par le serveur, mais marqué).
+- **Récidive task-467, reprise 2** : le tableau mobile (`biology.component.ts` `level()`) rendait « normal » une
+  ligne `isFlagged` dont le code n'était pas dans sa liste `['L','H','A']`. La reprise 1 n'avait corrigé que les
+  frises. **Consigne** : avant de clore, chercher **tous** les endroits qui décident d'un niveau d'après le code
+  (`grep "'LL'\|'HH'\|\['L'"` dans les deux clients), pas seulement ceux que la revue a nommés.
 - **Origine** : task-467 (reprise 1)
+- **Occurrences** : 2
