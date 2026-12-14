@@ -406,6 +406,7 @@ Socle + 1 scénario créé : E2E-COMPOSE-007
 | /lint-mobile | ok | 32 s | — | — | — | — |
 | /e2e | ok | 3 min 40 s | — | — | — | e2e ×2 (3 min 06 s) |
 | /review | ok | 1 min 45 s | — | — | — | — |
-| **Total cycle** | | **2 h 14 min** | **12 (8 min 53 s)** | **18 (2 h 13 min)** | **4 (2 min 46 s)** | |
+| /tech-writer | ok | 48 s | — | — | — | — |
+| **Total cycle** | | **2 h 15 min** | **12 (8 min 53 s)** | **18 (2 h 13 min)** | **4 (2 min 46 s)** | |
 
 Autres commandes mesurées : capture ×1 (5 min 43 s), lint ×3 (1 min 12 s)

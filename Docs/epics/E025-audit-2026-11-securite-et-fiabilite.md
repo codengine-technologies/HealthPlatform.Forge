@@ -1,11 +1,11 @@
 # E025 — Audit 2026-11 : sécurité et fiabilité
 
-> **Statut** : 🟡 En cours — 1 feature validée et livrée (task-473), 2 livrées en attente de validation (task-467, task-468), 1 en cours, 7 à venir, 1 abandonnée.
+> **Statut** : 🟡 En cours — 1 feature validée et livrée (task-473), 3 livrées en attente de validation (task-467, task-468, task-469), 7 à venir, 1 abandonnée.
 > **Modèle** : task-driven
-> **Version** : 0.3
+> **Version** : 0.4
 > **Auteur** : PO forge (audit du 2026-11-12/13)
 > **Audience** : PO, médecins, secrétaires médicales, direction, conformité
-> **Dernière mise à jour** : 2026-12-14
+> **Dernière mise à jour** : 2026-12-15
 > **Vue ingénierie** : [E025-Changelogs.md](E025-Changelogs.md)
 
 ---
@@ -67,7 +67,7 @@ porte.
 |---|---|---|---|
 | L'anomalie du laboratoire n'est jamais perdue | Voir toujours un résultat que le laboratoire a signalé anormal, sur le web comme sur le mobile ; ne plus voir une valeur que le laboratoire a corrigée ou retirée ; savoir qu'une panne est une panne, jamais « rien à signaler » | task-467 | 🟡 Livrée, en attente de validation |
 | Chaque document au bon patient | Trouver un compte rendu, son PDF et l'identité affichée toujours rattachés au bon patient ; le rattachement automatique n'a lieu que sur une identité sûre, et le doute part en intégration manuelle | task-468 | 🟡 Livrée, en attente de validation |
-| Une rédaction sans script | Citer un message reçu, reprendre un brouillon, utiliser un modèle ou une signature sans qu'aucun contenu venu d'ailleurs ne puisse agir dans la rédaction | task-469 | 🔧 En cours |
+| Une rédaction sans script | Citer un message reçu, reprendre un brouillon, utiliser un modèle ou une signature sans qu'aucun contenu venu d'ailleurs ne puisse agir dans la rédaction | task-469 | 🟡 Livrée, en attente de validation |
 | Pièces jointes et contenus distants maîtrisés | Ouvrir une pièce jointe ou un message sans qu'il s'exécute dans l'application ni charge une ressource distante sans votre geste | task-470 | ⏳ À venir |
 | Un accès à la messagerie réservé et des journaux sans donnée de santé | Compter sur un accès ouvert seulement à votre session, refermé dès qu'elle tombe, et sur des journaux techniques qui ne contiennent aucune donnée de santé | task-471 | ⏳ À venir |
 | Boîte partagée : chaque acte à son auteur | Dans une boîte partagée, garder pour vous ce qui vous appartient, et lire un journal d'audit complet où chaque acte porte le nom de la personne qui l'a fait | task-472 | ⏳ À venir |
@@ -96,7 +96,7 @@ flowchart LR
     D -.- D1[Boîte partagée : acte à son auteur<br/>Session et appareil protégés]
 ```
 
-La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deuxième garantit qu'un résultat anormal n'est jamais perdu (task-467) ; la troisième range chaque compte rendu dans la fiche du bon patient (task-468).
+La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deuxième garantit qu'un résultat anormal n'est jamais perdu (task-467) ; la troisième range chaque compte rendu dans la fiche du bon patient (task-468) ; la quatrième empêche tout contenu venu d'ailleurs d'agir dans la rédaction (task-469).
 
 ---
 
@@ -121,6 +121,9 @@ La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deu
 | Le rattachement automatique exige une identité sûre | Un document n'est rangé seul dans une fiche que si son INS est valide et que ses traits concordent avec la fiche ; sinon il part dans « à intégrer ». Aucune fiche n'est créée sur une identité douteuse | 🟡 Livré, en attente de validation (task-468) |
 | Jamais de date de naissance déduite de l'INS | La confirmation d'identité avant envoi lit la date de naissance de la fiche patient ; sans fiche, aucune date n'est affichée. Un INS né en Corse (2A, 2B) est reconnu valide | 🟡 Livré, en attente de validation (task-468) |
 | Le rattachement manuel est imputé à son auteur | Dans une boîte partagée, la personne qui intègre un document à une fiche est tracée à son nom ; un document rangé par son INS ne peut pas être déplacé ni détaché à la main | 🟡 Livré, en attente de validation (task-468) |
+| Une citation montre le texte, jamais du code | Répondre ou transférer un message cite le nom de l'expéditeur et un corps en texte tels qu'ils sont écrits ; seul un corps mis en forme et déjà nettoyé par le serveur est cité comme tel | 🟡 Livré, en attente de validation (task-469) |
+| Brouillons, modèles et signatures sont nettoyés | Tout contenu mis en forme qu'une personne de la boîte enregistre est débarrassé de ce qui pourrait agir, à l'enregistrement comme à la relecture, y compris pour ce qui était déjà enregistré ; un modèle ou une signature sans nom ou trop long est refusé avec un message clair | 🟡 Livré, en attente de validation (task-469) |
+| La rédaction mobile n'applique que ce qui lui appartient | Un brouillon ou une signature qui arrive en retard pour une rédaction déjà fermée est ignoré ; après un changement de boîte, seuls les favoris de la nouvelle boîte sont proposés | 🟡 Livré, en attente de validation (task-469) |
 
 ---
 
@@ -160,13 +163,13 @@ La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deu
 
 ---
 
-## État de couverture (2026-12-14)
+## État de couverture (2026-12-15)
 
 | Feature | Statut | Couverture | Tasks contributives |
 |---|---|---|---|
 | L'anomalie du laboratoire n'est jamais perdue | 🟡 Livrée, en attente de validation | Serveur de messagerie, application web et application mobile ; parcours rejoués sur le web et le mobile | task-467 |
 | Chaque document au bon patient | 🟡 Livrée, en attente de validation | Serveur de messagerie, application web et application mobile ; parcours rejoué sur le web et le mobile | task-468 |
-| Une rédaction sans script | 🔧 En cours | — | task-469 |
+| Une rédaction sans script | 🟡 Livrée, en attente de validation | Serveur de messagerie et application mobile ; parcours rejoué sur le web et le mobile | task-469 |
 | Pièces jointes et contenus distants maîtrisés | ⏳ À venir | — | task-470 |
 | Un accès à la messagerie réservé et des journaux sans donnée de santé | ⏳ À venir | — | task-471 |
 | Boîte partagée : chaque acte à son auteur | ⏳ À venir | — | task-472 |
@@ -177,7 +180,7 @@ La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deu
 | Plus aucune page de diagnostic exposée | ⏳ À venir | — | task-530 |
 | Application mobile : session, stockage et écran protégés | ❌ Abandonnée (décision humaine du 2026-12-13) | — | task-477 |
 
-**Couverture EPIC consolidée : 3 features livrées sur 12** (une validée, deux en attente de validation), 1 en cours, 7 à venir, 1 abandonnée.
+**Couverture EPIC consolidée : 4 features livrées sur 12** (une validée, trois en attente de validation), 7 à venir, 1 abandonnée.
 
 ---
 
@@ -194,6 +197,8 @@ La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deu
 - v0.3 — Un mail de laboratoire qui concerne deux patients range chaque compte rendu et son PDF dans la bonne fiche ;
   une date de compte rendu écrite à l'envers n'est plus mal lue ; la confirmation d'identité avant envoi ne montre plus
   de date de naissance inventée, et un patient né en Corse n'est plus refusé (task-468).
+- v0.4 — Répondre ou transférer un message cite son texte tel quel ; une signature peut être enregistrée avec son seul
+  nom ; sur mobile, rouvrir un brouillon ou changer de boîte ne mélange plus deux rédactions (task-469).
 
 ### Conformité réglementaire
 
@@ -208,6 +213,9 @@ La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deu
   (task-473).
 - v0.2 — Le tableau des résultats anormaux non lus présente chaque patient sous sa propre identité, même quand
   un message porte les documents de plusieurs patients, et les résultats critiques passent en premier (task-467).
+- v0.4 — Aucun contenu venu d'un mail reçu ou d'une autre personne de la boîte (citation, brouillon, modèle, signature)
+  ne peut plus agir dans la rédaction ; l'application mobile n'accepte plus de code ajouté ni d'appel vers un serveur
+  inconnu (task-469).
 
 ### Technique / observabilité (sans impact utilisateur direct)
 

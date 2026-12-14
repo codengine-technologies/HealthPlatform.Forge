@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques (ingénierie, backlog, dette)
 > **Vue produit** : [E025-audit-2026-11-securite-et-fiabilite.md](E025-audit-2026-11-securite-et-fiabilite.md)
-> **Dernière mise à jour** : 2026-12-14
+> **Dernière mise à jour** : 2026-12-15
 
 ---
 
@@ -65,6 +65,59 @@
   `jamais-datetime-now`, `preuve-au-niveau-du-correctif`, `dedoublonnage-reporte-tout`,
   `transition-d-etat-conditionnelle`, S3604 (occurrence 7).
 
+
+### v0.4 — task-469 : rédaction sans script — citations, brouillons, modèles, signatures (api-mail, client-mobile, client-angular)
+
+- **État** : `done`. PR ouvertes le 2026-12-15, en attente du merge humain (HAG). Couloir `forge-3`. Une reprise :
+  - passage 1 de la revue anticipée : CHANGES REQUESTED (B1 envoi d'un brouillon, B2 saisie des modèles, B3 mutation
+    d'écriture des modèles, B4 mises à jour PUT, et signature à contenu vide refusée à tort) ;
+  - passage 2 : APPROVED (api-mail `296d72d3`, client-mobile `3a110f5`, client-angular `9cdc6429`) ;
+  - validation finale : APPROVED sur le diff `/sonar` (`73b45e5b`) et `/lint-angular` (`ac3ee34c`).
+- **Origine** : audit du 2026-11-12/13. Citation mobile non échappée (nom d'expéditeur, corps texte), éditeur mobile
+  écrivant `innerHTML` sans assainissement, analyse du corps dans une `div` du document, brouillons / modèles /
+  signatures stockés bruts côté serveur, aucune CSP mobile, courses `loadDraft` / `loadSignatures` et favoris non
+  remis à zéro à la bascule.
+- **PR** :
+  - api-mail [#403](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/403) ;
+  - client-mobile [#150](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/150) ;
+  - client-angular [!12454](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12454), cible `feature/nova-mss-weda-integration`.
+
+  Les trois portent le label `awaiting-human-merge`. Merger api-mail d'abord (règle 11). `dtos-mss` n'est pas touché.
+  `contract_impact.py` : aucun impact pour api-mcp, client-mobile ni client-angular.
+- **Correctifs** :
+  - **api-mail**
+    - Commits : `c5f41dc6`, e2e `a3669bb8`, reprise `296d72d3`, Sonar `73b45e5b`.
+    - `DraftService` : `IHtmlBodySanitizer` à l'enregistrement, à la mise à jour, à l'envoi (contenu courant),
+      dans `BuildMailDto` et `MapToDraftDto`. `MailTemplateController` / `SignatureController` : assainissement à
+      l'écriture et à la lecture, `EnsureValid` (nom requis ≤ 200 ; modèle : catégorie ≤ 100, objet ≤ 500, corps
+      ≤ 1 Mio ; signature : contenu vide permis, borné en taille) → `ValidationException` (400 `ProblemDetails`).
+    - Seed e2e `mail-html-actif` (`E2eSeedPlan`).
+  - **client-mobile**
+    - Commits : `f63249d`, CSP `c85fb17`, e2e `3a110f5`.
+    - `safe-html.util.ts` (`inertBody` par `DOMParser`, `sanitizeHtml`, `escapeHtml`, `textToHtml`) ; citation
+      échappée ; éditeur assaini (valeur, signature, correction) ; CSP par `index` d'environnement ; `composeSession`
+      garde brouillon et signatures ; favoris vidés au changement de génération de boîte.
+  - **client-angular**
+    - Commits : `9cdc6429` (spec e2e), lint `ac3ee34c`. Aucun code produit : weda2 échappait déjà la citation.
+- **Tests** :
+  - Intégration (règle 1b) : `AuditImputationIntegrationTests.Redaction.cs`, 7 tests (POST et PUT assainis, lecture
+    de données piégées déjà stockées, 400 signature et modèle, délégataire et imputation, envoi et échec d'envoi).
+    Tous vus rouges par mutation (M1 à M6b, R1 à R8). Harnais aligné sur le comportement d'API de `Program.cs`.
+  - Suite api-mail (`73b45e5b`, Release + couverture) : 8 664 tests, 0 échec.
+  - Mobile : 2 352 tests, mutations MM1 à MM11. Web : `nx build weda2` et `npm test` (12 projets) verts.
+- **E2E** : E2E-COMPOSE-007 v1 ajouté, mobile et angular requis, seed `mail-html-actif`. Vu rouge sur le mobile
+  d'`origin/develop`. `/e2e` : vert, socle + 1 scénario. Mobile : 2 verts. Angular : 3 verts. Parité verte, aucun flaky.
+- **Sonar** : serveur du couloir forge-3, première analyse (aucune baseline). Quality Gate OK, 0 constat dans le diff ;
+  3 tests ajoutés pour les branches « champ nul ». Projet : couverture 97,4 %, bugs 11, vulnérabilités 4, smells 9,
+  duplication 0,3 %, notes C/D/A. Phase 2 non jouée.
+- **Suggestions ouvertes (au merge)** : `[Required]` sur `HtmlContent` des DTO de signature alors que le contenu vide
+  est permis (task dtos-mss) ; une vingtaine de harnais d'intégration sans le comportement d'API de la production ;
+  `GET /mail/drafts` assainit chaque corps à chaque appel (à surveiller au banc).
+- **Limites** : la CSP sous `CapacitorHttp` n'est pas éprouvée sur appareil par la forge (Manual Test Plan, étape 7).
+- **Préventions** :
+  - `conventions/csharp.md` : `html-stocke-assaini`, `harnais-sans-comportement-api-de-production` ;
+  - `conventions/angular.md` : `html-non-assaini-et-analyse-inerte`, `jsdoc/require-jsdoc` (18 occurrences) ;
+  - `conventions/e2e.md` : trou du filet E2E-COMPOSE-007.
 
 ### v0.3 — task-468 : HPRIM et INS, chaque document au bon patient (api-mail, client-angular, client-mobile)
 
@@ -200,7 +253,7 @@
 |---|---|---|---|
 | task-467 | done (PR api-mail #401, mobile #148, angular !12452) | api-mail, client-angular, client-mobile | Biologie : l'anomalie du laboratoire n'est jamais perdue — règle unique HL7 0078, documents actifs seulement, panne visible |
 | task-468 | done (PR api-mail #402, mobile #149, angular !12453) | api-mail, client-angular, client-mobile | HPRIM et INS : chaque document au bon patient — PDF par appariement univoque, dates bornées, rattachement automatique sur identité sûre, aucune date déduite de l'INS |
-| task-469 | wip | api-mail, client-mobile, client-angular | Rédaction sans script : citations, brouillons, modèles, signatures |
+| task-469 | done (PR api-mail #403, mobile #150, angular !12454) | api-mail, client-mobile, client-angular | Rédaction sans script : citations, brouillons, modèles, signatures — assainissement serveur à l'écriture et à la lecture, saisie contrôlée, citation échappée, éditeur assaini, CSP mobile |
 | task-470 | todo | api-mail, client-angular, client-mobile | Pièces jointes et contenus distants |
 | task-471 | todo | api-mail | Accès à l'API : jeton, diagnostics, flux temps réel, journaux |
 | task-472 | todo | api-mail | Règle 14 : chaque personne son accès, chaque acte sa trace exacte |
