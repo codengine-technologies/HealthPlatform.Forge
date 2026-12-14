@@ -397,6 +397,25 @@ Les trois points du passage 1 restent ouverts, sans élément nouveau.
 | Duplication | — | 0,3 % | — |
 | Reliability / Security / Maintainability | — | C / D / A | — |
 
+## Lint log
+
+### client-angular (/lint-angular)
+
+- **Méthode** : contournement documenté par le playbook (`nx affected --projects=tag:scope:mss` ne restreint pas le périmètre). J'ai lancé `npx eslint --format json` sur les 13 fichiers `.ts` du diff, et attribué chaque message aux lignes ajoutées par `git diff -U0`.
+- **Base** : `origin/feature/nova-mss-weda-integration`.
+
+| Iter | Errors before | Errors after | Δ | Warnings before | Warnings after | Build | Tests |
+|------|---------------|--------------|---|-----------------|----------------|-------|-------|
+| 1 (auto-fix prettier) | 14 | 2 | −12 | 14 | 14 | ✓ | ✓ |
+| 2 (manuel) | 2 | 0 | −2 | 14 | 14 | ✓ | ✓ |
+
+- **Itération 1** : 12 `prettier/prettier` sur des lignes de la task (`functional.e2e.ts`, `biology-result.util.ts`, `biology-ack-panel.component.ts`), corrigés par `prettier --write`.
+- **Itération 2** : 2 `jsdoc/require-jsdoc`, antérieurs à la task (`chooseFolderAction`, `depositForFolder` dans `functional.e2e.ts`). JSDoc ajoutée à la main.
+- **Restent 14 warnings**, tous antérieurs à la task : `max-lines` sur des fichiers déjà longs, `jsdoc/require-example`.
+- **Validation** : `tsc` des e2e propre ; `nx build weda2` vert ; `nx test mss-lib weda2` vert.
+- **Commit** : 61c64503 `refactor(angular): eslint cleanup (/lint-angular) — task-467`, poussé. Vert marqué `--by lint-angular`.
+- **Conventions** : rien à ajouter. Le formatage relève de l'auto-fixer, et les deux JSDoc corrigées sont du code ancien.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-467 --sync` — ne pas éditer à la main)*
@@ -407,4 +426,7 @@ Les trois points du passage 1 restent ouverts, sans élément nouveau.
 | /develop | ok | 11 min 02 s | 16 (10 min 00 s) | 27 (1 h 47 min) | — | api-mail 7B/12T, client-mobile 5B/9T, client-angular 4B/6T, reprise 2 |
 | /review-code | ok | 1 min 29 s | — | — | — | — |
 | /sonar | ok | 1 h 04 min | 2 (2 min 53 s) | 10 (54 min 37 s) | 4 (2 min 58 s) | 2 itération(s), api-mail 2B/10T |
-| **Total cycle** | | **1 h 17 min** | **18 (12 min 54 s)** | **37 (2 h 42 min)** | **4 (2 min 58 s)** | |
+| /lint-angular | ok | 4 min 20 s | 1 (43 s) | 1 (1 min 42 s) | — | 2 itération(s), client-angular 1B/1T |
+| **Total cycle** | | **1 h 21 min** | **19 (13 min 37 s)** | **38 (2 h 44 min)** | **4 (2 min 58 s)** | |
+
+Autres commandes mesurées : lint ×1 (16 s)
