@@ -300,6 +300,32 @@ chaque fois (domain 388, application 4 574 puis 4 577 + 1 ignoré, infrastructur
 | Duplication | 0,3 % | 0,3 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
 
+## Lint log
+
+### client-angular (/lint-angular)
+
+Base `origin/feature/nova-mss-weda-integration`, lint limité à `tag:scope:mss` (mss, mss-lib, mss-e2e).
+
+| Itération | Erreurs | Avertissements | Action |
+|---|---|---|---|
+| Baseline | 7 (4 prettier, 3 jsdoc) | préexistants (max-lines, require-example, complexity) | — |
+| 1 (`--fix`) | 2 (`require-returns` sur squelettes vides) | inchangés | prettier appliqué ; 3 squelettes JSDoc posés |
+| 2 (manuel) | 0 | inchangés | 3 blocs JSDoc complétés (`attachmentText` de la task ; `chooseFolderAction`, `depositForFolder` d'une autre task, même fichier) |
+
+- Build affecté : `weda2:build:production` vert. `mss:build:production` rouge sur le budget du bundle initial
+  (2,34 MB > 1 MB). **Préexistant** : identique sur `origin/feature/nova-mss-weda-integration` (`4e7eac61`, vérifié dans
+  un worktree jetable, retiré). La commande de build du dépôt (`npm run build` = `nx build weda2`) est verte.
+- Tests affectés : 3 tâches vertes (`--skipNxCache`). `tsc` des specs e2e : vert.
+- Commit `5feaf9e8`, poussé. Marqueur vert non posé (build affecté non entièrement vert, suite `npm test` complète non
+  jouée) : `/review` rejouera.
+- `conventions/angular.md` : `jsdoc/require-jsdoc` → 17 occurrences (task-468), consigne « jouer `nx lint mss-e2e`
+  après tout code du support e2e Angular ».
+
+## Lint mobile log
+
+- `npm run lint` (`ng lint`) sur `d4165e3` : **All files pass linting** (0 erreur, 0 avertissement signalé). Aucune
+  itération, aucun commit. Vert de /develop (`d4165e3`) toujours valable.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -401,4 +427,8 @@ Règle 1b, lignes ajoutées :
 | /develop | ok | 8 min 16 s | 21 (9 min 03 s) | 26 (45 min 22 s) | — | api-mail 18B/20T, client-mobile 1B/2T, client-angular 2B/4T, reprise 1 |
 | /review-code | ok | 4 min 05 s | — | — | — | passage 2 APPROVED |
 | /sonar | ok | 1 h 04 min | 2 (2 min 28 s) | 11 (56 min 13 s) | 4 (2 min 24 s) | 2 itération(s), api-mail 2B/11T, phase 1 : +3 tests ; phase 2 non jouée |
-| **Total cycle** | | **1 h 17 min** | **23 (11 min 31 s)** | **37 (1 h 41 min)** | **4 (2 min 24 s)** | |
+| /lint-angular | ok | 8 min 40 s | 1 (1 min 09 s) | 1 (1 min 41 s) | — | 2 itération(s), client-angular 1B/1T |
+| /lint-mobile | ok | 31 s | — | — | — | 0 erreur |
+| **Total cycle** | | **1 h 26 min** | **24 (12 min 40 s)** | **38 (1 h 43 min)** | **4 (2 min 24 s)** | |
+
+Autres commandes mesurées : lint ×3 (1 min 35 s)

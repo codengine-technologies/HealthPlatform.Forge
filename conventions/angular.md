@@ -143,7 +143,12 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   task-454 (/lint-angular, 8 `require-jsdoc` + 1 `require-returns` repris à la main)
   et task-528 (/lint-angular, 1 `require-param` pour `...extraTags` ajouté à `scenario()` dans le support
   e2e sans mise à jour du JSDoc, même omission que task-308, task-310 et task-365)
-- **Occurrences** : 16 (task-528 — la signature de `scenario()` a été transposée du support e2e mobile,
+  et task-468 (/lint-angular, 1 `require-jsdoc` + `require-returns` : la méthode privée `attachmentText` de
+  `OtherDevice` (support e2e Angular) écrite sans bloc, transposée du support e2e mobile ; le lint ciblé n'avait pas
+  été joué sur le support e2e par /develop. Deux helpers d'une autre task, dans le même fichier touché, repris au
+  même geste)
+- **Occurrences** : 17 (task-468 — même cause que task-528 : un helper transposé du mobile, qui n'impose pas la JSDoc.
+  **Après tout code du support e2e Angular, jouer `nx lint mss-e2e` avant le commit**) ; 16 (task-528 — la signature de `scenario()` a été transposée du support e2e mobile,
   qui n’impose pas la JSDoc, sans relire le bloc Angular. Un paramètre rest `...extraTags` prend
   son `@param extraTags`. Lors du passage du mobile vers Angular, comparer chaque paramètre avec
   le bloc Angular. Le lint ciblé de /develop §Q a été omis après la dernière modification.
