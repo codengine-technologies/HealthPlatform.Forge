@@ -2,6 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Couloir**: forge-1
+**Reprises**: 1
 **Dependencies**: aucune
 **Epic**: E025
 **EpicTitle**: Audit 2026-11 : sécurité et fiabilité
@@ -225,6 +226,31 @@ Règles :
 - Serena : non utilisé, recherches par `git grep`.
 - Next step : /review task-467 --code
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : `reviewer` (Opus 5.5), indépendant. Serena : utilisé (6 recherches).
+- Impact contrat (`contract_impact.py check`, rc 0) :
+  - api-mcp : aucun impact
+  - client-mobile : aucun impact
+  - client-angular : aucun impact
+- Scénarios du catalogue : E2E-BIO-008 v1 ajouté, E2E-BIO-001 v4, E2E-SEARCH-008 v2 (diff de `scenarios.yml`), aux versions que déclarent les tests.
+- Règle 1b : chaque comportement a son test d'intégration vu rouge, sauf la file des comptes rendus en attente (`PendingReportsAsync`), voir B1.
+- Relu sans constat : `BiologyInterpretation` et ses appelants, `ActiveMedicalDocuments`, widget, refus en 400 (ProblemDetails), règle 14 (trace du délégataire), aucune migration, composants web et mobile.
+
+#### À corriger par la reprise
+- **B1 (bloquant, règle 1b)** : `BiologyAckRepository.PendingReportsAsync` filtre désormais sur les documents actifs. Elle alimente le compteur `BiologyPending` des compteurs de travail et la liste des messages en retard, et aucun test d'intégration ne lit ces deux réponses. Correctif : avec une v1 puis une v2 dans `LaboratoryFlagsEndToEndTests`, lire les compteurs de travail (`biologyPending` compte 1) et les messages en retard (v1 absente), vu rouge par mutation (prédicat retiré de `PendingReportsAsync`). Ajouter aussi une assertion sur `pending-mail-uids?lastAction=`.
+- **S2 (vert qui ment, e2e)** : `functional.e2e.ts` E2E-BIO-008 étape 4. `.bv-value-label.normal` à 0 passe à vide : une valeur « > » prend la branche `bv-norange`. Affirmer à la place la présence du marquage signalé de la valeur (`.bv-flagged` ou `.bv-flag`).
+- **S3 (e2e)** : E2E-BIO-001 v4 lit `pendingBiologyUids()` une seule fois, avant l'ouverture de la boîte. Lire le serveur dans un `expect.poll`.
+- **S4 (Objectif, règle 1)** : les frises web et mobile recalculent l'anomalie (`isFlagged || isLaboratoryFlagCode(code)`), alors que les clients doivent lire `IsFlagged`. Le marquage de la cellule et le filtre « signalés seulement » divergent sur une ligne ancienne. Lire `isFlagged` seul, et ne garder côté client que le sens et la gravité.
+- **S1 (métrique)** : l'étiquette `code` de `mssante_biology_unknown_interpretation_codes_total` a une cardinalité ouverte. N'accepter que `[A-Z<>]`, et ranger le reste sous `other`.
+
+#### Arbitrage humain
+1. **Lignes déjà stockées** : les résultats ingérés avant le correctif (`<`, `>`, `LU`, `HU`, minuscules) gardent `IsFlagged=false`. Faut-il les remettre à jour par un UPDATE ? La DoD ne le demande pas. Recommandation de la forge : une task dédiée de reprise des données.
+2. **Badges des lignes de liste** (`EnrichWithBiologyAcksAsync`, `GetMailProgressAsync`) : ils restent hors du prédicat « document actif ». La ligne du message de la v1 garde donc son badge « à acquitter ». Font-ils partie des « compteurs » de la règle 3 ? Recommandation : à traiter dans une task dédiée, chemin chaud.
+3. **Doublon dont l'original est à la Corbeille** : il sort désormais de la file « à acquitter », comme il sortait déjà de la frise et du widget. Recommandation : garder ce comportement, qui suit le prédicat unique.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-467 --sync` — ne pas éditer à la main)*
@@ -233,4 +259,5 @@ Règles :
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
 | /develop | ok | 1 h 25 min | 11 (7 min 00 s) | 20 (1 h 11 min) | — | api-mail 6B/10T, client-mobile 3B/6T, client-angular 2B/4T |
-| **Total cycle** | | **1 h 26 min** | **11 (7 min 00 s)** | **20 (1 h 11 min)** | **0 (0.0 s)** | |
+| /review-code | changes | 5 min 04 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 31 min** | **11 (7 min 00 s)** | **20 (1 h 11 min)** | **0 (0.0 s)** | |

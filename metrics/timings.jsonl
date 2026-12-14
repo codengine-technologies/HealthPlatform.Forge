@@ -13612,3 +13612,5 @@
 {"ts":"2026-12-14T21:18:42+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-467","step":"develop","repo":"client-mobile","kind":"test","label":"","cwd":"Client/Mobile","cmd":"node e2e/headless/run.mjs --with-angular","duration_ms":68593,"exit_code":2}
 {"ts":"2026-12-14T21:26:34+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-467","step":"develop","repo":"client-mobile","kind":"test","label":"","cwd":"Client/Mobile","cmd":"env E2E_SCOPE=socle,E2E-BIO-008 node e2e/headless/run.mjs --with-angular","duration_ms":394761,"exit_code":1}
 {"ts":"2026-12-14T21:27:02+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-467","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":5136004}
+{"ts":"2026-12-14T21:27:24+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-467","step":"review-code"}
+{"ts":"2026-12-14T21:32:29+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-467","step":"review-code","status":"changes","note":"reprise 1","iterations":null,"duration_ms":304702}
