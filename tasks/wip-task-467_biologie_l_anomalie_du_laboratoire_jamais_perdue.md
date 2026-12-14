@@ -416,6 +416,11 @@ Les trois points du passage 1 restent ouverts, sans élément nouveau.
 - **Commit** : 61c64503 `refactor(angular): eslint cleanup (/lint-angular) — task-467`, poussé. Vert marqué `--by lint-angular`.
 - **Conventions** : rien à ajouter. Le formatage relève de l'auto-fixer, et les deux JSDoc corrigées sont du code ancien.
 
+## Lint mobile log
+
+- `npm run lint` (`ng lint`) sur la branche de la task : **All files pass linting**. 0 erreur, 0 warning, aucune itération, aucun commit.
+- Le vert de /develop tient : e80b1406, code inchangé depuis.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-467 --sync` — ne pas éditer à la main)*
@@ -427,6 +432,7 @@ Les trois points du passage 1 restent ouverts, sans élément nouveau.
 | /review-code | ok | 1 min 29 s | — | — | — | — |
 | /sonar | ok | 1 h 04 min | 2 (2 min 53 s) | 10 (54 min 37 s) | 4 (2 min 58 s) | 2 itération(s), api-mail 2B/10T |
 | /lint-angular | ok | 4 min 20 s | 1 (43 s) | 1 (1 min 42 s) | — | 2 itération(s), client-angular 1B/1T |
-| **Total cycle** | | **1 h 21 min** | **19 (13 min 37 s)** | **38 (2 h 44 min)** | **4 (2 min 58 s)** | |
+| /lint-mobile | ok | 26 s | — | — | — | lint propre |
+| **Total cycle** | | **1 h 22 min** | **19 (13 min 37 s)** | **38 (2 h 44 min)** | **4 (2 min 58 s)** | |
 
-Autres commandes mesurées : lint ×1 (16 s)
+Autres commandes mesurées : lint ×2 (37 s)
