@@ -352,6 +352,31 @@ Serena : utilisé (2 recherches).
   (`UseCaseHttpHost.cs`, `SharedMailboxIntegrationTests.cs`…) : passe de mise en conformité à ouvrir.
 - Le harnais n'a pas l'`AddJsonOptions` de `Program.cs` (antérieur à la task).
 
+## E2E log
+
+Périmètre : `socle,E2E-COMPOSE-007` (scénario créé par rapport à `origin/develop`). Deux voies jouées sur un montage commun (`lane_cache.py run`, joué, pas de cache).
+
+| Voie | Code | SHA joués | Durée | Résultat |
+|---|---|---|---|---|
+| mobile | 0 | api-mail `73b45e5b`, client-mobile `3a110f5` | 3 min 05 | 2 verts, 0 flaky, 0 rouge (E2E-COMPOSE-001 @socle, E2E-COMPOSE-007) |
+| angular | 0 | api-mail `73b45e5b`, client-angular `ac3ee34c`, spec mobile `3a110f5` | 3 min 00 | vert (E2E-COMPOSE-001 @socle, E2E-COMPOSE-007, E2E-WEDA-001 @socle) |
+
+Démontage : aucun conteneur e2e résiduel ; les ports 5052, 3993, 3465, 3143 signalés occupés à la fin du démontage étaient libres 5 s plus tard. Écrans modifiés sans spec e2e modifié : aucun (compose mobile couvert par E2E-COMPOSE-007).
+
+Socle + 1 scénario créé : E2E-COMPOSE-007
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-COMPOSE-007 | 1 | headless | Répondre à un message porteur de HTML actif n'exécute rien, la citation montre le texte | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-469 --sync` — ne pas éditer à la main)*
@@ -364,6 +389,7 @@ Serena : utilisé (2 recherches).
 | /sonar | ok | 1 h 02 min | 3 (3 min 08 s) | 10 (53 min 28 s) | 4 (2 min 46 s) | 1 itération(s), api-mail 3B/10T |
 | /lint-angular | ok | 2 min 31 s | 1 (3.2 s) | 1 (2.9 s) | — | 2 itération(s), client-angular 1B/1T |
 | /lint-mobile | ok | 32 s | — | — | — | — |
-| **Total cycle** | | **2 h 08 min** | **12 (8 min 53 s)** | **18 (2 h 13 min)** | **4 (2 min 46 s)** | |
+| /e2e | ok | 3 min 40 s | — | — | — | e2e ×2 (3 min 06 s) |
+| **Total cycle** | | **2 h 12 min** | **12 (8 min 53 s)** | **18 (2 h 13 min)** | **4 (2 min 46 s)** | |
 
 Autres commandes mesurées : capture ×1 (5 min 43 s), lint ×3 (1 min 12 s)
