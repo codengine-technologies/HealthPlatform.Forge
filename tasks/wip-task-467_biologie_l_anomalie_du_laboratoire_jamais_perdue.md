@@ -226,6 +226,56 @@ Règles :
 - Serena : non utilisé, recherches par `git grep`.
 - Next step : /review task-467 --code
 
+### Reprise 1 après /review
+
+- **B1 (règle 1b)** :
+  - *Défaut* : aucun test d'intégration ne lisait les compteurs de travail ni la liste « en retard », alimentés par `PendingReportsAsync`, qui est désormais filtrée sur les documents actifs.
+  - *Test ajouté* : `FolderOperationsEndToEndTests.ACriticalReportReceivedTwice_CountsOnce_InTheWorkCounters_TheOverdueListAndTheLastActionFilter`. Le même compte rendu critique est reçu deux fois, il y a quatre jours. Le test lit :
+    - `GET dashboard/work-counters`, où `biologyPending` vaut (1, 1, 1, 1) ;
+    - `pending-mail-uids/page?overdue=true`, qui ne rend que l'original ;
+    - `pending-mail-uids/page?lastAction=none`, qui ne rend que l'original.
+  - *Preuve rouge par mutation* :
+    - prédicat retiré de `PendingReportsAsync` : (2, 2, 2, 2) au lieu de (1, 1, 1, 1) ;
+    - prédicat retiré de `GetFlaggedDocsInFolderAsync` : `[2, 1]` au lieu de `[1]` sur `lastAction=none`.
+
+    Fichier restauré dans les deux cas.
+- **S1 (métrique)** :
+  - *Défaut* : l'étiquette `code` avait une cardinalité ouverte.
+  - *Correctif* : `BiologyInterpretation.MetricLabelOf`. Un code `[A-Z<>]` de 16 caractères au plus garde son nom, tout le reste est rangé sous `other`.
+  - *Test* : `ReadReceived_AFreeTextCode_IsCountedUnderOther_NeverUnderItsText`, rouge avant le correctif (`other` attendu 2, compté 0).
+- **S4 (le client recalculait)** :
+  - *Web* : `BiologyValueComponent` reçoit l'entrée `flagged`, et `isFlagged` vaut `flagged || isCritical`. Le widget des anormaux passe `[flagged]="true"`, puisque le serveur n'y liste que des valeurs signalées. Dans la frise, `getInterpretationClass` ne lit plus que `isFlagged`.
+  - *Mobile* : même correctif sur `getInterpretationClass`.
+  - *Code mort retiré* : `isLaboratoryFlagCode`, `LABORATORY_FLAG_CODES` et `isLowFlagCode` (web), `isLaboratoryFlagCode` et `LABORATORY_FLAG_CODES` (mobile).
+  - *Tests* :
+    - « un code d'anomalie non signalé par le serveur reste normal » (`biology-value`) ;
+    - « … n'est pas marqué » (`biology-timeline`, web et mobile) ;
+
+    Ces tests sont rouges sur le code d'avant la reprise. S'y ajoute « chaque valeur listée est marquée » (`abnormal-biology-widget`), rouge par mutation (`[flagged]` retiré du gabarit).
+- **S2 (vert qui ment, e2e weda2)** :
+  - *Défaut* : E2E-BIO-008 étape 4 affirmait `.bv-value-label.normal` à 0, une assertion qui passait à vide.
+  - *Correctif* : le test affirme maintenant `.bv-value-only.bv-flagged` (1 élément) et `.bv-flag` visible. Ces sélecteurs sont ceux que les specs `biology-value` et `abnormal-biology-widget` prouvent rendus pour une valeur « > » signalée.
+  - *Preuve rouge du scénario* : celle par mutation serveur reste valable (étape 3, voir plus haut). La nouvelle assertion sera rejouée par `/e2e`.
+- **S3 (e2e weda2)** :
+  - *Défaut* : dans E2E-BIO-001 v4, le compte de la puce était lu une seule fois.
+  - *Correctif* : un `expect.poll` relit le texte de la puce et le compte du serveur à chaque essai. `tsc` des e2e est propre.
+- **Contrôle du correctif (ce qu'il casse ailleurs)** :
+  - Web : les autres appelants de `mss-biology-value` (`biology`, `timeline-document-group`) passent déjà `isCritical: isFlagged`.
+  - Mobile : tous les appels de `getInterpretationClass` passent `entry.isFlagged`.
+  - Plus aucune référence aux fonctions retirées (`grep`).
+- **Préventions** :
+  - `conventions/e2e.md` : `precondition-du-negatif`, récidive, 5 occurrences ;
+  - `conventions/csharp.md` : consigne sur la métrique, et file interne sous le prédicat ;
+  - `conventions/angular.md` : `signalement-lu-du-serveur`.
+- Vérification (reprise 1), toutes les suites complètes :
+  - api-mail 8b520bd4 : build vert. Tests : domaine 388, infrastructure 750, api 1460, application 4568 (1 sauté), intégration 1504 (18 sautés), 0 échec.
+  - client-angular ab882544 : `nx build weda2` vert, `nx test mss-lib weda2` vert.
+  - client-mobile c8845d3 : build vert, karma 2339/2339.
+- Vert marqué pour les trois dépôts (`--by develop`).
+- Passe qualité : déjà jouée au premier passage. La reprise est un correctif borné, sans nouvelle passe.
+- Serena : non utilisé, recherches par `git grep`.
+- Next step : /review task-467 --code
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -258,6 +308,6 @@ Règles :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
-| /develop | ok | 1 h 25 min | 11 (7 min 00 s) | 20 (1 h 11 min) | — | api-mail 6B/10T, client-mobile 3B/6T, client-angular 2B/4T |
+| /develop | ok | 39 min 48 s | 14 (8 min 55 s) | 24 (1 h 41 min) | — | api-mail 7B/12T, client-mobile 4B/7T, client-angular 3B/5T, reprise 1 |
 | /review-code | changes | 5 min 04 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 31 min** | **11 (7 min 00 s)** | **20 (1 h 11 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **45 min 32 s** | **14 (8 min 55 s)** | **24 (1 h 41 min)** | **0 (0.0 s)** | |

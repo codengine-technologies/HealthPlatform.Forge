@@ -3501,9 +3501,14 @@ lui, convertit à l'écriture ; le SQL brut ne le fait pas.
   inconnu compté par la métrique `mssante_biology_unknown_interpretation_codes_total`), et toute décision
   « anormal / critique » passe par `IsFlaggedCode` / `IsCriticalCode`. Jamais de liste locale de codes. Une requête
   qui compte ou liste des résultats de biologie part de `ActiveMedicalDocuments.Of(db)` (ou `ForPatient`), jamais
-  de la table des documents nue.
+  de la table des documents nue. Cela vaut aussi pour les files internes (`PendingReportsAsync`, qui alimente les
+  compteurs de travail et la liste « en retard »). Chaque route qui en dépend a son test d'intégration.
+- **Consigne (métrique)** : une étiquette de métrique qui reçoit une valeur venue d'un émetteur externe a une
+  cardinalité bornée. On garde une forme fermée (ici `[A-Z<>]`, 16 caractères au plus), et tout le reste est rangé
+  sous `other`. Borner la longueur ne suffit pas.
 - **Preuve** : `LaboratoryFlagsEndToEndTests` (7 tests d'intégration), rouges sur le code d'avant ;
-  `BiologyInterpretationTests` rouges par mutation (normalisation retirée, métrique coupée).
+  `BiologyInterpretationTests` rouges par mutation (normalisation retirée, métrique coupée) ;
+  `ACriticalReportReceivedTwice_…` (reprise 1), rouge par mutation du prédicat de `PendingReportsAsync`.
 - **Origine** : task-467
 - **Occurrences** : 1
 
