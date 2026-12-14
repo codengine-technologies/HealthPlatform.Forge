@@ -127,3 +127,17 @@ Règles :
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : oui — base et cache de la boîte
 - **AIPD / impact RGPD** : inchangée — réduction d'un risque de compromission
+
+## Branches
+- `api-mail` (pushed) : fix/hpf-task-469-redaction-sans-script-citations — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-469-redaction-sans-script-citations
+- `client-mobile` (pushed) : fix/hpf-task-469-redaction-sans-script-citations — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-469-redaction-sans-script-citations
+- `client-angular` (pushed, TFS) : fix/hpf-task-469-redaction-sans-script-citations — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-469 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 48 s | — | — | — | — |
+| **Total cycle** | | **48 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
