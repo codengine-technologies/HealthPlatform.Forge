@@ -167,3 +167,17 @@ Règles :
 - **Référentiels métier** : HL7 table 0078 (indicateurs d'anomalie), LOINC inchangé
 - **Hébergement HDS** : oui — base de la boîte
 - **AIPD / impact RGPD** : inchangée — aucune donnée nouvelle, correction de l'affichage et des compteurs
+
+## Branches
+- `api-mail` (pushed) : fix/hpf-task-467-biologie-l-anomalie-du-laboratoire — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-467-biologie-l-anomalie-du-laboratoire
+- `client-mobile` (pushed) : fix/hpf-task-467-biologie-l-anomalie-du-laboratoire — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-467-biologie-l-anomalie-du-laboratoire
+- `client-angular` (pushed, TFS) : fix/hpf-task-467-biologie-l-anomalie-du-laboratoire — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-467 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 38 s | — | — | — | — |
+| **Total cycle** | | **38 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
