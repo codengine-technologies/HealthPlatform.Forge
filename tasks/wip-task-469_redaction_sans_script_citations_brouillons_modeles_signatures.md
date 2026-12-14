@@ -288,6 +288,24 @@ clients.
 #### Arbitrage humain
 - aucun bloquant. Suggestion à surveiller au banc : la liste `GET /mail/drafts` assainit chaque corps à chaque appel.
 
+### Passage 2 (revue anticipée) — APPROVED
+
+**approved at** : api-mail `296d72d3`, client-mobile `3a110f5`, client-angular `9cdc6429`.
+Relecteur : sous-agent `reviewer`, diff de la reprise lu d'abord (harnais aligné, signature vide, commentaire déplacé) :
+rien de cassé. B1 à B4, le défaut de la signature vide et les suggestions du passage 1 sont corrigés, chacun avec son
+test d'intégration et sa preuve rouge (R1 à R8, M6, M6b). Aucune récidive.
+Serena : utilisé (2 recherches).
+4c : api-mcp, client-mobile, client-angular — aucun impact.
+
+#### Suggestions (non bloquantes, pour la PR)
+- `AuditImputationIntegrationTests.cs:524` : le commentaire « L'envoi n'est pas éprouvé ici. » est périmé depuis le
+  test d'envoi.
+- Contrat `CreateMailSignatureDto` / `UpdateMailSignatureDto` : `[Required]` sur `HtmlContent` alors que le contenu
+  vide est permis ; le filtre de diagnostic journalise un avertissement sans donnée. À traiter dans une task dtos-mss.
+- Une vingtaine de harnais d'intégration montent encore leurs contrôleurs sans le comportement d'API de la production
+  (`UseCaseHttpHost.cs`, `SharedMailboxIntegrationTests.cs`…) : passe de mise en conformité à ouvrir.
+- Le harnais n'a pas l'`AddJsonOptions` de `Program.cs` (antérieur à la task).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-469 --sync` — ne pas éditer à la main)*
@@ -296,7 +314,7 @@ clients.
 |---|---|---|---|---|---|---|
 | /start | ok | 48 s | — | — | — | — |
 | /develop | ok | 1 h 00 min | 8 (5 min 42 s) | 7 (1 h 20 min) | — | api-mail 4B/3T, client-mobile 3B/3T, client-angular 1B/1T |
-| /review-code | changes | 6 min 58 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 07 min** | **8 (5 min 42 s)** | **7 (1 h 20 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 34 s | — | — | — | — |
+| **Total cycle** | | **1 h 03 min** | **8 (5 min 42 s)** | **7 (1 h 20 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×1 (5 min 43 s)
