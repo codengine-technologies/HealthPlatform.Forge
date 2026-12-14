@@ -244,6 +244,34 @@ headless : 0 violation. La voie Angular est jouée par `/e2e`.
 | R7 nom de modèle non contrôlé | `CreateTemplate_WithoutName_IsRefused` ; intégration `ATemplateWithoutNameOrBeyondItsColumns_…` |
 | R8 objet de modèle non borné | `CreateTemplate_FieldBeyondItsColumn_IsRefused` ; intégration `ATemplateWithoutNameOrBeyondItsColumns_…` |
 
+## Sonar log
+
+- Serveur SonarQube du couloir forge-3 (26.12.0) : **première analyse du projet** sur cette machine, donc aucune
+  baseline ni période de code neuf avant la task. Les constats ont été relevés sur les fichiers du diff de la task.
+- Phase 1 (code neuf) : ✓ Quality Gate OK (`new_violations` 0, `new_duplicated_lines_density` 0,0 %) ; aucun bug,
+  aucune vulnérabilité, aucun code smell, aucun hotspot dans les fichiers de la task.
+- Phase 1 — couverture : 7 conditions non couvertes (branches « champ nul » des `?.`/`??` ajoutés) dans
+  `MailTemplateController` et une dans `SignatureController` → 3 tests unitaires ajoutés
+  (`test(sonar/new)`, `73b45e5b`) ; `MailTemplateController` et `SignatureController` à 100 %,
+  `DraftService` 99,4 % (2 conditions préexistantes, hors diff).
+- Phase 2 (dette ancienne) : non jouée — best-effort, optionnelle ; 24 constats préexistants hors du périmètre de la
+  task (scripts de banc, `MailClientSession`, `ImapFolderService`…).
+- Build / tests : ✓ vert (Release, couverture OpenCover : 8 664 tests, 0 échec).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | — (aucune analyse) | OK | — |
+| New coverage | — | — (pas de période de code neuf à la première analyse) | — |
+| Bugs | — | 11 (0 dans le diff) | — |
+| Vulnerabilities | — | 4 (0 dans le diff) | — |
+| Security hotspots | — | 0 | — |
+| Code smells | — | 9 (0 dans le diff) | — |
+| Coverage (projet) | — | 97,4 % | — |
+| Duplication | — | 0,3 % | — |
+| Reliability / Security / Maintainability | — | C / D / A | — |
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -315,6 +343,7 @@ Serena : utilisé (2 recherches).
 | /start | ok | 48 s | — | — | — | — |
 | /develop | ok | 1 h 00 min | 8 (5 min 42 s) | 7 (1 h 20 min) | — | api-mail 4B/3T, client-mobile 3B/3T, client-angular 1B/1T |
 | /review-code | ok | 2 min 34 s | — | — | — | — |
-| **Total cycle** | | **1 h 03 min** | **8 (5 min 42 s)** | **7 (1 h 20 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 1 h 02 min | 3 (3 min 08 s) | 10 (53 min 28 s) | 4 (2 min 46 s) | 1 itération(s), api-mail 3B/10T |
+| **Total cycle** | | **2 h 05 min** | **11 (8 min 50 s)** | **17 (2 h 13 min)** | **4 (2 min 46 s)** | |
 
 Autres commandes mesurées : capture ×1 (5 min 43 s)
