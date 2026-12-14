@@ -1,11 +1,11 @@
 # E025 — Audit 2026-11 : sécurité et fiabilité
 
-> **Statut** : 🟡 En cours — 1 feature sur 11 livrée, en attente de validation (task-473) ; 10 à venir.
+> **Statut** : 🟡 En cours — 1 feature validée et livrée (task-473), 1 livrée en attente de validation (task-467), 2 en cours, 7 à venir, 1 abandonnée.
 > **Modèle** : task-driven
-> **Version** : 0.1
+> **Version** : 0.2
 > **Auteur** : PO forge (audit du 2026-11-12/13)
 > **Audience** : PO, médecins, secrétaires médicales, direction, conformité
-> **Dernière mise à jour** : 2026-12-11
+> **Dernière mise à jour** : 2026-12-14
 > **Vue ingénierie** : [E025-Changelogs.md](E025-Changelogs.md)
 
 ---
@@ -24,7 +24,7 @@
 - [8. Critères d'acceptation de l'EPIC](#8-critères-dacceptation-de-lepic)
 - [9. Hors périmètre](#9-hors-périmètre)
 - [Annexe — Sources documentaires](#annexe--sources-documentaires)
-- [État de couverture (2026-12-11)](#état-de-couverture-2026-12-11)
+- [État de couverture (2026-12-14)](#état-de-couverture-2026-12-14)
 - [Synthèse fonctionnelle des changelogs](#synthèse-fonctionnelle-des-changelogs)
 
 <!-- toc:end -->
@@ -65,16 +65,17 @@ porte.
 
 | Fonctionnalité | Ce que le praticien peut faire | Tasks | Statut |
 |---|---|---|---|
-| L'anomalie du laboratoire n'est jamais perdue | Voir toujours un résultat que le laboratoire a signalé anormal, sur le web comme sur le mobile ; ne plus voir une valeur que le laboratoire a corrigée ou retirée ; savoir qu'une panne est une panne, jamais « rien à signaler » | task-467 | ⏳ À venir |
-| Chaque document au bon patient | Trouver un compte rendu, son PDF et l'identité affichée toujours rattachés au bon patient ; le rattachement automatique n'a lieu que sur une identité sûre, et le doute part en intégration manuelle | task-468 | ⏳ À venir |
-| Une rédaction sans script | Citer un message reçu, reprendre un brouillon, utiliser un modèle ou une signature sans qu'aucun contenu venu d'ailleurs ne puisse agir dans la rédaction | task-469 | ⏳ À venir |
+| L'anomalie du laboratoire n'est jamais perdue | Voir toujours un résultat que le laboratoire a signalé anormal, sur le web comme sur le mobile ; ne plus voir une valeur que le laboratoire a corrigée ou retirée ; savoir qu'une panne est une panne, jamais « rien à signaler » | task-467 | 🟡 Livrée, en attente de validation |
+| Chaque document au bon patient | Trouver un compte rendu, son PDF et l'identité affichée toujours rattachés au bon patient ; le rattachement automatique n'a lieu que sur une identité sûre, et le doute part en intégration manuelle | task-468 | 🔧 En cours |
+| Une rédaction sans script | Citer un message reçu, reprendre un brouillon, utiliser un modèle ou une signature sans qu'aucun contenu venu d'ailleurs ne puisse agir dans la rédaction | task-469 | 🔧 En cours |
 | Pièces jointes et contenus distants maîtrisés | Ouvrir une pièce jointe ou un message sans qu'il s'exécute dans l'application ni charge une ressource distante sans votre geste | task-470 | ⏳ À venir |
 | Un accès à la messagerie réservé et des journaux sans donnée de santé | Compter sur un accès ouvert seulement à votre session, refermé dès qu'elle tombe, et sur des journaux techniques qui ne contiennent aucune donnée de santé | task-471 | ⏳ À venir |
 | Boîte partagée : chaque acte à son auteur | Dans une boîte partagée, garder pour vous ce qui vous appartient, et lire un journal d'audit complet où chaque acte porte le nom de la personne qui l'a fait | task-472 | ⏳ À venir |
-| Un courrier jamais envoyé deux fois, une synchronisation qui ne perd rien | Envoyer un courrier qui part une seule fois, même quand l'enregistrement de la trace est momentanément saturé ; retrouver tous ses messages après une synchronisation, y compris ceux arrivés pendant ; lire les heures à l'heure de Paris dans un accusé de lecture, un export et la vue « aujourd'hui » | task-473 | 🟡 Livrée, en attente de validation |
+| Un courrier jamais envoyé deux fois, une synchronisation qui ne perd rien | Envoyer un courrier qui part une seule fois, même quand l'enregistrement de la trace est momentanément saturé ; retrouver tous ses messages après une synchronisation, y compris ceux arrivés pendant ; lire les heures à l'heure de Paris dans un accusé de lecture, un export et la vue « aujourd'hui » | task-473 | ✅ Livrée |
 | Des saisies bornées et des erreurs claires | Recevoir un message d'erreur compréhensible, sans détail technique ; utiliser un assistant qui ne prend jamais le contenu d'un mail pour une consigne | task-474 | ⏳ À venir |
 | Application web : une rédaction fiable et une boîte étanche | Voir l'issue de chaque envoi ; ne jamais perdre ni voir écraser une rédaction ; ne rien retrouver d'une boîte après avoir changé de boîte ou s'être déconnecté | task-475 | ⏳ À venir |
 | Application mobile : une liste fidèle, une panne visible | Voir sur le téléphone la liste du dossier et de la boîte choisis, même sur un réseau instable ; voir une panne comme une panne ; ne jamais voir une action perdue ou appliquée ailleurs | task-476 | ⏳ À venir |
+| Plus aucune page de diagnostic exposée | Compter sur une messagerie qui n'offre plus de page de diagnostic capable de montrer des documents médicaux, ni sur le serveur ni dans l'application de gestion | task-530 | ⏳ À venir |
 | Application mobile : session, stockage et écran protégés | Perdre ou prêter son téléphone sans livrer sa session ; ne rien laisser derrière soi en fin de session ; ne pas voir de données de santé à l'écran hors de l'application | task-477 | ❌ Abandonnée (décision humaine du 2026-12-13) |
 
 ---
@@ -95,7 +96,7 @@ flowchart LR
     D -.- D1[Boîte partagée : acte à son auteur<br/>Session et appareil protégés]
 ```
 
-La première livrée porte sur l'envoi et la synchronisation (task-473).
+La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deuxième garantit qu'un résultat anormal n'est jamais perdu (task-467).
 
 ---
 
@@ -103,14 +104,18 @@ La première livrée porte sur l'envoi et la synchronisation (task-473).
 
 | Règle | Énoncé | Statut |
 |---|---|---|
-| Un envoi accepté est acquis | Dès que la messagerie a accepté un courrier, rien de ce qui suit ne le fait passer pour un échec : ni une trace d'audit momentanément impossible à écrire, ni l'abandon de l'écran, ni une panne de la base. Le courrier n'est jamais présenté comme « à renvoyer » alors qu'il est parti | 🟡 Livré, en attente de validation (task-473) |
-| Un annule-et-remplace dit ce qu'il a fait | Quand le message d'origine n'a pas pu être marqué « annulé », le remplacement reste envoyé et le praticien en est averti | 🟡 Livré, en attente de validation (task-473) |
-| Un geste fait hors connexion n'est pas perdu | « Lu », « non lu » et les autres marques sont rejoués jusqu'à dix fois ; le geste inverse annule celui qui était en route | 🟡 Livré, en attente de validation (task-473) |
-| Une synchronisation ne supprime que ce qui a disparu | Un message arrivé pendant une synchronisation reste dans la boîte ; seul ce qui a vraiment disparu de la messagerie est retiré | 🟡 Livré, en attente de validation (task-473) |
-| Un dossier recréé ne montre jamais l'ancien contenu | Quand la messagerie recrée un dossier, les anciens messages ne s'affichent plus sous les nouveaux, ni à l'ouverture d'un dossier, ni à la lecture d'un message | 🟡 Livré, en attente de validation (task-473) |
-| Un contact par patient et par praticien | Les résultats d'un même patient, ou d'un même praticien, reçus en même temps créent un seul contact ; les doublons existants sont fusionnés sans perdre ce qu'une personne y avait ajouté | 🟡 Livré, en attente de validation (task-473) |
-| L'heure lue est l'heure de Paris | Un accusé de lecture, un export et la vue « aujourd'hui » affichent l'heure de Paris avec son décalage | 🟡 Livré, en attente de validation (task-473) |
-| L'envoi du délégataire est à son nom | Dans une boîte partagée, l'envoi fait par un délégataire est tracé à son nom, et le titulaire le retrouve dans « Envoyés » | 🟡 Livré, en attente de validation (task-473) |
+| Un envoi accepté est acquis | Dès que la messagerie a accepté un courrier, rien de ce qui suit ne le fait passer pour un échec : ni une trace d'audit momentanément impossible à écrire, ni l'abandon de l'écran, ni une panne de la base. Le courrier n'est jamais présenté comme « à renvoyer » alors qu'il est parti | ✅ Livré (task-473) |
+| Un annule-et-remplace dit ce qu'il a fait | Quand le message d'origine n'a pas pu être marqué « annulé », le remplacement reste envoyé et le praticien en est averti | ✅ Livré (task-473) |
+| Un geste fait hors connexion n'est pas perdu | « Lu », « non lu » et les autres marques sont rejoués jusqu'à dix fois ; le geste inverse annule celui qui était en route | ✅ Livré (task-473) |
+| Une synchronisation ne supprime que ce qui a disparu | Un message arrivé pendant une synchronisation reste dans la boîte ; seul ce qui a vraiment disparu de la messagerie est retiré | ✅ Livré (task-473) |
+| Un dossier recréé ne montre jamais l'ancien contenu | Quand la messagerie recrée un dossier, les anciens messages ne s'affichent plus sous les nouveaux, ni à l'ouverture d'un dossier, ni à la lecture d'un message | ✅ Livré (task-473) |
+| Un contact par patient et par praticien | Les résultats d'un même patient, ou d'un même praticien, reçus en même temps créent un seul contact ; les doublons existants sont fusionnés sans perdre ce qu'une personne y avait ajouté | ✅ Livré (task-473) |
+| L'heure lue est l'heure de Paris | Un accusé de lecture, un export et la vue « aujourd'hui » affichent l'heure de Paris avec son décalage | ✅ Livré (task-473) |
+| L'envoi du délégataire est à son nom | Dans une boîte partagée, l'envoi fait par un délégataire est tracé à son nom, et le titulaire le retrouve dans « Envoyés » | ✅ Livré (task-473) |
+| Seul le laboratoire dit qu'un résultat est anormal | Un résultat est anormal quand le laboratoire l'a signalé, quelle que soit la forme de son indication : bas, haut, critique, anormal, ou hors de l'échelle de mesure (« < », « > »). Les bornes de référence ne servent qu'à l'affichage. Le web, le mobile et l'assistant suivent la même règle | 🟡 Livré, en attente de validation (task-467) |
+| Un résultat signalé n'est jamais affiché « normal » | Une valeur signalée par le laboratoire est toujours mise en évidence, même comprise dans les bornes ; une valeur hors échelle n'est pas placée sur la jauge | 🟡 Livré, en attente de validation (task-467) |
+| Seule la dernière version d'un compte rendu compte | Quand le laboratoire corrige ou retire un compte rendu, l'ancienne version disparaît de la fiche patient, des résultats anormaux, des compteurs et de la liste « à acquitter » ; un compte rendu reçu deux fois ne compte qu'une fois | 🟡 Livré, en attente de validation (task-467) |
+| Une panne n'est jamais « rien à signaler » | Quand les résultats ne peuvent pas être lus, le tableau de bord, la tuile et la puce affichent « Indisponible » et « Réessayer », jamais « aucun » ; un acquittement qui échoue le dit et garde la note | 🟡 Livré, en attente de validation (task-467) |
 
 ---
 
@@ -150,23 +155,24 @@ La première livrée porte sur l'envoi et la synchronisation (task-473).
 
 ---
 
-## État de couverture (2026-12-11)
+## État de couverture (2026-12-14)
 
 | Feature | Statut | Couverture | Tasks contributives |
 |---|---|---|---|
-| L'anomalie du laboratoire n'est jamais perdue | ⏳ À venir | — | task-467 |
-| Chaque document au bon patient | ⏳ À venir | — | task-468 |
-| Une rédaction sans script | ⏳ À venir | — | task-469 |
+| L'anomalie du laboratoire n'est jamais perdue | 🟡 Livrée, en attente de validation | Serveur de messagerie, application web et application mobile ; parcours rejoués sur le web et le mobile | task-467 |
+| Chaque document au bon patient | 🔧 En cours | — | task-468 |
+| Une rédaction sans script | 🔧 En cours | — | task-469 |
 | Pièces jointes et contenus distants maîtrisés | ⏳ À venir | — | task-470 |
 | Un accès à la messagerie réservé et des journaux sans donnée de santé | ⏳ À venir | — | task-471 |
 | Boîte partagée : chaque acte à son auteur | ⏳ À venir | — | task-472 |
-| Un courrier jamais envoyé deux fois, une synchronisation qui ne perd rien | 🟡 Livrée, en attente de validation | Serveur de messagerie, pour les deux applications ; parcours rejoués sur le web et le mobile | task-473 |
+| Un courrier jamais envoyé deux fois, une synchronisation qui ne perd rien | ✅ Livrée | Serveur de messagerie, pour les deux applications ; parcours rejoués sur le web et le mobile | task-473 |
 | Des saisies bornées et des erreurs claires | ⏳ À venir | — | task-474 |
 | Application web : une rédaction fiable et une boîte étanche | ⏳ À venir | — | task-475 |
 | Application mobile : une liste fidèle, une panne visible | ⏳ À venir | — | task-476 |
+| Plus aucune page de diagnostic exposée | ⏳ À venir | — | task-530 |
 | Application mobile : session, stockage et écran protégés | ❌ Abandonnée (décision humaine du 2026-12-13) | — | task-477 |
 
-**Couverture EPIC consolidée : 1 feature livrée sur 11**, en attente de validation.
+**Couverture EPIC consolidée : 2 features livrées sur 12** (une validée, une en attente de validation), 2 en cours, 7 à venir, 1 abandonnée.
 
 ---
 
@@ -177,6 +183,9 @@ La première livrée porte sur l'envoi et la synchronisation (task-473).
 - v0.1 — Un courrier part une seule fois, même quand l'enregistrement de la trace est saturé ou que l'écran est fermé
   juste après l'envoi ; un annule-et-remplace dit s'il n'a pas pu marquer le message d'origine. Une synchronisation ne
   perd plus un message arrivé pendant qu'elle tourne, et un dossier recréé ne montre plus l'ancien contenu (task-473).
+- v0.2 — Un résultat que le laboratoire a signalé anormal est toujours vu, sur le web comme sur le mobile, y compris
+  une valeur hors de l'échelle de mesure ; une version corrigée ou retirée par le laboratoire ne reste plus affichée ;
+  une panne s'affiche comme une panne, jamais comme « rien à signaler » (task-467).
 
 ### Conformité réglementaire
 
@@ -187,11 +196,15 @@ La première livrée porte sur l'envoi et la synchronisation (task-473).
 
 - v0.1 — Une synchronisation arrêtée ne bloque plus la boîte, et deux synchronisations ne peuvent plus se gêner
   (task-473).
+- v0.2 — Le tableau des résultats anormaux non lus présente chaque patient sous sa propre identité, même quand
+  un message porte les documents de plusieurs patients, et les résultats critiques passent en premier (task-467).
 
 ### Technique / observabilité (sans impact utilisateur direct)
 
 - v0.1 — Contacts créés depuis les documents dédoublonnés et protégés contre les créations simultanées ; échéances
   internes en temps universel, heures affichées à l'heure de Paris (task-473).
+- v0.2 — Un code de laboratoire inconnu est compté par une mesure technique, sans aucune donnée de santé, pour
+  repérer un émetteur qui utilise un code nouveau (task-467).
 
 ---
 

@@ -499,6 +499,7 @@ Socle + 3 scénarios créés : E2E-BIO-001, E2E-BIO-008, E2E-SEARCH-008
 | /lint-mobile | ok | 26 s | — | — | — | lint propre |
 | /e2e | ok | 4 min 26 s | — | — | — | e2e ×2 (3 min 42 s), socle + 3 scénarios, vert, 2 flaky angular |
 | /review | ok | 2 min 09 s | — | — | — | — |
-| **Total cycle** | | **1 h 28 min** | **19 (13 min 37 s)** | **38 (2 h 44 min)** | **4 (2 min 58 s)** | |
+| /tech-writer | ok | 1 min 12 s | — | — | — | — |
+| **Total cycle** | | **1 h 29 min** | **19 (13 min 37 s)** | **38 (2 h 44 min)** | **4 (2 min 58 s)** | |
 
 Autres commandes mesurées : lint ×2 (37 s)
