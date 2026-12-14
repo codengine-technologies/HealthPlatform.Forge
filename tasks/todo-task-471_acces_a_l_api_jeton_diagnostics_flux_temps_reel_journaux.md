@@ -24,11 +24,10 @@ Lecture du code au 2026-11-13 (`Api/Mail/src`) :
   type de jeton. `DevOps/Weda/configmap.yaml` ne pose pas `Keycloak__Audience` : tout jeton signé par le realm
   `weda-realm` est accepté, y compris l'ID token ou le jeton d'accès d'une autre application. Pour un titulaire, il
   ouvre la boîte sans autre contrôle (`MailboxAccessPolicy` : le titulaire est exempté du verdict, task-403).
-- **Routes de diagnostic ouvertes.** `Api/Controllers/V1/AiDiagnosticsController.cs:43-48` : ni rôle ni garde
-  d'environnement, `[TraceExempt]`. `test-similarity` rend jusqu'à 200 documents médicaux (corps, titre, nom et prénom
-  du patient) et 200 mails, sans trace ; `recalculate-summary` relance un appel au modèle. Le contrôleur se dit
-  « réservé à l'exploitation, pas une fonction du praticien ». `BenchOperatorController` montre le modèle à suivre
-  (`Program.cs:148`, `AddBenchOperator()` en Development et Testing seulement).
+- **Routes de diagnostic servies en production, sans rôle ni trace.** `Api/Controllers/V1/AiDiagnosticsController.cs:43-48` :
+  ni rôle ni garde d'environnement, `[TraceExempt]`. `test-similarity` rend jusqu'à 200 documents médicaux (corps,
+  titre, nom et prénom du patient) et 200 mails, sans trace. **Sorti de cette task le 2026-12-14** : l'humain a décidé
+  de supprimer ces routes et le code rattaché, voir task-530.
 - **`?token=` sur toutes les routes.** `MssAuthenticationExtensions.cs:138-143` lit le jeton dans la chaîne de requête
   pour toute route, écritures comprises ; le repli n'était prévu que pour les deux flux SSE (`EventSource`).
 - **Flux SSE qui échoue ouvert.** `Api/Helpers/SseHelper.cs:50-66` (`AccessWatchAsync`) n'attrape que
@@ -72,8 +71,8 @@ Règles :
 
 1. **Jeton.** Hors Development, l'API refuse de démarrer sans `Keycloak:Audience`. Elle valide l'audience, le client
    émetteur (`azp`, liste en configuration) et le type de jeton (un ID token est refusé).
-2. **Diagnostics.** Les routes `api/v1/diagnostics` ne sont enregistrées qu'en Development et Testing (décision humaine
-   du 2026-11-13). Ailleurs, 404.
+2. **Diagnostics.** Retirée le 2026-12-14 (décision humaine) : les routes `api/v1/diagnostics` sont supprimées par
+   task-530, et non plus limitées à Development et Testing.
 3. **`?token=`** n'est accepté que sur les deux routes de flux SSE.
 4. **Flux SSE.** Toute exception de la revérification d'accès vaut refus : événement `ACCESS_UNVERIFIED`, puis
    fermeture. Le flux se ferme à l'échéance (`exp`) du jeton présenté.
@@ -106,8 +105,6 @@ Règles :
 - [ ] **Test d'intégration de bout en bout (règle 1b) du jeton** : un jeton signé d'une autre audience, d'un autre
       `azp`, ou de type ID, rend 401 en `ProblemDetails` sur `GET api/v1/Mail/folders` ; le jeton de l'API rend 200.
       Vu rouge.
-- [ ] **Test d'intégration des diagnostics** : sur un hôte en environnement `Production`,
-      `POST api/v1/diagnostics/test-similarity` rend 404 ; en `Testing`, la route répond. Vu rouge.
 - [ ] **Test d'intégration de `?token=`** : un jeton passé en `?token=` sur une route d'écriture rend 401 ; sur le flux
       `GET …/events/stream` il est accepté. Vu rouge.
 - [ ] **Test d'intégration du flux SSE** : la revérification qui lève une `UnavailableException` ferme le flux avec
@@ -129,7 +126,7 @@ Règles :
 2. Obtenir un jeton Keycloak d'un **autre** client du realm, et un ID token ; appeler `GET api/v1/Mail/folders` avec
    chacun : 401.
 3. Relancer l'API avec `ASPNETCORE_ENVIRONMENT=Staging` et sans `Keycloak:Audience` : elle refuse de démarrer, avec un
-   message qui nomme la variable. La renseigner : `POST api/v1/diagnostics/test-similarity` rend 404.
+   message qui nomme la variable. La renseigner : l'API démarre.
 4. Web : ouvrir la boîte (flux SSE actif), arrêter le proxy PSC : le flux se ferme et l'interface le signale.
 5. Envoyer un message à un patient (`…@patient.mssante.fr`) ; dans Seq, aucune ligne ne porte l'adresse ni l'INS.
 
