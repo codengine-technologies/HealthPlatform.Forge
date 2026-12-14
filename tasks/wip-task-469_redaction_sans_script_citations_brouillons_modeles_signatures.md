@@ -272,6 +272,18 @@ headless : 0 violation. La voie Angular est jouée par `/e2e`.
 | Duplication | — | 0,3 % | — |
 | Reliability / Security / Maintainability | — | C / D / A | — |
 
+## Lint log
+
+### client-angular (/lint-angular)
+- Portée : `nx affected -t lint --projects=tag:scope:mss`, base `origin/feature/nova-mss-weda-integration` (projet
+  touché : `mss-e2e`).
+- Baseline : 2 erreurs (`jsdoc/require-jsdoc`, `chooseFolderAction` et `depositForFolder` de
+  `functional.e2e.ts`, préexistantes — task-524, hors diff de la task), avertissements `jsdoc/require-example` et
+  `max-lines` préexistants.
+- Itération 1 (`--fix`) : aucun correctif automatique. Itération 2 : JSDoc ajoutée aux deux fonctions → **0 erreur**.
+  Avertissements restants acceptés (best-effort). Le test E2E-COMPOSE-007 ajouté par la task : aucun constat.
+- Build `nx build weda2` + `npm test` (12 projets) verts. Commit `refactor(angular): eslint cleanup`, poussé.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -344,6 +356,7 @@ Serena : utilisé (2 recherches).
 | /develop | ok | 1 h 00 min | 8 (5 min 42 s) | 7 (1 h 20 min) | — | api-mail 4B/3T, client-mobile 3B/3T, client-angular 1B/1T |
 | /review-code | ok | 2 min 34 s | — | — | — | — |
 | /sonar | ok | 1 h 02 min | 3 (3 min 08 s) | 10 (53 min 28 s) | 4 (2 min 46 s) | 1 itération(s), api-mail 3B/10T |
-| **Total cycle** | | **2 h 05 min** | **11 (8 min 50 s)** | **17 (2 h 13 min)** | **4 (2 min 46 s)** | |
+| /lint-angular | ok | 2 min 31 s | 1 (3.2 s) | 1 (2.9 s) | — | 2 itération(s), client-angular 1B/1T |
+| **Total cycle** | | **2 h 08 min** | **12 (8 min 53 s)** | **18 (2 h 13 min)** | **4 (2 min 46 s)** | |
 
-Autres commandes mesurées : capture ×1 (5 min 43 s)
+Autres commandes mesurées : capture ×1 (5 min 43 s), lint ×2 (47 s)

@@ -147,7 +147,7 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   `OtherDevice` (support e2e Angular) écrite sans bloc, transposée du support e2e mobile ; le lint ciblé n'avait pas
   été joué sur le support e2e par /develop. Deux helpers d'une autre task, dans le même fichier touché, repris au
   même geste)
-- **Occurrences** : 17 (task-468 — même cause que task-528 : un helper transposé du mobile, qui n'impose pas la JSDoc.
+- **Occurrences** : 18 (task-469 — deux helpers e2e de `functional.e2e.ts` laissés sans JSDoc par task-524 : le lint du projet `mss-e2e` n'avait pas été rejoué après leur ajout. task-468 — task-468 — même cause que task-528 : un helper transposé du mobile, qui n'impose pas la JSDoc.
   **Après tout code du support e2e Angular, jouer `nx lint mss-e2e` avant le commit**) ; 16 (task-528 — la signature de `scenario()` a été transposée du support e2e mobile,
   qui n’impose pas la JSDoc, sans relire le bloc Angular. Un paramètre rest `...extraTags` prend
   son `@param extraTags`. Lors du passage du mobile vers Angular, comparer chaque paramètre avec
