@@ -174,6 +174,133 @@ médecin l'ait voulu.
 - `client-angular` (pushed, TFS) : feat/hpf-task-488-reponse-ne-citer-que-le-message-d — depuis feature/nova-mss-weda-integration
 - `dtos-mss` (paresseuse) : feat/hpf-task-488-reponse-ne-citer-que-le-message-d — créée par /develop au premier contrat touché
 
+## Develop log
+
+**Serena** : non utilisé, repli git grep (localisation par lecture ciblée et `git grep`).
+
+### Ordre et commits
+- `dtos-mss` : `6926f18` — `ReplyQuoteDto`, `ConversationReplyRequestDto.IncludeOriginal`. Publié en **667.0.0** (CI GitHub).
+- `api-mail` : `0cde1bf3` (bump 667.0.0), `bc88cee2` (feature), `a88a9b65` (passe qualité). Poussé.
+- `api-mcp` : `5141389` (feature), `1470842` (passe qualité). Poussé.
+- `client-mobile` : `8e10968` (feature), `3cc2b88d` (passe qualité). Poussé.
+- `client-angular` : `c9fe1f4e` (feature), `d21de989` (passe qualité), sur la branche `feat/*` tirée de
+  `feature/nova-mss-weda-integration`. `front/.claude/compact-log.txt` (modifié par un hook) n'est pas commité.
+
+### Ce qui est fait
+- **api-mail** : `GET api/v1/Mail/{messageId}/reply-quote` (`ConversationController`, gabarit absolu `~/`) rend
+  `ReplyQuoteDto`. Le texte propre est découpé par `ReplyQuotes.Of`, qui réutilise `ConversationQuoteSplitter`
+  (aucune règle dupliquée). En cas de doute (découpage non sûr ou tableau dans le texte propre), le message entier.
+  `ConversationReplyComposer` cite ce texte propre et respecte `IncludeOriginal` ; `In-Reply-To`/`References` gardés.
+  Le log ne porte que le genre de citation (« message entier » / « texte propre »), jamais le texte.
+- **api-mcp** : `reply_to_message` lit d'abord le message par la route de l'assistant (lecture tracée), puis la
+  citation par `reply-quote` ; repli sur le texte entier sans Message-ID, sur 404, ou en cas de doute.
+- **client-mobile / client-angular** : rédaction (Répondre / Répondre à tous) avec citation du texte propre,
+  case « Inclure le message d'origine », retrait vers un destinataire nouveau (« Citation retirée : … »,
+  « Remettre la citation »), contrôle juste avant l'envoi (adresse tapée sans Entrée), transfert inchangé ; vue chat :
+  case sous la saisie, portée par la soumission et gardée par « Réessayer ».
+- **Catalogue e2e** : E2E-QUOTE-001, -002, -003 (version 1, mobile et angular requis) dans `Api/Mail/e2e/scenarios.yml`,
+  implémentés dans `Client/Mobile/e2e/specs/functional.spec.ts` et `Client/Angular/front/e2e/mss-e2e/specs/functional.e2e.ts`.
+
+### Règle 1b — preuves rouges (mutation, puis restauration)
+- **api-mail**, 5 tests d'intégration dans `ConversationEndToEndTests` (GreenMail + PostgreSQL du fixture, boîtes
+  4883-4887) : texte propre d'une réponse qui cite l'historique (`Text` sans ligne de l'historique, `IsWholeMessage`
+  faux, `Participants` sans la boîte) ; doute → message entier avec `Html` ; identifiant inconnu → 404 ProblemDetails ;
+  réponse de conversation relue dans GreenMail sans l'historique imbriqué ; `IncludeOriginal` faux → ni en-tête
+  « a écrit » ni `blockquote`, `In-Reply-To`/`References` présents.
+  Mutations, toutes rouges : A citer tout le texte (comportement d'avant) ; B la case ignorée ; C jamais de doute ;
+  D rouge également (détail de la mutation non conservé). Les tests de la route **nouvelle** `reply-quote` (404 en
+  ProblemDetails, `Participants` sans la boîte) sont de plus rouges sur le code d'avant : la route absente rend un 404
+  vide, sans `problem+json` (constat du relecteur, revue anticipée passage 1).
+- **api-mcp** : `ReplyToMessage_ToAMessageQuotingItsHistory_QuotesOnlyItsOwnText` et
+  `ReplyToMessage_WhenApiMailDoubtsTheSplit_QuotesTheWholeMessage` (vraie pile HTTP MCP, api-mail simulé). Mutation
+  `quote.IsWholeMessage` → `!quote.IsWholeMessage` : rouge (DoesNotContain), restaurée.
+- **client-mobile** (tests de composant) : M1 citation entière → 4 rouges ; M2 destinataire nouveau ignoré → 2 rouges ;
+  M3 contrôle avant envoi retiré → 1 rouge ; M4 case du chat ignorée → 1 rouge. Fichiers restaurés à l'identique (cmp).
+- **client-angular** (tests de composant) : M1 citation entière → 6 rouges ; M2 destinataire nouveau ignoré → 2 ;
+  M3 `settleQuoteBeforeSend` retiré → 1 ; M4 case du chat forcée à vrai → 1. Restaurés.
+- **e2e** : les scénarios E2E-QUOTE-001/002/003 compilent (`tsc --noEmit` sur les deux projets e2e) mais n'ont **pas**
+  été joués en `--serve-only` dans `/develop` : `/e2e` les jouera (scénarios créés) sur les deux clients, avec le socle.
+
+### Contrat (Step 4c)
+`python3 Tools/contracts/contract_impact.py check` : **aucun impact** pour api-mcp, client-mobile et client-angular
+(seuls des avertissements de lecture tolérante préexistants). Premier passage en code 2 (« surface introuvable »,
+route reply-quote) : l'analyseur ignorait les gabarits d'action absolus `~/…` d'ASP.NET. Corrigé dans le plan de
+contrôle (`controller_routes` lit un gabarit `~/` sans le préfixe du contrôleur), avec un test vu rouge par mutation ;
+banc de `test_mcp_impact.py` étendu (`ReplyQuoteDto`, `ConversationController`, fichiers lus sur la branche) ;
+55/55 tests de l'outil verts.
+
+### Passe qualité (§Q, /simplify)
+- **api-mail** : un commentaire reformulé (motif S125 du contrôle 2b). Écartés : HTML de citation porté par
+  `ConversationQuote` (gain minime), tracé de la lecture par `reply-quote` (changement de comportement d'audit, à voir
+  en revue), chargement allégé du fil (hors diff).
+- **api-mcp** : la citation est tronquée par `MessageText.OfAsync` (comme toute citation), gabarit de route journalisé
+  écrit en ligne. Écartés : appels en parallèle (comportement), stub allégé (il reflète le contrat réel).
+- **client-mobile / client-angular** : `newcomers` réutilise `normalizeAddress` avec un seul `Set` ; message de retrait
+  en une forme ; mobile : locator e2e `editor-area` existant. Écartés : contrôleur de citation extrait, liste des
+  adresses connues servie par api-mail, annulation de la requête en vol, regex d'en-tête partagée avec la correction
+  orthographique, boucle de sondage e2e factorisée.
+- Contrôles 2b : propres sur les quatre dépôts après correction.
+- **Piège relevé** : `mail-compose.component.scss` (mobile) est à la limite de son budget d'erreur (8 kB). Le style
+  ajouté le dépassait de 196 octets et cassait `npm run build` ; remplacé par les utilitaires Ionic
+  (`ion-margin-top`, `ion-display-block`) et un `ion-note color="warning"`, sans SCSS.
+
+### Vérification
+- api-mail : build 0 erreur, 0 avertissement ; suite complète verte (domain 388, infrastructure 752, api 1483,
+  application 4633, intégration 1529), marqué vert @a88a9b65.
+- api-mcp : build 0 avertissement ; 793/793, marqué vert @1470842.
+- client-mobile : build OK ; 2389/2389 ; `tsc` e2e OK ; marqué vert @3cc2b88d.
+- client-angular : `npm run build` OK ; `npm test` complet (`nx run-many -t test`) vert ; poussé, marqué vert @d21de989
+  (l'empreinte inclut `front/.claude/compact-log.txt`, modifié par un hook et jamais commité).
+
+### DOD — auto-contrôle
+Contrat dtos-mss publié et miroirs TS ; route de citation et composeur ; tests unitaires (corpus de task-487 :
+Thunderbird, Outlook, Mailiz, plateforme ; doute ; tableau ; premier message ; `IncludeOriginal` faux) ; deux
+tests d'intégration 1b vus rouges ; weda2 et mobile (rédaction + vue chat, tests de composant) ; E2E-QUOTE-001/002/003
+au catalogue et dans les deux clients (jeu par `/e2e`) ; libellés français et `data-testid` ; aucune donnée de santé
+dans les logs.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+Relecteur : sous-agent `reviewer` (indépendant). Serena : utilisé (5 recherches : appelants de
+`ConversationReplyInput`, `QuotableHtml`, implémentations d'`IConversationService` ; `buildQuotedBody` / `quoteBlock`
+côté client-angular), repli git grep pour client-mobile et api-mcp.
+
+**Approved at** : dtos-mss `6926f18` · api-mail `a88a9b65` · api-mcp `1470842` · client-mobile `3cc2b88d` ·
+client-angular `d21de989`.
+
+**Contrat (4c)** — `contract_impact.py check`, code 0 :
+- api-mcp : aucun impact
+- client-mobile : aucun impact
+- client-angular : aucun impact
+
+**Règle 1b** — comportement → test d'intégration → preuve rouge :
+
+| Comportement | Test (`ConversationEndToEndTests`, GreenMail + PostgreSQL) | Preuve rouge |
+|---|---|---|
+| reply-quote : texte propre, `IsWholeMessage` faux, participants sans la boîte | `TheReplyQuote_OfAReplyThatQuotesTheHistory_IsOnlyItsOwnText_WithTheThreadParticipants` | mutation A ; route absente avant |
+| reply-quote : doute → message entier, `Html` complet | `TheReplyQuote_OfAMessageWhoseQuoteIsNotFound_IsTheWholeMessage` | mutation C |
+| reply-quote : inconnu → 404 ProblemDetails | `TheReplyQuote_OfAnUnknownMessage_Is404_InProblemDetails` | route absente avant |
+| réponse de conversation : texte propre, sans historique imbriqué | `TheChatReply_QuotesOnlyTheOwnTextOfTheLastMessage_NeverTheNestedHistory` | mutation A |
+| réponse de conversation, `IncludeOriginal` faux : ni en-tête ni blockquote, fil gardé | `TheChatReply_WithoutTheOriginal_HasNoQuote_ButStaysInTheThread` | mutation B |
+| api-mcp `reply_to_message` : texte propre / doute | `ReplyToMessage_ToAMessageQuotingItsHistory_QuotesOnlyItsOwnText`, `ReplyToMessage_WhenApiMailDoubtsTheSplit_QuotesTheWholeMessage` | mutation `IsWholeMessage` inversée |
+| clients : citation, case, destinataire nouveau, remise | E2E-QUOTE-001/002/003 | à jouer par `/e2e` |
+
+**Règle 14** : `[TraceExempt]` sur reply-quote conforme à la route de contenu voisine (lecture tracée au passage à
+« lu ») ; aucun acte nouveau ; accès par le verdict de l'opérateur (`UserContextEnricherMiddleware`). Logs sans texte.
+
+#### Suggestions (non bloquantes)
+- api-mcp `ReplyTools.cs:144` : seul le 404 se replie sur le texte entier ; un 5xx de reply-quote fait échouer l'outil
+  alors que le texte entier est déjà lu.
+- client-angular `reply-quote.util.ts:17-31` : `stripQuote` coupe à la **première** occurrence de l'en-tête
+  « Le … a écrit : » ; un paragraphe saisi qui en a la forme serait pris pour la citation. Même heuristique que
+  `spelling-correction.util.ts` (task-376) ; cas rare.
+
+#### Arbitrage humain (non bloquant, à trancher au merge)
+- Un **brouillon de réponse rouvert** n'a pas de citation pilotée : un destinataire nouveau ajouté ensuite ne retire
+  pas la citation enregistrée. Hors du périmètre strict de la DoD. Recommandation de la forge : task de suivi.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-488 --sync` — ne pas éditer à la main)*
@@ -181,4 +308,8 @@ médecin l'ait voulu.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | — |
-| **Total cycle** | | **50 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 41 min | 13 (5 min 53 s) | 10 (1 h 08 min) | — | dtos-mss 1B/0T, api-mail 5B/2T, client-mobile 3B/4T, api-mcp 2B/2T, client-angular 2B/2T |
+| /review-code | ok | 4 min 23 s | — | — | — | — |
+| **Total cycle** | | **1 h 46 min** | **13 (5 min 53 s)** | **10 (1 h 08 min)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : nuget-wait ×1 (23 s), restore ×1 (9.0 s)

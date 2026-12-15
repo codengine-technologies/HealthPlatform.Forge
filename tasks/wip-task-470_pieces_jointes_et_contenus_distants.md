@@ -2,7 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Couloir**: forge-3
-**Reprises**: 3
+**Reprises**: 4
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13.
@@ -159,9 +159,9 @@ Règles :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
-| /develop | ok | 59 min 40 s | 13 (7 min 52 s) | 15 (1 h 27 min) | — | api-mail 7B/7T, client-angular 3B/5T, client-mobile 3B/3T, reprise 2 : B1 récidive, B3, B4, commentaires CSS |
-| /review-code | changes | 11 min 17 s | — | — | — | reprise 3 : B5, B6 |
-| **Total cycle** | | **1 h 11 min** | **13 (7 min 52 s)** | **15 (1 h 27 min)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 20 min | 15 (8 min 41 s) | 21 (2 h 14 min) | — | api-mail 9B/13T, client-angular 3B/5T, client-mobile 3B/3T, reprise 3 |
+| /review-code | failed | 16 min 30 s | — | — | — | B7 retour de B1 (3e) — question |
+| **Total cycle** | | **1 h 37 min** | **15 (8 min 41 s)** | **21 (2 h 14 min)** | **0 (0.0 s)** | |
 
 ## Branches
 
@@ -407,6 +407,69 @@ Préventions :
   - nouvelle entrée `pas-de-retour-arriere-sur-contenu-recu` ;
 - `conventions/angular.md` : `pas-de-regex-a-retour-arriere-sur-contenu-recu`.
 
+### Reprise 3 après /review
+
+api-mail `f7508d16`. client-angular et client-mobile ne changent pas.
+Serena : non utilisé dans la reprise. Les appelants de `HtmlBodySanitizer` et de `HtmlDepthEstimator` n'ont pas
+changé (interface publique identique), et le relecteur les a listés au passage 3. Repli `git grep`.
+
+**B5 — l'estimateur lit le texte une fois.** `CommentEnd` cherche `-->` et `--!>` par `Next`. La position trouvée
+est gardée, et la recherche n'est relancée que lorsque le parcours la dépasse. Les positions ne font que croître,
+et une marque absente reste absente.
+
+**B6 — l'assainissement ne modifie plus l'arbre.** Mesuré sur AngleSharp 1.8.5 : retirer un nœud, déballer un
+élément ou lire `Children[index]` parcourt la liste des frères. Le coût est quadratique même sans déballage
+(40 000 retraits de frères : 0,3 s ; 40 000 déballages : 3,9 s ; 20 000 lectures indexées : 23 s pour 50 000).
+- `HtmlBodySanitizer.Write` parcourt l'arbre une fois et écrit le résultat à côté. Les enfants sont énumérés une
+  seule fois (`ChildNodes.ToArray()`), et l'écriture passe par le formateur d'AngleSharp, `HtmlMarkupFormatter` :
+  - un élément gardé : ouvrante, enfants, fermante (rien pour un élément vide) ;
+  - un élément déballé : ses enfants seuls ;
+  - un élément retiré : rien.
+- Le texte est échappé. Seul le mode document médical écrit tel quel le contenu brut gardé (`style`), comme le
+  faisait `OuterHtml`. Le saut de ligne initial de `pre`, `textarea` et `listing` est doublé, comme le fait
+  AngleSharp. L'équivalence a été vérifiée contre `OuterHtml` sur un banc dans le scratchpad, et par
+  `Sanitize_SerializesLikeTheParser` et `SanitizeMedicalDocument_KeepsTheStyleSheetAsWritten`.
+- **Le budget de 2 s couvre l'assainissement entier.** Un `Budget` fournit un jeton à l'analyse et une horloge au
+  parcours, consultée tous les 1 024 nœuds. Une horloge peut être injectée (`TimeProvider`, constructeur interne).
+  Au-delà du budget, le contenu est rendu en `<pre>`, dans les deux modes.
+
+**Faux positif du passage 3** : l'estimateur pose un marqueur à l'ouverture de `td`, `th`, `caption`, `object`,
+`applet`, `marquee` et `template`, et retire la mise en forme jusqu'au marqueur quand l'élément sort de la pile.
+L'« arche de Noé », l'algorithme d'adoption et le remplacement de `a`/`nobr` s'arrêtent au dernier marqueur, comme
+dans l'analyseur.
+
+**`TagName` dans une région opaque** s'arrête aussi au `<` suivant : chaque caractère n'est lu qu'une fois.
+
+Preuves rouges, sur le code d'avant (`9e5ca5d3`) :
+
+| Test | Avant | Après |
+|---|---|---|
+| `ExceedsDepth_ManyComments_AreReadInLinearTime` (`<!---->` et `<!--x--!>` × 150 000) | 40 s et 37 s, borne 2 s | vert |
+| `ExceedsDepth_DistinctFormattingLeftOpenInEachCell_DoesNotCount` (600 lignes, `<font>` distinct ; vérité : profondeur < 64) | faux positif | vert |
+| `Sanitize_ABudgetSpentDuringTheWalk_IsServedAsText` (100 000 frères, deux modes, horloge pas à pas) | 3 min 17 s, servi en HTML (vu rouge avec le constructeur d'avant, sans horloge) | vert |
+| `Sanitize_AFlatBodyOfManySiblings_IsReadInLinearTime` (100 000 frères gardés, déballés ou retirés, deux modes) | non rejoué en entier : la même entrée que la ligne précédente coûte 3 min 17 s | vert, < 10 s |
+| `Sanitize_SerializesLikeTheParser` (`<pre>` à saut de ligne doublé) | le saut de ligne perdu | vert |
+| intégration `ABodyOfManyComments_IsServedInABoundedTime` 4716 / 4719 | 3 min 39 s / 4 min 24 s, borne 30 s | vert |
+| intégration `AFlatBodyOfManySiblings_IsServedInABoundedTime` 4717 (60 000 frères à déballer) | 50 s, borne 30 s | vert |
+| intégration `ACdaNarrativeOfManySiblings_IsReadInABoundedTime` 4718 (vrai CDA, 150 000 `<br/>`) | 3 min 35 s, borne 30 s | vert |
+
+Le premier essai de 4717 (300 000 frères) passait sur le code d'avant : l'analyse dépassait le budget de 2 s et
+le corps partait en `<pre>` avant le parcours. Le test a été ramené à 60 000 frères pour que le parcours soit en
+cause. Son assertion « pas d'`<img>` distant » était fausse sur un corps analysé : l'assainisseur garde une image
+`https` (le blocage des contenus distants est côté client). Elle est remplacée par la mise en forme gardée.
+
+Suites :
+- api-mail complète : domaine 388, infrastructure 750, api 1 461, application 4 696, tous verts. Intégration :
+  1 525 verts, 1 rouge, `AFlatBodyOfManySiblings` (l'assertion fausse ci-dessus).
+- Après la correction du test : la classe `AttachmentsAndRemoteContentEndToEndTests`, 19 sur 19 vertes, en 56 s.
+- Le vert n'est **pas marqué** : la suite complète n'a pas tourné sur ce code exact.
+- Durée de la suite d'intégration : 25 min, comme aux reprises 1 et 2 (24 min).
+
+Prévention : `conventions/csharp.md`, `pas-de-retour-arriere-sur-contenu-recu`, récidive (Occurrences 2).
+- Une recherche répétée garde sa position.
+- Un arbre AngleSharp ne se modifie pas en boucle, et ses enfants ne se lisent pas par leur rang.
+- Le budget couvre tout le traitement.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -549,3 +612,68 @@ Tri de récidive : B5 et B6 sont nouveaux, ce ne sont pas des retours de B1.
 
 #### Arbitrage humain
 - Aucun nouveau point. `MaxBodyLength` (4 Mi caractères) reste à confirmer au merge.
+
+### Passage 4 (revue anticipée, après la reprise 3) — CHANGES REQUESTED, arrêt (règle 13)
+
+Relecture faite sur api-mail `f7508d16`. client-angular `5ba6c316` et client-mobile `0b8f213` n'ont pas changé.
+- Relecteur : sous-agent `reviewer`. Il a fait tourner l'ancien et le nouvel assainisseur côte à côte, sur un banc
+  dans le scratchpad.
+- Serena : utilisé (6 recherches de références).
+- Consommateurs du contrat (`contract_impact.py check`, rc 0) : aucun impact sur api-mcp, client-mobile et
+  client-angular.
+
+Constats du passage 3 :
+- **B5 est corrigé** : 4 Mo de commentaires sont lus en 159 ms.
+- **`TagName` dans une région opaque est corrigé** : 4 Mo de contenu de `script` sont lus en 8 ms.
+- **Le faux positif des marqueurs est corrigé**, mais la correction a produit B7.
+- **B6 n'est corrigé qu'en partie** (voir B8).
+
+La reprise n'a rien cassé côté sécurité ni fidélité :
+- 45 vecteurs XSS ont été rejoués dans les deux modes, sans fuite ;
+- sur 4 000 entrées aléatoires, la sortie est la même qu'avant, à un saut de ligne de tête de `listing` près
+  (qui est désormais préservé).
+
+#### Bloquants
+- **B7 — retour de B1, sa troisième apparition.** `PopTo` vide la liste de mise en forme une fois par élément
+  marqueur dépilé, alors que l'analyseur ne la vide qu'une fois par fermeture. Les marqueurs sont aussi posés dans
+  un `svg`.
+  - Exemple : une cellule fermée par-dessus un `object`, ou un `<td>` dans un `svg`, après 400 `<font>` distincts.
+  - L'estimation passe alors sous la pile réelle. Profondeurs réelles mesurées : 546, 706, puis jusqu'à 24 007.
+  - Le coût est désormais borné par le filet de 2 s, qui rend le contenu en `<pre>`. Mais l'invariant « jamais plus
+    bas que la pile réelle » est violé.
+  - Correctif identifié : vider au plus une fois par fermeture, et ne poser aucun marqueur dans un `svg` ou un
+    `math`.
+- **B8 — retour partiel de B6, sa première récidive.** `RemoveAttribute`, appelé pour chaque attribut, coûte O(n),
+  hors budget, dans les deux modes.
+  - Mesures : 500 000 attributs prennent 59,5 s pour le corps, et 42,7 s pour le mode médical, qui n'a pas de borne
+    de taille.
+  - Le défaut existe déjà sur `develop`.
+  - Correctif identifié : écrire l'ouvrante à partir des seuls attributs gardés (le formateur le permet), ou
+    plafonner le nombre d'attributs.
+
+#### Arrêt de la chaîne
+- Selon la règle 13, un constat déjà marqué « (récidive) » qui revient arrête la chaîne. B1 avait été marqué
+  récidive au passage 2, et il revient ici sous la forme de B7.
+- La question est posée dans `questions/task-470.md`.
+- La task reste en `wip-`, avec 3 reprises.
+
+#### Arbitrage humain
+- Suite à donner à B7 et B8 : voir `questions/task-470.md`.
+- `MaxBodyLength` (4 Mi caractères) reste à confirmer au merge.
+
+#### Décision humaine du 2026-12-15 — option A
+- L'humain autorise une **reprise 4**, qui corrige B7 et B8. Chaque correctif doit être vu rouge, puis la task
+  repasse par `/review --code`.
+- Si l'estimation repasse une quatrième fois sous la pile réelle, la chaîne s'arrête de nouveau.
+- La réponse est consignée dans `questions/task-470.md` (« Résolu — A »).
+
+#### À corriger par la reprise 4
+- **B7** (retour de B1, autorisé par la décision humaine) : vider la liste de mise en forme au plus une fois par
+  fermeture, et ne poser aucun marqueur dans un `svg` ou un `math`. Ajouter les deux formes du passage 4 au jeu
+  `NestingForms` (avec leur contrôle de vérité), puis à la théorie d'intégration, toutes vues rouges sur `f7508d16`.
+- **B8** (récidive de B6) : écrire l'ouvrante à partir des seuls attributs gardés, sans `RemoveAttribute`, dans les
+  deux modes. Tests attendus :
+  - un test unitaire de 500 000 attributs, dans les deux modes ;
+  - un test d'intégration du corps.
+
+  Chacun borné dans le temps et vu rouge.

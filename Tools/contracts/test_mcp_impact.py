@@ -33,12 +33,16 @@ DTO_FILES = ['MailboxDto.cs', 'FolderDto.cs', 'MailDto.cs', 'MailAddressDto.cs',
              # task-517 — le résultat de « traité » en groupe et l'état de traitement, lus par mark_messages.
              'MailHandlingBulkResultDto.cs', 'MailHandlingDto.cs',
              # task-518 — l'étiquette, lue par list_tags et sur chaque en-tête.
-             'TagDto.cs']
+             'TagDto.cs',
+             # task-488 — la citation d'une réponse, lue par reply_to_message.
+             'ReplyQuoteDto.cs']
 CONTROLLERS = 'src/Api/Controllers/V1'
 CONTROLLER_FILES = ['AccountController.cs', 'MailController.cs', 'SearchController.cs', 'AssistantController.cs',
                     'DirectoryController.cs', 'ContactController.cs', 'DashboardController.cs', 'MailHandlingController.cs',
                     # task-513 et task-514 — les brouillons, la signature par défaut ; task-515 — l'action groupée.
-                    'DraftController.cs', 'SignatureController.cs', 'BulkMailActionsController.cs']
+                    'DraftController.cs', 'SignatureController.cs', 'BulkMailActionsController.cs',
+                    # task-488 — la route de la citation d'une réponse (reply-quote).
+                    'ConversationController.cs']
 PROGRAM = 'src/Api/Program.cs'
 # task-512 — l'en-tête d'issue de la recherche dans l'annuaire, lu par search_directory.
 DIRECTORY_RESULT = 'src/Application/Services/Implementation/AnnuaireSante/DirectorySearchResult.cs'
@@ -51,7 +55,13 @@ def sh(cwd: Path, *args: str) -> None:
 # Fichiers qu'une task en cours ajoute et qu'origin/develop n'a pas encore : lus sur la branche, comme l'outil cherche la
 # surface sur origin/develop ET sur la branche (task-479). Tout autre fichier absent d'origin/develop fait échouer le
 # banc : un renommage ou une suppression sur develop ne passe pas en silence. Retirer l'entrée une fois la task mergée.
-BRANCH_ONLY = {('Api/Mail', 'src/Api/Controllers/V1/AssistantController.cs')}
+BRANCH_ONLY = {('Api/Mail', 'src/Api/Controllers/V1/AssistantController.cs'),
+               # task-488 — la citation d'une réponse, que lit reply_to_message.
+               ('Dtos', 'ReplyQuoteDto.cs')}
+
+# Fichiers qu'une task en cours MODIFIE, et dont l'api-mcp de sa branche lit déjà la nouvelle surface : lus sur la branche.
+# Lus sur origin/develop, ils feraient échouer le banc en « surface introuvable ». Retirer l'entrée une fois la task mergée.
+BRANCH_AHEAD = {('Api/Mail', 'src/Api/Controllers/V1/ConversationController.cs')}
 
 
 def skip_unless_mcp_has(test: unittest.TestCase, marker: str, task: str) -> None:
@@ -68,13 +78,17 @@ def skip_unless_mcp_has(test: unittest.TestCase, marker: str, task: str) -> None
 
 
 def real(repo: str, path: str) -> str:
+    if (repo, path) in BRANCH_AHEAD:
+        return (WORKSPACE / repo / path).read_text(encoding='utf-8-sig')
     done = subprocess.run(['git', '-C', str(WORKSPACE / repo), 'show', f'origin/develop:{path}'],
                           capture_output=True, text=True, encoding='utf-8')
     if done.returncode == 0:
         return done.stdout
     if (repo, path) not in BRANCH_ONLY:
         raise FileNotFoundError(f'{repo}/{path} absent de origin/develop : banc de test périmé ({done.stderr.strip()})')
-    return (WORKSPACE / repo / path).read_text(encoding='utf-8-sig')
+    file = WORKSPACE / repo / path
+    # Un autre couloir, sur la branche d'une autre task, n'a pas le fichier : rien à lire, comme sur origin/develop.
+    return file.read_text(encoding='utf-8-sig') if file.exists() else ''
 
 
 def make_repo(path: Path, files: dict[str, str]) -> None:
@@ -435,6 +449,13 @@ class ParserTests(unittest.TestCase):
         routes = mcp_impact.controller_routes(
             '[Route("api/v{version:apiVersion}/[controller]")]\npublic class MailController {\n [HttpGet("folders/{foldername}")]\n}')
         self.assertEqual({('GET', 'api/v1/mail/folders/{}')}, routes)
+
+    def test_controller_routes_read_an_absolute_template_without_the_prefix(self):
+        # task-488 — « ~/ » : la route reply-quote est déclarée hors du préfixe de ConversationController.
+        routes = mcp_impact.controller_routes(
+            '[Route("api/v{version:apiVersion}/Mail/conversation")]\npublic sealed class ConversationController {\n'
+            ' [HttpGet("{messageId}")]\n [HttpGet("~/api/v{version:apiVersion}/Mail/{messageId}/reply-quote")]\n}')
+        self.assertEqual({('GET', 'api/v1/mail/conversation/{}'), ('GET', 'api/v1/mail/{}/reply-quote')}, routes)
 
 
 if __name__ == '__main__':
