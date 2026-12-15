@@ -1,6 +1,7 @@
 # todo-task-530.md — Supprimer les routes de diagnostic IA et la page de gestion Blazor
 
-**Repos**: api-mail, client-blazor, dtos-mss
+**Repos**: api-mail, dtos-mss
+**Périmètre**: client-blazor sorti de la task — décision humaine B du 2026-12-15 (réponse à `questions/task-530.md`). La PR api-mail + dtos-mss part seule ; une task séparée remettra client-blazor à niveau (DTO, identité d'expéditeur par boîte, retrait de la page de gestion). D'ici là, la page `/Management` de client-blazor appelle des routes qui rendent 404.
 **Couloir**: forge-1
 **Dependencies**: aucune
 **Epic**: E025
@@ -70,11 +71,11 @@ Règles :
       `GET api/v1/diagnostics/check-embeddings-status`, `GET api/v1/diagnostics/debug-vector-search` et
       `POST api/v1/diagnostics/recalculate-summary` rendent 404, avec un jeton valide. Vu rouge sur le code d'avant.
 - [ ] Zéro appelant restant de chaque symbole retiré, consigné dans le `## Develop log` (règle 1).
-- [ ] `git grep -n "api/v1/diagnostics"` ne rend plus rien dans api-mail ni dans client-blazor.
-- [ ] `ManagementDtos.cs` retiré de dtos-mss, paquet publié, api-mail et client-blazor montés sur la nouvelle version.
-- [ ] Les routes `/Management` et `/Admin` n'existent plus dans client-blazor.
+- [ ] `git grep -n "api/v1/diagnostics"` ne rend plus rien dans api-mail ~~ni dans client-blazor~~ (client-blazor hors périmètre, décision humaine B du 2026-12-15).
+- [ ] `ManagementDtos.cs` retiré de dtos-mss, paquet publié, api-mail ~~et client-blazor~~ monté sur la nouvelle version (client-blazor hors périmètre, décision humaine B du 2026-12-15).
+- ~~[ ] Les routes `/Management` et `/Admin` n'existent plus dans client-blazor.~~ Retiré du périmètre (décision humaine B du 2026-12-15) : task séparée.
 - [ ] `conventions/csharp.md` : preuve de la consigne des vecteurs mise à jour (règle 5).
-- [ ] Build et tests verts : `HealthPlatform.Api.Mail.sln`, `HealthPlatform.Client.sln`, `HealthPlatform.Dtos.Mss.csproj`.
+- [ ] Build et tests verts : `HealthPlatform.Api.Mail.sln`, ~~`HealthPlatform.Client.sln`~~ (hors périmètre, décision humaine B du 2026-12-15), `HealthPlatform.Dtos.Mss.csproj`.
       Parcours e2e existants rejoués verts par `/e2e`.
 
 ## Manual Test Plan
@@ -119,7 +120,7 @@ Autres commandes mesurées : nuget-wait ×1 (27 s), restore ×1 (4.7 s)
 > `client-angular` fix/hpf-task-467-biologie-l-anomalie-du-laboratoire (task-467 en archived-) → feature/nova-mss-weda-integration @6dc0dccc.
 
 - `api-mail` (pushed) : fix/hpf-task-530-supprimer-les-routes-de-diagnostic-ia-et — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-530-supprimer-les-routes-de-diagnostic-ia-et
-- `client-blazor` (pushed) : fix/hpf-task-530-supprimer-les-routes-de-diagnostic-ia-et — https://github.com/codengine-technologies/HealthPlatform.Client/tree/fix/hpf-task-530-supprimer-les-routes-de-diagnostic-ia-et
+- ~~`client-blazor` (pushed) : fix/hpf-task-530-supprimer-les-routes-de-diagnostic-ia-et~~ — sorti du périmètre (décision humaine B du 2026-12-15) : branche distante vide (aucun commit), aucune PR ; les changements faits avant la décision sont gardés sur la branche locale non poussée `local/task-530-blazor-hors-perimetre` de forge-1.
 - `dtos-mss` (paresseuse) : fix/hpf-task-530-supprimer-les-routes-de-diagnostic-ia-et — créée par `/develop` au retrait de `ManagementDtos.cs`
 
 ## Develop log
