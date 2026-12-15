@@ -1,3 +1,11 @@
+Résolu — B (décision humaine du 2026-12-15)
+
+client-blazor sort de task-530 ; la PR api-mail + dtos-mss part seule. Une task séparée remettra client-blazor à niveau
+(DTO, identité d'expéditeur par boîte, retrait de la page de gestion). Les changements client-blazor faits avant la
+décision sont gardés sur la branche locale non poussée `local/task-530-blazor-hors-perimetre` (forge-1).
+
+---
+
 # task-530 — client-blazor ne compile pas sur le paquet DTO publié par la task
 
 **Étape** : `/develop`, Step 5a (client-blazor), couloir forge-1, 2026-12-15.
