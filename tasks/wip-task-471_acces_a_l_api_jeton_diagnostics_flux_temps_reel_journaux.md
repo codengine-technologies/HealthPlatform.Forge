@@ -1,7 +1,7 @@
 # todo-task-471.md — Accès à l'API : jeton, flux temps réel, journaux
 
 **Repos**: api-mail, client-mobile
-**Reprises**: 1
+**Reprises**: 2
 **Couloir**: forge-2
 **Dependencies**: aucune
 **Epic**: E025
@@ -402,6 +402,39 @@ Suggestions (non bloquantes) :
    espacer deux relances d'un même flux.
 3. Reconduite : jeton dans la tolérance d'horloge de 2 min, ouvert puis fermé aussitôt (borné côté mobile).
 
+### Passage 3 (validation finale, diff postérieur à l'approbation fd0b35eb → 05d9226c) — CHANGES REQUESTED
+
+Relecteur : `reviewer`. Serena : utilisé (2 recherches : `OfKey` 53 références, `Of` 154 références), complété par git grep.
+Marqueurs verts réutilisés : api-mail 05d9226c (/sonar), client-mobile bd182ae5 (/develop). E2E : vert (socle, 2 voies).
+contract_impact : api-mcp IMPACT (même faux positif qu'au passage 2 : `Client-Email`, `Client-Session-Id` dans
+RequestHelper) ; client-mobile aucun impact ; client-angular aucun impact.
+
+Le diff du /sonar est sain. `OfKey` n'apparaît qu'en argument de journal, et les clés réelles restent en clair. La
+preuve M11 tient. Il reste deux fuites de la même famille.
+
+#### À corriger par la reprise
+- **B1** — `MailController.cs:716` et `:759` journalisent `{CacheKey}` en Debug. Cette clé de cache Redis
+  (`RedisKeys.Mail.Summary` / `Email`) porte l'adresse de la boîte en clair, et le garde
+  `NoLogStatementWritesASessionOrLockKeyInClear` ne voit pas `{CacheKey}`.
+  Correction attendue :
+  - envelopper les deux lignes avec `MailboxPseudonym.OfKey` ;
+  - élargir le garde à tout emplacement `{…Key}`, avec une liste d'exceptions pour les clés hachées (`{PatientKey}`) ;
+  - voir le garde rouge, puis mettre à jour la consigne.
+- **B2** — `MailClientSessionManager.cs:198`, `:259`, `:527` et `:631` : les messages de `TimeoutException`
+  portent la clé de session ou de verrou, donc l'adresse, en clair. Ces exceptions sont journalisées au niveau Error
+  par `ImapLockScope` et `GlobalExceptionHandler`.
+  Correction attendue : `OfKey` dans les quatre messages, et un test unitaire de timeout dont le message ne contient
+  pas `@`, vu rouge.
+
+#### Suggestions (non bloquantes)
+- Garde : un appel de journal avec deux clés dont une seule enveloppée passe ; les `[LoggerMessage]` et les
+  `Log(LogLevel…)` ne sont pas balayés.
+- Performance : `OfKey` est évalué même quand Trace ou Debug est désactivé. Sur les lignes chaudes de
+  `MailClientSessionManager` et `ImapLockScope`, mettre un `IsEnabled`.
+
+#### Arbitrage humain
+Aucun.
+
 ## Sonar log
 
 **Sonar : Quality Gate OK** — 2 analyses complètes (couverture OpenCover, Release), 1 itération de correction.
@@ -484,6 +517,7 @@ Socle + 0 scénarios créés
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | ok | 27 s | — | — | — | 0 erreur lint |
 | /e2e | ok | 3 min 06 s | — | — | — | e2e ×2 (2 min 46 s), socle vert, 2 voies, montage commun |
-| **Total cycle** | | **2 h 23 min** | **9 (5 min 34 s)** | **16 (2 h 17 min)** | **5 (2 min 28 s)** | |
+| /review | changes | 3 min 04 s | — | — | — | reprise 2 |
+| **Total cycle** | | **2 h 26 min** | **9 (5 min 34 s)** | **16 (2 h 17 min)** | **5 (2 min 28 s)** | |
 
 Autres commandes mesurées : lint ×1 (22 s)
