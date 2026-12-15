@@ -2,7 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Couloir**: forge-1
-**Reprises**: 3
+**Reprises**: 4
 **Dependencies**: aucune
 **Epic**: E025
 **EpicTitle**: Audit 2026-11 : sécurité et fiabilité
@@ -452,6 +452,26 @@ liste à la reprise. Une fois corrigée, la chaîne reprend son cours normal : `
 #### Arbitrage humain
 - Aucun.
 
+### Passage 6 (revue anticipée, après la reprise 3) — CHANGES REQUESTED
+
+- Relecteur : `reviewer` (Opus 5.5). Serena : non utilisé (outils MCP non chargés), repli `git grep` (≈ 15 recherches).
+- Impact contrat : rc 0, aucun impact (api-mcp, client-mobile, client-angular).
+- Diff de la reprise 3 relu en premier :
+  - R1 et R2 sont corrigés sur les deux clients, frise et widget compris (le widget lit `IsCritical` du serveur).
+  - Les preuves rouges sont lues : unitaires, e2e E2E-BIO-009 et mutation mobile.
+  - Aucun comportement serveur n'a changé (seed, catalogue et tests seulement). Aucun constat antérieur n'est revenu.
+- Règle 1b : E2E-BIO-009 (parcours) et les tests de composant couvrent R1 et R2. Aucun changement dans `src/` d'api-mail.
+
+#### À corriger par la reprise
+- **B1 (bloquant, né du correctif)** — weda2 `functional.e2e.ts`, `E2E-SEARCH-008` v2 :
+  - *Défaut* : le filtre « Biologie anormale » attend exactement 4 lignes. Or le seed `cr-bio-critique-hors-bornes` porte deux résultats signalés, et le filtre serveur (`ApplyAbnormalBiologyFilter`) ignore la date de début du suivi : il rendra 5 lignes.
+  - *Correctif attendu* : attendre la ligne du nouveau seed, passer le compte à 5 et l'affirmer visible. Ajouter le seed à `seed:` d'E2E-SEARCH-008 dans le catalogue, décider de la version selon `conventions/e2e.md`, puis rejouer E2E-SEARCH-008 sur weda2.
+  - *Prévention* : dans `conventions/e2e.md`, signaler qu'un seed nouveau porteur de biologie signalée oblige à relire les comptes fixes des filtres médicaux.
+- ⚠️ Suggestion : le commentaire de `E2eSeedPlan.cs`, « le seul message plus ancien que la date de début du suivi », est devenu faux.
+
+#### Arbitrage humain
+- Aucun.
+
 ## Sonar log
 
 **Sonar : joué** sur l'instance SonarQube 26.12 locale du couloir forge-1 : 2 analyses complètes d'api-mail (build Release + 5 projets de tests sous OpenCover).
@@ -618,13 +638,13 @@ est le passage 5 du `## Code Review Summary`, qui reprend R1 et R2.
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
 | /develop | ok | 43 min 16 s | 20 (12 min 18 s) | 30 (2 h 15 min) | — | api-mail 9B/13T, client-mobile 6B/10T, client-angular 5B/7T, reprise 3 (recette R1, R2) |
-| /review-code | ok | 1 min 29 s | — | — | — | — |
+| /review-code | changes | 2 min 59 s | — | — | — | reprise 4 |
 | /sonar | ok | 1 h 04 min | 2 (2 min 53 s) | 10 (54 min 37 s) | 4 (2 min 58 s) | 2 itération(s), api-mail 2B/10T |
 | /lint-angular | ok | 4 min 20 s | 1 (43 s) | 1 (1 min 42 s) | — | 2 itération(s), client-angular 1B/1T |
 | /lint-mobile | ok | 26 s | — | — | — | lint propre |
 | /e2e | ok | 4 min 26 s | — | — | — | e2e ×2 (3 min 42 s), socle + 3 scénarios, vert, 2 flaky angular |
 | /review | ok | 2 min 09 s | — | — | — | — |
 | /tech-writer | ok | 1 min 12 s | — | — | — | — |
-| **Total cycle** | | **2 h 02 min** | **23 (15 min 54 s)** | **41 (3 h 11 min)** | **4 (2 min 58 s)** | |
+| **Total cycle** | | **2 h 03 min** | **23 (15 min 54 s)** | **41 (3 h 11 min)** | **4 (2 min 58 s)** | |
 
 Autres commandes mesurées : lint ×2 (37 s)

@@ -13777,3 +13777,5 @@
 {"ts":"2026-12-15T09:50:43+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-467","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npx nx run-many -t test -p weda2 mss-lib --skipNxCache","duration_ms":109758,"exit_code":0}
 {"ts":"2026-12-15T10:10:47+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-467","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test HealthPlatform.Api.Mail.sln --no-build","duration_ms":1478170,"exit_code":0}
 {"ts":"2026-12-15T10:11:10+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-467","step":"develop","status":"ok","note":"reprise 3 (recette R1, R2)","iterations":null,"duration_ms":2596969}
+{"ts":"2026-12-15T10:11:18+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-467","step":"review-code"}
+{"ts":"2026-12-15T10:14:18+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-467","step":"review-code","status":"changes","note":"reprise 4","iterations":null,"duration_ms":179977}
