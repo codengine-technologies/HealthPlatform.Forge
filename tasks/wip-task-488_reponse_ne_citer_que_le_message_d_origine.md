@@ -1,6 +1,7 @@
 # todo-task-488.md — Réponse : ne citer que le message d'origine
 
 **Repos**: api-mail, dtos-mss, client-mobile, client-angular, api-mcp
+**Couloir**: forge-1
 **Dependencies**: task-487
 **Epic**: E024
 **Priorité**: EPIC E024, demandée par l'humain le 2026-11-18, pendant la recette de task-487. Une réponse recopie
