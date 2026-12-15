@@ -115,7 +115,8 @@ Règles :
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 15 s | — | — | — | e2e ×2 (2 min 52 s), socle vert, 2 voies |
 | /review | ok | 26 min 29 s | 2 (35 s) | 1 (24 min 56 s) | — | api-mail 1B/1T, dtos-mss 1B/0T |
-| **Total cycle** | | **1 h 34 min** | **9 (5 min 11 s)** | **11 (1 h 44 min)** | **1 (1 min 09 s)** | |
+| /tech-writer | ok | 56 s | — | — | — | — |
+| **Total cycle** | | **1 h 35 min** | **9 (5 min 11 s)** | **11 (1 h 44 min)** | **1 (1 min 09 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (27 s), restore ×1 (4.7 s)
 
