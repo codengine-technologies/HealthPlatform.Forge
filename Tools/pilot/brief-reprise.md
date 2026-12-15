@@ -10,6 +10,10 @@ un worker arrêté. L'humain a tranché, ou estime que la cause est levée.
    s'il a changé.
 2. Lis `questions/{task-id}.md` s'il existe : sa réponse (« Résolu… ») s'applique à la reprise. Lis le task file
    (`Tools/tasks/task-file.sh path {task-id} wip review`) : ses journaux disent où la chaîne s'est arrêtée.
+   Si le dernier passage du `## Code Review Summary` est une **recette humaine** (`### Passage N (recette humaine du
+   …)`, écrit par `/recette … ko`), l'étape à jouer est `/develop {task-id} --reprise` : sa liste « À corriger par la
+   reprise » vient de la recette, et le détail est dans `## Retours de recette`. Les PR sont déjà ouvertes : `/review`
+   les met à jour.
 3. **Relance l'étape arrêtée**, par sa commande (`/develop {task-id}`, `/develop {task-id} --reprise`,
    `/review {task-id} --code`, `/sonar {task-id}`, `/e2e {task-id}`, `/review {task-id}`), et laisse la chaîne aller
    au bout (règle 13). Les playbooks font foi, pas ce brief.

@@ -114,6 +114,10 @@ Tools/loadtest-findings/__pycache__/
 !Tools/pilot/
 !Tools/pilot/**
 Tools/green/__pycache__/
+# Recette humaine sur le poste (Tools/recette/recette.py, /recette) : code jetable, environnement réel, bases rendues au ko.
+!Tools/recette/
+!Tools/recette/**
+Tools/recette/__pycache__/
 # Impact d'une task sur api-mcp (Tools/contracts/mcp_impact.py) : la forge suit le contrat qu'api-mcp consomme.
 !Tools/contracts/
 !Tools/contracts/**

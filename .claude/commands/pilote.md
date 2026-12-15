@@ -7,7 +7,7 @@ Usage :
 - `/pilote --test [forge-N …]` — test à blanc : `/status` en lecture seule sur chaque VM (aucune écriture).
 - `/pilote --etat` — l'état des VM, des workers et des tasks en vol, sans rien lancer.
 - `/pilote --reprendre 468` — relance, sur la VM de son couloir, une task arrêtée sur une question que l'humain a
-  tranchée (section « `--reprendre` »).
+  tranchée, ou renvoyée en `wip-` par une recette ko (`/recette`) (section « `--reprendre` »).
 
 Les identifiants s'écrivent `488` ou `task-488`. **Sans task, `/pilote` ne lance rien** : il affiche l'usage.
 
@@ -161,6 +161,10 @@ Le déroulé ci-dessus ne change pas. S'y ajoutent :
 
 Une task qui a écrit `questions/{task-id}.md` s'est arrêtée (son worker a rendu). Une fois la question tranchée par
 l'humain (fichier réécrit avec « Résolu » en tête, poussé), `/pilote --reprendre {task-id}` la relance :
+
+Même relance pour une task renvoyée par une **recette ko** (`/recette`, depuis le 2026-12-15) : elle est repassée en
+`wip-*`, sans question, avec un passage « recette humaine » à la fin de son `## Code Review Summary`. Le worker y lit
+qu'il doit jouer `/develop {task-id} --reprise`.
 
 1. `Tools/repos/pull.sh`, puis contrôles. Tout échec arrête sans rien lancer, avec la raison :
    - le task file est en `wip-*` ou `review-*` (`Tools/tasks/task-file.sh path {task-id} wip review`) ;
