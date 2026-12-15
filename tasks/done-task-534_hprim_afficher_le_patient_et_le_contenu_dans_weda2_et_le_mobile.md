@@ -225,6 +225,16 @@ Suites complètes vertes sur l'état poussé : api-mail (build + 5 projets, int�
 - Les messages déjà analysés gardent l'ordre de leurs clés d'origine : seuls les messages reçus (ou ré-analysés) après la livraison sont dans l'ordre du fichier. À dire dans la PR pour la recette.
 - La branche `WithContent` de la lecture groupée n'a pas de test d'intégration qui affirme l'ordre (pas d'affichage client direct) ; couverte de fait par la clé monotone prouvée par mutation.
 
+### Passage 2 (validation finale) — APPROVED
+
+- Build + tests : vert de /develop réutilisé avant synchronisation ; après la fusion des branches d'intégration
+  (un commit de task-469 sur chaque dépôt, fichiers disjoints), rejoués et verts : api-mail (388 / 4 621 / 757 /
+  1 484 / 1 527), client-mobile (build + 2 380), client-angular (build + `npm test`, 12 tâches). Vert marqué par /review.
+- Diff propre à la task depuis l'approbation : aucun (/sonar, /lint-angular, /lint-mobile sans correctif) — rien à relire.
+- DoD : vérifiée point par point ; points observables renvoyés au Manual Test Plan de la PR.
+- 4a (règle 1b) : voir la table du passage 1. 4b : `## E2E log` vert, « Socle + 1 scénario créé : E2E-BIO-010 »,
+  conforme au diff du catalogue. 4c : aucun impact pour les trois consommateurs.
+
 ## Sonar log
 - Serveur SonarQube 26.12 (`sonar.token`) du couloir forge-4, analyse sur `feat/hpf-task-534-…` d'api-mail (`d16db96e`).
 - **Première analyse du projet sur ce serveur** : pas d'analyse antérieure, donc ni baseline ni période de code neuf
@@ -294,6 +304,14 @@ Socle + 1 scénario créé : E2E-BIO-010.
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/406 — `awaiting-human-merge`
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/152 — `awaiting-human-merge`
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12520 (cible
+  `feature/nova-mss-weda-integration`) — `awaiting-human-merge`
+- Ordre de merge : api-mail, puis client-mobile et client-angular (même US, règle 11).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-534 --sync` — ne pas éditer à la main)*
@@ -307,6 +325,7 @@ Socle + 1 scénario créé : E2E-BIO-010.
 | /lint-angular | ok | 52 s | — | — | — | — |
 | /lint-mobile | ok | 33 s | — | — | — | — |
 | /e2e | ok | 3 min 31 s | — | — | — | e2e ×2 (3 min 07 s) |
-| **Total cycle** | | **1 h 33 min** | **9 (5 min 25 s)** | **14 (59 min 01 s)** | **2 (1 min 36 s)** | |
+| /review | ok | 27 min 11 s | 3 (1 min 07 s) | 3 (26 min 57 s) | — | client-mobile 1B/1T, api-mail 1B/1T, client-angular 1B/1T |
+| **Total cycle** | | **2 h 00 min** | **12 (6 min 32 s)** | **17 (1 h 25 min)** | **2 (1 min 36 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 04 s)
