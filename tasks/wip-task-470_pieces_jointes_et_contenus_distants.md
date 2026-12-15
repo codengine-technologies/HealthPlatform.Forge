@@ -168,3 +168,78 @@ Règles :
 - `api-mail` (pushed) : fix/hpf-task-470-pieces-jointes-et-contenus-distants — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-470-pieces-jointes-et-contenus-distants
 - `client-mobile` (pushed) : fix/hpf-task-470-pieces-jointes-et-contenus-distants — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-470-pieces-jointes-et-contenus-distants
 - `client-angular` (pushed, TFS) : fix/hpf-task-470-pieces-jointes-et-contenus-distants — depuis feature/nova-mss-weda-integration
+
+## Develop log
+
+**Serena** : non utilisé, repli git grep.
+
+### api-mail — `f6247cd8`
+- Type servi en liste blanche (`ServedAttachment`), CSP `sandbox` sur toute réponse de téléchargement (nom, identifiant,
+  ZIP), composée avec celle de `SecurityHeadersMiddleware` (elle l'écrasait). Nouvelle route
+  `GET …/emails/{uid}/attachments/{attachmentId}/download` : le PDF d'un document se désigne par son identifiant.
+- Taille : `EstimateAttachmentSize` ignore le `size` déclaré ; le transfert lit par blocs sous le plafond
+  (`ReadBoundedAsync`), 400 `ProblemDetails` au-delà.
+- Assainisseur en liste blanche (schémas, attributs d'URL, CSS), `srcdoc` retiré (corps et mode médical), profondeur 512
+  estimée linéairement avant l'analyse (AngleSharp est quadratique en profondeur : 76 s → 1 s sur 100 000 niveaux),
+  taille 4 Mi, rendu en `<pre>` au-delà.
+- Règle 1b — tests d'intégration (vraie pile, PostgreSQL, Dovecot) : `AttachmentsAndRemoteContentEndToEndTests`
+  (HTML homonyme servi en octet-stream + `sandbox;`, PDF lu par son identifiant, 404 problem+json, trace du délégataire —
+  règle 14, corps hostile relu sans ses vecteurs, 100 000 niveaux servis en `<pre>` en temps borné),
+  `SendPathsEndToEndTests` (part déclarée 2 Go livrée intacte sous 1 Go alloué ; part au-delà du plafond → 400, rien ne
+  part), `SecurityHeadersIntegrationTests` (politique de l'action gardée).
+- **Preuves rouges par mutation** (restaurées, vérifiées) : M1 type déclaré servi → `text/html` au lieu d'octet-stream ;
+  M3 taille déclarée et capacité rétablies → 2 018 914 696 octets alloués ; M4 pas de plafond → mauvais message ;
+  M5 liste noire d'URL / M5b CSS libre → vecteurs relus ; M6 sans borne linéaire → 1 min 23 s, rouge ; M7 CSP
+  remplacée → 2 rouges ; M8 trace sautée → `Assert.Single` vide. Route par identifiant : 404 sur le code d'avant.
+- Build vert ; suite complète : 8 745 verts, 19 ignorés, 1 rouge `ThreadCountsScopedLoadTests.AddingForeignMailsDoesNotReadMoreRows`
+  (doublon de clé au seed, collision de suffixe), **flaky préexistant**, vert rejoué seul (15/15) ; ne touche pas la task.
+- `contract_impact.py check` : aucun impact (api-mcp, client-mobile, client-angular) — seule une route est ajoutée.
+- Contrôles mécaniques §Q 2b : aucun résultat.
+
+### client-angular — `b04a176d`
+- `remote-content.util` : décision sur `new URL(valeur, base)` (relative = distante ; locales : cid, data, about, `#`),
+  `<base>` et `srcdoc` retirés même après « Afficher les images », `@import` et `image-set()` retirés, échappements CSS
+  décodés avant le jugement.
+- PDF d'un document (mail-body `loadPdf` et `downloadPdf`, mail-read-only-view `ensurePdfLoaded`, medical-document-modal) :
+  `downloadMedicalDocumentPdf(…, pdfAttachmentGuid)` et `previewBlob(blob, 'pdf')`.
+- Lien de l'IA (`renderAiLink`) : http(s)/mailto seulement, domaine visible, `target=_blank`, `rel="noopener noreferrer"`.
+- Export CSV : cellule commençant par `= + - @ \t \r` → apostrophe et guillemets.
+- **Preuves rouges** : W1 ancien util → 13 rouges ; W2/W4 type non forcé (mail-body, read-only) ; W3/W5/W6 PDF par son nom
+  (mail-body, read-only, modale) ; W7 sans rendu de lien → 6 rouges ; W8 CSV sans neutralisation → 6 rouges.
+
+### client-mobile — `aa19f6c`, `2e2b6a9`
+- Même util (miroir). Liens d'un mail (`onBodyLinkClick`, `external-link.util`) : https/mailto seulement, confirmation qui
+  montre l'hôte (ou l'adresse), ouverture hors WebView, jamais l'origine de l'app (`app.weda.fr`, `capacitor.config.ts`).
+- Assistant : numéro validé (`normalizePhoneNumber`) puis affiché et confirmé avant `tel:`/`sms:` ; destinataires repris
+  seulement s'ils sont dans le carnet (`searchContacts`), listés et confirmés avant la rédaction.
+  **Limite** : l'Annuaire ne se cherche pas par adresse (`searchPractitioners` : nom, RPPS…), une adresse hors carnet
+  n'est donc pas pré-remplie ; le médecin peut la saisir.
+- Modale de document : PDF par son identifiant, `asPdf` à l'aperçu comme au téléchargement.
+- **Preuves rouges** : MB1 ancien util → 13 rouges ; MB2 clic non intercepté ; MB3 origine de l'app suivie ; MB4 numéro
+  non validé → 4 rouges ; MB5 destinataires non contrôlés ; MB6 PDF par son nom ; MB7 type non forcé.
+
+### Scénarios e2e (règle 1c) — montage `--serve-only` commun, `--grep "E2E-DETAIL-007|E2E-ATTACH-002"`
+- **Verts sur le code corrigé** : Angular 2/2 ; mobile 2/2 (E2E-ATTACH-002 fait désormais analyser le message avant
+  d'ouvrir la fiche, `2e2b6a9`).
+- **Rouges sur le code client d'avant** (`src/` des deux clients remis à leur branche d'intégration, backend corrigé) :
+  - E2E-DETAIL-007, les deux clients : « aucune ressource distante demandée avant « Afficher les images » » —
+    `https://pixel.e2e-distant.invalid/barre-inversee.gif` chargée à l'ouverture ;
+  - E2E-ATTACH-002 mobile : « l'aperçu est le PDF du document, pas la pièce HTML homonyme » — reçu `<html` ;
+  - E2E-ATTACH-002 Angular : « l'aperçu est typé application/pdf » — reçu `application/octet-stream` (la pièce
+    homonyme, désormais servie en octet-stream par api-mail).
+  Code restauré, vérifié (`git status` propre).
+- Anomalie d'outillage : au démontage, « le backend ne s'est pas arrêté seul en 3 min : arrêt forcé ». Aucun conteneur
+  ni port laissé.
+
+### Builds et suites
+- api-mail : build vert, suite complète (voir plus haut). client-angular : `npm run build` vert, `npm test` vert.
+  client-mobile : `npm run build` vert, 2 401 tests verts ; `ng lint` propre. ESLint des fichiers touchés : 0 erreur.
+- Vert marqué (`green.py mark`) : api-mail `f6247cd8`, client-angular `b04a176d`, client-mobile `2e2b6a9`.
+
+### Passe qualité (§Q)
+- Revue faite sans sous-agent (brief du worker) : aucune simplification appliquée, sur les trois dépôts.
+
+### Prévention
+- `conventions/csharp.md` : `liste-blanche-contenu-servi`, `taille-declaree-par-un-tiers`.
+- `conventions/angular.md` : `decider-sur-l-url-analysee`, `apercu-de-blob-type-force`.
+- `conventions/e2e.md` : deux lignes aux « Trous du filet » (E2E-DETAIL-007, E2E-ATTACH-002).
