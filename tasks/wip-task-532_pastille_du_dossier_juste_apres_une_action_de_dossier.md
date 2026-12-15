@@ -134,7 +134,13 @@ minutes.
 | /start | ok | 55 s | — | — | — | — |
 | /develop | ok | 1 h 58 min | 7 (4 min 53 s) | 9 (1 h 20 min) | — | api-mail 5B/6T, client-mobile 1B/2T, client-angular 1B/1T |
 | /review-code | ok | 3 min 19 s | — | — | — | — |
-| **Total cycle** | | **2 h 03 min** | **7 (4 min 53 s)** | **9 (1 h 20 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 55 min 25 s | 3 (3 min 14 s) | 7 (28 min 50 s) | 4 (2 min 19 s) | 2 itération(s), api-mail 3B/7T |
+| /lint-angular | ok | 1 min 24 s | — | — | — | — |
+| /lint-mobile | ok | 32 s | — | — | — | — |
+| /e2e | ok | 4 min 34 s | — | — | — | e2e ×2 (3 min 49 s) |
+| **Total cycle** | | **3 h 05 min** | **10 (8 min 08 s)** | **16 (1 h 48 min)** | **4 (2 min 19 s)** | |
+
+Autres commandes mesurées : lint ×2 (54 s)
 
 ## Develop log
 
@@ -235,6 +241,70 @@ minutes.
   `/e2e` à venir ; aucun log ajouté ne porte de donnée de santé (type d'exception et nombre seulement) ✓
 - Green marked : client-mobile, client-angular, api-mail (`Tools/green/green.py`)
 - Next step : /review task-532 --code
+
+## Sonar log
+- Serveur SonarQube 26.12 (`sonar.token`), analyse sur `fix/hpf-task-532-…` d'api-mail.
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 100 %
+- Phase 1 — Issues fixées : 1 (0 bug / 0 vuln / 1 smell / 0 hotspot) — CA1859, helper de test `ForgottenTreeAsync` déclaré `Task` pour rendre le `Task<bool>` de `RemoveAsync` (325f830a)
+- Phase 1 — Tests ajoutés : 0 (couverture du new code déjà à 100 %)
+- Phase 2 (legacy) : itérations 0 / 5 — non jouée (best-effort) : les issues ouvertes (11 bugs, 4 vulnérabilités, 9 smells) sont toutes antérieures à la task et hors de ses fichiers
+- Phase 2 — Issues fixées : 0
+- Phase 2 — Issues restantes : 24 (best-effort acceptance)
+- Build / tests : ✓ green — 5 passes OpenCover vertes (388 / 4577 / 750 / 1461 / 1508) ; après le correctif CA1859, build Release + suite application (4577) verts
+- Incident d'outillage : la passe d'intégration a été relancée deux fois (limite de temps de la tâche de fond, puis `pkill -f` qui tuait son propre shell) ; troisième passe verte en 24 min 45 s
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 100 % | 100 % | 0 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97.4 % | 98.5 % | +1.1 pt |
+| Duplication | 0.3 % | 0.3 % | 0 pt |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+## Lint log
+- client-angular : `nx affected -t lint --base=origin/feature/nova-mss-weda-integration --projects=tag:scope:mss` → projet affecté `mss-e2e` seul ; baseline 0 erreur, 50 avertissements, tous hors des lignes de la task (JSDoc des fichiers e2e existants).
+- Itérations : 0 / 5 — rien à corriger, aucun commit, arbre inchangé (6ee39149) ; vert de /develop conservé.
+
+## Lint mobile log
+- client-mobile : `npm run lint` → « All files pass linting » (baseline = final, 0 erreur). Les deux fichiers de la task sont sous `e2e/`, hors du périmètre de `ng lint` (aucune config ESLint n'y porte).
+- Itérations : 0 / 5 — rien à corriger, aucun commit (a399e9f8) ; vert de /develop conservé.
+
+## E2E log
+
+| Voie | Jouée / réutilisée | Mode | HEAD couverts | Durée | Code |
+|---|---|---|---|---|---|
+| mobile | jouée | both (montage commun) | api-mail 325f830a, client-mobile a399e9f8 | ≈ 3 min 45 s (montage ≈ 100 s) | 0 |
+| angular | jouée | both (montage commun) | api-mail 325f830a, client-angular 6ee39149, client-mobile/e2e a399e9f8 | 3 min 45 s (montage 100 s, suite 124 s) | 0 |
+
+Périmètre : `socle,E2E-FOLDER-005` (scope.txt identique dans les deux `*-lane.json`). Porte `gate` : code 0.
+
+Socle + 1 scénario créé : E2E-FOLDER-005
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+**Flaky (vert au second essai, non bloquant)** (1) :
+
+- [angular] « dossiers — lire la Réception entière et annuler » (E2E-FOLDER-005)
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-FOLDER-005 | 2 | headless | Tout marquer comme lu et annuler | ⚠️ flaky | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+- Flaky E2E-FOLDER-005 (angular) : 1er essai rouge sur `socket hang up` du proxy de dev weda2 (port 4200) dans la préparation (`OtherDevice.mailByUid`), avant toute assertion de la pastille ; vert au 2e. Signature connue du montage commun, inscrite au registre des flaky de `conventions/e2e.md`.
+- Démontage vérifié : ports 5052, 8100, 4200, 3993, 3465, 3143, 47399 libres, aucun conteneur `e2e-*` résiduel.
+- Parcours touchés sans spec e2e modifié : aucun (seuls les specs e2e des deux clients changent).
 
 ## Code Review Summary
 
