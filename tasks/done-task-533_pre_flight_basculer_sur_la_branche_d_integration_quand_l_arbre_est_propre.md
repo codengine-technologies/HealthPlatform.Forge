@@ -182,5 +182,14 @@ l'exception y est nommée, le verrou `pr.sh preflight` inchangé), commentaire d
 **Mesure (règle d'or 5)** : avant, 3 `/start` sur 3 refusés au pré-flight sur une branche de task finie
 (`/pilote 530 532 470`, 2026-12-15). Après : à relever sur les prochains `/pilote`.
 
-**Reste à l'humain** : relecture du diff du plan de contrôle, puis push quand aucun couloir n'a de task en `wip-` ni
-`review-` (`/status`), task-533 exceptée.
+**Relecture humaine du 2026-12-15 : ok** (« oui fais le »). Poussé le même jour, aucun autre couloir n'ayant de task
+en `wip-` ni `review-`.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-533 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /develop | ok | 18 min 09 s | — | — | — | plan de contrôle, commit local non poussé (relecture humaine) |
+| **Total cycle** | | **18 min 09 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
