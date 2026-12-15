@@ -117,3 +117,19 @@ minutes.
 - **Référentiels métier** : aucun.
 - **Hébergement HDS** : oui, environnement existant. Aucune donnée de santé nouvelle.
 - **AIPD / impact RGPD** : inchangée.
+
+## Branches
+> **Pré-flight** (`Tools/repos/preflight.sh`) : basculé : api-mail, client-mobile et client-angular quittent `fix/hpf-task-468-hprim-et-ins-chaque-document-au-bon` (task-468 en done-) vers leur branche d'intégration.
+
+- `api-mail` (pushed) : fix/hpf-task-532-pastille-du-dossier-juste-apres-une — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-532-pastille-du-dossier-juste-apres-une
+- `client-mobile` (pushed) : fix/hpf-task-532-pastille-du-dossier-juste-apres-une — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-532-pastille-du-dossier-juste-apres-une
+- `client-angular` (pushed, TFS) : fix/hpf-task-532-pastille-du-dossier-juste-apres-une — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-532 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 55 s | — | — | — | — |
+| **Total cycle** | | **55 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
