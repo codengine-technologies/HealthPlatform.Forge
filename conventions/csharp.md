@@ -3722,7 +3722,7 @@ sous MC avec `styleCode`, et devient rouge sous MC sans `styleCode`.
 
 ## pas-de-retour-arriere-sur-contenu-recu — Pas d'expression régulière à retour arrière sur un contenu reçu
 
-**Occurrences : 1** (task-470, revue anticipée passage 2)
+**Occurrences : 2** (task-470, revues anticipées des passages 2 et 3)
 
 Deux constructions de task-470 avaient le même défaut :
 - `HasRemoteCssUrl` copiait toute la fin d'un style à chaque `url(`. Un style CDA de 2 millions de caractères
@@ -3741,4 +3741,25 @@ temps ou les octets alloués, et il est vu rouge.
 - `Sanitize_AStyleOfManyUnclosedCssComments_IsServed` ;
 - `AttachmentsAndRemoteContentEndToEndTests.ABodyStyleOfManyUnclosedCssComments_IsServed` (503 avant) ;
 - `ACdaNarrativeWithAHugeStyleOfEmbeddedUrls_IsReadInABoundedTime` (83 s avant).
+
+**Récidive (passage 3)** : deux autres coûts quadratiques, cette fois sans expression régulière.
+- `HtmlDepthEstimator.CommentEnd` relançait deux `IndexOf` jusqu'au bout du texte pour chaque commentaire. Cela
+  donnait 11 s pour 560 Ko de `<!---->`.
+- Le parcours de l'arbre lisait `parent.Children[index]` et déballait par `InsertBefore`. Dans AngleSharp, ces deux
+  opérations parcourent la liste des frères. Résultat : 50 s pour 60 000 frères à plat.
+
+Deux ajouts à la consigne :
+- **Une recherche répétée garde sa dernière position** : on ne relance jamais un `IndexOf` jusqu'à la fin pour
+  chaque occurrence.
+- **Un arbre AngleSharp ne se modifie pas en boucle, et un enfant ne se lit pas par son rang.** Retirer, déplacer
+  ou indexer un nœud coûte le parcours de ses frères. On énumère les enfants une fois (`ChildNodes.ToArray()`) et
+  on écrit le résultat à côté de l'arbre, avec le formateur d'AngleSharp, au lieu de le modifier.
+
+Le budget de temps couvre tout le traitement, pas la seule analyse.
+
+Preuves :
+- `ExceedsDepth_ManyComments_AreReadInLinearTime` (40 s avant) ;
+- `ABodyOfManyComments_IsServedInABoundedTime` (3 min 39 s avant) ;
+- `AFlatBodyOfManySiblings_IsServedInABoundedTime` (50 s avant) ;
+- `ACdaNarrativeOfManySiblings_IsReadInABoundedTime` (3 min 35 s avant).
 

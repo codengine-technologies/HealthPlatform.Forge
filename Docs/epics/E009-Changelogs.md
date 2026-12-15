@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques, backlog, dette, audit qualité.
 > **Document frère (vue produit / direction)** : [`E009-messagerie-securisee-sante.md`](./E009-messagerie-securisee-sante.md)
-> **Dernière mise à jour** : 2026-11-01 (v1.120)
+> **Dernière mise à jour** : 2026-12-15 (v1.121)
 >
 > **Continuité de l'historique** : les sauts de numérotation entre task-094,
 > task-153 et task-175 ne sont **pas** un retard de documentation. Sur la plage
@@ -810,6 +810,33 @@
   - conflit d'un fichier de test avec task-391 (#318) : résolu le 2026-10-27 par un merge de `develop` dans la branche, suites et e2e rejoués verts. Mergé le même jour (`api-mail` `3ef4d75e`, `client-mobile` `053ff53a`) ;
   - divergence E2E-MAILBOX-002 signalée « à retirer » par la porte.
 
+### v1.121 — Un mail de laboratoire à plusieurs patients se lit patient par patient (weda2 et mobile) — task-534
+
+- **Origine** : recette humaine de task-468 (2026-12-15). Sur un HPRIM à deux résultats, weda2 n'affichait le
+  patient ni dans les onglets ni dans les blocs Biologie, intitulait « CDA structuré » la vue d'un HPRIM, et les
+  documents sortaient parfois dans le désordre (second patient d'abord), sur les deux clients.
+- **Cause de l'ordre (api-mail)** : clés UUID v7 (`Guid.CreateVersion7()`) ordonnées à la milliseconde seulement ;
+  EF Core insère les entités triées par clé et les lectures des documents d'un message n'avaient pas d'`ORDER BY`.
+  Correctif : `MonotonicUuidV7` (RFC 9562 § 6.2, clé précédente + 1 sous verrou, ordre comparé = ordre PostgreSQL)
+  dans `UuidV7ValueGenerator`, et `OrderBy(Id)` dans `PopulateMailContentAsync` et `LoadBulkContentLookupsAsync`.
+- **client-angular (weda2)** : `documentTabLabel` (« titre — NOM Prénom »), patient et date de naissance en tête de
+  chaque bloc Biologie, bouton « HPRIM » / « CDA structuré » selon le format, vue HPRIM (tableau des résultats déplié
+  puis texte du laboratoire) dans le message et dans la fenêtre du document de la fiche patient
+  (`ui/biology/document-display.util.ts`).
+- **client-mobile** : patient en tête du document ouvert (`doc-pane-patient`) et de chaque bloc Biologie.
+- **Tests** : intégration `HprimDocumentOrderEndToEndTests` (2, 12 et 1 résultat), rouge sur le code d'avant et par
+  mutation ; `MonotonicUuidV7Tests` (5) ; specs weda2 (8 rouges sur le code d'avant) et mobile (3 rouges par mutation).
+  Seed e2e `hprim-deux-patients-resultats`, scénario **E2E-BIO-010 v1** (mobile et Angular requis), rouge sur la voie
+  Angular par mutation servie, puis vert ; trou du filet consigné dans `conventions/e2e.md`.
+- **Validation** : suites complètes vertes après fusion des branches d'intégration (api-mail intégration 1 527) ;
+  `/e2e` vert (socle + E2E-BIO-010, deux voies, parité verte) ; Sonar : Quality Gate OK, aucune issue dans le diff
+  (première analyse du serveur du couloir forge-4, sans baseline) ; lint 0 erreur sur les deux clients.
+- **Revue** : APPROVED au premier passage, 0 reprise.
+- **PR** : `api-mail` #406, `client-mobile` #152, `client-angular` (Azure DevOps) #12520.
+- **À connaître au HAG** : les messages déjà analysés gardent l'ordre de leurs clés d'origine ; seuls les messages
+  reçus ou ré-analysés après la livraison suivent l'ordre du fichier. La liste par étiquette lit encore les documents
+  sans `ORDER BY` (suggestion de revue).
+
 ### v1.120 — Un refus métier d'api-mail s'affiche une seule fois, avec son vrai motif (weda2) — task-381
 
 - **Origine** : audit de bugs du client Angular du 2026-10-13 (**ANG-68** ; ANG-72 corrigé par task-417). `errorInterceptor` notifiait tout 403 (« Accès refusé ») et tout 5xx (« Service temporairement indisponible »), en plus du motif expliqué par l'écran MSS : deux messages, dont un générique qui contredisait le premier (`MAILBOX_PSC_MISMATCH`, `MAIL_DELIVERY_UNCERTAIN`, …).
@@ -987,7 +1014,8 @@
 - **Lecture** : `HprimReader` reprend les règles de `HprimService` (Weda) :
   - en-tête de 12 lignes, 13 lignes au minimum, 100 résultats au plus ;
   - découpe sur `
-`, sinon sur `` ;
+`, sinon sur `
+` ;
   - encodage : BOM UTF-16 ou UTF-8, puis UTF-8 strict, puis comptage des `é` et `è` en 1252, Mac 10000 ou 850, ASCII par défaut ;
   - données parasites tolérées (résultats déjà lus gardés), HTML et fichier trop court rejetés ;
   - pages de codes par `CodePagesEncodingProvider.Instance`, sans enregistrement global ;
@@ -2113,6 +2141,7 @@ Audit grep complémentaires pour les couches 2 / 2bis / 3 (tasks 021 / 022 / 023
 
 | Task | Apport principal | Règles touchées |
 |------|------------------|-----------------|
+| task-534 | **Un mail de laboratoire à plusieurs patients se lit patient par patient (weda2 et mobile).** Documents d'un message dans l'ordre du fichier (clés UUID v7 monotones, lecture triée) ; patient de chaque document dans les onglets weda2, l'en-tête du document mobile et chaque bloc Biologie ; bouton et vue « HPRIM » sur weda2 (résultats puis texte) ; scénario E2E-BIO-010. | — |
 | task-381 | **Un refus métier d'api-mail s'affiche une seule fois (weda2).** `errorInterceptor` ne notifie plus une réponse d'api-mail porteuse d'un `code` problem+json ; la notification générique reste pour les pannes sans `code` et les autres services. | — |
 | task-380 | **Le journal d'audit montre toutes les traces du filtre ; les paramètres ne sont jamais écrasés après une panne (weda2).** Plus de dédoublonnage, tri du serveur, filtre fusionné, page pilotée par le parent, dates en heure locale, export de tout le filtre, aperçu annulable et vérifié par Message-ID ; paramètres : chargement en échec bloquant, échecs d'enregistrement annoncés, enregistrement automatique qui reprend ; scénarios E2E-AUDIT-002 et E2E-SETTINGS-004. | — |
 | task-377 | **La liste, la recherche et la vue « Mails du patient » montrent ce qu'elles annoncent (weda2 et mobile).** Pages des résultats en attente (`GET biology-acks/pending-mail-uids/page`) et des mails d'un patient par handle dans le corps (`POST patients/mails`) ; sources de la liste dans l'état, réponse ancienne ignorée ; vue patient hors rafraîchissement ; recherche remise à zéro ; états « indisponible » + réessai ; puce mobile paginée sur les résultats en attente ; scénarios E2E-BIO-002 et E2E-PATIENT-004. | — |

@@ -1,6 +1,7 @@
 # todo-task-471.md — Accès à l'API : jeton, flux temps réel, journaux
 
 **Repos**: api-mail
+**Couloir**: forge-2
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13.
@@ -144,3 +145,20 @@ Règles :
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : oui — l'API et ses journaux
 - **AIPD / impact RGPD** : à mettre à jour — retrait de l'INS des journaux d'exploitation (mesure de minimisation)
+
+## Branches
+
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-532-pastille-du-dossier-juste-apres-une (task-532 en done-) → develop @be44d483 ;
+> `client-mobile` fix/hpf-task-532-pastille-du-dossier-juste-apres-une (task-532 en done-) → develop @4bd51b5c ;
+> `client-angular` fix/hpf-task-532-pastille-du-dossier-juste-apres-une (task-532 en done-) → feature/nova-mss-weda-integration @87c3993c.
+
+- `api-mail` (pushed) : feat/hpf-task-471-acces-a-l-api-jeton-diagnostics-flux — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-471-acces-a-l-api-jeton-diagnostics-flux
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-471 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 38 s | — | — | — | — |
+| **Total cycle** | | **38 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
