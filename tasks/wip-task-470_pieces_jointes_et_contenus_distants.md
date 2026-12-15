@@ -159,9 +159,9 @@ Règles :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
-| /develop | ok | 1 h 19 min | 4 (2 min 59 s) | 8 (31 min 27 s) | — | api-mail 2B/5T, client-angular 1B/2T, client-mobile 1B/1T, 3 dépôts, preuves 1b et e2e rouges |
+| /develop | ok | 44 min 44 s | 9 (5 min 39 s) | 12 (1 h 00 min) | — | api-mail 5B/6T, client-angular 2B/4T, client-mobile 2B/2T, reprise 1 : B1, B2a, B2b + 4 suggestions |
 | /review-code | changes | 6 min 04 s | — | — | — | reprise 1 : B1 profondeur, B2a/B2b 1b |
-| **Total cycle** | | **1 h 26 min** | **4 (2 min 59 s)** | **8 (31 min 27 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **51 min 48 s** | **9 (5 min 39 s)** | **12 (1 h 00 min)** | **0 (0.0 s)** | |
 
 ## Branches
 
@@ -246,6 +246,55 @@ Règles :
 - `conventions/csharp.md` : `liste-blanche-contenu-servi`, `taille-declaree-par-un-tiers`.
 - `conventions/angular.md` : `decider-sur-l-url-analysee`, `apercu-de-blob-type-force`.
 - `conventions/e2e.md` : deux lignes aux « Trous du filet » (E2E-DETAIL-007, E2E-ATTACH-002).
+
+### Reprise 1 après /review
+
+Serena : non utilisé dans la reprise (périmètre connu : appelants listés par le relecteur), repli git grep.
+
+- **B1 — la borne de profondeur se contournait.** `HtmlBodySanitizer.ExceedsDepth` est réécrit pour suivre l'analyseur HTML5 :
+  - une pile de noms ouverts : une fermante ne ferme que l'élément de même nom, avec tout ce qui a été ouvert depuis, et une fermante orpheline ne ferme rien ;
+  - `<div/>` compte, car la barre est ignorée sur un élément non vide ;
+  - la fin de balise est cherchée hors guillemets ;
+  - le contenu de `script`, `style`, `textarea`… est sauté.
+
+  Le coût reste linéaire : chaque élément est dépilé une fois. Tests :
+  - unitaires : `ExceedsDepth_FormsThatStillOpenAnElement_Count`, pour `<div/>`, `<div></x>`, `<div title="/>">` et `<div title='a>b'>` ;
+  - d'intégration : `ABodyNestedAHundredThousandTimes…`, en théorie sur `<div>`, `<div/>` et `<div></x>`.
+
+  Rouges sur le code d'avant :
+  - unitaires : 3 formes sur 4 ;
+  - intégration `<div/>` : 92 s ; `<div></x>` : rouge sur la borne des 30 s.
+
+  Vert : les 8 tests de la classe passent en 28 s. Deux faux positifs du code d'avant sont corrigés au passage, vus rouges puis verts : `<div><span><em>x</div>` répété, et les balises écrites dans un `<style>` ou un `<script>`.
+- **B2a — le mode document médical n'avait pas de test d'intégration (règle 1b).** Nouveau test `ACdaNarrativeLoadingARemoteImage_IsReadWithoutIt`, avec le helper `CdaSampleCorpus.WithNarrative`. Il prend un vrai CDA du corpus, injecte dans la partie narrative `style="background:url(https://…)"` et `image-set("https://…")`, déroule l'enrichissement puis relit `MedicalDocuments[].BodyHtml`.
+  - Rouge sur le code d'avant : `image-set` laissé.
+  - Mutation **MC** (`HasRemoteCssUrl` retiré du filtre de style médical) : rouge (`url(https://…fond.gif)` trouvé).
+  - Écueil : la première version portait `styleCode="Bold"`. La transformation CDA → HTML ne recopie alors pas `style`, et le test restait vert sous MC. `styleCode` est retiré, puis MC est rejouée (voir `conventions/csharp.md`, `vecteur-injecte-doit-atteindre-la-couche`).
+- **B2b — aucun test ne lisait la politique sur le ZIP (règle 1b).** Assertion ajoutée dans `AHtmlPartNamedLikeTheDocumentPdf…`, derrière le vrai middleware : `GET …/attachments/download/zip` renvoie 200 `application/zip` avec `Content-Security-Policy` qui commence par `sandbox;`. Mutation **MZ** (`MailController.cs:1025` retirée) : rouge (`Expected start: "sandbox;"`).
+- **`image-set(` en mode document médical** : ajouté à `DangerousCssTokens`. Test unitaire `SanitizeMedicalDocument_RemovesARemoteImageSet` et test d'intégration B2a, rouges avant.
+- **Mobile, `mailto:%E0`** : `mailLinkTarget` entoure `decodeURIComponent` d'un `try`, et une valeur indécodable donne `null`. Spec `external-link.util`, rouge avant (exception).
+- **Mobile, ancre interne** : un lien `#…` du corps est ignoré, sans alerte « Lien non suivi ». Le sanitizer d'Angular retire les `id` du corps : il n'existe pas de cible où défiler. Spec `mail-body.links`, rouge avant (alerte créée).
+- **Web et mobile, `CSS_URL`** : l'extraction suit la grammaire CSS, et une chaîne entre guillemets va jusqu'au guillemet fermant. Specs `remote-content.util` (parenthèse, apostrophe), rouges avant sur les deux clients.
+  - Écueil de la reprise : une première version excluait les espaces de la forme nue, ce qui cassait le cas déjà prouvé « url() à barre inverse » (`\b` décodé en caractère d'espacement). Corrigé avant le commit, spec vue verte.
+
+Relecture du correctif :
+- `ExceedsDepth` a deux appelants, `Sanitize` et `SanitizeMedicalDocument`. Les deux gardent leur repli et ne voient qu'un estimateur plus juste.
+- `DangerousCssTokens` n'est lu qu'en mode médical. `image-set` retire aussi un `image-set` en `data:` : c'est accepté.
+- `CSS_URL` n'a qu'un site par client.
+
+Commits poussés :
+- api-mail : `667fd0d2` ;
+- client-mobile : `de69523` ;
+- client-angular : `66520f77`, sur TFS.
+
+Suites complètes, toutes vertes et marquées vertes :
+- api-mail : 8 756 tests passés, 0 échec, 19 ignorés ;
+- client-mobile : build, 2 405 tests et `ng lint` propre ;
+- client-angular : build et `npm test`, rejoué après l'auto-fix Prettier du fichier source.
+
+Préventions :
+- `conventions/csharp.md` : `garde-avant-analyse-suit-l-analyseur` et `vecteur-injecte-doit-atteindre-la-couche` ;
+- `conventions/angular.md` : récidive de `decider-sur-l-url-analysee` (2) et `decode-uri-peut-lever`.
 
 ## Code Review Summary
 

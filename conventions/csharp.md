@@ -3660,3 +3660,42 @@ On lit les octets par blocs, sous un plafond (`OutgoingMailService.ReadBoundedAs
 
 **Preuve** : `SendPathsEndToEndTests.AForwardOfAPartDeclaringTwoGigabytes_DeliversItIntact_WithoutAllocatingThem`,
 rouge sur la mutation M3 de task-470 (2 018 914 696 octets alloués).
+
+## garde-avant-analyse-suit-l-analyseur — Une garde posée avant un analyseur reproduit ses règles, sinon elle se contourne
+
+**Occurrences : 1** (task-470, revue anticipée passage 1, B1)
+
+Pour éviter le coût quadratique d'AngleSharp sur un HTML très imbriqué, `HtmlBodySanitizer.ExceedsDepth` estimait la
+profondeur sur le texte, avant l'analyse. La première version comptait les balises « à la main ». Trois formes
+passaient sous la borne alors que l'analyseur HTML5 les imbrique bien :
+- `<div/>`, dont la barre est ignorée sur un élément non vide ;
+- `<div></x>`, dont la fermante orpheline ne ferme rien ;
+- un `/>` entre guillemets.
+
+Avec 100 000 répétitions, il fallait 92 s par message.
+
+**Consigne** : une garde de coût ou de sécurité placée **devant** un analyseur (HTML, CSS, URL, MIME) suit les règles
+de cet analyseur, et non une lecture intuitive du texte. Une fermante ne ferme que l'élément ouvert de même nom,
+avec tout ce qui a été ouvert depuis. Une barre auto-fermante ne compte que sur un élément vide. Les guillemets et
+les contenus bruts (`script`, `style`) sont respectés. Le test de la garde joue chaque forme que l'analyseur traite
+autrement que le cas nominal, et chacune est vue rouge.
+
+**Preuve** : `HtmlBodySanitizerAllowlistTests.ExceedsDepth_FormsThatStillOpenAnElement_Count` et
+`AttachmentsAndRemoteContentEndToEndTests.ABodyNestedAHundredThousandTimes_IsServedAsText_InABoundedTime` (variantes
+`<div/>` et `<div></x>`), rouges sur le code d'avant (92 s et plus).
+
+## vecteur-injecte-doit-atteindre-la-couche — Un vecteur injecté en amont doit être vu atteindre la couche testée
+
+**Occurrences : 1** (task-470, reprise 1, B2a)
+
+Le test d'intégration du mode document médical injecte un style distant dans la partie narrative d'un vrai CDA.
+Écrit d'abord sur une cellule `<td styleCode="Bold" style="…url(…)">`, il restait **vert sous mutation** :
+la transformation CDA → HTML ne recopie pas `style` quand `styleCode` est présent, et le vecteur n'arrivait jamais
+jusqu'à l'assainisseur. Le test prouvait l'outil de transformation, pas la couche modifiée.
+
+**Consigne** : quand un test d'intégration fait passer un vecteur par une couche amont (transformation, analyse,
+sérialisation), la preuve rouge se fait **par mutation de la couche testée**, et non seulement sur le code d'avant.
+Un test resté vert sous cette mutation n'atteint pas la couche : on corrige l'entrée, puis on rejoue la mutation.
+
+**Preuve** : `AttachmentsAndRemoteContentEndToEndTests.ACdaNarrativeLoadingARemoteImage_IsReadWithoutIt`. Il reste vert
+sous MC avec `styleCode`, et devient rouge sous MC sans `styleCode`.
