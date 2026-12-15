@@ -264,6 +264,36 @@ Mêmes valeurs projet que la dernière analyse de develop relevée par task-532 
 - `npm run lint` (ng lint) : **All files pass linting** — 0 erreur, 0 avertissement.
 - Itérations : 0 / 5 — aucun correctif, aucun commit. Build + suite complète déjà verts sur `1c6f875` (/develop).
 
+## E2E log
+
+Socle + 1 scénario créé : E2E-BIO-010.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 06 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 03 s |
+
+- Phases : mobile — montage 120 s (build 50 + reset 1 + apphost 30 + seed 39), suite 51 s, parité 1 s, démontage 2 s ;
+  angular — montage partagé 120 s, suite 62 s, parité 0,5 s
+- Périmètre : `socle,E2E-BIO-010` (deux rapports exécutés, `scope.txt` cohérent)
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (`d16db96e`)
+- Quarantaines : aucune
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun (les deux specs e2e sont modifiés)
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-BIO-010 | 1 | headless | Un mail de laboratoire à deux patients se lit patient par patient | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-534 --sync` — ne pas éditer à la main)*
@@ -276,6 +306,7 @@ Mêmes valeurs projet que la dernière analyse de develop relevée par task-532 
 | /sonar | ok | 30 min 23 s | 1 (1 min 37 s) | 5 (25 min 36 s) | 2 (1 min 36 s) | 1 itération(s), api-mail 1B/5T |
 | /lint-angular | ok | 52 s | — | — | — | — |
 | /lint-mobile | ok | 33 s | — | — | — | — |
-| **Total cycle** | | **1 h 29 min** | **9 (5 min 25 s)** | **14 (59 min 01 s)** | **2 (1 min 36 s)** | |
+| /e2e | ok | 3 min 31 s | — | — | — | e2e ×2 (3 min 07 s) |
+| **Total cycle** | | **1 h 33 min** | **9 (5 min 25 s)** | **14 (59 min 01 s)** | **2 (1 min 36 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 04 s)
