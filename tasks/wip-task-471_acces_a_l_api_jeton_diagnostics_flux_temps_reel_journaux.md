@@ -536,6 +536,7 @@ B1 et B2 sont corrigés et ne sont pas revenus.
 
 ## Lint mobile log
 - Baseline `ng lint` : **0 erreur, 0 avertissement** (« All files pass linting ») sur bd182ae — aucune itération, aucun commit. Vert de /develop (bd182ae) conservé.
+- Après la reprise 2 et la fusion d'`origin/develop` (a4d559b) : `ng lint` rend 0 erreur, aucune itération, aucun commit.
 
 ## E2E log
 
@@ -573,9 +574,9 @@ Socle + 0 scénarios créés
 | /review-code | ok | 2 min 45 s | — | — | — | — |
 | /sonar | ok | 32 min 20 s | 4 (3 min 54 s) | 16 (1 h 26 min) | 7 (3 min 38 s) | api-mail 3B/15T, client-mobile 1B/1T, après reprise 2 : QG OK, 0 issue |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
-| /lint-mobile | ok | 27 s | — | — | — | 0 erreur lint |
+| /lint-mobile | ok | 26 s | — | — | — | 0 erreur lint |
 | /e2e | ok | 3 min 06 s | — | — | — | e2e ×2 (2 min 46 s), socle vert, 2 voies, montage commun |
 | /review | changes | 3 min 04 s | — | — | — | reprise 2 |
-| **Total cycle** | | **48 min 03 s** | **11 (6 min 57 s)** | **26 (2 h 49 min)** | **7 (3 min 38 s)** | |
+| **Total cycle** | | **48 min 02 s** | **11 (6 min 57 s)** | **26 (2 h 49 min)** | **7 (3 min 38 s)** | |
 
-Autres commandes mesurées : lint ×1 (22 s)
+Autres commandes mesurées : lint ×2 (42 s)
