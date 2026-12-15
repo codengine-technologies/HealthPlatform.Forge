@@ -108,8 +108,8 @@ Règles :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 11 s | — | — | — | — |
-| /develop | failed | 34 min 37 s | 5 (2 min 28 s) | 4 (26 min 56 s) | — | api-mail 2B/3T, dtos-mss 1B/0T, client-blazor 2B/1T, arbitrage: client-blazor ne compile pas sur DTO 665 (SenderIdentity retiré par task-404) |
-| **Total cycle** | | **35 min 48 s** | **5 (2 min 28 s)** | **4 (26 min 56 s)** | **0 (0.0 s)** | |
+| /develop | ok | 26 min 08 s | 6 (3 min 04 s) | 5 (51 min 50 s) | — | api-mail 3B/4T, dtos-mss 1B/0T, client-blazor 2B/1T |
+| **Total cycle** | | **27 min 19 s** | **6 (3 min 04 s)** | **5 (51 min 50 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (27 s), restore ×1 (4.7 s)
 
@@ -147,3 +147,21 @@ Autres commandes mesurées : nuget-wait ×1 (27 s), restore ×1 (4.7 s)
 - client-blazor, état laissé dans l'arbre de travail (branche `fix/hpf-task-530-…`, rien de commité) : page `ManagementPage.razor(.css)`, `ManagementService`, `IManagementService` et leur enregistrement DI retirés ; `ManagementPageRemovedTests` ajouté ; DTO 533 → 665 ; pin `Microsoft.Extensions.Validation` 10.0.16 (+ `DependencyInjection.Abstractions` 10.0.16). Build **rouge** : 5 × CS1061 `UserSettingsDto.SenderIdentity` (retiré par task-404).
 - Environnement (VM forge-1) : client-blazor n'avait pas de source NuGet `github` ; ajoutée au `NuGet.Config` utilisateur.
 - Next step : arbitrage humain (`questions/task-530.md`), puis `/develop task-530 --reprise`.
+
+### Reprise après arbitrage (décision humaine B du 2026-12-15)
+
+- Périmètre : client-blazor sorti de la task (`**Repos**: api-mail, dtos-mss`, DOD annotée). Les changements client-blazor
+  faits avant la décision sont gardés sur la branche locale **non poussée** `local/task-530-blazor-hors-perimetre`
+  (c547eed, forge-1) ; le clone est revenu sur `develop`. La branche distante `fix/hpf-task-530-…` de client-blazor est
+  vide (aucun commit), sans PR.
+- Serena : non utilisé (serveurs en connexion à la reprise), repli `git grep` (contrôle d'usage déjà consigné ci-dessus).
+- Passe qualité (/simplify) : api-mail — 1 fichier (`DiagnosticsRoutesRemovedIntegrationTests` : vecteur littéral en
+  champ statique, CA1861), 888144d. Skipped (porteur de contrat) : dtos-mss.
+- Local build / test api-mail, état final (DTO 665 + passe qualité) : build 0 erreur / 0 avertissement ; suite complète
+  verte — domain 388, infrastructure 750, api 1430, application 4566 (1 ignoré), integration 1498 (18 ignorés), 0 échec.
+- Commits api-mail : 23d4a5b, 5bcfb53, 888144d (poussés). dtos-mss : f1463d2 (poussé, paquet 665.0.0).
+- DOD self-check (périmètre B) : test 1b présent et vu rouge ; zéro appelant consigné ; `git grep "api/v1/diagnostics"`
+  vide dans api-mail ; DTO publié et api-mail monté ; `conventions/csharp.md` mis à jour ; build + tests api-mail et
+  build dtos-mss verts. Parcours e2e : à jouer par `/e2e`.
+- Green marked : api-mail (`Tools/green/green.py`, 888144de).
+- Next step : /review task-530 --code
