@@ -534,6 +534,27 @@ respectées.
 - Inchangés : hors ligne, faut-il refuser ou envoyer sans citation ? Et la citation d'un brouillon de réponse rouvert.
   Les deux se tranchent au merge.
 
+### Passage 7 (revue anticipée, après la reprise 5) — APPROVED
+
+Relecteur : sous-agent `reviewer`. Serena : utilisé (3 recherches : `QuotedMessageOffline`, `GetUnsyncedReplyCopiesAsync`,
+`GetPendingSendsCountAsync`), complété par git grep. Contrat : api-mcp aucun impact ; client-mobile aucun impact ;
+client-angular aucun impact (code 0). B2 est prouvé de bout en bout (mutation vue rouge). S6 est corrigé (unitaire vu
+rouge). Aucun constat des passages 1 à 6 n'est revenu. Les règles 12 et 14 sont respectées.
+
+**approved at** : api-mail `2fcaa810` · api-mcp `6672f3da` · client-mobile `4fa7ec7a` · client-angular `5dc9092d` ·
+dtos-mss `6926f18a`.
+
+#### Suggestions (non bloquantes)
+- Un message du fil et une copie dans le même dossier coûtent deux appels `EnrichEmailsAsync` (cas rare).
+- Le résumé XML de `QuotedMessageOffline` (« la réponse part sans citation ») est à reformuler : la réponse est
+  refusée, et le médecin peut répondre sans citation.
+- « Rien en file » est lu par `GetPendingSendsCountAsync`, qui ne compte que les envois en attente de confirmation.
+
+#### Arbitrage humain (non bloquant, à trancher au merge)
+- Hors ligne : faut-il refuser la réponse avec citation (choix actuel, avec un message qui donne la sortie) ou
+  l'envoyer sans citation ?
+- La citation d'un brouillon de réponse rouvert (passage 1).
+
 ## Sonar log
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 98,9 %
 - Phase 1 — Issues fixées : 1 (smell `external_roslyn:ASP0018`, paramètre de route `version` inutilisé : la route
@@ -620,11 +641,11 @@ Socle + 3 scénarios créés : E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | — |
 | /develop | ok | 8 min 42 s | 24 (11 min 11 s) | 31 (1 h 31 min) | — | dtos-mss 1B/0T, api-mail 9B/13T, client-mobile 6B/8T, api-mcp 3B/5T, client-angular 5B/5T, reprise 5 |
-| /review-code | changes | 3 min 31 s | — | — | — | reprise 5 |
+| /review-code | ok | 1 min 47 s | — | — | — | — |
 | /sonar | ok | 1 h 07 min | 3 (2 min 48 s) | 10 (57 min 39 s) | 4 (2 min 26 s) | 2 itération(s), api-mail 3B/10T |
 | /lint-angular | ok | 1 min 44 s | — | — | — | — |
 | /lint-mobile | ok | 26 s | — | — | — | — |
 | /e2e | failed | 7 min 08 s | — | — | — | e2e ×2 (5 min 55 s), E2E-QUOTE-002 rouge mobile + angular (scénario : seconde réponse, même confrère déjà dans l'échange) |
-| **Total cycle** | | **1 h 29 min** | **27 (14 min 00 s)** | **41 (2 h 28 min)** | **4 (2 min 26 s)** | |
+| **Total cycle** | | **1 h 27 min** | **27 (14 min 00 s)** | **41 (2 h 28 min)** | **4 (2 min 26 s)** | |
 
 Autres commandes mesurées : lint ×4 (1 min 47 s), nuget-wait ×1 (23 s), restore ×1 (9.0 s)
