@@ -3843,3 +3843,25 @@ fermeture et le code dans le flux réel, et il est vu rouge.
 
 **Preuve** : `MailboxAccessLockIntegrationTests.AStreamWhoseRecheckFails_IsClosedFailClosed_WithAccessUnverified`,
 `AStream_IsClosedWhenItsTokenExpires` et `ADelegationRevoked_ClosesTheDelegatesStream_AndLeavesTheHoldersOpen`.
+
+---
+
+## attente-plafonnee-de-task-delay — `Task.Delay` refuse plus de ~49,7 jours : une attente jusqu'à une échéance se fait par tranches
+
+**Occurrences : 1** (task-471, reprise 1, relevé par la revue)
+
+La surveillance de l'échéance d'un flux SSE attendait `Task.Delay(échéance - maintenant)`. Au-delà de
+`uint.MaxValue - 1` ms (~49,7 jours), `Task.Delay` lève `ArgumentOutOfRangeException` : un jeton à échéance
+lointaine (jetons e2e en 2099) faisait mourir la surveillance en silence, et le flux survivait à son jeton.
+
+**Consigne** : une attente jusqu'à une date venue de l'extérieur (jeton, réglage, échéance métier) boucle par
+tranches bornées (`while ((reste = échéance - horloge.GetUtcNow()) > 0) await Task.Delay(min(reste, tranche))`), et
+relit l'échéance à chaque tour. Le test unitaire couvre une échéance à plus de 50 jours sur `FakeTimeProvider`.
+
+**Piège de test** : sur `FakeTimeProvider`, un seul `Advance` de toute la durée peut laisser la tranche suivante
+être armée après coup (la continuation tourne sur un autre fil), à une échéance que l'horloge n'atteint plus.
+Avancer pas à pas jusqu'à la fermeture, et n'avancer qu'une fois l'attente armée (horloge enveloppe qui retient la
+plus longue attente créée) : sinon le test passe aussi sur le défaut.
+
+**Preuve** : `SseHelperTokenExpiryTests`, `MailboxAccessLockIntegrationTests.AStream_WithAFarExpiry_IsStillClosedWhenItsTokenExpires`
+(rouges sur l'attente d'un seul tenant, mutation M10).

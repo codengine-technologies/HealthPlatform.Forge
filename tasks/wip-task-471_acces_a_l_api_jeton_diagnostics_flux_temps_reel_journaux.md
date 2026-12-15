@@ -299,6 +299,32 @@ scan que `{Mailbox}` reçoit bien `MailboxPseudonym.Of(…)` (à faire dans une 
 cache (≈ 1 µs par appel) ; double calcul des domaines dans `SmtpService` (négligeable devant l'envoi SMTP) ;
 fusion des captures de journaux de test (hors diff).
 
+### Reprise 1 après /review (2026-12-15, décision humaine A)
+
+Portée : l'arbitrage du passage 1 (option A, `questions/task-471.md`) et les deux défauts réels listés.
+`client-mobile` ajouté aux `**Repos**` ; `client-angular` vérifié, non ajouté (`## Branches`).
+
+| Constat | Correctif | Test | Preuve rouge |
+|---|---|---|---|
+| Temps réel mobile coupé à la première échéance du jeton (arbitrage A) | `SessionRefreshService` (client-mobile) : refresh mutualisé sorti de l'intercepteur, dernier jeton rafraîchi publié ; les deux flux se rouvrent à chaque refresh, et sur une erreur qui appelle un jeton frais (jeton expiré, ou reconnexion abandonnée après un flux servi) | `notification-stream.service.spec.ts`, `mail-events-stream.service.spec.ts` (describe « task-471 — le flux suit le jeton de la session », 7 tests chacun), `session-refresh.service.spec.ts` | 10 rouges sur les deux services de `origin/develop` (les 2 gardes anti-boucle restent vertes, attendu) |
+| `Task.Delay` > ~49,7 jours lève : la surveillance d'échéance mourait en silence (jetons lointains) | `SseHelper.TokenExpiryWatchAsync` attend par tranches de 24 jours (`MaxExpiryWaitSlice`), échéance relue à chaque tour | `SseHelperTokenExpiryTests` (1, 60, 3650 jours) ; intégration `MailboxAccessLockIntegrationTests.AStream_WithAFarExpiry_IsStillClosedWhenItsTokenExpires` (deux flux, horloge de l'hôte simulée, 120 jours) | unitaire : 60 et 3650 jours rouges (ArgumentOutOfRangeException) ; **M10** (attente d'un seul tenant réinjectée) : intégration rouge 2/2, deux tirs |
+| Claim `sid` / `jti` vide → `ClientSessionKey.ForPerson` lève → 500 | `UserContextEnricherMiddleware.NonBlankClaim` : une claim vide ou blanche est sautée | `ClientSessionIdResolutionTests.ABlankTokenClaim_IsSkipped_NotAnErrorAsync` (3 cas) ; intégration `MailboxAccessLockIntegrationTests.ATokenWithAnEmptySid_IsServed_NotA500` (titulaire hors ligne, liste servie) | unitaire 3/3 et intégration rouges sur le code d'avant (500 au lieu de 200) |
+
+- Piège de test trouvé en route : un seul `FakeTimeProvider.Advance` de 60 jours laissait le test d'intégration vert
+  sur le défaut (la surveillance lisait l'horloge déjà avancée) puis instable sur le correctif (tranche réarmée hors
+  d'atteinte). Le test n'avance qu'une fois l'attente armée (`ArmedTimersClock`) et pas à pas jusqu'à la fermeture.
+  Consigne : `conventions/csharp.md` § `attente-plafonnee-de-task-delay`.
+- Prévention : `conventions/angular.md` § `flux-sse-suit-le-jeton`.
+- Scénario e2e : aucun ajouté. La décision humaine demande des tests unitaires vus rouges ; un parcours à l'échéance
+  du jeton exigerait des jetons e2e de courte durée, absents du banc.
+- Passe qualité §Q : client-mobile, lignes vides laissées par le retrait des méthodes de l'intercepteur, note task-171
+  reportée sur `isAccessTokenExpired`, `prettier` sur les seuls fichiers créés ; re-validé (build, 2 392 specs). api-mail :
+  diff de quelques lignes, rien à simplifier.
+- Self-check du correctif : appelants de `refreshSessionShared` / `isAccessTokenExpired` (intercepteur seul) ; le
+  refresh mutualisé devient un singleton racine (il était porté par l'intercepteur, lui aussi unique) ; specs qui
+  fournissent un faux `AuthSessionService` sans `session$` : non touchés, les flux suivent le jeton par
+  `SessionRefreshService` (suite complète verte).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -344,6 +370,38 @@ d'intégration « deux personnes, même Client-Session-Id ».
   (règle 11). Côté Angular, le flux d'événements se rouvre au changement de jeton ; le flux de notifications est à
   vérifier dans la même décision. Question : `questions/task-471.md`.
 
+### Passage 2 (revue anticipée, après la reprise 1) — APPROVED
+
+Approved at : `api-mail` fd0b35eb, `client-mobile` bd182ae. Relecteur : agent `reviewer` (Opus 5.5).
+Serena : utilisé (5 recherches find_referencing_symbols : les deux surcharges de `SseHelper.TokenExpiryWatchAsync`,
+`SseHelper.MaxExpiryWaitSlice`, `ClientSessionKey.ForPerson`), complété par git grep côté mobile et Angular.
+
+**Consommateurs du contrat** (`contract_impact.py check` = 1, inchangé depuis le passage 1) : api-mcp IMPACT, faux
+positif expliqué au passage 1 (en-têtes cités par les seuls fichiers supprimés) ; client-mobile aucun impact
+(avertissement, 14 champs) ; client-angular aucun impact (avertissement, 13 champs).
+
+**Diff de la reprise relu d'abord** : rien de cassé hors diff (appelants de `TokenExpiryWatchAsync`, de
+`ClientSessionKey.ForPerson`, intercepteur mobile au comportement inchangé, refresh mutualisé devenu singleton racine,
+pas de boucle de refresh nominale). Constats du passage 1 : (a) temps réel mobile, (b) `Task.Delay` au-delà de
+~49,7 jours, (c) `sid`/`jti` vide : corrigés, aucun revenu. client-angular vérifié non touché.
+
+**Règle 1b (reprise)** :
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| Flux à échéance lointaine (> 49,7 j) fermé à l'échéance, deux routes | `MailboxAccessLockIntegrationTests.AStream_WithAFarExpiry_IsStillClosedWhenItsTokenExpires` | M10, rouge 2/2, deux tirs |
+| `sid` vide → 200, données servies | `MailboxAccessLockIntegrationTests.ATokenWithAnEmptySid_IsServed_NotA500` | rouge sur le code d'avant (500) |
+| Mobile : flux rouverts avec le jeton frais | tests unitaires (décision humaine A) | 10 rouges sur `origin/develop` |
+
+**DoD, scénario e2e** : aucun parcours ajouté au catalogue ; la DoD n'en exige pas.
+
+Suggestions (non bloquantes) :
+1. `UserContextEnricherMiddleware.cs:861` : le résumé de `NonBlankClaim` est inséré sous la documentation de
+   `ReadClientSessionIdHeader` (task-282), qui perd la sienne. Déplacer `NonBlankClaim`.
+2. `session-refresh.service.ts:119` : la branche « jeton expiré » relance sans exiger un flux servi ; horloge du
+   téléphone très en avance et api-mail injoignable → relances aussi rapides que le réseau. Exiger `wasOpen`, ou
+   espacer deux relances d'un même flux.
+3. Reconduite : jeton dans la tolérance d'horloge de 2 min, ouvert puis fermé aussitôt (borné côté mobile).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-471 --sync` — ne pas éditer à la main)*
@@ -351,6 +409,6 @@ d'intégration « deux personnes, même Client-Session-Id ».
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
-| /develop | ok | 1 h 54 min | 2 (25 s) | 2 (51 min 58 s) | — | api-mail 2B/2T |
-| /review-code | failed | 7 min 01 s | — | — | — | arbitrage humain |
-| **Total cycle** | | **2 h 01 min** | **2 (25 s)** | **2 (51 min 58 s)** | **0 (0.0 s)** | |
+| /develop | ok | 53 min 55 s | 7 (3 min 02 s) | 6 (1 h 21 min) | — | api-mail 4B/3T, client-mobile 3B/3T, reprise 1 |
+| /review-code | ok | 3 min 45 s | — | — | — | — |
+| **Total cycle** | | **58 min 18 s** | **7 (3 min 02 s)** | **6 (1 h 21 min)** | **0 (0.0 s)** | |
