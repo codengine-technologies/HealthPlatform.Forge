@@ -490,6 +490,19 @@ liste à la reprise. Une fois corrigée, la chaîne reprend son cours normal : `
 #### Arbitrage humain
 - Aucun.
 
+### Passage 7 (revue anticipée, après la reprise 4) — APPROVED
+
+- Relecteur : `reviewer` (Opus 5.5). Serena : non utilisé (la reprise ne change aucun symbole de production), repli `git grep` (≈ 15 recherches).
+- Impact contrat : rc 0, aucun impact (api-mcp, client-mobile, client-angular).
+- Diff de la reprise 4 relu en premier :
+  - il ne touche que des tests et le catalogue ;
+  - B1 est corrigé : 5 lignes, la ligne du nouveau seed est visible, prémisse d'analyse, seed déclaré, v2 conservée ;
+  - aucun autre compte fixe n'est cassé par le seed `cr-bio-critique-hors-bornes` : plan de seed, puces, widget, recherches, mobile.
+- Règle 1b : la table des passages 3 et 4 reste valable. E2E-BIO-009 (R1, R2) et E2E-SEARCH-008 v2 sont vus rouges.
+- ⚠️ Suggestion (hors task, depuis task-466) : le `seed:` d'E2E-SEARCH-008 ne déclare pas `cr-bio-historique`, dont dépend le test weda2.
+- Arbitrage humain : aucun nouveau ; les points du passage 1 restent ouverts.
+- **approved at** : api-mail `b7be4f44`, client-angular `500079e2`, client-mobile `ed78a81`.
+
 ## Sonar log
 
 **Sonar : joué** sur l'instance SonarQube 26.12 locale du couloir forge-1 : 2 analyses complètes d'api-mail (build Release + 5 projets de tests sous OpenCover).
@@ -656,13 +669,13 @@ est le passage 5 du `## Code Review Summary`, qui reprend R1 et R2.
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
 | /develop | ok | 15 min 18 s | 20 (12 min 18 s) | 30 (2 h 15 min) | — | api-mail 9B/13T, client-mobile 6B/10T, client-angular 5B/7T, reprise 4 |
-| /review-code | changes | 2 min 59 s | — | — | — | reprise 4 |
+| /review-code | ok | 2 min 10 s | — | — | — | — |
 | /sonar | ok | 1 h 04 min | 2 (2 min 53 s) | 10 (54 min 37 s) | 4 (2 min 58 s) | 2 itération(s), api-mail 2B/10T |
 | /lint-angular | ok | 4 min 20 s | 1 (43 s) | 1 (1 min 42 s) | — | 2 itération(s), client-angular 1B/1T |
 | /lint-mobile | ok | 26 s | — | — | — | lint propre |
 | /e2e | ok | 4 min 26 s | — | — | — | e2e ×2 (3 min 42 s), socle + 3 scénarios, vert, 2 flaky angular |
 | /review | ok | 2 min 09 s | — | — | — | — |
 | /tech-writer | ok | 1 min 12 s | — | — | — | — |
-| **Total cycle** | | **1 h 35 min** | **23 (15 min 54 s)** | **41 (3 h 11 min)** | **4 (2 min 58 s)** | |
+| **Total cycle** | | **1 h 34 min** | **23 (15 min 54 s)** | **41 (3 h 11 min)** | **4 (2 min 58 s)** | |
 
 Autres commandes mesurées : lint ×2 (37 s)
