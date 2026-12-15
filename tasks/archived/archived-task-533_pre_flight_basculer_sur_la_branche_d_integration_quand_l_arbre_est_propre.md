@@ -193,3 +193,8 @@ en `wip-` ni `review-`.
 |---|---|---|---|---|---|---|
 | /develop | ok | 18 min 09 s | — | — | — | plan de contrôle, commit local non poussé (relecture humaine) |
 | **Total cycle** | | **18 min 09 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Merged
+
+2026-12-15 : plan de contrôle, sans PR. Poussé sur `develop` après relecture humaine (`6e21d3df`, `d53f2274`), puis
+archivé à la demande de l'humain.
