@@ -2,7 +2,7 @@
 
 **Repos**: api-mail, dtos-mss, client-mobile, client-angular, api-mcp
 **Couloir**: forge-1
-**Reprises**: 3
+**Reprises**: 4
 **Dependencies**: task-487
 **Epic**: E024
 **Priorité**: EPIC E024, demandée par l'humain le 2026-11-18, pendant la recette de task-487. Une réponse recopie
@@ -427,6 +427,37 @@ existants (texte propre, doute HTML, doute texte, erreur serveur, session chang�
 #### Arbitrage humain
 - Inchangé (passage 1) : brouillon de réponse rouvert, à trancher au merge.
 
+### Passage 5 (revue anticipée, après la reprise 3) — CHANGES REQUESTED
+
+Relecteur : sous-agent `reviewer`. Serena : indisponible (session non ouverte par le relecteur), repli git grep
+(5 recherches). Contrat : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact (code 0).
+B1 corrigé à la source : la cause `InProgressElsewhere` est établie, deux tests d'intégration ont été vus rouges et
+E2E-QUOTE a été rejoué. S1 et S2 sont corrigés. Les règles 12 et 14 sont respectées.
+
+#### À corriger par la reprise
+- **B2** (nouveau, né de la reprise 3) — hors ligne, `ReplyCheckedAsync` refuse en 503 une réponse avec citation dont
+  le dernier message n'est connu que par ses en-têtes, avec « Réessayez dans un instant ». Réessayer n'aboutira jamais :
+  avant la reprise, la réponse partait en file. Correction : hors ligne, un refus qui dit vrai, en `ProblemDetails`
+  (« le message cité n'est pas disponible hors ligne : décochez « Inclure le message d'origine » pour répondre sans
+  citation »). Même message exact pour `GET …/reply-quote` hors ligne. Tests unitaires hors ligne avec
+  `HasContent: false`, vus rouges : la réponse avec citation est refusée avec ce message, la réponse sans citation est
+  mise en file.
+- **S3** (défaut réel, même passe) — `AwaitAnalysedElsewhereAsync` attend tant qu'un message **quelconque** du fil
+  n'a pas de contenu. Il ne doit attendre que les messages laissés à l'autre requête, sinon un message injoignable
+  coûte 8 s à chaque ouverture.
+- **S4** (même passe) — api-mcp `ReplyTools` : se replier aussi sur le texte entier quand `reply-quote` rend 503, et
+  pas seulement sur 404.
+- **S5** (même passe) — tests d'intégration de la reprise 3 :
+  - `…NeverArrives` : attendre GreenMail avec une borne avant d'affirmer l'absence de message ;
+  - `…AnalysedElsewhere` : se synchroniser sur l'appel de revendication reçu, plutôt que sur `Task.Delay(1 s)`.
+- Prévention : `conventions/csharp.md` (entrée `EnrichEmailsAsync`) dit aussi qu'hors ligne on ne promet pas
+  d'attente.
+
+#### Arbitrage humain
+- Hors ligne, faut-il envoyer la réponse sans citation au lieu de la refuser ? C'est un choix produit. La forge refuse
+  avec un message explicite, et le médecin garde la décision.
+- Toujours ouvert depuis le passage 1 : la citation d'un brouillon de réponse rouvert, à trancher au merge.
+
 ## Sonar log
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 98,9 %
 - Phase 1 — Issues fixées : 1 (smell `external_roslyn:ASP0018`, paramètre de route `version` inutilisé : la route
@@ -513,11 +544,11 @@ Socle + 3 scénarios créés : E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | — |
 | /develop | ok | 23 min 26 s | 21 (10 min 26 s) | 21 (1 h 22 min) | — | dtos-mss 1B/0T, api-mail 7B/6T, client-mobile 6B/8T, api-mcp 2B/2T, client-angular 5B/5T, reprise 3 |
-| /review-code | changes | 2 min 26 s | — | — | — | reprise 3 |
+| /review-code | changes | 3 min 08 s | — | — | — | reprise 4 |
 | /sonar | ok | 1 h 07 min | 3 (2 min 48 s) | 10 (57 min 39 s) | 4 (2 min 26 s) | 2 itération(s), api-mail 3B/10T |
 | /lint-angular | ok | 1 min 44 s | — | — | — | — |
 | /lint-mobile | ok | 26 s | — | — | — | — |
 | /e2e | failed | 7 min 08 s | — | — | — | e2e ×2 (5 min 55 s), E2E-QUOTE-002 rouge mobile + angular (scénario : seconde réponse, même confrère déjà dans l'échange) |
-| **Total cycle** | | **1 h 43 min** | **24 (13 min 15 s)** | **31 (2 h 19 min)** | **4 (2 min 26 s)** | |
+| **Total cycle** | | **1 h 44 min** | **24 (13 min 15 s)** | **31 (2 h 19 min)** | **4 (2 min 26 s)** | |
 
 Autres commandes mesurées : lint ×4 (1 min 47 s), nuget-wait ×1 (23 s), restore ×1 (9.0 s)
