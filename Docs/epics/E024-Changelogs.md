@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques (ingénierie, backlog, dette)
 > **Vue produit** : [E024-messagerie-premium-traiter-deleguer-bouc.md](E024-messagerie-premium-traiter-deleguer-bouc.md)
-> **Dernière mise à jour** : 2026-12-15
+> **Dernière mise à jour** : 2026-12-16
 
 ---
 
@@ -757,6 +757,45 @@
   montage commun.
 - Revue : APPROVED aux deux passages, aucune reprise.
 
+### v0.15 — task-488 : une réponse ne cite que le message d'origine (dtos-mss, api-mail, api-mcp, client-mobile, weda2)
+
+- PR ouvertes le 16 décembre 2026 (forge-1), label `awaiting-human-merge`. Ordre de merge : dtos-mss, api-mail, puis
+  les consommateurs (règle 11).
+  - dtos-mss : https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/84
+  - api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/407
+  - api-mcp : https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/17
+  - client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/153
+  - client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12529
+- Contrat : `ReplyQuoteDto` et `ConversationReplyRequestDto.IncludeOriginal`, `HealthPlatform.Dtos.Mss` 667.0.0 ; miroirs
+  TypeScript sur les deux clients. `contract_impact.py check` : aucun impact × 3.
+- api-mail : `GET …/reply-quote` (`ReplyQuoteController`) et `ReplyQuotes.Of`, qui réutilise
+  `ConversationQuoteSplitter` (task-487) : texte propre, ou message entier dans le doute. `ConversationReplyComposer`
+  cite le texte propre et respecte `IncludeOriginal`, sans en-tête « a écrit » pour une citation sans texte.
+  `ConversationService` attend jusqu'à 8 s le texte d'un message « analysé ailleurs » (`EnrichmentOutcome.InProgressElsewhere`,
+  `MailPromotionClaim`), et seulement pour les messages du fil. Sinon, 503 `UnavailableException` (`RequireContent`),
+  avec un message propre au hors-ligne (`QuotedMessageOffline`). Rien ne part, et une réponse sans citation reste
+  possible (202, mise en file).
+- api-mcp : `ReplyTools` cite le message entier quand la citation est introuvable (404) ou indisponible (503).
+- Clients : citation du texte propre, case « Inclure le message d'origine » (rédaction et vue chat), retrait vers un
+  destinataire nouveau avec « Citation retirée » et « Remettre la citation ». Une citation vide se replie sur le message
+  entier, et les participants du fil sont conservés.
+- Règle 1b : tests d'intégration de bout en bout sur GreenMail pour la citation, la réponse en chat (texte propre,
+  `IncludeOriginal` faux, en-têtes du fil), l'attente du texte analysé ailleurs, le 503 sans envoi et le refus hors
+  ligne. Chacun est vu rouge, par mutation ou sur le code d'avant.
+- e2e : E2E-QUOTE-001, 002 et 003 v1, requis sur mobile et Angular. Le premier `/e2e` était rouge sur E2E-QUOTE-002 :
+  le déroulé réutilisait le même destinataire nouveau pour la seconde réponse. Le scénario a été corrigé sur décision
+  humaine du 2026-12-15, avec une seconde adresse distincte. Passage final : socle + 3 scénarios, mobile 4/4 et
+  Angular 5/5, aucun flaky, parité verte.
+- Revue : 7 passages, **5 reprises** (plafond atteint sans arrêt). Cause racine du bloquant principal : une citation
+  vide quand le message était en cours d'analyse par une autre requête. Ont suivi le hors-ligne, la preuve
+  d'intégration manquante (récidive tolérée une fois) et la cible de l'attente. APPROVED au passage 7.
+  Arbitrage ouvert : refuser ou envoyer sans citation hors ligne ; citation d'un brouillon de réponse rouvert.
+- Suites après fusion de `develop` : api-mail domain 388, application 4 649 (1 ignoré), infrastructure 757, api 1 453,
+  intégration 1 533 (18 ignorés) ; api-mcp 794 ; client-mobile 2 400 ; weda2 vert. SonarQube : Quality Gate OK,
+  couverture du nouveau code 99,1 %, 0 nouveau constat, couverture du projet 97,4 → 97,5 %.
+- Conventions : `conventions/csharp.md` (« analysé ailleurs » n'est pas encore en base), `conventions/angular.md`
+  (`citation-serveur-vide`).
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -830,13 +869,17 @@
 | client-mobile `core/auth/landing-page.guard.ts`, `tabs-routing.module.ts`, `settings/settings.page.*`, `user-settings.service.ts` (`updateLandingPage`) | garde d'entrée, cartes et enregistrement mobile | task-504 |
 
 | `api-mail/src/Application/Services/Implementation/ImapService.FolderActions.cs` (`ForgetFolderTreeAsync`) | oubli de l'arbre des dossiers en cache après une action de dossier | task-532 |
+| `dtos-mss` `ReplyQuoteDto`, `ConversationReplyRequestDto.IncludeOriginal` | contrat : citation de réponse et case « Inclure le message d'origine » | task-488 |
+| `api-mail` `ReplyQuoteController`, `ReplyQuotes`, `ConversationReplyComposer`, `ConversationService` (`RequireContent`, attente « analysé ailleurs ») | citation du texte propre, attente du texte, refus 503 | task-488 |
+| `api-mcp` `ReplyTools.ReplyQuotedTextAsync` | repli sur le message entier (404, 503) | task-488 |
+| weda2 et client-mobile : rédaction (citation, case, « Citation retirée ») et vue chat (case sous la saisie) | citation de réponse côté clients | task-488 |
 ---
 
-## Annexe B — Inventaire fonctionnel daté (2026-12-15)
+## Annexe B — Inventaire fonctionnel daté (2026-12-16)
 
 - 18 tâches historiques, dont 13 archivées (453, 454, 456, 457, 459, 466, 486, 487, 492, 493, 494, 504, 524),
-  une en validation (532), une en cours (488) et trois abandonnées (458, 462, 465).
-- Scénarios e2e de l'EPIC au catalogue : 23 (E2E-FOLDER-005, E2E-FOLDER-006, E2E-FOLDER-007, E2E-BIO-004, E2E-BIO-007, E2E-DETAIL-006, E2E-TAG-001, E2E-TAG-002,
+  deux en validation (532, 488) et trois abandonnées (458, 462, 465).
+- Scénarios e2e de l'EPIC au catalogue : 26 (E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003, E2E-FOLDER-005, E2E-FOLDER-006, E2E-FOLDER-007, E2E-BIO-004, E2E-BIO-007, E2E-DETAIL-006, E2E-TAG-001, E2E-TAG-002,
   E2E-TAG-003, E2E-TRIAGE-001 v2, E2E-TRIAGE-002, E2E-TRIAGE-006, E2E-TRIAGE-007, E2E-TRIAGE-008, E2E-SHARED-003,
   E2E-ASSIGN-001 v2, E2E-ASSIGN-002, E2E-ASSIGN-003, E2E-CONV-001, E2E-CONV-002, E2E-CONV-004, E2E-SETTINGS-007,
   E2E-WEDA-004). task-532 a monté E2E-FOLDER-005 en v2. task-494 a aussi versionné deux scénarios d'autres EPIC : E2E-MAIL-006 v2 et E2E-RING-005 v2.
@@ -863,3 +906,4 @@
 | task-504 | Page d'arrivée au choix de la personne : tableau de bord ou messagerie, par deux cartes illustrées dans les réglages des deux clients ; choix retenu par personne dans la boîte ouverte (`UserSettingsDto.LandingPage`), sans valeur par défaut côté serveur ; appliqué à l'entrée sur weda2 (autonome et dans Weda) et sur le mobile | `archived` (PRs #80, #392, #144) |
 | task-524 | Actions de dossier, file de biologie et historique par message | `archived` (PRs #82, #400, #147, Azure 12395) |
 | task-532 | Pastille du dossier juste après une action de dossier : invalidation du cache de l'arbre des dossiers, E2E-FOLDER-005 v2 ; corrige la nuit e2e du 2026-12-15 | `done` (PRs #405, #151, Azure 12519) |
+| task-488 | Réponse : ne citer que le message d'origine — texte propre, case « Inclure le message d'origine », retrait vers un destinataire nouveau, attente du texte en cours d'analyse et refus 503 ; E2E-QUOTE-001/002/003 | `done` (PRs #84, #407, #17, #153, Azure 12529) |

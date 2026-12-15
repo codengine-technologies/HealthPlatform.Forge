@@ -662,6 +662,7 @@ Label `awaiting-human-merge`. Ordre de merge : dtos-mss, api-mail, puis api-mcp,
 | /lint-mobile | ok | 26 s | — | — | — | — |
 | /e2e | ok | 4 min 56 s | — | — | — | e2e ×4 (10 min 25 s) |
 | /review | ok | 29 min 01 s | 5 (2 min 04 s) | 3 (29 min 55 s) | — | dtos-mss 2B/0T, api-mail 1B/1T, client-mobile 1B/1T, client-angular 1B/1T |
-| **Total cycle** | | **1 h 18 min** | **33 (16 min 52 s)** | **49 (3 h 28 min)** | **6 (3 min 36 s)** | |
+| /tech-writer | ok | 50 s | — | — | — | — |
+| **Total cycle** | | **1 h 19 min** | **33 (16 min 52 s)** | **49 (3 h 28 min)** | **6 (3 min 36 s)** | |
 
 Autres commandes mesurées : lint ×6 (2 min 48 s), nuget-wait ×1 (23 s), restore ×1 (9.0 s)
