@@ -696,6 +696,26 @@ est le passage 5 du `## Code Review Summary`, qui reprend R1 et R2.
 - Mobile : tout le Manual Test Plan.
 - Valeur à comparateur (`>`) hors jauge, v1 remplacée par la v2, panne de l'API (étapes 6 à 8).
 
+### Recette du 2026-12-15 (après les reprises 3 et 4) — **ok** (humain, poste)
+
+Seconde recette humaine sur le poste, montée par `/recette` (`Tools/recette/recette.py`, montage en 123 s). Elle
+s'est déroulée avec la connexion PSC réelle, le proxy local et la boîte de test de Virginie. Le code venait de
+copies jetables des trois branches : api-mail `b7be4f44`, client-mobile `ed78a81`, client-angular `500079e2`. Ce sont
+les commits approuvés aux passages 7 et 8. Les bases de dev n'ont pas été restaurées : après le merge, `develop`
+porte ce code.
+
+**Données proposées pour la recette** (INBOX de Virginie) :
+- R1 : INR 5,5 `AA` (UID 5278, REMOND) et Fer `AA` (UID 5234), attendus en rouge ;
+- R2 : Sodium 219 `H` (UID 15486, MARCHAND) et Chlore 171 `H` (UID 16046, ROGER), attendus en orange ;
+- témoins : ASAT 45 `H` dans les bornes (UID 5195, NESSI), INR `A` (UID 5276 et 5277), `HH` (UID 5280) et `LL`
+  (UID 5286).
+
+**Verdict de l'humain** : recette **ok**, R1 et R2 jugés corrigés. Aucun écart n'a été relevé. La recherche par
+patient REMOND remonte bien le mail UID 5278 : un doute en cours de recette, levé par l'humain lui-même.
+
+**Non vérifié dans cette recette** : la panne de l'API (étapes 7 et 8 du Manual Test Plan), l'API n'ayant pas été
+coupée. Les parcours e2e de la task restent couverts : socle, E2E-BIO-001 v4, BIO-008, BIO-009, SEARCH-008 v2.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-467 --sync` — ne pas éditer à la main)*
