@@ -208,8 +208,9 @@ médecin l'ait voulu.
   réponse de conversation relue dans GreenMail sans l'historique imbriqué ; `IncludeOriginal` faux → ni en-tête
   « a écrit » ni `blockquote`, `In-Reply-To`/`References` présents.
   Mutations, toutes rouges : A citer tout le texte (comportement d'avant) ; B la case ignorée ; C jamais de doute ;
-  D rouge également (détail de la mutation perdu à la compaction du contexte de session ; le résultat rouge, lui, a été
-  constaté avant restauration).
+  D rouge également (détail de la mutation non conservé). Les tests de la route **nouvelle** `reply-quote` (404 en
+  ProblemDetails, `Participants` sans la boîte) sont de plus rouges sur le code d'avant : la route absente rend un 404
+  vide, sans `problem+json` (constat du relecteur, revue anticipée passage 1).
 - **api-mcp** : `ReplyToMessage_ToAMessageQuotingItsHistory_QuotesOnlyItsOwnText` et
   `ReplyToMessage_WhenApiMailDoubtsTheSplit_QuotesTheWholeMessage` (vraie pile HTTP MCP, api-mail simulé). Mutation
   `quote.IsWholeMessage` → `!quote.IsWholeMessage` : rouge (DoesNotContain), restaurée.
@@ -258,6 +259,48 @@ tests d'intégration 1b vus rouges ; weda2 et mobile (rédaction + vue chat, tes
 au catalogue et dans les deux clients (jeu par `/e2e`) ; libellés français et `data-testid` ; aucune donnée de santé
 dans les logs.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+Relecteur : sous-agent `reviewer` (indépendant). Serena : utilisé (5 recherches : appelants de
+`ConversationReplyInput`, `QuotableHtml`, implémentations d'`IConversationService` ; `buildQuotedBody` / `quoteBlock`
+côté client-angular), repli git grep pour client-mobile et api-mcp.
+
+**Approved at** : dtos-mss `6926f18` · api-mail `a88a9b65` · api-mcp `1470842` · client-mobile `3cc2b88d` ·
+client-angular `d21de989`.
+
+**Contrat (4c)** — `contract_impact.py check`, code 0 :
+- api-mcp : aucun impact
+- client-mobile : aucun impact
+- client-angular : aucun impact
+
+**Règle 1b** — comportement → test d'intégration → preuve rouge :
+
+| Comportement | Test (`ConversationEndToEndTests`, GreenMail + PostgreSQL) | Preuve rouge |
+|---|---|---|
+| reply-quote : texte propre, `IsWholeMessage` faux, participants sans la boîte | `TheReplyQuote_OfAReplyThatQuotesTheHistory_IsOnlyItsOwnText_WithTheThreadParticipants` | mutation A ; route absente avant |
+| reply-quote : doute → message entier, `Html` complet | `TheReplyQuote_OfAMessageWhoseQuoteIsNotFound_IsTheWholeMessage` | mutation C |
+| reply-quote : inconnu → 404 ProblemDetails | `TheReplyQuote_OfAnUnknownMessage_Is404_InProblemDetails` | route absente avant |
+| réponse de conversation : texte propre, sans historique imbriqué | `TheChatReply_QuotesOnlyTheOwnTextOfTheLastMessage_NeverTheNestedHistory` | mutation A |
+| réponse de conversation, `IncludeOriginal` faux : ni en-tête ni blockquote, fil gardé | `TheChatReply_WithoutTheOriginal_HasNoQuote_ButStaysInTheThread` | mutation B |
+| api-mcp `reply_to_message` : texte propre / doute | `ReplyToMessage_ToAMessageQuotingItsHistory_QuotesOnlyItsOwnText`, `ReplyToMessage_WhenApiMailDoubtsTheSplit_QuotesTheWholeMessage` | mutation `IsWholeMessage` inversée |
+| clients : citation, case, destinataire nouveau, remise | E2E-QUOTE-001/002/003 | à jouer par `/e2e` |
+
+**Règle 14** : `[TraceExempt]` sur reply-quote conforme à la route de contenu voisine (lecture tracée au passage à
+« lu ») ; aucun acte nouveau ; accès par le verdict de l'opérateur (`UserContextEnricherMiddleware`). Logs sans texte.
+
+#### Suggestions (non bloquantes)
+- api-mcp `ReplyTools.cs:144` : seul le 404 se replie sur le texte entier ; un 5xx de reply-quote fait échouer l'outil
+  alors que le texte entier est déjà lu.
+- client-angular `reply-quote.util.ts:17-31` : `stripQuote` coupe à la **première** occurrence de l'en-tête
+  « Le … a écrit : » ; un paragraphe saisi qui en a la forme serait pris pour la citation. Même heuristique que
+  `spelling-correction.util.ts` (task-376) ; cas rare.
+
+#### Arbitrage humain (non bloquant, à trancher au merge)
+- Un **brouillon de réponse rouvert** n'a pas de citation pilotée : un destinataire nouveau ajouté ensuite ne retire
+  pas la citation enregistrée. Hors du périmètre strict de la DoD. Recommandation de la forge : task de suivi.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-488 --sync` — ne pas éditer à la main)*
@@ -266,6 +309,7 @@ dans les logs.
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | — |
 | /develop | ok | 1 h 41 min | 13 (5 min 53 s) | 10 (1 h 08 min) | — | dtos-mss 1B/0T, api-mail 5B/2T, client-mobile 3B/4T, api-mcp 2B/2T, client-angular 2B/2T |
-| **Total cycle** | | **1 h 42 min** | **13 (5 min 53 s)** | **10 (1 h 08 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 4 min 23 s | — | — | — | — |
+| **Total cycle** | | **1 h 46 min** | **13 (5 min 53 s)** | **10 (1 h 08 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (23 s), restore ×1 (9.0 s)
