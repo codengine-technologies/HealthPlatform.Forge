@@ -61,28 +61,28 @@ minutes.
 
 ## Definition of Done
 
-- [ ] Build passes (0 errors) sur api-mail, client-angular, client-mobile
-- [ ] Tests pass (0 failures) sur les trois dépôts
-- [ ] Test d'intégration de bout en bout pour `POST /mail/folder-actions` suivi de `GET /mail/folders` sans `refresh`,
+- [x] Build passes (0 errors) sur api-mail, client-angular, client-mobile
+- [x] Tests pass (0 failures) sur les trois dépôts
+- [x] Test d'intégration de bout en bout pour `POST /mail/folder-actions` suivi de `GET /mail/folders` sans `refresh`,
       après un premier `GET /mail/folders` qui a mis l'arbre en cache :
   - « tout marquer comme lu » sur la Réception → `unreadCount` de la Réception vaut 0 dans la réponse réelle ;
   - « Annuler » → `unreadCount` revient au nombre d'avant ;
   - cas d'échec : action refusée (dossier inconnu ou droit manquant) → l'arbre et ses compteurs sont inchangés ;
   - vu rouge sur le code d'avant le correctif, ou par mutation (règle 1b).
-- [ ] Même preuve, au moins en cas nominal, pour « Tout marquer comme traité » (compteur à traiter) et « Vider la
+- [x] Même preuve, au moins en cas nominal, pour « Tout marquer comme traité » (compteur à traiter) et « Vider la
       Corbeille » (compteur de la Corbeille)
-- [ ] Tests unitaires de l'invalidation, y compris quand la réconciliation échoue en partie
-- [ ] Scénario E2E-FOLDER-005 versionné (v2) dans `Api/Mail/e2e/scenarios.yml`, et implémenté dans chaque client où il
+- [x] Tests unitaires de l'invalidation, y compris quand la réconciliation échoue en partie
+- [x] Scénario E2E-FOLDER-005 versionné (v2) dans `Api/Mail/e2e/scenarios.yml`, et implémenté dans chaque client où il
       est requis :
   - attendu v2 : la pastille tombe à zéro alors que la liste des dossiers était chargée avant le geste ;
   - clients : mobile requis, angular requis.
-- [ ] Trou du filet : E2E-FOLDER-005 v2 prouvé rouge **joué seul** sur le bug non corrigé (voie Angular au moins),
+- [x] Trou du filet : E2E-FOLDER-005 v2 prouvé rouge **joué seul** sur le bug non corrigé (voie Angular au moins),
       puis vert sur le correctif. Une ligne est ajoutée dans `conventions/e2e.md` : un scénario dont l'état initial
       dépend d'un cache doit charger ce cache avant le geste.
-- [ ] E2E-FOLDER-006 : cause établie et consignée dans le `## Develop log`. Il est durci et monté de version s'il
+- [x] E2E-FOLDER-006 : cause établie et consignée dans le `## Develop log`. Il est durci et monté de version s'il
       partage la cause.
-- [ ] `/e2e` vert sur les deux clients : socle et scénarios montés de version
-- [ ] Aucune donnée de santé dans les logs ajoutés
+- [x] `/e2e` vert sur les deux clients : socle et scénarios montés de version
+- [x] Aucune donnée de santé dans les logs ajoutés
 
 ## Manual Test Plan
 
@@ -134,7 +134,15 @@ minutes.
 | /start | ok | 55 s | — | — | — | — |
 | /develop | ok | 1 h 58 min | 7 (4 min 53 s) | 9 (1 h 20 min) | — | api-mail 5B/6T, client-mobile 1B/2T, client-angular 1B/1T |
 | /review-code | ok | 3 min 19 s | — | — | — | — |
-| **Total cycle** | | **2 h 03 min** | **7 (4 min 53 s)** | **9 (1 h 20 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 55 min 25 s | 3 (3 min 14 s) | 7 (28 min 50 s) | 4 (2 min 19 s) | 2 itération(s), api-mail 3B/7T |
+| /lint-angular | ok | 1 min 24 s | — | — | — | — |
+| /lint-mobile | ok | 32 s | — | — | — | — |
+| /e2e | ok | 4 min 34 s | — | — | — | e2e ×2 (3 min 49 s) |
+| /review | ok | 30 min 37 s | 3 (1 min 58 s) | 4 (30 min 28 s) | — | api-mail 1B/2T, client-mobile 1B/1T, client-angular 1B/1T |
+| /tech-writer | ok | 48 s | — | — | — | — |
+| **Total cycle** | | **3 h 36 min** | **13 (10 min 07 s)** | **20 (2 h 19 min)** | **4 (2 min 19 s)** | |
+
+Autres commandes mesurées : lint ×2 (54 s), restore ×1 (43 s)
 
 ## Develop log
 
@@ -236,6 +244,70 @@ minutes.
 - Green marked : client-mobile, client-angular, api-mail (`Tools/green/green.py`)
 - Next step : /review task-532 --code
 
+## Sonar log
+- Serveur SonarQube 26.12 (`sonar.token`), analyse sur `fix/hpf-task-532-…` d'api-mail.
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 100 %
+- Phase 1 — Issues fixées : 1 (0 bug / 0 vuln / 1 smell / 0 hotspot) — CA1859, helper de test `ForgottenTreeAsync` déclaré `Task` pour rendre le `Task<bool>` de `RemoveAsync` (325f830a)
+- Phase 1 — Tests ajoutés : 0 (couverture du new code déjà à 100 %)
+- Phase 2 (legacy) : itérations 0 / 5 — non jouée (best-effort) : les issues ouvertes (11 bugs, 4 vulnérabilités, 9 smells) sont toutes antérieures à la task et hors de ses fichiers
+- Phase 2 — Issues fixées : 0
+- Phase 2 — Issues restantes : 24 (best-effort acceptance)
+- Build / tests : ✓ green — 5 passes OpenCover vertes (388 / 4577 / 750 / 1461 / 1508) ; après le correctif CA1859, build Release + suite application (4577) verts
+- Incident d'outillage : la passe d'intégration a été relancée deux fois (limite de temps de la tâche de fond, puis `pkill -f` qui tuait son propre shell) ; troisième passe verte en 24 min 45 s
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 100 % | 100 % | 0 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97.4 % | 98.5 % | +1.1 pt |
+| Duplication | 0.3 % | 0.3 % | 0 pt |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+## Lint log
+- client-angular : `nx affected -t lint --base=origin/feature/nova-mss-weda-integration --projects=tag:scope:mss` → projet affecté `mss-e2e` seul ; baseline 0 erreur, 50 avertissements, tous hors des lignes de la task (JSDoc des fichiers e2e existants).
+- Itérations : 0 / 5 — rien à corriger, aucun commit, arbre inchangé (6ee39149) ; vert de /develop conservé.
+
+## Lint mobile log
+- client-mobile : `npm run lint` → « All files pass linting » (baseline = final, 0 erreur). Les deux fichiers de la task sont sous `e2e/`, hors du périmètre de `ng lint` (aucune config ESLint n'y porte).
+- Itérations : 0 / 5 — rien à corriger, aucun commit (a399e9f8) ; vert de /develop conservé.
+
+## E2E log
+
+| Voie | Jouée / réutilisée | Mode | HEAD couverts | Durée | Code |
+|---|---|---|---|---|---|
+| mobile | jouée | both (montage commun) | api-mail 325f830a, client-mobile a399e9f8 | ≈ 3 min 45 s (montage ≈ 100 s) | 0 |
+| angular | jouée | both (montage commun) | api-mail 325f830a, client-angular 6ee39149, client-mobile/e2e a399e9f8 | 3 min 45 s (montage 100 s, suite 124 s) | 0 |
+
+Périmètre : `socle,E2E-FOLDER-005` (scope.txt identique dans les deux `*-lane.json`). Porte `gate` : code 0.
+
+Socle + 1 scénario créé : E2E-FOLDER-005
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+**Flaky (vert au second essai, non bloquant)** (1) :
+
+- [angular] « dossiers — lire la Réception entière et annuler » (E2E-FOLDER-005)
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-FOLDER-005 | 2 | headless | Tout marquer comme lu et annuler | ⚠️ flaky | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+- Flaky E2E-FOLDER-005 (angular) : 1er essai rouge sur `socket hang up` du proxy de dev weda2 (port 4200) dans la préparation (`OtherDevice.mailByUid`), avant toute assertion de la pastille ; vert au 2e. Signature connue du montage commun, inscrite au registre des flaky de `conventions/e2e.md`.
+- Démontage vérifié : ports 5052, 8100, 4200, 3993, 3465, 3143, 47399 libres, aucun conteneur `e2e-*` résiduel.
+- Parcours touchés sans spec e2e modifié : aucun (seuls les specs e2e des deux clients changent).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — APPROVED
@@ -265,3 +337,42 @@ minutes.
   - le cache des tests d'intégration est un substitut qui imite Redis (`KeepInCache`), comme le faisait déjà un test
     de ce fichier.
 - Arbitrage humain : aucun.
+
+### Passage 2 (validation finale) — APPROVED
+
+- Synchronisation (merge, jamais rebase) : api-mail et client-mobile ← `origin/develop`, client-angular ←
+  `origin/feature/nova-mss-weda-integration` ; ces fusions apportent task-468 et task-469, déjà mergées. Aucun conflit.
+  HEAD validés : api-mail `547ffe31`, client-mobile `e449ff1f`, client-angular `17ea95d6`.
+- Build + tests rejoués sur le code fusionné (les marqueurs verts ne tenaient plus après la fusion) :
+  - api-mail : build vert ; domain 388, infra 752, api 1483, integration 1528 (18 sautés), application 4630 (1 sauté) ;
+  - client-mobile : build vert, suite verte ;
+  - client-angular : `npm ci`, build et suite verts.
+- Test instable antérieur à la task, hors de son diff :
+  `MailClientSessionManagerCoverageTests.AcquireSmtpSlotAsync_WhenCancelledAsTheSlotIsGranted_ReleasesItAndThrows`.
+  - Il a été rouge une fois pendant la suite complète, avec l'erreur « No exception was thrown ».
+  - Il passe 5 fois sur 5 joué seul, et la suite application rejouée est verte (4630).
+  - Le fichier n'a pas changé depuis task-335.
+  - Cause probable : `holder.Dispose()` remet le créneau SMTP au test en attente. Sous charge, la suite de ce test
+    peut s'exécuter avant `cts.CancelAsync()`, et l'annulation n'est alors jamais observée. C'est une course dans le
+    test lui-même, à corriger par une task dédiée.
+- Relecteur : sous-agent `reviewer`, sur le diff postérieur à l'approbation (correctif Sonar CA1859 et fusions) :
+  APPROVED, aucun bloquant.
+  - Aucun code fusionné n'écrit de drapeau IMAP ni ne touche `RedisKeys.Folder.Metadata`.
+  - `ImapService.FolderActions.cs` n'est touché par aucune des tasks fusionnées.
+  - E2E-FOLDER-005 v2 n'est pas touché, et les deux identifiants nouveaux du catalogue n'entrent pas en collision.
+  - Serena : non utilisé (0 recherche), repli `git grep` : aucun symbole commun entre les fusions et la task.
+- `contract_impact.py check` après la fusion :
+  - api-mcp : aucun impact ;
+  - client-mobile : aucun impact (avertissement de lecture tolérante seulement) ;
+  - client-angular : aucun impact (avertissement de lecture tolérante seulement).
+- E2E : le `## E2E log` est vert (socle + E2E-FOLDER-005 v2, deux rapports exécutés, porte à 0). Il a été joué
+  avant la fusion de task-468 et task-469 ; ces tasks avaient joué leurs propres parcours avant leur merge.
+- DOD : tous les points sont vérifiés. Le rouge seul sous mutation, le vert, la cause d'E2E-FOLDER-006 et la ligne
+  de `conventions/e2e.md` sont dans le `## Develop log`.
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/405 — label `awaiting-human-merge`
+- `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/151 — label `awaiting-human-merge`
+- `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12519 — cible `feature/nova-mss-weda-integration`, label `awaiting-human-merge`
+- Ordre de merge : api-mail d'abord, puis client-mobile et client-angular (même US, règle 11). Cette task porte `**Corrige la nuit**: 2026-12-15` : `/merge` l'accepte malgré la nuit rouge.

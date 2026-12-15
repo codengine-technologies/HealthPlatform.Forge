@@ -1,14 +1,14 @@
 # E024 — Messagerie premium : traiter, déléguer, boucler
 
-> **Statut** : 🟡 en cours — 10 fonctionnalités validées, les actions de dossier en attente de validation
-> (task-524) et la citation du message d'origine à faire (task-488). La relance sans réponse et les notes
+> **Statut** : 🟡 en cours — 11 fonctionnalités validées, un correctif des actions de dossier en attente de
+> validation (task-532) et la citation du message d'origine en cours (task-488). La relance sans réponse et les notes
 > internes ont été retirées du périmètre.
 > Le 2026-11-12, toutes les features prévues avaient
 > été retirées du backlog ; une partie y est revenue le 2026-11-13.
-> **Version** : 0.13
+> **Version** : 0.14
 > **Auteur** : PO forge (task-453)
 > **Modèle** : task-driven
-> **Dernière mise à jour** : 2026-12-13
+> **Dernière mise à jour** : 2026-12-15
 > **Vue ingénierie** : [E024-Changelogs.md](E024-Changelogs.md)
 
 ---
@@ -26,7 +26,7 @@
 - [7. Contraintes et hypothèses](#7-contraintes-et-hypothèses)
 - [8. Critères d'acceptation de l'EPIC](#8-critères-dacceptation-de-lepic)
 - [9. Hors périmètre](#9-hors-périmètre)
-- [État de couverture (2026-12-13)](#état-de-couverture-2026-12-13)
+- [État de couverture (2026-12-15)](#état-de-couverture-2026-12-15)
 - [Synthèse fonctionnelle des changelogs](#synthèse-fonctionnelle-des-changelogs)
 
 <!-- toc:end -->
@@ -86,7 +86,7 @@ disparaissent jamais parce que le message a été rangé ailleurs, depuis la pla
 | Notes internes | Laisser sur un message une note visible des seules personnes de la boîte | task-458 | ❌ Abandonnée (décision humaine du 2026-12-13) |
 | Liste en conversation plus sobre | En vue Conversation, voir chaque fil sur une seule ligne, avec une petite bulle et le nombre de messages du fil à côté de l'objet. La ligne reste en gras tant qu'un message du fil est non lu dans le dossier affiché, même si le dernier message est lu. Le fil s'ouvre en conversation au lieu de se déplier sous la ligne ; l'ouvrir lit ses messages reçus, et la ligne perd son gras. La vue Liste ne change pas : une ligne par message | task-494 | ✅ Livrée et validée |
 | Page d'arrivée au choix | Choisir, dans ses paramètres, la page sur laquelle la messagerie s'ouvre : le tableau de bord ou la liste des messages. Le choix se fait par deux cartes illustrées, s'enregistre d'un geste et vaut à la prochaine entrée, sur l'application web, dans Weda et sur l'application mobile (onglets « Accueil » et « Messages »). Il est propre à la personne, dans la boîte ouverte. Tant que rien n'est choisi, rien ne change. Un lien direct vers un message ou l'envoi d'un document depuis Weda l'emporte toujours | task-504 | ✅ Livrée et validée |
-| Actions de dossier | Dans le menu ⋯ du dossier, marquer tous les messages comme lus ou traités, ou afficher les résultats à acquitter. Le compteur choisi détermine la première action proposée. « Annuler » permet de revenir sur la lecture ou le traitement juste après le geste. | task-524 | 🟡 Livrée, en attente de validation |
+| Actions de dossier | Dans le menu ⋯ du dossier, marquer tous les messages comme lus ou traités, ou afficher les résultats à acquitter. Le compteur choisi détermine la première action proposée. « Annuler » permet de revenir sur la lecture ou le traitement juste après le geste. La pastille du dossier suit le geste aussitôt (correctif task-532 en attente de validation). | task-524, task-532 | ✅ Livrée et validée |
 
 ---
 
@@ -172,7 +172,7 @@ praticien le souhaite, mais il n'encombre ni « Bio à acquitter » ni le tablea
 | Chaque attribution est imputée et ne prévient que la personne visée | Attribuer, réattribuer ou retirer est tracé au nom de la personne réelle, avec la personne attribuée ; l'avis « … vous a attribué un message » ne parvient qu'à la personne attribuée, sans contenu clinique | ✅ Implémenté (task-457) |
 | Traiter un message, c'est traiter l'échange jusque-là | « Traité » sur un message d'une conversation traite aussi les messages du même fil envoyés avant lui et encore à traiter, dans tous les dossiers sauf la Corbeille. Un message plus récent n'est jamais clos : le praticien ne l'a peut-être pas vu. Un message attribué à une autre personne reste dans son « Pour moi », un compte rendu de biologie à acquitter reste à acquitter, et l'avis le dit. Chaque message traité porte sa propre trace au nom de la personne, « avec le fil » ; « Annuler » les remet tous | ✅ Implémenté (task-493) |
 | La page d'arrivée est le choix de la personne, jamais imposé | Tant que la personne n'a rien choisi, la messagerie s'ouvre comme avant : tableau de bord sur l'application web, boîte de réception dans Weda, « Accueil » sur l'application mobile. Une fois choisie, la page vaut partout. Chaque personne d'une même boîte a son propre choix. La page non retenue n'est jamais affichée, même brièvement, et l'entrée n'est jamais bloquée par ce réglage | ✅ Validé (task-504) |
-| Limites du traitement d'un dossier | Si le message existe aussi hors du dossier confirmé, toutes ses copies restent intactes et le message est compté parmi les éléments ignorés. Les résultats à acquitter et les messages confiés à un collègue restent à traiter. | 🟡 En attente de validation (task-524) |
+| Limites du traitement d'un dossier | Si le message existe aussi hors du dossier confirmé, toutes ses copies restent intactes et le message est compté parmi les éléments ignorés. Les résultats à acquitter et les messages confiés à un collègue restent à traiter. | ✅ Implémenté (task-524) |
 | Au moindre doute, le message se montre en entier | En conversation, un texte n'est replié que s'il est retrouvé dans le message auquel il répond, et une signature seulement si son début et sa fin sont connus ; sinon la bulle montre tout le message. Masquer à tort une information médicale est pire qu'afficher un historique en trop | ✅ Implémenté (task-487) |
 | Un accusé n'est jamais un message | Les rapports de distribution et les accusés de lecture se rattachent au message envoyé et en donnent l'état (distribué, non distribué, lu à l'heure) ; ils ne deviennent jamais une bulle de la conversation | ✅ Implémenté (task-487) |
 | La date de suivi est une donnée de la boîte | Toute personne rattachée à la boîte (titulaire, membre, délégataire) peut changer la date de début du suivi ; la date ne peut pas être dans le futur, et chaque changement est tracé au nom de son auteur, avec l'ancienne et la nouvelle date | ✅ Implémenté (task-466) |
@@ -210,7 +210,7 @@ praticien le souhaite, mais il n'encombre ni « Bio à acquitter » ni le tablea
 
 ---
 
-## État de couverture (2026-12-13)
+## État de couverture (2026-12-15)
 
 | Feature | Statut | Couverture | Tasks contributives |
 |---|---|---|---|
@@ -226,10 +226,11 @@ praticien le souhaite, mais il n'encombre ni « Bio à acquitter » ni le tablea
 | Notes internes | ❌ Abandonnée (décision humaine du 2026-12-13) | — | task-458 |
 | Liste en conversation plus sobre | ✅ Livrée et validée | 100 % | task-494 |
 | Page d'arrivée au choix | ✅ Livrée et validée | 100 % | task-504 |
-| Actions de dossier | 🟡 Livrée, en attente de validation | 100 % livré | task-524 |
+| Actions de dossier | ✅ Livrée et validée (correctif de la pastille en attente de validation) | 100 % | task-524, task-532 |
 
-**10 fonctionnalités validées sur 12 retenues.** Les actions de dossier attendent la validation
-du praticien et la citation du message d'origine reste à développer.
+**11 fonctionnalités validées sur 12 retenues.** La citation du message d'origine est en cours de
+développement. Le correctif qui remet la pastille d'un dossier à jour juste après une action de dossier attend
+la validation du praticien.
 
 ---
 
@@ -353,6 +354,11 @@ du praticien et la citation du message d'origine reste à développer.
   de confirmer. Ceux qui arrivent ensuite restent intacts. Pour examiner les résultats en attente,
   choisissez « Voir les résultats à acquitter ». Vous gardez la main sur chaque acquittement (task-524).
 
+- **v0.14 — La pastille du dossier suit le geste.** Après « Tout marquer comme lu », « Tout marquer comme traité »
+  ou « Vider », la pastille du dossier change aussitôt, sans recharger la page, même si la liste des dossiers
+  était affichée depuis un moment. « Annuler » la rend tout aussi vite. Auparavant, l'application web pouvait
+  garder l'ancien nombre jusqu'à cinq minutes (task-532).
+
 ### Conformité réglementaire
 
 - **v0.1 — Imputabilité.** Un acquittement qui revient garde l'auteur réel qui l'avait posé, délégataire compris. Le
@@ -463,6 +469,12 @@ du praticien et la citation du message d'origine reste à développer.
   comportement d'origine. Une valeur inconnue est refusée, et le réglage précédent est conservé. Si le réglage ne peut
   pas être lu en quelques secondes, l'entrée se fait comme avant. Deux parcours automatiques vérifient le choix, son
   effet à l'entrée suivante et le retour au tableau de bord, sur les deux applications et dans Weda (task-504).
+
+- **v0.14 — Les compteurs des dossiers sont relus après chaque action de dossier.** Le serveur ne sert plus une
+  liste des dossiers gardée en mémoire après un geste qui en change les nombres, même quand ce geste n'aboutit
+  qu'en partie. Le parcours automatique « Tout marquer comme lu » charge désormais la liste avant le geste, comme
+  le fait un praticien, et vérifie la pastille sur les deux applications. C'est ce cas que la vérification de nuit
+  du 2026-12-15 avait trouvé (task-532).
 
 ---
 

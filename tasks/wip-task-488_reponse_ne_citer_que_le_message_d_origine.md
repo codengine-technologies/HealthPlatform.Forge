@@ -1,6 +1,7 @@
 # todo-task-488.md — Réponse : ne citer que le message d'origine
 
 **Repos**: api-mail, dtos-mss, client-mobile, client-angular, api-mcp
+**Couloir**: forge-1
 **Dependencies**: task-487
 **Epic**: E024
 **Priorité**: EPIC E024, demandée par l'humain le 2026-11-18, pendant la recette de task-487. Une réponse recopie
@@ -161,3 +162,23 @@ médecin l'ait voulu.
 - **Hébergement HDS** : oui — base de la boîte ; aucune donnée nouvelle stockée
 - **AIPD / impact RGPD** : à mettre à jour — mesure de minimisation (RGPD art. 5.1.c) et de secret partagé (CSP
   L.1110-4) : moins de données de santé recopiées, aucune vers un destinataire nouveau sans choix du médecin
+
+## Branches
+
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-530-supprimer-les-routes-de-diagnostic-ia-et (task-530 en done-) → develop @be44d483 ;
+> `dtos-mss` fix/hpf-task-530-supprimer-les-routes-de-diagnostic-ia-et (task-530 en done-) → develop @4beaef6d.
+
+- `api-mail` (pushed) : feat/hpf-task-488-reponse-ne-citer-que-le-message-d — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-488-reponse-ne-citer-que-le-message-d
+- `client-mobile` (pushed) : feat/hpf-task-488-reponse-ne-citer-que-le-message-d — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/feat/hpf-task-488-reponse-ne-citer-que-le-message-d
+- `api-mcp` (pushed) : feat/hpf-task-488-reponse-ne-citer-que-le-message-d — https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/tree/feat/hpf-task-488-reponse-ne-citer-que-le-message-d
+- `client-angular` (pushed, TFS) : feat/hpf-task-488-reponse-ne-citer-que-le-message-d — depuis feature/nova-mss-weda-integration
+- `dtos-mss` (paresseuse) : feat/hpf-task-488-reponse-ne-citer-que-le-message-d — créée par /develop au premier contrat touché
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-488 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 50 s | — | — | — | — |
+| **Total cycle** | | **50 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |

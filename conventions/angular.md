@@ -1344,6 +1344,23 @@ par lint sur du code frais est un échec de lecture de ce fichier.
 - **Origine** : task-470
 - **Occurrences** : 1
 
+### pas-de-regex-a-retour-arriere-sur-contenu-recu — Lire le CSS ou le HTML reçu en un passage, pas par une regex qui rebrousse chemin
+- **Règle** : convention projet (invisible au lint)
+- **Repos** : client-angular, client-mobile
+- **Piège** : task-470, revue passage 2. `CSS_URL` (`url\(\s*(…|([^'")]*))\s*\)`) rebroussait chemin de façon cubique
+  sur `url(` suivi d'espaces sans `)`. Il fallait 24 s pour 4 000 espaces, et 70 s dans la spec. `CSS_IMAGE_SET`
+  laissait passer les `image-set(` non refermés. Le serveur garde ces formes en mode document médical, donc
+  l'onglet ou l'application se figeait à l'ouverture du document.
+- **Consigne** : une fonction CSS (`url(`, `image-set(`…) ou une construction HTML d'un contenu reçu se lit par
+  `indexOf` et un balayage linéaire (`replaceRemoteUrls`, `closingParenthesis`). Une fonction non refermée court
+  jusqu'à la fin, comme pour le navigateur. Une regex sur ce contenu n'a ni quantificateurs adjacents qui se
+  recouvrent (`\s*` puis `[^)]*` qui accepte aussi les espaces), ni groupes répétés imbriqués. Chaque lecture a
+  une spec bornée dans le temps à grande échelle, vue rouge.
+- **Preuve** : specs `remote-content.util` « url( suivi de milliers d'espaces » et « image-set( non refermés »,
+  rouges sur le code d'avant des deux clients (70 s sur le web ; navigateur déconnecté sur le mobile).
+- **Origine** : task-470
+- **Occurrences** : 1
+
 ### apercu-de-blob-type-force — Tout aperçu de blob a un type forcé, et désigne la pièce par son identifiant
 - **Règle** : convention projet (invisible au lint)
 - **Repos** : client-angular, client-mobile

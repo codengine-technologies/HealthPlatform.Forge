@@ -128,7 +128,7 @@ retire jamais un `Skip` qui cite une task : il le consigne comme issue assumée.
 
 ## CA1859 — type concret plutôt qu'interface pour un helper local
 
-**Occurrences : 18** (task-454 — `/sonar`, un relais privé `PublishAsync(IReadOnlyList<HandlingTarget> targets, …)` de `MailHandlingService` dont tous les appelants passent une `List` (ou `[target]`) : la variante task-353/task-397, « un paramètre de helper privé prend le type de ce que ses appelants ont déjà en main » ; task-438 — `/sonar`, ×3, helpers de test du corpus de référence de la recherche : `Words(text) => Normalize(text).Split(…)` déclaré `IEnumerable<string>` pour rendre le `string[]` de `Split`, et deux fabriques `Both`/`Only` déclarées `IReadOnlyDictionary` pour rendre le `Dictionary` qu'elles construisent. Toujours la même variante : le helper privé en expression rend le type de ce qu'il calcule ; task-432 — `/sonar`, ×2, helpers de test : `Method<T>(name) => typeof(T).GetMethod(name)!` déclaré `MethodBase` pour rendre le `MethodInfo` de `GetMethod`, et `Read()` déclaré `IEnumerable<MethodBase?>` pour rendre un tableau. Même variante encore : le helper en expression rend le type de ce qu'il calcule ; task-426 — `/sonar`, helper de test : `RegistryCommands.Matching` déclaré `IReadOnlyList<string>` pour rendre le `List<string>` de `ToList()`. Même variante que task-340 et task-332 : un helper privé en expression rend le type de ce qu'il construit ; task-407 — **récidive à l'identique de task-399** : un nouveau relais privé `TransmitAsync` déclaré `Task` alors qu'il rend le `Task<string>` de `SmtpClient.SendAsync`, relevé par `/sonar`. Le même nom de méthode et la même faute à un mois d'écart : ce fichier n'avait pas été relu avant de coder ; task-405 — `UnmarkedController.Delete` du test d'architecture déclaré `IActionResult` pour rendre un `NoContentResult`, relevé par `/sonar` ; task-399 — douzième, relevée par `/sonar` : un relais privé `TransmitAsync` déclaré `Task` alors que ses deux branches rendent le `Task<string>` de `SmtpClient.SendAsync` — la variante task-299/task-340, « on ne masque pas un `Task<T>` derrière un `Task` » ; task-398 — onzième, relevée par `/sonar`, **introduite par la passe `/simplify`** : un champ `public static readonly IReadOnlySet<string> Switches` rendu `private` sur recommandation de revue. Public, le type d'interface était un contrat ; privé, il ne l'est plus et CA1859 réclame le `HashSet<string>` construit. **Restreindre la visibilité d'un membre, c'est aussi revenir à son type concret.** task-397 — dixième, relevée par `/sonar` : `StoreAsync(…, IReadOnlyCollection<(string Key, byte[] Bytes)> entries, …)`, helper privé dont les deux appelants passent une `List` ; même variante que task-353, écrite large en réécrivant la classe. task-332 — neuvième, relevée par `/sonar` : un helper privé de test d'intégration `PlatformConnectionStrings()` déclaré `IServerConnectionStrings` alors qu'il construit un `PlatformRoutes` ; même cas que la huitième, un helper en expression rend le type de ce qu'il construit. task-340 — huitième, relevée par `/sonar` : un helper de test `DeleteFolderAsync` déclaré `Task` alors qu'il rend le `Task<int>` d'`ExecuteDeleteAsync` ; un helper en expression rend le type de ce qu'il renvoie. task-203, task-289, task-299, task-188, task-345, task-353, task-354 — septième récidive, relevée par `/sonar` : un helper privé de test `MssanteRefusal()` déclaré `Exception` alors qu'il ne construit qu'une `SmtpProtocolException` — le réflexe « type large pour une fabrique d'exception de test » ; écrire le type construit. Sixième récidive.
+**Occurrences : 19** (task-532 — `/sonar`, helper de test en expression `ForgottenTreeAsync` déclaré `Task` pour rendre le `Task<bool>` de `Received(n).RemoveAsync(…)` : la variante task-340/task-399, « on ne masque pas un `Task<T>` derrière un `Task` », récidive sur un helper d'assertion NSubstitute ; task-454 — `/sonar`, un relais privé `PublishAsync(IReadOnlyList<HandlingTarget> targets, …)` de `MailHandlingService` dont tous les appelants passent une `List` (ou `[target]`) : la variante task-353/task-397, « un paramètre de helper privé prend le type de ce que ses appelants ont déjà en main » ; task-438 — `/sonar`, ×3, helpers de test du corpus de référence de la recherche : `Words(text) => Normalize(text).Split(…)` déclaré `IEnumerable<string>` pour rendre le `string[]` de `Split`, et deux fabriques `Both`/`Only` déclarées `IReadOnlyDictionary` pour rendre le `Dictionary` qu'elles construisent. Toujours la même variante : le helper privé en expression rend le type de ce qu'il calcule ; task-432 — `/sonar`, ×2, helpers de test : `Method<T>(name) => typeof(T).GetMethod(name)!` déclaré `MethodBase` pour rendre le `MethodInfo` de `GetMethod`, et `Read()` déclaré `IEnumerable<MethodBase?>` pour rendre un tableau. Même variante encore : le helper en expression rend le type de ce qu'il calcule ; task-426 — `/sonar`, helper de test : `RegistryCommands.Matching` déclaré `IReadOnlyList<string>` pour rendre le `List<string>` de `ToList()`. Même variante que task-340 et task-332 : un helper privé en expression rend le type de ce qu'il construit ; task-407 — **récidive à l'identique de task-399** : un nouveau relais privé `TransmitAsync` déclaré `Task` alors qu'il rend le `Task<string>` de `SmtpClient.SendAsync`, relevé par `/sonar`. Le même nom de méthode et la même faute à un mois d'écart : ce fichier n'avait pas été relu avant de coder ; task-405 — `UnmarkedController.Delete` du test d'architecture déclaré `IActionResult` pour rendre un `NoContentResult`, relevé par `/sonar` ; task-399 — douzième, relevée par `/sonar` : un relais privé `TransmitAsync` déclaré `Task` alors que ses deux branches rendent le `Task<string>` de `SmtpClient.SendAsync` — la variante task-299/task-340, « on ne masque pas un `Task<T>` derrière un `Task` » ; task-398 — onzième, relevée par `/sonar`, **introduite par la passe `/simplify`** : un champ `public static readonly IReadOnlySet<string> Switches` rendu `private` sur recommandation de revue. Public, le type d'interface était un contrat ; privé, il ne l'est plus et CA1859 réclame le `HashSet<string>` construit. **Restreindre la visibilité d'un membre, c'est aussi revenir à son type concret.** task-397 — dixième, relevée par `/sonar` : `StoreAsync(…, IReadOnlyCollection<(string Key, byte[] Bytes)> entries, …)`, helper privé dont les deux appelants passent une `List` ; même variante que task-353, écrite large en réécrivant la classe. task-332 — neuvième, relevée par `/sonar` : un helper privé de test d'intégration `PlatformConnectionStrings()` déclaré `IServerConnectionStrings` alors qu'il construit un `PlatformRoutes` ; même cas que la huitième, un helper en expression rend le type de ce qu'il construit. task-340 — huitième, relevée par `/sonar` : un helper de test `DeleteFolderAsync` déclaré `Task` alors qu'il rend le `Task<int>` d'`ExecuteDeleteAsync` ; un helper en expression rend le type de ce qu'il renvoie. task-203, task-289, task-299, task-188, task-345, task-353, task-354 — septième récidive, relevée par `/sonar` : un helper privé de test `MssanteRefusal()` déclaré `Exception` alors qu'il ne construit qu'une `SmtpProtocolException` — le réflexe « type large pour une fabrique d'exception de test » ; écrire le type construit. Sixième récidive.
 Variante task-353 : un helper privé `PurgeVanishedMailsAsync(folder, IReadOnlyCollection<uint>)`
 dont les deux appelants passent un `uint[]` — écrit « large » par réflexe pendant la passe
 `/simplify`, comme sur task-289 : **un paramètre de helper privé prend le type de ce que ses
@@ -3663,7 +3663,7 @@ rouge sur la mutation M3 de task-470 (2 018 914 696 octets alloués).
 
 ## garde-avant-analyse-suit-l-analyseur — Une garde posée avant un analyseur reproduit ses règles, sinon elle se contourne
 
-**Occurrences : 1** (task-470, revue anticipée passage 1, B1)
+**Occurrences : 2** (task-470, revue anticipée passages 1 et 2, B1 puis sa récidive)
 
 Pour éviter le coût quadratique d'AngleSharp sur un HTML très imbriqué, `HtmlBodySanitizer.ExceedsDepth` estimait la
 profondeur sur le texte, avant l'analyse. La première version comptait les balises « à la main ». Trois formes
@@ -3679,6 +3679,26 @@ de cet analyseur, et non une lecture intuitive du texte. Une fermante ne ferme q
 avec tout ce qui a été ouvert depuis. Une barre auto-fermante ne compte que sur un élément vide. Les guillemets et
 les contenus bruts (`script`, `style`) sont respectés. Le test de la garde joue chaque forme que l'analyseur traite
 autrement que le cas nominal, et chacune est vue rouge.
+
+**Récidive (passage 2)** : la garde corrigée sautait encore plus de texte que l'analyseur. Sept formes passaient
+sous la borne :
+- `<!-->`, un commentaire vide pour HTML5 ;
+- un guillemet au milieu d'une valeur sans guillemets ;
+- `<svg><title>` ;
+- `<span><div></span>`, où l'élément spécial arrête la fermante ;
+- `<b><div></b>`, où l'algorithme d'adoption garde la `div` ;
+- `<li><dd>` ;
+- `<td>` hors d'un tableau.
+
+Deux consignes de plus :
+1. **Une garde estimée ne suffit jamais seule : le coût réel est borné aussi.** L'analyse elle-même s'exécute
+   sous un budget de temps (`ParseDocumentAsync` avec un jeton d'annulation, repli en `<pre>`), quoi que
+   l'estimation manque.
+2. **Chaque forme du test de la garde a son contrôle de vérité contre le vrai analyseur.** Le même jeu de
+   données vérifie que l'analyseur imbrique bien la forme
+   (`HtmlBodySanitizerAllowlistTests.TheParser_NestsEachForm_BeyondTheBound`), et le HTML de messagerie qu'on
+   ne doit pas compter vérifie qu'il ne l'imbrique pas. Deux attentes écrites de tête étaient fausses ; le
+   contrôle les a écartées avant le commit.
 
 **Preuve** : `HtmlBodySanitizerAllowlistTests.ExceedsDepth_FormsThatStillOpenAnElement_Count` et
 `AttachmentsAndRemoteContentEndToEndTests.ABodyNestedAHundredThousandTimes_IsServedAsText_InABoundedTime` (variantes
@@ -3699,3 +3719,26 @@ Un test resté vert sous cette mutation n'atteint pas la couche : on corrige l'e
 
 **Preuve** : `AttachmentsAndRemoteContentEndToEndTests.ACdaNarrativeLoadingARemoteImage_IsReadWithoutIt`. Il reste vert
 sous MC avec `styleCode`, et devient rouge sous MC sans `styleCode`.
+
+## pas-de-retour-arriere-sur-contenu-recu — Pas d'expression régulière à retour arrière sur un contenu reçu
+
+**Occurrences : 1** (task-470, revue anticipée passage 2)
+
+Deux constructions de task-470 avaient le même défaut :
+- `HasRemoteCssUrl` copiait toute la fin d'un style à chaque `url(`. Un style CDA de 2 millions de caractères
+  demandait 83 s par document.
+- `CssComment` (`/\*.*?\*/`, paresseuse) reprenait la recherche à chaque `/*` non refermé, puis levait son délai
+  de 100 ms. Le message n'était plus enrichi, et le serveur répondait 503.
+
+**Consigne** : sur un contenu venu d'un mail ou d'un document (HTML, CSS, en-tête), on lit en un seul passage, sur
+des `ReadOnlySpan` et avec `IndexOf`, sans copie de la fin du texte. On n'utilise pas d'expression paresseuse ni
+de quantificateurs imbriqués qui peuvent rebrousser chemin. Un délai d'expression régulière n'est pas une
+protection : il change un coût en exception. Le test injecte la forme pathologique à grande échelle, borne le
+temps ou les octets alloués, et il est vu rouge.
+
+**Preuve** :
+- `HtmlBodySanitizerAllowlistTests.SanitizeMedicalDocument_AStyleOfManyEmbeddedUrls_IsReadWithoutCopyingIt` ;
+- `Sanitize_AStyleOfManyUnclosedCssComments_IsServed` ;
+- `AttachmentsAndRemoteContentEndToEndTests.ABodyStyleOfManyUnclosedCssComments_IsServed` (503 avant) ;
+- `ACdaNarrativeWithAHugeStyleOfEmbeddedUrls_IsReadInABoundedTime` (83 s avant).
+

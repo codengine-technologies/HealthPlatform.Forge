@@ -1,6 +1,7 @@
-# todo-task-471.md — Accès à l'API : jeton, diagnostics, flux temps réel, journaux
+# todo-task-471.md — Accès à l'API : jeton, flux temps réel, journaux
 
 **Repos**: api-mail
+**Couloir**: forge-2
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13.
@@ -11,9 +12,12 @@
 > déploiement suivant ne démarre pas.
 
 > **Origine.** Audit en lecture seule du 2026-11-12/13 (agents « authentification et isolation », « données, audit,
-> IA », « entrées et injections »). L'audience non validée, les routes de diagnostic et l'INS dans les journaux ont été
-> relus dans le code par l'orchestrateur le 2026-11-13 ; deux audits indépendants ont relevé les routes de diagnostic,
-> trois le jeton dans l'URL.
+> IA », « entrées et injections »). L'audience non validée et l'INS dans les journaux ont été relus dans le code par
+> l'orchestrateur le 2026-11-13 ; trois audits indépendants ont relevé le jeton dans l'URL.
+
+> **Hors de cette task : les routes de diagnostic.** L'audit les relevait aussi (`api/v1/diagnostics`, servies en
+> production sans rôle ni trace). Décision humaine du 2026-12-14 : elles sont supprimées avec leur code par task-530.
+> Cette task ne les touche pas et ne les teste pas.
 
 ## Ce qui est établi
 
@@ -24,10 +28,6 @@ Lecture du code au 2026-11-13 (`Api/Mail/src`) :
   type de jeton. `DevOps/Weda/configmap.yaml` ne pose pas `Keycloak__Audience` : tout jeton signé par le realm
   `weda-realm` est accepté, y compris l'ID token ou le jeton d'accès d'une autre application. Pour un titulaire, il
   ouvre la boîte sans autre contrôle (`MailboxAccessPolicy` : le titulaire est exempté du verdict, task-403).
-- **Routes de diagnostic servies en production, sans rôle ni trace.** `Api/Controllers/V1/AiDiagnosticsController.cs:43-48` :
-  ni rôle ni garde d'environnement, `[TraceExempt]`. `test-similarity` rend jusqu'à 200 documents médicaux (corps,
-  titre, nom et prénom du patient) et 200 mails, sans trace. **Sorti de cette task le 2026-12-14** : l'humain a décidé
-  de supprimer ces routes et le code rattaché, voir task-530.
 - **`?token=` sur toutes les routes.** `MssAuthenticationExtensions.cs:138-143` lit le jeton dans la chaîne de requête
   pour toute route, écritures comprises ; le repli n'était prévu que pour les deux flux SSE (`EventSource`).
 - **Flux SSE qui échoue ouvert.** `Api/Helpers/SseHelper.cs:50-66` (`AccessWatchAsync`) n'attrape que
@@ -63,16 +63,15 @@ Lecture du code au 2026-11-13 (`Api/Mail/src`) :
 
 ## Objective
 
-Seul un jeton émis pour l'API l'ouvre ; aucune route d'exploitation ne sert de données de santé à un praticien ; un
-flux temps réel se ferme dès que l'accès tombe ou que le jeton expire ; aucune donnée de santé ne finit dans les
+Seul un jeton émis pour l'API l'ouvre ; un flux temps réel se ferme dès que l'accès tombe ou que le jeton expire ; aucune donnée de santé ne finit dans les
 journaux.
 
 Règles :
 
 1. **Jeton.** Hors Development, l'API refuse de démarrer sans `Keycloak:Audience`. Elle valide l'audience, le client
    émetteur (`azp`, liste en configuration) et le type de jeton (un ID token est refusé).
-2. **Diagnostics.** Retirée le 2026-12-14 (décision humaine) : les routes `api/v1/diagnostics` sont supprimées par
-   task-530, et non plus limitées à Development et Testing.
+2. *(Sans objet : routes de diagnostic, traitées par task-530. Numéro gardé pour ne pas décaler les renvois aux
+   règles suivantes.)*
 3. **`?token=`** n'est accepté que sur les deux routes de flux SSE.
 4. **Flux SSE.** Toute exception de la revérification d'accès vaut refus : événement `ACCESS_UNVERIFIED`, puis
    fermeture. Le flux se ferme à l'échéance (`exp`) du jeton présenté.
@@ -138,8 +137,7 @@ Règles :
 - **INS** : jamais dans les journaux ; aucune identité patient manipulée par ailleurs
 - **Authentification PS** : PSC (e-CPS), eIDAS substantiel ; jeton d'accès validé complètement (signature, émetteur,
   audience, client, type, échéance)
-- **Habilitations** : verdict de l'opérateur revérifié en continu sur les flux (règle 14) ; routes d'exploitation
-  retirées des déploiements
+- **Habilitations** : verdict de l'opérateur revérifié en continu sur les flux (règle 14)
 - **Interop CI-SIS** : non applicable
 - **Tracé PGSSI-S** : IP source réelle dans la trace ; refus d'authentification tracés par type (inchangé) ;
   `HealthDataAccess`, 3 653 jours
@@ -147,3 +145,20 @@ Règles :
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : oui — l'API et ses journaux
 - **AIPD / impact RGPD** : à mettre à jour — retrait de l'INS des journaux d'exploitation (mesure de minimisation)
+
+## Branches
+
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-532-pastille-du-dossier-juste-apres-une (task-532 en done-) → develop @be44d483 ;
+> `client-mobile` fix/hpf-task-532-pastille-du-dossier-juste-apres-une (task-532 en done-) → develop @4bd51b5c ;
+> `client-angular` fix/hpf-task-532-pastille-du-dossier-juste-apres-une (task-532 en done-) → feature/nova-mss-weda-integration @87c3993c.
+
+- `api-mail` (pushed) : feat/hpf-task-471-acces-a-l-api-jeton-diagnostics-flux — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-471-acces-a-l-api-jeton-diagnostics-flux
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-471 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 38 s | — | — | — | — |
+| **Total cycle** | | **38 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
