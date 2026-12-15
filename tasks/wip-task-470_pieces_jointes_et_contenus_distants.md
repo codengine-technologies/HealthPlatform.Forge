@@ -2,6 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Couloir**: forge-3
+**Reprises**: 2
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13.
@@ -157,5 +158,242 @@ Règles :
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /start | skipped | 7.0 s | — | — | — | pré-flight refusé : api-mail, client-mobile, client-angular sur la branche de task-469 |
-| **Total cycle** | | **7.0 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
+| /develop | ok | 44 min 44 s | 9 (5 min 39 s) | 12 (1 h 00 min) | — | api-mail 5B/6T, client-angular 2B/4T, client-mobile 2B/2T, reprise 1 : B1, B2a, B2b + 4 suggestions |
+| /review-code | changes | 7 min 46 s | — | — | — | reprise 2 : B1 récidive, B3, B4 |
+| **Total cycle** | | **53 min 30 s** | **9 (5 min 39 s)** | **12 (1 h 00 min)** | **0 (0.0 s)** | |
+
+## Branches
+
+> **Pré-flight** (task-533) : basculé : api-mail, client-mobile depuis `fix/hpf-task-469-redaction-sans-script-citations` (task-469 en done-) → develop ; client-angular depuis la même branche → feature/nova-mss-weda-integration.
+> **Note** : la DoD mentionne « client-angular : code-only, aucun commit » ; règle inversée le 2026-12-10 (CLAUDE.md) — client-angular est pushable (branche + PR TFS).
+
+- `api-mail` (pushed) : fix/hpf-task-470-pieces-jointes-et-contenus-distants — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-470-pieces-jointes-et-contenus-distants
+- `client-mobile` (pushed) : fix/hpf-task-470-pieces-jointes-et-contenus-distants — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-470-pieces-jointes-et-contenus-distants
+- `client-angular` (pushed, TFS) : fix/hpf-task-470-pieces-jointes-et-contenus-distants — depuis feature/nova-mss-weda-integration
+
+## Develop log
+
+**Serena** : non utilisé, repli git grep.
+
+### api-mail — `f6247cd8`
+- Type servi en liste blanche (`ServedAttachment`), CSP `sandbox` sur toute réponse de téléchargement (nom, identifiant,
+  ZIP), composée avec celle de `SecurityHeadersMiddleware` (elle l'écrasait). Nouvelle route
+  `GET …/emails/{uid}/attachments/{attachmentId}/download` : le PDF d'un document se désigne par son identifiant.
+- Taille : `EstimateAttachmentSize` ignore le `size` déclaré ; le transfert lit par blocs sous le plafond
+  (`ReadBoundedAsync`), 400 `ProblemDetails` au-delà.
+- Assainisseur en liste blanche (schémas, attributs d'URL, CSS), `srcdoc` retiré (corps et mode médical), profondeur 512
+  estimée linéairement avant l'analyse (AngleSharp est quadratique en profondeur : 76 s → 1 s sur 100 000 niveaux),
+  taille 4 Mi, rendu en `<pre>` au-delà.
+- Règle 1b — tests d'intégration (vraie pile, PostgreSQL, Dovecot) : `AttachmentsAndRemoteContentEndToEndTests`
+  (HTML homonyme servi en octet-stream + `sandbox;`, PDF lu par son identifiant, 404 problem+json, trace du délégataire —
+  règle 14, corps hostile relu sans ses vecteurs, 100 000 niveaux servis en `<pre>` en temps borné),
+  `SendPathsEndToEndTests` (part déclarée 2 Go livrée intacte sous 1 Go alloué ; part au-delà du plafond → 400, rien ne
+  part), `SecurityHeadersIntegrationTests` (politique de l'action gardée).
+- **Preuves rouges par mutation** (restaurées, vérifiées) : M1 type déclaré servi → `text/html` au lieu d'octet-stream ;
+  M3 taille déclarée et capacité rétablies → 2 018 914 696 octets alloués ; M4 pas de plafond → mauvais message ;
+  M5 liste noire d'URL / M5b CSS libre → vecteurs relus ; M6 sans borne linéaire → 1 min 23 s, rouge ; M7 CSP
+  remplacée → 2 rouges ; M8 trace sautée → `Assert.Single` vide. Route par identifiant : 404 sur le code d'avant.
+- Build vert ; suite complète : 8 745 verts, 19 ignorés, 1 rouge `ThreadCountsScopedLoadTests.AddingForeignMailsDoesNotReadMoreRows`
+  (doublon de clé au seed, collision de suffixe), **flaky préexistant**, vert rejoué seul (15/15) ; ne touche pas la task.
+- `contract_impact.py check` : aucun impact (api-mcp, client-mobile, client-angular) — seule une route est ajoutée.
+- Contrôles mécaniques §Q 2b : aucun résultat.
+
+### client-angular — `b04a176d`
+- `remote-content.util` : décision sur `new URL(valeur, base)` (relative = distante ; locales : cid, data, about, `#`),
+  `<base>` et `srcdoc` retirés même après « Afficher les images », `@import` et `image-set()` retirés, échappements CSS
+  décodés avant le jugement.
+- PDF d'un document (mail-body `loadPdf` et `downloadPdf`, mail-read-only-view `ensurePdfLoaded`, medical-document-modal) :
+  `downloadMedicalDocumentPdf(…, pdfAttachmentGuid)` et `previewBlob(blob, 'pdf')`.
+- Lien de l'IA (`renderAiLink`) : http(s)/mailto seulement, domaine visible, `target=_blank`, `rel="noopener noreferrer"`.
+- Export CSV : cellule commençant par `= + - @ \t \r` → apostrophe et guillemets.
+- **Preuves rouges** : W1 ancien util → 13 rouges ; W2/W4 type non forcé (mail-body, read-only) ; W3/W5/W6 PDF par son nom
+  (mail-body, read-only, modale) ; W7 sans rendu de lien → 6 rouges ; W8 CSV sans neutralisation → 6 rouges.
+
+### client-mobile — `aa19f6c`, `2e2b6a9`
+- Même util (miroir). Liens d'un mail (`onBodyLinkClick`, `external-link.util`) : https/mailto seulement, confirmation qui
+  montre l'hôte (ou l'adresse), ouverture hors WebView, jamais l'origine de l'app (`app.weda.fr`, `capacitor.config.ts`).
+- Assistant : numéro validé (`normalizePhoneNumber`) puis affiché et confirmé avant `tel:`/`sms:` ; destinataires repris
+  seulement s'ils sont dans le carnet (`searchContacts`), listés et confirmés avant la rédaction.
+  **Limite** : l'Annuaire ne se cherche pas par adresse (`searchPractitioners` : nom, RPPS…), une adresse hors carnet
+  n'est donc pas pré-remplie ; le médecin peut la saisir.
+- Modale de document : PDF par son identifiant, `asPdf` à l'aperçu comme au téléchargement.
+- **Preuves rouges** : MB1 ancien util → 13 rouges ; MB2 clic non intercepté ; MB3 origine de l'app suivie ; MB4 numéro
+  non validé → 4 rouges ; MB5 destinataires non contrôlés ; MB6 PDF par son nom ; MB7 type non forcé.
+
+### Scénarios e2e (règle 1c) — montage `--serve-only` commun, `--grep "E2E-DETAIL-007|E2E-ATTACH-002"`
+- **Verts sur le code corrigé** : Angular 2/2 ; mobile 2/2 (E2E-ATTACH-002 fait désormais analyser le message avant
+  d'ouvrir la fiche, `2e2b6a9`).
+- **Rouges sur le code client d'avant** (`src/` des deux clients remis à leur branche d'intégration, backend corrigé) :
+  - E2E-DETAIL-007, les deux clients : « aucune ressource distante demandée avant « Afficher les images » » —
+    `https://pixel.e2e-distant.invalid/barre-inversee.gif` chargée à l'ouverture ;
+  - E2E-ATTACH-002 mobile : « l'aperçu est le PDF du document, pas la pièce HTML homonyme » — reçu `<html` ;
+  - E2E-ATTACH-002 Angular : « l'aperçu est typé application/pdf » — reçu `application/octet-stream` (la pièce
+    homonyme, désormais servie en octet-stream par api-mail).
+  Code restauré, vérifié (`git status` propre).
+- Anomalie d'outillage : au démontage, « le backend ne s'est pas arrêté seul en 3 min : arrêt forcé ». Aucun conteneur
+  ni port laissé.
+
+### Builds et suites
+- api-mail : build vert, suite complète (voir plus haut). client-angular : `npm run build` vert, `npm test` vert.
+  client-mobile : `npm run build` vert, 2 401 tests verts ; `ng lint` propre. ESLint des fichiers touchés : 0 erreur.
+- Vert marqué (`green.py mark`) : api-mail `f6247cd8`, client-angular `b04a176d`, client-mobile `2e2b6a9`.
+
+### Passe qualité (§Q)
+- Revue faite sans sous-agent (brief du worker) : aucune simplification appliquée, sur les trois dépôts.
+
+### Prévention
+- `conventions/csharp.md` : `liste-blanche-contenu-servi`, `taille-declaree-par-un-tiers`.
+- `conventions/angular.md` : `decider-sur-l-url-analysee`, `apercu-de-blob-type-force`.
+- `conventions/e2e.md` : deux lignes aux « Trous du filet » (E2E-DETAIL-007, E2E-ATTACH-002).
+
+### Reprise 1 après /review
+
+Serena : non utilisé dans la reprise (périmètre connu : appelants listés par le relecteur), repli git grep.
+
+- **B1 — la borne de profondeur se contournait.** `HtmlBodySanitizer.ExceedsDepth` est réécrit pour suivre l'analyseur HTML5 :
+  - une pile de noms ouverts : une fermante ne ferme que l'élément de même nom, avec tout ce qui a été ouvert depuis, et une fermante orpheline ne ferme rien ;
+  - `<div/>` compte, car la barre est ignorée sur un élément non vide ;
+  - la fin de balise est cherchée hors guillemets ;
+  - le contenu de `script`, `style`, `textarea`… est sauté.
+
+  Le coût reste linéaire : chaque élément est dépilé une fois. Tests :
+  - unitaires : `ExceedsDepth_FormsThatStillOpenAnElement_Count`, pour `<div/>`, `<div></x>`, `<div title="/>">` et `<div title='a>b'>` ;
+  - d'intégration : `ABodyNestedAHundredThousandTimes…`, en théorie sur `<div>`, `<div/>` et `<div></x>`.
+
+  Rouges sur le code d'avant :
+  - unitaires : 3 formes sur 4 ;
+  - intégration `<div/>` : 92 s ; `<div></x>` : rouge sur la borne des 30 s.
+
+  Vert : les 8 tests de la classe passent en 28 s. Deux faux positifs du code d'avant sont corrigés au passage, vus rouges puis verts : `<div><span><em>x</div>` répété, et les balises écrites dans un `<style>` ou un `<script>`.
+- **B2a — le mode document médical n'avait pas de test d'intégration (règle 1b).** Nouveau test `ACdaNarrativeLoadingARemoteImage_IsReadWithoutIt`, avec le helper `CdaSampleCorpus.WithNarrative`. Il prend un vrai CDA du corpus, injecte dans la partie narrative `style="background:url(https://…)"` et `image-set("https://…")`, déroule l'enrichissement puis relit `MedicalDocuments[].BodyHtml`.
+  - Rouge sur le code d'avant : `image-set` laissé.
+  - Mutation **MC** (`HasRemoteCssUrl` retiré du filtre de style médical) : rouge (`url(https://…fond.gif)` trouvé).
+  - Écueil : la première version portait `styleCode="Bold"`. La transformation CDA → HTML ne recopie alors pas `style`, et le test restait vert sous MC. `styleCode` est retiré, puis MC est rejouée (voir `conventions/csharp.md`, `vecteur-injecte-doit-atteindre-la-couche`).
+- **B2b — aucun test ne lisait la politique sur le ZIP (règle 1b).** Assertion ajoutée dans `AHtmlPartNamedLikeTheDocumentPdf…`, derrière le vrai middleware : `GET …/attachments/download/zip` renvoie 200 `application/zip` avec `Content-Security-Policy` qui commence par `sandbox;`. Mutation **MZ** (`MailController.cs:1025` retirée) : rouge (`Expected start: "sandbox;"`).
+- **`image-set(` en mode document médical** : ajouté à `DangerousCssTokens`. Test unitaire `SanitizeMedicalDocument_RemovesARemoteImageSet` et test d'intégration B2a, rouges avant.
+- **Mobile, `mailto:%E0`** : `mailLinkTarget` entoure `decodeURIComponent` d'un `try`, et une valeur indécodable donne `null`. Spec `external-link.util`, rouge avant (exception).
+- **Mobile, ancre interne** : un lien `#…` du corps est ignoré, sans alerte « Lien non suivi ». Le sanitizer d'Angular retire les `id` du corps : il n'existe pas de cible où défiler. Spec `mail-body.links`, rouge avant (alerte créée).
+- **Web et mobile, `CSS_URL`** : l'extraction suit la grammaire CSS, et une chaîne entre guillemets va jusqu'au guillemet fermant. Specs `remote-content.util` (parenthèse, apostrophe), rouges avant sur les deux clients.
+  - Écueil de la reprise : une première version excluait les espaces de la forme nue, ce qui cassait le cas déjà prouvé « url() à barre inverse » (`\b` décodé en caractère d'espacement). Corrigé avant le commit, spec vue verte.
+
+Relecture du correctif :
+- `ExceedsDepth` a deux appelants, `Sanitize` et `SanitizeMedicalDocument`. Les deux gardent leur repli et ne voient qu'un estimateur plus juste.
+- `DangerousCssTokens` n'est lu qu'en mode médical. `image-set` retire aussi un `image-set` en `data:` : c'est accepté.
+- `CSS_URL` n'a qu'un site par client.
+
+Commits poussés :
+- api-mail : `667fd0d2` ;
+- client-mobile : `de69523` ;
+- client-angular : `66520f77`, sur TFS.
+
+Suites complètes, toutes vertes et marquées vertes :
+- api-mail : 8 756 tests passés, 0 échec, 19 ignorés ;
+- client-mobile : build, 2 405 tests et `ng lint` propre ;
+- client-angular : build et `npm test`, rejoué après l'auto-fix Prettier du fichier source.
+
+Préventions :
+- `conventions/csharp.md` : `garde-avant-analyse-suit-l-analyseur` et `vecteur-injecte-doit-atteindre-la-couche` ;
+- `conventions/angular.md` : récidive de `decider-sur-l-url-analysee` (2) et `decode-uri-peut-lever`.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relu à : api-mail `f6247cd8`, client-angular `b04a176d`, client-mobile `2e2b6a9`. Relecteur : sous-agent `reviewer`.
+Serena : utilisé (6 recherches).
+
+Consommateurs du contrat (`contract_impact.py check`, rc 0) :
+- api-mcp : aucun impact
+- client-mobile : aucun impact
+- client-angular : aucun impact
+
+Scénarios e2e (règle 1c) : E2E-DETAIL-007 v1 et E2E-ATTACH-002 v1 sont au catalogue. Les deux clients les implémentent à la v1. Preuve rouge puis verte consignée.
+
+Règle 1b, comportement → test → preuve rouge :
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| Pièce hors liste blanche servie en `octet-stream` | `AttachmentsAndRemoteContentEndToEndTests.AHtmlPartNamedLikeTheDocumentPdf…` | M1 |
+| `sandbox` sur les téléchargements par nom et par identifiant | idem + `SecurityHeadersIntegrationTests.APolicySetByTheAction…` | M7 |
+| `sandbox` sur l'archive ZIP | **aucun** | **manque (B2b)** |
+| PDF désigné par son identifiant | `AHtmlPartNamedLikeTheDocumentPdf…` | 404 avant le correctif |
+| Identifiant inconnu → 404 problem+json | `AnUnknownAttachmentIdentifier_Is404ProblemJson` | route absente avant |
+| Trace au nom du délégataire (règle 14) | `ADelegateDownloadsThePdf_TheTraceNamesTheDelegate` | M8 |
+| Taille déclarée ignorée | `SendPathsEndToEndTests.AForwardOfAPartDeclaringTwoGigabytes…` | M3 |
+| Pièce au-delà du plafond → 400 | `AForwardOfAPartBeyondTheMaximumSize…` | M4 |
+| Corps : chargements distants retirés | `ABodyCarryingRemoteLoadsAndAnIntentLink…` | M5 / M5b |
+| Corps imbriqué → `<pre>` en temps borné | `ABodyNestedAHundredThousandTimes…` | M6. La borne se contourne : B1 |
+| Mode document médical assaini | **aucun** | **manque (B2a)** |
+
+#### À corriger par la reprise
+- **B1 — `HtmlBodySanitizer.ExceedsDepth` se contourne : le déni de service reste ouvert.** Trois formes passent la borne de profondeur sans être comptées :
+  - `<div/>` répété : HTML5 ignore la barre auto-fermante sur un élément non vide, donc l'élément s'ouvre quand même ;
+  - `<div></x>` répété : une fermante orpheline décrémente la profondeur à tort ;
+  - un `/>` placé dans un attribut.
+
+  Avec 100 000 répétitions, `ParseDocument` paie le coût quadratique avant que le corps ne retombe en `<pre>`.
+
+  Correctif :
+  - compter toute ouvrante qui n'est pas un élément vide, barre auto-fermante comprise ;
+  - ne décrémenter que sur une fermante qui correspond à un élément ouvert (pile de noms) ;
+  - ignorer les `>` situés entre guillemets ;
+  - ajouter les variantes `<div/>` et `<div></x>` au test d'intégration `ABodyNestedAHundredThousandTimes…`, vues rouges sur le code actuel.
+- **B2a — Règle 1b : le mode document médical de l'assainisseur n'a pas de test d'intégration.** Ce mode retire `srcdoc`, les `url()` distants, les attributs d'URL et borne la profondeur. Il est atteint par l'enrichissement CDA, puis relu dans `GET …/emails/content/{uid}` (`MedicalDocuments[].BodyHtml`). Correctif : un test sur la vraie pile, avec un CDA dont la partie narrative porte ces vecteurs, qui relit `BodyHtml` sans eux. Preuve rouge par mutation.
+- **B2b — Règle 1b : aucun test ne lit `Content-Security-Policy: sandbox` sur `GET …/attachments/download/zip`** (`MailController.cs:1025`). Correctif : une assertion sur la réponse ZIP, avec le vrai middleware des en-têtes. Preuve rouge par mutation.
+- Défauts réels à corriger dans la même passe, suggestions du relecteur :
+  - `image-set(` absent de `DangerousCssTokens` en mode document médical (`HtmlBodySanitizer.cs:306-309`) ;
+  - mobile : `mailLinkTarget` laisse s'échapper l'exception de `decodeURIComponent` (`mailto:%E0`). La promesse est rejetée sans message au médecin ;
+  - mobile : un lien `#ancre` interne affiche « Lien non suivi » ;
+  - web et mobile : la regex `CSS_URL` ne reconnaît pas une URL entre guillemets qui contient `)` ou `'`. C'est une défense en profondeur : le serveur retire déjà tout `url(`.
+
+#### Arbitrage humain
+- Aucun bloquant. Un point est signalé, sans effet sur le verdict : `MaxBodyLength` vaut 4 Mi caractères, une valeur que le task file ne chiffre pas. Au-delà, le corps est rendu en `<pre>`. Recommandation de la forge : garder cette valeur, et la faire confirmer au merge.
+
+### Passage 2 (revue anticipée, après la reprise 1) — CHANGES REQUESTED
+
+Relu à :
+- api-mail : `667fd0d2` ;
+- client-angular : `66520f77` ;
+- client-mobile : `de69523`.
+
+Relecteur : sous-agent `reviewer`. Serena : utilisé (2 recherches), complété par `git grep` côté clients.
+
+Consommateurs du contrat (`contract_impact.py check`, rc 0) :
+- api-mcp : aucun impact ;
+- client-mobile : aucun impact ;
+- client-angular : aucun impact.
+
+Constats du passage 1 :
+- B2a, B2b, `image-set` médical, `mailto:%E0`, l'ancre interne et `CSS_URL` entre guillemets sont corrigés.
+- B1 revient.
+
+Règle 1b : la table du passage 1 tient, avec deux compléments :
+- ZIP → MZ ;
+- mode médical → `ACdaNarrativeLoadingARemoteImage…` (code d'avant + MC).
+
+Deux preuves manquent : les formes de B1 ci-dessous, et le mode médical en temps borné (B3).
+
+#### À corriger par la reprise
+- **B1 (récidive) — la borne de profondeur se contourne encore.** Les règles de saut de l'estimateur sautent plus de texte que l'analyseur HTML5.
+  - Formes trouvées par le relecteur :
+    - `<!-->` est un commentaire vide pour HTML5, alors que l'estimateur cherche `-->` plus loin ;
+    - `<div a=x="` : dans une valeur sans guillemets, `"` est un caractère ordinaire ;
+    - `<svg><title>` et `<svg><style>` ne sont pas du texte brut.
+  - Avec 100 000 `<div>` derrière, l'analyse quadratique est payée : de 76 à 92 s par lecture.
+  - Les formes de la même famille, trouvées en préparant la reprise, sont à traiter dans la même passe. Une fermante que l'analyseur ignore fait sous-estimer la profondeur :
+    - `<div><object></div>` : `object` borne la portée ;
+    - `<span><div></span>` : un élément spécial est au-dessus ;
+    - `<b><div></b>` : l'algorithme d'adoption garde la `div`.
+  - Correctif attendu : l'estimateur ne doit jamais sous-estimer, et un filet doit borner le coût quoi que l'estimateur manque.
+  - Tests unitaires et d'intégration attendus sur chaque forme, vus rouges.
+- **B3 — `HasRemoteCssUrl` est quadratique, et le mode médical n'a pas de borne de taille.** Pour chaque `url(`, la fonction copie toute la fin de la chaîne. Un style CDA de 1 Mo, fait de `url(data:x);` répétés, fait allouer environ 116 Go.
+  - Correctif : lire sur un `ReadOnlySpan` et borner la taille en mode médical (repli `<pre>`).
+  - Tests attendus, unitaire et d'intégration, bornés dans le temps et vus rouges.
+- **B4 — la regex `CSS_URL` des deux clients rebrousse chemin de façon cubique.** `url(` suivi de n espaces sans `)` coûte 3,8 s pour 2 000 espaces et 24 s pour 4 000. Le serveur garde `url(` + espaces + `data:` en mode médical : l'onglet ou l'application se fige à l'ouverture du document.
+  - Correctif : un balayage linéaire, sans exclure les espaces de la forme nue.
+  - Specs bornées dans le temps, vues rouges sur les deux clients.
+  - À traiter dans la même passe : une chaîne `url("https://…` non fermée en fin de déclaration.
+- Défaut annexe : sur mobile, `href=" #x"`, avec une espace devant l'ancre, affiche « Lien non suivi ». C'est cosmétique.
+
+#### Arbitrage humain
+- Aucun nouveau point. Le passage 1 signalait déjà `MaxBodyLength` (4 Mi caractères), une valeur à confirmer au merge. La reprise l'étend au mode médical (B3), comme le recommande le relecteur.
