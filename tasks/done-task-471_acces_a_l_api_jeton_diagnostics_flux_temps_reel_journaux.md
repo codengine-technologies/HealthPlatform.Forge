@@ -612,6 +612,7 @@ Socle + 0 scénarios créés
 | /lint-mobile | ok | 26 s | — | — | — | 0 erreur lint |
 | /e2e | ok | 2 min 51 s | — | — | — | e2e ×4 (5 min 18 s), passage 2 : socle vert, 2 voies |
 | /review | ok | 2 min 57 s | — | — | — | PR api-mail #408, client-mobile #154 |
-| **Total cycle** | | **47 min 41 s** | **11 (6 min 57 s)** | **26 (2 h 49 min)** | **7 (3 min 38 s)** | |
+| /tech-writer | ok | 59 s | — | — | — | — |
+| **Total cycle** | | **48 min 41 s** | **11 (6 min 57 s)** | **26 (2 h 49 min)** | **7 (3 min 38 s)** | |
 
 Autres commandes mesurées : lint ×2 (42 s)
