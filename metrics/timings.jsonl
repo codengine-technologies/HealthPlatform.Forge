@@ -13811,3 +13811,5 @@
 {"ts":"2026-12-15T11:24:54+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-467","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":13458}
 {"ts":"2026-12-15T13:34:18+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-530","step":"start"}
 {"ts":"2026-12-15T13:34:23+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-530","step":"start","status":"skipped","note":"pré-flight refusé : api-mail, client-mobile, client-angular sur fix/hpf-task-467-…","iterations":null,"duration_ms":5336}
+{"ts":"2026-12-15T11:44:06+01:00","run_id":"-","type":"step_start","task":"task-467","step":"recette"}
+{"ts":"2026-12-15T11:52:36+01:00","run_id":"-","type":"step","task":"task-467","step":"recette","status":"ok","note":"","iterations":null,"duration_ms":509845}
