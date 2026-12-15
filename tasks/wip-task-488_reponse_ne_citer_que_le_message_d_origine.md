@@ -563,6 +563,12 @@ dtos-mss `6926f18a`.
 - Phase 2 (legacy) : non jouée (best-effort ; la dette restante est antérieure à la task)
 - Build / tests : ✓ green (Release, cinq suites avec couverture, deux passes)
 - Analyses : 2 · `conventions/csharp.md` : entrée ASP0018 créée
+- **Ré-analyse après les reprises 2 à 5** (api-mail `2fcaa810`, 2026-12-15) :
+  - build Release vert ;
+  - suites avec couverture : domain 388, application 4 642 (1 ignoré), infrastructure 752, api 1 483,
+    intégration 1 532 (18 ignorés), 0 échec ;
+  - Quality Gate OK, new coverage 99,1 %, nouveau code sans constat, d'où 0 correction et 0 itération de nettoyage ;
+  - vert marqué @2fcaa810.
 - Outil de contrat : banc `test_mcp_impact.py` suivi (`ReplyQuoteController.cs`), `check` : aucun impact × 3
 
 ### KPIs qualité (baseline → final)
@@ -570,12 +576,12 @@ dtos-mss `6926f18a`.
 | Métrique | Baseline | Final | Δ |
 |---|---|---|---|
 | Quality Gate (new code) | OK (fenêtre précédente) | OK | → |
-| New coverage | — | 98,9 % | — |
+| New coverage | — | 99,1 % (98,9 % avant les reprises) | — |
 | Bugs | 11 | 11 | 0 |
 | Vulnerabilities | 4 | 4 | 0 |
 | Security hotspots | 0 | 0 | 0 |
 | Code smells | 9 | 9 | 0 |
-| Coverage (projet) | 97,4 % | 97,4 % | 0 |
+| Coverage (projet) | 97,4 % | 97,5 % | +0,1 |
 | Duplication | 0,3 % | 0,3 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
 
@@ -642,10 +648,10 @@ Socle + 3 scénarios créés : E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003
 | /start | ok | 50 s | — | — | — | — |
 | /develop | ok | 8 min 42 s | 24 (11 min 11 s) | 31 (1 h 31 min) | — | dtos-mss 1B/0T, api-mail 9B/13T, client-mobile 6B/8T, api-mcp 3B/5T, client-angular 5B/5T, reprise 5 |
 | /review-code | ok | 1 min 47 s | — | — | — | — |
-| /sonar | ok | 1 h 07 min | 3 (2 min 48 s) | 10 (57 min 39 s) | 4 (2 min 26 s) | 2 itération(s), api-mail 3B/10T |
+| /sonar | ok | 32 min 07 s | 4 (3 min 35 s) | 15 (1 h 27 min) | 6 (3 min 36 s) | api-mail 4B/15T, ré-analyse après reprises, QG OK |
 | /lint-angular | ok | 1 min 44 s | — | — | — | — |
 | /lint-mobile | ok | 26 s | — | — | — | — |
 | /e2e | failed | 7 min 08 s | — | — | — | e2e ×2 (5 min 55 s), E2E-QUOTE-002 rouge mobile + angular (scénario : seconde réponse, même confrère déjà dans l'échange) |
-| **Total cycle** | | **1 h 27 min** | **27 (14 min 00 s)** | **41 (2 h 28 min)** | **4 (2 min 26 s)** | |
+| **Total cycle** | | **52 min 46 s** | **28 (14 min 47 s)** | **46 (2 h 58 min)** | **6 (3 min 36 s)** | |
 
 Autres commandes mesurées : lint ×4 (1 min 47 s), nuget-wait ×1 (23 s), restore ×1 (9.0 s)
