@@ -657,11 +657,34 @@ unless **every forge-automated repo is on `develop`**. The check covers
 `interop-cda`, and `client-angular`, which must be on its own integration branch
 `feature/nova-mss-weda-integration` (its `develop`, since 2026-12-10 — `Tools/azdo/pr.sh preflight`,
 checked **whether or not the task touches `client-angular`**, non-negotiable) ; it **explicitly skips** `devops`, `psc-proxy-server`,
-`psc-proxy-client`, `psc-proxy-dto` (entièrement hors automation). If any in-scope repo is on a feature branch
-(finished work not yet cleaned up, or in-flight manual work), `/start`
-aborts and lists the offenders. The human finishes, stashes, or checks out
-`develop` (`feature/nova-mss-weda-integration` for `client-angular`) in the listed repos, then retries `/start`. The forge never
-switches branches on the human's behalf.
+`psc-proxy-client`, `psc-proxy-dto` (entièrement hors automation). The check runs through
+**`Tools/repos/preflight.sh`** (tests : `bash Tools/repos/test_preflight.sh`), then `pr.sh preflight` for
+`client-angular`.
+
+> ⚠️ **Règle inversée le 2026-12-15, décision humaine (task-533).** Elle disait : « The forge never switches
+> branches on the human's behalf ». Constat de `/pilote 530 532 470` : les trois `/start` ont été refusés au
+> pré-flight, parce que chaque VM était restée sur la branche de sa task précédente, déjà en `done-*`, avec un
+> arbre propre. `/review` finit sur la branche de la task, et seul `/merge`, joué sur le poste, ramène les clones :
+> chaque fin de cycle laissait la VM inutilisable jusqu'à un geste à la main.
+
+A repo left on the branch of a **finished** task is now brought back by the forge to its integration branch
+(`develop`, `feature/nova-mss-weda-integration` for `client-angular`, never `next` or `master`), then
+fast-forwarded. All of these must hold :
+- a clean tree : no tracked change, no staged file, no untracked file (ignored files, `.serena/` included, do
+  not count) ;
+- a branch named `{feat|fix|chore}/task-NNN-…` or `{feat|fix|chore}/hpf-task-NNN-…` ;
+- a task in `done-` or `archived-`, in the local control plane **and** on `origin/develop` (a live state on
+  either side wins) ;
+- no unpushed commit, except for an archived task, whose PR `/merge` squashed and whose remote branch it deleted.
+
+The left branch is kept (deleting it stays `/merge`'s job). Nothing is forced : no `checkout -f`, `reset`, `stash`
+or `clean`. Each switch is a `basculé : …` line, written in the `/start` output, in the `/forge` report and in
+the note heading `## Branches` of the reserved task file.
+
+Anything else is refused, as before, and the reason is given per repo : a task in `todo-`, `wip-` or `review-`, a
+branch without a task file, a manual or staging branch, a dirty tree, an unpushed commit. The human finishes,
+stashes, or checks out the integration branch in the listed repos, then retries `/start`. Outside the conditions
+above, the forge never switches branches on the human's behalf.
 
 **Dernière version avant de travailler** (demande humaine du 2026-12-10) : une fois le pré-flight
 passé, `/start` (step 0b) et le pré-flight de `/forge` jouent `Tools/repos/pull.sh`. Sur le plan de
@@ -821,8 +844,10 @@ constante `AZDO_TARGET` de `Tools/azdo/pr.sh`, qui n'est **pas** surchargeable p
 >    démarrer si `Client/Angular` n'est pas sur `feature/nova-mss-weda-integration`, **que la task
 >    touche `client-angular` ou non**. Ce contrôle échappe à l'exception « pré-flight limité aux
 >    Repos ». **Verrou** : `Tools/azdo/pr.sh preflight` (0 sur la branche d'intégration, 6 sinon,
->    branche trouvée sur stderr). Même arrêt que le pré-flight `develop` : le fautif est listé, la
->    forge ne bascule jamais de branche.
+>    branche trouvée sur stderr). Même arrêt que le pré-flight `develop` : le fautif est listé. Seule
+>    exception, `Tools/repos/preflight.sh` ramène le dépôt sur `feature/nova-mss-weda-integration` quand
+>    il est resté sur la branche d'une task finie, arbre propre (task-533, décision humaine du
+>    2026-12-15). La forge ne bascule aucune autre branche.
 > 3. **Toute PR `client-angular` cible uniquement `feature/nova-mss-weda-integration`.**
 >    **Verrou** : `pr.sh` refuse un `--target` différent (code 5), et `complete` refuse une PR dont la
 >    cible n'est pas la branche d'intégration. Les playbooks omettent `--target` (la cible par défaut

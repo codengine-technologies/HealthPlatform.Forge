@@ -45,38 +45,55 @@ Si le poste interdit une étape, signaler le blocage sans changer de couloir.
    Tools/azdo/pr.sh preflight   # 0 : sur feature/nova-mss-weda-integration ; 6 : autre branche (sur stderr)
    ```
    Code 6 → `Client/Angular` entre dans la liste des fautifs, et `/start` refuse comme pour les
-   autres. La forge ne bascule jamais la branche elle-même, et ne touche jamais `next` ni
-   `master` sur ce dépôt (le hook `verify-before-push.sh` bloque toute commande git qui les vise).
+   autres. Seul `Tools/repos/preflight.sh` (ci-dessous) peut ramener ce dépôt sur
+   `feature/nova-mss-weda-integration`, dans ses seules conditions. La forge ne touche jamais `next`
+   ni `master` sur ce dépôt (le hook `verify-before-push.sh` bloque toute commande git qui les vise).
 
    **Explicitly skipped** (do NOT check their branch) :
 
    - `devops`, `psc-proxy-server`, `psc-proxy-client`, `psc-proxy-dto` —
      entièrement hors automation
 
+   **Le contrôle passe par un seul outil, jamais par une comparaison composée à la main** (task-533,
+   décision humaine du 2026-12-15) :
+
    ```bash
-   for each forge-automated repo :
-     cd {repo-path}
-     # même garde qu'en step 5 : sans .git, la réponse est celle du plan de contrôle.
-     # host (Host/Modules) n'a pas de .git (CLAUDE.md) : noté, jamais bloquant.
-     [ -z "$(git rev-parse --show-prefix)" ] || record repo + "pas un dépôt"
-     current=$(git symbolic-ref --short HEAD)
-     if [ "$current" != "develop" ] : record repo + current branch
-   # client-angular : pas de comparaison à la main — Tools/azdo/pr.sh preflight (ci-dessus).
+   Tools/repos/preflight.sh                        # depuis la racine ; une ligne par dépôt
+   Tools/repos/preflight.sh --repos {clés de **Repos**}   # sous l'exception « limité aux Repos »
+   Tools/azdo/pr.sh preflight                      # puis le verrou de Client/Angular, inchangé
    ```
 
-   If **any** in-scope repo is not on its integration branch → **abort** and print the list :
+   `preflight.sh` contrôle chaque dépôt ci-dessus (`client-angular` toujours, même avec `--repos`).
+   `host` n'a pas de `.git` : noté, jamais bloquant. Un dépôt resté sur la branche d'une task
+   **finie** est **ramené** sur sa branche d'intégration (`develop`, ou
+   `feature/nova-mss-weda-integration` pour `client-angular`, jamais `next` ni `master`), puis avancé
+   comme le fait `pull.sh`. Il faut que **tout** tienne :
+   - arbre propre : ni modification suivie, ni fichier indexé, ni fichier non suivi (les ignorés,
+     `.serena/` compris, ne comptent pas) ;
+   - branche d'une task reconnue : `{feat|fix|chore}/task-NNN-…` ou `{feat|fix|chore}/hpf-task-NNN-…` ;
+   - task en `done-` ou `archived-`, dans le plan de contrôle local **et** sur `origin/develop` : un
+     état vivant d'un côté l'emporte ;
+   - aucun commit non poussé, sauf pour une task archivée (squash et branche distante supprimés par
+     `/merge`).
+
+   Une task en `todo-`, `wip-` ou `review-`, ou sans task file, une branche manuelle ou staging, un
+   arbre sale ou un commit non poussé : **refus**, avec la raison. La branche quittée n'est jamais
+   supprimée, et rien n'est forcé : ni `checkout -f`, ni `reset`, ni `stash`, ni `clean`.
+   - **0** → chaque dépôt est sur sa branche d'intégration. **Garder les lignes `basculé : …`** :
+     elles vont dans la sortie de `/start` et dans la note de tête de `## Branches` (step 7).
+   - **1** → **abort**, en recopiant les lignes `REFUS` de l'outil, par exemple :
 
    ```
-   /start refusé — les repos suivants ne sont pas sur develop :
-   - api-mail      : feat/back-old-task-012
-   - client-blazor : fix/some-hotfix
+   /start refusé — les repos suivants ne sont pas sur leur branche d'intégration :
+   api-mail        REFUS : sur fix/hpf-task-468-… — task-468 en review- : cycle en cours
+   client-mobile   REFUS : sur fix/hpf-task-467-… — arbre sale : ?? notes.txt
 
    Finis, stash ou checkout develop dans ces repos (feature/nova-mss-weda-integration
    pour client-angular), puis relance /start.
    ```
 
-   The forge does NOT switch branches itself — it only reports. The human
-   handles the cleanup in WindSurf or the terminal.
+   `pr.sh preflight` reste le verrou de `Client/Angular` (code 6 → refus) : après une bascule, il rend 0.
+   Hors de ces conditions, la forge ne bascule aucune branche : elle signale, et l'humain range.
 
 0b. **Récupérer la dernière version de tous les dépôts** (demande humaine du 2026-12-10) :
 
@@ -206,6 +223,14 @@ Si le poste interdit une étape, signaler le blocage sans changer de couloir.
    - `client-blazor` (pushed) : feat/hpf-task-001-signalr — https://...
    - `client-angular` (pushed, TFS) : feat/hpf-task-001-signalr — depuis feature/nova-mss-weda-integration
    - `devops` (manual) : managed manually by the human
+   ```
+
+   Si le pré-flight (step 0) a basculé des dépôts, la section commence par une note qui recopie ses
+   lignes `basculé : …` (règle 8 de task-533) :
+
+   ```markdown
+   > **Pré-flight** : bascule de `api-mail` fix/hpf-task-467-… (task-467 en done-) → develop @1a2b3c4d ;
+   > `client-angular` fix/hpf-task-467-… (task-467 en done-) → feature/nova-mss-weda-integration @5e6f7a8b.
    ```
 
 8. **Parse the optional `--no-code` argument** :

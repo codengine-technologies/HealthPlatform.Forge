@@ -130,3 +130,57 @@ for `/start` »), sur décision humaine du 2026-12-15, et dans les seules condit
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : non — aucune donnée de santé ; la trace ne porte que dépôt, branche, task et SHA
 - **AIPD / impact RGPD** : inchangé — aucun nouveau traitement de données personnelles
+
+## Branches
+
+- `forge` (plan de contrôle `HealthPlatform.Forge`) : pas de branche, commit sur `develop`, **non poussé** avant la
+  relecture humaine (règle d'or 7). Task traitée sur le poste, dans la session de l'humain (comme task-527 à 529).
+
+## Develop log
+
+**Outil** : `Tools/repos/preflight.sh [--repos clé,…]`, tests `bash Tools/repos/test_preflight.sh` (49 contrôles sur
+de vrais dépôts jetables, origines nues locales, sans réseau).
+
+- Une ligne par dépôt : `sur {branche}`, `basculé : {quittée} ({task} en {état}-) → {cible} @{sha}`, ou
+  `REFUS : sur {branche} — {raison}`. Sorties : 0, 1 (au moins un refus), 64 (usage).
+- **Écart par rapport à la lettre de la règle 3, à relire** : l'état de la task est lu dans le plan local **et** sur
+  `origin/develop` (`git ls-tree`, après un `fetch` du plan). Un état vivant d'un côté l'emporte. Le pré-flight
+  (step 0) tourne avant `pull.sh` (step 0b) : sur une VM, le plan local peut encore dire `done-` alors qu'une
+  recette ko poussée depuis le poste a rendu la task à `wip-` (task-467, 2026-12-15). Sans cette lecture, la VM
+  quitterait la branche d'une reprise en attente. Hors ligne, seul l'état local compte.
+- Cible de `client-angular` en dur (`feature/nova-mss-weda-integration`), avec un refus défensif si la cible était
+  `next` ou `master`. Aucune commande git de l'outil ne nomme `next` ni `master`.
+- `pr.sh preflight` reste appelé après l'outil, comme verrou de `Client/Angular` : `pr.py` n'est pas touché.
+
+**Preuves rouges** :
+- Avant le code : les tests joués sans l'outil, tous rouges (code 127 sur chaque cas).
+- Par mutation, une garde retirée à la fois, l'outil restauré ensuite (49/49 verts à nouveau) :
+
+  | Garde retirée | Contrôles rouges |
+  |---|---|
+  | arbre propre | 8 (modification suivie, indexé, non suivi) |
+  | task vivante (`wip-`, `review-`) | 6 |
+  | état lu sur `origin/develop` | 2 (local `done-`, origin `wip-`) |
+  | commit non poussé | 3 |
+  | exception de la task archivée | 2 |
+  | reconnaissance `task-NNN-` (mutée en `task-NN`) | 22, dont l'ancien nom `feat/task-529-…` |
+  | portée de `--repos` | 1 |
+  | `client-angular` toujours contrôlé sous `--repos` | 1 |
+  | avance rapide après la bascule | 2 (api-mail, client-angular) |
+
+**Suites voisines** : `bash Tools/repos/test_pull.sh` vert (36 ok), `bash Tools/tasks/test_task_file.sh` vert.
+`shellcheck` absent du poste.
+
+**Essai réel, poste, 2026-12-15** : `bash Tools/repos/preflight.sh` en 1,2 s, code 0, tous les dépôts déjà sur
+leur branche d'intégration, `host` ignoré (pas de `.git`). Aucune bascule.
+
+**Playbooks** : `.claude/commands/start.md` (step 0 : appel de l'outil, refus, step 7 : note `Pré-flight` de
+`## Branches`), `agents/orchestrator.md` (§1), `Tools/pilot/brief-start.md` (une bascule n'est pas un arrêt),
+`CLAUDE.md` (« Pre-flight for `/start` » : encadré daté et nouveau comportement ; règle 2 de `Client/Angular` :
+l'exception y est nommée, le verrou `pr.sh preflight` inchangé), commentaire de `Tools/repos/pull.sh`.
+
+**Mesure (règle d'or 5)** : avant, 3 `/start` sur 3 refusés au pré-flight sur une branche de task finie
+(`/pilote 530 532 470`, 2026-12-15). Après : à relever sur les prochains `/pilote`.
+
+**Reste à l'humain** : relecture du diff du plan de contrôle, puis push quand aucun couloir n'a de task en `wip-` ni
+`review-` (`/status`), task-533 exceptée.
