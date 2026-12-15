@@ -108,8 +108,13 @@ Règles :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 11 s | — | — | — | — |
-| /develop | failed | 34 min 37 s | 5 (2 min 28 s) | 4 (26 min 56 s) | — | api-mail 2B/3T, dtos-mss 1B/0T, client-blazor 2B/1T, arbitrage: client-blazor ne compile pas sur DTO 665 (SenderIdentity retiré par task-404) |
-| **Total cycle** | | **35 min 48 s** | **5 (2 min 28 s)** | **4 (26 min 56 s)** | **0 (0.0 s)** | |
+| /develop | ok | 26 min 08 s | 6 (3 min 04 s) | 5 (51 min 50 s) | — | api-mail 3B/4T, dtos-mss 1B/0T, client-blazor 2B/1T |
+| /review-code | ok | 3 min 15 s | — | — | — | — |
+| /sonar | ok | 33 min 58 s | 1 (1 min 31 s) | 5 (27 min 38 s) | 1 (1 min 09 s) | 1 itération(s), api-mail 1B/5T, QG OK, 0 issue nouveau code, 1 flaky hors task |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 3 min 15 s | — | — | — | e2e ×2 (2 min 52 s), socle vert, 2 voies |
+| **Total cycle** | | **1 h 07 min** | **7 (4 min 36 s)** | **10 (1 h 19 min)** | **1 (1 min 09 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (27 s), restore ×1 (4.7 s)
 
@@ -147,3 +152,92 @@ Autres commandes mesurées : nuget-wait ×1 (27 s), restore ×1 (4.7 s)
 - client-blazor, état laissé dans l'arbre de travail (branche `fix/hpf-task-530-…`, rien de commité) : page `ManagementPage.razor(.css)`, `ManagementService`, `IManagementService` et leur enregistrement DI retirés ; `ManagementPageRemovedTests` ajouté ; DTO 533 → 665 ; pin `Microsoft.Extensions.Validation` 10.0.16 (+ `DependencyInjection.Abstractions` 10.0.16). Build **rouge** : 5 × CS1061 `UserSettingsDto.SenderIdentity` (retiré par task-404).
 - Environnement (VM forge-1) : client-blazor n'avait pas de source NuGet `github` ; ajoutée au `NuGet.Config` utilisateur.
 - Next step : arbitrage humain (`questions/task-530.md`), puis `/develop task-530 --reprise`.
+
+### Reprise après arbitrage (décision humaine B du 2026-12-15)
+
+- Périmètre : client-blazor sorti de la task (`**Repos**: api-mail, dtos-mss`, DOD annotée). Les changements client-blazor
+  faits avant la décision sont gardés sur la branche locale **non poussée** `local/task-530-blazor-hors-perimetre`
+  (c547eed, forge-1) ; le clone est revenu sur `develop`. La branche distante `fix/hpf-task-530-…` de client-blazor est
+  vide (aucun commit), sans PR.
+- Serena : non utilisé (serveurs en connexion à la reprise), repli `git grep` (contrôle d'usage déjà consigné ci-dessus).
+- Passe qualité (/simplify) : api-mail — 1 fichier (`DiagnosticsRoutesRemovedIntegrationTests` : vecteur littéral en
+  champ statique, CA1861), 888144d. Skipped (porteur de contrat) : dtos-mss.
+- Local build / test api-mail, état final (DTO 665 + passe qualité) : build 0 erreur / 0 avertissement ; suite complète
+  verte — domain 388, infrastructure 750, api 1430, application 4566 (1 ignoré), integration 1498 (18 ignorés), 0 échec.
+- Commits api-mail : 23d4a5b, 5bcfb53, 888144d (poussés). dtos-mss : f1463d2 (poussé, paquet 665.0.0).
+- DOD self-check (périmètre B) : test 1b présent et vu rouge ; zéro appelant consigné ; `git grep "api/v1/diagnostics"`
+  vide dans api-mail ; DTO publié et api-mail monté ; `conventions/csharp.md` mis à jour ; build + tests api-mail et
+  build dtos-mss verts. Parcours e2e : à jouer par `/e2e`.
+- Green marked : api-mail (`Tools/green/green.py`, 888144de).
+- Next step : /review task-530 --code
+
+## Sonar log
+
+- Analyse unique (aucune issue sur le nouveau code : pas d'itération de correction), api-mail à `888144d`, projet `healthplatform-api-mail`, période de nouveau code `PREVIOUS_VERSION`.
+- Itérations : 0 correction (1 analyse). Aucun commit Sonar.
+- Couverture : 1 échec sous Release + OpenCover, sans lien avec la task : `MailClientSessionManagerCoverageTests.LockImapFolderAsync_WhenCancelledAsTheLockIsGranted_ReleasesItAndThrows`. Rejoué seul : vert 3 fois en Release, vert 2 fois avec la couverture (classe entière, 16/16). Vert aussi dans les deux suites Debug complètes de `/develop`. Classé flaky de timing pré-existant (fichier non touché par la task).
+
+| KPI | Baseline | Final |
+|---|---|---|
+| Quality Gate | OK | OK |
+| Bugs | 11 | 11 |
+| Vulnérabilités | 4 | 4 |
+| Code smells | 9 | 9 |
+| Hotspots | 0 | 0 |
+| Couverture | 97,4 % | 97,4 % |
+| Couverture lignes / branches | 98,9 % / 93,5 % | 98,8 % / 93,5 % |
+| Duplication | 0,3 % | 0,3 % |
+| Dette (min) | 72 | 72 |
+| Lignes de code | 74 691 | 74 242 |
+| Nouveau code : bugs / vulnérabilités / smells | 0 / 0 / 0 | 0 / 0 / 0 |
+
+- Marqueur vert : non posé par `/sonar` (une suite de couverture avec un flaky n'est pas un vert complet) ; celui de `/develop` sur `888144d` tient, le code n'a pas bougé.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- Approved at : api-mail `888144de`, dtos-mss `f1463d2` (client-blazor hors périmètre, décision humaine B du 2026-12-15).
+- Relecteur : agent `reviewer` indépendant. Serena : utilisé (3 recherches `find_referencing_symbols`) ; symboles retirés vérifiés par `git grep -w` dans tous les dépôts automatisés.
+- contract_impact (4c) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- 4b (clause DOD) : aucun parcours médecin créé ni modifié, `e2e/scenarios.yml` inchangé.
+- Règle 1b :
+  | Comportement | Test | Preuve rouge |
+  |---|---|---|
+  | 4 routes `api/v1/diagnostics/*` → 404 avec jeton valide | `DiagnosticsRoutesRemovedIntegrationTests.ADiagnosticsRoute_WithAValidToken_Is404` | code d'avant : 200 / 500 / 500 / 500 |
+  | aucun gabarit `api/v1/diagnostics` routé | `NoDiagnosticsRoute_IsMapped` | code d'avant : 4 gabarits présents |
+- Bloquants : aucun. Arbitrages humains : aucun.
+- Suggestions (non bloquantes) :
+  - ⚠️ `SemanticSearchEmbeddingModelTests.cs:23` cite encore `AiDiagnosticsControllerIntegrationTests` (supprimé) comme raison du nettoyage : commentaire à annoter.
+  - ⚠️ `GetEmailContentsByMailIdsAsync`, `GetMedicalDocumentsByPatientWithEmbeddingsAsync`, `GetMedicalDocumentsByMailIdsAsync` sans appelant de production : task de retrait à ouvrir (hors périmètre, règle 1).
+  - ⚠️ Le harnais ne monte pas les middlewares de `Program.cs` (journalisation, contexte, limiteur) : l'absence de route reste prouvée par `NoDiagnosticsRoute_IsMapped`.
+  - ⚠️ 6 bases PostgreSQL dédiées par exécution du test ; un hôte partagé par classe suffirait.
+
+## E2E log
+
+Socle + 0 scénarios créés (catalogue inchangé par la task).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail et dtos-mss touchés | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 51 s |
+| angular | api-mail et dtos-mss touchés | ✅ verte (jouée, avec mobile) | socle vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 49 s |
+
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (identique à origin/develop)
+- Clients non touchés alignés avant jeu : client-mobile sur origin/develop, client-angular sur origin/feature/nova-mss-weda-integration (avance rapide, dépendances inchangées)
+- Quarantaines : aucune
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (aucun conteneur e2e résiduel ; ports libérés quelques secondes après le démontage)
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.

@@ -471,6 +471,35 @@ Serena : non utilisé (diff petit, lecture directe et `git grep`).
 Suggestion : `ParseDate_Null_IsNull` passe `null!` à un paramètre `string` ; déclarer `ParseDate(string? text)`, ou
 retirer le test.
 
+## Retours de recette
+
+### Recette du 2026-12-15 — **ok** (humain, poste)
+
+Montée par `/recette` à 15:14 : api-mail `b9bc5d4a`, client-mobile `a4f89d2`, client-angular `1b046db6`. Les branches
+d'api-mail et de client-angular avaient d'abord été fusionnées avec leur intégration (conflits avec task-467 résolus,
+poussés). Boîte de test de Virginie (`virginie.medecinrpps0062267@medecin.formation.mssante.fr`), patients fictifs.
+Données générées dans `C:\temp\recette-468\` (poste seulement), un dossier par scénario.
+
+**Vérifié conforme** (constaté par l'humain, relu en base) :
+- **HPRIM à deux patients** (mails UID 16329 et 16330) : deux documents, chacun avec son PDF nommé d'après lui
+  (GIRAUD Eric, ROUX Arthur), ses résultats (hémoglobine, leucocytes, plaquettes) et sa fiche une fois intégré à la main.
+  Rattachement manuel tracé au nom de la personne (`ManualPatientAttachments`).
+- **PDF ambigu** (mail 16328, THOMAS / DURAND, `resultats_laboratoire.pdf`) : le PDF n'est associé à aucun des deux.
+- **Date HPRIM `AAAAMMJJ`** (mail 16331) : `20070113` lu au 13/01/2007 ; MARCHAND Rémi proposé et rattaché.
+- **INS corse** (mail 16332, `284052A00412355`) : fiche ANTONIETTI Marie-Ange créée, née le 12/05/1984, INS conservé
+  avec « 2A », document rattaché ; message vers Mon Espace Santé non bloqué par le contrôle de l'INS.
+- **Clé INS fausse** (mail 16333) : document dans « à intégrer », aucune fiche créée.
+- **Traits contradictoires** (mail 16334, nom de naissance MARTIN) : aucun rattachement automatique, aucune fiche
+  créée ; intégré ensuite à la main chez NESSI Isabelle, tracé au nom de l'humain (rôle titulaire).
+- **Mobile, fenêtre de rattachement** (mail 16330) : couvert par le `ok` de l'humain, sans constat.
+
+**Hors task-468** (antérieurs, notés pour des `/po`) :
+- affichage HPRIM de weda2 et du mobile (patient absent des onglets et des blocs Biologie, bouton « CDA structuré »,
+  vue HPRIM sans résultats, ordre des documents) → **task-534**, rédigée le 2026-12-15 sur décision humaine ;
+- deux fiches de la boîte de test portent la même INS (NESSI ISABELLE et NESSI Ruth), données préexistantes ;
+- `PSC_PROXY_UNAVAILABLE` affiché quand la session Pro Santé Connect a expiré (`PROXY-PSC-3021`) : le message devrait
+  inviter à se reconnecter.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-468 --sync` — ne pas éditer à la main)*
@@ -486,6 +515,21 @@ retirer le test.
 | /e2e | ok | 3 min 59 s | — | — | — | e2e ×2 (3 min 24 s), socle + E2E-PATIENT-005, deux voies vertes |
 | /review | ok | 4 min 32 s | 1 (3.3 s) | 1 (1 min 39 s) | — | client-angular 1B/1T, 3 PRs ouvertes |
 | /tech-writer | ok | 56 s | — | — | — | — |
-| **Total cycle** | | **1 h 36 min** | **25 (12 min 44 s)** | **39 (1 h 44 min)** | **4 (2 min 24 s)** | |
+| /recette | ok | 2 h 21 min | — | — | — | recette humaine ok : 6 scénarios |
+| /sync | en cours | — | 2 (55 s) | 2 (10 min 35 s) | — | api-mail 1B/1T, client-angular 1B/1T |
+| **Total cycle** | | **3 h 57 min** | **27 (13 min 39 s)** | **41 (1 h 55 min)** | **4 (2 min 24 s)** | |
 
-Autres commandes mesurées : lint ×3 (1 min 35 s)
+Autres commandes mesurées : lint ×3 (1 min 35 s), restore ×1 (30 s)
+
+## Merged
+
+2026-12-15, `/merge task-468 --i-tested`, après la recette humaine du même jour (**ok**). Garde 2 ter (nuit e2e)
+**forcée sur décision humaine du 2026-12-15** : nuit du 2026-12-15 rouge sur E2E-FOLDER-005, défaut de task-524 hors
+périmètre de task-468, correctif en task-532. Toutes les autres gardes ont passé.
+
+- `api-mail` : `d3feac5c` (PR #402, squash), CI `develop` verte —
+  https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/49591535404
+- `client-mobile` : `25cc859` (PR #149, squash), CI `develop` verte —
+  https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/49591588658
+- `client-angular` : `9c02a9d2` (PR 12453 Azure DevOps, squash dans `feature/nova-mss-weda-integration`)
+- Branches `fix/hpf-task-468-hprim-et-ins-chaque-document-au-bon` supprimées sur les trois remotes.

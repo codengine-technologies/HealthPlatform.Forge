@@ -410,3 +410,17 @@ Socle + 1 scénario créé : E2E-COMPOSE-007
 | **Total cycle** | | **2 h 15 min** | **12 (8 min 53 s)** | **18 (2 h 13 min)** | **4 (2 min 46 s)** | |
 
 Autres commandes mesurées : capture ×1 (5 min 43 s), lint ×3 (1 min 12 s)
+
+## Merged
+
+2026-12-15, `/merge task-469 --i-tested`. Garde 2 ter (nuit e2e) **forcée sur décision humaine du 2026-12-15** : nuit du
+2026-12-15 rouge sur E2E-FOLDER-005, défaut de task-524 hors périmètre de task-469, correctif en task-532. Toutes les
+autres gardes ont passé. Pas de recette humaine sur le poste.
+
+- `api-mail` : `be44d483` (PR #403, squash), CI `develop` verte (run 49594369741)
+- `client-mobile` : `4bd51b5` (PR #150, squash), CI `develop` verte (run 49594410085)
+- `client-angular` : `87c3993c` (PR 12454 Azure DevOps, squash dans `feature/nova-mss-weda-integration`). La première
+  complétion a échoué en conflit, né du merge de task-468 juste avant : `front/e2e/mss-e2e/specs/functional.e2e.ts`,
+  deux commentaires JSDoc seulement (code identique), résolus en faveur de la branche d'intégration (avec `@example`).
+  Fusion `4218530b` poussée sur la branche de la task après build, `npm test` sans cache (12/12) et `tsc` des specs e2e.
+- Branches `fix/hpf-task-469-redaction-sans-script-citations` supprimées sur les trois remotes.

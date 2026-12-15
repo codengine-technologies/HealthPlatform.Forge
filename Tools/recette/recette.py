@@ -127,6 +127,16 @@ def persistent_of(names: list[str], suffix: str) -> list[str]:
     return [n for n in names if (m := PERSISTENT.match(n)) and m.group(1) == suffix]
 
 
+def published_ports(listing: str, names: list[str]) -> set[int]:
+    """Ports de l'hôte publiés par les conteneurs nommés, dans `docker ps --format '{{.Names}}\t{{.Ports}}'`."""
+    wanted, ports = set(names), set()
+    for row in listing.splitlines():
+        name, _, published = row.partition('\t')
+        if name in wanted:
+            ports |= {int(p) for p in re.findall(r':(\d+)->', published)}
+    return ports
+
+
 def created_since(before: list[str], now: list[str], prefix: str) -> list[str]:
     """Ce que la recette a créé : présent maintenant, absent avant, et du bon préfixe."""
     known = set(before)
@@ -185,6 +195,13 @@ def http_ok(url: str) -> bool:
 
 def docker_lines(*args: str) -> list[str]:
     return run(['docker', *args], timeout=60).stdout.split()
+
+
+def dev_ports() -> set[int]:
+    """Ports tenus par les conteneurs persistants du clone de dev, ceux que launch() retire."""
+    listing = run(['docker', 'ps', '--format', '{{.Names}}\t{{.Ports}}'], timeout=60).stdout
+    names = [row.partition('\t')[0] for row in listing.splitlines()]
+    return published_ports(listing, persistent_of(names, aspire_suffix(ROOT / 'Api/Mail' / APPHOST)))
 
 
 def load(task: str) -> dict:
@@ -346,6 +363,11 @@ def start(task: str) -> int:
     if not task_file:
         raise Abort(PRECOND, f'{task} : aucun task file done-/review- unique (la recette suit l’ouverture des PR)')
     busy = [p for p in PORTS if port_open(p)]
+    if busy:
+        # Les conteneurs persistants du clone de dev, restés allumés AppHost arrêté, tiennent Seq et Flagsmith :
+        # launch() les retire (`rm -f`, volumes gardés). Seuls les autres ports occupés arrêtent la recette.
+        held = dev_ports()
+        busy = [p for p in busy if p not in held]
     if busy:
         raise Abort(PRECOND, f'ports occupés : {busy}. Arrête ton AppHost / tes fronts de dev, la recette '
                              'prend les ports habituels (elle n’arrête rien d’elle-même)')

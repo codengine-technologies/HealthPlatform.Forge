@@ -1324,6 +1324,23 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   s'ouvre que pour un protocole **listé** (https, mailto), jamais vers l'origine de l'application.
 - **Preuve** : specs `remote-content.util`, `external-link.util`, `mail-body.links` et `ai-markdown.util`, rouges sur
   le code d'avant (mutations W1, W7, MB1 à MB3 de task-470).
+- **Récidive** (task-470, revue passage 1) : l'URL d'un `url()` CSS était encore **extraite** par une regex qui
+  s'arrêtait au premier `)` ou `'` : `url("https://hôte/a)b.png")` échappait au blocage. L'extraction suit la
+  grammaire CSS : une chaîne entre guillemets va jusqu'au guillemet fermant. Ensuite seulement, la cible se juge
+  sur `new URL`.
+- **Origine** : task-470
+- **Occurrences** : 2
+
+### decode-uri-peut-lever — `decodeURIComponent` lève sur un contenu reçu
+- **Règle** : convention projet (invisible au lint)
+- **Repos** : client-angular, client-mobile
+- **Piège** : task-470, revue passage 1. `mailLinkTarget` décodait l'adresse d'un `mailto:` reçu dans un mail.
+  `mailto:%E0` levait une `URIError` après le `preventDefault()`. La promesse du clic était rejetée, et le médecin
+  ne voyait rien.
+- **Consigne** : `decodeURIComponent` (et `decodeURI`) sur une valeur venue d'un mail, d'une URL ou de l'assistant
+  s'entoure d'un `try` : une valeur indécodable est refusée (ou gardée brute), jamais propagée en exception.
+- **Preuve** : spec `external-link.util` « refuses a mailto link whose address is not decodable », rouge sur le code
+  d'avant.
 - **Origine** : task-470
 - **Occurrences** : 1
 
