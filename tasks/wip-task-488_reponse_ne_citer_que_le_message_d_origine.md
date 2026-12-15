@@ -2,7 +2,7 @@
 
 **Repos**: api-mail, dtos-mss, client-mobile, client-angular, api-mcp
 **Couloir**: forge-1
-**Reprises**: 3
+**Reprises**: 5
 **Dependencies**: task-487
 **Epic**: E024
 **Priorité**: EPIC E024, demandée par l'humain le 2026-11-18, pendant la recette de task-487. Une réponse recopie
@@ -297,6 +297,93 @@ dans les logs.
   2391/2391, marqué vert @c1a6980. Angular : build et `npm test` verts, marqué vert @08834497.
 - Serena : non utilisé (correctifs localisés dans `loadReplyQuote`, un seul appelant connu), repli git grep.
 
+### Reprise 3 après /review --code (passage 4)
+- **B1, cause établie** : l'ouverture du message lance son analyse et tient sa revendication (`MailPromotionClaim`).
+  La demande de citation, partie aussitôt, voit le message « en cours d'analyse ailleurs » (`EnrichmentOutcome.InProgressElsewhere`)
+  et le laisse à l'autre requête. `ConversationService.AnalyseMissingAsync` relisait alors le fil sans attendre, et
+  le message revenait sans contenu. `ReplyQuotes.Of` rendait ensuite un texte propre vide présenté comme sûr.
+- **Correctif serveur** (api-mail `55ee7e90`) :
+  - `AnalyseMissingAsync` lit `InProgressElsewhere` et attend, au plus 8 s (relecture toutes les 250 ms), que le
+    contenu soit écrit (`AwaitAnalysedElsewhereAsync`).
+  - Si le message cité n'a toujours pas de texte : 503 `UnavailableException`, pour la citation (`GET …/reply-quote`)
+    comme pour la réponse de la vue chat avec citation.
+  - `ReplyQuotes.Of` : un corps sans texte n'est jamais un découpage sûr (doute).
+  - `ConversationReplyComposer` : jamais d'en-tête de citation sans texte.
+- **Preuves rouges**, vues avant le correctif :
+  - intégration `TheReplyQuote_OfAMessageAnalysedElsewhere_WaitsForItsText_NeverAnEmptyOwnText` (revendication tenue
+    par la doublure de verrou, puis rendue et le message analysé une seconde plus tard) : rouge, `Expected "Oui, je la
+    vois jeudi." Actual ""`. C'est le défaut exact de l'e2e.
+  - intégration `TheChatReply_ToAMessageWhoseTextNeverArrives_Is503_AndNothingLeaves` (503 problem+json, rien dans
+    GreenMail) : rouge, la réponse partait en 200 avec un en-tête vide.
+  - unitaires `ReplyQuotesTests.Of_ABodyWithoutText_IsNeverASafeEmptyOwnText` (×2) et
+    `ConversationHelpersTests.Compose_AQuoteWithoutText_AddsNoQuoteHeader` (×2) : rouges.
+- **Vert** : application `Conversation` 136/136 ; intégration `ConversationEndToEndTests` 24/24.
+- **S1** (mobile `4fa7ec7`, Angular `5dc9092d`) : le repli sur citation vide garde les participants du fil rendus par
+  le serveur. Rouge vu : mobile, 1 test Karma (la citation est retirée pour un participant plus ancien) ; Angular,
+  1 test vitest. Vert : 148/148 et 193/193 (dossier mail-compose).
+- **S2** : `conventions/csharp.md`, entrée « `EnrichEmailsAsync` : un message analysé ailleurs n'est pas encore en
+  base ». L'entrée `conventions/angular.md` « citation-serveur-vide » renvoie à la cause serveur.
+- **e2e `--serve-only`**, backend corrigé, `--retries=0` : Angular `E2E-QUOTE` ×3, 9/9 ; mobile ×2, 6/6. Démontage
+  complet.
+- **Vérification** :
+  - api-mail : build 0 erreur, 0 avertissement. La suite complète est rejouée par `/sonar`, qui pose le vert.
+  - Mobile : build OK, suite 2392/2392, marqué vert @4fa7ec7. Un premier passage, lancé en même temps que le build
+    Angular, a eu un échec isolé hors périmètre (`ContactsPage`, timeout Jasmine de 5 s) ; il n'est pas reproduit seul.
+  - Angular : build et `npm test` verts, marqué vert @5dc9092d.
+- Serena : non utilisé (appelants de `AnalyseMissingAsync`, `ReplyQuotes.Of` et `Compose` lus dans
+  `ConversationService`, un seul fichier), repli git grep.
+
+### Reprise 4 après /review --code (passage 5)
+- **B2** (api-mail `67630029`) — hors ligne, un message connu par ses seuls en-têtes ne peut pas être cité : `RequireContent` rend le 503 avec
+  `QuotedMessageOffline` (« … pas disponible hors ligne : décochez « Inclure le message d'origine » pour répondre sans
+  citation »), sans promettre d'attente ; même message pour `GET …/reply-quote` hors ligne. Sans citation, la réponse
+  part en file comme avant. **Rouge** : `ConversationServiceTests.Reply_Offline_QuotingAMessageWithoutContent_IsRefusedWithTheWayOut`
+  et `ReplyQuote_Offline_OfAMessageWithoutContent_SaysItIsUnavailableOffline` (message « Réessayez dans un instant »
+  rendu), puis verts.
+- **S3** — l'attente ne vise que les messages laissés à l'autre requête : elle cesse dès qu'il ne reste sans contenu
+  que ce que l'enrichissement n'a pu lire (`Requested − AlreadyAnalysed − Analysed − InProgressElsewhere`).
+  **Rouge** : `Load_WaitsOnlyForTheMessagesAnalysedElsewhere_NeverForAnUnreachableOne`, deux cas (34 relectures en 8 s
+  au lieu de 3, puis au lieu de 2 quand l'autre requête a fini avant la première relecture), puis vert.
+- **S4** (api-mcp `6672f3d`) — `ReplyTools` se replie sur le texte entier sur 503 comme sur 404. **Rouge** :
+  `ReplyToMessage_WhenTheQuoteIsUnavailable_QuotesTheWholeMessage` (stub WireMock 503 problem+json), puis vert.
+- **S5** — `…AnalysedElsewhere` se synchronise sur la demande de revendication reçue (`Claim.AskedAsync`) au lieu
+  d'une seconde d'attente ; `…NeverArrives` relit GreenMail jusqu'à 5 s avant d'affirmer l'absence. **Mutation** :
+  `ElsewhereWait` mis à zéro → `…AnalysedElsewhere` rouge, puis restauré.
+- Incident de session : le `git checkout` qui défaisait cette mutation a aussi effacé les correctifs non commités du
+  fichier ; ils ont été réappliqués à l'identique et rejoués (application 140/140, intégration 24/24). Prévention :
+  mémoire de session (une mutation se défait par la mutation inverse, jamais par `git checkout` d'un fichier modifié).
+- Prévention B2 : `conventions/csharp.md` (entrée `EnrichEmailsAsync`) dit qu'hors ligne on ne promet pas d'attente.
+- Vérification :
+  - api-mail : build 0 erreur et 0 avertissement ; application `Conversation` 140/140 ; intégration
+    `ConversationEndToEndTests` 24/24. La suite complète est rejouée par `/sonar`.
+  - api-mcp : build 0/0, suite 794/794, marqué vert @6672f3d.
+  - Clients inchangés.
+- Serena : non utilisé (`RequireContent` et `AwaitAnalysedElsewhereAsync` sont privés à `ConversationService` ;
+  l'appelant api-mcp est lu directement), repli git grep.
+
+### Reprise 5 après /review --code (passage 6)
+- **B2 (récidive), preuve d'intégration** : `ConversationEndToEndTests.Offline_AMessageKnownByItsHeaders_CannotBeQuoted_TheRefusalSaysSo_AndTheBareReplyIsQueued`.
+  Hors ligne (`box.Online = false`), pour un message connu par ses seuls en-têtes :
+  - `GET …/reply-quote` et `POST …/conversation/{id}/reply` avec citation rendent 503 `application/problem+json`, avec
+    `detail` = `QuotedMessageOffline` ;
+  - aucun envoi n'est mis en file (compte des envois en attente inchangé) ;
+  - `POST` sans citation rend 202 avec `queued: true`, et le compte augmente de 1.
+
+  `QuotedMessageOffline` devient `public`, comme `EmptyText`, pour que le test d'intégration le lise. **Rouge par
+  mutation** : `RequireContent` rendait toujours `QuotedMessagePending`, et le test a échoué (« Expected … pas
+  disponible hors ligne, Actual … encore en cours de lecture »). La mutation a été défaite par la modification
+  inverse, puis contrôlée.
+- **S6** (api-mail `2fcaa810`) — les messages du fil sont enrichis d'abord, et leur seul compte rendu fixe l'attente.
+  Les copies de réponses non synchronisées sont enrichies à part (`EnrichAsync`), et leur déficit n'abaisse plus la
+  cible. **Rouge** : `ConversationServiceTests.Load_AnUnreadableReplyCopy_DoesNotCancelTheWaitForAMessageAnalysedElsewhere`
+  (503 « Réessayez » au lieu d'attendre), puis vert.
+- Prévention : `conventions/csharp.md` (entrée `EnrichEmailsAsync`) précise que l'attente ne vise que les messages du
+  fil laissés à l'autre requête.
+- Vérification : api-mail build 0 erreur et 0 avertissement ; application `Conversation` 141/141 ; intégration
+  `ConversationEndToEndTests` 25/25. La suite complète est rejouée par `/sonar`. Clients et api-mcp inchangés.
+- Serena : non utilisé (méthodes privées de `ConversationService`, appelants relevés par le relecteur au passage 6),
+  repli git grep.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — APPROVED
@@ -391,6 +478,83 @@ existants (texte propre, doute HTML, doute texte, erreur serveur, session chang�
 #### Arbitrage humain
 - Inchangé (passage 1) : brouillon de réponse rouvert, à trancher au merge.
 
+### Passage 5 (revue anticipée, après la reprise 3) — CHANGES REQUESTED
+
+Relecteur : sous-agent `reviewer`. Serena : indisponible (session non ouverte par le relecteur), repli git grep
+(5 recherches). Contrat : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact (code 0).
+B1 corrigé à la source : la cause `InProgressElsewhere` est établie, deux tests d'intégration ont été vus rouges et
+E2E-QUOTE a été rejoué. S1 et S2 sont corrigés. Les règles 12 et 14 sont respectées.
+
+#### À corriger par la reprise
+- **B2** (nouveau, né de la reprise 3) — hors ligne, `ReplyCheckedAsync` refuse en 503 une réponse avec citation dont
+  le dernier message n'est connu que par ses en-têtes, avec « Réessayez dans un instant ». Réessayer n'aboutira jamais :
+  avant la reprise, la réponse partait en file. Correction : hors ligne, un refus qui dit vrai, en `ProblemDetails`
+  (« le message cité n'est pas disponible hors ligne : décochez « Inclure le message d'origine » pour répondre sans
+  citation »). Même message exact pour `GET …/reply-quote` hors ligne. Tests unitaires hors ligne avec
+  `HasContent: false`, vus rouges : la réponse avec citation est refusée avec ce message, la réponse sans citation est
+  mise en file.
+- **S3** (défaut réel, même passe) — `AwaitAnalysedElsewhereAsync` attend tant qu'un message **quelconque** du fil
+  n'a pas de contenu. Il ne doit attendre que les messages laissés à l'autre requête, sinon un message injoignable
+  coûte 8 s à chaque ouverture.
+- **S4** (même passe) — api-mcp `ReplyTools` : se replier aussi sur le texte entier quand `reply-quote` rend 503, et
+  pas seulement sur 404.
+- **S5** (même passe) — tests d'intégration de la reprise 3 :
+  - `…NeverArrives` : attendre GreenMail avec une borne avant d'affirmer l'absence de message ;
+  - `…AnalysedElsewhere` : se synchroniser sur l'appel de revendication reçu, plutôt que sur `Task.Delay(1 s)`.
+- Prévention : `conventions/csharp.md` (entrée `EnrichEmailsAsync`) dit aussi qu'hors ligne on ne promet pas
+  d'attente.
+
+#### Arbitrage humain
+- Hors ligne, faut-il envoyer la réponse sans citation au lieu de la refuser ? C'est un choix produit. La forge refuse
+  avec un message explicite, et le médecin garde la décision.
+- Toujours ouvert depuis le passage 1 : la citation d'un brouillon de réponse rouvert, à trancher au merge.
+
+### Passage 6 (revue anticipée, après la reprise 4) — CHANGES REQUESTED
+
+Relecteur : sous-agent `reviewer`. Serena : utilisé (3 recherches : `AwaitAnalysedElsewhereAsync`, `RequireContent`,
+`GetUnsyncedReplyCopiesAsync`), complété par git grep. Contrat : api-mcp aucun impact ; client-mobile aucun impact ;
+client-angular aucun impact (code 0). Le code de B2 est juste. S3, S4 et S5 sont corrigés. Les règles 12 et 14 sont
+respectées.
+
+#### À corriger par la reprise
+- **B2 (récidive)** — preuve d'intégration manquante (règle 1b) pour le refus hors ligne. Un test d'intégration
+  (`box.Online = false`, message connu par ses en-têtes) doit vérifier trois choses :
+  - `GET reply-quote` rend 503 problem+json, avec un `detail` égal à `QuotedMessageOffline` ;
+  - `POST reply` avec citation rend le même 503 et ne met rien en file ;
+  - `POST reply` sans citation rend `Queued = true`.
+
+  Le test doit être vu rouge (mutation de la condition `IsOnlineMode` dans `RequireContent`).
+- **S6** (défaut réel, même passe) — `leftWithout` compte aussi les copies de réponses non synchronisées, qui
+  n'entrent jamais dans le fil. Une copie illisible abaisse donc à tort la cible de l'attente. Ne compter que les
+  messages du fil, avec un test unitaire vu rouge (une copie illisible et un message laissé à l'autre requête :
+  l'attente doit avoir lieu).
+- Prévention : `conventions/csharp.md` dit que l'attente ne vise que les messages du fil laissés à l'autre requête.
+
+#### Arbitrage humain
+- Inchangés : hors ligne, faut-il refuser ou envoyer sans citation ? Et la citation d'un brouillon de réponse rouvert.
+  Les deux se tranchent au merge.
+
+### Passage 7 (revue anticipée, après la reprise 5) — APPROVED
+
+Relecteur : sous-agent `reviewer`. Serena : utilisé (3 recherches : `QuotedMessageOffline`, `GetUnsyncedReplyCopiesAsync`,
+`GetPendingSendsCountAsync`), complété par git grep. Contrat : api-mcp aucun impact ; client-mobile aucun impact ;
+client-angular aucun impact (code 0). B2 est prouvé de bout en bout (mutation vue rouge). S6 est corrigé (unitaire vu
+rouge). Aucun constat des passages 1 à 6 n'est revenu. Les règles 12 et 14 sont respectées.
+
+**approved at** : api-mail `2fcaa810` · api-mcp `6672f3da` · client-mobile `4fa7ec7a` · client-angular `5dc9092d` ·
+dtos-mss `6926f18a`.
+
+#### Suggestions (non bloquantes)
+- Un message du fil et une copie dans le même dossier coûtent deux appels `EnrichEmailsAsync` (cas rare).
+- Le résumé XML de `QuotedMessageOffline` (« la réponse part sans citation ») est à reformuler : la réponse est
+  refusée, et le médecin peut répondre sans citation.
+- « Rien en file » est lu par `GetPendingSendsCountAsync`, qui ne compte que les envois en attente de confirmation.
+
+#### Arbitrage humain (non bloquant, à trancher au merge)
+- Hors ligne : faut-il refuser la réponse avec citation (choix actuel, avec un message qui donne la sortie) ou
+  l'envoyer sans citation ?
+- La citation d'un brouillon de réponse rouvert (passage 1).
+
 ## Sonar log
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 98,9 %
 - Phase 1 — Issues fixées : 1 (smell `external_roslyn:ASP0018`, paramètre de route `version` inutilisé : la route
@@ -399,6 +563,12 @@ existants (texte propre, doute HTML, doute texte, erreur serveur, session chang�
 - Phase 2 (legacy) : non jouée (best-effort ; la dette restante est antérieure à la task)
 - Build / tests : ✓ green (Release, cinq suites avec couverture, deux passes)
 - Analyses : 2 · `conventions/csharp.md` : entrée ASP0018 créée
+- **Ré-analyse après les reprises 2 à 5** (api-mail `2fcaa810`, 2026-12-15) :
+  - build Release vert ;
+  - suites avec couverture : domain 388, application 4 642 (1 ignoré), infrastructure 752, api 1 483,
+    intégration 1 532 (18 ignorés), 0 échec ;
+  - Quality Gate OK, new coverage 99,1 %, nouveau code sans constat, d'où 0 correction et 0 itération de nettoyage ;
+  - vert marqué @2fcaa810.
 - Outil de contrat : banc `test_mcp_impact.py` suivi (`ReplyQuoteController.cs`), `check` : aucun impact × 3
 
 ### KPIs qualité (baseline → final)
@@ -406,12 +576,12 @@ existants (texte propre, doute HTML, doute texte, erreur serveur, session chang�
 | Métrique | Baseline | Final | Δ |
 |---|---|---|---|
 | Quality Gate (new code) | OK (fenêtre précédente) | OK | → |
-| New coverage | — | 98,9 % | — |
+| New coverage | — | 99,1 % (98,9 % avant les reprises) | — |
 | Bugs | 11 | 11 | 0 |
 | Vulnerabilities | 4 | 4 | 0 |
 | Security hotspots | 0 | 0 | 0 |
 | Code smells | 9 | 9 | 0 |
-| Coverage (projet) | 97,4 % | 97,4 % | 0 |
+| Coverage (projet) | 97,4 % | 97,5 % | +0,1 |
 | Duplication | 0,3 % | 0,3 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
 
@@ -476,12 +646,12 @@ Socle + 3 scénarios créés : E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | — |
-| /develop | ok | 31 min 26 s | 18 (8 min 25 s) | 14 (1 h 13 min) | — | dtos-mss 1B/0T, api-mail 6B/2T, client-mobile 5B/6T, api-mcp 2B/2T, client-angular 4B/4T, reprise 2 |
-| /review-code | changes | 2 min 26 s | — | — | — | reprise 3 |
-| /sonar | ok | 1 h 07 min | 3 (2 min 48 s) | 10 (57 min 39 s) | 4 (2 min 26 s) | 2 itération(s), api-mail 3B/10T |
+| /develop | ok | 8 min 42 s | 24 (11 min 11 s) | 31 (1 h 31 min) | — | dtos-mss 1B/0T, api-mail 9B/13T, client-mobile 6B/8T, api-mcp 3B/5T, client-angular 5B/5T, reprise 5 |
+| /review-code | ok | 1 min 47 s | — | — | — | — |
+| /sonar | ok | 32 min 07 s | 4 (3 min 35 s) | 15 (1 h 27 min) | 6 (3 min 36 s) | api-mail 4B/15T, ré-analyse après reprises, QG OK |
 | /lint-angular | ok | 1 min 44 s | — | — | — | — |
 | /lint-mobile | ok | 26 s | — | — | — | — |
 | /e2e | failed | 7 min 08 s | — | — | — | e2e ×2 (5 min 55 s), E2E-QUOTE-002 rouge mobile + angular (scénario : seconde réponse, même confrère déjà dans l'échange) |
-| **Total cycle** | | **1 h 51 min** | **21 (11 min 14 s)** | **24 (2 h 11 min)** | **4 (2 min 26 s)** | |
+| **Total cycle** | | **52 min 46 s** | **28 (14 min 47 s)** | **46 (2 h 58 min)** | **6 (3 min 36 s)** | |
 
 Autres commandes mesurées : lint ×4 (1 min 47 s), nuget-wait ×1 (23 s), restore ×1 (9.0 s)
