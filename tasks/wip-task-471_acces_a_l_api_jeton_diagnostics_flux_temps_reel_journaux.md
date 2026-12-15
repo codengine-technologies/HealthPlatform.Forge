@@ -295,6 +295,51 @@ scan que `{Mailbox}` reçoit bien `MailboxPseudonym.Of(…)` (à faire dans une 
 cache (≈ 1 µs par appel) ; double calcul des domaines dans `SmtpService` (négligeable devant l'envoi SMTP) ;
 fusion des captures de journaux de test (hors diff).
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relu sur `api-mail` ba7e2557 (`git diff origin/develop...HEAD`). Relecteur : agent `reviewer` (Opus 5.5).
+Serena : utilisé (3 recherches find_referencing_symbols : ProxySessionPoolKey.Derive, ProxySessionPoolKey.Prefix,
+UserContextInfo.ClientSessionId), complété par git grep.
+
+**Consommateurs du contrat** (`contract_impact.py check` = 1) :
+- api-mcp : IMPACT signalé sur `Client-Email` et `Client-Session-Id`, faux positif : seuls les fichiers supprimés
+  (`RequestHelper`, `AuthorizeApiKeyAttribute`) les citaient, les en-têtes restent lus ailleurs ; api-mcp envoie un
+  GUID de session et ne réagit qu'au statut 401. Aucune adaptation requise (analyse au `## Develop log`).
+- client-mobile : aucun impact (avertissement, 14 champs).
+- client-angular : aucun impact (avertissement, 13 champs).
+
+**Règle 1b** (comportement → test d'intégration → preuve rouge) : audience, `typ`, `azp`, `?token=` limité aux
+flux, refus `px-`, 404 sans sonde, fermeture fail-closed, fermeture à l'échéance du jeton, clé de session par
+personne, en-têtes transférés et journaux sans adresse : chacun prouvé par un test d'intégration et une mutation
+(M1–M9c du `## Develop log`). Sans mutation dédiée : révocation d'un délégataire (non-régression task-403),
+clé par personne (assertion adaptée). Absent : lecture de l'IP source dans la trace d'audit (suggestion 5).
+
+**DoD, scénario e2e** : la task ne crée ni ne modifie de parcours médecin ; aucune entrée de catalogue attendue.
+
+#### À corriger par la reprise
+
+Aucun bloquant corrigeable. Défauts réels à corriger dans la même passe que la décision ci-dessous :
+1. `TokenExpiryWatchAsync` : `Task.Delay` au-delà de ~49,7 jours lève `ArgumentOutOfRangeException` (jetons e2e
+   à échéance lointaine) ; borner le délai.
+2. `sid` / `jti` vide → `ClientSessionKey.ForPerson` lève → 500 ; tester `IsNullOrWhiteSpace`.
+
+Suggestions (non bloquantes) : jeton déjà expiré dans la tolérance d'horloge de 2 min → ouverture puis fermeture
+immédiate (boucle de reconnexion) ; hôte d'intégration du jeton minimal (chemin du flux, branche
+`IProblemDetailsService` non testée) ; pipeline des en-têtes transférés recopié dans le test ; pas de test
+d'intégration « deux personnes, même Client-Session-Id ».
+
+#### Arbitrage humain
+
+- **Temps réel de `client-mobile` coupé à la première échéance du jeton.** Les services
+  `mail-events-stream.service.ts` et `notification-stream.service.ts` construisent l'URL `?token=` une seule fois
+  et ne la recalculent qu'au changement de boîte ou de dossier. Le serveur ferme désormais le flux à `exp` ;
+  EventSource se reconnecte avec le jeton expiré, reçoit 401 et s'arrête. Le correctif est côté client-mobile,
+  absent des `**Repos**` : ajouter `client-mobile` à task-471, ou ouvrir une task liée mergée avec celle-ci
+  (règle 11). Côté Angular, le flux d'événements se rouvre au changement de jeton ; le flux de notifications est à
+  vérifier dans la même décision. Question : `questions/task-471.md`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-471 --sync` — ne pas éditer à la main)*
@@ -303,4 +348,5 @@ fusion des captures de journaux de test (hors diff).
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
 | /develop | ok | 1 h 54 min | 2 (25 s) | 2 (51 min 58 s) | — | api-mail 2B/2T |
-| **Total cycle** | | **1 h 54 min** | **2 (25 s)** | **2 (51 min 58 s)** | **0 (0.0 s)** | |
+| /review-code | failed | 7 min 01 s | — | — | — | arbitrage humain |
+| **Total cycle** | | **2 h 01 min** | **2 (25 s)** | **2 (51 min 58 s)** | **0 (0.0 s)** | |
