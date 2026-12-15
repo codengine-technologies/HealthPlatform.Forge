@@ -520,3 +520,16 @@ Données générées dans `C:\temp\recette-468\` (poste seulement), un dossier p
 | **Total cycle** | | **3 h 57 min** | **27 (13 min 39 s)** | **41 (1 h 55 min)** | **4 (2 min 24 s)** | |
 
 Autres commandes mesurées : lint ×3 (1 min 35 s), restore ×1 (30 s)
+
+## Merged
+
+2026-12-15, `/merge task-468 --i-tested`, après la recette humaine du même jour (**ok**). Garde 2 ter (nuit e2e)
+**forcée sur décision humaine du 2026-12-15** : nuit du 2026-12-15 rouge sur E2E-FOLDER-005, défaut de task-524 hors
+périmètre de task-468, correctif en task-532. Toutes les autres gardes ont passé.
+
+- `api-mail` : `d3feac5c` (PR #402, squash), CI `develop` verte —
+  https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/49591535404
+- `client-mobile` : `25cc859` (PR #149, squash), CI `develop` verte —
+  https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/49591588658
+- `client-angular` : `9c02a9d2` (PR 12453 Azure DevOps, squash dans `feature/nova-mss-weda-integration`)
+- Branches `fix/hpf-task-468-hprim-et-ins-chaque-document-au-bon` supprimées sur les trois remotes.
