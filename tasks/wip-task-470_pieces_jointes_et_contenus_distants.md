@@ -160,8 +160,8 @@ Règles :
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
 | /develop | ok | 1 h 20 min | 15 (8 min 41 s) | 21 (2 h 14 min) | — | api-mail 9B/13T, client-angular 3B/5T, client-mobile 3B/3T, reprise 3 |
-| /review-code | changes | 11 min 17 s | — | — | — | reprise 3 : B5, B6 |
-| **Total cycle** | | **1 h 32 min** | **15 (8 min 41 s)** | **21 (2 h 14 min)** | **0 (0.0 s)** | |
+| /review-code | failed | 16 min 30 s | — | — | — | B7 retour de B1 (3e) — question |
+| **Total cycle** | | **1 h 37 min** | **15 (8 min 41 s)** | **21 (2 h 14 min)** | **0 (0.0 s)** | |
 
 ## Branches
 
@@ -446,7 +446,7 @@ Preuves rouges, sur le code d'avant (`9e5ca5d3`) :
 |---|---|---|
 | `ExceedsDepth_ManyComments_AreReadInLinearTime` (`<!---->` et `<!--x--!>` × 150 000) | 40 s et 37 s, borne 2 s | vert |
 | `ExceedsDepth_DistinctFormattingLeftOpenInEachCell_DoesNotCount` (600 lignes, `<font>` distinct ; vérité : profondeur < 64) | faux positif | vert |
-| `Sanitize_ABudgetSpentDuringTheWalk_IsServedAsText` (60 000 x 2 modes, horloge pas à pas) | 3 min 17 s, servi en HTML (vu rouge avec le constructeur d'avant, sans horloge) | vert |
+| `Sanitize_ABudgetSpentDuringTheWalk_IsServedAsText` (100 000 frères, deux modes, horloge pas à pas) | 3 min 17 s, servi en HTML (vu rouge avec le constructeur d'avant, sans horloge) | vert |
 | `Sanitize_AFlatBodyOfManySiblings_IsReadInLinearTime` (100 000 frères gardés, déballés ou retirés, deux modes) | non rejoué en entier : la même entrée que la ligne précédente coûte 3 min 17 s | vert, < 10 s |
 | `Sanitize_SerializesLikeTheParser` (`<pre>` à saut de ligne doublé) | le saut de ligne perdu | vert |
 | intégration `ABodyOfManyComments_IsServedInABoundedTime` 4716 / 4719 | 3 min 39 s / 4 min 24 s, borne 30 s | vert |
@@ -612,3 +612,51 @@ Tri de récidive : B5 et B6 sont nouveaux, ce ne sont pas des retours de B1.
 
 #### Arbitrage humain
 - Aucun nouveau point. `MaxBodyLength` (4 Mi caractères) reste à confirmer au merge.
+
+### Passage 4 (revue anticipée, après la reprise 3) — CHANGES REQUESTED, arrêt (règle 13)
+
+Relecture faite sur api-mail `f7508d16`. client-angular `5ba6c316` et client-mobile `0b8f213` n'ont pas changé.
+- Relecteur : sous-agent `reviewer`. Il a fait tourner l'ancien et le nouvel assainisseur côte à côte, sur un banc
+  dans le scratchpad.
+- Serena : utilisé (6 recherches de références).
+- Consommateurs du contrat (`contract_impact.py check`, rc 0) : aucun impact sur api-mcp, client-mobile et
+  client-angular.
+
+Constats du passage 3 :
+- **B5 est corrigé** : 4 Mo de commentaires sont lus en 159 ms.
+- **`TagName` dans une région opaque est corrigé** : 4 Mo de contenu de `script` sont lus en 8 ms.
+- **Le faux positif des marqueurs est corrigé**, mais la correction a produit B7.
+- **B6 n'est corrigé qu'en partie** (voir B8).
+
+La reprise n'a rien cassé côté sécurité ni fidélité :
+- 45 vecteurs XSS ont été rejoués dans les deux modes, sans fuite ;
+- sur 4 000 entrées aléatoires, la sortie est la même qu'avant, à un saut de ligne de tête de `listing` près
+  (qui est désormais préservé).
+
+#### Bloquants
+- **B7 — retour de B1, sa troisième apparition.** `PopTo` vide la liste de mise en forme une fois par élément
+  marqueur dépilé, alors que l'analyseur ne la vide qu'une fois par fermeture. Les marqueurs sont aussi posés dans
+  un `svg`.
+  - Exemple : une cellule fermée par-dessus un `object`, ou un `<td>` dans un `svg`, après 400 `<font>` distincts.
+  - L'estimation passe alors sous la pile réelle. Profondeurs réelles mesurées : 546, 706, puis jusqu'à 24 007.
+  - Le coût est désormais borné par le filet de 2 s, qui rend le contenu en `<pre>`. Mais l'invariant « jamais plus
+    bas que la pile réelle » est violé.
+  - Correctif identifié : vider au plus une fois par fermeture, et ne poser aucun marqueur dans un `svg` ou un
+    `math`.
+- **B8 — retour partiel de B6, sa première récidive.** `RemoveAttribute`, appelé pour chaque attribut, coûte O(n),
+  hors budget, dans les deux modes.
+  - Mesures : 500 000 attributs prennent 59,5 s pour le corps, et 42,7 s pour le mode médical, qui n'a pas de borne
+    de taille.
+  - Le défaut existe déjà sur `develop`.
+  - Correctif identifié : écrire l'ouvrante à partir des seuls attributs gardés (le formateur le permet), ou
+    plafonner le nombre d'attributs.
+
+#### Arrêt de la chaîne
+- Selon la règle 13, un constat déjà marqué « (récidive) » qui revient arrête la chaîne. B1 avait été marqué
+  récidive au passage 2, et il revient ici sous la forme de B7.
+- La question est posée dans `questions/task-470.md`.
+- La task reste en `wip-`, avec 3 reprises.
+
+#### Arbitrage humain
+- Suite à donner à B7 et B8 : voir `questions/task-470.md`.
+- `MaxBodyLength` (4 Mi caractères) reste à confirmer au merge.
