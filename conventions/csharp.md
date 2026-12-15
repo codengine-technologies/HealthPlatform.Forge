@@ -3843,3 +3843,21 @@ fermeture et le code dans le flux réel, et il est vu rouge.
 
 **Preuve** : `MailboxAccessLockIntegrationTests.AStreamWhoseRecheckFails_IsClosedFailClosed_WithAccessUnverified`,
 `AStream_IsClosedWhenItsTokenExpires` et `ADelegationRevoked_ClosesTheDelegatesStream_AndLeavesTheHoldersOpen`.
+
+---
+
+## Convention projet — `EnrichEmailsAsync` : un message « analysé ailleurs » n'est pas encore en base
+
+**Occurrences : 1** (task-488, reprise 3 — `ConversationService` relisait le fil aussitôt après `EnrichEmailsAsync` sans
+lire `EnrichmentOutcome.InProgressElsewhere`. Le message que l'affichage analysait encore revenait sans contenu, et la
+citation de réponse partait avec un texte propre vide, soit « … a écrit : » et rien dessous. Vu rouge en e2e 2 fois sur 4.)
+
+`EnrichEmailsAsync` laisse à la requête qui tient la revendication (`MailPromotionClaim`) un message qu'elle analyse
+déjà. Le compte rendu le dit (`InProgressElsewhere`), et le contenu n'arrive qu'à la fin de cette autre requête.
+
+**Consigne** : un appelant qui **lit le contenu** juste après l'enrichissement (citation, résumé, export) lit
+`InProgressElsewhere`. S'il est non nul, il attend, avec une borne, que le contenu soit écrit (`ConversationService.AwaitAnalysedElsewhereAsync`). Au-delà de la borne, il
+répond 503 (`UnavailableException`). Il ne fabrique jamais un résultat vide présenté comme exact. Un texte vide n'est
+jamais un découpage sûr (`ReplyQuotes.Of`), et un en-tête de citation ne part jamais sans texte
+(`ConversationReplyComposer`). Test d'intégration : tenir la revendication par la doublure de verrou
+(`ConversationEndToEndTests.HeldElsewhere`, précédent `ArchiveAnalysisMarkerEndToEndTests`).

@@ -297,6 +297,42 @@ dans les logs.
   2391/2391, marqué vert @c1a6980. Angular : build et `npm test` verts, marqué vert @08834497.
 - Serena : non utilisé (correctifs localisés dans `loadReplyQuote`, un seul appelant connu), repli git grep.
 
+### Reprise 3 après /review --code (passage 4)
+- **B1, cause établie** : l'ouverture du message lance son analyse et tient sa revendication (`MailPromotionClaim`).
+  La demande de citation, partie aussitôt, voit le message « en cours d'analyse ailleurs » (`EnrichmentOutcome.InProgressElsewhere`)
+  et le laisse à l'autre requête. `ConversationService.AnalyseMissingAsync` relisait alors le fil sans attendre, et
+  le message revenait sans contenu. `ReplyQuotes.Of` rendait ensuite un texte propre vide présenté comme sûr.
+- **Correctif serveur** (api-mail `55ee7e90`) :
+  - `AnalyseMissingAsync` lit `InProgressElsewhere` et attend, au plus 8 s (relecture toutes les 250 ms), que le
+    contenu soit écrit (`AwaitAnalysedElsewhereAsync`).
+  - Si le message cité n'a toujours pas de texte : 503 `UnavailableException`, pour la citation (`GET …/reply-quote`)
+    comme pour la réponse de la vue chat avec citation.
+  - `ReplyQuotes.Of` : un corps sans texte n'est jamais un découpage sûr (doute).
+  - `ConversationReplyComposer` : jamais d'en-tête de citation sans texte.
+- **Preuves rouges**, vues avant le correctif :
+  - intégration `TheReplyQuote_OfAMessageAnalysedElsewhere_WaitsForItsText_NeverAnEmptyOwnText` (revendication tenue
+    par la doublure de verrou, puis rendue et le message analysé une seconde plus tard) : rouge, `Expected "Oui, je la
+    vois jeudi." Actual ""`. C'est le défaut exact de l'e2e.
+  - intégration `TheChatReply_ToAMessageWhoseTextNeverArrives_Is503_AndNothingLeaves` (503 problem+json, rien dans
+    GreenMail) : rouge, la réponse partait en 200 avec un en-tête vide.
+  - unitaires `ReplyQuotesTests.Of_ABodyWithoutText_IsNeverASafeEmptyOwnText` (×2) et
+    `ConversationHelpersTests.Compose_AQuoteWithoutText_AddsNoQuoteHeader` (×2) : rouges.
+- **Vert** : application `Conversation` 136/136 ; intégration `ConversationEndToEndTests` 24/24.
+- **S1** (mobile `4fa7ec7`, Angular `5dc9092d`) : le repli sur citation vide garde les participants du fil rendus par
+  le serveur. Rouge vu : mobile, 1 test Karma (la citation est retirée pour un participant plus ancien) ; Angular,
+  1 test vitest. Vert : 148/148 et 193/193 (dossier mail-compose).
+- **S2** : `conventions/csharp.md`, entrée « `EnrichEmailsAsync` : un message analysé ailleurs n'est pas encore en
+  base ». L'entrée `conventions/angular.md` « citation-serveur-vide » renvoie à la cause serveur.
+- **e2e `--serve-only`**, backend corrigé, `--retries=0` : Angular `E2E-QUOTE` ×3, 9/9 ; mobile ×2, 6/6. Démontage
+  complet.
+- **Vérification** :
+  - api-mail : build 0 erreur, 0 avertissement. La suite complète est rejouée par `/sonar`, qui pose le vert.
+  - Mobile : build OK, suite 2392/2392, marqué vert @4fa7ec7. Un premier passage, lancé en même temps que le build
+    Angular, a eu un échec isolé hors périmètre (`ContactsPage`, timeout Jasmine de 5 s) ; il n'est pas reproduit seul.
+  - Angular : build et `npm test` verts, marqué vert @5dc9092d.
+- Serena : non utilisé (appelants de `AnalyseMissingAsync`, `ReplyQuotes.Of` et `Compose` lus dans
+  `ConversationService`, un seul fichier), repli git grep.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — APPROVED
@@ -476,12 +512,12 @@ Socle + 3 scénarios créés : E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | — |
-| /develop | ok | 31 min 26 s | 18 (8 min 25 s) | 14 (1 h 13 min) | — | dtos-mss 1B/0T, api-mail 6B/2T, client-mobile 5B/6T, api-mcp 2B/2T, client-angular 4B/4T, reprise 2 |
+| /develop | ok | 23 min 26 s | 21 (10 min 26 s) | 21 (1 h 22 min) | — | dtos-mss 1B/0T, api-mail 7B/6T, client-mobile 6B/8T, api-mcp 2B/2T, client-angular 5B/5T, reprise 3 |
 | /review-code | changes | 2 min 26 s | — | — | — | reprise 3 |
 | /sonar | ok | 1 h 07 min | 3 (2 min 48 s) | 10 (57 min 39 s) | 4 (2 min 26 s) | 2 itération(s), api-mail 3B/10T |
 | /lint-angular | ok | 1 min 44 s | — | — | — | — |
 | /lint-mobile | ok | 26 s | — | — | — | — |
 | /e2e | failed | 7 min 08 s | — | — | — | e2e ×2 (5 min 55 s), E2E-QUOTE-002 rouge mobile + angular (scénario : seconde réponse, même confrère déjà dans l'échange) |
-| **Total cycle** | | **1 h 51 min** | **21 (11 min 14 s)** | **24 (2 h 11 min)** | **4 (2 min 26 s)** | |
+| **Total cycle** | | **1 h 43 min** | **24 (13 min 15 s)** | **31 (2 h 19 min)** | **4 (2 min 26 s)** | |
 
 Autres commandes mesurées : lint ×4 (1 min 47 s), nuget-wait ×1 (23 s), restore ×1 (9.0 s)

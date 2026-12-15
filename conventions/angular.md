@@ -40,7 +40,7 @@ par lint sur du code frais est un échec de lecture de ce fichier.
 ### citation-serveur-vide — Ne jamais bâtir une citation sur un texte serveur vide
 - **Règle** : convention projet
 - **Repos** : les deux
-- **Consigne** : quand le serveur rend un texte à citer (ou tout contenu dérivé d'une analyse asynchrone du corps), traiter un texte vide comme « pas encore prêt » et revenir au repli local (le message ouvert), jamais afficher un bloc réduit à son en-tête. Un test unitaire couvre la réponse vide.
+- **Consigne** : quand le serveur rend un texte à citer (ou tout contenu dérivé d'une analyse asynchrone du corps), traiter un texte vide comme « pas encore prêt » et revenir au repli local (le message ouvert), jamais afficher un bloc réduit à son en-tête. Le repli garde ce que le serveur a rendu d'utile (les participants du fil). Un test unitaire couvre la réponse vide. Ce repli n'est qu'un filet : un texte vide est un défaut du serveur, corrigé à la source (`conventions/csharp.md`, « un message analysé ailleurs n'est pas encore en base »).
 - **Origine** : task-488 (reprise 2, rejeu e2e : E2E-QUOTE-001 Angular rouge 2 fois sur 4, citation « Le … a écrit : » sans texte)
 - **Occurrences** : 1
 
