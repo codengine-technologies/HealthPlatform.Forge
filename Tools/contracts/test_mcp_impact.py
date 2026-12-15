@@ -42,7 +42,7 @@ CONTROLLER_FILES = ['AccountController.cs', 'MailController.cs', 'SearchControll
                     # task-513 et task-514 — les brouillons, la signature par défaut ; task-515 — l'action groupée.
                     'DraftController.cs', 'SignatureController.cs', 'BulkMailActionsController.cs',
                     # task-488 — la route de la citation d'une réponse (reply-quote).
-                    'ConversationController.cs']
+                    'ReplyQuoteController.cs']
 PROGRAM = 'src/Api/Program.cs'
 # task-512 — l'en-tête d'issue de la recherche dans l'annuaire, lu par search_directory.
 DIRECTORY_RESULT = 'src/Application/Services/Implementation/AnnuaireSante/DirectorySearchResult.cs'
@@ -56,12 +56,13 @@ def sh(cwd: Path, *args: str) -> None:
 # surface sur origin/develop ET sur la branche (task-479). Tout autre fichier absent d'origin/develop fait échouer le
 # banc : un renommage ou une suppression sur develop ne passe pas en silence. Retirer l'entrée une fois la task mergée.
 BRANCH_ONLY = {('Api/Mail', 'src/Api/Controllers/V1/AssistantController.cs'),
-               # task-488 — la citation d'une réponse, que lit reply_to_message.
-               ('Dtos', 'ReplyQuoteDto.cs')}
+               # task-488 — la citation d'une réponse, que lit reply_to_message, et sa route.
+               ('Dtos', 'ReplyQuoteDto.cs'),
+               ('Api/Mail', 'src/Api/Controllers/V1/ReplyQuoteController.cs')}
 
 # Fichiers qu'une task en cours MODIFIE, et dont l'api-mcp de sa branche lit déjà la nouvelle surface : lus sur la branche.
 # Lus sur origin/develop, ils feraient échouer le banc en « surface introuvable ». Retirer l'entrée une fois la task mergée.
-BRANCH_AHEAD = {('Api/Mail', 'src/Api/Controllers/V1/ConversationController.cs')}
+BRANCH_AHEAD: set[tuple[str, str]] = set()
 
 
 def skip_unless_mcp_has(test: unittest.TestCase, marker: str, task: str) -> None:

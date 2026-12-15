@@ -301,6 +301,30 @@ client-angular `d21de989`.
 - Un **brouillon de réponse rouvert** n'a pas de citation pilotée : un destinataire nouveau ajouté ensuite ne retire
   pas la citation enregistrée. Hors du périmètre strict de la DoD. Recommandation de la forge : task de suivi.
 
+## Sonar log
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 98,9 %
+- Phase 1 — Issues fixées : 1 (smell `external_roslyn:ASP0018`, paramètre de route `version` inutilisé : la route
+  reply-quote passe dans `ReplyQuoteController`, sous le préfixe partagé `api/v{version}/Mail` — commit `1aea5337`)
+- Phase 1 — Tests ajoutés : 0 (couverture du nouveau code déjà à 98,9 %)
+- Phase 2 (legacy) : non jouée (best-effort ; la dette restante est antérieure à la task)
+- Build / tests : ✓ green (Release, cinq suites avec couverture, deux passes)
+- Analyses : 2 · `conventions/csharp.md` : entrée ASP0018 créée
+- Outil de contrat : banc `test_mcp_impact.py` suivi (`ReplyQuoteController.cs`), `check` : aucun impact × 3
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK (fenêtre précédente) | OK | → |
+| New coverage | — | 98,9 % | — |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,4 % | 97,4 % | 0 |
+| Duplication | 0,3 % | 0,3 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-488 --sync` — ne pas éditer à la main)*
@@ -310,6 +334,7 @@ client-angular `d21de989`.
 | /start | ok | 50 s | — | — | — | — |
 | /develop | ok | 1 h 41 min | 13 (5 min 53 s) | 10 (1 h 08 min) | — | dtos-mss 1B/0T, api-mail 5B/2T, client-mobile 3B/4T, api-mcp 2B/2T, client-angular 2B/2T |
 | /review-code | ok | 4 min 23 s | — | — | — | — |
-| **Total cycle** | | **1 h 46 min** | **13 (5 min 53 s)** | **10 (1 h 08 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 1 h 07 min | 3 (2 min 48 s) | 10 (57 min 39 s) | 4 (2 min 26 s) | 2 itération(s), api-mail 3B/10T |
+| **Total cycle** | | **2 h 53 min** | **16 (8 min 42 s)** | **20 (2 h 06 min)** | **4 (2 min 26 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (23 s), restore ×1 (9.0 s)

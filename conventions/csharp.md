@@ -694,6 +694,31 @@ services.AddAuthorizationBuilder()
 
 ---
 
+## ASP0018 — pas de gabarit absolu `~/api/v{version:apiVersion}/…` sur une action
+
+**Occurrences : 1** (task-488 — `/sonar` : la route `reply-quote` posée sur `ConversationController` par
+`[HttpGet("~/api/v{version:apiVersion}/Mail/{messageId}/reply-quote")]`. L'action ne lie pas `version`, et l'analyseur
+ASP.NET Core le signale ; un préfixe de classe portant le même jeton ne l'est pas)
+
+Pour servir une route hors du préfixe de son contrôleur, ne pas écrire un gabarit absolu `~/…` : le jeton de version
+devient un paramètre de route de l'action, inutilisé.
+
+```csharp
+// ❌ AVANT — sur ConversationController ([Route("api/v{version:apiVersion}/Mail/conversation")])
+[HttpGet("~/api/v{version:apiVersion}/Mail/{messageId}/reply-quote")]
+
+// ✅ APRÈS — un contrôleur dédié sous le préfixe partagé, comme MailHandlingController et MailAssignmentController
+[Route("api/v{version:apiVersion}/Mail")]
+public sealed class ReplyQuoteController(…) : ControllerBase
+{
+    [HttpGet("{messageId}/reply-quote")]
+```
+
+**Consigne** : une route sous `api/v1/Mail/…` qui n'appartient pas au préfixe du contrôleur va dans un contrôleur
+déclaré `[Route("api/v{version:apiVersion}/Mail")]`. Jamais de `~/` dans un attribut de route d'action.
+
+---
+
 ## S103 — une ligne de plus de 150 caractères doit être scindée
 
 **Occurrences : 6** (task-399 — ×2, variante **résumé XML d'une exception** : un `<summary>` tenu sur une seule ligne de 215 et 279 caractères, dans `AiRefusedOnBehalfException` et `SenderNotAllowedException`. Un commentaire de documentation se coupe au mot comme une prose, une ligne `///` par phrase ; task-334 — ×5, variante **assertion NSubstitute** : `Received(1).EnrichEmailsAsync("INBOX", Arg.Is<List<uint>>(…), Arg.Any<bool>(), Arg.Any<CancellationToken>())` après l'ajout d'un paramètre, scindées après la parenthèse ouvrante par le contrôle mécanique ; task-341 — variante **motif d'expression régulière** : le `[GeneratedRegex]` du garde de journalisation, une alternation de seize noms sur une ligne. Attrapé par le contrôle mécanique §Q 2b avant le commit, et scindé en trois littéraux `@"…" + @"…"`, ce qu'un attribut accepte puisque la concaténation reste une constante ; task-188, task-192 — ×11, variante **requête EF** : une
