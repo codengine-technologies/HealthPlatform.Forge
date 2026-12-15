@@ -1311,3 +1311,32 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   (`grep "deviation\|/ range"`) dans les deux clients.
 - **Origine** : task-467 (reprise 1)
 - **Occurrences** : 3
+
+### decider-sur-l-url-analysee — Décider sur `new URL()`, jamais sur une regex de texte
+- **Règle** : convention projet (invisible au lint)
+- **Repos** : client-angular, client-mobile
+- **Piège** : task-470. Le blocage des images distantes testait `/^\s*(?:https?:)?\/\//` sur la valeur : le
+  navigateur lit `https:\\hôte\p.gif` comme `https://hôte/p.gif`, résout une URL relative contre l'origine (ou
+  contre un `<base href>` du mail), et `\75 rl(` vaut `url(` en CSS. Toutes ces images se chargeaient à
+  l'ouverture.
+- **Consigne** : une URL venue d'un contenu reçu se juge sur `new URL(valeur, base)` (protocole, hôte, origine),
+  jamais sur son texte. Une URL relative est distante. `<base>` et `srcdoc` se retirent toujours. Un lien ne
+  s'ouvre que pour un protocole **listé** (https, mailto), jamais vers l'origine de l'application.
+- **Preuve** : specs `remote-content.util`, `external-link.util`, `mail-body.links` et `ai-markdown.util`, rouges sur
+  le code d'avant (mutations W1, W7, MB1 à MB3 de task-470).
+- **Origine** : task-470
+- **Occurrences** : 1
+
+### apercu-de-blob-type-force — Tout aperçu de blob a un type forcé, et désigne la pièce par son identifiant
+- **Règle** : convention projet (invisible au lint)
+- **Repos** : client-angular, client-mobile
+- **Piège** : task-470. Le PDF d'un document médical était demandé **par son nom** : une pièce `text/html` jointe
+  sous le même nom prenait sa place, et deux sites web (`mail-body` `loadPdf`, `mail-read-only-view`
+  `ensurePdfLoaded`) affichaient le blob sous le type servi.
+- **Consigne** : un aperçu (`iframe`, `img`) reçoit `previewBlob(blob, kind)` (web) ou `asPdf(blob)` (mobile),
+  jamais le blob tel que servi. Une pièce connue par son identifiant (`pdfAttachmentGuid`) se télécharge par
+  `downloadMedicalDocumentPdf`, jamais par son nom.
+- **Preuve** : specs `mail-body`, `mail-read-only-view` et `medical-document-modal` (web et mobile), rouges sur
+  les mutations W2 à W6, MB6 et MB7 de task-470.
+- **Origine** : task-470
+- **Occurrences** : 1

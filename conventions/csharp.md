@@ -1022,8 +1022,9 @@ de l'ordre d'exécution.
 
 Constaté sur task-325 :
 - `SemanticSearchEmbeddingModelTests` laissait des vecteurs de 3 et 5 dimensions ;
-- `AiDiagnosticsControllerIntegrationTests` balaie **tous** les vecteurs stockés contre une
-  requête de 1536 dimensions, et pgvector a levé `different vector dimensions 3 and 1536` ;
+- `AiDiagnosticsControllerIntegrationTests` (test supprimé par task-530, avec les routes de diagnostic)
+  balayait **tous** les vecteurs stockés contre une requête de 1536 dimensions, et pgvector a levé
+  `different vector dimensions 3 and 1536` ;
 - la suite était verte en Debug et rouge en Release, avec le même code.
 
 Le test lésé portait déjà un commentaire qui décrivait exactement ce piège. Il n'avait pas été
@@ -1040,8 +1041,10 @@ lu.
   cette table : leurs commentaires disent ce qu'ils attendent de la base.
 
 **Preuve** : `SemanticSearchEmbeddingModelTests.DisposeAsync`. Sans lui,
-`AiDiagnosticsControllerIntegrationTests` échoue en Release, deux exécutions sur deux ; avec lui,
-673 tests passent.
+`AiDiagnosticsControllerIntegrationTests` échouait en Release, deux exécutions sur deux ; avec lui,
+673 tests passaient (task-325). Ce test est supprimé par task-530 : la récidive du 2026-10-14 sur
+`SemanticSearchRepositoryIntegrationTests` (`different vector dimensions 3 and 1536`) reste la preuve
+vivante du piège.
 
 ---
 
@@ -3618,3 +3621,42 @@ mutation du contrôle dans le code, jamais par sa seule couleur.
 
 **Preuve** : task-469, M6 (nom de signature non contrôlé) verte en intégration avant l'alignement du harnais, rouge
 après.
+
+---
+
+## liste-blanche-contenu-servi — Liste blanche, jamais liste noire, pour tout contenu reçu puis servi
+
+**Occurrences : 1** (task-470)
+
+Une pièce jointe était servie sous le `Content-Type` de l'expéditeur : une pièce `text/html` s'exécutait dans
+l'origine de l'application. L'assainisseur HTML retirait les schémas d'URL **connus pour être dangereux**
+(`javascript:`, `vbscript:`…) et laissait passer le reste : `intent:`, `https:\\hôte`, un attribut d'URL qu'il ne
+listait pas (`background`, `formaction`, `srcdoc`), `position:fixed` dans un style.
+
+**Consigne** :
+- un type servi se décide par **liste blanche** (`ServedAttachment.ContentType`) : PDF, images matricielles, texte
+  brut ; tout le reste part en `application/octet-stream`, avec `Content-Security-Policy: sandbox` ;
+- un schéma, un attribut d'URL, une propriété CSS se gardent **s'ils sont dans une liste**, jamais parce qu'ils
+  ne sont pas dans une autre ;
+- une borne protège tout analyseur de contenu reçu (profondeur, taille) : au-delà, le contenu se rend en texte ;
+- un en-tête de sécurité posé par l'action se **compose** avec celui du middleware, il ne l'écrase pas.
+
+**Preuve** : `AttachmentsAndRemoteContentEndToEndTests` et `HtmlBodySanitizerAllowlistTests`, rouges sur les
+mutations M1, M5, M5b, M6 et M7 de task-470 (type déclaré servi, liste noire d'URL, CSS libre, profondeur non
+bornée, CSP écrasée).
+
+---
+
+## taille-declaree-par-un-tiers — Jamais de capacité ni de tampon tirés d'une taille déclarée par un tiers
+
+**Occurrences : 1** (task-470)
+
+Le transfert d'un message dimensionnait le tampon de copie d'une pièce sur `Content-Disposition: size`, déclaré
+par l'expéditeur : une pièce de 3 Ko déclarant 2 Go faisait allouer 2 Go au serveur.
+
+**Consigne** : une taille venue d'un message, d'un en-tête ou d'un fichier reçu n'est qu'une indication d'affichage.
+On lit les octets par blocs, sous un plafond (`OutgoingMailService.ReadBoundedAsync`), et un dépassement est refusé
+(400 `ProblemDetails`). Un test d'intégration mesure l'allocation (`GC.GetAllocatedBytesForCurrentThread`).
+
+**Preuve** : `SendPathsEndToEndTests.AForwardOfAPartDeclaringTwoGigabytes_DeliversItIntact_WithoutAllocatingThem`,
+rouge sur la mutation M3 de task-470 (2 018 914 696 octets alloués).
