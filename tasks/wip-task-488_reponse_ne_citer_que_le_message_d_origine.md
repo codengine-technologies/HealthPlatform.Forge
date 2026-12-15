@@ -333,6 +333,34 @@ dans les logs.
 - Serena : non utilisé (appelants de `AnalyseMissingAsync`, `ReplyQuotes.Of` et `Compose` lus dans
   `ConversationService`, un seul fichier), repli git grep.
 
+### Reprise 4 après /review --code (passage 5)
+- **B2** (api-mail `67630029`) — hors ligne, un message connu par ses seuls en-têtes ne peut pas être cité : `RequireContent` rend le 503 avec
+  `QuotedMessageOffline` (« … pas disponible hors ligne : décochez « Inclure le message d'origine » pour répondre sans
+  citation »), sans promettre d'attente ; même message pour `GET …/reply-quote` hors ligne. Sans citation, la réponse
+  part en file comme avant. **Rouge** : `ConversationServiceTests.Reply_Offline_QuotingAMessageWithoutContent_IsRefusedWithTheWayOut`
+  et `ReplyQuote_Offline_OfAMessageWithoutContent_SaysItIsUnavailableOffline` (message « Réessayez dans un instant »
+  rendu), puis verts.
+- **S3** — l'attente ne vise que les messages laissés à l'autre requête : elle cesse dès qu'il ne reste sans contenu
+  que ce que l'enrichissement n'a pu lire (`Requested − AlreadyAnalysed − Analysed − InProgressElsewhere`).
+  **Rouge** : `Load_WaitsOnlyForTheMessagesAnalysedElsewhere_NeverForAnUnreachableOne`, deux cas (34 relectures en 8 s
+  au lieu de 3, puis au lieu de 2 quand l'autre requête a fini avant la première relecture), puis vert.
+- **S4** (api-mcp `6672f3d`) — `ReplyTools` se replie sur le texte entier sur 503 comme sur 404. **Rouge** :
+  `ReplyToMessage_WhenTheQuoteIsUnavailable_QuotesTheWholeMessage` (stub WireMock 503 problem+json), puis vert.
+- **S5** — `…AnalysedElsewhere` se synchronise sur la demande de revendication reçue (`Claim.AskedAsync`) au lieu
+  d'une seconde d'attente ; `…NeverArrives` relit GreenMail jusqu'à 5 s avant d'affirmer l'absence. **Mutation** :
+  `ElsewhereWait` mis à zéro → `…AnalysedElsewhere` rouge, puis restauré.
+- Incident de session : le `git checkout` qui défaisait cette mutation a aussi effacé les correctifs non commités du
+  fichier ; ils ont été réappliqués à l'identique et rejoués (application 140/140, intégration 24/24). Prévention :
+  mémoire de session (une mutation se défait par la mutation inverse, jamais par `git checkout` d'un fichier modifié).
+- Prévention B2 : `conventions/csharp.md` (entrée `EnrichEmailsAsync`) dit qu'hors ligne on ne promet pas d'attente.
+- Vérification :
+  - api-mail : build 0 erreur et 0 avertissement ; application `Conversation` 140/140 ; intégration
+    `ConversationEndToEndTests` 24/24. La suite complète est rejouée par `/sonar`.
+  - api-mcp : build 0/0, suite 794/794, marqué vert @6672f3d.
+  - Clients inchangés.
+- Serena : non utilisé (`RequireContent` et `AwaitAnalysedElsewhereAsync` sont privés à `ConversationService` ;
+  l'appelant api-mcp est lu directement), repli git grep.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — APPROVED
@@ -543,12 +571,12 @@ Socle + 3 scénarios créés : E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | — |
-| /develop | ok | 23 min 26 s | 21 (10 min 26 s) | 21 (1 h 22 min) | — | dtos-mss 1B/0T, api-mail 7B/6T, client-mobile 6B/8T, api-mcp 2B/2T, client-angular 5B/5T, reprise 3 |
+| /develop | ok | 14 min 25 s | 23 (10 min 48 s) | 29 (1 h 29 min) | — | dtos-mss 1B/0T, api-mail 8B/11T, client-mobile 6B/8T, api-mcp 3B/5T, client-angular 5B/5T, reprise 4 |
 | /review-code | changes | 3 min 08 s | — | — | — | reprise 4 |
 | /sonar | ok | 1 h 07 min | 3 (2 min 48 s) | 10 (57 min 39 s) | 4 (2 min 26 s) | 2 itération(s), api-mail 3B/10T |
 | /lint-angular | ok | 1 min 44 s | — | — | — | — |
 | /lint-mobile | ok | 26 s | — | — | — | — |
 | /e2e | failed | 7 min 08 s | — | — | — | e2e ×2 (5 min 55 s), E2E-QUOTE-002 rouge mobile + angular (scénario : seconde réponse, même confrère déjà dans l'échange) |
-| **Total cycle** | | **1 h 44 min** | **24 (13 min 15 s)** | **31 (2 h 19 min)** | **4 (2 min 26 s)** | |
+| **Total cycle** | | **1 h 35 min** | **26 (13 min 37 s)** | **39 (2 h 26 min)** | **4 (2 min 26 s)** | |
 
 Autres commandes mesurées : lint ×4 (1 min 47 s), nuget-wait ×1 (23 s), restore ×1 (9.0 s)
