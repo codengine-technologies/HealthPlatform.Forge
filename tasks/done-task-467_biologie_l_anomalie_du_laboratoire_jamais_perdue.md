@@ -731,6 +731,7 @@ coupée. Les parcours e2e de la task restent couverts : socle, E2E-BIO-001 v4, B
 | /e2e | ok | 11 min 32 s | — | — | — | e2e ×6 (14 min 05 s) |
 | /review | ok | 1 min 45 s | — | — | — | — |
 | /tech-writer | ok | 13 s | — | — | — | — |
-| **Total cycle** | | **1 h 09 min** | **25 (18 min 15 s)** | **48 (3 h 44 min)** | **4 (2 min 58 s)** | |
+| /recette | ok | 8 min 29 s | — | — | — | — |
+| **Total cycle** | | **1 h 18 min** | **25 (18 min 15 s)** | **48 (3 h 44 min)** | **4 (2 min 58 s)** | |
 
 Autres commandes mesurées : lint ×3 (59 s)
