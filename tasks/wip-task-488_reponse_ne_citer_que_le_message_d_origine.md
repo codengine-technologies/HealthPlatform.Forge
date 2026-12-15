@@ -2,7 +2,7 @@
 
 **Repos**: api-mail, dtos-mss, client-mobile, client-angular, api-mcp
 **Couloir**: forge-1
-**Reprises**: 2
+**Reprises**: 3
 **Dependencies**: task-487
 **Epic**: E024
 **Priorité**: EPIC E024, demandée par l'humain le 2026-11-18, pendant la recette de task-487. Une réponse recopie
@@ -367,6 +367,30 @@ de route, test d'intégration HTTP inchangé.
 #### Arbitrage humain
 - Inchangé (passage 1) : brouillon de réponse rouvert, à trancher au merge.
 
+### Passage 4 (revue anticipée, après la reprise 2) — CHANGES REQUESTED
+
+Relecteur : sous-agent `reviewer`. Serena : non sollicité (correctif limité à une méthode privée par client), repli
+git grep (4 recherches). Contrat : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact
+(code 0). C1, C2 (preuve par mutation, deux clients) et C3 corrigés. Garde client D1 : aucune régression sur les cas
+existants (texte propre, doute HTML, doute texte, erreur serveur, session changée).
+
+#### À corriger par la reprise
+- **B1** (nouveau, né du correctif D1) — le texte propre vide vient du serveur : `ReplyQuotes.Of`
+  (`Api/Mail/src/Application/Helpers/ReplyQuotes.cs`) rend `("", IsWholeMessage: false)` quand le corps lu est vide.
+  La garde client masque le symptôme, mais E2E-QUOTE-001 casserait quand même (le repli cite l'historique), et la
+  réponse de la vue chat (`POST …/conversation/{id}/reply`, `ConversationReplyComposer`) peut envoyer un en-tête
+  « … a écrit : » sans texte. À faire : établir pourquoi le corps arrive vide ; côté serveur, ne jamais rendre un texte
+  propre vide présenté comme sûr (analyser ou traiter comme doute) ; ne jamais composer d'en-tête de citation sans
+  texte ; deux tests d'intégration vus rouges (reply-quote, et réponse chat relue dans GreenMail) ; rejeu
+  `--serve-only` d'E2E-QUOTE-001 sur les deux clients.
+- **S1** (défaut réel, même passe) — dans le repli client sur texte vide, garder `quote.participants` rendus par le
+  serveur au lieu des seules adresses du message ouvert (mobile et Angular).
+- **S2** (même passe) — compléter la prévention : `conventions/angular.md` « citation-serveur-vide » renvoie au défaut
+  serveur, et une consigne côté C# (`conventions/csharp.md`) ou le test d'intégration le verrouille.
+
+#### Arbitrage humain
+- Inchangé (passage 1) : brouillon de réponse rouvert, à trancher au merge.
+
 ## Sonar log
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 98,9 %
 - Phase 1 — Issues fixées : 1 (smell `external_roslyn:ASP0018`, paramètre de route `version` inutilisé : la route
@@ -453,11 +477,11 @@ Socle + 3 scénarios créés : E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | — |
 | /develop | ok | 31 min 26 s | 18 (8 min 25 s) | 14 (1 h 13 min) | — | dtos-mss 1B/0T, api-mail 6B/2T, client-mobile 5B/6T, api-mcp 2B/2T, client-angular 4B/4T, reprise 2 |
-| /review-code | changes | 1 min 58 s | — | — | — | reprise 2 |
+| /review-code | changes | 2 min 26 s | — | — | — | reprise 3 |
 | /sonar | ok | 1 h 07 min | 3 (2 min 48 s) | 10 (57 min 39 s) | 4 (2 min 26 s) | 2 itération(s), api-mail 3B/10T |
 | /lint-angular | ok | 1 min 44 s | — | — | — | — |
 | /lint-mobile | ok | 26 s | — | — | — | — |
 | /e2e | failed | 7 min 08 s | — | — | — | e2e ×2 (5 min 55 s), E2E-QUOTE-002 rouge mobile + angular (scénario : seconde réponse, même confrère déjà dans l'échange) |
-| **Total cycle** | | **1 h 50 min** | **21 (11 min 14 s)** | **24 (2 h 11 min)** | **4 (2 min 26 s)** | |
+| **Total cycle** | | **1 h 51 min** | **21 (11 min 14 s)** | **24 (2 h 11 min)** | **4 (2 min 26 s)** | |
 
 Autres commandes mesurées : lint ×4 (1 min 47 s), nuget-wait ×1 (23 s), restore ×1 (9.0 s)
