@@ -522,6 +522,14 @@ liste à la reprise. Une fois corrigée, la chaîne reprend son cours normal : `
 - Phase 2 (legacy) : non jouée (best-effort, optionnelle). Les 24 issues ouvertes sont toutes antérieures à la task.
 - Build / tests : ✓ verts, sous l'analyse 2 : domaine 388, application 4568, infrastructure 750, api 1460, intégration 1504 (18 sautés), 0 échec. Vert marqué `--by sonar` sur ded483ab.
 
+### Analyse après les reprises 3 et 4 (2026-12-15)
+
+- Diff d'api-mail depuis `ded483ab` : tests, seed e2e et catalogue seulement (exclus de la couverture). Aucun code de production.
+- Analyse complète à `b7be4f44` : ✓ Quality Gate OK. KPIs inchangés (bugs 11, vulnérabilités 4, smells 9, couverture 97,4 %, duplication 0,3 %, C / D / A, 0 hotspot).
+- Itérations : 1 analyse, aucun fix.
+- Build / tests : ✓ verts, 0 échec (domaine 388, application 4568, infrastructure 750, api 1461, intégration 1504 dont 18 sautés).
+- Vert marqué `--by sonar` sur `b7be4f44`.
+
 ### KPIs qualité (final, sans baseline)
 
 | Métrique | Baseline | Final | Δ |
@@ -670,12 +678,12 @@ est le passage 5 du `## Code Review Summary`, qui reprend R1 et R2.
 | /start | ok | 38 s | — | — | — | — |
 | /develop | ok | 15 min 18 s | 20 (12 min 18 s) | 30 (2 h 15 min) | — | api-mail 9B/13T, client-mobile 6B/10T, client-angular 5B/7T, reprise 4 |
 | /review-code | ok | 2 min 10 s | — | — | — | — |
-| /sonar | ok | 1 h 04 min | 2 (2 min 53 s) | 10 (54 min 37 s) | 4 (2 min 58 s) | 2 itération(s), api-mail 2B/10T |
+| /sonar | ok | 33 min 01 s | 3 (4 min 31 s) | 15 (1 h 24 min) | 4 (2 min 58 s) | 1 itération(s), api-mail 3B/15T |
 | /lint-angular | ok | 4 min 20 s | 1 (43 s) | 1 (1 min 42 s) | — | 2 itération(s), client-angular 1B/1T |
 | /lint-mobile | ok | 26 s | — | — | — | lint propre |
 | /e2e | ok | 4 min 26 s | — | — | — | e2e ×2 (3 min 42 s), socle + 3 scénarios, vert, 2 flaky angular |
 | /review | ok | 2 min 09 s | — | — | — | — |
 | /tech-writer | ok | 1 min 12 s | — | — | — | — |
-| **Total cycle** | | **1 h 34 min** | **23 (15 min 54 s)** | **41 (3 h 11 min)** | **4 (2 min 58 s)** | |
+| **Total cycle** | | **1 h 03 min** | **24 (17 min 33 s)** | **46 (3 h 41 min)** | **4 (2 min 58 s)** | |
 
 Autres commandes mesurées : lint ×2 (37 s)
