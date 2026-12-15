@@ -111,7 +111,10 @@ Règles :
 | /develop | ok | 26 min 08 s | 6 (3 min 04 s) | 5 (51 min 50 s) | — | api-mail 3B/4T, dtos-mss 1B/0T, client-blazor 2B/1T |
 | /review-code | ok | 3 min 15 s | — | — | — | — |
 | /sonar | ok | 33 min 58 s | 1 (1 min 31 s) | 5 (27 min 38 s) | 1 (1 min 09 s) | 1 itération(s), api-mail 1B/5T, QG OK, 0 issue nouveau code, 1 flaky hors task |
-| **Total cycle** | | **1 h 04 min** | **7 (4 min 36 s)** | **10 (1 h 19 min)** | **1 (1 min 09 s)** | |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 3 min 15 s | — | — | — | e2e ×2 (2 min 52 s), socle vert, 2 voies |
+| **Total cycle** | | **1 h 07 min** | **7 (4 min 36 s)** | **10 (1 h 19 min)** | **1 (1 min 09 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (27 s), restore ×1 (4.7 s)
 
@@ -209,3 +212,32 @@ Autres commandes mesurées : nuget-wait ×1 (27 s), restore ×1 (4.7 s)
   - ⚠️ `GetEmailContentsByMailIdsAsync`, `GetMedicalDocumentsByPatientWithEmbeddingsAsync`, `GetMedicalDocumentsByMailIdsAsync` sans appelant de production : task de retrait à ouvrir (hors périmètre, règle 1).
   - ⚠️ Le harnais ne monte pas les middlewares de `Program.cs` (journalisation, contexte, limiteur) : l'absence de route reste prouvée par `NoDiagnosticsRoute_IsMapped`.
   - ⚠️ 6 bases PostgreSQL dédiées par exécution du test ; un hôte partagé par classe suffirait.
+
+## E2E log
+
+Socle + 0 scénarios créés (catalogue inchangé par la task).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail et dtos-mss touchés | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 51 s |
+| angular | api-mail et dtos-mss touchés | ✅ verte (jouée, avec mobile) | socle vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 49 s |
+
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (identique à origin/develop)
+- Clients non touchés alignés avant jeu : client-mobile sur origin/develop, client-angular sur origin/feature/nova-mss-weda-integration (avance rapide, dépendances inchangées)
+- Quarantaines : aucune
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (aucun conteneur e2e résiduel ; ports libérés quelques secondes après le démontage)
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
