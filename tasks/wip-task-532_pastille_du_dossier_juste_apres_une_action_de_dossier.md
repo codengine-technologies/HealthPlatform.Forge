@@ -132,4 +132,105 @@ minutes.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 55 s | — | — | — | — |
-| **Total cycle** | | **55 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 58 min | 7 (4 min 53 s) | 9 (1 h 20 min) | — | api-mail 5B/6T, client-mobile 1B/2T, client-angular 1B/1T |
+| **Total cycle** | | **1 h 59 min** | **7 (4 min 53 s)** | **9 (1 h 20 min)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- Repos touched : api-mail, client-mobile, client-angular
+- DTOs published : no DTO change ; Interop published : no interop change
+- Serena : non sollicité, repli git grep (diff borné à deux méthodes d'`ImapService.FolderActions.cs` ; seul appelant
+  d'`ApplyFolderFlagsAsync` : `FolderActionService.MutateAsync`, confirmé par `git grep`)
+- `contract_impact.py check` : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact
+  (avertissements de lecture tolérante préexistants, sans effet ; la task ne change aucun contrat)
+
+### Cause établie (Objectif, « cause probable »)
+
+- Confirmée. `GET /mail/folders` sert l'arbre depuis `RedisKeys.Folder.Metadata` (5 min), et
+  `ImapService.ApplyFolderFlagsAsync` ne le retirait jamais : seuls la liste du dossier et les caches de chaque message
+  l'étaient. `UnreadCount` et `Count` venaient donc du cache ; `ToHandleCount` et `ForMeCount` sont posés **après** le
+  cache (`MailController.ApplyWorkCountsAsync`), donc toujours frais.
+- Correctif côté serveur : `ForgetFolderTreeAsync` retire l'arbre en cache dans le `finally` d'`ApplyFolderFlagsAsync`
+  dès qu'un STORE / EXPUNGE a été tenté (drapeau `stored`), donc aussi quand le STORE échoue en partie ou que la
+  réconciliation locale (`ReconcileFolderAsync`) échoue. Une panne du cache est journalisée, sans faire échouer
+  l'action déjà faite sur le serveur IMAP. L'annulation de « Tout marquer comme traité » ne touche pas IMAP
+  (`RestoreFolderHandlingAsync`) : elle ne change ni non-lus ni total, et « À traiter » est frais.
+- Clients : weda2 relit l'arbre après le geste sans `refresh` (`FolderActionService.refresh` → `tagCountChanged$`) :
+  le correctif serveur suffit. Le mobile relit déjà avec `refresh=true` (`refreshFromMailServer`) : il n'avait pas le
+  défaut (nuit mobile verte). Aucun code client modifié.
+
+### E2E-FOLDER-006 (DOD)
+
+- **Ne partage pas la cause.** Le scénario n'affirme aucune pastille (toast « restent à traiter », puis états relus
+  du serveur), et le compteur « À traiter » est calculé hors cache. Preuve :
+  `FolderTree_AfterMarkHandled_ShowsTheServerCountersWithoutRefresh` sous mutation M1 : seul `unreadCount` restait
+  périmé (6 au lieu de 3), `toHandleCount` identique avec ou sans cache. Non durci, non monté de version.
+- Cause propre du flaky de nuit non établie : traces restées sur forge-1. Vert sur forge-2 joué après E2E-MAIL-002 et
+  E2E-FOLDER-005. Inscrit au registre des flaky de `conventions/e2e.md`.
+
+### Tests et preuves rouges
+
+- Unitaires `ImapServiceFolderTreeCacheTests` (9) : arbre retiré après STORE pour MarkRead, MarkRead annulé,
+  MarkHandled, Empty ; retiré quand l'invalidation de la liste échoue (réconciliation partielle) ; retiré quand le
+  STORE lève ; résultat conservé quand le cache lève ; arbre gardé quand rien n'est trouvé ou que la génération a changé.
+- Intégration de bout en bout (vraie pile HTTP, PostgreSQL et Dovecot du fixture, arbre gardé en cache comme Redis par
+  `KeepFolderListInCache`, chargé par `GET /mail/folders?refresh=true` **avant** le geste, relu **sans** `refresh`
+  après) :
+  - `FolderTree_AfterMarkReadAndUndo_ShowsTheServerUnreadCountWithoutRefresh` : `unreadCount` de l'INBOX 3 → 0, puis
+    « Annuler » → 3 ;
+  - `FolderTree_RefusedFolderAction_LeavesTheTreeAndItsCountsUnchanged` (cas d'échec) : dossier inconnu refusé, et
+    « Vider » refusé au délégataire (403 problem+json) → arbre et compteurs (`count`, `unreadCount`,
+    `toHandleCount`) identiques, message toujours sur le serveur ;
+  - `FolderTree_AfterMarkHandled_ShowsTheServerCountersWithoutRefresh` : arbre servi = arbre relu du serveur
+    (`unreadCount`, `toHandleCount`), « À traiter » en baisse ;
+  - `FolderTree_AfterEmptyingTheTrash_ShowsAnEmptyTrashWithoutRefresh` : Corbeille 2 → (0, 0).
+- **Mutation M1** (`ForgetFolderTreeAsync` réduit à `await Task.CompletedTask`, `grep -c MUTATION` = 1, solution
+  recompilée) : unitaires 6 rouges sur 9 (les 3 verts sont les cas où l'arbre doit rester) ; intégration 3 rouges sur 4
+  sur les assertions prévues (`Expected 0, Actual 3` ; `(3, 1)` contre `(6, 1)` ; `(0, 0)` contre `(2, 2)`) — le
+  4ᵉ est le cas d'échec, vert par construction. Restauré, tout vert.
+- **Trou du filet — E2E-FOLDER-005 v2** (catalogue monté de version, mobile et Angular requis) : valeur de départ
+  relue du serveur (`inboxUnreadCount`, `?refresh=true`), écran ouvert, pastille affichée à cette valeur **avant** le
+  geste ; pastille tombée à zéro en 4 s sans recharger ; « Annuler » rend la pastille d'avant.
+  - Voie Angular jouée **seule**, banc `--serve-only` neuf, api-mail sous M1 (bug non corrigé) : **rouge** sur « la
+    pastille tombe à zéro sans recharger la page » (pastille restée à 7) ;
+  - même voie, banc remonté sur le correctif : vert seul (54,8 s), puis vert joué après E2E-MAIL-002 (consigne
+    `scenario-neuf-vu-vert-seul`) avec E2E-FOLDER-006 ;
+  - voie mobile, correctif : vert seul et après E2E-MAIL-002. **Mutation M2** (mobile : `refreshFromMailServer()`
+    après le geste neutralisé par `String("MUTATION").length < 0`, nouveau bundle servi sans erreur) : rouge sur
+    « la pastille tombe à zéro sans recharger la page » ; restauré, témoin vert (41 s).
+- Type-check des deux suites e2e (`tsc --noEmit`) ; ESLint des fichiers e2e weda2 touchés : 0 erreur (prettier
+  appliqué). Mobile : l'écart prettier des fichiers e2e est préexistant (même avertissement sur `develop`).
+- Prévention (règle d'or) : `conventions/e2e.md`, consigne `etat-initial-en-cache` + ligne « Trous du filet » +
+  registre des flaky (E2E-FOLDER-006).
+
+### Flaky préexistants rencontrés, corrigés au passage (hors chemin de la feature)
+
+- `ImapServiceCoverageTests.GetFolderTodayAsync_WithATracingListener_TagsEachImapCommandDurationAsync` : rouge isolé
+  dans la suite complète. L'écouteur d'activités est global et gardait la **dernière** `GetFolderQuery` vue, qu'un test
+  parallèle pouvait écraser. Corrigé : toutes les activités sont gardées, l'assertion porte sur celle qui a les trois
+  mesures. Vert ×3.
+- `BackgroundSyncServiceCoverageTests.StartSyncAsync_WhenTheLeaseRenewalIsRefused_StopsBeforeTheNextFolder` :
+  `ArgumentException` (« Destination array was not long enough ») : `Lines.ToArray()` lu sans verrou pendant que la
+  synchro de fond écrit. Corrigé à la source : `CapturingLogger.Snapshot()` copie sous le verrou d'écriture, utilisé
+  par les trois tests qui sondaient le journal. Vert ×3.
+- client-mobile : `MailboxSwitcherComponent … ferme la feuille AVANT de naviguer` rouge une fois (`onAriaChanged`
+  d'Ionic, erreur asynchrone non rattrapée), vert au rejeu ; hors diff, non corrigé.
+
+- Commits :
+  - api-mail : 4a4c5bc4 fix(mail): l'arbre des dossiers relu juste après une action de dossier ; c9e7ed7d test(mail):
+    écoute des traces IMAP ; 34340055 refactor(mail): simplify pass ; f1554f0b test(mail): journal capturé sous verrou
+  - client-mobile : a399e9f test(mobile): E2E-FOLDER-005 v2
+  - client-angular : 6ee39149 test(mss): E2E-FOLDER-005 v2
+- Local build / test : ✓ api-mail, client-mobile (2 342), client-angular (Nx)
+- Passe qualité (/simplify) — revue des quatre axes faite sur place, sans sous-agents (consigne du worker Orca) :
+  - Applied & committed : api-mail : 1 fichier (34340055) — l'aplatissement de l'arbre du test d'intégration en une
+    ligne ; écarté : retirer le `try/catch` de `ForgetFolderTreeAsync` (il protège un `finally` après un STORE déjà
+    fait)
+  - No change : client-mobile, client-angular (tests e2e seuls)
+  - Skipped (contract/excluded) : dtos-mss, interop-cda, devops, psc-proxy-*
+- DOD self-check : build et tests des trois dépôts ✓ ; intégration nominal + annuler + échec + mutation ✓ ; « traité »
+  et « Vider » en nominal ✓ ; unitaires dont réconciliation partielle ✓ ; E2E-FOLDER-005 v2 au catalogue et dans les
+  deux clients ✓ ; trou du filet rouge seul puis vert + consigne `conventions/e2e.md` ✓ ; E2E-FOLDER-006 établi ✓ ;
+  `/e2e` à venir ; aucun log ajouté ne porte de donnée de santé (type d'exception et nombre seulement) ✓
+- Green marked : client-mobile, client-angular, api-mail (`Tools/green/green.py`)
+- Next step : /review task-532 --code
