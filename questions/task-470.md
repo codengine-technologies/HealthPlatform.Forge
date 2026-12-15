@@ -1,3 +1,8 @@
+Résolu — A (décision humaine du 2026-12-15)
+
+> L'humain autorise une reprise 4 pour corriger B7 et B8, chaque correctif vu rouge, avant un nouveau passage en
+> revue. Si l'estimation passe une quatrième fois sous la pile réelle, la chaîne s'arrête de nouveau.
+
 # task-470 — Arbitrage : estimation de profondeur, troisième retour (règle 13)
 
 **Étape** : `/review task-470 --code`, passage 4, après la reprise 3.

@@ -2,7 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Couloir**: forge-3
-**Reprises**: 3
+**Reprises**: 4
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13.
@@ -660,3 +660,20 @@ La reprise n'a rien cassé côté sécurité ni fidélité :
 #### Arbitrage humain
 - Suite à donner à B7 et B8 : voir `questions/task-470.md`.
 - `MaxBodyLength` (4 Mi caractères) reste à confirmer au merge.
+
+#### Décision humaine du 2026-12-15 — option A
+- L'humain autorise une **reprise 4**, qui corrige B7 et B8. Chaque correctif doit être vu rouge, puis la task
+  repasse par `/review --code`.
+- Si l'estimation repasse une quatrième fois sous la pile réelle, la chaîne s'arrête de nouveau.
+- La réponse est consignée dans `questions/task-470.md` (« Résolu — A »).
+
+#### À corriger par la reprise 4
+- **B7** (retour de B1, autorisé par la décision humaine) : vider la liste de mise en forme au plus une fois par
+  fermeture, et ne poser aucun marqueur dans un `svg` ou un `math`. Ajouter les deux formes du passage 4 au jeu
+  `NestingForms` (avec leur contrôle de vérité), puis à la théorie d'intégration, toutes vues rouges sur `f7508d16`.
+- **B8** (récidive de B6) : écrire l'ouvrante à partir des seuls attributs gardés, sans `RemoveAttribute`, dans les
+  deux modes. Tests attendus :
+  - un test unitaire de 500 000 attributs, dans les deux modes ;
+  - un test d'intégration du corps.
+
+  Chacun borné dans le temps et vu rouge.
