@@ -121,6 +121,8 @@ RECORD_TO_DTO = {
     'ApiTag': 'TagDto',
     'ApiMailPage': 'PagedResultDto',
     'ApiAddTagRequest': 'AddTagRequest',
+    # task-488 — reply_to_message : la citation d'une réponse, découpée par api-mail (texte propre ou message entier).
+    'ApiReplyQuote': 'ReplyQuoteDto',
 }
 
 # Énumérations qu'api-mcp décode par leur rang (api-mail les sérialise en nombres).
@@ -147,6 +149,8 @@ BUILT_ROUTES_IF_PRESENT = {
     'Thread': ('GET', 'api/v1/mail/thread/{}'),
     # task-510 — la page des UID « À traiter », la route de la vue « À traiter » de l'application.
     'ToHandlePage': ('GET', 'api/v1/mail/folders/{}/emails/to-handle/page'),
+    # task-488 — la citation d'une réponse (texte propre du message), lue par reply_to_message.
+    'ReplyQuote': ('GET', 'api/v1/mail/{}/reply-quote'),
 }
 
 # task-513 — les routes d'écriture des brouillons, lues si la méthode ou la constante existe (même règle que
@@ -539,7 +543,12 @@ def controller_routes(source: str) -> set[tuple[str, str]]:
     for cls in re.finditer(r'\[Route\("([^"]+)"\)\][^{]*?class\s+(\w+)Controller\b(.*?)(?=\[Route\(|\Z)', source, re.S):
         prefix = cls.group(1).replace('[controller]', cls.group(2))
         for action in re.finditer(r'\[Http(Get|Post|Put|Delete|Patch)(?:\("([^"]*)"\))?\]', cls.group(3)):
-            template = prefix + ('/' + action.group(2) if action.group(2) else '')
+            action_template = action.group(2)
+            # task-488 — « ~/ » : gabarit absolu d'ASP.NET, qui ignore le préfixe du contrôleur.
+            if action_template and action_template.startswith('~/'):
+                template = action_template[2:]
+            else:
+                template = prefix + ('/' + action_template if action_template else '')
             routes.add((action.group(1).upper(), normalize_route(template)))
     return routes
 
