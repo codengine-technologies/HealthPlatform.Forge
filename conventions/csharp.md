@@ -3663,7 +3663,7 @@ rouge sur la mutation M3 de task-470 (2 018 914 696 octets alloués).
 
 ## garde-avant-analyse-suit-l-analyseur — Une garde posée avant un analyseur reproduit ses règles, sinon elle se contourne
 
-**Occurrences : 2** (task-470, revue anticipée passages 1 et 2, B1 puis sa récidive)
+**Occurrences : 3** (task-470, revue anticipée passages 1, 2 et 4 : B1, sa récidive, puis B7)
 
 Pour éviter le coût quadratique d'AngleSharp sur un HTML très imbriqué, `HtmlBodySanitizer.ExceedsDepth` estimait la
 profondeur sur le texte, avant l'analyse. La première version comptait les balises « à la main ». Trois formes
@@ -3703,6 +3703,23 @@ Deux consignes de plus :
 **Preuve** : `HtmlBodySanitizerAllowlistTests.ExceedsDepth_FormsThatStillOpenAnElement_Count` et
 `AttachmentsAndRemoteContentEndToEndTests.ABodyNestedAHundredThousandTimes_IsServedAsText_InABoundedTime` (variantes
 `<div/>` et `<div></x>`), rouges sur le code d'avant (92 s et plus).
+
+
+**Seconde récidive (passage 4, B7)** : l'estimateur, corrigé forme par forme, passait encore sous la pile réelle,
+sur des formes que personne n'avait écrites : une cellule fermée par-dessus un `object`, un `<td>` dans un `svg`. Le
+relecteur les trouvait une à une, et chaque correctif en laissait d'autres. La reprise 4 a confronté l'estimateur au
+vrai analyseur par fuzzing, et le banc a trouvé une douzaine d'autres causes en une heure : la mise en forme absente
+de la pile, la reconstruction, le contenu étranger, les états du tokenizer d'attributs, la recherche de `li`/`dt`
+avant la fermeture du `p`.
+
+Consigne de plus :
+3. **Une garde qui reproduit un analyseur est confrontée à lui par fuzzing avant le commit.** Le banc tire des
+   unités aléatoires de balises, les répète au-delà de la borne et compare l'estimation à la profondeur réelle de
+   l'arbre. On répète jusqu'à zéro sous-estimation sur plusieurs graines. Chaque forme trouvée entre dans le jeu de
+   test, avec son contrôle de vérité. La relecture humaine ou par agent ne trouve pas ces formes à coup sûr :
+   le fuzzing, lui, les trouve.
+
+**Preuve** : `HtmlBodySanitizerAllowlistTests.NestingForms` (lignes de la reprise 4), rouges sur `f7508d16`.
 
 ## vecteur-injecte-doit-atteindre-la-couche — Un vecteur injecté en amont doit être vu atteindre la couche testée
 

@@ -159,9 +159,9 @@ Règles :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
-| /develop | ok | 1 h 20 min | 15 (8 min 41 s) | 21 (2 h 14 min) | — | api-mail 9B/13T, client-angular 3B/5T, client-mobile 3B/3T, reprise 3 |
+| /develop | ok | 1 h 05 min | 18 (9 min 55 s) | 29 (2 h 44 min) | — | api-mail 12B/21T, client-angular 3B/5T, client-mobile 3B/3T, reprise 4 |
 | /review-code | failed | 16 min 30 s | — | — | — | B7 retour de B1 (3e) — question |
-| **Total cycle** | | **1 h 37 min** | **15 (8 min 41 s)** | **21 (2 h 14 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **1 h 22 min** | **18 (9 min 55 s)** | **29 (2 h 44 min)** | **0 (0.0 s)** | |
 
 ## Branches
 
@@ -469,6 +469,73 @@ Prévention : `conventions/csharp.md`, `pas-de-retour-arriere-sur-contenu-recu`,
 - Une recherche répétée garde sa position.
 - Un arbre AngleSharp ne se modifie pas en boucle, et ses enfants ne se lisent pas par leur rang.
 - Le budget couvre tout le traitement.
+
+### Reprise 4 après /review
+
+Décision humaine du 2026-12-15, option A. api-mail `c70d188a`. client-angular et client-mobile ne changent pas.
+Serena : non utilisé dans la reprise. Les appelants de `HtmlBodySanitizer` et de `HtmlDepthEstimator` n'ont pas
+changé (interface publique identique), et le relecteur les a listés au passage 4. Repli `git grep`.
+
+**B8 — les attributs ne sont plus retirés de l'arbre.** `SanitizeAttributes` et
+`SanitizeMedicalDocumentAttributes` disparaissent. Chaque mode porte une `Policy` : le verdict de l'élément, la
+valeur gardée d'un attribut (`null` = attribut écarté, `style` filtré par `AllowedCss`) et le mode d'écriture du
+texte brut. `WriteOpenTag` écrit l'ouvrante à partir des seuls attributs gardés, échappés comme le fait le
+formateur d'AngleSharp (`&`, `"`, espace insécable). Aucun `RemoveAttribute`, donc un coût linéaire.
+
+**B7 — l'estimateur suit l'analyseur, vérifié par fuzzing.** Le correctif nommé au passage 4 (vider la liste au
+plus une fois par fermeture, aucun marqueur dans un `svg` ou un `math`) a été fait. Pour ne pas attendre un
+cinquième passage, l'estimateur a ensuite été confronté au vrai analyseur par un banc de fuzzing (scratchpad) :
+- unités aléatoires de balises, répétées 150 à 700 fois ;
+- profondeur réelle de la pile mesurée sur l'arbre d'AngleSharp 1.8.5 (éléments vides HTML exclus) ;
+- comparaison avec `ExceedsDepth` à 512 ;
+- 3 000 cas par graine.
+
+Le banc a trouvé d'autres sous-estimations, de la même famille que B1. Leurs causes, toutes corrigées :
+- **la mise en forme était comptée dans la liste seule.** Or un `<em>` ouvert est aussi dans la pile. Elle est
+  désormais dans les deux, et le plafond de l'arche de Noé ne s'applique qu'à la liste ;
+- **la reconstruction** se fait aux mêmes points que l'analyseur : sur le texte et sur la plupart des ouvrantes,
+  pas sur les blocs, les tableaux ni les éléments de tête. Un `a` ou un `nobr` déjà actif est fermé, puis la
+  mise en forme est reconstruite ;
+- **`tbody` et `tr` implicites** autour d'une cellule ouverte directement dans un tableau ;
+- **le contenu étranger** (`svg`, `math`) : une fermante n'y dépile que l'élément courant de même nom ;
+  `style`, `iframe` ou `plaintext` n'y sont pas du texte brut ; `CDATA` n'existe que là ;
+- **les attributs** sont lus par les états exacts du tokenizer (`<div a=x=">` ne ferme pas la balise) ;
+- **`frameset`** borne une portée ;
+- **`li`/`dd`/`dt`** cherchent l'élément à fermer avant de fermer le paragraphe : un élément spécial sous le `p`
+  (`noscript`) arrête la recherche.
+
+Résultat final : 24 graines × 3 000 cas, **aucune sous-estimation**. Les faux positifs restent de l'ordre de 27 %
+sur ce bruit aléatoire, qui n'est pas du HTML de messagerie. Le HTML de messagerie du test
+(`<p title="<div>">x</p>`, qui était un faux positif avant) n'est plus compté.
+
+**Règle 1b et B7** : B7 n'est pas observable par l'endpoint. Que l'estimation l'arrête ou non, le budget de 2 s
+rend le contenu en `<pre>` : la réponse est la même. Les deux lignes d'intégration demandées pour B7 ont été écrites
+puis retirées, car elles étaient vertes sur le code d'avant. La preuve rouge de B7 est donc au niveau de
+l'estimateur : les tests unitaires, chacun doublé de son contrôle de vérité contre le vrai analyseur. B8, lui, est
+observable : il est prouvé par un test d'intégration.
+
+Preuves rouges, sur le code d'avant (`f7508d16`) :
+
+| Test | Avant | Après |
+|---|---|---|
+| `NestingForms` : les deux formes du passage 4 (`<object>` puis `<td>` en cellule, `<td>` dans un `svg`), `<em>`, `<svg></tr><em><nobr></span></svg>`, `</math><frameset><p>`, `<noscript><dt><p>` | sous la borne (ex. `<em>` × 513 estimé 3, `<noscript><dt><p>` × 520 estimé 4) | vert, contrôle de vérité vert |
+| `NestingForms` : `<em><g><a>`, `<p><div a=x=">`, `<image><!--><svg><g><plaintext>`, `<math><iframe><image></object>` | déjà comptées (gardes contre la régression des correctifs ci-dessus) | vert |
+| `ExceedsDepth_CellsOpenedDirectlyInATable_CountTheirImpliedRowAndBody` (`<table><td>` × 200) | sous la borne | vert |
+| HTML de messagerie `<p title="<div>">x</p>` | faux positif (estimé 514) | vert |
+| `Sanitize_AnElementOfManyAttributes_IsReadInLinearTime` (300 000 attributs, deux modes, borne 5 s) | 39 s | vert |
+| `Sanitize_WritesTheKeptAttributesInPlace` | vert avant aussi (fidélité, pas une preuve rouge) | vert |
+| intégration `ABodyElementOfManyAttributes_IsServedInABoundedTime` 4720 (300 000 attributs, borne 10 s) | 26,2 s | vert |
+
+La borne de 4720 était d'abord de 30 s. Le test passait alors sur le code d'avant (29 s) : elle a été ramenée à
+10 s, et le test est devenu rouge.
+
+Suites, sur `c70d188a` (build 0 erreur, 0 avertissement) :
+- api-mail complète, toute verte : domaine 388, infrastructure 750, api 1 461, application 4 720, intégration 1 527
+  (24 min 15 s) ;
+- vert marqué (`green.py mark --by develop`).
+
+Prévention : `conventions/csharp.md`, `garde-avant-analyse-suit-l-analyseur`, seconde récidive (Occurrences 3).
+Une garde qui reproduit un analyseur est confrontée à lui par fuzzing avant le commit.
 
 ## Code Review Summary
 
