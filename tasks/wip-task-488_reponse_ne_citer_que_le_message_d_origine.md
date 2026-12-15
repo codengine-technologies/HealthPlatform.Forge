@@ -265,4 +265,7 @@ dans les logs.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | — |
-| **Total cycle** | | **50 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 41 min | 13 (5 min 53 s) | 10 (1 h 08 min) | — | dtos-mss 1B/0T, api-mail 5B/2T, client-mobile 3B/4T, api-mcp 2B/2T, client-angular 2B/2T |
+| **Total cycle** | | **1 h 42 min** | **13 (5 min 53 s)** | **10 (1 h 08 min)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : nuget-wait ×1 (23 s), restore ×1 (9.0 s)
