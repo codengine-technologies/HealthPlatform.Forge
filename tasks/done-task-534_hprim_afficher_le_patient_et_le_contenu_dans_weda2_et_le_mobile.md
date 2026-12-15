@@ -326,6 +326,7 @@ Socle + 1 scénario créé : E2E-BIO-010.
 | /lint-mobile | ok | 33 s | — | — | — | — |
 | /e2e | ok | 3 min 31 s | — | — | — | e2e ×2 (3 min 07 s) |
 | /review | ok | 27 min 11 s | 3 (1 min 07 s) | 3 (26 min 57 s) | — | client-mobile 1B/1T, api-mail 1B/1T, client-angular 1B/1T |
-| **Total cycle** | | **2 h 00 min** | **12 (6 min 32 s)** | **17 (1 h 25 min)** | **2 (1 min 36 s)** | |
+| /tech-writer | ok | 42 s | — | — | — | — |
+| **Total cycle** | | **2 h 01 min** | **12 (6 min 32 s)** | **17 (1 h 25 min)** | **2 (1 min 36 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 04 s)
