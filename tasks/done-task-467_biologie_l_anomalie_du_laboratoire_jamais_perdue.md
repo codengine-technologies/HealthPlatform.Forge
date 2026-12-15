@@ -503,6 +503,21 @@ liste à la reprise. Une fois corrigée, la chaîne reprend son cours normal : `
 - Arbitrage humain : aucun nouveau ; les points du passage 1 restent ouverts.
 - **approved at** : api-mail `b7be4f44`, client-angular `500079e2`, client-mobile `ed78a81`.
 
+### Passage 8 (validation finale, après les reprises 3 et 4) — APPROVED
+
+- **Build et tests** : non rejoués, le vert de ce code exact est réutilisé.
+  - api-mail : vert de /sonar (`b7be4f44`).
+  - client-mobile : vert de /develop (`ed78a81`).
+  - client-angular : vert de /lint-angular (`500079e2`).
+- **Diff depuis l'approbation du passage 7** : vide. /sonar, /lint-angular et /lint-mobile n'ont rien commité ; le code relu est le code approuvé.
+- **Synchronisation** : les trois branches sont à jour avec leur base (`origin/develop` ; `origin/feature/nova-mss-weda-integration` pour client-angular), sans fusion.
+- **Verrou e2e (4b)** : `## E2E log` vert. Socle + 4 scénarios, conformes au diff du catalogue (E2E-BIO-009 v1 nouveau ; BIO-001 v4, BIO-008 v1, SEARCH-008 v2).
+- **Règle 1b** : la table des passages 3, 4 et 7 reste valable ; aucun comportement serveur n'a changé dans les reprises 3 et 4.
+- **Impact contrat** : rc 0, aucun impact.
+- **DoD** : les lignes sont tenues. Les points observables sont renvoyés au Manual Test Plan, recopié dans les PR GitHub.
+- **PR mises à jour**, sans nouvelle PR : corps refait avec la mention de la reprise après recette en tête.
+- **Arbitrages humains** : les trois points du passage 1 restent ouverts, à trancher au merge.
+
 ## Sonar log
 
 **Sonar : joué** sur l'instance SonarQube 26.12 locale du couloir forge-1 : 2 analyses complètes d'api-mail (build Release + 5 projets de tests sous OpenCover).
@@ -628,6 +643,7 @@ Socle + 4 scénarios créés : E2E-BIO-001, E2E-BIO-008, E2E-BIO-009, E2E-SEARCH
 - `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/148 — label `awaiting-human-merge`
 - `client-angular` (Azure DevOps, cible `feature/nova-mss-weda-integration`) : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12452 — label `awaiting-human-merge`. Corps abrégé : `pr.sh` a d'abord refusé le corps complet, `truncate` comptant en caractères Python alors qu'Azure compte en unités UTF-16 (4 000 → 4 001). Le détail complet est dans les PR GitHub.
 - Ordre de merge (règle 11) : api-mail d'abord, puis client-mobile et client-angular.
+- 2026-12-15, après les reprises 3 et 4 : corps des trois PR mis à jour (reprise après recette en tête). Le corps Azure est compact : 1 784 unités UTF-16.
 
 ## Retours de recette
 
@@ -693,8 +709,8 @@ est le passage 5 du `## Code Review Summary`, qui reprend R1 et R2.
 | /lint-angular | ok | 4 min 30 s | 2 (1 min 25 s) | 3 (4 min 54 s) | — | 1 itération(s), client-angular 2B/3T |
 | /lint-mobile | ok | 30 s | — | — | — | — |
 | /e2e | ok | 11 min 32 s | — | — | — | e2e ×6 (14 min 05 s) |
-| /review | ok | 2 min 09 s | — | — | — | — |
+| /review | ok | 1 min 45 s | — | — | — | — |
 | /tech-writer | ok | 1 min 12 s | — | — | — | — |
-| **Total cycle** | | **1 h 11 min** | **25 (18 min 15 s)** | **48 (3 h 44 min)** | **4 (2 min 58 s)** | |
+| **Total cycle** | | **1 h 10 min** | **25 (18 min 15 s)** | **48 (3 h 44 min)** | **4 (2 min 58 s)** | |
 
 Autres commandes mesurées : lint ×3 (59 s)
