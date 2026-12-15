@@ -2,7 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Couloir**: forge-3
-**Reprises**: 2
+**Reprises**: 3
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13.
@@ -159,9 +159,9 @@ Règles :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
-| /develop | ok | 44 min 44 s | 9 (5 min 39 s) | 12 (1 h 00 min) | — | api-mail 5B/6T, client-angular 2B/4T, client-mobile 2B/2T, reprise 1 : B1, B2a, B2b + 4 suggestions |
-| /review-code | changes | 7 min 46 s | — | — | — | reprise 2 : B1 récidive, B3, B4 |
-| **Total cycle** | | **53 min 30 s** | **9 (5 min 39 s)** | **12 (1 h 00 min)** | **0 (0.0 s)** | |
+| /develop | ok | 59 min 40 s | 13 (7 min 52 s) | 15 (1 h 27 min) | — | api-mail 7B/7T, client-angular 3B/5T, client-mobile 3B/3T, reprise 2 : B1 récidive, B3, B4, commentaires CSS |
+| /review-code | changes | 11 min 17 s | — | — | — | reprise 3 : B5, B6 |
+| **Total cycle** | | **1 h 11 min** | **13 (7 min 52 s)** | **15 (1 h 27 min)** | **0 (0.0 s)** | |
 
 ## Branches
 
@@ -296,6 +296,117 @@ Préventions :
 - `conventions/csharp.md` : `garde-avant-analyse-suit-l-analyseur` et `vecteur-injecte-doit-atteindre-la-couche` ;
 - `conventions/angular.md` : récidive de `decider-sur-l-url-analysee` (2) et `decode-uri-peut-lever`.
 
+### Reprise 2 après /review
+
+Serena : non utilisé dans la reprise (les appelants de `ExceedsDepth`, `HasRemoteCssUrl` et `blockCss` sont connus et
+listés par le relecteur au passage 2). Repli `git grep`.
+
+**B1 (récidive) — la borne de profondeur ne se contourne plus, et le coût est borné quoi qu'elle manque.**
+
+1. **Un estimateur conservateur** : nouvelle classe `HtmlDepthEstimator`. Elle ne doit jamais estimer moins
+   que la pile réelle.
+   - Un commentaire finit exactement comme pour le tokenizer : `<!-->`, `<!--->`, `-->` ou `--!>`.
+   - Une ouvrante écrite dans une valeur d'attribut ou dans un contenu brut (`script`, `style`, `title`…)
+     compte. Une fermante qui s'y trouve ne ferme rien.
+   - Les fermantes suivent les règles de portée de HTML5 :
+     - une fermante ordinaire s'arrête au premier élément spécial ;
+     - une fermante spéciale s'arrête à une limite de portée ;
+     - les fermantes de tableau suivent la portée de tableau ;
+     - `</form>` ne retire que le formulaire ;
+     - `</body>` ne dépile rien.
+   - Les éléments de mise en forme comptent tant que leur propre fermante ne les retire pas, sous la règle
+     de l'« arche de Noé », en comparant les attributs par empreinte.
+   - Fermetures implicites modélisées : `p` par les blocs, `li`, `dd`/`dt`, cellules et lignes. Une partie
+     de tableau hors tableau est ignorée.
+   - Le nom de balise est lu jusqu'à une espace, `/` ou `>`, comme le fait le tokenizer.
+2. **Un filet** : `HtmlBodySanitizer.ParseWithinBudget`. L'analyse passe par
+   `ParseDocumentAsync(html, jeton)` avec un budget de 2 s. Au-delà, le contenu est rendu en `<pre>`, pour le
+   corps comme pour le mode document médical.
+   - Sur une chaîne, la tâche est rendue déjà terminée (vérifié : `IsCompleted == true`).
+   - L'annulation est honorée en 0,30 s sur 100 000 `<div>`.
+
+Tests unitaires, jeu `NestingForms` (17 formes) :
+- `ExceedsDepth_FormsTheParserNestsDespiteAClosingOrASkip_Count` ;
+- son contrôle de vérité `TheParser_NestsEachForm_BeyondTheBound` : AngleSharp imbrique réellement chaque forme
+  au-delà de 512 ;
+- `ExceedsDepth_MessagingMarkupRepeatedThousandsOfTimes_DoesNotCount` (6 balisages de messagerie répétés
+  3 000 fois, dont les commentaires conditionnels d'Outlook), avec un contrôle de vérité : profondeur réelle
+  inférieure à 64.
+
+Deux attentes que j'avais écrites de tête étaient fausses : `<div><form></div>` et
+`<table><tr><td><object></td>`, que l'analyseur referme bel et bien. Elles sont remplacées par
+`<form><div></form>`. Le test `ExceedsDepth_TagsInsideAStyleOrAScript_DoNotCount` de la reprise 1 est retiré :
+une balise dans un `style` compte désormais, puisque `<svg><style>` imbrique vraiment.
+
+Tests d'intégration : la théorie `ABodyNestedAHundredThousandTimes…` gagne les lignes `<!-->`, `<div a=x="`,
+`<svg><title>`, `<span><div></span>` et `<b x="1"><div></b>`.
+
+Rouges sur le code de `667fd0d2` :
+- tests unitaires : 16 formes sur 17, et le faux positif `<a href>lien<p>suite` ;
+- tests d'intégration :
+  - `<!-->` : 92 s ;
+  - `<div a=x="` : 83 s ;
+  - `<svg><title>` : 84 s, avec un corps vide ;
+  - `<span><div></span>` et `<b x="1"><div></b>` : la requête est annulée après 5 à 6 min.
+
+Mutation **MN** (le budget ignoré, `CancellationToken.None`) : `Sanitize_AParseLongerThanTheBudget_IsServedAsText`
+devient rouge.
+
+**Limite consignée** : aucun test d'intégration ne force le filet. `ImapService` et l'analyse CDA, qui servent le
+message, reçoivent l'assainisseur de la fixture partagée (`ForwardedServices`), et non de l'hôte du test, si bien
+qu'un budget minuscule ne peut y être injecté. Aucune forme connue n'échappe à l'estimateur, donc aucune entrée
+réelle n'atteint le filet. Il est prouvé par le test unitaire et par MN, et le comportement de bout en bout
+(« un message hostile est servi en texte, en temps borné ») par les huit lignes de la théorie d'intégration.
+
+**B3 — mode document médical en temps linéaire.**
+- `HasRemoteCssUrl` lit des `ReadOnlySpan` sans copie.
+- Tests :
+  - unitaire `SanitizeMedicalDocument_AStyleOfManyEmbeddedUrls_IsReadWithoutCopyingIt` : moins de 200 Mo alloués,
+    rouge avant (13 s) ;
+  - intégration `ACdaNarrativeWithAHugeStyleOfEmbeddedUrls_IsReadInABoundedTime` : un vrai CDA dont le style
+    narratif compte 80 000 `url(data:x)` (près de 2 millions de caractères). Rouge avant (83 s), vert en temps
+    borné.
+- Pas de borne de taille en mode médical, contrairement à la recommandation du relecteur. Un CDA légitime
+  embarque son PDF en `data:application/pdf;base64` dans le HTML : à 4 Mi caractères, il serait rendu en texte.
+  Ce mode est borné en temps par le filet, et ses lectures sont désormais linéaires.
+
+**Défaut de la même famille, trouvé en relisant** : `CssComment` (`/\*.*?\*/`, délai de 100 ms) levait
+`RegexMatchTimeoutException` sur des `/* ` non refermés, et le serveur répondait 503 (« La messagerie est
+momentanément indisponible »). Il est remplacé par `WithoutCssComments`, en un passage. Tests :
+- unitaire `Sanitize_AStyleOfManyUnclosedCssComments_IsServed` : rouge avant (`RegexMatchTimeoutException`) ;
+- intégration `ABodyStyleOfManyUnclosedCssComments_IsServed` : rouge avant (503).
+
+Écueil : la première version du test répétait `/*`, ce qui forme des `*/`. Elle passait sur le code d'avant et a
+été corrigée en `/* `.
+
+**B4 — `url()` et `image-set()` lus en temps linéaire sur les deux clients.**
+- `replaceRemoteUrls`, `readUrl` et `closingParenthesis` remplacent `CSS_URL` et `CSS_IMAGE_SET`. Une fonction
+  non refermée court jusqu'à la fin, et la forme nue garde ses espaces (écueil de la reprise 1).
+- Specs : « url( suivi de milliers d'espaces » (moins de 1 s), « image-set( non refermés » et « url() entre
+  guillemets non refermé ».
+- Rouges avant :
+  - web : 70 s, `image-set` laissé, URL non bloquée ;
+  - mobile : deux échecs, et le navigateur Karma se déconnecte sur le premier test.
+
+**Annexe** : sur mobile, `href=" #x"` est ignoré comme une ancre, sans alerte. Spec rouge avant.
+
+Commits poussés :
+- client-mobile : `0b8f213` ;
+- client-angular : `5ba6c316`, sur TFS ;
+- api-mail : `9e5ca5d3`.
+
+Suites :
+- client-mobile : build et 2 409 tests, `ng lint` propre ;
+- client-angular : build et `npm test`, lint du fichier modifié sans erreur ;
+- api-mail : suite complète verte, 8 806 tests passés, 0 échec, 19 ignorés. Le vert est marqué sur les trois dépôts.
+
+Préventions :
+- `conventions/csharp.md` :
+  - `garde-avant-analyse-suit-l-analyseur` passe à 2 occurrences. Une garde estimée ne suffit jamais seule, et
+    chaque forme a son contrôle de vérité ;
+  - nouvelle entrée `pas-de-retour-arriere-sur-contenu-recu` ;
+- `conventions/angular.md` : `pas-de-regex-a-retour-arriere-sur-contenu-recu`.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -397,3 +508,44 @@ Deux preuves manquent : les formes de B1 ci-dessous, et le mode médical en temp
 
 #### Arbitrage humain
 - Aucun nouveau point. Le passage 1 signalait déjà `MaxBodyLength` (4 Mi caractères), une valeur à confirmer au merge. La reprise l'étend au mode médical (B3), comme le recommande le relecteur.
+
+### Passage 3 (revue anticipée, après la reprise 2) — CHANGES REQUESTED
+
+Relu sur api-mail `9e5ca5d3`, client-angular `5ba6c316` et client-mobile `0b8f213`.
+- Relecteur : sous-agent `reviewer`, avec un banc de mesure en lecture dans le scratchpad.
+- Serena : utilisé (4 recherches).
+- Consommateurs du contrat (`contract_impact.py check`, rc 0) : aucun impact sur api-mcp, client-mobile et client-angular.
+
+Constats du passage 2 :
+- **B1 est corrigé.** Aucune forme connue ne passe l'estimateur, et le filet borne l'analyse à 2 s.
+- B3, B4 et le défaut annexe sont corrigés.
+
+Règle 1b :
+- La table du passage 2 tient. S'y ajoutent les commentaires CSS (503 avant), le grand style CDA (83 s avant) et huit formes d'imbrication.
+- Le filet n'a pas de test d'intégration. C'est une limite consignée, jugée acceptable par le relecteur.
+- Deux preuves manquent : B5 et B6, ci-dessous.
+
+Tri de récidive : B5 et B6 sont nouveaux, ce ne sont pas des retours de B1.
+- B1 portait sur une profondeur sous-estimée, et il est corrigé.
+- B5 vient du coût de l'estimateur.
+- B6 vient du parcours de l'arbre, présent depuis `f6247cd8`.
+- B5 est né du correctif de B1. Il est noté comme tel, mais ce n'est pas le même défaut.
+
+#### À corriger par la reprise
+- **B5 — l'estimateur est quadratique.** `CommentEnd` relance `IndexOf("-->")` et `IndexOf("--!>")` jusqu'à la fin du texte à chaque commentaire.
+  - Mesures : `<!---->` répété prend 11,4 s pour 560 Ko, et environ 10 min à 4 Mi caractères. La forme miroir `<!--x--!>` se comporte pareil.
+  - Le coût est payé avant le filet, à l'ingestion et à chaque lecture.
+  - Correction : mémoriser les prochaines positions des deux marques.
+  - Tests : unitaire et d'intégration, bornés dans le temps et vus rouges.
+- **B6 — le parcours de l'arbre est quadratique en nombre de frères, hors budget.**
+  - `PushChildren` lit `parent.Children[index]`, qui coûte O(index) dans AngleSharp. 50 000 frères prennent 23,6 s, dont 0,7 s d'analyse.
+  - `Unwrap` est quadratique lui aussi : 19 s pour 100 000 enfants, et le défaut existe déjà sur `develop`.
+  - Scénario : un corps ou un narratif CDA de 4 Mo à plat se parcourt en plusieurs dizaines de minutes.
+  - Correction : énumérer les enfants une seule fois, déballer en temps linéaire, et **étendre le filet de temps à tout l'assainissement** (estimation, analyse, parcours, déballage), pour que toute régression de cette famille reste bornée.
+  - Tests : d'intégration, sur un corps de centaines de milliers d'éléments à plat, et sur le mode médical, vus rouges.
+- Défauts réels à corriger dans la même passe :
+  - **Faux positif** : `_formatting` n'est jamais vidé aux marqueurs HTML5 (fermeture de `td`, `th`, `caption`, `object`, `marquee`, `template`). Un tableau de 600 lignes avec un `<font color>` distinct non fermé est servi en `<pre>`, alors que sa profondeur réelle est 7. Ajouter cette forme au jeu « messagerie », avec son contrôle de vérité.
+  - `TagName` ne s'arrête pas sur `<` dans une région opaque, et il alloue une sous-chaîne à chaque appel : le coût est linéaire mais amplifié jusqu'à 512 fois.
+
+#### Arbitrage humain
+- Aucun nouveau point. `MaxBodyLength` (4 Mi caractères) reste à confirmer au merge.
