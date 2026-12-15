@@ -598,6 +598,8 @@ dtos-mss `6926f18a`.
 ## Lint mobile log
 - `npm run lint` : **All files pass linting** (0 erreur, 0 avertissement). Itérations : 0, aucun commit.
 - Build + tests : vert de `/develop` (3cc2b88d) inchangé.
+- **Après les reprises** (mobile `4fa7ec7a`, 2026-12-15) : `npm run lint`, All files pass linting. 0 itération,
+  aucun commit. Build + tests : vert de `/develop` (@4fa7ec7a) inchangé.
 
 ## E2E log
 
@@ -656,4 +658,4 @@ Socle + 3 scénarios créés : E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003
 | /e2e | failed | 7 min 08 s | — | — | — | e2e ×2 (5 min 55 s), E2E-QUOTE-002 rouge mobile + angular (scénario : seconde réponse, même confrère déjà dans l'échange) |
 | **Total cycle** | | **51 min 47 s** | **28 (14 min 47 s)** | **46 (2 h 58 min)** | **6 (3 min 36 s)** | |
 
-Autres commandes mesurées : lint ×5 (2 min 26 s), nuget-wait ×1 (23 s), restore ×1 (9.0 s)
+Autres commandes mesurées : lint ×6 (2 min 48 s), nuget-wait ×1 (23 s), restore ×1 (9.0 s)
