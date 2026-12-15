@@ -2,7 +2,7 @@
 
 **Repos**: api-mail, dtos-mss, client-mobile, client-angular, api-mcp
 **Couloir**: forge-1
-**Reprises**: 4
+**Reprises**: 5
 **Dependencies**: task-487
 **Epic**: E024
 **Priorité**: EPIC E024, demandée par l'humain le 2026-11-18, pendant la recette de task-487. Une réponse recopie
@@ -486,6 +486,31 @@ E2E-QUOTE a été rejoué. S1 et S2 sont corrigés. Les règles 12 et 14 sont re
   avec un message explicite, et le médecin garde la décision.
 - Toujours ouvert depuis le passage 1 : la citation d'un brouillon de réponse rouvert, à trancher au merge.
 
+### Passage 6 (revue anticipée, après la reprise 4) — CHANGES REQUESTED
+
+Relecteur : sous-agent `reviewer`. Serena : utilisé (3 recherches : `AwaitAnalysedElsewhereAsync`, `RequireContent`,
+`GetUnsyncedReplyCopiesAsync`), complété par git grep. Contrat : api-mcp aucun impact ; client-mobile aucun impact ;
+client-angular aucun impact (code 0). Le code de B2 est juste. S3, S4 et S5 sont corrigés. Les règles 12 et 14 sont
+respectées.
+
+#### À corriger par la reprise
+- **B2 (récidive)** — preuve d'intégration manquante (règle 1b) pour le refus hors ligne. Un test d'intégration
+  (`box.Online = false`, message connu par ses en-têtes) doit vérifier trois choses :
+  - `GET reply-quote` rend 503 problem+json, avec un `detail` égal à `QuotedMessageOffline` ;
+  - `POST reply` avec citation rend le même 503 et ne met rien en file ;
+  - `POST reply` sans citation rend `Queued = true`.
+
+  Le test doit être vu rouge (mutation de la condition `IsOnlineMode` dans `RequireContent`).
+- **S6** (défaut réel, même passe) — `leftWithout` compte aussi les copies de réponses non synchronisées, qui
+  n'entrent jamais dans le fil. Une copie illisible abaisse donc à tort la cible de l'attente. Ne compter que les
+  messages du fil, avec un test unitaire vu rouge (une copie illisible et un message laissé à l'autre requête :
+  l'attente doit avoir lieu).
+- Prévention : `conventions/csharp.md` dit que l'attente ne vise que les messages du fil laissés à l'autre requête.
+
+#### Arbitrage humain
+- Inchangés : hors ligne, faut-il refuser ou envoyer sans citation ? Et la citation d'un brouillon de réponse rouvert.
+  Les deux se tranchent au merge.
+
 ## Sonar log
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 98,9 %
 - Phase 1 — Issues fixées : 1 (smell `external_roslyn:ASP0018`, paramètre de route `version` inutilisé : la route
@@ -572,7 +597,7 @@ Socle + 3 scénarios créés : E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | — |
 | /develop | ok | 14 min 25 s | 23 (10 min 48 s) | 29 (1 h 29 min) | — | dtos-mss 1B/0T, api-mail 8B/11T, client-mobile 6B/8T, api-mcp 3B/5T, client-angular 5B/5T, reprise 4 |
-| /review-code | changes | 3 min 08 s | — | — | — | reprise 4 |
+| /review-code | changes | 3 min 31 s | — | — | — | reprise 5 |
 | /sonar | ok | 1 h 07 min | 3 (2 min 48 s) | 10 (57 min 39 s) | 4 (2 min 26 s) | 2 itération(s), api-mail 3B/10T |
 | /lint-angular | ok | 1 min 44 s | — | — | — | — |
 | /lint-mobile | ok | 26 s | — | — | — | — |
