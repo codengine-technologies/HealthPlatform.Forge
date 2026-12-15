@@ -3,6 +3,7 @@
 **Repos**: forge *(plan de contrôle `HealthPlatform.Forge` : un outil de `Tools/repos/` et ses tests, `Tools/azdo/pr.py` si
 le contrôle de `Client/Angular` doit le connaître, `.claude/commands/start.md` (step 0), `agents/orchestrator.md`
 (pré-flight de `/forge`), `Tools/pilot/brief-start.md`, `CLAUDE.md` (« Pre-flight for `/start` »))*
+**Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Epic**: aucun
 
