@@ -3663,7 +3663,7 @@ rouge sur la mutation M3 de task-470 (2 018 914 696 octets alloués).
 
 ## garde-avant-analyse-suit-l-analyseur — Une garde posée avant un analyseur reproduit ses règles, sinon elle se contourne
 
-**Occurrences : 1** (task-470, revue anticipée passage 1, B1)
+**Occurrences : 2** (task-470, revue anticipée passages 1 et 2, B1 puis sa récidive)
 
 Pour éviter le coût quadratique d'AngleSharp sur un HTML très imbriqué, `HtmlBodySanitizer.ExceedsDepth` estimait la
 profondeur sur le texte, avant l'analyse. La première version comptait les balises « à la main ». Trois formes
@@ -3679,6 +3679,26 @@ de cet analyseur, et non une lecture intuitive du texte. Une fermante ne ferme q
 avec tout ce qui a été ouvert depuis. Une barre auto-fermante ne compte que sur un élément vide. Les guillemets et
 les contenus bruts (`script`, `style`) sont respectés. Le test de la garde joue chaque forme que l'analyseur traite
 autrement que le cas nominal, et chacune est vue rouge.
+
+**Récidive (passage 2)** : la garde corrigée sautait encore plus de texte que l'analyseur. Sept formes passaient
+sous la borne :
+- `<!-->`, un commentaire vide pour HTML5 ;
+- un guillemet au milieu d'une valeur sans guillemets ;
+- `<svg><title>` ;
+- `<span><div></span>`, où l'élément spécial arrête la fermante ;
+- `<b><div></b>`, où l'algorithme d'adoption garde la `div` ;
+- `<li><dd>` ;
+- `<td>` hors d'un tableau.
+
+Deux consignes de plus :
+1. **Une garde estimée ne suffit jamais seule : le coût réel est borné aussi.** L'analyse elle-même s'exécute
+   sous un budget de temps (`ParseDocumentAsync` avec un jeton d'annulation, repli en `<pre>`), quoi que
+   l'estimation manque.
+2. **Chaque forme du test de la garde a son contrôle de vérité contre le vrai analyseur.** Le même jeu de
+   données vérifie que l'analyseur imbrique bien la forme
+   (`HtmlBodySanitizerAllowlistTests.TheParser_NestsEachForm_BeyondTheBound`), et le HTML de messagerie qu'on
+   ne doit pas compter vérifie qu'il ne l'imbrique pas. Deux attentes écrites de tête étaient fausses ; le
+   contrôle les a écartées avant le commit.
 
 **Preuve** : `HtmlBodySanitizerAllowlistTests.ExceedsDepth_FormsThatStillOpenAnElement_Count` et
 `AttachmentsAndRemoteContentEndToEndTests.ABodyNestedAHundredThousandTimes_IsServedAsText_InABoundedTime` (variantes
@@ -3699,3 +3719,26 @@ Un test resté vert sous cette mutation n'atteint pas la couche : on corrige l'e
 
 **Preuve** : `AttachmentsAndRemoteContentEndToEndTests.ACdaNarrativeLoadingARemoteImage_IsReadWithoutIt`. Il reste vert
 sous MC avec `styleCode`, et devient rouge sous MC sans `styleCode`.
+
+## pas-de-retour-arriere-sur-contenu-recu — Pas d'expression régulière à retour arrière sur un contenu reçu
+
+**Occurrences : 1** (task-470, revue anticipée passage 2)
+
+Deux constructions de task-470 avaient le même défaut :
+- `HasRemoteCssUrl` copiait toute la fin d'un style à chaque `url(`. Un style CDA de 2 millions de caractères
+  demandait 83 s par document.
+- `CssComment` (`/\*.*?\*/`, paresseuse) reprenait la recherche à chaque `/*` non refermé, puis levait son délai
+  de 100 ms. Le message n'était plus enrichi, et le serveur répondait 503.
+
+**Consigne** : sur un contenu venu d'un mail ou d'un document (HTML, CSS, en-tête), on lit en un seul passage, sur
+des `ReadOnlySpan` et avec `IndexOf`, sans copie de la fin du texte. On n'utilise pas d'expression paresseuse ni
+de quantificateurs imbriqués qui peuvent rebrousser chemin. Un délai d'expression régulière n'est pas une
+protection : il change un coût en exception. Le test injecte la forme pathologique à grande échelle, borne le
+temps ou les octets alloués, et il est vu rouge.
+
+**Preuve** :
+- `HtmlBodySanitizerAllowlistTests.SanitizeMedicalDocument_AStyleOfManyEmbeddedUrls_IsReadWithoutCopyingIt` ;
+- `Sanitize_AStyleOfManyUnclosedCssComments_IsServed` ;
+- `AttachmentsAndRemoteContentEndToEndTests.ABodyStyleOfManyUnclosedCssComments_IsServed` (503 avant) ;
+- `ACdaNarrativeWithAHugeStyleOfEmbeddedUrls_IsReadInABoundedTime` (83 s avant).
+
