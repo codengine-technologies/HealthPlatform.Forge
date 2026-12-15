@@ -337,6 +337,48 @@ client-angular `d21de989`.
 - `npm run lint` : **All files pass linting** (0 erreur, 0 avertissement). Itérations : 0, aucun commit.
 - Build + tests : vert de `/develop` (3cc2b88d) inchangé.
 
+## E2E log
+
+Socle + 3 scénarios créés — E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | client-mobile, api-mail touchés | ❌ rouge (jouée, avec angular) | 3 verts, 0 flaky, 1 rouge (E2E-QUOTE-002), 0 quarantaine | ≈ 5 min 50 s |
+| angular | client-angular, api-mail touchés | ❌ rouge (jouée, avec mobile) | E2E-QUOTE-002 rouge | ≈ 5 min 50 s |
+
+- Phases : mobile — build 52 s, apphost 32 s, seed 39 s, suite 157 s, parité 1 s, démontage 2 s ;
+  angular — montage du backend 126 s, suite 224 s, parité 1 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task
+- Quarantaines : aucune · Divergences ouvertes : aucune · Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+- **Diagnostic** (lecture seule, rien corrigé) : les deux clients échouent au **même pas**, dans la **seconde** réponse
+  du scénario (`toBeVisible` de `compose-quote-removed`). La première partie est verte : avis affiché, réponse partie
+  sans citation. Cette première réponse a mis le confrère « nouveau » en copie : il fait donc désormais partie de
+  l'échange, et la seconde réponse ne le traite plus comme nouveau. Le produit applique la règle ; c'est le scénario
+  qui réutilise la même adresse. Le scénario n'a pas été vu vert seul en `/develop` (`--serve-only`), ce qui l'aurait
+  montré avant la chaîne.
+
+Socle + 3 scénarios créés : E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003
+
+**E2E : ROUGE** — 2 motif(s) de blocage.
+
+**Bloquant** (2) :
+
+- [mobile] rouge : « réponse — vers un confrère absent de l’échange, la citation est retirée, puis remise à la demande » (E2E-QUOTE-002)
+- [angular] rouge : « réponse — vers un confrère absent de l’échange, la citation est retirée, puis remise à la demande » (E2E-QUOTE-002)
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-QUOTE-001 | 1 | headless | Une réponse ne cite que le texte propre du message auquel on répond | ✅ | ✅ |
+| E2E-QUOTE-002 | 1 | headless | Vers un confrère absent de l'échange, la citation est retirée, puis remise à la demande | ❌ | ❌ |
+| E2E-QUOTE-003 | 1 | headless | Dans la vue chat, décocher « Inclure le message d'origine » envoie une réponse sans citation | ✅ | ✅ |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-488 --sync` — ne pas éditer à la main)*
@@ -349,6 +391,7 @@ client-angular `d21de989`.
 | /sonar | ok | 1 h 07 min | 3 (2 min 48 s) | 10 (57 min 39 s) | 4 (2 min 26 s) | 2 itération(s), api-mail 3B/10T |
 | /lint-angular | ok | 1 min 44 s | — | — | — | — |
 | /lint-mobile | ok | 26 s | — | — | — | — |
-| **Total cycle** | | **2 h 56 min** | **16 (8 min 42 s)** | **20 (2 h 06 min)** | **4 (2 min 26 s)** | |
+| /e2e | failed | 7 min 08 s | — | — | — | e2e ×2 (5 min 55 s), E2E-QUOTE-002 rouge mobile + angular (scénario : seconde réponse, même confrère déjà dans l'échange) |
+| **Total cycle** | | **3 h 03 min** | **16 (8 min 42 s)** | **20 (2 h 06 min)** | **4 (2 min 26 s)** | |
 
 Autres commandes mesurées : lint ×4 (1 min 47 s), nuget-wait ×1 (23 s), restore ×1 (9.0 s)
