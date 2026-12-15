@@ -54,6 +54,11 @@ packages when DTOs or interop libraries change. You **never merge** on
 Invoked by `/review` itself, never by the human in the autonomous chain (the human
 may still run it by hand). Same pre-flight, same repos, same branches.
 
+**After a recette ko** (`/recette`, since 2026-12-15), the latest pass is
+`### Passage N (recette humaine du {date})`, written by the human's recette on the
+workstation. The detail of each finding is in `## Retours de recette`. The task is
+back in `wip-*` and its PRs stay open : `/review` updates them instead of opening new ones.
+
 1. **Scope** : the list `#### À corriger par la reprise` of the latest pass of the
    `## Code Review Summary`. Nothing else : no new feature, no clean-up of the DoD.
    The `#### Arbitrage humain` items are **not** touched — they wait for the human

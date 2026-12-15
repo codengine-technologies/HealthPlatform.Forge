@@ -399,6 +399,33 @@ rapport d'ensemble.
   l'humain n'en est jamais un. Lecture seule : la veille prévient, l'humain décide.
 - Playbook : `.claude/commands/pilote.md`. Guide d'Orca de la version installée : `orca skills get orchestration`.
 
+### Recette humaine sur le poste — `/recette` (depuis le 2026-12-15)
+
+Demande humaine du 2026-12-15 : les VM codent, mais l'humain ne peut lancer l'application et la tester que sur son
+poste. `/recette {task-id}` monte le code d'une task dont les PR sont ouvertes, dans l'**environnement réel** du
+poste : connexion PSC, proxy local, ports habituels, base de la boîte choisie par l'adresse Keycloak. Seul le code
+est jetable : des copies `git worktree` détachées dans `D:\recette\{task-id}\`, fusionnées localement avec leur
+branche d'intégration si besoin. Les clones de l'humain ne changent pas.
+
+- **Bases sauvegardées avant le montage** : le registre et les bases de boîtes de dev, jamais celles du banc.
+  `/recette {task-id} ko` les restaure. `/recette {task-id} ok` les garde : après le merge, `develop` porte le même
+  code, migration comprise.
+- **`ok`** : tout est défait, la recette est notée dans le task file, et l'humain tape `/merge {task-id} --i-tested`
+  (HAG, règle 10 : `/recette` ne merge jamais).
+- **`ko`** : tout est défait et les bases sont restaurées. Les constats vont dans `## Retours de recette`, et un
+  passage « recette humaine » dans le `## Code Review Summary` (lu par `/develop --reprise`). La task repasse en
+  `wip-*` avec une reprise de plus, et ses PR restent ouvertes. La relance est un geste humain :
+  `/pilote --reprendre {task-id}` pour une task de VM, sinon `/develop {task-id} --reprise`.
+- **N'arrête rien que la recette n'a pas lancé** : ports pris → l'outil s'arrête et les liste. Il retire seulement ce
+  qu'il a créé, plus les conteneurs persistants du clone de dev (mêmes ports), avec `rm -f` sans `-v`. Ces
+  conteneurs se recréent au prochain lancement normal.
+- **Outil** : `Tools/recette/recette.py` (tests : `python -m unittest Tools/recette/test_recette.py`). Mesuré par
+  l'outil sur task-468 le 2026-12-15 : montage 114 s (sauvegarde de 145 Mo comprise), arrêt 24 s, restauration 37 s.
+- **Mesure (règle d'or 5)** : `step.sh --step recette`, statut `ok` ou `changes`. On suit la part des recettes ko,
+  et les écarts que la recette trouve mais que `/e2e` n'a pas vus : ce sont des trous du filet, à combler dans
+  `conventions/e2e.md`.
+- Playbook : `.claude/commands/recette.md`.
+
 ### Échappatoire — mode `no-code`
 
 ```
@@ -1366,6 +1393,7 @@ Never modify without human arbitration:
 | `/loadtest-findings {rapport.md}` | **[Hors chaîne autonome — banc]** (task-433) Après un tir de banc, explore au plus 8 formes SQL coûteuses (signalées par `report_signals.py` d'abord) jusqu'à leur code et leur plan, et ajoute au rapport la section « Findings — analyse de code ». Chaque finding porte : site au commit du tir, plan sur une base du banc, cause, gain borné par le tir, correctif et test (règle 1b), verdict confirmé / plausible / écarté. Tient `Docs/audits/findings-registry.md` (récidives nommées). Contrôle de non-confabulation bloquant (`Tools/loadtest-findings/findings.py check`). Appelé par le skill de banc (§ 5b-quater) pour tout rapport copié dans `Docs/audits/`. **Ne rédige aucune task** : l'humain choisit, puis `/po`. See `agents/loadtest-findings.md`. |
 | `/review {task-id} --code` | **Revue anticipée** (depuis le 2026-11-12) : juste après `/develop`, revue de code + règle 1b sur le diff, **sans build, sans test, sans PR**. APPROVED → `/sonar` (puis lint, `/e2e`, `/review`). CHANGES REQUESTED corrigeable → `/develop {task-id} --reprise` → `/review --code` (boucle courte, 5 reprises au plus, un bloquant toléré une fois en récidive). Après une reprise, lit d'abord le diff de la reprise pour ce qu'il a cassé. |
 | `/review {task-id}` | **Validation finale** : build + tests (sautés par repo si `Tools/green/green.py check` confirme le vert de ce code exact), DOD, verrous 1b / e2e, revue du seul diff postérieur à l'approbation de `--code` (fixes Sonar / lint), commit/push/sync develop (`feature/nova-mss-weda-integration` for `client-angular`), open the PR (label `awaiting-human-merge` ; `gh` on GitHub, `Tools/azdo/pr.sh create` on TFS for `client-angular`, target locked on `feature/nova-mss-weda-integration`), rename `done-*`, chain into `/tech-writer`. Autonomous — no human prompt. |
+| `/recette {task-id} [ok\|ko]` | **[Poste, humain]** Recette d'une task aux PR ouvertes, dans l'environnement réel du poste (PSC, ports habituels, base de la boîte), avec un code jetable (`git worktree` dans `D:\recette\`). Bases de dev sauvegardées avant. `ok` → tout défait, `/merge` proposé. `ko` → tout défait, bases restaurées, constats dans `## Retours de recette` et passage de recette au `## Code Review Summary`, task en `wip-`, relance par `/pilote --reprendre`. Ne merge jamais. Voir `.claude/commands/recette.md`. |
 | `/merge {task-id} --i-tested` | **[Human only]** After the human has tested the US end-to-end on the open PRs, squash-merge each pushable PR (`client-angular` : `Tools/azdo/pr.sh complete {id}`), sync `develop` (`feature/nova-mss-weda-integration` for `client-angular`), delete the branches, move the task into `tasks/archived/archived-{task-id}[_{titre}].md`. Refuses without `--i-tested`, on `awaiting-us-completion` label, on red CI, or while the last complete **e2e night** is red (`Tools/e2e/nightly.py merge-check`, task-527 — except the PR whose task file carries `**Corrige la nuit**: {date}`). Never invoked by `/forge` — HAG (rule 10) stays. See `agents/merge.md`. |
 | `/tech-writer E{NNN}` | Refresh `Docs/epics/E{NNN}-{slug}.md` from all tasks that declare `**Epic**: E{NNN}` — y compris la galerie **« État visuel de l'application »** (copies d'écran de `Docs/epics/img/screens/{app}/` appartenant à l'EPIC, embeds relatifs, libellés produit). Called automatically at the tail of `/review` ; can be run manually for retro-generation or `--refresh`. See `agents/technical-writer.md`. |
 | `/forge` | Loop autonome : pour chaque `tasks/todo-task-*.md`, déclenche `/start` → `/develop` (code + passe qualité `/simplify`) → `/sonar` → `/lint-angular` → `/lint-mobile` → `/e2e` → `/review` → `/tech-writer`. Séquentiel dans un couloir ; plusieurs couloirs (une machine chacun) tournent en parallèle, arbitrés par `Tools/lanes/lane.sh claim` — voir « Couloirs parallèles ». Stop sur la première task qui échoue (écrit `questions/`, passe à la suivante). Agrège chaque task validée sur une **branche staging par run** `forge/hpf-staging-task-{début}-{fin}-{date}-{couloir}` (fraîche depuis `develop`, par repo pushable, best-effort) pour test du lot complet — voir « Branche staging par run `/forge` ». Chaque tâche joue son socle et ses scénarios créés avant la PR. **Ne déclenche jamais `/merge`**, n'ouvre **aucune** PR staging → develop — HAG, règle 10. |
