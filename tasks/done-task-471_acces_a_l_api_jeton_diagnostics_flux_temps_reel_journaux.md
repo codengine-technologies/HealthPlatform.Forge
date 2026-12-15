@@ -487,6 +487,30 @@ B1 et B2 sont corrigés et ne sont pas revenus.
 - Défaut antérieur à la task : le message de délai du verrou de dossier (`:527`) porte le nom du dossier en clair.
   Ce nom circule déjà dans les gabarits `{Folder}`. Sujet de produit à traiter hors de cette task.
 
+### Passage 5 (validation finale, après la reprise 2) — APPROVED
+
+Le diff postérieur à l'approbation (d789638a, bd182ae) se réduit à la fusion d'`origin/develop` : api-mail 5193e03e,
+client-mobile a4d559b. Relecteur : `reviewer`. Serena : indisponible (non chargé, périmètre de fusion réduit), repli git
+grep.
+
+Aucun conflit de sens avec develop (task-530, task-532, task-534) :
+- le seul nouveau journal ne porte ni clé ni adresse ;
+- les gardes de balayage sont intacts ;
+- `DiagnosticsRoutesRemovedIntegrationTests` reste compatible avec le contrôle d'audience ;
+- aucun nouvel `EventSource` ni intercepteur côté mobile.
+
+Le diff final de la task compte 88 fichiers api-mail et 8 fichiers mobile, tous dans le périmètre, sans débris.
+
+- Build et tests : le vert de /sonar est réutilisé (api-mail 5193e03e, client-mobile a4d559b4).
+- E2E : vert (socle, 2 voies, sur 5193e03e et a4d559b4).
+- contract_impact : api-mcp IMPACT, faux positif déjà analysé au Develop log. `Client-Email` est toujours lu par la
+  sélection de boîte : seul son repli hors routage est retiré. `Client-Session-Id` est toujours lu. Rien à adapter.
+  client-mobile et client-angular : aucun impact.
+- DoD : chaque critère est couvert par le Develop log (règle 1b, tables des passages 2 et 4). Les critères
+  d'observation (étapes 2 à 5) relèvent du Manual Test Plan.
+
+Bloquants : aucun. Arbitrage humain : aucun.
+
 ## Sonar log
 
 **Sonar : Quality Gate OK** — 3 analyses complètes (couverture OpenCover, Release), 1 itération de correction, puis une analyse après la reprise 2.
@@ -567,6 +591,13 @@ Socle + 0 scénarios créés
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/408 — label `awaiting-human-merge`
+- `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/154 — label `awaiting-human-merge`
+- Les deux PR se mergent ensemble, api-mail d'abord (même US, règle 11).
+- Action humaine avant déploiement : poser `Keycloak__Audience` et la liste des proxys de confiance dans `DevOps/`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-471 --sync` — ne pas éditer à la main)*
@@ -580,7 +611,7 @@ Socle + 0 scénarios créés
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | ok | 26 s | — | — | — | 0 erreur lint |
 | /e2e | ok | 2 min 51 s | — | — | — | e2e ×4 (5 min 18 s), passage 2 : socle vert, 2 voies |
-| /review | changes | 3 min 04 s | — | — | — | reprise 2 |
-| **Total cycle** | | **47 min 47 s** | **11 (6 min 57 s)** | **26 (2 h 49 min)** | **7 (3 min 38 s)** | |
+| /review | ok | 2 min 57 s | — | — | — | PR api-mail #408, client-mobile #154 |
+| **Total cycle** | | **47 min 41 s** | **11 (6 min 57 s)** | **26 (2 h 49 min)** | **7 (3 min 38 s)** | |
 
 Autres commandes mesurées : lint ×2 (42 s)
