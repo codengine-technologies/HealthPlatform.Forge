@@ -1,3 +1,9 @@
+Résolu — correction du scénario E2E-QUOTE-002 (décision humaine du 2026-12-15)
+
+> L'humain demande la relance avec la correction proposée ci-dessous : une seconde adresse nouvelle, distincte de la
+> première, pour la seconde réponse d'E2E-QUOTE-002, dans les deux clients. Le code applicatif ne change pas.
+> Reprise par `/develop task-488 --reprise` sur le couloir forge-1.
+
 # task-488 — /e2e rouge : E2E-QUOTE-002 (mobile et Angular)
 
 **Étape** : `/e2e` (porte bloquante) · **Couloir** : forge-1 · **Nature du blocage** : régression du **scénario**, pas du produit (diagnostic ci-dessous)
