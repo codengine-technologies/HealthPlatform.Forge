@@ -135,9 +135,43 @@ class StateGuards(unittest.TestCase):
             recette.start('task-467')
         self.assertEqual(raised.exception.code, recette.PRECOND)
 
+    def test_published_ports_reads_only_the_named_containers(self):
+        listing = ('mss-mail-seq-b6152948\t127.0.0.1:5341->80/tcp\n'
+                   'seq\t80/tcp, 5341/tcp\n'
+                   'mss-mail-flagsmith-app-b6152948\t127.0.0.1:8400->8000/tcp, [::1]:8400->8000/tcp\n'
+                   'mss-mail-redis-16fd5064\t127.0.0.1:6379->6379/tcp')
+        names = ['mss-mail-seq-b6152948', 'mss-mail-flagsmith-app-b6152948']
+        self.assertEqual(recette.published_ports(listing, names), {5341, 8400})
+
+    # 2026-12-15, recette de task-468 : l'AppHost de dev arrêté, ses conteneurs persistants Seq (5341) et
+    # Flagsmith (8400) encore allumés. launch() les retire, mais le contrôle des ports refusait avant.
+    @mock.patch.object(recette.os, 'name', 'nt')
+    @mock.patch.object(recette, 'find_task_file', return_value=Path('done-task-468_x.md'))
+    @mock.patch.object(recette, 'port_open', side_effect=lambda p: p in (5341, 8400))
+    @mock.patch.object(recette, 'dev_ports', return_value={5341, 8400})
+    @mock.patch.object(recette, 'run', side_effect=RuntimeError('après le contrôle des ports'))
+    def test_start_accepts_ports_held_by_the_dev_persistent_containers(self, run, *_):
+        with self.assertRaises(RuntimeError):
+            recette.start('task-468')
+        self.assertIn('pg_isready', run.call_args.args[0])
+
+    @mock.patch.object(recette.os, 'name', 'nt')
+    @mock.patch.object(recette, 'find_task_file', return_value=Path('done-task-468_x.md'))
+    @mock.patch.object(recette, 'port_open', side_effect=lambda p: p in (5052, 5341))
+    @mock.patch.object(recette, 'dev_ports', return_value={5341})
+    @mock.patch.object(recette, 'run')
+    def test_start_still_refuses_a_port_the_dev_containers_do_not_hold(self, run, *_):
+        with self.assertRaises(recette.Abort) as raised:
+            recette.start('task-468')
+        self.assertEqual(raised.exception.code, recette.PRECOND)
+        self.assertIn('5052', str(raised.exception))
+        self.assertNotIn('5341', str(raised.exception))
+        run.assert_not_called()
+
     @mock.patch.object(recette.os, 'name', 'nt')
     @mock.patch.object(recette, 'find_task_file', return_value=Path('done-task-467_x.md'))
     @mock.patch.object(recette, 'port_open', side_effect=lambda p: p == 5052)
+    @mock.patch.object(recette, 'dev_ports', return_value=set())
     @mock.patch.object(recette, 'run')
     def test_start_touches_nothing_when_a_usual_port_is_taken(self, run, *_):
         with self.assertRaises(recette.Abort) as raised:
