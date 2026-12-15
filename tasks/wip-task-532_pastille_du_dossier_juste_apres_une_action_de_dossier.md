@@ -137,7 +137,8 @@ minutes.
 | /sonar | ok | 55 min 25 s | 3 (3 min 14 s) | 7 (28 min 50 s) | 4 (2 min 19 s) | 2 itération(s), api-mail 3B/7T |
 | /lint-angular | ok | 1 min 24 s | — | — | — | — |
 | /lint-mobile | ok | 32 s | — | — | — | — |
-| **Total cycle** | | **3 h 00 min** | **10 (8 min 08 s)** | **16 (1 h 48 min)** | **4 (2 min 19 s)** | |
+| /e2e | ok | 4 min 34 s | — | — | — | e2e ×2 (3 min 49 s) |
+| **Total cycle** | | **3 h 05 min** | **10 (8 min 08 s)** | **16 (1 h 48 min)** | **4 (2 min 19 s)** | |
 
 Autres commandes mesurées : lint ×2 (54 s)
 
@@ -273,6 +274,37 @@ Autres commandes mesurées : lint ×2 (54 s)
 ## Lint mobile log
 - client-mobile : `npm run lint` → « All files pass linting » (baseline = final, 0 erreur). Les deux fichiers de la task sont sous `e2e/`, hors du périmètre de `ng lint` (aucune config ESLint n'y porte).
 - Itérations : 0 / 5 — rien à corriger, aucun commit (a399e9f8) ; vert de /develop conservé.
+
+## E2E log
+
+| Voie | Jouée / réutilisée | Mode | HEAD couverts | Durée | Code |
+|---|---|---|---|---|---|
+| mobile | jouée | both (montage commun) | api-mail 325f830a, client-mobile a399e9f8 | ≈ 3 min 45 s (montage ≈ 100 s) | 0 |
+| angular | jouée | both (montage commun) | api-mail 325f830a, client-angular 6ee39149, client-mobile/e2e a399e9f8 | 3 min 45 s (montage 100 s, suite 124 s) | 0 |
+
+Périmètre : `socle,E2E-FOLDER-005` (scope.txt identique dans les deux `*-lane.json`). Porte `gate` : code 0.
+
+Socle + 1 scénario créé : E2E-FOLDER-005
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+**Flaky (vert au second essai, non bloquant)** (1) :
+
+- [angular] « dossiers — lire la Réception entière et annuler » (E2E-FOLDER-005)
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-FOLDER-005 | 2 | headless | Tout marquer comme lu et annuler | ⚠️ flaky | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+- Flaky E2E-FOLDER-005 (angular) : 1er essai rouge sur `socket hang up` du proxy de dev weda2 (port 4200) dans la préparation (`OtherDevice.mailByUid`), avant toute assertion de la pastille ; vert au 2e. Signature connue du montage commun, inscrite au registre des flaky de `conventions/e2e.md`.
+- Démontage vérifié : ports 5052, 8100, 4200, 3993, 3465, 3143, 47399 libres, aucun conteneur `e2e-*` résiduel.
+- Parcours touchés sans spec e2e modifié : aucun (seuls les specs e2e des deux clients changent).
 
 ## Code Review Summary
 
