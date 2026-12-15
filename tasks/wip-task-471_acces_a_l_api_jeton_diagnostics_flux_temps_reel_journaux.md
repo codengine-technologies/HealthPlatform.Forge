@@ -1,6 +1,7 @@
 # todo-task-471.md — Accès à l'API : jeton, flux temps réel, journaux
 
-**Repos**: api-mail
+**Repos**: api-mail, client-mobile
+**Reprises**: 1
 **Couloir**: forge-2
 **Dependencies**: aucune
 **Epic**: E025
@@ -153,6 +154,9 @@ Règles :
 > `client-angular` fix/hpf-task-532-pastille-du-dossier-juste-apres-une (task-532 en done-) → feature/nova-mss-weda-integration @87c3993c.
 
 - `api-mail` (pushed) : feat/hpf-task-471-acces-a-l-api-jeton-diagnostics-flux — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-471-acces-a-l-api-jeton-diagnostics-flux
+- `client-mobile` (pushed) : feat/hpf-task-471-acces-a-l-api-jeton-diagnostics-flux — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/feat/hpf-task-471-acces-a-l-api-jeton-diagnostics-flux (ajouté le 2026-12-15, décision humaine A de `questions/task-471.md`)
+
+> **client-angular vérifié, non ajouté** (2026-12-15) : `notification-stream.service.ts` et `mail-events-stream.service.ts` rouvrent le flux à chaque changement du signal `MSS_ACCESS_TOKEN`, et `TokenRefreshSchedulerService` rafraîchit le jeton avant son échéance : le flux est rouvert avec le jeton frais avant que le serveur le ferme.
 
 
 ## Develop log
