@@ -540,14 +540,18 @@ B1 et B2 sont corrigés et ne sont pas revenus.
 
 ## E2E log
 
+Passage 2, après la reprise 2 et la fusion d'`origin/develop`. Le passage 1, sur 05d9226c / bd182ae5, était vert
+aussi.
+
 | Voie | Joué / réutilisé | Mode | Périmètre | HEAD couverts | Durée | Code |
 |---|---|---|---|---|---|---|
-| mobile | joué | both (montage commun) | socle | api-mail 05d9226c, client-mobile bd182ae5 | 165 s (build 46 s, apphost 29 s, seed 36 s, suite 42 s) | 0 |
-| angular | joué | both (montage commun) | socle | api-mail 05d9226c, client-angular 87c3993c (branche d'intégration), client-mobile/e2e bd182ae5 | 163 s (backend 114 s, suite 48 s) | 0 |
+| mobile | joué | both (montage commun) | socle | api-mail 5193e03e, client-mobile a4d559b4 | 150 s (build 17 s, apphost 31 s, seed 41 s, suite 44 s) | 0 |
+| angular | joué | both (montage commun) | socle | api-mail 5193e03e, client-angular 87c3993c (branche d'intégration), client-mobile/e2e a4d559b4 | 148 s (backend 90 s, suite 57 s) | 0 |
 
-Porte `gate` : code 0. Démontage : aucun conteneur e2e résiduel, ports e2e libres (contrôle `ss` après démontage).
-Avertissement non bloquant : services de flux de client-mobile modifiés sans spec e2e modifié. Aucun parcours
-médecin n'est créé ni changé : la réouverture des flux est couverte par les tests unitaires vus rouges, et aucun
+Porte `gate` : code 0. Démontage : aucun conteneur e2e résiduel, ports e2e libres.
+
+Avertissement non bloquant : les services de flux de client-mobile sont modifiés sans spec e2e modifié. Aucun parcours
+médecin n'est créé ni changé. La réouverture des flux est couverte par les tests unitaires vus rouges, et aucun
 scénario n'est ajouté au catalogue.
 
 Socle + 0 scénarios créés
@@ -575,8 +579,8 @@ Socle + 0 scénarios créés
 | /sonar | ok | 32 min 20 s | 4 (3 min 54 s) | 16 (1 h 26 min) | 7 (3 min 38 s) | api-mail 3B/15T, client-mobile 1B/1T, après reprise 2 : QG OK, 0 issue |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | ok | 26 s | — | — | — | 0 erreur lint |
-| /e2e | ok | 3 min 06 s | — | — | — | e2e ×2 (2 min 46 s), socle vert, 2 voies, montage commun |
+| /e2e | ok | 2 min 51 s | — | — | — | e2e ×4 (5 min 18 s), passage 2 : socle vert, 2 voies |
 | /review | changes | 3 min 04 s | — | — | — | reprise 2 |
-| **Total cycle** | | **48 min 02 s** | **11 (6 min 57 s)** | **26 (2 h 49 min)** | **7 (3 min 38 s)** | |
+| **Total cycle** | | **47 min 47 s** | **11 (6 min 57 s)** | **26 (2 h 49 min)** | **7 (3 min 38 s)** | |
 
 Autres commandes mesurées : lint ×2 (42 s)
