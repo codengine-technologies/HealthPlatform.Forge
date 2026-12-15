@@ -143,6 +143,65 @@ de la vue Biologie (`biology.component.html:27`).
 - `client-angular` (pushed, TFS) : feat/hpf-task-534-hprim-afficher-le-patient-et-le-contenu — depuis feature/nova-mss-weda-integration
 - `client-mobile` (pushed) : feat/hpf-task-534-hprim-afficher-le-patient-et-le-contenu — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/feat/hpf-task-534-hprim-afficher-le-patient-et-le-contenu
 
+## Develop log
+
+Serena : non utilisé (localisation par git grep, symboles connus), repli git grep.
+
+### Ordre des documents — cause (côté serveur)
+
+- Les clés des documents médicaux sont des UUID v7 (`UuidV7ValueGenerator` → `Guid.CreateVersion7()`), ordonnés
+  à la milliseconde seulement : les 74 bits suivants sont aléatoires. Deux documents extraits dans la même
+  milliseconde reçoivent des clés dans un ordre quelconque.
+- EF Core insère les entités d'un même type triées par clé, et les lectures des documents d'un message
+  (`PopulateMailContentAsync`, `LoadBulkContentLookupsAsync`) n'avaient pas d'`ORDER BY` : l'ordre d'affichage
+  suivait l'ordre physique, donc l'ordre aléatoire des clés.
+- Correctif : `MonotonicUuidV7` (RFC 9562 § 6.2, clé précédente + 1 quand le tirage n'est pas au-dessus, ordre
+  comparé = ordre PostgreSQL des 16 octets big-endian) et `OrderBy(Id)` dans les trois requêtes. Les deux clients
+  affichent l'ordre reçu : aucun correctif client.
+
+### Preuves rouges
+
+- **Règle 1b, api-mail** — `HprimDocumentOrderEndToEndTests` (vraie pile HTTP + PostgreSQL du fixture, HPRIM reçu
+  par le serveur IMAP du harnais) : contenu d'un mail à deux résultats dans l'ordre du fichier (`/content` et
+  `/mail`), mail à douze résultats (rend le hasard visible), mail à un seul document.
+  - Rouge sur le code d'avant : douze résultats, ordre différent à l'index 4.
+  - Mutation (`MonotonicUuidV7.Next` → `Guid.CreateVersion7()`) : rouge à l'index 3 ; restauré, vert.
+  - Unitaires : `MonotonicUuidV7Tests` (5 tests : clé au-dessus gardée, en dessous → +1, égalité avec retenue,
+    ordre des octets RFC, 10 000 tirages strictement croissants en version 7).
+- **weda2** (vitest) : `mail-body.component.patient.spec.ts` (5), `biology.component.patient.spec.ts` (3),
+  `medical-document-modal.component.hprim.spec.ts` (2), `document-display.util.spec.ts`. Fichiers de production
+  ramenés à `origin/feature/nova-mss-weda-integration` : 8 rouges / 2 verts (les deux verts : document sans
+  patient inchangé). Restaurés : 85 verts sur les trois dossiers.
+- **Mobile** (karma) : mail-body (3), biology (1), `document-patient.util.spec.ts`. Mutation
+  (`documentPatientLabel` → `undefined`) : 3 rouges ; restaurée, verte.
+- **E2E-BIO-010 v1** (seed dédié `hprim-deux-patients-resultats` : deux patients, une analyse chacun, un PDF
+  chacun ; `hprim-deux-patients` et E2E-PATIENT-005 inchangés).
+  - Voie Angular (`--serve-only`) : mutation servie dans `biology.component.ts` (`patientLabel` → `undefined`,
+    vérifiée dans le chunk servi) → **rouge** sur l'assertion visée (0 en-tête patient dans la vue Biologie ;
+    l'étape des onglets passait). Restaurée (chunk sans marqueur) → **vert** (13 s).
+  - Voie mobile, même montage : **vert** (10 s).
+  - Trou du filet consigné dans `conventions/e2e.md`.
+
+### Contrats (Step 4c)
+
+`contract_impact.py check` : api-mcp, client-mobile, client-angular — aucun impact (avertissements de lecture
+tolérante préexistants). Aucun DTO modifié, pas de branche `dtos-mss`.
+
+### Passe qualité (§Q)
+
+- api-mail, client-angular, client-mobile : relu, aucun nettoyage appliqué (code déjà factorisé : utilitaires
+  partagés par composant). Pas de re-validation.
+- client-angular : le helper est dans `libs/mss/src/ui/biology/` (le hook protège `src/core/`).
+
+### Commits
+
+Suites complètes vertes sur l'état poussé : api-mail (build + 5 projets, intégration 1 520 verts), client-angular (build + `npm test`, 12 tâches), client-mobile (build + 2 357 verts). Vert marqué sur les trois dépôts.
+
+
+- client-mobile `1c6f875` — feat(mail) patient de chaque document (biologie, volet document) + E2E-BIO-010.
+- api-mail `4ed4c481` — fix(mail) ordre des documents ; `d16db96e` — test(e2e) E2E-BIO-010 et seed.
+- client-angular `5dfad202` — feat(mss) patient de chaque document et vue HPRIM + E2E-BIO-010.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-534 --sync` — ne pas éditer à la main)*
@@ -150,4 +209,5 @@ de la vue Biologie (`biology.component.html:27`).
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 49 s | — | — | — | — |
-| **Total cycle** | | **49 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 52 min 13 s | 8 (3 min 48 s) | 9 (33 min 24 s) | — | client-mobile 1B/2T, api-mail 6B/6T, client-angular 1B/1T |
+| **Total cycle** | | **53 min 02 s** | **8 (3 min 48 s)** | **9 (33 min 24 s)** | **0 (0.0 s)** | |
