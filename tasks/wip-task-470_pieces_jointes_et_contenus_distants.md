@@ -2,7 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Couloir**: forge-3
-**Reprises**: 2
+**Reprises**: 3
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13.
@@ -160,8 +160,8 @@ Règles :
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
 | /develop | ok | 59 min 40 s | 13 (7 min 52 s) | 15 (1 h 27 min) | — | api-mail 7B/7T, client-angular 3B/5T, client-mobile 3B/3T, reprise 2 : B1 récidive, B3, B4, commentaires CSS |
-| /review-code | changes | 7 min 46 s | — | — | — | reprise 2 : B1 récidive, B3, B4 |
-| **Total cycle** | | **1 h 08 min** | **13 (7 min 52 s)** | **15 (1 h 27 min)** | **0 (0.0 s)** | |
+| /review-code | changes | 11 min 17 s | — | — | — | reprise 3 : B5, B6 |
+| **Total cycle** | | **1 h 11 min** | **13 (7 min 52 s)** | **15 (1 h 27 min)** | **0 (0.0 s)** | |
 
 ## Branches
 
@@ -508,3 +508,44 @@ Deux preuves manquent : les formes de B1 ci-dessous, et le mode médical en temp
 
 #### Arbitrage humain
 - Aucun nouveau point. Le passage 1 signalait déjà `MaxBodyLength` (4 Mi caractères), une valeur à confirmer au merge. La reprise l'étend au mode médical (B3), comme le recommande le relecteur.
+
+### Passage 3 (revue anticipée, après la reprise 2) — CHANGES REQUESTED
+
+Relu sur api-mail `9e5ca5d3`, client-angular `5ba6c316` et client-mobile `0b8f213`.
+- Relecteur : sous-agent `reviewer`, avec un banc de mesure en lecture dans le scratchpad.
+- Serena : utilisé (4 recherches).
+- Consommateurs du contrat (`contract_impact.py check`, rc 0) : aucun impact sur api-mcp, client-mobile et client-angular.
+
+Constats du passage 2 :
+- **B1 est corrigé.** Aucune forme connue ne passe l'estimateur, et le filet borne l'analyse à 2 s.
+- B3, B4 et le défaut annexe sont corrigés.
+
+Règle 1b :
+- La table du passage 2 tient. S'y ajoutent les commentaires CSS (503 avant), le grand style CDA (83 s avant) et huit formes d'imbrication.
+- Le filet n'a pas de test d'intégration. C'est une limite consignée, jugée acceptable par le relecteur.
+- Deux preuves manquent : B5 et B6, ci-dessous.
+
+Tri de récidive : B5 et B6 sont nouveaux, ce ne sont pas des retours de B1.
+- B1 portait sur une profondeur sous-estimée, et il est corrigé.
+- B5 vient du coût de l'estimateur.
+- B6 vient du parcours de l'arbre, présent depuis `f6247cd8`.
+- B5 est né du correctif de B1. Il est noté comme tel, mais ce n'est pas le même défaut.
+
+#### À corriger par la reprise
+- **B5 — l'estimateur est quadratique.** `CommentEnd` relance `IndexOf("-->")` et `IndexOf("--!>")` jusqu'à la fin du texte à chaque commentaire.
+  - Mesures : `<!---->` répété prend 11,4 s pour 560 Ko, et environ 10 min à 4 Mi caractères. La forme miroir `<!--x--!>` se comporte pareil.
+  - Le coût est payé avant le filet, à l'ingestion et à chaque lecture.
+  - Correction : mémoriser les prochaines positions des deux marques.
+  - Tests : unitaire et d'intégration, bornés dans le temps et vus rouges.
+- **B6 — le parcours de l'arbre est quadratique en nombre de frères, hors budget.**
+  - `PushChildren` lit `parent.Children[index]`, qui coûte O(index) dans AngleSharp. 50 000 frères prennent 23,6 s, dont 0,7 s d'analyse.
+  - `Unwrap` est quadratique lui aussi : 19 s pour 100 000 enfants, et le défaut existe déjà sur `develop`.
+  - Scénario : un corps ou un narratif CDA de 4 Mo à plat se parcourt en plusieurs dizaines de minutes.
+  - Correction : énumérer les enfants une seule fois, déballer en temps linéaire, et **étendre le filet de temps à tout l'assainissement** (estimation, analyse, parcours, déballage), pour que toute régression de cette famille reste bornée.
+  - Tests : d'intégration, sur un corps de centaines de milliers d'éléments à plat, et sur le mode médical, vus rouges.
+- Défauts réels à corriger dans la même passe :
+  - **Faux positif** : `_formatting` n'est jamais vidé aux marqueurs HTML5 (fermeture de `td`, `th`, `caption`, `object`, `marquee`, `template`). Un tableau de 600 lignes avec un `<font color>` distinct non fermé est servi en `<pre>`, alors que sa profondeur réelle est 7. Ajouter cette forme au jeu « messagerie », avec son contrôle de vérité.
+  - `TagName` ne s'arrête pas sur `<` dans une région opaque, et il alloue une sous-chaîne à chaque appel : le coût est linéaire mais amplifié jusqu'à 512 fois.
+
+#### Arbitrage humain
+- Aucun nouveau point. `MaxBodyLength` (4 Mi caractères) reste à confirmer au merge.
