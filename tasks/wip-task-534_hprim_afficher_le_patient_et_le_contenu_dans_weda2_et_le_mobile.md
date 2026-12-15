@@ -1,6 +1,7 @@
 # todo-task-534.md — HPRIM : afficher le patient et le contenu dans weda2 et le mobile
 
 **Repos**: api-mail, client-angular, client-mobile
+**Couloir**: forge-4
 **Dependencies**: task-468 (mergée d'abord : elle apporte le seed e2e `hprim-deux-patients`)
 **Epic**: E009
 
