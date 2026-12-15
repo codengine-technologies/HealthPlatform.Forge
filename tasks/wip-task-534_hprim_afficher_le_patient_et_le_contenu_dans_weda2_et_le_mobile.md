@@ -135,3 +135,19 @@ de la vue Biologie (`biology.component.html:27`).
 - **Référentiels métier** : aucun nouveau (codes d'analyse HPRIM du laboratoire, inchangés).
 - **Hébergement HDS** : oui, environnement existant. Aucune donnée de santé nouvelle.
 - **AIPD / impact RGPD** : inchangée.
+
+## Branches
+> Pré-flight : aucun dépôt basculé (tous sur leur branche d'intégration).
+
+- `api-mail` (pushed) : feat/hpf-task-534-hprim-afficher-le-patient-et-le-contenu — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-534-hprim-afficher-le-patient-et-le-contenu
+- `client-angular` (pushed, TFS) : feat/hpf-task-534-hprim-afficher-le-patient-et-le-contenu — depuis feature/nova-mss-weda-integration
+- `client-mobile` (pushed) : feat/hpf-task-534-hprim-afficher-le-patient-et-le-contenu — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/feat/hpf-task-534-hprim-afficher-le-patient-et-le-contenu
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-534 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 49 s | — | — | — | — |
+| **Total cycle** | | **49 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
