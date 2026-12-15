@@ -555,6 +555,11 @@ dtos-mss `6926f18a`.
   l'envoyer sans citation ?
 - La citation d'un brouillon de réponse rouvert (passage 1).
 
+### Validation finale (/review, 2026-12-16) — APPROVED
+- Synchronisation : `origin/develop` fusionné dans api-mail (`be8332c3`, conflit des verrous NuGet résolu sur Dtos 667.0.0), dtos-mss et client-mobile ; `origin/feature/nova-mss-weda-integration` dans client-angular ; api-mcp déjà à jour.
+- Build + suites complètes rejoués après fusion, verts : api-mail (domain 388, application 4 649, infrastructure 757, api 1 453, intégration 1 533 / 18 ignorés), client-mobile 2 400, client-angular (12 tâches Nx), dtos-mss build 0 erreur ; api-mcp : vert de /develop réutilisé (6672f3da, 794).
+- DOD vérifiée ; verrous 1b et e2e (E2E : vert, socle + 3 scénarios) ; contrat : aucun impact × 3. Aucun diff de code postérieur à l'approbation, hors fusions.
+
 ## Sonar log
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 98,9 %
 - Phase 1 — Issues fixées : 1 (smell `external_roslyn:ASP0018`, paramètre de route `version` inutilisé : la route
@@ -634,6 +639,15 @@ Socle + 3 scénarios créés : E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003
 - Historique : le premier `/e2e` (2026-12-15) était rouge sur E2E-QUOTE-002, déroulé du scénario corrigé par la
   reprise 1 sur décision humaine. Voir `questions/task-488.md`, résolu.
 
+## PRs
+- dtos-mss : https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/84
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/407
+- api-mcp : https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/17
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/153
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12529
+
+Label `awaiting-human-merge`. Ordre de merge : dtos-mss, api-mail, puis api-mcp, client-mobile, client-angular (règle 11).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-488 --sync` — ne pas éditer à la main)*
@@ -651,12 +665,3 @@ Socle + 3 scénarios créés : E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003
 | **Total cycle** | | **1 h 18 min** | **33 (16 min 52 s)** | **49 (3 h 28 min)** | **6 (3 min 36 s)** | |
 
 Autres commandes mesurées : lint ×6 (2 min 48 s), nuget-wait ×1 (23 s), restore ×1 (9.0 s)
-
-## PRs
-- dtos-mss : https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/84
-- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/407
-- api-mcp : https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/17
-- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/153
-- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12529
-
-Label `awaiting-human-merge`. Ordre de merge : dtos-mss, api-mail, puis api-mcp, client-mobile, client-angular (règle 11).
