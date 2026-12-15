@@ -2,7 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Couloir**: forge-1
-**Reprises**: 2
+**Reprises**: 3
 **Dependencies**: aucune
 **Epic**: E025
 **EpicTitle**: Audit 2026-11 : sécurité et fiabilité
@@ -378,6 +378,25 @@ Les trois points du passage 1 restent ouverts, sans élément nouveau.
 - DoD : toutes les lignes sont cochées, et les points observables sont renvoyés au Manual Test Plan.
 - Arbitrages humains : les trois points du passage 1 restent ouverts, à trancher au merge.
 
+### Passage 5 (recette humaine du 2026-12-15) — CHANGES REQUESTED
+
+La recette humaine a été jugée **ko** sur le poste. Le détail est dans `## Retours de recette`. Ce passage sert de
+liste à la reprise. Une fois corrigée, la chaîne reprend son cours normal : `/review --code`, `/sonar`, lint,
+`/e2e`, puis `/review` en validation finale. Les PR ouvertes sont mises à jour, sans nouvelle PR.
+
+#### À corriger par la reprise
+- **R1 (bloquant, recette)** — weda2 `biology-value.component.ts` `valueClass` : une valeur `AA` hors bornes
+  s'affiche orange (INR 5,5 sur 2,0–5,0). Sa gravité doit venir du seul code du laboratoire, dans les bornes ou
+  hors bornes. Critiques (rouge) : `LL`, `HH`, `AA`. Même contrôle sur le mobile. Preuves attendues :
+  - un test unitaire vu rouge ;
+  - un trou du filet : un scénario e2e qui affirme la gravité d'une valeur `AA` hors bornes, sur les deux clients.
+- **R2 (bloquant, décision humaine du 2026-12-15)** — retirer l'escalade au rouge par l'écart aux bornes
+  (`deviation > 0.5`), sur weda2 et sur le mobile, frises et widget compris. Une valeur `H` ou `L` très hors bornes
+  reste orange. Preuve : un test unitaire vu rouge.
+
+#### Arbitrage humain
+- Aucun.
+
 ## Sonar log
 
 **Sonar : joué** sur l'instance SonarQube 26.12 locale du couloir forge-1 : 2 analyses complètes d'api-mail (build Release + 5 projets de tests sous OpenCover).
@@ -484,6 +503,57 @@ Socle + 3 scénarios créés : E2E-BIO-001, E2E-BIO-008, E2E-SEARCH-008
 - `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/148 — label `awaiting-human-merge`
 - `client-angular` (Azure DevOps, cible `feature/nova-mss-weda-integration`) : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12452 — label `awaiting-human-merge`. Corps abrégé : `pr.sh` a d'abord refusé le corps complet, `truncate` comptant en caractères Python alors qu'Azure compte en unités UTF-16 (4 000 → 4 001). Le détail complet est dans les PR GitHub.
 - Ordre de merge (règle 11) : api-mail d'abord, puis client-mobile et client-angular.
+
+## Retours de recette
+
+### Recette du 2026-12-15 — **ko** (humain, poste)
+
+Recette humaine sur le poste, avec la connexion PSC réelle, le proxy local et la boîte de test de Virginie. Le
+code venait de copies jetables des trois branches : api-mail `ded483ab`, client-mobile `e80b140`, client-angular
+`61c64503`. Elle a été arrêtée au premier écart. Les bases de dev ont été restaurées à leur état d'avant la recette.
+
+**Vérifié conforme**
+
+- weda2, lecture du mail (UID 5195, patient NESSI) : ASAT 45 UI/L (10–50) codé `H` affiché en **orange**
+  (pastille et point de jauge), avec le libellé « Anormalement haut ». Sur `develop`, la même ligne était verte.
+
+**À corriger par la reprise**
+
+- **R1 — Une valeur `AA` hors bornes n'est pas affichée critique (weda2).**
+  - Constat : INR 5,5 (bornes 2,0–5,0) codé `AA`, mail UID 5278 (patient REMOND). Pastille et point **orange**,
+    badge orange, alors que le laboratoire a écrit « CriticallyAbnormal ».
+  - Cause (`libs/mss/src/ui/biology-value/biology-value.component.ts`, `valueClass`) :
+    - dans les bornes, la gravité vient du code (`flagSeverity`) ;
+    - hors bornes, l'ancien calcul reconnaît `HH` et `LL` comme critiques, mais pas `AA`, puis déduit la gravité
+      de l'écart aux bornes (0,5 / 3 = 17 %, donc `high`).
+  - Le même code `AA` est donc rouge dans les bornes et orange hors bornes. Cela contredit la règle 1 de la task
+    (critiques : `LL`, `HH`, `AA`).
+  - Attendu : une valeur signalée prend sa gravité **du seul code du laboratoire**, qu'elle soit dans les bornes
+    ou hors bornes. `LL`, `HH` et `AA` sont critiques (rouge) ; `L`, `H`, `A`, `LU`, `HU`, `<` et `>` sont simples
+    (orange).
+  - Vérifier le même cas sur le mobile, non vu en recette.
+  - Preuve : test unitaire vu rouge sur le code actuel (`AA` hors bornes → `very-high`), et trou du filet :
+    un scénario e2e ou un cas de scénario existant qui affirme la gravité d'une valeur `AA` hors bornes.
+
+- **R2 — Supprimer l'escalade par l'écart aux bornes (décision humaine du 2026-12-15).**
+  - Constat : aujourd'hui, une valeur `H` ou `L` qui sort de plus de 50 % de l'étendue normale devient rouge
+    (« très haut » ou « très bas »), sans que le laboratoire l'ait jugée critique. C'est un comportement existant
+    de `develop`.
+  - Décision de l'humain, du 2026-12-15 : supprimer cette escalade, conformément à task-392. La gravité est le
+    jugement du biologiste ; les bornes ne servent qu'à l'affichage.
+  - Attendu sur weda2 et sur le mobile : une valeur `H` très hors bornes reste **orange**. Seuls `LL`, `HH` et
+    `AA` sont rouges.
+  - Preuve : un test unitaire vu rouge. Vérifier que ni la frise ni le widget des anormaux ne gardent leur propre
+    escalade.
+
+**Reprise demandée par l'humain le 2026-12-15** : `/develop task-467 --reprise` sur forge-1. La liste à corriger
+est le passage 5 du `## Code Review Summary`, qui reprend R1 et R2.
+
+**Non vérifié (recette arrêtée au premier écart)**
+
+- Frise de la fiche patient pour `A` / `AA` (REMOND).
+- Mobile : tout le Manual Test Plan.
+- Valeur à comparateur (`>`) hors jauge, v1 remplacée par la v2, panne de l'API (étapes 6 à 8).
 
 ## Timings
 
