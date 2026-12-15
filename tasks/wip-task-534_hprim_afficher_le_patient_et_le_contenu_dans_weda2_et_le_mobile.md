@@ -225,6 +225,33 @@ Suites complètes vertes sur l'état poussé : api-mail (build + 5 projets, int�
 - Les messages déjà analysés gardent l'ordre de leurs clés d'origine : seuls les messages reçus (ou ré-analysés) après la livraison sont dans l'ordre du fichier. À dire dans la PR pour la recette.
 - La branche `WithContent` de la lecture groupée n'a pas de test d'intégration qui affirme l'ordre (pas d'affichage client direct) ; couverte de fait par la clé monotone prouvée par mutation.
 
+## Sonar log
+- Serveur SonarQube 26.12 (`sonar.token`) du couloir forge-4, analyse sur `feat/hpf-task-534-…` d'api-mail (`d16db96e`).
+- **Première analyse du projet sur ce serveur** : pas d'analyse antérieure, donc ni baseline ni période de code neuf
+  côté Sonar. Le code neuf est contrôlé sur les 9 fichiers du diff (`origin/develop...HEAD`).
+- Phase 1 (new code) : ✓ aucune issue ouverte dans les fichiers du diff, 0 hotspot ; couverture :
+  `UuidV7ValueGenerator.cs` (dont `MonotonicUuidV7`) 100 %, `MailRepository.cs` 98,4 % (lignes non couvertes hors diff).
+- Phase 1 — Issues fixées : 0 — Tests ajoutés : 0
+- Phase 2 (legacy) : itérations 0 / 5 — non jouée (best-effort) : les 24 issues ouvertes (11 bugs, 4 vulnérabilités,
+  9 smells) sont antérieures à la task et hors de ses fichiers.
+- Build / tests : ✓ green — build Release + 5 passes OpenCover vertes (388 / 4617 / 757 / 1464 / 1520).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate | — (aucune analyse) | OK | — |
+| New coverage (fichiers du diff) | — | 100 % / 98,4 % | — |
+| Bugs | — | 11 | — |
+| Vulnerabilities | — | 4 | — |
+| Security hotspots | — | 0 | — |
+| Code smells | — | 9 | — |
+| Coverage (projet) | — | 97.4 % | — |
+| Duplication | — | 0.3 % | — |
+| Reliability / Security / Maintainability | — | C/D/A | — |
+
+Mêmes valeurs projet que la dernière analyse de develop relevée par task-532 (forge-2) : 11 / 4 / 0 / 9, 0,3 %, C/D/A.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-534 --sync` — ne pas éditer à la main)*
@@ -234,4 +261,5 @@ Suites complètes vertes sur l'état poussé : api-mail (build + 5 projets, int�
 | /start | ok | 49 s | — | — | — | — |
 | /develop | ok | 52 min 13 s | 8 (3 min 48 s) | 9 (33 min 24 s) | — | client-mobile 1B/2T, api-mail 6B/6T, client-angular 1B/1T |
 | /review-code | ok | 4 min 48 s | — | — | — | — |
-| **Total cycle** | | **57 min 51 s** | **8 (3 min 48 s)** | **9 (33 min 24 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 30 min 23 s | 1 (1 min 37 s) | 5 (25 min 36 s) | 2 (1 min 36 s) | 1 itération(s), api-mail 1B/5T |
+| **Total cycle** | | **1 h 28 min** | **9 (5 min 25 s)** | **14 (59 min 01 s)** | **2 (1 min 36 s)** | |
