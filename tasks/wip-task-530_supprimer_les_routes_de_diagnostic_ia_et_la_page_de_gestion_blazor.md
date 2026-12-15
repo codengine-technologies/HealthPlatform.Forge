@@ -106,5 +106,15 @@ Règles :
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /start | skipped | 5.3 s | — | — | — | pré-flight refusé : api-mail, client-mobile, client-angular sur fix/hpf-task-467-… |
-| **Total cycle** | | **5.3 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /start | ok | 1 min 11 s | — | — | — | — |
+| **Total cycle** | | **1 min 11 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Branches
+
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-467-biologie-l-anomalie-du-laboratoire (task-467 en archived-) → develop @014335e6 ;
+> `client-mobile` fix/hpf-task-467-biologie-l-anomalie-du-laboratoire (task-467 en archived-) → develop @aab4438f ;
+> `client-angular` fix/hpf-task-467-biologie-l-anomalie-du-laboratoire (task-467 en archived-) → feature/nova-mss-weda-integration @6dc0dccc.
+
+- `api-mail` (pushed) : fix/hpf-task-530-supprimer-les-routes-de-diagnostic-ia-et — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-530-supprimer-les-routes-de-diagnostic-ia-et
+- `client-blazor` (pushed) : fix/hpf-task-530-supprimer-les-routes-de-diagnostic-ia-et — https://github.com/codengine-technologies/HealthPlatform.Client/tree/fix/hpf-task-530-supprimer-les-routes-de-diagnostic-ia-et
+- `dtos-mss` (paresseuse) : fix/hpf-task-530-supprimer-les-routes-de-diagnostic-ia-et — créée par `/develop` au retrait de `ManagementDtos.cs`
