@@ -694,6 +694,31 @@ services.AddAuthorizationBuilder()
 
 ---
 
+## ASP0018 — pas de gabarit absolu `~/api/v{version:apiVersion}/…` sur une action
+
+**Occurrences : 1** (task-488 — `/sonar` : la route `reply-quote` posée sur `ConversationController` par
+`[HttpGet("~/api/v{version:apiVersion}/Mail/{messageId}/reply-quote")]`. L'action ne lie pas `version`, et l'analyseur
+ASP.NET Core le signale ; un préfixe de classe portant le même jeton ne l'est pas)
+
+Pour servir une route hors du préfixe de son contrôleur, ne pas écrire un gabarit absolu `~/…` : le jeton de version
+devient un paramètre de route de l'action, inutilisé.
+
+```csharp
+// ❌ AVANT — sur ConversationController ([Route("api/v{version:apiVersion}/Mail/conversation")])
+[HttpGet("~/api/v{version:apiVersion}/Mail/{messageId}/reply-quote")]
+
+// ✅ APRÈS — un contrôleur dédié sous le préfixe partagé, comme MailHandlingController et MailAssignmentController
+[Route("api/v{version:apiVersion}/Mail")]
+public sealed class ReplyQuoteController(…) : ControllerBase
+{
+    [HttpGet("{messageId}/reply-quote")]
+```
+
+**Consigne** : une route sous `api/v1/Mail/…` qui n'appartient pas au préfixe du contrôleur va dans un contrôleur
+déclaré `[Route("api/v{version:apiVersion}/Mail")]`. Jamais de `~/` dans un attribut de route d'action.
+
+---
+
 ## S103 — une ligne de plus de 150 caractères doit être scindée
 
 **Occurrences : 6** (task-399 — ×2, variante **résumé XML d'une exception** : un `<summary>` tenu sur une seule ligne de 215 et 279 caractères, dans `AiRefusedOnBehalfException` et `SenderNotAllowedException`. Un commentaire de documentation se coupe au mot comme une prose, une ligne `///` par phrase ; task-334 — ×5, variante **assertion NSubstitute** : `Received(1).EnrichEmailsAsync("INBOX", Arg.Is<List<uint>>(…), Arg.Any<bool>(), Arg.Any<CancellationToken>())` après l'ajout d'un paramètre, scindées après la parenthèse ouvrante par le contrôle mécanique ; task-341 — variante **motif d'expression régulière** : le `[GeneratedRegex]` du garde de journalisation, une alternation de seize noms sur une ligne. Attrapé par le contrôle mécanique §Q 2b avant le commit, et scindé en trois littéraux `@"…" + @"…"`, ce qu'un attribut accepte puisque la concaténation reste une constante ; task-188, task-192 — ×11, variante **requête EF** : une
@@ -3780,3 +3805,41 @@ Preuves :
 - `AFlatBodyOfManySiblings_IsServedInABoundedTime` (50 s avant) ;
 - `ACdaNarrativeOfManySiblings_IsReadInABoundedTime` (3 min 35 s avant).
 
+
+## gabarit-de-journal-sans-adresse — Un gabarit de journal ne porte jamais `{To}`, `{Recipients}` ni une adresse en clair
+
+**Occurrences : 1** (task-471, audit des accès et des journaux)
+
+Le service SMTP journalisait `to {To}` à chaque envoi. Une adresse Mon Espace Santé est `{INS}@patient.mssante.fr` :
+l'INS du patient partait dans Seq et dans l'export OTLP. Vingt-huit autres fichiers journalisaient l'adresse de la
+boîte sous `{Email}`, `{UserEmail}` ou `{MssEmail}`.
+
+**Consigne** :
+- Pour les destinataires, on journalise leur nombre et leurs domaines : `{RecipientCount}` et
+  `{RecipientDomains}` = `RecipientDomains.Of(…)`.
+- Une boîte se nomme `{Mailbox}` = `MailboxPseudonym.Of(adresse)`.
+- Un message d'exception qui remonte jusqu'au journal suit la même règle.
+- Le garde `SensitiveLogTemplateScanTests.NoProductionSourceLogsAMailAddressInClear` refuse `{To}`,
+  `{Recipients}`, `{Email}` et `{…Email}`.
+- Serilog compare les seuils `Override` sans tenir compte de la casse (vérifié sur Serilog 4.4). Une clé qui
+  diffère seulement par la casse est un doublon de configuration et fait échouer le démarrage.
+
+**Preuve** : `SendPathsEndToEndTests.ASendToAPatient_LeavesNeitherTheInsNorAnyAddressInTheLogs` capture toutes
+les lignes d'un vrai envoi vers `@patient.mssante.fr`. Il est vu rouge avec l'ancien gabarit `{To}`.
+
+## surveillance-d-acces-echoue-fermee — Une boucle de surveillance d'accès échoue fermée
+
+**Occurrences : 1** (task-471)
+
+La boucle qui revérifie l'accès d'un flux SSE avalait toute exception de la revérification puis s'arrêtait. Le
+flux restait alors ouvert, sans plus aucun contrôle. Une panne de Redis, du registre ou de l'opérateur
+laissait donc ouverte une délégation déjà retirée. Le flux survivait aussi à l'échéance du jeton qui l'avait
+ouvert.
+
+**Consigne** : un contrôle d'accès qui ne peut pas conclure **ferme** l'accès, avec un code dédié
+(`MAILBOX_ACCESS_UNVERIFIED`), et n'arrête jamais la surveillance en silence. Une connexion longue (SSE, WebSocket)
+se ferme à l'échéance du jeton qui l'a ouverte. Le test d'intégration fait lever la vraie dépendance, lit la
+fermeture et le code dans le flux réel, et il est vu rouge.
+
+**Preuve** : `MailboxAccessLockIntegrationTests.AStreamWhoseRecheckFails_IsClosedFailClosed_WithAccessUnverified`,
+`AStream_IsClosedWhenItsTokenExpires` et `ADelegationRevoked_ClosesTheDelegatesStream_AndLeavesTheHoldersOpen`.
