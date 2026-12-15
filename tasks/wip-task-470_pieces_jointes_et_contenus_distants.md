@@ -157,5 +157,14 @@ Règles :
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /start | skipped | 7.0 s | — | — | — | pré-flight refusé : api-mail, client-mobile, client-angular sur la branche de task-469 |
-| **Total cycle** | | **7.0 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
+| **Total cycle** | | **1 min 00 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Branches
+
+> **Pré-flight** (task-533) : basculé : api-mail, client-mobile depuis `fix/hpf-task-469-redaction-sans-script-citations` (task-469 en done-) → develop ; client-angular depuis la même branche → feature/nova-mss-weda-integration.
+> **Note** : la DoD mentionne « client-angular : code-only, aucun commit » ; règle inversée le 2026-12-10 (CLAUDE.md) — client-angular est pushable (branche + PR TFS).
+
+- `api-mail` (pushed) : fix/hpf-task-470-pieces-jointes-et-contenus-distants — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-470-pieces-jointes-et-contenus-distants
+- `client-mobile` (pushed) : fix/hpf-task-470-pieces-jointes-et-contenus-distants — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-470-pieces-jointes-et-contenus-distants
+- `client-angular` (pushed, TFS) : fix/hpf-task-470-pieces-jointes-et-contenus-distants — depuis feature/nova-mss-weda-integration
