@@ -107,7 +107,10 @@ Règles :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 11 s | — | — | — | — |
-| **Total cycle** | | **1 min 11 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | failed | 34 min 37 s | 5 (2 min 28 s) | 4 (26 min 56 s) | — | api-mail 2B/3T, dtos-mss 1B/0T, client-blazor 2B/1T, arbitrage: client-blazor ne compile pas sur DTO 665 (SenderIdentity retiré par task-404) |
+| **Total cycle** | | **35 min 48 s** | **5 (2 min 28 s)** | **4 (26 min 56 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : nuget-wait ×1 (27 s), restore ×1 (4.7 s)
 
 ## Branches
 
@@ -118,3 +121,28 @@ Règles :
 - `api-mail` (pushed) : fix/hpf-task-530-supprimer-les-routes-de-diagnostic-ia-et — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-530-supprimer-les-routes-de-diagnostic-ia-et
 - `client-blazor` (pushed) : fix/hpf-task-530-supprimer-les-routes-de-diagnostic-ia-et — https://github.com/codengine-technologies/HealthPlatform.Client/tree/fix/hpf-task-530-supprimer-les-routes-de-diagnostic-ia-et
 - `dtos-mss` (paresseuse) : fix/hpf-task-530-supprimer-les-routes-de-diagnostic-ia-et — créée par `/develop` au retrait de `ManagementDtos.cs`
+
+## Develop log
+
+- Repos touched : dtos-mss (poussé), api-mail (poussé), client-blazor (**arrêté, non commité** — voir `questions/task-530.md`)
+- DTOs published : `HealthPlatform.Dtos.Mss` 665.0.0 (run 665, sans `ManagementDtos.cs`) ; api-mail 662 → 665
+- Interop published : no interop change
+- Serena : non utilisé (serveur encore en connexion au démarrage), repli `git grep` sur chaque symbole, dans tous les dépôts automatisés + `Tools/` + `DevOps/`
+- Commits :
+  - dtos-mss : f1463d2 feat(dto): retirer ManagementDtos (routes de diagnostic IA supprimées)
+  - api-mail : 23d4a5b fix(diagnostics): supprimer les routes api/v1/diagnostics et le code rattaché ; 5bcfb53 chore(deps): bump HealthPlatform.Dtos.Mss to 665.0.0
+- Contrôle d'usage (règle 1), `git grep -w` :
+  - 15 classes de `ManagementDtos.cs` : seuls appelants `ManagementPage.razor`, `ManagementService.cs`, `IManagementService.cs` (client-blazor). Aucun dans api-mail, api-mcp, client-angular, client-mobile, sdk, interop, `Tools/`.
+  - `AiDiagnosticsController`, `TestSimilarityRequest`, `RecalculateSummaryRequest`, `AiDiagnosticsConstants` : le contrôleur et ses tests seulement (dont `RequestDtosTests`, entrées retirées aussi).
+  - `GetEmailContentsWithEmbeddingsAsync`, `GetMedicalDocumentsWithEmbeddingsAsync` : le contrôleur et les tests listés par la task. Helper privé `Bound` (seul usage : ces deux méthodes) retiré avec elles.
+  - **Appelants imprévus → non retirés** : `EmailContentWithEmbedding` et `MedicalDocumentWithEmbedding` restent, rendus par `GetEmailContentsByMailIdsAsync`, `GetMedicalDocumentsByPatientWithEmbeddingsAsync`, `GetMedicalDocumentsByMailIdsAsync` et `ProjectToMedicalDocument`. Ces trois méthodes n'ont elles-mêmes aucun appelant de production (interface + implémentation + tests) : noté, périmètre non élargi. `VectorSearchResult` reste (recherche sémantique).
+  - Intouchés (règle 3) : `GenerateEmbeddingAsync`, `ProcessEmailSummariesAsync`, `SearchAsync`, `SensitivePolicyName`, `TraceExempt`.
+- Règle 1b : `DiagnosticsRoutesRemovedIntegrationTests` (hôte HTTP réel, `AddMssAuthentication`, tous les contrôleurs d'api-mail, RFC 7807, vrai `SemanticSearchRepository` sur base dédiée). Les 4 routes rendent 404 avec un jeton accepté ; prémisses : la recherche reste routée, une route inconnue rend 404 et non 401. **Vu rouge sur le code d'avant** : test-similarity 200, les trois autres 500, et les 4 gabarits `api/v1/diagnostics/*` présents dans la table de routage.
+- `git grep -n "api/v1/diagnostics"` : vide dans api-mail.
+- Local build / test : api-mail build 0 erreur ; suite complète verte **avant** le bump DTO (domain 388, infrastructure 750, api 1430, application 4566, integration 1498 — 0 échec). Après le bump 665 : build vert, suite non rejouée → **vert non marqué**.
+- contract_impact check : api-mcp, client-mobile, client-angular — aucun impact (avertissements de lecture tolérante préexistants).
+- `conventions/csharp.md` (règle 5) : consigne `collection-postgresql-partagee` gardée, preuve réécrite (« test supprimé par task-530 », récidive vivante citée).
+- Passe qualité (/simplify) : non jouée — `/develop` s'arrête sur la question avant le vert de tous les dépôts ; à jouer à la reprise.
+- client-blazor, état laissé dans l'arbre de travail (branche `fix/hpf-task-530-…`, rien de commité) : page `ManagementPage.razor(.css)`, `ManagementService`, `IManagementService` et leur enregistrement DI retirés ; `ManagementPageRemovedTests` ajouté ; DTO 533 → 665 ; pin `Microsoft.Extensions.Validation` 10.0.16 (+ `DependencyInjection.Abstractions` 10.0.16). Build **rouge** : 5 × CS1061 `UserSettingsDto.SenderIdentity` (retiré par task-404).
+- Environnement (VM forge-1) : client-blazor n'avait pas de source NuGet `github` ; ajoutée au `NuGet.Config` utilisateur.
+- Next step : arbitrage humain (`questions/task-530.md`), puis `/develop task-530 --reprise`.
