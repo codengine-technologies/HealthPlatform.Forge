@@ -110,7 +110,8 @@ Règles :
 | /start | ok | 1 min 11 s | — | — | — | — |
 | /develop | ok | 26 min 08 s | 6 (3 min 04 s) | 5 (51 min 50 s) | — | api-mail 3B/4T, dtos-mss 1B/0T, client-blazor 2B/1T |
 | /review-code | ok | 3 min 15 s | — | — | — | — |
-| **Total cycle** | | **30 min 35 s** | **6 (3 min 04 s)** | **5 (51 min 50 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 33 min 58 s | 1 (1 min 31 s) | 5 (27 min 38 s) | 1 (1 min 09 s) | 1 itération(s), api-mail 1B/5T, QG OK, 0 issue nouveau code, 1 flaky hors task |
+| **Total cycle** | | **1 h 04 min** | **7 (4 min 36 s)** | **10 (1 h 19 min)** | **1 (1 min 09 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (27 s), restore ×1 (4.7 s)
 
@@ -166,6 +167,28 @@ Autres commandes mesurées : nuget-wait ×1 (27 s), restore ×1 (4.7 s)
   build dtos-mss verts. Parcours e2e : à jouer par `/e2e`.
 - Green marked : api-mail (`Tools/green/green.py`, 888144de).
 - Next step : /review task-530 --code
+
+## Sonar log
+
+- Analyse unique (aucune issue sur le nouveau code : pas d'itération de correction), api-mail à `888144d`, projet `healthplatform-api-mail`, période de nouveau code `PREVIOUS_VERSION`.
+- Itérations : 0 correction (1 analyse). Aucun commit Sonar.
+- Couverture : 1 échec sous Release + OpenCover, sans lien avec la task : `MailClientSessionManagerCoverageTests.LockImapFolderAsync_WhenCancelledAsTheLockIsGranted_ReleasesItAndThrows`. Rejoué seul : vert 3 fois en Release, vert 2 fois avec la couverture (classe entière, 16/16). Vert aussi dans les deux suites Debug complètes de `/develop`. Classé flaky de timing pré-existant (fichier non touché par la task).
+
+| KPI | Baseline | Final |
+|---|---|---|
+| Quality Gate | OK | OK |
+| Bugs | 11 | 11 |
+| Vulnérabilités | 4 | 4 |
+| Code smells | 9 | 9 |
+| Hotspots | 0 | 0 |
+| Couverture | 97,4 % | 97,4 % |
+| Couverture lignes / branches | 98,9 % / 93,5 % | 98,8 % / 93,5 % |
+| Duplication | 0,3 % | 0,3 % |
+| Dette (min) | 72 | 72 |
+| Lignes de code | 74 691 | 74 242 |
+| Nouveau code : bugs / vulnérabilités / smells | 0 / 0 / 0 | 0 / 0 / 0 |
+
+- Marqueur vert : non posé par `/sonar` (une suite de couverture avec un flaky n'est pas un vert complet) ; celui de `/develop` sur `888144d` tient, le code n'a pas bougé.
 
 ## Code Review Summary
 
