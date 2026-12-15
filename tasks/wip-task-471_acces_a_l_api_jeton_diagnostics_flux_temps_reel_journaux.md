@@ -1,6 +1,7 @@
 # todo-task-471.md — Accès à l'API : jeton, flux temps réel, journaux
 
 **Repos**: api-mail
+**Couloir**: forge-2
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13.
