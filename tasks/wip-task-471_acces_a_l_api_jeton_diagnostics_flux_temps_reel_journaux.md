@@ -402,6 +402,44 @@ Suggestions (non bloquantes) :
    espacer deux relances d'un même flux.
 3. Reconduite : jeton dans la tolérance d'horloge de 2 min, ouvert puis fermé aussitôt (borné côté mobile).
 
+## Sonar log
+
+**Sonar : Quality Gate OK** — 2 analyses complètes (couverture OpenCover, Release), 1 itération de correction.
+
+| KPI | Baseline | Final |
+|---|---|---|
+| Quality Gate | OK | **OK** |
+| Couverture globale | 98,5 % | 97,4 % |
+| Couverture du nouveau code | 100 % | 97,6 % |
+| Nouvelles issues (bugs / vulnérabilités / code smells) | 0 / 0 / 0 | 0 / 0 / 0 |
+| Hotspots du nouveau code à revoir | 0 | 0 |
+| Bugs / vulnérabilités / code smells (projet) | 11 / 4 / 9 | 11 / 4 / 9 |
+| Notes fiabilité / sécurité / maintenabilité | C / D / A | C / D / A |
+| Duplication | 0,3 % | 0,3 % |
+| ncloc | 74 706 | 74 823 |
+
+- **Analyse 1** (fd0b35eb) : QG ERROR, `new_violations` = 2 (S2699 : deux tests sans assertion dans
+  `TokenIssuedForTheApiTests`), et une suite d'intégration rouge : la passe de couverture a joué
+  `SendPathsEndToEndTests.ASendToAPatient_LeavesNeitherTheInsNorAnyAddressInTheLogs` après d'autres tests, et le test a vu
+  une **vraie fuite**. La ligne « réutilise la connexion SMTP de la session {Session} » écrivait la clé de pool
+  `{boîte}_{session}`, donc l'adresse, en clair. Le test ne la voyait pas en exécution isolée, faute de connexion à
+  réutiliser.
+- **Correctif 63c7dd95** : `MailboxPseudonym.OfKey(clé)` pseudonymise chaque adresse d'une clé composée (session,
+  verrou). Il est appliqué à 49 appels de journal dans 12 fichiers. Le test d'envoi devient déterministe : il fait un
+  envoi de chauffe avant de vider la capture.
+  - **M11** : `OfKey` rend la clé telle quelle → le test d'envoi est rouge ; restauré → vert.
+  - **Prévention** : un nouveau garde, `SensitiveLogTemplateScanTests.NoLogStatementWritesASessionOrLockKeyInClear`.
+    **M12** : retirer `OfKey` de la ligne SMTP → le garde est rouge (`SmtpConnectionFactory.cs:153 — {Session}`) ;
+    restauré → vert. La consigne `gabarit-de-journal-sans-adresse` de `conventions/csharp.md` passe à 2 occurrences.
+- **Correctif 05d9226c** : S2699, avec `Assert.Null(Record.Exception(…))`.
+- Suggestion 1 de la revue appliquée : le résumé de `NonBlankClaim` est remis au-dessus de sa méthode.
+- **Analyse 2** (05d9226c) : 0 issue et 0 hotspot sur le nouveau code, QG OK. Suites : domain 389, application 4633
+  (1 ignoré), infrastructure 752, api 1513, intégration 1544 (18 ignorés).
+- Phase 2 (dette existante) non jouée. La dette du projet n'a pas bougé (11 / 4 / 9).
+- La couverture globale passe de 98,5 % à 97,4 %. La baseline datait d'une analyse antérieure à cette task. Le nouveau
+  code reste au-dessus du seuil du QG.
+- Vert marqué : api-mail 05d9226c (sonar).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-471 --sync` — ne pas éditer à la main)*
@@ -411,4 +449,5 @@ Suggestions (non bloquantes) :
 | /start | ok | 38 s | — | — | — | — |
 | /develop | ok | 53 min 55 s | 7 (3 min 02 s) | 6 (1 h 21 min) | — | api-mail 4B/3T, client-mobile 3B/3T, reprise 1 |
 | /review-code | ok | 3 min 45 s | — | — | — | — |
-| **Total cycle** | | **58 min 18 s** | **7 (3 min 02 s)** | **6 (1 h 21 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 1 h 21 min | 2 (2 min 31 s) | 10 (56 min 21 s) | 5 (2 min 28 s) | 1 itération(s), api-mail 2B/10T, QG OK ; fuite de clé de session corrigée (OfKey) |
+| **Total cycle** | | **2 h 19 min** | **9 (5 min 34 s)** | **16 (2 h 17 min)** | **5 (2 min 28 s)** | |
