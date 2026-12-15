@@ -440,6 +440,12 @@ Suggestions (non bloquantes) :
   code reste au-dessus du seuil du QG.
 - Vert marqué : api-mail 05d9226c (sonar).
 
+## Lint log
+- skipped — no angular change
+
+## Lint mobile log
+- Baseline `ng lint` : **0 erreur, 0 avertissement** (« All files pass linting ») sur bd182ae — aucune itération, aucun commit. Vert de /develop (bd182ae) conservé.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-471 --sync` — ne pas éditer à la main)*
@@ -450,4 +456,8 @@ Suggestions (non bloquantes) :
 | /develop | ok | 53 min 55 s | 7 (3 min 02 s) | 6 (1 h 21 min) | — | api-mail 4B/3T, client-mobile 3B/3T, reprise 1 |
 | /review-code | ok | 3 min 45 s | — | — | — | — |
 | /sonar | ok | 1 h 21 min | 2 (2 min 31 s) | 10 (56 min 21 s) | 5 (2 min 28 s) | 1 itération(s), api-mail 2B/10T, QG OK ; fuite de clé de session corrigée (OfKey) |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | ok | 27 s | — | — | — | 0 erreur lint |
 | **Total cycle** | | **2 h 19 min** | **9 (5 min 34 s)** | **16 (2 h 17 min)** | **5 (2 min 28 s)** | |
+
+Autres commandes mesurées : lint ×1 (22 s)
