@@ -489,19 +489,19 @@ B1 et B2 sont corrigés et ne sont pas revenus.
 
 ## Sonar log
 
-**Sonar : Quality Gate OK** — 2 analyses complètes (couverture OpenCover, Release), 1 itération de correction.
+**Sonar : Quality Gate OK** — 3 analyses complètes (couverture OpenCover, Release), 1 itération de correction, puis une analyse après la reprise 2.
 
 | KPI | Baseline | Final |
 |---|---|---|
 | Quality Gate | OK | **OK** |
-| Couverture globale | 98,5 % | 97,4 % |
-| Couverture du nouveau code | 100 % | 97,6 % |
+| Couverture globale | 98,5 % | 97,5 % |
+| Couverture du nouveau code | 100 % | 97,7 % |
 | Nouvelles issues (bugs / vulnérabilités / code smells) | 0 / 0 / 0 | 0 / 0 / 0 |
 | Hotspots du nouveau code à revoir | 0 | 0 |
 | Bugs / vulnérabilités / code smells (projet) | 11 / 4 / 9 | 11 / 4 / 9 |
 | Notes fiabilité / sécurité / maintenabilité | C / D / A | C / D / A |
 | Duplication | 0,3 % | 0,3 % |
-| ncloc | 74 706 | 74 823 |
+| ncloc | 74 706 | 74 425 |
 
 - **Analyse 1** (fd0b35eb) : QG ERROR, `new_violations` = 2 (S2699 : deux tests sans assertion dans
   `TokenIssuedForTheApiTests`), et une suite d'intégration rouge : la passe de couverture a joué
@@ -524,6 +524,12 @@ B1 et B2 sont corrigés et ne sont pas revenus.
 - La couverture globale passe de 98,5 % à 97,4 %. La baseline datait d'une analyse antérieure à cette task. Le nouveau
   code reste au-dessus du seuil du QG.
 - Vert marqué : api-mail 05d9226c (sonar).
+- **Analyse 3** (après la reprise 2 et la fusion d'`origin/develop`, api-mail 5193e03e) : 0 issue et 0 hotspot sur le
+  nouveau code, QG OK. Suites : domain 389, application 4644 (1 ignoré), infrastructure 757, api 1485 (task-530 fusionnée
+  a retiré les tests de diagnostic), intégration 1545 (18 ignorés). ncloc baisse à 74 425 : la suppression des routes de
+  diagnostic par task-530 est arrivée par la fusion.
+- client-mobile après la fusion d'`origin/develop` (a4d559b) : build OK, 2400 tests SUCCESS.
+- Vert marqué : api-mail 5193e03e (sonar), client-mobile a4d559b4 (sonar).
 
 ## Lint log
 - skipped — no angular change
@@ -565,11 +571,11 @@ Socle + 0 scénarios créés
 | /start | ok | 38 s | — | — | — | — |
 | /develop | ok | 5 min 41 s | 7 (3 min 02 s) | 10 (1 h 22 min) | — | api-mail 4B/7T, client-mobile 3B/3T, reprise 2 |
 | /review-code | ok | 2 min 45 s | — | — | — | — |
-| /sonar | ok | 1 h 21 min | 2 (2 min 31 s) | 10 (56 min 21 s) | 5 (2 min 28 s) | 1 itération(s), api-mail 2B/10T, QG OK ; fuite de clé de session corrigée (OfKey) |
+| /sonar | ok | 32 min 20 s | 4 (3 min 54 s) | 16 (1 h 26 min) | 7 (3 min 38 s) | api-mail 3B/15T, client-mobile 1B/1T, après reprise 2 : QG OK, 0 issue |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | ok | 27 s | — | — | — | 0 erreur lint |
 | /e2e | ok | 3 min 06 s | — | — | — | e2e ×2 (2 min 46 s), socle vert, 2 voies, montage commun |
 | /review | changes | 3 min 04 s | — | — | — | reprise 2 |
-| **Total cycle** | | **1 h 36 min** | **9 (5 min 34 s)** | **20 (2 h 19 min)** | **5 (2 min 28 s)** | |
+| **Total cycle** | | **48 min 03 s** | **11 (6 min 57 s)** | **26 (2 h 49 min)** | **7 (3 min 38 s)** | |
 
 Autres commandes mesurées : lint ×1 (22 s)
