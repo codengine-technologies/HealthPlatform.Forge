@@ -362,6 +362,24 @@ d'écarts (`deviation`, `/ range`, `valueClass`) ont été faites par `git grep`
   - `contract_impact.py check` : aucun impact pour api-mcp, client-mobile ni client-angular.
 - Next step : /review task-467 --code
 
+### Reprise 4 après /review
+
+- **B1** (E2E-SEARCH-008 v2 sur weda2, né de la reprise 3) :
+  - *Défaut* : le nouveau seed `cr-bio-critique-hors-bornes` porte deux résultats signalés. Le filtre « Biologie anormale » rendait donc 5 lignes, alors que le test en attendait exactement 4.
+  - *Correctif* : `functional.e2e.ts` (weda2) attend que l'analyse du nouveau compte rendu soit terminée (prémisse `hasAbnormalBiology`). Il compte ensuite 5 lignes et affirme que la ligne du nouveau seed est visible.
+  - *Catalogue et seed* : le seed est ajouté à `seed:` d'E2E-SEARCH-008, qui reste en v2 (parcours inchangé, seule la donnée change). Le commentaire périmé de `E2eSeedPlan.cs` est corrigé (suggestion du passage 6).
+  - *Preuve rouge* : l'ancien test (compte 4) joué avec le nouveau seed donne `Expected: 4 Received: 5`, aux deux essais.
+  - *Preuve verte* :
+    - Le jeu combiné `socle,E2E-SEARCH-008,E2E-BIO-009` est vert sur mobile. Sur weda2, il échoue en `socket hang up` (proxy de dev, avant toute assertion, outillage connu).
+    - La voie Angular jouée seule est verte : 4/4, parité verte, rc 0.
+- **Prévention** : `conventions/e2e.md`, `seed-partage-des-deux-clients` : récidive (3 occurrences). Un seed nouveau porteur de biologie signalée oblige à relire les comptes fixes des filtres médicaux.
+- **Commits** : api-mail `b7be4f44` (catalogue, commentaire du plan) ; client-angular `500079e2` (E2E-SEARCH-008 weda2).
+- **Vérification** :
+  - Le changement ne touche que des tests et le catalogue : aucun code de production d'api-mail ni de weda2.
+  - Vert d'api-mail non marqué à `b7be4f44` : `/sonar` rejoue build et suite.
+  - Démontage : arrêt forcé du backend e2e au bout de 3 min ; `docker ps -a` ne montre aucun conteneur e2e résiduel.
+- Next step : /review task-467 --code
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -637,7 +655,7 @@ est le passage 5 du `## Code Review Summary`, qui reprend R1 et R2.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
-| /develop | ok | 43 min 16 s | 20 (12 min 18 s) | 30 (2 h 15 min) | — | api-mail 9B/13T, client-mobile 6B/10T, client-angular 5B/7T, reprise 3 (recette R1, R2) |
+| /develop | ok | 15 min 18 s | 20 (12 min 18 s) | 30 (2 h 15 min) | — | api-mail 9B/13T, client-mobile 6B/10T, client-angular 5B/7T, reprise 4 |
 | /review-code | changes | 2 min 59 s | — | — | — | reprise 4 |
 | /sonar | ok | 1 h 04 min | 2 (2 min 53 s) | 10 (54 min 37 s) | 4 (2 min 58 s) | 2 itération(s), api-mail 2B/10T |
 | /lint-angular | ok | 4 min 20 s | 1 (43 s) | 1 (1 min 42 s) | — | 2 itération(s), client-angular 1B/1T |
@@ -645,6 +663,6 @@ est le passage 5 du `## Code Review Summary`, qui reprend R1 et R2.
 | /e2e | ok | 4 min 26 s | — | — | — | e2e ×2 (3 min 42 s), socle + 3 scénarios, vert, 2 flaky angular |
 | /review | ok | 2 min 09 s | — | — | — | — |
 | /tech-writer | ok | 1 min 12 s | — | — | — | — |
-| **Total cycle** | | **2 h 03 min** | **23 (15 min 54 s)** | **41 (3 h 11 min)** | **4 (2 min 58 s)** | |
+| **Total cycle** | | **1 h 35 min** | **23 (15 min 54 s)** | **41 (3 h 11 min)** | **4 (2 min 58 s)** | |
 
 Autres commandes mesurées : lint ×2 (37 s)

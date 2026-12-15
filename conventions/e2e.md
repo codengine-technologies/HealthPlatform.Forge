@@ -879,8 +879,16 @@ dépassée.
   **Consigne** : une donnée de seed porteuse d'un document médical prend un **patient fictif propre**
   (HPRIM synthétique de `HprimSamples`, ou CDA réécrit), sauf si le parcours exige ce patient ; et la recherche
   des assertions couvre aussi les parcours **patient** et **tableau de bord**, pas seulement ceux du scénario.
+- **Récidive task-467, reprise 3 (relevée en revue anticipée, 2026-12-15)** : `cr-bio-critique-hors-bornes`, une
+  biologie signalée antérieure au suivi, a été placée pour ne toucher aucun compteur. Mais le filtre de recherche
+  « Biologie anormale » (`ApplyAbnormalBiologyFilter`) ignore la date de début du suivi, et weda2 E2E-SEARCH-008
+  comptait exactement 4 lignes : il en aurait rendu 5. La vérification avait porté sur les compteurs du tableau de
+  bord et les acquittements, pas sur les **filtres médicaux de la recherche**. **Consigne** : une donnée de seed
+  porteuse d'une biologie signalée se relit aussi contre les comptes fixes des filtres médicaux
+  (`grep "mail-search-medical"` dans les deux suites). Et « antérieur au suivi » ne protège que les compteurs
+  d'acquittement.
 - **Origine** : task-392 (/develop)
-- **Occurrences** : 2 (task-392, task-466)
+- **Occurrences** : 3 (task-392, task-466, task-467)
 
 ---
 
