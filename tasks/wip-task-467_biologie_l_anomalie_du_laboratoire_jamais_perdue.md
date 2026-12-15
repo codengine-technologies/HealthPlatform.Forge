@@ -307,6 +307,61 @@ Règles :
 - Serena : non utilisé, recherches par `git grep`.
 - Next step : /review task-467 --code
 
+### Reprise 3 après recette humaine (2026-12-15)
+
+Liste traitée : passage 5 du `## Code Review Summary` (R1, R2). Serena : non utilisé ; les recherches d'appelants et
+d'écarts (`deviation`, `/ range`, `valueClass`) ont été faites par `git grep` dans les deux clients.
+
+- **R1 — une valeur `AA` hors bornes n'était pas critique (weda2).**
+  - *Défaut* : `biology-value.component.ts` `valueClass` lisait la gravité du code dans les bornes seulement. Hors
+    bornes, il ne reconnaissait que `HH`/`LL`, puis déduisait la gravité de l'écart.
+  - *Correctif* : une valeur signalée prend `flagSeverity(code)`, dans les bornes comme hors bornes.
+  - *Test unitaire* : `biology-value.component.spec.ts` « reprise 3 (R1) », INR 5,5 sur 2,0–5,0 `AA` → `very-high`. Vu
+    rouge sur le code d'avant (`expected 'high' to be 'very-high'`).
+  - *Mobile* : déjà conforme. `biology.component.ts` `level()` et la frise lisent le seul code. Un verrou est ajouté
+    (`biology.component.spec.ts`, « takes the severity from the laboratory code alone… »). Il est vu rouge par
+    mutation : l'escalade par l'écart réinjectée dans `level()` donne `Expected 'abnormal' to be 'critical'`. Code
+    restauré.
+  - *Trou du filet* : nouveau scénario **E2E-BIO-009 v1**, mobile et angular requis.
+    - Seed `cr-bio-critique-hors-bornes` : HPRIM lu, patient fictif `GRAVITEE2E`, INR `AA` hors bornes et potassium
+      `H` 9,0 sur 3,5–5,0, arrivé deux jours avant la date de début du suivi. Il ne change donc aucun compteur, et
+      aucun parcours ne l'acquitte.
+    - Le seed est déclaré dans `donnees`. `E2eSeedPlanTests` est adapté : deux comptes rendus antérieurs au suivi.
+      Le contenu est vérifié.
+    - **Vu rouge** avec `E2E_SCOPE=socle,E2E-BIO-009 --with-angular`. weda2, sans le correctif : rouge sur « l'INR signalé
+      « AA » porte la couleur critique », aux deux essais. Mobile, avec l'escalade réinjectée : rouge sur « l'INR
+      signalé « AA » est critique ». Socle vert.
+    - **Vu vert** après restauration, sur les deux clients (socle + E2E-BIO-009). La porte `gate` est verte sur ces
+      rapports, une fois le seed déclaré dans `donnees`. Le premier contrôle de parité avait relevé la donnée non
+      déclarée.
+- **R2 — escalade au critique par l'écart aux bornes retirée (décision humaine du 2026-12-15).**
+  - *Correctif* : weda2 ne calcule plus `deviation > 0.5` dans `biology-value`, seul composant qui le faisait. La frise
+    web (`getInterpretationClass`) et le widget (qui passe par `biology-value`) lisaient déjà `flagSeverity`. Côté
+    mobile, aucune escalade : `level()` et la frise lisent le code, et l'écart aux bornes ne sert qu'aux flèches de
+    tendance et à l'échelle du graphique.
+  - *Tests* : « reprise 3 (R2) » (weda2) : `H` 9,0 sur 3,5–5,0 → `high`, et `L` 1,0 → `low`. Vus rouges sur le code d'avant
+    (`very-high`, `very-low`). Le verrou mobile ci-dessus couvre aussi `H` et `L` très hors bornes.
+  - *E2E* : E2E-BIO-009 affirme que le potassium `H` très hors bornes n'est jamais critique, sur les deux clients.
+- **Relecture du correctif** : `valueClass` n'a pour appelant que le gabarit de `biology-value`, et `flagSeverity` est
+  inchangé. Les autres usages de l'écart aux bornes (flèches de tendance de la frise, échelle du graphique) ne
+  colorent pas une valeur.
+- **Prévention** :
+  - `conventions/angular.md`, `signalement-lu-du-serveur` : récidive de la reprise 3 (3 occurrences), avec la consigne
+    « gravité du seul code, dans les bornes comme hors bornes ; chercher les calculs d'écart » ;
+  - `conventions/e2e.md`, Trous du filet : ligne E2E-BIO-009.
+- **Commits** :
+  - api-mail : `b935b69b` (catalogue, seed et tests du plan) ;
+  - client-angular : `a54f9151` (`biology-value` et spec, E2E-BIO-009 weda2) ;
+  - client-mobile : `ed78a81` (verrou `level()`, E2E-BIO-009 mobile).
+- **Vérification locale finale** :
+  - api-mail : build vert, avec 0 échec sur les 5 projets de test (domaine 388, infra 750, api 1461, application 4568 dont 1 sauté, intégration 1504 dont 18 sautés). Vert marqué à `b935b69b`.
+  - client-mobile : build vert, karma 2342/2342. Vert marqué à `ed78a81`.
+  - client-angular :
+    - `nx build weda2` vert ; `nx test weda2` et `nx test mss-lib` verts ; ESLint sans erreur ; `tsc` des e2e propre.
+    - Prettier a été appliqué à la spec après la suite, donc le vert n'est pas marqué. `/lint-angular` rejouera la suite.
+  - `contract_impact.py check` : aucun impact pour api-mcp, client-mobile ni client-angular.
+- Next step : /review task-467 --code
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -562,7 +617,7 @@ est le passage 5 du `## Code Review Summary`, qui reprend R1 et R2.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
-| /develop | ok | 11 min 02 s | 16 (10 min 00 s) | 27 (1 h 47 min) | — | api-mail 7B/12T, client-mobile 5B/9T, client-angular 4B/6T, reprise 2 |
+| /develop | ok | 43 min 16 s | 20 (12 min 18 s) | 30 (2 h 15 min) | — | api-mail 9B/13T, client-mobile 6B/10T, client-angular 5B/7T, reprise 3 (recette R1, R2) |
 | /review-code | ok | 1 min 29 s | — | — | — | — |
 | /sonar | ok | 1 h 04 min | 2 (2 min 53 s) | 10 (54 min 37 s) | 4 (2 min 58 s) | 2 itération(s), api-mail 2B/10T |
 | /lint-angular | ok | 4 min 20 s | 1 (43 s) | 1 (1 min 42 s) | — | 2 itération(s), client-angular 1B/1T |
@@ -570,6 +625,6 @@ est le passage 5 du `## Code Review Summary`, qui reprend R1 et R2.
 | /e2e | ok | 4 min 26 s | — | — | — | e2e ×2 (3 min 42 s), socle + 3 scénarios, vert, 2 flaky angular |
 | /review | ok | 2 min 09 s | — | — | — | — |
 | /tech-writer | ok | 1 min 12 s | — | — | — | — |
-| **Total cycle** | | **1 h 29 min** | **19 (13 min 37 s)** | **38 (2 h 44 min)** | **4 (2 min 58 s)** | |
+| **Total cycle** | | **2 h 02 min** | **23 (15 min 54 s)** | **41 (3 h 11 min)** | **4 (2 min 58 s)** | |
 
 Autres commandes mesurées : lint ×2 (37 s)
