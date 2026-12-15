@@ -160,8 +160,8 @@ Règles :
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
 | /develop | ok | 1 h 05 min | 18 (9 min 55 s) | 29 (2 h 44 min) | — | api-mail 12B/21T, client-angular 3B/5T, client-mobile 3B/3T, reprise 4 |
-| /review-code | failed | 16 min 30 s | — | — | — | B7 retour de B1 (3e) — question |
-| **Total cycle** | | **1 h 22 min** | **18 (9 min 55 s)** | **29 (2 h 44 min)** | **0 (0.0 s)** | |
+| /review-code | failed | 10 min 22 s | — | — | — | passage 5 — B7 quatrième retour, arrêt (décision humaine) |
+| **Total cycle** | | **1 h 16 min** | **18 (9 min 55 s)** | **29 (2 h 44 min)** | **0 (0.0 s)** | |
 
 ## Branches
 
@@ -744,3 +744,55 @@ La reprise n'a rien cassé côté sécurité ni fidélité :
   - un test d'intégration du corps.
 
   Chacun borné dans le temps et vu rouge.
+
+### Passage 5 (revue anticipée, après la reprise 4) — CHANGES REQUESTED, arrêt (décision humaine du 2026-12-15)
+
+Relecture faite sur api-mail `c70d188a` (diff de la reprise `f7508d16..c70d188a`). client-angular `5ba6c316` et
+client-mobile `0b8f213` n'ont pas changé.
+- Relecteur : sous-agent `reviewer`, avec son propre banc qui fait tourner l'ancien et le nouveau code côte à côte.
+- Serena : utilisé (4 recherches de références). Aucun appelant ne change.
+- Consommateurs du contrat (`contract_impact.py check`, rc 0) : aucun impact sur api-mcp, client-mobile et
+  client-angular.
+
+La reprise n'a rien cassé :
+- sur 100 000 entrées aléatoires, la sortie est identique à l'ancien assainisseur, dans les deux modes ;
+- aucune fuite XSS : valeurs échappées comme le fait AngleSharp, aucune décision qui dépendait d'une mutation ;
+- le faux positif `<p title="<div>">` est levé.
+
+Constats :
+- **✅ B8 corrigé.** Écriture linéaire : 300 000 attributs en 0,78 s (corps) et 0,34 s (médical). La preuve rouge
+  unitaire et la preuve rouge d'intégration (4720) sont consignées.
+- **❌ B7 non corrigé, quatrième passage sous la pile réelle.** Le banc du relecteur utilise un vocabulaire plus
+  large que celui de la forge. Sur 6 graines × 2 000 cas, il trouve 16 sous-estimations, toutes déjà présentes
+  sur `f7508d16`. Recontrôlé par la forge : `<optgroup>` × 600 est estimé à 1 pour une profondeur réelle de 600.
+  Causes :
+  - `optgroup` dépilé hors d'un `select` ;
+  - parties de tableau ignorées dans un `template` ;
+  - `<form>` répété qui ferme le `p` (l'analyseur l'ignore) ;
+  - points d'intégration SVG et MathML.
+
+  Le filet de 2 s tient : `<optgroup>` × 400 000 est servi en 2,37 s. Mais l'invariant « jamais plus bas que la
+  pile réelle » est faux.
+- **⚠️ S1** : l'estimateur tourne hors du budget. Exemple : `<span>` × 505 puis `</tr>` × 690 000 prend 4,1 s,
+  et 11 s pour 10 Mo en mode médical. Corrigeable : il suffit de le placer sous le même `Budget`.
+- **⚠️ S2** : `WriteOpenTag` n'est pas soumis au budget pour un élément seul (1,2 million d'attributs en mode
+  médical : 3,4 s). Le coût reste linéaire.
+
+Règle 1b :
+- B8 → `ABodyElementOfManyAttributes_IsServedInABoundedTime`, rouge à 26,2 s pour une borne de 10 s ;
+- B7 → non observable par l'endpoint (même réponse grâce au budget), preuves unitaires avec contrôle de vérité.
+  Argument jugé recevable par le relecteur.
+
+#### Arrêt de la chaîne
+- La décision humaine du 2026-12-15 dit : « si l'estimation repasse une quatrième fois sous la pile réelle, la
+  chaîne s'arrête de nouveau ». C'est le cas.
+- La question est posée dans `questions/task-470.md`.
+- La task reste en `wip-`, avec 4 reprises.
+
+#### Arbitrage humain
+- Suite à donner à l'estimateur (voir `questions/task-470.md`) :
+  - (a) abandonner l'invariant, et faire du budget la garantie, estimateur compris (S1, S2) ;
+  - (b) une borne simple et sûre, avec ses faux positifs ;
+  - (c) corriger ces familles et poursuivre.
+- `MaxBodyLength` (4 Mi caractères) reste à confirmer au merge.
+

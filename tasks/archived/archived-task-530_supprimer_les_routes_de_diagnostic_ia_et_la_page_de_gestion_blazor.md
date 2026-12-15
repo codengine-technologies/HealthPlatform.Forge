@@ -257,3 +257,16 @@ Socle + 0 scénarios créés
 - api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/404 [awaiting-human-merge]
 - dtos-mss : https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/83 [awaiting-human-merge]
 - client-blazor : aucune PR (hors périmètre, décision humaine B du 2026-12-15)
+
+## Merged
+
+- **Date** : 2026-12-15, `/merge task-530 --i-tested`.
+- **Gate 2 ter forcée — décision humaine du 2026-12-15.** La dernière nuit e2e complète (2026-12-15) était rouge
+  (`E2E-FOLDER-005`, voie Angular, merge suspect task-524). L'humain a demandé « force /merge 530 --i-tested ».
+  task-530 ne corrige pas cette nuit : le champ `**Corrige la nuit**` n'est pas posé. Correctif de la nuit : task-532.
+  Toutes les autres gates étaient vertes (PR `CLEAN`, CI verte, aucune revue en attente, arbres propres).
+- `dtos-mss` : `0e56b85` (PR #83 mergée, squash)
+- `api-mail` : `eb3dec03` (PR #404 mergée, squash)
+- `client-blazor` : branche distante vide (0 commit hors `develop`) supprimée ; aucune PR (hors périmètre, décision B).
+  La page `/Management` de client-blazor appelle désormais des routes qui rendent 404, jusqu'à la task séparée.
+- CI `develop` : verte — api-mail https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/49649279186 ; dtos-mss https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/actions/runs/49649213390

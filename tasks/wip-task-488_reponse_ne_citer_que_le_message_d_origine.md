@@ -2,6 +2,7 @@
 
 **Repos**: api-mail, dtos-mss, client-mobile, client-angular, api-mcp
 **Couloir**: forge-1
+**Reprises**: 3
 **Dependencies**: task-487
 **Epic**: E024
 **Priorité**: EPIC E024, demandée par l'humain le 2026-11-18, pendant la recette de task-487. Une réponse recopie
@@ -259,6 +260,43 @@ tests d'intégration 1b vus rouges ; weda2 et mobile (rédaction + vue chat, tes
 au catalogue et dans les deux clients (jeu par `/e2e`) ; libellés français et `data-testid` ; aucune donnée de santé
 dans les logs.
 
+### Reprise 1 après /e2e (décision humaine du 2026-12-15)
+- **E1** — E2E-QUOTE-002 : la seconde réponse reprenait l'adresse que la première avait fait entrer dans l'échange.
+  Correctif : une seconde adresse nouvelle (`secondNewcomer`), distincte, dans les deux clients (mobile `e583930`,
+  Angular `d07d4bee`). Code applicatif inchangé. **Rouge** : `/e2e` du 2026-12-15, deux clients, après `retries: 1`.
+  **Vert seul** : `run.mjs --serve-only` (Angular, backend commun), puis `--grep "E2E-QUOTE"` : 3/3 verts sur weda2
+  et 3/3 sur mobile ; rejoué derrière un parcours qui consomme le seed (`--grep "E2E-MAIL-002|E2E-QUOTE-002"`, mobile) :
+  vert. Démontage complet.
+- Prévention : `conventions/e2e.md`, entrée « scenario-qui-se-rejoue-lui-meme » (écrite à l'arrêt).
+- Vérification : `tsc` e2e des deux clients OK. Mobile : build OK, suite 2389/2389 (un échec isolé au premier passage,
+  non reproduit sur trois passes suivantes, nom non capturé : flaky noté), marqué vert @e583930. Angular : build et
+  `npm test` verts, marqué vert @d07d4bee.
+- Serena : non utilisé (correctif limité aux deux specs e2e), repli git grep.
+
+### Reprise 2 après /review --code (passage 3)
+- **C1** — `scenarios.yml`, E2E-QUOTE-002 `attendu` : « un second confrère absent de l'échange en copie (le premier en
+  fait désormais partie) ». Version inchangée (1). `yaml.safe_load` OK. api-mail `9c7b2a86`.
+- **C2** — seconde réponse d'E2E-QUOTE-002, deux clients : `not.toContainText(original)` sur l'éditeur avant
+  « Remettre la citation ». **Rouge** par mutation (`--serve-only`, `--retries=0`) : assertion retournée en
+  `toContainText(original)`, échec vu sur weda2 et sur mobile (« Received string: "" », l'éditeur est bien vidé de la
+  citation), spec restauré par `git checkout`. L'assertion est donc évaluée à cet endroit du parcours. Mobile `c1a6980`, Angular `08834497`.
+- **C3** — commentaire `ConversationEndToEndTests.cs:35` : cite `ReplyQuoteController` pour la citation. api-mail `9c7b2a86`.
+- **D1** (défaut réel trouvé à l'auto-contrôle, même reprise) — au rejeu `--serve-only` de C2, E2E-QUOTE-001 Angular
+  est tombé 2 fois sur 4 : l'éditeur ne portait que l'en-tête « Le … a écrit : », sans texte cité. Cause : le serveur
+  peut rendre un texte propre vide (corps pas encore analysé), et les deux clients bâtissaient alors une citation
+  réduite à son en-tête. Correctif : sans texte, et sans HTML pour un message entier, la réponse cite le message
+  ouvert (même repli qu'en cas d'erreur du serveur). **Rouge** avant le correctif : mobile, 2 tests Karma
+  (`mail-compose.component.spec.ts`, 2 FAILED / 145 SUCCESS) ; Angular, 2 tests vitest
+  (`mail-compose-reply-quote.component.spec.ts`, 2 failed / 9 passed). **Vert** après : 147/147 et 11/11.
+  e2e `--serve-only` : Angular `E2E-QUOTE` ×3 (`--repeat-each=3`) 9/9 verts, mobile ×2 6/6 verts. Démontage complet
+  (ports et conteneurs libres). Côté serveur, rien n'est changé : la question de marquer un texte propre vide comme
+  un doute reste ouverte (suggestion).
+- Prévention D1 : `conventions/angular.md`, entrée « citation-serveur-vide » (un client ne bâtit jamais de citation
+  sur un texte serveur vide).
+- Vérification : api-mail build 0 erreur (suite complète rejouée par `/sonar`, qui pose le vert). Mobile : build OK,
+  2391/2391, marqué vert @c1a6980. Angular : build et `npm test` verts, marqué vert @08834497.
+- Serena : non utilisé (correctifs localisés dans `loadReplyQuote`, un seul appelant connu), repli git grep.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — APPROVED
@@ -300,6 +338,58 @@ client-angular `d21de989`.
 #### Arbitrage humain (non bloquant, à trancher au merge)
 - Un **brouillon de réponse rouvert** n'a pas de citation pilotée : un destinataire nouveau ajouté ensuite ne retire
   pas la citation enregistrée. Hors du périmètre strict de la DoD. Recommandation de la forge : task de suivi.
+
+### Passage 2 (/e2e rouge, décision humaine du 2026-12-15) — reprise
+
+#### À corriger par la reprise
+- **E1** — E2E-QUOTE-002 rouge sur les deux clients : la seconde réponse remet en copie l'adresse que la première a
+  fait entrer dans l'échange. Donner à la seconde réponse une **seconde adresse nouvelle**, distincte de la première,
+  dans `Client/Mobile/e2e/specs/functional.spec.ts` et `Client/Angular/front/e2e/mss-e2e/specs/functional.e2e.ts`.
+  Code applicatif inchangé. Rejouer les seuls E2E-QUOTE en `--serve-only`, puis `/e2e` et `/review`.
+
+
+### Passage 3 (revue anticipée, après la reprise 1) — CHANGES REQUESTED
+
+Relecteur : sous-agent `reviewer`. Serena : non utilisé, repli git grep. Contrat : aucun impact × 3 (code 0).
+E1 corrigé dans les deux specs (adresse distincte, assertions et préconditions intactes, parité). Passe Sonar
+`1aea5337` (route déplacée dans `ReplyQuoteController`) : route identique, règles 12 et 14 respectées, aucun conflit
+de route, test d'intégration HTTP inchangé.
+
+#### À corriger par la reprise
+- **C1** — `Api/Mail/e2e/scenarios.yml` (E2E-QUOTE-002, `attendu`) décrit encore « une seconde réponse au même
+  message, avec le même confrère en copie » : le déroulé faux d'E1. Écrire « avec un second confrère absent de
+  l'échange en copie », version inchangée (1), puis relire le YAML (`yaml.safe_load`).
+- **C2** (défaut réel, même passe) — seconde réponse d'E2E-QUOTE-002 : vérifier que la citation a disparu **avant** le
+  clic sur « Remettre la citation » (`not.toContainText(original)`), dans les deux clients.
+- **C3** (défaut réel, même passe) — commentaire périmé `ConversationEndToEndTests.cs:35` : la route reply-quote est
+  servie par `ReplyQuoteController`.
+
+#### Arbitrage humain
+- Inchangé (passage 1) : brouillon de réponse rouvert, à trancher au merge.
+
+### Passage 4 (revue anticipée, après la reprise 2) — CHANGES REQUESTED
+
+Relecteur : sous-agent `reviewer`. Serena : non sollicité (correctif limité à une méthode privée par client), repli
+git grep (4 recherches). Contrat : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact
+(code 0). C1, C2 (preuve par mutation, deux clients) et C3 corrigés. Garde client D1 : aucune régression sur les cas
+existants (texte propre, doute HTML, doute texte, erreur serveur, session changée).
+
+#### À corriger par la reprise
+- **B1** (nouveau, né du correctif D1) — le texte propre vide vient du serveur : `ReplyQuotes.Of`
+  (`Api/Mail/src/Application/Helpers/ReplyQuotes.cs`) rend `("", IsWholeMessage: false)` quand le corps lu est vide.
+  La garde client masque le symptôme, mais E2E-QUOTE-001 casserait quand même (le repli cite l'historique), et la
+  réponse de la vue chat (`POST …/conversation/{id}/reply`, `ConversationReplyComposer`) peut envoyer un en-tête
+  « … a écrit : » sans texte. À faire : établir pourquoi le corps arrive vide ; côté serveur, ne jamais rendre un texte
+  propre vide présenté comme sûr (analyser ou traiter comme doute) ; ne jamais composer d'en-tête de citation sans
+  texte ; deux tests d'intégration vus rouges (reply-quote, et réponse chat relue dans GreenMail) ; rejeu
+  `--serve-only` d'E2E-QUOTE-001 sur les deux clients.
+- **S1** (défaut réel, même passe) — dans le repli client sur texte vide, garder `quote.participants` rendus par le
+  serveur au lieu des seules adresses du message ouvert (mobile et Angular).
+- **S2** (même passe) — compléter la prévention : `conventions/angular.md` « citation-serveur-vide » renvoie au défaut
+  serveur, et une consigne côté C# (`conventions/csharp.md`) ou le test d'intégration le verrouille.
+
+#### Arbitrage humain
+- Inchangé (passage 1) : brouillon de réponse rouvert, à trancher au merge.
 
 ## Sonar log
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 98,9 %
@@ -386,12 +476,12 @@ Socle + 3 scénarios créés : E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | — |
-| /develop | ok | 1 h 41 min | 13 (5 min 53 s) | 10 (1 h 08 min) | — | dtos-mss 1B/0T, api-mail 5B/2T, client-mobile 3B/4T, api-mcp 2B/2T, client-angular 2B/2T |
-| /review-code | ok | 4 min 23 s | — | — | — | — |
+| /develop | ok | 31 min 26 s | 18 (8 min 25 s) | 14 (1 h 13 min) | — | dtos-mss 1B/0T, api-mail 6B/2T, client-mobile 5B/6T, api-mcp 2B/2T, client-angular 4B/4T, reprise 2 |
+| /review-code | changes | 2 min 26 s | — | — | — | reprise 3 |
 | /sonar | ok | 1 h 07 min | 3 (2 min 48 s) | 10 (57 min 39 s) | 4 (2 min 26 s) | 2 itération(s), api-mail 3B/10T |
 | /lint-angular | ok | 1 min 44 s | — | — | — | — |
 | /lint-mobile | ok | 26 s | — | — | — | — |
 | /e2e | failed | 7 min 08 s | — | — | — | e2e ×2 (5 min 55 s), E2E-QUOTE-002 rouge mobile + angular (scénario : seconde réponse, même confrère déjà dans l'échange) |
-| **Total cycle** | | **3 h 03 min** | **16 (8 min 42 s)** | **20 (2 h 06 min)** | **4 (2 min 26 s)** | |
+| **Total cycle** | | **1 h 51 min** | **21 (11 min 14 s)** | **24 (2 h 11 min)** | **4 (2 min 26 s)** | |
 
 Autres commandes mesurées : lint ×4 (1 min 47 s), nuget-wait ×1 (23 s), restore ×1 (9.0 s)

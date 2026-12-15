@@ -1,6 +1,7 @@
 # todo-task-474.md — Entrées bornées, erreurs propres, assistant IA borné
 
 **Repos**: api-mail
+**Couloir**: forge-4
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13 (après ajustement).
@@ -153,3 +154,20 @@ Règles :
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : oui — base de la boîte
 - **AIPD / impact RGPD** : inchangée — décision humaine de ne pas modifier les données transmises au fournisseur d'IA
+
+## Branches
+
+> **Pré-flight** : bascule de `api-mail` feat/hpf-task-534-hprim-afficher-le-patient-et-le-contenu (task-534 en done-) → develop @be44d483 ;
+> `client-mobile` feat/hpf-task-534-… (task-534 en done-) → develop @4bd51b5c ;
+> `client-angular` feat/hpf-task-534-… (task-534 en done-) → feature/nova-mss-weda-integration @87c3993c.
+
+- `api-mail` (pushed) : feat/hpf-task-474-entrees-bornees-erreurs-propres — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-474-entrees-bornees-erreurs-propres
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-474 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 39 s | — | — | — | — |
+| **Total cycle** | | **39 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
