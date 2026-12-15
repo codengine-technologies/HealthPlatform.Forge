@@ -114,7 +114,9 @@ Règles :
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 15 s | — | — | — | e2e ×2 (2 min 52 s), socle vert, 2 voies |
-| **Total cycle** | | **1 h 07 min** | **7 (4 min 36 s)** | **10 (1 h 19 min)** | **1 (1 min 09 s)** | |
+| /review | ok | 26 min 29 s | 2 (35 s) | 1 (24 min 56 s) | — | api-mail 1B/1T, dtos-mss 1B/0T |
+| /tech-writer | ok | 56 s | — | — | — | — |
+| **Total cycle** | | **1 h 35 min** | **9 (5 min 11 s)** | **11 (1 h 44 min)** | **1 (1 min 09 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (27 s), restore ×1 (4.7 s)
 
@@ -213,6 +215,14 @@ Autres commandes mesurées : nuget-wait ×1 (27 s), restore ×1 (4.7 s)
   - ⚠️ Le harnais ne monte pas les middlewares de `Program.cs` (journalisation, contexte, limiteur) : l'absence de route reste prouvée par `NoDiagnosticsRoute_IsMapped`.
   - ⚠️ 6 bases PostgreSQL dédiées par exécution du test ; un hôte partagé par classe suffirait.
 
+### Passage 2 (validation finale) — APPROVED
+
+- Diff de la task depuis l'approbation : aucun (Sonar sans correctif, lints sautés). Seule la fusion d'`origin/develop` dans api-mail (task-468, task-469), sans conflit ; relecteur non relancé, rien de la task à relire.
+- Build + tests : api-mail rejoués après la fusion — build 0 erreur / 0 avertissement ; domain 388, infrastructure 752, api 1452, application 4619 (1 ignoré), integration 1518 (18 ignorés), 0 échec ; vert marqué `be106381`. dtos-mss : build vert (pas de suite).
+- DOD (périmètre B) : test 1b présent et vu rouge ✓ ; zéro appelant consigné ✓ ; `git grep "api/v1/diagnostics"` vide dans api-mail ✓ ; `ManagementDtos.cs` retiré, 665.0.0 publié, api-mail monté ✓ ; `conventions/csharp.md` ✓ ; builds et tests verts ✓ ; e2e vert ✓.
+- 4b : `## E2E log` vert, socle + 0 scénario créé, catalogue inchangé (cohérent).
+- contract_impact : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact (avertissements de lecture tolérante préexistants).
+
 ## E2E log
 
 Socle + 0 scénarios créés (catalogue inchangé par la task).
@@ -241,3 +251,9 @@ Socle + 0 scénarios créés
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/404 [awaiting-human-merge]
+- dtos-mss : https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/83 [awaiting-human-merge]
+- client-blazor : aucune PR (hors périmètre, décision humaine B du 2026-12-15)

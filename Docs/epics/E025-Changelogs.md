@@ -8,6 +8,43 @@
 
 ## Historique détaillé des changelogs
 
+### v0.5 — task-530 : supprimer les routes de diagnostic IA (api-mail, dtos-mss)
+
+- **État** : `done`. PR ouvertes le 2026-12-15, en attente du merge humain (HAG). Couloir `forge-1`. Aucune reprise de revue.
+  Arrêt de `/develop` sur une question (client-blazor rouge : `UserSettingsDto.SenderIdentity` retiré par task-404),
+  tranchée par l'humain (décision B du 2026-12-15) : client-blazor sorti du périmètre, task séparée à ouvrir pour sa
+  mise à niveau (DTO, identité d'expéditeur par boîte, retrait de la page de gestion).
+- **Origine** : décision humaine du 2026-12-14. task-471 relevait que les routes `api/v1/diagnostics` étaient servies en
+  production, sans rôle et sans trace (`[TraceExempt]`), et que `test-similarity` rendait jusqu'à 200 documents
+  médicaux. Remplace la règle 2 de task-471.
+- **PR** :
+  - api-mail [#404](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/404) ;
+  - dtos-mss [#83](https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/83).
+
+  Les deux portent le label `awaiting-human-merge`. Paquet `HealthPlatform.Dtos.Mss` 665.0.0 déjà publié (run 665).
+  `contract_impact.py` : aucun impact pour api-mcp, client-mobile ni client-angular.
+- **Correctifs** :
+  - **dtos-mss** : `f1463d2`, `ManagementDtos.cs` retiré (15 classes).
+  - **api-mail** : `23d4a5b` (suppression), `5bcfb53` (DTO 662 → 665), `888144d` (passe qualité), fusion d'`origin/develop`.
+    `AiDiagnosticsController` et ses tests retirés ; `GetEmailContentsWithEmbeddingsAsync`,
+    `GetMedicalDocumentsWithEmbeddingsAsync` et le helper `Bound` retirés de `SemanticSearchRepository`.
+    `EmailContentWithEmbedding`, `MedicalDocumentWithEmbedding` et `VectorSearchResult` gardés (autres appelants).
+- **Tests** :
+  - Intégration (règle 1b) : `DiagnosticsRoutesRemovedIntegrationTests`. Les 4 routes rendent 404 avec un jeton valide,
+    aucun gabarit `api/v1/diagnostics` n'est routé. Vu rouge sur le code d'avant : 200, 500, 500, 500, gabarits présents.
+  - Suite api-mail après fusion de develop : domain 388, infrastructure 752, api 1 452, application 4 619,
+    integration 1 518 ; 0 échec.
+- **E2E** : socle seul (catalogue inchangé), mobile et angular verts, parité verte, aucun flaky.
+- **Sonar** : Quality Gate OK ; 0 constat sur le nouveau code ; KPI inchangés (couverture 97,4 %, bugs 11,
+  vulnérabilités 4, smells 9), 449 lignes de code en moins. Flaky de timing hors task sous Release + couverture :
+  `MailClientSessionManagerCoverageTests.LockImapFolderAsync_WhenCancelledAsTheLockIsGranted_ReleasesItAndThrows`.
+- **Suggestions ouvertes (au merge)** : trois méthodes de repository sans appelant de production
+  (`GetEmailContentsByMailIdsAsync`, `GetMedicalDocumentsByPatientWithEmbeddingsAsync`,
+  `GetMedicalDocumentsByMailIdsAsync`), task de retrait à ouvrir ; commentaire de
+  `SemanticSearchEmbeddingModelTests.cs:23` citant un test supprimé.
+- **Limites** : client-blazor n'est pas mis à niveau ; sa page `/Management` appelle des routes qui rendent 404.
+- **Préventions** : `conventions/csharp.md` (preuve de `collection-postgresql-partagee` réécrite).
+
 ### v0.1 — task-473 : envoi et synchronisation, jamais deux fois, jamais perdu (api-mail)
 
 - **État** : `done` — PR ouverte le 2026-12-11, en attente du merge humain (HAG). 1 reprise ; revue anticipée
@@ -259,15 +296,15 @@
 
 | Task | État | Repos | Apport |
 |---|---|---|---|
-| task-467 | done (PR api-mail #401, mobile #148, angular !12452) | api-mail, client-angular, client-mobile | Biologie : l'anomalie du laboratoire n'est jamais perdue — règle unique HL7 0078, gravité du seul code du laboratoire, documents actifs seulement, panne visible |
-| task-468 | done (PR api-mail #402, mobile #149, angular !12453) | api-mail, client-angular, client-mobile | HPRIM et INS : chaque document au bon patient — PDF par appariement univoque, dates bornées, rattachement automatique sur identité sûre, aucune date déduite de l'INS |
-| task-469 | done (PR api-mail #403, mobile #150, angular !12454) | api-mail, client-mobile, client-angular | Rédaction sans script : citations, brouillons, modèles, signatures — assainissement serveur à l'écriture et à la lecture, saisie contrôlée, citation échappée, éditeur assaini, CSP mobile |
-| task-470 | todo | api-mail, client-angular, client-mobile | Pièces jointes et contenus distants |
+| task-467 | archived (PR api-mail #401, mobile #148, angular !12452) | api-mail, client-angular, client-mobile | Biologie : l'anomalie du laboratoire n'est jamais perdue — règle unique HL7 0078, gravité du seul code du laboratoire, documents actifs seulement, panne visible |
+| task-468 | archived (PR api-mail #402, mobile #149, angular !12453) | api-mail, client-angular, client-mobile | HPRIM et INS : chaque document au bon patient — PDF par appariement univoque, dates bornées, rattachement automatique sur identité sûre, aucune date déduite de l'INS |
+| task-469 | archived (PR api-mail #403, mobile #150, angular !12454) | api-mail, client-mobile, client-angular | Rédaction sans script : citations, brouillons, modèles, signatures — assainissement serveur à l'écriture et à la lecture, saisie contrôlée, citation échappée, éditeur assaini, CSP mobile |
+| task-470 | wip | api-mail, client-angular, client-mobile | Pièces jointes et contenus distants |
 | task-471 | todo | api-mail | Accès à l'API : jeton, flux temps réel, journaux |
 | task-472 | todo | api-mail | Règle 14 : chaque personne son accès, chaque acte sa trace exacte |
 | task-473 | archived (PR #394 mergée) | api-mail | Envoi et synchronisation : jamais deux fois, jamais perdu |
 | task-474 | todo | api-mail | Entrées bornées, erreurs propres, assistant IA borné |
 | task-475 | todo | client-angular, api-mail | Angular : rédaction fiable et session de boîte étanche |
 | task-476 | todo | client-mobile, api-mail | Mobile : une liste montre ce qui existe, une panne se voit |
-| task-530 | todo | api-mail, client-blazor, dtos-mss | Supprimer les routes de diagnostic IA et la page de gestion Blazor |
+| task-530 | done (PR api-mail #404, dtos-mss #83) | api-mail, dtos-mss | Routes de diagnostic IA supprimées avec le code rattaché et `ManagementDtos` ; client-blazor sorti du périmètre (décision B), task séparée à ouvrir |
 | task-477 | abandonnée (2026-12-13) | client-mobile, client-angular, api-mail | Mobile : session, stockage et écran protégés |
