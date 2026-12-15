@@ -1,7 +1,7 @@
 # todo-task-471.md — Accès à l'API : jeton, flux temps réel, journaux
 
 **Repos**: api-mail, client-mobile
-**Reprises**: 1
+**Reprises**: 2
 **Couloir**: forge-2
 **Dependencies**: aucune
 **Epic**: E025
@@ -325,6 +325,28 @@ Portée : l'arbitrage du passage 1 (option A, `questions/task-471.md`) et les de
   fournissent un faux `AuthSessionService` sans `session$` : non touchés, les flux suivent le jeton par
   `SessionRefreshService` (suite complète verte).
 
+### Reprise 2 après /review (validation finale passage 3, 2026-12-16)
+
+| Constat | Correctif | Test | Preuve rouge |
+|---|---|---|---|
+| B1 — `{CacheKey}` journalisé en clair (`MailController` : Summary et GetEmail, cache hit) | `MailboxPseudonym.OfKey(cacheKey)` | Garde `NoLogStatementWritesASessionOrLockKeyInClear` élargi à tout `{…Key}` (sauf `{PatientKey}`), avec un `OfKey` exigé par emplacement de clé. Auto-test : cas `{CacheKey}`, cas de deux clés dont une seule enveloppée, cas `{PatientKey}` | Garde rouge avant le correctif : `MailController.cs:716` et `:759 — {CacheKey}` |
+| B2 — messages de `TimeoutException` portant la clé de session ou de verrou (`MailClientSessionManager` : verrous IMAP de session, SMTP, dossier, boîte) | `OfKey` dans les 4 messages ; `LockWaitTimeoutOverride` (`internal`, tests seulement) remplace le délai d'attente | `LockTimeoutMessageTests` (4 tests : un délai réellement dépassé par verrou, message sans `@` ni adresse) ; nouveau garde `NoExceptionMessageCarriesASessionOrLockKeyInClear` | 4/4 rouges avant le correctif (message `…session dr.martin@…_s1`) ; garde rouge sur les lignes 198, 259, 527 et 631 |
+
+- Règle 1b : B1 est prouvé par le garde de balayage vu rouge, comme M12. La revue l'accepte à défaut d'un test
+  d'intégration de lecture en cache. B2 n'est atteignable par aucun endpoint de façon déterministe, puisque le délai
+  est de 120 s : le test unitaire passe par un vrai délai dépassé.
+- Relu comme un correctif :
+  - `OfKey` ne touche que les messages et les arguments de journal. Les clés réelles sont inchangées
+    (`GetOrAdd(lockKey)`, `table.Reference(lockKey)`).
+  - `ImapServiceArchiveAuditTests` construit son propre message simulé : il n'est pas touché.
+  - `LockWaitTimeoutOverride` est nul en production, donc les délais sont inchangés. Le seuil du balayage
+    (`heldFor > ImapLockWaitTimeout`) ne lit pas la surcharge.
+- Suites unitaires : application 4637 (1 ignoré), api 1515, infrastructure 752, domain 389. La suite d'intégration
+  sera rejouée par `/sonar` (passe de couverture) avant la validation finale.
+- Prévention : la consigne `gabarit-de-journal-sans-adresse` passe à 3 occurrences, et le garde couvre tout `{…Key}`
+  et les messages d'exception.
+- Commit api-mail d789638a, poussé.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -402,6 +424,69 @@ Suggestions (non bloquantes) :
    espacer deux relances d'un même flux.
 3. Reconduite : jeton dans la tolérance d'horloge de 2 min, ouvert puis fermé aussitôt (borné côté mobile).
 
+### Passage 3 (validation finale, diff postérieur à l'approbation fd0b35eb → 05d9226c) — CHANGES REQUESTED
+
+Relecteur : `reviewer`. Serena : utilisé (2 recherches : `OfKey` 53 références, `Of` 154 références), complété par git grep.
+Marqueurs verts réutilisés : api-mail 05d9226c (/sonar), client-mobile bd182ae5 (/develop). E2E : vert (socle, 2 voies).
+contract_impact : api-mcp IMPACT (même faux positif qu'au passage 2 : `Client-Email`, `Client-Session-Id` dans
+RequestHelper) ; client-mobile aucun impact ; client-angular aucun impact.
+
+Le diff du /sonar est sain. `OfKey` n'apparaît qu'en argument de journal, et les clés réelles restent en clair. La
+preuve M11 tient. Il reste deux fuites de la même famille.
+
+#### À corriger par la reprise
+- **B1** — `MailController.cs:716` et `:759` journalisent `{CacheKey}` en Debug. Cette clé de cache Redis
+  (`RedisKeys.Mail.Summary` / `Email`) porte l'adresse de la boîte en clair, et le garde
+  `NoLogStatementWritesASessionOrLockKeyInClear` ne voit pas `{CacheKey}`.
+  Correction attendue :
+  - envelopper les deux lignes avec `MailboxPseudonym.OfKey` ;
+  - élargir le garde à tout emplacement `{…Key}`, avec une liste d'exceptions pour les clés hachées (`{PatientKey}`) ;
+  - voir le garde rouge, puis mettre à jour la consigne.
+- **B2** — `MailClientSessionManager.cs:198`, `:259`, `:527` et `:631` : les messages de `TimeoutException`
+  portent la clé de session ou de verrou, donc l'adresse, en clair. Ces exceptions sont journalisées au niveau Error
+  par `ImapLockScope` et `GlobalExceptionHandler`.
+  Correction attendue : `OfKey` dans les quatre messages, et un test unitaire de timeout dont le message ne contient
+  pas `@`, vu rouge.
+
+#### Suggestions (non bloquantes)
+- Garde : un appel de journal avec deux clés dont une seule enveloppée passe ; les `[LoggerMessage]` et les
+  `Log(LogLevel…)` ne sont pas balayés.
+- Performance : `OfKey` est évalué même quand Trace ou Debug est désactivé. Sur les lignes chaudes de
+  `MailClientSessionManager` et `ImapLockScope`, mettre un `IsEnabled`.
+
+#### Arbitrage humain
+Aucun.
+
+### Passage 4 (revue anticipée, après la reprise 2) — APPROVED
+
+**Approved at** : api-mail d789638a, client-mobile bd182ae. Relecteur : `reviewer`. Serena : utilisé (5 recherches
+find_referencing_symbols : LockImapClientAsync, AcquireSmtpSlotAsync, LockImapFolderAsync, AcquireMailboxLockAsync,
+LockWaitTimeoutOverride), complété par git grep.
+
+contract_impact : api-mcp IMPACT (même faux positif qu'aux passages 2 et 3, `Client-Email` et `Client-Session-Id` dans
+RequestHelper) ; client-mobile aucun impact ; client-angular aucun impact.
+
+La reprise ne casse rien hors diff :
+- `LockWaitTimeoutOverride` n'est renseignée que par les tests (5 références), et les délais de production sont
+  inchangés ;
+- aucun test n'affirmait l'ancien texte des messages ;
+- les clés réelles (verrous, Redis) restent en clair.
+
+B1 et B2 sont corrigés et ne sont pas revenus.
+
+| Comportement | Test | Preuve rouge |
+|---|---|---|
+| B1 — clé de cache non journalisée en clair | garde `NoLogStatementWritesASessionOrLockKeyInClear` (tout `{…Key}`) | garde rouge `MailController.cs:716/759` |
+| B2 — délai de verrou dépassé sans adresse | `LockTimeoutMessageTests` (4) + garde `NoExceptionMessageCarriesASessionOrLockKeyInClear` | 4/4 rouges, garde rouge (198, 259, 527, 631) |
+
+#### Suggestions (non bloquantes)
+- Garde des messages d'exception : `{sessionId}` en minuscule, `{key}`, `$@"…"` et la concaténation ne sont pas
+  vus. Aucun cas en production aujourd'hui.
+- `[LoggerMessage]` et `Log(LogLevel…)` ne sont pas balayés (reconduit).
+- `OfKey` est évalué sur les lignes Trace et Debug chaudes, sans `IsEnabled` (reconduit).
+- Défaut antérieur à la task : le message de délai du verrou de dossier (`:527`) porte le nom du dossier en clair.
+  Ce nom circule déjà dans les gabarits `{Folder}`. Sujet de produit à traiter hors de cette task.
+
 ## Sonar log
 
 **Sonar : Quality Gate OK** — 2 analyses complètes (couverture OpenCover, Release), 1 itération de correction.
@@ -478,12 +563,13 @@ Socle + 0 scénarios créés
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
-| /develop | ok | 53 min 55 s | 7 (3 min 02 s) | 6 (1 h 21 min) | — | api-mail 4B/3T, client-mobile 3B/3T, reprise 1 |
-| /review-code | ok | 3 min 45 s | — | — | — | — |
+| /develop | ok | 5 min 41 s | 7 (3 min 02 s) | 10 (1 h 22 min) | — | api-mail 4B/7T, client-mobile 3B/3T, reprise 2 |
+| /review-code | ok | 2 min 45 s | — | — | — | — |
 | /sonar | ok | 1 h 21 min | 2 (2 min 31 s) | 10 (56 min 21 s) | 5 (2 min 28 s) | 1 itération(s), api-mail 2B/10T, QG OK ; fuite de clé de session corrigée (OfKey) |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | ok | 27 s | — | — | — | 0 erreur lint |
 | /e2e | ok | 3 min 06 s | — | — | — | e2e ×2 (2 min 46 s), socle vert, 2 voies, montage commun |
-| **Total cycle** | | **2 h 23 min** | **9 (5 min 34 s)** | **16 (2 h 17 min)** | **5 (2 min 28 s)** | |
+| /review | changes | 3 min 04 s | — | — | — | reprise 2 |
+| **Total cycle** | | **1 h 36 min** | **9 (5 min 34 s)** | **20 (2 h 19 min)** | **5 (2 min 28 s)** | |
 
 Autres commandes mesurées : lint ×1 (22 s)
