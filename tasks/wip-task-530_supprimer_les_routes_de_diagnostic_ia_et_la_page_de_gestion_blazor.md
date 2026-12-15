@@ -1,6 +1,7 @@
 # todo-task-530.md — Supprimer les routes de diagnostic IA et la page de gestion Blazor
 
 **Repos**: api-mail, client-blazor, dtos-mss
+**Couloir**: forge-1
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: décision humaine du 2026-12-14 : « ces routes n'ont plus de raison d'exister aujourd'hui […] elles doivent
