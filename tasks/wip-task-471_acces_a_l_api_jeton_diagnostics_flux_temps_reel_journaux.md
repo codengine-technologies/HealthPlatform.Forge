@@ -154,6 +154,192 @@ Règles :
 
 - `api-mail` (pushed) : feat/hpf-task-471-acces-a-l-api-jeton-diagnostics-flux — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-471-acces-a-l-api-jeton-diagnostics-flux
 
+
+## Develop log
+
+### api-mail — branche `feat/hpf-task-471-acces-a-l-api-jeton-diagnostics-flux`
+
+Serena : non utilisé (0 recherche), repli git grep : la localisation s'est faite par `git grep` sur les gabarits de
+journaux et les appelants, sans recours au serveur de langage.
+
+**Règle 1 — jeton** (`MssAuthenticationExtensions`) : hors Development, refus de démarrer sans `Keycloak:Audience`
+(`EnsureAudienceConfigured`) ; audience validée dès qu'elle est configurée ; échéance exigée ; après validation,
+`CheckIssuedForTheApi` refuse un jeton dont le `typ` n'est pas `Bearer` (ID token, refresh) et un `azp` absent de
+`Keycloak:AllowedClients` (liste vide : client non contrôlé). Tout refus d'authentification rend un 401
+`application/problem+json` (`OnChallenge`, règle 12), sans la raison dans le corps.
+
+**Règle 3 — `?token=`** : lu par `ReadQueryToken` sur les seules actions marquées `[QueryTokenAllowed]`
+(`MailEventsController.Stream`, `NotificationsController.Stream`). Garde : `QueryTokenOnlyOnStreamsTests`.
+
+**Règle 4 — SSE** : `SseHelper.RecheckFailClosedAsync` rend `MAILBOX_ACCESS_UNVERIFIED` sur toute exception de la
+revérification (avant : exception avalée, surveillance arrêtée, flux ouvert sans contrôle). `TokenExpiryWatchAsync`
+ferme le flux à l'échéance (`exp`) du jeton. La boucle de lecture fusionnée est partagée par les deux contrôleurs.
+
+**Règle 5 — journaux** : `SmtpService` et `MssanteHeaderService` journalisent nombre et domaines des destinataires
+(`RecipientDomains.Of`), jamais une adresse. Balayage de 28 fichiers : tout gabarit `{…Email}` / `{To}` /
+`{Recipients}` devient `{Mailbox}` = `MailboxPseudonym.Of(…)` (exceptions de `BaseRepository` comprises).
+`RequestLoggingMiddleware` ne lit plus l'en-tête `Client-Email` ; la boîte est poussée pseudonymisée après la
+sélection. Seuils Serilog : `mss.mail.infrastructure` → `mss.mail.Infrastructure` (cosmétique : Serilog 4.4
+compare sans casse, vérifié par `SerilogOverrides_IgnoreTheCasing_OfTheSourceContext` ; une clé qui ne diffère
+que par la casse est un doublon de configuration qui fait échouer le démarrage).
+
+**Règle 6 — secrets de session** : clé Redis du nom PSC = empreinte (session, personne)
+(`ProxySessionPoolKey.PersonNameCacheKey`), jamais le cookie ; clé de pool `px-` dérivée de (session, personne) ;
+sans cookie, `ClientSessionKey.ForPerson(identifiant, personne)` ; `Client-Session-Id` de forme `px-…` → 400
+`CLIENT_SESSION_ID_RESERVED`. Plus de repli `"default"`. **Choix documenté** : sans aucun identifiant (ni cookie,
+ni en-tête, ni `sid`, ni `jti`), la session est celle de la personne (`ClientSessionKey.PersonOnly`). Un tirage au
+hasard aurait ouvert un pool par appel, ce que task-282 avait retiré.
+
+**Règle 7 — IP** : `ForwardedHeadersSetup` (section `ForwardedHeaders:KnownProxies` / `KnownNetworks`),
+`UseForwardedHeaders` en tête du pipeline ; une seule source d'IP (`Connection.RemoteIpAddress`) pour l'audit, les
+journaux et le limiteur. HSTS émis derrière le proxy TLS déclaré. **Défaut trouvé par mutation (M9)** : deux
+listes vides, ASP.NET Core croit tout appelant. Sans proxy déclaré, aucun en-tête transféré n'est donc appliqué.
+
+**Règle 8 — restes** : repli `Client-Email` retiré du middleware, `AuthorizeApiKeyAttribute` et `RequestHelper`
+supprimés (plus d'appelant), domaine `gmail.com` retiré des appsettings, `UserContextInfo.Reset()` remet aussi boîte,
+rôle et nom de la personne, et une requête sans endpoint (route inconnue) passe sans sélection de boîte (404).
+
+**Prévention** : `conventions/csharp.md` — `gabarit-de-journal-sans-adresse` et
+`surveillance-d-acces-echoue-fermee`. Scan `SensitiveLogTemplateScanTests.NoProductionSourceLogsAMailAddressInClear`
+(+ gardes de détection et d'acceptation). Garde des appsettings livrés (`ShippedAppSettingsSafetyTests` : OAuth et
+certificat vérifié pour chaque domaine, aucune valeur de secret, pas de gmail, seuils de journal sur des espaces de
+noms réels). Garde `UserContextResetTests` (toute propriété ajoutée et oubliée dans `Reset()` le fait échouer).
+
+**Commits** : `2a643b33` (feature), `ba7e2557` (passe qualité). Suite complète verte après la passe : 8 633 tests, 0 échec (intégration 1 541 / 18 ignorés). Vert marqué (`green.py`, `ba7e2557`).
+
+**Tests ajoutés** — unitaires : `TokenIssuedForTheApiTests`, `QueryTokenOnlyOnStreamsTests`,
+`ForwardedHeadersSetupTests`, `ShippedAppSettingsSafetyTests`, `RecipientDomainsTests`,
+`SessionKeysCarryThePersonTests`, `UserContextResetTests`, `ClientSessionIdResolutionTests` (deux personnes, pas de
+« default »). Intégration (règle 1b) : `TokenIssuedForTheApiIntegrationTests` (hôte réel, configuration
+d'authentification de `Program`, jetons signés ; seule la découverte OIDC est simulée),
+`ForwardedHeadersIntegrationTests`, `MailboxAccessLockIntegrationTests` (+5 : fermeture fail-closed, échéance du
+jeton, deux personnes, `px-` → 400, route inconnue → 404 sans sonde), `SendPathsEndToEndTests.ASendToAPatient_…`
+(vrai envoi SMTP vers GreenMail, capture de toutes les lignes de journal).
+
+**Preuves rouges (mutation de la couche testée, restauration par copie, recompilation)** :
+
+| # | Mutation | Test vu rouge |
+|---|---|---|
+| M1 | audience non validée | `ATokenNotIssuedForTheApi_Is401ProblemDetails(another audience)` |
+| M2 | `typ` / `azp` non contrôlés | `…(another client)`, `…(an ID token)` |
+| M3 | `?token=` lu sur toute route | `TheQueryToken_IsIgnored_OnAWriteRoute_401` |
+| M4 | exception de revérification relancée, surveillance arrêtée (comportement d'avant) | `AStreamWhoseRecheckFails_IsClosedFailClosed_WithAccessUnverified` (×2 routes) |
+| M5 | pas de fermeture à l'échéance | `AStream_IsClosedWhenItsTokenExpires` (×2 routes) |
+| M6 | ancien gabarit SMTP `{To}` | `ASendToAPatient_LeavesNeitherTheInsNorAnyAddressInTheLogs` |
+| M7 | `px-` accepté | `AClientSessionIdShapedLikeAProxyPoolKey_Is400ProblemDetails` |
+| M8 | sélection de boîte avant le routage | `AnUnknownRoute_Is404_WithoutSelectingAMailbox` |
+| M9b | sans proxy déclaré, en-têtes appliqués (avant correctif) | `WithoutADeclaredProxy_NoCallerCanForgeItsAddress` |
+| M9c | proxys déclarés ignorés | `FromTheDeclaredProxy_…_AndHstsIsEmitted` |
+
+Un premier M3 (`if (false)`) n'a pas compilé (CS0162 en erreur) : le binaire de M2 avait été rejoué. Il est écarté
+et refait (M3 bis). `ADelegationRevoked_ClosesTheDelegatesStream_AndLeavesTheHoldersOpen` couvre un comportement
+déjà livré par task-403 : c'est un test de non-régression de la règle 14, sans mutation propre à cette task.
+
+**Tests existants adaptés** : `ClientSessionIdResolutionTests`, `PscSessionResolutionTests`,
+`SensitiveUrlLoggingTests`, `ServerConnectionStringDirectRouteTests`, `UserContextEnricherMiddlewareTests` (un
+endpoint posé, comme le routage le ferait : helper `RoutedEndpoint.Route()`), `AuthenticationModeEndpointIntegrationTests`
+et `ApiContentRoot` (audience hors Development), `BaseRepositoryProvisioningCoverageIntegrationTests` (messages
+pseudonymisés), `ProxySessionPoolKeyIntegrationTests` (identifiant attaché à la personne).
+
+**Taille** : plus de 30 fichiers, à cause du balayage des gabarits de journaux (28 fichiers, une ligne chacun en
+moyenne). Le balayage ne se découpe pas sans laisser des adresses en clair, que le scan refuserait.
+
+**Actions humaines au déploiement (DevOps, hors forge)** : `Keycloak__Audience` (obligatoire hors Development,
+sinon l'API refuse de démarrer), `Keycloak__AllowedClients__0..n` (clients admis), `ForwardedHeaders__KnownProxies__0..n`
+ou `ForwardedHeaders__KnownNetworks__0..n` (ingress), sans quoi l'IP d'audit reste celle de l'ingress et HSTS n'est
+pas émis.
+
+**`contract_impact.py check`** (sortie 1) :
+
+```
+api-mcp        : IMPACT — « Client-Email » retiré de src/Api/Helpers/RequestHelper.cs ; « Client-Email » et
+                 « Client-Session-Id » retirés de tests/mss.mail.api.tests/Helpers/RequestHelperTests.cs
+client-mobile  : avertissement — 14 champs lus absents d'origin/develop (lecture tolérante) ; aucun impact
+client-angular : avertissement — 13 champs lus absents d'origin/develop (lecture tolérante) ; aucun impact
+```
+
+L'outil compte un en-tête comme retiré dès qu'il disparaît **d'un fichier**. Ici, les deux fichiers sont supprimés
+(code mort, plus d'appelant), et api-mail lit toujours les deux en-têtes. Réponse raison par raison :
+- `Client-Email` : toujours lu par la sélection de boîte (`UserContextEnricherMiddleware`, `ReadRequestedMailbox`)
+  et par `AssistantController` (`[FromHeader]`). Seul le repli qui posait l'adresse **sans sélection** (requête
+  anonyme) est retiré. api-mcp l'envoie sur des requêtes authentifiées, donc sélectionnées.
+- `Client-Session-Id` : toujours lu (`ClientHeaders.ClientSessionId`). api-mcp y envoie l'identifiant de grant
+  (`Guid`), jamais une valeur `px-…`. La valeur est désormais attachée à la personne, côté serveur, sans effet visible
+  pour api-mcp.
+- Refus de jeton : api-mcp décide sur le seul code 401 (`ApiMailClient`, `ToolErrors`) et ne lit pas le corps. Le
+  401 devenu `problem+json` ne change rien pour lui.
+
+Aucun code d'api-mcp à adapter : pas de branche paresseuse (elle serait vide). Les clients (`client-mobile`, weda2,
+Blazor) n'utilisent `?token=` que sur les deux flux SSE (vérifié par `git grep "token="`), et aucun n'envoie de
+`Client-Session-Id` en `px-`. **Action humaine au déploiement** : `Keycloak__AllowedClients` liste le client
+Keycloak de chaque consommateur (mobile, weda2, Blazor, api-mcp), et leurs jetons portent l'audience d'api-mail.
+Faute de quoi ils reçoivent 401.
+
+**Passe qualité §Q (`/simplify`, 4 relecteurs : réutilisation, simplification, efficacité, altitude)** — appliqué :
+- `WriteBadRequestProblemAsync` supprimé : le 400 `px-` passe par `WriteMailboxProblemAsync` (titre en paramètre).
+- Le 401 d'authentification passe par `IProblemDetailsService` (même `traceId`, `instance` masquée et comptage que
+  toute erreur), avec repli sur le même format dans un hôte sans `AddMssProblemDetails`.
+- `LogRefusal` partagé par `OnTokenValidated` et `OnAuthenticationFailed`.
+- `SseHelper.TokenExpiryWatchAsync(HttpContext, …)` : une ligne par contrôleur au lieu de cinq.
+- `ClientSessionKey` réutilise `ProxySessionPoolKey.Digest` ; constantes de `ProxySessionPoolKey` regroupées.
+- `RecipientDomains` réutilise `OnBehalfSenderPolicy.DomainOf`.
+- `using` mort et commentaires qui citaient `RequestHelper` retirés du middleware d'identité.
+- Altitude : le filtre de log des consommateurs MassTransit (`UserContextLogEnricherFilter`) poussait l'adresse en
+  clair sous `UserEmail`, et `SetUserEmail` posait `user.email` en clair sur les spans IMAP exportés en OTLP. Les
+  deux portent désormais le pseudonyme (`Mailbox`, `user.mailbox`). Test adapté.
+- Test « deux personnes » : attente fixe de 600 ms remplacée par l'attente du nombre d'abonnés.
+
+Écarté (noté) : refonte commune des deux flux SSE (`RunStreamAsync`, hors périmètre raisonnable) ; contrôle par le
+scan que `{Mailbox}` reçoit bien `MailboxPseudonym.Of(…)` (à faire dans une task dédiée au scan) ; retrait du refus
+`px-` (exigé par la DoD) ; enveloppe de fermeture unifiée avec `AccessSuspended` ; calculs de pseudonyme mis en
+cache (≈ 1 µs par appel) ; double calcul des domaines dans `SmtpService` (négligeable devant l'envoi SMTP) ;
+fusion des captures de journaux de test (hors diff).
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relu sur `api-mail` ba7e2557 (`git diff origin/develop...HEAD`). Relecteur : agent `reviewer` (Opus 5.5).
+Serena : utilisé (3 recherches find_referencing_symbols : ProxySessionPoolKey.Derive, ProxySessionPoolKey.Prefix,
+UserContextInfo.ClientSessionId), complété par git grep.
+
+**Consommateurs du contrat** (`contract_impact.py check` = 1) :
+- api-mcp : IMPACT signalé sur `Client-Email` et `Client-Session-Id`, faux positif : seuls les fichiers supprimés
+  (`RequestHelper`, `AuthorizeApiKeyAttribute`) les citaient, les en-têtes restent lus ailleurs ; api-mcp envoie un
+  GUID de session et ne réagit qu'au statut 401. Aucune adaptation requise (analyse au `## Develop log`).
+- client-mobile : aucun impact (avertissement, 14 champs).
+- client-angular : aucun impact (avertissement, 13 champs).
+
+**Règle 1b** (comportement → test d'intégration → preuve rouge) : audience, `typ`, `azp`, `?token=` limité aux
+flux, refus `px-`, 404 sans sonde, fermeture fail-closed, fermeture à l'échéance du jeton, clé de session par
+personne, en-têtes transférés et journaux sans adresse : chacun prouvé par un test d'intégration et une mutation
+(M1–M9c du `## Develop log`). Sans mutation dédiée : révocation d'un délégataire (non-régression task-403),
+clé par personne (assertion adaptée). Absent : lecture de l'IP source dans la trace d'audit (suggestion 5).
+
+**DoD, scénario e2e** : la task ne crée ni ne modifie de parcours médecin ; aucune entrée de catalogue attendue.
+
+#### À corriger par la reprise
+
+Aucun bloquant corrigeable. Défauts réels à corriger dans la même passe que la décision ci-dessous :
+1. `TokenExpiryWatchAsync` : `Task.Delay` au-delà de ~49,7 jours lève `ArgumentOutOfRangeException` (jetons e2e
+   à échéance lointaine) ; borner le délai.
+2. `sid` / `jti` vide → `ClientSessionKey.ForPerson` lève → 500 ; tester `IsNullOrWhiteSpace`.
+
+Suggestions (non bloquantes) : jeton déjà expiré dans la tolérance d'horloge de 2 min → ouverture puis fermeture
+immédiate (boucle de reconnexion) ; hôte d'intégration du jeton minimal (chemin du flux, branche
+`IProblemDetailsService` non testée) ; pipeline des en-têtes transférés recopié dans le test ; pas de test
+d'intégration « deux personnes, même Client-Session-Id ».
+
+#### Arbitrage humain
+
+- **Temps réel de `client-mobile` coupé à la première échéance du jeton.** Les services
+  `mail-events-stream.service.ts` et `notification-stream.service.ts` construisent l'URL `?token=` une seule fois
+  et ne la recalculent qu'au changement de boîte ou de dossier. Le serveur ferme désormais le flux à `exp` ;
+  EventSource se reconnecte avec le jeton expiré, reçoit 401 et s'arrête. Le correctif est côté client-mobile,
+  absent des `**Repos**` : ajouter `client-mobile` à task-471, ou ouvrir une task liée mergée avec celle-ci
+  (règle 11). Côté Angular, le flux d'événements se rouvre au changement de jeton ; le flux de notifications est à
+  vérifier dans la même décision. Question : `questions/task-471.md`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-471 --sync` — ne pas éditer à la main)*
@@ -161,4 +347,6 @@ Règles :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
-| **Total cycle** | | **38 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 54 min | 2 (25 s) | 2 (51 min 58 s) | — | api-mail 2B/2T |
+| /review-code | failed | 7 min 01 s | — | — | — | arbitrage humain |
+| **Total cycle** | | **2 h 01 min** | **2 (25 s)** | **2 (51 min 58 s)** | **0 (0.0 s)** | |

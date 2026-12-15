@@ -3788,3 +3788,41 @@ Preuves :
 - `AFlatBodyOfManySiblings_IsServedInABoundedTime` (50 s avant) ;
 - `ACdaNarrativeOfManySiblings_IsReadInABoundedTime` (3 min 35 s avant).
 
+
+## gabarit-de-journal-sans-adresse — Un gabarit de journal ne porte jamais `{To}`, `{Recipients}` ni une adresse en clair
+
+**Occurrences : 1** (task-471, audit des accès et des journaux)
+
+Le service SMTP journalisait `to {To}` à chaque envoi. Une adresse Mon Espace Santé est `{INS}@patient.mssante.fr` :
+l'INS du patient partait dans Seq et dans l'export OTLP. Vingt-huit autres fichiers journalisaient l'adresse de la
+boîte sous `{Email}`, `{UserEmail}` ou `{MssEmail}`.
+
+**Consigne** :
+- Pour les destinataires, on journalise leur nombre et leurs domaines : `{RecipientCount}` et
+  `{RecipientDomains}` = `RecipientDomains.Of(…)`.
+- Une boîte se nomme `{Mailbox}` = `MailboxPseudonym.Of(adresse)`.
+- Un message d'exception qui remonte jusqu'au journal suit la même règle.
+- Le garde `SensitiveLogTemplateScanTests.NoProductionSourceLogsAMailAddressInClear` refuse `{To}`,
+  `{Recipients}`, `{Email}` et `{…Email}`.
+- Serilog compare les seuils `Override` sans tenir compte de la casse (vérifié sur Serilog 4.4). Une clé qui
+  diffère seulement par la casse est un doublon de configuration et fait échouer le démarrage.
+
+**Preuve** : `SendPathsEndToEndTests.ASendToAPatient_LeavesNeitherTheInsNorAnyAddressInTheLogs` capture toutes
+les lignes d'un vrai envoi vers `@patient.mssante.fr`. Il est vu rouge avec l'ancien gabarit `{To}`.
+
+## surveillance-d-acces-echoue-fermee — Une boucle de surveillance d'accès échoue fermée
+
+**Occurrences : 1** (task-471)
+
+La boucle qui revérifie l'accès d'un flux SSE avalait toute exception de la revérification puis s'arrêtait. Le
+flux restait alors ouvert, sans plus aucun contrôle. Une panne de Redis, du registre ou de l'opérateur
+laissait donc ouverte une délégation déjà retirée. Le flux survivait aussi à l'échéance du jeton qui l'avait
+ouvert.
+
+**Consigne** : un contrôle d'accès qui ne peut pas conclure **ferme** l'accès, avec un code dédié
+(`MAILBOX_ACCESS_UNVERIFIED`), et n'arrête jamais la surveillance en silence. Une connexion longue (SSE, WebSocket)
+se ferme à l'échéance du jeton qui l'a ouverte. Le test d'intégration fait lever la vraie dépendance, lit la
+fermeture et le code dans le flux réel, et il est vu rouge.
+
+**Preuve** : `MailboxAccessLockIntegrationTests.AStreamWhoseRecheckFails_IsClosedFailClosed_WithAccessUnverified`,
+`AStream_IsClosedWhenItsTokenExpires` et `ADelegationRevoked_ClosesTheDelegatesStream_AndLeavesTheHoldersOpen`.
