@@ -592,6 +592,8 @@ dtos-mss `6926f18a`.
   --projects=tag:scope:mss` (sans cache).
 - Baseline : **0 erreur** sur les 4 projets touchés (avertissements préexistants : 51, 6, 52). Itérations : 0.
 - Aucun correctif, aucun commit. Build + tests : vert de `/develop` (d21de989) inchangé.
+- **Après les reprises** (Angular `5dc9092d`, 2026-12-15) : même commande, code 0, **0 erreur**, 0 itération, aucun
+  commit. Build + tests : vert de `/develop` (@5dc9092d) inchangé.
 
 ## Lint mobile log
 - `npm run lint` : **All files pass linting** (0 erreur, 0 avertissement). Itérations : 0, aucun commit.
@@ -649,9 +651,9 @@ Socle + 3 scénarios créés : E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003
 | /develop | ok | 8 min 42 s | 24 (11 min 11 s) | 31 (1 h 31 min) | — | dtos-mss 1B/0T, api-mail 9B/13T, client-mobile 6B/8T, api-mcp 3B/5T, client-angular 5B/5T, reprise 5 |
 | /review-code | ok | 1 min 47 s | — | — | — | — |
 | /sonar | ok | 32 min 07 s | 4 (3 min 35 s) | 15 (1 h 27 min) | 6 (3 min 36 s) | api-mail 4B/15T, ré-analyse après reprises, QG OK |
-| /lint-angular | ok | 1 min 44 s | — | — | — | — |
+| /lint-angular | ok | 45 s | — | — | — | — |
 | /lint-mobile | ok | 26 s | — | — | — | — |
 | /e2e | failed | 7 min 08 s | — | — | — | e2e ×2 (5 min 55 s), E2E-QUOTE-002 rouge mobile + angular (scénario : seconde réponse, même confrère déjà dans l'échange) |
-| **Total cycle** | | **52 min 46 s** | **28 (14 min 47 s)** | **46 (2 h 58 min)** | **6 (3 min 36 s)** | |
+| **Total cycle** | | **51 min 47 s** | **28 (14 min 47 s)** | **46 (2 h 58 min)** | **6 (3 min 36 s)** | |
 
-Autres commandes mesurées : lint ×4 (1 min 47 s), nuget-wait ×1 (23 s), restore ×1 (9.0 s)
+Autres commandes mesurées : lint ×5 (2 min 26 s), nuget-wait ×1 (23 s), restore ×1 (9.0 s)
