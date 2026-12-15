@@ -2,11 +2,76 @@
 
 > **Audience** : équipes techniques (ingénierie, backlog, dette)
 > **Vue produit** : [E025-audit-2026-11-securite-et-fiabilite.md](E025-audit-2026-11-securite-et-fiabilite.md)
-> **Dernière mise à jour** : 2026-12-15
+> **Dernière mise à jour** : 2026-12-16
 
 ---
 
 ## Historique détaillé des changelogs
+
+### v0.6 — task-471 : accès à l'API — jeton, flux temps réel, journaux (api-mail, client-mobile)
+
+- **État** : `done`. PR ouvertes le 2026-12-16, en attente du merge humain (HAG). Couloir `forge-2`, deux reprises.
+  - Arrêt à la revue anticipée du passage 1 sur un arbitrage : le temps réel de client-mobile s'arrêtait à
+    l'échéance du jeton. L'humain a tranché le 2026-12-15 (décision A) : client-mobile entre dans la task, et
+    client-angular est vérifié non concerné (ses flux suivent le jeton, rafraîchi 30 s avant l'échéance).
+  - Reprise 1 : volet mobile, attente plafonnée de `Task.Delay`, `sid` ou `jti` vides.
+  - Reprise 2 : clé de cache et messages de délai de verrou en clair, trouvés en validation finale.
+- **PR** :
+  - api-mail [#408](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/408) ;
+  - client-mobile [#154](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/154).
+
+  Les deux portent le label `awaiting-human-merge` et se mergent ensemble, api-mail d'abord. `contract_impact.py` :
+  api-mcp IMPACT est un faux positif (en-têtes toujours lus, fichiers morts supprimés) ; client-mobile et
+  client-angular : aucun impact.
+- **Correctifs api-mail** (`2a643b33`, `ba7e2557`, `fd0b35eb`, `63c7dd95`, `05d9226c`, `d789638a`, fusion
+  `5193e03e`) :
+  - **Règle 1 — jeton** : audience exigée hors Development (`EnsureAudienceConfigured`), `typ` = `Bearer` et `azp`
+    dans `Keycloak:AllowedClients` (`CheckIssuedForTheApi`), 401 `problem+json`.
+  - **Règle 3** : `?token=` lu sur les seules actions `[QueryTokenAllowed]` (les deux flux SSE).
+  - **Règle 4** : la revérification échoue fermée (`MAILBOX_ACCESS_UNVERIFIED`), et le flux se ferme à l'`exp` du
+    jeton. `SseHelper` découpe l'attente en tranches de 24 jours au plus, pour passer sous le plafond de `Task.Delay`.
+  - **Règle 5 — journaux** :
+    - nombre et domaines des destinataires (`RecipientDomains`) ;
+    - `{Mailbox}` = `MailboxPseudonym.Of` dans 28 fichiers ;
+    - `MailboxPseudonym.OfKey` pour toute clé composée qui porte l'adresse (session, verrou, cache), dans les
+      journaux comme dans les messages d'exception ;
+    - le filtre MassTransit et les spans OTLP portent le pseudonyme.
+  - **Règle 6** : clés de session attachées à la personne, `px-…` refusé en 400, plus de repli `"default"`, `sid` ou
+    `jti` vide sauté.
+  - **Règle 7** : `ForwardedHeadersSetup` (proxys déclarés seulement), une seule source d'IP, HSTS derrière le proxy.
+  - **Règle 8** : repli `Client-Email` sans sélection retiré, `AuthorizeApiKeyAttribute` et `RequestHelper`
+    supprimés, `gmail.com` retiré, `Reset()` complet, route inconnue → 404 sans sélection.
+- **Correctifs client-mobile** (`bd182ae`, fusion `a4d559b`) : `SessionRefreshService` mutualise le rafraîchissement
+  pour l'intercepteur et les deux flux SSE (`notification-stream`, `mail-events-stream`). Ces flux se rouvrent avec
+  le jeton courant à chaque rafraîchissement, et après chaque fermeture du serveur qui suit une ouverture réussie.
+- **Tests** :
+  - Intégration (règle 1b) :
+    - `TokenIssuedForTheApiIntegrationTests` ;
+    - `ForwardedHeadersIntegrationTests` ;
+    - `MailboxAccessLockIntegrationTests` (échec fermé, échéance du jeton, échéance lointaine sur horloge simulée,
+      deux personnes, `px-` → 400, `sid` vide servi, route inconnue → 404) ;
+    - `SendPathsEndToEndTests.ASendToAPatient_LeavesNeitherTheInsNorAnyAddressInTheLogs` (avec envoi de chauffe).
+  - Gardes par balayage : `SensitiveLogTemplateScanTests` (adresses, tout `{…Key}`, messages d'exception).
+  - Unitaires : `LockTimeoutMessageTests`, `MailboxPseudonymOfKeyTests`, `SseHelperTokenExpiryTests`, entre autres.
+  - Mutations M1 à M12 vues rouges.
+  - Suites après fusion de develop :
+    - api-mail : domain 389, application 4 644, infrastructure 757, api 1 485, intégration 1 545, 0 échec ;
+    - client-mobile : 2 400 SUCCESS.
+- **E2E** : socle seul (catalogue inchangé), mobile et angular verts, parité verte, aucun flaky.
+- **Sonar** : Quality Gate OK, 0 constat et 0 hotspot sur le nouveau code. La première analyse a révélé la fuite de la
+  clé de pool SMTP. Couverture projet 97,5 %, nouveau code 97,7 % ; bugs 11, vulnérabilités 4, smells 9 (inchangés).
+- **Suggestions ouvertes (au merge)** :
+  - le garde des messages d'exception ne voit pas `{sessionId}` en minuscule ni la concaténation ;
+  - `[LoggerMessage]` n'est pas balayé ;
+  - `OfKey` est évalué sans `IsEnabled` sur les lignes Trace chaudes ;
+  - le nom de dossier reste en clair dans le message de délai du verrou de dossier (défaut antérieur).
+- **Actions humaines au déploiement** : `Keycloak__Audience`, `Keycloak__AllowedClients__*` et
+  `ForwardedHeaders__KnownProxies__*` (ou `KnownNetworks`) dans `DevOps/`. Sans `Keycloak__Audience`, l'API ne démarre
+  pas hors Development.
+- **Préventions** :
+  - `conventions/csharp.md` : `gabarit-de-journal-sans-adresse` (3 occurrences), `surveillance-d-acces-echoue-fermee`,
+    `attente-plafonnee-de-task-delay` ;
+  - `conventions/angular.md` : `flux-sse-suit-le-jeton`.
 
 ### v0.5 — task-530 : supprimer les routes de diagnostic IA (api-mail, dtos-mss)
 
@@ -300,7 +365,7 @@
 | task-468 | archived (PR api-mail #402, mobile #149, angular !12453) | api-mail, client-angular, client-mobile | HPRIM et INS : chaque document au bon patient — PDF par appariement univoque, dates bornées, rattachement automatique sur identité sûre, aucune date déduite de l'INS |
 | task-469 | archived (PR api-mail #403, mobile #150, angular !12454) | api-mail, client-mobile, client-angular | Rédaction sans script : citations, brouillons, modèles, signatures — assainissement serveur à l'écriture et à la lecture, saisie contrôlée, citation échappée, éditeur assaini, CSP mobile |
 | task-470 | wip | api-mail, client-angular, client-mobile | Pièces jointes et contenus distants |
-| task-471 | todo | api-mail | Accès à l'API : jeton, flux temps réel, journaux |
+| task-471 | done (PR api-mail #408, mobile #154) | api-mail, client-mobile | Accès à l'API : audience, `azp` et type du jeton exigés, `?token=` limité aux flux SSE, flux fermés à l'échéance et en échec fermé, journaux sans adresse (pseudonymes, `OfKey` sur les clés composées), clés de session attachées à la personne, en-têtes transférés des seuls proxys déclarés ; flux mobiles rouverts avec le jeton frais |
 | task-472 | todo | api-mail | Règle 14 : chaque personne son accès, chaque acte sa trace exacte |
 | task-473 | archived (PR #394 mergée) | api-mail | Envoi et synchronisation : jamais deux fois, jamais perdu |
 | task-474 | todo | api-mail | Entrées bornées, erreurs propres, assistant IA borné |
