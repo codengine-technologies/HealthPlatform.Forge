@@ -139,7 +139,8 @@ minutes.
 | /lint-mobile | ok | 32 s | — | — | — | — |
 | /e2e | ok | 4 min 34 s | — | — | — | e2e ×2 (3 min 49 s) |
 | /review | ok | 30 min 37 s | 3 (1 min 58 s) | 4 (30 min 28 s) | — | api-mail 1B/2T, client-mobile 1B/1T, client-angular 1B/1T |
-| **Total cycle** | | **3 h 35 min** | **13 (10 min 07 s)** | **20 (2 h 19 min)** | **4 (2 min 19 s)** | |
+| /tech-writer | ok | 48 s | — | — | — | — |
+| **Total cycle** | | **3 h 36 min** | **13 (10 min 07 s)** | **20 (2 h 19 min)** | **4 (2 min 19 s)** | |
 
 Autres commandes mesurées : lint ×2 (54 s), restore ×1 (43 s)
 
