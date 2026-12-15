@@ -14036,3 +14036,9 @@
 {"ts":"2026-12-15T19:11:15+01:00","run_id":"-","type":"cmd","task":"task-534","step":"sonar","repo":"api-mail","kind":"test","label":"coverage","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.integration.tests/mss.mail.integration.tests.csproj --configuration Release --no-build --collect:XPlat Code Coverage;Format=opencover --results-directory TestResults --logger console;verbosity=minimal","duration_ms":1405015,"exit_code":0}
 {"ts":"2026-12-15T19:12:33+01:00","run_id":"-","type":"cmd","task":"task-534","step":"sonar","repo":"api-mail","kind":"scan","label":"","cwd":"Api/Mail","cmd":"dotnet sonarscanner end /d:sonar.token=***","duration_ms":77470,"exit_code":0}
 {"ts":"2026-12-15T19:13:35+01:00","run_id":"-","type":"step","task":"task-534","step":"sonar","status":"ok","note":"","iterations":1,"duration_ms":1823682}
+{"ts":"2026-12-15T19:13:43+01:00","run_id":"-","type":"step_start","task":"task-534","step":"lint-angular"}
+{"ts":"2026-12-15T19:14:24+01:00","run_id":"-","type":"cmd","task":"task-534","step":"lint-angular","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx nx affected -t lint --base=origin/feature/nova-mss-weda-integration --head=HEAD --parallel=3 --projects=tag:scope:mss","duration_ms":40614,"exit_code":0}
+{"ts":"2026-12-15T19:14:36+01:00","run_id":"-","type":"step","task":"task-534","step":"lint-angular","status":"ok","note":"","iterations":0,"duration_ms":52092}
+{"ts":"2026-12-15T19:14:36+01:00","run_id":"-","type":"step_start","task":"task-534","step":"lint-mobile"}
+{"ts":"2026-12-15T19:15:07+01:00","run_id":"-","type":"cmd","task":"task-534","step":"lint-mobile","repo":"client-mobile","kind":"lint","label":"","cwd":"Client/Mobile","cmd":"npm run lint","duration_ms":24208,"exit_code":0}
+{"ts":"2026-12-15T19:15:10+01:00","run_id":"-","type":"step","task":"task-534","step":"lint-mobile","status":"ok","note":"","iterations":0,"duration_ms":33848}

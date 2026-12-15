@@ -252,6 +252,18 @@ Suites complètes vertes sur l'état poussé : api-mail (build + 5 projets, int�
 
 Mêmes valeurs projet que la dernière analyse de develop relevée par task-532 (forge-2) : 11 / 4 / 0 / 9, 0,3 %, C/D/A.
 
+## Lint log
+
+### client-angular (/lint-angular)
+- `nx affected -t lint --base=origin/feature/nova-mss-weda-integration --projects=tag:scope:mss` : 4 tâches vertes,
+  **0 erreur** (avertissements préexistants seulement : `max-lines` sur `mail-body.component.ts` et sur le spec e2e,
+  `jsdoc/require-example` sur des fonctions antérieures du spec e2e).
+- Itérations : 0 / 5 — aucun correctif, aucun commit. Build + suite complète déjà verts sur `5dfad202` (/develop).
+
+## Lint mobile log
+- `npm run lint` (ng lint) : **All files pass linting** — 0 erreur, 0 avertissement.
+- Itérations : 0 / 5 — aucun correctif, aucun commit. Build + suite complète déjà verts sur `1c6f875` (/develop).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-534 --sync` — ne pas éditer à la main)*
@@ -262,4 +274,8 @@ Mêmes valeurs projet que la dernière analyse de develop relevée par task-532 
 | /develop | ok | 52 min 13 s | 8 (3 min 48 s) | 9 (33 min 24 s) | — | client-mobile 1B/2T, api-mail 6B/6T, client-angular 1B/1T |
 | /review-code | ok | 4 min 48 s | — | — | — | — |
 | /sonar | ok | 30 min 23 s | 1 (1 min 37 s) | 5 (25 min 36 s) | 2 (1 min 36 s) | 1 itération(s), api-mail 1B/5T |
-| **Total cycle** | | **1 h 28 min** | **9 (5 min 25 s)** | **14 (59 min 01 s)** | **2 (1 min 36 s)** | |
+| /lint-angular | ok | 52 s | — | — | — | — |
+| /lint-mobile | ok | 33 s | — | — | — | — |
+| **Total cycle** | | **1 h 29 min** | **9 (5 min 25 s)** | **14 (59 min 01 s)** | **2 (1 min 36 s)** | |
+
+Autres commandes mesurées : lint ×2 (1 min 04 s)
