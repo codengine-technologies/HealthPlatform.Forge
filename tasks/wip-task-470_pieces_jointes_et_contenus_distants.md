@@ -2,6 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Couloir**: forge-3
+**Reprises**: 1
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13.
@@ -158,7 +159,9 @@ Règles :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
-| **Total cycle** | | **1 min 00 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 19 min | 4 (2 min 59 s) | 8 (31 min 27 s) | — | api-mail 2B/5T, client-angular 1B/2T, client-mobile 1B/1T, 3 dépôts, preuves 1b et e2e rouges |
+| /review-code | changes | 6 min 04 s | — | — | — | reprise 1 : B1 profondeur, B2a/B2b 1b |
+| **Total cycle** | | **1 h 26 min** | **4 (2 min 59 s)** | **8 (31 min 27 s)** | **0 (0.0 s)** | |
 
 ## Branches
 
@@ -243,3 +246,56 @@ Règles :
 - `conventions/csharp.md` : `liste-blanche-contenu-servi`, `taille-declaree-par-un-tiers`.
 - `conventions/angular.md` : `decider-sur-l-url-analysee`, `apercu-de-blob-type-force`.
 - `conventions/e2e.md` : deux lignes aux « Trous du filet » (E2E-DETAIL-007, E2E-ATTACH-002).
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relu à : api-mail `f6247cd8`, client-angular `b04a176d`, client-mobile `2e2b6a9`. Relecteur : sous-agent `reviewer`.
+Serena : utilisé (6 recherches).
+
+Consommateurs du contrat (`contract_impact.py check`, rc 0) :
+- api-mcp : aucun impact
+- client-mobile : aucun impact
+- client-angular : aucun impact
+
+Scénarios e2e (règle 1c) : E2E-DETAIL-007 v1 et E2E-ATTACH-002 v1 sont au catalogue. Les deux clients les implémentent à la v1. Preuve rouge puis verte consignée.
+
+Règle 1b, comportement → test → preuve rouge :
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| Pièce hors liste blanche servie en `octet-stream` | `AttachmentsAndRemoteContentEndToEndTests.AHtmlPartNamedLikeTheDocumentPdf…` | M1 |
+| `sandbox` sur les téléchargements par nom et par identifiant | idem + `SecurityHeadersIntegrationTests.APolicySetByTheAction…` | M7 |
+| `sandbox` sur l'archive ZIP | **aucun** | **manque (B2b)** |
+| PDF désigné par son identifiant | `AHtmlPartNamedLikeTheDocumentPdf…` | 404 avant le correctif |
+| Identifiant inconnu → 404 problem+json | `AnUnknownAttachmentIdentifier_Is404ProblemJson` | route absente avant |
+| Trace au nom du délégataire (règle 14) | `ADelegateDownloadsThePdf_TheTraceNamesTheDelegate` | M8 |
+| Taille déclarée ignorée | `SendPathsEndToEndTests.AForwardOfAPartDeclaringTwoGigabytes…` | M3 |
+| Pièce au-delà du plafond → 400 | `AForwardOfAPartBeyondTheMaximumSize…` | M4 |
+| Corps : chargements distants retirés | `ABodyCarryingRemoteLoadsAndAnIntentLink…` | M5 / M5b |
+| Corps imbriqué → `<pre>` en temps borné | `ABodyNestedAHundredThousandTimes…` | M6. La borne se contourne : B1 |
+| Mode document médical assaini | **aucun** | **manque (B2a)** |
+
+#### À corriger par la reprise
+- **B1 — `HtmlBodySanitizer.ExceedsDepth` se contourne : le déni de service reste ouvert.** Trois formes passent la borne de profondeur sans être comptées :
+  - `<div/>` répété : HTML5 ignore la barre auto-fermante sur un élément non vide, donc l'élément s'ouvre quand même ;
+  - `<div></x>` répété : une fermante orpheline décrémente la profondeur à tort ;
+  - un `/>` placé dans un attribut.
+
+  Avec 100 000 répétitions, `ParseDocument` paie le coût quadratique avant que le corps ne retombe en `<pre>`.
+
+  Correctif :
+  - compter toute ouvrante qui n'est pas un élément vide, barre auto-fermante comprise ;
+  - ne décrémenter que sur une fermante qui correspond à un élément ouvert (pile de noms) ;
+  - ignorer les `>` situés entre guillemets ;
+  - ajouter les variantes `<div/>` et `<div></x>` au test d'intégration `ABodyNestedAHundredThousandTimes…`, vues rouges sur le code actuel.
+- **B2a — Règle 1b : le mode document médical de l'assainisseur n'a pas de test d'intégration.** Ce mode retire `srcdoc`, les `url()` distants, les attributs d'URL et borne la profondeur. Il est atteint par l'enrichissement CDA, puis relu dans `GET …/emails/content/{uid}` (`MedicalDocuments[].BodyHtml`). Correctif : un test sur la vraie pile, avec un CDA dont la partie narrative porte ces vecteurs, qui relit `BodyHtml` sans eux. Preuve rouge par mutation.
+- **B2b — Règle 1b : aucun test ne lit `Content-Security-Policy: sandbox` sur `GET …/attachments/download/zip`** (`MailController.cs:1025`). Correctif : une assertion sur la réponse ZIP, avec le vrai middleware des en-têtes. Preuve rouge par mutation.
+- Défauts réels à corriger dans la même passe, suggestions du relecteur :
+  - `image-set(` absent de `DangerousCssTokens` en mode document médical (`HtmlBodySanitizer.cs:306-309`) ;
+  - mobile : `mailLinkTarget` laisse s'échapper l'exception de `decodeURIComponent` (`mailto:%E0`). La promesse est rejetée sans message au médecin ;
+  - mobile : un lien `#ancre` interne affiche « Lien non suivi » ;
+  - web et mobile : la regex `CSS_URL` ne reconnaît pas une URL entre guillemets qui contient `)` ou `'`. C'est une défense en profondeur : le serveur retire déjà tout `url(`.
+
+#### Arbitrage humain
+- Aucun bloquant. Un point est signalé, sans effet sur le verdict : `MaxBodyLength` vaut 4 Mi caractères, une valeur que le task file ne chiffre pas. Au-delà, le corps est rendu en `<pre>`. Recommandation de la forge : garder cette valeur, et la faire confirmer au merge.
