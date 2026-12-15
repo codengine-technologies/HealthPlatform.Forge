@@ -603,33 +603,18 @@ dtos-mss `6926f18a`.
 
 ## E2E log
 
-Socle + 3 scénarios créés — E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003.
+Passage du 2026-12-15, sur le code approuvé au passage 7 (api-mail `2fcaa810`, client-mobile `4fa7ec7a`,
+client-angular `5dc9092d`). Les deux voies tournent sur un montage commun (`lane_cache.py run`), et les deux voies
+ont été jouées.
 
-| Voie | Déclencheur | Résultat | Tests | Durée |
+| Voie | Périmètre | Résultat | Flaky | Durée |
 |---|---|---|---|---|
-| mobile | client-mobile, api-mail touchés | ❌ rouge (jouée, avec angular) | 3 verts, 0 flaky, 1 rouge (E2E-QUOTE-002), 0 quarantaine | ≈ 5 min 50 s |
-| angular | client-angular, api-mail touchés | ❌ rouge (jouée, avec mobile) | E2E-QUOTE-002 rouge | ≈ 5 min 50 s |
-
-- Phases : mobile — build 52 s, apphost 32 s, seed 39 s, suite 157 s, parité 1 s, démontage 2 s ;
-  angular — montage du backend 126 s, suite 224 s, parité 1 s
-- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task
-- Quarantaines : aucune · Divergences ouvertes : aucune · Parcours touchés sans spec e2e modifié : aucun
-- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
-- **Diagnostic** (lecture seule, rien corrigé) : les deux clients échouent au **même pas**, dans la **seconde** réponse
-  du scénario (`toBeVisible` de `compose-quote-removed`). La première partie est verte : avis affiché, réponse partie
-  sans citation. Cette première réponse a mis le confrère « nouveau » en copie : il fait donc désormais partie de
-  l'échange, et la seconde réponse ne le traite plus comme nouveau. Le produit applique la règle ; c'est le scénario
-  qui réutilise la même adresse. Le scénario n'a pas été vu vert seul en `/develop` (`--serve-only`), ce qui l'aurait
-  montré avant la chaîne.
+| mobile | socle + E2E-QUOTE-001/002/003 | 4 verts, 0 rouge | 0 | 269 s |
+| angular | socle + E2E-QUOTE-001/002/003 | 5 verts, 0 rouge | 0 | 266 s |
 
 Socle + 3 scénarios créés : E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003
 
-**E2E : ROUGE** — 2 motif(s) de blocage.
-
-**Bloquant** (2) :
-
-- [mobile] rouge : « réponse — vers un confrère absent de l’échange, la citation est retirée, puis remise à la demande » (E2E-QUOTE-002)
-- [angular] rouge : « réponse — vers un confrère absent de l’échange, la citation est retirée, puis remise à la demande » (E2E-QUOTE-002)
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
 
 ### Matrice de parité
 
@@ -638,10 +623,16 @@ Socle + 3 scénarios créés : E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003
 | E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 | E2E-QUOTE-001 | 1 | headless | Une réponse ne cite que le texte propre du message auquel on répond | ✅ | ✅ |
-| E2E-QUOTE-002 | 1 | headless | Vers un confrère absent de l'échange, la citation est retirée, puis remise à la demande | ❌ | ❌ |
+| E2E-QUOTE-002 | 1 | headless | Vers un confrère absent de l'échange, la citation est retirée, puis remise à la demande | ✅ | ✅ |
 | E2E-QUOTE-003 | 1 | headless | Dans la vue chat, décocher « Inclure le message d'origine » envoie une réponse sans citation | ✅ | ✅ |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+- Quarantaines : aucune. Divergences ouvertes : aucune. Rouges hors quarantaine : aucun.
+- Démontage : aucun conteneur e2e résiduel, ports 5052/8100/4200/3993/3465/3143 libres. Le premier contrôle de fin de
+  voie a vu des ports encore pris, puis libérés quelques secondes plus tard : c'est transitoire.
+- Historique : le premier `/e2e` (2026-12-15) était rouge sur E2E-QUOTE-002, déroulé du scénario corrigé par la
+  reprise 1 sur décision humaine. Voir `questions/task-488.md`, résolu.
 
 ## Timings
 
@@ -655,7 +646,7 @@ Socle + 3 scénarios créés : E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003
 | /sonar | ok | 32 min 07 s | 4 (3 min 35 s) | 15 (1 h 27 min) | 6 (3 min 36 s) | api-mail 4B/15T, ré-analyse après reprises, QG OK |
 | /lint-angular | ok | 45 s | — | — | — | — |
 | /lint-mobile | ok | 26 s | — | — | — | — |
-| /e2e | failed | 7 min 08 s | — | — | — | e2e ×2 (5 min 55 s), E2E-QUOTE-002 rouge mobile + angular (scénario : seconde réponse, même confrère déjà dans l'échange) |
-| **Total cycle** | | **51 min 47 s** | **28 (14 min 47 s)** | **46 (2 h 58 min)** | **6 (3 min 36 s)** | |
+| /e2e | ok | 4 min 56 s | — | — | — | e2e ×4 (10 min 25 s) |
+| **Total cycle** | | **49 min 35 s** | **28 (14 min 47 s)** | **46 (2 h 58 min)** | **6 (3 min 36 s)** | |
 
 Autres commandes mesurées : lint ×6 (2 min 48 s), nuget-wait ×1 (23 s), restore ×1 (9.0 s)
