@@ -1,14 +1,14 @@
 # E024 — Messagerie premium : traiter, déléguer, boucler
 
 > **Statut** : 🟡 en cours — 11 fonctionnalités validées, un correctif des actions de dossier en attente de
-> validation (task-532) et la citation du message d'origine en cours (task-488). La relance sans réponse et les notes
+> validation (task-532) et la citation du message d'origine livrée, en attente de validation (task-488). La relance sans réponse et les notes
 > internes ont été retirées du périmètre.
 > Le 2026-11-12, toutes les features prévues avaient
 > été retirées du backlog ; une partie y est revenue le 2026-11-13.
-> **Version** : 0.14
+> **Version** : 0.15
 > **Auteur** : PO forge (task-453)
 > **Modèle** : task-driven
-> **Dernière mise à jour** : 2026-12-15
+> **Dernière mise à jour** : 2026-12-16
 > **Vue ingénierie** : [E024-Changelogs.md](E024-Changelogs.md)
 
 ---
@@ -26,7 +26,7 @@
 - [7. Contraintes et hypothèses](#7-contraintes-et-hypothèses)
 - [8. Critères d'acceptation de l'EPIC](#8-critères-dacceptation-de-lepic)
 - [9. Hors périmètre](#9-hors-périmètre)
-- [État de couverture (2026-12-15)](#état-de-couverture-2026-12-15)
+- [État de couverture (2026-12-16)](#état-de-couverture-2026-12-16)
 - [Synthèse fonctionnelle des changelogs](#synthèse-fonctionnelle-des-changelogs)
 
 <!-- toc:end -->
@@ -82,7 +82,7 @@ disparaissent jamais parce que le message a été rangé ailleurs, depuis la pla
 | Marquer un message traité | Voir ce qui reste à traiter, pas seulement ce qui n'est pas lu : un compteur et un filtre « À traiter », un bouton « Traité » (ou un balayage sur mobile), « Annuler » pendant 6 secondes, « Remettre à traiter ». Répondre, ranger ou rattacher un message le traite aussi. Traiter plusieurs messages d'un coup, sans jamais acquitter une biologie. Voir qui a traité et quand. La puce « À traiter » en tête de liste porte le nombre du dossier ou du tag affiché et n'apparaît que s'il y a quelque chose à traiter. « Traité » sur un message d'une conversation traite aussi les messages précédents du fil, jamais un plus récent | task-454, task-492, task-493 | ✅ Livrée et validée |
 | « À traiter par » | Confier un message à une personne de la boîte : la choisir dans la liste des personnes rattachées et actives, avec leur rôle ; la retrouver sur la ligne (initiales) et dans le détail ; attribuer une sélection d'un coup. La personne le trouve sous la puce « Pour moi » de la liste, qui porte son compteur et n'apparaît que si un message lui est attribué, et en est avertie ; traiter le message clôt l'attribution | task-457, task-492 | ✅ Livrée et validée |
 | Conversation en chat | Lire un fil comme une conversation : bulles dans l'ordre, les siennes à droite, auteur réel et rôle, pièces jointes, texte cité et signature repliés seulement quand c'est sûr. Voir l'état de chaque envoi (envoyé, distribué, non distribué, lu à l'heure) sans que les accusés encombrent le fil. Répondre en une ligne à tous les participants, avec un fichier joint (et, sur mobile, un document du dossier patient) ; être averti si les destinataires ont changé | task-487 | ✅ Livrée et validée |
-| Réponse : ne citer que le message d'origine | Répondre en ne citant que ce que le correspondant vient d'écrire, sans tout l'historique ; la citation est retirée, avec un avertissement, vers un destinataire qui n'était pas dans l'échange ; une case « Inclure le message d'origine » | task-488 | ⏳ À faire |
+| Réponse : ne citer que le message d'origine | Répondre en ne citant que ce que le correspondant vient d'écrire, sans tout l'historique ; la citation est retirée, avec un avertissement, vers un destinataire qui n'était pas dans l'échange ; une case « Inclure le message d'origine », dans la rédaction et dans la vue chat | task-488 | 🟡 Livrée, en attente de validation |
 | Notes internes | Laisser sur un message une note visible des seules personnes de la boîte | task-458 | ❌ Abandonnée (décision humaine du 2026-12-13) |
 | Liste en conversation plus sobre | En vue Conversation, voir chaque fil sur une seule ligne, avec une petite bulle et le nombre de messages du fil à côté de l'objet. La ligne reste en gras tant qu'un message du fil est non lu dans le dossier affiché, même si le dernier message est lu. Le fil s'ouvre en conversation au lieu de se déplier sous la ligne ; l'ouvrir lit ses messages reçus, et la ligne perd son gras. La vue Liste ne change pas : une ligne par message | task-494 | ✅ Livrée et validée |
 | Page d'arrivée au choix | Choisir, dans ses paramètres, la page sur laquelle la messagerie s'ouvre : le tableau de bord ou la liste des messages. Le choix se fait par deux cartes illustrées, s'enregistre d'un geste et vaut à la prochaine entrée, sur l'application web, dans Weda et sur l'application mobile (onglets « Accueil » et « Messages »). Il est propre à la personne, dans la boîte ouverte. Tant que rien n'est choisi, rien ne change. Un lien direct vers un message ou l'envoi d'un document depuis Weda l'emporte toujours | task-504 | ✅ Livrée et validée |
@@ -173,6 +173,7 @@ praticien le souhaite, mais il n'encombre ni « Bio à acquitter » ni le tablea
 | Traiter un message, c'est traiter l'échange jusque-là | « Traité » sur un message d'une conversation traite aussi les messages du même fil envoyés avant lui et encore à traiter, dans tous les dossiers sauf la Corbeille. Un message plus récent n'est jamais clos : le praticien ne l'a peut-être pas vu. Un message attribué à une autre personne reste dans son « Pour moi », un compte rendu de biologie à acquitter reste à acquitter, et l'avis le dit. Chaque message traité porte sa propre trace au nom de la personne, « avec le fil » ; « Annuler » les remet tous | ✅ Implémenté (task-493) |
 | La page d'arrivée est le choix de la personne, jamais imposé | Tant que la personne n'a rien choisi, la messagerie s'ouvre comme avant : tableau de bord sur l'application web, boîte de réception dans Weda, « Accueil » sur l'application mobile. Une fois choisie, la page vaut partout. Chaque personne d'une même boîte a son propre choix. La page non retenue n'est jamais affichée, même brièvement, et l'entrée n'est jamais bloquée par ce réglage | ✅ Validé (task-504) |
 | Limites du traitement d'un dossier | Si le message existe aussi hors du dossier confirmé, toutes ses copies restent intactes et le message est compté parmi les éléments ignorés. Les résultats à acquitter et les messages confiés à un collègue restent à traiter. | ✅ Implémenté (task-524) |
+| Une réponse ne recopie pas l'historique | Répondre ne cite que ce que le correspondant vient d'écrire ; le fil reste relié pour le logiciel du correspondant. Dans le doute sur la citation, c'est le message entier qui est cité, jamais un texte tronqué. Vers un destinataire qui n'était pas dans l'échange, la citation ne part pas sans que le praticien l'ait voulu (minimisation, secret partagé) | 🟡 Livré, en attente de validation (task-488) |
 | Au moindre doute, le message se montre en entier | En conversation, un texte n'est replié que s'il est retrouvé dans le message auquel il répond, et une signature seulement si son début et sa fin sont connus ; sinon la bulle montre tout le message. Masquer à tort une information médicale est pire qu'afficher un historique en trop | ✅ Implémenté (task-487) |
 | Un accusé n'est jamais un message | Les rapports de distribution et les accusés de lecture se rattachent au message envoyé et en donnent l'état (distribué, non distribué, lu à l'heure) ; ils ne deviennent jamais une bulle de la conversation | ✅ Implémenté (task-487) |
 | La date de suivi est une donnée de la boîte | Toute personne rattachée à la boîte (titulaire, membre, délégataire) peut changer la date de début du suivi ; la date ne peut pas être dans le futur, et chaque changement est tracé au nom de son auteur, avec l'ancienne et la nouvelle date | ✅ Implémenté (task-466) |
@@ -210,7 +211,7 @@ praticien le souhaite, mais il n'encombre ni « Bio à acquitter » ni le tablea
 
 ---
 
-## État de couverture (2026-12-15)
+## État de couverture (2026-12-16)
 
 | Feature | Statut | Couverture | Tasks contributives |
 |---|---|---|---|
@@ -222,14 +223,14 @@ praticien le souhaite, mais il n'encombre ni « Bio à acquitter » ni le tablea
 | Marquer un message traité | ✅ Livrée et validée | 100 % | task-454, task-492, task-493 |
 | « À traiter par » | ✅ Livrée et validée | 100 % | task-457, task-492 |
 | Conversation en chat | ✅ Livrée et validée | 100 % (joindre un document du dossier depuis l'application web : en arbitrage) | task-487 |
-| Réponse : ne citer que le message d'origine | ⏳ À faire | 0 % | task-488 |
+| Réponse : ne citer que le message d'origine | 🟡 Livrée, en attente de validation | 100 % livré | task-488 |
 | Notes internes | ❌ Abandonnée (décision humaine du 2026-12-13) | — | task-458 |
 | Liste en conversation plus sobre | ✅ Livrée et validée | 100 % | task-494 |
 | Page d'arrivée au choix | ✅ Livrée et validée | 100 % | task-504 |
 | Actions de dossier | ✅ Livrée et validée (correctif de la pastille en attente de validation) | 100 % | task-524, task-532 |
 
-**11 fonctionnalités validées sur 12 retenues.** La citation du message d'origine est en cours de
-développement. Le correctif qui remet la pastille d'un dossier à jour juste après une action de dossier attend
+**11 fonctionnalités validées sur 12 retenues.** La citation du message d'origine est livrée et attend la
+validation du praticien. Le correctif qui remet la pastille d'un dossier à jour juste après une action de dossier attend
 la validation du praticien.
 
 ---
@@ -359,6 +360,14 @@ la validation du praticien.
   était affichée depuis un moment. « Annuler » la rend tout aussi vite. Auparavant, l'application web pouvait
   garder l'ancien nombre jusqu'à cinq minutes (task-532).
 
+- **v0.15 — Répondre sans recopier tout l'échange.** « Répondre » et « Répondre à tous » ne citent plus que ce que le
+  correspondant vient d'écrire, même quand son logiciel a recopié tout l'historique. Le fil reste rangé chez lui.
+  Ajouter en copie un confrère qui n'était pas dans l'échange retire la citation, avec l'avertissement « Citation
+  retirée » ; la retirer de la copie la rend, et « Remettre la citation » la rétablit sur décision du praticien. Une
+  case « Inclure le message d'origine », dans la rédaction et sous la saisie de la vue chat, permet de répondre sans
+  aucune citation, sans toucher au texte saisi ni à la signature. Dans le doute, c'est le message entier qui est cité.
+  Le transfert est inchangé. Sur l'application web, dans Weda et sur l'application mobile (task-488).
+
 ### Conformité réglementaire
 
 - **v0.1 — Imputabilité.** Un acquittement qui revient garde l'auteur réel qui l'avait posé, délégataire compris. Le
@@ -393,6 +402,10 @@ la validation du praticien.
   membre règlent chacun leur page d'arrivée, sans effet sur les autres. Chaque enregistrement des réglages reste
   inscrit au journal au nom de la personne réelle. Le réglage n'ouvre aucun accès : il ne s'applique qu'après une
   connexion réussie (task-504).
+
+- **v0.15 — Minimisation des données dans les réponses.** Une réponse ne transporte plus l'historique complet du fil,
+  données de santé comprises, vers chaque destinataire (RGPD art. 5.1.c). Un professionnel absent de l'échange ne
+  reçoit la citation que si le praticien le décide (secret partagé, CSP L.1110-4) (task-488).
 
 ### Sécurité
 
@@ -475,6 +488,11 @@ la validation du praticien.
   qu'en partie. Le parcours automatique « Tout marquer comme lu » charge désormais la liste avant le geste, comme
   le fait un praticien, et vérifie la pastille sur les deux applications. C'est ce cas que la vérification de nuit
   du 2026-12-15 avait trouvé (task-532).
+
+- **v0.15 — Jamais une citation vide à la place du message.** Quand le texte du message cité n'est pas encore prêt, le
+  serveur l'attend quelques secondes au lieu de citer un texte vide. S'il ne vient pas, la réponse avec citation est
+  refusée avec un message clair, et rien ne part. Hors connexion, le message propose de répondre sans citation. Trois
+  parcours automatiques vérifient la citation, son retrait et la case, sur les deux applications (task-488).
 
 ---
 
