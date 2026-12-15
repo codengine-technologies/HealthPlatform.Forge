@@ -13,7 +13,7 @@
 # Ce que fait l'outil, dépôt par dépôt : `git fetch origin {branche}`, puis
 # `git merge --ff-only origin/{branche}`. Il ne fait rien d'autre :
 #   - jamais de changement de branche : un dépôt sur une autre branche est laissé tel quel (c'est
-#     le pré-flight de /start qui refuse) ;
+#     le pré-flight de /start, Tools/repos/preflight.sh, qui le ramène ou le refuse) ;
 #   - jamais de commit de fusion ni de rebase : un `develop` local qui porte des commits absents
 #     d'origin est signalé « divergé » et laissé tel quel ;
 #   - jamais de perte de travail : une modification locale que la mise à jour écraserait fait

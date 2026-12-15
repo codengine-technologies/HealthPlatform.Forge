@@ -98,3 +98,12 @@ Règles :
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : oui — l'API
 - **AIPD / impact RGPD** : à mettre à jour — retrait d'une voie d'accès aux données de santé (mesure de minimisation)
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-530 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | skipped | 5.3 s | — | — | — | pré-flight refusé : api-mail, client-mobile, client-angular sur fix/hpf-task-467-… |
+| **Total cycle** | | **5.3 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |

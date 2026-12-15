@@ -387,6 +387,12 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
    gh pr edit {num} --add-label awaiting-human-merge
    ```
 
+   **PR déjà ouverte** (reprise après une recette ko, `/recette`, depuis le 2026-12-15) :
+   `gh pr list --head $branch --state open` la trouve. Mettre à jour son corps
+   (`gh pr edit {num} --body-file …`) au lieu d'en créer une. Le corps porte en tête :
+   « Reprise après la recette humaine du {date} : R1… corrigés ». Côté TFS, `pr.sh create` est
+   déjà idempotent.
+
    Include the code review summary in the PR body under a `## Code Review`
    section so the human can see the review when merging.
 

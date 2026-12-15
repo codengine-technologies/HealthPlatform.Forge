@@ -108,15 +108,23 @@ At each invocation :
 ### 1. Pre-flight
 
 - Verify every **forge-automated repo** (`api-mail`, `api-mcp`, `client-blazor`,
-  `client-mobile`, `dtos-mss`, `sdk`, `host`, `interop-cda`) is on `develop`.
-  Any of these on a feature branch → halt with the offender list, do NOT
-  switch branches. The pre-flight does not check the entirely-excluded repos.
+  `client-mobile`, `dtos-mss`, `sdk`, `host`, `interop-cda`, and `client-angular`
+  against `feature/nova-mss-weda-integration`) is on its integration branch, with
+  **`Tools/repos/preflight.sh`** (task-533, décision humaine du 2026-12-15), never
+  with a comparison composed by hand. A repo left on the branch of a **finished**
+  task (`done-` or `archived-`, locally and on `origin/develop`), with a clean tree
+  and nothing unpushed (except an archived task), is brought back to its integration
+  branch and fast-forwarded ; the left branch is kept. Its `basculé : …` lines go into
+  the run report. Exit 1 → halt with the tool's `REFUS` lines (live task, dirty tree,
+  unpushed commit, unrecognised branch) ; outside these conditions the forge never
+  switches a branch. The pre-flight does not check the entirely-excluded repos.
 - **`Client/Angular` on its integration branch — non négociable (2026-12-10)** :
-  `Tools/azdo/pr.sh preflight` must exit 0 (exit 6 : another branch, printed on
+  then `Tools/azdo/pr.sh preflight` must exit 0 (exit 6 : another branch, printed on
   stderr). Checked at the start of **every** run, whether or not the backlog
   touches `client-angular`, and even for a task carrying
   `**Pré-flight**: limité aux Repos`. Exit 6 → halt with the offender listed,
-  same message as the `develop` pre-flight ; never switch the branch.
+  same message as the `develop` pre-flight. Only `preflight.sh`, above, may bring
+  this repo back, and only to `feature/nova-mss-weda-integration` — never `next` or `master`.
 - **Pull every repo** (human request, 2026-12-10) : `Tools/repos/pull.sh`, once the
   branch checks above pass and **before** reading the backlog, so the run sees the
   latest `todo-*` and the latest code. Fast-forward only, on each repo's integration

@@ -399,6 +399,33 @@ rapport d'ensemble.
   l'humain n'en est jamais un. Lecture seule : la veille prévient, l'humain décide.
 - Playbook : `.claude/commands/pilote.md`. Guide d'Orca de la version installée : `orca skills get orchestration`.
 
+### Recette humaine sur le poste — `/recette` (depuis le 2026-12-15)
+
+Demande humaine du 2026-12-15 : les VM codent, mais l'humain ne peut lancer l'application et la tester que sur son
+poste. `/recette {task-id}` monte le code d'une task dont les PR sont ouvertes, dans l'**environnement réel** du
+poste : connexion PSC, proxy local, ports habituels, base de la boîte choisie par l'adresse Keycloak. Seul le code
+est jetable : des copies `git worktree` détachées dans `D:\recette\{task-id}\`, fusionnées localement avec leur
+branche d'intégration si besoin. Les clones de l'humain ne changent pas.
+
+- **Bases sauvegardées avant le montage** : le registre et les bases de boîtes de dev, jamais celles du banc.
+  `/recette {task-id} ko` les restaure. `/recette {task-id} ok` les garde : après le merge, `develop` porte le même
+  code, migration comprise.
+- **`ok`** : tout est défait, la recette est notée dans le task file, et l'humain tape `/merge {task-id} --i-tested`
+  (HAG, règle 10 : `/recette` ne merge jamais).
+- **`ko`** : tout est défait et les bases sont restaurées. Les constats vont dans `## Retours de recette`, et un
+  passage « recette humaine » dans le `## Code Review Summary` (lu par `/develop --reprise`). La task repasse en
+  `wip-*` avec une reprise de plus, et ses PR restent ouvertes. La relance est un geste humain :
+  `/pilote --reprendre {task-id}` pour une task de VM, sinon `/develop {task-id} --reprise`.
+- **N'arrête rien que la recette n'a pas lancé** : ports pris → l'outil s'arrête et les liste. Il retire seulement ce
+  qu'il a créé, plus les conteneurs persistants du clone de dev (mêmes ports), avec `rm -f` sans `-v`. Ces
+  conteneurs se recréent au prochain lancement normal.
+- **Outil** : `Tools/recette/recette.py` (tests : `python -m unittest Tools/recette/test_recette.py`). Mesuré par
+  l'outil sur task-468 le 2026-12-15 : montage 114 s (sauvegarde de 145 Mo comprise), arrêt 24 s, restauration 37 s.
+- **Mesure (règle d'or 5)** : `step.sh --step recette`, statut `ok` ou `changes`. On suit la part des recettes ko,
+  et les écarts que la recette trouve mais que `/e2e` n'a pas vus : ce sont des trous du filet, à combler dans
+  `conventions/e2e.md`.
+- Playbook : `.claude/commands/recette.md`.
+
 ### Échappatoire — mode `no-code`
 
 ```
@@ -630,11 +657,34 @@ unless **every forge-automated repo is on `develop`**. The check covers
 `interop-cda`, and `client-angular`, which must be on its own integration branch
 `feature/nova-mss-weda-integration` (its `develop`, since 2026-12-10 — `Tools/azdo/pr.sh preflight`,
 checked **whether or not the task touches `client-angular`**, non-negotiable) ; it **explicitly skips** `devops`, `psc-proxy-server`,
-`psc-proxy-client`, `psc-proxy-dto` (entièrement hors automation). If any in-scope repo is on a feature branch
-(finished work not yet cleaned up, or in-flight manual work), `/start`
-aborts and lists the offenders. The human finishes, stashes, or checks out
-`develop` (`feature/nova-mss-weda-integration` for `client-angular`) in the listed repos, then retries `/start`. The forge never
-switches branches on the human's behalf.
+`psc-proxy-client`, `psc-proxy-dto` (entièrement hors automation). The check runs through
+**`Tools/repos/preflight.sh`** (tests : `bash Tools/repos/test_preflight.sh`), then `pr.sh preflight` for
+`client-angular`.
+
+> ⚠️ **Règle inversée le 2026-12-15, décision humaine (task-533).** Elle disait : « The forge never switches
+> branches on the human's behalf ». Constat de `/pilote 530 532 470` : les trois `/start` ont été refusés au
+> pré-flight, parce que chaque VM était restée sur la branche de sa task précédente, déjà en `done-*`, avec un
+> arbre propre. `/review` finit sur la branche de la task, et seul `/merge`, joué sur le poste, ramène les clones :
+> chaque fin de cycle laissait la VM inutilisable jusqu'à un geste à la main.
+
+A repo left on the branch of a **finished** task is now brought back by the forge to its integration branch
+(`develop`, `feature/nova-mss-weda-integration` for `client-angular`, never `next` or `master`), then
+fast-forwarded. All of these must hold :
+- a clean tree : no tracked change, no staged file, no untracked file (ignored files, `.serena/` included, do
+  not count) ;
+- a branch named `{feat|fix|chore}/task-NNN-…` or `{feat|fix|chore}/hpf-task-NNN-…` ;
+- a task in `done-` or `archived-`, in the local control plane **and** on `origin/develop` (a live state on
+  either side wins) ;
+- no unpushed commit, except for an archived task, whose PR `/merge` squashed and whose remote branch it deleted.
+
+The left branch is kept (deleting it stays `/merge`'s job). Nothing is forced : no `checkout -f`, `reset`, `stash`
+or `clean`. Each switch is a `basculé : …` line, written in the `/start` output, in the `/forge` report and in
+the note heading `## Branches` of the reserved task file.
+
+Anything else is refused, as before, and the reason is given per repo : a task in `todo-`, `wip-` or `review-`, a
+branch without a task file, a manual or staging branch, a dirty tree, an unpushed commit. The human finishes,
+stashes, or checks out the integration branch in the listed repos, then retries `/start`. Outside the conditions
+above, the forge never switches branches on the human's behalf.
 
 **Dernière version avant de travailler** (demande humaine du 2026-12-10) : une fois le pré-flight
 passé, `/start` (step 0b) et le pré-flight de `/forge` jouent `Tools/repos/pull.sh`. Sur le plan de
@@ -794,8 +844,10 @@ constante `AZDO_TARGET` de `Tools/azdo/pr.sh`, qui n'est **pas** surchargeable p
 >    démarrer si `Client/Angular` n'est pas sur `feature/nova-mss-weda-integration`, **que la task
 >    touche `client-angular` ou non**. Ce contrôle échappe à l'exception « pré-flight limité aux
 >    Repos ». **Verrou** : `Tools/azdo/pr.sh preflight` (0 sur la branche d'intégration, 6 sinon,
->    branche trouvée sur stderr). Même arrêt que le pré-flight `develop` : le fautif est listé, la
->    forge ne bascule jamais de branche.
+>    branche trouvée sur stderr). Même arrêt que le pré-flight `develop` : le fautif est listé. Seule
+>    exception, `Tools/repos/preflight.sh` ramène le dépôt sur `feature/nova-mss-weda-integration` quand
+>    il est resté sur la branche d'une task finie, arbre propre (task-533, décision humaine du
+>    2026-12-15). La forge ne bascule aucune autre branche.
 > 3. **Toute PR `client-angular` cible uniquement `feature/nova-mss-weda-integration`.**
 >    **Verrou** : `pr.sh` refuse un `--target` différent (code 5), et `complete` refuse une PR dont la
 >    cible n'est pas la branche d'intégration. Les playbooks omettent `--target` (la cible par défaut
@@ -1366,6 +1418,7 @@ Never modify without human arbitration:
 | `/loadtest-findings {rapport.md}` | **[Hors chaîne autonome — banc]** (task-433) Après un tir de banc, explore au plus 8 formes SQL coûteuses (signalées par `report_signals.py` d'abord) jusqu'à leur code et leur plan, et ajoute au rapport la section « Findings — analyse de code ». Chaque finding porte : site au commit du tir, plan sur une base du banc, cause, gain borné par le tir, correctif et test (règle 1b), verdict confirmé / plausible / écarté. Tient `Docs/audits/findings-registry.md` (récidives nommées). Contrôle de non-confabulation bloquant (`Tools/loadtest-findings/findings.py check`). Appelé par le skill de banc (§ 5b-quater) pour tout rapport copié dans `Docs/audits/`. **Ne rédige aucune task** : l'humain choisit, puis `/po`. See `agents/loadtest-findings.md`. |
 | `/review {task-id} --code` | **Revue anticipée** (depuis le 2026-11-12) : juste après `/develop`, revue de code + règle 1b sur le diff, **sans build, sans test, sans PR**. APPROVED → `/sonar` (puis lint, `/e2e`, `/review`). CHANGES REQUESTED corrigeable → `/develop {task-id} --reprise` → `/review --code` (boucle courte, 5 reprises au plus, un bloquant toléré une fois en récidive). Après une reprise, lit d'abord le diff de la reprise pour ce qu'il a cassé. |
 | `/review {task-id}` | **Validation finale** : build + tests (sautés par repo si `Tools/green/green.py check` confirme le vert de ce code exact), DOD, verrous 1b / e2e, revue du seul diff postérieur à l'approbation de `--code` (fixes Sonar / lint), commit/push/sync develop (`feature/nova-mss-weda-integration` for `client-angular`), open the PR (label `awaiting-human-merge` ; `gh` on GitHub, `Tools/azdo/pr.sh create` on TFS for `client-angular`, target locked on `feature/nova-mss-weda-integration`), rename `done-*`, chain into `/tech-writer`. Autonomous — no human prompt. |
+| `/recette {task-id} [ok\|ko]` | **[Poste, humain]** Recette d'une task aux PR ouvertes, dans l'environnement réel du poste (PSC, ports habituels, base de la boîte), avec un code jetable (`git worktree` dans `D:\recette\`). Bases de dev sauvegardées avant. `ok` → tout défait, `/merge` proposé. `ko` → tout défait, bases restaurées, constats dans `## Retours de recette` et passage de recette au `## Code Review Summary`, task en `wip-`, relance par `/pilote --reprendre`. Ne merge jamais. Voir `.claude/commands/recette.md`. |
 | `/merge {task-id} --i-tested` | **[Human only]** After the human has tested the US end-to-end on the open PRs, squash-merge each pushable PR (`client-angular` : `Tools/azdo/pr.sh complete {id}`), sync `develop` (`feature/nova-mss-weda-integration` for `client-angular`), delete the branches, move the task into `tasks/archived/archived-{task-id}[_{titre}].md`. Refuses without `--i-tested`, on `awaiting-us-completion` label, on red CI, or while the last complete **e2e night** is red (`Tools/e2e/nightly.py merge-check`, task-527 — except the PR whose task file carries `**Corrige la nuit**: {date}`). Never invoked by `/forge` — HAG (rule 10) stays. See `agents/merge.md`. |
 | `/tech-writer E{NNN}` | Refresh `Docs/epics/E{NNN}-{slug}.md` from all tasks that declare `**Epic**: E{NNN}` — y compris la galerie **« État visuel de l'application »** (copies d'écran de `Docs/epics/img/screens/{app}/` appartenant à l'EPIC, embeds relatifs, libellés produit). Called automatically at the tail of `/review` ; can be run manually for retro-generation or `--refresh`. See `agents/technical-writer.md`. |
 | `/forge` | Loop autonome : pour chaque `tasks/todo-task-*.md`, déclenche `/start` → `/develop` (code + passe qualité `/simplify`) → `/sonar` → `/lint-angular` → `/lint-mobile` → `/e2e` → `/review` → `/tech-writer`. Séquentiel dans un couloir ; plusieurs couloirs (une machine chacun) tournent en parallèle, arbitrés par `Tools/lanes/lane.sh claim` — voir « Couloirs parallèles ». Stop sur la première task qui échoue (écrit `questions/`, passe à la suivante). Agrège chaque task validée sur une **branche staging par run** `forge/hpf-staging-task-{début}-{fin}-{date}-{couloir}` (fraîche depuis `develop`, par repo pushable, best-effort) pour test du lot complet — voir « Branche staging par run `/forge` ». Chaque tâche joue son socle et ses scénarios créés avant la PR. **Ne déclenche jamais `/merge`**, n'ouvre **aucune** PR staging → develop — HAG, règle 10. |

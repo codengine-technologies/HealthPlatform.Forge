@@ -189,6 +189,14 @@
   - passage 2 : CHANGES REQUESTED (N1, N2, S5) ;
   - passage 3 : APPROVED (api-mail `8b520bd4`, client-angular `4ab8e315`, client-mobile `e80b1406`) ;
   - validation finale : APPROVED sur le diff `/sonar` (`ded483ab`) et `/lint-angular` (`61c64503`).
+  - recette humaine du 2026-12-15 : **ko**, deux retours.
+    - R1 : un `AA` hors bornes s'affichait orange sur weda2.
+    - R2 : retirer l'escalade par l'écart aux bornes (décision humaine).
+  - reprise 3 : `biology-value` (weda2) lit la gravité du seul code (`flagSeverity`) ; un verrou unitaire est posé côté mobile ; nouveau scénario E2E-BIO-009 v1 sur les deux clients, avec le seed `cr-bio-critique-hors-bornes` ;
+  - passage 6 : CHANGES REQUESTED (B1 : le compte fixe d'E2E-SEARCH-008 weda2 était cassé par le nouveau seed) ;
+  - reprise 4 : E2E-SEARCH-008 v2 compte 5 lignes, nouveau compte rendu visible ;
+  - passage 7 : APPROVED (api-mail `b7be4f44`, client-angular `500079e2`, client-mobile `ed78a81`) ;
+  - validation finale : APPROVED. PR mises à jour le 2026-12-15, sans nouvelle PR. Quatre reprises au total.
 - **Origine** : audit du 2026-11-12/13. Trois agents (« données, audit, IA », « bugs Angular », « bugs mobile ») ont relevé le même trou : un code hors de la liste fermée `L/A/H/LL/AA/HH`, ou d'une autre casse, rendait `IsFlagged = false`.
 - **Décision humaine du 2026-11-13** : un code inconnu n'est pas signalé. Il est compté par la métrique `mssante_biology_unknown_interpretation_codes_total` : étiquette bornée `[A-Z<>]{1,16}`, sinon `other`, et aucune donnée de santé.
 - **PR** :
@@ -251,7 +259,7 @@
 
 | Task | État | Repos | Apport |
 |---|---|---|---|
-| task-467 | done (PR api-mail #401, mobile #148, angular !12452) | api-mail, client-angular, client-mobile | Biologie : l'anomalie du laboratoire n'est jamais perdue — règle unique HL7 0078, documents actifs seulement, panne visible |
+| task-467 | done (PR api-mail #401, mobile #148, angular !12452) | api-mail, client-angular, client-mobile | Biologie : l'anomalie du laboratoire n'est jamais perdue — règle unique HL7 0078, gravité du seul code du laboratoire, documents actifs seulement, panne visible |
 | task-468 | done (PR api-mail #402, mobile #149, angular !12453) | api-mail, client-angular, client-mobile | HPRIM et INS : chaque document au bon patient — PDF par appariement univoque, dates bornées, rattachement automatique sur identité sûre, aucune date déduite de l'INS |
 | task-469 | done (PR api-mail #403, mobile #150, angular !12454) | api-mail, client-mobile, client-angular | Rédaction sans script : citations, brouillons, modèles, signatures — assainissement serveur à l'écriture et à la lecture, saisie contrôlée, citation échappée, éditeur assaini, CSP mobile |
 | task-470 | todo | api-mail, client-angular, client-mobile | Pièces jointes et contenus distants |

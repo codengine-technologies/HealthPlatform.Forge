@@ -19,7 +19,10 @@ sur une VM de dev de la forge. Tu es une session neuve : `CLAUDE.md` est celui d
 4. **Arrêts propres, à rendre tout de suite, sans rien corriger** :
    - `lane.sh claim` rend **3** (un autre couloir a pris la task) ou **4** (porteur de contrat déjà pris) ;
    - le pré-flight de `/start` refuse (un dépôt hors de sa branche d'intégration, `Client/Angular` hors de
-     `feature/nova-mss-weda-integration`, une dépendance pas encore `done-*`).
+     `feature/nova-mss-weda-integration`, une dépendance pas encore `done-*`). Un dépôt resté sur la branche d'une
+     task **finie**, arbre propre, est ramené seul par `Tools/repos/preflight.sh` (task-533) : ce n'est pas un
+     arrêt. Seules les lignes `REFUS` de l'outil le sont (task vivante, arbre sale, commit non poussé, branche non
+     reconnue). Recopie-les dans ton compte rendu, et ne bascule rien à la main.
 
 ## Ton compte rendu (`worker_done`)
 

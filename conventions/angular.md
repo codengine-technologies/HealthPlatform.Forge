@@ -1301,5 +1301,13 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   ligne `isFlagged` dont le code n'était pas dans sa liste `['L','H','A']`. La reprise 1 n'avait corrigé que les
   frises. **Consigne** : avant de clore, chercher **tous** les endroits qui décident d'un niveau d'après le code
   (`grep "'LL'\|'HH'\|\['L'"` dans les deux clients), pas seulement ceux que la revue a nommés.
+- **Récidive task-467, reprise 3 (recette humaine du 2026-12-15)** : weda2 `biology-value` `valueClass` lisait la
+  gravité du code **dans** les bornes seulement. Hors bornes, il ne reconnaissait que `HH` et `LL`, puis
+  déduisait la gravité de l'écart aux bornes (`deviation > 0.5`). Un `AA` hors bornes s'affichait donc orange, et
+  un `H` très hors bornes rouge. Les deux reprises précédentes avaient lu ce composant sans voir sa branche hors
+  bornes. **Consigne** : la **gravité** d'une valeur signalée vient du **seul** code du laboratoire (`flagSeverity`),
+  dans les bornes comme hors bornes. Les bornes ne servent qu'à placer la valeur sur la jauge, jamais à la
+  colorer (décision humaine du 2026-12-15, après task-392). Avant de clore, chercher aussi les calculs d'écart
+  (`grep "deviation\|/ range"`) dans les deux clients.
 - **Origine** : task-467 (reprise 1)
-- **Occurrences** : 2
+- **Occurrences** : 3
