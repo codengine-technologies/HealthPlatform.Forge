@@ -2,6 +2,7 @@
 
 **Repos**: api-mail, dtos-mss, client-mobile, client-angular, api-mcp
 **Couloir**: forge-1
+**Reprises**: 1
 **Dependencies**: task-487
 **Epic**: E024
 **Priorité**: EPIC E024, demandée par l'humain le 2026-11-18, pendant la recette de task-487. Une réponse recopie
@@ -259,6 +260,19 @@ tests d'intégration 1b vus rouges ; weda2 et mobile (rédaction + vue chat, tes
 au catalogue et dans les deux clients (jeu par `/e2e`) ; libellés français et `data-testid` ; aucune donnée de santé
 dans les logs.
 
+### Reprise 1 après /e2e (décision humaine du 2026-12-15)
+- **E1** — E2E-QUOTE-002 : la seconde réponse reprenait l'adresse que la première avait fait entrer dans l'échange.
+  Correctif : une seconde adresse nouvelle (`secondNewcomer`), distincte, dans les deux clients (mobile `e583930`,
+  Angular `d07d4bee`). Code applicatif inchangé. **Rouge** : `/e2e` du 2026-12-15, deux clients, après `retries: 1`.
+  **Vert seul** : `run.mjs --serve-only` (Angular, backend commun), puis `--grep "E2E-QUOTE"` : 3/3 verts sur weda2
+  et 3/3 sur mobile ; rejoué derrière un parcours qui consomme le seed (`--grep "E2E-MAIL-002|E2E-QUOTE-002"`, mobile) :
+  vert. Démontage complet.
+- Prévention : `conventions/e2e.md`, entrée « scenario-qui-se-rejoue-lui-meme » (écrite à l'arrêt).
+- Vérification : `tsc` e2e des deux clients OK. Mobile : build OK, suite 2389/2389 (un échec isolé au premier passage,
+  non reproduit sur trois passes suivantes, nom non capturé : flaky noté), marqué vert @e583930. Angular : build et
+  `npm test` verts, marqué vert @d07d4bee.
+- Serena : non utilisé (correctif limité aux deux specs e2e), repli git grep.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — APPROVED
@@ -300,6 +314,15 @@ client-angular `d21de989`.
 #### Arbitrage humain (non bloquant, à trancher au merge)
 - Un **brouillon de réponse rouvert** n'a pas de citation pilotée : un destinataire nouveau ajouté ensuite ne retire
   pas la citation enregistrée. Hors du périmètre strict de la DoD. Recommandation de la forge : task de suivi.
+
+### Passage 2 (/e2e rouge, décision humaine du 2026-12-15) — reprise
+
+#### À corriger par la reprise
+- **E1** — E2E-QUOTE-002 rouge sur les deux clients : la seconde réponse remet en copie l'adresse que la première a
+  fait entrer dans l'échange. Donner à la seconde réponse une **seconde adresse nouvelle**, distincte de la première,
+  dans `Client/Mobile/e2e/specs/functional.spec.ts` et `Client/Angular/front/e2e/mss-e2e/specs/functional.e2e.ts`.
+  Code applicatif inchangé. Rejouer les seuls E2E-QUOTE en `--serve-only`, puis `/e2e` et `/review`.
+
 
 ## Sonar log
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 98,9 %
@@ -386,12 +409,12 @@ Socle + 3 scénarios créés : E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | — |
-| /develop | ok | 1 h 41 min | 13 (5 min 53 s) | 10 (1 h 08 min) | — | dtos-mss 1B/0T, api-mail 5B/2T, client-mobile 3B/4T, api-mcp 2B/2T, client-angular 2B/2T |
+| /develop | ok | 13 min 56 s | 15 (6 min 24 s) | 12 (1 h 10 min) | — | dtos-mss 1B/0T, api-mail 5B/2T, client-mobile 4B/5T, api-mcp 2B/2T, client-angular 3B/3T, reprise 1 |
 | /review-code | ok | 4 min 23 s | — | — | — | — |
 | /sonar | ok | 1 h 07 min | 3 (2 min 48 s) | 10 (57 min 39 s) | 4 (2 min 26 s) | 2 itération(s), api-mail 3B/10T |
 | /lint-angular | ok | 1 min 44 s | — | — | — | — |
 | /lint-mobile | ok | 26 s | — | — | — | — |
 | /e2e | failed | 7 min 08 s | — | — | — | e2e ×2 (5 min 55 s), E2E-QUOTE-002 rouge mobile + angular (scénario : seconde réponse, même confrère déjà dans l'échange) |
-| **Total cycle** | | **3 h 03 min** | **16 (8 min 42 s)** | **20 (2 h 06 min)** | **4 (2 min 26 s)** | |
+| **Total cycle** | | **1 h 35 min** | **18 (9 min 13 s)** | **22 (2 h 07 min)** | **4 (2 min 26 s)** | |
 
 Autres commandes mesurées : lint ×4 (1 min 47 s), nuget-wait ×1 (23 s), restore ×1 (9.0 s)
