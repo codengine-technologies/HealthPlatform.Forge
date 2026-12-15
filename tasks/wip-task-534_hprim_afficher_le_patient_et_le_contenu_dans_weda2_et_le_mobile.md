@@ -202,6 +202,29 @@ Suites complètes vertes sur l'état poussé : api-mail (build + 5 projets, int�
 - api-mail `4ed4c481` — fix(mail) ordre des documents ; `d16db96e` — test(e2e) E2E-BIO-010 et seed.
 - client-angular `5dfad202` — feat(mss) patient de chaque document et vue HPRIM + E2E-BIO-010.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- approved at : api-mail `d16db96e`, client-angular `5dfad202`, client-mobile `1c6f875`.
+- Relecteur : `reviewer` (indépendant). Serena : utilisé (6 recherches, api-mail) ; git grep pour client-angular et client-mobile.
+- Contrats (4c) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact (avertissements de lecture tolérante préexistants).
+- Scénario (4b, clause DoD) : E2E-BIO-010 v1 dans le diff du catalogue, déclaré `scenario('E2E-BIO-010', 1)` dans les deux clients.
+
+#### Règle 1b
+
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| Ordre du fichier dans `GET …/emails/content/{uid}` | `HprimDocumentOrderEndToEndTests` (2, 12 et 1 résultat) | rouge sur le code d'avant (index 4) ; mutation `Next` → `CreateVersion7` rouge (index 3) |
+| Ordre du fichier dans la lecture groupée d'en-têtes (`GET …/emails/{ids}`) | mêmes tests, via `MailAsync` | même mutation |
+| Patient, libellé HPRIM, vue HPRIM (clients) | E2E-BIO-010 v1, deux voies | Angular : rouge par mutation servie, puis vert ; mobile vert |
+
+#### Suggestions (non bloquantes, pour la PR)
+
+- `MailRepository.cs` (liste par étiquette, ~l. 3833) : documents lus sans `ORDER BY` ; un `OrderBy(Id)` alignerait ce chemin.
+- Les messages déjà analysés gardent l'ordre de leurs clés d'origine : seuls les messages reçus (ou ré-analysés) après la livraison sont dans l'ordre du fichier. À dire dans la PR pour la recette.
+- La branche `WithContent` de la lecture groupée n'a pas de test d'intégration qui affirme l'ordre (pas d'affichage client direct) ; couverte de fait par la clé monotone prouvée par mutation.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-534 --sync` — ne pas éditer à la main)*
@@ -210,4 +233,5 @@ Suites complètes vertes sur l'état poussé : api-mail (build + 5 projets, int�
 |---|---|---|---|---|---|---|
 | /start | ok | 49 s | — | — | — | — |
 | /develop | ok | 52 min 13 s | 8 (3 min 48 s) | 9 (33 min 24 s) | — | client-mobile 1B/2T, api-mail 6B/6T, client-angular 1B/1T |
-| **Total cycle** | | **53 min 02 s** | **8 (3 min 48 s)** | **9 (33 min 24 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 4 min 48 s | — | — | — | — |
+| **Total cycle** | | **57 min 51 s** | **8 (3 min 48 s)** | **9 (33 min 24 s)** | **0 (0.0 s)** | |
