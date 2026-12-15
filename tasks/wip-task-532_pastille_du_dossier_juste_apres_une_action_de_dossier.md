@@ -1,6 +1,7 @@
 # todo-task-532.md — La pastille du dossier est juste après une action de dossier
 
 **Repos**: api-mail, client-angular, client-mobile
+**Couloir**: forge-2
 **Corrige la nuit**: 2026-12-15
 **Dependencies**: task-524 (archivée)
 **Epic**: E024
