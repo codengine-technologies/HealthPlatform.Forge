@@ -446,6 +446,31 @@ Suggestions (non bloquantes) :
 ## Lint mobile log
 - Baseline `ng lint` : **0 erreur, 0 avertissement** (« All files pass linting ») sur bd182ae — aucune itération, aucun commit. Vert de /develop (bd182ae) conservé.
 
+## E2E log
+
+| Voie | Joué / réutilisé | Mode | Périmètre | HEAD couverts | Durée | Code |
+|---|---|---|---|---|---|---|
+| mobile | joué | both (montage commun) | socle | api-mail 05d9226c, client-mobile bd182ae5 | 165 s (build 46 s, apphost 29 s, seed 36 s, suite 42 s) | 0 |
+| angular | joué | both (montage commun) | socle | api-mail 05d9226c, client-angular 87c3993c (branche d'intégration), client-mobile/e2e bd182ae5 | 163 s (backend 114 s, suite 48 s) | 0 |
+
+Porte `gate` : code 0. Démontage : aucun conteneur e2e résiduel, ports e2e libres (contrôle `ss` après démontage).
+Avertissement non bloquant : services de flux de client-mobile modifiés sans spec e2e modifié. Aucun parcours
+médecin n'est créé ni changé : la réouverture des flux est couverte par les tests unitaires vus rouges, et aucun
+scénario n'est ajouté au catalogue.
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-471 --sync` — ne pas éditer à la main)*
@@ -458,6 +483,7 @@ Suggestions (non bloquantes) :
 | /sonar | ok | 1 h 21 min | 2 (2 min 31 s) | 10 (56 min 21 s) | 5 (2 min 28 s) | 1 itération(s), api-mail 2B/10T, QG OK ; fuite de clé de session corrigée (OfKey) |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | ok | 27 s | — | — | — | 0 erreur lint |
-| **Total cycle** | | **2 h 19 min** | **9 (5 min 34 s)** | **16 (2 h 17 min)** | **5 (2 min 28 s)** | |
+| /e2e | ok | 3 min 06 s | — | — | — | e2e ×2 (2 min 46 s), socle vert, 2 voies, montage commun |
+| **Total cycle** | | **2 h 23 min** | **9 (5 min 34 s)** | **16 (2 h 17 min)** | **5 (2 min 28 s)** | |
 
 Autres commandes mesurées : lint ×1 (22 s)
