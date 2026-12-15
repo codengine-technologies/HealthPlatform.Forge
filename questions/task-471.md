@@ -1,3 +1,8 @@
+**Résolu — A (décision humaine du 2026-12-15)** : `client-mobile` ajouté aux `**Repos**` de task-471 ; la reprise 1
+adapte ses deux services de flux et corrige les deux défauts réels ci-dessous. `client-angular` vérifié : son flux
+de notifications se rouvre au changement de jeton, rafraîchi avant échéance par `TokenRefreshSchedulerService` ;
+non ajouté.
+
 # task-471 — Arbitrage humain : temps réel mobile à l'échéance du jeton
 
 **Étape** : `/review task-471 --code`, passage 1 (revue anticipée) — CHANGES REQUESTED

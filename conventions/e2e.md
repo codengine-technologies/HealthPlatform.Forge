@@ -1094,6 +1094,21 @@ dépassée.
 
 ---
 
+### scenario-qui-se-rejoue-lui-meme — Un scénario en deux temps relit l'état que son premier temps a laissé
+- **Piège** (task-488, /e2e) : E2E-QUOTE-002 répondait deux fois au même message. La première réponse mettait en
+  copie un confrère « nouveau » ; la seconde le remettait en copie et attendait le même avis « Citation retirée ».
+  Mais la première réponse l'avait fait **entrer dans l'échange** : pour la seconde, il n'était plus nouveau, et le
+  produit, à raison, n'affichait rien. Rouge sur les deux clients, au même pas. Le scénario n'avait été joué ni seul
+  ni en voie avant `/e2e` : le défaut a coûté un arrêt de chaîne après Sonar et les lints.
+- **Consigne** : quand un scénario enchaîne deux gestes sur le même objet (deux réponses au même fil, deux
+  déplacements du même message), écrire pour chaque geste ce que le précédent a changé (participants du fil, état lu,
+  dossier) et donner au second ses **propres** données (une autre adresse, un autre message). Puis jouer le scénario
+  neuf en `--serve-only` + `--grep` avant de rendre la main à `/develop` (voir « scenario-neuf-vu-vert-seul »).
+- **Origine** : task-488 (/e2e)
+- **Occurrences** : 1
+
+---
+
 ### etat-initial-en-cache — Un scénario dont l'écran lit un cache serveur doit charger ce cache avant le geste
 - **Piège** (task-532, nuit e2e du 2026-12-15) : E2E-FOLDER-005 v1 déposait trois messages, ouvrait la boîte, faisait
   « Tout marquer comme lu » et attendait la pastille à zéro. Le serveur sert l'arbre des dossiers depuis un cache de
