@@ -457,6 +457,36 @@ preuve M11 tient. Il reste deux fuites de la même famille.
 #### Arbitrage humain
 Aucun.
 
+### Passage 4 (revue anticipée, après la reprise 2) — APPROVED
+
+**Approved at** : api-mail d789638a, client-mobile bd182ae. Relecteur : `reviewer`. Serena : utilisé (5 recherches
+find_referencing_symbols : LockImapClientAsync, AcquireSmtpSlotAsync, LockImapFolderAsync, AcquireMailboxLockAsync,
+LockWaitTimeoutOverride), complété par git grep.
+
+contract_impact : api-mcp IMPACT (même faux positif qu'aux passages 2 et 3, `Client-Email` et `Client-Session-Id` dans
+RequestHelper) ; client-mobile aucun impact ; client-angular aucun impact.
+
+La reprise ne casse rien hors diff :
+- `LockWaitTimeoutOverride` n'est renseignée que par les tests (5 références), et les délais de production sont
+  inchangés ;
+- aucun test n'affirmait l'ancien texte des messages ;
+- les clés réelles (verrous, Redis) restent en clair.
+
+B1 et B2 sont corrigés et ne sont pas revenus.
+
+| Comportement | Test | Preuve rouge |
+|---|---|---|
+| B1 — clé de cache non journalisée en clair | garde `NoLogStatementWritesASessionOrLockKeyInClear` (tout `{…Key}`) | garde rouge `MailController.cs:716/759` |
+| B2 — délai de verrou dépassé sans adresse | `LockTimeoutMessageTests` (4) + garde `NoExceptionMessageCarriesASessionOrLockKeyInClear` | 4/4 rouges, garde rouge (198, 259, 527, 631) |
+
+#### Suggestions (non bloquantes)
+- Garde des messages d'exception : `{sessionId}` en minuscule, `{key}`, `$@"…"` et la concaténation ne sont pas
+  vus. Aucun cas en production aujourd'hui.
+- `[LoggerMessage]` et `Log(LogLevel…)` ne sont pas balayés (reconduit).
+- `OfKey` est évalué sur les lignes Trace et Debug chaudes, sans `IsEnabled` (reconduit).
+- Défaut antérieur à la task : le message de délai du verrou de dossier (`:527`) porte le nom du dossier en clair.
+  Ce nom circule déjà dans les gabarits `{Folder}`. Sujet de produit à traiter hors de cette task.
+
 ## Sonar log
 
 **Sonar : Quality Gate OK** — 2 analyses complètes (couverture OpenCover, Release), 1 itération de correction.
@@ -534,12 +564,12 @@ Socle + 0 scénarios créés
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
 | /develop | ok | 5 min 41 s | 7 (3 min 02 s) | 10 (1 h 22 min) | — | api-mail 4B/7T, client-mobile 3B/3T, reprise 2 |
-| /review-code | ok | 3 min 45 s | — | — | — | — |
+| /review-code | ok | 2 min 45 s | — | — | — | — |
 | /sonar | ok | 1 h 21 min | 2 (2 min 31 s) | 10 (56 min 21 s) | 5 (2 min 28 s) | 1 itération(s), api-mail 2B/10T, QG OK ; fuite de clé de session corrigée (OfKey) |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | ok | 27 s | — | — | — | 0 erreur lint |
 | /e2e | ok | 3 min 06 s | — | — | — | e2e ×2 (2 min 46 s), socle vert, 2 voies, montage commun |
 | /review | changes | 3 min 04 s | — | — | — | reprise 2 |
-| **Total cycle** | | **1 h 37 min** | **9 (5 min 34 s)** | **20 (2 h 19 min)** | **5 (2 min 28 s)** | |
+| **Total cycle** | | **1 h 36 min** | **9 (5 min 34 s)** | **20 (2 h 19 min)** | **5 (2 min 28 s)** | |
 
 Autres commandes mesurées : lint ×1 (22 s)
