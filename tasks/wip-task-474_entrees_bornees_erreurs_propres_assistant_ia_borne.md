@@ -1,6 +1,7 @@
 # todo-task-474.md — Entrées bornées, erreurs propres, assistant IA borné
 
 **Repos**: api-mail
+**Couloir**: forge-4
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13 (après ajustement).
