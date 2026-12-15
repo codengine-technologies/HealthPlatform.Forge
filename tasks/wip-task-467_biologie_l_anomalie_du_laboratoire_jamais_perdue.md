@@ -574,6 +574,7 @@ liste à la reprise. Une fois corrigée, la chaîne reprend son cours normal : `
 
 - `npm run lint` (`ng lint`) sur la branche de la task : **All files pass linting**. 0 erreur, 0 warning, aucune itération, aucun commit.
 - Le vert de /develop tient : e80b1406, code inchangé depuis.
+- Après les reprises 3 et 4 (2026-12-15) : `npm run lint` sur `ed78a81` donne **All files pass linting**, sans aucun commit. Le vert de /develop tient : `ed78a81`, code inchangé depuis.
 
 ## E2E log
 
@@ -687,10 +688,10 @@ est le passage 5 du `## Code Review Summary`, qui reprend R1 et R2.
 | /review-code | ok | 2 min 10 s | — | — | — | — |
 | /sonar | ok | 33 min 01 s | 3 (4 min 31 s) | 15 (1 h 24 min) | 4 (2 min 58 s) | 1 itération(s), api-mail 3B/15T |
 | /lint-angular | ok | 4 min 30 s | 2 (1 min 25 s) | 3 (4 min 54 s) | — | 1 itération(s), client-angular 2B/3T |
-| /lint-mobile | ok | 26 s | — | — | — | lint propre |
+| /lint-mobile | ok | 30 s | — | — | — | — |
 | /e2e | ok | 4 min 26 s | — | — | — | e2e ×2 (3 min 42 s), socle + 3 scénarios, vert, 2 flaky angular |
 | /review | ok | 2 min 09 s | — | — | — | — |
 | /tech-writer | ok | 1 min 12 s | — | — | — | — |
 | **Total cycle** | | **1 h 03 min** | **25 (18 min 15 s)** | **48 (3 h 44 min)** | **4 (2 min 58 s)** | |
 
-Autres commandes mesurées : lint ×2 (37 s)
+Autres commandes mesurées : lint ×3 (59 s)
