@@ -14001,3 +14001,5 @@
 {"ts":"2026-12-15T18:20:08+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-530","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":56376}
 {"ts":"2026-12-15T18:20:49+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-488","step":"start"}
 {"ts":"2026-12-15T18:21:39+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-488","step":"start","status":"ok","note":"","iterations":null,"duration_ms":50248}
+{"ts":"2026-12-15T18:34:19+01:00","run_id":"-","type":"step_start","task":"task-532","step":"tech-writer"}
+{"ts":"2026-12-15T18:35:07+01:00","run_id":"-","type":"step","task":"task-532","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":48098}

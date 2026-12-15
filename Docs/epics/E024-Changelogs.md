@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques (ingénierie, backlog, dette)
 > **Vue produit** : [E024-messagerie-premium-traiter-deleguer-bouc.md](E024-messagerie-premium-traiter-deleguer-bouc.md)
-> **Dernière mise à jour** : 2026-12-13
+> **Dernière mise à jour** : 2026-12-15
 
 ---
 
@@ -722,6 +722,43 @@
 
 ---
 
+### v0.14 — task-532 : la pastille du dossier est juste après une action de dossier (api-mail, client-mobile, weda2)
+
+- PR ouvertes le 15 décembre 2026 (forge-2), label `awaiting-human-merge`. La task porte `**Corrige la nuit**: 2026-12-15`.
+  - api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/405
+  - client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/151
+  - client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12519
+- Cause : la nuit e2e du 2026-12-15 a vu E2E-FOLDER-005 v1 rouge sur la voie Angular. Après une action de dossier,
+  `ReconcileFolderAsync` (task-524) invalidait le cache de la liste des messages, mais jamais
+  `RedisKeys.Folder.Metadata(email)`. Ce cache porte `UnreadCount` et `Count` et vit 5 min (task-229). weda2 relit
+  l'arbre sans `refresh`, et recevait donc l'ancien compteur. `ToHandleCount` et `ForMeCount` sont calculés après le
+  cache (`MailController.ApplyWorkCountsAsync`) : ils étaient déjà justes.
+- Correctif : `ImapService.FolderActions.cs`, `ApplyFolderFlagsAsync`. Un drapeau `stored` est posé avant le premier
+  STORE/EXPUNGE, puis `ForgetFolderTreeAsync()` s'exécute dans le `finally`, même si la réconciliation échoue en
+  partie. Une panne du cache est journalisée par type d'exception, sans donnée, et l'action n'échoue pas.
+- Tests :
+  - `ImapServiceFolderTreeCacheTests`, 9 tests unitaires ;
+  - `FolderOperationsEndToEndTests.FolderTree`, 4 tests d'intégration sur la vraie pile : lu et « Annuler »,
+    traité, Vider la Corbeille, refus. Rouges sous mutation : attendu 0 / obtenu 3 ; (3,1) / (6,1) ; (0,0) / (2,2).
+  - Deux tests instables antérieurs corrigés : capture d'activités en `ConcurrentQueue`, et
+    `CapturingLogger.Snapshot()`.
+- E2E-FOLDER-005 v2 (mobile et Angular requis) : l'arbre est chargé et la pastille vue avant le geste. Le scénario
+  est rouge joué seul sur le bug (pastille restée à 7) et sur la mutation mobile de `refreshFromMailServer`, puis
+  vert. Consigne `etat-initial-en-cache` dans `conventions/e2e.md`. E2E-FOLDER-006 ne partage pas cette cause : il
+  reste au registre des flaky.
+- Suites :
+  - api-mail : domain 388, infra 752, api 1483, application 4630 (1 ignoré), integration 1528 (18 ignorés), sur le
+    code fusionné avec `develop`. `MailClientSessionManagerCoverageTests.AcquireSmtpSlotAsync_WhenCancelledAsTheSlotIsGranted…`
+    a été rouge une fois, puis vert 5/5 seul : c'est une course antérieure dans le test, une task est à ouvrir.
+  - mobile et Angular : build et suites verts.
+- SonarQube : Quality Gate OK, 100 % de couverture du nouveau code, CA1859 corrigé dans un helper de test. Couverture
+  du projet de 97,4 à 98,5 %.
+- e2e : socle et E2E-FOLDER-005 v2 sur les deux clients, porte verte. Un flaky Angular : coupure du proxy de dev en
+  montage commun.
+- Revue : APPROVED aux deux passages, aucune reprise.
+
+---
+
 ## Annexe A — Cartographie des briques applicatives
 
 | Brique | Rôle | Task |
@@ -792,16 +829,17 @@
 | weda2 `features/settings/mss-settings.component.*` (cartes « Page d'arrivée ») | choix de la page d'arrivée web | task-504 |
 | client-mobile `core/auth/landing-page.guard.ts`, `tabs-routing.module.ts`, `settings/settings.page.*`, `user-settings.service.ts` (`updateLandingPage`) | garde d'entrée, cartes et enregistrement mobile | task-504 |
 
+| `api-mail/src/Application/Services/Implementation/ImapService.FolderActions.cs` (`ForgetFolderTreeAsync`) | oubli de l'arbre des dossiers en cache après une action de dossier | task-532 |
 ---
 
-## Annexe B — Inventaire fonctionnel daté (2026-12-13)
+## Annexe B — Inventaire fonctionnel daté (2026-12-15)
 
-- 17 tâches historiques, dont 12 archivées (453, 454, 456, 457, 459, 466, 486, 487, 492, 493, 494, 504),
-  une en validation (524), une à faire (488) et trois abandonnées (458, 462, 465).
+- 18 tâches historiques, dont 13 archivées (453, 454, 456, 457, 459, 466, 486, 487, 492, 493, 494, 504, 524),
+  une en validation (532), une en cours (488) et trois abandonnées (458, 462, 465).
 - Scénarios e2e de l'EPIC au catalogue : 23 (E2E-FOLDER-005, E2E-FOLDER-006, E2E-FOLDER-007, E2E-BIO-004, E2E-BIO-007, E2E-DETAIL-006, E2E-TAG-001, E2E-TAG-002,
   E2E-TAG-003, E2E-TRIAGE-001 v2, E2E-TRIAGE-002, E2E-TRIAGE-006, E2E-TRIAGE-007, E2E-TRIAGE-008, E2E-SHARED-003,
   E2E-ASSIGN-001 v2, E2E-ASSIGN-002, E2E-ASSIGN-003, E2E-CONV-001, E2E-CONV-002, E2E-CONV-004, E2E-SETTINGS-007,
-  E2E-WEDA-004). task-494 a aussi versionné deux scénarios d'autres EPIC : E2E-MAIL-006 v2 et E2E-RING-005 v2.
+  E2E-WEDA-004). task-532 a monté E2E-FOLDER-005 en v2. task-494 a aussi versionné deux scénarios d'autres EPIC : E2E-MAIL-006 v2 et E2E-RING-005 v2.
 
 ---
 
@@ -823,4 +861,5 @@
 | task-493 | « Traité » sur un message d'un fil traite aussi ses précédents à traiter (jamais un plus récent, ni un message attribué à un autre, ni une biologie à acquitter), « Annuler » de tout le fil, trace par message « avec le fil », « Traité » sur une sélection avec fil | `archived` (PRs #73, #380, #134) |
 | task-494 | Liste en conversation plus sobre : un fil sur une ligne, indicateur discret du nombre de messages, plus de dépliage ; la ligne dit qu'un message du fil est non lu dans le dossier (`MailDto.HasUnreadInThread`), calculé par le serveur sur les deux chemins | `archived` (PRs #79, #391, #143) |
 | task-504 | Page d'arrivée au choix de la personne : tableau de bord ou messagerie, par deux cartes illustrées dans les réglages des deux clients ; choix retenu par personne dans la boîte ouverte (`UserSettingsDto.LandingPage`), sans valeur par défaut côté serveur ; appliqué à l'entrée sur weda2 (autonome et dans Weda) et sur le mobile | `archived` (PRs #80, #392, #144) |
-| task-524 | Actions de dossier, file de biologie et historique par message | `done` (PRs #82, #400, #147, Azure 12395) |
+| task-524 | Actions de dossier, file de biologie et historique par message | `archived` (PRs #82, #400, #147, Azure 12395) |
+| task-532 | Pastille du dossier juste après une action de dossier : invalidation du cache de l'arbre des dossiers, E2E-FOLDER-005 v2 ; corrige la nuit e2e du 2026-12-15 | `done` (PRs #405, #151, Azure 12519) |
