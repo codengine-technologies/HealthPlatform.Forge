@@ -710,7 +710,7 @@ est le passage 5 du `## Code Review Summary`, qui reprend R1 et R2.
 | /lint-mobile | ok | 30 s | — | — | — | — |
 | /e2e | ok | 11 min 32 s | — | — | — | e2e ×6 (14 min 05 s) |
 | /review | ok | 1 min 45 s | — | — | — | — |
-| /tech-writer | ok | 1 min 12 s | — | — | — | — |
-| **Total cycle** | | **1 h 10 min** | **25 (18 min 15 s)** | **48 (3 h 44 min)** | **4 (2 min 58 s)** | |
+| /tech-writer | ok | 13 s | — | — | — | — |
+| **Total cycle** | | **1 h 09 min** | **25 (18 min 15 s)** | **48 (3 h 44 min)** | **4 (2 min 58 s)** | |
 
 Autres commandes mesurées : lint ×3 (59 s)
