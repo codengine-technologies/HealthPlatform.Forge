@@ -1,6 +1,7 @@
 # todo-task-470.md — Pièces jointes et contenus distants : rien ne s'exécute, rien ne se charge à l'insu du médecin
 
 **Repos**: api-mail, client-angular, client-mobile
+**Couloir**: forge-3
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13.

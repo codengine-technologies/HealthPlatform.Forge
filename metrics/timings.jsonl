@@ -13877,5 +13877,9 @@
 {"ts":"2026-12-15T11:52:36+01:00","run_id":"-","type":"step","task":"task-467","step":"recette","status":"ok","note":"","iterations":null,"duration_ms":509845}
 {"ts":"2026-12-15T13:43:43+01:00","run_id":"-","type":"step_start","task":"task-533","step":"develop"}
 {"ts":"2026-12-15T14:01:52+01:00","run_id":"-","type":"step","task":"task-533","step":"develop","status":"ok","note":"plan de contrôle, commit local non poussé (relecture humaine)","iterations":null,"duration_ms":1089521}
+{"ts":"2026-12-15T13:34:18+01:00","run_id":"-","type":"step_start","task":"task-532","step":"start"}
+{"ts":"2026-12-15T13:34:24+01:00","run_id":"-","type":"step","task":"task-532","step":"start","status":"skipped","note":"pré-flight refusé : api-mail, client-mobile, client-angular sur fix/hpf-task-468","iterations":null,"duration_ms":5817}
+{"ts":"2026-12-15T14:57:02+01:00","run_id":"-","type":"step_start","task":"task-532","step":"start"}
+{"ts":"2026-12-15T14:57:58+01:00","run_id":"-","type":"step","task":"task-532","step":"start","status":"ok","note":"","iterations":null,"duration_ms":55974}
 {"ts":"2026-12-15T14:57:06+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-530","step":"start"}
 {"ts":"2026-12-15T14:58:17+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-530","step":"start","status":"ok","note":"","iterations":null,"duration_ms":71057}
