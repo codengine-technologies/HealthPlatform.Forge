@@ -149,3 +149,12 @@ Règles :
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : oui — base de la boîte
 - **AIPD / impact RGPD** : inchangée — la lecture d'un message n'est plus révélée à l'expéditeur à l'insu du médecin
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-470 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | skipped | 7.0 s | — | — | — | pré-flight refusé : api-mail, client-mobile, client-angular sur la branche de task-469 |
+| **Total cycle** | | **7.0 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
