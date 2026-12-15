@@ -3879,7 +3879,7 @@ déjà. Le compte rendu le dit (`InProgressElsewhere`), et le contenu n'arrive q
 
 **Consigne** : un appelant qui **lit le contenu** juste après l'enrichissement (citation, résumé, export) lit
 `InProgressElsewhere`. S'il est non nul, il attend, avec une borne, que le contenu soit écrit (`ConversationService.AwaitAnalysedElsewhereAsync`). Au-delà de la borne, il
-répond 503 (`UnavailableException`). Hors ligne, il n'y a rien à attendre : le refus le dit et donne la sortie (task-488, reprise 4), il ne promet jamais « réessayez ». Il ne fabrique jamais un résultat vide présenté comme exact. Un texte vide n'est
+répond 503 (`UnavailableException`). Hors ligne, il n'y a rien à attendre : le refus le dit et donne la sortie (task-488, reprise 4), il ne promet jamais « réessayez ». L'attente ne vise que les messages **du fil** laissés à l'autre requête : un enrichissement d'autre chose (copies de réponses non synchronisées) s'appelle à part, et son déficit ne fixe pas l'attente (reprise 5). Il ne fabrique jamais un résultat vide présenté comme exact. Un texte vide n'est
 jamais un découpage sûr (`ReplyQuotes.Of`), et un en-tête de citation ne part jamais sans texte
 (`ConversationReplyComposer`). Test d'intégration : tenir la revendication par la doublure de verrou
 (`ConversationEndToEndTests.HeldElsewhere`, précédent `ArchiveAnalysisMarkerEndToEndTests`).

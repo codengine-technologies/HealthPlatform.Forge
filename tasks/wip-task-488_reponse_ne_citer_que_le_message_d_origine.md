@@ -361,6 +361,29 @@ dans les logs.
 - Serena : non utilisé (`RequireContent` et `AwaitAnalysedElsewhereAsync` sont privés à `ConversationService` ;
   l'appelant api-mcp est lu directement), repli git grep.
 
+### Reprise 5 après /review --code (passage 6)
+- **B2 (récidive), preuve d'intégration** : `ConversationEndToEndTests.Offline_AMessageKnownByItsHeaders_CannotBeQuoted_TheRefusalSaysSo_AndTheBareReplyIsQueued`.
+  Hors ligne (`box.Online = false`), pour un message connu par ses seuls en-têtes :
+  - `GET …/reply-quote` et `POST …/conversation/{id}/reply` avec citation rendent 503 `application/problem+json`, avec
+    `detail` = `QuotedMessageOffline` ;
+  - aucun envoi n'est mis en file (compte des envois en attente inchangé) ;
+  - `POST` sans citation rend 202 avec `queued: true`, et le compte augmente de 1.
+
+  `QuotedMessageOffline` devient `public`, comme `EmptyText`, pour que le test d'intégration le lise. **Rouge par
+  mutation** : `RequireContent` rendait toujours `QuotedMessagePending`, et le test a échoué (« Expected … pas
+  disponible hors ligne, Actual … encore en cours de lecture »). La mutation a été défaite par la modification
+  inverse, puis contrôlée.
+- **S6** (api-mail `2fcaa810`) — les messages du fil sont enrichis d'abord, et leur seul compte rendu fixe l'attente.
+  Les copies de réponses non synchronisées sont enrichies à part (`EnrichAsync`), et leur déficit n'abaisse plus la
+  cible. **Rouge** : `ConversationServiceTests.Load_AnUnreadableReplyCopy_DoesNotCancelTheWaitForAMessageAnalysedElsewhere`
+  (503 « Réessayez » au lieu d'attendre), puis vert.
+- Prévention : `conventions/csharp.md` (entrée `EnrichEmailsAsync`) précise que l'attente ne vise que les messages du
+  fil laissés à l'autre requête.
+- Vérification : api-mail build 0 erreur et 0 avertissement ; application `Conversation` 141/141 ; intégration
+  `ConversationEndToEndTests` 25/25. La suite complète est rejouée par `/sonar`. Clients et api-mcp inchangés.
+- Serena : non utilisé (méthodes privées de `ConversationService`, appelants relevés par le relecteur au passage 6),
+  repli git grep.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — APPROVED
@@ -596,12 +619,12 @@ Socle + 3 scénarios créés : E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | — |
-| /develop | ok | 14 min 25 s | 23 (10 min 48 s) | 29 (1 h 29 min) | — | dtos-mss 1B/0T, api-mail 8B/11T, client-mobile 6B/8T, api-mcp 3B/5T, client-angular 5B/5T, reprise 4 |
+| /develop | ok | 8 min 42 s | 24 (11 min 11 s) | 31 (1 h 31 min) | — | dtos-mss 1B/0T, api-mail 9B/13T, client-mobile 6B/8T, api-mcp 3B/5T, client-angular 5B/5T, reprise 5 |
 | /review-code | changes | 3 min 31 s | — | — | — | reprise 5 |
 | /sonar | ok | 1 h 07 min | 3 (2 min 48 s) | 10 (57 min 39 s) | 4 (2 min 26 s) | 2 itération(s), api-mail 3B/10T |
 | /lint-angular | ok | 1 min 44 s | — | — | — | — |
 | /lint-mobile | ok | 26 s | — | — | — | — |
 | /e2e | failed | 7 min 08 s | — | — | — | e2e ×2 (5 min 55 s), E2E-QUOTE-002 rouge mobile + angular (scénario : seconde réponse, même confrère déjà dans l'échange) |
-| **Total cycle** | | **1 h 35 min** | **26 (13 min 37 s)** | **39 (2 h 26 min)** | **4 (2 min 26 s)** | |
+| **Total cycle** | | **1 h 29 min** | **27 (14 min 00 s)** | **41 (2 h 28 min)** | **4 (2 min 26 s)** | |
 
 Autres commandes mesurées : lint ×4 (1 min 47 s), nuget-wait ×1 (23 s), restore ×1 (9.0 s)
