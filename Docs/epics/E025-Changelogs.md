@@ -304,7 +304,6 @@
 | task-472 | todo | api-mail | Règle 14 : chaque personne son accès, chaque acte sa trace exacte |
 | task-473 | archived (PR #394 mergée) | api-mail | Envoi et synchronisation : jamais deux fois, jamais perdu |
 | task-474 | todo | api-mail | Entrées bornées, erreurs propres, assistant IA borné |
-| task-475 | todo | client-angular, api-mail | Angular : rédaction fiable et session de boîte étanche |
 | task-476 | todo | client-mobile, api-mail | Mobile : une liste montre ce qui existe, une panne se voit |
 | task-530 | done (PR api-mail #404, dtos-mss #83) | api-mail, dtos-mss | Routes de diagnostic IA supprimées avec le code rattaché et `ManagementDtos` ; client-blazor sorti du périmètre (décision B), task séparée à ouvrir |
 | task-477 | abandonnée (2026-12-13) | client-mobile, client-angular, api-mail | Mobile : session, stockage et écran protégés |
