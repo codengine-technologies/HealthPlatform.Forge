@@ -2,7 +2,7 @@
 
 **Repos**: api-mail, dtos-mss, client-mobile, client-angular, api-mcp
 **Couloir**: forge-1
-**Reprises**: 1
+**Reprises**: 2
 **Dependencies**: task-487
 **Epic**: E024
 **Priorité**: EPIC E024, demandée par l'humain le 2026-11-18, pendant la recette de task-487. Une réponse recopie
@@ -324,6 +324,25 @@ client-angular `d21de989`.
   Code applicatif inchangé. Rejouer les seuls E2E-QUOTE en `--serve-only`, puis `/e2e` et `/review`.
 
 
+### Passage 3 (revue anticipée, après la reprise 1) — CHANGES REQUESTED
+
+Relecteur : sous-agent `reviewer`. Serena : non utilisé, repli git grep. Contrat : aucun impact × 3 (code 0).
+E1 corrigé dans les deux specs (adresse distincte, assertions et préconditions intactes, parité). Passe Sonar
+`1aea5337` (route déplacée dans `ReplyQuoteController`) : route identique, règles 12 et 14 respectées, aucun conflit
+de route, test d'intégration HTTP inchangé.
+
+#### À corriger par la reprise
+- **C1** — `Api/Mail/e2e/scenarios.yml` (E2E-QUOTE-002, `attendu`) décrit encore « une seconde réponse au même
+  message, avec le même confrère en copie » : le déroulé faux d'E1. Écrire « avec un second confrère absent de
+  l'échange en copie », version inchangée (1), puis relire le YAML (`yaml.safe_load`).
+- **C2** (défaut réel, même passe) — seconde réponse d'E2E-QUOTE-002 : vérifier que la citation a disparu **avant** le
+  clic sur « Remettre la citation » (`not.toContainText(original)`), dans les deux clients.
+- **C3** (défaut réel, même passe) — commentaire périmé `ConversationEndToEndTests.cs:35` : la route reply-quote est
+  servie par `ReplyQuoteController`.
+
+#### Arbitrage humain
+- Inchangé (passage 1) : brouillon de réponse rouvert, à trancher au merge.
+
 ## Sonar log
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 98,9 %
 - Phase 1 — Issues fixées : 1 (smell `external_roslyn:ASP0018`, paramètre de route `version` inutilisé : la route
@@ -410,11 +429,11 @@ Socle + 3 scénarios créés : E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | — |
 | /develop | ok | 13 min 56 s | 15 (6 min 24 s) | 12 (1 h 10 min) | — | dtos-mss 1B/0T, api-mail 5B/2T, client-mobile 4B/5T, api-mcp 2B/2T, client-angular 3B/3T, reprise 1 |
-| /review-code | ok | 4 min 23 s | — | — | — | — |
+| /review-code | changes | 1 min 58 s | — | — | — | reprise 2 |
 | /sonar | ok | 1 h 07 min | 3 (2 min 48 s) | 10 (57 min 39 s) | 4 (2 min 26 s) | 2 itération(s), api-mail 3B/10T |
 | /lint-angular | ok | 1 min 44 s | — | — | — | — |
 | /lint-mobile | ok | 26 s | — | — | — | — |
 | /e2e | failed | 7 min 08 s | — | — | — | e2e ×2 (5 min 55 s), E2E-QUOTE-002 rouge mobile + angular (scénario : seconde réponse, même confrère déjà dans l'échange) |
-| **Total cycle** | | **1 h 35 min** | **18 (9 min 13 s)** | **22 (2 h 07 min)** | **4 (2 min 26 s)** | |
+| **Total cycle** | | **1 h 33 min** | **18 (9 min 13 s)** | **22 (2 h 07 min)** | **4 (2 min 26 s)** | |
 
 Autres commandes mesurées : lint ×4 (1 min 47 s), nuget-wait ×1 (23 s), restore ×1 (9.0 s)

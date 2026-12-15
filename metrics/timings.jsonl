@@ -14130,3 +14130,5 @@
 {"ts":"2026-12-15T21:38:03+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-488","step":"develop","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npm run build","duration_ms":6619,"exit_code":0}
 {"ts":"2026-12-15T21:38:06+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-488","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npm test","duration_ms":3149,"exit_code":0}
 {"ts":"2026-12-15T21:43:57+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-488","step":"develop","status":"ok","note":"reprise 1","iterations":null,"duration_ms":836574}
+{"ts":"2026-12-15T21:44:06+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-488","step":"review-code"}
+{"ts":"2026-12-15T21:46:04+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-488","step":"review-code","status":"changes","note":"reprise 2","iterations":null,"duration_ms":118159}
