@@ -13916,5 +13916,11 @@
 {"ts":"2026-12-15T15:30:18+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-530","step":"develop","repo":"api-mail","kind":"restore","label":"","cwd":"Api/Mail","cmd":"dotnet restore --force-evaluate HealthPlatform.Api.Mail.sln","duration_ms":4770,"exit_code":0}
 {"ts":"2026-12-15T15:31:18+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-530","step":"develop","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln","duration_ms":60113,"exit_code":0}
 {"ts":"2026-12-15T15:33:05+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-530","step":"develop","status":"failed","note":"arbitrage: client-blazor ne compile pas sur DTO 665 (SenderIdentity retiré par task-404)","iterations":null,"duration_ms":2077439}
+{"ts":"2026-12-15T16:44:26+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-530","step":"develop"}
+{"ts":"2026-12-15T16:45:12+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-530","step":"develop","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln","duration_ms":35484,"exit_code":0}
+{"ts":"2026-12-15T17:10:12+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-530","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test HealthPlatform.Api.Mail.sln","duration_ms":1493899,"exit_code":0}
+{"ts":"2026-12-15T17:10:34+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-530","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":1568922}
 {"ts":"2026-12-15T16:57:27+01:00","run_id":"-","type":"step_start","task":"task-532","step":"review-code"}
 {"ts":"2026-12-15T17:00:47+01:00","run_id":"-","type":"step","task":"task-532","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":199963}
+{"ts":"2026-12-15T17:10:48+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-530","step":"review-code"}
+{"ts":"2026-12-15T17:14:04+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-530","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":195826}
