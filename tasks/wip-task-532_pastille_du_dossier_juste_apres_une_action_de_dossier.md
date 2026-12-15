@@ -133,7 +133,8 @@ minutes.
 |---|---|---|---|---|---|---|
 | /start | ok | 55 s | — | — | — | — |
 | /develop | ok | 1 h 58 min | 7 (4 min 53 s) | 9 (1 h 20 min) | — | api-mail 5B/6T, client-mobile 1B/2T, client-angular 1B/1T |
-| **Total cycle** | | **1 h 59 min** | **7 (4 min 53 s)** | **9 (1 h 20 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 3 min 19 s | — | — | — | — |
+| **Total cycle** | | **2 h 03 min** | **7 (4 min 53 s)** | **9 (1 h 20 min)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -234,3 +235,33 @@ minutes.
   `/e2e` à venir ; aucun log ajouté ne porte de donnée de santé (type d'exception et nombre seulement) ✓
 - Green marked : client-mobile, client-angular, api-mail (`Tools/green/green.py`)
 - Next step : /review task-532 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- approved at : api-mail `f1554f0b` ; client-mobile `a399e9f` ; client-angular `6ee39149`
+- Relecteur : sous-agent `reviewer` (indépendant). Serena : utilisé (1 recherche) : `ApplyFolderFlagsAsync` n'a qu'un
+  appelant hors tests, `FolderActionService.MutateAsync`. Le reste a été vérifié par `git grep`.
+- `contract_impact.py check` :
+  - api-mcp : aucun impact ;
+  - client-mobile : aucun impact ;
+  - client-angular : aucun impact.
+- Règle 1b, comportement → test → preuve rouge :
+  - non-lus à 0 → `FolderTree_AfterMarkReadAndUndo_…` → M1 (attendu 0, obtenu 3) ;
+  - « Annuler » → même test. Il est rouge sous M1 en amont ; cette assertion, prise seule, n'est pas éprouvée ;
+  - traité → `FolderTree_AfterMarkHandled_…` → M1 (attendu (3, 1), obtenu (6, 1)) ;
+  - Vider → `FolderTree_AfterEmptyingTheTrash_…` → M1 (attendu (0, 0), obtenu (2, 2)) ;
+  - refus → `FolderTree_RefusedFolderAction_…` : vert par construction ;
+  - parcours weda2 → E2E-FOLDER-005 v2 : rouge joué seul sous M1, puis vert ;
+  - parcours mobile → E2E-FOLDER-005 v2 : rouge sous M2, puis vert.
+- Catalogue : E2E-FOLDER-005 v2. Les deux clients déclarent la version 2.
+- Suggestions non bloquantes :
+  - lire le `bool` que rend `IResilientCacheService.RemoveAsync`, qui rend `false` en cas de panne : aujourd'hui, un
+    arbre resté en cache passe sans avertissement ;
+  - affirmer le `problem+json` 404 du dossier inconnu dans le test du refus (aujourd'hui `IsSuccessStatusCode` seul) ;
+  - un test de concurrence entre deux sessions de la même boîte : une lecture avant le STORE peut remettre en cache
+    un arbre périmé. Le risque existait déjà, il est hors périmètre ;
+  - le cache des tests d'intégration est un substitut qui imite Redis (`KeepInCache`), comme le faisait déjà un test
+    de ce fichier.
+- Arbitrage humain : aucun.
