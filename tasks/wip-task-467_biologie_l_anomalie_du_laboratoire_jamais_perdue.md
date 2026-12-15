@@ -563,6 +563,13 @@ liste à la reprise. Une fois corrigée, la chaîne reprend son cours normal : `
 - **Commit** : 61c64503 `refactor(angular): eslint cleanup (/lint-angular) — task-467`, poussé. Vert marqué `--by lint-angular`.
 - **Conventions** : rien à ajouter. Le formatage relève de l'auto-fixer, et les deux JSDoc corrigées sont du code ancien.
 
+### Passe après les reprises 3 et 4 (2026-12-15)
+
+- **Périmètre** : fichiers `.ts` changés depuis `61c64503` (`biology-value.component.ts`, `functional.e2e.ts` ; spec ignorée par ESLint).
+- **Résultat** : 0 erreur, 5 warnings antérieurs (`jsdoc/require-example`, `max-lines`). Aucun fix, aucun commit.
+- **Prettier** : le `.html` et le `.scss` de `biology-value` sont signalés, mais ils sont antérieurs et la task ne les touche pas. Laissés tels quels.
+- **Validation** : `nx build weda2` vert ; `nx test weda2 mss-lib` vert. Vert marqué `--by lint-angular` sur `500079e2`.
+
 ## Lint mobile log
 
 - `npm run lint` (`ng lint`) sur la branche de la task : **All files pass linting**. 0 erreur, 0 warning, aucune itération, aucun commit.
@@ -679,11 +686,11 @@ est le passage 5 du `## Code Review Summary`, qui reprend R1 et R2.
 | /develop | ok | 15 min 18 s | 20 (12 min 18 s) | 30 (2 h 15 min) | — | api-mail 9B/13T, client-mobile 6B/10T, client-angular 5B/7T, reprise 4 |
 | /review-code | ok | 2 min 10 s | — | — | — | — |
 | /sonar | ok | 33 min 01 s | 3 (4 min 31 s) | 15 (1 h 24 min) | 4 (2 min 58 s) | 1 itération(s), api-mail 3B/15T |
-| /lint-angular | ok | 4 min 20 s | 1 (43 s) | 1 (1 min 42 s) | — | 2 itération(s), client-angular 1B/1T |
+| /lint-angular | ok | 4 min 30 s | 2 (1 min 25 s) | 3 (4 min 54 s) | — | 1 itération(s), client-angular 2B/3T |
 | /lint-mobile | ok | 26 s | — | — | — | lint propre |
 | /e2e | ok | 4 min 26 s | — | — | — | e2e ×2 (3 min 42 s), socle + 3 scénarios, vert, 2 flaky angular |
 | /review | ok | 2 min 09 s | — | — | — | — |
 | /tech-writer | ok | 1 min 12 s | — | — | — | — |
-| **Total cycle** | | **1 h 03 min** | **24 (17 min 33 s)** | **46 (3 h 41 min)** | **4 (2 min 58 s)** | |
+| **Total cycle** | | **1 h 03 min** | **25 (18 min 15 s)** | **48 (3 h 44 min)** | **4 (2 min 58 s)** | |
 
 Autres commandes mesurées : lint ×2 (37 s)
