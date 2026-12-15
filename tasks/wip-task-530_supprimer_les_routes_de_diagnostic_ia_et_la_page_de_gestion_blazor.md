@@ -109,7 +109,8 @@ Règles :
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 11 s | — | — | — | — |
 | /develop | ok | 26 min 08 s | 6 (3 min 04 s) | 5 (51 min 50 s) | — | api-mail 3B/4T, dtos-mss 1B/0T, client-blazor 2B/1T |
-| **Total cycle** | | **27 min 19 s** | **6 (3 min 04 s)** | **5 (51 min 50 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 3 min 15 s | — | — | — | — |
+| **Total cycle** | | **30 min 35 s** | **6 (3 min 04 s)** | **5 (51 min 50 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (27 s), restore ×1 (4.7 s)
 
@@ -165,3 +166,23 @@ Autres commandes mesurées : nuget-wait ×1 (27 s), restore ×1 (4.7 s)
   build dtos-mss verts. Parcours e2e : à jouer par `/e2e`.
 - Green marked : api-mail (`Tools/green/green.py`, 888144de).
 - Next step : /review task-530 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- Approved at : api-mail `888144de`, dtos-mss `f1463d2` (client-blazor hors périmètre, décision humaine B du 2026-12-15).
+- Relecteur : agent `reviewer` indépendant. Serena : utilisé (3 recherches `find_referencing_symbols`) ; symboles retirés vérifiés par `git grep -w` dans tous les dépôts automatisés.
+- contract_impact (4c) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- 4b (clause DOD) : aucun parcours médecin créé ni modifié, `e2e/scenarios.yml` inchangé.
+- Règle 1b :
+  | Comportement | Test | Preuve rouge |
+  |---|---|---|
+  | 4 routes `api/v1/diagnostics/*` → 404 avec jeton valide | `DiagnosticsRoutesRemovedIntegrationTests.ADiagnosticsRoute_WithAValidToken_Is404` | code d'avant : 200 / 500 / 500 / 500 |
+  | aucun gabarit `api/v1/diagnostics` routé | `NoDiagnosticsRoute_IsMapped` | code d'avant : 4 gabarits présents |
+- Bloquants : aucun. Arbitrages humains : aucun.
+- Suggestions (non bloquantes) :
+  - ⚠️ `SemanticSearchEmbeddingModelTests.cs:23` cite encore `AiDiagnosticsControllerIntegrationTests` (supprimé) comme raison du nettoyage : commentaire à annoter.
+  - ⚠️ `GetEmailContentsByMailIdsAsync`, `GetMedicalDocumentsByPatientWithEmbeddingsAsync`, `GetMedicalDocumentsByMailIdsAsync` sans appelant de production : task de retrait à ouvrir (hors périmètre, règle 1).
+  - ⚠️ Le harnais ne monte pas les middlewares de `Program.cs` (journalisation, contexte, limiteur) : l'absence de route reste prouvée par `NoDiagnosticsRoute_IsMapped`.
+  - ⚠️ 6 bases PostgreSQL dédiées par exécution du test ; un hôte partagé par classe suffirait.
