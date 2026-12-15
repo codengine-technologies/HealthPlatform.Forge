@@ -325,6 +325,28 @@ Portée : l'arbitrage du passage 1 (option A, `questions/task-471.md`) et les de
   fournissent un faux `AuthSessionService` sans `session$` : non touchés, les flux suivent le jeton par
   `SessionRefreshService` (suite complète verte).
 
+### Reprise 2 après /review (validation finale passage 3, 2026-12-16)
+
+| Constat | Correctif | Test | Preuve rouge |
+|---|---|---|---|
+| B1 — `{CacheKey}` journalisé en clair (`MailController` : Summary et GetEmail, cache hit) | `MailboxPseudonym.OfKey(cacheKey)` | Garde `NoLogStatementWritesASessionOrLockKeyInClear` élargi à tout `{…Key}` (sauf `{PatientKey}`), avec un `OfKey` exigé par emplacement de clé. Auto-test : cas `{CacheKey}`, cas de deux clés dont une seule enveloppée, cas `{PatientKey}` | Garde rouge avant le correctif : `MailController.cs:716` et `:759 — {CacheKey}` |
+| B2 — messages de `TimeoutException` portant la clé de session ou de verrou (`MailClientSessionManager` : verrous IMAP de session, SMTP, dossier, boîte) | `OfKey` dans les 4 messages ; `LockWaitTimeoutOverride` (`internal`, tests seulement) remplace le délai d'attente | `LockTimeoutMessageTests` (4 tests : un délai réellement dépassé par verrou, message sans `@` ni adresse) ; nouveau garde `NoExceptionMessageCarriesASessionOrLockKeyInClear` | 4/4 rouges avant le correctif (message `…session dr.martin@…_s1`) ; garde rouge sur les lignes 198, 259, 527 et 631 |
+
+- Règle 1b : B1 est prouvé par le garde de balayage vu rouge, comme M12. La revue l'accepte à défaut d'un test
+  d'intégration de lecture en cache. B2 n'est atteignable par aucun endpoint de façon déterministe, puisque le délai
+  est de 120 s : le test unitaire passe par un vrai délai dépassé.
+- Relu comme un correctif :
+  - `OfKey` ne touche que les messages et les arguments de journal. Les clés réelles sont inchangées
+    (`GetOrAdd(lockKey)`, `table.Reference(lockKey)`).
+  - `ImapServiceArchiveAuditTests` construit son propre message simulé : il n'est pas touché.
+  - `LockWaitTimeoutOverride` est nul en production, donc les délais sont inchangés. Le seuil du balayage
+    (`heldFor > ImapLockWaitTimeout`) ne lit pas la surcharge.
+- Suites unitaires : application 4637 (1 ignoré), api 1515, infrastructure 752, domain 389. La suite d'intégration
+  sera rejouée par `/sonar` (passe de couverture) avant la validation finale.
+- Prévention : la consigne `gabarit-de-journal-sans-adresse` passe à 3 occurrences, et le garde couvre tout `{…Key}`
+  et les messages d'exception.
+- Commit api-mail d789638a, poussé.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -511,13 +533,13 @@ Socle + 0 scénarios créés
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
-| /develop | ok | 53 min 55 s | 7 (3 min 02 s) | 6 (1 h 21 min) | — | api-mail 4B/3T, client-mobile 3B/3T, reprise 1 |
+| /develop | ok | 5 min 41 s | 7 (3 min 02 s) | 10 (1 h 22 min) | — | api-mail 4B/7T, client-mobile 3B/3T, reprise 2 |
 | /review-code | ok | 3 min 45 s | — | — | — | — |
 | /sonar | ok | 1 h 21 min | 2 (2 min 31 s) | 10 (56 min 21 s) | 5 (2 min 28 s) | 1 itération(s), api-mail 2B/10T, QG OK ; fuite de clé de session corrigée (OfKey) |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | ok | 27 s | — | — | — | 0 erreur lint |
 | /e2e | ok | 3 min 06 s | — | — | — | e2e ×2 (2 min 46 s), socle vert, 2 voies, montage commun |
 | /review | changes | 3 min 04 s | — | — | — | reprise 2 |
-| **Total cycle** | | **2 h 26 min** | **9 (5 min 34 s)** | **16 (2 h 17 min)** | **5 (2 min 28 s)** | |
+| **Total cycle** | | **1 h 37 min** | **9 (5 min 34 s)** | **20 (2 h 19 min)** | **5 (2 min 28 s)** | |
 
 Autres commandes mesurées : lint ×1 (22 s)

@@ -3808,7 +3808,7 @@ Preuves :
 
 ## gabarit-de-journal-sans-adresse — Un gabarit de journal ne porte jamais `{To}`, `{Recipients}` ni une adresse en clair
 
-**Occurrences : 2** (task-471, audit des accès et des journaux ; récidive task-471 au /sonar : clés de session)
+**Occurrences : 3** (task-471, audit des accès et des journaux ; récidive task-471 au /sonar : clés de session ; récidive task-471 en validation finale : clé de cache, messages de délai de verrou)
 
 Le service SMTP journalisait `to {To}` à chaque envoi. Une adresse Mon Espace Santé est `{INS}@patient.mssante.fr` :
 l'INS du patient partait dans Seq et dans l'export OTLP. Vingt-huit autres fichiers journalisaient l'adresse de la
@@ -3825,8 +3825,11 @@ boîte sous `{Email}`, `{UserEmail}` ou `{MssEmail}`.
   `fetch:{boîte}:{dossier}`) passe par `MailboxPseudonym.OfKey(clé)`, qui pseudonymise chaque adresse de la clé et
   garde le reste. Récidive task-471 : la ligne « réutilise la connexion SMTP de la session {Session} » écrivait
   l'adresse en clair, invisible au premier garde parce que le gabarit ne nomme pas d'adresse. Le garde
-  `SensitiveLogTemplateScanTests.NoLogStatementWritesASessionOrLockKeyInClear` refuse `{Session}`,
-  `{ClientSession}`, `{ClientSessionId}`, `{LockKey}` et `{Key}` sans `OfKey`.
+  `SensitiveLogTemplateScanTests.NoLogStatementWritesASessionOrLockKeyInClear` refuse tout emplacement `{…Key}`
+  (`{CacheKey}`, `{LockKey}`…), ainsi que `{Session}`, `{ClientSession}` et `{ClientSessionId}`. Il exige un `OfKey` par
+  emplacement de clé. Seule exception, une clé déjà hachée (`{PatientKey}`, liste `KeyAlreadyHashed`).
+- Un message d'exception (`new …Exception($"…")`) n'interpole jamais une clé de session, de verrou ou de cache en clair.
+  Il remonte au journal au niveau Error. Le garde `NoExceptionMessageCarriesASessionOrLockKeyInClear` le refuse.
 - Serilog compare les seuils `Override` sans tenir compte de la casse (vérifié sur Serilog 4.4). Une clé qui
   diffère seulement par la casse est un doublon de configuration et fait échouer le démarrage.
 
