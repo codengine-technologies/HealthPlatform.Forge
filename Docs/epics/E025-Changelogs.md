@@ -263,7 +263,7 @@
 | task-468 | done (PR api-mail #402, mobile #149, angular !12453) | api-mail, client-angular, client-mobile | HPRIM et INS : chaque document au bon patient — PDF par appariement univoque, dates bornées, rattachement automatique sur identité sûre, aucune date déduite de l'INS |
 | task-469 | done (PR api-mail #403, mobile #150, angular !12454) | api-mail, client-mobile, client-angular | Rédaction sans script : citations, brouillons, modèles, signatures — assainissement serveur à l'écriture et à la lecture, saisie contrôlée, citation échappée, éditeur assaini, CSP mobile |
 | task-470 | todo | api-mail, client-angular, client-mobile | Pièces jointes et contenus distants |
-| task-471 | todo | api-mail | Accès à l'API : jeton, diagnostics, flux temps réel, journaux |
+| task-471 | todo | api-mail | Accès à l'API : jeton, flux temps réel, journaux |
 | task-472 | todo | api-mail | Règle 14 : chaque personne son accès, chaque acte sa trace exacte |
 | task-473 | archived (PR #394 mergée) | api-mail | Envoi et synchronisation : jamais deux fois, jamais perdu |
 | task-474 | todo | api-mail | Entrées bornées, erreurs propres, assistant IA borné |
