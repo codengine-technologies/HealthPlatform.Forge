@@ -1,3 +1,7 @@
+**Résolu le 2026-12-15** : l'humain a forcé la garde 2 ter (« on force /merge task-467 --i-tested »). Les trois PR de
+task-467 sont mergées, et toutes les autres gardes ont passé. La nuit du 2026-12-15 reste rouge : elle bloque les
+autres merges jusqu'à une nuit verte, et task-532 la corrige.
+
 # merge-task-467 — merge refusé : dernière nuit e2e rouge
 
 **Date** : 2026-12-15

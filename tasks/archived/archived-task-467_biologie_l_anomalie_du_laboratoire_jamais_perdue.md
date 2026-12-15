@@ -735,3 +735,17 @@ coupée. Les parcours e2e de la task restent couverts : socle, E2E-BIO-001 v4, B
 | **Total cycle** | | **1 h 18 min** | **25 (18 min 15 s)** | **48 (3 h 44 min)** | **4 (2 min 58 s)** | |
 
 Autres commandes mesurées : lint ×3 (59 s)
+
+## Merged
+
+2026-12-15T12:40Z, par `/merge task-467 --i-tested` (humain, HAG).
+
+- **Garde 2 ter forcée, décision humaine du 2026-12-15** (« on force /merge task-467 --i-tested ») : la nuit e2e du
+  2026-12-15 était rouge sur E2E-FOLDER-005. Ce défaut vient de task-524, hors du périmètre de task-467 ; il est
+  diagnostiqué dans `questions/merge-task-467.md` et corrigé par task-532. Toutes les autres gardes ont passé.
+- `api-mail` : `014335e6` (PR #401). CI `develop` verte :
+  https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/49541237832
+- `client-mobile` : `aab4438` (PR #148). CI `develop` verte :
+  https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/49541303864
+- `client-angular` : PR !12452 complétée (squash) dans `feature/nova-mss-weda-integration`, `6dc0dccc`.
+- Branches `fix/hpf-task-467-biologie-l-anomalie-du-laboratoire` supprimées (distantes et locales). Aucune staging.
