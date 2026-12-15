@@ -1,60 +1,55 @@
-Résolu — A (décision humaine du 2026-12-15)
+# task-470 — Arbitrage : l'estimation de profondeur passe une quatrième fois sous la pile réelle
 
-> L'humain autorise une reprise 4 pour corriger B7 et B8, chaque correctif vu rouge, avant un nouveau passage en
-> revue. Si l'estimation passe une quatrième fois sous la pile réelle, la chaîne s'arrête de nouveau.
-
-# task-470 — Arbitrage : estimation de profondeur, troisième retour (règle 13)
-
-**Étape** : `/review task-470 --code`, passage 4, après la reprise 3.
-**Couloir** : forge-3. **Reprises** : 3 sur 5.
-**État** : la task est en `wip-`. Rien n'a été mergé et aucune PR n'est ouverte.
+**Étape** : `/review task-470 --code`, passage 5, après la reprise 4.
+**Couloir** : forge-3. **Reprises** : 4 sur 5.
+**État** : la task est en `wip-`. Rien n'a été mergé et aucune PR n'est ouverte. api-mail est à `c70d188a`, avec
+la suite complète verte.
 
 ## Pourquoi la chaîne s'arrête
 
-Pour éviter qu'un HTML très imbriqué ne bloque l'analyseur, la forge estime en amont la profondeur
-d'imbrication. Cette estimation doit toujours être supérieure ou égale à la profondeur réelle.
+La décision du 2026-12-15 (option A) dit : « si l'estimation repasse une quatrième fois sous la pile réelle, la
+chaîne s'arrête de nouveau ». Le passage 5 trouve ce cas.
 
-Le défaut « l'estimation passe sous la profondeur réelle » apparaît pour la troisième fois :
-- **B1** au passage 1 ;
-- **B1, en récidive**, au passage 2 ;
-- **B7** au passage 4.
+## Ce que la reprise 4 a réglé
 
-B7 a été introduit par la reprise 3. Elle corrigeait un faux positif : un tableau qui laisse une mise en forme
-ouverte dans chaque cellule était servi en texte. La règle 13 arrête la chaîne au troisième retour d'un même
-constat.
+- **B8 est corrigé.** Les attributs sont écrits sans modifier l'arbre. Le coût est linéaire : 300 000 attributs
+  passent en moins d'une seconde, contre 26 à 39 s avant. Les preuves rouges (unitaire et intégration) sont
+  consignées dans le Develop log.
+- **Les formes de B7 du passage 4 sont corrigées.** La forge a confronté l'estimateur au vrai analyseur par
+  fuzzing, et corrigé une douzaine de causes. Son banc ne trouvait plus aucune sous-estimation sur 24 graines.
+- **Rien n'a régressé.** Sur 100 000 entrées aléatoires, la sortie est identique à l'ancien code, et aucune fuite
+  XSS n'est apparue.
 
-## Ce qui est déjà vrai sur `f7508d16`
+## Ce qui reste
 
-- Le coût est **borné quoi qu'il arrive**. Un délai de 2 s couvre l'analyse et le parcours de l'arbre, puis le
-  contenu est rendu en texte (`<pre>`). Les formes de B7 sont donc servies en texte au bout d'environ 2 s, et
-  jamais au-delà.
-- B5 est corrigé : les commentaires en masse sont lus en temps linéaire.
-- B6 est corrigé pour le parcours de l'arbre. Il reste un défaut, B8, ci-dessous.
-- La revue n'a trouvé aucune régression de sécurité ni de rendu (45 vecteurs XSS, 4 000 entrées comparées à
-  l'ancien code).
+Le relecteur utilise un banc au vocabulaire plus large (`optgroup`, `template`, `form`, points d'intégration SVG
+et MathML). Il trouve 16 sous-estimations, déjà présentes avant la reprise. Exemple vérifié par la forge :
+`<optgroup>` répété 600 fois est estimé à 1, pour une profondeur réelle de 600.
 
-## Les deux constats ouverts
+- **Le coût reste borné.** Le délai de 2 s coupe l'analyse et le contenu est servi en texte : 4 Mo de
+  `<optgroup>` sont servis en 2,4 s.
+- **Ce qui est faux, c'est l'invariant** « jamais plus bas que la pile réelle ».
+- **Deux points ouverts, même famille :**
+  - l'estimateur tourne hors de ce délai (jusqu'à 4 s pour un corps, 11 s pour 10 Mo en mode document médical) ;
+  - un élément seul aux millions d'attributs n'est pas soumis au délai (coût linéaire).
 
-1. **B7** : sur certaines formes, l'estimation passe sous la profondeur réelle :
-   - une cellule de tableau fermée par-dessus un `object` ;
-   - une balise `<td>` à l'intérieur d'un `svg`.
-
-   Le correctif est identifié et court : vider la liste de mise en forme une seule fois par fermeture, et ne poser
-   aucun marqueur dans `svg` ou `math`.
-2. **B8** : un élément qui porte des centaines de milliers d'attributs coûte de 40 à 60 s, hors délai, dans les
-   deux modes. Le défaut existe déjà sur `develop`. Le correctif est identifié : écrire la balise à partir des seuls
-   attributs gardés, sans modifier l'arbre.
+Quatre passages montrent que recopier l'analyseur règle par règle ne converge pas : chaque banc trouve la famille
+suivante. L'estimateur de `9e5ca5d3`, cité au passage 4 comme « prudent », sous-estimait lui aussi (`<em>` répété).
 
 ## Décision demandée
 
-- **A — autoriser une reprise 4** (recommandé). La forge corrige B7 et B8, chaque correctif vu rouge, puis repasse
-  en revue. Si l'estimation repasse une quatrième fois sous la pile réelle, la chaîne s'arrête de nouveau.
-- **B — simplifier l'estimateur.** On retire la gestion des marqueurs ajoutée par la reprise 3 : on revient au
-  comportement prudent de `9e5ca5d3`, qui sur-estime sans jamais sous-estimer. On accepte le faux positif : un
-  tableau de plusieurs centaines de lignes, avec une mise en forme distincte laissée ouverte dans chaque cellule,
-  est servi en texte. B8 est corrigé dans la même reprise.
-- **C — accepter l'état actuel**, en laissant le délai de 2 s seul garant du coût. B7 est alors noté comme une
-  limite connue, et B8 est corrigé ou reporté à une autre task.
+- **A — le délai devient la seule garantie** (recommandé).
+  - L'estimateur passe sous le même délai que l'analyse et le parcours, puis l'écriture d'un élément aussi.
+  - Il ne sert plus qu'à écarter vite les formes évidentes, et sa doc et la convention ne promettent plus
+    l'invariant.
+  - Effet : le coût de tout message est borné à environ 2 s, quoi que l'estimateur manque.
+  - Reprise 5, la dernière, avec preuves rouges sur les deux points ouverts.
+- **B — une borne simple et sûre** : par exemple, le nombre d'ouvrantes non vides.
+  - Elle ne sous-estime jamais.
+  - Effet : du HTML de messagerie profond mais légitime est servi en texte (faux positifs).
+  - Reprise 5.
+- **C — corriger ces familles et poursuivre**, en sachant qu'une cinquième famille est probable. Il ne reste
+  qu'une reprise avant le plafond de 5.
 
 Pour relancer après la décision : `/pilote --reprendre task-470`, ou `/develop task-470 --reprise`, en indiquant
 l'option retenue dans le task file.
