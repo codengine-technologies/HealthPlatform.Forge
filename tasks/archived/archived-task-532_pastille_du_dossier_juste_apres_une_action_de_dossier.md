@@ -376,3 +376,16 @@ Socle + 1 scénario créé : E2E-FOLDER-005
 - `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/151 — label `awaiting-human-merge`
 - `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12519 — cible `feature/nova-mss-weda-integration`, label `awaiting-human-merge`
 - Ordre de merge : api-mail d'abord, puis client-mobile et client-angular (même US, règle 11). Cette task porte `**Corrige la nuit**: 2026-12-15` : `/merge` l'accepte malgré la nuit rouge.
+
+## Merged
+
+- **Date** : 2026-12-15, `/merge task-532 --i-tested` (« force » demandé par l'humain).
+- **Nuit e2e** : nuit du 2026-12-15 rouge (`E2E-FOLDER-005`) ; task-532 porte `**Corrige la nuit**: 2026-12-15`, la
+  gate 2 ter la laisse passer. Le blocage de `/merge` ne se lève qu'à la prochaine nuit **verte**.
+- **Gate 6 forcée — décision humaine du 2026-12-15** : `Client/Angular` portait une modification non commitée,
+  `front/.claude/compact-log.txt` (une ligne de journal du hook de compactage de Claude Code, pas du code). Laissée
+  telle quelle ; la synchronisation de la branche d'intégration ne touchait pas ce fichier.
+- `api-mail` : `f7b7f2b2` (PR #405 mergée, squash)
+- `client-mobile` : `f2a5b30` (PR #151 mergée, squash)
+- `client-angular` : PR 12519 complétée (squash) dans `feature/nova-mss-weda-integration`, `acfe0348`
+- CI `develop` : verte — api-mail https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/49650555246 ; client-mobile https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/49650589492

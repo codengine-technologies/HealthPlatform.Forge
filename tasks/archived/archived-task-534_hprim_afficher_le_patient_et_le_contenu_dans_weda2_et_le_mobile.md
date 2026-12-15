@@ -330,3 +330,17 @@ Socle + 1 scénario créé : E2E-BIO-010.
 | **Total cycle** | | **2 h 01 min** | **12 (6 min 32 s)** | **17 (1 h 25 min)** | **2 (1 min 36 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 04 s)
+
+## Merged
+
+- **Date** : 2026-12-15, `/merge task-534 --i-tested`.
+- **Gate 2 ter forcée — décision humaine du 2026-12-15** (« force /merge 534 --i-tested ») : la dernière nuit e2e
+  complète (2026-12-15) était rouge (`E2E-FOLDER-005`). task-534 ne la corrige pas : `**Corrige la nuit**` n'est pas
+  posé. Le correctif, task-532, a été mergé juste avant.
+- **Gate 6 forcée, même décision** : `Client/Angular` portait `front/.claude/compact-log.txt` modifié (une ligne du hook
+  de compactage, pas du code). Laissé tel quel.
+- Dépendance : task-468 déjà archivée (mergée).
+- `api-mail` : `6c69f5c6` (PR #406 mergée, squash)
+- `client-mobile` : `d27c66d6` (PR #152 mergée, squash)
+- `client-angular` : PR 12520 complétée (squash) dans `feature/nova-mss-weda-integration`, `2294a849`
+- CI `develop` : verte — api-mail https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/49650968341 ; client-mobile https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/49651002048
