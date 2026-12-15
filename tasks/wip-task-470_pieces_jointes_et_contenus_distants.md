@@ -2,7 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Couloir**: forge-3
-**Reprises**: 1
+**Reprises**: 2
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13.
@@ -160,8 +160,8 @@ Règles :
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
 | /develop | ok | 44 min 44 s | 9 (5 min 39 s) | 12 (1 h 00 min) | — | api-mail 5B/6T, client-angular 2B/4T, client-mobile 2B/2T, reprise 1 : B1, B2a, B2b + 4 suggestions |
-| /review-code | changes | 6 min 04 s | — | — | — | reprise 1 : B1 profondeur, B2a/B2b 1b |
-| **Total cycle** | | **51 min 48 s** | **9 (5 min 39 s)** | **12 (1 h 00 min)** | **0 (0.0 s)** | |
+| /review-code | changes | 7 min 46 s | — | — | — | reprise 2 : B1 récidive, B3, B4 |
+| **Total cycle** | | **53 min 30 s** | **9 (5 min 39 s)** | **12 (1 h 00 min)** | **0 (0.0 s)** | |
 
 ## Branches
 
@@ -348,3 +348,52 @@ Règle 1b, comportement → test → preuve rouge :
 
 #### Arbitrage humain
 - Aucun bloquant. Un point est signalé, sans effet sur le verdict : `MaxBodyLength` vaut 4 Mi caractères, une valeur que le task file ne chiffre pas. Au-delà, le corps est rendu en `<pre>`. Recommandation de la forge : garder cette valeur, et la faire confirmer au merge.
+
+### Passage 2 (revue anticipée, après la reprise 1) — CHANGES REQUESTED
+
+Relu à :
+- api-mail : `667fd0d2` ;
+- client-angular : `66520f77` ;
+- client-mobile : `de69523`.
+
+Relecteur : sous-agent `reviewer`. Serena : utilisé (2 recherches), complété par `git grep` côté clients.
+
+Consommateurs du contrat (`contract_impact.py check`, rc 0) :
+- api-mcp : aucun impact ;
+- client-mobile : aucun impact ;
+- client-angular : aucun impact.
+
+Constats du passage 1 :
+- B2a, B2b, `image-set` médical, `mailto:%E0`, l'ancre interne et `CSS_URL` entre guillemets sont corrigés.
+- B1 revient.
+
+Règle 1b : la table du passage 1 tient, avec deux compléments :
+- ZIP → MZ ;
+- mode médical → `ACdaNarrativeLoadingARemoteImage…` (code d'avant + MC).
+
+Deux preuves manquent : les formes de B1 ci-dessous, et le mode médical en temps borné (B3).
+
+#### À corriger par la reprise
+- **B1 (récidive) — la borne de profondeur se contourne encore.** Les règles de saut de l'estimateur sautent plus de texte que l'analyseur HTML5.
+  - Formes trouvées par le relecteur :
+    - `<!-->` est un commentaire vide pour HTML5, alors que l'estimateur cherche `-->` plus loin ;
+    - `<div a=x="` : dans une valeur sans guillemets, `"` est un caractère ordinaire ;
+    - `<svg><title>` et `<svg><style>` ne sont pas du texte brut.
+  - Avec 100 000 `<div>` derrière, l'analyse quadratique est payée : de 76 à 92 s par lecture.
+  - Les formes de la même famille, trouvées en préparant la reprise, sont à traiter dans la même passe. Une fermante que l'analyseur ignore fait sous-estimer la profondeur :
+    - `<div><object></div>` : `object` borne la portée ;
+    - `<span><div></span>` : un élément spécial est au-dessus ;
+    - `<b><div></b>` : l'algorithme d'adoption garde la `div`.
+  - Correctif attendu : l'estimateur ne doit jamais sous-estimer, et un filet doit borner le coût quoi que l'estimateur manque.
+  - Tests unitaires et d'intégration attendus sur chaque forme, vus rouges.
+- **B3 — `HasRemoteCssUrl` est quadratique, et le mode médical n'a pas de borne de taille.** Pour chaque `url(`, la fonction copie toute la fin de la chaîne. Un style CDA de 1 Mo, fait de `url(data:x);` répétés, fait allouer environ 116 Go.
+  - Correctif : lire sur un `ReadOnlySpan` et borner la taille en mode médical (repli `<pre>`).
+  - Tests attendus, unitaire et d'intégration, bornés dans le temps et vus rouges.
+- **B4 — la regex `CSS_URL` des deux clients rebrousse chemin de façon cubique.** `url(` suivi de n espaces sans `)` coûte 3,8 s pour 2 000 espaces et 24 s pour 4 000. Le serveur garde `url(` + espaces + `data:` en mode médical : l'onglet ou l'application se fige à l'ouverture du document.
+  - Correctif : un balayage linéaire, sans exclure les espaces de la forme nue.
+  - Specs bornées dans le temps, vues rouges sur les deux clients.
+  - À traiter dans la même passe : une chaîne `url("https://…` non fermée en fin de déclaration.
+- Défaut annexe : sur mobile, `href=" #x"`, avec une espace devant l'ancre, affiche « Lien non suivi ». C'est cosmétique.
+
+#### Arbitrage humain
+- Aucun nouveau point. Le passage 1 signalait déjà `MaxBodyLength` (4 Mi caractères), une valeur à confirmer au merge. La reprise l'étend au mode médical (B3), comme le recommande le relecteur.
