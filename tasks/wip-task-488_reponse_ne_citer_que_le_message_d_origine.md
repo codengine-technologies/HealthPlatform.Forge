@@ -273,6 +273,30 @@ dans les logs.
   `npm test` verts, marqué vert @d07d4bee.
 - Serena : non utilisé (correctif limité aux deux specs e2e), repli git grep.
 
+### Reprise 2 après /review --code (passage 3)
+- **C1** — `scenarios.yml`, E2E-QUOTE-002 `attendu` : « un second confrère absent de l'échange en copie (le premier en
+  fait désormais partie) ». Version inchangée (1). `yaml.safe_load` OK. api-mail `9c7b2a86`.
+- **C2** — seconde réponse d'E2E-QUOTE-002, deux clients : `not.toContainText(original)` sur l'éditeur avant
+  « Remettre la citation ». **Rouge** par mutation (`--serve-only`, `--retries=0`) : assertion retournée en
+  `toContainText(original)`, échec vu sur weda2 et sur mobile (« Received string: "" », l'éditeur est bien vidé de la
+  citation), spec restauré par `git checkout`. L'assertion est donc évaluée à cet endroit du parcours. Mobile `c1a6980`, Angular `08834497`.
+- **C3** — commentaire `ConversationEndToEndTests.cs:35` : cite `ReplyQuoteController` pour la citation. api-mail `9c7b2a86`.
+- **D1** (défaut réel trouvé à l'auto-contrôle, même reprise) — au rejeu `--serve-only` de C2, E2E-QUOTE-001 Angular
+  est tombé 2 fois sur 4 : l'éditeur ne portait que l'en-tête « Le … a écrit : », sans texte cité. Cause : le serveur
+  peut rendre un texte propre vide (corps pas encore analysé), et les deux clients bâtissaient alors une citation
+  réduite à son en-tête. Correctif : sans texte, et sans HTML pour un message entier, la réponse cite le message
+  ouvert (même repli qu'en cas d'erreur du serveur). **Rouge** avant le correctif : mobile, 2 tests Karma
+  (`mail-compose.component.spec.ts`, 2 FAILED / 145 SUCCESS) ; Angular, 2 tests vitest
+  (`mail-compose-reply-quote.component.spec.ts`, 2 failed / 9 passed). **Vert** après : 147/147 et 11/11.
+  e2e `--serve-only` : Angular `E2E-QUOTE` ×3 (`--repeat-each=3`) 9/9 verts, mobile ×2 6/6 verts. Démontage complet
+  (ports et conteneurs libres). Côté serveur, rien n'est changé : la question de marquer un texte propre vide comme
+  un doute reste ouverte (suggestion).
+- Prévention D1 : `conventions/angular.md`, entrée « citation-serveur-vide » (un client ne bâtit jamais de citation
+  sur un texte serveur vide).
+- Vérification : api-mail build 0 erreur (suite complète rejouée par `/sonar`, qui pose le vert). Mobile : build OK,
+  2391/2391, marqué vert @c1a6980. Angular : build et `npm test` verts, marqué vert @08834497.
+- Serena : non utilisé (correctifs localisés dans `loadReplyQuote`, un seul appelant connu), repli git grep.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — APPROVED
@@ -428,12 +452,12 @@ Socle + 3 scénarios créés : E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | — |
-| /develop | ok | 13 min 56 s | 15 (6 min 24 s) | 12 (1 h 10 min) | — | dtos-mss 1B/0T, api-mail 5B/2T, client-mobile 4B/5T, api-mcp 2B/2T, client-angular 3B/3T, reprise 1 |
+| /develop | ok | 31 min 26 s | 18 (8 min 25 s) | 14 (1 h 13 min) | — | dtos-mss 1B/0T, api-mail 6B/2T, client-mobile 5B/6T, api-mcp 2B/2T, client-angular 4B/4T, reprise 2 |
 | /review-code | changes | 1 min 58 s | — | — | — | reprise 2 |
 | /sonar | ok | 1 h 07 min | 3 (2 min 48 s) | 10 (57 min 39 s) | 4 (2 min 26 s) | 2 itération(s), api-mail 3B/10T |
 | /lint-angular | ok | 1 min 44 s | — | — | — | — |
 | /lint-mobile | ok | 26 s | — | — | — | — |
 | /e2e | failed | 7 min 08 s | — | — | — | e2e ×2 (5 min 55 s), E2E-QUOTE-002 rouge mobile + angular (scénario : seconde réponse, même confrère déjà dans l'échange) |
-| **Total cycle** | | **1 h 33 min** | **18 (9 min 13 s)** | **22 (2 h 07 min)** | **4 (2 min 26 s)** | |
+| **Total cycle** | | **1 h 50 min** | **21 (11 min 14 s)** | **24 (2 h 11 min)** | **4 (2 min 26 s)** | |
 
 Autres commandes mesurées : lint ×4 (1 min 47 s), nuget-wait ×1 (23 s), restore ×1 (9.0 s)
