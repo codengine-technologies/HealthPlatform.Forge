@@ -325,6 +325,18 @@ client-angular `d21de989`.
 | Duplication | 0,3 % | 0,3 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
 
+## Lint log
+
+### client-angular (`/lint-angular`)
+- Commande : `npx nx affected -t lint --base=origin/feature/nova-mss-weda-integration --head=HEAD --parallel=3
+  --projects=tag:scope:mss` (sans cache).
+- Baseline : **0 erreur** sur les 4 projets touchés (avertissements préexistants : 51, 6, 52). Itérations : 0.
+- Aucun correctif, aucun commit. Build + tests : vert de `/develop` (d21de989) inchangé.
+
+## Lint mobile log
+- `npm run lint` : **All files pass linting** (0 erreur, 0 avertissement). Itérations : 0, aucun commit.
+- Build + tests : vert de `/develop` (3cc2b88d) inchangé.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-488 --sync` — ne pas éditer à la main)*
@@ -335,6 +347,8 @@ client-angular `d21de989`.
 | /develop | ok | 1 h 41 min | 13 (5 min 53 s) | 10 (1 h 08 min) | — | dtos-mss 1B/0T, api-mail 5B/2T, client-mobile 3B/4T, api-mcp 2B/2T, client-angular 2B/2T |
 | /review-code | ok | 4 min 23 s | — | — | — | — |
 | /sonar | ok | 1 h 07 min | 3 (2 min 48 s) | 10 (57 min 39 s) | 4 (2 min 26 s) | 2 itération(s), api-mail 3B/10T |
-| **Total cycle** | | **2 h 53 min** | **16 (8 min 42 s)** | **20 (2 h 06 min)** | **4 (2 min 26 s)** | |
+| /lint-angular | ok | 1 min 44 s | — | — | — | — |
+| /lint-mobile | ok | 26 s | — | — | — | — |
+| **Total cycle** | | **2 h 56 min** | **16 (8 min 42 s)** | **20 (2 h 06 min)** | **4 (2 min 26 s)** | |
 
-Autres commandes mesurées : nuget-wait ×1 (23 s), restore ×1 (9.0 s)
+Autres commandes mesurées : lint ×4 (1 min 47 s), nuget-wait ×1 (23 s), restore ×1 (9.0 s)
