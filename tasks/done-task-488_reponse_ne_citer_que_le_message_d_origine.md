@@ -647,6 +647,16 @@ Socle + 3 scénarios créés : E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003
 | /lint-angular | ok | 45 s | — | — | — | — |
 | /lint-mobile | ok | 26 s | — | — | — | — |
 | /e2e | ok | 4 min 56 s | — | — | — | e2e ×4 (10 min 25 s) |
-| **Total cycle** | | **49 min 35 s** | **28 (14 min 47 s)** | **46 (2 h 58 min)** | **6 (3 min 36 s)** | |
+| /review | ok | 29 min 01 s | 5 (2 min 04 s) | 3 (29 min 55 s) | — | dtos-mss 2B/0T, api-mail 1B/1T, client-mobile 1B/1T, client-angular 1B/1T |
+| **Total cycle** | | **1 h 18 min** | **33 (16 min 52 s)** | **49 (3 h 28 min)** | **6 (3 min 36 s)** | |
 
 Autres commandes mesurées : lint ×6 (2 min 48 s), nuget-wait ×1 (23 s), restore ×1 (9.0 s)
+
+## PRs
+- dtos-mss : https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/84
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/407
+- api-mcp : https://github.com/codengine-technologies/HealthPlatform.Api.Mcp/pull/17
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/153
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12529
+
+Label `awaiting-human-merge`. Ordre de merge : dtos-mss, api-mail, puis api-mcp, client-mobile, client-angular (règle 11).
