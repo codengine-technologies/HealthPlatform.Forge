@@ -135,7 +135,10 @@ minutes.
 | /develop | ok | 1 h 58 min | 7 (4 min 53 s) | 9 (1 h 20 min) | — | api-mail 5B/6T, client-mobile 1B/2T, client-angular 1B/1T |
 | /review-code | ok | 3 min 19 s | — | — | — | — |
 | /sonar | ok | 55 min 25 s | 3 (3 min 14 s) | 7 (28 min 50 s) | 4 (2 min 19 s) | 2 itération(s), api-mail 3B/7T |
-| **Total cycle** | | **2 h 58 min** | **10 (8 min 08 s)** | **16 (1 h 48 min)** | **4 (2 min 19 s)** | |
+| /lint-angular | ok | 1 min 24 s | — | — | — | — |
+| **Total cycle** | | **2 h 59 min** | **10 (8 min 08 s)** | **16 (1 h 48 min)** | **4 (2 min 19 s)** | |
+
+Autres commandes mesurées : lint ×1 (30 s)
 
 ## Develop log
 
@@ -261,6 +264,10 @@ minutes.
 | Coverage (projet) | 97.4 % | 98.5 % | +1.1 pt |
 | Duplication | 0.3 % | 0.3 % | 0 pt |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+## Lint log
+- client-angular : `nx affected -t lint --base=origin/feature/nova-mss-weda-integration --projects=tag:scope:mss` → projet affecté `mss-e2e` seul ; baseline 0 erreur, 50 avertissements, tous hors des lignes de la task (JSDoc des fichiers e2e existants).
+- Itérations : 0 / 5 — rien à corriger, aucun commit, arbre inchangé (6ee39149) ; vert de /develop conservé.
 
 ## Code Review Summary
 
