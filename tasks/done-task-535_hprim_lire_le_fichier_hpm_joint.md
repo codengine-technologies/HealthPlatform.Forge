@@ -152,6 +152,24 @@ les deux clients se comportent pareil.
 - `client-angular` (pushed, TFS) : feat/hpf-task-535-hprim-lire-le-fichier-hpm-joint — depuis feature/nova-mss-weda-integration
 - `client-mobile` (pushed) : feat/hpf-task-535-hprim-lire-le-fichier-hpm-joint — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/feat/hpf-task-535-hprim-lire-le-fichier-hpm-joint
 
+## Retours de recette
+
+### Recette du 2026-12-16 — **ok** (humain, poste)
+
+Montés : api-mail `c431ff9d`, client-mobile `382fb19` (branches de la task, fusionnées localement avec `develop`),
+client-angular `5bf137b7`. Boîte de Virginie, environnement réel du poste (PSC).
+
+**Déclaré conforme par l'humain**, sur les données de la boîte (INBOX) :
+- UID 16335, `resultat.hpm` déclaré `application/octet-stream` : texte affiché au clic sur weda2 et sur le mobile ;
+- UID 16285, `261105928156.hpm` déclaré `text/plain` : idem ;
+- contrôle sur l'UID 16335 : PDF et `LISEZMOI.txt` inchangés ; compte rendu HPRIM décodé inchangé.
+
+**Non vérifié en recette** : un `.txt` déclaré `application/octet-stream` toujours téléchargé (règle 6) — aucun dans la
+boîte ; couvert par les tests de composant des deux clients, vus rouges.
+
+**Incident de montage** : le premier montage a été défait par le lancement du dev du poste (Stream Deck) sur les
+mêmes ports ; recette arrêtée, bases restaurées, puis remontée (111 s). Sans effet sur le code recetté.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-535 --sync` — ne pas éditer à la main)*
