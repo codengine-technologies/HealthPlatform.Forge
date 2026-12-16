@@ -226,6 +226,25 @@ Règles :
 - `conventions/angular.md` : deux nouvelles entrées (`onglet-ionic-au-retour-d-une-page-poussee`, `catcherror-dans-le-switchmap`). Récidives comptées sur `reponse-verifiee-contre-l-objet-affiche` (alias `reponse-d-un-contexte-depasse`, cité par le code sans entrée), `panne-jamais-rendue-comme-vide` et `desabonnement-annule-un-envoi`.
 - `conventions/e2e.md` : ligne « Trous du filet » pour E2E-SEARCH-016.
 
+### Reprise 1 après /review
+
+`a6e6a98` (client-mobile). Build vert, suite complète **2432/2432**, ESLint 0 erreur, vert marqué. api-mail inchangé.
+
+- **B1** — la relecture après une coupure ne recharge plus le dossier. `resyncAfterCut` relit les compteurs ; `mergeShownFolder` relit les UID du dossier affiché. `MailStateService.mergeFolderUids` retire les disparus, charge seulement les nouveaux de la partie déjà défilée, et garde le curseur. Une vue filtrée (puce, portée de l'accueil) ou paginée par le serveur ne relit que ses compteurs. Aucune suppression en attente n'est soldée.
+  - Tests (`inbox.page.spec.ts`, « la relecture après une coupure garde les choix de la personne ») : pages gardées et nouveau message ajouté ; message supprimé ailleurs retiré sans rechargement ; filtre « Bio à acquitter » gardé ; suppression en attente laissée dans sa fenêtre d'annulation.
+  - Preuve : **R1a** (relecture par `loadEmailsForFolder`, le code du passage 1) → les 4 rouges. **R1b** est resté vert : l'exclusion des retraits en attente dans `mergeFolderUids` était du code mort (un message retiré était chargé, donc connu), retirée.
+- **B2** — la demande « Bio à acquitter » repasse à 0 une fois servie (`onBioFilterChanged` avec une liste) et au changement de boîte (`reloadForNewMailbox`).
+  - Tests : « une demande servie ne se rejoue pas sur une puce recréée », « une demande ne suit pas un changement de boîte ».
+  - Preuves : **R2a** et **R2b**, 1 rouge chacune.
+- **B3** — `isDeliveryUncertain` ne lit plus `navigator.onLine`. `sendWhenOnline` (dans `http-error.util.ts`, appelé par `sendMail`, `sendDraft` et `sendPendingEmail`) refuse l'envoi **avant** la requête quand l'appareil se sait hors ligne, avec l'erreur typée `notSentOffline`. Seule celle-ci vaut « non parti » (« Pas de réseau : le message n'est pas parti. »), et « Envoyer » reste ouvert. Un statut 0 reçu après le départ reste « peut-être parti », même hors ligne. Les messages prêts à partir disent la même chose.
+  - Preuves : **R3a** (classifieur du passage 1, `navigator.onLine`) → 2 rouges ; **R3b** (envoi parti même hors ligne) → 1 rouge.
+- **Preuves manquantes du passage 1** :
+  - **S1** : `mergeMap` au lieu de `switchMap` dans la recherche de patients → « a search cancels the initial load » rouge ;
+  - **S2** : première page de la fiche en panne rendue comme vide → « says Indisponible — Réessayer » rouge ;
+  - **S3** : geste non reporté sur les résultats de recherche → « keeps the live state of a result » rouge.
+- `conventions/angular.md` : la récidive de `reponse-verifiee-contre-l-objet-affiche` cite M9b et M13d, et des `Set`.
+- Auto-contrôle du correctif : les quatre appelants d'un envoi (rédaction, brouillon, conversation, prêts à partir) passent par l'API, donc par `sendWhenOnline` ; leur classement ne change qu'avec `notSentOffline`. `mergeFolderUids` n'avance pas `pagingSeq` : une page suivante en vol s'ajoute, sans doublon (`appendEmails` dédoublonne).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -261,6 +280,6 @@ Relecteur : sous-agent `reviewer`. Serena : indisponible (client-mobile n'a pas 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 17 s | — | — | — | — |
-| /develop | ok | 1 h 03 min | 2 (1 min 34 s) | 4 (29 min 19 s) | — | client-mobile 1B/2T, api-mail 1B/2T |
+| /develop | ok | 12 min 36 s | 3 (1 min 59 s) | 5 (30 min 41 s) | — | client-mobile 2B/3T, api-mail 1B/2T, reprise 1 |
 | /review-code | changes | 4 min 43 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 08 min** | **2 (1 min 34 s)** | **4 (29 min 19 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **17 min 37 s** | **3 (1 min 59 s)** | **5 (30 min 41 s)** | **0 (0.0 s)** | |

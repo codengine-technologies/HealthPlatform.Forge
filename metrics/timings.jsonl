@@ -14440,3 +14440,7 @@
 {"ts":"2026-12-16T11:26:48+01:00","run_id":"-","type":"step","task":"task-535","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":31073}
 {"ts":"2026-12-16T11:39:38+01:00","run_id":"-","type":"step_start","task":"task-476","step":"review-code"}
 {"ts":"2026-12-16T11:44:22+01:00","run_id":"-","type":"step","task":"task-476","step":"review-code","status":"changes","note":"reprise 1","iterations":null,"duration_ms":283327}
+{"ts":"2026-12-16T11:44:31+01:00","run_id":"-","type":"step_start","task":"task-476","step":"develop"}
+{"ts":"2026-12-16T11:54:44+01:00","run_id":"-","type":"cmd","task":"task-476","step":"develop","repo":"client-mobile","kind":"build","label":"","cwd":"Client/Mobile","cmd":"npm run build","duration_ms":25132,"exit_code":0}
+{"ts":"2026-12-16T11:56:06+01:00","run_id":"-","type":"cmd","task":"task-476","step":"develop","repo":"client-mobile","kind":"test","label":"","cwd":"Client/Mobile","cmd":"npm test -- --watch=false --browsers=ChromeHeadless","duration_ms":82175,"exit_code":0}
+{"ts":"2026-12-16T11:57:08+01:00","run_id":"-","type":"step","task":"task-476","step":"develop","status":"ok","note":"reprise 1","iterations":null,"duration_ms":756846}
