@@ -325,6 +325,39 @@ Serena : utilisé (appelants de `ForwardNotificationsAsync`, `LogoutCleanupAsync
   integration 1 540 (18 ignorés), application 4 663 (1 ignoré ; le seul échec était le test épinglé, rejoué vert
   après la mise à jour), 0 échec.
 
+## Sonar log
+
+Mode A (chaîné), serveur 26.12, période de nouveau code `PREVIOUS_VERSION`. Deux analyses complètes : build Release
+et 5 passes de couverture OpenCover, toutes vertes (8 817 tests).
+- Phase 1 (nouveau code) : ✓ Quality Gate OK, `new_coverage` = 97,2 %.
+  - 1re analyse : Quality Gate ERROR. Deux violations nouvelles, et une couverture du nouveau code de 94,0 %, sous la
+    cible de 95 %.
+  - Corrigés : S6966 (`await WaitAsync(0, ct)` dans `CloseEntryAsync`) et CA1859 (`OpenSessionAsync` rend
+    `Task<IImapClientWrapper>`). Commit `fix(sonar/new)`.
+  - 7 tests ajoutés (`test(sonar/new)`) :
+    - `SseSubscriberPreferencesTests` ×3 : sans dépôt, lecture en échec (une seule lecture), avis coupé ;
+    - `AuditedPatientTests` ×3 : patient porté, sans service, lecture en échec ;
+    - `CloseBackgroundConnectionsOfAsync_WhenTheBroadcastFails_StillClosesHere`.
+  - Security hotspots du nouveau code : 0.
+- Phase 2 (dette existante) : non jouée. Elle est facultative et best-effort, et la sortir du chemin critique de la
+  task évite une troisième analyse complète (≈ 30 min). La dette existante est inchangée.
+- Build / tests : ✓ verts. Marqueur vert `api-mail fc8e4941 (sonar)`.
+- Conventions : CA1859 (21), S6966 (3, variante `SemaphoreSlim.Wait(0)`).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK (avant l'analyse de cette branche) ; ERROR à la 1re analyse (2 violations) | OK | → |
+| New coverage | 98,2 % (analyse précédente) ; 94,0 % à la 1re analyse | 97,2 % | +3,2 pt sur la branche |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,4 % | 97,4 % | 0 |
+| Duplication | 0,3 % | 0,2 % | −0,1 pt |
+| Reliability / Security / Maintainability | C / D / A | C / D / A | → |
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -431,4 +464,5 @@ Pas de récidive. Aucun bloquant.
 | /start | ok | 38 s | — | — | — | — |
 | /develop | ok | 34 min 30 s | 4 (1 min 58 s) | 5 (1 h 21 min) | — | api-mail 4B/5T, reprise 2 |
 | /review-code | ok | 2 min 23 s | — | — | — | — |
-| **Total cycle** | | **37 min 31 s** | **4 (1 min 58 s)** | **5 (1 h 21 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 1 h 08 min | 3 (3 min 28 s) | 10 (58 min 09 s) | 4 (2 min 34 s) | 2 itération(s), api-mail 3B/10T |
+| **Total cycle** | | **1 h 45 min** | **7 (5 min 27 s)** | **15 (2 h 19 min)** | **4 (2 min 34 s)** | |
