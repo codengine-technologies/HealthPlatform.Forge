@@ -513,6 +513,17 @@ correction.
 - Les deux se mergent ensemble (même US, règle 11). La PR forge se merge quand aucun couloir n'a de task en `wip-`
   ni `review-`.
 
+## Merged
+
+Mergé le 2026-12-16 par `/merge task-539 --i-tested`, **forcé par l'humain** : la nuit e2e du 2026-12-16 est rouge
+(E2E-BIO-002, E2E-BIO-008, sans lien avec cette task), et le refus de `nightly.py merge-check` est levé par
+décision humaine. `**Corrige la nuit**` n'est pas posé.
+
+- `api-mail` : PR #416, squash `882b5ddf`. CI `develop` verte (Build and Publish, success). Branche distante et
+  locale supprimées.
+- `forge` (HealthPlatform.Forge) : PR #2, squash `0cbabd55`, mergée quand aucun couloir n'avait de task en `wip-`
+  ni `review-`. Branche de relecture distante et locale supprimées, worktree retiré.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-539 --sync` — ne pas éditer à la main)*
