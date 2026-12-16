@@ -163,6 +163,46 @@ Règles :
 
 - `api-mail` (pushed) : feat/hpf-task-474-entrees-bornees-erreurs-propres — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-474-entrees-bornees-erreurs-propres
 
+## Develop log
+
+**Couloir** : forge-4. **Repos touchés** : `api-mail` seul (aucun contrat dtos-mss changé ; `contract_impact.py check` : 0, aucun impact sur api-mcp, client-mobile, client-angular).
+
+Serena : non utilisé, repli git grep.
+
+### Commits (`feat/hpf-task-474-entrees-bornees-erreurs-propres`)
+- `ac34ba4a` envoi — en-têtes validés (`MailSendRules.CheckHeaderValues`), `From` imposé, nom d'affichage du serveur.
+- `b526d454` contacts — saisie stockée telle quelle, migration `DecodeContactEntities` (FluentMigrator, idempotente).
+- `7f676f21` bornes — `PageQuery.EnsureValid`/`Offset`, `PageOffset.Of`, `UidListBounds` (2 000), vCard 5 Mo / 2 000 fiches, plafond des listes non paginées.
+- `ba20c4d5` erreurs et dossiers — `MailSendRefusedException` (502, `MAIL_SEND_REFUSED`, catalogué, `docs/codes-erreur.md` régénéré), 503 au detail fixe, `LastError` = code, 404 aux messages fixes, dossiers système 409, noms invalides 400, `ModelStateRefusal` (44 `UnprocessableEntity` → 400 problem+json), `[KnownFolder]` / `IFolderPathGuard`.
+- `51ecb00c` assistant IA — mails dans un message utilisateur délimité (`UntrustedMailContext`), conversation plafonnée à 50 mails, résumé initial borné en jetons, phrase fixe quand le contexte est coupé.
+- `f2061b01` harnais `HardeningServer` aligné sur `Program.cs` (convention harnais-sans-comportement-api-de-production), test ModelState de bout en bout.
+- `88ae6e44` passe qualité (/simplify) : messages 404 partagés (`NotFoundMessages`), S125 corrigé, test unitaire du résumé borné.
+- `89ca337d` correctifs de la suite complète : garde des dossiers en lecture seule (`IImapFolderService.IsPersonalFolderAsync`, sans écriture ni purge ; INBOX accepté sans lecture), page lointaine du fil servie vide (`PageQuery.EnsureBounds`, comportement de task-487 conservé), tests d'avant réécrits sur le nouveau contrat (cause SMTP hors du résultat, 503/502 problem+json au detail fixe, code dans `LastError`).
+- `d26fe0fb` vérification de dépôt sans `default` positionnel (test).
+
+### Preuves rouges (règle 1b)
+- Envoi : rouge sur le code d'avant — 500 sur CRLF dans To/Cc/Bcc et contentType, 200 sur messageId/inReplyTo/references CRLF, nom client repris ; vert après.
+- Contacts : `ContactInputStoredAsTypedEndpointIntegrationTests` rouge (`D&#x27;Artagnan` relu, balises retirées) ; `DecodeContactEntitiesMigrationTests` rouge par mutation (`Up` vidé) ; règle 14 : `AuditImputation.Contacts` (délégataire modifie, titulaire relit intact, trace au nom du délégataire) rouge sur l'ancien `InputSanitizer`.
+- Bornes : `MailListSourcesEndToEndTests.Bounds` rouge (200 sur pageSize -1/201/100000, page 0, page lointaine → page 1) ; `UidListBoundsEndToEndTests` rouge par mutation (garde neutralisée : 200/202/500 sur 5 000 UID) ; vCard rouge par mutation (2 001 fiches et 6 Mo → 200).
+- Erreurs : rouge sur le code d'avant (src remisé) — 7 échecs : dossier système 500 (au lieu de 409), nom invalide 500, UID 0 500, brouillon refusé en application/json avec le texte SMTP, panne SMTP en 502.
+- Dossiers : mutation du garde → 3 rouges (500 au lieu de 404 sur `shared/…`, `Other Users/…`, dossier absent), lecture et `enrich/sync`.
+- Assistant : 3 rouges sur l'ancien `AiConversationService`/`TokenBudgeter` (200 UID → 200, injection dans le message système, pas de phrase de coupure).
+- ModelState : mutation (retour du 422 brut sur la route content) → rouge « reçu 422 », la valeur saisie recopiée ; restauré.
+- Suite complète, premier passage : 33 rouges d'intégration nés de la task. La garde lisait la liste complète des dossiers, qui réconcilie la table et purge les mails des dossiers absents : une route de lecture changeait ce qui était rangé (FolderOperations, moves par un autre client). S'y ajoutaient deux harnais sans garde, la page lointaine du fil (task-487) et des tests qui lisaient la cause SMTP ou l'ancien 502. Après correctif, mutation de `IsPersonalFolderAsync` (tout accepté) → 5 rouges (500 au lieu de 404 sur `shared/…`, `Other Users/…`, dossier absent, pièce jointe et mail du dossier absent) ; restauré.
+- Un test retiré : « valeur non liable → 400 » était vert sur l'ancien code (harnais sans la configuration MVC de production) ; remplacé après alignement du harnais par le test prouvé par mutation ci-dessus.
+
+### Écarts et décisions
+- La DOD écrit « ValidationProblem » : on lève une `ValidationException` rendue par le `GlobalExceptionHandler` (règle 12 : aucune réponse d'erreur construite dans l'action). Même effet visible : 400 `application/problem+json`, champs nommés sans leur valeur.
+- Page très lointaine : 400 sur les listes à `PagedResultDto` (dont `HasMore` compte la fin de page en `int`), servie vide sur le fil de conversation, comme l'a fixé task-487.
+- Plafond des mails d'une conversation : 50 (`AiConversationService.MaxConversationMails`), validé dans api-mail, `CreateConversationRequestDto` inchangé.
+- Limite connue : le champ `instance` des ProblemDetails reprend le chemin de la requête (qui peut porter un nom de dossier), renvoyé au seul appelant ; inchangé.
+
+### Migration (règle 7c)
+`20261215223000_DecodeContactEntities` (FluentMigrator, pas de Designer ni de snapshot) relue : UPDATE seulement des lignes portant `&`, aucune suppression, aucune opération fantôme, `Down` sans effet assumé ; idempotence et décodage testés sur une base porteuse de lignes encodées.
+
+### Prévention (règle d'or)
+`conventions/csharp.md` : 4 entrées (`saisie-stockee-encodee-a-l-affichage`, `liste-ou-page-du-client-bornee`, `detail-d-erreur-sans-message-ni-chemin`, `contenu-de-mail-hors-message-systeme`) ; S125 → 49 occurrences ; xUnit1051 → 7 occurrences (attrapées au build).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-474 --sync` — ne pas éditer à la main)*
@@ -170,4 +210,5 @@ Règles :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 39 s | — | — | — | — |
-| **Total cycle** | | **39 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 2 h 49 min | 5 (3 min 18 s) | 23 (1 h 11 min) | — | api-mail 5B/23T |
+| **Total cycle** | | **2 h 50 min** | **5 (3 min 18 s)** | **23 (1 h 11 min)** | **0 (0.0 s)** | |

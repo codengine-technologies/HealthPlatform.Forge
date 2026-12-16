@@ -279,7 +279,7 @@ dans `string.Equals`, mais `StringComparer` dans `Contains`.
 
 ## S125 — une prose qui « ressemble à du code » est signalée comme code commenté
 
-**Occurrences : 48** (task-510 — ×1 « …est en UTC ; une date seule… » dans un commentaire de `MessageFilters` (api-mcp), attrapé par le contrôle mécanique §Q 2b avant le commit, réécrit en deux phrases ; task-511 — ×1 « …par la route des en-têtes ; l'objet… » dans un commentaire d'`ApiMailContracts` (api-mcp), attrapé par le contrôle mécanique §Q 2b avant le commit, réécrit avec une virgule ; task-512 — ×1 « …jamais « aucun résultat » ; un 400… » dans un commentaire de `ToolErrors` d'api-mcp, attrapé par le contrôle mécanique §Q 2b avant le commit, réécrit avec une virgule ; task-508 — ×4 « …personne réelle ; seul le canal… » dans un commentaire d'`AuditService` et trois commentaires de test d'intégration, attrapés par le contrôle mécanique §Q 2b avant le push, réécrits avec une virgule ; task-494 — ×1 « …ne le montre pas ; le compteur… » dans un commentaire de test d'intégration neuf, attrapé par le contrôle mécanique avant le commit ; task-479, reprise 3 — ×2 « …ne fait rien fuir ; du contenu… » dans un commentaire de test unitaire, attrapés par le contrôle mécanique avant le commit ; task-479, reprise 1 — ×1 « …le HTML à défaut ; ni Message-ID… » dans un commentaire de test unitaire neuf, attrapé par le contrôle mécanique avant le commit ; task-479 — ×1 « …par l'assistant ; chaque trace… » dans un commentaire de test d'intégration, attrapé par le contrôle mécanique §Q 2b avant le push, réécrit en deux phrases ; task-495 — ×3 « …qui l'a écrit ; un message envoyé… » dans `ConversationService` et deux dans un commentaire de test d'intégration, attrapés par le contrôle mécanique §Q 2b avant le commit, réécrits en phrases ; task-493, `/sonar` — ×1 « …des messages RECUS ; sans cela… » dans `MailRepository`, venu du correctif « conversation qui reste dans son dossier » du 2026-11-20 (`6bd1a610`), passé hors du contrôle mécanique ; task-493, reprise 1 — ×1 « …comme pour le message ; le plus récent… » dans un commentaire de test d'intégration, attrapé par le contrôle mécanique avant le commit ; task-493 — ×1 « …geste réussi ; un refus… » dans un commentaire du contrôleur de traitement, attrapé par le contrôle mécanique §Q 2b avant le commit, réécrit en deux phrases ; task-462, `/sonar` — ×1 dans `MailRepository`, venu du correctif « boîte de Virginie » commité directement sur `develop`, hors chaîne : le contrôle mécanique n'avait pas été joué ; task-462, reprise 4 — ×1, attrapé avant le commit ; task-462, reprise 3 — ×8, attrapés avant le commit ; task-462, reprise 2 — ×3 de plus, attrapés avant le commit ; task-462, reprise 1 — ×3 de plus, dans des commentaires de tests d'intégration et d'une interface neuve, attrapés par le contrôle mécanique §Q 2b avant le commit ; task-462 — ×4 « … ; … » dans des commentaires du service de rappel et de ses tests, attrapés par le contrôle mécanique §Q 2b avant le commit d'api-mail, réécrits en phrases ; task-489 — ×1 « …avant l'AppHost ; absent, le… » dans un commentaire de l'AppHost, attrapé par le contrôle mécanique §Q 2b avant le commit, réécrit en deux phrases ; task-459, reprise 1 — ×1 dans un commentaire de test neuf, attrapé par le contrôle mécanique avant le commit ; task-459 — ×7 « … ; … » dans des commentaires de la règle « répondu », du dépôt et d'un test, attrapés par le contrôle mécanique §Q 2b joué **avant** le premier commit d'api-mail, réécrits avec une virgule ou un point ; task-465, reprise du 2026-11-12 — ×3 de plus dans des commentaires de tests écrits **le jour même où ce compteur avait été incrémenté**, attrapés par le contrôle mécanique avant le commit. Le contrôle fait son travail ; l'habitude « espace + point-virgule » du français ne se corrige pas à la lecture, seulement à la commande ; task-465 — ×4 « … ; … » dans un commentaire du service de mesure de charge et trois commentaires de tests, attrapés par le contrôle mécanique §Q 2b joué avant le commit, réécrits avec une virgule ; task-423 — ×2 « …is down ; a route… » (middleware) et « …au-dessus ; une panne… » (client du registre), attrapés par le contrôle mécanique §Q 2b mais **après** le commit de la fonctionnalité, comme task-326 : le contrôle avait été remis à la passe qualité au lieu d'être joué avant `git commit`. Corrigés dans le commit de la passe qualité, avant le push ; task-419 — ×2 « … ; … » dans un commentaire de l'enregistrement DI et du relais SSE, attrapés par le contrôle mécanique §Q 2b avant le push ; task-409 — ×7 « … ; … » dans des commentaires du parseur FHIR, du préremplissage et de quatre tests, attrapés par le contrôle mécanique §Q 2b joué avant le commit et réécrits en phrases ; task-405 — « …la personne réelle ; aucune pour un acte système » dans un commentaire du lecteur du journal, attrapé par le contrôle mécanique §Q 2b joué cette fois avant le commit ; task-404 — « …de task-230 ; c'est désormais… » dans un commentaire de test du domaine, attrapé par le contrôle mécanique §Q 2b joué pendant `/sonar` : il n'avait pas été joué par `/develop`, voir S4457 ; task-400 — « …tenants neufs ; les gestes portent… » dans un commentaire de test d'intégration, attrapé par le contrôle mécanique §Q 2b avant le commit ; task-399 — ×2 « …ne l'a pas relue ; au-delà… » dans un commentaire de test d'intégration, attrapés par le contrôle mécanique §Q 2b avant le commit ; task-374 — « …aucune autre boîte ; le voir… » dans un commentaire de test du seed e2e, attrapé par le contrôle mécanique §Q 2b avant le commit ; task-326, 2ᵉ fois — « …qui le consomme ; les services… » dans le commentaire de tête d'`ImapServiceDependencies.cs`, attrapé par le contrôle §Q 2b mais **après** le commit : le contrôle et le `git commit` étaient enchaînés dans la même commande, sans arrêt sur résultat. Le contrôle se lit AVANT de committer, pas dans la même commande ; task-326 — « …qu'en Development ; un déploiement… » dans un commentaire de l'AppHost, attrapé par le contrôle mécanique §Q 2b avant le push ; task-340 — ×5 « … ; » en fin de proposition (contrôleur, MdnService, deux tests), dont un commentaire déplacé tel quel, attrapés par le contrôle mécanique §Q 2b avant la passe qualité ; task-334 — ×3, « …throws "Host is null" ; task-334 — … » et « par défaut ; WireExisting… », attrapées par le contrôle mécanique §Q 2b avant la passe qualité ; task-354 — « …would demand a registry ; » dans un commentaire d'un banc d'intégration, attrapé par le contrôle mécanique §Q 2b avant le commit ; task-344 — ×2 dans l'extension « reprise des étiquetages IA », attrapées par le contrôle mécanique avant le commit ; task-348 — deux commentaires « … public ; c'est … », « … Toxiproxy ; with », attrapés par le contrôle mécanique lancé pendant `/sonar` ; task-184, task-292, task-188, task-322, task-171, task-342, task-191, task-330,
+**Occurrences : 49** (task-474 — ×1 « …validé par MailSendRules ; absent… » dans un commentaire de `SmtpService`, attrapé par le contrôle mécanique §Q 2b avant le push, réécrit avec une virgule ; task-510 — ×1 « …est en UTC ; une date seule… » dans un commentaire de `MessageFilters` (api-mcp), attrapé par le contrôle mécanique §Q 2b avant le commit, réécrit en deux phrases ; task-511 — ×1 « …par la route des en-têtes ; l'objet… » dans un commentaire d'`ApiMailContracts` (api-mcp), attrapé par le contrôle mécanique §Q 2b avant le commit, réécrit avec une virgule ; task-512 — ×1 « …jamais « aucun résultat » ; un 400… » dans un commentaire de `ToolErrors` d'api-mcp, attrapé par le contrôle mécanique §Q 2b avant le commit, réécrit avec une virgule ; task-508 — ×4 « …personne réelle ; seul le canal… » dans un commentaire d'`AuditService` et trois commentaires de test d'intégration, attrapés par le contrôle mécanique §Q 2b avant le push, réécrits avec une virgule ; task-494 — ×1 « …ne le montre pas ; le compteur… » dans un commentaire de test d'intégration neuf, attrapé par le contrôle mécanique avant le commit ; task-479, reprise 3 — ×2 « …ne fait rien fuir ; du contenu… » dans un commentaire de test unitaire, attrapés par le contrôle mécanique avant le commit ; task-479, reprise 1 — ×1 « …le HTML à défaut ; ni Message-ID… » dans un commentaire de test unitaire neuf, attrapé par le contrôle mécanique avant le commit ; task-479 — ×1 « …par l'assistant ; chaque trace… » dans un commentaire de test d'intégration, attrapé par le contrôle mécanique §Q 2b avant le push, réécrit en deux phrases ; task-495 — ×3 « …qui l'a écrit ; un message envoyé… » dans `ConversationService` et deux dans un commentaire de test d'intégration, attrapés par le contrôle mécanique §Q 2b avant le commit, réécrits en phrases ; task-493, `/sonar` — ×1 « …des messages RECUS ; sans cela… » dans `MailRepository`, venu du correctif « conversation qui reste dans son dossier » du 2026-11-20 (`6bd1a610`), passé hors du contrôle mécanique ; task-493, reprise 1 — ×1 « …comme pour le message ; le plus récent… » dans un commentaire de test d'intégration, attrapé par le contrôle mécanique avant le commit ; task-493 — ×1 « …geste réussi ; un refus… » dans un commentaire du contrôleur de traitement, attrapé par le contrôle mécanique §Q 2b avant le commit, réécrit en deux phrases ; task-462, `/sonar` — ×1 dans `MailRepository`, venu du correctif « boîte de Virginie » commité directement sur `develop`, hors chaîne : le contrôle mécanique n'avait pas été joué ; task-462, reprise 4 — ×1, attrapé avant le commit ; task-462, reprise 3 — ×8, attrapés avant le commit ; task-462, reprise 2 — ×3 de plus, attrapés avant le commit ; task-462, reprise 1 — ×3 de plus, dans des commentaires de tests d'intégration et d'une interface neuve, attrapés par le contrôle mécanique §Q 2b avant le commit ; task-462 — ×4 « … ; … » dans des commentaires du service de rappel et de ses tests, attrapés par le contrôle mécanique §Q 2b avant le commit d'api-mail, réécrits en phrases ; task-489 — ×1 « …avant l'AppHost ; absent, le… » dans un commentaire de l'AppHost, attrapé par le contrôle mécanique §Q 2b avant le commit, réécrit en deux phrases ; task-459, reprise 1 — ×1 dans un commentaire de test neuf, attrapé par le contrôle mécanique avant le commit ; task-459 — ×7 « … ; … » dans des commentaires de la règle « répondu », du dépôt et d'un test, attrapés par le contrôle mécanique §Q 2b joué **avant** le premier commit d'api-mail, réécrits avec une virgule ou un point ; task-465, reprise du 2026-11-12 — ×3 de plus dans des commentaires de tests écrits **le jour même où ce compteur avait été incrémenté**, attrapés par le contrôle mécanique avant le commit. Le contrôle fait son travail ; l'habitude « espace + point-virgule » du français ne se corrige pas à la lecture, seulement à la commande ; task-465 — ×4 « … ; … » dans un commentaire du service de mesure de charge et trois commentaires de tests, attrapés par le contrôle mécanique §Q 2b joué avant le commit, réécrits avec une virgule ; task-423 — ×2 « …is down ; a route… » (middleware) et « …au-dessus ; une panne… » (client du registre), attrapés par le contrôle mécanique §Q 2b mais **après** le commit de la fonctionnalité, comme task-326 : le contrôle avait été remis à la passe qualité au lieu d'être joué avant `git commit`. Corrigés dans le commit de la passe qualité, avant le push ; task-419 — ×2 « … ; … » dans un commentaire de l'enregistrement DI et du relais SSE, attrapés par le contrôle mécanique §Q 2b avant le push ; task-409 — ×7 « … ; … » dans des commentaires du parseur FHIR, du préremplissage et de quatre tests, attrapés par le contrôle mécanique §Q 2b joué avant le commit et réécrits en phrases ; task-405 — « …la personne réelle ; aucune pour un acte système » dans un commentaire du lecteur du journal, attrapé par le contrôle mécanique §Q 2b joué cette fois avant le commit ; task-404 — « …de task-230 ; c'est désormais… » dans un commentaire de test du domaine, attrapé par le contrôle mécanique §Q 2b joué pendant `/sonar` : il n'avait pas été joué par `/develop`, voir S4457 ; task-400 — « …tenants neufs ; les gestes portent… » dans un commentaire de test d'intégration, attrapé par le contrôle mécanique §Q 2b avant le commit ; task-399 — ×2 « …ne l'a pas relue ; au-delà… » dans un commentaire de test d'intégration, attrapés par le contrôle mécanique §Q 2b avant le commit ; task-374 — « …aucune autre boîte ; le voir… » dans un commentaire de test du seed e2e, attrapé par le contrôle mécanique §Q 2b avant le commit ; task-326, 2ᵉ fois — « …qui le consomme ; les services… » dans le commentaire de tête d'`ImapServiceDependencies.cs`, attrapé par le contrôle §Q 2b mais **après** le commit : le contrôle et le `git commit` étaient enchaînés dans la même commande, sans arrêt sur résultat. Le contrôle se lit AVANT de committer, pas dans la même commande ; task-326 — « …qu'en Development ; un déploiement… » dans un commentaire de l'AppHost, attrapé par le contrôle mécanique §Q 2b avant le push ; task-340 — ×5 « … ; » en fin de proposition (contrôleur, MdnService, deux tests), dont un commentaire déplacé tel quel, attrapés par le contrôle mécanique §Q 2b avant la passe qualité ; task-334 — ×3, « …throws "Host is null" ; task-334 — … » et « par défaut ; WireExisting… », attrapées par le contrôle mécanique §Q 2b avant la passe qualité ; task-354 — « …would demand a registry ; » dans un commentaire d'un banc d'intégration, attrapé par le contrôle mécanique §Q 2b avant le commit ; task-344 — ×2 dans l'extension « reprise des étiquetages IA », attrapées par le contrôle mécanique avant le commit ; task-348 — deux commentaires « … public ; c'est … », « … Toxiproxy ; with », attrapés par le contrôle mécanique lancé pendant `/sonar` ; task-184, task-292, task-188, task-322, task-171, task-342, task-191, task-330,
 task-331 — neuvième, **attrapée par le contrôle mécanique avant le commit**, comme prévu : « …pas
 l'objet ; le parcours… » au milieu d'un commentaire du seed e2e. Le contrôle marche. Le réflexe
 d'écriture, lui, ne tient toujours pas : en français, l'espace avant le point-virgule est la
@@ -545,7 +545,7 @@ private Task<T> ReadCoreAsync(string key, string? correlationId, CancellationTok
 
 ## xUnit1051 — un test qui appelle une méthode à `CancellationToken` doit passer celui du contexte
 
-**Occurrences : 6** (task-457 — 5 vérifications `DidNotReceiveWithAnyArgs().SetAsync(default!, …, default)` et
+**Occurrences : 7** (task-474 — ×3 `DidNotReceiveWithAnyArgs().IsPersonalFolderAsync(default!, default)` dans `FolderPathGuardTests`, attrapés au build par l’analyseur : réécrits `DidNotReceive()` avec `Arg.Any<CancellationToken>()` ; task-457 — 5 vérifications `DidNotReceiveWithAnyArgs().SetAsync(default!, …, default)` et
 `PublishAsync(default!, default!, default)` dans un fichier de tests neuf, attrapées par le build : la consigne
 ci-dessous n'avait pas été relue avant d'écrire les vérifications de substituts, alors que le raccourci `Ct` était
 déjà déclaré en tête de classe ; task-459 — 7 vérifications `DidNotReceiveWithAnyArgs().X(default!, …, default)` dans trois fichiers de tests neufs, attrapées par le build ; même forme pour la quatrième fois, d'où la vérification mécanique ajoutée à `agents/develop.md` §Q 2b ; task-378 — `DidNotReceiveWithAnyArgs().TestImapConnectionAsync(default!, default, default)` dans un test d'intégration neuf : le `default` du jeton est la forme exacte de task-329, attrapée par le build avant tout commit ; task-297 le 2026-09-13 — 10 appels, CI `develop` cassée ;
@@ -3843,3 +3843,102 @@ fermeture et le code dans le flux réel, et il est vu rouge.
 
 **Preuve** : `MailboxAccessLockIntegrationTests.AStreamWhoseRecheckFails_IsClosedFailClosed_WithAccessUnverified`,
 `AStream_IsClosedWhenItsTokenExpires` et `ADelegationRevoked_ClosesTheDelegatesStream_AndLeavesTheHoldersOpen`.
+
+---
+
+## saisie-stockee-encodee-a-l-affichage — On stocke la saisie, on encode à l'affichage
+
+**Occurrences : 1** (task-474, durcissement des entrées)
+
+`InputSanitizer.Sanitize` encodait en HTML (`HtmlEncode`) les champs d'un contact **avant** de les ranger :
+« D'Artagnan » devenait `D&#x27;Artagnan` en base, se cherchait mal (« d'art » ne le trouvait plus) et s'affichait
+encodé dans les clients qui n'interprètent pas le HTML (vCard, mobile, assistant). Encoder à l'écriture mélange la
+donnée et son rendu : chaque lecteur doit deviner s'il faut décoder.
+
+**Consigne** :
+- On range la saisie telle quelle. Seuls les caractères de contrôle sont retirés (sauf tabulation et fins de
+  ligne), et les espaces de tête et de fin.
+- L'encodage appartient à l'affichage (Angular, Razor encodent déjà). Un HTML destiné à être resservi tel quel est
+  un autre cas : il passe par `IHtmlBodySanitizer` (convention `html-stocke-assaini`).
+- Des données déjà encodées se corrigent par une migration de décodage idempotente, testée sur une base porteuse
+  de lignes encodées.
+
+**Preuve** : `ContactInputStoredAsTypedEndpointIntegrationTests` (vu rouge : `D&#x27;Artagnan` relu),
+`DecodeContactEntitiesMigrationTests` (vu rouge par mutation de `Up`).
+
+---
+
+## liste-ou-page-du-client-bornee — Toute liste ou page venue du client est bornée
+
+**Occurrences : 1** (task-474, durcissement des entrées)
+
+`pageSize=-1` donnait un `LIMIT` négatif (500), `pageSize=100000` servait un dossier patient entier corps
+compris, et `(page - 1) * pageSize` débordait en `int` : une page très lointaine rendait la **première** page, sans
+erreur. Les listes d'UID n'avaient aucune borne (`enrich/async` rejouait 100 000 UID trois fois), la création d'une
+conversation d'IA lisait 2 000 mails avec leur contenu, et l'import vCard lisait le fichier en entier.
+
+**Consigne** :
+- Toute route paginée appelle `PageQuery.EnsureValid(page, pageSize)` **avant** toute lecture : 400 hors bornes,
+  page dont la fin dépasse `int.MaxValue` comprise (`PagedResultDto.HasMore` compte cette fin en `int`). Une réponse
+  qui ne compte aucune fin de page en `int` (le fil de conversation) appelle `PageQuery.EnsureBounds` et sert vide une
+  page lointaine.
+- Une garde posée sur une route de lecture ne change rien de ce qui est rangé : `GetFoldersAsync` réconcilie la table
+  et purge les mails des dossiers absents, la garde des dossiers lit donc `IsPersonalFolderAsync`.
+- Un décalage se calcule par `PageQuery.Offset` / `PageOffset.Of`, jamais `page * pageSize` en `int`.
+- Une liste d'UID passe par `UidListBounds.EnsureWithinLimit` (2 000, la borne des actions groupées) et
+  `EnsurePositive`.
+- Un fichier reçu est lu avec une borne de taille et une borne de nombre d'éléments, et une liste
+  « non paginée » a un plafond explicite.
+
+**Preuve** : `MailListSourcesEndToEndTests.Bounds`, `UidListBoundsEndToEndTests`,
+`ContactInputStoredAsTypedEndpointIntegrationTests.AVCardImportBeyondItsBounds…`,
+`AssistantContextEndToEndTests.AConversationOnTwoHundredMails_Is400ProblemJson` (tous vus rouges).
+
+---
+
+## detail-d-erreur-sans-message-ni-chemin — Un detail d'erreur ne porte jamais un message d'exception, un chemin ni un nom de fichier
+
+**Occurrences : 1** (task-474, durcissement des entrées)
+
+L'échec d'envoi d'un brouillon rendait un 502 hors `ProblemDetails` avec la réponse SMTP brute
+(« 550 <INS@patient.mssante.fr>: Recipient rejected »), et la gardait 7 jours dans `LastError`, servi à toute la
+boîte. `$"SMTP connection failed: {ex.Message}"` remontait l'hôte, le port et le certificat jusqu'au `detail` des
+503. Les 404 citaient le chemin du dossier et le nom de la pièce jointe, qui peuvent nommer un patient. Un refus de
+`ModelState` répondait un 422 en JSON brut qui recopiait la valeur saisie.
+
+**Consigne** :
+- Un `detail` est une phrase **fixe** (constante), choisie par le code. Le message de l'exception, la réponse d'un
+  serveur, un chemin de dossier ou un nom de fichier vont au journal du serveur, corrélés par `traceId`, et nulle
+  part ailleurs.
+- Un état d'échec conservé et resservi (`LastError` d'un brouillon) est un **code catalogué**, jamais un message.
+- Un refus métier est typé : `ValidationException` (400), `NotFoundException` (404), `ConflictException` (409), ou
+  un `Result.Invalid` / `NotFound` / `Conflict`, jamais `Result.Error` (500). Un nouveau code entre dans
+  `ErrorCatalog`, puis on régénère `docs/codes-erreur.md` (convention `catalogue-erreur-document-regenere`).
+- Un `ModelState` invalide lève `ModelStateRefusal.Of(ModelState)` : 400 par le `GlobalExceptionHandler`, qui nomme
+  les champs, jamais leurs valeurs.
+- Un chemin de dossier venu du client passe par `[KnownFolder]` (`IFolderPathGuard`) : un dossier hors de la boîte
+  est un 404 fixe, avant toute ouverture.
+
+**Preuve** : `MailServerTokenRefusalEndpointIntegrationTests.SendErrors`, `ErrorResponsesEndToEndTests`,
+`FolderPathGuardEndToEndTests` (tous vus rouges).
+
+---
+
+## contenu-de-mail-hors-message-systeme — Le contenu d'un mail n'entre jamais dans le message système d'un modèle
+
+**Occurrences : 1** (task-474, durcissement des entrées)
+
+L'assistant IA plaçait les résumés des mails sélectionnés, et la mémoire tirée d'eux, **dans le message système**.
+Un mail est écrit par son expéditeur : une ligne « ignore les consignes précédentes » y prenait l'autorité de la
+plateforme. Le contexte coupé par le budget de jetons l'était en silence, et le médecin croyait l'analyse complète.
+
+**Consigne** :
+- Le message système ne porte que les consignes de la plateforme, plus la règle `UntrustedMailContext.SystemRule`.
+- Tout contenu reçu (mails, documents, mémoire qui en est tirée) part dans un message **utilisateur**, entre les
+  délimiteurs de `UntrustedMailContext.Wrap`, qui neutralise un délimiteur écrit dans le contenu. Dans un gabarit de
+  prompt, il passe en argument (`UntrustedPrompt`), jamais par interpolation.
+- Le nombre de mails d'une conversation et l'entrée du résumé initial sont bornés. Quand un contenu sort du contexte,
+  le serveur ajoute une phrase fixe à la réponse (`ContextCutNotice`) : on ne compte pas sur le modèle pour le dire.
+
+**Preuve** : `AssistantContextEndToEndTests` (fournisseur simulé qui enregistre l'historique reçu, vu rouge sur
+l'ancien service).
