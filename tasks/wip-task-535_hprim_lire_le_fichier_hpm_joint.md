@@ -160,7 +160,8 @@ les deux clients se comportent pareil.
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 01 s | — | — | — | — |
 | /develop | ok | 1 h 03 min | 3 (2 min 31 s) | 3 (30 min 02 s) | — | api-mail 1B/1T, client-angular 1B/1T, client-mobile 1B/1T |
-| **Total cycle** | | **1 h 04 min** | **3 (2 min 31 s)** | **3 (30 min 02 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 3 min 23 s | — | — | — | — |
+| **Total cycle** | | **1 h 07 min** | **3 (2 min 31 s)** | **3 (30 min 02 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -203,7 +204,7 @@ les deux clients se comportent pareil.
 - Local build / test : ✓ api-mail (build ; suite complète 8 790 tests verts, intégration 26 min) ; client-angular
   (build, `npm test` 12 projets verts) ; client-mobile (build, 2 390 tests verts). ESLint 0 erreur sur les fichiers touchés.
 - contract_impact : api-mcp, client-mobile, client-angular — aucun impact (avertissements de lecture tolérante préexistants).
-- Serena : non utilisé (indisponible au démarrage de la session), repli git grep.
+- Serena : non sollicité (sites connus par le relevé du task file), repli git grep.
 - Passe qualité (/simplify) : revue directe des diffs (réutilisation, simplification, efficacité, altitude), aucune
   simplification appliquée sur api-mail, client-angular, client-mobile ; le décodeur est recopié dans chaque client
   (dépôts distincts, aucun paquet commun).
@@ -212,3 +213,31 @@ les deux clients se comportent pareil.
   d'interface ajouté (aucun `data-testid` nouveau nécessaire). `/e2e` vert : à jouer par l'étape `/e2e`.
 - Green marked : api-mail, client-angular, client-mobile (`Tools/green/green.py`)
 - Next step : /review task-535 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- approved at : api-mail 331bb3ee · client-angular 5bf137b7 · client-mobile 14936a8b
+- Relecteur : sub-agent `reviewer` (indépendant). Serena : non sollicité, repli git grep (appelants de
+  `attachmentPreviewKind`, `decodeText`, `previewBlob`, `isPreviewable`, `onAttachmentSelected`, lecteurs du seed).
+- contract_impact : api-mcp aucun impact · client-mobile aucun impact · client-angular aucun impact.
+- Règle 1b : API inchangée (diff api-mail = catalogue + seed e2e) ; preuve d'intégration = E2E-ATTACH-002 sur les deux
+  clients, rouge par M1 et M2 (Develop log).
+- DOD, clause scénario : E2E-ATTACH-002 v1 au catalogue, tests des deux clients en version 1.
+- Vue conversation weda2 inchangée (appel sans nom de fichier), règle 4 tenue (blob forcé, iframe sandbox, `<pre>` interpolé).
+
+#### Suggestions (non bloquantes)
+- Repli final en windows-1252 côté client, ASCII côté `HprimReader` : un fichier sans « é » ni « è » majoritaire montre
+  ses accents dans le fichier brut et « ? » dans le compte rendu décodé. Plus juste pour le médecin ; alignement du
+  serveur à proposer dans une task séparée.
+- Sonde UTF-8 : le client vérifie tout le fichier, le serveur les 51 200 premiers octets (préambule suffisant côté serveur).
+  Cas marginal (UTF-8 > 50 Ko avec un octet invalide tardif).
+- Mobile : toute pièce `text/*` passe désormais par `decodeText` (un `.txt` windows-1252 déclaré `text/plain` affiche ses
+  accents au lieu de « � »), alignement sur weda2 ; à signaler dans la PR au regard de la règle 6.
+
+#### À corriger par la reprise
+- aucun
+
+#### Arbitrage humain
+- aucun
