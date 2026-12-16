@@ -290,6 +290,23 @@ le cherche comme biologie anormale, est vert sur weda2.
 | Duplication | 0,3 % | 0,3 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
 
+## Lint log
+
+- **client-angular** : `nx affected -t lint --projects=tag:scope:mss`, base `origin/feature/nova-mss-weda-integration`.
+  - 1 projet joué, 0 erreur.
+  - ESLint sur les trois fichiers e2e de la task : 0 erreur. Il reste 28 avertissements, dont aucun corrigeable
+    automatiquement sans risque.
+  - Aucun correctif, donc aucun commit. 1 itération.
+  - Le marqueur vert de `/develop` tient : client-angular `5fc4dd33`.
+
+## Lint mobile log
+
+- **client-mobile** : `npm run lint` passe sans erreur sur tous les fichiers (1 itération).
+- Les fichiers de la task sont sous `e2e/`, hors du périmètre de `ng lint`, qui n'a pas de configuration ESLint pour
+  `e2e/`. Leur type-check est vert (voir le `## Develop log`).
+- Aucun correctif, donc aucun commit.
+- Le marqueur vert de `/develop` tient : client-mobile `0bc9041`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-537 --sync` — ne pas éditer à la main)*
@@ -300,4 +317,8 @@ le cherche comme biologie anormale, est vert sur weda2.
 | /develop | ok | 1 h 08 min | 3 (2 min 03 s) | 11 (35 min 57 s) | — | api-mail 1B/9T, client-mobile 1B/1T, client-angular 1B/1T |
 | /review-code | ok | 3 min 05 s | — | — | — | — |
 | /sonar | ok | 1 h 07 min | 2 (2 min 35 s) | 12 (59 min 06 s) | 4 (2 min 39 s) | 2 itération(s), api-mail 2B/12T |
-| **Total cycle** | | **2 h 19 min** | **5 (4 min 38 s)** | **23 (1 h 35 min)** | **4 (2 min 39 s)** | |
+| /lint-angular | ok | 55 s | — | — | — | 1 itération(s) |
+| /lint-mobile | ok | 30 s | — | — | — | 1 itération(s) |
+| **Total cycle** | | **2 h 20 min** | **5 (4 min 38 s)** | **23 (1 h 35 min)** | **4 (2 min 39 s)** | |
+
+Autres commandes mesurées : lint ×2 (53 s)

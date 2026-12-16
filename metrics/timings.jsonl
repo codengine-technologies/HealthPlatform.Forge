@@ -14662,3 +14662,9 @@
 {"ts":"2026-12-16T17:41:57+01:00","run_id":"-","type":"step","task":"task-472","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":16333}
 {"ts":"2026-12-16T17:39:57+01:00","run_id":"-","type":"step_start","task":"task-539","step":"review-code"}
 {"ts":"2026-12-16T17:42:35+01:00","run_id":"-","type":"step","task":"task-539","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":157968}
+{"ts":"2026-12-16T17:51:13+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-537","step":"lint-angular"}
+{"ts":"2026-12-16T17:51:42+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-537","step":"lint-angular","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx nx affected -t lint --base=origin/feature/nova-mss-weda-integration --head=HEAD --parallel=3 --projects=tag:scope:mss","duration_ms":27852,"exit_code":0}
+{"ts":"2026-12-16T17:52:09+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-537","step":"lint-angular","status":"ok","note":"","iterations":1,"duration_ms":55500}
+{"ts":"2026-12-16T17:52:12+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-537","step":"lint-mobile"}
+{"ts":"2026-12-16T17:52:38+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-537","step":"lint-mobile","repo":"client-mobile","kind":"lint","label":"","cwd":"Client/Mobile","cmd":"npm run lint","duration_ms":25557,"exit_code":0}
+{"ts":"2026-12-16T17:52:43+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-537","step":"lint-mobile","status":"ok","note":"","iterations":1,"duration_ms":30977}
