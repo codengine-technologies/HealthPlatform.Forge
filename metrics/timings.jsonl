@@ -14303,6 +14303,9 @@
 {"ts":"2026-12-16T00:38:13+01:00","run_id":"-","type":"step","task":"task-471","step":"sonar","status":"ok","note":"après reprise 2 : QG OK, 0 issue","iterations":0,"duration_ms":1940525}
 {"ts":"2026-12-16T00:24:57+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-488","step":"tech-writer"}
 {"ts":"2026-12-16T00:25:48+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-488","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":50889}
+{"ts":"2026-12-16T09:29:35+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-535","step":"start"}
+{"ts":"2026-12-16T09:29:49+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-535","step":"start","status":"failed","note":"pré-flight refusé : client-angular arbre sale (front/.claude/compact-log.txt)","iterations":null,"duration_ms":14855}
+{"ts":"2026-12-16T14:09:43+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-537","step":"start"}
 {"ts":"2026-12-16T00:38:24+01:00","run_id":"-","type":"step_start","task":"task-471","step":"lint-angular"}
 {"ts":"2026-12-16T00:38:24+01:00","run_id":"-","type":"step","task":"task-471","step":"lint-angular","status":"skipped","note":"client-angular non touché","iterations":null,"duration_ms":184}
 {"ts":"2026-12-16T00:38:29+01:00","run_id":"-","type":"step_start","task":"task-471","step":"lint-mobile"}
@@ -14507,3 +14510,6 @@
 {"ts":"2026-12-16T14:29:37+01:00","run_id":"-","type":"cmd","task":"task-472","step":"sonar","repo":"api-mail","kind":"test","label":"coverage","cwd":"-","cmd":"dotnet test tests/mss.mail.integration.tests/mss.mail.integration.tests.csproj --configuration Release --no-build --collect:XPlat Code Coverage;Format=opencover --results-directory TestResults --logger console;verbosity=minimal","duration_ms":1604269,"exit_code":0}
 {"ts":"2026-12-16T14:30:46+01:00","run_id":"-","type":"cmd","task":"task-472","step":"sonar","repo":"api-mail","kind":"scan","label":"end","cwd":"-","cmd":"dotnet sonarscanner end /d:sonar.token=***","duration_ms":68843,"exit_code":0}
 {"ts":"2026-12-16T14:31:33+01:00","run_id":"-","type":"step","task":"task-472","step":"sonar","status":"ok","note":"","iterations":2,"duration_ms":4085772}
+{"ts":"2026-12-16T14:10:38+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-537","step":"start","status":"ok","note":"","iterations":null,"duration_ms":54874}
+{"ts":"2026-12-16T14:10:46+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-537","step":"develop"}
+{"ts":"2026-12-16T14:18:32+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-537","step":"develop","status":"failed","note":"questions/task-537.md : cause du rouge BIO-008 differente du plan (ordre de suite), DoD a arbitrer","iterations":null,"duration_ms":466571}

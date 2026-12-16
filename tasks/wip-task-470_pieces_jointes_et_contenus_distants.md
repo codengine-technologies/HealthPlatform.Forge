@@ -2,7 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Couloir**: forge-3
-**Reprises**: 6
+**Reprises**: 7
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13.
@@ -1162,3 +1162,22 @@ Relecteur : `reviewer`, relecture limitée à la portée fixée par l'humain (B9
   (forge-2, PR api-mail #410 ouverte) l'a repris le 2026-12-16, pour un autre scénario (fichier HPRIM joint). La
   seconde PR mergée aura deux scénarios sous le même identifiant. Prévention :
   `conventions/e2e.md` § `identifiant-de-scenario-entre-couloirs`.
+
+#### Décision humaine du 2026-12-16 — reprise limitée à la synchronisation
+- L'humain choisit l'option A de `questions/task-470.md`. C'est une septième reprise, limitée à la synchronisation.
+  - Fusion d'`origin/develop` (api-mail, client-mobile) et d'`origin/feature/nova-mss-weda-integration`
+    (client-angular). Les deux conflits sont résolus en gardant l'aperçu HPRIM de task-534 et le blob typé de
+    task-470.
+  - Le scénario de task-470 est renommé `E2E-ATTACH-003` (catalogue, deux clients, `conventions/e2e.md`). task-535
+    garde `E2E-ATTACH-002`.
+  - Les trois suggestions de test de la revue finale (passage 8) sont appliquées.
+  - Puis : suites, `/review --code`, `/e2e`, validation finale et PR. Rien d'autre n'entre dans cette reprise.
+
+#### À corriger par la reprise 7
+- **Sync** : fusionner les branches d'intégration et résoudre les conflits de `client-mobile/e2e/specs/functional.spec.ts`
+  et de `medical-document-modal.component.ts`.
+- **Identifiant** : renommer le scénario de task-470, d'`E2E-ATTACH-002` en `E2E-ATTACH-003`.
+- **Tests** (suggestions du passage 8) :
+  - corriger le commentaire du cas `u\&#10;rl(` : un rejet par prudence ;
+  - borne `D−3` dans `Exceeds_NeverStaysBelowTheDepthTheParserBuilds` ;
+  - borne serrée par forme au lieu de `ShortMarkupBound = 32`.
