@@ -159,4 +159,56 @@ les deux clients se comportent pareil.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 01 s | — | — | — | — |
-| **Total cycle** | | **1 min 01 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 03 min | 3 (2 min 31 s) | 3 (30 min 02 s) | — | api-mail 1B/1T, client-angular 1B/1T, client-mobile 1B/1T |
+| **Total cycle** | | **1 h 04 min** | **3 (2 min 31 s)** | **3 (30 min 02 s)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- Repos touched : api-mail (seed e2e et catalogue seulement), client-angular, client-mobile
+- DTOs published : no DTO change — Interop published : no interop change
+- **Choix technique** : détection côté client, **aucun changement de l'API**. Un `.hpm` (extension, insensible à la casse)
+  s'affiche en texte quel que soit le type déclaré. Le texte est décodé dans le navigateur selon les mêmes règles que
+  `HprimReader.DetectEncoding` (préambule UTF-16/UTF-8, UTF-16 sans préambule, UTF-8 strict, sinon la page de codes où
+  « é » puis « è » domine : windows-1252, Mac Roman, DOS 850 par table). Repli final windows-1252 (HprimReader : ASCII).
+  Le téléchargement garde les octets d'origine du fichier (bouton de téléchargement de la ligne, inchangé). Vue
+  conversation weda2 inchangée (elle appelle `attachmentPreviewKind` sans nom de fichier).
+- **API inchangée** : pas de test d'intégration de route ajouté (DOD, cas « si l'API ne change pas ») ; preuve
+  d'intégration = scénario **E2E-ATTACH-002**, joué contre le vrai backend e2e sur les deux clients.
+- Commits :
+  - api-mail : 331bb3ee test(e2e): E2E-ATTACH-002 — fichier HPRIM joint lu à l'écran, seed en windows-1252
+  - client-angular : 5bf137b7 feat(mss): afficher le fichier HPRIM .hpm joint, accents justes
+  - client-mobile : 14936a8 feat(mobile): afficher le fichier HPRIM .hpm joint, accents justes
+- Seed : `cr-bio-hprim` encodé en windows-1252 (`HprimSamples.EncodeCodePage`), toujours déclaré
+  `application/octet-stream`. Aucun message ajouté : ni compteur, ni tri, ni filtre médical touché. E2E-BIO-003 rejoué
+  vert sur les deux clients avec le seed en windows-1252.
+- Tests unitaires, vus rouges sur le code d'avant puis verts :
+  - weda2 `attachment-preview.util.spec.ts` : `.hpm` déclaré octet-stream / text/plain / vide / null / pdf / html → texte ;
+    `.txt`, `.hpr`, `.hpm.zip` en octet-stream → téléchargement ; UTF-16 sans préambule, Mac Roman, DOS 850 (6 rouges).
+  - weda2 `mail-attachment.component.spec.ts` : `.hpm` octet-stream émis en aperçu sans téléchargement ; `.txt`
+    octet-stream toujours téléchargé (règle 6).
+  - weda2 `mail-detail.component.spec.ts` : `.hpm` windows-1252 déclaré octet-stream → aperçu texte UTF-8, accents justes.
+  - mobile `mail-attachment.component.spec.ts` : `.hpm` octet-stream → aperçu ; `.txt` octet-stream → téléchargement.
+  - mobile `mail-detail.component.spec.ts` : `.hpm` windows-1252 déclaré octet-stream **et** text/plain → texte accentué
+    (rouge : « H�moglobine »).
+  - mobile `text-decoding.util.spec.ts` (nouveau) : extension, windows-1252, UTF-8, UTF-16, Mac Roman, DOS 850.
+- E2E-ATTACH-002 v1 (catalogue, mobile, weda2), joué sur un montage `--serve-only` :
+  - vert sur le code neuf, les deux clients ;
+  - **M1** (composants client d'avant, HEAD~1) : rouge sur « le fichier s'affiche avec ses lignes techniques »
+    (aucun aperçu, le clic télécharge), mobile et weda2 ;
+  - **M2** (code neuf, décodage forcé en UTF-8 seul) : rouge sur « le mot accentué du fichier est lu avec son
+    accent », mobile et weda2 ; bundle muté vérifié servi (journal ng serve mobile, contenu des chunks weda2) ;
+  - restauré, revu vert avec E2E-BIO-003 sur les deux clients.
+- Trou du filet : ligne ajoutée dans `conventions/e2e.md` ; `conventions/angular.md` « texte-recu-force-en-utf8 »
+  étendue au mobile (Occurrences 2 : `blob.text()` sur un texte reçu).
+- Local build / test : ✓ api-mail (build ; suite complète 8 790 tests verts, intégration 26 min) ; client-angular
+  (build, `npm test` 12 projets verts) ; client-mobile (build, 2 390 tests verts). ESLint 0 erreur sur les fichiers touchés.
+- contract_impact : api-mcp, client-mobile, client-angular — aucun impact (avertissements de lecture tolérante préexistants).
+- Serena : non utilisé (indisponible au démarrage de la session), repli git grep.
+- Passe qualité (/simplify) : revue directe des diffs (réutilisation, simplification, efficacité, altitude), aucune
+  simplification appliquée sur api-mail, client-angular, client-mobile ; le décodeur est recopié dans chaque client
+  (dépôts distincts, aucun paquet commun).
+- DOD self-check : build/tests ✓, tests de composant weda2 et mobile ✓ (vus rouges), cas API inchangée documenté ✓,
+  E2E-ATTACH-002 ✓ (rouge puis vert, deux clients), ligne `conventions/e2e.md` ✓, aucun log ajouté ✓, aucun texte
+  d'interface ajouté (aucun `data-testid` nouveau nécessaire). `/e2e` vert : à jouer par l'étape `/e2e`.
+- Green marked : api-mail, client-angular, client-mobile (`Tools/green/green.py`)
+- Next step : /review task-535 --code

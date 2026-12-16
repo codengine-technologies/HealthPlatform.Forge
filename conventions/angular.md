@@ -661,23 +661,26 @@ par lint sur du code frais est un échec de lecture de ce fichier.
 
 ### texte-recu-force-en-utf8 — Un texte reçu se décode dans son encodage réel avant d'être affiché
 - **Règle** : convention projet (affichage, invisible au lint)
-- **Repos** : `client-angular` (le mobile ne prévisualise pas les pièces texte)
+- **Repos** : les deux (weda2 : `decodeText` d'`attachment-preview.util.ts` ; mobile : `text-decoding.util.ts`, depuis task-535)
 - **Piège** : l'aperçu d'une pièce `text/plain` relabellisait le blob en `text/plain;charset=utf-8`
   sans toucher aux octets. Un HPRIM de laboratoire, presque toujours en windows-1252, s'affichait
   avec un « � » à chaque accent. Forcer le **type** est une mesure de sécurité (task-368) ; forcer
   le **charset** sans décoder est un contresens.
 - **Consigne** : un texte venu de l'extérieur se décode dans son encodage réel avant d'être affiché
   ou réencodé : `decodeText` (`attachment-preview.util.ts`), mêmes règles que `HprimReader`
-  d'api-mail (préambule UTF-16 ou UTF-8, UTF-8 strict, sinon windows-1252). Tout test d'affichage
-  d'un texte reçu porte au moins une donnée **accentuée en windows-1252**.
+  d'api-mail (préambule UTF-16 ou UTF-8, UTF-16 sans préambule, UTF-8 strict, sinon la page de codes
+  où « é » domine : windows-1252, Mac Roman ou DOS 850). Jamais `blob.text()` sur un texte reçu : il
+  lit en UTF-8 seul (récidive task-535, sur le mobile). Un HPRIM se reconnaît à l'extension `.hpm`,
+  jamais à son type déclaré (`isHprimFileName`). Tout test d'affichage d'un texte reçu porte au moins
+  une donnée **accentuée en windows-1252**.
   **Côté test** : un aperçu devenu asynchrone est refermé par l'effet de chargement du message si
   le test sélectionne le message et clique dans le même tick ; ouvrir le message d'abord
   (`TestBed.tick()`, requête de contenu soldée), comme l'interface.
 - **Preuve** : `mail-detail.component.spec.ts` (« previews a windows-1252 HPRIM with its accents »),
   rouge sous mutation (`Pr�l�vement`), vert après ; `attachment-preview.util.spec.ts`
   (`decodeText`, `previewTextBlob`).
-- **Origine** : correction directe du 2026-11-09 (capture humaine, `261109954185.hpm`, jeu `EmlFactory`)
-- **Occurrences** : 1
+- **Origine** : correction directe du 2026-11-09 (capture humaine, `261109954185.hpm`, jeu `EmlFactory`) ; task-535 (mobile)
+- **Occurrences** : 2
 
 ### formulaire-qui-lance-avant-son-bouton — Un formulaire de critères ne déclenche rien avant son bouton d'action
 - **Règle** : convention projet (comportement, invisible au lint)
