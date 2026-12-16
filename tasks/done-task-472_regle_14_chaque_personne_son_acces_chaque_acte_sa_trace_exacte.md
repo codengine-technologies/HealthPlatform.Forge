@@ -487,7 +487,8 @@ Pas de récidive. Aucun bloquant.
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 38 s | — | — | — | e2e ×2 (3 min 06 s) |
 | /review | ok | 1 min 33 s | — | — | — | — |
-| **Total cycle** | | **1 h 50 min** | **7 (5 min 27 s)** | **15 (2 h 19 min)** | **4 (2 min 34 s)** | |
+| /tech-writer | ok | 26 s | — | — | — | — |
+| **Total cycle** | | **1 h 51 min** | **7 (5 min 27 s)** | **15 (2 h 19 min)** | **4 (2 min 34 s)** | |
 
 ## E2E log
 
