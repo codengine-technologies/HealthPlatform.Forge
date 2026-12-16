@@ -166,9 +166,9 @@ Règles :
 | /lint-angular | ok | 37 s | — | — | — | après reprise 9, 0 erreur |
 | /lint-mobile | ok | 20 s | — | — | — | après reprise 9, 0 erreur |
 | /e2e | ok | 3 min 10 s | — | — | — | e2e ×9 (16 min 07 s), après reprise 9, vert, aucun flaky |
-| /review | ok | 34 min 04 s | 2 (1 min 31 s) | 2 (27 min 14 s) | — | api-mail 1B/1T, client-mobile 1B/1T, e2e ×1 (0.7 s), PR api-mail #413, client-mobile #157, client-angular !12564 |
+| /review | ok | 39 s | 2 (1 min 31 s) | 2 (27 min 14 s) | — | api-mail 1B/1T, client-mobile 1B/1T, e2e ×1 (0.7 s), PR mises à jour après recette (api-mail #413, mobile #157, angular !12564) |
 | /tech-writer | ok | 1 min 00 s | — | — | — | E025 v0.10 |
-| **Total cycle** | | **1 h 55 min** | **39 (26 min 57 s)** | **64 (6 h 59 min)** | **8 (4 min 49 s)** | |
+| **Total cycle** | | **1 h 22 min** | **39 (26 min 57 s)** | **64 (6 h 59 min)** | **8 (4 min 49 s)** | |
 
 Autres commandes mesurées : lint ×6 (2 min 35 s), restore ×4 (2 min 34 s)
 
@@ -1536,3 +1536,22 @@ Relecteur : `reviewer`. Il a d'abord relu les trois fusions de la reprise comme 
   et non `30d4951`.
 - **Bloquants** : aucun. **Arbitrages** : aucun nouveau. **Récidive** : aucune.
 - Serena : non utilisé (fusion de 2 fichiers côté api-mail, chemins des clients lus directement), repli git grep.
+
+### Passage 14 (validation finale, après la reprise 9) — APPROVED, PR mises à jour
+
+- **Build + tests** : les verts marqués sont réutilisés (`green.py check`, code identique) :
+  - api-mail `75bfde4f`, vert de /sonar : cinq suites ;
+  - client-mobile `49a4aa53`, vert de /develop : 2 477 tests ;
+  - client-angular `5049b1f0`, vert de /develop.
+- **DoD** : inchangée depuis le passage 8. `E2E-DETAIL-007` v1 et `E2E-ATTACH-003` v1 sont au diff du catalogue et dans
+  les deux clients. La validation finale vérifie le `## E2E log` : il est vert.
+- **Règle 1b** : la table du passage 6 est inchangée. La reprise 9 n'ajoute aucun comportement d'endpoint.
+- **E2E** : vert, avec le socle, E2E-ATTACH-003 et E2E-DETAIL-007 sur les deux clients. L'interaction avec task-535 est
+  prouvée, E2E-ATTACH-002 compris.
+- **Consommateurs** : `contract_impact.py check` = 0.
+- **Revue du diff postérieur à l'approbation** : aucun commit depuis le passage 13.
+- **Synchronisation (étape 8)** : rien à fusionner. Les trois branches sont à jour avec `origin/develop` et
+  `origin/feature/nova-mss-weda-integration`.
+- **PR** : déjà ouvertes, leurs corps sont mis à jour avec la mention « Reprise après la recette humaine du
+  2026-12-16 ». api-mail #413 et client-mobile #157 sont `MERGEABLE`, et client-angular !12564 est mise à jour
+  (`pr.sh` idempotent). Toutes portent le label `awaiting-human-merge`.
