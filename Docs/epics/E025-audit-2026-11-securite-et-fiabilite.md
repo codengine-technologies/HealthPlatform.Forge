@@ -1,8 +1,8 @@
 # E025 — Audit 2026-11 : sécurité et fiabilité
 
-> **Statut** : 🟡 En cours — 4 features validées et livrées (task-473, task-467, task-468, task-469), 5 livrées en attente de validation (task-530, task-471, task-474, task-476, task-472), 1 en cours (task-470), 1 à venir, 1 abandonnée.
+> **Statut** : 🟡 En cours — 5 features validées et livrées (task-473, task-467, task-468, task-469, task-471), 4 livrées en attente de validation (task-530, task-474, task-476, task-470), 1 en cours (task-472, reprise après recette), 1 à venir, 1 abandonnée.
 > **Modèle** : task-driven
-> **Version** : 0.9
+> **Version** : 0.10
 > **Auteur** : PO forge (audit du 2026-11-12/13)
 > **Audience** : PO, médecins, secrétaires médicales, direction, conformité
 > **Dernière mise à jour** : 2026-12-16
@@ -68,9 +68,9 @@ porte.
 | L'anomalie du laboratoire n'est jamais perdue | Voir toujours un résultat que le laboratoire a signalé anormal, sur le web comme sur le mobile ; ne plus voir une valeur que le laboratoire a corrigée ou retirée ; savoir qu'une panne est une panne, jamais « rien à signaler » | task-467 | ✅ Livrée |
 | Chaque document au bon patient | Trouver un compte rendu, son PDF et l'identité affichée toujours rattachés au bon patient ; le rattachement automatique n'a lieu que sur une identité sûre, et le doute part en intégration manuelle | task-468 | ✅ Livrée |
 | Une rédaction sans script | Citer un message reçu, reprendre un brouillon, utiliser un modèle ou une signature sans qu'aucun contenu venu d'ailleurs ne puisse agir dans la rédaction | task-469 | ✅ Livrée |
-| Pièces jointes et contenus distants maîtrisés | Ouvrir une pièce jointe ou un message sans qu'il s'exécute dans l'application ni charge une ressource distante sans votre geste | task-470 | 🔄 En cours |
-| Un accès à la messagerie réservé et des journaux sans donnée de santé | Compter sur un accès ouvert seulement à votre session, refermé dès qu'elle tombe, et sur des journaux techniques qui ne contiennent aucune donnée de santé | task-471 | 🟡 Livrée, en attente de validation |
-| Boîte partagée : chaque acte à son auteur | Dans une boîte partagée, garder pour vous ce qui vous appartient, et lire un journal d'audit complet où chaque acte porte le nom de la personne qui l'a fait | task-472 | 🟡 Livrée, en attente de validation |
+| Pièces jointes et contenus distants maîtrisés | Ouvrir une pièce jointe ou un message sans qu'il s'exécute dans l'application ni charge une ressource distante sans votre geste | task-470 | 🟡 Livrée, en attente de validation |
+| Un accès à la messagerie réservé et des journaux sans donnée de santé | Compter sur un accès ouvert seulement à votre session, refermé dès qu'elle tombe, et sur des journaux techniques qui ne contiennent aucune donnée de santé | task-471 | ✅ Livrée |
+| Boîte partagée : chaque acte à son auteur | Dans une boîte partagée, garder pour vous ce qui vous appartient, et lire un journal d'audit complet où chaque acte porte le nom de la personne qui l'a fait | task-472 | 🔄 En cours (reprise après recette) |
 | Un courrier jamais envoyé deux fois, une synchronisation qui ne perd rien | Envoyer un courrier qui part une seule fois, même quand l'enregistrement de la trace est momentanément saturé ; retrouver tous ses messages après une synchronisation, y compris ceux arrivés pendant ; lire les heures à l'heure de Paris dans un accusé de lecture, un export et la vue « aujourd'hui » | task-473 | ✅ Livrée |
 | Des saisies bornées et des erreurs claires | Recevoir un message d'erreur compréhensible, sans détail technique ; utiliser un assistant qui ne prend jamais le contenu d'un mail pour une consigne | task-474 | 🟡 Livrée, en attente de validation |
 | Application mobile : une liste fidèle, une panne visible | Voir sur le téléphone la liste du dossier et de la boîte choisis, même sur un réseau instable ; voir une panne comme une panne ; ne jamais voir une action perdue ou appliquée ailleurs | task-476 | 🟡 Livrée, en attente de validation |
@@ -192,16 +192,16 @@ La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deu
 | L'anomalie du laboratoire n'est jamais perdue | ✅ Livrée | Serveur de messagerie, application web et application mobile ; parcours rejoués sur le web et le mobile | task-467 |
 | Chaque document au bon patient | ✅ Livrée | Serveur de messagerie, application web et application mobile ; parcours rejoué sur le web et le mobile | task-468 |
 | Une rédaction sans script | ✅ Livrée | Serveur de messagerie et application mobile ; parcours rejoué sur le web et le mobile | task-469 |
-| Pièces jointes et contenus distants maîtrisés | 🔄 En cours | — | task-470 |
-| Un accès à la messagerie réservé et des journaux sans donnée de santé | 🟡 Livrée, en attente de validation | Serveur de messagerie et application mobile ; parcours rejoués sur le web et le mobile. Mise en production subordonnée au réglage des paramètres de connexion par l'exploitation | task-471 |
-| Boîte partagée : chaque acte à son auteur | 🟡 Livrée, en attente de validation | Serveur de messagerie, pour les deux applications ; socle rejoué sur le web et le mobile. L'onglet Patients de l'application mobile doit accepter le minimum de deux caractères (à trancher au merge) | task-472 |
+| Pièces jointes et contenus distants maîtrisés | 🟡 Livrée, en attente de validation | Serveur de messagerie, application web et application mobile ; parcours « images distantes » et « PDF d'un document médical » rejoués sur le web et le mobile. Trois réglages à confirmer au merge : taille maximale d'un corps, liens retirés des signatures et modèles, taille du mode document médical | task-470 |
+| Un accès à la messagerie réservé et des journaux sans donnée de santé | ✅ Livrée | Serveur de messagerie et application mobile ; parcours rejoués sur le web et le mobile. Mise en production subordonnée au réglage des paramètres de connexion par l'exploitation | task-471 |
+| Boîte partagée : chaque acte à son auteur | 🔄 En cours (reprise après recette : synchronisation avec les dernières livraisons) | Serveur de messagerie, pour les deux applications ; socle rejoué sur le web et le mobile. L'onglet Patients de l'application mobile doit accepter le minimum de deux caractères (à trancher au merge) | task-472 |
 | Un courrier jamais envoyé deux fois, une synchronisation qui ne perd rien | ✅ Livrée | Serveur de messagerie, pour les deux applications ; parcours rejoués sur le web et le mobile | task-473 |
 | Des saisies bornées et des erreurs claires | 🟡 Livrée, en attente de validation | Serveur de messagerie, pour les deux applications ; parcours rejoués sur le web et le mobile | task-474 |
 | Application mobile : une liste fidèle, une panne visible | 🟡 Livrée, en attente de validation | Application mobile ; parcours « rechercher puis revenir » rejoué sur le mobile, socle rejoué sur le web et le mobile | task-476 |
 | Plus aucune page de diagnostic exposée | 🟡 Livrée, en attente de validation | Serveur de messagerie ; parcours rejoués sur le web et le mobile. L'application de gestion reste à mettre à niveau par une task séparée | task-530 |
 | Application mobile : session, stockage et écran protégés | ❌ Abandonnée (décision humaine du 2026-12-13) | — | task-477 |
 
-**Couverture EPIC consolidée : 9 features livrées sur 12** (quatre validées, cinq en attente de validation), 1 en cours, 1 à venir, 1 abandonnée.
+**Couverture EPIC consolidée : 9 features livrées sur 12** (cinq validées, quatre en attente de validation), 1 en cours, 1 à venir, 1 abandonnée.
 
 ---
 
@@ -262,6 +262,12 @@ La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deu
 - v0.9 — Retirer l'accès d'une personne à une boîte partagée ferme ses seules connexions, ouvertes avec sa propre
   identité, et arrête la synchronisation qu'elle avait lancée ; la recherche de patients ne peut plus rendre la base
   entière (task-472).
+- v0.10 — Une pièce jointe ou un message ne peut plus s'exécuter dans l'application : un fichier d'un type inattendu
+  est proposé au téléchargement, jamais affiché, et le PDF d'un document médical est toujours le bon, même si une
+  autre pièce porte son nom. Aucune image ou ressource distante ne se charge avant « Afficher les images », même
+  déguisée. Une pièce qui annonce une taille démesurée ne fait plus tomber le serveur. Un lien de mail ou de
+  l'assistant s'ouvre hors de l'application, adresse visible, et un export ne peut plus déclencher de formule dans un
+  tableur (task-470).
 
 ### Technique / observabilité (sans impact utilisateur direct)
 

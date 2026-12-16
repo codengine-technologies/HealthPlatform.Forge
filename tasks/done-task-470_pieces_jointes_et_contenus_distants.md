@@ -166,7 +166,8 @@ Règles :
 | /lint-mobile | ok | 23 s | — | — | — | après reprise 8, 0 erreur |
 | /e2e | ok | 3 min 42 s | — | — | — | e2e ×7 (13 min 12 s), après reprise 8, vert, 1 flaky angular (proxy) |
 | /review | ok | 34 min 04 s | 2 (1 min 31 s) | 2 (27 min 14 s) | — | api-mail 1B/1T, client-mobile 1B/1T, e2e ×1 (0.7 s), PR api-mail #413, client-mobile #157, client-angular !12564 |
-| **Total cycle** | | **49 min 32 s** | **35 (23 min 09 s)** | **54 (5 h 58 min)** | **6 (3 min 40 s)** | |
+| /tech-writer | ok | 1 min 00 s | — | — | — | E025 v0.10 |
+| **Total cycle** | | **50 min 33 s** | **35 (23 min 09 s)** | **54 (5 h 58 min)** | **6 (3 min 40 s)** | |
 
 Autres commandes mesurées : lint ×6 (2 min 35 s), restore ×2 (1 min 26 s)
 
