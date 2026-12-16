@@ -499,4 +499,41 @@ correction.
 | /develop | ok | 1 min 06 s | 1 (14 s) | 5 (10 min 12 s) | — | api-mail 1B/5T, reprise 2 |
 | /review-code | ok | 2 min 37 s | — | — | — | — |
 | /sonar | ok | 14 min 18 s | 1 (1 min 03 s) | 5 (10 min 27 s) | 2 (53 s) | api-mail 1B/5T, gate OK, 1 smell hérité de develop (task-468) |
-| **Total cycle** | | **18 min 44 s** | **2 (1 min 17 s)** | **10 (20 min 39 s)** | **2 (53 s)** | |
+| /lint-angular | skipped | 0.9 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 1.0 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 2 min 24 s | — | — | — | e2e ×2 (1 min 46 s) |
+| **Total cycle** | | **21 min 11 s** | **2 (1 min 17 s)** | **10 (20 min 39 s)** | **2 (53 s)** | |
+
+## E2E log
+
+Socle + 0 scénarios créés — aucun identifiant ajouté ni monté de version (la task ne touche que l'outil
+`mss.mail.e2e` et son test).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 1 min 46 s |
+| angular | api-mail touché | ✅ verte (jouée, montage partagé) | socle vert, 0 flaky, 0 rouge, 0 quarantaine | 1 min 36 s |
+
+- Phases : mobile — montage 70,6 s (build 18,8 + reset 1,0 + apphost 34,9 + seed 16,0), suite 31,8 s, parité 0,2 s,
+  démontage 3,1 s ; angular — backend 72,3 s, suite 23,1 s, parité 0,2 s.
+- Code joué : api-mail `faa19350`, client-mobile `7a61e395` (develop), client-angular `ef8de3a6`
+  (feature/nova-mss-weda-integration ; arbre local modifié sur `front/.claude/compact-log.txt` seulement, sans
+  effet sur l'application).
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (identique à `origin/develop`).
+- Quarantaines : aucune
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
