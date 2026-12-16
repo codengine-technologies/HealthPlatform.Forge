@@ -386,6 +386,20 @@ Socle + 2 scénarios créés : E2E-BIO-002, E2E-BIO-008 (montés en v2).
   cible `feature/nova-mss-weda-integration`
 - Les trois forment une seule US (règle 11). Merger client-mobile et client-angular avec api-mail, et après elle.
 
+## Merged
+
+Mergé le 2026-12-16 par `/merge task-537 --i-tested`. Le contrôle de la nuit est passé : PR corrective, avec
+`**Corrige la nuit**: 2026-12-16`.
+
+- `api-mail` : PR #415, squash `d8eff78e`. CI `develop` verte. Le catalogue a été contrôlé avant le merge contre la
+  garde des clés en double de task-539 : aucune clé en double.
+- `client-mobile` : PR #159, squash `8b7e7f4a`. CI `develop` verte.
+- `client-angular` : PR 12576, complétée (squash `efbc5e98` sur `feature/nova-mss-weda-integration`). Branche
+  d'intégration synchronisée en local.
+- Branches distantes supprimées ; aucune branche locale sur le poste (task jouée sur forge-1).
+- La nuit du 2026-12-16 reste la dernière nuit complète jusqu'à la prochaine nuit verte, qui lèvera le blocage de
+  `/merge`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-537 --sync` — ne pas éditer à la main)*
