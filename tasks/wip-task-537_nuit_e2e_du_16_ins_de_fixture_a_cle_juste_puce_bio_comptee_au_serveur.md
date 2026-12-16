@@ -1,6 +1,7 @@
 # todo-task-537.md — Nuit e2e du 16 : INS de fixture à clé juste, puce Bio comptée au serveur
 
 **Repos**: api-mail, client-angular, client-mobile
+**Couloir**: forge-1
 **Corrige la nuit**: 2026-12-16
 **Dependencies**: task-467 (archivée), task-468 (archivée)
 **Epic**: E025
