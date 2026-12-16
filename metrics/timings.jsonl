@@ -14545,6 +14545,20 @@
 {"ts":"2026-12-16T16:36:48+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-537","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.api.tests/mss.mail.api.tests.csproj --filter FullyQualifiedName~E2e","duration_ms":67785,"exit_code":0}
 {"ts":"2026-12-16T16:38:13+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-537","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.integration.tests/mss.mail.integration.tests.csproj --filter FullyQualifiedName~LaboratoryFlagsEndToEndTests","duration_ms":84853,"exit_code":0}
 {"ts":"2026-12-16T15:52:54+01:00","run_id":"-","type":"step","task":"task-538","step":"start","status":"ok","note":"","iterations":null,"duration_ms":65109}
+{"ts":"2026-12-16T15:53:01+01:00","run_id":"-","type":"step_start","task":"task-538","step":"develop"}
+{"ts":"2026-12-16T15:55:39+01:00","run_id":"-","type":"cmd","task":"task-538","step":"develop","repo":"client-mobile","kind":"test","label":"","cwd":"Client/Mobile","cmd":"npx ng test --watch=false --browsers=ChromeHeadless --include src/app/features/patient/components/patient-search/patient-search.component.spec.ts","duration_ms":29539,"exit_code":0}
+{"ts":"2026-12-16T15:59:22+01:00","run_id":"-","type":"cmd","task":"task-538","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.api.tests --filter FullyQualifiedName~ScenarioCatalogTests","duration_ms":47993,"exit_code":0}
+{"ts":"2026-12-16T16:01:45+01:00","run_id":"-","type":"cmd","task":"task-538","step":"develop","repo":"client-mobile","kind":"build","label":"","cwd":"Client/Mobile","cmd":"npm run build","duration_ms":31399,"exit_code":0}
+{"ts":"2026-12-16T16:02:03+01:00","run_id":"-","type":"cmd","task":"task-538","step":"develop","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npm run build","duration_ms":51349,"exit_code":0}
+{"ts":"2026-12-16T16:03:48+01:00","run_id":"-","type":"cmd","task":"task-538","step":"develop","repo":"client-mobile","kind":"test","label":"","cwd":"Client/Mobile","cmd":"npm test -- --watch=false --browsers=ChromeHeadless","duration_ms":122028,"exit_code":0}
+{"ts":"2026-12-16T16:04:09+01:00","run_id":"-","type":"cmd","task":"task-538","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npm test","duration_ms":125725,"exit_code":0}
+{"ts":"2026-12-16T16:05:07+01:00","run_id":"-","type":"cmd","task":"task-538","step":"develop","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln","duration_ms":43155,"exit_code":0}
+{"ts":"2026-12-16T16:06:05+01:00","run_id":"-","type":"cmd","task":"task-538","step":"develop","repo":"client-mobile","kind":"build","label":"","cwd":"Client/Mobile","cmd":"npm run build","duration_ms":42221,"exit_code":0}
+{"ts":"2026-12-16T16:07:41+01:00","run_id":"-","type":"cmd","task":"task-538","step":"develop","repo":"client-mobile","kind":"test","label":"","cwd":"Client/Mobile","cmd":"npm test -- --watch=false --browsers=ChromeHeadless","duration_ms":95625,"exit_code":0}
+{"ts":"2026-12-16T16:08:32+01:00","run_id":"-","type":"cmd","task":"task-538","step":"develop","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npm run build","duration_ms":50450,"exit_code":0}
+{"ts":"2026-12-16T16:10:35+01:00","run_id":"-","type":"cmd","task":"task-538","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npm test","duration_ms":123164,"exit_code":0}
+{"ts":"2026-12-16T16:32:14+01:00","run_id":"-","type":"cmd","task":"task-538","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test HealthPlatform.Api.Mail.sln","duration_ms":1626597,"exit_code":0}
+{"ts":"2026-12-16T16:40:16+01:00","run_id":"-","type":"step","task":"task-538","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":2835220}
 {"ts":"2026-12-16T15:52:01+01:00","run_id":"-","type":"step_start","task":"task-535","step":"recette"}
 {"ts":"2026-12-16T16:06:12+01:00","run_id":"-","type":"step","task":"task-535","step":"recette","status":"ok","note":"","iterations":null,"duration_ms":850389}
 {"ts":"2026-12-16T16:09:09+01:00","run_id":"-","type":"step_start","task":"task-472","step":"recette"}
@@ -14554,3 +14568,7 @@
 {"ts":"2026-12-16T16:40:20+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-537","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":4084147}
 {"ts":"2026-12-16T16:40:29+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-537","step":"review-code"}
 {"ts":"2026-12-16T16:43:35+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-537","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":185111}
+{"ts":"2026-12-16T16:40:42+01:00","run_id":"-","type":"step_start","task":"task-538","step":"review-code"}
+{"ts":"2026-12-16T16:42:12+01:00","run_id":"-","type":"step","task":"task-538","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":90343}
+{"ts":"2026-12-16T16:42:26+01:00","run_id":"-","type":"step_start","task":"task-538","step":"sonar"}
+{"ts":"2026-12-16T16:42:26+01:00","run_id":"-","type":"step","task":"task-538","step":"sonar","status":"skipped","note":"aucun fichier analysé par Sonar","iterations":null,"duration_ms":246}

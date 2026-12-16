@@ -124,4 +124,96 @@ dans une branche d'essai, ou en montant les deux tasks ensemble.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 05 s | — | — | — | — |
-| **Total cycle** | | **1 min 05 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 47 min 15 s | 5 (3 min 38 s) | 7 (36 min 10 s) | — | client-mobile 2B/3T, api-mail 1B/2T, client-angular 2B/2T |
+| /review-code | ok | 1 min 30 s | — | — | — | — |
+| /sonar | skipped | 0.2 s | — | — | — | aucun fichier analysé par Sonar |
+| **Total cycle** | | **49 min 50 s** | **5 (3 min 38 s)** | **7 (36 min 10 s)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- Repos touched : api-mail (catalogue e2e seulement), client-mobile, client-angular
+- DTOs published : no DTO change — Interop : no interop change
+- contract_impact : non joué utilement — api-mail ne change que `e2e/scenarios.yml` (aucun contrat, aucune route)
+- Serena : non utilisé — le code touché est deux composants nommés par la task, localisés par chemin ; appelants vérifiés par `grep` (`mss-patient-search` : `mss-patient.component.html` côté mobile)
+- Stitch : non sollicité — aucun écran créé ni réécrit (une indication d'une ligne ajoutée sous la barre de recherche existante)
+- **Recouvrement avec task-476** (PR client-mobile #156, ouverte, non mergée) : elle corrige déjà, sur le même composant
+  mobile, les points 2 et 3 de cette task (erreur dans le `switchMap`, « Indisponible — Réessayer »). Pour que la fusion
+  reste mécanique, le mobile reprend **sa conception à l'identique** (flux `load$`, `unavailable`, `retry`, mêmes
+  `data-testid` `patient-search-unavailable` / `patient-search-retry`) et y ajoute le seuil. Le message d'échec retenu
+  est donc « Indisponible » (distinct de « Aucun patient », sans nom saisi ni détail d'erreur). La seconde PR mergée
+  aura un conflit à résoudre par `git merge origin/develop` (règle 4) — voir « Arbitrage » pour la PR.
+- Commits :
+  - api-mail : 18812485 test(e2e): E2E-PATIENT-006 — une seule lettre ne lance pas la recherche de patients
+  - client-mobile : 9305eb3 fix(patient): recherche de patients — deux lettres au moins, une erreur ne l'arrête jamais ; addaf9e refactor(patient): simplify pass
+  - client-angular : 09cf5729 fix(mss): recherche de patients — deux lettres au moins avant d'interroger le serveur ; 48c9d8e7 refactor(mss): simplify pass
+- Tests unitaires et preuves par mutation (le code d'avant réinjecté) :
+  - mobile `patient-search.component.spec.ts` (5 tests ajoutés) — M1 seuil retiré (`text.trim() ? text : ''`) :
+    rouges « does not call searchPatients for a single character… » et « keeps the docs-today list under the threshold… » ;
+    M2 `catchError` replacé après le `switchMap` : rouge « keeps searching after a failed search… » ; M3 panne rendue
+    comme vide (`catchError(() => of([]))`) : rouges « keeps searching… » et « renders the failure message, never
+    « Aucun patient »… ». « calls searchPatients from two characters on » est un garde de non-régression (vert avant).
+  - weda2 `patient-search.component.spec.ts` (2 tests ajoutés) — M1 seuil retiré : rouge « une lettre, même entourée
+    d'espaces : aucune recherche, aucun message d'échec ». « deux lettres : la recherche part » : garde (vert avant).
+- E2E-PATIENT-006 v1 (catalogue api-mail avant les tests, `ScenarioCatalogTests` 19/19, `yaml.safe_load` ok) :
+  `Client/Mobile/e2e/specs/functional.spec.ts` et `Client/Angular/front/e2e/mss-e2e/specs/functional.e2e.ts`,
+  `tsc` vert sur les deux suites. Signal positif avant l'absence (relecture des patients du jour par le flux de saisie,
+  `negatif-a-delai-fixe`), journal des requêtes prouvé capable de voir `patients/search` (`precondition-du-negatif`).
+- Local build / test : client-mobile build ✓, 2405 tests ✓ ; client-angular build ✓, `nx run-many -t test` 12/12 ✓ ;
+  api-mail : voir ci-dessous
+- Passe qualité (/simplify, 4 relectures) :
+  - Applied & committed : client-mobile (`distinctUntilChanged` après le seuil : la liste du jour n'est plus redemandée
+    tant que la saisie reste sous le seuil) ; client-angular (commentaire SCSS ANG-56 remis au-dessus de sa règle)
+  - Écartés : constante de seuil partagée avec la boîte de rattachement (hors diff ; la DoD demande la constante locale
+    comme dans la boîte de dialogue) ; fusion des deux sujets mobile et `tap` d'erreur (s'écarter de la forme de task-476
+    rendrait la fusion plus coûteuse) ; « hors périmètre » des points 2-3 mobile (exigés par la DoD)
+  - Skipped (contract/excluded) : aucun
+- Conventions : `conventions/e2e.md` (trou du filet, seuil de saisie prouvé sous le seuil), `conventions/angular.md`
+  (`catcherror-dans-le-switchmap`, occurrence 2)
+- Preuve e2e de E2E-PATIENT-006 (banc `node e2e/mss-e2e/run.mjs --serve-only`, monté **avec** la mutation en place,
+  marqueur `MUTATION-538` compté à 1 dans chaque client et lu dans les chunks servis de weda2) : mutation « seuil retiré »
+  → **rouge sur les deux clients**, sur l'assertion visée (« une lettre redemande les patients du jour, pas une
+  recherche » : reçu `…/api/v1/Patients/search?lastName=P`). Restauré (marqueur 0, absent des chunks servis) → **vert
+  sur les deux clients** (`--grep E2E-PATIENT-006`). Deux ajustements avant le vert, sans toucher la partie prouvée
+  rouge : attente que le serveur connaisse la fiche PAT-TROIS (créée par l'analyse, comme E2E-PATIENT-003), et nom relu
+  sans espaces de fin (`"PAT-TROIS "`, `"DOMINIQUE "` servis tels quels par le seed).
+- Commits e2e ajoutés : client-mobile 0fbc8142, client-angular bebb5630 — test(e2e): E2E-PATIENT-006 — attendre la fiche
+  PAT-TROIS, nom relu sans espaces de fin
+- Local build / test : api-mail build ✓, suite complète ✓ (domain 389, infrastructure 757, api 1485, application 4644,
+  integration 1545 — 0 échec) ; client-mobile build ✓ + 2405 ✓ ; client-angular build ✓ + 12/12 ✓ (après la passe
+  qualité). Les derniers commits ne touchent que les specs e2e (hors build et hors tests unitaires) : `tsc` des deux
+  suites ✓, ESLint 0 erreur.
+- DOD self-check : 7/9 vérifiables faits (build/tests, tests unitaires mobile et weda2 vus rouges, scénario catalogué
+  et prouvé rouge puis vert, `data-testid` indication et échec, conventions e2e et angular) ; textes en dur en français
+  (convention `fr-hardcode`) ; `/e2e` vert : à l'étape `/e2e`.
+- Arbitrage pour la PR : la PR client-mobile #156 (task-476) et celle-ci modifient le même composant de la même façon ;
+  la seconde mergée se synchronise par `git merge origin/develop` (conflit attendu, contenu identique sur les lignes
+  communes).
+- Green marked : api-mail, client-mobile, client-angular (`Tools/green/green.py`)
+- Next step : /review task-538 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- **approved at** : api-mail `18812485`, client-mobile `0fbc814`, client-angular `bebb5630`
+- Relecteur : sous-agent `reviewer` (indépendant). Serena : non sollicité (deux composants localisés par leur chemin), repli git grep (4 recherches).
+- contract_impact : api-mcp aucun impact ; client-mobile aucun impact (avertissement : 14 champs lus absents de origin/develop, lecture tolérante) ; client-angular aucun impact (avertissement : 13 champs, lecture tolérante).
+- Règle 1b (côté frontend, le scénario e2e est le test d'intégration du parcours) :
+
+  | Comportement | Test | Preuve rouge |
+  |---|---|---|
+  | Une lettre : aucune requête `patients/search`, indication visible, aucun message d'échec (mobile, weda2) | E2E-PATIENT-006 | mutation « seuil retiré », rouge sur les deux clients |
+  | Nom complet : fiche servie et affichée | E2E-PATIENT-006 | garde |
+  | Après une panne, la recherche suivante repart (mobile) | test unitaire | mutation M2 |
+- DoD, clause scénario : E2E-PATIENT-006 v1 au diff du catalogue, `scenario('E2E-PATIENT-006', 1)` dans les deux suites.
+
+#### Suggestions (non bloquantes, pour la PR)
+- Mobile `patient-search.component.ts:82` : `distinctUntilChanged` conservé, que la PR de task-476 (#156) retire. À la fusion des deux PR, garder le `map` du seuil et trancher le sort de `distinctUntilChanged` (le contenu n'est pas identique sur cette ligne, contrairement à ce que disait le Develop log).
+- weda2 `clearSearch()` / `selectPatient()` remettent `searchText` à vide sans passer par `searchSubject` : retaper le même nom est filtré par `distinctUntilChanged`. Défaut antérieur à ce diff, à traiter par une task à part.
+
+#### Arbitrage humain (pour la PR)
+- Ordre de merge avec task-476 (PR client-mobile #156, même composant) : la seconde PR mergée se synchronise par `git merge origin/develop` et résout le conflit sur le flux de saisie.
+
+## Sonar log
+
+Sonar : skipped — aucun fichier analysé par Sonar (api-mail ne change que `e2e/scenarios.yml`, règle du 2026-11-19). Pas de KPI : la PR api-mail le dit.
