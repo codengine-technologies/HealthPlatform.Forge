@@ -14702,3 +14702,11 @@
 {"ts":"2026-12-16T22:46:03+01:00","run_id":"-","type":"cmd","task":"task-476","step":"develop","repo":"client-mobile","kind":"build","label":"","cwd":"Client/Mobile","cmd":"npm run build","duration_ms":23620,"exit_code":0}
 {"ts":"2026-12-16T22:47:22+01:00","run_id":"-","type":"cmd","task":"task-476","step":"develop","repo":"client-mobile","kind":"test","label":"","cwd":"Client/Mobile","cmd":"npm test -- --watch=false --browsers=ChromeHeadless","duration_ms":79338,"exit_code":0}
 {"ts":"2026-12-16T22:48:19+01:00","run_id":"-","type":"step","task":"task-476","step":"develop","status":"ok","note":"synchronisation 1","iterations":null,"duration_ms":413288}
+{"ts":"2026-12-16T22:48:27+01:00","run_id":"-","type":"step_start","task":"task-476","step":"review-code"}
+{"ts":"2026-12-16T22:48:42+01:00","run_id":"-","type":"step","task":"task-476","step":"review-code","status":"skipped","note":"synchronisation incomplète : api-mail non fusionné, retour à /develop --synchro","iterations":null,"duration_ms":14740}
+{"ts":"2026-12-16T22:48:43+01:00","run_id":"-","type":"step_start","task":"task-476","step":"develop"}
+{"ts":"2026-12-16T22:49:58+01:00","run_id":"-","type":"cmd","task":"task-476","step":"develop","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln","duration_ms":67268,"exit_code":0}
+{"ts":"2026-12-16T22:59:07+01:00","run_id":"-","type":"step_start","task":"task-476","step":"review-code"}
+{"ts":"2026-12-16T23:16:24+01:00","run_id":"-","type":"cmd","task":"task-476","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test HealthPlatform.Api.Mail.sln --no-build","duration_ms":1585298,"exit_code":1}
+{"ts":"2026-12-16T23:19:52+01:00","run_id":"-","type":"step","task":"task-476","step":"develop","status":"ok","note":"synchronisation 1 (api-mail)","iterations":null,"duration_ms":1868743}
+{"ts":"2026-12-16T23:20:06+01:00","run_id":"-","type":"step","task":"task-476","step":"review-code","status":"ok","note":"revue de la synchronisation 1","iterations":null,"duration_ms":1259004}

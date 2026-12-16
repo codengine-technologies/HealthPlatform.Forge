@@ -292,9 +292,17 @@ Périmètre : la fusion seule. Ni correctif, ni passe qualité. `**Reprises**` i
 - Build `npm run build` vert (24 s) ; suite complète 2 497 / 2 497 (79 s) ; lint : 0 erreur. Vert marqué (`ed3ee01a`).
 
 #### api-mail
-- tête : `8a810759149837b4965dfd96fce4da259bb1fa70`, base : `6c69f5c6e4b795075237661f78085d376d130524`.
-- Non fusionné : la PR #411 est sans conflit (passage 4), 6 commits de retard sur develop, dont des ajouts au catalogue `e2e/scenarios.yml`, fusionnables sans conflit
-  par GitHub. Laissé tel quel.
+- tête avant fusion : `8a810759149837b4965dfd96fce4da259bb1fa70`
+- base avant fusion : `6c69f5c6e4b795075237661f78085d376d130524`
+- fusion : `84384e4618e44474e6018235d70ba3e412f027ce` (`git merge --no-ff origin/develop`, sans conflit, poussée).
+  D'abord laissée de côté (le passage 4 disait la PR #411 sans conflit) : `contract_impact.py check` lisait alors
+  comme « retirés » une route et des en-têtes que develop venait d'ajouter (branche en retard de 6 commits). Le
+  point 3 du mode synchronisation fusionne tout dépôt de la task qui n'est pas à jour ; corrigé avant la revue.
+- Après fusion, `git diff origin/develop` ne porte que l'entrée `E2E-SEARCH-016` v1 du catalogue (identifiant unique).
+- Build vert (0 avertissement). Suite complète : domain 389, infrastructure 757, api 1 493, intégration 1 555 (18
+  ignorés) verts ; application 4 664 / 4 666 avec **un échec** dans le passage complet (nom non retenu par le
+  filtre de sortie), non reproduit sur trois passages isolés (4 665 / 4 666, 1 ignoré, 30 à 33 s). Aucun code C#
+  ne diffère de develop. **Vert non marqué** : `/review` rejouera build et suite.
 
 ## Sonar log
 
@@ -437,6 +445,25 @@ task-476 sur la recherche de patients.
 #### Arbitrage humain
 - Aucun nouveau. Synchronisation acceptée par l'humain le 2026-12-16 (`/pilote --reprendre task-476`).
 
+### Passage 5 (revue de la synchronisation) — APPROVED
+
+approved at : client-mobile `ed3ee01a` (fusion), api-mail `84384e46` (fusion).
+
+Relecteur : sous-agent `reviewer`, sur `git show --remerge-diff ed3ee01` (six fichiers) et `git diff origin/develop
+84384e46`. Serena : indisponible (pas de serveur pour client-mobile), repli git grep.
+Contrats (4c), après fusion d'api-mail : api-mcp, client-mobile et client-angular, aucun impact. (Avant cette fusion,
+la branche api-mail en retard faisait lire comme « retirés » une route et des en-têtes ajoutés par develop.)
+
+La résolution garde les deux côtés : relance par jeton frais et réouverture au changement de jeton (task-471), reprise
+de l'app, relance différée et `reopened$` (task-476), dans l'ordre d'enregistrement d'un vrai EventSource ; seuil de
+deux lettres (task-538) avec le flux unique et la panne visible (task-476). Aucun test perdu ni affaibli ; le bloc
+task-471 des specs est identique à celui de develop. Specs ciblées : 52 / 52.
+
+#### Suggestions (non bloquantes, pour la PR)
+- Une réouverture provoquée par un nouveau jeton (rafraîchi par une requête HTTP) ne pose pas `cut` : `reopened$` ne
+  part pas, et un évènement arrivé pendant l'établissement du nouveau flux n'est relu qu'à la relecture suivante.
+  Fenêtre d'un aller-retour réseau ; les chemins nés d'une erreur relisent.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-476 --sync` — ne pas éditer à la main)*
@@ -444,15 +471,15 @@ task-476 sur la recherche de patients.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 17 s | — | — | — | — |
-| /develop | ok | 6 min 53 s | 5 (2 min 47 s) | 7 (33 min 19 s) | — | client-mobile 4B/5T, api-mail 1B/2T, synchronisation 1 |
-| /review-code | ok | 2 min 54 s | — | — | — | — |
+| /develop | ok | 31 min 08 s | 6 (3 min 54 s) | 8 (59 min 44 s) | — | client-mobile 4B/5T, api-mail 2B/3T, synchronisation 1 (api-mail) |
+| /review-code | ok | 20 min 59 s | — | — | — | revue de la synchronisation 1 |
 | /sonar | skipped | 4.2 s | — | — | — | aucun fichier analysé par Sonar |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | ok | 31 s | — | — | — | — |
 | /e2e | ok | 3 min 30 s | — | — | — | e2e ×2 (2 min 26 s) |
 | /review | ok | 55 s | — | — | — | — |
 | /tech-writer | ok | 44 s | — | — | — | — |
-| **Total cycle** | | **15 min 52 s** | **5 (2 min 47 s)** | **7 (33 min 19 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **58 min 12 s** | **6 (3 min 54 s)** | **8 (59 min 44 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (26 s)
 
