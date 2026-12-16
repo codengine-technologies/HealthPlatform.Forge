@@ -481,6 +481,13 @@ task-471 des specs est identique à celui de develop. Specs ciblées : 52 / 52.
   part pas, et un évènement arrivé pendant l'établissement du nouveau flux n'est relu qu'à la relecture suivante.
   Fenêtre d'un aller-retour réseau ; les chemins nés d'une erreur relisent.
 
+### Validation finale après synchronisation 1 — APPROVED
+
+client-mobile : vert de /develop réutilisé (`ed3ee01a`). api-mail : build + suite complète rejoués, verts (domain 389,
+infrastructure 757, api 1 493, application 4 665 + 1 ignoré, intégration 1 555 + 18 ignorés), vert marqué (`84384e46`).
+Aucun commit depuis les fusions approuvées ; à jour d'`origin/develop` ; contrats : aucun impact ; E2E vert (socle + 1
+créé + 7 apportés). PR mises à jour (#156, #411), mergeables, label `awaiting-human-merge`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-476 --sync` — ne pas éditer à la main)*
