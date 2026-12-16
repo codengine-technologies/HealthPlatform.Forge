@@ -4059,7 +4059,7 @@ jamais un découpage sûr (`ReplyQuotes.Of`), et un en-tête de citation ne part
 
 ## cle-de-ressource-par-personne — Une clé de pool, de cache, de plafond ou de connexion porte la personne
 
-**Occurrences : 4** (task-472 — quatre défauts du même motif dans api-mail : le registre des connexions IMAP de
+**Occurrences : 5** (task-472 — cinq défauts du même motif dans api-mail : le registre des connexions IMAP de
 fond était indexé par la seule adresse, donc la délégataire réutilisait la connexion ouverte avec le jeton PSC du
 titulaire. Le plafond de sessions comptait toutes les sessions de la boîte, donc la session d'une personne évinçait
 celle d'une autre. Les préférences de notification de la personne qui avait lancé la synchro s'imposaient à tous les
@@ -4076,7 +4076,9 @@ s'applique **à la livraison, par abonné**, jamais à la diffusion, et **dans c
 les consommateurs de l'abonnement (Serena, `find_referencing_symbols`) avant d'y déplacer un filtre, et partager le
 filtre (`SseSubscriberPreferences`). Fermer l'accès d'une personne ferme ses seules ressources, y compris quand
 l'entrée est tenue : une fermeture différée (drapeau) est honorée par **tout** détenteur du verrou au moment où il le
-rend (cycle comme maintenance). Une donnée personnelle sans personne est refusée (`GetCurrentPersonIdAsync`), jamais rabattue sur la boîte.
+rend (cycle comme maintenance). Une ressource de la personne se libère à la fin de sa **dernière** session sur la boîte, jamais à
+celle de la session quittée : `/sync/logout` sert aussi à la bascule de boîte (weda2, mobile), et rien ne relance une
+synchro arrêtée pour la session restante (task-472, passage 2 : `HasActiveSessionsOf`). Une donnée personnelle sans personne est refusée (`GetCurrentPersonIdAsync`), jamais rabattue sur la boîte.
 
 **Preuve** : `BackgroundImapConnectionPerPersonTlsIntegrationTests`,
 `AuditImputationIntegrationTests.TwoPeopleOnOneMailbox_EachStreamFollowsThePreferencesOfItsOwnPerson` (les deux flux),

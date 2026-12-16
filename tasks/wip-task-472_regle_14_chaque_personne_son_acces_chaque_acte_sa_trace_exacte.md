@@ -301,6 +301,30 @@ Serena : utilisé (appelants de `ForwardNotificationsAsync`, `LogoutCleanupAsync
 - Convention renforcée : `cle-de-ressource-par-personne` (Occurrences 4 : filtre dans chaque relais, fermeture
   différée honorée par tout détenteur du verrou).
 
+### Reprise 2 après /review --code (passage 2)
+- **R1** : `/sync/logout` passe par `IBackgroundSyncManager.StopSyncOnLogoutAsync`. Il n'arrête la synchro de la
+  personne et ne ferme ses connexions que si elle ne garde aucune autre session sur la boîte
+  (`IMailClientSessionManager.HasActiveSessionsOf`, par `OwnerSubject`, évalué après la fermeture locale de la session
+  quittée). Limite d'instance identique à `HasActiveSessionsForEmail`.
+  - Preuve d'intégration :
+    `MailboxAccessLockIntegrationTests.ADelegateWhoLeavesOneSession_WhileKeepingAnotherOnTheMailbox_KeepsItsSyncAndItsConnection`,
+    **vu rouge** sur `2c6f682d` (synchro arrêtée), puis vert ;
+  - le harnais monte maintenant le **vrai** `MailClientSessionManager`, avec des sessions de premier plan ouvertes
+    comme une requête. Le test du passage 1 (titulaire resté connecté) ne simule donc plus le décideur ;
+  - tests unitaires : `StopSyncOnLogoutAsync_*` (deux branches et la garde),
+    `SessionCapPerMailboxTests.HasActiveSessionsOf_CountsOnlyTheSessionsOfThatPersonOnThatMailbox`.
+- **S1** : `StopSyncStartedByAsync` arrête d'abord la synchro, puis ferme les connexions. Test
+  `StopSyncStartedByAsync_StopsTheWorkerBeforeClosingTheConnections` (`Received.InOrder`), **vu rouge** avant le
+  correctif, puis vert.
+- **S2** : `CloseEntryAsync` pose `CloseOnRelease` avant de tenter le verrou, et le retire s'il l'obtient. Ce correctif
+  n'a pas de test rouge déterministe : la fenêtre se situe entre deux instructions, sans point d'injection.
+  `CloseAsync_OnALeasedConnection_…` et `CloseAsync_DuringAMaintenancePass_…` restent verts.
+- `SessionLockAcquisitionSurfaceTests.TheSessionManagerSurfaceIsPinned` : `HasActiveSessionsOf` est ajouté à la
+  surface épinglée, avec sa justification (lecture de l'index des sessions, sans verrou).
+- Validation : `3427f698`. Build 0 erreur. Suite complète mesurée : domain 388, infrastructure 757, api 1 462,
+  integration 1 540 (18 ignorés), application 4 663 (1 ignoré ; le seul échec était le test épinglé, rejoué vert
+  après la mise à jour), 0 échec.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -377,6 +401,6 @@ B1, B3 et la course : corrigés. B2 : corrigé, mais son correctif introduit R1 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
-| /develop | ok | 50 min 48 s | 2 (55 s) | 3 (54 min 00 s) | — | api-mail 2B/3T, reprise 1 |
+| /develop | ok | 34 min 30 s | 4 (1 min 58 s) | 5 (1 h 21 min) | — | api-mail 4B/5T, reprise 2 |
 | /review-code | changes | 3 min 08 s | — | — | — | reprise 2 |
-| **Total cycle** | | **54 min 35 s** | **2 (55 s)** | **3 (54 min 00 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **38 min 16 s** | **4 (1 min 58 s)** | **5 (1 h 21 min)** | **0 (0.0 s)** | |
