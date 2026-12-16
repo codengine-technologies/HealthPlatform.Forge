@@ -598,6 +598,63 @@ Socle + 0 scénarios créés
 - Les deux PR se mergent ensemble, api-mail d'abord (même US, règle 11).
 - Action humaine avant déploiement : poser `Keycloak__Audience` et la liste des proxys de confiance dans `DevOps/`.
 
+## Retours de recette
+
+### Recette du 2026-12-16 — **ok** (humain, poste)
+
+Montés : api-mail `5193e03e`, client-mobile `a4d559b` (branches `feat/hpf-task-471-…`, PR #408 et #154),
+client-angular `2294a849` (`feature/nova-mss-weda-integration`, non touché). Environnement réel du poste : PSC,
+Keycloak local `weda-realm` (client `weda`), boîte de Virginie.
+
+**Vérifié conforme** :
+- Étape 3 : en `Staging` sans `Keycloak:Audience`, l'API refuse de démarrer, message qui nomme `Keycloak__Audience` ;
+  avec `Keycloak__Audience=weda`, ce contrôle passe.
+- Audience et client contrôlés (`Keycloak:Audience=weda`, `AllowedClients=[weda]`, posés dans la copie jetable puis
+  API redémarrée) : weda2 et mobile rouvrent leurs deux flux SSE et fonctionnent, **0 refus** `[Auth] Jeton refusé`
+  dans Seq. Les jetons des deux clients portent l'audience et le client `weda` : la règle de déploiement ne casse
+  rien si la production pose les mêmes valeurs pour ses clients.
+- Flux mobile rouverts avec le jeton frais (fermeture puis réouverture des deux flux en moins d'une seconde, vu dans
+  Seq), puis reconnexion après le redémarrage de l'API.
+- Journaux SSE : la propriété `Mailbox` est pseudonymisée, le jeton est masqué (`token=***`).
+
+**Non vérifié en recette** : jeton d'un autre client et ID token (étape 2 ; un seul client dans le realm local,
+couvert par les tests d'intégration M1–M3), coupure du proxy PSC (étape 4), journaux d'un envoi (étape 5).
+
+**Écart accepté par l'humain, traité hors de cette task** (décision du 2026-12-16 : recette `ok`) : adresse de boîte
+en clair dans `RequestQuery`, voir ci-dessous.
+
+### Hors task — pour un `/po` ultérieur (recette du 2026-12-16)
+
+**Adresse de boîte en clair dans la chaîne de requête journalisée** (règle 5 de task-471, écart antérieur à la task).
+
+- **Constat** : sur chaque événement d'une requête de flux SSE (`/mail/events/stream`, `/mail/notifications/stream`),
+  la propriété `RequestQuery` vaut `?folder=INBOX&mailbox=virginie.medecinrpps0062267%40medecin.formation.mssante.fr&token=***`.
+  Mobile et weda2 passent tous deux `?mailbox=` (EventSource n'envoie pas d'en-tête).
+- **Cause** : `RequestLoggingMiddleware.cs:126` pousse la chaîne nettoyée par `SensitiveRequestDataSanitizer`, dont
+  `SensitiveQueryKeys` (`token`, `ins`, `lastname`, `firstname`, `birthdate`, `gender`, `query`…) ne contient pas
+  `mailbox`. Le test d'intégration des journaux de task-471 capture un envoi (POST sans chaîne de requête), et le `@`
+  encodé en `%40` échappe à une recherche de `@` : le filet ne pouvait pas le voir.
+- **Attendu** : la valeur de `mailbox` masquée dans la chaîne journalisée (la boîte reste lisible par `Mailbox`,
+  pseudonymisée).
+- **Preuve demandée** : test d'intégration qui capture les journaux d'une requête SSE et n'y trouve l'adresse ni en
+  clair ni encodée, vu rouge ; consigne `conventions/csharp.md` (`gabarit-de-journal-sans-adresse`) : tout paramètre
+  de requête qui porte une adresse est dans `SensitiveQueryKeys`.
+
+**Couleur des anomalies de biologie : aligner le mobile sur weda2** (décision humaine du 2026-12-16).
+
+- **Constat** : sur la ligne de la liste des messages, le même compte rendu (UID 16335, boîte de Virginie, INBOX ;
+  Hémoglobine 10.2 g/dl `L`, Leucocytes 13.5 G/l `H`) s'affiche **en rouge sur le mobile** et **en orange sur
+  weda2**.
+- **Cause** : les deux clients classent les valeurs pareil depuis task-467 (critique = LL/HH/AA, anormal = signalé
+  par le serveur, normal sinon), mais leurs palettes diffèrent. Mobile, `mail-header.component.scss`
+  (`.mail-bio-row--abnormal` → `--ion-color-danger`, `--critical` → `--ion-color-tertiary` #920d00) : anormal et
+  critique sont deux rouges presque indiscernables. weda2, `libs/mss/…/mail-header.component.scss` (`.bio-abnormal`
+  → orange `#f59e0b`, `.bio-critical` → rouge `#dc2626`). task-467 ne fixait aucune couleur.
+- **Attendu** : sur le mobile, anomalie simple (L/H/A) en **orange**, anomalie critique (LL/HH/AA) en **rouge**, comme
+  weda2. À vérifier dans la même task : les autres écrans mobiles qui colorent une valeur signalée (lecture du
+  compte rendu, panneau d'acquittement, fiche patient), et la référence Stitch des écrans touchés.
+- **Sans lien avec task-471**, qui ne touche ni la biologie ni les styles : écart antérieur, présent sur `develop`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-471 --sync` — ne pas éditer à la main)*
