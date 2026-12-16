@@ -501,9 +501,9 @@ créé + 7 apportés). PR mises à jour (#156, #411), mergeables, label `awaitin
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | ok | 27 s | — | — | — | — |
 | /e2e | ok | 5 min 03 s | — | — | — | e2e ×4 (7 min 15 s), synchronisation 1, since-base |
-| /review | ok | 55 s | — | — | — | — |
+| /review | ok | 27 min 04 s | 1 (8.4 s) | 1 (26 min 30 s) | — | api-mail 1B/1T, après synchronisation 1 |
 | /tech-writer | ok | 44 s | — | — | — | — |
-| **Total cycle** | | **59 min 36 s** | **6 (3 min 54 s)** | **8 (59 min 44 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **1 h 25 min** | **7 (4 min 03 s)** | **9 (1 h 26 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×2 (49 s)
 
