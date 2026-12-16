@@ -1,3 +1,11 @@
+Résolu — A, reprise limitée à la synchronisation (décision humaine du 2026-12-16)
+
+> L'humain choisit l'option A. La forge fusionne les branches d'intégration et résout les deux conflits en gardant les
+> deux comportements (l'aperçu HPRIM de task-534 et le blob typé de task-470). Elle renomme le scénario de task-470
+> en `E2E-ATTACH-003`, et task-535 garde `E2E-ATTACH-002`. Elle applique les trois suggestions de test de la revue
+> finale. Elle rejoue ensuite les suites, `/review --code`, `/e2e` et la validation finale, puis ouvre les PR. Rien
+> d'autre n'entre dans cette reprise.
+
 # task-470 — Synchronisation en conflit avant l'ouverture des PR, et identifiant e2e en double
 
 **Étape** : `/review task-470` (validation finale), étape 8, synchronisation des branches.
