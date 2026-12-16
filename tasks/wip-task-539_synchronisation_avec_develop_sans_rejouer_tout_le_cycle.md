@@ -300,6 +300,33 @@ Forge seule, commit `ed664eeb` sur la branche de relecture. api-mail inchangé (
   clé et sa position, pas le scénario.
 - Next step : /review task-539 --code
 
+### Reprise 2 (2026-12-16) — passage 2 de la revue anticipée
+
+Forge seule, commit `16475bd3` sur la branche de relecture. api-mail inchangé (`faa19350`, vert marqué).
+
+- **B3** (`.claude/commands/review.md`, étape 8) :
+  - `pre=$(git rev-parse HEAD)` est noté avant chaque fusion ;
+  - une fusion réussie est défaite par `git reset --keep "$pre"`, jamais par `origin/$branch` ;
+  - les commits non poussés (`git rev-list --count origin/$branch.."$pre"`) sont nommés dans le passage ;
+  - la phrase « step 7 has just pushed » est retirée.
+  - Preuve (dépôt jetable, avec un commit non poussé puis une fusion) :
+    - `reset --keep origin/feat` donne `feat|init` : le commit est perdu (rouge) ;
+    - `reset --keep "$pre"` donne `unpushed|feat|init` (vert).
+- **`approved at` d'une synchronisation** = SHA de la fusion, toujours. Un commit postérieur à la fusion entre
+  dans le diff du mode final.
+- **`agents/develop.md`, Mode synchronisation, point 2** :
+  - le contrôle porte sur `git rev-list --first-parent --count origin/$branch..HEAD` ;
+  - **1** avec `HEAD^2` ancêtre de `origin/{integration}` : fusion laissée en arrière, défaite par
+    `git reset --keep HEAD^1` ;
+  - tout autre cas va sur `questions/`.
+  - Vérifié dans le dépôt jetable :
+    - fusion seule : 1, puis `HEAD^1` égal à `origin/feat` ;
+    - fusion avec un commit non poussé : 2, donc arrêt ;
+    - le log naïf aurait compté 3.
+- **`test_lane.sh`** : le contrôle du journal absent affirme aussi que `Tools/f.txt` est poussé. Tous les tests
+  passent.
+- Next step : /review task-539 --code
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -405,6 +432,6 @@ Aucun nouveau (ceux du passage 1 restent pour la relecture humaine de la branche
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 41 s | — | — | — | 1 branche chore/ (api-mail) ; forge sans branche au /start |
-| /develop | ok | 3 min 01 s | 1 (14 s) | 5 (10 min 12 s) | — | api-mail 1B/5T, reprise 1 |
+| /develop | ok | 1 min 06 s | 1 (14 s) | 5 (10 min 12 s) | — | api-mail 1B/5T, reprise 2 |
 | /review-code | changes | 3 min 57 s | — | — | — | reprise 2 |
-| **Total cycle** | | **7 min 40 s** | **1 (14 s)** | **5 (10 min 12 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **5 min 44 s** | **1 (14 s)** | **5 (10 min 12 s)** | **0 (0.0 s)** | |
