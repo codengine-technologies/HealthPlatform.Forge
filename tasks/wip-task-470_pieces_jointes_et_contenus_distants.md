@@ -159,9 +159,9 @@ Règles :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
-| /develop | ok | 1 h 05 min | 18 (9 min 55 s) | 29 (2 h 44 min) | — | api-mail 12B/21T, client-angular 3B/5T, client-mobile 3B/3T, reprise 4 |
-| /review-code | failed | 10 min 22 s | — | — | — | passage 5 — B7 quatrième retour, arrêt (décision humaine) |
-| **Total cycle** | | **1 h 16 min** | **18 (9 min 55 s)** | **29 (2 h 44 min)** | **0 (0.0 s)** | |
+| /develop | ok | 46 min 50 s | 23 (12 min 14 s) | 32 (3 h 10 min) | — | api-mail 17B/24T, client-angular 3B/5T, client-mobile 3B/3T, reprise 5 |
+| /review-code | failed | 6 min 22 s | — | — | — | passage 6 — B9 corrigeable, plafond de 5 reprises, arrêt |
+| **Total cycle** | | **54 min 14 s** | **23 (12 min 14 s)** | **32 (3 h 10 min)** | **0 (0.0 s)** | |
 
 ## Branches
 
@@ -537,6 +537,103 @@ Suites, sur `c70d188a` (build 0 erreur, 0 avertissement) :
 Prévention : `conventions/csharp.md`, `garde-avant-analyse-suit-l-analyseur`, seconde récidive (Occurrences 3).
 Une garde qui reproduit un analyseur est confrontée à lui par fuzzing avant le commit.
 
+### Reprise 5 après /review
+
+Décision humaine du 2026-12-16, option A avec deux exigences. api-mail `344627ca`. client-angular et client-mobile ne
+changent pas. Serena : non utilisé dans la reprise (serveur en reconnexion au démarrage de la session). Les
+appelants de `Sanitize` et `SanitizeMedicalDocument` sont inchangés (interface identique). Le relecteur les a
+listés au passage 5. Repli `git grep`.
+
+**Le budget de 2 s est la seule garantie, et il couvre tout.**
+- **S1** : l'estimation de profondeur tourne sous le budget. Elle le consulte toutes les 256 balises, et un budget
+  épuisé l'arrête : le contenu est alors rendu en texte. Le budget est créé avant l'estimation, dans les deux modes.
+- **S2** : l'écriture des attributs d'un élément consulte le budget tous les 1 024 attributs. `WriteOpenTag` et
+  `WriteElement` rendent faux quand il est épuisé.
+- **B7** : la doc de `HtmlDepthEstimator` ne promet plus l'invariant « jamais plus bas que la pile réelle ».
+  L'estimateur est décrit comme un raccourci qui écarte vite les formes évidentes. `conventions/csharp.md` suit.
+
+**Défaut trouvé par la mesure du surcoût, corrigé dans la même reprise.** Le banc compare la sortie de develop et
+celle de la task. Sur les six comptes rendus CDA du corpus, la sortie de la task était plus courte de 6,8 Ko : **la
+feuille de style de la transformation CDA était rejetée**, et tout document perdait sa mise en forme.
+- Cause (reprise 2) : une feuille qui portait une barre oblique inverse et le mot « url » était rejetée. Celle de la
+  transformation porte `content: "\25B6"` et le mot « URLs » dans un commentaire.
+- Cette règle laissait passer, à l'inverse, `u\72l(https://…)` et `@\69mport "https://…"`.
+- Correctif : en mode document médical, une feuille ou une déclaration de style est lue échappements CSS décodés,
+  en un passage (`WithoutCssEscapes`). On y cherche ensuite les vecteurs : `url(` hors `data:`, `@import`,
+  `expression`…
+- La sortie CDA est de nouveau identique octet pour octet à celle de develop.
+
+**Budget proportionnel à la taille : essayé, puis retiré.** L'exigence 2 demande un mail pathologique servi en texte
+au plus tôt. Un budget de 250 ms + 1 µs par caractère, sous le plafond de 2 s, a été essayé. Mesuré à froid, le
+premier assainissement d'un processus coûte 300 à 700 ms (compilation à la volée d'AngleSharp). Un mail ordinaire
+partait alors en texte : 4 premiers appels sur 6. Le budget reste donc fixe. Un mail pathologique est servi
+en texte au plus tôt par l'estimation, qui écarte les formes évidentes en quelques millisecondes. Le plafond de
+2 s couvre le reste.
+
+**Exigence 1 — surcoût sur des mails courants** (banc dans le scratchpad, AngleSharp 1.8.5, les trois versions
+dans le même processus, 300 tours entrelacés après 20 tours de chauffe, médiane et p90 en ms) :
+
+| Mail | Mode | Taille | develop | `c70d188a` (reprise 4) | reprise 5 |
+|---|---|---|---|---|---|
+| mail simple (Gmail, citation) | corps | 575 | 0,40 / 0,54 | 0,40 / 0,55 | 0,40 / 0,55 |
+| Outlook (Word, commentaires conditionnels, `o:p`) | corps | 5 299 | 0,99 / 2,17 | 1,30 / 2,41 | 1,27 / 2,40 |
+| newsletter (tableaux imbriqués, styles en ligne, MSO) | corps | 49 594 | 3,12 / 4,44 | 3,60 / 6,61 | 3,58 / 6,37 |
+| CDA cardiologie | document | 36 727 | 1,77 / 1,88 | 1,94 / 3,83 | 1,96 / 4,76 |
+| CDA urgences | document | 30 547 | 1,51 / 1,54 | 1,61 / 1,65 | 1,63 / 1,67 |
+| CDA biologie niveau 1 | document | 461 197 | 27,6 / 49,9 | 24,7 / 46,9 | 27,0 / 43,3 |
+| CDA imagerie | document | 181 900 | 7,87 / 12,0 | 8,39 / 13,0 | 8,00 / 13,9 |
+| CDA microbiologie | document | 30 540 | 1,72 / 1,86 | 1,90 / 2,01 | 1,92 / 2,03 |
+| CDA HPV | document | 212 512 | 7,47 / 13,3 | 8,86 / 15,6 | 8,44 / 15,7 |
+
+- Surcoût sur un mail courant : **+0,5 ms au plus** (newsletter). Sur un CDA, jusqu'à +13 %, soit +1 ms au plus.
+  Imperceptible.
+- Sortie identique à develop pour le mail simple, l'Outlook et les six CDA.
+- Pour la newsletter, la sortie diffère de develop par la liste blanche CSS de la task (voulu, contenus
+  distants). Elle est identique à celle de la reprise 4.
+
+**Exigence 2 — temps jusqu'au texte sur des mails pathologiques** (même banc, un appel chaud) :
+
+| Entrée | Mode | `c70d188a` | reprise 5 |
+|---|---|---|---|
+| `<div>` × 100 000 (écarté par l'estimation) | corps | 38 ms | 38 ms |
+| `<span>` × 505 puis `</tr>` × 690 000 (3,4 Mo) | corps | 5,9 s | 2,0 s |
+| `<optgroup>` × 400 000 (forme manquée par l'estimation) | corps | 2,1 s | 1,7 s |
+| même forme que la deuxième ligne, 10 Mo | document | 11,1 s | 2,0 s |
+| un élément de 1,2 million d'attributs | document | 3,1 s | 1,7 s (servi en HTML, sous le plafond) |
+
+Aucune ouverture ne dépasse le plafond. Par la route, le corps de la deuxième ligne passe de 15,3 s à 2,8 s
+(enrichissement et lecture).
+
+Preuves rouges, sur le code d'avant (`c70d188a`) :
+
+| Test | Avant | Après |
+|---|---|---|
+| `Sanitize_ABudgetSpentDuringTheEstimate_IsServedAsText` (600 fermantes, horloge pas à pas, deux modes) | servi en HTML | vert |
+| `Sanitize_AnEstimateOfMillionsOfTags_StaysWithinTheBudget` (borne 3,5 s) | 14 s | vert |
+| `Sanitize_ABudgetSpentWhileWritingTheAttributesOfOneElement_IsServedAsText` (3 000 attributs, horloge pas à pas, deux modes) | servi en HTML | vert |
+| `SanitizeMedicalDocument_KeepsAStyleSheetWithAnEscapeAndTheWordUrl` | feuille rejetée | vert |
+| `SanitizeMedicalDocument_ARemoteLoadSpelledWithEscapes_IsRemoved` (`u\72l(`, `@\69mport`, `\75rl(` en attribut) | 3 rouges : le tiers reste | vert |
+| intégration `ACdaDocument_IsServedWithTheStyleSheetOfItsTransformation` 4721 (vrai CDA) | feuille absente | vert |
+| intégration `ACdaNarrativeLoadingARemoteImageThroughAnEscape_IsReadWithoutIt` 4722 | le tiers reste | vert |
+| intégration `ABodyOfMillionsOfTagsToEstimate_IsServedAsTextWithinTheBudget` 4723 (borne 8 s) | 15,3 s | vert, 2,8 s |
+
+S2 n'est pas observable par la route : un élément aux millions d'attributs reste sous le plafond sur ce poste. Sa
+preuve rouge est unitaire, avec une horloge pas à pas, dans les deux modes. Le chemin est le même code que celui du
+corps, atteint par la route de 4720.
+
+Suites :
+- api-mail complète, toute verte : domaine 388, infrastructure 750, api 1 461, application 4 727, intégration 1 530
+  (24 min 48 s). Build : 0 erreur, 0 avertissement.
+- Après la suite, deux retouches de forme : une ligne vide retirée, une constante passée en `private`. Build vert,
+  et 170 tests de l'assainisseur et de l'estimateur verts sur `344627ca`.
+- Le vert n'est **pas marqué** : la suite complète a tourné sur le binaire d'avant ces deux retouches.
+
+Prévention, dans `conventions/csharp.md` :
+- `garde-avant-analyse-suit-l-analyseur`, décision du 2026-12-16 : une garde estimée est un raccourci, le budget
+  couvre toutes les phases, et un budget ne se resserre pas sans mesurer le premier appel ;
+- nouvelle entrée `filtre-css-lit-le-texte-decode` : décoder les échappements avant de chercher les vecteurs, et
+  comparer la sortie d'un banc de mails courants avant et après.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -818,3 +915,56 @@ Règle 1b :
   Preuve rouge.
 - **B7** : l'invariant est retiré de la doc de `HtmlDepthEstimator` et de `conventions/csharp.md`.
 - Exigences 1 et 2 de la décision du 2026-12-16.
+
+### Passage 6 (revue anticipée, après la reprise 5) — CHANGES REQUESTED, arrêt (plafond de 5 reprises)
+
+Relecture faite sur api-mail `344627ca` (diff de la reprise `c70d188a..344627ca`). client-angular `5ba6c316` et
+client-mobile `0b8f213` n'ont pas changé.
+- Relecteur : sous-agent `reviewer`, avec son propre banc et une vérification dans Chromium (Playwright).
+- Serena : utilisé (9 recherches de références). Aucun appelant cassé.
+- Consommateurs du contrat (`contract_impact.py check`, rc 0) : aucun impact sur api-mcp, client-mobile et
+  client-angular.
+
+Constats de la reprise 5 :
+- **✅ S1** : l'estimation tourne sous le budget, dans les deux modes.
+- **✅ S2** : l'écriture des attributs consulte le budget.
+- **✅ B7** : l'invariant est retiré de la doc et de la convention.
+- **✅ Exigence 1** : mesure du surcoût consignée. +0,5 à +1 ms sur un mail courant, sortie identique à develop.
+- **✅ Exigence 2** : `<div>` × 100 000 est servi en texte en 38 ms. Six formes manquées par l'estimation ont été
+  rejouées par le relecteur : toutes entre 1,15 et 2,2 s. Aucun trou hors budget n'a été trouvé.
+- **✅ Feuille CDA** : gardée. Le test 4721 la lit sur un vrai CDA.
+
+Constats nouveaux :
+- **❌ B9 — un échappement CSS suivi d'un `\r\n` passe le filtre du mode document médical.**
+  - Le navigateur ramène `\r\n` à `\n` avant de décoder, alors que `AppendEscape` ne consomme que le `\r`.
+  - Le filtre lit donc `u\nrl(`, et le navigateur `url(`.
+  - Exemple : `style="background:\75&#13;&#10;rl(https://tiers…)"` est gardé. Dans Chromium, l'image du tiers
+    est chargée.
+  - Ce défaut existait déjà avant la task, où tout échappement passait. Le correctif de la reprise 5 est
+    incomplet.
+  - Correctif identifié et court : appliquer le prétraitement CSS (`\r\n`, `\r`, `\f` → `\n`) avant le
+    décodage, puis un test unitaire et une variante du test d'intégration 4722, vus rouges.
+  - Corrigeable par la forge. C'est un nouveau constat, pas une récidive.
+- **⚠️ S3** : le test 4723 borne la route à 8 s. Une borne de 4 s serait plus juste.
+- **⚠️ S4** : vert non marqué. La validation finale rejouera la suite.
+
+Règle 1b :
+
+| Comportement | Test | Preuve |
+|---|---|---|
+| feuille CDA gardée | 4721 | rouge sur `c70d188a` |
+| échappement `url(` retiré | 4722 | rouge sur `c70d188a` |
+| S1 | 4723 | 15,3 s → 2,8 s |
+| S2 | unitaire, horloge pas à pas | rouge |
+| B9 | manquant | — |
+
+#### Arrêt de la chaîne
+- B9 est corrigeable, mais la task a déjà fait 5 reprises sur 5 (règle 13).
+- La question est posée dans `questions/task-470.md`.
+- La task reste en `wip-`.
+
+#### Arbitrage humain
+- Sixième reprise pour B9, ou correctif humain : voir `questions/task-470.md`.
+- `MaxBodyLength` (4 Mi caractères) reste à confirmer au merge.
+- Le mode document médical n'a pas de borne de taille. 45 Mo prennent 2,2 s à l'enrichissement, sous le plafond.
+
