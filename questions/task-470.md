@@ -1,3 +1,10 @@
+Résolu — A, sixième reprise limitée à B9 (décision humaine du 2026-12-16)
+
+> L'humain autorise une sixième reprise au-delà du plafond de 5 (règle 13), limitée à B9 : normaliser les fins de
+> ligne comme le navigateur avant le décodage, avec un test unitaire et une variante du test d'intégration, vus
+> rouges, et resserrer la borne du test 4723 (S3). Rien d'autre n'entre dans cette reprise. La chaîne va ensuite au
+> bout.
+
 # task-470 — Arbitrage : plafond de 5 reprises atteint, un constat de sécurité corrigeable reste ouvert (B9)
 
 **Étape** : `/review task-470 --code`, passage 6, après la reprise 5.
