@@ -1442,5 +1442,8 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   **dans** le `switchMap`, sur la requête (`catchError(() => of(état indisponible))`), jamais après lui. Un test fait
   échouer une requête, puis vérifie que la frappe suivante cherche encore.
 - **Preuve** : mutations M1 et M10 de task-476 (`mergeMap`, `catchError` retiré de la requête).
-- **Origine** : task-476
-- **Occurrences** : 1
+- **Origine** : task-476 ; task-538 (même recherche de patients du mobile, sur `develop` tant que la PR de task-476
+  n'est pas mergée : task-472 rend 400 sous deux caractères, et le premier refus terminait le flux. Corrigé de la même
+  façon, avec le seuil `MIN_SEARCH_LENGTH` appliqué avant la requête). **Dans un flux de recherche, l'erreur se traite
+  dans le `switchMap`** ; placée après, le premier échec termine la recherche.
+- **Occurrences** : 2
