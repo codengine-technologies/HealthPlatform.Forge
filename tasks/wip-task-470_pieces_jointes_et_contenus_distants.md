@@ -2,7 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Couloir**: forge-3
-**Reprises**: 5
+**Reprises**: 6
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13.
@@ -968,3 +968,16 @@ Règle 1b :
 - `MaxBodyLength` (4 Mi caractères) reste à confirmer au merge.
 - Le mode document médical n'a pas de borne de taille. 45 Mo prennent 2,2 s à l'enrichissement, sous le plafond.
 
+
+#### Décision humaine du 2026-12-16 — sixième reprise, limitée à B9
+- L'humain autorise une **sixième reprise, au-delà du plafond de 5** (règle 13), **limitée à B9**.
+- Rien d'autre n'entre dans cette reprise. La task repasse ensuite en revue, et la chaîne va au bout : Sonar, lint,
+  e2e, PR.
+
+#### À corriger par la reprise 6
+- **B9** : appliquer le prétraitement CSS du navigateur avant le décodage des échappements (`\r\n`, `\r` et `\f`
+  deviennent `\n`), puis ne consommer qu'un blanc CSS après un échappement hexadécimal. Preuves attendues, vues
+  rouges sur `344627ca` :
+  - un test unitaire, avec `\75&#13;&#10;rl(` dans un attribut et `@\69` + `\r\n` + `mport` dans une feuille ;
+  - une variante du test d'intégration 4722.
+- **S3** : resserrer la borne du test 4723 (8 s).
