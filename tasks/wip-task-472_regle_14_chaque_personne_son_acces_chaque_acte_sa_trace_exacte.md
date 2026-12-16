@@ -325,6 +325,40 @@ Serena : utilisé (appelants de `ForwardNotificationsAsync`, `LogoutCleanupAsync
   integration 1 540 (18 ignorés), application 4 663 (1 ignoré ; le seul échec était le test épinglé, rejoué vert
   après la mise à jour), 0 échec.
 
+### Reprise 3 après la recette du 2026-12-16 (passage 4 : synchronisation avec develop)
+- **S1** : `git merge origin/develop` (`e2fad5d2`, task-471 #408 et task-535 #410), jamais de rebase (règle 4). Commit
+  de fusion `47ea20c7`. Cinq conflits résolus en gardant les règles des deux tasks :
+  - `NotificationsController` : préférences appliquées par abonné (`SseSubscriberPreferences`, task-472), avec le
+    journal pseudonymisé (`MailboxPseudonym.Of`) et `SseHelper.TokenExpiryWatchAsync` (task-471, fusion automatique) ;
+  - `BackgroundSyncManager` : l'arrêt ne réinitialise toujours pas le contexte du travail (task-472). Le paramètre
+    `resetUserContext` existait déjà avant task-471, qui n'en a changé que le journal. Journaux pseudonymisés,
+    y compris trois lignes ajoutées par task-472 qui portaient encore l'adresse en clair ;
+  - `NewMailNotifier` : les préférences restent dans `SseSubscriberPreferences` (task-472), et les journaux sont
+    pseudonymisés (task-471) ;
+  - `BackgroundImapConnectionRegistry` : clé (boîte, personne) et fermeture (task-472). Ses quatre journaux
+    `{Email}` passent en `{Mailbox}` / `MailboxPseudonym.Of` ;
+  - `MailboxAccessLockIntegrationTests` : la vraie synchro de fond (task-472) et l'horloge injectable
+    (`clock ?? TimeProvider.System`, task-471). Les tests des deux tasks sont présents et verts ;
+  - `ContactRepository` : `using` en double (fusion automatique), retiré.
+- **Clés par personne, relues** : la clé de session de task-471 (`ClientSessionKey.ForPerson`,
+  `ProxySessionPoolKey.Derive`), la clé `(boîte, personne)` des connexions de fond et `OwnerSubject` de task-472
+  lisent toutes `ReadAuthenticationSubject` (le `sub` du jeton) dans `UserContextEnricherMiddleware`. Elles désignent
+  la même personne.
+- **Aucun comportement nouveau** : rien à prouver rouge. La preuve de la reprise, c'est la suite complète verte sur
+  la fusion, avec les tests nommés par la revue :
+  - task-471 : `AStream_IsClosedWhenItsTokenExpires`, `AStream_WithAFarExpiry_IsStillClosedWhenItsTokenExpires`,
+    `ATokenWithAnEmptySid_IsServed_NotA500` ;
+  - gardes de balayage : `NoLogStatementWritesASessionOrLockKeyInClear`,
+    `NoExceptionMessageCarriesASessionOrLockKeyInClear`, `SensitiveLogTemplateScanTests` ;
+  - les tests de task-472 (deux personnes, révocation, déconnexion du délégataire).
+- **Piège d'outillage** : lancée avant le `git add` des fichiers résolus,
+  `ControllerOperationScopeScanTests.OperationScopeNamesAreUnique` échoue. `git ls-files` liste trois fois un
+  fichier encore en conflit (étages 1/2/3), et le balayage voit donc trois fois `Notifications.Stream`. Verte
+  après l'indexation. Ce piège est noté dans la mémoire de session : faire `git add` avant de lancer les
+  balayages.
+- Validation : build 0 erreur. Suite complète : domain 389, infrastructure 757, application 4 680 (1 ignoré),
+  integration 1 560 (18 ignorés, 25 min 56 s), api 1 500 (rejouée après l'indexation), 0 échec.
+
 ## Sonar log
 
 Mode A (chaîné), serveur 26.12, période de nouveau code `PREVIOUS_VERSION`. Deux analyses complètes : build Release
@@ -513,7 +547,7 @@ cause : la recette n'a pas eu lieu. Décision humaine du 2026-12-16 : préparer 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
-| /develop | ok | 34 min 30 s | 4 (1 min 58 s) | 5 (1 h 21 min) | — | api-mail 4B/5T, reprise 2 |
+| /develop | ok | 40 min 35 s | 6 (3 min 28 s) | 7 (1 h 47 min) | — | api-mail 6B/7T, reprise 3 (sync develop) |
 | /review-code | ok | 2 min 23 s | — | — | — | — |
 | /sonar | ok | 1 h 08 min | 3 (3 min 28 s) | 10 (58 min 09 s) | 4 (2 min 34 s) | 2 itération(s), api-mail 3B/10T |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
@@ -522,7 +556,7 @@ cause : la recette n'a pas eu lieu. Décision humaine du 2026-12-16 : préparer 
 | /review | ok | 1 min 33 s | — | — | — | — |
 | /tech-writer | ok | 26 s | — | — | — | — |
 | /recette | failed | 1 min 14 s | — | — | — | — |
-| **Total cycle** | | **1 h 52 min** | **7 (5 min 27 s)** | **15 (2 h 19 min)** | **4 (2 min 34 s)** | |
+| **Total cycle** | | **1 h 58 min** | **9 (6 min 57 s)** | **17 (2 h 46 min)** | **4 (2 min 34 s)** | |
 
 ## E2E log
 
