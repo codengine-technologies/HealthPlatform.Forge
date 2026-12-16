@@ -143,3 +143,20 @@ les deux clients se comportent pareil.
 - **Hébergement HDS** : oui — l'API et les données de la boîte
 - **AIPD / impact RGPD** : inchangé — aucune donnée nouvelle collectée ni conservée, l'affichage porte sur un
   document déjà reçu et déjà téléchargeable
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` feat/hpf-task-471-acces-a-l-api-jeton-diagnostics-flux (task-471 en done-) → develop @6c69f5c6 ;
+> `client-mobile` feat/hpf-task-471-acces-a-l-api-jeton-diagnostics-flux (task-471 en done-) → develop @d27c66d6.
+
+- `api-mail` (pushed) : feat/hpf-task-535-hprim-lire-le-fichier-hpm-joint — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-535-hprim-lire-le-fichier-hpm-joint
+- `client-angular` (pushed, TFS) : feat/hpf-task-535-hprim-lire-le-fichier-hpm-joint — depuis feature/nova-mss-weda-integration
+- `client-mobile` (pushed) : feat/hpf-task-535-hprim-lire-le-fichier-hpm-joint — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/feat/hpf-task-535-hprim-lire-le-fichier-hpm-joint
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-535 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 01 s | — | — | — | — |
+| **Total cycle** | | **1 min 01 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
