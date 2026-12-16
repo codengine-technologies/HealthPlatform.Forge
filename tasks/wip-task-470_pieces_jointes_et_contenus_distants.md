@@ -160,13 +160,13 @@ Règles :
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
 | /develop | ok | 33 min 08 s | 28 (15 min 54 s) | 36 (4 h 05 min) | — | api-mail 20B/26T, client-angular 4B/6T, client-mobile 4B/4T, reprise 7 |
-| /review-code | ok | 2 min 11 s | — | — | — | passage 7 |
+| /review-code | ok | 4 min 00 s | — | — | — | passage 9 |
 | /sonar | ok | 1 h 08 min | 3 (3 min 31 s) | 10 (55 min 16 s) | 4 (2 min 24 s) | 2 itération(s), api-mail 3B/10T |
 | /lint-angular | ok | 56 s | — | — | — | 0 erreur |
 | /lint-mobile | ok | 25 s | — | — | — | 0 erreur |
 | /e2e | ok | 4 min 07 s | — | — | — | e2e ×2 (3 min 44 s) |
 | /review | failed | 3 min 27 s | — | — | — | conflits de synchronisation (client-mobile, client-angular) |
-| **Total cycle** | | **1 h 53 min** | **31 (19 min 25 s)** | **46 (5 h 00 min)** | **4 (2 min 24 s)** | |
+| **Total cycle** | | **1 h 55 min** | **31 (19 min 25 s)** | **46 (5 h 00 min)** | **4 (2 min 24 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 02 s), restore ×2 (1 min 26 s)
 
@@ -1212,3 +1212,29 @@ Relecteur : `reviewer`, relecture limitée à la portée fixée par l'humain (B9
   - corriger le commentaire du cas `u\&#10;rl(` : un rejet par prudence ;
   - borne `D−3` dans `Exceeds_NeverStaysBelowTheDepthTheParserBuilds` ;
   - borne serrée par forme au lieu de `ShortMarkupBound = 32`.
+
+### Passage 9 (revue anticipée, après la reprise 7) — APPROVED
+
+Relecteur : `reviewer`. Il a relu les diffs de la reprise (fusions, renommage, tests), puis le résultat des fusions
+contre les branches d'intégration.
+
+**Approved at** : api-mail `ffee334f`, client-angular `8b7d894f`, client-mobile `7abe9b9d`.
+
+- **Résolutions de conflit** : les deux comportements sont gardés, sans perte ni doublon. Côté Angular, l'aperçu
+  HPRIM de task-534 et l'aperçu du PDF par identifiant, typé, de task-470. Côté mobile, les trois scénarios sont
+  présents.
+- **Fusions sans conflit** (api-mail, `mail-body`, `e2e-backend.ts`) : aucun comportement de task-470 n'est cassé.
+- **Renommage `E2E-ATTACH-003`** : complet. Les mentions de task-535 sont intactes, et aucune autre branche ne prend
+  l'identifiant.
+- **Suggestions du passage 8** : traitées, avec une borne exacte prouvée par mutation et un commentaire corrigé.
+- **Consommateurs** (`contract_impact.py check`, 0) : aucun impact pour api-mcp, client-mobile et client-angular.
+- ⚠️ Suggestion : la liste `VoidElements` du test ne reprend pas tous les `VoidTags` de l'estimateur (`param`,
+  `keygen`, `frame`…). Sans effet sur les formes actuelles.
+- **Arbitrage humain, élargi par la fusion** : avec task-469, l'assainisseur de task-470 s'applique aussi, à
+  l'écriture, aux brouillons, aux modèles et aux signatures.
+  - L'arbitrage `MaxBodyLength` (passage 6) couvre donc aussi le contenu rédigé : un brouillon de plus de 4 Mi
+    caractères, ou au-delà du budget, serait enregistré en texte.
+  - La liste blanche retire d'une signature ou d'un modèle un lien `tel:`, une URL relative ou un `background`.
+  - À trancher au merge, recopié dans la PR.
+- **Récidive** : aucune.
+- Serena : utilisé par le relecteur (1 recherche), complété par `git grep`.
