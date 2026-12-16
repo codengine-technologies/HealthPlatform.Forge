@@ -272,6 +272,32 @@ Sonar : skipped — aucun fichier analysé par Sonar (api-mail ne change que `e2
 
 `npm run lint` (ng lint) : **0 erreur, 0 avertissement** au premier passage (« All files pass linting »). Aucune itération, aucun commit. Le vert de `/develop` (`4512099`) reste valable.
 
+## E2E log
+
+Socle + 1 scénario créé — E2E-SEARCH-016 (périmètre `socle,E2E-SEARCH-016`, montage commun).
+
+| Voie | Joué | Code | Durée | Dépôts (HEAD) |
+|---|---|---|---|---|
+| mobile | joué | 0 | 145 s | api-mail 8a810759, client-mobile 4512099f |
+| angular | joué | 0 | 142 s | api-mail 8a810759, client-angular 2294a849 |
+
+Socle + 1 scénario créé : E2E-SEARCH-016
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-SEARCH-016 | 1 | headless | Rechercher puis revenir rend la boîte de réception entière | — | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+Flaky : aucun. Quarantaine : aucune. Divergence ouverte : aucune.
+Démontage : complet (aucun conteneur e2e résiduel, ports libres).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -352,6 +378,7 @@ N1, N2 et N3 sont corrigés et prouvés rouges (Q1 à Q6). Le diff de la reprise
 | /sonar | skipped | 4.2 s | — | — | — | aucun fichier analysé par Sonar |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | ok | 31 s | — | — | — | — |
-| **Total cycle** | | **11 min 40 s** | **4 (2 min 23 s)** | **6 (32 min 00 s)** | **0 (0.0 s)** | |
+| /e2e | ok | 3 min 30 s | — | — | — | e2e ×2 (2 min 26 s) |
+| **Total cycle** | | **15 min 11 s** | **4 (2 min 23 s)** | **6 (32 min 00 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (26 s)
