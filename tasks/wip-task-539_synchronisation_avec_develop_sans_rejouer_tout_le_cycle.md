@@ -4,7 +4,7 @@
 `/sonar`, `/recette`, `/pilote`, outil de mesure `Tools/timing/` ; api-mail : `.gitattributes` du catalogue e2e et son
 test)*
 **Couloir**: desktop-dev-x2c
-**Reprises**: 1
+**Reprises**: 2
 **Dependencies**: aucune
 **Epic**: aucun
 
@@ -358,6 +358,46 @@ Hors périmètre, noté : `lane.sh claim` fusionne `origin/develop` avec un jour
 (défaut antérieur). L'avertissement de `report.py` part sur stderr, que `step.sh` jette : seule la ligne de total
 le porte.
 
+### Passage 2 (revue anticipée, après la reprise 1) — CHANGES REQUESTED
+
+Relu d'abord : le diff de la reprise, forge `bb81ac31..ed664eeb`. api-mail est inchangé (`faa19350`). Relecteur :
+agent `reviewer`, indépendant.
+
+- **contract_impact.py check** : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact
+  (code 0).
+- **Règle 1b** : sans objet (playbooks et script bash ; api-mail ne touche que `tests/`).
+- **Constats du passage 1** :
+  - B1, B2 et les six ⚠️ sont corrigés ;
+  - aucune récidive.
+- Serena : sans objet (aucun C# modifié par la reprise), repli `git grep`.
+
+#### À corriger par la reprise
+
+- **B3** (né du correctif de B2, `.claude/commands/review.md` étape 8) : `git reset --keep origin/$branch` repose
+  sur la prémisse « step 7 has just pushed ». Elle est fausse : l'étape 7 saute un dépôt à l'arbre propre qui porte un
+  commit local non poussé (push précédent en échec).
+  - **Scénario** : api-mail porte un commit non poussé et fusionne sans conflit, puis client-mobile est en
+    conflit. Le reset défait la fusion **et** le commit.
+  - **Pourquoi personne ne le voit** : `--synchro` trouve ensuite la branche à `origin/$branch` et ne voit rien.
+  - **Preuve du relecteur** (dépôt jetable) : `origin/feat` → `feat|init`, `ORIG_HEAD` → `unpushed|feat|init`.
+  - **Attendu** :
+    - noter `pre=$(git rev-parse HEAD)` avant chaque fusion de l'étape 8 et défaire par `git reset --keep "$pre"` ;
+    - corriger la phrase sur l'étape 7 ;
+    - signaler dans le passage les commits non poussés (`git rev-list --count origin/$branch.."$pre"`).
+- À traiter dans la même passe (⚠️) :
+  - `review.md`, « After a synchronisation » : `approved at` = le SHA `fusion`, toujours (pas la « pushed head »).
+    Ainsi, un commit postérieur à la fusion est relu par la validation finale ;
+  - `agents/develop.md`, Mode synchronisation, point 2 : donner la commande qui distingue la fusion locale
+    laissée en arrière des vrais commits non poussés. `git rev-list --first-parent origin/$branch..HEAD` ne doit
+    rendre que la fusion, et `HEAD^2` doit être un ancêtre de `origin/{integration}`. Un `git log origin/$branch..HEAD`
+    naïf listerait aussi les commits de `develop` ;
+  - `Tools/lanes/test_lane.sh`, contrôle « journal absent du disque » : affirmer aussi que `Tools/f.txt` est sur
+    origin. Sinon un sync en échec pour une autre raison passerait vert.
+
+#### Arbitrage humain
+
+Aucun nouveau (ceux du passage 1 restent pour la relecture humaine de la branche forge).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-539 --sync` — ne pas éditer à la main)*
@@ -366,5 +406,5 @@ le porte.
 |---|---|---|---|---|---|---|
 | /start | ok | 41 s | — | — | — | 1 branche chore/ (api-mail) ; forge sans branche au /start |
 | /develop | ok | 3 min 01 s | 1 (14 s) | 5 (10 min 12 s) | — | api-mail 1B/5T, reprise 1 |
-| /review-code | changes | 7 min 13 s | — | — | — | reprise 1 |
-| **Total cycle** | | **10 min 56 s** | **1 (14 s)** | **5 (10 min 12 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 57 s | — | — | — | reprise 2 |
+| **Total cycle** | | **7 min 40 s** | **1 (14 s)** | **5 (10 min 12 s)** | **0 (0.0 s)** | |
