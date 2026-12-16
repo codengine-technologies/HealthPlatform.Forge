@@ -389,7 +389,8 @@ mobile, au-dessus de la cible d'environ 30 (règle 5), justifié dans le Develop
 | /lint-mobile | ok | 31 s | — | — | — | — |
 | /e2e | ok | 3 min 30 s | — | — | — | e2e ×2 (2 min 26 s) |
 | /review | ok | 55 s | — | — | — | — |
-| **Total cycle** | | **16 min 07 s** | **4 (2 min 23 s)** | **6 (32 min 00 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 44 s | — | — | — | — |
+| **Total cycle** | | **16 min 51 s** | **4 (2 min 23 s)** | **6 (32 min 00 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (26 s)
 
