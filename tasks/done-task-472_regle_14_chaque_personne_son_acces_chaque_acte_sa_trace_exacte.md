@@ -617,10 +617,10 @@ sous-agent `reviewer`, sur la résolution de la fusion (`git show 47ea20c7 --cc`
 | /lint-angular | skipped | 0.3 s | — | — | — | client-angular non touché (reprise 3) |
 | /lint-mobile | skipped | 3.4 s | — | — | — | client-mobile non touché (reprise 3) |
 | /e2e | ok | 3 min 34 s | — | — | — | e2e ×4 (6 min 20 s), reprise 3 : socle vert, parité verte |
-| /review | ok | 1 min 33 s | — | — | — | — |
+| /review | ok | 34 s | — | — | — | reprise 3 : PR #412 mise à jour |
 | /tech-writer | ok | 26 s | — | — | — | — |
 | /recette | failed | 1 min 14 s | — | — | — | — |
-| **Total cycle** | | **1 h 26 min** | **10 (8 min 39 s)** | **22 (3 h 16 min)** | **6 (3 min 49 s)** | |
+| **Total cycle** | | **1 h 25 min** | **10 (8 min 39 s)** | **22 (3 h 16 min)** | **6 (3 min 49 s)** | |
 
 ## E2E log
 
