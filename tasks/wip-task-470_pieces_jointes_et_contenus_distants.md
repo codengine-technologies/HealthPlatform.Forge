@@ -161,14 +161,14 @@ Règles :
 | /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
 | /develop | ok | 33 min 08 s | 28 (15 min 54 s) | 36 (4 h 05 min) | — | api-mail 20B/26T, client-angular 4B/6T, client-mobile 4B/4T, reprise 7 |
 | /review-code | ok | 4 min 00 s | — | — | — | passage 9 |
-| /sonar | ok | 1 h 08 min | 3 (3 min 31 s) | 10 (55 min 16 s) | 4 (2 min 24 s) | 2 itération(s), api-mail 3B/10T |
-| /lint-angular | ok | 56 s | — | — | — | 0 erreur |
-| /lint-mobile | ok | 25 s | — | — | — | 0 erreur |
+| /sonar | ok | 32 min 44 s | 4 (5 min 20 s) | 15 (1 h 24 min) | 6 (3 min 40 s) | 1 itération(s), api-mail 4B/15T, après reprise 7 |
+| /lint-angular | ok | 42 s | — | — | — | après reprise 7, 0 erreur |
+| /lint-mobile | ok | 26 s | — | — | — | après reprise 7, 0 erreur |
 | /e2e | ok | 4 min 07 s | — | — | — | e2e ×2 (3 min 44 s) |
 | /review | failed | 3 min 27 s | — | — | — | conflits de synchronisation (client-mobile, client-angular) |
-| **Total cycle** | | **1 h 55 min** | **31 (19 min 25 s)** | **46 (5 h 00 min)** | **4 (2 min 24 s)** | |
+| **Total cycle** | | **1 h 19 min** | **32 (21 min 14 s)** | **51 (5 h 29 min)** | **6 (3 min 40 s)** | |
 
-Autres commandes mesurées : lint ×2 (1 min 02 s), restore ×2 (1 min 26 s)
+Autres commandes mesurées : lint ×4 (2 min 06 s), restore ×2 (1 min 26 s)
 
 ## Branches
 
@@ -743,6 +743,10 @@ suites avec couverture, toutes vertes).
 | Duplication | 0,3 % | 0,3 % | 0 |
 | Reliability / Security / Maintainability | C / D / A | C / D / A | → |
 
+- **Après la reprise 7** (code fusionné, `ffee334f`) : troisième analyse. Quality Gate OK, couverture du nouveau
+  code 97,3 %, 0 issue nouvelle, 0 hotspot. Bugs 11, vulnérabilités 4, smells 9, couverture du projet 97,4 % :
+  inchangés. Les cinq suites sont vertes. Aucune correction n'a été nécessaire.
+
 Prévention, dans `conventions/csharp.md` :
 - `CA1859` passe à 20 occurrences.
 - `S6966` passe à 2 occurrences. C'est une récidive à l'identique de task-474 : une seconde lecture bornée a été
@@ -753,8 +757,10 @@ Prévention, dans `conventions/csharp.md` :
 ### client-angular
 - Base `origin/feature/nova-mss-weda-integration`, portée `tag:scope:mss`. 4 tâches nx, toutes réussies.
 - Baseline : 0 erreur. Aucune itération, aucun commit.
+- Après la reprise 7 (`8b7d894f`) : 0 erreur, 4 tâches nx réussies.
 
 ## Lint mobile log
+- Après la reprise 7 (`7abe9b9`) : « All files pass linting ».
 - `npm run lint` : « All files pass linting ». Baseline : 0 erreur, 0 avertissement. Aucune itération, aucun
   commit.
 
