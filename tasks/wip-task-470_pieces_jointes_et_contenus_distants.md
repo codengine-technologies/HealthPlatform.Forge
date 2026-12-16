@@ -160,13 +160,13 @@ Règles :
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
 | /develop | ok | 8 min 57 s | 29 (16 min 17 s) | 37 (4 h 07 min) | — | api-mail 20B/26T, client-angular 4B/6T, client-mobile 5B/5T, e2e ×1 (5 min 59 s), reprise 8, test E2E-ATTACH-003 sans fetch |
-| /review-code | ok | 4 min 00 s | — | — | — | passage 9 |
+| /review-code | ok | 1 min 07 s | — | — | — | passage 10 APPROVED |
 | /sonar | ok | 32 min 44 s | 4 (5 min 20 s) | 15 (1 h 24 min) | 6 (3 min 40 s) | 1 itération(s), api-mail 4B/15T, après reprise 7 |
 | /lint-angular | ok | 42 s | — | — | — | après reprise 7, 0 erreur |
 | /lint-mobile | ok | 26 s | — | — | — | après reprise 7, 0 erreur |
 | /e2e | failed | 5 min 31 s | — | — | — | e2e ×4 (7 min 01 s), rouge mobile E2E-ATTACH-003 : CSP task-469 bloque le fetch blob du test |
 | /review | failed | 3 min 27 s | — | — | — | conflits de synchronisation (client-mobile, client-angular) |
-| **Total cycle** | | **56 min 50 s** | **33 (21 min 37 s)** | **52 (5 h 31 min)** | **6 (3 min 40 s)** | |
+| **Total cycle** | | **53 min 58 s** | **33 (21 min 37 s)** | **52 (5 h 31 min)** | **6 (3 min 40 s)** | |
 
 Autres commandes mesurées : lint ×4 (2 min 06 s), restore ×2 (1 min 26 s)
 
@@ -1304,3 +1304,25 @@ contre les branches d'intégration.
 #### À corriger par la reprise 8
 - **Test** : `Client/Mobile/e2e/specs/functional.spec.ts`, scénario E2E-ATTACH-003. Contrôler l'aperçu hors de la page
   (`conventions/e2e.md` § `controle-sous-la-csp-de-l-application`).
+
+### Passage 10 (revue anticipée, après la reprise 8) — APPROVED
+
+Relecteur : `reviewer`. Il a relu le diff de la reprise (`7abe9b9..30d4951`, `e2e/specs/functional.spec.ts` seulement),
+d'abord comme un correctif.
+
+**Approved at** : api-mail `ffee334f` (inchangé), client-angular `8b7d894f` (inchangé), client-mobile `30d4951`.
+
+- **Ce que le correctif pourrait casser** : rien.
+  - Le script d'amorce est posé sur la page de ce test seulement, avant sa navigation complète.
+  - Les autres usages de `URL.createObjectURL` dans l'application gardent leur résultat.
+  - La vérification du script hostile ne change pas.
+  - Une URL révoquée n'a pas d'effet sur la note, qui garde le blob lui-même.
+- **Le test lit le blob affiché** : sa note est cherchée par le `src` du cadre. Une note absente donne un rouge explicite.
+- **Règle 1b** : E2E-ATTACH-003 (mobile). La forme d'avant était rouge sur le code fusionné. Les mutations M1 (type)
+  et M2 (contenu) sont rouges, puis le test est vert après restauration.
+- **`contract_impact.py check`** : 0 (api-mcp, client-mobile, client-angular : aucun impact).
+- ⚠️ **Suggestion, non bloquante** : la vérification du type `application/pdf` ne voit pas le retrait d'`asPdf()`,
+  parce que le serveur d'e2e sert déjà le PDF typé (M0, au Develop log). Le typage côté client reste prouvé par les
+  tests de composant. La décision humaine garde cette vérification.
+- **Bloquants** : aucun. **Arbitrages** : aucun nouveau. **Récidive** : aucune.
+- Serena : non applicable (client-mobile), git grep.
