@@ -161,6 +161,111 @@ Règles :
 
 - `api-mail` (pushed) : feat/hpf-task-472-regle-14-chaque-personne-son-acces — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-472-regle-14-chaque-personne-son-acces
 
+## Develop log
+
+**Repo** : `api-mail` seul (`feat/hpf-task-472-regle-14-chaque-personne-son-acces`). Aucun contrat dtos-mss modifié.
+`contract_impact.py check` : aucun impact (api-mcp, client-mobile, client-angular).
+
+Serena : non utilisé, repli git grep.
+
+### Ce qui a été fait
+
+- **Journal sans perte** : le drain trie l'échec d'un lot par classe SQL. Les classes 22 et 23 (contenu) sont cherchées
+  par dichotomie, et seule la trace fautive part dans la table `audit_quarantine` (migration TenantDb
+  `20261216095000_AddAuditQuarantine`, compteur `mss_audit_traces_quarantined_total`). Les classes 42, le réseau et les
+  délais sont passagers : le lot repart au tampon, sans plafond qui le jette (`MaxPersistAttempts` retiré). Une trace
+  n'est perdue que si le tampon échoue aussi (`Critical`). Les NUL sont retirés de tous les champs texte.
+- **Objet de la trace** : `[Audited]` porte l'INS et le nom du patient (fiche rendue, `patientId` de la route ou du
+  corps). Le dossier de la route n'est plus décodé deux fois (`FolderFromRoute`).
+- **Ingestion** : réception et traitement des documents tracés en acte système.
+- **Recherche de patients et de contacts** : jokers échappés, 2 caractères au moins, 50 résultats au plus, trace
+  `MailSearch` (« PATIENT SEARCH by {critères} », nombre de résultats, jamais les lettres tapées).
+- **Lecture du journal** : fenêtre de 92 jours même sans `DateTo`, critère `Search` journalisé par sa seule longueur.
+  Rétention `HealthDataAccess` : plancher de 3 653 jours, erreur journalisée en dessous.
+- **Réglages et signatures** : `GetCurrentPersonIdAsync`, sans repli sur la boîte (403 sans personne).
+- **Connexions de fond par personne** : registre indexé par (adresse, personne). Une suspension, une révocation ou une
+  déconnexion ferment les connexions de la personne seule, sur toutes les instances (commande
+  `CloseBackgroundConnections`). L'arrêt de synchro ne vide plus le contexte d'une autre personne.
+- **Plafond de sessions** : compté par (adresse, personne).
+- **Notifications** : préférences appliquées à la livraison, par abonné (`NotificationPreferencesFilter`), plus à la
+  diffusion.
+
+### Preuves rouges (règle 1b)
+#### Unitaires
+- AuditQuarantineTests (8) : rouges avant implémentation (8/8 FAIL), verts après.
+- AuditedFolderTests : rouge avec Uri.UnescapeDataString (3 FAIL : INBOX%00, %252F, NUL), vert avec FolderFromRoute.
+- Ingestion acte système : EmailBuildingServiceTests.BuildMailDtoAsync_WithMedicalDocuments… + BackgroundEnrichmentProcessorTests.PersistEnrichedBatchAsync_TracesTheReceptionLikeTheForeground rouges (2 FAIL) avant `t.IsSystemAct = true`.
+- AuditRetentionPolicyTests plancher (3 FAIL) et AuditControllerTests fenêtre + SearchLength (2 FAIL) rouges avant correctif.
+- Registre de fond : mutation clé sans personne → 3 FAIL (TwoPersons… ×2, CloseAsync_ClosesTheConnectionOfThatPersonOnly), restauré.
+- BackgroundSyncManager : mutation (Reset() réinjecté dans StopLocallyAsync + fermeture retirée de StopSyncStartedByAsync) → 3 FAIL (Cleanup/RemoteCleanup NeverEmptiesTheContext…, StopSyncStartedByAsync_ClosesTheBackgroundConnections…), restauré.
+- Plafond de sessions : SessionCapPerMailboxTests (2 nouveaux) rouges avant le filtre par personne (2 FAIL), verts après.
+#### Intégration (mutation : défaut réinjecté, test rouge, code restauré)
+- escape (motif non échappé) → SearchingPatients_… rouge : Assert.Single, 50 fiches rendues
+- patient (trace sans patient) → ViewingAPatientRecord_… rouge : Strings differ (INS/nom absents)
+- window (DateTo sans défaut) → ReadingTheJournal_WithoutDateTo_… rouge : trace hors fenêtre lue
+- split (pas de dichotomie) → ABatchOfTenTraces_… rouge : Values differ
+- person (GetCurrentPersonIdAsync sans garde) → WithoutAPerson_… rouge : No exception was thrown
+- class42 traité en poison → AClass42Failure_… rouge : Values differ
+- prefs (avis livré sans filtre par abonné) → TwoPeopleOnOneMailbox_… rouge : Sub-string found (le titulaire reçoit l'avis coupé)
+- registry (clé sans la personne) → TwoPeopleOnOneMailbox_EachHasItsOwnConnection_… (TLS réel) rouge
+
+#### Harnais mis à jour (le refus sans personne, voulu par la DoD)
+Les harnais d'intégration et les tests d'infrastructure n'avaient pas de personne (`AuthenticationSubject` vide), contrairement à toute requête
+authentifiée en production : envois (signature par défaut), signatures et réglages rendaient 403. Ils portent
+désormais un `sub` (`UseCaseFixture`, `ImapServicesFixture`, `RequestScopeIdentity.Fill`, signatures, réglages,
+provisionnement). `PatientUseCaseTests` liste les fiches par le dépôt, puisque le service refuse une recherche vide ou
+d'un caractère, et vérifie ce refus.
+
+### Passe qualité §Q (`/simplify`, 4 relecteurs)
+Appliqué (`refactor(audit): simplify pass`) :
+- propriété morte `LocalSyncRuntime.UserContextInfo` retirée ;
+- double nettoyage du NUL dans le puits retiré (`ToRecord` le fait déjà) ;
+- `SqlStateOf` typé sur `DbException` au lieu de la réflexion, doublures de test ajustées ;
+- `NotificationPreferencesFilter.IsGoverned`, règle unique ;
+- préférences lues une fois par réveil du flux SSE, pas une fois par avis ;
+- `PropertyInfo` de `PatientId` mis en cache par type ;
+- conditions répétées simplifiées (`ApplyTraitCoarseFilter`, `AdvancedSearchAsync`).
+
+Écarté :
+- un seul `try` autour du drain : il re-tamponnerait des traces déjà écrites ;
+- le NUL nettoyé dans le puits plutôt que dans `ToRecord` : réécrit toute la liaison des colonnes ;
+- les gardes S4457 laissées en enveloppe + cœur, conformément à la convention ;
+- le cache des réglages par défaut dans `UserSettingsRepository` : comportement antérieur, hors diff.
+
+Pistes pour plus tard (changent le comportement, à décider) :
+- marquer une fois le contexte de la synchro de fond comme acte système, au lieu de chaque site ;
+- rendre la résolution du patient de `[Audited]` déclarative (opt-in par action), au lieu de la déduire.
+
+### Contrôle mécanique §Q 2b
+19 « … ; » dans des commentaires (S125) et 2 gardes S4457 (`CloseAsync`, `CloseBackgroundConnectionsOfAsync`) attrapés
+avant le commit, corrigés, compteurs incrémentés dans `conventions/csharp.md`.
+
+### Arbitrages
+- **Trace de la recherche de patients** : le contrat `AuditActionType` (dtos-mss) n'a pas d'acte « recherche de
+  patients ». `MailSearch` est réutilisé, `ServerRequest` = « PATIENT SEARCH by {critères} ». Pas de changement de
+  contrat (pas de branche dtos-mss, pas de publication NuGet).
+- **« Deux personnes sur la même boîte »** : prouvé par plusieurs tests d'intégration sur la vraie pile, un par
+  maillon, plutôt qu'un seul scénario de bout en bout (une vraie synchro IMAP avec deux jetons PSC n'a pas de harnais) :
+  connexions distinctes par jeton et fermeture de la seule personne révoquée (TLS réel, `BackgroundImapConnectionPerPersonTlsIntegrationTests`) ;
+  arrêt de la synchro de la seule personne refusée par le verrou réel (`MailboxAccessLockIntegrationTests`) ;
+  préférences par flux (`TwoPeopleOnOneMailbox_EachStreamFollowsThePreferencesOfItsOwnPerson`) ; auteur réel et acte
+  système (tests d'imputation existants et unitaires d'ingestion).
+- **Préférences absentes** : une personne qui n'a jamais enregistré de préférences de notification ne reçoit pas les
+  avis « nouveau message », comme avant (`prefs=null`, comportement inchangé de `NewMailNotifier`).
+- ⚠️ **À trancher au merge (HAG) — onglet Patients de client-mobile** : `patient-search.component.ts` envoie toute
+  saisie non vide, une lettre comprise. La recherche d'un caractère rend désormais 400 (DoD). Son `catchError` est sur
+  le flux extérieur, après `switchMap` : un seul 400 termine la recherche jusqu'au rechargement de l'écran.
+  `client-mobile` n'est pas dans les `**Repos**` de la task, et `contract_impact.py` ne le voit pas (aucun champ
+  retiré). Adaptation proposée, dans une task mobile à merger avec celle-ci : 2 caractères au moins avant l'appel, et
+  `catchError` dans le `switchMap`. weda2 (`MIN_SEARCH_LENGTH = 2`) et la boîte de dialogue de rattachement mobile
+  appliquent déjà le minimum.
+
+### Validation
+- Build `HealthPlatform.Api.Mail.sln` : 0 erreur (mesuré).
+- Suite complète (mesurée) : domain 388, application 4 657 (1 ignoré), api 1 462, integration 1 533 (18 ignorés), 0 échec.
+  infrastructure : 22 tests de réglages et signatures sans personne, corrigés (personne posée), puis 757/757 (mesuré).
+- Commits : `b94d7c35` (feat), `3bee1e78` (passe qualité), `1778c7f7` (tests d'infrastructure).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-472 --sync` — ne pas éditer à la main)*
@@ -168,4 +273,5 @@ Règles :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
-| **Total cycle** | | **38 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 59 min | 1 (30 s) | 2 (27 min 09 s) | — | api-mail 1B/2T |
+| **Total cycle** | | **2 h 00 min** | **1 (30 s)** | **2 (27 min 09 s)** | **0 (0.0 s)** | |
