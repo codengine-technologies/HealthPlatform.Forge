@@ -3757,6 +3757,47 @@ Consigne de plus :
 
 **Preuve** : `HtmlBodySanitizerAllowlistTests.NestingForms` (lignes de la reprise 4), rouges sur `f7508d16`.
 
+**Décision humaine du 2026-12-16 (passage 5, quatrième retour)** : la consigne 3 n'a pas suffi. Le banc d'un second
+relecteur, au vocabulaire plus large (`optgroup`, `template`, `form`), a trouvé une nouvelle famille. Une garde qui
+recopie un analyseur règle par règle ne converge pas. Consigne de plus :
+4. **Une garde estimée devant un analyseur est un raccourci, jamais une garantie.** Sa doc ne promet pas un
+   invariant qu'aucun test ne peut prouver. La garantie est un budget de temps unique qui couvre **toutes** les
+   phases : la garde elle-même, l'analyse, le parcours, et toute boucle sur une liste venue du contenu (attributs
+   d'un élément). Une phase hors budget est un trou, même si son coût est linéaire.
+5. **Un budget ne se resserre pas sans mesurer le premier appel.** Le premier assainissement d'un processus coûte
+   300 à 700 ms (compilation à la volée d'AngleSharp). Un budget proportionnel à la taille, avec un plancher de
+   250 ms, servait en texte des mails ordinaires.
+
+**Preuve** : `HtmlBodySanitizerAllowlistTests.Sanitize_ABudgetSpentDuringTheEstimate_IsServedAsText` et
+`Sanitize_ABudgetSpentWhileWritingTheAttributesOfOneElement_IsServedAsText`, ainsi que
+`AttachmentsAndRemoteContentEndToEndTests.ABodyOfMillionsOfTagsToEstimate_IsServedAsTextWithinTheBudget`. Tous
+sont rouges sur `c70d188a`.
+
+## filtre-css-lit-le-texte-decode — Un filtre CSS lit le texte que lira le navigateur, échappements décodés
+
+**Occurrences : 1** (task-470, reprise 5, trouvé par le banc de mails courants)
+
+Pour repérer un `url()` épelé par échappement, le mode document médical rejetait toute feuille de style qui portait
+à la fois une barre oblique inverse et le mot « url ». Cette règle se trompait dans les deux sens :
+- **Faux positif.** La feuille de la transformation CDA porte `content: "\25B6"` et le mot « URLs » dans un
+  commentaire. Elle était rejetée, et **tout compte rendu CDA perdait sa mise en forme**. Aucun test ne l'a vu :
+  le test de la feuille gardée utilisait une feuille sans échappement.
+- **Faux négatif.** `u\72l(https://…)` et `@\69mport "https://…"` passaient : aucun ne contient « url »
+  littéralement.
+
+**Consigne** : un filtre de sécurité sur du CSS (ou tout langage à échappements) décode d'abord les échappements
+comme le fera le navigateur, puis cherche les vecteurs dans le texte décodé. Il ne rejette jamais sur la seule
+présence d'un échappement. Le test de non-régression rejoue la **vraie** sortie de la transformation (un vrai CDA),
+pas une feuille écrite à la main.
+
+**Méthode** : comparer la sortie d'un banc de mails courants avant et après une task (newsletter, Outlook, mail
+simple, CDA). Un écart de taille non expliqué est un défaut. C'est ainsi que celui-ci a été trouvé.
+
+**Preuve** : `HtmlBodySanitizerAllowlistTests.SanitizeMedicalDocument_KeepsAStyleSheetWithAnEscapeAndTheWordUrl`,
+`SanitizeMedicalDocument_ARemoteLoadSpelledWithEscapes_IsRemoved` (3 formes), puis
+`AttachmentsAndRemoteContentEndToEndTests.ACdaDocument_IsServedWithTheStyleSheetOfItsTransformation` et
+`ACdaNarrativeLoadingARemoteImageThroughAnEscape_IsReadWithoutIt`. Tous sont rouges sur `c70d188a`.
+
 ## vecteur-injecte-doit-atteindre-la-couche — Un vecteur injecté en amont doit être vu atteindre la couche testée
 
 **Occurrences : 1** (task-470, reprise 1, B2a)
