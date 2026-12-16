@@ -14262,3 +14262,6 @@
 {"ts":"2026-12-16T00:05:43+01:00","run_id":"-","type":"step","task":"task-471","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":165586}
 {"ts":"2026-12-16T00:24:57+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-488","step":"tech-writer"}
 {"ts":"2026-12-16T00:25:48+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-488","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":50889}
+{"ts":"2026-12-16T09:29:35+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-535","step":"start"}
+{"ts":"2026-12-16T09:29:49+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-535","step":"start","status":"failed","note":"pré-flight refusé : client-angular arbre sale (front/.claude/compact-log.txt)","iterations":null,"duration_ms":14855}
+{"ts":"2026-12-16T14:09:43+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-537","step":"start"}
