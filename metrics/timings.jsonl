@@ -14374,6 +14374,11 @@
 {"ts":"2026-12-16T10:35:08+01:00","run_id":"-","type":"step","task":"task-535","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":3808551}
 {"ts":"2026-12-16T09:44:05+01:00","run_id":"-","type":"step_start","task":"task-472","step":"start"}
 {"ts":"2026-12-16T09:44:44+01:00","run_id":"-","type":"step","task":"task-472","step":"start","status":"ok","note":"","iterations":null,"duration_ms":38542}
+{"ts":"2026-12-16T09:44:58+01:00","run_id":"-","type":"step_start","task":"task-472","step":"develop"}
+{"ts":"2026-12-16T11:15:18+01:00","run_id":"-","type":"cmd","task":"task-472","step":"develop","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln","duration_ms":30744,"exit_code":0}
+{"ts":"2026-12-16T11:42:06+01:00","run_id":"-","type":"cmd","task":"task-472","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test HealthPlatform.Api.Mail.sln --no-build","duration_ms":1608068,"exit_code":1}
+{"ts":"2026-12-16T11:44:27+01:00","run_id":"-","type":"cmd","task":"task-472","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.infrastructure.tests","duration_ms":21290,"exit_code":0}
+{"ts":"2026-12-16T11:44:45+01:00","run_id":"-","type":"step","task":"task-472","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":7187501}
 {"ts":"2026-12-16T09:43:23+01:00","run_id":"-","type":"step_start","task":"task-536","step":"start"}
 {"ts":"2026-12-16T09:44:14+01:00","run_id":"-","type":"step","task":"task-536","step":"start","status":"ok","note":"","iterations":null,"duration_ms":50905}
 {"ts":"2026-12-16T09:44:18+01:00","run_id":"-","type":"step_start","task":"task-536","step":"develop"}
@@ -14444,3 +14449,5 @@
 {"ts":"2026-12-16T11:54:44+01:00","run_id":"-","type":"cmd","task":"task-476","step":"develop","repo":"client-mobile","kind":"build","label":"","cwd":"Client/Mobile","cmd":"npm run build","duration_ms":25132,"exit_code":0}
 {"ts":"2026-12-16T11:56:06+01:00","run_id":"-","type":"cmd","task":"task-476","step":"develop","repo":"client-mobile","kind":"test","label":"","cwd":"Client/Mobile","cmd":"npm test -- --watch=false --browsers=ChromeHeadless","duration_ms":82175,"exit_code":0}
 {"ts":"2026-12-16T11:57:08+01:00","run_id":"-","type":"step","task":"task-476","step":"develop","status":"ok","note":"reprise 1","iterations":null,"duration_ms":756846}
+{"ts":"2026-12-16T11:45:03+01:00","run_id":"-","type":"step_start","task":"task-472","step":"review-code"}
+{"ts":"2026-12-16T11:51:41+01:00","run_id":"-","type":"step","task":"task-472","step":"review-code","status":"changes","note":"reprise 1","iterations":null,"duration_ms":398857}
