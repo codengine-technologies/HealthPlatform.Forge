@@ -4,6 +4,7 @@
 `/sonar`, `/recette`, `/pilote`, outil de mesure `Tools/timing/` ; api-mail : `.gitattributes` du catalogue e2e et son
 test)*
 **Couloir**: desktop-dev-x2c
+**Reprises**: 1
 **Dependencies**: aucune
 **Epic**: aucun
 
@@ -269,6 +270,64 @@ régénération de `## Timings` ne perd une étape déjà mesurée.
   testées. Restent la relecture humaine de la branche forge (règle d'or 7) et la mesure après coup (règle d'or 5).
 - Next step : /review task-539 --code
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relu : api-mail `origin/develop...faa19350`, forge `origin/develop...bb81ac31` (branche de relecture). Relecteur :
+agent `reviewer`, indépendant.
+
+- **contract_impact.py check** : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact
+  (code 0).
+- **Règle 1b** : sans objet. Le diff d'api-mail ne touche que `tests/` (outil `mss.mail.e2e` et ses tests), aucun
+  endpoint n'est atteint. Preuves rouges consignées pour chaque comportement : la clé YAML en double
+  (`Parse_DuplicateKeyInAnEntry_IsRejected`), le journal embarqué par `sync` (`test_lane.sh`, 3 contrôles), les
+  lignes d'étapes absentes gardées (`test_report.py`, 3 tests), `--since-base` (`test_lane_cache.py`, 3 tests).
+- **Approuvé** : la garde `WithDuplicateKeyChecking` et son test, `lane.sh`, `report.py`, `lane_cache.py`, la
+  condition de saut de `/sonar`, le code 4 de `/recette`, le compteur `**Synchronisations**`, `pilote.md` et
+  `brief-reprise.md`.
+- Serena : utilisé (3 recherches, `find_referencing_symbols` sur `ScenarioCatalog.Parse`, `.Load` et
+  `.Deserializer`). Les appelants hors diff (`Program.cs`, porte et parité, `E2eGateTests`, `ParityCheckTests`) ne
+  sont pas cassés.
+
+#### À corriger par la reprise
+
+- **B1** (`.claude/commands/review.md`, « After a synchronisation ») : le passage APPROVED de la revue de
+  synchronisation n'écrit aucun SHA `approved at`. La validation finale relit « le diff depuis les SHA approved at »
+  et retombe sur ceux d'avant la fusion. Elle relit alors le code des autres tasks apporté par `develop` (task-535
+  sur task-470) et peut demander une reprise sur ce code. **Attendu** : la revue de synchronisation écrit
+  `approved at` = HEAD de chaque dépôt après la fusion, et la validation finale relit `{fusion}..HEAD`.
+- **B2** (`.claude/commands/review.md` étape 8, avec `agents/develop.md` « Mode synchronisation », point 2) :
+  `git merge --abort` ne défait pas une fusion déjà réussie dans un dépôt traité avant le dépôt en conflit. Le
+  commit de fusion reste en local. `/develop --synchro` relève alors une tête et une base fausses (le dépôt est
+  « déjà à jour »), `--since-base` perd les scénarios apportés par `develop`, et la fusion n'est pas journalisée.
+  **Attendu** : relever la tête et la base depuis `origin/{branche}` (la dernière tête poussée), ou défaire les
+  fusions locales réussies à l'étape 8 (`git reset --keep ORIG_HEAD`), et le dire.
+- À traiter dans la même passe (⚠️ du relecteur, de vrais défauts) :
+  - `Tools/lanes/lane.sh` sync sans chemins : reprendre la garde `-f` avant `git add` du journal, sinon un journal
+    absent du disque partirait comme une suppression ;
+  - `.claude/commands/recette.md`, code 4 et `ko` : `git add {nouveau chemin}` après `task-file.sh move`, sans quoi
+    le contenu du task file (passage, compteur) reste hors de l'index et ne part pas avec `lane.sh sync` sans
+    chemin. Vérifier seulement le renommage et le task file (le journal est indexé ensuite par `lane.sh`). Corriger
+    aussi le renvoi « comme au `ko` (étape 4) », qui doit pointer vers l'étape 5 ;
+  - `agents/e2e.md` : `--since-base` vaut pour toute synchronisation postérieure au dernier `## E2E log` vert, pas
+    seulement quand le dernier passage est la revue de synchronisation (une reprise ordinaire entre les deux le
+    ferait perdre) ;
+  - `.claude/commands/review.md` étape 8 : appliquer à `merge-tree` le même filtre `sed` que dans `/recette` ;
+  - `agents/sonar.md` : le `## Sonar log` d'une synchronisation s'ajoute à l'ancien sans le remplacer, pour garder
+    le tableau des KPIs dans la PR ;
+  - Manual Test Plan, point 2 : YamlDotNet nomme la clé et sa position, pas le scénario. Réécrire le point.
+
+#### Arbitrage humain
+
+Aucun nouvel arbitrage. Restent ceux que la task prévoit déjà pour la relecture humaine de la branche forge (règle
+d'or 7) : le saut de `/sonar` en synchronisation, le compteur `**Synchronisations**` séparé, et la résolution des
+conflits de code par la forge à l'étape 8 de `/review`, relue par `--remerge-diff` puis au HAG.
+
+Hors périmètre, noté : `lane.sh claim` fusionne `origin/develop` avec un journal éventuellement non commité
+(défaut antérieur). L'avertissement de `report.py` part sur stderr, que `step.sh` jette : seule la ligne de total
+le porte.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-539 --sync` — ne pas éditer à la main)*
@@ -277,4 +336,5 @@ régénération de `## Timings` ne perd une étape déjà mesurée.
 |---|---|---|---|---|---|---|
 | /start | ok | 41 s | — | — | — | 1 branche chore/ (api-mail) ; forge sans branche au /start |
 | /develop | ok | 34 min 15 s | 1 (14 s) | 5 (10 min 12 s) | — | api-mail 1B/5T, forge bb81ac31 (branche de relecture), api-mail faa19350 ; règle 1 retirée (décision humaine) |
-| **Total cycle** | | **34 min 57 s** | **1 (14 s)** | **5 (10 min 12 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 7 min 13 s | — | — | — | reprise 1 |
+| **Total cycle** | | **42 min 10 s** | **1 (14 s)** | **5 (10 min 12 s)** | **0 (0.0 s)** | |
