@@ -2,6 +2,7 @@
 
 **Repos**: api-mail
 **Couloir**: forge-5
+**Reprises**: 1
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13 (après ajustement).
@@ -266,6 +267,42 @@ avant le commit, corrigés, compteurs incrémentés dans `conventions/csharp.md`
   infrastructure : 22 tests de réglages et signatures sans personne, corrigés (personne posée), puis 757/757 (mesuré).
 - Commits : `b94d7c35` (feat), `3bee1e78` (passe qualité), `1778c7f7` (tests d'infrastructure).
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : `reviewer` (Opus 5.5), plage `origin/develop...1778c7f7`. Serena : utilisé (22 recherches).
+`contract_impact.py check` : api-mcp aucun impact, client-mobile aucun impact, client-angular aucun impact.
+
+#### À corriger par la reprise
+- **B1 — préférences non appliquées sur `GET /api/v1/mail/events/stream`** (`MailEventsController.ForwardNotificationsAsync`) :
+  le filtre par abonné n'est que dans `NotificationsController`. Avant la task, `NewMailNotifier` filtrait à la
+  diffusion, donc ce flux (client-blazor) reçoit désormais tous les avis, sans `PlaySound` ni `ShowDesktop`. Sortir le
+  filtre par abonné dans un composant partagé par les deux contrôleurs, test d'intégration sur `events/stream`, vu rouge.
+- **B2 — déconnexion** (`SyncController.LogoutCleanupAsync`) : `CleanupUserAsync` ne s'arrête que si la boîte n'a plus
+  de session. Si le titulaire reste connecté, la synchro lancée par la délégataire continue avec son jeton et rouvre sa
+  connexion au cycle suivant. Appeler `StopSyncStartedByAsync(email, sub)` à la déconnexion, prouvé par intégration.
+- **B3 — règle 1b, comportements sans test d'intégration** :
+  - révocation et déconnexion : chaîne assemblée (vrai `BackgroundSyncManager` + vrai registre, deux connexions
+    préchargées), seule la connexion de la personne refusée ou déconnectée est fermée ;
+  - ingestion en acte système : affirmer `IsSystemAct` dans `BackgroundSyncIngestionTests` (identité de synchro avec
+    une personne), vu rouge ;
+  - `GET /api/v1/contact/search` : jokers pris littéralement ;
+  - `POST /api/v1/patients/search/advanced` : jokers, minimum 2, plafond 50, trace (y compris `ApplyTraitCoarseFilter`).
+- **Même passe (suggestion du relecteur, défaut réel)** : `BackgroundImapConnectionRegistry.CloseAsync` pendant la
+  passe de maintenance pose `CloseOnRelease`, que la maintenance ne lit jamais (elle relâche par `UsageLock.Release()`).
+  La connexion d'une personne révoquée resterait vivante jusqu'au délai d'inactivité. Lire le drapeau en fin de
+  maintenance, test unitaire vu rouge.
+
+#### Arbitrage humain
+- `POST search/advanced` sans critère rend encore 50 fiches complètes (liste voulue par weda2 et Blazor ?). La trace
+  nommera le cas (`none`). Recommandation : la garder, tracée, tant que les clients s'en servent.
+- Le minimum de 2 caractères casse l'onglet Patients de client-mobile (voir le Develop log). Recommandation : task
+  mobile à merger avec celle-ci.
+- La synchro reste une par boîte : le scénario de la DoD « A puis B lancent la synchro, deux connexions » ne se produit
+  pas tel quel (le démarrage de B est ignoré tant que celle de A tourne). Le registre par personne reste nécessaire pour
+  la reprise de la synchro par une autre personne.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-472 --sync` — ne pas éditer à la main)*
@@ -274,4 +311,5 @@ avant le commit, corrigés, compteurs incrémentés dans `conventions/csharp.md`
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
 | /develop | ok | 1 h 59 min | 1 (30 s) | 2 (27 min 09 s) | — | api-mail 1B/2T |
-| **Total cycle** | | **2 h 00 min** | **1 (30 s)** | **2 (27 min 09 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 6 min 38 s | — | — | — | reprise 1 |
+| **Total cycle** | | **2 h 07 min** | **1 (30 s)** | **2 (27 min 09 s)** | **0 (0.0 s)** | |
