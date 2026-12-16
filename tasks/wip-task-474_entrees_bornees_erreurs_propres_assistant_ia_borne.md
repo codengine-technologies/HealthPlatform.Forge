@@ -264,6 +264,36 @@ Commits `a2c34d95`, `83f94f35` (harnais d'export : garde acceptante, comme les a
 - `/lint-angular` : skipped — `client-angular` non touché par la task.
 - `/lint-mobile` : skipped — `client-mobile` non touché par la task.
 
+## E2E log
+
+Socle + 0 scénarios créés — aucun identifiant ajouté ni monté de version (la task ne touche pas le catalogue).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 52 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 50 s |
+
+- Phases : mobile — montage 119 s (build 50, reset 1, apphost 28, seed 40), suite 42 s, parité 0,5 s, démontage 2 s ;
+  angular — montage partagé, suite 49 s, parité 0,6 s
+- api-mail joué @`1dff7a36` ; client-mobile `develop` @`d27c66d6`, client-angular `feature/nova-mss-weda-integration` @`2294a849`
+  (rattrapés en avance rapide avant le run, lockfiles inchangés)
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (inchangé par rapport à origin/develop)
+- Quarantaines : aucune
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun (aucun client touché)
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -370,4 +400,5 @@ Suggestions non bloquantes, pour la PR (en plus des passages 1 et 2) :
 | /sonar | ok | 1 h 10 min | 2 (2 min 13 s) | 10 (58 min 28 s) | 4 (2 min 18 s) | 2 itération(s), api-mail 2B/10T |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
-| **Total cycle** | | **2 h 20 min** | **8 (5 min 59 s)** | **36 (3 h 32 min)** | **4 (2 min 18 s)** | |
+| /e2e | ok | 3 min 28 s | — | — | — | e2e ×2 (2 min 53 s) |
+| **Total cycle** | | **2 h 24 min** | **8 (5 min 59 s)** | **36 (3 h 32 min)** | **4 (2 min 18 s)** | |
