@@ -306,3 +306,16 @@ Socle + 0 scénarios créés — aucun identifiant ajouté ni monté de version 
 | **Total cycle** | | **13 min 33 s** | **1 (7.1 s)** | **1 (2.9 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (3.4 s), restore ×1 (2 min 13 s)
+
+## Merged
+
+Merge du 2026-12-16, **forcé par l'humain** malgré la nuit e2e rouge du 2026-12-16 (E2E-BIO-002, E2E-BIO-008 —
+`nightly.py merge-check` code 1). Cette task ne porte pas `**Corrige la nuit**` (elle ne corrige pas la nuit).
+
+- `forge` PR #1 → squash `021bddce` sur `develop` du plan de contrôle. Avant le merge, `test_settings_hooks.py` et
+  `test_hooks.sh` verts sur la branche fusionnée avec `develop` ; plus aucune entrée `PostCompact`, JSON valide.
+- `client-angular` PR 12539 → squash `3b5d5112` sur `feature/nova-mss-weda-integration`.
+- Branches distantes supprimées ; pas de branche locale sur le poste (task codée sur forge-4).
+- Poste : la modification locale de `front/.claude/compact-log.txt` (clone Angular) a été mise de côté le temps de
+  l'avance rapide, puis remise ; le fichier est désormais ignoré (`.gitignore:9`), l'arbre est propre.
+- `.claude/settings.json` a changé : les sessions déjà ouvertes gardent l'ancien hook jusqu'à la suivante.
