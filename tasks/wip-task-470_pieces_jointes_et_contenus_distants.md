@@ -161,14 +161,14 @@ Règles :
 | /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
 | /develop | ok | 8 min 57 s | 29 (16 min 17 s) | 37 (4 h 07 min) | — | api-mail 20B/26T, client-angular 4B/6T, client-mobile 5B/5T, e2e ×1 (5 min 59 s), reprise 8, test E2E-ATTACH-003 sans fetch |
 | /review-code | ok | 1 min 07 s | — | — | — | passage 10 APPROVED |
-| /sonar | ok | 32 min 44 s | 4 (5 min 20 s) | 15 (1 h 24 min) | 6 (3 min 40 s) | 1 itération(s), api-mail 4B/15T, après reprise 7 |
-| /lint-angular | ok | 42 s | — | — | — | après reprise 7, 0 erreur |
-| /lint-mobile | ok | 26 s | — | — | — | après reprise 7, 0 erreur |
+| /sonar | skipped | 0.1 s | 4 (5 min 20 s) | 15 (1 h 24 min) | 6 (3 min 40 s) | api-mail 4B/15T, api-mail inchangé depuis l'analyse après reprise 7 (ffee334f, marqueur vert /sonar) |
+| /lint-angular | ok | 16 s | — | — | — | après reprise 8, client-angular inchangé, 0 erreur |
+| /lint-mobile | ok | 23 s | — | — | — | après reprise 8, 0 erreur |
 | /e2e | failed | 5 min 31 s | — | — | — | e2e ×4 (7 min 01 s), rouge mobile E2E-ATTACH-003 : CSP task-469 bloque le fetch blob du test |
 | /review | failed | 3 min 27 s | — | — | — | conflits de synchronisation (client-mobile, client-angular) |
-| **Total cycle** | | **53 min 58 s** | **33 (21 min 37 s)** | **52 (5 h 31 min)** | **6 (3 min 40 s)** | |
+| **Total cycle** | | **20 min 44 s** | **33 (21 min 37 s)** | **52 (5 h 31 min)** | **6 (3 min 40 s)** | |
 
-Autres commandes mesurées : lint ×4 (2 min 06 s), restore ×2 (1 min 26 s)
+Autres commandes mesurées : lint ×6 (2 min 35 s), restore ×2 (1 min 26 s)
 
 ## Branches
 
@@ -757,6 +757,8 @@ suites avec couverture, toutes vertes).
 - Build / tests : ✓ verts. Vert marqué (`green.py mark --by sonar`, `626734d5`).
 - Security hotspots du nouveau code : 0.
 
+- **Après la reprise 8** : pas de nouvelle analyse. api-mail est inchangé depuis l'analyse après la reprise 7 (`ffee334f`, marqueur vert de `/sonar` confirmé par `green.py check`), et la reprise 8 ne touche que client-mobile. Les KPIs ci-dessous restent valables.
+
 ### KPIs qualité (baseline → final)
 
 | Métrique | Baseline | Final | Δ |
@@ -786,9 +788,11 @@ Prévention, dans `conventions/csharp.md` :
 - Base `origin/feature/nova-mss-weda-integration`, portée `tag:scope:mss`. 4 tâches nx, toutes réussies.
 - Baseline : 0 erreur. Aucune itération, aucun commit.
 - Après la reprise 7 (`8b7d894f`) : 0 erreur, 4 tâches nx réussies.
+- Après la reprise 8 (`8b7d894f`, inchangé) : 0 erreur, 4 tâches nx réussies.
 
 ## Lint mobile log
 - Après la reprise 7 (`7abe9b9`) : « All files pass linting ».
+- Après la reprise 8 (`30d4951`) : « All files pass linting ». Le commit ne touche que `e2e/specs/`, hors du périmètre de `ng lint` ; `tsc -p e2e` OK.
 - `npm run lint` : « All files pass linting ». Baseline : 0 erreur, 0 avertissement. Aucune itération, aucun
   commit.
 
