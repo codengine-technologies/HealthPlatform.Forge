@@ -167,4 +167,5 @@ le cherche comme biologie anormale, est vert sur weda2.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 54 s | — | — | — | — |
-| **Total cycle** | | **54 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | failed | 7 min 46 s | — | — | — | questions/task-537.md : cause du rouge BIO-008 differente du plan (ordre de suite), DoD a arbitrer |
+| **Total cycle** | | **8 min 41 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
