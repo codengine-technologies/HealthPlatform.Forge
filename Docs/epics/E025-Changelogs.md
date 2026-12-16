@@ -8,6 +8,27 @@
 
 ## Historique détaillé des changelogs
 
+### v0.12 — task-472 : reprise 3, synchronisation avec develop après la recette (api-mail)
+
+- **État** : `done`. La PR api-mail [#412](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/412)
+  est mise à jour, avec le label `awaiting-human-merge`. Couloir `forge-5`, 3 reprises.
+- **Cause** : la recette humaine du 2026-12-16 n'a pas pu monter la branche, qui était en conflit avec `develop`
+  après task-471 (#408) et task-535 (#410). Aucun défaut du code de la task n'était en cause.
+- **Correctif** : fusion d'`origin/develop`, commit `47ea20c7` (merge, pas de rebase). Cinq conflits ont été résolus
+  en gardant les règles des deux tasks :
+  - de task-472 : préférences par abonné, arrêt sans réinitialiser le contexte, clé (boîte, personne) ;
+  - de task-471 : surveillance de l'échéance du jeton, `MailboxPseudonym` dans tous les journaux, y compris les sept
+    lignes ajoutées par task-472.
+- **Contrôles** :
+  - clés « par personne » : elles dérivent toutes du même `sub` ;
+  - revue anticipée, passage 5 : APPROVED ;
+  - suite complète : 8 886 tests, 0 échec ;
+  - Sonar : Quality Gate OK, couverture du nouveau code 96,7 %, 0 nouvelle issue ;
+  - e2e : socle vert sur les deux clients, parité verte.
+- **Merge** : task-472 et task-538 se mergent ensemble (règle 11). task-538 corrige l'onglet Patients de client-mobile.
+- **Prévention** : la mémoire de session note le piège d'outillage (scans `git ls-files` faussés par une fusion non
+  indexée).
+
 ### v0.11 — task-538 : recherche de patients, deux lettres au moins, une erreur ne l'arrête jamais (api-mail, client-mobile, client-angular)
 
 - **État** : `done`. PR ouvertes le 2026-12-16, en attente du merge humain (HAG). Couloir `forge-2`, aucune reprise.
@@ -584,7 +605,7 @@
 | task-469 | archived (PR api-mail #403, mobile #150, angular !12454) | api-mail, client-mobile, client-angular | Rédaction sans script : citations, brouillons, modèles, signatures — assainissement serveur à l'écriture et à la lecture, saisie contrôlée, citation échappée, éditeur assaini, CSP mobile |
 | task-470 | done (PR api-mail #413, mobile #157, angular !12564) | api-mail, client-angular, client-mobile | Pièces jointes et contenus distants : types en liste blanche et aperçus typés, PDF par identifiant de pièce, copies plafonnées, assainisseur par liste blanche (profondeur et taille bornées), contenus distants décidés sur l'URL analysée, liens mobiles et de l'assistant isolés, export CSV neutralisé ; scénarios E2E-DETAIL-007 et E2E-ATTACH-003 |
 | task-471 | archived (PR api-mail #408, mobile #154) | api-mail, client-mobile | Accès à l'API : audience, `azp` et type du jeton exigés, `?token=` limité aux flux SSE, flux fermés à l'échéance et en échec fermé, journaux sans adresse (pseudonymes, `OfKey` sur les clés composées), clés de session attachées à la personne, en-têtes transférés des seuls proxys déclarés ; flux mobiles rouverts avec le jeton frais |
-| task-472 | wip (recette du 2026-12-16 : synchronisation avec develop, reprise 3 ; PR api-mail #412) | api-mail | Règle 14 : chaque personne son accès, chaque acte sa trace exacte — connexions de fond, plafond de sessions, préférences, réglages et signatures par personne ; journal sans perte (quarantaine), patient et acte système dans la trace ; recherches échappées, bornées et tracées ; lecture du journal bornée, rétention garantie |
+| task-472 | done (reprise 3 après la recette du 2026-12-16 : synchronisation avec develop ; PR api-mail #412) | api-mail | Règle 14 : chaque personne son accès, chaque acte sa trace exacte — connexions de fond, plafond de sessions, préférences, réglages et signatures par personne ; journal sans perte (quarantaine), patient et acte système dans la trace ; recherches échappées, bornées et tracées ; lecture du journal bornée, rétention garantie |
 | task-473 | archived (PR #394 mergée) | api-mail | Envoi et synchronisation : jamais deux fois, jamais perdu |
 | task-474 | done (PR api-mail #409) | api-mail | Entrées bornées, erreurs propres, assistant IA borné : envoi validé avant le MIME, contacts stockés tels que saisis (migration de décodage), pages et listes bornées, erreurs typées sans fuite, chemins de dossier limités à l'espace personnel, contenu des mails hors du message système de l'IA |
 | task-476 | done (PR mobile #156, api-mail #411) | client-mobile, api-mail | Mobile : une liste montre ce qui existe, une panne se voit — recherche à liste propre, réponses vérifiées contre l'affiché, pannes « Indisponible », flux rouverts à la reprise, écritures détachées de la page, envoi hors ligne « non parti » ; scénario E2E-SEARCH-016 |
