@@ -154,23 +154,23 @@ Règles :
 
 ## Timings
 
-*(généré par `tools/timing/report.sh --task task-470 --sync` sur forge-3 ; ligne /recette ajoutée à la main le 2026-12-16, faute des lignes de forge-3 dans le journal partagé)*
+*(généré par `tools/timing/report.sh --task task-470 --sync` — ne pas éditer à la main)*
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
-| /develop | ok | 8 min 57 s | 29 (16 min 17 s) | 37 (4 h 07 min) | — | api-mail 20B/26T, client-angular 4B/6T, client-mobile 5B/5T, e2e ×1 (5 min 59 s), reprise 8, test E2E-ATTACH-003 sans fetch |
-| /review-code | ok | 1 min 07 s | — | — | — | passage 10 APPROVED |
+| /recette | failed | 1 min 05 s | — | — | — | — |
+| /develop | ok | 40 min 07 s | 32 (18 min 35 s) | 42 (4 h 38 min) | — | api-mail 21B/27T, client-angular 5B/7T, client-mobile 6B/8T, e2e ×2 (9 min 22 s), reprise 9, synchronisation, S2 vert |
+| /review-code | ok | 1 min 42 s | — | — | — | passage 13 APPROVED |
 | /sonar | skipped | 0.1 s | 4 (5 min 20 s) | 15 (1 h 24 min) | 6 (3 min 40 s) | api-mail 4B/15T, api-mail inchangé depuis l'analyse après reprise 7 (ffee334f, marqueur vert /sonar) |
 | /lint-angular | ok | 16 s | — | — | — | après reprise 8, client-angular inchangé, 0 erreur |
 | /lint-mobile | ok | 23 s | — | — | — | après reprise 8, 0 erreur |
 | /e2e | ok | 3 min 42 s | — | — | — | e2e ×7 (13 min 12 s), après reprise 8, vert, 1 flaky angular (proxy) |
 | /review | ok | 34 min 04 s | 2 (1 min 31 s) | 2 (27 min 14 s) | — | api-mail 1B/1T, client-mobile 1B/1T, e2e ×1 (0.7 s), PR api-mail #413, client-mobile #157, client-angular !12564 |
 | /tech-writer | ok | 1 min 00 s | — | — | — | E025 v0.10 |
-| /recette | failed | 1 min 05 s | — | — | — | poste, code 4 : conflit de catalogue avec task-535 |
-| **Total cycle** | | **50 min 33 s** | **35 (23 min 09 s)** | **54 (5 h 58 min)** | **6 (3 min 40 s)** | |
+| **Total cycle** | | **1 h 23 min** | **38 (25 min 27 s)** | **59 (6 h 30 min)** | **6 (3 min 40 s)** | |
 
-Autres commandes mesurées : lint ×6 (2 min 35 s), restore ×2 (1 min 26 s)
+Autres commandes mesurées : lint ×6 (2 min 35 s), restore ×4 (2 min 34 s)
 
 ## Branches
 
@@ -738,6 +738,34 @@ Portée : la synchronisation, le renommage du scénario et les trois suggestions
   correctif suit sa consigne.
 - **Contrôle du correctif** : seul ce test change. Le script d'amorce ne touche que sa page, et
   `URL.createObjectURL` garde son résultat. La vérification du script hostile (`__e2eHostileExecuted`) est inchangée.
+
+### Reprise 9 après la recette — synchronisation (décision humaine du 2026-12-16)
+
+- **S1, synchronisation** (merge, jamais rebase) :
+  - api-mail `75bfde4f` : fusion d'`origin/develop` (task-535). Un seul conflit, textuel, dans `e2e/scenarios.yml`. Les
+    deux entrées sont gardées, dans l'ordre des identifiants : `E2E-ATTACH-002` v1 (task-535), puis `E2E-ATTACH-003`
+    v1 (task-470). La description du seed `cr-bio-hprim` est reprise telle que task-535 l'a mise à jour, la fusion
+    étant sans conflit sur ce point.
+  - client-mobile `49a4aa5` (parent `433a8b0`, la fusion de la validation finale) : fusion d'`origin/develop`, sans conflit.
+  - client-angular `5049b1f0` : fusion d'`origin/feature/nova-mss-weda-integration`, sans conflit.
+- **S2, interaction des deux tasks, sur le code fusionné** :
+  - Lecture du code : sur les deux clients, la lecture HPRIM de task-535 lit les octets de la pièce
+    (`blob.arrayBuffer()`) et les décode côté client. Elle ne dépend pas du type que le serveur déclare. La
+    `Content-Security-Policy: sandbox` de task-470 ne vaut que pour un document rendu en cadre.
+  - Suites complètes :
+    - api-mail : build sans erreur ; domain 389, infrastructure 757, api 1 485, application 4 864 (1 ignoré),
+      integration 1 572 (18 ignorés), tous verts ;
+    - client-mobile : build OK, 2 477 tests ;
+    - client-angular : build OK, tests nx verts.
+  - Un test unitaire mobile a échoué une fois (`MailboxSwitcherComponent … la gestion reste atteignable hors ligne`,
+    `TypeError` dans `IonModal.dismiss`, premier test joué), puis il est passé deux fois sur deux rejeux complets
+    (2 477). Il vient de `develop` et task-470 n'y touche pas : flaky d'amorçage, non bloquant.
+  - e2e, les deux clients sur un montage (`npm run e2e:headless:all`), périmètre
+    `socle,E2E-ATTACH-002,E2E-ATTACH-003,E2E-DETAIL-007` : **vert, parité verte, aucun flaky**. La lecture HPRIM
+    (`E2E-ATTACH-002`) passe sur les deux clients. La pièce HTML déguisée ne s'exécute pas (`E2E-ATTACH-003`). Le
+    périmètre automatique de `/e2e` n'inclut plus `E2E-ATTACH-002`, désormais sur `develop` : ce passage en tient lieu.
+  - Aucun correctif nécessaire. La liste blanche n'est pas rouverte.
+- **Verts marqués** : api-mail `75bfde4f`, client-mobile `49a4aa53`, client-angular `5049b1f0`. Poussés.
 
 ## Sonar log
 
@@ -1427,3 +1455,28 @@ lieu. **Décision humaine du 2026-12-16** : préparer une reprise de synchronisa
 - `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/157 — label `awaiting-human-merge`
 - `client-angular` (TFS, cible `feature/nova-mss-weda-integration`) : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12564 — label `awaiting-human-merge`
 - Ordre de merge : api-mail d'abord, puis les deux clients (règle 11).
+
+### Passage 13 (revue anticipée, après la reprise 9) — APPROVED
+
+Relecteur : `reviewer`. Il a d'abord relu les trois fusions de la reprise comme un correctif.
+
+**Approved at** : api-mail `75bfde4f`, client-mobile `49a4aa53`, client-angular `5049b1f0`.
+
+- **S1, catalogue** : les deux entrées sont entières.
+  - `E2E-ATTACH-002` v1 (task-535) et `E2E-ATTACH-003` v1 (task-470) apparaissent chacune une fois, sans champ perdu.
+  - La description du seed `cr-bio-hprim` est celle de task-535.
+  - Côté api-mail, la fusion n'apporte que le catalogue et le seed e2e. task-535 ne touche pas `src/`.
+- **S2, interaction** : aucune régression.
+  - Les deux clients lisent le HPRIM à partir des octets téléchargés. Le type servi et la CSP `sandbox` de task-470
+    n'agissent pas sur ce chemin.
+  - La voie ouverte par task-535 (`.hpm` choisi sur le nom de fichier) aboutit toujours à du texte inerte :
+    interpolation dans un `<pre>` sur mobile, `<iframe sandbox="">` en `text/plain` sur Angular.
+  - Le forçage `asPdf` et `previewBlob` de task-470 sont intacts. Aucun doublon de scénario dans les specs.
+- **Règle 1b** : aucun comportement d'endpoint nouveau. Côté clients, E2E-ATTACH-002 et E2E-ATTACH-003 sont rejoués
+  verts sur les deux clients (Develop log, reprise 9).
+- **`contract_impact.py check`** : 0. Aucun impact pour api-mcp, client-mobile et client-angular, seulement des
+  avertissements de lecture tolérante.
+- ⚠️ **Constat sur le journal, corrigé** : la fusion mobile a pour parent `433a8b0`, la fusion de la validation finale,
+  et non `30d4951`.
+- **Bloquants** : aucun. **Arbitrages** : aucun nouveau. **Récidive** : aucune.
+- Serena : non utilisé (fusion de 2 fichiers côté api-mail, chemins des clients lus directement), repli git grep.

@@ -3,6 +3,7 @@
 **Repos**: forge, api-mail *(forge : plan de contrôle `HealthPlatform.Forge`, playbooks `/develop`, `/review`,
 `/sonar`, `/recette`, `/pilote`, outil de mesure `Tools/timing/` ; api-mail : `.gitattributes` du catalogue e2e et son
 test)*
+**Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Epic**: aucun
 
@@ -189,3 +190,19 @@ régénération de `## Timings` ne perd une étape déjà mesurée.
 - **Pilotage** : `**Repos**: forge`. `/pilote` sérialise cette task avec toute autre task du plan de contrôle, et le
   changement de chaîne se pousse quand aucun couloir n'a de task en `wip-` ou `review-` (CLAUDE.md, « Mise à jour de
   la forge elle-même »).
+
+## Branches
+
+- `api-mail` (pushed) : chore/hpf-task-539-synchronisation-avec-develop-sans — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/chore/hpf-task-539-synchronisation-avec-develop-sans
+- `forge` (plan de contrôle `HealthPlatform.Forge`) : pas de branche de task au `/start`. Pour la relecture humaine
+  (règle d'or 7), `/develop` commite le diff du plan de contrôle sur la branche
+  `chore/hpf-task-539-synchronisation-avec-develop-sans`, poussée sur GitHub, **pas sur `develop`**.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-539 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 41 s | — | — | — | 1 branche chore/ (api-mail) ; forge sans branche au /start |
+| **Total cycle** | | **41 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
