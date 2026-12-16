@@ -279,3 +279,15 @@ Socle + 1 scénario créé — E2E-PATIENT-006.
 - `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/414 — label `awaiting-human-merge`
 - `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/158 — label `awaiting-human-merge`
 - `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12571 — label `awaiting-human-merge` (cible feature/nova-mss-weda-integration)
+
+## Merged
+
+Merge du 2026-12-16, **forcé par l'humain** malgré la nuit e2e rouge du 2026-12-16 (E2E-BIO-002, E2E-BIO-008 —
+`nightly.py merge-check` code 1). Cette task ne porte pas `**Corrige la nuit**` (elle ne corrige pas la nuit).
+Mergée seule, comme le permet la décision humaine du 2026-12-16 (seuil de deux lettres sans effet sur l'API d'avant
+task-472) ; task-472 reste ouverte et sa recette se fera sur `develop`, qui porte désormais task-538.
+
+- `api-mail` #414 → squash `8c1c064f` (catalogue fusionné vérifié sans clé en double)
+- `client-mobile` #158 → squash `2bad1321`
+- `client-angular` PR 12571 → squash `f5c3ba82` sur `feature/nova-mss-weda-integration`
+- Branches distantes supprimées sur les trois dépôts ; pas de branche locale sur le poste (task codée sur forge-2).
