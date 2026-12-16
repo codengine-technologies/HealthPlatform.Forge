@@ -199,6 +199,46 @@ s'assouplit.
 - Serena : non utilisé (aucun code C# ni TypeScript touché), recherche par `grep`.
 - Next step : /review task-536 --code
 
+## Lint log
+
+- `/lint-angular` (mode A) : `npx nx affected -t lint --base=origin/feature/nova-mss-weda-integration --head=HEAD
+  --parallel=3 --projects=tag:scope:mss` → **0 projet affecté**, 0 erreur (la task ne touche que `.gitignore` et la
+  sortie de suivi d'un `.txt`). Aucune itération, aucun commit. Vert de `/develop` (`033f01e3`) inchangé.
+
+## Lint mobile log
+
+- skipped — no mobile change (`client-mobile` absent des `**Repos**`)
+
+## E2E log
+
+Socle + 0 scénarios créés — aucun identifiant ajouté ni monté de version (périmètre `socle`).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | client-angular touché (règle des deux voies) | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 51 s |
+| angular | client-angular touché | ✅ verte (jouée, avec mobile) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 48 s |
+
+- Phases : mobile — montage 156 s (build 55 + reset 1 + apphost 54 + seed 46), suite 45 s, parité 1 s, démontage 2 s ;
+  angular — backend partagé 156 s, suite 71 s, parité 1 s.
+- HEAD joués : api-mail `6c69f5c6` (develop), client-mobile `d27c66d6` (develop), client-angular `033f01e3`.
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ origin/develop
+- Quarantaines : aucune
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (aucun conteneur e2e résiduel ; ports 5052, 3993, 3465, 3143 signalés occupés juste après le
+  démontage, libres au contrôle suivant)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — APPROVED
@@ -232,6 +272,24 @@ s'assouplit.
 #### Arbitrage humain
 - aucun (reste la relecture du diff du plan de contrôle avant fusion, règle d'or 7, prévue par la DoD)
 
+### Validation finale — APPROVED
+
+- Build + tests client-angular : vert de /develop réutilisé (`033f01e3`, `green.py check`). Plan de contrôle :
+  `test_settings_hooks.py`, `test_hooks.sh`, `test_preflight.sh` verts sur la branche fusionnée avec `origin/develop`
+  (`b5481a64`).
+- Diff depuis l'approbation : aucun (ni Sonar, ni lint n'ont commité) ; pas de seconde relecture.
+- 4b : `## E2E log` vert, socle + 0 scénarios créés (catalogue inchangé), deux rapports exécutés.
+- DoD : 8/10 vérifiés par commande ; restent la relecture humaine du diff forge (PR #1) et la mesure après coup.
+
+## PRs
+
+- forge (plan de contrôle, relecture humaine avant `develop`, règle d'or 7) :
+  https://github.com/codengine-technologies/HealthPlatform.Forge/pull/1 [label: awaiting-human-merge]
+- client-angular (Azure DevOps, cible `feature/nova-mss-weda-integration`) :
+  https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12539 [label: awaiting-human-merge]
+- Les deux se mergent ensemble (US complète, règle 11), dans n'importe quel ordre. La PR forge se merge à la main
+  (`gh pr merge`), `/merge` ne connaissant que les dépôts de travail.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-536 --sync` — ne pas éditer à la main)*
@@ -241,6 +299,10 @@ s'assouplit.
 | /start | ok | 50 s | — | — | — | — |
 | /develop | ok | 5 min 26 s | 1 (7.1 s) | 1 (2.9 s) | — | client-angular 1B/1T |
 | /review-code | ok | 1 min 41 s | — | — | — | — |
-| **Total cycle** | | **7 min 58 s** | **1 (7.1 s)** | **1 (2.9 s)** | **0 (0.0 s)** | |
+| /lint-angular | ok | 8.7 s | — | — | — | — |
+| /lint-mobile | skipped | — | — | — | — | client-mobile non touché; no start marker |
+| /e2e | ok | 4 min 21 s | — | — | — | e2e ×2 (3 min 52 s) |
+| /review | ok | 1 min 05 s | — | — | — | — |
+| **Total cycle** | | **13 min 33 s** | **1 (7.1 s)** | **1 (2.9 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : restore ×1 (2 min 13 s)
+Autres commandes mesurées : lint ×1 (3.4 s), restore ×1 (2 min 13 s)
