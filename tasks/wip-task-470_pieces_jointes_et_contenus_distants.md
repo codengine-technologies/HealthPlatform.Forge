@@ -165,10 +165,10 @@ Règles :
 | /sonar | ok | 32 min 19 s | 5 (6 min 49 s) | 20 (1 h 53 min) | 8 (4 min 49 s) | api-mail 5B/20T, après reprise 9, QG OK, 96,9 % |
 | /lint-angular | ok | 37 s | — | — | — | après reprise 9, 0 erreur |
 | /lint-mobile | ok | 20 s | — | — | — | après reprise 9, 0 erreur |
-| /e2e | ok | 3 min 42 s | — | — | — | e2e ×7 (13 min 12 s), après reprise 8, vert, 1 flaky angular (proxy) |
+| /e2e | ok | 3 min 10 s | — | — | — | e2e ×9 (16 min 07 s), après reprise 9, vert, aucun flaky |
 | /review | ok | 34 min 04 s | 2 (1 min 31 s) | 2 (27 min 14 s) | — | api-mail 1B/1T, client-mobile 1B/1T, e2e ×1 (0.7 s), PR api-mail #413, client-mobile #157, client-angular !12564 |
 | /tech-writer | ok | 1 min 00 s | — | — | — | E025 v0.10 |
-| **Total cycle** | | **1 h 56 min** | **39 (26 min 57 s)** | **64 (6 h 59 min)** | **8 (4 min 49 s)** | |
+| **Total cycle** | | **1 h 55 min** | **39 (26 min 57 s)** | **64 (6 h 59 min)** | **8 (4 min 49 s)** | |
 
 Autres commandes mesurées : lint ×6 (2 min 35 s), restore ×4 (2 min 34 s)
 
@@ -833,6 +833,56 @@ Prévention, dans `conventions/csharp.md` :
   commit.
 
 ## E2E log
+
+Passe après la reprise 9 (synchronisation avec task-535), sur le code approuvé au passage 13. Les deux voies partagent
+un montage. Périmètre automatique : `socle,E2E-ATTACH-003,E2E-DETAIL-007`.
+
+| Voie | Mode | Code | Dépôts |
+|---|---|---|---|
+| mobile | jouée (both) | 0 | api-mail `75bfde4f`, client-mobile `49a4aa53` |
+| angular | jouée (both) | 0 | api-mail `75bfde4f`, client-angular `5049b1f0`, client-mobile-e2e `49a4aa53` |
+
+Socle + 2 scénarios créés : E2E-ATTACH-003, E2E-DETAIL-007
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-DETAIL-007 | 1 | headless | Un mail aux images distantes, même déguisées, ne charge rien avant « Afficher les images » | ✅ | ✅ |
+| E2E-ATTACH-003 | 1 | headless | Le PDF d'un document médical s'affiche ; une pièce HTML déguisée ne s'exécute pas | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+- Flaky : aucun. Quarantaine : aucune. Divergence ouverte : aucune.
+- Démontage vérifié : ports e2e libres, aucun conteneur e2e résiduel.
+
+### Interaction avec task-535 (S2 de la reprise 9) — même code, périmètre élargi à `E2E-ATTACH-002`
+
+`E2E-ATTACH-002` (lecture du HPRIM, task-535) est maintenant sur `develop`, donc hors du périmètre automatique. Il a été
+joué avec le socle, `E2E-ATTACH-003` et `E2E-DETAIL-007`, sur les deux clients et sur un montage
+(`npm run e2e:headless:all`, `E2E_SCOPE` explicite), puis passé à la porte :
+
+Socle + 3 scénarios créés : E2E-ATTACH-002, E2E-ATTACH-003, E2E-DETAIL-007
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-DETAIL-007 | 1 | headless | Un mail aux images distantes, même déguisées, ne charge rien avant « Afficher les images » | ✅ | ✅ |
+| E2E-ATTACH-002 | 1 | headless | Lire le fichier HPRIM joint à un message | ✅ | ✅ |
+| E2E-ATTACH-003 | 1 | headless | Le PDF d'un document médical s'affiche ; une pièce HTML déguisée ne s'exécute pas | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+### Passe précédente — avant la recette
 
 Passe finale, sur le code synchronisé à la validation finale (fusion d'`origin/develop`, qui apporte task-471 sur
 api-mail et client-mobile ; client-angular est inchangé). Les deux voies partagent un montage. Périmètre :
