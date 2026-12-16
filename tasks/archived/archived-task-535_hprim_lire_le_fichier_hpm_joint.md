@@ -342,3 +342,23 @@ Socle + 1 scénario créé : E2E-ATTACH-002
 - client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/155 [awaiting-human-merge]
 - client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12547 [awaiting-human-merge] — cible feature/nova-mss-weda-integration
 - Ordre de merge : api-mail, puis client-mobile et client-angular (même US, règle 11).
+
+## Merged
+
+Mergé le 2026-12-16 par `/merge task-535 --i-tested`, déclenché par l'humain (HAG), après la recette `ok` du même jour.
+
+- `api-mail` : `e2fad5d2` (PR #410, squash) — CI `develop` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/49828465650
+- `client-mobile` : `7a61e395` (PR #155, squash) — CI `develop` : https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/49828504239
+- `client-angular` : PR Azure DevOps 12547 complétée (squash) dans `feature/nova-mss-weda-integration` → `ef8de3a6`.
+- Branches `feat/hpf-task-535-hprim-lire-le-fichier-hpm-joint` supprimées (distantes ; locales déjà absentes).
+
+**Dérogation humaine au contrôle de la nuit e2e (gate 2 ter), décision du 2026-12-16.** `nightly.py merge-check`
+rendait 1 : nuit du 2026-12-16 rouge (E2E-BIO-002, E2E-BIO-008). L'humain a demandé explicitement de forcer le
+merge (« force /merge 535 --i-tested »). Seul ce contrôle a été levé ; `**Corrige la nuit**` n'a pas été posé. Les deux
+rouges sont sans lien avec task-535 (ordre de la suite pour BIO-008, attendu en dur pour BIO-002 weda2) ; leur
+correction est task-537.
+
+**Gate 6 (arbre local)** : `Client/Angular` portait une ligne ajoutée à `front/.claude/compact-log.txt` (journal
+d'outillage, hors task). La PR ne touche pas ce fichier et la synchronisation locale l'a laissé intact : merge
+poursuivi, modification conservée. Les autres contrôles ont passé (`--i-tested`, labels, aucune revue bloquante, CI
+des PR verte, PR `MERGEABLE`/`CLEAN`, PR TFS `active`/`succeeded`).
