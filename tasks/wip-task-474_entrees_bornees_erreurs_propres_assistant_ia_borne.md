@@ -231,6 +231,35 @@ Commits `a2c34d95`, `83f94f35` (harnais d'export : garde acceptante, comme les a
 - Prévention : la consigne de garde de `conventions/csharp.md` exige un grep de tout paramètre de dossier.
 - Serena : non utilisé, repli git grep (inventaire des paramètres de route).
 
+## Sonar log
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 98,2 % (90,4 % à la première analyse)
+- Phase 1 — Issues fixées : 2, commit `1fbadd35`
+  - `csharpsquid:S6966` : `Write` synchrone dans `VCardService.ReadBoundedAsync`, devenu `await WriteAsync` ;
+  - `external_roslyn:CA1861` : tableau constant d'un test d'intégration, hissé en `static readonly`.
+- Phase 1 — Tests ajoutés (couverture du nouveau code), commit `1dff7a36` :
+  - `ImapFolderServiceTask474Tests` (16 : `IsPersonalFolderAsync`, séparateur du serveur, 404 fixes de dossier) ;
+  - `MailSendRulesHeaderValuesTests` (+5), `TypedExceptionsCoverageTests` (+1), `DraftServiceCoverageTests` (+2) ;
+  - `ModelStateRefusalTests` (2), `SmallControllersCoverageTests` (+2).
+- Hotspots du nouveau code : 0
+- Phase 2 (legacy) : non jouée (best-effort ; la dette restante est antérieure à la task)
+- Build / tests : ✓ green (Release, cinq suites avec couverture, deux passes ; dernière : domain 388, application
+  4 680 (1 ignoré), infrastructure 752, api 1 503, intégration 1 592 (18 ignorés), 0 échec). Vert marqué @`1dff7a36`.
+- Analyses : 2 · `conventions/csharp.md` : CA1861 → 11, entrée S6966 créée
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK (fenêtre précédente) | OK | → |
+| New coverage | — | 98,2 % | — |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,4 % | 97,4 % | 0 |
+| Duplication | 0,3 % | 0,3 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -334,4 +363,5 @@ Suggestions non bloquantes, pour la PR (en plus des passages 1 et 2) :
 | /start | ok | 39 s | — | — | — | — |
 | /develop | ok | 1 h 07 min | 6 (3 min 45 s) | 26 (2 h 33 min) | — | api-mail 6B/26T, reprise 2 |
 | /review-code | ok | 2 min 16 s | — | — | — | — |
-| **Total cycle** | | **1 h 10 min** | **6 (3 min 45 s)** | **26 (2 h 33 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 1 h 10 min | 2 (2 min 13 s) | 10 (58 min 28 s) | 4 (2 min 18 s) | 2 itération(s), api-mail 2B/10T |
+| **Total cycle** | | **2 h 20 min** | **8 (5 min 59 s)** | **36 (3 h 32 min)** | **4 (2 min 18 s)** | |

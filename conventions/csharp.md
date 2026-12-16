@@ -78,7 +78,7 @@ identifiants en constante **avant** de dupliquer. Vaut pour tout secret de banc
 
 ## CA1861 — pas de tableau littéral en argument d'appel
 
-**Occurrences : 10** (task-462 — `/sonar`, ×1 : `Recipients.SetEquals(new[] { "moreau@…" })` dans un `Arg.Is`, même forme, mais `SetEquals` échappait au contrôle mécanique, qui ne cherchait que `SequenceEqual` : contrôle élargi dans `agents/develop.md` §Q 2b ; task-454 — `/sonar`, ×4, la forme exacte de task-449 et task-459 : `ids.SequenceEqual(new[] { "<m7@e2e>" })` et `uids.SequenceEqual(new[] { 7u })` dans des `Arg.Is` NSubstitute de `MailHandlingServiceTests`. Le contrôle mécanique de `agents/develop.md` §Q 2b (`SequenceEqual\(new( ?\w*)?\[\]`) les aurait tous trouvés : il n'a pas été joué. **Récidive sur la lecture, pas sur la règle** — hissés en `static readonly string[]` / `uint[]` ; task-459 — `ids.SequenceEqual(new[] { "repondu@…", "autre@…" })` dans un `Arg.Is` NSubstitute, la forme exacte de task-449, attrapée par `/sonar` : contrôle mécanique ajouté à `agents/develop.md` §Q 2b ; task-449 — `new[] { "bern", "cath" }` dans un `Arg.Is(… SequenceEqual(…))` d'un test NSubstitute : un prédicat d'argument est appelé à chaque appel, la consigne vaut aussi là ; task-422 — `new[] { "Urgent", "Important", "Très urgent" }` attendu d'un `Assert.Contains` dans `FakeOpenAiTests`, test du faux fournisseur d'IA du banc écrit hors chaîne, donc sans lecture de ce fichier : hissé en `static readonly string[]` ; task-389 — `new[] { … }` et `[ … ]` passés à `Concat` dans un générateur d'exemples de test (`HprimSamples.Html`) : la consigne vaut aussi pour les données de test, deux champs `static readonly` ; task-203, task-273 — récidive sur code frais : tableaux
+**Occurrences : 11** (task-474 — `/sonar`, ×1 : `new { uids = new[] { 1 }, … }`, un tableau constant dans un objet anonyme posté par `PutAsJsonAsync` d'un test d'intégration ; forme hors du contrôle mécanique §Q 2b, qui ne cherche que `SequenceEqual`/`SetEquals` et `TheoryData` : hissé en `static readonly int[]` ; task-462 — `/sonar`, ×1 : `Recipients.SetEquals(new[] { "moreau@…" })` dans un `Arg.Is`, même forme, mais `SetEquals` échappait au contrôle mécanique, qui ne cherchait que `SequenceEqual` : contrôle élargi dans `agents/develop.md` §Q 2b ; task-454 — `/sonar`, ×4, la forme exacte de task-449 et task-459 : `ids.SequenceEqual(new[] { "<m7@e2e>" })` et `uids.SequenceEqual(new[] { 7u })` dans des `Arg.Is` NSubstitute de `MailHandlingServiceTests`. Le contrôle mécanique de `agents/develop.md` §Q 2b (`SequenceEqual\(new( ?\w*)?\[\]`) les aurait tous trouvés : il n'a pas été joué. **Récidive sur la lecture, pas sur la règle** — hissés en `static readonly string[]` / `uint[]` ; task-459 — `ids.SequenceEqual(new[] { "repondu@…", "autre@…" })` dans un `Arg.Is` NSubstitute, la forme exacte de task-449, attrapée par `/sonar` : contrôle mécanique ajouté à `agents/develop.md` §Q 2b ; task-449 — `new[] { "bern", "cath" }` dans un `Arg.Is(… SequenceEqual(…))` d'un test NSubstitute : un prédicat d'argument est appelé à chaque appel, la consigne vaut aussi là ; task-422 — `new[] { "Urgent", "Important", "Très urgent" }` attendu d'un `Assert.Contains` dans `FakeOpenAiTests`, test du faux fournisseur d'IA du banc écrit hors chaîne, donc sans lecture de ce fichier : hissé en `static readonly string[]` ; task-389 — `new[] { … }` et `[ … ]` passés à `Concat` dans un générateur d'exemples de test (`HprimSamples.Html`) : la consigne vaut aussi pour les données de test, deux champs `static readonly` ; task-203, task-273 — récidive sur code frais : tableaux
 attendus d'un `Assert.Equal` dans un test de sollicitations ; la consigne vaut
 aussi pour les attendus de test ; task-334 — `l.SequenceEqual(new[] { 2u })` dans un
 `Arg.Is` NSubstitute, réécrit en `l.Count == 1 && l[0] == 2u` ; task-385 — `new float[] { 0.1f, 0.2f }` passé à `new Embedding<float>(…)` dans un faux
@@ -480,6 +480,17 @@ exactement ce que le commentaire doit faire, pas la variable.
 **Consigne** : quand une relecture suit inconditionnellement une écriture, ne pas
 capturer le résultat de l'écriture. Si le lecteur a besoin de comprendre pourquoi
 on relit, c'est un commentaire qu'il faut, pas une variable morte.
+
+---
+
+## S6966 — dans une méthode `async`, l'écriture d'un flux est `await …WriteAsync`
+
+**Occurrences : 1** (task-474 — `/sonar` : `bounded.Write(buffer, 0, read)` dans la boucle de lecture bornée de
+`VCardService.ReadBoundedAsync`, à côté d'un `ReadAsync` attendu)
+
+**Consigne** : dans une méthode `async`, un appel synchrone qui a sa forme asynchrone (`Write`, `Flush`, `Read`,
+`CopyTo`, `ReadToEnd`) prend la forme `await …Async(…, cancellationToken)`. Pour un tampon partiel :
+`await stream.WriteAsync(buffer.AsMemory(0, read), cancellationToken)`.
 
 ---
 
