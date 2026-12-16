@@ -1,6 +1,7 @@
 # todo-task-474.md — Entrées bornées, erreurs propres, assistant IA borné
 
 **Repos**: api-mail
+**Reprises**: 1
 **Couloir**: forge-4
 **Dependencies**: aucune
 **Epic**: E025
@@ -203,6 +204,51 @@ Serena : non utilisé, repli git grep.
 ### Prévention (règle d'or)
 `conventions/csharp.md` : 4 entrées (`saisie-stockee-encodee-a-l-affichage`, `liste-ou-page-du-client-bornee`, `detail-d-erreur-sans-message-ni-chemin`, `contenu-de-mail-hors-message-systeme`) ; S125 → 49 occurrences ; xUnit1051 → 7 occurrences (attrapées au build).
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : agent `reviewer` (indépendant). Serena : utilisé (7 recherches). Les routes `{foldername}` et les
+consommateurs clients ont été listés par grep. `contract_impact.py check` :
+- `api-mcp` : aucun impact.
+- `client-mobile` : aucun impact.
+- `client-angular` : aucun impact.
+
+Revue faite sur `api-mail` à `d26fe0fb`.
+
+#### À corriger par la reprise
+- **B1** : un brouillon refusé par les règles d'envoi (`Result.Invalid` de `SmtpService` : en-tête invalide, pièce trop
+  lourde) sort en 502 `MAIL_SEND_REFUSED`, cause attribuée au serveur. La règle 1 de l'objectif demande un 400
+  `ProblemDetails`. Correction :
+  - `Invalid` devient une `ValidationException` (400) qui porte la raison fixe de `MailSendRules` ;
+  - le brouillon prend un code catalogué propre ;
+  - test d'intégration `POST drafts/{id}/send`, adresse contenant `\r\nFrom:` : 400 `problem+json`, rien ne part,
+    brouillon en rédaction, vu rouge.
+  Dans la même passe, aligner sendmail : un destinataire refusé avant DATA y rend 500, il doit rendre 502
+  `MAIL_SEND_REFUSED` comme le brouillon (`SmtpService.cs:176`).
+- **B2** : la garde des dossiers ne couvre que 14 routes `{foldername}` sur 39. Restent sans garde les écritures
+  (move, bulk, flags, delete, accusés de lecture, traitement, assignation) et les chemins du corps
+  (`MoveEmailDto.TargetFolderPath`, `BulkMoveEmailsDto.TargetFolderPath`, `CreateFolderDto.ParentPath`). Correction :
+  - `[KnownFolder]` sur toutes les routes `{foldername}` ;
+  - `IFolderPathGuard` sur la cible d'un déplacement et sur le parent d'une création ;
+  - test d'intégration sur une route d'écriture et sur la cible d'un déplacement, vu rouge.
+- **B3** : les tests du 404 sans chemin ni nom passent par la garde, pas par les messages modifiés. Restent ainsi sans
+  test : `OfflineMailDataProvider` (131, 160) et `ImapService` (3505, 3581, 3709, 4774). Correction :
+  - en ligne et hors ligne, dans INBOX : un UID absent rend 404 « Email not found. », une pièce absente rend
+    404 « Attachment not found. » ;
+  - le `detail` ne nomme ni dossier, ni UID, ni fichier ;
+  - prouvé rouge par mutation.
+- Suggestions à traiter dans la même passe :
+  - la documentation XML du constructeur d'`AiConversationService` est cassée par `MaxConversationMails`, à replacer ;
+  - la remarque d'idempotence de la migration est inexacte pour `&amp;amp;lt;` et doit être corrigée.
+
+#### Arbitrage humain
+Aucun.
+
+Suggestions non bloquantes, pour la PR :
+- `PatientRepository` tronque en silence la liste non paginée à 1 000 mails (appelée par Blazor) ;
+- les entrées Redis `Contact.*` restent encodées jusqu'à leur expiration.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-474 --sync` — ne pas éditer à la main)*
@@ -211,4 +257,5 @@ Serena : non utilisé, repli git grep.
 |---|---|---|---|---|---|---|
 | /start | ok | 39 s | — | — | — | — |
 | /develop | ok | 2 h 49 min | 5 (3 min 18 s) | 23 (1 h 11 min) | — | api-mail 5B/23T |
-| **Total cycle** | | **2 h 50 min** | **5 (3 min 18 s)** | **23 (1 h 11 min)** | **0 (0.0 s)** | |
+| /review-code | changes | 6 min 40 s | — | — | — | reprise 1 |
+| **Total cycle** | | **2 h 56 min** | **5 (3 min 18 s)** | **23 (1 h 11 min)** | **0 (0.0 s)** | |
