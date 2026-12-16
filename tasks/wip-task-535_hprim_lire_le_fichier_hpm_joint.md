@@ -1,6 +1,7 @@
 # todo-task-535.md — HPRIM : lire le fichier .hpm joint à un message
 
 **Repos**: api-mail, client-angular, client-mobile
+**Couloir**: forge-2
 **Dependencies**: aucune
 **Epic**: E009
 
