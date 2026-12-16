@@ -162,13 +162,13 @@ Règles :
 | /recette | failed | 1 min 05 s | — | — | — | — |
 | /develop | ok | 40 min 07 s | 32 (18 min 35 s) | 42 (4 h 38 min) | — | api-mail 21B/27T, client-angular 5B/7T, client-mobile 6B/8T, e2e ×2 (9 min 22 s), reprise 9, synchronisation, S2 vert |
 | /review-code | ok | 1 min 42 s | — | — | — | passage 13 APPROVED |
-| /sonar | skipped | 0.1 s | 4 (5 min 20 s) | 15 (1 h 24 min) | 6 (3 min 40 s) | api-mail 4B/15T, api-mail inchangé depuis l'analyse après reprise 7 (ffee334f, marqueur vert /sonar) |
-| /lint-angular | ok | 16 s | — | — | — | après reprise 8, client-angular inchangé, 0 erreur |
-| /lint-mobile | ok | 23 s | — | — | — | après reprise 8, 0 erreur |
+| /sonar | ok | 32 min 19 s | 5 (6 min 49 s) | 20 (1 h 53 min) | 8 (4 min 49 s) | api-mail 5B/20T, après reprise 9, QG OK, 96,9 % |
+| /lint-angular | ok | 37 s | — | — | — | après reprise 9, 0 erreur |
+| /lint-mobile | ok | 20 s | — | — | — | après reprise 9, 0 erreur |
 | /e2e | ok | 3 min 42 s | — | — | — | e2e ×7 (13 min 12 s), après reprise 8, vert, 1 flaky angular (proxy) |
 | /review | ok | 34 min 04 s | 2 (1 min 31 s) | 2 (27 min 14 s) | — | api-mail 1B/1T, client-mobile 1B/1T, e2e ×1 (0.7 s), PR api-mail #413, client-mobile #157, client-angular !12564 |
 | /tech-writer | ok | 1 min 00 s | — | — | — | E025 v0.10 |
-| **Total cycle** | | **1 h 23 min** | **38 (25 min 27 s)** | **59 (6 h 30 min)** | **6 (3 min 40 s)** | |
+| **Total cycle** | | **1 h 56 min** | **39 (26 min 57 s)** | **64 (6 h 59 min)** | **8 (4 min 49 s)** | |
 
 Autres commandes mesurées : lint ×6 (2 min 35 s), restore ×4 (2 min 34 s)
 
@@ -637,6 +637,10 @@ Suites :
   et 170 tests de l'assainisseur et de l'estimateur verts sur `344627ca`.
 - Le vert n'est **pas marqué** : la suite complète a tourné sur le binaire d'avant ces deux retouches.
 
+- **Après la reprise 9** (code synchronisé avec task-535, `75bfde4f`) : quatrième analyse. Quality Gate OK,
+  couverture du nouveau code 96,9 %, 0 issue nouvelle, 0 hotspot. Bugs 11, vulnérabilités 4, smells 9, couverture du
+  projet 97,4 %, duplication 0,3 % : inchangés. Les cinq suites sont vertes. Aucune correction n'a été nécessaire.
+
 Prévention, dans `conventions/csharp.md` :
 - `garde-avant-analyse-suit-l-analyseur`, décision du 2026-12-16 : une garde estimée est un raccourci, le budget
   couvre toutes les phases, et un budget ne se resserre pas sans mesurer le premier appel ;
@@ -819,10 +823,12 @@ Prévention, dans `conventions/csharp.md` :
 - Baseline : 0 erreur. Aucune itération, aucun commit.
 - Après la reprise 7 (`8b7d894f`) : 0 erreur, 4 tâches nx réussies.
 - Après la reprise 8 (`8b7d894f`, inchangé) : 0 erreur, 4 tâches nx réussies.
+- Après la reprise 9 (`5049b1f0`, synchronisé) : 0 erreur (57 avertissements), 4 tâches nx réussies.
 
 ## Lint mobile log
 - Après la reprise 7 (`7abe9b9`) : « All files pass linting ».
 - Après la reprise 8 (`30d4951`) : « All files pass linting ». Le commit ne touche que `e2e/specs/`, hors du périmètre de `ng lint` ; `tsc -p e2e` OK.
+- Après la reprise 9 (`49a4aa5`, synchronisé) : « All files pass linting ».
 - `npm run lint` : « All files pass linting ». Baseline : 0 erreur, 0 avertissement. Aucune itération, aucun
   commit.
 
