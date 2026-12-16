@@ -392,6 +392,23 @@ et 5 passes de couverture OpenCover, toutes vertes (8 817 tests).
 | Duplication | 0,3 % | 0,2 % | −0,1 pt |
 | Reliability / Security / Maintainability | C / D / A | C / D / A | → |
 
+### Analyse après la reprise 3 (synchronisation avec develop, `47ea20c7`)
+
+Troisième analyse complète, sur le commit de fusion : build Release et 5 passes de couverture OpenCover, toutes vertes
+(8 886 tests, 19 ignorés). ✓ Quality Gate OK.
+
+| Métrique | Avant la reprise 3 (`fc8e4941`) | Après la reprise 3 (`47ea20c7`) | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 97,2 % | 96,7 % | −0,5 pt (dans la cible de 95 %) |
+| New violations / bugs / vulnérabilités / hotspots | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | 0 |
+| Bugs / Vulnerabilities / Code smells | 11 / 4 / 9 | 11 / 4 / 9 | 0 |
+| Coverage (projet) | 97,4 % | 97,5 % | +0,1 pt |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C / D / A | C / D / A | → |
+
+Aucune correction nécessaire, et la phase 2 n'a pas été jouée. Marqueur vert : `api-mail 47ea20c7 (sonar)`.
+
 ## Lint log
 - `/lint-angular` : skipped — client-angular non touché (ni dans `**Repos**`, ni branche de task).
 - `/lint-mobile` : skipped — client-mobile non touché (ni dans `**Repos**`, ni branche de task).
@@ -583,14 +600,14 @@ sous-agent `reviewer`, sur la résolution de la fusion (`git show 47ea20c7 --cc`
 | /start | ok | 38 s | — | — | — | — |
 | /develop | ok | 40 min 35 s | 6 (3 min 28 s) | 7 (1 h 47 min) | — | api-mail 6B/7T, reprise 3 (sync develop) |
 | /review-code | ok | 4 min 05 s | — | — | — | passage 5 APPROVED (sync develop) |
-| /sonar | ok | 1 h 08 min | 3 (3 min 28 s) | 10 (58 min 09 s) | 4 (2 min 34 s) | 2 itération(s), api-mail 3B/10T |
+| /sonar | ok | 34 min 02 s | 4 (5 min 11 s) | 15 (1 h 28 min) | 6 (3 min 49 s) | 1 itération(s), api-mail 4B/15T, reprise 3 : QG OK, 0 new issue |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 38 s | — | — | — | e2e ×2 (3 min 06 s) |
 | /review | ok | 1 min 33 s | — | — | — | — |
 | /tech-writer | ok | 26 s | — | — | — | — |
 | /recette | failed | 1 min 14 s | — | — | — | — |
-| **Total cycle** | | **2 h 00 min** | **9 (6 min 57 s)** | **17 (2 h 46 min)** | **4 (2 min 34 s)** | |
+| **Total cycle** | | **1 h 26 min** | **10 (8 min 39 s)** | **22 (3 h 16 min)** | **6 (3 min 49 s)** | |
 
 ## E2E log
 
