@@ -2,7 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Couloir**: forge-3
-**Reprises**: 7
+**Reprises**: 8
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13.
@@ -1261,3 +1261,18 @@ contre les branches d'intégration.
   - À trancher au merge, recopié dans la PR.
 - **Récidive** : aucune.
 - Serena : utilisé par le relecteur (1 recherche), complété par `git grep`.
+
+#### Décision humaine du 2026-12-16 — test E2E-ATTACH-003 adapté, CSP inchangée
+- `/e2e` après la reprise 7 était rouge sur le mobile (E2E-ATTACH-003). La CSP de task-469, apportée par la fusion,
+  bloque le `fetch` de l'URL `blob:` que le test faisait dans la page.
+- L'humain choisit l'option A de `questions/task-470.md`. C'est une huitième reprise, limitée au test E2E-ATTACH-003
+  du client mobile.
+  - Le test relit l'aperçu PDF côté Playwright, sans `fetch` dans la page.
+  - Il garde ses deux vérifications : le type `application/pdf` et le début `%PDF-`.
+  - La CSP de task-469 reste inchangée.
+- Ensuite, dans l'ordre : E2E-ATTACH-003 rejoué seul, `/e2e` sur les deux clients, puis la validation finale et les
+  PR. Rien d'autre n'entre dans cette reprise.
+
+#### À corriger par la reprise 8
+- **Test** : `Client/Mobile/e2e/specs/functional.spec.ts`, scénario E2E-ATTACH-003. Contrôler l'aperçu hors de la page
+  (`conventions/e2e.md` § `controle-sous-la-csp-de-l-application`).
