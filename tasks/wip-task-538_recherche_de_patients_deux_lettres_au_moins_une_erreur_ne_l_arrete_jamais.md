@@ -126,6 +126,7 @@ dans une branche d'essai, ou en montant les deux tasks ensemble.
 | /start | ok | 1 min 05 s | — | — | — | — |
 | /develop | ok | 47 min 15 s | 5 (3 min 38 s) | 7 (36 min 10 s) | — | client-mobile 2B/3T, api-mail 1B/2T, client-angular 2B/2T |
 | /review-code | ok | 1 min 30 s | — | — | — | — |
+| /sonar | skipped | 0.2 s | — | — | — | aucun fichier analysé par Sonar |
 | **Total cycle** | | **49 min 50 s** | **5 (3 min 38 s)** | **7 (36 min 10 s)** | **0 (0.0 s)** | |
 
 ## Develop log
@@ -212,3 +213,7 @@ dans une branche d'essai, ou en montant les deux tasks ensemble.
 
 #### Arbitrage humain (pour la PR)
 - Ordre de merge avec task-476 (PR client-mobile #156, même composant) : la seconde PR mergée se synchronise par `git merge origin/develop` et résout le conflit sur le flux de saisie.
+
+## Sonar log
+
+Sonar : skipped — aucun fichier analysé par Sonar (api-mail ne change que `e2e/scenarios.yml`, règle du 2026-11-19). Pas de KPI : la PR api-mail le dit.
