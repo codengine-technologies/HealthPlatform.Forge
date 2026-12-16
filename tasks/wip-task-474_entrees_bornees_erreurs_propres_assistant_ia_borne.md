@@ -260,6 +260,10 @@ Commits `a2c34d95`, `83f94f35` (harnais d'export : garde acceptante, comme les a
 | Duplication | 0,3 % | 0,3 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
 
+## Lint log
+- `/lint-angular` : skipped — `client-angular` non touché par la task.
+- `/lint-mobile` : skipped — `client-mobile` non touché par la task.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -364,4 +368,6 @@ Suggestions non bloquantes, pour la PR (en plus des passages 1 et 2) :
 | /develop | ok | 1 h 07 min | 6 (3 min 45 s) | 26 (2 h 33 min) | — | api-mail 6B/26T, reprise 2 |
 | /review-code | ok | 2 min 16 s | — | — | — | — |
 | /sonar | ok | 1 h 10 min | 2 (2 min 13 s) | 10 (58 min 28 s) | 4 (2 min 18 s) | 2 itération(s), api-mail 2B/10T |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | **Total cycle** | | **2 h 20 min** | **8 (5 min 59 s)** | **36 (3 h 32 min)** | **4 (2 min 18 s)** | |
