@@ -2,6 +2,7 @@
 
 **Repos**: client-mobile, api-mail
 **Couloir**: forge-4
+**Reprises**: 1
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13. Porte le seul constat
@@ -225,6 +226,34 @@ Règles :
 - `conventions/angular.md` : deux nouvelles entrées (`onglet-ionic-au-retour-d-une-page-poussee`, `catcherror-dans-le-switchmap`). Récidives comptées sur `reponse-verifiee-contre-l-objet-affiche` (alias `reponse-d-un-contexte-depasse`, cité par le code sans entrée), `panne-jamais-rendue-comme-vide` et `desabonnement-annule-un-envoi`.
 - `conventions/e2e.md` : ligne « Trous du filet » pour E2E-SEARCH-016.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : sous-agent `reviewer`. Serena : indisponible (client-mobile n'a pas de serveur Serena, api-mail ne change que du YAML), repli git grep.
+
+**Contrats (4c)** : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+
+**Règle 1b / DoD e2e** : E2E-SEARCH-016 v1 au catalogue (diff api-mail), déclaré `scenario('E2E-SEARCH-016', 1)` côté mobile, rouge sur le code d'avant (19 attendus, 1 reçu). api-mail ne change aucun endpoint.
+
+#### À corriger par la reprise
+- **B1** — `inbox.page.ts` `resyncAfterCut` : chaque retour au premier plan (`visibilitychange`, `online`) et chaque reconnexion rouvrent les flux, puis relancent `loadEmailsForFolder`. Cela solde la suppression en attente (« Annuler » coupé), éteint le filtre « Bio à acquitter » et la portée de l'accueil, et repart de la page 1. Correctif attendu : la relecture après coupure garde ce que la personne a choisi (filtre, portée, pages chargées, fenêtre d'annulation), et un test le prouve, vu rouge.
+- **B2** — `bioAckAutoActivate` ne revient jamais à 0 : une puce recréée (changement de boîte, retour d'une vue étiquette ou « À traiter ») revoit une demande > 0 et s'active seule. Correctif attendu : une demande se consomme une seule fois (remise à 0 au changement de boîte, ou numéro consommé), et un test « boîte changée après un lien : puce éteinte », vu rouge.
+- **B3** — `http-error.util.ts` `isDeliveryUncertain` lit `navigator.onLine` au moment de l'erreur. Une coupure pendant l'envoi peut lire « non parti » sur un message peut-être parti, d'où un double envoi (task-376). Correctif attendu : l'état hors ligne est noté avant l'envoi, et seule une requête partie hors ligne vaut « non parti » ; un test « coupure pendant l'envoi : peut-être parti », vu rouge.
+- Dans la même passe (suggestions du relecteur) :
+  - consigner les preuves rouges de « une recherche annule le chargement initial des patients », de « fiche patient Indisponible sur la première page » et de « retour du détail sur l'état vivant » ;
+  - corriger la récidive de `conventions/angular.md` (M9b et M13d, des `Set` au lieu d'époques).
+
+#### Arbitrage humain
+- Aucun bloquant. Pour la PR : l'étape 7 du Manual Test Plan (« Annuler » après un changement de dossier) contredit la DoD (« lot soldé au changement de dossier ») ; la forge applique la DoD.
+
+#### Suggestions (non bloquantes)
+- E2E-SEARCH-016 n'exerce pas la pagination (19 messages pour des pages de 30) : seuls les tests unitaires couvrent « charge la suite au défilement », à dire dans la PR.
+- Défaut antérieur : `applyHandling` et `applyAssignment` retirent aussi la ligne des résultats de recherche quand le dossier est filtré « À traiter » ou « Pour moi ».
+- Le détail ne cherche son message en cache que dans `emails()`, pas dans `searchResults()` : un appel en plus.
+- La relance des flux toutes les 5 s n'a pas de délai croissant.
+- 45 fichiers pour une cible d'environ 30 (règle 5) : justifié dans le Develop log.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-476 --sync` — ne pas éditer à la main)*
@@ -233,4 +262,5 @@ Règles :
 |---|---|---|---|---|---|---|
 | /start | ok | 17 s | — | — | — | — |
 | /develop | ok | 1 h 03 min | 2 (1 min 34 s) | 4 (29 min 19 s) | — | client-mobile 1B/2T, api-mail 1B/2T |
-| **Total cycle** | | **1 h 03 min** | **2 (1 min 34 s)** | **4 (29 min 19 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 4 min 43 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 08 min** | **2 (1 min 34 s)** | **4 (29 min 19 s)** | **0 (0.0 s)** | |
