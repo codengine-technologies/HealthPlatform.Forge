@@ -127,7 +127,14 @@ dans une branche d'essai, ou en montant les deux tasks ensemble.
 | /develop | ok | 47 min 15 s | 5 (3 min 38 s) | 7 (36 min 10 s) | — | client-mobile 2B/3T, api-mail 1B/2T, client-angular 2B/2T |
 | /review-code | ok | 1 min 30 s | — | — | — | — |
 | /sonar | skipped | 0.2 s | — | — | — | aucun fichier analysé par Sonar |
-| **Total cycle** | | **49 min 50 s** | **5 (3 min 38 s)** | **7 (36 min 10 s)** | **0 (0.0 s)** | |
+| /lint-angular | ok | 45 s | — | — | — | — |
+| /lint-mobile | ok | 27 s | — | — | — | — |
+| /e2e | ok | 2 min 55 s | — | — | — | e2e ×2 (2 min 28 s) |
+| /review | ok | 29 min 37 s | 3 (2 min 50 s) | 3 (31 min 15 s) | — | client-mobile 1B/1T, api-mail 1B/1T, client-angular 1B/1T |
+| /tech-writer | ok | 1 min 19 s | — | — | — | — |
+| **Total cycle** | | **1 h 24 min** | **8 (6 min 28 s)** | **10 (1 h 07 min)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×2 (1 min 05 s)
 
 ## Develop log
 
@@ -217,3 +224,58 @@ dans une branche d'essai, ou en montant les deux tasks ensemble.
 ## Sonar log
 
 Sonar : skipped — aucun fichier analysé par Sonar (api-mail ne change que `e2e/scenarios.yml`, règle du 2026-11-19). Pas de KPI : la PR api-mail le dit.
+
+## Lint log
+
+- `/lint-angular` : `nx affected -t lint --base=origin/feature/nova-mss-weda-integration --projects=tag:scope:mss` → 0 erreur au premier passage (4 tâches vertes). Aucune correction, aucun commit ; build + tests inchangés depuis `/develop` (vert marqué).
+
+## Lint mobile log
+
+- `/lint-mobile` : `npm run lint` → « All files pass linting » au premier passage. Aucune correction, aucun commit ; build + tests inchangés depuis `/develop` (vert marqué).
+
+## E2E log
+
+Socle + 1 scénario créé — E2E-PATIENT-006.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 2 min 27 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 2 min 24 s |
+
+- Phases : mobile — montage 86 s (build 15, reset 1, apphost 30, seed 40), suite 52 s, parité 1 s, démontage 2 s ;
+  angular — backend 86 s, suite 57 s, parité 1 s
+- Périmètre : `socle,E2E-PATIENT-006` (scope.txt, identique dans les deux `*-lane.json`)
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task
+- Quarantaines : aucune
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun (les deux specs fonctionnelles sont modifiées)
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-PATIENT-006 | 1 | headless | Une seule lettre ne lance pas la recherche de patients, deux lettres la lancent | ✅ | ✅ |
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+### Validation finale — APPROVED
+
+- Aucun commit depuis l'approbation (HEAD = SHA approuvés) : pas de diff à relire.
+- Fusion des branches d'intégration (task-535 mergée entre-temps, fichier HPRIM, sans recouvrement) : build + suites
+  rejoués après fusion, tous verts — api-mail (domain 389, infrastructure 757, api 1485, application 4644,
+  integration 1545), client-mobile build + 2415, client-angular build + 12/12. Vert marqué par /review.
+- DoD : vérifiée (build/tests, tests unitaires vus rouges, scénario E2E-PATIENT-006 v1 au catalogue et dans les deux
+  suites, prouvé rouge puis vert, `data-testid`, conventions e2e et angular, `/e2e` vert). Observations du médecin :
+  Manual Test Plan, à la recette.
+- E2E : `**E2E : vert**`, socle + E2E-PATIENT-006, deux rapports exécutés, périmètre `socle,E2E-PATIENT-006`.
+
+## PRs
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/414 — label `awaiting-human-merge`
+- `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/158 — label `awaiting-human-merge`
+- `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12571 — label `awaiting-human-merge` (cible feature/nova-mss-weda-integration)
