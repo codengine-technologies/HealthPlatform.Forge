@@ -425,6 +425,33 @@ agent `reviewer`, indépendant.
 
 Aucun nouveau (ceux du passage 1 restent pour la relecture humaine de la branche forge).
 
+### Passage 3 (revue anticipée, après la reprise 2) — APPROVED
+
+- **approved at** :
+  - api-mail `faa19350` ;
+  - forge `16475bd3` (branche de relecture `chore/hpf-task-539-synchronisation-avec-develop-sans`).
+- **contract_impact.py check** : api-mcp, client-mobile et client-angular sans impact (code 0).
+- **Règle 1b** : sans objet (playbooks, script bash ; api-mail ne touche que `tests/`).
+- **B3 et les trois ⚠️ du passage 2** : corrigés. Aucune récidive.
+- **Vérifié par le relecteur** dans un dépôt jetable, sur la règle `--first-parent` / `HEAD^2` :
+  - fusion seule → `HEAD^1` ;
+  - commit non poussé → `questions/` ;
+  - avance rapide → `questions/` (prudent) ;
+  - dépôt jamais poussé → arrêt.
+- Serena : sans objet (aucun C# ni TypeScript modifié par la reprise), repli `git grep` (aucune référence restante
+  à `reset --keep origin/$branch`).
+
+#### Suggestions (non bloquantes, pour la relecture humaine de la branche forge)
+
+- **W1** (`review.md`, étape 8) : `$pre` ne survit pas d'un appel Bash à l'autre, et une boucle l'écraserait d'un
+  dépôt au suivant. L'échec reste bruyant (`reset --keep ""` rend 128) et ne détruit rien : `--synchro` défait
+  ensuite la fusion ou s'arrête. Deux corrections possibles :
+  - recopier la tête de chaque dépôt dans le passage ;
+  - défaire par `ORIG_HEAD`, que `git merge` pose dans chaque dépôt.
+- **W2** (`agents/develop.md`, point 2, défaut antérieur) : une branche locale **en retard** sur `origin/$branch`
+  passe le contrôle. Le push échoue ensuite, avec bruit. Correction possible : `git merge --ff-only origin/$branch`
+  après le contrôle.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-539 --sync` — ne pas éditer à la main)*
@@ -433,5 +460,5 @@ Aucun nouveau (ceux du passage 1 restent pour la relecture humaine de la branche
 |---|---|---|---|---|---|---|
 | /start | ok | 41 s | — | — | — | 1 branche chore/ (api-mail) ; forge sans branche au /start |
 | /develop | ok | 1 min 06 s | 1 (14 s) | 5 (10 min 12 s) | — | api-mail 1B/5T, reprise 2 |
-| /review-code | changes | 3 min 57 s | — | — | — | reprise 2 |
-| **Total cycle** | | **5 min 44 s** | **1 (14 s)** | **5 (10 min 12 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 37 s | — | — | — | — |
+| **Total cycle** | | **4 min 25 s** | **1 (14 s)** | **5 (10 min 12 s)** | **0 (0.0 s)** | |
