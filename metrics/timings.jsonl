@@ -14362,3 +14362,26 @@
 {"ts":"2026-12-16T05:05:21+01:00","run_id":"-","type":"step","task":"task-474","step":"review","status":"ok","note":"","iterations":null,"duration_ms":1848810}
 {"ts":"2026-12-16T05:05:31+01:00","run_id":"-","type":"step_start","task":"task-474","step":"tech-writer"}
 {"ts":"2026-12-16T05:06:25+01:00","run_id":"-","type":"step","task":"task-474","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":53251}
+{"ts":"2026-12-16T09:30:29+01:00","run_id":"-","type":"step_start","task":"task-535","step":"start"}
+{"ts":"2026-12-16T09:31:30+01:00","run_id":"-","type":"step","task":"task-535","step":"start","status":"ok","note":"","iterations":null,"duration_ms":61059}
+{"ts":"2026-12-16T09:44:05+01:00","run_id":"-","type":"step_start","task":"task-472","step":"start"}
+{"ts":"2026-12-16T09:44:44+01:00","run_id":"-","type":"step","task":"task-472","step":"start","status":"ok","note":"","iterations":null,"duration_ms":38542}
+{"ts":"2026-12-16T09:43:23+01:00","run_id":"-","type":"step_start","task":"task-536","step":"start"}
+{"ts":"2026-12-16T09:44:14+01:00","run_id":"-","type":"step","task":"task-536","step":"start","status":"ok","note":"","iterations":null,"duration_ms":50905}
+{"ts":"2026-12-16T09:44:18+01:00","run_id":"-","type":"step_start","task":"task-536","step":"develop"}
+{"ts":"2026-12-16T09:48:29+01:00","run_id":"-","type":"cmd","task":"task-536","step":"develop","repo":"client-angular","kind":"restore","label":"","cwd":"Client/Angular/front","cmd":"npm ci","duration_ms":133157,"exit_code":0}
+{"ts":"2026-12-16T09:49:09+01:00","run_id":"-","type":"cmd","task":"task-536","step":"develop","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npm run build","duration_ms":7157,"exit_code":0}
+{"ts":"2026-12-16T09:49:12+01:00","run_id":"-","type":"cmd","task":"task-536","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npm test","duration_ms":2991,"exit_code":0}
+{"ts":"2026-12-16T09:49:44+01:00","run_id":"-","type":"step","task":"task-536","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":326143}
+{"ts":"2026-12-16T09:49:54+01:00","run_id":"-","type":"step_start","task":"task-536","step":"review-code"}
+{"ts":"2026-12-16T09:51:35+01:00","run_id":"-","type":"step","task":"task-536","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":101105}
+{"ts":"2026-12-16T09:51:48+01:00","run_id":"-","type":"step_start","task":"task-536","step":"lint-angular"}
+{"ts":"2026-12-16T09:51:51+01:00","run_id":"-","type":"cmd","task":"task-536","step":"lint-angular","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx nx affected -t lint --base=origin/feature/nova-mss-weda-integration --head=HEAD --parallel=3 --projects=tag:scope:mss","duration_ms":3484,"exit_code":0}
+{"ts":"2026-12-16T09:51:56+01:00","run_id":"-","type":"step","task":"task-536","step":"lint-angular","status":"ok","note":"","iterations":0,"duration_ms":8794}
+{"ts":"2026-12-16T09:52:01+01:00","run_id":"-","type":"step","task":"task-536","step":"lint-mobile","status":"skipped","note":"client-mobile non touché; no start marker","iterations":null,"duration_ms":null}
+{"ts":"2026-12-16T09:52:08+01:00","run_id":"-","type":"step_start","task":"task-536","step":"e2e"}
+{"ts":"2026-12-16T09:56:06+01:00","run_id":"-","type":"cmd","task":"task-536","step":"e2e","repo":"client-mobile","kind":"e2e","label":"both","cwd":"Client/Mobile","cmd":"npm run e2e:headless:all","duration_ms":231304,"exit_code":0}
+{"ts":"2026-12-16T09:56:18+01:00","run_id":"-","type":"cmd","task":"task-536","step":"e2e","repo":"api-mail","kind":"e2e","label":"gate","cwd":".","cmd":"dotnet Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog Api/Mail/e2e/scenarios.yml --scope socle --report mobile=/tmp/claude-1000/forge-e2e/task-536/mobile-report.json --report angular=/tmp/claude-1000/forge-e2e/task-536/angular-report.json --out /tmp/claude-1000/forge-e2e/task-536/e2e-log.md","duration_ms":700,"exit_code":0}
+{"ts":"2026-12-16T09:56:30+01:00","run_id":"-","type":"step","task":"task-536","step":"e2e","status":"ok","note":"","iterations":null,"duration_ms":261683}
+{"ts":"2026-12-16T09:56:36+01:00","run_id":"-","type":"step_start","task":"task-536","step":"review"}
+{"ts":"2026-12-16T09:57:41+01:00","run_id":"-","type":"step","task":"task-536","step":"review","status":"ok","note":"","iterations":null,"duration_ms":65057}

@@ -35,11 +35,15 @@ EOF
 
 sudo systemctl daemon-reload
 sudo systemctl enable --now orca-serve.service
+since=$(date '+%Y-%m-%d %H:%M:%S')
 sudo systemctl restart orca-serve.service
 
-# Le code d'appairage est imprimé au démarrage ; on l'attend dans le journal (60 s au plus).
+# Le code d'appairage est imprimé au démarrage ; on l'attend dans le journal (60 s au plus), depuis CE redémarrage
+# seulement. Avec « --since -2min » (avant le 2026-12-16), le clone forge-5 a rendu le code de l'instance démarrée au
+# boot avec l'unité héritée de forge-4 : il annonçait l'adresse de forge-4. Sur un clone, effacer d'abord l'identité
+# Orca héritée (~/.config/orca, ~/.orca/orcad-secret-store-*), sinon aucun nouveau code n'est imprimé.
 for _ in $(seq 1 30); do
-  code=$(sudo journalctl -u orca-serve.service --since "-2min" --no-pager -o cat | grep -oE 'orca://pair\?[^[:space:]]+' | tail -1 || true)
+  code=$(sudo journalctl -u orca-serve.service --since "$since" --no-pager -o cat | grep -oE 'orca://pair\?[^[:space:]]+' | tail -1 || true)
   [ -n "$code" ] && break
   sleep 2
 done
