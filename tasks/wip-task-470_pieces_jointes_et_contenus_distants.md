@@ -2,7 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Couloir**: forge-3
-**Reprises**: 8
+**Reprises**: 9
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13.
@@ -154,7 +154,7 @@ Règles :
 
 ## Timings
 
-*(généré par `tools/timing/report.sh --task task-470 --sync` — ne pas éditer à la main)*
+*(généré par `tools/timing/report.sh --task task-470 --sync` sur forge-3 ; ligne /recette ajoutée à la main le 2026-12-16, faute des lignes de forge-3 dans le journal partagé)*
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
@@ -164,9 +164,11 @@ Règles :
 | /sonar | skipped | 0.1 s | 4 (5 min 20 s) | 15 (1 h 24 min) | 6 (3 min 40 s) | api-mail 4B/15T, api-mail inchangé depuis l'analyse après reprise 7 (ffee334f, marqueur vert /sonar) |
 | /lint-angular | ok | 16 s | — | — | — | après reprise 8, client-angular inchangé, 0 erreur |
 | /lint-mobile | ok | 23 s | — | — | — | après reprise 8, 0 erreur |
-| /e2e | ok | 3 min 42 s | — | — | — | e2e ×6 (10 min 12 s), après reprise 8, vert, 1 flaky angular (proxy) |
-| /review | failed | 3 min 27 s | — | — | — | conflits de synchronisation (client-mobile, client-angular) |
-| **Total cycle** | | **18 min 55 s** | **33 (21 min 37 s)** | **52 (5 h 31 min)** | **6 (3 min 40 s)** | |
+| /e2e | ok | 3 min 42 s | — | — | — | e2e ×7 (13 min 12 s), après reprise 8, vert, 1 flaky angular (proxy) |
+| /review | ok | 34 min 04 s | 2 (1 min 31 s) | 2 (27 min 14 s) | — | api-mail 1B/1T, client-mobile 1B/1T, e2e ×1 (0.7 s), PR api-mail #413, client-mobile #157, client-angular !12564 |
+| /tech-writer | ok | 1 min 00 s | — | — | — | E025 v0.10 |
+| /recette | failed | 1 min 05 s | — | — | — | poste, code 4 : conflit de catalogue avec task-535 |
+| **Total cycle** | | **50 min 33 s** | **35 (23 min 09 s)** | **54 (5 h 58 min)** | **6 (3 min 40 s)** | |
 
 Autres commandes mesurées : lint ×6 (2 min 35 s), restore ×2 (1 min 26 s)
 
@@ -798,6 +800,35 @@ Prévention, dans `conventions/csharp.md` :
 
 ## E2E log
 
+Passe finale, sur le code synchronisé à la validation finale (fusion d'`origin/develop`, qui apporte task-471 sur
+api-mail et client-mobile ; client-angular est inchangé). Les deux voies partagent un montage. Périmètre :
+`socle,E2E-ATTACH-003,E2E-DETAIL-007`.
+
+| Voie | Mode | Code | Dépôts |
+|---|---|---|---|
+| mobile | jouée (both) | 0 | api-mail `cef0cce2`, client-mobile `433a8b0b` |
+| angular | jouée (both) | 0 | api-mail `cef0cce2`, client-angular `8b7d894f`, client-mobile-e2e `433a8b0b` |
+
+Socle + 2 scénarios créés : E2E-ATTACH-003, E2E-DETAIL-007
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-DETAIL-007 | 1 | headless | Un mail aux images distantes, même déguisées, ne charge rien avant « Afficher les images » | ✅ | ✅ |
+| E2E-ATTACH-003 | 1 | headless | Le PDF d'un document médical s'affiche ; une pièce HTML déguisée ne s'exécute pas | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+- Flaky : aucun. Quarantaine : aucune. Divergence ouverte : aucune.
+- Démontage vérifié : ports e2e libres, aucun conteneur e2e résiduel.
+
+### Passe après la reprise 8, avant la synchronisation finale — verte
+
 Passe après la reprise 8 (test E2E-ATTACH-003 du mobile adapté sans fetch dans la page), sur le code approuvé au passage 10. Les deux voies partagent un montage. Périmètre : `socle,E2E-ATTACH-003,E2E-DETAIL-007`.
 
 | Voie | Mode | Code | Dépôts |
@@ -1334,3 +1365,65 @@ d'abord comme un correctif.
   tests de composant. La décision humaine garde cette vérification.
 - **Bloquants** : aucun. **Arbitrages** : aucun nouveau. **Récidive** : aucune.
 - Serena : non applicable (client-mobile), git grep.
+
+### Passage 11 (validation finale, après la reprise 8) — APPROVED, PR ouvertes
+
+- **Build + tests** :
+  - Avant la synchronisation, les verts marqués sont réutilisés : api-mail `ffee334f` (/sonar), client-mobile
+    `30d4951` (/develop), client-angular `8b7d894f` (/develop).
+  - Après la synchronisation, tout est rejoué. api-mail : build sans erreur, 389 + 757 + 1 485 + 4 864 + 1 572 verts
+    (19 ignorés). client-mobile : build OK, 2 467 verts. Les verts sont marqués par review.
+  - La suite d'intégration d'api-mail a pris 25 min 41 s, contre ~7 min auparavant. À surveiller.
+- **DoD** : vérifiée au passage 8. Le code n'a pas changé depuis, sauf le test E2E-ATTACH-003 et la synchronisation.
+  Scénarios `E2E-DETAIL-007` v1 et `E2E-ATTACH-003` v1 : présents au diff du catalogue et dans les deux clients.
+- **Règle 1b** : table du passage 6, inchangée, plus E2E-ATTACH-003 (mobile) au passage 10.
+- **E2E** : vert sur le code synchronisé (socle + 2 scénarios, deux clients, parité verte, aucun flaky).
+- **Consommateurs** : `contract_impact.py check` = 0, aucun impact.
+- **Revue du diff postérieur à l'approbation** : aucun commit de code depuis le passage 10, hors les fusions de
+  synchronisation.
+- **Synchronisation (étape 8)** : sans conflit.
+  - api-mail et client-mobile : `origin/develop`, qui apporte task-471.
+  - client-angular : déjà à jour avec `origin/feature/nova-mss-weda-integration`.
+- **Anomalie d'outil** : `Tools/azdo/pr.sh create` a été refusé (400, description de plus de 4 000 caractères).
+  `pr.py` tronque à 4 000 caractères Python, mais Azure DevOps compte en unités UTF-16 : un emoji hors BMP fait
+  dépasser d'une unité. Contournement : un corps TFS sans caractère hors BMP. L'outil n'est pas modifié ; le
+  correctif revient à l'humain (règle d'or 7).
+
+### Passage 12 (synchronisation avec develop, constatée par la recette du 2026-12-16) — CHANGES REQUESTED
+
+`/recette task-470` a refusé le montage (code 4) : la branche api-mail ne fusionne pas avec `origin/develop`, qui a
+reçu task-535 (`e2fad5d2`, PR #410) après la validation finale. Constat par `git merge-tree`, sans rien modifier :
+un seul conflit, textuel, dans `e2e/scenarios.yml`. Les deux tasks ajoutent une entrée au même endroit du catalogue :
+`E2E-ATTACH-002` (task-535, lire le fichier HPRIM joint) et `E2E-ATTACH-003` (task-470). Les identifiants ne se
+télescopent pas. client-mobile (`7a61e395` sur `develop`) et client-angular (`ef8de3a6` sur
+`feature/nova-mss-weda-integration`) fusionnent sans conflit, mais sont eux aussi en retard. La recette n'a pas eu
+lieu. **Décision humaine du 2026-12-16** : préparer une reprise de synchronisation, la neuvième, au-delà du plafond de
+5 (règle 13).
+
+#### À corriger par la reprise
+
+- **S1 — synchroniser les trois dépôts** (merge, jamais rebase : règle 4). Fusionner `origin/develop` dans api-mail et
+  client-mobile, et `origin/feature/nova-mss-weda-integration` dans client-angular (jamais `next` ni `master`).
+  Dans `e2e/scenarios.yml`, **garder les deux entrées** : `E2E-ATTACH-002` v1 (task-535) et `E2E-ATTACH-003` v1
+  (task-470). Garder aussi la description du seed `cr-bio-hprim` mise à jour par task-535 (`resultat.hpm` en
+  `application/octet-stream`, windows-1252).
+- **S2 — vérifier l'interaction des deux tasks**, sur le code fusionné. task-470 sert tout type hors de sa liste blanche
+  en `application/octet-stream` avec `Content-Security-Policy: sandbox`, et force le type des aperçus côté clients.
+  task-535 affiche à l'écran le texte d'un `.hpm` déclaré `application/octet-stream`. Il faut vérifier que la lecture
+  du fichier HPRIM marche toujours sur les deux clients, et que la pièce HTML déguisée ne s'exécute toujours pas.
+  Preuves attendues :
+  - la suite complète `HealthPlatform.Api.Mail.sln`, les suites mobile et weda2 ;
+  - `/e2e` : le socle, plus `E2E-ATTACH-002`, `E2E-ATTACH-003` et `E2E-DETAIL-007`, sur les deux clients.
+
+  Si la lecture HPRIM rougit, la cause est dans le code fusionné de task-470 : la corriger, test vu rouge, sans
+  rouvrir la liste blanche à `text/html`.
+
+#### Arbitrage humain
+
+- Aucun nouveau.
+
+## PRs
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/413 — label `awaiting-human-merge`
+- `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/157 — label `awaiting-human-merge`
+- `client-angular` (TFS, cible `feature/nova-mss-weda-integration`) : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12564 — label `awaiting-human-merge`
+- Ordre de merge : api-mail d'abord, puis les deux clients (règle 11).

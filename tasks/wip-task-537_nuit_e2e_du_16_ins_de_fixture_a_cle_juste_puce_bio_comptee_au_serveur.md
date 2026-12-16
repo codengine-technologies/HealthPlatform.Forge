@@ -171,6 +171,92 @@ le cherche comme biologie anormale, est vert sur weda2.
 - `client-mobile` (pushed) : fix/hpf-task-537-nuit-e2e-du-16-ins-de-fixture-a-cle — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-537-nuit-e2e-du-16-ins-de-fixture-a-cle
 - `client-angular` (pushed, TFS) : fix/hpf-task-537-nuit-e2e-du-16-ins-de-fixture-a-cle — depuis feature/nova-mss-weda-integration
 
+## Develop log
+
+- Repos touched : api-mail, client-mobile, client-angular (tests et données e2e seulement ; aucun code de production)
+- DTOs published : no DTO change ; Interop published : no interop change
+- Décision humaine appliquée : `questions/task-537.md`, option A, point 5 inclus (2026-12-16)
+- Diagnostic (banc `--serve-only` sur `develop`, avant tout code) : le compte rendu HORSECHELLE est **rattaché** malgré sa
+  clé fausse (le domaine de test échappe au contrôle de task-468), `abnormal-unread` le rend, et E2E-BIO-008 joué seul
+  est vert. Le rouge de nuit vient de « tout marquer lu » (E2E-MAIL-002 mobile, son pendant weda2), joué avant BIO-008.
+- Commits :
+  - api-mail : `312fec79` test(e2e): INS de test à clé juste et garde sur les données e2e, BIO-002 et BIO-008 en v2 ; `a3dda917` test(e2e): la clé fausse des cas d'échec n'est plus l'INS d'avant
+  - client-mobile : `0bc9041` test(e2e): E2E-BIO-008 v2 pose son non-lu, E2E-BIO-002 v2
+  - client-angular : `5fc4dd33` test(mss): E2E-BIO-008 v2 pose son non-lu, E2E-BIO-002 v2 compte au serveur
+- INS corrigées (domaine de test, clé juste) : fixture `CrBioHorsEchelle` (`DOC0001.XML` + deux `ExternalIdentifier` de
+  `METADATA.XML`, commentaire « INS-NIR de production » corrigé en « de test »), `E2eTwoPatientsXdm` (2 INS),
+  `E2eWedaImportMessage` (2 INS, et le faux hôte Weda `weda-host.ts` qui les reconnaît). `git grep 277070000000467` dans
+  api-mail : aucune occurrence (les cas d'échec des tests prennent une autre clé fausse, `277070000000499` ; commit
+  `a3dda917` ci-dessous).
+- Test de garde `E2eFixtureInsKeyTests` (api.tests) : toute INS (NIR/NIA, production et test) des fixtures embarquées
+  `mss.mail.e2e.Fixtures.*` et des archives construites en code a une clé juste selon
+  `PatientIdentityCheck.HasValidControlKey`, plus un test qui interdit le vert à vide et des cas du lecteur. **Vu rouge**
+  sur les données d'avant, message nommant les fautifs : `…CrBioHorsEchelle.DOC0001.XML, …METADATA.XML,
+  E2eOutOfScaleXdm/…, E2eTwoPatientsXdm[0]/…, [1]/…, E2eWedaImportMessage[0]/…, [1]/…` ; vert après.
+- `E2eOutOfScaleXdmTests.Document_IsAboutItsOwnFictivePatient_UnderATestIns` affirme la nouvelle INS, son domaine de test
+  et la validité de sa clé.
+- Règle 1b — `LaboratoryFlagsEndToEndTests` (vraie pile HTTP, Dovecot, PostgreSQL), CDA hors échelle du seed sous une INS
+  du domaine **NIR de production** :
+  - `TheOutOfScaleReport_UnderAProductionNirInsWithAValidKey_IsInTheAbnormalUnread_UnderItsPatient` : `GET
+    biology/abnormal-unread` rend `lastName` HORSECHELLE et la valeur « > », aucune intégration en attente. Mutation
+    (clé jamais acceptée dans `MailRepository.ResolveMedicalDocumentPatient`) : rouge, `PendingIntegrationsCount` 1 au
+    lieu de 0 ;
+  - `TheOutOfScaleReport_UnderAProductionNirInsWithAWrongKey_WaitsToBeIntegrated_AndIsNotInTheAbnormalUnread` : file à
+    intégrer, widget vide, aucune fiche. Mutation (contrôle de clé retiré) : rouge, 0 au lieu de 1. Source restauré par
+    édition inverse, diff `src/` vide.
+  - Voisins déjà en place cités : `IdentityVigilanceEndToEndTests.ACdaWhoseInsKeyIsWrong_IsNotAttached_…` (task-468),
+    `LaboratoryFlagsEndToEndTests.TheOutOfScaleReportOfTheE2eSeed_…` (task-467).
+- e2e (Step 6b) — catalogue d'abord : E2E-BIO-002 **v2** (nombre lu au serveur, seed `cr-bio-hors-echelle` ajouté à la
+  liste), E2E-BIO-008 **v2** (pose son non-lu). Banc `--serve-only` sur la branche, voies mobile et Angular sur le même
+  montage :
+  - mobile, `--grep "E2E-MAIL-002|E2E-BIO-008"` : **rouge en v1** (« 0 élément au lieu de 1 », signature de la nuit),
+    **vert en v2** (avec BIO-002 v2) ; mutation `OtherDevice.markUnread` inopérant : rouge sur « le serveur range le
+    résultat hors échelle, non lu… » ;
+  - weda2, `--grep "E2E-MAIL-002|E2E-BIO-002|E2E-BIO-008"` : **rouge en v1** (BIO-002 « (2) » attendu, « Bio à acquitter
+    (3) » reçu ; BIO-008 « 0 au lieu de 1 »), **vert en v2** ; mutation `markUnread` : rouge sur la relecture serveur ;
+  - INS changées : E2E-PATIENT-003 (mobile, weda2) et E2E-WEDA-002 (weda2) verts sur le banc de la branche.
+  - Type-check `tsc --noEmit` des deux suites e2e : 0 erreur. ESLint weda2 : 0 erreur (avertissements JSDoc d'avant).
+- Attendu 5 (HORSECHELLE dans « Patients avec mails non lus ») : sans effet nouveau, la fiche était déjà rattachée sous
+  l'OID de test avant la task ; la nuit d'essai le confirme.
+- Contrat (Step 4c) : `contract_impact.py check` → api-mcp, client-mobile, client-angular : aucun impact (avertissements de
+  lecture tolérante d'avant, inchangés).
+- Local build / test : ✓ api-mail (build ; 388 + 757 + 1 460 + 4 628 + 1 527 tests, 0 échec, aucun crash),
+  ✓ client-mobile (build ; 2 380 tests), ✓ client-angular (build ; `npm test` vert)
+- Passe qualité (/simplify) : revue du diff, aucune simplification appliquée (code de test et données ; un S1905 relevé par
+  le grep §Q 2b avant le push, corrigé, compteur de `conventions/csharp.md` incrémenté)
+- Prévention (`conventions/e2e.md`) : récidive de `scenario-neuf-vu-vert-seul` (Occurrences 2, consigne précisée : un
+  scénario qui lit un « non lu » le pose lui-même) ; nouvelle `attendu-sur-seeds-en-dur` ; ligne « Trous du filet »
+  task-467 × task-468 (une règle d'ingestion durcie rejoue les scénarios dont les seeds la traversent, par version ou nuit
+  d'essai) ; registre des flaky : E2E-FOLDER-007 et E2E-SETTINGS-003 (récidive après « corrigé ») de la nuit du 16,
+  E2E-FOLDER-006 et E2E-SETTINGS-006 de la nuit du 15.
+- Serena : non utilisé (code de test et données ; recherches par `git grep`)
+- DOD self-check : 10/11 vérifiés. **Nuit d'essai non jouée** : `nightly.py run --ref …` sort en 4 sur forge-1, « VM occupée (task) : task(s) du couloir forge-1 en cours : task-537 ». Le précheck refuse tout essai sur le couloir qui porte la task, donc l'essai d'une task ne peut pas se jouer dans son propre cycle (défaut d'outil, signalé au coordinateur ; changer `busy_reasons` pour les essais demande une relecture humaine, règle d'or 7). L'item exige la nuit « avant le merge » : à jouer par une VM libre sur les branches `fix/hpf-task-537-…` avant `/merge`, ou à lire dans la nuit complète qui suivra le merge.
+- Green marked : client-mobile, client-angular ; api-mail marqué sur `312fec79`, périmé par `a3dda917` (deux constantes de test ; tests E2e et `LaboratoryFlagsEndToEndTests` rejoués verts, pas la suite complète) : `/review` la rejoue
+- Next step : /review task-537 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- **approved at** : api-mail `a3dda917`, client-mobile `0bc9041`, client-angular `5fc4dd33`.
+- Relecteur : agent `reviewer`, indépendant. Aucun bloquant.
+- **Règle 1b** : le diff de `src/` est vide, aucun code de production ne change.
+  - INS NIR de production à clé juste : `TheOutOfScaleReport_UnderAProductionNirInsWithAValidKey_…`, vu rouge par mutation.
+  - Clé fausse : `…WithAWrongKey_WaitsToBeIntegrated_…`, vu rouge par mutation.
+  - Données e2e : le garde `E2eFixtureInsKeyTests` est rouge sur les anciennes données.
+  - E2E-BIO-008 v2 (deux clients) et E2E-BIO-002 v2 (weda2) : rouges en v1, rouges sous mutation de `markUnread`.
+- **4b, clause DoD** : E2E-BIO-002 et E2E-BIO-008 sont en v2 dans le catalogue et dans les annotations des deux clients.
+- **4c, contrats** : aucun impact pour api-mcp, client-mobile et client-angular. Seuls restent les avertissements de lecture tolérante, déjà présents avant.
+- **Suggestions, non bloquantes** :
+  - le garde ne voit que les fixtures embarquées et les trois archives qu'il nomme ;
+  - la constante `seedIns` recopie la fixture ;
+  - `OtherDevice.markUnread` duplique `ActorInMailbox.markUnread` (Angular) ;
+  - le poll Angular n'a pas d'`intervals`.
+- **Ouvert pour la validation finale** :
+  - la nuit d'essai n'est pas jouée, l'outil refuse le couloir de la task (voir le `## Develop log`) ;
+  - la suite complète d'api-mail est à rejouer, son marqueur est périmé.
+- Serena : utilisé par le relecteur (4 recherches dans api-mail). Repli `git grep` pour les clients.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-537 --sync` — ne pas éditer à la main)*
@@ -178,5 +264,6 @@ le cherche comme biologie anormale, est vert sur weda2.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 54 s | — | — | — | — |
-| /develop | failed | 7 min 46 s | — | — | — | questions/task-537.md : cause du rouge BIO-008 differente du plan (ordre de suite), DoD a arbitrer |
-| **Total cycle** | | **8 min 41 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 08 min | 3 (2 min 03 s) | 11 (35 min 57 s) | — | api-mail 1B/9T, client-mobile 1B/1T, client-angular 1B/1T |
+| /review-code | ok | 3 min 05 s | — | — | — | — |
+| **Total cycle** | | **1 h 12 min** | **3 (2 min 03 s)** | **11 (35 min 57 s)** | **0 (0.0 s)** | |
