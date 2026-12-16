@@ -51,8 +51,9 @@ side : a rule of the task dropped, a rule of `develop` dropped, two guards that 
 test of one side deleted or weakened. Also run **4c** (`contract_impact.py check`) : a merge can
 change what the consumers read. **Not** in this pass : 4a and 4b (no new behaviour), the review of
 code that is not in a resolution. Write `### Passage N (revue de la synchronisation) — APPROVED`
-with, for each repo, `approved at` = its pushed head **after** the merge (the `fusion` SHA of the
-log, or the head of an unmerged repo) : the final mode reviews the diff since the latest
+with, for each repo, `approved at` = **the `fusion` SHA of the log** (the head before the merge for
+a repo already up to date), never a later head : a commit pushed after the merge (a build fix of
+point 4 of `--synchro`, a reprise) is then in the final mode's diff. The final mode reviews the diff since the latest
 `approved at`, so the code `{integration}` brought — another task's code, approved in its own
 cycle — is never reviewed again here. Or CHANGES REQUESTED : then the findings go through step 6 as an ordinary reprise (`**Reprises**`
 +1, `/develop --reprise`, the full chain, Sonar included).
@@ -383,6 +384,7 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
 8. **Sync each branch with develop** (merge, never rebase) :
    ```bash
    git fetch origin develop
+   pre=$(git rev-parse HEAD)      # the head before the merge, to undo it (see Conflicts)
    git merge origin/develop
    ```
    **`client-angular`** : its integration branch replaces `develop`, and it is
@@ -391,13 +393,17 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
    ```bash
    cd Client/Angular
    git fetch origin feature/nova-mss-weda-integration
+   pre=$(git rev-parse HEAD)
    git merge origin/feature/nova-mss-weda-integration
    ```
    **Conflicts** (since task-539, the human used to resolve them in WindSurf) : nothing is pushed,
-   and **every repo goes back to its pushed head**. In the conflicting repo, `git merge --abort`. In
-   a repo merged **without** conflict before it, `git merge --abort` does nothing (the merge is
-   already a commit) : undo it with `git reset --keep origin/$branch` (step 7 has just pushed, so
-   that is the head before the merge), and say so in the pass. Otherwise `/develop --synchro`
+   and **every repo goes back to its head before the merge**. In the conflicting repo,
+   `git merge --abort`. In a repo merged **without** conflict before it, `git merge --abort` does
+   nothing (the merge is already a commit) : undo it with `git reset --keep "$pre"`, the head noted
+   just before that repo's merge, and say so in the pass. **Never** `origin/$branch` : step 7 skips a
+   clean repo, so a commit left unpushed by an earlier failed push would be erased with the merge,
+   silently (task-539, passage 2). If `git rev-list --count origin/$branch.."$pre"` is not 0, name
+   those unpushed commits in the pass : `--synchro` stops on them. Otherwise `/develop --synchro`
    would find that repo « already up to date », with a head and a base taken after the merge,
    and `/e2e --since-base` would lose the scenarios `{integration}` brought. Then write in the
    `## Code Review Summary`

@@ -71,10 +71,15 @@ the counter `**Synchronisations**: N` was incremented by that writer (3 at most,
 2. **Before merging**, per repo of the task that has a branch, `git fetch origin $branch {integration}`
    and write down two SHAs **taken from the pushed branch**, never from the local `HEAD` : the head
    (`git rev-parse origin/$branch`) and the base (`git merge-base origin/$branch origin/{integration}`).
-   `/sonar` and `/e2e` read them in the log. The local branch must then be at `origin/$branch` :
-   an unpushed merge of `origin/{integration}` left behind (a conflicting step 8 played before the
-   review fix of task-539) is undone with `git reset --keep origin/$branch` and named in the log ;
-   any other unpushed commit is work nobody reviewed → `questions/{task-id}.md`, stop.
+   `/sonar` and `/e2e` read them in the log. The local branch must then be at `origin/$branch`
+   (`git rev-list --first-parent --count origin/$branch..HEAD` is 0). Otherwise :
+   - **1**, `HEAD` is a merge and `git merge-base --is-ancestor HEAD^2 origin/{integration}` succeeds :
+     an unpushed merge of `{integration}` left behind (a conflicting step 8 played before the review
+     fix of task-539). Undo it with `git reset --keep HEAD^1` and name it in the log ;
+   - anything else (a commit on the first-parent line that is not such a merge) is work nobody
+     reviewed or pushed → `questions/{task-id}.md`, stop.
+   Count on the first-parent line only : a plain `git log origin/$branch..HEAD` also lists every
+   commit the merge brought from `{integration}`, and would stop for nothing.
 3. **Merge** (rule 4, never a rebase) : `git fetch origin {integration}` then
    `git merge --no-ff origin/{integration}`, where `{integration}` is `develop`, or
    `feature/nova-mss-weda-integration` for `client-angular` (never `next` nor `master`). A repo

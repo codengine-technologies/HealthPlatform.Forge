@@ -129,6 +129,8 @@ check "sync sans chemins : le journal modifié part sans être indexé" "1" "$(j
 mv "$T/A/metrics/timings.jsonl" "$T/journal.bak"
 echo f > "$T/A/Tools/f.txt"; git -C "$T/A" add Tools/f.txt
 lane A sync "chore: f" >/dev/null 2>&1
+check "sync sans chemins : journal absent du disque, le sync a bien poussé" "Tools/f.txt" \
+  "$(git -C "$T/origin.git" ls-tree --name-only develop -- Tools/f.txt)"
 check "sync sans chemins : journal absent du disque, pas supprimé sur origin" "1" "$(journal_on_origin J2)"
 git -C "$T/A" reset -q -- metrics/timings.jsonl 2>/dev/null; mv "$T/journal.bak" "$T/A/metrics/timings.jsonl"
 
