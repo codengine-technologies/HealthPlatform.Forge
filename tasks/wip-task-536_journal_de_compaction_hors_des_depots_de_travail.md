@@ -7,6 +7,14 @@ PR Azure DevOps vers `feature/nova-mss-weda-integration`)*
 **Dependencies**: aucune
 **Epic**: aucun
 
+> **Décision humaine du 2026-12-16 (transmise par `/pilote`, avant `/develop`)** : l'humain retient la **variante
+> « suppression du hook »**. La règle 1 devient « le hook `PostCompact` est supprimé de `.claude/settings.json` du plan
+> de contrôle » ; la règle 2 (repli) devient sans objet. Le reste ne change pas : client-angular retire
+> `front/.claude/compact-log.txt` du suivi et l'ignore (règle 3) ; le test de prévention (règle 6) reste exigé, vu
+> rouge sur le hook actuel : **aucun hook de `settings.json` n'écrit par un chemin relatif au répertoire courant**. Les
+> points de DoD qui parlent du journal « écrit dans le plan de contrôle » s'entendent comme « plus aucun journal de
+> compaction n'est écrit ».
+
 > Demande humaine du 2026-12-16 : « Pour que ça ne revienne pas » : un journal écrit par les sessions Claude ne doit
 > plus salir l'arbre d'un dépôt de travail, ni bloquer le pré-flight.
 >
@@ -131,3 +139,11 @@ s'assouplit.
   changement ne touche aucun code exécuté. Le PO ne pose pas de bypass : `--no-e2e` est une décision de l'humain seul.
 - **Parcours médecin** : aucun parcours créé ni modifié, donc pas de scénario e2e à cataloguer.
 - **Pilotage** : `**Repos**: forge` — `/pilote` sérialise cette task avec toute autre task du plan de contrôle.
+
+## Branches
+
+> **Pré-flight** : bascule de `api-mail` feat/hpf-task-474-entrees-bornees-erreurs-propres (task-474 en done-) → develop @6c69f5c6.
+
+- `forge` (plan de contrôle `HealthPlatform.Forge`) : pas de branche de task au `/start` ; le diff du plan de contrôle
+  est soumis à la relecture humaine avant d'atteindre `develop` (règle d'or 7), modalité consignée par `/develop`.
+- `client-angular` (pushed, TFS) : chore/hpf-task-536-journal-de-compaction-hors-des-depots-de — depuis feature/nova-mss-weda-integration
