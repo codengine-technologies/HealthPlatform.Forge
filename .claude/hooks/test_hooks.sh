@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests des hooks de la forge (guard-shared.sh, verify-before-push.sh).
 #   bash .claude/hooks/test_hooks.sh
+#   Le contrôle des commandes de hook de settings.json : test_settings_hooks.py (task-536), joué en fin de fichier.
 #
 # Un hook qui bloque sort en 2 et écrit sa raison sur la SORTIE D'ERREUR : c'est elle que Claude Code
 # rend à l'agent. Sur la sortie standard, l'agent ne lit que « No stderr output » et ne sait pas
@@ -72,5 +73,10 @@ check "angular : fetch (lecture) permis"           "0|-" "$(vbp "$wf" 'git fetch
 check "api-mail : merge origin/master non concerné" "0|-" "$(vbp "$api" 'git merge origin/master')"
 git -C "$wf" checkout -q -b next
 check "angular : push implicite depuis next bloqué" "2|stderr" "$(vbp "$wf" 'git push')"
+
+# --- task-536 : aucun hook de settings.json n'écrit par un chemin relatif au répertoire courant.
+"$PY" "$H/test_settings_hooks.py" >"$T/settings" 2>&1; rc=$?
+check "settings.json : aucun hook n'écrit dans le répertoire courant" "0" "$rc"
+[ "$rc" -eq 0 ] || grep -A1 FAIL "$T/settings"
 
 [ "$fail" -eq 0 ] && echo "TOUS LES TESTS PASSENT" || { echo "ÉCHECS"; exit 1; }

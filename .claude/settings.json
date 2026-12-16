@@ -13,16 +13,6 @@
     ]
   },
   "hooks": {
-    "PostCompact": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash -c 'echo \"[COMPACT] $(date -Iseconds) — context compacted in $(pwd)\" >> .claude/compact-log.txt'"
-          }
-        ]
-      }
-    ],
     "PostToolUse": [
       {
         "matcher": "Write",
