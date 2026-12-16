@@ -2,7 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Couloir**: forge-3
-**Reprises**: 8
+**Reprises**: 9
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13.
@@ -159,17 +159,8 @@ Règles :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
-| /develop | ok | 8 min 57 s | 29 (16 min 17 s) | 37 (4 h 07 min) | — | api-mail 20B/26T, client-angular 4B/6T, client-mobile 5B/5T, e2e ×1 (5 min 59 s), reprise 8, test E2E-ATTACH-003 sans fetch |
-| /review-code | ok | 1 min 07 s | — | — | — | passage 10 APPROVED |
-| /sonar | skipped | 0.1 s | 4 (5 min 20 s) | 15 (1 h 24 min) | 6 (3 min 40 s) | api-mail 4B/15T, api-mail inchangé depuis l'analyse après reprise 7 (ffee334f, marqueur vert /sonar) |
-| /lint-angular | ok | 16 s | — | — | — | après reprise 8, client-angular inchangé, 0 erreur |
-| /lint-mobile | ok | 23 s | — | — | — | après reprise 8, 0 erreur |
-| /e2e | ok | 3 min 42 s | — | — | — | e2e ×7 (13 min 12 s), après reprise 8, vert, 1 flaky angular (proxy) |
-| /review | ok | 34 min 04 s | 2 (1 min 31 s) | 2 (27 min 14 s) | — | api-mail 1B/1T, client-mobile 1B/1T, e2e ×1 (0.7 s), PR api-mail #413, client-mobile #157, client-angular !12564 |
-| /tech-writer | ok | 1 min 00 s | — | — | — | E025 v0.10 |
-| **Total cycle** | | **50 min 33 s** | **35 (23 min 09 s)** | **54 (5 h 58 min)** | **6 (3 min 40 s)** | |
-
-Autres commandes mesurées : lint ×6 (2 min 35 s), restore ×2 (1 min 26 s)
+| /recette | failed | 1 min 05 s | — | — | — | — |
+| **Total cycle** | | **2 min 05 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
 
 ## Branches
 
@@ -1387,6 +1378,39 @@ d'abord comme un correctif.
   `pr.py` tronque à 4 000 caractères Python, mais Azure DevOps compte en unités UTF-16 : un emoji hors BMP fait
   dépasser d'une unité. Contournement : un corps TFS sans caractère hors BMP. L'outil n'est pas modifié ; le
   correctif revient à l'humain (règle d'or 7).
+
+### Passage 12 (synchronisation avec develop, constatée par la recette du 2026-12-16) — CHANGES REQUESTED
+
+`/recette task-470` a refusé le montage (code 4) : la branche api-mail ne fusionne pas avec `origin/develop`, qui a
+reçu task-535 (`e2fad5d2`, PR #410) après la validation finale. Constat par `git merge-tree`, sans rien modifier :
+un seul conflit, textuel, dans `e2e/scenarios.yml`. Les deux tasks ajoutent une entrée au même endroit du catalogue :
+`E2E-ATTACH-002` (task-535, lire le fichier HPRIM joint) et `E2E-ATTACH-003` (task-470). Les identifiants ne se
+télescopent pas. client-mobile (`7a61e395` sur `develop`) et client-angular (`ef8de3a6` sur
+`feature/nova-mss-weda-integration`) fusionnent sans conflit, mais sont eux aussi en retard. La recette n'a pas eu
+lieu. **Décision humaine du 2026-12-16** : préparer une reprise de synchronisation, la neuvième, au-delà du plafond de
+5 (règle 13).
+
+#### À corriger par la reprise
+
+- **S1 — synchroniser les trois dépôts** (merge, jamais rebase : règle 4). Fusionner `origin/develop` dans api-mail et
+  client-mobile, et `origin/feature/nova-mss-weda-integration` dans client-angular (jamais `next` ni `master`).
+  Dans `e2e/scenarios.yml`, **garder les deux entrées** : `E2E-ATTACH-002` v1 (task-535) et `E2E-ATTACH-003` v1
+  (task-470). Garder aussi la description du seed `cr-bio-hprim` mise à jour par task-535 (`resultat.hpm` en
+  `application/octet-stream`, windows-1252).
+- **S2 — vérifier l'interaction des deux tasks**, sur le code fusionné. task-470 sert tout type hors de sa liste blanche
+  en `application/octet-stream` avec `Content-Security-Policy: sandbox`, et force le type des aperçus côté clients.
+  task-535 affiche à l'écran le texte d'un `.hpm` déclaré `application/octet-stream`. Il faut vérifier que la lecture
+  du fichier HPRIM marche toujours sur les deux clients, et que la pièce HTML déguisée ne s'exécute toujours pas.
+  Preuves attendues :
+  - la suite complète `HealthPlatform.Api.Mail.sln`, les suites mobile et weda2 ;
+  - `/e2e` : le socle, plus `E2E-ATTACH-002`, `E2E-ATTACH-003` et `E2E-DETAIL-007`, sur les deux clients.
+
+  Si la lecture HPRIM rougit, la cause est dans le code fusionné de task-470 : la corriger, test vu rouge, sans
+  rouvrir la liste blanche à `text/html`.
+
+#### Arbitrage humain
+
+- Aucun nouveau.
 
 ## PRs
 - `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/413 — label `awaiting-human-merge`
