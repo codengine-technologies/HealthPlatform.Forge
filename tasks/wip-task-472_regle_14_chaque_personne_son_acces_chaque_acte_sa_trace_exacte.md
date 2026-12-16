@@ -266,6 +266,40 @@ avant le commit, corrigés, compteurs incrémentés dans `conventions/csharp.md`
 - Suite complète (mesurée) : domain 388, application 4 657 (1 ignoré), api 1 462, integration 1 533 (18 ignorés), 0 échec.
   infrastructure : 22 tests de réglages et signatures sans personne, corrigés (personne posée), puis 757/757 (mesuré).
 - Commits : `b94d7c35` (feat), `3bee1e78` (passe qualité), `1778c7f7` (tests d'infrastructure).
+- Reprise 1 : `2c6f682d` ; build 0 erreur, suite complète mesurée : domain 388, infrastructure 757, api 1 462, application 4 658 (1 ignoré), integration 1 539 (18 ignorés), 0 échec.
+
+### Reprise 1 après /review --code (passage 1)
+Serena : utilisé (appelants de `ForwardNotificationsAsync`, `LogoutCleanupAsync`, `CloseOnRelease`).
+- **B1** : le filtre par abonné est sorti dans `SseSubscriberPreferences` (`src/Api/Helpers`), partagé par
+  `NotificationsController` et `MailEventsController` (préférences lues une fois par flux). Preuve :
+  `TwoPeopleOnOneMailbox_EachStreamFollowsThePreferencesOfItsOwnPerson` devient une théorie sur les deux flux. Le cas
+  `events/stream` est **vu rouge** avant le correctif (le flux de la personne qui coupe le son reçoit `PlaySound`),
+  puis vert.
+- **B2** : `LogoutCleanupAsync` appelle `StopSyncStartedByAsync(email, sub)`, qui arrête la synchro lancée par la
+  personne et ferme ses seules connexions, même si le titulaire reste connecté. Preuve :
+  `MailboxAccessLockIntegrationTests.ADelegateWhoLogsOut_WhileTheHolderStaysConnected_…` **vu rouge** avant le
+  correctif (la synchro n'est pas arrêtée : délai dépassé), puis vert. Test unitaire `SyncControllerTests` mis à jour.
+- **B3** :
+  - chaîne assemblée de révocation et de déconnexion. `MailboxAccessLockIntegrationTests` monte maintenant le vrai
+    `BackgroundSyncManager`, le vrai registre, la vraie file et le vrai Redis d'état de synchro, avec deux connexions
+    préchargées (titulaire, délégataire).
+    - `ADelegateRefusedByTheOperator_HasItsSyncStopped_AndOnlyItsBackgroundConnectionClosed` vu rouge par mutation
+      (fermeture retirée de `StopSyncStartedByAsync` ; mauvais `sub` à la porte) ;
+  - ingestion en acte système : `BackgroundSyncIngestionTests` affirme `IsSystemAct` sur les deux traces. Vu rouge
+    par mutation (retrait dans `EnrichedMailPersistence`, puis dans `EmailBuildingService`) ;
+  - `GET contact/search?q=%25%25` : `SearchingContacts_TakesWildcardsLiterally`, vu rouge par mutation (échappement
+    retiré : 3 contacts au lieu d'1) ;
+  - `POST patients/search/advanced` : `AdvancedPatientSearch_TakesWildcardsLiterally_RefusesOneCharacter_IsCapped_AndIsTraced`.
+    Vu rouge par mutation : échappement retiré (50 fiches), minimum retiré (200 au lieu de 400) ;
+  - `ApplyTraitCoarseFilter` : `MatchingByTraits_TakesWildcardsLiterally_SoTheRightRecordIsNotCrowdedOut` (220 fiches de
+    remplissage puis `%%`). Vu rouge par mutation : l'échappement retiré, la fiche `%%` est évincée du préfiltre
+    (collection vide).
+- **Course `CloseOnRelease`** : la passe de maintenance honore le drapeau avant de rendre le verrou (helper
+  `CloseIfRequested`, partagé avec la libération du bail). Le test unitaire
+  `CloseAsync_DuringAMaintenancePass_ClosesTheConnectionWhenThePassReleasesIt` est vu rouge avant le correctif, puis
+  vert.
+- Convention renforcée : `cle-de-ressource-par-personne` (Occurrences 4 : filtre dans chaque relais, fermeture
+  différée honorée par tout détenteur du verrou).
 
 ## Code Review Summary
 
@@ -310,6 +344,6 @@ Relecteur : `reviewer` (Opus 5.5), plage `origin/develop...1778c7f7`. Serena : u
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
-| /develop | ok | 1 h 59 min | 1 (30 s) | 2 (27 min 09 s) | — | api-mail 1B/2T |
+| /develop | ok | 50 min 48 s | 2 (55 s) | 3 (54 min 00 s) | — | api-mail 2B/3T, reprise 1 |
 | /review-code | changes | 6 min 38 s | — | — | — | reprise 1 |
-| **Total cycle** | | **2 h 07 min** | **1 (30 s)** | **2 (27 min 09 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **58 min 06 s** | **2 (55 s)** | **3 (54 min 00 s)** | **0 (0.0 s)** | |
