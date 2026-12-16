@@ -8,6 +8,46 @@
 
 ## Historique détaillé des changelogs
 
+### v0.8 — task-476 : mobile, une liste montre ce qui existe, une panne se voit (client-mobile, api-mail)
+
+- **État** : `done`. PR ouvertes le 2026-12-16, en attente du merge humain (HAG). Couloir `forge-4`, deux reprises
+  automatiques.
+  - Reprise 1 (B1–B3) : relecture après coupure sans recharger le dossier (filtre, portée, pages, fenêtre d'annulation
+    gardés), demande « Bio à acquitter » consommée une fois, « non parti » réservé à une requête partie hors ligne
+    (`sendWhenOnline`, `NOT_SENT_OFFLINE`) au lieu de `navigator.onLine` lu après l'erreur.
+  - Reprise 2 (N1–N3) : `planFolderMerge` / `applyFolderMerge` (disparus retirés dans tous les cas, curseur avancé
+    après succès seulement, lots de `PAGE_SIZE`), `replyToConversation` enveloppé par `sendWhenOnline`.
+- **PR** : client-mobile [#156](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/156), api-mail
+  [#411](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/411), label `awaiting-human-merge`, à
+  merger ensemble. `contract_impact.py` : aucun impact (api-mcp, client-mobile, client-angular).
+- **Correctifs client-mobile** (`583ff0d`, passe qualité `44e0457`, reprises `a6e6a98` et `4512099`) :
+  - **Recherche** : liste `searchResults` propre, l'état de la boîte n'est plus écrit ; retour d'une page poussée par
+    `tabReturns$`, jamais `ionViewWillEnter`.
+  - **Réponses périmées** : génération de boîte + `pagingSeq` + dossier vérifiés avant application ; conversation IA,
+    saisie de recherche (`switchMap`, `catchError` à l'intérieur) ; listes suivies par (dossier, UID).
+  - **Pannes** : fiche patient et recherche de patients « Indisponible — Réessayer », page avancée sur succès seul.
+  - **Temps réel** : flux rouverts par `AppResumeService` (`visibilitychange`, `online`), dossier fusionné.
+  - **Écritures** : marquage lu, accusé de lecture et étiquettes par `runDetached` (service racine), retour arrière
+    et message sur échec ; suppression différée par `Set` (`removeListed` / `reinsertListed`), soldée au changement
+    de dossier.
+  - **Divers** : puce bio à source unique (`filterActive`), `calendarDays` (`core/utils/local-date.util.ts`) pour
+    « Aujourd'hui » depuis minuit, rafraîchissement toujours terminé.
+- **api-mail** (`8a810759`) : catalogue seul, `E2E-SEARCH-016` v1 (mobile requis, angular non applicable).
+  L'identifiant 015 prévu par la DoD était déjà pris par task-485.
+- **Tests** : client-mobile 2 441 / 2 441, chaque comportement vu rouge par mutation (M1–M22, R, S, Q, consignés au
+  Develop log) ; `E2E-SEARCH-016` rouge sur le code d'avant (19 lignes attendues, 1 reçue), puis vert.
+- **E2E** : socle + `E2E-SEARCH-016`, mobile et angular verts, parité verte, aucun flaky.
+- **Sonar** : skipped (api-mail : YAML seul). Lint mobile : 0 erreur.
+- **Arbitrage ouvert (au merge)** : l'étape 7 du Manual Test Plan (« Annuler » après un changement de dossier)
+  contredit la DoD (« lot soldé au changement de dossier ») ; la forge applique la DoD.
+- **Suggestions ouvertes** : `E2E-SEARCH-016` sans pagination (19 messages, pages de 30) ; arriéré rechargé par lots
+  successifs après une longue veille ; compteur de la puce non relu au rafraîchissement du même dossier (task-467) ;
+  49 fichiers (cible ~30).
+- **Préventions** : `conventions/angular.md` — `onglet-ionic-au-retour-d-une-page-poussee`,
+  `catcherror-dans-le-switchmap` (nouvelles), récidives `reponse-verifiee-contre-l-objet-affiche`,
+  `panne-jamais-rendue-comme-vide`, `desabonnement-annule-un-envoi` ; `conventions/e2e.md` — trou du filet
+  `E2E-SEARCH-016`.
+
 ### v0.7 — task-474 : entrées bornées, erreurs propres, assistant IA borné (api-mail)
 
 - **État** : `done`. PR ouverte le 2026-12-16, en attente du merge humain (HAG). Couloir `forge-4`, deux reprises
@@ -423,6 +463,6 @@
 | task-472 | todo | api-mail | Règle 14 : chaque personne son accès, chaque acte sa trace exacte |
 | task-473 | archived (PR #394 mergée) | api-mail | Envoi et synchronisation : jamais deux fois, jamais perdu |
 | task-474 | done (PR api-mail #409) | api-mail | Entrées bornées, erreurs propres, assistant IA borné : envoi validé avant le MIME, contacts stockés tels que saisis (migration de décodage), pages et listes bornées, erreurs typées sans fuite, chemins de dossier limités à l'espace personnel, contenu des mails hors du message système de l'IA |
-| task-476 | todo | client-mobile, api-mail | Mobile : une liste montre ce qui existe, une panne se voit |
+| task-476 | done (PR mobile #156, api-mail #411) | client-mobile, api-mail | Mobile : une liste montre ce qui existe, une panne se voit — recherche à liste propre, réponses vérifiées contre l'affiché, pannes « Indisponible », flux rouverts à la reprise, écritures détachées de la page, envoi hors ligne « non parti » ; scénario E2E-SEARCH-016 |
 | task-530 | done (PR api-mail #404, dtos-mss #83) | api-mail, dtos-mss | Routes de diagnostic IA supprimées avec le code rattaché et `ManagementDtos` ; client-blazor sorti du périmètre (décision B), task séparée à ouvrir |
 | task-477 | abandonnée (2026-12-13) | client-mobile, client-angular, api-mail | Mobile : session, stockage et écran protégés |

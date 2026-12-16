@@ -161,7 +161,8 @@ Règles :
 | /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
 | /develop | ok | 30 min 32 s | 25 (13 min 58 s) | 33 (3 h 35 min) | — | api-mail 19B/25T, client-angular 3B/5T, client-mobile 3B/3T, reprise 6 |
 | /review-code | ok | 2 min 11 s | — | — | — | passage 7 |
-| **Total cycle** | | **33 min 44 s** | **25 (13 min 58 s)** | **33 (3 h 35 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 1 h 08 min | 3 (3 min 31 s) | 10 (55 min 16 s) | 4 (2 min 24 s) | 2 itération(s), api-mail 3B/10T |
+| **Total cycle** | | **1 h 41 min** | **28 (17 min 29 s)** | **43 (4 h 31 min)** | **4 (2 min 24 s)** | |
 
 ## Branches
 
@@ -670,6 +671,45 @@ Suites, sur `d1b7291d` :
 
 Prévention, dans `conventions/csharp.md` : `filtre-css-lit-le-texte-decode` passe à 2 occurrences. Décoder comme le
 navigateur commence par son prétraitement des fins de ligne, avant les échappements.
+
+## Sonar log
+
+Serveur 26.12.0 (`sonar.token`). Deux analyses complètes, sur `d1b7291d` puis sur `626734d5` (build Release et cinq
+suites avec couverture, toutes vertes).
+
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 96,7 %.
+- Phase 1, issues corrigées : 2 code smells.
+  - `CA1859` : `HtmlDepthEstimator.FindItem` prend un `HashSet<string>`.
+  - `S6966` : `OutgoingMailService.ReadBoundedAsync` attend `WriteAsync`.
+  - Commit `a1c5d282`.
+- Phase 1, tests ajoutés (`626734d5`) : 58 cas.
+  - `HtmlDepthEstimatorTests` : 24 formes de lecture, chacune contrôlée contre le vrai analyseur (jamais sous la
+    profondeur qu'il construit, et pas de faux positif), plus 2 cas de région opaque.
+  - `HtmlBodySanitizerAllowlistTests` : échappements non hexadécimaux, barre suivie d'une fin de ligne,
+    échappements sans danger gardés, schéma d'URL invalide.
+  - Couverture du nouveau code : de 92,1 % à 96,7 %.
+- Phase 2 (dette héritée) : non jouée. Elle est optionnelle, et la reprise 6 est limitée par l'humain.
+- Build / tests : ✓ verts. Vert marqué (`green.py mark --by sonar`, `626734d5`).
+- Security hotspots du nouveau code : 0.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK (avant l'analyse de cette branche) ; ERROR à la 1re analyse (2 violations) | OK | → |
+| New coverage | 92,1 % (1re analyse) | 96,7 % | +4,6 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,4 % | 97,4 % | 0 |
+| Duplication | 0,3 % | 0,3 % | 0 |
+| Reliability / Security / Maintainability | C / D / A | C / D / A | → |
+
+Prévention, dans `conventions/csharp.md` :
+- `CA1859` passe à 20 occurrences.
+- `S6966` passe à 2 occurrences. C'est une récidive à l'identique de task-474 : une seconde lecture bornée a été
+  écrite sur le même modèle.
 
 ## Code Review Summary
 

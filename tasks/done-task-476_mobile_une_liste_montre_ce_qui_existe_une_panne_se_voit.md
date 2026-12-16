@@ -2,7 +2,7 @@
 
 **Repos**: client-mobile, api-mail
 **Couloir**: forge-4
-**Reprises**: 1
+**Reprises**: 2
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13. Porte le seul constat
@@ -226,6 +226,78 @@ Règles :
 - `conventions/angular.md` : deux nouvelles entrées (`onglet-ionic-au-retour-d-une-page-poussee`, `catcherror-dans-le-switchmap`). Récidives comptées sur `reponse-verifiee-contre-l-objet-affiche` (alias `reponse-d-un-contexte-depasse`, cité par le code sans entrée), `panne-jamais-rendue-comme-vide` et `desabonnement-annule-un-envoi`.
 - `conventions/e2e.md` : ligne « Trous du filet » pour E2E-SEARCH-016.
 
+### Reprise 1 après /review
+
+`a6e6a98` (client-mobile). Build vert, suite complète **2432/2432**, ESLint 0 erreur, vert marqué. api-mail inchangé.
+
+- **B1** — la relecture après une coupure ne recharge plus le dossier. `resyncAfterCut` relit les compteurs ; `mergeShownFolder` relit les UID du dossier affiché. `MailStateService.mergeFolderUids` retire les disparus, charge seulement les nouveaux de la partie déjà défilée, et garde le curseur. Une vue filtrée (puce, portée de l'accueil) ou paginée par le serveur ne relit que ses compteurs. Aucune suppression en attente n'est soldée.
+  - Tests (`inbox.page.spec.ts`, « la relecture après une coupure garde les choix de la personne ») : pages gardées et nouveau message ajouté ; message supprimé ailleurs retiré sans rechargement ; filtre « Bio à acquitter » gardé ; suppression en attente laissée dans sa fenêtre d'annulation.
+  - Preuve : **R1a** (relecture par `loadEmailsForFolder`, le code du passage 1) → les 4 rouges. **R1b** est resté vert : l'exclusion des retraits en attente dans `mergeFolderUids` était du code mort (un message retiré était chargé, donc connu), retirée.
+- **B2** — la demande « Bio à acquitter » repasse à 0 une fois servie (`onBioFilterChanged` avec une liste) et au changement de boîte (`reloadForNewMailbox`).
+  - Tests : « une demande servie ne se rejoue pas sur une puce recréée », « une demande ne suit pas un changement de boîte ».
+  - Preuves : **R2a** et **R2b**, 1 rouge chacune.
+- **B3** — `isDeliveryUncertain` ne lit plus `navigator.onLine`. `sendWhenOnline` (dans `http-error.util.ts`, appelé par `sendMail`, `sendDraft` et `sendPendingEmail`) refuse l'envoi **avant** la requête quand l'appareil se sait hors ligne, avec l'erreur typée `notSentOffline`. Seule celle-ci vaut « non parti » (« Pas de réseau : le message n'est pas parti. »), et « Envoyer » reste ouvert. Un statut 0 reçu après le départ reste « peut-être parti », même hors ligne. Les messages prêts à partir disent la même chose.
+  - Preuves : **R3a** (classifieur du passage 1, `navigator.onLine`) → 2 rouges ; **R3b** (envoi parti même hors ligne) → 1 rouge.
+- **Preuves manquantes du passage 1** :
+  - **S1** : `mergeMap` au lieu de `switchMap` dans la recherche de patients → « a search cancels the initial load » rouge ;
+  - **S2** : première page de la fiche en panne rendue comme vide → « says Indisponible — Réessayer » rouge ;
+  - **S3** : geste non reporté sur les résultats de recherche → « keeps the live state of a result » rouge.
+- `conventions/angular.md` : la récidive de `reponse-verifiee-contre-l-objet-affiche` cite M9b et M13d, et des `Set`.
+- Auto-contrôle du correctif : ~~les quatre appelants d'un envoi passent par `sendWhenOnline`~~ — **faux, corrigé en reprise 2** : la conversation envoie par `replyToConversation`, qui n'était pas enveloppé (N3) ; leur classement ne change qu'avec `notSentOffline`. `mergeFolderUids` n'avance pas `pagingSeq` : une page suivante en vol s'ajoute, sans doublon (`appendEmails` dédoublonne).
+
+### Reprise 2 après /review
+
+`4512099` (client-mobile). Build vert, suite complète **2441/2441**, ESLint 0 erreur, vert marqué.
+
+- **N1** — `applyFolderMerge` retire toujours les disparus, même quand plus rien de chargé n'existe. Test « a folder emptied elsewhere during the cut empties the list ». Preuve **Q1** (retrait sauté) : 2 rouges, celui-ci et « removes a mail deleted elsewhere ».
+- **N2** — la relecture est coupée en deux temps : `planFolderMerge` (UID à charger, sans rien changer), puis `applyFolderMerge` après le chargement réussi. Un échec n'applique rien. Test « a failed load keeps nothing half applied: the next reread brings the new mail ». Preuve **Q2** (application avant le chargement, le code de la reprise 1) : rouge.
+- **N3** — `replyToConversation` passe par `sendWhenOnline`.
+  - Tests de service : hors ligne, aucune requête et erreur `notSentOffline` pour `sendMail`, `sendDraft`, `sendPendingEmail` et `replyToConversation`. Preuve **Q4** (réponse sans enveloppe) : rouge.
+  - Test de page : « offline, a reply that never left says so and keeps « Réessayer » ». Preuve **Q6** (le classifieur ignore `notSentOffline`) : rouge.
+- Suggestions retenues :
+  - chargement de l'arriéré par lots de `PAGE_SIZE` : test « loads a long backlog by pages », preuve **Q3** rouge ;
+  - relecture ignorée sur les brouillons et pendant un chargement de dossier ;
+  - la puce ne se relit plus sur le seul retour du filtre ou d'une demande servie : test « the filter state coming back… reads nothing again », preuve **Q5** rouge.
+- Auto-contrôle : `mergeFolderUids` n'a plus d'appelant (remplacé). Les envois, eux, passent tous par `sendMail`, `sendDraft`, `sendPendingEmail` ou `replyToConversation` (vérifié par `grep` de `this.http.post` vers `send`/`reply` dans `mss-api.service.ts`).
+
+## Sonar log
+
+Sonar : skipped — aucun fichier analysé par Sonar (api-mail ne change que `e2e/scenarios.yml`, règle du 2026-11-19). Pas de KPI : la PR api-mail le dit.
+
+## Lint log
+
+`/lint-angular` : skipped — client-angular non touché.
+
+## Lint mobile log
+
+`npm run lint` (ng lint) : **0 erreur, 0 avertissement** au premier passage (« All files pass linting »). Aucune itération, aucun commit. Le vert de `/develop` (`4512099`) reste valable.
+
+## E2E log
+
+Socle + 1 scénario créé — E2E-SEARCH-016 (périmètre `socle,E2E-SEARCH-016`, montage commun).
+
+| Voie | Joué | Code | Durée | Dépôts (HEAD) |
+|---|---|---|---|---|
+| mobile | joué | 0 | 145 s | api-mail 8a810759, client-mobile 4512099f |
+| angular | joué | 0 | 142 s | api-mail 8a810759, client-angular 2294a849 |
+
+Socle + 1 scénario créé : E2E-SEARCH-016
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-SEARCH-016 | 1 | headless | Rechercher puis revenir rend la boîte de réception entière | — | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+Flaky : aucun. Quarantaine : aucune. Divergence ouverte : aucune.
+Démontage : complet (aucun conteneur e2e résiduel, ports libres).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -254,6 +326,55 @@ Relecteur : sous-agent `reviewer`. Serena : indisponible (client-mobile n'a pas 
 - La relance des flux toutes les 5 s n'a pas de délai croissant.
 - 45 fichiers pour une cible d'environ 30 (règle 5) : justifié dans le Develop log.
 
+### Passage 2 (revue anticipée, après reprise 1) — CHANGES REQUESTED
+
+Relecteur : sous-agent `reviewer`. Serena : indisponible (client-mobile n'a pas de serveur Serena), repli git grep. Contrats (4c) : api-mcp, client-mobile et client-angular, aucun impact.
+
+B1, B2 et B3 sont corrigés, chacun prouvé rouge (R1a, R2a/R2b, R3a/R3b), et S1 à S3 sont consignés. Aucune récidive. Le diff de la reprise introduit trois défauts.
+
+#### À corriger par la reprise
+- **N1** — `mergeFolderUids` : quand aucun message chargé n'existe plus (dossier vidé ailleurs), la sortie anticipée saute le retrait des disparus. Les lignes fantômes restent. Correctif : retirer les disparus dans les deux branches, et le prouver par un test « dossier vidé ailleurs : la liste se vide », vu rouge.
+- **N2** — `mergeFolderUids` avance curseur et `pagedUids` avant `getEmails`. Un échec de chargement perd alors les nouveaux messages : ni la relecture suivante ni le défilement ne les chargent. Correctif : n'avancer qu'après succès, ou revenir en arrière sur échec. Test « échec puis relecture suivante : le message apparaît », vu rouge.
+- **N3** — `replyToConversation` n'est pas enveloppé par `sendWhenOnline`. Une réponse hors ligne dans une conversation est dite « peut-être parti », sans « Réessayer », et son texte est perdu. Correctif : l'envelopper, ajouter un test hors ligne (aucune requête, « Réessayer » ouvert) vu rouge, et corriger la phrase du Develop log.
+- Dans la même passe (suggestions retenues) :
+  - `mergeShownFolder` sort tout de suite sur le dossier virtuel Brouillons et pendant un chargement de dossier ;
+  - la relecture charge les nouveaux UID par lots de `PAGE_SIZE` ;
+  - la puce ne relance pas `refresh()` quand seul `autoActivate` retombe à 0 ;
+  - un test de service par route d'envoi hors ligne.
+
+#### Arbitrage humain
+- Aucun nouveau (étape 7 du Manual Test Plan contre la DoD, déjà noté).
+
+#### Suggestions (non bloquantes)
+- « Tout envoyer » hors ligne pourrait s'arrêter au premier `notSentOffline`.
+
+### Passage 3 (revue anticipée, après reprise 2) — APPROVED
+
+approved at : client-mobile `4512099`, api-mail `8a810759`.
+
+Relecteur : sous-agent `reviewer`. Serena : indisponible (client-mobile n'a pas de serveur Serena), repli git grep. Contrats (4c) : api-mcp, client-mobile et client-angular, aucun impact.
+
+N1, N2 et N3 sont corrigés et prouvés rouges (Q1 à Q6). Le diff de la reprise ne casse rien : un seul appelant pour `replyToConversation` et pour `planFolderMerge` / `applyFolderMerge`. Les gardes de `mergeShownFolder` et la garde `quiet` de la puce laissent passer toute vraie relecture. Aucune récidive.
+
+**Règle 1b** : E2E-SEARCH-016 v1, rouge sur le code d'avant. Le reste est prouvé par des tests de page et de service, tous vus rouges.
+
+#### Suggestions (non bloquantes, pour la PR)
+- Après une très longue veille, la relecture charge tout l'arriéré par lots de 30, l'un après l'autre. Au-delà d'une page, repartir de la première serait plus léger.
+- Défaut antérieur (task-467) : la puce « Bio à acquitter » ne relit pas son compteur quand le même dossier est rafraîchi.
+- Deux réouvertures espacées de plus de 300 ms déclenchent deux relectures, sans effet sur le résultat.
+
+#### Arbitrage humain (pour la PR)
+- L'étape 7 du Manual Test Plan (« Annuler » après un changement de dossier) contredit la DoD (« lot soldé au changement de dossier ») : la forge applique la DoD.
+
+### Validation finale — APPROVED
+
+Build + tests : vert de /develop réutilisé (client-mobile `4512099f`, api-mail `8a810759`, `green.py check`).
+Diff depuis l'approbation : aucun (Sonar skipped, lint mobile 0 erreur sans correctif) ; à jour d'`origin/develop`.
+Contrats (4c) : api-mcp, client-mobile et client-angular, aucun impact. E2E : vert, socle + E2E-SEARCH-016.
+DoD : tests vus rouges (Develop log), E2E-SEARCH-016 v1 au catalogue et prouvé rouge (identifiant 015 déjà pris par
+task-485), `conventions/e2e.md` et `conventions/angular.md` complétés, build, tests et lint verts. Fichiers : 49 côté
+mobile, au-dessus de la cible d'environ 30 (règle 5), justifié dans le Develop log.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-476 --sync` — ne pas éditer à la main)*
@@ -261,6 +382,18 @@ Relecteur : sous-agent `reviewer`. Serena : indisponible (client-mobile n'a pas 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 17 s | — | — | — | — |
-| /develop | ok | 1 h 03 min | 2 (1 min 34 s) | 4 (29 min 19 s) | — | client-mobile 1B/2T, api-mail 1B/2T |
-| /review-code | changes | 4 min 43 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 08 min** | **2 (1 min 34 s)** | **4 (29 min 19 s)** | **0 (0.0 s)** | |
+| /develop | ok | 7 min 53 s | 4 (2 min 23 s) | 6 (32 min 00 s) | — | client-mobile 3B/4T, api-mail 1B/2T, reprise 2 |
+| /review-code | ok | 2 min 54 s | — | — | — | — |
+| /sonar | skipped | 4.2 s | — | — | — | aucun fichier analysé par Sonar |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | ok | 31 s | — | — | — | — |
+| /e2e | ok | 3 min 30 s | — | — | — | e2e ×2 (2 min 26 s) |
+| /review | ok | 55 s | — | — | — | — |
+| /tech-writer | ok | 44 s | — | — | — | — |
+| **Total cycle** | | **16 min 51 s** | **4 (2 min 23 s)** | **6 (32 min 00 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×1 (26 s)
+
+## PRs
+- `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/156 — label `awaiting-human-merge`
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/411 — label `awaiting-human-merge`

@@ -1268,8 +1268,9 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   Une page d'un dossier quitté s'ajoutait à la liste du suivant, deux recherches rendaient la plus lente en dernier,
   la conversation IA d'un autre mail recevait les questions, une suppression annulée revenait dans un autre dossier.
   Corrigés par une séquence de chargement périmée dès le départ de la requête suivante (`outdatePaging`),
-  `switchMap`, la conversation demandée comparée à celle encore affichée, une réinsertion gardée par l'époque de la
-  liste. Preuve : mutations M1, M3, M4, M9 et M13 du `## Develop log` de task-476.
+  `switchMap`, la création IA en vol annulée à chaque changement de mail, une réinsertion réservée à la liste d'où
+  le message est sorti (`Set` vidé quand la liste est remplacée). Preuve : mutations M1, M3, M4, M9b et M13d du
+  `## Develop log` de task-476.
 - **Occurrences** : 2
 
 ### date-sans-heure-sans-new-date — Une date sans heure ne passe jamais par `new Date(chaîne)`
