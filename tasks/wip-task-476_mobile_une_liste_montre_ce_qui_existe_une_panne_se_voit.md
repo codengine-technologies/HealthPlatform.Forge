@@ -2,7 +2,7 @@
 
 **Repos**: client-mobile, api-mail
 **Couloir**: forge-4
-**Reprises**: 1
+**Reprises**: 2
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13. Porte le seul constat
@@ -273,6 +273,28 @@ Relecteur : sous-agent `reviewer`. Serena : indisponible (client-mobile n'a pas 
 - La relance des flux toutes les 5 s n'a pas de délai croissant.
 - 45 fichiers pour une cible d'environ 30 (règle 5) : justifié dans le Develop log.
 
+### Passage 2 (revue anticipée, après reprise 1) — CHANGES REQUESTED
+
+Relecteur : sous-agent `reviewer`. Serena : indisponible (client-mobile n'a pas de serveur Serena), repli git grep. Contrats (4c) : api-mcp, client-mobile et client-angular, aucun impact.
+
+B1, B2 et B3 sont corrigés, chacun prouvé rouge (R1a, R2a/R2b, R3a/R3b), et S1 à S3 sont consignés. Aucune récidive. Le diff de la reprise introduit trois défauts.
+
+#### À corriger par la reprise
+- **N1** — `mergeFolderUids` : quand aucun message chargé n'existe plus (dossier vidé ailleurs), la sortie anticipée saute le retrait des disparus. Les lignes fantômes restent. Correctif : retirer les disparus dans les deux branches, et le prouver par un test « dossier vidé ailleurs : la liste se vide », vu rouge.
+- **N2** — `mergeFolderUids` avance curseur et `pagedUids` avant `getEmails`. Un échec de chargement perd alors les nouveaux messages : ni la relecture suivante ni le défilement ne les chargent. Correctif : n'avancer qu'après succès, ou revenir en arrière sur échec. Test « échec puis relecture suivante : le message apparaît », vu rouge.
+- **N3** — `replyToConversation` n'est pas enveloppé par `sendWhenOnline`. Une réponse hors ligne dans une conversation est dite « peut-être parti », sans « Réessayer », et son texte est perdu. Correctif : l'envelopper, ajouter un test hors ligne (aucune requête, « Réessayer » ouvert) vu rouge, et corriger la phrase du Develop log.
+- Dans la même passe (suggestions retenues) :
+  - `mergeShownFolder` sort tout de suite sur le dossier virtuel Brouillons et pendant un chargement de dossier ;
+  - la relecture charge les nouveaux UID par lots de `PAGE_SIZE` ;
+  - la puce ne relance pas `refresh()` quand seul `autoActivate` retombe à 0 ;
+  - un test de service par route d'envoi hors ligne.
+
+#### Arbitrage humain
+- Aucun nouveau (étape 7 du Manual Test Plan contre la DoD, déjà noté).
+
+#### Suggestions (non bloquantes)
+- « Tout envoyer » hors ligne pourrait s'arrêter au premier `notSentOffline`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-476 --sync` — ne pas éditer à la main)*
@@ -281,5 +303,5 @@ Relecteur : sous-agent `reviewer`. Serena : indisponible (client-mobile n'a pas 
 |---|---|---|---|---|---|---|
 | /start | ok | 17 s | — | — | — | — |
 | /develop | ok | 12 min 36 s | 3 (1 min 59 s) | 5 (30 min 41 s) | — | client-mobile 2B/3T, api-mail 1B/2T, reprise 1 |
-| /review-code | changes | 4 min 43 s | — | — | — | reprise 1 |
-| **Total cycle** | | **17 min 37 s** | **3 (1 min 59 s)** | **5 (30 min 41 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 34 s | — | — | — | reprise 2 |
+| **Total cycle** | | **16 min 28 s** | **3 (1 min 59 s)** | **5 (30 min 41 s)** | **0 (0.0 s)** | |
