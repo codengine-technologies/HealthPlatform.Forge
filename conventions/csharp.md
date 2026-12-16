@@ -4059,11 +4059,12 @@ jamais un découpage sûr (`ReplyQuotes.Of`), et un en-tête de citation ne part
 
 ## cle-de-ressource-par-personne — Une clé de pool, de cache, de plafond ou de connexion porte la personne
 
-**Occurrences : 3** (task-472 — trois défauts du même motif dans api-mail : le registre des connexions IMAP de
+**Occurrences : 4** (task-472 — quatre défauts du même motif dans api-mail : le registre des connexions IMAP de
 fond était indexé par la seule adresse, donc la délégataire réutilisait la connexion ouverte avec le jeton PSC du
 titulaire. Le plafond de sessions comptait toutes les sessions de la boîte, donc la session d'une personne évinçait
 celle d'une autre. Les préférences de notification de la personne qui avait lancé la synchro s'imposaient à tous les
-flux de la boîte.)
+flux de la boîte. Revue anticipée, passage 1 : le filtre par abonné n'avait été posé que sur
+`notifications/stream`, et `events/stream`, second relais du même broker, livrait tout à tous.)
 
 Sur une boîte partagée (règle 14), l'adresse désigne les **données**, pas la **personne**. Tout ce qui porte un droit,
 un jeton ou une préférence est à la personne : connexion authentifiée, session, plafond, préférences, réglages,
@@ -4071,11 +4072,16 @@ signatures.
 
 **Consigne** : une clé de registre, de pool, de cache ou de plafond qui garde une ressource authentifiée ou
 personnelle est `(adresse, personne)`, avec la personne tirée du `sub` (`AuthenticationSubject`). Une préférence
-s'applique **à la livraison, par abonné**, jamais à la diffusion. Fermer l'accès d'une personne ferme ses seules
-ressources. Une donnée personnelle sans personne est refusée (`GetCurrentPersonIdAsync`), jamais rabattue sur la boîte.
+s'applique **à la livraison, par abonné**, jamais à la diffusion, et **dans chaque relais** du même broker : lister
+les consommateurs de l'abonnement (Serena, `find_referencing_symbols`) avant d'y déplacer un filtre, et partager le
+filtre (`SseSubscriberPreferences`). Fermer l'accès d'une personne ferme ses seules ressources, y compris quand
+l'entrée est tenue : une fermeture différée (drapeau) est honorée par **tout** détenteur du verrou au moment où il le
+rend (cycle comme maintenance). Une donnée personnelle sans personne est refusée (`GetCurrentPersonIdAsync`), jamais rabattue sur la boîte.
 
 **Preuve** : `BackgroundImapConnectionPerPersonTlsIntegrationTests`,
-`AuditImputationIntegrationTests.TwoPeopleOnOneMailbox_EachStreamFollowsThePreferencesOfItsOwnPerson`,
+`AuditImputationIntegrationTests.TwoPeopleOnOneMailbox_EachStreamFollowsThePreferencesOfItsOwnPerson` (les deux flux),
+`MailboxAccessLockIntegrationTests.ADelegateRefusedByTheOperator_…`, `ADelegateWhoLogsOut_…`,
+`BackgroundImapConnectionRegistryTests.CloseAsync_DuringAMaintenancePass_…`,
 `SessionCapPerMailboxTests`, `AuditImputationIntegrationTests.WithoutAPerson_SettingsAreRefused_…`.
 
 ---
