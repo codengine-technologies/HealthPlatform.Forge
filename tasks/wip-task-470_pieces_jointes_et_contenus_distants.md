@@ -154,13 +154,23 @@ Règles :
 
 ## Timings
 
-*(généré par `tools/timing/report.sh --task task-470 --sync` — ne pas éditer à la main)*
+*(généré par `tools/timing/report.sh --task task-470 --sync` sur forge-3 ; ligne /recette ajoutée à la main le 2026-12-16, faute des lignes de forge-3 dans le journal partagé)*
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
-| /recette | failed | 1 min 05 s | — | — | — | — |
-| **Total cycle** | | **2 min 05 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 8 min 57 s | 29 (16 min 17 s) | 37 (4 h 07 min) | — | api-mail 20B/26T, client-angular 4B/6T, client-mobile 5B/5T, e2e ×1 (5 min 59 s), reprise 8, test E2E-ATTACH-003 sans fetch |
+| /review-code | ok | 1 min 07 s | — | — | — | passage 10 APPROVED |
+| /sonar | skipped | 0.1 s | 4 (5 min 20 s) | 15 (1 h 24 min) | 6 (3 min 40 s) | api-mail 4B/15T, api-mail inchangé depuis l'analyse après reprise 7 (ffee334f, marqueur vert /sonar) |
+| /lint-angular | ok | 16 s | — | — | — | après reprise 8, client-angular inchangé, 0 erreur |
+| /lint-mobile | ok | 23 s | — | — | — | après reprise 8, 0 erreur |
+| /e2e | ok | 3 min 42 s | — | — | — | e2e ×7 (13 min 12 s), après reprise 8, vert, 1 flaky angular (proxy) |
+| /review | ok | 34 min 04 s | 2 (1 min 31 s) | 2 (27 min 14 s) | — | api-mail 1B/1T, client-mobile 1B/1T, e2e ×1 (0.7 s), PR api-mail #413, client-mobile #157, client-angular !12564 |
+| /tech-writer | ok | 1 min 00 s | — | — | — | E025 v0.10 |
+| /recette | failed | 1 min 05 s | — | — | — | poste, code 4 : conflit de catalogue avec task-535 |
+| **Total cycle** | | **50 min 33 s** | **35 (23 min 09 s)** | **54 (5 h 58 min)** | **6 (3 min 40 s)** | |
+
+Autres commandes mesurées : lint ×6 (2 min 35 s), restore ×2 (1 min 26 s)
 
 ## Branches
 
