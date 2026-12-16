@@ -106,3 +106,22 @@ dans une branche d'essai, ou en montant les deux tasks ensemble.
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : non applicable (aucune donnée nouvelle stockée)
 - **AIPD / impact RGPD** : aucun changement ; le message d'échec ne cite ni le nom saisi ni l'erreur
+
+## Branches
+
+> **Pré-flight** : bascule de `api-mail` feat/hpf-task-535-hprim-lire-le-fichier-hpm-joint (task-535 en done-) → develop @10365112 ;
+> `client-mobile` feat/hpf-task-535-hprim-lire-le-fichier-hpm-joint (task-535 en done-) → develop @e8222571 ;
+> `client-angular` feat/hpf-task-535-hprim-lire-le-fichier-hpm-joint (task-535 en done-) → feature/nova-mss-weda-integration @2294a849.
+
+- `api-mail` (pushed) : fix/hpf-task-538-recherche-de-patients-deux-lettres-au — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-538-recherche-de-patients-deux-lettres-au
+- `client-mobile` (pushed) : fix/hpf-task-538-recherche-de-patients-deux-lettres-au — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-538-recherche-de-patients-deux-lettres-au
+- `client-angular` (pushed, TFS) : fix/hpf-task-538-recherche-de-patients-deux-lettres-au — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-538 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 05 s | — | — | — | — |
+| **Total cycle** | | **1 min 05 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
