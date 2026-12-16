@@ -113,6 +113,19 @@ check "sync sans chemins : script indexé poussé en 100755" "100755" "$(mode_on
 check "sync sans chemins : le reste de l'index est poussé" "autre.txt" \
   "$(git -C "$T/origin.git" ls-tree --name-only develop -- autre.txt)"
 
+# --- sync : le journal de mesure part toujours (task-539 : 180 lignes de forge-3 jamais poussées, parce que
+# chaque commit du plan de contrôle ne nommait que le task file)
+journal_on_origin() { git -C "$T/origin.git" show develop:metrics/timings.jsonl | grep -c "\"n\":\"$1\""; }
+echo '{"n":"J1"}' >> "$T/A/metrics/timings.jsonl"
+echo e > "$T/A/Tools/e.txt"
+lane A sync "chore: e" Tools/e.txt >/dev/null 2>&1
+check "sync chemins : le journal modifié part sans être nommé" "1" "$(journal_on_origin J1)"
+check "sync chemins : journal réaligné, rien en attente" "" \
+  "$(git -C "$T/A" status --porcelain -- metrics/timings.jsonl)"
+echo '{"n":"J2"}' >> "$T/A/metrics/timings.jsonl"
+lane A sync "chore: mesures seules" >/dev/null 2>&1
+check "sync sans chemins : le journal modifié part sans être indexé" "1" "$(journal_on_origin J2)"
+
 # --- claim : champ Repos sur plusieurs lignes (task-525) : Couloir après la fin du champ
 git -C "$T/A" checkout -q develop
 lane A claim task-104 >/dev/null 2>&1; rc=$?

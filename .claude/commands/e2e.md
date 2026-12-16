@@ -19,6 +19,7 @@ Read `agents/e2e.md` and execute the full playbook :
    mesurer le skip puis passer à `/review`.
 2. Jouer les deux clients depuis la racine sur le même montage, avec cache par périmètre et un rejeu du code 2.
    `python Tools/e2e/lane_cache.py run --task {task-id} --lane mobile --lane angular --out "$TEMP/forge-e2e/{task-id}"`.
+   Après une synchronisation (task-539), ajouter `--since-base {base avant fusion d'api-mail}` (`agents/e2e.md`).
 3. Exiger les deux rapports exécutés et le fichier `scope.txt` de ce passage.
 4. Appliquer la porte selon `agents/e2e.md` Step 3 avec ce périmètre. Elle bloque sur les rouges hors
    quarantaine, les écarts de parité ou une quarantaine sans tâche de correction.

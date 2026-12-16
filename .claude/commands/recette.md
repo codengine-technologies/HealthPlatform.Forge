@@ -48,6 +48,28 @@ mais pas prêt, tout est défait et les bases sont rendues.
    Mesuré le 2026-12-15 sur task-468 : 114 s, sans geste humain. L'arrêt prend 24 s, la restauration 37 s.
 3. Code 3 : dire la raison telle quelle, sans contourner. Codes 4 et 5 : l'outil a déjà tout défait. Le dire, avec
    le journal à lire, et terminer avec `step.sh end --task {task-id} --step recette --status failed`.
+
+   **Code 4, proposer la synchronisation** (task-539). La branche a pris du retard sur sa branche d'intégration
+   pendant que d'autres tasks étaient mergées, et la fusion est en conflit. Pour chaque dépôt lancé, lister en lecture
+   seule les fichiers en conflit et les commits arrivés depuis :
+   ```bash
+   git -C {dépôt} fetch -q origin
+   git -C {dépôt} merge-tree --write-tree --name-only origin/{intégration} origin/{branche} | sed '1d;/^$/,$d'
+   git -C {dépôt} log --oneline origin/{branche}..origin/{intégration}
+   ```
+   Dire si le conflit touche du code ou seulement un registre (le catalogue `e2e/scenarios.yml`), puis **proposer**
+   la synchronisation sans l'écrire. Sur l'accord de l'humain :
+   - à la fin du `## Code Review Summary`, `### Passage N (synchronisation avec {intégration}, constatée par la
+     recette du {date}) — CHANGES REQUESTED`, avec les dépôts, les fichiers en conflit, les commits arrivés et
+     ce que la fusion doit garder de chaque côté. Ses rubriques `#### À corriger par la reprise` (« S1 —
+     synchroniser… ») et `#### Arbitrage humain` (en général « Aucun nouveau ») ;
+   - `**Synchronisations**: N+1`, champ créé à 1 sous `**Reprises**`. **`**Reprises**` ne bouge pas.** À la
+     quatrième synchronisation, ne rien relancer : `questions/{task-id}.md`, les merges ne sont pas ordonnés ;
+   - `Tools/tasks/task-file.sh move {task-id} wip`, puis `lane.sh sync` **sans chemin**, comme au `ko` (étape 4) ;
+   - la relance reste le geste de l'humain : `/pilote --reprendre {task-id}` (le worker joue
+     `/develop {task-id} --synchro`), ou `/develop {task-id} --synchro` pour une task du poste.
+   Conseil à donner : recetter puis merger une task avant de lancer la recette de la suivante sur les mêmes fichiers,
+   sans quoi chaque merge en rend une autre périmée.
 4. Monté : présenter à l'humain :
    - les adresses : weda2 https://localhost:4200, mobile http://localhost:8100, API https://localhost:7012, Seq
      http://localhost:5341 ;
@@ -70,10 +92,11 @@ mais pas prêt, tout est défait et les bases sont rendues.
 1. `python Tools/recette/recette.py stop {task-id}`, puis `discard {task-id}`. Les bases ne sont **pas** restaurées :
    après le merge, `develop` porte le même code, et ce que la recette a écrit (migration comprise) est au bon niveau.
 2. Dans le task file, ajouter `## Retours de recette` (ou y ajouter une sous-section) :
-   `### Recette du {date} — **ok** (humain, poste)`, avec les commits montés et ce qui a été vérifié. Le pousser :
-   `Tools/lanes/lane.sh sync "chore({task-id}): recette humaine ok" {chemin du task file}`, puis lire
-   `git status -sb` (mémoire `lane-sync-pieges-renommage-et-reseau`).
-3. `Tools/timing/step.sh end --task {task-id} --step recette --status ok`.
+   `### Recette du {date} — **ok** (humain, poste)`, avec les commits montés et ce qui a été vérifié.
+3. `Tools/timing/step.sh end --task {task-id} --step recette --status ok`, **avant** le push : il régénère
+   `## Timings` et ajoute sa ligne au journal. Puis
+   `Tools/lanes/lane.sh sync "chore({task-id}): recette humaine ok" {chemin du task file}` (le journal part avec,
+   task-539), et lire `git status -sb` (mémoire `lane-sync-pieges-renommage-et-reseau`).
 4. Proposer `/merge {task-id} --i-tested`, sans le lancer : c'est le geste de l'humain (règle 10).
 
 ## `/recette {task-id} ko`
@@ -96,10 +119,12 @@ mais pas prêt, tout est défait et les bases sont rendues.
      Ses rubriques `#### À corriger par la reprise` (R1, R2… en une ligne chacun, avec renvoi aux Retours de
      recette) et `#### Arbitrage humain` sont celles que lit `/develop --reprise` ;
    - `**Reprises**: N+1`. À 5, ne rien relancer : écrire `questions/{task-id}.md`, c'est la règle 13.
-4. `Tools/tasks/task-file.sh move {task-id} wip`, puis `Tools/lanes/lane.sh sync "chore({task-id}): recette humaine
-   ko — {R1…}"` **sans chemin**, pour que la suppression de l'ancien nom parte aussi. Vérifier d'abord
-   `git diff --cached --name-status` : seul le renommage doit y figurer. Ensuite, contrôler `git status -sb`.
-5. `Tools/timing/step.sh end --task {task-id} --step recette --status changes`.
+4. `Tools/timing/step.sh end --task {task-id} --step recette --status changes`, **avant** le push (même raison qu'au
+   `ok`).
+5. `Tools/tasks/task-file.sh move {task-id} wip`, puis `Tools/lanes/lane.sh sync "chore({task-id}): recette humaine
+   ko — {R1…}"` **sans chemin**, pour que la suppression de l'ancien nom parte aussi, et le journal avec. Vérifier
+   d'abord `git diff --cached --name-status` : seuls le renommage et `metrics/timings.jsonl` doivent y figurer.
+   Ensuite, contrôler `git status -sb`.
 6. **Relance**. Elle n'est jamais automatique : seul l'humain la demande.
    - Si la task a un `**Couloir**: forge-N`, l'humain tape `/pilote --reprendre {task-id}` depuis le chat du bot
      `pilote-forge` ou une session Orca. Le worker de la VM joue `/develop {task-id} --reprise`, puis la chaîne va

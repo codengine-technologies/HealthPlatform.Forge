@@ -14,7 +14,11 @@ un worker arrêté. L'humain a tranché, ou estime que la cause est levée.
    …)`, écrit par `/recette … ko`), l'étape à jouer est `/develop {task-id} --reprise` : sa liste « À corriger par la
    reprise » vient de la recette, et le détail est dans `## Retours de recette`. Les PR sont déjà ouvertes : `/review`
    les met à jour.
+   Si ce dernier passage est une **synchronisation** (`### Passage N (synchronisation …)`, task-539), l'étape à jouer
+   est `/develop {task-id} --synchro` : rattraper la branche d'intégration, résoudre les conflits en gardant les deux
+   côtés, rien d'autre. `**Reprises**` ne bouge pas.
 3. **Relance l'étape arrêtée**, par sa commande (`/develop {task-id}`, `/develop {task-id} --reprise`,
+   `/develop {task-id} --synchro`,
    `/review {task-id} --code`, `/sonar {task-id}`, `/e2e {task-id}`, `/review {task-id}`), et laisse la chaîne aller
    au bout (règle 13). Les playbooks font foi, pas ce brief.
 4. Si la réponse de l'humain ne permet pas de reprendre (elle manque, ou elle soulève une autre décision), n'invente

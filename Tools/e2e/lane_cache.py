@@ -107,15 +107,25 @@ def repo_state(path: Path, scope: str | None) -> dict:
     return {'head': head, 'dirty': None if dirty == clean else dirty[:16]}
 
 
-def task_scope(api: Path) -> str:
-    """Comparer le catalogue de travail (y compris les fichiers non commités) à origin/develop."""
-    base = yaml.safe_load(git(api, 'show', f'origin/develop:{CATALOG}'))['scenarios']
-    versions = {row['id']: row['version'] for row in base}
+def versions_at(api: Path, ref: str) -> dict:
+    return {row['id']: row['version'] for row in yaml.safe_load(git(api, 'show', f'{ref}:{CATALOG}'))['scenarios']}
+
+
+def task_scope(api: Path, since: str | None = None) -> str:
+    """Comparer le catalogue de travail (y compris les fichiers non commités) à origin/develop.
+
+    `since` (task-539, synchronisation) : la base de la branche AVANT sa fusion avec develop. Les scénarios que
+    develop a créés ou montés de version depuis cette base sont joués aussi : la fusion les a croisés avec le
+    code de la task, et c'est cette rencontre que la synchronisation doit prouver.
+    """
+    references = [versions_at(api, 'origin/develop')]
+    if since:
+        references.append(versions_at(api, since))
     current = yaml.safe_load((api / CATALOG).read_bytes())['scenarios']
     if not any(row.get('socle') is True for row in current):
         raise ValueError('Socle vide')
     changed = sorted(row['id'] for row in current
-                     if row['id'] not in versions or row['version'] > versions[row['id']])
+                     if any(row['id'] not in ref or row['version'] > ref[row['id']] for ref in references))
     if not all(re.fullmatch(r'E2E-[A-Z]+-[0-9]{3}', name) for name in changed):
         raise ValueError('Identifiant de scénario invalide')
     return ','.join(['socle', *changed])
@@ -242,7 +252,7 @@ def reuse(task: str, lane: str, out: Path, scope: str | None = None) -> dict | N
 
 def settle(task: str, lane: str, out: Path, before: dict, code: int, mode: str) -> None:
     """Après une voie jouée : mémoriser un vert dont l'empreinte n'a pas bougé, et écrire son état."""
-    after = fingerprint(lane)
+    after = fingerprint(lane, selection=before['scope'])
     if code == 0 and after['key'] == before['key'] and (out / f'{lane}-report.json').is_file():
         remember(lane, before, out / f'{lane}-report.json', task)
     elif code == 0:
@@ -260,11 +270,11 @@ def run(task: str, lane: str, out: Path, command: list[str] | None = None) -> in
     return code
 
 
-def run_lanes(task: str, lanes: list[str], out: Path) -> int:
+def run_lanes(task: str, lanes: list[str], out: Path, since: str | None = None) -> int:
     """Toutes les voies demandées : réutilisées si possible, jouées ENSEMBLE s'il en reste deux, seule sinon."""
     out.mkdir(parents=True, exist_ok=True)
     (out / 'scope.txt').unlink(missing_ok=True)
-    scope = task_scope(ROOT / 'Api/Mail')
+    scope = task_scope(ROOT / 'Api/Mail', since)
     (out / 'scope.txt').write_text(scope, encoding='utf-8')
     print(f'[lane-cache] socle + {scope.count(",")} scénarios créés : {scope}', flush=True)
     pending = {}
@@ -341,6 +351,9 @@ def main() -> int:
     p_run.add_argument('--lane', required=True, choices=LANES, action='append',
                        help='une voie, ou les deux (--lane mobile --lane angular) : jouées ensemble s\'il faut les jouer')
     p_run.add_argument('--out', required=True, type=Path)
+    p_run.add_argument('--since-base', metavar='SHA',
+                       help='synchronisation (task-539) : base de la branche avant sa fusion avec develop ; '
+                            'les scénarios créés ou montés de version par develop depuis sont joués aussi')
     p_fp = sub.add_parser('fingerprint')
     p_fp.add_argument('--lane', required=True, choices=LANES)
     sub.add_parser('status')
@@ -350,7 +363,7 @@ def main() -> int:
 
     if args.cmd == 'run':
         try:
-            return run_lanes(args.task, args.lane, args.out)
+            return run_lanes(args.task, args.lane, args.out, args.since_base)
         except (OSError, subprocess.CalledProcessError, KeyError, TypeError, ValueError, yaml.YAMLError) as exc:
             print(f'[lane-cache] périmètre ou outillage indisponible : {exc}', file=sys.stderr)
             return 2

@@ -22,6 +22,7 @@ import glob
 import io
 import json
 import os
+import re
 import sys
 
 KIND_COLS = ["build", "test", "scan", "lint", "capture", "restore", "nuget-wait"]
@@ -188,6 +189,31 @@ def task_table(events, task_id):
     return "\n".join(lines)
 
 
+STEP_ROW = re.compile(r"^\| /([^ |]+) \|")
+
+
+def keep_absent_steps(old_section, table):
+    """Keep the rows of steps the ledger does not have (task-539).
+
+    A machine regenerates the section from its own ledger. Lines another machine measured but never pushed
+    (forge-3, task-470 : 180 lines) are absent from it : replacing the section erased those steps. Their rows
+    are kept in place, the steps new to the section come last, and the total says what it does not count.
+    """
+    lines = table.split("\n")
+    new_rows = {m.group(1): line for line in lines for m in [STEP_ROW.match(line)] if m}
+    old_rows = {m.group(1): line for line in old_section.splitlines() for m in [STEP_ROW.match(line)] if m}
+    absent = [step for step in old_rows if step not in new_rows]
+    if not absent:
+        return table
+    names = ", ".join("/" + step for step in absent)
+    sys.stderr.write("report.py : étapes absentes du journal, lignes gardées : %s\n" % names)
+    rows = [new_rows.get(step, line) for step, line in old_rows.items()]
+    rows += [line for step, line in new_rows.items() if step not in old_rows]
+    total = next(i for i, line in enumerate(lines) if line.startswith("| **Total cycle**"))
+    total_row = lines[total][: -len("| |")] + "| hors %s : absentes du journal de cette machine |" % names
+    return "\n".join(lines[:2] + rows + [total_row] + lines[total + 1:])
+
+
 def sync_task_file(root, task_id, table):
     """Replace (or append) the ## Timings section of the task file."""
     # Both names are valid : `wip-task-400.md` and the titled `wip-task-400_{titre}.md`
@@ -204,22 +230,24 @@ def sync_task_file(root, task_id, table):
     with io.open(path, encoding="utf-8") as fh:
         content = fh.read()
 
+    idx = content.find("\n## Timings")
+    if idx != -1:
+        rest = content[idx + 1:]
+        nxt = rest.find("\n## ", 1)
+        old_section, tail = (rest, "") if nxt == -1 else (rest[:nxt], rest[nxt + 1:])
+        table = keep_absent_steps(old_section, table)
+
     section = (
         "## Timings\n\n"
         "*(généré par `tools/timing/report.sh --task %s --sync` — ne pas éditer à la main)*\n\n"
         "%s\n" % (task_id, table)
     )
 
-    marker = "\n## Timings"
-    idx = content.find(marker)
     if idx == -1:
         if not content.endswith("\n"):
             content += "\n"
         content += "\n" + section
     else:
-        rest = content[idx + 1:]
-        nxt = rest.find("\n## ", 1)
-        tail = rest[nxt + 1:] if nxt != -1 else ""
         content = content[: idx + 1] + section + (("\n" + tail) if tail else "")
 
     with io.open(path, "w", encoding="utf-8", newline="") as fh:

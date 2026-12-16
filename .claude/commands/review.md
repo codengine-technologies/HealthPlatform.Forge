@@ -42,6 +42,18 @@ changed method, property or field, CLAUDE.md « Serena ») rather than by `git g
 references, tests included. Serena unavailable → `git grep`, never a reason to stop. Either way,
 write the `Serena : …` line in the `## Code Review Summary` (CLAUDE.md « Serena »).
 
+**After a synchronisation** (since task-539 : the latest pass is `### Passage N (synchronisation …)`
+and the `## Develop log` ends with `### Synchronisation N`) : the code of both sides was approved
+in its own task. Review **the resolution only**, per merged repo :
+`git show --remerge-diff {fusion}` (the merge SHA of the log) shows what the resolution changed
+compared to git's automatic merge, conflict by conflict. Look for what it **lost or broke** on each
+side : a rule of the task dropped, a rule of `develop` dropped, two guards that no longer fit, a
+test of one side deleted or weakened. Also run **4c** (`contract_impact.py check`) : a merge can
+change what the consumers read. **Not** in this pass : 4a and 4b (no new behaviour), the review of
+code that is not in a resolution. Write `### Passage N (revue de la synchronisation) — APPROVED`,
+or CHANGES REQUESTED : then the findings go through step 6 as an ordinary reprise (`**Reprises**`
++1, `/develop --reprise`, the full chain, Sonar included).
+
 **Outcome** :
 - **APPROVED** → write `### Passage N (revue anticipée) — APPROVED` in the `## Code Review
   Summary` with the commit SHA of each repo approved (`approved at`), end the step
@@ -49,6 +61,9 @@ write the `Serena : …` line in the `## Code Review Summary` (CLAUDE.md « Sere
   first touched cleanup step (routing table below) in the same turn.
 - **CHANGES REQUESTED** → step 6 (« Automatic reprise » / « Halt »), with
   `--step review-code`. The reprise comes back here, not through Sonar or e2e.
+- **After a synchronisation, APPROVED** → the same routing table : `/sonar` skips itself when the
+  resolution is the only new code (`agents/sonar.md`), and `/e2e` adds the scenarios the merge
+  brought (`--since-base`, `agents/e2e.md`).
 
 | api-mail | client-angular | client-mobile | First step after `--code` APPROVED |
 |---|---|---|---|
@@ -373,7 +388,15 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
    git fetch origin feature/nova-mss-weda-integration
    git merge origin/feature/nova-mss-weda-integration
    ```
-   Conflicts → stop and report. The human resolves in WindSurf.
+   **Conflicts** (since task-539, the human used to resolve them in WindSurf) : `git merge --abort`
+   in every repo, nothing is pushed. Write in the `## Code Review Summary`
+   `### Passage N (synchronisation, conflit à l'étape 8) — CHANGES REQUESTED`, with the repos, the
+   files in conflict (`git merge-tree --write-tree --name-only origin/{integration} HEAD`) and the
+   commits that `{integration}` brought, then `**Synchronisations**: N+1` (field created at 1).
+   `**Reprises**` does not move. `step.sh end --step review --status changes --note "synchronisation N+1"`,
+   commit the control plane, and invoke `Skill(develop, "{task-id} --synchro")` in the same turn
+   (rule 13). At a **fourth** synchronisation, halt instead : `questions/{task-id}.md` (the merges of
+   the lane are not ordered, the human decides).
 
 9. **Open PRs** for each pushed repo :
 
@@ -391,7 +414,9 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
    `gh pr list --head $branch --state open` la trouve. Mettre à jour son corps
    (`gh pr edit {num} --body-file …`) au lieu d'en créer une. Le corps porte en tête :
    « Reprise après la recette humaine du {date} : R1… corrigés ». Côté TFS, `pr.sh create` est
-   déjà idempotent.
+   déjà idempotent. Après une **synchronisation** (task-539), le corps porte en tête
+   « Synchronisation avec {integration} du {date} : {fichiers en conflit}, résolution relue ; analyse
+   Sonar non rejouée » (cette dernière mention seulement si `/sonar` a sauté pour cette raison).
 
    Include the code review summary in the PR body under a `## Code Review`
    section so the human can see the review when merging.

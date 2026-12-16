@@ -152,6 +152,13 @@ D="$TEMP/forge-e2e/{task-id}"
 python Tools/e2e/lane_cache.py run --task {task-id} --lane mobile --lane angular --out "$D"
 ```
 
+> **Après une synchronisation** (task-539 : dernier passage du `## Code Review Summary` = revue approuvée d'une
+> synchronisation), ajouter `--since-base {base avant fusion}`, la base d'api-mail lue dans le dernier
+> `### Synchronisation N` du `## Develop log`. Le périmètre gagne les scénarios que `develop` a créés ou montés de
+> version depuis cette base : la fusion les a croisés avec le code de la task (task-470 : son `E2E-ATTACH-003`
+> rencontrait l'`E2E-ATTACH-002` de task-535). Le `## E2E log` les nomme à part :
+> « Socle + N scénarios créés + M apportés par la synchronisation — {identifiants} ».
+
 > **Les deux voies ensemble** (bascule du 2026-12-12, outillage de task-519). S'il reste **deux** voies à jouer
 > après la réutilisation, l'outil les joue **en même temps, sur un seul montage du backend**
 > (`npm run e2e:headless:all`, soit `run.mjs --with-angular` dans `Client/Mobile`) : ≈ 18 min au lieu de
