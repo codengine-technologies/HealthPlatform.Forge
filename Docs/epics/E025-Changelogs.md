@@ -8,6 +8,57 @@
 
 ## Historique détaillé des changelogs
 
+### v0.9 — task-472 : règle 14, chaque personne son accès, chaque acte sa trace exacte (api-mail)
+
+- **État** : `done`. PR ouverte le 2026-12-16, en attente du merge humain (HAG). Couloir `forge-5`, deux reprises
+  automatiques (trois passages de revue anticipée).
+  - Passage 1 (B1–B3 + course) : préférences par abonné absentes de `events/stream` (filtre sorti dans
+    `SseSubscriberPreferences`, partagé avec `notifications/stream`) ; `/sync/logout` n'arrêtait pas la synchro de la
+    délégataire quand le titulaire restait connecté ; preuves d'intégration manquantes (révocation et déconnexion
+    assemblées, `IsSystemAct` à l'ingestion, jokers des contacts, recherche avancée et `ApplyTraitCoarseFilter`) ;
+    `CloseOnRelease` jamais lu par la passe de maintenance (`CloseIfRequested`).
+  - Passage 2 (R1, né du correctif de B2) : `/sync/logout` sert aussi à la bascule de boîte (weda2, mobile) ;
+    `StopSyncOnLogoutAsync` n'arrête la synchro et ne ferme les connexions que si la personne n'a plus de session sur
+    la boîte (`IMailClientSessionManager.HasActiveSessionsOf`, par `OwnerSubject`). S1 : arrêt avant fermeture dans
+    `StopSyncStartedByAsync`. S2 : `CloseOnRelease` posé avant la tentative de verrou.
+  - Passage 3 : APPROVED à `3427f698`.
+- **PR** : api-mail [#412](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/412), label
+  `awaiting-human-merge`. `contract_impact.py` : aucun impact (api-mcp, client-mobile, client-angular). Aucun
+  changement de contrat dtos-mss (la recherche de patients réutilise `MailSearch`).
+- **Correctifs api-mail** (`b94d7c35`, passe qualité `3bee1e78`, `1778c7f7`, reprises `2c6f682d` et `3427f698`,
+  Sonar `5ffb53af` et `fc8e4941`) :
+  - **Journal** : drain trié par classe SQL — 22/23 cherchées par dichotomie, trace fautive en `audit_quarantine`
+    (migration TenantDb `20261216095000_AddAuditQuarantine`, compteur `mss_audit_traces_quarantined_total`) ;
+    42, réseau et délais passagers, sans plafond (`MaxPersistAttempts` retiré) ; NUL retirés.
+  - **Objet de la trace** : `[Audited]` résout le patient (valeur rendue, `patientId` de la route ou du corps) ;
+    `FolderFromRoute` ne décode plus deux fois. Ingestion (réception, traitement) en `IsSystemAct`.
+  - **Recherches** : `ILike` échappé (`SearchQueryHelper`), 2 caractères minimum, 50 au plus, trace `MailSearch`
+    « PATIENT SEARCH by {critères} » ; contacts échappés ; `ApplyTraitCoarseFilter` échappé.
+  - **Journal en lecture** : fenêtre de 92 jours sans `DateTo`, `Search` journalisé par sa longueur ; plancher de
+    rétention `HealthDataAccess` à 3 653 jours.
+  - **Personne** : `GetCurrentPersonIdAsync` pour réglages et signatures (403 sans personne) ; registre des
+    connexions de fond indexé par (adresse, `sub`), commande `CloseBackgroundConnections` diffusée ; plafond de
+    sessions par (adresse, personne) ; `NotificationPreferencesFilter` à la livraison, par abonné.
+- **Tests** : suite complète verte (domain 388, infrastructure 757, api 1 468, application 4 664 dont 1 ignoré,
+  integration 1 540 dont 18 ignorés). Chaque comportement atteignable par un endpoint a son test d'intégration sur
+  la vraie pile, vu rouge (rouge avant correctif ou mutation, consignés au Develop log) ; harnais
+  `MailboxAccessLockIntegrationTests` sur le vrai `BackgroundSyncManager`, le vrai registre et le vrai
+  `MailClientSessionManager`.
+- **E2E** : socle, mobile et angular verts, parité verte, aucun flaky ; aucun scénario ajouté.
+- **Sonar** : Quality Gate OK, `new_coverage` 97,2 % (94,0 % à la 1re analyse) ; S6966 et CA1859 corrigés, 7 tests
+  ajoutés ; Phase 2 (legacy) non jouée.
+- **Arbitrages ouverts (au merge)** : onglet Patients de client-mobile (une lettre → 400, `catchError` après
+  `switchMap`) — task mobile à merger avec celle-ci ; `search/advanced` sans critère (50 fiches) ; une synchro par
+  boîte (le scénario DoD « A puis B, deux connexions » ne se produit pas tel quel).
+- **Suggestions ouvertes** : `CloseOnRelease` résiduel borné par la maintenance ; `HasActiveSessionsOf` limité à
+  l'instance qui répond (même limite que `HasActiveSessionsForEmail`) ; gestionnaire de sessions du harnais non
+  libéré.
+- **Préventions** : `conventions/csharp.md` — `cle-de-ressource-par-personne` (Occurrences 5),
+  `echec-de-lot-non-impute-a-tout-le-lot`, `acte-de-fond-trace-acte-systeme` (nouvelles) ; S125, S4457, CA1859
+  (21), S6966 (3, variante `SemaphoreSlim.Wait(0)`).
+
+---
+
 ### v0.8 — task-476 : mobile, une liste montre ce qui existe, une panne se voit (client-mobile, api-mail)
 
 - **État** : `done`. PR ouvertes le 2026-12-16, en attente du merge humain (HAG). Couloir `forge-4`, deux reprises
@@ -460,7 +511,7 @@
 | task-469 | archived (PR api-mail #403, mobile #150, angular !12454) | api-mail, client-mobile, client-angular | Rédaction sans script : citations, brouillons, modèles, signatures — assainissement serveur à l'écriture et à la lecture, saisie contrôlée, citation échappée, éditeur assaini, CSP mobile |
 | task-470 | wip | api-mail, client-angular, client-mobile | Pièces jointes et contenus distants |
 | task-471 | done (PR api-mail #408, mobile #154) | api-mail, client-mobile | Accès à l'API : audience, `azp` et type du jeton exigés, `?token=` limité aux flux SSE, flux fermés à l'échéance et en échec fermé, journaux sans adresse (pseudonymes, `OfKey` sur les clés composées), clés de session attachées à la personne, en-têtes transférés des seuls proxys déclarés ; flux mobiles rouverts avec le jeton frais |
-| task-472 | todo | api-mail | Règle 14 : chaque personne son accès, chaque acte sa trace exacte |
+| task-472 | done (PR api-mail #412) | api-mail | Règle 14 : chaque personne son accès, chaque acte sa trace exacte — connexions de fond, plafond de sessions, préférences, réglages et signatures par personne ; journal sans perte (quarantaine), patient et acte système dans la trace ; recherches échappées, bornées et tracées ; lecture du journal bornée, rétention garantie |
 | task-473 | archived (PR #394 mergée) | api-mail | Envoi et synchronisation : jamais deux fois, jamais perdu |
 | task-474 | done (PR api-mail #409) | api-mail | Entrées bornées, erreurs propres, assistant IA borné : envoi validé avant le MIME, contacts stockés tels que saisis (migration de décodage), pages et listes bornées, erreurs typées sans fuite, chemins de dossier limités à l'espace personnel, contenu des mails hors du message système de l'IA |
 | task-476 | done (PR mobile #156, api-mail #411) | client-mobile, api-mail | Mobile : une liste montre ce qui existe, une panne se voit — recherche à liste propre, réponses vérifiées contre l'affiché, pannes « Indisponible », flux rouverts à la reprise, écritures détachées de la page, envoi hors ligne « non parti » ; scénario E2E-SEARCH-016 |

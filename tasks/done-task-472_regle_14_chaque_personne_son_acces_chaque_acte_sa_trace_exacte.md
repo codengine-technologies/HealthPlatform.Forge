@@ -362,6 +362,10 @@ et 5 passes de couverture OpenCover, toutes vertes (8 817 tests).
 - `/lint-angular` : skipped — client-angular non touché (ni dans `**Repos**`, ni branche de task).
 - `/lint-mobile` : skipped — client-mobile non touché (ni dans `**Repos**`, ni branche de task).
 
+## PRs
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/412 — label `awaiting-human-merge`
+  (cible `develop`).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -459,6 +463,16 @@ Pas de récidive. Aucun bloquant.
 - Inchangés : recherche avancée sans critère, onglet Patients de client-mobile (minimum de 2 caractères), synchro
   unique par boîte.
 
+### Validation finale — APPROVED
+
+- Build + tests : vert de /sonar réutilisé (`fc8e4941`, `green.py check`) ; `origin/develop` n'a pas avancé.
+- Relecteur : `reviewer` (Opus 5.5), diff postérieur à l'approbation `3427f698..fc8e4941` (corrections /sonar). Aucun
+  bloquant. Serena : non utilisé (un seul symbole de production modifié), repli `git grep` (2 recherches).
+- Règle 1b : table du passage 3 inchangée ; le diff ne change aucun comportement atteignable par un endpoint.
+- E2E : `**E2E : vert**` (socle, deux voies, parité verte).
+- Suggestion : `CloseBackgroundConnectionsOfAsync_WhenTheBroadcastFails_StillClosesHere` pourrait affirmer l'ordre
+  (fermeture locale avant diffusion) par `Received.InOrder`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-472 --sync` — ne pas éditer à la main)*
@@ -472,7 +486,9 @@ Pas de récidive. Aucun bloquant.
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 38 s | — | — | — | e2e ×2 (3 min 06 s) |
-| **Total cycle** | | **1 h 49 min** | **7 (5 min 27 s)** | **15 (2 h 19 min)** | **4 (2 min 34 s)** | |
+| /review | ok | 1 min 33 s | — | — | — | — |
+| /tech-writer | ok | 26 s | — | — | — | — |
+| **Total cycle** | | **1 h 51 min** | **7 (5 min 27 s)** | **15 (2 h 19 min)** | **4 (2 min 34 s)** | |
 
 ## E2E log
 
