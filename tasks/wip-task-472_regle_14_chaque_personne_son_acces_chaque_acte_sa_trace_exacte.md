@@ -394,6 +394,34 @@ B1, B3 et la course : corrigés. B2 : corrigé, mais son correctif introduit R1 
 - Inchangés depuis le passage 1 (recherche avancée sans critère, onglet Patients de client-mobile, synchro unique par
   boîte).
 
+### Passage 3 (revue anticipée, après reprise 2) — APPROVED
+
+**approved at** : api-mail `3427f698`.
+Relecteur : `reviewer` (Opus 5.5), diff de la reprise `2c6f682d..3427f698` lu en premier. Serena : utilisé (3 recherches),
+complété par `git grep` (`OwnerSubject`, `SyncCommandKind`, `RegisterImapSessionGauges`).
+`contract_impact.py check` : api-mcp aucun impact, client-mobile aucun impact, client-angular aucun impact.
+
+| Constat | Test | Preuve rouge |
+|---|---|---|
+| R1 : une autre session de la personne garde sa synchro | intégration `ADelegateWhoLeavesOneSession_WhileKeepingAnotherOnTheMailbox_…` (vrai gestionnaire de sessions) | vu rouge sur `2c6f682d` |
+| R1 (inverse) : dernière session, synchro arrêtée | intégration `ADelegateWhoLogsOut_WhileTheHolderStaysConnected_…` (vraie session du titulaire) | vu rouge au passage 2 |
+| S1 : arrêt avant fermeture | unitaire `StopSyncStartedByAsync_StopsTheWorkerBeforeClosingTheConnections` | vu rouge |
+| S2 : drapeau avant le verrou | aucun test déterministe ; filet de la passe de maintenance | — |
+
+Pas de récidive. Aucun bloquant.
+
+#### Suggestions (non bloquantes)
+- S-a : une fenêtre résiduelle peut laisser `CloseOnRelease` posé. Elle est bornée par la passe de maintenance
+  (≤ 60 s) ; au pire, une reconnexion.
+- S-b : le `MailClientSessionManager` du harnais `MailboxAccessLockIntegrationTests` n'est pas libéré. Fuite de test,
+  sans effet sur le résultat.
+- S-c : `HasActiveSessionsOf` ne voit que l'instance qui répond, comme `HasActiveSessionsForEmail`. Limite à noter pour
+  un déploiement à plusieurs instances.
+
+#### Arbitrage humain
+- Inchangés : recherche avancée sans critère, onglet Patients de client-mobile (minimum de 2 caractères), synchro
+  unique par boîte.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-472 --sync` — ne pas éditer à la main)*
@@ -402,5 +430,5 @@ B1, B3 et la course : corrigés. B2 : corrigé, mais son correctif introduit R1 
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
 | /develop | ok | 34 min 30 s | 4 (1 min 58 s) | 5 (1 h 21 min) | — | api-mail 4B/5T, reprise 2 |
-| /review-code | changes | 3 min 08 s | — | — | — | reprise 2 |
-| **Total cycle** | | **38 min 16 s** | **4 (1 min 58 s)** | **5 (1 h 21 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 23 s | — | — | — | — |
+| **Total cycle** | | **37 min 31 s** | **4 (1 min 58 s)** | **5 (1 h 21 min)** | **0 (0.0 s)** | |
