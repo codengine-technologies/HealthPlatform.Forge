@@ -131,7 +131,8 @@ dans une branche d'essai, ou en montant les deux tasks ensemble.
 | /lint-mobile | ok | 27 s | — | — | — | — |
 | /e2e | ok | 2 min 55 s | — | — | — | e2e ×2 (2 min 28 s) |
 | /review | ok | 29 min 37 s | 3 (2 min 50 s) | 3 (31 min 15 s) | — | client-mobile 1B/1T, api-mail 1B/1T, client-angular 1B/1T |
-| **Total cycle** | | **1 h 23 min** | **8 (6 min 28 s)** | **10 (1 h 07 min)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 1 min 19 s | — | — | — | — |
+| **Total cycle** | | **1 h 24 min** | **8 (6 min 28 s)** | **10 (1 h 07 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 05 s)
 

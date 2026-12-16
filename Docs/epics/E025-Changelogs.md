@@ -8,6 +8,26 @@
 
 ## Historique détaillé des changelogs
 
+### v0.11 — task-538 : recherche de patients, deux lettres au moins, une erreur ne l'arrête jamais (api-mail, client-mobile, client-angular)
+
+- **État** : `done`. PR ouvertes le 2026-12-16, en attente du merge humain (HAG). Couloir `forge-2`, aucune reprise.
+- **PR** : api-mail [#414](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/414), client-mobile
+  [#158](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/158), client-angular
+  [!12571](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12571), label `awaiting-human-merge`.
+  `contract_impact.py` : aucun impact.
+- **client-mobile** et **client-angular** : `MIN_SEARCH_LENGTH = 2`, seuil appliqué par un `map` avant
+  `distinctUntilChanged` (une saisie sous le seuil relit la liste du jour, aucune requête `patients/search`), signal
+  `tooShort` et indication `patient-search-hint` ; `catchError` dans le `switchMap` (mobile : « Indisponible —
+  Réessayer », design de task-476 repris).
+- **api-mail** : catalogue seul, `E2E-PATIENT-006` v1 (mobile et angular requis).
+- **Tests** : 5 tests mobile, 2 tests Angular, chacun vu rouge par mutation ; `E2E-PATIENT-006` rouge sur le code
+  muté (`MUTATION-538`), puis vert sur les deux clients.
+- **E2E** : socle + `E2E-PATIENT-006`, mobile et angular verts, parité verte. Sonar : skipped (YAML seul). Lint : 0 erreur.
+- **Arbitrage ouvert (au merge)** : recouvrement avec task-476 (client-mobile #156) sur le même composant ; la seconde
+  PR mergée résout le conflit en gardant le seuil. task-472 (api-mail #412) ne se merge pas avant celle-ci.
+- **Préventions** : `conventions/e2e.md` — trou du filet (seuil serveur prouvé par une saisie sous le seuil) ;
+  `conventions/angular.md` — récidive `catcherror-dans-le-switchmap`.
+
 ### v0.10 — task-470 : pièces jointes et contenus distants, rien ne s'exécute, rien ne se charge à l'insu du médecin (api-mail, client-angular, client-mobile)
 
 - **État** : `done`. PR ouvertes le 2026-12-16, en attente du merge humain (HAG). Couloir `forge-3`, huit reprises.
@@ -568,5 +588,6 @@
 | task-473 | archived (PR #394 mergée) | api-mail | Envoi et synchronisation : jamais deux fois, jamais perdu |
 | task-474 | done (PR api-mail #409) | api-mail | Entrées bornées, erreurs propres, assistant IA borné : envoi validé avant le MIME, contacts stockés tels que saisis (migration de décodage), pages et listes bornées, erreurs typées sans fuite, chemins de dossier limités à l'espace personnel, contenu des mails hors du message système de l'IA |
 | task-476 | done (PR mobile #156, api-mail #411) | client-mobile, api-mail | Mobile : une liste montre ce qui existe, une panne se voit — recherche à liste propre, réponses vérifiées contre l'affiché, pannes « Indisponible », flux rouverts à la reprise, écritures détachées de la page, envoi hors ligne « non parti » ; scénario E2E-SEARCH-016 |
+| task-538 | done (PR api-mail #414, mobile #158, angular !12571) | api-mail, client-mobile, client-angular | Recherche de patients : deux lettres au moins sur les deux clients, indication sans erreur, panne qui n'arrête jamais la recherche suivante ; scénario E2E-PATIENT-006 |
 | task-530 | done (PR api-mail #404, dtos-mss #83) | api-mail, dtos-mss | Routes de diagnostic IA supprimées avec le code rattaché et `ManagementDtos` ; client-blazor sorti du périmètre (décision B), task séparée à ouvrir |
 | task-477 | abandonnée (2026-12-13) | client-mobile, client-angular, api-mail | Mobile : session, stockage et écran protégés |
