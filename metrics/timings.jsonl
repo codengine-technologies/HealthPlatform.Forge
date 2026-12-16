@@ -14428,3 +14428,5 @@
 {"ts":"2026-12-16T11:23:43+01:00","run_id":"-","type":"step","task":"task-535","step":"e2e","status":"ok","note":"vert — socle + E2E-ATTACH-002, Angular rejouée seule","iterations":null,"duration_ms":570277}
 {"ts":"2026-12-16T11:24:52+01:00","run_id":"-","type":"step_start","task":"task-535","step":"review"}
 {"ts":"2026-12-16T11:26:08+01:00","run_id":"-","type":"step","task":"task-535","step":"review","status":"ok","note":"","iterations":null,"duration_ms":75178}
+{"ts":"2026-12-16T11:26:17+01:00","run_id":"-","type":"step_start","task":"task-535","step":"tech-writer"}
+{"ts":"2026-12-16T11:26:48+01:00","run_id":"-","type":"step","task":"task-535","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":31073}
