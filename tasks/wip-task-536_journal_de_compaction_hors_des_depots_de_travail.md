@@ -144,6 +144,103 @@ s'assouplit.
 
 > **Pré-flight** : bascule de `api-mail` feat/hpf-task-474-entrees-bornees-erreurs-propres (task-474 en done-) → develop @6c69f5c6.
 
-- `forge` (plan de contrôle `HealthPlatform.Forge`) : pas de branche de task au `/start` ; le diff du plan de contrôle
-  est soumis à la relecture humaine avant d'atteindre `develop` (règle d'or 7), modalité consignée par `/develop`.
+- `forge` (plan de contrôle `HealthPlatform.Forge`) : pas de branche de task au `/start`. Pour la relecture humaine
+  (règle d'or 7), `/develop` a commité le diff du plan de contrôle sur la branche
+  `chore/hpf-task-536-journal-de-compaction-hors-des-depots-de`, poussée sur GitHub, **pas sur `develop`** :
+  https://github.com/codengine-technologies/HealthPlatform.Forge/tree/chore/hpf-task-536-journal-de-compaction-hors-des-depots-de
 - `client-angular` (pushed, TFS) : chore/hpf-task-536-journal-de-compaction-hors-des-depots-de — depuis feature/nova-mss-weda-integration
+
+## Develop log
+
+- Repos touched : forge (branche de relecture, voir `## Branches`), client-angular
+- DTOs published : no DTO change — Interop published : no interop change
+- Décision appliquée : variante « suppression du hook » (décision humaine du 2026-12-16, en tête du task file).
+- Commits :
+  - forge : `e6ffa83f` chore(forge): task-536 — suppression du hook PostCompact, test : aucun hook n'écrit dans le
+    répertoire courant (`.claude/settings.json`, `.claude/hooks/test_settings_hooks.py` nouveau,
+    `.claude/hooks/test_hooks.sh` qui le joue). **Non poussé sur `develop`** : branche
+    `chore/hpf-task-536-journal-de-compaction-hors-des-depots-de` du plan de contrôle, à relire puis fusionner par
+    l'humain (règle d'or 7). Tant qu'elle n'est pas fusionnée, `develop` garde l'ancien hook.
+  - client-angular : `033f01e3` chore(mss): `git rm --cached front/.claude/compact-log.txt` + ligne
+    `**/.claude/compact-log.txt` au `.gitignore` racine du dépôt. Le reste de `front/.claude/` est intact
+    (`hooks/lint-models.mjs`, `hooks/lint-styles.mjs`, `settings.json`, `skills/…` toujours suivis).
+- **Test de prévention (règle 6)** : `python3 .claude/hooks/test_settings_hooks.py [settings.json]`, aussi joué en fin
+  de `bash .claude/hooks/test_hooks.sh`. Pour chaque hook de type command : (1) jouée depuis un dépôt jetable doté
+  d'un `.claude/` (`CLAUDE_PROJECT_DIR` pointé ailleurs), la commande n'y crée, modifie ni supprime aucun fichier ;
+  (2) aucune redirection `>`, `>>`, `tee` vers un chemin relatif.
+  - **Vu rouge** sur le hook actuel (`git stash push -- .claude/settings.json` puis le test) : `FAIL - PostCompact …
+    écrit dans le répertoire courant : .claude/compact-log.txt` et `redirection vers un chemin relatif :
+    .claude/compact-log.txt`, code 1. **Vert** après suppression : 6 contrôles ok, code 0.
+  - **Mutations** (copies de `settings.json` passées en argument, le vrai fichier intact) : un `PreToolUse`
+    `bash -c 'echo trace >> logs/hook.log'` → FAIL (redirection relative ; le contrôle (1) seul ne le voit pas, le
+    dossier `logs/` n'existant pas, d'où les deux contrôles) ; un `Stop` `tee -a journal.txt` → FAIL (les deux
+    contrôles). Témoin : un `Stop` `echo x >> "$CLAUDE_PROJECT_DIR/.claude/ok.log"` → vert (chemin absolu accepté).
+- Règle 5 : `Tools/repos/preflight.sh` et `agents/merge.md` inchangés (`git diff --quiet origin/develop -- …`),
+  `bash Tools/repos/test_preflight.sh` vert. `bash .claude/hooks/test_hooks.sh` : TOUS LES TESTS PASSENT.
+- `CLAUDE.md` : inchangé (le hook n'y était pas décrit).
+- Le `.gitignore` du plan de contrôle garde sa ligne `.claude/compact-log.txt` : les anciens journaux locaux restent
+  ignorés.
+- Local build / test : client-angular `npm ci` ✓, `npm run build` ✓, `npm test` ✓ (12/12, cache Nx : le changement ne
+  touche aucune entrée de projet).
+- **Remise en état des couloirs (règle 7)** — à jouer **par l'humain**, ou par un `/start` de VM seulement s'il le décide,
+  sur chaque machine (poste, forge-1 à forge-5), depuis la racine du workspace, **avant** le `pull.sh` qui suit le
+  merge de la PR client-angular. Elle jette les lignes locales du journal (que personne ne lit) :
+  ```bash
+  git -C Client/Angular restore --staged --worktree -- front/.claude/compact-log.txt 2>/dev/null || true
+  ```
+  Après le merge, l'avance rapide supprime le fichier du suivi ; une copie restée sur le disque est ignorée.
+  La session doit aussi être relancée après la fusion de la branche du plan de contrôle : les hooks se chargent au
+  démarrage.
+- Passe qualité (/simplify) : No change — client-angular (deux lignes de `.gitignore` et une sortie de suivi) ; forge
+  (un test de 120 lignes relu, rien à factoriser : aucun utilitaire existant ne parse les hooks).
+- DOD self-check : 9/10 vérifiés par commande ; restent la relecture humaine du diff forge (règle d'or 7) et la
+  mesure après coup (règle d'or 5, `grep -l compact-log tasks/*.md` sur les cycles suivants).
+- Green marked : client-angular (`Tools/green/green.py`)
+- Serena : non utilisé (aucun code C# ni TypeScript touché), recherche par `grep`.
+- Next step : /review task-536 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- **approved at** : forge `e6ffa83f` (branche `chore/hpf-task-536-journal-de-compaction-hors-des-depots-de`) ;
+  client-angular `033f01e3`.
+- Relecteur : sous-agent `reviewer` (indépendant). Serena : non utilisé (aucun code C# ni TypeScript touché), recherches
+  par git et grep.
+- Règle 1b : sans objet, aucun comportement atteignable par un endpoint. Prévention de la règle 6 : preuve rouge
+  rejouée par le relecteur (ancien `settings.json` → 2 FAIL, code 1 ; branche → 6 ok, code 0).
+- 4c, `contract_impact.py check` : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact
+  (avertissements de lecture tolérante préexistants, sans effet).
+- 4b, clause DoD scénario : sans objet, aucun parcours médecin créé ni modifié.
+- ✅ `.claude/settings.json` : seul le bloc `PostCompact` retiré, JSON valide, trois autres hooks inchangés.
+- ✅ Effets de bord du test maîtrisés (répertoire jetable, `CLAUDE_PROJECT_DIR` ailleurs, `FORGE_NOTIFY=off`,
+  `FORGE_KEEPAWAKE=off`, `GIT_CEILING_DIRECTORIES`, délai 20 s).
+- ✅ client-angular : fichier hors suivi, ignoré (`.gitignore:9`), reste de `front/.claude/` suivi, `next`/`master`
+  intacts. Règle 5 : `preflight.sh`, `agents/merge.md`, `CLAUDE.md` inchangés.
+
+#### Suggestions (non bloquantes)
+- ⚠️ `test_settings_hooks.py` : une cible en `$PWD/…` ou `$(pwd)/…` n'est pas vue par le contrôle de lecture (la
+  forme d'une réécriture « en absolu » mal faite) ; à traiter comme relative.
+- ⚠️ `test_settings_hooks.py` : tout `>` compte comme redirection ; une comparaison (`jq 'select(.n > 0)'`) donnerait
+  un rouge à tort (sens sûr). Ignorer les cibles numériques ou documenter la limite.
+- ⚠️ Portée : seules les commandes en ligne sont relues ; un script appelé par un hook n'est pas inspecté (les trois
+  actuels n'écrivent rien en relatif). Limite à documenter.
+
+#### À corriger par la reprise
+- aucun
+
+#### Arbitrage humain
+- aucun (reste la relecture du diff du plan de contrôle avant fusion, règle d'or 7, prévue par la DoD)
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-536 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 50 s | — | — | — | — |
+| /develop | ok | 5 min 26 s | 1 (7.1 s) | 1 (2.9 s) | — | client-angular 1B/1T |
+| /review-code | ok | 1 min 41 s | — | — | — | — |
+| **Total cycle** | | **7 min 58 s** | **1 (7.1 s)** | **1 (2.9 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : restore ×1 (2 min 13 s)
