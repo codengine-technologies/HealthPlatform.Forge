@@ -130,7 +130,8 @@ dans une branche d'essai, ou en montant les deux tasks ensemble.
 | /lint-angular | ok | 45 s | — | — | — | — |
 | /lint-mobile | ok | 27 s | — | — | — | — |
 | /e2e | ok | 2 min 55 s | — | — | — | e2e ×2 (2 min 28 s) |
-| **Total cycle** | | **53 min 59 s** | **5 (3 min 38 s)** | **7 (36 min 10 s)** | **0 (0.0 s)** | |
+| /review | ok | 29 min 37 s | 3 (2 min 50 s) | 3 (31 min 15 s) | — | client-mobile 1B/1T, api-mail 1B/1T, client-angular 1B/1T |
+| **Total cycle** | | **1 h 23 min** | **8 (6 min 28 s)** | **10 (1 h 07 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 05 s)
 
@@ -261,3 +262,19 @@ Socle + 1 scénario créé — E2E-PATIENT-006.
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+### Validation finale — APPROVED
+
+- Aucun commit depuis l'approbation (HEAD = SHA approuvés) : pas de diff à relire.
+- Fusion des branches d'intégration (task-535 mergée entre-temps, fichier HPRIM, sans recouvrement) : build + suites
+  rejoués après fusion, tous verts — api-mail (domain 389, infrastructure 757, api 1485, application 4644,
+  integration 1545), client-mobile build + 2415, client-angular build + 12/12. Vert marqué par /review.
+- DoD : vérifiée (build/tests, tests unitaires vus rouges, scénario E2E-PATIENT-006 v1 au catalogue et dans les deux
+  suites, prouvé rouge puis vert, `data-testid`, conventions e2e et angular, `/e2e` vert). Observations du médecin :
+  Manual Test Plan, à la recette.
+- E2E : `**E2E : vert**`, socle + E2E-PATIENT-006, deux rapports exécutés, périmètre `socle,E2E-PATIENT-006`.
+
+## PRs
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/414 — label `awaiting-human-merge`
+- `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/158 — label `awaiting-human-merge`
+- `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12571 — label `awaiting-human-merge` (cible feature/nova-mss-weda-integration)
