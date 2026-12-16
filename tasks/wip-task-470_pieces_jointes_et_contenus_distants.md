@@ -154,7 +154,7 @@ Règles :
 
 ## Timings
 
-*(généré par `tools/timing/report.sh --task task-470 --sync` sur forge-3 ; ligne /recette ajoutée à la main le 2026-12-16, faute des lignes de forge-3 dans le journal partagé)*
+*(généré par `tools/timing/report.sh --task task-470 --sync` — ne pas éditer à la main)*
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
