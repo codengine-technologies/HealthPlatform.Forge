@@ -1,51 +1,55 @@
-Résolu — A, sixième reprise limitée à B9 (décision humaine du 2026-12-16)
+Résolu — A, test E2E-ATTACH-003 adapté sans fetch dans la page, CSP inchangée (décision humaine du 2026-12-16)
 
-> L'humain autorise une sixième reprise au-delà du plafond de 5 (règle 13), limitée à B9 : normaliser les fins de
-> ligne comme le navigateur avant le décodage, avec un test unitaire et une variante du test d'intégration, vus
-> rouges, et resserrer la borne du test 4723 (S3). Rien d'autre n'entre dans cette reprise. La chaîne va ensuite au
-> bout.
+> L'humain choisit l'option A : une reprise limitée au test E2E-ATTACH-003 du client mobile. Le test relit l'aperçu PDF
+> côté Playwright, sans `fetch` dans la page, et garde ses deux vérifications (type `application/pdf`, début `%PDF-`).
+> La CSP de task-469 reste inchangée. La forge rejoue E2E-ATTACH-003 seul, puis `/e2e` sur les deux clients, la
+> validation finale, et ouvre les PR. Rien d'autre n'entre dans cette reprise.
 
-# task-470 — Arbitrage : plafond de 5 reprises atteint, un constat de sécurité corrigeable reste ouvert (B9)
+# task-470 — `/e2e` rouge après la synchronisation : la CSP de task-469 bloque le contrôle du test E2E-ATTACH-003 (mobile)
 
-**Étape** : `/review task-470 --code`, passage 6, après la reprise 5.
-**Couloir** : forge-3. **Reprises** : 5 sur 5 (plafond de la règle 13).
-**État** : la task est en `wip-`. Rien n'a été mergé et aucune PR n'est ouverte. api-mail est à `344627ca`, avec la
-suite complète verte.
+**Étape** : `/e2e task-470`, après la reprise 7 (synchronisation, décision humaine du 2026-12-16).
+**Couloir** : forge-3. **Reprises** : 7.
+**État** : la task est en `wip-`. Aucune PR n'est ouverte et rien n'est mergé. Les trois branches sont synchronisées
+et poussées (api-mail `ffee334f`, client-mobile `7abe9b9d`, client-angular `8b7d894f`).
 
-## Ce que la reprise 5 a réglé
+## Ce qui est fait (reprise 7)
+- Fusion des branches d'intégration dans les trois dépôts, avec les deux conflits résolus en gardant les deux comportements.
+- Le scénario est renommé `E2E-ATTACH-003` dans le catalogue, les deux clients et `conventions/e2e.md`.
+- Les trois suggestions de test de la revue finale sont appliquées. Leurs bornes sont prouvées par mutation.
+- Les suites des trois dépôts sont vertes après la fusion. `contract_impact` ne signale aucun impact.
+- `/review --code`, passage 9 : **APPROVED**.
+- `/sonar` : Quality Gate OK, couverture du nouveau code 97,3 %, aucun nouvel incident.
+- `/lint-angular` et `/lint-mobile` : 0 erreur.
 
-La décision du 2026-12-16 (option A, avec ses deux exigences) est tenue, et la revue l'a vérifiée :
-- **Le délai de 2 s couvre tout** : estimation, analyse, parcours, et écriture des attributs d'un élément.
-  - La revue a rejoué six formes pathologiques : toutes sont servies entre 1,15 et 2,2 s.
-  - Une imbrication évidente est servie en texte en 38 ms.
-  - Aucun trou hors délai n'a été trouvé.
-- **L'estimateur n'est plus présenté comme une garantie.**
-- **Surcoût mesuré sur des mails courants** (newsletter, Outlook, mail simple, six comptes rendus CDA) : +0,5 à
-  +1 ms. La sortie est identique à `develop`.
-  - Le détail est dans le `## Develop log`, section « Reprise 5 ».
-  - Un budget proportionnel à la taille a été essayé, puis retiré : le premier mail après un démarrage partait en
-    texte.
-- **Défaut trouvé grâce à la mesure, et corrigé** : la mise en forme des comptes rendus CDA était perdue. La
-  feuille de style de la transformation était rejetée à tort.
+## Le blocage
+- `/e2e` : la voie Angular est verte. La voie mobile est **rouge** sur `E2E-ATTACH-003`, aux deux essais. La parité
+  est verte. Détail dans le `## E2E log` du task file.
+- Erreur : `page.evaluate: TypeError: Failed to fetch` (`Client/Mobile/e2e/specs/functional.spec.ts:2491`). Le test
+  relit, dans la page, l'URL `blob:` de l'aperçu PDF pour vérifier qu'elle est typée `application/pdf` et commence par
+  `%PDF-`.
+- Cause : la fusion a apporté la Content-Security-Policy de task-469 (`src/index.html`, commit `4bd51b5`), dont la
+  directive `connect-src` n'autorise pas `blob:`. Le navigateur refuse donc ce `fetch`. L'écran, lui, affiche le cadre
+  PDF : `frame-src` autorise `blob:`, et l'assertion « le PDF s'affiche » passe juste avant.
+- Nature : **régression du test, née de la synchronisation**. La CSP bloque le moyen de contrôle du test, pas le
+  parcours du médecin. Ce test était vert avant la fusion.
+- `/e2e` est en lecture seule, et la reprise 7 était limitée à la synchronisation : la forge n'a rien corrigé.
 
-## Le constat ouvert
+## Options
+- **A (recommandée)** : une reprise limitée à ce test. Le test mobile lit l'aperçu **sans `fetch` dans la page**, par
+  exemple en relisant dans le contexte Playwright le contenu du cadre ou la réponse réseau du PDF. La CSP de task-469
+  reste inchangée. La forge rejoue ensuite E2E-ATTACH-003 seul, puis `/e2e` sur les deux clients, la validation
+  finale, et ouvre les PR.
+- **B** : ajouter `blob:` à la directive `connect-src` des trois variantes de `index*.html` du client mobile. Le test
+  reste tel quel, mais la CSP de task-469 s'assouplit pour tout script de l'application : c'est un choix de sécurité,
+  qui revient à l'humain.
+- **C** : l'humain corrige lui-même le test sur `fix/hpf-task-470-…` (client-mobile), puis relance `/e2e task-470`.
 
-**B9** : en mode document médical, un échappement CSS suivi d'un retour chariot et d'un saut de ligne passe le
-filtre. La revue l'a vérifié dans un vrai navigateur : une image distante est alors chargée à l'ouverture d'un
-compte rendu.
-- Ce défaut existait déjà avant la task. Le correctif de la reprise 5 l'a réduit sans le fermer.
-- Le correctif est identifié et court : normaliser les fins de ligne comme le navigateur avant le décodage. Il
-  s'accompagne d'un test unitaire et d'une variante du test d'intégration existant, vus rouges.
-- Il est corrigeable par la forge, mais la task a atteint le plafond de 5 reprises.
+---
 
-## Décision demandée
+Résolu — A, reprise limitée à la synchronisation (décision humaine du 2026-12-16)
 
-- **A — autoriser une sixième reprise, limitée à B9** (recommandé). La forge corrige B9, avec la preuve rouge, et
-  resserre la borne du test 4723 (suggestion S3). Puis la task repasse en revue et la chaîne va au bout : Sonar,
-  lint, e2e, PR.
-- **B — laisser la chaîne finir sans B9.** Les PR s'ouvrent, et B9 devient une task séparée, à merger avec
-  celle-ci ou juste après. La faille, déjà présente sur `develop`, reste ouverte jusque-là.
-- **C — corriger B9 vous-même** sur la branche, puis relancer `/review task-470 --code`.
-
-Pour relancer après la décision : `/pilote --reprendre task-470`, ou `/develop task-470 --reprise`, en indiquant
-l'option retenue dans le task file.
+> L'humain choisit l'option A. La forge fusionne les branches d'intégration et résout les deux conflits en gardant les
+> deux comportements (l'aperçu HPRIM de task-534 et le blob typé de task-470). Elle renomme le scénario de task-470
+> en `E2E-ATTACH-003`, et task-535 garde `E2E-ATTACH-002`. Elle applique les trois suggestions de test de la revue
+> finale. Elle rejoue ensuite les suites, `/review --code`, `/e2e` et la validation finale, puis ouvre les PR. Rien
+> d'autre n'entre dans cette reprise.

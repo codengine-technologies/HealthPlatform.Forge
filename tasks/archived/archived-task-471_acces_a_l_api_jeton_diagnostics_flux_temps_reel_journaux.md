@@ -598,6 +598,63 @@ Socle + 0 scénarios créés
 - Les deux PR se mergent ensemble, api-mail d'abord (même US, règle 11).
 - Action humaine avant déploiement : poser `Keycloak__Audience` et la liste des proxys de confiance dans `DevOps/`.
 
+## Retours de recette
+
+### Recette du 2026-12-16 — **ok** (humain, poste)
+
+Montés : api-mail `5193e03e`, client-mobile `a4d559b` (branches `feat/hpf-task-471-…`, PR #408 et #154),
+client-angular `2294a849` (`feature/nova-mss-weda-integration`, non touché). Environnement réel du poste : PSC,
+Keycloak local `weda-realm` (client `weda`), boîte de Virginie.
+
+**Vérifié conforme** :
+- Étape 3 : en `Staging` sans `Keycloak:Audience`, l'API refuse de démarrer, message qui nomme `Keycloak__Audience` ;
+  avec `Keycloak__Audience=weda`, ce contrôle passe.
+- Audience et client contrôlés (`Keycloak:Audience=weda`, `AllowedClients=[weda]`, posés dans la copie jetable puis
+  API redémarrée) : weda2 et mobile rouvrent leurs deux flux SSE et fonctionnent, **0 refus** `[Auth] Jeton refusé`
+  dans Seq. Les jetons des deux clients portent l'audience et le client `weda` : la règle de déploiement ne casse
+  rien si la production pose les mêmes valeurs pour ses clients.
+- Flux mobile rouverts avec le jeton frais (fermeture puis réouverture des deux flux en moins d'une seconde, vu dans
+  Seq), puis reconnexion après le redémarrage de l'API.
+- Journaux SSE : la propriété `Mailbox` est pseudonymisée, le jeton est masqué (`token=***`).
+
+**Non vérifié en recette** : jeton d'un autre client et ID token (étape 2 ; un seul client dans le realm local,
+couvert par les tests d'intégration M1–M3), coupure du proxy PSC (étape 4), journaux d'un envoi (étape 5).
+
+**Écart accepté par l'humain, traité hors de cette task** (décision du 2026-12-16 : recette `ok`) : adresse de boîte
+en clair dans `RequestQuery`, voir ci-dessous.
+
+### Hors task — pour un `/po` ultérieur (recette du 2026-12-16)
+
+**Adresse de boîte en clair dans la chaîne de requête journalisée** (règle 5 de task-471, écart antérieur à la task).
+
+- **Constat** : sur chaque événement d'une requête de flux SSE (`/mail/events/stream`, `/mail/notifications/stream`),
+  la propriété `RequestQuery` vaut `?folder=INBOX&mailbox=virginie.medecinrpps0062267%40medecin.formation.mssante.fr&token=***`.
+  Mobile et weda2 passent tous deux `?mailbox=` (EventSource n'envoie pas d'en-tête).
+- **Cause** : `RequestLoggingMiddleware.cs:126` pousse la chaîne nettoyée par `SensitiveRequestDataSanitizer`, dont
+  `SensitiveQueryKeys` (`token`, `ins`, `lastname`, `firstname`, `birthdate`, `gender`, `query`…) ne contient pas
+  `mailbox`. Le test d'intégration des journaux de task-471 capture un envoi (POST sans chaîne de requête), et le `@`
+  encodé en `%40` échappe à une recherche de `@` : le filet ne pouvait pas le voir.
+- **Attendu** : la valeur de `mailbox` masquée dans la chaîne journalisée (la boîte reste lisible par `Mailbox`,
+  pseudonymisée).
+- **Preuve demandée** : test d'intégration qui capture les journaux d'une requête SSE et n'y trouve l'adresse ni en
+  clair ni encodée, vu rouge ; consigne `conventions/csharp.md` (`gabarit-de-journal-sans-adresse`) : tout paramètre
+  de requête qui porte une adresse est dans `SensitiveQueryKeys`.
+
+**Couleur des anomalies de biologie : aligner le mobile sur weda2** (décision humaine du 2026-12-16).
+
+- **Constat** : sur la ligne de la liste des messages, le même compte rendu (UID 16335, boîte de Virginie, INBOX ;
+  Hémoglobine 10.2 g/dl `L`, Leucocytes 13.5 G/l `H`) s'affiche **en rouge sur le mobile** et **en orange sur
+  weda2**.
+- **Cause** : les deux clients classent les valeurs pareil depuis task-467 (critique = LL/HH/AA, anormal = signalé
+  par le serveur, normal sinon), mais leurs palettes diffèrent. Mobile, `mail-header.component.scss`
+  (`.mail-bio-row--abnormal` → `--ion-color-danger`, `--critical` → `--ion-color-tertiary` #920d00) : anormal et
+  critique sont deux rouges presque indiscernables. weda2, `libs/mss/…/mail-header.component.scss` (`.bio-abnormal`
+  → orange `#f59e0b`, `.bio-critical` → rouge `#dc2626`). task-467 ne fixait aucune couleur.
+- **Attendu** : sur le mobile, anomalie simple (L/H/A) en **orange**, anomalie critique (LL/HH/AA) en **rouge**, comme
+  weda2. À vérifier dans la même task : les autres écrans mobiles qui colorent une valeur signalée (lecture du
+  compte rendu, panneau d'acquittement, fiche patient), et la référence Stitch des écrans touchés.
+- **Sans lien avec task-471**, qui ne touche ni la biologie ni les styles : écart antérieur, présent sur `develop`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-471 --sync` — ne pas éditer à la main)*
@@ -613,6 +670,27 @@ Socle + 0 scénarios créés
 | /e2e | ok | 2 min 51 s | — | — | — | e2e ×4 (5 min 18 s), passage 2 : socle vert, 2 voies |
 | /review | ok | 2 min 57 s | — | — | — | PR api-mail #408, client-mobile #154 |
 | /tech-writer | ok | 59 s | — | — | — | — |
-| **Total cycle** | | **48 min 41 s** | **11 (6 min 57 s)** | **26 (2 h 49 min)** | **7 (3 min 38 s)** | |
+| /recette | ok | 41 min 36 s | — | — | — | — |
+| **Total cycle** | | **1 h 30 min** | **11 (6 min 57 s)** | **26 (2 h 49 min)** | **7 (3 min 38 s)** | |
 
 Autres commandes mesurées : lint ×2 (42 s)
+
+## Merged
+
+Mergé le 2026-12-16 par `/merge task-471 --i-tested`, déclenché par l'humain (HAG), après la recette `ok` du même jour.
+
+- `api-mail` : `10365112` (PR #408, squash) — CI `develop` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/49821347612
+- `client-mobile` : `e8222571` (PR #154, squash) — CI `develop` : https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/49821420019
+- Branches `feat/hpf-task-471-acces-a-l-api-jeton-diagnostics-flux` supprimées (distantes ; locales déjà absentes).
+
+**Dérogation humaine au contrôle de la nuit e2e (gate 2 ter), décision du 2026-12-16.** `nightly.py merge-check`
+rendait 1 : nuit du 2026-12-16 rouge (E2E-BIO-002, E2E-BIO-008). L'humain a demandé explicitement de forcer le
+merge (« force /merge 471 --i-tested »). Seul ce contrôle a été levé ; `**Corrige la nuit**` n'a pas été posé.
+Les deux rouges sont sans lien avec task-471 : BIO-008 tient à l'ordre de la suite (MAIL-002 marque la boîte lue
+avant lui), BIO-002 weda2 à un attendu écrit en dur ; leur correction est task-537. Tous les autres contrôles ont
+passé : `--i-tested`, label `awaiting-human-merge` sans `awaiting-us-completion`, aucune revue bloquante, CI des PR
+verte, PR `MERGEABLE`/`CLEAN`, arbres locaux propres.
+
+**Action humaine avant déploiement (rappel)** : `Keycloak__Audience`, `Keycloak__AllowedClients__*` (le client de
+chaque consommateur : mobile, weda2, Blazor, api-mcp) et `ForwardedHeaders__KnownProxies__*` /
+`KnownNetworks__*` dans `DevOps/`. Sans audience, l'API ne démarre pas hors Development.

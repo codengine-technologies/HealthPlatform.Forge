@@ -1,8 +1,8 @@
 # E025 — Audit 2026-11 : sécurité et fiabilité
 
-> **Statut** : 🟡 En cours — 4 features validées et livrées (task-473, task-467, task-468, task-469), 3 livrées en attente de validation (task-530, task-471, task-474), 1 en cours (task-470), 3 à venir, 1 abandonnée.
+> **Statut** : 🟡 En cours — 4 features validées et livrées (task-473, task-467, task-468, task-469), 5 livrées en attente de validation (task-530, task-471, task-474, task-476, task-472), 1 en cours (task-470), 1 à venir, 1 abandonnée.
 > **Modèle** : task-driven
-> **Version** : 0.7
+> **Version** : 0.9
 > **Auteur** : PO forge (audit du 2026-11-12/13)
 > **Audience** : PO, médecins, secrétaires médicales, direction, conformité
 > **Dernière mise à jour** : 2026-12-16
@@ -70,10 +70,10 @@ porte.
 | Une rédaction sans script | Citer un message reçu, reprendre un brouillon, utiliser un modèle ou une signature sans qu'aucun contenu venu d'ailleurs ne puisse agir dans la rédaction | task-469 | ✅ Livrée |
 | Pièces jointes et contenus distants maîtrisés | Ouvrir une pièce jointe ou un message sans qu'il s'exécute dans l'application ni charge une ressource distante sans votre geste | task-470 | 🔄 En cours |
 | Un accès à la messagerie réservé et des journaux sans donnée de santé | Compter sur un accès ouvert seulement à votre session, refermé dès qu'elle tombe, et sur des journaux techniques qui ne contiennent aucune donnée de santé | task-471 | 🟡 Livrée, en attente de validation |
-| Boîte partagée : chaque acte à son auteur | Dans une boîte partagée, garder pour vous ce qui vous appartient, et lire un journal d'audit complet où chaque acte porte le nom de la personne qui l'a fait | task-472 | ⏳ À venir |
+| Boîte partagée : chaque acte à son auteur | Dans une boîte partagée, garder pour vous ce qui vous appartient, et lire un journal d'audit complet où chaque acte porte le nom de la personne qui l'a fait | task-472 | 🟡 Livrée, en attente de validation |
 | Un courrier jamais envoyé deux fois, une synchronisation qui ne perd rien | Envoyer un courrier qui part une seule fois, même quand l'enregistrement de la trace est momentanément saturé ; retrouver tous ses messages après une synchronisation, y compris ceux arrivés pendant ; lire les heures à l'heure de Paris dans un accusé de lecture, un export et la vue « aujourd'hui » | task-473 | ✅ Livrée |
 | Des saisies bornées et des erreurs claires | Recevoir un message d'erreur compréhensible, sans détail technique ; utiliser un assistant qui ne prend jamais le contenu d'un mail pour une consigne | task-474 | 🟡 Livrée, en attente de validation |
-| Application mobile : une liste fidèle, une panne visible | Voir sur le téléphone la liste du dossier et de la boîte choisis, même sur un réseau instable ; voir une panne comme une panne ; ne jamais voir une action perdue ou appliquée ailleurs | task-476 | ⏳ À venir |
+| Application mobile : une liste fidèle, une panne visible | Voir sur le téléphone la liste du dossier et de la boîte choisis, même sur un réseau instable ; voir une panne comme une panne ; ne jamais voir une action perdue ou appliquée ailleurs | task-476 | 🟡 Livrée, en attente de validation |
 | Plus aucune page de diagnostic exposée | Compter sur une messagerie qui n'offre plus de page de diagnostic capable de montrer des documents médicaux, ni sur le serveur ni dans l'application de gestion | task-530 | 🟡 Livrée, en attente de validation |
 | Application mobile : session, stockage et écran protégés | Perdre ou prêter son téléphone sans livrer sa session ; ne rien laisser derrière soi en fin de session ; ne pas voir de données de santé à l'écran hors de l'application | task-477 | ❌ Abandonnée (décision humaine du 2026-12-13) |
 
@@ -95,7 +95,7 @@ flowchart LR
     D -.- D1[Boîte partagée : acte à son auteur<br/>Session et appareil protégés]
 ```
 
-La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deuxième garantit qu'un résultat anormal n'est jamais perdu (task-467) ; la troisième range chaque compte rendu dans la fiche du bon patient (task-468) ; la quatrième empêche tout contenu venu d'ailleurs d'agir dans la rédaction (task-469) ; la cinquième retire du serveur les pages de diagnostic (task-530) ; la sixième réserve l'accès aux seules applications de la messagerie, referme le temps réel à la fin de la session, et retire des journaux toute adresse et toute donnée de santé (task-471) ; la septième borne les saisies, rend des erreurs claires et tient l'assistant à l'écart des consignes cachées dans un mail (task-474).
+La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deuxième garantit qu'un résultat anormal n'est jamais perdu (task-467) ; la troisième range chaque compte rendu dans la fiche du bon patient (task-468) ; la quatrième empêche tout contenu venu d'ailleurs d'agir dans la rédaction (task-469) ; la cinquième retire du serveur les pages de diagnostic (task-530) ; la sixième réserve l'accès aux seules applications de la messagerie, referme le temps réel à la fin de la session, et retire des journaux toute adresse et toute donnée de santé (task-471) ; la septième borne les saisies, rend des erreurs claires et tient l'assistant à l'écart des consignes cachées dans un mail (task-474) ; la huitième rend l'application mobile fidèle à ce qui existe, même sur un réseau instable (task-476) ; la neuvième donne à chaque personne d'une boîte partagée son propre accès, et à chaque acte sa trace exacte (task-472).
 
 ---
 
@@ -134,6 +134,18 @@ La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deu
 | Une erreur se comprend sans rien révéler | Un échec d'envoi, une messagerie indisponible ou un message introuvable donnent un message clair, sans texte technique, sans nom de dossier ni de fichier ; un brouillon qui n'est pas parti affiche un motif lisible | 🟡 Livré, en attente de validation (task-474) |
 | Seuls vos dossiers sont accessibles | Un dossier qui n'appartient pas à votre boîte répond « introuvable », en lecture, en écriture comme à l'export | 🟡 Livré, en attente de validation (task-474) |
 | Un mail ne donne jamais d'ordre à l'assistant | Le contenu d'un mail est lu par l'assistant comme un document, jamais comme une consigne ; une conversation porte sur 50 messages au plus, et l'assistant dit en clair quand des messages n'ont pas pu être pris en compte | 🟡 Livré, en attente de validation (task-474) |
+| Revenir de la recherche rend la boîte entière | Sur le mobile, une recherche a sa propre liste : en revenir rend la boîte de réception avec son dossier, ses messages et sa position, et la suite se charge au défilement | 🟡 Livré, en attente de validation (task-476) |
+| Une réponse n'est appliquée qu'à ce qui est encore affiché | Sur le mobile, une liste arrivée en retard pour un dossier, une boîte, une recherche ou une conversation de l'assistant déjà quittés est ignorée ; deux changements de dossier rapides affichent toujours le dossier choisi | 🟡 Livré, en attente de validation (task-476) |
+| Une panne s'affiche « Indisponible — Réessayer » | Sur le mobile, la fiche patient et la recherche de patients disent qu'elles n'ont pas pu lire, au lieu d'afficher « aucun document » ; la recherche de patients refonctionne après une erreur | 🟡 Livré, en attente de validation (task-476) |
+| Le temps réel reprend au retour dans l'application | Au retour au premier plan ou après une coupure, l'arrivée en temps réel reprend et le dossier affiché est relu, sans perdre le filtre, la portée ni les messages déjà chargés | 🟡 Livré, en attente de validation (task-476) |
+| Une action n'est ni perdue ni appliquée ailleurs | Marquer lu, accuser lecture ou étiqueter aboutit même si l'on quitte l'écran, et un échec le dit ; une suppression qui échoue fait revenir le message, une annulation le remet dans son dossier d'origine ; un message écrit hors connexion n'est pas parti et peut être renvoyé | 🟡 Livré, en attente de validation (task-476) |
+| Chaque personne a son propre accès à une boîte partagée | Le travail de fond de la messagerie (synchronisation) se fait, pour chaque personne, avec sa propre connexion. Quand l'accès d'une personne est retiré ou suspendu, ou qu'elle ferme sa dernière session sur la boîte, sa synchronisation s'arrête et ses connexions se ferment ; celles des autres personnes continuent. Changer de boîte dans un onglet n'arrête rien tant que la personne lit encore la boîte ailleurs | 🟡 Livré, en attente de validation (task-472) |
+| Les préférences de notification sont celles de chacun | Dans une boîte partagée, chaque personne reçoit ou non les avis « nouveau message » et « résultat anormal » selon ses propres préférences, sur le web comme sur le mobile ; ce qu'une autre personne a coupé ne la concerne pas | 🟡 Livré, en attente de validation (task-472) |
+| Réglages et signatures appartiennent à la personne | Les réglages et les signatures lus ou enregistrés sont toujours ceux de la personne connectée, jamais ceux de la boîte ni d'une autre personne | 🟡 Livré, en attente de validation (task-472) |
+| Aucune trace d'audit n'est perdue | Une trace qui ne peut pas être enregistrée est mise de côté pour être relue, jamais effacée, et n'emporte pas les autres traces avec elle ; une panne passagère retarde l'enregistrement sans rien perdre | 🟡 Livré, en attente de validation (task-472) |
+| Chaque acte nomme son objet et son auteur réel | La consultation d'une fiche patient est tracée avec l'INS et le nom du patient ; l'arrivée et le traitement automatiques des messages sont tracés comme des actes du système, jamais au nom d'une personne | 🟡 Livré, en attente de validation (task-472) |
+| Une recherche de patients ou de contacts lit ce qui est tapé | Les caractères spéciaux sont cherchés tels quels ; une recherche demande au moins deux caractères et rend cinquante résultats au plus ; chaque recherche de patients est tracée, sans les lettres tapées | 🟡 Livré, en attente de validation (task-472) |
+| Le journal d'audit se lit par période et se garde dix ans | Une lecture du journal porte sur 92 jours au plus ; les traces d'accès aux données de santé sont conservées dix ans au moins, quel que soit le réglage | 🟡 Livré, en attente de validation (task-472) |
 
 ---
 
@@ -182,14 +194,14 @@ La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deu
 | Une rédaction sans script | ✅ Livrée | Serveur de messagerie et application mobile ; parcours rejoué sur le web et le mobile | task-469 |
 | Pièces jointes et contenus distants maîtrisés | 🔄 En cours | — | task-470 |
 | Un accès à la messagerie réservé et des journaux sans donnée de santé | 🟡 Livrée, en attente de validation | Serveur de messagerie et application mobile ; parcours rejoués sur le web et le mobile. Mise en production subordonnée au réglage des paramètres de connexion par l'exploitation | task-471 |
-| Boîte partagée : chaque acte à son auteur | ⏳ À venir | — | task-472 |
+| Boîte partagée : chaque acte à son auteur | 🟡 Livrée, en attente de validation | Serveur de messagerie, pour les deux applications ; socle rejoué sur le web et le mobile. L'onglet Patients de l'application mobile doit accepter le minimum de deux caractères (à trancher au merge) | task-472 |
 | Un courrier jamais envoyé deux fois, une synchronisation qui ne perd rien | ✅ Livrée | Serveur de messagerie, pour les deux applications ; parcours rejoués sur le web et le mobile | task-473 |
 | Des saisies bornées et des erreurs claires | 🟡 Livrée, en attente de validation | Serveur de messagerie, pour les deux applications ; parcours rejoués sur le web et le mobile | task-474 |
-| Application mobile : une liste fidèle, une panne visible | ⏳ À venir | — | task-476 |
+| Application mobile : une liste fidèle, une panne visible | 🟡 Livrée, en attente de validation | Application mobile ; parcours « rechercher puis revenir » rejoué sur le mobile, socle rejoué sur le web et le mobile | task-476 |
 | Plus aucune page de diagnostic exposée | 🟡 Livrée, en attente de validation | Serveur de messagerie ; parcours rejoués sur le web et le mobile. L'application de gestion reste à mettre à niveau par une task séparée | task-530 |
 | Application mobile : session, stockage et écran protégés | ❌ Abandonnée (décision humaine du 2026-12-13) | — | task-477 |
 
-**Couverture EPIC consolidée : 7 features livrées sur 12** (quatre validées, trois en attente de validation), 1 en cours, 3 à venir, 1 abandonnée.
+**Couverture EPIC consolidée : 9 features livrées sur 12** (quatre validées, cinq en attente de validation), 1 en cours, 1 à venir, 1 abandonnée.
 
 ---
 
@@ -211,6 +223,12 @@ La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deu
 - v0.7 — Un contact se relit tel qu'il a été saisi, apostrophes et signes compris ; une erreur d'envoi ou de
   messagerie s'affiche en clair, et un brouillon qui n'est pas parti dit pourquoi ; une conversation avec l'assistant
   dit quand des messages n'ont pas pu être pris en compte (task-474).
+- v0.8 — Sur le mobile, revenir d'une recherche rend la boîte de réception entière ; la liste affichée est toujours
+  celle du dossier et de la boîte choisis, même sur un réseau instable ; une fiche patient ou une recherche de patients
+  en panne dit « Indisponible — Réessayer » ; un message écrit hors connexion n'est pas parti et se renvoie (task-476).
+- v0.9 — Dans une boîte partagée, chaque personne reçoit les avis selon ses propres préférences, retrouve ses propres
+  réglages et signatures, et un changement de boîte dans un onglet n'arrête plus la synchronisation qu'elle garde
+  ouverte ailleurs ; une recherche de patients ou de contacts lit les caractères spéciaux tels quels (task-472).
 
 ### Conformité réglementaire
 
@@ -218,6 +236,9 @@ La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deu
   « Envoyés » (task-473).
 - v0.3 — Identitovigilance : un document n'est rattaché automatiquement que sur une INS valide et des traits
   concordants ; le doute va à l'intégration manuelle, imputée à la personne qui l'a faite (task-468).
+- v0.9 — Traçabilité (règle de la boîte partagée) : chaque acte porte son auteur réel et son objet — patient d'une
+  fiche consultée, recherche de patients —, l'arrivée automatique des messages est un acte du système, aucune trace
+  n'est perdue, et les traces d'accès aux données de santé sont gardées dix ans au moins (task-472).
 
 ### Sécurité
 
@@ -238,6 +259,9 @@ La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deu
 - v0.7 — Une adresse ne peut plus cacher un second expéditeur ni un en-tête ; un dossier hors de la boîte reste
   inaccessible ; les messages d'erreur ne révèlent plus de texte technique, de dossier ni de fichier ; le contenu d'un
   mail ne peut plus donner d'ordre à l'assistant (task-474).
+- v0.9 — Retirer l'accès d'une personne à une boîte partagée ferme ses seules connexions, ouvertes avec sa propre
+  identité, et arrête la synchronisation qu'elle avait lancée ; la recherche de patients ne peut plus rendre la base
+  entière (task-472).
 
 ### Technique / observabilité (sans impact utilisateur direct)
 

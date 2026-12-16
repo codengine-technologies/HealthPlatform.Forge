@@ -2,7 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Couloir**: forge-3
-**Reprises**: 6
+**Reprises**: 8
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13.
@@ -159,9 +159,16 @@ Règles :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
-| /develop | ok | 46 min 50 s | 23 (12 min 14 s) | 32 (3 h 10 min) | — | api-mail 17B/24T, client-angular 3B/5T, client-mobile 3B/3T, reprise 5 |
-| /review-code | failed | 6 min 22 s | — | — | — | passage 6 — B9 corrigeable, plafond de 5 reprises, arrêt |
-| **Total cycle** | | **54 min 14 s** | **23 (12 min 14 s)** | **32 (3 h 10 min)** | **0 (0.0 s)** | |
+| /develop | ok | 8 min 57 s | 29 (16 min 17 s) | 37 (4 h 07 min) | — | api-mail 20B/26T, client-angular 4B/6T, client-mobile 5B/5T, e2e ×1 (5 min 59 s), reprise 8, test E2E-ATTACH-003 sans fetch |
+| /review-code | ok | 1 min 07 s | — | — | — | passage 10 APPROVED |
+| /sonar | skipped | 0.1 s | 4 (5 min 20 s) | 15 (1 h 24 min) | 6 (3 min 40 s) | api-mail 4B/15T, api-mail inchangé depuis l'analyse après reprise 7 (ffee334f, marqueur vert /sonar) |
+| /lint-angular | ok | 16 s | — | — | — | après reprise 8, client-angular inchangé, 0 erreur |
+| /lint-mobile | ok | 23 s | — | — | — | après reprise 8, 0 erreur |
+| /e2e | ok | 3 min 42 s | — | — | — | e2e ×6 (10 min 12 s), après reprise 8, vert, 1 flaky angular (proxy) |
+| /review | failed | 3 min 27 s | — | — | — | conflits de synchronisation (client-mobile, client-angular) |
+| **Total cycle** | | **18 min 55 s** | **33 (21 min 37 s)** | **52 (5 h 31 min)** | **6 (3 min 40 s)** | |
+
+Autres commandes mesurées : lint ×6 (2 min 35 s), restore ×2 (1 min 26 s)
 
 ## Branches
 
@@ -634,6 +641,209 @@ Prévention, dans `conventions/csharp.md` :
 - nouvelle entrée `filtre-css-lit-le-texte-decode` : décoder les échappements avant de chercher les vecteurs, et
   comparer la sortie d'un banc de mails courants avant et après.
 
+### Reprise 6 après /review
+
+Portée : B9 et S3 seulement (décision humaine du 2026-12-16). Commit api-mail `d1b7291d`.
+
+- **B9** : `IsActiveCss` passe d'abord la feuille par `PreprocessedCss`, le prétraitement CSS du navigateur.
+  `\r\n`, `\r` et `\f` deviennent `\n`, et NUL devient U+FFFD. Le décodage des échappements vient ensuite.
+  `AppendEscape` ne consomme plus qu'un seul blanc CSS (espace, tabulation, `\n`) après les chiffres
+  hexadécimaux. La feuille sans `\r`, `\f` ni NUL n'est pas recopiée.
+- **S3** : la borne du test d'intégration 4723 passe de 8 s à 4 s. Mesuré : 2,8 s par la route.
+
+Preuves rouges, sur `344627ca` (source remplacée le temps du test, puis restaurée) :
+
+| Test | Avant | Après |
+|---|---|---|
+| unitaire `SanitizeMedicalDocument_ARemoteLoadSpelledWithEscapes_IsRemoved`, `\75&#13;&#10;rl(` | rouge (le tiers reste) | vert |
+| unitaire, même théorie, `\000075&#13;&#10;rl(` | rouge | vert |
+| unitaire, même théorie, `u\72&#13;l(` (`\r` seul, garde) | vert | vert |
+| intégration `ACdaNarrativeLoadingARemoteImageThroughAnEscape_IsReadWithoutIt` 4724, `u\72&#13;&#10;l(` | rouge (le tiers reste) | vert |
+| intégration, même théorie, 4722 (garde) | vert | vert |
+| intégration 4723, borne 4 s | vert (S1 était déjà dans `344627ca`) | vert |
+
+- Le cas `@\69` + `\r\n` + `mport` dans une feuille `<style>` ne peut pas s'écrire : l'analyseur HTML ramène
+  déjà le CRLF littéral du texte brut à `\n`, avant l'assainisseur. Seules les références de caractère d'un
+  attribut (`&#13;&#10;`) gardent le `\r`. C'est le vecteur de B9, et le vecteur que prouvent les tests.
+- Serena : indisponible au démarrage de la session de reprise, repli `git grep`. Le seul appelant d'`AppendEscape`
+  et de `WithoutCssEscapes` est `IsActiveCss`.
+
+Suites, sur `d1b7291d` :
+- build de la solution : 0 erreur, 0 avertissement ;
+- assainisseur et estimateur : 173 tests verts ;
+- api-mail complète, toute verte : domaine 388, infrastructure 750, api 1 461, application 4 730 (1 test propre à Windows
+  sauté), intégration 1 531 (25 min 4 s). Poussé, vert marqué (`green.py mark --by develop`, `d1b7291d`).
+- `contract_impact.py check` : 0, aucun impact pour les trois consommateurs.
+
+Prévention, dans `conventions/csharp.md` : `filtre-css-lit-le-texte-decode` passe à 2 occurrences. Décoder comme le
+navigateur commence par son prétraitement des fins de ligne, avant les échappements.
+
+### Reprise 7 après /review — synchronisation (décision humaine du 2026-12-16)
+
+Portée : la synchronisation, le renommage du scénario et les trois suggestions de test du passage 8. Rien d'autre.
+
+- **Synchronisation** (fusion, jamais de rebase) :
+  - api-mail : `origin/develop`, sans conflit (merge `b5621ea4`).
+  - client-mobile : `origin/develop`, conflit dans `e2e/specs/functional.spec.ts`, résolu en gardant les deux tests
+    (E2E-COMPOSE-007 de task-469 et le scénario PDF de cette task). Merge `090a3d0`.
+  - client-angular : `origin/feature/nova-mss-weda-integration`, conflit d'imports dans
+    `medical-document-modal.component.ts`, résolu en gardant `isHprimDocument` de task-534 et l'import `previewBlob`
+    de cette task, à la place qu'il occupe sur la branche d'intégration. Merge `152d5e2c`. Le diff contre la branche
+    d'intégration ne porte plus que l'aperçu par identifiant et le blob typé de task-470.
+- **Renommage** : `E2E-ATTACH-002` devient `E2E-ATTACH-003` dans le catalogue, les seeds hostiles d'api-mail, les
+  deux clients (`7abe9b9`, `8b7d894f`, `3e6dbf24`) et `conventions/e2e.md`. Les mentions de task-535 restent.
+  `ScenarioCatalogTests` : 19 verts.
+- **Suggestions de test** (`ffee334f`) :
+  - `HtmlDepthEstimatorTests` : bornes exactes, forme par forme. L'estimation vaut la pile réelle plus les ouvrantes
+    d'une région opaque, et deux tests exigent l'égalité. Les deux bornes sont prouvées par mutation de `TooDeep` :
+    `> maxDepth + 1` (un cran de moins) donne 24 rouges sur `Exceeds_NeverStaysBelowTheDepthTheParserBuilds`, et
+    `>= maxDepth` (un cran de plus) donne 24 rouges sur `Exceeds_CountsNothingBeyondTheStackAndTheOpaqueOpenings`.
+    Source restaurée ensuite.
+  - Le commentaire du cas `u\&#10;rl(` dit maintenant ce qui se passe : le rejet est plus large que le navigateur,
+    voulu par prudence.
+- **Suites**, sur le code fusionné :
+  - api-mail : build 0 erreur, 0 avertissement. Domaine 388, infrastructure 757, api 1 453, application 4 848
+    (1 test propre à Windows sauté), intégration 1 552 (25 min 58 s). Tout est vert, vert marqué (`ffee334f`).
+  - client-mobile : `npm ci`, build, 2 447 tests verts, specs e2e compilées. Vert marqué (`7abe9b9`).
+  - client-angular : `npm ci`, build, 12 tâches nx de test réussies, specs e2e compilées. Vert marqué (`8b7d894f`).
+- `contract_impact.py check` : 0, aucun impact pour les trois consommateurs.
+- Serena : non utilisé, la reprise ne modifie aucun appelant (résolution d'imports et de tests).
+
+### Reprise 8 après /e2e — test E2E-ATTACH-003 sans fetch dans la page (décision humaine du 2026-12-16)
+
+- **Constat** (`/e2e` après la reprise 7) : mobile rouge sur E2E-ATTACH-003, aux deux essais. L'erreur est
+  `Failed to fetch` : la CSP de task-469 (`connect-src` sans `blob:`) refuse le `fetch` de l'URL `blob:` de l'aperçu
+  que le test faisait dans la page.
+- **Correctif** (client-mobile `30d4951`, `e2e/specs/functional.spec.ts` seulement) :
+  - un script d'amorce Playwright (`page.addInitScript`, injecté hors de la CSP) enveloppe `URL.createObjectURL` et
+    note, pour chaque blob, son type et ses cinq premiers octets (`Blob.slice().text()`, aucun accès réseau) ;
+  - le test lit la note de l'URL du cadre affiché. Il garde ses deux vérifications : type `application/pdf` et début
+    `%PDF-` ;
+  - la CSP et le code de l'application sont inchangés.
+- **Rouge** : le scénario d'avant le correctif, rouge sur le code fusionné (`/e2e`, deux essais).
+- **Vert** : E2E-ATTACH-003 seul (`run.mjs --serve-only` + `playwright --grep @E2E-ATTACH-003`), vert deux fois.
+- **Preuve par mutation** (montage `--serve-only`, `ng serve` recompile à chaque changement ; source restaurée après
+  chaque mutation) :
+  - M0 : `asPdf(blob)` → `blob` reste **vert**. Le serveur d'e2e sert déjà le PDF en `application/pdf`, donc le
+    typage côté client n'est pas observable par ce parcours. Il reste prouvé par les tests de composant de la task.
+  - M1 : blob retypé `application/octet-stream` → **rouge** sur « l'aperçu est typé application/pdf » (reçu
+    `application/octet-stream`).
+  - M2 : contenu `<html>` typé PDF → **rouge** sur « l'aperçu est le PDF du document » (reçu `<html`).
+  - Après restauration : vert.
+- **Suites** : client-mobile build OK, 2 447 tests SUCCESS, `tsc -p e2e` OK. Vert marqué (`30d4951`). api-mail et
+  client-angular ne sont pas touchés.
+- **Prévention** : `conventions/e2e.md` § `controle-sous-la-csp-de-l-application`, écrite à l'arrêt de `/e2e`. Le
+  correctif suit sa consigne.
+- **Contrôle du correctif** : seul ce test change. Le script d'amorce ne touche que sa page, et
+  `URL.createObjectURL` garde son résultat. La vérification du script hostile (`__e2eHostileExecuted`) est inchangée.
+
+## Sonar log
+
+Serveur 26.12.0 (`sonar.token`). Deux analyses complètes, sur `d1b7291d` puis sur `626734d5` (build Release et cinq
+suites avec couverture, toutes vertes).
+
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 96,7 %.
+- Phase 1, issues corrigées : 2 code smells.
+  - `CA1859` : `HtmlDepthEstimator.FindItem` prend un `HashSet<string>`.
+  - `S6966` : `OutgoingMailService.ReadBoundedAsync` attend `WriteAsync`.
+  - Commit `a1c5d282`.
+- Phase 1, tests ajoutés (`626734d5`) : 58 cas.
+  - `HtmlDepthEstimatorTests` : 24 formes de lecture, chacune contrôlée contre le vrai analyseur (jamais sous la
+    profondeur qu'il construit, et pas de faux positif), plus 2 cas de région opaque.
+  - `HtmlBodySanitizerAllowlistTests` : échappements non hexadécimaux, barre suivie d'une fin de ligne,
+    échappements sans danger gardés, schéma d'URL invalide.
+  - Couverture du nouveau code : de 92,1 % à 96,7 %.
+- Phase 2 (dette héritée) : non jouée. Elle est optionnelle, et la reprise 6 est limitée par l'humain.
+- Build / tests : ✓ verts. Vert marqué (`green.py mark --by sonar`, `626734d5`).
+- Security hotspots du nouveau code : 0.
+
+- **Après la reprise 8** : pas de nouvelle analyse. api-mail est inchangé depuis l'analyse après la reprise 7 (`ffee334f`, marqueur vert de `/sonar` confirmé par `green.py check`), et la reprise 8 ne touche que client-mobile. Les KPIs ci-dessous restent valables.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK (avant l'analyse de cette branche) ; ERROR à la 1re analyse (2 violations) | OK | → |
+| New coverage | 92,1 % (1re analyse) | 96,7 % | +4,6 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,4 % | 97,4 % | 0 |
+| Duplication | 0,3 % | 0,3 % | 0 |
+| Reliability / Security / Maintainability | C / D / A | C / D / A | → |
+
+- **Après la reprise 7** (code fusionné, `ffee334f`) : troisième analyse. Quality Gate OK, couverture du nouveau
+  code 97,3 %, 0 issue nouvelle, 0 hotspot. Bugs 11, vulnérabilités 4, smells 9, couverture du projet 97,4 % :
+  inchangés. Les cinq suites sont vertes. Aucune correction n'a été nécessaire.
+
+Prévention, dans `conventions/csharp.md` :
+- `CA1859` passe à 20 occurrences.
+- `S6966` passe à 2 occurrences. C'est une récidive à l'identique de task-474 : une seconde lecture bornée a été
+  écrite sur le même modèle.
+
+## Lint log
+
+### client-angular
+- Base `origin/feature/nova-mss-weda-integration`, portée `tag:scope:mss`. 4 tâches nx, toutes réussies.
+- Baseline : 0 erreur. Aucune itération, aucun commit.
+- Après la reprise 7 (`8b7d894f`) : 0 erreur, 4 tâches nx réussies.
+- Après la reprise 8 (`8b7d894f`, inchangé) : 0 erreur, 4 tâches nx réussies.
+
+## Lint mobile log
+- Après la reprise 7 (`7abe9b9`) : « All files pass linting ».
+- Après la reprise 8 (`30d4951`) : « All files pass linting ». Le commit ne touche que `e2e/specs/`, hors du périmètre de `ng lint` ; `tsc -p e2e` OK.
+- `npm run lint` : « All files pass linting ». Baseline : 0 erreur, 0 avertissement. Aucune itération, aucun
+  commit.
+
+## E2E log
+
+Passe après la reprise 8 (test E2E-ATTACH-003 du mobile adapté sans fetch dans la page), sur le code approuvé au passage 10. Les deux voies partagent un montage. Périmètre : `socle,E2E-ATTACH-003,E2E-DETAIL-007`.
+
+| Voie | Mode | Code | Dépôts |
+|---|---|---|---|
+| mobile | jouée (both) | 0 | api-mail `ffee334f`, client-mobile `30d49510` |
+| angular | jouée (both) | 0 | api-mail `ffee334f`, client-angular `8b7d894f`, client-mobile-e2e `30d49510` |
+
+Socle + 2 scénarios créés : E2E-ATTACH-003, E2E-DETAIL-007
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+**Flaky (vert au second essai, non bloquant)** (1) :
+
+- [angular] « pièces jointes — le PDF d'un document médical s'affiche ; une pièce HTML déguisée ne s'exécute pas » (E2E-ATTACH-003)
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-DETAIL-007 | 1 | headless | Un mail aux images distantes, même déguisées, ne charge rien avant « Afficher les images » | ✅ | ✅ |
+| E2E-ATTACH-003 | 1 | headless | Le PDF d'un document médical s'affiche ; une pièce HTML déguisée ne s'exécute pas | ⚠️ flaky | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+- Le flaky Angular vient du proxy du serveur de dev weda2 (port 4200) : `socket hang up` sur un appel de préparation, avant toute
+  assertion, puis vert au second essai. Il est inscrit au registre des flaky de `conventions/e2e.md` (5ᵉ scénario touché par
+  cette signature). Quarantaine : aucune. Divergence ouverte : aucune.
+- Démontage vérifié : ports e2e libres, aucun conteneur e2e résiduel.
+
+### Passe précédente (après la reprise 7) — rouge, levé par la reprise 8
+
+Le mobile était rouge sur E2E-ATTACH-003 : la CSP de task-469 bloquait le `fetch` de l'URL `blob:` fait par le test.
+
+- Échec identique aux deux essais : `page.evaluate: TypeError: Failed to fetch`, à `e2e/specs/functional.spec.ts:2491`. Le test relit,
+  dans la page, l'URL `blob:` de l'aperçu PDF par `fetch` pour en contrôler le type et l'en-tête `%PDF-`.
+- Avant la synchronisation, au passage précédent, ce même test était vert (`0b8f2139`).
+- Cause : la synchronisation a apporté la Content-Security-Policy de task-469 (`src/index.html`, commit `4bd51b5`).
+  Sa directive `connect-src` ne contient pas `blob:`, donc le navigateur refuse le `fetch` de l'URL `blob:`. Le cadre
+  de l'aperçu reste autorisé (`frame-src 'self' blob: data:`), et l'écran a bien affiché le cadre PDF : l'assertion
+  « le PDF du document s'affiche » est passée juste avant.
+- Nature : **régression du test, née de la synchronisation**. C'est le moyen de contrôle du test que la CSP bloque, pas le parcours.
+  Le client Angular, qui n'a pas cette CSP, est vert.
+- Non corrigé : `/e2e` est en lecture seule, et la reprise 7 était limitée à la synchronisation (décision humaine du 2026-12-16).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -981,3 +1191,146 @@ Règle 1b :
   - un test unitaire, avec `\75&#13;&#10;rl(` dans un attribut et `@\69` + `\r\n` + `mport` dans une feuille ;
   - une variante du test d'intégration 4722.
 - **S3** : resserrer la borne du test 4723 (8 s).
+
+### Passage 7 (revue anticipée, après la reprise 6) — APPROVED
+
+Relecteur : `reviewer`, relecture limitée à la portée fixée par l'humain (B9, S3), sur le diff `344627ca..d1b7291d`.
+
+**Approved at** : api-mail `d1b7291d`, client-angular `5ba6c316`, client-mobile `0b8f213`.
+
+- **Ce que la reprise a pu casser : rien.** `PreprocessedCss`, `WithoutCssEscapes`, `HasDangerousCss` et
+  `HasRemoteCssUrl` n'ont qu'un appelant, `IsActiveCss`. Celui-ci n'est appelé qu'en mode document médical (élément
+  `<style>` et attribut `style`). Le mode courrier n'est pas concerné. Le prétraitement ne réécrit pas le CSS rendu :
+  il ne fait qu'ajouter des détections. La feuille de la transformation CDA reste gardée (test 4721). Le coût est
+  nul quand il n'y a ni `\r`, ni `\f`, ni NUL.
+- **B9 : corrigé.** Le prétraitement passe avant le décodage, et un seul blanc CSS est consommé après un échappement.
+- **S3 : fait.** La borne est de 4 s.
+- **Règle 1b, B9** :
+
+  | Comportement | Test | Preuve rouge |
+  |---|---|---|
+  | Un échappement suivi de CRLF ne fait plus passer un chargement distant | intégration `ACdaNarrativeLoadingARemoteImageThroughAnEscape_IsReadWithoutIt`, cas 4724 | rouge sur `344627ca` |
+  | Les branches de l'échappement (`\75` + CRLF, `\000075` + CRLF, `\r` seul) | unitaire `SanitizeMedicalDocument_ARemoteLoadSpelledWithEscapes_IsRemoved` | rouge, rouge, garde verte |
+
+- **Consommateurs** (`contract_impact.py check`, 0) : api-mcp aucun impact ; client-mobile aucun impact ;
+  client-angular aucun impact.
+- ⚠️ **Suggestion, non bloquante** : le cas `@\69` + CRLF + `mport` dans un `<style>` n'a pas de test. Le relecteur
+  partage l'explication du Develop log : l'analyseur HTML normalise ce CRLF avant l'assainisseur, donc ce cas
+  n'atteint jamais le filtre.
+- **Récidive** : aucune. **Arbitrages humains** : aucun nouveau. Ceux du passage 6 (`MaxBodyLength`, absence de
+  borne de taille en mode document médical) restent à trancher au merge.
+- Serena : utilisé par le relecteur (6 recherches).
+
+### Passage 8 (validation finale) — revue APPROVED, synchronisation en conflit, arrêt (étape 8)
+
+- **Build + tests** : les verts déjà marqués sont réutilisés, sans nouvelle passe. api-mail `626734d5` (vert de /sonar),
+  client-angular `5ba6c316` et client-mobile `0b8f2139` (verts de /develop).
+- **DoD** : vérifiée. Scénarios `E2E-DETAIL-007` v1 et `E2E-ATTACH-002` v1 au catalogue et dans les deux clients.
+  Entrées présentes dans `conventions/` (liste blanche, taille déclarée, `new URL()`, blob typé). `## E2E log` vert.
+  Sonar : Quality Gate OK. La ligne « client-angular : code-only, aucun commit » est périmée depuis la règle du
+  2026-12-10 (note de `## Branches`).
+- **Revue du diff postérieur à l'approbation** (`d1b7291d..626734d5`, commits de /sonar) : **APPROVED**, aucun
+  bloquant. Relecteur : `reviewer`. Serena : utilisé (2 recherches).
+  - ⚠️ `HtmlBodySanitizerAllowlistTests` (cas `u\&#10;rl(`) : le commentaire attribue au navigateur une lecture
+    `url(` qu'il ne fait pas. Le rejet est plus large que le navigateur, voulu par prudence : c'est ce qu'il faut
+    écrire.
+  - ⚠️ `HtmlDepthEstimatorTests.Exceeds_NeverStaysBelowTheDepthTheParserBuilds` : la borne `D−4` tolère une
+    estimation trop basse d'un cran, et elle est triviale pour les formes de profondeur 3. Il faut exiger `D−3`,
+    ou renommer le test.
+  - ⚠️ `HtmlDepthEstimatorTests` : la borne `ShortMarkupBound = 32` est triviale pour ces formes courtes. Il faut une
+    borne serrée par forme.
+- **Consommateurs** : aucun impact (contrat inchangé depuis le passage 7).
+- **Étape 8, synchronisation : CONFLITS, arrêt** (règle du playbook : « Conflicts → stop and report »). Les fusions
+  ont été annulées et les arbres sont propres. Aucune PR n'est ouverte.
+  - client-mobile : `git merge origin/develop`, conflit dans `e2e/specs/functional.spec.ts`. Les tasks fusionnées
+    depuis sont task-534, task-532, task-469 et task-468.
+  - client-angular : `git merge origin/feature/nova-mss-weda-integration`, conflit dans
+    `front/libs/mss/src/features/patient/components/medical-document-modal/medical-document-modal.component.ts`.
+    L'aperçu HPRIM de task-534 (`previewBlob`, `isHprimDocument`) rencontre l'aperçu typé de cette task.
+  - api-mail : fusion sans conflit (`git merge-tree`).
+- **Collision d'identifiant e2e** : `E2E-ATTACH-002` v1 est pris par task-470 depuis le 2026-12-15 (forge-3). task-535
+  (forge-2, PR api-mail #410 ouverte) l'a repris le 2026-12-16, pour un autre scénario (fichier HPRIM joint). La
+  seconde PR mergée aura deux scénarios sous le même identifiant. Prévention :
+  `conventions/e2e.md` § `identifiant-de-scenario-entre-couloirs`.
+
+#### Décision humaine du 2026-12-16 — reprise limitée à la synchronisation
+- L'humain choisit l'option A de `questions/task-470.md`. C'est une septième reprise, limitée à la synchronisation.
+  - Fusion d'`origin/develop` (api-mail, client-mobile) et d'`origin/feature/nova-mss-weda-integration`
+    (client-angular). Les deux conflits sont résolus en gardant l'aperçu HPRIM de task-534 et le blob typé de
+    task-470.
+  - Le scénario de task-470 est renommé `E2E-ATTACH-003` (catalogue, deux clients, `conventions/e2e.md`). task-535
+    garde `E2E-ATTACH-002`.
+  - Les trois suggestions de test de la revue finale (passage 8) sont appliquées.
+  - Puis : suites, `/review --code`, `/e2e`, validation finale et PR. Rien d'autre n'entre dans cette reprise.
+
+#### À corriger par la reprise 7
+- **Sync** : fusionner les branches d'intégration et résoudre les conflits de `client-mobile/e2e/specs/functional.spec.ts`
+  et de `medical-document-modal.component.ts`.
+- **Identifiant** : renommer le scénario de task-470, d'`E2E-ATTACH-002` en `E2E-ATTACH-003`.
+- **Tests** (suggestions du passage 8) :
+  - corriger le commentaire du cas `u\&#10;rl(` : un rejet par prudence ;
+  - borne `D−3` dans `Exceeds_NeverStaysBelowTheDepthTheParserBuilds` ;
+  - borne serrée par forme au lieu de `ShortMarkupBound = 32`.
+
+### Passage 9 (revue anticipée, après la reprise 7) — APPROVED
+
+Relecteur : `reviewer`. Il a relu les diffs de la reprise (fusions, renommage, tests), puis le résultat des fusions
+contre les branches d'intégration.
+
+**Approved at** : api-mail `ffee334f`, client-angular `8b7d894f`, client-mobile `7abe9b9d`.
+
+- **Résolutions de conflit** : les deux comportements sont gardés, sans perte ni doublon. Côté Angular, l'aperçu
+  HPRIM de task-534 et l'aperçu du PDF par identifiant, typé, de task-470. Côté mobile, les trois scénarios sont
+  présents.
+- **Fusions sans conflit** (api-mail, `mail-body`, `e2e-backend.ts`) : aucun comportement de task-470 n'est cassé.
+- **Renommage `E2E-ATTACH-003`** : complet. Les mentions de task-535 sont intactes, et aucune autre branche ne prend
+  l'identifiant.
+- **Suggestions du passage 8** : traitées, avec une borne exacte prouvée par mutation et un commentaire corrigé.
+- **Consommateurs** (`contract_impact.py check`, 0) : aucun impact pour api-mcp, client-mobile et client-angular.
+- ⚠️ Suggestion : la liste `VoidElements` du test ne reprend pas tous les `VoidTags` de l'estimateur (`param`,
+  `keygen`, `frame`…). Sans effet sur les formes actuelles.
+- **Arbitrage humain, élargi par la fusion** : avec task-469, l'assainisseur de task-470 s'applique aussi, à
+  l'écriture, aux brouillons, aux modèles et aux signatures.
+  - L'arbitrage `MaxBodyLength` (passage 6) couvre donc aussi le contenu rédigé : un brouillon de plus de 4 Mi
+    caractères, ou au-delà du budget, serait enregistré en texte.
+  - La liste blanche retire d'une signature ou d'un modèle un lien `tel:`, une URL relative ou un `background`.
+  - À trancher au merge, recopié dans la PR.
+- **Récidive** : aucune.
+- Serena : utilisé par le relecteur (1 recherche), complété par `git grep`.
+
+#### Décision humaine du 2026-12-16 — test E2E-ATTACH-003 adapté, CSP inchangée
+- `/e2e` après la reprise 7 était rouge sur le mobile (E2E-ATTACH-003). La CSP de task-469, apportée par la fusion,
+  bloque le `fetch` de l'URL `blob:` que le test faisait dans la page.
+- L'humain choisit l'option A de `questions/task-470.md`. C'est une huitième reprise, limitée au test E2E-ATTACH-003
+  du client mobile.
+  - Le test relit l'aperçu PDF côté Playwright, sans `fetch` dans la page.
+  - Il garde ses deux vérifications : le type `application/pdf` et le début `%PDF-`.
+  - La CSP de task-469 reste inchangée.
+- Ensuite, dans l'ordre : E2E-ATTACH-003 rejoué seul, `/e2e` sur les deux clients, puis la validation finale et les
+  PR. Rien d'autre n'entre dans cette reprise.
+
+#### À corriger par la reprise 8
+- **Test** : `Client/Mobile/e2e/specs/functional.spec.ts`, scénario E2E-ATTACH-003. Contrôler l'aperçu hors de la page
+  (`conventions/e2e.md` § `controle-sous-la-csp-de-l-application`).
+
+### Passage 10 (revue anticipée, après la reprise 8) — APPROVED
+
+Relecteur : `reviewer`. Il a relu le diff de la reprise (`7abe9b9..30d4951`, `e2e/specs/functional.spec.ts` seulement),
+d'abord comme un correctif.
+
+**Approved at** : api-mail `ffee334f` (inchangé), client-angular `8b7d894f` (inchangé), client-mobile `30d4951`.
+
+- **Ce que le correctif pourrait casser** : rien.
+  - Le script d'amorce est posé sur la page de ce test seulement, avant sa navigation complète.
+  - Les autres usages de `URL.createObjectURL` dans l'application gardent leur résultat.
+  - La vérification du script hostile ne change pas.
+  - Une URL révoquée n'a pas d'effet sur la note, qui garde le blob lui-même.
+- **Le test lit le blob affiché** : sa note est cherchée par le `src` du cadre. Une note absente donne un rouge explicite.
+- **Règle 1b** : E2E-ATTACH-003 (mobile). La forme d'avant était rouge sur le code fusionné. Les mutations M1 (type)
+  et M2 (contenu) sont rouges, puis le test est vert après restauration.
+- **`contract_impact.py check`** : 0 (api-mcp, client-mobile, client-angular : aucun impact).
+- ⚠️ **Suggestion, non bloquante** : la vérification du type `application/pdf` ne voit pas le retrait d'`asPdf()`,
+  parce que le serveur d'e2e sert déjà le PDF typé (M0, au Develop log). Le typage côté client reste prouvé par les
+  tests de composant. La décision humaine garde cette vérification.
+- **Bloquants** : aucun. **Arbitrages** : aucun nouveau. **Récidive** : aucune.
+- Serena : non applicable (client-mobile), git grep.
