@@ -1,63 +1,51 @@
-Résolu — A, avec mesure du surcoût et réponse rapide pour l'utilisateur (décision humaine du 2026-12-16)
+Résolu — A, sixième reprise limitée à B9 (décision humaine du 2026-12-16)
 
-> Le délai devient la seule garantie : l'estimateur et l'écriture d'un élément passent sous le délai, et
-> l'invariant n'est plus promis. Reprise 5, la dernière, avec preuves rouges. Deux exigences en plus :
-> - mesurer le temps de nettoyage avant et après, sur des mails courants ;
-> - surcoût imperceptible sur un mail courant, mail pathologique servi en texte au plus tôt, et aucune
->   ouverture au-delà du plafond de 2 s.
+> L'humain autorise une sixième reprise au-delà du plafond de 5 (règle 13), limitée à B9 : normaliser les fins de
+> ligne comme le navigateur avant le décodage, avec un test unitaire et une variante du test d'intégration, vus
+> rouges, et resserrer la borne du test 4723 (S3). Rien d'autre n'entre dans cette reprise. La chaîne va ensuite au
+> bout.
 
-# task-470 — Arbitrage : l'estimation de profondeur passe une quatrième fois sous la pile réelle
+# task-470 — Arbitrage : plafond de 5 reprises atteint, un constat de sécurité corrigeable reste ouvert (B9)
 
-**Étape** : `/review task-470 --code`, passage 5, après la reprise 4.
-**Couloir** : forge-3. **Reprises** : 4 sur 5.
-**État** : la task est en `wip-`. Rien n'a été mergé et aucune PR n'est ouverte. api-mail est à `c70d188a`, avec
-la suite complète verte.
+**Étape** : `/review task-470 --code`, passage 6, après la reprise 5.
+**Couloir** : forge-3. **Reprises** : 5 sur 5 (plafond de la règle 13).
+**État** : la task est en `wip-`. Rien n'a été mergé et aucune PR n'est ouverte. api-mail est à `344627ca`, avec la
+suite complète verte.
 
-## Pourquoi la chaîne s'arrête
+## Ce que la reprise 5 a réglé
 
-La décision du 2026-12-15 (option A) dit : « si l'estimation repasse une quatrième fois sous la pile réelle, la
-chaîne s'arrête de nouveau ». Le passage 5 trouve ce cas.
+La décision du 2026-12-16 (option A, avec ses deux exigences) est tenue, et la revue l'a vérifiée :
+- **Le délai de 2 s couvre tout** : estimation, analyse, parcours, et écriture des attributs d'un élément.
+  - La revue a rejoué six formes pathologiques : toutes sont servies entre 1,15 et 2,2 s.
+  - Une imbrication évidente est servie en texte en 38 ms.
+  - Aucun trou hors délai n'a été trouvé.
+- **L'estimateur n'est plus présenté comme une garantie.**
+- **Surcoût mesuré sur des mails courants** (newsletter, Outlook, mail simple, six comptes rendus CDA) : +0,5 à
+  +1 ms. La sortie est identique à `develop`.
+  - Le détail est dans le `## Develop log`, section « Reprise 5 ».
+  - Un budget proportionnel à la taille a été essayé, puis retiré : le premier mail après un démarrage partait en
+    texte.
+- **Défaut trouvé grâce à la mesure, et corrigé** : la mise en forme des comptes rendus CDA était perdue. La
+  feuille de style de la transformation était rejetée à tort.
 
-## Ce que la reprise 4 a réglé
+## Le constat ouvert
 
-- **B8 est corrigé.** Les attributs sont écrits sans modifier l'arbre. Le coût est linéaire : 300 000 attributs
-  passent en moins d'une seconde, contre 26 à 39 s avant. Les preuves rouges (unitaire et intégration) sont
-  consignées dans le Develop log.
-- **Les formes de B7 du passage 4 sont corrigées.** La forge a confronté l'estimateur au vrai analyseur par
-  fuzzing, et corrigé une douzaine de causes. Son banc ne trouvait plus aucune sous-estimation sur 24 graines.
-- **Rien n'a régressé.** Sur 100 000 entrées aléatoires, la sortie est identique à l'ancien code, et aucune fuite
-  XSS n'est apparue.
-
-## Ce qui reste
-
-Le relecteur utilise un banc au vocabulaire plus large (`optgroup`, `template`, `form`, points d'intégration SVG
-et MathML). Il trouve 16 sous-estimations, déjà présentes avant la reprise. Exemple vérifié par la forge :
-`<optgroup>` répété 600 fois est estimé à 1, pour une profondeur réelle de 600.
-
-- **Le coût reste borné.** Le délai de 2 s coupe l'analyse et le contenu est servi en texte : 4 Mo de
-  `<optgroup>` sont servis en 2,4 s.
-- **Ce qui est faux, c'est l'invariant** « jamais plus bas que la pile réelle ».
-- **Deux points ouverts, même famille :**
-  - l'estimateur tourne hors de ce délai (jusqu'à 4 s pour un corps, 11 s pour 10 Mo en mode document médical) ;
-  - un élément seul aux millions d'attributs n'est pas soumis au délai (coût linéaire).
-
-Quatre passages montrent que recopier l'analyseur règle par règle ne converge pas : chaque banc trouve la famille
-suivante. L'estimateur de `9e5ca5d3`, cité au passage 4 comme « prudent », sous-estimait lui aussi (`<em>` répété).
+**B9** : en mode document médical, un échappement CSS suivi d'un retour chariot et d'un saut de ligne passe le
+filtre. La revue l'a vérifié dans un vrai navigateur : une image distante est alors chargée à l'ouverture d'un
+compte rendu.
+- Ce défaut existait déjà avant la task. Le correctif de la reprise 5 l'a réduit sans le fermer.
+- Le correctif est identifié et court : normaliser les fins de ligne comme le navigateur avant le décodage. Il
+  s'accompagne d'un test unitaire et d'une variante du test d'intégration existant, vus rouges.
+- Il est corrigeable par la forge, mais la task a atteint le plafond de 5 reprises.
 
 ## Décision demandée
 
-- **A — le délai devient la seule garantie** (recommandé).
-  - L'estimateur passe sous le même délai que l'analyse et le parcours, puis l'écriture d'un élément aussi.
-  - Il ne sert plus qu'à écarter vite les formes évidentes, et sa doc et la convention ne promettent plus
-    l'invariant.
-  - Effet : le coût de tout message est borné à environ 2 s, quoi que l'estimateur manque.
-  - Reprise 5, la dernière, avec preuves rouges sur les deux points ouverts.
-- **B — une borne simple et sûre** : par exemple, le nombre d'ouvrantes non vides.
-  - Elle ne sous-estime jamais.
-  - Effet : du HTML de messagerie profond mais légitime est servi en texte (faux positifs).
-  - Reprise 5.
-- **C — corriger ces familles et poursuivre**, en sachant qu'une cinquième famille est probable. Il ne reste
-  qu'une reprise avant le plafond de 5.
+- **A — autoriser une sixième reprise, limitée à B9** (recommandé). La forge corrige B9, avec la preuve rouge, et
+  resserre la borne du test 4723 (suggestion S3). Puis la task repasse en revue et la chaîne va au bout : Sonar,
+  lint, e2e, PR.
+- **B — laisser la chaîne finir sans B9.** Les PR s'ouvrent, et B9 devient une task séparée, à merger avec
+  celle-ci ou juste après. La faille, déjà présente sur `develop`, reste ouverte jusque-là.
+- **C — corriger B9 vous-même** sur la branche, puis relancer `/review task-470 --code`.
 
 Pour relancer après la décision : `/pilote --reprendre task-470`, ou `/develop task-470 --reprise`, en indiquant
 l'option retenue dans le task file.

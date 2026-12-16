@@ -144,6 +144,165 @@ s'assouplit.
 
 > **Pré-flight** : bascule de `api-mail` feat/hpf-task-474-entrees-bornees-erreurs-propres (task-474 en done-) → develop @6c69f5c6.
 
-- `forge` (plan de contrôle `HealthPlatform.Forge`) : pas de branche de task au `/start` ; le diff du plan de contrôle
-  est soumis à la relecture humaine avant d'atteindre `develop` (règle d'or 7), modalité consignée par `/develop`.
+- `forge` (plan de contrôle `HealthPlatform.Forge`) : pas de branche de task au `/start`. Pour la relecture humaine
+  (règle d'or 7), `/develop` a commité le diff du plan de contrôle sur la branche
+  `chore/hpf-task-536-journal-de-compaction-hors-des-depots-de`, poussée sur GitHub, **pas sur `develop`** :
+  https://github.com/codengine-technologies/HealthPlatform.Forge/tree/chore/hpf-task-536-journal-de-compaction-hors-des-depots-de
 - `client-angular` (pushed, TFS) : chore/hpf-task-536-journal-de-compaction-hors-des-depots-de — depuis feature/nova-mss-weda-integration
+
+## Develop log
+
+- Repos touched : forge (branche de relecture, voir `## Branches`), client-angular
+- DTOs published : no DTO change — Interop published : no interop change
+- Décision appliquée : variante « suppression du hook » (décision humaine du 2026-12-16, en tête du task file).
+- Commits :
+  - forge : `e6ffa83f` chore(forge): task-536 — suppression du hook PostCompact, test : aucun hook n'écrit dans le
+    répertoire courant (`.claude/settings.json`, `.claude/hooks/test_settings_hooks.py` nouveau,
+    `.claude/hooks/test_hooks.sh` qui le joue). **Non poussé sur `develop`** : branche
+    `chore/hpf-task-536-journal-de-compaction-hors-des-depots-de` du plan de contrôle, à relire puis fusionner par
+    l'humain (règle d'or 7). Tant qu'elle n'est pas fusionnée, `develop` garde l'ancien hook.
+  - client-angular : `033f01e3` chore(mss): `git rm --cached front/.claude/compact-log.txt` + ligne
+    `**/.claude/compact-log.txt` au `.gitignore` racine du dépôt. Le reste de `front/.claude/` est intact
+    (`hooks/lint-models.mjs`, `hooks/lint-styles.mjs`, `settings.json`, `skills/…` toujours suivis).
+- **Test de prévention (règle 6)** : `python3 .claude/hooks/test_settings_hooks.py [settings.json]`, aussi joué en fin
+  de `bash .claude/hooks/test_hooks.sh`. Pour chaque hook de type command : (1) jouée depuis un dépôt jetable doté
+  d'un `.claude/` (`CLAUDE_PROJECT_DIR` pointé ailleurs), la commande n'y crée, modifie ni supprime aucun fichier ;
+  (2) aucune redirection `>`, `>>`, `tee` vers un chemin relatif.
+  - **Vu rouge** sur le hook actuel (`git stash push -- .claude/settings.json` puis le test) : `FAIL - PostCompact …
+    écrit dans le répertoire courant : .claude/compact-log.txt` et `redirection vers un chemin relatif :
+    .claude/compact-log.txt`, code 1. **Vert** après suppression : 6 contrôles ok, code 0.
+  - **Mutations** (copies de `settings.json` passées en argument, le vrai fichier intact) : un `PreToolUse`
+    `bash -c 'echo trace >> logs/hook.log'` → FAIL (redirection relative ; le contrôle (1) seul ne le voit pas, le
+    dossier `logs/` n'existant pas, d'où les deux contrôles) ; un `Stop` `tee -a journal.txt` → FAIL (les deux
+    contrôles). Témoin : un `Stop` `echo x >> "$CLAUDE_PROJECT_DIR/.claude/ok.log"` → vert (chemin absolu accepté).
+- Règle 5 : `Tools/repos/preflight.sh` et `agents/merge.md` inchangés (`git diff --quiet origin/develop -- …`),
+  `bash Tools/repos/test_preflight.sh` vert. `bash .claude/hooks/test_hooks.sh` : TOUS LES TESTS PASSENT.
+- `CLAUDE.md` : inchangé (le hook n'y était pas décrit).
+- Le `.gitignore` du plan de contrôle garde sa ligne `.claude/compact-log.txt` : les anciens journaux locaux restent
+  ignorés.
+- Local build / test : client-angular `npm ci` ✓, `npm run build` ✓, `npm test` ✓ (12/12, cache Nx : le changement ne
+  touche aucune entrée de projet).
+- **Remise en état des couloirs (règle 7)** — à jouer **par l'humain**, ou par un `/start` de VM seulement s'il le décide,
+  sur chaque machine (poste, forge-1 à forge-5), depuis la racine du workspace, **avant** le `pull.sh` qui suit le
+  merge de la PR client-angular. Elle jette les lignes locales du journal (que personne ne lit) :
+  ```bash
+  git -C Client/Angular restore --staged --worktree -- front/.claude/compact-log.txt 2>/dev/null || true
+  ```
+  Après le merge, l'avance rapide supprime le fichier du suivi ; une copie restée sur le disque est ignorée.
+  La session doit aussi être relancée après la fusion de la branche du plan de contrôle : les hooks se chargent au
+  démarrage.
+- Passe qualité (/simplify) : No change — client-angular (deux lignes de `.gitignore` et une sortie de suivi) ; forge
+  (un test de 120 lignes relu, rien à factoriser : aucun utilitaire existant ne parse les hooks).
+- DOD self-check : 9/10 vérifiés par commande ; restent la relecture humaine du diff forge (règle d'or 7) et la
+  mesure après coup (règle d'or 5, `grep -l compact-log tasks/*.md` sur les cycles suivants).
+- Green marked : client-angular (`Tools/green/green.py`)
+- Serena : non utilisé (aucun code C# ni TypeScript touché), recherche par `grep`.
+- Next step : /review task-536 --code
+
+## Lint log
+
+- `/lint-angular` (mode A) : `npx nx affected -t lint --base=origin/feature/nova-mss-weda-integration --head=HEAD
+  --parallel=3 --projects=tag:scope:mss` → **0 projet affecté**, 0 erreur (la task ne touche que `.gitignore` et la
+  sortie de suivi d'un `.txt`). Aucune itération, aucun commit. Vert de `/develop` (`033f01e3`) inchangé.
+
+## Lint mobile log
+
+- skipped — no mobile change (`client-mobile` absent des `**Repos**`)
+
+## E2E log
+
+Socle + 0 scénarios créés — aucun identifiant ajouté ni monté de version (périmètre `socle`).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | client-angular touché (règle des deux voies) | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 51 s |
+| angular | client-angular touché | ✅ verte (jouée, avec mobile) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 48 s |
+
+- Phases : mobile — montage 156 s (build 55 + reset 1 + apphost 54 + seed 46), suite 45 s, parité 1 s, démontage 2 s ;
+  angular — backend partagé 156 s, suite 71 s, parité 1 s.
+- HEAD joués : api-mail `6c69f5c6` (develop), client-mobile `d27c66d6` (develop), client-angular `033f01e3`.
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ origin/develop
+- Quarantaines : aucune
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (aucun conteneur e2e résiduel ; ports 5052, 3993, 3465, 3143 signalés occupés juste après le
+  démontage, libres au contrôle suivant)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- **approved at** : forge `e6ffa83f` (branche `chore/hpf-task-536-journal-de-compaction-hors-des-depots-de`) ;
+  client-angular `033f01e3`.
+- Relecteur : sous-agent `reviewer` (indépendant). Serena : non utilisé (aucun code C# ni TypeScript touché), recherches
+  par git et grep.
+- Règle 1b : sans objet, aucun comportement atteignable par un endpoint. Prévention de la règle 6 : preuve rouge
+  rejouée par le relecteur (ancien `settings.json` → 2 FAIL, code 1 ; branche → 6 ok, code 0).
+- 4c, `contract_impact.py check` : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact
+  (avertissements de lecture tolérante préexistants, sans effet).
+- 4b, clause DoD scénario : sans objet, aucun parcours médecin créé ni modifié.
+- ✅ `.claude/settings.json` : seul le bloc `PostCompact` retiré, JSON valide, trois autres hooks inchangés.
+- ✅ Effets de bord du test maîtrisés (répertoire jetable, `CLAUDE_PROJECT_DIR` ailleurs, `FORGE_NOTIFY=off`,
+  `FORGE_KEEPAWAKE=off`, `GIT_CEILING_DIRECTORIES`, délai 20 s).
+- ✅ client-angular : fichier hors suivi, ignoré (`.gitignore:9`), reste de `front/.claude/` suivi, `next`/`master`
+  intacts. Règle 5 : `preflight.sh`, `agents/merge.md`, `CLAUDE.md` inchangés.
+
+#### Suggestions (non bloquantes)
+- ⚠️ `test_settings_hooks.py` : une cible en `$PWD/…` ou `$(pwd)/…` n'est pas vue par le contrôle de lecture (la
+  forme d'une réécriture « en absolu » mal faite) ; à traiter comme relative.
+- ⚠️ `test_settings_hooks.py` : tout `>` compte comme redirection ; une comparaison (`jq 'select(.n > 0)'`) donnerait
+  un rouge à tort (sens sûr). Ignorer les cibles numériques ou documenter la limite.
+- ⚠️ Portée : seules les commandes en ligne sont relues ; un script appelé par un hook n'est pas inspecté (les trois
+  actuels n'écrivent rien en relatif). Limite à documenter.
+
+#### À corriger par la reprise
+- aucun
+
+#### Arbitrage humain
+- aucun (reste la relecture du diff du plan de contrôle avant fusion, règle d'or 7, prévue par la DoD)
+
+### Validation finale — APPROVED
+
+- Build + tests client-angular : vert de /develop réutilisé (`033f01e3`, `green.py check`). Plan de contrôle :
+  `test_settings_hooks.py`, `test_hooks.sh`, `test_preflight.sh` verts sur la branche fusionnée avec `origin/develop`
+  (`b5481a64`).
+- Diff depuis l'approbation : aucun (ni Sonar, ni lint n'ont commité) ; pas de seconde relecture.
+- 4b : `## E2E log` vert, socle + 0 scénarios créés (catalogue inchangé), deux rapports exécutés.
+- DoD : 8/10 vérifiés par commande ; restent la relecture humaine du diff forge (PR #1) et la mesure après coup.
+
+## PRs
+
+- forge (plan de contrôle, relecture humaine avant `develop`, règle d'or 7) :
+  https://github.com/codengine-technologies/HealthPlatform.Forge/pull/1 [label: awaiting-human-merge]
+- client-angular (Azure DevOps, cible `feature/nova-mss-weda-integration`) :
+  https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12539 [label: awaiting-human-merge]
+- Les deux se mergent ensemble (US complète, règle 11), dans n'importe quel ordre. La PR forge se merge à la main
+  (`gh pr merge`), `/merge` ne connaissant que les dépôts de travail.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-536 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 50 s | — | — | — | — |
+| /develop | ok | 5 min 26 s | 1 (7.1 s) | 1 (2.9 s) | — | client-angular 1B/1T |
+| /review-code | ok | 1 min 41 s | — | — | — | — |
+| /lint-angular | ok | 8.7 s | — | — | — | — |
+| /lint-mobile | skipped | — | — | — | — | client-mobile non touché; no start marker |
+| /e2e | ok | 4 min 21 s | — | — | — | e2e ×2 (3 min 52 s) |
+| /review | ok | 1 min 05 s | — | — | — | — |
+| **Total cycle** | | **13 min 33 s** | **1 (7.1 s)** | **1 (2.9 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×1 (3.4 s), restore ×1 (2 min 13 s)

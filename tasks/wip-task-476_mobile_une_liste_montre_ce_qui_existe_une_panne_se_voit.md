@@ -1,6 +1,8 @@
 # todo-task-476.md — Mobile : une liste montre ce qui existe, une panne se voit
 
 **Repos**: client-mobile, api-mail
+**Couloir**: forge-4
+**Reprises**: 1
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13. Porte le seul constat
@@ -154,3 +156,111 @@ Règles :
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : non applicable — aucune donnée de santé persistée sur l'appareil
 - **AIPD / impact RGPD** : inchangée
+
+## Branches
+> **Pré-flight** : bascule de `client-angular` chore/hpf-task-536-journal-de-compaction-hors-des-depots-de (task-536 en done-) → feature/nova-mss-weda-integration @2294a849.
+
+- `client-mobile` (pushed) : fix/hpf-task-476-mobile-une-liste-montre-ce-qui-existe — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-476-mobile-une-liste-montre-ce-qui-existe
+- `api-mail` (pushed) : fix/hpf-task-476-mobile-une-liste-montre-ce-qui-existe — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-476-mobile-une-liste-montre-ce-qui-existe
+
+## Develop log
+
+**Serena** : non utilisé (client-mobile n'a pas de serveur Serena ; recherche par `grep`).
+**Contrats (4c)** : `contract_impact.py check` — aucun impact (api-mail ne change que le catalogue e2e).
+
+### client-mobile — `fix/hpf-task-476-mobile-une-liste-montre-ce-qui-existe`
+- `583ff0d` correctif, `44e0457` passe qualité. Build vert, suite complète **2423/2423**, ESLint 0 erreur sur les fichiers touchés, vert marqué.
+- Écart de numéro : la DoD nomme `E2E-SEARCH-015`, déjà pris au catalogue par task-485 (« Le détail surligne ce qui a été cherché »). Le scénario de cette task est **`E2E-SEARCH-016` v1**, premier numéro libre sur toutes les branches d'api-mail.
+- **E2E-SEARCH-016** (mobile requis, Angular non-applicable) : backend monté par `run.mjs --serve-only`, puis `playwright --grep E2E-SEARCH-016`. Vert sur le correctif, puis **rouge sur le code d'avant** (`src/` remis à `origin/develop`, spec gardée) : « la boîte de réception retrouve tous ses messages », attendu 19, reçu 1. Revert, vert de nouveau.
+- **Preuves rouges par mutation** (Karma `--include` sur la spec visée ; chaque défaut réinjecté, puis restauré) :
+
+| # | Mutation | Spec rouge |
+|---|---|---|
+| M1 | `switchMap` → `mergeMap` dans la recherche de mails | 2 tests (ordre de la saisie, effacement en vol) |
+| M2 | « Aujourd'hui » sans `setHours(0,0,0,0)` | minuit local |
+| M3 | garde de séquence retirée dans la page de recherche | recherche dépassée |
+| M4 | `outdatePaging()` retiré du chargement de dossier | deux changements rapides de dossier |
+| M5 | lot en attente non soldé avant relecture | ligne fantôme |
+| M6b | panne de `getFolders` dans `onFolderGone` relancée | rafraîchissement terminé sur panne |
+| M6c | M6b + `complete()` hors du `finally` | même test (le rafraîchissement ne finit plus) |
+| M7 | relecture à la réouverture du flux débranchée | relecture compteurs + dossier |
+| M8 | échec de suppression non réinséré | échec réinséré et signalé |
+| M9b | réinsertion sans garde de liste | 2 tests (annulation dans un autre dossier, échec après changement de dossier) |
+| M10 | `catchError` retiré de la requête patient | 2 tests (recherche vivante après panne) |
+| M11 | page suivante en échec non signalée | frise « page suivante indisponible » |
+| M12b | jours du calendrier remplacés par 24 h glissantes | « Aujourd'hui » / « Hier » |
+| M13d | création IA non annulée par `reset()` | 2 tests (autre mail, assistant fermé) |
+| M14 / M16 | flux mail / notifications non rouverts à la reprise | 1 test chacun |
+| M15 / M17 | pas de relance après fermeture définitive | 1 test chacun |
+| M18 | accueil non relu au retour d'un mail | retour d'onglet |
+| M19 | `runDetached` lié à l'abonnement de l'écran | 4 tests du détail (étiquettes, lu, accusé) |
+| M20 | second lien « Bio à acquitter » sans nouvelle demande | second lien |
+| M21 | `filterActive` sans effet | état de la puce suit la liste |
+| M22 | statut 0 hors ligne compté « peut-être parti » | statut 0 hors ligne |
+
+  Mutations restées vertes, et ce qui en a été tiré : M6 (le `finally` seul : le test affirme le correctif d'`onFolderGone`, d'où M6b/M6c) ; M9 (`get === époque` ≡ `has` : l'époque était redondante, remplacée par un `Set` en passe qualité) ; M12 (mutait l'appelant, pas la fonction testée, d'où M12b) ; M13/M13c (`request() !== req` et l'annulation dans `createConversation` étaient du code mort : `openFor` passe par `reset()`, qui annule ; retirés).
+- **Passe qualité** (`/simplify`, 4 relectures) — appliqué :
+  - les époques remplacées par des `Set` et deux helpers `removeListed` / `reinsertListed` (une seule passe) ;
+  - `calendarDays` partagé dans `core/utils/local-date.util.ts`, réutilisé par la frise et `treatment-ring-aging` ;
+  - `EventSource.CLOSED` au lieu d'une constante recopiée ;
+  - relecture des compteurs et du dossier en parallèle après une coupure ;
+  - la recherche vide n'est plus recopiée à chaque mise à jour de la liste ;
+  - le commentaire de la puce dit qui fait foi.
+
+  Re-validation : build et 2423/2423 tests verts.
+
+  Écarté, pour `/review` :
+  - le copier-coller de reconnexion entre les deux services de flux (≈ 50 lignes ; un helper `ReconnectingEventSource` est le bon pas suivant) ;
+  - `runDetached` porté par chaque appel plutôt que par `MailActionsService` ;
+  - les `source()` dispersés dans `mail-list` ;
+  - une reprise de l'app rouvre aussi un flux encore ouvert (choix délibéré : le jeton de l'URL a pu expirer pendant la veille, et des évènements être manqués).
+- **À juger par `/review`** :
+  - `isDeliveryUncertain` lit `navigator.onLine` au moment de l'erreur. Une coupure de réseau **pendant** un envoi peut alors lire « non parti » alors que le message est peut-être parti. L'alternative est de vérifier le réseau avant d'envoyer, chez les quatre appelants.
+- **Conflit DoD / Manual Test Plan, pour l'humain** : l'étape 7 attend qu'« Annuler », touché après un changement de dossier, rende le mail à son dossier. La DoD (« lot soldé au changement de dossier ») est appliquée : le changement de dossier solde la suppression en attente avant de relire, et « Annuler » ne ramène plus rien ensuite. L'Objectif 6 admet les deux (« soldé ou annulé »).
+- Taille : 43 fichiers sur le correctif, au-delà de la cible d'environ 30 (règle 5). Les specs en font plus de la moitié ; la DoD impose une preuve par point.
+
+### api-mail — même branche
+- `8a810759` : entrée `E2E-SEARCH-016` du catalogue. `ScenarioCatalogTests` 19/19 ; build et suite complète d'api-mail rejoués avant le push.
+
+### Plan de contrôle
+- `conventions/angular.md` : deux nouvelles entrées (`onglet-ionic-au-retour-d-une-page-poussee`, `catcherror-dans-le-switchmap`). Récidives comptées sur `reponse-verifiee-contre-l-objet-affiche` (alias `reponse-d-un-contexte-depasse`, cité par le code sans entrée), `panne-jamais-rendue-comme-vide` et `desabonnement-annule-un-envoi`.
+- `conventions/e2e.md` : ligne « Trous du filet » pour E2E-SEARCH-016.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : sous-agent `reviewer`. Serena : indisponible (client-mobile n'a pas de serveur Serena, api-mail ne change que du YAML), repli git grep.
+
+**Contrats (4c)** : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+
+**Règle 1b / DoD e2e** : E2E-SEARCH-016 v1 au catalogue (diff api-mail), déclaré `scenario('E2E-SEARCH-016', 1)` côté mobile, rouge sur le code d'avant (19 attendus, 1 reçu). api-mail ne change aucun endpoint.
+
+#### À corriger par la reprise
+- **B1** — `inbox.page.ts` `resyncAfterCut` : chaque retour au premier plan (`visibilitychange`, `online`) et chaque reconnexion rouvrent les flux, puis relancent `loadEmailsForFolder`. Cela solde la suppression en attente (« Annuler » coupé), éteint le filtre « Bio à acquitter » et la portée de l'accueil, et repart de la page 1. Correctif attendu : la relecture après coupure garde ce que la personne a choisi (filtre, portée, pages chargées, fenêtre d'annulation), et un test le prouve, vu rouge.
+- **B2** — `bioAckAutoActivate` ne revient jamais à 0 : une puce recréée (changement de boîte, retour d'une vue étiquette ou « À traiter ») revoit une demande > 0 et s'active seule. Correctif attendu : une demande se consomme une seule fois (remise à 0 au changement de boîte, ou numéro consommé), et un test « boîte changée après un lien : puce éteinte », vu rouge.
+- **B3** — `http-error.util.ts` `isDeliveryUncertain` lit `navigator.onLine` au moment de l'erreur. Une coupure pendant l'envoi peut lire « non parti » sur un message peut-être parti, d'où un double envoi (task-376). Correctif attendu : l'état hors ligne est noté avant l'envoi, et seule une requête partie hors ligne vaut « non parti » ; un test « coupure pendant l'envoi : peut-être parti », vu rouge.
+- Dans la même passe (suggestions du relecteur) :
+  - consigner les preuves rouges de « une recherche annule le chargement initial des patients », de « fiche patient Indisponible sur la première page » et de « retour du détail sur l'état vivant » ;
+  - corriger la récidive de `conventions/angular.md` (M9b et M13d, des `Set` au lieu d'époques).
+
+#### Arbitrage humain
+- Aucun bloquant. Pour la PR : l'étape 7 du Manual Test Plan (« Annuler » après un changement de dossier) contredit la DoD (« lot soldé au changement de dossier ») ; la forge applique la DoD.
+
+#### Suggestions (non bloquantes)
+- E2E-SEARCH-016 n'exerce pas la pagination (19 messages pour des pages de 30) : seuls les tests unitaires couvrent « charge la suite au défilement », à dire dans la PR.
+- Défaut antérieur : `applyHandling` et `applyAssignment` retirent aussi la ligne des résultats de recherche quand le dossier est filtré « À traiter » ou « Pour moi ».
+- Le détail ne cherche son message en cache que dans `emails()`, pas dans `searchResults()` : un appel en plus.
+- La relance des flux toutes les 5 s n'a pas de délai croissant.
+- 45 fichiers pour une cible d'environ 30 (règle 5) : justifié dans le Develop log.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-476 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 17 s | — | — | — | — |
+| /develop | ok | 1 h 03 min | 2 (1 min 34 s) | 4 (29 min 19 s) | — | client-mobile 1B/2T, api-mail 1B/2T |
+| /review-code | changes | 4 min 43 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 08 min** | **2 (1 min 34 s)** | **4 (29 min 19 s)** | **0 (0.0 s)** | |
