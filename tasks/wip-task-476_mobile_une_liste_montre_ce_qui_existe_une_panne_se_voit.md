@@ -328,14 +328,14 @@ Sur la fusion `ed3ee01` : 0 erreur, 0 itération, aucun correctif ; vert de /dev
 
 ## E2E log
 
-Socle + 1 scénario créé — E2E-SEARCH-016 (périmètre `socle,E2E-SEARCH-016`, montage commun).
+Socle + 1 scénario créé + 7 apportés par la synchronisation — E2E-SEARCH-016 ; E2E-ATTACH-002, E2E-BIO-002,
+E2E-BIO-008, E2E-PATIENT-006, E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003 (`--since-base 6c69f5c6`, montage commun).
+Rejoué après la synchronisation 1 ; le passage précédent (socle + E2E-SEARCH-016, vert) est remplacé.
 
 | Voie | Joué | Code | Durée | Dépôts (HEAD) |
 |---|---|---|---|---|
-| mobile | joué | 0 | 145 s | api-mail 8a810759, client-mobile 4512099f |
-| angular | joué | 0 | 142 s | api-mail 8a810759, client-angular 2294a849 |
-
-Socle + 1 scénario créé : E2E-SEARCH-016
+| mobile | joué | 0 | 288 s | api-mail 84384e46, client-mobile ed3ee01a |
+| angular | joué | 0 | 285 s | api-mail 84384e46, client-angular caa9946e |
 
 **E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
 
@@ -343,14 +343,21 @@ Socle + 1 scénario créé : E2E-SEARCH-016
 
 | Scénario | v | Mode | Titre | angular | mobile |
 |---|---|---|---|---|---|
+| E2E-PATIENT-006 | 1 | headless | Une seule lettre ne lance pas la recherche de patients, deux lettres la lancent | ✅ | ✅ |
 | E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-BIO-002 | 2 | headless | La puce « Bio à acquitter » montre tous les résultats en attente, sur toutes les pages | ✅ | ✅ |
+| E2E-BIO-008 | 2 | headless | Un résultat hors échelle signalé par le laboratoire apparaît dans les anormaux et à acquitter | ✅ | ✅ |
 | E2E-SEARCH-016 | 1 | headless | Rechercher puis revenir rend la boîte de réception entière | — | ✅ |
+| E2E-ATTACH-002 | 1 | headless | Lire le fichier HPRIM joint à un message | ✅ | ✅ |
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-QUOTE-001 | 1 | headless | Une réponse ne cite que le texte propre du message auquel on répond | ✅ | ✅ |
+| E2E-QUOTE-002 | 1 | headless | Vers un confrère absent de l'échange, la citation est retirée, puis remise à la demande | ✅ | ✅ |
+| E2E-QUOTE-003 | 1 | headless | Dans la vue chat, décocher « Inclure le message d'origine » envoie une réponse sans citation | ✅ | ✅ |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
 Flaky : aucun. Quarantaine : aucune. Divergence ouverte : aucune.
-Démontage : complet (aucun conteneur e2e résiduel, ports libres).
+Démontage : complet (aucun conteneur e2e résiduel).
 
 ## Code Review Summary
 
@@ -486,10 +493,10 @@ task-471 des specs est identique à celui de develop. Specs ciblées : 52 / 52.
 | /sonar | skipped | 0.2 s | — | — | — | synchronisation, analyse non rejouée |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | ok | 27 s | — | — | — | — |
-| /e2e | ok | 3 min 30 s | — | — | — | e2e ×2 (2 min 26 s) |
+| /e2e | ok | 5 min 03 s | — | — | — | e2e ×4 (7 min 15 s), synchronisation 1, since-base |
 | /review | ok | 55 s | — | — | — | — |
 | /tech-writer | ok | 44 s | — | — | — | — |
-| **Total cycle** | | **58 min 03 s** | **6 (3 min 54 s)** | **8 (59 min 44 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **59 min 36 s** | **6 (3 min 54 s)** | **8 (59 min 44 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×2 (49 s)
 
