@@ -358,6 +358,10 @@ et 5 passes de couverture OpenCover, toutes vertes (8 817 tests).
 | Duplication | 0,3 % | 0,2 % | −0,1 pt |
 | Reliability / Security / Maintainability | C / D / A | C / D / A | → |
 
+## Lint log
+- `/lint-angular` : skipped — client-angular non touché (ni dans `**Repos**`, ni branche de task).
+- `/lint-mobile` : skipped — client-mobile non touché (ni dans `**Repos**`, ni branche de task).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -465,4 +469,38 @@ Pas de récidive. Aucun bloquant.
 | /develop | ok | 34 min 30 s | 4 (1 min 58 s) | 5 (1 h 21 min) | — | api-mail 4B/5T, reprise 2 |
 | /review-code | ok | 2 min 23 s | — | — | — | — |
 | /sonar | ok | 1 h 08 min | 3 (3 min 28 s) | 10 (58 min 09 s) | 4 (2 min 34 s) | 2 itération(s), api-mail 3B/10T |
-| **Total cycle** | | **1 h 45 min** | **7 (5 min 27 s)** | **15 (2 h 19 min)** | **4 (2 min 34 s)** | |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 3 min 38 s | — | — | — | e2e ×2 (3 min 06 s) |
+| **Total cycle** | | **1 h 49 min** | **7 (5 min 27 s)** | **15 (2 h 19 min)** | **4 (2 min 34 s)** | |
+
+## E2E log
+
+Socle + 0 scénarios créés — aucun identifiant ajouté ni monté de version (catalogue inchangé par la task).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 05 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 02 s |
+
+- Phases (montage commun) :
+  - mobile : build 52 s, apphost 32 s, seed 40 s, suite 44 s, parité 0,4 s, démontage 2 s ;
+  - angular : backend 126 s, suite 56 s, parité 0,6 s.
+- Code joué : api-mail `fc8e4941`, client-mobile `d27c66d` (develop), client-angular `2294a849`
+  (feature/nova-mss-weda-integration). Les deux clones ont été avancés en avance rapide avant les voies.
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (inchangé par rapport à origin/develop).
+- Quarantaines : aucune.
+- Divergences ouvertes : aucune.
+- Parcours touchés sans spec e2e modifié : aucun (aucun écran client modifié).
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel).
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
