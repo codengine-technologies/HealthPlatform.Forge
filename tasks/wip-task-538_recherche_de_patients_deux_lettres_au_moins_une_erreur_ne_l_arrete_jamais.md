@@ -125,7 +125,8 @@ dans une branche d'essai, ou en montant les deux tasks ensemble.
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 05 s | — | — | — | — |
 | /develop | ok | 47 min 15 s | 5 (3 min 38 s) | 7 (36 min 10 s) | — | client-mobile 2B/3T, api-mail 1B/2T, client-angular 2B/2T |
-| **Total cycle** | | **48 min 20 s** | **5 (3 min 38 s)** | **7 (36 min 10 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 30 s | — | — | — | — |
+| **Total cycle** | | **49 min 50 s** | **5 (3 min 38 s)** | **7 (36 min 10 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -188,3 +189,26 @@ dans une branche d'essai, ou en montant les deux tasks ensemble.
   communes).
 - Green marked : api-mail, client-mobile, client-angular (`Tools/green/green.py`)
 - Next step : /review task-538 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- **approved at** : api-mail `18812485`, client-mobile `0fbc814`, client-angular `bebb5630`
+- Relecteur : sous-agent `reviewer` (indépendant). Serena : non sollicité (deux composants localisés par leur chemin), repli git grep (4 recherches).
+- contract_impact : api-mcp aucun impact ; client-mobile aucun impact (avertissement : 14 champs lus absents de origin/develop, lecture tolérante) ; client-angular aucun impact (avertissement : 13 champs, lecture tolérante).
+- Règle 1b (côté frontend, le scénario e2e est le test d'intégration du parcours) :
+
+  | Comportement | Test | Preuve rouge |
+  |---|---|---|
+  | Une lettre : aucune requête `patients/search`, indication visible, aucun message d'échec (mobile, weda2) | E2E-PATIENT-006 | mutation « seuil retiré », rouge sur les deux clients |
+  | Nom complet : fiche servie et affichée | E2E-PATIENT-006 | garde |
+  | Après une panne, la recherche suivante repart (mobile) | test unitaire | mutation M2 |
+- DoD, clause scénario : E2E-PATIENT-006 v1 au diff du catalogue, `scenario('E2E-PATIENT-006', 1)` dans les deux suites.
+
+#### Suggestions (non bloquantes, pour la PR)
+- Mobile `patient-search.component.ts:82` : `distinctUntilChanged` conservé, que la PR de task-476 (#156) retire. À la fusion des deux PR, garder le `map` du seuil et trancher le sort de `distinctUntilChanged` (le contenu n'est pas identique sur cette ligne, contrairement à ce que disait le Develop log).
+- weda2 `clearSearch()` / `selectPatient()` remettent `searchText` à vide sans passer par `searchSubject` : retaper le même nom est filtré par `distinctUntilChanged`. Défaut antérieur à ce diff, à traiter par une task à part.
+
+#### Arbitrage humain (pour la PR)
+- Ordre de merge avec task-476 (PR client-mobile #156, même composant) : la seconde PR mergée se synchronise par `git merge origin/develop` et résout le conflit sur le flux de saisie.
