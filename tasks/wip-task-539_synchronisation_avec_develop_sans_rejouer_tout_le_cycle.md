@@ -3,6 +3,7 @@
 **Repos**: forge, api-mail *(forge : plan de contrôle `HealthPlatform.Forge`, playbooks `/develop`, `/review`,
 `/sonar`, `/recette`, `/pilote`, outil de mesure `Tools/timing/` ; api-mail : `.gitattributes` du catalogue e2e et son
 test)*
+**Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Epic**: aucun
 
