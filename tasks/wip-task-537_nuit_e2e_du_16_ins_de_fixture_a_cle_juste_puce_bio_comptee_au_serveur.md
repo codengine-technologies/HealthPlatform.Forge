@@ -234,6 +234,29 @@ le cherche comme biologie anormale, est vert sur weda2.
 - Green marked : client-mobile, client-angular ; api-mail marqué sur `312fec79`, périmé par `a3dda917` (deux constantes de test ; tests E2e et `LaboratoryFlagsEndToEndTests` rejoués verts, pas la suite complète) : `/review` la rejoue
 - Next step : /review task-537 --code
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- **approved at** : api-mail `a3dda917`, client-mobile `0bc9041`, client-angular `5fc4dd33`.
+- Relecteur : agent `reviewer`, indépendant. Aucun bloquant.
+- **Règle 1b** : le diff de `src/` est vide, aucun code de production ne change.
+  - INS NIR de production à clé juste : `TheOutOfScaleReport_UnderAProductionNirInsWithAValidKey_…`, vu rouge par mutation.
+  - Clé fausse : `…WithAWrongKey_WaitsToBeIntegrated_…`, vu rouge par mutation.
+  - Données e2e : le garde `E2eFixtureInsKeyTests` est rouge sur les anciennes données.
+  - E2E-BIO-008 v2 (deux clients) et E2E-BIO-002 v2 (weda2) : rouges en v1, rouges sous mutation de `markUnread`.
+- **4b, clause DoD** : E2E-BIO-002 et E2E-BIO-008 sont en v2 dans le catalogue et dans les annotations des deux clients.
+- **4c, contrats** : aucun impact pour api-mcp, client-mobile et client-angular. Seuls restent les avertissements de lecture tolérante, déjà présents avant.
+- **Suggestions, non bloquantes** :
+  - le garde ne voit que les fixtures embarquées et les trois archives qu'il nomme ;
+  - la constante `seedIns` recopie la fixture ;
+  - `OtherDevice.markUnread` duplique `ActorInMailbox.markUnread` (Angular) ;
+  - le poll Angular n'a pas d'`intervals`.
+- **Ouvert pour la validation finale** :
+  - la nuit d'essai n'est pas jouée, l'outil refuse le couloir de la task (voir le `## Develop log`) ;
+  - la suite complète d'api-mail est à rejouer, son marqueur est périmé.
+- Serena : utilisé par le relecteur (4 recherches dans api-mail). Repli `git grep` pour les clients.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-537 --sync` — ne pas éditer à la main)*
@@ -242,4 +265,5 @@ le cherche comme biologie anormale, est vert sur weda2.
 |---|---|---|---|---|---|---|
 | /start | ok | 54 s | — | — | — | — |
 | /develop | ok | 1 h 08 min | 3 (2 min 03 s) | 11 (35 min 57 s) | — | api-mail 1B/9T, client-mobile 1B/1T, client-angular 1B/1T |
-| **Total cycle** | | **1 h 08 min** | **3 (2 min 03 s)** | **11 (35 min 57 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 3 min 05 s | — | — | — | — |
+| **Total cycle** | | **1 h 12 min** | **3 (2 min 03 s)** | **11 (35 min 57 s)** | **0 (0.0 s)** | |

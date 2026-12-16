@@ -14566,6 +14566,8 @@
 {"ts":"2026-12-16T16:25:48+01:00","run_id":"-","type":"step_start","task":"task-470","step":"recette"}
 {"ts":"2026-12-16T16:26:53+01:00","run_id":"-","type":"step","task":"task-470","step":"recette","status":"failed","note":"","iterations":null,"duration_ms":65543}
 {"ts":"2026-12-16T16:40:20+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-537","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":4084147}
+{"ts":"2026-12-16T16:40:29+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-537","step":"review-code"}
+{"ts":"2026-12-16T16:43:35+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-537","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":185111}
 {"ts":"2026-12-16T16:40:42+01:00","run_id":"-","type":"step_start","task":"task-538","step":"review-code"}
 {"ts":"2026-12-16T16:42:12+01:00","run_id":"-","type":"step","task":"task-538","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":90343}
 {"ts":"2026-12-16T16:42:26+01:00","run_id":"-","type":"step_start","task":"task-538","step":"sonar"}
