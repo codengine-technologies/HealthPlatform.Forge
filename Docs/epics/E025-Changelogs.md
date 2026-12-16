@@ -8,6 +8,44 @@
 
 ## Historique détaillé des changelogs
 
+### v0.13 — task-537 : nuit e2e du 16, INS de fixture à clé juste, puce Bio comptée au serveur (api-mail, client-mobile, client-angular)
+
+- **État** : `done`. PR ouvertes le 2026-12-16, en attente du merge humain (HAG). Couloir `forge-1`, aucune reprise.
+  Elle porte `**Corrige la nuit**: 2026-12-16`, et `/merge` refuse les autres PR tant que la nuit reste rouge.
+- **PR** :
+  - api-mail [#415](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/415) ;
+  - client-mobile [#159](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/159) ;
+  - client-angular [!12576](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12576).
+  Label `awaiting-human-merge`. `contract_impact.py` : aucun impact.
+- **Diagnostic** : l'INS de la fixture n'était pas en cause. Le domaine de test échappe au contrôle de clé de task-468.
+  - Dans la suite complète, `E2E-MAIL-002` (« tout sélectionner + marquer lu ») passe avant `E2E-BIO-008`. Il marque
+    lu le compte rendu, et le widget des anormaux non lus se vide.
+  - Sur weda2, `E2E-BIO-002` comptait deux seeds écrits en dur, alors que le serveur en annonce 3 depuis
+    `cr-bio-hors-echelle`.
+  - Décision humaine du 2026-12-16 : option A, point 5 inclus.
+- **Changements** (aucun code de production) :
+  - `E2E-BIO-008` v2, sur les deux clients : `OtherDevice.markUnread(uid)` remet le compte rendu en non lu, puis le
+    test relit au serveur `abnormal-unread` avant de lire l'accueil ;
+  - `E2E-BIO-002` v2 : sur weda2, la liste attendue vient de `pendingBiologyUids()` ;
+  - INS à clé juste dans `CrBioHorsEchelle`, `E2eTwoPatientsXdm` et `E2eWedaImportMessage`. Le faux hôte weda2 suit ;
+  - garde `E2eFixtureInsKeyTests` : toute INS des données e2e a une clé valide.
+- **Tests** :
+  - intégration `abnormal-unread` sous le domaine NIR de production : clé juste → rendu, clé fausse → file à intégrer.
+    Les deux cas sont vus rouges par mutation ;
+  - le garde est rouge sur les anciennes données ;
+  - `--grep "E2E-MAIL-002|E2E-BIO-008"` : rouge en v1 et vert en v2, sur les deux clients.
+- **Qualité** :
+  - Sonar : Quality Gate OK, `new_coverage` 100 %. CA1860 et CA1859 corrigés dans le garde ;
+  - e2e : socle + `E2E-BIO-002` + `E2E-BIO-008`, parité verte. 1 flaky : `E2E-BIO-002` sur weda2, coupure du proxy de
+    dev, 3ᵉ occurrence.
+- **Arbitrage ouvert (au merge)** : la nuit d'essai de la DoD n'est pas jouée. `nightly.py run --ref` refuse de tourner
+  sur le couloir qui porte la task. Elle est à faire jouer par une VM libre avant `/merge`.
+- **Préventions** :
+  - `conventions/e2e.md` : récidive de `scenario-neuf-vu-vert-seul` (un scénario qui lit un « non lu » le pose
+    lui-même), nouvelle entrée `attendu-sur-seeds-en-dur`, ligne de trou du filet task-467 × task-468, registre des
+    flaky ;
+  - `conventions/csharp.md` : CA1859 (22 occurrences), nouvelle entrée CA1860.
+
 ### v0.12 — task-472 : reprise 3, synchronisation avec develop après la recette (api-mail)
 
 - **État** : `done`. La PR api-mail [#412](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/412)
@@ -614,6 +652,7 @@
 | task-473 | archived (PR #394 mergée) | api-mail | Envoi et synchronisation : jamais deux fois, jamais perdu |
 | task-474 | done (PR api-mail #409) | api-mail | Entrées bornées, erreurs propres, assistant IA borné : envoi validé avant le MIME, contacts stockés tels que saisis (migration de décodage), pages et listes bornées, erreurs typées sans fuite, chemins de dossier limités à l'espace personnel, contenu des mails hors du message système de l'IA |
 | task-476 | done (PR mobile #156, api-mail #411) | client-mobile, api-mail | Mobile : une liste montre ce qui existe, une panne se voit — recherche à liste propre, réponses vérifiées contre l'affiché, pannes « Indisponible », flux rouverts à la reprise, écritures détachées de la page, envoi hors ligne « non parti » ; scénario E2E-SEARCH-016 |
+| task-537 | done (PR api-mail #415, mobile #159, angular !12576) | api-mail, client-mobile, client-angular | Nuit e2e du 2026-12-16 : E2E-BIO-008 v2 pose lui-même le « non lu » qu'il lit, E2E-BIO-002 v2 compte au serveur, INS de fixture à clé juste gardées par un test, intégration `abnormal-unread` sous NIR de production |
 | task-538 | done (PR api-mail #414, mobile #158, angular !12571) | api-mail, client-mobile, client-angular | Recherche de patients : deux lettres au moins sur les deux clients, indication sans erreur, panne qui n'arrête jamais la recherche suivante ; scénario E2E-PATIENT-006 |
 | task-530 | done (PR api-mail #404, dtos-mss #83) | api-mail, dtos-mss | Routes de diagnostic IA supprimées avec le code rattaché et `ManagementDtos` ; client-blazor sorti du périmètre (décision B), task séparée à ouvrir |
 | task-477 | abandonnée (2026-12-13) | client-mobile, client-angular, api-mail | Mobile : session, stockage et écran protégés |

@@ -257,6 +257,32 @@ le cherche comme biologie anormale, est vert sur weda2.
   - la suite complète d'api-mail est à rejouer, son marqueur est périmé.
 - Serena : utilisé par le relecteur (4 recherches dans api-mail). Repli `git grep` pour les clients.
 
+### Passage 2 (validation finale) — APPROVED
+
+- Build et tests : chaque marqueur vert a été réutilisé.
+  - api-mail : `18ba12c9`, vert de `/sonar` (suite complète Release, 0 échec ; flaky préexistant
+    `MailClientSessionManagerCoverageTests` noté dans le `## Sonar log`).
+  - client-mobile : `0bc9041`, vert de `/develop`.
+  - client-angular : `5fc4dd33`, vert de `/develop`.
+- Diff relu depuis l'approbation : seul `18ba12c9` (`/sonar`, CA1860 et CA1859 dans le garde). APPROVED par le
+  relecteur indépendant : l'assertion n'est pas affaiblie et le garde peut toujours rougir.
+- DoD : tous les items sont tenus, sauf la **nuit d'essai**. L'item l'exige « avant le merge », il passe donc en
+  arbitrage ouvert (ci-dessous).
+- 4a, règle 1b : la correspondance du passage 1 tient, le code de production n'a pas changé.
+- 4b : **E2E : vert**. Socle + E2E-BIO-002 + E2E-BIO-008, porte à 0, parité verte, deux rapports exécutés.
+- 4c : aucun impact pour api-mcp, client-mobile et client-angular.
+- Synchronisation par merge :
+  - `origin/develop` sur api-mail et client-mobile ;
+  - `origin/feature/nova-mss-weda-integration` sur client-angular.
+  Aucun conflit, et le hook de push a rebuild sans erreur.
+- Serena : non utilisé à ce passage (méthodes privées d'un seul fichier, `git grep`).
+
+#### Arbitrage humain
+
+- **Nuit d'essai verte avant le merge** : non jouée, parce que `nightly.py run --ref …` refuse le couloir qui porte la
+  task (sortie 4). Recommandation : la faire jouer par une VM libre sur les branches `fix/hpf-task-537-…` avant
+  `/merge`.
+
 ## Sonar log
 
 - Phase 1 (code neuf) : Quality Gate OK, new_coverage = 100,0 %.
@@ -307,6 +333,59 @@ le cherche comme biologie anormale, est vert sur weda2.
 - Aucun correctif, donc aucun commit.
 - Le marqueur vert de `/develop` tient : client-mobile `0bc9041`.
 
+## E2E log
+
+> ⚠️ **Flaky récurrent → task de stabilisation à ouvrir** : E2E-BIO-002 sur weda2 en est à sa 3ᵉ occurrence
+> (`conventions/e2e.md`). Signature : coupure du proxy du serveur de dev weda2 en montage commun, pendant la
+> préparation. Ce n'est pas la v2 de cette task.
+
+Socle + 2 scénarios créés : E2E-BIO-002, E2E-BIO-008 (montés en v2).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | ≈ 3 min 35 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 3 verts dont 1 flaky, 0 rouge, 0 quarantaine (+ E2E-WEDA-001 du socle weda2) | ≈ 3 min 35 s |
+
+- Phases :
+  - mobile : build 52 s, remise à zéro 1 s, AppHost 34 s, seed 41 s, suite 61 s, parité 1 s, attente d'Angular 21 s,
+    démontage 2 s ;
+  - angular : backend 130 s, suite 81 s, parité 1 s.
+- Périmètre (`scope.txt`) : `socle,E2E-BIO-002,E2E-BIO-008`. Il est identique dans les deux `*-lane.json`.
+- Porte `gate` : sortie 0.
+- Catalogue : `Api/Mail/e2e/scenarios.yml` sur la branche de la task.
+- Quarantaines : aucune.
+- Divergences ouvertes : aucune.
+- Parcours touchés sans spec e2e modifié : aucun (la task ne touche aucun écran).
+- Démontage complet : ports libres, aucun conteneur e2e résiduel.
+- **Nuit d'essai** (item DoD « avant le merge ») : non jouée. `nightly.py run --ref …` sort en 4, parce que le
+  couloir porte la task (voir le `## Develop log`). Elle est à jouer par une VM libre avant `/merge`, ou à lire dans
+  la nuit complète qui suivra.
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+**Flaky (vert au second essai, non bloquant)** (1) :
+
+- [angular] « biologie — la puce montre tous les résultats en attente, sur toutes les pages » (E2E-BIO-002)
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-BIO-002 | 2 | headless | La puce « Bio à acquitter » montre tous les résultats en attente, sur toutes les pages | ⚠️ flaky | ✅ |
+| E2E-BIO-008 | 2 | headless | Un résultat hors échelle signalé par le laboratoire apparaît dans les anormaux et à acquitter | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/415 [awaiting-human-merge]
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/159 [awaiting-human-merge]
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12576 [awaiting-human-merge],
+  cible `feature/nova-mss-weda-integration`
+- Les trois forment une seule US (règle 11). Merger client-mobile et client-angular avec api-mail, et après elle.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-537 --sync` — ne pas éditer à la main)*
@@ -320,6 +399,8 @@ le cherche comme biologie anormale, est vert sur weda2.
 | /lint-angular | ok | 55 s | — | — | — | 1 itération(s) |
 | /lint-mobile | ok | 30 s | — | — | — | 1 itération(s) |
 | /e2e | ok | 4 min 16 s | — | — | — | e2e ×2 (3 min 36 s) |
-| **Total cycle** | | **2 h 24 min** | **5 (4 min 38 s)** | **23 (1 h 35 min)** | **4 (2 min 39 s)** | |
+| /review | ok | 1 min 44 s | — | — | — | — |
+| /tech-writer | ok | 35 s | — | — | — | — |
+| **Total cycle** | | **2 h 27 min** | **5 (4 min 38 s)** | **23 (1 h 35 min)** | **4 (2 min 39 s)** | |
 
 Autres commandes mesurées : lint ×2 (53 s)
