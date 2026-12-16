@@ -160,8 +160,8 @@ Règles :
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
 | /develop | ok | 46 min 50 s | 23 (12 min 14 s) | 32 (3 h 10 min) | — | api-mail 17B/24T, client-angular 3B/5T, client-mobile 3B/3T, reprise 5 |
-| /review-code | failed | 10 min 22 s | — | — | — | passage 5 — B7 quatrième retour, arrêt (décision humaine) |
-| **Total cycle** | | **58 min 14 s** | **23 (12 min 14 s)** | **32 (3 h 10 min)** | **0 (0.0 s)** | |
+| /review-code | failed | 6 min 22 s | — | — | — | passage 6 — B9 corrigeable, plafond de 5 reprises, arrêt |
+| **Total cycle** | | **54 min 14 s** | **23 (12 min 14 s)** | **32 (3 h 10 min)** | **0 (0.0 s)** | |
 
 ## Branches
 
@@ -915,3 +915,56 @@ Règle 1b :
   Preuve rouge.
 - **B7** : l'invariant est retiré de la doc de `HtmlDepthEstimator` et de `conventions/csharp.md`.
 - Exigences 1 et 2 de la décision du 2026-12-16.
+
+### Passage 6 (revue anticipée, après la reprise 5) — CHANGES REQUESTED, arrêt (plafond de 5 reprises)
+
+Relecture faite sur api-mail `344627ca` (diff de la reprise `c70d188a..344627ca`). client-angular `5ba6c316` et
+client-mobile `0b8f213` n'ont pas changé.
+- Relecteur : sous-agent `reviewer`, avec son propre banc et une vérification dans Chromium (Playwright).
+- Serena : utilisé (9 recherches de références). Aucun appelant cassé.
+- Consommateurs du contrat (`contract_impact.py check`, rc 0) : aucun impact sur api-mcp, client-mobile et
+  client-angular.
+
+Constats de la reprise 5 :
+- **✅ S1** : l'estimation tourne sous le budget, dans les deux modes.
+- **✅ S2** : l'écriture des attributs consulte le budget.
+- **✅ B7** : l'invariant est retiré de la doc et de la convention.
+- **✅ Exigence 1** : mesure du surcoût consignée. +0,5 à +1 ms sur un mail courant, sortie identique à develop.
+- **✅ Exigence 2** : `<div>` × 100 000 est servi en texte en 38 ms. Six formes manquées par l'estimation ont été
+  rejouées par le relecteur : toutes entre 1,15 et 2,2 s. Aucun trou hors budget n'a été trouvé.
+- **✅ Feuille CDA** : gardée. Le test 4721 la lit sur un vrai CDA.
+
+Constats nouveaux :
+- **❌ B9 — un échappement CSS suivi d'un `\r\n` passe le filtre du mode document médical.**
+  - Le navigateur ramène `\r\n` à `\n` avant de décoder, alors que `AppendEscape` ne consomme que le `\r`.
+  - Le filtre lit donc `u\nrl(`, et le navigateur `url(`.
+  - Exemple : `style="background:\75&#13;&#10;rl(https://tiers…)"` est gardé. Dans Chromium, l'image du tiers
+    est chargée.
+  - Ce défaut existait déjà avant la task, où tout échappement passait. Le correctif de la reprise 5 est
+    incomplet.
+  - Correctif identifié et court : appliquer le prétraitement CSS (`\r\n`, `\r`, `\f` → `\n`) avant le
+    décodage, puis un test unitaire et une variante du test d'intégration 4722, vus rouges.
+  - Corrigeable par la forge. C'est un nouveau constat, pas une récidive.
+- **⚠️ S3** : le test 4723 borne la route à 8 s. Une borne de 4 s serait plus juste.
+- **⚠️ S4** : vert non marqué. La validation finale rejouera la suite.
+
+Règle 1b :
+
+| Comportement | Test | Preuve |
+|---|---|---|
+| feuille CDA gardée | 4721 | rouge sur `c70d188a` |
+| échappement `url(` retiré | 4722 | rouge sur `c70d188a` |
+| S1 | 4723 | 15,3 s → 2,8 s |
+| S2 | unitaire, horloge pas à pas | rouge |
+| B9 | manquant | — |
+
+#### Arrêt de la chaîne
+- B9 est corrigeable, mais la task a déjà fait 5 reprises sur 5 (règle 13).
+- La question est posée dans `questions/task-470.md`.
+- La task reste en `wip-`.
+
+#### Arbitrage humain
+- Sixième reprise pour B9, ou correctif humain : voir `questions/task-470.md`.
+- `MaxBodyLength` (4 Mi caractères) reste à confirmer au merge.
+- Le mode document médical n'a pas de borne de taille. 45 Mo prennent 2,2 s à l'enrichissement, sous le plafond.
+
