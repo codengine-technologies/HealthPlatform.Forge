@@ -230,7 +230,7 @@ le cherche comme biologie anormale, est vert sur weda2.
   d'essai) ; registre des flaky : E2E-FOLDER-007 et E2E-SETTINGS-003 (récidive après « corrigé ») de la nuit du 16,
   E2E-FOLDER-006 et E2E-SETTINGS-006 de la nuit du 15.
 - Serena : non utilisé (code de test et données ; recherches par `git grep`)
-- DOD self-check : 10/11 vérifiés ; la nuit d'essai est jouée en fin de `/develop` (résultat ci-dessous)
+- DOD self-check : 10/11 vérifiés. **Nuit d'essai non jouée** : `nightly.py run --ref …` sort en 4 sur forge-1, « VM occupée (task) : task(s) du couloir forge-1 en cours : task-537 ». Le précheck refuse tout essai sur le couloir qui porte la task, donc l'essai d'une task ne peut pas se jouer dans son propre cycle (défaut d'outil, signalé au coordinateur ; changer `busy_reasons` pour les essais demande une relecture humaine, règle d'or 7). L'item exige la nuit « avant le merge » : à jouer par une VM libre sur les branches `fix/hpf-task-537-…` avant `/merge`, ou à lire dans la nuit complète qui suivra le merge.
 - Green marked : client-mobile, client-angular ; api-mail marqué sur `312fec79`, périmé par `a3dda917` (deux constantes de test ; tests E2e et `LaboratoryFlagsEndToEndTests` rejoués verts, pas la suite complète) : `/review` la rejoue
 - Next step : /review task-537 --code
 
@@ -241,5 +241,5 @@ le cherche comme biologie anormale, est vert sur weda2.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 54 s | — | — | — | — |
-| /develop | failed | 7 min 46 s | — | — | — | questions/task-537.md : cause du rouge BIO-008 differente du plan (ordre de suite), DoD a arbitrer |
-| **Total cycle** | | **8 min 41 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 08 min | 3 (2 min 03 s) | 11 (35 min 57 s) | — | api-mail 1B/9T, client-mobile 1B/1T, client-angular 1B/1T |
+| **Total cycle** | | **1 h 08 min** | **3 (2 min 03 s)** | **11 (35 min 57 s)** | **0 (0.0 s)** | |
