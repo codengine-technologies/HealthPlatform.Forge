@@ -1,6 +1,7 @@
 # todo-task-538.md — Recherche de patients : deux lettres au moins, une erreur ne l'arrête jamais
 
 **Repos**: api-mail, client-mobile, client-angular
+**Couloir**: forge-2
 **Dependencies**: task-472 (done, PR api-mail #412 ouverte : se merge **avec** celle-ci, jamais avant)
 **Epic**: E025
 
