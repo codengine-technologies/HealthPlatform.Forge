@@ -14698,3 +14698,7 @@
 {"ts":"2026-12-16T18:02:56+01:00","run_id":"-","type":"step","task":"task-539","step":"review","status":"ok","note":"","iterations":null,"duration_ms":136729}
 {"ts":"2026-12-16T22:10:29+01:00","run_id":"-","type":"step_start","task":"task-488","step":"recette"}
 {"ts":"2026-12-16T22:24:27+01:00","run_id":"-","type":"step","task":"task-488","step":"recette","status":"ok","note":"","iterations":null,"duration_ms":838030}
+{"ts":"2026-12-16T22:41:26+01:00","run_id":"-","type":"step_start","task":"task-476","step":"develop"}
+{"ts":"2026-12-16T22:46:03+01:00","run_id":"-","type":"cmd","task":"task-476","step":"develop","repo":"client-mobile","kind":"build","label":"","cwd":"Client/Mobile","cmd":"npm run build","duration_ms":23620,"exit_code":0}
+{"ts":"2026-12-16T22:47:22+01:00","run_id":"-","type":"cmd","task":"task-476","step":"develop","repo":"client-mobile","kind":"test","label":"","cwd":"Client/Mobile","cmd":"npm test -- --watch=false --browsers=ChromeHeadless","duration_ms":79338,"exit_code":0}
+{"ts":"2026-12-16T22:48:19+01:00","run_id":"-","type":"step","task":"task-476","step":"develop","status":"ok","note":"synchronisation 1","iterations":null,"duration_ms":413288}

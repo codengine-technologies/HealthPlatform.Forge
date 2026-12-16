@@ -261,6 +261,41 @@ Règles :
   - la puce ne se relit plus sur le seul retour du filtre ou d'une demande servie : test « the filter state coming back… reads nothing again », preuve **Q5** rouge.
 - Auto-contrôle : `mergeFolderUids` n'a plus d'appelant (remplacé). Les envois, eux, passent tous par `sendMail`, `sendDraft`, `sendPendingEmail` ou `replyToConversation` (vérifié par `grep` de `this.http.post` vers `send`/`reply` dans `mss-api.service.ts`).
 
+### Synchronisation 1 (avec develop, `/develop --synchro`, 2026-12-16)
+
+Périmètre : la fusion seule. Ni correctif, ni passe qualité. `**Reprises**` inchangé.
+
+#### client-mobile
+- tête avant fusion : `4512099ff2af4dd6b6e018c5456b119659b7a2c2`
+- base avant fusion : `d27c66d65c8df42762c92abb5e025448b073afcf`
+- fusion : `ed3ee01a51f9781650ef7d01b02129337139aecc` (`git merge --no-ff origin/develop`, poussée)
+- Apporté par develop : `e822257` task-471, `7a61e39` task-535, `8b7e7f4` task-537, `2bad132` task-538, `2c1bc22` task-488.
+- Conflits et résolution :
+  - `mail-events-stream.service.ts`, `notification-stream.service.ts` : les deux côtés gardés. La relance par jeton
+    frais de task-471 (`sessionRefresh.bindStream`, `onerror` / `onopen`, réouverture au changement de jeton) est
+    enregistrée **avant** les écouteurs `error` / `open` de task-476 (relance après 5 s, `reopened$`). Un vrai
+    EventSource sert les gestionnaires dans l'ordre d'enregistrement : si task-471 ferme le flux pour un jeton frais,
+    `this.eventSource !== es` et task-476 ne relance rien ; sinon (flux jamais servi, jeton valide), task-476 relance.
+  - Specs des deux flux : le faux EventSource sert désormais `error` et `open` **dans l'ordre d'enregistrement**
+    (gestionnaire à sa première affectation, puis chaque écouteur) au lieu de deux méthodes `fail` / `open` en double.
+    Les tests de task-476 changent le jeton par la session de test de task-471 (`FakeStreamSession`,
+    `testSession`). Nouveau test par flux : « un 401 après un flux servi : un seul jeton frais, pas de seconde
+    réouverture, l'écran relit ». Preuve par mutation : ordre d'enregistrement inversé dans les deux services → 4
+    échecs dont ces deux tests ; restauré, vert. (Avec l'ancien faux, la même mutation restait verte.)
+  - `patient-search.component.ts` : version de task-538, sur-ensemble de task-476 (flux unique `load$`, erreur rendue
+    dans le `switchMap`, « Indisponible — Réessayer », recherche qui abandonne le chargement initial) plus le seuil de
+    deux lettres et son `distinctUntilChanged`. Commentaire crédité aux deux tasks.
+  - `patient-search.component.spec.ts` : tests des deux côtés gardés ; « keeps listening to the input after a failed
+    search » (task-476) a pour double exact « keeps searching after a failed search » (task-538), seule cette
+    dernière est gardée.
+- Retouches de code hors combinaison : aucune.
+- Build `npm run build` vert (24 s) ; suite complète 2 497 / 2 497 (79 s) ; lint : 0 erreur. Vert marqué (`ed3ee01a`).
+
+#### api-mail
+- tête : `8a810759149837b4965dfd96fce4da259bb1fa70`, base : `6c69f5c6e4b795075237661f78085d376d130524`.
+- Non fusionné : la PR #411 est sans conflit (passage 4), 6 commits de retard sur develop, dont des ajouts au catalogue `e2e/scenarios.yml`, fusionnables sans conflit
+  par GitHub. Laissé tel quel.
+
 ## Sonar log
 
 Sonar : skipped — aucun fichier analysé par Sonar (api-mail ne change que `e2e/scenarios.yml`, règle du 2026-11-19). Pas de KPI : la PR api-mail le dit.
@@ -409,7 +444,7 @@ task-476 sur la recherche de patients.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 17 s | — | — | — | — |
-| /develop | ok | 7 min 53 s | 4 (2 min 23 s) | 6 (32 min 00 s) | — | client-mobile 3B/4T, api-mail 1B/2T, reprise 2 |
+| /develop | ok | 6 min 53 s | 5 (2 min 47 s) | 7 (33 min 19 s) | — | client-mobile 4B/5T, api-mail 1B/2T, synchronisation 1 |
 | /review-code | ok | 2 min 54 s | — | — | — | — |
 | /sonar | skipped | 4.2 s | — | — | — | aucun fichier analysé par Sonar |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
@@ -417,7 +452,7 @@ task-476 sur la recherche de patients.
 | /e2e | ok | 3 min 30 s | — | — | — | e2e ×2 (2 min 26 s) |
 | /review | ok | 55 s | — | — | — | — |
 | /tech-writer | ok | 44 s | — | — | — | — |
-| **Total cycle** | | **16 min 51 s** | **4 (2 min 23 s)** | **6 (32 min 00 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **15 min 52 s** | **5 (2 min 47 s)** | **7 (33 min 19 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (26 s)
 
