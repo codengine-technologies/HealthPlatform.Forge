@@ -3869,7 +3869,7 @@ donnée et son rendu : chaque lecteur doit deviner s'il faut décoder.
   ligne), et les espaces de tête et de fin.
 - L'encodage appartient à l'affichage (Angular, Razor encodent déjà). Un HTML destiné à être resservi tel quel est
   un autre cas : il passe par `IHtmlBodySanitizer` (convention `html-stocke-assaini`).
-- Des données déjà encodées se corrigent par une migration de décodage idempotente, testée sur une base porteuse
+- Des données déjà encodées se corrigent par une migration de décodage jouée une fois, testée sur une base porteuse
   de lignes encodées.
 
 **Preuve** : `ContactInputStoredAsTypedEndpointIntegrationTests` (vu rouge : `D&#x27;Artagnan` relu),
@@ -3893,6 +3893,9 @@ conversation d'IA lisait 2 000 mails avec leur contenu, et l'import vCard lisait
   page lointaine.
 - Une garde posée sur une route de lecture ne change rien de ce qui est rangé : `GetFoldersAsync` réconcilie la table
   et purge les mails des dossiers absents, la garde des dossiers lit donc `IsPersonalFolderAsync`.
+- Une garde de chemin couvre **toutes** les routes qui le portent, écritures comprises, et **tous** les chemins du
+  corps (cible d'un déplacement, parent d'une création) : task-474 l'avait posée sur 14 routes de lecture sur 39,
+  relevé B2 de la revue. Liste des routes par `grep -n '{foldername}'`, pas de mémoire.
 - Un décalage se calcule par `PageQuery.Offset` / `PageOffset.Of`, jamais `page * pageSize` en `int`.
 - Une liste d'UID passe par `UidListBounds.EnsureWithinLimit` (2 000, la borne des actions groupées) et
   `EnsurePositive`.

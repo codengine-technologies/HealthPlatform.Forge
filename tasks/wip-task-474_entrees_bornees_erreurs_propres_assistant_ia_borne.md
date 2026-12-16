@@ -199,10 +199,22 @@ Serena : non utilisé, repli git grep.
 - Limite connue : le champ `instance` des ProblemDetails reprend le chemin de la requête (qui peut porter un nom de dossier), renvoyé au seul appelant ; inchangé.
 
 ### Migration (règle 7c)
-`20261215223000_DecodeContactEntities` (FluentMigrator, pas de Designer ni de snapshot) relue : UPDATE seulement des lignes portant `&`, aucune suppression, aucune opération fantôme, `Down` sans effet assumé ; idempotence et décodage testés sur une base porteuse de lignes encodées.
+`20261215223000_DecodeContactEntities` (FluentMigrator, pas de Designer ni de snapshot) relue : UPDATE seulement des lignes portant `&`, aucune suppression, aucune opération fantôme, `Down` sans effet assumé ; décodage testé sur une base porteuse de lignes encodées ; un seul passage (VersionInfo), la remarque du fichier le dit (reprise 1).
 
 ### Prévention (règle d'or)
 `conventions/csharp.md` : 4 entrées (`saisie-stockee-encodee-a-l-affichage`, `liste-ou-page-du-client-bornee`, `detail-d-erreur-sans-message-ni-chemin`, `contenu-de-mail-hors-message-systeme`) ; S125 → 49 occurrences ; xUnit1051 → 7 occurrences (attrapées au build).
+
+
+### Reprise 1 (après `/review --code` passage 1)
+
+Commit `7eb2ad32`.
+- **B1** : `SendDraftOutcome.Invalid` → `MailSendInvalidException` (400, `MAIL_SEND_INVALID`, catalogué, `docs/codes-erreur.md` régénéré), detail = raison fixe de `MailSendRules`, brouillon en rédaction avec le code. Refus avant DATA levé en `MailSendRefusedException` par `SmtpService` : 502 typé sur tous les chemins (brouillon, confirmation, sendmail).
+  - Rouge : `SendDraft_AnAddressCarryingAHeader_Is400ProblemJson_…` sur le code d'avant (502 `MAIL_SEND_REFUSED`) ; `PendingSendConfirmationIntegrationTests.AConfirmedSendThatFails_…(before-data)` par mutation (retour `Result.Error`) : « Expected BadGateway, Actual InternalServerError ».
+- **B2** : `[KnownFolder]` sur les 25 routes `{foldername}` restantes (MailController 19, MailHandlingController 3, MailAssignmentController 3) ; `IFolderPathGuard` sur `MoveEmailDto.TargetFolderPath`, `BulkMoveEmailsDto.TargetFolderPath`, `CreateFolderDto.ParentPath`. `HardeningServer` monte MailHandlingController (service, dépôt, coupures de production).
+  - Rouge : `FolderPathGuardEndToEndTests.AFolderOutsideTheMailbox_Is404_OnTheWriteRoutes` sur les contrôleurs d'avant (« reçu 200 ») ; chemins du corps : 3 tests de `MailControllerTests` rouges par mutation (appels de garde neutralisés). Le test d'intégration du corps est vert sur l'ancien code : la fixture Dovecot n'a pas d'espace partagé et l'IMAP répond déjà 404 à une cible absente ; il fixe le contrat.
+- **B3** : `ErrorResponsesEndToEndTests.AMissingAttachmentOfAnExistingMail_Is404_WithAFixedDetail` (INBOX, en ligne et hors ligne), rouge par mutation (ancien message avec dossier, UID et nom de fichier réinjecté dans `ImapService` et `OfflineMailDataProvider`). Le 404 d'un mail absent est remplacé sur toutes les routes par la phrase fixe de task-353 : le test le lit, les messages du fournisseur pour un mail ne sortent pas.
+- Suggestions traitées : documentation XML du constructeur d'`AiConversationService` rétablie ; remarque d'idempotence de la migration corrigée.
+- Serena : non utilisé, repli git grep (listes de routes par script).
 
 ## Code Review Summary
 
@@ -256,6 +268,6 @@ Suggestions non bloquantes, pour la PR :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 39 s | — | — | — | — |
-| /develop | ok | 2 h 49 min | 5 (3 min 18 s) | 23 (1 h 11 min) | — | api-mail 5B/23T |
+| /develop | ok | 52 min 31 s | 6 (3 min 45 s) | 24 (1 h 38 min) | — | api-mail 6B/24T, reprise 1 |
 | /review-code | changes | 6 min 40 s | — | — | — | reprise 1 |
-| **Total cycle** | | **2 h 56 min** | **5 (3 min 18 s)** | **23 (1 h 11 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **59 min 51 s** | **6 (3 min 45 s)** | **24 (1 h 38 min)** | **0 (0.0 s)** | |
