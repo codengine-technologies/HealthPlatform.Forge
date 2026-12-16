@@ -257,6 +257,32 @@ le cherche comme biologie anormale, est vert sur weda2.
   - la suite complète d'api-mail est à rejouer, son marqueur est périmé.
 - Serena : utilisé par le relecteur (4 recherches dans api-mail). Repli `git grep` pour les clients.
 
+### Passage 2 (validation finale) — APPROVED
+
+- Build et tests : chaque marqueur vert a été réutilisé.
+  - api-mail : `18ba12c9`, vert de `/sonar` (suite complète Release, 0 échec ; flaky préexistant
+    `MailClientSessionManagerCoverageTests` noté dans le `## Sonar log`).
+  - client-mobile : `0bc9041`, vert de `/develop`.
+  - client-angular : `5fc4dd33`, vert de `/develop`.
+- Diff relu depuis l'approbation : seul `18ba12c9` (`/sonar`, CA1860 et CA1859 dans le garde). APPROVED par le
+  relecteur indépendant : l'assertion n'est pas affaiblie et le garde peut toujours rougir.
+- DoD : tous les items sont tenus, sauf la **nuit d'essai**. L'item l'exige « avant le merge », il passe donc en
+  arbitrage ouvert (ci-dessous).
+- 4a, règle 1b : la correspondance du passage 1 tient, le code de production n'a pas changé.
+- 4b : **E2E : vert**. Socle + E2E-BIO-002 + E2E-BIO-008, porte à 0, parité verte, deux rapports exécutés.
+- 4c : aucun impact pour api-mcp, client-mobile et client-angular.
+- Synchronisation par merge :
+  - `origin/develop` sur api-mail et client-mobile ;
+  - `origin/feature/nova-mss-weda-integration` sur client-angular.
+  Aucun conflit, et le hook de push a rebuild sans erreur.
+- Serena : non utilisé à ce passage (méthodes privées d'un seul fichier, `git grep`).
+
+#### Arbitrage humain
+
+- **Nuit d'essai verte avant le merge** : non jouée, parce que `nightly.py run --ref …` refuse le couloir qui porte la
+  task (sortie 4). Recommandation : la faire jouer par une VM libre sur les branches `fix/hpf-task-537-…` avant
+  `/merge`.
+
 ## Sonar log
 
 - Phase 1 (code neuf) : Quality Gate OK, new_coverage = 100,0 %.
@@ -352,6 +378,14 @@ Socle + 2 scénarios créés : E2E-BIO-002, E2E-BIO-008 (montés en v2).
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/415 [awaiting-human-merge]
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/159 [awaiting-human-merge]
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12576 [awaiting-human-merge],
+  cible `feature/nova-mss-weda-integration`
+- Les trois forment une seule US (règle 11). Merger client-mobile et client-angular avec api-mail, et après elle.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-537 --sync` — ne pas éditer à la main)*
@@ -365,6 +399,7 @@ Socle + 2 scénarios créés : E2E-BIO-002, E2E-BIO-008 (montés en v2).
 | /lint-angular | ok | 55 s | — | — | — | 1 itération(s) |
 | /lint-mobile | ok | 30 s | — | — | — | 1 itération(s) |
 | /e2e | ok | 4 min 16 s | — | — | — | e2e ×2 (3 min 36 s) |
-| **Total cycle** | | **2 h 24 min** | **5 (4 min 38 s)** | **23 (1 h 35 min)** | **4 (2 min 39 s)** | |
+| /review | ok | 1 min 44 s | — | — | — | — |
+| **Total cycle** | | **2 h 26 min** | **5 (4 min 38 s)** | **23 (1 h 35 min)** | **4 (2 min 39 s)** | |
 
 Autres commandes mesurées : lint ×2 (53 s)
