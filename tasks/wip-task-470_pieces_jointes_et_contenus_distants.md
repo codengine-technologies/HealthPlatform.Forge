@@ -2,7 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Couloir**: forge-3
-**Reprises**: 7
+**Reprises**: 9
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13.
@@ -154,21 +154,23 @@ Règles :
 
 ## Timings
 
-*(généré par `tools/timing/report.sh --task task-470 --sync` — ne pas éditer à la main)*
+*(généré par `tools/timing/report.sh --task task-470 --sync` sur forge-3 ; ligne /recette ajoutée à la main le 2026-12-16, faute des lignes de forge-3 dans le journal partagé)*
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
-| /develop | ok | 33 min 08 s | 28 (15 min 54 s) | 36 (4 h 05 min) | — | api-mail 20B/26T, client-angular 4B/6T, client-mobile 4B/4T, reprise 7 |
-| /review-code | ok | 4 min 00 s | — | — | — | passage 9 |
-| /sonar | ok | 32 min 44 s | 4 (5 min 20 s) | 15 (1 h 24 min) | 6 (3 min 40 s) | 1 itération(s), api-mail 4B/15T, après reprise 7 |
-| /lint-angular | ok | 42 s | — | — | — | après reprise 7, 0 erreur |
-| /lint-mobile | ok | 26 s | — | — | — | après reprise 7, 0 erreur |
-| /e2e | failed | 5 min 31 s | — | — | — | e2e ×4 (7 min 01 s), rouge mobile E2E-ATTACH-003 : CSP task-469 bloque le fetch blob du test |
-| /review | failed | 3 min 27 s | — | — | — | conflits de synchronisation (client-mobile, client-angular) |
-| **Total cycle** | | **1 h 21 min** | **32 (21 min 14 s)** | **51 (5 h 29 min)** | **6 (3 min 40 s)** | |
+| /develop | ok | 8 min 57 s | 29 (16 min 17 s) | 37 (4 h 07 min) | — | api-mail 20B/26T, client-angular 4B/6T, client-mobile 5B/5T, e2e ×1 (5 min 59 s), reprise 8, test E2E-ATTACH-003 sans fetch |
+| /review-code | ok | 1 min 07 s | — | — | — | passage 10 APPROVED |
+| /sonar | skipped | 0.1 s | 4 (5 min 20 s) | 15 (1 h 24 min) | 6 (3 min 40 s) | api-mail 4B/15T, api-mail inchangé depuis l'analyse après reprise 7 (ffee334f, marqueur vert /sonar) |
+| /lint-angular | ok | 16 s | — | — | — | après reprise 8, client-angular inchangé, 0 erreur |
+| /lint-mobile | ok | 23 s | — | — | — | après reprise 8, 0 erreur |
+| /e2e | ok | 3 min 42 s | — | — | — | e2e ×7 (13 min 12 s), après reprise 8, vert, 1 flaky angular (proxy) |
+| /review | ok | 34 min 04 s | 2 (1 min 31 s) | 2 (27 min 14 s) | — | api-mail 1B/1T, client-mobile 1B/1T, e2e ×1 (0.7 s), PR api-mail #413, client-mobile #157, client-angular !12564 |
+| /tech-writer | ok | 1 min 00 s | — | — | — | E025 v0.10 |
+| /recette | failed | 1 min 05 s | — | — | — | poste, code 4 : conflit de catalogue avec task-535 |
+| **Total cycle** | | **50 min 33 s** | **35 (23 min 09 s)** | **54 (5 h 58 min)** | **6 (3 min 40 s)** | |
 
-Autres commandes mesurées : lint ×4 (2 min 06 s), restore ×2 (1 min 26 s)
+Autres commandes mesurées : lint ×6 (2 min 35 s), restore ×2 (1 min 26 s)
 
 ## Branches
 
@@ -709,6 +711,34 @@ Portée : la synchronisation, le renommage du scénario et les trois suggestions
 - `contract_impact.py check` : 0, aucun impact pour les trois consommateurs.
 - Serena : non utilisé, la reprise ne modifie aucun appelant (résolution d'imports et de tests).
 
+### Reprise 8 après /e2e — test E2E-ATTACH-003 sans fetch dans la page (décision humaine du 2026-12-16)
+
+- **Constat** (`/e2e` après la reprise 7) : mobile rouge sur E2E-ATTACH-003, aux deux essais. L'erreur est
+  `Failed to fetch` : la CSP de task-469 (`connect-src` sans `blob:`) refuse le `fetch` de l'URL `blob:` de l'aperçu
+  que le test faisait dans la page.
+- **Correctif** (client-mobile `30d4951`, `e2e/specs/functional.spec.ts` seulement) :
+  - un script d'amorce Playwright (`page.addInitScript`, injecté hors de la CSP) enveloppe `URL.createObjectURL` et
+    note, pour chaque blob, son type et ses cinq premiers octets (`Blob.slice().text()`, aucun accès réseau) ;
+  - le test lit la note de l'URL du cadre affiché. Il garde ses deux vérifications : type `application/pdf` et début
+    `%PDF-` ;
+  - la CSP et le code de l'application sont inchangés.
+- **Rouge** : le scénario d'avant le correctif, rouge sur le code fusionné (`/e2e`, deux essais).
+- **Vert** : E2E-ATTACH-003 seul (`run.mjs --serve-only` + `playwright --grep @E2E-ATTACH-003`), vert deux fois.
+- **Preuve par mutation** (montage `--serve-only`, `ng serve` recompile à chaque changement ; source restaurée après
+  chaque mutation) :
+  - M0 : `asPdf(blob)` → `blob` reste **vert**. Le serveur d'e2e sert déjà le PDF en `application/pdf`, donc le
+    typage côté client n'est pas observable par ce parcours. Il reste prouvé par les tests de composant de la task.
+  - M1 : blob retypé `application/octet-stream` → **rouge** sur « l'aperçu est typé application/pdf » (reçu
+    `application/octet-stream`).
+  - M2 : contenu `<html>` typé PDF → **rouge** sur « l'aperçu est le PDF du document » (reçu `<html`).
+  - Après restauration : vert.
+- **Suites** : client-mobile build OK, 2 447 tests SUCCESS, `tsc -p e2e` OK. Vert marqué (`30d4951`). api-mail et
+  client-angular ne sont pas touchés.
+- **Prévention** : `conventions/e2e.md` § `controle-sous-la-csp-de-l-application`, écrite à l'arrêt de `/e2e`. Le
+  correctif suit sa consigne.
+- **Contrôle du correctif** : seul ce test change. Le script d'amorce ne touche que sa page, et
+  `URL.createObjectURL` garde son résultat. La vérification du script hostile (`__e2eHostileExecuted`) est inchangée.
+
 ## Sonar log
 
 Serveur 26.12.0 (`sonar.token`). Deux analyses complètes, sur `d1b7291d` puis sur `626734d5` (build Release et cinq
@@ -728,6 +758,8 @@ suites avec couverture, toutes vertes).
 - Phase 2 (dette héritée) : non jouée. Elle est optionnelle, et la reprise 6 est limitée par l'humain.
 - Build / tests : ✓ verts. Vert marqué (`green.py mark --by sonar`, `626734d5`).
 - Security hotspots du nouveau code : 0.
+
+- **Après la reprise 8** : pas de nouvelle analyse. api-mail est inchangé depuis l'analyse après la reprise 7 (`ffee334f`, marqueur vert de `/sonar` confirmé par `green.py check`), et la reprise 8 ne touche que client-mobile. Les KPIs ci-dessous restent valables.
 
 ### KPIs qualité (baseline → final)
 
@@ -758,28 +790,28 @@ Prévention, dans `conventions/csharp.md` :
 - Base `origin/feature/nova-mss-weda-integration`, portée `tag:scope:mss`. 4 tâches nx, toutes réussies.
 - Baseline : 0 erreur. Aucune itération, aucun commit.
 - Après la reprise 7 (`8b7d894f`) : 0 erreur, 4 tâches nx réussies.
+- Après la reprise 8 (`8b7d894f`, inchangé) : 0 erreur, 4 tâches nx réussies.
 
 ## Lint mobile log
 - Après la reprise 7 (`7abe9b9`) : « All files pass linting ».
+- Après la reprise 8 (`30d4951`) : « All files pass linting ». Le commit ne touche que `e2e/specs/`, hors du périmètre de `ng lint` ; `tsc -p e2e` OK.
 - `npm run lint` : « All files pass linting ». Baseline : 0 erreur, 0 avertissement. Aucune itération, aucun
   commit.
 
 ## E2E log
 
-Passe après la reprise 7 (synchronisation), sur le code approuvé au passage 9 et nettoyé par `/sonar`. Les deux voies partagent un montage. Périmètre : `socle,E2E-ATTACH-003,E2E-DETAIL-007`.
+Passe finale, sur le code synchronisé à la validation finale (fusion d'`origin/develop`, qui apporte task-471 sur
+api-mail et client-mobile ; client-angular est inchangé). Les deux voies partagent un montage. Périmètre :
+`socle,E2E-ATTACH-003,E2E-DETAIL-007`.
 
 | Voie | Mode | Code | Dépôts |
 |---|---|---|---|
-| mobile | jouée (both) | 1 | api-mail `ffee334f`, client-mobile `7abe9b9d` |
-| angular | jouée (both) | 0 | api-mail `ffee334f`, client-angular `8b7d894f`, client-mobile-e2e `7abe9b9d` |
+| mobile | jouée (both) | 0 | api-mail `cef0cce2`, client-mobile `433a8b0b` |
+| angular | jouée (both) | 0 | api-mail `cef0cce2`, client-angular `8b7d894f`, client-mobile-e2e `433a8b0b` |
 
 Socle + 2 scénarios créés : E2E-ATTACH-003, E2E-DETAIL-007
 
-**E2E : ROUGE** — 1 motif(s) de blocage.
-
-**Bloquant** (1) :
-
-- [mobile] rouge : « pièces jointes — le PDF d'un document médical s'affiche ; une pièce HTML déguisée ne s'exécute pas » (E2E-ATTACH-003)
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
 
 ### Matrice de parité
 
@@ -787,7 +819,7 @@ Socle + 2 scénarios créés : E2E-ATTACH-003, E2E-DETAIL-007
 |---|---|---|---|---|---|
 | E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
 | E2E-DETAIL-007 | 1 | headless | Un mail aux images distantes, même déguisées, ne charge rien avant « Afficher les images » | ✅ | ✅ |
-| E2E-ATTACH-003 | 1 | headless | Le PDF d'un document médical s'affiche ; une pièce HTML déguisée ne s'exécute pas | ✅ | ❌ |
+| E2E-ATTACH-003 | 1 | headless | Le PDF d'un document médical s'affiche ; une pièce HTML déguisée ne s'exécute pas | ✅ | ✅ |
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
@@ -795,7 +827,42 @@ Socle + 2 scénarios créés : E2E-ATTACH-003, E2E-DETAIL-007
 - Flaky : aucun. Quarantaine : aucune. Divergence ouverte : aucune.
 - Démontage vérifié : ports e2e libres, aucun conteneur e2e résiduel.
 
-### Diagnostic du rouge (mobile, E2E-ATTACH-003)
+### Passe après la reprise 8, avant la synchronisation finale — verte
+
+Passe après la reprise 8 (test E2E-ATTACH-003 du mobile adapté sans fetch dans la page), sur le code approuvé au passage 10. Les deux voies partagent un montage. Périmètre : `socle,E2E-ATTACH-003,E2E-DETAIL-007`.
+
+| Voie | Mode | Code | Dépôts |
+|---|---|---|---|
+| mobile | jouée (both) | 0 | api-mail `ffee334f`, client-mobile `30d49510` |
+| angular | jouée (both) | 0 | api-mail `ffee334f`, client-angular `8b7d894f`, client-mobile-e2e `30d49510` |
+
+Socle + 2 scénarios créés : E2E-ATTACH-003, E2E-DETAIL-007
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+**Flaky (vert au second essai, non bloquant)** (1) :
+
+- [angular] « pièces jointes — le PDF d'un document médical s'affiche ; une pièce HTML déguisée ne s'exécute pas » (E2E-ATTACH-003)
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-DETAIL-007 | 1 | headless | Un mail aux images distantes, même déguisées, ne charge rien avant « Afficher les images » | ✅ | ✅ |
+| E2E-ATTACH-003 | 1 | headless | Le PDF d'un document médical s'affiche ; une pièce HTML déguisée ne s'exécute pas | ⚠️ flaky | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+- Le flaky Angular vient du proxy du serveur de dev weda2 (port 4200) : `socket hang up` sur un appel de préparation, avant toute
+  assertion, puis vert au second essai. Il est inscrit au registre des flaky de `conventions/e2e.md` (5ᵉ scénario touché par
+  cette signature). Quarantaine : aucune. Divergence ouverte : aucune.
+- Démontage vérifié : ports e2e libres, aucun conteneur e2e résiduel.
+
+### Passe précédente (après la reprise 7) — rouge, levé par la reprise 8
+
+Le mobile était rouge sur E2E-ATTACH-003 : la CSP de task-469 bloquait le `fetch` de l'URL `blob:` fait par le test.
 
 - Échec identique aux deux essais : `page.evaluate: TypeError: Failed to fetch`, à `e2e/specs/functional.spec.ts:2491`. Le test relit,
   dans la page, l'URL `blob:` de l'aperçu PDF par `fetch` pour en contrôler le type et l'en-tête `%PDF-`.
@@ -1261,3 +1328,102 @@ contre les branches d'intégration.
   - À trancher au merge, recopié dans la PR.
 - **Récidive** : aucune.
 - Serena : utilisé par le relecteur (1 recherche), complété par `git grep`.
+
+#### Décision humaine du 2026-12-16 — test E2E-ATTACH-003 adapté, CSP inchangée
+- `/e2e` après la reprise 7 était rouge sur le mobile (E2E-ATTACH-003). La CSP de task-469, apportée par la fusion,
+  bloque le `fetch` de l'URL `blob:` que le test faisait dans la page.
+- L'humain choisit l'option A de `questions/task-470.md`. C'est une huitième reprise, limitée au test E2E-ATTACH-003
+  du client mobile.
+  - Le test relit l'aperçu PDF côté Playwright, sans `fetch` dans la page.
+  - Il garde ses deux vérifications : le type `application/pdf` et le début `%PDF-`.
+  - La CSP de task-469 reste inchangée.
+- Ensuite, dans l'ordre : E2E-ATTACH-003 rejoué seul, `/e2e` sur les deux clients, puis la validation finale et les
+  PR. Rien d'autre n'entre dans cette reprise.
+
+#### À corriger par la reprise 8
+- **Test** : `Client/Mobile/e2e/specs/functional.spec.ts`, scénario E2E-ATTACH-003. Contrôler l'aperçu hors de la page
+  (`conventions/e2e.md` § `controle-sous-la-csp-de-l-application`).
+
+### Passage 10 (revue anticipée, après la reprise 8) — APPROVED
+
+Relecteur : `reviewer`. Il a relu le diff de la reprise (`7abe9b9..30d4951`, `e2e/specs/functional.spec.ts` seulement),
+d'abord comme un correctif.
+
+**Approved at** : api-mail `ffee334f` (inchangé), client-angular `8b7d894f` (inchangé), client-mobile `30d4951`.
+
+- **Ce que le correctif pourrait casser** : rien.
+  - Le script d'amorce est posé sur la page de ce test seulement, avant sa navigation complète.
+  - Les autres usages de `URL.createObjectURL` dans l'application gardent leur résultat.
+  - La vérification du script hostile ne change pas.
+  - Une URL révoquée n'a pas d'effet sur la note, qui garde le blob lui-même.
+- **Le test lit le blob affiché** : sa note est cherchée par le `src` du cadre. Une note absente donne un rouge explicite.
+- **Règle 1b** : E2E-ATTACH-003 (mobile). La forme d'avant était rouge sur le code fusionné. Les mutations M1 (type)
+  et M2 (contenu) sont rouges, puis le test est vert après restauration.
+- **`contract_impact.py check`** : 0 (api-mcp, client-mobile, client-angular : aucun impact).
+- ⚠️ **Suggestion, non bloquante** : la vérification du type `application/pdf` ne voit pas le retrait d'`asPdf()`,
+  parce que le serveur d'e2e sert déjà le PDF typé (M0, au Develop log). Le typage côté client reste prouvé par les
+  tests de composant. La décision humaine garde cette vérification.
+- **Bloquants** : aucun. **Arbitrages** : aucun nouveau. **Récidive** : aucune.
+- Serena : non applicable (client-mobile), git grep.
+
+### Passage 11 (validation finale, après la reprise 8) — APPROVED, PR ouvertes
+
+- **Build + tests** :
+  - Avant la synchronisation, les verts marqués sont réutilisés : api-mail `ffee334f` (/sonar), client-mobile
+    `30d4951` (/develop), client-angular `8b7d894f` (/develop).
+  - Après la synchronisation, tout est rejoué. api-mail : build sans erreur, 389 + 757 + 1 485 + 4 864 + 1 572 verts
+    (19 ignorés). client-mobile : build OK, 2 467 verts. Les verts sont marqués par review.
+  - La suite d'intégration d'api-mail a pris 25 min 41 s, contre ~7 min auparavant. À surveiller.
+- **DoD** : vérifiée au passage 8. Le code n'a pas changé depuis, sauf le test E2E-ATTACH-003 et la synchronisation.
+  Scénarios `E2E-DETAIL-007` v1 et `E2E-ATTACH-003` v1 : présents au diff du catalogue et dans les deux clients.
+- **Règle 1b** : table du passage 6, inchangée, plus E2E-ATTACH-003 (mobile) au passage 10.
+- **E2E** : vert sur le code synchronisé (socle + 2 scénarios, deux clients, parité verte, aucun flaky).
+- **Consommateurs** : `contract_impact.py check` = 0, aucun impact.
+- **Revue du diff postérieur à l'approbation** : aucun commit de code depuis le passage 10, hors les fusions de
+  synchronisation.
+- **Synchronisation (étape 8)** : sans conflit.
+  - api-mail et client-mobile : `origin/develop`, qui apporte task-471.
+  - client-angular : déjà à jour avec `origin/feature/nova-mss-weda-integration`.
+- **Anomalie d'outil** : `Tools/azdo/pr.sh create` a été refusé (400, description de plus de 4 000 caractères).
+  `pr.py` tronque à 4 000 caractères Python, mais Azure DevOps compte en unités UTF-16 : un emoji hors BMP fait
+  dépasser d'une unité. Contournement : un corps TFS sans caractère hors BMP. L'outil n'est pas modifié ; le
+  correctif revient à l'humain (règle d'or 7).
+
+### Passage 12 (synchronisation avec develop, constatée par la recette du 2026-12-16) — CHANGES REQUESTED
+
+`/recette task-470` a refusé le montage (code 4) : la branche api-mail ne fusionne pas avec `origin/develop`, qui a
+reçu task-535 (`e2fad5d2`, PR #410) après la validation finale. Constat par `git merge-tree`, sans rien modifier :
+un seul conflit, textuel, dans `e2e/scenarios.yml`. Les deux tasks ajoutent une entrée au même endroit du catalogue :
+`E2E-ATTACH-002` (task-535, lire le fichier HPRIM joint) et `E2E-ATTACH-003` (task-470). Les identifiants ne se
+télescopent pas. client-mobile (`7a61e395` sur `develop`) et client-angular (`ef8de3a6` sur
+`feature/nova-mss-weda-integration`) fusionnent sans conflit, mais sont eux aussi en retard. La recette n'a pas eu
+lieu. **Décision humaine du 2026-12-16** : préparer une reprise de synchronisation, la neuvième, au-delà du plafond de
+5 (règle 13).
+
+#### À corriger par la reprise
+
+- **S1 — synchroniser les trois dépôts** (merge, jamais rebase : règle 4). Fusionner `origin/develop` dans api-mail et
+  client-mobile, et `origin/feature/nova-mss-weda-integration` dans client-angular (jamais `next` ni `master`).
+  Dans `e2e/scenarios.yml`, **garder les deux entrées** : `E2E-ATTACH-002` v1 (task-535) et `E2E-ATTACH-003` v1
+  (task-470). Garder aussi la description du seed `cr-bio-hprim` mise à jour par task-535 (`resultat.hpm` en
+  `application/octet-stream`, windows-1252).
+- **S2 — vérifier l'interaction des deux tasks**, sur le code fusionné. task-470 sert tout type hors de sa liste blanche
+  en `application/octet-stream` avec `Content-Security-Policy: sandbox`, et force le type des aperçus côté clients.
+  task-535 affiche à l'écran le texte d'un `.hpm` déclaré `application/octet-stream`. Il faut vérifier que la lecture
+  du fichier HPRIM marche toujours sur les deux clients, et que la pièce HTML déguisée ne s'exécute toujours pas.
+  Preuves attendues :
+  - la suite complète `HealthPlatform.Api.Mail.sln`, les suites mobile et weda2 ;
+  - `/e2e` : le socle, plus `E2E-ATTACH-002`, `E2E-ATTACH-003` et `E2E-DETAIL-007`, sur les deux clients.
+
+  Si la lecture HPRIM rougit, la cause est dans le code fusionné de task-470 : la corriger, test vu rouge, sans
+  rouvrir la liste blanche à `text/html`.
+
+#### Arbitrage humain
+
+- Aucun nouveau.
+
+## PRs
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/413 — label `awaiting-human-merge`
+- `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/157 — label `awaiting-human-merge`
+- `client-angular` (TFS, cible `feature/nova-mss-weda-integration`) : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12564 — label `awaiting-human-merge`
+- Ordre de merge : api-mail d'abord, puis les deux clients (règle 11).

@@ -8,6 +8,59 @@
 
 ## Historique détaillé des changelogs
 
+### v0.10 — task-470 : pièces jointes et contenus distants, rien ne s'exécute, rien ne se charge à l'insu du médecin (api-mail, client-angular, client-mobile)
+
+- **État** : `done`. PR ouvertes le 2026-12-16, en attente du merge humain (HAG). Couloir `forge-3`, huit reprises.
+  Les reprises 6 à 8 ont été autorisées par décisions humaines du 2026-12-16 : B9 seul, la synchronisation, puis le
+  test E2E-ATTACH-003.
+  - Les passages 1 à 6 de la revue anticipée ont porté sur la liste blanche de l'assainisseur, l'estimation de
+    profondeur, la taille déclarée et les preuves d'intégration (détail au task file).
+  - Le passage 7 approuve la reprise 6 (B9 : prétraitement CSS avant décodage des échappements).
+  - Le passage 8, validation finale, s'arrête sur deux conflits de synchronisation et sur `E2E-ATTACH-002`, pris deux
+    fois entre couloirs.
+  - Reprise 7, synchronisation : les deux comportements sont gardés (aperçu HPRIM de task-534, blob typé de task-470),
+    et le scénario est renommé `E2E-ATTACH-003`. Le passage 9 l'approuve.
+  - `/e2e` rouge sur le mobile : la CSP de task-469 (`connect-src` sans `blob:`) bloquait le `fetch` de contrôle du
+    test.
+  - Reprise 8 : le test lit le blob par un script d'amorce Playwright, et la CSP reste inchangée. Le passage 10
+    l'approuve.
+- **PR** : api-mail [#413](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/413), client-mobile
+  [#157](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/157), client-angular
+  [!12564](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12564), label `awaiting-human-merge`.
+  `contract_impact.py` : aucun impact.
+- **Ce qui change** :
+  - **Pièces jointes** : tout type hors liste blanche est servi en `application/octet-stream`, avec
+    `Content-Security-Policy: sandbox` sur les téléchargements. Les aperçus sont typés `application/pdf` côté clients.
+    Le PDF d'un document médical est désigné par l'identifiant de la pièce, jamais par son nom.
+  - **Taille** : aucun tampon n'est dimensionné sur une taille déclarée. La copie est plafonnée au maximum de pièce
+    jointe, avec un 400 `ProblemDetails` au-delà.
+  - **Assainisseur serveur par liste blanche** :
+    - schémas, propriétés CSS sans `url()` ni `position`, `srcdoc` retiré ;
+    - prétraitement CSS du navigateur avant le décodage des échappements ;
+    - profondeur (512, estimée sans construire l'arbre) et taille de corps (`MaxBodyLength`) bornées ; au-delà, le
+      corps est rendu en texte.
+  - **Clients** :
+    - le blocage des contenus distants décide sur l'URL analysée, et une URL relative est traitée comme distante ;
+    - sur mobile, liens `https:` et `mailto:` hors WebView, numéro validé avant ouverture ;
+    - liens de l'assistant IA isolés ;
+    - export CSV neutralisé.
+- **Tests** : sur le code synchronisé, toutes les suites sont vertes. api-mail : domain 389, infrastructure 757,
+  api 1 485, application 4 864 dont 1 ignoré, integration 1 572 dont 18 ignorés. client-mobile : 2 467. client-angular :
+  12 tâches nx. Chaque comportement atteignable par un endpoint a son test d'intégration vu rouge.
+- **E2E** : `E2E-DETAIL-007` v1 et `E2E-ATTACH-003` v1 ajoutés. Socle et scénarios verts sur le web et le mobile,
+  parité verte.
+- **Sonar** : Quality Gate OK, `new_coverage` 97,3 %, aucune issue nouvelle.
+- **Arbitrages ouverts (au merge)** :
+  - `MaxBodyLength` (4 Mi caractères), qui vaut aussi pour le contenu rédigé depuis task-469 ;
+  - la liste blanche retire `tel:`, URL relative et `background` des signatures et modèles ;
+  - le mode document médical n'a pas de borne de taille propre.
+- **Préventions** :
+  - `conventions/e2e.md` : `identifiant-de-scenario-entre-couloirs`, `controle-sous-la-csp-de-l-application` ; flaky
+    proxy weda2 au registre, 5ᵉ scénario touché ;
+  - `conventions/csharp.md` : CA1859 (20), S6966 (2).
+- **Anomalie d'outil** : `Tools/azdo/pr.py` tronque la description à 4 000 caractères Python, alors qu'Azure DevOps
+  compte en UTF-16 ; un emoji hors BMP la fait refuser. Correctif à décider par l'humain.
+
 ### v0.9 — task-472 : règle 14, chaque personne son accès, chaque acte sa trace exacte (api-mail)
 
 - **État** : `done`. PR ouverte le 2026-12-16, en attente du merge humain (HAG). Couloir `forge-5`, deux reprises
@@ -509,9 +562,9 @@
 | task-467 | archived (PR api-mail #401, mobile #148, angular !12452) | api-mail, client-angular, client-mobile | Biologie : l'anomalie du laboratoire n'est jamais perdue — règle unique HL7 0078, gravité du seul code du laboratoire, documents actifs seulement, panne visible |
 | task-468 | archived (PR api-mail #402, mobile #149, angular !12453) | api-mail, client-angular, client-mobile | HPRIM et INS : chaque document au bon patient — PDF par appariement univoque, dates bornées, rattachement automatique sur identité sûre, aucune date déduite de l'INS |
 | task-469 | archived (PR api-mail #403, mobile #150, angular !12454) | api-mail, client-mobile, client-angular | Rédaction sans script : citations, brouillons, modèles, signatures — assainissement serveur à l'écriture et à la lecture, saisie contrôlée, citation échappée, éditeur assaini, CSP mobile |
-| task-470 | wip | api-mail, client-angular, client-mobile | Pièces jointes et contenus distants |
-| task-471 | done (PR api-mail #408, mobile #154) | api-mail, client-mobile | Accès à l'API : audience, `azp` et type du jeton exigés, `?token=` limité aux flux SSE, flux fermés à l'échéance et en échec fermé, journaux sans adresse (pseudonymes, `OfKey` sur les clés composées), clés de session attachées à la personne, en-têtes transférés des seuls proxys déclarés ; flux mobiles rouverts avec le jeton frais |
-| task-472 | done (PR api-mail #412) | api-mail | Règle 14 : chaque personne son accès, chaque acte sa trace exacte — connexions de fond, plafond de sessions, préférences, réglages et signatures par personne ; journal sans perte (quarantaine), patient et acte système dans la trace ; recherches échappées, bornées et tracées ; lecture du journal bornée, rétention garantie |
+| task-470 | done (PR api-mail #413, mobile #157, angular !12564) | api-mail, client-angular, client-mobile | Pièces jointes et contenus distants : types en liste blanche et aperçus typés, PDF par identifiant de pièce, copies plafonnées, assainisseur par liste blanche (profondeur et taille bornées), contenus distants décidés sur l'URL analysée, liens mobiles et de l'assistant isolés, export CSV neutralisé ; scénarios E2E-DETAIL-007 et E2E-ATTACH-003 |
+| task-471 | archived (PR api-mail #408, mobile #154) | api-mail, client-mobile | Accès à l'API : audience, `azp` et type du jeton exigés, `?token=` limité aux flux SSE, flux fermés à l'échéance et en échec fermé, journaux sans adresse (pseudonymes, `OfKey` sur les clés composées), clés de session attachées à la personne, en-têtes transférés des seuls proxys déclarés ; flux mobiles rouverts avec le jeton frais |
+| task-472 | wip (recette du 2026-12-16 : synchronisation avec develop, reprise 3 ; PR api-mail #412) | api-mail | Règle 14 : chaque personne son accès, chaque acte sa trace exacte — connexions de fond, plafond de sessions, préférences, réglages et signatures par personne ; journal sans perte (quarantaine), patient et acte système dans la trace ; recherches échappées, bornées et tracées ; lecture du journal bornée, rétention garantie |
 | task-473 | archived (PR #394 mergée) | api-mail | Envoi et synchronisation : jamais deux fois, jamais perdu |
 | task-474 | done (PR api-mail #409) | api-mail | Entrées bornées, erreurs propres, assistant IA borné : envoi validé avant le MIME, contacts stockés tels que saisis (migration de décodage), pages et listes bornées, erreurs typées sans fuite, chemins de dossier limités à l'espace personnel, contenu des mails hors du message système de l'IA |
 | task-476 | done (PR mobile #156, api-mail #411) | client-mobile, api-mail | Mobile : une liste montre ce qui existe, une panne se voit — recherche à liste propre, réponses vérifiées contre l'affiché, pannes « Indisponible », flux rouverts à la reprise, écritures détachées de la page, envoi hors ligne « non parti » ; scénario E2E-SEARCH-016 |

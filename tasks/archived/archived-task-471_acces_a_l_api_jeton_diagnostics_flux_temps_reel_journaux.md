@@ -674,3 +674,23 @@ en clair dans `RequestQuery`, voir ci-dessous.
 | **Total cycle** | | **1 h 30 min** | **11 (6 min 57 s)** | **26 (2 h 49 min)** | **7 (3 min 38 s)** | |
 
 Autres commandes mesurées : lint ×2 (42 s)
+
+## Merged
+
+Mergé le 2026-12-16 par `/merge task-471 --i-tested`, déclenché par l'humain (HAG), après la recette `ok` du même jour.
+
+- `api-mail` : `10365112` (PR #408, squash) — CI `develop` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/49821347612
+- `client-mobile` : `e8222571` (PR #154, squash) — CI `develop` : https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/49821420019
+- Branches `feat/hpf-task-471-acces-a-l-api-jeton-diagnostics-flux` supprimées (distantes ; locales déjà absentes).
+
+**Dérogation humaine au contrôle de la nuit e2e (gate 2 ter), décision du 2026-12-16.** `nightly.py merge-check`
+rendait 1 : nuit du 2026-12-16 rouge (E2E-BIO-002, E2E-BIO-008). L'humain a demandé explicitement de forcer le
+merge (« force /merge 471 --i-tested »). Seul ce contrôle a été levé ; `**Corrige la nuit**` n'a pas été posé.
+Les deux rouges sont sans lien avec task-471 : BIO-008 tient à l'ordre de la suite (MAIL-002 marque la boîte lue
+avant lui), BIO-002 weda2 à un attendu écrit en dur ; leur correction est task-537. Tous les autres contrôles ont
+passé : `--i-tested`, label `awaiting-human-merge` sans `awaiting-us-completion`, aucune revue bloquante, CI des PR
+verte, PR `MERGEABLE`/`CLEAN`, arbres locaux propres.
+
+**Action humaine avant déploiement (rappel)** : `Keycloak__Audience`, `Keycloak__AllowedClients__*` (le client de
+chaque consommateur : mobile, weda2, Blazor, api-mcp) et `ForwardedHeaders__KnownProxies__*` /
+`KnownNetworks__*` dans `DevOps/`. Sans audience, l'API ne démarre pas hors Development.

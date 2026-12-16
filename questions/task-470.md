@@ -1,3 +1,10 @@
+Résolu — A, test E2E-ATTACH-003 adapté sans fetch dans la page, CSP inchangée (décision humaine du 2026-12-16)
+
+> L'humain choisit l'option A : une reprise limitée au test E2E-ATTACH-003 du client mobile. Le test relit l'aperçu PDF
+> côté Playwright, sans `fetch` dans la page, et garde ses deux vérifications (type `application/pdf`, début `%PDF-`).
+> La CSP de task-469 reste inchangée. La forge rejoue E2E-ATTACH-003 seul, puis `/e2e` sur les deux clients, la
+> validation finale, et ouvre les PR. Rien d'autre n'entre dans cette reprise.
+
 # task-470 — `/e2e` rouge après la synchronisation : la CSP de task-469 bloque le contrôle du test E2E-ATTACH-003 (mobile)
 
 **Étape** : `/e2e task-470`, après la reprise 7 (synchronisation, décision humaine du 2026-12-16).

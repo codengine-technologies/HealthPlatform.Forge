@@ -2,7 +2,7 @@
 
 **Repos**: api-mail
 **Couloir**: forge-5
-**Reprises**: 2
+**Reprises**: 3
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13 (après ajustement).
@@ -473,6 +473,39 @@ Pas de récidive. Aucun bloquant.
 - Suggestion : `CloseBackgroundConnectionsOfAsync_WhenTheBroadcastFails_StillClosesHere` pourrait affirmer l'ordre
   (fermeture locale avant diffusion) par `Received.InOrder`.
 
+### Passage 4 (synchronisation avec develop, constatée par la recette du 2026-12-16) — CHANGES REQUESTED
+
+`/recette task-472` a refusé le montage (code 4) : la branche api-mail ne fusionne pas avec `origin/develop`, qui a
+reçu task-471 (`10365112`, PR #408) et task-535 (`e2fad5d2`, PR #410) depuis la validation finale. Constat fait par
+`git merge-tree` sur `origin/develop` et la branche, sans rien modifier. Aucun défaut du code de la task n'est en
+cause : la recette n'a pas eu lieu. Décision humaine du 2026-12-16 : préparer une reprise de synchronisation.
+
+#### À corriger par la reprise
+
+- **S1 — synchroniser avec `origin/develop`** (merge, jamais rebase : règle 4) et résoudre les 5 conflits **en gardant
+  les règles des deux tasks**. Ce que task-471 a posé dans chaque fichier, et qui doit survivre :
+  - `src/Api/Controllers/V1/NotificationsController.cs` : fermeture du flux à l'échéance du jeton
+    (`SseHelper.TokenExpiryWatchAsync`), revérification qui échoue fermée, `MailboxPseudonym.Of` dans les journaux ;
+  - `src/Application/Services/Implementation/BackgroundSyncManager.cs` : `MailboxPseudonym.Of` / `OfKey` dans les
+    journaux (clé de session ou de verrou jamais en clair) ;
+  - `src/Application/Services/Implementation/NewMailNotifier.cs` et
+    `src/Application/Session/BackgroundImapConnectionRegistry.cs` : `MailboxPseudonym.Of` dans les journaux ;
+  - `tests/mss.mail.integration.tests/Api/MailboxAccessLockIntegrationTests.cs` : les tests de task-471
+    (`AStream_IsClosedWhenItsTokenExpires`, `AStream_WithAFarExpiry_IsStillClosedWhenItsTokenExpires`,
+    `ATokenWithAnEmptySid_IsServed_NotA500`, clé `ClientSessionKey.ForPerson`) **et** ceux de task-472 (deux
+    personnes, révocation, déconnexion du délégataire) restent tous présents et verts.
+
+  Ensuite : relire les clés « par personne » des deux tasks, qui se croisent (clé de session de task-471, clé
+  (boîte, personne) de la connexion de fond de task-472) et doivent désigner la même personne. Vérifier que les gardes
+  de balayage de task-471 (`NoLogStatementWritesASessionOrLockKeyInClear`,
+  `NoExceptionMessageCarriesASessionOrLockKeyInClear`, `SensitiveLogTemplateScanTests`) passent sur le code ajouté par
+  task-472. Build et suite complète `HealthPlatform.Api.Mail.sln` verts ; `/e2e` rejoue le socle.
+
+#### Arbitrage humain
+
+- Aucun nouveau. Restent ceux du passage 3 (recherche avancée sans critère, synchro unique par boîte). L'onglet
+  Patients de client-mobile est traité par **task-538**, à merger avec celle-ci (règle 11).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-472 --sync` — ne pas éditer à la main)*
@@ -488,7 +521,8 @@ Pas de récidive. Aucun bloquant.
 | /e2e | ok | 3 min 38 s | — | — | — | e2e ×2 (3 min 06 s) |
 | /review | ok | 1 min 33 s | — | — | — | — |
 | /tech-writer | ok | 26 s | — | — | — | — |
-| **Total cycle** | | **1 h 51 min** | **7 (5 min 27 s)** | **15 (2 h 19 min)** | **4 (2 min 34 s)** | |
+| /recette | failed | 1 min 14 s | — | — | — | — |
+| **Total cycle** | | **1 h 52 min** | **7 (5 min 27 s)** | **15 (2 h 19 min)** | **4 (2 min 34 s)** | |
 
 ## E2E log
 
