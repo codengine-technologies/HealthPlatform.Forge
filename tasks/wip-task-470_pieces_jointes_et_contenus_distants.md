@@ -164,9 +164,9 @@ Règles :
 | /sonar | ok | 32 min 44 s | 4 (5 min 20 s) | 15 (1 h 24 min) | 6 (3 min 40 s) | 1 itération(s), api-mail 4B/15T, après reprise 7 |
 | /lint-angular | ok | 42 s | — | — | — | après reprise 7, 0 erreur |
 | /lint-mobile | ok | 26 s | — | — | — | après reprise 7, 0 erreur |
-| /e2e | ok | 4 min 07 s | — | — | — | e2e ×2 (3 min 44 s) |
+| /e2e | failed | 5 min 31 s | — | — | — | e2e ×4 (7 min 01 s), rouge mobile E2E-ATTACH-003 : CSP task-469 bloque le fetch blob du test |
 | /review | failed | 3 min 27 s | — | — | — | conflits de synchronisation (client-mobile, client-angular) |
-| **Total cycle** | | **1 h 19 min** | **32 (21 min 14 s)** | **51 (5 h 29 min)** | **6 (3 min 40 s)** | |
+| **Total cycle** | | **1 h 21 min** | **32 (21 min 14 s)** | **51 (5 h 29 min)** | **6 (3 min 40 s)** | |
 
 Autres commandes mesurées : lint ×4 (2 min 06 s), restore ×2 (1 min 26 s)
 
@@ -766,16 +766,20 @@ Prévention, dans `conventions/csharp.md` :
 
 ## E2E log
 
-Une seule passe, sur le code approuvé (passage 7) et nettoyé par `/sonar`. Les deux voies partagent un montage. Périmètre : `socle,E2E-ATTACH-002,E2E-DETAIL-007`.
+Passe après la reprise 7 (synchronisation), sur le code approuvé au passage 9 et nettoyé par `/sonar`. Les deux voies partagent un montage. Périmètre : `socle,E2E-ATTACH-003,E2E-DETAIL-007`.
 
-| Voie | Mode | Code | Durée | Dépôts |
-|---|---|---|---|---|
-| mobile | jouée (both) | 0 | 223 s | api-mail `626734d5`, client-mobile `0b8f2139` |
-| angular | jouée (both) | 0 | 221 s | api-mail `626734d5`, client-angular `5ba6c316`, client-mobile-e2e `0b8f2139` |
+| Voie | Mode | Code | Dépôts |
+|---|---|---|---|
+| mobile | jouée (both) | 1 | api-mail `ffee334f`, client-mobile `7abe9b9d` |
+| angular | jouée (both) | 0 | api-mail `ffee334f`, client-angular `8b7d894f`, client-mobile-e2e `7abe9b9d` |
 
-Socle + 2 scénarios créés : E2E-ATTACH-002, E2E-DETAIL-007
+Socle + 2 scénarios créés : E2E-ATTACH-003, E2E-DETAIL-007
 
-**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+**E2E : ROUGE** — 1 motif(s) de blocage.
+
+**Bloquant** (1) :
+
+- [mobile] rouge : « pièces jointes — le PDF d'un document médical s'affiche ; une pièce HTML déguisée ne s'exécute pas » (E2E-ATTACH-003)
 
 ### Matrice de parité
 
@@ -783,13 +787,26 @@ Socle + 2 scénarios créés : E2E-ATTACH-002, E2E-DETAIL-007
 |---|---|---|---|---|---|
 | E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
 | E2E-DETAIL-007 | 1 | headless | Un mail aux images distantes, même déguisées, ne charge rien avant « Afficher les images » | ✅ | ✅ |
-| E2E-ATTACH-002 | 1 | headless | Le PDF d'un document médical s'affiche ; une pièce HTML déguisée ne s'exécute pas | ✅ | ✅ |
+| E2E-ATTACH-003 | 1 | headless | Le PDF d'un document médical s'affiche ; une pièce HTML déguisée ne s'exécute pas | ✅ | ❌ |
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
 - Flaky : aucun. Quarantaine : aucune. Divergence ouverte : aucune.
 - Démontage vérifié : ports e2e libres, aucun conteneur e2e résiduel.
+
+### Diagnostic du rouge (mobile, E2E-ATTACH-003)
+
+- Échec identique aux deux essais : `page.evaluate: TypeError: Failed to fetch`, à `e2e/specs/functional.spec.ts:2491`. Le test relit,
+  dans la page, l'URL `blob:` de l'aperçu PDF par `fetch` pour en contrôler le type et l'en-tête `%PDF-`.
+- Avant la synchronisation, au passage précédent, ce même test était vert (`0b8f2139`).
+- Cause : la synchronisation a apporté la Content-Security-Policy de task-469 (`src/index.html`, commit `4bd51b5`).
+  Sa directive `connect-src` ne contient pas `blob:`, donc le navigateur refuse le `fetch` de l'URL `blob:`. Le cadre
+  de l'aperçu reste autorisé (`frame-src 'self' blob: data:`), et l'écran a bien affiché le cadre PDF : l'assertion
+  « le PDF du document s'affiche » est passée juste avant.
+- Nature : **régression du test, née de la synchronisation**. C'est le moyen de contrôle du test que la CSP bloque, pas le parcours.
+  Le client Angular, qui n'a pas cette CSP, est vert.
+- Non corrigé : `/e2e` est en lecture seule, et la reprise 7 était limitée à la synchronisation (décision humaine du 2026-12-16).
 
 ## Code Review Summary
 

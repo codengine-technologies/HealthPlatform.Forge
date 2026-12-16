@@ -1,3 +1,44 @@
+# task-470 — `/e2e` rouge après la synchronisation : la CSP de task-469 bloque le contrôle du test E2E-ATTACH-003 (mobile)
+
+**Étape** : `/e2e task-470`, après la reprise 7 (synchronisation, décision humaine du 2026-12-16).
+**Couloir** : forge-3. **Reprises** : 7.
+**État** : la task est en `wip-`. Aucune PR n'est ouverte et rien n'est mergé. Les trois branches sont synchronisées
+et poussées (api-mail `ffee334f`, client-mobile `7abe9b9d`, client-angular `8b7d894f`).
+
+## Ce qui est fait (reprise 7)
+- Fusion des branches d'intégration dans les trois dépôts, avec les deux conflits résolus en gardant les deux comportements.
+- Le scénario est renommé `E2E-ATTACH-003` dans le catalogue, les deux clients et `conventions/e2e.md`.
+- Les trois suggestions de test de la revue finale sont appliquées. Leurs bornes sont prouvées par mutation.
+- Les suites des trois dépôts sont vertes après la fusion. `contract_impact` ne signale aucun impact.
+- `/review --code`, passage 9 : **APPROVED**.
+- `/sonar` : Quality Gate OK, couverture du nouveau code 97,3 %, aucun nouvel incident.
+- `/lint-angular` et `/lint-mobile` : 0 erreur.
+
+## Le blocage
+- `/e2e` : la voie Angular est verte. La voie mobile est **rouge** sur `E2E-ATTACH-003`, aux deux essais. La parité
+  est verte. Détail dans le `## E2E log` du task file.
+- Erreur : `page.evaluate: TypeError: Failed to fetch` (`Client/Mobile/e2e/specs/functional.spec.ts:2491`). Le test
+  relit, dans la page, l'URL `blob:` de l'aperçu PDF pour vérifier qu'elle est typée `application/pdf` et commence par
+  `%PDF-`.
+- Cause : la fusion a apporté la Content-Security-Policy de task-469 (`src/index.html`, commit `4bd51b5`), dont la
+  directive `connect-src` n'autorise pas `blob:`. Le navigateur refuse donc ce `fetch`. L'écran, lui, affiche le cadre
+  PDF : `frame-src` autorise `blob:`, et l'assertion « le PDF s'affiche » passe juste avant.
+- Nature : **régression du test, née de la synchronisation**. La CSP bloque le moyen de contrôle du test, pas le
+  parcours du médecin. Ce test était vert avant la fusion.
+- `/e2e` est en lecture seule, et la reprise 7 était limitée à la synchronisation : la forge n'a rien corrigé.
+
+## Options
+- **A (recommandée)** : une reprise limitée à ce test. Le test mobile lit l'aperçu **sans `fetch` dans la page**, par
+  exemple en relisant dans le contexte Playwright le contenu du cadre ou la réponse réseau du PDF. La CSP de task-469
+  reste inchangée. La forge rejoue ensuite E2E-ATTACH-003 seul, puis `/e2e` sur les deux clients, la validation
+  finale, et ouvre les PR.
+- **B** : ajouter `blob:` à la directive `connect-src` des trois variantes de `index*.html` du client mobile. Le test
+  reste tel quel, mais la CSP de task-469 s'assouplit pour tout script de l'application : c'est un choix de sécurité,
+  qui revient à l'humain.
+- **C** : l'humain corrige lui-même le test sur `fix/hpf-task-470-…` (client-mobile), puis relance `/e2e task-470`.
+
+---
+
 Résolu — A, reprise limitée à la synchronisation (décision humaine du 2026-12-16)
 
 > L'humain choisit l'option A. La forge fusionne les branches d'intégration et résout les deux conflits en gardant les
@@ -5,55 +46,3 @@ Résolu — A, reprise limitée à la synchronisation (décision humaine du 2026
 > en `E2E-ATTACH-003`, et task-535 garde `E2E-ATTACH-002`. Elle applique les trois suggestions de test de la revue
 > finale. Elle rejoue ensuite les suites, `/review --code`, `/e2e` et la validation finale, puis ouvre les PR. Rien
 > d'autre n'entre dans cette reprise.
-
-# task-470 — Synchronisation en conflit avant l'ouverture des PR, et identifiant e2e en double
-
-**Étape** : `/review task-470` (validation finale), étape 8, synchronisation des branches.
-**Couloir** : forge-3. **Reprises** : 6 (la sixième est autorisée par la décision humaine du 2026-12-16).
-**État** : la task est en `wip-`. Aucune PR n'est ouverte et rien n'est mergé. Les fusions ont été annulées, et les
-trois arbres sont propres.
-
-## Ce qui est fait
-- La reprise 6 (B9, S3) est faite, et le passage 7 l'a approuvée.
-- `/sonar` : Quality Gate OK, couverture du nouveau code 96,7 %. Deux règles corrigées, tests ajoutés.
-- `/lint-angular` et `/lint-mobile` : 0 erreur.
-- `/e2e` : vert, parité verte (socle + E2E-ATTACH-002 et E2E-DETAIL-007, deux clients).
-- La revue finale du diff de `/sonar` est **APPROVED**, avec trois suggestions sur la force des tests ajoutés.
-
-## Point 1 — Synchronisation : deux conflits
-
-La validation finale fusionne la branche d'intégration dans chaque branche avant d'ouvrir les PR. Le playbook
-s'arrête sur conflit, car le résoudre, c'est écrire du code.
-
-| Dépôt | Fusion | Résultat |
-|---|---|---|
-| api-mail | `origin/develop` (5 commits) | sans conflit |
-| client-mobile | `origin/develop` (task-534, 532, 469, 468) | conflit : `e2e/specs/functional.spec.ts` |
-| client-angular | `origin/feature/nova-mss-weda-integration` (task-534, 532, 469, 468) | conflit : `medical-document-modal.component.ts` (l'aperçu HPRIM de task-534 rencontre l'aperçu typé de cette task) |
-
-Après la résolution, il faut rejouer les builds et les suites des deux clients et `/e2e`, puisque le code a changé,
-avant d'ouvrir les PR.
-
-## Point 2 — `E2E-ATTACH-002` pris deux fois
-
-- task-470 a pris `E2E-ATTACH-002` v1 le 2026-12-15 : « le PDF d'un document médical s'affiche ; une pièce HTML
-  déguisée ne s'exécute pas ».
-- task-535 (forge-2, PR api-mail #410 ouverte) a repris le même identifiant le 2026-12-16 : « lire le fichier HPRIM
-  joint ».
-- La seconde PR mergée portera deux scénarios sous le même identifiant, et deux tests du même tag dans chaque client.
-
-Prévention écrite : `conventions/e2e.md` § `identifiant-de-scenario-entre-couloirs`.
-
-## Options
-
-- **A (recommandée)** : une reprise **limitée à la synchronisation**.
-  - La forge fusionne les deux branches d'intégration et résout les deux conflits en gardant les deux
-    comportements (aperçu HPRIM de task-534 et blob typé de task-470).
-  - Elle renomme le scénario de task-470 en `E2E-ATTACH-003` (catalogue, deux clients, `conventions/e2e.md`),
-    puisque task-535 a déjà sa PR ouverte.
-  - Elle applique les trois suggestions de test de la revue.
-  - Elle rejoue les suites, `/review --code`, `/e2e`, puis ouvre les PR.
-- **B** : comme A, mais c'est task-535 qui renomme son scénario, et task-470 garde `E2E-ATTACH-002`, qu'elle avait
-  pris en premier. Il faut alors reprendre task-535 aussi.
-- **C** : l'humain résout lui-même les deux conflits sur les branches `fix/hpf-task-470-…`, puis relance
-  `/review task-470`.

@@ -96,6 +96,21 @@
 - **Origine** : task-470 (validation finale, 2026-12-16)
 - **Occurrences** : 1
 
+### controle-sous-la-csp-de-l-application — Un contrôle exécuté dans la page passe sous la CSP de l'application
+- **Piège** : un test qui vérifie une ressource en la relisant **dans la page**, par
+  `page.evaluate(() => fetch(url))` sur une URL `blob:` ou externe. La page applique la Content-Security-Policy de
+  l'application : sans `blob:` dans `connect-src`, le `fetch` échoue (`TypeError: Failed to fetch`). L'écran est
+  pourtant correct. Le test, vert tant que la CSP n'existait pas, rougit le jour où une autre task la pose ou la
+  durcit.
+- **Consigne** : contrôler une ressource **hors de la page**, depuis le contexte Playwright. Utiliser la réponse
+  réseau (`page.waitForResponse`), `request.get` avec les en-têtes de l'identité, ou le contenu du cadre (`frame`).
+  Ne jamais assouplir la CSP pour un test. Avant d'écrire un `page.evaluate` qui fait un `fetch`, lire la CSP des
+  `src/index*.html` du client.
+- **Preuve** : E2E-ATTACH-003 (mobile, task-470). Le test était vert avant la synchronisation. Il est rouge aux deux
+  essais dès la fusion de la CSP de task-469 (`connect-src` sans `blob:`). Le client Angular, sans CSP, reste vert.
+- **Origine** : task-470 (`/e2e` après la reprise 7, 2026-12-16)
+- **Occurrences** : 1
+
 ### attendre-le-rendu-apres-la-reponse — Une réponse reçue n'est pas une liste affichée
 - **Piège** : un `expect.poll` qui relance une recherche puis lit aussitôt `isVisible()` sur la ligne attendue. La
   réponse est arrivée, mais la liste ne l'a pas encore rendue : `false` à chaque tour, et le tour suivant relance la
