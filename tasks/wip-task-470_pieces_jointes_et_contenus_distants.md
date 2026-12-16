@@ -164,7 +164,8 @@ Règles :
 | /sonar | ok | 1 h 08 min | 3 (3 min 31 s) | 10 (55 min 16 s) | 4 (2 min 24 s) | 2 itération(s), api-mail 3B/10T |
 | /lint-angular | ok | 56 s | — | — | — | 0 erreur |
 | /lint-mobile | ok | 25 s | — | — | — | 0 erreur |
-| **Total cycle** | | **1 h 43 min** | **28 (17 min 29 s)** | **43 (4 h 31 min)** | **4 (2 min 24 s)** | |
+| /e2e | ok | 4 min 07 s | — | — | — | e2e ×2 (3 min 44 s) |
+| **Total cycle** | | **1 h 47 min** | **28 (17 min 29 s)** | **43 (4 h 31 min)** | **4 (2 min 24 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 02 s)
 
@@ -724,6 +725,33 @@ Prévention, dans `conventions/csharp.md` :
 ## Lint mobile log
 - `npm run lint` : « All files pass linting ». Baseline : 0 erreur, 0 avertissement. Aucune itération, aucun
   commit.
+
+## E2E log
+
+Une seule passe, sur le code approuvé (passage 7) et nettoyé par `/sonar`. Les deux voies partagent un montage. Périmètre : `socle,E2E-ATTACH-002,E2E-DETAIL-007`.
+
+| Voie | Mode | Code | Durée | Dépôts |
+|---|---|---|---|---|
+| mobile | jouée (both) | 0 | 223 s | api-mail `626734d5`, client-mobile `0b8f2139` |
+| angular | jouée (both) | 0 | 221 s | api-mail `626734d5`, client-angular `5ba6c316`, client-mobile-e2e `0b8f2139` |
+
+Socle + 2 scénarios créés : E2E-ATTACH-002, E2E-DETAIL-007
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-DETAIL-007 | 1 | headless | Un mail aux images distantes, même déguisées, ne charge rien avant « Afficher les images » | ✅ | ✅ |
+| E2E-ATTACH-002 | 1 | headless | Le PDF d'un document médical s'affiche ; une pièce HTML déguisée ne s'exécute pas | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+- Flaky : aucun. Quarantaine : aucune. Divergence ouverte : aucune.
+- Démontage vérifié : ports e2e libres, aucun conteneur e2e résiduel.
 
 ## Code Review Summary
 
