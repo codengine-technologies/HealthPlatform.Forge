@@ -243,7 +243,22 @@ Règles :
   - **S2** : première page de la fiche en panne rendue comme vide → « says Indisponible — Réessayer » rouge ;
   - **S3** : geste non reporté sur les résultats de recherche → « keeps the live state of a result » rouge.
 - `conventions/angular.md` : la récidive de `reponse-verifiee-contre-l-objet-affiche` cite M9b et M13d, et des `Set`.
-- Auto-contrôle du correctif : les quatre appelants d'un envoi (rédaction, brouillon, conversation, prêts à partir) passent par l'API, donc par `sendWhenOnline` ; leur classement ne change qu'avec `notSentOffline`. `mergeFolderUids` n'avance pas `pagingSeq` : une page suivante en vol s'ajoute, sans doublon (`appendEmails` dédoublonne).
+- Auto-contrôle du correctif : ~~les quatre appelants d'un envoi passent par `sendWhenOnline`~~ — **faux, corrigé en reprise 2** : la conversation envoie par `replyToConversation`, qui n'était pas enveloppé (N3) ; leur classement ne change qu'avec `notSentOffline`. `mergeFolderUids` n'avance pas `pagingSeq` : une page suivante en vol s'ajoute, sans doublon (`appendEmails` dédoublonne).
+
+### Reprise 2 après /review
+
+`4512099` (client-mobile). Build vert, suite complète **2441/2441**, ESLint 0 erreur, vert marqué.
+
+- **N1** — `applyFolderMerge` retire toujours les disparus, même quand plus rien de chargé n'existe. Test « a folder emptied elsewhere during the cut empties the list ». Preuve **Q1** (retrait sauté) : 2 rouges, celui-ci et « removes a mail deleted elsewhere ».
+- **N2** — la relecture est coupée en deux temps : `planFolderMerge` (UID à charger, sans rien changer), puis `applyFolderMerge` après le chargement réussi. Un échec n'applique rien. Test « a failed load keeps nothing half applied: the next reread brings the new mail ». Preuve **Q2** (application avant le chargement, le code de la reprise 1) : rouge.
+- **N3** — `replyToConversation` passe par `sendWhenOnline`.
+  - Tests de service : hors ligne, aucune requête et erreur `notSentOffline` pour `sendMail`, `sendDraft`, `sendPendingEmail` et `replyToConversation`. Preuve **Q4** (réponse sans enveloppe) : rouge.
+  - Test de page : « offline, a reply that never left says so and keeps « Réessayer » ». Preuve **Q6** (le classifieur ignore `notSentOffline`) : rouge.
+- Suggestions retenues :
+  - chargement de l'arriéré par lots de `PAGE_SIZE` : test « loads a long backlog by pages », preuve **Q3** rouge ;
+  - relecture ignorée sur les brouillons et pendant un chargement de dossier ;
+  - la puce ne se relit plus sur le seul retour du filtre ou d'une demande servie : test « the filter state coming back… reads nothing again », preuve **Q5** rouge.
+- Auto-contrôle : `mergeFolderUids` n'a plus d'appelant (remplacé). Les envois, eux, passent tous par `sendMail`, `sendDraft`, `sendPendingEmail` ou `replyToConversation` (vérifié par `grep` de `this.http.post` vers `send`/`reply` dans `mss-api.service.ts`).
 
 ## Code Review Summary
 
@@ -302,6 +317,6 @@ B1, B2 et B3 sont corrigés, chacun prouvé rouge (R1a, R2a/R2b, R3a/R3b), et S1
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 17 s | — | — | — | — |
-| /develop | ok | 12 min 36 s | 3 (1 min 59 s) | 5 (30 min 41 s) | — | client-mobile 2B/3T, api-mail 1B/2T, reprise 1 |
+| /develop | ok | 7 min 53 s | 4 (2 min 23 s) | 6 (32 min 00 s) | — | client-mobile 3B/4T, api-mail 1B/2T, reprise 2 |
 | /review-code | changes | 3 min 34 s | — | — | — | reprise 2 |
-| **Total cycle** | | **16 min 28 s** | **3 (1 min 59 s)** | **5 (30 min 41 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **11 min 44 s** | **4 (2 min 23 s)** | **6 (32 min 00 s)** | **0 (0.0 s)** | |
