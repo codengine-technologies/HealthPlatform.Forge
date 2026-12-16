@@ -165,7 +165,8 @@ les deux clients se comportent pareil.
 | /lint-angular | ok | 50 s | — | — | — | 0 erreur |
 | /lint-mobile | ok | 25 s | — | — | — | 0 erreur |
 | /e2e | ok | 9 min 30 s | — | — | — | e2e ×4 (8 min 21 s), vert — socle + E2E-ATTACH-002, Angular rejouée seule |
-| **Total cycle** | | **1 h 51 min** | **4 (4 min 21 s)** | **8 (59 min 06 s)** | **2 (1 min 10 s)** | |
+| /review | ok | 1 min 15 s | — | — | — | — |
+| **Total cycle** | | **1 h 52 min** | **4 (4 min 21 s)** | **8 (59 min 06 s)** | **2 (1 min 10 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 02 s)
 
@@ -306,3 +307,18 @@ Socle + 1 scénario créé : E2E-ATTACH-002
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+### Validation finale — APPROVED
+
+- build + tests : vert de /sonar réutilisé (api-mail 331bb3ee), vert de /develop réutilisé (client-angular 5bf137b7,
+  client-mobile 14936a8b) — `green.py check` rc=0 sur les trois dépôts.
+- Diff depuis l'approbation : vide (aucun commit de /sonar ni des lints). Synchronisation : déjà à jour avec
+  `origin/develop` et `origin/feature/nova-mss-weda-integration`.
+- DOD : vérifiée ; contract_impact rc=0 (aucun impact) ; E2E log vert, « socle + 1 scénario créé : E2E-ATTACH-002 »
+  conforme au diff du catalogue (E2E-ATTACH-002 v1).
+
+## PRs
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/410 [awaiting-human-merge]
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/155 [awaiting-human-merge]
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12547 [awaiting-human-merge] — cible feature/nova-mss-weda-integration
+- Ordre de merge : api-mail, puis client-mobile et client-angular (même US, règle 11).
