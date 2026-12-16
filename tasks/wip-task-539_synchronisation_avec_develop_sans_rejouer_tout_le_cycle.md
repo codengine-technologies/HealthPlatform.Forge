@@ -7,6 +7,15 @@ test)*
 **Dependencies**: aucune
 **Epic**: aucun
 
+> **Décision humaine du 2026-12-16 (pendant `/develop`) : la règle 1 est retirée.** En vrai git, la fusion « union »
+> de deux entrées ajoutées au même endroit ne garde pas deux blocs : git aligne les lignes identiques (`seed`,
+> `clients`, `mode`) et entrelace les entrées. La première perd ses `clients`, la seconde reçoit deux `origine:`.
+> Le chargeur refuse ce catalogue, mais le conflit visible devenait une fusion « réussie » et une CI rouge. Choix
+> retenu : **pas de `.gitattributes`**. Le catalogue reste en fusion normale, son conflit passe par la reprise
+> `--synchro`. Seule la garde reste : le chargeur refuse une clé YAML en double dans une entrée, ce que pourrait
+> laisser une résolution de conflit bâclée. Les points de DoD sur le `.gitattributes` et la fusion « union » sont
+> sans objet.
+
 > Demande humaine du 2026-12-16, après les recettes refusées de task-472 et task-470 : « c'est lourd comme process ».
 > Rattraper `develop` ne doit pas coûter un cycle complet quand la task n'a rien changé à son propre code.
 
@@ -198,6 +207,68 @@ régénération de `## Timings` ne perd une étape déjà mesurée.
   (règle d'or 7), `/develop` commite le diff du plan de contrôle sur la branche
   `chore/hpf-task-539-synchronisation-avec-develop-sans`, poussée sur GitHub, **pas sur `develop`**.
 
+## Develop log
+
+- Repos touched : forge (branche de relecture `chore/hpf-task-539-synchronisation-avec-develop-sans`, commit
+  `bb81ac31`, **pas sur `develop`** : à relire puis fusionner par l'humain, règle d'or 7), api-mail.
+- DTOs published : no DTO change — Interop published : no interop change.
+- **Règle 1, retirée sur décision humaine** (encadré en tête) :
+  - essai en vrai git (`ScenarioCatalogMergeTests`, puis un dépôt jetable avec le vrai catalogue) : deux entrées
+    réalistes ajoutées au même endroit sont **entrelacées** par l'union. Le chargeur refuse le résultat
+    (« aucun client déclaré »), donc rien de silencieux, mais le conflit devenait une CI rouge ;
+  - le `.gitattributes` et le test de fusion ont été retirés ; seule la garde reste.
+- **Garde, clé YAML en double** (api-mail) : `ScenarioCatalog` construit son désérialiseur avec
+  `WithDuplicateKeyChecking()`. Test `ScenarioCatalogTests.Parse_DuplicateKeyInAnEntry_IsRejected`, **vu rouge**
+  avant le correctif (« No exception was thrown » : YamlDotNet retenait la dernière valeur), vert après. Les 172 tests
+  `E2e` d'api-mail sont verts, vrai catalogue compris (`RealCatalog_Loads`). Règle 1b : sans objet, le chargeur est
+  un outil de test, aucun endpoint.
+- **Règle 2 à 5, playbooks** (branche forge) :
+  - `agents/develop.md` (« Mode synchronisation »), `.claude/commands/develop.md` : `--synchro` ;
+  - `.claude/commands/review.md` :
+    - `--code` relit la seule résolution, par `git show --remerge-diff {fusion}`, avec 4c ;
+    - étape 8 : un conflit écrit un passage de synchronisation et enchaîne `/develop --synchro`, au lieu de « The
+      human resolves in WindSurf » ;
+    - corps de la PR mis à jour ;
+  - `agents/sonar.md` : saut mesuré quand `git rev-list --no-merges HEAD ^{tête avant fusion} ^origin/develop` est
+    vide ;
+  - `agents/e2e.md`, `.claude/commands/e2e.md` : `--since-base {base avant fusion}` ;
+  - `.claude/commands/recette.md` :
+    - code 4 : liste des conflits, puis proposition ; écriture du passage seulement sur l'accord de l'humain ;
+    - `step.sh end` avant le push, au `ok` comme au `ko` ;
+  - `.claude/commands/pilote.md`, `Tools/pilot/brief-reprise.md` : `--reprendre` reconnaît la synchronisation ;
+  - `CLAUDE.md` : point 5 de « Revue anticipée et marqueur vert », règle 13, couloirs.
+- **Outil e2e** : `Tools/e2e/lane_cache.py run --since-base SHA`. Le périmètre gagne les scénarios créés ou montés
+  de version par `develop` depuis la base, et la voie reste mémorisée (`settle` relit l'empreinte avec le même
+  périmètre). Trois tests, **vus rouges** (`unexpected keyword argument 'since'`), puis verts : 28/28.
+- **Règle 6, journal** :
+  - **cause établie** sur forge-3, en lecture seule : `metrics/timings.jsonl` y porte **180 lignes non commitées**
+    (186 lignes task-470). Les commits du plan de contrôle des étapes ne nommaient que le task file, et
+    `lane.sh sync` avec chemins ne prenait que ces chemins. Sur forge-1, 2 et 5, il y a 3 à 7 lignes en cours ;
+    forge-4 est à jour ;
+  - **correctif** : `lane.sh sync` embarque toujours `metrics/timings.jsonl`, avec ou sans chemins. Trois tests
+    `test_lane.sh`, **vus rouges**, puis verts. Le prochain `sync` de forge-3, une fois la branche fusionnée,
+    poussera son arriéré ;
+  - `report.py --sync` garde les lignes des étapes absentes du journal local, à leur place, et le total les nomme :
+    « hors /develop, … : absentes du journal de cette machine ». `test_report.py` (6 tests) : 3 **vus rouges** sur
+    le cas task-470 (section à 9 étapes, journal à 3), puis verts ;
+  - même défaut côté poste : `/recette` poussait avant `step.sh end`, d'où le journal laissé modifié. L'ordre est
+    corrigé dans le playbook.
+- Suites d'outils, sur la branche forge : `test_lane.sh`, `test_measure.sh`, `test_pull.sh` (TOUS LES TESTS
+  PASSENT) ; `test_report.py` 6, `test_lane_cache.py` 28, `test_point.py` 14, `test_recette.py` 21 (OK).
+- Passe qualité (/simplify) : api-mail, rien à simplifier (une ligne de code, un test) ; forge, déjà simplifié
+  pendant l'écriture (vérification d'existence par `$(root)`, régénération en une passe).
+- Serena : non utilisé, aucun appelant à suivre (désérialiseur privé d'une classe d'outil de test).
+- Mesure (règle d'or 5) : « avant » = la reprise 3 de task-472 et la reprise 9 de task-470, jouées en reprise
+  complète. « Après » = les premières synchronisations `--synchro`. À comparer par `report.sh --task`.
+- Commits : api-mail `faa19350` test(e2e), poussé ; forge `bb81ac31`, branche de relecture.
+- Local build / test api-mail : build 0 erreur (14 s). Domaine 389, infrastructure 757, api 1 486, application
+  4 645, intégration 1 546 + 17 sautés (9 min 18 s). Les 17 sautés : la mesure de volumétrie, sautée sur `develop`,
+  et les cas UC-AI, qui ne tournent qu'avec une clé d'IA absente du poste. Tout est vert.
+- Green marked : api-mail `faa19350` (`Tools/green/green.py`).
+- DOD self-check : les points de la règle 1 sont sans objet (décision humaine) ; les règles 2 à 6 sont faites et
+  testées. Restent la relecture humaine de la branche forge (règle d'or 7) et la mesure après coup (règle d'or 5).
+- Next step : /review task-539 --code
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-539 --sync` — ne pas éditer à la main)*
@@ -205,4 +276,5 @@ régénération de `## Timings` ne perd une étape déjà mesurée.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 41 s | — | — | — | 1 branche chore/ (api-mail) ; forge sans branche au /start |
-| **Total cycle** | | **41 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 34 min 15 s | 1 (14 s) | 5 (10 min 12 s) | — | api-mail 1B/5T, forge bb81ac31 (branche de relecture), api-mail faa19350 ; règle 1 retirée (décision humaine) |
+| **Total cycle** | | **34 min 57 s** | **1 (14 s)** | **5 (10 min 12 s)** | **0 (0.0 s)** | |
