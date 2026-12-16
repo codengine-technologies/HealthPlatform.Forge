@@ -601,9 +601,9 @@ sous-agent `reviewer`, sur la résolution de la fusion (`git show 47ea20c7 --cc`
 | /develop | ok | 40 min 35 s | 6 (3 min 28 s) | 7 (1 h 47 min) | — | api-mail 6B/7T, reprise 3 (sync develop) |
 | /review-code | ok | 4 min 05 s | — | — | — | passage 5 APPROVED (sync develop) |
 | /sonar | ok | 34 min 02 s | 4 (5 min 11 s) | 15 (1 h 28 min) | 6 (3 min 49 s) | 1 itération(s), api-mail 4B/15T, reprise 3 : QG OK, 0 new issue |
-| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
-| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
-| /e2e | ok | 3 min 38 s | — | — | — | e2e ×2 (3 min 06 s) |
+| /lint-angular | skipped | 0.3 s | — | — | — | client-angular non touché (reprise 3) |
+| /lint-mobile | skipped | 3.4 s | — | — | — | client-mobile non touché (reprise 3) |
+| /e2e | ok | 3 min 34 s | — | — | — | e2e ×4 (6 min 20 s), reprise 3 : socle vert, parité verte |
 | /review | ok | 1 min 33 s | — | — | — | — |
 | /tech-writer | ok | 26 s | — | — | — | — |
 | /recette | failed | 1 min 14 s | — | — | — | — |
@@ -611,23 +611,26 @@ sous-agent `reviewer`, sur la résolution de la fusion (`git show 47ea20c7 --cc`
 
 ## E2E log
 
-Socle + 0 scénarios créés — aucun identifiant ajouté ni monté de version (catalogue inchangé par la task).
+Rejoué après la reprise 3 (synchronisation avec develop). Périmètre : socle + 0 scénario créé. Aucun identifiant n'est
+ajouté ni monté de version : la task ne change pas le catalogue.
 
 | Voie | Déclencheur | Résultat | Tests | Durée |
 |---|---|---|---|---|
-| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 05 s |
-| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 02 s |
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 13 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 10 s |
 
 - Phases (montage commun) :
-  - mobile : build 52 s, apphost 32 s, seed 40 s, suite 44 s, parité 0,4 s, démontage 2 s ;
-  - angular : backend 126 s, suite 56 s, parité 0,6 s.
-- Code joué : api-mail `fc8e4941`, client-mobile `d27c66d` (develop), client-angular `2294a849`
-  (feature/nova-mss-weda-integration). Les deux clones ont été avancés en avance rapide avant les voies.
-- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (inchangé par rapport à origin/develop).
-- Quarantaines : aucune.
-- Divergences ouvertes : aucune.
+  - mobile : build 54 s, apphost 36 s, seed 43 s, suite 45 s, parité 0,7 s, démontage 2 s ;
+  - angular : backend 136 s, suite 53 s, parité 0,7 s.
+- Code joué :
+  - api-mail `47ea20c7` (commit de fusion d'`origin/develop`) ;
+  - client-mobile `7a61e395` (develop) ;
+  - client-angular `ef8de3a6` (feature/nova-mss-weda-integration).
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task, inchangé par rapport à origin/develop.
+- Porte `gate` : code 0.
+- Quarantaines : aucune. Divergences ouvertes : aucune.
 - Parcours touchés sans spec e2e modifié : aucun (aucun écran client modifié).
-- Démontage : complet (ports libres, aucun conteneur e2e résiduel).
+- Démontage : complet (aucun conteneur e2e résiduel).
 
 **E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
 

@@ -14624,3 +14624,11 @@
 {"ts":"2026-12-16T17:31:03+01:00","run_id":"-","type":"step","task":"task-539","step":"review-code","status":"changes","note":"reprise 1","iterations":null,"duration_ms":433697}
 {"ts":"2026-12-16T17:31:15+01:00","run_id":"-","type":"step_start","task":"task-539","step":"develop"}
 {"ts":"2026-12-16T17:34:17+01:00","run_id":"-","type":"step","task":"task-539","step":"develop","status":"ok","note":"reprise 1","iterations":null,"duration_ms":181889}
+{"ts":"2026-12-16T17:36:55+01:00","run_id":"-","type":"step_start","task":"task-472","step":"lint-angular"}
+{"ts":"2026-12-16T17:36:55+01:00","run_id":"-","type":"step_start","task":"task-472","step":"lint-mobile"}
+{"ts":"2026-12-16T17:36:55+01:00","run_id":"-","type":"step","task":"task-472","step":"lint-angular","status":"skipped","note":"client-angular non touché (reprise 3)","iterations":null,"duration_ms":390}
+{"ts":"2026-12-16T17:36:59+01:00","run_id":"-","type":"step","task":"task-472","step":"lint-mobile","status":"skipped","note":"client-mobile non touché (reprise 3)","iterations":null,"duration_ms":3466}
+{"ts":"2026-12-16T17:37:10+01:00","run_id":"-","type":"step_start","task":"task-472","step":"e2e"}
+{"ts":"2026-12-16T17:40:25+01:00","run_id":"-","type":"cmd","task":"task-472","step":"e2e","repo":"client-mobile","kind":"e2e","label":"both","cwd":"Client/Mobile","cmd":"npm run e2e:headless:all","duration_ms":193408,"exit_code":0}
+{"ts":"2026-12-16T17:40:35+01:00","run_id":"-","type":"cmd","task":"task-472","step":"e2e","repo":"api-mail","kind":"e2e","label":"gate","cwd":".","cmd":"dotnet Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog Api/Mail/e2e/scenarios.yml --scope socle --report mobile=/tmp/claude-1000/-home-forge-HealthPlatform/930b139c-41e3-45ef-97eb-2edf4135337e/scratchpad/forge-e2e/task-472-r3/mobile-report.json --report angular=/tmp/claude-1000/-home-forge-HealthPlatform/930b139c-41e3-45ef-97eb-2edf4135337e/scratchpad/forge-e2e/task-472-r3/angular-report.json --out /tmp/claude-1000/-home-forge-HealthPlatform/930b139c-41e3-45ef-97eb-2edf4135337e/scratchpad/forge-e2e/task-472-r3/e2e-log.md","duration_ms":673,"exit_code":0}
+{"ts":"2026-12-16T17:40:45+01:00","run_id":"-","type":"step","task":"task-472","step":"e2e","status":"ok","note":"reprise 3 : socle vert, parité verte","iterations":null,"duration_ms":214618}
