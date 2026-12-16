@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques, backlog, dette, audit qualité.
 > **Document frère (vue produit / direction)** : [`E009-messagerie-securisee-sante.md`](./E009-messagerie-securisee-sante.md)
-> **Dernière mise à jour** : 2026-12-15 (v1.121)
+> **Dernière mise à jour** : 2026-12-16 (v1.122)
 >
 > **Continuité de l'historique** : les sauts de numérotation entre task-094,
 > task-153 et task-175 ne sont **pas** un retard de documentation. Sur la plage
@@ -809,6 +809,31 @@
   - changement visible sur le CDA dans weda2 ;
   - conflit d'un fichier de test avec task-391 (#318) : résolu le 2026-10-27 par un merge de `develop` dans la branche, suites et e2e rejoués verts. Mergé le même jour (`api-mail` `3ef4d75e`, `client-mobile` `053ff53a`) ;
   - divergence E2E-MAILBOX-002 signalée « à retirer » par la porte.
+
+### v1.122 — Le fichier HPRIM `.hpm` joint se lit à l'écran, accents justes (weda2 et mobile) — task-535
+
+- **Origine** : demande humaine du 2026-12-15. Un `.hpm` joint (souvent déclaré `application/octet-stream`) était
+  téléchargé au clic sur weda2 et le mobile ; affiché en `text/plain`, le mobile le décodait en UTF-8 (« H�moglobine »).
+- **Choix** : détection côté client, aucun changement d'API. Le décodage suit `HprimReader.DetectEncoding` : préambule
+  UTF-16/UTF-8, UTF-16 sans préambule (octets nuls), UTF-8 strict, sinon la page de codes où « é » puis « è » domine
+  (windows-1252, Mac Roman, DOS 850 par table de 128 caractères) ; repli final windows-1252.
+- **client-angular (weda2)** : `attachmentPreviewKind(contentType, fileName)` rend `text` pour un `.hpm`
+  (`isHprimFileName`) ; `decodeText` étendu (`utf16WithoutPreamble`, `codePageByAccent`, `decodeCp850`) ; appelants de
+  `mail-detail` et `mail-attachment` passent le nom du fichier. Vue conversation inchangée (appel sans nom).
+- **client-mobile** : nouveau `core/utils/text-decoding.util.ts` (portage identique) ; `.hpm` prévisualisable et servi
+  en `text/plain` ; toute pièce `text/*` passe désormais par `decodeText` au lieu de `blob.text()`.
+- **api-mail** : scénario **E2E-ATTACH-002 v1** au catalogue (mobile et Angular requis) ; seed `cr-bio-hprim` encodé en
+  windows-1252 et déclaré `application/octet-stream`, sans casser E2E-BIO-003.
+- **Tests** : specs weda2 et mobile vues rouges sur le code d'avant ; E2E-ATTACH-002 rouge par mutation servie sur les
+  deux clients (composants d'avant ; décodage UTF-8 seul), puis vert. Conventions : `texte-recu-force-en-utf8`
+  (Occurrences 2) dans `conventions/angular.md`, trou du filet dans `conventions/e2e.md`.
+- **Validation** : api-mail suite complète verte, weda2 12/12 projets, mobile 2 390 tests ; Sonar Quality Gate OK, new
+  coverage 100 % ; lint 0 erreur ; `/e2e` vert (socle + E2E-ATTACH-002, parité verte ; voie Angular rejouée seule après
+  un `socket hang up` du proxy weda2 en voies concurrentes, registre des flaky).
+- **Revue** : APPROVED au premier passage, 0 reprise.
+- **PR** : `api-mail` #410, `client-mobile` #155, `client-angular` (Azure DevOps) #12547.
+- **À connaître au HAG** : repli windows-1252 côté client contre ASCII côté `HprimReader` (alignement serveur à
+  proposer) ; sur le mobile, un `.txt` windows-1252 déclaré `text/plain` affiche désormais ses accents.
 
 ### v1.121 — Un mail de laboratoire à plusieurs patients se lit patient par patient (weda2 et mobile) — task-534
 
@@ -2141,6 +2166,7 @@ Audit grep complémentaires pour les couches 2 / 2bis / 3 (tasks 021 / 022 / 023
 
 | Task | Apport principal | Règles touchées |
 |------|------------------|-----------------|
+| task-535 | **Le fichier HPRIM `.hpm` joint se lit à l'écran, accents justes (weda2 et mobile).** Aperçu texte d'un `.hpm` quel que soit le type MIME ; décodage aligné sur `HprimReader` (UTF-16, UTF-8, windows-1252, Mac Roman, DOS 850) ; aucun changement d'API ; scénario E2E-ATTACH-002. | — |
 | task-534 | **Un mail de laboratoire à plusieurs patients se lit patient par patient (weda2 et mobile).** Documents d'un message dans l'ordre du fichier (clés UUID v7 monotones, lecture triée) ; patient de chaque document dans les onglets weda2, l'en-tête du document mobile et chaque bloc Biologie ; bouton et vue « HPRIM » sur weda2 (résultats puis texte) ; scénario E2E-BIO-010. | — |
 | task-381 | **Un refus métier d'api-mail s'affiche une seule fois (weda2).** `errorInterceptor` ne notifie plus une réponse d'api-mail porteuse d'un `code` problem+json ; la notification générique reste pour les pannes sans `code` et les autres services. | — |
 | task-380 | **Le journal d'audit montre toutes les traces du filtre ; les paramètres ne sont jamais écrasés après une panne (weda2).** Plus de dédoublonnage, tri du serveur, filtre fusionné, page pilotée par le parent, dates en heure locale, export de tout le filtre, aperçu annulable et vérifié par Message-ID ; paramètres : chargement en échec bloquant, échecs d'enregistrement annoncés, enregistrement automatique qui reprend ; scénarios E2E-AUDIT-002 et E2E-SETTINGS-004. | — |

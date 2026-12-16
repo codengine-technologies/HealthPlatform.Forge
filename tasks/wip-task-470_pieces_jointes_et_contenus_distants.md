@@ -2,7 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Couloir**: forge-3
-**Reprises**: 5
+**Reprises**: 6
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13.
@@ -159,9 +159,9 @@ Règles :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
-| /develop | ok | 46 min 50 s | 23 (12 min 14 s) | 32 (3 h 10 min) | — | api-mail 17B/24T, client-angular 3B/5T, client-mobile 3B/3T, reprise 5 |
-| /review-code | failed | 6 min 22 s | — | — | — | passage 6 — B9 corrigeable, plafond de 5 reprises, arrêt |
-| **Total cycle** | | **54 min 14 s** | **23 (12 min 14 s)** | **32 (3 h 10 min)** | **0 (0.0 s)** | |
+| /develop | ok | 30 min 32 s | 25 (13 min 58 s) | 33 (3 h 35 min) | — | api-mail 19B/25T, client-angular 3B/5T, client-mobile 3B/3T, reprise 6 |
+| /review-code | ok | 2 min 11 s | — | — | — | passage 7 |
+| **Total cycle** | | **33 min 44 s** | **25 (13 min 58 s)** | **33 (3 h 35 min)** | **0 (0.0 s)** | |
 
 ## Branches
 
@@ -634,6 +634,43 @@ Prévention, dans `conventions/csharp.md` :
 - nouvelle entrée `filtre-css-lit-le-texte-decode` : décoder les échappements avant de chercher les vecteurs, et
   comparer la sortie d'un banc de mails courants avant et après.
 
+### Reprise 6 après /review
+
+Portée : B9 et S3 seulement (décision humaine du 2026-12-16). Commit api-mail `d1b7291d`.
+
+- **B9** : `IsActiveCss` passe d'abord la feuille par `PreprocessedCss`, le prétraitement CSS du navigateur.
+  `\r\n`, `\r` et `\f` deviennent `\n`, et NUL devient U+FFFD. Le décodage des échappements vient ensuite.
+  `AppendEscape` ne consomme plus qu'un seul blanc CSS (espace, tabulation, `\n`) après les chiffres
+  hexadécimaux. La feuille sans `\r`, `\f` ni NUL n'est pas recopiée.
+- **S3** : la borne du test d'intégration 4723 passe de 8 s à 4 s. Mesuré : 2,8 s par la route.
+
+Preuves rouges, sur `344627ca` (source remplacée le temps du test, puis restaurée) :
+
+| Test | Avant | Après |
+|---|---|---|
+| unitaire `SanitizeMedicalDocument_ARemoteLoadSpelledWithEscapes_IsRemoved`, `\75&#13;&#10;rl(` | rouge (le tiers reste) | vert |
+| unitaire, même théorie, `\000075&#13;&#10;rl(` | rouge | vert |
+| unitaire, même théorie, `u\72&#13;l(` (`\r` seul, garde) | vert | vert |
+| intégration `ACdaNarrativeLoadingARemoteImageThroughAnEscape_IsReadWithoutIt` 4724, `u\72&#13;&#10;l(` | rouge (le tiers reste) | vert |
+| intégration, même théorie, 4722 (garde) | vert | vert |
+| intégration 4723, borne 4 s | vert (S1 était déjà dans `344627ca`) | vert |
+
+- Le cas `@\69` + `\r\n` + `mport` dans une feuille `<style>` ne peut pas s'écrire : l'analyseur HTML ramène
+  déjà le CRLF littéral du texte brut à `\n`, avant l'assainisseur. Seules les références de caractère d'un
+  attribut (`&#13;&#10;`) gardent le `\r`. C'est le vecteur de B9, et le vecteur que prouvent les tests.
+- Serena : indisponible au démarrage de la session de reprise, repli `git grep`. Le seul appelant d'`AppendEscape`
+  et de `WithoutCssEscapes` est `IsActiveCss`.
+
+Suites, sur `d1b7291d` :
+- build de la solution : 0 erreur, 0 avertissement ;
+- assainisseur et estimateur : 173 tests verts ;
+- api-mail complète, toute verte : domaine 388, infrastructure 750, api 1 461, application 4 730 (1 test propre à Windows
+  sauté), intégration 1 531 (25 min 4 s). Poussé, vert marqué (`green.py mark --by develop`, `d1b7291d`).
+- `contract_impact.py check` : 0, aucun impact pour les trois consommateurs.
+
+Prévention, dans `conventions/csharp.md` : `filtre-css-lit-le-texte-decode` passe à 2 occurrences. Décoder comme le
+navigateur commence par son prétraitement des fins de ligne, avant les échappements.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -968,3 +1005,45 @@ Règle 1b :
 - `MaxBodyLength` (4 Mi caractères) reste à confirmer au merge.
 - Le mode document médical n'a pas de borne de taille. 45 Mo prennent 2,2 s à l'enrichissement, sous le plafond.
 
+
+#### Décision humaine du 2026-12-16 — sixième reprise, limitée à B9
+- L'humain autorise une **sixième reprise, au-delà du plafond de 5** (règle 13), **limitée à B9**.
+- Rien d'autre n'entre dans cette reprise. La task repasse ensuite en revue, et la chaîne va au bout : Sonar, lint,
+  e2e, PR.
+
+#### À corriger par la reprise 6
+- **B9** : appliquer le prétraitement CSS du navigateur avant le décodage des échappements (`\r\n`, `\r` et `\f`
+  deviennent `\n`), puis ne consommer qu'un blanc CSS après un échappement hexadécimal. Preuves attendues, vues
+  rouges sur `344627ca` :
+  - un test unitaire, avec `\75&#13;&#10;rl(` dans un attribut et `@\69` + `\r\n` + `mport` dans une feuille ;
+  - une variante du test d'intégration 4722.
+- **S3** : resserrer la borne du test 4723 (8 s).
+
+### Passage 7 (revue anticipée, après la reprise 6) — APPROVED
+
+Relecteur : `reviewer`, relecture limitée à la portée fixée par l'humain (B9, S3), sur le diff `344627ca..d1b7291d`.
+
+**Approved at** : api-mail `d1b7291d`, client-angular `5ba6c316`, client-mobile `0b8f213`.
+
+- **Ce que la reprise a pu casser : rien.** `PreprocessedCss`, `WithoutCssEscapes`, `HasDangerousCss` et
+  `HasRemoteCssUrl` n'ont qu'un appelant, `IsActiveCss`. Celui-ci n'est appelé qu'en mode document médical (élément
+  `<style>` et attribut `style`). Le mode courrier n'est pas concerné. Le prétraitement ne réécrit pas le CSS rendu :
+  il ne fait qu'ajouter des détections. La feuille de la transformation CDA reste gardée (test 4721). Le coût est
+  nul quand il n'y a ni `\r`, ni `\f`, ni NUL.
+- **B9 : corrigé.** Le prétraitement passe avant le décodage, et un seul blanc CSS est consommé après un échappement.
+- **S3 : fait.** La borne est de 4 s.
+- **Règle 1b, B9** :
+
+  | Comportement | Test | Preuve rouge |
+  |---|---|---|
+  | Un échappement suivi de CRLF ne fait plus passer un chargement distant | intégration `ACdaNarrativeLoadingARemoteImageThroughAnEscape_IsReadWithoutIt`, cas 4724 | rouge sur `344627ca` |
+  | Les branches de l'échappement (`\75` + CRLF, `\000075` + CRLF, `\r` seul) | unitaire `SanitizeMedicalDocument_ARemoteLoadSpelledWithEscapes_IsRemoved` | rouge, rouge, garde verte |
+
+- **Consommateurs** (`contract_impact.py check`, 0) : api-mcp aucun impact ; client-mobile aucun impact ;
+  client-angular aucun impact.
+- ⚠️ **Suggestion, non bloquante** : le cas `@\69` + CRLF + `mport` dans un `<style>` n'a pas de test. Le relecteur
+  partage l'explication du Develop log : l'analyseur HTML normalise ce CRLF avant l'assainisseur, donc ce cas
+  n'atteint jamais le filtre.
+- **Récidive** : aucune. **Arbitrages humains** : aucun nouveau. Ceux du passage 6 (`MaxBodyLength`, absence de
+  borne de taille en mode document médical) restent à trancher au merge.
+- Serena : utilisé par le relecteur (6 recherches).

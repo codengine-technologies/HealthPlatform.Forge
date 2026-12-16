@@ -3775,7 +3775,7 @@ sont rouges sur `c70d188a`.
 
 ## filtre-css-lit-le-texte-decode — Un filtre CSS lit le texte que lira le navigateur, échappements décodés
 
-**Occurrences : 1** (task-470, reprise 5, trouvé par le banc de mails courants)
+**Occurrences : 2** (task-470, reprise 5, trouvé par le banc de mails courants ; récidive à la reprise 6, B9 : le prétraitement des fins de ligne était oublié)
 
 Pour repérer un `url()` épelé par échappement, le mode document médical rejetait toute feuille de style qui portait
 à la fois une barre oblique inverse et le mot « url ». Cette règle se trompait dans les deux sens :
@@ -3789,6 +3789,13 @@ Pour repérer un `url()` épelé par échappement, le mode document médical rej
 comme le fera le navigateur, puis cherche les vecteurs dans le texte décodé. Il ne rejette jamais sur la seule
 présence d'un échappement. Le test de non-régression rejoue la **vraie** sortie de la transformation (un vrai CDA),
 pas une feuille écrite à la main.
+
+**Consigne (récidive, B9)** : « comme le fera le navigateur » commence par le **prétraitement** du flux, avant tout
+décodage. En CSS, `\r\n`, `\r` et `\f` deviennent `\n`, et NUL devient U+FFFD. Sans lui, un échappement suivi de
+`\r\n` ne consomme que le `\r`, et le `\n` restant coupe le mot. `u\72&#13;&#10;l(` dans un attribut passait ainsi
+le filtre, alors que le navigateur lit `url(`. Les tests passent aussi une fin de ligne de chaque forme après un
+échappement. Le CRLF d'une feuille `<style>` est déjà normalisé par l'analyseur HTML. Celui d'une référence de
+caractère dans un attribut (`&#13;&#10;`) ne l'est pas.
 
 **Méthode** : comparer la sortie d'un banc de mails courants avant et après une task (newsletter, Outlook, mail
 simple, CDA). Un écart de taille non expliqué est un défaut. C'est ainsi que celui-ci a été trouvé.
