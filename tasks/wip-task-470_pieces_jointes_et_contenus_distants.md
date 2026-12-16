@@ -637,10 +637,6 @@ Suites :
   et 170 tests de l'assainisseur et de l'estimateur verts sur `344627ca`.
 - Le vert n'est **pas marqué** : la suite complète a tourné sur le binaire d'avant ces deux retouches.
 
-- **Après la reprise 9** (code synchronisé avec task-535, `75bfde4f`) : quatrième analyse. Quality Gate OK,
-  couverture du nouveau code 96,9 %, 0 issue nouvelle, 0 hotspot. Bugs 11, vulnérabilités 4, smells 9, couverture du
-  projet 97,4 %, duplication 0,3 % : inchangés. Les cinq suites sont vertes. Aucune correction n'a été nécessaire.
-
 Prévention, dans `conventions/csharp.md` :
 - `garde-avant-analyse-suit-l-analyseur`, décision du 2026-12-16 : une garde estimée est un raccourci, le budget
   couvre toutes les phases, et un budget ne se resserre pas sans mesurer le premier appel ;
@@ -810,6 +806,10 @@ suites avec couverture, toutes vertes).
 - **Après la reprise 7** (code fusionné, `ffee334f`) : troisième analyse. Quality Gate OK, couverture du nouveau
   code 97,3 %, 0 issue nouvelle, 0 hotspot. Bugs 11, vulnérabilités 4, smells 9, couverture du projet 97,4 % :
   inchangés. Les cinq suites sont vertes. Aucune correction n'a été nécessaire.
+
+- **Après la reprise 9** (code synchronisé avec task-535, `75bfde4f`) : quatrième analyse. Quality Gate OK,
+  couverture du nouveau code 96,9 %, 0 issue nouvelle, 0 hotspot. Bugs 11, vulnérabilités 4, smells 9, couverture du
+  projet 97,4 %, duplication 0,3 % : inchangés. Les cinq suites sont vertes. Aucune correction n'a été nécessaire.
 
 Prévention, dans `conventions/csharp.md` :
 - `CA1859` passe à 20 occurrences.
