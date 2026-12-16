@@ -127,7 +127,11 @@ dans une branche d'essai, ou en montant les deux tasks ensemble.
 | /develop | ok | 47 min 15 s | 5 (3 min 38 s) | 7 (36 min 10 s) | — | client-mobile 2B/3T, api-mail 1B/2T, client-angular 2B/2T |
 | /review-code | ok | 1 min 30 s | — | — | — | — |
 | /sonar | skipped | 0.2 s | — | — | — | aucun fichier analysé par Sonar |
-| **Total cycle** | | **49 min 50 s** | **5 (3 min 38 s)** | **7 (36 min 10 s)** | **0 (0.0 s)** | |
+| /lint-angular | ok | 45 s | — | — | — | — |
+| /lint-mobile | ok | 27 s | — | — | — | — |
+| **Total cycle** | | **51 min 03 s** | **5 (3 min 38 s)** | **7 (36 min 10 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×2 (1 min 05 s)
 
 ## Develop log
 
@@ -217,3 +221,11 @@ dans une branche d'essai, ou en montant les deux tasks ensemble.
 ## Sonar log
 
 Sonar : skipped — aucun fichier analysé par Sonar (api-mail ne change que `e2e/scenarios.yml`, règle du 2026-11-19). Pas de KPI : la PR api-mail le dit.
+
+## Lint log
+
+- `/lint-angular` : `nx affected -t lint --base=origin/feature/nova-mss-weda-integration --projects=tag:scope:mss` → 0 erreur au premier passage (4 tâches vertes). Aucune correction, aucun commit ; build + tests inchangés depuis `/develop` (vert marqué).
+
+## Lint mobile log
+
+- `/lint-mobile` : `npm run lint` → « All files pass linting » au premier passage. Aucune correction, aucun commit ; build + tests inchangés depuis `/develop` (vert marqué).
