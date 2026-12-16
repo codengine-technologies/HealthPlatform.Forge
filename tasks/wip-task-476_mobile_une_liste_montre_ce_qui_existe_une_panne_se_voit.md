@@ -264,6 +264,14 @@ Règles :
 
 Sonar : skipped — aucun fichier analysé par Sonar (api-mail ne change que `e2e/scenarios.yml`, règle du 2026-11-19). Pas de KPI : la PR api-mail le dit.
 
+## Lint log
+
+`/lint-angular` : skipped — client-angular non touché.
+
+## Lint mobile log
+
+`npm run lint` (ng lint) : **0 erreur, 0 avertissement** au premier passage (« All files pass linting »). Aucune itération, aucun commit. Le vert de `/develop` (`4512099`) reste valable.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -342,4 +350,8 @@ N1, N2 et N3 sont corrigés et prouvés rouges (Q1 à Q6). Le diff de la reprise
 | /develop | ok | 7 min 53 s | 4 (2 min 23 s) | 6 (32 min 00 s) | — | client-mobile 3B/4T, api-mail 1B/2T, reprise 2 |
 | /review-code | ok | 2 min 54 s | — | — | — | — |
 | /sonar | skipped | 4.2 s | — | — | — | aucun fichier analysé par Sonar |
-| **Total cycle** | | **11 min 08 s** | **4 (2 min 23 s)** | **6 (32 min 00 s)** | **0 (0.0 s)** | |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | ok | 31 s | — | — | — | — |
+| **Total cycle** | | **11 min 40 s** | **4 (2 min 23 s)** | **6 (32 min 00 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×1 (26 s)
