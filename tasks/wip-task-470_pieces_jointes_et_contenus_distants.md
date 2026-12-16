@@ -162,7 +162,11 @@ Règles :
 | /develop | ok | 30 min 32 s | 25 (13 min 58 s) | 33 (3 h 35 min) | — | api-mail 19B/25T, client-angular 3B/5T, client-mobile 3B/3T, reprise 6 |
 | /review-code | ok | 2 min 11 s | — | — | — | passage 7 |
 | /sonar | ok | 1 h 08 min | 3 (3 min 31 s) | 10 (55 min 16 s) | 4 (2 min 24 s) | 2 itération(s), api-mail 3B/10T |
-| **Total cycle** | | **1 h 41 min** | **28 (17 min 29 s)** | **43 (4 h 31 min)** | **4 (2 min 24 s)** | |
+| /lint-angular | ok | 56 s | — | — | — | 0 erreur |
+| /lint-mobile | ok | 25 s | — | — | — | 0 erreur |
+| **Total cycle** | | **1 h 43 min** | **28 (17 min 29 s)** | **43 (4 h 31 min)** | **4 (2 min 24 s)** | |
+
+Autres commandes mesurées : lint ×2 (1 min 02 s)
 
 ## Branches
 
@@ -710,6 +714,16 @@ Prévention, dans `conventions/csharp.md` :
 - `CA1859` passe à 20 occurrences.
 - `S6966` passe à 2 occurrences. C'est une récidive à l'identique de task-474 : une seconde lecture bornée a été
   écrite sur le même modèle.
+
+## Lint log
+
+### client-angular
+- Base `origin/feature/nova-mss-weda-integration`, portée `tag:scope:mss`. 4 tâches nx, toutes réussies.
+- Baseline : 0 erreur. Aucune itération, aucun commit.
+
+## Lint mobile log
+- `npm run lint` : « All files pass linting ». Baseline : 0 erreur, 0 avertissement. Aucune itération, aucun
+  commit.
 
 ## Code Review Summary
 
