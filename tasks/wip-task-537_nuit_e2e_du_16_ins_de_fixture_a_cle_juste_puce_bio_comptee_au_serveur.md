@@ -319,6 +319,7 @@ le cherche comme biologie anormale, est vert sur weda2.
 | /sonar | ok | 1 h 07 min | 2 (2 min 35 s) | 12 (59 min 06 s) | 4 (2 min 39 s) | 2 itération(s), api-mail 2B/12T |
 | /lint-angular | ok | 55 s | — | — | — | 1 itération(s) |
 | /lint-mobile | ok | 30 s | — | — | — | 1 itération(s) |
-| **Total cycle** | | **2 h 20 min** | **5 (4 min 38 s)** | **23 (1 h 35 min)** | **4 (2 min 39 s)** | |
+| /e2e | ok | 4 min 16 s | — | — | — | e2e ×2 (3 min 36 s) |
+| **Total cycle** | | **2 h 24 min** | **5 (4 min 38 s)** | **23 (1 h 35 min)** | **4 (2 min 39 s)** | |
 
 Autres commandes mesurées : lint ×2 (53 s)
