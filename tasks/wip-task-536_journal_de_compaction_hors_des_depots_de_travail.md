@@ -199,6 +199,39 @@ s'assouplit.
 - Serena : non utilisé (aucun code C# ni TypeScript touché), recherche par `grep`.
 - Next step : /review task-536 --code
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- **approved at** : forge `e6ffa83f` (branche `chore/hpf-task-536-journal-de-compaction-hors-des-depots-de`) ;
+  client-angular `033f01e3`.
+- Relecteur : sous-agent `reviewer` (indépendant). Serena : non utilisé (aucun code C# ni TypeScript touché), recherches
+  par git et grep.
+- Règle 1b : sans objet, aucun comportement atteignable par un endpoint. Prévention de la règle 6 : preuve rouge
+  rejouée par le relecteur (ancien `settings.json` → 2 FAIL, code 1 ; branche → 6 ok, code 0).
+- 4c, `contract_impact.py check` : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact
+  (avertissements de lecture tolérante préexistants, sans effet).
+- 4b, clause DoD scénario : sans objet, aucun parcours médecin créé ni modifié.
+- ✅ `.claude/settings.json` : seul le bloc `PostCompact` retiré, JSON valide, trois autres hooks inchangés.
+- ✅ Effets de bord du test maîtrisés (répertoire jetable, `CLAUDE_PROJECT_DIR` ailleurs, `FORGE_NOTIFY=off`,
+  `FORGE_KEEPAWAKE=off`, `GIT_CEILING_DIRECTORIES`, délai 20 s).
+- ✅ client-angular : fichier hors suivi, ignoré (`.gitignore:9`), reste de `front/.claude/` suivi, `next`/`master`
+  intacts. Règle 5 : `preflight.sh`, `agents/merge.md`, `CLAUDE.md` inchangés.
+
+#### Suggestions (non bloquantes)
+- ⚠️ `test_settings_hooks.py` : une cible en `$PWD/…` ou `$(pwd)/…` n'est pas vue par le contrôle de lecture (la
+  forme d'une réécriture « en absolu » mal faite) ; à traiter comme relative.
+- ⚠️ `test_settings_hooks.py` : tout `>` compte comme redirection ; une comparaison (`jq 'select(.n > 0)'`) donnerait
+  un rouge à tort (sens sûr). Ignorer les cibles numériques ou documenter la limite.
+- ⚠️ Portée : seules les commandes en ligne sont relues ; un script appelé par un hook n'est pas inspecté (les trois
+  actuels n'écrivent rien en relatif). Limite à documenter.
+
+#### À corriger par la reprise
+- aucun
+
+#### Arbitrage humain
+- aucun (reste la relecture du diff du plan de contrôle avant fusion, règle d'or 7, prévue par la DoD)
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-536 --sync` — ne pas éditer à la main)*
@@ -207,6 +240,7 @@ s'assouplit.
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | — |
 | /develop | ok | 5 min 26 s | 1 (7.1 s) | 1 (2.9 s) | — | client-angular 1B/1T |
-| **Total cycle** | | **6 min 17 s** | **1 (7.1 s)** | **1 (2.9 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 41 s | — | — | — | — |
+| **Total cycle** | | **7 min 58 s** | **1 (7.1 s)** | **1 (2.9 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : restore ×1 (2 min 13 s)
