@@ -2,7 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Couloir**: forge-3
-**Reprises**: 4
+**Reprises**: 5
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13.
@@ -796,3 +796,25 @@ Règle 1b :
   - (c) corriger ces familles et poursuivre.
 - `MaxBodyLength` (4 Mi caractères) reste à confirmer au merge.
 
+
+#### Décision humaine du 2026-12-16 — option A, avec deux exigences
+- **Option A : le délai devient la seule garantie.**
+  - L'estimateur passe sous le même délai que l'analyse et le parcours, puis l'écriture d'un élément aussi.
+  - Il ne sert plus qu'à écarter vite les formes évidentes. Sa doc et la convention ne promettent plus
+    l'invariant « jamais plus bas que la pile réelle ».
+  - Reprise 5, la dernière.
+- **Exigence 1 — mesure du surcoût.** Temps de `Sanitize` et de `SanitizeMedicalDocument`, mesuré avant la task
+  (`develop`) et après, sur des mails courants : une newsletter, un mail Outlook à commentaires conditionnels, un
+  mail simple, un compte rendu CDA. Les chiffres vont dans le `## Develop log`.
+- **Exigence 2 — une réponse rapide pour l'utilisateur.**
+  - Sur un mail courant, le surcoût est imperceptible.
+  - Un mail pathologique est servi en texte au plus tôt : 2 s est un plafond, pas une cible.
+  - Aucune ouverture ne dépasse ce plafond, quel que soit le HTML.
+
+#### À corriger par la reprise 5
+- **S1** : `ExceedsDepth` tourne hors du budget (4,1 s pour un corps, 11 s pour 10 Mo en mode médical). Il passe
+  sous le même `Budget`. Preuve rouge : le délai total, et non plus le seul parcours, est borné.
+- **S2** : `WriteOpenTag` n'est pas soumis au budget pour un élément seul (1,2 million d'attributs : 3,4 s).
+  Preuve rouge.
+- **B7** : l'invariant est retiré de la doc de `HtmlDepthEstimator` et de `conventions/csharp.md`.
+- Exigences 1 et 2 de la décision du 2026-12-16.

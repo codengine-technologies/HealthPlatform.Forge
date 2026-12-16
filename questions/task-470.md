@@ -1,3 +1,11 @@
+Résolu — A, avec mesure du surcoût et réponse rapide pour l'utilisateur (décision humaine du 2026-12-16)
+
+> Le délai devient la seule garantie : l'estimateur et l'écriture d'un élément passent sous le délai, et
+> l'invariant n'est plus promis. Reprise 5, la dernière, avec preuves rouges. Deux exigences en plus :
+> - mesurer le temps de nettoyage avant et après, sur des mails courants ;
+> - surcoût imperceptible sur un mail courant, mail pathologique servi en texte au plus tôt, et aucune
+>   ouverture au-delà du plafond de 2 s.
+
 # task-470 — Arbitrage : l'estimation de profondeur passe une quatrième fois sous la pile réelle
 
 **Étape** : `/review task-470 --code`, passage 5, après la reprise 4.
