@@ -310,6 +310,24 @@ B1, B2 et B3 sont corrigés, chacun prouvé rouge (R1a, R2a/R2b, R3a/R3b), et S1
 #### Suggestions (non bloquantes)
 - « Tout envoyer » hors ligne pourrait s'arrêter au premier `notSentOffline`.
 
+### Passage 3 (revue anticipée, après reprise 2) — APPROVED
+
+approved at : client-mobile `4512099`, api-mail `8a810759`.
+
+Relecteur : sous-agent `reviewer`. Serena : indisponible (client-mobile n'a pas de serveur Serena), repli git grep. Contrats (4c) : api-mcp, client-mobile et client-angular, aucun impact.
+
+N1, N2 et N3 sont corrigés et prouvés rouges (Q1 à Q6). Le diff de la reprise ne casse rien : un seul appelant pour `replyToConversation` et pour `planFolderMerge` / `applyFolderMerge`. Les gardes de `mergeShownFolder` et la garde `quiet` de la puce laissent passer toute vraie relecture. Aucune récidive.
+
+**Règle 1b** : E2E-SEARCH-016 v1, rouge sur le code d'avant. Le reste est prouvé par des tests de page et de service, tous vus rouges.
+
+#### Suggestions (non bloquantes, pour la PR)
+- Après une très longue veille, la relecture charge tout l'arriéré par lots de 30, l'un après l'autre. Au-delà d'une page, repartir de la première serait plus léger.
+- Défaut antérieur (task-467) : la puce « Bio à acquitter » ne relit pas son compteur quand le même dossier est rafraîchi.
+- Deux réouvertures espacées de plus de 300 ms déclenchent deux relectures, sans effet sur le résultat.
+
+#### Arbitrage humain (pour la PR)
+- L'étape 7 du Manual Test Plan (« Annuler » après un changement de dossier) contredit la DoD (« lot soldé au changement de dossier ») : la forge applique la DoD.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-476 --sync` — ne pas éditer à la main)*
@@ -318,5 +336,5 @@ B1, B2 et B3 sont corrigés, chacun prouvé rouge (R1a, R2a/R2b, R3a/R3b), et S1
 |---|---|---|---|---|---|---|
 | /start | ok | 17 s | — | — | — | — |
 | /develop | ok | 7 min 53 s | 4 (2 min 23 s) | 6 (32 min 00 s) | — | client-mobile 3B/4T, api-mail 1B/2T, reprise 2 |
-| /review-code | changes | 3 min 34 s | — | — | — | reprise 2 |
-| **Total cycle** | | **11 min 44 s** | **4 (2 min 23 s)** | **6 (32 min 00 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 54 s | — | — | — | — |
+| **Total cycle** | | **11 min 04 s** | **4 (2 min 23 s)** | **6 (32 min 00 s)** | **0 (0.0 s)** | |
