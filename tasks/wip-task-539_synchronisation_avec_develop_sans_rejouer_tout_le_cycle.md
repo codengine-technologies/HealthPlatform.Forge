@@ -154,13 +154,13 @@ régénération de `## Timings` ne perd une étape déjà mesurée.
 
 ## Manual Test Plan
 
-1. **Catalogue** :
-   - dans un clone jetable d'api-mail, créer deux branches depuis `develop`, qui ajoutent chacune une entrée
-     `E2E-ATTACH-9xx` à la fin du domaine ATTACH ;
-   - fusionner l'une dans l'autre : aucun conflit, les deux entrées sont présentes ;
-   - `dotnet test --filter ScenarioCatalogTests` est vert.
-2. **Même entrée** : dans ce clone, deux branches montent la version du même scénario. Après la fusion,
-   `ScenarioCatalogTests` est rouge, avec un message qui nomme le scénario.
+1. **Catalogue** : sans objet. La fusion en union est retirée (décision humaine du 2026-12-16, en tête de task) :
+   deux entrées ajoutées au même endroit restent un conflit textuel, que résout `/develop --synchro`.
+2. **Même entrée** : dans un clone jetable d'api-mail, deux branches montent la version du même scénario.
+   Résoudre le conflit en gardant les deux lignes `version:` de l'entrée, puis lancer la porte ou
+   `dotnet test --filter ScenarioCatalogTests` : le catalogue est refusé (« Catalogue illisible »). Le message
+   de YamlDotNet nomme la clé en double (`version`) et sa position (ligne, colonne), pas l'identifiant du
+   scénario. Retrouver l'entrée par la ligne.
 3. **`## Timings`** :
    - sur une copie d'un task file dont la section porte 9 étapes, lancer `report.sh --task {id} --sync` avec un
      journal qui n'en a que 3 ;
@@ -270,6 +270,36 @@ régénération de `## Timings` ne perd une étape déjà mesurée.
   testées. Restent la relecture humaine de la branche forge (règle d'or 7) et la mesure après coup (règle d'or 5).
 - Next step : /review task-539 --code
 
+### Reprise 1 (2026-12-16) — passage 1 de la revue anticipée
+
+Forge seule, commit `ed664eeb` sur la branche de relecture. api-mail inchangé (`faa19350`, vert marqué).
+
+- **B1** (`.claude/commands/review.md`) : la revue de synchronisation APPROVED écrit `approved at` = tête poussée
+  **après** la fusion, pour chaque dépôt. Le mode final relit depuis le dernier `approved at` de chaque dépôt :
+  `{fusion}..HEAD`, sans le code apporté par `develop`.
+- **B2** (`review.md` étape 8, `agents/develop.md` « Mode synchronisation », point 2) :
+  - à l'étape 8, un dépôt fusionné sans conflit avant le dépôt en conflit est ramené par
+    `git reset --keep origin/$branch`, et le passage le dit ;
+  - `--synchro` relève la tête et la base sur `origin/$branch`. Une fusion locale non poussée y est défaite,
+    et tout autre commit non poussé arrête la chaîne sur `questions/`.
+  - Preuve du mécanisme (dépôt jetable) :
+    - après une fusion réussie, `git merge --abort` répond « There is no merge to abort », et la fusion reste ;
+    - `git reset --keep ORIG_HEAD` ramène la tête poussée.
+- **Garde du journal** (`Tools/lanes/lane.sh`, sync sans chemins) :
+  - nouveau contrôle de `test_lane.sh`, « journal absent du disque, pas supprimé sur origin » ;
+  - vu **rouge** avant le correctif (attendu [1], obtenu [0] : la suppression était partie), vert après ;
+  - `test_lane.sh` : tous les tests passent ; `test_report.py` et `test_lane_cache.py` : OK.
+- **`/recette`**, au code 4 et au `ko` :
+  - `git add {nouveau chemin}` après `task-file.sh move`, pour que le contenu du task file parte avec le sync ;
+  - la vérification ne porte plus que sur le renommage ;
+  - le renvoi pointe sur l'étape 5.
+- **`agents/e2e.md`** : `--since-base` vaut pour toute synchronisation postérieure au dernier `## E2E log` vert.
+- **`agents/sonar.md`** : le `## Sonar log` d'une synchronisation s'ajoute à l'ancien sans le remplacer.
+- **`review.md` étape 8** : filtre `sed` de `/recette` appliqué à `merge-tree`, et commits listés par `git log`.
+- **Manual Test Plan** : le point 1 est sans objet (union retirée). Le point 2 est réécrit : YamlDotNet nomme la
+  clé et sa position, pas le scénario.
+- Next step : /review task-539 --code
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -335,6 +365,6 @@ le porte.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 41 s | — | — | — | 1 branche chore/ (api-mail) ; forge sans branche au /start |
-| /develop | ok | 34 min 15 s | 1 (14 s) | 5 (10 min 12 s) | — | api-mail 1B/5T, forge bb81ac31 (branche de relecture), api-mail faa19350 ; règle 1 retirée (décision humaine) |
+| /develop | ok | 3 min 01 s | 1 (14 s) | 5 (10 min 12 s) | — | api-mail 1B/5T, reprise 1 |
 | /review-code | changes | 7 min 13 s | — | — | — | reprise 1 |
-| **Total cycle** | | **42 min 10 s** | **1 (14 s)** | **5 (10 min 12 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **10 min 56 s** | **1 (14 s)** | **5 (10 min 12 s)** | **0 (0.0 s)** | |
