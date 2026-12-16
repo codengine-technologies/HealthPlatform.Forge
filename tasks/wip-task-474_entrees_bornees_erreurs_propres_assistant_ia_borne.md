@@ -309,6 +309,22 @@ Suggestions non bloquantes, pour la PR :
 - la garde des chemins du corps n'est prouvée rouge que par des tests unitaires (la fixture Dovecot n'a pas d'espace partagé) ;
 - `sendmail`, la réponse dans une conversation et annule-et-remplace passent de 500 à 502 `MAIL_SEND_REFUSED` : à voir en `/e2e` ou en recette.
 
+### Passage 3 (revue anticipée, après reprise 2) — APPROVED
+
+Relecteur : agent `reviewer` (indépendant). Serena : non utilisé (0 recherche, périmètre réduit), repli git grep.
+**approved at** : `api-mail` `83f94f35`. `contract_impact.py check` :
+- `api-mcp` : aucun impact.
+- `client-mobile` : aucun impact.
+- `client-angular` : aucun impact.
+
+Diff de la reprise relu en premier : rien de cassé. B4, B5 et B6 sont corrigés, chacun prouvé rouge. B1 à B3 ne reviennent pas.
+
+Suggestions non bloquantes, pour la PR (en plus des passages 1 et 2) :
+- la garde des routes d'export décode `tag:…` en INBOX, l'export ouvre le chemin littéral : sans fuite (espace personnel), à aligner ;
+- le substitut de garde de `MailExportControllerIntegrationTests` n'est pas nécessaire (INBOX) ;
+- les logs d'export écrivent le chemin du dossier (antérieur à la task) ;
+- la réponse dans une conversation passe de 500 à 502 sans test d'intégration propre.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-474 --sync` — ne pas éditer à la main)*
@@ -317,5 +333,5 @@ Suggestions non bloquantes, pour la PR :
 |---|---|---|---|---|---|---|
 | /start | ok | 39 s | — | — | — | — |
 | /develop | ok | 1 h 07 min | 6 (3 min 45 s) | 26 (2 h 33 min) | — | api-mail 6B/26T, reprise 2 |
-| /review-code | changes | 4 min 51 s | — | — | — | reprise 2 |
-| **Total cycle** | | **1 h 13 min** | **6 (3 min 45 s)** | **26 (2 h 33 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 16 s | — | — | — | — |
+| **Total cycle** | | **1 h 10 min** | **6 (3 min 45 s)** | **26 (2 h 33 min)** | **0 (0.0 s)** | |
