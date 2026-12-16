@@ -216,6 +216,21 @@ Commit `7eb2ad32`.
 - Suggestions traitées : documentation XML du constructeur d'`AiConversationService` rétablie ; remarque d'idempotence de la migration corrigée.
 - Serena : non utilisé, repli git grep (listes de routes par script).
 
+### Reprise 2 (après `/review --code` passage 2)
+
+Commits `a2c34d95`, `83f94f35` (harnais d'export : garde acceptante, comme les autres harnais d'export de la reprise 1).
+- **B4** : `KnownFolderFilter` lit `{foldername}` et `{folderId}` ; `[KnownFolder]` sur `print`, `export/pdf`, `export/eml`
+  (`MailExportController`). Rouge : `FolderPathGuardEndToEndTests.AFolderOutsideTheMailbox_Is404_OnTheExportRoutes` sur
+  le contrôleur et le filtre d'avant (« reçu 500 »).
+- **B5** : `MailCancellationService` rend `NotFoundMessages.Mail` pour un original absent (par chemin et UID, et par
+  identifiant). Rouge : `SendPathsEndToEndTests.ACancelAndReplaceOfAMissingOriginal_Is404_WithAFixedDetail_AndNothingLeaves`
+  sur le service d'avant (« Original mail not found in INBOX/987654. »).
+- **B6** : `PendingSendConfirmationIntegrationTests.ADirectSendRefusedBeforeData_Is502ProblemJson_WithAFixedDetail_AndNothingIsQueued`
+  (`POST sendmail` avec la carte, vrai `SmtpService`, refus avant DATA) : 502, `code`, `detail` fixe, sans l'adresse,
+  rien en file. Rouge par mutation (`SmtpService` rend `Result.Error`) : « Expected BadGateway, Actual InternalServerError ».
+- Prévention : la consigne de garde de `conventions/csharp.md` exige un grep de tout paramètre de dossier.
+- Serena : non utilisé, repli git grep (inventaire des paramètres de route).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -301,6 +316,6 @@ Suggestions non bloquantes, pour la PR :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 39 s | — | — | — | — |
-| /develop | ok | 52 min 31 s | 6 (3 min 45 s) | 24 (1 h 38 min) | — | api-mail 6B/24T, reprise 1 |
+| /develop | ok | 1 h 07 min | 6 (3 min 45 s) | 26 (2 h 33 min) | — | api-mail 6B/26T, reprise 2 |
 | /review-code | changes | 4 min 51 s | — | — | — | reprise 2 |
-| **Total cycle** | | **58 min 02 s** | **6 (3 min 45 s)** | **24 (1 h 38 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **1 h 13 min** | **6 (3 min 45 s)** | **26 (2 h 33 min)** | **0 (0.0 s)** | |

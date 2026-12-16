@@ -3895,7 +3895,8 @@ conversation d'IA lisait 2 000 mails avec leur contenu, et l'import vCard lisait
   et purge les mails des dossiers absents, la garde des dossiers lit donc `IsPersonalFolderAsync`.
 - Une garde de chemin couvre **toutes** les routes qui le portent, écritures comprises, et **tous** les chemins du
   corps (cible d'un déplacement, parent d'une création) : task-474 l'avait posée sur 14 routes de lecture sur 39,
-  relevé B2 de la revue. Liste des routes par `grep -n '{foldername}'`, pas de mémoire.
+  relevé B2 de la revue. Liste des routes par un grep de **tout** paramètre de dossier (`{foldername}`, `{folderId}`…),
+  pas du seul nom connu : les trois routes d'export en `{folderId}` ont échappé à la reprise 1 (B4).
 - Un décalage se calcule par `PageQuery.Offset` / `PageOffset.Of`, jamais `page * pageSize` en `int`.
 - Une liste d'UID passe par `UidListBounds.EnsureWithinLimit` (2 000, la borne des actions groupées) et
   `EnsurePositive`.
