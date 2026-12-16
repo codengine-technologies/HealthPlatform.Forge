@@ -14530,3 +14530,5 @@
 {"ts":"2026-12-16T14:49:49+01:00","run_id":"-","type":"step_start","task":"task-471","step":"recette"}
 {"ts":"2026-12-16T15:31:26+01:00","run_id":"-","type":"step","task":"task-471","step":"recette","status":"ok","note":"","iterations":null,"duration_ms":2496890}
 {"ts":"2026-12-16T15:52:54+01:00","run_id":"-","type":"step","task":"task-538","step":"start","status":"ok","note":"","iterations":null,"duration_ms":65109}
+{"ts":"2026-12-16T15:52:01+01:00","run_id":"-","type":"step_start","task":"task-535","step":"recette"}
+{"ts":"2026-12-16T16:06:12+01:00","run_id":"-","type":"step","task":"task-535","step":"recette","status":"ok","note":"","iterations":null,"duration_ms":850389}

@@ -185,7 +185,8 @@ mêmes ports ; recette arrêtée, bases restaurées, puis remontée (111 s). San
 | /e2e | ok | 9 min 30 s | — | — | — | e2e ×4 (8 min 21 s), vert — socle + E2E-ATTACH-002, Angular rejouée seule |
 | /review | ok | 1 min 15 s | — | — | — | — |
 | /tech-writer | ok | 31 s | — | — | — | — |
-| **Total cycle** | | **1 h 53 min** | **4 (4 min 21 s)** | **8 (59 min 06 s)** | **2 (1 min 10 s)** | |
+| /recette | ok | 14 min 10 s | — | — | — | — |
+| **Total cycle** | | **2 h 07 min** | **4 (4 min 21 s)** | **8 (59 min 06 s)** | **2 (1 min 10 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 02 s)
 
