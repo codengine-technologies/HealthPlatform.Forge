@@ -1,55 +1,59 @@
-# task-470 — Arbitrage : l'estimation de profondeur passe une quatrième fois sous la pile réelle
+Résolu — A, reprise limitée à la synchronisation (décision humaine du 2026-12-16)
 
-**Étape** : `/review task-470 --code`, passage 5, après la reprise 4.
-**Couloir** : forge-3. **Reprises** : 4 sur 5.
-**État** : la task est en `wip-`. Rien n'a été mergé et aucune PR n'est ouverte. api-mail est à `c70d188a`, avec
-la suite complète verte.
+> L'humain choisit l'option A. La forge fusionne les branches d'intégration et résout les deux conflits en gardant les
+> deux comportements (l'aperçu HPRIM de task-534 et le blob typé de task-470). Elle renomme le scénario de task-470
+> en `E2E-ATTACH-003`, et task-535 garde `E2E-ATTACH-002`. Elle applique les trois suggestions de test de la revue
+> finale. Elle rejoue ensuite les suites, `/review --code`, `/e2e` et la validation finale, puis ouvre les PR. Rien
+> d'autre n'entre dans cette reprise.
 
-## Pourquoi la chaîne s'arrête
+# task-470 — Synchronisation en conflit avant l'ouverture des PR, et identifiant e2e en double
 
-La décision du 2026-12-15 (option A) dit : « si l'estimation repasse une quatrième fois sous la pile réelle, la
-chaîne s'arrête de nouveau ». Le passage 5 trouve ce cas.
+**Étape** : `/review task-470` (validation finale), étape 8, synchronisation des branches.
+**Couloir** : forge-3. **Reprises** : 6 (la sixième est autorisée par la décision humaine du 2026-12-16).
+**État** : la task est en `wip-`. Aucune PR n'est ouverte et rien n'est mergé. Les fusions ont été annulées, et les
+trois arbres sont propres.
 
-## Ce que la reprise 4 a réglé
+## Ce qui est fait
+- La reprise 6 (B9, S3) est faite, et le passage 7 l'a approuvée.
+- `/sonar` : Quality Gate OK, couverture du nouveau code 96,7 %. Deux règles corrigées, tests ajoutés.
+- `/lint-angular` et `/lint-mobile` : 0 erreur.
+- `/e2e` : vert, parité verte (socle + E2E-ATTACH-002 et E2E-DETAIL-007, deux clients).
+- La revue finale du diff de `/sonar` est **APPROVED**, avec trois suggestions sur la force des tests ajoutés.
 
-- **B8 est corrigé.** Les attributs sont écrits sans modifier l'arbre. Le coût est linéaire : 300 000 attributs
-  passent en moins d'une seconde, contre 26 à 39 s avant. Les preuves rouges (unitaire et intégration) sont
-  consignées dans le Develop log.
-- **Les formes de B7 du passage 4 sont corrigées.** La forge a confronté l'estimateur au vrai analyseur par
-  fuzzing, et corrigé une douzaine de causes. Son banc ne trouvait plus aucune sous-estimation sur 24 graines.
-- **Rien n'a régressé.** Sur 100 000 entrées aléatoires, la sortie est identique à l'ancien code, et aucune fuite
-  XSS n'est apparue.
+## Point 1 — Synchronisation : deux conflits
 
-## Ce qui reste
+La validation finale fusionne la branche d'intégration dans chaque branche avant d'ouvrir les PR. Le playbook
+s'arrête sur conflit, car le résoudre, c'est écrire du code.
 
-Le relecteur utilise un banc au vocabulaire plus large (`optgroup`, `template`, `form`, points d'intégration SVG
-et MathML). Il trouve 16 sous-estimations, déjà présentes avant la reprise. Exemple vérifié par la forge :
-`<optgroup>` répété 600 fois est estimé à 1, pour une profondeur réelle de 600.
+| Dépôt | Fusion | Résultat |
+|---|---|---|
+| api-mail | `origin/develop` (5 commits) | sans conflit |
+| client-mobile | `origin/develop` (task-534, 532, 469, 468) | conflit : `e2e/specs/functional.spec.ts` |
+| client-angular | `origin/feature/nova-mss-weda-integration` (task-534, 532, 469, 468) | conflit : `medical-document-modal.component.ts` (l'aperçu HPRIM de task-534 rencontre l'aperçu typé de cette task) |
 
-- **Le coût reste borné.** Le délai de 2 s coupe l'analyse et le contenu est servi en texte : 4 Mo de
-  `<optgroup>` sont servis en 2,4 s.
-- **Ce qui est faux, c'est l'invariant** « jamais plus bas que la pile réelle ».
-- **Deux points ouverts, même famille :**
-  - l'estimateur tourne hors de ce délai (jusqu'à 4 s pour un corps, 11 s pour 10 Mo en mode document médical) ;
-  - un élément seul aux millions d'attributs n'est pas soumis au délai (coût linéaire).
+Après la résolution, il faut rejouer les builds et les suites des deux clients et `/e2e`, puisque le code a changé,
+avant d'ouvrir les PR.
 
-Quatre passages montrent que recopier l'analyseur règle par règle ne converge pas : chaque banc trouve la famille
-suivante. L'estimateur de `9e5ca5d3`, cité au passage 4 comme « prudent », sous-estimait lui aussi (`<em>` répété).
+## Point 2 — `E2E-ATTACH-002` pris deux fois
 
-## Décision demandée
+- task-470 a pris `E2E-ATTACH-002` v1 le 2026-12-15 : « le PDF d'un document médical s'affiche ; une pièce HTML
+  déguisée ne s'exécute pas ».
+- task-535 (forge-2, PR api-mail #410 ouverte) a repris le même identifiant le 2026-12-16 : « lire le fichier HPRIM
+  joint ».
+- La seconde PR mergée portera deux scénarios sous le même identifiant, et deux tests du même tag dans chaque client.
 
-- **A — le délai devient la seule garantie** (recommandé).
-  - L'estimateur passe sous le même délai que l'analyse et le parcours, puis l'écriture d'un élément aussi.
-  - Il ne sert plus qu'à écarter vite les formes évidentes, et sa doc et la convention ne promettent plus
-    l'invariant.
-  - Effet : le coût de tout message est borné à environ 2 s, quoi que l'estimateur manque.
-  - Reprise 5, la dernière, avec preuves rouges sur les deux points ouverts.
-- **B — une borne simple et sûre** : par exemple, le nombre d'ouvrantes non vides.
-  - Elle ne sous-estime jamais.
-  - Effet : du HTML de messagerie profond mais légitime est servi en texte (faux positifs).
-  - Reprise 5.
-- **C — corriger ces familles et poursuivre**, en sachant qu'une cinquième famille est probable. Il ne reste
-  qu'une reprise avant le plafond de 5.
+Prévention écrite : `conventions/e2e.md` § `identifiant-de-scenario-entre-couloirs`.
 
-Pour relancer après la décision : `/pilote --reprendre task-470`, ou `/develop task-470 --reprise`, en indiquant
-l'option retenue dans le task file.
+## Options
+
+- **A (recommandée)** : une reprise **limitée à la synchronisation**.
+  - La forge fusionne les deux branches d'intégration et résout les deux conflits en gardant les deux
+    comportements (aperçu HPRIM de task-534 et blob typé de task-470).
+  - Elle renomme le scénario de task-470 en `E2E-ATTACH-003` (catalogue, deux clients, `conventions/e2e.md`),
+    puisque task-535 a déjà sa PR ouverte.
+  - Elle applique les trois suggestions de test de la revue.
+  - Elle rejoue les suites, `/review --code`, `/e2e`, puis ouvre les PR.
+- **B** : comme A, mais c'est task-535 qui renomme son scénario, et task-470 garde `E2E-ATTACH-002`, qu'elle avait
+  pris en premier. Il faut alors reprendre task-535 aussi.
+- **C** : l'humain résout lui-même les deux conflits sur les branches `fix/hpf-task-470-…`, puis relance
+  `/review task-470`.

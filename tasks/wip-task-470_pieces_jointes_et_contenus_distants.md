@@ -2,7 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Couloir**: forge-3
-**Reprises**: 4
+**Reprises**: 7
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13.
@@ -159,9 +159,16 @@ Règles :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
-| /develop | ok | 1 h 05 min | 18 (9 min 55 s) | 29 (2 h 44 min) | — | api-mail 12B/21T, client-angular 3B/5T, client-mobile 3B/3T, reprise 4 |
-| /review-code | failed | 10 min 22 s | — | — | — | passage 5 — B7 quatrième retour, arrêt (décision humaine) |
-| **Total cycle** | | **1 h 16 min** | **18 (9 min 55 s)** | **29 (2 h 44 min)** | **0 (0.0 s)** | |
+| /develop | ok | 30 min 32 s | 25 (13 min 58 s) | 33 (3 h 35 min) | — | api-mail 19B/25T, client-angular 3B/5T, client-mobile 3B/3T, reprise 6 |
+| /review-code | ok | 2 min 11 s | — | — | — | passage 7 |
+| /sonar | ok | 1 h 08 min | 3 (3 min 31 s) | 10 (55 min 16 s) | 4 (2 min 24 s) | 2 itération(s), api-mail 3B/10T |
+| /lint-angular | ok | 56 s | — | — | — | 0 erreur |
+| /lint-mobile | ok | 25 s | — | — | — | 0 erreur |
+| /e2e | ok | 4 min 07 s | — | — | — | e2e ×2 (3 min 44 s) |
+| /review | failed | 3 min 27 s | — | — | — | conflits de synchronisation (client-mobile, client-angular) |
+| **Total cycle** | | **1 h 50 min** | **28 (17 min 29 s)** | **43 (4 h 31 min)** | **4 (2 min 24 s)** | |
+
+Autres commandes mesurées : lint ×2 (1 min 02 s)
 
 ## Branches
 
@@ -537,6 +544,216 @@ Suites, sur `c70d188a` (build 0 erreur, 0 avertissement) :
 Prévention : `conventions/csharp.md`, `garde-avant-analyse-suit-l-analyseur`, seconde récidive (Occurrences 3).
 Une garde qui reproduit un analyseur est confrontée à lui par fuzzing avant le commit.
 
+### Reprise 5 après /review
+
+Décision humaine du 2026-12-16, option A avec deux exigences. api-mail `344627ca`. client-angular et client-mobile ne
+changent pas. Serena : non utilisé dans la reprise (serveur en reconnexion au démarrage de la session). Les
+appelants de `Sanitize` et `SanitizeMedicalDocument` sont inchangés (interface identique). Le relecteur les a
+listés au passage 5. Repli `git grep`.
+
+**Le budget de 2 s est la seule garantie, et il couvre tout.**
+- **S1** : l'estimation de profondeur tourne sous le budget. Elle le consulte toutes les 256 balises, et un budget
+  épuisé l'arrête : le contenu est alors rendu en texte. Le budget est créé avant l'estimation, dans les deux modes.
+- **S2** : l'écriture des attributs d'un élément consulte le budget tous les 1 024 attributs. `WriteOpenTag` et
+  `WriteElement` rendent faux quand il est épuisé.
+- **B7** : la doc de `HtmlDepthEstimator` ne promet plus l'invariant « jamais plus bas que la pile réelle ».
+  L'estimateur est décrit comme un raccourci qui écarte vite les formes évidentes. `conventions/csharp.md` suit.
+
+**Défaut trouvé par la mesure du surcoût, corrigé dans la même reprise.** Le banc compare la sortie de develop et
+celle de la task. Sur les six comptes rendus CDA du corpus, la sortie de la task était plus courte de 6,8 Ko : **la
+feuille de style de la transformation CDA était rejetée**, et tout document perdait sa mise en forme.
+- Cause (reprise 2) : une feuille qui portait une barre oblique inverse et le mot « url » était rejetée. Celle de la
+  transformation porte `content: "\25B6"` et le mot « URLs » dans un commentaire.
+- Cette règle laissait passer, à l'inverse, `u\72l(https://…)` et `@\69mport "https://…"`.
+- Correctif : en mode document médical, une feuille ou une déclaration de style est lue échappements CSS décodés,
+  en un passage (`WithoutCssEscapes`). On y cherche ensuite les vecteurs : `url(` hors `data:`, `@import`,
+  `expression`…
+- La sortie CDA est de nouveau identique octet pour octet à celle de develop.
+
+**Budget proportionnel à la taille : essayé, puis retiré.** L'exigence 2 demande un mail pathologique servi en texte
+au plus tôt. Un budget de 250 ms + 1 µs par caractère, sous le plafond de 2 s, a été essayé. Mesuré à froid, le
+premier assainissement d'un processus coûte 300 à 700 ms (compilation à la volée d'AngleSharp). Un mail ordinaire
+partait alors en texte : 4 premiers appels sur 6. Le budget reste donc fixe. Un mail pathologique est servi
+en texte au plus tôt par l'estimation, qui écarte les formes évidentes en quelques millisecondes. Le plafond de
+2 s couvre le reste.
+
+**Exigence 1 — surcoût sur des mails courants** (banc dans le scratchpad, AngleSharp 1.8.5, les trois versions
+dans le même processus, 300 tours entrelacés après 20 tours de chauffe, médiane et p90 en ms) :
+
+| Mail | Mode | Taille | develop | `c70d188a` (reprise 4) | reprise 5 |
+|---|---|---|---|---|---|
+| mail simple (Gmail, citation) | corps | 575 | 0,40 / 0,54 | 0,40 / 0,55 | 0,40 / 0,55 |
+| Outlook (Word, commentaires conditionnels, `o:p`) | corps | 5 299 | 0,99 / 2,17 | 1,30 / 2,41 | 1,27 / 2,40 |
+| newsletter (tableaux imbriqués, styles en ligne, MSO) | corps | 49 594 | 3,12 / 4,44 | 3,60 / 6,61 | 3,58 / 6,37 |
+| CDA cardiologie | document | 36 727 | 1,77 / 1,88 | 1,94 / 3,83 | 1,96 / 4,76 |
+| CDA urgences | document | 30 547 | 1,51 / 1,54 | 1,61 / 1,65 | 1,63 / 1,67 |
+| CDA biologie niveau 1 | document | 461 197 | 27,6 / 49,9 | 24,7 / 46,9 | 27,0 / 43,3 |
+| CDA imagerie | document | 181 900 | 7,87 / 12,0 | 8,39 / 13,0 | 8,00 / 13,9 |
+| CDA microbiologie | document | 30 540 | 1,72 / 1,86 | 1,90 / 2,01 | 1,92 / 2,03 |
+| CDA HPV | document | 212 512 | 7,47 / 13,3 | 8,86 / 15,6 | 8,44 / 15,7 |
+
+- Surcoût sur un mail courant : **+0,5 ms au plus** (newsletter). Sur un CDA, jusqu'à +13 %, soit +1 ms au plus.
+  Imperceptible.
+- Sortie identique à develop pour le mail simple, l'Outlook et les six CDA.
+- Pour la newsletter, la sortie diffère de develop par la liste blanche CSS de la task (voulu, contenus
+  distants). Elle est identique à celle de la reprise 4.
+
+**Exigence 2 — temps jusqu'au texte sur des mails pathologiques** (même banc, un appel chaud) :
+
+| Entrée | Mode | `c70d188a` | reprise 5 |
+|---|---|---|---|
+| `<div>` × 100 000 (écarté par l'estimation) | corps | 38 ms | 38 ms |
+| `<span>` × 505 puis `</tr>` × 690 000 (3,4 Mo) | corps | 5,9 s | 2,0 s |
+| `<optgroup>` × 400 000 (forme manquée par l'estimation) | corps | 2,1 s | 1,7 s |
+| même forme que la deuxième ligne, 10 Mo | document | 11,1 s | 2,0 s |
+| un élément de 1,2 million d'attributs | document | 3,1 s | 1,7 s (servi en HTML, sous le plafond) |
+
+Aucune ouverture ne dépasse le plafond. Par la route, le corps de la deuxième ligne passe de 15,3 s à 2,8 s
+(enrichissement et lecture).
+
+Preuves rouges, sur le code d'avant (`c70d188a`) :
+
+| Test | Avant | Après |
+|---|---|---|
+| `Sanitize_ABudgetSpentDuringTheEstimate_IsServedAsText` (600 fermantes, horloge pas à pas, deux modes) | servi en HTML | vert |
+| `Sanitize_AnEstimateOfMillionsOfTags_StaysWithinTheBudget` (borne 3,5 s) | 14 s | vert |
+| `Sanitize_ABudgetSpentWhileWritingTheAttributesOfOneElement_IsServedAsText` (3 000 attributs, horloge pas à pas, deux modes) | servi en HTML | vert |
+| `SanitizeMedicalDocument_KeepsAStyleSheetWithAnEscapeAndTheWordUrl` | feuille rejetée | vert |
+| `SanitizeMedicalDocument_ARemoteLoadSpelledWithEscapes_IsRemoved` (`u\72l(`, `@\69mport`, `\75rl(` en attribut) | 3 rouges : le tiers reste | vert |
+| intégration `ACdaDocument_IsServedWithTheStyleSheetOfItsTransformation` 4721 (vrai CDA) | feuille absente | vert |
+| intégration `ACdaNarrativeLoadingARemoteImageThroughAnEscape_IsReadWithoutIt` 4722 | le tiers reste | vert |
+| intégration `ABodyOfMillionsOfTagsToEstimate_IsServedAsTextWithinTheBudget` 4723 (borne 8 s) | 15,3 s | vert, 2,8 s |
+
+S2 n'est pas observable par la route : un élément aux millions d'attributs reste sous le plafond sur ce poste. Sa
+preuve rouge est unitaire, avec une horloge pas à pas, dans les deux modes. Le chemin est le même code que celui du
+corps, atteint par la route de 4720.
+
+Suites :
+- api-mail complète, toute verte : domaine 388, infrastructure 750, api 1 461, application 4 727, intégration 1 530
+  (24 min 48 s). Build : 0 erreur, 0 avertissement.
+- Après la suite, deux retouches de forme : une ligne vide retirée, une constante passée en `private`. Build vert,
+  et 170 tests de l'assainisseur et de l'estimateur verts sur `344627ca`.
+- Le vert n'est **pas marqué** : la suite complète a tourné sur le binaire d'avant ces deux retouches.
+
+Prévention, dans `conventions/csharp.md` :
+- `garde-avant-analyse-suit-l-analyseur`, décision du 2026-12-16 : une garde estimée est un raccourci, le budget
+  couvre toutes les phases, et un budget ne se resserre pas sans mesurer le premier appel ;
+- nouvelle entrée `filtre-css-lit-le-texte-decode` : décoder les échappements avant de chercher les vecteurs, et
+  comparer la sortie d'un banc de mails courants avant et après.
+
+### Reprise 6 après /review
+
+Portée : B9 et S3 seulement (décision humaine du 2026-12-16). Commit api-mail `d1b7291d`.
+
+- **B9** : `IsActiveCss` passe d'abord la feuille par `PreprocessedCss`, le prétraitement CSS du navigateur.
+  `\r\n`, `\r` et `\f` deviennent `\n`, et NUL devient U+FFFD. Le décodage des échappements vient ensuite.
+  `AppendEscape` ne consomme plus qu'un seul blanc CSS (espace, tabulation, `\n`) après les chiffres
+  hexadécimaux. La feuille sans `\r`, `\f` ni NUL n'est pas recopiée.
+- **S3** : la borne du test d'intégration 4723 passe de 8 s à 4 s. Mesuré : 2,8 s par la route.
+
+Preuves rouges, sur `344627ca` (source remplacée le temps du test, puis restaurée) :
+
+| Test | Avant | Après |
+|---|---|---|
+| unitaire `SanitizeMedicalDocument_ARemoteLoadSpelledWithEscapes_IsRemoved`, `\75&#13;&#10;rl(` | rouge (le tiers reste) | vert |
+| unitaire, même théorie, `\000075&#13;&#10;rl(` | rouge | vert |
+| unitaire, même théorie, `u\72&#13;l(` (`\r` seul, garde) | vert | vert |
+| intégration `ACdaNarrativeLoadingARemoteImageThroughAnEscape_IsReadWithoutIt` 4724, `u\72&#13;&#10;l(` | rouge (le tiers reste) | vert |
+| intégration, même théorie, 4722 (garde) | vert | vert |
+| intégration 4723, borne 4 s | vert (S1 était déjà dans `344627ca`) | vert |
+
+- Le cas `@\69` + `\r\n` + `mport` dans une feuille `<style>` ne peut pas s'écrire : l'analyseur HTML ramène
+  déjà le CRLF littéral du texte brut à `\n`, avant l'assainisseur. Seules les références de caractère d'un
+  attribut (`&#13;&#10;`) gardent le `\r`. C'est le vecteur de B9, et le vecteur que prouvent les tests.
+- Serena : indisponible au démarrage de la session de reprise, repli `git grep`. Le seul appelant d'`AppendEscape`
+  et de `WithoutCssEscapes` est `IsActiveCss`.
+
+Suites, sur `d1b7291d` :
+- build de la solution : 0 erreur, 0 avertissement ;
+- assainisseur et estimateur : 173 tests verts ;
+- api-mail complète, toute verte : domaine 388, infrastructure 750, api 1 461, application 4 730 (1 test propre à Windows
+  sauté), intégration 1 531 (25 min 4 s). Poussé, vert marqué (`green.py mark --by develop`, `d1b7291d`).
+- `contract_impact.py check` : 0, aucun impact pour les trois consommateurs.
+
+Prévention, dans `conventions/csharp.md` : `filtre-css-lit-le-texte-decode` passe à 2 occurrences. Décoder comme le
+navigateur commence par son prétraitement des fins de ligne, avant les échappements.
+
+## Sonar log
+
+Serveur 26.12.0 (`sonar.token`). Deux analyses complètes, sur `d1b7291d` puis sur `626734d5` (build Release et cinq
+suites avec couverture, toutes vertes).
+
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 96,7 %.
+- Phase 1, issues corrigées : 2 code smells.
+  - `CA1859` : `HtmlDepthEstimator.FindItem` prend un `HashSet<string>`.
+  - `S6966` : `OutgoingMailService.ReadBoundedAsync` attend `WriteAsync`.
+  - Commit `a1c5d282`.
+- Phase 1, tests ajoutés (`626734d5`) : 58 cas.
+  - `HtmlDepthEstimatorTests` : 24 formes de lecture, chacune contrôlée contre le vrai analyseur (jamais sous la
+    profondeur qu'il construit, et pas de faux positif), plus 2 cas de région opaque.
+  - `HtmlBodySanitizerAllowlistTests` : échappements non hexadécimaux, barre suivie d'une fin de ligne,
+    échappements sans danger gardés, schéma d'URL invalide.
+  - Couverture du nouveau code : de 92,1 % à 96,7 %.
+- Phase 2 (dette héritée) : non jouée. Elle est optionnelle, et la reprise 6 est limitée par l'humain.
+- Build / tests : ✓ verts. Vert marqué (`green.py mark --by sonar`, `626734d5`).
+- Security hotspots du nouveau code : 0.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK (avant l'analyse de cette branche) ; ERROR à la 1re analyse (2 violations) | OK | → |
+| New coverage | 92,1 % (1re analyse) | 96,7 % | +4,6 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,4 % | 97,4 % | 0 |
+| Duplication | 0,3 % | 0,3 % | 0 |
+| Reliability / Security / Maintainability | C / D / A | C / D / A | → |
+
+Prévention, dans `conventions/csharp.md` :
+- `CA1859` passe à 20 occurrences.
+- `S6966` passe à 2 occurrences. C'est une récidive à l'identique de task-474 : une seconde lecture bornée a été
+  écrite sur le même modèle.
+
+## Lint log
+
+### client-angular
+- Base `origin/feature/nova-mss-weda-integration`, portée `tag:scope:mss`. 4 tâches nx, toutes réussies.
+- Baseline : 0 erreur. Aucune itération, aucun commit.
+
+## Lint mobile log
+- `npm run lint` : « All files pass linting ». Baseline : 0 erreur, 0 avertissement. Aucune itération, aucun
+  commit.
+
+## E2E log
+
+Une seule passe, sur le code approuvé (passage 7) et nettoyé par `/sonar`. Les deux voies partagent un montage. Périmètre : `socle,E2E-ATTACH-002,E2E-DETAIL-007`.
+
+| Voie | Mode | Code | Durée | Dépôts |
+|---|---|---|---|---|
+| mobile | jouée (both) | 0 | 223 s | api-mail `626734d5`, client-mobile `0b8f2139` |
+| angular | jouée (both) | 0 | 221 s | api-mail `626734d5`, client-angular `5ba6c316`, client-mobile-e2e `0b8f2139` |
+
+Socle + 2 scénarios créés : E2E-ATTACH-002, E2E-DETAIL-007
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-DETAIL-007 | 1 | headless | Un mail aux images distantes, même déguisées, ne charge rien avant « Afficher les images » | ✅ | ✅ |
+| E2E-ATTACH-002 | 1 | headless | Le PDF d'un document médical s'affiche ; une pièce HTML déguisée ne s'exécute pas | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+- Flaky : aucun. Quarantaine : aucune. Divergence ouverte : aucune.
+- Démontage vérifié : ports e2e libres, aucun conteneur e2e résiduel.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -796,3 +1013,171 @@ Règle 1b :
   - (c) corriger ces familles et poursuivre.
 - `MaxBodyLength` (4 Mi caractères) reste à confirmer au merge.
 
+
+#### Décision humaine du 2026-12-16 — option A, avec deux exigences
+- **Option A : le délai devient la seule garantie.**
+  - L'estimateur passe sous le même délai que l'analyse et le parcours, puis l'écriture d'un élément aussi.
+  - Il ne sert plus qu'à écarter vite les formes évidentes. Sa doc et la convention ne promettent plus
+    l'invariant « jamais plus bas que la pile réelle ».
+  - Reprise 5, la dernière.
+- **Exigence 1 — mesure du surcoût.** Temps de `Sanitize` et de `SanitizeMedicalDocument`, mesuré avant la task
+  (`develop`) et après, sur des mails courants : une newsletter, un mail Outlook à commentaires conditionnels, un
+  mail simple, un compte rendu CDA. Les chiffres vont dans le `## Develop log`.
+- **Exigence 2 — une réponse rapide pour l'utilisateur.**
+  - Sur un mail courant, le surcoût est imperceptible.
+  - Un mail pathologique est servi en texte au plus tôt : 2 s est un plafond, pas une cible.
+  - Aucune ouverture ne dépasse ce plafond, quel que soit le HTML.
+
+#### À corriger par la reprise 5
+- **S1** : `ExceedsDepth` tourne hors du budget (4,1 s pour un corps, 11 s pour 10 Mo en mode médical). Il passe
+  sous le même `Budget`. Preuve rouge : le délai total, et non plus le seul parcours, est borné.
+- **S2** : `WriteOpenTag` n'est pas soumis au budget pour un élément seul (1,2 million d'attributs : 3,4 s).
+  Preuve rouge.
+- **B7** : l'invariant est retiré de la doc de `HtmlDepthEstimator` et de `conventions/csharp.md`.
+- Exigences 1 et 2 de la décision du 2026-12-16.
+
+### Passage 6 (revue anticipée, après la reprise 5) — CHANGES REQUESTED, arrêt (plafond de 5 reprises)
+
+Relecture faite sur api-mail `344627ca` (diff de la reprise `c70d188a..344627ca`). client-angular `5ba6c316` et
+client-mobile `0b8f213` n'ont pas changé.
+- Relecteur : sous-agent `reviewer`, avec son propre banc et une vérification dans Chromium (Playwright).
+- Serena : utilisé (9 recherches de références). Aucun appelant cassé.
+- Consommateurs du contrat (`contract_impact.py check`, rc 0) : aucun impact sur api-mcp, client-mobile et
+  client-angular.
+
+Constats de la reprise 5 :
+- **✅ S1** : l'estimation tourne sous le budget, dans les deux modes.
+- **✅ S2** : l'écriture des attributs consulte le budget.
+- **✅ B7** : l'invariant est retiré de la doc et de la convention.
+- **✅ Exigence 1** : mesure du surcoût consignée. +0,5 à +1 ms sur un mail courant, sortie identique à develop.
+- **✅ Exigence 2** : `<div>` × 100 000 est servi en texte en 38 ms. Six formes manquées par l'estimation ont été
+  rejouées par le relecteur : toutes entre 1,15 et 2,2 s. Aucun trou hors budget n'a été trouvé.
+- **✅ Feuille CDA** : gardée. Le test 4721 la lit sur un vrai CDA.
+
+Constats nouveaux :
+- **❌ B9 — un échappement CSS suivi d'un `\r\n` passe le filtre du mode document médical.**
+  - Le navigateur ramène `\r\n` à `\n` avant de décoder, alors que `AppendEscape` ne consomme que le `\r`.
+  - Le filtre lit donc `u\nrl(`, et le navigateur `url(`.
+  - Exemple : `style="background:\75&#13;&#10;rl(https://tiers…)"` est gardé. Dans Chromium, l'image du tiers
+    est chargée.
+  - Ce défaut existait déjà avant la task, où tout échappement passait. Le correctif de la reprise 5 est
+    incomplet.
+  - Correctif identifié et court : appliquer le prétraitement CSS (`\r\n`, `\r`, `\f` → `\n`) avant le
+    décodage, puis un test unitaire et une variante du test d'intégration 4722, vus rouges.
+  - Corrigeable par la forge. C'est un nouveau constat, pas une récidive.
+- **⚠️ S3** : le test 4723 borne la route à 8 s. Une borne de 4 s serait plus juste.
+- **⚠️ S4** : vert non marqué. La validation finale rejouera la suite.
+
+Règle 1b :
+
+| Comportement | Test | Preuve |
+|---|---|---|
+| feuille CDA gardée | 4721 | rouge sur `c70d188a` |
+| échappement `url(` retiré | 4722 | rouge sur `c70d188a` |
+| S1 | 4723 | 15,3 s → 2,8 s |
+| S2 | unitaire, horloge pas à pas | rouge |
+| B9 | manquant | — |
+
+#### Arrêt de la chaîne
+- B9 est corrigeable, mais la task a déjà fait 5 reprises sur 5 (règle 13).
+- La question est posée dans `questions/task-470.md`.
+- La task reste en `wip-`.
+
+#### Arbitrage humain
+- Sixième reprise pour B9, ou correctif humain : voir `questions/task-470.md`.
+- `MaxBodyLength` (4 Mi caractères) reste à confirmer au merge.
+- Le mode document médical n'a pas de borne de taille. 45 Mo prennent 2,2 s à l'enrichissement, sous le plafond.
+
+
+#### Décision humaine du 2026-12-16 — sixième reprise, limitée à B9
+- L'humain autorise une **sixième reprise, au-delà du plafond de 5** (règle 13), **limitée à B9**.
+- Rien d'autre n'entre dans cette reprise. La task repasse ensuite en revue, et la chaîne va au bout : Sonar, lint,
+  e2e, PR.
+
+#### À corriger par la reprise 6
+- **B9** : appliquer le prétraitement CSS du navigateur avant le décodage des échappements (`\r\n`, `\r` et `\f`
+  deviennent `\n`), puis ne consommer qu'un blanc CSS après un échappement hexadécimal. Preuves attendues, vues
+  rouges sur `344627ca` :
+  - un test unitaire, avec `\75&#13;&#10;rl(` dans un attribut et `@\69` + `\r\n` + `mport` dans une feuille ;
+  - une variante du test d'intégration 4722.
+- **S3** : resserrer la borne du test 4723 (8 s).
+
+### Passage 7 (revue anticipée, après la reprise 6) — APPROVED
+
+Relecteur : `reviewer`, relecture limitée à la portée fixée par l'humain (B9, S3), sur le diff `344627ca..d1b7291d`.
+
+**Approved at** : api-mail `d1b7291d`, client-angular `5ba6c316`, client-mobile `0b8f213`.
+
+- **Ce que la reprise a pu casser : rien.** `PreprocessedCss`, `WithoutCssEscapes`, `HasDangerousCss` et
+  `HasRemoteCssUrl` n'ont qu'un appelant, `IsActiveCss`. Celui-ci n'est appelé qu'en mode document médical (élément
+  `<style>` et attribut `style`). Le mode courrier n'est pas concerné. Le prétraitement ne réécrit pas le CSS rendu :
+  il ne fait qu'ajouter des détections. La feuille de la transformation CDA reste gardée (test 4721). Le coût est
+  nul quand il n'y a ni `\r`, ni `\f`, ni NUL.
+- **B9 : corrigé.** Le prétraitement passe avant le décodage, et un seul blanc CSS est consommé après un échappement.
+- **S3 : fait.** La borne est de 4 s.
+- **Règle 1b, B9** :
+
+  | Comportement | Test | Preuve rouge |
+  |---|---|---|
+  | Un échappement suivi de CRLF ne fait plus passer un chargement distant | intégration `ACdaNarrativeLoadingARemoteImageThroughAnEscape_IsReadWithoutIt`, cas 4724 | rouge sur `344627ca` |
+  | Les branches de l'échappement (`\75` + CRLF, `\000075` + CRLF, `\r` seul) | unitaire `SanitizeMedicalDocument_ARemoteLoadSpelledWithEscapes_IsRemoved` | rouge, rouge, garde verte |
+
+- **Consommateurs** (`contract_impact.py check`, 0) : api-mcp aucun impact ; client-mobile aucun impact ;
+  client-angular aucun impact.
+- ⚠️ **Suggestion, non bloquante** : le cas `@\69` + CRLF + `mport` dans un `<style>` n'a pas de test. Le relecteur
+  partage l'explication du Develop log : l'analyseur HTML normalise ce CRLF avant l'assainisseur, donc ce cas
+  n'atteint jamais le filtre.
+- **Récidive** : aucune. **Arbitrages humains** : aucun nouveau. Ceux du passage 6 (`MaxBodyLength`, absence de
+  borne de taille en mode document médical) restent à trancher au merge.
+- Serena : utilisé par le relecteur (6 recherches).
+
+### Passage 8 (validation finale) — revue APPROVED, synchronisation en conflit, arrêt (étape 8)
+
+- **Build + tests** : les verts déjà marqués sont réutilisés, sans nouvelle passe. api-mail `626734d5` (vert de /sonar),
+  client-angular `5ba6c316` et client-mobile `0b8f2139` (verts de /develop).
+- **DoD** : vérifiée. Scénarios `E2E-DETAIL-007` v1 et `E2E-ATTACH-002` v1 au catalogue et dans les deux clients.
+  Entrées présentes dans `conventions/` (liste blanche, taille déclarée, `new URL()`, blob typé). `## E2E log` vert.
+  Sonar : Quality Gate OK. La ligne « client-angular : code-only, aucun commit » est périmée depuis la règle du
+  2026-12-10 (note de `## Branches`).
+- **Revue du diff postérieur à l'approbation** (`d1b7291d..626734d5`, commits de /sonar) : **APPROVED**, aucun
+  bloquant. Relecteur : `reviewer`. Serena : utilisé (2 recherches).
+  - ⚠️ `HtmlBodySanitizerAllowlistTests` (cas `u\&#10;rl(`) : le commentaire attribue au navigateur une lecture
+    `url(` qu'il ne fait pas. Le rejet est plus large que le navigateur, voulu par prudence : c'est ce qu'il faut
+    écrire.
+  - ⚠️ `HtmlDepthEstimatorTests.Exceeds_NeverStaysBelowTheDepthTheParserBuilds` : la borne `D−4` tolère une
+    estimation trop basse d'un cran, et elle est triviale pour les formes de profondeur 3. Il faut exiger `D−3`,
+    ou renommer le test.
+  - ⚠️ `HtmlDepthEstimatorTests` : la borne `ShortMarkupBound = 32` est triviale pour ces formes courtes. Il faut une
+    borne serrée par forme.
+- **Consommateurs** : aucun impact (contrat inchangé depuis le passage 7).
+- **Étape 8, synchronisation : CONFLITS, arrêt** (règle du playbook : « Conflicts → stop and report »). Les fusions
+  ont été annulées et les arbres sont propres. Aucune PR n'est ouverte.
+  - client-mobile : `git merge origin/develop`, conflit dans `e2e/specs/functional.spec.ts`. Les tasks fusionnées
+    depuis sont task-534, task-532, task-469 et task-468.
+  - client-angular : `git merge origin/feature/nova-mss-weda-integration`, conflit dans
+    `front/libs/mss/src/features/patient/components/medical-document-modal/medical-document-modal.component.ts`.
+    L'aperçu HPRIM de task-534 (`previewBlob`, `isHprimDocument`) rencontre l'aperçu typé de cette task.
+  - api-mail : fusion sans conflit (`git merge-tree`).
+- **Collision d'identifiant e2e** : `E2E-ATTACH-002` v1 est pris par task-470 depuis le 2026-12-15 (forge-3). task-535
+  (forge-2, PR api-mail #410 ouverte) l'a repris le 2026-12-16, pour un autre scénario (fichier HPRIM joint). La
+  seconde PR mergée aura deux scénarios sous le même identifiant. Prévention :
+  `conventions/e2e.md` § `identifiant-de-scenario-entre-couloirs`.
+
+#### Décision humaine du 2026-12-16 — reprise limitée à la synchronisation
+- L'humain choisit l'option A de `questions/task-470.md`. C'est une septième reprise, limitée à la synchronisation.
+  - Fusion d'`origin/develop` (api-mail, client-mobile) et d'`origin/feature/nova-mss-weda-integration`
+    (client-angular). Les deux conflits sont résolus en gardant l'aperçu HPRIM de task-534 et le blob typé de
+    task-470.
+  - Le scénario de task-470 est renommé `E2E-ATTACH-003` (catalogue, deux clients, `conventions/e2e.md`). task-535
+    garde `E2E-ATTACH-002`.
+  - Les trois suggestions de test de la revue finale (passage 8) sont appliquées.
+  - Puis : suites, `/review --code`, `/e2e`, validation finale et PR. Rien d'autre n'entre dans cette reprise.
+
+#### À corriger par la reprise 7
+- **Sync** : fusionner les branches d'intégration et résoudre les conflits de `client-mobile/e2e/specs/functional.spec.ts`
+  et de `medical-document-modal.component.ts`.
+- **Identifiant** : renommer le scénario de task-470, d'`E2E-ATTACH-002` en `E2E-ATTACH-003`.
+- **Tests** (suggestions du passage 8) :
+  - corriger le commentaire du cas `u\&#10;rl(` : un rejet par prudence ;
+  - borne `D−3` dans `Exceeds_NeverStaysBelowTheDepthTheParserBuilds` ;
+  - borne serrée par forme au lieu de `ShortMarkupBound = 32`.

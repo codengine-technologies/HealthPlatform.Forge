@@ -487,21 +487,45 @@ B1 et B2 sont corrigés et ne sont pas revenus.
 - Défaut antérieur à la task : le message de délai du verrou de dossier (`:527`) porte le nom du dossier en clair.
   Ce nom circule déjà dans les gabarits `{Folder}`. Sujet de produit à traiter hors de cette task.
 
+### Passage 5 (validation finale, après la reprise 2) — APPROVED
+
+Le diff postérieur à l'approbation (d789638a, bd182ae) se réduit à la fusion d'`origin/develop` : api-mail 5193e03e,
+client-mobile a4d559b. Relecteur : `reviewer`. Serena : indisponible (non chargé, périmètre de fusion réduit), repli git
+grep.
+
+Aucun conflit de sens avec develop (task-530, task-532, task-534) :
+- le seul nouveau journal ne porte ni clé ni adresse ;
+- les gardes de balayage sont intacts ;
+- `DiagnosticsRoutesRemovedIntegrationTests` reste compatible avec le contrôle d'audience ;
+- aucun nouvel `EventSource` ni intercepteur côté mobile.
+
+Le diff final de la task compte 88 fichiers api-mail et 8 fichiers mobile, tous dans le périmètre, sans débris.
+
+- Build et tests : le vert de /sonar est réutilisé (api-mail 5193e03e, client-mobile a4d559b4).
+- E2E : vert (socle, 2 voies, sur 5193e03e et a4d559b4).
+- contract_impact : api-mcp IMPACT, faux positif déjà analysé au Develop log. `Client-Email` est toujours lu par la
+  sélection de boîte : seul son repli hors routage est retiré. `Client-Session-Id` est toujours lu. Rien à adapter.
+  client-mobile et client-angular : aucun impact.
+- DoD : chaque critère est couvert par le Develop log (règle 1b, tables des passages 2 et 4). Les critères
+  d'observation (étapes 2 à 5) relèvent du Manual Test Plan.
+
+Bloquants : aucun. Arbitrage humain : aucun.
+
 ## Sonar log
 
-**Sonar : Quality Gate OK** — 2 analyses complètes (couverture OpenCover, Release), 1 itération de correction.
+**Sonar : Quality Gate OK** — 3 analyses complètes (couverture OpenCover, Release), 1 itération de correction, puis une analyse après la reprise 2.
 
 | KPI | Baseline | Final |
 |---|---|---|
 | Quality Gate | OK | **OK** |
-| Couverture globale | 98,5 % | 97,4 % |
-| Couverture du nouveau code | 100 % | 97,6 % |
+| Couverture globale | 98,5 % | 97,5 % |
+| Couverture du nouveau code | 100 % | 97,7 % |
 | Nouvelles issues (bugs / vulnérabilités / code smells) | 0 / 0 / 0 | 0 / 0 / 0 |
 | Hotspots du nouveau code à revoir | 0 | 0 |
 | Bugs / vulnérabilités / code smells (projet) | 11 / 4 / 9 | 11 / 4 / 9 |
 | Notes fiabilité / sécurité / maintenabilité | C / D / A | C / D / A |
 | Duplication | 0,3 % | 0,3 % |
-| ncloc | 74 706 | 74 823 |
+| ncloc | 74 706 | 74 425 |
 
 - **Analyse 1** (fd0b35eb) : QG ERROR, `new_violations` = 2 (S2699 : deux tests sans assertion dans
   `TokenIssuedForTheApiTests`), et une suite d'intégration rouge : la passe de couverture a joué
@@ -524,23 +548,34 @@ B1 et B2 sont corrigés et ne sont pas revenus.
 - La couverture globale passe de 98,5 % à 97,4 %. La baseline datait d'une analyse antérieure à cette task. Le nouveau
   code reste au-dessus du seuil du QG.
 - Vert marqué : api-mail 05d9226c (sonar).
+- **Analyse 3** (après la reprise 2 et la fusion d'`origin/develop`, api-mail 5193e03e) : 0 issue et 0 hotspot sur le
+  nouveau code, QG OK. Suites : domain 389, application 4644 (1 ignoré), infrastructure 757, api 1485 (task-530 fusionnée
+  a retiré les tests de diagnostic), intégration 1545 (18 ignorés). ncloc baisse à 74 425 : la suppression des routes de
+  diagnostic par task-530 est arrivée par la fusion.
+- client-mobile après la fusion d'`origin/develop` (a4d559b) : build OK, 2400 tests SUCCESS.
+- Vert marqué : api-mail 5193e03e (sonar), client-mobile a4d559b4 (sonar).
 
 ## Lint log
 - skipped — no angular change
 
 ## Lint mobile log
 - Baseline `ng lint` : **0 erreur, 0 avertissement** (« All files pass linting ») sur bd182ae — aucune itération, aucun commit. Vert de /develop (bd182ae) conservé.
+- Après la reprise 2 et la fusion d'`origin/develop` (a4d559b) : `ng lint` rend 0 erreur, aucune itération, aucun commit.
 
 ## E2E log
 
+Passage 2, après la reprise 2 et la fusion d'`origin/develop`. Le passage 1, sur 05d9226c / bd182ae5, était vert
+aussi.
+
 | Voie | Joué / réutilisé | Mode | Périmètre | HEAD couverts | Durée | Code |
 |---|---|---|---|---|---|---|
-| mobile | joué | both (montage commun) | socle | api-mail 05d9226c, client-mobile bd182ae5 | 165 s (build 46 s, apphost 29 s, seed 36 s, suite 42 s) | 0 |
-| angular | joué | both (montage commun) | socle | api-mail 05d9226c, client-angular 87c3993c (branche d'intégration), client-mobile/e2e bd182ae5 | 163 s (backend 114 s, suite 48 s) | 0 |
+| mobile | joué | both (montage commun) | socle | api-mail 5193e03e, client-mobile a4d559b4 | 150 s (build 17 s, apphost 31 s, seed 41 s, suite 44 s) | 0 |
+| angular | joué | both (montage commun) | socle | api-mail 5193e03e, client-angular 87c3993c (branche d'intégration), client-mobile/e2e a4d559b4 | 148 s (backend 90 s, suite 57 s) | 0 |
 
-Porte `gate` : code 0. Démontage : aucun conteneur e2e résiduel, ports e2e libres (contrôle `ss` après démontage).
-Avertissement non bloquant : services de flux de client-mobile modifiés sans spec e2e modifié. Aucun parcours
-médecin n'est créé ni changé : la réouverture des flux est couverte par les tests unitaires vus rouges, et aucun
+Porte `gate` : code 0. Démontage : aucun conteneur e2e résiduel, ports e2e libres.
+
+Avertissement non bloquant : les services de flux de client-mobile sont modifiés sans spec e2e modifié. Aucun parcours
+médecin n'est créé ni changé. La réouverture des flux est couverte par les tests unitaires vus rouges, et aucun
 scénario n'est ajouté au catalogue.
 
 Socle + 0 scénarios créés
@@ -556,6 +591,13 @@ Socle + 0 scénarios créés
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/408 — label `awaiting-human-merge`
+- `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/154 — label `awaiting-human-merge`
+- Les deux PR se mergent ensemble, api-mail d'abord (même US, règle 11).
+- Action humaine avant déploiement : poser `Keycloak__Audience` et la liste des proxys de confiance dans `DevOps/`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-471 --sync` — ne pas éditer à la main)*
@@ -565,11 +607,12 @@ Socle + 0 scénarios créés
 | /start | ok | 38 s | — | — | — | — |
 | /develop | ok | 5 min 41 s | 7 (3 min 02 s) | 10 (1 h 22 min) | — | api-mail 4B/7T, client-mobile 3B/3T, reprise 2 |
 | /review-code | ok | 2 min 45 s | — | — | — | — |
-| /sonar | ok | 1 h 21 min | 2 (2 min 31 s) | 10 (56 min 21 s) | 5 (2 min 28 s) | 1 itération(s), api-mail 2B/10T, QG OK ; fuite de clé de session corrigée (OfKey) |
+| /sonar | ok | 32 min 20 s | 4 (3 min 54 s) | 16 (1 h 26 min) | 7 (3 min 38 s) | api-mail 3B/15T, client-mobile 1B/1T, après reprise 2 : QG OK, 0 issue |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
-| /lint-mobile | ok | 27 s | — | — | — | 0 erreur lint |
-| /e2e | ok | 3 min 06 s | — | — | — | e2e ×2 (2 min 46 s), socle vert, 2 voies, montage commun |
-| /review | changes | 3 min 04 s | — | — | — | reprise 2 |
-| **Total cycle** | | **1 h 36 min** | **9 (5 min 34 s)** | **20 (2 h 19 min)** | **5 (2 min 28 s)** | |
+| /lint-mobile | ok | 26 s | — | — | — | 0 erreur lint |
+| /e2e | ok | 2 min 51 s | — | — | — | e2e ×4 (5 min 18 s), passage 2 : socle vert, 2 voies |
+| /review | ok | 2 min 57 s | — | — | — | PR api-mail #408, client-mobile #154 |
+| /tech-writer | ok | 59 s | — | — | — | — |
+| **Total cycle** | | **48 min 41 s** | **11 (6 min 57 s)** | **26 (2 h 49 min)** | **7 (3 min 38 s)** | |
 
-Autres commandes mesurées : lint ×1 (22 s)
+Autres commandes mesurées : lint ×2 (42 s)

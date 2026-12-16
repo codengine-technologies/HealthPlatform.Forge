@@ -2,11 +2,170 @@
 
 > **Audience** : équipes techniques (ingénierie, backlog, dette)
 > **Vue produit** : [E025-audit-2026-11-securite-et-fiabilite.md](E025-audit-2026-11-securite-et-fiabilite.md)
-> **Dernière mise à jour** : 2026-12-15
+> **Dernière mise à jour** : 2026-12-16
 
 ---
 
 ## Historique détaillé des changelogs
+
+### v0.8 — task-476 : mobile, une liste montre ce qui existe, une panne se voit (client-mobile, api-mail)
+
+- **État** : `done`. PR ouvertes le 2026-12-16, en attente du merge humain (HAG). Couloir `forge-4`, deux reprises
+  automatiques.
+  - Reprise 1 (B1–B3) : relecture après coupure sans recharger le dossier (filtre, portée, pages, fenêtre d'annulation
+    gardés), demande « Bio à acquitter » consommée une fois, « non parti » réservé à une requête partie hors ligne
+    (`sendWhenOnline`, `NOT_SENT_OFFLINE`) au lieu de `navigator.onLine` lu après l'erreur.
+  - Reprise 2 (N1–N3) : `planFolderMerge` / `applyFolderMerge` (disparus retirés dans tous les cas, curseur avancé
+    après succès seulement, lots de `PAGE_SIZE`), `replyToConversation` enveloppé par `sendWhenOnline`.
+- **PR** : client-mobile [#156](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/156), api-mail
+  [#411](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/411), label `awaiting-human-merge`, à
+  merger ensemble. `contract_impact.py` : aucun impact (api-mcp, client-mobile, client-angular).
+- **Correctifs client-mobile** (`583ff0d`, passe qualité `44e0457`, reprises `a6e6a98` et `4512099`) :
+  - **Recherche** : liste `searchResults` propre, l'état de la boîte n'est plus écrit ; retour d'une page poussée par
+    `tabReturns$`, jamais `ionViewWillEnter`.
+  - **Réponses périmées** : génération de boîte + `pagingSeq` + dossier vérifiés avant application ; conversation IA,
+    saisie de recherche (`switchMap`, `catchError` à l'intérieur) ; listes suivies par (dossier, UID).
+  - **Pannes** : fiche patient et recherche de patients « Indisponible — Réessayer », page avancée sur succès seul.
+  - **Temps réel** : flux rouverts par `AppResumeService` (`visibilitychange`, `online`), dossier fusionné.
+  - **Écritures** : marquage lu, accusé de lecture et étiquettes par `runDetached` (service racine), retour arrière
+    et message sur échec ; suppression différée par `Set` (`removeListed` / `reinsertListed`), soldée au changement
+    de dossier.
+  - **Divers** : puce bio à source unique (`filterActive`), `calendarDays` (`core/utils/local-date.util.ts`) pour
+    « Aujourd'hui » depuis minuit, rafraîchissement toujours terminé.
+- **api-mail** (`8a810759`) : catalogue seul, `E2E-SEARCH-016` v1 (mobile requis, angular non applicable).
+  L'identifiant 015 prévu par la DoD était déjà pris par task-485.
+- **Tests** : client-mobile 2 441 / 2 441, chaque comportement vu rouge par mutation (M1–M22, R, S, Q, consignés au
+  Develop log) ; `E2E-SEARCH-016` rouge sur le code d'avant (19 lignes attendues, 1 reçue), puis vert.
+- **E2E** : socle + `E2E-SEARCH-016`, mobile et angular verts, parité verte, aucun flaky.
+- **Sonar** : skipped (api-mail : YAML seul). Lint mobile : 0 erreur.
+- **Arbitrage ouvert (au merge)** : l'étape 7 du Manual Test Plan (« Annuler » après un changement de dossier)
+  contredit la DoD (« lot soldé au changement de dossier ») ; la forge applique la DoD.
+- **Suggestions ouvertes** : `E2E-SEARCH-016` sans pagination (19 messages, pages de 30) ; arriéré rechargé par lots
+  successifs après une longue veille ; compteur de la puce non relu au rafraîchissement du même dossier (task-467) ;
+  49 fichiers (cible ~30).
+- **Préventions** : `conventions/angular.md` — `onglet-ionic-au-retour-d-une-page-poussee`,
+  `catcherror-dans-le-switchmap` (nouvelles), récidives `reponse-verifiee-contre-l-objet-affiche`,
+  `panne-jamais-rendue-comme-vide`, `desabonnement-annule-un-envoi` ; `conventions/e2e.md` — trou du filet
+  `E2E-SEARCH-016`.
+
+### v0.7 — task-474 : entrées bornées, erreurs propres, assistant IA borné (api-mail)
+
+- **État** : `done`. PR ouverte le 2026-12-16, en attente du merge humain (HAG). Couloir `forge-4`, deux reprises
+  automatiques, aucun arbitrage humain.
+  - Reprise 1 (B1–B3) : refus des règles d'envoi en 400 `MAIL_SEND_INVALID` (au lieu d'un 502), garde des dossiers
+    sur toutes les routes `{foldername}` et les chemins du corps, 404 de pièce jointe prouvés en ligne et hors ligne.
+  - Reprise 2 (B4–B6) : routes d'export gardées (`{folderId}`), 404 fixe d'annule-et-remplace, 502 de `sendmail`
+    prouvé de bout en bout.
+- **PR** : api-mail [#409](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/409), label
+  `awaiting-human-merge`. `contract_impact.py` : aucun impact (api-mcp, client-mobile, client-angular) ;
+  `CreateConversationRequestDto` inchangé.
+- **Correctifs api-mail** (`ac34ba4a` à `1dff7a36`, fusion `2f199733`) :
+  - **Envoi** : adresses par `MailboxAddress.TryParse` strict, caractères de contrôle refusés, `Content-Type`,
+    `Message-ID`, `In-Reply-To`, `References` validés avant le MIME ; un seul `From`, nommé par le serveur ;
+    `MailSendInvalidException` (400) et `MailSendRefusedException` (502, refus avant DATA).
+  - **Contacts** : saisie stockée telle quelle (seuls les caractères de contrôle retirés), encodage à l'affichage ;
+    migration FluentMigrator `20261215223000_DecodeContactEntities` (UPDATE seuls, 9 colonnes) ; import vCard plafonné
+    (5 Mo, nombre de cartes).
+  - **Bornes** : `PageQuery.EnsureValid` sur les routes paginées, taille maximale ; listes d'UID plafonnées à 2 000 ;
+    pagination sans débordement (400 sur `PagedResultDto`, page vide sur le fil de conversation, comme task-487).
+  - **Erreurs** : exceptions typées traitées par le `GlobalExceptionHandler` (503 `MAIL_SERVER_UNAVAILABLE`, 409 sur un
+    dossier système, 404 fixes `NotFoundMessages`) ; `LastError` d'un brouillon = code catalogué ; `ModelState` refusé
+    en `problem+json`, champs nommés sans leur valeur (`ModelStateRefusal`).
+  - **Dossiers** : `[KnownFolder]` (`KnownFolderFilter`, clés `foldername` et `folderId`) sur les 42 routes à dossier,
+    `IFolderPathGuard` sur les chemins portés par le corps (cible de déplacement, parent de création) : un chemin
+    absent de la table des dossiers de l'espace personnel rend 404.
+  - **Assistant IA** : contenu des mails dans un message utilisateur délimité et déclaré non fiable, jamais dans le
+    message système ; 50 mails au plus par conversation (`MaxConversationMails`) ; résumé initial borné en jetons ;
+    phrase fixe ajoutée quand des mails sortent du contexte.
+- **Tests** :
+  - Intégration (règle 1b), tous vus rouges (code d'avant ou mutation) : `SendInputValidationEndToEndTests`,
+    `ContactInputStoredAsTypedEndpointIntegrationTests`, `DecodeContactEntitiesMigrationTests`,
+    `MailListSourcesEndToEndTests.Bounds`, `UidListBoundsEndToEndTests`, `MailServerTokenRefusalEndpointIntegrationTests`,
+    `ErrorResponsesEndToEndTests`, `FolderPathGuardEndToEndTests`, `AssistantContextEndToEndTests`,
+    `SendPathsEndToEndTests`, `PendingSendConfirmationIntegrationTests`, `AuditImputationIntegrationTests.Contacts`
+    (règle 14 : délégataire et titulaire, trace au nom du délégataire).
+  - Unitaires : `ImapFolderServiceTask474Tests`, `MailSendRulesHeaderValuesTests`, `DraftSendFailureCodeTests`,
+    `ModelStateRefusalTests`, entre autres.
+  - Suite après fusion de develop : domain 388, infrastructure 757, api 1 473, application 4 687, intégration 1 593,
+    0 échec.
+- **E2E** : socle seul (catalogue inchangé), mobile et angular verts, parité verte, aucun flaky.
+- **Sonar** : Quality Gate OK après 2 analyses (la première : CA1861 et S6966 sur le nouveau code, couverture 90,4 %).
+  Nouveau code 98,2 %, 0 constat, 0 hotspot ; projet 97,4 % ; bugs 11, vulnérabilités 4, smells 9 (inchangés).
+- **Suggestions ouvertes (au merge)** :
+  - `PatientRepository` tronque en silence à 1 000 mails (antérieur) ;
+  - entrées Redis `Contact.*` encore encodées jusqu'à leur expiration ;
+  - garde des chemins du corps prouvée rouge seulement en unitaire (pas d'espace partagé dans la fixture Dovecot) ;
+  - `tag:` décodé différemment par la garde d'export et l'action ;
+  - logs d'export et `IsPersonalFolderAsync` qui écrivent un chemin de dossier ou une exception entière ;
+  - réponse dans une conversation passée de 500 à 502 sans test d'intégration propre.
+- **Préventions** : `conventions/csharp.md` — `saisie-stockee-encodee-a-l-affichage`, `liste-ou-page-du-client-bornee`,
+  `detail-d-erreur-sans-message-ni-chemin`, `contenu-de-mail-hors-message-systeme`, garde des dossiers sur toutes les
+  routes (grep de chaque nom de paramètre de dossier), S6966 ; CA1861 → 11.
+
+### v0.6 — task-471 : accès à l'API — jeton, flux temps réel, journaux (api-mail, client-mobile)
+
+- **État** : `done`. PR ouvertes le 2026-12-16, en attente du merge humain (HAG). Couloir `forge-2`, deux reprises.
+  - Arrêt à la revue anticipée du passage 1 sur un arbitrage : le temps réel de client-mobile s'arrêtait à
+    l'échéance du jeton. L'humain a tranché le 2026-12-15 (décision A) : client-mobile entre dans la task, et
+    client-angular est vérifié non concerné (ses flux suivent le jeton, rafraîchi 30 s avant l'échéance).
+  - Reprise 1 : volet mobile, attente plafonnée de `Task.Delay`, `sid` ou `jti` vides.
+  - Reprise 2 : clé de cache et messages de délai de verrou en clair, trouvés en validation finale.
+- **PR** :
+  - api-mail [#408](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/408) ;
+  - client-mobile [#154](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/154).
+
+  Les deux portent le label `awaiting-human-merge` et se mergent ensemble, api-mail d'abord. `contract_impact.py` :
+  api-mcp IMPACT est un faux positif (en-têtes toujours lus, fichiers morts supprimés) ; client-mobile et
+  client-angular : aucun impact.
+- **Correctifs api-mail** (`2a643b33`, `ba7e2557`, `fd0b35eb`, `63c7dd95`, `05d9226c`, `d789638a`, fusion
+  `5193e03e`) :
+  - **Règle 1 — jeton** : audience exigée hors Development (`EnsureAudienceConfigured`), `typ` = `Bearer` et `azp`
+    dans `Keycloak:AllowedClients` (`CheckIssuedForTheApi`), 401 `problem+json`.
+  - **Règle 3** : `?token=` lu sur les seules actions `[QueryTokenAllowed]` (les deux flux SSE).
+  - **Règle 4** : la revérification échoue fermée (`MAILBOX_ACCESS_UNVERIFIED`), et le flux se ferme à l'`exp` du
+    jeton. `SseHelper` découpe l'attente en tranches de 24 jours au plus, pour passer sous le plafond de `Task.Delay`.
+  - **Règle 5 — journaux** :
+    - nombre et domaines des destinataires (`RecipientDomains`) ;
+    - `{Mailbox}` = `MailboxPseudonym.Of` dans 28 fichiers ;
+    - `MailboxPseudonym.OfKey` pour toute clé composée qui porte l'adresse (session, verrou, cache), dans les
+      journaux comme dans les messages d'exception ;
+    - le filtre MassTransit et les spans OTLP portent le pseudonyme.
+  - **Règle 6** : clés de session attachées à la personne, `px-…` refusé en 400, plus de repli `"default"`, `sid` ou
+    `jti` vide sauté.
+  - **Règle 7** : `ForwardedHeadersSetup` (proxys déclarés seulement), une seule source d'IP, HSTS derrière le proxy.
+  - **Règle 8** : repli `Client-Email` sans sélection retiré, `AuthorizeApiKeyAttribute` et `RequestHelper`
+    supprimés, `gmail.com` retiré, `Reset()` complet, route inconnue → 404 sans sélection.
+- **Correctifs client-mobile** (`bd182ae`, fusion `a4d559b`) : `SessionRefreshService` mutualise le rafraîchissement
+  pour l'intercepteur et les deux flux SSE (`notification-stream`, `mail-events-stream`). Ces flux se rouvrent avec
+  le jeton courant à chaque rafraîchissement, et après chaque fermeture du serveur qui suit une ouverture réussie.
+- **Tests** :
+  - Intégration (règle 1b) :
+    - `TokenIssuedForTheApiIntegrationTests` ;
+    - `ForwardedHeadersIntegrationTests` ;
+    - `MailboxAccessLockIntegrationTests` (échec fermé, échéance du jeton, échéance lointaine sur horloge simulée,
+      deux personnes, `px-` → 400, `sid` vide servi, route inconnue → 404) ;
+    - `SendPathsEndToEndTests.ASendToAPatient_LeavesNeitherTheInsNorAnyAddressInTheLogs` (avec envoi de chauffe).
+  - Gardes par balayage : `SensitiveLogTemplateScanTests` (adresses, tout `{…Key}`, messages d'exception).
+  - Unitaires : `LockTimeoutMessageTests`, `MailboxPseudonymOfKeyTests`, `SseHelperTokenExpiryTests`, entre autres.
+  - Mutations M1 à M12 vues rouges.
+  - Suites après fusion de develop :
+    - api-mail : domain 389, application 4 644, infrastructure 757, api 1 485, intégration 1 545, 0 échec ;
+    - client-mobile : 2 400 SUCCESS.
+- **E2E** : socle seul (catalogue inchangé), mobile et angular verts, parité verte, aucun flaky.
+- **Sonar** : Quality Gate OK, 0 constat et 0 hotspot sur le nouveau code. La première analyse a révélé la fuite de la
+  clé de pool SMTP. Couverture projet 97,5 %, nouveau code 97,7 % ; bugs 11, vulnérabilités 4, smells 9 (inchangés).
+- **Suggestions ouvertes (au merge)** :
+  - le garde des messages d'exception ne voit pas `{sessionId}` en minuscule ni la concaténation ;
+  - `[LoggerMessage]` n'est pas balayé ;
+  - `OfKey` est évalué sans `IsEnabled` sur les lignes Trace chaudes ;
+  - le nom de dossier reste en clair dans le message de délai du verrou de dossier (défaut antérieur).
+- **Actions humaines au déploiement** : `Keycloak__Audience`, `Keycloak__AllowedClients__*` et
+  `ForwardedHeaders__KnownProxies__*` (ou `KnownNetworks`) dans `DevOps/`. Sans `Keycloak__Audience`, l'API ne démarre
+  pas hors Development.
+- **Préventions** :
+  - `conventions/csharp.md` : `gabarit-de-journal-sans-adresse` (3 occurrences), `surveillance-d-acces-echoue-fermee`,
+    `attente-plafonnee-de-task-delay` ;
+  - `conventions/angular.md` : `flux-sse-suit-le-jeton`.
 
 ### v0.5 — task-530 : supprimer les routes de diagnostic IA (api-mail, dtos-mss)
 
@@ -300,10 +459,10 @@
 | task-468 | archived (PR api-mail #402, mobile #149, angular !12453) | api-mail, client-angular, client-mobile | HPRIM et INS : chaque document au bon patient — PDF par appariement univoque, dates bornées, rattachement automatique sur identité sûre, aucune date déduite de l'INS |
 | task-469 | archived (PR api-mail #403, mobile #150, angular !12454) | api-mail, client-mobile, client-angular | Rédaction sans script : citations, brouillons, modèles, signatures — assainissement serveur à l'écriture et à la lecture, saisie contrôlée, citation échappée, éditeur assaini, CSP mobile |
 | task-470 | wip | api-mail, client-angular, client-mobile | Pièces jointes et contenus distants |
-| task-471 | todo | api-mail | Accès à l'API : jeton, flux temps réel, journaux |
+| task-471 | done (PR api-mail #408, mobile #154) | api-mail, client-mobile | Accès à l'API : audience, `azp` et type du jeton exigés, `?token=` limité aux flux SSE, flux fermés à l'échéance et en échec fermé, journaux sans adresse (pseudonymes, `OfKey` sur les clés composées), clés de session attachées à la personne, en-têtes transférés des seuls proxys déclarés ; flux mobiles rouverts avec le jeton frais |
 | task-472 | todo | api-mail | Règle 14 : chaque personne son accès, chaque acte sa trace exacte |
 | task-473 | archived (PR #394 mergée) | api-mail | Envoi et synchronisation : jamais deux fois, jamais perdu |
-| task-474 | todo | api-mail | Entrées bornées, erreurs propres, assistant IA borné |
-| task-476 | todo | client-mobile, api-mail | Mobile : une liste montre ce qui existe, une panne se voit |
+| task-474 | done (PR api-mail #409) | api-mail | Entrées bornées, erreurs propres, assistant IA borné : envoi validé avant le MIME, contacts stockés tels que saisis (migration de décodage), pages et listes bornées, erreurs typées sans fuite, chemins de dossier limités à l'espace personnel, contenu des mails hors du message système de l'IA |
+| task-476 | done (PR mobile #156, api-mail #411) | client-mobile, api-mail | Mobile : une liste montre ce qui existe, une panne se voit — recherche à liste propre, réponses vérifiées contre l'affiché, pannes « Indisponible », flux rouverts à la reprise, écritures détachées de la page, envoi hors ligne « non parti » ; scénario E2E-SEARCH-016 |
 | task-530 | done (PR api-mail #404, dtos-mss #83) | api-mail, dtos-mss | Routes de diagnostic IA supprimées avec le code rattaché et `ManagementDtos` ; client-blazor sorti du périmètre (décision B), task séparée à ouvrir |
 | task-477 | abandonnée (2026-12-13) | client-mobile, client-angular, api-mail | Mobile : session, stockage et écran protégés |

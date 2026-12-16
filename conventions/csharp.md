@@ -78,7 +78,7 @@ identifiants en constante **avant** de dupliquer. Vaut pour tout secret de banc
 
 ## CA1861 — pas de tableau littéral en argument d'appel
 
-**Occurrences : 10** (task-462 — `/sonar`, ×1 : `Recipients.SetEquals(new[] { "moreau@…" })` dans un `Arg.Is`, même forme, mais `SetEquals` échappait au contrôle mécanique, qui ne cherchait que `SequenceEqual` : contrôle élargi dans `agents/develop.md` §Q 2b ; task-454 — `/sonar`, ×4, la forme exacte de task-449 et task-459 : `ids.SequenceEqual(new[] { "<m7@e2e>" })` et `uids.SequenceEqual(new[] { 7u })` dans des `Arg.Is` NSubstitute de `MailHandlingServiceTests`. Le contrôle mécanique de `agents/develop.md` §Q 2b (`SequenceEqual\(new( ?\w*)?\[\]`) les aurait tous trouvés : il n'a pas été joué. **Récidive sur la lecture, pas sur la règle** — hissés en `static readonly string[]` / `uint[]` ; task-459 — `ids.SequenceEqual(new[] { "repondu@…", "autre@…" })` dans un `Arg.Is` NSubstitute, la forme exacte de task-449, attrapée par `/sonar` : contrôle mécanique ajouté à `agents/develop.md` §Q 2b ; task-449 — `new[] { "bern", "cath" }` dans un `Arg.Is(… SequenceEqual(…))` d'un test NSubstitute : un prédicat d'argument est appelé à chaque appel, la consigne vaut aussi là ; task-422 — `new[] { "Urgent", "Important", "Très urgent" }` attendu d'un `Assert.Contains` dans `FakeOpenAiTests`, test du faux fournisseur d'IA du banc écrit hors chaîne, donc sans lecture de ce fichier : hissé en `static readonly string[]` ; task-389 — `new[] { … }` et `[ … ]` passés à `Concat` dans un générateur d'exemples de test (`HprimSamples.Html`) : la consigne vaut aussi pour les données de test, deux champs `static readonly` ; task-203, task-273 — récidive sur code frais : tableaux
+**Occurrences : 11** (task-474 — `/sonar`, ×1 : `new { uids = new[] { 1 }, … }`, un tableau constant dans un objet anonyme posté par `PutAsJsonAsync` d'un test d'intégration ; forme hors du contrôle mécanique §Q 2b, qui ne cherche que `SequenceEqual`/`SetEquals` et `TheoryData` : hissé en `static readonly int[]` ; task-462 — `/sonar`, ×1 : `Recipients.SetEquals(new[] { "moreau@…" })` dans un `Arg.Is`, même forme, mais `SetEquals` échappait au contrôle mécanique, qui ne cherchait que `SequenceEqual` : contrôle élargi dans `agents/develop.md` §Q 2b ; task-454 — `/sonar`, ×4, la forme exacte de task-449 et task-459 : `ids.SequenceEqual(new[] { "<m7@e2e>" })` et `uids.SequenceEqual(new[] { 7u })` dans des `Arg.Is` NSubstitute de `MailHandlingServiceTests`. Le contrôle mécanique de `agents/develop.md` §Q 2b (`SequenceEqual\(new( ?\w*)?\[\]`) les aurait tous trouvés : il n'a pas été joué. **Récidive sur la lecture, pas sur la règle** — hissés en `static readonly string[]` / `uint[]` ; task-459 — `ids.SequenceEqual(new[] { "repondu@…", "autre@…" })` dans un `Arg.Is` NSubstitute, la forme exacte de task-449, attrapée par `/sonar` : contrôle mécanique ajouté à `agents/develop.md` §Q 2b ; task-449 — `new[] { "bern", "cath" }` dans un `Arg.Is(… SequenceEqual(…))` d'un test NSubstitute : un prédicat d'argument est appelé à chaque appel, la consigne vaut aussi là ; task-422 — `new[] { "Urgent", "Important", "Très urgent" }` attendu d'un `Assert.Contains` dans `FakeOpenAiTests`, test du faux fournisseur d'IA du banc écrit hors chaîne, donc sans lecture de ce fichier : hissé en `static readonly string[]` ; task-389 — `new[] { … }` et `[ … ]` passés à `Concat` dans un générateur d'exemples de test (`HprimSamples.Html`) : la consigne vaut aussi pour les données de test, deux champs `static readonly` ; task-203, task-273 — récidive sur code frais : tableaux
 attendus d'un `Assert.Equal` dans un test de sollicitations ; la consigne vaut
 aussi pour les attendus de test ; task-334 — `l.SequenceEqual(new[] { 2u })` dans un
 `Arg.Is` NSubstitute, réécrit en `l.Count == 1 && l[0] == 2u` ; task-385 — `new float[] { 0.1f, 0.2f }` passé à `new Embedding<float>(…)` dans un faux
@@ -128,7 +128,7 @@ retire jamais un `Skip` qui cite une task : il le consigne comme issue assumée.
 
 ## CA1859 — type concret plutôt qu'interface pour un helper local
 
-**Occurrences : 19** (task-532 — `/sonar`, helper de test en expression `ForgottenTreeAsync` déclaré `Task` pour rendre le `Task<bool>` de `Received(n).RemoveAsync(…)` : la variante task-340/task-399, « on ne masque pas un `Task<T>` derrière un `Task` », récidive sur un helper d'assertion NSubstitute ; task-454 — `/sonar`, un relais privé `PublishAsync(IReadOnlyList<HandlingTarget> targets, …)` de `MailHandlingService` dont tous les appelants passent une `List` (ou `[target]`) : la variante task-353/task-397, « un paramètre de helper privé prend le type de ce que ses appelants ont déjà en main » ; task-438 — `/sonar`, ×3, helpers de test du corpus de référence de la recherche : `Words(text) => Normalize(text).Split(…)` déclaré `IEnumerable<string>` pour rendre le `string[]` de `Split`, et deux fabriques `Both`/`Only` déclarées `IReadOnlyDictionary` pour rendre le `Dictionary` qu'elles construisent. Toujours la même variante : le helper privé en expression rend le type de ce qu'il calcule ; task-432 — `/sonar`, ×2, helpers de test : `Method<T>(name) => typeof(T).GetMethod(name)!` déclaré `MethodBase` pour rendre le `MethodInfo` de `GetMethod`, et `Read()` déclaré `IEnumerable<MethodBase?>` pour rendre un tableau. Même variante encore : le helper en expression rend le type de ce qu'il calcule ; task-426 — `/sonar`, helper de test : `RegistryCommands.Matching` déclaré `IReadOnlyList<string>` pour rendre le `List<string>` de `ToList()`. Même variante que task-340 et task-332 : un helper privé en expression rend le type de ce qu'il construit ; task-407 — **récidive à l'identique de task-399** : un nouveau relais privé `TransmitAsync` déclaré `Task` alors qu'il rend le `Task<string>` de `SmtpClient.SendAsync`, relevé par `/sonar`. Le même nom de méthode et la même faute à un mois d'écart : ce fichier n'avait pas été relu avant de coder ; task-405 — `UnmarkedController.Delete` du test d'architecture déclaré `IActionResult` pour rendre un `NoContentResult`, relevé par `/sonar` ; task-399 — douzième, relevée par `/sonar` : un relais privé `TransmitAsync` déclaré `Task` alors que ses deux branches rendent le `Task<string>` de `SmtpClient.SendAsync` — la variante task-299/task-340, « on ne masque pas un `Task<T>` derrière un `Task` » ; task-398 — onzième, relevée par `/sonar`, **introduite par la passe `/simplify`** : un champ `public static readonly IReadOnlySet<string> Switches` rendu `private` sur recommandation de revue. Public, le type d'interface était un contrat ; privé, il ne l'est plus et CA1859 réclame le `HashSet<string>` construit. **Restreindre la visibilité d'un membre, c'est aussi revenir à son type concret.** task-397 — dixième, relevée par `/sonar` : `StoreAsync(…, IReadOnlyCollection<(string Key, byte[] Bytes)> entries, …)`, helper privé dont les deux appelants passent une `List` ; même variante que task-353, écrite large en réécrivant la classe. task-332 — neuvième, relevée par `/sonar` : un helper privé de test d'intégration `PlatformConnectionStrings()` déclaré `IServerConnectionStrings` alors qu'il construit un `PlatformRoutes` ; même cas que la huitième, un helper en expression rend le type de ce qu'il construit. task-340 — huitième, relevée par `/sonar` : un helper de test `DeleteFolderAsync` déclaré `Task` alors qu'il rend le `Task<int>` d'`ExecuteDeleteAsync` ; un helper en expression rend le type de ce qu'il renvoie. task-203, task-289, task-299, task-188, task-345, task-353, task-354 — septième récidive, relevée par `/sonar` : un helper privé de test `MssanteRefusal()` déclaré `Exception` alors qu'il ne construit qu'une `SmtpProtocolException` — le réflexe « type large pour une fabrique d'exception de test » ; écrire le type construit. Sixième récidive.
+**Occurrences : 20** (task-470 — `/sonar`, `FindItem(IReadOnlySet<string> group)` de `HtmlDepthEstimator`, méthode privée dont l'unique appelant passe un `HashSet<string>` : la variante task-353/task-454, « un paramètre de helper privé prend le type de ce que ses appelants ont déjà en main » ; task-532 — `/sonar`, helper de test en expression `ForgottenTreeAsync` déclaré `Task` pour rendre le `Task<bool>` de `Received(n).RemoveAsync(…)` : la variante task-340/task-399, « on ne masque pas un `Task<T>` derrière un `Task` », récidive sur un helper d'assertion NSubstitute ; task-454 — `/sonar`, un relais privé `PublishAsync(IReadOnlyList<HandlingTarget> targets, …)` de `MailHandlingService` dont tous les appelants passent une `List` (ou `[target]`) : la variante task-353/task-397, « un paramètre de helper privé prend le type de ce que ses appelants ont déjà en main » ; task-438 — `/sonar`, ×3, helpers de test du corpus de référence de la recherche : `Words(text) => Normalize(text).Split(…)` déclaré `IEnumerable<string>` pour rendre le `string[]` de `Split`, et deux fabriques `Both`/`Only` déclarées `IReadOnlyDictionary` pour rendre le `Dictionary` qu'elles construisent. Toujours la même variante : le helper privé en expression rend le type de ce qu'il calcule ; task-432 — `/sonar`, ×2, helpers de test : `Method<T>(name) => typeof(T).GetMethod(name)!` déclaré `MethodBase` pour rendre le `MethodInfo` de `GetMethod`, et `Read()` déclaré `IEnumerable<MethodBase?>` pour rendre un tableau. Même variante encore : le helper en expression rend le type de ce qu'il calcule ; task-426 — `/sonar`, helper de test : `RegistryCommands.Matching` déclaré `IReadOnlyList<string>` pour rendre le `List<string>` de `ToList()`. Même variante que task-340 et task-332 : un helper privé en expression rend le type de ce qu'il construit ; task-407 — **récidive à l'identique de task-399** : un nouveau relais privé `TransmitAsync` déclaré `Task` alors qu'il rend le `Task<string>` de `SmtpClient.SendAsync`, relevé par `/sonar`. Le même nom de méthode et la même faute à un mois d'écart : ce fichier n'avait pas été relu avant de coder ; task-405 — `UnmarkedController.Delete` du test d'architecture déclaré `IActionResult` pour rendre un `NoContentResult`, relevé par `/sonar` ; task-399 — douzième, relevée par `/sonar` : un relais privé `TransmitAsync` déclaré `Task` alors que ses deux branches rendent le `Task<string>` de `SmtpClient.SendAsync` — la variante task-299/task-340, « on ne masque pas un `Task<T>` derrière un `Task` » ; task-398 — onzième, relevée par `/sonar`, **introduite par la passe `/simplify`** : un champ `public static readonly IReadOnlySet<string> Switches` rendu `private` sur recommandation de revue. Public, le type d'interface était un contrat ; privé, il ne l'est plus et CA1859 réclame le `HashSet<string>` construit. **Restreindre la visibilité d'un membre, c'est aussi revenir à son type concret.** task-397 — dixième, relevée par `/sonar` : `StoreAsync(…, IReadOnlyCollection<(string Key, byte[] Bytes)> entries, …)`, helper privé dont les deux appelants passent une `List` ; même variante que task-353, écrite large en réécrivant la classe. task-332 — neuvième, relevée par `/sonar` : un helper privé de test d'intégration `PlatformConnectionStrings()` déclaré `IServerConnectionStrings` alors qu'il construit un `PlatformRoutes` ; même cas que la huitième, un helper en expression rend le type de ce qu'il construit. task-340 — huitième, relevée par `/sonar` : un helper de test `DeleteFolderAsync` déclaré `Task` alors qu'il rend le `Task<int>` d'`ExecuteDeleteAsync` ; un helper en expression rend le type de ce qu'il renvoie. task-203, task-289, task-299, task-188, task-345, task-353, task-354 — septième récidive, relevée par `/sonar` : un helper privé de test `MssanteRefusal()` déclaré `Exception` alors qu'il ne construit qu'une `SmtpProtocolException` — le réflexe « type large pour une fabrique d'exception de test » ; écrire le type construit. Sixième récidive.
 Variante task-353 : un helper privé `PurgeVanishedMailsAsync(folder, IReadOnlyCollection<uint>)`
 dont les deux appelants passent un `uint[]` — écrit « large » par réflexe pendant la passe
 `/simplify`, comme sur task-289 : **un paramètre de helper privé prend le type de ce que ses
@@ -279,7 +279,7 @@ dans `string.Equals`, mais `StringComparer` dans `Contains`.
 
 ## S125 — une prose qui « ressemble à du code » est signalée comme code commenté
 
-**Occurrences : 48** (task-510 — ×1 « …est en UTC ; une date seule… » dans un commentaire de `MessageFilters` (api-mcp), attrapé par le contrôle mécanique §Q 2b avant le commit, réécrit en deux phrases ; task-511 — ×1 « …par la route des en-têtes ; l'objet… » dans un commentaire d'`ApiMailContracts` (api-mcp), attrapé par le contrôle mécanique §Q 2b avant le commit, réécrit avec une virgule ; task-512 — ×1 « …jamais « aucun résultat » ; un 400… » dans un commentaire de `ToolErrors` d'api-mcp, attrapé par le contrôle mécanique §Q 2b avant le commit, réécrit avec une virgule ; task-508 — ×4 « …personne réelle ; seul le canal… » dans un commentaire d'`AuditService` et trois commentaires de test d'intégration, attrapés par le contrôle mécanique §Q 2b avant le push, réécrits avec une virgule ; task-494 — ×1 « …ne le montre pas ; le compteur… » dans un commentaire de test d'intégration neuf, attrapé par le contrôle mécanique avant le commit ; task-479, reprise 3 — ×2 « …ne fait rien fuir ; du contenu… » dans un commentaire de test unitaire, attrapés par le contrôle mécanique avant le commit ; task-479, reprise 1 — ×1 « …le HTML à défaut ; ni Message-ID… » dans un commentaire de test unitaire neuf, attrapé par le contrôle mécanique avant le commit ; task-479 — ×1 « …par l'assistant ; chaque trace… » dans un commentaire de test d'intégration, attrapé par le contrôle mécanique §Q 2b avant le push, réécrit en deux phrases ; task-495 — ×3 « …qui l'a écrit ; un message envoyé… » dans `ConversationService` et deux dans un commentaire de test d'intégration, attrapés par le contrôle mécanique §Q 2b avant le commit, réécrits en phrases ; task-493, `/sonar` — ×1 « …des messages RECUS ; sans cela… » dans `MailRepository`, venu du correctif « conversation qui reste dans son dossier » du 2026-11-20 (`6bd1a610`), passé hors du contrôle mécanique ; task-493, reprise 1 — ×1 « …comme pour le message ; le plus récent… » dans un commentaire de test d'intégration, attrapé par le contrôle mécanique avant le commit ; task-493 — ×1 « …geste réussi ; un refus… » dans un commentaire du contrôleur de traitement, attrapé par le contrôle mécanique §Q 2b avant le commit, réécrit en deux phrases ; task-462, `/sonar` — ×1 dans `MailRepository`, venu du correctif « boîte de Virginie » commité directement sur `develop`, hors chaîne : le contrôle mécanique n'avait pas été joué ; task-462, reprise 4 — ×1, attrapé avant le commit ; task-462, reprise 3 — ×8, attrapés avant le commit ; task-462, reprise 2 — ×3 de plus, attrapés avant le commit ; task-462, reprise 1 — ×3 de plus, dans des commentaires de tests d'intégration et d'une interface neuve, attrapés par le contrôle mécanique §Q 2b avant le commit ; task-462 — ×4 « … ; … » dans des commentaires du service de rappel et de ses tests, attrapés par le contrôle mécanique §Q 2b avant le commit d'api-mail, réécrits en phrases ; task-489 — ×1 « …avant l'AppHost ; absent, le… » dans un commentaire de l'AppHost, attrapé par le contrôle mécanique §Q 2b avant le commit, réécrit en deux phrases ; task-459, reprise 1 — ×1 dans un commentaire de test neuf, attrapé par le contrôle mécanique avant le commit ; task-459 — ×7 « … ; … » dans des commentaires de la règle « répondu », du dépôt et d'un test, attrapés par le contrôle mécanique §Q 2b joué **avant** le premier commit d'api-mail, réécrits avec une virgule ou un point ; task-465, reprise du 2026-11-12 — ×3 de plus dans des commentaires de tests écrits **le jour même où ce compteur avait été incrémenté**, attrapés par le contrôle mécanique avant le commit. Le contrôle fait son travail ; l'habitude « espace + point-virgule » du français ne se corrige pas à la lecture, seulement à la commande ; task-465 — ×4 « … ; … » dans un commentaire du service de mesure de charge et trois commentaires de tests, attrapés par le contrôle mécanique §Q 2b joué avant le commit, réécrits avec une virgule ; task-423 — ×2 « …is down ; a route… » (middleware) et « …au-dessus ; une panne… » (client du registre), attrapés par le contrôle mécanique §Q 2b mais **après** le commit de la fonctionnalité, comme task-326 : le contrôle avait été remis à la passe qualité au lieu d'être joué avant `git commit`. Corrigés dans le commit de la passe qualité, avant le push ; task-419 — ×2 « … ; … » dans un commentaire de l'enregistrement DI et du relais SSE, attrapés par le contrôle mécanique §Q 2b avant le push ; task-409 — ×7 « … ; … » dans des commentaires du parseur FHIR, du préremplissage et de quatre tests, attrapés par le contrôle mécanique §Q 2b joué avant le commit et réécrits en phrases ; task-405 — « …la personne réelle ; aucune pour un acte système » dans un commentaire du lecteur du journal, attrapé par le contrôle mécanique §Q 2b joué cette fois avant le commit ; task-404 — « …de task-230 ; c'est désormais… » dans un commentaire de test du domaine, attrapé par le contrôle mécanique §Q 2b joué pendant `/sonar` : il n'avait pas été joué par `/develop`, voir S4457 ; task-400 — « …tenants neufs ; les gestes portent… » dans un commentaire de test d'intégration, attrapé par le contrôle mécanique §Q 2b avant le commit ; task-399 — ×2 « …ne l'a pas relue ; au-delà… » dans un commentaire de test d'intégration, attrapés par le contrôle mécanique §Q 2b avant le commit ; task-374 — « …aucune autre boîte ; le voir… » dans un commentaire de test du seed e2e, attrapé par le contrôle mécanique §Q 2b avant le commit ; task-326, 2ᵉ fois — « …qui le consomme ; les services… » dans le commentaire de tête d'`ImapServiceDependencies.cs`, attrapé par le contrôle §Q 2b mais **après** le commit : le contrôle et le `git commit` étaient enchaînés dans la même commande, sans arrêt sur résultat. Le contrôle se lit AVANT de committer, pas dans la même commande ; task-326 — « …qu'en Development ; un déploiement… » dans un commentaire de l'AppHost, attrapé par le contrôle mécanique §Q 2b avant le push ; task-340 — ×5 « … ; » en fin de proposition (contrôleur, MdnService, deux tests), dont un commentaire déplacé tel quel, attrapés par le contrôle mécanique §Q 2b avant la passe qualité ; task-334 — ×3, « …throws "Host is null" ; task-334 — … » et « par défaut ; WireExisting… », attrapées par le contrôle mécanique §Q 2b avant la passe qualité ; task-354 — « …would demand a registry ; » dans un commentaire d'un banc d'intégration, attrapé par le contrôle mécanique §Q 2b avant le commit ; task-344 — ×2 dans l'extension « reprise des étiquetages IA », attrapées par le contrôle mécanique avant le commit ; task-348 — deux commentaires « … public ; c'est … », « … Toxiproxy ; with », attrapés par le contrôle mécanique lancé pendant `/sonar` ; task-184, task-292, task-188, task-322, task-171, task-342, task-191, task-330,
+**Occurrences : 50** (task-472 — ×19 « … ; … » dans des commentaires du drain du journal, du registre des connexions de fond, de la recherche de patients, de la migration et de cinq tests, attrapés par le contrôle mécanique §Q 2b avant le premier commit, réécrits avec une virgule ; task-474 — ×1 « …validé par MailSendRules ; absent… » dans un commentaire de `SmtpService`, attrapé par le contrôle mécanique §Q 2b avant le push, réécrit avec une virgule ; task-510 — ×1 « …est en UTC ; une date seule… » dans un commentaire de `MessageFilters` (api-mcp), attrapé par le contrôle mécanique §Q 2b avant le commit, réécrit en deux phrases ; task-511 — ×1 « …par la route des en-têtes ; l'objet… » dans un commentaire d'`ApiMailContracts` (api-mcp), attrapé par le contrôle mécanique §Q 2b avant le commit, réécrit avec une virgule ; task-512 — ×1 « …jamais « aucun résultat » ; un 400… » dans un commentaire de `ToolErrors` d'api-mcp, attrapé par le contrôle mécanique §Q 2b avant le commit, réécrit avec une virgule ; task-508 — ×4 « …personne réelle ; seul le canal… » dans un commentaire d'`AuditService` et trois commentaires de test d'intégration, attrapés par le contrôle mécanique §Q 2b avant le push, réécrits avec une virgule ; task-494 — ×1 « …ne le montre pas ; le compteur… » dans un commentaire de test d'intégration neuf, attrapé par le contrôle mécanique avant le commit ; task-479, reprise 3 — ×2 « …ne fait rien fuir ; du contenu… » dans un commentaire de test unitaire, attrapés par le contrôle mécanique avant le commit ; task-479, reprise 1 — ×1 « …le HTML à défaut ; ni Message-ID… » dans un commentaire de test unitaire neuf, attrapé par le contrôle mécanique avant le commit ; task-479 — ×1 « …par l'assistant ; chaque trace… » dans un commentaire de test d'intégration, attrapé par le contrôle mécanique §Q 2b avant le push, réécrit en deux phrases ; task-495 — ×3 « …qui l'a écrit ; un message envoyé… » dans `ConversationService` et deux dans un commentaire de test d'intégration, attrapés par le contrôle mécanique §Q 2b avant le commit, réécrits en phrases ; task-493, `/sonar` — ×1 « …des messages RECUS ; sans cela… » dans `MailRepository`, venu du correctif « conversation qui reste dans son dossier » du 2026-11-20 (`6bd1a610`), passé hors du contrôle mécanique ; task-493, reprise 1 — ×1 « …comme pour le message ; le plus récent… » dans un commentaire de test d'intégration, attrapé par le contrôle mécanique avant le commit ; task-493 — ×1 « …geste réussi ; un refus… » dans un commentaire du contrôleur de traitement, attrapé par le contrôle mécanique §Q 2b avant le commit, réécrit en deux phrases ; task-462, `/sonar` — ×1 dans `MailRepository`, venu du correctif « boîte de Virginie » commité directement sur `develop`, hors chaîne : le contrôle mécanique n'avait pas été joué ; task-462, reprise 4 — ×1, attrapé avant le commit ; task-462, reprise 3 — ×8, attrapés avant le commit ; task-462, reprise 2 — ×3 de plus, attrapés avant le commit ; task-462, reprise 1 — ×3 de plus, dans des commentaires de tests d'intégration et d'une interface neuve, attrapés par le contrôle mécanique §Q 2b avant le commit ; task-462 — ×4 « … ; … » dans des commentaires du service de rappel et de ses tests, attrapés par le contrôle mécanique §Q 2b avant le commit d'api-mail, réécrits en phrases ; task-489 — ×1 « …avant l'AppHost ; absent, le… » dans un commentaire de l'AppHost, attrapé par le contrôle mécanique §Q 2b avant le commit, réécrit en deux phrases ; task-459, reprise 1 — ×1 dans un commentaire de test neuf, attrapé par le contrôle mécanique avant le commit ; task-459 — ×7 « … ; … » dans des commentaires de la règle « répondu », du dépôt et d'un test, attrapés par le contrôle mécanique §Q 2b joué **avant** le premier commit d'api-mail, réécrits avec une virgule ou un point ; task-465, reprise du 2026-11-12 — ×3 de plus dans des commentaires de tests écrits **le jour même où ce compteur avait été incrémenté**, attrapés par le contrôle mécanique avant le commit. Le contrôle fait son travail ; l'habitude « espace + point-virgule » du français ne se corrige pas à la lecture, seulement à la commande ; task-465 — ×4 « … ; … » dans un commentaire du service de mesure de charge et trois commentaires de tests, attrapés par le contrôle mécanique §Q 2b joué avant le commit, réécrits avec une virgule ; task-423 — ×2 « …is down ; a route… » (middleware) et « …au-dessus ; une panne… » (client du registre), attrapés par le contrôle mécanique §Q 2b mais **après** le commit de la fonctionnalité, comme task-326 : le contrôle avait été remis à la passe qualité au lieu d'être joué avant `git commit`. Corrigés dans le commit de la passe qualité, avant le push ; task-419 — ×2 « … ; … » dans un commentaire de l'enregistrement DI et du relais SSE, attrapés par le contrôle mécanique §Q 2b avant le push ; task-409 — ×7 « … ; … » dans des commentaires du parseur FHIR, du préremplissage et de quatre tests, attrapés par le contrôle mécanique §Q 2b joué avant le commit et réécrits en phrases ; task-405 — « …la personne réelle ; aucune pour un acte système » dans un commentaire du lecteur du journal, attrapé par le contrôle mécanique §Q 2b joué cette fois avant le commit ; task-404 — « …de task-230 ; c'est désormais… » dans un commentaire de test du domaine, attrapé par le contrôle mécanique §Q 2b joué pendant `/sonar` : il n'avait pas été joué par `/develop`, voir S4457 ; task-400 — « …tenants neufs ; les gestes portent… » dans un commentaire de test d'intégration, attrapé par le contrôle mécanique §Q 2b avant le commit ; task-399 — ×2 « …ne l'a pas relue ; au-delà… » dans un commentaire de test d'intégration, attrapés par le contrôle mécanique §Q 2b avant le commit ; task-374 — « …aucune autre boîte ; le voir… » dans un commentaire de test du seed e2e, attrapé par le contrôle mécanique §Q 2b avant le commit ; task-326, 2ᵉ fois — « …qui le consomme ; les services… » dans le commentaire de tête d'`ImapServiceDependencies.cs`, attrapé par le contrôle §Q 2b mais **après** le commit : le contrôle et le `git commit` étaient enchaînés dans la même commande, sans arrêt sur résultat. Le contrôle se lit AVANT de committer, pas dans la même commande ; task-326 — « …qu'en Development ; un déploiement… » dans un commentaire de l'AppHost, attrapé par le contrôle mécanique §Q 2b avant le push ; task-340 — ×5 « … ; » en fin de proposition (contrôleur, MdnService, deux tests), dont un commentaire déplacé tel quel, attrapés par le contrôle mécanique §Q 2b avant la passe qualité ; task-334 — ×3, « …throws "Host is null" ; task-334 — … » et « par défaut ; WireExisting… », attrapées par le contrôle mécanique §Q 2b avant la passe qualité ; task-354 — « …would demand a registry ; » dans un commentaire d'un banc d'intégration, attrapé par le contrôle mécanique §Q 2b avant le commit ; task-344 — ×2 dans l'extension « reprise des étiquetages IA », attrapées par le contrôle mécanique avant le commit ; task-348 — deux commentaires « … public ; c'est … », « … Toxiproxy ; with », attrapés par le contrôle mécanique lancé pendant `/sonar` ; task-184, task-292, task-188, task-322, task-171, task-342, task-191, task-330,
 task-331 — neuvième, **attrapée par le contrôle mécanique avant le commit**, comme prévu : « …pas
 l'objet ; le parcours… » au milieu d'un commentaire du seed e2e. Le contrôle marche. Le réflexe
 d'écriture, lui, ne tient toujours pas : en français, l'espace avant le point-virgule est la
@@ -483,9 +483,20 @@ on relit, c'est un commentaire qu'il faut, pas une variable morte.
 
 ---
 
+## S6966 — dans une méthode `async`, l'écriture d'un flux est `await …WriteAsync`
+
+**Occurrences : 2** (task-470 — `/sonar`, **récidive à l'identique** : `copy.Write(buffer, 0, read)` dans `OutgoingMailService.ReadBoundedAsync`, une seconde lecture bornée écrite sur le modèle de celle de task-474 sans relire cette entrée ; task-474 — `/sonar` : `bounded.Write(buffer, 0, read)` dans la boucle de lecture bornée de
+`VCardService.ReadBoundedAsync`, à côté d'un `ReadAsync` attendu)
+
+**Consigne** : dans une méthode `async`, un appel synchrone qui a sa forme asynchrone (`Write`, `Flush`, `Read`,
+`CopyTo`, `ReadToEnd`) prend la forme `await …Async(…, cancellationToken)`. Pour un tampon partiel :
+`await stream.WriteAsync(buffer.AsMemory(0, read), cancellationToken)`.
+
+---
+
 ## S4457 — la validation des arguments se fait hors du corps `async`
 
-**Occurrences : 10** (task-465 — `PostgresMailboxLoadStore.ReadFactsAsync` et `SaveAsync` : `ThrowIfNull` en tête de deux méthodes `async` publiques écrites ce jour, attrapés par le contrôle mécanique §Q 2b avant le commit — scindées en enveloppe synchrone + `…CoreAsync` ; task-409 — `MailboxPrefillService.PrefillIfNeededAsync` : `ThrowIfNull(attachment)` en tête d'une méthode `async` publique écrite ce jour, attrapé par le contrôle mécanique §Q 2b avant le commit — scindée en enveloppe synchrone + `…CoreAsync` ; task-404 — `UserSettingsRepository.SaveMailboxSenderIdentityAsync` : `ThrowIfNull` en tête d'une méthode `async` publique écrite ce jour ; **le contrôle mécanique §Q 2b n'a pas été joué** : la passe qualité n'a cherché que du code commenté, alors que le Develop log l'annonçait — vu par Sonar, scindée en enveloppe synchrone + `…CoreAsync` ; task-403 — `MailboxAccessGate.CheckAsync` et `RecordRefusedAsync` : `ThrowIfNull` en tête de méthodes `async` publiques écrites ce jour ; le contrôle §Q 2b n'a vu que la seconde, le `ThrowIfNull` de la première étant plus de trois lignes sous la signature — scindées en enveloppe synchrone + `…CoreAsync` ; task-386 — `AnnuaireSanteService.SearchAsync` : `ThrowIfNull` + normalisation + validation dans la méthode `async` ; scindée en `SearchAsync` (synchrone, contrôles) + `SearchValidatedAsync` ; task-348 — `MailServerResolver.ResolveAsync` : `throw new ArgumentException` explicite en tête de la méthode `async`, **invisible au contrôle mécanique §Q 2b**, qui ne cherche que `ThrowIf…` ; contrôle sauté de surcroît, la passe qualité ayant été faite à la main ; task-329 — `OutgoingMailService.SendAsync` : `ThrowIfNull(mail)` en tête de la
+**Occurrences : 11** (task-472 — `BackgroundImapConnectionRegistry.CloseAsync` et `BackgroundSyncManager.CloseBackgroundConnectionsOfAsync` : `ThrowIfNullOrWhiteSpace` en tête de méthodes `async` publiques écrites ce jour, attrapés par le contrôle mécanique §Q 2b avant le commit — scindées en enveloppe synchrone + cœur `async` privé ; task-465 — `PostgresMailboxLoadStore.ReadFactsAsync` et `SaveAsync` : `ThrowIfNull` en tête de deux méthodes `async` publiques écrites ce jour, attrapés par le contrôle mécanique §Q 2b avant le commit — scindées en enveloppe synchrone + `…CoreAsync` ; task-409 — `MailboxPrefillService.PrefillIfNeededAsync` : `ThrowIfNull(attachment)` en tête d'une méthode `async` publique écrite ce jour, attrapé par le contrôle mécanique §Q 2b avant le commit — scindée en enveloppe synchrone + `…CoreAsync` ; task-404 — `UserSettingsRepository.SaveMailboxSenderIdentityAsync` : `ThrowIfNull` en tête d'une méthode `async` publique écrite ce jour ; **le contrôle mécanique §Q 2b n'a pas été joué** : la passe qualité n'a cherché que du code commenté, alors que le Develop log l'annonçait — vu par Sonar, scindée en enveloppe synchrone + `…CoreAsync` ; task-403 — `MailboxAccessGate.CheckAsync` et `RecordRefusedAsync` : `ThrowIfNull` en tête de méthodes `async` publiques écrites ce jour ; le contrôle §Q 2b n'a vu que la seconde, le `ThrowIfNull` de la première étant plus de trois lignes sous la signature — scindées en enveloppe synchrone + `…CoreAsync` ; task-386 — `AnnuaireSanteService.SearchAsync` : `ThrowIfNull` + normalisation + validation dans la méthode `async` ; scindée en `SearchAsync` (synchrone, contrôles) + `SearchValidatedAsync` ; task-348 — `MailServerResolver.ResolveAsync` : `throw new ArgumentException` explicite en tête de la méthode `async`, **invisible au contrôle mécanique §Q 2b**, qui ne cherche que `ThrowIf…` ; contrôle sauté de surcroît, la passe qualité ayant été faite à la main ; task-329 — `OutgoingMailService.SendAsync` : `ThrowIfNull(mail)` en tête de la
 méthode `async` publique, écrit alors que cette entrée existait ; d'où le contrôle mécanique de
 `agents/develop.md` §Q 2b ; task-299, task-300, task-171 — `PscTokenProvider.GetModeAsync` /
 `GetAccessTokenAsync` : `ThrowIfNull(key)` en tête d'une méthode `async`, corrigé en
@@ -545,7 +556,7 @@ private Task<T> ReadCoreAsync(string key, string? correlationId, CancellationTok
 
 ## xUnit1051 — un test qui appelle une méthode à `CancellationToken` doit passer celui du contexte
 
-**Occurrences : 6** (task-457 — 5 vérifications `DidNotReceiveWithAnyArgs().SetAsync(default!, …, default)` et
+**Occurrences : 7** (task-474 — ×3 `DidNotReceiveWithAnyArgs().IsPersonalFolderAsync(default!, default)` dans `FolderPathGuardTests`, attrapés au build par l’analyseur : réécrits `DidNotReceive()` avec `Arg.Any<CancellationToken>()` ; task-457 — 5 vérifications `DidNotReceiveWithAnyArgs().SetAsync(default!, …, default)` et
 `PublishAsync(default!, default!, default)` dans un fichier de tests neuf, attrapées par le build : la consigne
 ci-dessous n'avait pas été relue avant d'écrire les vérifications de substituts, alors que le raccourci `Ct` était
 déjà déclaré en tête de classe ; task-459 — 7 vérifications `DidNotReceiveWithAnyArgs().X(default!, …, default)` dans trois fichiers de tests neufs, attrapées par le build ; même forme pour la quatrième fois, d'où la vérification mécanique ajoutée à `agents/develop.md` §Q 2b ; task-378 — `DidNotReceiveWithAnyArgs().TestImapConnectionAsync(default!, default, default)` dans un test d'intégration neuf : le `default` du jeton est la forme exacte de task-329, attrapée par le build avant tout commit ; task-297 le 2026-09-13 — 10 appels, CI `develop` cassée ;
@@ -3746,6 +3757,54 @@ Consigne de plus :
 
 **Preuve** : `HtmlBodySanitizerAllowlistTests.NestingForms` (lignes de la reprise 4), rouges sur `f7508d16`.
 
+**Décision humaine du 2026-12-16 (passage 5, quatrième retour)** : la consigne 3 n'a pas suffi. Le banc d'un second
+relecteur, au vocabulaire plus large (`optgroup`, `template`, `form`), a trouvé une nouvelle famille. Une garde qui
+recopie un analyseur règle par règle ne converge pas. Consigne de plus :
+4. **Une garde estimée devant un analyseur est un raccourci, jamais une garantie.** Sa doc ne promet pas un
+   invariant qu'aucun test ne peut prouver. La garantie est un budget de temps unique qui couvre **toutes** les
+   phases : la garde elle-même, l'analyse, le parcours, et toute boucle sur une liste venue du contenu (attributs
+   d'un élément). Une phase hors budget est un trou, même si son coût est linéaire.
+5. **Un budget ne se resserre pas sans mesurer le premier appel.** Le premier assainissement d'un processus coûte
+   300 à 700 ms (compilation à la volée d'AngleSharp). Un budget proportionnel à la taille, avec un plancher de
+   250 ms, servait en texte des mails ordinaires.
+
+**Preuve** : `HtmlBodySanitizerAllowlistTests.Sanitize_ABudgetSpentDuringTheEstimate_IsServedAsText` et
+`Sanitize_ABudgetSpentWhileWritingTheAttributesOfOneElement_IsServedAsText`, ainsi que
+`AttachmentsAndRemoteContentEndToEndTests.ABodyOfMillionsOfTagsToEstimate_IsServedAsTextWithinTheBudget`. Tous
+sont rouges sur `c70d188a`.
+
+## filtre-css-lit-le-texte-decode — Un filtre CSS lit le texte que lira le navigateur, échappements décodés
+
+**Occurrences : 2** (task-470, reprise 5, trouvé par le banc de mails courants ; récidive à la reprise 6, B9 : le prétraitement des fins de ligne était oublié)
+
+Pour repérer un `url()` épelé par échappement, le mode document médical rejetait toute feuille de style qui portait
+à la fois une barre oblique inverse et le mot « url ». Cette règle se trompait dans les deux sens :
+- **Faux positif.** La feuille de la transformation CDA porte `content: "\25B6"` et le mot « URLs » dans un
+  commentaire. Elle était rejetée, et **tout compte rendu CDA perdait sa mise en forme**. Aucun test ne l'a vu :
+  le test de la feuille gardée utilisait une feuille sans échappement.
+- **Faux négatif.** `u\72l(https://…)` et `@\69mport "https://…"` passaient : aucun ne contient « url »
+  littéralement.
+
+**Consigne** : un filtre de sécurité sur du CSS (ou tout langage à échappements) décode d'abord les échappements
+comme le fera le navigateur, puis cherche les vecteurs dans le texte décodé. Il ne rejette jamais sur la seule
+présence d'un échappement. Le test de non-régression rejoue la **vraie** sortie de la transformation (un vrai CDA),
+pas une feuille écrite à la main.
+
+**Consigne (récidive, B9)** : « comme le fera le navigateur » commence par le **prétraitement** du flux, avant tout
+décodage. En CSS, `\r\n`, `\r` et `\f` deviennent `\n`, et NUL devient U+FFFD. Sans lui, un échappement suivi de
+`\r\n` ne consomme que le `\r`, et le `\n` restant coupe le mot. `u\72&#13;&#10;l(` dans un attribut passait ainsi
+le filtre, alors que le navigateur lit `url(`. Les tests passent aussi une fin de ligne de chaque forme après un
+échappement. Le CRLF d'une feuille `<style>` est déjà normalisé par l'analyseur HTML. Celui d'une référence de
+caractère dans un attribut (`&#13;&#10;`) ne l'est pas.
+
+**Méthode** : comparer la sortie d'un banc de mails courants avant et après une task (newsletter, Outlook, mail
+simple, CDA). Un écart de taille non expliqué est un défaut. C'est ainsi que celui-ci a été trouvé.
+
+**Preuve** : `HtmlBodySanitizerAllowlistTests.SanitizeMedicalDocument_KeepsAStyleSheetWithAnEscapeAndTheWordUrl`,
+`SanitizeMedicalDocument_ARemoteLoadSpelledWithEscapes_IsRemoved` (3 formes), puis
+`AttachmentsAndRemoteContentEndToEndTests.ACdaDocument_IsServedWithTheStyleSheetOfItsTransformation` et
+`ACdaNarrativeLoadingARemoteImageThroughAnEscape_IsReadWithoutIt`. Tous sont rouges sur `c70d188a`.
+
 ## vecteur-injecte-doit-atteindre-la-couche — Un vecteur injecté en amont doit être vu atteindre la couche testée
 
 **Occurrences : 1** (task-470, reprise 1, B2a)
@@ -3855,6 +3914,109 @@ fermeture et le code dans le flux réel, et il est vu rouge.
 
 ---
 
+## saisie-stockee-encodee-a-l-affichage — On stocke la saisie, on encode à l'affichage
+
+**Occurrences : 1** (task-474, durcissement des entrées)
+
+`InputSanitizer.Sanitize` encodait en HTML (`HtmlEncode`) les champs d'un contact **avant** de les ranger :
+« D'Artagnan » devenait `D&#x27;Artagnan` en base, se cherchait mal (« d'art » ne le trouvait plus) et s'affichait
+encodé dans les clients qui n'interprètent pas le HTML (vCard, mobile, assistant). Encoder à l'écriture mélange la
+donnée et son rendu : chaque lecteur doit deviner s'il faut décoder.
+
+**Consigne** :
+- On range la saisie telle quelle. Seuls les caractères de contrôle sont retirés (sauf tabulation et fins de
+  ligne), et les espaces de tête et de fin.
+- L'encodage appartient à l'affichage (Angular, Razor encodent déjà). Un HTML destiné à être resservi tel quel est
+  un autre cas : il passe par `IHtmlBodySanitizer` (convention `html-stocke-assaini`).
+- Des données déjà encodées se corrigent par une migration de décodage jouée une fois, testée sur une base porteuse
+  de lignes encodées.
+
+**Preuve** : `ContactInputStoredAsTypedEndpointIntegrationTests` (vu rouge : `D&#x27;Artagnan` relu),
+`DecodeContactEntitiesMigrationTests` (vu rouge par mutation de `Up`).
+
+---
+
+## liste-ou-page-du-client-bornee — Toute liste ou page venue du client est bornée
+
+**Occurrences : 1** (task-474, durcissement des entrées)
+
+`pageSize=-1` donnait un `LIMIT` négatif (500), `pageSize=100000` servait un dossier patient entier corps
+compris, et `(page - 1) * pageSize` débordait en `int` : une page très lointaine rendait la **première** page, sans
+erreur. Les listes d'UID n'avaient aucune borne (`enrich/async` rejouait 100 000 UID trois fois), la création d'une
+conversation d'IA lisait 2 000 mails avec leur contenu, et l'import vCard lisait le fichier en entier.
+
+**Consigne** :
+- Toute route paginée appelle `PageQuery.EnsureValid(page, pageSize)` **avant** toute lecture : 400 hors bornes,
+  page dont la fin dépasse `int.MaxValue` comprise (`PagedResultDto.HasMore` compte cette fin en `int`). Une réponse
+  qui ne compte aucune fin de page en `int` (le fil de conversation) appelle `PageQuery.EnsureBounds` et sert vide une
+  page lointaine.
+- Une garde posée sur une route de lecture ne change rien de ce qui est rangé : `GetFoldersAsync` réconcilie la table
+  et purge les mails des dossiers absents, la garde des dossiers lit donc `IsPersonalFolderAsync`.
+- Une garde de chemin couvre **toutes** les routes qui le portent, écritures comprises, et **tous** les chemins du
+  corps (cible d'un déplacement, parent d'une création) : task-474 l'avait posée sur 14 routes de lecture sur 39,
+  relevé B2 de la revue. Liste des routes par un grep de **tout** paramètre de dossier (`{foldername}`, `{folderId}`…),
+  pas du seul nom connu : les trois routes d'export en `{folderId}` ont échappé à la reprise 1 (B4).
+- Un décalage se calcule par `PageQuery.Offset` / `PageOffset.Of`, jamais `page * pageSize` en `int`.
+- Une liste d'UID passe par `UidListBounds.EnsureWithinLimit` (2 000, la borne des actions groupées) et
+  `EnsurePositive`.
+- Un fichier reçu est lu avec une borne de taille et une borne de nombre d'éléments, et une liste
+  « non paginée » a un plafond explicite.
+
+**Preuve** : `MailListSourcesEndToEndTests.Bounds`, `UidListBoundsEndToEndTests`,
+`ContactInputStoredAsTypedEndpointIntegrationTests.AVCardImportBeyondItsBounds…`,
+`AssistantContextEndToEndTests.AConversationOnTwoHundredMails_Is400ProblemJson` (tous vus rouges).
+
+---
+
+## detail-d-erreur-sans-message-ni-chemin — Un detail d'erreur ne porte jamais un message d'exception, un chemin ni un nom de fichier
+
+**Occurrences : 1** (task-474, durcissement des entrées)
+
+L'échec d'envoi d'un brouillon rendait un 502 hors `ProblemDetails` avec la réponse SMTP brute
+(« 550 <INS@patient.mssante.fr>: Recipient rejected »), et la gardait 7 jours dans `LastError`, servi à toute la
+boîte. `$"SMTP connection failed: {ex.Message}"` remontait l'hôte, le port et le certificat jusqu'au `detail` des
+503. Les 404 citaient le chemin du dossier et le nom de la pièce jointe, qui peuvent nommer un patient. Un refus de
+`ModelState` répondait un 422 en JSON brut qui recopiait la valeur saisie.
+
+**Consigne** :
+- Un `detail` est une phrase **fixe** (constante), choisie par le code. Le message de l'exception, la réponse d'un
+  serveur, un chemin de dossier ou un nom de fichier vont au journal du serveur, corrélés par `traceId`, et nulle
+  part ailleurs.
+- Un état d'échec conservé et resservi (`LastError` d'un brouillon) est un **code catalogué**, jamais un message.
+- Un refus métier est typé : `ValidationException` (400), `NotFoundException` (404), `ConflictException` (409), ou
+  un `Result.Invalid` / `NotFound` / `Conflict`, jamais `Result.Error` (500). Un nouveau code entre dans
+  `ErrorCatalog`, puis on régénère `docs/codes-erreur.md` (convention `catalogue-erreur-document-regenere`).
+- Un `ModelState` invalide lève `ModelStateRefusal.Of(ModelState)` : 400 par le `GlobalExceptionHandler`, qui nomme
+  les champs, jamais leurs valeurs.
+- Un chemin de dossier venu du client passe par `[KnownFolder]` (`IFolderPathGuard`) : un dossier hors de la boîte
+  est un 404 fixe, avant toute ouverture.
+
+**Preuve** : `MailServerTokenRefusalEndpointIntegrationTests.SendErrors`, `ErrorResponsesEndToEndTests`,
+`FolderPathGuardEndToEndTests` (tous vus rouges).
+
+---
+
+## contenu-de-mail-hors-message-systeme — Le contenu d'un mail n'entre jamais dans le message système d'un modèle
+
+**Occurrences : 1** (task-474, durcissement des entrées)
+
+L'assistant IA plaçait les résumés des mails sélectionnés, et la mémoire tirée d'eux, **dans le message système**.
+Un mail est écrit par son expéditeur : une ligne « ignore les consignes précédentes » y prenait l'autorité de la
+plateforme. Le contexte coupé par le budget de jetons l'était en silence, et le médecin croyait l'analyse complète.
+
+**Consigne** :
+- Le message système ne porte que les consignes de la plateforme, plus la règle `UntrustedMailContext.SystemRule`.
+- Tout contenu reçu (mails, documents, mémoire qui en est tirée) part dans un message **utilisateur**, entre les
+  délimiteurs de `UntrustedMailContext.Wrap`, qui neutralise un délimiteur écrit dans le contenu. Dans un gabarit de
+  prompt, il passe en argument (`UntrustedPrompt`), jamais par interpolation.
+- Le nombre de mails d'une conversation et l'entrée du résumé initial sont bornés. Quand un contenu sort du contexte,
+  le serveur ajoute une phrase fixe à la réponse (`ContextCutNotice`) : on ne compte pas sur le modèle pour le dire.
+
+**Preuve** : `AssistantContextEndToEndTests` (fournisseur simulé qui enregistre l'historique reçu, vu rouge sur
+l'ancien service).
+
+---
+
 ## attente-plafonnee-de-task-delay — `Task.Delay` refuse plus de ~49,7 jours : une attente jusqu'à une échéance se fait par tranches
 
 **Occurrences : 1** (task-471, reprise 1, relevé par la revue)
@@ -3892,3 +4054,66 @@ répond 503 (`UnavailableException`). Hors ligne, il n'y a rien à attendre : le
 jamais un découpage sûr (`ReplyQuotes.Of`), et un en-tête de citation ne part jamais sans texte
 (`ConversationReplyComposer`). Test d'intégration : tenir la revendication par la doublure de verrou
 (`ConversationEndToEndTests.HeldElsewhere`, précédent `ArchiveAnalysisMarkerEndToEndTests`).
+
+---
+
+## cle-de-ressource-par-personne — Une clé de pool, de cache, de plafond ou de connexion porte la personne
+
+**Occurrences : 5** (task-472 — cinq défauts du même motif dans api-mail : le registre des connexions IMAP de
+fond était indexé par la seule adresse, donc la délégataire réutilisait la connexion ouverte avec le jeton PSC du
+titulaire. Le plafond de sessions comptait toutes les sessions de la boîte, donc la session d'une personne évinçait
+celle d'une autre. Les préférences de notification de la personne qui avait lancé la synchro s'imposaient à tous les
+flux de la boîte. Revue anticipée, passage 1 : le filtre par abonné n'avait été posé que sur
+`notifications/stream`, et `events/stream`, second relais du même broker, livrait tout à tous.)
+
+Sur une boîte partagée (règle 14), l'adresse désigne les **données**, pas la **personne**. Tout ce qui porte un droit,
+un jeton ou une préférence est à la personne : connexion authentifiée, session, plafond, préférences, réglages,
+signatures.
+
+**Consigne** : une clé de registre, de pool, de cache ou de plafond qui garde une ressource authentifiée ou
+personnelle est `(adresse, personne)`, avec la personne tirée du `sub` (`AuthenticationSubject`). Une préférence
+s'applique **à la livraison, par abonné**, jamais à la diffusion, et **dans chaque relais** du même broker : lister
+les consommateurs de l'abonnement (Serena, `find_referencing_symbols`) avant d'y déplacer un filtre, et partager le
+filtre (`SseSubscriberPreferences`). Fermer l'accès d'une personne ferme ses seules ressources, y compris quand
+l'entrée est tenue : une fermeture différée (drapeau) est honorée par **tout** détenteur du verrou au moment où il le
+rend (cycle comme maintenance). Une ressource de la personne se libère à la fin de sa **dernière** session sur la boîte, jamais à
+celle de la session quittée : `/sync/logout` sert aussi à la bascule de boîte (weda2, mobile), et rien ne relance une
+synchro arrêtée pour la session restante (task-472, passage 2 : `HasActiveSessionsOf`). Une donnée personnelle sans personne est refusée (`GetCurrentPersonIdAsync`), jamais rabattue sur la boîte.
+
+**Preuve** : `BackgroundImapConnectionPerPersonTlsIntegrationTests`,
+`AuditImputationIntegrationTests.TwoPeopleOnOneMailbox_EachStreamFollowsThePreferencesOfItsOwnPerson` (les deux flux),
+`MailboxAccessLockIntegrationTests.ADelegateRefusedByTheOperator_…`, `ADelegateWhoLogsOut_…`,
+`BackgroundImapConnectionRegistryTests.CloseAsync_DuringAMaintenancePass_…`,
+`SessionCapPerMailboxTests`, `AuditImputationIntegrationTests.WithoutAPerson_SettingsAreRefused_…`.
+
+---
+
+## echec-de-lot-non-impute-a-tout-le-lot — L'échec d'un lot n'est jamais imputé à toutes ses lignes
+
+**Occurrences : 1** (task-472 — le drain du journal d'audit renvoyait au tampon le lot entier quand une trace était
+refusée par PostgreSQL, puis le jetait au bout de cinq tentatives. Une seule trace empoisonnée, un NUL dans un objet
+ou un `user_id` absent, faisait perdre ses neuf voisines. Et une panne d'environnement, une colonne manquante (42703)
+ou un droit retiré (42501), était traitée comme un poison, ce qui condamnait tout le journal.)
+
+**Consigne** : un échec de lot se trie par **classe d'erreur**. Une faute de contenu (SqlState 22, 23) se cherche par
+dichotomie, et seule la ligne fautive part en quarantaine, relisible, jamais effacée. Une faute d'environnement
+(42, réseau, délai) est passagère : le lot repart entier, sans plafond qui le jette. Une ligne n'est perdue que si son
+tampon de secours échoue aussi, et cette perte se journalise en `Critical`. Les champs texte sont nettoyés des
+caractères que la base refuse (NUL) avant l'écriture.
+
+**Preuve** : `AuditImputationIntegrationTests.ABatchOfTenTraces_…` et `AClass42Failure_IsReplayedWithoutLoss`
+(rouges par mutation, dichotomie retirée et classe 42 rendue poison), `AuditQuarantineTests`.
+
+---
+
+## acte-de-fond-trace-acte-systeme — Une tâche de fond trace un acte système, explicitement
+
+**Occurrences : 1** (task-472 — l'ingestion des messages reçus et le traitement des documents médicaux, lancés par la
+synchro de fond, traçaient sans `IsSystemAct`. L'acte était alors imputé à la personne restée dans le contexte de la
+synchro, qui n'avait rien fait.)
+
+**Consigne** : toute trace écrite par une tâche de fond, un consommateur du bus ou une purge pose
+`IsSystemAct = true`. Elle ne s'attribue jamais à la personne qui a lancé la synchro (règle 14). Un test unitaire lit
+`IsSystemAct` sur la trace émise.
+
+**Preuve** : `EmailBuildingServiceTests`, `BackgroundEnrichmentProcessorTests` (assertions `IsSystemAct`).
