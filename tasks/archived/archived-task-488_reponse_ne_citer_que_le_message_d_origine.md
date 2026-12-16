@@ -685,3 +685,19 @@ consommé par api-mail). Boîte de recette : Virginie (formation), fil « RE: te
 | **Total cycle** | | **1 h 33 min** | **33 (16 min 52 s)** | **49 (3 h 28 min)** | **6 (3 min 36 s)** | |
 
 Autres commandes mesurées : lint ×6 (2 min 48 s), nuget-wait ×1 (23 s), restore ×1 (9.0 s)
+
+## Merged
+
+Merge du 2026-12-16, **forcé par l'humain** malgré la nuit e2e rouge du 2026-12-16 (E2E-BIO-002, E2E-BIO-008 —
+`nightly.py merge-check` code 1), après la recette humaine ok du même jour. Cette task ne porte pas
+`**Corrige la nuit**`. Arbitrages du passage 7 non tranchés au merge : comportement actuel conservé (refus hors ligne
+avec sortie proposée ; brouillon rouvert sans citation pilotée).
+
+Ordre : dtos-mss, api-mail, api-mcp, client-mobile, client-angular (règle 11).
+
+- `dtos-mss` #84 → squash `db403b16` (CI develop verte)
+- `api-mail` #407 → squash `23b8a5ce` (catalogue fusionné avec develop vérifié sans clé en double)
+- `api-mcp` #17 → squash `16e22646` (aucune CI sur develop pour ce dépôt)
+- `client-mobile` #153 → squash `2c1bc227`
+- `client-angular` PR 12529 → squash `caa9946e` sur `feature/nova-mss-weda-integration`
+- Branches distantes supprimées sur les cinq dépôts ; pas de branche locale sur le poste (task codée sur forge-1).
