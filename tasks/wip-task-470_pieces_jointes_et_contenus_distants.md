@@ -164,9 +164,9 @@ Règles :
 | /sonar | skipped | 0.1 s | 4 (5 min 20 s) | 15 (1 h 24 min) | 6 (3 min 40 s) | api-mail 4B/15T, api-mail inchangé depuis l'analyse après reprise 7 (ffee334f, marqueur vert /sonar) |
 | /lint-angular | ok | 16 s | — | — | — | après reprise 8, client-angular inchangé, 0 erreur |
 | /lint-mobile | ok | 23 s | — | — | — | après reprise 8, 0 erreur |
-| /e2e | failed | 5 min 31 s | — | — | — | e2e ×4 (7 min 01 s), rouge mobile E2E-ATTACH-003 : CSP task-469 bloque le fetch blob du test |
+| /e2e | ok | 3 min 42 s | — | — | — | e2e ×6 (10 min 12 s), après reprise 8, vert, 1 flaky angular (proxy) |
 | /review | failed | 3 min 27 s | — | — | — | conflits de synchronisation (client-mobile, client-angular) |
-| **Total cycle** | | **20 min 44 s** | **33 (21 min 37 s)** | **52 (5 h 31 min)** | **6 (3 min 40 s)** | |
+| **Total cycle** | | **18 min 55 s** | **33 (21 min 37 s)** | **52 (5 h 31 min)** | **6 (3 min 40 s)** | |
 
 Autres commandes mesurées : lint ×6 (2 min 35 s), restore ×2 (1 min 26 s)
 
@@ -798,20 +798,20 @@ Prévention, dans `conventions/csharp.md` :
 
 ## E2E log
 
-Passe après la reprise 7 (synchronisation), sur le code approuvé au passage 9 et nettoyé par `/sonar`. Les deux voies partagent un montage. Périmètre : `socle,E2E-ATTACH-003,E2E-DETAIL-007`.
+Passe après la reprise 8 (test E2E-ATTACH-003 du mobile adapté sans fetch dans la page), sur le code approuvé au passage 10. Les deux voies partagent un montage. Périmètre : `socle,E2E-ATTACH-003,E2E-DETAIL-007`.
 
 | Voie | Mode | Code | Dépôts |
 |---|---|---|---|
-| mobile | jouée (both) | 1 | api-mail `ffee334f`, client-mobile `7abe9b9d` |
-| angular | jouée (both) | 0 | api-mail `ffee334f`, client-angular `8b7d894f`, client-mobile-e2e `7abe9b9d` |
+| mobile | jouée (both) | 0 | api-mail `ffee334f`, client-mobile `30d49510` |
+| angular | jouée (both) | 0 | api-mail `ffee334f`, client-angular `8b7d894f`, client-mobile-e2e `30d49510` |
 
 Socle + 2 scénarios créés : E2E-ATTACH-003, E2E-DETAIL-007
 
-**E2E : ROUGE** — 1 motif(s) de blocage.
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
 
-**Bloquant** (1) :
+**Flaky (vert au second essai, non bloquant)** (1) :
 
-- [mobile] rouge : « pièces jointes — le PDF d'un document médical s'affiche ; une pièce HTML déguisée ne s'exécute pas » (E2E-ATTACH-003)
+- [angular] « pièces jointes — le PDF d'un document médical s'affiche ; une pièce HTML déguisée ne s'exécute pas » (E2E-ATTACH-003)
 
 ### Matrice de parité
 
@@ -819,15 +819,19 @@ Socle + 2 scénarios créés : E2E-ATTACH-003, E2E-DETAIL-007
 |---|---|---|---|---|---|
 | E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
 | E2E-DETAIL-007 | 1 | headless | Un mail aux images distantes, même déguisées, ne charge rien avant « Afficher les images » | ✅ | ✅ |
-| E2E-ATTACH-003 | 1 | headless | Le PDF d'un document médical s'affiche ; une pièce HTML déguisée ne s'exécute pas | ✅ | ❌ |
+| E2E-ATTACH-003 | 1 | headless | Le PDF d'un document médical s'affiche ; une pièce HTML déguisée ne s'exécute pas | ⚠️ flaky | ✅ |
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
-- Flaky : aucun. Quarantaine : aucune. Divergence ouverte : aucune.
+- Le flaky Angular vient du proxy du serveur de dev weda2 (port 4200) : `socket hang up` sur un appel de préparation, avant toute
+  assertion, puis vert au second essai. Il est inscrit au registre des flaky de `conventions/e2e.md` (5ᵉ scénario touché par
+  cette signature). Quarantaine : aucune. Divergence ouverte : aucune.
 - Démontage vérifié : ports e2e libres, aucun conteneur e2e résiduel.
 
-### Diagnostic du rouge (mobile, E2E-ATTACH-003)
+### Passe précédente (après la reprise 7) — rouge, levé par la reprise 8
+
+Le mobile était rouge sur E2E-ATTACH-003 : la CSP de task-469 bloquait le `fetch` de l'URL `blob:` fait par le test.
 
 - Échec identique aux deux essais : `page.evaluate: TypeError: Failed to fetch`, à `e2e/specs/functional.spec.ts:2491`. Le test relit,
   dans la page, l'URL `blob:` de l'aperçu PDF par `fetch` pour en contrôler le type et l'en-tête `%PDF-`.
