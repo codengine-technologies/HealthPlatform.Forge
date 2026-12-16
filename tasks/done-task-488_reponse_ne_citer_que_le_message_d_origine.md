@@ -648,6 +648,24 @@ Socle + 3 scénarios créés : E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003
 
 Label `awaiting-human-merge`. Ordre de merge : dtos-mss, api-mail, puis api-mcp, client-mobile, client-angular (règle 11).
 
+## Retours de recette
+
+### Recette du 2026-12-16 — **ok** (humain, poste)
+
+Montage `/recette` (135 s), branches de la task fusionnées localement avec leur intégration, sans conflit :
+api-mail `c1d97ef3`, client-mobile `ed5f526`, client-angular `c8ccd7be`. Non lancés : api-mcp, dtos-mss (paquet NuGet
+consommé par api-mail). Boîte de recette : Virginie (formation), fil « RE: test » avec Cyril (INBOX, UID 16312 à
+16314) et « RE: Avis - adaptation de la lévothyroxine - GAUTHIER » (UID 15281) pour la règle de doute.
+
+- **Verdict humain : ok.** Les détails de chaque étape n'ont pas été rapportés.
+- **Point à creuser (hors task-488, vue chat de task-487)** : la bulle d'UID 16314 (« Si tu peux dis moi ») s'affiche
+  en entier, sans repli, alors que son historique, comparé en texte brut, figure bien dans son parent (UID 16313, dont
+  la bulle se replie). Le découpage échoue peut-être sur le texte tiré du HTML (`ConversationText.Read`). Par la
+  règle de doute, une réponse à ce message cite tout le message, ce qui est conforme à la décision 2. À instruire par
+  un `/po` si l'humain le souhaite.
+- **Arbitrages restés ouverts** (passage 7, non tranchés pendant la recette) : réponse avec citation hors ligne
+  (refus actuel avec sortie proposée), citation d'un brouillon de réponse rouvert (recommandation : task de suivi).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-488 --sync` — ne pas éditer à la main)*
@@ -663,6 +681,7 @@ Label `awaiting-human-merge`. Ordre de merge : dtos-mss, api-mail, puis api-mcp,
 | /e2e | ok | 4 min 56 s | — | — | — | e2e ×4 (10 min 25 s) |
 | /review | ok | 29 min 01 s | 5 (2 min 04 s) | 3 (29 min 55 s) | — | dtos-mss 2B/0T, api-mail 1B/1T, client-mobile 1B/1T, client-angular 1B/1T |
 | /tech-writer | ok | 50 s | — | — | — | — |
-| **Total cycle** | | **1 h 19 min** | **33 (16 min 52 s)** | **49 (3 h 28 min)** | **6 (3 min 36 s)** | |
+| /recette | ok | 13 min 58 s | — | — | — | — |
+| **Total cycle** | | **1 h 33 min** | **33 (16 min 52 s)** | **49 (3 h 28 min)** | **6 (3 min 36 s)** | |
 
 Autres commandes mesurées : lint ×6 (2 min 48 s), nuget-wait ×1 (23 s), restore ×1 (9.0 s)
