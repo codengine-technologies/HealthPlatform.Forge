@@ -3,6 +3,7 @@
 **Repos**: forge, client-angular *(forge : plan de contrôle `HealthPlatform.Forge`, le hook `PostCompact` de
 `.claude/settings.json` et son test ; client-angular : retirer `front/.claude/compact-log.txt` du suivi et l'ignorer,
 PR Azure DevOps vers `feature/nova-mss-weda-integration`)*
+**Couloir**: forge-4
 **Dependencies**: aucune
 **Epic**: aucun
 
