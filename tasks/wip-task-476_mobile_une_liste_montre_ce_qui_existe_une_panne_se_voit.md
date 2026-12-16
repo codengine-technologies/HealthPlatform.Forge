@@ -1,6 +1,7 @@
 # todo-task-476.md — Mobile : une liste montre ce qui existe, une panne se voit
 
 **Repos**: client-mobile, api-mail
+**Couloir**: forge-4
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13. Porte le seul constat
@@ -154,3 +155,18 @@ Règles :
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : non applicable — aucune donnée de santé persistée sur l'appareil
 - **AIPD / impact RGPD** : inchangée
+
+## Branches
+> **Pré-flight** : bascule de `client-angular` chore/hpf-task-536-journal-de-compaction-hors-des-depots-de (task-536 en done-) → feature/nova-mss-weda-integration @2294a849.
+
+- `client-mobile` (pushed) : fix/hpf-task-476-mobile-une-liste-montre-ce-qui-existe — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-476-mobile-une-liste-montre-ce-qui-existe
+- `api-mail` (pushed) : fix/hpf-task-476-mobile-une-liste-montre-ce-qui-existe — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-476-mobile-une-liste-montre-ce-qui-existe
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-476 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 17 s | — | — | — | — |
+| **Total cycle** | | **17 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
