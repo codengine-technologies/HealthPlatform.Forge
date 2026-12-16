@@ -159,16 +159,16 @@ Règles :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
-| /develop | ok | 30 min 32 s | 25 (13 min 58 s) | 33 (3 h 35 min) | — | api-mail 19B/25T, client-angular 3B/5T, client-mobile 3B/3T, reprise 6 |
+| /develop | ok | 33 min 08 s | 28 (15 min 54 s) | 36 (4 h 05 min) | — | api-mail 20B/26T, client-angular 4B/6T, client-mobile 4B/4T, reprise 7 |
 | /review-code | ok | 2 min 11 s | — | — | — | passage 7 |
 | /sonar | ok | 1 h 08 min | 3 (3 min 31 s) | 10 (55 min 16 s) | 4 (2 min 24 s) | 2 itération(s), api-mail 3B/10T |
 | /lint-angular | ok | 56 s | — | — | — | 0 erreur |
 | /lint-mobile | ok | 25 s | — | — | — | 0 erreur |
 | /e2e | ok | 4 min 07 s | — | — | — | e2e ×2 (3 min 44 s) |
 | /review | failed | 3 min 27 s | — | — | — | conflits de synchronisation (client-mobile, client-angular) |
-| **Total cycle** | | **1 h 50 min** | **28 (17 min 29 s)** | **43 (4 h 31 min)** | **4 (2 min 24 s)** | |
+| **Total cycle** | | **1 h 53 min** | **31 (19 min 25 s)** | **46 (5 h 00 min)** | **4 (2 min 24 s)** | |
 
-Autres commandes mesurées : lint ×2 (1 min 02 s)
+Autres commandes mesurées : lint ×2 (1 min 02 s), restore ×2 (1 min 26 s)
 
 ## Branches
 
@@ -677,6 +677,37 @@ Suites, sur `d1b7291d` :
 
 Prévention, dans `conventions/csharp.md` : `filtre-css-lit-le-texte-decode` passe à 2 occurrences. Décoder comme le
 navigateur commence par son prétraitement des fins de ligne, avant les échappements.
+
+### Reprise 7 après /review — synchronisation (décision humaine du 2026-12-16)
+
+Portée : la synchronisation, le renommage du scénario et les trois suggestions de test du passage 8. Rien d'autre.
+
+- **Synchronisation** (fusion, jamais de rebase) :
+  - api-mail : `origin/develop`, sans conflit (merge `b5621ea4`).
+  - client-mobile : `origin/develop`, conflit dans `e2e/specs/functional.spec.ts`, résolu en gardant les deux tests
+    (E2E-COMPOSE-007 de task-469 et le scénario PDF de cette task). Merge `090a3d0`.
+  - client-angular : `origin/feature/nova-mss-weda-integration`, conflit d'imports dans
+    `medical-document-modal.component.ts`, résolu en gardant `isHprimDocument` de task-534 et l'import `previewBlob`
+    de cette task, à la place qu'il occupe sur la branche d'intégration. Merge `152d5e2c`. Le diff contre la branche
+    d'intégration ne porte plus que l'aperçu par identifiant et le blob typé de task-470.
+- **Renommage** : `E2E-ATTACH-002` devient `E2E-ATTACH-003` dans le catalogue, les seeds hostiles d'api-mail, les
+  deux clients (`7abe9b9`, `8b7d894f`, `3e6dbf24`) et `conventions/e2e.md`. Les mentions de task-535 restent.
+  `ScenarioCatalogTests` : 19 verts.
+- **Suggestions de test** (`ffee334f`) :
+  - `HtmlDepthEstimatorTests` : bornes exactes, forme par forme. L'estimation vaut la pile réelle plus les ouvrantes
+    d'une région opaque, et deux tests exigent l'égalité. Les deux bornes sont prouvées par mutation de `TooDeep` :
+    `> maxDepth + 1` (un cran de moins) donne 24 rouges sur `Exceeds_NeverStaysBelowTheDepthTheParserBuilds`, et
+    `>= maxDepth` (un cran de plus) donne 24 rouges sur `Exceeds_CountsNothingBeyondTheStackAndTheOpaqueOpenings`.
+    Source restaurée ensuite.
+  - Le commentaire du cas `u\&#10;rl(` dit maintenant ce qui se passe : le rejet est plus large que le navigateur,
+    voulu par prudence.
+- **Suites**, sur le code fusionné :
+  - api-mail : build 0 erreur, 0 avertissement. Domaine 388, infrastructure 757, api 1 453, application 4 848
+    (1 test propre à Windows sauté), intégration 1 552 (25 min 58 s). Tout est vert, vert marqué (`ffee334f`).
+  - client-mobile : `npm ci`, build, 2 447 tests verts, specs e2e compilées. Vert marqué (`7abe9b9`).
+  - client-angular : `npm ci`, build, 12 tâches nx de test réussies, specs e2e compilées. Vert marqué (`8b7d894f`).
+- `contract_impact.py check` : 0, aucun impact pour les trois consommateurs.
+- Serena : non utilisé, la reprise ne modifie aucun appelant (résolution d'imports et de tests).
 
 ## Sonar log
 
