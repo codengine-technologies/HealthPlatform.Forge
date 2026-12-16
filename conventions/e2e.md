@@ -79,6 +79,21 @@
 - **Origine** : task-487 (recette du 2026-11-18)
 - **Occurrences** : 1
 
+### identifiant-de-scenario-entre-couloirs — Deux couloirs peuvent prendre le même identifiant de scénario
+- **Piège** : le prochain identifiant libre (`E2E-ATTACH-002`) se lit sur `origin/develop`. Deux tasks en cours dans
+  deux couloirs, parties du même `develop`, le prennent toutes deux pour deux scénarios différents. Chaque branche
+  est verte, chaque porte aussi : la collision n'apparaît qu'au merge de la seconde PR (conflit du catalogue, deux
+  tests du même tag dans chaque client).
+- **Consigne** : avant d'ajouter un scénario, chercher l'identifiant visé sur les branches ouvertes d'api-mail, en
+  plus d'`origin/develop`. Tout identifiant pris par une branche distante est occupé :
+  `git -C Api/Mail fetch -q origin && git -C Api/Mail grep -l "id: E2E-ATTACH-002" $(git -C Api/Mail branch -r --format='%(refname:short)' | grep -E '(feat|fix|chore)/') -- e2e/scenarios.yml`.
+  Si l'identifiant est déjà pris, prendre le suivant.
+- **Preuve** : la collision a été constatée à la validation finale de task-470. `E2E-ATTACH-002` v1 était pris le
+  2026-12-15 (task-470, forge-3), puis repris le 2026-12-16 par task-535 (forge-2, PR #410). La commande ci-dessus
+  liste les deux branches.
+- **Origine** : task-470 (validation finale, 2026-12-16)
+- **Occurrences** : 1
+
 ### attendre-le-rendu-apres-la-reponse — Une réponse reçue n'est pas une liste affichée
 - **Piège** : un `expect.poll` qui relance une recherche puis lit aussitôt `isVisible()` sur la ligne attendue. La
   réponse est arrivée, mais la liste ne l'a pas encore rendue : `false` à chaque tour, et le tour suivant relance la
