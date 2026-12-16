@@ -154,3 +154,17 @@ le cherche comme biologie anormale, est vert sur weda2.
 - **Référentiels métier** : interprétation HL7 0078 (« > ») inchangée ; aucun autre.
 - **Hébergement HDS** : non concerné. Données fictives de banc e2e uniquement.
 - **AIPD / impact RGPD** : inchangée.
+
+## Branches
+- `api-mail` (pushed) : fix/hpf-task-537-nuit-e2e-du-16-ins-de-fixture-a-cle — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-537-nuit-e2e-du-16-ins-de-fixture-a-cle
+- `client-mobile` (pushed) : fix/hpf-task-537-nuit-e2e-du-16-ins-de-fixture-a-cle — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-537-nuit-e2e-du-16-ins-de-fixture-a-cle
+- `client-angular` (pushed, TFS) : fix/hpf-task-537-nuit-e2e-du-16-ins-de-fixture-a-cle — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-537 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 54 s | — | — | — | — |
+| **Total cycle** | | **54 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
