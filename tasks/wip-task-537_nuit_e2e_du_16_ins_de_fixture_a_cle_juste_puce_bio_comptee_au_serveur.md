@@ -257,6 +257,39 @@ le cherche comme biologie anormale, est vert sur weda2.
   - la suite complète d'api-mail est à rejouer, son marqueur est périmé.
 - Serena : utilisé par le relecteur (4 recherches dans api-mail). Repli `git grep` pour les clients.
 
+## Sonar log
+
+- Phase 1 (code neuf) : Quality Gate OK, new_coverage = 100,0 %.
+- Phase 1, issues corrigées : 2 code smells, tous deux dans le garde `E2eFixtureInsKeyTests` :
+  - CA1860 : `Any()` remplacé par `Count > 0` sur une `List` ;
+  - CA1859 : `Entries` rend sa `List`.
+  - Commit `18ba12c9`. `conventions/csharp.md` : CA1859 passe à 22 occurrences, et une entrée CA1860 est créée.
+- Phase 1, tests ajoutés : 0. Le code neuf est déjà couvert à 100 %.
+- Phase 2 (dette ancienne) : non jouée. La task ne touche aucun code de production (`src/` inchangé).
+- Build et tests : verts sur `18ba12c9`. Build Release et cinq suites avec couverture : 388, 4 628, 757, 1 460 et
+  1 527 tests, 0 échec.
+  - **Flaky préexistant hors task** dans `MailClientSessionManagerCoverageTests` (task-335) :
+    `AcquireSmtpSlotAsync_WhenCancelledAsTheSlotIsGranted_…`, puis `LockImapClientAsync_WhenCancelledAsTheLockIsGranted_…`.
+  - Sa cause est une course entre l'annulation et l'octroi du verrou : quand l'octroi gagne, aucune exception n'est
+    levée.
+  - Il a rougi 2 fois sur 4 passes complètes de la suite application, et il est vert seul (5 sur 5).
+  - Il est sans lien avec le diff. La suite application a été rejouée verte sur le même binaire.
+- Marqueur vert : api-mail `18ba12c9` (sonar).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → (ERROR au 1er passage : 2 new_violations, corrigées) |
+| New coverage | 99,1 % | 100,0 % | +0,9 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,3 % | 0,3 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-537 --sync` — ne pas éditer à la main)*
@@ -266,4 +299,5 @@ le cherche comme biologie anormale, est vert sur weda2.
 | /start | ok | 54 s | — | — | — | — |
 | /develop | ok | 1 h 08 min | 3 (2 min 03 s) | 11 (35 min 57 s) | — | api-mail 1B/9T, client-mobile 1B/1T, client-angular 1B/1T |
 | /review-code | ok | 3 min 05 s | — | — | — | — |
-| **Total cycle** | | **1 h 12 min** | **3 (2 min 03 s)** | **11 (35 min 57 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 1 h 07 min | 2 (2 min 35 s) | 12 (59 min 06 s) | 4 (2 min 39 s) | 2 itération(s), api-mail 2B/12T |
+| **Total cycle** | | **2 h 19 min** | **5 (4 min 38 s)** | **23 (1 h 35 min)** | **4 (2 min 39 s)** | |
