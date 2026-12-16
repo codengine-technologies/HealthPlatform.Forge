@@ -260,6 +260,10 @@ Règles :
   - la puce ne se relit plus sur le seul retour du filtre ou d'une demande servie : test « the filter state coming back… reads nothing again », preuve **Q5** rouge.
 - Auto-contrôle : `mergeFolderUids` n'a plus d'appelant (remplacé). Les envois, eux, passent tous par `sendMail`, `sendDraft`, `sendPendingEmail` ou `replyToConversation` (vérifié par `grep` de `this.http.post` vers `send`/`reply` dans `mss-api.service.ts`).
 
+## Sonar log
+
+Sonar : skipped — aucun fichier analysé par Sonar (api-mail ne change que `e2e/scenarios.yml`, règle du 2026-11-19). Pas de KPI : la PR api-mail le dit.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -337,4 +341,5 @@ N1, N2 et N3 sont corrigés et prouvés rouges (Q1 à Q6). Le diff de la reprise
 | /start | ok | 17 s | — | — | — | — |
 | /develop | ok | 7 min 53 s | 4 (2 min 23 s) | 6 (32 min 00 s) | — | client-mobile 3B/4T, api-mail 1B/2T, reprise 2 |
 | /review-code | ok | 2 min 54 s | — | — | — | — |
-| **Total cycle** | | **11 min 04 s** | **4 (2 min 23 s)** | **6 (32 min 00 s)** | **0 (0.0 s)** | |
+| /sonar | skipped | 4.2 s | — | — | — | aucun fichier analysé par Sonar |
+| **Total cycle** | | **11 min 08 s** | **4 (2 min 23 s)** | **6 (32 min 00 s)** | **0 (0.0 s)** | |
