@@ -159,14 +159,14 @@ Règles :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
-| /develop | ok | 33 min 08 s | 28 (15 min 54 s) | 36 (4 h 05 min) | — | api-mail 20B/26T, client-angular 4B/6T, client-mobile 4B/4T, reprise 7 |
+| /develop | ok | 8 min 57 s | 29 (16 min 17 s) | 37 (4 h 07 min) | — | api-mail 20B/26T, client-angular 4B/6T, client-mobile 5B/5T, e2e ×1 (5 min 59 s), reprise 8, test E2E-ATTACH-003 sans fetch |
 | /review-code | ok | 4 min 00 s | — | — | — | passage 9 |
 | /sonar | ok | 32 min 44 s | 4 (5 min 20 s) | 15 (1 h 24 min) | 6 (3 min 40 s) | 1 itération(s), api-mail 4B/15T, après reprise 7 |
 | /lint-angular | ok | 42 s | — | — | — | après reprise 7, 0 erreur |
 | /lint-mobile | ok | 26 s | — | — | — | après reprise 7, 0 erreur |
 | /e2e | failed | 5 min 31 s | — | — | — | e2e ×4 (7 min 01 s), rouge mobile E2E-ATTACH-003 : CSP task-469 bloque le fetch blob du test |
 | /review | failed | 3 min 27 s | — | — | — | conflits de synchronisation (client-mobile, client-angular) |
-| **Total cycle** | | **1 h 21 min** | **32 (21 min 14 s)** | **51 (5 h 29 min)** | **6 (3 min 40 s)** | |
+| **Total cycle** | | **56 min 50 s** | **33 (21 min 37 s)** | **52 (5 h 31 min)** | **6 (3 min 40 s)** | |
 
 Autres commandes mesurées : lint ×4 (2 min 06 s), restore ×2 (1 min 26 s)
 
@@ -708,6 +708,34 @@ Portée : la synchronisation, le renommage du scénario et les trois suggestions
   - client-angular : `npm ci`, build, 12 tâches nx de test réussies, specs e2e compilées. Vert marqué (`8b7d894f`).
 - `contract_impact.py check` : 0, aucun impact pour les trois consommateurs.
 - Serena : non utilisé, la reprise ne modifie aucun appelant (résolution d'imports et de tests).
+
+### Reprise 8 après /e2e — test E2E-ATTACH-003 sans fetch dans la page (décision humaine du 2026-12-16)
+
+- **Constat** (`/e2e` après la reprise 7) : mobile rouge sur E2E-ATTACH-003, aux deux essais. L'erreur est
+  `Failed to fetch` : la CSP de task-469 (`connect-src` sans `blob:`) refuse le `fetch` de l'URL `blob:` de l'aperçu
+  que le test faisait dans la page.
+- **Correctif** (client-mobile `30d4951`, `e2e/specs/functional.spec.ts` seulement) :
+  - un script d'amorce Playwright (`page.addInitScript`, injecté hors de la CSP) enveloppe `URL.createObjectURL` et
+    note, pour chaque blob, son type et ses cinq premiers octets (`Blob.slice().text()`, aucun accès réseau) ;
+  - le test lit la note de l'URL du cadre affiché. Il garde ses deux vérifications : type `application/pdf` et début
+    `%PDF-` ;
+  - la CSP et le code de l'application sont inchangés.
+- **Rouge** : le scénario d'avant le correctif, rouge sur le code fusionné (`/e2e`, deux essais).
+- **Vert** : E2E-ATTACH-003 seul (`run.mjs --serve-only` + `playwright --grep @E2E-ATTACH-003`), vert deux fois.
+- **Preuve par mutation** (montage `--serve-only`, `ng serve` recompile à chaque changement ; source restaurée après
+  chaque mutation) :
+  - M0 : `asPdf(blob)` → `blob` reste **vert**. Le serveur d'e2e sert déjà le PDF en `application/pdf`, donc le
+    typage côté client n'est pas observable par ce parcours. Il reste prouvé par les tests de composant de la task.
+  - M1 : blob retypé `application/octet-stream` → **rouge** sur « l'aperçu est typé application/pdf » (reçu
+    `application/octet-stream`).
+  - M2 : contenu `<html>` typé PDF → **rouge** sur « l'aperçu est le PDF du document » (reçu `<html`).
+  - Après restauration : vert.
+- **Suites** : client-mobile build OK, 2 447 tests SUCCESS, `tsc -p e2e` OK. Vert marqué (`30d4951`). api-mail et
+  client-angular ne sont pas touchés.
+- **Prévention** : `conventions/e2e.md` § `controle-sous-la-csp-de-l-application`, écrite à l'arrêt de `/e2e`. Le
+  correctif suit sa consigne.
+- **Contrôle du correctif** : seul ce test change. Le script d'amorce ne touche que sa page, et
+  `URL.createObjectURL` garde son résultat. La vérification du script hostile (`__e2eHostileExecuted`) est inchangée.
 
 ## Sonar log
 

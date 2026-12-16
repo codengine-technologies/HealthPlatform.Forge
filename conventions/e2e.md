@@ -108,6 +108,8 @@
   `src/index*.html` du client.
 - **Preuve** : E2E-ATTACH-003 (mobile, task-470). Le test était vert avant la synchronisation. Il est rouge aux deux
   essais dès la fusion de la CSP de task-469 (`connect-src` sans `blob:`). Le client Angular, sans CSP, reste vert.
+- **Résolution** : décision humaine du 2026-12-16. Le test lit le blob par un script d'amorce Playwright
+  (`page.addInitScript` enveloppant `URL.createObjectURL`), sans `fetch`. La CSP reste inchangée (client-mobile `30d4951`).
 - **Origine** : task-470 (`/e2e` après la reprise 7, 2026-12-16)
 - **Occurrences** : 1
 
