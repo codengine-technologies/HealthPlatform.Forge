@@ -308,6 +308,11 @@ Périmètre : la fusion seule. Ni correctif, ni passe qualité. `**Reprises**` i
 
 Sonar : skipped — aucun fichier analysé par Sonar (api-mail ne change que `e2e/scenarios.yml`, règle du 2026-11-19). Pas de KPI : la PR api-mail le dit.
 
+### Synchronisation 1
+
+Analyse non rejouée : la fusion `84384e46` est le seul code nouveau d'api-mail depuis `8a810759`
+(`git rev-list --no-merges HEAD ^8a810759 ^origin/develop` → 0), et api-mail ne change toujours que le catalogue YAML.
+
 ## Lint log
 
 `/lint-angular` : skipped — client-angular non touché.
@@ -315,6 +320,11 @@ Sonar : skipped — aucun fichier analysé par Sonar (api-mail ne change que `e2
 ## Lint mobile log
 
 `npm run lint` (ng lint) : **0 erreur, 0 avertissement** au premier passage (« All files pass linting »). Aucune itération, aucun commit. Le vert de `/develop` (`4512099`) reste valable.
+
+
+### Synchronisation 1
+
+Sur la fusion `ed3ee01` : 0 erreur, 0 itération, aucun correctif ; vert de /develop toujours valide.
 
 ## E2E log
 
@@ -473,15 +483,15 @@ task-471 des specs est identique à celui de develop. Specs ciblées : 52 / 52.
 | /start | ok | 17 s | — | — | — | — |
 | /develop | ok | 31 min 08 s | 6 (3 min 54 s) | 8 (59 min 44 s) | — | client-mobile 4B/5T, api-mail 2B/3T, synchronisation 1 (api-mail) |
 | /review-code | ok | 20 min 59 s | — | — | — | revue de la synchronisation 1 |
-| /sonar | skipped | 4.2 s | — | — | — | aucun fichier analysé par Sonar |
+| /sonar | skipped | 0.2 s | — | — | — | synchronisation, analyse non rejouée |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
-| /lint-mobile | ok | 31 s | — | — | — | — |
+| /lint-mobile | ok | 27 s | — | — | — | — |
 | /e2e | ok | 3 min 30 s | — | — | — | e2e ×2 (2 min 26 s) |
 | /review | ok | 55 s | — | — | — | — |
 | /tech-writer | ok | 44 s | — | — | — | — |
-| **Total cycle** | | **58 min 12 s** | **6 (3 min 54 s)** | **8 (59 min 44 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **58 min 03 s** | **6 (3 min 54 s)** | **8 (59 min 44 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×1 (26 s)
+Autres commandes mesurées : lint ×2 (49 s)
 
 ## PRs
 - `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/156 — label `awaiting-human-merge`
