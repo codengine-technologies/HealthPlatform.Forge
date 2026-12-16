@@ -452,6 +452,43 @@ Aucun nouveau (ceux du passage 1 restent pour la relecture humaine de la branche
   passe le contrôle. Le push échoue ensuite, avec bruit. Correction possible : `git merge --ff-only origin/$branch`
   après le contrôle.
 
+## Sonar log
+
+Mode A (chaîné), api-mail `faa19350`, serveur SonarQube 9.9.8 (`sonar.login`). Une analyse, aucune itération de
+correction.
+
+- Fichiers C# analysés touchés par la task : `tests/mss.mail.e2e/Parity/ScenarioCatalog.cs` et
+  `tests/mss.mail.api.tests/E2e/ScenarioCatalogTests.cs`. Ce ne sont pas des fichiers exclus, d'où l'analyse
+  complète.
+- Build Release et cinq suites avec couverture : domaine 389, application 4 645, infrastructure 757, api 1 486,
+  intégration 1 546 + 17 sautés (8 min 35 s). Tout est vert, et le vert est marqué (`green.py`, par sonar).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | = |
+| New coverage | 95,4 % | 95,2 % | −0,2 (cible 95 % tenue) |
+| New bugs / vulnérabilités / hotspots | 0 / 0 / 0 | 0 / 0 / 0 | = |
+| New code smells | 0 | 1 | +1 (hérité de `develop`, voir ci-dessous) |
+| Bugs / Vulnérabilités / Smells (projet) | 0 / 0 / 0 | 0 / 0 / 1 | +1 smell |
+| Coverage projet | 97,4 % | 97,5 % | +0,1 |
+| Duplication | 0,3 % | 0,3 % | = |
+| Ratings (fiabilité / sécurité / maintenabilité) | A / A / A | A / A / A | = |
+
+- **Smell hérité, non corrigé ici** : `csharpsquid:S4136` (surcharges non adjacentes),
+  `src/Application/Helpers/MedicalSourceParts.cs:74`, `HprimSourceParts`.
+  - **D'où il vient** : il est entré par task-468 (`d3feac5c`, déjà mergée sur `develop`). Il paraît « nouveau »
+    parce que la dernière analyse du serveur datait du 2026-12-13 (`1e8251f1`), avant ce merge. Le fichier
+    n'appartient pas au diff de task-539 (`origin/develop...HEAD` : les deux fichiers de tests ci-dessus).
+  - **Pourquoi il n'est pas corrigé ici** : le corriger ferait toucher un fichier de production hors du périmètre
+    de cette task du plan de contrôle (règle 6), et rejouer build et suites pour un déplacement de méthode. La
+    task n'a introduit aucune dette.
+  - **Suite** : à corriger par la prochaine task qui touche `MedicalSourceParts.cs`, ou par un `/sonar api-mail`
+    autonome.
+- Phase 2 (dette héritée) : non jouée, la baseline projet est déjà à 0 bug, 0 vulnérabilité, rating A.
+- `conventions/csharp.md` : rien à ajouter, aucune correction manuelle.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-539 --sync` — ne pas éditer à la main)*
@@ -461,4 +498,5 @@ Aucun nouveau (ceux du passage 1 restent pour la relecture humaine de la branche
 | /start | ok | 41 s | — | — | — | 1 branche chore/ (api-mail) ; forge sans branche au /start |
 | /develop | ok | 1 min 06 s | 1 (14 s) | 5 (10 min 12 s) | — | api-mail 1B/5T, reprise 2 |
 | /review-code | ok | 2 min 37 s | — | — | — | — |
-| **Total cycle** | | **4 min 25 s** | **1 (14 s)** | **5 (10 min 12 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 14 min 18 s | 1 (1 min 03 s) | 5 (10 min 27 s) | 2 (53 s) | api-mail 1B/5T, gate OK, 1 smell hérité de develop (task-468) |
+| **Total cycle** | | **18 min 44 s** | **2 (1 min 17 s)** | **10 (20 min 39 s)** | **2 (53 s)** | |
