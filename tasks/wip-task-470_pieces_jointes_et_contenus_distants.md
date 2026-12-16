@@ -160,8 +160,8 @@ Règles :
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
 | /develop | ok | 30 min 32 s | 25 (13 min 58 s) | 33 (3 h 35 min) | — | api-mail 19B/25T, client-angular 3B/5T, client-mobile 3B/3T, reprise 6 |
-| /review-code | failed | 6 min 22 s | — | — | — | passage 6 — B9 corrigeable, plafond de 5 reprises, arrêt |
-| **Total cycle** | | **37 min 55 s** | **25 (13 min 58 s)** | **33 (3 h 35 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 11 s | — | — | — | passage 7 |
+| **Total cycle** | | **33 min 44 s** | **25 (13 min 58 s)** | **33 (3 h 35 min)** | **0 (0.0 s)** | |
 
 ## Branches
 
@@ -1018,3 +1018,32 @@ Règle 1b :
   - un test unitaire, avec `\75&#13;&#10;rl(` dans un attribut et `@\69` + `\r\n` + `mport` dans une feuille ;
   - une variante du test d'intégration 4722.
 - **S3** : resserrer la borne du test 4723 (8 s).
+
+### Passage 7 (revue anticipée, après la reprise 6) — APPROVED
+
+Relecteur : `reviewer`, relecture limitée à la portée fixée par l'humain (B9, S3), sur le diff `344627ca..d1b7291d`.
+
+**Approved at** : api-mail `d1b7291d`, client-angular `5ba6c316`, client-mobile `0b8f213`.
+
+- **Ce que la reprise a pu casser : rien.** `PreprocessedCss`, `WithoutCssEscapes`, `HasDangerousCss` et
+  `HasRemoteCssUrl` n'ont qu'un appelant, `IsActiveCss`. Celui-ci n'est appelé qu'en mode document médical (élément
+  `<style>` et attribut `style`). Le mode courrier n'est pas concerné. Le prétraitement ne réécrit pas le CSS rendu :
+  il ne fait qu'ajouter des détections. La feuille de la transformation CDA reste gardée (test 4721). Le coût est
+  nul quand il n'y a ni `\r`, ni `\f`, ni NUL.
+- **B9 : corrigé.** Le prétraitement passe avant le décodage, et un seul blanc CSS est consommé après un échappement.
+- **S3 : fait.** La borne est de 4 s.
+- **Règle 1b, B9** :
+
+  | Comportement | Test | Preuve rouge |
+  |---|---|---|
+  | Un échappement suivi de CRLF ne fait plus passer un chargement distant | intégration `ACdaNarrativeLoadingARemoteImageThroughAnEscape_IsReadWithoutIt`, cas 4724 | rouge sur `344627ca` |
+  | Les branches de l'échappement (`\75` + CRLF, `\000075` + CRLF, `\r` seul) | unitaire `SanitizeMedicalDocument_ARemoteLoadSpelledWithEscapes_IsRemoved` | rouge, rouge, garde verte |
+
+- **Consommateurs** (`contract_impact.py check`, 0) : api-mcp aucun impact ; client-mobile aucun impact ;
+  client-angular aucun impact.
+- ⚠️ **Suggestion, non bloquante** : le cas `@\69` + CRLF + `mport` dans un `<style>` n'a pas de test. Le relecteur
+  partage l'explication du Develop log : l'analyseur HTML normalise ce CRLF avant l'assainisseur, donc ce cas
+  n'atteint jamais le filtre.
+- **Récidive** : aucune. **Arbitrages humains** : aucun nouveau. Ceux du passage 6 (`MaxBodyLength`, absence de
+  borne de taille en mode document médical) restent à trancher au merge.
+- Serena : utilisé par le relecteur (6 recherches).
