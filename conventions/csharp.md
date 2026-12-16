@@ -3209,7 +3209,7 @@ cast.
 (`List<(string? Name, string? Address)> recipients = [.. mail.To.Select(r => (r.Name, r.Address))];`), ou passer le tuple
 nu à un paramètre déjà typé. Contrôle mécanique : `agents/develop.md` §Q 2b (`\(string\?\)\w`).
 
-**Origine** : task-462 (/sonar). **Occurrences** : 1
+**Origine** : task-462 (/sonar). **Occurrences** : 2 (task-537 — `(string?)` sur `Match.Groups[…].Value` dans un test frais, vu par le grep de §Q 2b avant le push : la consigne tient quand le grep tourne)
 
 ### catalogue-erreur-document-regenere — Un code d'erreur ajouté au catalogue régénère `docs/codes-erreur.md`
 
