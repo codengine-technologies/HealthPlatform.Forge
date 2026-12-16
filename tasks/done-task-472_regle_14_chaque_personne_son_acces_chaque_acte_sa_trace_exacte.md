@@ -591,6 +591,19 @@ sous-agent `reviewer`, sur la résolution de la fusion (`git show 47ea20c7 --cc`
 #### Arbitrage humain
 - Aucun nouveau. Restent ceux du passage 3 : recherche avancée sans critère, synchro unique par boîte.
 
+### Validation finale (après reprise 3) — APPROVED
+
+- Build + tests : vert de /sonar réutilisé (`api-mail 47ea20c7`, `green.py check` code 0). Suite complète : 8 886 tests,
+  0 échec.
+- Diff depuis l'approbation (`47ea20c7`) : vide. `/sonar` n'a rien corrigé, et les deux lint ont sauté (dépôts non
+  touchés).
+- `origin/develop` : aucun commit nouveau depuis la fusion. PR #412 `MERGEABLE` / `CLEAN`.
+- DoD, règle 1b et contrats : inchangés depuis la validation finale précédente (passage 5 et `contract_impact.py`,
+  aucun impact).
+- E2E : `## E2E log` vert, socle sur les deux clients, porte code 0.
+- PR #412 : corps mis à jour, avec en tête « Reprise après la recette humaine du 2026-12-16 ». Label
+  `awaiting-human-merge`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-472 --sync` — ne pas éditer à la main)*
