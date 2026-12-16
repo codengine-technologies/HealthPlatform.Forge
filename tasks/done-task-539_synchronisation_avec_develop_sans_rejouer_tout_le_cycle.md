@@ -452,6 +452,22 @@ Aucun nouveau (ceux du passage 1 restent pour la relecture humaine de la branche
   passe le contrôle. Le push échoue ensuite, avec bruit. Correction possible : `git merge --ff-only origin/$branch`
   après le contrôle.
 
+### Passage 4 (validation finale) — APPROVED
+
+- Build + tests api-mail : vert de /sonar réutilisé (`faa19350`, `green.py check` = 0).
+- Diff depuis les `approved at` (api-mail `faa19350`, forge `16475bd3`) : vide côté code. La branche forge a reçu
+  ensuite la fusion d'`origin/develop` (`bc18e285`, 43 commits du plan de contrôle, sans conflit), après laquelle
+  `test_lane.sh`, `test_report.py`, `test_lane_cache.py` et `test_measure.sh` sont verts.
+- DoD :
+  - les points de la règle 1 (union) sont sans objet, par décision humaine. La garde des clés en double est
+    faite ;
+  - les règles 2 à 6 sont faites et testées ;
+  - restent la relecture humaine de la PR forge (règle d'or 7) et la mesure « après » des premières
+    synchronisations.
+- 4a, règle 1b : sans objet. 4b : `## E2E log` vert, socle + 0 scénario (aucun écart du catalogue). 4c :
+  api-mcp, client-mobile et client-angular sans impact.
+- Synchronisation : api-mail déjà à jour avec `develop`.
+
 ## Sonar log
 
 Mode A (chaîné), api-mail `faa19350`, serveur SonarQube 9.9.8 (`sonar.login`). Une analyse, aucune itération de
@@ -489,6 +505,14 @@ correction.
 - Phase 2 (dette héritée) : non jouée, la baseline projet est déjà à 0 bug, 0 vulnérabilité, rating A.
 - `conventions/csharp.md` : rien à ajouter, aucune correction manuelle.
 
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/416 [awaiting-human-merge]
+- `forge` (HealthPlatform.Forge, relecture humaine de la règle d'or 7) :
+  https://github.com/codengine-technologies/HealthPlatform.Forge/pull/2 [awaiting-human-merge]
+- Les deux se mergent ensemble (même US, règle 11). La PR forge se merge quand aucun couloir n'a de task en `wip-`
+  ni `review-`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-539 --sync` — ne pas éditer à la main)*
@@ -502,7 +526,8 @@ correction.
 | /lint-angular | skipped | 0.9 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 1.0 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 2 min 24 s | — | — | — | e2e ×2 (1 min 46 s) |
-| **Total cycle** | | **21 min 11 s** | **2 (1 min 17 s)** | **10 (20 min 39 s)** | **2 (53 s)** | |
+| /review | ok | 2 min 16 s | — | — | — | — |
+| **Total cycle** | | **23 min 27 s** | **2 (1 min 17 s)** | **10 (20 min 39 s)** | **2 (53 s)** | |
 
 ## E2E log
 
