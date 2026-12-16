@@ -1,8 +1,8 @@
 # E025 — Audit 2026-11 : sécurité et fiabilité
 
-> **Statut** : 🟡 En cours — 4 features validées et livrées (task-473, task-467, task-468, task-469), 2 livrées en attente de validation (task-530, task-471), 1 en cours (task-470), 4 à venir, 1 abandonnée.
+> **Statut** : 🟡 En cours — 4 features validées et livrées (task-473, task-467, task-468, task-469), 3 livrées en attente de validation (task-530, task-471, task-474), 1 en cours (task-470), 3 à venir, 1 abandonnée.
 > **Modèle** : task-driven
-> **Version** : 0.6
+> **Version** : 0.7
 > **Auteur** : PO forge (audit du 2026-11-12/13)
 > **Audience** : PO, médecins, secrétaires médicales, direction, conformité
 > **Dernière mise à jour** : 2026-12-16
@@ -72,7 +72,7 @@ porte.
 | Un accès à la messagerie réservé et des journaux sans donnée de santé | Compter sur un accès ouvert seulement à votre session, refermé dès qu'elle tombe, et sur des journaux techniques qui ne contiennent aucune donnée de santé | task-471 | 🟡 Livrée, en attente de validation |
 | Boîte partagée : chaque acte à son auteur | Dans une boîte partagée, garder pour vous ce qui vous appartient, et lire un journal d'audit complet où chaque acte porte le nom de la personne qui l'a fait | task-472 | ⏳ À venir |
 | Un courrier jamais envoyé deux fois, une synchronisation qui ne perd rien | Envoyer un courrier qui part une seule fois, même quand l'enregistrement de la trace est momentanément saturé ; retrouver tous ses messages après une synchronisation, y compris ceux arrivés pendant ; lire les heures à l'heure de Paris dans un accusé de lecture, un export et la vue « aujourd'hui » | task-473 | ✅ Livrée |
-| Des saisies bornées et des erreurs claires | Recevoir un message d'erreur compréhensible, sans détail technique ; utiliser un assistant qui ne prend jamais le contenu d'un mail pour une consigne | task-474 | ⏳ À venir |
+| Des saisies bornées et des erreurs claires | Recevoir un message d'erreur compréhensible, sans détail technique ; utiliser un assistant qui ne prend jamais le contenu d'un mail pour une consigne | task-474 | 🟡 Livrée, en attente de validation |
 | Application mobile : une liste fidèle, une panne visible | Voir sur le téléphone la liste du dossier et de la boîte choisis, même sur un réseau instable ; voir une panne comme une panne ; ne jamais voir une action perdue ou appliquée ailleurs | task-476 | ⏳ À venir |
 | Plus aucune page de diagnostic exposée | Compter sur une messagerie qui n'offre plus de page de diagnostic capable de montrer des documents médicaux, ni sur le serveur ni dans l'application de gestion | task-530 | 🟡 Livrée, en attente de validation |
 | Application mobile : session, stockage et écran protégés | Perdre ou prêter son téléphone sans livrer sa session ; ne rien laisser derrière soi en fin de session ; ne pas voir de données de santé à l'écran hors de l'application | task-477 | ❌ Abandonnée (décision humaine du 2026-12-13) |
@@ -95,7 +95,7 @@ flowchart LR
     D -.- D1[Boîte partagée : acte à son auteur<br/>Session et appareil protégés]
 ```
 
-La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deuxième garantit qu'un résultat anormal n'est jamais perdu (task-467) ; la troisième range chaque compte rendu dans la fiche du bon patient (task-468) ; la quatrième empêche tout contenu venu d'ailleurs d'agir dans la rédaction (task-469) ; la cinquième retire du serveur les pages de diagnostic (task-530) ; la sixième réserve l'accès aux seules applications de la messagerie, referme le temps réel à la fin de la session, et retire des journaux toute adresse et toute donnée de santé (task-471).
+La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deuxième garantit qu'un résultat anormal n'est jamais perdu (task-467) ; la troisième range chaque compte rendu dans la fiche du bon patient (task-468) ; la quatrième empêche tout contenu venu d'ailleurs d'agir dans la rédaction (task-469) ; la cinquième retire du serveur les pages de diagnostic (task-530) ; la sixième réserve l'accès aux seules applications de la messagerie, referme le temps réel à la fin de la session, et retire des journaux toute adresse et toute donnée de santé (task-471) ; la septième borne les saisies, rend des erreurs claires et tient l'assistant à l'écart des consignes cachées dans un mail (task-474).
 
 ---
 
@@ -128,6 +128,12 @@ La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deu
 | Le temps réel suit la session | L'arrivée en temps réel des messages s'arrête dès que l'accès à la boîte tombe, qu'il ne peut plus être vérifié ou que la connexion expire ; sur le mobile, elle reprend seule avec la connexion renouvelée | 🟡 Livré, en attente de validation (task-471) |
 | Aucune adresse ni donnée de santé dans les journaux | Les journaux techniques ne contiennent ni INS, ni adresse de patient ou de destinataire, ni adresse de boîte en clair : une boîte y figure sous un pseudonyme, un envoi par le nombre et les domaines de ses destinataires | 🟡 Livré, en attente de validation (task-471) |
 | Aucune page de diagnostic sur le serveur | Le serveur de messagerie n'offre plus aucune page de diagnostic : ni recherche d'essai sur les documents, ni état des index, ni recalcul de résumé. Une telle adresse répond « introuvable », même à une personne connectée | 🟡 Livré, en attente de validation (task-530) |
+| Une adresse d'envoi est une adresse, rien d'autre | Une adresse, une copie ou un nom qui cache une ligne d'en-tête est refusé avec un message clair ; un courrier part toujours avec un seul expéditeur, celui de la boîte, sous le nom que donne la messagerie | 🟡 Livré, en attente de validation (task-474) |
+| Un contact se relit tel qu'il a été saisi | « D'Artagnan » ou une note « TA <120 et FC >60 » se relisent et se retrouvent intacts ; les contacts déjà enregistrés sous une forme altérée sont rétablis | 🟡 Livré, en attente de validation (task-474) |
+| Une demande trop grande est refusée, jamais subie | Une page, une liste de messages ou un fichier de contacts au-delà des limites est refusé avec un message clair, au lieu de ralentir ou de bloquer la messagerie | 🟡 Livré, en attente de validation (task-474) |
+| Une erreur se comprend sans rien révéler | Un échec d'envoi, une messagerie indisponible ou un message introuvable donnent un message clair, sans texte technique, sans nom de dossier ni de fichier ; un brouillon qui n'est pas parti affiche un motif lisible | 🟡 Livré, en attente de validation (task-474) |
+| Seuls vos dossiers sont accessibles | Un dossier qui n'appartient pas à votre boîte répond « introuvable », en lecture, en écriture comme à l'export | 🟡 Livré, en attente de validation (task-474) |
+| Un mail ne donne jamais d'ordre à l'assistant | Le contenu d'un mail est lu par l'assistant comme un document, jamais comme une consigne ; une conversation porte sur 50 messages au plus, et l'assistant dit en clair quand des messages n'ont pas pu être pris en compte | 🟡 Livré, en attente de validation (task-474) |
 
 ---
 
@@ -178,12 +184,12 @@ La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deu
 | Un accès à la messagerie réservé et des journaux sans donnée de santé | 🟡 Livrée, en attente de validation | Serveur de messagerie et application mobile ; parcours rejoués sur le web et le mobile. Mise en production subordonnée au réglage des paramètres de connexion par l'exploitation | task-471 |
 | Boîte partagée : chaque acte à son auteur | ⏳ À venir | — | task-472 |
 | Un courrier jamais envoyé deux fois, une synchronisation qui ne perd rien | ✅ Livrée | Serveur de messagerie, pour les deux applications ; parcours rejoués sur le web et le mobile | task-473 |
-| Des saisies bornées et des erreurs claires | ⏳ À venir | — | task-474 |
+| Des saisies bornées et des erreurs claires | 🟡 Livrée, en attente de validation | Serveur de messagerie, pour les deux applications ; parcours rejoués sur le web et le mobile | task-474 |
 | Application mobile : une liste fidèle, une panne visible | ⏳ À venir | — | task-476 |
 | Plus aucune page de diagnostic exposée | 🟡 Livrée, en attente de validation | Serveur de messagerie ; parcours rejoués sur le web et le mobile. L'application de gestion reste à mettre à niveau par une task séparée | task-530 |
 | Application mobile : session, stockage et écran protégés | ❌ Abandonnée (décision humaine du 2026-12-13) | — | task-477 |
 
-**Couverture EPIC consolidée : 6 features livrées sur 12** (quatre validées, deux en attente de validation), 1 en cours, 4 à venir, 1 abandonnée.
+**Couverture EPIC consolidée : 7 features livrées sur 12** (quatre validées, trois en attente de validation), 1 en cours, 3 à venir, 1 abandonnée.
 
 ---
 
@@ -202,6 +208,9 @@ La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deu
   de date de naissance inventée, et un patient né en Corse n'est plus refusé (task-468).
 - v0.4 — Répondre ou transférer un message cite son texte tel quel ; une signature peut être enregistrée avec son seul
   nom ; sur mobile, rouvrir un brouillon ou changer de boîte ne mélange plus deux rédactions (task-469).
+- v0.7 — Un contact se relit tel qu'il a été saisi, apostrophes et signes compris ; une erreur d'envoi ou de
+  messagerie s'affiche en clair, et un brouillon qui n'est pas parti dit pourquoi ; une conversation avec l'assistant
+  dit quand des messages n'ont pas pu être pris en compte (task-474).
 
 ### Conformité réglementaire
 
@@ -226,6 +235,9 @@ La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deu
   réel se referme dès que l'accès tombe ou que la connexion expire ; les journaux ne contiennent plus aucune adresse
   ni INS, y compris dans les messages d'erreur ; l'adresse réelle de l'appelant n'est plus falsifiable derrière le
   proxy (task-471).
+- v0.7 — Une adresse ne peut plus cacher un second expéditeur ni un en-tête ; un dossier hors de la boîte reste
+  inaccessible ; les messages d'erreur ne révèlent plus de texte technique, de dossier ni de fichier ; le contenu d'un
+  mail ne peut plus donner d'ordre à l'assistant (task-474).
 
 ### Technique / observabilité (sans impact utilisateur direct)
 
@@ -237,6 +249,8 @@ La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deu
   et affiche une erreur, en attendant une task séparée (task-530).
 - v0.6 — Sur le mobile, le temps réel se rouvre de lui-même avec la connexion renouvelée, sans recharger l'écran
   (task-471).
+- v0.7 — Pages, listes et import de contacts bornés, pour qu'une demande démesurée ne pèse plus sur le serveur
+  (task-474).
 
 ---
 

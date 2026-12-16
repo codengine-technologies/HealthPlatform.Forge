@@ -8,6 +8,60 @@
 
 ## Historique détaillé des changelogs
 
+### v0.7 — task-474 : entrées bornées, erreurs propres, assistant IA borné (api-mail)
+
+- **État** : `done`. PR ouverte le 2026-12-16, en attente du merge humain (HAG). Couloir `forge-4`, deux reprises
+  automatiques, aucun arbitrage humain.
+  - Reprise 1 (B1–B3) : refus des règles d'envoi en 400 `MAIL_SEND_INVALID` (au lieu d'un 502), garde des dossiers
+    sur toutes les routes `{foldername}` et les chemins du corps, 404 de pièce jointe prouvés en ligne et hors ligne.
+  - Reprise 2 (B4–B6) : routes d'export gardées (`{folderId}`), 404 fixe d'annule-et-remplace, 502 de `sendmail`
+    prouvé de bout en bout.
+- **PR** : api-mail [#409](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/409), label
+  `awaiting-human-merge`. `contract_impact.py` : aucun impact (api-mcp, client-mobile, client-angular) ;
+  `CreateConversationRequestDto` inchangé.
+- **Correctifs api-mail** (`ac34ba4a` à `1dff7a36`, fusion `2f199733`) :
+  - **Envoi** : adresses par `MailboxAddress.TryParse` strict, caractères de contrôle refusés, `Content-Type`,
+    `Message-ID`, `In-Reply-To`, `References` validés avant le MIME ; un seul `From`, nommé par le serveur ;
+    `MailSendInvalidException` (400) et `MailSendRefusedException` (502, refus avant DATA).
+  - **Contacts** : saisie stockée telle quelle (seuls les caractères de contrôle retirés), encodage à l'affichage ;
+    migration FluentMigrator `20261215223000_DecodeContactEntities` (UPDATE seuls, 9 colonnes) ; import vCard plafonné
+    (5 Mo, nombre de cartes).
+  - **Bornes** : `PageQuery.EnsureValid` sur les routes paginées, taille maximale ; listes d'UID plafonnées à 2 000 ;
+    pagination sans débordement (400 sur `PagedResultDto`, page vide sur le fil de conversation, comme task-487).
+  - **Erreurs** : exceptions typées traitées par le `GlobalExceptionHandler` (503 `MAIL_SERVER_UNAVAILABLE`, 409 sur un
+    dossier système, 404 fixes `NotFoundMessages`) ; `LastError` d'un brouillon = code catalogué ; `ModelState` refusé
+    en `problem+json`, champs nommés sans leur valeur (`ModelStateRefusal`).
+  - **Dossiers** : `[KnownFolder]` (`KnownFolderFilter`, clés `foldername` et `folderId`) sur les 42 routes à dossier,
+    `IFolderPathGuard` sur les chemins portés par le corps (cible de déplacement, parent de création) : un chemin
+    absent de la table des dossiers de l'espace personnel rend 404.
+  - **Assistant IA** : contenu des mails dans un message utilisateur délimité et déclaré non fiable, jamais dans le
+    message système ; 50 mails au plus par conversation (`MaxConversationMails`) ; résumé initial borné en jetons ;
+    phrase fixe ajoutée quand des mails sortent du contexte.
+- **Tests** :
+  - Intégration (règle 1b), tous vus rouges (code d'avant ou mutation) : `SendInputValidationEndToEndTests`,
+    `ContactInputStoredAsTypedEndpointIntegrationTests`, `DecodeContactEntitiesMigrationTests`,
+    `MailListSourcesEndToEndTests.Bounds`, `UidListBoundsEndToEndTests`, `MailServerTokenRefusalEndpointIntegrationTests`,
+    `ErrorResponsesEndToEndTests`, `FolderPathGuardEndToEndTests`, `AssistantContextEndToEndTests`,
+    `SendPathsEndToEndTests`, `PendingSendConfirmationIntegrationTests`, `AuditImputationIntegrationTests.Contacts`
+    (règle 14 : délégataire et titulaire, trace au nom du délégataire).
+  - Unitaires : `ImapFolderServiceTask474Tests`, `MailSendRulesHeaderValuesTests`, `DraftSendFailureCodeTests`,
+    `ModelStateRefusalTests`, entre autres.
+  - Suite après fusion de develop : domain 388, infrastructure 757, api 1 473, application 4 687, intégration 1 593,
+    0 échec.
+- **E2E** : socle seul (catalogue inchangé), mobile et angular verts, parité verte, aucun flaky.
+- **Sonar** : Quality Gate OK après 2 analyses (la première : CA1861 et S6966 sur le nouveau code, couverture 90,4 %).
+  Nouveau code 98,2 %, 0 constat, 0 hotspot ; projet 97,4 % ; bugs 11, vulnérabilités 4, smells 9 (inchangés).
+- **Suggestions ouvertes (au merge)** :
+  - `PatientRepository` tronque en silence à 1 000 mails (antérieur) ;
+  - entrées Redis `Contact.*` encore encodées jusqu'à leur expiration ;
+  - garde des chemins du corps prouvée rouge seulement en unitaire (pas d'espace partagé dans la fixture Dovecot) ;
+  - `tag:` décodé différemment par la garde d'export et l'action ;
+  - logs d'export et `IsPersonalFolderAsync` qui écrivent un chemin de dossier ou une exception entière ;
+  - réponse dans une conversation passée de 500 à 502 sans test d'intégration propre.
+- **Préventions** : `conventions/csharp.md` — `saisie-stockee-encodee-a-l-affichage`, `liste-ou-page-du-client-bornee`,
+  `detail-d-erreur-sans-message-ni-chemin`, `contenu-de-mail-hors-message-systeme`, garde des dossiers sur toutes les
+  routes (grep de chaque nom de paramètre de dossier), S6966 ; CA1861 → 11.
+
 ### v0.6 — task-471 : accès à l'API — jeton, flux temps réel, journaux (api-mail, client-mobile)
 
 - **État** : `done`. PR ouvertes le 2026-12-16, en attente du merge humain (HAG). Couloir `forge-2`, deux reprises.
@@ -368,7 +422,7 @@
 | task-471 | done (PR api-mail #408, mobile #154) | api-mail, client-mobile | Accès à l'API : audience, `azp` et type du jeton exigés, `?token=` limité aux flux SSE, flux fermés à l'échéance et en échec fermé, journaux sans adresse (pseudonymes, `OfKey` sur les clés composées), clés de session attachées à la personne, en-têtes transférés des seuls proxys déclarés ; flux mobiles rouverts avec le jeton frais |
 | task-472 | todo | api-mail | Règle 14 : chaque personne son accès, chaque acte sa trace exacte |
 | task-473 | archived (PR #394 mergée) | api-mail | Envoi et synchronisation : jamais deux fois, jamais perdu |
-| task-474 | todo | api-mail | Entrées bornées, erreurs propres, assistant IA borné |
+| task-474 | done (PR api-mail #409) | api-mail | Entrées bornées, erreurs propres, assistant IA borné : envoi validé avant le MIME, contacts stockés tels que saisis (migration de décodage), pages et listes bornées, erreurs typées sans fuite, chemins de dossier limités à l'espace personnel, contenu des mails hors du message système de l'IA |
 | task-476 | todo | client-mobile, api-mail | Mobile : une liste montre ce qui existe, une panne se voit |
 | task-530 | done (PR api-mail #404, dtos-mss #83) | api-mail, dtos-mss | Routes de diagnostic IA supprimées avec le code rattaché et `ManagementDtos` ; client-blazor sorti du périmètre (décision B), task séparée à ouvrir |
 | task-477 | abandonnée (2026-12-13) | client-mobile, client-angular, api-mail | Mobile : session, stockage et écran protégés |

@@ -418,4 +418,5 @@ Suggestions non bloquantes, pour la PR (en plus des passages 1 et 2) :
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 28 s | — | — | — | e2e ×2 (2 min 53 s) |
 | /review | ok | 30 min 48 s | 1 (36 s) | 1 (27 min 40 s) | — | api-mail 1B/1T |
-| **Total cycle** | | **2 h 54 min** | **9 (6 min 35 s)** | **37 (4 h 00 min)** | **4 (2 min 18 s)** | |
+| /tech-writer | ok | 53 s | — | — | — | — |
+| **Total cycle** | | **2 h 55 min** | **9 (6 min 35 s)** | **37 (4 h 00 min)** | **4 (2 min 18 s)** | |
