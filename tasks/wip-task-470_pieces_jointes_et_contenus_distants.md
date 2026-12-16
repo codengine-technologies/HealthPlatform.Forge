@@ -159,9 +159,9 @@ Règles :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
-| /develop | ok | 46 min 50 s | 23 (12 min 14 s) | 32 (3 h 10 min) | — | api-mail 17B/24T, client-angular 3B/5T, client-mobile 3B/3T, reprise 5 |
+| /develop | ok | 30 min 32 s | 25 (13 min 58 s) | 33 (3 h 35 min) | — | api-mail 19B/25T, client-angular 3B/5T, client-mobile 3B/3T, reprise 6 |
 | /review-code | failed | 6 min 22 s | — | — | — | passage 6 — B9 corrigeable, plafond de 5 reprises, arrêt |
-| **Total cycle** | | **54 min 14 s** | **23 (12 min 14 s)** | **32 (3 h 10 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **37 min 55 s** | **25 (13 min 58 s)** | **33 (3 h 35 min)** | **0 (0.0 s)** | |
 
 ## Branches
 
@@ -633,6 +633,43 @@ Prévention, dans `conventions/csharp.md` :
   couvre toutes les phases, et un budget ne se resserre pas sans mesurer le premier appel ;
 - nouvelle entrée `filtre-css-lit-le-texte-decode` : décoder les échappements avant de chercher les vecteurs, et
   comparer la sortie d'un banc de mails courants avant et après.
+
+### Reprise 6 après /review
+
+Portée : B9 et S3 seulement (décision humaine du 2026-12-16). Commit api-mail `d1b7291d`.
+
+- **B9** : `IsActiveCss` passe d'abord la feuille par `PreprocessedCss`, le prétraitement CSS du navigateur.
+  `\r\n`, `\r` et `\f` deviennent `\n`, et NUL devient U+FFFD. Le décodage des échappements vient ensuite.
+  `AppendEscape` ne consomme plus qu'un seul blanc CSS (espace, tabulation, `\n`) après les chiffres
+  hexadécimaux. La feuille sans `\r`, `\f` ni NUL n'est pas recopiée.
+- **S3** : la borne du test d'intégration 4723 passe de 8 s à 4 s. Mesuré : 2,8 s par la route.
+
+Preuves rouges, sur `344627ca` (source remplacée le temps du test, puis restaurée) :
+
+| Test | Avant | Après |
+|---|---|---|
+| unitaire `SanitizeMedicalDocument_ARemoteLoadSpelledWithEscapes_IsRemoved`, `\75&#13;&#10;rl(` | rouge (le tiers reste) | vert |
+| unitaire, même théorie, `\000075&#13;&#10;rl(` | rouge | vert |
+| unitaire, même théorie, `u\72&#13;l(` (`\r` seul, garde) | vert | vert |
+| intégration `ACdaNarrativeLoadingARemoteImageThroughAnEscape_IsReadWithoutIt` 4724, `u\72&#13;&#10;l(` | rouge (le tiers reste) | vert |
+| intégration, même théorie, 4722 (garde) | vert | vert |
+| intégration 4723, borne 4 s | vert (S1 était déjà dans `344627ca`) | vert |
+
+- Le cas `@\69` + `\r\n` + `mport` dans une feuille `<style>` ne peut pas s'écrire : l'analyseur HTML ramène
+  déjà le CRLF littéral du texte brut à `\n`, avant l'assainisseur. Seules les références de caractère d'un
+  attribut (`&#13;&#10;`) gardent le `\r`. C'est le vecteur de B9, et le vecteur que prouvent les tests.
+- Serena : indisponible au démarrage de la session de reprise, repli `git grep`. Le seul appelant d'`AppendEscape`
+  et de `WithoutCssEscapes` est `IsActiveCss`.
+
+Suites, sur `d1b7291d` :
+- build de la solution : 0 erreur, 0 avertissement ;
+- assainisseur et estimateur : 173 tests verts ;
+- api-mail complète, toute verte : domaine 388, infrastructure 750, api 1 461, application 4 730 (1 test propre à Windows
+  sauté), intégration 1 531 (25 min 4 s). Poussé, vert marqué (`green.py mark --by develop`, `d1b7291d`).
+- `contract_impact.py check` : 0, aucun impact pour les trois consommateurs.
+
+Prévention, dans `conventions/csharp.md` : `filtre-css-lit-le-texte-decode` passe à 2 occurrences. Décoder comme le
+navigateur commence par son prétraitement des fins de ligne, avant les échappements.
 
 ## Code Review Summary
 
