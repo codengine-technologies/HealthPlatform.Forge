@@ -388,6 +388,22 @@ Suggestions non bloquantes, pour la PR (en plus des passages 1 et 2) :
 - les logs d'export écrivent le chemin du dossier (antérieur à la task) ;
 - la réponse dans une conversation passe de 500 à 502 sans test d'intégration propre.
 
+### Validation finale — APPROVED
+
+- Build + tests : vert de /sonar réutilisé (1dff7a36) ; après la synchronisation avec `develop` (merge, 2f199733), build
+  et suite complète rejoués : 388 + 757 + 1 473 + 4 687 (+1 sauté) + 1 593 (+18 sautés), 0 échec. Vert marqué par review.
+- Diff postérieur à l'approbation (83f94f35..1dff7a36 : correctifs Sonar S6966 et CA1861, tests de couverture) relu par
+  l'agent `reviewer` : aucun bloquant. DoD : toutes les lignes ✓ (règle 1b, règle 14, règle 7c, prévention, logs).
+- Après la fusion de `develop` : les 42 routes `{foldername}`/`{folderId}` portent `[KnownFolder]`.
+- E2E : vert (socle, deux voies, parité verte). Contrats : aucun impact (api-mcp, client-mobile, client-angular).
+- Serena : non utilisé (0 recherche, seule méthode de production modifiée privée), repli git grep.
+- Suggestions ajoutées : `ModelStateRefusalTests` n'exerce pas le dédoublonnage (le framework le fait déjà) ;
+  `IsPersonalFolderAsync` journalise l'exception entière (nom de dossier possible).
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/409 — label `awaiting-human-merge`
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-474 --sync` — ne pas éditer à la main)*
@@ -401,4 +417,5 @@ Suggestions non bloquantes, pour la PR (en plus des passages 1 et 2) :
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 28 s | — | — | — | e2e ×2 (2 min 53 s) |
-| **Total cycle** | | **2 h 24 min** | **8 (5 min 59 s)** | **36 (3 h 32 min)** | **4 (2 min 18 s)** | |
+| /review | ok | 30 min 48 s | 1 (36 s) | 1 (27 min 40 s) | — | api-mail 1B/1T |
+| **Total cycle** | | **2 h 54 min** | **9 (6 min 35 s)** | **37 (4 h 00 min)** | **4 (2 min 18 s)** | |
