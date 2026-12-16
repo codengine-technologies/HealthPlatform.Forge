@@ -366,6 +366,15 @@ N1, N2 et N3 sont corrigés et prouvés rouges (Q1 à Q6). Le diff de la reprise
 #### Arbitrage humain (pour la PR)
 - L'étape 7 du Manual Test Plan (« Annuler » après un changement de dossier) contredit la DoD (« lot soldé au changement de dossier ») : la forge applique la DoD.
 
+### Validation finale — APPROVED
+
+Build + tests : vert de /develop réutilisé (client-mobile `4512099f`, api-mail `8a810759`, `green.py check`).
+Diff depuis l'approbation : aucun (Sonar skipped, lint mobile 0 erreur sans correctif) ; à jour d'`origin/develop`.
+Contrats (4c) : api-mcp, client-mobile et client-angular, aucun impact. E2E : vert, socle + E2E-SEARCH-016.
+DoD : tests vus rouges (Develop log), E2E-SEARCH-016 v1 au catalogue et prouvé rouge (identifiant 015 déjà pris par
+task-485), `conventions/e2e.md` et `conventions/angular.md` complétés, build, tests et lint verts. Fichiers : 49 côté
+mobile, au-dessus de la cible d'environ 30 (règle 5), justifié dans le Develop log.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-476 --sync` — ne pas éditer à la main)*
