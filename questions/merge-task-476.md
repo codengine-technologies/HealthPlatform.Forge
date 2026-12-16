@@ -1,3 +1,5 @@
+> **Résolu** — synchronisation acceptée (décision humaine du 2026-12-16) : passage 4 dans le task file, task en `wip-`, relance `/pilote --reprendre task-476` sur forge-4.
+
 # merge-task-476 — /merge refusé : PR client-mobile #156 en conflit avec develop
 
 **Étape** : `/merge task-476 --i-tested` (forcé par l'humain malgré la nuit rouge du 2026-12-16), 2026-12-16.

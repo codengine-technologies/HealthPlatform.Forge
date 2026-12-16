@@ -3,6 +3,7 @@
 **Repos**: client-mobile, api-mail
 **Couloir**: forge-4
 **Reprises**: 2
+**Synchronisations**: 1
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13. Porte le seul constat
@@ -374,6 +375,32 @@ Contrats (4c) : api-mcp, client-mobile et client-angular, aucun impact. E2E : ve
 DoD : tests vus rouges (Develop log), E2E-SEARCH-016 v1 au catalogue et prouvé rouge (identifiant 015 déjà pris par
 task-485), `conventions/e2e.md` et `conventions/angular.md` complétés, build, tests et lint verts. Fichiers : 49 côté
 mobile, au-dessus de la cible d'environ 30 (règle 5), justifié dans le Develop log.
+
+### Passage 4 (synchronisation avec develop, constatée par /merge du 2026-12-16) — CHANGES REQUESTED
+
+`/merge task-476 --i-tested` refusé (questions/merge-task-476.md) : `client-mobile` #156 en conflit avec
+`origin/develop`. `api-mail` #411 est propre (MERGEABLE, CI verte) : rien à synchroniser de ce côté.
+
+Dépôt : `client-mobile`, branche `fix/hpf-task-476-mobile-une-liste-montre-ce-qui-existe`. Fichiers en conflit :
+- `src/app/core/services/mail-events-stream.service.ts` et son spec ;
+- `src/app/core/services/notification-stream.service.ts` et son spec ;
+- `src/app/features/patient/components/patient-search/patient-search.component.ts` et son spec.
+
+Commits arrivés sur develop depuis la branche : `e822257` task-471 (rouvrir les flux temps réel avec le jeton frais),
+`7a61e39` task-535 (fichier HPRIM .hpm), `8b7e7f4` task-537 (E2E-BIO-008 / BIO-002 v2), `2bad132` task-538
+(recherche de patients : deux lettres au moins, une erreur ne l'arrête jamais), `2c1bc22` task-488 (réponse : ne
+citer que le message d'origine).
+
+La fusion garde les deux côtés : la réouverture des flux SSE avec le jeton frais (task-471) et la relecture des flux de
+task-476 ; la règle des deux lettres et la recherche qui survit à une erreur (task-538) avec les correctifs de
+task-476 sur la recherche de patients.
+
+#### À corriger par la reprise
+- S1 — synchroniser `client-mobile` avec `origin/develop` (`/develop task-476 --synchro`), résolution qui garde les
+  deux côtés, build + suite complète, `/review --code` sur la seule résolution.
+
+#### Arbitrage humain
+- Aucun nouveau. Synchronisation acceptée par l'humain le 2026-12-16 (`/pilote --reprendre task-476`).
 
 ## Timings
 
