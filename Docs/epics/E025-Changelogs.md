@@ -51,9 +51,9 @@
 
 ### v0.10 — task-470 : pièces jointes et contenus distants, rien ne s'exécute, rien ne se charge à l'insu du médecin (api-mail, client-angular, client-mobile)
 
-- **État** : `done`. PR ouvertes le 2026-12-16, en attente du merge humain (HAG). Couloir `forge-3`, huit reprises.
-  Les reprises 6 à 8 ont été autorisées par décisions humaines du 2026-12-16 : B9 seul, la synchronisation, puis le
-  test E2E-ATTACH-003.
+- **État** : `done`. PR ouvertes le 2026-12-16, en attente du merge humain (HAG). Couloir `forge-3`, neuf reprises.
+  Les reprises 6 à 9 ont été autorisées par décisions humaines du 2026-12-16 : B9 seul, la synchronisation, le test
+  E2E-ATTACH-003, puis la synchronisation demandée par la recette.
   - Les passages 1 à 6 de la revue anticipée ont porté sur la liste blanche de l'assainisseur, l'estimation de
     profondeur, la taille déclarée et les preuves d'intégration (détail au task file).
   - Le passage 7 approuve la reprise 6 (B9 : prétraitement CSS avant décodage des échappements).
@@ -65,6 +65,11 @@
     test.
   - Reprise 8 : le test lit le blob par un script d'amorce Playwright, et la CSP reste inchangée. Le passage 10
     l'approuve.
+  - Recette humaine du 2026-12-16 : la branche api-mail ne fusionne plus avec `develop` après le merge de task-535
+    (conflit de catalogue, les deux tasks ajoutant une entrée au même endroit).
+  - Reprise 9 : les trois dépôts sont synchronisés, et `E2E-ATTACH-002` (task-535) comme `E2E-ATTACH-003` sont gardés.
+    L'interaction des deux tasks est prouvée sur les deux clients (lecture HPRIM verte, pièce HTML déguisée inerte),
+    puis le passage 13 l'approuve. Sonar : Quality Gate OK, `new_coverage` 96,9 %. Les PR sont mises à jour.
 - **PR** : api-mail [#413](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/413), client-mobile
   [#157](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/157), client-angular
   [!12564](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12564), label `awaiting-human-merge`.
