@@ -391,3 +391,7 @@ mobile, au-dessus de la cible d'environ 30 (règle 5), justifié dans le Develop
 | **Total cycle** | | **15 min 11 s** | **4 (2 min 23 s)** | **6 (32 min 00 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (26 s)
+
+## PRs
+- `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/156 — label `awaiting-human-merge`
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/411 — label `awaiting-human-merge`
