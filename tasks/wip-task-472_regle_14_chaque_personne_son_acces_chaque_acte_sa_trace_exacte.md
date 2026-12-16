@@ -2,7 +2,7 @@
 
 **Repos**: api-mail
 **Couloir**: forge-5
-**Reprises**: 1
+**Reprises**: 2
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13 (après ajustement).
@@ -337,6 +337,39 @@ Relecteur : `reviewer` (Opus 5.5), plage `origin/develop...1778c7f7`. Serena : u
   pas tel quel (le démarrage de B est ignoré tant que celle de A tourne). Le registre par personne reste nécessaire pour
   la reprise de la synchro par une autre personne.
 
+### Passage 2 (revue anticipée, après reprise 1) — CHANGES REQUESTED
+
+Relecteur : `reviewer` (Opus 5.5), diff de la reprise `1778c7f7..2c6f682d` lu en premier. Serena : utilisé (4 recherches).
+`contract_impact.py check` : api-mcp aucun impact, client-mobile aucun impact, client-angular aucun impact.
+
+| Comportement | Test | Preuve rouge |
+|---|---|---|
+| B1 préférences par abonné sur `events/stream` | `TwoPeopleOnOneMailbox_EachStreamFollowsThePreferencesOfItsOwnPerson` (théorie, deux flux) | vu rouge avant correctif |
+| B2 déconnexion de la délégataire, titulaire connecté | `ADelegateWhoLogsOut_WhileTheHolderStaysConnected_…` | vu rouge |
+| B3 révocation | `ADelegateRefusedByTheOperator_…` | mutation |
+| B3 ingestion acte système | `BackgroundSyncIngestionTests.ASyncedMailWithAnArchive_…` | mutation (deux sites) |
+| B3 contacts, recherche avancée, traits | `SearchingContacts_…`, `AdvancedPatientSearch_…`, `MatchingByTraits_…` | mutations |
+| Course `CloseOnRelease` | `CloseAsync_DuringAMaintenancePass_…` (unitaire) | vu rouge |
+
+B1, B3 et la course : corrigés. B2 : corrigé, mais son correctif introduit R1 (nouveau bloquant, pas une récidive).
+
+#### À corriger par la reprise
+- **R1 — `POST /sync/logout` arrête la synchro de la personne alors qu'elle garde une autre session sur la boîte**
+  (`SyncController.LogoutCleanupAsync`) : weda2 et le mobile appellent `/sync/logout` aussi à la bascule de boîte. Un
+  médecin avec A ouverte dans deux sessions qui bascule l'une vers B perd la synchro de A, qui ne repart pas seule.
+  N'appeler `StopSyncStartedByAsync` que si la personne n'a plus de session sur l'adresse (`OwnerSubject` des sessions,
+  évalué après la fermeture locale). Test d'intégration : deux sessions de la même personne, l'une se déconnecte, la
+  synchro continue ; vu rouge sur `2c6f682d`.
+- **Même passe (défauts réels, suggestions du relecteur)** :
+  - S1 : `StopSyncStartedByAsync` ferme les connexions avant d'annuler la synchro ; un cycle entre les deux rouvre
+    une connexion avec le jeton révoqué. Annuler d'abord, fermer ensuite.
+  - S2 : `CloseEntryAsync` pose `CloseOnRelease` après l'échec de `Wait(0)` ; le détenteur peut rendre le verrou entre
+    les deux sans lire le drapeau. Poser le drapeau, puis retenter `Wait(0)`.
+
+#### Arbitrage humain
+- Inchangés depuis le passage 1 (recherche avancée sans critère, onglet Patients de client-mobile, synchro unique par
+  boîte).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-472 --sync` — ne pas éditer à la main)*
@@ -345,5 +378,5 @@ Relecteur : `reviewer` (Opus 5.5), plage `origin/develop...1778c7f7`. Serena : u
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
 | /develop | ok | 50 min 48 s | 2 (55 s) | 3 (54 min 00 s) | — | api-mail 2B/3T, reprise 1 |
-| /review-code | changes | 6 min 38 s | — | — | — | reprise 1 |
-| **Total cycle** | | **58 min 06 s** | **2 (55 s)** | **3 (54 min 00 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 08 s | — | — | — | reprise 2 |
+| **Total cycle** | | **54 min 35 s** | **2 (55 s)** | **3 (54 min 00 s)** | **0 (0.0 s)** | |
