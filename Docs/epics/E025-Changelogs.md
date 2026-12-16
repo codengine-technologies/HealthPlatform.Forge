@@ -8,11 +8,90 @@
 
 ## Historique détaillé des changelogs
 
+### v0.13 — task-537 : nuit e2e du 16, INS de fixture à clé juste, puce Bio comptée au serveur (api-mail, client-mobile, client-angular)
+
+- **État** : `done`. PR ouvertes le 2026-12-16, en attente du merge humain (HAG). Couloir `forge-1`, aucune reprise.
+  Elle porte `**Corrige la nuit**: 2026-12-16`, et `/merge` refuse les autres PR tant que la nuit reste rouge.
+- **PR** :
+  - api-mail [#415](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/415) ;
+  - client-mobile [#159](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/159) ;
+  - client-angular [!12576](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12576).
+  Label `awaiting-human-merge`. `contract_impact.py` : aucun impact.
+- **Diagnostic** : l'INS de la fixture n'était pas en cause. Le domaine de test échappe au contrôle de clé de task-468.
+  - Dans la suite complète, `E2E-MAIL-002` (« tout sélectionner + marquer lu ») passe avant `E2E-BIO-008`. Il marque
+    lu le compte rendu, et le widget des anormaux non lus se vide.
+  - Sur weda2, `E2E-BIO-002` comptait deux seeds écrits en dur, alors que le serveur en annonce 3 depuis
+    `cr-bio-hors-echelle`.
+  - Décision humaine du 2026-12-16 : option A, point 5 inclus.
+- **Changements** (aucun code de production) :
+  - `E2E-BIO-008` v2, sur les deux clients : `OtherDevice.markUnread(uid)` remet le compte rendu en non lu, puis le
+    test relit au serveur `abnormal-unread` avant de lire l'accueil ;
+  - `E2E-BIO-002` v2 : sur weda2, la liste attendue vient de `pendingBiologyUids()` ;
+  - INS à clé juste dans `CrBioHorsEchelle`, `E2eTwoPatientsXdm` et `E2eWedaImportMessage`. Le faux hôte weda2 suit ;
+  - garde `E2eFixtureInsKeyTests` : toute INS des données e2e a une clé valide.
+- **Tests** :
+  - intégration `abnormal-unread` sous le domaine NIR de production : clé juste → rendu, clé fausse → file à intégrer.
+    Les deux cas sont vus rouges par mutation ;
+  - le garde est rouge sur les anciennes données ;
+  - `--grep "E2E-MAIL-002|E2E-BIO-008"` : rouge en v1 et vert en v2, sur les deux clients.
+- **Qualité** :
+  - Sonar : Quality Gate OK, `new_coverage` 100 %. CA1860 et CA1859 corrigés dans le garde ;
+  - e2e : socle + `E2E-BIO-002` + `E2E-BIO-008`, parité verte. 1 flaky : `E2E-BIO-002` sur weda2, coupure du proxy de
+    dev, 3ᵉ occurrence.
+- **Arbitrage ouvert (au merge)** : la nuit d'essai de la DoD n'est pas jouée. `nightly.py run --ref` refuse de tourner
+  sur le couloir qui porte la task. Elle est à faire jouer par une VM libre avant `/merge`.
+- **Préventions** :
+  - `conventions/e2e.md` : récidive de `scenario-neuf-vu-vert-seul` (un scénario qui lit un « non lu » le pose
+    lui-même), nouvelle entrée `attendu-sur-seeds-en-dur`, ligne de trou du filet task-467 × task-468, registre des
+    flaky ;
+  - `conventions/csharp.md` : CA1859 (22 occurrences), nouvelle entrée CA1860.
+
+### v0.12 — task-472 : reprise 3, synchronisation avec develop après la recette (api-mail)
+
+- **État** : `done`. La PR api-mail [#412](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/412)
+  est mise à jour, avec le label `awaiting-human-merge`. Couloir `forge-5`, 3 reprises.
+- **Cause** : la recette humaine du 2026-12-16 n'a pas pu monter la branche, qui était en conflit avec `develop`
+  après task-471 (#408) et task-535 (#410). Aucun défaut du code de la task n'était en cause.
+- **Correctif** : fusion d'`origin/develop`, commit `47ea20c7` (merge, pas de rebase). Cinq conflits ont été résolus
+  en gardant les règles des deux tasks :
+  - de task-472 : préférences par abonné, arrêt sans réinitialiser le contexte, clé (boîte, personne) ;
+  - de task-471 : surveillance de l'échéance du jeton, `MailboxPseudonym` dans tous les journaux, y compris les sept
+    lignes ajoutées par task-472.
+- **Contrôles** :
+  - clés « par personne » : elles dérivent toutes du même `sub` ;
+  - revue anticipée, passage 5 : APPROVED ;
+  - suite complète : 8 886 tests, 0 échec ;
+  - Sonar : Quality Gate OK, couverture du nouveau code 96,7 %, 0 nouvelle issue ;
+  - e2e : socle vert sur les deux clients, parité verte.
+- **Merge** : task-472 et task-538 se mergent ensemble (règle 11). task-538 corrige l'onglet Patients de client-mobile.
+- **Prévention** : la mémoire de session note le piège d'outillage (scans `git ls-files` faussés par une fusion non
+  indexée).
+
+### v0.11 — task-538 : recherche de patients, deux lettres au moins, une erreur ne l'arrête jamais (api-mail, client-mobile, client-angular)
+
+- **État** : `done`. PR ouvertes le 2026-12-16, en attente du merge humain (HAG). Couloir `forge-2`, aucune reprise.
+- **PR** : api-mail [#414](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/414), client-mobile
+  [#158](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/158), client-angular
+  [!12571](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12571), label `awaiting-human-merge`.
+  `contract_impact.py` : aucun impact.
+- **client-mobile** et **client-angular** : `MIN_SEARCH_LENGTH = 2`, seuil appliqué par un `map` avant
+  `distinctUntilChanged` (une saisie sous le seuil relit la liste du jour, aucune requête `patients/search`), signal
+  `tooShort` et indication `patient-search-hint` ; `catchError` dans le `switchMap` (mobile : « Indisponible —
+  Réessayer », design de task-476 repris).
+- **api-mail** : catalogue seul, `E2E-PATIENT-006` v1 (mobile et angular requis).
+- **Tests** : 5 tests mobile, 2 tests Angular, chacun vu rouge par mutation ; `E2E-PATIENT-006` rouge sur le code
+  muté (`MUTATION-538`), puis vert sur les deux clients.
+- **E2E** : socle + `E2E-PATIENT-006`, mobile et angular verts, parité verte. Sonar : skipped (YAML seul). Lint : 0 erreur.
+- **Arbitrage ouvert (au merge)** : recouvrement avec task-476 (client-mobile #156) sur le même composant ; la seconde
+  PR mergée résout le conflit en gardant le seuil. task-472 (api-mail #412) ne se merge pas avant celle-ci.
+- **Préventions** : `conventions/e2e.md` — trou du filet (seuil serveur prouvé par une saisie sous le seuil) ;
+  `conventions/angular.md` — récidive `catcherror-dans-le-switchmap`.
+
 ### v0.10 — task-470 : pièces jointes et contenus distants, rien ne s'exécute, rien ne se charge à l'insu du médecin (api-mail, client-angular, client-mobile)
 
-- **État** : `done`. PR ouvertes le 2026-12-16, en attente du merge humain (HAG). Couloir `forge-3`, huit reprises.
-  Les reprises 6 à 8 ont été autorisées par décisions humaines du 2026-12-16 : B9 seul, la synchronisation, puis le
-  test E2E-ATTACH-003.
+- **État** : `done`. PR ouvertes le 2026-12-16, en attente du merge humain (HAG). Couloir `forge-3`, neuf reprises.
+  Les reprises 6 à 9 ont été autorisées par décisions humaines du 2026-12-16 : B9 seul, la synchronisation, le test
+  E2E-ATTACH-003, puis la synchronisation demandée par la recette.
   - Les passages 1 à 6 de la revue anticipée ont porté sur la liste blanche de l'assainisseur, l'estimation de
     profondeur, la taille déclarée et les preuves d'intégration (détail au task file).
   - Le passage 7 approuve la reprise 6 (B9 : prétraitement CSS avant décodage des échappements).
@@ -24,6 +103,11 @@
     test.
   - Reprise 8 : le test lit le blob par un script d'amorce Playwright, et la CSP reste inchangée. Le passage 10
     l'approuve.
+  - Recette humaine du 2026-12-16 : la branche api-mail ne fusionne plus avec `develop` après le merge de task-535
+    (conflit de catalogue, les deux tasks ajoutant une entrée au même endroit).
+  - Reprise 9 : les trois dépôts sont synchronisés, et `E2E-ATTACH-002` (task-535) comme `E2E-ATTACH-003` sont gardés.
+    L'interaction des deux tasks est prouvée sur les deux clients (lecture HPRIM verte, pièce HTML déguisée inerte),
+    puis le passage 13 l'approuve. Sonar : Quality Gate OK, `new_coverage` 96,9 %. Les PR sont mises à jour.
 - **PR** : api-mail [#413](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/413), client-mobile
   [#157](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/157), client-angular
   [!12564](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12564), label `awaiting-human-merge`.
@@ -564,9 +648,11 @@
 | task-469 | archived (PR api-mail #403, mobile #150, angular !12454) | api-mail, client-mobile, client-angular | Rédaction sans script : citations, brouillons, modèles, signatures — assainissement serveur à l'écriture et à la lecture, saisie contrôlée, citation échappée, éditeur assaini, CSP mobile |
 | task-470 | done (PR api-mail #413, mobile #157, angular !12564) | api-mail, client-angular, client-mobile | Pièces jointes et contenus distants : types en liste blanche et aperçus typés, PDF par identifiant de pièce, copies plafonnées, assainisseur par liste blanche (profondeur et taille bornées), contenus distants décidés sur l'URL analysée, liens mobiles et de l'assistant isolés, export CSV neutralisé ; scénarios E2E-DETAIL-007 et E2E-ATTACH-003 |
 | task-471 | archived (PR api-mail #408, mobile #154) | api-mail, client-mobile | Accès à l'API : audience, `azp` et type du jeton exigés, `?token=` limité aux flux SSE, flux fermés à l'échéance et en échec fermé, journaux sans adresse (pseudonymes, `OfKey` sur les clés composées), clés de session attachées à la personne, en-têtes transférés des seuls proxys déclarés ; flux mobiles rouverts avec le jeton frais |
-| task-472 | wip (recette du 2026-12-16 : synchronisation avec develop, reprise 3 ; PR api-mail #412) | api-mail | Règle 14 : chaque personne son accès, chaque acte sa trace exacte — connexions de fond, plafond de sessions, préférences, réglages et signatures par personne ; journal sans perte (quarantaine), patient et acte système dans la trace ; recherches échappées, bornées et tracées ; lecture du journal bornée, rétention garantie |
+| task-472 | done (reprise 3 après la recette du 2026-12-16 : synchronisation avec develop ; PR api-mail #412) | api-mail | Règle 14 : chaque personne son accès, chaque acte sa trace exacte — connexions de fond, plafond de sessions, préférences, réglages et signatures par personne ; journal sans perte (quarantaine), patient et acte système dans la trace ; recherches échappées, bornées et tracées ; lecture du journal bornée, rétention garantie |
 | task-473 | archived (PR #394 mergée) | api-mail | Envoi et synchronisation : jamais deux fois, jamais perdu |
 | task-474 | done (PR api-mail #409) | api-mail | Entrées bornées, erreurs propres, assistant IA borné : envoi validé avant le MIME, contacts stockés tels que saisis (migration de décodage), pages et listes bornées, erreurs typées sans fuite, chemins de dossier limités à l'espace personnel, contenu des mails hors du message système de l'IA |
 | task-476 | done (PR mobile #156, api-mail #411) | client-mobile, api-mail | Mobile : une liste montre ce qui existe, une panne se voit — recherche à liste propre, réponses vérifiées contre l'affiché, pannes « Indisponible », flux rouverts à la reprise, écritures détachées de la page, envoi hors ligne « non parti » ; scénario E2E-SEARCH-016 |
+| task-537 | done (PR api-mail #415, mobile #159, angular !12576) | api-mail, client-mobile, client-angular | Nuit e2e du 2026-12-16 : E2E-BIO-008 v2 pose lui-même le « non lu » qu'il lit, E2E-BIO-002 v2 compte au serveur, INS de fixture à clé juste gardées par un test, intégration `abnormal-unread` sous NIR de production |
+| task-538 | done (PR api-mail #414, mobile #158, angular !12571) | api-mail, client-mobile, client-angular | Recherche de patients : deux lettres au moins sur les deux clients, indication sans erreur, panne qui n'arrête jamais la recherche suivante ; scénario E2E-PATIENT-006 |
 | task-530 | done (PR api-mail #404, dtos-mss #83) | api-mail, dtos-mss | Routes de diagnostic IA supprimées avec le code rattaché et `ManagementDtos` ; client-blazor sorti du périmètre (décision B), task séparée à ouvrir |
 | task-477 | abandonnée (2026-12-13) | client-mobile, client-angular, api-mail | Mobile : session, stockage et écran protégés |

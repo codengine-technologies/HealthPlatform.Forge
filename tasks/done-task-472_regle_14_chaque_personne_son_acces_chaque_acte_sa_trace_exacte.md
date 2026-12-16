@@ -325,6 +325,40 @@ Serena : utilisé (appelants de `ForwardNotificationsAsync`, `LogoutCleanupAsync
   integration 1 540 (18 ignorés), application 4 663 (1 ignoré ; le seul échec était le test épinglé, rejoué vert
   après la mise à jour), 0 échec.
 
+### Reprise 3 après la recette du 2026-12-16 (passage 4 : synchronisation avec develop)
+- **S1** : `git merge origin/develop` (`e2fad5d2`, task-471 #408 et task-535 #410), jamais de rebase (règle 4). Commit
+  de fusion `47ea20c7`. Cinq conflits résolus en gardant les règles des deux tasks :
+  - `NotificationsController` : préférences appliquées par abonné (`SseSubscriberPreferences`, task-472), avec le
+    journal pseudonymisé (`MailboxPseudonym.Of`) et `SseHelper.TokenExpiryWatchAsync` (task-471, fusion automatique) ;
+  - `BackgroundSyncManager` : l'arrêt ne réinitialise toujours pas le contexte du travail (task-472). Le paramètre
+    `resetUserContext` existait déjà avant task-471, qui n'en a changé que le journal. Journaux pseudonymisés,
+    y compris trois lignes ajoutées par task-472 qui portaient encore l'adresse en clair ;
+  - `NewMailNotifier` : les préférences restent dans `SseSubscriberPreferences` (task-472), et les journaux sont
+    pseudonymisés (task-471) ;
+  - `BackgroundImapConnectionRegistry` : clé (boîte, personne) et fermeture (task-472). Ses quatre journaux
+    `{Email}` passent en `{Mailbox}` / `MailboxPseudonym.Of` ;
+  - `MailboxAccessLockIntegrationTests` : la vraie synchro de fond (task-472) et l'horloge injectable
+    (`clock ?? TimeProvider.System`, task-471). Les tests des deux tasks sont présents et verts ;
+  - `ContactRepository` : `using` en double (fusion automatique), retiré.
+- **Clés par personne, relues** : la clé de session de task-471 (`ClientSessionKey.ForPerson`,
+  `ProxySessionPoolKey.Derive`), la clé `(boîte, personne)` des connexions de fond et `OwnerSubject` de task-472
+  lisent toutes `ReadAuthenticationSubject` (le `sub` du jeton) dans `UserContextEnricherMiddleware`. Elles désignent
+  la même personne.
+- **Aucun comportement nouveau** : rien à prouver rouge. La preuve de la reprise, c'est la suite complète verte sur
+  la fusion, avec les tests nommés par la revue :
+  - task-471 : `AStream_IsClosedWhenItsTokenExpires`, `AStream_WithAFarExpiry_IsStillClosedWhenItsTokenExpires`,
+    `ATokenWithAnEmptySid_IsServed_NotA500` ;
+  - gardes de balayage : `NoLogStatementWritesASessionOrLockKeyInClear`,
+    `NoExceptionMessageCarriesASessionOrLockKeyInClear`, `SensitiveLogTemplateScanTests` ;
+  - les tests de task-472 (deux personnes, révocation, déconnexion du délégataire).
+- **Piège d'outillage** : lancée avant le `git add` des fichiers résolus,
+  `ControllerOperationScopeScanTests.OperationScopeNamesAreUnique` échoue. `git ls-files` liste trois fois un
+  fichier encore en conflit (étages 1/2/3), et le balayage voit donc trois fois `Notifications.Stream`. Verte
+  après l'indexation. Ce piège est noté dans la mémoire de session : faire `git add` avant de lancer les
+  balayages.
+- Validation : build 0 erreur. Suite complète : domain 389, infrastructure 757, application 4 680 (1 ignoré),
+  integration 1 560 (18 ignorés, 25 min 56 s), api 1 500 (rejouée après l'indexation), 0 échec.
+
 ## Sonar log
 
 Mode A (chaîné), serveur 26.12, période de nouveau code `PREVIOUS_VERSION`. Deux analyses complètes : build Release
@@ -357,6 +391,23 @@ et 5 passes de couverture OpenCover, toutes vertes (8 817 tests).
 | Coverage (projet) | 97,4 % | 97,4 % | 0 |
 | Duplication | 0,3 % | 0,2 % | −0,1 pt |
 | Reliability / Security / Maintainability | C / D / A | C / D / A | → |
+
+### Analyse après la reprise 3 (synchronisation avec develop, `47ea20c7`)
+
+Troisième analyse complète, sur le commit de fusion : build Release et 5 passes de couverture OpenCover, toutes vertes
+(8 886 tests, 19 ignorés). ✓ Quality Gate OK.
+
+| Métrique | Avant la reprise 3 (`fc8e4941`) | Après la reprise 3 (`47ea20c7`) | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 97,2 % | 96,7 % | −0,5 pt (dans la cible de 95 %) |
+| New violations / bugs / vulnérabilités / hotspots | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | 0 |
+| Bugs / Vulnerabilities / Code smells | 11 / 4 / 9 | 11 / 4 / 9 | 0 |
+| Coverage (projet) | 97,4 % | 97,5 % | +0,1 pt |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C / D / A | C / D / A | → |
+
+Aucune correction nécessaire, et la phase 2 n'a pas été jouée. Marqueur vert : `api-mail 47ea20c7 (sonar)`.
 
 ## Lint log
 - `/lint-angular` : skipped — client-angular non touché (ni dans `**Repos**`, ni branche de task).
@@ -506,6 +557,53 @@ cause : la recette n'a pas eu lieu. Décision humaine du 2026-12-16 : préparer 
 - Aucun nouveau. Restent ceux du passage 3 (recherche avancée sans critère, synchro unique par boîte). L'onglet
   Patients de client-mobile est traité par **task-538**, à merger avec celle-ci (règle 11).
 
+### Passage 5 (revue anticipée, après reprise 3) — APPROVED
+
+Approved at : `api-mail` **47ea20c7**, commit de fusion d'`origin/develop` (`e2fad5d2`) dans `fc8e4941`. Relecteur :
+sous-agent `reviewer`, sur la résolution de la fusion (`git show 47ea20c7 --cc`) et sur les fusions automatiques.
+
+- **S1 du passage 4 corrigé.**
+  - Règles de task-471 conservées : `TokenExpiryWatchAsync`, revérification fermée, `MailboxPseudonym.Of` / `OfKey`
+    dans tous les journaux (y compris ceux ajoutés par task-472) et `ClientSessionKey.ForPerson`.
+  - Règles de task-472 conservées : préférences par abonné, arrêt sans réinitialiser le contexte, clé (boîte,
+    personne), fermeture à la révocation et à la déconnexion.
+- **Abandon de `resetUserContext`.** Le paramètre existait déjà sur la base commune (`6c69f5c6`), et task-471 n'en
+  avait changé que le journal. La fusion ne contourne donc aucune logique de task-471.
+- **Clés par personne.** `AuthenticationSubject`, `ClientSessionKey.ForPerson` / `ProxySessionPoolKey.Derive`,
+  `OwnerSubject`, la clé `EntryKey` du registre et `StartedBy` dérivent du même `sub`
+  (`ReadAuthenticationSubject`).
+- **Règle 1b.** La fusion n'ajoute aucun comportement atteignable par un endpoint. Les deux comportements combinés
+  sont prouvés séparément :
+  - préférences par abonné : tests « deux personnes » de task-472 ;
+  - fermeture du flux à l'échéance du jeton : `AStream_IsClosedWhenItsTokenExpires` et
+    `AStream_WithAFarExpiry_IsStillClosedWhenItsTokenExpires` (task-471).
+- **Consommateurs** (`contract_impact.py check`, code 0) : api-mcp aucun impact ; client-mobile aucun impact ;
+  client-angular aucun impact. Les seuls avertissements portent sur une lecture tolérante, sans effet.
+- Serena : utilisé (4 recherches : `StopLocallyAsync`, `OwnerSubject`, `BackgroundImapConnectionRegistry.CloseAsync`,
+  références), complété par `git grep` et `git show`.
+
+#### Suggestions (non bloquantes)
+- ⚠️ Les tests de flux de task-471 tournent désormais sur le harnais à synchro de fond réelle, avec une horloge simulée
+  pour deux d'entre eux. Ils sont verts, mais le harnais est plus lourd que leur besoin : en cas d'instabilité,
+  regarder d'abord ici (`MailboxAccessLockIntegrationTests.cs:641`).
+- Rappel de S-b (passage 3) : le `MailClientSessionManager` du harnais n'est pas libéré.
+
+#### Arbitrage humain
+- Aucun nouveau. Restent ceux du passage 3 : recherche avancée sans critère, synchro unique par boîte.
+
+### Validation finale (après reprise 3) — APPROVED
+
+- Build + tests : vert de /sonar réutilisé (`api-mail 47ea20c7`, `green.py check` code 0). Suite complète : 8 886 tests,
+  0 échec.
+- Diff depuis l'approbation (`47ea20c7`) : vide. `/sonar` n'a rien corrigé, et les deux lint ont sauté (dépôts non
+  touchés).
+- `origin/develop` : aucun commit nouveau depuis la fusion. PR #412 `MERGEABLE` / `CLEAN`.
+- DoD, règle 1b et contrats : inchangés depuis la validation finale précédente (passage 5 et `contract_impact.py`,
+  aucun impact).
+- E2E : `## E2E log` vert, socle sur les deux clients, porte code 0.
+- PR #412 : corps mis à jour, avec en tête « Reprise après la recette humaine du 2026-12-16 ». Label
+  `awaiting-human-merge`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-472 --sync` — ne pas éditer à la main)*
@@ -513,36 +611,39 @@ cause : la recette n'a pas eu lieu. Décision humaine du 2026-12-16 : préparer 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
-| /develop | ok | 34 min 30 s | 4 (1 min 58 s) | 5 (1 h 21 min) | — | api-mail 4B/5T, reprise 2 |
-| /review-code | ok | 2 min 23 s | — | — | — | — |
-| /sonar | ok | 1 h 08 min | 3 (3 min 28 s) | 10 (58 min 09 s) | 4 (2 min 34 s) | 2 itération(s), api-mail 3B/10T |
-| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
-| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
-| /e2e | ok | 3 min 38 s | — | — | — | e2e ×2 (3 min 06 s) |
-| /review | ok | 1 min 33 s | — | — | — | — |
-| /tech-writer | ok | 26 s | — | — | — | — |
+| /develop | ok | 40 min 35 s | 6 (3 min 28 s) | 7 (1 h 47 min) | — | api-mail 6B/7T, reprise 3 (sync develop) |
+| /review-code | ok | 4 min 05 s | — | — | — | passage 5 APPROVED (sync develop) |
+| /sonar | ok | 34 min 02 s | 4 (5 min 11 s) | 15 (1 h 28 min) | 6 (3 min 49 s) | 1 itération(s), api-mail 4B/15T, reprise 3 : QG OK, 0 new issue |
+| /lint-angular | skipped | 0.3 s | — | — | — | client-angular non touché (reprise 3) |
+| /lint-mobile | skipped | 3.4 s | — | — | — | client-mobile non touché (reprise 3) |
+| /e2e | ok | 3 min 34 s | — | — | — | e2e ×4 (6 min 20 s), reprise 3 : socle vert, parité verte |
+| /review | ok | 34 s | — | — | — | reprise 3 : PR #412 mise à jour |
+| /tech-writer | ok | 16 s | — | — | — | — |
 | /recette | failed | 1 min 14 s | — | — | — | — |
-| **Total cycle** | | **1 h 52 min** | **7 (5 min 27 s)** | **15 (2 h 19 min)** | **4 (2 min 34 s)** | |
+| **Total cycle** | | **1 h 25 min** | **10 (8 min 39 s)** | **22 (3 h 16 min)** | **6 (3 min 49 s)** | |
 
 ## E2E log
 
-Socle + 0 scénarios créés — aucun identifiant ajouté ni monté de version (catalogue inchangé par la task).
+Rejoué après la reprise 3 (synchronisation avec develop). Périmètre : socle + 0 scénario créé. Aucun identifiant n'est
+ajouté ni monté de version : la task ne change pas le catalogue.
 
 | Voie | Déclencheur | Résultat | Tests | Durée |
 |---|---|---|---|---|
-| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 05 s |
-| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 02 s |
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 13 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 10 s |
 
 - Phases (montage commun) :
-  - mobile : build 52 s, apphost 32 s, seed 40 s, suite 44 s, parité 0,4 s, démontage 2 s ;
-  - angular : backend 126 s, suite 56 s, parité 0,6 s.
-- Code joué : api-mail `fc8e4941`, client-mobile `d27c66d` (develop), client-angular `2294a849`
-  (feature/nova-mss-weda-integration). Les deux clones ont été avancés en avance rapide avant les voies.
-- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (inchangé par rapport à origin/develop).
-- Quarantaines : aucune.
-- Divergences ouvertes : aucune.
+  - mobile : build 54 s, apphost 36 s, seed 43 s, suite 45 s, parité 0,7 s, démontage 2 s ;
+  - angular : backend 136 s, suite 53 s, parité 0,7 s.
+- Code joué :
+  - api-mail `47ea20c7` (commit de fusion d'`origin/develop`) ;
+  - client-mobile `7a61e395` (develop) ;
+  - client-angular `ef8de3a6` (feature/nova-mss-weda-integration).
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task, inchangé par rapport à origin/develop.
+- Porte `gate` : code 0.
+- Quarantaines : aucune. Divergences ouvertes : aucune.
 - Parcours touchés sans spec e2e modifié : aucun (aucun écran client modifié).
-- Démontage : complet (ports libres, aucun conteneur e2e résiduel).
+- Démontage : complet (aucun conteneur e2e résiduel).
 
 **E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
 
