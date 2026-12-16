@@ -1,3 +1,13 @@
+Résolu — A, point 5 inclus (décision humaine du 2026-12-16)
+
+BIO-008 v2 remet lui-même son message non lu côté serveur avant de lire l'accueil, sur les deux clients ; preuve rouge :
+BIO-008 joué après MAIL-002, rouge avant, vert après. INS juste de la fixture et test de garde gardés en prévention, le
+test de garde couvre aussi `E2eTwoPatientsXdm` et `E2eWedaImportMessage`, dont les INS de test sont corrigées. Test
+d'intégration sur un CDA du domaine NIR de production (cité s'il existe). Consigne `conventions/e2e.md` : un scénario qui
+lit un état « non lu » le pose lui-même. BIO-002 weda2 comme prévu. La DoD s'adapte (note dans le task file).
+
+---
+
 # task-537 — BIO-008 n'est pas rouge à cause de l'INS de la fixture : la DoD demande une preuve impossible
 
 **Étape** : `/develop`, Step 0 (lecture et vérification du plan), couloir forge-1, 2026-12-16. Aucun code écrit.

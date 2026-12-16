@@ -79,6 +79,17 @@ le cherche comme biologie anormale, est vert sur weda2.
 
 ## Definition of Done
 
+> **Adaptée par décision humaine du 2026-12-16** (`questions/task-537.md`, option A, point 5 inclus). La cause du rouge
+> de BIO-008 n'est pas l'INS de la fixture (le domaine de test échappe au contrôle de clé de task-468) mais l'ordre de la
+> suite complète : « tout sélectionner et marquer lu » (E2E-MAIL-002) passe avant et marque son message lu. Ce qui change :
+> - BIO-008 v2 remet lui-même son message non lu côté serveur avant de lire l'accueil, sur les deux clients. Il est vu
+>   **rouge joué après E2E-MAIL-002** (`--grep "E2E-MAIL-002|E2E-BIO-008"`) sur le code d'avant, vert après, et non
+>   « rouge sur la fixture d'avant » ;
+> - le test de garde couvre aussi les INS de `E2eTwoPatientsXdm` et `E2eWedaImportMessage`, corrigées dans la task ;
+> - le test d'intégration porte sur un CDA du domaine **NIR de production** (clé juste → rendu ; clé fausse → file à
+>   intégrer), cité s'il existe déjà ;
+> - une consigne `conventions/e2e.md` : un scénario qui lit un état « non lu » le pose lui-même.
+
 - [ ] Build passes (0 errors) sur api-mail, client-angular, client-mobile
 - [ ] Tests pass (0 failures) sur les trois dépôts
 - [ ] Fixture `CrBioHorsEchelle` : INS `277070000000418` dans `DOC0001.XML` et aux deux `ExternalIdentifier` de
