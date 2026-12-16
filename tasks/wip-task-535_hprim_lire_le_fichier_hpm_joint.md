@@ -161,7 +161,8 @@ les deux clients se comportent pareil.
 | /start | ok | 1 min 01 s | — | — | — | — |
 | /develop | ok | 1 h 03 min | 3 (2 min 31 s) | 3 (30 min 02 s) | — | api-mail 1B/1T, client-angular 1B/1T, client-mobile 1B/1T |
 | /review-code | ok | 3 min 23 s | — | — | — | — |
-| **Total cycle** | | **1 h 07 min** | **3 (2 min 31 s)** | **3 (30 min 02 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 32 min 58 s | 1 (1 min 49 s) | 5 (29 min 03 s) | 2 (1 min 10 s) | 1 itération(s), api-mail 1B/5T |
+| **Total cycle** | | **1 h 40 min** | **4 (4 min 21 s)** | **8 (59 min 06 s)** | **2 (1 min 10 s)** | |
 
 ## Develop log
 
@@ -241,3 +242,25 @@ les deux clients se comportent pareil.
 
 #### Arbitrage humain
 - aucun
+
+## Sonar log
+
+Mode A (chaîné). Diff analysé : `tests/mss.mail.e2e/E2eSeed.cs` (seed e2e) et `e2e/scenarios.yml`. Une analyse complète
+(build Release, 5 passes de couverture OpenCover, 8 790 tests verts), aucune correction nécessaire.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | = |
+| New coverage | 97,7 % | 100 % | +2,3 |
+| New bugs / vulnérabilités / smells / hotspots | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | = |
+| Bugs / Vulnérabilités / Code smells (projet) | 11 / 4 / 9 | 11 / 4 / 9 | = |
+| Coverage projet | 97,5 % | 97,5 % | = |
+| Duplication | 0,3 % | 0,3 % | = |
+| Ratings Reliability / Security / Maintainability | C / D / A | C / D / A | = |
+
+- Phase 1 (code neuf) : 0 constat, terminée en 1 itération.
+- Phase 2 (dette existante) : non jouée — facultative, et la dette existante (11 bugs, 4 vulnérabilités) est sans lien
+  avec le diff, qui ne touche qu'un seed de test.
+- Aucune règle corrigée à la main : aucune entrée dans `conventions/csharp.md`.
