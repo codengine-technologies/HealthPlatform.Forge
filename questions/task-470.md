@@ -1,51 +1,51 @@
-Résolu — A, sixième reprise limitée à B9 (décision humaine du 2026-12-16)
+# task-470 — Synchronisation en conflit avant l'ouverture des PR, et identifiant e2e en double
 
-> L'humain autorise une sixième reprise au-delà du plafond de 5 (règle 13), limitée à B9 : normaliser les fins de
-> ligne comme le navigateur avant le décodage, avec un test unitaire et une variante du test d'intégration, vus
-> rouges, et resserrer la borne du test 4723 (S3). Rien d'autre n'entre dans cette reprise. La chaîne va ensuite au
-> bout.
+**Étape** : `/review task-470` (validation finale), étape 8, synchronisation des branches.
+**Couloir** : forge-3. **Reprises** : 6 (la sixième est autorisée par la décision humaine du 2026-12-16).
+**État** : la task est en `wip-`. Aucune PR n'est ouverte et rien n'est mergé. Les fusions ont été annulées, et les
+trois arbres sont propres.
 
-# task-470 — Arbitrage : plafond de 5 reprises atteint, un constat de sécurité corrigeable reste ouvert (B9)
+## Ce qui est fait
+- La reprise 6 (B9, S3) est faite, et le passage 7 l'a approuvée.
+- `/sonar` : Quality Gate OK, couverture du nouveau code 96,7 %. Deux règles corrigées, tests ajoutés.
+- `/lint-angular` et `/lint-mobile` : 0 erreur.
+- `/e2e` : vert, parité verte (socle + E2E-ATTACH-002 et E2E-DETAIL-007, deux clients).
+- La revue finale du diff de `/sonar` est **APPROVED**, avec trois suggestions sur la force des tests ajoutés.
 
-**Étape** : `/review task-470 --code`, passage 6, après la reprise 5.
-**Couloir** : forge-3. **Reprises** : 5 sur 5 (plafond de la règle 13).
-**État** : la task est en `wip-`. Rien n'a été mergé et aucune PR n'est ouverte. api-mail est à `344627ca`, avec la
-suite complète verte.
+## Point 1 — Synchronisation : deux conflits
 
-## Ce que la reprise 5 a réglé
+La validation finale fusionne la branche d'intégration dans chaque branche avant d'ouvrir les PR. Le playbook
+s'arrête sur conflit, car le résoudre, c'est écrire du code.
 
-La décision du 2026-12-16 (option A, avec ses deux exigences) est tenue, et la revue l'a vérifiée :
-- **Le délai de 2 s couvre tout** : estimation, analyse, parcours, et écriture des attributs d'un élément.
-  - La revue a rejoué six formes pathologiques : toutes sont servies entre 1,15 et 2,2 s.
-  - Une imbrication évidente est servie en texte en 38 ms.
-  - Aucun trou hors délai n'a été trouvé.
-- **L'estimateur n'est plus présenté comme une garantie.**
-- **Surcoût mesuré sur des mails courants** (newsletter, Outlook, mail simple, six comptes rendus CDA) : +0,5 à
-  +1 ms. La sortie est identique à `develop`.
-  - Le détail est dans le `## Develop log`, section « Reprise 5 ».
-  - Un budget proportionnel à la taille a été essayé, puis retiré : le premier mail après un démarrage partait en
-    texte.
-- **Défaut trouvé grâce à la mesure, et corrigé** : la mise en forme des comptes rendus CDA était perdue. La
-  feuille de style de la transformation était rejetée à tort.
+| Dépôt | Fusion | Résultat |
+|---|---|---|
+| api-mail | `origin/develop` (5 commits) | sans conflit |
+| client-mobile | `origin/develop` (task-534, 532, 469, 468) | conflit : `e2e/specs/functional.spec.ts` |
+| client-angular | `origin/feature/nova-mss-weda-integration` (task-534, 532, 469, 468) | conflit : `medical-document-modal.component.ts` (l'aperçu HPRIM de task-534 rencontre l'aperçu typé de cette task) |
 
-## Le constat ouvert
+Après la résolution, il faut rejouer les builds et les suites des deux clients et `/e2e`, puisque le code a changé,
+avant d'ouvrir les PR.
 
-**B9** : en mode document médical, un échappement CSS suivi d'un retour chariot et d'un saut de ligne passe le
-filtre. La revue l'a vérifié dans un vrai navigateur : une image distante est alors chargée à l'ouverture d'un
-compte rendu.
-- Ce défaut existait déjà avant la task. Le correctif de la reprise 5 l'a réduit sans le fermer.
-- Le correctif est identifié et court : normaliser les fins de ligne comme le navigateur avant le décodage. Il
-  s'accompagne d'un test unitaire et d'une variante du test d'intégration existant, vus rouges.
-- Il est corrigeable par la forge, mais la task a atteint le plafond de 5 reprises.
+## Point 2 — `E2E-ATTACH-002` pris deux fois
 
-## Décision demandée
+- task-470 a pris `E2E-ATTACH-002` v1 le 2026-12-15 : « le PDF d'un document médical s'affiche ; une pièce HTML
+  déguisée ne s'exécute pas ».
+- task-535 (forge-2, PR api-mail #410 ouverte) a repris le même identifiant le 2026-12-16 : « lire le fichier HPRIM
+  joint ».
+- La seconde PR mergée portera deux scénarios sous le même identifiant, et deux tests du même tag dans chaque client.
 
-- **A — autoriser une sixième reprise, limitée à B9** (recommandé). La forge corrige B9, avec la preuve rouge, et
-  resserre la borne du test 4723 (suggestion S3). Puis la task repasse en revue et la chaîne va au bout : Sonar,
-  lint, e2e, PR.
-- **B — laisser la chaîne finir sans B9.** Les PR s'ouvrent, et B9 devient une task séparée, à merger avec
-  celle-ci ou juste après. La faille, déjà présente sur `develop`, reste ouverte jusque-là.
-- **C — corriger B9 vous-même** sur la branche, puis relancer `/review task-470 --code`.
+Prévention écrite : `conventions/e2e.md` § `identifiant-de-scenario-entre-couloirs`.
 
-Pour relancer après la décision : `/pilote --reprendre task-470`, ou `/develop task-470 --reprise`, en indiquant
-l'option retenue dans le task file.
+## Options
+
+- **A (recommandée)** : une reprise **limitée à la synchronisation**.
+  - La forge fusionne les deux branches d'intégration et résout les deux conflits en gardant les deux
+    comportements (aperçu HPRIM de task-534 et blob typé de task-470).
+  - Elle renomme le scénario de task-470 en `E2E-ATTACH-003` (catalogue, deux clients, `conventions/e2e.md`),
+    puisque task-535 a déjà sa PR ouverte.
+  - Elle applique les trois suggestions de test de la revue.
+  - Elle rejoue les suites, `/review --code`, `/e2e`, puis ouvre les PR.
+- **B** : comme A, mais c'est task-535 qui renomme son scénario, et task-470 garde `E2E-ATTACH-002`, qu'elle avait
+  pris en premier. Il faut alors reprendre task-535 aussi.
+- **C** : l'humain résout lui-même les deux conflits sur les branches `fix/hpf-task-470-…`, puis relance
+  `/review task-470`.

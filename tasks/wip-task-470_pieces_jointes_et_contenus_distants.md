@@ -165,7 +165,8 @@ Règles :
 | /lint-angular | ok | 56 s | — | — | — | 0 erreur |
 | /lint-mobile | ok | 25 s | — | — | — | 0 erreur |
 | /e2e | ok | 4 min 07 s | — | — | — | e2e ×2 (3 min 44 s) |
-| **Total cycle** | | **1 h 47 min** | **28 (17 min 29 s)** | **43 (4 h 31 min)** | **4 (2 min 24 s)** | |
+| /review | failed | 3 min 27 s | — | — | — | conflits de synchronisation (client-mobile, client-angular) |
+| **Total cycle** | | **1 h 50 min** | **28 (17 min 29 s)** | **43 (4 h 31 min)** | **4 (2 min 24 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 02 s)
 
@@ -1129,3 +1130,35 @@ Relecteur : `reviewer`, relecture limitée à la portée fixée par l'humain (B9
 - **Récidive** : aucune. **Arbitrages humains** : aucun nouveau. Ceux du passage 6 (`MaxBodyLength`, absence de
   borne de taille en mode document médical) restent à trancher au merge.
 - Serena : utilisé par le relecteur (6 recherches).
+
+### Passage 8 (validation finale) — revue APPROVED, synchronisation en conflit, arrêt (étape 8)
+
+- **Build + tests** : les verts déjà marqués sont réutilisés, sans nouvelle passe. api-mail `626734d5` (vert de /sonar),
+  client-angular `5ba6c316` et client-mobile `0b8f2139` (verts de /develop).
+- **DoD** : vérifiée. Scénarios `E2E-DETAIL-007` v1 et `E2E-ATTACH-002` v1 au catalogue et dans les deux clients.
+  Entrées présentes dans `conventions/` (liste blanche, taille déclarée, `new URL()`, blob typé). `## E2E log` vert.
+  Sonar : Quality Gate OK. La ligne « client-angular : code-only, aucun commit » est périmée depuis la règle du
+  2026-12-10 (note de `## Branches`).
+- **Revue du diff postérieur à l'approbation** (`d1b7291d..626734d5`, commits de /sonar) : **APPROVED**, aucun
+  bloquant. Relecteur : `reviewer`. Serena : utilisé (2 recherches).
+  - ⚠️ `HtmlBodySanitizerAllowlistTests` (cas `u\&#10;rl(`) : le commentaire attribue au navigateur une lecture
+    `url(` qu'il ne fait pas. Le rejet est plus large que le navigateur, voulu par prudence : c'est ce qu'il faut
+    écrire.
+  - ⚠️ `HtmlDepthEstimatorTests.Exceeds_NeverStaysBelowTheDepthTheParserBuilds` : la borne `D−4` tolère une
+    estimation trop basse d'un cran, et elle est triviale pour les formes de profondeur 3. Il faut exiger `D−3`,
+    ou renommer le test.
+  - ⚠️ `HtmlDepthEstimatorTests` : la borne `ShortMarkupBound = 32` est triviale pour ces formes courtes. Il faut une
+    borne serrée par forme.
+- **Consommateurs** : aucun impact (contrat inchangé depuis le passage 7).
+- **Étape 8, synchronisation : CONFLITS, arrêt** (règle du playbook : « Conflicts → stop and report »). Les fusions
+  ont été annulées et les arbres sont propres. Aucune PR n'est ouverte.
+  - client-mobile : `git merge origin/develop`, conflit dans `e2e/specs/functional.spec.ts`. Les tasks fusionnées
+    depuis sont task-534, task-532, task-469 et task-468.
+  - client-angular : `git merge origin/feature/nova-mss-weda-integration`, conflit dans
+    `front/libs/mss/src/features/patient/components/medical-document-modal/medical-document-modal.component.ts`.
+    L'aperçu HPRIM de task-534 (`previewBlob`, `isHprimDocument`) rencontre l'aperçu typé de cette task.
+  - api-mail : fusion sans conflit (`git merge-tree`).
+- **Collision d'identifiant e2e** : `E2E-ATTACH-002` v1 est pris par task-470 depuis le 2026-12-15 (forge-3). task-535
+  (forge-2, PR api-mail #410 ouverte) l'a repris le 2026-12-16, pour un autre scénario (fichier HPRIM joint). La
+  seconde PR mergée aura deux scénarios sous le même identifiant. Prévention :
+  `conventions/e2e.md` § `identifiant-de-scenario-entre-couloirs`.
