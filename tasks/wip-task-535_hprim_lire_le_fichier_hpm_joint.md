@@ -164,7 +164,8 @@ les deux clients se comportent pareil.
 | /sonar | ok | 32 min 58 s | 1 (1 min 49 s) | 5 (29 min 03 s) | 2 (1 min 10 s) | 1 itération(s), api-mail 1B/5T |
 | /lint-angular | ok | 50 s | — | — | — | 0 erreur |
 | /lint-mobile | ok | 25 s | — | — | — | 0 erreur |
-| **Total cycle** | | **1 h 42 min** | **4 (4 min 21 s)** | **8 (59 min 06 s)** | **2 (1 min 10 s)** | |
+| /e2e | ok | 9 min 30 s | — | — | — | e2e ×4 (8 min 21 s), vert — socle + E2E-ATTACH-002, Angular rejouée seule |
+| **Total cycle** | | **1 h 51 min** | **4 (4 min 21 s)** | **8 (59 min 06 s)** | **2 (1 min 10 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 02 s)
 
@@ -279,3 +280,29 @@ Mode A (chaîné). Diff analysé : `tests/mss.mail.e2e/E2eSeed.cs` (seed e2e) et
 ## Lint mobile log
 - `npm run lint` (ng lint) : « All files pass linting », 0 erreur. Aucune correction, aucun commit.
   Build et tests inchangés depuis `/develop` (vert marqué sur 14936a8b).
+
+## E2E log
+
+| Voie | Passage | Périmètre | Verdict | Durée |
+|---|---|---|---|---|
+| mobile | jouée (voies concurrentes, montage commun), puis réutilisée au rejeu | socle,E2E-ATTACH-002 | ✅ 2/2 | montage commun |
+| angular | 1er passage concurrent : rouge aux deux essais (`socket hang up` du proxy weda2 sur `OtherDevice.mailBySubject`, avant toute assertion) ; rejouée seule | socle,E2E-ATTACH-002 | ✅ 3/3 (rejeu seul) | 161 s |
+
+HEAD joués : api-mail 331bb3ee · client-mobile 14936a8b · client-angular 5bf137b7.
+Flaky / quarantaine / divergences : aucune quarantaine, aucune divergence. Le rouge du premier passage Angular est
+consigné au registre des flaky (`conventions/e2e.md`, E2E-ATTACH-002 : même signature que E2E-SEARCH-008, E2E-BIO-001,
+E2E-FOLDER-005). Démontage vérifié : ports libres, aucun conteneur e2e résiduel.
+
+Socle + 1 scénario créé : E2E-ATTACH-002
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-ATTACH-002 | 1 | headless | Lire le fichier HPRIM joint à un message | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
