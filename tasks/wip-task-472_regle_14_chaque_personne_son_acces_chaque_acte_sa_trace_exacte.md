@@ -1,6 +1,7 @@
 # todo-task-472.md — Règle 14 : chaque personne son accès, chaque acte sa trace exacte
 
 **Repos**: api-mail
+**Couloir**: forge-5
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13 (après ajustement).
