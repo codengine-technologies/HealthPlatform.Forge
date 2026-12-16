@@ -412,8 +412,11 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   résultat suit le composant.
 - **Preuve** : `leavingThePage_DuringAConfirmation_DoesNotCancelIt`, rouge sous la mutation qui rend la
   requête annulable.
-- **Origine** : task-376 (audit ANG-26)
-- **Occurrences** : 1
+- **Origine** : task-376 (audit ANG-26) ; récidive task-476 (mobile : marquage lu, accusé de lecture et étiquettes du
+  détail portaient `takeUntilDestroyed`, quitter l'écran annulait l'écriture sans retour arrière). Toute écriture,
+  même réversible, passe par `MailActionsService.runDetached` : requête souscrite en racine, échec dit par le
+  service, retour arrière par l'écran s'il est encore là.
+- **Occurrences** : 2
 
 ---
 
@@ -1260,7 +1263,14 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   avec un `Subject` : la réponse arrive après le changement d'objet, puis après la fermeture.
 - **Preuve** : `patient-attachment-dialog.component.spec.ts`, trois tests « ignores a late … response », rouges sur
   l'ancien composant.
-- **Occurrences** : 1
+- **Alias** : le code cite aussi cette entrée sous `reponse-d-un-contexte-depasse` (même consigne).
+- **Récidive** (task-476, mobile) : la même course partout où une réponse arrive après un changement de contexte.
+  Une page d'un dossier quitté s'ajoutait à la liste du suivant, deux recherches rendaient la plus lente en dernier,
+  la conversation IA d'un autre mail recevait les questions, une suppression annulée revenait dans un autre dossier.
+  Corrigés par une séquence de chargement périmée dès le départ de la requête suivante (`outdatePaging`),
+  `switchMap`, la conversation demandée comparée à celle encore affichée, une réinsertion gardée par l'époque de la
+  liste. Preuve : mutations M1, M3, M4, M9 et M13 du `## Develop log` de task-476.
+- **Occurrences** : 2
 
 ### date-sans-heure-sans-new-date — Une date sans heure ne passe jamais par `new Date(chaîne)`
 
@@ -1289,7 +1299,9 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   libellé de l'état vide. Une écriture refusée restaure l'état d'avant et affiche le message du `ProblemDetails`, en
   gardant ce que la personne avait saisi.
 - **Preuve** : specs des widgets et panneaux d'acquittement de task-467, rouges par mutation (erreur rendue comme vide).
-- **Origine** : task-467
+- **Origine** : task-467 ; récidive task-476 (recherche de patients et fiche patient du mobile : « Aucun document »
+  pendant une coupure, page en échec sautée). Une page n'avance que sur succès.
+- **Occurrences** : 2
 
 ### html-non-assaini-et-analyse-inerte — Jamais d'`innerHTML` sur une valeur non assainie, jamais d'analyse HTML dans le document
 
@@ -1400,4 +1412,34 @@ par lint sur du code frais est un échec de lecture de ce fichier.
 - **Preuve** : specs `mail-body`, `mail-read-only-view` et `medical-document-modal` (web et mobile), rouges sur
   les mutations W2 à W6, MB6 et MB7 de task-470.
 - **Origine** : task-470
+- **Occurrences** : 1
+
+### onglet-ionic-au-retour-d-une-page-poussee — Une page d'onglet ne compte jamais sur `ionViewWillEnter` au retour d'une page poussée
+
+- **Règle** : convention projet (invisible au lint et aux tests unitaires qui appellent le hook à la main)
+- **Repos** : client-mobile
+- **Piège** : task-476. Une page poussée dans l'outlet racine (`/mail-search`, `/mail/…`) recouvre les onglets. À son
+  retour, Ionic ne rejoue pas `ionViewWillEnter` sur la page d'onglet. La recherche écrivait ses résultats dans la
+  liste de la boîte de réception, comptant sur ce hook pour la remettre en état : la boîte restait sur les
+  résultats, pagination suspendue. L'accueil, lui, ne se relisait pas au retour d'un mail ouvert depuis une tuile.
+- **Consigne** : une page poussée n'écrit jamais dans l'état d'une page d'onglet ; elle a son propre état
+  (`MailStateService.searchResults`), oublié à sa destruction. Une page d'onglet qui doit se relire au retour écoute
+  la navigation (`tabReturns$`, `core/utils/tab-return.util.ts`), pas le hook. Le parcours e2e passe par les boutons
+  de l'application, jamais par `page.goto` : une navigation complète recharge l'état et masque le défaut.
+- **Preuve** : E2E-SEARCH-016 (mobile), et la mutation M18 de task-476 (accueil non relu).
+- **Origine** : task-476
+- **Occurrences** : 1
+
+### catcherror-dans-le-switchmap — Une erreur ne termine jamais un flux de saisie
+
+- **Règle** : convention projet
+- **Repos** : les deux
+- **Piège** : task-476. La recherche de patients du mobile plaçait `catchError` après le `switchMap` du flux de
+  saisie : une seule panne terminait le flux, et plus aucune frappe ne cherchait rien jusqu'à la sortie de l'écran.
+  La recherche de mails, elle, souscrivait chaque requête sans `switchMap` : les réponses arrivaient dans le désordre.
+- **Consigne** : un flux d'entrée (saisie, clic, `Subject` de requêtes) passe par `switchMap`, et l'erreur se rend
+  **dans** le `switchMap`, sur la requête (`catchError(() => of(état indisponible))`), jamais après lui. Un test fait
+  échouer une requête, puis vérifie que la frappe suivante cherche encore.
+- **Preuve** : mutations M1 et M10 de task-476 (`mergeMap`, `catchError` retiré de la requête).
+- **Origine** : task-476
 - **Occurrences** : 1
