@@ -162,7 +162,11 @@ les deux clients se comportent pareil.
 | /develop | ok | 1 h 03 min | 3 (2 min 31 s) | 3 (30 min 02 s) | — | api-mail 1B/1T, client-angular 1B/1T, client-mobile 1B/1T |
 | /review-code | ok | 3 min 23 s | — | — | — | — |
 | /sonar | ok | 32 min 58 s | 1 (1 min 49 s) | 5 (29 min 03 s) | 2 (1 min 10 s) | 1 itération(s), api-mail 1B/5T |
-| **Total cycle** | | **1 h 40 min** | **4 (4 min 21 s)** | **8 (59 min 06 s)** | **2 (1 min 10 s)** | |
+| /lint-angular | ok | 50 s | — | — | — | 0 erreur |
+| /lint-mobile | ok | 25 s | — | — | — | 0 erreur |
+| **Total cycle** | | **1 h 42 min** | **4 (4 min 21 s)** | **8 (59 min 06 s)** | **2 (1 min 10 s)** | |
+
+Autres commandes mesurées : lint ×2 (1 min 02 s)
 
 ## Develop log
 
@@ -264,3 +268,14 @@ Mode A (chaîné). Diff analysé : `tests/mss.mail.e2e/E2eSeed.cs` (seed e2e) et
 - Phase 2 (dette existante) : non jouée — facultative, et la dette existante (11 bugs, 4 vulnérabilités) est sans lien
   avec le diff, qui ne touche qu'un seed de test.
 - Aucune règle corrigée à la main : aucune entrée dans `conventions/csharp.md`.
+
+## Lint log
+
+### client-angular (/lint-angular)
+- `npx nx affected -t lint --base=origin/feature/nova-mss-weda-integration --projects=tag:scope:mss` : vert, 0 erreur
+  (avertissements préexistants seulement : `max-lines`, `complexity` de `classify`, `jsdoc/require-example` du spec e2e).
+- Aucune correction, aucun commit. Build et tests inchangés depuis `/develop` (vert marqué sur 5bf137b7).
+
+## Lint mobile log
+- `npm run lint` (ng lint) : « All files pass linting », 0 erreur. Aucune correction, aucun commit.
+  Build et tests inchangés depuis `/develop` (vert marqué sur 14936a8b).
