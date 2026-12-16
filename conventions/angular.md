@@ -37,6 +37,13 @@ par lint sur du code frais est un échec de lecture de ce fichier.
 
 ## Conventions actives
 
+### citation-serveur-vide — Ne jamais bâtir une citation sur un texte serveur vide
+- **Règle** : convention projet
+- **Repos** : les deux
+- **Consigne** : quand le serveur rend un texte à citer (ou tout contenu dérivé d'une analyse asynchrone du corps), traiter un texte vide comme « pas encore prêt » et revenir au repli local (le message ouvert), jamais afficher un bloc réduit à son en-tête. Le repli garde ce que le serveur a rendu d'utile (les participants du fil). Un test unitaire couvre la réponse vide. Ce repli n'est qu'un filet : un texte vide est un défaut du serveur, corrigé à la source (`conventions/csharp.md`, « un message analysé ailleurs n'est pas encore en base »).
+- **Origine** : task-488 (reprise 2, rejeu e2e : E2E-QUOTE-001 Angular rouge 2 fois sur 4, citation « Le … a écrit : » sans texte)
+- **Occurrences** : 1
+
 ### prefer-control-flow — Control flow natif `@if` / `@for` / `@switch`
 - **Règle** : `@angular-eslint/template/prefer-control-flow`
 - **Repos** : les deux
@@ -1147,6 +1154,23 @@ par lint sur du code frais est un échec de lecture de ce fichier.
 - **Preuve** : `mail-list.thread-row.spec.ts` et `inbox.page.thread-unread.spec.ts`, 7 rouges au premier passage
   complet (2188 / 2195), verts après l'attente bornée et la prémisse (2195 / 2195).
 - **Origine** : task-494 (/develop)
+- **Occurrences** : 1
+
+### flux-sse-suit-le-jeton — Un flux SSE qui porte le jeton dans son URL se rouvre avec le jeton frais
+- **Règle** : convention projet (invisible au lint et aux tests de rendu)
+- **Repos** : les deux
+- **Piège** : task-471. api-mail ferme un flux SSE à l'échéance du jeton qui l'a ouvert. Le client mobile bâtissait
+  l'URL `?token=` une seule fois, et ne la recalculait qu'au changement de boîte ou de dossier. EventSource se
+  reconnectait seul avec la même URL, donc le jeton expiré : 401, et plus aucun évènement jusqu'au rechargement, sans
+  rien à l'écran. Le jeton mobile n'est rafraîchi qu'à la demande (intercepteur HTTP), jamais avant son échéance.
+- **Consigne** : un flux qui porte le jeton dans son URL lit le jeton dans son déclencheur de réouverture (signal du
+  jeton, ou `SessionRefreshService.lastRefreshedToken` côté mobile) ; il branche `onerror` sur la relance
+  (`SessionRefreshService.bindStream`) : jeton expiré, ou reconnexion abandonnée après un flux servi → fermer,
+  rafraîchir (mutualisé avec l'intercepteur), rouvrir. Un flux jamais servi avec un jeton valide ne relance rien
+  (pas de boucle de refresh).
+- **Preuve** : `notification-stream.service.spec.ts` et `mail-events-stream.service.spec.ts` (mobile), describe
+  « task-471 — le flux suit le jeton de la session » : 10 rouges sur le code d'avant.
+- **Origine** : task-471 (/review --code, passage 1, arbitrage humain A du 2026-12-15)
 - **Occurrences** : 1
 
 ### echo-temps-reel-compte-ses-requetes — Une requête déclenchée par un évènement temps réel se compte par évènement, écho de son propre geste compris

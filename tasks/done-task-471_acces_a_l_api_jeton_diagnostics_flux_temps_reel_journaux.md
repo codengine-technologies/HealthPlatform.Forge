@@ -1,7 +1,7 @@
 # todo-task-471.md — Accès à l'API : jeton, flux temps réel, journaux
 
 **Repos**: api-mail, client-mobile
-**Reprises**: 1
+**Reprises**: 2
 **Couloir**: forge-2
 **Dependencies**: aucune
 **Epic**: E025
@@ -299,6 +299,54 @@ scan que `{Mailbox}` reçoit bien `MailboxPseudonym.Of(…)` (à faire dans une 
 cache (≈ 1 µs par appel) ; double calcul des domaines dans `SmtpService` (négligeable devant l'envoi SMTP) ;
 fusion des captures de journaux de test (hors diff).
 
+### Reprise 1 après /review (2026-12-15, décision humaine A)
+
+Portée : l'arbitrage du passage 1 (option A, `questions/task-471.md`) et les deux défauts réels listés.
+`client-mobile` ajouté aux `**Repos**` ; `client-angular` vérifié, non ajouté (`## Branches`).
+
+| Constat | Correctif | Test | Preuve rouge |
+|---|---|---|---|
+| Temps réel mobile coupé à la première échéance du jeton (arbitrage A) | `SessionRefreshService` (client-mobile) : refresh mutualisé sorti de l'intercepteur, dernier jeton rafraîchi publié ; les deux flux se rouvrent à chaque refresh, et sur une erreur qui appelle un jeton frais (jeton expiré, ou reconnexion abandonnée après un flux servi) | `notification-stream.service.spec.ts`, `mail-events-stream.service.spec.ts` (describe « task-471 — le flux suit le jeton de la session », 7 tests chacun), `session-refresh.service.spec.ts` | 10 rouges sur les deux services de `origin/develop` (les 2 gardes anti-boucle restent vertes, attendu) |
+| `Task.Delay` > ~49,7 jours lève : la surveillance d'échéance mourait en silence (jetons lointains) | `SseHelper.TokenExpiryWatchAsync` attend par tranches de 24 jours (`MaxExpiryWaitSlice`), échéance relue à chaque tour | `SseHelperTokenExpiryTests` (1, 60, 3650 jours) ; intégration `MailboxAccessLockIntegrationTests.AStream_WithAFarExpiry_IsStillClosedWhenItsTokenExpires` (deux flux, horloge de l'hôte simulée, 120 jours) | unitaire : 60 et 3650 jours rouges (ArgumentOutOfRangeException) ; **M10** (attente d'un seul tenant réinjectée) : intégration rouge 2/2, deux tirs |
+| Claim `sid` / `jti` vide → `ClientSessionKey.ForPerson` lève → 500 | `UserContextEnricherMiddleware.NonBlankClaim` : une claim vide ou blanche est sautée | `ClientSessionIdResolutionTests.ABlankTokenClaim_IsSkipped_NotAnErrorAsync` (3 cas) ; intégration `MailboxAccessLockIntegrationTests.ATokenWithAnEmptySid_IsServed_NotA500` (titulaire hors ligne, liste servie) | unitaire 3/3 et intégration rouges sur le code d'avant (500 au lieu de 200) |
+
+- Piège de test trouvé en route : un seul `FakeTimeProvider.Advance` de 60 jours laissait le test d'intégration vert
+  sur le défaut (la surveillance lisait l'horloge déjà avancée) puis instable sur le correctif (tranche réarmée hors
+  d'atteinte). Le test n'avance qu'une fois l'attente armée (`ArmedTimersClock`) et pas à pas jusqu'à la fermeture.
+  Consigne : `conventions/csharp.md` § `attente-plafonnee-de-task-delay`.
+- Prévention : `conventions/angular.md` § `flux-sse-suit-le-jeton`.
+- Scénario e2e : aucun ajouté. La décision humaine demande des tests unitaires vus rouges ; un parcours à l'échéance
+  du jeton exigerait des jetons e2e de courte durée, absents du banc.
+- Passe qualité §Q : client-mobile, lignes vides laissées par le retrait des méthodes de l'intercepteur, note task-171
+  reportée sur `isAccessTokenExpired`, `prettier` sur les seuls fichiers créés ; re-validé (build, 2 392 specs). api-mail :
+  diff de quelques lignes, rien à simplifier.
+- Self-check du correctif : appelants de `refreshSessionShared` / `isAccessTokenExpired` (intercepteur seul) ; le
+  refresh mutualisé devient un singleton racine (il était porté par l'intercepteur, lui aussi unique) ; specs qui
+  fournissent un faux `AuthSessionService` sans `session$` : non touchés, les flux suivent le jeton par
+  `SessionRefreshService` (suite complète verte).
+
+### Reprise 2 après /review (validation finale passage 3, 2026-12-16)
+
+| Constat | Correctif | Test | Preuve rouge |
+|---|---|---|---|
+| B1 — `{CacheKey}` journalisé en clair (`MailController` : Summary et GetEmail, cache hit) | `MailboxPseudonym.OfKey(cacheKey)` | Garde `NoLogStatementWritesASessionOrLockKeyInClear` élargi à tout `{…Key}` (sauf `{PatientKey}`), avec un `OfKey` exigé par emplacement de clé. Auto-test : cas `{CacheKey}`, cas de deux clés dont une seule enveloppée, cas `{PatientKey}` | Garde rouge avant le correctif : `MailController.cs:716` et `:759 — {CacheKey}` |
+| B2 — messages de `TimeoutException` portant la clé de session ou de verrou (`MailClientSessionManager` : verrous IMAP de session, SMTP, dossier, boîte) | `OfKey` dans les 4 messages ; `LockWaitTimeoutOverride` (`internal`, tests seulement) remplace le délai d'attente | `LockTimeoutMessageTests` (4 tests : un délai réellement dépassé par verrou, message sans `@` ni adresse) ; nouveau garde `NoExceptionMessageCarriesASessionOrLockKeyInClear` | 4/4 rouges avant le correctif (message `…session dr.martin@…_s1`) ; garde rouge sur les lignes 198, 259, 527 et 631 |
+
+- Règle 1b : B1 est prouvé par le garde de balayage vu rouge, comme M12. La revue l'accepte à défaut d'un test
+  d'intégration de lecture en cache. B2 n'est atteignable par aucun endpoint de façon déterministe, puisque le délai
+  est de 120 s : le test unitaire passe par un vrai délai dépassé.
+- Relu comme un correctif :
+  - `OfKey` ne touche que les messages et les arguments de journal. Les clés réelles sont inchangées
+    (`GetOrAdd(lockKey)`, `table.Reference(lockKey)`).
+  - `ImapServiceArchiveAuditTests` construit son propre message simulé : il n'est pas touché.
+  - `LockWaitTimeoutOverride` est nul en production, donc les délais sont inchangés. Le seuil du balayage
+    (`heldFor > ImapLockWaitTimeout`) ne lit pas la surcharge.
+- Suites unitaires : application 4637 (1 ignoré), api 1515, infrastructure 752, domain 389. La suite d'intégration
+  sera rejouée par `/sonar` (passe de couverture) avant la validation finale.
+- Prévention : la consigne `gabarit-de-journal-sans-adresse` passe à 3 occurrences, et le garde couvre tout `{…Key}`
+  et les messages d'exception.
+- Commit api-mail d789638a, poussé.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -344,6 +392,212 @@ d'intégration « deux personnes, même Client-Session-Id ».
   (règle 11). Côté Angular, le flux d'événements se rouvre au changement de jeton ; le flux de notifications est à
   vérifier dans la même décision. Question : `questions/task-471.md`.
 
+### Passage 2 (revue anticipée, après la reprise 1) — APPROVED
+
+Approved at : `api-mail` fd0b35eb, `client-mobile` bd182ae. Relecteur : agent `reviewer` (Opus 5.5).
+Serena : utilisé (5 recherches find_referencing_symbols : les deux surcharges de `SseHelper.TokenExpiryWatchAsync`,
+`SseHelper.MaxExpiryWaitSlice`, `ClientSessionKey.ForPerson`), complété par git grep côté mobile et Angular.
+
+**Consommateurs du contrat** (`contract_impact.py check` = 1, inchangé depuis le passage 1) : api-mcp IMPACT, faux
+positif expliqué au passage 1 (en-têtes cités par les seuls fichiers supprimés) ; client-mobile aucun impact
+(avertissement, 14 champs) ; client-angular aucun impact (avertissement, 13 champs).
+
+**Diff de la reprise relu d'abord** : rien de cassé hors diff (appelants de `TokenExpiryWatchAsync`, de
+`ClientSessionKey.ForPerson`, intercepteur mobile au comportement inchangé, refresh mutualisé devenu singleton racine,
+pas de boucle de refresh nominale). Constats du passage 1 : (a) temps réel mobile, (b) `Task.Delay` au-delà de
+~49,7 jours, (c) `sid`/`jti` vide : corrigés, aucun revenu. client-angular vérifié non touché.
+
+**Règle 1b (reprise)** :
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| Flux à échéance lointaine (> 49,7 j) fermé à l'échéance, deux routes | `MailboxAccessLockIntegrationTests.AStream_WithAFarExpiry_IsStillClosedWhenItsTokenExpires` | M10, rouge 2/2, deux tirs |
+| `sid` vide → 200, données servies | `MailboxAccessLockIntegrationTests.ATokenWithAnEmptySid_IsServed_NotA500` | rouge sur le code d'avant (500) |
+| Mobile : flux rouverts avec le jeton frais | tests unitaires (décision humaine A) | 10 rouges sur `origin/develop` |
+
+**DoD, scénario e2e** : aucun parcours ajouté au catalogue ; la DoD n'en exige pas.
+
+Suggestions (non bloquantes) :
+1. `UserContextEnricherMiddleware.cs:861` : le résumé de `NonBlankClaim` est inséré sous la documentation de
+   `ReadClientSessionIdHeader` (task-282), qui perd la sienne. Déplacer `NonBlankClaim`.
+2. `session-refresh.service.ts:119` : la branche « jeton expiré » relance sans exiger un flux servi ; horloge du
+   téléphone très en avance et api-mail injoignable → relances aussi rapides que le réseau. Exiger `wasOpen`, ou
+   espacer deux relances d'un même flux.
+3. Reconduite : jeton dans la tolérance d'horloge de 2 min, ouvert puis fermé aussitôt (borné côté mobile).
+
+### Passage 3 (validation finale, diff postérieur à l'approbation fd0b35eb → 05d9226c) — CHANGES REQUESTED
+
+Relecteur : `reviewer`. Serena : utilisé (2 recherches : `OfKey` 53 références, `Of` 154 références), complété par git grep.
+Marqueurs verts réutilisés : api-mail 05d9226c (/sonar), client-mobile bd182ae5 (/develop). E2E : vert (socle, 2 voies).
+contract_impact : api-mcp IMPACT (même faux positif qu'au passage 2 : `Client-Email`, `Client-Session-Id` dans
+RequestHelper) ; client-mobile aucun impact ; client-angular aucun impact.
+
+Le diff du /sonar est sain. `OfKey` n'apparaît qu'en argument de journal, et les clés réelles restent en clair. La
+preuve M11 tient. Il reste deux fuites de la même famille.
+
+#### À corriger par la reprise
+- **B1** — `MailController.cs:716` et `:759` journalisent `{CacheKey}` en Debug. Cette clé de cache Redis
+  (`RedisKeys.Mail.Summary` / `Email`) porte l'adresse de la boîte en clair, et le garde
+  `NoLogStatementWritesASessionOrLockKeyInClear` ne voit pas `{CacheKey}`.
+  Correction attendue :
+  - envelopper les deux lignes avec `MailboxPseudonym.OfKey` ;
+  - élargir le garde à tout emplacement `{…Key}`, avec une liste d'exceptions pour les clés hachées (`{PatientKey}`) ;
+  - voir le garde rouge, puis mettre à jour la consigne.
+- **B2** — `MailClientSessionManager.cs:198`, `:259`, `:527` et `:631` : les messages de `TimeoutException`
+  portent la clé de session ou de verrou, donc l'adresse, en clair. Ces exceptions sont journalisées au niveau Error
+  par `ImapLockScope` et `GlobalExceptionHandler`.
+  Correction attendue : `OfKey` dans les quatre messages, et un test unitaire de timeout dont le message ne contient
+  pas `@`, vu rouge.
+
+#### Suggestions (non bloquantes)
+- Garde : un appel de journal avec deux clés dont une seule enveloppée passe ; les `[LoggerMessage]` et les
+  `Log(LogLevel…)` ne sont pas balayés.
+- Performance : `OfKey` est évalué même quand Trace ou Debug est désactivé. Sur les lignes chaudes de
+  `MailClientSessionManager` et `ImapLockScope`, mettre un `IsEnabled`.
+
+#### Arbitrage humain
+Aucun.
+
+### Passage 4 (revue anticipée, après la reprise 2) — APPROVED
+
+**Approved at** : api-mail d789638a, client-mobile bd182ae. Relecteur : `reviewer`. Serena : utilisé (5 recherches
+find_referencing_symbols : LockImapClientAsync, AcquireSmtpSlotAsync, LockImapFolderAsync, AcquireMailboxLockAsync,
+LockWaitTimeoutOverride), complété par git grep.
+
+contract_impact : api-mcp IMPACT (même faux positif qu'aux passages 2 et 3, `Client-Email` et `Client-Session-Id` dans
+RequestHelper) ; client-mobile aucun impact ; client-angular aucun impact.
+
+La reprise ne casse rien hors diff :
+- `LockWaitTimeoutOverride` n'est renseignée que par les tests (5 références), et les délais de production sont
+  inchangés ;
+- aucun test n'affirmait l'ancien texte des messages ;
+- les clés réelles (verrous, Redis) restent en clair.
+
+B1 et B2 sont corrigés et ne sont pas revenus.
+
+| Comportement | Test | Preuve rouge |
+|---|---|---|
+| B1 — clé de cache non journalisée en clair | garde `NoLogStatementWritesASessionOrLockKeyInClear` (tout `{…Key}`) | garde rouge `MailController.cs:716/759` |
+| B2 — délai de verrou dépassé sans adresse | `LockTimeoutMessageTests` (4) + garde `NoExceptionMessageCarriesASessionOrLockKeyInClear` | 4/4 rouges, garde rouge (198, 259, 527, 631) |
+
+#### Suggestions (non bloquantes)
+- Garde des messages d'exception : `{sessionId}` en minuscule, `{key}`, `$@"…"` et la concaténation ne sont pas
+  vus. Aucun cas en production aujourd'hui.
+- `[LoggerMessage]` et `Log(LogLevel…)` ne sont pas balayés (reconduit).
+- `OfKey` est évalué sur les lignes Trace et Debug chaudes, sans `IsEnabled` (reconduit).
+- Défaut antérieur à la task : le message de délai du verrou de dossier (`:527`) porte le nom du dossier en clair.
+  Ce nom circule déjà dans les gabarits `{Folder}`. Sujet de produit à traiter hors de cette task.
+
+### Passage 5 (validation finale, après la reprise 2) — APPROVED
+
+Le diff postérieur à l'approbation (d789638a, bd182ae) se réduit à la fusion d'`origin/develop` : api-mail 5193e03e,
+client-mobile a4d559b. Relecteur : `reviewer`. Serena : indisponible (non chargé, périmètre de fusion réduit), repli git
+grep.
+
+Aucun conflit de sens avec develop (task-530, task-532, task-534) :
+- le seul nouveau journal ne porte ni clé ni adresse ;
+- les gardes de balayage sont intacts ;
+- `DiagnosticsRoutesRemovedIntegrationTests` reste compatible avec le contrôle d'audience ;
+- aucun nouvel `EventSource` ni intercepteur côté mobile.
+
+Le diff final de la task compte 88 fichiers api-mail et 8 fichiers mobile, tous dans le périmètre, sans débris.
+
+- Build et tests : le vert de /sonar est réutilisé (api-mail 5193e03e, client-mobile a4d559b4).
+- E2E : vert (socle, 2 voies, sur 5193e03e et a4d559b4).
+- contract_impact : api-mcp IMPACT, faux positif déjà analysé au Develop log. `Client-Email` est toujours lu par la
+  sélection de boîte : seul son repli hors routage est retiré. `Client-Session-Id` est toujours lu. Rien à adapter.
+  client-mobile et client-angular : aucun impact.
+- DoD : chaque critère est couvert par le Develop log (règle 1b, tables des passages 2 et 4). Les critères
+  d'observation (étapes 2 à 5) relèvent du Manual Test Plan.
+
+Bloquants : aucun. Arbitrage humain : aucun.
+
+## Sonar log
+
+**Sonar : Quality Gate OK** — 3 analyses complètes (couverture OpenCover, Release), 1 itération de correction, puis une analyse après la reprise 2.
+
+| KPI | Baseline | Final |
+|---|---|---|
+| Quality Gate | OK | **OK** |
+| Couverture globale | 98,5 % | 97,5 % |
+| Couverture du nouveau code | 100 % | 97,7 % |
+| Nouvelles issues (bugs / vulnérabilités / code smells) | 0 / 0 / 0 | 0 / 0 / 0 |
+| Hotspots du nouveau code à revoir | 0 | 0 |
+| Bugs / vulnérabilités / code smells (projet) | 11 / 4 / 9 | 11 / 4 / 9 |
+| Notes fiabilité / sécurité / maintenabilité | C / D / A | C / D / A |
+| Duplication | 0,3 % | 0,3 % |
+| ncloc | 74 706 | 74 425 |
+
+- **Analyse 1** (fd0b35eb) : QG ERROR, `new_violations` = 2 (S2699 : deux tests sans assertion dans
+  `TokenIssuedForTheApiTests`), et une suite d'intégration rouge : la passe de couverture a joué
+  `SendPathsEndToEndTests.ASendToAPatient_LeavesNeitherTheInsNorAnyAddressInTheLogs` après d'autres tests, et le test a vu
+  une **vraie fuite**. La ligne « réutilise la connexion SMTP de la session {Session} » écrivait la clé de pool
+  `{boîte}_{session}`, donc l'adresse, en clair. Le test ne la voyait pas en exécution isolée, faute de connexion à
+  réutiliser.
+- **Correctif 63c7dd95** : `MailboxPseudonym.OfKey(clé)` pseudonymise chaque adresse d'une clé composée (session,
+  verrou). Il est appliqué à 49 appels de journal dans 12 fichiers. Le test d'envoi devient déterministe : il fait un
+  envoi de chauffe avant de vider la capture.
+  - **M11** : `OfKey` rend la clé telle quelle → le test d'envoi est rouge ; restauré → vert.
+  - **Prévention** : un nouveau garde, `SensitiveLogTemplateScanTests.NoLogStatementWritesASessionOrLockKeyInClear`.
+    **M12** : retirer `OfKey` de la ligne SMTP → le garde est rouge (`SmtpConnectionFactory.cs:153 — {Session}`) ;
+    restauré → vert. La consigne `gabarit-de-journal-sans-adresse` de `conventions/csharp.md` passe à 2 occurrences.
+- **Correctif 05d9226c** : S2699, avec `Assert.Null(Record.Exception(…))`.
+- Suggestion 1 de la revue appliquée : le résumé de `NonBlankClaim` est remis au-dessus de sa méthode.
+- **Analyse 2** (05d9226c) : 0 issue et 0 hotspot sur le nouveau code, QG OK. Suites : domain 389, application 4633
+  (1 ignoré), infrastructure 752, api 1513, intégration 1544 (18 ignorés).
+- Phase 2 (dette existante) non jouée. La dette du projet n'a pas bougé (11 / 4 / 9).
+- La couverture globale passe de 98,5 % à 97,4 %. La baseline datait d'une analyse antérieure à cette task. Le nouveau
+  code reste au-dessus du seuil du QG.
+- Vert marqué : api-mail 05d9226c (sonar).
+- **Analyse 3** (après la reprise 2 et la fusion d'`origin/develop`, api-mail 5193e03e) : 0 issue et 0 hotspot sur le
+  nouveau code, QG OK. Suites : domain 389, application 4644 (1 ignoré), infrastructure 757, api 1485 (task-530 fusionnée
+  a retiré les tests de diagnostic), intégration 1545 (18 ignorés). ncloc baisse à 74 425 : la suppression des routes de
+  diagnostic par task-530 est arrivée par la fusion.
+- client-mobile après la fusion d'`origin/develop` (a4d559b) : build OK, 2400 tests SUCCESS.
+- Vert marqué : api-mail 5193e03e (sonar), client-mobile a4d559b4 (sonar).
+
+## Lint log
+- skipped — no angular change
+
+## Lint mobile log
+- Baseline `ng lint` : **0 erreur, 0 avertissement** (« All files pass linting ») sur bd182ae — aucune itération, aucun commit. Vert de /develop (bd182ae) conservé.
+- Après la reprise 2 et la fusion d'`origin/develop` (a4d559b) : `ng lint` rend 0 erreur, aucune itération, aucun commit.
+
+## E2E log
+
+Passage 2, après la reprise 2 et la fusion d'`origin/develop`. Le passage 1, sur 05d9226c / bd182ae5, était vert
+aussi.
+
+| Voie | Joué / réutilisé | Mode | Périmètre | HEAD couverts | Durée | Code |
+|---|---|---|---|---|---|---|
+| mobile | joué | both (montage commun) | socle | api-mail 5193e03e, client-mobile a4d559b4 | 150 s (build 17 s, apphost 31 s, seed 41 s, suite 44 s) | 0 |
+| angular | joué | both (montage commun) | socle | api-mail 5193e03e, client-angular 87c3993c (branche d'intégration), client-mobile/e2e a4d559b4 | 148 s (backend 90 s, suite 57 s) | 0 |
+
+Porte `gate` : code 0. Démontage : aucun conteneur e2e résiduel, ports e2e libres.
+
+Avertissement non bloquant : les services de flux de client-mobile sont modifiés sans spec e2e modifié. Aucun parcours
+médecin n'est créé ni changé. La réouverture des flux est couverte par les tests unitaires vus rouges, et aucun
+scénario n'est ajouté au catalogue.
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/408 — label `awaiting-human-merge`
+- `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/154 — label `awaiting-human-merge`
+- Les deux PR se mergent ensemble, api-mail d'abord (même US, règle 11).
+- Action humaine avant déploiement : poser `Keycloak__Audience` et la liste des proxys de confiance dans `DevOps/`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-471 --sync` — ne pas éditer à la main)*
@@ -351,6 +605,14 @@ d'intégration « deux personnes, même Client-Session-Id ».
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
-| /develop | ok | 1 h 54 min | 2 (25 s) | 2 (51 min 58 s) | — | api-mail 2B/2T |
-| /review-code | failed | 7 min 01 s | — | — | — | arbitrage humain |
-| **Total cycle** | | **2 h 01 min** | **2 (25 s)** | **2 (51 min 58 s)** | **0 (0.0 s)** | |
+| /develop | ok | 5 min 41 s | 7 (3 min 02 s) | 10 (1 h 22 min) | — | api-mail 4B/7T, client-mobile 3B/3T, reprise 2 |
+| /review-code | ok | 2 min 45 s | — | — | — | — |
+| /sonar | ok | 32 min 20 s | 4 (3 min 54 s) | 16 (1 h 26 min) | 7 (3 min 38 s) | api-mail 3B/15T, client-mobile 1B/1T, après reprise 2 : QG OK, 0 issue |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | ok | 26 s | — | — | — | 0 erreur lint |
+| /e2e | ok | 2 min 51 s | — | — | — | e2e ×4 (5 min 18 s), passage 2 : socle vert, 2 voies |
+| /review | ok | 2 min 57 s | — | — | — | PR api-mail #408, client-mobile #154 |
+| /tech-writer | ok | 59 s | — | — | — | — |
+| **Total cycle** | | **48 min 41 s** | **11 (6 min 57 s)** | **26 (2 h 49 min)** | **7 (3 min 38 s)** | |
+
+Autres commandes mesurées : lint ×2 (42 s)

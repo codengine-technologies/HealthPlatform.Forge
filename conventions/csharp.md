@@ -3808,7 +3808,7 @@ Preuves :
 
 ## gabarit-de-journal-sans-adresse — Un gabarit de journal ne porte jamais `{To}`, `{Recipients}` ni une adresse en clair
 
-**Occurrences : 1** (task-471, audit des accès et des journaux)
+**Occurrences : 3** (task-471, audit des accès et des journaux ; récidive task-471 au /sonar : clés de session ; récidive task-471 en validation finale : clé de cache, messages de délai de verrou)
 
 Le service SMTP journalisait `to {To}` à chaque envoi. Une adresse Mon Espace Santé est `{INS}@patient.mssante.fr` :
 l'INS du patient partait dans Seq et dans l'export OTLP. Vingt-huit autres fichiers journalisaient l'adresse de la
@@ -3821,6 +3821,15 @@ boîte sous `{Email}`, `{UserEmail}` ou `{MssEmail}`.
 - Un message d'exception qui remonte jusqu'au journal suit la même règle.
 - Le garde `SensitiveLogTemplateScanTests.NoProductionSourceLogsAMailAddressInClear` refuse `{To}`,
   `{Recipients}`, `{Email}` et `{…Email}`.
+- Une **clé composée** qui embarque l'adresse (clé de session `{boîte}_{session}`, clé de verrou
+  `fetch:{boîte}:{dossier}`) passe par `MailboxPseudonym.OfKey(clé)`, qui pseudonymise chaque adresse de la clé et
+  garde le reste. Récidive task-471 : la ligne « réutilise la connexion SMTP de la session {Session} » écrivait
+  l'adresse en clair, invisible au premier garde parce que le gabarit ne nomme pas d'adresse. Le garde
+  `SensitiveLogTemplateScanTests.NoLogStatementWritesASessionOrLockKeyInClear` refuse tout emplacement `{…Key}`
+  (`{CacheKey}`, `{LockKey}`…), ainsi que `{Session}`, `{ClientSession}` et `{ClientSessionId}`. Il exige un `OfKey` par
+  emplacement de clé. Seule exception, une clé déjà hachée (`{PatientKey}`, liste `KeyAlreadyHashed`).
+- Un message d'exception (`new …Exception($"…")`) n'interpole jamais une clé de session, de verrou ou de cache en clair.
+  Il remonte au journal au niveau Error. Le garde `NoExceptionMessageCarriesASessionOrLockKeyInClear` le refuse.
 - Serilog compare les seuils `Override` sans tenir compte de la casse (vérifié sur Serilog 4.4). Une clé qui
   diffère seulement par la casse est un doublon de configuration et fait échouer le démarrage.
 
@@ -3942,3 +3951,43 @@ plateforme. Le contexte coupé par le budget de jetons l'était en silence, et l
 
 **Preuve** : `AssistantContextEndToEndTests` (fournisseur simulé qui enregistre l'historique reçu, vu rouge sur
 l'ancien service).
+
+---
+
+## attente-plafonnee-de-task-delay — `Task.Delay` refuse plus de ~49,7 jours : une attente jusqu'à une échéance se fait par tranches
+
+**Occurrences : 1** (task-471, reprise 1, relevé par la revue)
+
+La surveillance de l'échéance d'un flux SSE attendait `Task.Delay(échéance - maintenant)`. Au-delà de
+`uint.MaxValue - 1` ms (~49,7 jours), `Task.Delay` lève `ArgumentOutOfRangeException` : un jeton à échéance
+lointaine (jetons e2e en 2099) faisait mourir la surveillance en silence, et le flux survivait à son jeton.
+
+**Consigne** : une attente jusqu'à une date venue de l'extérieur (jeton, réglage, échéance métier) boucle par
+tranches bornées (`while ((reste = échéance - horloge.GetUtcNow()) > 0) await Task.Delay(min(reste, tranche))`), et
+relit l'échéance à chaque tour. Le test unitaire couvre une échéance à plus de 50 jours sur `FakeTimeProvider`.
+
+**Piège de test** : sur `FakeTimeProvider`, un seul `Advance` de toute la durée peut laisser la tranche suivante
+être armée après coup (la continuation tourne sur un autre fil), à une échéance que l'horloge n'atteint plus.
+Avancer pas à pas jusqu'à la fermeture, et n'avancer qu'une fois l'attente armée (horloge enveloppe qui retient la
+plus longue attente créée) : sinon le test passe aussi sur le défaut.
+
+**Preuve** : `SseHelperTokenExpiryTests`, `MailboxAccessLockIntegrationTests.AStream_WithAFarExpiry_IsStillClosedWhenItsTokenExpires`
+(rouges sur l'attente d'un seul tenant, mutation M10).
+
+---
+
+## Convention projet — `EnrichEmailsAsync` : un message « analysé ailleurs » n'est pas encore en base
+
+**Occurrences : 1** (task-488, reprise 3 — `ConversationService` relisait le fil aussitôt après `EnrichEmailsAsync` sans
+lire `EnrichmentOutcome.InProgressElsewhere`. Le message que l'affichage analysait encore revenait sans contenu, et la
+citation de réponse partait avec un texte propre vide, soit « … a écrit : » et rien dessous. Vu rouge en e2e 2 fois sur 4.)
+
+`EnrichEmailsAsync` laisse à la requête qui tient la revendication (`MailPromotionClaim`) un message qu'elle analyse
+déjà. Le compte rendu le dit (`InProgressElsewhere`), et le contenu n'arrive qu'à la fin de cette autre requête.
+
+**Consigne** : un appelant qui **lit le contenu** juste après l'enrichissement (citation, résumé, export) lit
+`InProgressElsewhere`. S'il est non nul, il attend, avec une borne, que le contenu soit écrit (`ConversationService.AwaitAnalysedElsewhereAsync`). Au-delà de la borne, il
+répond 503 (`UnavailableException`). Hors ligne, il n'y a rien à attendre : le refus le dit et donne la sortie (task-488, reprise 4), il ne promet jamais « réessayez ». L'attente ne vise que les messages **du fil** laissés à l'autre requête : un enrichissement d'autre chose (copies de réponses non synchronisées) s'appelle à part, et son déficit ne fixe pas l'attente (reprise 5). Il ne fabrique jamais un résultat vide présenté comme exact. Un texte vide n'est
+jamais un découpage sûr (`ReplyQuotes.Of`), et un en-tête de citation ne part jamais sans texte
+(`ConversationReplyComposer`). Test d'intégration : tenir la revendication par la doublure de verrou
+(`ConversationEndToEndTests.HeldElsewhere`, précédent `ArchiveAnalysisMarkerEndToEndTests`).
