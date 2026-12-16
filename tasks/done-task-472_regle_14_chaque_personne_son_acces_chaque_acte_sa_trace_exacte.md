@@ -392,6 +392,23 @@ et 5 passes de couverture OpenCover, toutes vertes (8 817 tests).
 | Duplication | 0,3 % | 0,2 % | −0,1 pt |
 | Reliability / Security / Maintainability | C / D / A | C / D / A | → |
 
+### Analyse après la reprise 3 (synchronisation avec develop, `47ea20c7`)
+
+Troisième analyse complète, sur le commit de fusion : build Release et 5 passes de couverture OpenCover, toutes vertes
+(8 886 tests, 19 ignorés). ✓ Quality Gate OK.
+
+| Métrique | Avant la reprise 3 (`fc8e4941`) | Après la reprise 3 (`47ea20c7`) | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 97,2 % | 96,7 % | −0,5 pt (dans la cible de 95 %) |
+| New violations / bugs / vulnérabilités / hotspots | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | 0 |
+| Bugs / Vulnerabilities / Code smells | 11 / 4 / 9 | 11 / 4 / 9 | 0 |
+| Coverage (projet) | 97,4 % | 97,5 % | +0,1 pt |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C / D / A | C / D / A | → |
+
+Aucune correction nécessaire, et la phase 2 n'a pas été jouée. Marqueur vert : `api-mail 47ea20c7 (sonar)`.
+
 ## Lint log
 - `/lint-angular` : skipped — client-angular non touché (ni dans `**Repos**`, ni branche de task).
 - `/lint-mobile` : skipped — client-mobile non touché (ni dans `**Repos**`, ni branche de task).
@@ -574,6 +591,19 @@ sous-agent `reviewer`, sur la résolution de la fusion (`git show 47ea20c7 --cc`
 #### Arbitrage humain
 - Aucun nouveau. Restent ceux du passage 3 : recherche avancée sans critère, synchro unique par boîte.
 
+### Validation finale (après reprise 3) — APPROVED
+
+- Build + tests : vert de /sonar réutilisé (`api-mail 47ea20c7`, `green.py check` code 0). Suite complète : 8 886 tests,
+  0 échec.
+- Diff depuis l'approbation (`47ea20c7`) : vide. `/sonar` n'a rien corrigé, et les deux lint ont sauté (dépôts non
+  touchés).
+- `origin/develop` : aucun commit nouveau depuis la fusion. PR #412 `MERGEABLE` / `CLEAN`.
+- DoD, règle 1b et contrats : inchangés depuis la validation finale précédente (passage 5 et `contract_impact.py`,
+  aucun impact).
+- E2E : `## E2E log` vert, socle sur les deux clients, porte code 0.
+- PR #412 : corps mis à jour, avec en tête « Reprise après la recette humaine du 2026-12-16 ». Label
+  `awaiting-human-merge`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-472 --sync` — ne pas éditer à la main)*
@@ -583,34 +613,37 @@ sous-agent `reviewer`, sur la résolution de la fusion (`git show 47ea20c7 --cc`
 | /start | ok | 38 s | — | — | — | — |
 | /develop | ok | 40 min 35 s | 6 (3 min 28 s) | 7 (1 h 47 min) | — | api-mail 6B/7T, reprise 3 (sync develop) |
 | /review-code | ok | 4 min 05 s | — | — | — | passage 5 APPROVED (sync develop) |
-| /sonar | ok | 1 h 08 min | 3 (3 min 28 s) | 10 (58 min 09 s) | 4 (2 min 34 s) | 2 itération(s), api-mail 3B/10T |
-| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
-| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
-| /e2e | ok | 3 min 38 s | — | — | — | e2e ×2 (3 min 06 s) |
-| /review | ok | 1 min 33 s | — | — | — | — |
-| /tech-writer | ok | 26 s | — | — | — | — |
+| /sonar | ok | 34 min 02 s | 4 (5 min 11 s) | 15 (1 h 28 min) | 6 (3 min 49 s) | 1 itération(s), api-mail 4B/15T, reprise 3 : QG OK, 0 new issue |
+| /lint-angular | skipped | 0.3 s | — | — | — | client-angular non touché (reprise 3) |
+| /lint-mobile | skipped | 3.4 s | — | — | — | client-mobile non touché (reprise 3) |
+| /e2e | ok | 3 min 34 s | — | — | — | e2e ×4 (6 min 20 s), reprise 3 : socle vert, parité verte |
+| /review | ok | 34 s | — | — | — | reprise 3 : PR #412 mise à jour |
+| /tech-writer | ok | 16 s | — | — | — | — |
 | /recette | failed | 1 min 14 s | — | — | — | — |
-| **Total cycle** | | **2 h 00 min** | **9 (6 min 57 s)** | **17 (2 h 46 min)** | **4 (2 min 34 s)** | |
+| **Total cycle** | | **1 h 25 min** | **10 (8 min 39 s)** | **22 (3 h 16 min)** | **6 (3 min 49 s)** | |
 
 ## E2E log
 
-Socle + 0 scénarios créés — aucun identifiant ajouté ni monté de version (catalogue inchangé par la task).
+Rejoué après la reprise 3 (synchronisation avec develop). Périmètre : socle + 0 scénario créé. Aucun identifiant n'est
+ajouté ni monté de version : la task ne change pas le catalogue.
 
 | Voie | Déclencheur | Résultat | Tests | Durée |
 |---|---|---|---|---|
-| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 05 s |
-| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 02 s |
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 13 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 10 s |
 
 - Phases (montage commun) :
-  - mobile : build 52 s, apphost 32 s, seed 40 s, suite 44 s, parité 0,4 s, démontage 2 s ;
-  - angular : backend 126 s, suite 56 s, parité 0,6 s.
-- Code joué : api-mail `fc8e4941`, client-mobile `d27c66d` (develop), client-angular `2294a849`
-  (feature/nova-mss-weda-integration). Les deux clones ont été avancés en avance rapide avant les voies.
-- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (inchangé par rapport à origin/develop).
-- Quarantaines : aucune.
-- Divergences ouvertes : aucune.
+  - mobile : build 54 s, apphost 36 s, seed 43 s, suite 45 s, parité 0,7 s, démontage 2 s ;
+  - angular : backend 136 s, suite 53 s, parité 0,7 s.
+- Code joué :
+  - api-mail `47ea20c7` (commit de fusion d'`origin/develop`) ;
+  - client-mobile `7a61e395` (develop) ;
+  - client-angular `ef8de3a6` (feature/nova-mss-weda-integration).
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task, inchangé par rapport à origin/develop.
+- Porte `gate` : code 0.
+- Quarantaines : aucune. Divergences ouvertes : aucune.
 - Parcours touchés sans spec e2e modifié : aucun (aucun écran client modifié).
-- Démontage : complet (ports libres, aucun conteneur e2e résiduel).
+- Démontage : complet (aucun conteneur e2e résiduel).
 
 **E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
 
