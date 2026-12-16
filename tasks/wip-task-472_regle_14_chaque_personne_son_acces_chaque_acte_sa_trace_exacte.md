@@ -154,3 +154,18 @@ Règles :
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : oui — base de la boîte et journal commun
 - **AIPD / impact RGPD** : inchangée — renforcement de la traçabilité existante
+
+## Branches
+
+> **Pré-flight** : bascule de `api-mail` feat/hpf-task-474-entrees-bornees-erreurs-propres (task-474 en done-) → develop @6c69f5c6.
+
+- `api-mail` (pushed) : feat/hpf-task-472-regle-14-chaque-personne-son-acces — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-472-regle-14-chaque-personne-son-acces
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-472 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 38 s | — | — | — | — |
+| **Total cycle** | | **38 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
