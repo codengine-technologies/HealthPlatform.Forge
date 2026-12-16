@@ -1,7 +1,7 @@
 # todo-task-474.md — Entrées bornées, erreurs propres, assistant IA borné
 
 **Repos**: api-mail
-**Reprises**: 1
+**Reprises**: 2
 **Couloir**: forge-4
 **Dependencies**: aucune
 **Epic**: E025
@@ -261,6 +261,39 @@ Suggestions non bloquantes, pour la PR :
 - `PatientRepository` tronque en silence la liste non paginée à 1 000 mails (appelée par Blazor) ;
 - les entrées Redis `Contact.*` restent encodées jusqu'à leur expiration.
 
+### Passage 2 (revue anticipée, après reprise 1) — CHANGES REQUESTED
+
+Relecteur : agent `reviewer` (indépendant). Serena : utilisé (4 recherches), repli git grep pour l'inventaire des routes.
+Revue faite sur `api-mail` à `7eb2ad32`. `contract_impact.py check` :
+- `api-mcp` : aucun impact.
+- `client-mobile` : aucun impact.
+- `client-angular` : aucun impact.
+
+Diff de la reprise relu en premier : rien de cassé (tous les appelants de `SmtpService.SendMailAsync` gèrent l'exception
+typée ; `tag:` ramené à INBOX avant la garde ; `ParentPath` vide non contrôlé). B1, B2, B3 et les deux suggestions sont
+corrigés.
+
+#### À corriger par la reprise
+- **B4** (famille de B2) : les routes d'export `folders/{folderId}/emails/{uid}/print`, `export/pdf` et `export/eml`
+  (`MailExportController`) ouvrent le dossier sans garde, et `KnownFolderFilter` ne lit que `foldername`. Correction :
+  - le filtre lit aussi `folderId` (ou paramètre harmonisé) ;
+  - `[KnownFolder]` sur les trois routes ;
+  - test d'intégration `export/eml` sur `shared/…` : 404 « Folder not found. », vu rouge.
+- **B5** : `MailCancellationService.cs:175` renvoie `Original mail not found in {folderPath}/{uid}.`, relevé en
+  `NotFoundException` par `OutgoingMailService` : le detail cite le dossier et l'UID. Correction :
+  - phrase fixe (`NotFoundMessages.Mail`), ligne 206 comprise ;
+  - test d'intégration `cancel-and-replace` avec un UID absent : 404 au detail fixe, vu rouge.
+- **B6** : le 502 `MAIL_SEND_REFUSED` de `POST sendmail` (refus avant DATA) n'a pas de test d'intégration. Correction :
+  - test sur `sendmail` avec `rejectsRecipient` : 502 `problem+json`, `code`, `detail` fixe, rien reçu, vu rouge (500 avant) ;
+  - la réponse dans une conversation, dans le même test si possible.
+
+#### Arbitrage humain
+Aucun.
+
+Suggestions non bloquantes, pour la PR :
+- la garde des chemins du corps n'est prouvée rouge que par des tests unitaires (la fixture Dovecot n'a pas d'espace partagé) ;
+- `sendmail`, la réponse dans une conversation et annule-et-remplace passent de 500 à 502 `MAIL_SEND_REFUSED` : à voir en `/e2e` ou en recette.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-474 --sync` — ne pas éditer à la main)*
@@ -269,5 +302,5 @@ Suggestions non bloquantes, pour la PR :
 |---|---|---|---|---|---|---|
 | /start | ok | 39 s | — | — | — | — |
 | /develop | ok | 52 min 31 s | 6 (3 min 45 s) | 24 (1 h 38 min) | — | api-mail 6B/24T, reprise 1 |
-| /review-code | changes | 6 min 40 s | — | — | — | reprise 1 |
-| **Total cycle** | | **59 min 51 s** | **6 (3 min 45 s)** | **24 (1 h 38 min)** | **0 (0.0 s)** | |
+| /review-code | changes | 4 min 51 s | — | — | — | reprise 2 |
+| **Total cycle** | | **58 min 02 s** | **6 (3 min 45 s)** | **24 (1 h 38 min)** | **0 (0.0 s)** | |
