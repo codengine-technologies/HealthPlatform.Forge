@@ -50,8 +50,11 @@ compared to git's automatic merge, conflict by conflict. Look for what it **lost
 side : a rule of the task dropped, a rule of `develop` dropped, two guards that no longer fit, a
 test of one side deleted or weakened. Also run **4c** (`contract_impact.py check`) : a merge can
 change what the consumers read. **Not** in this pass : 4a and 4b (no new behaviour), the review of
-code that is not in a resolution. Write `### Passage N (revue de la synchronisation) — APPROVED`,
-or CHANGES REQUESTED : then the findings go through step 6 as an ordinary reprise (`**Reprises**`
+code that is not in a resolution. Write `### Passage N (revue de la synchronisation) — APPROVED`
+with, for each repo, `approved at` = its pushed head **after** the merge (the `fusion` SHA of the
+log, or the head of an unmerged repo) : the final mode reviews the diff since the latest
+`approved at`, so the code `{integration}` brought — another task's code, approved in its own
+cycle — is never reviewed again here. Or CHANGES REQUESTED : then the findings go through step 6 as an ordinary reprise (`**Reprises**`
 +1, `/develop --reprise`, the full chain, Sonar included).
 
 **Outcome** :
@@ -218,7 +221,9 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
 5. **Code Review** — review the diff on each repo like a second developer.
 
    **Scope in final mode** (since 2026-11-12) : the code was approved by `/review --code`
-   (`approved at` SHAs in the `## Code Review Summary`). Review **the diff since those SHAs**
+   (`approved at` SHAs in the `## Code Review Summary` ; per repo, the **latest** pass that records
+   one wins — after a synchronisation it is the merge, so `git diff {fusion}..HEAD` never shows the
+   code `{integration}` brought). Review **the diff since those SHAs**
    — the fixes of `/sonar`, `/lint-*`, and anything else committed after the approval — with
    the same criteria ; plus steps 4 / 4a / 4b in full. If no approval is recorded (no-code mode,
    chain entered by hand), review the whole diff as below :
@@ -388,11 +393,19 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
    git fetch origin feature/nova-mss-weda-integration
    git merge origin/feature/nova-mss-weda-integration
    ```
-   **Conflicts** (since task-539, the human used to resolve them in WindSurf) : `git merge --abort`
-   in every repo, nothing is pushed. Write in the `## Code Review Summary`
+   **Conflicts** (since task-539, the human used to resolve them in WindSurf) : nothing is pushed,
+   and **every repo goes back to its pushed head**. In the conflicting repo, `git merge --abort`. In
+   a repo merged **without** conflict before it, `git merge --abort` does nothing (the merge is
+   already a commit) : undo it with `git reset --keep origin/$branch` (step 7 has just pushed, so
+   that is the head before the merge), and say so in the pass. Otherwise `/develop --synchro`
+   would find that repo « already up to date », with a head and a base taken after the merge,
+   and `/e2e --since-base` would lose the scenarios `{integration}` brought. Then write in the
+   `## Code Review Summary`
    `### Passage N (synchronisation, conflit à l'étape 8) — CHANGES REQUESTED`, with the repos, the
-   files in conflict (`git merge-tree --write-tree --name-only origin/{integration} HEAD`) and the
-   commits that `{integration}` brought, then `**Synchronisations**: N+1` (field created at 1).
+   files in conflict (`git merge-tree --write-tree --name-only origin/{integration} HEAD | sed '1d;/^$/,$d'`,
+   the filter of `/recette` : the first line is the tree id, and the informational messages come
+   after a blank line) and the commits that `{integration}` brought (`git log --oneline HEAD..origin/{integration}`),
+   then `**Synchronisations**: N+1` (field created at 1).
    `**Reprises**` does not move. `step.sh end --step review --status changes --note "synchronisation N+1"`,
    commit the control plane, and invoke `Skill(develop, "{task-id} --synchro")` in the same turn
    (rule 13). At a **fourth** synchronisation, halt instead : `questions/{task-id}.md` (the merges of

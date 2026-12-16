@@ -65,7 +65,8 @@ mais pas prêt, tout est défait et les bases sont rendues.
      synchroniser… ») et `#### Arbitrage humain` (en général « Aucun nouveau ») ;
    - `**Synchronisations**: N+1`, champ créé à 1 sous `**Reprises**`. **`**Reprises**` ne bouge pas.** À la
      quatrième synchronisation, ne rien relancer : `questions/{task-id}.md`, les merges ne sont pas ordonnés ;
-   - `Tools/tasks/task-file.sh move {task-id} wip`, puis `lane.sh sync` **sans chemin**, comme au `ko` (étape 4) ;
+   - `Tools/tasks/task-file.sh move {task-id} wip`, `git add {nouveau chemin}`, puis `lane.sh sync` **sans chemin**,
+     comme au `ko` (étape 5) ;
    - la relance reste le geste de l'humain : `/pilote --reprendre {task-id}` (le worker joue
      `/develop {task-id} --synchro`), ou `/develop {task-id} --synchro` pour une task du poste.
    Conseil à donner : recetter puis merger une task avant de lancer la recette de la suivante sur les mêmes fichiers,
@@ -121,9 +122,12 @@ mais pas prêt, tout est défait et les bases sont rendues.
    - `**Reprises**: N+1`. À 5, ne rien relancer : écrire `questions/{task-id}.md`, c'est la règle 13.
 4. `Tools/timing/step.sh end --task {task-id} --step recette --status changes`, **avant** le push (même raison qu'au
    `ok`).
-5. `Tools/tasks/task-file.sh move {task-id} wip`, puis `Tools/lanes/lane.sh sync "chore({task-id}): recette humaine
-   ko — {R1…}"` **sans chemin**, pour que la suppression de l'ancien nom parte aussi, et le journal avec. Vérifier
-   d'abord `git diff --cached --name-status` : seuls le renommage et `metrics/timings.jsonl` doivent y figurer.
+5. `new=$(Tools/tasks/task-file.sh move {task-id} wip)`, puis `git add "$new"` : `git mv` ne déplace que le
+   fichier, et le contenu modifié (passage, compteur) resterait hors de l'index, donc hors d'un sync sans chemin
+   (relevé par la revue de task-539). Puis `Tools/lanes/lane.sh sync "chore({task-id}): recette humaine
+   ko — {R1…}"` **sans chemin**, pour que la suppression de l'ancien nom parte aussi, et le journal avec (indexé
+   par `lane.sh` lui-même). Vérifier d'abord `git diff --cached --name-status` : seul le renommage du task file
+   (`R`, contenu compris) doit y figurer.
    Ensuite, contrôler `git status -sb`.
 6. **Relance**. Elle n'est jamais automatique : seul l'humain la demande.
    - Si la task a un `**Couloir**: forge-N`, l'humain tape `/pilote --reprendre {task-id}` depuis le chat du bot

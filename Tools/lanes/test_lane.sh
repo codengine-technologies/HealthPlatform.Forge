@@ -125,6 +125,12 @@ check "sync chemins : journal réaligné, rien en attente" "" \
 echo '{"n":"J2"}' >> "$T/A/metrics/timings.jsonl"
 lane A sync "chore: mesures seules" >/dev/null 2>&1
 check "sync sans chemins : le journal modifié part sans être indexé" "1" "$(journal_on_origin J2)"
+# Journal absent du disque (revue task-539) : sa suppression ne part jamais avec un sync sans chemins.
+mv "$T/A/metrics/timings.jsonl" "$T/journal.bak"
+echo f > "$T/A/Tools/f.txt"; git -C "$T/A" add Tools/f.txt
+lane A sync "chore: f" >/dev/null 2>&1
+check "sync sans chemins : journal absent du disque, pas supprimé sur origin" "1" "$(journal_on_origin J2)"
+git -C "$T/A" reset -q -- metrics/timings.jsonl 2>/dev/null; mv "$T/journal.bak" "$T/A/metrics/timings.jsonl"
 
 # --- claim : champ Repos sur plusieurs lignes (task-525) : Couloir après la fin du champ
 git -C "$T/A" checkout -q develop

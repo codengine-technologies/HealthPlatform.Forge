@@ -68,9 +68,13 @@ the counter `**Synchronisations**: N` was incremented by that writer (3 at most,
 
 1. **Scope : the merge, nothing else.** No fix, no feature, no `/simplify` quality pass, no
    clean-up. `**Reprises**` does not move.
-2. **Before merging**, per repo of the task that has a branch, write down two SHAs : the head
-   (`git rev-parse HEAD`) and the base (`git merge-base HEAD origin/{integration}`). `/sonar` and
-   `/e2e` read them in the log.
+2. **Before merging**, per repo of the task that has a branch, `git fetch origin $branch {integration}`
+   and write down two SHAs **taken from the pushed branch**, never from the local `HEAD` : the head
+   (`git rev-parse origin/$branch`) and the base (`git merge-base origin/$branch origin/{integration}`).
+   `/sonar` and `/e2e` read them in the log. The local branch must then be at `origin/$branch` :
+   an unpushed merge of `origin/{integration}` left behind (a conflicting step 8 played before the
+   review fix of task-539) is undone with `git reset --keep origin/$branch` and named in the log ;
+   any other unpushed commit is work nobody reviewed → `questions/{task-id}.md`, stop.
 3. **Merge** (rule 4, never a rebase) : `git fetch origin {integration}` then
    `git merge --no-ff origin/{integration}`, where `{integration}` is `develop`, or
    `feature/nova-mss-weda-integration` for `client-angular` (never `next` nor `master`). A repo

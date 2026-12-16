@@ -187,7 +187,8 @@ cmd_sync() {
     fi
     commit_paths "$msg" "$@" || return 2
   else
-    git_cp add -- "$journal" 2>/dev/null || true
+    # Même garde qu'avec chemins : un journal absent du disque n'indexe jamais sa suppression.
+    [ -f "$(root)/$journal" ] && { git_cp add -- "$journal" 2>/dev/null || true; }
     exec_bits
     git_cp diff --cached --quiet || git_cp commit -q -m "$msg" || return 2
   fi
