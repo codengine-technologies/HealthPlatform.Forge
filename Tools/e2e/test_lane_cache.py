@@ -124,6 +124,37 @@ class LaneCacheTests(unittest.TestCase):
         for lane in ('mobile', 'angular'):
             self.assertEqual(expected, json.loads((self.out / f'{lane}-lane.json').read_text())['scope'])
 
+    def synchronised_catalog(self) -> str:
+        """task-539 : une task fusionne develop, qui a reçu le scénario d'une autre task depuis sa base."""
+        api = self.root / 'Api/Mail'
+        base = lane_cache.git(api, 'rev-parse', 'HEAD').decode().strip()
+        (api / 'e2e/scenarios.yml').write_text(
+            'scenarios: [{id: E2E-A-001, version: 1, socle: true}, {id: E2E-B-002, version: 1}]', encoding='utf-8')
+        sh(api, 'git', 'commit', '-am', 'develop : scenario of another task')
+        sh(api, 'git', 'update-ref', 'refs/remotes/origin/develop', 'HEAD')
+        (api / 'e2e/scenarios.yml').write_text(
+            'scenarios: [{id: E2E-A-001, version: 1, socle: true}, {id: E2E-B-002, version: 1},'
+            ' {id: E2E-C-003, version: 1}]', encoding='utf-8')
+        return base
+
+    def test_since_base_adds_the_scenarios_the_merge_brought(self) -> None:
+        base = self.synchronised_catalog()
+        api = self.root / 'Api/Mail'
+        self.assertEqual('socle,E2E-C-003', lane_cache.task_scope(api))
+        self.assertEqual('socle,E2E-B-002,E2E-C-003', lane_cache.task_scope(api, since=base))
+
+    def test_since_base_reaches_both_lanes_and_a_green_lane_is_remembered(self) -> None:
+        base = self.synchronised_catalog()
+        lane_cache.run_lanes('task-1', ['mobile', 'angular'], self.out, since=base)
+        self.assertEqual('socle,E2E-B-002,E2E-C-003', (self.out / 'scope.txt').read_text())
+        self.assertEqual('socle,E2E-B-002,E2E-C-003', self.envs[0]['E2E_SCOPE'])
+        for lane in ('mobile', 'angular'):
+            self.assertTrue(lane_cache.record_path(lane).is_file(), lane)
+
+    def test_an_unknown_base_is_a_tooling_error(self) -> None:
+        with self.assertRaises(subprocess.CalledProcessError):
+            lane_cache.task_scope(self.root / 'Api/Mail', since='0' * 40)
+
     def key(self, lane: str) -> str:
         return lane_cache.fingerprint(lane)['key']
 

@@ -164,7 +164,9 @@ l'humain (fichier réécrit avec « Résolu » en tête, poussé), `/pilote --re
 
 Même relance pour une task renvoyée par une **recette ko** (`/recette`, depuis le 2026-12-15) : elle est repassée en
 `wip-*`, sans question, avec un passage « recette humaine » à la fin de son `## Code Review Summary`. Le worker y lit
-qu'il doit jouer `/develop {task-id} --reprise`.
+qu'il doit jouer `/develop {task-id} --reprise`. Et pour une task renvoyée par une recette en **code 4** (conflit avec
+la branche d'intégration, task-539) : le passage est une « synchronisation », et le worker joue
+`/develop {task-id} --synchro`, la boucle courte qui ne relance pas Sonar quand la fusion est le seul code nouveau.
 
 1. `Tools/repos/pull.sh`, puis contrôles. Tout échec arrête sans rien lancer, avec la raison :
    - le task file est en `wip-*` ou `review-*` (`Tools/tasks/task-file.sh path {task-id} wip review`) ;

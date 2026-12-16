@@ -49,7 +49,61 @@ packages when DTOs or interop libraries change. You **never merge** on
   `**Reprises**: N` and a `## Code Review Summary` written by `/review`. See the
   section « Mode reprise » below.
 
+- **Mode synchronisation** (`--synchro`, since task-539) : the latest pass of the
+  `## Code Review Summary` is a `### Passage N (synchronisation …)`, and the task file
+  carries `**Synchronisations**: N`. See the section « Mode synchronisation » below.
+
+### Mode synchronisation — rattraper la branche d'intégration (`/develop {task-id} --synchro`)
+
+> Why (task-539, human request of 2026-12-16) : task-470 and task-472 were refused by `/recette`
+> (code 4) because a merge on `develop` had made their branches conflict. The only way back was a
+> full reprise : Sonar, both e2e lanes, two full suites, ≈ 1 h 30 to 2 h of VM, and one more
+> `**Reprises**` against a cap meant for the forge's own fixes. Catching up with `develop` is not a
+> fix : it gets its own short loop and its own counter.
+
+Invoked by `/review` (step 8, a conflicting sync) in the chain, or by the worker of
+`/pilote --reprendre` after `/recette` wrote the pass (code 4, with the human's agreement).
+The pass, written by whoever found the conflict, lists the repos and files in conflict, and
+the counter `**Synchronisations**: N` was incremented by that writer (3 at most, then `questions/`).
+
+1. **Scope : the merge, nothing else.** No fix, no feature, no `/simplify` quality pass, no
+   clean-up. `**Reprises**` does not move.
+2. **Before merging**, per repo of the task that has a branch, `git fetch origin $branch {integration}`
+   and write down two SHAs **taken from the pushed branch**, never from the local `HEAD` : the head
+   (`git rev-parse origin/$branch`) and the base (`git merge-base origin/$branch origin/{integration}`).
+   `/sonar` and `/e2e` read them in the log. The local branch must then be at `origin/$branch`
+   (`git rev-list --first-parent --count origin/$branch..HEAD` is 0). Otherwise :
+   - **1**, `HEAD` is a merge and `git merge-base --is-ancestor HEAD^2 origin/{integration}` succeeds :
+     an unpushed merge of `{integration}` left behind (a conflicting step 8 played before the review
+     fix of task-539). Undo it with `git reset --keep HEAD^1` and name it in the log ;
+   - anything else (a commit on the first-parent line that is not such a merge) is work nobody
+     reviewed or pushed → `questions/{task-id}.md`, stop.
+   Count on the first-parent line only : a plain `git log origin/$branch..HEAD` also lists every
+   commit the merge brought from `{integration}`, and would stop for nothing.
+3. **Merge** (rule 4, never a rebase) : `git fetch origin {integration}` then
+   `git merge --no-ff origin/{integration}`, where `{integration}` is `develop`, or
+   `feature/nova-mss-weda-integration` for `client-angular` (never `next` nor `master`). A repo
+   already up to date is noted and left alone.
+4. **Resolve each conflict by keeping the rules of both sides** : the task's behaviour and what
+   `develop` brought. A conflict that makes you choose between two behaviours is not a merge any
+   more : `git merge --abort`, write `questions/{task-id}.md` (rule 7) and stop. Editing code beyond
+   combining both sides is allowed only to make the merged code build and pass (a renamed call, a
+   moved import) ; each such edit is named in the log.
+5. **Build and full suite** of each merged repo, then mark the green (Step 7) and push. A red
+   suite is fixed only if the cause is the merge itself (two sides that do not fit) ; any other red
+   (a defect of the task's own code) stops on `questions/` : a synchronisation does not open a
+   reprise by itself.
+6. **Log** : append `### Synchronisation N` to the `## Develop log`, one block per repo :
+   `tête avant fusion : {sha}`, `base avant fusion : {sha}`, `fusion : {sha}`, the files in conflict
+   and how each was resolved, the code edits of point 4, the suites (counts and duration).
+7. Hand off to `/review {task-id} --code`, which reviews **the resolution only** (see
+   `.claude/commands/review.md`, « After a synchronisation »).
+
 ### Mode reprise — corriger ce que la revue a demandé (`/develop {task-id} --reprise`)
+
+A **synchronisation** pass is not a reprise : it is played by `--synchro` (section above). A
+reprise whose list also asks to catch up with `develop` (a pass written before task-539) merges
+first, as point 3 of « Mode synchronisation » says, then fixes the rest of the list.
 
 Invoked by `/review` itself, never by the human in the autonomous chain (the human
 may still run it by hand). Same pre-flight, same repos, same branches.

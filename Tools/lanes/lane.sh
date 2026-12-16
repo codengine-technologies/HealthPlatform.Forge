@@ -177,9 +177,18 @@ cmd_sync() {
   local msg=${1:?usage: lane.sh sync \"message\" [chemin…]} i rc
   shift
   require_develop
+  # Le journal de mesure part avec chaque sync, nommé ou non (task-539) : un commit qui ne nommait que le
+  # task file laissait ses lignes sur la machine (180 lignes de forge-3, jamais poussées). Append-only et
+  # fusionné en union : l'embarquer ne crée jamais de conflit.
+  local journal=metrics/timings.jsonl
   if [ "$#" -gt 0 ]; then
+    if [ -f "$(root)/$journal" ] && ! printf '%s\n' "$@" | grep -qxF "$journal"; then
+      set -- "$@" "$journal"
+    fi
     commit_paths "$msg" "$@" || return 2
   else
+    # Même garde qu'avec chemins : un journal absent du disque n'indexe jamais sa suppression.
+    [ -f "$(root)/$journal" ] && { git_cp add -- "$journal" 2>/dev/null || true; }
     exec_bits
     git_cp diff --cached --quiet || git_cp commit -q -m "$msg" || return 2
   fi

@@ -365,6 +365,19 @@ gitignored).
    PR body states it), then chain to `/lint-angular`. Tests-only C# changes are **not** a skip : test files are analysed
    too (rules on test code).
 
+   **Same measured skip after a synchronisation** (task-539) : the latest pass of the `## Code Review Summary` is the
+   approved review of a synchronisation, and the merge is the only new api-mail code since that head. Read
+   `tête avant fusion` for api-mail in the last `### Synchronisation N` of the `## Develop log`, then :
+   ```bash
+   cd Api/Mail
+   git rev-list --no-merges HEAD ^{tête avant fusion} ^origin/develop | wc -l
+   ```
+   `0` → no commit other than the merge : both sides were analysed in their own task, and the resolution is reviewed
+   by `/review --code`. `step.sh end --status skipped --note "synchronisation, analyse non rejouée"`, a `## Sonar log`
+   saying so, then chain to `/lint-angular`. Anything else (a fix pushed after the merge, a reprise) → analyse as usual.
+   Either way, the `## Sonar log` of a synchronisation is **appended** (`### Synchronisation N`) under the existing
+   one, never written over it : the KPI table of the original analysis is what `/review` copies into the PR.
+
 3. **Mode B — stand-alone** : verify `api-mail` is on `develop` with a clean
    working tree :
    ```bash

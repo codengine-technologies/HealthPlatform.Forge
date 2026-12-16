@@ -42,6 +42,22 @@ changed method, property or field, CLAUDE.md « Serena ») rather than by `git g
 references, tests included. Serena unavailable → `git grep`, never a reason to stop. Either way,
 write the `Serena : …` line in the `## Code Review Summary` (CLAUDE.md « Serena »).
 
+**After a synchronisation** (since task-539 : the latest pass is `### Passage N (synchronisation …)`
+and the `## Develop log` ends with `### Synchronisation N`) : the code of both sides was approved
+in its own task. Review **the resolution only**, per merged repo :
+`git show --remerge-diff {fusion}` (the merge SHA of the log) shows what the resolution changed
+compared to git's automatic merge, conflict by conflict. Look for what it **lost or broke** on each
+side : a rule of the task dropped, a rule of `develop` dropped, two guards that no longer fit, a
+test of one side deleted or weakened. Also run **4c** (`contract_impact.py check`) : a merge can
+change what the consumers read. **Not** in this pass : 4a and 4b (no new behaviour), the review of
+code that is not in a resolution. Write `### Passage N (revue de la synchronisation) — APPROVED`
+with, for each repo, `approved at` = **the `fusion` SHA of the log** (the head before the merge for
+a repo already up to date), never a later head : a commit pushed after the merge (a build fix of
+point 4 of `--synchro`, a reprise) is then in the final mode's diff. The final mode reviews the diff since the latest
+`approved at`, so the code `{integration}` brought — another task's code, approved in its own
+cycle — is never reviewed again here. Or CHANGES REQUESTED : then the findings go through step 6 as an ordinary reprise (`**Reprises**`
++1, `/develop --reprise`, the full chain, Sonar included).
+
 **Outcome** :
 - **APPROVED** → write `### Passage N (revue anticipée) — APPROVED` in the `## Code Review
   Summary` with the commit SHA of each repo approved (`approved at`), end the step
@@ -49,6 +65,9 @@ write the `Serena : …` line in the `## Code Review Summary` (CLAUDE.md « Sere
   first touched cleanup step (routing table below) in the same turn.
 - **CHANGES REQUESTED** → step 6 (« Automatic reprise » / « Halt »), with
   `--step review-code`. The reprise comes back here, not through Sonar or e2e.
+- **After a synchronisation, APPROVED** → the same routing table : `/sonar` skips itself when the
+  resolution is the only new code (`agents/sonar.md`), and `/e2e` adds the scenarios the merge
+  brought (`--since-base`, `agents/e2e.md`).
 
 | api-mail | client-angular | client-mobile | First step after `--code` APPROVED |
 |---|---|---|---|
@@ -203,7 +222,9 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
 5. **Code Review** — review the diff on each repo like a second developer.
 
    **Scope in final mode** (since 2026-11-12) : the code was approved by `/review --code`
-   (`approved at` SHAs in the `## Code Review Summary`). Review **the diff since those SHAs**
+   (`approved at` SHAs in the `## Code Review Summary` ; per repo, the **latest** pass that records
+   one wins — after a synchronisation it is the merge, so `git diff {fusion}..HEAD` never shows the
+   code `{integration}` brought). Review **the diff since those SHAs**
    — the fixes of `/sonar`, `/lint-*`, and anything else committed after the approval — with
    the same criteria ; plus steps 4 / 4a / 4b in full. If no approval is recorded (no-code mode,
    chain entered by hand), review the whole diff as below :
@@ -363,6 +384,7 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
 8. **Sync each branch with develop** (merge, never rebase) :
    ```bash
    git fetch origin develop
+   pre=$(git rev-parse HEAD)      # the head before the merge, to undo it (see Conflicts)
    git merge origin/develop
    ```
    **`client-angular`** : its integration branch replaces `develop`, and it is
@@ -371,9 +393,29 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
    ```bash
    cd Client/Angular
    git fetch origin feature/nova-mss-weda-integration
+   pre=$(git rev-parse HEAD)
    git merge origin/feature/nova-mss-weda-integration
    ```
-   Conflicts → stop and report. The human resolves in WindSurf.
+   **Conflicts** (since task-539, the human used to resolve them in WindSurf) : nothing is pushed,
+   and **every repo goes back to its head before the merge**. In the conflicting repo,
+   `git merge --abort`. In a repo merged **without** conflict before it, `git merge --abort` does
+   nothing (the merge is already a commit) : undo it with `git reset --keep "$pre"`, the head noted
+   just before that repo's merge, and say so in the pass. **Never** `origin/$branch` : step 7 skips a
+   clean repo, so a commit left unpushed by an earlier failed push would be erased with the merge,
+   silently (task-539, passage 2). If `git rev-list --count origin/$branch.."$pre"` is not 0, name
+   those unpushed commits in the pass : `--synchro` stops on them. Otherwise `/develop --synchro`
+   would find that repo « already up to date », with a head and a base taken after the merge,
+   and `/e2e --since-base` would lose the scenarios `{integration}` brought. Then write in the
+   `## Code Review Summary`
+   `### Passage N (synchronisation, conflit à l'étape 8) — CHANGES REQUESTED`, with the repos, the
+   files in conflict (`git merge-tree --write-tree --name-only origin/{integration} HEAD | sed '1d;/^$/,$d'`,
+   the filter of `/recette` : the first line is the tree id, and the informational messages come
+   after a blank line) and the commits that `{integration}` brought (`git log --oneline HEAD..origin/{integration}`),
+   then `**Synchronisations**: N+1` (field created at 1).
+   `**Reprises**` does not move. `step.sh end --step review --status changes --note "synchronisation N+1"`,
+   commit the control plane, and invoke `Skill(develop, "{task-id} --synchro")` in the same turn
+   (rule 13). At a **fourth** synchronisation, halt instead : `questions/{task-id}.md` (the merges of
+   the lane are not ordered, the human decides).
 
 9. **Open PRs** for each pushed repo :
 
@@ -391,7 +433,9 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
    `gh pr list --head $branch --state open` la trouve. Mettre à jour son corps
    (`gh pr edit {num} --body-file …`) au lieu d'en créer une. Le corps porte en tête :
    « Reprise après la recette humaine du {date} : R1… corrigés ». Côté TFS, `pr.sh create` est
-   déjà idempotent.
+   déjà idempotent. Après une **synchronisation** (task-539), le corps porte en tête
+   « Synchronisation avec {integration} du {date} : {fichiers en conflit}, résolution relue ; analyse
+   Sonar non rejouée » (cette dernière mention seulement si `/sonar` a sauté pour cette raison).
 
    Include the code review summary in the PR body under a `## Code Review`
    section so the human can see the review when merging.
