@@ -1,6 +1,7 @@
 # todo-task-476.md — Mobile : une liste montre ce qui existe, une panne se voit
 
 **Repos**: client-mobile, api-mail
+**Couloir**: forge-4
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13. Porte le seul constat
