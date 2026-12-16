@@ -540,6 +540,40 @@ cause : la recette n'a pas eu lieu. Décision humaine du 2026-12-16 : préparer 
 - Aucun nouveau. Restent ceux du passage 3 (recherche avancée sans critère, synchro unique par boîte). L'onglet
   Patients de client-mobile est traité par **task-538**, à merger avec celle-ci (règle 11).
 
+### Passage 5 (revue anticipée, après reprise 3) — APPROVED
+
+Approved at : `api-mail` **47ea20c7**, commit de fusion d'`origin/develop` (`e2fad5d2`) dans `fc8e4941`. Relecteur :
+sous-agent `reviewer`, sur la résolution de la fusion (`git show 47ea20c7 --cc`) et sur les fusions automatiques.
+
+- **S1 du passage 4 corrigé.**
+  - Règles de task-471 conservées : `TokenExpiryWatchAsync`, revérification fermée, `MailboxPseudonym.Of` / `OfKey`
+    dans tous les journaux (y compris ceux ajoutés par task-472) et `ClientSessionKey.ForPerson`.
+  - Règles de task-472 conservées : préférences par abonné, arrêt sans réinitialiser le contexte, clé (boîte,
+    personne), fermeture à la révocation et à la déconnexion.
+- **Abandon de `resetUserContext`.** Le paramètre existait déjà sur la base commune (`6c69f5c6`), et task-471 n'en
+  avait changé que le journal. La fusion ne contourne donc aucune logique de task-471.
+- **Clés par personne.** `AuthenticationSubject`, `ClientSessionKey.ForPerson` / `ProxySessionPoolKey.Derive`,
+  `OwnerSubject`, la clé `EntryKey` du registre et `StartedBy` dérivent du même `sub`
+  (`ReadAuthenticationSubject`).
+- **Règle 1b.** La fusion n'ajoute aucun comportement atteignable par un endpoint. Les deux comportements combinés
+  sont prouvés séparément :
+  - préférences par abonné : tests « deux personnes » de task-472 ;
+  - fermeture du flux à l'échéance du jeton : `AStream_IsClosedWhenItsTokenExpires` et
+    `AStream_WithAFarExpiry_IsStillClosedWhenItsTokenExpires` (task-471).
+- **Consommateurs** (`contract_impact.py check`, code 0) : api-mcp aucun impact ; client-mobile aucun impact ;
+  client-angular aucun impact. Les seuls avertissements portent sur une lecture tolérante, sans effet.
+- Serena : utilisé (4 recherches : `StopLocallyAsync`, `OwnerSubject`, `BackgroundImapConnectionRegistry.CloseAsync`,
+  références), complété par `git grep` et `git show`.
+
+#### Suggestions (non bloquantes)
+- ⚠️ Les tests de flux de task-471 tournent désormais sur le harnais à synchro de fond réelle, avec une horloge simulée
+  pour deux d'entre eux. Ils sont verts, mais le harnais est plus lourd que leur besoin : en cas d'instabilité,
+  regarder d'abord ici (`MailboxAccessLockIntegrationTests.cs:641`).
+- Rappel de S-b (passage 3) : le `MailClientSessionManager` du harnais n'est pas libéré.
+
+#### Arbitrage humain
+- Aucun nouveau. Restent ceux du passage 3 : recherche avancée sans critère, synchro unique par boîte.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-472 --sync` — ne pas éditer à la main)*
@@ -548,7 +582,7 @@ cause : la recette n'a pas eu lieu. Décision humaine du 2026-12-16 : préparer 
 |---|---|---|---|---|---|---|
 | /start | ok | 38 s | — | — | — | — |
 | /develop | ok | 40 min 35 s | 6 (3 min 28 s) | 7 (1 h 47 min) | — | api-mail 6B/7T, reprise 3 (sync develop) |
-| /review-code | ok | 2 min 23 s | — | — | — | — |
+| /review-code | ok | 4 min 05 s | — | — | — | passage 5 APPROVED (sync develop) |
 | /sonar | ok | 1 h 08 min | 3 (3 min 28 s) | 10 (58 min 09 s) | 4 (2 min 34 s) | 2 itération(s), api-mail 3B/10T |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
@@ -556,7 +590,7 @@ cause : la recette n'a pas eu lieu. Décision humaine du 2026-12-16 : préparer 
 | /review | ok | 1 min 33 s | — | — | — | — |
 | /tech-writer | ok | 26 s | — | — | — | — |
 | /recette | failed | 1 min 14 s | — | — | — | — |
-| **Total cycle** | | **1 h 58 min** | **9 (6 min 57 s)** | **17 (2 h 46 min)** | **4 (2 min 34 s)** | |
+| **Total cycle** | | **2 h 00 min** | **9 (6 min 57 s)** | **17 (2 h 46 min)** | **4 (2 min 34 s)** | |
 
 ## E2E log
 
