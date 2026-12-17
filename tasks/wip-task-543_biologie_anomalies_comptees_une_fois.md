@@ -1,6 +1,7 @@
 # todo-task-543.md — Biologie : les anomalies comptées une fois
 
 **Repos**: api-mail, client-angular
+**Couloir**: forge-2
 **Dependencies**: aucune
 **Epic**: E028
 
