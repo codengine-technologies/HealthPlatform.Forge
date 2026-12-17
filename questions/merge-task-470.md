@@ -1,6 +1,11 @@
 > **Suite (décision humaine du 2026-12-17)** : option 2. Le correctif de la nuit est porté par **task-541**
 > (`**Corrige la nuit**: 2026-12-17`), créée par `/po`. Relancer `/merge task-470 --i-tested` une fois la nuit
 > verte.
+>
+> **2026-12-17, 22:27** : task-541 mergée (client-angular !12616, `e5cd65be`). Nouveau `/merge task-470 --i-tested`
+> refusé par la même garde (`merge-check` code 1) : aucune nuit complète n'a encore tourné depuis le correctif. La
+> nuit du 2026-12-18 (automations `e2e-nuit` à partir de 00:00) joue `feature/nova-mss-weda-integration`, qui le
+> porte. Verte → relancer `/merge task-470 --i-tested`. Rien n'est mergé.
 
 # merge-task-470 — /merge refusé : la dernière nuit e2e (2026-12-17) est rouge
 
