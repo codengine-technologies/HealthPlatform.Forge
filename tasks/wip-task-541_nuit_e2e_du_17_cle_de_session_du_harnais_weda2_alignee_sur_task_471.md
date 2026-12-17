@@ -180,6 +180,13 @@ serveur, les traces de **la** session de messagerie de son médecin, sous la cl�
 - Green marked : client-angular (`Tools/green/green.py`)
 - Next step : /review task-541 --code
 
+## Lint log
+
+- Mode A, base `origin/feature/nova-mss-weda-integration`, scope `tag:scope:mss` ; projet affecté : `mss-e2e` seul.
+- Baseline : **0 erreur**, 51 warnings (préexistants, harnais e2e entier) ; `session.ts` seul : 0 erreur, 8 warnings
+  préexistants, aucun `max-lines`.
+- Itérations : 0 — rien à corriger, aucun commit. Build + tests : vert de /develop (`a36f7131`) inchangé.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — APPROVED
@@ -218,6 +225,7 @@ serveur, les traces de **la** session de messagerie de son médecin, sous la cl�
 | /start | ok | 59 s | — | — | — | — |
 | /develop | ok | 18 min 03 s | 1 (44 s) | 3 (6 min 26 s) | — | client-angular 1B/3T |
 | /review-code | ok | 1 min 45 s | — | — | — | — |
-| **Total cycle** | | **20 min 48 s** | **1 (44 s)** | **3 (6 min 26 s)** | **0 (0.0 s)** | |
+| /lint-angular | ok | 53 s | — | — | — | — |
+| **Total cycle** | | **21 min 42 s** | **1 (44 s)** | **3 (6 min 26 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : capture ×1 (10 min 25 s)
+Autres commandes mesurées : capture ×1 (10 min 25 s), lint ×1 (23 s)
