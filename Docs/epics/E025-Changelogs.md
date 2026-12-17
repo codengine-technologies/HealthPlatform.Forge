@@ -2,11 +2,35 @@
 
 > **Audience** : équipes techniques (ingénierie, backlog, dette)
 > **Vue produit** : [E025-audit-2026-11-securite-et-fiabilite.md](E025-audit-2026-11-securite-et-fiabilite.md)
-> **Dernière mise à jour** : 2026-12-16
+> **Dernière mise à jour** : 2026-12-17
 
 ---
 
 ## Historique détaillé des changelogs
+
+### v0.14 — task-541 : nuit e2e du 17, clé de session du harnais weda2 alignée sur task-471 (client-angular)
+
+- **État** : `done`. PR ouverte le 2026-12-17, en attente du merge humain (HAG). Couloir `forge-1`, aucune reprise.
+  Elle porte `**Corrige la nuit**: 2026-12-17`, et `/merge` refuse les autres PR tant que la nuit reste rouge.
+- **PR** : client-angular [!12616](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12616), label
+  `awaiting-human-merge`. `contract_impact.py` : aucun impact.
+- **Diagnostic** : `E2E-SESSION-001`, `002` et `003` rouges sur weda2 seulement (« Expected: 1, Received: 0 »). task-471
+  a ajouté la personne à `ProxySessionPoolKey.Derive` ; le harnais weda2 (`poolKeyOf`) recopiait l'ancienne forme et
+  cherchait les traces `MailboxSessionOpened` sous une clé que le serveur n'écrit plus. Le `/e2e` de task-471 ne
+  jouait pas ces scénarios (hors socle, client-angular non listé).
+- **Changement** (harnais seul, aucun code de production) : `poolKeyOf` hache `mss-mail:pool-key:v1:` + personne +
+  `\n` + cookie `proxy_session_id`. La personne est le `client-psc-sub` de l'identité installée par `installBypass`.
+- **Tests** : sur api-mail `develop` @23b8a5ce, trois rouges avec l'ancien harnais, 4/4 verts avec le nouveau ; diff
+  des assertions vide. Les compteurs reviennent aux valeurs attendues : aucune régression produit de task-471.
+- **Qualité** : Sonar sauté (api-mail non touché) ; lint 0 erreur ; e2e socle vert sur les deux clients, parité
+  verte.
+- **Nuit d'essai** : ✅ verte (88 min, porte 0), jouée sur `forge-1` après le passage en `done-` : pendant le cycle,
+  la règle 2 de la nuit refuse le couloir qui porte la task (même limite que task-537). Compte rendu
+  `metrics/e2e-nuit/essai/2026-12-17-forge-1.md`.
+- **Suggestion de la revue** : `E2E-SESSION-003` embarqué n'affirme que des absences et restait vert sous l'ancienne
+  clé (convention `precondition-du-negatif`) ; durcissement à confier à une task `/po`.
+- **Prévention** : `conventions/e2e.md`, ligne de trou du filet task-471 / task-541 (un harnais qui recopie un calcul
+  du serveur y est couplé : chercher ses recopies dans les deux harnais et jouer leurs scénarios).
 
 ### v0.13 — task-537 : nuit e2e du 16, INS de fixture à clé juste, puce Bio comptée au serveur (api-mail, client-mobile, client-angular)
 
@@ -653,6 +677,7 @@
 | task-474 | done (PR api-mail #409) | api-mail | Entrées bornées, erreurs propres, assistant IA borné : envoi validé avant le MIME, contacts stockés tels que saisis (migration de décodage), pages et listes bornées, erreurs typées sans fuite, chemins de dossier limités à l'espace personnel, contenu des mails hors du message système de l'IA |
 | task-476 | done (PR mobile #156, api-mail #411) | client-mobile, api-mail | Mobile : une liste montre ce qui existe, une panne se voit — recherche à liste propre, réponses vérifiées contre l'affiché, pannes « Indisponible », flux rouverts à la reprise, écritures détachées de la page, envoi hors ligne « non parti » ; scénario E2E-SEARCH-016 |
 | task-537 | done (PR api-mail #415, mobile #159, angular !12576) | api-mail, client-mobile, client-angular | Nuit e2e du 2026-12-16 : E2E-BIO-008 v2 pose lui-même le « non lu » qu'il lit, E2E-BIO-002 v2 compte au serveur, INS de fixture à clé juste gardées par un test, intégration `abnormal-unread` sous NIR de production |
+| task-541 | done (PR angular !12616) | client-angular | Nuit e2e du 2026-12-17 : clé de session du harnais weda2 alignée sur `ProxySessionPoolKey.Derive` (personne + session, task-471) ; E2E-SESSION-001/002/003 vus rouges puis verts |
 | task-538 | done (PR api-mail #414, mobile #158, angular !12571) | api-mail, client-mobile, client-angular | Recherche de patients : deux lettres au moins sur les deux clients, indication sans erreur, panne qui n'arrête jamais la recherche suivante ; scénario E2E-PATIENT-006 |
 | task-530 | done (PR api-mail #404, dtos-mss #83) | api-mail, dtos-mss | Routes de diagnostic IA supprimées avec le code rattaché et `ManagementDtos` ; client-blazor sorti du périmètre (décision B), task séparée à ouvrir |
 | task-477 | abandonnée (2026-12-13) | client-mobile, client-angular, api-mail | Mobile : session, stockage et écran protégés |
