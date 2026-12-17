@@ -187,6 +187,46 @@ serveur, les traces de **la** session de messagerie de son médecin, sous la cl�
   préexistants, aucun `max-lines`.
 - Itérations : 0 — rien à corriger, aucun commit. Build + tests : vert de /develop (`a36f7131`) inchangé.
 
+## E2E log
+
+Socle + 0 scénarios créés — aucun identifiant ajouté ni monté de version (la task ne touche pas le catalogue).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | client-angular touché (règle des deux clients) | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 39 s |
+| angular | client-angular touché | ✅ verte (jouée, avec mobile) | socle vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 37 s |
+
+- Phases : mobile — build 18 s, reset 2 s, apphost 29 s, seed 40 s, suite 42 s, parité 1 s, démontage 2 s ;
+  angular — backend 90 s, suite 66 s, parité 1 s
+- Repos joués : api-mail `develop` @23b8a5ce (task-471 comprise), client-angular @a36f7131, client-mobile @2c1bc227
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ origin/develop (inchangé)
+- **Rejeu DoD des scénarios SESSION** (hors socle, joués explicitement, banc `--serve-only` voie Angular, même code
+  client-angular @a36f7131 et api-mail @23b8a5ce, `--grep "E2E-SESSION-00[123]" --retries=0`) :
+  - harnais d'avant : **rouges** E2E-SESSION-001, E2E-SESSION-002, E2E-SESSION-003 (autonome), « Expected: 1,
+    Received: 0 » ; SESSION-003 embarqué vert (négatif sans précondition, voir `## Code Review Summary`) ;
+  - harnais corrigé : **4/4 verts**.
+- **Nuit d'essai** (`nightly.py run --ref client-angular=fix/hpf-task-541-…`) : refusée pendant le cycle, code 4 —
+  « VM occupée (task) : task(s) du couloir forge-1 en cours : task-541 » (règle 2 de la nuit ; ports encore en
+  TIME-WAIT juste après le démontage). À jouer une fois la task en `done-` : compte rendu sous
+  `metrics/e2e-nuit/essai/`, cité ci-dessous et dans la PR.
+- Quarantaines : E2E-COMPOSE-002 (hors périmètre de ce passage, inchangée)
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun (harnais seul)
+- Démontage : complet (aucun conteneur e2e résiduel ; ports libres une fois les TIME-WAIT expirés)
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — APPROVED
@@ -226,6 +266,8 @@ serveur, les traces de **la** session de messagerie de son médecin, sous la cl�
 | /develop | ok | 18 min 03 s | 1 (44 s) | 3 (6 min 26 s) | — | client-angular 1B/3T |
 | /review-code | ok | 1 min 45 s | — | — | — | — |
 | /lint-angular | ok | 53 s | — | — | — | — |
-| **Total cycle** | | **21 min 42 s** | **1 (44 s)** | **3 (6 min 26 s)** | **0 (0.0 s)** | |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 3 min 40 s | — | — | — | e2e ×3 (2 min 41 s) |
+| **Total cycle** | | **25 min 22 s** | **1 (44 s)** | **3 (6 min 26 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×1 (10 min 25 s), lint ×1 (23 s)
