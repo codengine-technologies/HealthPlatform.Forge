@@ -1,6 +1,7 @@
 # todo-task-541.md — Nuit e2e du 17 : clé de session du harnais weda2 alignée sur task-471
 
 **Repos**: client-angular
+**Couloir**: forge-1
 **Corrige la nuit**: 2026-12-17
 **Dependencies**: task-471 (archivée)
 **Epic**: E025
