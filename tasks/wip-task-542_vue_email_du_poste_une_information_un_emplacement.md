@@ -447,3 +447,18 @@ jointes (règle 7), avis (règle 9), doublon et patient (règles 14, 15).
 - **Hébergement HDS** : inchangé — aucune donnée nouvelle, rien de plus dans les journaux ni dans les infobulles que
   ce que l'écran affiche déjà.
 - **AIPD / impact RGPD** : inchangée — même finalité, mêmes données, mêmes destinataires.
+
+## Branches
+> **Pré-flight** : bascule de `client-angular` fix/hpf-task-541-nuit-e2e-du-17-cle-de-session-du-harnais (task-541 en done-) → feature/nova-mss-weda-integration @e5cd65be.
+
+- `api-mail` (pushed) : feat/hpf-task-542-vue-email-du-poste-une-information-un — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-542-vue-email-du-poste-une-information-un
+- `client-angular` (pushed, TFS) : feat/hpf-task-542-vue-email-du-poste-une-information-un — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-542 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 44 s | — | — | — | — |
+| **Total cycle** | | **44 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
