@@ -159,3 +159,20 @@ différents (task-542 : le libellé du patient ; celle-ci : la barre et les sect
   lus comme aujourd'hui, et le calcul du nombre d'anomalies ne change pas.
 - **Hébergement HDS** : inchangé — aucune donnée nouvelle.
 - **AIPD / impact RGPD** : inchangée.
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-538-recherche-de-patients-deux-lettres-au (task-538 en archived-) → develop @23b8a5ce ;
+> `client-mobile` fix/hpf-task-538-recherche-de-patients-deux-lettres-au (task-538 en archived-) → develop @2c1bc227 ;
+> `client-angular` fix/hpf-task-538-recherche-de-patients-deux-lettres-au (task-538 en archived-) → feature/nova-mss-weda-integration @e5cd65be.
+
+- `api-mail` (pushed) : feat/hpf-task-543-biologie-anomalies-comptees-une-fois — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-543-biologie-anomalies-comptees-une-fois
+- `client-angular` (pushed, TFS) : feat/hpf-task-543-biologie-anomalies-comptees-une-fois — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-543 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 53 s | — | — | — | — |
+| **Total cycle** | | **53 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
