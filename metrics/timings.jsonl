@@ -14737,3 +14737,4 @@
 {"ts":"2026-12-17T06:34:11+01:00","run_id":"-","type":"step","task":"e2e-nuit-2026-12-17","step":"e2e-nuit","status":"failed","note":"verdict rouge","iterations":null,"duration_ms":5589296}
 {"ts":"2026-12-17T18:24:43+01:00","run_id":"-","type":"step_start","task":"task-470","step":"recette"}
 {"ts":"2026-12-17T18:59:00+01:00","run_id":"-","type":"step","task":"task-470","step":"recette","status":"ok","note":"","iterations":null,"duration_ms":2056248}
+{"ts":"2026-12-17T19:33:04+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-541","step":"start","status":"ok","note":"","iterations":null,"duration_ms":59615}

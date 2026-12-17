@@ -126,3 +126,20 @@ serveur, les traces de **la** session de messagerie de son médecin, sous la cl�
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : non — environnement e2e jetable, données fictives
 - **AIPD / impact RGPD** : inchangée — aucun traitement nouveau
+
+## Branches
+
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-537-nuit-e2e-du-16-ins-de-fixture-a-cle (task-537 en archived-) → develop @23b8a5ce ;
+> `client-mobile` fix/hpf-task-537-nuit-e2e-du-16-ins-de-fixture-a-cle (task-537 en archived-) → develop @2c1bc227 ;
+> `client-angular` fix/hpf-task-537-nuit-e2e-du-16-ins-de-fixture-a-cle (task-537 en archived-) → feature/nova-mss-weda-integration @caa9946e.
+
+- `client-angular` (pushed, TFS) : fix/hpf-task-541-nuit-e2e-du-17-cle-de-session-du-harnais — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-541 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 59 s | — | — | — | — |
+| **Total cycle** | | **59 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
