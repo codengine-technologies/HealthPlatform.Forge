@@ -1,3 +1,7 @@
+> **Suite (décision humaine du 2026-12-17)** : option 2. Le correctif de la nuit est porté par **task-541**
+> (`**Corrige la nuit**: 2026-12-17`), créée par `/po`. Relancer `/merge task-470 --i-tested` une fois la nuit
+> verte.
+
 # merge-task-470 — /merge refusé : la dernière nuit e2e (2026-12-17) est rouge
 
 **Étape** : `/merge task-470 --i-tested`, le 2026-12-17, après une recette humaine ok le même jour.
