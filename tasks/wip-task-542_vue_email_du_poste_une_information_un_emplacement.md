@@ -1,6 +1,7 @@
 # todo-task-542.md — Vue email du poste : une information, un seul emplacement
 
 **Repos**: api-mail, client-angular
+**Couloir**: forge-1
 **Dependencies**: aucune
 **Epic**: E028
 **EpicTitle**: Vue email allégée : une information, un emplacement
