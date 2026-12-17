@@ -180,6 +180,35 @@ serveur, les traces de **la** session de messagerie de son médecin, sous la cl�
 - Green marked : client-angular (`Tools/green/green.py`)
 - Next step : /review task-541 --code
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- approved at : client-angular `a36f7131`
+- Relecteur : sous-agent `reviewer` (indépendant), aucun bloquant.
+- Contrats (`contract_impact.py check`, rc 0) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun
+  impact (avertissements de lecture tolérante préexistants, sans effet).
+- Règle 1b (le filet e2e est le test d'intégration ; aucun comportement produit modifié) :
+
+  | Comportement | Test | Preuve rouge |
+  |---|---|---|
+  | Une seule ouverture sur onze chargements, ni fermeture ni `logout` | E2E-SESSION-001 | rouge avec l'ancien `poolKeyOf` (0 ouverture lue), vert ensuite |
+  | Quitter weda2 autonome ne ferme pas la session partagée | E2E-SESSION-002 | idem |
+  | Session révoquée par Weda → weda2 autonome quitte | E2E-SESSION-003 (autonome) | idem |
+  | Idem, embarqué | E2E-SESSION-003 (embarqué) | pas de rouge : le test n'affirme que des absences (faiblesse préexistante, ci-dessous) |
+
+- Constats :
+  - ✅ clé identique octet pour octet à `ProxySessionPoolKey.Derive` (texte, séparateur `\n`, UTF-8, 16 octets hex
+    minuscules, `px-`) ; personne = `Client-Psc-Sub` de l'identité installée, y compris pour un autre contexte ;
+  - ✅ aucune assertion de spec modifiée ; aucune journalisation de clé, de cookie ni de donnée de santé ;
+  - ✅ ligne « Trous du filet » conforme au point 4 de l'Objectif ; aucune autre recopie dans les harnais ;
+  - ⚠️ `session.ts:459` : annotation `: FakeProxySession` retirée (pour tenir le fichier à 500 lignes) ; le type reste
+    vérifié à `proxySessions.set` ; non bloquant ;
+  - ⚠️ E2E-SESSION-003 embarqué (`functional.e2e.ts` ~5993) : négatif sans précondition (convention
+    `precondition-du-negatif`) ; durcissement hors périmètre (DoD : assertions inchangées) — task `/po` suggérée.
+- Serena : utilisé (3 recherches, `serena-angular` : `poolKeyOf`, `FakeProxySession`, `proxySessions`), git grep pour
+  api-mail et client-mobile.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-541 --sync` — ne pas éditer à la main)*
@@ -188,6 +217,7 @@ serveur, les traces de **la** session de messagerie de son médecin, sous la cl�
 |---|---|---|---|---|---|---|
 | /start | ok | 59 s | — | — | — | — |
 | /develop | ok | 18 min 03 s | 1 (44 s) | 3 (6 min 26 s) | — | client-angular 1B/3T |
-| **Total cycle** | | **19 min 03 s** | **1 (44 s)** | **3 (6 min 26 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 45 s | — | — | — | — |
+| **Total cycle** | | **20 min 48 s** | **1 (44 s)** | **3 (6 min 26 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×1 (10 min 25 s)
