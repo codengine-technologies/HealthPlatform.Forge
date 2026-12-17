@@ -283,6 +283,7 @@ Socle + 0 scénarios créés
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 40 s | — | — | — | e2e ×3 (2 min 41 s) |
 | /review | ok | 23 s | — | — | — | — |
-| **Total cycle** | | **25 min 46 s** | **1 (44 s)** | **3 (6 min 26 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 28 s | — | — | — | — |
+| **Total cycle** | | **26 min 14 s** | **1 (44 s)** | **3 (6 min 26 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×1 (10 min 25 s), lint ×1 (23 s)
