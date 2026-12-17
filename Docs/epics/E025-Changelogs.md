@@ -24,8 +24,9 @@
   des assertions vide. Les compteurs reviennent aux valeurs attendues : aucune régression produit de task-471.
 - **Qualité** : Sonar sauté (api-mail non touché) ; lint 0 erreur ; e2e socle vert sur les deux clients, parité
   verte.
-- **Nuit d'essai** : refusée pendant le cycle par la règle 2 de la nuit (task en `wip-` sur le couloir), à jouer une
-  fois la task en `done-` (même limite que task-537).
+- **Nuit d'essai** : ✅ verte (88 min, porte 0), jouée sur `forge-1` après le passage en `done-` : pendant le cycle,
+  la règle 2 de la nuit refuse le couloir qui porte la task (même limite que task-537). Compte rendu
+  `metrics/e2e-nuit/essai/2026-12-17-forge-1.md`.
 - **Suggestion de la revue** : `E2E-SESSION-003` embarqué n'affirme que des absences et restait vert sous l'ancienne
   clé (convention `precondition-du-negatif`) ; durcissement à confier à une task `/po`.
 - **Prévention** : `conventions/e2e.md`, ligne de trou du filet task-471 / task-541 (un harnais qui recopie un calcul

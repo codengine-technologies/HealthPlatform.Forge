@@ -205,10 +205,11 @@ Socle + 0 scénarios créés — aucun identifiant ajouté ni monté de version 
   - harnais d'avant : **rouges** E2E-SESSION-001, E2E-SESSION-002, E2E-SESSION-003 (autonome), « Expected: 1,
     Received: 0 » ; SESSION-003 embarqué vert (négatif sans précondition, voir `## Code Review Summary`) ;
   - harnais corrigé : **4/4 verts**.
-- **Nuit d'essai** (`nightly.py run --ref client-angular=fix/hpf-task-541-…`) : refusée pendant le cycle, code 4 —
-  « VM occupée (task) : task(s) du couloir forge-1 en cours : task-541 » (règle 2 de la nuit ; ports encore en
-  TIME-WAIT juste après le démontage). À jouer une fois la task en `done-` : compte rendu sous
-  `metrics/e2e-nuit/essai/`, cité ci-dessous et dans la PR.
+- **Nuit d'essai : ✅ verte** (`nightly.py run --ref client-angular=fix/hpf-task-541-nuit-e2e-du-17-cle-de-session-du-harnais`),
+  jouée après le passage en `done-` (pendant le cycle, code 4 : la règle 2 de la nuit refuse le couloir qui porte une
+  task en `wip-`). Deux suites complètes et porte de parité : voies mobile 0, angular 0, porte 0, 88 min ; api-mail
+  `origin/develop` @23b8a5ce, client-mobile @2c1bc227, client-angular @a36f7131. Compte rendu :
+  `metrics/e2e-nuit/essai/2026-12-17-forge-1.md`. Quarantaine : E2E-COMPOSE-002.
 - Quarantaines : E2E-COMPOSE-002 (hors périmètre de ce passage, inchangée)
 - Divergences ouvertes : aucune
 - Parcours touchés sans spec e2e modifié : aucun (harnais seul)
