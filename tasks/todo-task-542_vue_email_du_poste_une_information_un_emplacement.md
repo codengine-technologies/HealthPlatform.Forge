@@ -1,0 +1,448 @@
+# todo-task-542.md — Vue email du poste : une information, un seul emplacement
+
+**Repos**: api-mail, client-angular
+**Dependencies**: aucune
+**Epic**: E028
+**EpicTitle**: Vue email allégée : une information, un emplacement
+
+> **Origine.** Demande humaine du 2026-12-17. Dans weda2, un message ouvert affiche trop de choses, et plusieurs fois
+> les mêmes : l'état de traitement se lit à cinq endroits du détail. Principe posé par l'humain : **« une information
+> ne s'affiche qu'une fois »**, en respectant les codes d'une messagerie (l'objet est dans la liste et dans le détail).
+>
+> **Cadre fixé par l'humain le 2026-12-17** : « On ne doit rien perdre comme fonctionnalité, ce n'est que de
+> l'optimisation de l'affichage pour réduire la charge visuelle et permettre au médecin de se concentrer sur
+> l'information médicale. »
+>
+> **Décisions de l'humain, le même jour** :
+> - trois tâches, une validation par écran : celle-ci (poste de travail), task-543 (biologie), task-544 (mobile) ;
+> - le panneau « Actions & dossier » s'ouvre quand un geste est attendu, la carte concernée dépliée ;
+> - les pièces jointes restent toujours visibles, hors du panneau ;
+> - les étiquettes et l'identité du patient vont dans l'en-tête ;
+> - l'attribution se fait par une liste déroulante visible, pas par un nom cliquable ;
+> - l'étiquette d'urgence est posée par l'IA : « on ne change rien à ce mécanisme » ;
+> - « Marquer traité, valide l'acquittement » (lecture retenue : règle 12) ;
+> - « Pour le reste on ne change rien » : l'identité d'un expéditeur patient s'écrit comme aujourd'hui, la barre d'un
+>   document PDF garde son nom et son téléchargement, la ligne de la liste garde sa bande d'urgence et ses valeurs de
+>   biologie.
+>
+> **Repris de la maquette, vue par l'humain avant « Tu peux rédiger »** : le grand anneau du panneau est retiré (ce
+> point revient sur la décision du 2026-11-27, task-497) ; les boutons d'acquittement sont sur la ligne de leur
+> étape ; les statuts du document sont à côté de l'objet ; « Conversation » reste visible quand un fil existe ;
+> « Imprimer » et « Synthèse IA » passent dans « Plus d'actions » ; l'adresse de l'expéditeur se replie avec les
+> destinataires.
+>
+> Analyse et inventaire : `Docs/audits/messagerie-ux-vue-email-une-information-une-fois-20261217.md`.
+> Maquette, pour l'humain : canevas « Maquettes — vue email allégée », planche « Vue complète — email sélectionné ».
+
+## Objectif
+
+En tant que médecin qui ouvre un message dans weda2, je veux lire d'abord l'information médicale, et trouver chaque
+information à un seul endroit.
+
+- Ce qui se **lit** est dans la colonne de lecture, toujours visible : qui écrit, quel patient, quel document,
+  quelles pièces, quel contenu.
+- Ce qui se **fait** est dans le panneau, qui s'ouvre seul quand un geste est attendu : traiter, acquitter, attribuer,
+  trancher un doublon, rattacher.
+
+**Aucune fonctionnalité ne disparaît, et aucune règle du serveur ne change.** Seuls changent l'emplacement des
+éléments et le nombre de fois où ils sont écrits.
+
+### Ce qui est établi (code relu le 2026-12-17, branche `feature/nova-mss-weda-integration`)
+
+- `mail-detail.component.html` (1 079 lignes). L'en-tête porte jusqu'à 9 commandes et 6 rangées : objet, version et
+  lien « Version précédente », liste « À traiter par », bouton « Traité », Répondre, Répondre à tous, Transférer,
+  Conversation, Imprimer, Synthèse IA, Plus d'actions ; puis expéditeur, destinataires et date ; puis le bandeau
+  « Vous avez répondu… », la phrase « Traité par… », la phrase « À traiter par… », et une rangée de puces
+  (`mail-summary-chip-*`).
+- L'état de traitement se lit à cinq endroits du détail : le bouton et la phrase de l'en-tête, la puce
+  « Acquittement à traiter », le grand anneau et ses étapes (`mail-ring-panel`), le bloc d'acquittement
+  (`biology-ack-panel` : titre, pastille de statut, dernière action), et un second bouton « Marquer traité » dans la
+  section « Étiquettes » du panneau (`side-panel-handled-btn`).
+- Le panneau (`mail-side-panel`) a cinq sections : Traitement, Doublon, Patient, Pièces jointes, Étiquettes. Il
+  s'ouvre à chaque message dès que la zone de lecture fait 1 000 px (`NARROW_READING_WIDTH_PX`), et ne retient pas le
+  choix de la personne. Réduit, il cache les pièces jointes, les étiquettes et le patient.
+- Hors de Weda, le détail ne nomme le patient que dans les résultats de biologie (`hasPatientSection`).
+- La vue « Synthèse IA » (`mail-summary`) répète le titre, le patient, l'expéditeur et la date de l'en-tête.
+- Serveur, inchangé par cette tâche : `MailHandlingRule.CanMarkHandled` refuse « Traité » tant qu'un compte rendu
+  signalé et suivi n'est pas résolu (décision humaine du 2026-11-12, task-454). L'écran affiche alors l'avis « Ce
+  compte rendu de biologie reste à acquitter » et son bouton « Acquitter » (`mail-handling-notice-ack`), qui ouvre la
+  section « Traitement ». Résoudre le dernier compte rendu sort le message de « À traiter » (E2E-RING-002).
+- Les parcours e2e de weda2 sont dans `Client/Angular/front/e2e/mss-e2e/specs/functional.e2e.ts`.
+
+### Cible, en un schéma (données fictives)
+
+```
+EN-TÊTE
+ Objet  v2  Doublon  [Urgent — potassium critique] [Biologie] [+]      Répondre  Répondre à tous  Transférer
+                                                                        Conversation · 3   Plus d'actions
+ MARTIN Jeanne, née le 03/04/1959 (67 ans), F | Laboratoire des Tilleuls → moi et 2 autres
+                                              | Document du 15/12/2026 · reçu le 16/12/2026 à 09:42
+ Pièces jointes (2) : CR_biologie.pdf 184 Ko · IHE_XDM.zip 212 Ko, Document médical · Tout télécharger
+
+AVIS (une ligne par demande)                          PANNEAU « Actions & dossier »
+CORPS                                                  Traitement — J+1          (dépliée : un geste est attendu)
+                                                         À traiter par [ Anne LEFEVRE ▾ ]
+                                                         ✓ Reçu le 16/12 à 09:42
+                                                         ● Pris connaissance        [Pris connaissance]
+                                                         ○ Suite donnée  [Rappel patient] [Convocation] [Adressage confrère]
+                                                         ○ Résolu                   [Marquer comme résolu]
+                                                       Doublon potentiel — à vérifier        (repliée)
+                                                       Patient — Rattaché au dossier         (repliée)
+```
+
+### Règles
+
+**Cadre**
+
+1. **Rien n'est perdu.** Tout élément affiché aujourd'hui dans le détail figure dans la table « Rien n'est perdu »
+   plus bas, avec son emplacement d'arrivée. Un élément **déplacé** garde son texte, ses conditions d'affichage, son
+   comportement, les appels de service qu'il déclenche et son `data-testid`. Seuls les doublons marqués « retiré »
+   disparaissent, et leur information reste lisible à l'emplacement nommé.
+2. **Aucune règle du serveur, aucun contrat, aucune route ne change.** api-mail n'est touché que par le catalogue e2e.
+3. **La liste ne change pas** : ligne, filtres, actions au survol, actions groupées. Les avis en bas d'écran non
+   plus (« Message traité — Annuler », avis d'attribution, avis de traitement et son bouton « Acquitter »).
+   L'analyse proposait de retirer la pastille ⚠ de la ligne en mode anneau : c'est abandonné. Cette pastille est le
+   repère de l'anomalie qui ne dépend pas de la couleur, et E2E-RING-002 la lit.
+4. **Chaque lot livre l'emplacement d'arrivée avant de retirer l'ancien.**
+
+**En-tête**
+
+5. **Rangée 1 : objet, version, statuts du document, étiquettes, commandes.**
+   - Objet : inchangé (mots cherchés surlignés, objet d'origine en infobulle). Les étiquettes ne le tronquent
+     jamais : elles passent à la ligne.
+   - Version « vN » : la pastille devient le bouton qui ouvre la version précédente, quand elle existe. Le lien
+     « Version précédente » disparaît. Nom accessible : « Version N, ouvrir la version précédente ».
+   - Statuts du document, écrits en toutes lettres à côté de l'objet : « Remplacé », « Annulé », et « Doublon » quand
+     le doublon est confirmé. « Doublon » ouvre « Consulter et nettoyer ».
+   - Étiquettes : mêmes pastilles qu'aujourd'hui (couleur, nom, retrait), puis un bouton « + » qui ouvre la saisie
+     actuelle (suggestions, création, erreur). L'étiquette d'urgence écrit son explication à la suite de son nom ;
+     trop longue, elle est coupée et le texte entier est dans l'infobulle et le nom accessible. Qui pose cette
+     étiquette ne change pas (l'IA).
+   - Commandes : Répondre, Répondre à tous, Transférer, Conversation (même condition d'affichage qu'aujourd'hui),
+     Plus d'actions. « Plus d'actions » garde ses entrées (Annuler et remplacer, Exporter PDF et EML, Déplacer vers,
+     Signaler, Texte brut, Supprimer) et reçoit « Imprimer » et « Synthèse IA ».
+   - « Retour » (sans volet de lecture) : inchangé.
+6. **Rangée 2 : patient, expéditeur et destinataires, dates.**
+   - Patient : nom, date de naissance, âge, sexe, tirés du document médical comme le fait la ligne de la liste. C'est
+     du texte, pas un lien.
+   - Message écrit par un patient : la mention « PATIENT » et son identité, écrites comme aujourd'hui.
+   - Documents de plusieurs patients : « N patients », leurs noms en infobulle. Chaque document nomme son patient
+     dans le corps, comme aujourd'hui. L'en-tête ne présente jamais un seul d'entre eux comme « le » patient.
+   - Aucun patient connu : rien.
+   - Expéditeur : son nom ; son adresse est dans l'infobulle du nom et dans le détail déplié. Destinataires repliés
+     en « moi et N autres » ; un clic déplie « À », « Cc » et l'adresse de l'expéditeur. La mention « envoyé par …
+     pour le compte de … » reste visible.
+   - Dates : la date et l'heure de réception. La date du document, « Document du JJ/MM/AAAA », seulement pour un
+     document médical daté d'un autre jour (même règle que la liste, task-500 règle 9).
+7. **Rangée 3 : pièces jointes**, seulement s'il y en a, toujours visible. Elle porte tout ce que porte la carte
+   actuelle : le nombre, chaque fichier (icône, nom, taille, « Document médical », état sélectionné, « Télécharger »),
+   et « Tout télécharger (ZIP) » à partir de 2 fichiers. Un clic ouvre l'aperçu, comme aujourd'hui. Au-delà de deux
+   lignes de fichiers, « Afficher les N pièces jointes » déplie le reste.
+8. **Quittent l'en-tête** : la rangée de puces, et tout ce qui dit ou change le traitement (règle 12).
+
+**Avis au-dessus du corps**
+
+9. **Une ligne par demande, sans texte permanent.**
+   - « Message d'origine illisible », l'accusé de lecture (phrase, « Envoyer l'accusé », « Ne pas envoyer », résultat,
+     erreur et sa référence) : inchangés.
+   - Demande de suppression : une ligne par document, avec le titre du document, la date de la demande, la
+     conséquence (« accepter masque le document du dossier patient ») et les boutons « Accepter » et « Refuser ». Le
+     titre et l'explication de deux lignes disparaissent ; la conséquence reste visible au moment de décider.
+   - Suppression traitée : une ligne, avec le titre du document, l'issue, la conséquence et la date de la demande.
+     Elle reste au-dessus du corps : un document retiré par son expéditeur est une information de lecture.
+
+**Panneau « Actions & dossier »**
+
+10. **Trois cartes au plus** : « Traitement », « Doublon potentiel », « Patient ». Les sections « Pièces jointes » et
+    « Étiquettes » quittent le panneau, et leurs icônes quittent le rail.
+11. **Chaque carte se replie.** Repliée, elle montre un résumé à la place de son contenu, jamais en plus :
+    - Traitement : l'état en clair de l'anneau (le texte que dit l'infobulle de l'anneau dans la liste) ;
+    - Doublon potentiel : « à vérifier » ;
+    - Patient : l'état du dossier (« Rattaché au dossier », « À vérifier », « Aucun dossier », « Recherche
+      impossible », « Recherche… »), ou « Rattachement en attente », ou « Rattaché à la main à … ».
+    Le bouton de pliage porte `aria-expanded`.
+12. **Carte « Traitement » : le seul endroit du détail qui dit l'état de traitement et qui le change.**
+    - Titre « Traitement ». À droite, l'ancienneté « J+N » ou « H+N » (mêmes seuils, même préférence « masquer
+      l'ancienneté ») ; la phrase d'ancienneté passe dans l'infobulle et le nom accessible.
+    - Une unité hors suivi garde son état écrit en clair, comme aujourd'hui (par exemple « Antérieur au suivi :
+      aucune action attendue. ») : sans anneau, rien d'autre ne le dit.
+    - Ligne « À traiter par » : la liste déroulante actuelle (`mail-assignee-select`, personnes de la boîte,
+      « Retirer l'attribution »), et dessous la phrase d'attribution actuelle (`mail-assignment-label`). Mêmes
+      conditions d'affichage.
+    - Étapes : une liste par unité, comme `mail-ring-panel` les calcule aujourd'hui (une par compte rendu à
+      acquitter, avec son titre s'il y en a plusieurs ; sinon celle du message). Libellés inchangés : Reçu, Lu,
+      Traité ; ou Reçu, Pris connaissance, Suite donnée, Résolu. Chaque étape faite garde son auteur et sa date.
+      L'étape en cours porte `aria-current="step"`.
+    - Le grand anneau disparaît (`mail-detail-ring`, `mail-report-ring-*`) : les étapes disent l'avancement, et
+      l'anneau reste dans la liste.
+    - Compte rendu à acquitter : chaque bouton est sur la ligne de son étape. « Pris connaissance » sur l'étape 2 ;
+      « Rappel patient », « Convocation », « Adressage confrère » sur l'étape 3 ; « Marquer comme résolu » sur
+      l'étape 4. Mêmes boutons, mêmes conditions d'affichage et d'activation, même fenêtre de confirmation, même
+      erreur et même « Réessayer ». Sous l'étape faite : l'action enregistrée, son auteur, sa date et sa note. Le
+      texte « Arrivé avant le début du suivi… » reste.
+    - Disparaissent du bloc d'acquittement, parce que l'étape le dit : le titre « Acquittement biologique
+      (critique) », la pastille de statut, les libellés « Étape 2 », « Étape 3 — suite donnée », « Fermer la boucle »,
+      et le bandeau « Acquittement résolu par … » avec son bouton « Masquer ».
+    - Message sans compte rendu à acquitter : l'étape « Traité » porte le bouton « Marquer traité »
+      (`mail-handled-btn`). Une fois traité, elle porte la phrase actuelle (`mail-handled-label` : « Traité par …
+      (rôle) le … — geste ») et le bouton « Remettre à traiter » (`mail-to-handle-btn`).
+    - Message dont les unités sont des comptes rendus : tant qu'un compte rendu reste à acquitter, la carte n'offre
+      pas « Marquer traité ». Le geste qui ferme est « Marquer comme résolu » : il acquitte, et résoudre le dernier
+      compte rendu sort le message de « À traiter », comme aujourd'hui. Dès que plus rien n'est à acquitter, le pied
+      de la carte porte « Marquer traité » ou « Remettre à traiter », aux conditions d'aujourd'hui.
+      Depuis la liste, « Traité » sur un tel message reste refusé par le serveur, avec le même avis et son bouton
+      « Acquitter ».
+      *Lecture retenue de « Marquer traité, valide l'acquittement ».* Si l'humain voulait que le bouton « Traité »
+      écrive lui-même l'acquittement, c'est une règle du serveur qui change, et elle revient sur la décision du
+      2026-11-12 (task-454) : hors de cette tâche.
+    - Réponse envoyée, une seule ligne. Si le message a été traité par sa réponse, l'étape « Traité » porte la
+      phrase actuelle (« … — répondu ») suivie de « Voir la réponse ». Sinon, sous les étapes, la ligne actuelle du
+      bandeau : « Vous avez répondu à ce message le … » et « Voir la réponse » (`reply-banner`).
+    - Le second bouton « Marquer traité » de la section « Étiquettes » disparaît (`side-panel-handled-btn`,
+      `side-panel-to-handle-btn`) : c'est le même geste.
+13. **Le panneau s'ouvre quand un geste est attendu.** Zone de lecture d'au moins 1 000 px (seuil actuel) :
+
+    | Geste attendu | Carte dépliée |
+    |---|---|
+    | Boucle de traitement ouverte : message à traiter, ou compte rendu à acquitter | Traitement |
+    | Doublon non tranché | Doublon potentiel |
+    | Rattachement en attente, ou dossiers Weda « à vérifier » | Patient |
+
+    - Au moins un geste attendu : le panneau est ouvert, les cartes concernées dépliées, les autres repliées.
+    - Aucun geste attendu (message traité, envoyé, hors suivi) : le panneau est réduit à son rail.
+    - Un geste qui devient attendu pendant la lecture (l'enrichissement apporte un compte rendu à acquitter) ouvre
+      le panneau, sauf s'il a été fermé à la main sur ce message.
+    - Ouvert ou fermé à la main, le panneau garde ce choix pour ce message pendant la session. Le choix ne se
+      reporte pas sur les autres messages, et n'est pas enregistré.
+    - Sous 1 000 px : le panneau part en rail et se superpose au corps une fois ouvert, comme aujourd'hui.
+    - L'avis « Acquitter » en bas d'écran et les liens du tableau de bord ouvrent toujours la carte « Traitement ».
+    - Rail : une icône par carte présente, le point « en attente » d'aujourd'hui, et en infobulle le titre de la
+      carte suivi de son résumé.
+14. **Carte « Doublon potentiel »** : affichée seulement tant que le doublon est à trancher, avec le document,
+    l'original (date, expéditeur), « Consulter », « Confirmer », « Rejeter » et « Masquer ». La pastille « À vérifier »
+    disparaît (le résumé le dit), et la phrase « Signalé à la réception… » passe dans l'infobulle du titre. Une fois
+    le doublon confirmé, la carte disparaît et le statut « Doublon » de l'en-tête la remplace (règle 5).
+15. **Carte « Patient » : les gestes sur le dossier.**
+    - Inchangés : « Rattachement en attente — identité non qualifiée », son explication et son bouton par document ;
+      « Rattaché à la main à … — par … », « Changer de patient », « Détacher » et sa confirmation ; l'état du dossier
+      Weda, les dossiers « à vérifier » et leur bouton « Ouvrir » ; l'import dans le dossier Weda.
+    - Un seul patient : son nom et sa date de naissance sont dans l'en-tête, la carte ne les répète pas. Le bouton
+      que formait le nom (`weda-patient-open`, « Ouvrir le dossier dans Weda ») devient un bouton « Ouvrir le
+      dossier », à côté de l'état, avec le même `data-testid`. Son erreur d'ouverture reste (`weda-patient-open-error`).
+    - Plusieurs patients : la carte garde le nom de chaque patient devant son état. Sans lui, un état ne se
+      rattache à personne.
+    - L'identité d'un expéditeur patient quitte la carte pour l'en-tête (règle 6).
+
+**Corps**
+
+16. **Synthèse IA** : la vue garde le praticien cité et le texte. Son titre, le patient, l'expéditeur et la date
+    disparaissent : l'en-tête de la page les dit. Elle porte un bouton « Revenir au message ».
+17. **Mail d'un seul patient** : la vue Biologie n'écrit plus le libellé du patient au-dessus des résultats
+    (`biology-document-patient`), l'en-tête le dit. **Mail de plusieurs patients** : chaque bloc de résultats et
+    chaque en-tête de document garde le nom de son patient (task-534, E2E-BIO-010). C'est le seul changement de
+    cette tâche dans `ui/biology` ; le reste de la vue Biologie est l'objet de task-543.
+18. Le reste du corps ne change pas : onglets et leur mention « Rattaché », barre d'un document PDF (nom du fichier,
+    bascule PDF / vue structurée, « Télécharger »), HPRIM, texte brut, corps HTML, aperçu d'une pièce jointe. La vue
+    Biologie est l'objet de task-543.
+
+### Rien n'est perdu — chaque élément d'aujourd'hui et son emplacement d'arrivée
+
+| Aujourd'hui | Après |
+|---|---|
+| En-tête : objet, « Retour », Répondre, Répondre à tous, Transférer, Conversation, Plus d'actions et ses entrées | gardé |
+| En-tête : pastille de version, lien « Version précédente » | la pastille ouvre la version précédente (règle 5) |
+| En-tête : Imprimer, Synthèse IA | « Plus d'actions » (règle 5) |
+| En-tête : liste « À traiter par », phrase « À traiter par … — attribué par … » | carte « Traitement » (règle 12) |
+| En-tête : bouton « Traité » / « À traiter », phrase « Traité par … le … — geste » | étape « Traité » de la carte (règle 12) |
+| En-tête : bandeau « Vous avez répondu… · Voir la réponse » | carte « Traitement », une ligne (règle 12) |
+| En-tête : expéditeur, destinataires, copie, date, mention « pour le compte de » | gardé, destinataires repliables (règle 6) |
+| En-tête : adresse de l'expéditeur | infobulle du nom et détail déplié (règle 6) |
+| Puce « Acquittement à traiter » | retiré : la carte « Traitement », dépliée, le dit |
+| Puce « N pièces jointes » | retiré : la rangée des pièces jointes le dit |
+| Puces d'étiquettes | étiquettes de l'en-tête (règle 5) |
+| Puce « Doublon potentiel » | retiré : la carte « Doublon potentiel », dépliée, le dit |
+| Puce « Doublon confirmé » | statut « Doublon » à côté de l'objet |
+| Avis : message illisible, accusé de lecture | gardé |
+| Avis : demande de suppression, suppression traitée | une ligne chacun, mêmes informations (règle 9) |
+| Panneau : titre, « Masquer », rail, point « en attente » | gardé |
+| Rail : compteur de pièces jointes, icône d'étiquettes | retiré : les deux sections sont dans l'en-tête |
+| Traitement : grand anneau | retiré : les étapes disent l'avancement |
+| Traitement : étapes, auteur et date, titre du compte rendu, « hors suivi » | gardé |
+| Traitement : phrase d'ancienneté | « J+N » au titre, phrase en infobulle |
+| Acquittement : titre et pastille de statut, libellés de groupe, bandeau « résolu » | retiré : l'étape le dit |
+| Acquittement : dernière action, auteur, date, note | sous l'étape faite |
+| Acquittement : les cinq boutons, confirmation, erreur et « Réessayer », « Arrivé avant le suivi… » | gardé, sur la ligne de l'étape |
+| Doublon : document, original, Consulter, Confirmer, Rejeter, Masquer | gardé |
+| Doublon : pastille « À vérifier » / « Confirmé », phrase « Signalé à la réception… » | résumé de la carte, infobulle du titre |
+| Patient : identité de l'expéditeur patient ; nom et naissance du dossier Weda | en-tête (règle 6) ; « Ouvrir le dossier » dans la carte |
+| Patient : rattachement en attente, rattachement à la main, état Weda, dossiers à vérifier, import | gardé |
+| Pièces jointes : nombre, ZIP, fichiers et leurs éléments | rangée 3 de l'en-tête (règle 7) |
+| Étiquettes : pastilles, retrait, ajout | en-tête (règle 5) |
+| Étiquettes : second bouton « Marquer traité » | retiré : celui de la carte « Traitement » |
+| Synthèse IA : titre, patient, expéditeur, date | retiré : l'en-tête de la page le dit |
+| Vue Biologie : libellé du patient, mail d'un seul patient | retiré : l'en-tête le dit ; gardé pour plusieurs patients (règle 17) |
+
+Identifiants de test **retirés** avec leur élément : `mail-summary-chip-*`, `mail-detail-previous-version-link`,
+`mail-detail-ring`, `mail-report-ring-*`, `biology-ack-title`, `biology-ack-status`, `side-panel-handled-btn`,
+`side-panel-to-handle-btn`, `mail-side-panel-section-attachments`, `mail-side-panel-section-tags`. Tous les autres
+sont gardés, à leur nouvel emplacement.
+
+### Parcours e2e (catalogue `Api/Mail/e2e/scenarios.yml`)
+
+Montent de version, weda2 seul (mobile « non-applicable », inchangé) :
+
+- **E2E-DETAIL-004, v3.** Le compte rendu à acquitter, porteur d'une pièce jointe et d'une étiquette : l'en-tête nomme
+  le patient, porte l'étiquette (ajoutée depuis l'en-tête) et la rangée des pièces jointes. Sur grand écran, le
+  panneau s'ouvre sur la carte « Traitement » dépliée ; fermé à la main, il ne se rouvre pas sur ce message ; un
+  message traité s'ouvre panneau réduit. Sur un écran de portable, le panneau part en rail, et son icône signale
+  l'acquittement.
+- **E2E-WEDA-002, v3.** Le nom du patient est dans l'en-tête ; la carte « Patient » montre l'état du dossier, les
+  correspondances « à vérifier » et « Ouvrir le dossier ». Le reste du parcours ne change pas.
+
+Montent de version, requis sur les deux clients. Leur texte nomme aujourd'hui un emplacement de weda2 qui change :
+
+| Scénario | Nouvelle version | Ce que dit la nouvelle version |
+|---|---|---|
+| E2E-BIO-001 | v5 | les boutons d'acquittement sont sur la ligne de leur étape, dans « Traitement » |
+| E2E-BIO-003 | v3 | idem |
+| E2E-BIO-007 | v3 | « Antérieur au suivi » et les boutons sont dans « Traitement », sur la ligne de leur étape |
+| E2E-RING-002 | v2 | « Rappel patient » et « Marquer comme résolu » se choisissent dans « Traitement », sans grand anneau |
+| E2E-DETAIL-006 | v2 | la réponse se lit dans « Traitement », et « Voir la réponse » ouvre le message envoyé |
+
+> **Arbitrage humain à confirmer avant `/start`** (décision de l'humain seul, catalogue e2e). Le mobile ne change
+> qu'avec task-544. Ces cinq scénarios portent donc une **divergence temporaire `mobile`** : raison « le mobile
+> adopte le bloc « Traitement » avec task-544 », tâche `task-544`. Sans cet accord écrit ici, `/develop` n'écrit
+> aucune divergence et s'arrête (`questions/task-542.md`).
+
+Restent verts **sans** changer de version, parce que les textes et les identifiants de test sont gardés :
+E2E-DETAIL-001, E2E-DETAIL-003, E2E-ATTACH-001, E2E-ATTACH-002, E2E-TAG-001, E2E-TRIAGE-001, E2E-TRIAGE-007,
+E2E-SHARED-003, E2E-ASSIGN-001, E2E-ASSIGN-002, E2E-RING-001, E2E-RING-003, E2E-RING-006, E2E-RECEIPT-002,
+E2E-RECEIPT-003, E2E-PATIENT-002, E2E-CONV-001, E2E-BIO-010. Leur test weda2 peut devoir ouvrir le panneau avant de
+lire une phrase : ce n'est pas un changement de l'attendu.
+
+### Taille
+
+La tâche dépasse sans doute 30 fichiers (règle 5). Elle reste une seule tâche : une validation par écran, décision
+humaine du 2026-12-17. `/develop` travaille par lots, chacun avec ses tests, dans cet ordre : carte « Traitement »
+(règle 12), ouverture du panneau et cartes repliables (règles 10, 11, 13), en-tête (règles 5, 6, 8, 16, 17), pièces
+jointes (règle 7), avis (règle 9), doublon et patient (règles 14, 15).
+
+### Hors périmètre
+
+- La liste des messages, les filtres, la liste des dossiers, le sélecteur de boîte.
+- La vue Biologie du corps : task-543. L'application mobile : task-544.
+- Les fenêtres d'import dans Weda, de nettoyage des doublons et de rattachement patient : inchangées.
+- Toute règle du serveur, dont le refus de « Traité » sur un compte rendu à acquitter.
+
+## Definition of Done
+
+- [ ] Build passes : `nx build weda2` (0 erreur) ; api-mail inchangé hors catalogue e2e.
+- [ ] Tests pass : `nx test mss-lib`, `nx test weda2` (0 échec) ; `ScenarioCatalogTests` d'api-mail verts.
+- [ ] Aucun fichier modifié sous `Api/Mail/src`, ni dans `libs/mss/src/core/services` et `libs/mss/src/core/models` de
+      client-angular : `git diff --stat` vide sur ces chemins, par rapport à la branche d'intégration.
+- [ ] **Rien n'est perdu** : pour chaque ligne « gardé » ou déplacée de la table, un test de composant trouve
+      l'élément à son emplacement d'arrivée, avec son texte et son `data-testid`. Pour chaque ligne « retiré », un test
+      prouve que l'information reste lisible à l'emplacement nommé.
+- [ ] Tests de composant, chacun vu rouge :
+      - carte « Traitement » : boutons d'acquittement sur la ligne de leur étape ; action, auteur, date et note sous
+        l'étape faite ; plus de grand anneau, de titre ni de pastille de statut ; « J+N » au titre, absent si la
+        préférence masque l'ancienneté ;
+      - « À traiter par » et sa phrase dans la carte, plus dans l'en-tête ; l'attribution et son retrait appellent
+        les mêmes méthodes qu'aujourd'hui ;
+      - « Marquer traité » sur l'étape « Traité » ; absent tant qu'un compte rendu reste à acquitter, présent au pied
+        de la carte ensuite ; « Remettre à traiter » sur un message traité ; un seul bouton de traitement dans le
+        détail ;
+      - réponse : une seule ligne, « … — répondu » suivi de « Voir la réponse » quand la réponse a traité le
+        message, la ligne du bandeau sinon ;
+      - panneau : ouvert et carte dépliée pour chacun des trois gestes de la règle 13 ; réduit pour un message
+        traité ; fermé à la main, il reste fermé sur ce message et s'ouvre sur le suivant qui attend un geste ; part
+        en rail sous 1 000 px ; l'avis « Acquitter » ouvre la carte « Traitement » ;
+      - carte repliée : le résumé de la règle 11, et pas le contenu ; `aria-expanded` suit ;
+      - en-tête : patient unique nommé ; « N patients » pour plusieurs ; rien sans patient ; date du document
+        seulement si elle diffère du jour de réception ; « Remplacé », « Annulé », « Doublon » confirmé ; pastille de
+        version qui ouvre la version précédente ; destinataires repliés, puis dépliés avec l'adresse de
+        l'expéditeur ;
+      - étiquettes dans l'en-tête : retrait, ajout par « + », suggestion, création, erreur ; explication de
+        l'étiquette d'urgence, entière dans le nom accessible ;
+      - pièces jointes : rangée présente panneau réduit ; aperçu, téléchargement, ZIP à partir de 2 fichiers,
+        « Document médical » ; « Afficher les N pièces jointes » au-delà de deux lignes ;
+      - avis de suppression : une ligne par document, conséquence visible, « Accepter » et « Refuser » ; suppression
+        traitée en une ligne au-dessus du corps ;
+      - doublon : carte tant qu'il est à trancher, statut « Doublon » ensuite, qui ouvre « Consulter et nettoyer » ;
+      - carte « Patient » : pas de nom pour un seul patient, « Ouvrir le dossier » ; le nom de chaque patient devant
+        son état quand il y en a plusieurs ;
+      - synthèse IA : plus de titre, de patient, d'expéditeur ni de date ; « Revenir au message » ;
+      - vue Biologie : pas de libellé de patient pour un mail d'un seul patient ; le nom de chaque patient devant
+        ses résultats pour un mail de deux patients ;
+      - « Imprimer » et « Synthèse IA » dans « Plus d'actions », « Conversation » visible quand un fil existe.
+- [ ] La liste est inchangée : aucun fichier de `mail-header` modifié.
+- [ ] Les identifiants de test retirés sont exactement ceux de la liste ci-dessus ; `data-testid` sur tout élément
+      interactif nouveau (pliage des cartes, « + », pastille de version, statut « Doublon », dépliage des
+      destinataires et des pièces jointes, « Revenir au message », « Ouvrir le dossier »).
+- [ ] Libellés en français, écrits comme les libellés existants du module MSS (pas de ngx-translate).
+- [ ] Clavier : chaque geste déplacé reste atteignable au clavier, et le pliage d'une carte ne perd pas le focus.
+- [ ] Scénario E2E-DETAIL-004 versionné (v3) dans `Api/Mail/e2e/scenarios.yml`, et implémenté dans chaque client où il
+      est requis (weda2), vu rouge puis vert.
+- [ ] Scénario E2E-WEDA-002 versionné (v3), implémenté sur weda2.
+- [ ] Scénarios E2E-BIO-001 (v5), E2E-BIO-003 (v3), E2E-BIO-007 (v3), E2E-RING-002 (v2), E2E-DETAIL-006 (v2) versionnés
+      et implémentés sur weda2 ; divergence temporaire `mobile` déclarée vers `task-544`, **si l'humain l'a accordée**.
+- [ ] Les scénarios listés « sans changer de version » sont verts sur weda2.
+- [ ] Mesure (règle d'or 5), dans le `## Develop log`, sur le compte rendu de référence à 1 440 px, avant et après :
+      nombre de commandes de l'en-tête, nombre de rangées de l'en-tête, nombre d'endroits du détail qui disent l'état
+      de traitement, hauteur du corps visible sans défilement.
+
+## Manual Test Plan
+
+- Backend : `cd Api/Mail && dotnet run --project src/AppHost` (profil de développement habituel).
+- weda2 : `cd Client/Angular/front && npm run start:weda2`, fenêtre d'au moins 1 440 px de large.
+- Données : un compte rendu de biologie à acquitter, avec deux pièces jointes et une étiquette d'urgence ; un courrier
+  à traiter non attribué ; un message traité par une réponse ; un document sans INS ; un doublon potentiel ; un
+  message portant une demande de suppression ; un mail qui porte les documents de deux patients.
+- Référence visuelle : le schéma de cette tâche, et la planche « Vue complète — email sélectionné ».
+
+1. Ouvrir le compte rendu de biologie. L'en-tête montre l'objet, la version, l'étiquette d'urgence avec son
+   explication, puis le patient, le laboratoire et les dates, puis les deux pièces jointes. Aucune puce
+   « Acquittement à traiter ».
+2. Le panneau est ouvert, la carte « Traitement » dépliée, sans grand anneau. « Pris connaissance » est sur sa ligne.
+   Le choisir, confirmer : l'étape affiche l'auteur et la date. Aucun bouton « Marquer traité » tant qu'il reste à
+   acquitter.
+3. « Marquer comme résolu » : l'étape « Résolu » est faite, la ligne de la liste porte la coche, et le pied de la carte
+   propose « Remettre à traiter ».
+4. Fermer le panneau à la main, ouvrir un autre message, revenir : le panneau est resté fermé. Les pièces jointes et
+   les étiquettes sont toujours à l'écran.
+5. Ouvrir le courrier à traiter : panneau ouvert, « À traiter par » en tête de la carte. Attribuer à une personne :
+   la phrase d'attribution apparaît sous la liste, et l'anneau de la ligne porte ses initiales. « Marquer traité » :
+   l'étape dit « Traité par … le … », et « Annuler » en bas d'écran fonctionne.
+6. Ouvrir le message traité par une réponse : panneau réduit. L'ouvrir : l'étape « Traité » dit « … — répondu », et
+   « Voir la réponse » ouvre le message envoyé. Une seule mention de la réponse.
+7. Dans l'en-tête : retirer une étiquette, en ajouter une par « + » (suggestion, puis création). Cliquer « moi et N
+   autres » : « À », « Cc » et l'adresse de l'expéditeur s'affichent.
+8. « Plus d'actions » : « Imprimer » et « Synthèse IA » y sont. La synthèse ne répète ni l'objet ni le patient, et
+   « Revenir au message » ramène au corps.
+9. Document sans INS : la carte « Patient » est dépliée sur « Rattachement en attente ». Rattacher, puis « Détacher ».
+10. Doublon potentiel : la carte est dépliée. « Confirmer » : la carte disparaît, « Doublon » apparaît à côté de
+    l'objet et ouvre « Consulter et nettoyer ».
+11. Demande de suppression : une ligne, la conséquence est lisible avant de cliquer « Accepter ».
+12. Mail de deux patients : l'en-tête dit « 2 patients », et la carte « Patient » nomme chacun devant son état.
+13. Réduire la fenêtre sous 1 000 px de lecture : le panneau part en rail, son icône signale le geste attendu.
+14. Depuis la liste, « Traité » au survol d'un compte rendu à acquitter : l'avis « Ce compte rendu de biologie reste à
+    acquitter » s'affiche, et « Acquitter » ouvre la carte « Traitement ».
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : médecine de ville (messagerie MSSanté du cabinet).
+- **Vague Ségur** : hors Ségur — ergonomie de la lecture, aucune exigence DSR nouvelle.
+- **Exigences DSR honorées** : non applicable.
+- **INS** : aucune donnée nouvelle. L'en-tête reprend les traits d'identité que l'écran affiche déjà (liste, corps,
+  carte « Patient ») : nom, date de naissance, âge, sexe. L'identité d'un expéditeur patient s'écrit comme
+  aujourd'hui. Identito-vigilance : un mail de plusieurs patients n'en présente aucun comme « le » patient (règle 6).
+- **Authentification PS** : inchangée — session PSC (e-CPS) de la messagerie.
+- **Habilitations** : inchangées — l'écran affiche ce que la personne voit déjà, et aucun geste n'est ajouté.
+- **Interop CI-SIS** : non applicable — aucun document produit ni transformé.
+- **Tracé PGSSI-S** : aucun acte nouveau. Les gestes déplacés (acquitter, traiter, attribuer, étiqueter, rattacher,
+  accepter une suppression) appellent les mêmes routes et gardent leur trace au nom de leur auteur réel (règle 14 de `CLAUDE.md`).
+- **Consentement patient** : non applicable.
+- **Référentiels métier** : aucun.
+- **Hébergement HDS** : inchangé — aucune donnée nouvelle, rien de plus dans les journaux ni dans les infobulles que
+  ce que l'écran affiche déjà.
+- **AIPD / impact RGPD** : inchangée — même finalité, mêmes données, mêmes destinataires.

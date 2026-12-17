@@ -285,6 +285,19 @@ Socle + 0 scénarios créés
 | /e2e | ok | 3 min 40 s | — | — | — | e2e ×3 (2 min 41 s) |
 | /review | ok | 23 s | — | — | — | — |
 | /tech-writer | ok | 28 s | — | — | — | — |
-| **Total cycle** | | **26 min 14 s** | **1 (44 s)** | **3 (6 min 26 s)** | **0 (0.0 s)** | |
+| /merge | ok | 24 s | — | — | — | — |
+| **Total cycle** | | **26 min 38 s** | **1 (44 s)** | **3 (6 min 26 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×1 (10 min 25 s), lint ×1 (23 s)
+
+## Merged
+
+- **Date** : 2026-12-17, `/merge task-541 --i-tested` (humain, poste)
+- **client-angular** : PR !12616 completed (squash) dans `feature/nova-mss-weda-integration` → `e5cd65be` ; branche
+  source supprimée sur TFS (pas de ref locale sur le poste : task faite sur forge-1)
+- **Gardes** : nuit e2e du 2026-12-17 rouge, PR corrective (`**Corrige la nuit**: 2026-12-17`) laissée passer par
+  `nightly.py merge-check` ; nuit d'essai verte (`metrics/e2e-nuit/essai/2026-12-17-forge-1.md`) ; PR active,
+  `mergeStatus=succeeded`, label `awaiting-human-merge`, branche à jour avec l'intégration
+- **CI develop** : sans objet (aucun dépôt GitHub dans la task)
+- **Nuit** : le blocage de `/merge` sur la nuit du 2026-12-17 ne se lève qu'à la prochaine nuit complète verte
+  (task-527) ; la nuit d'essai ne le lève pas
