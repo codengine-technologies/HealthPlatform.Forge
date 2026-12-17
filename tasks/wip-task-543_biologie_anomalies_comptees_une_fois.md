@@ -175,4 +175,56 @@ différents (task-542 : le libellé du patient ; celle-ci : la barre et les sect
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 53 s | — | — | — | — |
-| **Total cycle** | | **53 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | failed | 29 min 19 s | 1 (42 s) | 4 (6 min 16 s) | — | api-mail 0B/1T, client-angular 1B/3T, arbitrage humain : divergence mobile d'E2E-BIO-011 — questions/task-543.md ; reste fait, poussé, vert |
+| **Total cycle** | | **30 min 12 s** | **1 (42 s)** | **4 (6 min 16 s)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- Repos touched : client-angular, api-mail (catalogue e2e seul — aucun fichier sous `Api/Mail/src`)
+- DTOs published : no DTO change — Interop published : no interop change
+- Contrat : aucun changement d'api-mail hors catalogue, `contract_impact.py` sans objet
+- Serena : non utilisé (périmètre de deux gabarits, localisés par `git grep` : `biology.component.*`, `mail-body.component.*`)
+- Commits :
+  - client-angular : 5bce5a29 feat(mss): biologie — le nombre d'anomalies écrit une fois, dans « Hors norme · N »
+  - api-mail : a0112a1c test(e2e): E2E-BIO-011 — le filtre « Hors norme » compte les anomalies une fois
+- Ce qui change (weda2) :
+  - barre : « N analyses » et la pastille `biology-stat-abnormal` retirées ; le bouton `biology-toggle-abnormal`
+    s'écrit « Hors norme · N » (« Hors norme » sans anomalie), garde `aria-pressed` et son comportement ; nom
+    accessible « Afficher seulement les N valeurs hors norme » (singulier pour 1 : « … la valeur hors norme » ;
+    « … les valeurs hors norme » sans anomalie), « Afficher toutes les valeurs » une fois actif. Le `title` suit.
+  - section : le nombre d'anomalies (`biology-section-abnormal-count`, nouvel identifiant) n'est écrit que pliée ;
+    le nombre d'analyses (`biology-section-count`, nouvel identifiant) reste dans les deux cas.
+  - onglet Biologie : `mail-tab-biology-abnormal-count` n'est rendu que si un autre onglet est affiché.
+  - SCSS : styles morts `__toolbar-stats` / `__stat-badge` retirés, barre alignée à droite (`flex-end`) comme
+    l'étaient ses boutons. Calcul `totalValues()` du composant retiré (plus lu) ; celui des documents et sections reste.
+  - Identifiants de test retirés : exactement `biology-stat-total` et `biology-stat-abnormal` (aucun test e2e ni spec
+    ne les lisait, recherche sur les deux clients).
+- Tests de composant (vus rouges sur le code d'avant, 6 rouges, puis verts) :
+  - `biology.component.anomalies.spec.ts` : plus de « N analyses » ; « Hors norme · 3 » / « Hors norme » sans
+    pastille ; filtre, `aria-pressed` et nom accessible (+ singulier) ; section pliée / dépliée ; « Rien n'est
+    perdu » : « Tout déplier » / « Réduire », en-tête et pliage des documents (titre, date), « Résultats partiels »,
+    « partiel », lignes (code, interprétation, valeur), mise en évidence des seules valeurs signalées.
+  - `mail-body.component.spec.ts` : « N anomalies » absent de l'onglet Biologie ouvert, présent sur un autre onglet
+    (rouge : `expected 'Biologie2 anomalies' not to contain 'anomalie'`). « Rattaché » : test existant inchangé et
+    vert. Barre PDF et HPRIM : gabarit `docBody` non modifié, tests HPRIM existants verts.
+- E2E-BIO-011 v1 (catalogue api-mail + `functional.e2e.ts` weda2, `@E2E-BIO-011`, version 1) :
+  - rouge sur le code d'avant (5 fichiers de weda2 remis à HEAD, banc monté sur ce code, `E2E_SCOPE=socle,E2E-BIO-011`) :
+    `le bouton porte le nombre d’anomalies` — attendu `/^\s*Hors norme · 1\s*$/`, reçu « Hors norme », rouge aussi
+    au retry ; socle vert. Code restauré (marqueur `task-543` compté à 1 dans chaque fichier) avant le vert.
+  - vert de bout en bout : `E2E_SCOPE=socle,E2E-BIO-011,E2E-BIO-003,E2E-BIO-008,E2E-BIO-009,E2E-BIO-010` — suite
+    verte, parité verte, 7 verts, 0 flaky (BIO-003, 008, 009, 010 verts sans changer de version).
+  - identifiant libre vérifié sur `origin/develop` et toutes les branches ouvertes d'api-mail.
+  - catalogue relu (`yaml.safe_load`) et `ScenarioCatalogTests` verts (20/20).
+  - `npx tsc --noEmit -p e2e/mss-e2e/tsconfig.json` vert ; ESLint 0 erreur sur les fichiers touchés.
+  - **Divergence `mobile` non posée** : l'accord humain demandé par la task n'est pas écrit (voir `questions/task-543.md`).
+- Mesure (règle d'or 5), compte rendu HPRIM de référence (potassium « H », glycémie hors bornes sans indicateur,
+  créatinine partielle), onglet Biologie ouvert, sections dépliées : le nombre d'anomalies est écrit **3 fois avant**
+  (onglet, pastille de la barre, en-tête de section), **1 fois après** (le bouton « Hors norme · 1 »). Mesure faite par
+  un rendu du corps du mail sur le code d'avant puis d'après (spec jetable, supprimée).
+- Local build / test : `nx build weda2` vert ; `npm test` (12 projets) vert ; `nx test mss-lib`, `nx test weda2` verts ;
+  api-mail : `ScenarioCatalogTests` verts (suite complète non jouée : seul le catalogue change).
+- Passe qualité (/simplify) : client-angular — no simplification applied ; api-mail — catalogue seul, rien à simplifier.
+- Green marked : client-angular (5bce5a29). api-mail non marqué (suite complète non jouée).
+- DOD self-check : tout vérifiable fait, sauf la divergence temporaire `mobile` d'E2E-BIO-011, en attente de
+  l'accord humain.
+- Next step : arrêt sur `questions/task-543.md` (arbitrage humain demandé par la task), puis `/review task-543 --code`.
