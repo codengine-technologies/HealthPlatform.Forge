@@ -454,6 +454,48 @@ jointes (règle 7), avis (règle 9), doublon et patient (règles 14, 15).
 - `api-mail` (pushed) : feat/hpf-task-542-vue-email-du-poste-une-information-un — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-542-vue-email-du-poste-une-information-un
 - `client-angular` (pushed, TFS) : feat/hpf-task-542-vue-email-du-poste-une-information-un — depuis feature/nova-mss-weda-integration
 
+## Develop log
+
+- Serena : non utilisé (lecture ciblée du composant et des specs, recherches par git grep).
+- **client-angular** `feat/hpf-task-542-vue-email-du-poste-une-information-un` @d3f07ee0, poussé (TFS).
+  - `nx build weda2` : 0 erreur, 0 avertissement.
+  - `nx test mss-lib` 222 fichiers / 2 713 tests verts ; `nx test weda2` 107 / 2 686 verts. Vert marqué (`green.py`).
+  - ESLint : 0 erreur sur les fichiers touchés, e2e compris (avertissements préexistants : `max-lines`,
+    `complexity`). Stylelint : 0 (doublon de sélecteur de `mail-ring-panel.scss` fusionné).
+    `tsc` du projet e2e : 0 erreur. Contrôles mécaniques §Q 2b : aucun relevé.
+  - Rien sous `libs/mss/src/core/` (gelé) : l'utilitaire d'en-tête est dans
+    `features/mail/components/mail-detail/mail-detail-header.util.ts`.
+- **api-mail** @62ce0aaf, poussé : catalogue seul (E2E-DETAIL-004 v3, E2E-WEDA-002 v3). `ScenarioCatalogTests` : 20 verts.
+  Suite complète non rejouée (aucun code C#) : pas de marqueur vert.
+- `contract_impact.py check` : aucun impact (api-mcp, client-mobile, client-angular).
+- **Passe qualité §Q** : `hasDuplicates` et `allDuplicatesConfirmed` de `mail-detail` retirés (plus lus depuis le retrait
+  du bandeau de doublon confirmé) ; build et suites rejoués verts.
+- **Défaut trouvé en cours de route** (NG0950) : le détail lisait le résumé de la carte « Traitement » avant que
+  l'entrée `mail` du panneau projeté soit posée. L'entrée est devenue optionnelle, avec gardes : sans cela, l'ouverture
+  d'un message aurait planté.
+- **Preuves par mutation** (défaut réinjecté, test vu rouge, fichier restauré à l'identique) : M1 « Marquer traité »
+  proposé pendant un acquittement ; M2 bouton sur la mauvaise étape ; M3 panneau ouvert sans geste attendu ; M4 carte
+  repliée qui montre résumé et contenu ; M5 choix manuel oublié au retour sur le message ; M6 patient unique non nommé ;
+  M7 « moi » absent des destinataires ; M8 date du document le jour même ; M9 pièces jointes jamais repliées ; M10
+  libellé d'accessibilité des étiquettes ; M11 « Revenir au message » de la synthèse ; M12 / M12b libellé patient de la
+  vue Biologie ; M13 carte « Patient » qui répète le nom ; M14 réponse sur deux lignes ; M15 ancienneté qui ignore le
+  réglage ; M16 carte « Traitement » toujours en attention ; M17 doublon confirmé qui garde sa carte ; M18 conséquence
+  de la demande de suppression ; M19 bouton de traitement dans l'en-tête ; M20 libellé de l'attribution. Toutes rouges.
+  Incident : la restauration automatique de M17 a visé une autre occurrence ; corrigée à la main et vérifiée au diff.
+- **E2E weda2** : DETAIL-004 réécrit en v3 (en-tête, carte dépliée, fermeture à la main, message traité réduit,
+  rail au portable) ; WEDA-002 en v3 (patient de l'en-tête). Sélecteurs retirés remplacés partout : étapes
+  (`mail-ring-step-*`, `aria-current`, `data-done`) au lieu de `biology-ack-status` / `-title` et des grands anneaux ;
+  `openSidePanelSection` déplie la carte repliée ; le geste de traitement et « À traiter par » s'ouvrent par la carte
+  « Traitement ». BIO-001, BIO-003, BIO-007, RING-002 et DETAIL-006 sont adaptés côté weda2 **sans montée de version** :
+  leur version et une divergence `mobile` attendent l'arbitrage humain (`questions/task-542.md`). Pas encore joués.
+- **Mesure (règle d'or 5), compte rendu de référence à 1 440 px**, lue sur les gabarits :
+  - commandes visibles de l'en-tête : 8 → 5 (Imprimer, Synthèse IA et le geste de traitement passent au menu ou à la
+    carte « Traitement ») ;
+  - endroits du détail qui disent l'état de traitement : 5 → 1 (libellé et boutons de l'en-tête, grand anneau, pastille
+    de statut et titre d'acquittement, puce d'acquittement, boutons du panneau → la carte « Traitement ») ;
+  - **non mesurés** : nombre de rangées rendues de l'en-tête et hauteur du corps visible sans défilement. Ils exigent la
+    pile montée ; ils seront relevés au premier montage e2e de la task, après l'arbitrage.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-542 --sync` — ne pas éditer à la main)*
@@ -461,4 +503,5 @@ jointes (règle 7), avis (règle 9), doublon et patient (règles 14, 15).
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 44 s | — | — | — | — |
-| **Total cycle** | | **44 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | failed | 1 h 11 min | 3 (2 min 03 s) | 5 (6 min 53 s) | — | client-angular 3B/4T, api-mail 0B/1T, arbitrage humain : divergence mobile de 5 scénarios e2e (questions/task-542.md) |
+| **Total cycle** | | **1 h 12 min** | **3 (2 min 03 s)** | **5 (6 min 53 s)** | **0 (0.0 s)** | |
