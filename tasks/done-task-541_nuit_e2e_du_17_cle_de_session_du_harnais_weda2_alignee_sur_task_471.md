@@ -256,6 +256,20 @@ Socle + 0 scénarios créés
 - Serena : utilisé (3 recherches, `serena-angular` : `poolKeyOf`, `FakeProxySession`, `proxySessions`), git grep pour
   api-mail et client-mobile.
 
+### Passage 2 (validation finale) — APPROVED
+
+- Build + tests : vert de /develop réutilisé (client-angular `a36f7131`, `green.py check` 0).
+- Diff depuis l'approbation : vide (aucun fix lint) ; branche d'intégration inchangée, aucune synchronisation.
+- DoD : build, tests, clé citant `ProxySessionPoolKey.Derive` et son séparateur, rouge/vert SESSION-001/002/003,
+  assertions inchangées, `/e2e` socle vert, trou du filet, aucune donnée de santé, branche `fix/*` et PR vers
+  `feature/nova-mss-weda-integration` : vérifiés. **Nuit d'essai** : due avant le merge, jouée après le passage en
+  `done-` (refusée pendant le cycle par la règle 2 de la nuit, voir `## E2E log`).
+- Contrats : api-mcp, client-mobile, client-angular — aucun impact.
+
+## PRs
+
+- client-angular (Azure DevOps, cible feature/nova-mss-weda-integration) : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12616 — label `awaiting-human-merge`
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-541 --sync` — ne pas éditer à la main)*
@@ -268,6 +282,7 @@ Socle + 0 scénarios créés
 | /lint-angular | ok | 53 s | — | — | — | — |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 40 s | — | — | — | e2e ×3 (2 min 41 s) |
-| **Total cycle** | | **25 min 22 s** | **1 (44 s)** | **3 (6 min 26 s)** | **0 (0.0 s)** | |
+| /review | ok | 23 s | — | — | — | — |
+| **Total cycle** | | **25 min 46 s** | **1 (44 s)** | **3 (6 min 26 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×1 (10 min 25 s), lint ×1 (23 s)
