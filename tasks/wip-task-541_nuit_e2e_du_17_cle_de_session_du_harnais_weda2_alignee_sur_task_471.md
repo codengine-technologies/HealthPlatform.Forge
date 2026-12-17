@@ -135,6 +135,51 @@ serveur, les traces de **la** session de messagerie de son médecin, sous la cl�
 
 - `client-angular` (pushed, TFS) : fix/hpf-task-541-nuit-e2e-du-17-cle-de-session-du-harnais — depuis feature/nova-mss-weda-integration
 
+## Develop log
+
+- Repos touched : client-angular (harnais e2e seul, `front/e2e/mss-e2e/support/session.ts`)
+- DTOs published : no DTO change — Interop published : no interop change
+- Commits :
+  - client-angular : a36f7131 fix(mss-e2e): clé de session du harnais alignée sur ProxySessionPoolKey.Derive (personne + session) — task-541
+  - plan de contrôle : `conventions/e2e.md`, ligne « Trous du filet » (task-471 / task-541)
+- **Clé** : recopie de `ProxySessionPoolKey.Derive` (api-mail `src/Application/Session/ProxySessionPoolKey.cs`, task-471) :
+  SHA-256 de `mss-mail:pool-key:v1:` + personne + séparateur `\n` + valeur du cookie `proxy_session_id`, 16 octets en
+  hexadécimal, préfixe `px-`. La personne est le sujet d'authentification qu'api-mail lit sur la requête : sous le
+  test-bypass, l'en-tête `Client-Psc-Sub` (`TestBypassAuthenticationHandler`, `ClaimTypes.NameIdentifier`), soit
+  `seed.pscSub` de l'identité installée par `installBypass` ; elle est rangée sur la session du faux proxy du contexte.
+  **La clé ne vient pas de l'outil e2e d'api-mail** : `mss.mail.e2e` n'a aucune commande qui rende la clé ni les traces
+  d'une session, et l'ajouter toucherait api-mail, que la task ne liste pas. La recopie le dit dans son commentaire, et
+  la consigne de `conventions/e2e.md` couvre le couplage.
+- **Preuve rouge / vert** (banc `node e2e/mss-e2e/run.mjs --serve-only`, api-mail `develop` @23b8a5ce, task-471 comprise,
+  `npx playwright test --grep "E2E-SESSION-00[123]" --retries=0`) :
+  - harnais d'avant (`poolKeyOf` de `feature/nova-mss-weda-integration` @caa9946e) : **3 rouges**, SESSION-001
+    (`functional.e2e.ts:5840`), SESSION-002 (`:5901`), SESSION-003 autonome (`:5955`), chacun « Expected: 1,
+    Received: 0 » sur le compte des ouvertures ; 1 vert (SESSION-003 embarqué, `:5993`) ;
+  - harnais corrigé (a36f7131) : **4/4 verts** (1,6 min). Les compteurs reviennent aux valeurs attendues avec la
+    bonne clé : aucune régression produit de task-471 (Objectif, point 3), pas de `questions/`.
+- **Diff des assertions : vide.** `git diff origin/feature/nova-mss-weda-integration -- front/e2e/mss-e2e/specs/` ne rend
+  rien : aucun spec modifié, mêmes valeurs attendues (1 ouverture, 0 fermeture, 0 `POST /api/v1/sync/logout`), aucune
+  attente rallongée, aucune assertion retirée.
+- **Constat pour la revue (hors périmètre, non corrigé)** : SESSION-003 embarqué (`:5993`) est resté **vert** sous
+  l'ancienne clé. Il n'affirme que des absences (0 fermeture, aucun ordre de fermeture) sans relire d'abord la présence
+  d'une ouverture sous la même clé (convention `precondition-du-negatif`). Le durcir changerait ses assertions, ce que
+  la DoD interdit ici : à reprendre par une task de `/po` si l'humain le souhaite.
+- Aucune valeur de cookie ni donnée de santé journalisée : la clé n'est ni écrite ni loguée par le harnais.
+- Local build / test : ✓ `npm run build` (nx build weda2) 0 ; `npm test` (nx run-many -t test, weda2 et mss-lib compris) 0 ;
+  `tsc --noEmit -p e2e/mss-e2e/tsconfig.json` 0 ; ESLint du fichier : 0 erreur (warnings préexistants, fichier tenu à
+  500 lignes pour ne pas ouvrir de `max-lines`) ; Prettier ok ; fichier LF, pas de fins de ligne mixtes.
+- Passe qualité (/simplify) :
+  - No change : client-angular (diff de 4 lignes de code, rien à réutiliser ni simplifier)
+  - Skipped (contract/excluded) : dtos-mss, interop-cda, sdk, devops, psc-proxy-*
+- Contrôles mécaniques §Q 2b : aucun motif (minuterie, clé par UID, dossier au premier niveau, fins de ligne mixtes).
+- Serena : non utilisé (une fonction, trois appelants dans un seul fichier, localisés par `grep`), repli git grep
+- DOD self-check : build, tests, clé citant `ProxySessionPoolKey.Derive` et son séparateur, rouge/vert des trois
+  scénarios, assertions inchangées, trou du filet, aucune donnée de santé, branche `fix/*` depuis la branche
+  d'intégration : vérifiés. Restent à `/e2e` : le socle sur les deux clients, le rejeu SESSION dans le `## E2E log`, et
+  la nuit d'essai (`nightly.py run --ref client-angular=…`).
+- Green marked : client-angular (`Tools/green/green.py`)
+- Next step : /review task-541 --code
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-541 --sync` — ne pas éditer à la main)*
@@ -142,4 +187,7 @@ serveur, les traces de **la** session de messagerie de son médecin, sous la cl�
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 59 s | — | — | — | — |
-| **Total cycle** | | **59 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 18 min 03 s | 1 (44 s) | 3 (6 min 26 s) | — | client-angular 1B/3T |
+| **Total cycle** | | **19 min 03 s** | **1 (44 s)** | **3 (6 min 26 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : capture ×1 (10 min 25 s)
