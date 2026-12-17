@@ -14771,6 +14771,8 @@
 {"ts":"2026-12-17T22:29:10+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-542","step":"start"}
 {"ts":"2026-12-17T22:25:22+01:00","run_id":"-","type":"step_start","task":"task-541","step":"merge"}
 {"ts":"2026-12-17T22:25:46+01:00","run_id":"-","type":"step","task":"task-541","step":"merge","status":"ok","note":"","iterations":null,"duration_ms":24010}
+{"ts":"2026-12-17T22:29:16+01:00","run_id":"-","type":"step_start","task":"task-543","step":"start"}
+{"ts":"2026-12-17T22:30:10+01:00","run_id":"-","type":"step","task":"task-543","step":"start","status":"ok","note":"","iterations":null,"duration_ms":53924}
 {"ts":"2026-12-17T22:29:55+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-542","step":"start","status":"ok","note":"","iterations":null,"duration_ms":44759}
 {"ts":"2026-12-17T22:30:07+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-542","step":"develop"}
 {"ts":"2026-12-17T22:44:44+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-542","step":"develop","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npx nx build weda2 --skip-nx-cache","duration_ms":43288,"exit_code":0}
@@ -14782,3 +14784,10 @@
 {"ts":"2026-12-17T23:38:42+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-542","step":"develop","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npx nx build weda2 --skip-nx-cache","duration_ms":41290,"exit_code":0}
 {"ts":"2026-12-17T23:40:22+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-542","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npx nx run-many -t test -p mss-lib weda2 --skip-nx-cache --output-style=static","duration_ms":99430,"exit_code":0}
 {"ts":"2026-12-17T23:41:58+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-542","step":"develop","status":"failed","note":"arbitrage humain : divergence mobile de 5 scénarios e2e (questions/task-542.md)","iterations":null,"duration_ms":4310541}
+{"ts":"2026-12-17T22:30:19+01:00","run_id":"-","type":"step_start","task":"task-543","step":"develop"}
+{"ts":"2026-12-17T22:38:46+01:00","run_id":"-","type":"cmd","task":"task-543","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.api.tests --filter FullyQualifiedName~ScenarioCatalogTests","duration_ms":62318,"exit_code":0}
+{"ts":"2026-12-17T22:39:37+01:00","run_id":"-","type":"cmd","task":"task-543","step":"develop","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npx nx build weda2 --skip-nx-cache","duration_ms":42686,"exit_code":0}
+{"ts":"2026-12-17T22:41:18+01:00","run_id":"-","type":"cmd","task":"task-543","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npx nx run-many -t test -p mss-lib weda2 --skip-nx-cache","duration_ms":100177,"exit_code":0}
+{"ts":"2026-12-17T22:43:07+01:00","run_id":"-","type":"cmd","task":"task-543","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npx nx run-many -t test -p mss-lib weda2 --skip-nx-cache","duration_ms":105944,"exit_code":0}
+{"ts":"2026-12-17T22:58:47+01:00","run_id":"-","type":"cmd","task":"task-543","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npm test","duration_ms":108511,"exit_code":0}
+{"ts":"2026-12-17T22:59:38+01:00","run_id":"-","type":"step","task":"task-543","step":"develop","status":"failed","note":"arbitrage humain : divergence mobile d'E2E-BIO-011 — questions/task-543.md ; reste fait, poussé, vert","iterations":null,"duration_ms":1759013}
