@@ -556,6 +556,10 @@ Sonar : non joué — aucun fichier analysé par Sonar dans api-mail (seul `e2e/
 - Baseline : **0 erreur**, 22 warnings (`jsdoc/require-example` ×18, `max-lines` ×3, `complexity` ×1), 0 auto-corrigeable.
 - Itérations : 0 — rien à corriger, aucun commit. Le vert marqué par `/develop` sur `a6fd8869` reste valable (arbre inchangé).
 
+## Lint mobile log
+
+- skipped — client-mobile non listé dans `**Repos**` (aucun code mobile).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -633,6 +637,7 @@ Aucun.
 | /review-code | ok | 2 min 15 s | — | — | — | — |
 | /sonar | skipped | 0.2 s | — | — | — | aucun fichier analysé par Sonar |
 | /lint-angular | ok | 34 s | — | — | — | 0 erreur, 22 warnings |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | **Total cycle** | | **40 min 15 s** | **6 (4 min 12 s)** | **9 (12 min 54 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (20 s)
