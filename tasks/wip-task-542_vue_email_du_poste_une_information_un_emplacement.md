@@ -507,6 +507,24 @@ jointes (règle 7), avis (règle 9), doublon et patient (règles 14, 15).
 - client-angular @3eec167b : versions des cinq tests weda2 alignées sur le catalogue. `tsc` e2e : 0 erreur ; ESLint :
   0 erreur. Build weda2 et suites rejoués avant le marquage du vert.
 
+### Reprise 1 (revue anticipée, passage 1)
+
+- **B1** — `mail-side-panel` rejoue la règle d'ouverture quand la lecture franchit le seuil de 1 000 px sur le même
+  message (`lastNarrow`) : large → étroit replie au rail, étroit → large rouvre si un geste est attendu ; un choix
+  fait à la main sur le message garde la main. Trois tests de composant, **vus rouges sur le code d'avant** (deux
+  rouges : « devient étroite » et « redevient large » ; le troisième garde le choix manuel), verts après.
+- **S2** — chaque carte est un `h3` qui porte son bouton (le libellé devient un `span`). Test vu rouge par mutation
+  (titre remplacé par un `div`), restauré à l'identique.
+- **S3** — flèche « à » de l'en-tête en `aria-hidden="true"`. Test vu rouge par mutation (`aria-label` remis).
+- **S4** — identifiants retirés hors de la liste du task file, avec leur élément (règle 12) : `biology-ack-dismiss`,
+  le libellé de statut d'acquittement, `mail-ring-aging` (remplacé par `mail-side-panel-badge-ring`). Aucun e2e ne les
+  lit. `@example` de `support/weda.ts` mis à jour.
+- **S5** — DETAIL-006 v2 : une seule branche, la réponse traite le message d'origine (task-454, `OutgoingMailService`) ;
+  prémisse relue du serveur (`handling.isHandled`), puis « — répondu » et le seul lien « Voir la réponse ».
+- **S6** — DETAIL-004 v3 retire le message traité qu'il dépose (`finally`). Que `mail-avec-pj` soit à traiter sera
+  confirmé par `/e2e`.
+- Serena : non utilisé, repli git grep (appelants de `applyOpeningRule` : le seul effet du composant).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -544,6 +562,6 @@ Aucun.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 44 s | — | — | — | — |
-| /develop | ok | 4 min 32 s | 4 (2 min 47 s) | 7 (9 min 31 s) | — | client-angular 4B/5T, api-mail 0B/2T, reprise après arbitrage A : 5 scénarios montés, divergence mobile |
+| /develop | ok | 7 min 08 s | 5 (3 min 28 s) | 8 (11 min 12 s) | — | client-angular 5B/6T, api-mail 0B/2T, reprise 1 |
 | /review-code | changes | 3 min 52 s | — | — | — | reprise 1 |
-| **Total cycle** | | **9 min 10 s** | **4 (2 min 47 s)** | **7 (9 min 31 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **11 min 45 s** | **5 (3 min 28 s)** | **8 (11 min 12 s)** | **0 (0.0 s)** | |
