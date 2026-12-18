@@ -1460,3 +1460,19 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   (`aria-expanded` resté à `true`) avant le cache, vert après ; E2E-BIO-011 rouge au pliage sur weda2 avant le cache.
 - **Origine** : task-543 (reprise 1)
 - **Occurrences** : 1
+
+### style-de-composant-absent-sous-vitest — Le SCSS d'un composant n'est pas appliqué dans les tests Vitest de weda2
+- **Règle** : convention projet (outillage de test, invisible au lint)
+- **Repos** : client-angular
+- **Piège** : dans `mss-lib` (Vitest + jsdom, plugin Angular), les styles d'un composant ne sont pas appliqués :
+  `getComputedStyle(…).position` rend `''`, même pour un `position: relative` écrit dans son `.scss`. Un test de
+  composant qui affirmerait « la liste est en `position: absolute` » ne peut ni rougir ni verdir pour une bonne raison.
+  Constaté sur la reprise de recette de task-542 (R2), où la recette demandait un test de composant.
+- **Consigne** : un correctif de mise en page (surimpression, débordement, alignement) se prouve par une **mesure e2e**
+  sur la pile montée (`boundingBox`, tolérance d'un pixel), vue rouge sur le code d'avant, avec une prémisse qui dit
+  que l'élément mesuré est là. Un test de composant ne garde que ce que jsdom voit : attributs, texte, nom accessible.
+  Dire dans le `## Develop log` pourquoi la preuve demandée devient un scénario e2e.
+- **Preuve** : E2E-DETAIL-004 v4 (R2, R3) et E2E-FOLDER-008 (R4), rouges sur le code d'avant, verts après.
+- **Origine** : task-542 (/develop, reprise de recette)
+- **Occurrences** : 1
+

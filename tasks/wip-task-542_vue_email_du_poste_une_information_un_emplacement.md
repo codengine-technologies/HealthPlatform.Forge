@@ -565,6 +565,52 @@ jointes » est désormais toujours dans l'en-tête (DOD : présente panneau réd
 ajoute ; ils étaient avant dans le panneau, replié à cette largeur. Moins de commandes et un seul emplacement de l'état,
 mais pas de hauteur gagnée. Remonté en arbitrage humain dans les PR.
 
+### Reprise 3 après la recette humaine du 2026-12-18 (passage 5)
+
+- frontend-design : appliqué (rangée des pièces jointes, liste de choix d'étiquette, « À traiter par » de la carte
+  « Traitement », compteurs de la colonne des dossiers) ; retouches, sans plan : charte `@weda/design-system` inchangée,
+  ombre `--ds-shadow-md` existante, aucun libellé nouveau.
+- Serena : non utilisé, repli git grep (`mss-mail-attachment` : un appelant ; `mss-mail-assignee-picker` : détail et
+  liste ; `mss-mail-folder-item` : liste des dossiers et des tags).
+- **R1** — `mail-attachment` : plus de titre « Pièces jointes (N) » ; la rangée est un `role="group"` dont le nom
+  accessible garde le nombre, et « Tout télécharger (ZIP) » vient au bout des fichiers. Test de composant **vu rouge**
+  sur le code d'avant (`role` absent, titre présent), vert après ; E2E-DETAIL-004 v4 lit l'absence du titre.
+- **R2** — `mail-tag.component.scss` : la liste de choix est en surimpression sous le champ (`position: absolute`,
+  `top: 100%`, largeur du champ, `z-index`). Preuve demandée « test de composant » impossible : les styles d'un
+  composant ne sont pas appliqués sous Vitest (`getComputedStyle(.tag-entry).position === ''`, prémisse rouge) ;
+  prouvé par **E2E-DETAIL-004 v4** : la ligne patient ne bouge pas à l'ouverture de la liste, qui reste entière dans la
+  vue. **Vu rouge par mutation servie** (seul le `.scss` d'avant remis, relu dans le bundle) : « la liste de choix ne
+  déplace pas la ligne patient », 26,9 px ; restauré, vert. Prévention : `conventions/angular.md`
+  `style-de-composant-absent-sous-vitest`.
+- **R3** — la rangée « À traiter par » passe à la ligne (`flex-wrap`), le sélecteur rétrécit (`min-width: 0`,
+  `max-width: 100 %` dans 16 rem) et son infobulle donne le nom entier de la personne attribuée. Test de composant de
+  l'infobulle **vu rouge** sur le code d'avant ; E2E-DETAIL-004 v4 : le bord droit de la liste est dans la carte,
+  **rouge sur le code d'avant** (« la liste « À traiter par » ne dépasse pas de la carte »), vert après.
+- **R4** — `mail-folder-item` : chaque ligne réserve la place du menu (24 px, présent ou non), le compteur est poussé
+  à droite (`margin-left: auto`, `flex-shrink: 0`), le nom rétrécit avant lui (`min-width: 0`), et la marge droite
+  propre aux tags d'urgence est retirée. Nouveau scénario **E2E-FOLDER-008 v1** (weda2, mobile non-applicable :
+  gabarit propre de la colonne des dossiers de weda2) : même bord droit, à 1 px, pour la boîte de réception et sa
+  jauge, un dossier créé (avec son menu) et les tags, en mode « Non lus ». **Rouge sur le code d'avant** (4 px), vert
+  après. Défaut antérieur à task-542, corrigé ici par décision humaine.
+- **Défaut trouvé en vérifiant, né de task-542** : **E2E-RING-005** (hors périmètre e2e de la task, donc jamais joué)
+  était rouge : il comparait l'infobulle de l'anneau au bandeau du détail, que task-542 n'affiche plus quand la réponse
+  a traité le message (une ligne « … — répondu » sur l'étape « Traité »). Test weda2 adapté : le détail dit « répondu »
+  sur l'étape « Traité », avec « Voir la réponse ». **Sans montée de version** : l'`attendu` du catalogue ne parle que
+  de l'infobulle de la liste, toujours affirmée (« Vous avez répondu à ce message le … »). Vert sur la pile montée.
+  Suite weda2 complète lancée pour trouver tout autre parcours du même cas (résultat ci-dessous).
+- **Voie Angular complète** (`npm run e2e:mss`, montage neuf, sans périmètre, comme la nuit) : 128 verts, 1 flaky
+  (E2E-SESSION, `socket hang up` du proxy du serveur de dev, vert au second essai), 1 rouge : **E2E-FOLDER-008**, dont la
+  prémisse « un tag porte son compteur » dépendait de l'état du banc (aucun tag non lu sur un seed neuf). Corrigé
+  dans le test : il dépose son propre message non lu, l'étiquette `Compteur-e2e`, et le retire à la fin. Revu vert sur
+  une pile neuve, puis **rouge par mutation servie** (`mail-folder-item` d'avant la reprise remis : 4 px), restauré.
+  Parité verte. Aucun autre parcours rouge : RING-005 était le seul cas.
+- Premier essai de suite complète abandonné : lancé sur une pile déjà servie pendant un build concurrent, il tombait en
+  `socket hang up` dès les premiers tests (outillage, pas de code).
+- Catalogue api-mail : E2E-DETAIL-004 v3 → v4, E2E-FOLDER-008 v1 ; `ScenarioCatalogTests` 20 verts.
+- client-angular : `mss-lib` 222 fichiers / 2 719 tests, `weda2` 107 / 2 686 verts ; `nx build weda2` vert ; ESLint
+  0 erreur ; stylelint 0 sur les fichiers touchés ; `tsc` e2e 0. Prévention e2e : trois lignes « Trous du filet »
+  (`conventions/e2e.md`).
+
 ## Sonar log
 
 Sonar : non joué — aucun fichier analysé par Sonar dans api-mail (seul `e2e/scenarios.yml` change ; règle du
@@ -830,7 +876,7 @@ Plan point par point.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 44 s | — | — | — | — |
-| /develop | ok | 36 min 39 s | 6 (4 min 12 s) | 9 (12 min 54 s) | — | client-angular 6B/7T, api-mail 0B/2T, reprise 2 |
+| /develop | ok | 1 h 41 min | 7 (5 min 09 s) | 11 (15 min 24 s) | — | client-angular 7B/8T, api-mail 0B/3T, e2e ×1 (53 min 36 s), reprise 3 (recette) |
 | /review-code | ok | 2 min 15 s | — | — | — | — |
 | /sonar | skipped | 0.2 s | — | — | — | aucun fichier analysé par Sonar |
 | /lint-angular | ok | 34 s | — | — | — | 0 erreur, 22 warnings |
@@ -839,6 +885,6 @@ Plan point par point.
 | /review | ok | 30 min 08 s | 1 (1 min 01 s) | 1 (27 min 52 s) | — | api-mail 1B/1T |
 | /tech-writer | ok | 7 min 02 s | — | — | — | — |
 | /recette | changes | 38 min 12 s | — | — | — | — |
-| **Total cycle** | | **2 h 01 min** | **7 (5 min 13 s)** | **10 (40 min 47 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **3 h 06 min** | **8 (6 min 11 s)** | **12 (43 min 17 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (20 s)
