@@ -1,6 +1,7 @@
 # todo-task-542.md — Vue email du poste : une information, un seul emplacement
 
 **Repos**: api-mail, client-angular
+**Reprises**: 1
 **Couloir**: forge-1
 **Dependencies**: aucune
 **Epic**: E028
@@ -506,6 +507,36 @@ jointes (règle 7), avis (règle 9), doublon et patient (règles 14, 15).
 - client-angular @3eec167b : versions des cinq tests weda2 alignées sur le catalogue. `tsc` e2e : 0 erreur ; ESLint :
   0 erreur. Build weda2 et suites rejoués avant le marquage du vert.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : sous-agent `reviewer`. Serena : indisponible (non appelé par le relecteur), repli git grep.
+Contrats (`contract_impact.py check`) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+Catalogue : DETAIL-004 v3, WEDA-002 v3, BIO-001 v5, BIO-003 v3, BIO-007 v3, RING-002 v2, DETAIL-006 v2, versions égales
+à celles des tests weda2 ; divergences `mobile` vers task-544 au format du catalogue (arbitrage A).
+Règle 1b : aucune route ni règle serveur ne change ; la preuve des parcours est l'e2e weda2, jouée par `/e2e`.
+
+#### À corriger par la reprise
+
+- **B1 (bloquant)** — `mail-side-panel.component.ts` : `narrow` part à `false` et ne passe à `true` qu'au premier
+  rappel du `ResizeObserver`, après le premier passage de la règle d'ouverture ; la branche étroite ne replie que pour
+  un nouveau message. Sous 1 000 px, à la première ouverture d'un message à traiter, ou quand la fenêtre rétrécit, le
+  panneau reste superposé au contenu au lieu de partir en rail (règle 13). Corriger : au passage de large à étroit,
+  sans choix manuel sur ce message, replier au rail. Test de composant vu rouge : monté large avec un geste attendu,
+  puis `narrow` à `true` → le rail.
+- S4 — trois identifiants retirés absents de la liste du task file (`biology-ack-dismiss`, le libellé de statut,
+  `mail-ring-aging`) : le noter dans le `## Develop log` ; mettre à jour l'`@example` de `support/weda.ts` qui cite
+  encore `biology-ack-status`.
+- S5 — DETAIL-006 v2 choisit sa branche selon l'état lu du serveur : figer la branche attendue (prémisse relue).
+- S6 — DETAIL-004 v3 : retirer le message `QA-E2E-Detail004-Traite-*` qu'il dépose (`inbox-laissee-en-l-etat`).
+- S2 — titres de carte : mettre le bouton dans le `h3`, pas le `h3` dans le bouton.
+- S3 — la flèche « à » entre expéditeur et destinataires : `aria-hidden="true"`.
+
+#### Arbitrage humain
+
+Aucun.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-542 --sync` — ne pas éditer à la main)*
@@ -514,4 +545,5 @@ jointes (règle 7), avis (règle 9), doublon et patient (règles 14, 15).
 |---|---|---|---|---|---|---|
 | /start | ok | 44 s | — | — | — | — |
 | /develop | ok | 4 min 32 s | 4 (2 min 47 s) | 7 (9 min 31 s) | — | client-angular 4B/5T, api-mail 0B/2T, reprise après arbitrage A : 5 scénarios montés, divergence mobile |
-| **Total cycle** | | **5 min 17 s** | **4 (2 min 47 s)** | **7 (9 min 31 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 52 s | — | — | — | reprise 1 |
+| **Total cycle** | | **9 min 10 s** | **4 (2 min 47 s)** | **7 (9 min 31 s)** | **0 (0.0 s)** | |
