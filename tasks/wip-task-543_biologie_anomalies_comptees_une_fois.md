@@ -180,7 +180,8 @@ différents (task-542 : le libellé du patient ; celle-ci : la barre et les sect
 | /start | ok | 53 s | — | — | — | — |
 | /develop | ok | 47 min 52 s | 2 (1 min 24 s) | 6 (8 min 59 s) | — | api-mail 0B/2T, client-angular 2B/4T, reprise 1 : B1, B2, trou du filet pliage |
 | /review-code | ok | 1 min 46 s | — | — | — | — |
-| **Total cycle** | | **50 min 32 s** | **2 (1 min 24 s)** | **6 (8 min 59 s)** | **0 (0.0 s)** | |
+| /sonar | skipped | 0.1 s | — | — | — | aucun fichier analysé par Sonar |
+| **Total cycle** | | **50 min 33 s** | **2 (1 min 24 s)** | **6 (8 min 59 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -324,3 +325,9 @@ différents (task-542 : le libellé du patient ; celle-ci : la barre et les sect
   juste tant que le seed `cr-bio-hprim` n'a qu'une anomalie ; un changement de contenu du même mail (rattachement,
   acquittement) redéplie les sections, comportement d'avant la task, cohérent avec `expandedByDefault`.
 - Arbitrage humain non bloquant du passage 1 (vue HPRIM du document) : toujours à signaler au HAG.
+
+## Sonar log
+
+**Sonar : non joué — aucun fichier analysé par Sonar.** Le seul changement d'api-mail est le catalogue e2e
+(`e2e/scenarios.yml`) ; aucun fichier C# analysé n'a changé (décision humaine du 2026-11-19, task-485). Pas de table
+de KPI : la PR api-mail le dit.
