@@ -178,9 +178,9 @@ différents (task-542 : le libellé du patient ; celle-ci : la barre et les sect
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 53 s | — | — | — | — |
-| /develop | ok | 1 min 11 s | 1 (42 s) | 5 (7 min 11 s) | — | api-mail 0B/2T, client-angular 1B/3T, reprise après arbitrage : divergence mobile E2E-BIO-011 posée |
+| /develop | ok | 47 min 52 s | 2 (1 min 24 s) | 6 (8 min 59 s) | — | api-mail 0B/2T, client-angular 2B/4T, reprise 1 : B1, B2, trou du filet pliage |
 | /review-code | changes | 3 min 12 s | — | — | — | reprise 1 |
-| **Total cycle** | | **5 min 17 s** | **1 (42 s)** | **5 (7 min 11 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **51 min 58 s** | **2 (1 min 24 s)** | **6 (8 min 59 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -240,6 +240,42 @@ différents (task-542 : le libellé du patient ; celle-ci : la barre et les sect
 - api-mail : a99407a4 test(e2e): E2E-BIO-011 — divergence temporaire mobile vers task-544 — bloc `divergences:
   mobile: { raison, tache: task-544 }` ; catalogue relu (`yaml.safe_load`), `ScenarioCatalogTests` verts (20/20).
 - client-angular inchangé depuis 5bce5a29 (vert marqué). `**Reprises**` inchangé : ce n'est pas une reprise de revue.
+- Next step : /review task-543 --code
+
+### Reprise 1 après /review
+
+- client-angular : a36be0c4 fix(mss): biologie — une section pliée de l'onglet Biologie reste pliée ; E2E-BIO-011 lit le
+  nombre de la section pliée ; barre PDF testée.
+- **B1** (négatif de section sans précondition) : E2E-BIO-011 plie la section du potassium (`aria-expanded` lu à
+  `true` d'abord), lit son `biology-section-abnormal-count` « 1 » et l'absence du potassium, la redéplie, puis affirme
+  l'absence du nombre sur les sections dépliées. Preuve par mutation (`<!-- MUTATION-B1 -->`, condition
+  `abnormalCount() > -1 || !isSectionExpanded(…)`, marqueur compté à 1, puis 0 après restauration) : rouge sur
+  « une section dépliée n'écrit pas son nombre d'anomalies » (attendu 0, reçu 1), au retry aussi ; socle vert.
+  - Deux essais de mutation invalides, consignés : (1) `String('…')` dans le gabarit ne compile pas (global absent des
+    gabarits Angular) → « weda2 (nx serve) n'est pas prêt après 480 s » ; mutation réécrite avec un membre du composant,
+    compilée par `nx build weda2` avant de jouer. (2) rouge sur « la section du potassium est dépliée » : défaut du
+    test (`filter({ has: potassium })` avec un locator tiré de `view`, évalué relativement à la section) → réécrit en
+    `filter({ hasText: 'Potassium' })` ; consigne `filtre-has-relatif` ajoutée à `conventions/e2e.md`.
+  - **Trou du filet découvert par la preuve** (3e essai, rouge sur « pliée, la section cache le potassium ») : sur
+    l'onglet Biologie du mail, une section pliée se redépliait aussitôt (« Réduire » sans effet non plus).
+    `medicalDocumentsWithBiology` (getter de `mail-body`) rendait un nouveau tableau à chaque détection de
+    changements, et les `linkedSignal` de pliage de `mss-biology` repartaient de « tout déplié ». Défaut antérieur à la
+    task, mais il rendait la règle 4 invisible au médecin et le Manual Test Plan (étape 3) infaisable. Correctif : liste
+    mise en cache par tableau source (`WeakMap`, comme `singleDocumentLists`). Test de composant
+    « plie une section de l'onglet Biologie, qui reste pliée et garde son nombre d'anomalies » vu rouge
+    (`aria-expanded` resté à `true`), vert après. Autres hôtes de `mss-biology` vérifiés stables (`computed` de la
+    modale patient, `biologyOf`). Préventions : `conventions/angular.md` « liste-recreee-par-un-getter », ligne
+    « Trous du filet » de `conventions/e2e.md`.
+- **B2** (barre PDF sans test) : test de conservation « garde le nom du fichier, la bascule PDF / vue structurée et
+  « Télécharger » » (nom du fichier, boutons PDF / CDA structuré et `aria-selected`, « Télécharger » appelle
+  `downloadAttachment` avec le fichier). Vert d'emblée ; preuve par mutation (`<span>Télécharger</span>` →
+  `MUTATION`) : rouge `expected 'MUTATION' to be 'Télécharger'`, restauré.
+- Relecture du correctif comme correctif : `medicalDocumentsWithBiology` n'a qu'un autre lecteur, `biologyAbnormalCount`
+  (même liste, même résultat) ; le cache suit la référence de `content.medicalDocuments`, donc un mail suivant (nouveau
+  tableau) redéplie tout comme avant (`expandedByDefault`).
+- E2E vert : `E2E_SCOPE=socle,E2E-BIO-011,E2E-BIO-003,E2E-BIO-008,E2E-BIO-009,E2E-BIO-010` — 7 verts, 0 flaky, parité verte.
+- `nx build weda2` vert, `npm test` vert (12 projets) ; ESLint 0 erreur ; `tsc` e2e vert ; prettier conforme.
+- Passe qualité : no simplification applied. Green marked : client-angular (a36be0c4).
 - Next step : /review task-543 --code
 
 ## Code Review Summary
