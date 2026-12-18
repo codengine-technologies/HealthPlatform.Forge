@@ -545,6 +545,26 @@ jointes (règle 7), avis (règle 9), doublon et patient (règles 14, 15).
   porte désormais « Remettre à traiter ».
 - Serena : non utilisé, repli git grep.
 
+### Mesure complétée à la validation finale (règle d'or 5)
+
+Les deux mesures restées « non mesurées » ont été prises sur la pile e2e montée (`--serve-only`), sur le compte rendu
+de référence du seed (`cr-bio-a-acquitter`), fenêtre 1 440 × 900 : avant = `origin/feature/nova-mss-weda-integration`
+(`e5cd65be`, arbre détaché le temps de la mesure), après = `a6fd8869`. Spec de mesure temporaire, jamais commitée ;
+arbre rendu propre, branche de la task restaurée. Dans les deux états, le panneau est en rail à cette largeur.
+
+| Mesure | Avant | Après |
+|---|---|---|
+| Commandes visibles de l'en-tête (capture) | 8 | 3 |
+| Endroits qui disent l'état de traitement | 5 | 1 |
+| Hauteur de l'en-tête (haut de l'objet → haut du corps) | 102 px | 194 px |
+| Rangées de l'en-tête (lignes de texte distinctes) | 5 | 12 (≈ 7 rangées visuelles) |
+| Corps visible sans défilement | 663 px | **576 px (− 87 px)** |
+
+**Constat défavorable** : l'en-tête est plus haut et le corps visible perd 87 px. Cause : la rangée « Pièces
+jointes » est désormais toujours dans l'en-tête (DOD : présente panneau réduit), et la ligne patient complète s'y
+ajoute ; ils étaient avant dans le panneau, replié à cette largeur. Moins de commandes et un seul emplacement de l'état,
+mais pas de hauteur gagnée. Remonté en arbitrage humain dans les PR.
+
 ## Sonar log
 
 Sonar : non joué — aucun fichier analysé par Sonar dans api-mail (seul `e2e/scenarios.yml` change ; règle du
@@ -640,7 +660,18 @@ Aucun.
 - Contrats (`contract_impact.py check`) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
 - Synchronisation : api-mail déjà à jour avec `origin/develop`, client-angular déjà à jour avec
   `origin/feature/nova-mss-weda-integration`.
+- DOD « Mesure » : trouvée incomplète à cette validation (rangées et hauteur « non mesurées » depuis /develop) ;
+  mesurée ici avant / après sur la pile e2e (`## Develop log`, « Mesure complétée à la validation finale »). Résultat
+  défavorable sur la hauteur : arbitrage humain ouvert ci-dessous, non bloquant (la DOD exige la mesure, pas un gain).
 - Taille : la PR client-angular modifie 49 fichiers (plafond indicatif ~30) — refonte d'un seul écran, specs comprises.
+
+#### Arbitrage humain (ouvert au merge)
+
+- **Hauteur de l'en-tête** : à 1 440 px, l'en-tête passe de 102 à 194 px et le corps visible de 663 à 576 px (− 87 px),
+  parce que les pièces jointes et la ligne patient y sont désormais toujours. La DOD demandait la mesure, pas un gain ;
+  l'objectif (« lire d'abord l'information médicale ») est atteint sur le nombre de commandes (8 → 3) et sur l'état de
+  traitement (5 endroits → 1), pas sur la hauteur. Recommandation de la forge : accepter, et ouvrir une task de
+  compactage (pièces jointes sur la ligne de l'expéditeur, ou repliées au-delà d'une) si la recette le confirme.
 
 ## E2E log
 
@@ -706,6 +737,7 @@ Socle + 7 scénarios créés : E2E-BIO-001, E2E-BIO-003, E2E-BIO-007, E2E-DETAIL
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 6 min 13 s | — | — | — | e2e ×2 (5 min 51 s) |
 | /review | ok | 30 min 08 s | 1 (1 min 01 s) | 1 (27 min 52 s) | — | api-mail 1B/1T |
-| **Total cycle** | | **1 h 16 min** | **7 (5 min 13 s)** | **10 (40 min 47 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 7 min 02 s | — | — | — | — |
+| **Total cycle** | | **1 h 23 min** | **7 (5 min 13 s)** | **10 (40 min 47 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (20 s)

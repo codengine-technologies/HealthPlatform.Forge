@@ -8,6 +8,38 @@
 
 ## Historique détaillé des changelogs
 
+### v0.2 — task-542 : Vue email du poste, une information, un emplacement
+
+- **Repos** : api-mail (catalogue e2e seul), client-angular (weda2).
+- **PR** : api-mail #418 ; client-angular (Azure DevOps) #12648, cible `feature/nova-mss-weda-integration`. Label
+  `awaiting-human-merge` sur les deux ; elles se mergent ensemble (règle 11).
+- **client-angular** (`Client/Angular/front/libs/mss/src/`) :
+  - `features/mail/components/mail-detail/` : en-tête recomposé (objet, étiquettes avec « + », patient, expéditeur et
+    destinataires repliables, dates, pièces jointes) ; utilitaire `mail-detail-header.util.ts` (hors `core/`, gelé) ;
+    flèche « à » en `aria-hidden`.
+  - `mail-side-panel` : cartes Traitement / Patient / Doublon, titres `h3` qui portent leur bouton, `aria-expanded` ;
+    règle d'ouverture (geste attendu, choix manuel retenu par message, rail sous 1 000 px de lecture et rejouée au
+    franchissement du seuil — `lastNarrow`), `show()` compté comme choix manuel.
+  - `mail-ring-panel`, `biology-ack-panel` : étapes porteuses de leurs gestes, auteur et date ; grand anneau, titre et
+    pastille de statut retirés. `mail-summary`, `reply-banner`, `weda-patient-panel`, `mail-attachment`, `mail-tag`,
+    `mail-body`, `ui/biology` adaptés.
+  - Défaut trouvé en cours de route : NG0950 (entrée `mail` du panneau projeté lue avant d'être posée) — entrée
+    optionnelle avec gardes.
+  - Tests : mss-lib 222 fichiers / 2 718 tests, weda2 107 / 2 686 ; 20 preuves par mutation (M1 à M20) + reprises.
+- **api-mail** : `e2e/scenarios.yml` — E2E-DETAIL-004 v3, E2E-WEDA-002 v3, E2E-BIO-001 v5, E2E-BIO-003 v3,
+  E2E-BIO-007 v3, E2E-RING-002 v2, E2E-DETAIL-006 v2 ; divergence temporaire `mobile` → task-544 sur les cinq derniers
+  (décision humaine du 2026-12-18). Suite complète verte à la validation finale (8 859 tests).
+- **e2e** : `front/e2e/mss-e2e/specs/functional.e2e.ts`, `support/weda.ts` (`openSidePanelSection` déplie la carte).
+  DETAIL-004 v3 étape 3 vue rouge par mutation servie. `/e2e` vert : socle + 7 scénarios, deux voies, parité verte,
+  5 divergences listées.
+- **Revue** : passage 1 CHANGES REQUESTED (B1 rail sous 1 000 px), passage 2 CHANGES REQUESTED (B2 preuve de parcours
+  du rail), passage 3 APPROVED, validation finale APPROVED. Arbitrage humain ouvert : hauteur de l'en-tête.
+- **Mesure (règle d'or 5)**, compte rendu de référence à 1 440 px : commandes de l'en-tête 8 → 3 ; endroits de l'état
+  de traitement 5 → 1 ; hauteur de l'en-tête 102 → 194 px ; corps visible 663 → 576 px.
+- **Sonar** : non joué, aucun fichier analysé. **Contrats** (`contract_impact.py`) : aucun impact.
+- **Conventions apprises** : `conventions/e2e.md` (`etat-manuel-ne-prouve-pas-la-regle`).
+- **Cycle** : 1 h 23 min mesurées (`report.sh`, hors attente de l’arbitrage), 2 reprises.
+
 ### v0.1 — task-543 : Biologie, les anomalies comptées une fois
 
 - **Repos** : api-mail (catalogue e2e seul), client-angular (weda2).
@@ -47,8 +79,10 @@
 | Brique | Emplacement | Tasks |
 |---|---|---|
 | Vue Biologie (weda2) | `Client/Angular/front/libs/mss/src/ui/biology/` | task-543 |
-| Corps du message, onglets (weda2) | `Client/Angular/front/libs/mss/src/features/mail/components/mail-body/` | task-543 |
-| Catalogue e2e | `Api/Mail/e2e/scenarios.yml` | task-543 |
+| Corps du message, onglets (weda2) | `Client/Angular/front/libs/mss/src/features/mail/components/mail-body/` | task-542, task-543 |
+| Détail d'un message, en-tête (weda2) | `Client/Angular/front/libs/mss/src/features/mail/components/mail-detail/` | task-542 |
+| Panneau latéral et cartes (weda2) | `Client/Angular/front/libs/mss/src/features/mail/components/mail-side-panel/`, `mail-ring-panel/`, `biology-ack-panel/` | task-542 |
+| Catalogue e2e | `Api/Mail/e2e/scenarios.yml` | task-542, task-543 |
 
 ---
 
@@ -62,6 +96,6 @@
 
 | Task | État | Contribution |
 |---|---|---|
-| task-542 | wip | Vue email du poste : une information, un emplacement |
+| task-542 | done | Vue email du poste : colonne de lecture et panneau en cartes, état de traitement à un seul endroit |
 | task-543 | done | Biologie : le nombre d'anomalies dans le seul bouton « Hors norme · N », sections dépliées sans compteur, pliage conservé |
 | task-544 | todo | Vue email mobile : une information, un emplacement ; résorbe la divergence mobile d'E2E-BIO-011 |
