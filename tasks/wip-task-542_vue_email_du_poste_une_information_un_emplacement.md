@@ -498,6 +498,14 @@ jointes (règle 7), avis (règle 9), doublon et patient (règles 14, 15).
   - **non mesurés** : nombre de rangées rendues de l'en-tête et hauteur du corps visible sans défilement. Ils exigent la
     pile montée ; ils seront relevés au premier montage e2e de la task, après l'arbitrage.
 
+### Après l'arbitrage (décision humaine du 2026-12-18, réponse A)
+
+- api-mail @17590ada, poussé : E2E-BIO-001 v5, BIO-003 v3, BIO-007 v3, RING-002 v2, DETAIL-006 v2, chacun avec la
+  divergence temporaire `mobile` (raison « le mobile adopte le bloc « Traitement » avec task-544 », tâche `task-544`).
+  `ScenarioCatalogTests` : 20 verts.
+- client-angular @3eec167b : versions des cinq tests weda2 alignées sur le catalogue. `tsc` e2e : 0 erreur ; ESLint :
+  0 erreur. Build weda2 et suites rejoués avant le marquage du vert.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-542 --sync` — ne pas éditer à la main)*
@@ -505,5 +513,5 @@ jointes (règle 7), avis (règle 9), doublon et patient (règles 14, 15).
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 44 s | — | — | — | — |
-| /develop | failed | 1 h 11 min | 3 (2 min 03 s) | 5 (6 min 53 s) | — | client-angular 3B/4T, api-mail 0B/1T, arbitrage humain : divergence mobile de 5 scénarios e2e (questions/task-542.md) |
-| **Total cycle** | | **1 h 12 min** | **3 (2 min 03 s)** | **5 (6 min 53 s)** | **0 (0.0 s)** | |
+| /develop | ok | 4 min 32 s | 4 (2 min 47 s) | 7 (9 min 31 s) | — | client-angular 4B/5T, api-mail 0B/2T, reprise après arbitrage A : 5 scénarios montés, divergence mobile |
+| **Total cycle** | | **5 min 17 s** | **4 (2 min 47 s)** | **7 (9 min 31 s)** | **0 (0.0 s)** | |
