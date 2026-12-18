@@ -1191,9 +1191,22 @@ dépassée.
 - **Consigne** : un test qui prouve une règle automatique (ouverture, repli, tri, filtre par défaut) part d'un état
   que **seule cette règle** a produit : pas de geste manuel sur le même objet avant l'assertion. La prémisse (« le
   panneau est ouvert par la règle ») s'affirme d'abord, puis le changement qui déclenche la règle, puis l'effet.
-- **Preuve** : `|| widthChanged` retiré de `mail-side-panel.component.ts` fait tomber l'étape 3 de DETAIL-004 sur
-  « lecture étroite sur le même message : le panneau part en rail » ; restauré, vert.
+- **Preuve** : `widthChanged` neutralisé (`widthChanged && Date.now() < 0`, mutation qui compile, relue dans le bundle
+  servi) fait tomber l'étape 3 de DETAIL-004 sur « lecture étroite sur le même message : le panneau part en rail » ;
+  restauré et servi, vert.
 - **Origine** : task-542 (/review --code, passage 2)
+- **Occurrences** : 1
+
+### filtre-has-relatif — Un `filter({ has })` cherche son locator à l'intérieur de l'élément filtré
+- **Piège** : `view.locator('.biology__section').filter({ has: potassium })`, où `potassium` est lui-même tiré de
+  `view` (`view.locator(…).filter({ hasText: 'Potassium' })`), ne trouve rien. Playwright évalue le locator de `has`
+  **relativement** à chaque élément candidat : sa chaîne commence par le sélecteur de `view`, un ancêtre, qui n'existe
+  pas sous la section. L'erreur est un « element(s) not found » sur l'assertion suivante, pas sur le filtre.
+- **Consigne** : dans `has`, ne passer qu'un locator sans ancêtre (`page.getByTestId(…)`, `page.locator('css')`), ou
+  filtrer par `hasText`. Jamais un locator déjà construit depuis un conteneur de l'écran.
+- **Preuve** : E2E-BIO-011 (task-543, reprise 1) rouge sur « la section du potassium est dépliée », élément introuvable,
+  sous mutation comme sans elle ; vert avec `filter({ hasText: 'Potassium' })`.
+- **Origine** : task-543 (reprise 1, preuve par mutation de B1)
 - **Occurrences** : 1
 
 ## Registre des flaky
@@ -1252,6 +1265,7 @@ scénario qui l'aurait attrapé, prouvé rouge sur le bug)*
 
 | Bug | Trouvé par | Scénario ajouté / durci | Task |
 |---|---|---|---|
+| Onglet Biologie du mail weda2 : une section pliée se redépliait aussitôt (« Réduire » sans effet) — liste recréée par un getter à chaque détection de changements | `/review --code` de task-543 (B1), par la preuve par mutation | E2E-BIO-011 v1 (plie la section du potassium, lit son nombre, la redéplie) | task-543 |
 | Transférer (et Répondre, même chemin) cliqué avant le chargement du contenu du mail : le message part **sans le message d'origine**, sans erreur visible | /e2e task-349 (E2E-COMPOSE-002, 1er passage à froid) | **E2E-DETAIL-001 v2** (mobile et Angular requis) : réseau ralenti (latence CDP 3 s), Transférer cliqué aussitôt, le message **reçu**, relu côté serveur, porte la citation d'origine ; Répondre la cite dans l'éditeur. Rouge sur les deux clients avec la garde retirée (corps reçu vide côté Angular, en-tête de citation sans corps côté mobile), vert sur le correctif. Blazor : le contenu chargé à la demande n'était jamais rattaché au message, défaut identique, couvert en bUnit | task-350 |
 | Glisser un message d'un fil (vue Conversation) sur un dossier, ou agir en groupe sur une sélection de deux dossiers : weda2 envoyait les UID **du dossier affiché**, alors que les UID repartent à 1 dans chaque dossier. Le geste frappait le message de même numéro de la boîte de réception, sans erreur visible (audit Angular ANG-12) | audit Angular du 2026-10-13 | **E2E-MAIL-006 v1** (angular requis, mobile non-applicable : pas de glisser-déposer) : message envoyé de même numéro qu'un message de la boîte de réception, déplié dans le fil, glissé sur la Corbeille ; la suppression vise Envoyés, relu côté serveur. Rouge par mutation (le message glissé prend le dossier affiché : `DELETE …/folders/INBOX/emails/1`), vert sur le correctif | task-375 |
 | Un message rédigé plus de 30 s (brouillon enregistré automatiquement) part **sans ses pièces jointes**, sans accusé de lecture ni acquittement d'opposition, « envoyé » affiché (Angular et Blazor : route des brouillons dès qu'un brouillon existe) | Audit de bugs du 2026-09-27 (AUD-06), non vu par `/e2e` : aucun scénario n'envoyait un brouillon, ni une pièce jointe | **E2E-DRAFT-002** ajouté (mobile et Angular requis) : la pièce jointe est relue dans le message **reçu**, après l'enregistrement automatique. Rouge sur les deux clients avec le bug réinjecté côté serveur | task-329 |

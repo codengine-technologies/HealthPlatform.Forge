@@ -1447,3 +1447,16 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   façon, avec le seuil `MIN_SEARCH_LENGTH` appliqué avant la requête). **Dans un flux de recherche, l'erreur se traite
   dans le `switchMap`** ; placée après, le premier échec termine la recherche.
 - **Occurrences** : 2
+
+### liste-recreee-par-un-getter — Un getter qui rebâtit la liste passée à un `input()` réinitialise l'enfant
+- **Piège** : `[medicalDocuments]="medicalDocumentsWithBiology"`, un getter qui rend `this.medicalDocuments.filter(…)`,
+  donne un **nouveau tableau** à chaque détection de changements. L'enfant voit son `input()` changer, et tout
+  `linkedSignal` / `computed` qui en dépend repart de zéro : la section que le médecin vient de plier se redéplie
+  aussitôt, « Réduire » n'a aucun effet. Les tests du composant enfant, qui posent l'entrée une seule fois, restent verts.
+- **Consigne** : une liste passée à un `input()` est stable tant que sa source ne change pas : un `computed()`, ou
+  un cache `WeakMap` indexé par la source (`biologyDocumentLists`, `singleDocumentLists` de `mail-body`). Un geste de
+  l'enfant (plier, filtrer) se teste **depuis le parent**, avec un `detectChanges()` après le geste.
+- **Preuve** : test « plie une section de l'onglet Biologie, qui reste pliée » de `mail-body.component.spec.ts` rouge
+  (`aria-expanded` resté à `true`) avant le cache, vert après ; E2E-BIO-011 rouge au pliage sur weda2 avant le cache.
+- **Origine** : task-543 (reprise 1)
+- **Occurrences** : 1
