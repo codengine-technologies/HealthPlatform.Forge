@@ -177,8 +177,8 @@ différents (task-542 : le libellé du patient ; celle-ci : la barre et les sect
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 53 s | — | — | — | — |
-| /develop | failed | 29 min 19 s | 1 (42 s) | 4 (6 min 16 s) | — | api-mail 0B/1T, client-angular 1B/3T, arbitrage humain : divergence mobile d'E2E-BIO-011 — questions/task-543.md ; reste fait, poussé, vert |
-| **Total cycle** | | **30 min 12 s** | **1 (42 s)** | **4 (6 min 16 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 min 11 s | 1 (42 s) | 5 (7 min 11 s) | — | api-mail 0B/2T, client-angular 1B/3T, reprise après arbitrage : divergence mobile E2E-BIO-011 posée |
+| **Total cycle** | | **2 min 05 s** | **1 (42 s)** | **5 (7 min 11 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -218,7 +218,7 @@ différents (task-542 : le libellé du patient ; celle-ci : la barre et les sect
   - identifiant libre vérifié sur `origin/develop` et toutes les branches ouvertes d'api-mail.
   - catalogue relu (`yaml.safe_load`) et `ScenarioCatalogTests` verts (20/20).
   - `npx tsc --noEmit -p e2e/mss-e2e/tsconfig.json` vert ; ESLint 0 erreur sur les fichiers touchés.
-  - **Divergence `mobile` non posée** : l'accord humain demandé par la task n'est pas écrit (voir `questions/task-543.md`).
+  - **Divergence `mobile` non posée** au premier passage : l'accord humain n'était pas écrit (voir `questions/task-543.md`).
 - Mesure (règle d'or 5), compte rendu HPRIM de référence (potassium « H », glycémie hors bornes sans indicateur,
   créatinine partielle), onglet Biologie ouvert, sections dépliées : le nombre d'anomalies est écrit **3 fois avant**
   (onglet, pastille de la barre, en-tête de section), **1 fois après** (le bouton « Hors norme · 1 »). Mesure faite par
@@ -229,4 +229,13 @@ différents (task-542 : le libellé du patient ; celle-ci : la barre et les sect
 - Green marked : client-angular (5bce5a29). api-mail non marqué (suite complète non jouée).
 - DOD self-check : tout vérifiable fait, sauf la divergence temporaire `mobile` d'E2E-BIO-011, en attente de
   l'accord humain.
-- Next step : arrêt sur `questions/task-543.md` (arbitrage humain demandé par la task), puis `/review task-543 --code`.
+- Arrêt sur `questions/task-543.md` (arbitrage humain demandé par la task).
+
+### Reprise de l'étape après arbitrage (2026-12-18)
+
+- Décision humaine du 2026-12-17 (encadré du task file, `questions/task-543.md` Résolu) : divergence temporaire
+  `mobile` d'E2E-BIO-011 accordée.
+- api-mail : a99407a4 test(e2e): E2E-BIO-011 — divergence temporaire mobile vers task-544 — bloc `divergences:
+  mobile: { raison, tache: task-544 }` ; catalogue relu (`yaml.safe_load`), `ScenarioCatalogTests` verts (20/20).
+- client-angular inchangé depuis 5bce5a29 (vert marqué). `**Reprises**` inchangé : ce n'est pas une reprise de revue.
+- Next step : /review task-543 --code
