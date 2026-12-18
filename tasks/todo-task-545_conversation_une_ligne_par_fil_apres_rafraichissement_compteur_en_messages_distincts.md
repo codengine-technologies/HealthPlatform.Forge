@@ -1,0 +1,150 @@
+# todo-task-545.md — Conversation : une ligne par fil après rafraîchissement, compteur en messages distincts
+
+**Repos**: api-mail, client-angular, client-mobile
+**Dependencies**: aucune (task-542, en recette, touche aussi `Api/Mail/e2e/scenarios.yml` : simple fusion de registre)
+
+> **Signalé par l'humain le 2026-12-18**, sur le poste, pendant la recette de task-542 (sans lien avec elle). En mode
+> Conversation, dans weda2, après une réponse envoyée à soi-même, le rafraîchissement de la liste montre **deux
+> lignes** pour la même conversation : « Re: Radiographie thoracique de face - ANDRÉ Karim », compteur 2, et
+> « RE: … », compteur 4. Revenir du tableau de bord à la liste rend **une seule ligne**, compteur 4.
+>
+> **Décision humaine du 2026-12-18** : le compteur d'une conversation compte les **messages distincts**. La copie reçue
+> et la copie envoyée d'un même message (même Message-ID) comptent pour **un**.
+
+## Ce qui est établi
+
+Établi le 2026-12-18. Données lues en lecture seule dans la base de dev de la boîte de Virginie
+(`u_vmm_c9e6…`), code lu sur `origin/develop` d'api-mail et `origin/feature/nova-mss-weda-integration` de weda2.
+
+- **Les messages de la conversation** :
+
+  | UID | Dossier | Sujet | `InReplyTo` | `References` |
+  |---|---|---|---|---|
+  | 16291 | INBOX | Radiographie thoracique de face - ANDRÉ Karim | — | — |
+  | 16346 | INBOX | Re: … | 16291 | 16291 |
+  | 16347 | INBOX | RE: … | 16346 | 16291 16346 |
+  | 548 | Sent | RE: … (même Message-ID que 16347) | 16346 | 16291 16346 |
+
+  La copie envoyée du « Re: » (Sent/547, dans `MailReplies`) n'est pas encore en base. **Les en-têtes sont justes** :
+  les trois messages remontent à la même racine, 16291. Le serveur rend bien une seule ligne, comme le montre un
+  rechargement complet de la liste.
+
+- **Défaut 1 — la ligne en double est faite par weda2, au rafraîchissement.** `refreshSelectedFolder`
+  (`front/libs/mss/src/features/mail/mss-mail.component.ts`, vers la ligne 694) relit le dossier, calcule les UID
+  nouveaux de la page, ne demande **que ceux-là** (`getEmails(path, newUids)`), puis les **ajoute en tête** de la liste
+  (`[...newEmails, ...existing]`). Les lignes déjà chargées ne sont pas relues. Leurs champs de fil sont donc périmés :
+  `isThreadRoot`, `threadCount` et `hasUnreadInThread`.
+  - L'ancienne ligne affichée du fil (16346, `isThreadRoot: true`, `threadCount: 2`) reste visible.
+  - La nouvelle (16347, `isThreadRoot: true`, `threadCount: 4`) s'y ajoute.
+  - `displayedMails` (`mail-state.service.ts`, vers la ligne 520) garde les deux, puisqu'il filtre sur
+    `isThreadRoot !== false`.
+  - **Ce n'est pas propre à l'envoi à soi-même** : toute réponse qui arrive dans un fil déjà affiché, pendant que la
+    liste est ouverte, laisse l'ancienne ligne du fil. L'envoi à soi-même n'est que le cas où l'humain l'a vu.
+  - **Le client mobile n'est pas touché** : son rafraîchissement (`inbox.page.ts`, `refresh` et `refreshMailList$`)
+    recharge la liste entière (`loadEmailsForFolder`).
+
+- **Défaut 2 — le compteur compte les copies, pas les messages.** Trois messages distincts, compteur 4 (5 quand Sent/547
+  sera en base). Le serveur déduplique les lignes **physiques** :
+  - `GetThreadCountsAsync` (chemin IMAP), par `Id` ;
+  - `ComputeThreadCountsAsync` (chemin base, `MailRepository.cs` vers la ligne 2188), par `(FolderPath, Uid)` ;
+  - `GET /api/v1/mail/thread/{messageId}` (`MailRepository.cs` vers la ligne 4593), qui sert `ThreadCount =
+    threadMails.Count` sur toutes les lignes du Message-ID.
+
+  Un message envoyé à soi-même, ou un message reçu puis copié dans un autre dossier, compte donc deux fois. Le
+  commentaire du chemin base le disait : changer ce comptage est « un changement de sémantique […] qui demande un
+  arbitrage humain ». **L'arbitrage est rendu** (décision ci-dessus).
+
+- **Le filet n'a pas vu le défaut.** E2E-CONV-001 à 004 déposent leurs fils avant l'ouverture de la liste. Aucun
+  scénario ne fait arriver un message dans un fil **déjà affiché**.
+
+## Objectif
+
+En tant que médecin en mode Conversation, je veux qu'une conversation reste **une seule ligne** quand un message y
+arrive pendant que la liste est ouverte, et que son compteur dise **combien de messages** elle contient.
+
+1. **Une ligne par fil, après tout rafraîchissement.** Quand un message nouveau rejoint un fil déjà présent dans la
+   liste, l'ancienne ligne du fil disparaît et la nouvelle prend sa place. Le résultat est celui d'un rechargement
+   complet : même ligne affichée, même compteur, même gras.
+   - Le moyen est libre : relire les lignes du même fil, ou relire la page. Il respecte le budget de requêtes de la
+     page et `conventions/angular.md` (« liste ordonnée par le serveur », « réponse d'un contexte dépassé »).
+   - Une ligne sélectionnée ou ouverte qui cesse d'être la ligne affichée de son fil ne casse pas la lecture en cours.
+     La sélection passe à la ligne qui la remplace.
+2. **Le compteur compte les messages distincts**, par Message-ID. La copie reçue et la copie envoyée d'un même message
+   comptent pour un. La règle vaut partout où le serveur sert un compte de fil, avec la même définition :
+   - la liste, sur ses deux chemins (IMAP et base) ;
+   - `GET /api/v1/mail/thread/{messageId}` (son `threadCount`, en-tête « N messages »).
+
+   Un message sans Message-ID reste compté pour sa ligne. Les deux clients lisent ce champ sans changement de
+   contrat : seule sa valeur change.
+3. **Rien d'autre ne bouge** : la ligne affichée du fil reste le plus récent message **du dossier listé** (recette du
+   2026-11-20), le gras suit toujours les non-lus du fil (task-494), et le mode Liste est inchangé.
+
+**Hors périmètre** :
+- la vue chat (bulles d'une conversation) ;
+- la synchronisation tardive de la copie envoyée (Sent/547 absente de la base) : elle ne change plus le compteur une
+  fois le point 2 fait.
+
+## Definition of Done
+
+- [ ] Build passes (0 errors) sur api-mail, client-angular et client-mobile
+- [ ] Tests pass (0 failures) sur les trois dépôts
+- [ ] Test d'intégration de bout en bout pour `GET /api/v1/mail/folders/{path}/emails/{ids}` (mode Conversation) : un
+      fil racine + réponse envoyée à soi-même (copie INBOX et copie Sent, même Message-ID) + seconde réponse.
+      `threadCount` lu à **3** dans la réponse réelle, sur le chemin base et sur le chemin IMAP. Cas d'échec : un
+      message sans Message-ID compte pour sa ligne. Vu rouge sur le code d'avant (4) (règle 1b)
+- [ ] Test d'intégration de bout en bout pour `GET /api/v1/mail/thread/{messageId}` : `threadCount` lu à 3 sur le même
+      fil, vu rouge (règle 1b)
+- [ ] Tests unitaires du comptage (dédoublonnage par Message-ID, message sans Message-ID, message reçu puis copié dans
+      un autre dossier)
+- [ ] Test unitaire weda2 du rafraîchissement : un message nouveau d'un fil déjà affiché. Après le rafraîchissement,
+      une seule ligne pour le fil, celle du message nouveau, avec le compteur du serveur. Vu rouge sur le code d'avant
+      (deux lignes)
+- [ ] Test unitaire weda2 : la ligne ouverte qui cesse d'être la ligne affichée de son fil laisse la sélection sur la
+      ligne qui la remplace
+- [ ] Scénario E2E-CONV-005 ajouté dans `Api/Mail/e2e/scenarios.yml` (version 1, `clients: mobile requis, angular
+      requis`), et implémenté dans chaque client. Attendu : la liste en mode Conversation est ouverte sur un fil de
+      deux messages ; le test dépose comme un autre logiciel une réponse du praticien à lui-même (copie reçue et copie
+      envoyée) ; après le rafraîchissement (automatique sur le web, geste sur le mobile), la liste montre **une seule
+      ligne** pour ce fil, compteur **3**
+- [ ] Trou du filet : E2E-CONV-005 prouvé rouge sur weda2 non corrigé (deux lignes), ligne ajoutée dans
+      `conventions/e2e.md` : un parcours de liste doit aussi faire arriver un message dans un fil **déjà affiché**,
+      pas seulement déposer avant l'ouverture
+- [ ] Consigne ajoutée dans `conventions/angular.md` : un rafraîchissement qui ajoute des lignes relit aussi les
+      lignes déjà chargées dont il change un champ calculé par le serveur (fil, compteur, ligne affichée)
+- [ ] `/e2e` vert : socle + E2E-CONV-005 sur les deux clients
+- [ ] Aucune donnée de santé ni Message-ID dans les logs ajoutés
+- [ ] `contract_impact.py check` : aucun impact (contrat inchangé, seule la valeur de `threadCount` change)
+
+## Manual Test Plan
+
+- Backend : `cd Api/Mail && dotnet run --project src/AppHost` ; weda2 : `cd Client/Angular/front && npm run start:weda2`
+  (ou `/recette task-545`).
+- Boîte : celle du praticien connecté (sur le poste, la boîte de Virginie).
+
+1. Dans weda2, choisir le mode Conversation, ouvrir la boîte de réception.
+2. Ouvrir un message reçu, par exemple « Radiographie thoracique de face - ANDRÉ Karim » (UID 16291), et y répondre **à
+   soi-même**. Attendre l'arrivée de la réponse dans la boîte de réception.
+3. Sans quitter la liste, attendre le rafraîchissement automatique (compte à rebours de la liste) : **une seule ligne**
+   pour la conversation, compteur = nombre de messages distincts (2 après une réponse).
+4. Répondre de nouveau à soi-même depuis cette ligne, attendre le rafraîchissement : toujours **une seule ligne**,
+   compteur 3. Avant le correctif : deux lignes, compteurs 2 et 4.
+5. Aller au tableau de bord et revenir : même ligne, même compteur qu'à l'étape 4.
+6. Ouvrir la conversation : l'en-tête dit « 3 messages ».
+7. Sur le mobile (http://localhost:8100), mode Conversation, tirer pour rafraîchir : une seule ligne, compteur 3.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : hors couloir — correctif d'affichage de la liste de messagerie, sans nouvel échange
+- **Vague Ségur** : hors Ségur — correctif, aucune exigence nouvelle
+- **Exigences DSR honorées** : non applicable — aucun échange ni document nouveau
+- **INS** : non applicable — aucun patient manipulé, seul le regroupement des lignes et leur compteur changent
+- **Authentification PS** : inchangée — PSC / e-CPS de la session existante (niveau eIDAS substantiel), aucune route
+  nouvelle
+- **Habilitations** : inchangées — lecture de la boîte sous le verdict de l'opérateur (règle 14), aucune action nouvelle
+- **Interop CI-SIS** : non applicable — en-têtes RFC 5322 (`Message-ID`, `In-Reply-To`, `References`) seulement
+- **Tracé PGSSI-S** : inchangé — aucune action nouvelle à imputer : la liste est une lecture déjà tracée, et le
+  comptage n'écrit rien (règle 14 : aucun acte nouveau, aucune donnée déplacée)
+- **Consentement patient** : non applicable
+- **Référentiels métier** : aucun
+- **Hébergement HDS** : oui — environnement existant de la messagerie ; aucune donnée nouvelle stockée
+- **AIPD / impact RGPD** : inchangé — aucun traitement nouveau

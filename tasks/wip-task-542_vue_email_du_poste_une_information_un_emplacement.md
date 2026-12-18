@@ -1,6 +1,7 @@
 # todo-task-542.md — Vue email du poste : une information, un seul emplacement
 
 **Repos**: api-mail, client-angular
+**Reprises**: 3
 **Couloir**: forge-1
 **Dependencies**: aucune
 **Epic**: E028
@@ -314,6 +315,8 @@ Montent de version, requis sur les deux clients. Leur texte nomme aujourd'hui un
 > qu'avec task-544. Ces cinq scénarios portent donc une **divergence temporaire `mobile`** : raison « le mobile
 > adopte le bloc « Traitement » avec task-544 », tâche `task-544`. Sans cet accord écrit ici, `/develop` n'écrit
 > aucune divergence et s'arrête (`questions/task-542.md`).
+>
+> **Accordé par l'humain le 2026-12-18 — A** (décision humaine, via pilote-forge) : monter E2E-BIO-001 v5, BIO-003 v3, BIO-007 v3, RING-002 v2 et DETAIL-006 v2, chacun avec une divergence temporaire `mobile`, raison « le mobile adopte le bloc « Traitement » avec task-544 », tâche `task-544`.
 
 Restent verts **sans** changer de version, parce que les textes et les identifiants de test sont gardés :
 E2E-DETAIL-001, E2E-DETAIL-003, E2E-ATTACH-001, E2E-ATTACH-002, E2E-TAG-001, E2E-TRIAGE-001, E2E-TRIAGE-007,
@@ -496,6 +499,330 @@ jointes (règle 7), avis (règle 9), doublon et patient (règles 14, 15).
   - **non mesurés** : nombre de rangées rendues de l'en-tête et hauteur du corps visible sans défilement. Ils exigent la
     pile montée ; ils seront relevés au premier montage e2e de la task, après l'arbitrage.
 
+### Après l'arbitrage (décision humaine du 2026-12-18, réponse A)
+
+- api-mail @17590ada, poussé : E2E-BIO-001 v5, BIO-003 v3, BIO-007 v3, RING-002 v2, DETAIL-006 v2, chacun avec la
+  divergence temporaire `mobile` (raison « le mobile adopte le bloc « Traitement » avec task-544 », tâche `task-544`).
+  `ScenarioCatalogTests` : 20 verts.
+- client-angular @3eec167b : versions des cinq tests weda2 alignées sur le catalogue. `tsc` e2e : 0 erreur ; ESLint :
+  0 erreur. Build weda2 et suites rejoués avant le marquage du vert.
+
+### Reprise 1 (revue anticipée, passage 1)
+
+- **B1** — `mail-side-panel` rejoue la règle d'ouverture quand la lecture franchit le seuil de 1 000 px sur le même
+  message (`lastNarrow`) : large → étroit replie au rail, étroit → large rouvre si un geste est attendu ; un choix
+  fait à la main sur le message garde la main. Trois tests de composant, **vus rouges sur le code d'avant** (deux
+  rouges : « devient étroite » et « redevient large » ; le troisième garde le choix manuel), verts après.
+- **S2** — chaque carte est un `h3` qui porte son bouton (le libellé devient un `span`). Test vu rouge par mutation
+  (titre remplacé par un `div`), restauré à l'identique.
+- **S3** — flèche « à » de l'en-tête en `aria-hidden="true"`. Test vu rouge par mutation (`aria-label` remis).
+- **S4** — identifiants retirés hors de la liste du task file, avec leur élément (règle 12) : `biology-ack-dismiss`,
+  le libellé de statut d'acquittement, `mail-ring-aging` (remplacé par `mail-side-panel-badge-ring`). Aucun e2e ne les
+  lit. `@example` de `support/weda.ts` mis à jour.
+- **S5** — DETAIL-006 v2 : une seule branche, la réponse traite le message d'origine (task-454, `OutgoingMailService`) ;
+  prémisse relue du serveur (`handling.isHandled`), puis « — répondu » et le seul lien « Voir la réponse ».
+- **S6** — DETAIL-004 v3 retire le message traité qu'il dépose (`finally`). Que `mail-avec-pj` soit à traiter sera
+  confirmé par `/e2e`.
+- Serena : non utilisé, repli git grep (appelants de `applyOpeningRule` : le seul effet du composant).
+
+### Reprise 2 (revue anticipée, passage 2)
+
+- **B2** — DETAIL-004 v3, étape 3 refaite sur un message jamais fermé à la main : à 1 920 px, le message à traiter a le
+  panneau ouvert par la règle (prémisse affirmée), puis 1 366 px sur le même message → rail. **Vu rouge sur la pile
+  e2e montée** (`run.mjs --serve-only`) par mutation `newMessage || (widthChanged && Date.now() < 0)`, servie
+  (relue dans le bundle du serveur de dev) : rouge sur « lecture étroite sur le même message : le panneau part en
+  rail » ; restauré à l'identique, servi, vert. Premier essai de mutation invalide (variable devenue inutilisée,
+  TS6133 : l'ancien bundle restait servi), repéré par la relecture du bundle (consigne `mutation-non-servie`).
+  Prévention : `conventions/e2e.md`, nouvelle entrée `etat-manuel-ne-prouve-pas-la-regle`.
+- **S7** — `show()` compte comme un choix fait à la main sur le message : une carte demandée (rail, avis, tableau de
+  bord) n'est pas refermée par la première mesure étroite. Test de composant vu rouge sur le code d'avant, vert après.
+- **S8** — le test « titre qui porte son bouton » couvre aussi la carte `duplicate`.
+- **Scénarios weda2 joués sur la pile montée** : DETAIL-004, DETAIL-006, WEDA-002, BIO-001, BIO-003, BIO-007, RING-002
+  verts ; et la liste « sans changer de version » (PATIENT-002, DETAIL-001, DETAIL-003, ATTACH-001, ATTACH-002,
+  RECEIPT-002, RECEIPT-003, BIO-010, TAG-001, TRIAGE-001, TRIAGE-007, SHARED-003, CONV-001, ASSIGN-001, ASSIGN-002,
+  RING-001, RING-003, RING-006) verte. Deux rouges au premier passage, corrigés dans le test seul : BIO-007 lisait la
+  note du message (« Pour info ») au lieu de celle du compte rendu ; RING-001 lisait toute la ligne « Traité », qui
+  porte désormais « Remettre à traiter ».
+- Serena : non utilisé, repli git grep.
+
+### Mesure complétée à la validation finale (règle d'or 5)
+
+Les deux mesures restées « non mesurées » ont été prises sur la pile e2e montée (`--serve-only`), sur le compte rendu
+de référence du seed (`cr-bio-a-acquitter`), fenêtre 1 440 × 900 : avant = `origin/feature/nova-mss-weda-integration`
+(`e5cd65be`, arbre détaché le temps de la mesure), après = `a6fd8869`. Spec de mesure temporaire, jamais commitée ;
+arbre rendu propre, branche de la task restaurée. Dans les deux états, le panneau est en rail à cette largeur.
+
+| Mesure | Avant | Après |
+|---|---|---|
+| Commandes visibles de l'en-tête (capture) | 8 | 3 |
+| Endroits qui disent l'état de traitement | 5 | 1 |
+| Hauteur de l'en-tête (haut de l'objet → haut du corps) | 102 px | 194 px |
+| Rangées de l'en-tête (lignes de texte distinctes) | 5 | 12 (≈ 7 rangées visuelles) |
+| Corps visible sans défilement | 663 px | **576 px (− 87 px)** |
+
+**Constat défavorable** : l'en-tête est plus haut et le corps visible perd 87 px. Cause : la rangée « Pièces
+jointes » est désormais toujours dans l'en-tête (DOD : présente panneau réduit), et la ligne patient complète s'y
+ajoute ; ils étaient avant dans le panneau, replié à cette largeur. Moins de commandes et un seul emplacement de l'état,
+mais pas de hauteur gagnée. Remonté en arbitrage humain dans les PR.
+
+## Sonar log
+
+Sonar : non joué — aucun fichier analysé par Sonar dans api-mail (seul `e2e/scenarios.yml` change ; règle du
+2026-11-19, task-485). Pas de tableau de KPIs : la dette d'api-mail n'est pas modifiée par cette task.
+
+## Lint log
+
+- `/lint-angular` (forge-1, 2026-12-18) : base `origin/feature/nova-mss-weda-integration`, ESLint lancé sur les 14 fichiers `.ts` de la task (contournement task-367 : `nx affected --projects=tag:scope:mss` ne restreint pas le périmètre).
+- Baseline : **0 erreur**, 22 warnings (`jsdoc/require-example` ×18, `max-lines` ×3, `complexity` ×1), 0 auto-corrigeable.
+- Itérations : 0 — rien à corriger, aucun commit. Le vert marqué par `/develop` sur `a6fd8869` reste valable (arbre inchangé).
+
+## Lint mobile log
+
+- skipped — client-mobile non listé dans `**Repos**` (aucun code mobile).
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : sous-agent `reviewer`. Serena : indisponible (non appelé par le relecteur), repli git grep.
+Contrats (`contract_impact.py check`) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+Catalogue : DETAIL-004 v3, WEDA-002 v3, BIO-001 v5, BIO-003 v3, BIO-007 v3, RING-002 v2, DETAIL-006 v2, versions égales
+à celles des tests weda2 ; divergences `mobile` vers task-544 au format du catalogue (arbitrage A).
+Règle 1b : aucune route ni règle serveur ne change ; la preuve des parcours est l'e2e weda2, jouée par `/e2e`.
+
+#### À corriger par la reprise
+
+- **B1 (bloquant)** — `mail-side-panel.component.ts` : `narrow` part à `false` et ne passe à `true` qu'au premier
+  rappel du `ResizeObserver`, après le premier passage de la règle d'ouverture ; la branche étroite ne replie que pour
+  un nouveau message. Sous 1 000 px, à la première ouverture d'un message à traiter, ou quand la fenêtre rétrécit, le
+  panneau reste superposé au contenu au lieu de partir en rail (règle 13). Corriger : au passage de large à étroit,
+  sans choix manuel sur ce message, replier au rail. Test de composant vu rouge : monté large avec un geste attendu,
+  puis `narrow` à `true` → le rail.
+- S4 — trois identifiants retirés absents de la liste du task file (`biology-ack-dismiss`, le libellé de statut,
+  `mail-ring-aging`) : le noter dans le `## Develop log` ; mettre à jour l'`@example` de `support/weda.ts` qui cite
+  encore `biology-ack-status`.
+- S5 — DETAIL-006 v2 choisit sa branche selon l'état lu du serveur : figer la branche attendue (prémisse relue).
+- S6 — DETAIL-004 v3 : retirer le message `QA-E2E-Detail004-Traite-*` qu'il dépose (`inbox-laissee-en-l-etat`).
+- S2 — titres de carte : mettre le bouton dans le `h3`, pas le `h3` dans le bouton.
+- S3 — la flèche « à » entre expéditeur et destinataires : `aria-hidden="true"`.
+
+#### Arbitrage humain
+
+Aucun.
+
+### Passage 2 (revue anticipée, après la reprise 1) — CHANGES REQUESTED
+
+Relecteur : sous-agent `reviewer`. Serena : utilisé (9 recherches, `serena-angular`), complété par git grep.
+Contrats : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+Reprise 1 relue d'abord : rien de cassé (choix manuel, rail, Échap, clic dans la lecture, `requestedSidePanel`,
+`ResizeObserver` à valeur égale, `h3` sans effet de style). B1, S2 à S6 corrigés, preuves consignées. Aucune récidive.
+
+#### À corriger par la reprise
+
+- **B2 (bloquant)** — `functional.e2e.ts`, DETAIL-004 v3, étape 3 : à 1 366 px, « le panneau est en rail » est vrai
+  parce que le panneau a été fermé à la main sur ce message à l'étape 2 ; retirer `widthChanged` laisse le test vert.
+  Le comportement de B1 n'a pas de preuve de parcours (règle 1b, côté frontend). Refaire l'étape sur un message à
+  traiter jamais fermé à la main (ouvert à 1 920 px, panneau ouvert, puis 1 366 px → rail), preuve rouge par mutation
+  (`widthChanged` retiré, scénario rejoué seul), et entrée dans `conventions/e2e.md` : un état obtenu par un geste
+  manuel ne prouve pas la règle automatique.
+- S7 — `show()` (icône du rail, avis « Acquitter », lien du tableau de bord) avant la première mesure : la mesure
+  étroite qui suit referme ce que `show()` vient d'ouvrir. Faire compter `show()` comme un choix fait à la main sur le
+  message, avec un test vu rouge.
+- S8 — le test « titre qui porte son bouton » couvre aussi la carte `duplicate`.
+
+#### Arbitrage humain
+
+Aucun.
+
+### Passage 3 (revue anticipée, après la reprise 2) — APPROVED
+
+- approved at : client-angular `a6fd8869`, api-mail `17590ada`.
+- Relecteur : sous-agent `reviewer`. Serena : indisponible (non chargé par le relecteur), repli git grep (7 recherches).
+- Contrats : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Reprise 2 relue d'abord : `show()` enregistré comme choix fait à la main, vérifié sur ses deux appelants (icône du
+  rail, avis « Acquitter » via `requestedSidePanel`) contre la règle 13 ; specs et e2e compatibles. B2, S7, S8
+  corrigés, preuves consignées. Aucune récidive.
+- Règle 1b (frontend) : B1 prouvé par DETAIL-004 v3 étape 3, vue rouge par mutation servie ; S7 par test de composant.
+- Suggestions non bloquantes : sélecteur « Traité par » de RING-001 à limiter à la carte « Traitement » ;
+  `vi.useRealTimers()` en `afterEach` dans la spec du panneau.
+
+### Passage 4 (validation finale) — APPROVED
+
+- Build + tests : client-angular, vert de /develop réutilisé (`a6fd8869`, `green.py check` 0) ; api-mail rejoué
+  (aucun marqueur) : build 0 avertissement, 8 859 tests verts, 0 échec (dont intégration 1 555 + 18 ignorés), vert
+  marqué par /review sur `17590ada`.
+- Diff depuis l'approbation : vide sur les deux dépôts (`/sonar` sauté, `/lint-angular` sans correction, `/lint-mobile`
+  sauté) : rien de nouveau à relire, relecteur non relancé.
+- DOD : `Api/Mail/src` inchangé (seul `e2e/scenarios.yml`) ; `libs/mss/src/core/services|models` inchangés ; aucun
+  fichier `mail-header` modifié ; 7 scénarios montés de version au catalogue = les 7 du `## E2E log` ; divergences
+  `mobile` vers task-544 accordées par l'humain (2026-12-18). Les points d'observation vont au Manual Test Plan.
+- Règle 1b : aucune route ni règle serveur ne change ; parcours prouvés par l'e2e weda2 (`## E2E log` vert).
+- Contrats (`contract_impact.py check`) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Synchronisation : api-mail déjà à jour avec `origin/develop`, client-angular déjà à jour avec
+  `origin/feature/nova-mss-weda-integration`.
+- DOD « Mesure » : trouvée incomplète à cette validation (rangées et hauteur « non mesurées » depuis /develop) ;
+  mesurée ici avant / après sur la pile e2e (`## Develop log`, « Mesure complétée à la validation finale »). Résultat
+  défavorable sur la hauteur : arbitrage humain ouvert ci-dessous, non bloquant (la DOD exige la mesure, pas un gain).
+- Taille : la PR client-angular modifie 49 fichiers (plafond indicatif ~30) — refonte d'un seul écran, specs comprises.
+
+#### Arbitrage humain (ouvert au merge)
+
+- **Hauteur de l'en-tête** : à 1 440 px, l'en-tête passe de 102 à 194 px et le corps visible de 663 à 576 px (− 87 px),
+  parce que les pièces jointes et la ligne patient y sont désormais toujours. La DOD demandait la mesure, pas un gain ;
+  l'objectif (« lire d'abord l'information médicale ») est atteint sur le nombre de commandes (8 → 3) et sur l'état de
+  traitement (5 endroits → 1), pas sur la hauteur. Recommandation de la forge : accepter, et ouvrir une task de
+  compactage (pièces jointes sur la ligne de l'expéditeur, ou repliées au-delà d'une) si la recette le confirme.
+
+### Passage 5 (recette humaine du 2026-12-18) — CHANGES REQUESTED
+
+Constats de la recette sur le poste : détail dans `## Retours de recette`.
+
+#### À corriger par la reprise
+
+- R1 — retirer le titre « Pièces jointes (N) » de la rangée des pièces jointes de l'en-tête : les fichiers sont visibles,
+  le titre coûte une ligne (Retours de recette, R1).
+- R2 — la liste de choix d'étiquette (« + ») s'ouvre par-dessus le contenu, sans rien décaler (Retours de recette, R2).
+- R3 — la liste « À traiter par » de la carte « Traitement » tient dans la largeur du panneau (Retours de recette, R3).
+- R4 — les compteurs « À traiter » et « Non lus » des dossiers et des étiquettes s'alignent tous à droite, sur une même
+  colonne, quel que soit le niveau d'imbrication (Retours de recette, R4 ; hors du périmètre d'origine, ajouté par
+  décision humaine du 2026-12-18).
+
+#### Arbitrage humain
+
+- **Hauteur de l'en-tête** (passage 4) : tranché le 2026-12-18 par la recette. La rangée des pièces jointes reste dans
+  l'en-tête, sans son titre (R1). Pas d'autre compactage demandé dans cette reprise.
+- **Constat R4** : défaut déjà présent sur `feature/nova-mss-weda-integration`, que task-542 ne touche pas. L'humain a
+  décidé le 2026-12-18 de le corriger dans cette reprise plutôt que par une task à part.
+
+## E2E log
+
+Socle + 7 scénarios créés ou montés de version — E2E-BIO-001 (v5), E2E-BIO-003 (v3), E2E-BIO-007 (v3), E2E-DETAIL-004 (v3), E2E-DETAIL-006 (v2), E2E-RING-002 (v2), E2E-WEDA-002 (v3).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché (catalogue) | ✅ verte (jouée, avec angular) | 6 verts, 0 flaky, 0 rouge, 0 quarantaine | 5 min 50 s |
+| angular | client-angular et api-mail touchés | ✅ verte (jouée, avec mobile) | 9 verts, 0 flaky, 0 rouge, 0 quarantaine | 5 min 48 s |
+
+- Phases : mobile — build 19 s, reset 1 s, apphost 32 s, seed 40 s, suite 149 s, parité 1 s, démontage 2 s ; angular — backend 94 s, suite 253 s, parité 1 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (17590ada) ; client-angular @ a6fd8869 ; client-mobile @ develop 2c1bc227
+- Quarantaines : aucune
+- Divergences ouvertes : 5 (mobile, task-544 en todo-, décision humaine du 2026-12-18)
+- Parcours touchés sans spec e2e modifié : aucun (specs `functional.e2e.ts` et `support/weda.ts` modifiés)
+- Démontage : complet (ports libérés après quelques secondes, aucun conteneur e2e résiduel)
+
+Socle + 7 scénarios créés : E2E-BIO-001, E2E-BIO-003, E2E-BIO-007, E2E-DETAIL-004, E2E-DETAIL-006, E2E-RING-002, E2E-WEDA-002
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-BIO-001 | 5 | headless | Acquitter un compte rendu de biologie, à son nom | ✅ | ✅ (v4) · divergence (task-544) |
+| E2E-BIO-003 | 3 | headless | Lire un résultat HPRIM puis l'acquitter | ✅ | ✅ (v2) · divergence (task-544) |
+| E2E-BIO-007 | 3 | headless | Un compte rendu arrivé avant la date de début du suivi ne réclame rien, et s'acquitte quand même | ✅ | ✅ (v2) · divergence (task-544) |
+| E2E-DETAIL-004 | 3 | headless | Lire un message avec le panneau d'actions, le masquer puis le retrouver au message suivant | ✅ | — |
+| E2E-DETAIL-006 | 2 | headless | Après une réponse, le message d'origine dit « Vous avez répondu à ce message le… » | ✅ | ✅ (v1) · divergence (task-544) |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-WEDA-002 | 3 | headless | Voir le dossier Weda du patient d'un document reçu, l'ouvrir, puis importer des documents dans un dossier | ✅ | — |
+| E2E-RING-002 | 2 | headless | L'anneau d'un compte rendu de biologie à acquitter suit ses acquittements, jusqu'à « résolu » | ✅ | ✅ (v1) · divergence (task-544) |
+
+**Divergences temporaires ouvertes** (5) :
+
+- E2E-BIO-001 [mobile] — le mobile adopte le bloc « Traitement » avec task-544 — résorbée par task-544
+- E2E-BIO-003 [mobile] — le mobile adopte le bloc « Traitement » avec task-544 — résorbée par task-544
+- E2E-BIO-007 [mobile] — le mobile adopte le bloc « Traitement » avec task-544 — résorbée par task-544
+- E2E-DETAIL-006 [mobile] — le mobile adopte le bloc « Traitement » avec task-544 — résorbée par task-544
+- E2E-RING-002 [mobile] — le mobile adopte le bloc « Traitement » avec task-544 — résorbée par task-544
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/418 — label `awaiting-human-merge`
+- `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12648 — cible `feature/nova-mss-weda-integration`, label `awaiting-human-merge`
+- Ordre de merge (règle 11) : api-mail puis client-angular, ensemble.
+
+## Retours de recette
+
+### Recette du 2026-12-18 — **ko** (humain, poste)
+
+- **Montée** en 118 s par `Tools/recette/recette.py` :
+  - api-mail `17590ada` et client-angular `a6fd8869`, sur `feat/hpf-task-542-vue-email-du-poste-une-information-un` ;
+  - client-mobile `2c1bc22`, sur `develop` (non touché par la task).
+- **Boîte** : Virginie (`virginie.medecinrpps0062267@…`). Mails proposés :
+  - biologie à acquitter, Urgent, 2 pièces jointes : UID 5283 ;
+  - courrier : UID 16158 ;
+  - traité par une réponse : UID 16342 ;
+  - deux patients sans INS : UID 16345 ;
+  - doublon : UID 16302.
+- **Fin** : bases de dev restaurées.
+
+**Vérifié conforme** : l'humain n'a remonté que les quatre écarts ci-dessous, sans détailler le reste du Manual Test
+Plan point par point.
+
+**À corriger par la reprise**
+
+- **R1 — le titre « Pièces jointes (N) » coûte une ligne.**
+  - **Constat** : la rangée des pièces jointes porte un titre « Pièces jointes (1) » au-dessus des fichiers. Les
+    fichiers sont visibles juste en dessous, et le titre ne dit rien de plus. Capture de la recette sur le compte
+    rendu d'examens biologiques de PAT-TROIS DOMINIQUE (UID non relevé) : titre, puis la carte `IHE_XDM.ZIP 12.8 Ko`.
+  - **Cause** : `mail-attachment.component.html`, ligne 2 (`<div class="attachments-title">`, ligne 4 :
+    `Pièces jointes ({{ attachments.length }})`).
+  - **Attendu** : la rangée montre directement les fichiers, sans titre ni nombre. « Afficher les N pièces jointes »
+    reste au-delà de deux lignes, et le nom accessible de la rangée reste lisible par un lecteur d'écran.
+  - **Preuve** : test de composant vu rouge (le titre est présent sur le code d'avant), et scénario du catalogue qui
+    lit la rangée monté de version s'il affirme le titre.
+- **R2 — la liste de choix d'étiquette décale tout l'en-tête.**
+  - **Constat** : « + » ouvre le champ « Nom du tag… », et la liste des suggestions (Consultation, Pour info,
+    Vaccination…) s'insère dans le flux. Elle pousse vers le bas la ligne patient, les pièces jointes et le corps.
+  - **Cause** : `mail-tag.component.scss`. `.tag-entry` est en `position: relative`, mais `.tag-suggestions` est un
+    bloc en flux (`display: flex`, sans `position: absolute`).
+  - **Attendu** : la liste s'ouvre en surimpression sous le champ, au-dessus du contenu, comme une liste déroulante.
+    Rien ne bouge sous elle, et elle reste entière à l'écran (au bord droit et en bas de la vue).
+  - **Preuve** : test de composant vu rouge, qui lit le positionnement de la liste. Si un scénario e2e couvre l'ajout
+    d'étiquette, il vérifie que la ligne patient ne bouge pas à l'ouverture de la liste (trou du filet, ligne dans
+    `conventions/e2e.md`).
+- **R3 — la liste « À traiter par » dépasse du panneau.**
+  - **Constat** : dans « Actions & dossier », carte « Traitement », la liste « À traiter par… » est coupée par le bord
+    droit du panneau.
+  - **Cause** : dans `mail-detail.component.html` (vers la ligne 793), `.mail-detail-assignee` est une rangée flex qui
+    met le libellé « À traiter par » et `mss-mail-assignee-picker` côte à côte. Le sélecteur a `max-width: 16rem`
+    (`mail-assignee-picker.component.scss`), donc plus que la place que le panneau laisse à côté du libellé, et ni le
+    composant ni la rangée ne peuvent rétrécir (`min-width: 0`). Le composant venait de la barre d'outils de l'en-tête ;
+    task-542 l'a déplacé dans le panneau, plus étroit.
+  - **Attendu** : la liste tient dans la carte à la largeur la plus étroite du panneau (rail exclu). Le libellé passe
+    au-dessus si la place manque, et un nom long est tronqué avec son nom complet en infobulle.
+  - **Preuve** : test de composant ou e2e vu rouge, qui lit que la liste ne dépasse pas de la carte à la largeur
+    minimale du panneau.
+- **R4 — les compteurs des dossiers et des étiquettes ne sont pas alignés.**
+  - **Constat** : dans la colonne « Dossiers » et « Tags », en mode « À traiter », les compteurs ne sont pas sur une
+    même colonne. Biologie2026 (sous Demo) a son « 7 » plus à gauche que le « 47 » d'INBOX. Les compteurs des
+    étiquettes (Biologie 34, Professionnel de santé 47, Important 10, Urgent 16) ne s'alignent ni entre eux ni avec
+    ceux des dossiers. La jauge de rafraîchissement d'INBOX occupe aussi une place que les autres lignes n'ont pas.
+  - **Cause probable**, à confirmer par la reprise : `mail-folder-item.component.html` et `.scss`. `.folder-item` est
+    une rangée flex dont le badge suit le nom. Le retrait d'imbrication et la jauge (`.refresh-gauge`, 24 px)
+    décalent la fin de ligne, et les étiquettes ont leur propre gabarit dans `mail-folder-list`. **Défaut antérieur
+    à task-542** : ces fichiers ne sont pas dans son diff, et leur dernière modification vient de task-524.
+  - **Attendu** : tous les compteurs, de dossiers comme d'étiquettes, s'alignent à droite sur une même colonne, quels
+    que soient l'imbrication, la jauge et la longueur du nom. Un nom long est tronqué avant le compteur.
+  - **Preuve** : test de composant vu rouge, qui compare le bord droit des compteurs d'un dossier imbriqué, d'INBOX
+    avec sa jauge, et d'une étiquette.
+
+**Arbitrage humain**
+
+- 2026-12-18 : la hauteur de l'en-tête (arbitrage ouvert au passage 4) se règle par R1. Pas d'autre compactage dans
+  cette reprise.
+- 2026-12-18 : R4 entre dans la reprise de task-542, bien qu'il ne vienne pas de cette task.
+- Hors task, noté pour un `/po` et rédigé le 2026-12-18 en **task-545** : en mode Conversation, deux lignes pour le
+  même fil après un rafraîchissement.
+
+**Non vérifié** :
+- l'humain n'a pas détaillé les étapes du Manual Test Plan une à une ;
+- l'étape 11 (demande de suppression en attente) n'avait pas de donnée dans la boîte : la seule demande, UID 16297,
+  était déjà acceptée.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-542 --sync` — ne pas éditer à la main)*
@@ -503,5 +830,15 @@ jointes (règle 7), avis (règle 9), doublon et patient (règles 14, 15).
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 44 s | — | — | — | — |
-| /develop | failed | 1 h 11 min | 3 (2 min 03 s) | 5 (6 min 53 s) | — | client-angular 3B/4T, api-mail 0B/1T, arbitrage humain : divergence mobile de 5 scénarios e2e (questions/task-542.md) |
-| **Total cycle** | | **1 h 12 min** | **3 (2 min 03 s)** | **5 (6 min 53 s)** | **0 (0.0 s)** | |
+| /develop | ok | 36 min 39 s | 6 (4 min 12 s) | 9 (12 min 54 s) | — | client-angular 6B/7T, api-mail 0B/2T, reprise 2 |
+| /review-code | ok | 2 min 15 s | — | — | — | — |
+| /sonar | skipped | 0.2 s | — | — | — | aucun fichier analysé par Sonar |
+| /lint-angular | ok | 34 s | — | — | — | 0 erreur, 22 warnings |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 6 min 13 s | — | — | — | e2e ×2 (5 min 51 s) |
+| /review | ok | 30 min 08 s | 1 (1 min 01 s) | 1 (27 min 52 s) | — | api-mail 1B/1T |
+| /tech-writer | ok | 7 min 02 s | — | — | — | — |
+| /recette | changes | 38 min 12 s | — | — | — | — |
+| **Total cycle** | | **2 h 01 min** | **7 (5 min 13 s)** | **10 (40 min 47 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×1 (20 s)
