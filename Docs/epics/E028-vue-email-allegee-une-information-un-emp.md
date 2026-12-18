@@ -100,9 +100,10 @@ l'expéditeur, et « Revenir au message » ramène au corps.
 ouvrir la version précédente fonctionnent comme avant. Seuls changent leur emplacement et le nombre de fois où
 l'information est écrite : l'état de traitement passe de cinq endroits à un, et l'en-tête de huit commandes à trois.
 
-> **Point ouvert à la validation** : sur un écran de 1 440 px, la rangée des pièces jointes et la ligne patient,
-> désormais toujours dans l'en-tête, le rendent plus haut ; le corps visible sans défilement perd environ 9 lignes de
-> texte. Le product owner tranche à la recette.
+Après la recette du 2026-12-18 : la rangée des pièces jointes reste dans l'en-tête, sans titre (le nombre de fichiers
+est dit aux lecteurs d'écran) ; la liste de choix d'une étiquette s'ouvre par-dessus le message sans le décaler ;
+« À traiter par » tient dans la carte « Traitement », le nom entier en infobulle ; dans la colonne des dossiers, les
+compteurs des dossiers, sous-dossiers et étiquettes s'alignent sur une même colonne à droite.
 
 ### Biologie : anomalies comptées une fois
 

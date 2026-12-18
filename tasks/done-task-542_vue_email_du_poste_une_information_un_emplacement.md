@@ -929,8 +929,8 @@ Plan point par point.
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 7 min 32 s | — | — | — | e2e ×5 (12 min 33 s), socle + 8, vert, 1 flaky |
 | /review | ok | 30 min 42 s | 3 (2 min 16 s) | 3 (56 min 36 s) | — | api-mail 2B/2T, client-angular 1B/1T, reprise 3 (recette) : PR mises à jour |
-| /tech-writer | ok | 7 min 02 s | — | — | — | — |
+| /tech-writer | ok | 19 s | — | — | — | reprise 3 (recette) |
 | /recette | changes | 38 min 12 s | — | — | — | — |
-| **Total cycle** | | **3 h 09 min** | **10 (7 min 26 s)** | **14 (1 h 12 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **3 h 03 min** | **10 (7 min 26 s)** | **14 (1 h 12 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 01 s), restore ×1 (2 min 32 s)

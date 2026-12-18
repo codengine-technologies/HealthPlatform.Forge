@@ -38,7 +38,17 @@
   de traitement 5 → 1 ; hauteur de l'en-tête 102 → 194 px ; corps visible 663 → 576 px.
 - **Sonar** : non joué, aucun fichier analysé. **Contrats** (`contract_impact.py`) : aucun impact.
 - **Conventions apprises** : `conventions/e2e.md` (`etat-manuel-ne-prouve-pas-la-regle`).
-- **Cycle** : 1 h 23 min mesurées (`report.sh`, hors attente de l’arbitrage), 2 reprises.
+- **Recette humaine du 2026-12-18 (ko), reprise 3** : R1 titre « Pièces jointes (N) » retiré (`mail-attachment`,
+  `role="group"` + `aria-label` avec le nombre, bouton ZIP en fin de rangée) ; R2 liste de suggestions de `mail-tag` en
+  `position: absolute` ; R3 `mail-assignee-picker` rétrécissable dans la carte, infobulle `assigneeTitle()` ; R4
+  `mail-folder-item` : case réservée de 24 px quand il n'y a pas de menu, compteur poussé à droite, marge des tags
+  d'urgence retirée (défaut antérieur, inclus par décision humaine). Catalogue : E2E-DETAIL-004 v4, **E2E-FOLDER-008 v1**
+  (angular requis, mobile non applicable). RING-005 adapté sans montée de version. Preuves rouges : specs (R1, R3),
+  e2e (R2 26,9 px par mutation, R3, R4 4 px). Revue anticipée passage 6 APPROVED ; `/e2e` vert, socle + 8, 1 flaky
+  (DETAIL-004, proxy de dev). PR #418 et 12648 mises à jour.
+- **Conventions apprises (reprise 3)** : `conventions/angular.md` (`style-de-composant-absent-sous-vitest`),
+  `conventions/e2e.md` (trois trous du filet R2–R4, registre des flaky).
+- **Cycle** : 3 h 09 min mesurées au total (`report.sh`, recette comprise), 3 reprises.
 
 ### v0.1 — task-543 : Biologie, les anomalies comptées une fois
 
@@ -80,7 +90,8 @@
 |---|---|---|
 | Vue Biologie (weda2) | `Client/Angular/front/libs/mss/src/ui/biology/` | task-543 |
 | Corps du message, onglets (weda2) | `Client/Angular/front/libs/mss/src/features/mail/components/mail-body/` | task-542, task-543 |
-| Détail d'un message, en-tête (weda2) | `Client/Angular/front/libs/mss/src/features/mail/components/mail-detail/` | task-542 |
+| Détail d'un message, en-tête (weda2) | `Client/Angular/front/libs/mss/src/features/mail/components/mail-detail/`, `mail-attachment/`, `mail-tag/`, `mail-assignee-picker/` | task-542 |
+| Colonne des dossiers et étiquettes (weda2) | `Client/Angular/front/libs/mss/src/features/mail/components/mail-folder-item/` | task-542 |
 | Panneau latéral et cartes (weda2) | `Client/Angular/front/libs/mss/src/features/mail/components/mail-side-panel/`, `mail-ring-panel/`, `biology-ack-panel/` | task-542 |
 | Catalogue e2e | `Api/Mail/e2e/scenarios.yml` | task-542, task-543 |
 
