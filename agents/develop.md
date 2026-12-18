@@ -778,6 +778,17 @@ to apply from the first line — these are lessons `/lint-angular` and
 `@if`/`@for`, selector prefixes). A recurring lint error on fresh code
 means this step was skipped.
 
+**Before writing or changing any Angular/Ionic template, style or UI label
+(5b / 5c), load the skill `frontend-design`** (`Skill` tool,
+`.claude/skills/frontend-design/SKILL.md`, since 2026-12-18, human request) and
+apply its section « Application dans la forge », which overrides the rest of
+the skill : the existing charter always wins (`@weda/design-system` for
+`client-angular`, the Stitch reference for `client-mobile`), never a new palette
+or typeface ; the skill brings structure, restraint, the accessibility floor and
+the UI copy rules. A new or reshaped screen gets its short design plan in the
+`## Develop log` before the code. Pure logic (service, model, test) does not load
+it. Either way, write the `frontend-design : …` line in the `## Develop log`.
+
 **In `client-angular` (5b), locate before reading, with Serena** (MCP
 `serena-angular`, project `Client/Angular/front`) : same practice as Step 4,
 item 0b. The monorepo is large (~1 800 `.ts`) and `apps/weda2` consumes
@@ -818,6 +829,9 @@ by the `AZDO_PAT` already configured).
    fail-fast, `questions/{task-id}.md`. Never stash, never reset.
 
 3. **Write code** in `Client/Angular/` per the task's Angular scope :
+   - Screens, styles and labels per the skill `frontend-design` (Step 5
+     preamble) : `@weda/design-system` tokens and components first, never an
+     invented value
    - All UI strings via i18n (`@ngx-translate` or equivalent — no hardcoded
      strings if the DOD asks for it)
    - `data-testid` on every interactive element
@@ -871,6 +885,9 @@ repo (GitHub remote, `develop` branch), so the forge owns git here.
    proceed without the reference.
 
 3. **Write code** in `Client/Mobile/src/` per the task's mobile scope :
+   - Screens, styles and labels per the skill `frontend-design` (Step 5
+     preamble) : it helps translate the Stitch reference into Ionic, it never
+     replaces it
    - Reuse the existing Ionic/Angular components before creating new ones
    - FR labels (the MSS frontends use hardcoded FR, not ngx-translate — see
      the Angular convention) ; follow whatever the DOD asks
@@ -999,6 +1016,7 @@ Append a `## Develop log` section to the task file with :
   - No change : {repos where /simplify found nothing}
   - Rolled back (validation RED) : {repos, if any} — kept as developed
   - Skipped (contract/excluded) : dtos-mss, interop-cda, devops, psc-proxy-*
+- frontend-design : appliqué ({écrans ou composants}) | sans objet (aucun gabarit, style ni libellé Angular / Ionic touché)
 - DOD self-check : {N/M items verifiable via command} verified
 - Green marked : {repos} (`Tools/green/green.py`)
 - Next step : /review {task-id} --code
@@ -1049,7 +1067,9 @@ before it reaches the PR.
 - **Read the learned conventions before coding** : `conventions/csharp.md`
   before C# (Step 4), `conventions/angular.md` before Angular/Ionic
   (Step 5b/5c). They are auto-fed by `/sonar` and `/lint-*` — applying them
-  up front is what keeps the cleanup steps empty.
+  up front is what keeps the cleanup steps empty. Before any Angular/Ionic
+  template, style or UI label, also load the skill `frontend-design` (Step 5
+  preamble) : the charter wins, the `frontend-design : …` line is mandatory.
 - **Test-first for any behaviour change** (CLAUDE.md rule 1). Pure refactors
   rely on existing tests as the safety net.
 - **« Dead code » in the task file is a claim to verify, not a licence to delete**

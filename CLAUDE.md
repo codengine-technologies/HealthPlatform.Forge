@@ -597,6 +597,24 @@ d'emblée — une récidive lint/Sonar sur du code frais signale que le fichier
 n'a pas été lu. Les fixes de l'auto-fixer ESLint ne comptent pas (gratuits).
 Format d'entrée et protocole détaillés en tête de chaque fichier.
 
+### Design des écrans Angular et Ionic — skill `frontend-design` (depuis le 2026-12-18)
+
+Demande humaine du 2026-12-18 : le skill `frontend-design` (plugin officiel 1.1.1, Apache 2.0) est rapatrié dans
+`.claude/skills/frontend-design/`, donc versionné et présent sur chaque couloir. Il ne s'installe plus comme plugin.
+`/develop` le charge avant tout gabarit, style ou libellé d'interface créé ou modifié dans `client-angular` (Step 5b)
+ou `client-mobile` (Step 5c).
+
+- **La charte gagne** : `@weda/design-system` côté `client-angular`, la référence Stitch côté `client-mobile`. La
+  section « Application dans la forge », en tête du skill, prime sur le texte d'origine : ni nouvelle palette, ni
+  nouvelle police, ni question de goût à l'humain.
+- **Ce qu'il apporte** : une structure qui porte l'information, des animations sobres, un plancher d'accessibilité
+  (focus visible, `prefers-reduced-motion`) et une rédaction d'interface cohérente (une action garde son nom, une
+  erreur dit comment corriger). Un écran créé ou remanié a un plan court dans le `## Develop log`.
+- **Trace** : ligne `frontend-design : appliqué (…)` ou `sans objet` au `## Develop log`. Sans elle, le skill n'a pas
+  été lu.
+- **Mesure (règle d'or 5)** : les constats visuels et de libellés en recette (`## Retours de recette`) et au HAG, avant
+  et après. Sans effet, le skill se retire (règle d'or 6).
+
 Task lifecycle : `todo → wip → review → done → archived`
 - `tasks/todo-*.md` : PO a rédigé la US, en attente de `/start`
 - `tasks/wip-*.md`  : branche créée, `/develop` en cours **OU** mode `no-code` (l'humain code lui-même)
