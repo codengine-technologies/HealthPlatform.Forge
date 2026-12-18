@@ -2,6 +2,7 @@
 
 **Repos**: api-mail, client-angular
 **Couloir**: forge-2
+**Reprises**: 1
 **Dependencies**: aucune
 **Epic**: E028
 
@@ -177,8 +178,9 @@ différents (task-542 : le libellé du patient ; celle-ci : la barre et les sect
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 53 s | — | — | — | — |
-| /develop | failed | 29 min 19 s | 1 (42 s) | 4 (6 min 16 s) | — | api-mail 0B/1T, client-angular 1B/3T, arbitrage humain : divergence mobile d'E2E-BIO-011 — questions/task-543.md ; reste fait, poussé, vert |
-| **Total cycle** | | **30 min 12 s** | **1 (42 s)** | **4 (6 min 16 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 min 11 s | 1 (42 s) | 5 (7 min 11 s) | — | api-mail 0B/2T, client-angular 1B/3T, reprise après arbitrage : divergence mobile E2E-BIO-011 posée |
+| /review-code | changes | 3 min 12 s | — | — | — | reprise 1 |
+| **Total cycle** | | **5 min 17 s** | **1 (42 s)** | **5 (7 min 11 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -218,7 +220,7 @@ différents (task-542 : le libellé du patient ; celle-ci : la barre et les sect
   - identifiant libre vérifié sur `origin/develop` et toutes les branches ouvertes d'api-mail.
   - catalogue relu (`yaml.safe_load`) et `ScenarioCatalogTests` verts (20/20).
   - `npx tsc --noEmit -p e2e/mss-e2e/tsconfig.json` vert ; ESLint 0 erreur sur les fichiers touchés.
-  - **Divergence `mobile` non posée** : l'accord humain demandé par la task n'est pas écrit (voir `questions/task-543.md`).
+  - **Divergence `mobile` non posée** au premier passage : l'accord humain n'était pas écrit (voir `questions/task-543.md`).
 - Mesure (règle d'or 5), compte rendu HPRIM de référence (potassium « H », glycémie hors bornes sans indicateur,
   créatinine partielle), onglet Biologie ouvert, sections dépliées : le nombre d'anomalies est écrit **3 fois avant**
   (onglet, pastille de la barre, en-tête de section), **1 fois après** (le bouton « Hors norme · 1 »). Mesure faite par
@@ -229,4 +231,44 @@ différents (task-542 : le libellé du patient ; celle-ci : la barre et les sect
 - Green marked : client-angular (5bce5a29). api-mail non marqué (suite complète non jouée).
 - DOD self-check : tout vérifiable fait, sauf la divergence temporaire `mobile` d'E2E-BIO-011, en attente de
   l'accord humain.
-- Next step : arrêt sur `questions/task-543.md` (arbitrage humain demandé par la task), puis `/review task-543 --code`.
+- Arrêt sur `questions/task-543.md` (arbitrage humain demandé par la task).
+
+### Reprise de l'étape après arbitrage (2026-12-18)
+
+- Décision humaine du 2026-12-17 (encadré du task file, `questions/task-543.md` Résolu) : divergence temporaire
+  `mobile` d'E2E-BIO-011 accordée.
+- api-mail : a99407a4 test(e2e): E2E-BIO-011 — divergence temporaire mobile vers task-544 — bloc `divergences:
+  mobile: { raison, tache: task-544 }` ; catalogue relu (`yaml.safe_load`), `ScenarioCatalogTests` verts (20/20).
+- client-angular inchangé depuis 5bce5a29 (vert marqué). `**Reprises**` inchangé : ce n'est pas une reprise de revue.
+- Next step : /review task-543 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée, 2026-12-18) — CHANGES REQUESTED
+
+- Relecteur : sous-agent `reviewer` (indépendant). Serena : utilisé (3 recherches : `isShowingBiology`,
+  `abnormalCount`, `BiologyComponent`), complété par `git grep` (gabarits, specs e2e, `totalValues()`).
+- Contrats (`contract_impact.py check`, 0) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Règle 1b : aucun endpoint touché (catalogue seul côté api-mail). Côté frontend, E2E-BIO-011 : bouton « Hors norme · 1 »
+  vu rouge sur le code d'avant ; pastille de l'onglet absente / présente selon l'onglet ; filtre affirmé ; négatif de
+  section **sans précondition (B1)**.
+- DoD, clause e2e : E2E-BIO-011 v1 dans le diff du catalogue, test `@E2E-BIO-011` version 1, divergence `mobile` vers
+  task-544 conforme à l'accord humain.
+- Règles 1 à 6 appliquées ; `totalValues()` retiré sans autre appelant ; libellés FR ; LF conservé. Prettier : 4 fichiers
+  déjà non conformes sur la branche d'intégration (non imputable, `/lint-angular`).
+
+#### À corriger par la reprise
+
+- **B1** — `front/e2e/mss-e2e/specs/functional.e2e.ts` (E2E-BIO-011, négatif `biology-section-abnormal-count`) : absence
+  affirmée sans jamais voir l'élément rendu (`precondition-du-negatif`). Plier la section du potassium, lire son nombre
+  « 1 », la redéplier, puis l'absence ; preuve par mutation (retirer `!isSectionExpanded(...)` de
+  `biology.component.html`) qui fait tomber l'assertion d'absence.
+- **B2** — DoD « Rien n'est perdu » : la barre d'un document PDF n'a pas de test (nom du fichier, bascule PDF / vue
+  structurée, « Télécharger »). Ajouter un test de composant de conservation sur un document `hasExternalPdf: true`.
+
+#### Arbitrage humain
+
+- (non bloquant, à signaler au HAG) Sur un résultat HPRIM, l'onglet du document affiche aussi `mss-biology` : sa barre
+  change comme celle de l'onglet Biologie (« N analyses » retiré), et le nombre y est écrit deux fois (pastille de
+  l'onglet Biologie, gardée par la règle 3, et bouton « Hors norme · N »). Conforme à la lettre des règles 1 et 3 ;
+  recommandation de la forge : garder tel quel (composant partagé, rien de perdu).
