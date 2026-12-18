@@ -525,6 +525,26 @@ jointes (règle 7), avis (règle 9), doublon et patient (règles 14, 15).
   confirmé par `/e2e`.
 - Serena : non utilisé, repli git grep (appelants de `applyOpeningRule` : le seul effet du composant).
 
+### Reprise 2 (revue anticipée, passage 2)
+
+- **B2** — DETAIL-004 v3, étape 3 refaite sur un message jamais fermé à la main : à 1 920 px, le message à traiter a le
+  panneau ouvert par la règle (prémisse affirmée), puis 1 366 px sur le même message → rail. **Vu rouge sur la pile
+  e2e montée** (`run.mjs --serve-only`) par mutation `newMessage || (widthChanged && Date.now() < 0)`, servie
+  (relue dans le bundle du serveur de dev) : rouge sur « lecture étroite sur le même message : le panneau part en
+  rail » ; restauré à l'identique, servi, vert. Premier essai de mutation invalide (variable devenue inutilisée,
+  TS6133 : l'ancien bundle restait servi), repéré par la relecture du bundle (consigne `mutation-non-servie`).
+  Prévention : `conventions/e2e.md`, nouvelle entrée `etat-manuel-ne-prouve-pas-la-regle`.
+- **S7** — `show()` compte comme un choix fait à la main sur le message : une carte demandée (rail, avis, tableau de
+  bord) n'est pas refermée par la première mesure étroite. Test de composant vu rouge sur le code d'avant, vert après.
+- **S8** — le test « titre qui porte son bouton » couvre aussi la carte `duplicate`.
+- **Scénarios weda2 joués sur la pile montée** : DETAIL-004, DETAIL-006, WEDA-002, BIO-001, BIO-003, BIO-007, RING-002
+  verts ; et la liste « sans changer de version » (PATIENT-002, DETAIL-001, DETAIL-003, ATTACH-001, ATTACH-002,
+  RECEIPT-002, RECEIPT-003, BIO-010, TAG-001, TRIAGE-001, TRIAGE-007, SHARED-003, CONV-001, ASSIGN-001, ASSIGN-002,
+  RING-001, RING-003, RING-006) verte. Deux rouges au premier passage, corrigés dans le test seul : BIO-007 lisait la
+  note du message (« Pour info ») au lieu de celle du compte rendu ; RING-001 lisait toute la ligne « Traité », qui
+  porte désormais « Remettre à traiter ».
+- Serena : non utilisé, repli git grep.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -586,6 +606,6 @@ Aucun.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 44 s | — | — | — | — |
-| /develop | ok | 7 min 08 s | 5 (3 min 28 s) | 8 (11 min 12 s) | — | client-angular 5B/6T, api-mail 0B/2T, reprise 1 |
+| /develop | ok | 36 min 39 s | 6 (4 min 12 s) | 9 (12 min 54 s) | — | client-angular 6B/7T, api-mail 0B/2T, reprise 2 |
 | /review-code | changes | 3 min 47 s | — | — | — | reprise 2 |
-| **Total cycle** | | **11 min 39 s** | **5 (3 min 28 s)** | **8 (11 min 12 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **41 min 11 s** | **6 (4 min 12 s)** | **9 (12 min 54 s)** | **0 (0.0 s)** | |

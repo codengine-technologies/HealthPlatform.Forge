@@ -1183,6 +1183,19 @@ dépassée.
 - **Origine** : task-532 (nuit e2e du 2026-12-15)
 - **Occurrences** : 1
 
+### etat-manuel-ne-prouve-pas-la-regle — Un état obtenu par un geste manuel ne prouve pas la règle automatique
+- **Piège** : E2E-DETAIL-004 v3 (weda2) affirmait « sur un écran de portable, le panneau part en rail » sur un
+  message où le praticien venait de masquer le panneau à la main. Le choix manuel prime sur la règle de largeur : le
+  rail était là quelle que soit la règle. Le défaut que la règle corrigeait (panneau resté superposé quand la lecture
+  devient étroite, B1 de la revue anticipée) passait le test vert.
+- **Consigne** : un test qui prouve une règle automatique (ouverture, repli, tri, filtre par défaut) part d'un état
+  que **seule cette règle** a produit : pas de geste manuel sur le même objet avant l'assertion. La prémisse (« le
+  panneau est ouvert par la règle ») s'affirme d'abord, puis le changement qui déclenche la règle, puis l'effet.
+- **Preuve** : `|| widthChanged` retiré de `mail-side-panel.component.ts` fait tomber l'étape 3 de DETAIL-004 sur
+  « lecture étroite sur le même message : le panneau part en rail » ; restauré, vert.
+- **Origine** : task-542 (/review --code, passage 2)
+- **Occurrences** : 1
+
 ## Registre des flaky
 
 *(tenu par `/e2e` : une ligne par test vert au second essai ; troisième occurrence du même test →
