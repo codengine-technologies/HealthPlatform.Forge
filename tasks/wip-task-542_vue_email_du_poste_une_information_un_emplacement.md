@@ -550,6 +550,12 @@ jointes (règle 7), avis (règle 9), doublon et patient (règles 14, 15).
 Sonar : non joué — aucun fichier analysé par Sonar dans api-mail (seul `e2e/scenarios.yml` change ; règle du
 2026-11-19, task-485). Pas de tableau de KPIs : la dette d'api-mail n'est pas modifiée par cette task.
 
+## Lint log
+
+- `/lint-angular` (forge-1, 2026-12-18) : base `origin/feature/nova-mss-weda-integration`, ESLint lancé sur les 14 fichiers `.ts` de la task (contournement task-367 : `nx affected --projects=tag:scope:mss` ne restreint pas le périmètre).
+- Baseline : **0 erreur**, 22 warnings (`jsdoc/require-example` ×18, `max-lines` ×3, `complexity` ×1), 0 auto-corrigeable.
+- Itérations : 0 — rien à corriger, aucun commit. Le vert marqué par `/develop` sur `a6fd8869` reste valable (arbre inchangé).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -626,4 +632,7 @@ Aucun.
 | /develop | ok | 36 min 39 s | 6 (4 min 12 s) | 9 (12 min 54 s) | — | client-angular 6B/7T, api-mail 0B/2T, reprise 2 |
 | /review-code | ok | 2 min 15 s | — | — | — | — |
 | /sonar | skipped | 0.2 s | — | — | — | aucun fichier analysé par Sonar |
-| **Total cycle** | | **39 min 40 s** | **6 (4 min 12 s)** | **9 (12 min 54 s)** | **0 (0.0 s)** | |
+| /lint-angular | ok | 34 s | — | — | — | 0 erreur, 22 warnings |
+| **Total cycle** | | **40 min 15 s** | **6 (4 min 12 s)** | **9 (12 min 54 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×1 (20 s)
