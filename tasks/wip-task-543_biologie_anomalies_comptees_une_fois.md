@@ -2,6 +2,7 @@
 
 **Repos**: api-mail, client-angular
 **Couloir**: forge-2
+**Reprises**: 1
 **Dependencies**: aucune
 **Epic**: E028
 
@@ -178,7 +179,8 @@ différents (task-542 : le libellé du patient ; celle-ci : la barre et les sect
 |---|---|---|---|---|---|---|
 | /start | ok | 53 s | — | — | — | — |
 | /develop | ok | 1 min 11 s | 1 (42 s) | 5 (7 min 11 s) | — | api-mail 0B/2T, client-angular 1B/3T, reprise après arbitrage : divergence mobile E2E-BIO-011 posée |
-| **Total cycle** | | **2 min 05 s** | **1 (42 s)** | **5 (7 min 11 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 12 s | — | — | — | reprise 1 |
+| **Total cycle** | | **5 min 17 s** | **1 (42 s)** | **5 (7 min 11 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -239,3 +241,34 @@ différents (task-542 : le libellé du patient ; celle-ci : la barre et les sect
   mobile: { raison, tache: task-544 }` ; catalogue relu (`yaml.safe_load`), `ScenarioCatalogTests` verts (20/20).
 - client-angular inchangé depuis 5bce5a29 (vert marqué). `**Reprises**` inchangé : ce n'est pas une reprise de revue.
 - Next step : /review task-543 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée, 2026-12-18) — CHANGES REQUESTED
+
+- Relecteur : sous-agent `reviewer` (indépendant). Serena : utilisé (3 recherches : `isShowingBiology`,
+  `abnormalCount`, `BiologyComponent`), complété par `git grep` (gabarits, specs e2e, `totalValues()`).
+- Contrats (`contract_impact.py check`, 0) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Règle 1b : aucun endpoint touché (catalogue seul côté api-mail). Côté frontend, E2E-BIO-011 : bouton « Hors norme · 1 »
+  vu rouge sur le code d'avant ; pastille de l'onglet absente / présente selon l'onglet ; filtre affirmé ; négatif de
+  section **sans précondition (B1)**.
+- DoD, clause e2e : E2E-BIO-011 v1 dans le diff du catalogue, test `@E2E-BIO-011` version 1, divergence `mobile` vers
+  task-544 conforme à l'accord humain.
+- Règles 1 à 6 appliquées ; `totalValues()` retiré sans autre appelant ; libellés FR ; LF conservé. Prettier : 4 fichiers
+  déjà non conformes sur la branche d'intégration (non imputable, `/lint-angular`).
+
+#### À corriger par la reprise
+
+- **B1** — `front/e2e/mss-e2e/specs/functional.e2e.ts` (E2E-BIO-011, négatif `biology-section-abnormal-count`) : absence
+  affirmée sans jamais voir l'élément rendu (`precondition-du-negatif`). Plier la section du potassium, lire son nombre
+  « 1 », la redéplier, puis l'absence ; preuve par mutation (retirer `!isSectionExpanded(...)` de
+  `biology.component.html`) qui fait tomber l'assertion d'absence.
+- **B2** — DoD « Rien n'est perdu » : la barre d'un document PDF n'a pas de test (nom du fichier, bascule PDF / vue
+  structurée, « Télécharger »). Ajouter un test de composant de conservation sur un document `hasExternalPdf: true`.
+
+#### Arbitrage humain
+
+- (non bloquant, à signaler au HAG) Sur un résultat HPRIM, l'onglet du document affiche aussi `mss-biology` : sa barre
+  change comme celle de l'onglet Biologie (« N analyses » retiré), et le nombre y est écrit deux fois (pastille de
+  l'onglet Biologie, gardée par la règle 3, et bouton « Hors norme · N »). Conforme à la lettre des règles 1 et 3 ;
+  recommandation de la forge : garder tel quel (composant partagé, rien de perdu).
