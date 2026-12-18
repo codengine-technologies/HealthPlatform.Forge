@@ -545,6 +545,11 @@ jointes (règle 7), avis (règle 9), doublon et patient (règles 14, 15).
   porte désormais « Remettre à traiter ».
 - Serena : non utilisé, repli git grep.
 
+## Sonar log
+
+Sonar : non joué — aucun fichier analysé par Sonar dans api-mail (seul `e2e/scenarios.yml` change ; règle du
+2026-11-19, task-485). Pas de tableau de KPIs : la dette d'api-mail n'est pas modifiée par cette task.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -620,4 +625,5 @@ Aucun.
 | /start | ok | 44 s | — | — | — | — |
 | /develop | ok | 36 min 39 s | 6 (4 min 12 s) | 9 (12 min 54 s) | — | client-angular 6B/7T, api-mail 0B/2T, reprise 2 |
 | /review-code | ok | 2 min 15 s | — | — | — | — |
+| /sonar | skipped | 0.2 s | — | — | — | aucun fichier analysé par Sonar |
 | **Total cycle** | | **39 min 40 s** | **6 (4 min 12 s)** | **9 (12 min 54 s)** | **0 (0.0 s)** | |
