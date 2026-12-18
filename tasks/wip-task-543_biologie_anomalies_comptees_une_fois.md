@@ -182,7 +182,9 @@ différents (task-542 : le libellé du patient ; celle-ci : la barre et les sect
 | /review-code | ok | 1 min 46 s | — | — | — | — |
 | /sonar | skipped | 0.1 s | — | — | — | aucun fichier analysé par Sonar |
 | /lint-angular | ok | 45 s | — | — | — | 0 erreur ESLint |
-| **Total cycle** | | **51 min 18 s** | **2 (1 min 24 s)** | **6 (8 min 59 s)** | **0 (0.0 s)** | |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 2 min 54 s | — | — | — | e2e ×2 (2 min 30 s) |
+| **Total cycle** | | **54 min 13 s** | **2 (1 min 24 s)** | **6 (8 min 59 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (38 s)
 
@@ -340,3 +342,32 @@ de KPI : la PR api-mail le dit.
 - `/lint-angular` (Mode A) : `npx nx affected -t lint --base=origin/feature/nova-mss-weda-integration --head=HEAD
   --parallel=3 --projects=tag:scope:mss` — 0 erreur à la base, aucune itération nécessaire, aucun commit.
 - Build / test non rejoués par cette étape : arbre inchangé depuis le vert marqué par `/develop` (a36be0c4).
+
+## E2E log
+
+| Voie | Jouée | Mode | Durée | HEAD |
+|---|---|---|---|---|
+| mobile | jouée | both (montage commun) | 149 s | api-mail a99407a4, client-mobile 2c1bc227 (develop, non touché) |
+| angular | jouée | both (montage commun) | 147 s | api-mail a99407a4, client-angular a36be0c4 |
+
+Périmètre : `socle,E2E-BIO-011` (`scope.txt`, identique dans les deux `*-lane.json`).
+
+Socle + 1 scénario créé : E2E-BIO-011
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-BIO-011 | 1 | headless | Le filtre « Hors norme » compte les anomalies une fois | ✅ | ⛔ non joué · divergence (task-544) |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Divergences temporaires ouvertes** (1) :
+
+- E2E-BIO-011 [mobile] — le mobile adopte le bouton « Hors norme · N » avec task-544 — résorbée par task-544
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+Démontage : aucun conteneur e2e résiduel ; ports 5052, 3993, 3465, 3143, 4200, 47399 libres (vérifié après la voie). Avertissement « parcours touchés sans spec e2e modifié » : sans objet (spec weda2 modifiée).
