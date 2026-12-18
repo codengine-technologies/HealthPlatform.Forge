@@ -1,7 +1,7 @@
 # todo-task-542.md — Vue email du poste : une information, un seul emplacement
 
 **Repos**: api-mail, client-angular
-**Reprises**: 1
+**Reprises**: 2
 **Couloir**: forge-1
 **Dependencies**: aucune
 **Epic**: E028
@@ -555,6 +555,30 @@ Règle 1b : aucune route ni règle serveur ne change ; la preuve des parcours es
 
 Aucun.
 
+### Passage 2 (revue anticipée, après la reprise 1) — CHANGES REQUESTED
+
+Relecteur : sous-agent `reviewer`. Serena : utilisé (9 recherches, `serena-angular`), complété par git grep.
+Contrats : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+Reprise 1 relue d'abord : rien de cassé (choix manuel, rail, Échap, clic dans la lecture, `requestedSidePanel`,
+`ResizeObserver` à valeur égale, `h3` sans effet de style). B1, S2 à S6 corrigés, preuves consignées. Aucune récidive.
+
+#### À corriger par la reprise
+
+- **B2 (bloquant)** — `functional.e2e.ts`, DETAIL-004 v3, étape 3 : à 1 366 px, « le panneau est en rail » est vrai
+  parce que le panneau a été fermé à la main sur ce message à l'étape 2 ; retirer `widthChanged` laisse le test vert.
+  Le comportement de B1 n'a pas de preuve de parcours (règle 1b, côté frontend). Refaire l'étape sur un message à
+  traiter jamais fermé à la main (ouvert à 1 920 px, panneau ouvert, puis 1 366 px → rail), preuve rouge par mutation
+  (`widthChanged` retiré, scénario rejoué seul), et entrée dans `conventions/e2e.md` : un état obtenu par un geste
+  manuel ne prouve pas la règle automatique.
+- S7 — `show()` (icône du rail, avis « Acquitter », lien du tableau de bord) avant la première mesure : la mesure
+  étroite qui suit referme ce que `show()` vient d'ouvrir. Faire compter `show()` comme un choix fait à la main sur le
+  message, avec un test vu rouge.
+- S8 — le test « titre qui porte son bouton » couvre aussi la carte `duplicate`.
+
+#### Arbitrage humain
+
+Aucun.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-542 --sync` — ne pas éditer à la main)*
@@ -563,5 +587,5 @@ Aucun.
 |---|---|---|---|---|---|---|
 | /start | ok | 44 s | — | — | — | — |
 | /develop | ok | 7 min 08 s | 5 (3 min 28 s) | 8 (11 min 12 s) | — | client-angular 5B/6T, api-mail 0B/2T, reprise 1 |
-| /review-code | changes | 3 min 52 s | — | — | — | reprise 1 |
-| **Total cycle** | | **11 min 45 s** | **5 (3 min 28 s)** | **8 (11 min 12 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 47 s | — | — | — | reprise 2 |
+| **Total cycle** | | **11 min 39 s** | **5 (3 min 28 s)** | **8 (11 min 12 s)** | **0 (0.0 s)** | |
