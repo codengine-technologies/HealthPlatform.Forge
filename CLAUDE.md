@@ -135,6 +135,16 @@ de bout en bout, sauf merge final.
    Quand une reprise corrige un **parcours rouge**, `/develop` rejoue d'abord les seuls scénarios
    rouges (`--serve-only` + `playwright --grep E2E-…`) pour voir le correctif vert, puis la chaîne
    rejoue le socle et les scénarios créés ou montés de version sur les deux clients avant la PR.
+5. **Rattraper `develop` n'est pas une reprise** (task-539, demande humaine du 2026-12-16 : task-470 et task-472
+   refusées par `/recette` en code 4, chaque rattrapage coûtait une reprise complète, ≈ 1 h 30 à 2 h). Quand la
+   fusion avec la branche d'intégration est en conflit (`/review` étape 8, ou `/recette` code 4 avec l'accord de
+   l'humain), un passage « synchronisation » lance `/develop --synchro` : fusion, résolution qui garde les deux
+   côtés, build + suite complète, puis `/review --code` sur **la seule résolution** (`git show --remerge-diff`).
+   `/sonar` saute quand la fusion est le seul code nouveau, et `/e2e` ajoute les scénarios que la fusion a apportés
+   (`lane_cache.py --since-base`). Compteur séparé `**Synchronisations**: N`, 3 au plus ; `**Reprises**` ne bouge
+   pas. Une résolution refusée par la revue repasse en reprise ordinaire. Le catalogue `e2e/scenarios.yml` reste en
+   fusion normale : la fusion « union » essayée par task-539 entrelaçait deux entrées (décision humaine du
+   2026-12-16) ; le chargeur refuse désormais une clé en double dans une entrée.
 
 Les garde-fous : 5 reprises au plus, un même bloquant revenu une seconde fois arrête la chaîne
 (règle 13, relevée le 2026-11-18), HAG au merge. Mesure attendue (règle d'or 5) : un tour de reprise ≈ 15 min au lieu de ≈ 45 min,
@@ -340,6 +350,9 @@ arbitre : `Tools/lanes/lane.sh` (tests : `bash Tools/lanes/test_lane.sh`).
   trois couloirs y poussent en même temps. `sync` pose aussi le bit d'exécution de tout script `.sh`
   commité : sous Windows, git et GitKraken l'oublient, et l'appel direct échoue alors sur les VM Linux
   (deux fois le 2026-12-10). `Tools/repos/pull.sh` signale à chaque `/start` un script resté sans bit.
+  `sync` embarque aussi toujours `metrics/timings.jsonl`, nommé ou non (task-539) : un commit qui ne nommait que
+  le task file laissait le journal sur la machine (180 lignes de forge-3 jamais poussées). Et `report.py --sync`
+  garde les lignes de `## Timings` des étapes absentes du journal local, au lieu de les effacer.
 - **`metrics/timings.jsonl` fusionne en `union`** (`.gitattributes`) : des ajouts concurrents gardent
   toutes les lignes au lieu d'un conflit.
 - **Nom du couloir** : `$FORGE_LANE`, sinon le nom de la machine (`lane.sh id`). Les VM le posent dans
@@ -583,6 +596,24 @@ récidive → compteur incrémenté. `/develop` applique les « Consignes »
 d'emblée — une récidive lint/Sonar sur du code frais signale que le fichier
 n'a pas été lu. Les fixes de l'auto-fixer ESLint ne comptent pas (gratuits).
 Format d'entrée et protocole détaillés en tête de chaque fichier.
+
+### Design des écrans Angular et Ionic — skill `frontend-design` (depuis le 2026-12-18)
+
+Demande humaine du 2026-12-18 : le skill `frontend-design` (plugin officiel 1.1.1, Apache 2.0) est rapatrié dans
+`.claude/skills/frontend-design/`, donc versionné et présent sur chaque couloir. Il ne s'installe plus comme plugin.
+`/develop` le charge avant tout gabarit, style ou libellé d'interface créé ou modifié dans `client-angular` (Step 5b)
+ou `client-mobile` (Step 5c).
+
+- **La charte gagne** : `@weda/design-system` côté `client-angular`, la référence Stitch côté `client-mobile`. La
+  section « Application dans la forge », en tête du skill, prime sur le texte d'origine : ni nouvelle palette, ni
+  nouvelle police, ni question de goût à l'humain.
+- **Ce qu'il apporte** : une structure qui porte l'information, des animations sobres, un plancher d'accessibilité
+  (focus visible, `prefers-reduced-motion`) et une rédaction d'interface cohérente (une action garde son nom, une
+  erreur dit comment corriger). Un écran créé ou remanié a un plan court dans le `## Develop log`.
+- **Trace** : ligne `frontend-design : appliqué (…)` ou `sans objet` au `## Develop log`. Sans elle, le skill n'a pas
+  été lu.
+- **Mesure (règle d'or 5)** : les constats visuels et de libellés en recette (`## Retours de recette`) et au HAG, avant
+  et après. Sans effet, le skill se retire (règle d'or 6).
 
 Task lifecycle : `todo → wip → review → done → archived`
 - `tasks/todo-*.md` : PO a rédigé la US, en attente de `/start`
@@ -1300,7 +1331,8 @@ arbitrages ne bloquent pas : ils vont dans la PR, à trancher au merge (HAG).
 Garde-fous : **5 reprises au plus** par task (champ `**Reprises**: N` du task file) ; un même
 bloquant **peut revenir une fois** (récidive tolérée, notée « récidive » dans la liste de la reprise) ;
 **revenu une seconde fois**, il arrête la chaîne ; un bloquant qui demande une décision l'arrête
-aussitôt.
+aussitôt. Rattraper la branche d'intégration n'est pas une reprise : compteur `**Synchronisations**: N`,
+3 au plus (task-539, « Revue anticipée et marqueur vert », point 5).
 
 > **Relevé le 2026-11-18, demande humaine (task-487).** Le plafond était de 2 reprises, et un
 > bloquant revenu une seule fois arrêtait tout. Le plafond datait d'avant la revue anticipée,

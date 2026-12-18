@@ -152,6 +152,34 @@ Règles :
 - **Hébergement HDS** : oui — base de la boîte
 - **AIPD / impact RGPD** : inchangée — la lecture d'un message n'est plus révélée à l'expéditeur à l'insu du médecin
 
+## Retours de recette
+
+### Recette du 2026-12-17 — **ok** (humain, poste)
+
+- **Code monté**, chaque branche fusionnée localement avec son intégration, sans conflit :
+  - api-mail : `d22857bb`, avec 4 commits de `develop` ;
+  - client-mobile : `d9be224`, avec 3 commits de `develop` ;
+  - client-angular : `3c5dff60`, avec 4 commits de `feature/nova-mss-weda-integration`.
+- **Montage** : 122 s. Un premier essai a échoué parce que `postgres-pgvector` refusait les connexions : il sortait
+  d'un redémarrage, et son fsync a duré ~7 min. Rien n'a été touché.
+- **Boîte** : `virginie.medecinrpps0062267@medecin.formation.mssante.fr`.
+- **Parcours proposés** :
+  - règle 1, avec les CDA, leur PDF et une pièce `DOC00001.html` (`text/html`) :
+    - INBOX UID 5118, « Compte-rendu de consultation LOUIS Jayson » ;
+    - INBOX UID 5120, « SEYFERT Marie » ;
+  - lecture HPRIM après task-535 : INBOX UID 16335 (`resultat.hpm`) ;
+  - images distantes collées dans un mail envoyé à soi-même ;
+  - liens `tel:` et `app.weda.fr` sur mobile ;
+  - export CSV d'un objet `=HYPERLINK(…)` ;
+  - liens de l'assistant IA.
+- **Verdict humain** : ok. Le détail point par point n'a pas été communiqué.
+- **Non montable en recette** :
+  - le transfert d'une pièce qui déclare 2 Go, couvert par le test d'intégration de transfert ;
+  - les images déguisées (`https:\\`, `<base>`, `srcdoc`), couvertes par E2E-DETAIL-007.
+
+  Les seeds de ces deux cas ne se déposent que dans la boîte IMAP de `/e2e`.
+- Bases de dev non restaurées (recette ok).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-470 --sync` — ne pas éditer à la main)*
@@ -159,7 +187,7 @@ Règles :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | 3 branches fix/ (api-mail, client-mobile, client-angular) |
-| /recette | failed | 1 min 05 s | — | — | — | — |
+| /recette | ok | 34 min 16 s | — | — | — | — |
 | /develop | ok | 40 min 07 s | 32 (18 min 35 s) | 42 (4 h 38 min) | — | api-mail 21B/27T, client-angular 5B/7T, client-mobile 6B/8T, e2e ×2 (9 min 22 s), reprise 9, synchronisation, S2 vert |
 | /review-code | ok | 1 min 42 s | — | — | — | passage 13 APPROVED |
 | /sonar | ok | 32 min 19 s | 5 (6 min 49 s) | 20 (1 h 53 min) | 8 (4 min 49 s) | api-mail 5B/20T, après reprise 9, QG OK, 96,9 % |
@@ -168,9 +196,7 @@ Règles :
 | /e2e | ok | 3 min 10 s | — | — | — | e2e ×9 (16 min 07 s), après reprise 9, vert, aucun flaky |
 | /review | ok | 39 s | 2 (1 min 31 s) | 2 (27 min 14 s) | — | api-mail 1B/1T, client-mobile 1B/1T, e2e ×1 (0.7 s), PR mises à jour après recette (api-mail #413, mobile #157, angular !12564) |
 | /tech-writer | ok | 10 s | — | — | — | E025, v0.10 complétée (reprise 9) |
-| **Total cycle** | | **1 h 21 min** | **39 (26 min 57 s)** | **64 (6 h 59 min)** | **8 (4 min 49 s)** | |
-
-Autres commandes mesurées : lint ×6 (2 min 35 s), restore ×4 (2 min 34 s)
+| **Total cycle** | | **35 min 16 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | hors /develop, /review-code, /sonar, /lint-angular, /lint-mobile, /e2e, /review, /tech-writer : absentes du journal de cette machine |
 
 ## Branches
 

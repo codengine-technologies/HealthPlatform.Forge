@@ -2,10 +2,10 @@
 
 > **Statut** : 🟡 En cours — 5 features validées et livrées (task-473, task-467, task-468, task-469, task-471), 6 livrées en attente de validation (task-530, task-474, task-476, task-470, task-538, task-472), 1 à venir, 1 abandonnée.
 > **Modèle** : task-driven
-> **Version** : 0.12
+> **Version** : 0.14
 > **Auteur** : PO forge (audit du 2026-11-12/13)
 > **Audience** : PO, médecins, secrétaires médicales, direction, conformité
-> **Dernière mise à jour** : 2026-12-16
+> **Dernière mise à jour** : 2026-12-17
 > **Vue ingénierie** : [E025-Changelogs.md](E025-Changelogs.md)
 
 ---
@@ -65,11 +65,11 @@ porte.
 
 | Fonctionnalité | Ce que le praticien peut faire | Tasks | Statut |
 |---|---|---|---|
-| L'anomalie du laboratoire n'est jamais perdue | Voir toujours un résultat que le laboratoire a signalé anormal, sur le web comme sur le mobile ; ne plus voir une valeur que le laboratoire a corrigée ou retirée ; savoir qu'une panne est une panne, jamais « rien à signaler » | task-467 | ✅ Livrée |
+| L'anomalie du laboratoire n'est jamais perdue | Voir toujours un résultat que le laboratoire a signalé anormal, sur le web comme sur le mobile ; ne plus voir une valeur que le laboratoire a corrigée ou retirée ; savoir qu'une panne est une panne, jamais « rien à signaler » | task-467, task-537 | ✅ Livrée |
 | Chaque document au bon patient | Trouver un compte rendu, son PDF et l'identité affichée toujours rattachés au bon patient ; le rattachement automatique n'a lieu que sur une identité sûre, et le doute part en intégration manuelle | task-468 | ✅ Livrée |
 | Une rédaction sans script | Citer un message reçu, reprendre un brouillon, utiliser un modèle ou une signature sans qu'aucun contenu venu d'ailleurs ne puisse agir dans la rédaction | task-469 | ✅ Livrée |
 | Pièces jointes et contenus distants maîtrisés | Ouvrir une pièce jointe ou un message sans qu'il s'exécute dans l'application ni charge une ressource distante sans votre geste | task-470 | 🟡 Livrée, en attente de validation |
-| Un accès à la messagerie réservé et des journaux sans donnée de santé | Compter sur un accès ouvert seulement à votre session, refermé dès qu'elle tombe, et sur des journaux techniques qui ne contiennent aucune donnée de santé | task-471 | ✅ Livrée |
+| Un accès à la messagerie réservé et des journaux sans donnée de santé | Compter sur un accès ouvert seulement à votre session, refermé dès qu'elle tombe, et sur des journaux techniques qui ne contiennent aucune donnée de santé | task-471, task-541 | ✅ Livrée |
 | Boîte partagée : chaque acte à son auteur | Dans une boîte partagée, garder pour vous ce qui vous appartient, et lire un journal d'audit complet où chaque acte porte le nom de la personne qui l'a fait | task-472 | 🟡 Livrée, en attente de validation |
 | Un courrier jamais envoyé deux fois, une synchronisation qui ne perd rien | Envoyer un courrier qui part une seule fois, même quand l'enregistrement de la trace est momentanément saturé ; retrouver tous ses messages après une synchronisation, y compris ceux arrivés pendant ; lire les heures à l'heure de Paris dans un accusé de lecture, un export et la vue « aujourd'hui » | task-473 | ✅ Livrée |
 | Des saisies bornées et des erreurs claires | Recevoir un message d'erreur compréhensible, sans détail technique ; utiliser un assistant qui ne prend jamais le contenu d'un mail pour une consigne | task-474 | 🟡 Livrée, en attente de validation |
@@ -190,11 +190,11 @@ La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deu
 
 | Feature | Statut | Couverture | Tasks contributives |
 |---|---|---|---|
-| L'anomalie du laboratoire n'est jamais perdue | ✅ Livrée | Serveur de messagerie, application web et application mobile ; parcours rejoués sur le web et le mobile | task-467 |
+| L'anomalie du laboratoire n'est jamais perdue | ✅ Livrée | Serveur de messagerie, application web et application mobile ; parcours rejoués sur le web et le mobile, et chaque nuit sur les suites complètes (correctif du filet nocturne en attente de validation, task-537) | task-467, task-537 |
 | Chaque document au bon patient | ✅ Livrée | Serveur de messagerie, application web et application mobile ; parcours rejoué sur le web et le mobile | task-468 |
 | Une rédaction sans script | ✅ Livrée | Serveur de messagerie et application mobile ; parcours rejoué sur le web et le mobile | task-469 |
 | Pièces jointes et contenus distants maîtrisés | 🟡 Livrée, en attente de validation | Serveur de messagerie, application web et application mobile ; parcours « images distantes » et « PDF d'un document médical » rejoués sur le web et le mobile. Trois réglages à confirmer au merge : taille maximale d'un corps, liens retirés des signatures et modèles, taille du mode document médical | task-470 |
-| Un accès à la messagerie réservé et des journaux sans donnée de santé | ✅ Livrée | Serveur de messagerie et application mobile ; parcours rejoués sur le web et le mobile. Mise en production subordonnée au réglage des paramètres de connexion par l'exploitation | task-471 |
+| Un accès à la messagerie réservé et des journaux sans donnée de santé | ✅ Livrée | Serveur de messagerie et application mobile ; parcours rejoués sur le web et le mobile. Mise en production subordonnée au réglage des paramètres de connexion par l'exploitation. Contrôle nocturne « une seule session de messagerie par médecin » remis d'aplomb sur le web (correctif du filet en attente de validation, task-541) | task-471, task-541 |
 | Boîte partagée : chaque acte à son auteur | 🔄 En cours (reprise après recette : synchronisation avec les dernières livraisons) | Serveur de messagerie, pour les deux applications ; socle rejoué sur le web et le mobile. Les deux applications attendent désormais deux lettres avant de chercher un patient (livraison liée, à merger avec elle) | task-472 |
 | Un courrier jamais envoyé deux fois, une synchronisation qui ne perd rien | ✅ Livrée | Serveur de messagerie, pour les deux applications ; parcours rejoués sur le web et le mobile | task-473 |
 | Des saisies bornées et des erreurs claires | 🟡 Livrée, en attente de validation | Serveur de messagerie, pour les deux applications ; parcours rejoués sur le web et le mobile | task-474 |
@@ -286,6 +286,11 @@ La première livrée porte sur l'envoi et la synchronisation (task-473) ; la deu
   (task-471).
 - v0.7 — Pages, listes et import de contacts bornés, pour qu'une demande démesurée ne pèse plus sur le serveur
   (task-474).
+- v0.13 — Le contrôle nocturne des parcours « résultats anormaux » et « biologie à acquitter » ne dépend plus de
+  l'ordre des tests : chaque parcours prépare lui-même ce qu'il vérifie, et le nombre attendu est celui qu'annonce le
+  serveur. Les patients fictifs des données de test portent une identité nationale valide (task-537).
+- v0.14 — Le contrôle nocturne qui vérifie qu'une navigation dans Weda n'ouvre qu'une seule session de messagerie relit
+  de nouveau la session du médecin, attachée à sa personne depuis la v0.6 (task-471) ; aucun changement pour le praticien (task-541).
 
 ---
 

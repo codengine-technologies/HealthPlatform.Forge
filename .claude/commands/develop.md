@@ -11,6 +11,13 @@ not the whole DoD ; each fix is seen red, then the **short loop** resumes :
 When the reprise fixes a **red e2e journey**, replay the red scenarios alone first
 (see step 6b). See « Mode reprise » in `agents/develop.md`.
 
+Synchronisation : `/develop {task-id} --synchro` (since task-539) — the branch must catch up
+with `develop` (`feature/nova-mss-weda-integration` for `client-angular`) and the merge
+conflicts. Merge, resolve keeping both sides, build + full suite, green marked, push,
+`### Synchronisation N` in the `## Develop log`, then `/review {task-id} --code`, which reviews
+the resolution only. No fix, no quality pass, `**Reprises**` unchanged : the counter is
+`**Synchronisations**` (3 at most). See « Mode synchronisation » in `agents/develop.md`.
+
 Purpose : write the code, the tests, build, run the suite, run the **integrated
 quality pass** (built-in `/simplify`) on the fresh code, commit, push, and hand
 off to the **early code review** (`/review {task-id} --code`), which then runs the

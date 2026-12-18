@@ -452,6 +452,78 @@ Aucun nouveau (ceux du passage 1 restent pour la relecture humaine de la branche
   passe le contrôle. Le push échoue ensuite, avec bruit. Correction possible : `git merge --ff-only origin/$branch`
   après le contrôle.
 
+### Passage 4 (validation finale) — APPROVED
+
+- Build + tests api-mail : vert de /sonar réutilisé (`faa19350`, `green.py check` = 0).
+- Diff depuis les `approved at` (api-mail `faa19350`, forge `16475bd3`) : vide côté code. La branche forge a reçu
+  ensuite la fusion d'`origin/develop` (`bc18e285`, 43 commits du plan de contrôle, sans conflit), après laquelle
+  `test_lane.sh`, `test_report.py`, `test_lane_cache.py` et `test_measure.sh` sont verts.
+- DoD :
+  - les points de la règle 1 (union) sont sans objet, par décision humaine. La garde des clés en double est
+    faite ;
+  - les règles 2 à 6 sont faites et testées ;
+  - restent la relecture humaine de la PR forge (règle d'or 7) et la mesure « après » des premières
+    synchronisations.
+- 4a, règle 1b : sans objet. 4b : `## E2E log` vert, socle + 0 scénario (aucun écart du catalogue). 4c :
+  api-mcp, client-mobile et client-angular sans impact.
+- Synchronisation : api-mail déjà à jour avec `develop`.
+
+## Sonar log
+
+Mode A (chaîné), api-mail `faa19350`, serveur SonarQube 9.9.8 (`sonar.login`). Une analyse, aucune itération de
+correction.
+
+- Fichiers C# analysés touchés par la task : `tests/mss.mail.e2e/Parity/ScenarioCatalog.cs` et
+  `tests/mss.mail.api.tests/E2e/ScenarioCatalogTests.cs`. Ce ne sont pas des fichiers exclus, d'où l'analyse
+  complète.
+- Build Release et cinq suites avec couverture : domaine 389, application 4 645, infrastructure 757, api 1 486,
+  intégration 1 546 + 17 sautés (8 min 35 s). Tout est vert, et le vert est marqué (`green.py`, par sonar).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | = |
+| New coverage | 95,4 % | 95,2 % | −0,2 (cible 95 % tenue) |
+| New bugs / vulnérabilités / hotspots | 0 / 0 / 0 | 0 / 0 / 0 | = |
+| New code smells | 0 | 1 | +1 (hérité de `develop`, voir ci-dessous) |
+| Bugs / Vulnérabilités / Smells (projet) | 0 / 0 / 0 | 0 / 0 / 1 | +1 smell |
+| Coverage projet | 97,4 % | 97,5 % | +0,1 |
+| Duplication | 0,3 % | 0,3 % | = |
+| Ratings (fiabilité / sécurité / maintenabilité) | A / A / A | A / A / A | = |
+
+- **Smell hérité, non corrigé ici** : `csharpsquid:S4136` (surcharges non adjacentes),
+  `src/Application/Helpers/MedicalSourceParts.cs:74`, `HprimSourceParts`.
+  - **D'où il vient** : il est entré par task-468 (`d3feac5c`, déjà mergée sur `develop`). Il paraît « nouveau »
+    parce que la dernière analyse du serveur datait du 2026-12-13 (`1e8251f1`), avant ce merge. Le fichier
+    n'appartient pas au diff de task-539 (`origin/develop...HEAD` : les deux fichiers de tests ci-dessus).
+  - **Pourquoi il n'est pas corrigé ici** : le corriger ferait toucher un fichier de production hors du périmètre
+    de cette task du plan de contrôle (règle 6), et rejouer build et suites pour un déplacement de méthode. La
+    task n'a introduit aucune dette.
+  - **Suite** : à corriger par la prochaine task qui touche `MedicalSourceParts.cs`, ou par un `/sonar api-mail`
+    autonome.
+- Phase 2 (dette héritée) : non jouée, la baseline projet est déjà à 0 bug, 0 vulnérabilité, rating A.
+- `conventions/csharp.md` : rien à ajouter, aucune correction manuelle.
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/416 [awaiting-human-merge]
+- `forge` (HealthPlatform.Forge, relecture humaine de la règle d'or 7) :
+  https://github.com/codengine-technologies/HealthPlatform.Forge/pull/2 [awaiting-human-merge]
+- Les deux se mergent ensemble (même US, règle 11). La PR forge se merge quand aucun couloir n'a de task en `wip-`
+  ni `review-`.
+
+## Merged
+
+Mergé le 2026-12-16 par `/merge task-539 --i-tested`, **forcé par l'humain** : la nuit e2e du 2026-12-16 est rouge
+(E2E-BIO-002, E2E-BIO-008, sans lien avec cette task), et le refus de `nightly.py merge-check` est levé par
+décision humaine. `**Corrige la nuit**` n'est pas posé.
+
+- `api-mail` : PR #416, squash `882b5ddf`. CI `develop` verte (Build and Publish, success). Branche distante et
+  locale supprimées.
+- `forge` (HealthPlatform.Forge) : PR #2, squash `0cbabd55`, mergée quand aucun couloir n'avait de task en `wip-`
+  ni `review-`. Branche de relecture distante et locale supprimées, worktree retiré.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-539 --sync` — ne pas éditer à la main)*
@@ -461,4 +533,43 @@ Aucun nouveau (ceux du passage 1 restent pour la relecture humaine de la branche
 | /start | ok | 41 s | — | — | — | 1 branche chore/ (api-mail) ; forge sans branche au /start |
 | /develop | ok | 1 min 06 s | 1 (14 s) | 5 (10 min 12 s) | — | api-mail 1B/5T, reprise 2 |
 | /review-code | ok | 2 min 37 s | — | — | — | — |
-| **Total cycle** | | **4 min 25 s** | **1 (14 s)** | **5 (10 min 12 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 14 min 18 s | 1 (1 min 03 s) | 5 (10 min 27 s) | 2 (53 s) | api-mail 1B/5T, gate OK, 1 smell hérité de develop (task-468) |
+| /lint-angular | skipped | 0.9 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 1.0 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 2 min 24 s | — | — | — | e2e ×2 (1 min 46 s) |
+| /review | ok | 2 min 16 s | — | — | — | — |
+| **Total cycle** | | **23 min 27 s** | **2 (1 min 17 s)** | **10 (20 min 39 s)** | **2 (53 s)** | |
+
+## E2E log
+
+Socle + 0 scénarios créés — aucun identifiant ajouté ni monté de version (la task ne touche que l'outil
+`mss.mail.e2e` et son test).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 1 min 46 s |
+| angular | api-mail touché | ✅ verte (jouée, montage partagé) | socle vert, 0 flaky, 0 rouge, 0 quarantaine | 1 min 36 s |
+
+- Phases : mobile — montage 70,6 s (build 18,8 + reset 1,0 + apphost 34,9 + seed 16,0), suite 31,8 s, parité 0,2 s,
+  démontage 3,1 s ; angular — backend 72,3 s, suite 23,1 s, parité 0,2 s.
+- Code joué : api-mail `faa19350`, client-mobile `7a61e395` (develop), client-angular `ef8de3a6`
+  (feature/nova-mss-weda-integration ; arbre local modifié sur `front/.claude/compact-log.txt` seulement, sans
+  effet sur l'application).
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (identique à `origin/develop`).
+- Quarantaines : aucune
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.

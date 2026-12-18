@@ -3,6 +3,7 @@
 **Repos**: client-mobile, api-mail
 **Couloir**: forge-4
 **Reprises**: 2
+**Synchronisations**: 1
 **Dependencies**: aucune
 **Epic**: E025
 **Priorité**: EPIC E025, issue de l'audit du 2026-11-12/13, validée par l'humain le 2026-11-13. Porte le seul constat
@@ -260,9 +261,57 @@ Règles :
   - la puce ne se relit plus sur le seul retour du filtre ou d'une demande servie : test « the filter state coming back… reads nothing again », preuve **Q5** rouge.
 - Auto-contrôle : `mergeFolderUids` n'a plus d'appelant (remplacé). Les envois, eux, passent tous par `sendMail`, `sendDraft`, `sendPendingEmail` ou `replyToConversation` (vérifié par `grep` de `this.http.post` vers `send`/`reply` dans `mss-api.service.ts`).
 
+### Synchronisation 1 (avec develop, `/develop --synchro`, 2026-12-16)
+
+Périmètre : la fusion seule. Ni correctif, ni passe qualité. `**Reprises**` inchangé.
+
+#### client-mobile
+- tête avant fusion : `4512099ff2af4dd6b6e018c5456b119659b7a2c2`
+- base avant fusion : `d27c66d65c8df42762c92abb5e025448b073afcf`
+- fusion : `ed3ee01a51f9781650ef7d01b02129337139aecc` (`git merge --no-ff origin/develop`, poussée)
+- Apporté par develop : `e822257` task-471, `7a61e39` task-535, `8b7e7f4` task-537, `2bad132` task-538, `2c1bc22` task-488.
+- Conflits et résolution :
+  - `mail-events-stream.service.ts`, `notification-stream.service.ts` : les deux côtés gardés. La relance par jeton
+    frais de task-471 (`sessionRefresh.bindStream`, `onerror` / `onopen`, réouverture au changement de jeton) est
+    enregistrée **avant** les écouteurs `error` / `open` de task-476 (relance après 5 s, `reopened$`). Un vrai
+    EventSource sert les gestionnaires dans l'ordre d'enregistrement : si task-471 ferme le flux pour un jeton frais,
+    `this.eventSource !== es` et task-476 ne relance rien ; sinon (flux jamais servi, jeton valide), task-476 relance.
+  - Specs des deux flux : le faux EventSource sert désormais `error` et `open` **dans l'ordre d'enregistrement**
+    (gestionnaire à sa première affectation, puis chaque écouteur) au lieu de deux méthodes `fail` / `open` en double.
+    Les tests de task-476 changent le jeton par la session de test de task-471 (`FakeStreamSession`,
+    `testSession`). Nouveau test par flux : « un 401 après un flux servi : un seul jeton frais, pas de seconde
+    réouverture, l'écran relit ». Preuve par mutation : ordre d'enregistrement inversé dans les deux services → 4
+    échecs dont ces deux tests ; restauré, vert. (Avec l'ancien faux, la même mutation restait verte.)
+  - `patient-search.component.ts` : version de task-538, sur-ensemble de task-476 (flux unique `load$`, erreur rendue
+    dans le `switchMap`, « Indisponible — Réessayer », recherche qui abandonne le chargement initial) plus le seuil de
+    deux lettres et son `distinctUntilChanged`. Commentaire crédité aux deux tasks.
+  - `patient-search.component.spec.ts` : tests des deux côtés gardés ; « keeps listening to the input after a failed
+    search » (task-476) a pour double exact « keeps searching after a failed search » (task-538), seule cette
+    dernière est gardée.
+- Retouches de code hors combinaison : aucune.
+- Build `npm run build` vert (24 s) ; suite complète 2 497 / 2 497 (79 s) ; lint : 0 erreur. Vert marqué (`ed3ee01a`).
+
+#### api-mail
+- tête avant fusion : `8a810759149837b4965dfd96fce4da259bb1fa70`
+- base avant fusion : `6c69f5c6e4b795075237661f78085d376d130524`
+- fusion : `84384e4618e44474e6018235d70ba3e412f027ce` (`git merge --no-ff origin/develop`, sans conflit, poussée).
+  D'abord laissée de côté (le passage 4 disait la PR #411 sans conflit) : `contract_impact.py check` lisait alors
+  comme « retirés » une route et des en-têtes que develop venait d'ajouter (branche en retard de 6 commits). Le
+  point 3 du mode synchronisation fusionne tout dépôt de la task qui n'est pas à jour ; corrigé avant la revue.
+- Après fusion, `git diff origin/develop` ne porte que l'entrée `E2E-SEARCH-016` v1 du catalogue (identifiant unique).
+- Build vert (0 avertissement). Suite complète : domain 389, infrastructure 757, api 1 493, intégration 1 555 (18
+  ignorés) verts ; application 4 664 / 4 666 avec **un échec** dans le passage complet (nom non retenu par le
+  filtre de sortie), non reproduit sur trois passages isolés (4 665 / 4 666, 1 ignoré, 30 à 33 s). Aucun code C#
+  ne diffère de develop. **Vert non marqué** : `/review` rejouera build et suite.
+
 ## Sonar log
 
 Sonar : skipped — aucun fichier analysé par Sonar (api-mail ne change que `e2e/scenarios.yml`, règle du 2026-11-19). Pas de KPI : la PR api-mail le dit.
+
+### Synchronisation 1
+
+Analyse non rejouée : la fusion `84384e46` est le seul code nouveau d'api-mail depuis `8a810759`
+(`git rev-list --no-merges HEAD ^8a810759 ^origin/develop` → 0), et api-mail ne change toujours que le catalogue YAML.
 
 ## Lint log
 
@@ -272,16 +321,21 @@ Sonar : skipped — aucun fichier analysé par Sonar (api-mail ne change que `e2
 
 `npm run lint` (ng lint) : **0 erreur, 0 avertissement** au premier passage (« All files pass linting »). Aucune itération, aucun commit. Le vert de `/develop` (`4512099`) reste valable.
 
+
+### Synchronisation 1
+
+Sur la fusion `ed3ee01` : 0 erreur, 0 itération, aucun correctif ; vert de /develop toujours valide.
+
 ## E2E log
 
-Socle + 1 scénario créé — E2E-SEARCH-016 (périmètre `socle,E2E-SEARCH-016`, montage commun).
+Socle + 1 scénario créé + 7 apportés par la synchronisation — E2E-SEARCH-016 ; E2E-ATTACH-002, E2E-BIO-002,
+E2E-BIO-008, E2E-PATIENT-006, E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003 (`--since-base 6c69f5c6`, montage commun).
+Rejoué après la synchronisation 1 ; le passage précédent (socle + E2E-SEARCH-016, vert) est remplacé.
 
 | Voie | Joué | Code | Durée | Dépôts (HEAD) |
 |---|---|---|---|---|
-| mobile | joué | 0 | 145 s | api-mail 8a810759, client-mobile 4512099f |
-| angular | joué | 0 | 142 s | api-mail 8a810759, client-angular 2294a849 |
-
-Socle + 1 scénario créé : E2E-SEARCH-016
+| mobile | joué | 0 | 288 s | api-mail 84384e46, client-mobile ed3ee01a |
+| angular | joué | 0 | 285 s | api-mail 84384e46, client-angular caa9946e |
 
 **E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
 
@@ -289,14 +343,21 @@ Socle + 1 scénario créé : E2E-SEARCH-016
 
 | Scénario | v | Mode | Titre | angular | mobile |
 |---|---|---|---|---|---|
+| E2E-PATIENT-006 | 1 | headless | Une seule lettre ne lance pas la recherche de patients, deux lettres la lancent | ✅ | ✅ |
 | E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-BIO-002 | 2 | headless | La puce « Bio à acquitter » montre tous les résultats en attente, sur toutes les pages | ✅ | ✅ |
+| E2E-BIO-008 | 2 | headless | Un résultat hors échelle signalé par le laboratoire apparaît dans les anormaux et à acquitter | ✅ | ✅ |
 | E2E-SEARCH-016 | 1 | headless | Rechercher puis revenir rend la boîte de réception entière | — | ✅ |
+| E2E-ATTACH-002 | 1 | headless | Lire le fichier HPRIM joint à un message | ✅ | ✅ |
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-QUOTE-001 | 1 | headless | Une réponse ne cite que le texte propre du message auquel on répond | ✅ | ✅ |
+| E2E-QUOTE-002 | 1 | headless | Vers un confrère absent de l'échange, la citation est retirée, puis remise à la demande | ✅ | ✅ |
+| E2E-QUOTE-003 | 1 | headless | Dans la vue chat, décocher « Inclure le message d'origine » envoie une réponse sans citation | ✅ | ✅ |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
 Flaky : aucun. Quarantaine : aucune. Divergence ouverte : aucune.
-Démontage : complet (aucun conteneur e2e résiduel, ports libres).
+Démontage : complet (aucun conteneur e2e résiduel).
 
 ## Code Review Summary
 
@@ -375,6 +436,58 @@ DoD : tests vus rouges (Develop log), E2E-SEARCH-016 v1 au catalogue et prouvé 
 task-485), `conventions/e2e.md` et `conventions/angular.md` complétés, build, tests et lint verts. Fichiers : 49 côté
 mobile, au-dessus de la cible d'environ 30 (règle 5), justifié dans le Develop log.
 
+### Passage 4 (synchronisation avec develop, constatée par /merge du 2026-12-16) — CHANGES REQUESTED
+
+`/merge task-476 --i-tested` refusé (questions/merge-task-476.md) : `client-mobile` #156 en conflit avec
+`origin/develop`. `api-mail` #411 est propre (MERGEABLE, CI verte) : rien à synchroniser de ce côté.
+
+Dépôt : `client-mobile`, branche `fix/hpf-task-476-mobile-une-liste-montre-ce-qui-existe`. Fichiers en conflit :
+- `src/app/core/services/mail-events-stream.service.ts` et son spec ;
+- `src/app/core/services/notification-stream.service.ts` et son spec ;
+- `src/app/features/patient/components/patient-search/patient-search.component.ts` et son spec.
+
+Commits arrivés sur develop depuis la branche : `e822257` task-471 (rouvrir les flux temps réel avec le jeton frais),
+`7a61e39` task-535 (fichier HPRIM .hpm), `8b7e7f4` task-537 (E2E-BIO-008 / BIO-002 v2), `2bad132` task-538
+(recherche de patients : deux lettres au moins, une erreur ne l'arrête jamais), `2c1bc22` task-488 (réponse : ne
+citer que le message d'origine).
+
+La fusion garde les deux côtés : la réouverture des flux SSE avec le jeton frais (task-471) et la relecture des flux de
+task-476 ; la règle des deux lettres et la recherche qui survit à une erreur (task-538) avec les correctifs de
+task-476 sur la recherche de patients.
+
+#### À corriger par la reprise
+- S1 — synchroniser `client-mobile` avec `origin/develop` (`/develop task-476 --synchro`), résolution qui garde les
+  deux côtés, build + suite complète, `/review --code` sur la seule résolution.
+
+#### Arbitrage humain
+- Aucun nouveau. Synchronisation acceptée par l'humain le 2026-12-16 (`/pilote --reprendre task-476`).
+
+### Passage 5 (revue de la synchronisation) — APPROVED
+
+approved at : client-mobile `ed3ee01a` (fusion), api-mail `84384e46` (fusion).
+
+Relecteur : sous-agent `reviewer`, sur `git show --remerge-diff ed3ee01` (six fichiers) et `git diff origin/develop
+84384e46`. Serena : indisponible (pas de serveur pour client-mobile), repli git grep.
+Contrats (4c), après fusion d'api-mail : api-mcp, client-mobile et client-angular, aucun impact. (Avant cette fusion,
+la branche api-mail en retard faisait lire comme « retirés » une route et des en-têtes ajoutés par develop.)
+
+La résolution garde les deux côtés : relance par jeton frais et réouverture au changement de jeton (task-471), reprise
+de l'app, relance différée et `reopened$` (task-476), dans l'ordre d'enregistrement d'un vrai EventSource ; seuil de
+deux lettres (task-538) avec le flux unique et la panne visible (task-476). Aucun test perdu ni affaibli ; le bloc
+task-471 des specs est identique à celui de develop. Specs ciblées : 52 / 52.
+
+#### Suggestions (non bloquantes, pour la PR)
+- Une réouverture provoquée par un nouveau jeton (rafraîchi par une requête HTTP) ne pose pas `cut` : `reopened$` ne
+  part pas, et un évènement arrivé pendant l'établissement du nouveau flux n'est relu qu'à la relecture suivante.
+  Fenêtre d'un aller-retour réseau ; les chemins nés d'une erreur relisent.
+
+### Validation finale après synchronisation 1 — APPROVED
+
+client-mobile : vert de /develop réutilisé (`ed3ee01a`). api-mail : build + suite complète rejoués, verts (domain 389,
+infrastructure 757, api 1 493, application 4 665 + 1 ignoré, intégration 1 555 + 18 ignorés), vert marqué (`84384e46`).
+Aucun commit depuis les fusions approuvées ; à jour d'`origin/develop` ; contrats : aucun impact ; E2E vert (socle + 1
+créé + 7 apportés). PR mises à jour (#156, #411), mergeables, label `awaiting-human-merge`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-476 --sync` — ne pas éditer à la main)*
@@ -382,17 +495,17 @@ mobile, au-dessus de la cible d'environ 30 (règle 5), justifié dans le Develop
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 17 s | — | — | — | — |
-| /develop | ok | 7 min 53 s | 4 (2 min 23 s) | 6 (32 min 00 s) | — | client-mobile 3B/4T, api-mail 1B/2T, reprise 2 |
-| /review-code | ok | 2 min 54 s | — | — | — | — |
-| /sonar | skipped | 4.2 s | — | — | — | aucun fichier analysé par Sonar |
+| /develop | ok | 31 min 08 s | 6 (3 min 54 s) | 8 (59 min 44 s) | — | client-mobile 4B/5T, api-mail 2B/3T, synchronisation 1 (api-mail) |
+| /review-code | ok | 20 min 59 s | — | — | — | revue de la synchronisation 1 |
+| /sonar | skipped | 0.2 s | — | — | — | synchronisation, analyse non rejouée |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
-| /lint-mobile | ok | 31 s | — | — | — | — |
-| /e2e | ok | 3 min 30 s | — | — | — | e2e ×2 (2 min 26 s) |
-| /review | ok | 55 s | — | — | — | — |
-| /tech-writer | ok | 44 s | — | — | — | — |
-| **Total cycle** | | **16 min 51 s** | **4 (2 min 23 s)** | **6 (32 min 00 s)** | **0 (0.0 s)** | |
+| /lint-mobile | ok | 27 s | — | — | — | — |
+| /e2e | ok | 5 min 03 s | — | — | — | e2e ×4 (7 min 15 s), synchronisation 1, since-base |
+| /review | ok | 27 min 04 s | 1 (8.4 s) | 1 (26 min 30 s) | — | api-mail 1B/1T, après synchronisation 1 |
+| /tech-writer | ok | 4.6 s | — | — | — | E025 déjà à jour, aucune écriture |
+| **Total cycle** | | **1 h 25 min** | **7 (4 min 03 s)** | **9 (1 h 26 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×1 (26 s)
+Autres commandes mesurées : lint ×2 (49 s)
 
 ## PRs
 - `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/156 — label `awaiting-human-merge`
