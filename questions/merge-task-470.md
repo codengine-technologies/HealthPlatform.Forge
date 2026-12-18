@@ -1,3 +1,6 @@
+> **Résolu le 2026-12-18** : nuit du 2026-12-18 rejouée sur forge-3, verte (86 min). `/merge task-470 --i-tested`
+> passé : api-mail `b093d4f9`, client-mobile `6bae283b`, client-angular `53d8f055`. Task archivée.
+>
 > **Suite (décision humaine du 2026-12-17)** : option 2. Le correctif de la nuit est porté par **task-541**
 > (`**Corrige la nuit**: 2026-12-17`), créée par `/po`. Relancer `/merge task-470 --i-tested` une fois la nuit
 > verte.

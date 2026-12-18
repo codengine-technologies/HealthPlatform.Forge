@@ -196,7 +196,10 @@ Règles :
 | /e2e | ok | 3 min 10 s | — | — | — | e2e ×9 (16 min 07 s), après reprise 9, vert, aucun flaky |
 | /review | ok | 39 s | 2 (1 min 31 s) | 2 (27 min 14 s) | — | api-mail 1B/1T, client-mobile 1B/1T, e2e ×1 (0.7 s), PR mises à jour après recette (api-mail #413, mobile #157, angular !12564) |
 | /tech-writer | ok | 10 s | — | — | — | E025, v0.10 complétée (reprise 9) |
-| **Total cycle** | | **35 min 16 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | hors /develop, /review-code, /sonar, /lint-angular, /lint-mobile, /e2e, /review, /tech-writer : absentes du journal de cette machine |
+| /merge | ok | 5 min 50 s | — | — | — | — |
+| **Total cycle** | | **2 h 00 min** | **39 (26 min 57 s)** | **64 (6 h 59 min)** | **8 (4 min 49 s)** | |
+
+Autres commandes mesurées : lint ×6 (2 min 35 s), restore ×4 (2 min 34 s)
 
 ## Branches
 
@@ -1581,3 +1584,18 @@ Relecteur : `reviewer`. Il a d'abord relu les trois fusions de la reprise comme 
 - **PR** : déjà ouvertes, leurs corps sont mis à jour avec la mention « Reprise après la recette humaine du
   2026-12-16 ». api-mail #413 et client-mobile #157 sont `MERGEABLE`, et client-angular !12564 est mise à jour
   (`pr.sh` idempotent). Toutes portent le label `awaiting-human-merge`.
+
+## Merged
+
+- **Date** : 2026-12-18, `/merge task-470 --i-tested` (humain, poste), après la recette ok du 2026-12-17
+- **api-mail** : PR #413 squash → `b093d4f9` ; CI `develop` verte
+  (https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/50388053653)
+- **client-mobile** : PR #157 squash → `6bae283b` ; CI `develop` verte
+  (https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/50388106382)
+- **client-angular** : PR !12564 completed (squash) dans `feature/nova-mss-weda-integration` → `53d8f055`
+- **Branches** : `fix/hpf-task-470-pieces-jointes-et-contenus-distants` supprimée sur les trois remotes (pas de ref
+  locale sur le poste : task faite sur forge-3) ; labels `awaiting-human-merge` retirés des PR GitHub (Azure : sans
+  outil de retrait)
+- **Gardes** : nuit e2e du 2026-12-18 verte (rejouée sur forge-3 après son interruption du matin) ; PR MERGEABLE /
+  CLEAN, aucune revue en attente ; retard des branches = commits déjà fusionnés par la recette, plus `e5cd65be`
+  (task-541, harnais e2e seul, joué vert par la nuit)
