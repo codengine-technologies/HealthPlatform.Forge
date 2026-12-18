@@ -1,7 +1,7 @@
 # todo-task-542.md — Vue email du poste : une information, un seul emplacement
 
 **Repos**: api-mail, client-angular
-**Reprises**: 2
+**Reprises**: 3
 **Couloir**: forge-1
 **Dependencies**: aucune
 **Epic**: E028
@@ -673,6 +673,27 @@ Aucun.
   traitement (5 endroits → 1), pas sur la hauteur. Recommandation de la forge : accepter, et ouvrir une task de
   compactage (pièces jointes sur la ligne de l'expéditeur, ou repliées au-delà d'une) si la recette le confirme.
 
+### Passage 5 (recette humaine du 2026-12-18) — CHANGES REQUESTED
+
+Constats de la recette sur le poste : détail dans `## Retours de recette`.
+
+#### À corriger par la reprise
+
+- R1 — retirer le titre « Pièces jointes (N) » de la rangée des pièces jointes de l'en-tête : les fichiers sont visibles,
+  le titre coûte une ligne (Retours de recette, R1).
+- R2 — la liste de choix d'étiquette (« + ») s'ouvre par-dessus le contenu, sans rien décaler (Retours de recette, R2).
+- R3 — la liste « À traiter par » de la carte « Traitement » tient dans la largeur du panneau (Retours de recette, R3).
+- R4 — les compteurs « À traiter » et « Non lus » des dossiers et des étiquettes s'alignent tous à droite, sur une même
+  colonne, quel que soit le niveau d'imbrication (Retours de recette, R4 ; hors du périmètre d'origine, ajouté par
+  décision humaine du 2026-12-18).
+
+#### Arbitrage humain
+
+- **Hauteur de l'en-tête** (passage 4) : tranché le 2026-12-18 par la recette. La rangée des pièces jointes reste dans
+  l'en-tête, sans son titre (R1). Pas d'autre compactage demandé dans cette reprise.
+- **Constat R4** : défaut déjà présent sur `feature/nova-mss-weda-integration`, que task-542 ne touche pas. L'humain a
+  décidé le 2026-12-18 de le corriger dans cette reprise plutôt que par une task à part.
+
 ## E2E log
 
 Socle + 7 scénarios créés ou montés de version — E2E-BIO-001 (v5), E2E-BIO-003 (v3), E2E-BIO-007 (v3), E2E-DETAIL-004 (v3), E2E-DETAIL-006 (v2), E2E-RING-002 (v2), E2E-WEDA-002 (v3).
@@ -723,6 +744,85 @@ Socle + 7 scénarios créés : E2E-BIO-001, E2E-BIO-003, E2E-BIO-007, E2E-DETAIL
 - `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12648 — cible `feature/nova-mss-weda-integration`, label `awaiting-human-merge`
 - Ordre de merge (règle 11) : api-mail puis client-angular, ensemble.
 
+## Retours de recette
+
+### Recette du 2026-12-18 — **ko** (humain, poste)
+
+- **Montée** en 118 s par `Tools/recette/recette.py` :
+  - api-mail `17590ada` et client-angular `a6fd8869`, sur `feat/hpf-task-542-vue-email-du-poste-une-information-un` ;
+  - client-mobile `2c1bc22`, sur `develop` (non touché par la task).
+- **Boîte** : Virginie (`virginie.medecinrpps0062267@…`). Mails proposés :
+  - biologie à acquitter, Urgent, 2 pièces jointes : UID 5283 ;
+  - courrier : UID 16158 ;
+  - traité par une réponse : UID 16342 ;
+  - deux patients sans INS : UID 16345 ;
+  - doublon : UID 16302.
+- **Fin** : bases de dev restaurées.
+
+**Vérifié conforme** : l'humain n'a remonté que les quatre écarts ci-dessous, sans détailler le reste du Manual Test
+Plan point par point.
+
+**À corriger par la reprise**
+
+- **R1 — le titre « Pièces jointes (N) » coûte une ligne.**
+  - **Constat** : la rangée des pièces jointes porte un titre « Pièces jointes (1) » au-dessus des fichiers. Les
+    fichiers sont visibles juste en dessous, et le titre ne dit rien de plus. Capture de la recette sur le compte
+    rendu d'examens biologiques de PAT-TROIS DOMINIQUE (UID non relevé) : titre, puis la carte `IHE_XDM.ZIP 12.8 Ko`.
+  - **Cause** : `mail-attachment.component.html`, ligne 2 (`<div class="attachments-title">`, ligne 4 :
+    `Pièces jointes ({{ attachments.length }})`).
+  - **Attendu** : la rangée montre directement les fichiers, sans titre ni nombre. « Afficher les N pièces jointes »
+    reste au-delà de deux lignes, et le nom accessible de la rangée reste lisible par un lecteur d'écran.
+  - **Preuve** : test de composant vu rouge (le titre est présent sur le code d'avant), et scénario du catalogue qui
+    lit la rangée monté de version s'il affirme le titre.
+- **R2 — la liste de choix d'étiquette décale tout l'en-tête.**
+  - **Constat** : « + » ouvre le champ « Nom du tag… », et la liste des suggestions (Consultation, Pour info,
+    Vaccination…) s'insère dans le flux. Elle pousse vers le bas la ligne patient, les pièces jointes et le corps.
+  - **Cause** : `mail-tag.component.scss`. `.tag-entry` est en `position: relative`, mais `.tag-suggestions` est un
+    bloc en flux (`display: flex`, sans `position: absolute`).
+  - **Attendu** : la liste s'ouvre en surimpression sous le champ, au-dessus du contenu, comme une liste déroulante.
+    Rien ne bouge sous elle, et elle reste entière à l'écran (au bord droit et en bas de la vue).
+  - **Preuve** : test de composant vu rouge, qui lit le positionnement de la liste. Si un scénario e2e couvre l'ajout
+    d'étiquette, il vérifie que la ligne patient ne bouge pas à l'ouverture de la liste (trou du filet, ligne dans
+    `conventions/e2e.md`).
+- **R3 — la liste « À traiter par » dépasse du panneau.**
+  - **Constat** : dans « Actions & dossier », carte « Traitement », la liste « À traiter par… » est coupée par le bord
+    droit du panneau.
+  - **Cause** : dans `mail-detail.component.html` (vers la ligne 793), `.mail-detail-assignee` est une rangée flex qui
+    met le libellé « À traiter par » et `mss-mail-assignee-picker` côte à côte. Le sélecteur a `max-width: 16rem`
+    (`mail-assignee-picker.component.scss`), donc plus que la place que le panneau laisse à côté du libellé, et ni le
+    composant ni la rangée ne peuvent rétrécir (`min-width: 0`). Le composant venait de la barre d'outils de l'en-tête ;
+    task-542 l'a déplacé dans le panneau, plus étroit.
+  - **Attendu** : la liste tient dans la carte à la largeur la plus étroite du panneau (rail exclu). Le libellé passe
+    au-dessus si la place manque, et un nom long est tronqué avec son nom complet en infobulle.
+  - **Preuve** : test de composant ou e2e vu rouge, qui lit que la liste ne dépasse pas de la carte à la largeur
+    minimale du panneau.
+- **R4 — les compteurs des dossiers et des étiquettes ne sont pas alignés.**
+  - **Constat** : dans la colonne « Dossiers » et « Tags », en mode « À traiter », les compteurs ne sont pas sur une
+    même colonne. Biologie2026 (sous Demo) a son « 7 » plus à gauche que le « 47 » d'INBOX. Les compteurs des
+    étiquettes (Biologie 34, Professionnel de santé 47, Important 10, Urgent 16) ne s'alignent ni entre eux ni avec
+    ceux des dossiers. La jauge de rafraîchissement d'INBOX occupe aussi une place que les autres lignes n'ont pas.
+  - **Cause probable**, à confirmer par la reprise : `mail-folder-item.component.html` et `.scss`. `.folder-item` est
+    une rangée flex dont le badge suit le nom. Le retrait d'imbrication et la jauge (`.refresh-gauge`, 24 px)
+    décalent la fin de ligne, et les étiquettes ont leur propre gabarit dans `mail-folder-list`. **Défaut antérieur
+    à task-542** : ces fichiers ne sont pas dans son diff, et leur dernière modification vient de task-524.
+  - **Attendu** : tous les compteurs, de dossiers comme d'étiquettes, s'alignent à droite sur une même colonne, quels
+    que soient l'imbrication, la jauge et la longueur du nom. Un nom long est tronqué avant le compteur.
+  - **Preuve** : test de composant vu rouge, qui compare le bord droit des compteurs d'un dossier imbriqué, d'INBOX
+    avec sa jauge, et d'une étiquette.
+
+**Arbitrage humain**
+
+- 2026-12-18 : la hauteur de l'en-tête (arbitrage ouvert au passage 4) se règle par R1. Pas d'autre compactage dans
+  cette reprise.
+- 2026-12-18 : R4 entre dans la reprise de task-542, bien qu'il ne vienne pas de cette task.
+- Hors task, noté pour un `/po` et rédigé le 2026-12-18 en **task-545** : en mode Conversation, deux lignes pour le
+  même fil après un rafraîchissement.
+
+**Non vérifié** :
+- l'humain n'a pas détaillé les étapes du Manual Test Plan une à une ;
+- l'étape 11 (demande de suppression en attente) n'avait pas de donnée dans la boîte : la seule demande, UID 16297,
+  était déjà acceptée.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-542 --sync` — ne pas éditer à la main)*
@@ -738,6 +838,7 @@ Socle + 7 scénarios créés : E2E-BIO-001, E2E-BIO-003, E2E-BIO-007, E2E-DETAIL
 | /e2e | ok | 6 min 13 s | — | — | — | e2e ×2 (5 min 51 s) |
 | /review | ok | 30 min 08 s | 1 (1 min 01 s) | 1 (27 min 52 s) | — | api-mail 1B/1T |
 | /tech-writer | ok | 7 min 02 s | — | — | — | — |
-| **Total cycle** | | **1 h 23 min** | **7 (5 min 13 s)** | **10 (40 min 47 s)** | **0 (0.0 s)** | |
+| /recette | changes | 38 min 12 s | — | — | — | — |
+| **Total cycle** | | **2 h 01 min** | **7 (5 min 13 s)** | **10 (40 min 47 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (20 s)
