@@ -1,3 +1,5 @@
+> **Résolu — A** (décision humaine du 2026-12-18) : les cinq versions montent, chacune avec une divergence temporaire `mobile` vers task-544 ; accord recopié dans l'encadré du task file. Relance `/pilote --reprendre task-542` sur forge-1.
+
 # task-542 — divergence `mobile` de cinq scénarios e2e : accord requis
 
 **Étape** : `/develop`, fin d'implémentation, couloir forge-1, 2026-12-17. Le code est écrit, vert et poussé ; la chaîne
