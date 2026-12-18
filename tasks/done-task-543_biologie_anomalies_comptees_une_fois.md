@@ -184,7 +184,9 @@ différents (task-542 : le libellé du patient ; celle-ci : la barre et les sect
 | /lint-angular | ok | 45 s | — | — | — | 0 erreur ESLint |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 2 min 54 s | — | — | — | e2e ×2 (2 min 30 s) |
-| **Total cycle** | | **54 min 13 s** | **2 (1 min 24 s)** | **6 (8 min 59 s)** | **0 (0.0 s)** | |
+| /review | ok | 29 min 04 s | 1 (1 min 02 s) | 1 (27 min 22 s) | — | api-mail 1B/1T |
+| /tech-writer | ok | 1 min 01 s | — | — | — | — |
+| **Total cycle** | | **1 h 24 min** | **3 (2 min 27 s)** | **7 (36 min 22 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (38 s)
 
@@ -371,3 +373,13 @@ Socle + 1 scénario créé : E2E-BIO-011
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
 Démontage : aucun conteneur e2e résiduel ; ports 5052, 3993, 3465, 3143, 4200, 47399 libres (vérifié après la voie). Avertissement « parcours touchés sans spec e2e modifié » : sans objet (spec weda2 modifiée).
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/417 — label `awaiting-human-merge`
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12645 — cible `feature/nova-mss-weda-integration`, label `awaiting-human-merge`
+- Les deux PR forment la même US et se mergent ensemble (règle 11).
+
+Validation finale (2026-12-18) : api-mail build + suite complète vertes (8 878 tests, 19 ignorés), vert marqué par /review ;
+client-angular, vert de /develop réutilisé (a36be0c4) ; aucun commit depuis les SHA approuvés ; les deux branches
+à jour de leur branche d'intégration ; E2E vert.
