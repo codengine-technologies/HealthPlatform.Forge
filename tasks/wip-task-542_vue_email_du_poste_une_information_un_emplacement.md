@@ -1,6 +1,7 @@
 # todo-task-542.md — Vue email du poste : une information, un seul emplacement
 
 **Repos**: api-mail, client-angular
+**Reprises**: 2
 **Couloir**: forge-1
 **Dependencies**: aucune
 **Epic**: E028
@@ -498,6 +499,86 @@ jointes (règle 7), avis (règle 9), doublon et patient (règles 14, 15).
   - **non mesurés** : nombre de rangées rendues de l'en-tête et hauteur du corps visible sans défilement. Ils exigent la
     pile montée ; ils seront relevés au premier montage e2e de la task, après l'arbitrage.
 
+### Après l'arbitrage (décision humaine du 2026-12-18, réponse A)
+
+- api-mail @17590ada, poussé : E2E-BIO-001 v5, BIO-003 v3, BIO-007 v3, RING-002 v2, DETAIL-006 v2, chacun avec la
+  divergence temporaire `mobile` (raison « le mobile adopte le bloc « Traitement » avec task-544 », tâche `task-544`).
+  `ScenarioCatalogTests` : 20 verts.
+- client-angular @3eec167b : versions des cinq tests weda2 alignées sur le catalogue. `tsc` e2e : 0 erreur ; ESLint :
+  0 erreur. Build weda2 et suites rejoués avant le marquage du vert.
+
+### Reprise 1 (revue anticipée, passage 1)
+
+- **B1** — `mail-side-panel` rejoue la règle d'ouverture quand la lecture franchit le seuil de 1 000 px sur le même
+  message (`lastNarrow`) : large → étroit replie au rail, étroit → large rouvre si un geste est attendu ; un choix
+  fait à la main sur le message garde la main. Trois tests de composant, **vus rouges sur le code d'avant** (deux
+  rouges : « devient étroite » et « redevient large » ; le troisième garde le choix manuel), verts après.
+- **S2** — chaque carte est un `h3` qui porte son bouton (le libellé devient un `span`). Test vu rouge par mutation
+  (titre remplacé par un `div`), restauré à l'identique.
+- **S3** — flèche « à » de l'en-tête en `aria-hidden="true"`. Test vu rouge par mutation (`aria-label` remis).
+- **S4** — identifiants retirés hors de la liste du task file, avec leur élément (règle 12) : `biology-ack-dismiss`,
+  le libellé de statut d'acquittement, `mail-ring-aging` (remplacé par `mail-side-panel-badge-ring`). Aucun e2e ne les
+  lit. `@example` de `support/weda.ts` mis à jour.
+- **S5** — DETAIL-006 v2 : une seule branche, la réponse traite le message d'origine (task-454, `OutgoingMailService`) ;
+  prémisse relue du serveur (`handling.isHandled`), puis « — répondu » et le seul lien « Voir la réponse ».
+- **S6** — DETAIL-004 v3 retire le message traité qu'il dépose (`finally`). Que `mail-avec-pj` soit à traiter sera
+  confirmé par `/e2e`.
+- Serena : non utilisé, repli git grep (appelants de `applyOpeningRule` : le seul effet du composant).
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : sous-agent `reviewer`. Serena : indisponible (non appelé par le relecteur), repli git grep.
+Contrats (`contract_impact.py check`) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+Catalogue : DETAIL-004 v3, WEDA-002 v3, BIO-001 v5, BIO-003 v3, BIO-007 v3, RING-002 v2, DETAIL-006 v2, versions égales
+à celles des tests weda2 ; divergences `mobile` vers task-544 au format du catalogue (arbitrage A).
+Règle 1b : aucune route ni règle serveur ne change ; la preuve des parcours est l'e2e weda2, jouée par `/e2e`.
+
+#### À corriger par la reprise
+
+- **B1 (bloquant)** — `mail-side-panel.component.ts` : `narrow` part à `false` et ne passe à `true` qu'au premier
+  rappel du `ResizeObserver`, après le premier passage de la règle d'ouverture ; la branche étroite ne replie que pour
+  un nouveau message. Sous 1 000 px, à la première ouverture d'un message à traiter, ou quand la fenêtre rétrécit, le
+  panneau reste superposé au contenu au lieu de partir en rail (règle 13). Corriger : au passage de large à étroit,
+  sans choix manuel sur ce message, replier au rail. Test de composant vu rouge : monté large avec un geste attendu,
+  puis `narrow` à `true` → le rail.
+- S4 — trois identifiants retirés absents de la liste du task file (`biology-ack-dismiss`, le libellé de statut,
+  `mail-ring-aging`) : le noter dans le `## Develop log` ; mettre à jour l'`@example` de `support/weda.ts` qui cite
+  encore `biology-ack-status`.
+- S5 — DETAIL-006 v2 choisit sa branche selon l'état lu du serveur : figer la branche attendue (prémisse relue).
+- S6 — DETAIL-004 v3 : retirer le message `QA-E2E-Detail004-Traite-*` qu'il dépose (`inbox-laissee-en-l-etat`).
+- S2 — titres de carte : mettre le bouton dans le `h3`, pas le `h3` dans le bouton.
+- S3 — la flèche « à » entre expéditeur et destinataires : `aria-hidden="true"`.
+
+#### Arbitrage humain
+
+Aucun.
+
+### Passage 2 (revue anticipée, après la reprise 1) — CHANGES REQUESTED
+
+Relecteur : sous-agent `reviewer`. Serena : utilisé (9 recherches, `serena-angular`), complété par git grep.
+Contrats : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+Reprise 1 relue d'abord : rien de cassé (choix manuel, rail, Échap, clic dans la lecture, `requestedSidePanel`,
+`ResizeObserver` à valeur égale, `h3` sans effet de style). B1, S2 à S6 corrigés, preuves consignées. Aucune récidive.
+
+#### À corriger par la reprise
+
+- **B2 (bloquant)** — `functional.e2e.ts`, DETAIL-004 v3, étape 3 : à 1 366 px, « le panneau est en rail » est vrai
+  parce que le panneau a été fermé à la main sur ce message à l'étape 2 ; retirer `widthChanged` laisse le test vert.
+  Le comportement de B1 n'a pas de preuve de parcours (règle 1b, côté frontend). Refaire l'étape sur un message à
+  traiter jamais fermé à la main (ouvert à 1 920 px, panneau ouvert, puis 1 366 px → rail), preuve rouge par mutation
+  (`widthChanged` retiré, scénario rejoué seul), et entrée dans `conventions/e2e.md` : un état obtenu par un geste
+  manuel ne prouve pas la règle automatique.
+- S7 — `show()` (icône du rail, avis « Acquitter », lien du tableau de bord) avant la première mesure : la mesure
+  étroite qui suit referme ce que `show()` vient d'ouvrir. Faire compter `show()` comme un choix fait à la main sur le
+  message, avec un test vu rouge.
+- S8 — le test « titre qui porte son bouton » couvre aussi la carte `duplicate`.
+
+#### Arbitrage humain
+
+Aucun.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-542 --sync` — ne pas éditer à la main)*
@@ -505,5 +586,6 @@ jointes (règle 7), avis (règle 9), doublon et patient (règles 14, 15).
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 44 s | — | — | — | — |
-| /develop | failed | 1 h 11 min | 3 (2 min 03 s) | 5 (6 min 53 s) | — | client-angular 3B/4T, api-mail 0B/1T, arbitrage humain : divergence mobile de 5 scénarios e2e (questions/task-542.md) |
-| **Total cycle** | | **1 h 12 min** | **3 (2 min 03 s)** | **5 (6 min 53 s)** | **0 (0.0 s)** | |
+| /develop | ok | 7 min 08 s | 5 (3 min 28 s) | 8 (11 min 12 s) | — | client-angular 5B/6T, api-mail 0B/2T, reprise 1 |
+| /review-code | changes | 3 min 47 s | — | — | — | reprise 2 |
+| **Total cycle** | | **11 min 39 s** | **5 (3 min 28 s)** | **8 (11 min 12 s)** | **0 (0.0 s)** | |
