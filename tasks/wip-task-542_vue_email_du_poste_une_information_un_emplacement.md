@@ -621,6 +621,7 @@ Sonar : non joué — aucun fichier analysé par Sonar dans api-mail (seul `e2e/
 - `/lint-angular` (forge-1, 2026-12-18) : base `origin/feature/nova-mss-weda-integration`, ESLint lancé sur les 14 fichiers `.ts` de la task (contournement task-367 : `nx affected --projects=tag:scope:mss` ne restreint pas le périmètre).
 - Baseline : **0 erreur**, 22 warnings (`jsdoc/require-example` ×18, `max-lines` ×3, `complexity` ×1), 0 auto-corrigeable.
 - Itérations : 0 — rien à corriger, aucun commit. Le vert marqué par `/develop` sur `a6fd8869` reste valable (arbre inchangé).
+- Reprise 3 (recette) : `nx affected -t lint --projects=tag:scope:mss` vert, et ESLint sur les fichiers `.ts` de la reprise (`a6fd8869..f56f7bca`) : **0 erreur**, 6 warnings existants (`jsdoc/require-example`, `complexity` du spec e2e). Itérations : 0, aucun commit.
 
 ## Lint mobile log
 
@@ -764,23 +765,28 @@ Constats de la recette sur le poste : détail dans `## Retours de recette`.
 
 ## E2E log
 
-Socle + 7 scénarios créés ou montés de version — E2E-BIO-001 (v5), E2E-BIO-003 (v3), E2E-BIO-007 (v3), E2E-DETAIL-004 (v3), E2E-DETAIL-006 (v2), E2E-RING-002 (v2), E2E-WEDA-002 (v3).
+Rejoué après la reprise 3 (recette humaine du 2026-12-18). Socle + 8 scénarios créés ou montés de version — E2E-BIO-001 (v5), E2E-BIO-003 (v3), E2E-BIO-007 (v3), E2E-DETAIL-004 (v4), E2E-DETAIL-006 (v2), E2E-FOLDER-008 (v1), E2E-RING-002 (v2), E2E-WEDA-002 (v3).
 
 | Voie | Déclencheur | Résultat | Tests | Durée |
 |---|---|---|---|---|
-| mobile | api-mail touché (catalogue) | ✅ verte (jouée, avec angular) | 6 verts, 0 flaky, 0 rouge, 0 quarantaine | 5 min 50 s |
-| angular | client-angular et api-mail touchés | ✅ verte (jouée, avec mobile) | 9 verts, 0 flaky, 0 rouge, 0 quarantaine | 5 min 48 s |
+| mobile | api-mail touché (catalogue) | ✅ verte (jouée, avec angular) | 6 verts, 0 flaky, 0 rouge, 0 quarantaine | 6 min 40 s |
+| angular | client-angular et api-mail touchés | ✅ verte (jouée, avec mobile) | 10 verts dont 1 flaky, 0 rouge, 0 quarantaine | 6 min 37 s |
 
-- Phases : mobile — build 19 s, reset 1 s, apphost 32 s, seed 40 s, suite 149 s, parité 1 s, démontage 2 s ; angular — backend 94 s, suite 253 s, parité 1 s
-- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (17590ada) ; client-angular @ a6fd8869 ; client-mobile @ develop 2c1bc227
+- Phases : mobile — build 19 s, reset 1 s, apphost 34 s, seed 42 s, suite 148 s, parité 1 s, démontage 2 s ; angular — backend 96 s, suite 300 s, parité 1 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (6e9f8eb2) ; client-angular @ f56f7bca ; client-mobile @ develop 2c1bc227
+- Flaky : E2E-DETAIL-004 (angular), 1er essai `socket hang up` du proxy weda2 sur un appel de préparation, vert au 2e ; inscrit au registre des flaky de `conventions/e2e.md`
 - Quarantaines : aucune
-- Divergences ouvertes : 5 (mobile, task-544 en todo-, décision humaine du 2026-12-18)
-- Parcours touchés sans spec e2e modifié : aucun (specs `functional.e2e.ts` et `support/weda.ts` modifiés)
-- Démontage : complet (ports libérés après quelques secondes, aucun conteneur e2e résiduel)
+- Divergences ouvertes : 5 (mobile, task-544, décision humaine du 2026-12-18)
+- Parcours touchés sans spec e2e modifié : aucun (`functional.e2e.ts` modifié)
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
 
-Socle + 7 scénarios créés : E2E-BIO-001, E2E-BIO-003, E2E-BIO-007, E2E-DETAIL-004, E2E-DETAIL-006, E2E-RING-002, E2E-WEDA-002
+Socle + 8 scénarios créés : E2E-BIO-001, E2E-BIO-003, E2E-BIO-007, E2E-DETAIL-004, E2E-DETAIL-006, E2E-FOLDER-008, E2E-RING-002, E2E-WEDA-002
 
 **E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+**Flaky (vert au second essai, non bloquant)** (1) :
+
+- [angular] « détail — une information, un emplacement : en-tête, carte « Traitement », panneau fermé à la main » (E2E-DETAIL-004)
 
 ### Matrice de parité
 
@@ -790,8 +796,9 @@ Socle + 7 scénarios créés : E2E-BIO-001, E2E-BIO-003, E2E-BIO-007, E2E-DETAIL
 | E2E-BIO-001 | 5 | headless | Acquitter un compte rendu de biologie, à son nom | ✅ | ✅ (v4) · divergence (task-544) |
 | E2E-BIO-003 | 3 | headless | Lire un résultat HPRIM puis l'acquitter | ✅ | ✅ (v2) · divergence (task-544) |
 | E2E-BIO-007 | 3 | headless | Un compte rendu arrivé avant la date de début du suivi ne réclame rien, et s'acquitte quand même | ✅ | ✅ (v2) · divergence (task-544) |
-| E2E-DETAIL-004 | 3 | headless | Lire un message avec le panneau d'actions, le masquer puis le retrouver au message suivant | ✅ | — |
+| E2E-DETAIL-004 | 4 | headless | Lire un message avec le panneau d'actions, le masquer puis le retrouver au message suivant | ⚠️ flaky | — |
 | E2E-DETAIL-006 | 2 | headless | Après une réponse, le message d'origine dit « Vous avez répondu à ce message le… » | ✅ | ✅ (v1) · divergence (task-544) |
+| E2E-FOLDER-008 | 1 | headless | Les compteurs des dossiers et des tags s'alignent sur une même colonne | ✅ | — |
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 | E2E-WEDA-002 | 3 | headless | Voir le dossier Weda du patient d'un document reçu, l'ouvrir, puis importer des documents dans un dossier | ✅ | — |
 | E2E-RING-002 | 2 | headless | L'anneau d'un compte rendu de biologie à acquitter suit ses acquittements, jusqu'à « résolu » | ✅ | ✅ (v1) · divergence (task-544) |
@@ -900,13 +907,13 @@ Plan point par point.
 | /start | ok | 44 s | — | — | — | — |
 | /develop | ok | 1 h 41 min | 7 (5 min 09 s) | 11 (15 min 24 s) | — | client-angular 7B/8T, api-mail 0B/3T, e2e ×1 (53 min 36 s), reprise 3 (recette) |
 | /review-code | ok | 3 min 19 s | — | — | — | reprise 3 approuvée |
-| /sonar | skipped | 0.2 s | — | — | — | aucun fichier analysé par Sonar |
-| /lint-angular | ok | 34 s | — | — | — | 0 erreur, 22 warnings |
-| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
-| /e2e | ok | 6 min 13 s | — | — | — | e2e ×2 (5 min 51 s) |
+| /sonar | skipped | 0.1 s | — | — | — | aucun fichier analysé par Sonar |
+| /lint-angular | ok | 1 min 12 s | — | — | — | 0 erreur, reprise 3 |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 7 min 32 s | — | — | — | e2e ×5 (12 min 33 s), socle + 8, vert, 1 flaky |
 | /review | ok | 30 min 08 s | 1 (1 min 01 s) | 1 (27 min 52 s) | — | api-mail 1B/1T |
 | /tech-writer | ok | 7 min 02 s | — | — | — | — |
 | /recette | changes | 38 min 12 s | — | — | — | — |
-| **Total cycle** | | **3 h 07 min** | **8 (6 min 11 s)** | **12 (43 min 17 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **3 h 09 min** | **8 (6 min 11 s)** | **12 (43 min 17 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×1 (20 s)
+Autres commandes mesurées : lint ×2 (1 min 01 s)
