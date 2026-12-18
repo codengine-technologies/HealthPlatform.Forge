@@ -740,6 +740,28 @@ Constats de la recette sur le poste : détail dans `## Retours de recette`.
 - **Constat R4** : défaut déjà présent sur `feature/nova-mss-weda-integration`, que task-542 ne touche pas. L'humain a
   décidé le 2026-12-18 de le corriger dans cette reprise plutôt que par une task à part.
 
+### Passage 6 (revue anticipée, après la reprise 3 de la recette) — APPROVED
+
+- approved at : client-angular `f56f7bca`, api-mail `6e9f8eb2`.
+- Relecteur : sous-agent `reviewer`. Serena : indisponible (non chargé par le relecteur), repli git grep (7 recherches).
+- Contrats (`contract_impact.py check`, rc 0) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Reprise relue d'abord : second appelant de `mss-mail-assignee-picker` (barre d'actions groupées de la liste) inchangé ;
+  `mss-mail-attachment` à un seul appelant, plus aucune référence au titre ; `mss-mail-folder-item` (arbre récursif et
+  tags) : la case réservée garde le compteur à droite ; liste d'étiquettes positionnée sur `.tag-entry`, rien ne la coupe.
+- R1 à R4 corrigés ; règle 1b (frontend) : R1 et R3 par specs vues rouges, R2 par DETAIL-004 v4 (mutation servie
+  26,9 px), R3 et R4 par e2e vus rouges (FOLDER-008 v1 : 4 px). Catalogue cohérent avec les `scenario(…)` du spec.
+- Aucune récidive des passages précédents.
+
+#### Suggestions (non bloquantes)
+
+- S1 — compteurs des tags décalés d'une barre de défilement classique (Chrome Windows) quand la liste des tags défile ;
+  invisible en headless. À vérifier à la recette (piste : `scrollbar-gutter: stable` des deux côtés).
+- S2 — FOLDER-008 ne crée pas de sous-dossier ; l'imbrication ne joue que sur la gauche de la ligne.
+- S3 — FOLDER-008 prépare ses données avant le `try` : un échec d'attente laisserait un message non lu et le mode
+  « Non lus ».
+- S4 — RING-005 : texte « attendu » du catalogue à mettre à jour (le bandeau ne s'affiche plus après réponse).
+- S5 — liste d'étiquettes à la largeur du champ (~150 px) : un nom long passe à la ligne.
+
 ## E2E log
 
 Socle + 7 scénarios créés ou montés de version — E2E-BIO-001 (v5), E2E-BIO-003 (v3), E2E-BIO-007 (v3), E2E-DETAIL-004 (v3), E2E-DETAIL-006 (v2), E2E-RING-002 (v2), E2E-WEDA-002 (v3).
@@ -877,7 +899,7 @@ Plan point par point.
 |---|---|---|---|---|---|---|
 | /start | ok | 44 s | — | — | — | — |
 | /develop | ok | 1 h 41 min | 7 (5 min 09 s) | 11 (15 min 24 s) | — | client-angular 7B/8T, api-mail 0B/3T, e2e ×1 (53 min 36 s), reprise 3 (recette) |
-| /review-code | ok | 2 min 15 s | — | — | — | — |
+| /review-code | ok | 3 min 19 s | — | — | — | reprise 3 approuvée |
 | /sonar | skipped | 0.2 s | — | — | — | aucun fichier analysé par Sonar |
 | /lint-angular | ok | 34 s | — | — | — | 0 erreur, 22 warnings |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
@@ -885,6 +907,6 @@ Plan point par point.
 | /review | ok | 30 min 08 s | 1 (1 min 01 s) | 1 (27 min 52 s) | — | api-mail 1B/1T |
 | /tech-writer | ok | 7 min 02 s | — | — | — | — |
 | /recette | changes | 38 min 12 s | — | — | — | — |
-| **Total cycle** | | **3 h 06 min** | **8 (6 min 11 s)** | **12 (43 min 17 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **3 h 07 min** | **8 (6 min 11 s)** | **12 (43 min 17 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (20 s)
