@@ -599,6 +599,18 @@ Reprise 1 relue d'abord : rien de cassé (choix manuel, rail, Échap, clic dans 
 
 Aucun.
 
+### Passage 3 (revue anticipée, après la reprise 2) — APPROVED
+
+- approved at : client-angular `a6fd8869`, api-mail `17590ada`.
+- Relecteur : sous-agent `reviewer`. Serena : indisponible (non chargé par le relecteur), repli git grep (7 recherches).
+- Contrats : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Reprise 2 relue d'abord : `show()` enregistré comme choix fait à la main, vérifié sur ses deux appelants (icône du
+  rail, avis « Acquitter » via `requestedSidePanel`) contre la règle 13 ; specs et e2e compatibles. B2, S7, S8
+  corrigés, preuves consignées. Aucune récidive.
+- Règle 1b (frontend) : B1 prouvé par DETAIL-004 v3 étape 3, vue rouge par mutation servie ; S7 par test de composant.
+- Suggestions non bloquantes : sélecteur « Traité par » de RING-001 à limiter à la carte « Traitement » ;
+  `vi.useRealTimers()` en `afterEach` dans la spec du panneau.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-542 --sync` — ne pas éditer à la main)*
@@ -607,5 +619,5 @@ Aucun.
 |---|---|---|---|---|---|---|
 | /start | ok | 44 s | — | — | — | — |
 | /develop | ok | 36 min 39 s | 6 (4 min 12 s) | 9 (12 min 54 s) | — | client-angular 6B/7T, api-mail 0B/2T, reprise 2 |
-| /review-code | changes | 3 min 47 s | — | — | — | reprise 2 |
-| **Total cycle** | | **41 min 11 s** | **6 (4 min 12 s)** | **9 (12 min 54 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 15 s | — | — | — | — |
+| **Total cycle** | | **39 min 40 s** | **6 (4 min 12 s)** | **9 (12 min 54 s)** | **0 (0.0 s)** | |
