@@ -763,6 +763,23 @@ Constats de la recette sur le poste : détail dans `## Retours de recette`.
 - S4 — RING-005 : texte « attendu » du catalogue à mettre à jour (le bandeau ne s'affiche plus après réponse).
 - S5 — liste d'étiquettes à la largeur du champ (~150 px) : un nom long passe à la ligne.
 
+### Passage 7 (validation finale, après la reprise 3 de la recette) — APPROVED
+
+- Build + tests : api-mail rejoué (`green.py check` 1 : 17590ada → 6e9f8eb2) — build 0 avertissement, 8 859 tests verts,
+  0 échec (dont intégration 1 555 + 18 ignorés), vert marqué par /review sur `6e9f8eb2` ; client-angular rejoué
+  (`green.py check` 1 : 493c558e → f56f7bca) — `npm ci`, build et 12 projets de tests verts (cache Nx : seul le spec
+  e2e a changé), vert marqué par /review sur `f56f7bca`.
+- Diff depuis l'approbation du passage 6 : vide sur les deux dépôts (`/sonar` sauté, `/lint-angular` sans correction,
+  `/lint-mobile` sauté) : relecteur non relancé.
+- DOD et 4b : `## E2E log` vert, « socle + 8 scénarios » = les 8 identifiants nouveaux ou montés de version du
+  catalogue (7 montés + E2E-FOLDER-008 v1) ; flaky DETAIL-004 (proxy de dev) inscrit au registre.
+- Règle 1b : aucune route ni règle serveur ne change ; R1–R4 prouvés par specs et e2e (passage 6).
+- Contrats : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Synchronisation : api-mail à jour avec `origin/develop`, client-angular à jour avec
+  `origin/feature/nova-mss-weda-integration`.
+- PR mises à jour (reprise après recette) : api-mail #418 (`gh pr edit`), client-angular 12648 (`pr.sh create`,
+  idempotent) ; label `awaiting-human-merge` sur les deux.
+
 ## E2E log
 
 Rejoué après la reprise 3 (recette humaine du 2026-12-18). Socle + 8 scénarios créés ou montés de version — E2E-BIO-001 (v5), E2E-BIO-003 (v3), E2E-BIO-007 (v3), E2E-DETAIL-004 (v4), E2E-DETAIL-006 (v2), E2E-FOLDER-008 (v1), E2E-RING-002 (v2), E2E-WEDA-002 (v3).
@@ -911,9 +928,9 @@ Plan point par point.
 | /lint-angular | ok | 1 min 12 s | — | — | — | 0 erreur, reprise 3 |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 7 min 32 s | — | — | — | e2e ×5 (12 min 33 s), socle + 8, vert, 1 flaky |
-| /review | ok | 30 min 08 s | 1 (1 min 01 s) | 1 (27 min 52 s) | — | api-mail 1B/1T |
+| /review | ok | 30 min 42 s | 3 (2 min 16 s) | 3 (56 min 36 s) | — | api-mail 2B/2T, client-angular 1B/1T, reprise 3 (recette) : PR mises à jour |
 | /tech-writer | ok | 7 min 02 s | — | — | — | — |
 | /recette | changes | 38 min 12 s | — | — | — | — |
-| **Total cycle** | | **3 h 09 min** | **8 (6 min 11 s)** | **12 (43 min 17 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **3 h 09 min** | **10 (7 min 26 s)** | **14 (1 h 12 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×2 (1 min 01 s)
+Autres commandes mesurées : lint ×2 (1 min 01 s), restore ×1 (2 min 32 s)
