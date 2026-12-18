@@ -314,6 +314,8 @@ Montent de version, requis sur les deux clients. Leur texte nomme aujourd'hui un
 > qu'avec task-544. Ces cinq scénarios portent donc une **divergence temporaire `mobile`** : raison « le mobile
 > adopte le bloc « Traitement » avec task-544 », tâche `task-544`. Sans cet accord écrit ici, `/develop` n'écrit
 > aucune divergence et s'arrête (`questions/task-542.md`).
+>
+> **Accordé par l'humain le 2026-12-18 — A** (décision humaine, via pilote-forge) : monter E2E-BIO-001 v5, BIO-003 v3, BIO-007 v3, RING-002 v2 et DETAIL-006 v2, chacun avec une divergence temporaire `mobile`, raison « le mobile adopte le bloc « Traitement » avec task-544 », tâche `task-544`.
 
 Restent verts **sans** changer de version, parce que les textes et les identifiants de test sont gardés :
 E2E-DETAIL-001, E2E-DETAIL-003, E2E-ATTACH-001, E2E-ATTACH-002, E2E-TAG-001, E2E-TRIAGE-001, E2E-TRIAGE-007,
