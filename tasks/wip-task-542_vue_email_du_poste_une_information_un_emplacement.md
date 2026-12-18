@@ -626,6 +626,50 @@ Aucun.
 - Suggestions non bloquantes : sélecteur « Traité par » de RING-001 à limiter à la carte « Traitement » ;
   `vi.useRealTimers()` en `afterEach` dans la spec du panneau.
 
+## E2E log
+
+Socle + 7 scénarios créés ou montés de version — E2E-BIO-001 (v5), E2E-BIO-003 (v3), E2E-BIO-007 (v3), E2E-DETAIL-004 (v3), E2E-DETAIL-006 (v2), E2E-RING-002 (v2), E2E-WEDA-002 (v3).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché (catalogue) | ✅ verte (jouée, avec angular) | 6 verts, 0 flaky, 0 rouge, 0 quarantaine | 5 min 50 s |
+| angular | client-angular et api-mail touchés | ✅ verte (jouée, avec mobile) | 9 verts, 0 flaky, 0 rouge, 0 quarantaine | 5 min 48 s |
+
+- Phases : mobile — build 19 s, reset 1 s, apphost 32 s, seed 40 s, suite 149 s, parité 1 s, démontage 2 s ; angular — backend 94 s, suite 253 s, parité 1 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (17590ada) ; client-angular @ a6fd8869 ; client-mobile @ develop 2c1bc227
+- Quarantaines : aucune
+- Divergences ouvertes : 5 (mobile, task-544 en todo-, décision humaine du 2026-12-18)
+- Parcours touchés sans spec e2e modifié : aucun (specs `functional.e2e.ts` et `support/weda.ts` modifiés)
+- Démontage : complet (ports libérés après quelques secondes, aucun conteneur e2e résiduel)
+
+Socle + 7 scénarios créés : E2E-BIO-001, E2E-BIO-003, E2E-BIO-007, E2E-DETAIL-004, E2E-DETAIL-006, E2E-RING-002, E2E-WEDA-002
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-BIO-001 | 5 | headless | Acquitter un compte rendu de biologie, à son nom | ✅ | ✅ (v4) · divergence (task-544) |
+| E2E-BIO-003 | 3 | headless | Lire un résultat HPRIM puis l'acquitter | ✅ | ✅ (v2) · divergence (task-544) |
+| E2E-BIO-007 | 3 | headless | Un compte rendu arrivé avant la date de début du suivi ne réclame rien, et s'acquitte quand même | ✅ | ✅ (v2) · divergence (task-544) |
+| E2E-DETAIL-004 | 3 | headless | Lire un message avec le panneau d'actions, le masquer puis le retrouver au message suivant | ✅ | — |
+| E2E-DETAIL-006 | 2 | headless | Après une réponse, le message d'origine dit « Vous avez répondu à ce message le… » | ✅ | ✅ (v1) · divergence (task-544) |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-WEDA-002 | 3 | headless | Voir le dossier Weda du patient d'un document reçu, l'ouvrir, puis importer des documents dans un dossier | ✅ | — |
+| E2E-RING-002 | 2 | headless | L'anneau d'un compte rendu de biologie à acquitter suit ses acquittements, jusqu'à « résolu » | ✅ | ✅ (v1) · divergence (task-544) |
+
+**Divergences temporaires ouvertes** (5) :
+
+- E2E-BIO-001 [mobile] — le mobile adopte le bloc « Traitement » avec task-544 — résorbée par task-544
+- E2E-BIO-003 [mobile] — le mobile adopte le bloc « Traitement » avec task-544 — résorbée par task-544
+- E2E-BIO-007 [mobile] — le mobile adopte le bloc « Traitement » avec task-544 — résorbée par task-544
+- E2E-DETAIL-006 [mobile] — le mobile adopte le bloc « Traitement » avec task-544 — résorbée par task-544
+- E2E-RING-002 [mobile] — le mobile adopte le bloc « Traitement » avec task-544 — résorbée par task-544
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-542 --sync` — ne pas éditer à la main)*
@@ -638,6 +682,7 @@ Aucun.
 | /sonar | skipped | 0.2 s | — | — | — | aucun fichier analysé par Sonar |
 | /lint-angular | ok | 34 s | — | — | — | 0 erreur, 22 warnings |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
-| **Total cycle** | | **40 min 15 s** | **6 (4 min 12 s)** | **9 (12 min 54 s)** | **0 (0.0 s)** | |
+| /e2e | ok | 6 min 13 s | — | — | — | e2e ×2 (5 min 51 s) |
+| **Total cycle** | | **46 min 29 s** | **6 (4 min 12 s)** | **9 (12 min 54 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (20 s)
