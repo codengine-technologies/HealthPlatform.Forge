@@ -179,8 +179,8 @@ différents (task-542 : le libellé du patient ; celle-ci : la barre et les sect
 |---|---|---|---|---|---|---|
 | /start | ok | 53 s | — | — | — | — |
 | /develop | ok | 47 min 52 s | 2 (1 min 24 s) | 6 (8 min 59 s) | — | api-mail 0B/2T, client-angular 2B/4T, reprise 1 : B1, B2, trou du filet pliage |
-| /review-code | changes | 3 min 12 s | — | — | — | reprise 1 |
-| **Total cycle** | | **51 min 58 s** | **2 (1 min 24 s)** | **6 (8 min 59 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 46 s | — | — | — | — |
+| **Total cycle** | | **50 min 32 s** | **2 (1 min 24 s)** | **6 (8 min 59 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -308,3 +308,19 @@ différents (task-542 : le libellé du patient ; celle-ci : la barre et les sect
   change comme celle de l'onglet Biologie (« N analyses » retiré), et le nombre y est écrit deux fois (pastille de
   l'onglet Biologie, gardée par la règle 3, et bouton « Hors norme · N »). Conforme à la lettre des règles 1 et 3 ;
   recommandation de la forge : garder tel quel (composant partagé, rien de perdu).
+
+### Passage 2 (revue anticipée, 2026-12-18) — APPROVED
+
+- approved at : api-mail `a99407a4` ; client-angular `a36be0c4`.
+- Relecteur : sous-agent `reviewer`. Serena : utilisé (1 recherche, `find_referencing_symbols` sur
+  `medicalDocumentsWithBiology`), complété par `git grep` (gabarits, mutations en place, hôtes de `mss-mail-body`).
+- Contrats (`contract_impact.py check`, 0) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Diff de la reprise relu d'abord : le cache de `medicalDocumentsWithBiology` ne fige rien (tout chemin de mise à
+  jour du contenu recrée le tableau ; aucune mutation en place) ; seul autre lecteur `biologyAbnormalCount`, inchangé.
+- B1 corrigé (précondition + mutation consignée, rouge sur l'assertion visée) ; B2 corrigé (barre PDF testée, mutation
+  consignée). Aucune récidive.
+- Règle 1b : aucun endpoint ; E2E-BIO-011 v1 couvre barre, onglet, section pliée / dépliée, pliage qui tient, filtre.
+- ⚠️ Suggestions (non bloquantes) : `foldedToggle` (E2E-BIO-011) désigne « la section pliée qui porte un nombre »,
+  juste tant que le seed `cr-bio-hprim` n'a qu'une anomalie ; un changement de contenu du même mail (rattachement,
+  acquittement) redéplie les sections, comportement d'avant la task, cohérent avec `expandedByDefault`.
+- Arbitrage humain non bloquant du passage 1 (vue HPRIM du document) : toujours à signaler au HAG.
