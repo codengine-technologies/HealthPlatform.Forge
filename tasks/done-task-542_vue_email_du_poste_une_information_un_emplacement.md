@@ -626,6 +626,22 @@ Aucun.
 - Suggestions non bloquantes : sélecteur « Traité par » de RING-001 à limiter à la carte « Traitement » ;
   `vi.useRealTimers()` en `afterEach` dans la spec du panneau.
 
+### Passage 4 (validation finale) — APPROVED
+
+- Build + tests : client-angular, vert de /develop réutilisé (`a6fd8869`, `green.py check` 0) ; api-mail rejoué
+  (aucun marqueur) : build 0 avertissement, 8 859 tests verts, 0 échec (dont intégration 1 555 + 18 ignorés), vert
+  marqué par /review sur `17590ada`.
+- Diff depuis l'approbation : vide sur les deux dépôts (`/sonar` sauté, `/lint-angular` sans correction, `/lint-mobile`
+  sauté) : rien de nouveau à relire, relecteur non relancé.
+- DOD : `Api/Mail/src` inchangé (seul `e2e/scenarios.yml`) ; `libs/mss/src/core/services|models` inchangés ; aucun
+  fichier `mail-header` modifié ; 7 scénarios montés de version au catalogue = les 7 du `## E2E log` ; divergences
+  `mobile` vers task-544 accordées par l'humain (2026-12-18). Les points d'observation vont au Manual Test Plan.
+- Règle 1b : aucune route ni règle serveur ne change ; parcours prouvés par l'e2e weda2 (`## E2E log` vert).
+- Contrats (`contract_impact.py check`) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Synchronisation : api-mail déjà à jour avec `origin/develop`, client-angular déjà à jour avec
+  `origin/feature/nova-mss-weda-integration`.
+- Taille : la PR client-angular modifie 49 fichiers (plafond indicatif ~30) — refonte d'un seul écran, specs comprises.
+
 ## E2E log
 
 Socle + 7 scénarios créés ou montés de version — E2E-BIO-001 (v5), E2E-BIO-003 (v3), E2E-BIO-007 (v3), E2E-DETAIL-004 (v3), E2E-DETAIL-006 (v2), E2E-RING-002 (v2), E2E-WEDA-002 (v3).
@@ -670,6 +686,12 @@ Socle + 7 scénarios créés : E2E-BIO-001, E2E-BIO-003, E2E-BIO-007, E2E-DETAIL
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/418 — label `awaiting-human-merge`
+- `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12648 — cible `feature/nova-mss-weda-integration`, label `awaiting-human-merge`
+- Ordre de merge (règle 11) : api-mail puis client-angular, ensemble.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-542 --sync` — ne pas éditer à la main)*
@@ -683,6 +705,7 @@ Socle + 7 scénarios créés : E2E-BIO-001, E2E-BIO-003, E2E-BIO-007, E2E-DETAIL
 | /lint-angular | ok | 34 s | — | — | — | 0 erreur, 22 warnings |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 6 min 13 s | — | — | — | e2e ×2 (5 min 51 s) |
-| **Total cycle** | | **46 min 29 s** | **6 (4 min 12 s)** | **9 (12 min 54 s)** | **0 (0.0 s)** | |
+| /review | ok | 30 min 08 s | 1 (1 min 01 s) | 1 (27 min 52 s) | — | api-mail 1B/1T |
+| **Total cycle** | | **1 h 16 min** | **7 (5 min 13 s)** | **10 (40 min 47 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (20 s)
