@@ -545,6 +545,21 @@ jointes (règle 7), avis (règle 9), doublon et patient (règles 14, 15).
   porte désormais « Remettre à traiter ».
 - Serena : non utilisé, repli git grep.
 
+## Sonar log
+
+Sonar : non joué — aucun fichier analysé par Sonar dans api-mail (seul `e2e/scenarios.yml` change ; règle du
+2026-11-19, task-485). Pas de tableau de KPIs : la dette d'api-mail n'est pas modifiée par cette task.
+
+## Lint log
+
+- `/lint-angular` (forge-1, 2026-12-18) : base `origin/feature/nova-mss-weda-integration`, ESLint lancé sur les 14 fichiers `.ts` de la task (contournement task-367 : `nx affected --projects=tag:scope:mss` ne restreint pas le périmètre).
+- Baseline : **0 erreur**, 22 warnings (`jsdoc/require-example` ×18, `max-lines` ×3, `complexity` ×1), 0 auto-corrigeable.
+- Itérations : 0 — rien à corriger, aucun commit. Le vert marqué par `/develop` sur `a6fd8869` reste valable (arbre inchangé).
+
+## Lint mobile log
+
+- skipped — client-mobile non listé dans `**Repos**` (aucun code mobile).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -599,6 +614,62 @@ Reprise 1 relue d'abord : rien de cassé (choix manuel, rail, Échap, clic dans 
 
 Aucun.
 
+### Passage 3 (revue anticipée, après la reprise 2) — APPROVED
+
+- approved at : client-angular `a6fd8869`, api-mail `17590ada`.
+- Relecteur : sous-agent `reviewer`. Serena : indisponible (non chargé par le relecteur), repli git grep (7 recherches).
+- Contrats : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Reprise 2 relue d'abord : `show()` enregistré comme choix fait à la main, vérifié sur ses deux appelants (icône du
+  rail, avis « Acquitter » via `requestedSidePanel`) contre la règle 13 ; specs et e2e compatibles. B2, S7, S8
+  corrigés, preuves consignées. Aucune récidive.
+- Règle 1b (frontend) : B1 prouvé par DETAIL-004 v3 étape 3, vue rouge par mutation servie ; S7 par test de composant.
+- Suggestions non bloquantes : sélecteur « Traité par » de RING-001 à limiter à la carte « Traitement » ;
+  `vi.useRealTimers()` en `afterEach` dans la spec du panneau.
+
+## E2E log
+
+Socle + 7 scénarios créés ou montés de version — E2E-BIO-001 (v5), E2E-BIO-003 (v3), E2E-BIO-007 (v3), E2E-DETAIL-004 (v3), E2E-DETAIL-006 (v2), E2E-RING-002 (v2), E2E-WEDA-002 (v3).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché (catalogue) | ✅ verte (jouée, avec angular) | 6 verts, 0 flaky, 0 rouge, 0 quarantaine | 5 min 50 s |
+| angular | client-angular et api-mail touchés | ✅ verte (jouée, avec mobile) | 9 verts, 0 flaky, 0 rouge, 0 quarantaine | 5 min 48 s |
+
+- Phases : mobile — build 19 s, reset 1 s, apphost 32 s, seed 40 s, suite 149 s, parité 1 s, démontage 2 s ; angular — backend 94 s, suite 253 s, parité 1 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (17590ada) ; client-angular @ a6fd8869 ; client-mobile @ develop 2c1bc227
+- Quarantaines : aucune
+- Divergences ouvertes : 5 (mobile, task-544 en todo-, décision humaine du 2026-12-18)
+- Parcours touchés sans spec e2e modifié : aucun (specs `functional.e2e.ts` et `support/weda.ts` modifiés)
+- Démontage : complet (ports libérés après quelques secondes, aucun conteneur e2e résiduel)
+
+Socle + 7 scénarios créés : E2E-BIO-001, E2E-BIO-003, E2E-BIO-007, E2E-DETAIL-004, E2E-DETAIL-006, E2E-RING-002, E2E-WEDA-002
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-BIO-001 | 5 | headless | Acquitter un compte rendu de biologie, à son nom | ✅ | ✅ (v4) · divergence (task-544) |
+| E2E-BIO-003 | 3 | headless | Lire un résultat HPRIM puis l'acquitter | ✅ | ✅ (v2) · divergence (task-544) |
+| E2E-BIO-007 | 3 | headless | Un compte rendu arrivé avant la date de début du suivi ne réclame rien, et s'acquitte quand même | ✅ | ✅ (v2) · divergence (task-544) |
+| E2E-DETAIL-004 | 3 | headless | Lire un message avec le panneau d'actions, le masquer puis le retrouver au message suivant | ✅ | — |
+| E2E-DETAIL-006 | 2 | headless | Après une réponse, le message d'origine dit « Vous avez répondu à ce message le… » | ✅ | ✅ (v1) · divergence (task-544) |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-WEDA-002 | 3 | headless | Voir le dossier Weda du patient d'un document reçu, l'ouvrir, puis importer des documents dans un dossier | ✅ | — |
+| E2E-RING-002 | 2 | headless | L'anneau d'un compte rendu de biologie à acquitter suit ses acquittements, jusqu'à « résolu » | ✅ | ✅ (v1) · divergence (task-544) |
+
+**Divergences temporaires ouvertes** (5) :
+
+- E2E-BIO-001 [mobile] — le mobile adopte le bloc « Traitement » avec task-544 — résorbée par task-544
+- E2E-BIO-003 [mobile] — le mobile adopte le bloc « Traitement » avec task-544 — résorbée par task-544
+- E2E-BIO-007 [mobile] — le mobile adopte le bloc « Traitement » avec task-544 — résorbée par task-544
+- E2E-DETAIL-006 [mobile] — le mobile adopte le bloc « Traitement » avec task-544 — résorbée par task-544
+- E2E-RING-002 [mobile] — le mobile adopte le bloc « Traitement » avec task-544 — résorbée par task-544
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-542 --sync` — ne pas éditer à la main)*
@@ -607,5 +678,11 @@ Aucun.
 |---|---|---|---|---|---|---|
 | /start | ok | 44 s | — | — | — | — |
 | /develop | ok | 36 min 39 s | 6 (4 min 12 s) | 9 (12 min 54 s) | — | client-angular 6B/7T, api-mail 0B/2T, reprise 2 |
-| /review-code | changes | 3 min 47 s | — | — | — | reprise 2 |
-| **Total cycle** | | **41 min 11 s** | **6 (4 min 12 s)** | **9 (12 min 54 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 15 s | — | — | — | — |
+| /sonar | skipped | 0.2 s | — | — | — | aucun fichier analysé par Sonar |
+| /lint-angular | ok | 34 s | — | — | — | 0 erreur, 22 warnings |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 6 min 13 s | — | — | — | e2e ×2 (5 min 51 s) |
+| **Total cycle** | | **46 min 29 s** | **6 (4 min 12 s)** | **9 (12 min 54 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×1 (20 s)
