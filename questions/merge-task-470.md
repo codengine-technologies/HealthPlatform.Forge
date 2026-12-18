@@ -6,6 +6,14 @@
 > refusé par la même garde (`merge-check` code 1) : aucune nuit complète n'a encore tourné depuis le correctif. La
 > nuit du 2026-12-18 (automations `e2e-nuit` à partir de 00:00) joue `feature/nova-mss-weda-integration`, qui le
 > porte. Verte → relancer `/merge task-470 --i-tested`. Rien n'est mergé.
+>
+> **2026-12-18, 18:34** : troisième `/merge task-470 --i-tested`, refusé (`merge-check` code 1, dernière nuit complète
+> = 2026-12-17 rouge). La nuit du 2026-12-18 est restée « en cours » : forge-3 a pris le verrou à 05:40, joué la voie
+> mobile, **verte** (104 attendus, 0 rouge, 0 flaky, fin à 06:17), puis s'est arrêtée sans jouer la voie Angular ni
+> écrire de verdict. Aucun processus de nuit ne tourne sur forge-3, et `~/e2e-nuit/out/2026-12-18/` ne contient que
+> `mobile-report.json`. Une nuit en cours ne lève pas le blocage. Rien n'est mergé.
+> **Décision attendue** : attendre la nuit du 2026-12-19, ou faire rejouer une nuit complète plus tôt.
+> **Défaut de la forge** : une nuit interrompue reste « en cours » sans limite et ne se signale pas en « outillage ».
 
 # merge-task-470 — /merge refusé : la dernière nuit e2e (2026-12-17) est rouge
 
