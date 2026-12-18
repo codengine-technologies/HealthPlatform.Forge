@@ -90,6 +90,8 @@ Identifiants de test retirés avec leur élément : `biology-stat-total`, `biolo
 > bouton qu'avec task-544. E2E-BIO-011 porte donc une **divergence temporaire `mobile`** : raison « le mobile adopte
 > le bouton « Hors norme · N » avec task-544 », tâche `task-544`. Sans cet accord écrit ici, `/develop` n'écrit
 > aucune divergence et s'arrête (`questions/task-543.md`).
+>
+> **Accordé par l'humain le 2026-12-17** (décision humaine, via pilote-forge) : divergence temporaire `mobile` d'E2E-BIO-011, raison « le mobile adopte le bouton « Hors norme · N » avec task-544 », tâche `task-544`.
 
 Restent verts sans changer de version : E2E-BIO-003, E2E-BIO-008, E2E-BIO-009, E2E-BIO-010.
 

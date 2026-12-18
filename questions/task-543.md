@@ -1,3 +1,5 @@
+> **Résolu** — divergence temporaire `mobile` d'E2E-BIO-011 accordée (décision humaine du 2026-12-17), accord recopié dans l'encadré du task file. Relance `/pilote --reprendre task-543` sur forge-2.
+
 # task-543 — divergence temporaire `mobile` d'E2E-BIO-011 : accord humain requis
 
 **Étape** : `/develop` (couloir forge-2), le 2026-12-17.
