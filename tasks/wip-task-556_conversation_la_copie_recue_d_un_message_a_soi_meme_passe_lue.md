@@ -1,6 +1,7 @@
 # todo-task-556.md — Conversation : la copie reçue d'un message envoyé à soi-même passe lue à l'ouverture
 
 **Repos**: api-mail, client-angular, client-mobile
+**Couloir**: forge-1
 **Dependencies**: aucune (task-545, en recette, touche `mail-state.service.ts` des deux clients et
 `Api/Mail/e2e/scenarios.yml` : à reprendre après son merge pour éviter une synchronisation)
 **Epic**: E024
