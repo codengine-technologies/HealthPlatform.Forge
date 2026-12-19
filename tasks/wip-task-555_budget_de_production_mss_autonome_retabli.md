@@ -177,9 +177,12 @@ consigne au `## Develop log`.
 | /start | ok | 1 min 00 s | 1 (3.5 s) | — | — | client-angular 1B/0T |
 | /develop | ok | 8 min 40 s | 15 (10 min 50 s) | 8 (4 min 49 s) | — | client-angular 15B/8T |
 | /review-code | ok | 2 min 29 s | — | — | — | — |
-| **Total cycle** | | **12 min 10 s** | **16 (10 min 54 s)** | **8 (4 min 49 s)** | **0 (0.0 s)** | |
+| /sonar | skipped | 0.1 s | — | — | — | api-mail non touché |
+| /lint-angular | ok | 5 min 02 s | 2 (8.6 s) | 1 (2 min 32 s) | — | 1 itération(s), client-angular 2B/1T |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
+| **Total cycle** | | **17 min 13 s** | **18 (11 min 02 s)** | **9 (7 min 22 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×2 (27 s)
+Autres commandes mesurées : lint ×7 (2 min 19 s)
 
 ## Develop log
 
@@ -294,3 +297,23 @@ api-mcp        : aucun impact
 client-mobile  : aucun impact
 client-angular : aucun impact
 ```
+
+## Lint log
+
+- Mode A, base `origin/feature/nova-mss-weda-integration`, lint limité à `tag:scope:mss`,
+  build et tests sans filtre de projet. Aucun changement après correction automatique.
+- Repli task-367 : `nx affected -t lint` a joué 4 cibles et préfixé le chemin du JSON partagé.
+  `nx run-many -t lint --projects=mss,mss-lib` a isolé les deux projets. Les 15 avertissements
+  potentiellement corrigeables sont hors diff. Pour protéger `src/core/` et le périmètre,
+  `eslint --fix` limité aux TS de la tâche (0 erreur, 0 avertissement de règle, 2 specs ignorées).
+- `npx nx affected -t build --base=origin/feature/nova-mss-weda-integration --head=HEAD --parallel=3`
+  vert. Cache Nx vérifié par sortie statique : mss 751,01 ko et weda2 900,55 ko.
+- Tests affected avec couverture sans cache : 3/3 cibles, rapports JUnit mss-lib 2 777,
+  weda2 2 686, mss 1, zéro échec. Aucun correctif manuel. Re-lint à code identique en cache.
+
+| Itération | Erreurs avant → après | Avertissements avant → après | Build | Tests |
+|---|---|---|---|---|
+| 1/5 | 0 → 0 | 57 → 57 | vert | verts |
+
+## Lint mobile log
+- skipped — no mobile change
