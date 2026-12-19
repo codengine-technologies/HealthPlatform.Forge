@@ -193,7 +193,10 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /sonar | skipped | 0.5 s | — | — | — | api-mail non touché |
 | /lint-angular | ok | 7 min 07 s | 1 (28 s) | 1 (2 min 37 s) | — | 1 itération(s), client-angular 1B/1T, 2 erreurs antérieures hors lot, 0 sur la branche, aucune modification |
 | /lint-mobile | skipped | 0.8 s | — | — | — | client-mobile non touché |
-| **Total cycle** | | **17 min 22 s** | **5 (2 min 53 s)** | **18 (13 min 08 s)** | **0 (0.0 s)** | |
+| /e2e | ok | 3 min 29 s | — | — | — | e2e ×2 (3 min 01 s), Socle joué, mobile 1 et Angular 2, parité verte |
+| /review | ok | 1 min 23 s | — | — | — | APPROVED, DoD 9/9, vert de /develop réutilisé sur 91bdb0c0, PR 12701 |
+| /tech-writer | ok | 48 s | — | — | — | E029 v0.7, 22 tâches liées, 0 RG, modèle task-driven |
+| **Total cycle** | | **23 min 03 s** | **5 (2 min 53 s)** | **18 (13 min 08 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×14 (2 min 33 s)
 
@@ -304,6 +307,16 @@ Autres commandes mesurées : lint ×14 (2 min 33 s)
 - client-mobile : aucun impact
 - client-angular : aucun impact
 
+### Passage 3 (validation finale) — APPROVED
+
+- client-angular approved at 91bdb0c0d3649534f4a4362619b0868e50473dc3. Relecteur : reviewer indisponible (type Claude absent), repli généraliste indépendant. Serena : indisponible (MCP absent), repli git grep.
+- Aucun changement depuis le passage 2, branche à jour sur la base 58f71ae3. Aucun bloquant. Build + tests : vert de /develop réutilisé (91bdb0c0), 13 389 tests. Les 5 488 tests affectés ont aussi réussi sans cache lors du lint. Deux erreurs existantes de l’ossature hors lot.
+- 9 critères sur 9 validés. Audit rejoué sur les 15 fichiers sans exception résiduelle, preuves rouges des jetons et de l’anneau, tables de correspondances et contrastes, prévention et frontend-design vérifiés. Règle 1b sans endpoint. Catalogue inchangé, rapports mobile et Angular exécutés vérifiés, parité verte et aucun nouveau parcours.
+- Recette visuelle et libellé de confirmation réservés au HAG. La quarantaine de 72 jours hors socle est signalée dans la PR. Leçon consignée dans conventions/angular.md sur les contrastes réels et sur les états combinés.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
 ## Sonar log
 
 - skipped — api-mail non touché. Aucun scan requis.
@@ -323,3 +336,33 @@ Autres commandes mesurées : lint ×14 (2 min 33 s)
 ## Lint mobile log
 
 - skipped — no mobile change
+
+## E2E log
+
+Hors socle, E2E-COMPOSE-002 en quarantaine depuis 72 jours, task-350 archivée. Retrait à décider par l’humain.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | Angular modifié | jouée avec Angular | 1 vert | 181 s |
+| angular | client-angular modifié | jouée avec mobile | 2 verts | 178 s |
+
+- Montage partagé 114 s. Suites mobile 37 s et Angular 63 s. Parité 0,6 s et 0,7 s. Démontage 1,9 s, ports libres et aucun conteneur résiduel.
+- Catalogue api-mail origin/develop 0b49c09f. Aucun flaky, rouge, écart, quarantaine ou divergence sur le socle.
+- Sans nouvelle spec, trois gabarits de style (biology-ack-confirm-dialog, mail-ring-panel et mail-tag). Aucun parcours modifié.
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12701 (awaiting-human-merge)
