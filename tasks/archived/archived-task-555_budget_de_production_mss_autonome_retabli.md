@@ -373,3 +373,10 @@ Socle + 0 scénarios créés
 
 - Consigne budget-initial-mss dans `conventions/angular.md`. Tests de chargement différé et du
   rendu autonome. Aucun EPIC associé, pas de documentation d’EPIC à régénérer.
+
+## Merged
+
+- 2026-12-19T21:35Z — `/merge task-555 --i-tested` (humain).
+- `client-angular` : PR 12695 complétée (squash) dans `feature/nova-mss-weda-integration`, commit `9adbb0a0`. Branche
+  source supprimée sur TFS. Aucune CI GitHub concernée (dépôt Azure DevOps).
+- Nuit e2e du 2026-12-19 verte.
