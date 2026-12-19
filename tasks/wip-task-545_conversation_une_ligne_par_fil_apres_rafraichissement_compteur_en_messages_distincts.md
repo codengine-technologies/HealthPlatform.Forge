@@ -157,7 +157,8 @@ arrive pendant que la liste est ouverte, et que son compteur dise **combien de m
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 4 min 03 s | — | — | — | — |
-| **Total cycle** | | **4 min 03 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | failed | 20 s | — | — | — | Pré-flight étape 0.3 — cinq fiches wip, une par couloir. Arbitrage demandé. |
+| **Total cycle** | | **4 min 24 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
 
 ## Branches
 

@@ -15152,3 +15152,5 @@
 {"ts":"2026-12-19T11:50:15+01:00","run_id":"-","type":"step_start","task":"task-542","step":"recette"}
 {"ts":"2026-12-19T12:06:32+01:00","run_id":"-","type":"step","task":"task-542","step":"recette","status":"ok","note":"","iterations":null,"duration_ms":976916}
 {"ts":"2026-12-19T12:28:11+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-545","step":"start","status":"ok","note":"","iterations":null,"duration_ms":243754}
+{"ts":"2026-12-19T12:28:18+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-545","step":"develop"}
+{"ts":"2026-12-19T12:28:39+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-545","step":"develop","status":"failed","note":"Pré-flight étape 0.3 — cinq fiches wip, une par couloir. Arbitrage demandé.","iterations":null,"duration_ms":20417}
