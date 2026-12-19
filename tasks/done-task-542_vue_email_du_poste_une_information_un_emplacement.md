@@ -1069,8 +1069,8 @@ Plan point par point.
 | /lint-mobile | skipped | 0.9 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 4 min 15 s | — | — | — | e2e ×7 (15 min 53 s), synchronisation 1 : socle + 8 + 2 apportés |
 | /review | ok | 57 s | 3 (2 min 16 s) | 3 (56 min 36 s) | — | api-mail 2B/2T, client-angular 1B/1T, validation finale après synchronisation 1 |
-| /tech-writer | ok | 19 s | — | — | — | reprise 3 (recette) |
+| /tech-writer | ok | 30 s | — | — | — | synchronisation 1 |
 | /recette | failed | 1 min 04 s | — | — | — | — |
-| **Total cycle** | | **23 min 46 s** | **12 (8 min 36 s)** | **16 (1 h 23 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **23 min 56 s** | **12 (8 min 36 s)** | **16 (1 h 23 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×3 (1 min 16 s), restore ×2 (3 min 58 s)
