@@ -94,6 +94,22 @@
 - Build weda2 et suite complète verts, 9 cibles sur 12 en cache. Builds affectés verts, 5 481 tests rejoués sans cache. Lint MSS inchangé, deux erreurs import/no-duplicates préexistantes et 109 avertissements hors diff. Stylelint sans erreur. Sonar sans objet.
 - Socle sur api-mail `0b49c09f`, mobile `ad2d91ca` et Angular `fe1305e5`. Un test mobile et deux tests Angular réussis au premier essai, parité verte.
 
+### v0.6 — task-550 — Rédaction, conversation, assistant et fenêtres
+
+[client-angular #12700](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12700) attend la recette humaine avec le label `awaiting-human-merge`.
+
+#### Implémentation
+
+- Sous `front/libs/mss/src`, neuf feuilles de style et cinq messages d’erreur dans quatre fichiers TypeScript utilisent les jetons Weda. La rédaction partage `ui/html-editor` avec Signatures et Modèles. Aucun contrat, paquet ou parcours ne change.
+- `design-tokens.spec.ts` détectait 113 usages inconnus avant correction. Les onze dérogations présentes ont été retirées. Les 13 fichiers ne contiennent plus de jeton inconnu, repli, couleur hexadécimale, rgba ou taille de texte fixe.
+- La reprise `94cbca9f` distingue les boutons désactivés et renforce les fonds du format actif et de la suppression groupée. La sonde Chromium échouait avant correction. Prévention dans `conventions/angular.md`. Le lint a regroupé deux imports dans `061b4d2f`.
+
+#### Preuves et limites
+
+- Builds weda2 et mss verts, 12 cibles de tests vertes dont neuf en cache, 5 481 tests rejoués sans cache avec couverture. ESLint MSS sans erreur, 109 avertissements. Sonar sans objet.
+- Socle E2E vert, deux tests Angular et un mobile au premier passage, parité verte. Aucun nouveau scénario.
+- Sur 38 variantes isolées, contraste minimal de 6,29:1. Le rouge foncé des erreurs donne 7,46:1 avec du blanc. Vérifier en recette le rendu complet, les voiles, les pointillés et le survol qui masque le format actif dans l’éditeur.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -114,6 +130,7 @@
 |---|---|---|---|
 | task-546 | Navigation, ouverture et sélection au clavier, noms accessibles et focus visible | Intégrée, api-mail #420 et client-angular #12693 | Aucune |
 | task-549 | Charte Weda pour la liste, les dossiers et la structure de page, contrôle des jetons | Intégrée, client-angular #12694 | Aucune |
+| task-550 | Charte Weda des éditeurs, des échanges et des fenêtres | Recette humaine, client-angular #12700 | Aucune |
 | task-552 | Sélecteur en tête des dossiers et scénario E2E-MAILBOX-008 v1 | Intégrée, api-mail #419 et client-angular #12692 | Aucune |
 | task-557 | Charte Weda de la fiche patient et des signaux biologiques | Recette humaine, client-angular #12698 | Aucune |
 | task-558 | Couleurs, indicateurs et typographie du tableau de bord | Recette humaine, client-angular #12699 | Aucune |

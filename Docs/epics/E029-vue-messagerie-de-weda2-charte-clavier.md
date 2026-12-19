@@ -23,6 +23,7 @@
   - [5.3 Retrouver le message ouvert](#53-retrouver-le-message-ouvert)
   - [5.4 Lire les résultats de biologie](#54-lire-les-résultats-de-biologie)
   - [5.5 Lire le tableau de bord](#55-lire-le-tableau-de-bord)
+  - [5.6 Rédiger et suivre une conversation](#56-rédiger-et-suivre-une-conversation)
 - [6. Règles métier transverses](#6-règles-métier-transverses)
 - [7. Contraintes et hypothèses](#7-contraintes-et-hypothèses)
 - [8. Critères d’acceptation](#8-critères-dacceptation)
@@ -59,12 +60,12 @@ Le médecin retrouve dans la messagerie les repères visuels et les mots qu'il c
 | Boîte active | Vérifier l’adresse au-dessus des dossiers et changer de boîte depuis cette même ligne. | task-552 | ✅ Validée |
 | Repères visuels de Weda | Repérer le message ouvert et le filtre actif, lire les compteurs des dossiers et les initiales sur fond coloré. | task-549 | ✅ Validée |
 | Liste au clavier | Parcourir les messages avec les flèches, ouvrir un message avec Entrée et cocher des lignes avec Espace en mode sélection. | task-546 | ✅ Validée |
-| Rédaction et conversation | Reconnaître les commandes de rédaction, de conversation et de l’assistant aux couleurs de Weda. | task-550 | 🟡 En cours |
+| Rédaction et conversation | Reconnaître les commandes de rédaction, de conversation et de l’assistant aux couleurs de Weda. | task-550 | 🟢 Prête à valider |
 | Lecture des messages | Repérer les pièces jointes et les signalements dans un message. | task-551 | 🟡 En cours |
 | Fiche patient et biologie | Distinguer les résultats normaux, anormaux et critiques dans la grille et sur les jauges. | task-557 | 🟢 Prête à valider |
 | Tableau de bord | Repérer les messages non lus et distinguer les anomalies des résultats critiques. | task-558 | 🟢 Prête à valider |
-| Journal des actes | Distinguer les filtres et les lignes du journal par leur couleur. | task-559 | Prévue |
-| Carnet de contacts | Retrouver les repères visuels de Weda en recherchant un confrère. | task-560 | Prévue |
+| Journal des actes | Distinguer les filtres et les lignes du journal par leur couleur. | task-559 | 🟡 En cours |
+| Carnet de contacts | Retrouver les repères visuels de Weda en recherchant un confrère. | task-560 | 🟡 En cours |
 | Réglages et boîtes | Repérer les commandes des réglages, signatures, modèles et boîtes. | task-561 | Prévue |
 | Espacement de la liste | Lire les dossiers, les résultats de recherche et les messages avec les espacements de Weda. | task-562 | Prévue |
 | Espacement en rédaction | Retrouver les mêmes espacements en rédigeant un message et dans les fenêtres de dialogue. | task-563 | Prévue |
@@ -91,6 +92,8 @@ flowchart TD
     B -->|Oui| D["Choisir un dossier"]
     B -->|Non| C["Ouvrir le menu et choisir une autre boîte"]
     C --> A
+    B -->|Oui| K["Rédiger un nouveau message"]
+    K --> L["Vérifier les destinataires puis envoyer"]
     D --> E["Repérer le message dans la liste"]
     E --> F["Ouvrir le message pour le lire"]
     B -->|Oui| J["Consulter les compteurs du tableau de bord"]
@@ -133,6 +136,12 @@ Appuyez sur Tab pour rejoindre le message ouvert ou, à défaut, le premier mess
 2. Consultez les tuiles « À traiter » et « Bio en attente d’acquittement ». Cliquez sur le nombre de comptes rendus à acquitter pour ouvrir la liste correspondante.
 3. Dans les cartes de patients, un trait ambre signale une anomalie et un trait rouge un résultat critique. Le trait reste visible lorsque vous survolez la carte.
 
+### 5.6 Rédiger et suivre une conversation
+
+1. Choisissez « Nouveau message ». Dans la barre de rédaction, un contour en pointillés signale une commande indisponible, par exemple « Signature » si vous n’en avez pas enregistré.
+2. Vérifiez les destinataires puis choisissez « Envoyer ». Dans une conversation, vos messages apparaissent à droite sur fond bleu et les réponses à gauche sur fond clair.
+3. Dans l’assistant, retrouvez votre question sur fond bleu et la réponse sur fond clair.
+
 ---
 
 ## 6. Règles métier transverses
@@ -171,12 +180,12 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Boîte active | ✅ Validée | 100 % | task-552 |
 | Repères visuels de Weda | ✅ Validée | 100 % | task-549 |
 | Liste au clavier | ✅ Validée | 100 % | task-546 |
-| Rédaction et conversation | 🟡 En cours | 0 % | task-550 |
+| Rédaction et conversation | 🟢 Prête à valider | 100 % | task-550 |
 | Lecture des messages | 🟡 En cours | 0 % | task-551 |
 | Fiche patient et biologie | 🟢 Prête à valider | 100 % | task-557 |
 | Tableau de bord | 🟢 Prête à valider | 100 % | task-558 |
-| Journal des actes | Prévue | 0 % | task-559 |
-| Carnet de contacts | Prévue | 0 % | task-560 |
+| Journal des actes | 🟡 En cours | 0 % | task-559 |
+| Carnet de contacts | 🟡 En cours | 0 % | task-560 |
 | Réglages et boîtes | Prévue | 0 % | task-561 |
 | Espacement de la liste | Prévue | 0 % | task-562 |
 | Espacement en rédaction | Prévue | 0 % | task-563 |
@@ -191,7 +200,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Commandes de la fiche patient | Prévue | 0 % | task-572 |
 | Commandes de gestion | Prévue | 0 % | task-573 |
 
-**Couverture EPIC consolidée : 23 %**. Sur 22 évolutions prévues, trois sont validées. La fiche patient et le tableau de bord sont prêts à vérifier.
+**Couverture EPIC consolidée : 27 %**. Sur 22 évolutions prévues, trois sont validées et trois attendent la recette humaine (rédaction et conversation, fiche patient, tableau de bord).
 
 ---
 
@@ -204,6 +213,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 - v0.3 — La liste et les dossiers reprennent les couleurs de Weda. Les petits textes sont agrandis pour faciliter la lecture des compteurs et des indications de suivi.
 - v0.4 — Dans la fiche patient, les résultats de biologie reprennent les couleurs de Weda. La grille et les jauges distinguent les anomalies des valeurs critiques.
 - v0.5 — Le tableau de bord reprend le bleu des messages non lus et les repères ambre et rouge de la fiche patient.
+- v0.6 — Les commandes de rédaction indisponibles se distinguent par leur contour. Les couleurs de Weda aident à différencier les interlocuteurs et à repérer une erreur.
 
 ---
 
