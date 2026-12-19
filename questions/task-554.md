@@ -1,3 +1,5 @@
+> **Résolu le 2026-12-19 par l’humain** (via pilote-forge) — Diff du commit `2ba1ec6a` relu et envoi sur `develop` autorisé (règle d’or 7).
+
 # task-554 — Relecture humaine du changement de chaîne avant envoi
 
 À la validation finale de `/review` sur forge-4, la règle d’or 7 exige la relecture humaine avant envoi. Le changement reste dans le commit local `2ba1ec6a`. Seuls les comptes rendus et mesures ont été synchronisés.

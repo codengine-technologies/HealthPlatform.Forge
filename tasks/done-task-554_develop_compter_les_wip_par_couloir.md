@@ -74,7 +74,7 @@ Les `wip-*` des autres couloirs n'arrêtent plus un cycle.
 - [x] `.claude/commands/develop.md`, `.claude/commands/start.md` et `AGENTS.md` relus : changés seulement s'ils portent
       la formule absolue (constat du 2026-12-19 : aucun ne la porte), relecture consignée *(règle 2)*
 - [x] Les autres contrôles de l'étape 0 sont inchangés (`git diff` limité au point 3 et à la prévention) *(règle 3)*
-- [ ] Règle d'or 7 : le diff du plan de contrôle est relu par l'humain avant le push sur `develop`
+- [x] Règle d'or 7 : le diff du plan de contrôle est relu par l'humain avant le push sur `develop`
 - [ ] Mesure (règle d'or 5) : avant, un arrêt (task-545, 2026-12-19, cinq `wip-*` sur cinq couloirs) ; après, aucune
       `questions/task-*.md` sur ce motif dans les cycles suivants (`grep -l "wip-" questions/*.md`, relu)
 
@@ -127,8 +127,9 @@ Les `wip-*` des autres couloirs n'arrêtent plus un cycle.
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | skipped | 0.1 s | — | — | — | aucune voie touchée |
-| /review | failed | 37 s | — | 2 (5.3 s) | — | forge 0B/2T, Validation technique verte, attente de relecture humaine avant envoi (règle d’or 7) |
-| **Total cycle** | | **5 min 26 s** | **0 (0.0 s)** | **10 (14 s)** | **0 (0.0 s)** | |
+| /review | ok | 38 s | — | 4 (11 s) | — | forge 0B/4T, Diff relu par l’humain, 2ba1ec6a vérifié sur origin/develop, tests verts |
+| /tech-writer | skipped | 0.1 s | — | — | — | Aucun EPIC lié |
+| **Total cycle** | | **5 min 27 s** | **0 (0.0 s)** | **12 (21 s)** | **0 (0.0 s)** | |
 
 ## Branches
 
@@ -183,6 +184,16 @@ client-angular : aucun impact
 - Aucun diff depuis `2ba1ec6a`. `green.py check` ne gère pas forge (code 2). Rejeu sur la branche locale des trois tests de prévention et de la suite `test_lane.sh`, tout est vert. Aucun build applicatif à jouer.
 - Contrats vérifiés à nouveau, code 0. api-mcp, client-mobile et client-angular sans impact. Règle 1b sans objet. Revue indépendante réutilisée sur le même commit. Serena hors périmètre, repli git grep.
 - DoD, cinq critères cochés. Commande partagée sans objet. Restent la relecture humaine du diff avant envoi et l’observation des cycles suivants. Aucun changement de chaîne envoyé, aucune PR ouverte, fiche conservée en wip. Aucun EPIC associé.
+
+### Passage 3 (validation finale du 19 décembre 2026) — APPROVED
+
+L’humain a relu le diff de `2ba1ec6a` et autorisé son envoi. Décision consignée en tête de `questions/task-554.md`. La revue anticipée reste valable sur ce commit inchangé. Sur develop, `python3 -B -m unittest -v Tools/lanes/test_wip_playbooks.py` (3/3) et `bash Tools/lanes/test_lane.sh` ont réussi. Les deux fichiers publiés sont identiques à ceux du commit relu.
+
+Aucune reprise de code. Aucune commande partagée créée. Seule la mesure sur les prochains cycles reste à relever. Aucun EPIC associé, /tech-writer sans objet.
+
+## PRs
+
+Plan de contrôle seul, sans PR (règle 5). Commit `2ba1ec6a` intégré par `f3a4bfb4`, présence vérifiée sur `origin/develop` après publication par `lane.sh sync`. Aucune PR fusionnée.
 
 ## Amélioration continue
 

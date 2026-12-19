@@ -134,6 +134,18 @@ class PrTests(unittest.TestCase):
         self.assertLessEqual(len(desc), 4000)
         self.assertIn("task file", desc)
 
+    def test_create_tronque_en_unites_utf16_comme_azure(self):
+        # task-543 (2026-12-19) : Azure DevOps compte la description en unités UTF-16 (.NET). Un émoji hors BMP
+        # (🔄, 🧑) en vaut deux : tronquée à 4 000 points de code, la description en faisait 4 002 et la PR était
+        # refusée en 400.
+        self.body.write_text("🔄 " + "x" * 9000, encoding="utf-8")
+        self.az.routes[("GET", REPO + "/pullrequests")] = (200, {"value": []})
+        self.az.routes[("POST", REPO + "/pullrequests")] = (201, {"pullRequestId": 1})
+        self.run_pr("create", "--source", "feat/a", "--title", "T", "--body-file", str(self.body))
+        desc = self.calls("POST", "/pullrequests")[0]["body"]["description"]
+        self.assertLessEqual(len(desc.encode("utf-16-le")) // 2, 4000)
+        self.assertIn("task file", desc)
+
     # --- complete (HAG)
     def _pr(self, labels, status="active", target="refs/heads/feature/nova-mss-weda-integration", pr_id=9):
         # Comme Azure DevOps : le GET d'une PR ne porte pas ses labels, servis par /labels (task-519 : le faux

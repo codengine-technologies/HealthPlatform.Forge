@@ -15480,6 +15480,7 @@
 {"ts":"2026-12-19T14:27:48+01:00","run_id":"-","type":"step_start","task":"task-546","step":"tech-writer"}
 {"ts":"2026-12-19T14:28:38+01:00","run_id":"-","type":"step","task":"task-546","step":"tech-writer","status":"ok","note":"E029, 3 tâches liées, 0 RG modifiée, modèle task-driven","iterations":null,"duration_ms":50861}
 {"ts":"2026-12-19T14:28:06+01:00","run_id":"-","type":"step","task":"task-554","step":"start","status":"ok","note":"Réservation au second essai après synchronisation du journal et pull.sh","iterations":null,"duration_ms":50849}
+{"ts":"2026-12-19T14:36:17+01:00","run_id":"-","type":"step_start","task":"task-553","step":"start"}
 {"ts":"2026-12-19T14:29:50+01:00","run_id":"-","type":"step_start","task":"task-549","step":"develop"}
 {"ts":"2026-12-19T14:31:07+01:00","run_id":"-","type":"cmd","task":"task-549","step":"develop","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npm run build","duration_ms":40344,"exit_code":0}
 {"ts":"2026-12-19T14:31:46+01:00","run_id":"-","type":"cmd","task":"task-549","step":"develop","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npx tsc --noEmit -p e2e/mss-e2e/tsconfig.json","duration_ms":7586,"exit_code":0}
@@ -15511,6 +15512,9 @@
 {"ts":"2026-12-19T14:32:31+01:00","run_id":"-","type":"cmd","task":"task-554","step":"review","repo":"forge","kind":"test","label":"","cwd":"/home/forge/relecture-task-554","cmd":"python3 -m unittest -v Tools/lanes/test_wip_playbooks.py","duration_ms":199,"exit_code":0}
 {"ts":"2026-12-19T14:32:36+01:00","run_id":"-","type":"cmd","task":"task-554","step":"review","repo":"forge","kind":"test","label":"","cwd":"/home/forge/relecture-task-554","cmd":"bash Tools/lanes/test_lane.sh","duration_ms":5154,"exit_code":0}
 {"ts":"2026-12-19T14:33:00+01:00","run_id":"-","type":"step","task":"task-554","step":"review","status":"failed","note":"Validation technique verte, attente de relecture humaine avant envoi (règle d’or 7)","iterations":null,"duration_ms":37325}
+{"ts":"2026-12-19T14:34:23+01:00","run_id":"-","type":"step_start","task":"task-554","step":"review"}
+{"ts":"2026-12-19T14:34:24+01:00","run_id":"-","type":"cmd","task":"task-554","step":"review","repo":"forge","kind":"test","label":"","cwd":".","cmd":"python3 -B -m unittest -v Tools/lanes/test_wip_playbooks.py","duration_ms":407,"exit_code":0}
+{"ts":"2026-12-19T14:34:31+01:00","run_id":"-","type":"cmd","task":"task-554","step":"review","repo":"forge","kind":"test","label":"","cwd":".","cmd":"bash Tools/lanes/test_lane.sh","duration_ms":6192,"exit_code":0}
 {"ts":"2026-12-19T14:33:21+01:00","run_id":"-","type":"step_start","task":"task-549","step":"review-code"}
 {"ts":"2026-12-19T14:34:19+01:00","run_id":"-","type":"step","task":"task-549","step":"review-code","status":"ok","note":"synchronisation 1 approuvée","iterations":null,"duration_ms":58020}
 {"ts":"2026-12-19T14:34:24+01:00","run_id":"-","type":"step_start","task":"task-549","step":"sonar"}
@@ -15527,3 +15531,7 @@
 {"ts":"2026-12-19T14:38:57+01:00","run_id":"-","type":"step","task":"task-549","step":"lint-angular","status":"ok","note":"weda2, lint et tests verts, dérogation sur la taille MSS","iterations":1,"duration_ms":271946}
 {"ts":"2026-12-19T14:38:58+01:00","run_id":"-","type":"step_start","task":"task-549","step":"lint-mobile"}
 {"ts":"2026-12-19T14:38:58+01:00","run_id":"-","type":"step","task":"task-549","step":"lint-mobile","status":"skipped","note":"client-mobile non touché","iterations":null,"duration_ms":246}
+{"ts":"2026-12-19T14:35:01+01:00","run_id":"-","type":"step","task":"task-554","step":"review","status":"ok","note":"Diff relu par l’humain, 2ba1ec6a vérifié sur origin/develop, tests verts","iterations":null,"duration_ms":38209}
+{"ts":"2026-12-19T14:35:02+01:00","run_id":"-","type":"step_start","task":"task-554","step":"tech-writer"}
+{"ts":"2026-12-19T14:35:03+01:00","run_id":"-","type":"step","task":"task-554","step":"tech-writer","status":"skipped","note":"Aucun EPIC lié","iterations":null,"duration_ms":179}
+{"ts":"2026-12-19T14:38:02+01:00","run_id":"-","type":"step_start","task":"task-555","step":"start"}
