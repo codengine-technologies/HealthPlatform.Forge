@@ -138,11 +138,11 @@ le même jour (sans lien).
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 3 min 38 s | — | — | — | — |
-| /develop | ok | 41 min 30 s | 12 (4 min 34 s) | 15 (47 min 49 s) | — | api-mail 6B/5T, client-angular 3B/4T, client-mobile 3B/6T |
+| /develop | ok | 7 min 10 s | 14 (5 min 47 s) | 21 (53 min 20 s) | — | api-mail 6B/5T, client-angular 4B/8T, client-mobile 4B/8T |
 | /review-code | changes | 2 min 22 s | — | — | — | reprise 1 |
-| **Total cycle** | | **47 min 31 s** | **12 (4 min 34 s)** | **15 (47 min 49 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **13 min 11 s** | **14 (5 min 47 s)** | **21 (53 min 20 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×3 (51 s), restore ×1 (7.7 s)
+Autres commandes mesurées : lint ×5 (1 min 20 s), restore ×1 (7.7 s)
 
 ## Stitch design log
 - Stitch indisponible (MCP absent). Aucun écran créé ou remanié, seul l’état de lecture change.
@@ -168,6 +168,13 @@ client-angular : aucun impact
 - API : 9 183 réussites, 19 ignorés, 0 échec. Intégration 1 603 réussites, 18 ignorés. Aucun crash.
 - Passe qualité §Q appliquée directement au diff de chaque dépôt, sans commande native /simplify sous Codex. Réutilisation des services de lecture et contrôles mécaniques, aucune retouche. Le Set mobile emploie bien dossier et UID. Lint des fichiers modifiés sans erreur, avertissements weda2 de taille et de documentation, spec ignorée par sa configuration.
 - DoD : 9/10 vérifiés, porte /e2e à rejouer après nettoyage. Les trois empreintes sont marquées après vérification des branches poussées. Suite /review --code.
+
+### Reprise 1 après /review --code
+
+- B1 et S1 weda2 : retrait temporaire du filtre isRead et de la garde de page, deux tests rouges sur une lecture indue. Après restauration, pastille encore absente. La référence des messages connus ne retient désormais que les éléments lus. Les 45 tests ciblés passent.
+- S2 mobile : deux tests rouges en retirant temporairement les gardes de génération de boîte et de page. Gardes restaurées et tests verts.
+- §Q et auto-relecture des diffs de reprise, git diff --check et lint ciblé sans erreur. Temporisation dans la spec weda2 calée sur le délai du composant. Aucun changement de contrat.
+- Builds et suites complets verts, weda2 12/12 cibles dont 9 en cache, mobile 2 507 réussites. Commits poussés et verts marqués sur client-angular 61780ae1 et client-mobile e116139d. Vert api-mail af9311af réutilisé. Porte /e2e encore à jouer.
 
 ## Code Review Summary
 
