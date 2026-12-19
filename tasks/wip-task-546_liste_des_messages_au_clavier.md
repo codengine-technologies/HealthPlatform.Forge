@@ -139,3 +139,28 @@ actions que la souris.
 | /start | ok | 3 min 13 s | 2 (2 min 06 s) | — | — | client-angular 1B/0T, api-mail 1B/0T |
 | /develop | failed | 16 s | — | — | — | Arbitrage humain à l’étape 0 — questions/task-546.md |
 | **Total cycle** | | **3 min 30 s** | **2 (2 min 06 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Develop log
+
+Reprise de /develop après décision A. Seule task wip de forge-5.
+- frontend-design : appliqué (liste et en-tête des messages, commandes et champs de la messagerie).
+- Conserver la disposition et les boutons de la charte weda2. Le contour utilise `--ds-color-border-focus`.
+- Une seule ligne active expose ses actions au clavier, dans leur ordre visuel. Les flèches changent de ligne.
+- Reprendre les noms des infobulles sans ajouter de données personnelles.
+- Serena : indisponible (connecteur absent), repli git grep.
+
+### Preuves de développement
+
+- api-mail limité à `e2e/scenarios.yml`. Aucun changement DTO, interop, route, stockage ni endpoint. E2E-INBOX-002 v1 libre sur les branches distantes, catalogue relu par PyYAML, ScenarioCatalogTests 20/20.
+- Vitest ciblé depuis `front/libs/mss` (option `--root libs/mss`). Le premier lancement depuis front sans cette racine n'a trouvé aucun test et ne compte pas. Sur le code précédent, 7 tests rouges, 51 verts. Après modification, 58/58. Les six cas de liste passent par le parent réel et ses lignes. Le parcours de Tab suit les arrêts du DOM sous jsdom, avec contrôle de document.activeElement. Le navigateur vérifie la vraie tabulation et les styles absents sous jsdom.
+- Le contrôle des 13 gabarits a relevé 25 commandes sans nom explicite ni texte fixe garanti, dont 8 icônes seules et des libellés interpolés. Sur cette base, 3 cas dans mail-tag et 2 dans mail-conversation. Les noms reprennent uniquement les informations déjà affichées.
+- E2E-INBOX-002 avant correction, échec sur le focus de la première ligne. Sur le premier correctif, échec sur Retour sans volet (zéro ligne au premier rendu). Attendre la fin du chargement, puis restituer le focus une seule fois si l'utilisateur n'a pas choisi une autre cible. Vert avec et sans volet. Mutation des tabindex des actions, toutes les lignes exposées, échec sur le focus de la pagination après les actions de la première ligne (ligne 189). Restauration vérifiée puis 1/1 vert en 16,8 s sans reprise Playwright.
+- Les deux suites e2e compilent (tsc). ESLint des fichiers touchés après correction automatique du formatage, 0 erreur, 36 avertissements dont fichiers ignorés.
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+
+- client-angular, build de production réussi, npm test 12/12 cibles Nx sans cache (4 min 11 s). Les six feuilles de style rétablissent le contour. Manuel HAG à faire sur le lecteur d'écran.
+- Démontage serve-only signalé forcé après 3 min. Le backend avait fini, deux processus enfants zombies, aucun conteneur e2e restant. Fichiers STOP retirés.
