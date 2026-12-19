@@ -141,6 +141,21 @@
 - Builds weda2 et mss verts. Feuille de style de 22,86 ko pour un avertissement à 20 ko et une erreur à 40 ko. Suite complète verte, neuf cibles sur douze en cache. 5 481 tests affectés réussis sans cache. Stylelint propre. ESLint conserve deux erreurs d’import préexistantes et 109 avertissements hors diff. Sonar sans objet.
 - Socle et parité verts sur api-mail `0b49c09f`. Deux tests Angular rejoués, preuve mobile de task-558 réutilisée sur `ad2d91ca`. Le lanceur a attendu trois minutes sur un processus terminé. Ports et conteneurs vérifiés après démontage.
 
+### v0.9 — task-559 — Journal d’audit
+
+[client-angular #12703](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12703) attend la recette humaine avec le label `awaiting-human-merge`.
+
+#### Implémentation
+
+- Les commits `a9303d45` et `4eb1d121` migrent les cinq feuilles de `front/libs/mss/src/features/audit/`. Le contrôle relève 169 références à 41 jetons définis, sans repli, couleur littérale ni taille de police fixe. Les 44 sélecteurs compilés respectent l’échelle Weda.
+- Retrait des cinq exceptions dans `design-tokens.spec.ts`. Le test a détecté 89 usages de dix noms absents avant migration, puis zéro. La convention Angular couvre le contraste d’un bouton actif survolé.
+
+#### Preuves et limites
+
+- Chromium a vérifié 66 combinaisons sur des fragments isolés. Le contraste du bouton « Erreurs » actif au survol passe de 1:1 à 7,46:1. Vérifier en recette le trait vertical de la chronologie, la loupe et les mentions système et assistant sur les lignes en erreur. La couleur indique le résultat de l’acte. Le libellé distingue les types d’action.
+- Builds weda2 et mss verts. Suite complète verte, neuf cibles sur douze en cache. 5 481 tests affectés sans échec, rejoués sans cache. Deux erreurs d’import et 109 avertissements ESLint hors diff, deux avertissements Stylelint existants. Sonar sans objet.
+- Socle et parité verts sur api-mail `0b49c09f`. Deux tests Angular rejoués, un test mobile réutilisé sur `ad2d91ca` depuis task-557. Délai de démontage de trois minutes sur un processus terminé, ports et conteneurs vérifiés.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -166,4 +181,5 @@
 | task-552 | Sélecteur en tête des dossiers et scénario E2E-MAILBOX-008 v1 | Intégrée, api-mail #419 et client-angular #12692 | Aucune |
 | task-557 | Charte Weda de la fiche patient et des signaux biologiques | Recette humaine, client-angular #12698 | Aucune |
 | task-558 | Couleurs, indicateurs et typographie du tableau de bord | Recette humaine, client-angular #12699 | Aucune |
+| task-559 | Repères du journal d’audit, contraste du filtre actif et sélection | Recette humaine, client-angular #12703 | Aucune |
 | task-560 | Charte Weda du carnet et de l’annuaire, contraste du repère de sélection | Recette humaine, client-angular #12702 | Aucune |

@@ -16101,3 +16101,5 @@
 {"ts":"2026-12-20T00:16:10+01:00","run_id":"-","type":"step","task":"task-559","step":"review","status":"ok","note":"","iterations":null,"duration_ms":75257}
 {"ts":"2026-12-20T00:14:30+01:00","run_id":"-","type":"step_start","task":"task-560","step":"tech-writer"}
 {"ts":"2026-12-20T00:15:16+01:00","run_id":"-","type":"step","task":"task-560","step":"tech-writer","status":"ok","note":"E029, 22 tâches, 0 RG, task-driven","iterations":null,"duration_ms":45725}
+{"ts":"2026-12-20T00:16:17+01:00","run_id":"-","type":"step_start","task":"task-559","step":"tech-writer"}
+{"ts":"2026-12-20T00:17:13+01:00","run_id":"-","type":"step","task":"task-559","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":55618}

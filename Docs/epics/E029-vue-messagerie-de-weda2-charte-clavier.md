@@ -26,6 +26,7 @@
   - [5.6 Rédiger et suivre une conversation](#56-rédiger-et-suivre-une-conversation)
   - [5.7 Lire les signalements dans un message](#57-lire-les-signalements-dans-un-message)
   - [5.8 Retrouver un contact et vérifier son adresse](#58-retrouver-un-contact-et-vérifier-son-adresse)
+  - [5.9 Vérifier un acte dans le journal d’audit](#59-vérifier-un-acte-dans-le-journal-daudit)
 - [6. Règles métier transverses](#6-règles-métier-transverses)
 - [7. Contraintes et hypothèses](#7-contraintes-et-hypothèses)
 - [8. Critères d’acceptation](#8-critères-dacceptation)
@@ -66,7 +67,7 @@ Le médecin retrouve dans la messagerie les repères visuels et les mots qu'il c
 | Lecture des messages | Lire les pièces jointes et distinguer une anomalie d’une valeur critique dans l’anneau et le message. | task-551 | 🟢 Prête à valider |
 | Fiche patient et biologie | Distinguer les résultats normaux, anormaux et critiques dans la grille et sur les jauges. | task-557 | 🟢 Prête à valider |
 | Tableau de bord | Repérer les messages non lus et distinguer les anomalies des résultats critiques. | task-558 | 🟢 Prête à valider |
-| Journal des actes | Distinguer les filtres et les lignes du journal par leur couleur. | task-559 | 🟡 En cours |
+| Journal des actes | Retrouver un acte, son auteur et son résultat dans le journal. | task-559 | 🟢 Prête à valider |
 | Carnet de contacts | Repérer le contact sélectionné et les fiches sans adresse MSSanté. | task-560 | 🟢 Prête à valider |
 | Réglages et boîtes | Repérer les commandes des réglages, signatures, modèles et boîtes. | task-561 | Prévue |
 | Espacement de la liste | Lire les dossiers, les résultats de recherche et les messages avec les espacements de Weda. | task-562 | Prévue |
@@ -100,6 +101,8 @@ flowchart TD
     E --> F["Ouvrir le message pour le lire"]
     F --> M["Consulter les résultats de biologie du message"]
     B -->|Oui| J["Consulter les compteurs du tableau de bord"]
+    B -->|Oui| P["Filtrer le journal d’audit"]
+    P --> Q["Vérifier l’auteur et le résultat de l’acte"]
     A --> N["Rechercher un contact"]
     N --> O["Vérifier son adresse MSSanté"]
     A --> H["Rechercher un patient"]
@@ -159,6 +162,12 @@ Appuyez sur Tab pour rejoindre le message ouvert ou, à défaut, le premier mess
 2. Le filtre « Sans adresse MSSanté » regroupe les fiches à compléter. Le repère « Annuaire » distingue les contacts issus de l’annuaire.
 3. Pour trouver un confrère, choisissez « Rechercher dans l’Annuaire santé ». Cochez « Possède une adresse MSSanté » pour limiter les résultats aux professionnels qui en disposent.
 
+### 5.9 Vérifier un acte dans le journal d’audit
+
+1. Ouvrez le journal d’audit. Choisissez une période et une action, puis cliquez sur « Rechercher ». Pour limiter la liste aux échecs, activez « Erreurs ». Le bouton reste rouge tant que le filtre est actif.
+2. Lisez la colonne « Qui » pour identifier la personne à l’origine de l’acte ou repérer la mention « Acte système ». Une coche verte signale une réussite et une croix rouge un échec.
+3. Sélectionnez une ligne pour consulter la chronologie. Un trait vert à gauche marque la ligne ouverte, même lorsque vous déplacez le pointeur.
+
 ---
 
 ## 6. Règles métier transverses
@@ -203,7 +212,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Lecture des messages | 🟢 Prête à valider | 100 % | task-551 |
 | Fiche patient et biologie | 🟢 Prête à valider | 100 % | task-557 |
 | Tableau de bord | 🟢 Prête à valider | 100 % | task-558 |
-| Journal des actes | 🟡 En cours | 0 % | task-559 |
+| Journal des actes | 🟢 Prête à valider | 100 % | task-559 |
 | Carnet de contacts | 🟢 Prête à valider | 100 % | task-560 |
 | Réglages et boîtes | Prévue | 0 % | task-561 |
 | Espacement de la liste | Prévue | 0 % | task-562 |
@@ -219,7 +228,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Commandes de la fiche patient | Prévue | 0 % | task-572 |
 | Commandes de gestion | Prévue | 0 % | task-573 |
 
-**Couverture EPIC consolidée de 36 %**. Sur 22 évolutions prévues, trois sont validées et cinq attendent la recette humaine.
+**Couverture EPIC consolidée de 41 %**. Sur 22 évolutions prévues, trois sont validées et six attendent la recette humaine.
 
 ---
 
@@ -235,6 +244,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 - v0.6 — Les commandes de rédaction indisponibles se distinguent par leur contour. Les couleurs de Weda aident à différencier les interlocuteurs et à repérer une erreur.
 - v0.7 — Dans la liste des messages, le brun foncé distingue une anomalie du rouge d’une valeur critique. Le médecin retrouve ces repères en ouvrant le message.
 - v0.8 — Dans le carnet, la ligne sélectionnée reste repérable au survol. Les initiales et les indications d’adresse reprennent les couleurs de Weda.
+- v0.9 — Dans le journal d’audit, le filtre « Erreurs » reste lisible au survol et un trait vert marque l’acte sélectionné.
 
 ---
 
