@@ -148,3 +148,12 @@ arrive pendant que la liste est ouverte, et que son compteur dise **combien de m
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : oui — environnement existant de la messagerie ; aucune donnée nouvelle stockée
 - **AIPD / impact RGPD** : inchangé — aucun traitement nouveau
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-545 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | failed | 7.2 s | — | — | — | Pré-flight refusé, task-542 en wip sur api-mail et client-angular |
+| **Total cycle** | | **7.2 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
