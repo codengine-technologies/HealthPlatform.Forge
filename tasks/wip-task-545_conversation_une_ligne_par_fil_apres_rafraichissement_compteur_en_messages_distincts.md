@@ -157,8 +157,10 @@ arrive pendant que la liste est ouverte, et que son compteur dise **combien de m
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 4 min 03 s | — | — | — | — |
-| /develop | failed | 20 s | — | — | — | Pré-flight étape 0.3 — cinq fiches wip, une par couloir. Arbitrage demandé. |
-| **Total cycle** | | **4 min 24 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 26 min | 12 (6 min 25 s) | 37 (1 h 59 min) | — | api-mail 3B/9T, client-angular 5B/17T, client-mobile 4B/11T |
+| **Total cycle** | | **1 h 30 min** | **12 (6 min 25 s)** | **37 (1 h 59 min)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×7 (2 min 08 s), restore ×1 (6.8 s)
 
 ## Branches
 
@@ -188,3 +190,14 @@ Reprise à l'entrée de `/develop` sur forge-1 après arbitrage du 19 décembre.
 - Composant weda2 — trois rouges avant correction (deux lignes au lieu d'une, ancienne sélection, réponse tardive appliquée à une autre page), puis 10 tests verts. Le premier lancement de Vitest à la racine ne trouvait aucun test, lancement effectif dans libs/mss.
 - E2E-CONV-005 v1 ajouté au catalogue avant les tests. Sur le code initial, le rafraîchissement automatique laisse deux lignes au lieu d'une sur weda2 et le geste mobile affiche 4 au lieu de 3. Les erreurs de connexion et de navigation pendant les démarrages de conteneurs ont été écartées des preuves. Les deux vérifications TypeScript des scénarios passent.
 - Contrats vérifiés après le correctif. Aucun impact sur api-mcp, client-mobile et client-angular. Avertissements de lecture tolérante sur la base de référence, 14 champs mobiles et 13 champs Angular.
+- La première suite complète a détecté une régression dans `GetThreadAsync_ReplyWithoutMessageId_CountsAsARepliedThreadButIsNotListed`. L'assertion HTTP ajoutée à `DistinctThread_RepliesWithoutMessageIdsCountIndividually` montrait quatre éléments au lieu de deux dans les deux modes. Seul le compteur inclut les réponses anonymes. Une fois la liste d'éléments rétablie, les trois cas ciblés puis la suite complète passent.
+- Validation locale finale — builds verts sur les trois dépôts. API 9 115 réussites, 19 ignorés, zéro échec. Angular 12 cibles réussies dont 9 en cache Nx, mss-lib exécutée. Mobile 2 503 réussites. ESLint relancé sur les fichiers clients après leur dernière édition, zéro erreur, 12 avertissements Angular dont deux fichiers de tests ignorés.
+- E2E-CONV-005 v1 ciblé, avant revue — mutations par retour au comportement initial, ajout en tête sans remplacement sur le web et compteur physique côté API pour le mobile. Les assertions sont rouges sur le défaut d'origine et vertes après correction. L'indicateur mobile disparaissait par intermittence malgré deux réponses HTTP à trois. La trace d'EmailsEnriched a confirmé que la notification sans calcul de fil écrasait la valeur par zéro et la visibilité par vrai. Sur les deux clients, les nouveaux tests de MailStateService ont vu ce double défaut puis passent après correction, 20 tests web et 77 tests mobiles. E2E-CONV-005 a ensuite passé deux fois de suite sur mobile et une fois sur weda2 sans retry. Démontage du banc signalé forcé après trois minutes, ports et conteneurs vérifiés libres.
+- Commits poussés
+  - api-mail `1f77a7d2` — compter chaque message distinct du fil une seule fois.
+  - client-angular `2a103b23` — remplacer les lignes de conversation au rafraîchissement.
+  - client-mobile `894a9c39` — vérifier le compteur du fil après actualisation.
+- Passe qualité intégrée, relue manuellement selon §Q (commande native simplification indisponible). Aucun changement pour api-mail et client-mobile. Le cast de null dans ExecuteUpdateAsync sert à typer la valeur. Sur client-angular, réemploi de mailKeyString pour la fusion en mode Liste, occurrence consignée, build et suite rejoués, commit `0223067a`.
+- Derniers commits après le diagnostic du parcours ciblé, client-angular `7dce9f9d` et client-mobile `d160ab9` — conserver le fil quand l’enrichissement ne le calcule pas. Les deux suites complètes et les contrôles de qualité ont été rejoués. Aucun autre nettoyage.
+- Marqueurs verts posés sur les trois têtes poussées. Autocontrôle de la DOD, 12 points sur 13 vérifiés. Le socle et le nouveau scénario restent à valider ensemble à l'étape `/e2e`.
+- Suite — `/review task-545 --code`.

@@ -915,6 +915,8 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   correctifs de weda2. « Pour moi » (task-457) remplaçait Patients/1 par INBOX/1 quand une analyse d'INBOX finissait
   après le passage à « Pour moi », et « Annuler » une suppression ne remettait pas INBOX/7 si Patients/7 était listé.
   Un correctif retiré avec une task annulée laisse revenir le défaut : il faut le relever avant l'annulation)
+  — puis 4 (task-545, passe qualité du 19 décembre 2026). Une fusion déplacée avec le rafraîchissement du mode Liste
+  utilisait encore l'UID seul. Le contrôle mécanique porte aussi sur les lignes déplacées.
 
 ### abonnement-resilie-a-la-desactivation — Un abonnement lancé à chaque activation est résilié à chaque désactivation
 - **Règle** : convention projet (défaut invisible au lint et aux tests de rendu)
