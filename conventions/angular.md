@@ -631,7 +631,10 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   task-551 (170 usages de 28 noms, dont `--ds-color-primary-contrast`). Mesurer chaque signal sur
   les quatre fonds de ligne avec les couleurs compilées. Sur la sélection, warning-600 donne 1,33:1
   et error-600 donne 2,58:1, sous le seuil de 3:1. L’anneau emploie warning-800 et error-700 opaques.
-- **Occurrences** : 5
+  task-560 (72 usages, dont `--ds-color-bg-primary`, `--ds-color-primary-border` et
+  `--ds-color-primary-light-hover`). Pour une barre de sélection vert clair, mesurer aussi le contraste
+  avec son bord. Dans Contacts, le liseré `--ds-color-text-success` donne 8,72:1 contre le vert.
+- **Occurrences** : 6
 
 ### fuseau-fige-sous-vmthreads — `process.env.TZ` ne change pas le fuseau d'un test weda2
 - **Règle** : convention projet (piège d'outillage, invisible au lint)
