@@ -156,5 +156,15 @@ arrive pendant que la liste est ouverte, et que son compteur dise **combien de m
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /start | failed | 7.2 s | — | — | — | Pré-flight refusé, task-542 en wip sur api-mail et client-angular |
-| **Total cycle** | | **7.2 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /start | ok | 4 min 03 s | — | — | — | — |
+| **Total cycle** | | **4 min 03 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Branches
+
+> **Pré-flight**
+> api-mail        basculé : feat/hpf-task-542-vue-email-du-poste-une-information-un (task-542 en done-) → develop @46c8fcb1
+> client-angular  basculé : feat/hpf-task-542-vue-email-du-poste-une-information-un (task-542 en done-) → feature/nova-mss-weda-integration @f711f3a4
+
+- `api-mail` (pushed) : fix/hpf-task-545-conversation-une-ligne-par-fil-apres — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-545-conversation-une-ligne-par-fil-apres
+- `client-angular` (pushed, TFS) : fix/hpf-task-545-conversation-une-ligne-par-fil-apres — depuis feature/nova-mss-weda-integration
+- `client-mobile` (pushed) : fix/hpf-task-545-conversation-une-ligne-par-fil-apres — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-545-conversation-une-ligne-par-fil-apres
