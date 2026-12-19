@@ -143,7 +143,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /lint-mobile | skipped | 0.4 s | — | — | — | client-mobile inchangé |
 | /e2e | ok | 3 min 44 s | — | — | — | e2e ×2 (3 min 07 s) |
 | /review | ok | 1 min 18 s | — | — | — | — |
-| **Total cycle** | | **19 min 53 s** | **2 (1 min 04 s)** | **6 (5 min 53 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 1 min 12 s | — | — | — | — |
+| **Total cycle** | | **21 min 06 s** | **2 (1 min 04 s)** | **6 (5 min 53 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×1 (2.5 s), lint ×7 (2 min 02 s)
 
@@ -203,7 +204,7 @@ Les nuances plus claires échouent pour les textes (success-700 à 2,52, warning
 #### Arbitrage humain
 
 - S1. La courbe reçoit uniquement un indicateur binaire. Les points signalés sont ambre, y compris si la cellule est rouge. Garder la gravité sur la cellule et envisager de transmettre la gravité à la courbe dans une évolution dédiée.
-- S3. Garder la couleur pour la gravité, conformément à la règle 6. L’infobulle précise le sens de l’écart (haut ou bas). La flèche indique la tendance.
+- S3. Garder la couleur pour la gravité, conformément à la règle 6. L’infobulle donne les bornes et l’interprétation si elle est fournie. La flèche indique la tendance.
 
 ### Passage 2 (validation finale) — APPROVED
 

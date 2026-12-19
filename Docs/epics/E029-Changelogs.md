@@ -63,6 +63,21 @@
 - Socle et E2E-MAILBOX-008 v1 apporté par la synchronisation, sur api-mail `e5dba884`, Angular `1a0c418a` et mobile `6bae283b`. Trois tests Angular et un test mobile réussis au premier essai, parité verte.
 - Contraste minimal de 6,29:1 sur 34 variantes isolées dans Chromium. Comparer les couleurs, la lisibilité et la position des éléments sur la page entière en recette.
 
+### v0.4 — task-557 — Fiche patient et biologie
+
+[client-angular #12698](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12698) attend la recette humaine sous le label `awaiting-human-merge`.
+
+#### Implémentation
+
+- Sur `d0fa9887`, les 12 feuilles de `front/libs/mss/src/features/patient`, `ui/biology` et `ui/biology-value` utilisent 429 références Weda définies et 97 tailles de texte sur l’échelle. Aucun repli, hexadécimal, rgba ou taille fixe. Aucun changement de contrat, de dépendance ou de parcours.
+- La grille et les jauges utilisent les nuances 800 pour les textes. Les points et la barre emploient success-800, warning-700 et error-600. La petite courbe reçoit seulement un indicateur binaire. Vérifier en recette la distinction entre la gravité dans la cellule et le sens de l’écart dans l’infobulle quand l’interprétation est fournie.
+
+#### Preuves et limites
+
+- Après les 12 retraits de `design-tokens.spec.ts`, le test a relevé 204 références inconnues avant migration, puis aucune. Contrastes vérifiés sur 38 cas isolés dans Chromium. Sur fond teinté, les textes biologiques atteignent au moins 5,80:1. Vérifier la page entière en recette.
+- Build weda2 et 12 cibles de tests verts dont 9 en cache. 5 481 tests rejoués avec couverture. ESLint conserve deux erreurs import/no-duplicates préexistantes dans `mss-mail.component.ts` et 109 avertissements hors diff. Sonar sans objet.
+- Socle sur api-mail `0b49c09f`, mobile `ad2d91ca` et Angular `d0fa9887`. Un test mobile et deux tests Angular verts au premier essai, parité verte.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -81,6 +96,7 @@
 
 | Tâche | Contribution | État et références | Règles clôturées |
 |---|---|---|---|
-| task-546 | Navigation, ouverture et sélection au clavier, noms accessibles et focus visible | Recette humaine, api-mail #420 et client-angular #12693 | Aucune |
-| task-549 | Charte Weda pour la liste, les dossiers et la structure de page, contrôle des jetons | Recette humaine, client-angular #12694 | Aucune |
+| task-546 | Navigation, ouverture et sélection au clavier, noms accessibles et focus visible | Intégrée, api-mail #420 et client-angular #12693 | Aucune |
+| task-549 | Charte Weda pour la liste, les dossiers et la structure de page, contrôle des jetons | Intégrée, client-angular #12694 | Aucune |
 | task-552 | Sélecteur en tête des dossiers et scénario E2E-MAILBOX-008 v1 | Intégrée, api-mail #419 et client-angular #12692 | Aucune |
+| task-557 | Charte Weda de la fiche patient et des signaux biologiques | Recette humaine, client-angular #12698 | Aucune |
