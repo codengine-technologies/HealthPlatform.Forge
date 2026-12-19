@@ -684,3 +684,11 @@ ajouté ni monté de version : la task ne change pas le catalogue.
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## Merged
+
+- 2026-12-19T14:23Z — `/merge task-472 --i-tested` (humain, après la recette ok du 2026-12-19).
+- `api-mail` : PR #412 squash-mergée, commit `5d64506c` sur `develop`. Branche distante supprimée, label
+  `awaiting-human-merge` retiré.
+- CI `develop` : verte, https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/50497967242
+- Nuit e2e : nuit du 2026-12-19 verte.
