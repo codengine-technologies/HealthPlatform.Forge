@@ -15696,3 +15696,7 @@
 {"ts":"2026-12-19T15:11:41+01:00","run_id":"-","type":"step_start","task":"task-544","step":"lint-mobile"}
 {"ts":"2026-12-19T15:12:06+01:00","run_id":"-","type":"cmd","task":"task-544","step":"lint-mobile","repo":"client-mobile","kind":"lint","label":"","cwd":"Client/Mobile","cmd":"npm run lint","duration_ms":24294,"exit_code":0}
 {"ts":"2026-12-19T15:12:13+01:00","run_id":"-","type":"step","task":"task-544","step":"lint-mobile","status":"ok","note":"","iterations":0,"duration_ms":32171}
+{"ts":"2026-12-19T15:12:19+01:00","run_id":"-","type":"step_start","task":"task-544","step":"e2e"}
+{"ts":"2026-12-19T15:15:37+01:00","run_id":"-","type":"cmd","task":"task-544","step":"e2e","repo":"client-mobile","kind":"e2e","label":"both","cwd":"Client/Mobile","cmd":"npm run e2e:headless:all","duration_ms":177443,"exit_code":0}
+{"ts":"2026-12-19T15:15:46+01:00","run_id":"-","type":"cmd","task":"task-544","step":"e2e","repo":"api-mail","kind":"e2e","label":"gate","cwd":".","cmd":"dotnet Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog Api/Mail/e2e/scenarios.yml --scope socle,E2E-DETAIL-008 --report mobile=/tmp/forge-e2e/task-544/mobile-report.json --report angular=/tmp/forge-e2e/task-544/angular-report.json --out /tmp/forge-e2e/task-544/e2e-log.md","duration_ms":681,"exit_code":0}
+{"ts":"2026-12-19T15:16:20+01:00","run_id":"-","type":"step","task":"task-544","step":"e2e","status":"ok","note":"","iterations":null,"duration_ms":240592}

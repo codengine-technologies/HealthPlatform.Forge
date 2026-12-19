@@ -303,7 +303,8 @@ jointes. Données fictives. Stitch est une référence, pas du code.
 | /sonar | skipped | 13 s | — | — | — | aucun fichier analysé par Sonar |
 | /lint-angular | skipped | 1.0 s | — | — | — | aucun changement Angular |
 | /lint-mobile | ok | 32 s | — | — | — | — |
-| **Total cycle** | | **11 min 23 s** | **7 (2 min 01 s)** | **21 (1 h 18 min)** | **0 (0.0 s)** | |
+| /e2e | ok | 4 min 00 s | — | — | — | e2e ×2 (2 min 58 s) |
+| **Total cycle** | | **15 min 24 s** | **7 (2 min 01 s)** | **21 (1 h 18 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×5 (1 min 05 s), restore ×2 (2 min 11 s)
 
@@ -416,3 +417,33 @@ Même dépôt de référence HPRIM, Playwright mobile 390 × 844. Mesure des pos
 ## Lint mobile log
 
 - client-mobile — npm run lint, 0 erreur, 0 avertissement, 0 itération sur 5. Aucun correctif, build et tests verts de /develop conservés.
+
+## E2E log
+
+Quarantaine de 71 jours hors socle, E2E-COMPOSE-002 Angular, task-350 archivée. Retrait réservé à la décision humaine.
+
+Socle + 1 scénario créé — E2E-DETAIL-008 v1. Les deux rapports ont été exécutés, périmètres identiques à scope.txt.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | client-mobile et api-mail | ✅ jouée | 2 verts, 0 flaky, 0 rouge, 0 sauté | 176,841 s |
+| angular | api-mail | ✅ jouée | 2 verts, 0 flaky, 0 rouge, 0 sauté | 158,761 s |
+
+- Mobile — montage 96,731 s, app 0,087 s, suite 76,986 s, parité 0,688 s, démontage 1,991 s.
+- Angular — backend partagé 98,124 s, app 0,140 s, suite 59,719 s, parité 0,745 s, démontage partagé. Commande commune 177,443 s, sous la médiane des dix précédentes (195,403 s).
+- Catalogue de la branche de tâche, api-mail cd5e3504. Aucune quarantaine ou divergence dans le périmètre joué. Hors socle, neuf divergences mobiles SEARCH (001, 004 à 007 et 009 vers task-450, 008, 010 et 012 vers task-451, fiches absentes du plan local). Six divergences mobile résorbées par task-544.
+- Aucun parcours touché sans modification de spec. Branche Angular alignée en avance rapide. Ports libres et aucun conteneur e2e résiduel.
+
+Socle + 1 scénario créé : E2E-DETAIL-008
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-DETAIL-008 | 1 | headless | Sur le mobile, le message s'ouvre sur son objet | — | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
