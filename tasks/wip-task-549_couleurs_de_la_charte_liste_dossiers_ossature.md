@@ -2,6 +2,7 @@
 
 **Repos**: client-angular
 **Reprises**: 1
+**Synchronisations**: 1
 **Couloir**: forge-3
 **Dependencies**: aucune
 **Epic**: E029
@@ -135,9 +136,10 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /lint-angular | ok | 3 min 39 s | 3 (2 min 12 s) | 1 (2 min 30 s) | — | 1 itération(s), client-angular 3B/1T, weda2, lint et tests verts, dérogation humaine sur le seul budget MSS |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 57 s | — | — | — | e2e ×2 (3 min 06 s), socle joué, mobile 1/1, angular 2/2, parité verte |
-| **Total cycle** | | **18 min 46 s** | **12 (5 min 20 s)** | **11 (9 min 43 s)** | **0 (0.0 s)** | |
+| /review | changes | 3 min 58 s | 4 (2 min 54 s) | 1 (1 min 53 s) | — | client-angular 4B/1T, synchronisation 1 |
+| **Total cycle** | | **22 min 44 s** | **16 (8 min 14 s)** | **12 (11 min 37 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×10 (2 min 28 s)
+Autres commandes mesurées : lint ×11 (3 min 23 s)
 
 ## Develop log
 
@@ -231,6 +233,13 @@ Aucun.
 - api-mcp        : aucun impact
 - client-mobile  : aucun impact
 - client-angular : aucun impact
+
+### Passage 3 (synchronisation, conflit à l'étape 8) — CHANGES REQUESTED
+
+- Revue finale sur c359bef8. Marqueur vert de /develop réutilisé, aucun diff après approbation. 21 feuilles, 473 références, zéro écart. Critères automatisés et socle verts. Aucun impact api-mcp, client-mobile ou client-angular.
+- Première synchronisation locale avec a3264a4e (task-543) sans conflit, correctif identique. Commit de synchronisation 49ff4b24 non poussé. Weda2, TypeScript E2E, lint et 13 363 tests verts. Le build MSS dépasse toujours le budget sur les deux versions (2,36 Mo chacune).
+- À l’étape 8, la branche d’intégration a avancé à nouveau. Conflit de client-angular dans `front/libs/mss/src/features/mail/mss-mail.component.scss` avec a5445194 (task-552). Fusion annulée par `git merge --abort`. L’unique commit local sur la ligne des premiers parents est 49ff4b24, fusion de a3264a4e, sans autre modification locale. Repartir de c359bef8 selon le point 2 de la synchronisation.
+- Conserver le déplacement du sélecteur et les couleurs Weda. La règle de l’ancien en-tête disparaît avec son élément. Aucun changement de comportement supplémentaire.
 
 ## Sonar log
 
