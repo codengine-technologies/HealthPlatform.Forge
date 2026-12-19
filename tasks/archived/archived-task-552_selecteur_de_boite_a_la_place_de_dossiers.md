@@ -306,3 +306,11 @@ Socle + 1 scénario créé : E2E-MAILBOX-008
 - client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12692
 
 Les deux PR portent le label awaiting-human-merge. Recette et intégration séparées de task-549.
+
+## Merged
+
+Mergée le 2026-12-19 par `/merge task-552 --i-tested`, après la recette humaine ok du même jour.
+
+- api-mail : PR #419, squash `e5dba884` sur `develop`. CI `develop` verte (run 50493099931). Branche distante supprimée.
+- client-angular : PR 12692 (Azure DevOps), complétée en squash, `a5445194` sur `feature/nova-mss-weda-integration`. Branche source supprimée par Azure.
+- Nuit e2e du 2026-12-19 : verte. Aucune branche staging (task lancée par `/pilote` sur forge-4).
