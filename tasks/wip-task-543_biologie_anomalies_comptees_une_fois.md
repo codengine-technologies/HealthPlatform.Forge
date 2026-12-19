@@ -3,6 +3,7 @@
 **Repos**: api-mail, client-angular
 **Couloir**: forge-2
 **Reprises**: 1
+**Synchronisations**: 1
 **Dependencies**: aucune
 **Epic**: E028
 
@@ -332,6 +333,33 @@ Autres commandes mesurées : lint ×1 (38 s)
   juste tant que le seed `cr-bio-hprim` n'a qu'une anomalie ; un changement de contenu du même mail (rattachement,
   acquittement) redéplie les sections, comportement d'avant la task, cohérent avec `expandedByDefault`.
 - Arbitrage humain non bloquant du passage 1 (vue HPRIM du document) : toujours à signaler au HAG.
+
+### Passage 3 (synchronisation avec feature/nova-mss-weda-integration, constatée par `/merge` du 2026-12-19) — CHANGES REQUESTED
+
+`/merge task-543 --i-tested` a été refusé (garde 5, `questions/merge-task-543.md`) : la branche client-angular ne
+fusionne plus avec sa branche d'intégration depuis le merge de task-542. L'humain a choisi le 2026-12-19 de lancer la
+synchronisation sur le poste, par `/develop task-543 --synchro`.
+
+- **client-angular** : 2 commits sont arrivés sur `origin/feature/nova-mss-weda-integration`, `53d8f055` (task-470) et
+  `f711f3a4` (task-542). Fichiers en conflit :
+  - `front/libs/mss/src/features/mail/components/mail-body/mail-body.component.html`. task-543 masque le badge
+    « N anomalies » de l'onglet Biologie quand l'onglet est ouvert (`&& !isShowingBiology`) ; task-542 a reformaté le
+    gabarit ;
+  - `front/libs/mss/src/ui/biology/biology.component.html`. task-543 compte l'anomalie une fois (+9 / −15) ; task-542
+    remanie la vue (+110 / −33, entrée `patientInHeader`).
+- **api-mail** : 2 commits sont arrivés sur `origin/develop`, `b093d4f9` (task-470) et `46c8fcb1` (task-542). La fusion
+  se fait sans conflit, mais doit être faite.
+
+#### À corriger par la reprise
+
+- S1 — synchroniser les deux dépôts avec leur branche d'intégration (`git merge`, règle 4). La résolution garde les
+  règles de task-543 (une anomalie comptée une seule fois, badge masqué sur l'onglet Biologie ouvert) **et** la vue de
+  task-542 (mise en forme, `patientInHeader`, repères de test). Build et suite complète rejoués sur les deux dépôts.
+
+#### Arbitrage humain
+
+- Aucun nouveau. Recommandation : refaire la recette après la synchronisation, car le code testé ne contenait pas la
+  vue de task-542.
 
 ## Sonar log
 

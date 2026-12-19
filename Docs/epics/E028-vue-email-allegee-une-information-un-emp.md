@@ -180,7 +180,7 @@ que le médecin retrouve chaque information au même endroit sur ses deux écran
 
 ---
 
-## État de couverture (2026-12-18)
+## État de couverture (2026-12-19)
 
 | Feature | Statut | Couverture | Tasks contributives |
 |---|---|---|---|
