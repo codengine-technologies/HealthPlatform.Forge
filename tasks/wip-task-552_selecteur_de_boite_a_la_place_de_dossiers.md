@@ -2,7 +2,7 @@
 
 **Repos**: client-angular, api-mail
 **Couloir**: forge-4
-**Reprises**: 1
+**Reprises**: 2
 **Dependencies**: aucune (task-549 recolore `ui/mailbox-switcher/`, `mail-folder-list` et `mss-mail.component.scss` :
 conflit probable, à recetter et merger l'une après l'autre)
 **Epic**: E029
@@ -150,11 +150,11 @@ Chemins relatifs à `Client/Angular/front/libs/mss/src/`.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 37 s | — | — | — | — |
-| /develop | ok | 28 min 28 s | 6 (2 min 24 s) | 12 (41 min 42 s) | — | api-mail 2B/2T, client-angular 4B/10T |
-| /review-code | changes | 1 min 30 s | — | — | — | reprise 1 |
-| **Total cycle** | | **32 min 36 s** | **6 (2 min 24 s)** | **12 (41 min 42 s)** | **0 (0.0 s)** | |
+| /develop | ok | 9 min 01 s | 9 (3 min 23 s) | 18 (54 min 31 s) | — | api-mail 2B/2T, client-angular 7B/16T, reprise 1, ancrage CSS |
+| /review-code | changes | 1 min 13 s | — | — | — | reprise 2 |
+| **Total cycle** | | **12 min 52 s** | **9 (3 min 23 s)** | **18 (54 min 31 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×4 (1 min 20 s), restore ×1 (8.4 s)
+Autres commandes mesurées : lint ×6 (2 min 02 s), restore ×1 (8.4 s)
 
 ## Develop log
 
@@ -180,6 +180,12 @@ Autres commandes mesurées : lint ×4 (1 min 20 s), restore ×1 (8.4 s)
 - api-mail 33483ace poussé, build sans erreur, suite complète 9 106 réussites, 19 ignorés, 0 échec, dont 1 582 tests d’intégration réussis. Vert marqué. Passe qualité manuelle selon §Q, aucun changement sur le catalogue.
 - Autocontrôle des critères de fin, 10 sur 11 vérifiés, porte des deux clients à exécuter après la revue anticipée. Étape suivante /review task-552 --code.
 
+### Reprise 1 après /review
+
+- B1. E2E-MAILBOX-008 renforcé sur le vrai écran avec réponse 503 des dossiers retenue jusqu'à l'ouverture du menu. Rouge sur a3c9173a (haut du menu 208,22 px, bas du bouton 249,22 px). Vert après ancrage CSS, sans mesure figée au clic, après E2E-MAIL-002. L'assertion de déplacement et le contrôle du menu entier préviennent la récidive.
+- Seul appel de toggle dans le gabarit, contrôlé par git grep. Le sélecteur conserve l'état du menu et l'accès clavier. Bascule embarquée et SETTINGS-007 vertes. WEDA-004 vert au rejeu isolé après une coupure du proxy sur GET. Aucun contrat touché, mêmes avertissements que précédemment.
+- client-angular 0d006bd9 poussé et vert marqué. TypeScript e2e, build et tests verts (12 cibles, 9 en cache), ESLint sans erreur. Passe qualité manuelle sans autre changement. Vert api-mail 33483ace réutilisé après contrôle du marqueur.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -191,6 +197,20 @@ Autres commandes mesurées : lint ×4 (1 min 20 s), restore ×1 (8.4 s)
 #### À corriger par la reprise
 
 - B1. Les coordonnées relevées au clic dans mailbox-switcher.component.ts, lignes 114 à 118, restent fixes lorsque le bandeau d'échec des dossiers apparaît. Ancrer le menu au bouton et prouver le déplacement avec une réponse tardive des dossiers.
+
+#### Arbitrage humain
+
+Aucun.
+
+### Passage 2 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : reviewer indisponible (profil Claude absent de Codex), repli généraliste indépendant Orca.
+- Serena : indisponible (MCP absent), repli git grep.
+- B1 corrigé et prouvé. Règle 1b inchangée, contrôle des consommateurs identique.
+
+#### À corriger par la reprise
+
+- B2. Le repli sans position-area limite la hauteur à 50dvh. À 400 px de haut, après bandeau, il laisse le menu dépasser la fenêtre de 49 px. Borner la carte à l'espace réellement disponible et prouver le cas sans ancrage CSS.
 
 #### Arbitrage humain
 
