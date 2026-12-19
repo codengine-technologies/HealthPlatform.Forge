@@ -169,3 +169,22 @@ arrive pendant que la liste est ouverte, et que son compteur dise **combien de m
 - `api-mail` (pushed) : fix/hpf-task-545-conversation-une-ligne-par-fil-apres — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-545-conversation-une-ligne-par-fil-apres
 - `client-angular` (pushed, TFS) : fix/hpf-task-545-conversation-une-ligne-par-fil-apres — depuis feature/nova-mss-weda-integration
 - `client-mobile` (pushed) : fix/hpf-task-545-conversation-une-ligne-par-fil-apres — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-545-conversation-une-ligne-par-fil-apres
+
+## Stitch design log
+
+- Sans écran mobile créé ni modifié, seul le scénario est concerné. Connecteur Stitch indisponible.
+
+## Develop log
+
+Reprise à l'entrée de `/develop` sur forge-1 après arbitrage du 19 décembre. Une seule tâche en cours dans le couloir. Les trois dépôts sont restés sur leur branche de travail lors de la synchronisation.
+
+- Dépôts concernés — api-mail, client-angular et client-mobile. Aucun changement de DTO, SDK ou interop.
+- Serena : indisponible (serveurs MCP absents de la session), repli git grep.
+- frontend-design : sans objet (aucun gabarit, style ni libellé Angular ou Ionic touché).
+- Comptage partagé des identifiants distincts après regroupement par fil. Les lignes sans identifiant sont comptées séparément. La feuille et les non-lus restent propres au dossier. Le détail compte les copies une fois sans les retirer.
+- Le rafraîchissement Conversation relit la page dans les deux lectures existantes et enrichit uniquement les arrivées. Les sélections suivent la feuille remplacée, la vue chat garde son ancre. Une page, une vue ou un dossier dépassé ne reçoit pas les résultats.
+- Règle 1b, HTTP réel avec stockage PostgreSQL et serveur IMAP de la fixture. `DistinctThread_ListCountsTheReceivedAndSentCopiesOnce` sur la liste en ligne et hors ligne et `DistinctThread_DetailCountsThreeMessagesDespiteFourRows` sur le détail ont rendu 4 au lieu de 3. `DistinctThread_RepliesWithoutMessageIdsCountIndividually` a lu 2 au lieu de 4 sur le détail. Après correction, 40 tests d'intégration ciblés verts, y compris les tests de convergence et de périmètre des requêtes.
+- Unitaire `DistinctThread_CountsCopiesOnceAndAnonymousRowsSeparately` — 3 au lieu de 2 pour les copies Envoyés et Archive, puis 4 cas verts. Deux anciennes assertions de comptage physique ont été alignées sur la décision du 18 décembre.
+- Composant weda2 — trois rouges avant correction (deux lignes au lieu d'une, ancienne sélection, réponse tardive appliquée à une autre page), puis 10 tests verts. Le premier lancement de Vitest à la racine ne trouvait aucun test, lancement effectif dans libs/mss.
+- E2E-CONV-005 v1 ajouté au catalogue avant les tests. Sur le code initial, le rafraîchissement automatique laisse deux lignes au lieu d'une sur weda2 et le geste mobile affiche 4 au lieu de 3. Les erreurs de connexion et de navigation pendant les démarrages de conteneurs ont été écartées des preuves. Les deux vérifications TypeScript des scénarios passent.
+- Contrats vérifiés après le correctif. Aucun impact sur api-mcp, client-mobile et client-angular. Avertissements de lecture tolérante sur la base de référence, 14 champs mobiles et 13 champs Angular.

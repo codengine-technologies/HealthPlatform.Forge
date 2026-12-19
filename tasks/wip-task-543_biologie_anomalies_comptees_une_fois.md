@@ -179,17 +179,17 @@ différents (task-542 : le libellé du patient ; celle-ci : la barre et les sect
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 53 s | — | — | — | — |
-| /develop | ok | 47 min 52 s | 2 (1 min 24 s) | 6 (8 min 59 s) | — | api-mail 0B/2T, client-angular 2B/4T, reprise 1 : B1, B2, trou du filet pliage |
-| /review-code | ok | 1 min 46 s | — | — | — | — |
+| /develop | ok | 15 min 38 s | 4 (2 min 40 s) | 10 (24 min 13 s) | — | api-mail 1B/3T, client-angular 3B/7T, synchronisation 1 |
+| /review-code | ok | 3 min 27 s | — | — | — | revue de la synchronisation 1 |
 | /sonar | skipped | 0.1 s | — | — | — | aucun fichier analysé par Sonar |
 | /lint-angular | ok | 45 s | — | — | — | 0 erreur ESLint |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 2 min 54 s | — | — | — | e2e ×2 (2 min 30 s) |
 | /review | ok | 29 min 04 s | 1 (1 min 02 s) | 1 (27 min 22 s) | — | api-mail 1B/1T |
 | /tech-writer | ok | 1 min 01 s | — | — | — | — |
-| **Total cycle** | | **1 h 24 min** | **3 (2 min 27 s)** | **7 (36 min 22 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **53 min 45 s** | **5 (3 min 43 s)** | **11 (51 min 36 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×1 (38 s)
+Autres commandes mesurées : lint ×1 (38 s), restore ×1 (47 s)
 
 ## Develop log
 
@@ -287,6 +287,43 @@ Autres commandes mesurées : lint ×1 (38 s)
 - Passe qualité : no simplification applied. Green marked : client-angular (a36be0c4).
 - Next step : /review task-543 --code
 
+### Synchronisation 1
+
+`/develop task-543 --synchro`, sur le poste, le 2026-12-19 (choix de l'humain après le refus de `/merge`).
+
+| Dépôt | tête avant fusion | base avant fusion | fusion | après fusion |
+|---|---|---|---|---|
+| api-mail | `a99407a4` | `23b8a5ce` | `95a65645` | — |
+| client-angular | `a36be0c4` | `e5cd65be` | `556bc23c` | `8938f983` (test adapté, voir plus bas) |
+
+- **api-mail** : fusion d'`origin/develop` sans conflit (task-470 `b093d4f9`, task-542 `46c8fcb1`).
+- **client-angular** : fusion d'`origin/feature/nova-mss-weda-integration` (task-470 `53d8f055`, task-542 `f711f3a4`),
+  deux fichiers en conflit, résolus en gardant les deux côtés :
+  - `mail-body.component.html` : la garde de task-543 `&& !isShowingBiology` sur le badge « N anomalies » de l'onglet
+    Biologie, dans la mise en forme de task-542 (mêmes libellés, même `data-testid`) ;
+  - `biology.component.html`, trois blocs. Le côté intégration n'y faisait que reformater (vérifié par
+    `diff -w` base / intégration). Gardé de task-543 : le bloc `biology__toolbar-stats` retiré (le nombre n'est écrit
+    qu'une fois, dans le bouton « Hors norme · N »), le `title` statique du bouton retiré (le `[title]` dynamique
+    reste), `data-testid="biology-section-count"` et le compte d'anomalies d'une section masqué quand elle est
+    dépliée (`biology-section-abnormal-count`). Gardé de task-542 : la mise en forme et l'entrée `patientInHeader`
+    (fusionnée sans conflit).
+- **Conflit sémantique trouvé par la suite** : task-470 fait demander le PDF d'un document par l'identifiant de sa pièce
+  (`downloadMedicalDocumentPdf(dossier, uid, pdfAttachmentGuid)`), plus par son nom. Le test de conservation de task-543
+  (« garde le nom du fichier, la bascule PDF / vue structurée et « Télécharger » ») attendait encore
+  `downloadAttachment('INBOX', 1, 'compte-rendu.pdf')` : rouge après fusion. Adapté au contrat de task-470
+  (`pdfAttachmentGuid` dans le document du test, appel du bouton compté après `mockClear`, `downloadAttachment` jamais
+  appelé), dans le commit `8938f983`. Preuve par mutation : `(click)="downloadPdf(doc)"` → `(click)="0"`, rouge
+  `expected "vi.fn()" to be called with arguments: [ 'INBOX', 1, 'guid-pdf' ]`, restauré, vert (26/26).
+- Le même commit retire un `import { of } from 'rxjs'` en double, né de la fusion (chaque côté avait ajouté le sien).
+- Vérifications :
+  - api-mail : build 0 avertissement, 0 erreur ; tests 9 108 réussis, 0 échec, 17 ignorés (intégration 11 min 35 s).
+  - client-angular : `npm ci`, `npm run build` vert. `npm test` lancé depuis Git Bash : rouge en bloc (2 023 échecs,
+    `ngModule`), l'artefact connu du lanceur (lecteur `d:` en minuscule). Rejoué via PowerShell : un seul vrai rouge,
+    le test ci-dessus. Après correction, `nx run-many -t test` via PowerShell : 12 projets verts (mss-lib 223 fichiers).
+- Vert marqué : api-mail `95a65645`, client-angular `8938f983`. Poussé sur les deux dépôts.
+- Serena : non utilisé (résolution de gabarits ; appelants de `downloadPdf` lus dans le gabarit), `git grep`.
+- Next step : /review task-543 --code (revue de la résolution)
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée, 2026-12-18) — CHANGES REQUESTED
@@ -360,6 +397,44 @@ synchronisation sur le poste, par `/develop task-543 --synchro`.
 
 - Aucun nouveau. Recommandation : refaire la recette après la synchronisation, car le code testé ne contenait pas la
   vue de task-542.
+
+### Passage 4 (revue de la synchronisation, 2026-12-19) — APPROVED
+
+- **approved at** : api-mail `95a65645`, client-angular `556bc23c` (les SHA de fusion). Le commit `8938f983` (test
+  adapté au contrat de task-470), poussé après la fusion, a été relu ici et sera dans le diff de la validation finale.
+- Relecteur : `reviewer` (indépendant), sur `git show --remerge-diff` des deux fusions et sur `8938f983`.
+- **client-angular, fusion `556bc23c`** :
+  - `mail-body.component.html` : la garde `&& !isShowingBiology` de task-543 est reportée dans la mise en forme de
+    task-542. Libellés, `data-testid` et `[title]` inchangés. `[patientInHeader]` (task-542) et `medical-doc-pdf-frame`
+    (task-470) sont présents ;
+  - `biology.component.html`. Le côté intégration ne faisait que reformater les trois blocs (`git diff -w`). Les
+    règles 1 et 2 de task-543 tiennent. Le `title` statique est retiré, sans doublon d'attribut. Le compte de section
+    ne s'affiche que plié. Les gardes `patientInHeader()` de task-542 sont gardées ;
+  - fusions automatiques sans perte. `totalValues` est retiré sans appelant restant. Le cache `WeakMap` de
+    `medicalDocumentsWithBiology` reste valable avec le getter `patientInHeader` et le `downloadPdf` de task-470 ;
+  - aucun test de task-542 ni de task-470 retiré. Les sélecteurs `biology-stat-*` ne restent que dans les assertions
+    d'absence de task-543 (E2E-BIO-011, `biology.component.anomalies.spec.ts`).
+- **client-angular, `8938f983`** : pas un « vert qui ment ». Après la bascule en vue structurée et `mockClear()`, seul
+  `downloadPdf` peut produire l'appel `('INBOX', 1, 'guid-pdf')`, et la mutation `(click)="0"` le confirme. Le retrait
+  de l'import `of` en double est sans effet sur le test de task-470.
+- **api-mail, fusion `95a65645`** : `--remerge-diff` vide, donc ni conflit ni résolution cachée. Le catalogue porte
+  E2E-BIO-011 v1, sans identifiant en double (135 entrées).
+- **4c — consommateurs du contrat** (`contract_impact.py check`, code 0) :
+  - api-mcp : aucun impact ;
+  - client-mobile : aucun impact (avertissement de lecture tolérante, sans effet) ;
+  - client-angular : aucun impact (même avertissement).
+- Serena : utilisé (2 recherches, `find_referencing_symbols` sur `downloadPdf` et `patientInHeader`). Les deux sont
+  vides, puisque le serveur TypeScript ne voit pas les gabarits. Complété par `git grep`.
+
+#### Suggestions (non bloquantes)
+
+- S1 — `mail-body.component.spec.ts:488` : ajouter `expect(downloadMedicalDocumentPdf).toHaveBeenCalledTimes(1)`. Un
+  clic ferait alors un seul appel, sans dépendre de la vue structurée, ce qui protège si un `detectChanges` est ajouté
+  avant le clic.
+
+#### Arbitrage humain
+
+- Aucun nouveau. Celui du passage 1 (vue HPRIM du document) reste à signaler au HAG. Refaire la recette avant le merge.
 
 ## Sonar log
 
