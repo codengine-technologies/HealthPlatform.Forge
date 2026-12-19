@@ -144,7 +144,8 @@ actions que la souris.
 | /lint-mobile | skipped | 0.1 s | — | — | — | aucun changement mobile |
 | /e2e | ok | 3 min 24 s | — | — | — | e2e ×2 (2 min 54 s), Socle + E2E-INBOX-002, mobile 1/1, angular 3/3, parité verte |
 | /review | ok | 5 min 22 s | 3 (2 min 50 s) | 3 (2 min 07 s) | — | client-angular 2B/2T, api-mail 1B/1T, APPROVED, deux PR ouvertes en attente de recette humaine |
-| **Total cycle** | | **45 min 55 s** | **14 (9 min 40 s)** | **10 (40 min 28 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 50 s | — | — | — | E029, 3 tâches liées, 0 RG modifiée, modèle task-driven |
+| **Total cycle** | | **46 min 46 s** | **14 (9 min 40 s)** | **10 (40 min 28 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×8 (2 min 55 s), restore ×1 (8.0 s)
 
