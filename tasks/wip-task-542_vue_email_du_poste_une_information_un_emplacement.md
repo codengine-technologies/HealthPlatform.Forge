@@ -2,6 +2,7 @@
 
 **Repos**: api-mail, client-angular
 **Reprises**: 3
+**Synchronisations**: 1
 **Couloir**: forge-1
 **Dependencies**: aucune
 **Epic**: E028
@@ -780,6 +781,28 @@ Constats de la recette sur le poste : détail dans `## Retours de recette`.
 - PR mises à jour (reprise après recette) : api-mail #418 (`gh pr edit`), client-angular 12648 (`pr.sh create`,
   idempotent) ; label `awaiting-human-merge` sur les deux.
 
+### Passage 8 (synchronisation avec feature/nova-mss-weda-integration, constatée par la recette du 2026-12-19) — CHANGES REQUESTED
+
+`/recette task-542` arrêtée en code 4 : la branche client-angular ne fusionne pas avec sa branche d'intégration.
+La relance se fait sur le poste par `/develop task-542 --synchro` (choix de l'humain, le 2026-12-19).
+
+- **client-angular** : 1 commit arrivé sur `origin/feature/nova-mss-weda-integration`, `53d8f055` (task-470, mergée).
+  Fichier en conflit : `front/libs/mss/src/features/mail/components/mail-body/mail-body.component.html`. Seule ligne
+  en cause : l'`<iframe class="medical-doc-pdf-frame">` du PDF d'origine. task-470 y ajoute
+  `data-testid="medical-doc-pdf-frame"`, task-542 l'éclate sur plusieurs lignes (mise en forme du gabarit).
+- **api-mail** : 1 commit arrivé sur `origin/develop`, `b093d4f9` (task-470). La fusion se fait sans conflit, mais
+  doit être faite elle aussi.
+
+#### À corriger par la reprise
+
+- S1 — synchroniser les deux dépôts avec leur branche d'intégration (`git merge`, règle 4). Dans `mail-body.component.html`,
+  garder la mise en forme de task-542 **et** le `data-testid="medical-doc-pdf-frame"` de task-470 (repère utilisé par
+  les tests de task-470). Build et suite complète rejoués sur les deux dépôts.
+
+#### Arbitrage humain
+
+- Aucun nouveau.
+
 ## E2E log
 
 Rejoué après la reprise 3 (recette humaine du 2026-12-18). Socle + 8 scénarios créés ou montés de version — E2E-BIO-001 (v5), E2E-BIO-003 (v3), E2E-BIO-007 (v3), E2E-DETAIL-004 (v4), E2E-DETAIL-006 (v2), E2E-FOLDER-008 (v1), E2E-RING-002 (v2), E2E-WEDA-002 (v3).
@@ -930,7 +953,7 @@ Plan point par point.
 | /e2e | ok | 7 min 32 s | — | — | — | e2e ×5 (12 min 33 s), socle + 8, vert, 1 flaky |
 | /review | ok | 30 min 42 s | 3 (2 min 16 s) | 3 (56 min 36 s) | — | api-mail 2B/2T, client-angular 1B/1T, reprise 3 (recette) : PR mises à jour |
 | /tech-writer | ok | 19 s | — | — | — | reprise 3 (recette) |
-| /recette | changes | 38 min 12 s | — | — | — | — |
-| **Total cycle** | | **3 h 03 min** | **10 (7 min 26 s)** | **14 (1 h 12 min)** | **0 (0.0 s)** | |
+| /recette | failed | 1 min 04 s | — | — | — | — |
+| **Total cycle** | | **2 h 26 min** | **10 (7 min 26 s)** | **14 (1 h 12 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 01 s), restore ×1 (2 min 32 s)
