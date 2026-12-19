@@ -137,7 +137,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 07 s | — | — | — | — |
 | /develop | ok | 5 min 09 s | 1 (36 s) | 5 (3 min 23 s) | — | client-angular 1B/5T |
-| **Total cycle** | | **7 min 17 s** | **1 (36 s)** | **5 (3 min 23 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 29 s | — | — | — | — |
+| **Total cycle** | | **9 min 47 s** | **1 (36 s)** | **5 (3 min 23 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×1 (2.5 s), lint ×2 (21 s)
 
@@ -180,3 +181,21 @@ Les nuances plus claires échouent pour les textes (success-700 à 2,52, warning
 - Build weda2 vert, npm test 12/12 cibles vertes dont 9 en cache. Marqueur vert posé sur d0fa9887.
 - Passe qualité manuelle selon §Q (/simplify natif absent). Réutilisation des jetons et regroupement des états haut et bas, pas de simplification supplémentaire. Fins de ligne homogènes, diff --check propre. ESLint ciblé ignore les 12 SCSS et la spec. Le diagnostic supplémentaire --no-ignore exclut la spec du projet TypeScript ESLint. Vitest l’exécute.
 - Autocontrôle 7/8, socle à jouer. Recette visuelle réservée au HAG.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- client-angular approved at d0fa9887. Relecteur indépendant reviewer via Claude CLI. Les douze feuilles respectent la charte et les contrastes. Les douze retraits du test sont les seules modifications TypeScript. Aucun bloquant.
+- Règle 1b sans objet, aucun changement de parcours ou d’endpoint. Test de jetons rouge puis vert. Aucun attendu des scénarios existants ne fixe les anciennes couleurs.
+- Serena : indisponible (MCP en connexion), repli git grep.
+- Suggestions de recette. Vérifier la lisibilité du fond clair des lignes signalées (S2). L’ordre des déclarations Sass de la courbe (S4) n’a pas bloqué la compilation.
+- Contrats, code 0. Avertissements de lecture tolérante préexistants.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
+#### Arbitrage humain
+
+- S1. La courbe reçoit uniquement un indicateur binaire. Les points signalés sont ambre, y compris si la cellule est rouge. Garder la gravité sur la cellule et envisager de transmettre la gravité à la courbe dans une évolution dédiée.
+- S3. Garder la couleur pour la gravité, conformément à la règle 6. L’infobulle précise le sens de l’écart (haut ou bas). La flèche indique la tendance.

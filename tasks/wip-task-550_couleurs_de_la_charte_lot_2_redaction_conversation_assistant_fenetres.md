@@ -1,6 +1,7 @@
 # todo-task-550.md — Couleurs de la charte, lot 2 : rédaction, conversation, assistant et fenêtres
 
 **Repos**: client-angular
+**Reprises**: 1
 **Couloir**: forge-2
 **Dependencies**: task-549 (mergée : elle pose le test « jetons définis » et sa liste d'attente)
 **Epic**: E029
@@ -145,4 +146,74 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 45 s | — | — | — | — |
-| **Total cycle** | | **1 min 45 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 7 min 57 s | 2 (1 min 18 s) | 4 (4 min 43 s) | — | client-angular 2B/4T, weda2, npm test 12/12, 113 usages corrigés |
+| /review-code | changes | 2 min 28 s | — | — | — | reprise 1, état désactivé |
+| **Total cycle** | | **12 min 12 s** | **2 (1 min 18 s)** | **4 (4 min 43 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×4 (59 s)
+
+## Develop log
+
+- client-angular seul, sans modification de contrat, publication, interaction ou parcours. Serena : indisponible (MCP absent), repli git grep.
+- frontend-design : appliqué (rédaction, éditeur partagé, conversation, assistant, import et fenêtres). Conservation de la structure et des libellés, fonds distincts pour les interlocuteurs, teintes Weda de statut, tailles fixes converties sur la grille au plus proche avec égalités vers le haut.
+- Sur la base 58f71ae3, `npx vitest run --root libs/mss design-tokens.spec.ts` échoue avec 113 références inconnues au lieu de 0 après retrait des dérogations. Même test vert après migration. Les 13 fichiers du lot sont contrôlés, 11 lignes retirées sur 11 présentes. `chat-bubble` et `weda-import` étaient déjà absents de la liste. Aucun plafond relevé.
+- Vérification des 13 fichiers par recherche et test du catalogue des jetons. Aucun repli, jeton absent, hexadécimal, rgba ou taille fixe. L’entrée jeton-ds-inexistant passe de 2 à 3.
+- Chromium, styles Sass compilés et feuille de production weda2 sur éléments isolés, 38 variantes contrôlées, minimum 6,28:1. Le rouge background-error-strong donne 3,84:1 avec du blanc. Les cinq toasts utilisent le rouge Weda action-destructive-hover à 7,46:1 pour respecter le seuil de 4,5:1 et conserver le blanc. Le contrôle visuel des écrans assemblés reste à la recette humaine.
+
+| Ancien jeton | Jetons Weda selon le rôle |
+|---|---|
+| `--ds-color-background-danger-strong` | `--ds-color-action-destructive-hover` |
+| `--ds-color-bg-hover` | `--ds-color-background-hover` |
+| `--ds-color-bg-secondary` | `--ds-color-background-subtle` |
+| `--ds-color-border` | `--ds-color-background-emphasis`, `--ds-color-border-default`, `--ds-color-border-subtle` |
+| `--ds-color-border-primary` | `--ds-color-background-emphasis`, `--ds-color-border-default`, `--ds-color-border-subtle` |
+| `--ds-color-brand` | `--ds-color-action-primary-default`, `--ds-color-border-brand-strong` |
+| `--ds-color-brand-subtle` | `--ds-color-background-brand-surface` |
+| `--ds-color-danger` | `--ds-color-background-error-strong`, `--ds-color-text-error` |
+| `--ds-color-danger-light` | `--ds-color-background-error-subtle` |
+| `--ds-color-danger-soft` | `--ds-color-background-error-subtle` |
+| `--ds-color-error` | `--ds-color-text-error` |
+| `--ds-color-error-bg` | `--ds-color-background-error-subtle` |
+| `--ds-color-on-primary` | `--ds-color-text-inverse` |
+| `--ds-color-primary` | `--ds-color-action-primary-default`, `--ds-color-background-brand-strong`, `--ds-color-border-brand-strong`, `--ds-color-border-focus`, `--ds-color-text-brand`, `--ds-color-text-link-hover` |
+| `--ds-color-primary-300` | `--ds-color-border-brand-subtle` |
+| `--ds-color-primary-800` | `--ds-color-text-link-hover` |
+| `--ds-color-primary-hover` | `--ds-color-action-primary-hover` |
+| `--ds-color-primary-light` | `--ds-color-background-brand-surface` |
+| `--ds-color-success` | `--ds-color-border-success-strong`, `--ds-color-text-success` |
+| `--ds-color-success-light` | `--ds-color-background-success-subtle` |
+| `--ds-color-surface` | `--ds-color-background-surface` |
+| `--ds-color-surface-info` | `--ds-color-background-info-surface` |
+| `--ds-color-surface-muted` | `--ds-color-background-subtle` |
+| `--ds-color-text` | `--ds-color-text-primary` |
+| `--ds-color-text-brand` | `--ds-color-background-brand-strong`, `--ds-color-text-link-hover` |
+| `--ds-color-text-default` | `--ds-color-text-primary` |
+| `--ds-color-text-secondary` | `--ds-color-background-neutral-strong`, `--ds-color-border-hover` |
+| `--ds-color-text-tertiary` | `--ds-color-text-secondary` |
+| `--ds-color-warning` | `--ds-color-background-warning-strong`, `--ds-color-text-warning` |
+| `--ds-color-warning-light` | `--ds-color-background-warning-subtle` |
+
+- Commits poussés sur client-angular, 9bdf35ae (migration) et 6b986d52 (passe qualité). Build weda2 et npm test verts avant et après nettoyage, 12 cibles réussies dont 9 en cache à chaque passage. Marqueur vert posé sur 6b986d52.
+- Passe qualité manuelle selon §Q (/simplify natif absent). Réutilisation des jetons, aucune nouvelle abstraction. Retrait d’une déclaration color en double signalée par Stylelint. Fins de ligne LF, contrôles mécaniques TS sans constat. ESLint ciblé sans erreur, 9 avertissements hors lignes modifiées et 10 fichiers ignorés dont les 9 feuilles contrôlées par Stylelint (0 erreur, 7 avertissements préexistants).
+- 447 références à 72 jetons définis. Autocontrôle 7/8 avant socle E2E, recette visuelle à réaliser par l’humain.
+
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur indépendant reviewer (Opus 5.5), 58f71ae3..6b986d52. Serena : indisponible (permission refusée), repli git grep.
+- Règle 1b sans objet, aucun endpoint ni parcours modifié. Contrôle statique design-tokens.spec.ts rouge (113) puis vert. Aucun changement de catalogue.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
+#### À corriger par la reprise
+
+- B1. Modèle et Signature désactivés se confondent avec l'état disponible dans la barre de rédaction. Vérifier les couleurs réellement composées.
+- S3 à S5. Restaurer le texte tertiaire défini de l'éditeur et de l'import. Distinguer davantage le bouton de mise en forme actif et la suppression groupée de leurs fonds.
+
+#### Arbitrage humain
+
+Aucun bloquant. À vérifier en recette, le rouge foncé des toasts et l’intensité du voile des fenêtres.
+
