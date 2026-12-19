@@ -2,6 +2,7 @@
 
 **Repos**: client-angular, api-mail
 **Couloir**: forge-4
+**Reprises**: 1
 **Dependencies**: aucune (task-549 recolore `ui/mailbox-switcher/`, `mail-folder-list` et `mss-mail.component.scss` :
 conflit probable, à recetter et merger l'une après l'autre)
 **Epic**: E029
@@ -149,7 +150,11 @@ Chemins relatifs à `Client/Angular/front/libs/mss/src/`.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 37 s | — | — | — | — |
-| **Total cycle** | | **2 min 37 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 28 min 28 s | 6 (2 min 24 s) | 12 (41 min 42 s) | — | api-mail 2B/2T, client-angular 4B/10T |
+| /review-code | changes | 1 min 30 s | — | — | — | reprise 1 |
+| **Total cycle** | | **32 min 36 s** | **6 (2 min 24 s)** | **12 (41 min 42 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×4 (1 min 20 s), restore ×1 (8.4 s)
 
 ## Develop log
 
@@ -172,3 +177,21 @@ Chemins relatifs à `Client/Angular/front/libs/mss/src/`.
   - client-angular : aucun impact
 - client-angular a3c9173a poussé, vert marqué. Passe qualité manuelle selon §Q (/simplify natif absent), aucune retouche. Le bouton natif garde les jetons du bouton stroke et porte directement son nom et ses attributs ARIA. La projection conserve la session de la page et évite de la réinjecter dans la liste.
 - Le serveur du banc de développement a signalé un délai de démontage malgré la fin du processus enfant. Les ports sont libres, aucun conteneur du banc ne reste.
+- api-mail 33483ace poussé, build sans erreur, suite complète 9 106 réussites, 19 ignorés, 0 échec, dont 1 582 tests d’intégration réussis. Vert marqué. Passe qualité manuelle selon §Q, aucun changement sur le catalogue.
+- Autocontrôle des critères de fin, 10 sur 11 vérifiés, porte des deux clients à exécuter après la revue anticipée. Étape suivante /review task-552 --code.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : reviewer indisponible (profil Claude absent de Codex), repli généraliste indépendant Orca.
+- Serena : indisponible (MCP absent), repli git grep.
+- Catalogue et projection conformes. Règle 1b, disposition initiale couverte par E2E-MAILBOX-008 rouge puis vert. Aucun endpoint modifié. Trois consommateurs sans impact, avertissements préexistants identiques au contrôle de développement.
+
+#### À corriger par la reprise
+
+- B1. Les coordonnées relevées au clic dans mailbox-switcher.component.ts, lignes 114 à 118, restent fixes lorsque le bandeau d'échec des dossiers apparaît. Ancrer le menu au bouton et prouver le déplacement avec une réponse tardive des dossiers.
+
+#### Arbitrage humain
+
+Aucun.
