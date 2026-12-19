@@ -15490,3 +15490,5 @@
 {"ts":"2026-12-19T14:29:48+01:00","run_id":"-","type":"cmd","task":"task-554","step":"develop","repo":"forge","kind":"test","label":"","cwd":"/home/forge/relecture-task-554","cmd":"bash Tools/lanes/test_lane.sh","duration_ms":6389,"exit_code":0}
 {"ts":"2026-12-19T14:29:49+01:00","run_id":"-","type":"cmd","task":"task-554","step":"develop","repo":"forge","kind":"test","label":"","cwd":"/home/forge/relecture-task-554","cmd":"python3 -m unittest -v Tools/lanes/test_wip_playbooks.py","duration_ms":410,"exit_code":0}
 {"ts":"2026-12-19T14:30:19+01:00","run_id":"-","type":"step","task":"task-554","step":"develop","status":"ok","note":"2ba1ec6a local, test de prévention 3/3 et suite des couloirs verts","iterations":null,"duration_ms":128393}
+{"ts":"2026-12-19T14:30:25+01:00","run_id":"-","type":"step_start","task":"task-554","step":"review-code"}
+{"ts":"2026-12-19T14:32:15+01:00","run_id":"-","type":"step","task":"task-554","step":"review-code","status":"ok","note":"APPROVED 2ba1ec6a, deux suggestions non bloquantes","iterations":null,"duration_ms":109339}

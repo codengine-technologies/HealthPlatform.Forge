@@ -122,7 +122,8 @@ Les `wip-*` des autres couloirs n'arrêtent plus un cycle.
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | Réservation au second essai après synchronisation du journal et pull.sh |
 | /develop | ok | 2 min 08 s | — | 8 (9.2 s) | — | forge 0B/8T, 2ba1ec6a local, test de prévention 3/3 et suite des couloirs verts |
-| **Total cycle** | | **2 min 59 s** | **0 (0.0 s)** | **8 (9.2 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 49 s | — | — | — | APPROVED 2ba1ec6a, deux suggestions non bloquantes |
+| **Total cycle** | | **4 min 48 s** | **0 (0.0 s)** | **8 (9.2 s)** | **0 (0.0 s)** | |
 
 ## Branches
 
@@ -140,3 +141,18 @@ Les `wip-*` des autres couloirs n'arrêtent plus un cycle.
 - Instrumentation, quatre mesures de test initialement écrites dans le worktree ont été reportées à l’identique et vérifiées sans doublon dans le journal principal. Pour la suite, lancer `measure.sh` depuis la racine avec `FORGE_ROOT="$PWD"` quand le répertoire mesuré est un autre worktree de la forge.
 - Serena indisponible dans cette session, repli git grep. frontend-design sans objet.
 - DoD, cinq critères vérifiés, commande partagée sans objet, relecture humaine avant envoi et mesure après diffusion en attente.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- forge approved at `2ba1ec6a`. Relecteur indépendant `reviewer` en lecture seule. Point 3 conforme, les autres points intacts. Test des deux pré-flights et des formulations absolues dans les deux répertoires, deux échecs sur l’ancienne règle, 3/3 après correction. Aucun bloquant.
+- Suggestions non bloquantes pour la relecture humaine, citer la commande du test au point 3 et élargir le contrôle des formulations longues (seuil de 60 caractères après wip dans le second motif).
+- Règles 1b et 1c sans objet, aucun endpoint ni parcours modifié. Serena indisponible sur ce périmètre, repli git grep.
+- `python3 Tools/contracts/contract_impact.py check`, code 0. Avertissements de lecture tolérante sur les bases des clients (14 mobile, 13 Angular).
+
+```
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
+```
