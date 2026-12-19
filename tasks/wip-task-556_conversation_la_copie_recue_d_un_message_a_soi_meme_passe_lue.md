@@ -1,7 +1,7 @@
 # todo-task-556.md — Conversation : la copie reçue d'un message envoyé à soi-même passe lue à l'ouverture
 
 **Repos**: api-mail, client-angular, client-mobile
-**Reprises**: 1
+**Reprises**: 2
 **Couloir**: forge-1
 **Dependencies**: aucune (task-545, en recette, touche `mail-state.service.ts` des deux clients et
 `Api/Mail/e2e/scenarios.yml` : à reprendre après son merge pour éviter une synchronisation)
@@ -138,11 +138,11 @@ le même jour (sans lien).
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 3 min 38 s | — | — | — | — |
-| /develop | ok | 7 min 10 s | 14 (5 min 47 s) | 21 (53 min 20 s) | — | api-mail 6B/5T, client-angular 4B/8T, client-mobile 4B/8T |
-| /review-code | changes | 2 min 22 s | — | — | — | reprise 1 |
-| **Total cycle** | | **13 min 11 s** | **14 (5 min 47 s)** | **21 (53 min 20 s)** | **0 (0.0 s)** | |
+| /develop | ok | 4 min 35 s | 15 (6 min 29 s) | 24 (56 min 15 s) | — | api-mail 6B/5T, client-angular 5B/11T, client-mobile 4B/8T |
+| /review-code | changes | 3 min 13 s | — | — | — | reprise 2 |
+| **Total cycle** | | **11 min 27 s** | **15 (6 min 29 s)** | **24 (56 min 15 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×5 (1 min 20 s), restore ×1 (7.7 s)
+Autres commandes mesurées : lint ×6 (1 min 39 s), restore ×1 (7.7 s)
 
 ## Stitch design log
 - Stitch indisponible (MCP absent). Aucun écran créé ou remanié, seul l’état de lecture change.
@@ -176,6 +176,12 @@ client-angular : aucun impact
 - §Q et auto-relecture des diffs de reprise, git diff --check et lint ciblé sans erreur. Temporisation dans la spec weda2 calée sur le délai du composant. Aucun changement de contrat.
 - Builds et suites complets verts, weda2 12/12 cibles dont 9 en cache, mobile 2 507 réussites. Commits poussés et verts marqués sur client-angular 61780ae1 et client-mobile e116139d. Vert api-mail af9311af réutilisé. Porte /e2e encore à jouer.
 
+### Reprise 2 après /review
+
+- B2 : sur 61780ae1, la spec d’un élément non lu déjà présent hors des bulles échoue seule sur les 46, avec une pastille à tort. La référence du fil est initialisée une seule fois à l’ouverture, indépendamment du filtre des copies lues. Les relectures ne la remplacent plus. B1 et B2 passent ensemble, 46/46.
+- Lint ciblé sans erreur, build et suite weda2 verts (12/12 dont 9 en cache). §Q sur le diff d’intégration, garde de page et abonnements conservés, temporisations de test uniquement, aucune retouche. Vert marqué sur cdc59914 après push. Verts api-mail et client-mobile vérifiés par empreinte.
+- Commits weda2 : abe8a124 reporter la lecture de la copie reçue dans la liste, 61780ae1 conserver la pastille pour une arrivée pendant la lecture, cdc59914 conserver les éléments du fil connus à l’ouverture.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -192,6 +198,16 @@ client-angular : aucun impact
 - B1 weda2 : prouver par mutation du filtre isRead qu’une arrivée entre page 1 et relecture du fil reste non lue et ne baisse pas le compteur.
 - S1 weda2 : préserver la pastille pour cette arrivée lors d’une relecture avec une bulle envoyée. Vérifier la garde contre une réponse périmée.
 - S2 mobile : prouver les gardes de changement de boîte et de page pendant la relecture.
+
+#### Arbitrage humain
+Aucun.
+
+### Passage 2 (revue anticipée) — CHANGES REQUESTED
+- Relecteur indépendant reviewer, Serena : indisponible (permissions MCP), repli git grep. B1, S1 et S2 corrigés. Contrats inchangés, règle 1b vérifiée comme au passage 1.
+- B2 introduit en reprise 1, distinct de B1. Un élément non lu déjà présent et exclu des bulles peut déclencher une pastille à chaque synchronisation.
+
+#### À corriger par la reprise
+- B2 weda2 : voir rouge puis vert un élément du fil non lu absent des bulles dès l’ouverture, sans fausse pastille après synchronisation. Préserver la preuve de B1.
 
 #### Arbitrage humain
 Aucun.

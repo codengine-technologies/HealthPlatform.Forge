@@ -1,6 +1,7 @@
 # todo-task-558.md — Couleurs de la charte, lot 5 : tableau de bord et ses widgets
 
 **Repos**: client-angular
+**Couloir**: forge-5
 **Dependencies**: task-549 (mergée : test « jetons définis »)
 **Epic**: E029
 
@@ -114,3 +115,59 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 - **Référentiels métier** : aucun. Les valeurs anormales affichées par le widget gardent une visibilité au moins égale (règles 5 et 6).
 - **Hébergement HDS** : inchangé — aucune donnée nouvelle.
 - **AIPD / impact RGPD** : inchangée — même finalité, mêmes données, mêmes destinataires.
+
+## Branches
+- `client-angular` (pushed, TFS) : feat/hpf-task-558-couleurs-de-la-charte-lot-5-tableau-de — depuis feature/nova-mss-weda-integration @58f71ae3
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-558 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 2 min 25 s | — | — | — | — |
+| **Total cycle** | | **2 min 25 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- frontend-design : appliqué (tableau de bord, deux tuiles et quatre widgets).
+- Garder les colonnes, l’ordre de lecture et les espacements existants avec les jetons Weda.
+- Conserver la hiérarchie des titres, compteurs et métadonnées sur l’échelle typographique Weda.
+- Distinguer signaux, actions et survol avec des teintes vérifiées sur les fonds réellement rendus.
+- Serena : indisponible (MCP absent), repli git grep.
+- client-angular seul, sans changement de contrat, de parcours, de composant partagé ni de libellé. Les styles internes de biology-value relèvent du lot 557.
+- Test « Jetons définis » vu rouge sur 58f71ae3 après retrait des six entrées, 31 usages inconnus au lieu de 0. Même commande verte après migration (`npx vitest run --root libs/mss design-tokens.spec.ts`). Aucun plafond relevé. Les assertions CSS hors socle ne visent pas ces couleurs.
+- Les sept feuilles ne contiennent plus de taille de police fixe, de repli, d’hexadécimal ni de rgba. Échelle au plus proche, 11 → 12 et 13 → 14 px, 0,8 rem → 12 px. Espacements de 8, 12, 16 et 24 px conservés.
+
+### Table de migration
+
+| Ancien jeton | Jeton Weda selon le rôle |
+|---|---|
+| `--ds-color-bg-page` | `--ds-color-background-default` |
+| `--ds-color-bg-primary` | `--ds-color-background-surface` |
+| `--ds-color-bg-secondary` | `--ds-color-background-subtle` |
+| `--ds-color-bg-tertiary` | `--ds-color-background-hover`, `--ds-color-background-brand-surface` pour garder la barre lisible, `--ds-color-background-neutral-strong` pour le défilement |
+| `--ds-color-border-primary` | `--ds-color-border-default` |
+| `--ds-color-brand` | `--ds-color-text-brand`, `--ds-color-icon-brand`, `--ds-color-background-brand-strong` |
+| `--ds-color-primary` | `--ds-color-text-brand` |
+| `--ds-color-danger-light`, `--ds-color-warning-light` | `--ds-color-background-error-subtle`, `--ds-color-background-warning-subtle` |
+| `--ds-color-danger` | `--ds-color-error-600` (trait), `--ds-color-error-700` (total), `--ds-color-error-800` (texte) |
+| `--ds-color-warning` | `--ds-color-warning-700` (trait), `--ds-color-warning-800` (total et texte) |
+| `--ds-space-sm`, `--ds-space-md` | `--ds-margin-small`, `--ds-gap-small`, `--ds-padding-medium` |
+| `--ds-spacing-md`, `--ds-spacing-lg` | `--ds-gap-regular`, `--ds-padding-large` |
+
+### Contrastes
+
+Ratios de luminance calculés sur les jetons Sass compilés. Contrôle Chromium sur exemplaires isolés des tuiles, cartes et badges avec leurs feuilles compilées, sans données réelles. Comparaison des écrans complets en recette.
+
+| Signal | Jeton | Contraste |
+|---|---|---|
+| Normal, icône sur blanc | success-800 | 6,51:1 (700 à 2,83) |
+| Anormal, barre sur carte puis survol et tuile | warning-700 | 3,62 / 3,52 / 3,18:1 (600 à 1,98 sur blanc) |
+| Critique, mêmes fonds selon l’état | error-600 | 3,70 / 3,60 / 3,04:1 (400 sous 3 sur blanc, 500 identique à 600) |
+| Anormal, texte sur fond warning-subtle et total inversé | warning-800 | 6,79 / 7,99:1 (700 à 3,18 / 3,75) |
+| Critique, texte sur fond error-subtle | error-800 | 5,91:1 (700 à 4,10) |
+| Critique, total inversé | error-700 | 5,17:1 (600 à 3,84) |
+| Catégorie, doublon, compteur d’étiquette | text-brand, text-primary, text-inverse | 6,29 / 9,74 / 6,70:1 |
+
+La pulsation réduisait l’opacité du trait critique à 60 %. Le trait reste désormais opaque. Le survol gris aurait ramené le trait ambre à 2,95:1.
