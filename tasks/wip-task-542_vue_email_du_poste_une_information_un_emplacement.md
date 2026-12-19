@@ -644,12 +644,23 @@ Jouée sur le poste par `/develop task-542 --synchro`, sur choix de l'humain. Au
 Sonar : non joué — aucun fichier analysé par Sonar dans api-mail (seul `e2e/scenarios.yml` change ; règle du
 2026-11-19, task-485). Pas de tableau de KPIs : la dette d'api-mail n'est pas modifiée par cette task.
 
+### Synchronisation 1
+
+Sonar : analyse non rejouée. Seul le commit de fusion `d1c0fa55` est nouveau depuis la tête d'avant la fusion
+(`git rev-list --no-merges HEAD ^6e9f8eb2 ^origin/develop` = 0). Chaque côté a été analysé dans sa propre task, et la
+résolution est relue par `/review --code` (passage 9).
+
 ## Lint log
 
 - `/lint-angular` (forge-1, 2026-12-18) : base `origin/feature/nova-mss-weda-integration`, ESLint lancé sur les 14 fichiers `.ts` de la task (contournement task-367 : `nx affected --projects=tag:scope:mss` ne restreint pas le périmètre).
 - Baseline : **0 erreur**, 22 warnings (`jsdoc/require-example` ×18, `max-lines` ×3, `complexity` ×1), 0 auto-corrigeable.
 - Itérations : 0 — rien à corriger, aucun commit. Le vert marqué par `/develop` sur `a6fd8869` reste valable (arbre inchangé).
 - Reprise 3 (recette) : `nx affected -t lint --projects=tag:scope:mss` vert, et ESLint sur les fichiers `.ts` de la reprise (`a6fd8869..f56f7bca`) : **0 erreur**, 6 warnings existants (`jsdoc/require-example`, `complexity` du spec e2e). Itérations : 0, aucun commit.
+- Synchronisation 1 (poste, 2026-12-19) : ESLint sur les 32 fichiers `.ts` du diff de la task contre
+  `origin/feature/nova-mss-weda-integration`, après la fusion `a108e69f`. Résultat : **0 erreur**, 40 warnings
+  existants, 0 corrigeable automatiquement. Le compte de warnings monte parce que la liste couvre aussi les fichiers
+  e2e et les specs. Aucune itération, aucun commit. Le vert marqué par `/develop` sur `a108e69f` reste valable,
+  l'arbre n'ayant pas changé.
 
 ## Lint mobile log
 
@@ -860,6 +871,40 @@ La relance se fait sur le poste par `/develop task-542 --synchro` (choix de l'hu
 
 ## E2E log
 
+### Synchronisation 1 (2026-12-19, poste)
+
+Socle + 8 scénarios créés + 2 apportés par la synchronisation (`--since-base 23b8a5ce`). Les 8 créés ou montés de
+version par la task : E2E-BIO-001 (v5), E2E-BIO-003 (v3), E2E-BIO-007 (v3), E2E-DETAIL-004 (v4), E2E-DETAIL-006 (v2),
+E2E-FOLDER-008 (v1), E2E-RING-002 (v2), E2E-WEDA-002 (v3). Les 2 apportés par task-470 : E2E-DETAIL-007 (v1) et
+E2E-ATTACH-003 (v1).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché (fusion de develop) | ✅ verte (jouée, avec angular) | 8 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 19 s |
+| angular | client-angular et api-mail touchés (fusions) | ✅ verte (jouée, avec mobile) | 12 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 15 s |
+
+- Phases :
+  - mobile : build 7 s, reset 1 s, apphost 41 s, seed 22 s, suite 83 s, parité 0 s, démontage 3 s ;
+  - angular : backend 72 s, suite 122 s, parité 0 s.
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task, fusion `d1c0fa55`. client-angular @ `a108e69f`
+  (fusion), client-mobile @ develop `6bae283b`.
+- Porte `gate` : code 0.
+- Flaky : aucun. Quarantaines : aucune.
+- Divergences ouvertes : 5, toutes côté mobile et résorbées par task-544, qui est encore en `todo-` : rien à retirer.
+- Parcours touchés sans spec e2e modifié : aucun.
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel).
+
+Socle + 10 scénarios créés : E2E-ATTACH-003, E2E-BIO-001, E2E-BIO-003, E2E-BIO-007, E2E-DETAIL-004, E2E-DETAIL-006,
+E2E-DETAIL-007, E2E-FOLDER-008, E2E-RING-002, E2E-WEDA-002
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+Matrice de parité : 12 scénarios, tous verts côté angular. Côté mobile, 7 sont verts, dont DETAIL-007 et ATTACH-003 ;
+les 5 scénarios en divergence task-544 y restent à leur version précédente ; DETAIL-004, FOLDER-008, WEDA-001 et WEDA-002
+ne sont pas requis sur mobile. **Parité : verte**.
+
+### Passage précédent (reprise 3, avant la synchronisation)
+
 Rejoué après la reprise 3 (recette humaine du 2026-12-18). Socle + 8 scénarios créés ou montés de version — E2E-BIO-001 (v5), E2E-BIO-003 (v3), E2E-BIO-007 (v3), E2E-DETAIL-004 (v4), E2E-DETAIL-006 (v2), E2E-FOLDER-008 (v1), E2E-RING-002 (v2), E2E-WEDA-002 (v3).
 
 | Voie | Déclencheur | Résultat | Tests | Durée |
@@ -1002,13 +1047,13 @@ Plan point par point.
 | /start | ok | 44 s | — | — | — | — |
 | /develop | ok | 12 min 19 s | 9 (6 min 20 s) | 13 (27 min 05 s) | — | client-angular 8B/9T, api-mail 1B/4T, e2e ×1 (53 min 36 s), synchronisation 1 |
 | /review-code | ok | 3 min 31 s | — | — | — | revue de la synchronisation 1 |
-| /sonar | skipped | 0.1 s | — | — | — | aucun fichier analysé par Sonar |
-| /lint-angular | ok | 1 min 12 s | — | — | — | 0 erreur, reprise 3 |
-| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
-| /e2e | ok | 7 min 32 s | — | — | — | e2e ×5 (12 min 33 s), socle + 8, vert, 1 flaky |
+| /sonar | skipped | 7.7 s | — | — | — | synchronisation, analyse non rejouée |
+| /lint-angular | ok | 26 s | — | — | — | synchronisation 1, 0 erreur |
+| /lint-mobile | skipped | 0.9 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 4 min 15 s | — | — | — | e2e ×7 (15 min 53 s), synchronisation 1 : socle + 8 + 2 apportés |
 | /review | ok | 30 min 42 s | 3 (2 min 16 s) | 3 (56 min 36 s) | — | api-mail 2B/2T, client-angular 1B/1T, reprise 3 (recette) : PR mises à jour |
 | /tech-writer | ok | 19 s | — | — | — | reprise 3 (recette) |
 | /recette | failed | 1 min 04 s | — | — | — | — |
-| **Total cycle** | | **57 min 26 s** | **12 (8 min 36 s)** | **16 (1 h 23 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **53 min 31 s** | **12 (8 min 36 s)** | **16 (1 h 23 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×2 (1 min 01 s), restore ×2 (3 min 58 s)
+Autres commandes mesurées : lint ×3 (1 min 16 s), restore ×2 (3 min 58 s)
