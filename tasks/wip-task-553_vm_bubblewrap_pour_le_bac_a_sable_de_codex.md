@@ -1,6 +1,7 @@
 # todo-task-553 — VM : bubblewrap pour le bac à sable de Codex
 
 **Repos**: forge *(plan de contrôle `HealthPlatform.Forge` : `Tools/devvm/provision.sh` seulement)*
+**Couloir**: forge-5
 **Dependencies**: done-task-554
 **Epic**: aucun
 
