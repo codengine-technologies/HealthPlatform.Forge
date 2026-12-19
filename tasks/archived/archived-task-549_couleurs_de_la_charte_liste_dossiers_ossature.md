@@ -123,6 +123,16 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 
 - `client-angular` (pushed, TFS) : feat/hpf-task-549-couleurs-de-la-charte-liste-dossiers — depuis feature/nova-mss-weda-integration
 
+## Retours de recette
+
+### Recette du 2026-12-19 — **ok** (humain, poste)
+
+- Premier montage refusé (code 4) : branche en retard de 3 commits sur `feature/nova-mss-weda-integration`, conflit dans `mail-folder-list.component.scss`. Synchronisation 2 faite sur le poste à la demande de l'humain (voir `## Develop log`).
+- Commits montés : client-angular `e43ae970` (branche de la task synchronisée), api-mail `0b49c09f` et client-mobile `ad2d91c` (`develop`, non touchés).
+- Décision humaine du 2026-12-19 : la barre de sélection d'une ligne reste verte (`--ds-color-background-success-strong`), non lue comprise ; écart voulu à l'étape 1 du Manual Test Plan.
+- Validée par l'humain (`/merge task-549 --i-tested`), sans écart signalé.
+- Suite donnée : task-550 et task-551 rédigées le même jour (lots 2 et 3), avec la règle de l'anneau de signaux (primitifs Weda lisibles).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-549 --sync` — ne pas éditer à la main)*
@@ -138,8 +148,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /e2e | ok | 3 min 37 s | — | — | — | e2e ×4 (6 min 18 s), socle et E2E-MAILBOX-008, mobile 1/1, angular 3/3, parité verte |
 | /review | ok | 50 s | 4 (2 min 54 s) | 1 (1 min 53 s) | — | client-angular 4B/1T, APPROVED, PR Azure DevOps 12694 |
 | /tech-writer | ok | 1 min 05 s | — | — | — | E029, 3 tâches, 0 règle clôturée, modèle task-driven |
-| /recette | failed | 50 s | — | — | — | conflit de fusion client-angular (code 4) |
-| **Total cycle** | | **16 min 52 s** | **21 (10 min 47 s)** | **15 (16 min 01 s)** | **0 (0.0 s)** | |
+| /recette | ok | 20 min 43 s | — | — | — | — |
+| **Total cycle** | | **36 min 46 s** | **21 (10 min 47 s)** | **15 (16 min 01 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×16 (4 min 42 s)
 
@@ -381,3 +391,9 @@ Socle + 1 scénario créé : E2E-MAILBOX-008
 - client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12694
 
 Cible `feature/nova-mss-weda-integration`, label `awaiting-human-merge`. Recette et fusion réservées à l’humain.
+
+## Merged
+
+Mergée le 2026-12-19 par l'humain (`/merge task-549 --i-tested`, après recette humaine du même jour).
+
+- `client-angular` : PR 12694 complétée, squash `58f71ae3` sur `feature/nova-mss-weda-integration` ; branche `feat/hpf-task-549-couleurs-de-la-charte-liste-dossiers` supprimée (distante ; aucune branche locale).
