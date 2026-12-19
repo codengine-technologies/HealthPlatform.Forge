@@ -622,7 +622,13 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   task-550 (113 usages, dont cinq toasts avec `--ds-color-background-danger-strong`). Avec un texte blanc,
   vérifier le contraste du fond dans le navigateur. Le rouge `--ds-color-background-error-strong` donne 3,84:1,
   le rouge `--ds-color-action-destructive-hover` donne 7,46:1.
-- **Occurrences** : 3
+  task-558 (31 usages, dont `--ds-spacing-md` et `--ds-space-sm`). Pour préserver les espacements,
+  vérifier la valeur en pixels de chaque jeton de marge ou de grille. Contrôler aussi les traits de signal
+  au survol et au minimum d’opacité d’une animation. Ambre 700 sur fond de survol gris donne 2,95:1.
+  task-551 (170 usages de 28 noms, dont `--ds-color-primary-contrast`). Mesurer chaque signal sur
+  les quatre fonds de ligne avec les couleurs compilées. Sur la sélection, warning-600 donne 1,33:1
+  et error-600 donne 2,58:1, sous le seuil de 3:1. L’anneau emploie warning-800 et error-700 opaques.
+- **Occurrences** : 5
 
 ### fuseau-fige-sous-vmthreads — `process.env.TZ` ne change pas le fuseau d'un test weda2
 - **Règle** : convention projet (piège d'outillage, invisible au lint)
@@ -1506,4 +1512,14 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   et `npx nx build weda2` depuis `Client/Angular/front`. Vérifier les deux totaux initiaux, la présence
   des écrans dans les fichiers différés et le rendu avec les fournisseurs de l’application autonome.
 - **Origine** : task-555 (2,36 Mo avant, 751,01 ko après, seuil d’erreur inchangé à 1 Mo)
+- **Occurrences** : 1
+
+### repere-non-lu — Le bleu Weda désigne les messages non lus jusque dans les compteurs
+- **Règle** : convention projet
+- **Repos** : client-angular
+- **Consigne** : vérifier le rôle du repère dans le gabarit avant de reprendre une couleur existante.
+  Pour « Non lus », comparer dans le navigateur le trait au bleu Weda résolu
+  (`--ds-color-background-brand-strong`), compteur vide et renseigné. Un ambre assez contrasté
+  reste un mauvais repère. La barre de sélection garde son vert.
+- **Origine** : task-558, B1 (trait ambre du tableau de bord vu rouge sur les deux fonds).
 - **Occurrences** : 1

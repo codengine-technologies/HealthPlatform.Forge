@@ -138,11 +138,11 @@ le même jour (sans lien).
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 3 min 38 s | — | — | — | — |
-| /develop | ok | 7 min 10 s | 14 (5 min 47 s) | 21 (53 min 20 s) | — | api-mail 6B/5T, client-angular 4B/8T, client-mobile 4B/8T |
-| /review-code | changes | 3 min 13 s | — | — | — | reprise 2 |
-| **Total cycle** | | **14 min 02 s** | **14 (5 min 47 s)** | **21 (53 min 20 s)** | **0 (0.0 s)** | |
+| /develop | ok | 4 min 35 s | 15 (6 min 29 s) | 24 (56 min 15 s) | — | api-mail 6B/5T, client-angular 5B/11T, client-mobile 4B/8T |
+| /review-code | ok | 1 min 56 s | — | — | — | — |
+| **Total cycle** | | **10 min 10 s** | **15 (6 min 29 s)** | **24 (56 min 15 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×5 (1 min 20 s), restore ×1 (7.7 s)
+Autres commandes mesurées : lint ×6 (1 min 39 s), restore ×1 (7.7 s)
 
 ## Stitch design log
 - Stitch indisponible (MCP absent). Aucun écran créé ou remanié, seul l’état de lecture change.
@@ -176,6 +176,12 @@ client-angular : aucun impact
 - §Q et auto-relecture des diffs de reprise, git diff --check et lint ciblé sans erreur. Temporisation dans la spec weda2 calée sur le délai du composant. Aucun changement de contrat.
 - Builds et suites complets verts, weda2 12/12 cibles dont 9 en cache, mobile 2 507 réussites. Commits poussés et verts marqués sur client-angular 61780ae1 et client-mobile e116139d. Vert api-mail af9311af réutilisé. Porte /e2e encore à jouer.
 
+### Reprise 2 après /review
+
+- B2 : sur 61780ae1, la spec d’un élément non lu déjà présent hors des bulles échoue seule sur les 46, avec une pastille à tort. La référence du fil est initialisée une seule fois à l’ouverture, indépendamment du filtre des copies lues. Les relectures ne la remplacent plus. B1 et B2 passent ensemble, 46/46.
+- Lint ciblé sans erreur, build et suite weda2 verts (12/12 dont 9 en cache). §Q sur le diff d’intégration, garde de page et abonnements conservés, temporisations de test uniquement, aucune retouche. Vert marqué sur cdc59914 après push. Verts api-mail et client-mobile vérifiés par empreinte.
+- Commits weda2 : abe8a124 reporter la lecture de la copie reçue dans la liste, 61780ae1 conserver la pastille pour une arrivée pendant la lecture, cdc59914 conserver les éléments du fil connus à l’ouverture.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -205,3 +211,14 @@ Aucun.
 
 #### Arbitrage humain
 Aucun.
+
+### Passage 3 (revue anticipée) — APPROVED
+- Relecteur indépendant reviewer, Serena : indisponible (permissions MCP), repli git grep. B2 corrigé sans récidive de B1, S1 et S2. Aucun arbitrage.
+- api-mail approved at af9311af627238ebb00e98a50960870ab02b2544
+- client-angular approved at cdc599149c0d290c59cdb6e974ff710f6f821ac6
+- client-mobile approved at e116139d43b49108a5751c37550f5fb2cc7d7b26
+- Règle 1b : GET conversation → SelfCopy_OnlyPageOneReadsInbox_AndTracesTheDelegate, rouge sur INBOX avant correction. Parcours → E2E-CONV-006 v1 rouge puis vert sur les deux clients.
+- Point non bloquant weda2 : si une confirmation remplace la page avant la toute première réponse du fil, la pastille peut attendre la prochaine relecture contenant la bulle envoyée. La fenêtre entre première page et première réponse du fil préexistait à la tâche.
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
