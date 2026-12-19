@@ -298,11 +298,17 @@ jointes. Données fictives. Stitch est une référence, pas du code.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 47 s | — | — | — | — |
-| /develop | ok | 30 min 43 s | 5 (1 min 31 s) | 15 (1 h 11 min) | — | api-mail 1B/1T, client-mobile 4B/14T |
-| /review-code | changes | 5 min 57 s | — | — | — | reprise 1 |
-| **Total cycle** | | **39 min 28 s** | **5 (1 min 31 s)** | **15 (1 h 11 min)** | **0 (0.0 s)** | |
+| /develop | ok | 5 min 34 s | 7 (2 min 01 s) | 21 (1 h 18 min) | — | api-mail 1B/1T, client-mobile 6B/20T |
+| /review-code | ok | 2 min 14 s | — | — | — | — |
+| /sonar | skipped | 13 s | — | — | — | aucun fichier analysé par Sonar |
+| /lint-angular | skipped | 1.0 s | — | — | — | aucun changement Angular |
+| /lint-mobile | ok | 32 s | — | — | — | — |
+| /e2e | ok | 4 min 00 s | — | — | — | e2e ×2 (2 min 58 s) |
+| /review | ok | 5 min 08 s | — | 1 (9.6 s) | — | api-mail 0B/1T |
+| /tech-writer | ok | 1 min 51 s | — | — | — | — |
+| **Total cycle** | | **22 min 23 s** | **7 (2 min 01 s)** | **22 (1 h 19 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×3 (31 s), restore ×2 (2 min 11 s)
+Autres commandes mesurées : lint ×5 (1 min 05 s), restore ×2 (2 min 11 s)
 
 ## Stitch design log
 
@@ -362,6 +368,15 @@ Même dépôt de référence HPRIM, Playwright mobile 390 × 844. Mesure des pos
 - Marqueurs verts de développement — api-mail et client-mobile, branches distantes vérifiées.
 - Suite — /review task-544 --code.
 
+
+### Reprise 1 après /review
+
+- B1 — mail-detail.ring.spec.ts, geste vérifié directement. Mutation avec la recherche à plat de develop dans canHandle, rouge sur Sent/X, Drafts/X et Trash/X car Traité était offert. Seconde mutation qui interdit Patients/X, rouge sur ce seul test (1/48). Rétablissement de ringFolderType, qui hérite du type exclu, et correction de dossier-cherche-dans-l-arbre dans conventions/angular.md. La détection séparée de la Corbeille reste signalée hors périmètre.
+- Préférences et avis — sans la transmission de ringDisplay, gravité critique au lieu de neutre. Sans mémorisation du dépliage au clic de l'avis dans la liste, choix resté faux. Ces deux tests ont échoué sur mutation puis retrouvé les branchements du premier commit.
+- BIO-011 — rétablir le total en texte sans l'ancienne classe CSS fait échouer le contrôle du texte complet de la barre (trois analyses en trop). RING-001 lit désormais detail-handled-label, le gabarit n'emprunte plus de classe aux étapes.
+- Nettoyage — quatre calculs sans lecteur de production retirés, tests reportés sur les valeurs critiques, l'état réel et les lignes du groupe. Commentaires replacés sur les bons membres. Relecture du diff et recherche des appelants, aucun autre usage des membres supprimés dans les composants concernés.
+- Validation du commit mobile 40b4849 — TypeScript e2e, ESLint du diff, build et 2 512 tests Karma verts, BIO-011 et RING-001 verts au rejeu sur banc réel. Aucun changement dans api-mail, validation du catalogue conservée. Passe qualité du diff sans retouche.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -381,3 +396,70 @@ Même dépôt de référence HPRIM, Playwright mobile 390 × 844. Mesure des pos
 
 - Historique « Traité par » en présence d'un acquittement en attente (mail-detail.component.html). Conserver le masquage du geste et de sa phrase tant que l'acquittement est attendu, à valider en recette.
 - Identifiant du parcours (scenarios.yml). Conserver DETAIL-008 selon la convention, car DETAIL-007 vérifie les images distantes. Le seed du catalogue est indicatif, la spec dépose elle-même les deux messages pour isoler leur état.
+
+### Passage 2 (revue anticipée) — APPROVED
+
+- api-mail approved at cd5e35043f465cab7da5d1b2110d8804223aedff
+- client-mobile approved at 40b4849ccb3f97a14673a2f017249c62e26c2f72
+- Relecteur indépendant reviewer. Serena indisponible sur mobile et aucun C# modifié, repli git grep. Relecture de 8a134bf..HEAD puis des deux diffs complets, aucune régression de la reprise.
+- B1 corrigé, tests de gravité, avis et BIO-011 vérifiés. Deux réserves mineures sur les assertions d'absence par classe ou identifiant dans les tests des composants de biologie et du détail. Arbitrages du passage 1 maintenus pour la PR.
+- Règle 1b sans objet côté API Mail, catalogue seul. DETAIL-008 v1, sept scénarios mobiles vus rouges.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
+### Passage 3 (validation finale) — APPROVED
+
+- Relecteur indépendant reviewer. Diffs vides depuis les SHA du passage 2. Serena sans symbole à chercher, repli git grep sur le catalogue.
+- Build et tests verts de /develop réutilisés pour api-mail cd5e3504 et client-mobile 40b4849. DoD vérifiée, plan manuel à jouer par l'humain. Aucun comportement HTTP modifié. Aucun impact sur api-mcp, client-mobile ou client-angular.
+- Double verrou E2E vert, socle et DETAIL-008 v1, deux rapports exécutés. Six divergences retirées à version constante, vérifiées en développement hors porte. Deux arbitrages non bloquants du passage 1 recopiés dans les PR.
+- Étape 8 — synchronisation api-mail depuis develop 5d64506c sans conflit, tête 303caf53. Diff limité au catalogue. Build avant push, 20 tests ScenarioCatalogTests et contrôle de contrat après synchronisation, verts. La suite API complète et la porte E2E portent sur la révision précédant cette synchronisation.
+- Amélioration continue — conventions/angular.md pour les sous-dossiers et conventions/e2e.md pour les compteurs. Lors du retrait d'une divergence à version constante, vérifier le parcours explicitement en développement.
+
+## Sonar log
+
+- skipped — aucun fichier analysé par Sonar, seul le catalogue e2e change.
+
+## Lint log
+
+- skipped — aucun changement Angular.
+
+## Lint mobile log
+
+- client-mobile — npm run lint, 0 erreur, 0 avertissement, 0 itération sur 5. Aucun correctif, build et tests verts de /develop conservés.
+
+## E2E log
+
+Quarantaine de 71 jours hors socle, E2E-COMPOSE-002 Angular, task-350 archivée. Retrait réservé à la décision humaine.
+
+Socle + 1 scénario créé — E2E-DETAIL-008 v1. Les deux rapports ont été exécutés, périmètres identiques à scope.txt.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | client-mobile et api-mail | ✅ jouée | 2 verts, 0 flaky, 0 rouge, 0 sauté | 176,841 s |
+| angular | api-mail | ✅ jouée | 2 verts, 0 flaky, 0 rouge, 0 sauté | 158,761 s |
+
+- Mobile — montage 96,731 s, app 0,087 s, suite 76,986 s, parité 0,688 s, démontage 1,991 s.
+- Angular — backend partagé 98,124 s, app 0,140 s, suite 59,719 s, parité 0,745 s, démontage partagé. Commande commune 177,443 s, sous la médiane des dix précédentes (195,403 s).
+- Catalogue de la branche de tâche, api-mail cd5e3504. Aucune quarantaine ou divergence dans le périmètre joué. Hors socle, neuf divergences mobiles SEARCH (001, 004 à 007 et 009 vers task-450, 008, 010 et 012 vers task-451, fiches absentes du plan local). Six divergences mobile résorbées par task-544.
+- Aucun parcours touché sans modification de spec. Branche Angular alignée en avance rapide. Ports libres et aucun conteneur e2e résiduel.
+
+Socle + 1 scénario créé : E2E-DETAIL-008
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-DETAIL-008 | 1 | headless | Sur le mobile, le message s'ouvre sur son objet | — | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- api-mail — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/421 — awaiting-human-merge
+- client-mobile — https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/160 — awaiting-human-merge
+- Validation humaine commune, API Mail puis mobile. Aucune PR fusionnée.
