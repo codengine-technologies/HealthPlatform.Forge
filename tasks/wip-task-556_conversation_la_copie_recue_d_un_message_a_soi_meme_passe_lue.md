@@ -140,7 +140,8 @@ le même jour (sans lien).
 | /start | ok | 3 min 38 s | — | — | — | — |
 | /develop | ok | 4 min 35 s | 15 (6 min 29 s) | 24 (56 min 15 s) | — | api-mail 6B/5T, client-angular 5B/11T, client-mobile 4B/8T |
 | /review-code | ok | 1 min 56 s | — | — | — | — |
-| **Total cycle** | | **10 min 10 s** | **15 (6 min 29 s)** | **24 (56 min 15 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 35 min 00 s | 1 (1 min 30 s) | 5 (31 min 20 s) | 3 (1 min 40 s) | 1 itération(s), api-mail 1B/5T |
+| **Total cycle** | | **45 min 10 s** | **16 (7 min 59 s)** | **29 (1 h 27 min)** | **3 (1 min 40 s)** | |
 
 Autres commandes mesurées : lint ×6 (1 min 39 s), restore ×1 (7.7 s)
 
@@ -222,3 +223,24 @@ Aucun.
 api-mcp        : aucun impact
 client-mobile  : aucun impact
 client-angular : aucun impact
+- Point non bloquant mobile antérieur à la tâche, la relecture peut inclure dans la référence une arrivée entre la page et le fil, sans la signaler dans la pastille.
+
+## Sonar log
+
+- Phase 1 sur af9311af, Quality Gate OK. Zéro nouvelle anomalie et zéro point de sécurité à examiner. Aucune correction ni test supplémentaire à cette étape.
+- Phase 2 facultative, 0/5 itérations. Les 24 anomalies historiques restent hors périmètre. SonarQube 26.12 utilise le paramètre project pour les points de sécurité.
+- Build Release et cinq suites OpenCover réussis, 9 183 réussites, 19 ignorés, zéro échec. Vert renouvelé.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | = |
+| New coverage | 96,5 % | 97,6 % | +1,1 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,4 % | −0,1 pt |
+| Duplication | 0,3 % | 0,2 % | −0,1 pt |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | = |
