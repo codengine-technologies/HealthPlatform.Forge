@@ -121,3 +121,62 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 - **Référentiels métier** : aucun. La signalisation des anomalies biologiques (HPRIM, CDA) reste portée par les mêmes données ; seule sa couleur change, à visibilité au moins égale (règles 5 et 6).
 - **Hébergement HDS** : inchangé — aucune donnée nouvelle.
 - **AIPD / impact RGPD** : inchangée — même finalité, mêmes données, mêmes destinataires.
+
+## Branches
+
+> client-angular  basculé : fix/hpf-task-555-budget-de-production-mss-autonome (task-555 en done-) → feature/nova-mss-weda-integration @58f71ae3
+
+- `client-angular` (pushed, TFS) : feat/hpf-task-557-couleurs-de-la-charte-lot-4-fiche — depuis feature/nova-mss-weda-integration
+- forge NON MIS À JOUR au premier pull (journal modifié par /start). Plan de contrôle synchronisé par lane.sh sync avant réservation. Dépendance task-549 archivée, squash 58f71ae3.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-557 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 2 min 07 s | — | — | — | — |
+| /develop | ok | 5 min 09 s | 1 (36 s) | 5 (3 min 23 s) | — | client-angular 1B/5T |
+| **Total cycle** | | **7 min 17 s** | **1 (36 s)** | **5 (3 min 23 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : capture ×1 (2.5 s), lint ×2 (21 s)
+
+## Develop log
+
+- frontend-design : appliqué (fiche patient, recherche, synthèse, chronologie et biologie).
+- Conserver les composants, les positions et les libellés. Remplacer les couleurs selon leur rôle et les tailles selon l’échelle Weda.
+- Distinguer normal, anomalie et criticité par les familles success, warning et error, en vérifiant séparément textes et marques.
+- Garder le contraste des commandes actives et des compteurs.
+- Serena : indisponible (MCP absent dans Codex), repli git grep. Usages de biology-value dans la fenêtre, la chronologie et le widget vérifiés. Les scénarios existants vérifient les classes de gravité conservées.
+- Aucun DTO, contrat, endpoint ni parcours modifié. Les classes et les informations de gravité viennent toujours des mêmes composants. Les tracés SVG n’exposent qu’un indicateur binaire, les cellules conservent les trois degrés.
+- Preuve rouge sur 58f71ae3 après retrait des seules 12 lignes de pendingMigration. `npx vitest run --root libs/mss design-tokens.spec.ts` échoue sur 204 références inconnues puis passe (1/1). Les tentatives avec un mauvais chemin puis --config seul ne comptent pas (aucun test).
+- Audit des 12 feuilles. 429 références définies, 97 tailles sur l’échelle. Aucun repli, hexadécimal, rgba ou taille fixe. Aucun inconnu supplémentaire par rapport à la liste existante, compteur jeton-ds-inexistant inchangé.
+- Chromium, styles Sass et jetons Weda compilés, 38 cas isolés, sans données. Boutons actifs 6,70:1, initiales 6,29:1. Marqueur sans jauge 3,62:1, pulsation vers la nuance plus sombre. Le survol du tableau utilise le fond de marque clair (ambre 700 à 3,52:1 au lieu de 2,95 sur le gris).
+
+| Signal | Texte sur fond subtil de son état | Point sur blanc et dégradé |
+|---|---|---|
+| Normal | success-800, 5,80:1 | success-800, 6,51:1 |
+| Anormal | warning-800, 6,79:1 | warning-700, 3,75:1 |
+| Critique | error-800, 5,91:1 | error-600, 3,84:1 |
+
+Les nuances plus claires échouent pour les textes (success-700 à 2,52, warning-700 à 3,18 et error-700 à 4,10). Sur blanc, success-700 reste à 2,83. Sur le fond teinté de leur état, les flèches ambre et rouge restent à 3,18 et 3,04.
+
+### Correspondances des jetons absents
+
+| Ancien jeton | Nouveau jeton selon le rôle |
+|---|---|
+| --ds-background | --ds-color-background-default |
+| --ds-bg-hover | --ds-color-background-hover, --ds-color-background-brand-surface dans la grille |
+| --ds-bg-muted, --ds-color-bg-secondary | --ds-color-background-subtle |
+| --ds-surface, --ds-color-bg-primary | --ds-color-background-surface |
+| --ds-border-color | --ds-color-border-default, --ds-color-background-neutral-strong pour le rail |
+| --ds-primary | --ds-color-action-primary-default, --ds-color-border-brand-strong, --ds-color-border-focus, --ds-color-text-brand, --ds-color-icon-brand |
+| --ds-primary-light | --ds-color-background-brand-surface |
+| --ds-text | --ds-color-text-primary |
+| --ds-text-secondary | --ds-color-text-secondary |
+| --ds-text-tertiary | --ds-color-text-tertiary |
+
+- client-angular poussé, `d0fa9887 feat(mss): appliquer la charte Weda à la fiche patient et aux signaux biologiques — task-557`.
+- Build weda2 vert, npm test 12/12 cibles vertes dont 9 en cache. Marqueur vert posé sur d0fa9887.
+- Passe qualité manuelle selon §Q (/simplify natif absent). Réutilisation des jetons et regroupement des états haut et bas, pas de simplification supplémentaire. Fins de ligne homogènes, diff --check propre. ESLint ciblé ignore les 12 SCSS et la spec. Le diagnostic supplémentaire --no-ignore exclut la spec du projet TypeScript ESLint. Vitest l’exécute.
+- Autocontrôle 7/8, socle à jouer. Recette visuelle réservée au HAG.
