@@ -150,11 +150,11 @@ Chemins relatifs à `Client/Angular/front/libs/mss/src/`.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 37 s | — | — | — | — |
-| /develop | ok | 9 min 01 s | 9 (3 min 23 s) | 18 (54 min 31 s) | — | api-mail 2B/2T, client-angular 7B/16T, reprise 1, ancrage CSS |
-| /review-code | changes | 1 min 13 s | — | — | — | reprise 2 |
-| **Total cycle** | | **12 min 52 s** | **9 (3 min 23 s)** | **18 (54 min 31 s)** | **0 (0.0 s)** | |
+| /develop | ok | 10 min 27 s | 15 (5 min 32 s) | 24 (1 h 09 min) | — | api-mail 2B/2T, client-angular 13B/22T, reprise 2, hauteur disponible |
+| /review-code | ok | 1 min 12 s | — | — | — | — |
+| **Total cycle** | | **14 min 16 s** | **15 (5 min 32 s)** | **24 (1 h 09 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×6 (2 min 02 s), restore ×1 (8.4 s)
+Autres commandes mesurées : lint ×11 (3 min 23 s), restore ×1 (8.4 s)
 
 ## Develop log
 
@@ -186,6 +186,12 @@ Autres commandes mesurées : lint ×6 (2 min 02 s), restore ×1 (8.4 s)
 - Seul appel de toggle dans le gabarit, contrôlé par git grep. Le sélecteur conserve l'état du menu et l'accès clavier. Bascule embarquée et SETTINGS-007 vertes. WEDA-004 vert au rejeu isolé après une coupure du proxy sur GET. Aucun contrat touché, mêmes avertissements que précédemment.
 - client-angular 0d006bd9 poussé et vert marqué. TypeScript e2e, build et tests verts (12 cibles, 9 en cache), ESLint sans erreur. Passe qualité manuelle sans autre changement. Vert api-mail 33483ace réutilisé après contrôle du marqueur.
 
+### Reprise 2 après /review
+
+- B2. E2E-MAILBOX-008 renforcé à 1 440 × 400 px après bandeau. Rouge sur 0d006bd9 en retirant la règle @supports dans le navigateur (75,39 % de carte visible). Le rendu unique sans position-area suit le flux, mesure la carte ouverte après rendu et borne sa hauteur et sa largeur à la fenêtre. Vert sur la carte entière et le dernier bouton accessible par défilement interne, après E2E-MAIL-002. B1 reste vert.
+- MAILBOX-001, SETTINGS-007 et WEDA-004 verts. Un écran d’erreur temporaire Vite pendant la recompilation bloquait MAIL-002, vert au rejeu avec MAILBOX-008. Seul le sélecteur lit la référence menu. Typage de viewChild corrigé après TS2353 en précisant les deux types avec read, sans changement du rendu.
+- client-angular 7302e007 poussé et vert marqué. TypeScript e2e, build et tests verts (12 cibles, 9 en cache), ESLint sans erreur après formatage. Passe qualité manuelle sans autre changement. Vert api-mail 33483ace réutilisé après contrôle du marqueur. Contrats inchangés.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -215,3 +221,10 @@ Aucun.
 #### Arbitrage humain
 
 Aucun.
+
+### Passage 3 (revue anticipée) — APPROVED
+
+- Relecteur : reviewer indisponible (profil Claude absent de Codex), repli généraliste indépendant Orca.
+- Serena : indisponible (MCP absent), repli git grep.
+- api-mail approved at 33483aceff08d699c085e0cecbdcd28d416e9441. Catalogue v1 conforme. Aucun endpoint modifié. Trois consommateurs sans impact et mêmes avertissements que dans le journal de développement.
+- client-angular approved at 7302e007. B1 et B2 corrigés. Projection, accessibilité et menu relus. E2E-MAILBOX-008 rouge puis vert sur la disposition initiale, le bandeau tardif et la hauteur de 400 px. Pas de régression identifiée ni d'arbitrage.
