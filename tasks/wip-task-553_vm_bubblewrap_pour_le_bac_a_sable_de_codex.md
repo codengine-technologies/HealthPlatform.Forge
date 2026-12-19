@@ -133,3 +133,47 @@ manuel. Relancer le script sur une VM déjà corrigée ne change rien et n'écho
 - **Pilotage** : `**Repos**: forge`, donc `/pilote` sérialise cette task avec toute autre task du plan de contrôle.
   Rejouer `provision.sh` sur une VM pendant un cycle relance `apt-get update` et réinstalle des paquets : le faire
   seulement sur une VM libre.
+
+## Branches
+
+> api-mail        basculé : feat/hpf-task-546-liste-des-messages-au-clavier (task-546 en done-) → develop @e5dba884
+>
+> client-angular  basculé : feat/hpf-task-546-liste-des-messages-au-clavier (task-546 en done-) → feature/nova-mss-weda-integration @a5445194
+
+- forge — branche locale de relecture fix/hpf-task-553-vm-bubblewrap-pour-le-bac-a-sable-de dans /home/forge/relecture-task-553, depuis origin/develop. Règle d’or 7, relecture humaine avant envoi.
+- forge           NON MIS À JOUR : des modifications locales seraient écrasées (rien n'a bougé)
+- Journal de début de cycle synchronisé par lane.sh sync avant la réservation. Dépendance task-554 vérifiée en done.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-553 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 13 s | — | — | — | — |
+| /develop | ok | 1 min 35 s | — | 3 (4.0 s) | — | forge 0B/3T |
+| /review-code | ok | 1 min 47 s | — | — | — | — |
+| **Total cycle** | | **4 min 37 s** | **0 (0.0 s)** | **3 (4.0 s)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- forge seul, commit local `bcd830dd` dans le worktree de relecture de forge-5. Seul `Tools/devvm/provision.sh` change. Aucune publication, aucun contrat, endpoint ni parcours. Passe qualité applicative, build et marqueur vert sans objet. Serena : indisponible (hors périmètre), repli git grep. frontend-design : sans objet.
+- Avant modification, le bilan n’affichait aucune ligne bwrap. L’environnement Orca de cette session omet /usr/sbin, rétabli dans le PATH du test pour swapon.
+- Sur forge-5, profil initial comparé octet par octet au bloc du script. Après `sudo apparmor_parser -R /etc/apparmor.d/bwrap`, exécution du Bilan extrait du script sous `set -euo pipefail` avec rechargement garanti par trap. Résultat réel `bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted`, puis `bwrap      KO` et `PROVISION_OK`. Profil rechargé immédiatement avec -r.
+- Deux exécutions ciblées du bloc AppArmor et du Bilan, les deux donnent `bwrap      ok` et `PROVISION_OK`. SHA-256 initial et après chaque écriture identique, `a8233a819d4e29aaebcf8c6ef93369aae9efd063f6af1bfeec0e0b011f6f6885`. Profil chargé vérifié par aa-status, restriction noyau toujours à 1. Seule occurrence du réglage en commentaire ligne 32, aucune dans 90-forge.conf. Aucun fichier local écrit.
+- `bash -n Tools/devvm/provision.sh` et `git diff --check` réussis. `bwrap --ro-bind / / --dev /dev --proc /proc --unshare-all true` code 0 et depuis ~/HealthPlatform `codex sandbox -- sh -c "echo inside"` affiche `inside` sur la VM déjà corrigée.
+- Restent le double provisionnement intégral et les contrôles après celui-ci sur VM libre, la relecture humaine avant envoi et la mesure à la prochaine création. forge-5 porte cette fiche wip. La clé SSH de forge-4 n’est pas connue sur forge-5. Aucun apt-get lancé.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- forge approved at `bcd830dd`. Relecteur indépendant `reviewer` en lecture seule. Premier accès aux fichiers refusé, revue refaite avec les références, la fiche, le diff et le fichier complet fournis en entrée. Aucun bloquant. Deux observations non bloquantes conservées pour la relecture humaine. Le diagnostic de bwrap apparaît sur stderr avant le tableau. Un échec du chargement par apparmor_parser arrête le script, seule la ligne de bilan est informative.
+- Règles 1b et 1c sans objet. Preuves KO et ok vérifiées dans le journal. Serena : indisponible (hors périmètre), repli git grep côté forge.
+- Contrats, code 0. Avertissements de lecture tolérante sur la base, 14 mobile et 13 Angular.
+
+```
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
+```
