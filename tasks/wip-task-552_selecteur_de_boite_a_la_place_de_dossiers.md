@@ -1,6 +1,7 @@
 # todo-task-552.md — Le sélecteur de boîte prend la place du titre « Dossiers »
 
 **Repos**: client-angular, api-mail
+**Couloir**: forge-4
 **Dependencies**: aucune (task-549 recolore `ui/mailbox-switcher/`, `mail-folder-list` et `mss-mail.component.scss` :
 conflit probable, à recetter et merger l'une après l'autre)
 **Epic**: E029
