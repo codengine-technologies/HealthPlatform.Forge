@@ -132,10 +132,11 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /develop | ok | 8 min 53 s | 8 (2 min 29 s) | 10 (7 min 13 s) | — | client-angular 7B/10T, client-mobile 1B/0T, e2e ×1 (8 min 38 s), reprise 1 |
 | /review-code | ok | 40 s | — | — | — | — |
 | /sonar | skipped | 0.2 s | — | — | — | api-mail non touché |
-| /lint-angular | failed | 5 min 40 s | 2 (1 min 46 s) | — | — | 1 itération(s), client-angular 2B/0T, budget initial de mss:build:production dépassé |
-| **Total cycle** | | **16 min 49 s** | **11 (4 min 53 s)** | **10 (7 min 13 s)** | **0 (0.0 s)** | |
+| /lint-angular | ok | 3 min 39 s | 3 (2 min 12 s) | 1 (2 min 30 s) | — | 1 itération(s), client-angular 3B/1T, weda2, lint et tests verts, dérogation humaine sur le seul budget MSS |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
+| **Total cycle** | | **14 min 48 s** | **12 (5 min 20 s)** | **11 (9 min 43 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×7 (2 min 17 s)
+Autres commandes mesurées : lint ×10 (2 min 28 s)
 
 ## Develop log
 
@@ -245,3 +246,13 @@ Aucun.
 | 1 | 0 | 0 | 6 | 6 | weda2 vert (cache), mss en échec | non joués |
 
 Le paquet initial de `mss:build:production` dépasse la limite de 1 Mo sur la branche (2,37 Mo à `c359bef8`) et sur la base isolée (2,36 Mo à `f711f3a4`). Arrêt à l’étape 2, voir [la demande d’arbitrage](../questions/task-549.md). Aucun changement du budget. Aucune PR ouverte.
+
+### Reprise du 19 décembre 2026 après décision humaine
+
+- [Dérogation du 19 décembre](../questions/task-549.md) limitée au dépassement de taille sur `mss:build:production`. Le build Nx affecté a bien exécuté la cible. Échec reproduit, « bundle initial exceeded maximum budget », 2,37 Mo sur `c359bef8` contre 2,36 Mo sur la base de départ `f711f3a4` (écart affiché de +0,01 Mo). Budget inchangé de 1 Mo, aucun changement de `front/apps/mss/project.json`. La correction sur la branche d’intégration relève d’une tâche séparée.
+- Itération 1/5 reprise sur le même code. Lint initial et final des trois projets concernés vert via cache Nx, 0 erreur et 109 avertissements. Aucun changement de source. Build de production `weda2` vert via cache Nx.
+- Tests des projets affectés avec couverture et rapports JUnit, sans cache. Les trois cibles passent, 2 686 tests dans weda2, 2 763 dans mss-lib et 0 dans l’application mss, soit 5 449 réussis, aucun échec. La suite complète de `/develop` reste la preuve pour ce commit.
+
+## Lint mobile log
+
+- skipped — no mobile change

@@ -1,3 +1,5 @@
+> **Résolu le 2026-12-19 par l'humain** (via pilote-forge) : proposition validée telle quelle. Titre « Vue messagerie de weda2 : charte, clavier et vocabulaire » ; vision « Le médecin retrouve dans la messagerie les repères visuels et les mots qu'il connaît dans Weda. Il peut trier et ouvrir ses messages au clavier, tout en gardant la boîte active en vue et davantage de place pour lire. » ; modèle `task-driven`. Objectifs métier et acteurs : « À compléter ». Reprendre `/tech-writer E029` sur forge-4.
+
 # task-552 — Quelle vision et quel modèle retenir pour la première édition d’E029 ?
 
 **Étape** : `/tech-writer` (E029, mode 2, initialisation)
