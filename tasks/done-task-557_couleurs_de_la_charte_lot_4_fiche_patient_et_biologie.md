@@ -84,16 +84,16 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 
 ## Definition of Done
 
-- [ ] Build passes : `nx build weda2` (0 erreur)
-- [ ] Tests pass : `npm test` dans `Client/Angular/front` (0 échec)
-- [ ] `design-tokens.spec.ts` vert, avec les 12 lignes du lot retirées de `pendingMigration` ; vu rouge sur un
+- [x] Build passes : `nx build weda2` (0 erreur)
+- [x] Tests pass : `npm test` dans `Client/Angular/front` (0 échec)
+- [x] `design-tokens.spec.ts` vert, avec les 12 lignes du lot retirées de `pendingMigration` ; vu rouge sur un
       fichier du lot avant migration
-- [ ] Dans les 12 fichiers du lot, vérifiable par `grep` : 0 jeton inexistant, 0 repli sur un jeton existant,
+- [x] Dans les 12 fichiers du lot, vérifiable par `grep` : 0 jeton inexistant, 0 repli sur un jeton existant,
       0 hexadécimale ni `rgba()` en dur, 0 taille de police fixe
-- [ ] Table « ancien jeton → nouveau jeton » dans le `## Develop log`
-- [ ] Entrée `jeton-ds-inexistant` de `conventions/angular.md` : occurrence +1 si un jeton inexistant nouveau est trouvé
-- [ ] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
-- [ ] `/e2e` vert : socle (aucun parcours ne change)
+- [x] Table « ancien jeton → nouveau jeton » dans le `## Develop log`
+- [x] Entrée `jeton-ds-inexistant` de `conventions/angular.md` : occurrence +1 si un jeton inexistant nouveau est trouvé
+- [x] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
+- [x] `/e2e` vert : socle (aucun parcours ne change)
 
 ## Manual Test Plan
 
@@ -141,7 +141,9 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /sonar | skipped | 0.4 s | — | — | — | api-mail inchangé |
 | /lint-angular | ok | 5 min 03 s | 1 (27 s) | 1 (2 min 30 s) | — | 1 itération(s), client-angular 1B/1T, dette hors diff inchangée |
 | /lint-mobile | skipped | 0.4 s | — | — | — | client-mobile inchangé |
-| **Total cycle** | | **14 min 51 s** | **2 (1 min 04 s)** | **6 (5 min 53 s)** | **0 (0.0 s)** | |
+| /e2e | ok | 3 min 44 s | — | — | — | e2e ×2 (3 min 07 s) |
+| /review | ok | 1 min 18 s | — | — | — | — |
+| **Total cycle** | | **19 min 53 s** | **2 (1 min 04 s)** | **6 (5 min 53 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×1 (2.5 s), lint ×7 (2 min 02 s)
 
@@ -151,7 +153,7 @@ Autres commandes mesurées : capture ×1 (2.5 s), lint ×7 (2 min 02 s)
 - Conserver les composants, les positions et les libellés. Remplacer les couleurs selon leur rôle et les tailles selon l’échelle Weda.
 - Distinguer normal, anomalie et criticité par les familles success, warning et error, en vérifiant séparément textes et marques.
 - Garder le contraste des commandes actives et des compteurs.
-- Serena : indisponible (MCP absent dans Codex), repli git grep. Usages de biology-value dans la fenêtre, la chronologie et le widget vérifiés. Les scénarios existants vérifient les classes de gravité conservées.
+- Serena : indisponible (aucun outil Serena exposé à cette session Codex), repli git grep. Usages de biology-value dans la fenêtre, la chronologie et le widget vérifiés. Les scénarios existants vérifient les classes de gravité conservées.
 - Aucun DTO, contrat, endpoint ni parcours modifié. Les classes et les informations de gravité viennent toujours des mêmes composants. Les tracés SVG n’exposent qu’un indicateur binaire, les cellules conservent les trois degrés.
 - Preuve rouge sur 58f71ae3 après retrait des seules 12 lignes de pendingMigration. `npx vitest run --root libs/mss design-tokens.spec.ts` échoue sur 204 références inconnues puis passe (1/1). Les tentatives avec un mauvais chemin puis --config seul ne comptent pas (aucun test).
 - Audit des 12 feuilles. 429 références définies, 97 tailles sur l’échelle. Aucun repli, hexadécimal, rgba ou taille fixe. Aucun inconnu supplémentaire par rapport à la liste existante, compteur jeton-ds-inexistant inchangé.
@@ -203,6 +205,18 @@ Les nuances plus claires échouent pour les textes (success-700 à 2,52, warning
 - S1. La courbe reçoit uniquement un indicateur binaire. Les points signalés sont ambre, y compris si la cellule est rouge. Garder la gravité sur la cellule et envisager de transmettre la gravité à la courbe dans une évolution dédiée.
 - S3. Garder la couleur pour la gravité, conformément à la règle 6. L’infobulle précise le sens de l’écart (haut ou bas). La flèche indique la tendance.
 
+### Passage 2 (validation finale) — APPROVED
+
+- Relecteur indépendant reviewer. Diff vide depuis d0fa9887. Build + tests : vert de /develop réutilisé (d0fa9887). DoD 8/8, socle et parité verts sur les deux clients. Aucun endpoint, règle 1b sans objet. Aucun conflit avec la branche d’intégration.
+- Serena : non utilisé (diff vide). Le repli du développement concerne les outils de la session Codex. Aucun arbitrage supplémentaire.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
+#### Amélioration continue
+
+Les douze retraits de pendingMigration rendent bloquante toute réintroduction d’un jeton inconnu dans les fichiers migrés. Le contrôle de contraste distingue textes et marqueurs sur leurs fonds.
+
 ## Sonar log
 
 - /sonar skipped — aucun changement api-mail.
@@ -221,3 +235,31 @@ Les nuances plus claires échouent pour les textes (success-700 à 2,52, warning
 ## Lint mobile log
 
 - skipped — no mobile change
+
+## E2E log
+
+Socle + 0 scénarios créés. Les deux rapports et scope.txt concordent.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | client-angular | verte, jouée avec Angular | 1 vert | 186,650 s |
+| angular | client-angular | verte, jouée avec mobile | 2 verts | 184,251 s |
+
+- Montage commun 121,960 s, suites mobile 42,487 s et Angular 61,373 s, parité 0,610 s et 0,579 s, démontage 2,006 s.
+- Catalogue Api/Mail/e2e/scenarios.yml @ 0b49c09f. Aucun flaky, aucune quarantaine, aucune divergence sur le périmètre. Aucun parcours modifié.
+- Démontage complet, six ports libres et aucun conteneur résiduel. Durée commune 187,197 s, médiane des dix précédentes 188,372 s.
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12698 (awaiting-human-merge)
