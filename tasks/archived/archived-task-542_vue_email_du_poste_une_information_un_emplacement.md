@@ -2,6 +2,7 @@
 
 **Repos**: api-mail, client-angular
 **Reprises**: 3
+**Synchronisations**: 1
 **Couloir**: forge-1
 **Dependencies**: aucune
 **Epic**: E028
@@ -611,10 +612,43 @@ mais pas de hauteur gagnée. Remonté en arbitrage humain dans les PR.
   0 erreur ; stylelint 0 sur les fichiers touchés ; `tsc` e2e 0. Prévention e2e : trois lignes « Trous du filet »
   (`conventions/e2e.md`).
 
+### Synchronisation 1 (passage 8, recette du 2026-12-19 arrêtée en code 4) — poste
+
+Jouée sur le poste par `/develop task-542 --synchro`, sur choix de l'humain. Aucune correction, aucune passe qualité.
+`**Reprises**` reste à 3.
+
+- **api-mail**
+  - tête avant fusion : `6e9f8eb2615eb47db6175948caf95ff93aa13b86`
+  - base avant fusion : `23b8a5ce27dc6e38651879eac4e7d0aa4c62c66a`
+  - fusion : `d1c0fa55` (`git merge --no-ff origin/develop`, apporte `b093d4f9`, task-470)
+  - conflits : aucun. `e2e/scenarios.yml` a fusionné tout seul.
+  - code modifié en dehors de la fusion : aucun.
+  - suites : build 0 avertissement, 0 erreur (42 s). Tests : 9 108 passés, 0 échec, 17 ignorés (domain 389,
+    infrastructure 757, application 4 886, api 1 493, intégration 1 583 + 17 ignorés en 10 min 22 s). Vert marqué
+    sur `d1c0fa55`, poussé.
+- **client-angular**
+  - tête avant fusion : `f56f7bca1ae3030a0660bda40164713de6d2cd91`
+  - base avant fusion : `e5cd65bef93605ade39924e8cd472763350c457e`
+  - fusion : `a108e69f` (`git merge --no-ff origin/feature/nova-mss-weda-integration`, apporte `53d8f055`,
+    task-470)
+  - conflit : `front/libs/mss/src/features/mail/components/mail-body/mail-body.component.html`, sur l'`<iframe
+    class="medical-doc-pdf-frame">` du PDF d'origine. Résolution : la mise en forme sur plusieurs lignes de task-542
+    garde l'attribut `data-testid="medical-doc-pdf-frame"` ajouté par task-470. Aucun comportement n'a eu à être
+    choisi entre les deux côtés.
+  - code modifié en dehors de la fusion : aucun.
+  - suites : `npm ci` et `npm run build` verts. `npm test` : 12 projets sur 12 verts, dont `mss-lib` rejoué (1 min 9 s),
+    les 9 autres repris du cache Nx sur des entrées inchangées. Vert marqué sur `a108e69f`, poussé.
+
 ## Sonar log
 
 Sonar : non joué — aucun fichier analysé par Sonar dans api-mail (seul `e2e/scenarios.yml` change ; règle du
 2026-11-19, task-485). Pas de tableau de KPIs : la dette d'api-mail n'est pas modifiée par cette task.
+
+### Synchronisation 1
+
+Sonar : analyse non rejouée. Seul le commit de fusion `d1c0fa55` est nouveau depuis la tête d'avant la fusion
+(`git rev-list --no-merges HEAD ^6e9f8eb2 ^origin/develop` = 0). Chaque côté a été analysé dans sa propre task, et la
+résolution est relue par `/review --code` (passage 9).
 
 ## Lint log
 
@@ -622,6 +656,11 @@ Sonar : non joué — aucun fichier analysé par Sonar dans api-mail (seul `e2e/
 - Baseline : **0 erreur**, 22 warnings (`jsdoc/require-example` ×18, `max-lines` ×3, `complexity` ×1), 0 auto-corrigeable.
 - Itérations : 0 — rien à corriger, aucun commit. Le vert marqué par `/develop` sur `a6fd8869` reste valable (arbre inchangé).
 - Reprise 3 (recette) : `nx affected -t lint --projects=tag:scope:mss` vert, et ESLint sur les fichiers `.ts` de la reprise (`a6fd8869..f56f7bca`) : **0 erreur**, 6 warnings existants (`jsdoc/require-example`, `complexity` du spec e2e). Itérations : 0, aucun commit.
+- Synchronisation 1 (poste, 2026-12-19) : ESLint sur les 32 fichiers `.ts` du diff de la task contre
+  `origin/feature/nova-mss-weda-integration`, après la fusion `a108e69f`. Résultat : **0 erreur**, 40 warnings
+  existants, 0 corrigeable automatiquement. Le compte de warnings monte parce que la liste couvre aussi les fichiers
+  e2e et les specs. Aucune itération, aucun commit. Le vert marqué par `/develop` sur `a108e69f` reste valable,
+  l'arbre n'ayant pas changé.
 
 ## Lint mobile log
 
@@ -780,7 +819,108 @@ Constats de la recette sur le poste : détail dans `## Retours de recette`.
 - PR mises à jour (reprise après recette) : api-mail #418 (`gh pr edit`), client-angular 12648 (`pr.sh create`,
   idempotent) ; label `awaiting-human-merge` sur les deux.
 
+### Passage 8 (synchronisation avec feature/nova-mss-weda-integration, constatée par la recette du 2026-12-19) — CHANGES REQUESTED
+
+`/recette task-542` arrêtée en code 4 : la branche client-angular ne fusionne pas avec sa branche d'intégration.
+La relance se fait sur le poste par `/develop task-542 --synchro` (choix de l'humain, le 2026-12-19).
+
+- **client-angular** : 1 commit arrivé sur `origin/feature/nova-mss-weda-integration`, `53d8f055` (task-470, mergée).
+  Fichier en conflit : `front/libs/mss/src/features/mail/components/mail-body/mail-body.component.html`. Seule ligne
+  en cause : l'`<iframe class="medical-doc-pdf-frame">` du PDF d'origine. task-470 y ajoute
+  `data-testid="medical-doc-pdf-frame"`, task-542 l'éclate sur plusieurs lignes (mise en forme du gabarit).
+- **api-mail** : 1 commit arrivé sur `origin/develop`, `b093d4f9` (task-470). La fusion se fait sans conflit, mais
+  doit être faite elle aussi.
+
+#### À corriger par la reprise
+
+- S1 — synchroniser les deux dépôts avec leur branche d'intégration (`git merge`, règle 4). Dans `mail-body.component.html`,
+  garder la mise en forme de task-542 **et** le `data-testid="medical-doc-pdf-frame"` de task-470 (repère utilisé par
+  les tests de task-470). Build et suite complète rejoués sur les deux dépôts.
+
+#### Arbitrage humain
+
+- Aucun nouveau.
+
+### Passage 9 (revue de la synchronisation) — APPROVED
+
+- approved at : client-angular `a108e69f`, api-mail `d1c0fa55` (les SHA des fusions de la synchronisation 1).
+- Relecteur : sous-agent `reviewer`. Serena : utilisé (2 recherches : `find_referencing_symbols` sur
+  `MailBodyComponent/loadPdf` et sur `MailBodyComponent/patientInHeader`). Le reste est vérifié par git grep et
+  `git show`.
+- Contrats (`contract_impact.py check`, rc 0) : api-mcp aucun impact, client-mobile aucun impact, client-angular aucun
+  impact. Les avertissements de lecture tolérante ne changent pas.
+- **client-angular** (`git show --remerge-diff a108e69f`) : un seul conflit, résolu par 1 insertion et 4 suppressions.
+  La mise en forme de task-542 est gardée, et le `data-testid="medical-doc-pdf-frame"` de task-470 aussi. Ce repère
+  sert à E2E-ATTACH-003.
+  - Deux fichiers ont été fusionnés automatiquement : `mail-body.component.ts` et `functional.e2e.ts`. Les règles des
+    deux côtés sont intactes :
+    - les ajouts de chaque côté sont dans des zones distinctes ;
+    - le PDF est toujours désigné par `pdfAttachmentGuid`, comme le veut task-470 ;
+    - les tests DETAIL-007 et ATTACH-003 sont présents, et tous leurs sélecteurs existent dans l'arbre fusionné ;
+    - les retraits de `openSidePanelSection('attachments')` faits par task-542 ne touchent aucun test de task-470.
+- **api-mail** (`--remerge-diff d1c0fa55` vide) : `e2e/scenarios.yml` a été fusionné automatiquement sans
+  entrelacement. DETAIL-006 v2 garde ses divergences, puis viennent DETAIL-007 et ATTACH-003. Aucun identifiant n'est
+  en double et le catalogue se charge (134 scénarios).
+- Règles 4a et 4b : sans objet pour une résolution. Aucun test d'un côté ou de l'autre n'a été supprimé ni affaibli.
+
+#### Suggestions (non bloquantes)
+
+- S1 : `mail-body.component.patient.spec.ts:89-90` simule encore `downloadAttachment`, alors que le chemin de
+  task-470 passe par `downloadMedicalDocumentPdf`. Ce faux est sans effet, car aucune assertion ne porte sur le PDF.
+  Le défaut existait déjà sur la branche d'intégration et ne vient pas de la fusion.
+
+### Passage 10 (validation finale, après la synchronisation 1) — APPROVED
+
+- Build et tests : non rejoués, les marqueurs verts couvrent exactement ce code (`green.py check` = 0 sur les deux
+  dépôts). api-mail : vert de /develop réutilisé (`d1c0fa55`), 9 108 tests passés et 0 échec. client-angular : vert de
+  /develop réutilisé (`a108e69f`), build vert et 12 projets de tests verts.
+- Diff depuis l'approbation du passage 9 : vide sur les deux dépôts. `/sonar` a sauté (synchronisation), `/lint-angular`
+  n'a rien corrigé et `/lint-mobile` a sauté. Le relecteur n'a donc pas été relancé.
+- DOD : inchangée depuis le passage 7, la fusion n'ajoutant aucun comportement. Règle 1b : sans objet (aucune route ni
+  règle serveur ne change).
+- 4b : `## E2E log` vert (porte 0). Il couvre le socle, les 8 scénarios nouveaux ou montés de version du catalogue de la
+  task et les 2 apportés par la synchronisation (DETAIL-007, ATTACH-003).
+- Contrats (passage 9, même HEAD) : api-mcp, client-mobile et client-angular sans impact.
+- Synchronisation : api-mail à jour avec `origin/develop` (0 commit de retard), client-angular à jour avec
+  `origin/feature/nova-mss-weda-integration` (0 commit de retard). Rien à pousser.
+- PR mises à jour, corps en tête « Synchronisation avec l'intégration du 2026-12-19 » : api-mail #418 (`gh pr edit`) et
+  client-angular 12648 (`pr.sh create`, idempotent). Label `awaiting-human-merge` sur les deux.
+
 ## E2E log
+
+### Synchronisation 1 (2026-12-19, poste)
+
+Socle + 8 scénarios créés + 2 apportés par la synchronisation (`--since-base 23b8a5ce`). Les 8 créés ou montés de
+version par la task : E2E-BIO-001 (v5), E2E-BIO-003 (v3), E2E-BIO-007 (v3), E2E-DETAIL-004 (v4), E2E-DETAIL-006 (v2),
+E2E-FOLDER-008 (v1), E2E-RING-002 (v2), E2E-WEDA-002 (v3). Les 2 apportés par task-470 : E2E-DETAIL-007 (v1) et
+E2E-ATTACH-003 (v1).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché (fusion de develop) | ✅ verte (jouée, avec angular) | 8 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 19 s |
+| angular | client-angular et api-mail touchés (fusions) | ✅ verte (jouée, avec mobile) | 12 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 15 s |
+
+- Phases :
+  - mobile : build 7 s, reset 1 s, apphost 41 s, seed 22 s, suite 83 s, parité 0 s, démontage 3 s ;
+  - angular : backend 72 s, suite 122 s, parité 0 s.
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task, fusion `d1c0fa55`. client-angular @ `a108e69f`
+  (fusion), client-mobile @ develop `6bae283b`.
+- Porte `gate` : code 0.
+- Flaky : aucun. Quarantaines : aucune.
+- Divergences ouvertes : 5, toutes côté mobile et résorbées par task-544, qui est encore en `todo-` : rien à retirer.
+- Parcours touchés sans spec e2e modifié : aucun.
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel).
+
+Socle + 10 scénarios créés : E2E-ATTACH-003, E2E-BIO-001, E2E-BIO-003, E2E-BIO-007, E2E-DETAIL-004, E2E-DETAIL-006,
+E2E-DETAIL-007, E2E-FOLDER-008, E2E-RING-002, E2E-WEDA-002
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+Matrice de parité : 12 scénarios, tous verts côté angular. Côté mobile, 7 sont verts, dont DETAIL-007 et ATTACH-003 ;
+les 5 scénarios en divergence task-544 y restent à leur version précédente ; DETAIL-004, FOLDER-008, WEDA-001 et WEDA-002
+ne sont pas requis sur mobile. **Parité : verte**.
+
+### Passage précédent (reprise 3, avant la synchronisation)
 
 Rejoué après la reprise 3 (recette humaine du 2026-12-18). Socle + 8 scénarios créés ou montés de version — E2E-BIO-001 (v5), E2E-BIO-003 (v3), E2E-BIO-007 (v3), E2E-DETAIL-004 (v4), E2E-DETAIL-006 (v2), E2E-FOLDER-008 (v1), E2E-RING-002 (v2), E2E-WEDA-002 (v3).
 
@@ -915,6 +1055,22 @@ Plan point par point.
 - l'étape 11 (demande de suppression en attente) n'avait pas de donnée dans la boîte : la seule demande, UID 16297,
   était déjà acceptée.
 
+### Recette du 2026-12-19 — **ok** (humain, poste)
+
+- **Premier montage** : arrêté en code 4. La branche client-angular était en conflit avec task-470, mergée
+  entre-temps. La synchronisation 1 a été jouée sur le poste (passages 8 à 10), puis la recette a été remontée.
+- **Montage** en 126 s par `Tools/recette/recette.py` :
+  - api-mail `d1c0fa55` et client-angular `a108e69f`, fusions de la synchronisation 1, task-470 incluse ;
+  - client-mobile `6bae283`, sur `develop` (non touché par la task).
+- **Boîte** : Virginie, mêmes mails qu'à la recette du 2026-12-18 (UID 5283, 16158, 16342, 16345, 16302).
+- **Verdict** : l'humain a déclaré la recette bonne, sans remonter d'écart. Elle portait sur :
+  - le Manual Test Plan ;
+  - la correction de R1 à R4 ;
+  - l'aperçu PDF touché par la synchronisation.
+- **Non vérifié** : l'étape 11, demande de suppression en attente. La boîte n'a toujours pas de donnée pour elle :
+  la seule demande, UID 16297, est déjà acceptée.
+- **Fin** : bases de dev gardées, sans restauration : après le merge, `develop` porte le même code.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-542 --sync` — ne pas éditer à la main)*
@@ -922,15 +1078,27 @@ Plan point par point.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 44 s | — | — | — | — |
-| /develop | ok | 1 h 41 min | 7 (5 min 09 s) | 11 (15 min 24 s) | — | client-angular 7B/8T, api-mail 0B/3T, e2e ×1 (53 min 36 s), reprise 3 (recette) |
-| /review-code | ok | 3 min 19 s | — | — | — | reprise 3 approuvée |
-| /sonar | skipped | 0.1 s | — | — | — | aucun fichier analysé par Sonar |
-| /lint-angular | ok | 1 min 12 s | — | — | — | 0 erreur, reprise 3 |
-| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
-| /e2e | ok | 7 min 32 s | — | — | — | e2e ×5 (12 min 33 s), socle + 8, vert, 1 flaky |
-| /review | ok | 30 min 42 s | 3 (2 min 16 s) | 3 (56 min 36 s) | — | api-mail 2B/2T, client-angular 1B/1T, reprise 3 (recette) : PR mises à jour |
-| /tech-writer | ok | 19 s | — | — | — | reprise 3 (recette) |
-| /recette | changes | 38 min 12 s | — | — | — | — |
-| **Total cycle** | | **3 h 03 min** | **10 (7 min 26 s)** | **14 (1 h 12 min)** | **0 (0.0 s)** | |
+| /develop | ok | 12 min 19 s | 9 (6 min 20 s) | 13 (27 min 05 s) | — | client-angular 8B/9T, api-mail 1B/4T, e2e ×1 (53 min 36 s), synchronisation 1 |
+| /review-code | ok | 3 min 31 s | — | — | — | revue de la synchronisation 1 |
+| /sonar | skipped | 7.7 s | — | — | — | synchronisation, analyse non rejouée |
+| /lint-angular | ok | 26 s | — | — | — | synchronisation 1, 0 erreur |
+| /lint-mobile | skipped | 0.9 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 4 min 15 s | — | — | — | e2e ×7 (15 min 53 s), synchronisation 1 : socle + 8 + 2 apportés |
+| /review | ok | 57 s | 3 (2 min 16 s) | 3 (56 min 36 s) | — | api-mail 2B/2T, client-angular 1B/1T, validation finale après synchronisation 1 |
+| /tech-writer | ok | 30 s | — | — | — | synchronisation 1 |
+| /recette | ok | 16 min 16 s | — | — | — | — |
+| **Total cycle** | | **39 min 09 s** | **12 (8 min 36 s)** | **16 (1 h 23 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×2 (1 min 01 s), restore ×1 (2 min 32 s)
+Autres commandes mesurées : lint ×3 (1 min 16 s), restore ×2 (3 min 58 s)
+
+## Merged
+
+- **2026-12-19** : `/merge task-542 --i-tested`, après la recette humaine **ok** du même jour.
+- **api-mail** : PR #418 mergée par squash, en `46c8fcb1` sur `develop`. Label `awaiting-human-merge` retiré, branche
+  supprimée sur origin et en local.
+- **client-angular** : PR Azure DevOps 12648 complétée par squash, en `f711f3a4` sur
+  `feature/nova-mss-weda-integration`. Branche source supprimée sur TFS, branche locale supprimée, clone synchronisé.
+- **CI de `develop` (api-mail)** : verte,
+  https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/50480089311
+- **Nuit e2e** : la nuit du 2026-12-19 est verte, `merge-check` 0.
+- **Staging** : aucune. La task a été lancée par `/pilote`, pas par un run `/forge`.

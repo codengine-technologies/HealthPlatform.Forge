@@ -48,7 +48,19 @@
   (DETAIL-004, proxy de dev). PR #418 et 12648 mises à jour.
 - **Conventions apprises (reprise 3)** : `conventions/angular.md` (`style-de-composant-absent-sous-vitest`),
   `conventions/e2e.md` (trois trous du filet R2–R4, registre des flaky).
-- **Cycle** : 3 h 09 min mesurées au total (`report.sh`, recette comprise), 3 reprises.
+- **Synchronisation 1 du 2026-12-19 (poste)** : la recette du 2026-12-19 s'est arrêtée en code 4, la branche
+  client-angular étant en conflit avec task-470, mergée entre-temps. Fusion de `feature/nova-mss-weda-integration`
+  (`a108e69f`). Un seul conflit, dans `mail-body.component.html`, sur l'`<iframe>` du PDF d'origine : la mise en forme
+  de task-542 est gardée, avec le `data-testid="medical-doc-pdf-frame"` de task-470. Fusion de `develop` dans api-mail
+  (`d1c0fa55`), sans conflit, catalogue compris.
+  - Build et suites rejoués, au vert : 9 108 tests api-mail, 12 projets de tests côté angular.
+  - Revue de la résolution : APPROVED (passage 9).
+  - `/sonar` non rejoué.
+  - `/e2e` vert : socle + 8 scénarios + 2 apportés par task-470 (DETAIL-007, ATTACH-003).
+  - Validation finale (passage 10) APPROVED, puis PR #418 et 12648 mises à jour.
+  - `**Reprises**` reste à 3 (`**Synchronisations**: 1`).
+- **Cycle** : 3 h 09 min mesurées au total jusqu'à la reprise 3 (`report.sh`, recette comprise), 3 reprises. La
+  synchronisation 1 est mesurée à part dans le journal.
 
 ### v0.1 — task-543 : Biologie, les anomalies comptées une fois
 
