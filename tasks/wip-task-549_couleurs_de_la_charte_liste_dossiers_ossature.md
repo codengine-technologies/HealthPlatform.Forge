@@ -135,9 +135,9 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /sonar | skipped | 0.2 s | — | — | — | synchronisation, api-mail non touché |
 | /lint-angular | ok | 4 min 31 s | 5 (3 min 53 s) | 2 (5 min 07 s) | — | 1 itération(s), client-angular 5B/2T, weda2, lint et tests verts, dérogation sur la taille MSS |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
-| /e2e | ok | 3 min 57 s | — | — | — | e2e ×2 (3 min 06 s), socle joué, mobile 1/1, angular 2/2, parité verte |
+| /e2e | ok | 3 min 37 s | — | — | — | e2e ×4 (6 min 18 s), socle et E2E-MAILBOX-008, mobile 1/1, angular 3/3, parité verte |
 | /review | changes | 3 min 58 s | 4 (2 min 54 s) | 1 (1 min 53 s) | — | client-angular 4B/1T, synchronisation 1 |
-| **Total cycle** | | **18 min 25 s** | **21 (10 min 47 s)** | **15 (16 min 01 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **18 min 05 s** | **21 (10 min 47 s)** | **15 (16 min 01 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×16 (4 min 42 s)
 
@@ -297,7 +297,7 @@ Le paquet initial de `mss:build:production` dépasse la limite de 1 Mo sur la br
 - skipped — no mobile change
 - Synchronisation 1, même constat.
 
-## E2E log
+## E2E avant synchronisation
 
 Hors socle, la quarantaine Angular E2E-COMPOSE-002 a 71 jours. La tâche de correction task-350 est archivée. Retrait à décider par l’humain, scénario non rejoué ici.
 
@@ -323,5 +323,35 @@ Socle + 0 scénarios créés
 |---|---|---|---|---|---|
 | E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## E2E log
+
+Hors périmètre, E2E-COMPOSE-002 reste en quarantaine depuis 71 jours. Task-350 archivée, retrait réservé à l’humain.
+
+Socle + 0 scénarios créés par task-549 + 1 apporté par la synchronisation — E2E-MAILBOX-008 v1.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | client-angular | ✅ jouée avec Angular | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 190,7 s |
+| angular | client-angular | ✅ jouée avec mobile | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 188,8 s |
+
+- Mobile 6bae283b — montage partagé 123,8 s, suite 42,5 s, parité 0,5 s, attente 21,9 s et démontage 1,4 s.
+- Angular 1a0c418a — backend partagé 124,1 s, suite 64,1 s, parité 0,4 s.
+- Catalogue `Api/Mail/e2e/scenarios.yml` sur develop e5dba884 depuis c3524480. Aucun écart, divergence ou quarantaine sur le périmètre. Aucun parcours modifié sans spec.
+- Démontage complet. Alertes transitoires sur les ports, deux contrôles confirment les ports libres et aucun conteneur résiduel.
+
+Socle + 1 scénario créé : E2E-MAILBOX-008
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-MAILBOX-008 | 1 | headless | L'adresse de la boîte ouverte remplace le titre des dossiers | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
