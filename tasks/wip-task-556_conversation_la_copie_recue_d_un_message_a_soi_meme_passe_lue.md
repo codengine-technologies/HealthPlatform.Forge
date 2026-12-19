@@ -1,6 +1,7 @@
 # todo-task-556.md — Conversation : la copie reçue d'un message envoyé à soi-même passe lue à l'ouverture
 
 **Repos**: api-mail, client-angular, client-mobile
+**Reprises**: 1
 **Couloir**: forge-1
 **Dependencies**: aucune (task-545, en recette, touche `mail-state.service.ts` des deux clients et
 `Api/Mail/e2e/scenarios.yml` : à reprendre après son merge pour éviter une synchronisation)
@@ -138,7 +139,8 @@ le même jour (sans lien).
 |---|---|---|---|---|---|---|
 | /start | ok | 3 min 38 s | — | — | — | — |
 | /develop | ok | 41 min 30 s | 12 (4 min 34 s) | 15 (47 min 49 s) | — | api-mail 6B/5T, client-angular 3B/4T, client-mobile 3B/6T |
-| **Total cycle** | | **45 min 09 s** | **12 (4 min 34 s)** | **15 (47 min 49 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 2 min 22 s | — | — | — | reprise 1 |
+| **Total cycle** | | **47 min 31 s** | **12 (4 min 34 s)** | **15 (47 min 49 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×3 (51 s), restore ×1 (7.7 s)
 
@@ -166,3 +168,23 @@ client-angular : aucun impact
 - API : 9 183 réussites, 19 ignorés, 0 échec. Intégration 1 603 réussites, 18 ignorés. Aucun crash.
 - Passe qualité §Q appliquée directement au diff de chaque dépôt, sans commande native /simplify sous Codex. Réutilisation des services de lecture et contrôles mécaniques, aucune retouche. Le Set mobile emploie bien dossier et UID. Lint des fichiers modifiés sans erreur, avertissements weda2 de taille et de documentation, spec ignorée par sa configuration.
 - DoD : 9/10 vérifiés, porte /e2e à rejouer après nettoyage. Les trois empreintes sont marquées après vérification des branches poussées. Suite /review --code.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+- Relecteur indépendant reviewer, Serena : indisponible (connexion MCP), repli git grep.
+- Règle 1b : GET conversation → SelfCopy_OnlyPageOneReadsInbox_AndTracesTheDelegate, rouge sur la relecture INBOX avant correctif, contrôle aussi page 2 et imputation. Parcours → E2E-CONV-006 v1 rouge puis vert sur les deux clients. API et mobile approuvés.
+- Contrats :
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+
+#### À corriger par la reprise
+- B1 weda2 : prouver par mutation du filtre isRead qu’une arrivée entre page 1 et relecture du fil reste non lue et ne baisse pas le compteur.
+- S1 weda2 : préserver la pastille pour cette arrivée lors d’une relecture avec une bulle envoyée. Vérifier la garde contre une réponse périmée.
+- S2 mobile : prouver les gardes de changement de boîte et de page pendant la relecture.
+
+#### Arbitrage humain
+Aucun.
