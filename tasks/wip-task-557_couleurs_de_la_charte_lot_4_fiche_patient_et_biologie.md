@@ -1,6 +1,7 @@
 # todo-task-557.md — Couleurs de la charte, lot 4 : fiche patient et biologie
 
 **Repos**: client-angular
+**Couloir**: forge-4
 **Dependencies**: task-549 (mergée : test « jetons définis »)
 **Epic**: E029
 
