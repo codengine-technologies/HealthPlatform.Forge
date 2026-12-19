@@ -105,3 +105,12 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 - **Référentiels métier** : aucun. Le contenu du journal (auteur, rôle, boîte, action, objet) ne change pas ; seule sa couleur change.
 - **Hébergement HDS** : inchangé — aucune donnée nouvelle.
 - **AIPD / impact RGPD** : inchangée — même finalité, mêmes données, mêmes destinataires.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-559 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | failed | 54 s | — | — | — | lane.sh claim code 1, fusion annulée avant réservation |
+| **Total cycle** | | **54 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
