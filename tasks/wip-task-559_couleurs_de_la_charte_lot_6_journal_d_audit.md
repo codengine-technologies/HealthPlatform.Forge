@@ -1,6 +1,7 @@
 # todo-task-559.md — Couleurs de la charte, lot 6 : journal d'audit
 
 **Repos**: client-angular
+**Couloir**: forge-4
 **Dependencies**: task-549 (mergée : test « jetons définis »)
 **Epic**: E029
 
