@@ -622,7 +622,10 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   task-550 (113 usages, dont cinq toasts avec `--ds-color-background-danger-strong`). Avec un texte blanc,
   vérifier le contraste du fond dans le navigateur. Le rouge `--ds-color-background-error-strong` donne 3,84:1,
   le rouge `--ds-color-action-destructive-hover` donne 7,46:1.
-- **Occurrences** : 3
+  task-558 (31 usages, dont `--ds-spacing-md` et `--ds-space-sm`). Pour préserver les espacements,
+  vérifier la valeur en pixels de chaque jeton de marge ou de grille. Contrôler aussi les traits de signal
+  au survol et au minimum d’opacité d’une animation. Ambre 700 sur fond de survol gris donne 2,95:1.
+- **Occurrences** : 4
 
 ### fuseau-fige-sous-vmthreads — `process.env.TZ` ne change pas le fuseau d'un test weda2
 - **Règle** : convention projet (piège d'outillage, invisible au lint)
