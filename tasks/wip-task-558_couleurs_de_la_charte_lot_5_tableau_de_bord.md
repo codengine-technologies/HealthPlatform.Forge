@@ -129,9 +129,11 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /start | ok | 2 min 25 s | — | — | — | — |
 | /develop | ok | 3 min 14 s | 4 (1 min 20 s) | 7 (4 min 23 s) | — | client-angular 4B/7T |
 | /review-code | ok | 1 min 06 s | — | — | — | — |
-| **Total cycle** | | **6 min 45 s** | **4 (1 min 20 s)** | **7 (4 min 23 s)** | **0 (0.0 s)** | |
+| /lint-angular | ok | 5 min 56 s | 1 (23 s) | 1 (2 min 44 s) | — | 1 itération(s), client-angular 1B/1T, 2 erreurs et 109 avertissements hors diff, builds verts, 5481 tests verts |
+| /lint-mobile | skipped | 0.2 s | — | — | — | aucun changement mobile |
+| **Total cycle** | | **12 min 42 s** | **5 (1 min 43 s)** | **8 (7 min 08 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×4 (14 s)
+Autres commandes mesurées : lint ×11 (2 min 13 s)
 
 ## Develop log
 
@@ -212,3 +214,16 @@ Aucun.
 api-mcp        : aucun impact
 client-mobile  : aucun impact
 client-angular : aucun impact
+
+## Lint log
+
+- Mode A, base `origin/feature/nova-mss-weda-integration`, intersection des projets affectés et de `tag:scope:mss` (mss, mss-lib et mss-e2e, repli task-367 avec nx run-many). Build et tests sans filtre de module.
+- Avant et après, 2 erreurs import/no-duplicates préexistantes sur mss-mail.component.ts:84,86, vérifiées sur 58f71ae3, et 109 avertissements. 1 erreur et 17 avertissements potentiellement corrigibles hors lot. Aucune modification hors périmètre ni dans src/core.
+- ESLint --fix limité au diff. Les 8 fichiers sont ignorés (spec et SCSS). Aucune correction applicable. Arbre propre. Stylelint sans erreur, un avertissement antérieur. Dette résiduelle hors tâche.
+
+| Itération | Erreurs MSS avant | Après | Build | Tests |
+|---|---|---|---|---|
+| 1/5 | 2 | 2 | weda2 en cache, MSS vert | 5 481 sans cache, dont mss-lib 2 794, weda2 2 686, mss 1 |
+
+## Lint mobile log
+- skipped — aucun changement mobile.
