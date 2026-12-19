@@ -130,3 +130,19 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 - **Référentiels métier** : aucun.
 - **Hébergement HDS** : inchangé — aucune donnée nouvelle.
 - **AIPD / impact RGPD** : inchangée — même finalité, mêmes données, mêmes destinataires.
+
+## Branches
+
+> api-mail        basculé : feat/hpf-task-544-vue-email-mobile-une-information-un (task-544 en done-) → develop @0b49c09f  
+> client-mobile   basculé : feat/hpf-task-544-vue-email-mobile-une-information-un (task-544 en done-) → develop @ad2d91ca
+
+- `client-angular` (pushed, TFS) : feat/hpf-task-550-couleurs-de-la-charte-lot-2-redaction — depuis feature/nova-mss-weda-integration @58f71ae3
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-550 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 45 s | — | — | — | — |
+| **Total cycle** | | **1 min 45 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
