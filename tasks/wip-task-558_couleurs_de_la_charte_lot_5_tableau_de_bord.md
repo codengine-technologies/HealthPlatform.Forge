@@ -181,6 +181,11 @@ La pulsation réduisait l’opacité du trait critique à 60 %. Le trait reste d
 - Passe qualité §Q sur les huit fichiers (outil natif /simplify absent, revue directe), aucune simplification supplémentaire. LF homogènes, aucun TypeScript de production. ESLint ciblé 8 fichiers ignorés, Stylelint 0 erreur et un avertissement préexistant selector-not-notation (patient-widget ligne 255).
 - Autocontrôle 7/8, entrée jeton-ds-inexistant enrichie (occurrence 4), socle à jouer. Étape suivante /review --code.
 
+### Reprise 1 après /review
+
+- B1. Un test local Chromium sur la feuille Sass compilée compare la bordure du widget vide et renseigné au jeton Weda résolu indépendamment. Rouge sur 0e9a33e4, ambre rgb(176, 121, 33) au lieu du bleu rgb(48, 62, 245). Vert avec `--ds-color-background-brand-strong`, trait de 3 px à 6,47:1 sur fond subtil et 6,70:1 sur blanc. Le sélecteur n’apparaît que dans le gabarit du widget. Prévention dans `conventions/angular.md`, repere-non-lu.
+- Serena : indisponible (MCP absent), repli git grep. frontend-design : appliqué (repère Non lus).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED

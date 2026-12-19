@@ -1513,3 +1513,13 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   des écrans dans les fichiers différés et le rendu avec les fournisseurs de l’application autonome.
 - **Origine** : task-555 (2,36 Mo avant, 751,01 ko après, seuil d’erreur inchangé à 1 Mo)
 - **Occurrences** : 1
+
+### repere-non-lu — Le bleu Weda désigne les messages non lus jusque dans les compteurs
+- **Règle** : convention projet
+- **Repos** : client-angular
+- **Consigne** : vérifier le rôle du repère dans le gabarit avant de reprendre une couleur existante.
+  Pour « Non lus », comparer dans le navigateur le trait au bleu Weda résolu
+  (`--ds-color-background-brand-strong`), compteur vide et renseigné. Un ambre assez contrasté
+  reste un mauvais repère. La barre de sélection garde son vert.
+- **Origine** : task-558, B1 (trait ambre du tableau de bord vu rouge sur les deux fonds).
+- **Occurrences** : 1
