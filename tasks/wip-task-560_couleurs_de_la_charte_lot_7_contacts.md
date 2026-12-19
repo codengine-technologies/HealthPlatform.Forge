@@ -118,7 +118,11 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 08 s | — | — | — | — |
-| **Total cycle** | | **1 min 08 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 6 min 34 s | 2 (1 min 33 s) | 6 (4 min 37 s) | — | client-angular 2B/6T |
+| /review-code | ok | 1 min 31 s | — | — | — | — |
+| **Total cycle** | | **9 min 14 s** | **2 (1 min 33 s)** | **6 (4 min 37 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×3 (10 s)
 
 ## Develop log
 
@@ -146,3 +150,21 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | `--ds-color-primary-light-hover` | `--ds-color-background-hover` |
 | `--ds-color-text-secondary` (icône vide) | `--ds-color-icon-default` |
 | Ombres du menu, du type et de la boîte de dialogue | `--ds-shadow-lg`, `--ds-shadow-xs`, `--ds-shadow-xl` |
+
+- client-angular, `7ad1b840 feat(mss): appliquer la charte Weda au carnet et à l’annuaire — task-560`, poussé. Build weda2 et suite complète npm test verts après ajustement des états désactivés (12 cibles, dont 9 en cache Nx). Marqueur vert posé.
+- Passe qualité §Q directe sur les deux fichiers (outil natif /simplify absent), aucune simplification supplémentaire. LF homogènes, aucun TypeScript de production. ESLint ciblé ignore les deux fichiers, Stylelint propre.
+- DOD vérifiable à cette étape satisfaite, socle à jouer après revue anticipée. Étape suivante /review task-560 --code.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- client-angular approved at `7ad1b840b35cb72a8f090b61e7be1f7ba0f37a1c`.
+- Relecteur : reviewer indisponible (type Claude non exposé), repli indépendant general-purpose en lecture seule. Serena : indisponible (MCP absent), repli git grep.
+- ✅ Contacts, 218 références définies et 55 tailles conformes. Sélection visible au survol, contrastes cohérents avec les mesures. Page entière à vérifier en recette.
+- ✅ design-tokens.spec.ts, seule la tolérance de 72 usages disparaît. Contrôle vu rouge sur 58f71ae3 puis vert. Aucun blocage ni suggestion.
+- Règles 1b et 1c sans objet, aucun endpoint ni parcours modifié. Socle à jouer. Contrats, avertissements préexistants de lecture tolérante (14 champs mobile, 13 Angular).
+
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
