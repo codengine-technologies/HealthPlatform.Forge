@@ -616,6 +616,9 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   `libs/design-system/src/tokens`). Ne pas poser de repli.
   Le test `libs/mss/src/design-tokens.spec.ts` signale chaque usage inconnu, même avec repli.
   Retirer le fichier de `pendingMigration` à sa migration. Ne jamais y ajouter un fichier ni relever un plafond.
+  Pour un état désactivé, comparer dans le navigateur les couleurs calculées avec le fond du parent et
+  l’état disponible. Si les fonds sont identiques, distinguer la commande par un contour sans changer
+  ses dimensions. Vérifier aussi les états actifs sur les barres d’outils (task-550).
 - **Origine** : refonte du sélecteur de messagerie weda2 d'après Stitch (2026-10-30), constatée par
   l'humain sur capture. L'avatar d'initiales était invisible, la boîte ouverte n'avait ni barre ni
   coche colorées. task-549 (108 usages de 32 jetons absents dans la vue mail, test vu rouge).
