@@ -117,3 +117,21 @@ actions que la souris.
 - **Référentiels métier** : aucun.
 - **Hébergement HDS** : inchangé — aucune donnée nouvelle.
 - **AIPD / impact RGPD** : inchangée — même finalité, mêmes données, mêmes destinataires.
+
+## Branches
+
+> **Pré-flight** — api-mail basculé : feat/hpf-task-472-regle-14-chaque-personne-son-acces (task-472 en done-) → develop @46c8fcb1
+> forge NON MIS À JOUR : des modifications locales seraient écrasées (rien n'a bougé). Journal synchronisé par `lane.sh sync` avant réservation.
+
+- `client-angular` (pushed, TFS) : feat/hpf-task-546-liste-des-messages-au-clavier — depuis feature/nova-mss-weda-integration @f711f3a4
+- `api-mail` (pushed) : feat/hpf-task-546-liste-des-messages-au-clavier — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-546-liste-des-messages-au-clavier
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-546 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 3 min 13 s | 2 (2 min 06 s) | — | — | client-angular 1B/0T, api-mail 1B/0T |
+| /develop | failed | 16 s | — | — | — | Arbitrage humain à l’étape 0 — questions/task-546.md |
+| **Total cycle** | | **3 min 30 s** | **2 (2 min 06 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
