@@ -1,3 +1,5 @@
+> **Résolu le 2026-12-19** (via pilote-forge) : relance de /start décidée selon la file fixée par l'humain ; arrêt dû à une course sur le journal de mesure, sans effet sur la task.
+
 # task-554 — Relance après échec de réservation sur forge-4
 
 Le 19 décembre 2026, le pré-flight de `/start` a réussi. À l’étape 4b, `Tools/lanes/lane.sh claim task-554` a rendu le code 1.
