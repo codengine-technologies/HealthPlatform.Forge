@@ -148,9 +148,12 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /start | ok | 1 min 45 s | — | — | — | — |
 | /develop | ok | 3 min 28 s | 3 (1 min 56 s) | 5 (6 min 34 s) | — | client-angular 3B/5T, reprise 1, build et tests verts |
 | /review-code | ok | 1 min 37 s | — | — | — | — |
-| **Total cycle** | | **6 min 52 s** | **3 (1 min 56 s)** | **5 (6 min 34 s)** | **0 (0.0 s)** | |
+| /sonar | skipped | 0.2 s | — | — | — | api-mail inchangé |
+| /lint-angular | ok | 8 min 50 s | 1 (1 min 05 s) | 2 (4 min 57 s) | — | 1 itération(s), client-angular 1B/2T, 0 erreur, 109 avertissements, 5481 tests sans cache |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile inchangé |
+| **Total cycle** | | **15 min 43 s** | **4 (3 min 01 s)** | **7 (11 min 31 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×6 (1 min 17 s)
+Autres commandes mesurées : lint ×11 (3 min 13 s)
 
 ## Develop log
 
@@ -231,3 +234,22 @@ Aucun bloquant. À vérifier en recette, le rouge foncé des toasts et l’inten
 - client-mobile  : aucun impact
 - client-angular : aucun impact
 
+
+## Sonar log
+
+- skipped — api-mail inchangé, aucun indicateur Sonar applicable.
+
+## Lint log
+
+- Mode A, base origin/feature/nova-mss-weda-integration. Sélection des projets affectés tag:scope:mss puis run-many (repli task-367), mss-lib, mss-e2e, mss. Builds et tests sans filtre de module.
+- Correction automatique ESLint limitée au fichier en erreur pour préserver src/core et les autres travaux. Deux imports du même module déjà présents sur la base dans mss-mail.component.ts, regroupés par 061b4d2f. Aucun changement de comportement.
+- Build weda2 et mss vert. Rapports JUnit avec couverture sans cache, 2 794 tests mss-lib, 2 686 weda2, 1 mss, aucun échec. Suite complète npm test verte, 12 cibles dont 9 en cache. Marqueur vert renouvelé.
+
+| Itération | Erreurs avant | Après | Avertissements avant | Après | Build | Tests |
+|---|---|---|---|---|---|---|
+| 1/5 | 2 | 0 | 109 | 109 | vert | verts |
+
+
+## Lint mobile log
+
+- skipped — client-mobile inchangé.
