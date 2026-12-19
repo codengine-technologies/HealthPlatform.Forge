@@ -2,6 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Reprises**: 1
+**Synchronisations**: 1
 **Couloir**: forge-1
 **Dependencies**: aucune (task-542, en recette, touche aussi `Api/Mail/e2e/scenarios.yml` : simple fusion de registre)
 
@@ -164,7 +165,8 @@ arrive pendant que la liste est ouverte, et que son compteur dise **combien de m
 | /lint-angular | ok | 6 min 44 s | 1 (34 s) | 1 (2 min 42 s) | — | 1 itération(s), client-angular 1B/1T, dérogation humaine MSS 2,36 Mo contre 1 Mo, base 2,36 Mo |
 | /lint-mobile | ok | 28 s | — | — | — | — |
 | /e2e | ok | 4 min 19 s | — | — | — | e2e ×2 (3 min 43 s) |
-| **Total cycle** | | **1 h 02 min** | **17 (10 min 05 s)** | **46 (2 h 37 min)** | **3 (1 min 46 s)** | |
+| /review | changes | 2 min 23 s | — | — | — | synchronisation 1 |
+| **Total cycle** | | **1 h 04 min** | **17 (10 min 05 s)** | **46 (2 h 37 min)** | **3 (1 min 46 s)** | |
 
 Autres commandes mesurées : lint ×16 (5 min 44 s), restore ×1 (6.8 s)
 
@@ -262,6 +264,25 @@ client-angular : aucun impact
 - api-mail approved at `1f77a7d29714d64a3856a28db97bcf98ca40c504`
 - client-angular approved at `e126b5001fd85947c835197d3a4662babd06f711`
 - client-mobile approved at `d160ab93ab63e4ec900fe4f897e6f28727de3360`
+
+### Passage 3 (synchronisation, conflit à l'étape 8) — CHANGES REQUESTED
+
+- Relecture finale par reviewer Opus 5.5, APPROVED. Aucun changement après le passage 2. Serena indisponible (permission MCP refusée), repli git grep. Table 1b inchangée. Tous les points de la DOD sont vérifiés avec dérogation au seul budget MSS. Parité et deux voies vertes. Les suggestions des passages 1 et 2 restent non bloquantes.
+- Build et tests verts réutilisés, api-mail /sonar 1f77a7d2, client-angular /develop e126b500 et client-mobile /develop d160ab93.
+- Contrat
+
+```text
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
+```
+
+- client-angular, conflit sur `front/e2e/mss-e2e/specs/functional.e2e.ts`. Fusion locale annulée immédiatement. Autres dépôts non basculés, zéro commit non poussé sur les trois branches.
+- Commits d'intégration apportés
+  - Client/Angular a5445194 feat(mss): afficher la boîte ouverte en tête des dossiers — task-552
+  - Client/Angular a3264a4e feat(mss): biologie — les anomalies comptées une fois — task-543
+  - Api/Mail e5dba884 test(e2e): décrire la boîte en tête de la colonne des dossiers — task-552 (#419)
+  - Api/Mail c3524480 feat(mss): biologie — les anomalies comptées une fois — task-543 (#417)
 
 ## Sonar log
 
