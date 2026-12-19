@@ -125,7 +125,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /lint-mobile | skipped | 0.2 s | — | — | — | aucun changement mobile |
 | /e2e | ok | 6 min 03 s | — | — | — | e2e ×3 (5 min 32 s), Socle Angular 2 rejoués, mobile 1 réutilisé, parité verte |
 | /review | ok | 47 s | — | — | — | — |
-| **Total cycle** | | **21 min 19 s** | **3 (2 min 01 s)** | **7 (7 min 22 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 45 s | — | — | — | E029, 22 tâches, 0 RG, task-driven |
+| **Total cycle** | | **22 min 05 s** | **3 (2 min 01 s)** | **7 (7 min 22 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×8 (1 min 43 s)
 
