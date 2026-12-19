@@ -604,6 +604,35 @@ sous-agent `reviewer`, sur la résolution de la fusion (`git show 47ea20c7 --cc`
 - PR #412 : corps mis à jour, avec en tête « Reprise après la recette humaine du 2026-12-16 ». Label
   `awaiting-human-merge`.
 
+## Retours de recette
+
+### Recette du 2026-12-19 — **ok** (humain, poste)
+
+Commits montés : api-mail `d1bf13cd` (branche de la task fusionnée localement avec `develop`), client-angular
+`a5445194` (branche d'intégration, task-552 comprise), client-mobile `6bae283`. Boîte de formation de Virginie
+(titulaire), ouverte par Cyril (délégataire, Edge) et Virginie (Chrome).
+
+**Vérifié conforme** (Seq, registre, base de la boîte) :
+- Synchro de fond **par personne** : Cyril puis Virginie lancent chacun la synchro sur la même boîte et la même base
+  (13:47 et 13:50, `Outcome=Ran`).
+- **Fin d'accès** : un refus de l'opérateur au renouvellement du verdict de Cyril (13:54, refus Mailiz passager, hors
+  task) suspend son rattachement (`AuthFailing`, audit `MailboxAccessSuspended`). Sa connexion de fond se ferme
+  (`ConnectionsClosed=1`), et Virginie continue sans interruption. « Ré-essayer l'authentification » rétablit Cyril
+  en délégataire (l'Annuaire ne publie aucune BAL pour lui), audit `MailServerAuthRetry`.
+- **Notifications filtrées par abonné** : pour UID 16350 et 16353, Cyril est filtré par ses propres réglages
+  (`[Sse] skip (EnableNewMail=false)`). Virginie l'est d'abord par les siens (« urgents seulement »), puis la
+  notification lui parvient une fois l'option coupée (UID 16353).
+
+**Écarts notés, non bloquants** :
+- Plan de test, étape 2 : les « deux connexions de fond distinctes » ne se voient pas dans Seq. Le log de bail est
+  en Debug et ne nomme pas la personne. C'est un point d'observabilité.
+- Hors task, pour un `/po` : dans weda2, le toast de nouveau message ne s'affiche que sur le tableau de bord, pas sur
+  l'écran messagerie. Le serveur envoie bien l'événement au flux de Virginie, donc la perte est à l'affichage, côté
+  weda2.
+
+**Non vérifié par la forge** : le journal d'audit (ingestion en acte système, ouverture de fiche patient) et la
+recherche de patient avec `%`. L'humain a prononcé `ok` sans que ces deux étapes soient relues dans Seq.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-472 --sync` — ne pas éditer à la main)*
@@ -619,8 +648,8 @@ sous-agent `reviewer`, sur la résolution de la fusion (`git show 47ea20c7 --cc`
 | /e2e | ok | 3 min 34 s | — | — | — | e2e ×4 (6 min 20 s), reprise 3 : socle vert, parité verte |
 | /review | ok | 34 s | — | — | — | reprise 3 : PR #412 mise à jour |
 | /tech-writer | ok | 16 s | — | — | — | — |
-| /recette | failed | 1 min 14 s | — | — | — | — |
-| **Total cycle** | | **1 h 25 min** | **10 (8 min 39 s)** | **22 (3 h 16 min)** | **6 (3 min 49 s)** | |
+| /recette | ok | 37 min 07 s | — | — | — | — |
+| **Total cycle** | | **2 h 00 min** | **10 (8 min 39 s)** | **22 (3 h 16 min)** | **6 (3 min 49 s)** | |
 
 ## E2E log
 
