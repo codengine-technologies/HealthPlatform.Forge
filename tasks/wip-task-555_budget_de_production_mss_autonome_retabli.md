@@ -164,3 +164,133 @@ consigne au `## Develop log`.
 - **Fin de la dérogation** : après le merge, `/lint-angular` ne cite plus l'échec de budget. Les tasks encore en vol
   qui l'avaient cité se synchronisent avec la branche d'intégration à leur fusion habituelle. Si l'une d'elles refait
   dépasser le budget, c'est son propre défaut, et la dérogation du 2026-12-19 ne la couvre pas.
+
+## Branches
+- `client-angular` (pushed, TFS) : fix/hpf-task-555-budget-de-production-mss-autonome — depuis feature/nova-mss-weda-integration @a5445194
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-555 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 00 s | 1 (3.5 s) | — | — | client-angular 1B/0T |
+| /develop | ok | 8 min 40 s | 15 (10 min 50 s) | 8 (4 min 49 s) | — | client-angular 15B/8T |
+| /review-code | ok | 2 min 29 s | — | — | — | — |
+| **Total cycle** | | **12 min 10 s** | **16 (10 min 54 s)** | **8 (4 min 49 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×2 (27 s)
+
+## Develop log
+
+### Mesure de production
+
+Depuis `Client/Angular/front`, `npx nx build mss --configuration=production --output-style=static --stats-json`
+sur la base `origin/feature/nova-mss-weda-integration` à a5445194. Échec reproduit sur 1 Mo.
+Angular ne publie pas le JSON après cet échec. Un second tir identique a capturé en mémoire, par un
+observateur Node temporaire, les métadonnées du bundler et les fichiers initiaux de `generateBudgetStats`
+sans changer les résultats ni les seuils. Même erreur, même total.
+
+| Application | Base | Après | Transfert estimé avant → après |
+|---|---:|---:|---:|
+| MSS autonome | 2 361 824 octets | 751 010 octets | 494,58 → 179,87 ko |
+| weda2 | 2,51 Mo | 900 548 octets | 543,92 → 230,07 ko |
+
+MSS avant, dix premiers fichiers émis en ko (les autres font moins de 13 ko) :
+`main-QAIHOFQ2.js` 1 789,65, `chunk-DtrKIkpd.js` 175,61, `chunk-lrLXvoZ-.js` 92,19,
+`styles-RWCCFRJ7.css` 92,14, `chunk-Cbe4A5D1.js` 45,06, `chunk-DcAYGer6.js` 40,99,
+`chunk-4q9HZDU-.js` 26,55, `chunk-w-0iUTLy.js` 19,91, `chunk-DzANx3jY.js` 17,53,
+`chunk-D4_q9CYM.js` 16,49.
+
+Dix plus grosses sources initiales selon `inputs[].bytesInOutput`, en octets attribués par le bundler.
+Les valeurs précèdent les optimisations finales, leur somme ne donne pas la taille livrée.
+
+| Module | Fichier | Octets |
+|---|---|---:|
+| @angular/core | _debug_node-chunk.mjs | 138 330 |
+| prosemirror-view | dist/index.js | 125 752 |
+| @tiptap/core | dist/index.js | 124 769 |
+| libs/mss | mss-contacts.component.ts | 109 452 |
+| libs/mss | mail-compose.component.ts | 93 355 |
+| libs/mss | mail-detail.component.ts | 87 782 |
+| @angular/router | _router-chunk.mjs | 85 468 |
+| apps/mss | styles.scss | 85 286 |
+| prosemirror-model | dist/index.js | 57 203 |
+| libs/mss | mss-settings.component.ts | 55 666 |
+
+### Cause et correction
+
+Les routes déclarent déjà `loadComponent`. Le point d’entrée statique `@weda/mss` importé pour les
+routes, le jeton et l’intercepteur réexportait aussi les écrans par `features/index` et l’éditeur
+par `ui/index`. Ces deux chemins ramenaient Tiptap et ProseMirror avant navigation. Retrait de ces
+réexports sans consommateur hors bibliothèque (recherche par symbole et imports). Les composants
+et leurs imports directs restent en place. Aucun changement de route, de garde, de style ni de
+parcours. Le thème azure-blue ne pèse que 6 852 octets attribués, tout le CSS global 92,14 ko.
+Différer la table des routes ou retirer le thème aurait laissé les imports statiques.
+
+- Rouge sur la base dans `libs/mss/src/index.spec.ts` : les deux indicateurs de chargement étaient
+  vrais avant navigation. Vert après correction, chargement des deux vrais modules puis titre rendu
+  via RouterTestingHarness sur `/signatures`. Les fichiers différés comprennent désormais messagerie
+  (600,28 ko), contacts (92,59 ko), réglages (48,56 ko), signatures (14,56 ko).
+- Le contrôle du paquet autonome en Chromium sur `/psc-required` a révélé NG0201 dans le layout.
+  Rouge reproduit par `apps/mss/src/app/app.routes.spec.ts` avec la vraie configuration :
+  SvgIconRegistryService absent. Le fournisseur de weda2 et les SVG statiques demandés par les
+  icônes sont raccordés dans MSS. Test vert et contrôle Playwright local sur le paquet de production
+  avec réseau externe bloqué : action visible, 11 SVG, aucune erreur console ni ressource manquante.
+- `npx nx build mss --configuration=production --output-style=static` vert : « Initial total | 751.01 kB ».
+  Seuils inchangés (500 ko reste un avertissement, 1 Mo une erreur). `npx nx build weda2` et
+  `npm run build` verts. La consigne budget-initial-mss de `conventions/angular.md` et les deux
+  tests préviennent la récidive. Un contrôle systématique de ce build en CI serait utile même si
+  Nx ne détecte pas de changement MSS. Aucun changement de CI ni de seuil.
+- Serena : indisponible (MCP absent), repli git grep.
+- frontend-design : sans objet (aucun gabarit, style ni libellé modifié).
+- Aucun contrat, DTO, endpoint ou paquet NuGet modifié. Pas de nouveau parcours médecin.
+
+### Concurrence et historique
+
+Mesures indicatives par la même commande de production dans des extractions `git archive` séparées,
+mêmes dépendances. Comparaison par `git diff --name-only origin/feature/nova-mss-weda-integration...origin/{branche}`
+avec les six fichiers sous `front/` : `apps/mss/project.json`, `apps/mss/src/app/{app.config.ts,app.routes.spec.ts}`,
+`libs/mss/src/{index.ts,index.spec.ts,ui/index.ts}`.
+
+| Task | Tête mesurée | Initial MSS | Fichiers communs |
+|---|---|---:|---|
+| 545 | e126b500 | 2,36 Mo | aucun |
+| 546 | bb038fb2 | 2,37 Mo | aucun |
+| 549 | 1a0c418a | 2,37 Mo | aucun |
+| 552 | f1f2aeb8 (référence locale de la branche distante déjà supprimée, intégrée à a5445194) | 2,36 Mo | aucun |
+
+Le parent c49efacd passe à 333,10 ko. Son successeur 20363c73 (intégration de la messagerie)
+échoue à 2,26 Mo : import statique de la bibliothèque, y compris les écrans. Ce franchissement
+est reproduit avec le même node_modules du couloir, pas avec l’ancien verrou de c49efacd.
+
+### Validation locale
+
+- client-angular 0820b34b — fix(mss): différer les écrans et l’éditeur au chargement des routes — task-555.
+- `npm test` : 12/12 cibles, 10 en cache Nx, 0 échec. Contrôle du push et marqueur vert de /develop.
+- Passe qualité §Q sur les six fichiers (relecture locale, outil natif /simplify absent) :
+  réemploi des routes, du fournisseur et des SVG, aucun nettoyage supplémentaire. Contrôles TS
+  et fins de ligne verts. ESLint ciblé sans erreur, les deux specs ignorées par la configuration.
+- DoD : 12/15 points vérifiés. Restent build affected et lint sans dérogation puis socles e2e.
+  Mesures à copier dans la PR. Recette réelle réservée au HAG.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- client-angular approved at `0820b34b5d16b2485ff16900188edb7f92d0249e`.
+- Relecteur indépendant `reviewer` (Claude Code, Opus 5.5), 6 fichiers, aucun bloquant.
+  Les exports retirés n’ont pas de consommateurs par le point d’entrée. Seuils et routes conservés.
+- Règle 1b : aucun endpoint. Les deux tests de navigation vus rouges puis verts couvrent le
+  chargement différé et le rendu autonome. Aucun nouveau parcours ni changement de catalogue.
+- Suggestions : consigner la source des SVG de weda2 (fait), éviter de réintroduire le réexport
+  de features/index désormais sans appelant (test et consigne, suppression hors diff), préciser
+  en PR que le socle Angular couvre weda2 et que le contrôle autonome est distinct.
+- Serena : indisponible (permission MCP du relecteur), repli git grep.
+- Contrats, code 0, avertissements préexistants de lecture tolérante (14 mobile, 13 Angular) :
+
+```
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
+```
