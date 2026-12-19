@@ -1,6 +1,7 @@
 # todo-task-554 — /develop : compter les wip par couloir
 
 **Repos**: forge *(plan de contrôle `HealthPlatform.Forge` : `agents/develop.md` et la prévention de la règle 4)*
+**Couloir**: forge-4
 **Dependencies**: aucune
 **Epic**: aucun
 
