@@ -209,9 +209,15 @@ transition.
    Any deviation → abort with the offending repo + reason. Do not switch
    branches. The human resolves and re-invokes.
 
-3. **Verify the workspace is clean** — `tasks/wip-{task-id}[_{titre}].md` is the only
-   wip task. If multiple `wip-*` files coexist, abort : the autonomous loop
-   serialises tasks, parallel `wip-*` is a sign something is off.
+3. **Verify the current task is the only `wip-*` in this lane**, as in the
+   pre-flight of `agents/orchestrator.md` (human decision of 2026-12-19,
+   `questions/task-545.md`). Count `tasks/wip-*.md` whose `**Couloir**:`
+   matches `Tools/lanes/lane.sh id`. A `wip-*` without `**Couloir**:`
+   predates the lanes and counts only for the human's workstation lane.
+   Tasks in other lanes are not counted because each machine runs its own
+   chain in parallel since 2026-12-10. Unless the resulting list contains
+   exactly `tasks/wip-{task-id}[_{titre}].md`, halt with the offender list,
+   including the requested task if it belongs to another lane.
 
 4. **Read every section** of the task file. Build a mental model of :
    - What changes (per repo)
