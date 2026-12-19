@@ -25,6 +25,7 @@
   - [5.5 Lire le tableau de bord](#55-lire-le-tableau-de-bord)
   - [5.6 Rédiger et suivre une conversation](#56-rédiger-et-suivre-une-conversation)
   - [5.7 Lire les signalements dans un message](#57-lire-les-signalements-dans-un-message)
+  - [5.8 Retrouver un contact et vérifier son adresse](#58-retrouver-un-contact-et-vérifier-son-adresse)
 - [6. Règles métier transverses](#6-règles-métier-transverses)
 - [7. Contraintes et hypothèses](#7-contraintes-et-hypothèses)
 - [8. Critères d’acceptation](#8-critères-dacceptation)
@@ -66,7 +67,7 @@ Le médecin retrouve dans la messagerie les repères visuels et les mots qu'il c
 | Fiche patient et biologie | Distinguer les résultats normaux, anormaux et critiques dans la grille et sur les jauges. | task-557 | 🟢 Prête à valider |
 | Tableau de bord | Repérer les messages non lus et distinguer les anomalies des résultats critiques. | task-558 | 🟢 Prête à valider |
 | Journal des actes | Distinguer les filtres et les lignes du journal par leur couleur. | task-559 | 🟡 En cours |
-| Carnet de contacts | Retrouver les repères visuels de Weda en recherchant un confrère. | task-560 | 🟡 En cours |
+| Carnet de contacts | Repérer le contact sélectionné et les fiches sans adresse MSSanté. | task-560 | 🟢 Prête à valider |
 | Réglages et boîtes | Repérer les commandes des réglages, signatures, modèles et boîtes. | task-561 | Prévue |
 | Espacement de la liste | Lire les dossiers, les résultats de recherche et les messages avec les espacements de Weda. | task-562 | Prévue |
 | Espacement en rédaction | Retrouver les mêmes espacements en rédigeant un message et dans les fenêtres de dialogue. | task-563 | Prévue |
@@ -99,6 +100,8 @@ flowchart TD
     E --> F["Ouvrir le message pour le lire"]
     F --> M["Consulter les résultats de biologie du message"]
     B -->|Oui| J["Consulter les compteurs du tableau de bord"]
+    A --> N["Rechercher un contact"]
+    N --> O["Vérifier son adresse MSSanté"]
     A --> H["Rechercher un patient"]
     H --> I["Ouvrir sa fiche et consulter ses résultats"]
     E --> G["Sélectionner plusieurs messages pour les trier"]
@@ -150,6 +153,12 @@ Appuyez sur Tab pour rejoindre le message ouvert ou, à défaut, le premier mess
 2. Ouvrez le message. Dans le volet de biologie, les couleurs des valeurs permettent de distinguer les deux niveaux de gravité, y compris pour un résultat antérieur au début du suivi.
 3. Dans la fenêtre d’acquittement, vérifiez les valeurs signalées. Le titre peut mentionner une valeur critique même lorsqu’il s’agit d’une anomalie simple.
 
+### 5.8 Retrouver un contact et vérifier son adresse
+
+1. Dans le carnet, recherchez un contact par nom, adresse MSSanté ou spécialité. Ouvrez sa fiche. Un trait vert bordé de vert foncé reste visible à gauche de la ligne sélectionnée.
+2. Le filtre « Sans adresse MSSanté » regroupe les fiches à compléter. Le repère « Annuaire » distingue les contacts issus de l’annuaire.
+3. Pour trouver un confrère, choisissez « Rechercher dans l’Annuaire santé ». Cochez « Possède une adresse MSSanté » pour limiter les résultats aux professionnels qui en disposent.
+
 ---
 
 ## 6. Règles métier transverses
@@ -195,7 +204,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Fiche patient et biologie | 🟢 Prête à valider | 100 % | task-557 |
 | Tableau de bord | 🟢 Prête à valider | 100 % | task-558 |
 | Journal des actes | 🟡 En cours | 0 % | task-559 |
-| Carnet de contacts | 🟡 En cours | 0 % | task-560 |
+| Carnet de contacts | 🟢 Prête à valider | 100 % | task-560 |
 | Réglages et boîtes | Prévue | 0 % | task-561 |
 | Espacement de la liste | Prévue | 0 % | task-562 |
 | Espacement en rédaction | Prévue | 0 % | task-563 |
@@ -210,7 +219,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Commandes de la fiche patient | Prévue | 0 % | task-572 |
 | Commandes de gestion | Prévue | 0 % | task-573 |
 
-**Couverture EPIC consolidée : 32 %**. Sur 22 évolutions prévues, trois sont validées et quatre attendent la recette humaine. Elles concernent la rédaction et la conversation, la lecture des messages, la fiche patient et le tableau de bord.
+**Couverture EPIC consolidée de 36 %**. Sur 22 évolutions prévues, trois sont validées et cinq attendent la recette humaine.
 
 ---
 
@@ -225,6 +234,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 - v0.5 — Le tableau de bord reprend le bleu des messages non lus et les repères ambre et rouge de la fiche patient.
 - v0.6 — Les commandes de rédaction indisponibles se distinguent par leur contour. Les couleurs de Weda aident à différencier les interlocuteurs et à repérer une erreur.
 - v0.7 — Dans la liste des messages, le brun foncé distingue une anomalie du rouge d’une valeur critique. Le médecin retrouve ces repères en ouvrant le message.
+- v0.8 — Dans le carnet, la ligne sélectionnée reste repérable au survol. Les initiales et les indications d’adresse reprennent les couleurs de Weda.
 
 ---
 

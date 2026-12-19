@@ -119,7 +119,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /sonar | skipped | 0.2 s | — | — | — | api-mail non touché |
 | /lint-angular | ok | 5 min 14 s | 1 (23 s) | 1 (2 min 33 s) | — | 1 itération(s), client-angular 1B/1T, 2 erreurs et 109 avertissements préexistants, hors diff |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
-| **Total cycle** | | **15 min 47 s** | **5 (1 min 41 s)** | **9 (7 min 03 s)** | **0 (0.0 s)** | |
+| /e2e | ok | 5 min 52 s | — | — | — | e2e ×3 (5 min 22 s), socle + 0, mobile réutilisé, Angular joué, parité verte |
+| **Total cycle** | | **21 min 40 s** | **5 (1 min 41 s)** | **9 (7 min 03 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×7 (1 min 31 s)
 
@@ -195,3 +196,26 @@ Les surfaces blanches et textes inversés prennent les jetons de surface et de t
 ## Lint mobile log
 
 - skipped — no mobile change
+
+## E2E log
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| Mobile | Même code et même socle | Vert réutilisé de task-557 du 19/12/2026, empreinte 47ed579c8898dda13b34 | 1/1 | 0 s |
+| Angular | client-angular 4eb1d121 | Vert rejoué | 2/2 | 321,944 s |
+
+- Angular, montage 90,109 s, application 0,120 s, suite 50,425 s, parité 0,625 s. Le lanceur a attendu 3 min et signalé un arrêt forcé au démontage. Les processus enfants étaient déjà terminés (état Z). Ports 5052, 8100, 4200, 3993, 3465 et 3143 libres, aucun conteneur de test résiduel.
+- Catalogue api-mail 0b49c09f sur develop. Aucun flaky, rouge, saut, quarantaine ou divergence sur le périmètre. Aucun parcours modifié sans scénario.
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
