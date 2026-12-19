@@ -181,15 +181,15 @@ différents (task-542 : le libellé du patient ; celle-ci : la barre et les sect
 | /start | ok | 53 s | — | — | — | — |
 | /develop | ok | 15 min 38 s | 4 (2 min 40 s) | 10 (24 min 13 s) | — | api-mail 1B/3T, client-angular 3B/7T, synchronisation 1 |
 | /review-code | ok | 3 min 27 s | — | — | — | revue de la synchronisation 1 |
-| /sonar | skipped | 0.1 s | — | — | — | aucun fichier analysé par Sonar |
-| /lint-angular | ok | 45 s | — | — | — | 0 erreur ESLint |
-| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
-| /e2e | ok | 2 min 54 s | — | — | — | e2e ×2 (2 min 30 s) |
-| /review | ok | 29 min 04 s | 1 (1 min 02 s) | 1 (27 min 22 s) | — | api-mail 1B/1T |
+| /sonar | skipped | 7.7 s | — | — | — | synchronisation : la fusion est le seul code nouveau |
+| /lint-angular | ok | 26 s | — | — | — | synchronisation 1 : 0 erreur |
+| /lint-mobile | skipped | 1.0 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 4 min 25 s | — | — | — | e2e ×4 (5 min 55 s), synchronisation 1 : socle + 11, vert |
+| /review | ok | 1 min 38 s | 1 (1 min 02 s) | 1 (27 min 22 s) | — | api-mail 1B/1T, validation finale après synchronisation 1 |
 | /tech-writer | ok | 1 min 01 s | — | — | — | — |
-| **Total cycle** | | **53 min 45 s** | **5 (3 min 43 s)** | **11 (51 min 36 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **27 min 40 s** | **5 (3 min 43 s)** | **11 (51 min 36 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×1 (38 s), restore ×1 (47 s)
+Autres commandes mesurées : lint ×2 (49 s), restore ×1 (47 s)
 
 ## Develop log
 
@@ -436,19 +436,87 @@ synchronisation sur le poste, par `/develop task-543 --synchro`.
 
 - Aucun nouveau. Celui du passage 1 (vue HPRIM du document) reste à signaler au HAG. Refaire la recette avant le merge.
 
+### Passage 5 (validation finale après la synchronisation 1, 2026-12-19) — APPROVED
+
+- Build + tests : le vert de `/develop` est réutilisé sur les deux dépôts (`green.py check` : api-mail `95a65645`,
+  client-angular `8938f983`).
+- Diff postérieur à l'approbation : api-mail, aucun ; client-angular, `8938f983` seul. Le relecteur indépendant l'a
+  relu au passage 4, et rien n'a changé depuis. `/sonar` a sauté (la fusion est le seul code nouveau), `/lint-angular`
+  n'a rien corrigé (0 erreur).
+- Étape 8 : `origin/develop` et `origin/feature/nova-mss-weda-integration` n'ont pas bougé depuis la fusion (0 commit
+  en retard).
+- 4b : `## E2E log` vert. Le périmètre est le socle + 11 scénarios (ceux de la task et ceux que la fusion a apportés),
+  rapports exécutés sur les deux voies, parité verte. E2E-BIO-011 v1 est au catalogue.
+- 4c : `contract_impact.py check` code 0 (passage 4, même code).
+- PR mises à jour : api-mail #417 (`gh pr edit`) et client-angular 12645 (`pr.sh create`, idempotent), avec en tête la
+  note de synchronisation, l'ajout du passage 4 à la revue et le nouveau `## E2E log`.
+- Incident d'outillage : la mise à jour Azure DevOps a d'abord été refusée (« must not be longer than 4000
+  characters »). `Tools/azdo/pr.py` tronque à 4 000 points de code, alors qu'Azure DevOps compte en unités UTF-16 : les
+  deux émojis hors BMP du corps (🔄, 🧑‍⚖️) comptent double, d'où 4 002. Contournement pour cette PR : émojis retirés
+  du corps Azure. Le correctif de l'outil est proposé à l'humain (règle d'or 7).
+
+#### Arbitrage humain
+
+- Inchangé : la vue HPRIM du document (passage 1), non bloquant. Recette à refaire avant le merge.
+
 ## Sonar log
 
 **Sonar : non joué — aucun fichier analysé par Sonar.** Le seul changement d'api-mail est le catalogue e2e
 (`e2e/scenarios.yml`) ; aucun fichier C# analysé n'a changé (décision humaine du 2026-11-19, task-485). Pas de table
 de KPI : la PR api-mail le dit.
 
+- **Synchronisation 1 (2026-12-19)** : non rejoué. La fusion est le seul code nouveau d'api-mail
+  (`git rev-list --no-merges HEAD ^a99407a4 ^origin/develop` = 0).
+
 ## Lint log
 
 - `/lint-angular` (Mode A) : `npx nx affected -t lint --base=origin/feature/nova-mss-weda-integration --head=HEAD
   --parallel=3 --projects=tag:scope:mss` — 0 erreur à la base, aucune itération nécessaire, aucun commit.
 - Build / test non rejoués par cette étape : arbre inchangé depuis le vert marqué par `/develop` (a36be0c4).
+- **Synchronisation 1 (2026-12-19)** : `npx eslint` sur les fichiers TypeScript de la branche (hors specs, que la
+  configuration ignore) : `mail-body.component.ts`, `biology.component.ts`. 0 erreur, 1 avertissement `max-lines`
+  (761 lignes dans `mail-body.component.ts`). Aucune itération, aucun commit. Le vert de `/develop` (`8938f983`) tient.
 
 ## E2E log
+
+### Synchronisation 1 (2026-12-19, poste)
+
+| Voie | Jouée | Mode | Durée | Résultat | HEAD |
+|---|---|---|---|---|---|
+| mobile | jouée | both (montage commun) | 205 s | 8 verts, 0 flaky, 0 rouge | api-mail 95a65645, client-mobile 6bae283 (develop, non touché) |
+| angular | jouée | both (montage commun) | 201 s | 13 verts, 0 flaky, 0 rouge | api-mail 95a65645, client-angular 8938f983 |
+
+Périmètre : `lane_cache.py run --since-base 23b8a5ce` (base d'api-mail avant la fusion), qui ajoute aux scénarios de
+la task ceux que la fusion a apportés. `scope.txt`, identique dans les deux `*-lane.json` :
+`socle,E2E-ATTACH-003,E2E-BIO-001,E2E-BIO-003,E2E-BIO-007,E2E-BIO-011,E2E-DETAIL-004,E2E-DETAIL-006,E2E-DETAIL-007,E2E-FOLDER-008,E2E-RING-002,E2E-WEDA-002`.
+
+Socle + 11 scénarios créés : E2E-ATTACH-003, E2E-BIO-001, E2E-BIO-003, E2E-BIO-007, E2E-BIO-011, E2E-DETAIL-004,
+E2E-DETAIL-006, E2E-DETAIL-007, E2E-FOLDER-008, E2E-RING-002, E2E-WEDA-002
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte (porte `gate`, code 0).
+
+- Flaky : aucun. Quarantaines : aucune.
+- Divergences temporaires ouvertes (6), toutes côté mobile et résorbées par task-544 : E2E-BIO-001, E2E-BIO-003,
+  E2E-BIO-007, E2E-BIO-011 (mobile : non joué), E2E-DETAIL-006, E2E-RING-002.
+- Démontage complet : ports 5052, 8100, 4200 et 47399 libres, aucun conteneur e2e résiduel.
+
+| Scénario | v | angular | mobile |
+|---|---|---|---|
+| E2E-COMPOSE-001 (socle) | 1 | ✅ | ✅ |
+| E2E-BIO-001 | 5 | ✅ | ✅ (v4) · divergence (task-544) |
+| E2E-BIO-003 | 3 | ✅ | ✅ (v2) · divergence (task-544) |
+| E2E-BIO-007 | 3 | ✅ | ✅ (v2) · divergence (task-544) |
+| E2E-BIO-011 | 1 | ✅ | ⛔ non joué · divergence (task-544) |
+| E2E-DETAIL-004 | 4 | ✅ | — |
+| E2E-DETAIL-006 | 2 | ✅ | ✅ (v1) · divergence (task-544) |
+| E2E-DETAIL-007 | 1 | ✅ | ✅ |
+| E2E-ATTACH-003 | 1 | ✅ | ✅ |
+| E2E-FOLDER-008 | 1 | ✅ | — |
+| E2E-WEDA-001 (socle) | 2 | ✅ | — |
+| E2E-WEDA-002 | 3 | ✅ | — |
+| E2E-RING-002 | 2 | ✅ | ✅ (v1) · divergence (task-544) |
+
+### Passage précédent
 
 | Voie | Jouée | Mode | Durée | HEAD |
 |---|---|---|---|---|

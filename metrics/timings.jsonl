@@ -15252,3 +15252,16 @@
 {"ts":"2026-12-19T12:23:53+01:00","run_id":"-","type":"step","task":"task-546","step":"start","status":"failed","note":"Pré-flight refusé, task-543 en wip- sur api-mail et client-angular","iterations":null,"duration_ms":8200}
 {"ts":"2026-12-19T12:36:55+01:00","run_id":"-","type":"step_start","task":"task-543","step":"review-code"}
 {"ts":"2026-12-19T12:40:22+01:00","run_id":"-","type":"step","task":"task-543","step":"review-code","status":"ok","note":"revue de la synchronisation 1","iterations":null,"duration_ms":207727}
+{"ts":"2026-12-19T12:40:36+01:00","run_id":"-","type":"step_start","task":"task-543","step":"sonar"}
+{"ts":"2026-12-19T12:40:44+01:00","run_id":"-","type":"step","task":"task-543","step":"sonar","status":"skipped","note":"synchronisation : la fusion est le seul code nouveau","iterations":null,"duration_ms":7750}
+{"ts":"2026-12-19T12:40:56+01:00","run_id":"-","type":"step_start","task":"task-543","step":"lint-angular"}
+{"ts":"2026-12-19T12:41:08+01:00","run_id":"-","type":"cmd","task":"task-543","step":"lint-angular","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx eslint libs/mss/src/features/mail/components/mail-body/mail-body.component.ts libs/mss/src/ui/biology/biology.component.ts","duration_ms":10798,"exit_code":0}
+{"ts":"2026-12-19T12:41:22+01:00","run_id":"-","type":"step","task":"task-543","step":"lint-angular","status":"ok","note":"synchronisation 1 : 0 erreur","iterations":0,"duration_ms":26451}
+{"ts":"2026-12-19T12:41:31+01:00","run_id":"-","type":"step_start","task":"task-543","step":"lint-mobile"}
+{"ts":"2026-12-19T12:41:32+01:00","run_id":"-","type":"step","task":"task-543","step":"lint-mobile","status":"skipped","note":"client-mobile non touché","iterations":null,"duration_ms":1038}
+{"ts":"2026-12-19T12:41:41+01:00","run_id":"-","type":"step_start","task":"task-543","step":"e2e"}
+{"ts":"2026-12-19T12:45:15+01:00","run_id":"-","type":"cmd","task":"task-543","step":"e2e","repo":"client-mobile","kind":"e2e","label":"both","cwd":"Client/Mobile","cmd":"npm run e2e:headless:all","duration_ms":205270,"exit_code":0}
+{"ts":"2026-12-19T12:45:40+01:00","run_id":"-","type":"cmd","task":"task-543","step":"e2e","repo":"api-mail","kind":"e2e","label":"gate","cwd":".","cmd":"dotnet Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog Api/Mail/e2e/scenarios.yml --scope socle,E2E-ATTACH-003,E2E-BIO-001,E2E-BIO-003,E2E-BIO-007,E2E-BIO-011,E2E-DETAIL-004,E2E-DETAIL-006,E2E-DETAIL-007,E2E-FOLDER-008,E2E-RING-002,E2E-WEDA-002 --report mobile=C:\\Users\\pasca\\AppData\\Local\\Temp/forge-e2e/task-543/mobile-report.json --report angular=C:\\Users\\pasca\\AppData\\Local\\Temp/forge-e2e/task-543/angular-report.json --out C:\\Users\\pasca\\AppData\\Local\\Temp/forge-e2e/task-543/e2e-log.md","duration_ms":280,"exit_code":0}
+{"ts":"2026-12-19T12:46:07+01:00","run_id":"-","type":"step","task":"task-543","step":"e2e","status":"ok","note":"synchronisation 1 : socle + 11, vert","iterations":null,"duration_ms":265794}
+{"ts":"2026-12-19T12:46:23+01:00","run_id":"-","type":"step_start","task":"task-543","step":"review"}
+{"ts":"2026-12-19T12:48:01+01:00","run_id":"-","type":"step","task":"task-543","step":"review","status":"ok","note":"validation finale après synchronisation 1","iterations":null,"duration_ms":98408}
