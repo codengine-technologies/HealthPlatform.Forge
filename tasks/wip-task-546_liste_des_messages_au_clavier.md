@@ -1,6 +1,7 @@
 # todo-task-546.md — Liste des messages au clavier
 
 **Repos**: client-angular, api-mail
+**Couloir**: forge-5
 **Dependencies**: aucune (task-545 touche aussi le regroupement par fil de la liste : conflit possible, réglé par la PR)
 **Epic**: E029
 **EpicTitle**: Vue messagerie de weda2 : charte, clavier et vocabulaire
