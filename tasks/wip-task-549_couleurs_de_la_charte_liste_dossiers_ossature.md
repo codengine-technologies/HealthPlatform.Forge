@@ -131,13 +131,13 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 34 s | 1 (38 s) | — | — | client-angular 1B/0T |
 | /develop | ok | 3 min 24 s | 11 (3 min 20 s) | 12 (9 min 00 s) | — | client-angular 10B/12T, client-mobile 1B/0T, e2e ×1 (8 min 38 s), synchronisation 1, résolution de l'ancien en-tête |
-| /review-code | ok | 40 s | — | — | — | — |
+| /review-code | ok | 58 s | — | — | — | synchronisation 1 approuvée |
 | /sonar | skipped | 0.2 s | — | — | — | api-mail non touché |
 | /lint-angular | ok | 3 min 39 s | 3 (2 min 12 s) | 1 (2 min 30 s) | — | 1 itération(s), client-angular 3B/1T, weda2, lint et tests verts, dérogation humaine sur le seul budget MSS |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 57 s | — | — | — | e2e ×2 (3 min 06 s), socle joué, mobile 1/1, angular 2/2, parité verte |
 | /review | changes | 3 min 58 s | 4 (2 min 54 s) | 1 (1 min 53 s) | — | client-angular 4B/1T, synchronisation 1 |
-| **Total cycle** | | **17 min 15 s** | **19 (9 min 05 s)** | **14 (13 min 24 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **17 min 32 s** | **19 (9 min 05 s)** | **14 (13 min 24 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×11 (3 min 23 s)
 
@@ -247,6 +247,15 @@ Aucun.
 - Première synchronisation locale avec a3264a4e (task-543) sans conflit, correctif identique. Commit de synchronisation 49ff4b24 non poussé. Weda2, TypeScript E2E, lint et 13 363 tests verts. Le build MSS dépasse toujours le budget sur les deux versions (2,36 Mo chacune).
 - À l’étape 8, la branche d’intégration a avancé à nouveau. Conflit de client-angular dans `front/libs/mss/src/features/mail/mss-mail.component.scss` avec a5445194 (task-552). Fusion annulée par `git merge --abort`. L’unique commit local sur la ligne des premiers parents est 49ff4b24, fusion de a3264a4e, sans autre modification locale. Repartir de c359bef8 selon le point 2 de la synchronisation.
 - Conserver le déplacement du sélecteur et les couleurs Weda. La règle de l’ancien en-tête disparaît avec son élément. Aucun changement de comportement supplémentaire.
+
+### Passage 4 (revue de la synchronisation) — APPROVED
+
+- client-angular approved at 1a0c418ab8a8b8bf6ff1f06932ad7d8efb3745f8.
+- Relecteur : reviewer indisponible (type non exposé), repli généraliste indépendant. Serena : indisponible (MCP absent), repli git grep.
+- `git show --remerge-diff` ne révèle que le retrait de la règle de l’ancien en-tête de page. Le sélecteur reste dans la colonne des dossiers, les jetons Weda sont conservés et la classe homonyme des lignes a sa propre feuille. Aucun test affaibli. Aucun bloquant ou arbitrage.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
 
 ## Sonar log
 
