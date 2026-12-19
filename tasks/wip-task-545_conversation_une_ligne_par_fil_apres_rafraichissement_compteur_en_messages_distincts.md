@@ -161,9 +161,10 @@ arrive pendant que la liste est ouverte, et que son compteur dise **combien de m
 | /develop | ok | 6 min 47 s | 15 (7 min 45 s) | 40 (2 h 02 min) | — | api-mail 3B/9T, client-angular 8B/20T, client-mobile 4B/11T, reprise 1 |
 | /review-code | ok | 3 min 13 s | — | — | — | — |
 | /sonar | ok | 36 min 35 s | 1 (1 min 44 s) | 5 (32 min 18 s) | 3 (1 min 46 s) | 1 itération(s), api-mail 1B/5T |
-| **Total cycle** | | **50 min 39 s** | **16 (9 min 30 s)** | **45 (2 h 34 min)** | **3 (1 min 46 s)** | |
+| /lint-angular | ok | 6 min 44 s | 1 (34 s) | 1 (2 min 42 s) | — | 1 itération(s), client-angular 1B/1T, dérogation humaine MSS 2,36 Mo contre 1 Mo, base 2,36 Mo |
+| **Total cycle** | | **57 min 24 s** | **17 (10 min 05 s)** | **46 (2 h 37 min)** | **3 (1 min 46 s)** | |
 
-Autres commandes mesurées : lint ×9 (2 min 44 s), restore ×1 (6.8 s)
+Autres commandes mesurées : lint ×15 (5 min 23 s), restore ×1 (6.8 s)
 
 ## Branches
 
@@ -279,3 +280,14 @@ client-angular : aucun impact
 | Coverage (projet) | 97,5 % | 97,5 % | 0 |
 | Duplication | 0,3 % | 0,3 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | = |
+
+## Lint log
+
+- Mode affected, base `origin/feature/nova-mss-weda-integration`, périmètre lint `tag:scope:mss`. Builds et tests sur tout le périmètre affecté.
+- Nx a contrôlé quatre cibles malgré le filtre et n'a pas rendu le JSON demandé. Repli documenté, contrôle des trois projets MSS par run-many (0 erreur, 109 avertissements), ESLint JSON et correction automatique limitée aux cinq fichiers de la tâche. Aucune modification. Sur les fichiers de la tâche, 10 avertissements sur lignes préexistantes et deux specs ignorées par ESLint, exécutées par Vitest.
+- Dérogation humaine du 19/12/2026 — `mss:build:production` échoue avec « bundle initial exceeded maximum budget ». Le paquet initial atteint 2,36 Mo sur la base `f711f3a4` (mesure transmise par le pilote) et 2,36 Mo sur `e126b500` (mesure locale), soit 1,36 Mo au-dessus du budget de 1 Mo, sans écart notable. Budget et project.json inchangés. Le correctif du budget relève d'une tâche séparée.
+- Build weda2 vert (cache Nx), trois cibles de tests affectées vertes avec couverture, sans cache. Quatre cibles lint vertes au second passage. Marqueur de la suite complète de développement conservé sur le même commit.
+
+| Itération | Erreurs avant → après | Avertissements avant → après | Build | Tests |
+|---|---|---|---|---|
+| 1/5 | 0 → 0 | 12 → 12 | weda2 vert, MSS dérogation budget | 3/3 |
