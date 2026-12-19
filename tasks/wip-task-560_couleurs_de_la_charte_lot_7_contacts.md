@@ -120,9 +120,12 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /start | ok | 1 min 08 s | — | — | — | — |
 | /develop | ok | 6 min 34 s | 2 (1 min 33 s) | 6 (4 min 37 s) | — | client-angular 2B/6T |
 | /review-code | ok | 1 min 31 s | — | — | — | — |
-| **Total cycle** | | **9 min 14 s** | **2 (1 min 33 s)** | **6 (4 min 37 s)** | **0 (0.0 s)** | |
+| /sonar | skipped | 0.2 s | — | — | — | api-mail non touché |
+| /lint-angular | ok | 5 min 13 s | 1 (28 s) | 1 (2 min 45 s) | — | 1 itération(s), client-angular 1B/1T, 2 erreurs et 109 avertissements hors diff, 5481 tests verts |
+| /lint-mobile | skipped | 0.2 s | — | — | — | aucun changement mobile |
+| **Total cycle** | | **14 min 29 s** | **3 (2 min 01 s)** | **7 (7 min 22 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×3 (10 s)
+Autres commandes mesurées : lint ×8 (1 min 43 s)
 
 ## Develop log
 
@@ -168,3 +171,17 @@ Autres commandes mesurées : lint ×3 (10 s)
 api-mcp        : aucun impact
 client-mobile  : aucun impact
 client-angular : aucun impact
+
+## Lint log
+
+- Mode A, base `origin/feature/nova-mss-weda-integration`, intersection des projets affectés et de `tag:scope:mss` (mss-lib, mss, mss-e2e). Repli task-367 avec nx run-many et ESLint JSON ciblé.
+- Avant et après, deux erreurs import/no-duplicates préexistantes sur mss-mail.component.ts:84,86, vérifiées sur 58f71ae3, et 109 avertissements. Une erreur et 17 avertissements potentiellement corrigibles hors périmètre. Aucun changement après ESLint --fix sur le diff (deux fichiers ignorés). Stylelint propre.
+- Builds affectés verts, weda2 en cache et mss rejoué. Avertissement de taille Contacts 22,86 ko pour 20 ko, seuil d’erreur inchangé de 40 ko. Tests avec couverture sans cache.
+
+| Itération | Erreurs avant | Après | Avertissements avant / après | Build | Tests |
+|---|---|---|---|---|---|
+| 1/5 | 2 | 2 | 109 / 109 | 2 verts | 5 481 réussis (2 794 mss-lib, 2 686 weda2, 1 mss) |
+
+## Lint mobile log
+
+- skipped — aucun changement mobile.
