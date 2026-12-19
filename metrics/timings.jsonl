@@ -15911,6 +15911,11 @@
 {"ts":"2026-12-19T23:38:48+01:00","run_id":"-","type":"step","task":"task-558","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":194101}
 {"ts":"2026-12-19T23:38:49+01:00","run_id":"-","type":"step_start","task":"task-558","step":"review-code"}
 {"ts":"2026-12-19T23:39:55+01:00","run_id":"-","type":"step","task":"task-558","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":66012}
+{"ts":"2026-12-19T23:45:46+01:00","run_id":"-","type":"cmd","task":"task-557","step":"e2e","repo":"client-mobile","kind":"e2e","label":"both","cwd":"Client/Mobile","cmd":"npm run e2e:headless:all","duration_ms":187197,"exit_code":0}
+{"ts":"2026-12-19T23:45:57+01:00","run_id":"-","type":"cmd","task":"task-557","step":"e2e","repo":"api-mail","kind":"e2e","label":"gate","cwd":".","cmd":"dotnet Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog Api/Mail/e2e/scenarios.yml --scope socle --report mobile=/tmp/forge-e2e/task-557/mobile-report.json --report angular=/tmp/forge-e2e/task-557/angular-report.json --out /tmp/forge-e2e/task-557/e2e-log.md","duration_ms":720,"exit_code":0}
+{"ts":"2026-12-19T23:46:16+01:00","run_id":"-","type":"step","task":"task-557","step":"e2e","status":"ok","note":"","iterations":null,"duration_ms":224253}
+{"ts":"2026-12-19T23:46:17+01:00","run_id":"-","type":"step_start","task":"task-557","step":"review"}
+{"ts":"2026-12-19T23:47:35+01:00","run_id":"-","type":"step","task":"task-557","step":"review","status":"ok","note":"","iterations":null,"duration_ms":78191}
 {"ts":"2026-12-19T23:43:16+01:00","run_id":"-","type":"step_start","task":"task-551","step":"develop"}
 {"ts":"2026-12-19T23:44:09+01:00","run_id":"-","type":"cmd","task":"task-551","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npx vitest run --root libs/mss biology-ack-panel.component.spec.ts mail-ring-contrast.spec.ts mail-ring-panel.aging.spec.ts design-tokens.spec.ts","duration_ms":25890,"exit_code":1}
 {"ts":"2026-12-19T23:44:53+01:00","run_id":"-","type":"cmd","task":"task-551","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npx vitest run --root libs/mss biology-ack-panel.component.spec.ts mail-ring-contrast.spec.ts mail-ring-panel.aging.spec.ts design-tokens.spec.ts","duration_ms":28753,"exit_code":1}
@@ -15944,3 +15949,14 @@
 {"ts":"2026-12-19T23:50:46+01:00","run_id":"-","type":"step","task":"task-551","step":"develop","status":"ok","note":"reprise 1","iterations":null,"duration_ms":449786}
 {"ts":"2026-12-19T23:50:47+01:00","run_id":"-","type":"step_start","task":"task-551","step":"review-code"}
 {"ts":"2026-12-19T23:51:35+01:00","run_id":"-","type":"step","task":"task-551","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":47553}
+{"ts":"2026-12-19T23:49:12+01:00","run_id":"-","type":"cmd","task":"task-558","step":"e2e","repo":"client-mobile","kind":"e2e","label":"both","cwd":"Client/Mobile","cmd":"npm run e2e:headless:all","duration_ms":183003,"exit_code":0}
+{"ts":"2026-12-19T23:49:23+01:00","run_id":"-","type":"cmd","task":"task-558","step":"e2e","repo":"api-mail","kind":"e2e","label":"gate","cwd":".","cmd":"dotnet Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog Api/Mail/e2e/scenarios.yml --scope socle --report mobile=/tmp/forge-e2e/task-558/mobile-report.json --report angular=/tmp/forge-e2e/task-558/angular-report.json --out /tmp/forge-e2e/task-558/e2e-log.md","duration_ms":637,"exit_code":0}
+{"ts":"2026-12-19T23:49:46+01:00","run_id":"-","type":"step","task":"task-558","step":"e2e","status":"ok","note":"socle + 0 scénario, 1 mobile et 2 Angular, parité verte","iterations":null,"duration_ms":226837}
+{"ts":"2026-12-19T23:49:47+01:00","run_id":"-","type":"step_start","task":"task-558","step":"review"}
+{"ts":"2026-12-19T23:50:29+01:00","run_id":"-","type":"step","task":"task-558","step":"review","status":"ok","note":"","iterations":null,"duration_ms":41941}
+{"ts":"2026-12-19T23:47:43+01:00","run_id":"-","type":"step_start","task":"task-557","step":"tech-writer"}
+{"ts":"2026-12-19T23:48:56+01:00","run_id":"-","type":"step","task":"task-557","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":72380}
+{"ts":"2026-12-19T23:50:35+01:00","run_id":"-","type":"step_start","task":"task-558","step":"tech-writer"}
+{"ts":"2026-12-19T23:51:20+01:00","run_id":"-","type":"step","task":"task-558","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":44898}
+{"ts":"2026-12-19T23:50:18+01:00","run_id":"-","type":"step_start","task":"task-559","step":"start"}
+{"ts":"2026-12-19T23:51:13+01:00","run_id":"-","type":"step","task":"task-559","step":"start","status":"failed","note":"lane.sh claim code 1, fusion annulée avant réservation","iterations":null,"duration_ms":54735}
