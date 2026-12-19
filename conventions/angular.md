@@ -598,13 +598,12 @@ par lint sur du code frais est un échec de lecture de ce fichier.
 - **Occurrences** : 1
 
 ### jeton-ds-inexistant — Un `var(--ds-…)` sans repli qui ne correspond à aucun jeton n'affiche rien
-- **Règle** : convention projet (invisible au lint, au build et aux tests)
+- **Règle** : convention projet (invisible au lint et au build)
 - **Repos** : client-angular
 - **Piège** : `--ds-color-primary` n'existe pas dans `@weda/design-system` (seuls `--ds-color-primary-a-10`,
-  `--ds-color-primary-600`… existent). Les 71 usages du module MSS passent parce qu'ils portent un repli
+  `--ds-color-primary-600`… existent). Les usages historiques du module MSS passaient grâce à un repli
   (`var(--ds-color-primary, #…)`). Sans repli, la propriété tombe : le fond devient transparent, la
-  bordure et la couleur disparaissent. Le texte blanc d'un avatar devient invisible sur fond blanc. Ni
-  ESLint, ni le build, ni les tests ne le voient.
+  bordure et la couleur disparaissent. Le texte blanc d'un avatar devient invisible sur fond blanc. Le build et ESLint ne le voient pas.
 - **Consigne** : pour une couleur de marque, prendre un jeton **sémantique** qui existe
   (`libs/design-system/src/tokens/variables/semantic/_colors.scss`) :
   - fond : `--ds-color-background-brand-strong` ;
@@ -614,11 +613,13 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   - focus : `--ds-color-border-focus`.
 
   Avant d'écrire un `var(--ds-…)`, vérifier qu'il est défini (`grep -rn -- "--ds-color-xxx:"` dans
-  `libs/design-system/src/tokens`), ou poser un repli.
+  `libs/design-system/src/tokens`). Ne pas poser de repli.
+  Le test `libs/mss/src/design-tokens.spec.ts` signale chaque usage inconnu, même avec repli.
+  Retirer le fichier de `pendingMigration` à sa migration. Ne jamais y ajouter un fichier ni relever un plafond.
 - **Origine** : refonte du sélecteur de messagerie weda2 d'après Stitch (2026-10-30), constatée par
   l'humain sur capture. L'avatar d'initiales était invisible, la boîte ouverte n'avait ni barre ni
-  coche colorées.
-- **Occurrences** : 1
+  coche colorées. task-549 (108 usages de 32 jetons absents dans la vue mail, test vu rouge).
+- **Occurrences** : 2
 
 ### fuseau-fige-sous-vmthreads — `process.env.TZ` ne change pas le fuseau d'un test weda2
 - **Règle** : convention projet (piège d'outillage, invisible au lint)

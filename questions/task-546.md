@@ -1,3 +1,5 @@
+> **Résolu le 2026-12-19 par l'humain** (via pilote-forge) : **option A**. Tab parcourt les actions de la seule ligne active, puis quitte la liste sans traverser les autres lignes ; les flèches changent de ligne. Le plan de test est conservé ; l'exception est précisée sous la règle 1 du task file. Reprendre `/develop task-546` sur forge-5.
+
 # task-546 — Où va le focus au deuxième appui sur Tab ?
 
 **Étape** : `/develop` étape 0, lecture des règles et du plan de test, avant le développement.

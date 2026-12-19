@@ -130,3 +130,45 @@ Chemins relatifs à `Client/Angular/front/libs/mss/src/`.
 - **Référentiels métier** : aucun.
 - **Hébergement HDS** : non applicable — aucune donnée nouvelle. L'adresse MSSanté est déjà affichée.
 - **AIPD / impact RGPD** : inchangé — même donnée, même écran, autre emplacement.
+
+## Branches
+
+> Pré-flight
+> api-mail        basculé : fix/hpf-task-476-mobile-une-liste-montre-ce-qui-existe (task-476 en done-) → develop @46c8fcb1
+> client-mobile   basculé : fix/hpf-task-476-mobile-une-liste-montre-ce-qui-existe (task-476 en done-) → develop @6bae283b
+> forge           NON MIS À JOUR : des modifications locales seraient écrasées (rien n'a bougé)
+> Journal de démarrage synchronisé par lane.sh sync, plan de contrôle à jour avant réservation.
+
+- `api-mail` (pushed) : feat/hpf-task-552-selecteur-de-boite-a-la-place-de — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-552-selecteur-de-boite-a-la-place-de
+- `client-angular` (pushed, TFS) : feat/hpf-task-552-selecteur-de-boite-a-la-place-de — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-552 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 2 min 37 s | — | — | — | — |
+| **Total cycle** | | **2 min 37 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- Serena : indisponible (serveurs MCP absents de la session), repli git grep.
+- frontend-design : appliqué (messagerie, liste des dossiers et sélecteur).
+- Le sélecteur prend la place du titre, sous les compteurs. La liste et la lecture remontent au bord supérieur.
+- Le bouton donne la priorité à l’adresse, avec une ellipse, une infobulle et le chevron du design system. Les deux actions gardent leur largeur.
+- La carte ds-card garde son contenu et s’ouvre sous le bouton, au-dessus des colonnes. Le clavier permet de la refermer.
+- Une seule tâche en cours sur forge-4. Les deux branches étaient propres et au bon nom.
+- Aucun changement de DTO, contrat, interop ou endpoint. api-mail porte seulement le catalogue, relu par PyYAML et les 20 ScenarioCatalogTests. Identifiant vérifié libre sur les branches distantes.
+- Vitest avec --root libs/mss, 3 rouges attendus sur la version initiale (en-tête encore rendu, « Dossiers » encore présent, infobulle absente), puis 19 tests verts dans les trois fichiers. La première commande depuis front sans --root n’avait trouvé aucun test et ne compte pas.
+- E2E-MAILBOX-008 v1 rouge sur la page initiale, les trois colonnes commencent à 122,69 px au lieu de 88 px. À 1 440 × 900 px, liste et lecture passent chacune de 777,31 à 812 px (+34,69 px). Mutation CSS dans le navigateur, clip au lieu de ellipsis, assertion CSS rouge puis mutation retirée.
+- Une coupure du proxy sur la restauration des réglages pendant la recompilation. Essai isolé vert puis 5/5 verts en série sans reprise Playwright sur le banc de développement (E2E-MAIL-002, MAILBOX-001, SETTINGS-007, WEDA-004, MAILBOX-008). TypeScript e2e vert.
+- nx build weda2 vert. npm test vert sur 12 cibles, dont 9 réutilisées par Nx et mss-lib exécutée. ESLint des fichiers modifiés, zéro erreur, six avertissements antérieurs dans functional.e2e.ts. Les specs unitaires, HTML et SCSS sont hors configuration ESLint directe.
+- Contrôle des consommateurs
+  - api-mcp        : aucun impact
+  - client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+  - client-mobile  : aucun impact
+  - client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+  - client-angular : aucun impact
+- client-angular a3c9173a poussé, vert marqué. Passe qualité manuelle selon §Q (/simplify natif absent), aucune retouche. Le bouton natif garde les jetons du bouton stroke et porte directement son nom et ses attributs ARIA. La projection conserve la session de la page et évite de la réinjecter dans la liste.
+- Le serveur du banc de développement a signalé un délai de démontage malgré la fin du processus enfant. Les ports sont libres, aucun conteneur du banc ne reste.
