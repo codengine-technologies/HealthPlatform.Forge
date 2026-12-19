@@ -1,6 +1,7 @@
 # todo-task-551.md — Couleurs de la charte, lot 3 : détail du message, biologie et signaux
 
 **Repos**: client-angular
+**Reprises**: 1
 **Couloir**: forge-3
 **Dependencies**: task-549 (mergée : elle pose le test « jetons définis », sa liste d'attente et les fonds de ligne Weda)
 **Epic**: E029
@@ -187,7 +188,11 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 56 s | — | — | — | — |
-| **Total cycle** | | **1 min 56 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 10 min 58 s | 2 (1 min 16 s) | 10 (5 min 44 s) | — | client-angular 2B/10T |
+| /review-code | changes | 2 min 45 s | — | — | — | reprise 1 |
+| **Total cycle** | | **15 min 41 s** | **2 (1 min 16 s)** | **10 (5 min 44 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×5 (34 s)
 
 ## Develop log
 
@@ -248,3 +253,32 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Anomalie renforcée | warning-900 | 14,05 | 11,07 | 9,46 | 13,19 |
 | Critique renforcée | error-800 | 7,46 | 5,87 | 5,02 | 7,00 |
 | Initiales renforcées | neutral-900 | 19,30 | 15,20 | 12,99 | 18,11 |
+
+### Validation locale
+
+- Commits poussés sur client-angular, 054ed307 feat(mss) charte et contrastes, cf8022f5 refactor(mss) passe qualité.
+- Passe qualité §Q effectuée directement (outil Claude /simplify absent). Retrait de --duplicate-accent sans lecteur et de trois caractères de remplacement qui empêchaient Sass de lire mail-detail directement. Build weda2 et suite complète verts avant et après. 13 386 tests réussis, dont 2 798 mss-lib et 2 686 weda2 rejoués, 9 cibles Nx sur 12 en cache. Vert marqué sur cf8022f5.
+- Chromium 149 avec feuilles Sass compilées sur éléments isolés, 35 paires dont 8 étiquettes, compteurs, états biologiques et bandeaux. Minimum 4,61:1. Rejoué après nettoyage en lecture directe Sass. Recette des écrans entiers réservée au HAG.
+- Contrôle des 15 fichiers hors document isolé, zéro jeton absent, repli, taille fixe et couleur littérale. ESLint ciblé sans erreur (18 fichiers ignorés, deux avertissements JSDoc existants). Stylelint sans erreur, 13 avertissements historiques. Fins de ligne et contrôles mécaniques TS sans anomalie.
+- Prévention dans conventions/angular.md, jeton-ds-inexistant, +1 et seuils des traits sur la sélection. 8 critères sur 9 vérifiés, socle à jouer après approbation.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : reviewer indisponible (type Claude absent), repli généraliste indépendant. Serena : indisponible (MCP absent), repli git grep.
+- client-angular cf8022f5. Règle 1b sans endpoint. Aucun parcours modifié. Contrats ci-dessous avec lectures tolérantes préexistantes sur les clients.
+- api-mcp : aucun impact
+- client-mobile : aucun impact
+- client-angular : aucun impact
+- Anneau, légende, étiquettes, dossier, détail, résumé, corps, volet patient, pièces jointes et document isolé relus. Preuves rouges des jetons, du contraste et des étiquettes confirmées.
+
+#### À corriger par la reprise
+
+- B1. biology-ack-confirm-dialog.component.scss:34, anomalie simple affichée en rouge. Distinguer le titre selon la présence de valeurs critiques.
+- B2. biology-ack-panel.component.scss:34, le suivi écrase la gravité. Garder la mention neutre et distinguer les puces avant le suivi.
+- S1. mail-ring-panel.component.scss:62,74, aligner les puces sur la même palette en contraste renforcé et contrôler les sélecteurs.
+
+#### Arbitrage humain
+
+- Aucun bloquant. Le titre préexistant mentionne une valeur critique même en cas d’anomalie simple. Libellés hors périmètre, prévoir une correction séparée.
