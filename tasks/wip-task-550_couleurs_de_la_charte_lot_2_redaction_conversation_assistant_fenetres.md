@@ -147,8 +147,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 45 s | — | — | — | — |
 | /develop | ok | 3 min 28 s | 3 (1 min 56 s) | 5 (6 min 34 s) | — | client-angular 3B/5T, reprise 1, build et tests verts |
-| /review-code | changes | 2 min 28 s | — | — | — | reprise 1, état désactivé |
-| **Total cycle** | | **7 min 43 s** | **3 (1 min 56 s)** | **5 (6 min 34 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 37 s | — | — | — | — |
+| **Total cycle** | | **6 min 52 s** | **3 (1 min 56 s)** | **5 (6 min 34 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×6 (1 min 17 s)
 
@@ -221,4 +221,13 @@ Autres commandes mesurées : lint ×6 (1 min 17 s)
 #### Arbitrage humain
 
 Aucun bloquant. À vérifier en recette, le rouge foncé des toasts et l’intensité du voile des fenêtres.
+
+
+### Passage 2 (revue anticipée) — APPROVED
+
+- client-angular approved at `94cbca9f`. Relecteur indépendant reviewer (Opus 5.5). Diff de reprise relu en premier puis diff complet. B1 et S3 à S5 corrigés, sans récidive. Serena : non utilisé (0 recherche, styles non indexés), repli git grep.
+- Aucun endpoint ni parcours modifié (1b sans objet). Preuves rouges puis vertes du test des jetons et de la sonde Chromium. Suggestion non bloquante, le survol d’un bouton de mise en forme actif masque déjà son état dans l’éditeur partagé. À observer en recette avec les pointillés, les toasts et le voile.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
 
