@@ -161,12 +161,12 @@ arrive pendant que la liste est ouverte, et que son compteur dise **combien de m
 | /start | ok | 4 min 03 s | — | — | — | — |
 | /develop | ok | 31 min 19 s | 19 (10 min 19 s) | 43 (2 h 34 min) | — | api-mail 5B/10T, client-angular 10B/22T, client-mobile 4B/11T, synchronisation 1 |
 | /review-code | ok | 1 min 39 s | — | — | — | revue de la synchronisation 1 |
-| /sonar | ok | 36 min 35 s | 1 (1 min 44 s) | 5 (32 min 18 s) | 3 (1 min 46 s) | 1 itération(s), api-mail 1B/5T |
+| /sonar | skipped | 0.4 s | 1 (1 min 44 s) | 5 (32 min 18 s) | 3 (1 min 46 s) | api-mail 1B/5T, synchronisation, analyse non rejouée |
 | /lint-angular | ok | 6 min 44 s | 1 (34 s) | 1 (2 min 42 s) | — | 1 itération(s), client-angular 1B/1T, dérogation humaine MSS 2,36 Mo contre 1 Mo, base 2,36 Mo |
 | /lint-mobile | ok | 28 s | — | — | — | — |
 | /e2e | ok | 4 min 19 s | — | — | — | e2e ×2 (3 min 43 s) |
 | /review | changes | 2 min 23 s | — | — | — | synchronisation 1 |
-| **Total cycle** | | **1 h 27 min** | **21 (12 min 39 s)** | **49 (3 h 09 min)** | **3 (1 min 46 s)** | |
+| **Total cycle** | | **50 min 58 s** | **21 (12 min 39 s)** | **49 (3 h 09 min)** | **3 (1 min 46 s)** | |
 
 Autres commandes mesurées : lint ×16 (5 min 44 s), restore ×1 (6.8 s)
 
@@ -329,6 +329,10 @@ client-angular : aucun impact
 | Coverage (projet) | 97,5 % | 97,5 % | 0 |
 | Duplication | 0,3 % | 0,3 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | = |
+
+### Synchronisation 1
+
+Analyse Sonar non rejouée. Entre 1f77a7d2 et ab6f8ea7, seul le catalogue évolue, sans commit propre hors fusion. Le tableau ci-dessus reste celui de l'analyse du code de la tâche.
 
 ## Lint log
 
