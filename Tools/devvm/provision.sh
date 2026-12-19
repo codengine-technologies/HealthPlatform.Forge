@@ -21,9 +21,11 @@ export DEBIAN_FRONTEND=noninteractive
 APT="sudo -E apt-get -y -q -o Dpkg::Options::=--force-confold"
 
 log "Paquets de base"
+# python-is-python3 : les playbooks et CLAUDE.md appellent `python Tools/...` ; sans lui, la commande
+# est introuvable sur Ubuntu (constaté le 2026-12-18 sur forge-1 à forge-4, task-474).
 sudo apt-get update -q
 $APT install ca-certificates curl gnupg git jq unzip zip xz-utils build-essential \
-  python3 python3-venv python3-pip python3-yaml tmux rsync htop open-vm-tools
+  python3 python3-venv python3-pip python3-yaml python-is-python3 tmux rsync htop open-vm-tools
 
 log "Swap de ${SWAP_GB} Go (absorbe les pics build + e2e sur 24 Go)"
 if ! swapon --show | grep -q /swapfile; then
