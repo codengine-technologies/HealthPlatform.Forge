@@ -137,7 +137,10 @@ le même jour (sans lien).
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 3 min 38 s | — | — | — | — |
-| **Total cycle** | | **3 min 38 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 41 min 30 s | 12 (4 min 34 s) | 15 (47 min 49 s) | — | api-mail 6B/5T, client-angular 3B/4T, client-mobile 3B/6T |
+| **Total cycle** | | **45 min 09 s** | **12 (4 min 34 s)** | **15 (47 min 49 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×3 (51 s), restore ×1 (7.7 s)
 
 ## Stitch design log
 - Stitch indisponible (MCP absent). Aucun écran créé ou remanié, seul l’état de lecture change.
@@ -158,3 +161,8 @@ client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop
 client-mobile  : aucun impact
 client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
 client-angular : aucun impact
+
+- api-mail af9311af, client-angular abe8a124, client-mobile 6f9cff3e. Aucun changement de DTO ni d’interop.
+- API : 9 183 réussites, 19 ignorés, 0 échec. Intégration 1 603 réussites, 18 ignorés. Aucun crash.
+- Passe qualité §Q appliquée directement au diff de chaque dépôt, sans commande native /simplify sous Codex. Réutilisation des services de lecture et contrôles mécaniques, aucune retouche. Le Set mobile emploie bien dossier et UID. Lint des fichiers modifiés sans erreur, avertissements weda2 de taille et de documentation, spec ignorée par sa configuration.
+- DoD : 9/10 vérifiés, porte /e2e à rejouer après nettoyage. Les trois empreintes sont marquées après vérification des branches poussées. Suite /review --code.
