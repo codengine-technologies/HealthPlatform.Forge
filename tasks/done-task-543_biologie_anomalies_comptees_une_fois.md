@@ -186,8 +186,8 @@ différents (task-542 : le libellé du patient ; celle-ci : la barre et les sect
 | /lint-mobile | skipped | 1.0 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 4 min 25 s | — | — | — | e2e ×4 (5 min 55 s), synchronisation 1 : socle + 11, vert |
 | /review | ok | 1 min 38 s | 1 (1 min 02 s) | 1 (27 min 22 s) | — | api-mail 1B/1T, validation finale après synchronisation 1 |
-| /tech-writer | ok | 1 min 01 s | — | — | — | — |
-| **Total cycle** | | **27 min 40 s** | **5 (3 min 43 s)** | **11 (51 min 36 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 41 s | — | — | — | — |
+| **Total cycle** | | **27 min 20 s** | **5 (3 min 43 s)** | **11 (51 min 36 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×2 (49 s), restore ×1 (47 s)
 
