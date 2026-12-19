@@ -1,6 +1,7 @@
 # todo-task-560.md — Couleurs de la charte, lot 7 : carnet de contacts et annuaire
 
 **Repos**: client-angular
+**Couloir**: forge-5
 **Dependencies**: task-549 (mergée : test « jetons définis »)
 **Epic**: E029
 
