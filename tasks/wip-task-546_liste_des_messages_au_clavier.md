@@ -138,7 +138,8 @@ actions que la souris.
 |---|---|---|---|---|---|---|
 | /start | failed | 8.2 s | 2 (2 min 06 s) | — | — | client-angular 1B/0T, api-mail 1B/0T, Pré-flight refusé, task-543 en wip- sur api-mail et client-angular |
 | /develop | ok | 31 min 04 s | 7 (2 min 28 s) | 6 (35 min 24 s) | — | api-mail 2B/2T, client-angular 4B/4T, client-mobile 1B/0T, e2e ×8 (15 min 16 s) |
-| **Total cycle** | | **31 min 12 s** | **9 (4 min 35 s)** | **6 (35 min 24 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 5 min 16 s | — | — | — | — |
+| **Total cycle** | | **36 min 28 s** | **9 (4 min 35 s)** | **6 (35 min 24 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×3 (1 min 16 s), restore ×1 (8.0 s)
 
@@ -169,3 +170,18 @@ client-angular : aucun impact
 - api-mail 30cea5fa (catalogue seul), build vert, suite complète 9 106 réussites, 19 ignorés, zéro échec. client-angular ed0c2a20 (28 fichiers), build et suite complets verts. Branches poussées et empreintes marquées par green.py.
 - Passe qualité §Q sur les deux diffs, effectuée directement selon le playbook (outil natif /simplify absent). Réemploi des actions de clic, de isSameMail et du harnais de liste, aucun nettoyage supplémentaire. Contrôles mécaniques sans anomalie.
 - DOD vérifiable à ce stade 8/9. Reste la porte /e2e après la revue anticipée.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- Relecteur indépendant `reviewer` de la forge, lancé en lecture seule par Claude CLI. Aucun bloquant, aucun arbitrage.
+- api-mail approved at `30cea5fae8b447f24b8bf5905753c7286827ca42`. Catalogue seul, E2E-INBOX-002 v1, aucun endpoint modifié (1b).
+- client-angular approved at `ed0c2a20ba7b4a8b3b15ada9b85c016297801e5a`. Navigation, ouverture, retour et sélection → tests de composant et E2E-INBOX-002 v1 rouges avant correction, puis verts. Sortie de liste → mutation des tabindex rouge, restauration verte. Noms → mail-button-names.spec.ts rouge puis vert.
+- Suggestions sans blocage en recette : vérifier le rôle annoncé et l'état coché sur la ligne, le parcours fléché des résultats de recherche, et surveiller la concordance entre noms explicites et textes dynamiques.
+- Serena : indisponible (permission refusée au relecteur), repli git grep.
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
