@@ -165,8 +165,9 @@ arrive pendant que la liste est ouverte, et que son compteur dise **combien de m
 | /lint-angular | ok | 6 min 28 s | 2 (1 min 10 s) | 2 (5 min 26 s) | — | 1 itération(s), client-angular 2B/2T, synchronisation 1, dérogation MSS 2,36 Mo contre 1 Mo |
 | /lint-mobile | ok | 21 s | — | — | — | synchronisation 1 |
 | /e2e | ok | 4 min 27 s | — | — | — | e2e ×4 (7 min 43 s), synchronisation 1, socle + 3 scénarios |
-| /review | changes | 2 min 23 s | — | — | — | synchronisation 1 |
-| **Total cycle** | | **50 min 43 s** | **22 (13 min 14 s)** | **50 (3 h 11 min)** | **3 (1 min 46 s)** | |
+| /review | ok | 35 min 23 s | 2 (1 min 26 s) | 1 (29 min 21 s) | — | api-mail 2B/1T |
+| /tech-writer | skipped | 0.1 s | — | — | — | aucune EPIC liée |
+| **Total cycle** | | **1 h 23 min** | **24 (14 min 41 s)** | **51 (3 h 41 min)** | **3 (1 min 46 s)** | |
 
 Autres commandes mesurées : lint ×23 (8 min 57 s), restore ×1 (6.8 s)
 
@@ -310,6 +311,21 @@ client-angular : aucun impact
 - client-angular approved at `51684132b3d60d779529ca188494d41c47b5805c`
 - client-mobile approved at `d160ab93ab63e4ec900fe4f897e6f28727de3360`
 
+### Passage 5 (validation finale) — APPROVED
+
+- Relecture indépendante reviewer Opus 5.5. Serena disponible, zéro recherche, aucun symbole modifié depuis les têtes du passage 4. Aucun bloquant, aucune récidive de B1, aucun arbitrage ouvert. Suggestions antérieures reportées dans les PR.
+- ✅ Marqueurs verts de développement réutilisés pour api-mail ab6f8ea7, client-angular 51684132, client-mobile d160ab93. Vérification des 13 points de la DOD avec dérogation humaine sur le seul budget de production MSS. Règle 1b vérifiée comme au premier passage. Les deux voies E2E et la parité sont vertes avant le rattrapage de l'étape 8.
+- À l'étape 8, intégration sans conflit du nouveau develop 5d64506c dans la branche API, sans changement des sept fichiers de la tâche ni du catalogue. Build vert et suite complète sur eba4d61a, 9 181 réussites, 19 ignorés, zéro échec. Aucun rejeu des parcours ni de Sonar par la revue. Les deux clients étaient à jour.
+- Contrat contrôlé avant et après le rattrapage
+
+```text
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
+```
+
+- Aucune EPIC liée, étape de documentation sans objet.
+
 ## Sonar log
 
 - Phase 1 — analyse de `1f77a7d2`, Quality Gate OK, zéro nouvelle anomalie et zéro point de sécurité à examiner. La couverture porte sur les 793 lignes à couvrir de la période Sonar, qui dépasse le diff de la tâche. Seuil de 95 % atteint.
@@ -417,3 +433,9 @@ Socle + 3 scénarios créés : E2E-BIO-011, E2E-CONV-005, E2E-MAILBOX-008
 - E2E-BIO-011 [mobile] — le mobile adopte le bouton « Hors norme · N » avec task-544 — résorbée par task-544
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/422 [label: awaiting-human-merge]
+- `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12696 [label: awaiting-human-merge]
+- `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/161 [label: awaiting-human-merge]
