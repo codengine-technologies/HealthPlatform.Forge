@@ -161,9 +161,12 @@ arrive pendant que la liste est ouverte, et que son compteur dise **combien de m
 | /develop | ok | 6 min 47 s | 15 (7 min 45 s) | 40 (2 h 02 min) | — | api-mail 3B/9T, client-angular 8B/20T, client-mobile 4B/11T, reprise 1 |
 | /review-code | ok | 3 min 13 s | — | — | — | — |
 | /sonar | ok | 36 min 35 s | 1 (1 min 44 s) | 5 (32 min 18 s) | 3 (1 min 46 s) | 1 itération(s), api-mail 1B/5T |
-| **Total cycle** | | **50 min 39 s** | **16 (9 min 30 s)** | **45 (2 h 34 min)** | **3 (1 min 46 s)** | |
+| /lint-angular | ok | 6 min 44 s | 1 (34 s) | 1 (2 min 42 s) | — | 1 itération(s), client-angular 1B/1T, dérogation humaine MSS 2,36 Mo contre 1 Mo, base 2,36 Mo |
+| /lint-mobile | ok | 28 s | — | — | — | — |
+| /e2e | ok | 4 min 19 s | — | — | — | e2e ×2 (3 min 43 s) |
+| **Total cycle** | | **1 h 02 min** | **17 (10 min 05 s)** | **46 (2 h 37 min)** | **3 (1 min 46 s)** | |
 
-Autres commandes mesurées : lint ×9 (2 min 44 s), restore ×1 (6.8 s)
+Autres commandes mesurées : lint ×16 (5 min 44 s), restore ×1 (6.8 s)
 
 ## Branches
 
@@ -279,3 +282,43 @@ client-angular : aucun impact
 | Coverage (projet) | 97,5 % | 97,5 % | 0 |
 | Duplication | 0,3 % | 0,3 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | = |
+
+## Lint log
+
+- Mode affected, base `origin/feature/nova-mss-weda-integration`, périmètre lint `tag:scope:mss`. Builds et tests sur tout le périmètre affecté.
+- Nx a contrôlé quatre cibles malgré le filtre et n'a pas rendu le JSON demandé. Repli documenté, contrôle des trois projets MSS par run-many (0 erreur, 109 avertissements), ESLint JSON et correction automatique limitée aux cinq fichiers de la tâche. Aucune modification. Sur les fichiers de la tâche, 10 avertissements sur lignes préexistantes et deux specs ignorées par ESLint, exécutées par Vitest.
+- Dérogation humaine du 19/12/2026 — `mss:build:production` échoue avec « bundle initial exceeded maximum budget ». Le paquet initial atteint 2,36 Mo sur la base `f711f3a4` (mesure transmise par le pilote) et 2,36 Mo sur `e126b500` (mesure locale), soit 1,36 Mo au-dessus du budget de 1 Mo, sans écart notable. Budget et project.json inchangés. Le correctif du budget relève d'une tâche séparée.
+- Build weda2 vert (cache Nx), trois cibles de tests affectées vertes avec couverture, sans cache. Quatre cibles lint vertes au second passage. Marqueur de la suite complète de développement conservé sur le même commit.
+
+| Itération | Erreurs avant → après | Avertissements avant → après | Build | Tests |
+|---|---|---|---|---|
+| 1/5 | 0 → 0 | 12 → 12 | weda2 vert, MSS dérogation budget | 3/3 |
+
+## Lint mobile log
+
+- client-mobile, Ionic et Angular CLI. `npm run lint` vert, aucun correctif requis.
+- Résultat initial et final, zéro erreur et zéro avertissement. 0/5 itérations. Build et 2 503 tests verts de développement réutilisés sur `d160ab93`.
+
+## E2E log
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | API et mobile | ✅ jouée avec Angular | 2 verts | 3 min 42 s |
+| angular | API et weda2 | ✅ jouée avec mobile | 3 verts | 3 min 39 s |
+
+- Montage partagé 98 s. Mobile, suite 89 s, parité 0,7 s, attente Angular 32 s. Angular, suite 120 s et parité 0,7 s. Démontage commun 2 s, six ports libres et aucun conteneur résiduel.
+- Catalogue de la branche, `Api/Mail/e2e/scenarios.yml`. Aucun parcours modifié sans spec, aucune nouvelle tentative, quarantaine ou divergence. Les deux rapports exécutés concordent avec `scope.txt`.
+
+Socle + 1 scénario créé : E2E-CONV-005
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-CONV-005 | 1 | headless | Une réponse à soi-même actualise la seule ligne du fil ouvert dans la liste | ✅ | ✅ |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
