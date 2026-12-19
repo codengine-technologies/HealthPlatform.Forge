@@ -1,0 +1,132 @@
+# todo-task-552.md — Le sélecteur de boîte prend la place du titre « Dossiers »
+
+**Repos**: client-angular, api-mail
+**Couloir**: forge-4
+**Dependencies**: aucune (task-549 recolore `ui/mailbox-switcher/`, `mail-folder-list` et `mss-mail.component.scss` :
+conflit probable, à recetter et merger l'une après l'autre)
+**Epic**: E029
+
+> **Origine** : demande humaine du 2026-12-19, captures de `/mail` sur la boîte de Virginie. L'adresse de la boîte
+> ouverte occupe à elle seule une ligne sur toute la largeur, au-dessus des trois colonnes. Elle prend de la hauteur à
+> la liste et à la lecture, et ajoute une charge visuelle pour une information qui ne change presque jamais.
+> **Décision humaine du 2026-12-19** : option A de l'analyse du PO. Le sélecteur de boîte va en tête de la colonne des
+> dossiers, et l'adresse **remplace le titre « Dossiers »**.
+
+## Objectif
+
+En tant que médecin qui ouvre la messagerie dans weda2, je veux que l'adresse de la boîte ouverte soit en tête de la
+colonne des dossiers, à la place du titre « Dossiers ». La liste et la lecture récupèrent la ligne perdue, et je vois
+toujours dans quelle boîte j'agis.
+
+Les dossiers sont ceux de cette boîte : comme dans les messageries de référence, la boîte est la racine de leur arbre.
+L'information reste visible en permanence. Un délégataire travaille dans la boîte d'un autre médecin sous sa propre
+identité (règle 14), et agir dans la mauvaise boîte est le risque à éviter. On la déplace, on ne la cache pas.
+
+Seul `client-angular` change. `api-mail` n'est touché que pour le catalogue e2e : aucune route, aucune règle, aucun
+contrat ne change.
+
+### Ce qui est établi (code relu le 2026-12-19, branche `feature/nova-mss-weda-integration`)
+
+Chemins relatifs à `Client/Angular/front/libs/mss/src/`.
+
+- **La ligne à supprimer** : `features/mail/mss-mail.component.html`, `<header class="mail-header"
+  data-testid="mail-header">`, qui ne contient que `<mss-mailbox-switcher />`. Ajoutée par task-309, avec
+  `justify-content: flex-end` et `padding: 0.25rem 0.75rem` dans `mss-mail.component.scss` (`.mail-header`).
+- **Le sélecteur** : `ui/mailbox-switcher/`. Son déclencheur est un `ds-button` (`mailbox-switcher-avatar`) qui montre
+  les initiales et `session.currentEmail()` (`mailbox-switcher-current`). Son menu (`role="menu"`) porte l'identité
+  (nom, RPPS), les groupes « Mes messageries » et « Délégations », puis « Ajouter une messagerie » et « Gérer mes
+  messageries ». L'état « Changement de messagerie… » (`mailbox-switcher-switching`) s'affiche pendant une bascule.
+- **Le titre à remplacer** : `features/mail/components/mail-folder-list/mail-folder-list.component.html`,
+  `.folder-section-title-row`. On y trouve `<div class="folder-section-title">Dossiers</div>`, puis les boutons
+  « Actualiser les dossiers » (`refresh-folders-btn`) et « + » (`new-folder-btn`). Au-dessus : « Nouveau message » et
+  le choix des compteurs (`folder-counter-mode`).
+- **La colonne des dossiers** se redimensionne entre 240 px et son maximum (`folderPanelMinWidth = 240`,
+  `mss-mail.component.ts`). Une adresse MSSanté dépasse souvent 50 caractères
+  (`virginie.medecinrpps0062267@medecin.formation.mssante.fr`).
+- **Les tests e2e concernés** (`front/e2e/mss-e2e/specs/functional.e2e.ts`) :
+  - ils lisent `mailbox-switcher-current` ou cliquent `mailbox-switcher-avatar` : E2E-WEDA-001, E2E-MAILBOX-001,
+    E2E-SHARED-002 ;
+  - ils attendent `mail-header` comme signe que l'écran est rendu : E2E-SETTINGS-007 et E2E-WEDA-004.
+  Aucun de ces scénarios ne décrit l'emplacement du sélecteur dans son « attendu » : leur version ne change pas.
+
+## Règles
+
+1. **La ligne disparaît** : `<header class="mail-header">` et sa règle `.mail-header` sont retirés. Les bandeaux
+   conditionnels qui suivent (intention d'envoi, dossiers indisponibles) restent à leur place et ne s'affichent que
+   lorsqu'ils ont quelque chose à dire.
+2. **L'adresse remplace « Dossiers »** : dans `.folder-section-title-row`, le titre « Dossiers » laisse la place au
+   déclencheur du sélecteur. Il affiche l'adresse de la boîte ouverte. « Actualiser les dossiers » et « + » restent sur
+   la même ligne, à droite.
+3. **L'adresse tient dans la colonne** : à 240 px de colonne, l'adresse est coupée en fin par des points de suspension,
+   sans pousser les deux boutons hors de la ligne. L'adresse complète est dans l'infobulle et dans le nom accessible du
+   déclencheur. Un chevron dit qu'un menu s'ouvre. `aria-haspopup` et `aria-expanded` sont conservés.
+4. **Le menu ne change pas de contenu** : identité, « Mes messageries », « Délégations », « Ajouter une messagerie »,
+   « Gérer mes messageries ». Il s'ouvre sous le déclencheur, aligné à gauche, entier dans la fenêtre. Il ne passe sous
+   aucune colonne, et ne dépasse pas à gauche.
+5. **La bascule reste annoncée** : « Changement de messagerie… » s'affiche sous le déclencheur pendant une bascule.
+6. **Repères de test stables** : `mailbox-switcher`, `mailbox-switcher-avatar`, `mailbox-switcher-current` et
+   `mailbox-switcher-switching` gardent leur nom. Le titre de la colonne prend un repère `folder-section-mailbox`. Les
+   tests qui attendaient `mail-header` attendent désormais la liste des dossiers.
+7. **Hors périmètre** :
+   - les couleurs du sélecteur et de la colonne (task-549) ;
+   - un marqueur « Délégation » ou « Organisation » sur le déclencheur quand la boîte ouverte n'est pas personnelle.
+     Il a été proposé le 2026-12-19, sans décision : à reprendre par un `/po` ;
+   - l'entrée « Comptes » du rail, l'application mobile (son en-tête est le sien), le client Blazor ;
+   - le bandeau bleu de weda2 (nom, rôle, « Se déconnecter ») : il appartient au shell weda2 et porte la personne,
+     pas la boîte.
+
+## Definition of Done
+
+- [ ] Build passes : `nx build weda2` (0 erreur)
+- [ ] Tests pass : `npm test` dans `Client/Angular/front` (0 échec), et suite api-mail verte
+- [ ] Spec de `mss-mail` vue rouge sur le code d'avant : aucun `mail-header` rendu, le sélecteur est rendu dans la
+      colonne des dossiers
+- [ ] Spec de `mail-folder-list` vue rouge : le titre de la section affiche l'adresse de la boîte, et non « Dossiers » ;
+      « Actualiser les dossiers » et « + » sont toujours là
+- [ ] Spec de `mailbox-switcher` vue rouge : l'infobulle et le nom accessible du déclencheur portent l'adresse
+      complète ; le contenu du menu reste couvert par les tests existants, verts
+- [ ] Scénario E2E-MAILBOX-008 ajouté / versionné dans Api/Mail/e2e/scenarios.yml, et implémenté dans chaque client où
+      il est requis. Version 1, `angular: requis`, `mobile: non-applicable — l'application mobile n'a pas de colonne de
+      dossiers à côté de la liste, son sélecteur vit dans sa propre barre`. Il vérifie : rien au-dessus des trois
+      colonnes ; l'adresse en tête de la colonne des dossiers, à 240 px, sans débordement des boutons ; le menu ouvert
+      liste la boîte courante et reste entier dans la fenêtre. Vu rouge sur le code d'avant.
+- [ ] Tests e2e de E2E-SETTINGS-007 et E2E-WEDA-004 adaptés au nouveau repère d'écran rendu, sans montée de version
+- [ ] Mesure (règle d'or 5) au `## Develop log` : à 1 440 px, hauteur de la liste et de la zone de lecture avant et
+      après
+- [ ] `data-testid` sur tout élément interactif ajouté ; aucun libellé en dur hors des conventions du module
+- [ ] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
+- [ ] `/e2e` vert : socle + E2E-MAILBOX-008
+
+## Manual Test Plan
+
+- Backend : `cd Api/Mail && dotnet run --project src/AppHost` (profil de développement habituel).
+- weda2 : `cd Client/Angular/front && npm run start:weda2`, puis la page `/mail`, fenêtre de 1 440 px de large.
+- Données : un compte qui porte au moins deux boîtes (la sienne et une délégation), par exemple Virginie.
+
+1. Au-dessus des trois colonnes, plus de ligne avec l'adresse : la liste et la lecture commencent plus haut.
+2. En tête de la colonne des dossiers, sous « Nouveau message » et les compteurs, l'adresse de la boîte ouverte a pris
+   la place de « Dossiers ». « Actualiser » et « + » sont à sa droite.
+3. Réduire la colonne des dossiers au minimum : l'adresse se termine par « … », les deux boutons restent visibles.
+   Survoler l'adresse : l'adresse complète s'affiche.
+4. Cliquer l'adresse : le menu s'ouvre sous elle, entier à l'écran, avec « Mes messageries », « Délégations »,
+   « Ajouter une messagerie » et « Gérer mes messageries ».
+5. Choisir l'autre boîte : « Changement de messagerie… », puis l'en-tête de la colonne affiche la nouvelle adresse et
+   les dossiers sont ceux de cette boîte.
+6. Au clavier : Tab jusqu'à l'adresse, Entrée ouvre le menu, Échap le ferme.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : médecine de ville (messagerie MSSanté du cabinet).
+- **Vague Ségur** : hors Ségur — ergonomie de l'écran, aucune exigence DSR nouvelle.
+- **Exigences DSR honorées** : non applicable — aucune fonction nouvelle, l'adresse de la boîte active reste affichée
+  en permanence.
+- **INS** : non applicable — aucun patient manipulé.
+- **Authentification PS** : inchangée — session PSC (e-CPS) de la messagerie.
+- **Habilitations** : inchangées. La liste des boîtes et la bascule passent par la session et le verdict de l'opérateur,
+  comme aujourd'hui (règle 14). Le rôle de titulaire, de délégataire ou de membre ne change pas.
+- **Interop CI-SIS** : non applicable — aucun échange.
+- **Tracé PGSSI-S** : inchangé — la bascule de boîte garde sa trace actuelle. La task n'ajoute aucun acte.
+- **Consentement patient** : non applicable.
+- **Référentiels métier** : aucun.
+- **Hébergement HDS** : non applicable — aucune donnée nouvelle. L'adresse MSSanté est déjà affichée.
+- **AIPD / impact RGPD** : inchangé — même donnée, même écran, autre emplacement.

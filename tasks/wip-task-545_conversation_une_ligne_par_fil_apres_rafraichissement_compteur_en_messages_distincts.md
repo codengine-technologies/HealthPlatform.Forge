@@ -1,6 +1,7 @@
 # todo-task-545.md — Conversation : une ligne par fil après rafraîchissement, compteur en messages distincts
 
 **Repos**: api-mail, client-angular, client-mobile
+**Couloir**: forge-1
 **Dependencies**: aucune (task-542, en recette, touche aussi `Api/Mail/e2e/scenarios.yml` : simple fusion de registre)
 
 > **Signalé par l'humain le 2026-12-18**, sur le poste, pendant la recette de task-542 (sans lien avec elle). En mode
@@ -148,3 +149,12 @@ arrive pendant que la liste est ouverte, et que son compteur dise **combien de m
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : oui — environnement existant de la messagerie ; aucune donnée nouvelle stockée
 - **AIPD / impact RGPD** : inchangé — aucun traitement nouveau
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-545 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | failed | 7.2 s | — | — | — | Pré-flight refusé, task-542 en wip sur api-mail et client-angular |
+| **Total cycle** | | **7.2 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
