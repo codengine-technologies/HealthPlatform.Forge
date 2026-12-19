@@ -40,6 +40,10 @@ actions que la souris.
 
 1. **Entrer dans la liste** : la touche Tab arrive sur une seule ligne : le message ouvert, sinon le premier de la
    liste. Un second Tab sort de la liste. Une ligne qui a le focus a un contour visible.
+
+   > **Précisé par l'humain le 2026-12-19** (`questions/task-546.md`, option A) : sur une ligne qui a des actions,
+   > Tab parcourt les actions de cette seule ligne (règle 5), puis sort de la liste sans traverser les autres
+   > lignes ; ↑ et ↓ changent de ligne. Le « second Tab sort de la liste » vaut pour une ligne sans action.
 2. **Se déplacer** : ↑ et ↓ passent à la ligne précédente ou suivante, Début et Fin à la première ou la dernière
    ligne affichée. Sur la dernière ligne, ↓ ne fait rien : la page suivante reste un geste explicite, avec les
    boutons de pagination.
