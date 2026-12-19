@@ -152,6 +152,33 @@ arrive pendant que la liste est ouverte, et que son compteur dise **combien de m
 - **Hébergement HDS** : oui — environnement existant de la messagerie ; aucune donnée nouvelle stockée
 - **AIPD / impact RGPD** : inchangé — aucun traitement nouveau
 
+## Retours de recette
+
+### Recette du 2026-12-19 — **ok** (humain, poste)
+
+Commits montés : api-mail `eba4d61a`, client-angular `51684132` puis `37f628f7` (correctifs de recette ci-dessous),
+client-mobile `d160ab9` (branches de la task). Boîtes de Virginie et de Cyril, weda2 en mode Conversation.
+
+**Correctifs faits pendant la recette, sur décision de l'humain** (« corrige directement dans le client angular sans
+repasser par une boucle de développement ») : commités sur la branche client-angular de la task et poussés sur TFS
+(PR 12696), **sans revue `/review` ni `/e2e` rejoués**.
+- `ae3efc71` — en mode Conversation, `refreshPage` remplaçait la page deux fois. La lecture d'avant l'enrichissement
+  montrait la réponse arrivée hors de son fil, puis la liste se regroupait (« effet de rafraîchissement »). La page
+  n'est plus remplacée qu'après l'enrichissement. Test « ne touche pas la liste du fil tant que la nouvelle ligne
+  n'est pas enrichie » vu rouge (liste `[3]` au lieu de `[2]`), vert après ; `mss-lib` 2 785 tests verts.
+- `37f628f7` — défaut **antérieur à la task** : une ligne non lue ouverte gardait la barre bleue au lieu de la verte
+  (un seul `::before`, la règle du non-lu écrite après celle de la sélection). Pas de test : jsdom ne calcule pas les
+  styles des pseudo-éléments ; vu à l'écran par l'humain après Ctrl+F5.
+
+**Vérifié conforme par l'humain** : une seule ligne par fil après réponse à soi-même et rafraîchissement, compteur en
+messages distincts ; la liste ne saute plus à l'arrivée d'un message dans une conversation ; barre verte sur une ligne
+non lue sélectionnée.
+
+**Hors task, notés** :
+- task-556 rédigée : une conversation dont un message a été envoyé par la boîte à elle-même reste en gras après
+  lecture (la copie INBOX n'est jamais marquée lue, `ConversationService.MarkReadAsync`). Défaut de task-487.
+- weda2 : le toast de nouveau message ne s'affiche que sur le tableau de bord (constat de la recette de task-472).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-545 --sync` — ne pas éditer à la main)*
@@ -167,7 +194,8 @@ arrive pendant que la liste est ouverte, et que son compteur dise **combien de m
 | /e2e | ok | 4 min 27 s | — | — | — | e2e ×4 (7 min 43 s), synchronisation 1, socle + 3 scénarios |
 | /review | ok | 35 min 23 s | 2 (1 min 26 s) | 1 (29 min 21 s) | — | api-mail 2B/1T |
 | /tech-writer | skipped | 0.1 s | — | — | — | aucune EPIC liée |
-| **Total cycle** | | **1 h 23 min** | **24 (14 min 41 s)** | **51 (3 h 41 min)** | **3 (1 min 46 s)** | |
+| /recette | ok | 27 min 31 s | — | — | — | — |
+| **Total cycle** | | **1 h 51 min** | **24 (14 min 41 s)** | **51 (3 h 41 min)** | **3 (1 min 46 s)** | |
 
 Autres commandes mesurées : lint ×23 (8 min 57 s), restore ×1 (6.8 s)
 
