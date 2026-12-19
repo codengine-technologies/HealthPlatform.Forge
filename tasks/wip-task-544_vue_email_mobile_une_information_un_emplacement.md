@@ -297,7 +297,10 @@ jointes. Données fictives. Stitch est une référence, pas du code.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 47 s | — | — | — | — |
-| **Total cycle** | | **2 min 47 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 30 min 43 s | 5 (1 min 31 s) | 15 (1 h 11 min) | — | api-mail 1B/1T, client-mobile 4B/14T |
+| **Total cycle** | | **33 min 30 s** | **5 (1 min 31 s)** | **15 (1 h 11 min)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×3 (31 s), restore ×2 (2 min 11 s)
 
 ## Stitch design log
 
@@ -325,3 +328,34 @@ jointes. Données fictives. Stitch est une référence, pas du code.
 - Écran 390 × 844, même dépôt HPRIM de test que DETAIL-008 — avant, 4 blocs précèdent l’objet (y = 1 015 px), début du corps à 1 352 px. Pas de repli auparavant.
 - Première vérification — le parcours BIO-007 révèle deux libellés hors suivi dont un masqué. Test Karma ajouté, rouge sur la cardinalité (2 au lieu de 1). PATIENT-002 à rejouer après une surimpression Vite, dernier build du serveur de développement réussi.
 
+
+- Deux comptes rendus dont le second est critique — Karma rouge sur le résumé et la cible du défilement, puis priorité à l'unité critique ouverte. RING-001 a aussi relevé des blancs autour de la date, retirés du gabarit sans assouplir le test.
+
+### Mesures du détail
+
+Même dépôt de référence HPRIM, Playwright mobile 390 × 844. Mesure des positions par getBoundingClientRect après hydratation. L'état est compté par emplacement distinct, en regroupant les indications internes d'un même bloc.
+
+| État | Blocs avant l'objet | Emplacements de traitement | Haut de l'objet | Début du corps |
+| --- | ---: | ---: | ---: | ---: |
+| Avant, affichage fixe | 4 | 3 (anneau, acquittement, ligne de traitement) | 1 015 px | 1 352 px |
+| Après, replié | 0 | 1 | 72 px | 726 px |
+| Après, déplié | 0 | 1 | 72 px | 1 078 px |
+
+- Contrôle des identifiants retirés du gabarit — biology-ack-status, biology-ack-last, biology-stat-abnormal, biology-stat-total, detail-ring-aging, detail-to-handle-chip. La puce critique garde detail-badge-biology.
+- Seuils de taille Angular — mail-detail.component.scss 7,50 ko (avertissement à 2, erreur à 8).
+
+### Résultats mobile
+
+- Commit client-mobile 8a134bf. npm ci, npm run build, Karma ChromeHeadless 2 507 réussis, type-check e2e et ESLint des fichiers modifiés (ESLINT_USE_FLAT_CONFIG=false) verts. Les deux tests ciblés sur le libellé et le défilement passent.
+- Banc de développement Playwright, 20/23 au premier passage. PATIENT-002 et RING-001 verts au rejeu, DETAIL-008 vert deux fois dont une avec la hauteur des boutons d'étape et du dépliage vérifiée à 44 px minimum. BIO-007 a franchi le contrôle du doublon puis n'a pas trouvé le compteur de liste sur le banc réutilisé. Rejoué seul sur banc neuf, vert sans changer le test. Les deux bancs ont été démontés.
+- Parcours vérifiés au fil des passes — BIO-001 v5, BIO-003 v3, BIO-007 v3, BIO-011 v1, DETAIL-006 v2, DETAIL-008 v1, RING-002 v2. Sans changement de version — RING-001, TRIAGE-001 et 007, SHARED-003, ASSIGN-001 et 002, RECEIPT-002, PATIENT-002, TAG-001, ATTACH-001 et 002, CONV-001, BIO-008 à 010. BIO-004 également vert. Porte /e2e distincte à venir.
+- Vérification du périmètre — aucun changement dans Api/Mail/src ni dans les services et modèles du mobile.
+
+### Bilan de développement
+
+- Dépôts — api-mail cd5e3504 (catalogue seul), client-mobile 8a134bf (détail, biologie et scénarios). Aucun DTO, SDK ou interop publié.
+- API Mail — restauration et build réussis, suite complète 9 106 réussites, 19 ignorés, 0 échec. ScenarioCatalogTests inclus dans les 1 493 tests de mss.mail.api.tests. Aucun comportement d'endpoint modifié, règle 1b sans objet.
+- Passe qualité — commande native Claude /simplify absente de Codex. Relecture directe des deux diffs, réemploi des étapes et du panneau et contrôles mécaniques du §Q (clés de message, dossiers, minuteries, fins de ligne, git diff --check). Rien à retoucher, pas de diff C#. Dépôts de contrat et exclus hors périmètre.
+- DoD — 13 points vérifiés, dont le scénario de lecture sous E2E-DETAIL-008 v1 par application de la convention de collision. Inspection visuelle et plan manuel à la validation humaine.
+- Marqueurs verts de développement — api-mail et client-mobile, branches distantes vérifiées.
+- Suite — /review task-544 --code.
