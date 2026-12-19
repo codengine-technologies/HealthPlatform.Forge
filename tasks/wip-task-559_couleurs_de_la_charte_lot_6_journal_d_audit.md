@@ -1,6 +1,7 @@
-# todo-task-560.md — Couleurs de la charte, lot 7 : carnet de contacts et annuaire
+# todo-task-559.md — Couleurs de la charte, lot 6 : journal d'audit
 
 **Repos**: client-angular
+**Couloir**: forge-4
 **Dependencies**: task-549 (mergée : test « jetons définis »)
 **Epic**: E029
 
@@ -23,7 +24,7 @@
 
 ## Objectif
 
-En tant que médecin qui gère son carnet de contacts et cherche un confrère dans l'Annuaire Santé depuis weda2, je veux que la page ait les couleurs, les tailles de texte et les contours du reste de Weda.
+En tant que médecin qui consulte le journal des actes faits sur sa boîte (règle 14 : chaque acte imputé à son auteur), je veux qu'il ait les couleurs, les tailles de texte et les contours du reste de Weda.
 
 Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`api-mail`.
 
@@ -33,11 +34,15 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 
   | Fichier | Jetons inexistants | Replis | Hex | `rgba()` | Tailles fixes | Liste d'attente |
   |---|---|---|---|---|---|---|
-  | `features/contacts/mss-contacts.component.scss` | 72 | 58 | 20 | 10 | 55 | oui |
-  | **Total (1 fichiers)** | **72** | **58** | **20** | **10** | **55** | |
+  | `features/audit/components/audit-detail/audit-detail.component.scss` | 8 | — | 1 | 1 | 5 | oui |
+  | `features/audit/components/audit-filter/audit-filter.component.scss` | 11 | — | 2 | 2 | 4 | oui |
+  | `features/audit/components/audit-list/audit-list.component.scss` | 37 | — | 12 | 1 | 11 | oui |
+  | `features/audit/components/audit-timeline/audit-timeline.component.scss` | 28 | — | 9 | 1 | 17 | oui |
+  | `features/audit/mss-audit.component.scss` | 5 | — | 4 | 4 | 4 | oui |
+  | **Total (5 fichiers)** | **89** | **0** | **28** | **9** | **41** | |
 
-- Un seul fichier, mais le plus endetté du module : 72 jetons inexistants, 58 replis, 55 tailles fixes, dix tailles en `rem` différentes (`0.625rem` à `1.375rem`).
-- La page réutilise `ui/contact-avatar`, déjà migré par task-549.
+- Le journal distingue par la couleur la famille des actes (lecture, envoi, suppression…) et l'auteur. Ces distinctions restent lisibles (règle 5).
+- Le journal réutilise `mss-mail-header` pour l'objet d'un acte : sa ligne est déjà migrée par task-549.
 - Les jetons inexistants s'affichent avec leur repli Tailwind (`#3b82f6`, `#6b7280`, `#e5e7eb`…) ou sans couleur du
   tout. Le piège est `jeton-ds-inexistant` de `conventions/angular.md`, bloqué depuis task-549 par le test
   « jetons définis », qui tolère encore les fichiers de la liste d'attente.
@@ -67,9 +72,9 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 
 - [ ] Build passes : `nx build weda2` (0 erreur)
 - [ ] Tests pass : `npm test` dans `Client/Angular/front` (0 échec)
-- [ ] `design-tokens.spec.ts` vert, avec les 1 lignes du lot retirées de `pendingMigration` ; vu rouge sur un
+- [ ] `design-tokens.spec.ts` vert, avec les 5 lignes du lot retirées de `pendingMigration` ; vu rouge sur un
       fichier du lot avant migration
-- [ ] Dans les 1 fichiers du lot, vérifiable par `grep` : 0 jeton inexistant, 0 repli sur un jeton existant,
+- [ ] Dans les 5 fichiers du lot, vérifiable par `grep` : 0 jeton inexistant, 0 repli sur un jeton existant,
       0 hexadécimale ni `rgba()` en dur, 0 taille de police fixe
 - [ ] Table « ancien jeton → nouveau jeton » dans le `## Develop log`
 - [ ] Entrée `jeton-ds-inexistant` de `conventions/angular.md` : occurrence +1 si un jeton inexistant nouveau est trouvé
@@ -79,12 +84,12 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 ## Manual Test Plan
 
 - Backend : `cd Api/Mail && dotnet run --project src/AppHost` (profil de développement habituel).
-- weda2 : `cd Client/Angular/front && npm run start:weda2`, puis la page Contacts.
+- weda2 : `cd Client/Angular/front && npm run start:weda2`, puis la page Journal d'audit.
 - Avant de monter la branche, faire une capture de chaque écran ci-dessous sur `feature/nova-mss-weda-integration`.
 
-1. **Carnet** : liste, avatars d'initiales, fiche d'un contact et formulaire : couleurs Weda, initiales lisibles.
-2. **Annuaire Santé** : critères de recherche, résultats, badge d'adresse MSSanté : couleurs Weda.
-3. **Import vCard** et messages d'erreur : mêmes couleurs que le reste de la page.
+1. **Filtres** : champs, boutons et filtres actifs aux couleurs Weda.
+2. **Liste et chronologie** : chaque famille d'actes garde une couleur distincte, lisible ; l'auteur et la boîte se lisent.
+3. **Détail d'un acte** : mêmes couleurs que le reste de la page.
 4. Comparer avec les captures d'avant : rien n'a bougé de place ; les textes de 13 px passent à 14 px.
 
 ## Conformité santé / Ségur / ANS
@@ -98,6 +103,15 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 - **Interop CI-SIS** : non applicable — aucun document produit ni transformé.
 - **Tracé PGSSI-S** : aucun acte nouveau, aucune trace modifiée.
 - **Consentement patient** : non applicable.
-- **Référentiels métier** : aucun.
+- **Référentiels métier** : aucun. Le contenu du journal (auteur, rôle, boîte, action, objet) ne change pas ; seule sa couleur change.
 - **Hébergement HDS** : inchangé — aucune donnée nouvelle.
 - **AIPD / impact RGPD** : inchangée — même finalité, mêmes données, mêmes destinataires.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-559 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | failed | 54 s | — | — | — | lane.sh claim code 1, fusion annulée avant réservation |
+| **Total cycle** | | **54 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |

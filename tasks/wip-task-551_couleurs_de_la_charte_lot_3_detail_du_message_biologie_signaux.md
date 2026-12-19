@@ -188,11 +188,11 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 56 s | — | — | — | — |
-| /develop | ok | 10 min 58 s | 2 (1 min 16 s) | 10 (5 min 44 s) | — | client-angular 2B/10T |
-| /review-code | changes | 2 min 45 s | — | — | — | reprise 1 |
-| **Total cycle** | | **15 min 41 s** | **2 (1 min 16 s)** | **10 (5 min 44 s)** | **0 (0.0 s)** | |
+| /develop | ok | 7 min 29 s | 4 (2 min 25 s) | 17 (10 min 30 s) | — | client-angular 4B/17T, reprise 1 |
+| /review-code | ok | 47 s | — | — | — | — |
+| **Total cycle** | | **10 min 13 s** | **4 (2 min 25 s)** | **17 (10 min 30 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×5 (34 s)
+Autres commandes mesurées : lint ×9 (46 s)
 
 ## Develop log
 
@@ -262,6 +262,15 @@ Autres commandes mesurées : lint ×5 (34 s)
 - Contrôle des 15 fichiers hors document isolé, zéro jeton absent, repli, taille fixe et couleur littérale. ESLint ciblé sans erreur (18 fichiers ignorés, deux avertissements JSDoc existants). Stylelint sans erreur, 13 avertissements historiques. Fins de ligne et contrôles mécaniques TS sans anomalie.
 - Prévention dans conventions/angular.md, jeton-ds-inexistant, +1 et seuils des traits sur la sélection. 8 critères sur 9 vérifiés, socle à jouer après approbation.
 
+### Reprise 1 après /review
+
+- B1. Titre de confirmation en alerte ou erreur selon hasCriticalValues(). Test du composant depuis le clic dans le panneau, accent du titre vide avant correction pour les deux gravités. Le libellé reste inchangé.
+- B2. Le sélecteur de suivi écrasait la gravité avec text-tertiary dans les deux cas. Test rouge sur cette valeur avec BeforeTrackingStart puis vert en conservant la mention neutre. Prévention ajoutée dans drapeaux-serveur-combinables.
+- S1. Les puces ne suivaient pas le contraste renforcé. Tests rouges sur la palette absente du panneau et la classe absente après activation. Les deux modes partagent désormais les déclarations Sass de la couleur des étapes. La légende réutilise toujours le composant d’anneau.
+- 41 tests ciblés verts. Vérification Chromium sur 39 variantes, minimum 4,61:1, dont la concordance du titre et des puces des comptes rendus antérieurs au suivi. Aucun nouveau parcours ni libellé. Serena : indisponible (MCP absent), repli git grep.
+- Commits poussés 629a7494 (corrections de gravité et contraste) et 91bdb0c0 (passe qualité §Q sur deux feuilles pour regrouper les déclarations, Stylelint propre sur la reprise). ESLint ciblé sans erreur, 10 fichiers hors configuration. Contrôles TS et fins de ligne propres. Build weda2 et suite complète verts avant et après §Q. 13 389 tests verts dont 2 801 mss-lib et 2 686 weda2, 9 cibles Nx sur 12 en cache. Vert marqué sur 91bdb0c0.
+- Relecture des appels et des états cumulés, aucune modification de logique, de commande, de parcours ni de contrat. La préférence existante pilote la couleur des puces. Les contrôles statiques des quinze fichiers restent verts.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -282,3 +291,12 @@ Autres commandes mesurées : lint ×5 (34 s)
 #### Arbitrage humain
 
 - Aucun bloquant. Le titre préexistant mentionne une valeur critique même en cas d’anomalie simple. Libellés hors périmètre, prévoir une correction séparée.
+
+### Passage 2 (revue anticipée) — APPROVED
+
+- client-angular approved at 91bdb0c0d3649534f4a4362619b0868e50473dc3. Relecteur : reviewer indisponible (type Claude absent), repli généraliste indépendant. Serena : indisponible (MCP absent), repli git grep.
+- Diff de reprise relu en premier, dix fichiers, aucune régression ni récidive. B1 et B2 corrigés et prouvés rouges sur le titre sans accent et la gravité grise avant suivi (biology-ack-panel.component.spec.ts). S1 corrigé et prouvé rouge sur la palette et la classe absentes (mail-ring-contrast.spec.ts et mail-ring-panel.aging.spec.ts).
+- Règle 1b sans endpoint. Aucun parcours modifié, socle à jouer. Mention existante du titre à signaler au HAG.
+- api-mcp : aucun impact
+- client-mobile : aucun impact
+- client-angular : aucun impact

@@ -1029,9 +1029,13 @@ par lint sur du code frais est un échec de lecture de ce fichier.
 - **Consigne** : avant de brancher sur un drapeau du contrat, lire la règle serveur qui le calcule (`MailHandlingRule`
   pour « traité / à traiter ») et écrire le test de la combinaison des deux drapeaux à vrai. Ne pas déduire côté client
   ce que le contrat sert déjà (ex. `isTracked` d'un document, plutôt qu'une heuristique sur les compteurs).
+  Pour les styles, vérifier aussi les classes cumulées. Une mention de suivi neutre ne doit pas
+  effacer la gravité sur les puces. Monter le panneau et sa confirmation avec chaque gravité.
+  Dans Vitest, injecter les feuilles Sass compilées pour lire les propriétés personnalisées
+  de ces états et retirer la feuille après le test.
 - **Preuve** : `treatment-ring.util.spec.ts` (mobile), cas « à traiter et traité » : rouge sur le code d'avant la reprise.
-- **Origine** : task-497, revue anticipée passage 1 (B1, S2)
-- **Occurrences** : 1
+- **Origine** : task-497, revue anticipée passage 1 (B1, S2), task-551, revue anticipée passage 1 (B1, B2)
+- **Occurrences** : 2
 
 ### page-hote-ne-renvoie-pas-sa-copie — Une page hôte ne renvoie jamais au composant sa copie périmée d'un objet
 - **Règle** : convention projet (défaut fonctionnel, invisible au lint)
