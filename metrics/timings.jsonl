@@ -15511,3 +15511,6 @@
 {"ts":"2026-12-19T14:32:31+01:00","run_id":"-","type":"cmd","task":"task-554","step":"review","repo":"forge","kind":"test","label":"","cwd":"/home/forge/relecture-task-554","cmd":"python3 -m unittest -v Tools/lanes/test_wip_playbooks.py","duration_ms":199,"exit_code":0}
 {"ts":"2026-12-19T14:32:36+01:00","run_id":"-","type":"cmd","task":"task-554","step":"review","repo":"forge","kind":"test","label":"","cwd":"/home/forge/relecture-task-554","cmd":"bash Tools/lanes/test_lane.sh","duration_ms":5154,"exit_code":0}
 {"ts":"2026-12-19T14:33:00+01:00","run_id":"-","type":"step","task":"task-554","step":"review","status":"failed","note":"Validation technique verte, attente de relecture humaine avant envoi (règle d’or 7)","iterations":null,"duration_ms":37325}
+{"ts":"2026-12-19T14:34:23+01:00","run_id":"-","type":"step_start","task":"task-554","step":"review"}
+{"ts":"2026-12-19T14:34:24+01:00","run_id":"-","type":"cmd","task":"task-554","step":"review","repo":"forge","kind":"test","label":"","cwd":".","cmd":"python3 -B -m unittest -v Tools/lanes/test_wip_playbooks.py","duration_ms":407,"exit_code":0}
+{"ts":"2026-12-19T14:34:31+01:00","run_id":"-","type":"cmd","task":"task-554","step":"review","repo":"forge","kind":"test","label":"","cwd":".","cmd":"bash Tools/lanes/test_lane.sh","duration_ms":6192,"exit_code":0}
