@@ -1,6 +1,7 @@
 # todo-task-545.md — Conversation : une ligne par fil après rafraîchissement, compteur en messages distincts
 
 **Repos**: api-mail, client-angular, client-mobile
+**Couloir**: forge-1
 **Dependencies**: aucune (task-542, en recette, touche aussi `Api/Mail/e2e/scenarios.yml` : simple fusion de registre)
 
 > **Signalé par l'humain le 2026-12-18**, sur le poste, pendant la recette de task-542 (sans lien avec elle). En mode
