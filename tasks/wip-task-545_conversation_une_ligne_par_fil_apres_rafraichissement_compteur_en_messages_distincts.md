@@ -159,8 +159,8 @@ arrive pendant que la liste est ouverte, et que son compteur dise **combien de m
 |---|---|---|---|---|---|---|
 | /start | ok | 4 min 03 s | — | — | — | — |
 | /develop | ok | 6 min 47 s | 15 (7 min 45 s) | 40 (2 h 02 min) | — | api-mail 3B/9T, client-angular 8B/20T, client-mobile 4B/11T, reprise 1 |
-| /review-code | changes | 4 min 25 s | — | — | — | reprise 1 |
-| **Total cycle** | | **15 min 16 s** | **15 (7 min 45 s)** | **40 (2 h 02 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 3 min 13 s | — | — | — | — |
+| **Total cycle** | | **14 min 04 s** | **15 (7 min 45 s)** | **40 (2 h 02 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×9 (2 min 44 s), restore ×1 (6.8 s)
 
@@ -240,3 +240,21 @@ client-angular : aucun impact
 #### Arbitrage humain
 
 Aucun.
+
+### Passage 2 (revue anticipée) — APPROVED
+
+Relecteur indépendant reviewer, Opus 5.5. Serena indisponible (permission MCP refusée), repli Grep du relecteur et git grep de la forge.
+
+- ✅ B1 corrigé sans récidive. Garde par valeur et rattrapage confirmés pour les deux déclencheurs. Tests vérifiés sur les deux modes, le changement de mode et un dossier différent partageant les UID.
+- ✅ Règle 1b, même table et mêmes preuves rouges qu'au passage 1, aucun changement API. E2E-CONV-005 v1 déclaré et implémenté sur les deux clients.
+- ⚠️ mss-mail.component.ts 796 et 843, un changement de lecture concurrent peut être écrasé par une réponse plus ancienne. Un échec HTTP de la première lecture ne déclenche pas le rattrapage d'une annulation. Suggestions non bloquantes, de même que le second balayage éventuel du passage 1.
+- Aucun blocage ni arbitrage humain.
+
+```text
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
+```
+- api-mail approved at `1f77a7d29714d64a3856a28db97bcf98ca40c504`
+- client-angular approved at `e126b5001fd85947c835197d3a4662babd06f711`
+- client-mobile approved at `d160ab93ab63e4ec900fe4f897e6f28727de3360`
