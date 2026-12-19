@@ -142,7 +142,8 @@ actions que la souris.
 | /sonar | skipped | 0.2 s | — | — | — | aucun fichier analysé par Sonar |
 | /lint-angular | ok | 39 s | 2 (2 min 14 s) | 1 (2 min 56 s) | — | 1 itération(s), client-angular 2B/1T, Dérogation humaine budget MSS, lint, weda2 et tests verts |
 | /lint-mobile | skipped | 0.1 s | — | — | — | aucun changement mobile |
-| **Total cycle** | | **37 min 07 s** | **11 (6 min 50 s)** | **7 (38 min 20 s)** | **0 (0.0 s)** | |
+| /e2e | ok | 3 min 24 s | — | — | — | e2e ×2 (2 min 54 s), Socle + E2E-INBOX-002, mobile 1/1, angular 3/3, parité verte |
+| **Total cycle** | | **40 min 32 s** | **11 (6 min 50 s)** | **7 (38 min 20 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×8 (2 min 55 s), restore ×1 (8.0 s)
 
@@ -213,3 +214,28 @@ client-angular : aucun impact
 ## Lint mobile log
 
 - skipped — aucun changement mobile.
+
+## E2E log
+
+Socle + 1 scénario créé — E2E-INBOX-002 v1.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | catalogue modifié | ✅ jouée avec Angular | 1/1 vert | 173 s |
+| angular | weda2 et catalogue modifiés | ✅ jouée avec mobile | 3/3 verts | 170 s |
+
+- Montage commun 93 s, suites mobile 42 s et Angular 75 s, parité 0,6 s et 0,7 s, démontage 2 s.
+- Catalogue `Api/Mail/e2e/scenarios.yml` sur la branche task-546. Aucun flaky, aucune quarantaine, aucune divergence ni parcours modifié sans scénario.
+- Démontage complet. Alerte transitoire sur quatre ports, six ports libres au contrôle, aucun conteneur résiduel.
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-INBOX-002 | 1 | headless | Parcourir, ouvrir et sélectionner les messages au clavier | ✅ | — |
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
