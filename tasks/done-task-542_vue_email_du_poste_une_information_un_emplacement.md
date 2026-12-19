@@ -869,6 +869,23 @@ La relance se fait sur le poste par `/develop task-542 --synchro` (choix de l'hu
   task-470 passe par `downloadMedicalDocumentPdf`. Ce faux est sans effet, car aucune assertion ne porte sur le PDF.
   Le défaut existait déjà sur la branche d'intégration et ne vient pas de la fusion.
 
+### Passage 10 (validation finale, après la synchronisation 1) — APPROVED
+
+- Build et tests : non rejoués, les marqueurs verts couvrent exactement ce code (`green.py check` = 0 sur les deux
+  dépôts). api-mail : vert de /develop réutilisé (`d1c0fa55`), 9 108 tests passés et 0 échec. client-angular : vert de
+  /develop réutilisé (`a108e69f`), build vert et 12 projets de tests verts.
+- Diff depuis l'approbation du passage 9 : vide sur les deux dépôts. `/sonar` a sauté (synchronisation), `/lint-angular`
+  n'a rien corrigé et `/lint-mobile` a sauté. Le relecteur n'a donc pas été relancé.
+- DOD : inchangée depuis le passage 7, la fusion n'ajoutant aucun comportement. Règle 1b : sans objet (aucune route ni
+  règle serveur ne change).
+- 4b : `## E2E log` vert (porte 0). Il couvre le socle, les 8 scénarios nouveaux ou montés de version du catalogue de la
+  task et les 2 apportés par la synchronisation (DETAIL-007, ATTACH-003).
+- Contrats (passage 9, même HEAD) : api-mcp, client-mobile et client-angular sans impact.
+- Synchronisation : api-mail à jour avec `origin/develop` (0 commit de retard), client-angular à jour avec
+  `origin/feature/nova-mss-weda-integration` (0 commit de retard). Rien à pousser.
+- PR mises à jour, corps en tête « Synchronisation avec l'intégration du 2026-12-19 » : api-mail #418 (`gh pr edit`) et
+  client-angular 12648 (`pr.sh create`, idempotent). Label `awaiting-human-merge` sur les deux.
+
 ## E2E log
 
 ### Synchronisation 1 (2026-12-19, poste)
@@ -1051,9 +1068,9 @@ Plan point par point.
 | /lint-angular | ok | 26 s | — | — | — | synchronisation 1, 0 erreur |
 | /lint-mobile | skipped | 0.9 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 4 min 15 s | — | — | — | e2e ×7 (15 min 53 s), synchronisation 1 : socle + 8 + 2 apportés |
-| /review | ok | 30 min 42 s | 3 (2 min 16 s) | 3 (56 min 36 s) | — | api-mail 2B/2T, client-angular 1B/1T, reprise 3 (recette) : PR mises à jour |
+| /review | ok | 57 s | 3 (2 min 16 s) | 3 (56 min 36 s) | — | api-mail 2B/2T, client-angular 1B/1T, validation finale après synchronisation 1 |
 | /tech-writer | ok | 19 s | — | — | — | reprise 3 (recette) |
 | /recette | failed | 1 min 04 s | — | — | — | — |
-| **Total cycle** | | **53 min 31 s** | **12 (8 min 36 s)** | **16 (1 h 23 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **23 min 46 s** | **12 (8 min 36 s)** | **16 (1 h 23 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×3 (1 min 16 s), restore ×2 (3 min 58 s)
