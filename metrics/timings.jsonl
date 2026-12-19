@@ -15414,3 +15414,5 @@
 {"ts":"2026-12-19T13:28:36+01:00","run_id":"-","type":"step","task":"task-552","step":"review","status":"ok","note":"","iterations":null,"duration_ms":291340}
 {"ts":"2026-12-19T13:28:42+01:00","run_id":"-","type":"step_start","task":"task-552","step":"tech-writer"}
 {"ts":"2026-12-19T13:29:18+01:00","run_id":"-","type":"step","task":"task-552","step":"tech-writer","status":"failed","note":"Initialisation E029 en attente de décision humaine","iterations":null,"duration_ms":36471}
+{"ts":"2026-12-19T13:58:27+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-545","step":"review-code"}
+{"ts":"2026-12-19T14:02:53+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-545","step":"review-code","status":"changes","note":"reprise 1","iterations":null,"duration_ms":265650}

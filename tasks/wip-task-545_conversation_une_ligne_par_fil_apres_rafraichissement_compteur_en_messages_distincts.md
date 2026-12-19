@@ -1,6 +1,7 @@
 # todo-task-545.md — Conversation : une ligne par fil après rafraîchissement, compteur en messages distincts
 
 **Repos**: api-mail, client-angular, client-mobile
+**Reprises**: 1
 **Couloir**: forge-1
 **Dependencies**: aucune (task-542, en recette, touche aussi `Api/Mail/e2e/scenarios.yml` : simple fusion de registre)
 
@@ -158,7 +159,8 @@ arrive pendant que la liste est ouverte, et que son compteur dise **combien de m
 |---|---|---|---|---|---|---|
 | /start | ok | 4 min 03 s | — | — | — | — |
 | /develop | ok | 1 h 26 min | 12 (6 min 25 s) | 37 (1 h 59 min) | — | api-mail 3B/9T, client-angular 5B/17T, client-mobile 4B/11T |
-| **Total cycle** | | **1 h 30 min** | **12 (6 min 25 s)** | **37 (1 h 59 min)** | **0 (0.0 s)** | |
+| /review-code | changes | 4 min 25 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 35 min** | **12 (6 min 25 s)** | **37 (1 h 59 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×7 (2 min 08 s), restore ×1 (6.8 s)
 
@@ -201,3 +203,33 @@ Reprise à l'entrée de `/develop` sur forge-1 après arbitrage du 19 décembre.
 - Derniers commits après le diagnostic du parcours ciblé, client-angular `7dce9f9d` et client-mobile `d160ab9` — conserver le fil quand l’enrichissement ne le calcule pas. Les deux suites complètes et les contrôles de qualité ont été rejoués. Aucun autre nettoyage.
 - Marqueurs verts posés sur les trois têtes poussées. Autocontrôle de la DOD, 12 points sur 13 vérifiés. Le socle et le nouveau scénario restent à valider ensemble à l'étape `/e2e`.
 - Suite — `/review task-545 --code`.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur indépendant reviewer, Opus 5.5, lecture seule. Têtes api-mail `1f77a7d2`, client-angular `7dce9f9d`, client-mobile `d160ab93`. Serena indisponible (accès MCP refusé), repli git grep.
+
+- ✅ API, tests, mobile, catalogue et scénarios E2E-CONV-005 v1 requis sur les deux clients. Comptage des copies, feuille, non-lus, enrichissements et sélections conformes. Pas de migration ni de journal sensible.
+- ⚠️ MailRepository.cs 4577, le lot des lignes sans identifiant peut entraîner un second balayage. Piste de mesure et d'optimisation hors reprise. Le détail inclut ces lignes dans le total tout en les laissant hors dépliage, à signaler dans la PR.
+- ❌ weda2, mss-mail.component.ts 773, perte possible d'une arrivée pendant une mise à jour des non-lus.
+
+| Règle 1b | Test HTTP | Preuve rouge |
+|---|---|---|
+| Liste, base et IMAP | DistinctThread_ListCountsTheReceivedAndSentCopiesOnce | 4 au lieu de 3 |
+| Détail et copies | DistinctThread_DetailCountsThreeMessagesDespiteFourRows | 4 au lieu de 3 |
+| Lignes anonymes sur les deux lectures et le détail | DistinctThread_RepliesWithoutMessageIdsCountIndividually | Détail à 2 au lieu de 4 puis 4 éléments au lieu de 2 |
+
+```text
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
+```
+
+#### À corriger par la reprise
+
+- B1 — Comparer la page par son contexte et ses UID, sans utiliser l'identité du tableau. Une simple mise à jour de non-lus pendant getEmails ne doit pas faire perdre la nouvelle ligne dans les deux modes. Prévoir le rattrapage des réponses écartées sans changer de contexte à tort. Ajouter un test vu rouge pendant la première lecture avec une seule ligne pour le fil.
+
+#### Arbitrage humain
+
+Aucun.
