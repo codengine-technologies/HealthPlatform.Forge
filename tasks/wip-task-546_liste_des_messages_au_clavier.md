@@ -1,6 +1,7 @@
 # todo-task-546.md — Liste des messages au clavier
 
 **Repos**: client-angular, api-mail
+**Couloir**: forge-5
 **Dependencies**: aucune (task-545 touche aussi le regroupement par fil de la liste : conflit possible, réglé par la PR)
 **Epic**: E029
 **EpicTitle**: Vue messagerie de weda2 : charte, clavier et vocabulaire
@@ -39,6 +40,10 @@ actions que la souris.
 
 1. **Entrer dans la liste** : la touche Tab arrive sur une seule ligne : le message ouvert, sinon le premier de la
    liste. Un second Tab sort de la liste. Une ligne qui a le focus a un contour visible.
+
+   > **Précisé par l'humain le 2026-12-19** (`questions/task-546.md`, option A) : sur une ligne qui a des actions,
+   > Tab parcourt les actions de cette seule ligne (règle 5), puis sort de la liste sans traverser les autres
+   > lignes ; ↑ et ↓ changent de ligne. Le « second Tab sort de la liste » vaut pour une ligne sans action.
 2. **Se déplacer** : ↑ et ↓ passent à la ligne précédente ou suivante, Début et Fin à la première ou la dernière
    ligne affichée. Sur la dernière ligne, ↓ ne fait rien : la page suivante reste un geste explicite, avec les
    boutons de pagination.
@@ -116,3 +121,21 @@ actions que la souris.
 - **Référentiels métier** : aucun.
 - **Hébergement HDS** : inchangé — aucune donnée nouvelle.
 - **AIPD / impact RGPD** : inchangée — même finalité, mêmes données, mêmes destinataires.
+
+## Branches
+
+> **Pré-flight** — api-mail basculé : feat/hpf-task-472-regle-14-chaque-personne-son-acces (task-472 en done-) → develop @46c8fcb1
+> forge NON MIS À JOUR : des modifications locales seraient écrasées (rien n'a bougé). Journal synchronisé par `lane.sh sync` avant réservation.
+
+- `client-angular` (pushed, TFS) : feat/hpf-task-546-liste-des-messages-au-clavier — depuis feature/nova-mss-weda-integration @f711f3a4
+- `api-mail` (pushed) : feat/hpf-task-546-liste-des-messages-au-clavier — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-546-liste-des-messages-au-clavier
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-546 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 3 min 13 s | 2 (2 min 06 s) | — | — | client-angular 1B/0T, api-mail 1B/0T |
+| /develop | failed | 16 s | — | — | — | Arbitrage humain à l’étape 0 — questions/task-546.md |
+| **Total cycle** | | **3 min 30 s** | **2 (2 min 06 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |

@@ -1,0 +1,114 @@
+# todo-task-554 — /develop : compter les wip par couloir
+
+**Repos**: forge *(plan de contrôle `HealthPlatform.Forge` : `agents/develop.md` et la prévention de la règle 4)*
+**Dependencies**: aucune
+**Epic**: aucun
+
+> Demande humaine du 2026-12-19, transmise par le coordinateur `pilote-forge`, après la décision du même jour inscrite
+> dans `questions/task-545.md` (en tête : « Résolu le 2026-12-19 par l'humain ») : à l'étape 0 de `/develop`
+> (point 3), les `wip-*` se comptent **par couloir**, comme au pré-flight de `/forge`.
+>
+> **Ordre** : cette task passe avant task-553 (bubblewrap dans `provision.sh`), parce qu'elle débloque les workers. Les
+> deux touchent le plan de contrôle et ne peuvent pas tourner en même temps.
+
+## Ce qui est établi (lecture du 2026-12-19)
+
+- **`agents/develop.md`, Step 0, point 3** (vers la ligne 212) : « `tasks/wip-{task-id}[_{titre}].md` is the only wip
+  task. If multiple `wip-*` files coexist, abort : the autonomous loop serialises tasks, parallel `wip-*` is a sign
+  something is off. » Ce texte précède les couloirs parallèles (2026-12-10).
+- **`agents/orchestrator.md`, pré-flight de `/forge`** (vers la ligne 139) compte déjà par couloir : au plus une
+  `wip-*` dont `**Couloir**:` vaut `Tools/lanes/lane.sh id` ; les `wip-*` des autres couloirs sont normales et ne
+  comptent pas ; une `wip-*` sans `**Couloir**:` est antérieure aux couloirs et compte pour le couloir du poste. Plus
+  d'une → arrêt avec la liste des fautives.
+- **L'incident** : le 2026-12-19, un worker Codex de task-545 a appliqué le point 3 à la lettre sur forge-1 et s'est
+  arrêté devant cinq `wip-*`, une par VM (task-543, 545, 546, 549, 552). Claude Code laissait passer ce cas, parce
+  qu'il comprenait l'intention, et l'écart ne s'était pas vu. Le cycle de task-545 a attendu une décision humaine pour
+  une règle que `CLAUDE.md` tranchait déjà (« Couloirs parallèles »).
+- **Les autres textes** :
+  - `.claude/commands/develop.md` (point 1 : « Pre-flight (task in `wip-*`, branches exist…, working trees clean) ») ne
+    compte pas les `wip-*` et n'a rien de faux ;
+  - `.claude/commands/start.md` et `AGENTS.md` n'ont pas cette formule ;
+  - aucun autre playbook de `agents/` ni de `.claude/commands/` n'exige une seule `wip-*` dans le workspace
+    (`grep` sur `wip-*`, « only wip », « multiple wip »).
+
+## Objectif
+
+`/develop` applique, à l'étape 0, la même règle que le pré-flight de `/forge` : une seule `wip-*` par couloir.
+Ce sont la même règle et le même vocabulaire ; un agent qui lit l'un ou l'autre texte à la lettre prend la même décision.
+Les `wip-*` des autres couloirs n'arrêtent plus un cycle.
+
+## Règles
+
+1. **La règle** (décision humaine du 2026-12-19) : à l'étape 0 de `/develop`, ne comptent que les `wip-*` dont
+   `**Couloir**:` vaut `Tools/lanes/lane.sh id`, plus celles qui n'ont pas de `**Couloir**:` quand le couloir courant
+   est celui du poste. La task en cours doit être l'une d'elles, et la seule. Sinon, arrêt avec la liste des fautives.
+2. **Même définition aux deux endroits** : le texte de `agents/develop.md` reprend les termes de
+   `agents/orchestrator.md` (couloir courant, `wip-*` sans `**Couloir**:` = poste, autres couloirs ignorés). Il ajoute
+   pourquoi les autres couloirs ne comptent pas (couloirs parallèles, 2026-12-10) et cite la décision de task-545.
+3. **Hors périmètre** : les autres contrôles de l'étape 0 ne changent pas (task en `wip-`, branches extraites, arbres
+   propres). Le décompte des `review-*` n'est pas touché, et `lane.sh claim` reste le verrou entre couloirs.
+4. **Prévention (règle d'or 1 et 3)** : le défaut vient de deux textes qui disaient la même règle de deux façons,
+   et dont l'un a vieilli seul. La prévention retenue (une seule commande partagée, une ligne qui renvoie à l'autre
+   texte, ou un test qui relit les deux) est choisie par `/develop`. Elle doit satisfaire deux conditions :
+   - un test, vu **rouge** sur le `agents/develop.md` actuel et vert après, garantit qu'aucun playbook de `agents/` ni
+     de `.claude/commands/` n'exige à nouveau une `wip-*` unique dans tout le workspace ;
+   - si la règle devient une commande (par exemple une sous-commande de `Tools/lanes/lane.sh` qui liste les `wip-*` du
+     couloir), `/develop` et le pré-flight de `/forge` l'appellent tous deux, et `Tools/lanes/test_lane.sh` la couvre :
+     un couloir avec sa seule task, des `wip-*` d'autres couloirs, une `wip-*` sans `**Couloir**:`, deux `wip-*` dans le
+     même couloir.
+5. **Récidive** : la règle d'or 3 s'applique à la lecture. Codex lit les playbooks à la lettre, ce qui est voulu
+   (`AGENTS.md`). Le `## Develop log` signale tout autre écart du même type, une règle d'avant les couloirs restée
+   absolue, trouvé pendant la task. Il ne le corrige pas sans une décision humaine.
+
+## Definition of Done
+
+- [ ] `agents/develop.md`, Step 0, point 3 : compte par couloir, dans les termes de la règle 1, avec la référence à la
+      décision du 2026-12-19 (task-545) *(règles 1, 2)*
+- [ ] `agents/orchestrator.md` et `agents/develop.md` disent la même règle (relecture côte à côte consignée au
+      `## Develop log`, ou commande commune appelée par les deux) *(règle 2)*
+- [ ] Test de prévention versionné, joué par une commande citée au `## Develop log`. Il est vu **rouge** sur le
+      `agents/develop.md` actuel, puis vert *(règle 4)*
+- [ ] Si une commande partagée est créée : `bash Tools/lanes/test_lane.sh` vert, avec les quatre cas de la règle 4
+      vus rouges avant le code *(règle 4)*
+- [ ] `.claude/commands/develop.md`, `.claude/commands/start.md` et `AGENTS.md` relus : changés seulement s'ils portent
+      la formule absolue (constat du 2026-12-19 : aucun ne la porte), relecture consignée *(règle 2)*
+- [ ] Les autres contrôles de l'étape 0 sont inchangés (`git diff` limité au point 3 et à la prévention) *(règle 3)*
+- [ ] Règle d'or 7 : le diff du plan de contrôle est relu par l'humain avant le push sur `develop`
+- [ ] Mesure (règle d'or 5) : avant, un arrêt (task-545, 2026-12-19, cinq `wip-*` sur cinq couloirs) ; après, aucune
+      `questions/task-*.md` sur ce motif dans les cycles suivants (`grep -l "wip-" questions/*.md`, relu)
+
+## Manual Test Plan
+
+- Lire côte à côte `agents/develop.md` (Step 0, point 3) et `agents/orchestrator.md` (pré-flight, décompte des
+  `wip-*`) : même règle et mêmes cas (couloir courant, autres couloirs, `wip-*` sans `**Couloir**:`).
+- Jouer le test de prévention (commande du `## Develop log`) : vert. Remettre l'ancienne phrase dans une copie de
+  `agents/develop.md` passée au test : rouge.
+- Si une commande partagée existe : sur une VM dont le plan de contrôle compte des `wip-*` de plusieurs couloirs, la
+  lancer et vérifier qu'elle ne liste que celles du couloir de la machine.
+- Après le merge, sur une VM où d'autres couloirs ont une task en `wip-`, lancer un `/pilote {task} --agent codex`
+  (ou `/start` d'une task `todo-*`) : `/develop` passe l'étape 0 sans s'arrêter sur les `wip-*` des autres VM.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : hors couloir — playbook interne de la forge, aucune fonctionnalité médecin
+- **Vague Ségur** : hors Ségur — outillage de développement
+- **Exigences DSR honorées** : non applicable — aucun comportement produit
+- **INS** : non applicable — aucune donnée patient manipulée
+- **Authentification PS** : non applicable — aucun accès PS
+- **Habilitations** : non applicable
+- **Interop CI-SIS** : non applicable — aucun échange métier
+- **Tracé PGSSI-S** : non applicable — les task files ne portent aucune donnée de santé
+- **Consentement patient** : non applicable
+- **Référentiels métier** : aucun
+- **Hébergement HDS** : non — aucune donnée de santé
+- **AIPD / impact RGPD** : inchangé — aucun traitement de données personnelles
+
+## Notes pour la chaîne
+
+- **Pas de `.feature`** : le BDD est abandonné dans le workspace (CLAUDE.md, règle 1).
+- **Pas de test d'intégration (règle 1b) ni de scénario e2e** : aucun endpoint ni parcours médecin.
+- **`/sonar`, `/lint-*`, `/e2e`** : aucun dépôt applicatif touché, ces étapes sautent.
+- **Changement de la chaîne** : `/develop` change de comportement. Le changement est compatible (il arrête moins
+  souvent, jamais plus). Il peut donc se pousser pendant que d'autres couloirs ont des tasks en vol. Chaque couloir le
+  lit au `pull.sh` suivant.
+- **Pilotage** : `**Repos**: forge`, donc `/pilote` sérialise cette task avec toute autre task du plan de contrôle.

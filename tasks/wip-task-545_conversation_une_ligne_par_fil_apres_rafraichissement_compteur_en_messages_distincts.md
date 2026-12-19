@@ -1,6 +1,7 @@
 # todo-task-545.md — Conversation : une ligne par fil après rafraîchissement, compteur en messages distincts
 
 **Repos**: api-mail, client-angular, client-mobile
+**Couloir**: forge-1
 **Dependencies**: aucune (task-542, en recette, touche aussi `Api/Mail/e2e/scenarios.yml` : simple fusion de registre)
 
 > **Signalé par l'humain le 2026-12-18**, sur le poste, pendant la recette de task-542 (sans lien avec elle). En mode
@@ -155,5 +156,16 @@ arrive pendant que la liste est ouverte, et que son compteur dise **combien de m
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /start | failed | 7.2 s | — | — | — | Pré-flight refusé, task-542 en wip sur api-mail et client-angular |
-| **Total cycle** | | **7.2 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /start | ok | 4 min 03 s | — | — | — | — |
+| /develop | failed | 20 s | — | — | — | Pré-flight étape 0.3 — cinq fiches wip, une par couloir. Arbitrage demandé. |
+| **Total cycle** | | **4 min 24 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Branches
+
+> **Pré-flight**
+> api-mail        basculé : feat/hpf-task-542-vue-email-du-poste-une-information-un (task-542 en done-) → develop @46c8fcb1
+> client-angular  basculé : feat/hpf-task-542-vue-email-du-poste-une-information-un (task-542 en done-) → feature/nova-mss-weda-integration @f711f3a4
+
+- `api-mail` (pushed) : fix/hpf-task-545-conversation-une-ligne-par-fil-apres — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-545-conversation-une-ligne-par-fil-apres
+- `client-angular` (pushed, TFS) : fix/hpf-task-545-conversation-une-ligne-par-fil-apres — depuis feature/nova-mss-weda-integration
+- `client-mobile` (pushed) : fix/hpf-task-545-conversation-une-ligne-par-fil-apres — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-545-conversation-une-ligne-par-fil-apres
