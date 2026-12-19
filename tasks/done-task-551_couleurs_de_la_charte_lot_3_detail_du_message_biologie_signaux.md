@@ -195,7 +195,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /lint-mobile | skipped | 0.8 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 29 s | — | — | — | e2e ×2 (3 min 01 s), Socle joué, mobile 1 et Angular 2, parité verte |
 | /review | ok | 1 min 23 s | — | — | — | APPROVED, DoD 9/9, vert de /develop réutilisé sur 91bdb0c0, PR 12701 |
-| **Total cycle** | | **22 min 15 s** | **5 (2 min 53 s)** | **18 (13 min 08 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 48 s | — | — | — | E029 v0.7, 22 tâches liées, 0 RG, modèle task-driven |
+| **Total cycle** | | **23 min 03 s** | **5 (2 min 53 s)** | **18 (13 min 08 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×14 (2 min 33 s)
 

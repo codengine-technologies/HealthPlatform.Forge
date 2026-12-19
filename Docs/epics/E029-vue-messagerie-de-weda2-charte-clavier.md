@@ -4,7 +4,7 @@
 > **Modèle** : task-driven
 > **Version** : 0.1
 > **Audience** : médecins, équipes du cabinet, responsables produit et direction
-> **Dernière mise à jour** : 2026-12-19
+> **Dernière mise à jour** : 2026-12-20
 > **Vue ingénierie** : [Historique détaillé](E029-Changelogs.md)
 
 ---
@@ -24,11 +24,12 @@
   - [5.4 Lire les résultats de biologie](#54-lire-les-résultats-de-biologie)
   - [5.5 Lire le tableau de bord](#55-lire-le-tableau-de-bord)
   - [5.6 Rédiger et suivre une conversation](#56-rédiger-et-suivre-une-conversation)
+  - [5.7 Lire les signalements dans un message](#57-lire-les-signalements-dans-un-message)
 - [6. Règles métier transverses](#6-règles-métier-transverses)
 - [7. Contraintes et hypothèses](#7-contraintes-et-hypothèses)
 - [8. Critères d’acceptation](#8-critères-dacceptation)
 - [9. Hors périmètre](#9-hors-périmètre)
-- [État de couverture (2026-12-19)](#état-de-couverture-2026-12-19)
+- [État de couverture (2026-12-20)](#état-de-couverture-2026-12-20)
 - [Synthèse fonctionnelle des changelogs](#synthèse-fonctionnelle-des-changelogs)
 
 <!-- toc:end -->
@@ -61,7 +62,7 @@ Le médecin retrouve dans la messagerie les repères visuels et les mots qu'il c
 | Repères visuels de Weda | Repérer le message ouvert et le filtre actif, lire les compteurs des dossiers et les initiales sur fond coloré. | task-549 | ✅ Validée |
 | Liste au clavier | Parcourir les messages avec les flèches, ouvrir un message avec Entrée et cocher des lignes avec Espace en mode sélection. | task-546 | ✅ Validée |
 | Rédaction et conversation | Reconnaître les commandes de rédaction, de conversation et de l’assistant aux couleurs de Weda. | task-550 | 🟢 Prête à valider |
-| Lecture des messages | Repérer les pièces jointes et les signalements dans un message. | task-551 | 🟡 En cours |
+| Lecture des messages | Lire les pièces jointes et distinguer une anomalie d’une valeur critique dans l’anneau et le message. | task-551 | 🟢 Prête à valider |
 | Fiche patient et biologie | Distinguer les résultats normaux, anormaux et critiques dans la grille et sur les jauges. | task-557 | 🟢 Prête à valider |
 | Tableau de bord | Repérer les messages non lus et distinguer les anomalies des résultats critiques. | task-558 | 🟢 Prête à valider |
 | Journal des actes | Distinguer les filtres et les lignes du journal par leur couleur. | task-559 | 🟡 En cours |
@@ -80,7 +81,7 @@ Le médecin retrouve dans la messagerie les repères visuels et les mots qu'il c
 | Commandes de la fiche patient | Retrouver les boutons et les champs de Weda sur la fiche et le tableau de bord. | task-572 | Prévue |
 | Commandes de gestion | Utiliser les contrôles de Weda dans le journal, les contacts et les réglages. | task-573 | Prévue |
 
-Le [bilan d’avancement](#état-de-couverture-2026-12-19) figure en fin de document.
+Le [bilan d’avancement](#état-de-couverture-2026-12-20) figure en fin de document.
 
 ---
 
@@ -96,6 +97,7 @@ flowchart TD
     K --> L["Vérifier les destinataires puis envoyer"]
     D --> E["Repérer le message dans la liste"]
     E --> F["Ouvrir le message pour le lire"]
+    F --> M["Consulter les résultats de biologie du message"]
     B -->|Oui| J["Consulter les compteurs du tableau de bord"]
     A --> H["Rechercher un patient"]
     H --> I["Ouvrir sa fiche et consulter ses résultats"]
@@ -142,11 +144,19 @@ Appuyez sur Tab pour rejoindre le message ouvert ou, à défaut, le premier mess
 2. Vérifiez les destinataires puis choisissez « Envoyer ». Dans une conversation, vos messages apparaissent à droite sur fond bleu et les réponses à gauche sur fond clair.
 3. Dans l’assistant, retrouvez votre question sur fond bleu et la réponse sur fond clair.
 
+### 5.7 Lire les signalements dans un message
+
+1. Dans la liste, un anneau brun foncé signale une anomalie et un anneau rouge une valeur critique. Les pointillés indiquent les étapes restantes. Retrouvez la légende dans les réglages.
+2. Ouvrez le message. Dans le volet de biologie, les couleurs des valeurs permettent de distinguer les deux niveaux de gravité, y compris pour un résultat antérieur au début du suivi.
+3. Dans la fenêtre d’acquittement, vérifiez les valeurs signalées. Le titre peut mentionner une valeur critique même lorsqu’il s’agit d’une anomalie simple.
+
 ---
 
 ## 6. Règles métier transverses
 
 L’adresse au-dessus des dossiers indique la boîte dans laquelle le médecin agit. Le bandeau de Weda conserve l’identité de la personne connectée, y compris lorsqu’elle travaille par délégation.
+
+Chaque étiquette garde la couleur que vous lui avez attribuée. La couleur du texte s’adapte au fond. Les documents médicaux conservent leur taille de texte.
 
 Les droits d’accès restent identiques. Les actions au clavier et à la souris ont le même effet. Ces évolutions d’ergonomie ne répondent à aucune nouvelle exigence Ségur.
 
@@ -173,7 +183,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 
 ---
 
-## État de couverture (2026-12-19)
+## État de couverture (2026-12-20)
 
 | Fonctionnalité | Statut | Couverture | Tâche contributive |
 |---|---|---|---|
@@ -181,7 +191,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Repères visuels de Weda | ✅ Validée | 100 % | task-549 |
 | Liste au clavier | ✅ Validée | 100 % | task-546 |
 | Rédaction et conversation | 🟢 Prête à valider | 100 % | task-550 |
-| Lecture des messages | 🟡 En cours | 0 % | task-551 |
+| Lecture des messages | 🟢 Prête à valider | 100 % | task-551 |
 | Fiche patient et biologie | 🟢 Prête à valider | 100 % | task-557 |
 | Tableau de bord | 🟢 Prête à valider | 100 % | task-558 |
 | Journal des actes | 🟡 En cours | 0 % | task-559 |
@@ -200,7 +210,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Commandes de la fiche patient | Prévue | 0 % | task-572 |
 | Commandes de gestion | Prévue | 0 % | task-573 |
 
-**Couverture EPIC consolidée : 27 %**. Sur 22 évolutions prévues, trois sont validées et trois attendent la recette humaine (rédaction et conversation, fiche patient, tableau de bord).
+**Couverture EPIC consolidée : 32 %**. Sur 22 évolutions prévues, trois sont validées et quatre attendent la recette humaine. Elles concernent la rédaction et la conversation, la lecture des messages, la fiche patient et le tableau de bord.
 
 ---
 
@@ -214,6 +224,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 - v0.4 — Dans la fiche patient, les résultats de biologie reprennent les couleurs de Weda. La grille et les jauges distinguent les anomalies des valeurs critiques.
 - v0.5 — Le tableau de bord reprend le bleu des messages non lus et les repères ambre et rouge de la fiche patient.
 - v0.6 — Les commandes de rédaction indisponibles se distinguent par leur contour. Les couleurs de Weda aident à différencier les interlocuteurs et à repérer une erreur.
+- v0.7 — Dans la liste des messages, le brun foncé distingue une anomalie du rouge d’une valeur critique. Le médecin retrouve ces repères en ouvrant le message.
 
 ---
 
