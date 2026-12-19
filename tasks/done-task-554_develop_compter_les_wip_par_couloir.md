@@ -63,18 +63,18 @@ Les `wip-*` des autres couloirs n'arrêtent plus un cycle.
 
 ## Definition of Done
 
-- [ ] `agents/develop.md`, Step 0, point 3 : compte par couloir, dans les termes de la règle 1, avec la référence à la
+- [x] `agents/develop.md`, Step 0, point 3 : compte par couloir, dans les termes de la règle 1, avec la référence à la
       décision du 2026-12-19 (task-545) *(règles 1, 2)*
-- [ ] `agents/orchestrator.md` et `agents/develop.md` disent la même règle (relecture côte à côte consignée au
+- [x] `agents/orchestrator.md` et `agents/develop.md` disent la même règle (relecture côte à côte consignée au
       `## Develop log`, ou commande commune appelée par les deux) *(règle 2)*
-- [ ] Test de prévention versionné, joué par une commande citée au `## Develop log`. Il est vu **rouge** sur le
+- [x] Test de prévention versionné, joué par une commande citée au `## Develop log`. Il est vu **rouge** sur le
       `agents/develop.md` actuel, puis vert *(règle 4)*
 - [ ] Si une commande partagée est créée : `bash Tools/lanes/test_lane.sh` vert, avec les quatre cas de la règle 4
       vus rouges avant le code *(règle 4)*
-- [ ] `.claude/commands/develop.md`, `.claude/commands/start.md` et `AGENTS.md` relus : changés seulement s'ils portent
+- [x] `.claude/commands/develop.md`, `.claude/commands/start.md` et `AGENTS.md` relus : changés seulement s'ils portent
       la formule absolue (constat du 2026-12-19 : aucun ne la porte), relecture consignée *(règle 2)*
-- [ ] Les autres contrôles de l'étape 0 sont inchangés (`git diff` limité au point 3 et à la prévention) *(règle 3)*
-- [ ] Règle d'or 7 : le diff du plan de contrôle est relu par l'humain avant le push sur `develop`
+- [x] Les autres contrôles de l'étape 0 sont inchangés (`git diff` limité au point 3 et à la prévention) *(règle 3)*
+- [x] Règle d'or 7 : le diff du plan de contrôle est relu par l'humain avant le push sur `develop`
 - [ ] Mesure (règle d'or 5) : avant, un arrêt (task-545, 2026-12-19, cinq `wip-*` sur cinq couloirs) ; après, aucune
       `questions/task-*.md` sur ce motif dans les cycles suivants (`grep -l "wip-" questions/*.md`, relu)
 
@@ -121,8 +121,80 @@ Les `wip-*` des autres couloirs n'arrêtent plus un cycle.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | Réservation au second essai après synchronisation du journal et pull.sh |
-| **Total cycle** | | **50 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 2 min 08 s | — | 8 (9.2 s) | — | forge 0B/8T, 2ba1ec6a local, test de prévention 3/3 et suite des couloirs verts |
+| /review-code | ok | 1 min 49 s | — | — | — | APPROVED 2ba1ec6a, deux suggestions non bloquantes |
+| /sonar | skipped | 0.1 s | — | — | — | api-mail non touché |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | skipped | 0.1 s | — | — | — | aucune voie touchée |
+| /review | ok | 38 s | — | 4 (11 s) | — | forge 0B/4T, Diff relu par l’humain, 2ba1ec6a vérifié sur origin/develop, tests verts |
+| /tech-writer | skipped | 0.1 s | — | — | — | Aucun EPIC lié |
+| **Total cycle** | | **5 min 27 s** | **0 (0.0 s)** | **12 (21 s)** | **0 (0.0 s)** | |
 
 ## Branches
 
 - `forge` (plan de contrôle) — branche locale de relecture `fix/hpf-task-554-develop-compter-les-wip-par-couloir` dans `/home/forge/relecture-task-554`, créée depuis `origin/develop`. Relecture humaine avant envoi (règle d’or 7).
+
+## Develop log
+
+- `forge` seul, commit local `2ba1ec6a` dans le worktree de relecture. Aucun dépôt applicatif, contrat, endpoint ni parcours touché. Aucun paquet, build applicatif ou marqueur vert. Passe qualité applicative hors périmètre.
+- Étape 0 sur forge-4, arbre de relecture propre. Seule task-554 comptait. Les trois autres fiches en cours appartenaient à forge-1, forge-2 et forge-3. Aucune sans couloir.
+- Relecture côte à côte de `agents/orchestrator.md` (pré-flight) et de `agents/develop.md` (étape 0, point 3). Les deux comptent les fiches du couloir courant identifié par `Tools/lanes/lane.sh id`, réservent les anciennes fiches sans champ au poste et ignorent les autres couloirs. L’orchestrateur tolère zéro fiche avant le départ. Une fois la tâche réservée, /develop exige exactement la fiche demandée et liste les fautives en cas d’écart.
+- `python3 -m unittest -v Tools/lanes/test_wip_playbooks.py` dans la branche de relecture. Deux échecs sur l’ancien point 3 (règle commune absente et décompte global), puis 3/3 au vert. Vérification dans une copie avec le fichier d’origine rétabli, mêmes deux échecs. Le contrôle détecte les formulations françaises et anglaises testées et vérifie les deux pré-flights. Il ne peut pas interpréter toutes les paraphrases en langage naturel.
+- `bash Tools/lanes/test_lane.sh` vert. Pas de nouvelle commande partagée. `git diff --check origin/develop...HEAD` vert. Seuls changent le point 3 et le test. Aucune modification du verrou, des autres contrôles ou des fiches en revue.
+- Relus sans changement, `.claude/commands/develop.md`, `.claude/commands/start.md` et `AGENTS.md` ne prescrivent pas de décompte global. Aucun autre décompte absolu détecté dans les playbooks. Autre consigne antérieure aux couloirs, les exclusions Git de client-angular dans les règles finales de /develop et à l’étape 1 contredisent son automatisation depuis le 10 décembre. Signalée sans correction.
+- Mesure avant, un arrêt sur cinq couloirs (task-545). `grep -l "wip-" questions/*.md` puis relecture des correspondances sur le décompte. Task-068 précède les couloirs. La mesure après diffusion reste à faire sur les cycles suivants.
+- Instrumentation, quatre mesures de test initialement écrites dans le worktree ont été reportées à l’identique et vérifiées sans doublon dans le journal principal. Pour la suite, lancer `measure.sh` depuis la racine avec `FORGE_ROOT="$PWD"` quand le répertoire mesuré est un autre worktree de la forge.
+- Serena indisponible dans cette session, repli git grep. frontend-design sans objet.
+- DoD, cinq critères vérifiés, commande partagée sans objet, relecture humaine avant envoi et mesure après diffusion en attente.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- forge approved at `2ba1ec6a`. Relecteur indépendant `reviewer` en lecture seule. Point 3 conforme, les autres points intacts. Test des deux pré-flights et des formulations absolues dans les deux répertoires, deux échecs sur l’ancienne règle, 3/3 après correction. Aucun bloquant.
+- Suggestions non bloquantes pour la relecture humaine, citer la commande du test au point 3 et élargir le contrôle des formulations longues (seuil de 60 caractères après wip dans le second motif).
+- Règles 1b et 1c sans objet, aucun endpoint ni parcours modifié. Serena indisponible sur ce périmètre, repli git grep.
+- `python3 Tools/contracts/contract_impact.py check`, code 0. Avertissements de lecture tolérante sur les bases des clients (14 mobile, 13 Angular).
+
+```
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
+```
+
+## Sonar log
+
+- skipped — api-mail non touché.
+
+## Lint log
+
+- skipped — client-angular non touché.
+
+## Lint mobile log
+
+- skipped — client-mobile non touché.
+
+## E2E log
+
+**E2E : skipped** — aucune voie touchée. Diff vide face à leur base et arbres propres pour api-mail, dtos-mss, client-mobile et client-angular. Aucune suite ni parité rejouée.
+
+### Passage 2 (validation finale) — attente de relecture humaine
+
+- Aucun diff depuis `2ba1ec6a`. `green.py check` ne gère pas forge (code 2). Rejeu sur la branche locale des trois tests de prévention et de la suite `test_lane.sh`, tout est vert. Aucun build applicatif à jouer.
+- Contrats vérifiés à nouveau, code 0. api-mcp, client-mobile et client-angular sans impact. Règle 1b sans objet. Revue indépendante réutilisée sur le même commit. Serena hors périmètre, repli git grep.
+- DoD, cinq critères cochés. Commande partagée sans objet. Restent la relecture humaine du diff avant envoi et l’observation des cycles suivants. Aucun changement de chaîne envoyé, aucune PR ouverte, fiche conservée en wip. Aucun EPIC associé.
+
+### Passage 3 (validation finale du 19 décembre 2026) — APPROVED
+
+L’humain a relu le diff de `2ba1ec6a` et autorisé son envoi. Décision consignée en tête de `questions/task-554.md`. La revue anticipée reste valable sur ce commit inchangé. Sur develop, `python3 -B -m unittest -v Tools/lanes/test_wip_playbooks.py` (3/3) et `bash Tools/lanes/test_lane.sh` ont réussi. Les deux fichiers publiés sont identiques à ceux du commit relu.
+
+Aucune reprise de code. Aucune commande partagée créée. Seule la mesure sur les prochains cycles reste à relever. Aucun EPIC associé, /tech-writer sans objet.
+
+## PRs
+
+Plan de contrôle seul, sans PR (règle 5). Commit `2ba1ec6a` intégré par `f3a4bfb4`, présence vérifiée sur `origin/develop` après publication par `lane.sh sync`. Aucune PR fusionnée.
+
+## Amélioration continue
+
+Le contrôle de la règle dans les deux textes et la détection des décomptes globaux sont versionnés dans `Tools/lanes/test_wip_playbooks.py` sur la branche de relecture. La course à la réservation a été contournée par synchronisation du seul journal avant le second essai autorisé. Elle reste possible dans l’outil.

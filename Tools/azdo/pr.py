@@ -134,10 +134,22 @@ def check_source(source: str) -> None:
                       f"{INTEGRATION}, {' ni '.join(FORBIDDEN)}.")
 
 
+def _utf16_len(text: str) -> int:
+    # Azure DevOps compte en unités UTF-16 (.NET) : un caractère hors BMP (émoji) en vaut deux (task-543).
+    return len(text.encode("utf-16-le")) // 2
+
+
 def truncate(text: str) -> str:
-    if len(text) <= DESC_MAX:
+    if _utf16_len(text) <= DESC_MAX:
         return text
-    return text[: DESC_MAX - len(TRUNC_NOTE)] + TRUNC_NOTE
+    budget = DESC_MAX - _utf16_len(TRUNC_NOTE)
+    kept = []
+    for char in text:
+        budget -= _utf16_len(char)
+        if budget < 0:
+            break
+        kept.append(char)
+    return "".join(kept) + TRUNC_NOTE
 
 
 def labels_of(pr_id: int) -> list[str]:
