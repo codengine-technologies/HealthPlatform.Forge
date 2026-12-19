@@ -140,10 +140,11 @@ actions que la souris.
 | /develop | ok | 31 min 04 s | 7 (2 min 28 s) | 6 (35 min 24 s) | — | api-mail 2B/2T, client-angular 4B/4T, client-mobile 1B/0T, e2e ×8 (15 min 16 s) |
 | /review-code | ok | 5 min 16 s | — | — | — | — |
 | /sonar | skipped | 0.2 s | — | — | — | aucun fichier analysé par Sonar |
-| /lint-angular | failed | 6 min 00 s | 2 (2 min 14 s) | 1 (2 min 56 s) | — | 1 itération(s), client-angular 2B/1T, mss:build:production hors budget sur la base et la branche, aucun fichier modifié par le lint |
-| **Total cycle** | | **42 min 29 s** | **11 (6 min 50 s)** | **7 (38 min 20 s)** | **0 (0.0 s)** | |
+| /lint-angular | ok | 39 s | 2 (2 min 14 s) | 1 (2 min 56 s) | — | 1 itération(s), client-angular 2B/1T, Dérogation humaine budget MSS, lint, weda2 et tests verts |
+| /lint-mobile | skipped | 0.1 s | — | — | — | aucun changement mobile |
+| **Total cycle** | | **37 min 07 s** | **11 (6 min 50 s)** | **7 (38 min 20 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×6 (2 min 31 s), restore ×1 (8.0 s)
+Autres commandes mesurées : lint ×8 (2 min 55 s), restore ×1 (8.0 s)
 
 ## Develop log
 
@@ -203,3 +204,12 @@ client-angular : aucun impact
 | 1 | 0 | 0 (arbre identique) | weda2 vert, mss rouge | 3/3 cibles vertes sans cache |
 
 `mss:build:production` dépasse la limite de 1 Mo (2,37 Mo sur ed0c2a20, 2,36 Mo en extraction isolée de f711f3a4). Arrêt au contrôle de build, voir `questions/task-546.md`. Le parcours clavier a été joué isolément en développement. La porte /e2e reste à jouer.
+
+### Reprise du 19/12/2026 après décision humaine
+
+- Dérogation limitée à l’échec de `mss:build:production` sur le budget initial de **1 Mo**. La base f711f3a4 produit **2,36 Mo** et la branche ed0c2a20 **2,37 Mo**, soit environ +0,01 Mo (+0,4 %). Le dépassement sera traité séparément. Budget et project.json inchangés.
+- Même code, arbre propre et empreinte de /develop confirmée. Réutilisation du build weda2 vert et des 3/3 tests Nx affectés sans cache de l’itération 1. Lint final réussi sur les deux projets (cache Nx), ESLint relancé sur 28 fichiers, 0 erreur, 36 avertissements inchangés et 0 correction possible. Aucune autre dérogation.
+
+## Lint mobile log
+
+- skipped — aucun changement mobile.
