@@ -160,7 +160,8 @@ arrive pendant que la liste est ouverte, et que son compteur dise **combien de m
 | /start | ok | 4 min 03 s | — | — | — | — |
 | /develop | ok | 6 min 47 s | 15 (7 min 45 s) | 40 (2 h 02 min) | — | api-mail 3B/9T, client-angular 8B/20T, client-mobile 4B/11T, reprise 1 |
 | /review-code | ok | 3 min 13 s | — | — | — | — |
-| **Total cycle** | | **14 min 04 s** | **15 (7 min 45 s)** | **40 (2 h 02 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 36 min 35 s | 1 (1 min 44 s) | 5 (32 min 18 s) | 3 (1 min 46 s) | 1 itération(s), api-mail 1B/5T |
+| **Total cycle** | | **50 min 39 s** | **16 (9 min 30 s)** | **45 (2 h 34 min)** | **3 (1 min 46 s)** | |
 
 Autres commandes mesurées : lint ×9 (2 min 44 s), restore ×1 (6.8 s)
 
@@ -258,3 +259,23 @@ client-angular : aucun impact
 - api-mail approved at `1f77a7d29714d64a3856a28db97bcf98ca40c504`
 - client-angular approved at `e126b5001fd85947c835197d3a4662babd06f711`
 - client-mobile approved at `d160ab93ab63e4ec900fe4f897e6f28727de3360`
+
+## Sonar log
+
+- Phase 1 — analyse de `1f77a7d2`, Quality Gate OK, zéro nouvelle anomalie et zéro point de sécurité à examiner. La couverture porte sur les 793 lignes à couvrir de la période Sonar, qui dépasse le diff de la tâche. Seuil de 95 % atteint.
+- Phase 2 facultative non engagée. Les 24 anomalies historiques sont hors des fichiers modifiés et la couverture globale dépasse la cible.
+- Build Release réussi, cinq suites OpenCover, 9 115 réussites, 19 ignorés, zéro échec. Marqueur vert renouvelé. Sur SonarQube 26.12, la recherche de points de sécurité exige le paramètre project, vérifié après le refus de projectKey.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | = |
+| New coverage | 100 % | 96,5 % | −3,5 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,3 % | 0,3 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | = |
