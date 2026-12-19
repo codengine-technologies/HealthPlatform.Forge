@@ -152,9 +152,12 @@ Chemins relatifs à `Client/Angular/front/libs/mss/src/`.
 | /start | ok | 2 min 37 s | — | — | — | — |
 | /develop | ok | 10 min 27 s | 15 (5 min 32 s) | 24 (1 h 09 min) | — | api-mail 2B/2T, client-angular 13B/22T, reprise 2, hauteur disponible |
 | /review-code | ok | 1 min 12 s | — | — | — | — |
-| **Total cycle** | | **14 min 16 s** | **15 (5 min 32 s)** | **24 (1 h 09 min)** | **0 (0.0 s)** | |
+| /sonar | skipped | 0.2 s | — | — | — | aucun fichier analysé par Sonar |
+| /lint-angular | ok | 2 min 09 s | — | — | — | — |
+| /lint-mobile | skipped | 0.4 s | — | — | — | no mobile change |
+| **Total cycle** | | **16 min 27 s** | **15 (5 min 32 s)** | **24 (1 h 09 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×11 (3 min 23 s), restore ×1 (8.4 s)
+Autres commandes mesurées : lint ×15 (4 min 26 s), restore ×1 (8.4 s)
 
 ## Develop log
 
@@ -228,3 +231,17 @@ Aucun.
 - Serena : indisponible (MCP absent), repli git grep.
 - api-mail approved at 33483aceff08d699c085e0cecbdcd28d416e9441. Catalogue v1 conforme. Aucun endpoint modifié. Trois consommateurs sans impact et mêmes avertissements que dans le journal de développement.
 - client-angular approved at 7302e007. B1 et B2 corrigés. Projection, accessibilité et menu relus. E2E-MAILBOX-008 rouge puis vert sur la disposition initiale, le bandeau tardif et la hauteur de 400 px. Pas de régression identifiée ni d'arbitrage.
+
+## Sonar log
+
+Aucun fichier analysé par Sonar. Seul le catalogue e2e change dans api-mail.
+
+## Lint log
+
+- Mode affected, origin/feature/nova-mss-weda-integration...HEAD, filtre tag:scope:mss. Repli task-367 avec nx show projects puis nx run-many pour mss, mss-lib et mss-e2e. Build et suite sans restriction de portée.
+- 0 erreur, 109 avertissements sur les trois projets. Première liste de fichiers invalide après avancée de la branche distante, comparaison depuis la base commune rétablie.
+- ESLint JSON, 0 erreur et 6 avertissements avant et après, aucun corrigeable ni sur ligne ajoutée (git diff -U0). HTML, SCSS et tests unitaires ignorés par la configuration directe. Aucune itération. Build et suite verts réutilisés, code inchangé.
+
+## Lint mobile log
+
+- skipped — no mobile change
