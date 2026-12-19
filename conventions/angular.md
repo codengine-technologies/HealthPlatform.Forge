@@ -712,6 +712,14 @@ par lint sur du code frais est un échec de lecture de ce fichier.
 - **Origine** : task-442 (/develop, demande produit E023)
 - **Occurrences** : 1
 
+### Rafraîchissement des champs calculés par le serveur
+
+- **Piège** — Ajouter seulement les nouveaux messages conserve l'ancienne ligne du fil avec son ancien compteur et son ancien état de lecture.
+- **Consigne** — Quand une arrivée change un champ calculé par le serveur, relire aussi les lignes déjà chargées qu'elle affecte. En mode Conversation, relire la page dans le même budget de requêtes, respecter son ordre et transférer la sélection à la nouvelle ligne du fil. Vérifier le contexte à chaque réponse, y compris après enrichissement.
+- **Preuve** — Une réponse arrive dans un fil affiché. La liste montre une seule ligne, avec le compteur et le gras du serveur. Une réponse tardive ne remplace jamais une autre page.
+- **Origine** — task-545
+- **Occurrences** — 1
+
 ### liste-ordonnee-par-le-serveur — Un client affiche la réponse du serveur telle quelle, et en lit tous les signaux
 - **Règle** : convention projet (fidélité au serveur, invisible au lint)
 - **Repos** : les deux
