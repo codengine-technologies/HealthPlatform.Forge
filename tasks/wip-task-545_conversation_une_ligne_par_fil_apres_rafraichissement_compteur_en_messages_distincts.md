@@ -159,14 +159,14 @@ arrive pendant que la liste est ouverte, et que son compteur dise **combien de m
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 4 min 03 s | — | — | — | — |
-| /develop | ok | 6 min 47 s | 15 (7 min 45 s) | 40 (2 h 02 min) | — | api-mail 3B/9T, client-angular 8B/20T, client-mobile 4B/11T, reprise 1 |
+| /develop | ok | 31 min 19 s | 19 (10 min 19 s) | 43 (2 h 34 min) | — | api-mail 5B/10T, client-angular 10B/22T, client-mobile 4B/11T, synchronisation 1 |
 | /review-code | ok | 3 min 13 s | — | — | — | — |
 | /sonar | ok | 36 min 35 s | 1 (1 min 44 s) | 5 (32 min 18 s) | 3 (1 min 46 s) | 1 itération(s), api-mail 1B/5T |
 | /lint-angular | ok | 6 min 44 s | 1 (34 s) | 1 (2 min 42 s) | — | 1 itération(s), client-angular 1B/1T, dérogation humaine MSS 2,36 Mo contre 1 Mo, base 2,36 Mo |
 | /lint-mobile | ok | 28 s | — | — | — | — |
 | /e2e | ok | 4 min 19 s | — | — | — | e2e ×2 (3 min 43 s) |
 | /review | changes | 2 min 23 s | — | — | — | synchronisation 1 |
-| **Total cycle** | | **1 h 04 min** | **17 (10 min 05 s)** | **46 (2 h 37 min)** | **3 (1 min 46 s)** | |
+| **Total cycle** | | **1 h 29 min** | **21 (12 min 39 s)** | **49 (3 h 09 min)** | **3 (1 min 46 s)** | |
 
 Autres commandes mesurées : lint ×16 (5 min 44 s), restore ×1 (6.8 s)
 
@@ -216,6 +216,17 @@ Reprise à l'entrée de `/develop` sur forge-1 après arbitrage du 19 décembre.
 - Tests rouges avant correction, puis verts. Les non-lus laissaient la ligne 2 au lieu de 3 en Conversation, et les lignes 2 et 1 sans la 3 en Liste. Un passage en Conversation laissait une seule lecture du dossier au lieu du rattrapage. Test supplémentaire sur un autre dossier de mêmes UID, sans report de la première arrivée.
 - Autocontrôle des appelants par git grep, Serena indisponible. Le minuteur et les notifications utilisent le même rafraîchissement sérialisé. Une page déjà affichée ne rejoue pas le premier lot si seul l'enrichissement est interrompu. Convention Angular complétée.
 - client-angular `e126b500` poussé, marqueur vert renouvelé. La première compilation a signalé la perte du type RxJS à dix opérateurs. Pipeline scindé avant annulation, puis build et 12 cibles de tests verts, ESLint zéro erreur. Passe qualité sans autre changement. API et mobile inchangés, preuves vertes conservées.
+
+### Synchronisation 1
+
+Les trois têtes avant fusion et leurs bases proviennent des branches distantes. Aucun commit local en attente. Aucun changement de comportement ajouté.
+
+- **api-mail** — tête avant fusion : 1f77a7d29714d64a3856a28db97bcf98ca40c504, base avant fusion : 46c8fcb1c583c81a330ba13f3dd85c19d275a490, fusion : ab6f8ea7f33ad8c19d6cf2df806c78907153cdbe.
+  Catalogue combiné automatiquement sans conflit, aucun changement C#. 9 115 tests réussis, 19 ignorés. Build vert en 72.5 s et suite complète en 1761.2 s.
+- **client-mobile** — tête avant fusion : d160ab93ab63e4ec900fe4f897e6f28727de3360, base avant fusion : 6bae283b495f6f5f11218da1f3283f75b5c2b0f1, fusion : d160ab93ab63e4ec900fe4f897e6f28727de3360.
+  Déjà à jour. Aucun conflit ni changement, vert de développement conservé.
+- **client-angular** — tête avant fusion : e126b5001fd85947c835197d3a4662babd06f711, base avant fusion : f711f3a4af51d400634b9c07a8242c41c78f6546, fusion : 51684132b3d60d779529ca188494d41c47b5805c.
+  Conflit de fin de fichier dans `front/e2e/mss-e2e/specs/functional.e2e.ts`. Fichier complet de la branche d’intégration suivi des 52 lignes de E2E-CONV-005, sans réécriture. TypeScript vert, 12 cibles de tests réussies dont 9 en cache. Build vert en 63.5 s et suite complète en 124.0 s.
 
 ## Code Review Summary
 
