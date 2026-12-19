@@ -631,7 +631,11 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   task-551 (170 usages de 28 noms, dont `--ds-color-primary-contrast`). Mesurer chaque signal sur
   les quatre fonds de ligne avec les couleurs compilées. Sur la sélection, warning-600 donne 1,33:1
   et error-600 donne 2,58:1, sous le seuil de 3:1. L’anneau emploie warning-800 et error-700 opaques.
-- **Occurrences** : 5
+  task-559 (89 usages dans le journal, dont `--ds-danger`, `--ds-success` et `--ds-primary-hover`).
+  Vérifier aussi un bouton actif sous le pointeur. Le sélecteur `:hover` seul peut prendre le pas sur
+  le texte inversé et donner la même couleur au texte et au fond. Réserver ce survol aux boutons
+  inactifs ou prévoir le couple de couleurs pour les deux états réunis.
+- **Occurrences** : 6
 
 ### fuseau-fige-sous-vmthreads — `process.env.TZ` ne change pas le fuseau d'un test weda2
 - **Règle** : convention projet (piège d'outillage, invisible au lint)
