@@ -2,7 +2,7 @@
 
 **Repos**: client-angular
 **Reprises**: 1
-**Synchronisations**: 1
+**Synchronisations**: 2
 **Couloir**: forge-3
 **Dependencies**: aucune
 **Epic**: E029
@@ -138,7 +138,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /e2e | ok | 3 min 37 s | — | — | — | e2e ×4 (6 min 18 s), socle et E2E-MAILBOX-008, mobile 1/1, angular 3/3, parité verte |
 | /review | ok | 50 s | 4 (2 min 54 s) | 1 (1 min 53 s) | — | client-angular 4B/1T, APPROVED, PR Azure DevOps 12694 |
 | /tech-writer | ok | 1 min 05 s | — | — | — | E029, 3 tâches, 0 règle clôturée, modèle task-driven |
-| **Total cycle** | | **16 min 02 s** | **21 (10 min 47 s)** | **15 (16 min 01 s)** | **0 (0.0 s)** | |
+| /recette | failed | 50 s | — | — | — | conflit de fusion client-angular (code 4) |
+| **Total cycle** | | **16 min 52 s** | **21 (10 min 47 s)** | **15 (16 min 01 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×16 (4 min 42 s)
 
@@ -213,6 +214,15 @@ Autres commandes mesurées : lint ×16 (4 min 42 s)
 - Conflit dans `front/libs/mss/src/features/mail/mss-mail.component.scss`. Le sélecteur passe dans la colonne des dossiers avec task-552. Son ancien en-tête disparaît ainsi que sa bordure. Les styles encore rendus conservent leurs jetons Weda. Aucun autre changement manuel. Les 21 feuilles emploient 481 références définies, sans repli, taille fixe, hexadécimal ou rgba. Minimum de contraste sur 34 variantes isolées dans Chromium, 6,29:1.
 - Build weda2 vert (40,3 s), TypeScript E2E vert et 13 364 tests réussis en 102,1 s sur 12 cibles, dont neuf en cache. 2 777 tests mss-lib et 2 686 tests weda2 rejoués. Marqueur vert et branche poussée.
 - api-mail hors périmètre, sur develop — base avant fusion : c3524480136e168af02ad3b7f4e60b603e46683f. Avance rapide à e5dba884, ajout de E2E-MAILBOX-008 v1 au périmètre du prochain passage.
+
+### Synchronisation 2 (sur le poste, pendant la recette du 2026-12-19, à la demande de l'humain)
+
+- Cause : `/recette` en code 4, branche en retard de 3 commits sur `feature/nova-mss-weda-integration` (task-545 `65e4cc57`, task-555 `9adbb0a0`, task-546 `a4225678`).
+- Fusion `e43ae970` (avant fusion : `1a0c418a`), poussée sur `feat/hpf-task-549-couleurs-de-la-charte-liste-dossiers`.
+- Conflit `mail-folder-list.component.scss` (`.folder-name-input`) : gardé `font-size: var(--ds-font-size-md)` (task-549) et le bloc `&:focus-visible` (task-546) ; `outline: none` retiré.
+- Fusion automatique de `mail-header.component.scss` : le correctif de task-545 (`var(--ds-color-success, #10b981)`, jeton inexistant) devient `var(--ds-color-background-success-strong)`.
+- **Décision humaine du 2026-12-19** : la barre de gauche d'une ligne sélectionnée reste **verte** (vert Weda `--ds-color-background-success-strong`), non lue comprise ; le non-lu reste bleu Weda. Remplace, pour la barre de sélection, le « bleu Weda » du Manual Test Plan (étape 1).
+- Vérifié : `design-tokens.spec.ts` + specs mail-header / mail-folder-list (123/123), suite mss-lib complète 226 fichiers / 2 794 tests verts, stylelint 0 erreur. Pas de build de production ni de `/review --code` indépendant : la résolution est relue par la recette humaine.
 
 ## Code Review Summary
 

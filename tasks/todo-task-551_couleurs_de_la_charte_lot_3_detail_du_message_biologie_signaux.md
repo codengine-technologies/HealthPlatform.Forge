@@ -1,0 +1,170 @@
+# todo-task-551.md — Couleurs de la charte, lot 3 : détail du message, biologie et signaux
+
+**Repos**: client-angular
+**Dependencies**: task-549 (mergée : elle pose le test « jetons définis », sa liste d'attente et les fonds de ligne Weda)
+**Epic**: E029
+
+> **Origine** : revue de design de la vue `/mail` de weda2 du 2026-12-18 (skill `frontend-design`, lot A, partie 3),
+> validée par l'humain le même jour. Partie 1 : task-549 (liste, dossiers, ossature). Partie 2 : task-550 (rédaction,
+> conversation, assistant, fenêtres). Rédigée le 2026-12-19 à la demande de l'humain, pendant la recette de task-549.
+> task-542, qui corrigeait `mail-tag` et `mail-folder-item`, est mergée : plus rien ne retient ces deux fichiers.
+>
+> **Décisions humaines reprises** :
+> - 2026-12-18 : une taille de texte hors de l'échelle Weda s'arrondit vers le haut (13 px → 14 px, 11 px → 12 px).
+> - 2026-12-19 (recette de task-549) : la barre de gauche d'une ligne sélectionnée est verte
+>   (`--ds-color-background-success-strong`), non lue comprise ; le non-lu reste bleu Weda.
+> - **2026-12-19 (rédaction de cette task) : l'anneau de signaux prend les primitifs Weda lisibles** (règle 6).
+>
+> **Ordre** : à lancer **avant ou après task-550, jamais en même temps**. Les deux vident la même liste d'attente
+> (`pendingMigration` de `design-tokens.spec.ts`), à des lignes voisines.
+
+## Objectif
+
+En tant que médecin qui lit un message, ses pièces jointes et sa biologie dans weda2, je veux retrouver les couleurs,
+les tailles de texte et les contours du reste de Weda, **sans perdre aucun signal** : une anomalie biologique, une
+valeur critique, une étiquette ou un dossier doivent rester aussi visibles qu'aujourd'hui.
+
+Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`api-mail`.
+
+### Ce qui est établi (code relu le 2026-12-19, branche `feature/nova-mss-weda-integration` @ `a4225678`)
+
+- **Les 15 fichiers du lot** (chemins relatifs à `Client/Angular/front/libs/mss/src/`) :
+
+  | Fichier | Jetons inexistants | Replis | Hex | `rgba()` | Tailles fixes |
+  |---|---|---|---|---|---|
+  | `features/mail/components/mail-detail/mail-detail.component.scss` | 38 | 27 | 54 | 14 | 29 |
+  | `features/mail/components/mail-body/mail-body.component.scss` | 17 | 3 | 19 | 6 | 12 |
+  | `features/mail/components/mail-attachment/mail-attachment.component.scss` | 22 | 4 | — | — | 4 |
+  | `features/mail/components/mail-read-only-view/mail-read-only-view.component.scss` | 1 | 5 | 1 | 3 | 4 |
+  | `features/mail/components/medical-html-frame/medical-html-frame.component.ts` | 2 | 1 | 16 | — | 3 |
+  | `features/mail/components/mail-summary/mail-summary.component.scss` | 10 | 3 | — | — | 9 |
+  | `ui/mail-summary/mail-summary.component.scss` | 19 | 4 | 1 | 1 | 13 |
+  | `features/mail/components/mail-side-panel/mail-side-panel.component.scss` | 7 | 9 | 9 | 1 | 2 |
+  | `features/mail/components/weda-patient-panel/weda-patient-panel.component.scss` | — | 16 | 15 | — | — |
+  | `features/mail/components/biology-ack-panel/biology-ack-panel.component.scss` | 2 | 11 | 21 | — | 1 |
+  | `features/mail/components/biology-ack-confirm-dialog/biology-ack-confirm-dialog.component.scss` | 21 | 10 | — | 1 | — |
+  | `features/mail/components/mail-tag/mail-tag.component.scss` | 10 | 3 | 2 | 1 | 4 |
+  | `features/mail/components/mail-folder-item/mail-folder-item.component.scss` | 18 | 5 | — | 1 | 4 |
+  | `features/mail/components/mail-ring-panel/mail-ring-panel.component.scss` | 3 | 4 | 9 | — | 5 |
+  | `ui/mail-ring/mail-ring.component.scss` | — | 1 | 26 | — | 2 |
+  | **Total** | **170** | **106** | **173** | **28** | **92** |
+
+- **Le document médical est dans une iframe isolée** (`medical-html-frame`, task-368) : bac à sable sans script et
+  d'origine opaque. Elle ne voit pas les variables CSS de weda2. Le composant lui injecte donc sa propre palette
+  (`--mss-text-color: #1f2937`, `--mss-primary-color: #1d4ed8`…) en valeurs littérales, et c'est voulu.
+- **L'anneau de signaux** (`ui/mail-ring`, aussi affiché dans la légende des Réglages) a sa palette locale
+  `--mss-ring-*`, en dur, avec une table de contraste calculée sur les **anciens** fonds de ligne (`#f3f4f6`,
+  `#e3f2f8`, `#f0f8fb`). task-549 a changé ces fonds : blanc, survol `--ds-color-background-hover` (`#e4e4e6`),
+  sélection `--ds-color-background-brand-subtle` (`#cdd1fd`), non lu `--ds-color-background-brand-surface`
+  (`#f7f7ff`). La table ne dit plus vrai.
+- **Contraste des jetons Weda sur ces quatre fonds** (calculé le 2026-12-19 ; seuil 3:1 pour un trait de l'anneau,
+  4,5:1 pour un texte) :
+
+  | Signal | Nuance Weda | Blanc / survol / sélection / non lu |
+  |---|---|---|
+  | Anomalie (ambre) | `--ds-color-icon-warning` (warning-600 `#f5a92e`) | 1,98 / 1,56 / 1,33 / 1,86 — invisible |
+  | | warning-700 `#b07921` | 3,75 / 2,95 / 2,52 / 3,52 |
+  | | warning-800 `#6c4a14` | 7,99 / 6,30 / 5,38 / 7,50 |
+  | Critique (rouge) | `--ds-color-icon-error` (error-600 `#f5372e`) | 3,84 / 3,02 / 2,58 / 3,60 |
+  | | error-700 `#d52119` | 5,17 / 4,07 / 3,48 / 4,85 |
+  | Neutre, étapes restantes | `--ds-color-icon-subtle` (neutral-400 `#8e8f97`) | 3,22 / 2,53 / 2,17 / 3,02 |
+  | | neutral-500 `#424242` | 10,05 / 7,91 / 6,76 / 9,43 |
+
+  Les jetons sémantiques d'état de Weda, appliqués tels quels, rendraient l'anomalie biologique invisible.
+
+## Règles
+
+1. **Un jeton qui existe, de même rôle** : chaque jeton inexistant est remplacé par le jeton sémantique de
+   `libs/design-system/src/tokens/variables/semantic/` qui porte le même rôle. La table « ancien → nouveau » est
+   écrite dans le `## Develop log`, en reprenant celle de task-549 quand le même jeton y a déjà été remplacé.
+2. **Plus de repli sur un jeton existant** : `var(--ds-…, #xxx)` devient `var(--ds-…)`.
+3. **Plus de couleur en dur** : les hexadécimales et `rgba()` deviennent des jetons. Une ombre prend un jeton
+   `--ds-shadow-*`. **Deux exceptions nommées**, et elles seules :
+   - **l'iframe du document médical** garde des valeurs littérales, puisqu'elle ne voit pas les variables de weda2.
+     Ces valeurs deviennent celles de Weda (texte, surface, bordure, lien en bleu Weda `#303ef5`), chacune suivie en
+     commentaire du jeton qu'elle recopie. Les deux jetons inexistants hors de l'iframe deviennent des jetons
+     existants ;
+   - **l'anneau de signaux** suit la règle 6.
+4. **Tailles de texte sur l'échelle Weda** : chaque taille fixe (px ou `rem`, à 16 px le `rem`) devient un jeton
+   `--ds-font-size-*`. Une taille hors échelle prend la valeur la plus proche ; à égale distance, la plus grande
+   (décision humaine du 2026-12-18) : **13 px → 14 px, 11 px → 12 px, 15 px → 16 px**. La taille du texte du document
+   médical dans l'iframe ne change pas.
+5. **Aucun signal ne s'affaiblit** : un texte sur fond coloré (étiquette, compteur de dossier, pastille de biologie,
+   bandeau d'acquittement) garde un contraste d'au moins 4,5:1. Une valeur anormale et une valeur critique restent
+   distinctes l'une de l'autre et de la valeur normale, dans le panneau de biologie comme dans la fenêtre de
+   confirmation. Les étiquettes gardent chacune leur couleur choisie par le médecin.
+6. **L'anneau prend les primitifs Weda lisibles** (décision humaine du 2026-12-19) :
+   - chaque signal prend, dans sa famille Weda, la nuance **la plus claire qui tient 3:1** sur les quatre fonds de
+     ligne (4,5:1 pour les initiales). Calcul du 2026-12-19 : valeur critique `--ds-color-error-700`, anomalie
+     `--ds-color-warning-800` (l'ambre devient un brun foncé), neutre et étapes restantes `--ds-color-neutral-500`,
+     initiales `--ds-color-neutral-500` ou plus foncé ; le repère « à moi » passe au bleu Weda ;
+   - quand deux signaux tombent sur la même nuance (neutre et étapes restantes), leur forme les distingue déjà
+     (cercle fermé, pointillé) et doit rester ;
+   - la palette reste déclarée une seule fois, en tête de `mail-ring.component.scss` (`--mss-ring-*: var(--ds-…)`),
+     et la table de contraste en commentaire est **recalculée** sur les fonds de task-549 ;
+   - `mail-ring-panel` et la légende des Réglages lisent cette même palette.
+7. **La liste d'attente se vide** : les lignes des 15 fichiers sont retirées de `pendingMigration`
+   (`libs/mss/src/design-tokens.spec.ts`). Aucune ligne n'y est ajoutée, aucun compte n'y augmente.
+8. **Hors périmètre** :
+   - la mise en page (rien ne bouge de place), les libellés et le clavier ;
+   - la liste, les dossiers, la recherche, l'ossature (task-549) ; la rédaction, la conversation, l'assistant et les
+     fenêtres (task-550) ;
+   - les pages hors `/mail` encore dans la liste d'attente (audit, contacts, tableau de bord, patient, réglages,
+     signatures, modèles, envois en attente, gestion des boîtes), `ui/biology` et `ui/biology-value` (fiche patient,
+     tableau de bord) : aucune task à ce jour.
+
+## Definition of Done
+
+- [ ] Build passes : `nx build weda2` (0 erreur)
+- [ ] Tests pass : `npm test` dans `Client/Angular/front` (0 échec)
+- [ ] `design-tokens.spec.ts` vert, avec les 15 lignes du lot retirées de `pendingMigration` ; vu rouge sur un fichier
+      du lot avant migration
+- [ ] Dans les 15 fichiers du lot, vérifiable par `grep` : 0 jeton inexistant, 0 repli sur un jeton existant,
+      0 taille de police fixe, 0 hexadécimale ni `rgba()` en dur hors des deux exceptions de la règle 3
+- [ ] Test de l'anneau : chaque couleur de `--mss-ring-*` est un `var(--ds-…)` défini, et un test vérifie le contraste
+      de chaque signal sur les quatre fonds de ligne (3:1, initiales 4,5:1), vu rouge avec la nuance sémantique
+      `--ds-color-icon-warning`
+- [ ] Table « ancien jeton → nouveau jeton » et table de contraste recalculée de l'anneau dans le `## Develop log`
+- [ ] Entrée `jeton-ds-inexistant` de `conventions/angular.md` : occurrence +1 si un jeton inexistant nouveau est
+      trouvé ; ligne nouvelle sur le contraste des jetons d'état Weda (warning-600 et error-600 sous 3:1 sur les fonds
+      de ligne)
+- [ ] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
+- [ ] `/e2e` vert : socle (aucun parcours ne change)
+
+## Manual Test Plan
+
+- Backend : `cd Api/Mail && dotnet run --project src/AppHost` (profil de développement habituel).
+- weda2 : `cd Client/Angular/front && npm run start:weda2`, puis la page `/mail`.
+- Données : un message avec une biologie qui porte une anomalie et une valeur critique, un compte rendu CDA, une pièce
+  jointe, une étiquette de couleur et un dossier personnel.
+- Avant de monter la branche, faire une capture de chaque écran ci-dessous sur `feature/nova-mss-weda-integration`.
+
+1. **Détail du message** : en-tête, corps, pièces jointes, résumé et panneau patient sont aux couleurs Weda. Les
+   textes de 13 px passent à 14 px.
+2. **Document médical** : le compte rendu CDA s'affiche dans ses couleurs, liens en bleu Weda, taille de texte
+   inchangée.
+3. **Biologie** : l'anomalie et la valeur critique restent nettement distinctes, dans le panneau et dans la fenêtre
+   d'acquittement.
+4. **Anneau** : sur une ligne blanche, survolée, sélectionnée et non lue, chaque trait de l'anneau reste visible.
+   L'anomalie est désormais brun foncé, la valeur critique rouge Weda. La légende des Réglages montre les mêmes
+   couleurs.
+5. **Étiquettes et dossiers** : chaque étiquette garde sa couleur, son texte reste lisible ; les compteurs des dossiers
+   aussi.
+6. Comparer avec les captures d'avant : rien n'a bougé de place.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : médecine de ville (messagerie MSSanté du cabinet).
+- **Vague Ségur** : hors Ségur — couleurs de l'écran, aucune exigence DSR nouvelle.
+- **Exigences DSR honorées** : non applicable.
+- **INS** : non applicable — aucune donnée affichée ne change.
+- **Authentification PS** : inchangée — session PSC (e-CPS) de la messagerie.
+- **Habilitations** : inchangées — aucun geste nouveau.
+- **Interop CI-SIS** : le rendu du CDA (`interop-cda`, XSLT) n'est pas touché ; seule la palette injectée dans l'iframe
+  change. Aucun document produit ni transformé.
+- **Tracé PGSSI-S** : aucun acte nouveau, aucune trace modifiée.
+- **Consentement patient** : non applicable.
+- **Référentiels métier** : aucun. La signalisation des anomalies biologiques (HPRIM, CDA) reste portée par les mêmes
+  données ; seule sa couleur change, à visibilité au moins égale (règles 5 et 6).
+- **Hébergement HDS** : inchangé — aucune donnée nouvelle.
+- **AIPD / impact RGPD** : inchangée — même finalité, mêmes données, mêmes destinataires.
