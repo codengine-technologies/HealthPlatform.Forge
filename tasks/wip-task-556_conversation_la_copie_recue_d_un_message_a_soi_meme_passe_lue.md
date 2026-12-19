@@ -1,7 +1,7 @@
 # todo-task-556.md — Conversation : la copie reçue d'un message envoyé à soi-même passe lue à l'ouverture
 
 **Repos**: api-mail, client-angular, client-mobile
-**Reprises**: 1
+**Reprises**: 2
 **Couloir**: forge-1
 **Dependencies**: aucune (task-545, en recette, touche `mail-state.service.ts` des deux clients et
 `Api/Mail/e2e/scenarios.yml` : à reprendre après son merge pour éviter une synchronisation)
@@ -139,8 +139,8 @@ le même jour (sans lien).
 |---|---|---|---|---|---|---|
 | /start | ok | 3 min 38 s | — | — | — | — |
 | /develop | ok | 7 min 10 s | 14 (5 min 47 s) | 21 (53 min 20 s) | — | api-mail 6B/5T, client-angular 4B/8T, client-mobile 4B/8T |
-| /review-code | changes | 2 min 22 s | — | — | — | reprise 1 |
-| **Total cycle** | | **13 min 11 s** | **14 (5 min 47 s)** | **21 (53 min 20 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 13 s | — | — | — | reprise 2 |
+| **Total cycle** | | **14 min 02 s** | **14 (5 min 47 s)** | **21 (53 min 20 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×5 (1 min 20 s), restore ×1 (7.7 s)
 
@@ -192,6 +192,16 @@ client-angular : aucun impact
 - B1 weda2 : prouver par mutation du filtre isRead qu’une arrivée entre page 1 et relecture du fil reste non lue et ne baisse pas le compteur.
 - S1 weda2 : préserver la pastille pour cette arrivée lors d’une relecture avec une bulle envoyée. Vérifier la garde contre une réponse périmée.
 - S2 mobile : prouver les gardes de changement de boîte et de page pendant la relecture.
+
+#### Arbitrage humain
+Aucun.
+
+### Passage 2 (revue anticipée) — CHANGES REQUESTED
+- Relecteur indépendant reviewer, Serena : indisponible (permissions MCP), repli git grep. B1, S1 et S2 corrigés. Contrats inchangés, règle 1b vérifiée comme au passage 1.
+- B2 introduit en reprise 1, distinct de B1. Un élément non lu déjà présent et exclu des bulles peut déclencher une pastille à chaque synchronisation.
+
+#### À corriger par la reprise
+- B2 weda2 : voir rouge puis vert un élément du fil non lu absent des bulles dès l’ouverture, sans fausse pastille après synchronisation. Préserver la preuve de B1.
 
 #### Arbitrage humain
 Aucun.
