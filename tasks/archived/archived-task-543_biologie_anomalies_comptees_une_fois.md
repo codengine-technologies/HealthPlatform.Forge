@@ -554,3 +554,13 @@ Démontage : aucun conteneur e2e résiduel ; ports 5052, 3993, 3465, 3143, 4200,
 Validation finale (2026-12-18) : api-mail build + suite complète vertes (8 878 tests, 19 ignorés), vert marqué par /review ;
 client-angular, vert de /develop réutilisé (a36be0c4) ; aucun commit depuis les SHA approuvés ; les deux branches
 à jour de leur branche d'intégration ; E2E vert.
+
+## Merged
+
+- Date : 2026-12-19, par `/merge task-543 --i-tested` (attestation humaine, HAG).
+- api-mail : squash `c3524480` — PR #417 mergée, label retiré, branche distante et locale supprimées.
+- client-angular : PR 12645 complétée (squash) dans `feature/nova-mss-weda-integration` → `a3264a4e`, label retiré,
+  branche source supprimée sur TFS, branche locale supprimée.
+- Nuit e2e : nuit du 2026-12-19 verte (`nightly.py merge-check` 0).
+- CI `develop` api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/50483971929
+- Staging : aucune branche staging pour ce run (`/pilote`).
