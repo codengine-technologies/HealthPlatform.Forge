@@ -55,7 +55,7 @@ Le médecin retrouve dans la messagerie les repères visuels et les mots qu'il c
 |---|---|---|---|
 | Boîte active | Vérifier l’adresse au-dessus des dossiers et changer de boîte depuis cette même ligne. | task-552 | 🟢 Prête à valider |
 | Repères visuels de Weda | Repérer le message ouvert et le filtre actif, lire les compteurs des dossiers et les initiales sur fond coloré. | task-549 | 🟡 En cours |
-| Liste au clavier | Parcourir les messages avec les flèches, ouvrir un message avec Entrée et cocher des lignes avec Espace en mode sélection. | task-546 | 🟡 En cours |
+| Liste au clavier | Parcourir les messages avec les flèches, ouvrir un message avec Entrée et cocher des lignes avec Espace en mode sélection. | task-546 | 🟢 Prête à valider |
 
 Le [bilan d’avancement](#état-de-couverture-2026-12-19) figure en fin de document.
 
@@ -83,12 +83,12 @@ flowchart TD
 
 ### 5.2 Parcourir la liste au clavier
 
-Le parcours au clavier est en cours de réalisation. Avec Tab, le médecin rejoint le message ouvert ou, à défaut, le premier message affiché. Le contour indique la ligne active.
+Appuyez sur Tab pour rejoindre le message ouvert ou, à défaut, le premier message affiché. Un contour indique la ligne active et ses commandes apparaissent.
 
 - Les flèches haut et bas changent de ligne. Début et Fin rejoignent les extrémités de la page. Pour passer à la page suivante, utilisez la pagination.
 - Entrée ouvre le message. Avec le volet de lecture, la ligne reste active. Sans volet, « Retour » ramène à cette ligne.
 - En mode sélection, Espace coche ou décoche la ligne et met le compteur à jour. Hors de ce mode, Espace ouvre le message.
-- Tab parcourt les actions de la ligne active, puis quitte la liste.
+- Appuyez sur Tab pour parcourir les commandes de cette seule ligne. Après la dernière commande, Tab quitte la liste. Pour atteindre un autre message, utilisez les flèches depuis la ligne.
 
 ---
 
@@ -127,9 +127,9 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 |---|---|---|---|
 | Boîte active | 🟢 Prête à valider | 100 % | task-552 |
 | Repères visuels de Weda | 🟡 En cours | 0 % | task-549 |
-| Liste au clavier | 🟡 En cours | 0 % | task-546 |
+| Liste au clavier | 🟢 Prête à valider | 100 % | task-546 |
 
-**Couverture EPIC consolidée : 33 %** (une fonctionnalité sur trois prête pour la recette). La couverture compte les fonctionnalités terminées, sans estimer la part du travail en cours.
+**Couverture EPIC consolidée : 67 %** (deux fonctionnalités sur trois prêtes pour la recette). La couverture compte les fonctionnalités terminées, sans estimer la part du travail en cours.
 
 ---
 
@@ -138,6 +138,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 ### Fonctionnalités métier
 
 - v0.1 — L’adresse de la boîte remplace le titre « Dossiers ». La liste et le volet de lecture gagnent une ligne en hauteur. Le médecin garde l’adresse sous les yeux lorsqu’il lit un message.
+- v0.2 — Le médecin peut lire et trier ses messages au clavier. « Retour » le ramène à sa ligne et le compteur indique combien de messages il a cochés.
 
 ---
 
