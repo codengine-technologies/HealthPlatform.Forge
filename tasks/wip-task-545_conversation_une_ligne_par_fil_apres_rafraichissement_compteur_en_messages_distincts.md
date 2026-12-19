@@ -160,13 +160,13 @@ arrive pendant que la liste est ouverte, et que son compteur dise **combien de m
 |---|---|---|---|---|---|---|
 | /start | ok | 4 min 03 s | — | — | — | — |
 | /develop | ok | 31 min 19 s | 19 (10 min 19 s) | 43 (2 h 34 min) | — | api-mail 5B/10T, client-angular 10B/22T, client-mobile 4B/11T, synchronisation 1 |
-| /review-code | ok | 3 min 13 s | — | — | — | — |
+| /review-code | ok | 1 min 39 s | — | — | — | revue de la synchronisation 1 |
 | /sonar | ok | 36 min 35 s | 1 (1 min 44 s) | 5 (32 min 18 s) | 3 (1 min 46 s) | 1 itération(s), api-mail 1B/5T |
 | /lint-angular | ok | 6 min 44 s | 1 (34 s) | 1 (2 min 42 s) | — | 1 itération(s), client-angular 1B/1T, dérogation humaine MSS 2,36 Mo contre 1 Mo, base 2,36 Mo |
 | /lint-mobile | ok | 28 s | — | — | — | — |
 | /e2e | ok | 4 min 19 s | — | — | — | e2e ×2 (3 min 43 s) |
 | /review | changes | 2 min 23 s | — | — | — | synchronisation 1 |
-| **Total cycle** | | **1 h 29 min** | **21 (12 min 39 s)** | **49 (3 h 09 min)** | **3 (1 min 46 s)** | |
+| **Total cycle** | | **1 h 27 min** | **21 (12 min 39 s)** | **49 (3 h 09 min)** | **3 (1 min 46 s)** | |
 
 Autres commandes mesurées : lint ×16 (5 min 44 s), restore ×1 (6.8 s)
 
@@ -294,6 +294,21 @@ client-angular : aucun impact
   - Client/Angular a3264a4e feat(mss): biologie — les anomalies comptées une fois — task-543
   - Api/Mail e5dba884 test(e2e): décrire la boîte en tête de la colonne des dossiers — task-552 (#419)
   - Api/Mail c3524480 feat(mss): biologie — les anomalies comptées une fois — task-543 (#417)
+
+### Passage 4 (revue de la synchronisation) — APPROVED
+
+- Relecteur indépendant reviewer Opus 5.5. Serena disponible, zéro recherche, aucun symbole modifié dans la résolution. Inspection des diffs de résolution, du catalogue et des scénarios.
+- ✅ Les deux jeux de scénarios sont conservés sans changement de règle. API sans conflit, mobile déjà à jour. Aucun bloquant ni arbitrage.
+- Contrat
+
+```text
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
+```
+- api-mail approved at `ab6f8ea7f33ad8c19d6cf2df806c78907153cdbe`
+- client-angular approved at `51684132b3d60d779529ca188494d41c47b5805c`
+- client-mobile approved at `d160ab93ab63e4ec900fe4f897e6f28727de3360`
 
 ## Sonar log
 
