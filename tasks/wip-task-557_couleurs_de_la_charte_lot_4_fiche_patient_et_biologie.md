@@ -138,9 +138,12 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /start | ok | 2 min 07 s | — | — | — | — |
 | /develop | ok | 5 min 09 s | 1 (36 s) | 5 (3 min 23 s) | — | client-angular 1B/5T |
 | /review-code | ok | 2 min 29 s | — | — | — | — |
-| **Total cycle** | | **9 min 47 s** | **1 (36 s)** | **5 (3 min 23 s)** | **0 (0.0 s)** | |
+| /sonar | skipped | 0.4 s | — | — | — | api-mail inchangé |
+| /lint-angular | ok | 5 min 03 s | 1 (27 s) | 1 (2 min 30 s) | — | 1 itération(s), client-angular 1B/1T, dette hors diff inchangée |
+| /lint-mobile | skipped | 0.4 s | — | — | — | client-mobile inchangé |
+| **Total cycle** | | **14 min 51 s** | **2 (1 min 04 s)** | **6 (5 min 53 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : capture ×1 (2.5 s), lint ×2 (21 s)
+Autres commandes mesurées : capture ×1 (2.5 s), lint ×7 (2 min 02 s)
 
 ## Develop log
 
@@ -199,3 +202,22 @@ Les nuances plus claires échouent pour les textes (success-700 à 2,52, warning
 
 - S1. La courbe reçoit uniquement un indicateur binaire. Les points signalés sont ambre, y compris si la cellule est rouge. Garder la gravité sur la cellule et envisager de transmettre la gravité à la courbe dans une évolution dédiée.
 - S3. Garder la couleur pour la gravité, conformément à la règle 6. L’infobulle précise le sens de l’écart (haut ou bas). La flèche indique la tendance.
+
+## Sonar log
+
+- /sonar skipped — aucun changement api-mail.
+
+## Lint log
+
+- Mode A. Base origin/feature/nova-mss-weda-integration. Repli task-367 avec nx show projects --affected puis run-many sur mss, mss-lib et mss-e2e (tag:scope:mss). Build et tests affected sans filtre.
+- ESLint --fix limité aux fichiers de la tâche pour préserver le reste et les fichiers gelés. Aucun changement. La configuration ignore les styles et la spec. Arrêt sans progression. Aucun correctif manuel.
+- Résidu préexistant vérifié par diff vide du fichier contre la base. Deux erreurs import/no-duplicates dans features/mail/mss-mail.component.ts, lignes 84 et 86 (mail-key.util), hors périmètre. 57 avertissements mss-lib et 52 mss-e2e.
+- Build 2/2 dont un en cache. Couverture sans cache, rapports JUnit mss-lib 2 794, weda2 2 686, mss 1, aucun échec.
+
+| Itération | Erreurs avant → après | Avertissements avant → après | Build | Tests |
+|---|---|---|---|---|
+| 1/5 | 2 → 2 | 109 → 109 | vert | verts |
+
+## Lint mobile log
+
+- skipped — no mobile change
