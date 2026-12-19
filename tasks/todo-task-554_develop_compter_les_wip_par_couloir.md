@@ -112,3 +112,12 @@ Les `wip-*` des autres couloirs n'arrêtent plus un cycle.
   souvent, jamais plus). Il peut donc se pousser pendant que d'autres couloirs ont des tasks en vol. Chaque couloir le
   lit au `pull.sh` suivant.
 - **Pilotage** : `**Repos**: forge`, donc `/pilote` sérialise cette task avec toute autre task du plan de contrôle.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-554 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | failed | 1 min 08 s | — | — | — | forge-4, étape 4b, lane.sh claim code 1, fusion annulée avant réservation |
+| **Total cycle** | | **1 min 08 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
