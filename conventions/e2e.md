@@ -44,6 +44,18 @@
 
 ## Conventions actives
 
+### couleur-de-charte — Une couleur Weda se compare au jeton résolu dans le navigateur
+- **Piège** : le compteur en retard avait changé de couleur avec la charte. Son scénario hors socle
+  exigeait toujours l’ancienne valeur RGB. Le socle seul ne pouvait pas le signaler.
+- **Consigne** : avant de modifier des couleurs, chercher aussi les comparaisons de styles calculés
+  dans les specs hors socle. Comparer à un jeton résolu indépendamment dans la page et vérifier
+  l’effet attendu (ici, fond opaque distinct du compteur ordinaire). Un jeton manquant qui donne
+  deux fonds transparents ne doit jamais suffire.
+- **Preuve** : E2E-RING-004 v1 sur weda2. Avec le fond ordinaire réinjecté au dernier seuil,
+  l’assertion du fond plein échoue sur le blanc reçu à la place du fond inverse Weda.
+- **Origine** : task-549 (revue anticipée B1)
+- **Occurrences** : 1
+
 ### fil-depose-a-la-seconde — Un fil déposé hors de l'application dépend de dates à la seconde
 - **Piège** : l'en-tête `Date` d'un message est à la seconde, et le dernier message d'un fil se lit en
   base sur cette date. Une réponse déposée par l'outil e2e dans la même seconde que l'original lui est
@@ -1209,6 +1221,19 @@ dépassée.
 - **Origine** : task-543 (reprise 1, preuve par mutation de B1)
 - **Occurrences** : 1
 
+### menu-decale-apres-ouverture — Le bouton peut bouger pendant que son menu reste ouvert
+
+- **Piège** : vérifier les coordonnées à l’ouverture laisse passer un menu figé au clic. Un bandeau
+  tardif déplace le bouton, et le menu peut le masquer ou sortir de la fenêtre.
+- **Consigne** : retenir la réponse qui déclenche le bandeau, ouvrir le menu, puis libérer la réponse.
+  Vérifier que le bouton a bougé, que la carte le suit, reste entièrement visible dans une fenêtre
+  basse et permet d’atteindre sa dernière action par défilement interne.
+- **Preuve** : E2E-MAILBOX-008 rouge sur le décalage de 41 px après la réponse 503 des dossiers.
+  À 400 px de haut, retirer le bloc CSS @supports du premier correctif ne laissait que 75,39 % de la
+  carte visible. Les deux contrôles passent après correction.
+- **Origine** : task-552 (revue, B1 et B2)
+- **Occurrences** : 1
+
 ## Registre des flaky
 
 *(tenu par `/e2e` : une ligne par test vert au second essai ; troisième occurrence du même test →
@@ -1384,8 +1409,8 @@ scénario qui l'aurait attrapé, prouvé rouge sur le bug)*
   assez bas. Si la mutation survit, on change la donnée ou la fenêtre, pas l'assertion.
 - **Preuve** : task-364, mutation A (`min-height: 60vh` sur `.mail-body-html`) verte en
   `--serve-only`. Mutation B (redéploiement neutralisé), sur le même test, rouge comme attendu.
-- **Origine** : task-364 (revue)
-- **Occurrences** : 1
+- **Origine** : task-364 (revue), task-552 (E2E-MAILBOX-008, fenêtre basse après bandeau)
+- **Occurrences** : 2
 
 ### retarder-une-requete-sans-casser-l-authentification — `page.route` + `continue` court-circuite les routes des fixtures
 - **Piège** : pour cliquer « avant la fin du chargement », un test retarde la réponse du contenu

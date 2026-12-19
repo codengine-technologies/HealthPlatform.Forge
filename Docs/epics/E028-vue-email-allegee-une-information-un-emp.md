@@ -1,6 +1,6 @@
 # E028 — Vue email allégée : une information, un emplacement
 
-> **Statut** : 🟡 En cours — 2 features sur 3 prêtes à être validées (task-542, task-543), 1 à venir.
+> **Statut** : 🟡 En cours — 1 feature livrée (task-542), 1 prête à valider (task-543), 1 à venir (task-544).
 > **Modèle** : task-driven
 > **Version** : 0.2
 > **Auteur** : PO forge (task-542)
@@ -68,7 +68,7 @@ l'emplacement des éléments et le nombre de fois où ils sont écrits.
 
 | Fonctionnalité | Ce que le praticien peut faire | Tasks | Statut |
 |---|---|---|---|
-| Vue email du poste allégée | Lire un message ouvert dans une colonne de lecture toujours visible, et trouver les gestes attendus dans un panneau qui s'ouvre seul quand il le faut | task-542 | 🟢 Prête à valider |
+| Vue email du poste allégée | Lire un message ouvert dans une colonne de lecture toujours visible, et trouver les gestes attendus dans un panneau qui s'ouvre seul quand il le faut | task-542 | ✅ Livrée (2026-12-19) |
 | Biologie : anomalies comptées une fois | Lire le nombre d'anomalies d'un compte rendu dans le seul bouton « Hors norme · N », et aller droit aux valeurs surlignées | task-543 | 🟢 Prête à valider |
 | Vue email mobile allégée | Voir d'abord l'objet, l'expéditeur et le patient sur son téléphone, puis le contenu, avec l'état de traitement à un seul endroit | task-544 | ⚪ À venir |
 
@@ -184,11 +184,11 @@ que le médecin retrouve chaque information au même endroit sur ses deux écran
 
 | Feature | Statut | Couverture | Tasks contributives |
 |---|---|---|---|
-| Vue email du poste allégée | 🟢 Prête à valider | 100 % (en attente de validation) | task-542 |
+| Vue email du poste allégée | ✅ Livrée (2026-12-19) | 100 % | task-542 |
 | Biologie : anomalies comptées une fois | 🟢 Prête à valider | 100 % (en attente de validation) | task-543 |
 | Vue email mobile allégée | ⚪ À venir | 0 % | task-544 |
 
-**Couverture EPIC consolidée : 67 %** (2 features sur 3 prêtes à valider, aucune encore livrée).
+**Couverture EPIC consolidée : 67 %** (1 feature livrée, 1 prête à valider, 1 à venir).
 
 ---
 

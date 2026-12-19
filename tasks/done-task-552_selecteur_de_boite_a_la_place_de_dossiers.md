@@ -2,6 +2,7 @@
 
 **Repos**: client-angular, api-mail
 **Couloir**: forge-4
+**Reprises**: 2
 **Dependencies**: aucune (task-549 recolore `ui/mailbox-switcher/`, `mail-folder-list` et `mss-mail.component.scss` :
 conflit probable, à recetter et merger l'une après l'autre)
 **Epic**: E029
@@ -77,25 +78,25 @@ Chemins relatifs à `Client/Angular/front/libs/mss/src/`.
 
 ## Definition of Done
 
-- [ ] Build passes : `nx build weda2` (0 erreur)
-- [ ] Tests pass : `npm test` dans `Client/Angular/front` (0 échec), et suite api-mail verte
-- [ ] Spec de `mss-mail` vue rouge sur le code d'avant : aucun `mail-header` rendu, le sélecteur est rendu dans la
+- [x] Build passes : `nx build weda2` (0 erreur)
+- [x] Tests pass : `npm test` dans `Client/Angular/front` (0 échec), et suite api-mail verte
+- [x] Spec de `mss-mail` vue rouge sur le code d'avant : aucun `mail-header` rendu, le sélecteur est rendu dans la
       colonne des dossiers
-- [ ] Spec de `mail-folder-list` vue rouge : le titre de la section affiche l'adresse de la boîte, et non « Dossiers » ;
+- [x] Spec de `mail-folder-list` vue rouge : le titre de la section affiche l'adresse de la boîte, et non « Dossiers » ;
       « Actualiser les dossiers » et « + » sont toujours là
-- [ ] Spec de `mailbox-switcher` vue rouge : l'infobulle et le nom accessible du déclencheur portent l'adresse
+- [x] Spec de `mailbox-switcher` vue rouge : l'infobulle et le nom accessible du déclencheur portent l'adresse
       complète ; le contenu du menu reste couvert par les tests existants, verts
-- [ ] Scénario E2E-MAILBOX-008 ajouté / versionné dans Api/Mail/e2e/scenarios.yml, et implémenté dans chaque client où
+- [x] Scénario E2E-MAILBOX-008 ajouté / versionné dans Api/Mail/e2e/scenarios.yml, et implémenté dans chaque client où
       il est requis. Version 1, `angular: requis`, `mobile: non-applicable — l'application mobile n'a pas de colonne de
       dossiers à côté de la liste, son sélecteur vit dans sa propre barre`. Il vérifie : rien au-dessus des trois
       colonnes ; l'adresse en tête de la colonne des dossiers, à 240 px, sans débordement des boutons ; le menu ouvert
       liste la boîte courante et reste entier dans la fenêtre. Vu rouge sur le code d'avant.
-- [ ] Tests e2e de E2E-SETTINGS-007 et E2E-WEDA-004 adaptés au nouveau repère d'écran rendu, sans montée de version
-- [ ] Mesure (règle d'or 5) au `## Develop log` : à 1 440 px, hauteur de la liste et de la zone de lecture avant et
+- [x] Tests e2e de E2E-SETTINGS-007 et E2E-WEDA-004 adaptés au nouveau repère d'écran rendu, sans montée de version
+- [x] Mesure (règle d'or 5) au `## Develop log` : à 1 440 px, hauteur de la liste et de la zone de lecture avant et
       après
-- [ ] `data-testid` sur tout élément interactif ajouté ; aucun libellé en dur hors des conventions du module
-- [ ] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
-- [ ] `/e2e` vert : socle + E2E-MAILBOX-008
+- [x] `data-testid` sur tout élément interactif ajouté ; aucun libellé en dur hors des conventions du module
+- [x] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
+- [x] `/e2e` vert : socle + E2E-MAILBOX-008
 
 ## Manual Test Plan
 
@@ -149,7 +150,17 @@ Chemins relatifs à `Client/Angular/front/libs/mss/src/`.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 37 s | — | — | — | — |
-| **Total cycle** | | **2 min 37 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 10 min 27 s | 15 (5 min 32 s) | 24 (1 h 09 min) | — | api-mail 2B/2T, client-angular 13B/22T, reprise 2, hauteur disponible |
+| /review-code | ok | 1 min 12 s | — | — | — | — |
+| /sonar | skipped | 0.2 s | — | — | — | aucun fichier analysé par Sonar |
+| /lint-angular | ok | 2 min 09 s | — | — | — | — |
+| /lint-mobile | skipped | 0.4 s | — | — | — | no mobile change |
+| /e2e | ok | 3 min 03 s | — | — | — | e2e ×2 (2 min 40 s) |
+| /review | ok | 4 min 51 s | 2 (2 min 22 s) | 3 (2 min 32 s) | — | api-mail 1B/1T, client-angular 1B/2T |
+| /tech-writer | failed | 36 s | — | — | — | Initialisation E029 en attente de décision humaine |
+| **Total cycle** | | **24 min 58 s** | **17 (7 min 55 s)** | **27 (1 h 11 min)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×15 (4 min 26 s), restore ×1 (8.4 s)
 
 ## Develop log
 
@@ -172,3 +183,114 @@ Chemins relatifs à `Client/Angular/front/libs/mss/src/`.
   - client-angular : aucun impact
 - client-angular a3c9173a poussé, vert marqué. Passe qualité manuelle selon §Q (/simplify natif absent), aucune retouche. Le bouton natif garde les jetons du bouton stroke et porte directement son nom et ses attributs ARIA. La projection conserve la session de la page et évite de la réinjecter dans la liste.
 - Le serveur du banc de développement a signalé un délai de démontage malgré la fin du processus enfant. Les ports sont libres, aucun conteneur du banc ne reste.
+- api-mail 33483ace poussé, build sans erreur, suite complète 9 106 réussites, 19 ignorés, 0 échec, dont 1 582 tests d’intégration réussis. Vert marqué. Passe qualité manuelle selon §Q, aucun changement sur le catalogue.
+- Autocontrôle des critères de fin, 10 sur 11 vérifiés, porte des deux clients à exécuter après la revue anticipée. Étape suivante /review task-552 --code.
+
+### Reprise 1 après /review
+
+- B1. E2E-MAILBOX-008 renforcé sur le vrai écran avec réponse 503 des dossiers retenue jusqu'à l'ouverture du menu. Rouge sur a3c9173a (haut du menu 208,22 px, bas du bouton 249,22 px). Vert après ancrage CSS, sans mesure figée au clic, après E2E-MAIL-002. L'assertion de déplacement et le contrôle du menu entier préviennent la récidive.
+- Seul appel de toggle dans le gabarit, contrôlé par git grep. Le sélecteur conserve l'état du menu et l'accès clavier. Bascule embarquée et SETTINGS-007 vertes. WEDA-004 vert au rejeu isolé après une coupure du proxy sur GET. Aucun contrat touché, mêmes avertissements que précédemment.
+- client-angular 0d006bd9 poussé et vert marqué. TypeScript e2e, build et tests verts (12 cibles, 9 en cache), ESLint sans erreur. Passe qualité manuelle sans autre changement. Vert api-mail 33483ace réutilisé après contrôle du marqueur.
+
+### Reprise 2 après /review
+
+- B2. E2E-MAILBOX-008 renforcé à 1 440 × 400 px après bandeau. Rouge sur 0d006bd9 en retirant la règle @supports dans le navigateur (75,39 % de carte visible). Le rendu unique sans position-area suit le flux, mesure la carte ouverte après rendu et borne sa hauteur et sa largeur à la fenêtre. Vert sur la carte entière et le dernier bouton accessible par défilement interne, après E2E-MAIL-002. B1 reste vert.
+- MAILBOX-001, SETTINGS-007 et WEDA-004 verts. Un écran d’erreur temporaire Vite pendant la recompilation bloquait MAIL-002, vert au rejeu avec MAILBOX-008. Seul le sélecteur lit la référence menu. Typage de viewChild corrigé après TS2353 en précisant les deux types avec read, sans changement du rendu.
+- client-angular 7302e007 poussé et vert marqué. TypeScript e2e, build et tests verts (12 cibles, 9 en cache), ESLint sans erreur après formatage. Passe qualité manuelle sans autre changement. Vert api-mail 33483ace réutilisé après contrôle du marqueur. Contrats inchangés.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : reviewer indisponible (profil Claude absent de Codex), repli généraliste indépendant Orca.
+- Serena : indisponible (MCP absent), repli git grep.
+- Catalogue et projection conformes. Règle 1b, disposition initiale couverte par E2E-MAILBOX-008 rouge puis vert. Aucun endpoint modifié. Trois consommateurs sans impact, avertissements préexistants identiques au contrôle de développement.
+
+#### À corriger par la reprise
+
+- B1. Les coordonnées relevées au clic dans mailbox-switcher.component.ts, lignes 114 à 118, restent fixes lorsque le bandeau d'échec des dossiers apparaît. Ancrer le menu au bouton et prouver le déplacement avec une réponse tardive des dossiers.
+
+#### Arbitrage humain
+
+Aucun.
+
+### Passage 2 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : reviewer indisponible (profil Claude absent de Codex), repli généraliste indépendant Orca.
+- Serena : indisponible (MCP absent), repli git grep.
+- B1 corrigé et prouvé. Règle 1b inchangée, contrôle des consommateurs identique.
+
+#### À corriger par la reprise
+
+- B2. Le repli sans position-area limite la hauteur à 50dvh. À 400 px de haut, après bandeau, il laisse le menu dépasser la fenêtre de 49 px. Borner la carte à l'espace réellement disponible et prouver le cas sans ancrage CSS.
+
+#### Arbitrage humain
+
+Aucun.
+
+### Passage 3 (revue anticipée) — APPROVED
+
+- Relecteur : reviewer indisponible (profil Claude absent de Codex), repli généraliste indépendant Orca.
+- Serena : indisponible (MCP absent), repli git grep.
+- api-mail approved at 33483aceff08d699c085e0cecbdcd28d416e9441. Catalogue v1 conforme. Aucun endpoint modifié. Trois consommateurs sans impact et mêmes avertissements que dans le journal de développement.
+- client-angular approved at 7302e007. B1 et B2 corrigés. Projection, accessibilité et menu relus. E2E-MAILBOX-008 rouge puis vert sur la disposition initiale, le bandeau tardif et la hauteur de 400 px. Pas de régression identifiée ni d'arbitrage.
+
+### Passage 4 (validation finale) — APPROVED
+
+- Relecteur indépendant Orca, repli généraliste (profil reviewer Claude indisponible). Serena indisponible, aucun symbole à rechercher. Les deux diffs depuis approbation sont vides, B1 et B2 restent corrigés.
+- api-mail, build + tests : vert de /develop réutilisé (33483ace). Catalogue seul, aucun comportement d’endpoint modifié.
+- client-angular, build + tests : vert de /develop réutilisé (7302e007). Déplacement et menu prouvés par E2E-MAILBOX-008 v1, rouge sur la page initiale, l’arrivée du bandeau et la fenêtre basse avant correction.
+- 11 critères de fin vérifiés. Deux voies jouées, socle et nouveau scénario conformes au catalogue, parité verte. Aucun bloquant, aucune suggestion ni arbitrage.
+- Contrôle des consommateurs
+  - api-mcp        : aucun impact
+  - client-mobile  : aucun impact
+  - client-angular : aucun impact
+- Amélioration continue, exemple du menu déplacé après ouverture et récidive du cas de fenêtre basse consignés dans conventions/e2e.md.
+- Étape 8, bases c3524480 et a3264a4e intégrées sans conflit sur les branches de travail. Empreintes git patch-id identiques avant et après. Builds des deux dépôts, 20 tests du catalogue, TypeScript E2E et suite Angular (12 cibles, 9 en cache) verts sur 955b6567 et f1f2aeb8. Passage E2E antérieur à cette synchronisation, sans rejeu.
+
+## Sonar log
+
+Aucun fichier analysé par Sonar. Seul le catalogue e2e change dans api-mail.
+
+## Lint log
+
+- Mode affected, origin/feature/nova-mss-weda-integration...HEAD, filtre tag:scope:mss. Repli task-367 avec nx show projects puis nx run-many pour mss, mss-lib et mss-e2e. Build et suite sans restriction de portée.
+- 0 erreur, 109 avertissements sur les trois projets. Première liste de fichiers invalide après avancée de la branche distante, comparaison depuis la base commune rétablie.
+- ESLint JSON, 0 erreur et 6 avertissements avant et après, aucun corrigeable ni sur ligne ajoutée (git diff -U0). HTML, SCSS et tests unitaires ignorés par la configuration directe. Aucune itération. Build et suite verts réutilisés, code inchangé.
+
+## Lint mobile log
+
+- skipped — no mobile change
+
+## E2E log
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | catalogue API | ✅ jouée avec Angular | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 39 s |
+| angular | weda2 et catalogue API | ✅ jouée avec mobile | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 2 min 37 s |
+
+- Mobile, montage 86,7 s, suite 39,6 s, parité 0,6 s, attente Angular 30 s, démontage commun 1,8 s.
+- Angular, attente du montage commun 88,1 s, suite 67,9 s, parité 0,7 s.
+- Catalogue Api/Mail/e2e/scenarios.yml sur la branche de task-552 (33483ace). Angular 7302e007, mobile 6bae283b.
+- Aucune quarantaine, divergence ouverte ni modification de parcours sans spec. Démontage complet, ports libres et aucun conteneur résiduel.
+
+Socle + 1 scénario créé : E2E-MAILBOX-008
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-MAILBOX-008 | 1 | headless | L'adresse de la boîte ouverte remplace le titre des dossiers | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/419
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12692
+
+Les deux PR portent le label awaiting-human-merge. Recette et intégration séparées de task-549.

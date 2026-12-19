@@ -136,6 +136,70 @@ actions que la souris.
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /start | ok | 3 min 13 s | 2 (2 min 06 s) | — | — | client-angular 1B/0T, api-mail 1B/0T |
-| /develop | failed | 16 s | — | — | — | Arbitrage humain à l’étape 0 — questions/task-546.md |
-| **Total cycle** | | **3 min 30 s** | **2 (2 min 06 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /start | failed | 8.2 s | 2 (2 min 06 s) | — | — | client-angular 1B/0T, api-mail 1B/0T, Pré-flight refusé, task-543 en wip- sur api-mail et client-angular |
+| /develop | ok | 31 min 04 s | 7 (2 min 28 s) | 6 (35 min 24 s) | — | api-mail 2B/2T, client-angular 4B/4T, client-mobile 1B/0T, e2e ×8 (15 min 16 s) |
+| /review-code | ok | 5 min 16 s | — | — | — | — |
+| /sonar | skipped | 0.2 s | — | — | — | aucun fichier analysé par Sonar |
+| /lint-angular | failed | 6 min 00 s | 2 (2 min 14 s) | 1 (2 min 56 s) | — | 1 itération(s), client-angular 2B/1T, mss:build:production hors budget sur la base et la branche, aucun fichier modifié par le lint |
+| **Total cycle** | | **42 min 29 s** | **11 (6 min 50 s)** | **7 (38 min 20 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×6 (2 min 31 s), restore ×1 (8.0 s)
+
+## Develop log
+
+Reprise de /develop après décision A. Seule task wip de forge-5.
+- frontend-design : appliqué (liste et en-tête des messages, commandes et champs de la messagerie).
+- Conserver la disposition et les boutons de la charte weda2. Le contour utilise `--ds-color-border-focus`.
+- Une seule ligne active expose ses actions au clavier, dans leur ordre visuel. Les flèches changent de ligne.
+- Reprendre les noms des infobulles sans ajouter de données personnelles.
+- Serena : indisponible (connecteur absent), repli git grep.
+
+### Preuves de développement
+
+- api-mail limité à `e2e/scenarios.yml`. Aucun changement DTO, interop, route, stockage ni endpoint. E2E-INBOX-002 v1 libre sur les branches distantes, catalogue relu par PyYAML, ScenarioCatalogTests 20/20.
+- Vitest ciblé depuis `front/libs/mss` (option `--root libs/mss`). Le premier lancement depuis front sans cette racine n'a trouvé aucun test et ne compte pas. Sur le code précédent, 7 tests rouges, 51 verts. Après modification, 58/58. Les six cas de liste passent par le parent réel et ses lignes. Le parcours de Tab suit les arrêts du DOM sous jsdom, avec contrôle de document.activeElement. Le navigateur vérifie la vraie tabulation et les styles absents sous jsdom.
+- Le contrôle des 13 gabarits a relevé 25 commandes sans nom explicite ni texte fixe garanti, dont 8 icônes seules et des libellés interpolés. Sur cette base, 3 cas dans mail-tag et 2 dans mail-conversation. Les noms reprennent uniquement les informations déjà affichées.
+- E2E-INBOX-002 avant correction, échec sur le focus de la première ligne. Sur le premier correctif, échec sur Retour sans volet (zéro ligne au premier rendu). Attendre la fin du chargement, puis restituer le focus une seule fois si l'utilisateur n'a pas choisi une autre cible. Vert avec et sans volet. Mutation des tabindex des actions, toutes les lignes exposées, échec sur le focus de la pagination après les actions de la première ligne (ligne 189). Restauration vérifiée puis 1/1 vert en 16,8 s sans reprise Playwright.
+- Les deux suites e2e compilent (tsc). ESLint des fichiers touchés après correction automatique du formatage, 0 erreur, 36 avertissements dont fichiers ignorés.
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+
+- client-angular, build de production réussi, npm test 12/12 cibles Nx sans cache (4 min 11 s). Les six feuilles de style rétablissent le contour. Manuel HAG à faire sur le lecteur d'écran.
+- Démontage serve-only signalé forcé après 3 min. Le backend avait fini, deux processus enfants zombies, aucun conteneur e2e restant. Fichiers STOP retirés.
+- api-mail 30cea5fa (catalogue seul), build vert, suite complète 9 106 réussites, 19 ignorés, zéro échec. client-angular ed0c2a20 (28 fichiers), build et suite complets verts. Branches poussées et empreintes marquées par green.py.
+- Passe qualité §Q sur les deux diffs, effectuée directement selon le playbook (outil natif /simplify absent). Réemploi des actions de clic, de isSameMail et du harnais de liste, aucun nettoyage supplémentaire. Contrôles mécaniques sans anomalie.
+- DOD vérifiable à ce stade 8/9. Reste la porte /e2e après la revue anticipée.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- Relecteur indépendant `reviewer` de la forge, lancé en lecture seule par Claude CLI. Aucun bloquant, aucun arbitrage.
+- api-mail approved at `30cea5fae8b447f24b8bf5905753c7286827ca42`. Catalogue seul, E2E-INBOX-002 v1, aucun endpoint modifié (1b).
+- client-angular approved at `ed0c2a20ba7b4a8b3b15ada9b85c016297801e5a`. Navigation, ouverture, retour et sélection → tests de composant et E2E-INBOX-002 v1 rouges avant correction, puis verts. Sortie de liste → mutation des tabindex rouge, restauration verte. Noms → mail-button-names.spec.ts rouge puis vert.
+- Suggestions sans blocage en recette : vérifier le rôle annoncé et l'état coché sur la ligne, le parcours fléché des résultats de recherche, et surveiller la concordance entre noms explicites et textes dynamiques.
+- Serena : indisponible (permission refusée au relecteur), repli git grep.
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+
+## Sonar log
+
+- skipped — aucun fichier analysé par Sonar, seul le catalogue e2e change.
+
+## Lint log
+
+- Mode affected, base `origin/feature/nova-mss-weda-integration`. Lint restreint à mss-lib et mss-e2e par nx run-many, puis ESLint JSON et --fix sur les fichiers touchés (repli task-367). Build et tests sans restriction de projet.
+- Lint des projets réussi. Sur les fichiers touchés, 0 erreur, 36 avertissements, aucune correction proposée. 23 fichiers ignorés, 5 max-lines, 7 jsdoc/require-example et 1 complexity hors lignes ajoutées.
+- Itération 1/5. Aucun fichier changé, patch initial vide et arbre propre. Pas de restauration nécessaire. Pas de nouveau lint après échec du build.
+
+| Itération | Erreurs avant | Erreurs après | Build | Tests |
+|---|---|---|---|---|
+| 1 | 0 | 0 (arbre identique) | weda2 vert, mss rouge | 3/3 cibles vertes sans cache |
+
+`mss:build:production` dépasse la limite de 1 Mo (2,37 Mo sur ed0c2a20, 2,36 Mo en extraction isolée de f711f3a4). Arrêt au contrôle de build, voir `questions/task-546.md`. Le parcours clavier a été joué isolément en développement. La porte /e2e reste à jouer.

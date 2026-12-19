@@ -61,6 +61,8 @@
   - `**Reprises**` reste à 3 (`**Synchronisations**: 1`).
 - **Cycle** : 3 h 09 min mesurées au total jusqu'à la reprise 3 (`report.sh`, recette comprise), 3 reprises. La
   synchronisation 1 est mesurée à part dans le journal.
+- **Mergée le 2026-12-19** après la recette humaine ok : api-mail `46c8fcb1` (PR #418), client-angular `f711f3a4`
+  (PR 12648). CI d'api-mail verte sur `develop`, task archivée.
 
 ### v0.1 — task-543 : Biologie, les anomalies comptées une fois
 
@@ -92,7 +94,18 @@
 - **Sonar** : non joué, aucun fichier analysé par Sonar. **Contrats** (`contract_impact.py`) : aucun impact.
 - **Conventions apprises** : `conventions/e2e.md` (`filtre-has-relatif`, trou du filet « pliage de l'onglet
   Biologie ») ; `conventions/angular.md` (`liste-recreee-par-un-getter`).
-- **Cycle** : 1 h 23 min mesurées, 1 reprise.
+- **Synchronisation 1 du 2026-12-19 (poste)**, après le refus de `/merge` (client-angular en conflit avec task-542) :
+  - fusion d'`origin/develop` dans api-mail (`95a65645`, sans conflit) et d'`origin/feature/nova-mss-weda-integration`
+    dans client-angular (`556bc23c`). Conflits dans `mail-body.component.html` et `biology.component.html`, résolus en
+    gardant les règles de task-543 et la vue de task-542 (`patientInHeader`, mise en forme) ;
+  - conflit sémantique avec task-470 : « Télécharger » demande le PDF par l'identifiant de sa pièce. Le test de
+    conservation de la barre PDF est adapté (`8938f983`), mutation vue rouge ;
+  - api-mail 9 108 tests verts (17 ignorés), client-angular 12 projets verts ; revue de la résolution (passage 4)
+    APPROVED ; Sonar non rejoué ; ESLint 0 erreur ; `/e2e` socle + 11 scénarios verts sur les deux voies ;
+  - validation finale (passage 5) APPROVED, PR #417 et 12645 mises à jour. `**Reprises**` reste à 1
+    (`**Synchronisations**: 1`). Recette à refaire avant le merge.
+- **Cycle** : 1 h 23 min mesurées jusqu'à la reprise 1, 1 reprise. La synchronisation 1 est mesurée à part dans le
+  journal.
 
 ---
 
@@ -119,6 +132,6 @@
 
 | Task | État | Contribution |
 |---|---|---|
-| task-542 | done | Vue email du poste : colonne de lecture et panneau en cartes, état de traitement à un seul endroit |
+| task-542 | archived (mergée le 2026-12-19) | Vue email du poste : colonne de lecture et panneau en cartes, état de traitement à un seul endroit |
 | task-543 | done | Biologie : le nombre d'anomalies dans le seul bouton « Hors norme · N », sections dépliées sans compteur, pliage conservé |
 | task-544 | todo | Vue email mobile : une information, un emplacement ; résorbe la divergence mobile d'E2E-BIO-011 |
