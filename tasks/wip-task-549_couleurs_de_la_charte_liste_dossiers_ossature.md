@@ -130,14 +130,14 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 34 s | 1 (38 s) | — | — | client-angular 1B/0T |
-| /develop | ok | 8 min 53 s | 8 (2 min 29 s) | 10 (7 min 13 s) | — | client-angular 7B/10T, client-mobile 1B/0T, e2e ×1 (8 min 38 s), reprise 1 |
+| /develop | ok | 3 min 24 s | 11 (3 min 20 s) | 12 (9 min 00 s) | — | client-angular 10B/12T, client-mobile 1B/0T, e2e ×1 (8 min 38 s), synchronisation 1, résolution de l'ancien en-tête |
 | /review-code | ok | 40 s | — | — | — | — |
 | /sonar | skipped | 0.2 s | — | — | — | api-mail non touché |
 | /lint-angular | ok | 3 min 39 s | 3 (2 min 12 s) | 1 (2 min 30 s) | — | 1 itération(s), client-angular 3B/1T, weda2, lint et tests verts, dérogation humaine sur le seul budget MSS |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 57 s | — | — | — | e2e ×2 (3 min 06 s), socle joué, mobile 1/1, angular 2/2, parité verte |
 | /review | changes | 3 min 58 s | 4 (2 min 54 s) | 1 (1 min 53 s) | — | client-angular 4B/1T, synchronisation 1 |
-| **Total cycle** | | **22 min 44 s** | **16 (8 min 14 s)** | **12 (11 min 37 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **17 min 15 s** | **19 (9 min 05 s)** | **14 (13 min 24 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×11 (3 min 23 s)
 
@@ -205,6 +205,13 @@ Autres commandes mesurées : lint ×11 (3 min 23 s)
 - La spec relève le fond ordinaire avant le changement de seuil, résout indépendamment le jeton inverse Weda dans le navigateur, exige un fond opaque et distinct et compare le style calculé de J+8. Classe et libellés conservés.
 - Preuve par mutation. Une occurrence MUTATION-B1 remplace le fond inverse du compteur en retard par la surface ordinaire. Rouge sur « fond plein au dernier seuil », RGB (255, 255, 255) reçu contre (8, 10, 39) attendu. Feuille restaurée à l’identique, scénario vert de bout en bout en 39,4 s. Prévention dans conventions/e2e.md, couleur-de-charte.
 - Unique changement de la reprise, `c359bef8 test(mss): vérifier le fond inverse du compteur en retard avec le jeton Weda — task-549`. Aucun autre appelant de cet attendu. Passe qualité manuelle sans changement. LF homogènes. ESLint ciblé 0 erreur, 6 avertissements préexistants hors lignes modifiées. Type-check des deux suites e2e vert. Build et npm test verts via cache Nx (12/12 pour les tests), marqueur vert renouvelé.
+
+### Synchronisation 1
+
+- client-angular — tête avant fusion : c359bef8a5edfdb29912ea9e69295f108e32f790, base avant fusion : f711f3a4af51d400634b9c07a8242c41c78f6546, fusion : 1a0c418ab8a8b8bf6ff1f06932ad7d8efb3745f8. La fusion locale 49ff4b24 de la seule a3264a4e a été retirée par `git reset --keep HEAD^1` après vérification des parents et de l’arbre propre. La nouvelle fusion inclut a3264a4e et a5445194.
+- Conflit dans `front/libs/mss/src/features/mail/mss-mail.component.scss`. Le sélecteur passe dans la colonne des dossiers avec task-552. Son ancien en-tête disparaît ainsi que sa bordure. Les styles encore rendus conservent leurs jetons Weda. Aucun autre changement manuel. Les 21 feuilles emploient 481 références définies, sans repli, taille fixe, hexadécimal ou rgba. Minimum de contraste sur 34 variantes isolées dans Chromium, 6,29:1.
+- Build weda2 vert (40,3 s), TypeScript E2E vert et 13 364 tests réussis en 102.1 s sur 12 cibles, dont neuf en cache. 2 777 tests mss-lib et 2 686 tests weda2 rejoués. Marqueur vert et branche poussée.
+- api-mail hors périmètre, sur develop — base avant fusion : c3524480136e168af02ad3b7f4e60b603e46683f. Avance rapide à e5dba884, ajout de E2E-MAILBOX-008 v1 au périmètre du prochain passage.
 
 ## Code Review Summary
 
