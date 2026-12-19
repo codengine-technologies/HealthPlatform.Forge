@@ -262,6 +262,13 @@ Autres commandes mesurées : lint ×5 (34 s)
 - Contrôle des 15 fichiers hors document isolé, zéro jeton absent, repli, taille fixe et couleur littérale. ESLint ciblé sans erreur (18 fichiers ignorés, deux avertissements JSDoc existants). Stylelint sans erreur, 13 avertissements historiques. Fins de ligne et contrôles mécaniques TS sans anomalie.
 - Prévention dans conventions/angular.md, jeton-ds-inexistant, +1 et seuils des traits sur la sélection. 8 critères sur 9 vérifiés, socle à jouer après approbation.
 
+### Reprise 1 après /review
+
+- B1. Titre de confirmation en alerte ou erreur selon hasCriticalValues(). Test du composant depuis le clic dans le panneau, accent du titre vide avant correction pour les deux gravités. Le libellé reste inchangé.
+- B2. Le sélecteur de suivi écrasait la gravité avec text-tertiary dans les deux cas. Test rouge sur cette valeur avec BeforeTrackingStart puis vert en conservant la mention neutre. Prévention ajoutée dans drapeaux-serveur-combinables.
+- S1. Les puces ne suivaient pas le contraste renforcé. Tests rouges sur la palette absente du panneau et la classe absente après activation. Les deux modes partagent désormais les déclarations Sass de la couleur des étapes. La légende réutilise toujours le composant d’anneau.
+- 41 tests ciblés verts. Vérification Chromium sur 39 variantes, minimum 4,61:1, dont la concordance du titre et des puces des comptes rendus antérieurs au suivi. Aucun nouveau parcours ni libellé. Serena : indisponible (MCP absent), repli git grep.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
