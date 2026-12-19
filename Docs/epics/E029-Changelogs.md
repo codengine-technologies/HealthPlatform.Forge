@@ -45,6 +45,24 @@
 - Synchronisation sans conflit, empreintes des correctifs identiques. Sur 9eb1985a et bb038fb2, builds API et weda2 verts, 20 tests de catalogue réussis, TypeScript E2E valide, 12 cibles Angular vertes dont 9 en cache. Pas de rejeu de la suite API complète ni des parcours après synchronisation.
 - Dérogation humaine du 19/12/2026 limitée à `mss:build:production`. Le paquet initial dépasse la limite inchangée de 1 Mo avec 2,36 Mo sur f711f3a4 et 2,37 Mo sur ed0c2a20 puis bb038fb2. Correction prévue séparément.
 
+### v0.3 — task-549 — Repères visuels de Weda dans la messagerie
+
+[client-angular #12694](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12694) attend la recette humaine sous le label `awaiting-human-merge`.
+
+#### Implémentation
+
+- Dans `Client/Angular/front/libs/mss/src/`, 20 des 21 feuilles de la liste, des dossiers, de la recherche et des bandeaux ont changé. Le séparateur était déjà conforme. Les tailles de 11 et 13 px passent à 12 et 14 px.
+- Le test `design-tokens.spec.ts` compare les références aux définitions du système de design. Le test rouge recensait 108 usages de 32 noms inconnus. Le contrôle final des 21 feuilles trouve 481 références définies, sans repli, couleur hexadécimale, rgba ou taille fixe. Les 55 fichiers en attente ont des plafonds individuels. Aucun fichier nouveau n’est admis.
+- Après une reprise, `front/e2e/mss-e2e/specs/functional.e2e.ts` vérifie le fond inverse du compteur en retard. La substitution du fond ordinaire fait échouer E2E-RING-004 v1. Le scénario passe après restauration. Prévention dans `conventions/angular.md` et `conventions/e2e.md`.
+- Synchronisation de `c359bef8` avec `a5445194` dans `1a0c418a`. La résolution retire la règle de l’ancien en-tête dans `mss-mail.component.scss`. Le sélecteur reste dans la colonne des dossiers. Aucun changement de contrat, de dépendance ou de parcours.
+
+#### Preuves et limites
+
+- Build weda2 et contrôle TypeScript E2E verts. Suite complète de 13 364 tests réussis, neuf cibles sur douze en cache. Parmi eux, 5 463 tests rejoués sans cache avec couverture. ESLint relève 109 avertissements et aucune erreur. Sonar sans objet.
+- Dérogation humaine du 19 décembre limitée à l’échec de `mss:build:production`. Budget de 1 Mo inchangé. Le paquet initial atteint 2,36 Mo sur `a5445194` et 2,37 Mo sur `1a0c418a`. La correction relève de task-555.
+- Socle et E2E-MAILBOX-008 v1 apporté par la synchronisation, sur api-mail `e5dba884`, Angular `1a0c418a` et mobile `6bae283b`. Trois tests Angular et un test mobile réussis au premier essai, parité verte.
+- Contraste minimal de 6,29:1 sur 34 variantes isolées dans Chromium. Comparer les couleurs, la lisibilité et la position des éléments sur la page entière en recette.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -64,5 +82,5 @@
 | Tâche | Contribution | État et références | Règles clôturées |
 |---|---|---|---|
 | task-546 | Navigation, ouverture et sélection au clavier, noms accessibles et focus visible | Recette humaine, api-mail #420 et client-angular #12693 | Aucune |
-| task-549 | Charte Weda pour la liste, les dossiers et la structure de page, contrôle des jetons | En cours | Aucune |
-| task-552 | Sélecteur en tête des dossiers et scénario E2E-MAILBOX-008 v1 | Recette humaine, api-mail #419 et client-angular #12692 | Aucune |
+| task-549 | Charte Weda pour la liste, les dossiers et la structure de page, contrôle des jetons | Recette humaine, client-angular #12694 | Aucune |
+| task-552 | Sélecteur en tête des dossiers et scénario E2E-MAILBOX-008 v1 | Intégrée, api-mail #419 et client-angular #12692 | Aucune |
