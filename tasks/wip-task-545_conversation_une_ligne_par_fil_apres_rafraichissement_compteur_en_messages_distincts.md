@@ -163,7 +163,8 @@ arrive pendant que la liste est ouverte, et que son compteur dise **combien de m
 | /sonar | ok | 36 min 35 s | 1 (1 min 44 s) | 5 (32 min 18 s) | 3 (1 min 46 s) | 1 itération(s), api-mail 1B/5T |
 | /lint-angular | ok | 6 min 44 s | 1 (34 s) | 1 (2 min 42 s) | — | 1 itération(s), client-angular 1B/1T, dérogation humaine MSS 2,36 Mo contre 1 Mo, base 2,36 Mo |
 | /lint-mobile | ok | 28 s | — | — | — | — |
-| **Total cycle** | | **57 min 53 s** | **17 (10 min 05 s)** | **46 (2 h 37 min)** | **3 (1 min 46 s)** | |
+| /e2e | ok | 4 min 19 s | — | — | — | e2e ×2 (3 min 43 s) |
+| **Total cycle** | | **1 h 02 min** | **17 (10 min 05 s)** | **46 (2 h 37 min)** | **3 (1 min 46 s)** | |
 
 Autres commandes mesurées : lint ×16 (5 min 44 s), restore ×1 (6.8 s)
 
@@ -297,3 +298,27 @@ client-angular : aucun impact
 
 - client-mobile, Ionic et Angular CLI. `npm run lint` vert, aucun correctif requis.
 - Résultat initial et final, zéro erreur et zéro avertissement. 0/5 itérations. Build et 2 503 tests verts de développement réutilisés sur `d160ab93`.
+
+## E2E log
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | API et mobile | ✅ jouée avec Angular | 2 verts | 3 min 42 s |
+| angular | API et weda2 | ✅ jouée avec mobile | 3 verts | 3 min 39 s |
+
+- Montage partagé 98 s. Mobile, suite 89 s, parité 0,7 s, attente Angular 32 s. Angular, suite 120 s et parité 0,7 s. Démontage commun 2 s, six ports libres et aucun conteneur résiduel.
+- Catalogue de la branche, `Api/Mail/e2e/scenarios.yml`. Aucun parcours modifié sans spec, aucune nouvelle tentative, quarantaine ou divergence. Les deux rapports exécutés concordent avec `scope.txt`.
+
+Socle + 1 scénario créé : E2E-CONV-005
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-CONV-005 | 1 | headless | Une réponse à soi-même actualise la seule ligne du fil ouvert dans la liste | ✅ | ✅ |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
