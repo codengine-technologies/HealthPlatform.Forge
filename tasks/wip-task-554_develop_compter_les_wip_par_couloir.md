@@ -1,6 +1,7 @@
 # todo-task-554 — /develop : compter les wip par couloir
 
 **Repos**: forge *(plan de contrôle `HealthPlatform.Forge` : `agents/develop.md` et la prévention de la règle 4)*
+**Couloir**: forge-4
 **Dependencies**: aucune
 **Epic**: aucun
 
@@ -119,5 +120,9 @@ Les `wip-*` des autres couloirs n'arrêtent plus un cycle.
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /start | failed | 1 min 08 s | — | — | — | forge-4, étape 4b, lane.sh claim code 1, fusion annulée avant réservation |
-| **Total cycle** | | **1 min 08 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /start | ok | 50 s | — | — | — | Réservation au second essai après synchronisation du journal et pull.sh |
+| **Total cycle** | | **50 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Branches
+
+- `forge` (plan de contrôle) — branche locale de relecture `fix/hpf-task-554-develop-compter-les-wip-par-couloir` dans `/home/forge/relecture-task-554`, créée depuis `origin/develop`. Relecture humaine avant envoi (règle d’or 7).

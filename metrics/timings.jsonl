@@ -15471,3 +15471,4 @@
 {"ts":"2026-12-19T14:27:16+01:00","run_id":"-","type":"step_start","task":"task-554","step":"start"}
 {"ts":"2026-12-19T14:27:48+01:00","run_id":"-","type":"step_start","task":"task-546","step":"tech-writer"}
 {"ts":"2026-12-19T14:28:38+01:00","run_id":"-","type":"step","task":"task-546","step":"tech-writer","status":"ok","note":"E029, 3 tâches liées, 0 RG modifiée, modèle task-driven","iterations":null,"duration_ms":50861}
+{"ts":"2026-12-19T14:28:06+01:00","run_id":"-","type":"step","task":"task-554","step":"start","status":"ok","note":"Réservation au second essai après synchronisation du journal et pull.sh","iterations":null,"duration_ms":50849}
