@@ -28,6 +28,23 @@
 - Socle et nouveau scénario exécutés sur api-mail `33483ace`, Angular `7302e007` et mobile `6bae283b`. Trois tests Angular et un test mobile réussis au premier essai, parité verte et aucune quarantaine.
 - Après synchronisation sans conflit, empreintes des correctifs identiques. Builds, 20 tests du catalogue, TypeScript E2E et suite Angular vérifiés sur `955b6567` et `f1f2aeb8`. Les parcours E2E n’ont pas été rejoués après cette synchronisation.
 
+### v0.2 — task-546 — Liste des messages au clavier
+
+[api-mail #420](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/420) et [client-angular #12693](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12693) portent le label `awaiting-human-merge`. Recette humaine des deux PR avant intégration du catalogue puis du client.
+
+#### Implémentation
+
+- Dans `Client/Angular/front/libs/mss/src/features/mail/`, `mail-list` et `mail-header` rendent une seule ligne et ses actions accessibles par Tab. Les flèches changent de ligne. Le retour sans volet attend le rendu de la liste et respecte un éventuel déplacement du focus.
+- Noms explicites contrôlés sur 25 commandes dans 13 gabarits, dont 8 icônes seules. Contour de focus rétabli dans six feuilles de style. En recette, vérifier avec un lecteur d’écran le rôle et l’état coché, les libellés dynamiques et les flèches dans la recherche.
+- Seul `Api/Mail/e2e/scenarios.yml` change côté API. Aucun changement de route, de contrat ou de dépendance NuGet. Aucun impact sur les trois consommateurs. Sonar sans fichier à analyser.
+
+#### Preuves et limites
+
+- Sept tests rouges avant correction, puis 58/58 réussis sur les deux fichiers ciblés. `mail-list.thread-indicator.spec.ts` vérifie la cible réelle du focus. `mail-button-names.spec.ts` vérifie les noms accessibles. Lint sans erreur, 36 avertissements sur les fichiers ciblés, dont 23 fichiers ignorés.
+- API 30cea5fa, 9 106 réussites et 19 tests ignorés. Angular ed0c2a20, 12 cibles vertes sans cache. Socle et `E2E-INBOX-002` v1 dans `front/e2e/mss-e2e/specs/functional.e2e.ts`, trois tests Angular et un mobile réussis au premier essai, parité verte. La mutation qui rend les actions de toutes les lignes accessibles par Tab échoue sur la cible attendue en sortie de liste.
+- Synchronisation sans conflit, empreintes des correctifs identiques. Sur 9eb1985a et bb038fb2, builds API et weda2 verts, 20 tests de catalogue réussis, TypeScript E2E valide, 12 cibles Angular vertes dont 9 en cache. Pas de rejeu de la suite API complète ni des parcours après synchronisation.
+- Dérogation humaine du 19/12/2026 limitée à `mss:build:production`. Le paquet initial dépasse la limite inchangée de 1 Mo avec 2,36 Mo sur f711f3a4 et 2,37 Mo sur ed0c2a20 puis bb038fb2. Correction prévue séparément.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -46,6 +63,6 @@
 
 | Tâche | Contribution | État et références | Règles clôturées |
 |---|---|---|---|
-| task-546 | Navigation, ouverture et sélection au clavier, noms accessibles et focus visible | En cours | Aucune |
+| task-546 | Navigation, ouverture et sélection au clavier, noms accessibles et focus visible | Recette humaine, api-mail #420 et client-angular #12693 | Aucune |
 | task-549 | Charte Weda pour la liste, les dossiers et la structure de page, contrôle des jetons | En cours | Aucune |
 | task-552 | Sélecteur en tête des dossiers et scénario E2E-MAILBOX-008 v1 | Recette humaine, api-mail #419 et client-angular #12692 | Aucune |
