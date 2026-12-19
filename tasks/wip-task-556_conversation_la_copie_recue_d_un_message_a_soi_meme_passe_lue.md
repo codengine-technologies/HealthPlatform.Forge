@@ -139,8 +139,8 @@ le même jour (sans lien).
 |---|---|---|---|---|---|---|
 | /start | ok | 3 min 38 s | — | — | — | — |
 | /develop | ok | 4 min 35 s | 15 (6 min 29 s) | 24 (56 min 15 s) | — | api-mail 6B/5T, client-angular 5B/11T, client-mobile 4B/8T |
-| /review-code | changes | 3 min 13 s | — | — | — | reprise 2 |
-| **Total cycle** | | **11 min 27 s** | **15 (6 min 29 s)** | **24 (56 min 15 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 56 s | — | — | — | — |
+| **Total cycle** | | **10 min 10 s** | **15 (6 min 29 s)** | **24 (56 min 15 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×6 (1 min 39 s), restore ×1 (7.7 s)
 
@@ -211,3 +211,14 @@ Aucun.
 
 #### Arbitrage humain
 Aucun.
+
+### Passage 3 (revue anticipée) — APPROVED
+- Relecteur indépendant reviewer, Serena : indisponible (permissions MCP), repli git grep. B2 corrigé sans récidive de B1, S1 et S2. Aucun arbitrage.
+- api-mail approved at af9311af627238ebb00e98a50960870ab02b2544
+- client-angular approved at cdc599149c0d290c59cdb6e974ff710f6f821ac6
+- client-mobile approved at e116139d43b49108a5751c37550f5fb2cc7d7b26
+- Règle 1b : GET conversation → SelfCopy_OnlyPageOneReadsInbox_AndTracesTheDelegate, rouge sur INBOX avant correction. Parcours → E2E-CONV-006 v1 rouge puis vert sur les deux clients.
+- Point non bloquant weda2 : si une confirmation remplace la page avant la toute première réponse du fil, la pastille peut attendre la prochaine relecture contenant la bulle envoyée. La fenêtre entre première page et première réponse du fil préexistait à la tâche.
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
