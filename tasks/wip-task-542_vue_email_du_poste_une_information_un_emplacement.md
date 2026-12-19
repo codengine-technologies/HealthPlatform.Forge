@@ -612,6 +612,33 @@ mais pas de hauteur gagnée. Remonté en arbitrage humain dans les PR.
   0 erreur ; stylelint 0 sur les fichiers touchés ; `tsc` e2e 0. Prévention e2e : trois lignes « Trous du filet »
   (`conventions/e2e.md`).
 
+### Synchronisation 1 (passage 8, recette du 2026-12-19 arrêtée en code 4) — poste
+
+Jouée sur le poste par `/develop task-542 --synchro`, sur choix de l'humain. Aucune correction, aucune passe qualité.
+`**Reprises**` reste à 3.
+
+- **api-mail**
+  - tête avant fusion : `6e9f8eb2615eb47db6175948caf95ff93aa13b86`
+  - base avant fusion : `23b8a5ce27dc6e38651879eac4e7d0aa4c62c66a`
+  - fusion : `d1c0fa55` (`git merge --no-ff origin/develop`, apporte `b093d4f9`, task-470)
+  - conflits : aucun. `e2e/scenarios.yml` a fusionné tout seul.
+  - code modifié en dehors de la fusion : aucun.
+  - suites : build 0 avertissement, 0 erreur (42 s). Tests : 9 108 passés, 0 échec, 17 ignorés (domain 389,
+    infrastructure 757, application 4 886, api 1 493, intégration 1 583 + 17 ignorés en 10 min 22 s). Vert marqué
+    sur `d1c0fa55`, poussé.
+- **client-angular**
+  - tête avant fusion : `f56f7bca1ae3030a0660bda40164713de6d2cd91`
+  - base avant fusion : `e5cd65bef93605ade39924e8cd472763350c457e`
+  - fusion : `a108e69f` (`git merge --no-ff origin/feature/nova-mss-weda-integration`, apporte `53d8f055`,
+    task-470)
+  - conflit : `front/libs/mss/src/features/mail/components/mail-body/mail-body.component.html`, sur l'`<iframe
+    class="medical-doc-pdf-frame">` du PDF d'origine. Résolution : la mise en forme sur plusieurs lignes de task-542
+    garde l'attribut `data-testid="medical-doc-pdf-frame"` ajouté par task-470. Aucun comportement n'a eu à être
+    choisi entre les deux côtés.
+  - code modifié en dehors de la fusion : aucun.
+  - suites : `npm ci` et `npm run build` verts. `npm test` : 12 projets sur 12 verts, dont `mss-lib` rejoué (1 min 9 s),
+    les 9 autres repris du cache Nx sur des entrées inchangées. Vert marqué sur `a108e69f`, poussé.
+
 ## Sonar log
 
 Sonar : non joué — aucun fichier analysé par Sonar dans api-mail (seul `e2e/scenarios.yml` change ; règle du
@@ -945,7 +972,7 @@ Plan point par point.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 44 s | — | — | — | — |
-| /develop | ok | 1 h 41 min | 7 (5 min 09 s) | 11 (15 min 24 s) | — | client-angular 7B/8T, api-mail 0B/3T, e2e ×1 (53 min 36 s), reprise 3 (recette) |
+| /develop | ok | 12 min 19 s | 9 (6 min 20 s) | 13 (27 min 05 s) | — | client-angular 8B/9T, api-mail 1B/4T, e2e ×1 (53 min 36 s), synchronisation 1 |
 | /review-code | ok | 3 min 19 s | — | — | — | reprise 3 approuvée |
 | /sonar | skipped | 0.1 s | — | — | — | aucun fichier analysé par Sonar |
 | /lint-angular | ok | 1 min 12 s | — | — | — | 0 erreur, reprise 3 |
@@ -954,6 +981,6 @@ Plan point par point.
 | /review | ok | 30 min 42 s | 3 (2 min 16 s) | 3 (56 min 36 s) | — | api-mail 2B/2T, client-angular 1B/1T, reprise 3 (recette) : PR mises à jour |
 | /tech-writer | ok | 19 s | — | — | — | reprise 3 (recette) |
 | /recette | failed | 1 min 04 s | — | — | — | — |
-| **Total cycle** | | **2 h 26 min** | **10 (7 min 26 s)** | **14 (1 h 12 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **57 min 14 s** | **12 (8 min 36 s)** | **16 (1 h 23 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×2 (1 min 01 s), restore ×1 (2 min 32 s)
+Autres commandes mesurées : lint ×2 (1 min 01 s), restore ×2 (3 min 58 s)

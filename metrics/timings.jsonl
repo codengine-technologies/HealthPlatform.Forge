@@ -15119,3 +15119,12 @@
 {"ts":"2026-12-19T06:32:01+01:00","run_id":"-","type":"step","task":"e2e-nuit-2026-12-19","step":"e2e-nuit","status":"ok","note":"verdict vert","iterations":null,"duration_ms":5466823}
 {"ts":"2026-12-19T11:19:03+01:00","run_id":"-","type":"step_start","task":"task-542","step":"recette"}
 {"ts":"2026-12-19T11:20:07+01:00","run_id":"-","type":"step","task":"task-542","step":"recette","status":"failed","note":"","iterations":null,"duration_ms":64018}
+{"ts":"2026-12-19T11:23:03+01:00","run_id":"-","type":"step_start","task":"task-542","step":"develop"}
+{"ts":"2026-12-19T11:24:22+01:00","run_id":"-","type":"cmd","task":"task-542","step":"develop","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln","duration_ms":42550,"exit_code":0}
+{"ts":"2026-12-19T11:25:07+01:00","run_id":"-","type":"cmd","task":"task-542","step":"develop","repo":"client-angular","kind":"restore","label":"","cwd":"Client/Angular/front","cmd":"npm ci","duration_ms":86851,"exit_code":0}
+{"ts":"2026-12-19T11:25:37+01:00","run_id":"-","type":"cmd","task":"task-542","step":"develop","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npm run build","duration_ms":27831,"exit_code":0}
+{"ts":"2026-12-19T11:26:56+01:00","run_id":"-","type":"cmd","task":"task-542","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npm test","duration_ms":72340,"exit_code":0}
+{"ts":"2026-12-19T11:29:43+01:00","run_id":"-","type":"step_start","task":"task-545","step":"start"}
+{"ts":"2026-12-19T11:29:50+01:00","run_id":"-","type":"step","task":"task-545","step":"start","status":"failed","note":"Pré-flight refusé, task-542 en wip sur api-mail et client-angular","iterations":null,"duration_ms":7274}
+{"ts":"2026-12-19T11:34:52+01:00","run_id":"-","type":"cmd","task":"task-542","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test HealthPlatform.Api.Mail.sln --no-build","duration_ms":628878,"exit_code":0}
+{"ts":"2026-12-19T11:35:23+01:00","run_id":"-","type":"step","task":"task-542","step":"develop","status":"ok","note":"synchronisation 1","iterations":null,"duration_ms":739361}
