@@ -830,6 +830,34 @@ La relance se fait sur le poste par `/develop task-542 --synchro` (choix de l'hu
 
 - Aucun nouveau.
 
+### Passage 9 (revue de la synchronisation) — APPROVED
+
+- approved at : client-angular `a108e69f`, api-mail `d1c0fa55` (les SHA des fusions de la synchronisation 1).
+- Relecteur : sous-agent `reviewer`. Serena : utilisé (2 recherches : `find_referencing_symbols` sur
+  `MailBodyComponent/loadPdf` et sur `MailBodyComponent/patientInHeader`). Le reste est vérifié par git grep et
+  `git show`.
+- Contrats (`contract_impact.py check`, rc 0) : api-mcp aucun impact, client-mobile aucun impact, client-angular aucun
+  impact. Les avertissements de lecture tolérante ne changent pas.
+- **client-angular** (`git show --remerge-diff a108e69f`) : un seul conflit, résolu par 1 insertion et 4 suppressions.
+  La mise en forme de task-542 est gardée, et le `data-testid="medical-doc-pdf-frame"` de task-470 aussi. Ce repère
+  sert à E2E-ATTACH-003.
+  - Deux fichiers ont été fusionnés automatiquement : `mail-body.component.ts` et `functional.e2e.ts`. Les règles des
+    deux côtés sont intactes :
+    - les ajouts de chaque côté sont dans des zones distinctes ;
+    - le PDF est toujours désigné par `pdfAttachmentGuid`, comme le veut task-470 ;
+    - les tests DETAIL-007 et ATTACH-003 sont présents, et tous leurs sélecteurs existent dans l'arbre fusionné ;
+    - les retraits de `openSidePanelSection('attachments')` faits par task-542 ne touchent aucun test de task-470.
+- **api-mail** (`--remerge-diff d1c0fa55` vide) : `e2e/scenarios.yml` a été fusionné automatiquement sans
+  entrelacement. DETAIL-006 v2 garde ses divergences, puis viennent DETAIL-007 et ATTACH-003. Aucun identifiant n'est
+  en double et le catalogue se charge (134 scénarios).
+- Règles 4a et 4b : sans objet pour une résolution. Aucun test d'un côté ou de l'autre n'a été supprimé ni affaibli.
+
+#### Suggestions (non bloquantes)
+
+- S1 : `mail-body.component.patient.spec.ts:89-90` simule encore `downloadAttachment`, alors que le chemin de
+  task-470 passe par `downloadMedicalDocumentPdf`. Ce faux est sans effet, car aucune assertion ne porte sur le PDF.
+  Le défaut existait déjà sur la branche d'intégration et ne vient pas de la fusion.
+
 ## E2E log
 
 Rejoué après la reprise 3 (recette humaine du 2026-12-18). Socle + 8 scénarios créés ou montés de version — E2E-BIO-001 (v5), E2E-BIO-003 (v3), E2E-BIO-007 (v3), E2E-DETAIL-004 (v4), E2E-DETAIL-006 (v2), E2E-FOLDER-008 (v1), E2E-RING-002 (v2), E2E-WEDA-002 (v3).
@@ -973,7 +1001,7 @@ Plan point par point.
 |---|---|---|---|---|---|---|
 | /start | ok | 44 s | — | — | — | — |
 | /develop | ok | 12 min 19 s | 9 (6 min 20 s) | 13 (27 min 05 s) | — | client-angular 8B/9T, api-mail 1B/4T, e2e ×1 (53 min 36 s), synchronisation 1 |
-| /review-code | ok | 3 min 19 s | — | — | — | reprise 3 approuvée |
+| /review-code | ok | 3 min 31 s | — | — | — | revue de la synchronisation 1 |
 | /sonar | skipped | 0.1 s | — | — | — | aucun fichier analysé par Sonar |
 | /lint-angular | ok | 1 min 12 s | — | — | — | 0 erreur, reprise 3 |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
@@ -981,6 +1009,6 @@ Plan point par point.
 | /review | ok | 30 min 42 s | 3 (2 min 16 s) | 3 (56 min 36 s) | — | api-mail 2B/2T, client-angular 1B/1T, reprise 3 (recette) : PR mises à jour |
 | /tech-writer | ok | 19 s | — | — | — | reprise 3 (recette) |
 | /recette | failed | 1 min 04 s | — | — | — | — |
-| **Total cycle** | | **57 min 14 s** | **12 (8 min 36 s)** | **16 (1 h 23 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **57 min 26 s** | **12 (8 min 36 s)** | **16 (1 h 23 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 01 s), restore ×2 (3 min 58 s)
