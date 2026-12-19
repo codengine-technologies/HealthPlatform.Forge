@@ -1,6 +1,7 @@
 # todo-task-550.md — Couleurs de la charte, lot 2 : rédaction, conversation, assistant et fenêtres
 
 **Repos**: client-angular
+**Couloir**: forge-2
 **Dependencies**: task-549 (mergée : elle pose le test « jetons définis » et sa liste d'attente)
 **Epic**: E029
 
