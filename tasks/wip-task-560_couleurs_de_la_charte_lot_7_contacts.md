@@ -102,3 +102,47 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 - **Référentiels métier** : aucun.
 - **Hébergement HDS** : inchangé — aucune donnée nouvelle.
 - **AIPD / impact RGPD** : inchangée — même finalité, mêmes données, mêmes destinataires.
+
+## Branches
+
+> client-angular  basculé : feat/hpf-task-558-couleurs-de-la-charte-lot-5-tableau-de (task-558 en done-) → feature/nova-mss-weda-integration @58f71ae3
+> forge           NON MIS À JOUR : des modifications locales seraient écrasées (rien n'a bougé)
+> Journal de mesure synchronisé par lane.sh sync avant réservation.
+
+- `client-angular` (pushed, TFS) : feat/hpf-task-560-couleurs-de-la-charte-lot-7-contacts — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-560 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 08 s | — | — | — | — |
+| **Total cycle** | | **1 min 08 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- frontend-design : appliqué (carnet de contacts, annuaire et import vCard).
+- Conserver la disposition et les composants existants, dont contact-avatar.
+- Réserver les tons de marque aux actions et distinguer la sélection par le vert Weda.
+- Conserver la hiérarchie des titres et légendes sur l'échelle Weda, vérifier les contrastes sur chaque fond.
+- Serena : indisponible (MCP absent), repli git grep. Seuls le style du composant et le retrait d’une ligne de pendingMigration changent. Aucun DTO, contrat interop, endpoint, gabarit ni parcours modifié.
+- Sur 58f71ae3, après retrait de la dérogation Contacts, `npx vitest run --root libs/mss design-tokens.spec.ts` échoue ligne 92 avec 72 usages inconnus au lieu de 0. Même test vert après migration. Contrôle final de la feuille contre les définitions SCSS Weda, 218 références définies, aucun repli, hexadécimal, rgba ou taille fixe. Les 55 corps de texte suivent l’échelle Weda, égalités arrondies vers le haut.
+- Mesure locale dans Chromium sur éléments isolés, SCSS compilé et styles weda2. Minimum des textes mesurés 6,29:1 (initiales et badge de certification), contour actif 4,51:1 et étoile 7,99:1 sur blanc. Le filet sombre de la sélection contraste à 8,72:1 avec la barre verte et à 11,89:1 avec le fond. Le fond désactivé distingue les commandes vCard sur blanc, contraste du texte 7,91:1. Vérification des pages complètes en recette humaine.
+- Prévention dans conventions/angular.md, jeton-ds-inexistant, avec les noms absents et la mesure du repère de sélection.
+
+### Ancien jeton → nouveau jeton
+
+| Ancien | Nouveau selon le rôle |
+|---|---|
+| `--ds-color-bg-primary` | `--ds-color-background-surface` |
+| `--ds-color-bg-secondary` | `--ds-color-background-subtle` |
+| `--ds-color-bg-tertiary` | `--ds-color-background-hover`, `--ds-color-background-emphasis` |
+| `--ds-color-border-primary` | `--ds-color-border-default`, `--ds-color-border-subtle`, `--ds-color-border-hover` (contrôles) |
+| `--ds-color-brand` | `--ds-color-text-brand`, `--ds-color-text-link-hover`, `--ds-color-background-brand-strong`, `--ds-color-border-brand-strong`, `--ds-color-border-focus`, `--ds-color-action-primary-default`. Sélection en `--ds-color-background-success-strong` bordée de `--ds-color-text-success` |
+| `--ds-color-primary` | `--ds-color-text-brand`, `--ds-color-text-link-hover`, `--ds-color-icon-brand`, `--ds-color-border-focus` |
+| `--ds-color-primary-border` | `--ds-color-border-brand-subtle`, `--ds-color-border-brand-strong` |
+| `--ds-color-primary-light` | `--ds-color-background-brand-surface` |
+| `--ds-color-primary-light-hover` | `--ds-color-background-hover` |
+| `--ds-color-text-secondary` (icône vide) | `--ds-color-icon-default` |
+| Ombres du menu, du type et de la boîte de dialogue | `--ds-shadow-lg`, `--ds-shadow-xs`, `--ds-shadow-xl` |
