@@ -44,6 +44,18 @@
 
 ## Conventions actives
 
+### couleur-de-charte — Une couleur Weda se compare au jeton résolu dans le navigateur
+- **Piège** : le compteur en retard avait changé de couleur avec la charte. Son scénario hors socle
+  exigeait toujours l’ancienne valeur RGB. Le socle seul ne pouvait pas le signaler.
+- **Consigne** : avant de modifier des couleurs, chercher aussi les comparaisons de styles calculés
+  dans les specs hors socle. Comparer à un jeton résolu indépendamment dans la page et vérifier
+  l’effet attendu (ici, fond opaque distinct du compteur ordinaire). Un jeton manquant qui donne
+  deux fonds transparents ne doit jamais suffire.
+- **Preuve** : E2E-RING-004 v1 sur weda2. Avec le fond ordinaire réinjecté au dernier seuil,
+  l’assertion du fond plein échoue sur le blanc reçu à la place du fond inverse Weda.
+- **Origine** : task-549 (revue anticipée B1)
+- **Occurrences** : 1
+
 ### fil-depose-a-la-seconde — Un fil déposé hors de l'application dépend de dates à la seconde
 - **Piège** : l'en-tête `Date` d'un message est à la seconde, et le dernier message d'un fil se lit en
   base sur cette date. Une réponse déposée par l'outil e2e dans la même seconde que l'original lui est

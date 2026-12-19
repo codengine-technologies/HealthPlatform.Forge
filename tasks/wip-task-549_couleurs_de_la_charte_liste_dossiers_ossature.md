@@ -129,11 +129,11 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 34 s | 1 (38 s) | — | — | client-angular 1B/0T |
-| /develop | ok | 7 min 16 s | 4 (2 min 08 s) | 6 (4 min 33 s) | — | client-angular 4B/6T |
-| /review-code | changes | 2 min 08 s | — | — | — | reprise 1 |
-| **Total cycle** | | **10 min 59 s** | **5 (2 min 46 s)** | **6 (4 min 33 s)** | **0 (0.0 s)** | |
+| /develop | ok | 8 min 53 s | 8 (2 min 29 s) | 10 (7 min 13 s) | — | client-angular 7B/10T, client-mobile 1B/0T, e2e ×1 (8 min 38 s), reprise 1 |
+| /review-code | ok | 40 s | — | — | — | — |
+| **Total cycle** | | **11 min 08 s** | **9 (3 min 07 s)** | **10 (7 min 13 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×2 (6.4 s)
+Autres commandes mesurées : lint ×3 (26 s)
 
 ## Develop log
 
@@ -193,6 +193,13 @@ Autres commandes mesurées : lint ×2 (6.4 s)
 - Passe qualité §Q sur le diff, sans simplification supplémentaire (outil natif /simplify non exposé, passe effectuée directement). ESLint ciblé sans erreur, les specs et le SCSS sont hors configuration. Fins de ligne homogènes et aucun changement TypeScript de production.
 - 473 références DS définies sur les 21 feuilles. Convention jeton-ds-inexistant portée à 2. Autocontrôle 7/8, socle à jouer. Marqueur vert client-angular posé.
 
+### Reprise 1 après /review
+
+- B1. E2E-RING-004 v1 sur le montage Angular --serve-only, sans nouvel essai. Rouge avant correction, ancien RGB (30, 41, 59) attendu contre (8, 10, 39) reçu. L’attendu métier du catalogue reste le fond plein au dernier seuil. Version inchangée.
+- La spec relève le fond ordinaire avant le changement de seuil, résout indépendamment le jeton inverse Weda dans le navigateur, exige un fond opaque et distinct et compare le style calculé de J+8. Classe et libellés conservés.
+- Preuve par mutation. Une occurrence MUTATION-B1 remplace le fond inverse du compteur en retard par la surface ordinaire. Rouge sur « fond plein au dernier seuil », RGB (255, 255, 255) reçu contre (8, 10, 39) attendu. Feuille restaurée à l’identique, scénario vert de bout en bout en 39,4 s. Prévention dans conventions/e2e.md, couleur-de-charte.
+- Unique changement de la reprise, `c359bef8 test(mss): vérifier le fond inverse du compteur en retard avec le jeton Weda — task-549`. Aucun autre appelant de cet attendu. Passe qualité manuelle sans changement. LF homogènes. ESLint ciblé 0 erreur, 6 avertissements préexistants hors lignes modifiées. Type-check des deux suites e2e vert. Build et npm test verts via cache Nx (12/12 pour les tests), marqueur vert renouvelé.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -210,3 +217,13 @@ Autres commandes mesurées : lint ×2 (6.4 s)
 #### Arbitrage humain
 
 Aucun.
+
+### Passage 2 (revue anticipée) — APPROVED
+
+- client-angular approved at c359bef8a5edfdb29912ea9e69295f108e32f790.
+- Relecteur : reviewer indisponible (type non exposé), repli généraliste indépendant. Serena : indisponible (MCP absent), repli git grep.
+- Diff 070744da..c359bef8 relu en premier. B1 corrigé sans récidive. La seule assertion concernée lit le jeton résolu indépendamment et garde les preuves de classe, d’opacité, de distinction et de libellés. Rouge, mutation et vert documentés. Aucun code partagé, parcours ou endpoint modifié (1b sans objet). Aucun arbitrage.
+- Banc ciblé démonté. Le lanceur a attendu 3 min et signalé un arrêt forcé alors que les enfants étaient déjà en état zombie. Ports et conteneurs vérifiés libres après arrêt.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
