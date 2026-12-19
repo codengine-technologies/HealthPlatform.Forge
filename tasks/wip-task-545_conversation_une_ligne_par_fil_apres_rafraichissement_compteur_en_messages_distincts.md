@@ -164,9 +164,9 @@ arrive pendant que la liste est ouverte, et que son compteur dise **combien de m
 | /sonar | skipped | 0.4 s | 1 (1 min 44 s) | 5 (32 min 18 s) | 3 (1 min 46 s) | api-mail 1B/5T, synchronisation, analyse non rejouée |
 | /lint-angular | ok | 6 min 28 s | 2 (1 min 10 s) | 2 (5 min 26 s) | — | 1 itération(s), client-angular 2B/2T, synchronisation 1, dérogation MSS 2,36 Mo contre 1 Mo |
 | /lint-mobile | ok | 21 s | — | — | — | synchronisation 1 |
-| /e2e | ok | 4 min 19 s | — | — | — | e2e ×2 (3 min 43 s) |
+| /e2e | ok | 4 min 27 s | — | — | — | e2e ×4 (7 min 43 s), synchronisation 1, socle + 3 scénarios |
 | /review | changes | 2 min 23 s | — | — | — | synchronisation 1 |
-| **Total cycle** | | **50 min 35 s** | **22 (13 min 14 s)** | **50 (3 h 11 min)** | **3 (1 min 46 s)** | |
+| **Total cycle** | | **50 min 43 s** | **22 (13 min 14 s)** | **50 (3 h 11 min)** | **3 (1 min 46 s)** | |
 
 Autres commandes mesurées : lint ×23 (8 min 57 s), restore ×1 (6.8 s)
 
@@ -362,7 +362,7 @@ Base d'intégration actualisée a5445194. Sur 51684132, même échec de `mss:bui
 
 Lint mobile à nouveau vert, zéro erreur et zéro avertissement, 0/5 itérations. Code inchangé.
 
-## E2E log
+## Premier passage E2E avant synchronisation
 
 | Voie | Déclencheur | Résultat | Tests | Durée |
 |---|---|---|---|---|
@@ -383,5 +383,37 @@ Socle + 1 scénario créé : E2E-CONV-005
 | E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 | E2E-CONV-005 | 1 | headless | Une réponse à soi-même actualise la seule ligne du fil ouvert dans la liste | ✅ | ✅ |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## E2E log
+
+Socle + 1 scénario créé (E2E-CONV-005) + 2 apportés par la synchronisation (E2E-BIO-011 et E2E-MAILBOX-008). Divergence mobile E2E-BIO-011 à retirer du catalogue, task-544 est en done.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | API et mobile | ✅ jouée avec Angular | 2 verts | 3 min 59 s |
+| angular | API et weda2 | ✅ jouée avec mobile | 5 verts | 3 min 56 s |
+
+- Montage partagé 93 s. Mobile, suite 89 s, parité 0,7 s, attente 54 s. Angular, suite 141 s et parité 0,7 s. Démontage commun 2 s, six ports libres et aucun conteneur résiduel.
+- Catalogue de la branche, `Api/Mail/e2e/scenarios.yml`. Aucun parcours modifié sans spec, aucune nouvelle tentative ni quarantaine. Les deux rapports exécutés concordent avec `scope.txt`.
+
+Socle + 3 scénarios créés : E2E-BIO-011, E2E-CONV-005, E2E-MAILBOX-008
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-BIO-011 | 1 | headless | Le filtre « Hors norme » compte les anomalies une fois | ✅ | ⛔ non joué · divergence (task-544) |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-MAILBOX-008 | 1 | headless | L'adresse de la boîte ouverte remplace le titre des dossiers | ✅ | — |
+| E2E-CONV-005 | 1 | headless | Une réponse à soi-même actualise la seule ligne du fil ouvert dans la liste | ✅ | ✅ |
+
+**Divergences temporaires ouvertes** (1) :
+
+- E2E-BIO-011 [mobile] — le mobile adopte le bouton « Hors norme · N » avec task-544 — résorbée par task-544
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
