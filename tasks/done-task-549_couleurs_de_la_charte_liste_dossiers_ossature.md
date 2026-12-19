@@ -75,16 +75,16 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 
 ## Definition of Done
 
-- [ ] Build passes : `nx build weda2` (0 erreur)
-- [ ] Tests pass : `npm test` dans `Client/Angular/front` (0 échec)
-- [ ] Test « jetons définis » ajouté dans `libs/mss`, vu rouge sur le code d'avant (108 usages listés), vert après,
+- [x] Build passes : `nx build weda2` (0 erreur)
+- [x] Tests pass : `npm test` dans `Client/Angular/front` (0 échec)
+- [x] Test « jetons définis » ajouté dans `libs/mss`, vu rouge sur le code d'avant (108 usages listés), vert après,
       avec sa liste d'attente nommée des fichiers de task-550 et task-551
-- [ ] Dans les 21 fichiers du lot, vérifiable par `grep` : 0 jeton inexistant, 0 repli sur un jeton existant,
+- [x] Dans les 21 fichiers du lot, vérifiable par `grep` : 0 jeton inexistant, 0 repli sur un jeton existant,
       0 hexadécimale ni `rgba()` en dur, 0 taille de police fixe
-- [ ] Table « ancien jeton → nouveau jeton » dans le `## Develop log`
-- [ ] Entrée `jeton-ds-inexistant` de `conventions/angular.md` complétée : occurrence +1, renvoi au test
-- [ ] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
-- [ ] `/e2e` vert : socle (aucun parcours ne change)
+- [x] Table « ancien jeton → nouveau jeton » dans le `## Develop log`
+- [x] Entrée `jeton-ds-inexistant` de `conventions/angular.md` complétée : occurrence +1, renvoi au test
+- [x] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
+- [x] `/e2e` vert : socle (aucun parcours ne change)
 
 ## Manual Test Plan
 
@@ -132,14 +132,15 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /start | ok | 1 min 34 s | 1 (38 s) | — | — | client-angular 1B/0T |
 | /develop | ok | 3 min 24 s | 11 (3 min 20 s) | 12 (9 min 00 s) | — | client-angular 10B/12T, client-mobile 1B/0T, e2e ×1 (8 min 38 s), synchronisation 1, résolution de l'ancien en-tête |
 | /review-code | ok | 58 s | — | — | — | synchronisation 1 approuvée |
-| /sonar | skipped | 0.2 s | — | — | — | api-mail non touché |
-| /lint-angular | ok | 3 min 39 s | 3 (2 min 12 s) | 1 (2 min 30 s) | — | 1 itération(s), client-angular 3B/1T, weda2, lint et tests verts, dérogation humaine sur le seul budget MSS |
+| /sonar | skipped | 0.2 s | — | — | — | synchronisation, api-mail non touché |
+| /lint-angular | ok | 4 min 31 s | 5 (3 min 53 s) | 2 (5 min 07 s) | — | 1 itération(s), client-angular 5B/2T, weda2, lint et tests verts, dérogation sur la taille MSS |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
-| /e2e | ok | 3 min 57 s | — | — | — | e2e ×2 (3 min 06 s), socle joué, mobile 1/1, angular 2/2, parité verte |
-| /review | changes | 3 min 58 s | 4 (2 min 54 s) | 1 (1 min 53 s) | — | client-angular 4B/1T, synchronisation 1 |
-| **Total cycle** | | **17 min 32 s** | **19 (9 min 05 s)** | **14 (13 min 24 s)** | **0 (0.0 s)** | |
+| /e2e | ok | 3 min 37 s | — | — | — | e2e ×4 (6 min 18 s), socle et E2E-MAILBOX-008, mobile 1/1, angular 3/3, parité verte |
+| /review | ok | 50 s | 4 (2 min 54 s) | 1 (1 min 53 s) | — | client-angular 4B/1T, APPROVED, PR Azure DevOps 12694 |
+| /tech-writer | ok | 1 min 05 s | — | — | — | E029, 3 tâches, 0 règle clôturée, modèle task-driven |
+| **Total cycle** | | **16 min 02 s** | **21 (10 min 47 s)** | **15 (16 min 01 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×11 (3 min 23 s)
+Autres commandes mesurées : lint ×16 (4 min 42 s)
 
 ## Develop log
 
@@ -210,7 +211,7 @@ Autres commandes mesurées : lint ×11 (3 min 23 s)
 
 - client-angular — tête avant fusion : c359bef8a5edfdb29912ea9e69295f108e32f790, base avant fusion : f711f3a4af51d400634b9c07a8242c41c78f6546, fusion : 1a0c418ab8a8b8bf6ff1f06932ad7d8efb3745f8. La fusion locale 49ff4b24 de la seule a3264a4e a été retirée par `git reset --keep HEAD^1` après vérification des parents et de l’arbre propre. La nouvelle fusion inclut a3264a4e et a5445194.
 - Conflit dans `front/libs/mss/src/features/mail/mss-mail.component.scss`. Le sélecteur passe dans la colonne des dossiers avec task-552. Son ancien en-tête disparaît ainsi que sa bordure. Les styles encore rendus conservent leurs jetons Weda. Aucun autre changement manuel. Les 21 feuilles emploient 481 références définies, sans repli, taille fixe, hexadécimal ou rgba. Minimum de contraste sur 34 variantes isolées dans Chromium, 6,29:1.
-- Build weda2 vert (40,3 s), TypeScript E2E vert et 13 364 tests réussis en 102.1 s sur 12 cibles, dont neuf en cache. 2 777 tests mss-lib et 2 686 tests weda2 rejoués. Marqueur vert et branche poussée.
+- Build weda2 vert (40,3 s), TypeScript E2E vert et 13 364 tests réussis en 102,1 s sur 12 cibles, dont neuf en cache. 2 777 tests mss-lib et 2 686 tests weda2 rejoués. Marqueur vert et branche poussée.
 - api-mail hors périmètre, sur develop — base avant fusion : c3524480136e168af02ad3b7f4e60b603e46683f. Avance rapide à e5dba884, ajout de E2E-MAILBOX-008 v1 au périmètre du prochain passage.
 
 ## Code Review Summary
@@ -257,9 +258,22 @@ Aucun.
 - client-mobile  : aucun impact
 - client-angular : aucun impact
 
+### Passage 5 (validation finale) — APPROVED
+
+- client-angular approved at 1a0c418ab8a8b8bf6ff1f06932ad7d8efb3745f8. Relecteur : reviewer indisponible (type non exposé), repli généraliste indépendant. Serena : indisponible (MCP absent), repli git grep sans objet. Aucun diff depuis le passage 4, aucun constat ni arbitrage.
+- Build weda2 et suite complète de /develop réutilisés pour 1a0c418a. 13 364 tests réussis, dont neuf cibles sur douze en cache. Huit critères automatisés satisfaits. Les contrôles visuels de la page entière restent à la recette humaine. Dérogation de taille MSS tracée dans le Lint log et la PR.
+- Aucun changement de comportement exposé par une route. Les deux rapports E2E exécutés couvrent le socle et le scénario apporté par la synchronisation selon le catalogue. La tâche ne modifie aucun parcours.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
 ## Sonar log
 
 - skipped — api-mail non touché.
+
+### Synchronisation 1
+
+- skipped — api-mail non touché, analyse non rejouée.
 
 ## Lint log
 
@@ -279,11 +293,21 @@ Le paquet initial de `mss:build:production` dépasse la limite de 1 Mo sur la br
 - Itération 1/5 reprise sur le même code. Lint initial et final des trois projets concernés vert via cache Nx, 0 erreur et 109 avertissements. Aucun changement de source. Build de production `weda2` vert via cache Nx.
 - Tests des projets affectés avec couverture et rapports JUnit, sans cache. Les trois cibles passent, 2 686 tests dans weda2, 2 763 dans mss-lib et 0 dans l’application mss, soit 5 449 réussis, aucun échec. La suite complète de `/develop` reste la preuve pour ce commit.
 
+### Synchronisation 1
+
+- Dérogation humaine du 19 décembre 2026 à la seule erreur « bundle initial exceeded maximum budget » de `mss:build:production`. Nouvelle mesure sur la base isolée `a5445194` à 2,36 Mo et la branche `1a0c418a` à 2,37 Mo. Écart affiché de +0,01 Mo, sans évolution notable par rapport au premier passage. Budget inchangé de 1 Mo, aucun changement de `front/apps/mss/project.json`. Correction prévue par task-555.
+- Lint des trois projets affectés par le filtre MSS, 0 erreur et 109 avertissements avant et après. Les six avertissements du fichier éligible sont hors diff. Aucune modification par ESLint. Build weda2 vert via cache Nx après le build de /develop. Tests affectés sans cache avec couverture et rapports JUnit, 2 777 dans mss-lib et 2 686 dans weda2, aucun dans mss.
+
+| Itération | Erreurs avant | Erreurs après | Build | Tests |
+|---|---|---|---|---|
+| 1/5 | 0 | 0 | weda2 vert, échec MSS sous dérogation | 5 463 réussis |
+
 ## Lint mobile log
 
 - skipped — no mobile change
+- Synchronisation 1, même constat.
 
-## E2E log
+## E2E avant synchronisation
 
 Hors socle, la quarantaine Angular E2E-COMPOSE-002 a 71 jours. La tâche de correction task-350 est archivée. Retrait à décider par l’humain, scénario non rejoué ici.
 
@@ -311,3 +335,39 @@ Socle + 0 scénarios créés
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## E2E log
+
+Hors périmètre, E2E-COMPOSE-002 reste en quarantaine depuis 71 jours. Task-350 archivée, retrait réservé à l’humain.
+
+Socle + 0 scénarios créés par task-549 + 1 apporté par la synchronisation — E2E-MAILBOX-008 v1.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | client-angular | ✅ jouée avec Angular | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 190,7 s |
+| angular | client-angular | ✅ jouée avec mobile | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 188,8 s |
+
+- Mobile 6bae283b — montage partagé 123,8 s, suite 42,5 s, parité 0,5 s, attente 21,9 s et démontage 1,4 s.
+- Angular 1a0c418a — backend partagé 124,1 s, suite 64,1 s, parité 0,4 s.
+- Catalogue `Api/Mail/e2e/scenarios.yml` sur develop e5dba884 depuis c3524480. Aucun écart, divergence ou quarantaine sur le périmètre. Aucun parcours modifié sans spec.
+- Démontage complet. Alertes transitoires sur les ports, deux contrôles confirment les ports libres et aucun conteneur résiduel.
+
+Socle + 1 scénario créé : E2E-MAILBOX-008
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-MAILBOX-008 | 1 | headless | L'adresse de la boîte ouverte remplace le titre des dossiers | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12694
+
+Cible `feature/nova-mss-weda-integration`, label `awaiting-human-merge`. Recette et fusion réservées à l’humain.
