@@ -1,6 +1,7 @@
 # todo-task-551.md — Couleurs de la charte, lot 3 : détail du message, biologie et signaux
 
 **Repos**: client-angular
+**Couloir**: forge-3
 **Dependencies**: task-549 (mergée : elle pose le test « jetons définis », sa liste d'attente et les fonds de ligne Weda)
 **Epic**: E029
 
