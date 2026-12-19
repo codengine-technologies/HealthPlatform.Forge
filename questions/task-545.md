@@ -1,3 +1,5 @@
+> **Résolu le 2026-12-19 par l'humain** (via pilote-forge) : à l'étape 0 de `/develop` (point 3), les `wip-*` se comptent **par couloir**, comme le pré-flight de `/forge` (`agents/orchestrator.md`) : seules comptent les fiches dont `**Couloir**` est `Tools/lanes/lane.sh id`, plus celles sans `**Couloir**` (couloir du poste). Les `wip-*` des autres VM ne bloquent pas. Reprendre `/develop task-545` sur forge-1.
+
 # task-545 — Périmètre du contrôle des tâches en cours sur les VM
 
 **Étape** : `/develop` — pré-flight, étape 0, point 3, le 19 décembre 2026 sur forge-1.
