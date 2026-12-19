@@ -190,9 +190,12 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /start | ok | 1 min 56 s | — | — | — | — |
 | /develop | ok | 7 min 29 s | 4 (2 min 25 s) | 17 (10 min 30 s) | — | client-angular 4B/17T, reprise 1 |
 | /review-code | ok | 47 s | — | — | — | — |
-| **Total cycle** | | **10 min 13 s** | **4 (2 min 25 s)** | **17 (10 min 30 s)** | **0 (0.0 s)** | |
+| /sonar | skipped | 0.5 s | — | — | — | api-mail non touché |
+| /lint-angular | ok | 7 min 07 s | 1 (28 s) | 1 (2 min 37 s) | — | 1 itération(s), client-angular 1B/1T, 2 erreurs antérieures hors lot, 0 sur la branche, aucune modification |
+| /lint-mobile | skipped | 0.8 s | — | — | — | client-mobile non touché |
+| **Total cycle** | | **17 min 22 s** | **5 (2 min 53 s)** | **18 (13 min 08 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×9 (46 s)
+Autres commandes mesurées : lint ×14 (2 min 33 s)
 
 ## Develop log
 
@@ -300,3 +303,23 @@ Autres commandes mesurées : lint ×9 (46 s)
 - api-mcp : aucun impact
 - client-mobile : aucun impact
 - client-angular : aucun impact
+
+## Sonar log
+
+- skipped — api-mail non touché. Aucun scan requis.
+
+## Lint log
+
+- Mode affected, base origin/feature/nova-mss-weda-integration, filtre tag:scope:mss. Repli task-367 avec nx run-many sur l’intersection mss-lib, mss-e2e et mss car nx affected ignore le filtre de projets. Compilation et tests sans filtre de module, couverture JUnit sans cache Nx.
+- Baseline et résultat final du module, 2 erreurs et 109 avertissements. Une itération sur cinq, arrêt sans progression.
+- Pour préserver src/core gelé et les écrans hors lot, ESLint --fix limité aux 24 fichiers de la branche après contrôle des chemins. Aucun changement. Zéro erreur sur le lot, deux avertissements jsdoc/require-example existants dans medical-html-frame et 23 avis de fichiers hors configuration. Stylelint séparé dans le journal de développement.
+
+| Itération | Erreurs avant | Erreurs après | Δ | Avertissements avant | Avertissements après | Build | Tests |
+|---|---|---|---|---|---|---|---|
+| 1 | 2 | 2 | 0 | 109 | 109 | ✓ | 5 488 verts |
+
+- Dette résiduelle transmise à /review, deux import/no-duplicates aux lignes 84 et 86 de mss-mail.component.ts, fichier de l’ossature identique à la base, hors lot.
+
+## Lint mobile log
+
+- skipped — no mobile change

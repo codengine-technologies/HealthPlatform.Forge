@@ -113,5 +113,52 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /start | failed | 54 s | — | — | — | lane.sh claim code 1, fusion annulée avant réservation |
-| **Total cycle** | | **54 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /start | ok | 1 min 00 s | 1 (3.4 s) | — | — | client-angular 1B/0T |
+| /develop | ok | 7 min 40 s | 3 (1 min 14 s) | 8 (4 min 30 s) | — | client-angular 3B/8T |
+| **Total cycle** | | **8 min 41 s** | **4 (1 min 17 s)** | **8 (4 min 30 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×2 (7.8 s)
+
+## Branches
+
+- `client-angular` (pushed, TFS) : fix/hpf-task-559-couleurs-de-la-charte-lot-6-journal-d — depuis feature/nova-mss-weda-integration @58f71ae3
+
+## Develop log
+
+- Serena : indisponible (serveur absent dans Codex), repli git grep.
+- frontend-design : appliqué (journal, filtres, liste, chronologie et détail).
+- Conserver la disposition et la hiérarchie des cinq composants. Utiliser les fonds, textes, contours et ombres Weda.
+- Distinguer les familles et les auteurs sur les fonds normaux et interactifs. Vérifier les contrastes des états et du focus.
+- Arrondir les corps de texte sur l’échelle de la charte, vers le haut en cas d’égalité.
+
+### Vérifications et périmètre
+
+- Seul `client-angular` change. Aucun contrat, endpoint, paquet ou parcours modifié. Les gabarits distinguent les actes par leur libellé et le succès de l’erreur par le statut. Aucune classe par type de lecture, d’envoi ou de suppression dans la liste ou la chronologie de référence. La migration conserve ce codage et distingue les mentions système et assistant. La comparaison visuelle reste à faire en recette.
+- Test `npx vitest run --root libs/mss design-tokens.spec.ts` sur 58f71ae3 après retrait des cinq entrées du journal de `pendingMigration` uniquement. Rouge sur 89 usages de 10 noms (8, 11, 37, 28, 5), puis vert (1/1). Les 41 corps de texte suivent l’échelle Weda, dont 11 → 12, 13 → 14, 15 → 16 et 22 → 24 px.
+- Contrôles Chromium sur fragments synthétiques avec le SCSS des composants et les jetons compilés. Sur la feuille de référence, « Erreurs » actif survolé donne 1:1, puis 7,46:1. Prévention dans `conventions/angular.md`, entrée `jeton-ds-inexistant` (+1, noms absents des tables précédentes dont `--ds-primary-hover`).
+
+### Correspondance des jetons
+
+| Ancien jeton | Nouveau jeton selon le rôle |
+|---|---|
+| `--ds-background` | `--ds-color-background-default` (page), `--ds-color-background-subtle` (champs, détails et en-têtes) |
+| `--ds-background-hover` | `--ds-color-background-hover` |
+| `--ds-border` | `--ds-color-border-default`, `--ds-color-action-outline-hover` (commandes), `--ds-color-background-neutral-strong` (chronologie) |
+| `--ds-danger` | `--ds-color-text-error`, `--ds-color-border-error-strong`, `--ds-color-background-error-strong` (point), `--ds-color-action-destructive-hover` (fond du bouton actif) |
+| `--ds-primary` | `--ds-color-text-brand`, `--ds-color-action-primary-default`, `--ds-color-border-brand-strong`, `--ds-color-border-focus` |
+| `--ds-primary-hover` | `--ds-color-action-primary-hover` |
+| `--ds-primary-light` | `--ds-color-background-brand-surface`, `--ds-color-background-brand-subtle` (sélection) |
+| `--ds-success` | `--ds-color-text-success`, `--ds-color-action-success-hover` (point) |
+| `--ds-text` | `--ds-color-text-primary` |
+| `--ds-text-secondary` | `--ds-color-text-secondary` |
+
+Les surfaces blanches et textes inversés prennent les jetons de surface et de texte inverse. Les ombres emploient `--ds-shadow-sm` et `--ds-shadow-focus-primary`. La barre de sélection verte est encadrée de vert foncé pour rester lisible sur le fond sélectionné.
+
+### Validation de client-angular
+
+- a9303d45 fix(mss) appliquer les jetons Weda au journal d’audit.
+- 4eb1d121 refactor(mss) simplify pass (/simplify). Passe locale selon §Q, regroupement des fonds et ombres des panneaux, des boutons et des textes de réponse. Vert foncé sémantique comme dans les composants MSS existants.
+- Build weda2 et npm test verts avant et après simplification (12 cibles, 9 en cache à chaque passage). Deux commits poussés ensemble. Marqueur vert posé sur 4eb1d121.
+- Cinq feuilles, 169 références à 41 jetons définis. Aucun repli, hexadécimal, rgba ou corps fixe. Les 41 déclarations initiales sont regroupées en 40, les 44 sélecteurs compilés ont la taille attendue. 66 vérifications Chromium réussies après simplification, texte ≥ 6,29:1 et repères testés ≥ 3,84:1.
+- ESLint ciblé ignore les cinq feuilles et le spec selon la configuration. Stylelint sans erreur, deux avertissements existants sur word-break dans audit-detail, lignes 41 et 67. Fins de ligne homogènes. E2E-AUDIT-001 et 002 ne dépendent pas de couleurs fixes.
+- Auto-contrôle de la DoD 7/8. Socle des deux voies à jouer après approbation.
