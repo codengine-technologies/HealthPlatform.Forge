@@ -179,7 +179,7 @@ différents (task-542 : le libellé du patient ; celle-ci : la barre et les sect
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 53 s | — | — | — | — |
-| /develop | ok | 47 min 52 s | 2 (1 min 24 s) | 6 (8 min 59 s) | — | api-mail 0B/2T, client-angular 2B/4T, reprise 1 : B1, B2, trou du filet pliage |
+| /develop | ok | 15 min 38 s | 4 (2 min 40 s) | 10 (24 min 13 s) | — | api-mail 1B/3T, client-angular 3B/7T, synchronisation 1 |
 | /review-code | ok | 1 min 46 s | — | — | — | — |
 | /sonar | skipped | 0.1 s | — | — | — | aucun fichier analysé par Sonar |
 | /lint-angular | ok | 45 s | — | — | — | 0 erreur ESLint |
@@ -187,9 +187,9 @@ différents (task-542 : le libellé du patient ; celle-ci : la barre et les sect
 | /e2e | ok | 2 min 54 s | — | — | — | e2e ×2 (2 min 30 s) |
 | /review | ok | 29 min 04 s | 1 (1 min 02 s) | 1 (27 min 22 s) | — | api-mail 1B/1T |
 | /tech-writer | ok | 1 min 01 s | — | — | — | — |
-| **Total cycle** | | **1 h 24 min** | **3 (2 min 27 s)** | **7 (36 min 22 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **52 min 04 s** | **5 (3 min 43 s)** | **11 (51 min 36 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×1 (38 s)
+Autres commandes mesurées : lint ×1 (38 s), restore ×1 (47 s)
 
 ## Develop log
 
@@ -286,6 +286,43 @@ Autres commandes mesurées : lint ×1 (38 s)
 - `nx build weda2` vert, `npm test` vert (12 projets) ; ESLint 0 erreur ; `tsc` e2e vert ; prettier conforme.
 - Passe qualité : no simplification applied. Green marked : client-angular (a36be0c4).
 - Next step : /review task-543 --code
+
+### Synchronisation 1
+
+`/develop task-543 --synchro`, sur le poste, le 2026-12-19 (choix de l'humain après le refus de `/merge`).
+
+| Dépôt | tête avant fusion | base avant fusion | fusion | après fusion |
+|---|---|---|---|---|
+| api-mail | `a99407a4` | `23b8a5ce` | `95a65645` | — |
+| client-angular | `a36be0c4` | `e5cd65be` | `556bc23c` | `8938f983` (test adapté, voir plus bas) |
+
+- **api-mail** : fusion d'`origin/develop` sans conflit (task-470 `b093d4f9`, task-542 `46c8fcb1`).
+- **client-angular** : fusion d'`origin/feature/nova-mss-weda-integration` (task-470 `53d8f055`, task-542 `f711f3a4`),
+  deux fichiers en conflit, résolus en gardant les deux côtés :
+  - `mail-body.component.html` : la garde de task-543 `&& !isShowingBiology` sur le badge « N anomalies » de l'onglet
+    Biologie, dans la mise en forme de task-542 (mêmes libellés, même `data-testid`) ;
+  - `biology.component.html`, trois blocs. Le côté intégration n'y faisait que reformater (vérifié par
+    `diff -w` base / intégration). Gardé de task-543 : le bloc `biology__toolbar-stats` retiré (le nombre n'est écrit
+    qu'une fois, dans le bouton « Hors norme · N »), le `title` statique du bouton retiré (le `[title]` dynamique
+    reste), `data-testid="biology-section-count"` et le compte d'anomalies d'une section masqué quand elle est
+    dépliée (`biology-section-abnormal-count`). Gardé de task-542 : la mise en forme et l'entrée `patientInHeader`
+    (fusionnée sans conflit).
+- **Conflit sémantique trouvé par la suite** : task-470 fait demander le PDF d'un document par l'identifiant de sa pièce
+  (`downloadMedicalDocumentPdf(dossier, uid, pdfAttachmentGuid)`), plus par son nom. Le test de conservation de task-543
+  (« garde le nom du fichier, la bascule PDF / vue structurée et « Télécharger » ») attendait encore
+  `downloadAttachment('INBOX', 1, 'compte-rendu.pdf')` : rouge après fusion. Adapté au contrat de task-470
+  (`pdfAttachmentGuid` dans le document du test, appel du bouton compté après `mockClear`, `downloadAttachment` jamais
+  appelé), dans le commit `8938f983`. Preuve par mutation : `(click)="downloadPdf(doc)"` → `(click)="0"`, rouge
+  `expected "vi.fn()" to be called with arguments: [ 'INBOX', 1, 'guid-pdf' ]`, restauré, vert (26/26).
+- Le même commit retire un `import { of } from 'rxjs'` en double, né de la fusion (chaque côté avait ajouté le sien).
+- Vérifications :
+  - api-mail : build 0 avertissement, 0 erreur ; tests 9 108 réussis, 0 échec, 17 ignorés (intégration 11 min 35 s).
+  - client-angular : `npm ci`, `npm run build` vert. `npm test` lancé depuis Git Bash : rouge en bloc (2 023 échecs,
+    `ngModule`), l'artefact connu du lanceur (lecteur `d:` en minuscule). Rejoué via PowerShell : un seul vrai rouge,
+    le test ci-dessus. Après correction, `nx run-many -t test` via PowerShell : 12 projets verts (mss-lib 223 fichiers).
+- Vert marqué : api-mail `95a65645`, client-angular `8938f983`. Poussé sur les deux dépôts.
+- Serena : non utilisé (résolution de gabarits ; appelants de `downloadPdf` lus dans le gabarit), `git grep`.
+- Next step : /review task-543 --code (revue de la résolution)
 
 ## Code Review Summary
 
