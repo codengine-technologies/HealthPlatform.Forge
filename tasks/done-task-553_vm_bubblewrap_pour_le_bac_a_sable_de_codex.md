@@ -157,8 +157,8 @@ manuel. Relancer le script sur une VM déjà corrigée ne change rien et n'écho
 | /lint-angular | skipped | 0.7 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | skipped | 0.5 s | — | — | — | aucune voie touchée |
-| /review | failed | 36 s | — | 1 (1.7 s) | — | forge 0B/1T, Relecture humaine et double provisionnement sur VM libre requis |
-| **Total cycle** | | **5 min 15 s** | **0 (0.0 s)** | **4 (5.8 s)** | **0 (0.0 s)** | |
+| /review | ok | 1 min 03 s | — | 2 (2.7 s) | — | forge 0B/2T, Validation humaine et double provisionnement confirmés, forge seule sans PR |
+| **Total cycle** | | **5 min 42 s** | **0 (0.0 s)** | **5 (6.7 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -219,6 +219,12 @@ Le 19 décembre 2026, l’humain a relu `bcd830dd` et autorisé son envoi sous c
 Le coordinateur confirme que les deux empreintes du profil sont identiques. Après le second passage, `bwrap --ro-bind / / --dev /dev --proc /proc --unshare-all true` a rendu 0 et `cd ~/HealthPlatform && codex sandbox -- sh -c "echo inside"` a affiché `inside`. La condition d’envoi est remplie.
 
 La preuve d’idempotence satisfait le dernier critère de la fiche. La mesure sur VM neuve reste prévue à la prochaine création.
+
+Sur forge-5, l’empreinte du script intégré est identique à celle du fichier relu et exécuté sur forge-3. La revue indépendante de `bcd830dd` reste valable. Vérifications rejouées sur le fichier intégré, syntaxe Bash, profil identique, restriction noyau à 1, bilan `bwrap ok` puis `PROVISION_OK`, commande bwrap et sortie `inside` de Codex. Contrats revérifiés sans impact pour les trois consommateurs. Aucun changement applicatif. Zéro reprise de code et aucun EPIC à documenter.
+
+## PRs
+
+Plan de contrôle seul, sans PR. Commit relu `bcd830dd` intégré à `develop` par `9b9d4c71`. Présence du commit et identité du script vérifiées sur `origin/develop` après envoi par `lane.sh sync`. Résolution et preuves publiées dans `28998883`.
 
 ## Amélioration continue
 
