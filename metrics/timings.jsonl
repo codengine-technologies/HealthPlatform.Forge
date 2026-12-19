@@ -15557,3 +15557,14 @@
 {"ts":"2026-12-19T14:39:09+01:00","run_id":"-","type":"step_start","task":"task-553","step":"review-code"}
 {"ts":"2026-12-19T14:40:56+01:00","run_id":"-","type":"step","task":"task-553","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":107415}
 {"ts":"2026-12-19T14:38:02+01:00","run_id":"-","type":"step_start","task":"task-555","step":"start"}
+{"ts":"2026-12-19T14:41:03+01:00","run_id":"-","type":"step_start","task":"task-553","step":"sonar"}
+{"ts":"2026-12-19T14:41:03+01:00","run_id":"-","type":"step","task":"task-553","step":"sonar","status":"skipped","note":"api-mail non touché","iterations":null,"duration_ms":258}
+{"ts":"2026-12-19T14:41:04+01:00","run_id":"-","type":"step_start","task":"task-553","step":"lint-angular"}
+{"ts":"2026-12-19T14:41:05+01:00","run_id":"-","type":"step","task":"task-553","step":"lint-angular","status":"skipped","note":"client-angular non touché","iterations":null,"duration_ms":740}
+{"ts":"2026-12-19T14:41:05+01:00","run_id":"-","type":"step_start","task":"task-553","step":"lint-mobile"}
+{"ts":"2026-12-19T14:41:06+01:00","run_id":"-","type":"step","task":"task-553","step":"lint-mobile","status":"skipped","note":"client-mobile non touché","iterations":null,"duration_ms":237}
+{"ts":"2026-12-19T14:41:06+01:00","run_id":"-","type":"step_start","task":"task-553","step":"e2e"}
+{"ts":"2026-12-19T14:41:07+01:00","run_id":"-","type":"step","task":"task-553","step":"e2e","status":"skipped","note":"aucune voie touchée","iterations":null,"duration_ms":513}
+{"ts":"2026-12-19T14:41:08+01:00","run_id":"-","type":"step_start","task":"task-553","step":"review"}
+{"ts":"2026-12-19T14:41:24+01:00","run_id":"-","type":"cmd","task":"task-553","step":"review","repo":"forge","kind":"test","label":"","cwd":"/home/forge/relecture-task-553","cmd":"bash -c set -euo pipefail export PATH=\"$HOME/.local/bin:/usr/sbin:/sbin:$PATH\" f=Tools/devvm/provision.sh bash -n \"$f\" cmp /etc/apparmor.d/bwrap <(sed -n '/^abi </,/^}/p' \"$f\") test \"$(grep -c apparmor_restrict \"$f\")\" = 1 grep '^#.*apparmor_restrict' \"$f\" ! grep -q apparmor_restrict /etc/sysctl.d/90-forge.conf test \"$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)\" = 1 log(){ echo \"$*\"; } bilan=$(source <(sed -n '/^log \"Bilan\"/,$p' \"$f\")) grep -E '^bwrap +ok$' <<<\"$bilan\" test \"$(tail -1 <<<\"$bilan\")\" = PROVISION_OK bwrap --ro-bind / / --dev /dev --proc /proc --unshare-all true cd ~/HealthPlatform codex sandbox -- sh -c 'echo inside'","duration_ms":1780,"exit_code":0}
+{"ts":"2026-12-19T14:41:44+01:00","run_id":"-","type":"step","task":"task-553","step":"review","status":"failed","note":"Relecture humaine et double provisionnement sur VM libre requis","iterations":null,"duration_ms":36293}

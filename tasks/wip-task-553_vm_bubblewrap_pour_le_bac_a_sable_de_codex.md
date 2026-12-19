@@ -71,18 +71,18 @@ manuel. Relancer le script sur une VM déjà corrigée ne change rien et n'écho
 
 ## Definition of Done
 
-- [ ] `provision.sh` installe `bubblewrap` *(règle 1)*
-- [ ] `provision.sh` écrit `/etc/apparmor.d/bwrap` avec le contenu cité, puis le charge par
+- [x] `provision.sh` installe `bubblewrap` *(règle 1)*
+- [x] `provision.sh` écrit `/etc/apparmor.d/bwrap` avec le contenu cité, puis le charge par
       `sudo apparmor_parser -r /etc/apparmor.d/bwrap` *(règle 2)*
-- [ ] Aucune écriture de `kernel.apparmor_restrict_unprivileged_userns` dans le script ni dans
+- [x] Aucune écriture de `kernel.apparmor_restrict_unprivileged_userns` dans le script ni dans
       `/etc/sysctl.d/90-forge.conf` : `grep -n apparmor_restrict Tools/devvm/provision.sh` ne trouve que le
       commentaire *(règle 3)*
-- [ ] Rien n'est écrit dans `/etc/apparmor.d/local/` *(règle 4)*
-- [ ] Le `Bilan` affiche `bwrap ok` sur une VM corrigée. **Preuve rouge** consignée au `## Develop log` : profil
+- [x] Rien n'est écrit dans `/etc/apparmor.d/local/` *(règle 4)*
+- [x] Le `Bilan` affiche `bwrap ok` sur une VM corrigée. **Preuve rouge** consignée au `## Develop log` : profil
       déchargé (`sudo apparmor_parser -R /etc/apparmor.d/bwrap`), la commande du bilan rend `KO` et le
       message `setting up uid map: Permission denied` ou `Failed RTM_NEWADDR`. Profil rechargé ensuite, la ligne rend
       `ok` *(règle 5)*
-- [ ] `bash -n Tools/devvm/provision.sh` sans erreur
+- [x] `bash -n Tools/devvm/provision.sh` sans erreur
 - [ ] Idempotence prouvée sur une VM **sans task en `wip-`/`review-` dans son couloir** (`/status`) : le script, lancé
       deux fois de suite, rend `PROVISION_OK` les deux fois, et `/etc/apparmor.d/bwrap` est identique après les deux
       passages (`sha256sum`) *(règles 1, 2)*
@@ -153,7 +153,12 @@ manuel. Relancer le script sur une VM déjà corrigée ne change rien et n'écho
 | /start | ok | 1 min 13 s | — | — | — | — |
 | /develop | ok | 1 min 35 s | — | 3 (4.0 s) | — | forge 0B/3T |
 | /review-code | ok | 1 min 47 s | — | — | — | — |
-| **Total cycle** | | **4 min 37 s** | **0 (0.0 s)** | **3 (4.0 s)** | **0 (0.0 s)** | |
+| /sonar | skipped | 0.2 s | — | — | — | api-mail non touché |
+| /lint-angular | skipped | 0.7 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
+| /e2e | skipped | 0.5 s | — | — | — | aucune voie touchée |
+| /review | failed | 36 s | — | 1 (1.7 s) | — | forge 0B/1T, Relecture humaine et double provisionnement sur VM libre requis |
+| **Total cycle** | | **5 min 15 s** | **0 (0.0 s)** | **4 (5.8 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -177,3 +182,29 @@ api-mcp        : aucun impact
 client-mobile  : aucun impact
 client-angular : aucun impact
 ```
+
+## Sonar log
+
+- skipped — api-mail non touché.
+
+## Lint log
+
+- skipped — client-angular non touché.
+
+## Lint mobile log
+
+- skipped — client-mobile non touché.
+
+## E2E log
+
+- skipped — aucune voie touchée.
+
+## Validation finale — /review en attente humaine
+
+- Aucun diff depuis le commit approuvé `bcd830dd`. Revue indépendante réutilisée. `green.py check` ne gère pas forge (code 2). Rejeu ciblé réussi de bash -n, comparaison du profil, contrôle du réglage, bilan, bwrap et codex sandbox. Contrats vérifiés à nouveau, code 0, aucun impact sur api-mcp, client-mobile ni client-angular.
+- Six critères vérifiés. Le double provisionnement intégral et ses contrôles nécessitent une VM libre. Relecture humaine avant envoi du script et mesure sur la prochaine VM encore attendues. Voir `questions/task-553.md`.
+- Aucune reprise. Aucune PR du plan de contrôle. Aucun EPIC associé, tech-writer sans objet.
+
+## Amélioration continue
+
+- La ligne bwrap du bilan prévient une régression silencieuse après reprovisionnement. La preuve réelle sans profil confirme que le diagnostic reste visible et que PROVISION_OK est conservé.
