@@ -138,11 +138,11 @@ le même jour (sans lien).
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 3 min 38 s | — | — | — | — |
-| /develop | ok | 7 min 10 s | 14 (5 min 47 s) | 21 (53 min 20 s) | — | api-mail 6B/5T, client-angular 4B/8T, client-mobile 4B/8T |
+| /develop | ok | 4 min 35 s | 15 (6 min 29 s) | 24 (56 min 15 s) | — | api-mail 6B/5T, client-angular 5B/11T, client-mobile 4B/8T |
 | /review-code | changes | 3 min 13 s | — | — | — | reprise 2 |
-| **Total cycle** | | **14 min 02 s** | **14 (5 min 47 s)** | **21 (53 min 20 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **11 min 27 s** | **15 (6 min 29 s)** | **24 (56 min 15 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×5 (1 min 20 s), restore ×1 (7.7 s)
+Autres commandes mesurées : lint ×6 (1 min 39 s), restore ×1 (7.7 s)
 
 ## Stitch design log
 - Stitch indisponible (MCP absent). Aucun écran créé ou remanié, seul l’état de lecture change.
@@ -175,6 +175,12 @@ client-angular : aucun impact
 - S2 mobile : deux tests rouges en retirant temporairement les gardes de génération de boîte et de page. Gardes restaurées et tests verts.
 - §Q et auto-relecture des diffs de reprise, git diff --check et lint ciblé sans erreur. Temporisation dans la spec weda2 calée sur le délai du composant. Aucun changement de contrat.
 - Builds et suites complets verts, weda2 12/12 cibles dont 9 en cache, mobile 2 507 réussites. Commits poussés et verts marqués sur client-angular 61780ae1 et client-mobile e116139d. Vert api-mail af9311af réutilisé. Porte /e2e encore à jouer.
+
+### Reprise 2 après /review
+
+- B2 : sur 61780ae1, la spec d’un élément non lu déjà présent hors des bulles échoue seule sur les 46, avec une pastille à tort. La référence du fil est initialisée une seule fois à l’ouverture, indépendamment du filtre des copies lues. Les relectures ne la remplacent plus. B1 et B2 passent ensemble, 46/46.
+- Lint ciblé sans erreur, build et suite weda2 verts (12/12 dont 9 en cache). §Q sur le diff d’intégration, garde de page et abonnements conservés, temporisations de test uniquement, aucune retouche. Vert marqué sur cdc59914 après push. Verts api-mail et client-mobile vérifiés par empreinte.
+- Commits weda2 : abe8a124 reporter la lecture de la copie reçue dans la liste, 61780ae1 conserver la pastille pour une arrivée pendant la lecture, cdc59914 conserver les éléments du fil connus à l’ouverture.
 
 ## Code Review Summary
 
