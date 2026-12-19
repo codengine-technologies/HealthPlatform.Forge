@@ -15703,3 +15703,5 @@
 {"ts":"2026-12-19T15:16:25+01:00","run_id":"-","type":"step_start","task":"task-544","step":"review"}
 {"ts":"2026-12-19T15:20:35+01:00","run_id":"-","type":"cmd","task":"task-544","step":"review","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-build --filter FullyQualifiedName~ScenarioCatalogTests","duration_ms":9646,"exit_code":0}
 {"ts":"2026-12-19T15:21:34+01:00","run_id":"-","type":"step","task":"task-544","step":"review","status":"ok","note":"","iterations":null,"duration_ms":308195}
+{"ts":"2026-12-19T14:40:11+01:00","run_id":"-","type":"step_start","task":"task-472","step":"recette"}
+{"ts":"2026-12-19T15:17:19+01:00","run_id":"-","type":"step","task":"task-472","step":"recette","status":"ok","note":"","iterations":null,"duration_ms":2227337}
