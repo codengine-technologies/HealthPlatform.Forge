@@ -15444,6 +15444,13 @@
 {"ts":"2026-12-19T14:18:35+01:00","run_id":"-","type":"step","task":"task-546","step":"lint-angular","status":"ok","note":"Dérogation humaine budget MSS, lint, weda2 et tests verts","iterations":1,"duration_ms":39059}
 {"ts":"2026-12-19T14:18:36+01:00","run_id":"-","type":"step_start","task":"task-546","step":"lint-mobile"}
 {"ts":"2026-12-19T14:18:36+01:00","run_id":"-","type":"step","task":"task-546","step":"lint-mobile","status":"skipped","note":"aucun changement mobile","iterations":null,"duration_ms":183}
+{"ts":"2026-12-19T14:26:41+01:00","run_id":"-","type":"step","task":"task-552","step":"recette","status":"ok","note":"","iterations":null,"duration_ms":540902}
+{"ts":"2026-12-19T14:21:40+01:00","run_id":"-","type":"step_start","task":"task-549","step":"e2e"}
+{"ts":"2026-12-19T14:24:49+01:00","run_id":"-","type":"cmd","task":"task-549","step":"e2e","repo":"client-mobile","kind":"e2e","label":"both","cwd":"Client/Mobile","cmd":"npm run e2e:headless:all","duration_ms":185483,"exit_code":0}
+{"ts":"2026-12-19T14:25:03+01:00","run_id":"-","type":"cmd","task":"task-549","step":"e2e","repo":"api-mail","kind":"e2e","label":"gate","cwd":".","cmd":"dotnet Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog Api/Mail/e2e/scenarios.yml --scope socle --report mobile=/tmp/forge-e2e/task-549/mobile-report.json --report angular=/tmp/forge-e2e/task-549/angular-report.json --out /tmp/forge-e2e/task-549/e2e-log.md","duration_ms":634,"exit_code":0}
+{"ts":"2026-12-19T14:25:38+01:00","run_id":"-","type":"step","task":"task-549","step":"e2e","status":"ok","note":"socle joué, mobile 1/1, angular 2/2, parité verte","iterations":null,"duration_ms":237739}
+{"ts":"2026-12-19T14:23:00+01:00","run_id":"-","type":"step_start","task":"task-544","step":"start"}
+{"ts":"2026-12-19T14:21:21+01:00","run_id":"-","type":"step_start","task":"task-552","step":"tech-writer"}
 {"ts":"2026-12-19T14:18:40+01:00","run_id":"-","type":"step_start","task":"task-546","step":"e2e"}
 {"ts":"2026-12-19T14:21:37+01:00","run_id":"-","type":"cmd","task":"task-546","step":"e2e","repo":"client-mobile","kind":"e2e","label":"both","cwd":"Client/Mobile","cmd":"npm run e2e:headless:all","duration_ms":173800,"exit_code":0}
 {"ts":"2026-12-19T14:21:47+01:00","run_id":"-","type":"cmd","task":"task-546","step":"e2e","repo":"api-mail","kind":"e2e","label":"gate","cwd":".","cmd":"dotnet Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog Api/Mail/e2e/scenarios.yml --scope socle,E2E-INBOX-002 --report mobile=/tmp/forge-e2e/task-546/mobile-report.json --report angular=/tmp/forge-e2e/task-546/angular-report.json --out /tmp/forge-e2e/task-546/e2e-log.md","duration_ms":695,"exit_code":0}
@@ -15456,3 +15463,8 @@
 {"ts":"2026-12-19T14:25:01+01:00","run_id":"-","type":"cmd","task":"task-546","step":"review","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.api.tests --no-build --filter FullyQualifiedName~ScenarioCatalogTests","duration_ms":8068,"exit_code":0}
 {"ts":"2026-12-19T14:27:22+01:00","run_id":"-","type":"cmd","task":"task-546","step":"review","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npm test","duration_ms":112982,"exit_code":0}
 {"ts":"2026-12-19T14:27:34+01:00","run_id":"-","type":"step","task":"task-546","step":"review","status":"ok","note":"APPROVED, deux PR ouvertes en attente de recette humaine","iterations":null,"duration_ms":322679}
+{"ts":"2026-12-19T14:25:47+01:00","run_id":"-","type":"step","task":"task-544","step":"start","status":"ok","note":"","iterations":null,"duration_ms":167212}
+{"ts":"2026-12-19T14:25:48+01:00","run_id":"-","type":"step_start","task":"task-544","step":"develop"}
+{"ts":"2026-12-19T14:23:38+01:00","run_id":"-","type":"step","task":"task-552","step":"tech-writer","status":"ok","note":"E029 initialisé après décision humaine, 3 tâches liées","iterations":null,"duration_ms":136340}
+{"ts":"2026-12-19T14:25:06+01:00","run_id":"-","type":"step_start","task":"task-554","step":"start"}
+{"ts":"2026-12-19T14:26:15+01:00","run_id":"-","type":"step","task":"task-554","step":"start","status":"failed","note":"forge-4, étape 4b, lane.sh claim code 1, fusion annulée avant réservation","iterations":null,"duration_ms":68900}

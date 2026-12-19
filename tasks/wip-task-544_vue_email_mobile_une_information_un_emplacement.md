@@ -1,6 +1,7 @@
 # todo-task-544.md — Vue email mobile : une information, un seul emplacement
 
 **Repos**: api-mail, client-mobile
+**Couloir**: forge-2
 **Dependencies**: task-542, task-543 (mergées d'abord : elles montent les scénarios e2e que cette tâche résorbe)
 **Epic**: E028
 
@@ -278,3 +279,22 @@ jointes. Données fictives. Stitch est une référence, pas du code.
 - **Référentiels métier** : aucun changement.
 - **Hébergement HDS** : inchangé — aucune donnée nouvelle ; les écrans Stitch ne portent que des données fictives.
 - **AIPD / impact RGPD** : inchangée.
+
+## Branches
+
+> **Pré-flight**
+> api-mail basculé : feat/hpf-task-543-biologie-anomalies-comptees-une-fois (task-543 en archived-) → develop @c3524480
+> client-angular basculé : feat/hpf-task-543-biologie-anomalies-comptees-une-fois (task-543 en archived-) → feature/nova-mss-weda-integration @a3264a4e
+> forge NON MIS À JOUR : des modifications locales seraient écrasées (rien n’a bougé). Journal synchronisé ensuite par lane.sh sync.
+
+- api-mail (pushed) feat/hpf-task-544-vue-email-mobile-une-information-un — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-544-vue-email-mobile-une-information-un
+- client-mobile (pushed) feat/hpf-task-544-vue-email-mobile-une-information-un — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/feat/hpf-task-544-vue-email-mobile-une-information-un
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-544 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 2 min 47 s | — | — | — | — |
+| **Total cycle** | | **2 min 47 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
