@@ -716,10 +716,10 @@ par lint sur du code frais est un échec de lecture de ce fichier.
 ### Rafraîchissement des champs calculés par le serveur
 
 - **Piège** — Ajouter seulement les nouveaux messages conserve l'ancienne ligne du fil avec son ancien compteur et son ancien état de lecture.
-- **Consigne** — Quand une arrivée change un champ calculé par le serveur, relire aussi les lignes déjà chargées qu'elle affecte. En mode Conversation, relire la page dans le même budget de requêtes, respecter son ordre et transférer la sélection à la nouvelle ligne du fil. Vérifier le contexte à chaque réponse, y compris après enrichissement.
-- **Preuve** — Une réponse arrive dans un fil affiché. La liste montre une seule ligne, avec le compteur et le gras du serveur. Une réponse tardive ne remplace jamais une autre page.
-- **Origine** — task-545
-- **Occurrences** — 1
+- **Consigne** — Quand une arrivée change un champ calculé par le serveur, relire aussi les lignes déjà chargées qu'elle affecte. En mode Conversation, relire la page dans le même budget de requêtes, respecter son ordre et transférer la sélection à la nouvelle ligne du fil. Vérifier le contexte à chaque réponse, y compris après enrichissement. Comparer les UID de la page par valeur. Un changement du nombre de non-lus recrée le tableau sans changer la page. Si la première lecture est annulée, les UID déjà reçus dans les métadonnées et encore absents de la page restent à charger.
+- **Preuve** — Une réponse arrive dans un fil affiché. La liste montre une seule ligne, avec le compteur et le gras du serveur. Une réponse tardive ne remplace jamais une autre page. La lecture aboutit si seuls les non-lus changent et reprend après un changement de mode.
+- **Origine** — task-545, revue anticipée B1
+- **Occurrences** — 2
 
 ### liste-ordonnee-par-le-serveur — Un client affiche la réponse du serveur telle quelle, et en lit tous les signaux
 - **Règle** : convention projet (fidélité au serveur, invisible au lint)

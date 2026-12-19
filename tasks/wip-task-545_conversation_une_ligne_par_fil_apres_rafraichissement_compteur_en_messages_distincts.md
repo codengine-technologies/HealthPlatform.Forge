@@ -158,11 +158,11 @@ arrive pendant que la liste est ouverte, et que son compteur dise **combien de m
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 4 min 03 s | — | — | — | — |
-| /develop | ok | 1 h 26 min | 12 (6 min 25 s) | 37 (1 h 59 min) | — | api-mail 3B/9T, client-angular 5B/17T, client-mobile 4B/11T |
+| /develop | ok | 6 min 47 s | 15 (7 min 45 s) | 40 (2 h 02 min) | — | api-mail 3B/9T, client-angular 8B/20T, client-mobile 4B/11T, reprise 1 |
 | /review-code | changes | 4 min 25 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 35 min** | **12 (6 min 25 s)** | **37 (1 h 59 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **15 min 16 s** | **15 (7 min 45 s)** | **40 (2 h 02 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×7 (2 min 08 s), restore ×1 (6.8 s)
+Autres commandes mesurées : lint ×9 (2 min 44 s), restore ×1 (6.8 s)
 
 ## Branches
 
@@ -203,6 +203,13 @@ Reprise à l'entrée de `/develop` sur forge-1 après arbitrage du 19 décembre.
 - Derniers commits après le diagnostic du parcours ciblé, client-angular `7dce9f9d` et client-mobile `d160ab9` — conserver le fil quand l’enrichissement ne le calcule pas. Les deux suites complètes et les contrôles de qualité ont été rejoués. Aucun autre nettoyage.
 - Marqueurs verts posés sur les trois têtes poussées. Autocontrôle de la DOD, 12 points sur 13 vérifiés. Le socle et le nouveau scénario restent à valider ensemble à l'étape `/e2e`.
 - Suite — `/review task-545 --code`.
+
+### Reprise 1 après /review
+
+- B1 — Le dossier renouvelé par un changement des non-lus créait un autre tableau pour la même page. La garde vérifie désormais chemin, source, index, taille, mode, type de vue et UID ordonnés. La première lecture interrompue rejoue les arrivées encore manquantes dans la page du même dossier.
+- Tests rouges avant correction, puis verts. Les non-lus laissaient la ligne 2 au lieu de 3 en Conversation, et les lignes 2 et 1 sans la 3 en Liste. Un passage en Conversation laissait une seule lecture du dossier au lieu du rattrapage. Test supplémentaire sur un autre dossier de mêmes UID, sans report de la première arrivée.
+- Autocontrôle des appelants par git grep, Serena indisponible. Le minuteur et les notifications utilisent le même rafraîchissement sérialisé. Une page déjà affichée ne rejoue pas le premier lot si seul l'enrichissement est interrompu. Convention Angular complétée.
+- client-angular `e126b500` poussé, marqueur vert renouvelé. La première compilation a signalé la perte du type RxJS à dix opérateurs. Pipeline scindé avant annulation, puis build et 12 cibles de tests verts, ESLint zéro erreur. Passe qualité sans autre changement. API et mobile inchangés, preuves vertes conservées.
 
 ## Code Review Summary
 
