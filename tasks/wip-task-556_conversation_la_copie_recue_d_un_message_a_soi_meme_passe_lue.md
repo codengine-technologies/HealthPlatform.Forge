@@ -119,3 +119,34 @@ le même jour (sans lien).
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : oui — base de la boîte (état de lecture des messages déjà conservés)
 - **AIPD / impact RGPD** : inchangé — aucune donnée nouvelle, seul l'état lu d'un message existant change
+
+## Branches
+> **Pré-flight**
+> api-mail basculé : fix/hpf-task-545-conversation-une-ligne-par-fil-apres (task-545 en done-) → develop @53e474df
+> client-mobile basculé : fix/hpf-task-545-conversation-une-ligne-par-fil-apres (task-545 en done-) → develop @ad2d91ca
+> client-angular basculé : fix/hpf-task-545-conversation-une-ligne-par-fil-apres (task-545 en done-) → feature/nova-mss-weda-integration @65e4cc57
+
+- `api-mail` (pushed) : fix/hpf-task-556-conversation-la-copie-recue-d-un-message — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-556-conversation-la-copie-recue-d-un-message
+- `client-angular` (pushed, TFS) : fix/hpf-task-556-conversation-la-copie-recue-d-un-message — depuis feature/nova-mss-weda-integration
+- `client-mobile` (pushed) : fix/hpf-task-556-conversation-la-copie-recue-d-un-message — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-556-conversation-la-copie-recue-d-un-message
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-556 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 3 min 38 s | — | — | — | — |
+| **Total cycle** | | **3 min 38 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Stitch design log
+- Stitch indisponible (MCP absent). Aucun écran créé ou remanié, seul l’état de lecture change.
+
+## Develop log
+
+- Arbitrage du 19 décembre dans `questions/task-556.md` appliqué. E2E-CONV-006 v1 remplace l’identifiant demandé dans la DoD, E2E-CONV-005 reste inchangé.
+- Serena : indisponible (MCP absent), repli git grep. frontend-design : sans objet (aucun gabarit, style ou libellé).
+- /start : `forge NON MIS À JOUR : des modifications locales seraient écrasées (rien n'a bougé)`. Seul ajout local, la mesure de départ. Rattrapage par lane.sh sync avant réservation. Hooks exécutés explicitement sous Codex, 17 contrôles réussis.
+- Preuve sur le code initial, GET conversation uniquement. Get_SelfCopy_ReadsEveryReceivedCopyButNeverSentOrReports échoue car le service ne reçoit pas la lecture INBOX. SelfCopy_OnlyPageOneReadsInbox_AndTracesTheDelegate échoue sur IsRead faux dans la relecture PostgreSQL par GET thread après la page 1. La page 2 ne change rien.
+- weda2 : 1 rouge sur 43 (isRead faux). Mobile : 1 rouge sur 48 (isRead faux et compteur 3 au lieu de 2), 1 rouge sur 78 sur le fil mixte (compteur 3 au lieu de 4). La première commande Vitest à la racine ne trouvait aucun test, preuve obtenue depuis libs/mss.
+- Playwright avant correction : filtre initial sans socle refusé, relance socle + E2E-CONV-006. Socle vert, nouvelle épreuve rouge deux fois par client sur la classe de non-lecture. Mobile confirme aussi isRead faux côté serveur. Les deux tsc sont verts. Prévention dans conventions/e2e.md, « Trous du filet ».
