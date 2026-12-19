@@ -1,6 +1,7 @@
 # todo-task-544.md — Vue email mobile : une information, un seul emplacement
 
 **Repos**: api-mail, client-mobile
+**Reprises**: 1
 **Couloir**: forge-2
 **Dependencies**: task-542, task-543 (mergées d'abord : elles montent les scénarios e2e que cette tâche résorbe)
 **Epic**: E028
@@ -298,7 +299,8 @@ jointes. Données fictives. Stitch est une référence, pas du code.
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 47 s | — | — | — | — |
 | /develop | ok | 30 min 43 s | 5 (1 min 31 s) | 15 (1 h 11 min) | — | api-mail 1B/1T, client-mobile 4B/14T |
-| **Total cycle** | | **33 min 30 s** | **5 (1 min 31 s)** | **15 (1 h 11 min)** | **0 (0.0 s)** | |
+| /review-code | changes | 5 min 57 s | — | — | — | reprise 1 |
+| **Total cycle** | | **39 min 28 s** | **5 (1 min 31 s)** | **15 (1 h 11 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×3 (31 s), restore ×2 (2 min 11 s)
 
@@ -359,3 +361,23 @@ Même dépôt de référence HPRIM, Playwright mobile 390 × 844. Mesure des pos
 - DoD — 13 points vérifiés, dont le scénario de lecture sous E2E-DETAIL-008 v1 par application de la convention de collision. Inspection visuelle et plan manuel à la validation humaine.
 - Marqueurs verts de développement — api-mail et client-mobile, branches distantes vérifiées.
 - Suite — /review task-544 --code.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur indépendant reviewer, critères 5.1 à 5.6. Serena indisponible, repli git grep. API Mail sans changement C#, mobile hors Serena.
+- Règle 1b — aucun comportement d'endpoint modifié, aucun test HTTP à ajouter. Catalogue et spec mobile concordent sur E2E-DETAIL-008 v1.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
+#### À corriger par la reprise
+
+- B1 bloquant, mail-detail.component.ts:683 — prouver en rouge l'héritage des dossiers exclus et le geste conservé dans Patients/X. Documenter le cas et actualiser dossier-cherche-dans-l-arbre.
+- Mineurs mobile — couvrir showSeverity et le dépliage depuis la liste, consolider le négatif des statistiques dans BIO-011, retirer les calculs délaissés et la classe de test détournée, rattacher les commentaires à leur membre.
+
+#### Arbitrage humain
+
+- Historique « Traité par » en présence d'un acquittement en attente (mail-detail.component.html). Conserver le masquage du geste et de sa phrase tant que l'acquittement est attendu, à valider en recette.
+- Identifiant du parcours (scenarios.yml). Conserver DETAIL-008 selon la convention, car DETAIL-007 vérifie les images distantes. Le seed du catalogue est indicatif, la spec dépose elle-même les deux messages pour isoler leur état.
