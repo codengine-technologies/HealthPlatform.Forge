@@ -157,7 +157,8 @@ Chemins relatifs à `Client/Angular/front/libs/mss/src/`.
 | /lint-mobile | skipped | 0.4 s | — | — | — | no mobile change |
 | /e2e | ok | 3 min 03 s | — | — | — | e2e ×2 (2 min 40 s) |
 | /review | ok | 4 min 51 s | 2 (2 min 22 s) | 3 (2 min 32 s) | — | api-mail 1B/1T, client-angular 1B/2T |
-| **Total cycle** | | **24 min 22 s** | **17 (7 min 55 s)** | **27 (1 h 11 min)** | **0 (0.0 s)** | |
+| /tech-writer | failed | 36 s | — | — | — | Initialisation E029 en attente de décision humaine |
+| **Total cycle** | | **24 min 58 s** | **17 (7 min 55 s)** | **27 (1 h 11 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×15 (4 min 26 s), restore ×1 (8.4 s)
 
