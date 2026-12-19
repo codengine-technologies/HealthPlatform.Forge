@@ -5,7 +5,7 @@
 > **Version** : 0.2
 > **Auteur** : PO forge (task-542)
 > **Audience** : PO, médecins, secrétaires médicales, direction, conformité
-> **Dernière mise à jour** : 2026-12-18
+> **Dernière mise à jour** : 2026-12-19
 > **Vue ingénierie** : [E028-Changelogs.md](E028-Changelogs.md)
 
 ---
@@ -23,8 +23,8 @@
 - [7. Contraintes et hypothèses](#7-contraintes-et-hypothèses)
 - [8. Critères d'acceptation de l'EPIC](#8-critères-dacceptation-de-lepic)
 - [9. Hors périmètre](#9-hors-périmètre)
-- [Annexe — Sources documentaires](#annexe--sources-documentaires)
-- [État de couverture (2026-12-18)](#état-de-couverture-2026-12-18)
+- [Annexe — Sources documentaires](#annexe---sources-documentaires)
+- [État de couverture (2026-12-19)](#état-de-couverture-2026-12-19)
 - [Synthèse fonctionnelle des changelogs](#synthèse-fonctionnelle-des-changelogs)
 
 <!-- toc:end -->
@@ -69,8 +69,8 @@ l'emplacement des éléments et le nombre de fois où ils sont écrits.
 | Fonctionnalité | Ce que le praticien peut faire | Tasks | Statut |
 |---|---|---|---|
 | Vue email du poste allégée | Lire un message ouvert dans une colonne de lecture toujours visible, et trouver les gestes attendus dans un panneau qui s'ouvre seul quand il le faut | task-542 | ✅ Livrée (2026-12-19) |
-| Biologie : anomalies comptées une fois | Lire le nombre d'anomalies d'un compte rendu dans le seul bouton « Hors norme · N », et aller droit aux valeurs surlignées | task-543 | 🟢 Prête à valider |
-| Vue email mobile allégée | Voir d'abord l'objet, l'expéditeur et le patient sur son téléphone, puis le contenu, avec l'état de traitement à un seul endroit | task-544 | ⚪ À venir |
+| Biologie : anomalies comptées une fois | Lire le nombre d'anomalies d'un compte rendu dans le seul bouton « Hors norme · N », et aller droit aux valeurs surlignées | task-543 | ✅ Livrée (2026-12-19) |
+| Vue email mobile allégée | Voir d'abord l'objet, l'expéditeur et le patient sur son téléphone, puis le contenu, avec l'état de traitement à un seul endroit | task-544 | 🟢 Prête à valider |
 
 > Le bilan d'avancement par feature (statut, couverture, tasks contributives) est consigné en fin de document, dans la
 > section *État de couverture*.
@@ -122,18 +122,42 @@ Le filtre, « Tout déplier » / « Réduire », le pliage des sections, les val
 document PDF (nom du fichier, bascule, téléchargement) et la vue HPRIM ne changent pas. Une section pliée reste
 désormais pliée tant que le message reste ouvert.
 
+### Vue email mobile allégée
+
+Sur le téléphone, ouvrez le message. L’objet, l’expéditeur et le patient apparaissent en premier.
+Si l’expéditeur demande un accusé de lecture, vous pouvez l’envoyer ou le refuser sous cet en-tête.
+
+1. **Vérifiez le traitement attendu.** Le bloc « Traitement » s’ouvre si vous devez traiter le courrier
+   ou acquitter un compte rendu. Pour un courrier déjà traité, touchez la ligne d’état pour consulter
+   les étapes et leur auteur. La messagerie garde votre choix pour ce message pendant la session.
+2. **Agissez sur la ligne de l’étape.** Pour un compte rendu, touchez « Pris connaissance » et confirmez.
+   Tant qu’un compte rendu attend un acquittement, utilisez « Marquer comme résolu » pour le clôturer.
+   Pour un courrier simple, vous pouvez l’attribuer, le marquer « Traité » ou le remettre à traiter.
+3. **Vérifiez le rattachement.** Si le bandeau « Document non rattaché » apparaît sous le traitement,
+   recherchez la fiche du patient et vérifiez son identité avant de rattacher le document.
+4. **Lisez les résultats.** Touchez « Hors norme · N » pour isoler les valeurs signalées. Touchez à nouveau
+   le bouton pour retrouver toutes les valeurs. Le nombre revient sur l’onglet Biologie quand vous le quittez.
+
+Vous retrouvez les pièces jointes après le corps du message. Si une réponse a déjà été envoyée,
+« Voir la réponse » permet de la relire dans le bloc « Traitement ».
+
 ---
 
 ## 5. Workflow entre Features
 
-```mermaid
-flowchart LR
-    A["Vue email du poste allégée<br/>(task-542)"] --> C["Vue email mobile allégée<br/>(task-544)"]
-    B["Biologie : anomalies comptées une fois<br/>(task-543)"] --> C
-```
+Sur le poste comme sur le téléphone, commencez par vérifier le patient et l’expéditeur. Les gestes
+disponibles dépendent ensuite du message.
 
-Le poste de travail et la biologie sont livrés d'abord ; l'application mobile reprend ensuite les mêmes règles, pour
-que le médecin retrouve chaque information au même endroit sur ses deux écrans.
+```mermaid
+flowchart TD
+    A["Ouvrir le message et vérifier le patient"] --> B{"Quel document lire ?"}
+    B -->|Courrier| C["Lire le courrier et vérifier son attribution"]
+    B -->|Compte rendu| D["Consulter les résultats et filtrer les valeurs hors norme"]
+    C --> E["Répondre ou marquer le courrier traité"]
+    D --> F["Acquitter le compte rendu si nécessaire"]
+    E --> G["Relire les étapes dans Traitement"]
+    F --> G
+```
 
 ---
 
@@ -141,9 +165,9 @@ que le médecin retrouve chaque information au même endroit sur ses deux écran
 
 | Règle | Énoncé | Statut |
 |---|---|---|
-| Rien n'est perdu | Tout élément déplacé garde son texte, ses conditions d'affichage et son comportement ; un élément retiré n'est qu'un doublon, lisible à l'emplacement qui le dit déjà | 🟡 Appliquée écran par écran (task-542) |
-| Aucune règle de traitement ne change | « Traité » reste refusé tant qu'un compte rendu signalé n'est pas acquitté ; l'acquittement, l'attribution et le rattachement fonctionnent comme avant | 🟡 Appliquée écran par écran (task-542) |
-| Une information, un emplacement | Le nombre d'anomalies, l'état de traitement et l'identité du patient ne s'écrivent qu'une fois à l'écran | 🟡 Poste de travail prêt, mobile à venir (task-542) |
+| Rien n’est perdu | Le médecin garde accès aux gestes de traitement, aux documents et aux pièces jointes. | Poste livré, mobile à valider (task-544) |
+| Traitement | Un compte rendu en attente s’acquitte sur son étape. Le bouton « Traité » redevient disponible quand tous les comptes rendus sont acquittés. | Poste livré, mobile à valider (task-544) |
+| Une information, un emplacement | Dans Biologie, le filtre indique le nombre d’anomalies. Hors de cette vue, le nombre apparaît sur l’onglet. | Poste livré, mobile à valider (task-544) |
 
 ---
 
@@ -185,10 +209,11 @@ que le médecin retrouve chaque information au même endroit sur ses deux écran
 | Feature | Statut | Couverture | Tasks contributives |
 |---|---|---|---|
 | Vue email du poste allégée | ✅ Livrée (2026-12-19) | 100 % | task-542 |
-| Biologie : anomalies comptées une fois | 🟢 Prête à valider | 100 % (en attente de validation) | task-543 |
-| Vue email mobile allégée | ⚪ À venir | 0 % | task-544 |
+| Biologie, anomalies comptées une fois | ✅ Livrée (2026-12-19) | 100 % | task-543 |
+| Vue email mobile allégée | 🟢 Prête à valider | 100 % (validation attendue) | task-544 |
 
-**Couverture EPIC consolidée : 67 %** (1 feature livrée, 1 prête à valider, 1 à venir).
+**Couverture EPIC consolidée de 100 %** pour les trois fonctionnalités réalisées. Deux sont livrées.
+La lecture sur téléphone attend la validation du product owner.
 
 ---
 
@@ -196,11 +221,9 @@ que le médecin retrouve chaque information au même endroit sur ses deux écran
 
 **Fonctionnalités métier**
 
-- v0.2 — Poste de travail : un message ouvert se lit dans une colonne toujours visible, et les gestes attendus se
-  font dans un panneau en cartes (Traitement, Patient, Doublon) qui s'ouvre seul ; l'état de traitement n'est plus
-  écrit qu'à un endroit (task-542).
-- v0.1 — Biologie : le nombre de valeurs hors norme n'est écrit qu'une fois, dans le bouton « Hors norme · N » ; une
-  section pliée de l'onglet Biologie reste pliée (task-543).
+- v0.3 — Sur téléphone, ouvrez le message sur son objet et le patient. Le bloc « Traitement » réunit les actions attendues et l’historique (task-544).
+- v0.2 — Sur le poste, le message reste visible pendant que vous agissez dans le panneau latéral (task-542).
+- v0.1 — Dans Biologie, le bouton « Hors norme · N » indique le nombre d’anomalies et permet de les isoler (task-543).
 
 ---
 

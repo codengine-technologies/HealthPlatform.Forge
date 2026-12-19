@@ -953,13 +953,16 @@ par lint sur du code frais est un échec de lecture de ce fichier.
     jamais `folders().find` sur un chemin quelconque. `find` au premier niveau ne vaut que pour la Boîte de réception ;
   - un spec qui lit une donnée d'un dossier a au moins un cas de **sous-dossier**.
 - **Reste à corriger** (même forme, hors task-492) : weda2 `mail-list.component.ts` (dossier source d'un message
-  déplacé, `folders().find((f) => f.path === sourcePath)`) ; mobile `mail-detail.component.ts` (« Traité » proposé et
-  Corbeille, lus par `folders().find` sur le dossier du message).
+  déplacé, `folders().find((f) => f.path === sourcePath)`) et mobile `mail-detail.component.ts` (détection de la
+  Corbeille par `folders().find` sur le dossier du message).
+- **Geste « Traité » sur mobile** — `ringFolderType` conserve le type du parent exclu quand le serveur classe son
+  enfant comme personnel. Tester aussi un sous-dossier ordinaire où le geste reste disponible.
 - **Contrôle mécanique** : `git diff … -- '*.ts' ':!*.spec.ts' | grep -nE "^\+.*folders\(\)\.find\(\(f\) => f\.path ==="`.
 - **Preuve** : `mail-list.chip-counters.spec.ts` (weda2) et `inbox.page.chip-counters.spec.ts` (mobile), cas « B1 —
-  sous-dossier » : rouges sur le code revu, verts avec `findFolderByPath`.
-- **Origine** : task-492 (/review --code, B1)
-- **Occurrences** : 1
+  sous-dossier » : rouges sur le code revu, verts avec `findFolderByPath`. Dans `mail-detail.ring.spec.ts`,
+  l'ancienne recherche rend le geste à tort dans Sent/X, Drafts/X et Trash/X. Patients/X vérifie le cas autorisé.
+- **Origine** : task-492 (/review --code, B1), task-544 (/review --code, B1)
+- **Occurrences** : 2
 
 ### icone-a-sa-taille-native — Une icône s'affiche à la taille de sa grille, sinon elle est floue
 - **Règle** : convention projet (défaut visuel, invisible au lint et aux tests)

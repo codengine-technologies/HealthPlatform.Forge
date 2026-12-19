@@ -229,3 +229,8 @@ Plan de contrôle seul, sans PR. Commit relu `bcd830dd` intégré à `develop` p
 ## Amélioration continue
 
 - La ligne bwrap du bilan prévient une régression silencieuse après reprovisionnement. La preuve réelle sans profil confirme que le diagnostic reste visible et que PROVISION_OK est conservé.
+
+## Merged
+
+- 2026-12-19T14:23Z — `/merge task-553 --i-tested` (humain). Plan de contrôle seul, sans PR : commit relu `bcd830dd`, intégré
+  par `9b9d4c71`, tous deux vérifiés sur `origin/develop`. Rien à merger ni à supprimer.

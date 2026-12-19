@@ -2,6 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Reprises**: 1
+**Synchronisations**: 1
 **Couloir**: forge-1
 **Dependencies**: aucune (task-542, en recette, touche aussi `Api/Mail/e2e/scenarios.yml` : simple fusion de registre)
 
@@ -151,6 +152,33 @@ arrive pendant que la liste est ouverte, et que son compteur dise **combien de m
 - **Hébergement HDS** : oui — environnement existant de la messagerie ; aucune donnée nouvelle stockée
 - **AIPD / impact RGPD** : inchangé — aucun traitement nouveau
 
+## Retours de recette
+
+### Recette du 2026-12-19 — **ok** (humain, poste)
+
+Commits montés : api-mail `eba4d61a`, client-angular `51684132` puis `37f628f7` (correctifs de recette ci-dessous),
+client-mobile `d160ab9` (branches de la task). Boîtes de Virginie et de Cyril, weda2 en mode Conversation.
+
+**Correctifs faits pendant la recette, sur décision de l'humain** (« corrige directement dans le client angular sans
+repasser par une boucle de développement ») : commités sur la branche client-angular de la task et poussés sur TFS
+(PR 12696), **sans revue `/review` ni `/e2e` rejoués**.
+- `ae3efc71` — en mode Conversation, `refreshPage` remplaçait la page deux fois. La lecture d'avant l'enrichissement
+  montrait la réponse arrivée hors de son fil, puis la liste se regroupait (« effet de rafraîchissement »). La page
+  n'est plus remplacée qu'après l'enrichissement. Test « ne touche pas la liste du fil tant que la nouvelle ligne
+  n'est pas enrichie » vu rouge (liste `[3]` au lieu de `[2]`), vert après ; `mss-lib` 2 785 tests verts.
+- `37f628f7` — défaut **antérieur à la task** : une ligne non lue ouverte gardait la barre bleue au lieu de la verte
+  (un seul `::before`, la règle du non-lu écrite après celle de la sélection). Pas de test : jsdom ne calcule pas les
+  styles des pseudo-éléments ; vu à l'écran par l'humain après Ctrl+F5.
+
+**Vérifié conforme par l'humain** : une seule ligne par fil après réponse à soi-même et rafraîchissement, compteur en
+messages distincts ; la liste ne saute plus à l'arrivée d'un message dans une conversation ; barre verte sur une ligne
+non lue sélectionnée.
+
+**Hors task, notés** :
+- task-556 rédigée : une conversation dont un message a été envoyé par la boîte à elle-même reste en gras après
+  lecture (la copie INBOX n'est jamais marquée lue, `ConversationService.MarkReadAsync`). Défaut de task-487.
+- weda2 : le toast de nouveau message ne s'affiche que sur le tableau de bord (constat de la recette de task-472).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-545 --sync` — ne pas éditer à la main)*
@@ -158,14 +186,18 @@ arrive pendant que la liste est ouverte, et que son compteur dise **combien de m
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 4 min 03 s | — | — | — | — |
-| /develop | ok | 6 min 47 s | 15 (7 min 45 s) | 40 (2 h 02 min) | — | api-mail 3B/9T, client-angular 8B/20T, client-mobile 4B/11T, reprise 1 |
-| /review-code | ok | 3 min 13 s | — | — | — | — |
-| /sonar | ok | 36 min 35 s | 1 (1 min 44 s) | 5 (32 min 18 s) | 3 (1 min 46 s) | 1 itération(s), api-mail 1B/5T |
-| /lint-angular | ok | 6 min 44 s | 1 (34 s) | 1 (2 min 42 s) | — | 1 itération(s), client-angular 1B/1T, dérogation humaine MSS 2,36 Mo contre 1 Mo, base 2,36 Mo |
-| /lint-mobile | ok | 28 s | — | — | — | — |
-| **Total cycle** | | **57 min 53 s** | **17 (10 min 05 s)** | **46 (2 h 37 min)** | **3 (1 min 46 s)** | |
+| /develop | ok | 31 min 19 s | 19 (10 min 19 s) | 43 (2 h 34 min) | — | api-mail 5B/10T, client-angular 10B/22T, client-mobile 4B/11T, synchronisation 1 |
+| /review-code | ok | 1 min 39 s | — | — | — | revue de la synchronisation 1 |
+| /sonar | skipped | 0.4 s | 1 (1 min 44 s) | 5 (32 min 18 s) | 3 (1 min 46 s) | api-mail 1B/5T, synchronisation, analyse non rejouée |
+| /lint-angular | ok | 6 min 28 s | 2 (1 min 10 s) | 2 (5 min 26 s) | — | 1 itération(s), client-angular 2B/2T, synchronisation 1, dérogation MSS 2,36 Mo contre 1 Mo |
+| /lint-mobile | ok | 21 s | — | — | — | synchronisation 1 |
+| /e2e | ok | 4 min 27 s | — | — | — | e2e ×4 (7 min 43 s), synchronisation 1, socle + 3 scénarios |
+| /review | ok | 35 min 23 s | 2 (1 min 26 s) | 1 (29 min 21 s) | — | api-mail 2B/1T |
+| /tech-writer | skipped | 0.1 s | — | — | — | aucune EPIC liée |
+| /recette | ok | 27 min 31 s | — | — | — | — |
+| **Total cycle** | | **1 h 51 min** | **24 (14 min 41 s)** | **51 (3 h 41 min)** | **3 (1 min 46 s)** | |
 
-Autres commandes mesurées : lint ×16 (5 min 44 s), restore ×1 (6.8 s)
+Autres commandes mesurées : lint ×23 (8 min 57 s), restore ×1 (6.8 s)
 
 ## Branches
 
@@ -213,6 +245,17 @@ Reprise à l'entrée de `/develop` sur forge-1 après arbitrage du 19 décembre.
 - Tests rouges avant correction, puis verts. Les non-lus laissaient la ligne 2 au lieu de 3 en Conversation, et les lignes 2 et 1 sans la 3 en Liste. Un passage en Conversation laissait une seule lecture du dossier au lieu du rattrapage. Test supplémentaire sur un autre dossier de mêmes UID, sans report de la première arrivée.
 - Autocontrôle des appelants par git grep, Serena indisponible. Le minuteur et les notifications utilisent le même rafraîchissement sérialisé. Une page déjà affichée ne rejoue pas le premier lot si seul l'enrichissement est interrompu. Convention Angular complétée.
 - client-angular `e126b500` poussé, marqueur vert renouvelé. La première compilation a signalé la perte du type RxJS à dix opérateurs. Pipeline scindé avant annulation, puis build et 12 cibles de tests verts, ESLint zéro erreur. Passe qualité sans autre changement. API et mobile inchangés, preuves vertes conservées.
+
+### Synchronisation 1
+
+Les trois têtes avant fusion et leurs bases proviennent des branches distantes. Aucun commit local en attente. Aucun changement de comportement ajouté.
+
+- **api-mail** — tête avant fusion : 1f77a7d29714d64a3856a28db97bcf98ca40c504, base avant fusion : 46c8fcb1c583c81a330ba13f3dd85c19d275a490, fusion : ab6f8ea7f33ad8c19d6cf2df806c78907153cdbe.
+  Catalogue combiné automatiquement sans conflit, aucun changement C#. 9 115 tests réussis, 19 ignorés. Build vert en 72.5 s et suite complète en 1761.2 s.
+- **client-mobile** — tête avant fusion : d160ab93ab63e4ec900fe4f897e6f28727de3360, base avant fusion : 6bae283b495f6f5f11218da1f3283f75b5c2b0f1, fusion : d160ab93ab63e4ec900fe4f897e6f28727de3360.
+  Déjà à jour. Aucun conflit ni changement, vert de développement conservé.
+- **client-angular** — tête avant fusion : e126b5001fd85947c835197d3a4662babd06f711, base avant fusion : f711f3a4af51d400634b9c07a8242c41c78f6546, fusion : 51684132b3d60d779529ca188494d41c47b5805c.
+  Conflit de fin de fichier dans `front/e2e/mss-e2e/specs/functional.e2e.ts`. Fichier complet de la branche d’intégration suivi des 52 lignes de E2E-CONV-005, sans réécriture. TypeScript vert, 12 cibles de tests réussies dont 9 en cache. Build vert en 63.5 s et suite complète en 124.0 s.
 
 ## Code Review Summary
 
@@ -262,6 +305,55 @@ client-angular : aucun impact
 - client-angular approved at `e126b5001fd85947c835197d3a4662babd06f711`
 - client-mobile approved at `d160ab93ab63e4ec900fe4f897e6f28727de3360`
 
+### Passage 3 (synchronisation, conflit à l'étape 8) — CHANGES REQUESTED
+
+- Relecture finale par reviewer Opus 5.5, APPROVED. Aucun changement après le passage 2. Serena indisponible (permission MCP refusée), repli git grep. Table 1b inchangée. Tous les points de la DOD sont vérifiés avec dérogation au seul budget MSS. Parité et deux voies vertes. Les suggestions des passages 1 et 2 restent non bloquantes.
+- Build et tests verts réutilisés, api-mail /sonar 1f77a7d2, client-angular /develop e126b500 et client-mobile /develop d160ab93.
+- Contrat
+
+```text
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
+```
+
+- client-angular, conflit sur `front/e2e/mss-e2e/specs/functional.e2e.ts`. Fusion locale annulée immédiatement. Autres dépôts non basculés, zéro commit non poussé sur les trois branches.
+- Commits d'intégration apportés
+  - Client/Angular a5445194 feat(mss): afficher la boîte ouverte en tête des dossiers — task-552
+  - Client/Angular a3264a4e feat(mss): biologie — les anomalies comptées une fois — task-543
+  - Api/Mail e5dba884 test(e2e): décrire la boîte en tête de la colonne des dossiers — task-552 (#419)
+  - Api/Mail c3524480 feat(mss): biologie — les anomalies comptées une fois — task-543 (#417)
+
+### Passage 4 (revue de la synchronisation) — APPROVED
+
+- Relecteur indépendant reviewer Opus 5.5. Serena disponible, zéro recherche, aucun symbole modifié dans la résolution. Inspection des diffs de résolution, du catalogue et des scénarios.
+- ✅ Les deux jeux de scénarios sont conservés sans changement de règle. API sans conflit, mobile déjà à jour. Aucun bloquant ni arbitrage.
+- Contrat
+
+```text
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
+```
+- api-mail approved at `ab6f8ea7f33ad8c19d6cf2df806c78907153cdbe`
+- client-angular approved at `51684132b3d60d779529ca188494d41c47b5805c`
+- client-mobile approved at `d160ab93ab63e4ec900fe4f897e6f28727de3360`
+
+### Passage 5 (validation finale) — APPROVED
+
+- Relecture indépendante reviewer Opus 5.5. Serena disponible, zéro recherche, aucun symbole modifié depuis les têtes du passage 4. Aucun bloquant, aucune récidive de B1, aucun arbitrage ouvert. Suggestions antérieures reportées dans les PR.
+- ✅ Marqueurs verts de développement réutilisés pour api-mail ab6f8ea7, client-angular 51684132, client-mobile d160ab93. Vérification des 13 points de la DOD avec dérogation humaine sur le seul budget de production MSS. Règle 1b vérifiée comme au premier passage. Les deux voies E2E et la parité sont vertes avant le rattrapage de l'étape 8.
+- À l'étape 8, intégration sans conflit du nouveau develop 5d64506c dans la branche API, sans changement des sept fichiers de la tâche ni du catalogue. Build vert et suite complète sur eba4d61a, 9 181 réussites, 19 ignorés, zéro échec. Aucun rejeu des parcours ni de Sonar par la revue. Les deux clients étaient à jour.
+- Contrat contrôlé avant et après le rattrapage
+
+```text
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
+```
+
+- Aucune EPIC liée, étape de documentation sans objet.
+
 ## Sonar log
 
 - Phase 1 — analyse de `1f77a7d2`, Quality Gate OK, zéro nouvelle anomalie et zéro point de sécurité à examiner. La couverture porte sur les 793 lignes à couvrir de la période Sonar, qui dépasse le diff de la tâche. Seuil de 95 % atteint.
@@ -282,6 +374,10 @@ client-angular : aucun impact
 | Duplication | 0,3 % | 0,3 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | = |
 
+### Synchronisation 1
+
+Analyse Sonar non rejouée. Entre 1f77a7d2 et ab6f8ea7, seul le catalogue évolue, sans commit propre hors fusion. Le tableau ci-dessus reste celui de l'analyse du code de la tâche.
+
 ## Lint log
 
 - Mode affected, base `origin/feature/nova-mss-weda-integration`, périmètre lint `tag:scope:mss`. Builds et tests sur tout le périmètre affecté.
@@ -293,7 +389,93 @@ client-angular : aucun impact
 |---|---|---|---|---|
 | 1/5 | 0 → 0 | 12 → 12 | weda2 vert, MSS dérogation budget | 3/3 |
 
+### Synchronisation 1
+
+Base d'intégration actualisée a5445194. Sur 51684132, même échec de `mss:build:production`, 2,36 Mo pour 1 Mo, sans écart notable avec les 2,36 Mo de f711f3a4. Dérogation humaine du 19 décembre maintenue, budget inchangé. Build weda2 vert (cache), trois cibles de tests affectées vertes avec couverture sans cache. Quatre cibles de lint vertes. Les trois projets MSS présentent toujours 109 avertissements et zéro erreur. Les cinq fichiers conservent leurs 12 avertissements, aucune correction automatique.
+
+| Itération | Erreurs avant → après | Avertissements avant → après | Build | Tests |
+|---|---|---|---|---|
+| 1/5 | 0 → 0 | 12 → 12 | weda2 vert, MSS dérogation budget | 3/3 |
+
 ## Lint mobile log
 
 - client-mobile, Ionic et Angular CLI. `npm run lint` vert, aucun correctif requis.
 - Résultat initial et final, zéro erreur et zéro avertissement. 0/5 itérations. Build et 2 503 tests verts de développement réutilisés sur `d160ab93`.
+
+### Synchronisation 1
+
+Lint mobile à nouveau vert, zéro erreur et zéro avertissement, 0/5 itérations. Code inchangé.
+
+## Premier passage E2E avant synchronisation
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | API et mobile | ✅ jouée avec Angular | 2 verts | 3 min 42 s |
+| angular | API et weda2 | ✅ jouée avec mobile | 3 verts | 3 min 39 s |
+
+- Montage partagé 98 s. Mobile, suite 89 s, parité 0,7 s, attente Angular 32 s. Angular, suite 120 s et parité 0,7 s. Démontage commun 2 s, six ports libres et aucun conteneur résiduel.
+- Catalogue de la branche, `Api/Mail/e2e/scenarios.yml`. Aucun parcours modifié sans spec, aucune nouvelle tentative, quarantaine ou divergence. Les deux rapports exécutés concordent avec `scope.txt`.
+
+Socle + 1 scénario créé : E2E-CONV-005
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-CONV-005 | 1 | headless | Une réponse à soi-même actualise la seule ligne du fil ouvert dans la liste | ✅ | ✅ |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## E2E log
+
+Socle + 1 scénario créé (E2E-CONV-005) + 2 apportés par la synchronisation (E2E-BIO-011 et E2E-MAILBOX-008). Divergence mobile E2E-BIO-011 à retirer du catalogue, task-544 est en done.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | API et mobile | ✅ jouée avec Angular | 2 verts | 3 min 59 s |
+| angular | API et weda2 | ✅ jouée avec mobile | 5 verts | 3 min 56 s |
+
+- Montage partagé 93 s. Mobile, suite 89 s, parité 0,7 s, attente 54 s. Angular, suite 141 s et parité 0,7 s. Démontage commun 2 s, six ports libres et aucun conteneur résiduel.
+- Catalogue de la branche, `Api/Mail/e2e/scenarios.yml`. Aucun parcours modifié sans spec, aucune nouvelle tentative ni quarantaine. Les deux rapports exécutés concordent avec `scope.txt`.
+
+Socle + 3 scénarios créés : E2E-BIO-011, E2E-CONV-005, E2E-MAILBOX-008
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-BIO-011 | 1 | headless | Le filtre « Hors norme » compte les anomalies une fois | ✅ | ⛔ non joué · divergence (task-544) |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-MAILBOX-008 | 1 | headless | L'adresse de la boîte ouverte remplace le titre des dossiers | ✅ | — |
+| E2E-CONV-005 | 1 | headless | Une réponse à soi-même actualise la seule ligne du fil ouvert dans la liste | ✅ | ✅ |
+
+**Divergences temporaires ouvertes** (1) :
+
+- E2E-BIO-011 [mobile] — le mobile adopte le bouton « Hors norme · N » avec task-544 — résorbée par task-544
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/422 [label: awaiting-human-merge]
+- `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12696 [label: awaiting-human-merge]
+- `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/161 [label: awaiting-human-merge]
+
+## Merged
+
+- 2026-12-19T21:34Z — `/merge task-545 --i-tested` (humain, après la recette ok du 2026-12-19).
+- `api-mail` : PR #422 squash-mergée, commit `53e474df` sur `develop`. CI verte :
+  https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/50541945724
+- `client-mobile` : PR #161 squash-mergée, commit `ad2d91ca` sur `develop`. CI verte :
+  https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/50541959377
+- `client-angular` : PR 12696 complétée (squash) dans `feature/nova-mss-weda-integration`, commit `65e4cc57`, correctifs
+  de recette `ae3efc71` et `37f628f7` compris.
+- Branches de la task supprimées (distantes) ; labels `awaiting-human-merge` retirés sur GitHub. Nuit e2e du
+  2026-12-19 verte.

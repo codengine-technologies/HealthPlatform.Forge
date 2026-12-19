@@ -1,0 +1,197 @@
+# todo-task-556.md — Conversation : la copie reçue d'un message envoyé à soi-même passe lue à l'ouverture
+
+**Repos**: api-mail, client-angular, client-mobile
+**Reprises**: 1
+**Couloir**: forge-1
+**Dependencies**: aucune (task-545, en recette, touche `mail-state.service.ts` des deux clients et
+`Api/Mail/e2e/scenarios.yml` : à reprendre après son merge pour éviter une synchronisation)
+**Epic**: E024
+
+> **Constaté par l'humain le 2026-12-19**, sur le poste, pendant la recette de task-545 (sans lien avec elle). En mode
+> Conversation, dans weda2, boîte de Cyril (cyril.toubib0072344@medecin.formation.mssante.fr), le fil « test CDA »
+> reste en gras, barre bleue à gauche, **après lecture de sa conversation**. La ligne ne quitte jamais le gras.
+
+## Ce qui est établi
+
+- **En base de la boîte de Cyril** (`u_ctm_4a6b…`), le fil « test CDA » compte trois messages : INBOX 18 « test CDA »
+  (lu), Envoyés 15 « RE: test CDA » (lu) et INBOX 26 « RE: test CDA » (**non lu**). Les copies 15 et 26 portent le
+  **même Message-ID** (`d5901d28…`) : c'est une réponse que la boîte s'est envoyée à elle-même.
+- **L'ouverture de la conversation est bien passée** : Seq montre `GET /api/v1/Mail/conversation/d5901d28…?page=1`
+  à 21:22:38 UTC, statut 200. INBOX 26 est resté non lu après cet appel.
+- **Côté serveur** (`ConversationService`, api-mail à `eba4d61a`) :
+  - `Bubbles` garde **une bulle par Message-ID**. Pour un message dont l'expéditeur est la boîte, elle choisit la
+    copie d'Envoyés (ligne ~324 : `OrderByDescending(m => m.InSentFolder == IsBox(m.From.Address))`). La bulle est
+    donc **envoyée** ;
+  - `MarkReadAsync` (ligne ~336) ne marque lues que les bulles **reçues** (`!b.IsSent && !b.Mail.IsRead`). La copie
+    de la boîte de réception (26) n'est jamais marquée lue.
+- **Côté clients**, l'ouverture marque aussi lus, dans la liste, les seuls messages de direction `Received` :
+  - weda2 : `mail-conversation.component.ts`, `loadRecent$` → `state.markListedRead(page.messages.filter(Received))` ;
+  - mobile : `conversation-chat.page.ts:416`, même filtre.
+
+  La ligne du fil affiche souvent la copie 26 elle-même, puisque c'est le message le plus récent du dossier listé :
+  elle reste non lue dans la liste, d'où le gras et la barre bleue.
+- **Origine** : task-487 (vue chat), règle « une copie par message » ; task-494 a ensuite fait suivre au gras les
+  non-lus du fil (`hasUnreadInThread`), ce qui rend le défaut visible sur la ligne. task-545 n'a pas touché
+  `ConversationService`.
+- **Le filet ne l'a pas vu** : E2E-CONV-001 et E2E-CONV-004 déposent des messages **d'un confrère**, jamais un message
+  que la boîte s'envoie. C'est un trou du filet.
+- **Quand cela arrive** : une boîte qui s'écrit à elle-même. C'est courant en recette, et possible en exploitation :
+  une copie à soi-même, ou un membre d'une boîte organisationnelle qui écrit à la même boîte.
+
+## Objectif
+
+En tant que médecin en mode Conversation, je veux qu'**ouvrir la conversation d'un fil le marque entièrement lu**, y
+compris quand l'un de ses messages est un message que ma boîte s'est envoyé à elle-même, pour que la ligne du fil
+quitte le gras dès que j'ai lu le fil.
+
+1. **Serveur.** À l'ouverture d'une conversation (page 1), toute copie **reçue** non lue d'un message du fil est
+   marquée lue, même quand la bulle affiche la copie d'Envoyés de ce message. La règle « une bulle par Message-ID »
+   ne change pas : la vue chat montre toujours une seule bulle, envoyée.
+2. **Clients.** De retour à la liste, la ligne du fil n'est plus en gras ni marquée d'une barre bleue, **sans
+   recharger la liste**, et le compteur de non-lus du dossier baisse d'autant. Cela vaut aussi quand la ligne affiche
+   la copie reçue d'un message à soi-même. Le moyen est libre : le serveur rend les copies qu'il a lues, ou le client
+   relit les lignes du fil. Ajouter un champ au contrat n'est pas un impact (`contract_impact.py`).
+3. **Rien d'autre ne bouge** :
+   - un message arrivé **pendant** que la conversation est ouverte reste non lu jusqu'au clic sur la pastille
+     « nouveaux messages » (task-487) ;
+   - la route de fil (`GET /api/v1/mail/thread/{messageId}`) ne marque toujours rien lu ;
+   - le mode Liste ne change pas.
+
+**Hors périmètre** : la liste qui n'affiche le toast de nouveau message que sur le tableau de bord de weda2, constatée
+le même jour (sans lien).
+
+## Definition of Done
+
+- [ ] Build passes on every listed repo (0 errors)
+- [ ] Tests pass (0 failures) on every listed repo
+- [ ] Tests unitaires du marquage lu à l'ouverture d'une conversation : copie reçue d'un message à soi-même marquée
+  lue ; copie d'Envoyés jamais touchée ; message d'un confrère inchangé (déjà marqué lu)
+- [ ] Test d'intégration de bout en bout pour `GET /api/v1/Mail/conversation/{messageId}` (page 1) : un fil dont un
+  message existe en copie Envoyés et en copie INBOX non lue (même Message-ID) ; après l'appel, la copie INBOX est
+  **lue en base** et une bulle unique, envoyée, est servie (cas nominal). Cas d'échec : page 2 ne marque rien lu.
+  Vu rouge (règle 1b)
+- [ ] La trace `MailRead` de la copie reçue marquée lue porte la **personne réelle** qui ouvre la conversation, avec
+  son rôle (règle 14) ; test d'intégration avec deux personnes rattachées à la même boîte, qui lit l'auteur dans la
+  trace
+- [ ] weda2 : spec du retour à la liste. La ligne du fil (dont la ligne qui affiche la copie reçue d'un message à
+  soi-même) n'est plus en gras, sans relecture de la liste ; compteur de non-lus du dossier mis à jour. Vu rouge
+- [ ] Mobile : même spec, sur `conversation-chat.page` et `mail-state.service`. Vu rouge
+- [ ] Trou du filet : scénario **E2E-CONV-005** v1 ajouté dans `Api/Mail/e2e/scenarios.yml` (clients : mobile
+  `requis`, angular `requis`), implémenté dans les deux clients, prouvé rouge sur le bug non corrigé ; ligne ajoutée
+  dans `conventions/e2e.md` (« un fil e2e qui ne contient que des messages de confrères ne prouve pas la lecture d'un
+  message à soi-même »). Attendu du scénario : le test dépose un message d'un confrère, puis la boîte y répond **à
+  elle-même** (copie Envoyés et copie INBOX non lue, même Message-ID). En mode Conversation, la ligne du fil est en
+  gras ; le praticien ouvre la vue chat, puis revient à la liste : la ligne n'est plus en gras, et relus du serveur,
+  tous les messages du fil sont lus
+- [ ] `/e2e` vert : socle + E2E-CONV-005 sur les deux clients
+- [ ] Aucune donnée de santé en clair dans les logs (objet, contenu, adresse en clair)
+
+## Manual Test Plan
+
+- Backend : `cd Api/Mail && dotnet run --project src/AppHost` ; weda2 : `cd Client/Angular/front && npm run start:weda2` ;
+  mobile : `cd Client/Mobile && npm start` (ou `/recette task-556`).
+- Boîte : celle du praticien connecté (sur le poste, la boîte de Cyril ou de Virginie).
+
+1. Dans weda2, mode **Conversation**, boîte de réception. Prendre un message d'un confrère sans réponse.
+2. Y répondre **à soi-même** (l'adresse de la boîte en destinataire). Attendre que la réponse arrive dans la boîte de
+   réception : la ligne du fil est en gras, barre bleue.
+3. Ouvrir la ligne : la vue chat montre le fil, la réponse en bulle envoyée, une seule fois.
+4. Revenir à la liste **sans recharger** : la ligne n'est plus en gras, plus de barre bleue ; le compteur de non-lus de
+   la boîte de réception a baissé.
+5. Recharger la page (Ctrl+F5) : la ligne reste lue.
+6. Cas déjà en base sur le poste : boîte de Cyril, fil « test CDA » (INBOX 26 non lu). Ouvrir sa conversation, revenir
+   à la liste : la ligne quitte le gras.
+7. Mobile (http://localhost:8100), mode Conversation : même parcours (étapes 2 à 4), après « tirer pour rafraîchir ».
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : médecine de ville
+- **Vague Ségur** : hors Ségur — correctif de l'état de lecture d'une vue existante, sans exigence DSR nouvelle
+- **Exigences DSR honorées** : non applicable — aucun échange MSSanté nouveau ; le message reste un message ordinaire
+- **INS** : non applicable — aucune identité patient manipulée
+- **Authentification PS** : inchangée — PSC (e-CPS), eIDAS substantiel
+- **Habilitations** : personnes rattachées à la boîte sous verdict récent de l'opérateur (règle 14) ; titulaire,
+  délégataire et membre lisent le fil de la même façon
+- **Interop CI-SIS** : non applicable — en-têtes RFC 5322 (`Message-ID`, `In-Reply-To`) déjà lus, inchangés
+- **Tracé PGSSI-S** : la lecture de la copie reçue à l'ouverture est tracée `MailRead` au nom de la personne réelle
+  avec son rôle (trace existante de `EmailFlagService`) ; famille `HealthDataAccess`, conservation 3 653 jours
+  (règle 14)
+- **Consentement patient** : non applicable
+- **Référentiels métier** : aucun
+- **Hébergement HDS** : oui — base de la boîte (état de lecture des messages déjà conservés)
+- **AIPD / impact RGPD** : inchangé — aucune donnée nouvelle, seul l'état lu d'un message existant change
+
+## Branches
+> **Pré-flight**
+> api-mail basculé : fix/hpf-task-545-conversation-une-ligne-par-fil-apres (task-545 en done-) → develop @53e474df
+> client-mobile basculé : fix/hpf-task-545-conversation-une-ligne-par-fil-apres (task-545 en done-) → develop @ad2d91ca
+> client-angular basculé : fix/hpf-task-545-conversation-une-ligne-par-fil-apres (task-545 en done-) → feature/nova-mss-weda-integration @65e4cc57
+
+- `api-mail` (pushed) : fix/hpf-task-556-conversation-la-copie-recue-d-un-message — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-556-conversation-la-copie-recue-d-un-message
+- `client-angular` (pushed, TFS) : fix/hpf-task-556-conversation-la-copie-recue-d-un-message — depuis feature/nova-mss-weda-integration
+- `client-mobile` (pushed) : fix/hpf-task-556-conversation-la-copie-recue-d-un-message — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-556-conversation-la-copie-recue-d-un-message
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-556 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 3 min 38 s | — | — | — | — |
+| /develop | ok | 7 min 10 s | 14 (5 min 47 s) | 21 (53 min 20 s) | — | api-mail 6B/5T, client-angular 4B/8T, client-mobile 4B/8T |
+| /review-code | changes | 2 min 22 s | — | — | — | reprise 1 |
+| **Total cycle** | | **13 min 11 s** | **14 (5 min 47 s)** | **21 (53 min 20 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×5 (1 min 20 s), restore ×1 (7.7 s)
+
+## Stitch design log
+- Stitch indisponible (MCP absent). Aucun écran créé ou remanié, seul l’état de lecture change.
+
+## Develop log
+
+- Arbitrage du 19 décembre dans `questions/task-556.md` appliqué. E2E-CONV-006 v1 remplace l’identifiant demandé dans la DoD, E2E-CONV-005 reste inchangé.
+- Serena : indisponible (MCP absent), repli git grep. frontend-design : sans objet (aucun gabarit, style ou libellé).
+- /start : `forge NON MIS À JOUR : des modifications locales seraient écrasées (rien n'a bougé)`. Seul ajout local, la mesure de départ. Rattrapage par lane.sh sync avant réservation. Hooks exécutés explicitement sous Codex, 17 contrôles réussis.
+- Preuve sur le code initial, GET conversation uniquement. Get_SelfCopy_ReadsEveryReceivedCopyButNeverSentOrReports échoue car le service ne reçoit pas la lecture INBOX. SelfCopy_OnlyPageOneReadsInbox_AndTracesTheDelegate échoue sur IsRead faux dans la relecture PostgreSQL par GET thread après la page 1. La page 2 ne change rien.
+- weda2 : 1 rouge sur 43 (isRead faux). Mobile : 1 rouge sur 48 (isRead faux et compteur 3 au lieu de 2), 1 rouge sur 78 sur le fil mixte (compteur 3 au lieu de 4). La première commande Vitest à la racine ne trouvait aucun test, preuve obtenue depuis libs/mss.
+- Playwright avant correction : filtre initial sans socle refusé, relance socle + E2E-CONV-006. Socle vert, nouvelle épreuve rouge deux fois par client sur la classe de non-lecture. Mobile confirme aussi isRead faux côté serveur. Les deux tsc sont verts. Prévention dans conventions/e2e.md, « Trous du filet ».
+- Correction : le marquage parcourt les copies reçues avant pagination, en conservant la projection d’une bulle par identifiant. Les deux clients exploitent les clés dossier + UID de la relecture du fil. Le compteur ne baisse qu’à la transition d’une ligne non lue vers l’état lu.
+- Build des trois dépôts réussi. weda2 : Nx 12/12, 9 en cache, plus les 43 tests du composant rejoués directement. Mobile : 2 505 réussites. ESLint mobile avec ESLINT_USE_FLAT_CONFIG=false pour .eslintrc.json. TypeScript e2e vérifié après les corrections de format.
+- Avant revue, socle + E2E-CONV-006 v1 : mobile 2/2, angular 3/3, parité verte, aucun flaky. Port 4200 signalé au démontage, libre au contrôle ss. Le premier rejeu ciblé .NET a perdu deux processus MSBuild (MSB4166), relancé avec -m:1. Les deux échecs attendus ont été reproduits avant correction.
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+
+- api-mail af9311af, client-angular abe8a124, client-mobile 6f9cff3e. Aucun changement de DTO ni d’interop.
+- API : 9 183 réussites, 19 ignorés, 0 échec. Intégration 1 603 réussites, 18 ignorés. Aucun crash.
+- Passe qualité §Q appliquée directement au diff de chaque dépôt, sans commande native /simplify sous Codex. Réutilisation des services de lecture et contrôles mécaniques, aucune retouche. Le Set mobile emploie bien dossier et UID. Lint des fichiers modifiés sans erreur, avertissements weda2 de taille et de documentation, spec ignorée par sa configuration.
+- DoD : 9/10 vérifiés, porte /e2e à rejouer après nettoyage. Les trois empreintes sont marquées après vérification des branches poussées. Suite /review --code.
+
+### Reprise 1 après /review --code
+
+- B1 et S1 weda2 : retrait temporaire du filtre isRead et de la garde de page, deux tests rouges sur une lecture indue. Après restauration, pastille encore absente. La référence des messages connus ne retient désormais que les éléments lus. Les 45 tests ciblés passent.
+- S2 mobile : deux tests rouges en retirant temporairement les gardes de génération de boîte et de page. Gardes restaurées et tests verts.
+- §Q et auto-relecture des diffs de reprise, git diff --check et lint ciblé sans erreur. Temporisation dans la spec weda2 calée sur le délai du composant. Aucun changement de contrat.
+- Builds et suites complets verts, weda2 12/12 cibles dont 9 en cache, mobile 2 507 réussites. Commits poussés et verts marqués sur client-angular 61780ae1 et client-mobile e116139d. Vert api-mail af9311af réutilisé. Porte /e2e encore à jouer.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+- Relecteur indépendant reviewer, Serena : indisponible (connexion MCP), repli git grep.
+- Règle 1b : GET conversation → SelfCopy_OnlyPageOneReadsInbox_AndTracesTheDelegate, rouge sur la relecture INBOX avant correctif, contrôle aussi page 2 et imputation. Parcours → E2E-CONV-006 v1 rouge puis vert sur les deux clients. API et mobile approuvés.
+- Contrats :
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+
+#### À corriger par la reprise
+- B1 weda2 : prouver par mutation du filtre isRead qu’une arrivée entre page 1 et relecture du fil reste non lue et ne baisse pas le compteur.
+- S1 weda2 : préserver la pastille pour cette arrivée lors d’une relecture avec une bulle envoyée. Vérifier la garde contre une réponse périmée.
+- S2 mobile : prouver les gardes de changement de boîte et de page pendant la relecture.
+
+#### Arbitrage humain
+Aucun.
