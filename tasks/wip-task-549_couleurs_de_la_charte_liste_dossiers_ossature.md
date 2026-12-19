@@ -132,14 +132,14 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /start | ok | 1 min 34 s | 1 (38 s) | — | — | client-angular 1B/0T |
 | /develop | ok | 3 min 24 s | 11 (3 min 20 s) | 12 (9 min 00 s) | — | client-angular 10B/12T, client-mobile 1B/0T, e2e ×1 (8 min 38 s), synchronisation 1, résolution de l'ancien en-tête |
 | /review-code | ok | 58 s | — | — | — | synchronisation 1 approuvée |
-| /sonar | skipped | 0.2 s | — | — | — | api-mail non touché |
-| /lint-angular | ok | 3 min 39 s | 3 (2 min 12 s) | 1 (2 min 30 s) | — | 1 itération(s), client-angular 3B/1T, weda2, lint et tests verts, dérogation humaine sur le seul budget MSS |
+| /sonar | skipped | 0.2 s | — | — | — | synchronisation, api-mail non touché |
+| /lint-angular | ok | 4 min 31 s | 5 (3 min 53 s) | 2 (5 min 07 s) | — | 1 itération(s), client-angular 5B/2T, weda2, lint et tests verts, dérogation sur la taille MSS |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 57 s | — | — | — | e2e ×2 (3 min 06 s), socle joué, mobile 1/1, angular 2/2, parité verte |
 | /review | changes | 3 min 58 s | 4 (2 min 54 s) | 1 (1 min 53 s) | — | client-angular 4B/1T, synchronisation 1 |
-| **Total cycle** | | **17 min 32 s** | **19 (9 min 05 s)** | **14 (13 min 24 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **18 min 25 s** | **21 (10 min 47 s)** | **15 (16 min 01 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×11 (3 min 23 s)
+Autres commandes mesurées : lint ×16 (4 min 42 s)
 
 ## Develop log
 
@@ -210,7 +210,7 @@ Autres commandes mesurées : lint ×11 (3 min 23 s)
 
 - client-angular — tête avant fusion : c359bef8a5edfdb29912ea9e69295f108e32f790, base avant fusion : f711f3a4af51d400634b9c07a8242c41c78f6546, fusion : 1a0c418ab8a8b8bf6ff1f06932ad7d8efb3745f8. La fusion locale 49ff4b24 de la seule a3264a4e a été retirée par `git reset --keep HEAD^1` après vérification des parents et de l’arbre propre. La nouvelle fusion inclut a3264a4e et a5445194.
 - Conflit dans `front/libs/mss/src/features/mail/mss-mail.component.scss`. Le sélecteur passe dans la colonne des dossiers avec task-552. Son ancien en-tête disparaît ainsi que sa bordure. Les styles encore rendus conservent leurs jetons Weda. Aucun autre changement manuel. Les 21 feuilles emploient 481 références définies, sans repli, taille fixe, hexadécimal ou rgba. Minimum de contraste sur 34 variantes isolées dans Chromium, 6,29:1.
-- Build weda2 vert (40,3 s), TypeScript E2E vert et 13 364 tests réussis en 102.1 s sur 12 cibles, dont neuf en cache. 2 777 tests mss-lib et 2 686 tests weda2 rejoués. Marqueur vert et branche poussée.
+- Build weda2 vert (40,3 s), TypeScript E2E vert et 13 364 tests réussis en 102,1 s sur 12 cibles, dont neuf en cache. 2 777 tests mss-lib et 2 686 tests weda2 rejoués. Marqueur vert et branche poussée.
 - api-mail hors périmètre, sur develop — base avant fusion : c3524480136e168af02ad3b7f4e60b603e46683f. Avance rapide à e5dba884, ajout de E2E-MAILBOX-008 v1 au périmètre du prochain passage.
 
 ## Code Review Summary
@@ -261,6 +261,10 @@ Aucun.
 
 - skipped — api-mail non touché.
 
+### Synchronisation 1
+
+- skipped — api-mail non touché, analyse non rejouée.
+
 ## Lint log
 
 - Mode A, base `origin/feature/nova-mss-weda-integration`, lint limité à `tag:scope:mss`. Sélection Nx des projets affectés puis `nx run-many` sur `mss-e2e,mss-lib,mss` (repli task-367). Build sans filtre.
@@ -279,9 +283,19 @@ Le paquet initial de `mss:build:production` dépasse la limite de 1 Mo sur la br
 - Itération 1/5 reprise sur le même code. Lint initial et final des trois projets concernés vert via cache Nx, 0 erreur et 109 avertissements. Aucun changement de source. Build de production `weda2` vert via cache Nx.
 - Tests des projets affectés avec couverture et rapports JUnit, sans cache. Les trois cibles passent, 2 686 tests dans weda2, 2 763 dans mss-lib et 0 dans l’application mss, soit 5 449 réussis, aucun échec. La suite complète de `/develop` reste la preuve pour ce commit.
 
+### Synchronisation 1
+
+- Dérogation humaine du 19 décembre 2026 à la seule erreur « bundle initial exceeded maximum budget » de `mss:build:production`. Nouvelle mesure sur la base isolée `a5445194` à 2,36 Mo et la branche `1a0c418a` à 2,37 Mo. Écart affiché de +0,01 Mo, sans évolution notable par rapport au premier passage. Budget inchangé de 1 Mo, aucun changement de `front/apps/mss/project.json`. Correction prévue par task-555.
+- Lint des trois projets affectés par le filtre MSS, 0 erreur et 109 avertissements avant et après. Les six avertissements du fichier éligible sont hors diff. Aucune modification par ESLint. Build weda2 vert via cache Nx après le build de /develop. Tests affectés sans cache avec couverture et rapports JUnit, 2 777 dans mss-lib et 2 686 dans weda2, aucun dans mss.
+
+| Itération | Erreurs avant | Erreurs après | Build | Tests |
+|---|---|---|---|---|
+| 1/5 | 0 | 0 | weda2 vert, échec MSS sous dérogation | 5 463 réussis |
+
 ## Lint mobile log
 
 - skipped — no mobile change
+- Synchronisation 1, même constat.
 
 ## E2E log
 
