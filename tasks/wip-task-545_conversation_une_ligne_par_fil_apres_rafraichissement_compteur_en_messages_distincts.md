@@ -163,12 +163,12 @@ arrive pendant que la liste est ouverte, et que son compteur dise **combien de m
 | /review-code | ok | 1 min 39 s | — | — | — | revue de la synchronisation 1 |
 | /sonar | skipped | 0.4 s | 1 (1 min 44 s) | 5 (32 min 18 s) | 3 (1 min 46 s) | api-mail 1B/5T, synchronisation, analyse non rejouée |
 | /lint-angular | ok | 6 min 28 s | 2 (1 min 10 s) | 2 (5 min 26 s) | — | 1 itération(s), client-angular 2B/2T, synchronisation 1, dérogation MSS 2,36 Mo contre 1 Mo |
-| /lint-mobile | ok | 28 s | — | — | — | — |
+| /lint-mobile | ok | 21 s | — | — | — | synchronisation 1 |
 | /e2e | ok | 4 min 19 s | — | — | — | e2e ×2 (3 min 43 s) |
 | /review | changes | 2 min 23 s | — | — | — | synchronisation 1 |
-| **Total cycle** | | **50 min 42 s** | **22 (13 min 14 s)** | **50 (3 h 11 min)** | **3 (1 min 46 s)** | |
+| **Total cycle** | | **50 min 35 s** | **22 (13 min 14 s)** | **50 (3 h 11 min)** | **3 (1 min 46 s)** | |
 
-Autres commandes mesurées : lint ×22 (8 min 36 s), restore ×1 (6.8 s)
+Autres commandes mesurées : lint ×23 (8 min 57 s), restore ×1 (6.8 s)
 
 ## Branches
 
@@ -357,6 +357,10 @@ Base d'intégration actualisée a5445194. Sur 51684132, même échec de `mss:bui
 
 - client-mobile, Ionic et Angular CLI. `npm run lint` vert, aucun correctif requis.
 - Résultat initial et final, zéro erreur et zéro avertissement. 0/5 itérations. Build et 2 503 tests verts de développement réutilisés sur `d160ab93`.
+
+### Synchronisation 1
+
+Lint mobile à nouveau vert, zéro erreur et zéro avertissement, 0/5 itérations. Code inchangé.
 
 ## E2E log
 
