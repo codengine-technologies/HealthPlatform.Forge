@@ -1,7 +1,7 @@
 # todo-task-561.md — Couleurs de la charte, lot 8 : réglages, signatures, modèles, boîtes — et fin de la liste d'attente
 
 **Repos**: client-angular
-**Dependencies**: task-560 (mergée : c'est la dernière de la série, elle retire la liste d'attente)
+**Dependencies**: task-550, task-551, task-557, task-558, task-559, task-560 (toutes mergées : cette task retire la liste d'attente, et sa légende de l'anneau suit la palette de task-551)
 **Epic**: E029
 
 > **Origine** : demande humaine du 2026-12-19, pendant la recette de task-549 : « crée toutes les tâches manquantes pour
@@ -15,9 +15,11 @@
 > - 2026-12-19 : la barre de gauche d'une ligne sélectionnée est verte (`--ds-color-background-success-strong`), le
 >   non-lu bleu Weda ; l'anneau de signaux prend les primitifs Weda lisibles (task-551, règle 6).
 >
-> **Ordre** : les tasks de cette série vident toutes la même liste d'attente (`pendingMigration`), à des lignes
-> voisines. **Une seule à la fois** : la suivante part après le merge de la précédente
-> (550 → 551 → 557 → 558 → 559 → 560 → 561).
+> **Ordre** (décision humaine du 2026-12-19) : task-550, task-551, task-557, task-558, task-559 et task-560 partent
+> **en parallèle** ; aucun fichier de code n'est partagé entre elles. Seul partage : la liste `pendingMigration` de
+> `libs/mss/src/design-tokens.spec.ts`, dont chacune retire ses lignes. Après chaque merge, les branches restantes y
+> sont en conflit : la résolution garde les retraits des deux côtés (synchronisation, `**Synchronisations**`).
+> task-561 part seule, après le merge des six autres : elle retire la liste d'attente.
 
 ## Objectif
 

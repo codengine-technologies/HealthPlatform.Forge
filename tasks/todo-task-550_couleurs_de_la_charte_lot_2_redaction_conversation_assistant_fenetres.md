@@ -15,9 +15,11 @@
 >   (`--ds-color-background-success-strong`), non lue comprise ; le non-lu reste bleu Weda. Ce lot ne touche pas la
 >   ligne de message, mais ne doit pas réintroduire de vert ou de bleu Tailwind pour ces deux états.
 >
-> **Ordre** : à lancer **avant ou après task-551, jamais en même temps**. Les deux vident la même liste d'attente
-> (`pendingMigration` de `design-tokens.spec.ts`), à des lignes voisines : en parallèle, la seconde à merger serait en
-> conflit.
+> **Ordre** (décision humaine du 2026-12-19) : task-550, task-551, task-557, task-558, task-559 et task-560 partent
+> **en parallèle** ; aucun fichier de code n'est partagé entre elles. Seul partage : la liste `pendingMigration` de
+> `libs/mss/src/design-tokens.spec.ts`, dont chacune retire ses lignes. Après chaque merge, les branches restantes y
+> sont en conflit : la résolution garde les retraits des deux côtés (synchronisation, `**Synchronisations**`).
+> task-561 part seule, après le merge des six autres : elle retire la liste d'attente.
 
 ## Objectif
 
