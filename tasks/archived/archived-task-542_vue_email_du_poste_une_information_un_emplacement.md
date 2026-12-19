@@ -1090,3 +1090,15 @@ Plan point par point.
 | **Total cycle** | | **39 min 09 s** | **12 (8 min 36 s)** | **16 (1 h 23 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×3 (1 min 16 s), restore ×2 (3 min 58 s)
+
+## Merged
+
+- **2026-12-19** : `/merge task-542 --i-tested`, après la recette humaine **ok** du même jour.
+- **api-mail** : PR #418 mergée par squash, en `46c8fcb1` sur `develop`. Label `awaiting-human-merge` retiré, branche
+  supprimée sur origin et en local.
+- **client-angular** : PR Azure DevOps 12648 complétée par squash, en `f711f3a4` sur
+  `feature/nova-mss-weda-integration`. Branche source supprimée sur TFS, branche locale supprimée, clone synchronisé.
+- **CI de `develop` (api-mail)** : verte,
+  https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/50480089311
+- **Nuit e2e** : la nuit du 2026-12-19 est verte, `merge-check` 0.
+- **Staging** : aucune. La task a été lancée par `/pilote`, pas par un run `/forge`.
