@@ -1,6 +1,7 @@
 # todo-task-559.md — Couleurs de la charte, lot 6 : journal d'audit
 
 **Repos**: client-angular
+**Couloir**: forge-4
 **Dependencies**: task-549 (mergée : test « jetons définis »)
 **Epic**: E029
 
@@ -105,3 +106,92 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 - **Référentiels métier** : aucun. Le contenu du journal (auteur, rôle, boîte, action, objet) ne change pas ; seule sa couleur change.
 - **Hébergement HDS** : inchangé — aucune donnée nouvelle.
 - **AIPD / impact RGPD** : inchangée — même finalité, mêmes données, mêmes destinataires.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-559 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 00 s | 1 (3.4 s) | — | — | client-angular 1B/0T |
+| /develop | ok | 7 min 40 s | 3 (1 min 14 s) | 8 (4 min 30 s) | — | client-angular 3B/8T |
+| /review-code | ok | 1 min 51 s | — | — | — | — |
+| /sonar | skipped | 0.2 s | — | — | — | api-mail non touché |
+| /lint-angular | ok | 5 min 14 s | 1 (23 s) | 1 (2 min 33 s) | — | 1 itération(s), client-angular 1B/1T, 2 erreurs et 109 avertissements préexistants, hors diff |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
+| **Total cycle** | | **15 min 47 s** | **5 (1 min 41 s)** | **9 (7 min 03 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×7 (1 min 31 s)
+
+## Branches
+
+- `client-angular` (pushed, TFS) : fix/hpf-task-559-couleurs-de-la-charte-lot-6-journal-d — depuis feature/nova-mss-weda-integration @58f71ae3
+
+## Develop log
+
+- Serena : indisponible (serveur absent dans Codex), repli git grep.
+- frontend-design : appliqué (journal, filtres, liste, chronologie et détail).
+- Conserver la disposition et la hiérarchie des cinq composants. Utiliser les fonds, textes, contours et ombres Weda.
+- Distinguer les familles et les auteurs sur les fonds normaux et interactifs. Vérifier les contrastes des états et du focus.
+- Arrondir les corps de texte sur l’échelle de la charte, vers le haut en cas d’égalité.
+
+### Vérifications et périmètre
+
+- Seul `client-angular` change. Aucun contrat, endpoint, paquet ou parcours modifié. Les gabarits distinguent les actes par leur libellé et le succès de l’erreur par le statut. Aucune classe par type de lecture, d’envoi ou de suppression dans la liste ou la chronologie de référence. La migration conserve ce codage et distingue les mentions système et assistant. La comparaison visuelle reste à faire en recette.
+- Test `npx vitest run --root libs/mss design-tokens.spec.ts` sur 58f71ae3 après retrait des cinq entrées du journal de `pendingMigration` uniquement. Rouge sur 89 usages de 10 noms (8, 11, 37, 28, 5), puis vert (1/1). Les 41 corps de texte suivent l’échelle Weda, dont 11 → 12, 13 → 14, 15 → 16 et 22 → 24 px.
+- Contrôles Chromium sur fragments synthétiques avec le SCSS des composants et les jetons compilés. Sur la feuille de référence, « Erreurs » actif survolé donne 1:1, puis 7,46:1. Prévention dans `conventions/angular.md`, entrée `jeton-ds-inexistant` (+1, noms absents des tables précédentes dont `--ds-primary-hover`).
+
+### Correspondance des jetons
+
+| Ancien jeton | Nouveau jeton selon le rôle |
+|---|---|
+| `--ds-background` | `--ds-color-background-default` (page), `--ds-color-background-subtle` (champs, détails et en-têtes) |
+| `--ds-background-hover` | `--ds-color-background-hover` |
+| `--ds-border` | `--ds-color-border-default`, `--ds-color-action-outline-hover` (commandes), `--ds-color-background-neutral-strong` (chronologie) |
+| `--ds-danger` | `--ds-color-text-error`, `--ds-color-border-error-strong`, `--ds-color-background-error-strong` (point), `--ds-color-action-destructive-hover` (fond du bouton actif) |
+| `--ds-primary` | `--ds-color-text-brand`, `--ds-color-action-primary-default`, `--ds-color-border-brand-strong`, `--ds-color-border-focus` |
+| `--ds-primary-hover` | `--ds-color-action-primary-hover` |
+| `--ds-primary-light` | `--ds-color-background-brand-surface`, `--ds-color-background-brand-subtle` (sélection) |
+| `--ds-success` | `--ds-color-text-success`, `--ds-color-action-success-hover` (point) |
+| `--ds-text` | `--ds-color-text-primary` |
+| `--ds-text-secondary` | `--ds-color-text-secondary` |
+
+Les surfaces blanches et textes inversés prennent les jetons de surface et de texte inverse. Les ombres emploient `--ds-shadow-sm` et `--ds-shadow-focus-primary`. La barre de sélection verte est encadrée de vert foncé pour rester lisible sur le fond sélectionné.
+
+### Validation de client-angular
+
+- a9303d45 fix(mss) appliquer les jetons Weda au journal d’audit.
+- 4eb1d121 refactor(mss) simplify pass (/simplify). Passe locale selon §Q, regroupement des fonds et ombres des panneaux, des boutons et des textes de réponse. Vert foncé sémantique comme dans les composants MSS existants.
+- Build weda2 et npm test verts avant et après simplification (12 cibles, 9 en cache à chaque passage). Deux commits poussés ensemble. Marqueur vert posé sur 4eb1d121.
+- Cinq feuilles, 169 références à 41 jetons définis. Aucun repli, hexadécimal, rgba ou corps fixe. Les 41 déclarations initiales sont regroupées en 40, les 44 sélecteurs compilés ont la taille attendue. 66 vérifications Chromium réussies après simplification, texte ≥ 6,29:1 et repères testés ≥ 3,84:1.
+- ESLint ciblé ignore les cinq feuilles et le spec selon la configuration. Stylelint sans erreur, deux avertissements existants sur word-break dans audit-detail, lignes 41 et 67. Fins de ligne homogènes. E2E-AUDIT-001 et 002 ne dépendent pas de couleurs fixes.
+- Auto-contrôle de la DoD 7/8. Socle des deux voies à jouer après approbation.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- client-angular approved at 4eb1d121. Relecteur indépendant `reviewer` via Claude CLI. Six fichiers relus, cinq retraits stricts, 41 jetons définis, échelle et dimensions vérifiées. Aucun bloquant.
+- Trois suggestions pour la recette visuelle. Vérifier le poids du trait vertical de la chronologie, la visibilité de la loupe et la couleur des mentions système et assistant sur les lignes en erreur.
+- Règle 1b sans objet pour les endpoints. Test des jetons vu rouge sur 89 références puis vert. Aucun parcours modifié, aucun scénario nouveau ou versionné.
+- Serena : indisponible (connexion du serveur, SCSS hors symboles TypeScript), repli git grep.
+- Contrats vérifiés. Avertissements de lecture tolérante sur 14 champs mobiles et 13 Angular, sans impact.
+
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
+## Lint log
+
+- Mode A. Base `origin/feature/nova-mss-weda-integration`, périmètre `tag:scope:mss`. Repli task-367 avec `nx show projects --affected` puis `nx run-many` sur mss, mss-lib et mss-e2e. Build et tests affected sans filtre.
+- ESLint ciblé et --fix limités aux six fichiers de la tâche. Tous ignorés par la configuration, aucune modification. Aucun correctif manuel. Arrêt sans progression.
+- Deux erreurs import/no-duplicates préexistantes, `features/mail/mss-mail.component.ts` lignes 84 et 86, fichier identique à la base. 57 avertissements mss-lib et 52 mss-e2e.
+- Deux builds verts dont un en cache. Tests de couverture sans cache, 5 481 tests JUnit sans échec (mss 1, weda2 2 686, mss-lib 2 794).
+
+| Itération | Erreurs avant → après | Avertissements avant → après | Build | Tests |
+|---|---|---|---|---|
+| 1/5 | 2 → 2 | 109 → 109 | vert | verts |
+
+## Lint mobile log
+
+- skipped — no mobile change

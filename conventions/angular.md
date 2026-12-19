@@ -616,6 +616,9 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   `libs/design-system/src/tokens`). Ne pas poser de repli.
   Le test `libs/mss/src/design-tokens.spec.ts` signale chaque usage inconnu, même avec repli.
   Retirer le fichier de `pendingMigration` à sa migration. Ne jamais y ajouter un fichier ni relever un plafond.
+  Pour un état désactivé, comparer dans le navigateur les couleurs calculées avec le fond du parent et
+  l’état disponible. Si les fonds sont identiques, distinguer la commande par un contour sans changer
+  ses dimensions. Vérifier aussi les états actifs sur les barres d’outils (task-550).
 - **Origine** : refonte du sélecteur de messagerie weda2 d'après Stitch (2026-10-30), constatée par
   l'humain sur capture. L'avatar d'initiales était invisible, la boîte ouverte n'avait ni barre ni
   coche colorées. task-549 (108 usages de 32 jetons absents dans la vue mail, test vu rouge).
@@ -628,7 +631,14 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   task-551 (170 usages de 28 noms, dont `--ds-color-primary-contrast`). Mesurer chaque signal sur
   les quatre fonds de ligne avec les couleurs compilées. Sur la sélection, warning-600 donne 1,33:1
   et error-600 donne 2,58:1, sous le seuil de 3:1. L’anneau emploie warning-800 et error-700 opaques.
-- **Occurrences** : 5
+  task-560 (72 usages, dont `--ds-color-bg-primary`, `--ds-color-primary-border` et
+  `--ds-color-primary-light-hover`). Pour une barre de sélection vert clair, mesurer aussi le contraste
+  avec son bord. Dans Contacts, le liseré `--ds-color-text-success` donne 8,72:1 contre le vert.
+  task-559 (89 usages dans le journal, dont `--ds-danger`, `--ds-success` et `--ds-primary-hover`).
+  Vérifier aussi un bouton actif sous le pointeur. Le sélecteur `:hover` seul peut prendre le pas sur
+  le texte inversé et donner la même couleur au texte et au fond. Réserver ce survol aux boutons
+  inactifs ou prévoir le couple de couleurs pour les deux états réunis.
+- **Occurrences** : 7
 
 ### fuseau-fige-sous-vmthreads — `process.env.TZ` ne change pas le fuseau d'un test weda2
 - **Règle** : convention projet (piège d'outillage, invisible au lint)
@@ -1026,9 +1036,13 @@ par lint sur du code frais est un échec de lecture de ce fichier.
 - **Consigne** : avant de brancher sur un drapeau du contrat, lire la règle serveur qui le calcule (`MailHandlingRule`
   pour « traité / à traiter ») et écrire le test de la combinaison des deux drapeaux à vrai. Ne pas déduire côté client
   ce que le contrat sert déjà (ex. `isTracked` d'un document, plutôt qu'une heuristique sur les compteurs).
+  Pour les styles, vérifier aussi les classes cumulées. Une mention de suivi neutre ne doit pas
+  effacer la gravité sur les puces. Monter le panneau et sa confirmation avec chaque gravité.
+  Dans Vitest, injecter les feuilles Sass compilées pour lire les propriétés personnalisées
+  de ces états et retirer la feuille après le test.
 - **Preuve** : `treatment-ring.util.spec.ts` (mobile), cas « à traiter et traité » : rouge sur le code d'avant la reprise.
-- **Origine** : task-497, revue anticipée passage 1 (B1, S2)
-- **Occurrences** : 1
+- **Origine** : task-497, revue anticipée passage 1 (B1, S2), task-551, revue anticipée passage 1 (B1, B2)
+- **Occurrences** : 2
 
 ### page-hote-ne-renvoie-pas-sa-copie — Une page hôte ne renvoie jamais au composant sa copie périmée d'un objet
 - **Règle** : convention projet (défaut fonctionnel, invisible au lint)
@@ -1512,4 +1526,14 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   et `npx nx build weda2` depuis `Client/Angular/front`. Vérifier les deux totaux initiaux, la présence
   des écrans dans les fichiers différés et le rendu avec les fournisseurs de l’application autonome.
 - **Origine** : task-555 (2,36 Mo avant, 751,01 ko après, seuil d’erreur inchangé à 1 Mo)
+- **Occurrences** : 1
+
+### repere-non-lu — Le bleu Weda désigne les messages non lus jusque dans les compteurs
+- **Règle** : convention projet
+- **Repos** : client-angular
+- **Consigne** : vérifier le rôle du repère dans le gabarit avant de reprendre une couleur existante.
+  Pour « Non lus », comparer dans le navigateur le trait au bleu Weda résolu
+  (`--ds-color-background-brand-strong`), compteur vide et renseigné. Un ambre assez contrasté
+  reste un mauvais repère. La barre de sélection garde son vert.
+- **Origine** : task-558, B1 (trait ambre du tableau de bord vu rouge sur les deux fonds).
 - **Occurrences** : 1

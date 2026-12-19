@@ -1,6 +1,7 @@
 # todo-task-560.md — Couleurs de la charte, lot 7 : carnet de contacts et annuaire
 
 **Repos**: client-angular
+**Couloir**: forge-5
 **Dependencies**: task-549 (mergée : test « jetons définis »)
 **Epic**: E029
 
@@ -101,3 +102,86 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 - **Référentiels métier** : aucun.
 - **Hébergement HDS** : inchangé — aucune donnée nouvelle.
 - **AIPD / impact RGPD** : inchangée — même finalité, mêmes données, mêmes destinataires.
+
+## Branches
+
+> client-angular  basculé : feat/hpf-task-558-couleurs-de-la-charte-lot-5-tableau-de (task-558 en done-) → feature/nova-mss-weda-integration @58f71ae3
+> forge           NON MIS À JOUR : des modifications locales seraient écrasées (rien n'a bougé)
+> Journal de mesure synchronisé par lane.sh sync avant réservation.
+
+- `client-angular` (pushed, TFS) : feat/hpf-task-560-couleurs-de-la-charte-lot-7-contacts — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-560 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 08 s | — | — | — | — |
+| /develop | ok | 6 min 34 s | 2 (1 min 33 s) | 6 (4 min 37 s) | — | client-angular 2B/6T |
+| /review-code | ok | 1 min 31 s | — | — | — | — |
+| /sonar | skipped | 0.2 s | — | — | — | api-mail non touché |
+| /lint-angular | ok | 5 min 13 s | 1 (28 s) | 1 (2 min 45 s) | — | 1 itération(s), client-angular 1B/1T, 2 erreurs et 109 avertissements hors diff, 5481 tests verts |
+| /lint-mobile | skipped | 0.2 s | — | — | — | aucun changement mobile |
+| **Total cycle** | | **14 min 29 s** | **3 (2 min 01 s)** | **7 (7 min 22 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×8 (1 min 43 s)
+
+## Develop log
+
+- frontend-design : appliqué (carnet de contacts, annuaire et import vCard).
+- Conserver la disposition et les composants existants, dont contact-avatar.
+- Réserver les tons de marque aux actions et distinguer la sélection par le vert Weda.
+- Conserver la hiérarchie des titres et légendes sur l'échelle Weda, vérifier les contrastes sur chaque fond.
+- Serena : indisponible (MCP absent), repli git grep. Seuls le style du composant et le retrait d’une ligne de pendingMigration changent. Aucun DTO, contrat interop, endpoint, gabarit ni parcours modifié.
+- Sur 58f71ae3, après retrait de la dérogation Contacts, `npx vitest run --root libs/mss design-tokens.spec.ts` échoue ligne 92 avec 72 usages inconnus au lieu de 0. Même test vert après migration. Contrôle final de la feuille contre les définitions SCSS Weda, 218 références définies, aucun repli, hexadécimal, rgba ou taille fixe. Les 55 corps de texte suivent l’échelle Weda, égalités arrondies vers le haut.
+- Mesure locale dans Chromium sur éléments isolés, SCSS compilé et styles weda2. Minimum des textes mesurés 6,29:1 (initiales et badge de certification), contour actif 4,51:1 et étoile 7,99:1 sur blanc. Le filet sombre de la sélection contraste à 8,72:1 avec la barre verte et à 11,89:1 avec le fond. Le fond désactivé distingue les commandes vCard sur blanc, contraste du texte 7,91:1. Vérification des pages complètes en recette humaine.
+- Prévention dans conventions/angular.md, jeton-ds-inexistant, avec les noms absents et la mesure du repère de sélection.
+
+### Ancien jeton → nouveau jeton
+
+| Ancien | Nouveau selon le rôle |
+|---|---|
+| `--ds-color-bg-primary` | `--ds-color-background-surface` |
+| `--ds-color-bg-secondary` | `--ds-color-background-subtle` |
+| `--ds-color-bg-tertiary` | `--ds-color-background-hover`, `--ds-color-background-emphasis` |
+| `--ds-color-border-primary` | `--ds-color-border-default`, `--ds-color-border-subtle`, `--ds-color-border-hover` (contrôles) |
+| `--ds-color-brand` | `--ds-color-text-brand`, `--ds-color-text-link-hover`, `--ds-color-background-brand-strong`, `--ds-color-border-brand-strong`, `--ds-color-border-focus`, `--ds-color-action-primary-default`. Sélection en `--ds-color-background-success-strong` bordée de `--ds-color-text-success` |
+| `--ds-color-primary` | `--ds-color-text-brand`, `--ds-color-text-link-hover`, `--ds-color-icon-brand`, `--ds-color-border-focus` |
+| `--ds-color-primary-border` | `--ds-color-border-brand-subtle`, `--ds-color-border-brand-strong` |
+| `--ds-color-primary-light` | `--ds-color-background-brand-surface` |
+| `--ds-color-primary-light-hover` | `--ds-color-background-hover` |
+| `--ds-color-text-secondary` (icône vide) | `--ds-color-icon-default` |
+| Ombres du menu, du type et de la boîte de dialogue | `--ds-shadow-lg`, `--ds-shadow-xs`, `--ds-shadow-xl` |
+
+- client-angular, `7ad1b840 feat(mss): appliquer la charte Weda au carnet et à l’annuaire — task-560`, poussé. Build weda2 et suite complète npm test verts après ajustement des états désactivés (12 cibles, dont 9 en cache Nx). Marqueur vert posé.
+- Passe qualité §Q directe sur les deux fichiers (outil natif /simplify absent), aucune simplification supplémentaire. LF homogènes, aucun TypeScript de production. ESLint ciblé ignore les deux fichiers, Stylelint propre.
+- DOD vérifiable à cette étape satisfaite, socle à jouer après revue anticipée. Étape suivante /review task-560 --code.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- client-angular approved at `7ad1b840b35cb72a8f090b61e7be1f7ba0f37a1c`.
+- Relecteur : reviewer indisponible (type Claude non exposé), repli indépendant general-purpose en lecture seule. Serena : indisponible (MCP absent), repli git grep.
+- ✅ Contacts, 218 références définies et 55 tailles conformes. Sélection visible au survol, contrastes cohérents avec les mesures. Page entière à vérifier en recette.
+- ✅ design-tokens.spec.ts, seule la tolérance de 72 usages disparaît. Contrôle vu rouge sur 58f71ae3 puis vert. Aucun blocage ni suggestion.
+- Règles 1b et 1c sans objet, aucun endpoint ni parcours modifié. Socle à jouer. Contrats, avertissements préexistants de lecture tolérante (14 champs mobile, 13 Angular).
+
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
+
+## Lint log
+
+- Mode A, base `origin/feature/nova-mss-weda-integration`, intersection des projets affectés et de `tag:scope:mss` (mss-lib, mss, mss-e2e). Repli task-367 avec nx run-many et ESLint JSON ciblé.
+- Avant et après, deux erreurs import/no-duplicates préexistantes sur mss-mail.component.ts:84,86, vérifiées sur 58f71ae3, et 109 avertissements. Une erreur et 17 avertissements potentiellement corrigibles hors périmètre. Aucun changement après ESLint --fix sur le diff (deux fichiers ignorés). Stylelint propre.
+- Builds affectés verts, weda2 en cache et mss rejoué. Avertissement de taille Contacts 22,86 ko pour 20 ko, seuil d’erreur inchangé de 40 ko. Tests avec couverture sans cache.
+
+| Itération | Erreurs avant | Après | Avertissements avant / après | Build | Tests |
+|---|---|---|---|---|---|
+| 1/5 | 2 | 2 | 109 / 109 | 2 verts | 5 481 réussis (2 794 mss-lib, 2 686 weda2, 1 mss) |
+
+## Lint mobile log
+
+- skipped — aucun changement mobile.

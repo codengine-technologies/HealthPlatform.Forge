@@ -4,7 +4,7 @@
 > **Modèle** : task-driven
 > **Version** : 0.1
 > **Audience** : médecins, équipes du cabinet, responsables produit et direction
-> **Dernière mise à jour** : 2026-12-19
+> **Dernière mise à jour** : 2026-12-20
 > **Vue ingénierie** : [Historique détaillé](E029-Changelogs.md)
 
 ---
@@ -21,11 +21,15 @@
   - [5.1 Vérifier ou changer de boîte](#51-vérifier-ou-changer-de-boîte)
   - [5.2 Parcourir la liste au clavier](#52-parcourir-la-liste-au-clavier)
   - [5.3 Retrouver le message ouvert](#53-retrouver-le-message-ouvert)
+  - [5.4 Lire les résultats de biologie](#54-lire-les-résultats-de-biologie)
+  - [5.5 Lire le tableau de bord](#55-lire-le-tableau-de-bord)
+  - [5.6 Rédiger et suivre une conversation](#56-rédiger-et-suivre-une-conversation)
+  - [5.7 Lire les signalements dans un message](#57-lire-les-signalements-dans-un-message)
 - [6. Règles métier transverses](#6-règles-métier-transverses)
 - [7. Contraintes et hypothèses](#7-contraintes-et-hypothèses)
 - [8. Critères d’acceptation](#8-critères-dacceptation)
 - [9. Hors périmètre](#9-hors-périmètre)
-- [État de couverture (2026-12-19)](#état-de-couverture-2026-12-19)
+- [État de couverture (2026-12-20)](#état-de-couverture-2026-12-20)
 - [Synthèse fonctionnelle des changelogs](#synthèse-fonctionnelle-des-changelogs)
 
 <!-- toc:end -->
@@ -55,10 +59,29 @@ Le médecin retrouve dans la messagerie les repères visuels et les mots qu'il c
 | Fonctionnalité | Ce que le praticien peut faire | Tâche | Statut |
 |---|---|---|---|
 | Boîte active | Vérifier l’adresse au-dessus des dossiers et changer de boîte depuis cette même ligne. | task-552 | ✅ Validée |
-| Repères visuels de Weda | Repérer le message ouvert et le filtre actif, lire les compteurs des dossiers et les initiales sur fond coloré. | task-549 | 🟢 Prête à valider |
-| Liste au clavier | Parcourir les messages avec les flèches, ouvrir un message avec Entrée et cocher des lignes avec Espace en mode sélection. | task-546 | 🟢 Prête à valider |
+| Repères visuels de Weda | Repérer le message ouvert et le filtre actif, lire les compteurs des dossiers et les initiales sur fond coloré. | task-549 | ✅ Validée |
+| Liste au clavier | Parcourir les messages avec les flèches, ouvrir un message avec Entrée et cocher des lignes avec Espace en mode sélection. | task-546 | ✅ Validée |
+| Rédaction et conversation | Reconnaître les commandes de rédaction, de conversation et de l’assistant aux couleurs de Weda. | task-550 | 🟢 Prête à valider |
+| Lecture des messages | Lire les pièces jointes et distinguer une anomalie d’une valeur critique dans l’anneau et le message. | task-551 | 🟢 Prête à valider |
+| Fiche patient et biologie | Distinguer les résultats normaux, anormaux et critiques dans la grille et sur les jauges. | task-557 | 🟢 Prête à valider |
+| Tableau de bord | Repérer les messages non lus et distinguer les anomalies des résultats critiques. | task-558 | 🟢 Prête à valider |
+| Journal des actes | Distinguer les filtres et les lignes du journal par leur couleur. | task-559 | 🟡 En cours |
+| Carnet de contacts | Retrouver les repères visuels de Weda en recherchant un confrère. | task-560 | 🟡 En cours |
+| Réglages et boîtes | Repérer les commandes des réglages, signatures, modèles et boîtes. | task-561 | Prévue |
+| Espacement de la liste | Lire les dossiers, les résultats de recherche et les messages avec les espacements de Weda. | task-562 | Prévue |
+| Espacement en rédaction | Retrouver les mêmes espacements en rédigeant un message et dans les fenêtres de dialogue. | task-563 | Prévue |
+| Espacement en lecture | Lire le détail et la biologie d’un message avec les interlignes de Weda. | task-564 | Prévue |
+| Espacement de la fiche patient | Parcourir les documents et résultats avec les espacements de Weda. | task-565 | Prévue |
+| Espacement des indicateurs | Retrouver les espacements de Weda dans le tableau de bord et le journal. | task-566 | Prévue |
+| Espacement des formulaires | Lire les contacts et les réglages avec les interlignes de Weda. | task-567 | Prévue |
+| Commandes de la liste | Utiliser les boutons de Weda dans la liste et les dossiers. | task-568 | Prévue |
+| Champs de recherche | Utiliser les champs et les boutons de Weda pour rechercher un message. | task-569 | Prévue |
+| Commandes de lecture | Retrouver les commandes de Weda dans le détail d’un message. | task-570 | Prévue |
+| Commandes de rédaction | Utiliser les contrôles de Weda pour rédiger, dialoguer et interroger l’assistant. | task-571 | Prévue |
+| Commandes de la fiche patient | Retrouver les boutons et les champs de Weda sur la fiche et le tableau de bord. | task-572 | Prévue |
+| Commandes de gestion | Utiliser les contrôles de Weda dans le journal, les contacts et les réglages. | task-573 | Prévue |
 
-Le [bilan d’avancement](#état-de-couverture-2026-12-19) figure en fin de document.
+Le [bilan d’avancement](#état-de-couverture-2026-12-20) figure en fin de document.
 
 ---
 
@@ -70,8 +93,14 @@ flowchart TD
     B -->|Oui| D["Choisir un dossier"]
     B -->|Non| C["Ouvrir le menu et choisir une autre boîte"]
     C --> A
+    B -->|Oui| K["Rédiger un nouveau message"]
+    K --> L["Vérifier les destinataires puis envoyer"]
     D --> E["Repérer le message dans la liste"]
     E --> F["Ouvrir le message pour le lire"]
+    F --> M["Consulter les résultats de biologie du message"]
+    B -->|Oui| J["Consulter les compteurs du tableau de bord"]
+    A --> H["Rechercher un patient"]
+    H --> I["Ouvrir sa fiche et consulter ses résultats"]
     E --> G["Sélectionner plusieurs messages pour les trier"]
 ```
 
@@ -94,14 +123,40 @@ Appuyez sur Tab pour rejoindre le message ouvert ou, à défaut, le premier mess
 ### 5.3 Retrouver le message ouvert
 
 1. Choisissez un dossier. Le fond gris suit le pointeur quand vous survolez la liste.
-2. Ouvrez un message puis déplacez le pointeur sur une autre ligne. Le repère bleu reste sur le message ouvert.
+2. Ouvrez un message puis déplacez le pointeur sur une autre ligne. Le trait vert reste sur le message ouvert. Le bleu signale les messages non lus.
 3. Appliquez un filtre. Son bouton prend le bleu de Weda. Les initiales sur fond coloré et les compteurs des dossiers restent lisibles.
+
+### 5.4 Lire les résultats de biologie
+
+1. Recherchez un patient, ouvrez sa fiche puis consultez la chronologie de biologie.
+2. Dans la grille et sur les jauges, le vert indique une valeur normale, l’ambre une anomalie et le rouge une valeur critique. Une valeur sans signalement peut aussi apparaître en couleur neutre.
+3. Sur la petite courbe, un point ambre signale un écart. Lisez la cellule correspondante pour connaître sa gravité. Survolez la valeur pour consulter les bornes de référence et, si elle est fournie, l’interprétation du laboratoire. La flèche indique l’évolution par rapport à la mesure précédente.
+
+### 5.5 Lire le tableau de bord
+
+1. Repérez le compteur « Non lus » à son trait bleu. Les nombres sur fond bleu indiquent les messages non lus pour chaque étiquette.
+2. Consultez les tuiles « À traiter » et « Bio en attente d’acquittement ». Cliquez sur le nombre de comptes rendus à acquitter pour ouvrir la liste correspondante.
+3. Dans les cartes de patients, un trait ambre signale une anomalie et un trait rouge un résultat critique. Le trait reste visible lorsque vous survolez la carte.
+
+### 5.6 Rédiger et suivre une conversation
+
+1. Choisissez « Nouveau message ». Dans la barre de rédaction, un contour en pointillés signale une commande indisponible, par exemple « Signature » si vous n’en avez pas enregistré.
+2. Vérifiez les destinataires puis choisissez « Envoyer ». Dans une conversation, vos messages apparaissent à droite sur fond bleu et les réponses à gauche sur fond clair.
+3. Dans l’assistant, retrouvez votre question sur fond bleu et la réponse sur fond clair.
+
+### 5.7 Lire les signalements dans un message
+
+1. Dans la liste, un anneau brun foncé signale une anomalie et un anneau rouge une valeur critique. Les pointillés indiquent les étapes restantes. Retrouvez la légende dans les réglages.
+2. Ouvrez le message. Dans le volet de biologie, les couleurs des valeurs permettent de distinguer les deux niveaux de gravité, y compris pour un résultat antérieur au début du suivi.
+3. Dans la fenêtre d’acquittement, vérifiez les valeurs signalées. Le titre peut mentionner une valeur critique même lorsqu’il s’agit d’une anomalie simple.
 
 ---
 
 ## 6. Règles métier transverses
 
 L’adresse au-dessus des dossiers indique la boîte dans laquelle le médecin agit. Le bandeau de Weda conserve l’identité de la personne connectée, y compris lorsqu’elle travaille par délégation.
+
+Chaque étiquette garde la couleur que vous lui avez attribuée. La couleur du texte s’adapte au fond. Les documents médicaux conservent leur taille de texte.
 
 Les droits d’accès restent identiques. Les actions au clavier et à la souris ont le même effet. Ces évolutions d’ergonomie ne répondent à aucune nouvelle exigence Ségur.
 
@@ -128,15 +183,34 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 
 ---
 
-## État de couverture (2026-12-19)
+## État de couverture (2026-12-20)
 
 | Fonctionnalité | Statut | Couverture | Tâche contributive |
 |---|---|---|---|
 | Boîte active | ✅ Validée | 100 % | task-552 |
-| Repères visuels de Weda | 🟢 Prête à valider | 100 % | task-549 |
-| Liste au clavier | 🟢 Prête à valider | 100 % | task-546 |
+| Repères visuels de Weda | ✅ Validée | 100 % | task-549 |
+| Liste au clavier | ✅ Validée | 100 % | task-546 |
+| Rédaction et conversation | 🟢 Prête à valider | 100 % | task-550 |
+| Lecture des messages | 🟢 Prête à valider | 100 % | task-551 |
+| Fiche patient et biologie | 🟢 Prête à valider | 100 % | task-557 |
+| Tableau de bord | 🟢 Prête à valider | 100 % | task-558 |
+| Journal des actes | 🟡 En cours | 0 % | task-559 |
+| Carnet de contacts | 🟡 En cours | 0 % | task-560 |
+| Réglages et boîtes | Prévue | 0 % | task-561 |
+| Espacement de la liste | Prévue | 0 % | task-562 |
+| Espacement en rédaction | Prévue | 0 % | task-563 |
+| Espacement en lecture | Prévue | 0 % | task-564 |
+| Espacement de la fiche patient | Prévue | 0 % | task-565 |
+| Espacement des indicateurs | Prévue | 0 % | task-566 |
+| Espacement des formulaires | Prévue | 0 % | task-567 |
+| Commandes de la liste | Prévue | 0 % | task-568 |
+| Champs de recherche | Prévue | 0 % | task-569 |
+| Commandes de lecture | Prévue | 0 % | task-570 |
+| Commandes de rédaction | Prévue | 0 % | task-571 |
+| Commandes de la fiche patient | Prévue | 0 % | task-572 |
+| Commandes de gestion | Prévue | 0 % | task-573 |
 
-**Couverture EPIC consolidée : 100 %** des trois fonctionnalités réalisées. Le changement de boîte est validé. Les repères visuels et la navigation au clavier restent à vérifier en recette.
+**Couverture EPIC consolidée : 32 %**. Sur 22 évolutions prévues, trois sont validées et quatre attendent la recette humaine. Elles concernent la rédaction et la conversation, la lecture des messages, la fiche patient et le tableau de bord.
 
 ---
 
@@ -147,6 +221,10 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 - v0.1 — L’adresse de la boîte remplace le titre « Dossiers ». La liste et le volet de lecture gagnent une ligne en hauteur. Le médecin garde l’adresse sous les yeux lorsqu’il lit un message.
 - v0.2 — Le médecin peut lire et trier ses messages au clavier. « Retour » le ramène à sa ligne et le compteur indique combien de messages il a cochés.
 - v0.3 — La liste et les dossiers reprennent les couleurs de Weda. Les petits textes sont agrandis pour faciliter la lecture des compteurs et des indications de suivi.
+- v0.4 — Dans la fiche patient, les résultats de biologie reprennent les couleurs de Weda. La grille et les jauges distinguent les anomalies des valeurs critiques.
+- v0.5 — Le tableau de bord reprend le bleu des messages non lus et les repères ambre et rouge de la fiche patient.
+- v0.6 — Les commandes de rédaction indisponibles se distinguent par leur contour. Les couleurs de Weda aident à différencier les interlocuteurs et à repérer une erreur.
+- v0.7 — Dans la liste des messages, le brun foncé distingue une anomalie du rouge d’une valeur critique. Le médecin retrouve ces repères en ouvrant le message.
 
 ---
 

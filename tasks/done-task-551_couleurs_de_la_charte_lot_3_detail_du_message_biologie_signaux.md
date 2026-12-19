@@ -1,6 +1,7 @@
 # todo-task-551.md — Couleurs de la charte, lot 3 : détail du message, biologie et signaux
 
 **Repos**: client-angular
+**Reprises**: 1
 **Couloir**: forge-3
 **Dependencies**: task-549 (mergée : elle pose le test « jetons définis », sa liste d'attente et les fonds de ligne Weda)
 **Epic**: E029
@@ -187,7 +188,17 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 56 s | — | — | — | — |
-| **Total cycle** | | **1 min 56 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 7 min 29 s | 4 (2 min 25 s) | 17 (10 min 30 s) | — | client-angular 4B/17T, reprise 1 |
+| /review-code | ok | 47 s | — | — | — | — |
+| /sonar | skipped | 0.5 s | — | — | — | api-mail non touché |
+| /lint-angular | ok | 7 min 07 s | 1 (28 s) | 1 (2 min 37 s) | — | 1 itération(s), client-angular 1B/1T, 2 erreurs antérieures hors lot, 0 sur la branche, aucune modification |
+| /lint-mobile | skipped | 0.8 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 3 min 29 s | — | — | — | e2e ×2 (3 min 01 s), Socle joué, mobile 1 et Angular 2, parité verte |
+| /review | ok | 1 min 23 s | — | — | — | APPROVED, DoD 9/9, vert de /develop réutilisé sur 91bdb0c0, PR 12701 |
+| /tech-writer | ok | 48 s | — | — | — | E029 v0.7, 22 tâches liées, 0 RG, modèle task-driven |
+| **Total cycle** | | **23 min 03 s** | **5 (2 min 53 s)** | **18 (13 min 08 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×14 (2 min 33 s)
 
 ## Develop log
 
@@ -248,3 +259,110 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Anomalie renforcée | warning-900 | 14,05 | 11,07 | 9,46 | 13,19 |
 | Critique renforcée | error-800 | 7,46 | 5,87 | 5,02 | 7,00 |
 | Initiales renforcées | neutral-900 | 19,30 | 15,20 | 12,99 | 18,11 |
+
+### Validation locale
+
+- Commits poussés sur client-angular, 054ed307 feat(mss) charte et contrastes, cf8022f5 refactor(mss) passe qualité.
+- Passe qualité §Q effectuée directement (outil Claude /simplify absent). Retrait de --duplicate-accent sans lecteur et de trois caractères de remplacement qui empêchaient Sass de lire mail-detail directement. Build weda2 et suite complète verts avant et après. 13 386 tests réussis, dont 2 798 mss-lib et 2 686 weda2 rejoués, 9 cibles Nx sur 12 en cache. Vert marqué sur cf8022f5.
+- Chromium 149 avec feuilles Sass compilées sur éléments isolés, 35 paires dont 8 étiquettes, compteurs, états biologiques et bandeaux. Minimum 4,61:1. Rejoué après nettoyage en lecture directe Sass. Recette des écrans entiers réservée au HAG.
+- Contrôle des 15 fichiers hors document isolé, zéro jeton absent, repli, taille fixe et couleur littérale. ESLint ciblé sans erreur (18 fichiers ignorés, deux avertissements JSDoc existants). Stylelint sans erreur, 13 avertissements historiques. Fins de ligne et contrôles mécaniques TS sans anomalie.
+- Prévention dans conventions/angular.md, jeton-ds-inexistant, +1 et seuils des traits sur la sélection. 8 critères sur 9 vérifiés, socle à jouer après approbation.
+
+### Reprise 1 après /review
+
+- B1. Titre de confirmation en alerte ou erreur selon hasCriticalValues(). Test du composant depuis le clic dans le panneau, accent du titre vide avant correction pour les deux gravités. Le libellé reste inchangé.
+- B2. Le sélecteur de suivi écrasait la gravité avec text-tertiary dans les deux cas. Test rouge sur cette valeur avec BeforeTrackingStart puis vert en conservant la mention neutre. Prévention ajoutée dans drapeaux-serveur-combinables.
+- S1. Les puces ne suivaient pas le contraste renforcé. Tests rouges sur la palette absente du panneau et la classe absente après activation. Les deux modes partagent désormais les déclarations Sass de la couleur des étapes. La légende réutilise toujours le composant d’anneau.
+- 41 tests ciblés verts. Vérification Chromium sur 39 variantes, minimum 4,61:1, dont la concordance du titre et des puces des comptes rendus antérieurs au suivi. Aucun nouveau parcours ni libellé. Serena : indisponible (MCP absent), repli git grep.
+- Commits poussés 629a7494 (corrections de gravité et contraste) et 91bdb0c0 (passe qualité §Q sur deux feuilles pour regrouper les déclarations, Stylelint propre sur la reprise). ESLint ciblé sans erreur, 10 fichiers hors configuration. Contrôles TS et fins de ligne propres. Build weda2 et suite complète verts avant et après §Q. 13 389 tests verts dont 2 801 mss-lib et 2 686 weda2, 9 cibles Nx sur 12 en cache. Vert marqué sur 91bdb0c0.
+- Relecture des appels et des états cumulés, aucune modification de logique, de commande, de parcours ni de contrat. La préférence existante pilote la couleur des puces. Les contrôles statiques des quinze fichiers restent verts.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : reviewer indisponible (type Claude absent), repli généraliste indépendant. Serena : indisponible (MCP absent), repli git grep.
+- client-angular cf8022f5. Règle 1b sans endpoint. Aucun parcours modifié. Contrats ci-dessous avec lectures tolérantes préexistantes sur les clients.
+- api-mcp : aucun impact
+- client-mobile : aucun impact
+- client-angular : aucun impact
+- Anneau, légende, étiquettes, dossier, détail, résumé, corps, volet patient, pièces jointes et document isolé relus. Preuves rouges des jetons, du contraste et des étiquettes confirmées.
+
+#### À corriger par la reprise
+
+- B1. biology-ack-confirm-dialog.component.scss:34, anomalie simple affichée en rouge. Distinguer le titre selon la présence de valeurs critiques.
+- B2. biology-ack-panel.component.scss:34, le suivi écrase la gravité. Garder la mention neutre et distinguer les puces avant le suivi.
+- S1. mail-ring-panel.component.scss:62,74, aligner les puces sur la même palette en contraste renforcé et contrôler les sélecteurs.
+
+#### Arbitrage humain
+
+- Aucun bloquant. Le titre préexistant mentionne une valeur critique même en cas d’anomalie simple. Libellés hors périmètre, prévoir une correction séparée.
+
+### Passage 2 (revue anticipée) — APPROVED
+
+- client-angular approved at 91bdb0c0d3649534f4a4362619b0868e50473dc3. Relecteur : reviewer indisponible (type Claude absent), repli généraliste indépendant. Serena : indisponible (MCP absent), repli git grep.
+- Diff de reprise relu en premier, dix fichiers, aucune régression ni récidive. B1 et B2 corrigés et prouvés rouges sur le titre sans accent et la gravité grise avant suivi (biology-ack-panel.component.spec.ts). S1 corrigé et prouvé rouge sur la palette et la classe absentes (mail-ring-contrast.spec.ts et mail-ring-panel.aging.spec.ts).
+- Règle 1b sans endpoint. Aucun parcours modifié, socle à jouer. Mention existante du titre à signaler au HAG.
+- api-mcp : aucun impact
+- client-mobile : aucun impact
+- client-angular : aucun impact
+
+### Passage 3 (validation finale) — APPROVED
+
+- client-angular approved at 91bdb0c0d3649534f4a4362619b0868e50473dc3. Relecteur : reviewer indisponible (type Claude absent), repli généraliste indépendant. Serena : indisponible (MCP absent), repli git grep.
+- Aucun changement depuis le passage 2, branche à jour sur la base 58f71ae3. Aucun bloquant. Build + tests : vert de /develop réutilisé (91bdb0c0), 13 389 tests. Les 5 488 tests affectés ont aussi réussi sans cache lors du lint. Deux erreurs existantes de l’ossature hors lot.
+- 9 critères sur 9 validés. Audit rejoué sur les 15 fichiers sans exception résiduelle, preuves rouges des jetons et de l’anneau, tables de correspondances et contrastes, prévention et frontend-design vérifiés. Règle 1b sans endpoint. Catalogue inchangé, rapports mobile et Angular exécutés vérifiés, parité verte et aucun nouveau parcours.
+- Recette visuelle et libellé de confirmation réservés au HAG. La quarantaine de 72 jours hors socle est signalée dans la PR. Leçon consignée dans conventions/angular.md sur les contrastes réels et sur les états combinés.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
+## Sonar log
+
+- skipped — api-mail non touché. Aucun scan requis.
+
+## Lint log
+
+- Mode affected, base origin/feature/nova-mss-weda-integration, filtre tag:scope:mss. Repli task-367 avec nx run-many sur l’intersection mss-lib, mss-e2e et mss car nx affected ignore le filtre de projets. Compilation et tests sans filtre de module, couverture JUnit sans cache Nx.
+- Baseline et résultat final du module, 2 erreurs et 109 avertissements. Une itération sur cinq, arrêt sans progression.
+- Pour préserver src/core gelé et les écrans hors lot, ESLint --fix limité aux 24 fichiers de la branche après contrôle des chemins. Aucun changement. Zéro erreur sur le lot, deux avertissements jsdoc/require-example existants dans medical-html-frame et 23 avis de fichiers hors configuration. Stylelint séparé dans le journal de développement.
+
+| Itération | Erreurs avant | Erreurs après | Δ | Avertissements avant | Avertissements après | Build | Tests |
+|---|---|---|---|---|---|---|---|
+| 1 | 2 | 2 | 0 | 109 | 109 | ✓ | 5 488 verts |
+
+- Dette résiduelle transmise à /review, deux import/no-duplicates aux lignes 84 et 86 de mss-mail.component.ts, fichier de l’ossature identique à la base, hors lot.
+
+## Lint mobile log
+
+- skipped — no mobile change
+
+## E2E log
+
+Hors socle, E2E-COMPOSE-002 en quarantaine depuis 72 jours, task-350 archivée. Retrait à décider par l’humain.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | Angular modifié | jouée avec Angular | 1 vert | 181 s |
+| angular | client-angular modifié | jouée avec mobile | 2 verts | 178 s |
+
+- Montage partagé 114 s. Suites mobile 37 s et Angular 63 s. Parité 0,6 s et 0,7 s. Démontage 1,9 s, ports libres et aucun conteneur résiduel.
+- Catalogue api-mail origin/develop 0b49c09f. Aucun flaky, rouge, écart, quarantaine ou divergence sur le socle.
+- Sans nouvelle spec, trois gabarits de style (biology-ack-confirm-dialog, mail-ring-panel et mail-tag). Aucun parcours modifié.
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12701 (awaiting-human-merge)

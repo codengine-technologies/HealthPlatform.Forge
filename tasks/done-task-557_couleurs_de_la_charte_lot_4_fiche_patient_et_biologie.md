@@ -84,16 +84,16 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 
 ## Definition of Done
 
-- [ ] Build passes : `nx build weda2` (0 erreur)
-- [ ] Tests pass : `npm test` dans `Client/Angular/front` (0 échec)
-- [ ] `design-tokens.spec.ts` vert, avec les 12 lignes du lot retirées de `pendingMigration` ; vu rouge sur un
+- [x] Build passes : `nx build weda2` (0 erreur)
+- [x] Tests pass : `npm test` dans `Client/Angular/front` (0 échec)
+- [x] `design-tokens.spec.ts` vert, avec les 12 lignes du lot retirées de `pendingMigration` ; vu rouge sur un
       fichier du lot avant migration
-- [ ] Dans les 12 fichiers du lot, vérifiable par `grep` : 0 jeton inexistant, 0 repli sur un jeton existant,
+- [x] Dans les 12 fichiers du lot, vérifiable par `grep` : 0 jeton inexistant, 0 repli sur un jeton existant,
       0 hexadécimale ni `rgba()` en dur, 0 taille de police fixe
-- [ ] Table « ancien jeton → nouveau jeton » dans le `## Develop log`
-- [ ] Entrée `jeton-ds-inexistant` de `conventions/angular.md` : occurrence +1 si un jeton inexistant nouveau est trouvé
-- [ ] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
-- [ ] `/e2e` vert : socle (aucun parcours ne change)
+- [x] Table « ancien jeton → nouveau jeton » dans le `## Develop log`
+- [x] Entrée `jeton-ds-inexistant` de `conventions/angular.md` : occurrence +1 si un jeton inexistant nouveau est trouvé
+- [x] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
+- [x] `/e2e` vert : socle (aucun parcours ne change)
 
 ## Manual Test Plan
 
@@ -137,9 +137,16 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 07 s | — | — | — | — |
 | /develop | ok | 5 min 09 s | 1 (36 s) | 5 (3 min 23 s) | — | client-angular 1B/5T |
-| **Total cycle** | | **7 min 17 s** | **1 (36 s)** | **5 (3 min 23 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 29 s | — | — | — | — |
+| /sonar | skipped | 0.4 s | — | — | — | api-mail inchangé |
+| /lint-angular | ok | 5 min 03 s | 1 (27 s) | 1 (2 min 30 s) | — | 1 itération(s), client-angular 1B/1T, dette hors diff inchangée |
+| /lint-mobile | skipped | 0.4 s | — | — | — | client-mobile inchangé |
+| /e2e | ok | 3 min 44 s | — | — | — | e2e ×2 (3 min 07 s) |
+| /review | ok | 1 min 18 s | — | — | — | — |
+| /tech-writer | ok | 1 min 12 s | — | — | — | — |
+| **Total cycle** | | **21 min 06 s** | **2 (1 min 04 s)** | **6 (5 min 53 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : capture ×1 (2.5 s), lint ×2 (21 s)
+Autres commandes mesurées : capture ×1 (2.5 s), lint ×7 (2 min 02 s)
 
 ## Develop log
 
@@ -147,7 +154,7 @@ Autres commandes mesurées : capture ×1 (2.5 s), lint ×2 (21 s)
 - Conserver les composants, les positions et les libellés. Remplacer les couleurs selon leur rôle et les tailles selon l’échelle Weda.
 - Distinguer normal, anomalie et criticité par les familles success, warning et error, en vérifiant séparément textes et marques.
 - Garder le contraste des commandes actives et des compteurs.
-- Serena : indisponible (MCP absent dans Codex), repli git grep. Usages de biology-value dans la fenêtre, la chronologie et le widget vérifiés. Les scénarios existants vérifient les classes de gravité conservées.
+- Serena : indisponible (aucun outil Serena exposé à cette session Codex), repli git grep. Usages de biology-value dans la fenêtre, la chronologie et le widget vérifiés. Les scénarios existants vérifient les classes de gravité conservées.
 - Aucun DTO, contrat, endpoint ni parcours modifié. Les classes et les informations de gravité viennent toujours des mêmes composants. Les tracés SVG n’exposent qu’un indicateur binaire, les cellules conservent les trois degrés.
 - Preuve rouge sur 58f71ae3 après retrait des seules 12 lignes de pendingMigration. `npx vitest run --root libs/mss design-tokens.spec.ts` échoue sur 204 références inconnues puis passe (1/1). Les tentatives avec un mauvais chemin puis --config seul ne comptent pas (aucun test).
 - Audit des 12 feuilles. 429 références définies, 97 tailles sur l’échelle. Aucun repli, hexadécimal, rgba ou taille fixe. Aucun inconnu supplémentaire par rapport à la liste existante, compteur jeton-ds-inexistant inchangé.
@@ -180,3 +187,80 @@ Les nuances plus claires échouent pour les textes (success-700 à 2,52, warning
 - Build weda2 vert, npm test 12/12 cibles vertes dont 9 en cache. Marqueur vert posé sur d0fa9887.
 - Passe qualité manuelle selon §Q (/simplify natif absent). Réutilisation des jetons et regroupement des états haut et bas, pas de simplification supplémentaire. Fins de ligne homogènes, diff --check propre. ESLint ciblé ignore les 12 SCSS et la spec. Le diagnostic supplémentaire --no-ignore exclut la spec du projet TypeScript ESLint. Vitest l’exécute.
 - Autocontrôle 7/8, socle à jouer. Recette visuelle réservée au HAG.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- client-angular approved at d0fa9887. Relecteur indépendant reviewer via Claude CLI. Les douze feuilles respectent la charte et les contrastes. Les douze retraits du test sont les seules modifications TypeScript. Aucun bloquant.
+- Règle 1b sans objet, aucun changement de parcours ou d’endpoint. Test de jetons rouge puis vert. Aucun attendu des scénarios existants ne fixe les anciennes couleurs.
+- Serena : indisponible (MCP en connexion), repli git grep.
+- Suggestions de recette. Vérifier la lisibilité du fond clair des lignes signalées (S2). L’ordre des déclarations Sass de la courbe (S4) n’a pas bloqué la compilation.
+- Contrats, code 0. Avertissements de lecture tolérante préexistants.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
+#### Arbitrage humain
+
+- S1. La courbe reçoit uniquement un indicateur binaire. Les points signalés sont ambre, y compris si la cellule est rouge. Garder la gravité sur la cellule et envisager de transmettre la gravité à la courbe dans une évolution dédiée.
+- S3. Garder la couleur pour la gravité, conformément à la règle 6. L’infobulle donne les bornes et l’interprétation si elle est fournie. La flèche indique la tendance.
+
+### Passage 2 (validation finale) — APPROVED
+
+- Relecteur indépendant reviewer. Diff vide depuis d0fa9887. Build + tests : vert de /develop réutilisé (d0fa9887). DoD 8/8, socle et parité verts sur les deux clients. Aucun endpoint, règle 1b sans objet. Aucun conflit avec la branche d’intégration.
+- Serena : non utilisé (diff vide). Le repli du développement concerne les outils de la session Codex. Aucun arbitrage supplémentaire.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
+#### Amélioration continue
+
+Les douze retraits de pendingMigration rendent bloquante toute réintroduction d’un jeton inconnu dans les fichiers migrés. Le contrôle de contraste distingue textes et marqueurs sur leurs fonds.
+
+## Sonar log
+
+- /sonar skipped — aucun changement api-mail.
+
+## Lint log
+
+- Mode A. Base origin/feature/nova-mss-weda-integration. Repli task-367 avec nx show projects --affected puis run-many sur mss, mss-lib et mss-e2e (tag:scope:mss). Build et tests affected sans filtre.
+- ESLint --fix limité aux fichiers de la tâche pour préserver le reste et les fichiers gelés. Aucun changement. La configuration ignore les styles et la spec. Arrêt sans progression. Aucun correctif manuel.
+- Résidu préexistant vérifié par diff vide du fichier contre la base. Deux erreurs import/no-duplicates dans features/mail/mss-mail.component.ts, lignes 84 et 86 (mail-key.util), hors périmètre. 57 avertissements mss-lib et 52 mss-e2e.
+- Build 2/2 dont un en cache. Couverture sans cache, rapports JUnit mss-lib 2 794, weda2 2 686, mss 1, aucun échec.
+
+| Itération | Erreurs avant → après | Avertissements avant → après | Build | Tests |
+|---|---|---|---|---|
+| 1/5 | 2 → 2 | 109 → 109 | vert | verts |
+
+## Lint mobile log
+
+- skipped — no mobile change
+
+## E2E log
+
+Socle + 0 scénarios créés. Les deux rapports et scope.txt concordent.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | client-angular | verte, jouée avec Angular | 1 vert | 186,650 s |
+| angular | client-angular | verte, jouée avec mobile | 2 verts | 184,251 s |
+
+- Montage commun 121,960 s, suites mobile 42,487 s et Angular 61,373 s, parité 0,610 s et 0,579 s, démontage 2,006 s.
+- Catalogue Api/Mail/e2e/scenarios.yml @ 0b49c09f. Aucun flaky, aucune quarantaine, aucune divergence sur le périmètre. Aucun parcours modifié.
+- Démontage complet, six ports libres et aucun conteneur résiduel. Durée commune 187,197 s, médiane des dix précédentes 188,372 s.
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12698 (awaiting-human-merge)

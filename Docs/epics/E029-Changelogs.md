@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques, responsables du suivi et de la maintenance
 > **Vue produit** : [Vue messagerie de weda2](E029-vue-messagerie-de-weda2-charte-clavier.md)
-> **Dernière mise à jour** : 2026-12-19
+> **Dernière mise à jour** : 2026-12-20
 
 ---
 
@@ -63,6 +63,69 @@
 - Socle et E2E-MAILBOX-008 v1 apporté par la synchronisation, sur api-mail `e5dba884`, Angular `1a0c418a` et mobile `6bae283b`. Trois tests Angular et un test mobile réussis au premier essai, parité verte.
 - Contraste minimal de 6,29:1 sur 34 variantes isolées dans Chromium. Comparer les couleurs, la lisibilité et la position des éléments sur la page entière en recette.
 
+### v0.4 — task-557 — Fiche patient et biologie
+
+[client-angular #12698](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12698) attend la recette humaine sous le label `awaiting-human-merge`.
+
+#### Implémentation
+
+- Sur `d0fa9887`, les 12 feuilles de `front/libs/mss/src/features/patient`, `ui/biology` et `ui/biology-value` utilisent 429 références Weda définies et 97 tailles de texte sur l’échelle. Aucun repli, hexadécimal, rgba ou taille fixe. Aucun changement de contrat, de dépendance ou de parcours.
+- La grille et les jauges utilisent les nuances 800 pour les textes. Les points et la barre emploient success-800, warning-700 et error-600. La petite courbe reçoit seulement un indicateur binaire. Vérifier en recette la distinction entre la gravité dans la cellule et le sens de l’écart dans l’infobulle quand l’interprétation est fournie.
+
+#### Preuves et limites
+
+- Après les 12 retraits de `design-tokens.spec.ts`, le test a relevé 204 références inconnues avant migration, puis aucune. Contrastes vérifiés sur 38 cas isolés dans Chromium. Sur fond teinté, les textes biologiques atteignent au moins 5,80:1. Vérifier la page entière en recette.
+- Build weda2 et 12 cibles de tests verts dont 9 en cache. 5 481 tests rejoués avec couverture. ESLint conserve deux erreurs import/no-duplicates préexistantes dans `mss-mail.component.ts` et 109 avertissements hors diff. Sonar sans objet.
+- Socle sur api-mail `0b49c09f`, mobile `ad2d91ca` et Angular `d0fa9887`. Un test mobile et deux tests Angular verts au premier essai, parité verte.
+
+### v0.5 — task-558 — Indicateurs du tableau de bord
+
+[client-angular #12699](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12699) attend la recette humaine sous le label `awaiting-human-merge`.
+
+#### Implémentation
+
+- Dans `front/libs/mss/src/`, sept feuilles de `features/dashboard/` et des widgets `ui/` emploient 175 références Weda définies. Aucun repli, hexadécimal, rgba ou corps fixe. Aucun changement de contrat, de dépendance ou de parcours.
+- `0e9a33e4` garde la barre critique opaque et distingue les nuances des traits et des textes. Les résultats critiques et anormaux suivent les mêmes couleurs que la fiche patient. Les styles internes de la valeur relèvent de task-557.
+
+#### Preuves et limites
+
+- Six exceptions retirées de `design-tokens.spec.ts`, 31 usages inconnus avant migration puis zéro. Sur les exemples isolés dans Chromium, contraste minimal de 3,04:1 pour les traits et 5,17:1 pour les textes contrôlés. Comparer les écrans complets en recette.
+- Une reprise, `fe1305e5`. Le contrôle du trait « Non lus » voit l’ambre à la place du bleu Weda, puis passe sur les deux fonds à 6,47:1 et 6,70:1. Prévention dans `conventions/angular.md`.
+- Build weda2 et suite complète verts, 9 cibles sur 12 en cache. Builds affectés verts, 5 481 tests rejoués sans cache. Lint MSS inchangé, deux erreurs import/no-duplicates préexistantes et 109 avertissements hors diff. Stylelint sans erreur. Sonar sans objet.
+- Socle sur api-mail `0b49c09f`, mobile `ad2d91ca` et Angular `fe1305e5`. Un test mobile et deux tests Angular réussis au premier essai, parité verte.
+
+### v0.6 — task-550 — Rédaction, conversation, assistant et fenêtres
+
+[client-angular #12700](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12700) attend la recette humaine avec le label `awaiting-human-merge`.
+
+#### Implémentation
+
+- Sous `front/libs/mss/src`, neuf feuilles de style et cinq messages d’erreur dans quatre fichiers TypeScript utilisent les jetons Weda. La rédaction partage `ui/html-editor` avec Signatures et Modèles. Aucun contrat, paquet ou parcours ne change.
+- `design-tokens.spec.ts` détectait 113 usages inconnus avant correction. Les onze dérogations présentes ont été retirées. Les 13 fichiers ne contiennent plus de jeton inconnu, repli, couleur hexadécimale, rgba ou taille de texte fixe.
+- La reprise `94cbca9f` distingue les boutons désactivés et renforce les fonds du format actif et de la suppression groupée. La sonde Chromium échouait avant correction. Prévention dans `conventions/angular.md`. Le lint a regroupé deux imports dans `061b4d2f`.
+
+#### Preuves et limites
+
+- Builds weda2 et mss verts, 12 cibles de tests vertes dont neuf en cache, 5 481 tests rejoués sans cache avec couverture. ESLint MSS sans erreur, 109 avertissements. Sonar sans objet.
+- Socle E2E vert, deux tests Angular et un mobile au premier passage, parité verte. Aucun nouveau scénario.
+- Sur 38 variantes isolées, contraste minimal de 6,29:1. Le rouge foncé des erreurs donne 7,46:1 avec du blanc. Vérifier en recette le rendu complet, les voiles, les pointillés et le survol qui masque le format actif dans l’éditeur.
+
+### v0.7 — task-551 — Détail du message, biologie et signaux
+
+[client-angular #12701](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12701) attend la recette humaine sous le label `awaiting-human-merge`.
+
+#### Implémentation
+
+- Dans `front/libs/mss/src/`, le détail, les étiquettes, les dossiers, les pièces jointes et la biologie utilisent les couleurs Weda. Le document isolé garde une palette locale et la taille de son texte. Aucun changement de contrat, de dépendance ni de parcours.
+- `054ed307` et `cf8022f5` remplacent 170 usages de 28 noms absents. Dans `design-tokens.spec.ts`, les 13 dérogations existantes sont retirées. Deux des 15 fichiers étaient déjà contrôlés. L’audit ne trouve plus de jeton inconnu, de repli, de taille fixe ou de couleur en dur en dehors des exceptions prévues.
+- Après une reprise, `629a7494` et `91bdb0c0` préservent la gravité avant le suivi et à la confirmation. Le panneau et l’anneau partagent `ui/mail-ring/_step-colors.scss`, y compris en contraste renforcé.
+
+#### Preuves et limites
+
+- Le test de contraste échoue avec `--ds-color-icon-warning` sur blanc (1,98:1). Les traits opaques dépassent 3:1 et les initiales 4,5:1 sur les quatre fonds. Chromium a vérifié 39 combinaisons isolées. Les écrans complets restent à comparer et le libellé de confirmation préexistant est à arbitrer séparément.
+- Build weda2 et 13 389 tests verts, 9 cibles sur 12 en cache. 5 488 tests affectés rejoués sans cache. Lint MSS inchangé, 2 erreurs import/no-duplicates hors lot et 109 avertissements. Stylelint sans erreur. Sonar sans objet.
+- Socle joué sur api-mail `0b49c09f`, mobile `ad2d91ca` et Angular `91bdb0c0`. Un test mobile et deux tests Angular verts au premier essai, parité verte.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -81,6 +144,10 @@
 
 | Tâche | Contribution | État et références | Règles clôturées |
 |---|---|---|---|
-| task-546 | Navigation, ouverture et sélection au clavier, noms accessibles et focus visible | Recette humaine, api-mail #420 et client-angular #12693 | Aucune |
-| task-549 | Charte Weda pour la liste, les dossiers et la structure de page, contrôle des jetons | Recette humaine, client-angular #12694 | Aucune |
+| task-546 | Navigation, ouverture et sélection au clavier, noms accessibles et focus visible | Intégrée, api-mail #420 et client-angular #12693 | Aucune |
+| task-549 | Charte Weda pour la liste, les dossiers et la structure de page, contrôle des jetons | Intégrée, client-angular #12694 | Aucune |
+| task-550 | Charte Weda des éditeurs, des échanges et des fenêtres | Recette humaine, client-angular #12700 | Aucune |
+| task-551 | Détail, contraste de l’anneau et distinction des niveaux de gravité | Recette humaine, client-angular #12701 | Aucune |
 | task-552 | Sélecteur en tête des dossiers et scénario E2E-MAILBOX-008 v1 | Intégrée, api-mail #419 et client-angular #12692 | Aucune |
+| task-557 | Charte Weda de la fiche patient et des signaux biologiques | Recette humaine, client-angular #12698 | Aucune |
+| task-558 | Couleurs, indicateurs et typographie du tableau de bord | Recette humaine, client-angular #12699 | Aucune |
