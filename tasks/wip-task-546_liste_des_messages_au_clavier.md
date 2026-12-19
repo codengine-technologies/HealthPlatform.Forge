@@ -136,9 +136,11 @@ actions que la souris.
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /start | ok | 3 min 13 s | 2 (2 min 06 s) | — | — | client-angular 1B/0T, api-mail 1B/0T |
-| /develop | failed | 16 s | — | — | — | Arbitrage humain à l’étape 0 — questions/task-546.md |
-| **Total cycle** | | **3 min 30 s** | **2 (2 min 06 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /start | failed | 8.2 s | 2 (2 min 06 s) | — | — | client-angular 1B/0T, api-mail 1B/0T, Pré-flight refusé, task-543 en wip- sur api-mail et client-angular |
+| /develop | ok | 31 min 04 s | 7 (2 min 28 s) | 6 (35 min 24 s) | — | api-mail 2B/2T, client-angular 4B/4T, client-mobile 1B/0T, e2e ×8 (15 min 16 s) |
+| **Total cycle** | | **31 min 12 s** | **9 (4 min 35 s)** | **6 (35 min 24 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×3 (1 min 16 s), restore ×1 (8.0 s)
 
 ## Develop log
 
@@ -164,3 +166,6 @@ client-angular : aucun impact
 
 - client-angular, build de production réussi, npm test 12/12 cibles Nx sans cache (4 min 11 s). Les six feuilles de style rétablissent le contour. Manuel HAG à faire sur le lecteur d'écran.
 - Démontage serve-only signalé forcé après 3 min. Le backend avait fini, deux processus enfants zombies, aucun conteneur e2e restant. Fichiers STOP retirés.
+- api-mail 30cea5fa (catalogue seul), build vert, suite complète 9 106 réussites, 19 ignorés, zéro échec. client-angular ed0c2a20 (28 fichiers), build et suite complets verts. Branches poussées et empreintes marquées par green.py.
+- Passe qualité §Q sur les deux diffs, effectuée directement selon le playbook (outil natif /simplify absent). Réemploi des actions de clic, de isSameMail et du harnais de liste, aucun nettoyage supplémentaire. Contrôles mécaniques sans anomalie.
+- DOD vérifiable à ce stade 8/9. Reste la porte /e2e après la revue anticipée.
