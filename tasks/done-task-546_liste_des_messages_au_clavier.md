@@ -130,6 +130,14 @@ actions que la souris.
 - `client-angular` (pushed, TFS) : feat/hpf-task-546-liste-des-messages-au-clavier — depuis feature/nova-mss-weda-integration @f711f3a4
 - `api-mail` (pushed) : feat/hpf-task-546-liste-des-messages-au-clavier — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-546-liste-des-messages-au-clavier
 
+## Retours de recette
+
+### Recette du 2026-12-19 — **ok** (humain, poste)
+
+- Commits montés : api-mail `dd927186` (feat/hpf-task-546-liste-des-messages-au-clavier + fusion locale de `develop`, 3 commits), client-angular `79d9a440` (feat/hpf-task-546-liste-des-messages-au-clavier + fusion locale de `feature/nova-mss-weda-integration`, 3 commits), client-mobile `ad2d91c` (`develop`, non touché par la task).
+- Vérifié par l'humain dans weda2, page `/mail` : le Manual Test Plan (entrée dans la liste par Tab et contour de focus, ↑/↓/Début/Fin, Entrée qui ouvre en gardant le focus sur la ligne, actions de ligne au focus et parcours par Tab, mode sélection et Espace, noms accessibles des boutons faits d'une seule icône).
+- Aucun écart relevé.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-546 --sync` — ne pas éditer à la main)*
@@ -145,7 +153,8 @@ actions que la souris.
 | /e2e | ok | 3 min 24 s | — | — | — | e2e ×2 (2 min 54 s), Socle + E2E-INBOX-002, mobile 1/1, angular 3/3, parité verte |
 | /review | ok | 5 min 22 s | 3 (2 min 50 s) | 3 (2 min 07 s) | — | client-angular 2B/2T, api-mail 1B/1T, APPROVED, deux PR ouvertes en attente de recette humaine |
 | /tech-writer | ok | 50 s | — | — | — | E029, 3 tâches liées, 0 RG modifiée, modèle task-driven |
-| **Total cycle** | | **46 min 46 s** | **14 (9 min 40 s)** | **10 (40 min 28 s)** | **0 (0.0 s)** | |
+| /recette | ok | 7 min 51 s | — | — | — | — |
+| **Total cycle** | | **54 min 37 s** | **14 (9 min 40 s)** | **10 (40 min 28 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×8 (2 min 55 s), restore ×1 (8.0 s)
 
