@@ -1,0 +1,86 @@
+# E029 — Changelogs (vue ingénierie)
+
+> **Audience** : équipes techniques, responsables du suivi et de la maintenance
+> **Vue produit** : [Vue messagerie de weda2](E029-vue-messagerie-de-weda2-charte-clavier.md)
+> **Dernière mise à jour** : 2026-12-19
+
+---
+
+## Historique détaillé des changelogs
+
+### v0.1 — task-552 — Sélecteur de boîte en tête des dossiers
+
+[api-mail #419](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/419) et [client-angular #12692](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12692) portent le label `awaiting-human-merge`. Recetter séparément de task-549, qui intervient sur les mêmes styles.
+
+#### Implémentation
+
+- Dans `Client/Angular/front/libs/mss/src/features/mail/`, `mss-mail.component.html` projette le sélecteur dans `mail-folder-list`. Suppression de l’en-tête et de sa règle de style. À 1 440 × 900 px, la hauteur utile de chaque panneau de liste et de lecture passe de 777,31 à 812 px.
+- Dans `ui/mailbox-switcher/`, le bouton natif affiche l’adresse et le chevron. Le titre et le nom accessible conservent l’adresse complète à 240 px de largeur de colonne. Les boutons d’actualisation et de création restent visibles.
+- La carte suit le bouton quand un bandeau apparaît. Après rendu, `afterEveryRender` mesure la carte ouverte pour limiter ses dimensions à l’espace restant. Le défilement interne donne accès à la dernière action.
+- Seul `Api/Mail/e2e/scenarios.yml` change côté API. Aucun changement de contrat, de dépendance NuGet, de route ou d’habilitation. Contrôle sans impact sur les trois consommateurs.
+
+#### Preuves et limites
+
+- Trois tests de composant rouges avant modification, puis 19 tests ciblés réussis. Build weda2 et suite Angular verts sur 12 cibles, dont 9 en cache. ESLint sans erreur ni nouvel avertissement sur les lignes ajoutées.
+- Côté API, 9 106 tests réussis, dont 1 582 d’intégration, 19 ignorés. Sonar ignoré car seul le catalogue YAML change.
+- `front/e2e/mss-e2e/specs/functional.e2e.ts` adapte le repère d’écran de `E2E-SETTINGS-007` et `E2E-WEDA-004`. Le nouveau scénario `E2E-MAILBOX-008` v1 est requis sur Angular. La présentation mobile ne comporte pas cette colonne.
+- Deux reprises après revue. Sur la première version, un bandeau tardif décale le bouton de 41 px. Avec le premier correctif privé de la règle `@supports`, seuls 75,39 % de la carte restent visibles à 400 px de haut. Les deux contrôles passent sur la version corrigée. Prévention consignée dans `conventions/e2e.md`.
+- Socle et nouveau scénario exécutés sur api-mail `33483ace`, Angular `7302e007` et mobile `6bae283b`. Trois tests Angular et un test mobile réussis au premier essai, parité verte et aucune quarantaine.
+- Après synchronisation sans conflit, empreintes des correctifs identiques. Builds, 20 tests du catalogue, TypeScript E2E et suite Angular vérifiés sur `955b6567` et `f1f2aeb8`. Les parcours E2E n’ont pas été rejoués après cette synchronisation.
+
+### v0.2 — task-546 — Liste des messages au clavier
+
+[api-mail #420](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/420) et [client-angular #12693](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12693) portent le label `awaiting-human-merge`. Recette humaine des deux PR avant intégration du catalogue puis du client.
+
+#### Implémentation
+
+- Dans `Client/Angular/front/libs/mss/src/features/mail/`, `mail-list` et `mail-header` rendent une seule ligne et ses actions accessibles par Tab. Les flèches changent de ligne. Le retour sans volet attend le rendu de la liste et respecte un éventuel déplacement du focus.
+- Noms explicites contrôlés sur 25 commandes dans 13 gabarits, dont 8 icônes seules. Contour de focus rétabli dans six feuilles de style. En recette, vérifier avec un lecteur d’écran le rôle et l’état coché, les libellés dynamiques et les flèches dans la recherche.
+- Seul `Api/Mail/e2e/scenarios.yml` change côté API. Aucun changement de route, de contrat ou de dépendance NuGet. Aucun impact sur les trois consommateurs. Sonar sans fichier à analyser.
+
+#### Preuves et limites
+
+- Sept tests rouges avant correction, puis 58/58 réussis sur les deux fichiers ciblés. `mail-list.thread-indicator.spec.ts` vérifie la cible réelle du focus. `mail-button-names.spec.ts` vérifie les noms accessibles. Lint sans erreur, 36 avertissements sur les fichiers ciblés, dont 23 fichiers ignorés.
+- API 30cea5fa, 9 106 réussites et 19 tests ignorés. Angular ed0c2a20, 12 cibles vertes sans cache. Socle et `E2E-INBOX-002` v1 dans `front/e2e/mss-e2e/specs/functional.e2e.ts`, trois tests Angular et un mobile réussis au premier essai, parité verte. La mutation qui rend les actions de toutes les lignes accessibles par Tab échoue sur la cible attendue en sortie de liste.
+- Synchronisation sans conflit, empreintes des correctifs identiques. Sur 9eb1985a et bb038fb2, builds API et weda2 verts, 20 tests de catalogue réussis, TypeScript E2E valide, 12 cibles Angular vertes dont 9 en cache. Pas de rejeu de la suite API complète ni des parcours après synchronisation.
+- Dérogation humaine du 19/12/2026 limitée à `mss:build:production`. Le paquet initial dépasse la limite inchangée de 1 Mo avec 2,36 Mo sur f711f3a4 et 2,37 Mo sur ed0c2a20 puis bb038fb2. Correction prévue séparément.
+
+### v0.3 — task-549 — Repères visuels de Weda dans la messagerie
+
+[client-angular #12694](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12694) attend la recette humaine sous le label `awaiting-human-merge`.
+
+#### Implémentation
+
+- Dans `Client/Angular/front/libs/mss/src/`, 20 des 21 feuilles de la liste, des dossiers, de la recherche et des bandeaux ont changé. Le séparateur était déjà conforme. Les tailles de 11 et 13 px passent à 12 et 14 px.
+- Le test `design-tokens.spec.ts` compare les références aux définitions du système de design. Le test rouge recensait 108 usages de 32 noms inconnus. Le contrôle final des 21 feuilles trouve 481 références définies, sans repli, couleur hexadécimale, rgba ou taille fixe. Les 55 fichiers en attente ont des plafonds individuels. Aucun fichier nouveau n’est admis.
+- Après une reprise, `front/e2e/mss-e2e/specs/functional.e2e.ts` vérifie le fond inverse du compteur en retard. La substitution du fond ordinaire fait échouer E2E-RING-004 v1. Le scénario passe après restauration. Prévention dans `conventions/angular.md` et `conventions/e2e.md`.
+- Synchronisation de `c359bef8` avec `a5445194` dans `1a0c418a`. La résolution retire la règle de l’ancien en-tête dans `mss-mail.component.scss`. Le sélecteur reste dans la colonne des dossiers. Aucun changement de contrat, de dépendance ou de parcours.
+
+#### Preuves et limites
+
+- Build weda2 et contrôle TypeScript E2E verts. Suite complète de 13 364 tests réussis, neuf cibles sur douze en cache. Parmi eux, 5 463 tests rejoués sans cache avec couverture. ESLint relève 109 avertissements et aucune erreur. Sonar sans objet.
+- Dérogation humaine du 19 décembre limitée à l’échec de `mss:build:production`. Budget de 1 Mo inchangé. Le paquet initial atteint 2,36 Mo sur `a5445194` et 2,37 Mo sur `1a0c418a`. La correction relève de task-555.
+- Socle et E2E-MAILBOX-008 v1 apporté par la synchronisation, sur api-mail `e5dba884`, Angular `1a0c418a` et mobile `6bae283b`. Trois tests Angular et un test mobile réussis au premier essai, parité verte.
+- Contraste minimal de 6,29:1 sur 34 variantes isolées dans Chromium. Comparer les couleurs, la lisibilité et la position des éléments sur la page entière en recette.
+
+---
+
+## Annexe A — Cartographie des briques applicatives
+
+*À compléter.*
+
+---
+
+## Annexe B — Inventaire fonctionnel
+
+*À compléter.*
+
+---
+
+## Annexe C — Tâches contribuant à cet EPIC
+
+| Tâche | Contribution | État et références | Règles clôturées |
+|---|---|---|---|
+| task-546 | Navigation, ouverture et sélection au clavier, noms accessibles et focus visible | Recette humaine, api-mail #420 et client-angular #12693 | Aucune |
+| task-549 | Charte Weda pour la liste, les dossiers et la structure de page, contrôle des jetons | Recette humaine, client-angular #12694 | Aucune |
+| task-552 | Sélecteur en tête des dossiers et scénario E2E-MAILBOX-008 v1 | Intégrée, api-mail #419 et client-angular #12692 | Aucune |

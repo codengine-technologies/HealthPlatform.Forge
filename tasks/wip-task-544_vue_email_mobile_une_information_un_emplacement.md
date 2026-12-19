@@ -1,6 +1,7 @@
 # todo-task-544.md — Vue email mobile : une information, un seul emplacement
 
 **Repos**: api-mail, client-mobile
+**Couloir**: forge-2
 **Dependencies**: task-542, task-543 (mergées d'abord : elles montent les scénarios e2e que cette tâche résorbe)
 **Epic**: E028
 
@@ -278,3 +279,49 @@ jointes. Données fictives. Stitch est une référence, pas du code.
 - **Référentiels métier** : aucun changement.
 - **Hébergement HDS** : inchangé — aucune donnée nouvelle ; les écrans Stitch ne portent que des données fictives.
 - **AIPD / impact RGPD** : inchangée.
+
+## Branches
+
+> **Pré-flight**
+> api-mail basculé : feat/hpf-task-543-biologie-anomalies-comptees-une-fois (task-543 en archived-) → develop @c3524480
+> client-angular basculé : feat/hpf-task-543-biologie-anomalies-comptees-une-fois (task-543 en archived-) → feature/nova-mss-weda-integration @a3264a4e
+> forge NON MIS À JOUR : des modifications locales seraient écrasées (rien n’a bougé). Journal synchronisé ensuite par lane.sh sync.
+
+- api-mail (pushed) feat/hpf-task-544-vue-email-mobile-une-information-un — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-544-vue-email-mobile-une-information-un
+- client-mobile (pushed) feat/hpf-task-544-vue-email-mobile-une-information-un — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/feat/hpf-task-544-vue-email-mobile-une-information-un
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-544 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 2 min 47 s | — | — | — | — |
+| **Total cycle** | | **2 min 47 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Stitch design log
+
+- client-mobile (10088502293310567548), écran mail-detail. MCP Stitch indisponible sur forge-2. Aucune création ni référence récupérée.
+- Prompt pour reprise manuelle — mail-detail, mobile 390 × 844, Clinical Precision, données fictives. Ouvrir la lecture sur objet, expéditeur et patient. Montrer trois états, compte rendu à acquitter avec les gestes alignés sur les étapes, courrier traité replié sur son état, courrier simple avec pièces jointes après le corps. Garder la barre Ionic, une rangée de commandes et des cibles de 44 px.
+
+## Develop log
+
+- frontend-design : appliqué (mail-detail et biologie).
+- Conserver la carte Ionic de métadonnées et ses étiquettes en premier, avant l'accusé.
+- Utiliser l'anneau de liste et les jetons app-space et app-type du thème pour une ligne de traitement dépliable. Garder les gestes de chaque unité près de leur étape.
+- Placer le rattachement puis une rangée de commandes avant le corps. Le filtre de biologie porte seul le nombre sur l'onglet actif.
+- Serena : indisponible (MCP absent), repli git grep.
+- Catalogue — E2E-DETAIL-007 est déjà pris par les images distantes sur les deux clients. Selon conventions/e2e.md, identifiant-de-scenario-entre-couloirs, E2E-DETAIL-008 v1 est le premier libre après contrôle des branches distantes et de develop. La DoD reste intacte.
+- api-mcp : aucun impact
+- client-mobile : aucun impact, avertissement sur 14 champs lus absents de origin/develop (lecture tolérante).
+- client-angular : aucun impact, avertissement sur 13 champs lus absents de origin/develop (lecture tolérante).
+
+
+### Preuves avant modification
+
+- API Mail — seul e2e/scenarios.yml change, aucune route ni règle serveur. Les six divergences mobile ont été retirées. Relecture YAML réussie.
+- Karma — 17 rouges sur 185 tests ciblés avec l'ancienne interface (ordre, carte, actions, attribution, réponse, commandes, filtres, compteur et ancienneté).
+- Playwright mobile, banc réel --serve-only, ancienne interface — 7 rouges sur 7. BIO-001 et BIO-003 ne trouvent pas le geste dans son étape, RING-002 ne trouve pas Rappel patient dans Suite donnée, BIO-007 et DETAIL-006 ne trouvent pas le bouton de dépliage, BIO-011 attend le nombre du filtre et DETAIL-008 attend aria-expanded.
+- Écran 390 × 844, même dépôt HPRIM de test que DETAIL-008 — avant, 4 blocs précèdent l’objet (y = 1 015 px), début du corps à 1 352 px. Pas de repli auparavant.
+- Première vérification — le parcours BIO-007 révèle deux libellés hors suivi dont un masqué. Test Karma ajouté, rouge sur la cardinalité (2 au lieu de 1). PATIENT-002 à rejouer après une surimpression Vite, dernier build du serveur de développement réussi.
+

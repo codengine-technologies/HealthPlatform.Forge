@@ -143,6 +143,17 @@ Chemins relatifs à `Client/Angular/front/libs/mss/src/`.
 - `api-mail` (pushed) : feat/hpf-task-552-selecteur-de-boite-a-la-place-de — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-552-selecteur-de-boite-a-la-place-de
 - `client-angular` (pushed, TFS) : feat/hpf-task-552-selecteur-de-boite-a-la-place-de — depuis feature/nova-mss-weda-integration
 
+## Retours de recette
+
+### Recette du 2026-12-19 — **ok** (humain, poste)
+
+- Montée par `Tools/recette/recette.py` en 121 s, sans fusion locale (branches à jour avec leur intégration) :
+  api-mail `955b6567`, client-angular `f1f2aeb8`, client-mobile `6bae283` (`develop`, non touché).
+- Comptes à plusieurs boîtes proposés pour la recette (registre local) : georges medecinrpps0088798 (3 boîtes, dont
+  une adresse très longue pour les « … ») et cyril toubib0072344 (2 boîtes).
+- Vérifié par l'humain : le `## Manual Test Plan`, étapes 1 à 6. Il n'a signalé aucun écart.
+- Bases de dev non restaurées (recette ok). Sauvegarde effacée.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-552 --sync` — ne pas éditer à la main)*
@@ -157,8 +168,9 @@ Chemins relatifs à `Client/Angular/front/libs/mss/src/`.
 | /lint-mobile | skipped | 0.4 s | — | — | — | no mobile change |
 | /e2e | ok | 3 min 03 s | — | — | — | e2e ×2 (2 min 40 s) |
 | /review | ok | 4 min 51 s | 2 (2 min 22 s) | 3 (2 min 32 s) | — | api-mail 1B/1T, client-angular 1B/2T |
-| /tech-writer | failed | 36 s | — | — | — | Initialisation E029 en attente de décision humaine |
-| **Total cycle** | | **24 min 58 s** | **17 (7 min 55 s)** | **27 (1 h 11 min)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 2 min 16 s | — | — | — | E029 initialisé après décision humaine, 3 tâches liées |
+| /recette | ok | 9 min 00 s | — | — | — | — |
+| **Total cycle** | | **35 min 39 s** | **17 (7 min 55 s)** | **27 (1 h 11 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×15 (4 min 26 s), restore ×1 (8.4 s)
 
@@ -294,3 +306,11 @@ Socle + 1 scénario créé : E2E-MAILBOX-008
 - client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12692
 
 Les deux PR portent le label awaiting-human-merge. Recette et intégration séparées de task-549.
+
+## Merged
+
+Mergée le 2026-12-19 par `/merge task-552 --i-tested`, après la recette humaine ok du même jour.
+
+- api-mail : PR #419, squash `e5dba884` sur `develop`. CI `develop` verte (run 50493099931). Branche distante supprimée.
+- client-angular : PR 12692 (Azure DevOps), complétée en squash, `a5445194` sur `feature/nova-mss-weda-integration`. Branche source supprimée par Azure.
+- Nuit e2e du 2026-12-19 : verte. Aucune branche staging (task lancée par `/pilote` sur forge-4).

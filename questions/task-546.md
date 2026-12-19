@@ -1,3 +1,5 @@
+> **Résolu le 2026-12-19 par l'humain** — Décision humaine du 19/12/2026 (via pilote-forge) : dérogation tracée sur le budget de production MSS. L'échec de `mss:build:production` (« bundle initial exceeded maximum budget », 1 Mo dans `front/apps/mss/project.json`) est constaté sur la branche d'intégration seule (f711f3a4, 2,36 Mo) : il ne bloque pas la task. On ne le contourne pas : budget inchangé, pas de `--skip`, aucune modification de `project.json`. Le reste de `/lint-angular` doit être vert (lint, build weda2, tests). Le Lint log et la description de la PR client-angular citent l'échec, avec la taille sur la base et sur la branche ; un écart notable de la branche par rapport à la base se signale. Une task séparée corrigera le budget sur la branche d'intégration. Tous les autres contrôles restent dus, dont les deux voies de `/e2e`.
+
 # task-546 — Le build de production de l’application autonome MSS dépasse sa limite
 
 **Étape** : `/lint-angular`, itération 1 du 19/12/2026 sur forge-5. Arrêt avant `/lint-mobile` et `/e2e`.

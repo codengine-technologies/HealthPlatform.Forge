@@ -140,10 +140,14 @@ actions que la souris.
 | /develop | ok | 31 min 04 s | 7 (2 min 28 s) | 6 (35 min 24 s) | — | api-mail 2B/2T, client-angular 4B/4T, client-mobile 1B/0T, e2e ×8 (15 min 16 s) |
 | /review-code | ok | 5 min 16 s | — | — | — | — |
 | /sonar | skipped | 0.2 s | — | — | — | aucun fichier analysé par Sonar |
-| /lint-angular | failed | 6 min 00 s | 2 (2 min 14 s) | 1 (2 min 56 s) | — | 1 itération(s), client-angular 2B/1T, mss:build:production hors budget sur la base et la branche, aucun fichier modifié par le lint |
-| **Total cycle** | | **42 min 29 s** | **11 (6 min 50 s)** | **7 (38 min 20 s)** | **0 (0.0 s)** | |
+| /lint-angular | ok | 39 s | 2 (2 min 14 s) | 1 (2 min 56 s) | — | 1 itération(s), client-angular 2B/1T, Dérogation humaine budget MSS, lint, weda2 et tests verts |
+| /lint-mobile | skipped | 0.1 s | — | — | — | aucun changement mobile |
+| /e2e | ok | 3 min 24 s | — | — | — | e2e ×2 (2 min 54 s), Socle + E2E-INBOX-002, mobile 1/1, angular 3/3, parité verte |
+| /review | ok | 5 min 22 s | 3 (2 min 50 s) | 3 (2 min 07 s) | — | client-angular 2B/2T, api-mail 1B/1T, APPROVED, deux PR ouvertes en attente de recette humaine |
+| /tech-writer | ok | 50 s | — | — | — | E029, 3 tâches liées, 0 RG modifiée, modèle task-driven |
+| **Total cycle** | | **46 min 46 s** | **14 (9 min 40 s)** | **10 (40 min 28 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×6 (2 min 31 s), restore ×1 (8.0 s)
+Autres commandes mesurées : lint ×8 (2 min 55 s), restore ×1 (8.0 s)
 
 ## Develop log
 
@@ -188,6 +192,19 @@ client-mobile  : aucun impact
 client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
 client-angular : aucun impact
 
+### Passage 2 (validation finale) — APPROVED
+
+- Au contrôle des empreintes, aucun diff sur les deux dépôts depuis la revue indépendante. Aucun nouveau symbole à relire. Aucun bloquant. Les trois suggestions du passage 1 sont reprises en recette.
+- api-mail, build + tests de /develop réutilisés (30cea5fa). Catalogue seul, aucun comportement d’endpoint ni contrat modifié. Verrou 1b sans objet.
+- client-angular, build + tests de /develop réutilisés (ed0c2a20). Tests de focus sur les vraies cibles et mutation rouge de la sortie de liste, voir les preuves de développement.
+- 9 critères de fin vérifiés. Six feuilles avec focus visible, identifiants de test, noms accessibles, scénario E2E-INBOX-002 v1 requis sur Angular, deux rapports exécutés et parité verte. Lecture effective avec NVDA et recette visuelle à réaliser par l’humain.
+- Contrôle des consommateurs
+  - api-mcp        : aucun impact
+  - client-mobile  : aucun impact
+  - client-angular : aucun impact
+- Étape 8, intégration de c3524480 et a3264a4e sans conflit sur les branches de travail. Empreintes git patch-id identiques avant et après. Sur 9eb1985a et bb038fb2, builds API et weda2, tests de catalogue 20/20, compilation TypeScript E2E et suite Angular 12/12 (9 en cache) réussis. Suite API complète et deux voies E2E jouées avant la synchronisation, sans rejeu après.
+- Prévention dans E2E-INBOX-002, contrôler la cible réelle de Tab après la dernière action pour détecter les arrêts sur les lignes inactives.
+
 ## Sonar log
 
 - skipped — aucun fichier analysé par Sonar, seul le catalogue e2e change.
@@ -203,3 +220,46 @@ client-angular : aucun impact
 | 1 | 0 | 0 (arbre identique) | weda2 vert, mss rouge | 3/3 cibles vertes sans cache |
 
 `mss:build:production` dépasse la limite de 1 Mo (2,37 Mo sur ed0c2a20, 2,36 Mo en extraction isolée de f711f3a4). Arrêt au contrôle de build, voir `questions/task-546.md`. Le parcours clavier a été joué isolément en développement. La porte /e2e reste à jouer.
+
+### Reprise du 19/12/2026 après décision humaine
+
+- Dérogation limitée à l’échec de `mss:build:production` sur le budget initial de **1 Mo**. La base f711f3a4 produit **2,36 Mo** et la branche ed0c2a20 **2,37 Mo**, soit environ +0,01 Mo (+0,4 %). Le dépassement sera traité séparément. Budget et project.json inchangés.
+- Même code, arbre propre et empreinte de /develop confirmée. Réutilisation du build weda2 vert et des 3/3 tests Nx affectés sans cache de l’itération 1. Lint final réussi sur les deux projets (cache Nx), ESLint relancé sur 28 fichiers, 0 erreur, 36 avertissements inchangés et 0 correction possible. Aucune autre dérogation.
+
+- Mesure de contrôle après synchronisation, même échec isolé sur bb038fb2 à 2,37 Mo. Build weda2 vert.
+
+## Lint mobile log
+
+- skipped — aucun changement mobile.
+
+## E2E log
+
+Socle + 1 scénario créé — E2E-INBOX-002 v1.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | catalogue modifié | ✅ jouée avec Angular | 1/1 vert | 173 s |
+| angular | weda2 et catalogue modifiés | ✅ jouée avec mobile | 3/3 verts | 170 s |
+
+- Montage commun 93 s, suites mobile 42 s et Angular 75 s, parité 0,6 s et 0,7 s, démontage 2 s.
+- Catalogue `Api/Mail/e2e/scenarios.yml` sur la branche task-546. Aucun flaky, aucune quarantaine, aucune divergence ni parcours modifié sans scénario.
+- Démontage complet. Alerte transitoire sur quatre ports, six ports libres au contrôle, aucun conteneur résiduel.
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-INBOX-002 | 1 | headless | Parcourir, ouvrir et sélectionner les messages au clavier | ✅ | — |
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/420
+- `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12693
+
+Descriptions, liens croisés et label `awaiting-human-merge` vérifiés. Après recette humaine de la fonctionnalité complète, intégrer le catalogue avant le client.
