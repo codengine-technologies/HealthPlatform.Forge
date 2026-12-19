@@ -1055,6 +1055,22 @@ Plan point par point.
 - l'étape 11 (demande de suppression en attente) n'avait pas de donnée dans la boîte : la seule demande, UID 16297,
   était déjà acceptée.
 
+### Recette du 2026-12-19 — **ok** (humain, poste)
+
+- **Premier montage** : arrêté en code 4. La branche client-angular était en conflit avec task-470, mergée
+  entre-temps. La synchronisation 1 a été jouée sur le poste (passages 8 à 10), puis la recette a été remontée.
+- **Montage** en 126 s par `Tools/recette/recette.py` :
+  - api-mail `d1c0fa55` et client-angular `a108e69f`, fusions de la synchronisation 1, task-470 incluse ;
+  - client-mobile `6bae283`, sur `develop` (non touché par la task).
+- **Boîte** : Virginie, mêmes mails qu'à la recette du 2026-12-18 (UID 5283, 16158, 16342, 16345, 16302).
+- **Verdict** : l'humain a déclaré la recette bonne, sans remonter d'écart. Elle portait sur :
+  - le Manual Test Plan ;
+  - la correction de R1 à R4 ;
+  - l'aperçu PDF touché par la synchronisation.
+- **Non vérifié** : l'étape 11, demande de suppression en attente. La boîte n'a toujours pas de donnée pour elle :
+  la seule demande, UID 16297, est déjà acceptée.
+- **Fin** : bases de dev gardées, sans restauration : après le merge, `develop` porte le même code.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-542 --sync` — ne pas éditer à la main)*
@@ -1070,7 +1086,7 @@ Plan point par point.
 | /e2e | ok | 4 min 15 s | — | — | — | e2e ×7 (15 min 53 s), synchronisation 1 : socle + 8 + 2 apportés |
 | /review | ok | 57 s | 3 (2 min 16 s) | 3 (56 min 36 s) | — | api-mail 2B/2T, client-angular 1B/1T, validation finale après synchronisation 1 |
 | /tech-writer | ok | 30 s | — | — | — | synchronisation 1 |
-| /recette | failed | 1 min 04 s | — | — | — | — |
-| **Total cycle** | | **23 min 56 s** | **12 (8 min 36 s)** | **16 (1 h 23 min)** | **0 (0.0 s)** | |
+| /recette | ok | 16 min 16 s | — | — | — | — |
+| **Total cycle** | | **39 min 09 s** | **12 (8 min 36 s)** | **16 (1 h 23 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×3 (1 min 16 s), restore ×2 (3 min 58 s)
