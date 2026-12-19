@@ -298,11 +298,11 @@ jointes. Données fictives. Stitch est une référence, pas du code.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 47 s | — | — | — | — |
-| /develop | ok | 30 min 43 s | 5 (1 min 31 s) | 15 (1 h 11 min) | — | api-mail 1B/1T, client-mobile 4B/14T |
+| /develop | ok | 5 min 34 s | 7 (2 min 01 s) | 21 (1 h 18 min) | — | api-mail 1B/1T, client-mobile 6B/20T |
 | /review-code | changes | 5 min 57 s | — | — | — | reprise 1 |
-| **Total cycle** | | **39 min 28 s** | **5 (1 min 31 s)** | **15 (1 h 11 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **14 min 19 s** | **7 (2 min 01 s)** | **21 (1 h 18 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×3 (31 s), restore ×2 (2 min 11 s)
+Autres commandes mesurées : lint ×4 (40 s), restore ×2 (2 min 11 s)
 
 ## Stitch design log
 
@@ -361,6 +361,15 @@ Même dépôt de référence HPRIM, Playwright mobile 390 × 844. Mesure des pos
 - DoD — 13 points vérifiés, dont le scénario de lecture sous E2E-DETAIL-008 v1 par application de la convention de collision. Inspection visuelle et plan manuel à la validation humaine.
 - Marqueurs verts de développement — api-mail et client-mobile, branches distantes vérifiées.
 - Suite — /review task-544 --code.
+
+
+### Reprise 1 après /review
+
+- B1 — mail-detail.ring.spec.ts, geste vérifié directement. Mutation avec la recherche à plat de develop dans canHandle, rouge sur Sent/X, Drafts/X et Trash/X car Traité était offert. Seconde mutation qui interdit Patients/X, rouge sur ce seul test (1/48). Rétablissement de ringFolderType, qui hérite du type exclu, et correction de dossier-cherche-dans-l-arbre dans conventions/angular.md. La détection séparée de la Corbeille reste signalée hors périmètre.
+- Préférences et avis — sans la transmission de ringDisplay, gravité critique au lieu de neutre. Sans mémorisation du dépliage au clic de l'avis dans la liste, choix resté faux. Ces deux tests ont échoué sur mutation puis retrouvé les branchements du premier commit.
+- BIO-011 — rétablir le total en texte sans l'ancienne classe CSS fait échouer le contrôle du texte complet de la barre (trois analyses en trop). RING-001 lit désormais detail-handled-label, le gabarit n'emprunte plus de classe aux étapes.
+- Nettoyage — quatre calculs sans lecteur de production retirés, tests reportés sur les valeurs critiques, l'état réel et les lignes du groupe. Commentaires replacés sur les bons membres. Relecture du diff et recherche des appelants, aucun autre usage des membres supprimés dans les composants concernés.
+- Validation du commit mobile 40b4849 — TypeScript e2e, ESLint du diff, build et 2 512 tests Karma verts, BIO-011 et RING-001 verts au rejeu sur banc réel. Aucun changement dans api-mail, validation du catalogue conservée. Passe qualité du diff sans retouche.
 
 ## Code Review Summary
 
