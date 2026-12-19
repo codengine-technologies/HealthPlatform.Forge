@@ -116,9 +116,12 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /start | ok | 1 min 00 s | 1 (3.4 s) | — | — | client-angular 1B/0T |
 | /develop | ok | 7 min 40 s | 3 (1 min 14 s) | 8 (4 min 30 s) | — | client-angular 3B/8T |
 | /review-code | ok | 1 min 51 s | — | — | — | — |
-| **Total cycle** | | **10 min 33 s** | **4 (1 min 17 s)** | **8 (4 min 30 s)** | **0 (0.0 s)** | |
+| /sonar | skipped | 0.2 s | — | — | — | api-mail non touché |
+| /lint-angular | ok | 5 min 14 s | 1 (23 s) | 1 (2 min 33 s) | — | 1 itération(s), client-angular 1B/1T, 2 erreurs et 109 avertissements préexistants, hors diff |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
+| **Total cycle** | | **15 min 47 s** | **5 (1 min 41 s)** | **9 (7 min 03 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×2 (7.8 s)
+Autres commandes mesurées : lint ×7 (1 min 31 s)
 
 ## Branches
 
@@ -169,7 +172,7 @@ Les surfaces blanches et textes inversés prennent les jetons de surface et de t
 ### Passage 1 (revue anticipée) — APPROVED
 
 - client-angular approved at 4eb1d121. Relecteur indépendant `reviewer` via Claude CLI. Six fichiers relus, cinq retraits stricts, 41 jetons définis, échelle et dimensions vérifiées. Aucun bloquant.
-- Trois suggestions pour la recette visuelle. Vérifier le poids du trait de sélection, la visibilité de la loupe et la couleur des mentions système et assistant sur les lignes en erreur.
+- Trois suggestions pour la recette visuelle. Vérifier le poids du trait vertical de la chronologie, la visibilité de la loupe et la couleur des mentions système et assistant sur les lignes en erreur.
 - Règle 1b sans objet pour les endpoints. Test des jetons vu rouge sur 89 références puis vert. Aucun parcours modifié, aucun scénario nouveau ou versionné.
 - Serena : indisponible (connexion du serveur, SCSS hors symboles TypeScript), repli git grep.
 - Contrats vérifiés. Avertissements de lecture tolérante sur 14 champs mobiles et 13 Angular, sans impact.
@@ -177,3 +180,18 @@ Les surfaces blanches et textes inversés prennent les jetons de surface et de t
 - api-mcp        : aucun impact
 - client-mobile  : aucun impact
 - client-angular : aucun impact
+
+## Lint log
+
+- Mode A. Base `origin/feature/nova-mss-weda-integration`, périmètre `tag:scope:mss`. Repli task-367 avec `nx show projects --affected` puis `nx run-many` sur mss, mss-lib et mss-e2e. Build et tests affected sans filtre.
+- ESLint ciblé et --fix limités aux six fichiers de la tâche. Tous ignorés par la configuration, aucune modification. Aucun correctif manuel. Arrêt sans progression.
+- Deux erreurs import/no-duplicates préexistantes, `features/mail/mss-mail.component.ts` lignes 84 et 86, fichier identique à la base. 57 avertissements mss-lib et 52 mss-e2e.
+- Deux builds verts dont un en cache. Tests de couverture sans cache, 5 481 tests JUnit sans échec (mss 1, weda2 2 686, mss-lib 2 794).
+
+| Itération | Erreurs avant → après | Avertissements avant → après | Build | Tests |
+|---|---|---|---|---|
+| 1/5 | 2 → 2 | 109 → 109 | vert | verts |
+
+## Lint mobile log
+
+- skipped — no mobile change
