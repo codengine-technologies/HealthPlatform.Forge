@@ -299,8 +299,8 @@ jointes. Données fictives. Stitch est une référence, pas du code.
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 47 s | — | — | — | — |
 | /develop | ok | 5 min 34 s | 7 (2 min 01 s) | 21 (1 h 18 min) | — | api-mail 1B/1T, client-mobile 6B/20T |
-| /review-code | changes | 5 min 57 s | — | — | — | reprise 1 |
-| **Total cycle** | | **14 min 19 s** | **7 (2 min 01 s)** | **21 (1 h 18 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 14 s | — | — | — | — |
+| **Total cycle** | | **10 min 36 s** | **7 (2 min 01 s)** | **21 (1 h 18 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×4 (40 s), restore ×2 (2 min 11 s)
 
@@ -390,3 +390,14 @@ Même dépôt de référence HPRIM, Playwright mobile 390 × 844. Mesure des pos
 
 - Historique « Traité par » en présence d'un acquittement en attente (mail-detail.component.html). Conserver le masquage du geste et de sa phrase tant que l'acquittement est attendu, à valider en recette.
 - Identifiant du parcours (scenarios.yml). Conserver DETAIL-008 selon la convention, car DETAIL-007 vérifie les images distantes. Le seed du catalogue est indicatif, la spec dépose elle-même les deux messages pour isoler leur état.
+
+### Passage 2 (revue anticipée) — APPROVED
+
+- api-mail approved at cd5e35043f465cab7da5d1b2110d8804223aedff
+- client-mobile approved at 40b4849ccb3f97a14673a2f017249c62e26c2f72
+- Relecteur indépendant reviewer. Serena indisponible sur mobile et aucun C# modifié, repli git grep. Relecture de 8a134bf..HEAD puis des deux diffs complets, aucune régression de la reprise.
+- B1 corrigé, tests de gravité, avis et BIO-011 vérifiés. Deux réserves mineures sur les assertions d'absence par classe ou identifiant dans les tests des composants de biologie et du détail. Arbitrages du passage 1 maintenus pour la PR.
+- Règle 1b sans objet côté API Mail, catalogue seul. DETAIL-008 v1, sept scénarios mobiles vus rouges.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact

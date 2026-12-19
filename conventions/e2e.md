@@ -44,6 +44,16 @@
 
 ## Conventions actives
 
+### doublon-dans-une-barre — Vérifier tout le texte de la barre quand un compteur disparaît
+- **Piège** — Compter les éléments qui portent l'ancienne classe CSS laisse passer le même compteur
+  rendu par un autre élément.
+- **Consigne** — Vérifier le texte complet du conteneur visible qui garde la commande, en plus du
+  texte du bouton et de l'effet du clic.
+- **Preuve** — E2E-BIO-011 mobile échoue si le total des analyses est réintroduit dans un span sans
+  classe à côté du filtre. La barre affiche alors deux nombres. Le test repasse sans ce total.
+- **Origine** — task-544
+- **Occurrences** — 1
+
 ### couleur-de-charte — Une couleur Weda se compare au jeton résolu dans le navigateur
 - **Piège** : le compteur en retard avait changé de couleur avec la charte. Son scénario hors socle
   exigeait toujours l’ancienne valeur RGB. Le socle seul ne pouvait pas le signaler.
