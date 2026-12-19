@@ -70,16 +70,16 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 
 ## Definition of Done
 
-- [ ] Build passes : `nx build weda2` (0 erreur)
-- [ ] Tests pass : `npm test` dans `Client/Angular/front` (0 échec)
-- [ ] `design-tokens.spec.ts` vert, avec les 5 lignes du lot retirées de `pendingMigration` ; vu rouge sur un
+- [x] Build passes : `nx build weda2` (0 erreur)
+- [x] Tests pass : `npm test` dans `Client/Angular/front` (0 échec)
+- [x] `design-tokens.spec.ts` vert, avec les 5 lignes du lot retirées de `pendingMigration` ; vu rouge sur un
       fichier du lot avant migration
-- [ ] Dans les 5 fichiers du lot, vérifiable par `grep` : 0 jeton inexistant, 0 repli sur un jeton existant,
+- [x] Dans les 5 fichiers du lot, vérifiable par `grep` : 0 jeton inexistant, 0 repli sur un jeton existant,
       0 hexadécimale ni `rgba()` en dur, 0 taille de police fixe
-- [ ] Table « ancien jeton → nouveau jeton » dans le `## Develop log`
-- [ ] Entrée `jeton-ds-inexistant` de `conventions/angular.md` : occurrence +1 si un jeton inexistant nouveau est trouvé
-- [ ] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
-- [ ] `/e2e` vert : socle (aucun parcours ne change)
+- [x] Table « ancien jeton → nouveau jeton » dans le `## Develop log`
+- [x] Entrée `jeton-ds-inexistant` de `conventions/angular.md` : occurrence +1 si un jeton inexistant nouveau est trouvé
+- [x] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
+- [x] `/e2e` vert : socle (aucun parcours ne change)
 
 ## Manual Test Plan
 
@@ -120,7 +120,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /lint-angular | ok | 5 min 14 s | 1 (23 s) | 1 (2 min 33 s) | — | 1 itération(s), client-angular 1B/1T, 2 erreurs et 109 avertissements préexistants, hors diff |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 5 min 52 s | — | — | — | e2e ×3 (5 min 22 s), socle + 0, mobile réutilisé, Angular joué, parité verte |
-| **Total cycle** | | **21 min 40 s** | **5 (1 min 41 s)** | **9 (7 min 03 s)** | **0 (0.0 s)** | |
+| /review | ok | 1 min 15 s | — | — | — | — |
+| **Total cycle** | | **22 min 55 s** | **5 (1 min 41 s)** | **9 (7 min 03 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×7 (1 min 31 s)
 
@@ -182,6 +183,15 @@ Les surfaces blanches et textes inversés prennent les jetons de surface et de t
 - client-mobile  : aucun impact
 - client-angular : aucun impact
 
+### Passage 2 (validation finale) — APPROVED
+
+- Relecteur indépendant `reviewer`. Diff vide depuis 4eb1d121. Build + tests : vert de /develop réutilisé (4eb1d121). DoD 8/8. Aucun endpoint ni parcours modifié, règle 1b sans objet. Socle vert et parité vérifiée. Aucune reprise. Intégration déjà à jour.
+- Serena : utilisé (0 recherches), aucun symbole modifié depuis l’approbation. Vérifications par Grep.
+- Les trois suggestions de recette du passage 1 figurent dans la PR. Aucun blocage ni arbitrage.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
 ## Lint log
 
 - Mode A. Base `origin/feature/nova-mss-weda-integration`, périmètre `tag:scope:mss`. Repli task-367 avec `nx show projects --affected` puis `nx run-many` sur mss, mss-lib et mss-e2e. Build et tests affected sans filtre.
@@ -219,3 +229,7 @@ Socle + 0 scénarios créés
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12703 — `awaiting-human-merge` vers `feature/nova-mss-weda-integration`

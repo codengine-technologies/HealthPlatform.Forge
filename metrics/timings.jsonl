@@ -16089,3 +16089,5 @@
 {"ts":"2026-12-20T00:13:35+01:00","run_id":"-","type":"step","task":"task-560","step":"e2e","status":"ok","note":"Socle Angular 2 rejoués, mobile 1 réutilisé, parité verte","iterations":null,"duration_ms":363174}
 {"ts":"2026-12-20T00:13:36+01:00","run_id":"-","type":"step_start","task":"task-560","step":"review"}
 {"ts":"2026-12-20T00:14:23+01:00","run_id":"-","type":"step","task":"task-560","step":"review","status":"ok","note":"","iterations":null,"duration_ms":47355}
+{"ts":"2026-12-20T00:14:54+01:00","run_id":"-","type":"step_start","task":"task-559","step":"review"}
+{"ts":"2026-12-20T00:16:10+01:00","run_id":"-","type":"step","task":"task-559","step":"review","status":"ok","note":"","iterations":null,"duration_ms":75257}
