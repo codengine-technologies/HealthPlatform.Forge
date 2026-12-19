@@ -300,7 +300,8 @@ jointes. Données fictives. Stitch est une référence, pas du code.
 | /start | ok | 2 min 47 s | — | — | — | — |
 | /develop | ok | 5 min 34 s | 7 (2 min 01 s) | 21 (1 h 18 min) | — | api-mail 1B/1T, client-mobile 6B/20T |
 | /review-code | ok | 2 min 14 s | — | — | — | — |
-| **Total cycle** | | **10 min 36 s** | **7 (2 min 01 s)** | **21 (1 h 18 min)** | **0 (0.0 s)** | |
+| /sonar | skipped | 13 s | — | — | — | aucun fichier analysé par Sonar |
+| **Total cycle** | | **10 min 50 s** | **7 (2 min 01 s)** | **21 (1 h 18 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×4 (40 s), restore ×2 (2 min 11 s)
 
@@ -401,3 +402,7 @@ Même dépôt de référence HPRIM, Playwright mobile 390 × 844. Mesure des pos
 - api-mcp        : aucun impact
 - client-mobile  : aucun impact
 - client-angular : aucun impact
+
+## Sonar log
+
+- skipped — aucun fichier analysé par Sonar, seul le catalogue e2e change.
