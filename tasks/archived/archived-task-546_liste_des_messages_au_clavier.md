@@ -272,3 +272,11 @@ Socle + 1 scénario créé — E2E-INBOX-002 v1.
 - `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12693
 
 Descriptions, liens croisés et label `awaiting-human-merge` vérifiés. Après recette humaine de la fonctionnalité complète, intégrer le catalogue avant le client.
+
+## Merged
+
+Mergée le 2026-12-19 par l'humain (`/merge task-546 --i-tested`, après recette humaine ok du même jour).
+
+- `api-mail` : PR #420, squash `0b49c09f` sur `develop` ; CI develop verte (run 50543502840).
+- `client-angular` : PR 12693 complétée, squash `a4225678` sur `feature/nova-mss-weda-integration`.
+- Branches `feat/hpf-task-546-liste-des-messages-au-clavier` supprimées (distantes ; aucune branche locale restante).
