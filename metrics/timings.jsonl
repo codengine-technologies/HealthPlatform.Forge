@@ -15745,3 +15745,5 @@
 {"ts":"2026-12-19T16:26:32+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-545","step":"tech-writer"}
 {"ts":"2026-12-19T16:26:32+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-545","step":"tech-writer","status":"skipped","note":"aucune EPIC liée","iterations":null,"duration_ms":188}
 {"ts":"2026-12-19T22:30:50+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-556","step":"start"}
+{"ts":"2026-12-19T22:00:19+01:00","run_id":"-","type":"step_start","task":"task-545","step":"recette"}
+{"ts":"2026-12-19T22:27:50+01:00","run_id":"-","type":"step","task":"task-545","step":"recette","status":"ok","note":"","iterations":null,"duration_ms":1651382}

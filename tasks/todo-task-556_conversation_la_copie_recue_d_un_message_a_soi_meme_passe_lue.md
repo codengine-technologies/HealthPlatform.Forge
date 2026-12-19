@@ -1,0 +1,120 @@
+# todo-task-556.md — Conversation : la copie reçue d'un message envoyé à soi-même passe lue à l'ouverture
+
+**Repos**: api-mail, client-angular, client-mobile
+**Dependencies**: aucune (task-545, en recette, touche `mail-state.service.ts` des deux clients et
+`Api/Mail/e2e/scenarios.yml` : à reprendre après son merge pour éviter une synchronisation)
+**Epic**: E024
+
+> **Constaté par l'humain le 2026-12-19**, sur le poste, pendant la recette de task-545 (sans lien avec elle). En mode
+> Conversation, dans weda2, boîte de Cyril (cyril.toubib0072344@medecin.formation.mssante.fr), le fil « test CDA »
+> reste en gras, barre bleue à gauche, **après lecture de sa conversation**. La ligne ne quitte jamais le gras.
+
+## Ce qui est établi
+
+- **En base de la boîte de Cyril** (`u_ctm_4a6b…`), le fil « test CDA » compte trois messages : INBOX 18 « test CDA »
+  (lu), Envoyés 15 « RE: test CDA » (lu) et INBOX 26 « RE: test CDA » (**non lu**). Les copies 15 et 26 portent le
+  **même Message-ID** (`d5901d28…`) : c'est une réponse que la boîte s'est envoyée à elle-même.
+- **L'ouverture de la conversation est bien passée** : Seq montre `GET /api/v1/Mail/conversation/d5901d28…?page=1`
+  à 21:22:38 UTC, statut 200. INBOX 26 est resté non lu après cet appel.
+- **Côté serveur** (`ConversationService`, api-mail à `eba4d61a`) :
+  - `Bubbles` garde **une bulle par Message-ID**. Pour un message dont l'expéditeur est la boîte, elle choisit la
+    copie d'Envoyés (ligne ~324 : `OrderByDescending(m => m.InSentFolder == IsBox(m.From.Address))`). La bulle est
+    donc **envoyée** ;
+  - `MarkReadAsync` (ligne ~336) ne marque lues que les bulles **reçues** (`!b.IsSent && !b.Mail.IsRead`). La copie
+    de la boîte de réception (26) n'est jamais marquée lue.
+- **Côté clients**, l'ouverture marque aussi lus, dans la liste, les seuls messages de direction `Received` :
+  - weda2 : `mail-conversation.component.ts`, `loadRecent$` → `state.markListedRead(page.messages.filter(Received))` ;
+  - mobile : `conversation-chat.page.ts:416`, même filtre.
+
+  La ligne du fil affiche souvent la copie 26 elle-même, puisque c'est le message le plus récent du dossier listé :
+  elle reste non lue dans la liste, d'où le gras et la barre bleue.
+- **Origine** : task-487 (vue chat), règle « une copie par message » ; task-494 a ensuite fait suivre au gras les
+  non-lus du fil (`hasUnreadInThread`), ce qui rend le défaut visible sur la ligne. task-545 n'a pas touché
+  `ConversationService`.
+- **Le filet ne l'a pas vu** : E2E-CONV-001 et E2E-CONV-004 déposent des messages **d'un confrère**, jamais un message
+  que la boîte s'envoie. C'est un trou du filet.
+- **Quand cela arrive** : une boîte qui s'écrit à elle-même. C'est courant en recette, et possible en exploitation :
+  une copie à soi-même, ou un membre d'une boîte organisationnelle qui écrit à la même boîte.
+
+## Objectif
+
+En tant que médecin en mode Conversation, je veux qu'**ouvrir la conversation d'un fil le marque entièrement lu**, y
+compris quand l'un de ses messages est un message que ma boîte s'est envoyé à elle-même, pour que la ligne du fil
+quitte le gras dès que j'ai lu le fil.
+
+1. **Serveur.** À l'ouverture d'une conversation (page 1), toute copie **reçue** non lue d'un message du fil est
+   marquée lue, même quand la bulle affiche la copie d'Envoyés de ce message. La règle « une bulle par Message-ID »
+   ne change pas : la vue chat montre toujours une seule bulle, envoyée.
+2. **Clients.** De retour à la liste, la ligne du fil n'est plus en gras ni marquée d'une barre bleue, **sans
+   recharger la liste**, et le compteur de non-lus du dossier baisse d'autant. Cela vaut aussi quand la ligne affiche
+   la copie reçue d'un message à soi-même. Le moyen est libre : le serveur rend les copies qu'il a lues, ou le client
+   relit les lignes du fil. Ajouter un champ au contrat n'est pas un impact (`contract_impact.py`).
+3. **Rien d'autre ne bouge** :
+   - un message arrivé **pendant** que la conversation est ouverte reste non lu jusqu'au clic sur la pastille
+     « nouveaux messages » (task-487) ;
+   - la route de fil (`GET /api/v1/mail/thread/{messageId}`) ne marque toujours rien lu ;
+   - le mode Liste ne change pas.
+
+**Hors périmètre** : la liste qui n'affiche le toast de nouveau message que sur le tableau de bord de weda2, constatée
+le même jour (sans lien).
+
+## Definition of Done
+
+- [ ] Build passes on every listed repo (0 errors)
+- [ ] Tests pass (0 failures) on every listed repo
+- [ ] Tests unitaires du marquage lu à l'ouverture d'une conversation : copie reçue d'un message à soi-même marquée
+  lue ; copie d'Envoyés jamais touchée ; message d'un confrère inchangé (déjà marqué lu)
+- [ ] Test d'intégration de bout en bout pour `GET /api/v1/Mail/conversation/{messageId}` (page 1) : un fil dont un
+  message existe en copie Envoyés et en copie INBOX non lue (même Message-ID) ; après l'appel, la copie INBOX est
+  **lue en base** et une bulle unique, envoyée, est servie (cas nominal). Cas d'échec : page 2 ne marque rien lu.
+  Vu rouge (règle 1b)
+- [ ] La trace `MailRead` de la copie reçue marquée lue porte la **personne réelle** qui ouvre la conversation, avec
+  son rôle (règle 14) ; test d'intégration avec deux personnes rattachées à la même boîte, qui lit l'auteur dans la
+  trace
+- [ ] weda2 : spec du retour à la liste. La ligne du fil (dont la ligne qui affiche la copie reçue d'un message à
+  soi-même) n'est plus en gras, sans relecture de la liste ; compteur de non-lus du dossier mis à jour. Vu rouge
+- [ ] Mobile : même spec, sur `conversation-chat.page` et `mail-state.service`. Vu rouge
+- [ ] Trou du filet : scénario **E2E-CONV-005** v1 ajouté dans `Api/Mail/e2e/scenarios.yml` (clients : mobile
+  `requis`, angular `requis`), implémenté dans les deux clients, prouvé rouge sur le bug non corrigé ; ligne ajoutée
+  dans `conventions/e2e.md` (« un fil e2e qui ne contient que des messages de confrères ne prouve pas la lecture d'un
+  message à soi-même »). Attendu du scénario : le test dépose un message d'un confrère, puis la boîte y répond **à
+  elle-même** (copie Envoyés et copie INBOX non lue, même Message-ID). En mode Conversation, la ligne du fil est en
+  gras ; le praticien ouvre la vue chat, puis revient à la liste : la ligne n'est plus en gras, et relus du serveur,
+  tous les messages du fil sont lus
+- [ ] `/e2e` vert : socle + E2E-CONV-005 sur les deux clients
+- [ ] Aucune donnée de santé en clair dans les logs (objet, contenu, adresse en clair)
+
+## Manual Test Plan
+
+- Backend : `cd Api/Mail && dotnet run --project src/AppHost` ; weda2 : `cd Client/Angular/front && npm run start:weda2` ;
+  mobile : `cd Client/Mobile && npm start` (ou `/recette task-556`).
+- Boîte : celle du praticien connecté (sur le poste, la boîte de Cyril ou de Virginie).
+
+1. Dans weda2, mode **Conversation**, boîte de réception. Prendre un message d'un confrère sans réponse.
+2. Y répondre **à soi-même** (l'adresse de la boîte en destinataire). Attendre que la réponse arrive dans la boîte de
+   réception : la ligne du fil est en gras, barre bleue.
+3. Ouvrir la ligne : la vue chat montre le fil, la réponse en bulle envoyée, une seule fois.
+4. Revenir à la liste **sans recharger** : la ligne n'est plus en gras, plus de barre bleue ; le compteur de non-lus de
+   la boîte de réception a baissé.
+5. Recharger la page (Ctrl+F5) : la ligne reste lue.
+6. Cas déjà en base sur le poste : boîte de Cyril, fil « test CDA » (INBOX 26 non lu). Ouvrir sa conversation, revenir
+   à la liste : la ligne quitte le gras.
+7. Mobile (http://localhost:8100), mode Conversation : même parcours (étapes 2 à 4), après « tirer pour rafraîchir ».
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : médecine de ville
+- **Vague Ségur** : hors Ségur — correctif de l'état de lecture d'une vue existante, sans exigence DSR nouvelle
+- **Exigences DSR honorées** : non applicable — aucun échange MSSanté nouveau ; le message reste un message ordinaire
+- **INS** : non applicable — aucune identité patient manipulée
+- **Authentification PS** : inchangée — PSC (e-CPS), eIDAS substantiel
+- **Habilitations** : personnes rattachées à la boîte sous verdict récent de l'opérateur (règle 14) ; titulaire,
+  délégataire et membre lisent le fil de la même façon
+- **Interop CI-SIS** : non applicable — en-têtes RFC 5322 (`Message-ID`, `In-Reply-To`) déjà lus, inchangés
+- **Tracé PGSSI-S** : la lecture de la copie reçue à l'ouverture est tracée `MailRead` au nom de la personne réelle
+  avec son rôle (trace existante de `EmailFlagService`) ; famille `HealthDataAccess`, conservation 3 653 jours
+  (règle 14)
+- **Consentement patient** : non applicable
+- **Référentiels métier** : aucun
+- **Hébergement HDS** : oui — base de la boîte (état de lecture des messages déjà conservés)
+- **AIPD / impact RGPD** : inchangé — aucune donnée nouvelle, seul l'état lu d'un message existant change
