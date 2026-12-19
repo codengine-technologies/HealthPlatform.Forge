@@ -15658,6 +15658,13 @@
 {"ts":"2026-12-19T14:55:26+01:00","run_id":"-","type":"step_start","task":"task-555","step":"lint-mobile"}
 {"ts":"2026-12-19T14:55:26+01:00","run_id":"-","type":"step","task":"task-555","step":"lint-mobile","status":"skipped","note":"client-mobile non touché","iterations":null,"duration_ms":222}
 {"ts":"2026-12-19T14:55:27+01:00","run_id":"-","type":"step_start","task":"task-555","step":"e2e"}
+{"ts":"2026-12-19T14:58:37+01:00","run_id":"-","type":"cmd","task":"task-555","step":"e2e","repo":"client-mobile","kind":"e2e","label":"both","cwd":"Client/Mobile","cmd":"npm run e2e:headless:all","duration_ms":184341,"exit_code":0}
+{"ts":"2026-12-19T14:58:49+01:00","run_id":"-","type":"cmd","task":"task-555","step":"e2e","repo":"api-mail","kind":"e2e","label":"gate","cwd":".","cmd":"dotnet Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog Api/Mail/e2e/scenarios.yml --scope socle --report mobile=/tmp/forge-e2e/task-555/mobile-report.json --report angular=/tmp/forge-e2e/task-555/angular-report.json --out /tmp/forge-e2e/task-555/e2e-log.md","duration_ms":730,"exit_code":0}
+{"ts":"2026-12-19T14:59:01+01:00","run_id":"-","type":"step","task":"task-555","step":"e2e","status":"ok","note":"","iterations":null,"duration_ms":214261}
+{"ts":"2026-12-19T14:59:02+01:00","run_id":"-","type":"step_start","task":"task-555","step":"review"}
+{"ts":"2026-12-19T15:00:21+01:00","run_id":"-","type":"step","task":"task-555","step":"review","status":"ok","note":"","iterations":null,"duration_ms":79240}
+{"ts":"2026-12-19T15:00:22+01:00","run_id":"-","type":"step_start","task":"task-555","step":"tech-writer"}
+{"ts":"2026-12-19T15:00:22+01:00","run_id":"-","type":"step","task":"task-555","step":"tech-writer","status":"skipped","note":"aucun EPIC lié","iterations":null,"duration_ms":178}
 {"ts":"2026-12-19T14:57:22+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-545","step":"lint-mobile"}
 {"ts":"2026-12-19T14:57:42+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-545","step":"lint-mobile","repo":"client-mobile","kind":"lint","label":"","cwd":"Client/Mobile","cmd":"npm run lint","duration_ms":20286,"exit_code":0}
 {"ts":"2026-12-19T14:57:50+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-545","step":"lint-mobile","status":"ok","note":"","iterations":0,"duration_ms":28486}

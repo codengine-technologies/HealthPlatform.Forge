@@ -180,7 +180,10 @@ consigne au `## Develop log`.
 | /sonar | skipped | 0.1 s | — | — | — | api-mail non touché |
 | /lint-angular | ok | 5 min 02 s | 2 (8.6 s) | 1 (2 min 32 s) | — | 1 itération(s), client-angular 2B/1T |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
-| **Total cycle** | | **17 min 13 s** | **18 (11 min 02 s)** | **9 (7 min 22 s)** | **0 (0.0 s)** | |
+| /e2e | ok | 3 min 34 s | — | — | — | e2e ×2 (3 min 05 s) |
+| /review | ok | 1 min 19 s | — | — | — | — |
+| /tech-writer | skipped | 0.1 s | — | — | — | aucun EPIC lié |
+| **Total cycle** | | **22 min 07 s** | **18 (11 min 02 s)** | **9 (7 min 22 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×7 (2 min 19 s)
 
@@ -298,6 +301,23 @@ client-mobile  : aucun impact
 client-angular : aucun impact
 ```
 
+### Passage 2 (validation finale) — APPROVED
+
+- Relecteur indépendant reviewer, Opus 5.5. Diff vide depuis 0820b34b. Build et suite
+  de /develop réutilisés par marqueur vert. Branche à jour avec la cible. DoD 15/15,
+  recette humaine à faire. Aucune reprise. Aucune synchronisation conflictuelle.
+- Serena : indisponible (permission MCP du relecteur), repli git grep. Vérification
+  complémentaire par analyse TypeScript des imports, y compris multilignes, dans les
+  20 fichiers consommateurs. Aucun import des symboles retirés.
+- Règle 1b : preuves du passage 1, socle et parité au vert. Aucun endpoint touché.
+  Contrats revérifiés, code 0, mêmes avertissements de lecture tolérante.
+
+```
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
+```
+
 ## Lint log
 
 - Mode A, base `origin/feature/nova-mss-weda-integration`, lint limité à `tag:scope:mss`,
@@ -317,3 +337,39 @@ client-angular : aucun impact
 
 ## Lint mobile log
 - skipped — no mobile change
+
+## E2E log
+
+| Voie | Déclencheur | Résultat sur montage commun | Tests | Durée |
+|---|---|---|---|---|
+| mobile | client-angular | jouée, verte | 1/1 | 183,76 s |
+| angular | client-angular | jouée, verte | 2/2 | 181,31 s |
+
+- Mobile : montage 121,25 s, suite 43,73 s, parité 0,73 s, attente Angular 15,70 s, démontage 1,91 s.
+- Angular : backend partagé 122,16 s, suite 58,29 s, parité 0,72 s, démontage commun.
+- Catalogue `Api/Mail/e2e/scenarios.yml` à e5dba884. Aucun flaky, aucune quarantaine
+  ni divergence sur le périmètre, aucun parcours changé sans scénario. Démontage complet,
+  six ports libres et aucun conteneur de test résiduel.
+- La voie Angular joue weda2. Le rendu du paquet autonome est vérifié séparément en Chromium.
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12695 — `awaiting-human-merge`
+
+## Amélioration continue
+
+- Consigne budget-initial-mss dans `conventions/angular.md`. Tests de chargement différé et du
+  rendu autonome. Aucun EPIC associé, pas de documentation d’EPIC à régénérer.
