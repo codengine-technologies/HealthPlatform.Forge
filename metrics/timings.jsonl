@@ -15444,6 +15444,7 @@
 {"ts":"2026-12-19T14:18:35+01:00","run_id":"-","type":"step","task":"task-546","step":"lint-angular","status":"ok","note":"Dérogation humaine budget MSS, lint, weda2 et tests verts","iterations":1,"duration_ms":39059}
 {"ts":"2026-12-19T14:18:36+01:00","run_id":"-","type":"step_start","task":"task-546","step":"lint-mobile"}
 {"ts":"2026-12-19T14:18:36+01:00","run_id":"-","type":"step","task":"task-546","step":"lint-mobile","status":"skipped","note":"aucun changement mobile","iterations":null,"duration_ms":183}
+{"ts":"2026-12-19T14:23:00+01:00","run_id":"-","type":"step_start","task":"task-544","step":"start"}
 {"ts":"2026-12-19T14:21:21+01:00","run_id":"-","type":"step_start","task":"task-552","step":"tech-writer"}
 {"ts":"2026-12-19T14:18:40+01:00","run_id":"-","type":"step_start","task":"task-546","step":"e2e"}
 {"ts":"2026-12-19T14:21:37+01:00","run_id":"-","type":"cmd","task":"task-546","step":"e2e","repo":"client-mobile","kind":"e2e","label":"both","cwd":"Client/Mobile","cmd":"npm run e2e:headless:all","duration_ms":173800,"exit_code":0}
