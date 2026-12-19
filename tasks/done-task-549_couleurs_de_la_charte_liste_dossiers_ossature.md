@@ -137,7 +137,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 37 s | — | — | — | e2e ×4 (6 min 18 s), socle et E2E-MAILBOX-008, mobile 1/1, angular 3/3, parité verte |
 | /review | ok | 50 s | 4 (2 min 54 s) | 1 (1 min 53 s) | — | client-angular 4B/1T, APPROVED, PR Azure DevOps 12694 |
-| **Total cycle** | | **14 min 57 s** | **21 (10 min 47 s)** | **15 (16 min 01 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 1 min 05 s | — | — | — | E029, 3 tâches, 0 règle clôturée, modèle task-driven |
+| **Total cycle** | | **16 min 02 s** | **21 (10 min 47 s)** | **15 (16 min 01 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×16 (4 min 42 s)
 

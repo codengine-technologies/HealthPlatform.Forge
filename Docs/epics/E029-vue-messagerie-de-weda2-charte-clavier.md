@@ -20,6 +20,7 @@
 - [5. Parcours du praticien](#5-parcours-du-praticien)
   - [5.1 Vérifier ou changer de boîte](#51-vérifier-ou-changer-de-boîte)
   - [5.2 Parcourir la liste au clavier](#52-parcourir-la-liste-au-clavier)
+  - [5.3 Retrouver le message ouvert](#53-retrouver-le-message-ouvert)
 - [6. Règles métier transverses](#6-règles-métier-transverses)
 - [7. Contraintes et hypothèses](#7-contraintes-et-hypothèses)
 - [8. Critères d’acceptation](#8-critères-dacceptation)
@@ -53,8 +54,8 @@ Le médecin retrouve dans la messagerie les repères visuels et les mots qu'il c
 
 | Fonctionnalité | Ce que le praticien peut faire | Tâche | Statut |
 |---|---|---|---|
-| Boîte active | Vérifier l’adresse au-dessus des dossiers et changer de boîte depuis cette même ligne. | task-552 | 🟢 Prête à valider |
-| Repères visuels de Weda | Repérer le message ouvert et le filtre actif, lire les compteurs des dossiers et les initiales sur fond coloré. | task-549 | 🟡 En cours |
+| Boîte active | Vérifier l’adresse au-dessus des dossiers et changer de boîte depuis cette même ligne. | task-552 | ✅ Validée |
+| Repères visuels de Weda | Repérer le message ouvert et le filtre actif, lire les compteurs des dossiers et les initiales sur fond coloré. | task-549 | 🟢 Prête à valider |
 | Liste au clavier | Parcourir les messages avec les flèches, ouvrir un message avec Entrée et cocher des lignes avec Espace en mode sélection. | task-546 | 🟢 Prête à valider |
 
 Le [bilan d’avancement](#état-de-couverture-2026-12-19) figure en fin de document.
@@ -89,6 +90,12 @@ Appuyez sur Tab pour rejoindre le message ouvert ou, à défaut, le premier mess
 - Entrée ouvre le message. Avec le volet de lecture, la ligne reste active. Sans volet, « Retour » ramène à cette ligne.
 - En mode sélection, Espace coche ou décoche la ligne et met le compteur à jour. Hors de ce mode, Espace ouvre le message.
 - Appuyez sur Tab pour parcourir les commandes de cette seule ligne. Après la dernière commande, Tab quitte la liste. Pour atteindre un autre message, utilisez les flèches depuis la ligne.
+
+### 5.3 Retrouver le message ouvert
+
+1. Choisissez un dossier. Le fond gris suit le pointeur quand vous survolez la liste.
+2. Ouvrez un message puis déplacez le pointeur sur une autre ligne. Le repère bleu reste sur le message ouvert.
+3. Appliquez un filtre. Son bouton prend le bleu de Weda. Les initiales sur fond coloré et les compteurs des dossiers restent lisibles.
 
 ---
 
@@ -125,11 +132,11 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 
 | Fonctionnalité | Statut | Couverture | Tâche contributive |
 |---|---|---|---|
-| Boîte active | 🟢 Prête à valider | 100 % | task-552 |
-| Repères visuels de Weda | 🟡 En cours | 0 % | task-549 |
+| Boîte active | ✅ Validée | 100 % | task-552 |
+| Repères visuels de Weda | 🟢 Prête à valider | 100 % | task-549 |
 | Liste au clavier | 🟢 Prête à valider | 100 % | task-546 |
 
-**Couverture EPIC consolidée : 67 %** (deux fonctionnalités sur trois prêtes pour la recette). La couverture compte les fonctionnalités terminées, sans estimer la part du travail en cours.
+**Couverture EPIC consolidée : 100 %** des trois fonctionnalités réalisées. Le changement de boîte est validé. Les repères visuels et la navigation au clavier restent à vérifier en recette.
 
 ---
 
@@ -139,6 +146,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 
 - v0.1 — L’adresse de la boîte remplace le titre « Dossiers ». La liste et le volet de lecture gagnent une ligne en hauteur. Le médecin garde l’adresse sous les yeux lorsqu’il lit un message.
 - v0.2 — Le médecin peut lire et trier ses messages au clavier. « Retour » le ramène à sa ligne et le compteur indique combien de messages il a cochés.
+- v0.3 — La liste et les dossiers reprennent les couleurs de Weda. Les petits textes sont agrandis pour faciliter la lecture des compteurs et des indications de suivi.
 
 ---
 

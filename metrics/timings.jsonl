@@ -15574,3 +15574,5 @@
 {"ts":"2026-12-19T14:41:44+01:00","run_id":"-","type":"step","task":"task-553","step":"review","status":"failed","note":"Relecture humaine et double provisionnement sur VM libre requis","iterations":null,"duration_ms":36293}
 {"ts":"2026-12-19T14:42:49+01:00","run_id":"-","type":"step_start","task":"task-549","step":"review"}
 {"ts":"2026-12-19T14:43:39+01:00","run_id":"-","type":"step","task":"task-549","step":"review","status":"ok","note":"APPROVED, PR Azure DevOps 12694","iterations":null,"duration_ms":50351}
+{"ts":"2026-12-19T14:43:44+01:00","run_id":"-","type":"step_start","task":"task-549","step":"tech-writer"}
+{"ts":"2026-12-19T14:44:49+01:00","run_id":"-","type":"step","task":"task-549","step":"tech-writer","status":"ok","note":"E029, 3 tâches, 0 règle clôturée, modèle task-driven","iterations":null,"duration_ms":65162}
