@@ -467,3 +467,15 @@ Socle + 3 scénarios créés : E2E-BIO-011, E2E-CONV-005, E2E-MAILBOX-008
 - `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/422 [label: awaiting-human-merge]
 - `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12696 [label: awaiting-human-merge]
 - `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/161 [label: awaiting-human-merge]
+
+## Merged
+
+- 2026-12-19T21:34Z — `/merge task-545 --i-tested` (humain, après la recette ok du 2026-12-19).
+- `api-mail` : PR #422 squash-mergée, commit `53e474df` sur `develop`. CI verte :
+  https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/50541945724
+- `client-mobile` : PR #161 squash-mergée, commit `ad2d91ca` sur `develop`. CI verte :
+  https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/50541959377
+- `client-angular` : PR 12696 complétée (squash) dans `feature/nova-mss-weda-integration`, commit `65e4cc57`, correctifs
+  de recette `ae3efc71` et `37f628f7` compris.
+- Branches de la task supprimées (distantes) ; labels `awaiting-human-merge` retirés sur GitHub. Nuit e2e du
+  2026-12-19 verte.
