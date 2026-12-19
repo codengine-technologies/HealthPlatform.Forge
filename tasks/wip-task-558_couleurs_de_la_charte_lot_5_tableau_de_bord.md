@@ -1,6 +1,7 @@
 # todo-task-558.md — Couleurs de la charte, lot 5 : tableau de bord et ses widgets
 
 **Repos**: client-angular
+**Couloir**: forge-5
 **Dependencies**: task-549 (mergée : test « jetons définis »)
 **Epic**: E029
 
