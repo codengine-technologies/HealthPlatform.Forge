@@ -180,14 +180,14 @@ différents (task-542 : le libellé du patient ; celle-ci : la barre et les sect
 |---|---|---|---|---|---|---|
 | /start | ok | 53 s | — | — | — | — |
 | /develop | ok | 15 min 38 s | 4 (2 min 40 s) | 10 (24 min 13 s) | — | api-mail 1B/3T, client-angular 3B/7T, synchronisation 1 |
-| /review-code | ok | 1 min 46 s | — | — | — | — |
+| /review-code | ok | 3 min 27 s | — | — | — | revue de la synchronisation 1 |
 | /sonar | skipped | 0.1 s | — | — | — | aucun fichier analysé par Sonar |
 | /lint-angular | ok | 45 s | — | — | — | 0 erreur ESLint |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 2 min 54 s | — | — | — | e2e ×2 (2 min 30 s) |
 | /review | ok | 29 min 04 s | 1 (1 min 02 s) | 1 (27 min 22 s) | — | api-mail 1B/1T |
 | /tech-writer | ok | 1 min 01 s | — | — | — | — |
-| **Total cycle** | | **52 min 04 s** | **5 (3 min 43 s)** | **11 (51 min 36 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **53 min 45 s** | **5 (3 min 43 s)** | **11 (51 min 36 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (38 s), restore ×1 (47 s)
 
@@ -397,6 +397,44 @@ synchronisation sur le poste, par `/develop task-543 --synchro`.
 
 - Aucun nouveau. Recommandation : refaire la recette après la synchronisation, car le code testé ne contenait pas la
   vue de task-542.
+
+### Passage 4 (revue de la synchronisation, 2026-12-19) — APPROVED
+
+- **approved at** : api-mail `95a65645`, client-angular `556bc23c` (les SHA de fusion). Le commit `8938f983` (test
+  adapté au contrat de task-470), poussé après la fusion, a été relu ici et sera dans le diff de la validation finale.
+- Relecteur : `reviewer` (indépendant), sur `git show --remerge-diff` des deux fusions et sur `8938f983`.
+- **client-angular, fusion `556bc23c`** :
+  - `mail-body.component.html` : la garde `&& !isShowingBiology` de task-543 est reportée dans la mise en forme de
+    task-542. Libellés, `data-testid` et `[title]` inchangés. `[patientInHeader]` (task-542) et `medical-doc-pdf-frame`
+    (task-470) sont présents ;
+  - `biology.component.html`. Le côté intégration ne faisait que reformater les trois blocs (`git diff -w`). Les
+    règles 1 et 2 de task-543 tiennent. Le `title` statique est retiré, sans doublon d'attribut. Le compte de section
+    ne s'affiche que plié. Les gardes `patientInHeader()` de task-542 sont gardées ;
+  - fusions automatiques sans perte. `totalValues` est retiré sans appelant restant. Le cache `WeakMap` de
+    `medicalDocumentsWithBiology` reste valable avec le getter `patientInHeader` et le `downloadPdf` de task-470 ;
+  - aucun test de task-542 ni de task-470 retiré. Les sélecteurs `biology-stat-*` ne restent que dans les assertions
+    d'absence de task-543 (E2E-BIO-011, `biology.component.anomalies.spec.ts`).
+- **client-angular, `8938f983`** : pas un « vert qui ment ». Après la bascule en vue structurée et `mockClear()`, seul
+  `downloadPdf` peut produire l'appel `('INBOX', 1, 'guid-pdf')`, et la mutation `(click)="0"` le confirme. Le retrait
+  de l'import `of` en double est sans effet sur le test de task-470.
+- **api-mail, fusion `95a65645`** : `--remerge-diff` vide, donc ni conflit ni résolution cachée. Le catalogue porte
+  E2E-BIO-011 v1, sans identifiant en double (135 entrées).
+- **4c — consommateurs du contrat** (`contract_impact.py check`, code 0) :
+  - api-mcp : aucun impact ;
+  - client-mobile : aucun impact (avertissement de lecture tolérante, sans effet) ;
+  - client-angular : aucun impact (même avertissement).
+- Serena : utilisé (2 recherches, `find_referencing_symbols` sur `downloadPdf` et `patientInHeader`). Les deux sont
+  vides, puisque le serveur TypeScript ne voit pas les gabarits. Complété par `git grep`.
+
+#### Suggestions (non bloquantes)
+
+- S1 — `mail-body.component.spec.ts:488` : ajouter `expect(downloadMedicalDocumentPdf).toHaveBeenCalledTimes(1)`. Un
+  clic ferait alors un seul appel, sans dépendre de la vue structurée, ce qui protège si un `detectChanges` est ajouté
+  avant le clic.
+
+#### Arbitrage humain
+
+- Aucun nouveau. Celui du passage 1 (vue HPRIM du document) reste à signaler au HAG. Refaire la recette avant le merge.
 
 ## Sonar log
 
