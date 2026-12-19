@@ -78,6 +78,22 @@
 - Build weda2 et 12 cibles de tests verts dont 9 en cache. 5 481 tests rejoués avec couverture. ESLint conserve deux erreurs import/no-duplicates préexistantes dans `mss-mail.component.ts` et 109 avertissements hors diff. Sonar sans objet.
 - Socle sur api-mail `0b49c09f`, mobile `ad2d91ca` et Angular `d0fa9887`. Un test mobile et deux tests Angular verts au premier essai, parité verte.
 
+### v0.5 — task-558 — Indicateurs du tableau de bord
+
+[client-angular #12699](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12699) attend la recette humaine sous le label `awaiting-human-merge`.
+
+#### Implémentation
+
+- Dans `front/libs/mss/src/`, sept feuilles de `features/dashboard/` et des widgets `ui/` emploient 175 références Weda définies. Aucun repli, hexadécimal, rgba ou corps fixe. Aucun changement de contrat, de dépendance ou de parcours.
+- `0e9a33e4` garde la barre critique opaque et distingue les nuances des traits et des textes. Les résultats critiques et anormaux suivent les mêmes couleurs que la fiche patient. Les styles internes de la valeur relèvent de task-557.
+
+#### Preuves et limites
+
+- Six exceptions retirées de `design-tokens.spec.ts`, 31 usages inconnus avant migration puis zéro. Sur les exemples isolés dans Chromium, contraste minimal de 3,04:1 pour les traits et 5,17:1 pour les textes contrôlés. Comparer les écrans complets en recette.
+- Une reprise, `fe1305e5`. Le contrôle du trait « Non lus » voit l’ambre à la place du bleu Weda, puis passe sur les deux fonds à 6,47:1 et 6,70:1. Prévention dans `conventions/angular.md`.
+- Build weda2 et suite complète verts, 9 cibles sur 12 en cache. Builds affectés verts, 5 481 tests rejoués sans cache. Lint MSS inchangé, deux erreurs import/no-duplicates préexistantes et 109 avertissements hors diff. Stylelint sans erreur. Sonar sans objet.
+- Socle sur api-mail `0b49c09f`, mobile `ad2d91ca` et Angular `fe1305e5`. Un test mobile et deux tests Angular réussis au premier essai, parité verte.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -100,3 +116,4 @@
 | task-549 | Charte Weda pour la liste, les dossiers et la structure de page, contrôle des jetons | Intégrée, client-angular #12694 | Aucune |
 | task-552 | Sélecteur en tête des dossiers et scénario E2E-MAILBOX-008 v1 | Intégrée, api-mail #419 et client-angular #12692 | Aucune |
 | task-557 | Charte Weda de la fiche patient et des signaux biologiques | Recette humaine, client-angular #12698 | Aucune |
+| task-558 | Couleurs, indicateurs et typographie du tableau de bord | Recette humaine, client-angular #12699 | Aucune |

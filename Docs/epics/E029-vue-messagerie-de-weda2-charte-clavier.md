@@ -22,6 +22,7 @@
   - [5.2 Parcourir la liste au clavier](#52-parcourir-la-liste-au-clavier)
   - [5.3 Retrouver le message ouvert](#53-retrouver-le-message-ouvert)
   - [5.4 Lire les résultats de biologie](#54-lire-les-résultats-de-biologie)
+  - [5.5 Lire le tableau de bord](#55-lire-le-tableau-de-bord)
 - [6. Règles métier transverses](#6-règles-métier-transverses)
 - [7. Contraintes et hypothèses](#7-contraintes-et-hypothèses)
 - [8. Critères d’acceptation](#8-critères-dacceptation)
@@ -61,7 +62,7 @@ Le médecin retrouve dans la messagerie les repères visuels et les mots qu'il c
 | Rédaction et conversation | Reconnaître les commandes de rédaction, de conversation et de l’assistant aux couleurs de Weda. | task-550 | 🟡 En cours |
 | Lecture des messages | Repérer les pièces jointes et les signalements dans un message. | task-551 | 🟡 En cours |
 | Fiche patient et biologie | Distinguer les résultats normaux, anormaux et critiques dans la grille et sur les jauges. | task-557 | 🟢 Prête à valider |
-| Tableau de bord | Retrouver les couleurs de Weda sur les indicateurs du tableau de bord. | task-558 | 🟡 En cours |
+| Tableau de bord | Repérer les messages non lus et distinguer les anomalies des résultats critiques. | task-558 | 🟢 Prête à valider |
 | Journal des actes | Distinguer les filtres et les lignes du journal par leur couleur. | task-559 | Prévue |
 | Carnet de contacts | Retrouver les repères visuels de Weda en recherchant un confrère. | task-560 | Prévue |
 | Réglages et boîtes | Repérer les commandes des réglages, signatures, modèles et boîtes. | task-561 | Prévue |
@@ -92,6 +93,7 @@ flowchart TD
     C --> A
     D --> E["Repérer le message dans la liste"]
     E --> F["Ouvrir le message pour le lire"]
+    B -->|Oui| J["Consulter les compteurs du tableau de bord"]
     A --> H["Rechercher un patient"]
     H --> I["Ouvrir sa fiche et consulter ses résultats"]
     E --> G["Sélectionner plusieurs messages pour les trier"]
@@ -116,7 +118,7 @@ Appuyez sur Tab pour rejoindre le message ouvert ou, à défaut, le premier mess
 ### 5.3 Retrouver le message ouvert
 
 1. Choisissez un dossier. Le fond gris suit le pointeur quand vous survolez la liste.
-2. Ouvrez un message puis déplacez le pointeur sur une autre ligne. Le repère bleu reste sur le message ouvert.
+2. Ouvrez un message puis déplacez le pointeur sur une autre ligne. Le trait vert reste sur le message ouvert. Le bleu signale les messages non lus.
 3. Appliquez un filtre. Son bouton prend le bleu de Weda. Les initiales sur fond coloré et les compteurs des dossiers restent lisibles.
 
 ### 5.4 Lire les résultats de biologie
@@ -124,6 +126,12 @@ Appuyez sur Tab pour rejoindre le message ouvert ou, à défaut, le premier mess
 1. Recherchez un patient, ouvrez sa fiche puis consultez la chronologie de biologie.
 2. Dans la grille et sur les jauges, le vert indique une valeur normale, l’ambre une anomalie et le rouge une valeur critique. Une valeur sans signalement peut aussi apparaître en couleur neutre.
 3. Sur la petite courbe, un point ambre signale un écart. Lisez la cellule correspondante pour connaître sa gravité. Survolez la valeur pour consulter les bornes de référence et, si elle est fournie, l’interprétation du laboratoire. La flèche indique l’évolution par rapport à la mesure précédente.
+
+### 5.5 Lire le tableau de bord
+
+1. Repérez le compteur « Non lus » à son trait bleu. Les nombres sur fond bleu indiquent les messages non lus pour chaque étiquette.
+2. Consultez les tuiles « À traiter » et « Bio en attente d’acquittement ». Cliquez sur le nombre de comptes rendus à acquitter pour ouvrir la liste correspondante.
+3. Dans les cartes de patients, un trait ambre signale une anomalie et un trait rouge un résultat critique. Le trait reste visible lorsque vous survolez la carte.
 
 ---
 
@@ -166,7 +174,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Rédaction et conversation | 🟡 En cours | 0 % | task-550 |
 | Lecture des messages | 🟡 En cours | 0 % | task-551 |
 | Fiche patient et biologie | 🟢 Prête à valider | 100 % | task-557 |
-| Tableau de bord | 🟡 En cours | 0 % | task-558 |
+| Tableau de bord | 🟢 Prête à valider | 100 % | task-558 |
 | Journal des actes | Prévue | 0 % | task-559 |
 | Carnet de contacts | Prévue | 0 % | task-560 |
 | Réglages et boîtes | Prévue | 0 % | task-561 |
@@ -183,7 +191,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Commandes de la fiche patient | Prévue | 0 % | task-572 |
 | Commandes de gestion | Prévue | 0 % | task-573 |
 
-**Couverture EPIC consolidée : 18 %**. Sur 22 évolutions prévues, trois sont validées et la fiche patient est prête à vérifier. Seules les évolutions réalisées comptent dans ce calcul.
+**Couverture EPIC consolidée : 23 %**. Sur 22 évolutions prévues, trois sont validées. La fiche patient et le tableau de bord sont prêts à vérifier.
 
 ---
 
@@ -195,6 +203,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 - v0.2 — Le médecin peut lire et trier ses messages au clavier. « Retour » le ramène à sa ligne et le compteur indique combien de messages il a cochés.
 - v0.3 — La liste et les dossiers reprennent les couleurs de Weda. Les petits textes sont agrandis pour faciliter la lecture des compteurs et des indications de suivi.
 - v0.4 — Dans la fiche patient, les résultats de biologie reprennent les couleurs de Weda. La grille et les jauges distinguent les anomalies des valeurs critiques.
+- v0.5 — Le tableau de bord reprend le bleu des messages non lus et les repères ambre et rouge de la fiche patient.
 
 ---
 
