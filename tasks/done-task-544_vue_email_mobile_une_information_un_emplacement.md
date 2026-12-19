@@ -305,7 +305,8 @@ jointes. Données fictives. Stitch est une référence, pas du code.
 | /lint-mobile | ok | 32 s | — | — | — | — |
 | /e2e | ok | 4 min 00 s | — | — | — | e2e ×2 (2 min 58 s) |
 | /review | ok | 5 min 08 s | — | 1 (9.6 s) | — | api-mail 0B/1T |
-| **Total cycle** | | **20 min 32 s** | **7 (2 min 01 s)** | **22 (1 h 19 min)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 1 min 51 s | — | — | — | — |
+| **Total cycle** | | **22 min 23 s** | **7 (2 min 01 s)** | **22 (1 h 19 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×5 (1 min 05 s), restore ×2 (2 min 11 s)
 

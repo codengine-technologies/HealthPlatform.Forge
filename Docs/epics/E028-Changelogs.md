@@ -2,11 +2,20 @@
 
 > **Audience** : équipes techniques, backlog, dette
 > **Vue produit** : [E028-vue-email-allegee-une-information-un-emp.md](E028-vue-email-allegee-une-information-un-emp.md)
-> **Dernière mise à jour** : 2026-12-18
+> **Dernière mise à jour** : 2026-12-19
 
 ---
 
 ## Historique détaillé des changelogs
+
+### v0.3 — task-544 — Lecture et traitement sur mobile
+
+- [API Mail #421](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/421) et [Mobile #160](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/160) en attente de recette commune, label `awaiting-human-merge`.
+- Mobile — `mail-detail` place les métadonnées en premier. `treatment-choices.ts` mémorise le dépliage par session, boîte, dossier et UID. `treatment-ring-steps`, `biology-ack-panel`, `reply-banner` et `mail-handling-toast` regroupent les gestes. `biology` et `mail-body` portent le compteur à un seul endroit.
+- Sur 390 × 844, l’objet passe de 1 015 à 72 px du haut. Le corps passe de 1 352 à 726 px bloc replié ou 1 078 px déplié. Les trois emplacements de traitement sont réunis. Pas de référence Stitch disponible.
+- API Mail — seul `e2e/scenarios.yml` change. E2E-DETAIL-008 v1 est le premier identifiant libre après le scénario d’images distantes. Divergences mobiles levées sur BIO-001, BIO-003, BIO-007, BIO-011, RING-002 et DETAIL-006. Aucune publication NuGet, aucun impact de contrat, Sonar sans fichier à analyser.
+- Tests — mobile 2 512 réussites, lint propre. API Mail 9 106 réussites, 19 ignorés. Sur les bancs de développement, 23 parcours mobiles validés au fil des passes. Porte verte sur le socle et DETAIL-008, deux tests par voie, parité verte. Les six retraits de divergence à version constante ont été vérifiés en développement. Après synchronisation avec develop, build API et 20 tests du catalogue verts.
+- Une reprise puis approbation. Preuves par mutation sur les sous-dossiers, la gravité, le dépliage depuis la liste et le texte du filtre. Voir `conventions/angular.md` et `conventions/e2e.md`. La recette doit notamment confirmer la présentation de l’historique en présence d’un acquittement en attente.
 
 ### v0.2 — task-542 : Vue email du poste, une information, un emplacement
 
@@ -118,13 +127,14 @@
 | Détail d'un message, en-tête (weda2) | `Client/Angular/front/libs/mss/src/features/mail/components/mail-detail/`, `mail-attachment/`, `mail-tag/`, `mail-assignee-picker/` | task-542 |
 | Colonne des dossiers et étiquettes (weda2) | `Client/Angular/front/libs/mss/src/features/mail/components/mail-folder-item/` | task-542 |
 | Panneau latéral et cartes (weda2) | `Client/Angular/front/libs/mss/src/features/mail/components/mail-side-panel/`, `mail-ring-panel/`, `biology-ack-panel/` | task-542 |
-| Catalogue e2e | `Api/Mail/e2e/scenarios.yml` | task-542, task-543 |
+| Lecture et biologie mobiles | `Client/Mobile/src/app/features/mail/components/`, `Client/Mobile/e2e/specs/functional.spec.ts` | task-544 |
+| Catalogue e2e | `Api/Mail/e2e/scenarios.yml` | task-542, task-543, task-544 |
 
 ---
 
 ## Annexe B — Inventaire fonctionnel daté
 
-*À compléter.*
+Au 2026-12-19, trois fonctionnalités sur deux clients, avec un catalogue commun. Deux fonctionnalités sont livrées et la lecture mobile attend la recette.
 
 ---
 
@@ -132,6 +142,6 @@
 
 | Task | État | Contribution |
 |---|---|---|
-| task-542 | archived (mergée le 2026-12-19) | Vue email du poste : colonne de lecture et panneau en cartes, état de traitement à un seul endroit |
-| task-543 | done | Biologie : le nombre d'anomalies dans le seul bouton « Hors norme · N », sections dépliées sans compteur, pliage conservé |
-| task-544 | todo | Vue email mobile : une information, un emplacement ; résorbe la divergence mobile d'E2E-BIO-011 |
+| task-542 | archived (2026-12-19) | Lecture et panneau de traitement du poste |
+| task-543 | archived (2026-12-19) | Compteur et filtrage des anomalies sur le poste |
+| task-544 | done | Lecture mobile et levée de six divergences du catalogue |
