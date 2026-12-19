@@ -141,9 +141,10 @@ le même jour (sans lien).
 | /develop | ok | 4 min 35 s | 15 (6 min 29 s) | 24 (56 min 15 s) | — | api-mail 6B/5T, client-angular 5B/11T, client-mobile 4B/8T |
 | /review-code | ok | 1 min 56 s | — | — | — | — |
 | /sonar | ok | 35 min 00 s | 1 (1 min 30 s) | 5 (31 min 20 s) | 3 (1 min 40 s) | 1 itération(s), api-mail 1B/5T |
-| **Total cycle** | | **45 min 10 s** | **16 (7 min 59 s)** | **29 (1 h 27 min)** | **3 (1 min 40 s)** | |
+| /lint-angular | failed | 4 min 23 s | 1 (33 s) | — | — | 1 itération(s), client-angular 1B/0T, mss:build:production — dépassement du budget, arbitrage de synchronisation |
+| **Total cycle** | | **49 min 34 s** | **17 (8 min 32 s)** | **29 (1 h 27 min)** | **3 (1 min 40 s)** | |
 
-Autres commandes mesurées : lint ×6 (1 min 39 s), restore ×1 (7.7 s)
+Autres commandes mesurées : lint ×11 (4 min 19 s), restore ×1 (7.7 s)
 
 ## Stitch design log
 - Stitch indisponible (MCP absent). Aucun écran créé ou remanié, seul l’état de lecture change.
@@ -244,3 +245,14 @@ client-angular : aucun impact
 | Coverage (projet) | 97,5 % | 97,4 % | −0,1 pt |
 | Duplication | 0,3 % | 0,2 % | −0,1 pt |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | = |
+
+## Lint log
+
+- Mode affected, base `origin/feature/nova-mss-weda-integration` actualisée à 58f71ae3. Lint limité au périmètre MSS, build sur toutes les cibles affectées.
+- Nx a contrôlé quatre cibles malgré le filtre tag:scope:mss, sans produire le JSON demandé. Repli documenté, les trois projets MSS ont zéro erreur et 109 avertissements. ESLint sur les trois fichiers de la tâche donne zéro erreur et huit avertissements dont une spec ignorée. Sortie JSON identique avant et après correction automatique. Aucun fichier changé.
+- Arrêt sur mss:build:production, 2,36 Mo pour 1 Mo sur cdc59914. La branche de tâche ne contient pas encore le correctif 9adbb0a0 intégré après son départ. Aucun budget modifié. Arbitrage demandé dans questions/task-556.md le 20 décembre. La tâche reste en cours.
+- Tests affectés avec couverture, lint mobile, porte /e2e, revue finale et rédaction différés. Les parcours verts de développement précèdent la revue et ne remplacent pas la porte.
+
+| Itération | Erreurs avant → après | Avertissements avant → après (fichiers de la tâche) | Build | Tests affectés |
+|---|---|---|---|---|
+| 1/5 | 0 → 0 | 8 → 8 | weda2 en cache, MSS en échec | non joués |

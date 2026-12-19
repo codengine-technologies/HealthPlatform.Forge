@@ -126,6 +126,21 @@
 - Build weda2 et 13 389 tests verts, 9 cibles sur 12 en cache. 5 488 tests affectés rejoués sans cache. Lint MSS inchangé, 2 erreurs import/no-duplicates hors lot et 109 avertissements. Stylelint sans erreur. Sonar sans objet.
 - Socle joué sur api-mail `0b49c09f`, mobile `ad2d91ca` et Angular `91bdb0c0`. Un test mobile et deux tests Angular verts au premier essai, parité verte.
 
+### v0.8 — task-560 — Carnet de contacts et Annuaire santé
+
+[client-angular #12702](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12702) attend la recette humaine avec le label `awaiting-human-merge`.
+
+#### Implémentation
+
+- Sur `7ad1b840`, `front/libs/mss/src/features/contacts/mss-contacts.component.scss` utilise 218 références Weda définies, dont 55 tailles de texte. Aucun repli, hexadécimal, rgba ou corps fixe. Aucun changement de gabarit, de parcours, de contrat ni de dépendance.
+- Retrait de la seule dérogation Contacts dans `front/libs/mss/src/design-tokens.spec.ts`. Le test signale 72 usages de neuf noms absents avant migration, puis zéro. Prévention dans `conventions/angular.md`.
+
+#### Preuves et limites
+
+- Dans Chromium, les textes contrôlés sur éléments isolés atteignent au moins 6,29:1. Le vert de sélection contraste à 8,72:1 avec son liseré sombre. Comparer les écrans complets en recette, y compris les commandes vCard.
+- Builds weda2 et mss verts. Feuille de style de 22,86 ko pour un avertissement à 20 ko et une erreur à 40 ko. Suite complète verte, neuf cibles sur douze en cache. 5 481 tests affectés réussis sans cache. Stylelint propre. ESLint conserve deux erreurs d’import préexistantes et 109 avertissements hors diff. Sonar sans objet.
+- Socle et parité verts sur api-mail `0b49c09f`. Deux tests Angular rejoués, preuve mobile de task-558 réutilisée sur `ad2d91ca`. Le lanceur a attendu trois minutes sur un processus terminé. Ports et conteneurs vérifiés après démontage.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -151,3 +166,4 @@
 | task-552 | Sélecteur en tête des dossiers et scénario E2E-MAILBOX-008 v1 | Intégrée, api-mail #419 et client-angular #12692 | Aucune |
 | task-557 | Charte Weda de la fiche patient et des signaux biologiques | Recette humaine, client-angular #12698 | Aucune |
 | task-558 | Couleurs, indicateurs et typographie du tableau de bord | Recette humaine, client-angular #12699 | Aucune |
+| task-560 | Charte Weda du carnet et de l’annuaire, contraste du repère de sélection | Recette humaine, client-angular #12702 | Aucune |
