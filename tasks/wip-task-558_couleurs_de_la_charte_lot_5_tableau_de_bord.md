@@ -1,6 +1,7 @@
 # todo-task-558.md — Couleurs de la charte, lot 5 : tableau de bord et ses widgets
 
 **Repos**: client-angular
+**Reprises**: 1
 **Couloir**: forge-5
 **Dependencies**: task-549 (mergée : test « jetons définis »)
 **Epic**: E029
@@ -126,7 +127,11 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 25 s | — | — | — | — |
-| **Total cycle** | | **2 min 25 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 4 min 29 s | 2 (39 s) | 4 (2 min 39 s) | — | client-angular 2B/4T |
+| /review-code | changes | 1 min 09 s | — | — | — | reprise 1 |
+| **Total cycle** | | **8 min 04 s** | **2 (39 s)** | **4 (2 min 39 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×2 (8.2 s)
 
 ## Develop log
 
@@ -171,3 +176,25 @@ Ratios de luminance calculés sur les jetons Sass compilés. Contrôle Chromium 
 | Catégorie, doublon, compteur d’étiquette | text-brand, text-primary, text-inverse | 6,29 / 9,74 / 6,70:1 |
 
 La pulsation réduisait l’opacité du trait critique à 60 %. Le trait reste désormais opaque. Le survol gris aurait ramené le trait ambre à 2,95:1.
+
+- client-angular, `0e9a33e4 feat(mss): appliquer les couleurs et tailles Weda au tableau de bord — task-558`. Build weda2 vert, npm test 12/12 cibles dont 9 en cache. Marqueur vert posé.
+- Passe qualité §Q sur les huit fichiers (outil natif /simplify absent, revue directe), aucune simplification supplémentaire. LF homogènes, aucun TypeScript de production. ESLint ciblé 8 fichiers ignorés, Stylelint 0 erreur et un avertissement préexistant selector-not-notation (patient-widget ligne 255).
+- Autocontrôle 7/8, entrée jeton-ds-inexistant enrichie (occurrence 4), socle à jouer. Étape suivante /review --code.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : reviewer indisponible (type Claude non exposé), repli généraliste indépendant. Serena : indisponible (MCP absent), repli git grep.
+- Huit fichiers relus. Règle 1b sans objet, aucun endpoint ni parcours modifié. Contrôle des jetons vu rouge sur 31 usages puis vert.
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
+
+#### À corriger par la reprise
+
+- B1. ui/mail-widget/mail-widget.component.scss:51, le trait « Non lus » reste ambre. Appliquer le bleu Weda et vérifier les deux fonds à 3:1 au moins.
+
+#### Arbitrage humain
+
+Aucun.

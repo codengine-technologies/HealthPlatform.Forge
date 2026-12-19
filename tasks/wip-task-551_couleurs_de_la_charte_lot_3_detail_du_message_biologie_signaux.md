@@ -172,3 +172,79 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
   données ; seule sa couleur change, à visibilité au moins égale (règles 5 et 6).
 - **Hébergement HDS** : inchangé — aucune donnée nouvelle.
 - **AIPD / impact RGPD** : inchangée — même finalité, mêmes données, mêmes destinataires.
+
+## Branches
+
+> **Pré-flight** client-angular  basculé : feat/hpf-task-549-couleurs-de-la-charte-liste-dossiers (task-549 en done-) → feature/nova-mss-weda-integration @58f71ae3
+
+- `client-angular` (pushed, TFS) : feat/hpf-task-551-couleurs-de-la-charte-lot-3-detail-du — depuis feature/nova-mss-weda-integration
+- forge NON MIS À JOUR au premier pull (journal de démarrage local). Synchronisation effectuée par lane.sh sync avant réservation. Dépendance task-549 archivée et intégrée.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-551 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 56 s | — | — | — | — |
+| **Total cycle** | | **1 min 56 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- frontend-design : appliqué (détail, document isolé, biologie, étiquettes, dossiers et anneau).
+- Reprendre les surfaces, contours, ombres et corps Weda sans déplacer les contrôles ni changer les libellés.
+- Distinguer les niveaux biologiques par les familles alerte et erreur. Vérifier les traits et initiales sur les quatre fonds.
+- Conserver les couleurs personnalisées et le bac à sable du document, dont la palette reste autonome.
+- Serena : indisponible (MCP absent), repli git grep.
+- Seul client-angular change, sans DTO, interop, endpoint ni parcours nouveau. Le test design-tokens a rendu 170 usages inconnus de 28 noms avant migration. Sur 15 fichiers, 13 lignes existaient dans pendingMigration. Les deux autres (weda-patient-panel et ui/mail-ring) étaient déjà contrôlés sans tolérance. Les 13 lignes sont retirées sans ajout ni hausse de plafond.
+- Test mail-ring-contrast rouge sur les anciennes valeurs littérales puis sur la mutation --ds-color-icon-warning (1,9817 sur blanc, minimum 3). Les rapports utilisent les valeurs Sass compilées. Les segments sont opaques pour garantir le seuil et les formes restent inchangées. Le panneau prend le même neutre que l’anneau, la légende affiche directement le composant.
+- Le test de mail-tag a reçu deux couleurs vides avant le nouveau lien de style. Une ligne de gabarit fournit la couleur choisie à la feuille pour adapter l’encre sur les tons clairs et foncés. Même fond personnalisé et mêmes commandes. Le document isolé garde son corps de 14 px.
+- Vitest ciblé après migration, 38 tests verts dans quatre fichiers, avant ajout du contrôle de la couleur du panneau.
+
+### Correspondances par rôle
+
+| Ancien jeton | Remplacement selon le rôle |
+|---|---|
+| `--ds-color-background` | `--ds-color-background-surface` |
+| `--ds-color-background-info-strong` | `--ds-color-background-info-subtle` |
+| `--ds-color-background-warning-strong` | `--ds-color-background-error-subtle` |
+| `--ds-color-bg` | `--ds-color-background-surface` |
+| `--ds-color-bg-hover` | `--ds-color-background-hover` |
+| `--ds-color-bg-hover-strong` | `--ds-color-background-hover` |
+| `--ds-color-bg-info` | `--ds-color-background-info-surface` |
+| `--ds-color-bg-muted` | `--ds-color-background-muted` |
+| `--ds-color-bg-secondary` | `--ds-color-background-subtle` |
+| `--ds-color-bg-subtle` | `--ds-color-background-subtle` |
+| `--ds-color-bg-tertiary` | `--ds-color-background-hover` |
+| `--ds-color-border` | `--ds-color-border-default`, `--ds-color-border-subtle`, `--ds-color-text-tertiary` |
+| `--ds-color-brand` | `--ds-color-background-brand-strong`, `--ds-color-border-brand-strong`, `--ds-color-border-focus`, `--ds-color-text-brand` |
+| `--ds-color-danger` | `--ds-color-text-error` |
+| `--ds-color-danger-light` | `--ds-color-background-error-subtle` |
+| `--ds-color-error` | `--ds-color-text-error` |
+| `--ds-color-on-primary` | `--ds-color-text-inverse` |
+| `--ds-color-primary` | `--ds-color-background-brand-strong`, `--ds-color-border-brand-strong`, `--ds-color-border-focus`, `--ds-color-icon-brand`, `--ds-color-text-brand` |
+| `--ds-color-primary-contrast` | `--ds-color-text-link-hover` |
+| `--ds-color-primary-light` | `--ds-color-background-brand-surface` |
+| `--ds-color-primary-soft` | `--ds-color-background-brand-subtle` |
+| `--ds-color-purple-500` | `--ds-color-text-info` |
+| `--ds-color-surface` | `--ds-color-background-surface` |
+| `--ds-color-text` | `--ds-color-text-primary` |
+| `--ds-color-warning` | `--ds-color-border-warning-strong`, `--ds-color-text-warning` |
+| `--ds-color-warning-soft` | `--ds-color-background-warning-subtle` |
+| `--ds-space-md` | `--ds-gap-regular`, `--ds-padding-medium`, `--ds-padding-regular` |
+| `--ds-space-sm` | `--ds-gap-small`, `--ds-padding-small` |
+| `--ds-space-xs` | `--ds-gap-tiny`, `--ds-margin-tiny` |
+| `--ds-text-body-sm-size` | `--ds-font-size-sm` |
+
+### Contrastes de l’anneau
+
+| Signal | Jeton Weda | Blanc | Survol | Sélection | Non lu |
+|---|---|---:|---:|---:|---:|
+| Neutre, étapes restantes, initiales | neutral-500 | 10,05 | 7,91 | 6,76 | 9,43 |
+| Anomalie | warning-800 | 7,99 | 6,30 | 5,38 | 7,50 |
+| Critique | error-700 | 5,17 | 4,07 | 3,48 | 4,85 |
+| À moi, texte blanc à 4,93 | primary-400 | 4,93 | 3,88 | 3,32 | 4,63 |
+| Neutre et étapes renforcés | neutral-700 | 14,74 | 11,61 | 9,92 | 13,83 |
+| Anomalie renforcée | warning-900 | 14,05 | 11,07 | 9,46 | 13,19 |
+| Critique renforcée | error-800 | 7,46 | 5,87 | 5,02 | 7,00 |
+| Initiales renforcées | neutral-900 | 19,30 | 15,20 | 12,99 | 18,11 |

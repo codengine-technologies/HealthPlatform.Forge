@@ -625,7 +625,10 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   task-558 (31 usages, dont `--ds-spacing-md` et `--ds-space-sm`). Pour préserver les espacements,
   vérifier la valeur en pixels de chaque jeton de marge ou de grille. Contrôler aussi les traits de signal
   au survol et au minimum d’opacité d’une animation. Ambre 700 sur fond de survol gris donne 2,95:1.
-- **Occurrences** : 4
+  task-551 (170 usages de 28 noms, dont `--ds-color-primary-contrast`). Mesurer chaque signal sur
+  les quatre fonds de ligne avec les couleurs compilées. Sur la sélection, warning-600 donne 1,33:1
+  et error-600 donne 2,58:1, sous le seuil de 3:1. L’anneau emploie warning-800 et error-700 opaques.
+- **Occurrences** : 5
 
 ### fuseau-fige-sous-vmthreads — `process.env.TZ` ne change pas le fuseau d'un test weda2
 - **Règle** : convention projet (piège d'outillage, invisible au lint)
