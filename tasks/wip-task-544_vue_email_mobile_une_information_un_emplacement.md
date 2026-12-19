@@ -1,6 +1,7 @@
 # todo-task-544.md — Vue email mobile : une information, un seul emplacement
 
 **Repos**: api-mail, client-mobile
+**Couloir**: forge-2
 **Dependencies**: task-542, task-543 (mergées d'abord : elles montent les scénarios e2e que cette tâche résorbe)
 **Epic**: E028
 
