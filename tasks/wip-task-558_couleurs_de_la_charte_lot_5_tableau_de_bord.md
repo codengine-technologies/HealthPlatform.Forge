@@ -127,11 +127,11 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 25 s | — | — | — | — |
-| /develop | ok | 4 min 29 s | 2 (39 s) | 4 (2 min 39 s) | — | client-angular 2B/4T |
-| /review-code | changes | 1 min 09 s | — | — | — | reprise 1 |
-| **Total cycle** | | **8 min 04 s** | **2 (39 s)** | **4 (2 min 39 s)** | **0 (0.0 s)** | |
+| /develop | ok | 3 min 14 s | 4 (1 min 20 s) | 7 (4 min 23 s) | — | client-angular 4B/7T |
+| /review-code | ok | 1 min 06 s | — | — | — | — |
+| **Total cycle** | | **6 min 45 s** | **4 (1 min 20 s)** | **7 (4 min 23 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×2 (8.2 s)
+Autres commandes mesurées : lint ×4 (14 s)
 
 ## Develop log
 
@@ -182,6 +182,7 @@ La pulsation réduisait l’opacité du trait critique à 60 %. Le trait reste d
 - Autocontrôle 7/8, entrée jeton-ds-inexistant enrichie (occurrence 4), socle à jouer. Étape suivante /review --code.
 
 ### Reprise 1 après /review
+- client-angular, fe1305e5 fix(mss) repère Non lus en bleu. Build weda2 et suite complète verts (12 cibles, 9 en cache), marqueur vert renouvelé. Passe qualité manuelle sans changement, ESLint ciblé sans erreur (8 fichiers ignorés), Stylelint vert sur le correctif.
 
 - B1. Un test local Chromium sur la feuille Sass compilée compare la bordure du widget vide et renseigné au jeton Weda résolu indépendamment. Rouge sur 0e9a33e4, ambre rgb(176, 121, 33) au lieu du bleu rgb(48, 62, 245). Vert avec `--ds-color-background-brand-strong`, trait de 3 px à 6,47:1 sur fond subtil et 6,70:1 sur blanc. Le sélecteur n’apparaît que dans le gabarit du widget. Prévention dans `conventions/angular.md`, repere-non-lu.
 - Serena : indisponible (MCP absent), repli git grep. frontend-design : appliqué (repère Non lus).
@@ -203,3 +204,11 @@ client-angular : aucun impact
 #### Arbitrage humain
 
 Aucun.
+
+### Passage 2 (revue anticipée) — APPROVED
+
+- client-angular approved at fe1305e522cc22b991f79e9dd74124ab9428bf75. Relecteur : reviewer indisponible (type Claude non exposé), repli généraliste indépendant. Serena : indisponible (MCP absent), repli git grep.
+- Diff de reprise relu en premier puis huit fichiers. B1 corrigé sans régression, six exceptions retirées, preuves rouge et verte reprises du journal. Règle 1b sans objet, aucun changement de parcours ou d’endpoint. Aucun bloquant ni arbitrage.
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
