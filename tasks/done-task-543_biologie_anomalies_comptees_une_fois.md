@@ -179,17 +179,17 @@ différents (task-542 : le libellé du patient ; celle-ci : la barre et les sect
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 53 s | — | — | — | — |
-| /develop | ok | 47 min 52 s | 2 (1 min 24 s) | 6 (8 min 59 s) | — | api-mail 0B/2T, client-angular 2B/4T, reprise 1 : B1, B2, trou du filet pliage |
-| /review-code | ok | 1 min 46 s | — | — | — | — |
-| /sonar | skipped | 0.1 s | — | — | — | aucun fichier analysé par Sonar |
-| /lint-angular | ok | 45 s | — | — | — | 0 erreur ESLint |
-| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
-| /e2e | ok | 2 min 54 s | — | — | — | e2e ×2 (2 min 30 s) |
-| /review | ok | 29 min 04 s | 1 (1 min 02 s) | 1 (27 min 22 s) | — | api-mail 1B/1T |
-| /tech-writer | ok | 1 min 01 s | — | — | — | — |
-| **Total cycle** | | **1 h 24 min** | **3 (2 min 27 s)** | **7 (36 min 22 s)** | **0 (0.0 s)** | |
+| /develop | ok | 15 min 38 s | 4 (2 min 40 s) | 10 (24 min 13 s) | — | api-mail 1B/3T, client-angular 3B/7T, synchronisation 1 |
+| /review-code | ok | 3 min 27 s | — | — | — | revue de la synchronisation 1 |
+| /sonar | skipped | 7.7 s | — | — | — | synchronisation : la fusion est le seul code nouveau |
+| /lint-angular | ok | 26 s | — | — | — | synchronisation 1 : 0 erreur |
+| /lint-mobile | skipped | 1.0 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 4 min 25 s | — | — | — | e2e ×4 (5 min 55 s), synchronisation 1 : socle + 11, vert |
+| /review | ok | 1 min 38 s | 1 (1 min 02 s) | 1 (27 min 22 s) | — | api-mail 1B/1T, validation finale après synchronisation 1 |
+| /tech-writer | ok | 41 s | — | — | — | — |
+| **Total cycle** | | **27 min 20 s** | **5 (3 min 43 s)** | **11 (51 min 36 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×1 (38 s)
+Autres commandes mesurées : lint ×2 (49 s), restore ×1 (47 s)
 
 ## Develop log
 
@@ -287,6 +287,43 @@ Autres commandes mesurées : lint ×1 (38 s)
 - Passe qualité : no simplification applied. Green marked : client-angular (a36be0c4).
 - Next step : /review task-543 --code
 
+### Synchronisation 1
+
+`/develop task-543 --synchro`, sur le poste, le 2026-12-19 (choix de l'humain après le refus de `/merge`).
+
+| Dépôt | tête avant fusion | base avant fusion | fusion | après fusion |
+|---|---|---|---|---|
+| api-mail | `a99407a4` | `23b8a5ce` | `95a65645` | — |
+| client-angular | `a36be0c4` | `e5cd65be` | `556bc23c` | `8938f983` (test adapté, voir plus bas) |
+
+- **api-mail** : fusion d'`origin/develop` sans conflit (task-470 `b093d4f9`, task-542 `46c8fcb1`).
+- **client-angular** : fusion d'`origin/feature/nova-mss-weda-integration` (task-470 `53d8f055`, task-542 `f711f3a4`),
+  deux fichiers en conflit, résolus en gardant les deux côtés :
+  - `mail-body.component.html` : la garde de task-543 `&& !isShowingBiology` sur le badge « N anomalies » de l'onglet
+    Biologie, dans la mise en forme de task-542 (mêmes libellés, même `data-testid`) ;
+  - `biology.component.html`, trois blocs. Le côté intégration n'y faisait que reformater (vérifié par
+    `diff -w` base / intégration). Gardé de task-543 : le bloc `biology__toolbar-stats` retiré (le nombre n'est écrit
+    qu'une fois, dans le bouton « Hors norme · N »), le `title` statique du bouton retiré (le `[title]` dynamique
+    reste), `data-testid="biology-section-count"` et le compte d'anomalies d'une section masqué quand elle est
+    dépliée (`biology-section-abnormal-count`). Gardé de task-542 : la mise en forme et l'entrée `patientInHeader`
+    (fusionnée sans conflit).
+- **Conflit sémantique trouvé par la suite** : task-470 fait demander le PDF d'un document par l'identifiant de sa pièce
+  (`downloadMedicalDocumentPdf(dossier, uid, pdfAttachmentGuid)`), plus par son nom. Le test de conservation de task-543
+  (« garde le nom du fichier, la bascule PDF / vue structurée et « Télécharger » ») attendait encore
+  `downloadAttachment('INBOX', 1, 'compte-rendu.pdf')` : rouge après fusion. Adapté au contrat de task-470
+  (`pdfAttachmentGuid` dans le document du test, appel du bouton compté après `mockClear`, `downloadAttachment` jamais
+  appelé), dans le commit `8938f983`. Preuve par mutation : `(click)="downloadPdf(doc)"` → `(click)="0"`, rouge
+  `expected "vi.fn()" to be called with arguments: [ 'INBOX', 1, 'guid-pdf' ]`, restauré, vert (26/26).
+- Le même commit retire un `import { of } from 'rxjs'` en double, né de la fusion (chaque côté avait ajouté le sien).
+- Vérifications :
+  - api-mail : build 0 avertissement, 0 erreur ; tests 9 108 réussis, 0 échec, 17 ignorés (intégration 11 min 35 s).
+  - client-angular : `npm ci`, `npm run build` vert. `npm test` lancé depuis Git Bash : rouge en bloc (2 023 échecs,
+    `ngModule`), l'artefact connu du lanceur (lecteur `d:` en minuscule). Rejoué via PowerShell : un seul vrai rouge,
+    le test ci-dessus. Après correction, `nx run-many -t test` via PowerShell : 12 projets verts (mss-lib 223 fichiers).
+- Vert marqué : api-mail `95a65645`, client-angular `8938f983`. Poussé sur les deux dépôts.
+- Serena : non utilisé (résolution de gabarits ; appelants de `downloadPdf` lus dans le gabarit), `git grep`.
+- Next step : /review task-543 --code (revue de la résolution)
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée, 2026-12-18) — CHANGES REQUESTED
@@ -361,19 +398,125 @@ synchronisation sur le poste, par `/develop task-543 --synchro`.
 - Aucun nouveau. Recommandation : refaire la recette après la synchronisation, car le code testé ne contenait pas la
   vue de task-542.
 
+### Passage 4 (revue de la synchronisation, 2026-12-19) — APPROVED
+
+- **approved at** : api-mail `95a65645`, client-angular `556bc23c` (les SHA de fusion). Le commit `8938f983` (test
+  adapté au contrat de task-470), poussé après la fusion, a été relu ici et sera dans le diff de la validation finale.
+- Relecteur : `reviewer` (indépendant), sur `git show --remerge-diff` des deux fusions et sur `8938f983`.
+- **client-angular, fusion `556bc23c`** :
+  - `mail-body.component.html` : la garde `&& !isShowingBiology` de task-543 est reportée dans la mise en forme de
+    task-542. Libellés, `data-testid` et `[title]` inchangés. `[patientInHeader]` (task-542) et `medical-doc-pdf-frame`
+    (task-470) sont présents ;
+  - `biology.component.html`. Le côté intégration ne faisait que reformater les trois blocs (`git diff -w`). Les
+    règles 1 et 2 de task-543 tiennent. Le `title` statique est retiré, sans doublon d'attribut. Le compte de section
+    ne s'affiche que plié. Les gardes `patientInHeader()` de task-542 sont gardées ;
+  - fusions automatiques sans perte. `totalValues` est retiré sans appelant restant. Le cache `WeakMap` de
+    `medicalDocumentsWithBiology` reste valable avec le getter `patientInHeader` et le `downloadPdf` de task-470 ;
+  - aucun test de task-542 ni de task-470 retiré. Les sélecteurs `biology-stat-*` ne restent que dans les assertions
+    d'absence de task-543 (E2E-BIO-011, `biology.component.anomalies.spec.ts`).
+- **client-angular, `8938f983`** : pas un « vert qui ment ». Après la bascule en vue structurée et `mockClear()`, seul
+  `downloadPdf` peut produire l'appel `('INBOX', 1, 'guid-pdf')`, et la mutation `(click)="0"` le confirme. Le retrait
+  de l'import `of` en double est sans effet sur le test de task-470.
+- **api-mail, fusion `95a65645`** : `--remerge-diff` vide, donc ni conflit ni résolution cachée. Le catalogue porte
+  E2E-BIO-011 v1, sans identifiant en double (135 entrées).
+- **4c — consommateurs du contrat** (`contract_impact.py check`, code 0) :
+  - api-mcp : aucun impact ;
+  - client-mobile : aucun impact (avertissement de lecture tolérante, sans effet) ;
+  - client-angular : aucun impact (même avertissement).
+- Serena : utilisé (2 recherches, `find_referencing_symbols` sur `downloadPdf` et `patientInHeader`). Les deux sont
+  vides, puisque le serveur TypeScript ne voit pas les gabarits. Complété par `git grep`.
+
+#### Suggestions (non bloquantes)
+
+- S1 — `mail-body.component.spec.ts:488` : ajouter `expect(downloadMedicalDocumentPdf).toHaveBeenCalledTimes(1)`. Un
+  clic ferait alors un seul appel, sans dépendre de la vue structurée, ce qui protège si un `detectChanges` est ajouté
+  avant le clic.
+
+#### Arbitrage humain
+
+- Aucun nouveau. Celui du passage 1 (vue HPRIM du document) reste à signaler au HAG. Refaire la recette avant le merge.
+
+### Passage 5 (validation finale après la synchronisation 1, 2026-12-19) — APPROVED
+
+- Build + tests : le vert de `/develop` est réutilisé sur les deux dépôts (`green.py check` : api-mail `95a65645`,
+  client-angular `8938f983`).
+- Diff postérieur à l'approbation : api-mail, aucun ; client-angular, `8938f983` seul. Le relecteur indépendant l'a
+  relu au passage 4, et rien n'a changé depuis. `/sonar` a sauté (la fusion est le seul code nouveau), `/lint-angular`
+  n'a rien corrigé (0 erreur).
+- Étape 8 : `origin/develop` et `origin/feature/nova-mss-weda-integration` n'ont pas bougé depuis la fusion (0 commit
+  en retard).
+- 4b : `## E2E log` vert. Le périmètre est le socle + 11 scénarios (ceux de la task et ceux que la fusion a apportés),
+  rapports exécutés sur les deux voies, parité verte. E2E-BIO-011 v1 est au catalogue.
+- 4c : `contract_impact.py check` code 0 (passage 4, même code).
+- PR mises à jour : api-mail #417 (`gh pr edit`) et client-angular 12645 (`pr.sh create`, idempotent), avec en tête la
+  note de synchronisation, l'ajout du passage 4 à la revue et le nouveau `## E2E log`.
+- Incident d'outillage : la mise à jour Azure DevOps a d'abord été refusée (« must not be longer than 4000
+  characters »). `Tools/azdo/pr.py` tronque à 4 000 points de code, alors qu'Azure DevOps compte en unités UTF-16 : les
+  deux émojis hors BMP du corps (🔄, 🧑‍⚖️) comptent double, d'où 4 002. Contournement pour cette PR : émojis retirés
+  du corps Azure. Le correctif de l'outil est proposé à l'humain (règle d'or 7).
+
+#### Arbitrage humain
+
+- Inchangé : la vue HPRIM du document (passage 1), non bloquant. Recette à refaire avant le merge.
+
 ## Sonar log
 
 **Sonar : non joué — aucun fichier analysé par Sonar.** Le seul changement d'api-mail est le catalogue e2e
 (`e2e/scenarios.yml`) ; aucun fichier C# analysé n'a changé (décision humaine du 2026-11-19, task-485). Pas de table
 de KPI : la PR api-mail le dit.
 
+- **Synchronisation 1 (2026-12-19)** : non rejoué. La fusion est le seul code nouveau d'api-mail
+  (`git rev-list --no-merges HEAD ^a99407a4 ^origin/develop` = 0).
+
 ## Lint log
 
 - `/lint-angular` (Mode A) : `npx nx affected -t lint --base=origin/feature/nova-mss-weda-integration --head=HEAD
   --parallel=3 --projects=tag:scope:mss` — 0 erreur à la base, aucune itération nécessaire, aucun commit.
 - Build / test non rejoués par cette étape : arbre inchangé depuis le vert marqué par `/develop` (a36be0c4).
+- **Synchronisation 1 (2026-12-19)** : `npx eslint` sur les fichiers TypeScript de la branche (hors specs, que la
+  configuration ignore) : `mail-body.component.ts`, `biology.component.ts`. 0 erreur, 1 avertissement `max-lines`
+  (761 lignes dans `mail-body.component.ts`). Aucune itération, aucun commit. Le vert de `/develop` (`8938f983`) tient.
 
 ## E2E log
+
+### Synchronisation 1 (2026-12-19, poste)
+
+| Voie | Jouée | Mode | Durée | Résultat | HEAD |
+|---|---|---|---|---|---|
+| mobile | jouée | both (montage commun) | 205 s | 8 verts, 0 flaky, 0 rouge | api-mail 95a65645, client-mobile 6bae283 (develop, non touché) |
+| angular | jouée | both (montage commun) | 201 s | 13 verts, 0 flaky, 0 rouge | api-mail 95a65645, client-angular 8938f983 |
+
+Périmètre : `lane_cache.py run --since-base 23b8a5ce` (base d'api-mail avant la fusion), qui ajoute aux scénarios de
+la task ceux que la fusion a apportés. `scope.txt`, identique dans les deux `*-lane.json` :
+`socle,E2E-ATTACH-003,E2E-BIO-001,E2E-BIO-003,E2E-BIO-007,E2E-BIO-011,E2E-DETAIL-004,E2E-DETAIL-006,E2E-DETAIL-007,E2E-FOLDER-008,E2E-RING-002,E2E-WEDA-002`.
+
+Socle + 11 scénarios créés : E2E-ATTACH-003, E2E-BIO-001, E2E-BIO-003, E2E-BIO-007, E2E-BIO-011, E2E-DETAIL-004,
+E2E-DETAIL-006, E2E-DETAIL-007, E2E-FOLDER-008, E2E-RING-002, E2E-WEDA-002
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte (porte `gate`, code 0).
+
+- Flaky : aucun. Quarantaines : aucune.
+- Divergences temporaires ouvertes (6), toutes côté mobile et résorbées par task-544 : E2E-BIO-001, E2E-BIO-003,
+  E2E-BIO-007, E2E-BIO-011 (mobile : non joué), E2E-DETAIL-006, E2E-RING-002.
+- Démontage complet : ports 5052, 8100, 4200 et 47399 libres, aucun conteneur e2e résiduel.
+
+| Scénario | v | angular | mobile |
+|---|---|---|---|
+| E2E-COMPOSE-001 (socle) | 1 | ✅ | ✅ |
+| E2E-BIO-001 | 5 | ✅ | ✅ (v4) · divergence (task-544) |
+| E2E-BIO-003 | 3 | ✅ | ✅ (v2) · divergence (task-544) |
+| E2E-BIO-007 | 3 | ✅ | ✅ (v2) · divergence (task-544) |
+| E2E-BIO-011 | 1 | ✅ | ⛔ non joué · divergence (task-544) |
+| E2E-DETAIL-004 | 4 | ✅ | — |
+| E2E-DETAIL-006 | 2 | ✅ | ✅ (v1) · divergence (task-544) |
+| E2E-DETAIL-007 | 1 | ✅ | ✅ |
+| E2E-ATTACH-003 | 1 | ✅ | ✅ |
+| E2E-FOLDER-008 | 1 | ✅ | — |
+| E2E-WEDA-001 (socle) | 2 | ✅ | — |
+| E2E-WEDA-002 | 3 | ✅ | — |
+| E2E-RING-002 | 2 | ✅ | ✅ (v1) · divergence (task-544) |
+
+### Passage précédent
 
 | Voie | Jouée | Mode | Durée | HEAD |
 |---|---|---|---|---|

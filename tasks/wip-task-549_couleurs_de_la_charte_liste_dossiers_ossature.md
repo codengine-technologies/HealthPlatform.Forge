@@ -1,6 +1,7 @@
 # todo-task-549.md — Couleurs de la charte, lot 1 : liste, dossiers et ossature de la page
 
 **Repos**: client-angular
+**Reprises**: 1
 **Couloir**: forge-3
 **Dependencies**: aucune
 **Epic**: E029
@@ -112,3 +113,117 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 - **Référentiels métier** : aucun.
 - **Hébergement HDS** : inchangé — aucune donnée nouvelle.
 - **AIPD / impact RGPD** : inchangée — même finalité, mêmes données, mêmes destinataires.
+
+## Branches
+
+> api-mail        basculé : fix/hpf-task-470-pieces-jointes-et-contenus-distants (task-470 en archived-) → develop @46c8fcb1
+> client-mobile   basculé : fix/hpf-task-470-pieces-jointes-et-contenus-distants (task-470 en archived-) → develop @6bae283b
+> client-angular  basculé : fix/hpf-task-470-pieces-jointes-et-contenus-distants (task-470 en archived-) → feature/nova-mss-weda-integration @f711f3a4
+
+- `client-angular` (pushed, TFS) : feat/hpf-task-549-couleurs-de-la-charte-liste-dossiers — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-549 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 34 s | 1 (38 s) | — | — | client-angular 1B/0T |
+| /develop | ok | 8 min 53 s | 8 (2 min 29 s) | 10 (7 min 13 s) | — | client-angular 7B/10T, client-mobile 1B/0T, e2e ×1 (8 min 38 s), reprise 1 |
+| /review-code | ok | 40 s | — | — | — | — |
+| **Total cycle** | | **11 min 08 s** | **9 (3 min 07 s)** | **10 (7 min 13 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×3 (26 s)
+
+## Develop log
+
+- frontend-design : appliqué (liste, dossiers, recherche, ossature et widgets de /mail).
+- Garder les emplacements et les contrôles. Identifier les actions et sélections par la marque Weda, les survols par un neutre.
+- Réserver les paires de fond et texte d’état aux alertes et confirmations. Vérifier leurs contrastes et ceux des initiales.
+- Utiliser l’échelle typographique Weda et ses ombres. Aucun changement de parcours.
+- Serena : indisponible (MCP absent), repli git grep.
+- Périmètre client-angular uniquement. Aucun DTO, contrat, endpoint ni parcours modifié.
+- Preuve rouge avant migration sur la branche d’intégration f711f3a4, test `libs/mss/src/design-tokens.spec.ts` avec `npx vitest run --root libs/mss design-tokens.spec.ts`. Un échec, 108 références inconnues listées avec fichier et ligne pour 32 noms. Le lancement avec `--config` seul depuis front ne trouvait aucun test et ne compte pas comme preuve.
+- Le test parcourt les sources du module, y compris les styles intégrés en TypeScript. Les 55 fichiers hors lot avec dette existante ont chacun un plafond explicite. Aucun fichier nouveau n’est admis. Les autres écrans MSS hors /mail ont eux aussi des usages historiques.
+- Contrôle dans Chromium sur éléments isolés avec les feuilles Sass et les jetons CSS de weda2 compilés. Sur 34 variantes (initiales, compteurs, pastilles, filtres, boutons et bandeaux), le minimum mesuré est de 6,29:1. L’apparence de la page entière reste à vérifier en recette.
+- Contrôle statique sur 21 feuilles dont 20 modifiées (`panel-splitter` déjà conforme). Aucun repli DS, hexadécimal, rgb/rgba ou corps fixe. Les 13 et 11 px deviennent respectivement md et sm, le calcul du centrage suit le titre md. La sélection conserve son repère même sur un message envoyé ou non lu.
+
+### Correspondances par rôle
+
+| Ancien jeton | Nouveau jeton selon la propriété |
+|---|---|
+| `--ds-color-background-brand` | `--ds-color-background-brand-strong` |
+| `--ds-color-background-brand-subtle-hover` | `--ds-color-background-hover` |
+| `--ds-color-background-danger-subtle` | `--ds-color-background-error-subtle` |
+| `--ds-color-bg` | `--ds-color-background-surface` |
+| `--ds-color-bg-hover` | `--ds-color-background-hover` |
+| `--ds-color-bg-secondary` | `--ds-color-background-subtle` |
+| `--ds-color-bg-subtle` | `--ds-color-background-subtle` |
+| `--ds-color-bg-tertiary` | `--ds-color-background-emphasis`, `--ds-color-background-hover` |
+| `--ds-color-border` | `--ds-color-background-neutral-strong`, `--ds-color-border-default`, `--ds-color-border-subtle` |
+| `--ds-color-border-primary` | `--ds-color-border-default` |
+| `--ds-color-brand` | `--ds-color-icon-brand`, `--ds-color-text-brand` |
+| `--ds-color-brand-subtle` | `--ds-color-background-brand-surface`, `--ds-color-background-hover` |
+| `--ds-color-danger` | `--ds-color-border-error-strong`, `--ds-color-text-error` |
+| `--ds-color-danger-light` | `--ds-color-background-error-subtle` |
+| `--ds-color-primary` | `--ds-color-action-primary-default`, `--ds-color-background-brand-strong`, `--ds-color-border-brand-strong`, `--ds-color-border-focus`, `--ds-color-icon-brand`, `--ds-color-text-brand` |
+| `--ds-color-primary-hover` | `--ds-color-action-primary-hover` |
+| `--ds-color-primary-light` | `--ds-color-background-brand-surface` |
+| `--ds-color-purple-500` | `--ds-color-border-info-strong`, `--ds-color-text-info` |
+| `--ds-color-success` | `--ds-color-background-brand-strong`, `--ds-color-text-success` |
+| `--ds-color-success-light` | `--ds-color-background-success-subtle` |
+| `--ds-color-surface-danger` | `--ds-color-background-error-surface` |
+| `--ds-color-surface-hover` | `--ds-color-background-hover` |
+| `--ds-color-surface-info` | `--ds-color-background-info-surface` |
+| `--ds-color-text` | `--ds-color-text-primary` |
+| `--ds-color-text-danger` | `--ds-color-text-error` |
+| `--ds-color-text-default` | `--ds-color-text-primary` |
+| `--ds-color-text-muted` | `--ds-color-text-secondary` |
+| `--ds-color-text-on-brand` | `--ds-color-text-inverse` |
+| `--ds-color-text-subtle` | `--ds-color-text-secondary` |
+| `--ds-color-warning` | `--ds-color-border-warning-strong`, `--ds-color-text-warning` |
+| `--ds-color-warning-light` | `--ds-color-background-warning-subtle` |
+| `--ds-space-xs` | `--ds-gap-tiny` |
+| `--mss-muted-text` | `--ds-color-text-secondary` |
+| `--mss-primary-color` | `--ds-color-text-link-hover` |
+| `--mss-warning-color` | `--ds-color-background-warning-strong` |
+
+- client-angular, commit poussé `070744da feat(mss): appliquer les jetons Weda à la liste, aux dossiers et à la recherche — task-549`.
+- Build weda2 vert. Suite complète npm test verte, 13 350 tests réussis, dont mss-lib 2 763 (223 fichiers, contrôle des jetons inclus) et weda2 2 686 rejoués, 9 cibles sur 12 en cache Nx.
+- Passe qualité §Q sur le diff, sans simplification supplémentaire (outil natif /simplify non exposé, passe effectuée directement). ESLint ciblé sans erreur, les specs et le SCSS sont hors configuration. Fins de ligne homogènes et aucun changement TypeScript de production.
+- 473 références DS définies sur les 21 feuilles. Convention jeton-ds-inexistant portée à 2. Autocontrôle 7/8, socle à jouer. Marqueur vert client-angular posé.
+
+### Reprise 1 après /review
+
+- B1. E2E-RING-004 v1 sur le montage Angular --serve-only, sans nouvel essai. Rouge avant correction, ancien RGB (30, 41, 59) attendu contre (8, 10, 39) reçu. L’attendu métier du catalogue reste le fond plein au dernier seuil. Version inchangée.
+- La spec relève le fond ordinaire avant le changement de seuil, résout indépendamment le jeton inverse Weda dans le navigateur, exige un fond opaque et distinct et compare le style calculé de J+8. Classe et libellés conservés.
+- Preuve par mutation. Une occurrence MUTATION-B1 remplace le fond inverse du compteur en retard par la surface ordinaire. Rouge sur « fond plein au dernier seuil », RGB (255, 255, 255) reçu contre (8, 10, 39) attendu. Feuille restaurée à l’identique, scénario vert de bout en bout en 39,4 s. Prévention dans conventions/e2e.md, couleur-de-charte.
+- Unique changement de la reprise, `c359bef8 test(mss): vérifier le fond inverse du compteur en retard avec le jeton Weda — task-549`. Aucun autre appelant de cet attendu. Passe qualité manuelle sans changement. LF homogènes. ESLint ciblé 0 erreur, 6 avertissements préexistants hors lignes modifiées. Type-check des deux suites e2e vert. Build et npm test verts via cache Nx (12/12 pour les tests), marqueur vert renouvelé.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : reviewer indisponible (type non exposé dans Codex), repli généraliste indépendant. Serena : indisponible (MCP absent), repli git grep.
+- client-angular 070744da. Styles et prévention conformes, aucun changement de code applicatif TypeScript. Règle 1b sans objet, aucun endpoint ni parcours modifié. E2E-RING-004 v1 reste au catalogue avec le même attendu fonctionnel.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
+#### À corriger par la reprise
+
+- B1. E2E-RING-004 v1, hors socle, attend encore le fond littéral antérieur dans functional.e2e.ts:11412. Comparer au jeton Weda résolu, contrôler un fond opaque distinct du compteur ordinaire et conserver les assertions de classe et de libellé. Prouver le rouge et le vert.
+
+#### Arbitrage humain
+
+Aucun.
+
+### Passage 2 (revue anticipée) — APPROVED
+
+- client-angular approved at c359bef8a5edfdb29912ea9e69295f108e32f790.
+- Relecteur : reviewer indisponible (type non exposé), repli généraliste indépendant. Serena : indisponible (MCP absent), repli git grep.
+- Diff 070744da..c359bef8 relu en premier. B1 corrigé sans récidive. La seule assertion concernée lit le jeton résolu indépendamment et garde les preuves de classe, d’opacité, de distinction et de libellés. Rouge, mutation et vert documentés. Aucun code partagé, parcours ou endpoint modifié (1b sans objet). Aucun arbitrage.
+- Banc ciblé démonté. Le lanceur a attendu 3 min et signalé un arrêt forcé alors que les enfants étaient déjà en état zombie. Ports et conteneurs vérifiés libres après arrêt.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact

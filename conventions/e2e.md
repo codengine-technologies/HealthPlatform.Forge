@@ -44,6 +44,18 @@
 
 ## Conventions actives
 
+### couleur-de-charte — Une couleur Weda se compare au jeton résolu dans le navigateur
+- **Piège** : le compteur en retard avait changé de couleur avec la charte. Son scénario hors socle
+  exigeait toujours l’ancienne valeur RGB. Le socle seul ne pouvait pas le signaler.
+- **Consigne** : avant de modifier des couleurs, chercher aussi les comparaisons de styles calculés
+  dans les specs hors socle. Comparer à un jeton résolu indépendamment dans la page et vérifier
+  l’effet attendu (ici, fond opaque distinct du compteur ordinaire). Un jeton manquant qui donne
+  deux fonds transparents ne doit jamais suffire.
+- **Preuve** : E2E-RING-004 v1 sur weda2. Avec le fond ordinaire réinjecté au dernier seuil,
+  l’assertion du fond plein échoue sur le blanc reçu à la place du fond inverse Weda.
+- **Origine** : task-549 (revue anticipée B1)
+- **Occurrences** : 1
+
 ### fil-depose-a-la-seconde — Un fil déposé hors de l'application dépend de dates à la seconde
 - **Piège** : l'en-tête `Date` d'un message est à la seconde, et le dernier message d'un fil se lit en
   base sur cette date. Une réponse déposée par l'outil e2e dans la même seconde que l'original lui est
@@ -1266,6 +1278,7 @@ scénario qui l'aurait attrapé, prouvé rouge sur le bug)*
 
 | Bug | Trouvé par | Scénario ajouté / durci | Task |
 |---|---|---|---|
+| Une réponse reçue pendant la consultation laissait deux lignes pour le même fil et ses copies gonflaient le compteur | recette humaine du 18 décembre 2026 | **E2E-CONV-005 v1** sur les deux clients. Pour tester une liste, faire arriver une réponse dans un fil **déjà affiché** et attendre sa nouvelle ligne sans navigation avant de vérifier son unicité et son compteur. Rouge sur le poste avec deux lignes et sur mobile avec quatre messages au lieu de trois. | task-545 |
 | Liste de choix d'étiquette (« + ») de l'en-tête du détail weda2 insérée dans le flux : elle poussait la ligne patient, les pièces jointes et le corps | recette humaine de task-542 (R2, 2026-12-18) | **E2E-DETAIL-004 v4** : la ligne patient ne bouge pas à l'ouverture de la liste, qui reste entière dans la vue (vu rouge : 27 px) | task-542 |
 | Liste « À traiter par » de la carte « Traitement » plus large que le panneau (320 px), coupée par son bord droit | recette humaine de task-542 (R3) | **E2E-DETAIL-004 v4** : le bord droit de la liste est dans la carte (vu rouge sur le code d'avant) | task-542 |
 | Compteurs des dossiers et des tags de weda2 sur des colonnes différentes (menu d'un dossier créé, bordure des tags d'urgence) | recette humaine de task-542 (R4) | **E2E-FOLDER-008 v1** (weda2) : même bord droit, à 1 px, pour la boîte de réception, un dossier créé et les tags (vu rouge : 4 px) | task-542 |
