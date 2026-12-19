@@ -198,3 +198,8 @@ Plan de contrôle seul, sans PR (règle 5). Commit `2ba1ec6a` intégré par `f3a
 ## Amélioration continue
 
 Le contrôle de la règle dans les deux textes et la détection des décomptes globaux sont versionnés dans `Tools/lanes/test_wip_playbooks.py` sur la branche de relecture. La course à la réservation a été contournée par synchronisation du seul journal avant le second essai autorisé. Elle reste possible dans l’outil.
+
+## Merged
+
+- 2026-12-19T14:23Z — `/merge task-554 --i-tested` (humain). Plan de contrôle seul, sans PR : commit `2ba1ec6a`, intégré par
+  `f3a4bfb4`, tous deux vérifiés sur `origin/develop`. Rien à merger ni à supprimer.

@@ -83,13 +83,13 @@ manuel. Relancer le script sur une VM déjà corrigée ne change rien et n'écho
       message `setting up uid map: Permission denied` ou `Failed RTM_NEWADDR`. Profil rechargé ensuite, la ligne rend
       `ok` *(règle 5)*
 - [x] `bash -n Tools/devvm/provision.sh` sans erreur
-- [ ] Idempotence prouvée sur une VM **sans task en `wip-`/`review-` dans son couloir** (`/status`) : le script, lancé
+- [x] Idempotence prouvée sur une VM **sans task en `wip-`/`review-` dans son couloir** (`/status`) : le script, lancé
       deux fois de suite, rend `PROVISION_OK` les deux fois, et `/etc/apparmor.d/bwrap` est identique après les deux
       passages (`sha256sum`) *(règles 1, 2)*
-- [ ] Après provisionnement, `bwrap --ro-bind / / --dev /dev --proc /proc --unshare-all true` rend 0, et
+- [x] Après provisionnement, `bwrap --ro-bind / / --dev /dev --proc /proc --unshare-all true` rend 0, et
       `cd ~/HealthPlatform && codex sandbox -- sh -c "echo inside"` affiche `inside`
-- [ ] Règle d'or 7 : le diff de `provision.sh` est relu par l'humain avant le push sur `develop`
-- [ ] Mesure (règle d'or 5) : avant, cinq VM corrigées à la main le 2026-12-19 ; après, une VM recréée par
+- [x] Règle d'or 7 : le diff de `provision.sh` est relu par l'humain avant le push sur `develop`
+- [x] Mesure (règle d'or 5) : avant, cinq VM corrigées à la main le 2026-12-19 ; après, une VM recréée par
       `create-vm.sh` puis `provision.sh` affiche `bwrap ok` sans geste manuel. Cette mesure est constatée à la prochaine
       création de VM ; à défaut, la preuve d'idempotence ci-dessus tient lieu de preuve
 
@@ -157,8 +157,8 @@ manuel. Relancer le script sur une VM déjà corrigée ne change rien et n'écho
 | /lint-angular | skipped | 0.7 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | skipped | 0.5 s | — | — | — | aucune voie touchée |
-| /review | failed | 36 s | — | 1 (1.7 s) | — | forge 0B/1T, Relecture humaine et double provisionnement sur VM libre requis |
-| **Total cycle** | | **5 min 15 s** | **0 (0.0 s)** | **4 (5.8 s)** | **0 (0.0 s)** | |
+| /review | ok | 1 min 03 s | — | 2 (2.7 s) | — | forge 0B/2T, Validation humaine et double provisionnement confirmés, forge seule sans PR |
+| **Total cycle** | | **5 min 42 s** | **0 (0.0 s)** | **5 (6.7 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -199,12 +199,38 @@ client-angular : aucun impact
 
 - skipped — aucune voie touchée.
 
-## Validation finale — /review en attente humaine
+## Validation finale
+
+### Passage 2 — attente humaine initiale
 
 - Aucun diff depuis le commit approuvé `bcd830dd`. Revue indépendante réutilisée. `green.py check` ne gère pas forge (code 2). Rejeu ciblé réussi de bash -n, comparaison du profil, contrôle du réglage, bilan, bwrap et codex sandbox. Contrats vérifiés à nouveau, code 0, aucun impact sur api-mcp, client-mobile ni client-angular.
 - Six critères vérifiés. Le double provisionnement intégral et ses contrôles nécessitent une VM libre. Relecture humaine avant envoi du script et mesure sur la prochaine VM encore attendues. Voir `questions/task-553.md`.
 - Aucune reprise. Aucune PR du plan de contrôle. Aucun EPIC associé, tech-writer sans objet.
 
+### Passage 3 — APPROVED
+
+Le 19 décembre 2026, l’humain a relu `bcd830dd` et autorisé son envoi sous condition de deux passages complets sur une VM libre. Le coordinateur a confirmé les deux passages depuis le poste sur forge-3, libre après task-549, sans fiche wip ni review dans ce couloir. Le fichier joué par `ssh forge-3 'bash -s' < provision.sh` a pour SHA-256 `d6672fbf903466a767012c3ce6c92863cdbe17bc13492b52f4fef3c12613a45c`.
+
+| Passage complet | Code | Bilan | Fin du script | SHA-256 de /etc/apparmor.d/bwrap (préfixe transmis) |
+|---|---|---|---|---|
+| 1 | 0 | `bwrap ok` | `PROVISION_OK` | `a8233a819d4e29aa…` |
+| 2 | 0 | `bwrap ok` | `PROVISION_OK` | `a8233a819d4e29aa…` |
+
+Le coordinateur confirme que les deux empreintes du profil sont identiques. Après le second passage, `bwrap --ro-bind / / --dev /dev --proc /proc --unshare-all true` a rendu 0 et `cd ~/HealthPlatform && codex sandbox -- sh -c "echo inside"` a affiché `inside`. La condition d’envoi est remplie.
+
+La preuve d’idempotence satisfait le dernier critère de la fiche. La mesure sur VM neuve reste prévue à la prochaine création.
+
+Sur forge-5, l’empreinte du script intégré est identique à celle du fichier relu et exécuté sur forge-3. La revue indépendante de `bcd830dd` reste valable. Vérifications rejouées sur le fichier intégré, syntaxe Bash, profil identique, restriction noyau à 1, bilan `bwrap ok` puis `PROVISION_OK`, commande bwrap et sortie `inside` de Codex. Contrats revérifiés sans impact pour les trois consommateurs. Aucun changement applicatif. Zéro reprise de code et aucun EPIC à documenter.
+
+## PRs
+
+Plan de contrôle seul, sans PR. Commit relu `bcd830dd` intégré à `develop` par `9b9d4c71`. Présence du commit et identité du script vérifiées sur `origin/develop` après envoi par `lane.sh sync`. Résolution et preuves publiées dans `28998883`.
+
 ## Amélioration continue
 
 - La ligne bwrap du bilan prévient une régression silencieuse après reprovisionnement. La preuve réelle sans profil confirme que le diagnostic reste visible et que PROVISION_OK est conservé.
+
+## Merged
+
+- 2026-12-19T14:23Z — `/merge task-553 --i-tested` (humain). Plan de contrôle seul, sans PR : commit relu `bcd830dd`, intégré
+  par `9b9d4c71`, tous deux vérifiés sur `origin/develop`. Rien à merger ni à supprimer.

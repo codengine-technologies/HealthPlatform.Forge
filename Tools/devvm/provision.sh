@@ -25,7 +25,22 @@ log "Paquets de base"
 # est introuvable sur Ubuntu (constaté le 2026-12-18 sur forge-1 à forge-4, task-474).
 sudo apt-get update -q
 $APT install ca-certificates curl gnupg git jq unzip zip xz-utils build-essential \
-  python3 python3-venv python3-pip python3-yaml python-is-python3 tmux rsync htop open-vm-tools
+  python3 python3-venv python3-pip python3-yaml python-is-python3 tmux rsync htop open-vm-tools bubblewrap
+
+log "AppArmor pour le bac à sable de Codex"
+# Le 2026-12-19, Ubuntu 24.04 refusait à bwrap la création d'espaces de noms utilisateur.
+# Garder kernel.apparmor_restrict_unprivileged_userns=1 et autoriser uniquement /usr/bin/bwrap.
+sudo tee /etc/apparmor.d/bwrap >/dev/null <<'EOF'
+abi <abi/4.0>,
+include <tunables/global>
+
+profile bwrap /usr/bin/bwrap flags=(unconfined) {
+  userns,
+
+  include if exists <local/bwrap>
+}
+EOF
+sudo apparmor_parser -r /etc/apparmor.d/bwrap
 
 log "Swap de ${SWAP_GB} Go (absorbe les pics build + e2e sur 24 Go)"
 if ! swapon --show | grep -q /swapfile; then
@@ -144,5 +159,6 @@ printf '%-10s %s\n' \
   uv     "$(uv --version)" \
   claude "$(claude --version 2>/dev/null)" \
   orca   "$(cat /opt/orca-server/VERSION 2>/dev/null)" \
+  bwrap  "$(bwrap --ro-bind / / --dev /dev --proc /proc --unshare-all true && echo ok || echo KO)" \
   swap   "$(swapon --show=SIZE --noheadings | head -1)"
 echo "PROVISION_OK"
