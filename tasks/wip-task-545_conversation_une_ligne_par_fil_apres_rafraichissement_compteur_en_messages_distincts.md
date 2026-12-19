@@ -162,9 +162,10 @@ arrive pendant que la liste est ouverte, et que son compteur dise **combien de m
 | /review-code | ok | 3 min 13 s | — | — | — | — |
 | /sonar | ok | 36 min 35 s | 1 (1 min 44 s) | 5 (32 min 18 s) | 3 (1 min 46 s) | 1 itération(s), api-mail 1B/5T |
 | /lint-angular | ok | 6 min 44 s | 1 (34 s) | 1 (2 min 42 s) | — | 1 itération(s), client-angular 1B/1T, dérogation humaine MSS 2,36 Mo contre 1 Mo, base 2,36 Mo |
-| **Total cycle** | | **57 min 24 s** | **17 (10 min 05 s)** | **46 (2 h 37 min)** | **3 (1 min 46 s)** | |
+| /lint-mobile | ok | 28 s | — | — | — | — |
+| **Total cycle** | | **57 min 53 s** | **17 (10 min 05 s)** | **46 (2 h 37 min)** | **3 (1 min 46 s)** | |
 
-Autres commandes mesurées : lint ×15 (5 min 23 s), restore ×1 (6.8 s)
+Autres commandes mesurées : lint ×16 (5 min 44 s), restore ×1 (6.8 s)
 
 ## Branches
 
@@ -291,3 +292,8 @@ client-angular : aucun impact
 | Itération | Erreurs avant → après | Avertissements avant → après | Build | Tests |
 |---|---|---|---|---|
 | 1/5 | 0 → 0 | 12 → 12 | weda2 vert, MSS dérogation budget | 3/3 |
+
+## Lint mobile log
+
+- client-mobile, Ionic et Angular CLI. `npm run lint` vert, aucun correctif requis.
+- Résultat initial et final, zéro erreur et zéro avertissement. 0/5 itérations. Build et 2 503 tests verts de développement réutilisés sur `d160ab93`.
