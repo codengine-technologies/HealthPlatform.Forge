@@ -1,3 +1,21 @@
+# task-554 — Relecture humaine du changement de chaîne avant envoi
+
+À la validation finale de `/review` sur forge-4, la règle d’or 7 exige la relecture humaine avant envoi. Le changement reste dans le commit local `2ba1ec6a`. Seuls les comptes rendus et mesures ont été synchronisés.
+
+**Décision demandée** — Après relecture, autorisez-vous l’envoi de ce diff du plan de contrôle ?
+
+Sur forge-4, afficher le diff et rejouer le test depuis le répertoire de relecture.
+
+```bash
+cd /home/forge/relecture-task-554
+git show 2ba1ec6a
+python3 -B -m unittest -v Tools/lanes/test_wip_playbooks.py
+```
+
+La revue indépendante a approuvé ce commit. Les tests de prévention et de réservation sont verts. La mesure sur les prochains cycles reste à faire après diffusion. Aucune PR ouverte, aucun merge.
+
+---
+
 > **Résolu le 2026-12-19** (via pilote-forge) : relance de /start décidée selon la file fixée par l'humain ; arrêt dû à une course sur le journal de mesure, sans effet sur la task.
 
 # task-554 — Relance après échec de réservation sur forge-4
