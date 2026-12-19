@@ -115,7 +115,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | 1 (3.4 s) | — | — | client-angular 1B/0T |
 | /develop | ok | 7 min 40 s | 3 (1 min 14 s) | 8 (4 min 30 s) | — | client-angular 3B/8T |
-| **Total cycle** | | **8 min 41 s** | **4 (1 min 17 s)** | **8 (4 min 30 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 51 s | — | — | — | — |
+| **Total cycle** | | **10 min 33 s** | **4 (1 min 17 s)** | **8 (4 min 30 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×2 (7.8 s)
 
@@ -162,3 +163,17 @@ Les surfaces blanches et textes inversés prennent les jetons de surface et de t
 - Cinq feuilles, 169 références à 41 jetons définis. Aucun repli, hexadécimal, rgba ou corps fixe. Les 41 déclarations initiales sont regroupées en 40, les 44 sélecteurs compilés ont la taille attendue. 66 vérifications Chromium réussies après simplification, texte ≥ 6,29:1 et repères testés ≥ 3,84:1.
 - ESLint ciblé ignore les cinq feuilles et le spec selon la configuration. Stylelint sans erreur, deux avertissements existants sur word-break dans audit-detail, lignes 41 et 67. Fins de ligne homogènes. E2E-AUDIT-001 et 002 ne dépendent pas de couleurs fixes.
 - Auto-contrôle de la DoD 7/8. Socle des deux voies à jouer après approbation.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- client-angular approved at 4eb1d121. Relecteur indépendant `reviewer` via Claude CLI. Six fichiers relus, cinq retraits stricts, 41 jetons définis, échelle et dimensions vérifiées. Aucun bloquant.
+- Trois suggestions pour la recette visuelle. Vérifier le poids du trait de sélection, la visibilité de la loupe et la couleur des mentions système et assistant sur les lignes en erreur.
+- Règle 1b sans objet pour les endpoints. Test des jetons vu rouge sur 89 références puis vert. Aucun parcours modifié, aucun scénario nouveau ou versionné.
+- Serena : indisponible (connexion du serveur, SCSS hors symboles TypeScript), repli git grep.
+- Contrats vérifiés. Avertissements de lecture tolérante sur 14 champs mobiles et 13 Angular, sans impact.
+
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
