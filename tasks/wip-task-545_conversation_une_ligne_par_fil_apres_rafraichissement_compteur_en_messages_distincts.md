@@ -162,13 +162,13 @@ arrive pendant que la liste est ouverte, et que son compteur dise **combien de m
 | /develop | ok | 31 min 19 s | 19 (10 min 19 s) | 43 (2 h 34 min) | — | api-mail 5B/10T, client-angular 10B/22T, client-mobile 4B/11T, synchronisation 1 |
 | /review-code | ok | 1 min 39 s | — | — | — | revue de la synchronisation 1 |
 | /sonar | skipped | 0.4 s | 1 (1 min 44 s) | 5 (32 min 18 s) | 3 (1 min 46 s) | api-mail 1B/5T, synchronisation, analyse non rejouée |
-| /lint-angular | ok | 6 min 44 s | 1 (34 s) | 1 (2 min 42 s) | — | 1 itération(s), client-angular 1B/1T, dérogation humaine MSS 2,36 Mo contre 1 Mo, base 2,36 Mo |
+| /lint-angular | ok | 6 min 28 s | 2 (1 min 10 s) | 2 (5 min 26 s) | — | 1 itération(s), client-angular 2B/2T, synchronisation 1, dérogation MSS 2,36 Mo contre 1 Mo |
 | /lint-mobile | ok | 28 s | — | — | — | — |
 | /e2e | ok | 4 min 19 s | — | — | — | e2e ×2 (3 min 43 s) |
 | /review | changes | 2 min 23 s | — | — | — | synchronisation 1 |
-| **Total cycle** | | **50 min 58 s** | **21 (12 min 39 s)** | **49 (3 h 09 min)** | **3 (1 min 46 s)** | |
+| **Total cycle** | | **50 min 42 s** | **22 (13 min 14 s)** | **50 (3 h 11 min)** | **3 (1 min 46 s)** | |
 
-Autres commandes mesurées : lint ×16 (5 min 44 s), restore ×1 (6.8 s)
+Autres commandes mesurées : lint ×22 (8 min 36 s), restore ×1 (6.8 s)
 
 ## Branches
 
@@ -340,6 +340,14 @@ Analyse Sonar non rejouée. Entre 1f77a7d2 et ab6f8ea7, seul le catalogue évolu
 - Nx a contrôlé quatre cibles malgré le filtre et n'a pas rendu le JSON demandé. Repli documenté, contrôle des trois projets MSS par run-many (0 erreur, 109 avertissements), ESLint JSON et correction automatique limitée aux cinq fichiers de la tâche. Aucune modification. Sur les fichiers de la tâche, 10 avertissements sur lignes préexistantes et deux specs ignorées par ESLint, exécutées par Vitest.
 - Dérogation humaine du 19/12/2026 — `mss:build:production` échoue avec « bundle initial exceeded maximum budget ». Le paquet initial atteint 2,36 Mo sur la base `f711f3a4` (mesure transmise par le pilote) et 2,36 Mo sur `e126b500` (mesure locale), soit 1,36 Mo au-dessus du budget de 1 Mo, sans écart notable. Budget et project.json inchangés. Le correctif du budget relève d'une tâche séparée.
 - Build weda2 vert (cache Nx), trois cibles de tests affectées vertes avec couverture, sans cache. Quatre cibles lint vertes au second passage. Marqueur de la suite complète de développement conservé sur le même commit.
+
+| Itération | Erreurs avant → après | Avertissements avant → après | Build | Tests |
+|---|---|---|---|---|
+| 1/5 | 0 → 0 | 12 → 12 | weda2 vert, MSS dérogation budget | 3/3 |
+
+### Synchronisation 1
+
+Base d'intégration actualisée a5445194. Sur 51684132, même échec de `mss:build:production`, 2,36 Mo pour 1 Mo, sans écart notable avec les 2,36 Mo de f711f3a4. Dérogation humaine du 19 décembre maintenue, budget inchangé. Build weda2 vert (cache), trois cibles de tests affectées vertes avec couverture sans cache. Quatre cibles de lint vertes. Les trois projets MSS présentent toujours 109 avertissements et zéro erreur. Les cinq fichiers conservent leurs 12 avertissements, aucune correction automatique.
 
 | Itération | Erreurs avant → après | Avertissements avant → après | Build | Tests |
 |---|---|---|---|---|
