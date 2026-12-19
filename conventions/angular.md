@@ -619,7 +619,10 @@ par lint sur du code frais est un échec de lecture de ce fichier.
 - **Origine** : refonte du sélecteur de messagerie weda2 d'après Stitch (2026-10-30), constatée par
   l'humain sur capture. L'avatar d'initiales était invisible, la boîte ouverte n'avait ni barre ni
   coche colorées. task-549 (108 usages de 32 jetons absents dans la vue mail, test vu rouge).
-- **Occurrences** : 2
+  task-550 (113 usages, dont cinq toasts avec `--ds-color-background-danger-strong`). Avec un texte blanc,
+  vérifier le contraste du fond dans le navigateur. Le rouge `--ds-color-background-error-strong` donne 3,84:1,
+  le rouge `--ds-color-action-destructive-hover` donne 7,46:1.
+- **Occurrences** : 3
 
 ### fuseau-fige-sous-vmthreads — `process.env.TZ` ne change pas le fuseau d'un test weda2
 - **Règle** : convention projet (piège d'outillage, invisible au lint)
