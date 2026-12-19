@@ -131,9 +131,11 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /start | ok | 1 min 34 s | 1 (38 s) | — | — | client-angular 1B/0T |
 | /develop | ok | 8 min 53 s | 8 (2 min 29 s) | 10 (7 min 13 s) | — | client-angular 7B/10T, client-mobile 1B/0T, e2e ×1 (8 min 38 s), reprise 1 |
 | /review-code | ok | 40 s | — | — | — | — |
-| **Total cycle** | | **11 min 08 s** | **9 (3 min 07 s)** | **10 (7 min 13 s)** | **0 (0.0 s)** | |
+| /sonar | skipped | 0.2 s | — | — | — | api-mail non touché |
+| /lint-angular | failed | 5 min 40 s | 2 (1 min 46 s) | — | — | 1 itération(s), client-angular 2B/0T, budget initial de mss:build:production dépassé |
+| **Total cycle** | | **16 min 49 s** | **11 (4 min 53 s)** | **10 (7 min 13 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×3 (26 s)
+Autres commandes mesurées : lint ×7 (2 min 17 s)
 
 ## Develop log
 
@@ -227,3 +229,19 @@ Aucun.
 - api-mcp        : aucun impact
 - client-mobile  : aucun impact
 - client-angular : aucun impact
+
+## Sonar log
+
+- skipped — api-mail non touché.
+
+## Lint log
+
+- Mode A, base `origin/feature/nova-mss-weda-integration`, lint limité à `tag:scope:mss`. Sélection Nx des projets affectés puis `nx run-many` sur `mss-e2e,mss-lib,mss` (repli task-367). Build sans filtre.
+- État initial des trois projets — 0 erreur, 109 avertissements dont 17 corrigibles hors diff. Sur le seul fichier modifié éligible à ESLint, `functional.e2e.ts`, les six avertissements sont hors des lignes changées. Aucun fichier modifié par `--fix`. Patch initial vide, arbre propre.
+- Itération 1/5 sur ce fichier. Arrêt avant la relance globale du lint et les tests Nx de cette étape.
+
+| Itération | Erreurs avant | Erreurs après | Avertissements avant | Avertissements après | Build | Tests |
+|---|---|---|---|---|---|---|
+| 1 | 0 | 0 | 6 | 6 | weda2 vert (cache), mss en échec | non joués |
+
+Le paquet initial de `mss:build:production` dépasse la limite de 1 Mo sur la branche (2,37 Mo à `c359bef8`) et sur la base isolée (2,36 Mo à `f711f3a4`). Arrêt à l’étape 2, voir [la demande d’arbitrage](../questions/task-549.md). Aucun changement du budget. Aucune PR ouverte.
