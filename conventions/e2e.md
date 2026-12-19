@@ -44,6 +44,16 @@
 
 ## Conventions actives
 
+### doublon-dans-une-barre — Vérifier tout le texte de la barre quand un compteur disparaît
+- **Piège** — Compter les éléments qui portent l'ancienne classe CSS laisse passer le même compteur
+  rendu par un autre élément.
+- **Consigne** — Vérifier le texte complet du conteneur visible qui garde la commande, en plus du
+  texte du bouton et de l'effet du clic.
+- **Preuve** — E2E-BIO-011 mobile échoue si le total des analyses est réintroduit dans un span sans
+  classe à côté du filtre. La barre affiche alors deux nombres. Le test repasse sans ce total.
+- **Origine** — task-544
+- **Occurrences** — 1
+
 ### couleur-de-charte — Une couleur Weda se compare au jeton résolu dans le navigateur
 - **Piège** : le compteur en retard avait changé de couleur avec la charte. Son scénario hors socle
   exigeait toujours l’ancienne valeur RGB. Le socle seul ne pouvait pas le signaler.
@@ -1291,6 +1301,7 @@ scénario qui l'aurait attrapé, prouvé rouge sur le bug)*
 
 | Bug | Trouvé par | Scénario ajouté / durci | Task |
 |---|---|---|---|
+| La copie reçue derrière une bulle envoyée restait non lue après ouverture du fil | recette humaine du 19 décembre 2026 | **E2E-CONV-006 v1** sur les deux clients. Un fil e2e qui ne contient que des messages de confrères ne prouve pas la lecture d’un message à soi-même. Déposer les deux copies de même Message-ID, seule la copie reçue non lue. Vérifier la ligne sans rechargement puis relire le serveur. Rouge sur les deux clients avant le correctif. | task-556 |
 | Une réponse reçue pendant la consultation laissait deux lignes pour le même fil et ses copies gonflaient le compteur | recette humaine du 18 décembre 2026 | **E2E-CONV-005 v1** sur les deux clients. Pour tester une liste, faire arriver une réponse dans un fil **déjà affiché** et attendre sa nouvelle ligne sans navigation avant de vérifier son unicité et son compteur. Rouge sur le poste avec deux lignes et sur mobile avec quatre messages au lieu de trois. | task-545 |
 | Liste de choix d'étiquette (« + ») de l'en-tête du détail weda2 insérée dans le flux : elle poussait la ligne patient, les pièces jointes et le corps | recette humaine de task-542 (R2, 2026-12-18) | **E2E-DETAIL-004 v4** : la ligne patient ne bouge pas à l'ouverture de la liste, qui reste entière dans la vue (vu rouge : 27 px) | task-542 |
 | Liste « À traiter par » de la carte « Traitement » plus large que le panneau (320 px), coupée par son bord droit | recette humaine de task-542 (R3) | **E2E-DETAIL-004 v4** : le bord droit de la liste est dans la carte (vu rouge sur le code d'avant) | task-542 |

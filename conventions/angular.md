@@ -953,13 +953,16 @@ par lint sur du code frais est un échec de lecture de ce fichier.
     jamais `folders().find` sur un chemin quelconque. `find` au premier niveau ne vaut que pour la Boîte de réception ;
   - un spec qui lit une donnée d'un dossier a au moins un cas de **sous-dossier**.
 - **Reste à corriger** (même forme, hors task-492) : weda2 `mail-list.component.ts` (dossier source d'un message
-  déplacé, `folders().find((f) => f.path === sourcePath)`) ; mobile `mail-detail.component.ts` (« Traité » proposé et
-  Corbeille, lus par `folders().find` sur le dossier du message).
+  déplacé, `folders().find((f) => f.path === sourcePath)`) et mobile `mail-detail.component.ts` (détection de la
+  Corbeille par `folders().find` sur le dossier du message).
+- **Geste « Traité » sur mobile** — `ringFolderType` conserve le type du parent exclu quand le serveur classe son
+  enfant comme personnel. Tester aussi un sous-dossier ordinaire où le geste reste disponible.
 - **Contrôle mécanique** : `git diff … -- '*.ts' ':!*.spec.ts' | grep -nE "^\+.*folders\(\)\.find\(\(f\) => f\.path ==="`.
 - **Preuve** : `mail-list.chip-counters.spec.ts` (weda2) et `inbox.page.chip-counters.spec.ts` (mobile), cas « B1 —
-  sous-dossier » : rouges sur le code revu, verts avec `findFolderByPath`.
-- **Origine** : task-492 (/review --code, B1)
-- **Occurrences** : 1
+  sous-dossier » : rouges sur le code revu, verts avec `findFolderByPath`. Dans `mail-detail.ring.spec.ts`,
+  l'ancienne recherche rend le geste à tort dans Sent/X, Drafts/X et Trash/X. Patients/X vérifie le cas autorisé.
+- **Origine** : task-492 (/review --code, B1), task-544 (/review --code, B1)
+- **Occurrences** : 2
 
 ### icone-a-sa-taille-native — Une icône s'affiche à la taille de sa grille, sinon elle est floue
 - **Règle** : convention projet (défaut visuel, invisible au lint et aux tests)
@@ -1487,3 +1490,17 @@ par lint sur du code frais est un échec de lecture de ce fichier.
 - **Origine** : task-542 (/develop, reprise de recette)
 - **Occurrences** : 1
 
+
+### budget-initial-mss — Les écrans différés restent hors du point d’entrée
+- **Règle** : convention projet
+- **Repos** : client-angular
+- **Consigne** : ne pas réexporter les écrans de `loadComponent` ni leur éditeur Tiptap depuis
+  `@weda/mss`, même indirectement par `ui/index.ts`. Un import de jeton ou de service au démarrage
+  suivrait ces exports statiques. Les écrans de rédaction importent directement leur éditeur.
+  Le layout autonome utilise le registre SVG et les icônes de `apps/weda2/src/assets/icons/lib`.
+  En cas de déplacement, vérifier la copie et le rendu dans MSS autonome en plus du socle weda2.
+  Après modification des exports, lancer `npx nx build mss --configuration=production --output-style=static`
+  et `npx nx build weda2` depuis `Client/Angular/front`. Vérifier les deux totaux initiaux, la présence
+  des écrans dans les fichiers différés et le rendu avec les fournisseurs de l’application autonome.
+- **Origine** : task-555 (2,36 Mo avant, 751,01 ko après, seuil d’erreur inchangé à 1 Mo)
+- **Occurrences** : 1

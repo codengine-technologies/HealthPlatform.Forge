@@ -1,6 +1,7 @@
 # todo-task-544.md — Vue email mobile : une information, un seul emplacement
 
 **Repos**: api-mail, client-mobile
+**Reprises**: 1
 **Couloir**: forge-2
 **Dependencies**: task-542, task-543 (mergées d'abord : elles montent les scénarios e2e que cette tâche résorbe)
 **Epic**: E028
@@ -297,7 +298,17 @@ jointes. Données fictives. Stitch est une référence, pas du code.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 47 s | — | — | — | — |
-| **Total cycle** | | **2 min 47 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 5 min 34 s | 7 (2 min 01 s) | 21 (1 h 18 min) | — | api-mail 1B/1T, client-mobile 6B/20T |
+| /review-code | ok | 2 min 14 s | — | — | — | — |
+| /sonar | skipped | 13 s | — | — | — | aucun fichier analysé par Sonar |
+| /lint-angular | skipped | 1.0 s | — | — | — | aucun changement Angular |
+| /lint-mobile | ok | 32 s | — | — | — | — |
+| /e2e | ok | 4 min 00 s | — | — | — | e2e ×2 (2 min 58 s) |
+| /review | ok | 5 min 08 s | — | 1 (9.6 s) | — | api-mail 0B/1T |
+| /tech-writer | ok | 1 min 51 s | — | — | — | — |
+| **Total cycle** | | **22 min 23 s** | **7 (2 min 01 s)** | **22 (1 h 19 min)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×5 (1 min 05 s), restore ×2 (2 min 11 s)
 
 ## Stitch design log
 
@@ -325,3 +336,130 @@ jointes. Données fictives. Stitch est une référence, pas du code.
 - Écran 390 × 844, même dépôt HPRIM de test que DETAIL-008 — avant, 4 blocs précèdent l’objet (y = 1 015 px), début du corps à 1 352 px. Pas de repli auparavant.
 - Première vérification — le parcours BIO-007 révèle deux libellés hors suivi dont un masqué. Test Karma ajouté, rouge sur la cardinalité (2 au lieu de 1). PATIENT-002 à rejouer après une surimpression Vite, dernier build du serveur de développement réussi.
 
+
+- Deux comptes rendus dont le second est critique — Karma rouge sur le résumé et la cible du défilement, puis priorité à l'unité critique ouverte. RING-001 a aussi relevé des blancs autour de la date, retirés du gabarit sans assouplir le test.
+
+### Mesures du détail
+
+Même dépôt de référence HPRIM, Playwright mobile 390 × 844. Mesure des positions par getBoundingClientRect après hydratation. L'état est compté par emplacement distinct, en regroupant les indications internes d'un même bloc.
+
+| État | Blocs avant l'objet | Emplacements de traitement | Haut de l'objet | Début du corps |
+| --- | ---: | ---: | ---: | ---: |
+| Avant, affichage fixe | 4 | 3 (anneau, acquittement, ligne de traitement) | 1 015 px | 1 352 px |
+| Après, replié | 0 | 1 | 72 px | 726 px |
+| Après, déplié | 0 | 1 | 72 px | 1 078 px |
+
+- Contrôle des identifiants retirés du gabarit — biology-ack-status, biology-ack-last, biology-stat-abnormal, biology-stat-total, detail-ring-aging, detail-to-handle-chip. La puce critique garde detail-badge-biology.
+- Seuils de taille Angular — mail-detail.component.scss 7,50 ko (avertissement à 2, erreur à 8).
+
+### Résultats mobile
+
+- Commit client-mobile 8a134bf. npm ci, npm run build, Karma ChromeHeadless 2 507 réussis, type-check e2e et ESLint des fichiers modifiés (ESLINT_USE_FLAT_CONFIG=false) verts. Les deux tests ciblés sur le libellé et le défilement passent.
+- Banc de développement Playwright, 20/23 au premier passage. PATIENT-002 et RING-001 verts au rejeu, DETAIL-008 vert deux fois dont une avec la hauteur des boutons d'étape et du dépliage vérifiée à 44 px minimum. BIO-007 a franchi le contrôle du doublon puis n'a pas trouvé le compteur de liste sur le banc réutilisé. Rejoué seul sur banc neuf, vert sans changer le test. Les deux bancs ont été démontés.
+- Parcours vérifiés au fil des passes — BIO-001 v5, BIO-003 v3, BIO-007 v3, BIO-011 v1, DETAIL-006 v2, DETAIL-008 v1, RING-002 v2. Sans changement de version — RING-001, TRIAGE-001 et 007, SHARED-003, ASSIGN-001 et 002, RECEIPT-002, PATIENT-002, TAG-001, ATTACH-001 et 002, CONV-001, BIO-008 à 010. BIO-004 également vert. Porte /e2e distincte à venir.
+- Vérification du périmètre — aucun changement dans Api/Mail/src ni dans les services et modèles du mobile.
+
+### Bilan de développement
+
+- Dépôts — api-mail cd5e3504 (catalogue seul), client-mobile 8a134bf (détail, biologie et scénarios). Aucun DTO, SDK ou interop publié.
+- API Mail — restauration et build réussis, suite complète 9 106 réussites, 19 ignorés, 0 échec. ScenarioCatalogTests inclus dans les 1 493 tests de mss.mail.api.tests. Aucun comportement d'endpoint modifié, règle 1b sans objet.
+- Passe qualité — commande native Claude /simplify absente de Codex. Relecture directe des deux diffs, réemploi des étapes et du panneau et contrôles mécaniques du §Q (clés de message, dossiers, minuteries, fins de ligne, git diff --check). Rien à retoucher, pas de diff C#. Dépôts de contrat et exclus hors périmètre.
+- DoD — 13 points vérifiés, dont le scénario de lecture sous E2E-DETAIL-008 v1 par application de la convention de collision. Inspection visuelle et plan manuel à la validation humaine.
+- Marqueurs verts de développement — api-mail et client-mobile, branches distantes vérifiées.
+- Suite — /review task-544 --code.
+
+
+### Reprise 1 après /review
+
+- B1 — mail-detail.ring.spec.ts, geste vérifié directement. Mutation avec la recherche à plat de develop dans canHandle, rouge sur Sent/X, Drafts/X et Trash/X car Traité était offert. Seconde mutation qui interdit Patients/X, rouge sur ce seul test (1/48). Rétablissement de ringFolderType, qui hérite du type exclu, et correction de dossier-cherche-dans-l-arbre dans conventions/angular.md. La détection séparée de la Corbeille reste signalée hors périmètre.
+- Préférences et avis — sans la transmission de ringDisplay, gravité critique au lieu de neutre. Sans mémorisation du dépliage au clic de l'avis dans la liste, choix resté faux. Ces deux tests ont échoué sur mutation puis retrouvé les branchements du premier commit.
+- BIO-011 — rétablir le total en texte sans l'ancienne classe CSS fait échouer le contrôle du texte complet de la barre (trois analyses en trop). RING-001 lit désormais detail-handled-label, le gabarit n'emprunte plus de classe aux étapes.
+- Nettoyage — quatre calculs sans lecteur de production retirés, tests reportés sur les valeurs critiques, l'état réel et les lignes du groupe. Commentaires replacés sur les bons membres. Relecture du diff et recherche des appelants, aucun autre usage des membres supprimés dans les composants concernés.
+- Validation du commit mobile 40b4849 — TypeScript e2e, ESLint du diff, build et 2 512 tests Karma verts, BIO-011 et RING-001 verts au rejeu sur banc réel. Aucun changement dans api-mail, validation du catalogue conservée. Passe qualité du diff sans retouche.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur indépendant reviewer, critères 5.1 à 5.6. Serena indisponible, repli git grep. API Mail sans changement C#, mobile hors Serena.
+- Règle 1b — aucun comportement d'endpoint modifié, aucun test HTTP à ajouter. Catalogue et spec mobile concordent sur E2E-DETAIL-008 v1.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
+#### À corriger par la reprise
+
+- B1 bloquant, mail-detail.component.ts:683 — prouver en rouge l'héritage des dossiers exclus et le geste conservé dans Patients/X. Documenter le cas et actualiser dossier-cherche-dans-l-arbre.
+- Mineurs mobile — couvrir showSeverity et le dépliage depuis la liste, consolider le négatif des statistiques dans BIO-011, retirer les calculs délaissés et la classe de test détournée, rattacher les commentaires à leur membre.
+
+#### Arbitrage humain
+
+- Historique « Traité par » en présence d'un acquittement en attente (mail-detail.component.html). Conserver le masquage du geste et de sa phrase tant que l'acquittement est attendu, à valider en recette.
+- Identifiant du parcours (scenarios.yml). Conserver DETAIL-008 selon la convention, car DETAIL-007 vérifie les images distantes. Le seed du catalogue est indicatif, la spec dépose elle-même les deux messages pour isoler leur état.
+
+### Passage 2 (revue anticipée) — APPROVED
+
+- api-mail approved at cd5e35043f465cab7da5d1b2110d8804223aedff
+- client-mobile approved at 40b4849ccb3f97a14673a2f017249c62e26c2f72
+- Relecteur indépendant reviewer. Serena indisponible sur mobile et aucun C# modifié, repli git grep. Relecture de 8a134bf..HEAD puis des deux diffs complets, aucune régression de la reprise.
+- B1 corrigé, tests de gravité, avis et BIO-011 vérifiés. Deux réserves mineures sur les assertions d'absence par classe ou identifiant dans les tests des composants de biologie et du détail. Arbitrages du passage 1 maintenus pour la PR.
+- Règle 1b sans objet côté API Mail, catalogue seul. DETAIL-008 v1, sept scénarios mobiles vus rouges.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
+### Passage 3 (validation finale) — APPROVED
+
+- Relecteur indépendant reviewer. Diffs vides depuis les SHA du passage 2. Serena sans symbole à chercher, repli git grep sur le catalogue.
+- Build et tests verts de /develop réutilisés pour api-mail cd5e3504 et client-mobile 40b4849. DoD vérifiée, plan manuel à jouer par l'humain. Aucun comportement HTTP modifié. Aucun impact sur api-mcp, client-mobile ou client-angular.
+- Double verrou E2E vert, socle et DETAIL-008 v1, deux rapports exécutés. Six divergences retirées à version constante, vérifiées en développement hors porte. Deux arbitrages non bloquants du passage 1 recopiés dans les PR.
+- Étape 8 — synchronisation api-mail depuis develop 5d64506c sans conflit, tête 303caf53. Diff limité au catalogue. Build avant push, 20 tests ScenarioCatalogTests et contrôle de contrat après synchronisation, verts. La suite API complète et la porte E2E portent sur la révision précédant cette synchronisation.
+- Amélioration continue — conventions/angular.md pour les sous-dossiers et conventions/e2e.md pour les compteurs. Lors du retrait d'une divergence à version constante, vérifier le parcours explicitement en développement.
+
+## Sonar log
+
+- skipped — aucun fichier analysé par Sonar, seul le catalogue e2e change.
+
+## Lint log
+
+- skipped — aucun changement Angular.
+
+## Lint mobile log
+
+- client-mobile — npm run lint, 0 erreur, 0 avertissement, 0 itération sur 5. Aucun correctif, build et tests verts de /develop conservés.
+
+## E2E log
+
+Quarantaine de 71 jours hors socle, E2E-COMPOSE-002 Angular, task-350 archivée. Retrait réservé à la décision humaine.
+
+Socle + 1 scénario créé — E2E-DETAIL-008 v1. Les deux rapports ont été exécutés, périmètres identiques à scope.txt.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | client-mobile et api-mail | ✅ jouée | 2 verts, 0 flaky, 0 rouge, 0 sauté | 176,841 s |
+| angular | api-mail | ✅ jouée | 2 verts, 0 flaky, 0 rouge, 0 sauté | 158,761 s |
+
+- Mobile — montage 96,731 s, app 0,087 s, suite 76,986 s, parité 0,688 s, démontage 1,991 s.
+- Angular — backend partagé 98,124 s, app 0,140 s, suite 59,719 s, parité 0,745 s, démontage partagé. Commande commune 177,443 s, sous la médiane des dix précédentes (195,403 s).
+- Catalogue de la branche de tâche, api-mail cd5e3504. Aucune quarantaine ou divergence dans le périmètre joué. Hors socle, neuf divergences mobiles SEARCH (001, 004 à 007 et 009 vers task-450, 008, 010 et 012 vers task-451, fiches absentes du plan local). Six divergences mobile résorbées par task-544.
+- Aucun parcours touché sans modification de spec. Branche Angular alignée en avance rapide. Ports libres et aucun conteneur e2e résiduel.
+
+Socle + 1 scénario créé : E2E-DETAIL-008
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-DETAIL-008 | 1 | headless | Sur le mobile, le message s'ouvre sur son objet | — | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- api-mail — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/421 — awaiting-human-merge
+- client-mobile — https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/160 — awaiting-human-merge
+- Validation humaine commune, API Mail puis mobile. Aucune PR fusionnée.
