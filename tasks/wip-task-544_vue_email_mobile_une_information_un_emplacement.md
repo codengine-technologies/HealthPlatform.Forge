@@ -302,9 +302,10 @@ jointes. Données fictives. Stitch est une référence, pas du code.
 | /review-code | ok | 2 min 14 s | — | — | — | — |
 | /sonar | skipped | 13 s | — | — | — | aucun fichier analysé par Sonar |
 | /lint-angular | skipped | 1.0 s | — | — | — | aucun changement Angular |
-| **Total cycle** | | **10 min 51 s** | **7 (2 min 01 s)** | **21 (1 h 18 min)** | **0 (0.0 s)** | |
+| /lint-mobile | ok | 32 s | — | — | — | — |
+| **Total cycle** | | **11 min 23 s** | **7 (2 min 01 s)** | **21 (1 h 18 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×4 (40 s), restore ×2 (2 min 11 s)
+Autres commandes mesurées : lint ×5 (1 min 05 s), restore ×2 (2 min 11 s)
 
 ## Stitch design log
 
@@ -411,3 +412,7 @@ Même dépôt de référence HPRIM, Playwright mobile 390 × 844. Mesure des pos
 ## Lint log
 
 - skipped — aucun changement Angular.
+
+## Lint mobile log
+
+- client-mobile — npm run lint, 0 erreur, 0 avertissement, 0 itération sur 5. Aucun correctif, build et tests verts de /develop conservés.
