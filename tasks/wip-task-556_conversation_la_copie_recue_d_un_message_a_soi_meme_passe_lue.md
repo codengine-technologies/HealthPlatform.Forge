@@ -301,6 +301,10 @@ client-angular : aucun impact
 
 Analyse non rejouée. Aucun nouveau commit hors fusion et aucun changement C# depuis af9311af. Les mesures initiales ci-dessus sont conservées.
 
+### Synchronisation 2
+
+Analyse non rejouée. Tête api-mail inchangée depuis la synchronisation 1. Aucun changement C# depuis af9311af. Mesures conservées.
+
 ## Lint log
 
 - Mode affected, base `origin/feature/nova-mss-weda-integration` actualisée à 58f71ae3. Lint limité au périmètre MSS, build sur toutes les cibles affectées.
