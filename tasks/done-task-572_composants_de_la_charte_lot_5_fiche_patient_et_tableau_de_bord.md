@@ -121,13 +121,13 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 02 s | — | — | — | — |
 | /develop | ok | 3 min 13 s | 6 (3 min 48 s) | 34 (1 h 14 min) | — | client-angular 6B/34T, synchronisation 1 |
-| /review-code | ok | 1 min 07 s | — | — | — | APPROVED après reprise 1 |
+| /review-code | ok | 2 min 52 s | — | — | — | revue de la synchronisation 1 |
 | /lint-angular | ok | 6 min 12 s | 1 (27 s) | 1 (2 min 50 s) | — | 1 itération(s), client-angular 1B/1T, 0 erreur, aucun avertissement sur les ajouts |
 | /lint-mobile | skipped | 0.8 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 08 s | — | — | — | e2e ×2 (2 min 21 s), Socle + 0 scénarios créés, mobile 1/1 et Angular 2/2 joués, parité verte |
 | /review | ok | 49 s | — | — | — | APPROVED, 8 critères, PR #12720 en attente de recette humaine |
 | /tech-writer | ok | 1 min 10 s | — | — | — | E029, 22 tâches liées, 0 règle modifiée, task-driven |
-| **Total cycle** | | **17 min 45 s** | **7 (4 min 15 s)** | **35 (1 h 17 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **19 min 30 s** | **7 (4 min 15 s)** | **35 (1 h 17 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×14 (4 min 39 s)
 
@@ -233,6 +233,27 @@ Aucun.
 - Apporté par `feature/nova-mss-weda-integration` : `71953529` feat(mss): appliquer les composants Weda à la
   recherche — task-569 ; `c77cbb36` feat(mss): commandes Weda du détail du message et de la biologie — task-570.
 - Passage de synchronisation (task-539), pas une reprise : `**Reprises**` inchangé, `**Synchronisations**: 1`.
+
+### Passage 5 (revue de la synchronisation) — APPROVED
+
+- Relecteur : agent `reviewer` (Opus 5.5), sur la résolution (`git show --remerge-diff a31df03a`) et la fusion
+  sémantique. Serena : utilisé (3 recherches : `MssControlDirective`, `moreAction`, `openSidePanelSection`), le reste
+  en `git grep` / `git diff`.
+- client-angular, approved at `a31df03a`.
+- `native-controls.spec.ts` : base 49 entrées, résultat 19 = base moins 13 retraits de task-572 et 17 de
+  task-569/570, aucune commune ; `exceptions` garde ses deux entrées. Diffs croisés complets (53 fichiers de la task,
+  78 de l'intégration), seul le garde-fou retouché par la résolution.
+- `mss-control.directive.ts` (`aria-controls` recopié de l'hôte) : aucun composant de task-572 ne porte
+  `aria-controls`, `aria-owns` ni `aria-activedescendant` ; les `ds-*` qui posent `aria-controls` ne sont pas visés par
+  la directive. Effet nul.
+- `weda.ts` (`moreAction`, `openSidePanelSection` cliquent `.locator('button')`) et `functional.e2e.ts` fusionné
+  automatiquement : sélecteurs des deux côtés présents, aucun `data-testid` de task-572 cité par l'intégration.
+- ⚠️ Suggestion : E2E-DASH-002 (`assignToMyself` → `openSidePanelSection(page, 'ring')`) traverse le panneau latéral
+  migré par l'intégration ; à rejouer sur `a31df03a` avec E2E-SHARED-005 (fait à l'étape `/e2e`).
+- Règle 1b sans objet. Bloquants : aucun. Arbitrages : aucun.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
 
 ## Lint log
 
