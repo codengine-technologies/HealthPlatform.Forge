@@ -1,3 +1,5 @@
+> **Résolu le 2026-12-20** : `/develop task-564 --synchro` (fusion `8a92a040`, résolution relue APPROVED, suite et e2e verts). PR !12710 de nouveau fusionnable : relancer `/merge task-564 --i-tested`.
+
 # /merge task-564 arrêté : conflit avec la branche d'intégration
 
 **Date** : 2026-12-20

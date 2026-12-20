@@ -2,6 +2,7 @@
 
 **Repos**: client-angular
 **Couloir**: forge-2
+**Synchronisations**: 1
 **Dependencies**: task-551 (mergée : couleurs de ces écrans), task-562 (mergée : garde-fou stylelint)
 **Epic**: E029
 
@@ -122,17 +123,17 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 53 s | — | — | — | — |
-| /develop | ok | 10 min 25 s | 1 (43 s) | 1 (2 min 10 s) | — | client-angular 1B/1T |
-| /review-code | ok | 2 min 02 s | — | — | — | — |
+| /develop | ok | 6 min 13 s | 2 (55 s) | 2 (3 min 26 s) | — | client-angular 2B/2T, synchronisation 1 |
+| /review-code | ok | 1 min 23 s | — | — | — | synchronisation 1 approuvée |
 | /sonar | skipped | 0.2 s | — | — | — | api-mail inchangé |
-| /lint-angular | ok | 11 min 02 s | 6 (3 min 12 s) | 3 (6 min 27 s) | — | 1 itération(s), client-angular 6B/3T, task-576 intégrée, 5 builds verts sans dérogation |
-| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile inchangé |
-| /e2e | ok | 3 min 15 s | — | — | — | e2e ×2 (2 min 27 s), socle joué, 3 verts, parité verte |
-| /review | ok | 2 min 14 s | — | — | — | APPROVED, PR !12710, budget respecté sans dérogation |
+| /lint-angular | ok | 1 min 03 s | 6 (3 min 12 s) | 3 (6 min 27 s) | — | 1 itération(s), client-angular 6B/3T, 0 erreur, aucun changement |
+| /lint-mobile | skipped | 0.9 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 2 min 10 s | — | — | — | e2e ×4 (3 min 47 s), socle, deux voies, vert |
+| /review | ok | 29 s | — | — | — | après synchronisation 1 |
 | /tech-writer | ok | 1 min 06 s | — | — | — | E029, 22 tâches liées, 0 règle modifiée, modèle task-driven |
-| **Total cycle** | | **31 min 59 s** | **7 (3 min 56 s)** | **4 (8 min 38 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **14 min 21 s** | **8 (4 min 08 s)** | **5 (9 min 54 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : capture ×7 (13 min 24 s), lint ×11 (2 min 24 s)
+Autres commandes mesurées : capture ×7 (13 min 24 s), lint ×13 (3 min 30 s)
 
 ## Develop log
 
@@ -163,6 +164,23 @@ Chromium, 1 920 × 1 080, racine 16 px, données synthétiques du banc e2e. Styl
 | Lecture seule | [Avant](../Docs/audits/task-564/avant-lecture.png) | [Après](../Docs/audits/task-564/apres-lecture.png) | Identique, corps défilant avec 883 px de contenu au-delà de la zone visible dans les deux cas. |
 
 Aucun nouveau chevauchement, texte coupé ou défilement observé à cette taille. Mesures de débordement identiques dans les composants contrôlés. Le montage de capture signale un arrêt forcé après trois minutes d’attente sur un processus enfant déjà terminé (état zombie sous Linux). Ports et conteneurs vérifiés séparément.
+
+### Synchronisation 1
+
+Demandée par l'humain le 2026-12-20, après l'arrêt de `/merge task-564 --i-tested` : la PR !12710 était en conflit
+avec task-563 (!12712, squash `37816018`), fusionnée juste avant (`questions/merge-task-564.md`).
+
+- client-angular
+  - tête avant fusion : `02ca410907657e3dfc8220be3b8c9484dcd91659`
+  - base avant fusion : `1cf14369f79761432abce4e14d52cbd5e5191a44`
+  - fusion : `8a92a04047a753db578d2a350f43f82eff2cf66b` (`origin/feature/nova-mss-weda-integration` @ `37816018`, task-563)
+  - conflit : `front/stylelint.config.mjs`, liste `mssPendingMeasures`. Chaque côté ne fait que retirer des entrées :
+    15 par task-564, 11 par task-563, aucune commune. Résolution : les deux retraits (510 → 484 lignes). Diff contre
+    la branche d'intégration : les seuls 15 retraits de task-564.
+  - aucune retouche de code au-delà de la résolution ; dépendances inchangées depuis la base.
+  - `npx nx run mss-lib:stylelint` : 0 erreur (11 s) ; `npm run build` (`nx build weda2`) : vert (10 s) ;
+    `npm test` : 13 projets, 13 401 tests, 0 échec (76 s). Marqueur vert posé sur `8a92a040` après le push.
+  - PR !12710 de nouveau fusionnable (`mergeStatus=succeeded`).
 
 ## Code Review Summary
 
@@ -197,6 +215,37 @@ Aucun nouveau chevauchement, texte coupé ou défilement observé à cette taill
 
 La comparaison au même chemin de compilation permet de vérifier les empreintes des fichiers initiaux sans faire varier l’estimation de transfert. Méthode consignée dans le journal du lint.
 
+### Passage 3 (synchronisation, conflit au /merge) — CHANGES REQUESTED
+
+- Écrit par `/merge task-564 --i-tested` (2026-12-20) : Azure DevOps a refusé la fusion de !12710, `mergeStatus=conflicts`.
+- Dépôt : client-angular. Fichier en conflit : `front/stylelint.config.mjs`.
+- Apporté par `feature/nova-mss-weda-integration` : `37816018` feat(mss): aligner les mesures de la rédaction, des
+  conversations et des fenêtres sur Weda — task-563.
+- Passage de synchronisation (task-539), pas une reprise : `**Reprises**` inchangé, `**Synchronisations**: 1`.
+
+### Passage 4 (revue de la synchronisation) — APPROVED
+
+- **approved at** : client-angular `8a92a04047a753db578d2a350f43f82eff2cf66b` (la fusion de la synchronisation 1).
+- Relecteur : agent `reviewer` (Opus 5.5), sur la seule résolution (`git show --remerge-diff 8a92a040`).
+- ✅ `front/stylelint.config.mjs` : les deux côtés du bloc en conflit sont retirés. Liste `mssPendingMeasures` fusionnée
+  = intersection des deux côtés (15 retraits de task-564, 11 de task-563, aucun commun). Chaque entrée retirée
+  correspond à une feuille migrée par sa task ; aucune feuille migrée ne reste dans la liste. Override
+  `files: mssPendingMeasures` inchangé, `node --check` vert.
+- ✅ Reste de l'arbre : octet pour octet le patch de chaque task (15 et 11 feuilles SCSS). Aucun test ni scénario touché.
+- 4c `contract_impact.py check` : api-mcp aucun impact ; client-mobile aucun impact (avertissement de lecture tolérante,
+  préexistant) ; client-angular aucun impact (idem).
+- 4a / 4b : sans objet (aucun comportement nouveau).
+- Serena : indisponible (`.mjs` et SCSS hors symboles de `serena-angular`), repli `git grep` / `git diff`.
+- Bloquants : aucun. Arbitrages : aucun.
+
+### Passage 5 (validation finale après la synchronisation 1) — APPROVED
+
+- Build + tests : vert de /develop réutilisé (`8a92a040`, `green.py check`).
+- Diff depuis le dernier `approved at` (`8a92a040`) : vide. Aucun nettoyage commité (lint : 0 erreur, aucun changement).
+- Branche à jour avec `origin/feature/nova-mss-weda-integration` (`37816018`).
+- DOD : build, tests, stylelint et retrait des feuilles de la liste d'attente revérifiés après la fusion.
+- E2E : vert (socle, deux voies). 4c : aucun impact. Qualité : /sonar skipped — api-mail non touché.
+- PR !12710 : corps mis à jour (synchronisation en tête), label `awaiting-human-merge`, fusionnable.
 
 ## Lint log
 
@@ -223,12 +272,39 @@ Avant synchronisation, `npx nx build prescription --configuration=production --o
 |---|---|---|---|---|
 | 1/5, suite | 0 → 0 | 109 → 109 | 5/5 | 12/12 |
 
+### Après la synchronisation 1 (2026-12-20, poste)
+
+- Mode A, base `origin/feature/nova-mss-weda-integration`, itération 1/5, `--projects=tag:scope:mss`, `--fix`.
+- 0 erreur ; 52 avertissements hors diff (préexistants), aucun introduit par la fusion. Arbre inchangé après
+  l'auto-correction : aucun commit. Marqueur vert de `/develop` (`8a92a040`) toujours valable.
 
 ## Lint mobile log
 
 - skipped — no mobile change
 
 ## E2E log
+
+### Après la synchronisation 1 (2026-12-20, poste)
+
+| Voie | Jouée / réutilisée | Code | Durée | Dépôts couverts |
+|---|---|---|---|---|
+| mobile | jouée (montage commun) | 0 | 80 s | api-mail `e31d4d17`, client-mobile `cf4ec4d8` |
+| angular | jouée (montage commun) | 0 | 67 s | api-mail `e31d4d17`, client-angular `8a92a040`, client-mobile/e2e `cf4ec4d8` |
+
+- Périmètre : socle + 0 scénario créé. `--since-base` non utilisé : la synchronisation ne touche pas api-mail (le
+  catalogue est inchangé), seule la configuration stylelint de client-angular a été fusionnée.
+- Porte (`gate`) : code 0. Démontage complet, aucun conteneur e2e résiduel.
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+- Flaky : aucun. Quarantaines : aucune. Divergences ouvertes : aucune.
+
+### Passage initial (forge-2)
 
 > Hors socle, quarantaine Angular E2E-COMPOSE-002 depuis 72 jours, task-350 archivée. Retrait réservé à l’humain.
 
@@ -258,3 +334,4 @@ Socle + 0 scénarios créés
 ## PRs
 
 - `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12710 — cible `feature/nova-mss-weda-integration`, label `awaiting-human-merge`. Recette et fusion humaines.
+- Synchronisation 1 (2026-12-20) : corps mis à jour, PR de nouveau fusionnable (`8a92a040`).
