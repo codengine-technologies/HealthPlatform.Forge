@@ -119,13 +119,13 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 52 s | 1 (48 s) | — | — | client-angular 1B/0T |
 | /develop | ok | 3 min 57 s | 10 (3 min 40 s) | 29 (1 h 15 min) | — | client-angular 10B/29T, reprise 2 |
-| /review-code | changes | 3 min 23 s | — | — | — | reprise 2 (fusion sémantique B1) |
+| /review-code | ok | 2 min 06 s | — | — | — | — |
 | /lint-angular | ok | 6 min 41 s | 1 (28 s) | 1 (3 min 01 s) | — | 1 itération(s), client-angular 1B/1T |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 01 s | — | — | — | e2e ×2 (2 min 33 s) |
 | /review | ok | 24 s | — | — | — | — |
 | /tech-writer | ok | 34 s | — | — | — | — |
-| **Total cycle** | | **19 min 57 s** | **12 (4 min 56 s)** | **30 (1 h 18 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **18 min 39 s** | **12 (4 min 56 s)** | **30 (1 h 18 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×13 (4 min 51 s)
 
@@ -280,6 +280,26 @@ Aucun. Première revue, aucune récidive.
 
 Résolution refusée par la revue : elle repasse en reprise ordinaire (task-539), `**Reprises**: 2`. PR !12719 reste
 ouverte et sera mise à jour par la validation finale.
+
+### Passage 6 (revue anticipée après la reprise 2) — APPROVED
+
+- **approved at** : client-angular `c1b44354` (reprise 2, sur la fusion `51e5f0e6`).
+- Relecteur : agent `reviewer` (Opus 5.5), diff `51e5f0e6..c1b44354` lu d'abord pour ce qu'il casse.
+- ✅ Les sept champs `mss-search-field` : les trois avec liste (`patient`, `senders`, `from`, `mss-control`) portent
+  `aria-controls` sur l'hôte, recopié de façon stable ; les quatre sans liste rendent `null`, donc aucun attribut.
+- ✅ `ds-input` ne pose `aria-controls` ni sur l'hôte ni sur l'`<input>` : pas de conflit d'écriture. `aria-controls`
+  est une propriété ARIA globale, même schéma que `aria-expanded` sur ces hôtes.
+- ✅ B1 corrigé ; le test « garde chaque champ relié à sa liste de suggestions après la saisie »
+  (`mail-search.component.spec.ts:827-842`) monte les vrais composants, saisit, fait deux détections et lit la valeur
+  exacte sur l'`<input>` : pas un vert qui ment. Rouge consigné à `51e5f0e6`. Prévention
+  `mss-control-recopie-l-hote` présente.
+- ⚠️ S1 — `search-field.directive.ts:30` : la pose directe de `aria-controls` sur l'`<input>` ne sert plus aucun champ
+  (`mail-search-input` n'a pas de `suggestionsId`, contrairement à ce que dit le Develop log de la reprise 2). Sans
+  effet aujourd'hui ; à retirer ou à documenter dans une task ultérieure.
+- Règle 1b : aucun endpoint ; liaison prouvée par le test de composant, vue rouge. Règles 12, 14, 7c sans objet.
+- 4c : `contract_impact.py check` — api-mcp, client-mobile, client-angular : aucun impact.
+- Récidive : aucune (B1 du passage 5 corrigé ; B1 et B2 du passage 1 non revenus).
+- Serena : utilisé (3 recherches : `SearchFieldDirective`, `suggestionsId`, `MssControlDirective`), plus `git grep`.
 
 ## Lint log
 
