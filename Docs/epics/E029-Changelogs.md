@@ -261,6 +261,25 @@
 
 ---
 
+### v0.16 — task-567 — Mesures des formulaires et fin de la liste d’attente
+
+[client-angular #12713](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12713) attend la recette humaine sur `feature/nova-mss-weda-integration`.
+
+#### Implémentation
+
+- Le commit `ea0eab07` remplace 546 valeurs dans onze feuilles sous `front/libs/mss/src/`. Les contacts, les réglages, les signatures, les modèles, les boîtes, les envois en attente et les widgets utilisent 27 jetons Weda.
+- `front/stylelint.config.mjs` applique la règle des mesures à tout `libs/mss`. La liste d’attente et la dérogation associée disparaissent. La convention `mesure-hors-charte` précise comment vérifier les décalages et les graisses en mots, que la règle laisse passer.
+- Aucun changement de contrat, de parcours ou de paquet NuGet. Aucun impact sur les trois consommateurs. Sonar sans objet.
+
+#### Preuves et limites
+
+- Les [douze comparaisons sous Chromium](../audits/task-567/) à 1 920 × 1 080 montrent des lignes de navigation plus hautes dans les contacts et des sections plus espacées dans les réglages. Le défilement existant des réglages augmente de 116 px. Pour la gestion et le rattachement, les styles de base ont été recompilés et appliqués à la même page après chargement.
+- Dans la fiche de contact, le dépassement de l’en-tête passait de 11 à 15 px avec les nouveaux espacements. Le titre et le groupe de boutons peuvent désormais revenir à la ligne. Le dépassement mesuré est nul à cinq largeurs de 768 à 1 920 px.
+- Stylelint passe de 364 à 0 erreur, avec 21 avertissements hors diff. ESLint MSS rend 0 erreur et 109 avertissements hors diff. Build weda2 et treize cibles de tests verts. Cinq builds affectés réussis et 11 476 tests JUnit sans échec sur douze projets sans cache.
+- Socle et parité verts sur api-mail `e31d4d17`. Deux scénarios Angular joués et un résultat mobile réutilisé à empreinte identique sur `cf4ec4d8`. Le lanceur a signalé un arrêt forcé après trois minutes au démontage. Ports libres et aucun conteneur de test résiduel.
+
+---
+
 ## Annexe A — Cartographie des briques applicatives
 
 *À compléter.*
@@ -292,3 +311,4 @@
 | task-564 | Mesures du détail, des pièces jointes, des panneaux patient et biologie, des étiquettes et des signaux | Intégrée, client-angular #12710 | Aucune |
 | task-565 | Mesures de la fiche patient, de la chronologie, des documents et des jauges de biologie | Intégrée, client-angular #12711 | Aucune |
 | task-566 | Mesures du tableau de bord, des widgets et du journal d’audit, onze feuilles couvertes par Stylelint | Intégrée, client-angular #12709 | Aucune |
+| task-567 | Mesures des formulaires, adaptation du titre de contact et suppression de la liste d’attente Stylelint | En attente de recette, client-angular #12713 | Aucune |
