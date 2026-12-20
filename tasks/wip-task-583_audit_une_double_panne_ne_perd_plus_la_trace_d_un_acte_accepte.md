@@ -1,6 +1,7 @@
 # todo-task-583.md — Audit : une double panne ne perd plus la trace d'un acte accepté
 
 **Repos**: api-mail
+**Reprises**: 1
 **Couloir**: forge-4
 **Dependencies**: — (aucune) ; indépendante de task-578, task-579, task-580 et task-582 (voir « Conflits avec les tasks
 ouvertes »)
@@ -214,7 +215,8 @@ Aucune donnée réelle : boîte et identités de test.
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 16 s | 1 (51 s) | — | — | api-mail 1B/0T |
 | /develop | ok | 36 min 27 s | 2 (2 min 10 s) | 6 (35 min 02 s) | — | api-mail 2B/6T |
-| **Total cycle** | | **38 min 43 s** | **3 (3 min 01 s)** | **6 (35 min 02 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 2 min 23 s | — | — | — | reprise 1 |
+| **Total cycle** | | **41 min 07 s** | **3 (3 min 01 s)** | **6 (35 min 02 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : restore ×1 (6.7 s)
 
@@ -245,3 +247,24 @@ client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop
 client-mobile  : aucun impact
 client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
 client-angular : aucun impact
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : reviewer indisponible (type Claude absent dans Codex), repli généraliste indépendant. Serena : indisponible (MCP absent), repli git grep.
+Six fichiers relus à 3534037a. Rejeu sélectif, identité conservée, idempotence SQL, quarantaine, imputation et absence de perte comptée validés. Règle 1b : deux PUT et GET du journal testés sur les deux reprises, rouges à zéro trace sur deux. Aucun parcours modifié. Contrats :
+
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+
+#### À corriger par la reprise
+
+- B1. Prouver la saturation aussi en HTTP. Canal d’une place, consommateur réel actif, troisième PUT refusé en 503 application/problem+json après écriture, valeur relue et trois traces uniques après reprise. Rouge sur code initial ou mutation.
+
+#### Arbitrage humain
+
+Aucun. La décision A s’applique.
