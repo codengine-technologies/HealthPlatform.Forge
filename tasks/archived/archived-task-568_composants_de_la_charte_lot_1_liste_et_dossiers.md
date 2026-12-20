@@ -238,3 +238,12 @@ Socle + 0 scénarios créés
 ## PRs
 
 - client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12715 (awaiting-human-merge)
+
+## Merged
+
+- **Date** : 2026-12-20, par `/merge task-568 --i-tested` (HAG : recette attestée par l'humain)
+- **client-angular** : PR 12715 complétée (squash) dans `feature/nova-mss-weda-integration` → `1b790ec2` ; branche source `feat/hpf-task-568-composants-de-la-charte-lot-1-liste-et` supprimée sur TFS par `pr.sh complete` (aucune branche locale sur le poste : task codée sur forge-3)
+- **Prérequis banc** : le faux fournisseur IA corrigé par task-581 (PR api-mail #424) est mergé depuis le 2026-12-20 17:30 UTC ; `develop` d'api-mail porte donc le banc sur lequel l'e2e de cette task a été joué (`questions/task-568.md`)
+- **Nuit e2e** : nuit du 2026-12-20 verte (`nightly.py merge-check`)
+- **CI develop** : sans objet (aucun dépôt GitHub dans la task)
+- **Staging** : aucune (task lancée par `/pilote`, pas de run `/forge`)
