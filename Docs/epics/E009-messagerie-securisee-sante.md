@@ -4,7 +4,7 @@
 > **Modèle** : hand-crafted
 > **Version** : 1.95
 > **Auteur** : Pascal Cabanel
-> **Dernière mise à jour** : 2026-12-21 (confidentialité en cas de refus d’envoi — task-580)
+> **Dernière mise à jour** : 2026-12-21 (envoi des brouillons — task-578)
 > **Audience** : PO, médecin, direction produit, conformité.
 > **Document frère (vue ingénierie / dette / audit)** : [`E009-Changelogs.md`](./E009-Changelogs.md)
 
@@ -1025,6 +1025,8 @@ Les règles `RG-E009-084` à `RG-E009-089` sont propres à ENS Mon espace santé
 | E009-F014 | 🟢 Implémenté | 100% — CRUD signatures HTML, signature par défaut, éditeurs sur les deux frontends | — |
 | E009-F015 | 🟢 Implémenté | 100% — CRUD modèles par catégorie, 4 endpoints IA, éditeurs sur les deux frontends | — |
 
+**Envoi des brouillons (E009-F006)** — Si les dernières modifications sont illisibles, la messagerie bloque l’envoi et conserve le brouillon enregistré (task-578).
+
 **Envoi de courriers (E009-F006)** — La protection de l’adresse en cas de refus s’étend à tous les modes d’envoi. Les gestes de rédaction et d’envoi restent identiques (task-580).
 
 **Couverture EPIC consolidée : 80%** (12 features sur 15 au moins partiellement livrées, dont 11 implémentées à 100%).
@@ -1053,6 +1055,10 @@ Cette synthèse digère l'historique des versions en langage produit. Le détail
 > automatiquement au retour de la connexion », c'est cette description qui fait foi.
 
 ### Fonctionnalités métier
+
+- **v1.124 — Vos dernières modifications sont prises en compte avant l’envoi** (task-578).
+  Si la messagerie ne peut pas lire les modifications, elle vous prévient et n’envoie rien.
+  La version enregistrée reste dans les brouillons. Vérifiez le contenu, les destinataires et les pièces jointes avant de réessayer.
 
 - **v1.122 — Le fichier HPRIM joint se lit à l'écran** (task-535, messagerie web et application mobile) :
   - **Un clic sur le fichier `.hpm` joint l'affiche en texte** dans la vue de lecture du message, tel que le laboratoire l'a envoyé, lignes techniques comprises. Il n'est plus téléchargé, quel que soit le type que la messagerie de l'expéditeur lui a donné.
