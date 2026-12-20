@@ -123,10 +123,10 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /sonar | skipped | 0.2 s | — | — | — | api-mail inchangé |
 | /lint-angular | ok | 20 s | 2 (1 min 15 s) | 1 (5 min 14 s) | — | 1 itération(s), client-angular 2B/1T, après synchronisation 2, 0 erreur |
 | /lint-mobile | skipped | 0.9 s | — | — | — | client-mobile non touché |
-| /e2e | ok | 1 min 36 s | — | — | — | e2e ×5 (4 min 09 s), après synchronisation 1, mobile réutilisée, angular jouée |
+| /e2e | ok | 1 min 31 s | — | — | — | e2e ×8 (5 min 21 s), après synchronisation 2, mobile réutilisée, angular jouée |
 | /review | ok | 36 s | 2 (23 s) | 1 (19 s) | — | client-angular 2B/1T, après synchronisation 1 |
 | /tech-writer | ok | 12 s | — | — | — | E029, synchronisation 1 de task-566 |
-| **Total cycle** | | **7 min 50 s** | **9 (3 min 24 s)** | **5 (9 min 24 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **7 min 45 s** | **9 (3 min 24 s)** | **5 (9 min 24 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×8 (10 min 27 s), lint ×15 (2 min 32 s)
 
@@ -348,6 +348,27 @@ Socle + 0 scénarios créés
 
 - api-mail non fusionné par la synchronisation : `--since-base` sans objet, aucun scénario apporté. Porte `gate` : 0.
 - Démontage vérifié : ports e2e libres, aucun conteneur e2e résiduel.
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+### Après la synchronisation 2
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | client-angular | verte, **réutilisée** (même empreinte `e0535891`, jouée par task-564 ; api-mail et client-mobile inchangés) | socle vert | — |
+| angular | client-angular | verte, jouée seule sur `d6323a7a` | 2 verts, 0 flaky | backend 36,1 s, suite 30,4 s, parité 0,2 s |
+
+- api-mail non fusionné par la synchronisation : aucun scénario apporté. Porte `gate` : 0. Démontage vérifié : ports
+  e2e libres, aucun conteneur e2e résiduel.
 
 Socle + 0 scénarios créés
 
