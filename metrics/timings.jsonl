@@ -16324,3 +16324,4 @@
 {"ts":"2026-12-20T08:51:05+01:00","run_id":"-","type":"step","task":"task-574","step":"review","status":"ok","note":"","iterations":null,"duration_ms":69246}
 {"ts":"2026-12-20T08:51:06+01:00","run_id":"-","type":"step_start","task":"task-574","step":"tech-writer"}
 {"ts":"2026-12-20T08:51:06+01:00","run_id":"-","type":"step","task":"task-574","step":"tech-writer","status":"skipped","note":"aucun EPIC lié","iterations":null,"duration_ms":174}
+{"ts":"2026-12-20T09:59:05+01:00","run_id":"-","type":"step_start","task":"task-562","step":"start"}
