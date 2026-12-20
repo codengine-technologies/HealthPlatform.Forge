@@ -1,3 +1,5 @@
+> **Résolu le 2026-12-20 par l'humain** (via pilote-forge) : synchronisation anticipée autorisée. Fusionner `origin/feature/nova-mss-weda-integration` (qui contient le correctif de task-555, `9adbb0a0`) dans la branche weda2 de task-556, puis revalider sur le code synchronisé : `/lint-angular` complet (build de production MSS compris), tests affectés, puis la suite du cycle, `/e2e` compris. Budget de 1 Mo inchangé, aucune dérogation. Consigner la synchronisation dans `**Synchronisations**`.
+
 # task-556 — Synchroniser weda2 avant de relancer le build de production MSS
 
 **Étape** : `/lint-angular`, itération 1 du 20 décembre 2026, couloir forge-1.
