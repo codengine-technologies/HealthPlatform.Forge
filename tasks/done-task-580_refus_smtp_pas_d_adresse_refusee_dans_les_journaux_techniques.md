@@ -207,7 +207,8 @@ lancer l'une après l'autre. Chacune reste mergeable seule.
 | /lint-angular | skipped | 1.1 s | — | — | — | no angular change |
 | /lint-mobile | skipped | 0.4 s | — | — | — | no mobile change |
 | /e2e | ok | 3 min 11 s | — | — | — | e2e ×2 (2 min 34 s) |
-| **Total cycle** | | **1 h 35 min** | **4 (4 min 07 s)** | **9 (1 h 18 min)** | **3 (1 min 54 s)** | |
+| /review | ok | 44 s | — | — | — | — |
+| **Total cycle** | | **1 h 36 min** | **4 (4 min 07 s)** | **9 (1 h 18 min)** | **3 (1 min 54 s)** | |
 
 Autres commandes mesurées : restore ×1 (8.3 s)
 
@@ -238,6 +239,18 @@ client-angular : aucun impact
 - Relecteur : reviewer indisponible (quota hebdomadaire Claude, tentative arrêtée), repli indépendant généraliste Codex. Serena : indisponible (MCP absent), repli git grep.
 - Règle 1b. RefusedRecipient_Is502WithoutTheServerReplyInAnyLog sur les quatre routes, RefusedReceipt_DoesNotLogTheServerReply et UnavailableDraftTransport_DoesNotLogTheNestedSmtpReply rouges sur 56088339. RefusalAfterData_IsUncertainWithoutTheServerReplyInAnyLog rouge par mutation. Les deux hôtes capturent les exceptions internes. Journal métier préservé. Aucun parcours modifié.
 - Suggestion non bloquante : exiger une valeur non vide de TraceId dans RefusingSmtpClient.AssertSafeLog, qui vérifie la présence de la clé. Vérifier la corrélation et la rétention dans Seq à la recette.
+
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+
+### Validation finale — APPROVED
+
+- api-mail approved at c37d33eccc8d3276fd811397e3d44efdd770f6ce. Diff vide depuis la revue indépendante, branche à jour avec origin/develop. 12 fichiers, une suggestion, aucun bloquant.
+- Build + tests : vert de /sonar réutilisé (c37d33ec). 9 339 réussites, 19 ignorés, 0 échec. DoD vérifiée, preuves rouges des refus et des relais confirmées ci-dessus. Socle et parité verts sur les deux clients.
+- Recette humaine à faire sur Seq, y compris la corrélation des événements et la politique de rétention des anciennes traces.
 
 api-mcp        : aucun impact
 client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
@@ -301,3 +314,7 @@ Socle + 0 scénarios créés
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- api-mail — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/425 — `awaiting-human-merge` → `develop`
