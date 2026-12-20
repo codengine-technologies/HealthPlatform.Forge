@@ -64,8 +64,8 @@ Le médecin retrouve dans la messagerie les repères visuels et les mots qu'il c
 | Repères visuels de Weda | Repérer le message ouvert et le filtre actif, lire les compteurs des dossiers et les initiales sur fond coloré. | task-549 | ✅ Validée |
 | Liste au clavier | Parcourir les messages avec les flèches, ouvrir un message avec Entrée et cocher des lignes avec Espace en mode sélection. | task-546 | ✅ Validée |
 | Rédaction et conversation | Reconnaître les commandes de rédaction, de conversation et de l’assistant aux couleurs de Weda. | task-550 | ✅ Validée |
-| Lecture des messages | Lire les pièces jointes et distinguer une anomalie d’une valeur critique dans l’anneau et le message. | task-551 | 🟢 Prête à valider |
-| Fiche patient et biologie | Distinguer les résultats normaux, anormaux et critiques dans la grille et sur les jauges. | task-557 | 🟢 Prête à valider |
+| Lecture des messages | Lire les pièces jointes et distinguer une anomalie d’une valeur critique dans l’anneau et le message. | task-551 | ✅ Validée |
+| Fiche patient et biologie | Distinguer les résultats normaux, anormaux et critiques dans la grille et sur les jauges. | task-557 | ✅ Validée |
 | Tableau de bord | Repérer les messages non lus et distinguer les anomalies des résultats critiques. | task-558 | 🟢 Prête à valider |
 | Journal des actes | Retrouver un acte, son auteur et son résultat dans le journal. | task-559 | 🟢 Prête à valider |
 | Carnet de contacts | Repérer le contact sélectionné et les fiches sans adresse MSSanté. | task-560 | 🟢 Prête à valider |
@@ -208,9 +208,9 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Boîte active | ✅ Validée | 100 % | task-552 |
 | Repères visuels de Weda | ✅ Validée | 100 % | task-549 |
 | Liste au clavier | ✅ Validée | 100 % | task-546 |
-| Rédaction et conversation | 🟢 Prête à valider | 100 % | task-550 |
-| Lecture des messages | 🟢 Prête à valider | 100 % | task-551 |
-| Fiche patient et biologie | 🟢 Prête à valider | 100 % | task-557 |
+| Rédaction et conversation | ✅ Validée | 100 % | task-550 |
+| Lecture des messages | ✅ Validée | 100 % | task-551 |
+| Fiche patient et biologie | ✅ Validée | 100 % | task-557 |
 | Tableau de bord | 🟢 Prête à valider | 100 % | task-558 |
 | Journal des actes | 🟢 Prête à valider | 100 % | task-559 |
 | Carnet de contacts | 🟢 Prête à valider | 100 % | task-560 |

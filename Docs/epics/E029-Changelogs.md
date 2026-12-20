@@ -65,7 +65,7 @@
 
 ### v0.4 — task-557 — Fiche patient et biologie
 
-[client-angular #12698](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12698) attend la recette humaine sous le label `awaiting-human-merge`.
+[client-angular #12698](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12698) mergée le 2026-12-20 après la recette humaine : squash `253f6f42` dans `feature/nova-mss-weda-integration`, task archivée.
 
 #### Implémentation
 
@@ -77,6 +77,7 @@
 - Après les 12 retraits de `design-tokens.spec.ts`, le test a relevé 204 références inconnues avant migration, puis aucune. Contrastes vérifiés sur 38 cas isolés dans Chromium. Sur fond teinté, les textes biologiques atteignent au moins 5,80:1. Vérifier la page entière en recette.
 - Build weda2 et 12 cibles de tests verts dont 9 en cache. 5 481 tests rejoués avec couverture. ESLint conserve deux erreurs import/no-duplicates préexistantes dans `mss-mail.component.ts` et 109 avertissements hors diff. Sonar sans objet.
 - Socle sur api-mail `0b49c09f`, mobile `ad2d91ca` et Angular `d0fa9887`. Un test mobile et deux tests Angular verts au premier essai, parité verte.
+- **Synchronisation 1 du 2026-12-20 (poste)**, après l’arrêt de `/merge` (#12698 en conflit avec task-550 et task-551) : fusion de `feature/nova-mss-weda-integration` dans `a78ed9d1`. Seul conflit, la liste d’attente de `design-tokens.spec.ts`, résolue en gardant les retraits de tous les lots (19 entrées restantes, chacune égale au compte réel). Build weda2 et 13 389 tests verts, revue de la résolution APPROVED, ESLint MSS 0 erreur, socle E2E vert (voie Angular rejouée, voie mobile réutilisée). `**Synchronisations**: 1`.
 
 ### v0.5 — task-558 — Indicateurs du tableau de bord
 
@@ -112,7 +113,7 @@
 
 ### v0.7 — task-551 — Détail du message, biologie et signaux
 
-[client-angular #12701](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12701) attend la recette humaine sous le label `awaiting-human-merge`.
+[client-angular #12701](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12701) mergée le 2026-12-20 après la recette humaine et la synchronisation 1 : squash `f15554ef` dans `feature/nova-mss-weda-integration`, task archivée.
 
 #### Implémentation
 
@@ -178,9 +179,9 @@
 | task-546 | Navigation, ouverture et sélection au clavier, noms accessibles et focus visible | Intégrée, api-mail #420 et client-angular #12693 | Aucune |
 | task-549 | Charte Weda pour la liste, les dossiers et la structure de page, contrôle des jetons | Intégrée, client-angular #12694 | Aucune |
 | task-550 | Charte Weda des éditeurs, des échanges et des fenêtres | Intégrée, client-angular #12700 | Aucune |
-| task-551 | Détail, contraste de l’anneau et distinction des niveaux de gravité | Recette humaine, client-angular #12701 (synchronisée le 2026-12-20) | Aucune |
+| task-551 | Détail, contraste de l’anneau et distinction des niveaux de gravité | Intégrée, client-angular #12701 | Aucune |
 | task-552 | Sélecteur en tête des dossiers et scénario E2E-MAILBOX-008 v1 | Intégrée, api-mail #419 et client-angular #12692 | Aucune |
-| task-557 | Charte Weda de la fiche patient et des signaux biologiques | Recette humaine, client-angular #12698 | Aucune |
+| task-557 | Charte Weda de la fiche patient et des signaux biologiques | Intégrée, client-angular #12698 | Aucune |
 | task-558 | Couleurs, indicateurs et typographie du tableau de bord | Recette humaine, client-angular #12699 | Aucune |
 | task-559 | Repères du journal d’audit, contraste du filtre actif et sélection | Recette humaine, client-angular #12703 | Aucune |
 | task-560 | Charte Weda du carnet et de l’annuaire, contraste du repère de sélection | Recette humaine, client-angular #12702 | Aucune |
