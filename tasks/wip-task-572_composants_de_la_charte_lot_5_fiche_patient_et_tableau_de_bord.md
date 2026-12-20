@@ -123,7 +123,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /review-code | ok | 1 min 07 s | — | — | — | APPROVED après reprise 1 |
 | /lint-angular | ok | 6 min 12 s | 1 (27 s) | 1 (2 min 50 s) | — | 1 itération(s), client-angular 1B/1T, 0 erreur, aucun avertissement sur les ajouts |
 | /lint-mobile | skipped | 0.8 s | — | — | — | client-mobile non touché |
-| **Total cycle** | | **21 min 17 s** | **6 (4 min 00 s)** | **34 (1 h 15 min)** | **0 (0.0 s)** | |
+| /e2e | ok | 3 min 08 s | — | — | — | e2e ×2 (2 min 21 s), Socle + 0 scénarios créés, mobile 1/1 et Angular 2/2 joués, parité verte |
+| **Total cycle** | | **24 min 25 s** | **6 (4 min 00 s)** | **34 (1 h 15 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×14 (4 min 39 s)
 
@@ -207,3 +208,29 @@ Aucun.
 ## Lint mobile log
 
 - skipped — no mobile change
+
+## E2E log
+
+Hors socle, la quarantaine Angular E2E-COMPOSE-002 a 72 jours. Task-350 est archivée, retrait à décider par l’humain. Les neuf divergences mobile hors socle renvoient à task-450 et task-451, sans fiche retrouvée. Aucun de ces parcours n’est dans le verdict ci-dessous.
+
+Socle + 0 scénarios créés — aucune version augmentée.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | socle commun | ✅ jouée avec Angular | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 140,5 s |
+| angular | client-angular | ✅ jouée avec mobile | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 138,5 s |
+
+- Montage commun sur api-mail 56088339, mobile cf4ec4d8 et Angular d3690c4a. Mobile à jour sur develop. Aucun rapport réutilisé.
+- Mobile — montage 85,7 s, suite 36,1 s, parité 0,5 s, attente 16,4 s, démontage 1,5 s. Angular — montage 86,2 s, suite 51,6 s et parité 0,7 s. Pas de dépassement de 50 % de la médiane des dix derniers montages communs.
+- Catalogue Api/Mail/e2e/scenarios.yml identique à origin/develop. Aucune quarantaine ni divergence dans le socle. Aucun écran touché sans modification de spec. Démontage complet, six ports libres et aucun conteneur e2e résiduel.
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
