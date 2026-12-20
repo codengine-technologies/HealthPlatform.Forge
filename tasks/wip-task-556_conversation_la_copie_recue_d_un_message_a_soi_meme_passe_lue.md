@@ -143,11 +143,11 @@ le même jour (sans lien).
 | /review-code | ok | 1 min 13 s | — | — | — | — |
 | /sonar | skipped | 0.3 s | 1 (1 min 30 s) | 5 (31 min 20 s) | 3 (1 min 40 s) | api-mail 1B/5T, synchronisation, analyse non rejouée |
 | /lint-angular | ok | 6 min 15 s | 5 (2 min 11 s) | 4 (9 min 49 s) | — | 1 itération(s), client-angular 5B/4T |
-| /lint-mobile | ok | 37 s | — | — | — | — |
+| /lint-mobile | ok | 24 s | — | — | — | — |
 | /e2e | failed | 4 min 14 s | — | — | — | e2e ×2 (3 min 18 s), E2E-INBOX-002 angular rouge aux deux essais, socket hang up avant navigation |
-| **Total cycle** | | **18 min 56 s** | **25 (13 min 35 s)** | **36 (2 h 11 min)** | **3 (1 min 40 s)** | |
+| **Total cycle** | | **18 min 43 s** | **25 (13 min 35 s)** | **36 (2 h 11 min)** | **3 (1 min 40 s)** | |
 
-Autres commandes mesurées : lint ×27 (11 min 57 s), restore ×1 (7.7 s)
+Autres commandes mesurées : lint ×28 (12 min 21 s), restore ×1 (7.7 s)
 
 ## Stitch design log
 - Stitch indisponible (MCP absent). Aucun écran créé ou remanié, seul l’état de lecture change.
@@ -340,6 +340,10 @@ Analyse non rejouée. Tête api-mail inchangée depuis la synchronisation 1. Auc
 ## Lint mobile log
 
 - client-mobile, npm run lint avec ESLINT_USE_FLAT_CONFIG=false. Zéro erreur, zéro avertissement, zéro correction possible. Aucune itération sur cinq. Vert de /develop réutilisé sur e116139d.
+
+### Synchronisation 2
+
+Nouveau passage npm run lint vert sans erreur ni avertissement, zéro correction, même empreinte e116139d.
 
 ## E2E log
 
