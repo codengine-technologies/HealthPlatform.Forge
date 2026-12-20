@@ -213,8 +213,8 @@ Aucune donnée réelle : boîte et identités de test.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 16 s | 1 (51 s) | — | — | api-mail 1B/0T |
-| /develop | failed | 3 min 29 s | — | 4 (2 min 26 s) | — | api-mail 0B/4T, Arbitrage humain sur la saturation, questions/task-583.md |
-| **Total cycle** | | **5 min 45 s** | **1 (51 s)** | **4 (2 min 26 s)** | **0 (0.0 s)** | |
+| /develop | ok | 36 min 27 s | 2 (2 min 10 s) | 6 (35 min 02 s) | — | api-mail 2B/6T |
+| **Total cycle** | | **38 min 43 s** | **3 (3 min 01 s)** | **6 (35 min 02 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : restore ×1 (6.7 s)
 
@@ -229,3 +229,19 @@ Autres commandes mesurées : restore ×1 (6.7 s)
 - 11 tests AuditServiceOverflowTests et AuditServiceParkingCoverageTests verts sur le comportement existant. ABatchOfTenTraces vert avec quarantaine PostgreSQL et tampon nul. CODE-058 reste task (task-583).
 - L’arrêt du processus peut perdre les traces du lot, du canal et des écritures en attente non persistées. Les lignes déjà écrites dans PostgreSQL restent acquises. Les traces encore dans Redis dépendent de sa conservation. Pas de stockage local ajouté.
 - À reprendre après décision : production, garde de non-perte, saturation, convention C#, validation complète et suite de la chaîne. Aucun marqueur vert.
+
+### Suite de l’étape 4 après arbitrage A du 20/12/2026
+
+- api-mail, commit 3534037a poussé. Aucun DTO, SDK, interop ni parcours client modifié. frontend-design : sans objet. Serena : indisponible (MCP absent), repli git grep.
+- Le lecteur conserve les seules traces sans confirmation dans le lot courant et attend une seconde entre essais. Chaque tentative ouvre une nouvelle portée. Pas de retour bloquant dans son propre canal. Même instance, identité, auteur, instant et objet. La clé (id, timestamp) et ON CONFLICT DO NOTHING rendent le rejeu idempotent. Aucun changement de RedisAuditSpillStore ni de ses journaux (CODE-066 hors périmètre).
+- Décision A appliquée. En cas de panne prolongée, le canal existant se remplit. Le délai de contre-pression et le risque de 503 après effet métier restent ceux de task-292. Les écritures en attente des appels refusés peuvent s’accumuler. Le consommateur réessaie y compris au dernier drain tant que le processus vit. Les limites en cas de redémarrage restent celles décrites ci-dessus.
+- Règle 1b : PUT des seuils → GET du journal, DoubleFailure_EachAcceptedChangeIsReadOnceByTheHolder passe dans les deux ordres après le rouge initial. Deux personnes, deux réponses 200, deux traces avec auteur, rôle, boîte et valeurs avant/après, aucune alerte critique. Tampon réel au retour de Redis. ABatchOfTenTraces couvre la quarantaine sans Redis.
+- DoubleFailure_RetriesOnlyTheUnparkedTrace_WhenRedisRefusesOrThrows au vert dans les deux cas après rouge. DoubleFailure_FullChannelRefusesTheNextCall_AndTheDrainLosesNothing rouge sur 56088339 (aucun refus), vert avec le vrai producteur et consommateur sur un canal d’une place. Refus typé du troisième appel, trois traces écrites dans l’ordre et compteur de pertes à zéro. Le test de mutualisation configure maintenant explicitement le succès de la mise au tampon qu’il attend.
+- Build 0 erreur, suite complète 9 336 réussis, 19 ignorés, 0 échec. Marqueur vert develop 3534037a. Passe qualité manuelle (outil natif /simplify absent), réutilisation du drain, dichotomie et harnais existants, contrôles mécaniques §Q sans résultat, aucun nettoyage supplémentaire. DoD vérifiable couverte, convention double-panne-audit et registre CODE-058 contrôlés. Recette manuelle au HAG.
+- Contrats vérifiés avant revue.
+
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
