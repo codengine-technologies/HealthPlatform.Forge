@@ -77,9 +77,11 @@ y compris en voie seule. Ne pas présumer que la concurrence explique à elle se
 | /start | ok | 1 min 41 s | — | — | — | — |
 | /develop | ok | 18 min 04 s | 3 (17 s) | 10 (19 min 00 s) | — | client-angular 3B/7T, client-mobile 0B/2T, api-mail 0B/1T |
 | /review-code | ok | 3 min 19 s | — | — | — | — |
-| **Total cycle** | | **23 min 04 s** | **3 (17 s)** | **10 (19 min 00 s)** | **0 (0.0 s)** | |
+| /lint-angular | ok | 2 min 12 s | 1 (3.8 s) | 1 (6.9 s) | — | 1 itération(s), client-angular 1B/1T |
+| /lint-mobile | skipped | 0.4 s | — | — | — | client-mobile non touché |
+| **Total cycle** | | **25 min 17 s** | **4 (21 s)** | **11 (19 min 07 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×3 (56 s)
+Autres commandes mesurées : lint ×6 (2 min 16 s)
 
 ## Branches
 - `client-angular` (pushed, TFS) : fix/hpf-task-574-fiabiliser-la-preparation-des-parcours — depuis feature/nova-mss-weda-integration @54f54a75
@@ -121,3 +123,15 @@ api-mcp        : aucun impact
 client-mobile  : aucun impact
 client-angular : aucun impact
 ```
+
+## Lint log
+
+- Mode affected, base `origin/feature/nova-mss-weda-integration`, lint limité à `tag:scope:mss`, build et tests sans filtre projet. Le rapport Nx a été lu sous le préfixe local du workspace.
+- Une itération sur cinq, aucun fichier modifié. Les 52 avertissements existants restent hors des lignes introduites. Aucun build affecté, cible de test mss-e2e rejouée sans cache avec couverture, 5/5 verts.
+
+| Itération | Erreurs avant → après | Avertissements avant → après | Build | Tests |
+|---|---|---|---|---|
+| 1 | 0 → 0 | 52 → 52 | 0 cible | 5 verts |
+
+## Lint mobile log
+- skipped — no mobile change
