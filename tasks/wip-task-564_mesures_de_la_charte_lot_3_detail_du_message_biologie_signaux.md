@@ -124,9 +124,11 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /start | ok | 1 min 53 s | — | — | — | — |
 | /develop | ok | 10 min 25 s | 1 (43 s) | 1 (2 min 10 s) | — | client-angular 1B/1T |
 | /review-code | ok | 2 min 02 s | — | — | — | — |
-| **Total cycle** | | **14 min 20 s** | **1 (43 s)** | **1 (2 min 10 s)** | **0 (0.0 s)** | |
+| /sonar | skipped | 0.2 s | — | — | — | api-mail inchangé |
+| /lint-angular | failed | 2 min 24 s | 1 (29 s) | — | — | 1 itération(s), client-angular 1B/0T, prescription:build:production dépasse le budget de 395,79 kB |
+| **Total cycle** | | **16 min 45 s** | **2 (1 min 12 s)** | **1 (2 min 10 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : capture ×7 (13 min 24 s), lint ×3 (33 s)
+Autres commandes mesurées : capture ×7 (13 min 24 s), lint ×7 (1 min 27 s)
 
 ## Develop log
 
@@ -177,3 +179,8 @@ Aucun nouveau chevauchement, texte coupé ou défilement observé à cette taill
 
 - Les feuilles migrées sont désormais contrôlées par Stylelint à chaque passage. Pour une comparaison depuis les messages non lus, conserver le même message ouvert entre les deux styles. La méthode et le piège du démontage Linux sont consignés dans le journal de développement.
 
+
+## Lint log
+
+- Mode A, base `origin/feature/nova-mss-weda-integration`, itération 1/5. Repli task-367 pour limiter le lint aux projets affectés de `tag:scope:mss` (mss-lib, mss-e2e, mss). 0 erreur, 109 avertissements hors diff dont 17 corrigibles. ESLint ciblé sur le diff, 0 erreur et 15 feuilles SCSS sans configuration ESLint. Auto-correction de stylelint.config.mjs sans changement. Patch initial vide, arbre propre.
+- Build affecté sans filtre en échec sur prescription:build:production, 1,40 Mo pour 1 Mo autorisé (+395,79 kB). weda2, dmp et ins verts en cache, mss vert exécuté. Aucun budget modifié. Tests affectés avec couverture et second lint non exécutés. Arrêt avant le lint mobile et le socle E2E. [Arbitrage demandé](../questions/task-564.md).
