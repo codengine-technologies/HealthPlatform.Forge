@@ -118,11 +118,11 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 19 s | — | — | — | — |
-| /develop | ok | 43 min 07 s | 3 (1 min 29 s) | 21 (1 h 15 min) | — | client-angular 3B/21T |
-| /review-code | changes | 4 min 23 s | — | — | — | reprise 1 |
-| **Total cycle** | | **48 min 50 s** | **3 (1 min 29 s)** | **21 (1 h 15 min)** | **0 (0.0 s)** | |
+| /develop | ok | 6 min 27 s | 5 (2 min 06 s) | 29 (1 h 24 min) | — | client-angular 5B/29T, reprise 1 |
+| /review-code | ok | 3 min 27 s | — | — | — | — |
+| **Total cycle** | | **11 min 15 s** | **5 (2 min 06 s)** | **29 (1 h 24 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×5 (1 min 18 s)
+Autres commandes mesurées : lint ×7 (1 min 47 s)
 
 ## Develop log
 
@@ -156,6 +156,12 @@ Autres commandes mesurées : lint ×5 (1 min 18 s)
 - Marqueur vert client-angular posé pour 67f11985. Sept critères sur huit vérifiés à cette étape. Socle à jouer après approbation et lint. Comparaison visuelle et vérification manuelle du parcours clavier à la recette humaine.
 - Sur les deux arrêts par STOP, le backend a rendu 0. Le parent synchrone a attendu trois minutes sur un processus terminé (état Z), puis annoncé un arrêt forcé. Ports et conteneurs vérifiés libres après les bancs. Suite de la chaîne avec /review task-571 --code.
 
+### Reprise 1 après /review
+
+- B1 corrigé dans client-angular, 4f5b5c5b, fix(mss) conserver l’avertissement de mise de côté sans carte. Le bouton Weda garde les états de la charte. Seule la mise de côté adapte les jetons d’avertissement, la largeur et la hauteur au libellé long.
+- Test « distingue la mise de côté uniquement sans carte » rouge dans le cas hors ligne avant correction, puis 43/43 tests verts du composant. Vérification Playwright temporaire sur weda2 avec simulation du signal de session sans carte. À 1440 et 1024 px, avant correction, bouton de 377 et 280 px, fond identique à l’envoi normal. Après correction, 132 × 76 px, fond d’avertissement, libellé contenu et 12 px avant les champs sur les deux fenêtres. Banc démonté, même délai d’attente sur le processus terminé, aucun résidu.
+- Serena : indisponible dans Codex, repli git grep. Adaptation limitée à la classe de l’envoi hors ligne, aucun autre appelant, pas de changement de logique. Passe qualité §Q en lecture directe, pas de simplification supplémentaire. Contrôles mécaniques, TypeScript E2E, Stylelint, ESLint (0 erreur, 15 avertissements, 35 fichiers ignorés), build weda2 et suite complète sur 13 projets verts, dont 9 en cache. Branche poussée et marqueur vert renouvelé.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -175,3 +181,13 @@ Autres commandes mesurées : lint ×5 (1 min 18 s)
 #### Arbitrage humain
 
 Aucun.
+
+### Passage 2 (revue anticipée) — APPROVED
+
+- client-angular approved at `4f5b5c5b594f9733d771d67168281b0ff1568b93`. Relecteur indépendant reviewer (Opus 5.5). B1 corrigé sans récidive. Le relecteur a vérifié les fichiers puis le diff transmis directement après un refus de Bash. La forge a confirmé par git les trois fichiers de rédaction attendus, l’arbre propre et le marqueur vert.
+- Serena : utilisé (1 recherche sur les appelants de offline, confirmée au complément de lecture), complété par Grep sur les classes et jetons. Aucun autre appelant affecté. État sans carte vérifié par test rouge puis vert et mesures dans le navigateur.
+- ✅ Aucun bloquant ni arbitrage humain. Vérifier en recette le survol, le contraste de l’indicateur de progression et la distinction sans carte quand le bouton est désactivé, à 1024 et 1440 px.
+- Règles 1b et 14 sans objet côté serveur. Aucun nouveau parcours ni version de catalogue. Qualité, /sonar skipped — api-mail non touché.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
