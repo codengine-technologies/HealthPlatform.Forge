@@ -1,6 +1,7 @@
 # todo-task-581.md — Faux fournisseur IA du banc e2e : compter les questions sans le contexte
 
 **Repos**: api-mail
+**Couloir**: forge-1
 **Dependencies**: — (aucune)
 **Epic**: E018
 **Priorité**: **1** — bloque la reprise de task-568 (client-angular, en `wip-` sur forge-3) et rendra rouges
