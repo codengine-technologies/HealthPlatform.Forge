@@ -123,9 +123,10 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /lint-angular | ok | 7 min 47 s | 2 (1 min 15 s) | 1 (5 min 14 s) | — | 1 itération(s), client-angular 2B/1T, Dérogation humaine prescription uniquement, task-576 |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile inchangé |
 | /e2e | ok | 3 min 41 s | — | — | — | e2e ×2 (3 min 02 s), socle + 0 scénarios créés, mobile 1/1, angular 2/2 dont 1 flaky, parité verte |
-| **Total cycle** | | **23 min 48 s** | **5 (2 min 36 s)** | **2 (7 min 10 s)** | **0 (0.0 s)** | |
+| /review | ok | 2 min 48 s | 2 (23 s) | 1 (19 s) | — | client-angular 2B/1T, APPROVED, PR !12709, task-576 intégrée, 5 builds verts sans dérogation |
+| **Total cycle** | | **26 min 36 s** | **7 (3 min 00 s)** | **3 (7 min 29 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : capture ×8 (10 min 27 s), lint ×10 (1 min 47 s)
+Autres commandes mesurées : capture ×8 (10 min 27 s), lint ×11 (1 min 59 s)
 
 ## Develop log
 
@@ -168,6 +169,21 @@ Chromium 1920 × 1080, racine 16 px. Même pile de test weda2 et mêmes données
 - client-mobile  : aucun impact
 - client-angular : aucun impact
 
+### Passage 2 (validation finale) — APPROVED
+
+- Relecture indépendante par reviewer, aucun diff de `b538a1a4` à HEAD avant synchronisation, aucun bloquant, aucun arbitrage. Serena, 0 recherche de symboles, contrôles SCSS par grep.
+- Build + tests : vert de /develop réutilisé (b538a1a4). 8/8 critères vérifiés. Weda2, npm test et Stylelint verts. Onze retraits sans ajout et aucun littéral sur les propriétés visées. Six captures, écarts et application de frontend-design vérifiés. Contrôle visuel manuel à la recette.
+- Aucun endpoint ni parcours modifié, catalogue inchangé. Socle + 0 scénarios créés, rapports exécutés sur les deux clients, parité verte et un flaky consigné. Suggestion non bloquante, le déplacement de 2 px au survol dans `abnormal-biology-widget.component.scss:97` est une animation hors périmètre.
+- Lecture tolérante, mêmes avertissements sur 14 champs mobiles et 13 Angular.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+- À l’étape 8, intégration `1cf14369` synchronisée sans conflit dans `65402f4d`. Seuls les deux fichiers de routage de prescription apportés par task-576 diffèrent de l’approbation. Aucune résolution manuelle, diff MSS et configuration inchangés. Cinq builds verts dont quatre en cache, npm test vert sur 13 cibles dont douze en cache. Empreinte de /review vérifiée et branche poussée. Le socle a été joué sur b538a1a4 avant cette synchronisation normale.
+
+### Amélioration continue
+
+- Le contrôle Stylelint protège les onze feuilles migrées. Le registre de `conventions/e2e.md` porte la dixième occurrence de E2E-COMPOSE-001. Une tâche de stabilisation reste à ouvrir.
+
 ## Sonar log
 
 - skipped — api-mail inchangé.
@@ -181,6 +197,8 @@ Chromium 1920 × 1080, racine 16 px. Même pile de test weda2 et mêmes données
 | Itération | Erreurs avant → après | Avertissements avant → après | Build | Tests |
 |---|---|---|---|---|
 | 1 / 5 | 0 → 0 | 57 → 57 hors diff, 15 autocorrigeables | 4 verts, prescription en dérogation | 12 cibles vertes |
+
+**Mise à jour à la validation finale** — !12708 a été fusionnée entre-temps. Après synchronisation normale, `prescription:build:production` passe à 445,64 ko sur `65402f4d`. Les cinq builds affectés passent avec le budget inchangé. La dérogation ne s’applique plus.
 
 ## Lint mobile log
 
@@ -216,3 +234,7 @@ Socle + 0 scénarios créés
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12709 — cible `feature/nova-mss-weda-integration`, label `awaiting-human-merge`. Recette et fusion humaines.
