@@ -1,0 +1,142 @@
+# todo-task-581.md — Faux fournisseur IA du banc e2e : compter les questions sans le contexte
+
+**Repos**: api-mail
+**Dependencies**: — (aucune)
+**Epic**: E018
+**Priorité**: **1** — bloque la reprise de task-568 (client-angular, en `wip-` sur forge-3) et rendra rouges
+E2E-AI-001 et E2E-AI-002 à la prochaine nuit e2e complète (voir « Nuit e2e »).
+
+> **Origine.** Constat de forge-3 du 2026-12-20, pendant `/develop` de task-568 (`questions/task-568.md`). Décision
+> humaine du 2026-12-20, via le coordinateur pilote-forge (note « Résolu » en tête de `questions/task-568.md`, commit
+> `fcfe4e53`) : corriger le faux fournisseur IA dans une task dédiée à api-mail.
+
+**Une seule couche** : le défaut est dans le double de test du banc e2e (`Api/Mail/tests/mss.mail.e2e/FakeAi/`), pas
+dans le produit ni dans les clients. D'où `**Repos**: api-mail` seul, sans client.
+
+## Ce qui est établi
+
+Lu sur `Api/Mail` au SHA `e31d4d17` (tête d'`origin/develop` au moment de la rédaction).
+
+- **Le produit, voulu tel quel.** Depuis `f65d8ad3` (task-474, mergé le 2026-12-20 à 13 h 08),
+  `AiConversationService.BuildChatHistory` (`src/Application/Services/Implementation/AiConversationService.cs`,
+  l. 626 et suivantes) envoie au fournisseur : un message `system` (consignes de la plateforme et
+  `UntrustedMailContext.SystemRule`), puis **un message `user`** qui porte la mémoire et les emails, encadré par
+  `UntrustedMailContext.Begin` / `End` (`<<<DEBUT_CONTENU_MAILS_NON_FIABLE>>>` …), puis les tours de dialogue et la
+  question courante. Ce message de contexte sépare les données non fiables des consignes : il reste en production.
+- **Le double, qui n'a pas suivi.** `tests/mss.mail.e2e/FakeAi/FakeAiScript.cs`, `Reply`, branche « tour de
+  conversation » : `questions = messages.Where(m => m.Role == "user")`, puis `DistinctQuestions(questions)` compte
+  **tous** les contenus `user` distincts, contexte compris. À la première question, il répond donc
+  « Réponse e2e n°2 » au lieu de « n°1 ».
+- **Les clients attendent « n°1 ».** `Client/Mobile/e2e/specs/live-ai.spec.ts` et
+  `Client/Angular/front/e2e/mss-e2e/specs/live-ai.e2e.ts` assertent `FAKE_AI.answer(index + 1, question)` : la
+  question n°k reçoit la réponse n°k. Ces assertions sont justes et ne changent pas.
+- **Le test du double ne voyait rien.** `tests/mss.mail.api.tests/E2e/FakeAiTests.cs`,
+  `ChatTurn_QuotesTheQuestion_AndIsNumberedByTheQuestionsAsked`, construit une conversation **sans** message de
+  contexte : l'ancienne forme. Il est resté vert après task-474.
+- **Reproduction** (forge-3, deux montages indépendants) : sélection, ouverture du panneau et résumé initial passent ;
+  E2E-AI-001 et E2E-AI-002 échouent à la première question sur « n°2 ». Voie Angular rejouée par
+  `npx playwright test --config e2e/mss-e2e/playwright.config.ts --grep 'E2E-AI-00[12]' --retries=0` après
+  `--serve-only`. La voie mobile lit le même faux fournisseur et la même attente.
+
+### Le filet ne l'a pas vu — vérifié
+
+- E2E-AI-001 (v1, task-343) et E2E-AI-002 (v1, task-412) **ne sont pas au socle** : seuls deux scénarios du catalogue
+  portent `socle: true` (E2E-COMPOSE-001, E2E-WEDA-001).
+- Le `## E2E log` de task-474 (`tasks/archived/archived-task-474_…md`, l. 267 et suivantes) n'a joué que ces deux
+  scénarios du socle, catalogue inchangé : la règle de périmètre par tâche (task-528) n'a ajouté aucun scénario
+  AI, puisque task-474 n'en créait ni n'en montait aucun. **Aucun cycle n'a joué E2E-AI-001/002 sur le code de
+  task-474.**
+- La dernière nuit, celle du 2026-12-20 (forge-2, verte), a joué api-mail à `0b49c09f`, qui **ne contient pas**
+  `f65d8ad3` (`git merge-base --is-ancestor` : non). Aucune nuit n'a donc encore joué ces scénarios depuis task-474.
+- Les deux scénarios n'étaient pas rouges avant : nuits du 2026-12-19 et du 2026-12-20 vertes, sans eux dans les
+  rouges ni dans les flaky.
+
+C'est un **trou du filet** : un changement de la forme de la demande envoyée au fournisseur IA (côté produit) a
+cassé le double, et ni le test du double ni le périmètre e2e de la tâche ne pouvaient le voir. La prévention est
+dans la DoD (test du double branché sur la forme de production, ligne dans `conventions/e2e.md`).
+
+### Nuit e2e
+
+La prochaine nuit complète (2026-12-21) jouera `f65d8ad3` et devrait rendre E2E-AI-001 et E2E-AI-002 rouges sur les
+deux voies. Tant qu'elle reste la dernière nuit complète et rouge, `/merge` refuse toute PR sauf celle qui porte
+`**Corrige la nuit**: {date}`. **Si le compte rendu `metrics/e2e-nuit/2026-12-21.md` est rouge sur ces scénarios**,
+l'humain (ou `/po`) ajoute sous `**Repos**:` le champ `**Corrige la nuit**: 2026-12-21`. Il n'est pas écrit
+d'avance : la nuit n'a pas encore eu lieu.
+
+### task-568 attend cette PR
+
+task-568 (client-angular, `wip-` sur forge-3) est arrêtée sur ce défaut, ses 57 fichiers applicatifs en local. Elle
+reprend **une fois la PR de cette task ouverte**, en synchronisant api-mail sur sa branche, puis rejoue
+E2E-AI-001/002 (décision humaine du 2026-12-20).
+
+## Objectif
+
+Le faux fournisseur IA du banc e2e distingue le **contexte délimité** des **vraies questions** du médecin : la
+question n°k reçoit la réponse « Réponse e2e n°k », quel que soit le contexte qui la précède. Ce qui ne change
+pas :
+
+- le code de production (`AiConversationService`, `UntrustedMailContext`) : la séparation du contexte reste ;
+- les assertions de E2E-AI-001 et E2E-AI-002, dans les deux clients, et leur version au catalogue ;
+- tout contrat d'api-mail (aucune route, aucun champ, aucun DTO).
+
+Le choix technique de la reconnaissance revient à `/develop`. Une contrainte : le double reconnaît le contexte par
+le **gabarit qu'api-mail émet** (les délimiteurs de `UntrustedMailContext`, référencés et non recopiés), jamais par
+un contenu reçu, comme il le fait déjà pour ses autres demandes.
+
+## Definition of Done
+
+- [ ] Build passes (0 errors) : `HealthPlatform.Api.Mail.sln`
+- [ ] Tests pass (0 failures) : `HealthPlatform.Api.Mail.sln`
+- [ ] Test unitaire du double (`FakeAiTests`) sur **deux tours** dans la forme réelle : `system`, message `user` de
+      contexte délimité par `UntrustedMailContext`, question 1 → « Réponse e2e n°1 » ; puis contexte, question 1,
+      réponse, question 2 → « Réponse e2e n°2 ». **Vu rouge** sur le double actuel (« n°2 » puis « n°3 ») avant le
+      correctif, puis vert ; preuve consignée dans le `## Develop log`
+- [ ] Un contexte qui contient du texte ressemblant à une question n'est pas compté (test unitaire)
+- [ ] Le test existant `ChatTurn_QuotesTheQuestion_AndIsNumberedByTheQuestionsAsked` reste vert (forme sans contexte)
+- [ ] E2E-AI-001 et E2E-AI-002 **verts sur les deux voies** (mobile et angular) par `/e2e`, vus rouges avant le
+      correctif (rouge du constat de forge-3, ou rejeu `--grep` sur la branche avant correctif), **sans modifier**
+      leurs assertions, leurs specs ni leur version dans `Api/Mail/e2e/scenarios.yml`. Comme la task ne crée ni ne
+      monte de scénario, `/develop` les ajoute explicitement au périmètre joué (`--grep 'E2E-AI-00[12]'` sur les
+      deux voies) et consigne les rapports dans le `## E2E log`
+- [ ] Aucun fichier de `Api/Mail/src/` modifié (diff limité à `tests/`) ; `contract_impact.py check` : aucun impact
+- [ ] Trou du filet : ligne ajoutée dans `conventions/e2e.md` — un changement de la demande envoyée à un
+      fournisseur IA (gabarit, rôles, ordre des messages) rejoue les scénarios `E2E-AI-*` qui lisent la réponse du
+      faux fournisseur, et le test du double suit la forme de production
+- [ ] Règle 1b : sans objet motivé dans le `## Develop log` — aucun comportement atteignable par un endpoint ne
+      change ; la preuve d'intégration est le parcours e2e de bout en bout (vraie pile api-mail, faux fournisseur
+      externe)
+- [ ] Aucune donnée de santé en clair dans les logs (le double ne journalise ni la question ni le contexte)
+
+## Manual Test Plan
+
+Banc e2e seulement : aucune donnée réelle, aucun écran modifié.
+
+1. Monter le backend e2e depuis `Client/Mobile` : `node e2e/headless/run.mjs --serve-only` (sonde de santé verte).
+2. Voie Angular, depuis `Client/Angular/front` :
+   `npx playwright test --config e2e/mss-e2e/playwright.config.ts --grep 'E2E-AI-00[12]' --retries=0`.
+3. Voie mobile, depuis `Client/Mobile` : même filtre `--grep 'E2E-AI-00[12]'` sur la suite headless.
+4. Attendu : sélection de messages, panneau de l'assistant, résumé initial, puis « Réponse e2e n°1 : « … » » à la
+   première question et « Réponse e2e n°2 : « … » » à la seconde. E2E-AI-002 : la réponse s'affiche dans la boîte
+   ouverte par délégation.
+5. Démonter le banc (ports libres, aucun conteneur e2e résiduel).
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : hors couloir — outillage de test du banc e2e, aucune fonctionnalité livrée au médecin
+- **Vague Ségur** : hors Ségur — même raison
+- **Exigences DSR honorées** : non applicable — aucun comportement produit ne change
+- **INS** : non applicable — le double ne manipule aucun patient ; les données du banc sont synthétiques
+- **Authentification PS** : non applicable — inchangée ; le banc utilise la session de test du filet
+- **Habilitations** : non applicable — inchangées (E2E-AI-002 continue de vérifier que la délégation vise la bonne
+  boîte, règle 14, sans changement)
+- **Interop CI-SIS** : non applicable — aucun échange CDA, FHIR ni HL7v2
+- **Tracé PGSSI-S** : non applicable — aucun acte ni évènement journalisé ne change ; l'imputation de l'assistant
+  reste celle de la production
+- **Consentement patient** : non applicable
+- **Référentiels métier** : aucun
+- **Hébergement HDS** : non — banc e2e local (VM de la forge), données synthétiques, faux fournisseur IA sans appel
+  externe
+- **AIPD / impact RGPD** : inchangé — aucun traitement nouveau, aucune donnée réelle
+- **MSSanté** : non applicable — le transport (GreenMail du banc) ne change pas
+- **Sécurité / confidentialité** : la séparation du contexte non fiable en production (task-474) est **conservée** ;
+  le double ne journalise pas les contenus reçus

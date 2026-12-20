@@ -77,8 +77,8 @@ Le médecin retrouve dans la messagerie les repères visuels et les mots qu'il c
 | Espacement en lecture | Lire le détail et la biologie d’un message avec les interlignes de Weda. | task-564 | ✅ Validée |
 | Espacement de la fiche patient | Parcourir les documents et résultats avec les espacements de Weda. | task-565 | ✅ Validée |
 | Espacement des indicateurs | Retrouver les espacements de Weda dans le tableau de bord et le journal. | task-566 | ✅ Validée |
-| Espacement des formulaires | Lire les contacts et les réglages avec les interlignes de Weda. | task-567 | Prévue |
-| Commandes de la liste | Utiliser les boutons de Weda dans la liste et les dossiers. | task-568 | Prévue |
+| Espacement des formulaires | Repérer les choix du type de contact et distinguer les sections des réglages. | task-567 | ✅ Validée |
+| Commandes de la liste | Utiliser les boutons de Weda dans la liste et les dossiers. | task-568 | En cours |
 | Champs de recherche | Utiliser les champs et les boutons de Weda pour rechercher un message. | task-569 | Prévue |
 | Commandes de lecture | Retrouver les commandes de Weda dans le détail d’un message. | task-570 | Prévue |
 | Commandes de rédaction | Utiliser les contrôles de Weda pour rédiger, dialoguer et interroger l’assistant. | task-571 | Prévue |
@@ -167,6 +167,7 @@ Appuyez sur Tab pour rejoindre le message ouvert ou, à défaut, le premier mess
 1. Dans le carnet, recherchez un contact par nom, adresse MSSanté ou spécialité. Ouvrez sa fiche. Un trait vert bordé de vert foncé reste visible à gauche de la ligne sélectionnée.
 2. Le filtre « Sans adresse MSSanté » regroupe les fiches à compléter. Le repère « Annuaire » distingue les contacts issus de l’annuaire.
 3. Pour trouver un confrère, choisissez « Rechercher dans l’Annuaire santé ». Cochez « Possède une adresse MSSanté » pour limiter les résultats aux professionnels qui en disposent.
+4. Pour ajouter une fiche, cliquez sur « Nouveau contact ». Les choix du type de contact restent groupés à côté du titre et passent sur plusieurs lignes si la fenêtre est étroite.
 
 ### 5.9 Vérifier un acte dans le journal d’audit
 
@@ -239,15 +240,15 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Espacement en lecture | ✅ Validée | 100 % | task-564 |
 | Espacement de la fiche patient | ✅ Validée | 100 % | task-565 |
 | Espacement des indicateurs | ✅ Validée | 100 % | task-566 |
-| Espacement des formulaires | Prévue | 0 % | task-567 |
-| Commandes de la liste | Prévue | 0 % | task-568 |
+| Espacement des formulaires | ✅ Validée | 100 % | task-567 |
+| Commandes de la liste | En cours | 0 % | task-568 |
 | Champs de recherche | Prévue | 0 % | task-569 |
 | Commandes de lecture | Prévue | 0 % | task-570 |
 | Commandes de rédaction | Prévue | 0 % | task-571 |
 | Commandes de la fiche patient | Prévue | 0 % | task-572 |
 | Commandes de gestion | Prévue | 0 % | task-573 |
 
-**Couverture EPIC consolidée de 68 %**. Sur 22 évolutions prévues, onze sont validées et quatre attendent la recette humaine.
+**Couverture EPIC consolidée de 73 %**. Sur 22 évolutions, quinze sont validées, une attend la recette humaine, une est en cours et cinq restent à réaliser.
 
 ---
 
@@ -270,6 +271,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 - v0.13 — À l’ouverture d’un message, les étiquettes et les pièces jointes restent dans l’en-tête. Le volet de suivi et la synthèse reprennent les espacements et les interlignes de Weda.
 - v0.14 — Dans la fiche patient, les résultats de recherche et les lignes de la chronologie gagnent quelques pixels en hauteur. Les valeurs de biologie sont plus espacées dans le document déplié.
 - v0.15 — Dans une fenêtre de rédaction étroite, « Corriger l’orthographe » et « Accusé de lecture » restent lisibles sur deux lignes. Les boutons de la fenêtre des doublons sont plus espacés.
+- v0.16 — Dans le carnet, les lignes de navigation sont plus espacées. Dans les réglages, davantage d’espace sépare les sections.
 
 ---
 

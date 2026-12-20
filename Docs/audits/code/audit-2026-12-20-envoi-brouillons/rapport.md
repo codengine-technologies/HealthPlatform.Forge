@@ -1207,5 +1207,6 @@ Actual:   False
 | mineur | 0 | 0 | 0 | 0 |
 
 - **Contre-vérification** : 5 maintenu(s), 10 requalifié(s), 0 réfuté(s) sur 15.
+- **Après contre-vérification** : 3 critique, 3 majeur, 9 mineur (écartés et réfutés hors compte).
 - **Déjà connus** : 2.
 - **Durée** : 12 min 26 s.
