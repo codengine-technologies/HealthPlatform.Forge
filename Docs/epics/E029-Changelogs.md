@@ -354,8 +354,28 @@
 
 ---
 
+### v0.21 — task-571 — Commandes de rédaction, conversations, assistant et fenêtres
+
+[PR client-angular #12721](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12721) en attente de recette humaine, label `awaiting-human-merge`.
+
+#### Implémentation
+
+- `67f11985` migre les commandes de 11 gabarits et adapte les sélecteurs Playwright. La directive `mss-control` transmet les noms et états au contrôle intérieur. Le garde-fou conserve deux champs de fichiers et une carte de pièce jointe multiligne.
+- `4f5b5c5b` rétablit l’avertissement de mise de côté sans carte. `45e119ab` conserve le choix au clavier dans la liste fermée et élimine les répétitions d’Espace sur l’acquittement des doublons. `ffe0549a` vérifie la case par `aria-checked`.
+- Aucun changement de contrat, de paquet, de catalogue ou d’habilitation. Aucun impact sur les trois consommateurs. Sonar hors périmètre.
+
+#### Vérifications et limites
+
+- 79 puis 15 échecs sous mutations de liaisons. En reprise, un échec sur l’état hors ligne, six sur les gestes clavier et un diagnostic TS2445 corrigé. La vérification facultative de `tsconfig.spec.json` conserve les 257 diagnostics de la base.
+- Build weda2 et 13 cibles de tests verts. 5 562 tests avec couverture sans cache sur quatre projets. ESLint et Stylelint sans erreur.
+- 44 parcours Angular ciblés verts. Deux préconditions n’étaient plus remplies sur le banc réutilisé. Les six parcours rejoués sur banc neuf puis les quatre parcours d’attribution passent au premier essai. Socle vert sur mobile et Angular, parité verte. Le lanceur isolé attend trois minutes sur un processus terminé sous Linux. Aucun port ni conteneur résiduel.
+- Bouton hors ligne mesuré à 132 × 76 px aux largeurs de 1 024 et 1 440 px. Vérifier en recette le focus, le survol, l’indicateur de progression et l’attribution groupée.
+
+---
+
 ## Annexe A — Cartographie des briques applicatives
 
+- La rédaction, la conversation, l’assistant et les fenêtres utilisent `features/mail/components/` et `ui/html-editor/` dans la bibliothèque MSS.
 - Dans `Client/Angular/front/libs/mss/src/`, `features/patient/components/`, `features/dashboard/components/` et `ui/` portent la fiche, les indicateurs et les vues de biologie.
 
 - `features/mail/components/` et `ui/mail-summary/` dans la bibliothèque MSS regroupent les commandes de lecture et de biologie.
@@ -366,7 +386,7 @@
 
 ## Annexe B — Inventaire fonctionnel
 
-Au 20 décembre 2026, 20 évolutions sur 22 sont réalisées, dont 3 en attente de recette. Le lot de la fiche patient et du tableau de bord couvre 53 fichiers et 42 commandes. Les contrôles natifs restant à migrer sont recensés dans `native-controls.spec.ts`.
+Au 20 décembre 2026, 21 évolutions sur 22 sont réalisées, dont 4 en attente de recette. Le lot de rédaction couvre 49 fichiers et 11 gabarits. Le lot de la fiche patient et du tableau de bord couvre 53 fichiers et 42 commandes. Les contrôles natifs restant à migrer sont recensés dans `native-controls.spec.ts`.
 
 ---
 
@@ -393,4 +413,5 @@ Au 20 décembre 2026, 20 évolutions sur 22 sont réalisées, dont 3 en attente 
 | task-568 | Boutons, saisie, sélection et menus Weda de la liste et des dossiers, contrôle des gabarits | Intégrée, client-angular #12715 | Aucune |
 | task-569 | Recherche, historique, choix du patient et des expéditeurs, résultats et actions groupées avec les commandes Weda | Recette en attente, client-angular #12717 | Aucune |
 | task-570 | Commandes de lecture, pièces jointes, synthèses, panneaux et acquittement de biologie | Recette en attente, client-angular #12719 | Aucune |
+| task-571 | Commandes de rédaction, éditeur, conversations, assistant, attribution, rattachement, import et doublons | Recette en attente, client-angular #12721 | Aucune |
 | task-572 | Fiche patient, période de biologie et commandes du tableau de bord | Recette en attente, client-angular #12720 | Aucune |
