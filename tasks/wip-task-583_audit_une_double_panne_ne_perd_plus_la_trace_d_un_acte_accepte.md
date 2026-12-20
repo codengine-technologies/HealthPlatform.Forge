@@ -1,6 +1,7 @@
 # todo-task-583.md — Audit : une double panne ne perd plus la trace d'un acte accepté
 
 **Repos**: api-mail
+**Couloir**: forge-4
 **Dependencies**: — (aucune) ; indépendante de task-578, task-579, task-580 et task-582 (voir « Conflits avec les tasks
 ouvertes »)
 **Epic**: E020
