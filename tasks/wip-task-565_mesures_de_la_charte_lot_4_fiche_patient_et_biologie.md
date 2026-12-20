@@ -1,6 +1,7 @@
 # todo-task-565.md — Mesures de la charte, lot 4 : fiche patient et biologie
 
 **Repos**: client-angular
+**Couloir**: forge-3
 **Dependencies**: task-557 (mergée : couleurs de ces écrans), task-562 (mergée : garde-fou stylelint)
 **Epic**: E029
 
