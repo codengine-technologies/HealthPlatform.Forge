@@ -166,6 +166,10 @@ Si le poste interdit une étape, signaler le blocage sans changer de couloir.
    Tools/lanes/lane.sh claim {task-id}   # imprime tasks/wip-{task-id}[_{titre}].md
    ```
 
+   Avant la fusion, `claim` commite à part les mesures en attente dans `metrics/timings.jsonl`.
+   La fusion `union` conserve ainsi les ajouts des autres couloirs et la mesure de début de `/start`.
+   Aucun stash manuel n’est nécessaire. Si la réservation échoue, le commit de mesure reste local.
+
    La réservation se fait **avant** toute branche : deux couloirs ne doivent jamais créer ni
    pousser la même `$branch`. `claim` fusionne `origin/develop` dans le plan de
    contrôle, passe la task en `wip-*`, écrit `**Couloir**: {couloir}` sous `**Repos**:`,

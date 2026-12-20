@@ -20,9 +20,10 @@ les autres parcours weda2 passent. Le journal AppHost ne permet pas de localiser
 Le registre de conventions/e2e.md signale des coupures semblables sur d’autres préparatifs,
 y compris en voie seule. Ne pas présumer que la concurrence explique à elle seule le défaut.
 
-## Gherkin
+## Cas à vérifier
 
-Voir `tests/Features/Mss/BrowserTestPreparation.feature`.
+- Sur le montage commun avec le mobile, les réglages initiaux sont lus et la première action au clavier est atteinte.
+- Si la boîte reste indisponible, l’étape de préparation en échec est identifiable, sans faux vert ni divulgation de données privées.
 
 ## Definition of Done
 

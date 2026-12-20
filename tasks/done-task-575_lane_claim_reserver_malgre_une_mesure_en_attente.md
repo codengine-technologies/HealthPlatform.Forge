@@ -77,20 +77,20 @@ disparaît des démarrages simultanés, sans qu'un agent ait à y penser. Aucune
 
 ## Definition of Done
 
-- [ ] `lane.sh claim` réserve la task quand seule une ligne de `metrics/timings.jsonl` est en attente et qu'`origin/develop`
+- [x] `lane.sh claim` réserve la task quand seule une ligne de `metrics/timings.jsonl` est en attente et qu'`origin/develop`
       a reçu d'autres lignes du journal *(règle 1)*
-- [ ] Test de course déterministe dans `Tools/lanes/test_lane.sh`, ou à côté et joué par la même commande, vu **rouge**
+- [x] Test de course déterministe dans `Tools/lanes/test_lane.sh`, ou à côté et joué par la même commande, vu **rouge**
       sur le `lane.sh` actuel puis vert, rouge et vert consignés au `## Develop log` *(règle 5)*
-- [ ] Le test compte les lignes du journal après la réservation : chaque ligne distante et chaque ligne locale une fois
+- [x] Le test compte les lignes du journal après la réservation : chaque ligne distante et chaque ligne locale une fois
       *(règle 2)*
-- [ ] Le test garde un vrai conflit sur un autre fichier en code 1, fusion annulée *(règle 4)*
-- [ ] Les cas existants de `bash Tools/lanes/test_lane.sh` restent verts, notamment les codes 3 et 4 et le push refusé
+- [x] Le test garde un vrai conflit sur un autre fichier en code 1, fusion annulée *(règle 4)*
+- [x] Les cas existants de `bash Tools/lanes/test_lane.sh` restent verts, notamment les codes 3 et 4 et le push refusé
       puis retenté *(règle 3)*
-- [ ] `.claude/commands/start.md` (étape 4b), `CLAUDE.md` (« Couloirs parallèles ») et l'en-tête de `lane.sh` sont mis à
+- [x] `.claude/commands/start.md` (étape 4b), `CLAUDE.md` (« Couloirs parallèles ») et l'en-tête de `lane.sh` sont mis à
       jour si le comportement visible change, par exemple si `claim` commite désormais le journal. Sinon, la relecture
       est consignée au `## Develop log`
-- [ ] Le `## Develop log` dit si la note de session `lane-claim-dirty-timings` est retirée ou périmée *(règle 6)*
-- [ ] Règle d'or 7 : l'humain relit le diff du plan de contrôle avant le push sur `develop` (changement de la chaîne)
+- [x] Le `## Develop log` dit si la note de session `lane-claim-dirty-timings` est retirée ou périmée *(règle 6)*
+- [x] Règle d'or 7 : l'humain relit le diff du plan de contrôle avant le push sur `develop` (changement de la chaîne)
 - [ ] Mesure (règle d'or 5) : avant, quatre arrêts en dix jours (task-512, task-554, task-559, task-574). Après, aucun
       `questions/task-*.md` sur ce motif dans les cycles suivants : `grep -l "conflit en fusionnant origin/develop"
       questions/*.md`, relu
@@ -136,3 +136,82 @@ disparaît des démarrages simultanés, sans qu'un agent ait à y penser. Aucune
   couloir le récupère au `pull.sh` suivant. S'il ne l'est pas, il se pousse quand aucun couloir n'a de task en `wip-`
   ni `review-` (`/status`).
 - **Pilotage** : `**Repos**: forge`, donc `/pilote` sérialise cette task avec toute autre task du plan de contrôle.
+
+## Branches
+
+> client-angular  basculé : feat/hpf-task-551-couleurs-de-la-charte-lot-3-detail-du (task-551 en archived-) → feature/nova-mss-weda-integration @54f54a75
+> forge           NON MIS À JOUR : des modifications locales seraient écrasées (rien n'a bougé)
+
+- `forge` sur `develop` (règle 5), réservation par forge-3 après mise à l’écart temporaire du seul journal selon la note de session. Synchronisation par claim, mesure restaurée une fois. Aucun dépôt applicatif.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-575 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 43 s | — | — | — | — |
+| /develop | ok | 3 min 44 s | — | 5 (42 s) | — | forge 0B/5T |
+| /review-code | ok | 1 min 20 s | — | — | — | — |
+| /sonar | skipped | 0.3 s | — | — | — | api-mail non touché |
+| /lint-angular | skipped | 0.3 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.4 s | — | — | — | client-mobile non touché |
+| /e2e | skipped | 0.4 s | — | — | — | aucune voie touchée |
+| /review | ok | 34 s | — | 2 (10 s) | — | forge 0B/2T, plan de contrôle sans PR |
+| /tech-writer | skipped | 0.1 s | — | — | — | aucun EPIC lié |
+| **Total cycle** | | **6 min 24 s** | **0 (0.0 s)** | **7 (52 s)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- Dépôt forge, commit local ee6c91ef78ea. Aucun changement de contrat, de paquet, de client ou d’endpoint.
+- Avant la première fusion, `claim` réutilise `commit_paths` pour isoler le seul journal modifié dans un commit local. La fusion union traite les deux historiques. Le retour en arrière d’une réservation refusée conserve ce commit. Les cinq essais et le push qui fait foi restent inchangés.
+- Rouge sur la version initiale et confirmé avec la suite finale dans une copie jetable de 51a5bada. A ajoute une ligne, B en pousse deux, la réservation 105 renvoie 1 au lieu de 0 et les deux mesures distantes manquent dans A.
+- Vert sur la correction, 56 contrôles de `bash Tools/lanes/test_lane.sh`. Chemin de sortie et réservation distante vérifiés, chaque ajout compté une fois. Codes 3 et 4 avec mesures concurrentes, premier push refusé puis accepté, origine inaccessible, index tiers isolé et conflit réel sur Tools/e.txt avec code 1, travail conservé et fusion annulée. Les 3 tests de `Tools/lanes/test_wip_playbooks.py`, les deux `bash -n` et `git diff --check` passent.
+- Observation hors périmètre sur le reset existant après refus du push. Un fichier tiers indexé peut revenir non indexé, contenu conservé. Le test d’isolation vérifie donc le commit de mesure en cas de fetch impossible, séparément du réessai.
+- En-tête, étape 4b de /start et Couloirs parallèles relus et mis à jour. Note lane-claim-dirty-timings et index local marqués périmés avec task-575 sur forge-3. Chaque autre VM garde sa propre copie.
+- Mesure avant diffusion, quatre arrêts en dix jours, dont trois fichiers au grep (554, 559, 574) et une note locale (512). Après diffusion, surveiller les nouveaux cas aux démarrages simultanés. Diff ee6c91ef validé tel quel par l’humain le 20 décembre 2026 avant push (règle d’or 7).
+- Serena : indisponible (hors périmètre applicatif), repli git grep. frontend-design : sans objet. Passe qualité et marqueur vert applicatifs sans objet pour forge. Prochaine étape après validation humaine et publication, /review task-575 --code.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- forge approved at `ee6c91ef78eaff961a898622caaf67333adbc45b`, publié sur develop après validation humaine. Quatre fichiers relus, une suggestion, aucun bloquant.
+- Relecteur : reviewer indisponible (type Claude absent dans Codex), repli sur un agent généraliste indépendant en lecture seule. Serena : indisponible (hors périmètre applicatif), repli git grep.
+- `Tools/lanes/lane.sh` isole les mesures avant la fusion et conserve le verrou, les diagnostics de réservation et les cinq essais. Documentation cohérente dans `CLAUDE.md` et le playbook de démarrage.
+- Règle 1b sans objet. La course de réservation est prouvée sur de vrais dépôts Git par `Tools/lanes/test_lane.sh`, code 1 avant correction puis 0 avec comptage des lignes et refus préservés.
+- Suggestion non bloquante, `Tools/lanes/lane.sh:215`. L’extraction fixe de l’aide sans argument s’arrête désormais avant le code 4. Étendre l’aide jusqu’au code 64 et vérifier son rendu lors d’une prochaine modification. Aucun changement du diagnostic de claim.
+- `contract_impact.py check` retourne 0. Avertissements de lecture tolérante sur la référence mobile (14 champs) et Angular (13 champs).
+  - api-mcp : aucun impact
+  - client-mobile : aucun impact
+  - client-angular : aucun impact
+
+### Passage 2 (validation finale) — APPROVED
+
+- Aucun changement des quatre fichiers depuis ee6c91ef. Rejeu complet des 56 contrôles de réservation et synchronisation et des 3 tests de playbooks, tous verts. Aucun build applicatif. Contrôle de contrats rejoué, mêmes avertissements de référence.
+  - api-mcp : aucun impact
+  - client-mobile : aucun impact
+  - client-angular : aucun impact
+- Serena : indisponible (hors périmètre applicatif), repli git grep. Aucune reprise. Aucune voie E2E touchée, aucun EPIC lié.
+- Huit critères vérifiés. Critère d’observation après diffusion différé aux prochains cycles simultanés. Au contrôle du 20 décembre, le grep ne retrouve que les trois fichiers historiques (554, 559, 574).
+- Amélioration continue. Le test de course prévient la récidive. La mémoire de forge-3 consigne aussi le contrôle de l’aide sans argument et de l’index après refus de push.
+
+## Sonar log
+
+- skipped — api-mail non touché.
+
+## Lint log
+
+- skipped — client-angular non touché.
+
+## Lint mobile log
+
+- skipped — client-mobile non touché.
+
+## E2E log
+
+- skipped — aucune voie touchée.
+
+## PRs
+
+- Aucune. Plan de contrôle publié sur `develop` après validation humaine de `ee6c91ef` (règle 5 et règle d’or 7).

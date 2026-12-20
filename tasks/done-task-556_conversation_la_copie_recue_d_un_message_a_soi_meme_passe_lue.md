@@ -145,7 +145,9 @@ le même jour (sans lien).
 | /lint-angular | ok | 6 min 15 s | 5 (2 min 11 s) | 4 (9 min 49 s) | — | 1 itération(s), client-angular 5B/4T |
 | /lint-mobile | ok | 24 s | — | — | — | — |
 | /e2e | ok | 6 min 54 s | — | — | — | e2e ×5 (9 min 31 s), socle + E2E-CONV-006 et E2E-INBOX-002, mobile réutilisé, weda2 joué |
-| **Total cycle** | | **21 min 23 s** | **25 (13 min 35 s)** | **36 (2 h 11 min)** | **3 (1 min 40 s)** | |
+| /review | ok | 3 min 17 s | — | — | — | — |
+| /tech-writer | ok | 1 min 34 s | — | — | — | E024, 16 tâches liées, modèle task-driven |
+| **Total cycle** | | **26 min 15 s** | **25 (13 min 35 s)** | **36 (2 h 11 min)** | **3 (1 min 40 s)** | |
 
 Autres commandes mesurées : lint ×28 (12 min 21 s), restore ×1 (7.7 s)
 
@@ -277,6 +279,16 @@ api-mcp        : aucun impact
 client-mobile  : aucun impact
 client-angular : aucun impact
 
+### Passage 8 (revue finale) — APPROVED
+
+- Relecteur indépendant reviewer, Serena : aucune recherche, aucun symbole modifié depuis les approbations. Bash indisponible pour le relecteur. Vérifications directes complémentaires de git diff, git status et des empreintes sur les trois dépôts, aucun écart.
+- Build et tests verts de /develop réutilisés pour api-mail 056bf7ae, client-mobile e116139d et client-angular 332be1fa. Aucune modification après validation. Les trois branches d’intégration sont déjà incluses. 12 fichiers applicatifs au total.
+- DoD 10/10 vérifiée. Le test d’intégration HTTP SelfCopy_OnlyPageOneReadsInbox_AndTracesTheDelegate est passé du rouge au vert sur la lecture de la copie reçue. Il contrôle la page suivante, la bulle unique, le délégataire et son rôle. Tests unitaires et composants rouges puis verts, aucun ajout de journalisation sensible.
+- E2E-CONV-006 v1 selon arbitrage, présent au catalogue et dans les deux clients. Socle et scénario clavier de synchronisation verts. Prévention dans conventions/e2e.md. Suivi d’outillage task-574. Recette humaine à faire, plan en cases à cocher dans les trois PR sans identifiant personnel. Aucun arbitrage ouvert.
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
+
 ## Sonar log
 
 - Phase 1 sur af9311af, Quality Gate OK. Zéro nouvelle anomalie et zéro point de sécurité à examiner. Aucune correction ni test supplémentaire à cette étape.
@@ -403,3 +415,10 @@ Socle + 1 scénario créé (E2E-CONV-006 v1) + 1 apporté par la synchronisation
 | E2E-CONV-006 | 1 | headless | Ouvrir le fil lit la copie reçue d’une réponse à soi-même | ✅ | ✅ |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/423 [label: awaiting-human-merge]
+- `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12704 [label: awaiting-human-merge]
+- `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/162 [label: awaiting-human-merge]
