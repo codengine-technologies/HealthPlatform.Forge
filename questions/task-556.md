@@ -1,3 +1,5 @@
+> **Résolu le 2026-12-20 par l'humain** — Décision humaine du 20/12/2026 (via pilote-forge), réponse mot pour mot : « Diagnostiquer et rejouer les tests e2e après une synchronisation des repos. À chaque erreur lancer une tâche corrective et rejouer autant de fois que nécessaire. » Mise en œuvre : synchroniser d'abord les branches de task-556 avec leurs branches d'intégration à jour (consigner dans **Synchronisations**), puis diagnostiquer l'échec d'E2E-INBOX-002 (trace, journaux du backend, montage) et rejouer /e2e. À chaque échec, corriger la cause : dans les branches de task-556 quand elle relève de la task, de la synchronisation ou du scénario ; si la correction sort du périmètre de task-556, rédiger la task corrective avec /po, la pousser et le signaler à pilote-forge, qui la lance sur une VM libre. Rejouer /e2e jusqu'au vert, sans quarantaine ni dérogation.
+
 # task-556 — Échec répété du scénario clavier weda2
 
 **Étape** : `/e2e`, 20 décembre 2026, forge-1.
