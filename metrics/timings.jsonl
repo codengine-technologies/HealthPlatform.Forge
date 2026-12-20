@@ -17361,3 +17361,11 @@
 {"ts":"2026-12-20T23:49:00+01:00","run_id":"-","type":"step","task":"task-583","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":2187780}
 {"ts":"2026-12-20T23:49:01+01:00","run_id":"-","type":"step_start","task":"task-583","step":"review-code"}
 {"ts":"2026-12-20T23:51:24+01:00","run_id":"-","type":"step","task":"task-583","step":"review-code","status":"changes","note":"reprise 1","iterations":null,"duration_ms":143287}
+{"ts":"2026-12-20T23:51:31+01:00","run_id":"-","type":"step_start","task":"task-583","step":"develop"}
+{"ts":"2026-12-20T23:53:50+01:00","run_id":"-","type":"cmd","task":"task-583","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.integration.tests --no-restore --filter FullyQualifiedName~DoubleFailure_WhenTheChannelFills","duration_ms":81436,"exit_code":1}
+{"ts":"2026-12-20T23:54:58+01:00","run_id":"-","type":"cmd","task":"task-583","step":"develop","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln","duration_ms":59950,"exit_code":0}
+{"ts":"2026-12-20T23:55:39+01:00","run_id":"-","type":"cmd","task":"task-583","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.integration.tests --no-build --filter FullyQualifiedName~DoubleFailure","duration_ms":41520,"exit_code":0}
+{"ts":"2026-12-21T00:27:34+01:00","run_id":"-","type":"cmd","task":"task-583","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test HealthPlatform.Api.Mail.sln --no-build","duration_ms":1914869,"exit_code":0}
+{"ts":"2026-12-21T00:28:58+01:00","run_id":"-","type":"cmd","task":"task-583","step":"develop","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"bash /home/forge/HealthPlatform/.claude/hooks/verify-before-push.sh","duration_ms":74491,"exit_code":0}
+{"ts":"2026-12-21T00:29:13+01:00","run_id":"-","type":"step","task":"task-583","step":"develop","status":"ok","note":"reprise 1, preuve HTTP B1","iterations":null,"duration_ms":2261399}
+{"ts":"2026-12-21T00:29:13+01:00","run_id":"-","type":"step_start","task":"task-583","step":"review-code"}
