@@ -123,3 +123,73 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 - **Référentiels métier** : aucun.
 - **Hébergement HDS** : inchangé — aucune donnée nouvelle.
 - **AIPD / impact RGPD** : inchangée — même finalité, mêmes données, mêmes destinataires.
+
+## Branches
+
+> Pré-flight
+> api-mail        basculé : fix/hpf-task-556-conversation-la-copie-recue-d-un-message (task-556 en done-) → develop @1f414286
+> client-mobile   basculé : fix/hpf-task-556-conversation-la-copie-recue-d-un-message (task-556 en done-) → develop @6369af5b
+> client-angular  basculé : fix/hpf-task-556-conversation-la-copie-recue-d-un-message (task-556 en done-) → feature/nova-mss-weda-integration @c36ec06e
+
+- `client-angular` (pushed, TFS) : feat/hpf-task-561-couleurs-de-la-charte-lot-8-reglages — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-561 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 04 s | — | — | — | — |
+| /develop | ok | 6 min 07 s | 1 (40 s) | 4 (3 min 07 s) | — | client-angular 1B/4T |
+| /review-code | ok | 2 min 23 s | — | — | — | — |
+| **Total cycle** | | **9 min 35 s** | **1 (40 s)** | **4 (3 min 07 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×1 (4.2 s)
+
+## Develop log
+
+- Serena : indisponible (MCP absent), repli git grep.
+- frontend-design : appliqué (réglages et légende, signatures, modèles, boîtes, quota, envois et référence d’erreur).
+- Conserver les gabarits et l’ordre visuel. Aligner les corps sur l’échelle Weda.
+- Distinguer les états par les jetons sémantiques et reprendre les signaux de l’anneau.
+- Contrôler les contrastes sur fonds clair, sélectionné et survolé.
+
+### Preuves et choix de couleurs
+
+- `npx vitest run --root libs/mss design-tokens.spec.ts` sur c36ec06e avec les tests stricts, 2 échecs. Les 7 exceptions masquaient 67 usages de 16 jetons absents (dont Réglages ligne 51). Le contrôle des SCSS a relevé 136 valeurs, replis inclus. Mutation dans error-reference ligne 36, `#aBcD` et `rgba(` tous deux signalés. Mutation retirée, puis 2 tests verts sur les styles migrés.
+- Les 11 feuilles passent à l’échelle Weda (64 tailles fixes et 2 replis de 12 px). Les 13 px deviennent 14 px et les 11 px deviennent 12 px. Les pastilles reprennent les couleurs de mail-header et la légende utilise toujours mss-mail-ring.
+- Contrastes calculés dans Chromium avec les couleurs Supernova compilées. Texte inversé de l’expéditeur 6,70:1, pastille de retard 19,39:1, badges 10,06:1, avertissement 13,73:1, erreur 10,53:1. Liseré sur vert de sélection 8,72:1, sur fond survolé 9,98:1. Piste de quota, normal 5,28:1, alerte 6,30:1, critique 4,07:1. Contour de pastille 3,22:1. Recette des pages complètes au HAG.
+
+| Ancien jeton (préfixe --ds-color-) | Nouveau jeton selon le rôle (même préfixe sauf ombre) |
+|---|---|
+| accent-primary | text-link-hover, background-success-strong avec liseré text-success |
+| accent-subtle | background-brand-subtle |
+| background-selected | background-brand-surface |
+| bg-secondary | background-muted, background-hover, background-brand-surface |
+| bg-tertiary | background-muted |
+| border-primary | border-subtle, border-hover |
+| brand | border-brand-strong, border-focus, background-brand-strong, background-success-strong avec liseré text-success, --ds-shadow-focus-primary |
+| brand-subtle | background-brand-surface, background-brand-subtle, --ds-shadow-focus-primary |
+| danger, danger-700, text-danger | text-error |
+| danger-50 | background-error-surface |
+| success | text-success |
+| success-light | background-success-subtle |
+| surface-secondary | background-subtle |
+| text | text-primary |
+
+- client-angular, `9132da94 feat(mss): appliquer la charte Weda aux réglages et aux boîtes et contrôler les couleurs — task-561`, poussé. Aucun contrat, endpoint ni parcours modifié.
+- Build weda2 vert sans cache. npm test vert sur 13 cibles, dont 9 en cache. ESLint ciblé sans constat. Contrôles de fin de ligne LF sur les 12 fichiers, aucun TS de production modifié. Marqueur vert posé.
+- Passe qualité /simplify réalisée par lecture du diff (outil natif absent). Aucun nettoyage supplémentaire, diagnostic commun aux deux tests et réutilisation des jetons Weda.
+- 10 critères sur 11 vérifiés, socle e2e à jouer après la revue anticipée. Prévention dans conventions/angular.md, jeton-ds-inexistant.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- **client-angular approved at** : `9132da94`. Relecteur indépendant `reviewer`. Serena : indisponible (session vide), repli git grep.
+- ✅ Onze SCSS et design-tokens.spec.ts. Aucun bloquant sur les critères 5.1 à 5.6. Aucune modification de contrat, de parcours ni d’accès aux données. Règle 1b sans endpoint. Preuves rouges des deux contrôles statiques dans le Develop log.
+- ⚠️ Le test de couleurs cible hex et rgba comme demandé. Les couleurs nommées, rgb et hsl restent hors contrôle. Vérifier en recette l’ombre intérieure de la jauge. Les primitifs de remplissage et text-link-hover pour les badges préservent les contrastes mesurés.
+- Comparaisons de couleurs hors socle vérifiées dans les specs, la puce de retard de la liste attend déjà background-inverse.
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
