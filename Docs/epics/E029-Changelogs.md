@@ -96,7 +96,7 @@
 
 ### v0.6 — task-550 — Rédaction, conversation, assistant et fenêtres
 
-[client-angular #12700](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12700) attend la recette humaine avec le label `awaiting-human-merge`.
+[client-angular #12700](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12700) mergée le 2026-12-20 après la recette humaine : squash `0a787292` dans `feature/nova-mss-weda-integration`, task archivée.
 
 #### Implémentation
 
@@ -124,6 +124,7 @@
 
 - Le test de contraste échoue avec `--ds-color-icon-warning` sur blanc (1,98:1). Les traits opaques dépassent 3:1 et les initiales 4,5:1 sur les quatre fonds. Chromium a vérifié 39 combinaisons isolées. Les écrans complets restent à comparer et le libellé de confirmation préexistant est à arbitrer séparément.
 - Build weda2 et 13 389 tests verts, 9 cibles sur 12 en cache. 5 488 tests affectés rejoués sans cache. Lint MSS inchangé, 2 erreurs import/no-duplicates hors lot et 109 avertissements. Stylelint sans erreur. Sonar sans objet.
+- **Synchronisation 1 du 2026-12-20 (poste)**, après l’arrêt de `/merge` (#12701 en conflit avec task-550) : fusion de `feature/nova-mss-weda-integration` dans `402e0e48`. Seul conflit, la liste d’attente de `design-tokens.spec.ts` : les deux lots y retiraient chacun leurs fichiers, la résolution garde les deux retraits (31 entrées restantes, aucune revenue). Build weda2 et 13 389 tests verts, revue de la résolution APPROVED, ESLint MSS 0 erreur (les deux `import/no-duplicates` résorbés par task-550), socle E2E vert sur les deux voies, aucun scénario apporté. PR #12701 mise à jour. `**Reprises**` reste à 1 (`**Synchronisations**: 1`).
 - Socle joué sur api-mail `0b49c09f`, mobile `ad2d91ca` et Angular `91bdb0c0`. Un test mobile et deux tests Angular verts au premier essai, parité verte.
 
 ### v0.8 — task-560 — Carnet de contacts et Annuaire santé
@@ -176,8 +177,8 @@
 |---|---|---|---|
 | task-546 | Navigation, ouverture et sélection au clavier, noms accessibles et focus visible | Intégrée, api-mail #420 et client-angular #12693 | Aucune |
 | task-549 | Charte Weda pour la liste, les dossiers et la structure de page, contrôle des jetons | Intégrée, client-angular #12694 | Aucune |
-| task-550 | Charte Weda des éditeurs, des échanges et des fenêtres | Recette humaine, client-angular #12700 | Aucune |
-| task-551 | Détail, contraste de l’anneau et distinction des niveaux de gravité | Recette humaine, client-angular #12701 | Aucune |
+| task-550 | Charte Weda des éditeurs, des échanges et des fenêtres | Intégrée, client-angular #12700 | Aucune |
+| task-551 | Détail, contraste de l’anneau et distinction des niveaux de gravité | Recette humaine, client-angular #12701 (synchronisée le 2026-12-20) | Aucune |
 | task-552 | Sélecteur en tête des dossiers et scénario E2E-MAILBOX-008 v1 | Intégrée, api-mail #419 et client-angular #12692 | Aucune |
 | task-557 | Charte Weda de la fiche patient et des signaux biologiques | Recette humaine, client-angular #12698 | Aucune |
 | task-558 | Couleurs, indicateurs et typographie du tableau de bord | Recette humaine, client-angular #12699 | Aucune |
