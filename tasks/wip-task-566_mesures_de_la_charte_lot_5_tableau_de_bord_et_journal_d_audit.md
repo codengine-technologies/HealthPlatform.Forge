@@ -119,9 +119,12 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /start | ok | 1 min 54 s | 1 (41 s) | — | — | client-angular 1B/0T |
 | /develop | ok | 8 min 29 s | 2 (40 s) | 1 (1 min 55 s) | — | client-angular 2B/1T |
 | /review-code | ok | 1 min 55 s | — | — | — | — |
-| **Total cycle** | | **12 min 18 s** | **3 (1 min 21 s)** | **1 (1 min 55 s)** | **0 (0.0 s)** | |
+| /sonar | skipped | 0.2 s | — | — | — | api-mail inchangé |
+| /lint-angular | ok | 7 min 47 s | 2 (1 min 15 s) | 1 (5 min 14 s) | — | 1 itération(s), client-angular 2B/1T, Dérogation humaine prescription uniquement, task-576 |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile inchangé |
+| **Total cycle** | | **20 min 07 s** | **5 (2 min 36 s)** | **2 (7 min 10 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : capture ×8 (10 min 27 s), lint ×4 (51 s)
+Autres commandes mesurées : capture ×8 (10 min 27 s), lint ×10 (1 min 47 s)
 
 ## Develop log
 
@@ -163,3 +166,21 @@ Chromium 1920 × 1080, racine 16 px. Même pile de test weda2 et mêmes données
 - api-mcp        : aucun impact
 - client-mobile  : aucun impact
 - client-angular : aucun impact
+
+## Sonar log
+
+- skipped — api-mail inchangé.
+
+## Lint log
+
+- Mode A, base `origin/feature/nova-mss-weda-integration`, lint limité à `tag:scope:mss`. Repli documenté task-367, car Nx liste douze projets affectés. `run-many` sur mss et mss-lib, puis ESLint JSON et autocorrection sur les seuls fichiers du lot. Aucun fichier modifié, aucun correctif manuel. Build et tests sur tout le périmètre affecté.
+- **Dérogation humaine du 20/12/2026** transmise par pilote-forge pour le lot task-563 à task-566 ([décision](../questions/task-564.md)). Seul `prescription:build:production` échoue. Sur forge-4, build de production en clone isolé de l’intégration f8779f84 et build affecté de task-566 b538a1a4 donnent chacun **1,40 Mo, soit 395,79 ko au-dessus de 1 Mo**. Mêmes trois fichiers initiaux. Budget `apps/prescription/project.json:40` intact, aucune exclusion. Correction en cours, task-576 [weda2-frontend !12708](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12708), encore ouverte lors de la comparaison.
+- weda2 (cache), mss, dmp et ins verts. Tests avec couverture sans cache sur 12 projets, 11 474 tests JUnit sans échec ni erreur. Relance ESLint Nx depuis le cache et contrôle ciblé inchangé, aucun avertissement dans le diff. Empreinte de /develop conservée.
+
+| Itération | Erreurs avant → après | Avertissements avant → après | Build | Tests |
+|---|---|---|---|---|
+| 1 / 5 | 0 → 0 | 57 → 57 hors diff, 15 autocorrigeables | 4 verts, prescription en dérogation | 12 cibles vertes |
+
+## Lint mobile log
+
+- skipped — client-mobile inchangé.
