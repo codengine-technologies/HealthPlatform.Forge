@@ -1,6 +1,7 @@
 # todo-task-566.md — Mesures de la charte, lot 5 : tableau de bord et journal d'audit
 
 **Repos**: client-angular
+**Couloir**: forge-4
 **Dependencies**: task-558 et task-559 (mergées : couleurs de ces pages), task-562 (mergée : garde-fou stylelint)
 **Epic**: E029
 
