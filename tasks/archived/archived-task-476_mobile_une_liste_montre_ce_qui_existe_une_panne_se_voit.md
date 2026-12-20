@@ -510,3 +510,14 @@ Autres commandes mesurées : lint ×2 (49 s)
 ## PRs
 - `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/156 — label `awaiting-human-merge`
 - `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/411 — label `awaiting-human-merge`
+
+## Merged
+
+- **Date** : 2026-12-20, par `/merge task-476 --i-tested` (HAG : recette attestée par l'humain).
+- `api-mail` : PR #411 squash-mergée dans `develop` → `a26d8e80188c58d389aef44116e533e46c450f74`.
+- `client-mobile` : PR #156 squash-mergée dans `develop` → `e4b7bd800be1b00050898914a76d73b2c62a7113`.
+- Labels `awaiting-human-merge` retirés ; branche `fix/hpf-task-476-mobile-une-liste-montre-ce-qui-existe` supprimée sur origin des deux dépôts (pas de branche locale sur le poste).
+- **Avant merge** : seul fichier commun avec #409 (task-474, mergée juste avant) : `e2e/scenarios.yml` ; catalogue fusionné à blanc sain (140 scénarios, aucun identifiant ni clé en double).
+- **Nuit e2e** (`nightly.py merge-check`) : nuit du 2026-12-20 verte.
+- **CI `develop`** : verte — api-mail https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/50623759095 ; client-mobile https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/50623792706
+- **Staging** : aucune (task lancée par `/pilote` sur forge-4, hors run `/forge`).
