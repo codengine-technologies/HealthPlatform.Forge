@@ -155,7 +155,8 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   été joué sur le support e2e par /develop. Deux helpers d'une autre task, dans le même fichier touché, repris au
   même geste)
   et task-568 (paramètre open et documentation de la directive)
-- **Occurrences** : 19 (task-469 — deux helpers e2e de `functional.e2e.ts` laissés sans JSDoc par task-524 : le lint du projet `mss-e2e` n'avait pas été rejoué après leur ajout. task-468 — même cause que task-528 : un helper transposé du mobile, qui n'impose pas la JSDoc.
+  et task-571 (/develop, constructeur du sélecteur d’attribution sans JSDoc, reprise 2).
+- **Occurrences** : 20 (task-469 — deux helpers e2e de `functional.e2e.ts` laissés sans JSDoc par task-524 : le lint du projet `mss-e2e` n'avait pas été rejoué après leur ajout. task-468 — même cause que task-528 : un helper transposé du mobile, qui n'impose pas la JSDoc.
   **Après tout code du support e2e Angular, jouer `nx lint mss-e2e` avant le commit**) ; 16 (task-528 — la signature de `scenario()` a été transposée du support e2e mobile,
   qui n’impose pas la JSDoc, sans relire le bloc Angular. Un paramètre rest `...extraTags` prend
   son `@param extraTags`. Lors du passage du mobile vers Angular, comparer chaque paramètre avec
@@ -1572,8 +1573,8 @@ par lint sur du code frais est un échec de lecture de ce fichier.
 - **Libellé long** — Forcer un retour à la ligne en navigateur avec les styles Weda chargés. Mesurer
   que le contenu reste entre le haut et le bas du bouton. Vérifier la priorité du sélecteur compilé
   face aux règles de hauteur de Weda. La largeur seule ne détecte pas un débordement vertical.
-- **Origine** : task-568, task-572 (revue, reprise 1)
-- **Occurrences** : 2
+- **Origine** : task-568, task-572 (revue, reprise 1), task-571 (libellé sans carte, liste fermée et Espace maintenu)
+- **Occurrences** : 3
 
 ### directive-selector — Nommer les attributs de directive en kebab-case
 - **Règle** : `@angular-eslint/directive-selector`

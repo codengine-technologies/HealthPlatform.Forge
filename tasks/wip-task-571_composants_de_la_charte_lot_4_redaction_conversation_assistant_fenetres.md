@@ -1,7 +1,7 @@
 # todo-task-571.md — Composants de la charte, lot 4 : rédaction, conversation, assistant et fenêtres
 
 **Repos**: client-angular
-**Reprises**: 2
+**Reprises**: 3
 **Couloir**: forge-3
 **Dependencies**: task-563 (mergée : mesures), task-568 (mergée : garde-fou)
 **Epic**: E029
@@ -118,15 +118,15 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 19 s | — | — | — | — |
-| /develop | ok | 6 min 27 s | 5 (2 min 06 s) | 29 (1 h 24 min) | — | client-angular 5B/29T, reprise 1 |
-| /review-code | ok | 3 min 27 s | — | — | — | — |
+| /develop | ok | 8 min 41 s | 7 (2 min 51 s) | 36 (1 h 36 min) | — | client-angular 7B/36T, reprise 2 |
+| /review-code | changes | 2 min 41 s | — | — | — | reprise 3 |
 | /lint-angular | ok | 6 min 01 s | 1 (26 s) | 1 (2 min 38 s) | — | 1 itération(s), client-angular 1B/1T |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 04 s | — | — | — | e2e ×2 (2 min 29 s), socle, parité verte |
 | /review | changes | 2 min 36 s | — | — | — | reprise 2 |
-| **Total cycle** | | **22 min 58 s** | **6 (2 min 32 s)** | **30 (1 h 27 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **24 min 25 s** | **8 (3 min 17 s)** | **37 (1 h 39 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×13 (4 min 06 s)
+Autres commandes mesurées : lint ×16 (5 min 00 s)
 
 ## Develop log
 
@@ -165,6 +165,14 @@ Autres commandes mesurées : lint ×13 (4 min 06 s)
 - B1 corrigé dans client-angular, 4f5b5c5b, fix(mss) conserver l’avertissement de mise de côté sans carte. Le bouton Weda garde les états de la charte. Seule la mise de côté adapte les jetons d’avertissement, la largeur et la hauteur au libellé long.
 - Test « distingue la mise de côté uniquement sans carte » rouge dans le cas hors ligne avant correction, puis 43/43 tests verts du composant. Vérification Playwright temporaire sur weda2 avec simulation du signal de session sans carte. À 1440 et 1024 px, avant correction, bouton de 377 et 280 px, fond identique à l’envoi normal. Après correction, 132 × 76 px, fond d’avertissement, libellé contenu et 12 px avant les champs sur les deux fenêtres. Banc démonté, même délai d’attente sur le processus terminé, aucun résidu.
 - Serena : indisponible dans Codex, repli git grep. Adaptation limitée à la classe de l’envoi hors ligne, aucun autre appelant, pas de changement de logique. Passe qualité §Q en lecture directe, pas de simplification supplémentaire. Contrôles mécaniques, TypeScript E2E, Stylelint, ESLint (0 erreur, 15 avertissements, 35 fichiers ignorés), build weda2 et suite complète sur 13 projets verts, dont 9 en cache. Branche poussée et marqueur vert renouvelé.
+
+### Reprise 2 après /review
+
+- B1 clavier, liste fermée. Cinq tests rouges avant correction. Les flèches et Fin appliquent une fois le choix sans ouvrir la liste, Début retrouve l’invite sans émettre d’attribution et la liste ouverte conserve le clavier Weda. La valeur affichée reste celle du serveur.
+- B2 clavier, Espace maintenu sur l’acquittement des doublons. Le test basculait à nouveau dès le deuxième événement. Seules les répétitions d’Espace sur la case sont filtrées avant la bascule Weda. Les 14 tests des deux composants passent après les six échecs initiaux.
+- Serena : indisponible dans Codex, repli git grep. Vérification du détail, de l’attribution groupée et du dialogue de doublons. Abonnements locaux arrêtés à la destruction. Pas de changement de contrat, d’accès, ni de méthode d’envoi. Banc Angular remonté, E2E-DETAIL-004, E2E-ASSIGN-001, E2E-RING-003 et E2E-DASH-002 verts dès le premier essai. Démontage contrôlé.
+- Commit client-angular 45e119ab, fix(mss) conserver les gestes clavier pour l’attribution et les doublons. Contrôles mécaniques des 49 fichiers et passe qualité §Q en lecture directe, sans autre simplification. TypeScript E2E, Stylelint, ESLint (0 erreur, 15 avertissements, 35 fichiers ignorés), build weda2 et suite complète sur 13 projets verts, dont 9 en cache. Branche poussée et marqueur vert renouvelé.
+- Amélioration continue — preuves de non-régression dans les tests des deux composants, compteurs composant-natif et jsdoc/require-jsdoc actualisés dans conventions/angular.md. La consigne sur la liste fermée et l’appui maintenu est arrivée après le premier commit du lot.
 
 ## Code Review Summary
 
@@ -208,6 +216,23 @@ Aucun.
 
 - ❌ B1 clavier — mail-assignee-picker.component.html:1. Rétablir Flèche bas puis Tab, Flèche haut, Début et Fin sur la liste fermée. Prouver les émissions et non-émissions, préserver la navigation ouverte.
 - ❌ B2 clavier — duplicate-cleanup-dialog.component.html:125. Éviter les bascules répétées sous Espace maintenu. Prouver une seule bascule avec plusieurs keydown.
+
+#### Arbitrage humain
+
+Aucun.
+
+### Passage 4 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur indépendant reviewer (Opus 5.5) sur le diff de reprise transmis et les fichiers complets. Avis APPROVED sur les deux corrections clavier. Serena : utilisé (2 recherches sur le sélecteur et onChange), complété par Grep. B1 et B2 corrigés. Aucun changement de contrat, d’accès ou de parcours.
+- La forge retient comme bloquant le défaut de typage classé en suggestion par le relecteur. L’accès direct au membre protected à la ligne 51 de la spec est nouveau et hors de la classe. La suite Vitest ne le compile pas avec le contrôle des types. La vérification TypeScript de référence ne signalait rien sur ce fichier.
+- ⚠️ Vérifier à la recette la navigation par lettre et Page précédente ou suivante dans la liste Weda. La navigation ouverte est vérifiée par Espace, Fin puis Entrée.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
+#### À corriger par la reprise
+
+- ❌ B3 typage — duplicate-cleanup-dialog.component.spec.ts:51. Remplacer la lecture directe de acknowledged par la vérification de l’état accessible rendu, en conservant la preuve sur le bouton de suppression groupée. Contrôler le diagnostic TS2445 avant et après.
 
 #### Arbitrage humain
 
