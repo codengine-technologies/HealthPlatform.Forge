@@ -122,14 +122,14 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /start | ok | 2 min 02 s | — | — | — | — |
 | /develop | ok | 3 min 13 s | 6 (3 min 48 s) | 34 (1 h 14 min) | — | client-angular 6B/34T, synchronisation 1 |
 | /review-code | ok | 2 min 52 s | — | — | — | revue de la synchronisation 1 |
-| /lint-angular | ok | 6 min 12 s | 1 (27 s) | 1 (2 min 50 s) | — | 1 itération(s), client-angular 1B/1T, 0 erreur, aucun avertissement sur les ajouts |
+| /lint-angular | ok | 26 s | 1 (27 s) | 1 (2 min 50 s) | — | client-angular 1B/1T, après synchronisation 1, 0 erreur |
 | /lint-mobile | skipped | 0.8 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 08 s | — | — | — | e2e ×2 (2 min 21 s), Socle + 0 scénarios créés, mobile 1/1 et Angular 2/2 joués, parité verte |
 | /review | ok | 49 s | — | — | — | APPROVED, 8 critères, PR #12720 en attente de recette humaine |
 | /tech-writer | ok | 1 min 10 s | — | — | — | E029, 22 tâches liées, 0 règle modifiée, task-driven |
-| **Total cycle** | | **19 min 30 s** | **7 (4 min 15 s)** | **35 (1 h 17 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **13 min 44 s** | **7 (4 min 15 s)** | **35 (1 h 17 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×14 (4 min 39 s)
+Autres commandes mesurées : lint ×15 (4 min 50 s)
 
 ## Develop log
 
@@ -265,6 +265,12 @@ Aucun.
 | Itération | Erreurs avant | Erreurs après | Build | Tests |
 |---|---|---|---|---|
 | 1 | 0 | 0 | ✓ | ✓ |
+
+### Après la synchronisation 1
+
+- `nx affected -t lint --base=origin/feature/nova-mss-weda-integration --projects=tag:scope:mss` sur `a31df03a` :
+  0 erreur, 52 avertissements (dette existante, hors périmètre). Aucune itération, aucun commit ; le vert de
+  `/develop` (`a31df03a`) reste valable.
 
 ## Lint mobile log
 
