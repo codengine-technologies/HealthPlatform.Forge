@@ -17125,6 +17125,7 @@
 {"ts":"2026-12-20T19:40:38+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-569","step":"review","status":"ok","note":"APPROVED, client-angular #12717 awaiting-human-merge","iterations":null,"duration_ms":31358}
 {"ts":"2026-12-20T19:40:44+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-569","step":"tech-writer"}
 {"ts":"2026-12-20T19:41:59+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-569","step":"tech-writer","status":"ok","note":"E029, 22 tâches liées, 0 règle modifiée","iterations":null,"duration_ms":75502}
+{"ts":"2026-12-20T23:04:18+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-578","step":"start"}
 {"ts":"2026-12-20T19:48:39+01:00","run_id":"-","type":"step_start","task":"task-570","step":"lint-angular"}
 {"ts":"2026-12-20T19:49:28+01:00","run_id":"-","type":"cmd","task":"task-570","step":"lint-angular","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx nx affected -t lint --base=origin/feature/nova-mss-weda-integration --head=HEAD --parallel=3 --projects=tag:scope:mss -- --format=json --output-file=/tmp/570-lint-baseline.json","duration_ms":47982,"exit_code":0}
 {"ts":"2026-12-20T19:50:19+01:00","run_id":"-","type":"cmd","task":"task-570","step":"lint-angular","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx nx run-many -t lint --projects=mss,mss-lib,mss-e2e --parallel=3 --output-style=static","duration_ms":41346,"exit_code":0}
