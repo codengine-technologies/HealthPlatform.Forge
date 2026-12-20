@@ -1,6 +1,7 @@
 # todo-task-572.md — Composants de la charte, lot 5 : fiche patient, biologie et tableau de bord
 
 **Repos**: client-angular
+**Reprises**: 1
 **Couloir**: forge-4
 **Dependencies**: task-565 et task-566 (mergées : mesures), task-568 (mergée : garde-fou)
 **Epic**: E029
@@ -119,7 +120,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 02 s | — | — | — | — |
 | /develop | ok | 26 min 35 s | 4 (2 min 49 s) | 24 (50 min 36 s) | — | client-angular 4B/24T, 13 cibles vertes, 19 scénarios ciblés verts |
-| **Total cycle** | | **28 min 37 s** | **4 (2 min 49 s)** | **24 (50 min 36 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 20 s | — | — | — | reprise 1 |
+| **Total cycle** | | **31 min 58 s** | **4 (2 min 49 s)** | **24 (50 min 36 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×6 (1 min 53 s)
 
@@ -151,3 +153,23 @@ Autres commandes mesurées : lint ×6 (1 min 53 s)
 - Avant et après cette passe, npm run build (nx build weda2) et npm test passent (13 cibles, dont 9 en cache sur le dernier passage). Stylelint MSS et TypeScript des specs e2e passent. ESLint sur les 53 fichiers après dernière retouche, 0 erreur. Marqueur vert client-angular posé sur 598e460f, branche poussée.
 - DOD vérifiable à ce stade : 7/8. Reste le socle /e2e. Comparaison des captures et parcours clavier complet à la recette humaine.
 - Suite : /review task-572 --code.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : reviewer indisponible (type Claude absent de Codex), repli general-purpose indépendant en lecture seule. Serena : indisponible (serveur MCP absent), repli git grep.
+- client-angular à 598e460f, 53 fichiers. Autres actions, garde-fou, sélecteurs et appelants vérifiés. Règle 1b sans objet, aucun endpoint changé. Aucun nouveau parcours ni changement du catalogue. Lectures tolérantes signalées sans effet.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
+#### À corriger par la reprise
+
+- B1 — patient-card.component.html:73-87. Espace maintenu peut inverser le choix après une réponse rapide. Empêcher la répétition avant la bascule Weda et prouver une seule sauvegarde pour chacune des deux cases.
+- B2 — biology.component.scss:49, mail-widget.component.scss:142, to-handle-kpi-tile.component.scss:37, biology-ack-pending-kpi-tile.component.scss:67. La hauteur Weda l’emporte sur les adaptations MSS. Rendre prioritaires les règles de disposition des quatre composants et mesurer les longs libellés repliés en navigateur.
+- B3 — biology-timeline.component.html:75-83. Rétablir les flèches et Début/Fin sur la liste de période fermée et vérifier la période effectivement appliquée après Tab.
+
+#### Arbitrage humain
+
+Aucun.

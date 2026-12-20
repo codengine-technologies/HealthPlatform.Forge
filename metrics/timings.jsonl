@@ -17001,3 +17001,5 @@
 {"ts":"2026-12-20T19:24:01+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-569","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":1090337}
 {"ts":"2026-12-20T19:24:06+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-569","step":"review-code"}
 {"ts":"2026-12-20T19:30:24+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-569","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":378467}
+{"ts":"2026-12-20T19:32:47+01:00","run_id":"-","type":"step_start","task":"task-572","step":"review-code"}
+{"ts":"2026-12-20T19:36:07+01:00","run_id":"-","type":"step","task":"task-572","step":"review-code","status":"changes","note":"reprise 1","iterations":null,"duration_ms":200508}
