@@ -3656,7 +3656,7 @@ la lecture non assainie des trois familles (mutations M1 à M3 de task-469).
 
 ## harnais-sans-comportement-api-de-production — un harnais d'intégration garde les filtres et le comportement d'API de `Program.cs`
 
-**Occurrences : 1** (task-469, revue anticipée, reprise 1)
+**Occurrences : 2** (task-469, revue anticipée, reprise 1 et task-578, serveur des tests d’envoi)
 
 `AuditImputationIntegrationTests` montait ses contrôleurs par `AddControllers()` nu : le 400 automatique des
 attributs de validation (`[Required]`, `[MaxLength]`) y restait actif, alors que la production le désactive
@@ -4131,3 +4131,23 @@ synchro, qui n'avait rien fait.)
 `IsSystemAct` sur la trace émise.
 
 **Preuve** : `EmailBuildingServiceTests`, `BackgroundEnrichmentProcessorTests` (assertions `IsSystemAct`).
+
+---
+
+## corps-facultatif — Distinguer une requête sans corps d’un corps illisible
+
+**Occurrences : 1** (task-578, CODE-042)
+
+Quand le 400 automatique de MVC est désactivé, un paramètre `[FromBody]` nullable peut valoir
+`null` après un échec de désérialisation. L’envoi d’un brouillon utilisait alors la version
+en cache et la supprimait malgré le refus de la dernière modification par le désérialiseur.
+
+**Consigne** — Avant tout effet de bord, vérifier la liaison du corps facultatif. Seul un
+état valide permet le repli sur la version enregistrée. Refuser un corps illisible par
+exception typée à détail fixe avant tout diagnostic qui pourrait recopier un chemin JSON.
+Conserver les filtres de production dans le test HTTP et vérifier les trois cas, corps
+absent, lisible et illisible, jusque dans le stockage et le transport.
+
+**Preuve** — Les tests `DraftSendBody` de `SendPathsEndToEndTests` vérifient le message
+livré dans GreenMail et le brouillon dans Redis. Avant correction, le JSON tronqué et
+la pièce en base64 invalide donnaient tous deux un 200, une livraison et un brouillon supprimé.
