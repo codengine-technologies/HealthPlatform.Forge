@@ -422,3 +422,12 @@ Socle + 1 scénario créé (E2E-CONV-006 v1) + 1 apporté par la synchronisation
 - `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/423 [label: awaiting-human-merge]
 - `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12704 [label: awaiting-human-merge]
 - `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/162 [label: awaiting-human-merge]
+
+## Merged
+
+Mergée le 2026-12-20 par l'humain (`/merge task-556 --i-tested`), nuit e2e du 2026-12-20 verte.
+
+- `api-mail` : PR #423 squashée en `1f414286`, CI develop verte (run 50604586810)
+- `client-mobile` : PR #162 squashée en `6369af5b`, CI develop verte (run 50604599875)
+- `client-angular` : PR 12704 complétée (squash) en `c36ec06e` sur `feature/nova-mss-weda-integration`
+- Branches `fix/hpf-task-556-conversation-la-copie-recue-d-un-message` supprimées (distantes et locales)

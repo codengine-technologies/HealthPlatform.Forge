@@ -614,8 +614,9 @@ par lint sur du code frais est un échec de lecture de ce fichier.
 
   Avant d'écrire un `var(--ds-…)`, vérifier qu'il est défini (`grep -rn -- "--ds-color-xxx:"` dans
   `libs/design-system/src/tokens`). Ne pas poser de repli.
-  Le test `libs/mss/src/design-tokens.spec.ts` signale chaque usage inconnu, même avec repli.
-  Retirer le fichier de `pendingMigration` à sa migration. Ne jamais y ajouter un fichier ni relever un plafond.
+  Dans MSS, `libs/mss/src/design-tokens.spec.ts` refuse tout jeton inconnu, même avec repli.
+  Il n’y a plus de liste d’attente. Un second test refuse les couleurs hexadécimales et les appels
+  à `rgba()` dans toutes les feuilles SCSS du module. Utiliser les jetons Weda pour les ombres aussi.
   Pour un état désactivé, comparer dans le navigateur les couleurs calculées avec le fond du parent et
   l’état disponible. Si les fonds sont identiques, distinguer la commande par un contour sans changer
   ses dimensions. Vérifier aussi les états actifs sur les barres d’outils (task-550).
@@ -638,7 +639,11 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   Vérifier aussi un bouton actif sous le pointeur. Le sélecteur `:hover` seul peut prendre le pas sur
   le texte inversé et donner la même couleur au texte et au fond. Réserver ce survol aux boutons
   inactifs ou prévoir le couple de couleurs pour les deux états réunis.
-- **Occurrences** : 7
+  task-561 (67 usages, dont `--ds-color-accent-subtle`, `--ds-color-bg-tertiary` et
+  `--ds-color-success-light`). Comparer le remplissage d’une jauge à sa piste, y compris au seuil
+  critique. Sur `background-muted`, `error-700` atteint 4,07:1 pour le trait. Pour le texte,
+  employer `text-error`.
+- **Occurrences** : 8
 
 ### fuseau-fige-sous-vmthreads — `process.env.TZ` ne change pas le fuseau d'un test weda2
 - **Règle** : convention projet (piège d'outillage, invisible au lint)
