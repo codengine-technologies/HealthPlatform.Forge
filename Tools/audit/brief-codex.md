@@ -59,9 +59,11 @@ Tu peux couper un extrait par une ligne `...`.
 
 ## Consignes de rédaction
 
-- **Aucune donnée de santé** dans le rapport, ni réelle ni « réaliste » : pas d'INS ni de NIR, pas d'adresse MSSanté,
-  pas de contenu clinique. Dans un exemple, écris `patient-test`, `dr.exemple@exemple.test`.
-- Aucun identifiant de connexion dans le rapport, même de test.
+- **Aucune donnée de santé** dans le rapport **ni dans les tests que tu écris**, ni réelle ni « réaliste » : pas d'INS
+  ni de NIR, pas d'adresse MSSanté, pas de contenu clinique. Dans un exemple ou un test, écris `patient-test`,
+  `dr.exemple@exemple.test`. Les diffs de tes tests sont publiés avec le rapport, et le contrôle refuse la campagne
+  pour une seule valeur de ce genre ajoutée par toi.
+- Aucun identifiant de connexion dans le rapport ni dans les tests, même de test.
 - Ne modifie pas le code du produit pour le corriger. Tu n'écris que des tests, pour prouver.
 
 ## Le rapport

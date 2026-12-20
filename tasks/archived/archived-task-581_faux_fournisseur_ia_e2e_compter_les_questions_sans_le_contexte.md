@@ -163,8 +163,9 @@ Banc e2e seulement : aucune donnée réelle, aucun écran modifié.
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 10 s | — | — | — | e2e ×2 (2 min 28 s), socle + 0 scénarios créés, 2 IA ciblés par client sous develop |
 | /review | ok | 1 min 00 s | — | — | — | — |
-| /tech-writer | ok | 1 min 23 s | — | — | — | — |
-| **Total cycle** | | **2 h 04 min** | **2 (2 min 03 s)** | **11 (1 h 49 min)** | **3 (1 min 53 s)** | |
+| /tech-writer | ok | 1.0 s | — | — | — | E018, task-581 livrée |
+| /merge | ok | 4.3 s | — | — | — | — |
+| **Total cycle** | | **2 h 03 min** | **2 (2 min 03 s)** | **11 (1 h 49 min)** | **3 (1 min 53 s)** | |
 
 Autres commandes mesurées : restore ×1 (7.7 s)
 
@@ -280,3 +281,12 @@ Socle + 0 scénarios créés
 ## PRs
 
 - api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/424 — `awaiting-human-merge`
+
+## Merged
+
+- 2026-12-20, par l'humain (`/merge task-581 --i-tested`).
+- `api-mail` : [#424](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/424) mergée en squash
+  `56088339` sur `develop`. CI `Build and Publish` verte sur ce commit. Branche
+  `fix/hpf-task-581-faux-fournisseur-ia-e2e-compter-les` supprimée sur origin (aucune branche locale sur le poste) ;
+  clone du poste à jour sur `develop`.
+- Nuit e2e du 2026-12-20 verte.

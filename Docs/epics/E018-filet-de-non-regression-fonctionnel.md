@@ -1,6 +1,6 @@
 # E018 — Filet de non-régression fonctionnel — parcours e2e headless
 
-> **Statut** : 🟡 En validation — 5 fonctionnalités livrées sur 6, le contrôle ciblé attend la validation humaine
+> **Statut** : ✅ Livré — 6 fonctionnalités livrées sur 6
 > **Modèle** : task-driven
 > **Version** : 1.5
 > **Auteur** : PO forge
@@ -78,7 +78,7 @@ avant d'arriver jusqu'à lui.
 | **F3 — Détecter un parcours en échec** | Une erreur sur un geste contrôlé ou un écart avec le catalogue interrompt la validation. | task-347 | ✅ Livré |
 | **F4 — Contrôler les deux applications ensemble** | Chaque application utilise sa propre boîte fictive sur le même service de messagerie. | task-519 | ✅ Livré |
 | **F5 — Vérifier tous les parcours la nuit** | Chaque nuit, les deux applications passent successivement le contrôle complet. Un échec de la dernière nuit complète suspend l’intégration des évolutions. | task-527 | ✅ Livré |
-| **F6 — Vérifier les gestes essentiels à chaque évolution** | Les contrôles ouvrent la messagerie avec une session d’essai, envoient, reçoivent et lisent un message. Ils couvrent aussi les parcours nouveaux ou modifiés. La vérification du dialogue avec l’assistant distingue les questions du médecin des messages sélectionnés. | task-581 | 🟡 En validation |
+| **F6 — Vérifier les gestes essentiels à chaque évolution** | Les contrôles ouvrent la messagerie avec une session d’essai, envoient, reçoivent et lisent un message. Ils couvrent aussi les parcours nouveaux ou modifiés. La vérification du dialogue avec l’assistant distingue les questions du médecin des messages sélectionnés. | task-581 | ✅ Livré |
 
 ---
 
@@ -145,9 +145,9 @@ tous les parcours automatisables sur les versions de référence.
 | F3 — Détection des régressions | ✅ Livré | Arrêt sur un échec du périmètre contrôlé | task-347 |
 | F4 — Contrôle simultané | ✅ Livré | Deux boîtes distinctes sur le même service | task-519 |
 | F5 — Contrôle nocturne | ✅ Livré | Contrôle complet réussi dans la nuit du 20 décembre | task-527 |
-| F6 — Contrôle ciblé | 🟡 En validation | Gestes essentiels et dialogue avec l’assistant vérifiés sur les deux applications | task-581 |
+| F6 — Contrôle ciblé | ✅ Livré | Gestes essentiels et dialogue avec l’assistant vérifiés sur les deux applications | task-581 |
 
-**Couverture consolidée de l’EPIC — 5 fonctionnalités sur 6 livrées (83 %).**
+**Couverture consolidée de l’EPIC — 6 fonctionnalités sur 6 livrées (100 %).**
 
 ---
 

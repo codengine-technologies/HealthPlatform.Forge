@@ -8,6 +8,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import audit as a  # noqa: E402
 
+# Ce qui tourne sur la VM seulement : socket Unix, fcntl, run.sh, sonde /proc, packs git en lecture seule.
+LINUX = unittest.skipUnless(sys.platform.startswith('linux'), 'VM Linux seulement')
+
 SOURCE = '''namespace Mail;
 
 public class DraftService
@@ -156,12 +159,14 @@ class CloneTests(unittest.TestCase):
         (self.ws / 'JEUX_TESTS_FULL').mkdir()
         self.assertIn('jeu de données', '\n'.join(a.verify_clones(self.ws, ['api-mail'])))
 
+    @LINUX
     def test_prepare_is_idempotent_and_cleans(self):
         a.prepare(self.root, self.ws, ['api-mail'])
         (self.ws / 'Api' / 'Mail' / '.env').write_text('x', encoding='utf-8')
         a.prepare(self.root, self.ws, ['api-mail'])
         self.assertFalse((self.ws / 'Api' / 'Mail' / '.env').exists())
 
+    @LINUX
     def test_prepare_never_reuses_a_clone_whose_git_dir_was_written(self):
         # Défaut 1 de la revue : une campagne précédente a pu écrire dans .git ; la suivante ne doit rien en exécuter.
         a.prepare(self.root, self.ws, ['api-mail'])
@@ -549,6 +554,46 @@ class SensitiveTests(unittest.TestCase):
             self.assertTrue(self.errors(f'\nNote : {leak}\n'), leak)
 
 
+class TestDiffSensitiveTests(unittest.TestCase):
+    """Défaut 4 (revue de clôture de task-577) : les tests-{dépôt}.diff sont publiés ; leurs lignes ajoutées passent le
+    contrôle des motifs sensibles. Les lignes de contexte viennent du code versionné et ne sont pas lues."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.repo, self.sha = make_repo(self.tmp, {'src/DraftService.cs': SOURCE})
+
+    def errors(self, diffs, expected=None):
+        return a.check(report(self.sha, finding()), {'api-mail': self.repo},
+                       expected_shas=expected or {'api-mail': self.sha}, test_diffs=diffs)
+
+    @staticmethod
+    def diff(*lines):
+        return ('diff --git a/tests/T.cs b/tests/T.cs\nindex 1111111..2222222 100644\n--- a/tests/T.cs\n'
+                '+++ b/tests/T.cs\n@@ -1,2 +1,3 @@\n' + '\n'.join(lines) + '\n')
+
+    def test_sensitive_value_added_by_a_test_is_refused(self):
+        for leak in ('    var ins = "184127512345678";', '    var to = "dr.martin@ch.mssante.fr";'):
+            errs = self.errors({'api-mail': self.diff(' public class T {', '+' + leak, ' }')})
+            self.assertTrue(any('donnée sensible' in e and 'tests-api-mail.diff' in e for e in errs), (leak, errs))
+
+    def test_sensitive_value_in_context_lines_passes(self):
+        errs = self.errors({'api-mail': self.diff(' var to = "anne.dupont@ch.mssante.fr";',
+                                                  '+    var to = "dr.exemple@exemple.test";', ' }')})
+        self.assertEqual([e for e in errs if 'donnée sensible' in e], [])
+
+    def test_diff_of_a_repo_outside_the_campaign_is_refused(self):
+        folder = self.tmp / 'campagne'
+        folder.mkdir()
+        (folder / 'shas.json').write_text(json.dumps({'api-mail': {'sha': self.sha, 'path': 'Api/Mail'}}),
+                                          encoding='utf-8')
+        (folder / 'tests-api-mail.diff').write_text(self.diff('+ok'), encoding='utf-8')
+        (folder / 'tests-client-mobile.diff').write_text(self.diff('+ok'), encoding='utf-8')
+        expected, diffs = a.read_campaign(folder / 'shas.json')
+        errs = self.errors(diffs, expected)
+        self.assertTrue(any('tests-client-mobile.diff' in e and 'hors de la campagne' in e for e in errs), errs)
+
+
+@LINUX
 class NetworkProbeTests(unittest.TestCase):
     """Défaut 2 : la sonde réseau échoue dès qu'un port local répond, et réussit quand il est fermé."""
 
@@ -572,6 +617,7 @@ class NetworkProbeTests(unittest.TestCase):
             self.assertIn(p, ports)
 
 
+@LINUX
 class ProxyTests(unittest.TestCase):
     """Défaut 2 : la seule sortie de la cage est un CONNECT vers les hôtes d'OpenAI, jamais vers une adresse locale."""
 
@@ -608,6 +654,7 @@ class ProxyTests(unittest.TestCase):
         self.assertIn('refus', self.log.read_text(encoding='utf-8'))
 
 
+@LINUX
 class RunScriptTests(unittest.TestCase):
     """Défauts 4 et 10 : chaque sortie de run.sh laisse un STATUS, et une sonde en panne n'est pas « VM occupée »."""
 
