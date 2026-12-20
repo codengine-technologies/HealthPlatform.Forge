@@ -125,9 +125,9 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /lint-angular | ok | 26 s | 1 (27 s) | 1 (2 min 50 s) | — | client-angular 1B/1T, après synchronisation 1, 0 erreur |
 | /lint-mobile | skipped | 0.8 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 23 s | — | — | — | e2e ×5 (3 min 33 s), après synchronisation 1 |
-| /review | ok | 49 s | — | — | — | APPROVED, 8 critères, PR #12720 en attente de recette humaine |
+| /review | ok | 16 s | — | — | — | validation finale après synchronisation 1 |
 | /tech-writer | ok | 1 min 10 s | — | — | — | E029, 22 tâches liées, 0 règle modifiée, task-driven |
-| **Total cycle** | | **13 min 59 s** | **7 (4 min 15 s)** | **35 (1 h 17 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **13 min 26 s** | **7 (4 min 15 s)** | **35 (1 h 17 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×15 (4 min 50 s)
 
@@ -251,6 +251,17 @@ Aucun.
 - ⚠️ Suggestion : E2E-DASH-002 (`assignToMyself` → `openSidePanelSection(page, 'ring')`) traverse le panneau latéral
   migré par l'intégration ; à rejouer sur `a31df03a` avec E2E-SHARED-005 (fait à l'étape `/e2e`).
 - Règle 1b sans objet. Bloquants : aucun. Arbitrages : aucun.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
+### Passage 6 (validation finale) — APPROVED
+
+- client-angular, build + tests : vert de /develop réutilisé (`a31df03a`). Aucun diff depuis l'approbation du passage
+  5, branche à jour avec `feature/nova-mss-weda-integration` (`c77cbb36`), rien à pousser.
+- Lint : 0 erreur. E2E : vert (socle ; E2E-DASH-002 et E2E-SHARED-005 rejoués sur le code fusionné). Règle 1b sans
+  objet. /sonar hors périmètre, api-mail non touché. Aucun arbitrage ouvert.
+- PR !12720 : en-tête de synchronisation ajouté au corps, label `awaiting-human-merge` conservé.
 - api-mcp        : aucun impact
 - client-mobile  : aucun impact
 - client-angular : aucun impact
