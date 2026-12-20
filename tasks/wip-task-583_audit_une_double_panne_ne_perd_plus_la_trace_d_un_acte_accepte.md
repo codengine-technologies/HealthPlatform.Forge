@@ -204,7 +204,7 @@ Aucune donnée réelle : boîte et identités de test.
 > forge           NON MIS À JOUR : des modifications locales seraient écrasées (rien n'a bougé)
 > La réservation a ensuite fusionné les mesures et synchronisé le plan de contrôle.
 
--  (pushed) : fix/hpf-task-583-audit-une-double-panne-ne-perd-plus-la — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-583-audit-une-double-panne-ne-perd-plus-la
+- `api-mail` (pushed) : fix/hpf-task-583-audit-une-double-panne-ne-perd-plus-la — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-583-audit-une-double-panne-ne-perd-plus-la
 
 ## Timings
 
@@ -213,4 +213,19 @@ Aucune donnée réelle : boîte et identités de test.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 16 s | 1 (51 s) | — | — | api-mail 1B/0T |
-| **Total cycle** | | **2 min 16 s** | **1 (51 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | failed | 3 min 29 s | — | 4 (2 min 26 s) | — | api-mail 0B/4T, Arbitrage humain sur la saturation, questions/task-583.md |
+| **Total cycle** | | **5 min 45 s** | **1 (51 s)** | **4 (2 min 26 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : restore ×1 (6.7 s)
+
+## Develop log
+
+### Arrêt pour arbitrage — étape 4
+
+- api-mail, branche poussée à 56088339. Aucun changement de production, de DTO ou de contrat. Tests locaux non commités sur forge-4. Voir `questions/task-583.md` pour la saturation.
+- Serena : indisponible (serveur MCP absent), repli git grep. frontend-design : sans objet.
+- Test unitaire `DoubleFailure_RetriesOnlyTheUnparkedTrace_WhenRedisRefusesOrThrows` rouge dans les deux cas sur le code initial. Aucune réécriture de la trace refusée ou en exception. Le test vérifie aussi que sa voisine déjà garée ne repart pas.
+- Règle 1b, `DoubleFailure_EachAcceptedChangeIsReadOnceByTheHolder` rouge dans les deux ordres de reprise. Deux PUT des seuils sur une même boîte par deux auteurs, tous deux 200. Écriture refusée au vrai puits PostgreSQL par retrait temporaire du droit INSERT du rôle du journal. Le harnais refuse la première mise au tampon de chaque trace, puis ouvre soit le journal, soit le vrai Redis de la fixture avec réouverture du journal au rejeu. Droit restauré en finally. Deux identifiants refusés, GET audit réussi, zéro changement lu sur deux attendus à la ligne 45. La perte empêche encore de tester les assertions suivantes.
+- 11 tests AuditServiceOverflowTests et AuditServiceParkingCoverageTests verts sur le comportement existant. ABatchOfTenTraces vert avec quarantaine PostgreSQL et tampon nul. CODE-058 reste task (task-583).
+- L’arrêt du processus peut perdre les traces du lot, du canal et des écritures en attente non persistées. Les lignes déjà écrites dans PostgreSQL restent acquises. Les traces encore dans Redis dépendent de sa conservation. Pas de stockage local ajouté.
+- À reprendre après décision : production, garde de non-perte, saturation, convention C#, validation complète et suite de la chaîne. Aucun marqueur vert.
