@@ -58,20 +58,20 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 
 ## Definition of Done
 
-- [ ] Build passes : `nx build weda2` (0 erreur)
-- [ ] Tests pass : `npm test` dans `Client/Angular/front` (0 échec)
-- [ ] Fichiers du lot retirés de la liste d'attente du test « composants natifs » ; exceptions éventuelles déclarées
+- [x] Build passes : `nx build weda2` (0 erreur)
+- [x] Tests pass : `npm test` dans `Client/Angular/front` (0 échec)
+- [x] Fichiers du lot retirés de la liste d'attente du test « composants natifs » ; exceptions éventuelles déclarées
       avec leur raison
-- [ ] Tests unitaires des composants touchés mis à jour : chaque action rejouée sur le composant Weda (clic, clavier,
+- [x] Tests unitaires des composants touchés mis à jour : chaque action rejouée sur le composant Weda (clic, clavier,
       désactivé), vue rouge quand l'action n'est pas branchée
-- [ ] Specs e2e Angular des écrans du lot rejouées par `/develop` (`node e2e/mss-e2e/run.mjs --serve-only` puis
+- [x] Specs e2e Angular des écrans du lot rejouées par `/develop` (`node e2e/mss-e2e/run.mjs --serve-only` puis
       `npx playwright test --grep …`), vertes, liste consignée au `## Develop log` ; un sélecteur qui visait le
       `<button>` natif vise désormais le bouton dans le composant (`ds-button` ne recopie pas `data-testid` sur son
       bouton intérieur)
-- [ ] Noms accessibles conservés (task-548) : vérifiés par les tests ou l'inspecteur d'accessibilité, listés au
+- [x] Noms accessibles conservés (task-548) : vérifiés par les tests ou l'inspecteur d'accessibilité, listés au
       `## Develop log`
-- [ ] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
-- [ ] `/e2e` vert : socle
+- [x] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
+- [x] `/e2e` vert : socle
 
 ## Manual Test Plan
 
@@ -118,7 +118,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /lint-angular | ok | 6 min 19 s | 1 (28 s) | 1 (3 min 03 s) | — | 1 itération(s), client-angular 1B/1T, 0 erreur, aucun avertissement sur les lignes ajoutées |
 | /lint-mobile | skipped | 0.4 s | — | — | — | aucun changement mobile |
 | /e2e | ok | 3 min 00 s | — | — | — | e2e ×2 (2 min 36 s), socle joué, mobile 1/1, angular 2/2, parité verte |
-| **Total cycle** | | **35 min 51 s** | **8 (3 min 36 s)** | **17 (31 min 54 s)** | **0 (0.0 s)** | |
+| /review | ok | 31 s | — | — | — | APPROVED, client-angular #12717 awaiting-human-merge |
+| **Total cycle** | | **36 min 22 s** | **8 (3 min 36 s)** | **17 (31 min 54 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×11 (4 min 05 s)
 
@@ -149,6 +150,15 @@ Autres commandes mesurées : lint ×11 (4 min 05 s)
 - ✅ Recherche, sélecteurs, historique, résultats, actions groupées, styles et garde-fou. Appelant de la loupe préservé. Tests sur les vrais contrôles, preuves rouges par débranchement dont SEARCH-012. Règle 1b sans objet côté API. Aucun changement de parcours ni de catalogue. Socle à jouer.
 - ⚠️ Suggestions non bloquantes. Contrôler la largeur des entrées longues dans l’historique à la recette. Couvrir le double clic extérieur successif quand la liste des types est ouverte. Signaler dans la PR le texte d’attente utilisé si le libellé d’une suggestion de patient est nul. Les états ARIA restent sur les hôtes et sur les contrôles selon la convention de task-568.
 - Contrats vérifiés par contract_impact.py (code 0, avertissements de lecture tolérante sans effet).
+    api-mcp        : aucun impact
+    client-mobile  : aucun impact
+    client-angular : aucun impact
+
+### Passage 2 (validation finale) — APPROVED
+
+- client-angular, build et tests verts de /develop réutilisés à 119b444b. Aucun diff depuis la revue indépendante, arbre propre et branche à jour sur la base de la forge. Serena indisponible, repli git grep au passage 1.
+- DoD 8/8. Règle 1b sans objet côté API. Les deux rapports du socle ont été exécutés, parité verte et aucun scénario créé ou versionné. Tests manuels dans la PR. Sonar hors périmètre, api-mail inchangé.
+- Contrats vérifiés à nouveau (code 0).
     api-mcp        : aucun impact
     client-mobile  : aucun impact
     client-angular : aucun impact
@@ -193,3 +203,6 @@ Socle + 0 scénarios créés
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
+## PRs
+
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12717 — awaiting-human-merge
