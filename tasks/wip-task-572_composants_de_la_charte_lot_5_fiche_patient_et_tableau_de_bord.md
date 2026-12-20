@@ -120,8 +120,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 02 s | — | — | — | — |
 | /develop | ok | 11 min 53 s | 5 (3 min 33 s) | 33 (1 h 12 min) | — | client-angular 5B/33T, Reprise 1, trois preuves rouges corrigées, 19 scénarios verts |
-| /review-code | changes | 3 min 20 s | — | — | — | reprise 1 |
-| **Total cycle** | | **17 min 16 s** | **5 (3 min 33 s)** | **33 (1 h 12 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 07 s | — | — | — | APPROVED après reprise 1 |
+| **Total cycle** | | **15 min 03 s** | **5 (3 min 33 s)** | **33 (1 h 12 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×9 (2 min 38 s)
 
@@ -181,3 +181,12 @@ Autres commandes mesurées : lint ×9 (2 min 38 s)
 #### Arbitrage humain
 
 Aucun.
+
+### Passage 2 (revue anticipée) — APPROVED
+
+- client-angular approved at `d3690c4a074f896ac6896910fc1111cc7f833d0e`. Relecteur : reviewer indisponible (type Claude absent de Codex), repli general-purpose indépendant en lecture seule. Serena : indisponible (serveur MCP absent), repli git grep.
+- Diff de reprise et appelants relus. B1, B2 et B3 corrigés sans récidive. Un seul enregistrement sur appui maintenu, hauteur adaptée à la ligne, raccourcis sur la liste fermée et navigation Weda conservée sur la liste ouverte. Preuves du Develop log réutilisées. Aucun nouveau constat ni arbitrage.
+- Règle 1b sans objet, catalogue inchangé, aucun parcours créé ni modifié. Lectures tolérantes sans effet. /sonar hors périmètre car api-mail inchangé.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
