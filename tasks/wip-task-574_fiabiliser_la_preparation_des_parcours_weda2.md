@@ -79,7 +79,8 @@ y compris en voie seule. Ne pas présumer que la concurrence explique à elle se
 | /review-code | ok | 3 min 19 s | — | — | — | — |
 | /lint-angular | ok | 2 min 12 s | 1 (3.8 s) | 1 (6.9 s) | — | 1 itération(s), client-angular 1B/1T |
 | /lint-mobile | skipped | 0.4 s | — | — | — | client-mobile non touché |
-| **Total cycle** | | **25 min 17 s** | **4 (21 s)** | **11 (19 min 07 s)** | **0 (0.0 s)** | |
+| /e2e | ok | 5 min 59 s | — | — | — | e2e ×3 (5 min 28 s) |
+| **Total cycle** | | **31 min 16 s** | **4 (21 s)** | **11 (19 min 07 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×6 (2 min 16 s)
 
@@ -135,3 +136,31 @@ client-angular : aucun impact
 
 ## Lint mobile log
 - skipped — no mobile change
+
+## E2E log
+
+> Quarantaine hors socle à retirer par l’humain — E2E-COMPOSE-002, 72 jours, task-350 archivée.
+
+Aucun scénario ajouté ou versionné.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | Empreinte inchangée | ♻️ Verte réutilisée (task-550, 19/12/2026 à 23 h 57) | 1 vert | 0 s |
+| angular | Harnais weda2 modifié | ✅ Verte jouée seule | 2 verts | 5 min 28 s |
+
+- Angular — backend 92,1 s, app 0,1 s, suite 54,3 s, parité 0,7 s. Le lanceur a attendu 180 s au démontage malgré la fin des processus enfants. Ports libres et aucun conteneur de session résiduel.
+- Catalogue `Api/Mail/e2e/scenarios.yml` sur origin/develop @0b49c09f. Aucun flaky, saut, échec, scénario en quarantaine ou divergence sur le périmètre. Aucun écran modifié.
+- Contrôle supplémentaire de E2E-INBOX-002 v1 avec le socle pendant /develop. En commun, mobile 1/1 et weda2 3/3. Seul, weda2 3/3. Assertions clavier, restauration des réglages et parité vérifiées dans les deux cas.
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
