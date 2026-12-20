@@ -140,12 +140,12 @@ le même jour (sans lien).
 |---|---|---|---|---|---|---|
 | /start | ok | 3 min 38 s | — | — | — | — |
 | /develop | ok | 2 min 56 s | 19 (9 min 53 s) | 27 (1 h 30 min) | — | api-mail 7B/6T, client-angular 8B/13T, client-mobile 4B/8T, synchronisation 2 |
-| /review-code | ok | 1 min 41 s | — | — | — | — |
+| /review-code | ok | 1 min 13 s | — | — | — | — |
 | /sonar | skipped | 0.3 s | 1 (1 min 30 s) | 5 (31 min 20 s) | 3 (1 min 40 s) | api-mail 1B/5T, synchronisation, analyse non rejouée |
 | /lint-angular | ok | 13 min 38 s | 4 (1 min 42 s) | 3 (7 min 05 s) | — | 2 itération(s), client-angular 4B/3T |
 | /lint-mobile | ok | 37 s | — | — | — | — |
 | /e2e | failed | 4 min 14 s | — | — | — | e2e ×2 (3 min 18 s), E2E-INBOX-002 angular rouge aux deux essais, socket hang up avant navigation |
-| **Total cycle** | | **26 min 48 s** | **24 (13 min 06 s)** | **35 (2 h 08 min)** | **3 (1 min 40 s)** | |
+| **Total cycle** | | **26 min 19 s** | **24 (13 min 06 s)** | **35 (2 h 08 min)** | **3 (1 min 40 s)** | |
 
 Autres commandes mesurées : lint ×21 (9 min 12 s), restore ×1 (7.7 s)
 
@@ -267,6 +267,15 @@ client-angular : aucun impact
 ### Passage 6 (synchronisation après décision humaine du 20 décembre)
 
 La reprise du parcours clavier demande de synchroniser les trois branches avant le rejeu. Aucun changement de scénario ni de montage reçu dans la fusion.
+
+### Passage 7 (revue de la synchronisation) — APPROVED
+- Relecteur indépendant reviewer, Serena : disponible, aucune recherche de symbole requise. git show --remerge-diff et git diff confirment les deux côtés de la fusion sans résolution manuelle.
+- api-mail approved at 056bf7ae28035b8a4efdd5925b68040713eff7f9
+- client-angular approved at 332be1fa3afe5383b3a4a65ecabc0b76c899b8dc
+- client-mobile approved at e116139d43b49108a5751c37550f5fb2cc7d7b26
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
 
 ## Sonar log
 
