@@ -345,6 +345,7 @@
 
 - `2b2c1185` remplace 37 boutons, deux champs texte, deux cases et une liste dans 13 gabarits de `front/libs/mss/src/`. Le garde-fou `native-controls.spec.ts` les retire sans exception. Réemploi de `mss-control` et `mss-menu`. `598e460f` regroupe les règles de disposition de la tuile À traiter.
 - Après une reprise, `d3690c4a` filtre les répétitions d’Espace sur les cases, conserve les raccourcis de la liste de période fermée et permet aux boutons de suivre la hauteur de leur contenu. Aucun changement de contrat, paquet NuGet, habilitation ou catalogue. Aucun impact sur les trois consommateurs. Sonar hors périmètre.
+- Synchronisation 1 (2026-12-20) : la fusion `a31df03a` rattrape task-569 et task-570. Le seul conflit, la liste d’attente de `native-controls.spec.ts`, garde les retraits des deux côtés (13 de ce lot, 17 de la recherche et du détail du message). La revue de la résolution est APPROVED, sans retouche de code. Build et 13 suites verts, socle e2e vert, et E2E-DASH-002 et E2E-SHARED-005 rejoués sur le code fusionné, parce qu’ils traversent le panneau latéral migré par task-570.
 
 #### Vérifications et limites
 
