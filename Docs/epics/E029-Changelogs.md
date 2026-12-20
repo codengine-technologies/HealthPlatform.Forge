@@ -339,7 +339,7 @@
 
 ### v0.20 — task-572 — Commandes de la fiche patient, de la biologie et du tableau de bord
 
-[PR client-angular #12720](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12720) en attente de recette humaine, label `awaiting-human-merge`.
+[PR client-angular #12720](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12720) a été intégrée le 20 décembre 2026 dans `feature/nova-mss-weda-integration`, par le squash `40d21121`, après la recette humaine et la synchronisation 1.
 
 #### Implémentation
 
@@ -416,4 +416,4 @@ Au 20 décembre 2026, 21 évolutions sur 22 sont réalisées, dont 4 en attente 
 | task-569 | Recherche, historique, choix du patient et des expéditeurs, résultats et actions groupées avec les commandes Weda | Intégrée, client-angular #12717 | Aucune |
 | task-570 | Commandes de lecture, pièces jointes, synthèses, panneaux et acquittement de biologie | Intégrée, client-angular #12719 | Aucune |
 | task-571 | Commandes de rédaction, éditeur, conversations, assistant, attribution, rattachement, import et doublons | Recette en attente, client-angular #12721 | Aucune |
-| task-572 | Fiche patient, période de biologie et commandes du tableau de bord | Recette en attente, client-angular #12720 | Aucune |
+| task-572 | Fiche patient, période de biologie et commandes du tableau de bord | Intégrée, client-angular #12720 | Aucune |
