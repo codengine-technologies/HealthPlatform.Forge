@@ -16699,3 +16699,8 @@
 {"ts":"2026-12-20T15:02:59+01:00","run_id":"-","type":"step","task":"task-566","step":"develop","status":"ok","note":"synchronisation 1","iterations":null,"duration_ms":180083}
 {"ts":"2026-12-20T15:03:25+01:00","run_id":"-","type":"step_start","task":"task-566","step":"review-code"}
 {"ts":"2026-12-20T15:04:24+01:00","run_id":"-","type":"step","task":"task-566","step":"review-code","status":"ok","note":"revue de la synchronisation 1","iterations":null,"duration_ms":58073}
+{"ts":"2026-12-20T15:04:37+01:00","run_id":"-","type":"step_start","task":"task-566","step":"lint-angular"}
+{"ts":"2026-12-20T15:04:51+01:00","run_id":"-","type":"cmd","task":"task-566","step":"lint-angular","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx nx affected -t lint --base=origin/feature/nova-mss-weda-integration --head=HEAD --parallel=3 --projects=tag:scope:mss --output-style=static -- --fix","duration_ms":12581,"exit_code":0}
+{"ts":"2026-12-20T15:05:00+01:00","run_id":"-","type":"step","task":"task-566","step":"lint-angular","status":"ok","note":"après synchronisation 1, 0 erreur","iterations":1,"duration_ms":22473}
+{"ts":"2026-12-20T15:05:01+01:00","run_id":"-","type":"step_start","task":"task-566","step":"lint-mobile"}
+{"ts":"2026-12-20T15:05:02+01:00","run_id":"-","type":"step","task":"task-566","step":"lint-mobile","status":"skipped","note":"client-mobile non touché","iterations":null,"duration_ms":911}

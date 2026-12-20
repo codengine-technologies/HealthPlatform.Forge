@@ -121,14 +121,14 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /develop | ok | 3 min 00 s | 3 (53 s) | 2 (2 min 50 s) | — | client-angular 3B/2T, synchronisation 1 |
 | /review-code | ok | 58 s | — | — | — | revue de la synchronisation 1 |
 | /sonar | skipped | 0.2 s | — | — | — | api-mail inchangé |
-| /lint-angular | ok | 7 min 47 s | 2 (1 min 15 s) | 1 (5 min 14 s) | — | 1 itération(s), client-angular 2B/1T, Dérogation humaine prescription uniquement, task-576 |
-| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile inchangé |
+| /lint-angular | ok | 22 s | 2 (1 min 15 s) | 1 (5 min 14 s) | — | 1 itération(s), client-angular 2B/1T, après synchronisation 1, 0 erreur |
+| /lint-mobile | skipped | 0.9 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 41 s | — | — | — | e2e ×2 (3 min 02 s), socle + 0 scénarios créés, mobile 1/1, angular 2/2 dont 1 flaky, parité verte |
 | /review | ok | 2 min 48 s | 2 (23 s) | 1 (19 s) | — | client-angular 2B/1T, APPROVED, PR !12709, task-576 intégrée, 5 builds verts sans dérogation |
 | /tech-writer | ok | 1 min 06 s | — | — | — | E029, 22 tâches liées, 0 règle modifiée, modèle task-driven |
-| **Total cycle** | | **21 min 16 s** | **8 (3 min 13 s)** | **4 (8 min 24 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **13 min 52 s** | **8 (3 min 13 s)** | **4 (8 min 24 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : capture ×8 (10 min 27 s), lint ×12 (2 min 03 s)
+Autres commandes mesurées : capture ×8 (10 min 27 s), lint ×13 (2 min 16 s)
 
 ## Develop log
 
@@ -244,6 +244,12 @@ avec la branche d'intégration depuis la fusion de task-563 (!12712, squash `378
 | 1 / 5 | 0 → 0 | 57 → 57 hors diff, 15 autocorrigeables | 4 verts, prescription en dérogation | 12 cibles vertes |
 
 **Mise à jour à la validation finale** — !12708 a été fusionnée entre-temps. Après synchronisation normale, `prescription:build:production` passe à 445,64 ko sur `65402f4d`. Les cinq builds affectés passent avec le budget inchangé. La dérogation ne s’applique plus.
+
+### Après la synchronisation 1
+
+- `npx nx affected -t lint --base=origin/feature/nova-mss-weda-integration --head=HEAD --parallel=3 --projects=tag:scope:mss -- --fix`
+  sur `7cb76bd7` : 12 projets, **0 erreur**, 57 avertissements (inchangés, hors diff). Aucun fichier modifié, aucun
+  commit. Build + suite : vert de /develop sur ce code exact (`green.py check`), non rejoués. 1 itération / 5.
 
 ## Lint mobile log
 
