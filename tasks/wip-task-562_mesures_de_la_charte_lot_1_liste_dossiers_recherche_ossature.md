@@ -117,3 +117,81 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 - **Référentiels métier** : aucun.
 - **Hébergement HDS** : inchangé — aucune donnée nouvelle.
 - **AIPD / impact RGPD** : inchangée — même finalité, mêmes données, mêmes destinataires.
+
+## Branches
+
+> **Pré-flight** — client-angular  basculé : fix/hpf-task-574-fiabiliser-la-preparation-des-parcours (task-574 en done-) → feature/nova-mss-weda-integration @c36ec06e
+
+- `client-angular` (pushed, TFS) : feat/hpf-task-562-mesures-de-la-charte-lot-1-liste — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-562 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 45 s | 1 (44 s) | — | — | client-angular 1B/0T |
+| /develop | ok | 8 min 47 s | 2 (43 s) | 1 (1 min 50 s) | — | client-angular 2B/1T |
+| /review-code | ok | 3 min 33 s | — | — | — | — |
+| /sonar | skipped | 0.1 s | — | — | — | api-mail non touché |
+| /lint-angular | failed | 3 min 21 s | 1 (40 s) | — | — | 1 itération(s), client-angular 1B/0T, prescription:build:production dépasse le budget de 395,79 ko |
+| **Total cycle** | | **17 min 28 s** | **4 (2 min 08 s)** | **1 (1 min 50 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : capture ×5 (1 min 37 s), lint ×10 (3 min 32 s)
+
+## Develop log
+
+- frontend-design : appliqué (liste, dossiers, recherche, sélecteur de boîte et bandeaux).
+- Conserver les panneaux et la hiérarchie visuelle. Remplacer les mesures par les jetons Weda définis dans les primitives de la charte.
+- Préserver le centrage des poignées et l'alignement du titre sur son indicateur. Vérifier les débordements sur les mêmes vues avant et après.
+- Serena : indisponible (serveur MCP absent), repli git grep.
+- client-angular `ca2b4462` feat(mss): aligner les mesures de la liste et de la recherche sur Weda et les contrôler avec Stylelint — task-562. Aucun contrat, DTO, paquet ni parcours modifié.
+- Preuve rouge avant migration avec la liste d’attente active, `npx stylelint 'libs/mss/**/*.scss' --quiet` sort en 2 avec 329 écarts sur les 21 feuilles, dont 107 dans mail-header. Après migration, `npx nx run mss-lib:stylelint` passe avec 0 erreur, 30 avertissements de style dont deux blocs multi-déclarations déjà sur une ligne dans mail-header. Liste nominative de 60 fichiers en attente, sans glob. Contrôle grep des mesures du lot, seuls les pourcentages de positionnement restent littéraux.
+- Les poignées restent centrées par la moitié du jeton de 6 px. La marge de −16 px utilise l’opposé du jeton positif, le dernier jeton négatif valant −12 px.
+- `npm run build` et `npm test` verts, 13 cibles réussies dont 9 en cache. ESLint ciblé, 0 erreur, 22 fichiers SCSS/JSON sans configuration applicable. Marqueur vert posé sur la branche poussée. Passe qualité §Q en session (outil Claude natif absent), réutilisation de SPACING_LITERAL et des jetons existants, pas de simplification appliquée, fins de ligne homogènes, aucun TS.
+- Autocontrôle des sept critères locaux effectué. Socle des deux voies à jouer par /e2e.
+
+### Comparaison visuelle
+
+Playwright, Chromium 1440 × 900, racine 16 px, données synthétiques de la pile e2e. Référence SCSS c36ec06e et version ca2b4462, écart calculé dans mail-header de 10 à 12 px. Captures reprises après chargement effectif des résultats. Les états en ligne, hors ligne et en attente sont imposés sur les signaux du navigateur pour les captures seules. Colonnes sans rapport du tableau de bord masquées. Aucun nouveau chevauchement, texte coupé ou conteneur défilant observé à cette taille. L’adresse abrégée dans le bouton et le défilement du formulaire existaient déjà.
+
+| Vue | Avant | Après | Écart visible |
+|---|---|---|---|
+| Liste et dossiers | [Avant](../Docs/audits/task-562/avant-liste.png) | [Après](../Docs/audits/task-562/apres-liste.png) | Lignes de 1 à 4 px plus hautes, icônes de navigation espacées de 4 px de plus, badges arrondis. |
+| Sélecteur de boîte | [Avant](../Docs/audits/task-562/avant-boites.png) | [Après](../Docs/audits/task-562/apres-boites.png) | Menu légèrement moins haut, adresses lisibles. |
+| Recherche et historique | [Avant](../Docs/audits/task-562/avant-recherche.png) | [Après](../Docs/audits/task-562/apres-recherche.png) | Pastilles élargies, mêmes champs et pied fixe. |
+| Résultats et sélection | [Avant](../Docs/audits/task-562/avant-resultats.png) | [Après](../Docs/audits/task-562/apres-resultats.png) | Lignes de 1 à 4 px plus hautes, colonne inchangée. |
+| Envois et synchronisation | [Avant](../Docs/audits/task-562/avant-envois.png) | [Après](../Docs/audits/task-562/apres-envois.png) | Pas de déplacement visible du bandeau. |
+| Hors ligne | [Avant](../Docs/audits/task-562/avant-hors-ligne.png) | [Après](../Docs/audits/task-562/apres-hors-ligne.png) | Disposition des deux widgets inchangée. |
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- client-angular approved at `ca2b446206a36bd7961f3ef915c0ed1235bd615b`. Relecteur indépendant `reviewer` via Claude Opus 5.5. 23 fichiers, aucun blocage ni arbitrage.
+- ✅ Jetons définis, arrondis conformes, centrage préservé, liste d’attente explicite et cible Nx raccordée à la CI. Aucun changement de sécurité, de contrat ou de comportement métier.
+- Règle 1b sans objet pour les endpoints. Preuve Stylelint de 329 écarts à 0 erreur. Aucun parcours créé ou modifié.
+- ⚠️ S1 — mail-header:33,165. L’écart anneau–texte de 13 à 16 px reste supérieur au seuil du test. Libellé à préciser et espacement à contrôler en recette.
+- ⚠️ S2 — panel-splitter. Commentaire de centrage possible sur le calcul de la demi-largeur.
+- ⚠️ S3 — stylelint.config.mjs. En fin de migration, envisager aussi les rayons par coin, le raccourci font et les replis d’interligne sans unité.
+- ⚠️ S4 — layout et dossiers. Les espacements identiques après arrondi peuvent se condenser.
+- Serena : indisponible (permission refusée au relecteur), repli git grep.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+- Lectures tolérantes préexistantes signalées par l’outil (14 mobile, 13 Angular).
+
+### Amélioration continue
+
+La convention `mesure-hors-charte` et la cible Stylelint MSS contrôlent les fichiers nouveaux et migrés. Les captures attendent les lignes réelles des résultats.
+
+## Sonar log
+
+- skipped — api-mail non touché.
+
+## Lint log
+
+- Mode A, base `origin/feature/nova-mss-weda-integration`, itération 1/5. La première sélection Nx (sortie JSON au lieu de lignes) a lancé une lecture sur 13 projets. Contrôle refait sur les trois projets affectés de `tag:scope:mss` par le repli task-367. MSS, mss-lib et mss-e2e totalisent 0 erreur et 109 avertissements hors diff, dont 17 corrigibles.
+- Seul `stylelint.config.mjs` est couvert par ESLint parmi les 23 fichiers. Auto-correction ciblée sans changement. Patch initial vide, arbre propre au commit poussé `ca2b4462`.
+- Build affecté sans filtre, weda2 (cache), mss, dmp et ins verts. Échec de prescription en production, 1,40 Mo pour 1 Mo autorisé. Aucun budget modifié. Tests affectés avec couverture et second lint non exécutés. Arrêt à l’étape 2 selon le playbook, voir [question](../questions/task-562.md). Pas de /e2e ni de PR.
+- Outillage de capture uniquement, le processus parent de service a terminé en 143 après les prises de vue. Arrêt ciblé du serveur weda2 de la capture et démontage par STOP du backend vérifiés. Pour les captures longues, conserver la session du lanceur active jusqu’au STOP.

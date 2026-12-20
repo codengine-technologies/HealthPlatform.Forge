@@ -1542,3 +1542,16 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   reste un mauvais repère. La barre de sélection garde son vert.
 - **Origine** : task-558, B1 (trait ambre du tableau de bord vu rouge sur les deux fonds).
 - **Occurrences** : 1
+
+### mesure-hors-charte — Utiliser les mesures Weda dans les feuilles de style MSS
+- **Règle** : Stylelint `declaration-property-value-disallowed-list`
+- **Repos** : client-angular
+- **Consigne** : dans `libs/mss`, prendre les jetons définis `--ds-spacing-*` pour les espacements
+  et décalages, `--ds-radius-*` pour les arrondis, `--ds-font-weight-*` pour les graisses et
+  `--ds-line-height-*` pour les interlignes. Arrondir au plus proche, vers le haut en cas
+  d’égalité. Distinguer une dimension de panneau ou d’icône d’un espacement.
+  Retirer de `mssPendingMeasures` dans `front/stylelint.config.mjs` les fichiers du lot migré.
+  Ne jamais y ajouter un fichier. Lancer `npx nx run mss-lib:stylelint` depuis `front`,
+  puis comparer les vues sur les mêmes données, après chargement des résultats.
+- **Origine** : task-562 (329 écarts sur les 21 feuilles du premier lot avant migration)
+- **Occurrences** : 1
