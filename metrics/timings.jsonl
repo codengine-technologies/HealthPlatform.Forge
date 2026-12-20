@@ -16231,6 +16231,8 @@
 {"ts":"2026-12-20T08:13:11+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-556","step":"develop","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npm run build","duration_ms":37043,"exit_code":0}
 {"ts":"2026-12-20T08:14:54+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-556","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npm test","duration_ms":102932,"exit_code":0}
 {"ts":"2026-12-20T08:15:17+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-556","step":"develop","status":"ok","note":"synchronisation 2","iterations":null,"duration_ms":176279}
+{"ts":"2026-12-20T08:15:23+01:00","run_id":"-","type":"step_start","task":"task-574","step":"start"}
+{"ts":"2026-12-20T08:17:29+01:00","run_id":"-","type":"step","task":"task-574","step":"start","status":"failed","note":"lane.sh claim code 1, journal modifié localement et sur origin/develop","iterations":null,"duration_ms":125473}
 {"ts":"2026-12-20T08:15:21+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-556","step":"review-code"}
 {"ts":"2026-12-20T08:16:34+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-556","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":73154}
 {"ts":"2026-12-20T08:16:39+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-556","step":"sonar"}
@@ -16245,3 +16247,6 @@
 {"ts":"2026-12-20T08:22:30+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-556","step":"lint-angular","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx nx affected -t lint --base=origin/feature/nova-mss-weda-integration --head=HEAD --parallel=3 --projects=tag:scope:mss -- --format=json --output-file=/tmp/hpf556-1000/syn2/lint-iter1.json","duration_ms":35589,"exit_code":0}
 {"ts":"2026-12-20T08:22:45+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-556","step":"lint-angular","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx eslint --format json libs/mss/src/features/mail/components/mail-conversation/mail-conversation.component.ts libs/mss/src/features/mail/components/mail-conversation/mail-conversation.component.spec.ts e2e/mss-e2e/specs/functional.e2e.ts","duration_ms":15085,"exit_code":0}
 {"ts":"2026-12-20T08:23:00+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-556","step":"lint-angular","status":"ok","note":"","iterations":1,"duration_ms":375766}
+{"ts":"2026-12-20T08:18:28+01:00","run_id":"-","type":"step_start","task":"task-574","step":"start"}
+{"ts":"2026-12-20T08:20:10+01:00","run_id":"-","type":"step","task":"task-574","step":"start","status":"ok","note":"","iterations":null,"duration_ms":101614}
+{"ts":"2026-12-20T08:20:10+01:00","run_id":"-","type":"step_start","task":"task-574","step":"develop"}

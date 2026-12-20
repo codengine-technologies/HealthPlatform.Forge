@@ -1,6 +1,7 @@
 # task-574 — Fiabiliser la préparation des parcours weda2
 
 **Repos**: client-angular
+**Couloir**: forge-2
 **Single frontend**: true
 **Dependencies**: aucune
 
@@ -65,3 +66,15 @@ Voir `tests/Features/Mss/BrowserTestPreparation.feature`.
 - **Hébergement HDS** — non applicable, aucune donnée de santé personnelle.
 - **Sécurité et confidentialité** — conserver la protection des échanges et masquer secrets, identifiants et contenus.
 - **AIPD / impact RGPD** — inchangé, aucun nouveau traitement de données personnelles.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-574 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 41 s | — | — | — | — |
+| **Total cycle** | | **1 min 41 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Branches
+- `client-angular` (pushed, TFS) : fix/hpf-task-574-fiabiliser-la-preparation-des-parcours — depuis feature/nova-mss-weda-integration @54f54a75
