@@ -257,7 +257,10 @@ Aucune donnée réelle : boîte et identités de test.
 | /start | ok | 1 min 50 s | 1 (51 s) | — | — | api-mail 1B/0T |
 | /develop | ok | 41 min 32 s | 2 (1 min 36 s) | 4 (36 min 58 s) | — | api-mail 2B/4T |
 | /review-code | ok | 2 min 48 s | — | — | — | — |
-| **Total cycle** | | **46 min 12 s** | **3 (2 min 28 s)** | **4 (36 min 58 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 46 min 23 s | 1 (1 min 30 s) | 5 (35 min 42 s) | 3 (8 min 05 s) | api-mail 1B/5T |
+| /lint-angular | skipped | 1.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
+| **Total cycle** | | **1 h 32 min** | **4 (3 min 59 s)** | **9 (1 h 12 min)** | **3 (8 min 05 s)** | |
 
 Autres commandes mesurées : restore ×1 (6.6 s)
 
@@ -294,3 +297,29 @@ client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop
 client-mobile  : aucun impact
 client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
 client-angular : aucun impact
+
+## Sonar log
+
+- Phase 1 verte au 7f752e06, aucune nouvelle issue ni hotspot à revoir, aucune correction ni test ajouté. Phase 2 facultative hors périmètre, 0/5, 24 issues historiques inchangées.
+- Build Release réussi (25 avertissements, aucun sur les fichiers modifiés). Couverture OpenCover sur les cinq suites, 9 344 succès, 23 ignorés dont quatre PgBouncer passés en Debug, aucun échec.
+- Traitement 7102ffc7-37fb-4cef-97b6-3b1b512664bc confirmé SUCCESS et file vide. La boucle d’attente a expiré car current reste renseigné après succès. Sur ce serveur 26.12, la recherche des hotspots utilise project et non projectKey.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | = |
+| New coverage | 96,9 % | 97,3 % | +0,4 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,4 % | 97,5 % | +0,1 pt |
+| Duplication | 0,3 % | 0,2 % | −0,1 pt |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | = |
+
+## Lint log
+- skipped — no angular change
+
+## Lint mobile log
+- skipped — no mobile change
