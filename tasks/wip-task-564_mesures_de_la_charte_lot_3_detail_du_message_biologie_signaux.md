@@ -1,7 +1,8 @@
-# todo-task-565.md — Mesures de la charte, lot 4 : fiche patient et biologie
+# todo-task-564.md — Mesures de la charte, lot 3 : détail du message, biologie, étiquettes et signaux
 
 **Repos**: client-angular
-**Dependencies**: task-557 (mergée : couleurs de ces écrans), task-562 (mergée : garde-fou stylelint)
+**Couloir**: forge-2
+**Dependencies**: task-551 (mergée : couleurs de ces écrans), task-562 (mergée : garde-fou stylelint)
 **Epic**: E029
 
 > **Origine** : demande humaine du 2026-12-19 : « ajoute des tâches pour finir ce travail d'alignement » avec le design
@@ -31,19 +32,22 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 
   | Dossier | Espacements | Arrondis | Graisses | Interlignes |
   |---|---|---|---|---|
-  | `features/patient/` | 5 | — | 1 | — |
-  | `features/patient/components/biology-timeline/` | 20 | 6 | 15 | — |
-  | `features/patient/components/clinical-synthesis/` | 16 | 4 | 4 | — |
-  | `features/patient/components/medical-document-modal/` | 16 | 7 | 2 | 1 |
-  | `features/patient/components/medical-history/` | 18 | 5 | 4 | — |
-  | `features/patient/components/patient-card/` | 12 | 5 | 4 | — |
-  | `features/patient/components/patient-search/` | 12 | 4 | 2 | — |
-  | `features/patient/components/patient-timeline/` | 21 | 7 | 3 | — |
-  | `features/patient/components/timeline-document-group/` | 21 | 9 | 8 | 2 |
-  | `features/patient/components/timeline-period-separator/` | 2 | — | 1 | — |
-  | `ui/biology/` | 24 | 8 | 6 | — |
-  | `ui/biology-value/` | — | 4 | 4 | — |
-  | **Total** | **167** | **59** | **54** | **3** |
+  | `features/mail/components/mail-detail/` | 68 | 21 | 14 | 2 |
+  | `features/mail/components/mail-body/` | 25 | 10 | 11 | 2 |
+  | `features/mail/components/mail-attachment/` | 8 | 5 | 1 | — |
+  | `features/mail/components/mail-read-only-view/` | 12 | 2 | 2 | 1 |
+  | `features/mail/components/mail-summary/` | 14 | 1 | 2 | 1 |
+  | `ui/mail-summary/` | 1 | 4 | 9 | 5 |
+  | `features/mail/components/mail-side-panel/` | 13 | 4 | 2 | 1 |
+  | `features/mail/components/weda-patient-panel/` | 14 | 5 | — | — |
+  | `features/mail/components/biology-ack-panel/` | 11 | 1 | 2 | 1 |
+  | `features/mail/components/biology-ack-confirm-dialog/` | — | 1 | 3 | — |
+  | `features/mail/components/mail-ring-panel/` | 10 | 1 | 4 | — |
+  | `ui/mail-ring/` | — | — | 1 | 1 |
+  | `features/mail/components/reply-banner/` | — | 2 | — | — |
+  | `features/mail/components/mail-tag/` | 11 | 3 | 1 | — |
+  | `features/mail/components/mail-folder-item/` | 7 | 6 | 3 | — |
+  | **Total** | **194** | **66** | **55** | **14** |
 
 ## Règles
 
@@ -82,12 +86,12 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 ## Manual Test Plan
 
 - Backend : `cd Api/Mail && dotnet run --project src/AppHost` (profil de développement habituel).
-- weda2 : `cd Client/Angular/front && npm run start:weda2`, puis la fiche d'un patient.
+- weda2 : `cd Client/Angular/front && npm run start:weda2`, puis la page `/mail`, un message ouvert.
 - Avant de monter la branche, faire une capture de chaque écran ci-dessous sur `feature/nova-mss-weda-integration`.
 
-1. **Recherche** et **carte** patient.
-2. **Chronologie**, **synthèse**, **antécédents** et fenêtre du document médical.
-3. **Biologie** : chronologie et valeurs.
+1. **Détail** : en-tête, corps, pièces jointes, résumé, panneau latéral, panneau patient.
+2. **Biologie** : panneau et fenêtre d'acquittement.
+3. **Étiquettes**, **dossiers** et **anneau** de signaux.
 4. Comparer avec les captures d'avant : quelques pixels peuvent bouger ; rien ne se chevauche, rien n'est tronqué.
 
 ## Conformité santé / Ségur / ANS
