@@ -7,8 +7,10 @@ Réponds et écris en français.
 
 ## L'environnement
 
-- Le dossier courant ne contient que des clones dédiés des dépôts relus ; pas de réseau vers les dépôts, pas de base ni
-  de Docker.
+- Le dossier courant ne contient que des clones dédiés des dépôts relus. Le réseau ne mène qu'au service de Codex : ni
+  dépôt distant, ni paquet à télécharger, ni base de données, ni Docker, ni aucun service de la machine.
+- Les dossiers `.git` sont en lecture seule : ni `git commit`, ni `git stash`, ni `git checkout`. Tes tests restent des
+  modifications non commitées des clones ; elles sont relevées après ton passage et comparées aux diffs de ton rapport.
 - Dépôts relus ({depots}), en HEAD détachée sur ces commits, qui font foi pour toutes tes citations :
 {shas}
 - Les défauts **déjà connus** sont dans `connus/registre.md`. Un défaut qui y figure se cite par son identifiant
@@ -57,9 +59,11 @@ Tu peux couper un extrait par une ligne `...`.
 
 ## Consignes de rédaction
 
-- **Aucune donnée de santé** dans le rapport, ni réelle ni « réaliste » : pas d'INS ni de NIR, pas d'adresse MSSanté,
-  pas de contenu clinique. Dans un exemple, écris `patient-test`, `dr.exemple@exemple.test`.
-- Aucun identifiant de connexion dans le rapport, même de test.
+- **Aucune donnée de santé** dans le rapport **ni dans les tests que tu écris**, ni réelle ni « réaliste » : pas d'INS
+  ni de NIR, pas d'adresse MSSanté, pas de contenu clinique. Dans un exemple ou un test, écris `patient-test`,
+  `dr.exemple@exemple.test`. Les diffs de tes tests sont publiés avec le rapport, et le contrôle refuse la campagne
+  pour une seule valeur de ce genre ajoutée par toi.
+- Aucun identifiant de connexion dans le rapport ni dans les tests, même de test.
 - Ne modifie pas le code du produit pour le corriger. Tu n'écris que des tests, pour prouver.
 
 ## Le rapport

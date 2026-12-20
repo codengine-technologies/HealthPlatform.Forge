@@ -125,8 +125,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 6 min 10 s | — | — | — | e2e ×3 (5 min 43 s) |
 | /review | ok | 1 min 22 s | — | — | — | — |
-| /tech-writer | ok | 1 min 03 s | — | — | — | — |
-| **Total cycle** | | **35 min 51 s** | **6 (3 min 27 s)** | **4 (11 min 39 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 1.0 s | — | — | — | E029, task-567 intégrée |
+| **Total cycle** | | **34 min 48 s** | **6 (3 min 27 s)** | **4 (11 min 39 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×11 (18 min 36 s), lint ×14 (2 min 41 s)
 
@@ -230,3 +230,11 @@ Socle + 0 scénarios créés
 ## PRs
 
 - client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12713 (awaiting-human-merge)
+
+## Merged
+
+- 2026-12-20, par l'humain (`/merge task-567 --i-tested`), sans synchronisation (fusion propre).
+- `client-angular` : [!12713](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12713) complétée en squash
+  `45aede97` sur `feature/nova-mss-weda-integration`. Branche source supprimée ; clone du poste à jour sur
+  `feature/nova-mss-weda-integration` (aucune branche locale de la task sur le poste).
+- Nuit e2e du 2026-12-20 verte.

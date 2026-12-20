@@ -154,7 +154,8 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   `OtherDevice` (support e2e Angular) écrite sans bloc, transposée du support e2e mobile ; le lint ciblé n'avait pas
   été joué sur le support e2e par /develop. Deux helpers d'une autre task, dans le même fichier touché, repris au
   même geste)
-- **Occurrences** : 18 (task-469 — deux helpers e2e de `functional.e2e.ts` laissés sans JSDoc par task-524 : le lint du projet `mss-e2e` n'avait pas été rejoué après leur ajout. task-468 — même cause que task-528 : un helper transposé du mobile, qui n'impose pas la JSDoc.
+  et task-568 (paramètre open et documentation de la directive)
+- **Occurrences** : 19 (task-469 — deux helpers e2e de `functional.e2e.ts` laissés sans JSDoc par task-524 : le lint du projet `mss-e2e` n'avait pas été rejoué après leur ajout. task-468 — même cause que task-528 : un helper transposé du mobile, qui n'impose pas la JSDoc.
   **Après tout code du support e2e Angular, jouer `nx lint mss-e2e` avant le commit**) ; 16 (task-528 — la signature de `scenario()` a été transposée du support e2e mobile,
   qui n’impose pas la JSDoc, sans relire le bloc Angular. Un paramètre rest `...extraTags` prend
   son `@param extraTags`. Lors du passage du mobile vers Angular, comparer chaque paramètre avec
@@ -1559,4 +1560,25 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   à plusieurs largeurs (task-567). Un titre forcé sur une ligne peut repousser les boutons
   dans la marge de la carte. Vérifier `scrollWidth <= clientWidth` dans le navigateur.
 - **Origine** : task-562 (329 écarts sur les 21 feuilles du premier lot avant migration)
+- **Occurrences** : 1
+
+### composant-natif — Utiliser les contrôles Weda dans MSS
+- **Règle** : convention projet
+- **Repos** : client-angular
+- **Consigne** : utiliser les composants Weda dès la création du gabarit. Le test `libs/mss/src/native-controls.spec.ts` vérifie les fichiers HTML et les gabarits en ligne. Retirer les fichiers migrés de la liste d’attente. Ne pas augmenter les comptes. Motiver séparément toute exception indispensable. Vérifier le nom accessible, la tabulation et la désactivation sur le contrôle intérieur.
+- **Origine** : task-568
+- **Occurrences** : 1
+
+### directive-selector — Nommer les attributs de directive en kebab-case
+- **Règle** : `@angular-eslint/directive-selector`
+- **Repos** : client-angular
+- **Consigne** : écrire le sélecteur d’attribut et son usage en kebab-case, par exemple `[mss-control]`. Le nom d’export reste indépendant.
+- **Origine** : task-568
+- **Occurrences** : 1
+
+### import/no-duplicates — Regrouper les imports du design system
+- **Règle** : `import/no-duplicates`
+- **Repos** : client-angular
+- **Consigne** : avant d’ajouter un composant Weda, chercher l’import existant dans tout le fichier. Un commentaire entre les imports peut empêcher leur regroupement automatique.
+- **Origine** : task-568
 - **Occurrences** : 1
