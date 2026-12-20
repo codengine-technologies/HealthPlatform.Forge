@@ -1,6 +1,7 @@
 # todo-task-580.md — Refus SMTP : l'adresse refusée n'entre jamais dans les journaux techniques
 
 **Repos**: api-mail
+**Couloir**: forge-2
 **Dependencies**: — (aucune) ; à jouer **avant** task-579 (voir « Conflit avec task-579 »)
 **Epic**: E009
 **Priorité**: **1** — finding critique, confirmé par Codex et maintenu à la contre-vérification. Une adresse de
