@@ -16788,3 +16788,11 @@
 {"ts":"2026-12-20T15:54:30+01:00","run_id":"-","type":"step","task":"task-567","step":"lint-angular","status":"ok","note":"","iterations":1,"duration_ms":466393}
 {"ts":"2026-12-20T15:54:31+01:00","run_id":"-","type":"step_start","task":"task-567","step":"lint-mobile"}
 {"ts":"2026-12-20T15:54:31+01:00","run_id":"-","type":"step","task":"task-567","step":"lint-mobile","status":"skipped","note":"client-mobile non touché","iterations":null,"duration_ms":218}
+{"ts":"2026-12-20T15:54:36+01:00","run_id":"-","type":"step_start","task":"task-567","step":"e2e"}
+{"ts":"2026-12-20T15:54:39+01:00","run_id":"-","type":"cmd","task":"task-567","step":"e2e","repo":"client-mobile","kind":"e2e","label":"mobile-reused","cwd":".","cmd":"true","duration_ms":12,"exit_code":0}
+{"ts":"2026-12-20T16:00:23+01:00","run_id":"-","type":"cmd","task":"task-567","step":"e2e","repo":"client-angular","kind":"e2e","label":"angular","cwd":"Client/Angular/front","cmd":"npm run e2e:mss","duration_ms":343152,"exit_code":0}
+{"ts":"2026-12-20T16:00:33+01:00","run_id":"-","type":"cmd","task":"task-567","step":"e2e","repo":"api-mail","kind":"e2e","label":"gate","cwd":".","cmd":"dotnet Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog Api/Mail/e2e/scenarios.yml --scope socle --report mobile=/tmp/forge-e2e/task-567/mobile-report.json --report angular=/tmp/forge-e2e/task-567/angular-report.json --out /tmp/forge-e2e/task-567/e2e-log.md","duration_ms":771,"exit_code":0}
+{"ts":"2026-12-20T16:00:47+01:00","run_id":"-","type":"step","task":"task-567","step":"e2e","status":"ok","note":"","iterations":null,"duration_ms":370466}
+{"ts":"2026-12-20T16:00:48+01:00","run_id":"-","type":"step_start","task":"task-567","step":"review"}
+{"ts":"2026-12-20T16:01:15+01:00","run_id":"-","type":"cmd","task":"task-567","step":"review","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx stylelint libs/mss/**/*.scss","duration_ms":13871,"exit_code":0}
+{"ts":"2026-12-20T16:02:10+01:00","run_id":"-","type":"step","task":"task-567","step":"review","status":"ok","note":"","iterations":null,"duration_ms":82661}
