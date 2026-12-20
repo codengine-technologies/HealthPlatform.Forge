@@ -197,3 +197,20 @@ Aucune donnée réelle : boîte et identités de test.
   changent toutes deux des journaux techniques, mais sur des fichiers distincts : parallèle possible.
 - **task-582** (CODE-057) : aucun fichier en commun, parallèle possible.
 - Seul point commun possible : `conventions/csharp.md` (plan de contrôle, fusion ordinaire).
+
+## Branches
+
+> **Pré-flight** — client-angular  basculé : feat/hpf-task-572-composants-de-la-charte-lot-5-fiche (task-572 en done-) → feature/nova-mss-weda-integration @c77cbb36
+> forge           NON MIS À JOUR : des modifications locales seraient écrasées (rien n'a bougé)
+> La réservation a ensuite fusionné les mesures et synchronisé le plan de contrôle.
+
+-  (pushed) : fix/hpf-task-583-audit-une-double-panne-ne-perd-plus-la — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-583-audit-une-double-panne-ne-perd-plus-la
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-583 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 2 min 16 s | 1 (51 s) | — | — | api-mail 1B/0T |
+| **Total cycle** | | **2 min 16 s** | **1 (51 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
