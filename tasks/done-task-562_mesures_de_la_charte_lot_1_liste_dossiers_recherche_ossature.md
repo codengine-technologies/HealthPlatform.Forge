@@ -136,9 +136,11 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /sonar | skipped | 0.1 s | — | — | — | api-mail non touché |
 | /lint-angular | ok | 11 min 00 s | 4 (2 min 38 s) | 1 (7 min 26 s) | — | 1 itération(s), client-angular 4B/1T, Dérogation humaine limitée à prescription:build:production (+395,79 ko identiques), task-576. 12 cibles de tests vertes, ESLint sans erreur. |
 | /lint-mobile | skipped | 4.3 s | — | — | — | client-mobile non touché |
-| **Total cycle** | | **25 min 12 s** | **7 (4 min 06 s)** | **2 (9 min 17 s)** | **0 (0.0 s)** | |
+| /e2e | ok | 2 min 46 s | — | — | — | e2e ×2 (2 min 23 s), Socle + 0, mobile 1/1, Angular 2/2, parité verte |
+| /review | ok | 1 min 19 s | — | — | — | APPROVED, PR client-angular #12707 en attente de recette, dérogation prescription tracée |
+| **Total cycle** | | **29 min 18 s** | **7 (4 min 06 s)** | **2 (9 min 17 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : capture ×5 (1 min 37 s), lint ×11 (4 min 14 s)
+Autres commandes mesurées : capture ×5 (1 min 37 s), lint ×13 (4 min 33 s)
 
 ## Develop log
 
@@ -186,6 +188,18 @@ Playwright, Chromium 1440 × 900, racine 16 px, données synthétiques de la pil
 
 La convention `mesure-hors-charte` et la cible Stylelint MSS contrôlent les fichiers nouveaux et migrés. Les captures attendent les lignes réelles des résultats.
 
+### Passage 2 (validation finale) — APPROVED
+
+- client-angular approved at `ca2b446206a36bd7961f3ef915c0ed1235bd615b`. Diff vide depuis la revue indépendante. Base d’intégration déjà incluse. Aucune correction depuis le passage 1, aucun blocage, suggestions S1 à S4 conservées pour la recette et les lots suivants.
+- Build + tests : vert de /develop réutilisé (ca2b4462). Douze cibles de tests affectées rejouées avec couverture, 11 473 tests sans échec. Seul échec dérogé au build de prescription, identique sur les deux révisions, voir Lint log et task-576.
+- Huit critères vérifiés. Stylelint rejoué hors cache, 0 erreur et 30 avertissements. Grep sur les 21 feuilles, aucun écart de mesure. Les 60 fichiers en attente sont distincts et hors lot. Six paires de captures présentes. Contrôle humain à compléter selon le plan, notamment l’écart anneau–texte.
+- Socle mobile 1/1 et Angular 2/2 vérifié sur les deux rapports exécutés. Aucun changement de catalogue ou d’endpoint. Règle 1b sans objet pour le backend. Sonar et lint mobile sans objet.
+- Serena : indisponible en revue anticipée, repli git grep. Aucune modification supplémentaire à examiner.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+- Avertissements de lecture tolérante inchangés (14 mobile, 13 Angular).
+
 ## Sonar log
 
 - skipped — api-mail non touché.
@@ -221,3 +235,33 @@ Second lint sur mss, mss-lib et mss-e2e réussi. Respectivement 0, 57 et 52 aver
 ## Lint mobile log
 
 - skipped — no mobile change
+
+## E2E log
+
+> Hors socle, quarantaine Angular E2E-COMPOSE-002 depuis 72 jours, task-350 archivée. Retrait réservé à l’humain.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | client-angular | verte, jouée avec Angular | 1/1 | 142,10 s |
+| angular | client-angular | verte, jouée avec mobile | 2/2 | 139,17 s |
+
+- Montage partagé 89,66 s. Mobile, suite 43,72 s et parité 0,36 s. Angular, attente backend 90,11 s, suite 48,44 s et parité 0,47 s. Démontage commun 1,96 s, ports libres et aucun conteneur résiduel.
+- Catalogue api-mail `1f414286`, mobile `6369af5b`, Angular `ca2b4462`. Aucun parcours modifié, aucun flaky, saut, échec, quarantaine ni divergence sur le socle.
+- Hors socle, divergences mobiles à retirer pour task-544 en done (BIO-001/003/007/011, DETAIL-006, RING-002). SEARCH-001/004/005/006/007/009 cite task-450, SEARCH-008/010/012 cite task-451. Fiches de ces deux tâches absentes du plan de contrôle.
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12707
