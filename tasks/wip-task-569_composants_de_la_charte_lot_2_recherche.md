@@ -117,7 +117,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /review-code | ok | 6 min 18 s | — | — | — | — |
 | /lint-angular | ok | 6 min 19 s | 1 (28 s) | 1 (3 min 03 s) | — | 1 itération(s), client-angular 1B/1T, 0 erreur, aucun avertissement sur les lignes ajoutées |
 | /lint-mobile | skipped | 0.4 s | — | — | — | aucun changement mobile |
-| **Total cycle** | | **32 min 51 s** | **8 (3 min 36 s)** | **17 (31 min 54 s)** | **0 (0.0 s)** | |
+| /e2e | ok | 3 min 00 s | — | — | — | e2e ×2 (2 min 36 s), socle joué, mobile 1/1, angular 2/2, parité verte |
+| **Total cycle** | | **35 min 51 s** | **8 (3 min 36 s)** | **17 (31 min 54 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×11 (4 min 05 s)
 
@@ -165,3 +166,30 @@ Autres commandes mesurées : lint ×11 (4 min 05 s)
 ## Lint mobile log
 
 - skipped — no mobile change
+
+## E2E log
+
+Hors socle, E2E-COMPOSE-002 reste en quarantaine depuis 72 jours. Task-350 archivée, retrait réservé à l’humain.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| Mobile | Socle commun, cf4ec4d | Verte, jouée avec Angular | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 36 s |
+| Angular | client-angular modifié, 119b444b | Verte, jouée avec mobile | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 2 min 33 s |
+
+- Mobile, montage 101,00 s, application 0,10 s, suite 41,45 s, parité 0,56 s, attente Angular 9,65 s, démontage partagé 1,97 s.
+- Angular, montage partagé disponible en 102,12 s, application 0,12 s, suite 49,68 s, parité 0,63 s. Démontage complet, ports libres, aucun conteneur résiduel.
+- Catalogue Api/Mail/e2e/scenarios.yml sur develop à 56088339. Aucune divergence ouverte ni quarantaine dans le socle. Aucun parcours modifié sans spec. Seuls les sélecteurs Angular ont changé.
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
