@@ -203,7 +203,8 @@ lancer l'une après l'autre. Chacune reste mergeable seule.
 | /start | ok | 1 min 47 s | 1 (51 s) | — | — | api-mail 1B/0T |
 | /develop | ok | 44 min 39 s | 2 (1 min 38 s) | 4 (39 min 46 s) | — | api-mail 2B/4T |
 | /review-code | ok | 1 min 54 s | — | — | — | — |
-| **Total cycle** | | **48 min 21 s** | **3 (2 min 29 s)** | **4 (39 min 46 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 43 min 49 s | 1 (1 min 37 s) | 5 (38 min 20 s) | 3 (1 min 54 s) | 1 itération(s), api-mail 1B/5T |
+| **Total cycle** | | **1 h 32 min** | **4 (4 min 07 s)** | **9 (1 h 18 min)** | **3 (1 min 54 s)** | |
 
 Autres commandes mesurées : restore ×1 (8.3 s)
 
@@ -240,3 +241,25 @@ client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop
 client-mobile  : aucun impact
 client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
 client-angular : aucun impact
+
+## Sonar log
+
+- Phase 1 (new code) ✓ Quality Gate OK, new_coverage = 96,8 % sur 13 476 lignes nouvelles de la période du projet (757 en référence). Aucun problème ni hotspot nouveau.
+- Phase 1 — 0 correction, 0 test ajouté pendant le scan.
+- Phase 2 (legacy) — 0/5 itération, 0 correction, 24 problèmes historiques hors périmètre.
+- Build Release réussi (25 avertissements hors diff), 9 339 tests réussis, 19 ignorés, 0 échec. Marqueur vert renouvelé.
+- API hotspots interrogée avec project, le paramètre projectKey renvoyait HTTP 400.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 100 % | 96,8 % | −3,2 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
+| Duplication | 0,3 % | 0,2 % | −0,1 pt |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
