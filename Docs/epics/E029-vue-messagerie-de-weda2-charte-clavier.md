@@ -28,6 +28,7 @@
   - [5.8 Retrouver un contact et vérifier son adresse](#58-retrouver-un-contact-et-vérifier-son-adresse)
   - [5.9 Vérifier un acte dans le journal d’audit](#59-vérifier-un-acte-dans-le-journal-daudit)
   - [5.10 Vérifier le quota de la boîte et la sélection dans les listes](#510-vérifier-le-quota-de-la-boîte-et-la-sélection-dans-les-listes)
+  - [5.11 Lire les dossiers et les résultats de recherche](#511-lire-les-dossiers-et-les-résultats-de-recherche)
 - [6. Règles métier transverses](#6-règles-métier-transverses)
 - [7. Contraintes et hypothèses](#7-contraintes-et-hypothèses)
 - [8. Critères d’acceptation](#8-critères-dacceptation)
@@ -71,7 +72,7 @@ Le médecin retrouve dans la messagerie les repères visuels et les mots qu'il c
 | Journal des actes | Retrouver un acte, son auteur et son résultat dans le journal. | task-559 | ✅ Validée |
 | Carnet de contacts | Repérer le contact sélectionné et les fiches sans adresse MSSanté. | task-560 | ✅ Validée |
 | Réglages et boîtes | Lire le quota de la boîte et reconnaître la signature ou le modèle sélectionné. | task-561 | En recette |
-| Espacement de la liste | Lire les dossiers, les résultats de recherche et les messages avec les espacements de Weda. | task-562 | En cours |
+| Espacement de la liste | Lire les dossiers, les résultats de recherche et les messages avec les espacements de Weda. | task-562 | En recette |
 | Espacement en rédaction | Retrouver les mêmes espacements en rédigeant un message et dans les fenêtres de dialogue. | task-563 | Prévue |
 | Espacement en lecture | Lire le détail et la biologie d’un message avec les interlignes de Weda. | task-564 | Prévue |
 | Espacement de la fiche patient | Parcourir les documents et résultats avec les espacements de Weda. | task-565 | Prévue |
@@ -177,6 +178,12 @@ Appuyez sur Tab pour rejoindre le message ouvert ou, à défaut, le premier mess
 2. Consultez la légende des anneaux. Le compteur sur fond sombre indique que le dernier seuil de retard est atteint, comme dans la liste des messages.
 3. Dans les signatures ou les modèles, sélectionnez une ligne. Le trait vert bordé de vert foncé reste visible quand vous déplacez le pointeur sur la liste.
 
+### 5.11 Lire les dossiers et les résultats de recherche
+
+1. Choisissez un dossier. Les lignes de la liste sont légèrement plus hautes et les icônes de navigation plus espacées.
+2. Ouvrez la recherche. Les pastilles des critères sont plus larges. Vérifiez les critères retenus avant de lancer la recherche.
+3. Parcourez les résultats. Les lignes y gagnent aussi en hauteur et la colonne garde sa largeur.
+
 ---
 
 ## 6. Règles métier transverses
@@ -201,6 +208,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 - [ ] Dans une colonne étroite, l’adresse complète reste consultable et les deux boutons de dossier restent accessibles.
 - [ ] La ligne ouverte, le filtre actif et les compteurs restent lisibles avec les couleurs de Weda.
 - [ ] Le médecin peut ouvrir un message et en sélectionner plusieurs sans utiliser la souris.
+- [ ] Dans la liste et les résultats de recherche, les lignes, les pastilles et les commandes restent lisibles sans chevauchement ni nouvelle barre de défilement.
 
 ---
 
@@ -224,7 +232,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Journal des actes | ✅ Validée | 100 % | task-559 |
 | Carnet de contacts | ✅ Validée | 100 % | task-560 |
 | Réglages et boîtes | En recette | 100 % | task-561 |
-| Espacement de la liste | En cours | 0 % | task-562 |
+| Espacement de la liste | En recette | 100 % | task-562 |
 | Espacement en rédaction | Prévue | 0 % | task-563 |
 | Espacement en lecture | Prévue | 0 % | task-564 |
 | Espacement de la fiche patient | Prévue | 0 % | task-565 |
@@ -237,7 +245,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Commandes de la fiche patient | Prévue | 0 % | task-572 |
 | Commandes de gestion | Prévue | 0 % | task-573 |
 
-**Couverture EPIC consolidée de 45 %**. Sur 22 évolutions prévues, neuf sont validées et une attend la recette humaine.
+**Couverture EPIC consolidée de 50 %**. Sur 22 évolutions prévues, neuf sont validées et deux attendent la recette humaine.
 
 ---
 
@@ -255,6 +263,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 - v0.8 — Dans le carnet, la ligne sélectionnée reste repérable au survol. Les initiales et les indications d’adresse reprennent les couleurs de Weda.
 - v0.9 — Dans le journal d’audit, le filtre « Erreurs » reste lisible au survol et un trait vert marque l’acte sélectionné.
 - v0.10 — Les réglages reprennent les couleurs de la messagerie. Un trait vert marque la signature ou le modèle sélectionné.
+- v0.11 — Les lignes de la liste et des résultats de recherche sont un peu plus hautes. Les pastilles de recherche et les icônes de navigation ont plus de place.
 
 ---
 
