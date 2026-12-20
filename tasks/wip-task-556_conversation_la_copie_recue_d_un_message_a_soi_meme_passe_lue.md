@@ -143,9 +143,10 @@ le même jour (sans lien).
 | /review-code | ok | 1 min 41 s | — | — | — | — |
 | /sonar | skipped | 0.3 s | 1 (1 min 30 s) | 5 (31 min 20 s) | 3 (1 min 40 s) | api-mail 1B/5T, synchronisation, analyse non rejouée |
 | /lint-angular | ok | 13 min 38 s | 4 (1 min 42 s) | 3 (7 min 05 s) | — | 2 itération(s), client-angular 4B/3T |
-| **Total cycle** | | **51 min 23 s** | **23 (12 min 29 s)** | **34 (2 h 07 min)** | **3 (1 min 40 s)** | |
+| /lint-mobile | ok | 37 s | — | — | — | — |
+| **Total cycle** | | **52 min 01 s** | **23 (12 min 29 s)** | **34 (2 h 07 min)** | **3 (1 min 40 s)** | |
 
-Autres commandes mesurées : lint ×20 (8 min 49 s), restore ×1 (7.7 s)
+Autres commandes mesurées : lint ×21 (9 min 12 s), restore ×1 (7.7 s)
 
 ## Stitch design log
 - Stitch indisponible (MCP absent). Aucun écran créé ou remanié, seul l’état de lecture change.
@@ -297,3 +298,7 @@ Analyse non rejouée. Aucun nouveau commit hors fusion et aucun changement C# de
 |---|---|---|---|---|
 | 1/5 | 2 → 2 | 109 | 2/2 | 3/3 |
 | 2/5 | 2 → 0 | 109 | 2/2 | 3/3 |
+
+## Lint mobile log
+
+- client-mobile, npm run lint avec ESLINT_USE_FLAT_CONFIG=false. Zéro erreur, zéro avertissement, zéro correction possible. Aucune itération sur cinq. Vert de /develop réutilisé sur e116139d.

@@ -16220,3 +16220,6 @@
 {"ts":"2026-12-20T08:00:29+01:00","run_id":"-","type":"step","task":"task-559","step":"tech-writer","status":"ok","note":"E029 : lot 558-560 livré","iterations":null,"duration_ms":1896}
 {"ts":"2026-12-20T08:00:31+01:00","run_id":"-","type":"step_start","task":"task-560","step":"tech-writer"}
 {"ts":"2026-12-20T08:00:33+01:00","run_id":"-","type":"step","task":"task-560","step":"tech-writer","status":"ok","note":"E029 : lot 558-560 livré","iterations":null,"duration_ms":1934}
+{"ts":"2026-12-20T08:01:38+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-556","step":"lint-mobile"}
+{"ts":"2026-12-20T08:02:01+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-556","step":"lint-mobile","repo":"client-mobile","kind":"lint","label":"","cwd":"Client/Mobile","cmd":"npm run lint","duration_ms":22673,"exit_code":0}
+{"ts":"2026-12-20T08:02:16+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-556","step":"lint-mobile","status":"ok","note":"","iterations":0,"duration_ms":37743}
