@@ -463,3 +463,14 @@ Socle + 1 scénario créé : E2E-DETAIL-008
 - api-mail — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/421 — awaiting-human-merge
 - client-mobile — https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/160 — awaiting-human-merge
 - Validation humaine commune, API Mail puis mobile. Aucune PR fusionnée.
+
+## Merged
+
+- **Date** : 2026-12-20, par `/merge task-544 --i-tested` (HAG : recette attestée par l'humain). Dépendances task-542 et task-543 déjà archivées.
+- `api-mail` : PR #421 squash-mergée dans `develop` → `e31d4d17a0d45969d6ae549c53856b6ba12bfaf5`.
+- `client-mobile` : PR #160 squash-mergée dans `develop` → `cf4ec4d8302cd66939acf994dfd564c69ba9dcd7`.
+- Labels `awaiting-human-merge` retirés ; branche `feat/hpf-task-544-vue-email-mobile-une-information-un` supprimée sur origin des deux dépôts (pas de branche locale sur le poste).
+- **Avant merge** : fichiers communs avec les merges du jour — api-mail `e2e/scenarios.yml` (catalogue fusionné à blanc sain : 141 scénarios, aucun identifiant ni clé en double) ; client-mobile `mail-detail.component.ts` et `e2e/specs/functional.spec.ts`, aussi modifiés par #156 (task-476) : fusion sans conflit, recompilée par la CI `develop`.
+- **Nuit e2e** (`nightly.py merge-check`) : nuit du 2026-12-20 verte.
+- **CI `develop`** : verte — api-mail https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/50624367087 ; client-mobile https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/50624383873
+- **Staging** : aucune (task lancée par `/pilote` sur forge-2, hors run `/forge`).
