@@ -316,10 +316,29 @@
 - Build weda2 et suite de 13 projets verts. Sur quatre projets affectés, 5 525 tests avec couverture sans cache dont 2 833 dans mss-lib. ESLint sans erreur, 109 avertissements sur les trois projets MSS, aucun sur les lignes ajoutées. Socle exécuté sur mobile (1/1) et Angular (2/2), parité verte.
 - À vérifier en recette, une entrée longue de l’historique et la fermeture par clic extérieur lorsque les types de document sont ouverts. Les deux dates restent des exceptions explicites au contrôle des gabarits.
 
+### v0.19 — task-570 — Commandes de lecture et de biologie
+
+[client-angular #12719](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12719) porte le label `awaiting-human-merge`. Recette au clavier et comparaison visuelle à réaliser avant la fusion par l’humain.
+
+#### Implémentation
+
+- Dans `Client/Angular/front/libs/mss/src/`, 56 boutons passent aux composants Weda. Les commandes du détail, des pièces jointes, des synthèses, des panneaux de suivi et des résultats de biologie utilisent le bouton intérieur pour la tabulation et les noms accessibles. Le menu « Plus d’actions » utilise `ds-dropdown-menu`.
+- `native-controls.spec.ts` retire les 11 fichiers migrés sans exception nouvelle. La note de confirmation conserve sa zone de texte native. `ui/mss-control.directive.ts` transmet aussi `aria-controls`. Les sélecteurs de `e2e/mss-e2e/` attendent les boutons intérieurs.
+- Une reprise après la première revue de `d0e1738d`. Dans `features/mail/components/mail-detail/`, `c869ee05` ferme le menu quand le focus sort du panneau et du déclencheur et borne les libellés de rattachement à la largeur utile du bouton.
+- Aucun changement de contrat, de dépendance NuGet, de catalogue ou d’habilitation. Les trois consommateurs sont sans impact. SonarQube hors périmètre.
+
+#### Vérifications et limites
+
+- 20 échecs avant migration et 88 échecs lors de la neutralisation des clics en copie isolée. 393 tests ciblés verts avant la reprise. 48 scénarios Angular distincts verts après correction du sélecteur de réponse collective. E2E-DETAIL-002 et E2E-PATIENT-005 renforcés échouent sur le premier commit puis passent après correction.
+- Build weda2 et suite de 13 projets verts, dont neuf résultats repris du cache Nx. Les quatre projets affectés passent sans cache avec couverture, soit 5 548 tests dont 2 856 dans mss-lib. Stylelint et ESLint sans erreur, 109 avertissements ESLint sur les trois projets MSS, aucun sur les lignes ajoutées.
+- Socle joué sur mobile (1/1) et Angular (2/2), parité verte et démontage vérifié. Le lanceur du banc ciblé signale deux arrêts forcés après trois minutes. Aucun port ni conteneur résiduel. La revue propose de vérifier que le jeu du scénario E2E-PATIENT-005 continue de provoquer une troncature effective.
+- Pour la recette, vérifier les états de chargement, l’accès au menu dans les deux sens, le téléchargement des pièces jointes et l’acquittement dans le panneau et la fenêtre.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
 
+- `features/mail/components/` et `ui/mail-summary/` dans la bibliothèque MSS regroupent les commandes de lecture et de biologie.
 - `Client/Angular/front/libs/mss/src/features/mail/` regroupe la liste, ses actions et ses dossiers. Les contrôles partagés vivent dans `ui/` et le contrôle des gabarits dans `native-controls.spec.ts`.
 - `Client/Angular/front/e2e/mss-e2e/specs/` porte les parcours Angular qui vérifient la messagerie avec le backend de test.
 
@@ -327,7 +346,7 @@
 
 ## Annexe B — Inventaire fonctionnel
 
-Au 20 décembre 2026, 18 évolutions sur 22 sont réalisées, dont une en attente de recette. Sur la branche de task-569, la liste d’attente compte encore 43 fichiers et 221 contrôles natifs. Les deux champs de date de la recherche figurent dans les exceptions.
+Au 20 décembre 2026, 19 évolutions sur 22 sont réalisées, dont 2 en attente de recette. Le lot de lecture et de biologie couvre 55 fichiers, dont 20 fichiers de tests unitaires. Les contrôles natifs restant à migrer sont recensés dans `native-controls.spec.ts`.
 
 ---
 
@@ -353,3 +372,4 @@ Au 20 décembre 2026, 18 évolutions sur 22 sont réalisées, dont une en attent
 | task-567 | Mesures des formulaires, adaptation du titre de contact et suppression de la liste d’attente Stylelint | Intégrée, client-angular #12713 | Aucune |
 | task-568 | Boutons, saisie, sélection et menus Weda de la liste et des dossiers, contrôle des gabarits | Intégrée, client-angular #12715 | Aucune |
 | task-569 | Recherche, historique, choix du patient et des expéditeurs, résultats et actions groupées avec les commandes Weda | Recette en attente, client-angular #12717 | Aucune |
+| task-570 | Commandes de lecture, pièces jointes, synthèses, panneaux et acquittement de biologie | Recette en attente, client-angular #12719 | Aucune |
