@@ -126,14 +126,14 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /develop | ok | 6 min 13 s | 2 (55 s) | 2 (3 min 26 s) | — | client-angular 2B/2T, synchronisation 1 |
 | /review-code | ok | 1 min 23 s | — | — | — | synchronisation 1 approuvée |
 | /sonar | skipped | 0.2 s | — | — | — | api-mail inchangé |
-| /lint-angular | ok | 11 min 02 s | 6 (3 min 12 s) | 3 (6 min 27 s) | — | 1 itération(s), client-angular 6B/3T, task-576 intégrée, 5 builds verts sans dérogation |
-| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile inchangé |
-| /e2e | ok | 3 min 15 s | — | — | — | e2e ×2 (2 min 27 s), socle joué, 3 verts, parité verte |
+| /lint-angular | ok | 1 min 03 s | 6 (3 min 12 s) | 3 (6 min 27 s) | — | 1 itération(s), client-angular 6B/3T, 0 erreur, aucun changement |
+| /lint-mobile | skipped | 0.9 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 2 min 10 s | — | — | — | e2e ×4 (3 min 47 s), socle, deux voies, vert |
 | /review | ok | 2 min 14 s | — | — | — | APPROVED, PR !12710, budget respecté sans dérogation |
 | /tech-writer | ok | 1 min 06 s | — | — | — | E029, 22 tâches liées, 0 règle modifiée, modèle task-driven |
-| **Total cycle** | | **27 min 08 s** | **8 (4 min 08 s)** | **5 (9 min 54 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **16 min 06 s** | **8 (4 min 08 s)** | **5 (9 min 54 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : capture ×7 (13 min 24 s), lint ×12 (2 min 37 s)
+Autres commandes mesurées : capture ×7 (13 min 24 s), lint ×13 (3 min 30 s)
 
 ## Develop log
 
@@ -263,12 +263,39 @@ Avant synchronisation, `npx nx build prescription --configuration=production --o
 |---|---|---|---|---|
 | 1/5, suite | 0 → 0 | 109 → 109 | 5/5 | 12/12 |
 
+### Après la synchronisation 1 (2026-12-20, poste)
+
+- Mode A, base `origin/feature/nova-mss-weda-integration`, itération 1/5, `--projects=tag:scope:mss`, `--fix`.
+- 0 erreur ; 52 avertissements hors diff (préexistants), aucun introduit par la fusion. Arbre inchangé après
+  l'auto-correction : aucun commit. Marqueur vert de `/develop` (`8a92a040`) toujours valable.
 
 ## Lint mobile log
 
 - skipped — no mobile change
 
 ## E2E log
+
+### Après la synchronisation 1 (2026-12-20, poste)
+
+| Voie | Jouée / réutilisée | Code | Durée | Dépôts couverts |
+|---|---|---|---|---|
+| mobile | jouée (montage commun) | 0 | 80 s | api-mail `e31d4d17`, client-mobile `cf4ec4d8` |
+| angular | jouée (montage commun) | 0 | 67 s | api-mail `e31d4d17`, client-angular `8a92a040`, client-mobile/e2e `cf4ec4d8` |
+
+- Périmètre : socle + 0 scénario créé. `--since-base` non utilisé : la synchronisation ne touche pas api-mail (le
+  catalogue est inchangé), seule la configuration stylelint de client-angular a été fusionnée.
+- Porte (`gate`) : code 0. Démontage complet, aucun conteneur e2e résiduel.
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+- Flaky : aucun. Quarantaines : aucune. Divergences ouvertes : aucune.
+
+### Passage initial (forge-2)
 
 > Hors socle, quarantaine Angular E2E-COMPOSE-002 depuis 72 jours, task-350 archivée. Retrait réservé à l’humain.
 
