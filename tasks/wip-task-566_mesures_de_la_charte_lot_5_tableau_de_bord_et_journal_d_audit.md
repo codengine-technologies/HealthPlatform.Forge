@@ -103,3 +103,63 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 - **Référentiels métier** : aucun.
 - **Hébergement HDS** : inchangé — aucune donnée nouvelle.
 - **AIPD / impact RGPD** : inchangée — même finalité, mêmes données, mêmes destinataires.
+
+## Branches
+
+> **Pré-flight** — client-angular basculé : fix/hpf-task-559-couleurs-de-la-charte-lot-6-journal-d (task-559 en archived-) → feature/nova-mss-weda-integration @f8779f84
+
+- `client-angular` (pushed, TFS) : fix/hpf-task-566-mesures-de-la-charte-lot-5-tableau-de — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-566 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 54 s | 1 (41 s) | — | — | client-angular 1B/0T |
+| /develop | ok | 8 min 29 s | 2 (40 s) | 1 (1 min 55 s) | — | client-angular 2B/1T |
+| /review-code | ok | 1 min 55 s | — | — | — | — |
+| **Total cycle** | | **12 min 18 s** | **3 (1 min 21 s)** | **1 (1 min 55 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : capture ×8 (10 min 27 s), lint ×4 (51 s)
+
+## Develop log
+
+- frontend-design : appliqué (tableau de bord, widgets et journal d’audit).
+- Conserver les tuiles et la grille Weda. Remplacer les mesures fixes, y compris les espacements en rem, par les jetons définis dans le design system.
+- Préserver le repérage des actes dans la chronologie et les alignements du filtre. Comparer les vues peuplées à taille identique.
+- Serena : indisponible (serveur MCP absent de la session Codex), repli git grep.
+- Périmètre limité à client-angular. Aucun contrat, parcours, écran ou composant créé. Les trois dépendances sont archivées après fusion.
+- Preuve rouge avant migration sur f8779f84 avec les onze entrées retirées de `mssPendingMeasures` — `npx stylelint 'libs/mss/**/*.scss' --quiet` sort en 2 avec 215 erreurs réparties sur les onze feuilles. Après migration, `npx nx run mss-lib:stylelint --skip-nx-cache` passe. Stylelint direct compte 0 erreur et 30 avertissements dont trois préexistants dans le lot (deux word-break et une notation :not). La liste passe de 60 à 49 sans ajout.
+- Contrôle complémentaire par grep des marges, espacements, positions, arrondis, graisses et interlignes, zéro valeur fixe résiduelle. Les dimensions et traits restent inchangés. Le trait de chronologie part au centre de la pastille et se décale de la moitié de sa propre largeur. Écart des axes mesuré dans Chromium après migration, 0 px.
+- ESLint ciblé sur les douze fichiers, aucune erreur. Les onze feuilles sont ignorées par ESLint et contrôlées par Stylelint.
+
+### Comparaison visuelle
+
+Chromium 1920 × 1080, racine 16 px. Même pile de test weda2 et mêmes données synthétiques, avant sur les feuilles de f8779f84, après sur la branche. Les traces d’audit sont simulées dans le navigateur pour reproduire trois actes identiques. La page affiche le détail dans la chronologie. Le composant AuditDetailComponent, référencé uniquement dans sa spec, est aussi rendu isolément avec son gabarit, ses styles et une entrée synthétique. Aucun nouveau défilement, chevauchement ou texte coupé observé à cette taille.
+
+| Vue | Avant | Après | Mesures observées |
+|---|---|---|---|
+| Tableau de bord | [Avant](../Docs/audits/task-566/avant-dashboard.png) | [Après](../Docs/audits/task-566/apres-dashboard.png) | Pastilles de 4 à 5 px plus larges et 2 px moins hautes. Tuile d’acquittement et cartes patient plus hautes de 2 px. Défilement interne de la liste des anomalies déjà présent. |
+| Journal, filtres, liste et chronologie | [Avant](../Docs/audits/task-566/avant-audit.png) | [Après](../Docs/audits/task-566/apres-audit.png) | Champs de filtre plus hauts de 2 px, lignes de 44 à 48 px, boutons du tableau plus larges de 4 px. Bouton de copie plus haut de 2 px. |
+| Détail isolé | [Avant](../Docs/audits/task-566/avant-detail.png) | [Après](../Docs/audits/task-566/apres-detail.png) | Dimensions inchangées. Rayon du bloc de réponse de 6 à 8 px. |
+
+- Commit poussé sur TFS, `b538a1a4 fix(mss): aligner les mesures du tableau de bord et du journal sur Weda — task-566`. Arbre propre et HEAD identique au distant après fetch.
+- Build weda2 vert, npm test vert (13 cibles dont 9 en cache Nx). Empreinte marquée par green.py. Le hook de push rejoue le build depuis le cache.
+- Passe qualité §Q sur les douze fichiers (lecture directe, commande native /simplify absente de Codex). Réemploi des jetons, aucune abstraction nécessaire, aucun changement TS/HTML, fins de ligne LF uniformes et diff --check propre. Aucune simplification supplémentaire.
+- Sept critères vérifiés sur huit. Le socle des deux clients reste à jouer après approbation.
+- Capture --serve-only terminée en code 0. Le lanceur a attendu 3 min sur le processus backend déjà terminé (état Zs) avant son avertissement. Journal de démontage du backend positif, ports libres et aucun conteneur e2e résiduel vérifiés.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- client-angular approved at `b538a1a4d6e7a5e579644d9b47fd9a9330dbeeab`. Relecteur indépendant `reviewer` via Claude CLI. Aucun bloquant ni arbitrage.
+- ✅ Tableau de bord et widgets, conversion des rem sur 16 px et arrondis vérifiés. ✅ Journal, filtre, liste et chronologie conformes, trait centré. ✅ Retrait des onze entrées Stylelint sans ajout, tous les jetons existent.
+- Règles 1b et 1c sans objet pour les endpoints et parcours, présentation seule. Garde-fou vu rouge puis vert. Socle attendu à la validation finale.
+- Suggestions traitées dans le plan de contrôle, six PNG inclus dans la synchronisation et précision de la session concernée par le repli.
+- Serena : 0 recherche chez le relecteur (aucun symbole TS modifié, SCSS vérifié par grep). Serveur absent dans Codex, disponible dans Claude.
+- Contrats vérifiés, avertissements préexistants de lecture tolérante sur 14 champs mobiles et 13 Angular.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
