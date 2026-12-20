@@ -123,10 +123,10 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /sonar | skipped | 0.2 s | — | — | — | api-mail inchangé |
 | /lint-angular | ok | 22 s | 2 (1 min 15 s) | 1 (5 min 14 s) | — | 1 itération(s), client-angular 2B/1T, après synchronisation 1, 0 erreur |
 | /lint-mobile | skipped | 0.9 s | — | — | — | client-mobile non touché |
-| /e2e | ok | 3 min 41 s | — | — | — | e2e ×2 (3 min 02 s), socle + 0 scénarios créés, mobile 1/1, angular 2/2 dont 1 flaky, parité verte |
+| /e2e | ok | 1 min 36 s | — | — | — | e2e ×5 (4 min 09 s), après synchronisation 1, mobile réutilisée, angular jouée |
 | /review | ok | 2 min 48 s | 2 (23 s) | 1 (19 s) | — | client-angular 2B/1T, APPROVED, PR !12709, task-576 intégrée, 5 builds verts sans dérogation |
 | /tech-writer | ok | 1 min 06 s | — | — | — | E029, 22 tâches liées, 0 règle modifiée, modèle task-driven |
-| **Total cycle** | | **13 min 52 s** | **8 (3 min 13 s)** | **4 (8 min 24 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **11 min 46 s** | **8 (3 min 13 s)** | **4 (8 min 24 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×8 (10 min 27 s), lint ×13 (2 min 16 s)
 
@@ -282,6 +282,27 @@ Socle + 0 scénarios créés
 | Scénario | v | Mode | Titre | angular | mobile |
 |---|---|---|---|---|---|
 | E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ⚠️ flaky | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+### Après la synchronisation 1
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | client-angular | verte, **réutilisée** (même empreinte `e0535891`, jouée par task-564 le 2026-12-20 ; api-mail `e31d4d17` et client-mobile `cf4ec4d8` inchangés) | socle vert | — |
+| angular | client-angular | verte, jouée seule sur `7cb76bd7` | 2 verts, 0 flaky | backend 40,2 s, suite 21,4 s, parité 0,2 s |
+
+- api-mail non fusionné par la synchronisation : `--since-base` sans objet, aucun scénario apporté. Porte `gate` : 0.
+- Démontage vérifié : ports e2e libres, aucun conteneur e2e résiduel.
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
