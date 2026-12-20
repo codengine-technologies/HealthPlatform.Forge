@@ -126,8 +126,9 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /lint-mobile | skipped | 0.8 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 23 s | — | — | — | e2e ×5 (3 min 33 s), après synchronisation 1 |
 | /review | ok | 16 s | — | — | — | validation finale après synchronisation 1 |
-| /tech-writer | ok | 1 min 10 s | — | — | — | E029, 22 tâches liées, 0 règle modifiée, task-driven |
-| **Total cycle** | | **13 min 26 s** | **7 (4 min 15 s)** | **35 (1 h 17 min)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 0.9 s | — | — | — | E029, task-572 intégrée |
+| /merge | ok | 28 s | — | — | — | — |
+| **Total cycle** | | **12 min 46 s** | **7 (4 min 15 s)** | **35 (1 h 17 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×15 (4 min 50 s)
 
@@ -329,3 +330,11 @@ Démontage vérifié : ports libres, aucun conteneur e2e résiduel.
 ## PRs
 
 - client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12720 — `awaiting-human-merge`, cible `feature/nova-mss-weda-integration`.
+
+## Merged
+
+- 2026-12-20, par l'humain (`/merge task-572 --i-tested`), après la synchronisation 1 (fusion `a31df03a`).
+- `client-angular` : [!12720](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12720) complétée en squash
+  `40d21121` sur `feature/nova-mss-weda-integration`. Branche source supprimée sur origin et sur le poste ; clone du
+  poste à jour sur `feature/nova-mss-weda-integration`.
+- Nuit e2e du 2026-12-20 verte.

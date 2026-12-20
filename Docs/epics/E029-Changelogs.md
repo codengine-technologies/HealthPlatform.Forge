@@ -339,12 +339,13 @@
 
 ### v0.20 — task-572 — Commandes de la fiche patient, de la biologie et du tableau de bord
 
-[PR client-angular #12720](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12720) en attente de recette humaine, label `awaiting-human-merge`.
+[PR client-angular #12720](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12720) a été intégrée le 20 décembre 2026 dans `feature/nova-mss-weda-integration`, par le squash `40d21121`, après la recette humaine et la synchronisation 1.
 
 #### Implémentation
 
 - `2b2c1185` remplace 37 boutons, deux champs texte, deux cases et une liste dans 13 gabarits de `front/libs/mss/src/`. Le garde-fou `native-controls.spec.ts` les retire sans exception. Réemploi de `mss-control` et `mss-menu`. `598e460f` regroupe les règles de disposition de la tuile À traiter.
 - Après une reprise, `d3690c4a` filtre les répétitions d’Espace sur les cases, conserve les raccourcis de la liste de période fermée et permet aux boutons de suivre la hauteur de leur contenu. Aucun changement de contrat, paquet NuGet, habilitation ou catalogue. Aucun impact sur les trois consommateurs. Sonar hors périmètre.
+- Synchronisation 1 (2026-12-20) : la fusion `a31df03a` rattrape task-569 et task-570. Le seul conflit, la liste d’attente de `native-controls.spec.ts`, garde les retraits des deux côtés (13 de ce lot, 17 de la recherche et du détail du message). La revue de la résolution est APPROVED, sans retouche de code. Build et 13 suites verts, socle e2e vert, et E2E-DASH-002 et E2E-SHARED-005 rejoués sur le code fusionné, parce qu’ils traversent le panneau latéral migré par task-570.
 
 #### Vérifications et limites
 
@@ -415,4 +416,4 @@ Au 20 décembre 2026, 21 évolutions sur 22 sont réalisées, dont 4 en attente 
 | task-569 | Recherche, historique, choix du patient et des expéditeurs, résultats et actions groupées avec les commandes Weda | Intégrée, client-angular #12717 | Aucune |
 | task-570 | Commandes de lecture, pièces jointes, synthèses, panneaux et acquittement de biologie | Intégrée, client-angular #12719 | Aucune |
 | task-571 | Commandes de rédaction, éditeur, conversations, assistant, attribution, rattachement, import et doublons | Recette en attente, client-angular #12721 | Aucune |
-| task-572 | Fiche patient, période de biologie et commandes du tableau de bord | Recette en attente, client-angular #12720 | Aucune |
+| task-572 | Fiche patient, période de biologie et commandes du tableau de bord | Intégrée, client-angular #12720 | Aucune |
