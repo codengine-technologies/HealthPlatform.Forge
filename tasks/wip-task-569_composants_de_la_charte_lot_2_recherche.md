@@ -97,3 +97,28 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 - **Référentiels métier** : aucun.
 - **Hébergement HDS** : inchangé — aucune donnée nouvelle.
 - **AIPD / impact RGPD** : inchangée — même finalité, mêmes données, mêmes destinataires.
+
+## Branches
+
+> api-mail        basculé : fix/hpf-task-581-faux-fournisseur-ia-e2e-compter-les (task-581 en done-) → develop @56088339
+> forge           NON MIS À JOUR : des modifications locales seraient écrasées (rien n'a bougé)
+> Journal de début préservé et fusionné par lane.sh claim. Dépendances archivées.
+
+- `client-angular` (pushed, TFS) : feat/hpf-task-569-composants-de-la-charte-lot-2-recherche — depuis feature/nova-mss-weda-integration @1b790ec2
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-569 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 2 min 03 s | — | — | — | — |
+| **Total cycle** | | **2 min 03 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- Serena : indisponible (serveur MCP absent), repli git grep.
+- frontend-design : appliqué (recherche, sélecteurs, historique, résultats, actions groupées).
+- Conserver la barre, le panneau de critères et le pied d’action dans leur ordre actuel. Utiliser ds-input et ds-select pour les critères, ds-checkbox pour la sélection.
+- Distinguer les filtres actifs par la variante Weda et la coche. Réserver ds-button-icon aux retraits et garder les noms accessibles sur les boutons intérieurs.
+- Garder les jetons d’espacement du panneau et les contraintes de largeur des textes longs. Vérifier les dates et le focus clavier.
