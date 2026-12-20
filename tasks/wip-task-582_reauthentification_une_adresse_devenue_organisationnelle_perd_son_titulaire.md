@@ -1,6 +1,7 @@
 # todo-task-582.md — Réauthentification : une adresse devenue organisationnelle perd son titulaire
 
 **Repos**: api-mail
+**Couloir**: forge-3
 **Dependencies**: — (aucune) ; indépendante de task-578, task-579, task-580 et task-583 (voir « Conflits avec les tasks
 ouvertes »)
 **Epic**: E020
