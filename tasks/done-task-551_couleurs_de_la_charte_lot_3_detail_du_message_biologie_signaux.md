@@ -190,14 +190,14 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 56 s | — | — | — | — |
 | /develop | ok | 3 min 29 s | 5 (3 min 05 s) | 18 (11 min 46 s) | — | client-angular 5B/18T |
-| /review-code | ok | 47 s | — | — | — | — |
+| /review-code | ok | 2 min 42 s | — | — | — | — |
 | /sonar | skipped | 0.5 s | — | — | — | api-mail non touché |
 | /lint-angular | ok | 7 min 07 s | 1 (28 s) | 1 (2 min 37 s) | — | 1 itération(s), client-angular 1B/1T, 2 erreurs antérieures hors lot, 0 sur la branche, aucune modification |
 | /lint-mobile | skipped | 0.8 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 29 s | — | — | — | e2e ×2 (3 min 01 s), Socle joué, mobile 1 et Angular 2, parité verte |
 | /review | ok | 1 min 23 s | — | — | — | APPROVED, DoD 9/9, vert de /develop réutilisé sur 91bdb0c0, PR 12701 |
 | /tech-writer | ok | 48 s | — | — | — | E029 v0.7, 22 tâches liées, 0 RG, modèle task-driven |
-| **Total cycle** | | **19 min 03 s** | **6 (3 min 33 s)** | **19 (14 min 24 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **20 min 58 s** | **6 (3 min 33 s)** | **19 (14 min 24 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×14 (2 min 33 s)
 
@@ -357,6 +357,29 @@ la synchronisation sur le poste, par `/develop task-551 --synchro`.
 - S1 — synchroniser client-angular avec `origin/feature/nova-mss-weda-integration` (`git merge`, règle 4). La
   résolution garde les retraits des deux tasks : aucune des entrées retirées par l'une ou l'autre ne revient dans la
   liste d'attente. Build et suite complète rejoués.
+
+#### Arbitrage humain
+
+- Aucun nouveau.
+
+### Passage 5 (revue de la synchronisation, 2026-12-20) — APPROVED
+
+- **client-angular approved at** : `402e0e48` (la fusion). Relecteur : agent `reviewer`. Serena : non utilisé (la
+  résolution ne change aucun symbole TS : variables CSS et chemins d'un spec), repli git grep et recomptage par script
+  en lecture seule.
+- `git show --remerge-diff 402e0e48` : seul `design-tokens.spec.ts`, les deux blocs vidés. Base 55 entrées, task-551
+  en retire 13, task-550 en retire 11, aucune en commun ; fusion 31 = 55 − 24, aucune entrée retirée revenue. Recompte
+  du test sur l'arbre fusionné (633 jetons `--ds-*` définis) : 0 jeton inconnu dans les 24 fichiers retirés, aucun
+  fichier non listé en défaut, aucune entrée dépassée. Corps du test identique à la base et aux deux parents.
+- Fichiers fusionnés automatiquement : aucun commun aux deux lots hors ce spec ; aucune variable CSS retirée par
+  task-551 lue par un fichier de task-550, aucun `@use` croisé. task-550 résorbe au passage les deux
+  `import/no-duplicates` de `mss-mail.component.ts` notés au `## Lint log`.
+- S1 du passage 4 : corrigé.
+- 4c : `contract_impact.py check` code 0 — api-mcp, client-mobile, client-angular : aucun impact (avertissements de
+  lecture tolérante habituels).
+- ⚠️ Non bloquant, antérieur aux deux tasks : `'ui/biology/biology.component.scss': 31` alors que le fichier n'a plus
+  que 29 jetons inconnus ; la comparaison `<=` laisserait passer deux usages de plus. À ramener à 29 par le lot qui
+  migrera `ui/biology`, ou faire échouer le test sur une entrée qui surestime la dette (prévention proposée à l'humain).
 
 #### Arbitrage humain
 
