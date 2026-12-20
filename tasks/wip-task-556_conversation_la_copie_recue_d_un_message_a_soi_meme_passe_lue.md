@@ -142,10 +142,10 @@ le même jour (sans lien).
 | /develop | ok | 32 min 24 s | 18 (9 min 16 s) | 26 (1 h 28 min) | — | api-mail 7B/6T, client-angular 7B/12T, client-mobile 4B/8T, synchronisation 1 |
 | /review-code | ok | 1 min 41 s | — | — | — | — |
 | /sonar | skipped | 0.3 s | 1 (1 min 30 s) | 5 (31 min 20 s) | 3 (1 min 40 s) | api-mail 1B/5T, synchronisation, analyse non rejouée |
-| /lint-angular | failed | 4 min 23 s | 1 (33 s) | — | — | 1 itération(s), client-angular 1B/0T, mss:build:production — dépassement du budget, arbitrage de synchronisation |
-| **Total cycle** | | **42 min 09 s** | **20 (11 min 20 s)** | **31 (1 h 59 min)** | **3 (1 min 40 s)** | |
+| /lint-angular | ok | 13 min 38 s | 4 (1 min 42 s) | 3 (7 min 05 s) | — | 2 itération(s), client-angular 4B/3T |
+| **Total cycle** | | **51 min 23 s** | **23 (12 min 29 s)** | **34 (2 h 07 min)** | **3 (1 min 40 s)** | |
 
-Autres commandes mesurées : lint ×11 (4 min 19 s), restore ×1 (7.7 s)
+Autres commandes mesurées : lint ×20 (8 min 49 s), restore ×1 (7.7 s)
 
 ## Stitch design log
 - Stitch indisponible (MCP absent). Aucun écran créé ou remanié, seul l’état de lecture change.
@@ -285,3 +285,15 @@ Analyse non rejouée. Aucun nouveau commit hors fusion et aucun changement C# de
 | Itération | Erreurs avant → après | Avertissements avant → après (fichiers de la tâche) | Build | Tests affectés |
 |---|---|---|---|---|
 | 1/5 | 0 → 0 | 8 → 8 | weda2 en cache, MSS en échec | non joués |
+
+### Synchronisation 1
+
+- Reprise autorisée le 20 décembre. Base de lint actualisée à 253f6f42, périmètre tag:scope:mss, build et tests sans restriction de projet. Le format JSON manquant de Nx a nécessité le repli run-many et ESLint JSON.
+- Le build de production MSS passe à 753,80 ko, limite de 1 Mo inchangée et sans dérogation. Avertissement à 500 ko. Le build weda2 passe à 901,50 ko.
+- Les trois fichiers de la tâche conservent huit avertissements, aucune erreur. Après synchronisation, deux imports de mail-key.util dans mss-mail.component.ts déclenchaient import/no-duplicates. Correction automatique ESLint, résultat identique au fichier de la branche d’intégration 253f6f42, commit 74566d32 poussé. Aucun autre fichier modifié.
+- Build et suite complète weda2 verts sur le code final, 12/12 cibles, marqueur renouvelé. Les quatre cibles lint passent et les trois projets MSS ont zéro erreur.
+
+| Itération | Erreurs MSS avant → après | Avertissements MSS | Build | Tests affectés sans cache avec couverture |
+|---|---|---|---|---|
+| 1/5 | 2 → 2 | 109 | 2/2 | 3/3 |
+| 2/5 | 2 → 0 | 109 | 2/2 | 3/3 |
