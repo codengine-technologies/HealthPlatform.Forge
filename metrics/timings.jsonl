@@ -16250,9 +16250,31 @@
 {"ts":"2026-12-20T08:18:28+01:00","run_id":"-","type":"step_start","task":"task-574","step":"start"}
 {"ts":"2026-12-20T08:20:10+01:00","run_id":"-","type":"step","task":"task-574","step":"start","status":"ok","note":"","iterations":null,"duration_ms":101614}
 {"ts":"2026-12-20T08:20:10+01:00","run_id":"-","type":"step_start","task":"task-574","step":"develop"}
+{"ts":"2026-12-20T08:22:04+01:00","run_id":"-","type":"cmd","task":"task-574","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"node -r /tmp/t574.mtZj/watch.cjs /tmp/t574.mtZj/probe.cjs","duration_ms":2114,"exit_code":0}
+{"ts":"2026-12-20T08:23:27+01:00","run_id":"-","type":"cmd","task":"task-574","step":"develop","repo":"client-mobile","kind":"test","label":"before-both","cwd":"Client/Mobile","cmd":"npm run e2e:headless:all","duration_ms":172744,"exit_code":0}
+{"ts":"2026-12-20T08:24:24+01:00","run_id":"-","type":"cmd","task":"task-574","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npx vitest run e2e/mss-e2e/support/e2e-backend.spec.ts","duration_ms":3278,"exit_code":1}
+{"ts":"2026-12-20T08:25:02+01:00","run_id":"-","type":"cmd","task":"task-574","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"node -r /tmp/t574.mtZj/watch.cjs /tmp/t574.mtZj/cut.cjs","duration_ms":3110,"exit_code":0}
+{"ts":"2026-12-20T08:26:24+01:00","run_id":"-","type":"cmd","task":"task-574","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npx vitest run e2e/mss-e2e/support","duration_ms":2947,"exit_code":0}
+{"ts":"2026-12-20T08:26:32+01:00","run_id":"-","type":"cmd","task":"task-574","step":"develop","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npx tsc --noEmit -p e2e/mss-e2e/tsconfig.json","duration_ms":7660,"exit_code":0}
+{"ts":"2026-12-20T08:26:49+01:00","run_id":"-","type":"cmd","task":"task-574","step":"develop","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx eslint e2e/mss-e2e/support/e2e-backend.ts e2e/mss-e2e/support/e2e-backend.spec.ts","duration_ms":16243,"exit_code":1}
+{"ts":"2026-12-20T08:27:27+01:00","run_id":"-","type":"cmd","task":"task-574","step":"develop","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx eslint --fix e2e/mss-e2e/support/e2e-backend.ts","duration_ms":18924,"exit_code":0}
+{"ts":"2026-12-20T08:27:33+01:00","run_id":"-","type":"cmd","task":"task-574","step":"develop","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npx tsc --noEmit -p e2e/mss-e2e/tsconfig.json","duration_ms":5673,"exit_code":0}
+{"ts":"2026-12-20T08:27:37+01:00","run_id":"-","type":"cmd","task":"task-574","step":"develop","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npm run build","duration_ms":4068,"exit_code":0}
+{"ts":"2026-12-20T08:28:42+01:00","run_id":"-","type":"cmd","task":"task-574","step":"develop","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx eslint e2e/mss-e2e/support/e2e-backend.ts e2e/mss-e2e/support/e2e-backend.spec.ts --format json","duration_ms":21383,"exit_code":0}
+{"ts":"2026-12-20T08:28:58+01:00","run_id":"-","type":"cmd","task":"task-574","step":"develop","repo":"client-angular","kind":"test","label":"before-alone","cwd":"Client/Angular/front","cmd":"npm run e2e:mss","duration_ms":330034,"exit_code":0}
+{"ts":"2026-12-20T08:29:27+01:00","run_id":"-","type":"cmd","task":"task-574","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npm test","duration_ms":109001,"exit_code":0}
 {"ts":"2026-12-20T08:23:06+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-556","step":"lint-mobile"}
 {"ts":"2026-12-20T08:23:31+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-556","step":"lint-mobile","repo":"client-mobile","kind":"lint","label":"","cwd":"Client/Mobile","cmd":"npm run lint","duration_ms":23983,"exit_code":0}
 {"ts":"2026-12-20T08:23:31+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-556","step":"lint-mobile","status":"ok","note":"","iterations":0,"duration_ms":24583}
+{"ts":"2026-12-20T08:26:39+01:00","run_id":"-","type":"step_start","task":"task-575","step":"start"}
+{"ts":"2026-12-20T08:27:23+01:00","run_id":"-","type":"step","task":"task-575","step":"start","status":"ok","note":"","iterations":null,"duration_ms":43841}
+{"ts":"2026-12-20T08:27:23+01:00","run_id":"-","type":"step_start","task":"task-575","step":"develop"}
+{"ts":"2026-12-20T08:28:16+01:00","run_id":"-","type":"cmd","task":"task-575","step":"develop","repo":"forge","kind":"test","label":"","cwd":".","cmd":"bash Tools/lanes/test_lane.sh","duration_ms":8851,"exit_code":1}
+{"ts":"2026-12-20T08:28:39+01:00","run_id":"-","type":"cmd","task":"task-575","step":"develop","repo":"forge","kind":"test","label":"","cwd":".","cmd":"bash Tools/lanes/test_lane.sh","duration_ms":12110,"exit_code":1}
+{"ts":"2026-12-20T08:29:14+01:00","run_id":"-","type":"cmd","task":"task-575","step":"develop","repo":"forge","kind":"test","label":"","cwd":".","cmd":"bash Tools/lanes/test_lane.sh","duration_ms":11682,"exit_code":0}
+{"ts":"2026-12-20T08:29:15+01:00","run_id":"-","type":"cmd","task":"task-575","step":"develop","repo":"forge","kind":"test","label":"","cwd":".","cmd":"python3 -m unittest Tools/lanes/test_wip_playbooks.py","duration_ms":414,"exit_code":0}
+{"ts":"2026-12-20T08:29:37+01:00","run_id":"-","type":"cmd","task":"task-575","step":"develop","repo":"forge","kind":"test","label":"","cwd":".","cmd":"bash /tmp/tmp.QY3pvYUxxT/Tools/lanes/test_lane.sh","duration_ms":9030,"exit_code":1}
+{"ts":"2026-12-20T08:31:08+01:00","run_id":"-","type":"step","task":"task-575","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":224683}
 {"ts":"2026-12-20T08:23:36+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-556","step":"e2e"}
 {"ts":"2026-12-20T08:23:38+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-556","step":"e2e","repo":"client-mobile","kind":"e2e","label":"mobile-reused","cwd":".","cmd":"true","duration_ms":11,"exit_code":0}
 {"ts":"2026-12-20T08:29:51+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-556","step":"e2e","repo":"client-angular","kind":"e2e","label":"angular","cwd":"Client/Angular/front","cmd":"npm run e2e:mss","duration_ms":372941,"exit_code":0}
@@ -16260,3 +16282,19 @@
 {"ts":"2026-12-20T08:30:30+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-556","step":"e2e","status":"ok","note":"socle + E2E-CONV-006 et E2E-INBOX-002, mobile réutilisé, weda2 joué","iterations":null,"duration_ms":414464}
 {"ts":"2026-12-20T08:30:36+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-556","step":"review"}
 {"ts":"2026-12-20T08:33:53+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-556","step":"review","status":"ok","note":"","iterations":null,"duration_ms":197313}
+{"ts":"2026-12-20T08:31:15+01:00","run_id":"-","type":"step_start","task":"task-575","step":"review-code"}
+{"ts":"2026-12-20T08:32:35+01:00","run_id":"-","type":"step","task":"task-575","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":80496}
+{"ts":"2026-12-20T08:32:40+01:00","run_id":"-","type":"step_start","task":"task-575","step":"sonar"}
+{"ts":"2026-12-20T08:32:40+01:00","run_id":"-","type":"step","task":"task-575","step":"sonar","status":"skipped","note":"api-mail non touché","iterations":null,"duration_ms":369}
+{"ts":"2026-12-20T08:32:41+01:00","run_id":"-","type":"step_start","task":"task-575","step":"lint-angular"}
+{"ts":"2026-12-20T08:32:41+01:00","run_id":"-","type":"step","task":"task-575","step":"lint-angular","status":"skipped","note":"client-angular non touché","iterations":null,"duration_ms":378}
+{"ts":"2026-12-20T08:32:42+01:00","run_id":"-","type":"step_start","task":"task-575","step":"lint-mobile"}
+{"ts":"2026-12-20T08:32:42+01:00","run_id":"-","type":"step","task":"task-575","step":"lint-mobile","status":"skipped","note":"client-mobile non touché","iterations":null,"duration_ms":410}
+{"ts":"2026-12-20T08:32:43+01:00","run_id":"-","type":"step_start","task":"task-575","step":"e2e"}
+{"ts":"2026-12-20T08:32:44+01:00","run_id":"-","type":"step","task":"task-575","step":"e2e","status":"skipped","note":"aucune voie touchée","iterations":null,"duration_ms":405}
+{"ts":"2026-12-20T08:32:44+01:00","run_id":"-","type":"step_start","task":"task-575","step":"review"}
+{"ts":"2026-12-20T08:32:54+01:00","run_id":"-","type":"cmd","task":"task-575","step":"review","repo":"forge","kind":"test","label":"","cwd":".","cmd":"bash Tools/lanes/test_lane.sh","duration_ms":9785,"exit_code":0}
+{"ts":"2026-12-20T08:32:55+01:00","run_id":"-","type":"cmd","task":"task-575","step":"review","repo":"forge","kind":"test","label":"","cwd":".","cmd":"python3 -B -m unittest Tools/lanes/test_wip_playbooks.py","duration_ms":385,"exit_code":0}
+{"ts":"2026-12-20T08:33:18+01:00","run_id":"-","type":"step","task":"task-575","step":"review","status":"ok","note":"plan de contrôle sans PR","iterations":null,"duration_ms":34128}
+{"ts":"2026-12-20T08:33:19+01:00","run_id":"-","type":"step_start","task":"task-575","step":"tech-writer"}
+{"ts":"2026-12-20T08:33:19+01:00","run_id":"-","type":"step","task":"task-575","step":"tech-writer","status":"skipped","note":"aucun EPIC lié","iterations":null,"duration_ms":170}

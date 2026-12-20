@@ -78,3 +78,18 @@ Voir `tests/Features/Mss/BrowserTestPreparation.feature`.
 
 ## Branches
 - `client-angular` (pushed, TFS) : fix/hpf-task-574-fiabiliser-la-preparation-des-parcours — depuis feature/nova-mss-weda-integration @54f54a75
+
+## Develop log
+
+- client-angular seul, commit poussé `487955f1` — `fix(mss-e2e): isoler les préparatifs du proxy de développement — task-574`. Aucun changement DTO, interop, API, mobile, scénario ou catalogue. Aucune modification du trajet HTTPS du navigateur, des identités, des délais ou des retries.
+- Serena : indisponible (connecteur absent), repli git grep. Les appels HTTP de préparation passent par le support du banc (OtherDevice, ActorInMailbox et fonctions de compte et de délégation).
+- frontend-design : sans objet (harnais uniquement).
+- Préparation sur la cible locale du proxy de développement, sans redirection ni rejeu. Les réponses HTTP restent contrôlées par chaque appelant. Erreur de transport sans en-tête, URL, contenu ou identifiant.
+- Tests déterministes `npx nx test mss-e2e` intégrés à `npm test`. Avant correction, Vitest constate quatre échecs sur cinq (coupure du relais, panne durable, notification d’écriture incertaine, préparation de compte). Le contrôle du statut 503 était déjà vert. Après correction, cinq sur cinq, dont le contrôle d’un seul POST.
+- TypeScript e2e vert. Build weda2 vert (construction initiale au contrôle de push, résultat Nx réutilisé ensuite). Suite complète `npm test` verte, 13 cibles dont 9 en cache. ESLint ciblé après correction automatique du formatage, 0 erreur, 15 avertissements existants (14 exemples JSDoc et taille du fichier), spec exclue par la configuration. Marqueur vert de /develop posé sur 487955f1.
+- Passe qualité (/simplify) : revue du diff sur les quatre axes du §Q en session, outil natif Claude absent. Transport commun, options conservées et aucune répétition. Contrôles mécaniques TS, fins de ligne et diff propres. Aucune simplification supplémentaire.
+
+### Diagnostic instrumenté avant correction
+
+- Observation temporaire des événements HTTP Node, limitée aux méthodes, ports, statuts et instants, sur les deux montages. Premier GET des réglages en commun, Playwright → 4200 → 5052, HTTP 200 après 1 446 ms dont 1 426 ms sur l’appel amont. Seul, même trajet, HTTP 200 après 2 564 ms dont 2 536 ms en amont. Les deux passages ont atteint les assertions clavier. Aucune coupure spontanée sur ces deux premiers appels.
+- Sur le banc seul, un relais TLS local de diagnostic a coupé la réponse vers Playwright après réception du 200 de weda2. Reproduction de `socket hang up` sans statut côté demandeur alors que la même lecture sur 5052 a répondu 200. La reproduction localise la coupure injectée entre Playwright et le relais, sans établir la cause de l’incident historique de forge-1 ni incriminer la concurrence.

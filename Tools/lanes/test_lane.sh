@@ -13,7 +13,7 @@ check() {  # check <libellé> <attendu> <obtenu>
   if [ "$2" = "$3" ]; then echo "ok   - $1"; else echo "FAIL - $1 : attendu [$2], obtenu [$3]"; fail=1; fi
 }
 
-# Faux plan de contrôle : les vrais outils copiés, trois tasks, le .gitattributes du dépôt.
+# Faux plan de contrôle : les vrais outils copiés, des tasks, le .gitattributes du dépôt.
 git init -q --bare -b develop "$T/origin.git"
 git clone -q "$T/origin.git" "$T/seed" 2>/dev/null
 mkdir -p "$T/seed/Tools/lanes" "$T/seed/Tools/tasks" "$T/seed/tasks/archived" "$T/seed/metrics"
@@ -25,6 +25,7 @@ printf '# t\r\n\r\n**Repos**: sdk, dtos-mss, client-mobile\r\n' > "$T/seed/tasks
 # Champ Repos sur plusieurs lignes (tasks du plan de contrôle) : le Couloir va après le champ, pas dedans (task-525).
 printf '# t\r\n\r\n**Repos**: forge, api-mail *(note\r\nsuite de la note)*\r\n**Dependencies**: aucune\r\n' \
   > "$T/seed/tasks/todo-task-104_repos_multiligne.md"
+for id in 105 106; do cp "$T/seed/tasks/todo-task-101_simple.md" "$T/seed/tasks/todo-task-${id}_simple.md"; done
 echo '{"n":0}' > "$T/seed/metrics/timings.jsonl"
 git -C "$T/seed" checkout -q -b develop
 git -C "$T/seed" add -A && git -C "$T/seed" commit -q -m init && git -C "$T/seed" push -q origin develop
@@ -142,6 +143,73 @@ f="$T/A/tasks/wip-task-104_repos_multiligne.md"
 check "claim multiligne : Repos intact" "suite de la note)*" "$(sed -n 4p "$f" | tr -d '\r')"
 check "claim multiligne : Couloir juste après le champ" "**Couloir**: couloir-A" "$(sed -n 5p "$f" | tr -d '\r')"
 check "claim multiligne : champ suivant conservé" "**Dependencies**: aucune" "$(sed -n 6p "$f" | tr -d '\r')"
+
+# --- claim (task-575) : /start a écrit une mesure avant que B pousse les siennes.
+journal=metrics/timings.jsonl
+check_measure() {
+  check "claim : mesure $1 présente une fois dans A" 1 "$(tr -d '\r' < "$T/A/$journal" | grep -Fxc "{\"n\":\"$1\"}")"
+}
+echo '{"n":"locale"}' >> "$T/A/$journal"
+printf '%s\n' '{"n":"distante1"}' '{"n":"distante2"}' >> "$T/B/$journal"
+lane B sync "chore: mesures concurrentes" "$journal" || exit 1
+out=$(lane A claim task-105); rc=$?
+check "claim : mesure en attente et journal distant avancé" 0 "$rc"
+check "claim : seul le chemin est imprimé" "tasks/wip-task-105_simple.md" "$out"
+check "claim : task-105 réservée sur origin" "tasks/wip-task-105_simple.md" \
+  "$(git -C "$T/origin.git" ls-tree --name-only develop -- tasks/wip-task-105_simple.md)"
+for n in locale distante1 distante2; do check_measure "$n"; done
+
+# Les refus métier conservent les ajouts des deux couloirs.
+for pair in 101:3 103:4; do
+  echo "{\"n\":\"A$pair\"}" >> "$T/A/$journal"
+  echo "{\"n\":\"B$pair\"}" >> "$T/B/$journal"
+  lane B sync "chore: mesure $pair" "$journal" || exit 1
+  lane A claim "task-${pair%:*}" >/dev/null 2>&1; rc=$?
+  check "claim : refus $pair malgré les mesures concurrentes" "${pair#*:}" "$rc"
+  check_measure "A$pair"
+  check_measure "B$pair"
+done
+
+# Le premier push est refusé, le suivant passe. Pas de délai dans le bac à sable.
+mkdir "$T/bin"
+: > "$T/A/.git/essais"
+printf '#!/bin/sh\nexit 0\n' > "$T/bin/sleep"
+cat > "$T/A/.git/hooks/pre-push" <<'HOOK'
+#!/bin/sh
+echo tentative >> .git/essais
+[ "$(wc -l < .git/essais)" -gt 1 ]
+HOOK
+chmod +x "$T/bin/sleep" "$T/A/.git/hooks/pre-push"
+echo '{"n":"reessai"}' >> "$T/A/$journal"
+PATH="$T/bin:$PATH" lane A claim task-106 >/dev/null 2>&1; rc=$?
+check "claim : réservation après refus du premier push" 0 "$rc"
+check "claim : deux tentatives" 2 "$(grep -c tentative "$T/A/.git/essais")"
+check_measure reessai
+rm "$T/A/.git/hooks/pre-push"
+
+# Échec du fetch, puis conflit réel hors journal.
+echo '{"n":"reseau"}' >> "$T/A/$journal"
+echo local > "$T/A/prive.txt"; git -C "$T/A" add prive.txt
+git -C "$T/A" remote set-url origin "$T/introuvable"
+lane A claim task-103 >/dev/null 2>&1; rc=$?
+check "claim : origine inaccessible" 2 "$rc"
+check_measure reseau
+check "claim : fichier hors périmètre toujours indexé" "A  prive.txt" "$(git -C "$T/A" status --porcelain -- prive.txt)"
+check "claim : fichier hors périmètre absent du commit local" "" "$(git -C "$T/A" ls-tree HEAD -- prive.txt)"
+git -C "$T/A" reset -q -- prive.txt
+git -C "$T/A" remote set-url origin "$T/origin.git"
+echo '{"n":"conflit"}' >> "$T/A/$journal"
+echo local > "$T/A/Tools/e.txt"
+echo distant > "$T/B/Tools/e.txt"
+echo '{"n":"autre"}' >> "$T/B/$journal"
+lane B sync "chore: conflit hors journal" Tools/e.txt || exit 1
+lane A claim task-103 >"$T/sortie" 2>&1; rc=$?
+check "claim : conflit hors journal" 1 "$rc"
+check "claim : diagnostic de fusion annulée" "lane.sh : conflit en fusionnant origin/develop dans le plan de contrôle — fusion annulée" "$(cat "$T/sortie")"
+check "claim : travail local conservé" local "$(cat "$T/A/Tools/e.txt")"
+check "claim : aucune fusion en cours" "" "$(git -C "$T/A" rev-parse -q --verify MERGE_HEAD)"
+check_measure conflit
+
 
 # --- garde : hors develop -> 64
 git -C "$T/A" checkout -q -b autre
