@@ -1,6 +1,7 @@
 # todo-task-572.md — Composants de la charte, lot 5 : fiche patient, biologie et tableau de bord
 
 **Repos**: client-angular
+**Couloir**: forge-4
 **Dependencies**: task-565 et task-566 (mergées : mesures), task-568 (mergée : garde-fou)
 **Epic**: E029
 
