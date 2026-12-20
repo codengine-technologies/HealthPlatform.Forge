@@ -1,6 +1,7 @@
 # todo-task-564.md — Mesures de la charte, lot 3 : détail du message, biologie, étiquettes et signaux
 
 **Repos**: client-angular
+**Couloir**: forge-2
 **Dependencies**: task-551 (mergée : couleurs de ces écrans), task-562 (mergée : garde-fou stylelint)
 **Epic**: E029
 
