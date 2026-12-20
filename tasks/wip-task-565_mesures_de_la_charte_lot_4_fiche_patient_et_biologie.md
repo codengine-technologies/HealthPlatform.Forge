@@ -118,9 +118,12 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /start | ok | 1 min 37 s | 1 (40 s) | — | — | client-angular 1B/0T |
 | /develop | ok | 7 min 48 s | 2 (46 s) | 1 (1 min 56 s) | — | client-angular 2B/1T |
 | /review-code | ok | 7 min 38 s | — | — | — | — |
-| **Total cycle** | | **17 min 04 s** | **3 (1 min 26 s)** | **1 (1 min 56 s)** | **0 (0.0 s)** | |
+| /sonar | skipped | 0.3 s | — | — | — | api-mail non touché |
+| /lint-angular | ok | 8 min 51 s | 3 (1 min 25 s) | 1 (5 min 23 s) | — | 1 itération(s), client-angular 3B/1T, 4/5 builds, exception prescription identique, à revérifier après synchronisation |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile inchangé |
+| **Total cycle** | | **25 min 56 s** | **6 (2 min 51 s)** | **2 (7 min 20 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : capture ×5 (8 min 34 s), lint ×4 (58 s)
+Autres commandes mesurées : capture ×5 (8 min 34 s), lint ×11 (1 min 58 s)
 
 ## Develop log
 
@@ -164,3 +167,30 @@ Comparaison des boîtes et débordements du DOM, puis lecture des captures. Aucu
 - api-mcp        : aucun impact
 - client-mobile  : aucun impact
 - client-angular : aucun impact
+
+## Sonar log
+
+- Étape sautée, api-mail inchangé.
+
+## Lint log
+
+- Mode A, base `origin/feature/nova-mss-weda-integration` à f8779f84. Repli task-367 pour restreindre le lint aux projets affectés de `tag:scope:mss` (mss, mss-lib et mss-e2e). Build et tests sur tout le périmètre affecté.
+- Itération 1/5. Baseline de 0 erreur, 109 avertissements hors diff dont 17 corrigibles. Seul `stylelint.config.mjs` relève d’ESLint dans le diff. Auto-correction ciblée sans changement, patch initial vide. Les feuilles relèvent de Stylelint.
+- **Échec de prescription:build:production**. Le build affecté complet sort en 1, weda2 (cache), mss, dmp et ins passent. Rejeu sur forge-3 dans deux copies jetables des arbres Git, mêmes dépendances, caches Nx vierges, `npx nx build prescription --configuration=production --output-style=static`.
+
+| Version | Total initial | Budget | Dépassement | Transfert estimé | Code |
+|---|---|---|---|---|---|
+| Intégration f8779f84 | 1,40 Mo | 1 Mo | 395,79 ko | 270,54 ko | 1 |
+| task-565 e385cec6 | 1,40 Mo | 1 Mo | 395,79 ko | 270,54 ko | 1 |
+
+[Décision humaine du 20/12/2026 transmise par pilote-forge](../questions/task-564.md), pour les lots task-563 à task-566. Dérogation limitée à cet échec identique, budget inchangé. Correction suivie par task-576, [PR !12708](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12708) non fusionnée lors du contrôle.
+
+| Itération | Erreurs avant → après | Avertissements avant → après | Build | Tests |
+|---|---|---|---|---|
+| 1 | 0 → 0 | 109 → 109 hors diff | 4/5, prescription ci-dessus | 12 cibles, 11 474 tests sans échec, couverture sans cache |
+
+La PR !12708 a été intégrée à 1cf14369 pendant la suite. La dérogation tombe à la synchronisation normale. Contrôler à nouveau les cinq builds avant ouverture de la PR.
+
+## Lint mobile log
+
+- skipped — no mobile change
