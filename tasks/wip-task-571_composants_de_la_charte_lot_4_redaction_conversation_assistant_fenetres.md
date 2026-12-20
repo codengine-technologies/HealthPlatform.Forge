@@ -1,6 +1,7 @@
 # todo-task-571.md — Composants de la charte, lot 4 : rédaction, conversation, assistant et fenêtres
 
 **Repos**: client-angular
+**Couloir**: forge-3
 **Dependencies**: task-563 (mergée : mesures), task-568 (mergée : garde-fou)
 **Epic**: E029
 
