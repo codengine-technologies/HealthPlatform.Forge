@@ -82,20 +82,20 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 
 ## Definition of Done
 
-- [ ] Build passes : `nx build weda2` (0 erreur)
-- [ ] Tests pass : `npm test` dans `Client/Angular/front` (0 échec)
-- [ ] `design-tokens.spec.ts` vert, avec les 7 lignes du lot retirées de `pendingMigration` ; vu rouge sur un
+- [x] Build passes : `nx build weda2` (0 erreur)
+- [x] Tests pass : `npm test` dans `Client/Angular/front` (0 échec)
+- [x] `design-tokens.spec.ts` vert, avec les 7 lignes du lot retirées de `pendingMigration` ; vu rouge sur un
       fichier du lot avant migration
-- [ ] Dans les 11 fichiers du lot, vérifiable par `grep` : 0 jeton inexistant, 0 repli sur un jeton existant,
+- [x] Dans les 11 fichiers du lot, vérifiable par `grep` : 0 jeton inexistant, 0 repli sur un jeton existant,
       0 hexadécimale ni `rgba()` en dur, 0 taille de police fixe
-- [ ] Table « ancien jeton → nouveau jeton » dans le `## Develop log`
-- [ ] `pendingMigration` retiré de `design-tokens.spec.ts` ; le test refuse tout jeton inexistant de `libs/mss/src`
-- [ ] Second test : aucune hexadécimale ni `rgba()` en dur dans les `.scss` de `libs/mss/src` ; vu rouge avec une
+- [x] Table « ancien jeton → nouveau jeton » dans le `## Develop log`
+- [x] `pendingMigration` retiré de `design-tokens.spec.ts` ; le test refuse tout jeton inexistant de `libs/mss/src`
+- [x] Second test : aucune hexadécimale ni `rgba()` en dur dans les `.scss` de `libs/mss/src` ; vu rouge avec une
       couleur ajoutée à un fichier
-- [ ] `conventions/angular.md`, entrée `jeton-ds-inexistant` : la liste d'attente n'existe plus, le test est strict
-- [ ] Entrée `jeton-ds-inexistant` de `conventions/angular.md` : occurrence +1 si un jeton inexistant nouveau est trouvé
-- [ ] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
-- [ ] `/e2e` vert : socle (aucun parcours ne change)
+- [x] `conventions/angular.md`, entrée `jeton-ds-inexistant` : la liste d'attente n'existe plus, le test est strict
+- [x] Entrée `jeton-ds-inexistant` de `conventions/angular.md` : occurrence +1 si un jeton inexistant nouveau est trouvé
+- [x] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
+- [x] `/e2e` vert : socle (aucun parcours ne change)
 
 ## Manual Test Plan
 
@@ -142,9 +142,13 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /start | ok | 1 min 04 s | — | — | — | — |
 | /develop | ok | 6 min 07 s | 1 (40 s) | 4 (3 min 07 s) | — | client-angular 1B/4T |
 | /review-code | ok | 2 min 23 s | — | — | — | — |
-| **Total cycle** | | **9 min 35 s** | **1 (40 s)** | **4 (3 min 07 s)** | **0 (0.0 s)** | |
+| /lint-angular | ok | 5 min 01 s | 1 (30 s) | 1 (2 min 49 s) | — | 1 itération(s), client-angular 1B/1T |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile inchangé |
+| /e2e | ok | 3 min 23 s | — | — | — | e2e ×2 (2 min 46 s), socle, deux voies jouées, parité verte |
+| /review | ok | 44 s | — | — | — | — |
+| **Total cycle** | | **18 min 46 s** | **2 (1 min 10 s)** | **5 (5 min 57 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×1 (4.2 s)
+Autres commandes mesurées : lint ×8 (1 min 29 s)
 
 ## Develop log
 
@@ -178,7 +182,7 @@ Autres commandes mesurées : lint ×1 (4.2 s)
 | text | text-primary |
 
 - client-angular, `9132da94 feat(mss): appliquer la charte Weda aux réglages et aux boîtes et contrôler les couleurs — task-561`, poussé. Aucun contrat, endpoint ni parcours modifié.
-- Build weda2 vert sans cache. npm test vert sur 13 cibles, dont 9 en cache. ESLint ciblé sans constat. Contrôles de fin de ligne LF sur les 12 fichiers, aucun TS de production modifié. Marqueur vert posé.
+- Build weda2 vert sans cache. npm test vert sur 13 cibles, dont 9 en cache. ESLint ciblé sans diagnostic, les 12 fichiers sont ignorés (voir Lint log). Contrôles de fin de ligne LF sur les 12 fichiers, aucun TS de production modifié. Marqueur vert posé.
 - Passe qualité /simplify réalisée par lecture du diff (outil natif absent). Aucun nettoyage supplémentaire, diagnostic commun aux deux tests et réutilisation des jetons Weda.
 - 10 critères sur 11 vérifiés, socle e2e à jouer après la revue anticipée. Prévention dans conventions/angular.md, jeton-ds-inexistant.
 
@@ -193,3 +197,58 @@ Autres commandes mesurées : lint ×1 (4.2 s)
 api-mcp        : aucun impact
 client-mobile  : aucun impact
 client-angular : aucun impact
+
+### Passage 2 (validation finale) — APPROVED
+
+- 11/11 critères vérifiés. Vert de /develop réutilisé (9132da94). Aucun changement depuis la revue indépendante sur les 12 fichiers. Arbre propre, branche à jour. 0 reprise.
+- Contrôle des 381 références à 57 jetons définis dans les onze feuilles. Aucun repli, taille fixe, hexadécimal ou rgba. Sur fragments Chromium, les deux listes conservent le liseré et la barre verte au survol. Badges à 12 px.
+- Tests avec couverture sans cache verts. Stylelint propre. Sonar sans objet, api-mail inchangé. Deux rapports socle exécutés, parité verte et catalogue inchangé. Recette des écrans complets réservée à l’humain.
+
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
+
+#### Amélioration continue
+
+Les tests de design-tokens.spec.ts bloquent désormais tout nom de jeton absent et toute couleur hexadécimale ou rgba dans les SCSS. La convention jeton-ds-inexistant rappelle de mesurer séparément la piste et le texte du quota.
+
+## Lint log
+
+- Mode A. Base `origin/feature/nova-mss-weda-integration`, lint limité à `tag:scope:mss` par le repli task-367 (nx show projects puis run-many sur mss, mss-lib et mss-e2e). Build et test affected sans filtre.
+- ESLint ignore la spec et les 11 SCSS, --fix borné au diff, aucun changement. Stylelint propre. 57 avertissements mss-lib et 52 mss-e2e hors diff. Aucun correctif manuel.
+- Les deux builds passent, dont un en cache. Couverture sans cache, rapports JUnit sans échec, mss 1, mss-lib 2 806, weda2 2 686.
+
+| Itération | Erreurs avant | Après | Avertissements avant / après | Build | Tests |
+|---|---|---|---|---|---|
+| 1/5 | 0 | 0 | 109 / 109 | 2 verts | 5 493 sans échec |
+
+## Lint mobile log
+
+- skipped — no mobile change
+
+## E2E log
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | client-angular | ✅ jouée en commun | 1 vert | 164,52 s |
+| angular | client-angular | ✅ jouée en commun | 2 verts | 162,00 s |
+
+- Montage commun 112,07 s, suites mobile 42,01 s et Angular 49,07 s, parité 0,52 s et 0,63 s. Démontage 2,00 s, ports libres et aucun conteneur de test résiduel.
+- Catalogue api-mail 1f414286, mobile 6369af5b, Angular 9132da94. Aucun flaky, aucune quarantaine, aucune divergence ouverte sur ce périmètre. Aucun parcours modifié sans scénario.
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12706 — `awaiting-human-merge`
