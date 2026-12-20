@@ -118,14 +118,14 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 52 s | 1 (48 s) | — | — | client-angular 1B/0T |
-| /develop | ok | 1 min 57 s | 9 (3 min 29 s) | 28 (1 h 13 min) | — | client-angular 9B/28T, synchronisation 1 |
+| /develop | ok | 3 min 57 s | 10 (3 min 40 s) | 29 (1 h 15 min) | — | client-angular 10B/29T, reprise 2 |
 | /review-code | changes | 3 min 23 s | — | — | — | reprise 2 (fusion sémantique B1) |
 | /lint-angular | ok | 6 min 41 s | 1 (28 s) | 1 (3 min 01 s) | — | 1 itération(s), client-angular 1B/1T |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 01 s | — | — | — | e2e ×2 (2 min 33 s) |
 | /review | ok | 24 s | — | — | — | — |
 | /tech-writer | ok | 34 s | — | — | — | — |
-| **Total cycle** | | **17 min 56 s** | **11 (4 min 45 s)** | **29 (1 h 16 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **19 min 57 s** | **12 (4 min 56 s)** | **30 (1 h 18 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×13 (4 min 51 s)
 
@@ -177,6 +177,21 @@ avec task-569 (!12717, squash `71953529`), fusionnée juste avant (`questions/me
   - `npm run build` (`nx build weda2`) : vert (11 s) ; `npm test` : 13 projets verts, `mss-lib:test` rejoué (53 s),
     les 12 autres inchangés depuis le cache Nx. Marqueur vert posé sur `51e5f0e6` après le push.
   - PR !12719 de nouveau fusionnable (`mergeStatus=succeeded`).
+
+### Reprise 2 après /review (revue de la synchronisation 1)
+
+- **B1** — `aria-controls` retiré des listes Patient, Expéditeurs et De après la saisie (fusion sémantique
+  task-569 × task-570). Correctif : `SearchFieldDirective` porte `aria-controls` sur l'hôte
+  (`host: { '[attr.aria-controls]': 'suggestionsId() ?? null' }`), que `MssControlDirective` recopie de façon stable ;
+  la pose directe sur l'`<input>` reste pour `mail-search-input`, qui n'a pas `mss-control`. Test
+  `mail-search.component.spec.ts` « garde chaque champ relié à sa liste de suggestions après la saisie » : saisie dans
+  les trois champs puis seconde détection. **Vu rouge** à `51e5f0e6` (`patient: expected null to be
+  'mail-search-patient-suggestions'`), vert après le correctif. Aucune autre directive ne pose un attribut de la liste
+  de `MssControlDirective` sur le contrôle intérieur (`git grep setAttribute('aria-`).
+- Prévention (règle d'or 1) : `conventions/angular.md`, entrée `mss-control-recopie-l-hote`.
+- Commit `c1b44354`, poussé. ESLint du fichier : 0. `npm run build` vert ; suite complète sans cache Nx
+  (`nx run-many -t test --skip-nx-cache`) : 13 projets, 13 458 tests, 0 échec (105 s). Marqueur vert posé sur `c1b44354`.
+- Passe qualité §Q : sans objet (correctif de deux lignes, aucun nettoyage à appliquer).
 
 ## Code Review Summary
 
