@@ -1,4 +1,4 @@
-<!-- audit-code {"perimetre": "boite-partagee", "date": "2026-12-20", "campagne": "audit-2026-12-20-boite-partagee", "shas": {"api-mail": "e31d4d17a0d45969d6ae549c53856b6ba12bfaf5"}, "statut": "à contre-vérifier"} -->
+<!-- audit-code {"perimetre": "boite-partagee", "date": "2026-12-20", "campagne": "audit-2026-12-20-boite-partagee", "shas": {"api-mail": "e31d4d17a0d45969d6ae549c53856b6ba12bfaf5"}, "statut": "final"} -->
 # Campagne audit-2026-12-20-boite-partagee — boite-partagee
 
 ## Synthèse
@@ -68,6 +68,8 @@ Actual:       "Holder"
 ```
 
 **Prévention** : Vérifier après chaque réauthentification la cohérence du rôle avec le type publié, y compris quand seule la nature de l’adresse change.
+
+**Contre-vérification** : maintenu — Au SHA, `RequalifyOnReauthenticationAsync` ne regarde que la présence de l'adresse dans le profil, jamais son type publié. Une adresse devenue organisationnelle garde le rôle de titulaire, qui ouvre l'accès sans verdict de l'opérateur (`MailboxAccessPolicy.Evaluate`, Holder → Open), et aucune voie ne corrige ce rôle, contrairement à la règle 14 qui le veut requalifié à chaque réauthentification.
 
 ### CODE-058 — Une double panne fait perdre la trace d’un réglage déjà accepté
 
@@ -143,6 +145,8 @@ Commande : `dotnet build tests/mss.mail.application.tests --no-restore -m:1 -v:q
 
 **Prévention** : Vérifier qu’après une double panne chaque acte accepté reste récupérable et apparaît une seule fois après reprise.
 
+**Contre-vérification** : maintenu — Côté consommateur, un échec transitoire du puits renvoie le lot à `ForceSpillAsync` sans nouvel essai en mémoire : si Redis est injoignable, la trace d'un acte déjà accepté est perdue, alors que `AuditService.Park` garde en mémoire la trace que Redis refuse. Le test est réaliste (délai dépassé du puits, retour faux de `ForceSpillAsync`, comme le vrai magasin quand Redis est injoignable).
+
 ### CODE-059 — Un refus de réauthentification risque de laisser la synchronisation en cours
 
 - **Dépôt** : api-mail
@@ -166,6 +170,8 @@ Commande : `dotnet build tests/mss.mail.application.tests --no-restore -m:1 -v:q
 **Effet pour le médecin** : Après un refus explicite, les nouvelles sélections échouent, mais une synchronisation déjà lancée pourrait encore alimenter la boîte sous l’identité de cette personne. Il manque un essai avec un opérateur qui refuse la nouvelle sonde tout en maintenant la connexion précédente pour établir si un lot aboutit.
 
 **Prévention** : Contrôler la fin des travaux et des connexions de la personne à chaque refus explicite, en préservant la synchronisation d’un autre membre.
+
+**Contre-vérification** : requalifié (gravité critique → majeur) — La déduction tient : un refus en réauthentification passe la boîte en `AuthFailing` sans retirer le verdict ni appeler `StopSyncStartedByAsync`, et la connexion de fond réutilisée ne revérifie ni l'état ni le verdict. L'exposition reste limitée : la sélection refuse déjà la boîte à cette personne, et la synchronisation n'écrit que dans la base commune de la boîte, comme acte système.
 
 ### CODE-060 — Le changement de boîte par défaut apparaît dans le journal d’une autre boîte
 
@@ -238,6 +244,8 @@ Actual:   Tuple (False, False, "Holder")
 ```
 
 **Prévention** : Comparer sur la trace finale le rattachement, la boîte, l’adresse et le rôle à la cible de l’acte, avec deux rôles distincts et aussi sans boîte ouverte.
+
+**Contre-vérification** : maintenu — `SetDefaultAsync` ne pose que `TenantId` et `FromAddress` ; `Impute` complète `MailboxId` et `MailboxAddress` depuis la boîte ouverte, et `ActorRole` vient du contexte posé par le middleware même sur les routes `[MailboxNotRequired]`. La politique de lecture filtrant sur `mailbox_id`, la trace part dans le journal de la boîte ouverte, avec son rôle.
 
 ### CODE-061 — La lecture hors ligne du titulaire disparaît du journal
 
@@ -364,6 +372,8 @@ Actually received no matching calls.
 
 **Prévention** : Tester la consultation avec et sans cache, en ligne et hors ligne. Contrôler la présence d’une trace au moment de la lecture, indépendamment du rejeu.
 
+**Contre-vérification** : maintenu — Hors ligne, `UpdateReadStatusAsync` met seulement l'action en file ; le rejeu passe par `FlagPropagationService`, qui ne trace rien, et la seule trace `MailRead` est dans `EmailFlagService`, appelé uniquement en ligne. Le GET de contenu est exempté au motif de cette trace : la lecture hors ligne du titulaire n'apparaît jamais au journal.
+
 ### CODE-062 — Après détachement, la déconnexion perd l’adresse à fermer
 
 - **Dépôt** : api-mail
@@ -451,6 +461,8 @@ Actual:
 
 **Prévention** : Vérifier la fermeture ciblée au moment du détachement, y compris pour la dernière boîte, puis la nouvelle ouverture dans la même session. Tirer la cible du rattachement validé par le registre.
 
+**Contre-vérification** : maintenu — En production, `GetMailboxAsync` rend aussi la ligne détachée : la sélection donne `NotCompatible` et la route facultative continue avec l'adresse vide (ligne 431), que `LogoutCleanupAsync` transmet au nettoyage, à l'arrêt ciblé, à la trace de fermeture et à `ReleaseAsync`. Le front garde l'en-tête de la dernière boîte et `DetachAsync` ne lance aucune fermeture : le mock du test est fidèle.
+
 ### CODE-063 — Une date de suivi refusée est enregistrée et laisse le cache inchangé
 
 - **Dépôt** : api-mail
@@ -517,6 +529,8 @@ Commande : `dotnet build tests/mss.mail.application.tests --no-restore -m:1 -v:q
 ```
 
 **Prévention** : Tester ensemble l’état enregistré, la réponse et la relecture depuis le cache après saturation puis répétition de la même demande.
+
+**Contre-vérification** : requalifié (gravité majeur → mineur) — Le mécanisme est exact : la date est écrite, puis `Trace` lève une `UnavailableException` après avoir mis la trace de côté, et l'éviction du cache ne s'exécute pas. Les conséquences restent limitées : il faut une saturation complète du journal, la trace n'est pas perdue, et le contenu périmé expire au plus tard en 15 minutes (`CacheDurations.Default`), délai sur lequel le service compte déjà.
 
 ### CODE-064 — Une panne de l’opérateur suspend une boîte jusque-là active
 
@@ -588,6 +602,8 @@ Actual:   AuthFailing
 
 **Prévention** : Distinguer refus explicite et absence de réponse dans les deux parcours de sonde. Tester séparément la boîte déjà suspendue et la boîte active, sans accorder de nouveau verdict en cas de panne.
 
+**Contre-vérification** : requalifié (gravité majeur → mineur) — Le défaut est réel : à la réauthentification, `HostUnreachable` fait passer la boîte en `AuthFailing` alors que la garde ne suspend pas sur `Unreachable`, et le test le prouve avec le vrai registre. Mais les clients ne proposent la réauthentification que sur une boîte déjà `AuthFailing` ; atteindre une boîte active suppose un appel direct à l'API, et une nouvelle réauthentification, réseau revenu, rétablit la boîte.
+
 ### CODE-065 — Le refus de rattachement par l’opérateur manque dans le journal
 
 - **Dépôt** : api-mail
@@ -643,6 +659,8 @@ Actually received no matching calls.
 
 **Prévention** : Pour chaque type de refus, compter exactement une trace d’échec avec la personne et le code du refus, sans créer de rattachement.
 
+**Contre-vérification** : requalifié (gravité majeur → mineur) — L'absence de trace sur un refus de la sonde au rattachement est exacte et le test la constate sans artefact. Le contrat de task-171 ne vise toutefois que les refus d'identité et de session, bien tracés ; la tentative refusée ne crée aucun rattachement et n'ouvre aucune base : c'est une lacune de traçabilité secondaire.
+
 ### CODE-066 — Une panne du tampon d’audit inscrit l’adresse de la boîte dans les journaux techniques
 
 - **Dépôt** : api-mail
@@ -697,6 +715,8 @@ Found:  "dr.exemple@exemple.test"
 ```
 
 **Prévention** : Tester le texte et les propriétés structurées des avertissements de débordement avec la même exigence de pseudonymisation que les journaux de synchronisation.
+
+**Contre-vérification** : maintenu — `AuditService.cs:90` remplit `UserId` avec l'adresse de l'utilisateur, et les trois avertissements de `RedisAuditSpillStore` l'écrivent en clair, alors que le reste du code passe par `MailboxPseudonym` (task-175). Le test examine le message réellement formaté par le composant de production ; le chemin est dégradé et rare mais expose un identifiant professionnel direct, comme CODE-047.
 
 ### CODE-067 — La réauthentification confirme à tort la réactivation d’une boîte détachée entre-temps
 
@@ -762,6 +782,8 @@ Actual:   Reauthenticated
 ```
 
 **Prévention** : Vérifier que la confirmation de réactivation correspond à une ligne toujours rattachée et active lors de la relecture finale.
+
+**Contre-vérification** : requalifié (gravité majeur → mineur) — La séquence est exacte : le registre conserve le détachement, la relecture par adresse ne filtre pas l'état, et le service rend `Reauthenticated` d'après la seule sonde. L'effet se limite à un 200 dont le corps porte l'état détachée, dans une fenêtre de quelques secondes déclenchée par la même personne ; aucune boîte n'est rouverte et aucun accès n'est accordé.
 
 ### CODE-068 — Le refus de rattachement ne respecte pas le format d’erreur commun
 
@@ -873,6 +895,8 @@ Actual:   "application/json"
 
 **Prévention** : Tester le statut, le type de contenu, le code métier et l’identifiant de trace sur la réponse HTTP de chaque branche du rattachement.
 
+**Contre-vérification** : requalifié (gravité majeur → mineur) — La violation de la règle 12 est avérée : `BadRequest(new MssImapTestErrorResponse …)` rend du `application/json` alors que les autres branches rendent du `problem+json`. Le champ `code` reste à la racine et le client Angular le lit dans les deux formes ; seuls `detail` et l'identifiant de trace manquent : écart de format sans perte du code métier, comme CODE-056.
+
 ### CODE-069 — Hors ligne, la liste propose au délégataire une lecture qui sera refusée
 
 - **Dépôt** : api-mail
@@ -933,6 +957,8 @@ Actual:   Tuple (True, True)
 
 **Prévention** : Comparer les capacités annoncées au résultat de la sélection pour chaque rôle hors ligne, ainsi que pour les lignes suspendues ou détachées.
 
+**Contre-vérification** : maintenu — `ToDto` reprend `verdict.Selectable` et ajoute toujours `Read`, alors que `MailboxCompatibility` laisse sélectionnable hors ligne toute boîte active quel que soit le rôle, et que `MailboxAccessPolicy` exige une session PSC pour tout rôle autre que titulaire. Le test existant fige ce comportement avec le rôle `Delegate`, antérieur à la réécriture de la règle 14 ; la garde refuse l'accès effectif, d'où la gravité mineure.
+
 ## Zones examinées et jugées saines
 
 - **Base de la boîte** — `UserContextInfo.cs:453-465` et `PostgresTenantRegistryClient.cs:459-484` normalisent la casse et les espaces extérieurs. Le registre reprend la base enregistrée pour la même adresse, quel que soit le compte. Aucune équivalence entre alias distincts n’a pu être établie sans opérateur.
@@ -949,3 +975,16 @@ Actual:   Tuple (True, True)
 - **Assistant** — La règle distingue les lectures et les écritures, y compris les trois routes POST de lecture prévues. Le changement de niveau consigne les valeurs précédente et nouvelle.
 - **Refus de sélection** — Le middleware renvoie des messages fixes, un code métier et le type de contenu `application/problem+json`, sans reprendre l’adresse demandée.
 - **Journal commun** — Le puits transmet les champs de boîte et d’auteur en transaction. Les tests de consommation couvrent le découpage des lots rejetés pour leur contenu et la quarantaine. Les essais locaux utilisent des doubles ou EF en mémoire, sans PostgreSQL, Redis ni opérateur réels.
+
+## Bilan
+
+| | confirmé | plausible | écarté | total |
+|---|---|---|---|---|
+| critique | 2 | 1 | 0 | 3 |
+| majeur | 9 | 0 | 0 | 9 |
+| mineur | 1 | 0 | 0 | 1 |
+
+- **Contre-vérification** : 7 maintenu(s), 6 requalifié(s), 0 réfuté(s) sur 13.
+- **Après contre-vérification** : 2 critique, 5 majeur, 6 mineur (écartés et réfutés hors compte).
+- **Déjà connus** : 0.
+- **Durée** : 11 min 55 s.
