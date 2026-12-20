@@ -136,3 +136,31 @@ disparaît des démarrages simultanés, sans qu'un agent ait à y penser. Aucune
   couloir le récupère au `pull.sh` suivant. S'il ne l'est pas, il se pousse quand aucun couloir n'a de task en `wip-`
   ni `review-` (`/status`).
 - **Pilotage** : `**Repos**: forge`, donc `/pilote` sérialise cette task avec toute autre task du plan de contrôle.
+
+## Branches
+
+> client-angular  basculé : feat/hpf-task-551-couleurs-de-la-charte-lot-3-detail-du (task-551 en archived-) → feature/nova-mss-weda-integration @54f54a75
+> forge           NON MIS À JOUR : des modifications locales seraient écrasées (rien n'a bougé)
+
+- `forge` sur `develop` (règle 5), réservation par forge-3 après mise à l’écart temporaire du seul journal selon la note de session. Synchronisation par claim, mesure restaurée une fois. Aucun dépôt applicatif.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-575 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 43 s | — | — | — | — |
+| /develop | ok | 3 min 44 s | — | 5 (42 s) | — | forge 0B/5T |
+| **Total cycle** | | **4 min 28 s** | **0 (0.0 s)** | **5 (42 s)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- Dépôt forge, commit local ee6c91ef78ea. Aucun changement de contrat, de paquet, de client ou d’endpoint.
+- Avant la première fusion, `claim` réutilise `commit_paths` pour isoler le seul journal modifié dans un commit local. La fusion union traite les deux historiques. Le retour en arrière d’une réservation refusée conserve ce commit. Les cinq essais et le push qui fait foi restent inchangés.
+- Rouge sur la version initiale et confirmé avec la suite finale dans une copie jetable de 51a5bada. A ajoute une ligne, B en pousse deux, la réservation 105 renvoie 1 au lieu de 0 et les deux mesures distantes manquent dans A.
+- Vert sur la correction, 56 contrôles de `bash Tools/lanes/test_lane.sh`. Chemin de sortie et réservation distante vérifiés, chaque ajout compté une fois. Codes 3 et 4 avec mesures concurrentes, premier push refusé puis accepté, origine inaccessible, index tiers isolé et conflit réel sur Tools/e.txt avec code 1, travail conservé et fusion annulée. Les 3 tests de `Tools/lanes/test_wip_playbooks.py`, les deux `bash -n` et `git diff --check` passent.
+- Observation hors périmètre sur le reset existant après refus du push. Un fichier tiers indexé peut revenir non indexé, contenu conservé. Le test d’isolation vérifie donc le commit de mesure en cas de fetch impossible, séparément du réessai.
+- En-tête, étape 4b de /start et Couloirs parallèles relus et mis à jour. Note lane-claim-dirty-timings et index local marqués périmés avec task-575 sur forge-3. Chaque autre VM garde sa propre copie.
+- Mesure avant diffusion, quatre arrêts en dix jours, dont trois fichiers au grep (554, 559, 574) et une note locale (512). Après diffusion, surveiller les nouveaux cas aux démarrages simultanés. Diff ee6c91ef validé tel quel par l’humain le 20 décembre 2026 avant push (règle d’or 7).
+- Serena : indisponible (hors périmètre applicatif), repli git grep. frontend-design : sans objet. Passe qualité et marqueur vert applicatifs sans objet pour forge. Prochaine étape après validation humaine et publication, /review task-575 --code.
