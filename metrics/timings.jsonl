@@ -16231,3 +16231,5 @@
 {"ts":"2026-12-20T08:13:11+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-556","step":"develop","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npm run build","duration_ms":37043,"exit_code":0}
 {"ts":"2026-12-20T08:14:54+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-556","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npm test","duration_ms":102932,"exit_code":0}
 {"ts":"2026-12-20T08:15:17+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-556","step":"develop","status":"ok","note":"synchronisation 2","iterations":null,"duration_ms":176279}
+{"ts":"2026-12-20T08:15:23+01:00","run_id":"-","type":"step_start","task":"task-574","step":"start"}
+{"ts":"2026-12-20T08:17:29+01:00","run_id":"-","type":"step","task":"task-574","step":"start","status":"failed","note":"lane.sh claim code 1, journal modifié localement et sur origin/develop","iterations":null,"duration_ms":125473}

@@ -65,3 +65,12 @@ Voir `tests/Features/Mss/BrowserTestPreparation.feature`.
 - **Hébergement HDS** — non applicable, aucune donnée de santé personnelle.
 - **Sécurité et confidentialité** — conserver la protection des échanges et masquer secrets, identifiants et contenus.
 - **AIPD / impact RGPD** — inchangé, aucun nouveau traitement de données personnelles.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-574 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | failed | 2 min 05 s | — | — | — | lane.sh claim code 1, journal modifié localement et sur origin/develop |
+| **Total cycle** | | **2 min 05 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
