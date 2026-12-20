@@ -16565,3 +16565,8 @@
 {"ts":"2026-12-20T13:41:52+01:00","run_id":"-","type":"step","task":"task-576","step":"review","status":"ok","note":"","iterations":null,"duration_ms":34449}
 {"ts":"2026-12-20T13:41:53+01:00","run_id":"-","type":"step_start","task":"task-576","step":"tech-writer"}
 {"ts":"2026-12-20T13:41:53+01:00","run_id":"-","type":"step","task":"task-576","step":"tech-writer","status":"skipped","note":"aucun EPIC lié","iterations":null,"duration_ms":192}
+{"ts":"2026-12-20T13:49:18+01:00","run_id":"-","type":"cmd","task":"task-566","step":"e2e","repo":"client-mobile","kind":"e2e","label":"both","cwd":"Client/Mobile","cmd":"npm run e2e:headless:all","duration_ms":182137,"exit_code":0}
+{"ts":"2026-12-20T13:49:29+01:00","run_id":"-","type":"cmd","task":"task-566","step":"e2e","repo":"api-mail","kind":"e2e","label":"gate","cwd":".","cmd":"dotnet Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog Api/Mail/e2e/scenarios.yml --scope socle --report mobile=/tmp/forge-e2e/task-566/mobile-report.json --report angular=/tmp/forge-e2e/task-566/angular-report.json --out /tmp/forge-e2e/task-566/e2e-log.md","duration_ms":662,"exit_code":0}
+{"ts":"2026-12-20T13:49:55+01:00","run_id":"-","type":"step","task":"task-566","step":"e2e","status":"ok","note":"socle + 0 scénarios créés, mobile 1/1, angular 2/2 dont 1 flaky, parité verte","iterations":null,"duration_ms":221804}
+{"ts":"2026-12-20T13:49:55+01:00","run_id":"-","type":"step_start","task":"task-566","step":"review"}
+{"ts":"2026-12-20T13:50:17+01:00","run_id":"-","type":"cmd","task":"task-566","step":"review","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx stylelint libs/mss/**/*.scss --quiet","duration_ms":11411,"exit_code":0}
