@@ -103,3 +103,73 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 - **Référentiels métier** : aucun.
 - **Hébergement HDS** : inchangé — aucune donnée nouvelle.
 - **AIPD / impact RGPD** : inchangée — même finalité, mêmes données, mêmes destinataires.
+
+## Branches
+
+> **Pré-flight** — client-angular basculé : feat/hpf-task-564-mesures-de-la-charte-lot-3-detail-du (task-564 en done-) → feature/nova-mss-weda-integration @55cefc86
+> forge NON MIS À JOUR avant réservation (journal local). Synchronisation réussie par lane.sh claim.
+
+- `client-angular` (pushed, TFS) : feat/hpf-task-567-mesures-de-la-charte-lot-6-contacts — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-567 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 43 s | 1 (43 s) | — | — | client-angular 1B/0T |
+| /develop | ok | 15 min 42 s | 4 (2 min 12 s) | 3 (6 min 08 s) | — | client-angular 4B/3T |
+| /review-code | ok | 2 min 01 s | — | — | — | — |
+| **Total cycle** | | **19 min 27 s** | **5 (2 min 56 s)** | **3 (6 min 08 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : capture ×11 (18 min 36 s), lint ×6 (1 min 20 s)
+
+## Develop log
+
+- frontend-design : appliqué (contacts, annuaire, réglages, signatures, modèles, boîtes, envois et widgets).
+- Conserver les composants, la hiérarchie et le focus, sans toucher aux gabarits.
+- Utiliser les jetons de mesure Weda, arrondis au plus proche puis au supérieur en cas d’égalité. Comparer les mêmes vues de test avant et après.
+- Serena : indisponible (MCP absent), repli git grep.
+
+- Seul client-angular change. Aucun contrat, endpoint ni parcours modifié. Pas de publication NuGet.
+- Retrait de la liste d’attente et de la désactivation de la règle dans `front/stylelint.config.mjs`. Avant migration, Stylelint compte 364 erreurs. Après migration des 11 feuilles, dont le formulaire de rattachement et le widget de notification, 0 erreur et 21 avertissements hors du lot.
+- Vérification des propriétés par recherche et comparaison avec `55cefc86` et les définitions de la charte. 546 substitutions, 27 jetons définis, aucune mesure fixe restante sur les propriétés visées. Les dimensions et bordures sont conservées.
+- La convention `mesure-hors-charte` couvre désormais tout `libs/mss` et rappelle de mesurer les en-têtes avec actions.
+- Nouveau contact, contrôle Playwright sur la carte d’identité. Le dépassement horizontal de 11 px à la base atteignait 15 px après arrondi. Le titre peut maintenant se répartir sur plusieurs lignes et le groupe de boutons se replie si nécessaire. Mesure finale de 0 px de dépassement et 12 px entre titre et groupe à 768, 920, 1 024, 1 280 et 1 920 px de large.
+
+### Comparaisons sous Chromium
+
+Même montage weda2 de test, données synthétiques, 1 920 × 1 080, racine de 16 px. Base `55cefc86` et branche. Pour la gestion et le rattachement, comparaison après chargement de l’annuaire dans la même page avec les styles de base recompilés et encapsulés. Les réglages avaient déjà un défilement vertical, dont l’amplitude augmente de 116 px sur la page entière. Aucun nouveau défilement, chevauchement ni texte coupé observé dans les vues comparées.
+
+| Vue | Avant | Après | Écart visible |
+|---|---|---|---|
+| Contacts | [Avant](../Docs/audits/task-567/avant-contacts.png) | [Après](../Docs/audits/task-567/apres-contacts.png) | Lignes de navigation plus hautes de 4 px et pastilles plus arrondies. |
+| Nouveau contact | [Avant](../Docs/audits/task-567/avant-nouveau.png) | [Après](../Docs/audits/task-567/apres-nouveau.png) | Titre de la carte d’identité sur deux lignes, trois choix alignés à droite. |
+| Annuaire Santé | [Avant](../Docs/audits/task-567/avant-annuaire.png) | [Après](../Docs/audits/task-567/apres-annuaire.png) | Champs de recherche plus espacés en hauteur. |
+| Réglages | [Avant](../Docs/audits/task-567/avant-settings.png) | [Après](../Docs/audits/task-567/apres-settings.png) | Chaque section gagne 4 px de marge intérieure en haut et en bas. |
+| Lecture et densité | [Avant](../Docs/audits/task-567/avant-densite.png) | [Après](../Docs/audits/task-567/apres-densite.png) | Légers décalages des traits dans les aperçus et des sections voisines. |
+| Quota de la boîte | [Avant](../Docs/audits/task-567/avant-quota.png) | [Après](../Docs/audits/task-567/apres-quota.png) | Marges de 5,6 à 6 px. Section décalée dans la page. |
+| Signatures | [Avant](../Docs/audits/task-567/avant-signatures.png) | [Après](../Docs/audits/task-567/apres-signatures.png) | État vide inchangé à l’œil. |
+| Modèles | [Avant](../Docs/audits/task-567/avant-templates.png) | [Après](../Docs/audits/task-567/apres-templates.png) | État vide inchangé. |
+| Choix de la boîte | [Avant](../Docs/audits/task-567/avant-select.png) | [Après](../Docs/audits/task-567/apres-select.png) | Pas de changement visible. |
+| Rattachement | [Avant](../Docs/audits/task-567/avant-onboarding.png) | [Après](../Docs/audits/task-567/apres-onboarding.png) | Liste des boîtes inchangée. |
+| Gestion des boîtes | [Avant](../Docs/audits/task-567/avant-accounts.png) | [Après](../Docs/audits/task-567/apres-accounts.png) | Liste et formulaire inchangés. |
+| Envois en attente | [Avant](../Docs/audits/task-567/avant-pending-sends.png) | [Après](../Docs/audits/task-567/apres-pending-sends.png) | État vide inchangé à l’œil. |
+
+- Commit client-angular `ea0eab07 feat(mss): aligner les mesures des formulaires et généraliser le contrôle Stylelint — task-567`. Build weda2 vert après relance (un processus interrompu, code 143). Suite npm test verte, 13 cibles dont 9 en cache. ESLint ciblé sans erreur, 11 SCSS sans configuration ESLint, vérifiés par Stylelint. Marqueur vert posé après envoi.
+- Deux démontages de capture signalent un arrêt forcé après trois minutes. Ports et conteneurs vérifiés libres après chaque passage.
+- Passe qualité §Q en session (outil natif simplify absent). Réutilisation des jetons, aucune abstraction ajoutée, pas de simplification supplémentaire. Contrôle du diff et fins de ligne verts. Sept critères vérifiés, socle à jouer après approbation.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- client-angular approved at `ea0eab07c2ccfecd1ef923422e868e7e1464f303`. Relecteur indépendant `reviewer` (Claude Opus 5.5 en lecture seule). 11 feuilles et configuration relues. Jetons, arrondis et retrait de la liste conformes. Aucun bloquant ni arbitrage.
+- Règles 1b et 1c sans objet, aucun endpoint ni parcours modifié.
+- Serena : indisponible (connexion), repli Grep du relecteur et git grep.
+- Suggestions hors diff : harmoniser les zéros sans unité de mailbox-select et attach-confirmation, étendre le contrôle aux décalages et aux graisses en mots. Vérification complémentaire inscrite dans la convention.
+- Contrats, avertissements préexistants de lecture tolérante sur 14 champs mobile et 13 Angular.
+
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
