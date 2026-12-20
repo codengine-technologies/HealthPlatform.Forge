@@ -1,3 +1,5 @@
+Résolu le 2026-12-20 : synchronisation 1 sur le poste (décision humaine), puis PR 12698 mergée (`253f6f42`).
+
 # merge-task-557 — PR client-angular 12698 en conflit avec la branche d'intégration
 
 **Étape** : `/merge task-557 --i-tested` (2026-12-20), sur le poste.

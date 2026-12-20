@@ -144,8 +144,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /lint-mobile | skipped | 0.9 s | — | — | — | synchronisation 1 — client-mobile non touché |
 | /e2e | ok | 1 min 45 s | — | — | — | e2e ×5 (4 min 24 s) |
 | /review | ok | 26 s | — | — | — | — |
-| /tech-writer | ok | 1 min 12 s | — | — | — | — |
-| **Total cycle** | | **10 min 32 s** | **3 (1 min 20 s)** | **7 (7 min 06 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 1.0 s | — | — | — | E029 : task-551 et task-557 livrées |
+| **Total cycle** | | **9 min 20 s** | **3 (1 min 20 s)** | **7 (7 min 06 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×1 (2.5 s), lint ×8 (2 min 17 s)
 
@@ -368,3 +368,12 @@ Socle + 0 scénarios créés. Les deux rapports et scope.txt concordent.
 ## PRs
 
 - client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12698 (awaiting-human-merge)
+
+## Merged
+
+- Date : 2026-12-20, par `/merge task-557 --i-tested` (attestation humaine, HAG), après la synchronisation 1.
+- client-angular : PR 12698 complétée (squash) dans `feature/nova-mss-weda-integration` → `253f6f42`, label retiré,
+  branche source supprimée sur TFS, branche locale supprimée.
+- Nuit e2e : nuit du 2026-12-20 verte (`nightly.py merge-check` 0).
+- CI `develop` : sans objet, aucun dépôt GitHub dans la task.
+- Staging : aucune branche staging (task partie par `/pilote`).
