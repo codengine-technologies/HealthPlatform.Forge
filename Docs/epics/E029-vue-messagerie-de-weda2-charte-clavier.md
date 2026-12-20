@@ -30,6 +30,7 @@
   - [5.10 Vérifier le quota de la boîte et la sélection dans les listes](#510-vérifier-le-quota-de-la-boîte-et-la-sélection-dans-les-listes)
   - [5.11 Lire les dossiers et les résultats de recherche](#511-lire-les-dossiers-et-les-résultats-de-recherche)
   - [5.12 Classer un message dans un nouveau dossier](#512-classer-un-message-dans-un-nouveau-dossier)
+  - [5.13 Agir sur un message ouvert au clavier](#513-agir-sur-un-message-ouvert-au-clavier)
 - [6. Règles métier transverses](#6-règles-métier-transverses)
 - [7. Contraintes et hypothèses](#7-contraintes-et-hypothèses)
 - [8. Critères d’acceptation](#8-critères-dacceptation)
@@ -81,9 +82,9 @@ Le médecin retrouve dans la messagerie les repères visuels et les mots qu'il c
 | Espacement des formulaires | Repérer les choix du type de contact et distinguer les sections des réglages. | task-567 | ✅ Validée |
 | Commandes de la liste | Sélectionner un message, le déplacer ou créer un dossier avec les commandes de Weda. | task-568 | ✅ Validée |
 | Champs de recherche | Combiner des critères, relancer une recherche récente et sélectionner plusieurs résultats au clavier. | task-569 | À valider |
-| Commandes de lecture | Retrouver les commandes de Weda dans le détail d’un message. | task-570 | En cours |
+| Commandes de lecture | Répondre, classer le message et acquitter un résultat de biologie avec les boutons de Weda. | task-570 | À valider |
 | Commandes de rédaction | Utiliser les contrôles de Weda pour rédiger, dialoguer et interroger l’assistant. | task-571 | En cours |
-| Commandes de la fiche patient | Retrouver les boutons et les champs de Weda sur la fiche et le tableau de bord. | task-572 | En cours |
+| Commandes de la fiche patient | Filtrer les résultats de biologie et ouvrir le dossier depuis le tableau de bord avec les commandes de Weda. | task-572 | À valider |
 | Commandes de gestion | Utiliser les contrôles de Weda dans le journal, les contacts et les réglages. | task-573 | Prévue |
 
 Le [bilan d’avancement](#état-de-couverture-2026-12-20) figure en fin de document.
@@ -116,6 +117,8 @@ flowchart TD
     N --> O["Vérifier son adresse MSSanté"]
     A --> H["Rechercher un patient"]
     H --> I["Ouvrir sa fiche et consulter ses résultats"]
+    I --> W["Choisir la période à comparer"]
+    J --> X["Afficher les messages d’un patient"]
     E --> G["Sélectionner plusieurs messages pour les trier"]
 ```
 
@@ -146,12 +149,14 @@ Appuyez sur Tab pour rejoindre le message ouvert ou, à défaut, le premier mess
 1. Recherchez un patient et vérifiez son identité sur la fiche. Dans « Documents », dépliez le compte rendu pour lire les résultats ou choisissez « Voir le document » pour l’ouvrir dans une fenêtre. Lorsque la fiche contient des résultats, « Synthèse biologie » permet de les comparer par date.
 2. Dans la grille et sur les jauges, le vert indique une valeur normale, l’ambre une anomalie et le rouge une valeur critique. Une valeur sans signalement peut aussi apparaître en couleur neutre.
 3. Sur la petite courbe, un point ambre signale un écart. Lisez la cellule correspondante pour connaître sa gravité. Survolez la valeur pour consulter les bornes de référence et, si elle est fournie, l’interprétation du laboratoire. La flèche indique l’évolution par rapport à la mesure précédente.
+4. Dans « Synthèse biologie », choisissez trois, six ou douze mois, ou « Tout ». Au clavier, utilisez les flèches pour changer la période puis Tab pour passer à la commande suivante. Les colonnes de dates suivent votre choix.
 
 ### 5.5 Lire le tableau de bord
 
 1. Repérez le compteur « Non lus » à son trait bleu. Les nombres sur fond bleu indiquent les messages non lus pour chaque étiquette.
 2. Consultez les tuiles « À traiter » et « Bio en attente d’acquittement ». Cliquez sur le nombre de comptes rendus à acquitter pour ouvrir la liste correspondante.
 3. Dans les cartes de patients, un trait ambre signale une anomalie et un trait rouge un résultat critique. Le trait reste visible lorsque vous survolez la carte.
+4. Dans le menu « Actions » de la carte, choisissez « Filtrer mails sur ce patient » pour retrouver ses messages. « Voir le dossier patient » est indisponible si son identité nationale de santé n’est pas qualifiée.
 
 ### 5.6 Rédiger et suivre une conversation
 
@@ -199,6 +204,12 @@ Appuyez sur Tab pour rejoindre le message ouvert ou, à défaut, le premier mess
 1. Au-dessus des dossiers, choisissez « Nouveau dossier ». Saisissez son nom et validez avec « Créer le dossier ».
 2. Dans la liste, activez « Mode sélection » et cochez le message. Cliquez sur « Déplacer » et choisissez le dossier que vous venez de créer.
 3. Ouvrez ce dossier pour retrouver le message. Au clavier, le contour de la commande indique où vous vous trouvez.
+
+### 5.13 Agir sur un message ouvert au clavier
+
+1. Attendez la fin du chargement du message pour utiliser « Répondre », « Répondre à tous » ou « Transférer ».
+2. Pour imprimer ou déplacer le message, rejoignez « Plus d’actions » avec Tab. Ouvrez le menu avec Entrée ou Espace. Tab parcourt les commandes et Maj+Tab revient en arrière. Échap referme le menu et vous ramène à « Plus d’actions ».
+3. Dans le volet « Traitement », choisissez l’action sous le compte rendu concerné. Dans la fenêtre de confirmation, ajoutez une note si nécessaire, puis confirmez ou annulez.
 
 ---
 
@@ -256,12 +267,12 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Espacement des formulaires | ✅ Validée | 100 % | task-567 |
 | Commandes de la liste | ✅ Validée | 100 % | task-568 |
 | Champs de recherche | À valider | 100 % | task-569 |
-| Commandes de lecture | En cours | 0 % | task-570 |
+| Commandes de lecture | À valider | 100 % | task-570 |
 | Commandes de rédaction | En cours | 0 % | task-571 |
-| Commandes de la fiche patient | En cours | 0 % | task-572 |
+| Commandes de la fiche patient | À valider | 100 % | task-572 |
 | Commandes de gestion | Prévue | 0 % | task-573 |
 
-**Couverture EPIC consolidée de 82 %**. Sur 22 évolutions, dix-sept sont validées, une attend la recette humaine, trois sont en cours et une reste à réaliser.
+**Couverture EPIC consolidée de 91 %**. 20 évolutions sur 22 sont réalisées. 17 sont validées, 3 attendent la recette et 2 restent à réaliser.
 
 ---
 
@@ -287,6 +298,8 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 - v0.16 — Dans le carnet, les lignes de navigation sont plus espacées. Dans les réglages, davantage d’espace sépare les sections.
 - v0.17 — Pour classer un message, créer un dossier ou ajouter une étiquette, le médecin retrouve les boutons et les champs de Weda. Le contour du bouton indique quelle commande le clavier activera.
 - v0.18 — Les filtres cochés se repèrent dans la recherche. Au clavier, la touche Espace permet de sélectionner les résultats affichés depuis « Tout sélectionner ».
+- v0.19 — Dans le message et le volet de biologie, les boutons reprennent la présentation de Weda. Le menu « Plus d’actions » se ferme dès que vous le quittez au clavier.
+- v0.20 — Sur la fiche patient, les flèches permettent de changer la période des résultats. Sur le tableau de bord, les libellés longs des commandes restent lisibles sur plusieurs lignes.
 
 ---
 

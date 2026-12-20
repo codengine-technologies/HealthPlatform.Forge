@@ -66,20 +66,20 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 
 ## Definition of Done
 
-- [ ] Build passes : `nx build weda2` (0 erreur)
-- [ ] Tests pass : `npm test` dans `Client/Angular/front` (0 échec)
-- [ ] Fichiers du lot retirés de la liste d'attente du test « composants natifs » ; exceptions éventuelles déclarées
+- [x] Build passes : `nx build weda2` (0 erreur)
+- [x] Tests pass : `npm test` dans `Client/Angular/front` (0 échec)
+- [x] Fichiers du lot retirés de la liste d'attente du test « composants natifs » ; exceptions éventuelles déclarées
       avec leur raison
-- [ ] Tests unitaires des composants touchés mis à jour : chaque action rejouée sur le composant Weda (clic, clavier,
+- [x] Tests unitaires des composants touchés mis à jour : chaque action rejouée sur le composant Weda (clic, clavier,
       désactivé), vue rouge quand l'action n'est pas branchée
-- [ ] Specs e2e Angular des écrans du lot rejouées par `/develop` (`node e2e/mss-e2e/run.mjs --serve-only` puis
+- [x] Specs e2e Angular des écrans du lot rejouées par `/develop` (`node e2e/mss-e2e/run.mjs --serve-only` puis
       `npx playwright test --grep …`), vertes, liste consignée au `## Develop log` ; un sélecteur qui visait le
       `<button>` natif vise désormais le bouton dans le composant (`ds-button` ne recopie pas `data-testid` sur son
       bouton intérieur)
-- [ ] Noms accessibles conservés (task-548) : vérifiés par les tests ou l'inspecteur d'accessibilité, listés au
+- [x] Noms accessibles conservés (task-548) : vérifiés par les tests ou l'inspecteur d'accessibilité, listés au
       `## Develop log`
-- [ ] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
-- [ ] `/e2e` vert : socle
+- [x] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
+- [x] `/e2e` vert : socle
 
 ## Manual Test Plan
 
@@ -121,9 +121,14 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /start | ok | 2 min 02 s | — | — | — | — |
 | /develop | ok | 11 min 53 s | 5 (3 min 33 s) | 33 (1 h 12 min) | — | client-angular 5B/33T, Reprise 1, trois preuves rouges corrigées, 19 scénarios verts |
 | /review-code | ok | 1 min 07 s | — | — | — | APPROVED après reprise 1 |
-| **Total cycle** | | **15 min 03 s** | **5 (3 min 33 s)** | **33 (1 h 12 min)** | **0 (0.0 s)** | |
+| /lint-angular | ok | 6 min 12 s | 1 (27 s) | 1 (2 min 50 s) | — | 1 itération(s), client-angular 1B/1T, 0 erreur, aucun avertissement sur les ajouts |
+| /lint-mobile | skipped | 0.8 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 3 min 08 s | — | — | — | e2e ×2 (2 min 21 s), Socle + 0 scénarios créés, mobile 1/1 et Angular 2/2 joués, parité verte |
+| /review | ok | 49 s | — | — | — | APPROVED, 8 critères, PR #12720 en attente de recette humaine |
+| /tech-writer | ok | 1 min 10 s | — | — | — | E029, 22 tâches liées, 0 règle modifiée, task-driven |
+| **Total cycle** | | **26 min 25 s** | **6 (4 min 00 s)** | **34 (1 h 15 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×9 (2 min 38 s)
+Autres commandes mesurées : lint ×14 (4 min 39 s)
 
 ## Develop log
 
@@ -190,3 +195,56 @@ Aucun.
 - api-mcp        : aucun impact
 - client-mobile  : aucun impact
 - client-angular : aucun impact
+
+### Passage 3 (revue finale) — APPROVED
+
+- client-angular, build + tests : vert de /develop réutilisé (d3690c4a). Aucun diff depuis le passage 2. Branche à jour avec feature/nova-mss-weda-integration à 1b790ec2. Les huit critères sont vérifiés. Comparaison des écrans et parcours clavier complet à la recette humaine.
+- Règle 1b sans objet, catalogue inchangé, socle exécuté sur les deux clients et parité verte. /sonar hors périmètre, api-mail non touché. Aucun arbitrage ouvert. Les lectures tolérantes signalées sont sans effet.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
+## Lint log
+
+- Mode A, base origin/feature/nova-mss-weda-integration et filtre tag:scope:mss. Build et tests sur tout le périmètre affecté, comme en CI. Les deux écarts avec la CI sont la base et la restriction du lint à MSS.
+- Quatre cibles nx affected réussies, sans fichier JSON commun. Repli task-367 avec nx run-many pour mss, mss-lib et mss-e2e puis ESLint JSON sur les 53 fichiers du diff.
+- Avant et après, zéro erreur et 109 avertissements sur les trois projets dont 17 corrigibles hors lot. Sur le diff, 39 fichiers ignorés, 10 avertissements sur des lignes préexistantes et aucun sur les ajouts. Correcteur limité aux fichiers de la task, aucun changement.
+- 1 itération sur 5. Deux builds verts dont un en cache. Tests de quatre projets avec couverture sans cache, 5 530 tests JUnit sans échec, erreur ni omission.
+
+| Itération | Erreurs avant | Erreurs après | Build | Tests |
+|---|---|---|---|---|
+| 1 | 0 | 0 | ✓ | ✓ |
+
+## Lint mobile log
+
+- skipped — no mobile change
+
+## E2E log
+
+Hors socle, la quarantaine Angular E2E-COMPOSE-002 a 72 jours. Task-350 est archivée, retrait à décider par l’humain. Les neuf divergences mobile hors socle renvoient à task-450 et task-451, sans fiche retrouvée. Aucun de ces parcours n’est dans le verdict ci-dessous.
+
+Socle + 0 scénarios créés — aucune version augmentée.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | socle commun | ✅ jouée avec Angular | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 140,5 s |
+| angular | client-angular | ✅ jouée avec mobile | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 138,5 s |
+
+- Montage commun sur api-mail 56088339, mobile cf4ec4d8 et Angular d3690c4a. Mobile à jour sur develop. Aucun rapport réutilisé.
+- Mobile — montage 85,7 s, suite 36,1 s, parité 0,5 s, attente 16,4 s, démontage 1,5 s. Angular — montage 86,2 s, suite 51,6 s et parité 0,7 s. Pas de dépassement de 50 % de la médiane des dix derniers montages communs.
+- Catalogue Api/Mail/e2e/scenarios.yml identique à origin/develop. Aucune quarantaine ni divergence dans le socle. Aucun écran touché sans modification de spec. Démontage complet, six ports libres et aucun conteneur e2e résiduel.
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12720 — `awaiting-human-merge`, cible `feature/nova-mss-weda-integration`.
