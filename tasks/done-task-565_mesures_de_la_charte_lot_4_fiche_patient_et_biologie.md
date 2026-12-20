@@ -121,9 +121,12 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /sonar | skipped | 0.3 s | — | — | — | api-mail non touché |
 | /lint-angular | ok | 8 min 51 s | 3 (1 min 25 s) | 1 (5 min 23 s) | — | 1 itération(s), client-angular 3B/1T, 4/5 builds, exception prescription identique, à revérifier après synchronisation |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile inchangé |
-| **Total cycle** | | **25 min 56 s** | **6 (2 min 51 s)** | **2 (7 min 20 s)** | **0 (0.0 s)** | |
+| /e2e | ok | 5 min 50 s | — | — | — | e2e ×5 (8 min 06 s), socle après synchro, Angular rejoué, mobile réutilisé |
+| /review | ok | 46 s | 3 (25 s) | 1 (20 s) | — | client-angular 3B/1T, DOD 8/8, PR !12711, HAG |
+| /tech-writer | ok | 46 s | — | — | — | E029, 22 tâches, 0 RG, deux documents |
+| **Total cycle** | | **33 min 20 s** | **9 (3 min 17 s)** | **3 (7 min 40 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : capture ×5 (8 min 34 s), lint ×11 (1 min 58 s)
+Autres commandes mesurées : capture ×5 (8 min 34 s), lint ×12 (2 min 12 s)
 
 ## Develop log
 
@@ -168,6 +171,20 @@ Comparaison des boîtes et débordements du DOM, puis lecture des captures. Aucu
 - client-mobile  : aucun impact
 - client-angular : aucun impact
 
+### Passage 2 (validation finale avant synchronisation) — APPROVED
+
+- Relecture indépendante généraliste, diff e385cec6..HEAD vide, aucun constat. Serena : indisponible (MCP absent), repli git grep sans objet. Build et suite réutilisés par green.py sur e385cec6. Stylelint et contrats rejoués, mêmes verdicts. DOD 8/8, socle et parité verts, aucun changement de parcours.
+- Synchronisation normale, intégration 1cf14369 dans 1152f5a6, sans conflit ni correction. Les deux fichiers de prescription sont identiques à la cible, les 13 fichiers du lot sont identiques au commit approuvé. Build weda2 et suite complète verts après synchronisation, 13 cibles dont 12 en cache. Vert marqué par /review. Nouveau contrôle e2e sur cette empreinte avant PR.
+
+### Passage 3 (validation finale après synchronisation) — APPROVED
+
+- client-angular approved at `1152f5a622ba5b189eb6d754df2666e17e1e70f5`. Relecteur indépendant généraliste, résolution vide vérifiée par remerge-diff, 13 fichiers du lot inchangés. Serena : indisponible (MCP absent), repli git grep sans objet. Aucun bloquant ni suggestion.
+- Vert de /review réutilisé sur 1152f5a6. DOD 8/8. Règle 1b sans objet, catalogue inchangé, deux rapports exécutés et porte verte. Contrôle 4c identique.
+- api-mcp : aucun impact
+- client-mobile : aucun impact
+- client-angular : aucun impact
+- Amélioration continue — la règle Stylelint couvre douze feuilles de plus. Pour le démontage, contrôler les ports et conteneurs même quand le lanceur signale un délai (agents/e2e.md, étape 5).
+
 ## Sonar log
 
 - Étape sautée, api-mail inchangé.
@@ -191,6 +208,39 @@ Comparaison des boîtes et débordements du DOM, puis lecture des captures. Aucu
 
 La PR !12708 a été intégrée à 1cf14369 pendant la suite. La dérogation tombe à la synchronisation normale. Contrôler à nouveau les cinq builds avant ouverture de la PR.
 
+Après synchronisation normale avec 1cf14369 (task-576 intégrée), les cinq builds affectés passent, dont quatre en cache. Prescription recompilée à **445,64 ko** pour 1 Mo, budget inchangé. **Aucune dérogation retenue**.
+
 ## Lint mobile log
 
 - skipped — no mobile change
+
+## E2E log
+
+Quarantaine hors socle, E2E-COMPOSE-002 Angular depuis 72 jours, task-350 archivée, retrait réservé à l’humain.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| Mobile cf4ec4d | client-angular | Jouée avec Angular puis réutilisée sur la même empreinte (task-565 à 13 h 54) | 1 vert | 161,259 s puis 0 s |
+| Angular e385cec6 | client-angular | Jouée avec mobile | 2 verts | 158,477 s |
+| Angular 1152f5a6 | synchronisation | Rejouée seule | 2 verts | 142,366 s avant démontage |
+
+- Catalogue api-mail e31d4d17 sur develop. Aucun scénario ajouté ou versionné, aucun gabarit modifié. Aucun flaky, rouge, écart ou quarantaine sur le socle.
+- Montage commun 97,045 s. Suites mobile 45,456 s et Angular 59,617 s. Parité 0,550 et 0,597 s. Démontage 1,816 s. Médiane précédente des dix passages communs 182 s.
+- Rejeu Angular, montage 88,116 s, suite 53,432 s, parité 0,667 s. Démontage backend 1,967 s, alerte du lanceur après 3 min d’attente. Mesure totale 322,995 s, médiane 330 s. Six ports libres et aucun conteneur résiduel aux deux passages.
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12711 — awaiting-human-merge

@@ -118,10 +118,14 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /start | ok | 2 min 07 s | — | — | — | — |
 | /develop | ok | 10 min 06 s | 2 (1 min 23 s) | 2 (3 min 50 s) | — | client-angular 2B/2T |
 | /review-code | ok | 2 min 05 s | — | — | — | — |
-| /lint-angular | failed | 2 min 36 s | 1 (41 s) | — | — | 1 itération(s), client-angular 1B/0T, Budget prescription:build:production dépassé de 395,79 ko, arbitrage requis |
-| **Total cycle** | | **16 min 56 s** | **3 (2 min 04 s)** | **2 (3 min 50 s)** | **0 (0.0 s)** | |
+| /lint-angular | ok | 9 min 37 s | 4 (2 min 32 s) | 1 (5 min 46 s) | — | 1 itération(s), client-angular 4B/1T, Dérogation humaine limitée à prescription:build:production (+395,79 ko identiques), task-576 !12708. 12 cibles de tests vertes. |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile inchangé |
+| /e2e | ok | 3 min 15 s | — | — | — | e2e ×5 (8 min 23 s), Socle joué en commun, mobile 1/1 et Angular 2/2, parité verte |
+| /review | ok | 13 min 37 s | 2 (23 s) | 2 (4 min 27 s) | — | client-angular 2B/2T, APPROVED 6820f359, task-576 intégrée, 445,64 ko sans dérogation. Socle confirmé, PR !12712. |
+| /tech-writer | ok | 55 s | — | — | — | — |
+| **Total cycle** | | **41 min 45 s** | **8 (4 min 19 s)** | **5 (14 min 04 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : capture ×7 (12 min 42 s), lint ×9 (1 min 46 s)
+Autres commandes mesurées : capture ×7 (12 min 42 s), lint ×14 (2 min 46 s)
 
 ## Develop log
 
@@ -175,9 +179,84 @@ Contrôle Playwright des rectangles du correcteur et de l’accusé de lecture �
 
 La comparaison des rectangles à trois largeurs reproduit le recouvrement que masque un contrôle de présence. Le journal de développement conserve le constat et les captures. Vérifier la valeur calculée après recompilation avant de retenir une capture à chaud.
 
+### Passage 2 (validation finale) — APPROVED
+
+- client-angular approved at `6820f3598045786549feb02f0cf7dfce778872da`. Marqueur vert vérifié sur la tête poussée. Relecture indépendante par `reviewer` depuis `54b7cea0`. La synchronisation avec `1cf14369` apporte deux fichiers de Prescription, sans conflit ni modification MSS. Aucun bloquant. La suggestion du passage 1 reste non bloquante.
+- Les deux contrôles demandés par la relecture sont verts sur la tête publiée, budget de Prescription et socle E2E. Les huit critères sont vérifiés, dont les onze retraits, la recherche des mesures fixes, les dix comparaisons et la passe frontend-design. Recette manuelle à effectuer avant fusion.
+- Aucune modification de contrat, d’accès serveur ou de parcours. Règle 1b sans objet. /sonar skipped — api-mail non touché.
+- api-mcp : aucun impact
+- client-mobile : aucun impact
+- client-angular : aucun impact
+- Lectures tolérantes inchangées, 14 champs mobiles et 13 Angular.
+- Serena : disponible mais non utilisé (0 recherche de symbole). Aucun symbole appelé ailleurs dans le diff. Alias et périmètre contrôlés par Grep et `git diff --name-only`.
+- Aucune reprise de développement ni décision en attente.
+
+#### Amélioration continue
+
+Le contrôle géométrique de la barre de rédaction à trois largeurs est décrit dans le journal de développement. Aucun nouvel écart de parité ou test instable. Au démontage Angular, le délai de trois minutes peut expirer sur un enfant déjà terminé. Vérifier son état, les ports et les conteneurs avant de conclure à une fuite.
+
 ## Lint log
 
 - /lint-angular, mode A, itération 1. Base `origin/feature/nova-mss-weda-integration` à f8779f84. Repli task-367 par intersection des projets touchés avec `tag:scope:mss`, puis `nx run-many`. Aucune erreur. 57 avertissements mss-lib et 52 mss-e2e hors diff. Deux cibles en cache sur trois.
 - ESLint ciblé sur les douze fichiers, avant et avec `--fix`, 0 erreur et 11 avertissements pour les SCSS hors configuration ESLint. Aucun changement. Patch initial vide et arbre propre après exécution. Aucun correctif à annuler.
 - Build affected sans filtre, code 1. weda2 (cache), mss, dmp et ins passent. Seul `prescription:build:production` dépasse le seuil de 1 Mo de 395,79 ko. Écart déjà documenté pour task-562 et suivi par task-576. Aucune dérogation appliquée.
 - Arrêt étape 2, [arbitrage](../questions/task-563.md). Les tests affected avec couverture et le second lint restent à jouer. Pas de /lint-mobile, /e2e, validation finale, PR ou /tech-writer. Les captures en mode service ne constituent pas un verdict E2E.
+
+### Reprise du 20 décembre 2026 après arbitrage humain
+
+La [décision humaine](../questions/task-563.md) s’applique au seul échec de `prescription:build:production`. Comparaison sur forge-1 avec Node 24.24.0, les mêmes dépendances, les mêmes manifestes et verrou, deux arbres distincts et des caches Nx neufs. Commande dans `front` sur les deux révisions, `npx nx build prescription --configuration=production --output-style=static`.
+
+| Révision | Initial | Transfert estimé | Budget inchangé | Dépassement | Code |
+|---|---:|---:|---:|---:|---:|
+| Intégration seule `origin/feature/nova-mss-weda-integration`, copie jetable `f8779f84` | 1,40 Mo | 270,54 ko | 1 Mo | 395,79 ko | 1 |
+| task-563 `54b7cea0` | 1,40 Mo | 270,54 ko | 1 Mo | 395,79 ko | 1 |
+
+Les fichiers initiaux `chunk-NKHIU4UF.js`, `main-JMP2LMYJ.js` et `styles-MQBMJK2J.css` ont les mêmes empreintes et tailles. Le build complet des cinq projets affectés confirme cet unique échec. Dérogation limitée à ce dépassement identique, correction suivie par task-576 ([weda2-frontend !12708](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12708)). Aucun budget modifié, aucun projet écarté du build ou des tests.
+
+| Itération | Erreurs avant → après | Avertissements avant → après | Build | Tests |
+|---|---|---|---|---|
+| 1, reprise de l’étape 2 | 0 → 0 | 109 → 109 hors diff | weda2, mss, dmp et ins verts, Prescription en échec dérogé | 12 projets, 11 474 tests sans erreur, échec ni omission |
+
+Tests affected avec couverture et rapports JUnit sur cache neuf, 0/12 en cache. Second lint des trois projets MSS vert et ESLint ciblé inchangé, 11 SCSS sans configuration ESLint. Aucun correctif, aucun commit de lint. La validation complète de /develop reste la preuve du build et de la suite sur ce commit.
+
+### Synchronisation du 20 décembre avec task-576
+
+La PR [weda2-frontend !12708](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12708) a rejoint l’intégration avant l’ouverture de la PR de ce lot. Sur `6820f359`, après synchronisation avec `1cf14369`, `prescription:build:production` passe à **445,64 ko** initiaux (113,17 ko de transfert estimé) pour 1 Mo autorisé. Le budget reste inchangé. **La dérogation ne s’applique plus.**
+
+- Cinq builds affectés réussis, quatre en cache. Build weda2 confirmé en cache. Suite `npm test` réussie sur les treize cibles sans cache.
+- Douze projets affectés avec couverture, dont onze en cache et Prescription rejouée. JUnit dénombre 11 476 tests, sans erreur, échec ni omission.
+- Lint MSS reconfirmé en cache sur les trois projets et Stylelint sur mss-lib. Zéro erreur, 109 et 29 avertissements respectivement. Aucune modification du périmètre MSS depuis le passage initial.
+
+## Lint mobile log
+
+- skipped — no mobile change
+
+## E2E log
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| Mobile | Angular modifié | Jouée en commun | 1/1 | 163,74 s |
+| Angular | 54b7cea0 | Jouée en commun | 2/2 | 160,84 s |
+| Mobile | Empreinte inchangée | Réutilisée, task-563 du 20/12/2026 à 13 h 57 | 1/1 | 0 s |
+| Angular | 6820f359 | Rejouée après synchronisation | 2/2 | 157,22 s avant démontage |
+
+- Montage commun 98,24 s. Suites mobile 39,23 s et Angular 59,97 s. Parité 0,40 s et 0,61 s. Démontage 1,89 s.
+- Rejeu Angular, montage 98,27 s, suite 58,24 s, parité 0,67 s. Démontage du serveur en 1,99 s. Le lanceur a attendu 180 s sur un enfant déjà terminé (état Z), puis signalé un arrêt forcé. Ports libres et aucun conteneur e2e résiduel.
+- Catalogue `Api/Mail/e2e/scenarios.yml` sur develop e31d4d17, mobile cf4ec4d8. Aucun test instable ni ignoré, aucune quarantaine, divergence ou modification de parcours. Même verdict aux deux passages.
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12712 — awaiting-human-merge

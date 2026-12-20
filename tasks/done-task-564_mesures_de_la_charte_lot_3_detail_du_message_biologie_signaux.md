@@ -73,15 +73,15 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 
 ## Definition of Done
 
-- [ ] Build passes : `nx build weda2` (0 erreur)
-- [ ] Tests pass : `npm test` dans `Client/Angular/front` (0 échec)
-- [ ] Lint passes : stylelint sur `libs/mss` (0 erreur)
-- [ ] Fichiers du lot retirés de la liste d'attente stylelint ; la règle passe sur eux
-- [ ] Dans les feuilles de style du lot, vérifiable par `grep` : 0 espacement, arrondi, graisse ou interligne fixe hors
+- [x] Build passes : `nx build weda2` (0 erreur)
+- [x] Tests pass : `npm test` dans `Client/Angular/front` (0 échec)
+- [x] Lint passes : stylelint sur `libs/mss` (0 erreur)
+- [x] Fichiers du lot retirés de la liste d'attente stylelint ; la règle passe sur eux
+- [x] Dans les feuilles de style du lot, vérifiable par `grep` : 0 espacement, arrondi, graisse ou interligne fixe hors
       des exceptions commentées de la règle 3
-- [ ] Captures avant / après de chaque écran du lot dans le `## Develop log`, avec la liste des décalages visibles
-- [ ] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
-- [ ] `/e2e` vert : socle (aucun parcours ne change)
+- [x] Captures avant / après de chaque écran du lot dans le `## Develop log`, avec la liste des décalages visibles
+- [x] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
+- [x] `/e2e` vert : socle (aucun parcours ne change)
 
 ## Manual Test Plan
 
@@ -127,9 +127,12 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /sonar | skipped | 0.2 s | — | — | — | api-mail inchangé |
 | /lint-angular | ok | 11 min 02 s | 6 (3 min 12 s) | 3 (6 min 27 s) | — | 1 itération(s), client-angular 6B/3T, task-576 intégrée, 5 builds verts sans dérogation |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile inchangé |
-| **Total cycle** | | **25 min 23 s** | **7 (3 min 56 s)** | **4 (8 min 38 s)** | **0 (0.0 s)** | |
+| /e2e | ok | 3 min 15 s | — | — | — | e2e ×2 (2 min 27 s), socle joué, 3 verts, parité verte |
+| /review | ok | 2 min 14 s | — | — | — | APPROVED, PR !12710, budget respecté sans dérogation |
+| /tech-writer | ok | 1 min 06 s | — | — | — | E029, 22 tâches liées, 0 règle modifiée, modèle task-driven |
+| **Total cycle** | | **31 min 59 s** | **7 (3 min 56 s)** | **4 (8 min 38 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : capture ×7 (13 min 24 s), lint ×10 (2 min 13 s)
+Autres commandes mesurées : capture ×7 (13 min 24 s), lint ×11 (2 min 24 s)
 
 ## Develop log
 
@@ -181,6 +184,20 @@ Aucun nouveau chevauchement, texte coupé ou défilement observé à cette taill
 - Les feuilles migrées sont désormais contrôlées par Stylelint à chaque passage. Pour une comparaison depuis les messages non lus, conserver le même message ouvert entre les deux styles. La méthode et le piège du démontage Linux sont consignés dans le journal de développement.
 
 
+### Passage 2 (validation finale) — APPROVED
+
+- client-angular `02ca410907657e3dfc8220be3b8c9484dcd91659`. Relecteur indépendant `reviewer` via Claude Opus 5.5. Depuis `e80d3f7f`, seule l’intégration de task-576 a apporté deux fichiers. Résolution vide au contrôle `git show --remerge-diff`. Diff du lot intact. Aucun bloquant ni arbitrage.
+- Huit critères vérifiés. Build et suite complète réutilisés par marqueur vert de /lint-angular. Stylelint rejoué, 0 erreur et 22 avertissements hors diff. Grep, liste d’attente et 14 captures vérifiés. Socle joué sur les deux voies, 3 verts, parité verte. Aucun changement de parcours ou d’endpoint, règle 1b sans objet.
+- Serena : indisponible (MCP absent), repli git grep. Points S1 et S2 à regarder en recette.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
+#### Amélioration continue
+
+La comparaison au même chemin de compilation permet de vérifier les empreintes des fichiers initiaux sans faire varier l’estimation de transfert. Méthode consignée dans le journal du lint.
+
+
 ## Lint log
 
 - Mode A, base `origin/feature/nova-mss-weda-integration`, itération 1/5. Repli task-367 pour limiter le lint aux projets affectés de `tag:scope:mss` (mss-lib, mss-e2e, mss). 0 erreur, 109 avertissements hors diff dont 17 corrigibles. ESLint ciblé sur le diff, 0 erreur et 15 feuilles SCSS sans configuration ESLint. Auto-correction de stylelint.config.mjs sans changement. Patch initial vide, arbre propre.
@@ -210,3 +227,34 @@ Avant synchronisation, `npx nx build prescription --configuration=production --o
 ## Lint mobile log
 
 - skipped — no mobile change
+
+## E2E log
+
+> Hors socle, quarantaine Angular E2E-COMPOSE-002 depuis 72 jours, task-350 archivée. Retrait réservé à l’humain.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | client-angular | verte, jouée avec Angular | 1 vert | 146,15 s |
+| angular | client-angular | verte, jouée avec mobile | 2 verts | 143,43 s |
+
+- Montage commun 88,92 s. Mobile, suite 43,48 s et parité 0,72 s. Angular, attente backend 90,10 s, suite 52,43 s et parité 0,77 s. Démontage 1,96 s, ports libres et aucun conteneur résiduel.
+- Catalogue api-mail `e31d4d17`, mobile `cf4ec4d8`, Angular `02ca4109`. Aucun parcours modifié, aucun saut, rouge, flaky, écart ou quarantaine sur le socle.
+- Hors socle, divergences mobiles SEARCH-001/004/005/006/007/009 pour task-450 et SEARCH-008/010/012 pour task-451.
+
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12710 — cible `feature/nova-mss-weda-integration`, label `awaiting-human-merge`. Recette et fusion humaines.
