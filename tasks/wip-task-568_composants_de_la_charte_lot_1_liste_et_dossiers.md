@@ -109,3 +109,46 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 - **Référentiels métier** : aucun.
 - **Hébergement HDS** : inchangé — aucune donnée nouvelle.
 - **AIPD / impact RGPD** : inchangée — même finalité, mêmes données, mêmes destinataires.
+
+## Branches
+
+> client-angular  basculé : feat/hpf-task-565-mesures-de-la-charte-lot-4-fiche-patient (task-565 en done-) → feature/nova-mss-weda-integration @55cefc86
+> forge           NON MIS À JOUR : des modifications locales seraient écrasées (rien n'a bougé)
+> Journal de mesure conservé et synchronisation réalisée par lane.sh claim.
+
+- `client-angular` (pushed, TFS) : feat/hpf-task-568-composants-de-la-charte-lot-1-liste-et — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-568 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 2 min 02 s | — | — | — | — |
+| /develop | failed | 46 min 29 s | 10 (4 min 31 s) | 20 (1 h 22 min) | — | client-angular 10B/20T, Deux scénarios ciblés rouges sur deux bancs, correction hors périmètre |
+| **Total cycle** | | **48 min 32 s** | **10 (4 min 31 s)** | **20 (1 h 22 min)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×10 (3 min 49 s)
+
+## Develop log
+
+- Serena : indisponible (MCP absent), repli git grep.
+- frontend-design : appliqué (liste, dossiers, étiquettes, bandeaux et ossature).
+- Conserver les lignes denses et le point de tabulation de la liste. Reporter les noms sur les contrôles qui reçoivent le focus.
+- Donner la priorité au nouveau message et aux confirmations avec ds-button. Utiliser ds-button-icon pour les gestes de ligne et ds-input pour la saisie.
+- Garder les jetons de disposition Weda et confier les états interactifs aux composants.
+- Écart au décompte du 19 décembre sur 55cefc86. La liste de dossiers contient 7 boutons natifs au lieu de 8. Sur les 70 boutons natifs du lot, 69 passent à Weda, ainsi que deux saisies et une case. Les trois menus passent à ds-dropdown-menu. Seule la ligne de boîte conserve son bouton multiligne, dont le motif de refus doit rester lisible malgré la hauteur maximale des boutons Weda. La bannière des envois en attente employait déjà ds-button.
+- Le composant ds-button-icon est importé depuis le point d’entrée de l’atome Weda, absent de l’export global. Les attributs accessibles suivent le bouton ou le champ intérieur. Les menus CDK conservent le trajet depuis leur déclencheur.
+- Preuve rouge du garde-fou avant migration dans 13 gabarits, dont mail-list, mail-header et mail-tag. La liste d’attente distingue les fichiers des lots suivants de l’exception motivée.
+- Tests des actions sur contrôles intérieurs avant migration, 33 échecs. Mutation de la lecture des gabarits par mail-button-names.spec.ts, événements de clic et de menu débranchés, 12 gabarits rouges et 72 liaisons signalées, puis retrait de la mutation. Le test de tabulation a aussi détecté le tabindex 0 imposé par la case Weda.
+- Noms vérifiés par les tests de gabarits et de composants et les parcours clavier. Liste et lignes — Rechercher, Mode sélection, Sélectionner le message, Page précédente et Page suivante, Marquer lu ou non lu, Marquer important ou Retirer le drapeau, Supprimer, Ouvrir en conversation, Marquer traité ou Remettre à traiter, À traiter, Pour moi, retrait des deux filtres et Déplacer vers le dossier choisi.
+- Dossiers et étiquettes — Actualiser les dossiers, Nouveau dossier, Nom du dossier, Créer le dossier, Annuler la création, Options du dossier, Réduire ou Développer, chaque libellé de menu, Ajouter une étiquette, Nom du tag..., Annuler l’ajout, nom du choix ou de la création et Retirer l’étiquette suivie du nom.
+- Ossature et bandeaux — adresse courante comme nom du sélecteur, Réduire / Agrandir, Fermer l’avis, Synchro à la demande et Arrêter la synchronisation. Les commandes à texte conservent leur texte visible.
+- Dépôt applicatif touché — client-angular seul. Aucun contrat, DTO ni paquet publié. Aucun changement de catalogue ou de parcours attendu.
+- Build weda2 et suite npm test verts sur 13 projets, dont 2 827 tests de mss-lib dans 229 fichiers. TypeScript e2e sans erreur. ESLint sur les fichiers modifiés, nx lint mss-e2e et nx run mss-lib:stylelint sans erreur. Stylelint relève 25 avertissements dont quatre nouvelles déclarations multiples sur une ligne à reformater. Aucun lint de chaîne à ce stade.
+- Banc Angular de /develop monté avec node e2e/mss-e2e/run.mjs --serve-only, puis npx playwright test --grep, sans retry. 53 scénarios distincts, bilan du dernier passage de chacun après corrections et remontage.
+- Verts (51) — E2E-ASSIGN-001, E2E-ASSIGN-003, E2E-BIO-001, E2E-BIO-002, E2E-BIO-007, E2E-BIO-008, E2E-CONV-002, E2E-CONV-003, E2E-CONV-004, E2E-DASH-002, E2E-DETAIL-002, E2E-DETAIL-004, E2E-FOLDER-001, E2E-FOLDER-002, E2E-FOLDER-003, E2E-FOLDER-004, E2E-FOLDER-005, E2E-FOLDER-006, E2E-FOLDER-007, E2E-FOLDER-008, E2E-INBOX-001, E2E-INBOX-002, E2E-MAIL-001, E2E-MAIL-002, E2E-MAIL-006, E2E-MAILBOX-001, E2E-MAILBOX-002, E2E-MAILBOX-003, E2E-MAILBOX-004, E2E-MAILBOX-005, E2E-MAILBOX-006, E2E-MAILBOX-007, E2E-MAILBOX-008, E2E-RING-001, E2E-RING-005, E2E-RING-006, E2E-SEARCH-009, E2E-SEARCH-010, E2E-SEARCH-012, E2E-SEARCH-015, E2E-SHARED-002, E2E-TAG-001, E2E-TAG-002, E2E-TAG-003, E2E-TAG-004, E2E-TRIAGE-001, E2E-TRIAGE-002, E2E-TRIAGE-006, E2E-TRIAGE-007, E2E-TRIAGE-008, E2E-WEDA-001.
+- E2E-INBOX-002 vérifie le clavier après correction de la case. E2E-MAILBOX-008 reproduisait un décalage de 72 px dû au repère du panneau CDK, corrigé et rejoué au vert. E2E-DETAIL-004 mesurait un déplacement de 6,78 px à la saisie, corrigé en réservant la hauteur du champ. E2E-INBOX-001, E2E-DETAIL-004 et E2E-CONV-002 verts sur le second montage.
+- Rouges sur deux montages indépendants — E2E-AI-001 et E2E-AI-002 dans live-ai.e2e.ts. La sélection des lignes, l’ouverture du panneau et le résumé aboutissent. La première réponse du fournisseur scripté porte le numéro 2 au lieu de 1. Les assertions sont inchangées. Le contexte est compté comme une question côté banc api-mail. Voir questions/task-568.md.
+- Arrêt /develop, étape 5b, règles 6 et 7. Le correctif nécessaire est hors du dépôt autorisé. Branche distante au point de départ 55cefc86, 57 fichiers applicatifs locaux, aucun commit applicatif. Passe qualité, marqueur vert, revue, lint de chaîne, socle /e2e, PR et documentation non exécutés. Recette visuelle différée à la validation humaine.
+- Démontage des deux bancs de /develop par STOP. Les deux lanceurs ont signalé un arrêt forcé après trois minutes. Ports 5052, 8100, 4200, 3993, 3465 et 3143 libres, aucun conteneur e2e-dovecot ou e2e-greenmail résiduel. Signalements STOP vides retirés.
