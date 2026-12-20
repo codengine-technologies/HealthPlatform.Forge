@@ -1,7 +1,7 @@
 # todo-task-571.md — Composants de la charte, lot 4 : rédaction, conversation, assistant et fenêtres
 
 **Repos**: client-angular
-**Reprises**: 1
+**Reprises**: 3
 **Couloir**: forge-3
 **Dependencies**: task-563 (mergée : mesures), task-568 (mergée : garde-fou)
 **Epic**: E029
@@ -62,20 +62,20 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 
 ## Definition of Done
 
-- [ ] Build passes : `nx build weda2` (0 erreur)
-- [ ] Tests pass : `npm test` dans `Client/Angular/front` (0 échec)
-- [ ] Fichiers du lot retirés de la liste d'attente du test « composants natifs » ; exceptions éventuelles déclarées
+- [x] Build passes : `nx build weda2` (0 erreur)
+- [x] Tests pass : `npm test` dans `Client/Angular/front` (0 échec)
+- [x] Fichiers du lot retirés de la liste d'attente du test « composants natifs » ; exceptions éventuelles déclarées
       avec leur raison
-- [ ] Tests unitaires des composants touchés mis à jour : chaque action rejouée sur le composant Weda (clic, clavier,
+- [x] Tests unitaires des composants touchés mis à jour : chaque action rejouée sur le composant Weda (clic, clavier,
       désactivé), vue rouge quand l'action n'est pas branchée
-- [ ] Specs e2e Angular des écrans du lot rejouées par `/develop` (`node e2e/mss-e2e/run.mjs --serve-only` puis
+- [x] Specs e2e Angular des écrans du lot rejouées par `/develop` (`node e2e/mss-e2e/run.mjs --serve-only` puis
       `npx playwright test --grep …`), vertes, liste consignée au `## Develop log` ; un sélecteur qui visait le
       `<button>` natif vise désormais le bouton dans le composant (`ds-button` ne recopie pas `data-testid` sur son
       bouton intérieur)
-- [ ] Noms accessibles conservés (task-548) : vérifiés par les tests ou l'inspecteur d'accessibilité, listés au
+- [x] Noms accessibles conservés (task-548) : vérifiés par les tests ou l'inspecteur d'accessibilité, listés au
       `## Develop log`
-- [ ] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
-- [ ] `/e2e` vert : socle
+- [x] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
+- [x] `/e2e` vert : socle
 
 ## Manual Test Plan
 
@@ -118,11 +118,16 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 19 s | — | — | — | — |
-| /develop | ok | 43 min 07 s | 3 (1 min 29 s) | 21 (1 h 15 min) | — | client-angular 3B/21T |
-| /review-code | changes | 4 min 23 s | — | — | — | reprise 1 |
-| **Total cycle** | | **48 min 50 s** | **3 (1 min 29 s)** | **21 (1 h 15 min)** | **0 (0.0 s)** | |
+| /develop | ok | 2 min 23 s | 9 (2 min 57 s) | 40 (1 h 39 min) | — | client-angular 9B/40T, reprise 3 |
+| /review-code | ok | 1 min 05 s | — | — | — | — |
+| /lint-angular | ok | 5 min 45 s | 2 (53 s) | 2 (5 min 19 s) | — | 1 itération(s), client-angular 2B/2T |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 5 min 45 s | — | — | — | e2e ×5 (7 min 53 s), socle, parité verte |
+| /review | ok | 5 min 55 s | — | — | — | PR Azure DevOps #12721 ouverte, en attente de recette humaine |
+| /tech-writer | ok | 32 s | — | — | — | E029, 22 tâches liées, aucune règle modifiée, modèle task-driven |
+| **Total cycle** | | **22 min 47 s** | **11 (3 min 51 s)** | **42 (1 h 44 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×5 (1 min 18 s)
+Autres commandes mesurées : lint ×23 (7 min 35 s)
 
 ## Develop log
 
@@ -156,6 +161,25 @@ Autres commandes mesurées : lint ×5 (1 min 18 s)
 - Marqueur vert client-angular posé pour 67f11985. Sept critères sur huit vérifiés à cette étape. Socle à jouer après approbation et lint. Comparaison visuelle et vérification manuelle du parcours clavier à la recette humaine.
 - Sur les deux arrêts par STOP, le backend a rendu 0. Le parent synchrone a attendu trois minutes sur un processus terminé (état Z), puis annoncé un arrêt forcé. Ports et conteneurs vérifiés libres après les bancs. Suite de la chaîne avec /review task-571 --code.
 
+### Reprise 1 après /review
+
+- B1 corrigé dans client-angular, 4f5b5c5b, fix(mss) conserver l’avertissement de mise de côté sans carte. Le bouton Weda garde les états de la charte. Seule la mise de côté adapte les jetons d’avertissement, la largeur et la hauteur au libellé long.
+- Test « distingue la mise de côté uniquement sans carte » rouge dans le cas hors ligne avant correction, puis 43/43 tests verts du composant. Vérification Playwright temporaire sur weda2 avec simulation du signal de session sans carte. À 1440 et 1024 px, avant correction, bouton de 377 et 280 px, fond identique à l’envoi normal. Après correction, 132 × 76 px, fond d’avertissement, libellé contenu et 12 px avant les champs sur les deux fenêtres. Banc démonté, même délai d’attente sur le processus terminé, aucun résidu.
+- Serena : indisponible dans Codex, repli git grep. Adaptation limitée à la classe de l’envoi hors ligne, aucun autre appelant, pas de changement de logique. Passe qualité §Q en lecture directe, pas de simplification supplémentaire. Contrôles mécaniques, TypeScript E2E, Stylelint, ESLint (0 erreur, 15 avertissements, 35 fichiers ignorés), build weda2 et suite complète sur 13 projets verts, dont 9 en cache. Branche poussée et marqueur vert renouvelé.
+
+### Reprise 2 après /review
+
+- B1 clavier, liste fermée. Cinq tests rouges avant correction. Les flèches et Fin appliquent une fois le choix sans ouvrir la liste, Début retrouve l’invite sans émettre d’attribution et la liste ouverte conserve le clavier Weda. La valeur affichée reste celle du serveur.
+- B2 clavier, Espace maintenu sur l’acquittement des doublons. Le test basculait à nouveau dès le deuxième événement. Seules les répétitions d’Espace sur la case sont filtrées avant la bascule Weda. Les 14 tests des deux composants passent après les six échecs initiaux.
+- Serena : indisponible dans Codex, repli git grep. Vérification du détail, de l’attribution groupée et du dialogue de doublons. Abonnements locaux arrêtés à la destruction. Pas de changement de contrat, d’accès, ni de méthode d’envoi. Banc Angular remonté, E2E-DETAIL-004, E2E-ASSIGN-001, E2E-RING-003 et E2E-DASH-002 verts dès le premier essai. Démontage contrôlé.
+- Commit client-angular 45e119ab, fix(mss) conserver les gestes clavier pour l’attribution et les doublons. Contrôles mécaniques des 49 fichiers et passe qualité §Q en lecture directe, sans autre simplification. TypeScript E2E, Stylelint, ESLint (0 erreur, 15 avertissements, 35 fichiers ignorés), build weda2 et suite complète sur 13 projets verts, dont 9 en cache. Branche poussée et marqueur vert renouvelé.
+- Amélioration continue — preuves de non-régression dans les tests des deux composants, compteurs composant-natif et jsdoc/require-jsdoc actualisés dans conventions/angular.md. La consigne sur la liste fermée et l’appui maintenu est arrivée après le premier commit du lot.
+
+### Reprise 3 après /review
+
+- B3 typage, client-angular ffe0549a, test(mss) vérifier la case de doublons par son état accessible. TypeScript a confirmé TS2445 à la ligne 51 et 258 diagnostics au total. Après lecture de aria-checked sur la case rendue, le test conserve aussi l’assertion du bouton. Les 14 tests passent, le contrôle facultatif de tsconfig.spec.json retrouve exactement la répartition des 257 diagnostics de la base par code et fichier.
+- Aucun changement applicatif. Vérifications mécaniques et passe qualité §Q en lecture directe sans simplification supplémentaire. ESLint sur les 49 fichiers sans erreur, build weda2 en cache, npm test vert sur les 13 projets, branche poussée et marqueur vert renouvelé. Serena : indisponible dans Codex, repli git grep.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -175,3 +199,119 @@ Autres commandes mesurées : lint ×5 (1 min 18 s)
 #### Arbitrage humain
 
 Aucun.
+
+### Passage 2 (revue anticipée) — APPROVED
+
+- client-angular approved at `4f5b5c5b594f9733d771d67168281b0ff1568b93`. Relecteur indépendant reviewer (Opus 5.5). B1 corrigé sans récidive. Le relecteur a vérifié les fichiers puis le diff transmis directement après un refus de Bash. La forge a confirmé par git les trois fichiers de rédaction attendus, l’arbre propre et le marqueur vert.
+- Serena : utilisé (1 recherche sur les appelants de offline, confirmée au complément de lecture), complété par Grep sur les classes et jetons. Aucun autre appelant affecté. État sans carte vérifié par test rouge puis vert et mesures dans le navigateur.
+- ✅ Aucun bloquant ni arbitrage humain. Vérifier en recette le survol, le contraste de l’indicateur de progression et la distinction sans carte quand le bouton est désactivé, à 1024 et 1440 px.
+- Règles 1b et 14 sans objet côté serveur. Aucun nouveau parcours ni version de catalogue. Qualité, /sonar skipped — api-mail non touché.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
+### Passage 3 (validation finale) — CHANGES REQUESTED
+
+- Relecteur indépendant reviewer (Opus 5.5). Build + tests : vert de /develop réutilisé (4f5b5c5b). Socle et parité verts, aucun diff après approbation. Vérification du critère clavier à la suite de la mise à jour de la consigne composant-natif par task-572 reçue après la première implémentation.
+- Serena : utilisé (1 recherche, mail-detail et mail-list). Après refus de Bash chez le relecteur, la forge a vérifié par git show le select natif et la case native sur la base. Aucun nouvel endpoint ou parcours, aucune modification de trace ou de contrat. B1 du premier passage reste corrigé. Les deux constats suivants sont nouveaux.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
+#### À corriger par la reprise
+
+- ❌ B1 clavier — mail-assignee-picker.component.html:1. Rétablir Flèche bas puis Tab, Flèche haut, Début et Fin sur la liste fermée. Prouver les émissions et non-émissions, préserver la navigation ouverte.
+- ❌ B2 clavier — duplicate-cleanup-dialog.component.html:125. Éviter les bascules répétées sous Espace maintenu. Prouver une seule bascule avec plusieurs keydown.
+
+#### Arbitrage humain
+
+Aucun.
+
+### Passage 4 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur indépendant reviewer (Opus 5.5) sur le diff de reprise transmis et les fichiers complets. Avis APPROVED sur les deux corrections clavier. Serena : utilisé (2 recherches sur le sélecteur et onChange), complété par Grep. B1 et B2 corrigés. Aucun changement de contrat, d’accès ou de parcours.
+- La forge retient comme bloquant le défaut de typage classé en suggestion par le relecteur. L’accès direct au membre protected à la ligne 51 de la spec est nouveau et hors de la classe. La suite Vitest ne le compile pas avec le contrôle des types. La vérification TypeScript de référence ne signalait rien sur ce fichier.
+- ⚠️ Vérifier à la recette la navigation par lettre et Page précédente ou suivante dans la liste Weda. La navigation ouverte est vérifiée par Espace, Fin puis Entrée.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
+#### À corriger par la reprise
+
+- ❌ B3 typage — duplicate-cleanup-dialog.component.spec.ts:51. Remplacer la lecture directe de acknowledged par la vérification de l’état accessible rendu, en conservant la preuve sur le bouton de suppression groupée. Contrôler le diagnostic TS2445 avant et après.
+
+#### Arbitrage humain
+
+Aucun.
+
+### Passage 5 (revue anticipée) — APPROVED
+
+- client-angular approved at `ffe0549ac0800d905bc32c4536fcea758a673105`. Relecteur indépendant reviewer (Opus 5.5) sur le diff de reprise et les fichiers associés. Serena : utilisé (1 recherche sur acknowledged), complété par Grep sur ds-checkbox.
+- ✅ B3 corrigé, B1 et B2 clavier et envoi sans carte toujours conformes. Aucune récidive ni nouveau constat. La spec vérifie l’état exposé et la disponibilité de l’action. Aucun arbitrage ouvert. Règle 1b sans objet, aucune modification de contrat, de parcours ni de catalogue. /sonar skipped — api-mail non touché.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
+### Passage 6 (validation finale) — APPROVED
+
+- client-angular, build + tests : vert de /develop réutilisé (ffe0549a). Huit critères vérifiés. Le socle et la parité sont verts, aucun scénario créé ni versionné. La comparaison visuelle et la recette manuelle du clavier restent à l’humain.
+- Relecteur indépendant reviewer (Opus 5.5). Serena : utilisé (2 recherches), complété par Grep. L’accès Bash du relecteur était limité. La forge a confirmé par git l’absence de diff depuis ffe0549a, l’absence de fichiers non suivis, la branche poussée à jour et l’intégration à 1b790ec2.
+- ✅ Aucun bloquant, aucune récidive, aucun arbitrage. Aucun changement de contrat, d’accès ou d’endpoint. Règle 1b sans objet. /sonar skipped — api-mail non touché.
+- Amélioration continue — tests des gestes clavier et de l’avertissement hors ligne. Origines et occurrences consignées dans conventions/angular.md. Hors socle, E2E-COMPOSE-002 demeure en quarantaine au-delà de 14 jours, retrait réservé à l’humain.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
+## Lint log
+
+- Mode A, base origin/feature/nova-mss-weda-integration et lint limité à MSS. Build et tests sur tout le périmètre affecté comme au stage 2 de la CI.
+- Nx affected, quatre cibles vertes sans rapport JSON commun. Repli task-367, nx run-many sur mss, mss-lib et mss-e2e, ESLint JSON et correcteur sur les 49 fichiers. Aucun changement de code. Les 50 avertissements incluent 35 fichiers ignorés.
+- Deux builds verts dont un en cache. Couverture sans cache, 5 554 tests sans erreur ni échec sur quatre projets. Pas de correction manuelle.
+
+| Itération | Erreurs avant | Erreurs après | Avertissements avant | Après | Build | Tests |
+|---|---|---|---|---|---|---|
+| 1 | 0 | 0 | 50 | 50 | ✅ | ✅ |
+
+### Après les reprises 2 et 3
+
+- Même base et périmètre, même repli après quatre cibles Nx sans fichier JSON commun. Les trois projets MSS passent avant et après correction automatique. Aucun fichier changé. 15 avertissements et 35 fichiers ignorés, aucune erreur.
+- Deux builds réussis dont un en cache. Couverture sans cache, 5 562 tests verts sans omission sur quatre projets dont 2 870 dans mss-lib.
+
+| Itération | Erreurs avant | Erreurs après | Avertissements avant | Après | Build | Tests |
+|---|---|---|---|---|---|---|
+| 1 | 0 | 0 | 50 | 50 | ✅ | ✅ |
+
+## Lint mobile log
+
+- skipped — no mobile change
+
+## E2E log
+
+Premier passage joué sur les deux clients, mobile en 148,16 s et Angular en 145,62 s. Dernier passage ci-dessous. Hors socle, E2E-COMPOSE-002 en quarantaine depuis 72 jours, task-350 archivée. Retrait réservé à l’humain.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | client-angular modifié | Verte, réutilisée (task-571, 2026-12-20T20:11:31+01:00) | 1 réussi, 0 flaky, 0 rouge, 0 quarantaine | 0 s |
+| angular | client-angular modifié | Verte, jouée | 2 réussis, 0 flaky, 0 rouge, 0 quarantaine | 143,07 s |
+
+- angular, montage 90.11 s, application 0.12 s, suite 52.17 s, parité 0.64 s. Le lanceur a ensuite attendu trois minutes sur le processus terminé du backend et signalé un arrêt forcé. Durée totale mesurée 323,73 s.
+- Catalogue Api/Mail/e2e/scenarios.yml sur develop à 56088339. Aucune divergence ouverte ni quarantaine du socle. Aucun écran touché sans modification de spec E2E.
+- Démontage complet, ports libres et aucun conteneur E2E résiduel.
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12721 [label: awaiting-human-merge]
+- devops, psc-proxy-* : managed manually by the human

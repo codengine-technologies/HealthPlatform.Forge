@@ -155,7 +155,8 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   été joué sur le support e2e par /develop. Deux helpers d'une autre task, dans le même fichier touché, repris au
   même geste)
   et task-568 (paramètre open et documentation de la directive)
-- **Occurrences** : 19 (task-469 — deux helpers e2e de `functional.e2e.ts` laissés sans JSDoc par task-524 : le lint du projet `mss-e2e` n'avait pas été rejoué après leur ajout. task-468 — même cause que task-528 : un helper transposé du mobile, qui n'impose pas la JSDoc.
+  et task-571 (/develop, constructeur du sélecteur d’attribution sans JSDoc, reprise 2).
+- **Occurrences** : 20 (task-469 — deux helpers e2e de `functional.e2e.ts` laissés sans JSDoc par task-524 : le lint du projet `mss-e2e` n'avait pas été rejoué après leur ajout. task-468 — même cause que task-528 : un helper transposé du mobile, qui n'impose pas la JSDoc.
   **Après tout code du support e2e Angular, jouer `nx lint mss-e2e` avant le commit**) ; 16 (task-528 — la signature de `scenario()` a été transposée du support e2e mobile,
   qui n’impose pas la JSDoc, sans relire le bloc Angular. Un paramètre rest `...extraTags` prend
   son `@param extraTags`. Lors du passage du mobile vers Angular, comparer chaque paramètre avec
@@ -1572,8 +1573,21 @@ par lint sur du code frais est un échec de lecture de ce fichier.
 - **Libellé long** — Forcer un retour à la ligne en navigateur avec les styles Weda chargés. Mesurer
   que le contenu reste entre le haut et le bas du bouton. Vérifier la priorité du sélecteur compilé
   face aux règles de hauteur de Weda. La largeur seule ne détecte pas un débordement vertical.
-- **Origine** : task-568, task-572 (revue, reprise 1)
-- **Occurrences** : 2
+- **Origine** : task-568, task-572 (revue, reprise 1), task-571 (libellé sans carte, liste fermée et Espace maintenu)
+- **Occurrences** : 3
+
+### mss-control-recopie-l-hote — Un attribut recopié par `MssControlDirective` se pose sur l'hôte
+- **Règle** : convention projet
+- **Repos** : client-angular
+- **Consigne** : `MssControlDirective` (`libs/mss/src/ui/mss-control.directive.ts`) recopie sa liste d'attributs
+  (`aria-*`, `title`) de l'hôte Weda vers le contrôle intérieur à chaque détection, et **retire** du contrôle intérieur
+  tout attribut de la liste que l'hôte ne porte pas. Un attribut de cette liste se pose donc sur l'hôte (binding d'hôte
+  ou de gabarit), jamais directement sur le `<input>` ou le `<button>` intérieur. Avant d'ajouter un attribut à la liste,
+  chercher (`git grep "setAttribute('<attribut>'"`) les directives qui le posent sur le contrôle intérieur et les
+  passer sur l'hôte. Le test lit l'attribut **après une saisie** ou une seconde détection, pas seulement au premier
+  rendu : au premier rendu, la directive passe avant la pose et ne voit rien.
+- **Origine** : task-570 (synchronisation 1 avec task-569, revue : `aria-controls` retiré des listes de la recherche)
+- **Occurrences** : 1
 
 ### directive-selector — Nommer les attributs de directive en kebab-case
 - **Règle** : `@angular-eslint/directive-selector`
