@@ -2,6 +2,7 @@
 
 **Repos**: client-angular
 **Reprises**: 1
+**Synchronisations**: 1
 **Couloir**: forge-2
 **Dependencies**: task-564 (mergée : mesures), task-568 (mergée : garde-fou)
 **Epic**: E029
@@ -117,14 +118,14 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 52 s | 1 (48 s) | — | — | client-angular 1B/0T |
-| /develop | ok | 7 min 46 s | 8 (3 min 14 s) | 27 (1 h 12 min) | — | client-angular 8B/27T |
+| /develop | ok | 1 min 57 s | 9 (3 min 29 s) | 28 (1 h 13 min) | — | client-angular 9B/28T, synchronisation 1 |
 | /review-code | ok | 56 s | — | — | — | — |
 | /lint-angular | ok | 6 min 41 s | 1 (28 s) | 1 (3 min 01 s) | — | 1 itération(s), client-angular 1B/1T |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 01 s | — | — | — | e2e ×2 (2 min 33 s) |
 | /review | ok | 24 s | — | — | — | — |
 | /tech-writer | ok | 34 s | — | — | — | — |
-| **Total cycle** | | **21 min 19 s** | **10 (4 min 31 s)** | **28 (1 h 15 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **15 min 30 s** | **11 (4 min 45 s)** | **29 (1 h 16 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×13 (4 min 51 s)
 
@@ -156,6 +157,26 @@ Autres commandes mesurées : lint ×13 (4 min 51 s)
 - Recherche des appelants par git grep : changement limité au détail, sans modifier la directive de menu partagée. Les deux pièges sont consignés dans conventions/e2e.md.
 - Commit client-angular `c869ee05` fix(mss): fermer le menu à la sortie du focus et borner les libellés de rattachement — task-570. Build weda2 et suite complète npm test réussis (13 projets). ESLint des 55 fichiers après dernière édition sans erreur, Stylelint et tsc e2e verts. Passe qualité directe du diff et contrôles mécaniques sans modification supplémentaire. Vert marqué pour ce commit.
 - Banc ciblé démonté, six ports libres et aucun conteneur e2e résiduel. DOD 7/8, socle à jouer. Étape suivante /review task-570 --code.
+
+### Synchronisation 1
+
+Demandée par l'humain le 2026-12-20, après l'arrêt de `/merge task-570 --i-tested` : la PR !12719 était en conflit
+avec task-569 (!12717, squash `71953529`), fusionnée juste avant (`questions/merge-task-570.md`).
+
+- client-angular
+  - tête avant fusion : `c869ee05406be00e545834993ec306abad6500f8`
+  - base avant fusion : `1b790ec21b66fb12e928434bc6797970361a5fca`
+  - fusion : `51e5f0e639108b287067f0e7de424e667bf8d1bf` (`origin/feature/nova-mss-weda-integration` @ `71953529`, task-569)
+  - conflit : `front/libs/mss/src/native-controls.spec.ts`, liste d'attente des gabarits en contrôles natifs. Chaque
+    côté ne fait que retirer des entrées : 6 de la recherche par task-569, 12 du détail du message par task-570 (dont
+    `medical-html-frame.component.ts`), aucune commune. Résolution : les deux retraits, bloc en conflit supprimé.
+    L'entrée motivée de task-569 (`mail-search.component.html`, Du et Au) est gardée dans `exceptions`. Diff contre la
+    branche d'intégration : les seuls 12 retraits de task-570. `front/e2e/mss-e2e/specs/functional.e2e.ts` fusionné
+    automatiquement.
+  - aucune retouche de code au-delà de la résolution ; `package.json` et `package-lock.json` inchangés depuis la base.
+  - `npm run build` (`nx build weda2`) : vert (11 s) ; `npm test` : 13 projets verts, `mss-lib:test` rejoué (53 s),
+    les 12 autres inchangés depuis le cache Nx. Marqueur vert posé sur `51e5f0e6` après le push.
+  - PR !12719 de nouveau fusionnable (`mergeStatus=succeeded`).
 
 ## Code Review Summary
 
@@ -196,6 +217,16 @@ Aucun. Première revue, aucune récidive.
 - client-angular : build + tests, vert de /develop réutilisé (`c869ee05`). Aucun diff postérieur à l’approbation, pas de nouvelle relecture de code. DOD 8/8, socle et parité vérifiés sur les deux rapports. Essais visuels et manuels au HAG.
 - Aucune modification serveur ni changement de version au catalogue. Contrôle du contrat sans impact pour api-mcp, client-mobile et client-angular.
 - Base `origin/feature/nova-mss-weda-integration` déjà incluse. Aucune reprise de synchronisation. Ni blocage ni arbitrage humain.
+
+### Passage 4 (synchronisation, conflit au /merge) — CHANGES REQUESTED
+
+- Écrit par `/merge task-570 --i-tested` (2026-12-20) : `git merge-tree` sur l'intégration à jour trouve un conflit
+  (Azure affichait encore `mergeStatus=succeeded`, calculé avant la fusion de task-569) ; PR !12719 non complétée.
+- Dépôt : client-angular. Fichier en conflit : `front/libs/mss/src/native-controls.spec.ts`.
+- Apporté par `feature/nova-mss-weda-integration` : `71953529` feat(mss): appliquer les composants Weda à la
+  recherche — task-569.
+- Passage de synchronisation (task-539), pas une reprise : `**Reprises**` inchangé, `**Synchronisations**: 1`
+  (demandée par l'humain le 2026-12-20, `questions/merge-task-570.md`).
 
 ## Lint log
 
