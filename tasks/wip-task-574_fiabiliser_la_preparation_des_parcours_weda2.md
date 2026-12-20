@@ -74,7 +74,10 @@ Voir `tests/Features/Mss/BrowserTestPreparation.feature`.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 41 s | — | — | — | — |
-| **Total cycle** | | **1 min 41 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 18 min 04 s | 3 (17 s) | 10 (19 min 00 s) | — | client-angular 3B/7T, client-mobile 0B/2T, api-mail 0B/1T |
+| **Total cycle** | | **19 min 45 s** | **3 (17 s)** | **10 (19 min 00 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×3 (56 s)
 
 ## Branches
 - `client-angular` (pushed, TFS) : fix/hpf-task-574-fiabiliser-la-preparation-des-parcours — depuis feature/nova-mss-weda-integration @54f54a75
@@ -93,3 +96,10 @@ Voir `tests/Features/Mss/BrowserTestPreparation.feature`.
 
 - Observation temporaire des événements HTTP Node, limitée aux méthodes, ports, statuts et instants, sur les deux montages. Premier GET des réglages en commun, Playwright → 4200 → 5052, HTTP 200 après 1 446 ms dont 1 426 ms sur l’appel amont. Seul, même trajet, HTTP 200 après 2 564 ms dont 2 536 ms en amont. Les deux passages ont atteint les assertions clavier. Aucune coupure spontanée sur ces deux premiers appels.
 - Sur le banc seul, un relais TLS local de diagnostic a coupé la réponse vers Playwright après réception du 200 de weda2. Reproduction de `socket hang up` sans statut côté demandeur alors que la même lecture sur 5052 a répondu 200. La reproduction localise la coupure injectée entre Playwright et le relais, sans établir la cause de l’incident historique de forge-1 ni incriminer la concurrence.
+
+### Rejeux explicites après correction
+
+- Périmètre additionnel `E2E_SCOPE=socle,E2E-INBOX-002` (v1 existante, colonne mobile non applicable). D’abord `npm run e2e:headless:all` depuis Client/Mobile, ensuite `npm run e2e:mss` depuis Client/Angular/front. Montage partagé, 1/1 mobile et 3/3 weda2. Montage seul, 3/3 weda2. Zéro flaky, échec ou saut. Parités vertes à chaque passage, porte à deux rapports verte sur le passage partagé.
+- Premier GET du support directement sur 5052, HTTP 200 après 2 926 ms en commun et 3 345 ms seul. Navigateur inchangé. E2E-INBOX-002 atteint les assertions de focus, de navigation, de sélection et de retour au message. Dans chacun des deux montages, une sonde temporaire a comparé en mémoire le premier résultat et le JSON relu sur 5052 après le troisième POST (restauration). Égalité complète dans les deux cas, seul le booléen a été consigné.
+- Démontage contrôlé à chaque passage. Ports 4200, 47399, 5052, 8100, 3993, 3465 et 3143 libres. Aucun conteneur de session résiduel. Les services persistants Aspire sont conservés. En voie seule sur Linux, le lanceur attend le délai de 3 min alors que le processus enfant est déjà terminé (état Zs) et les ports libérés. Le signalement d’arrêt forcé du lanceur n’indique pas de backend restant.
+- DOD vérifiable 6/6. Aucune donnée clinique ni valeur sensible dans les diagnostics ajoutés. Contrôle humain du plan manuel différé au HAG. Étape suivante, /review task-574 --code.
