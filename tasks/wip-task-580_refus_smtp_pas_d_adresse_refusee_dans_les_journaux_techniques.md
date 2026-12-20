@@ -187,3 +187,40 @@ méthodes sont distinctes, mais deux couloirs en parallèle fusionneraient deux 
 
 **Ordre conseillé : task-580 d'abord** (correctif court, conformité PGSSI-S), **puis task-579**. Pour `/pilote`, les
 lancer l'une après l'autre. Chacune reste mergeable seule.
+
+## Branches
+
+> client-angular  basculé : feat/hpf-task-570-composants-de-la-charte-lot-3-detail-du (task-570 en done-) → feature/nova-mss-weda-integration @c77cbb36
+
+- `api-mail` (pushed) : fix/hpf-task-580-refus-smtp-pas-d-adresse-refusee-dans — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-580-refus-smtp-pas-d-adresse-refusee-dans
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-580 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 47 s | 1 (51 s) | — | — | api-mail 1B/0T |
+| /develop | ok | 44 min 39 s | 2 (1 min 38 s) | 4 (39 min 46 s) | — | api-mail 2B/4T |
+| **Total cycle** | | **46 min 26 s** | **3 (2 min 29 s)** | **4 (39 min 46 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : restore ×1 (8.3 s)
+
+## Develop log
+
+- api-mail, c37d33ec. Aucun changement de DTO, SDK, interop ou de parcours médecin.
+- Serena : indisponible (MCP absent), repli git grep. frontend-design : sans objet.
+- Masquage local à la transmission, avant tous les puits. SmtpFailureLog ne reçoit pour sortie que les diagnostics structurés, le nombre et les domaines des destinataires, le pseudonyme de boîte et la trace courante. Aucun filtre de texte dépendant du fournisseur. Les refus avant et après DATA remontent sans exception interne brute. Le résultat MDN reste fixe parce que deux autres producteurs le journalisent. DraftService journalise le type, sans exception.
+- Audit métier inchangé. PostgresAuditReader.Map ne projette pas ErrorDetails. Le registre conserve CODE-047 au statut task jusqu’au merge. Au HAG, vérifier la rétention des anciens journaux dans Seq avec l’exploitation.
+- Règle 1b, TestServer et services réels, PostgreSQL, Redis et Dovecot de UseCases. Seul le transport de remise est remplacé par RefusingSmtpClient dans la session, ou fourni par la fabrique substituée pour le MDN. Capture des deux hôtes, rendu, propriétés et exception complète. Pas de collecteur externe dans cette preuve.
+- Rouge avant correction sur 56088339, puis vert. RefusedRecipient_Is502WithoutTheServerReplyInAnyLog (direct, brouillon, confirmation et annule-et-remplace) valide le 502, le code et le détail fixe puis échoue sur le marqueur fictif. RefusedReceipt_DoesNotLogTheServerReply (accusé, 500 existant) et UnavailableDraftTransport_DoesNotLogTheNestedSmtpReply (brouillon, 503) échouent sur la même assertion. Quatre échecs unitaires attendus dans les tests des trois services, puis 5/5 verts sur le filtre.
+- Mutation isolant les relais, journal primaire déjà corrigé. Restaurer les exceptions internes SMTP rend rouges l’envoi direct, la confirmation, le remplacement et RefusalAfterData_IsUncertainWithoutTheServerReplyInAnyLog (503). Le brouillon refusé reconstruit sa propre exception et reste vert dans cette mutation. Restaurer le message MDN et l’exception de l’indisponibilité du brouillon rend rouges les deux autres tests. Fichiers restaurés et comparés, recompilation, suite complète verte.
+- Build 0 erreur, 0 avertissement. 9 339 tests réussis, 19 ignorés, 0 échec. Contrôles de la DoD exécutables satisfaits, vérification Seq en recette humaine.
+- Passe qualité §Q sur les 12 fichiers, réutilisation de RecipientDomains et MailboxPseudonym, diagnostics mutualisés, contrôles mécaniques sans résultat. Pas de simplification supplémentaire (lecture directe, commande native Claude absente).
+- Prévention dans conventions/csharp.md et garde HTTP des refus. Marqueur vert api-mail posé. Étape suivante /review task-580 --code.
+
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
