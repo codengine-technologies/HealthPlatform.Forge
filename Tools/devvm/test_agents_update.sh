@@ -8,7 +8,9 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 S="$HERE/agents-update.sh"
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
-mkdir -p "$T/bin"
+mkdir -p "$T/bin" "$T/home"
+# HOME jetable : le script ajoute ~/.local/bin au PATH, et celui d'une VM porte le vrai Codex.
+export HOME="$T/home"
 
 # Faux outils : l'état vit dans $T/state, chaque appel est consigné dans $T/calls.
 cat > "$T/bin/claude" <<'EOF'
