@@ -354,7 +354,9 @@ arbitre : `Tools/lanes/lane.sh` (tests : `bash Tools/lanes/test_lane.sh`).
   le task file laissait le journal sur la machine (180 lignes de forge-3 jamais poussées). Et `report.py --sync`
   garde les lignes de `## Timings` des étapes absentes du journal local, au lieu de les effacer.
 - **`metrics/timings.jsonl` fusionne en `union`** (`.gitattributes`) : des ajouts concurrents gardent
-  toutes les lignes au lieu d'un conflit.
+  toutes les lignes au lieu d'un conflit. Avant la fusion, `lane.sh claim` commite séparément les
+  mesures en attente, dont celle du début de `/start` (task-575). Ce commit reste local si la
+  réservation échoue. Seul le push de la réservation attribue la task au couloir.
 - **Nom du couloir** : `$FORGE_LANE`, sinon le nom de la machine (`lane.sh id`). Les VM le posent dans
   `~/.forge-vm.env`.
 - **VM** : création, provisionnement, clonage et service Orca par les scripts idempotents de

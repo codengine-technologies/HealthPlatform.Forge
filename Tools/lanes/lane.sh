@@ -8,7 +8,8 @@
 #   lane.sh id                       nom du couloir : $FORGE_LANE, sinon le nom de la machine
 #   lane.sh claim task-NNN           réserve la task (todo -> wip) de façon atomique, le push
 #                                    sur origin/develop fait foi ; écrit `**Couloir**:` ; imprime
-#                                    le nouveau chemin du task file
+#                                    le nouveau chemin du task file. Avant la fusion, commite à part
+#                                    les mesures en attente dans metrics/timings.jsonl.
 #   lane.sh sync "message" [chemin…] commite (les chemins donnés, sinon ce qui est indexé), fusionne
 #                                    origin/develop (merge, règle 4) et pousse, avec réessais
 #
@@ -106,6 +107,12 @@ cmd_claim() {
   local id=${1:?usage: lane.sh claim task-NNN} lane todo new busy i rc
   lane=$(lane_id)
   require_develop
+  # /start écrit avant la réservation. La fusion union ne protège que les lignes commitées.
+  # Ce commit reste local en cas de refus et survit au reset de la réservation lors d'un réessai.
+  local journal=metrics/timings.jsonl
+  if [ -f "$(root)/$journal" ] && ! git_cp diff --quiet HEAD -- "$journal"; then
+    commit_paths "chore($id): mesures avant réservation" "$journal" || return 2
+  fi
   for i in $(seq 1 "$TRIES"); do
     merge_origin; rc=$?; [ "$rc" -ne 0 ] && return "$rc"
     todo=$("$TASKFILE" path "$id" todo 2>/dev/null) || {
