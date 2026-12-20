@@ -1,3 +1,5 @@
+**Résolu (2026-12-20, décision humaine) : A.** Accepter la contre-pression existante (task-292) et son résultat pour les appels suivants, y compris un 503 possible après une écriture métier déjà faite. Ajouter le test de saturation du canal avec le vrai consommateur, en plus des preuves de reprise. Aucune trace acceptée ne doit être abandonnée.
+
 # Task-583 — Quel résultat rendre aux actes suivants si le canal d’audit se remplit pendant la double panne ?
 
 **Étape** : `/develop` — étape 4, après les preuves rouges, avant le choix de la politique de saturation.
