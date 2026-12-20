@@ -16387,3 +16387,6 @@
 {"ts":"2026-12-20T10:16:45+01:00","run_id":"-","type":"step","task":"task-562","step":"lint-angular","status":"failed","note":"prescription:build:production dépasse le budget de 395,79 ko","iterations":1,"duration_ms":201289}
 {"ts":"2026-12-20T10:18:02+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-561","step":"tech-writer"}
 {"ts":"2026-12-20T10:18:49+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-561","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":46381}
+{"ts":"2026-12-20T12:16:09+01:00","run_id":"-","type":"step_start","task":"task-562","step":"lint-angular"}
+{"ts":"2026-12-20T12:17:08+01:00","run_id":"-","type":"cmd","task":"task-562","step":"lint-angular","repo":"client-angular","kind":"build","label":"","cwd":"/tmp/t562.IHLl/base-ng/front","cmd":"npx nx build prescription --configuration=production --output-style=static","duration_ms":25509,"exit_code":1}
+{"ts":"2026-12-20T12:17:32+01:00","run_id":"-","type":"cmd","task":"task-562","step":"lint-angular","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npx nx build prescription --configuration=production --output-style=static","duration_ms":23764,"exit_code":1}
