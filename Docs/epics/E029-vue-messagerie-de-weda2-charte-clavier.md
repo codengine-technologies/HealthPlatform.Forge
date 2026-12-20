@@ -77,7 +77,7 @@ Le médecin retrouve dans la messagerie les repères visuels et les mots qu'il c
 | Espacement en lecture | Lire le détail et la biologie d’un message avec les interlignes de Weda. | task-564 | ✅ Validée |
 | Espacement de la fiche patient | Parcourir les documents et résultats avec les espacements de Weda. | task-565 | ✅ Validée |
 | Espacement des indicateurs | Retrouver les espacements de Weda dans le tableau de bord et le journal. | task-566 | ✅ Validée |
-| Espacement des formulaires | Repérer les choix du type de contact et distinguer les sections des réglages. | task-567 | En attente de recette |
+| Espacement des formulaires | Repérer les choix du type de contact et distinguer les sections des réglages. | task-567 | ✅ Validée |
 | Commandes de la liste | Utiliser les boutons de Weda dans la liste et les dossiers. | task-568 | En cours |
 | Champs de recherche | Utiliser les champs et les boutons de Weda pour rechercher un message. | task-569 | Prévue |
 | Commandes de lecture | Retrouver les commandes de Weda dans le détail d’un message. | task-570 | Prévue |
@@ -240,7 +240,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Espacement en lecture | ✅ Validée | 100 % | task-564 |
 | Espacement de la fiche patient | ✅ Validée | 100 % | task-565 |
 | Espacement des indicateurs | ✅ Validée | 100 % | task-566 |
-| Espacement des formulaires | En attente de recette | 100 % | task-567 |
+| Espacement des formulaires | ✅ Validée | 100 % | task-567 |
 | Commandes de la liste | En cours | 0 % | task-568 |
 | Champs de recherche | Prévue | 0 % | task-569 |
 | Commandes de lecture | Prévue | 0 % | task-570 |

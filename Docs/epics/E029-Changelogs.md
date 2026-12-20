@@ -263,7 +263,7 @@
 
 ### v0.16 — task-567 — Mesures des formulaires et fin de la liste d’attente
 
-[client-angular #12713](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12713) attend la recette humaine sur `feature/nova-mss-weda-integration`.
+[client-angular #12713](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12713) a été intégrée le 20 décembre 2026 dans `feature/nova-mss-weda-integration`, par le squash `45aede97`, après la recette humaine, sans synchronisation.
 
 #### Implémentation
 
@@ -311,4 +311,4 @@
 | task-564 | Mesures du détail, des pièces jointes, des panneaux patient et biologie, des étiquettes et des signaux | Intégrée, client-angular #12710 | Aucune |
 | task-565 | Mesures de la fiche patient, de la chronologie, des documents et des jauges de biologie | Intégrée, client-angular #12711 | Aucune |
 | task-566 | Mesures du tableau de bord, des widgets et du journal d’audit, onze feuilles couvertes par Stylelint | Intégrée, client-angular #12709 | Aucune |
-| task-567 | Mesures des formulaires, adaptation du titre de contact et suppression de la liste d’attente Stylelint | En attente de recette, client-angular #12713 | Aucune |
+| task-567 | Mesures des formulaires, adaptation du titre de contact et suppression de la liste d’attente Stylelint | Intégrée, client-angular #12713 | Aucune |
