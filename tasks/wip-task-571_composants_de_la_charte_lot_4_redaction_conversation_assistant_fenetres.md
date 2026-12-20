@@ -118,15 +118,15 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 19 s | — | — | — | — |
-| /develop | ok | 8 min 41 s | 7 (2 min 51 s) | 36 (1 h 36 min) | — | client-angular 7B/36T, reprise 2 |
-| /review-code | changes | 2 min 41 s | — | — | — | reprise 3 |
+| /develop | ok | 2 min 23 s | 9 (2 min 57 s) | 40 (1 h 39 min) | — | client-angular 9B/40T, reprise 3 |
+| /review-code | ok | 1 min 05 s | — | — | — | — |
 | /lint-angular | ok | 6 min 01 s | 1 (26 s) | 1 (2 min 38 s) | — | 1 itération(s), client-angular 1B/1T |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 04 s | — | — | — | e2e ×2 (2 min 29 s), socle, parité verte |
 | /review | changes | 2 min 36 s | — | — | — | reprise 2 |
-| **Total cycle** | | **24 min 25 s** | **8 (3 min 17 s)** | **37 (1 h 39 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **16 min 31 s** | **10 (3 min 23 s)** | **41 (1 h 41 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×16 (5 min 00 s)
+Autres commandes mesurées : lint ×17 (5 min 20 s)
 
 ## Develop log
 
@@ -173,6 +173,11 @@ Autres commandes mesurées : lint ×16 (5 min 00 s)
 - Serena : indisponible dans Codex, repli git grep. Vérification du détail, de l’attribution groupée et du dialogue de doublons. Abonnements locaux arrêtés à la destruction. Pas de changement de contrat, d’accès, ni de méthode d’envoi. Banc Angular remonté, E2E-DETAIL-004, E2E-ASSIGN-001, E2E-RING-003 et E2E-DASH-002 verts dès le premier essai. Démontage contrôlé.
 - Commit client-angular 45e119ab, fix(mss) conserver les gestes clavier pour l’attribution et les doublons. Contrôles mécaniques des 49 fichiers et passe qualité §Q en lecture directe, sans autre simplification. TypeScript E2E, Stylelint, ESLint (0 erreur, 15 avertissements, 35 fichiers ignorés), build weda2 et suite complète sur 13 projets verts, dont 9 en cache. Branche poussée et marqueur vert renouvelé.
 - Amélioration continue — preuves de non-régression dans les tests des deux composants, compteurs composant-natif et jsdoc/require-jsdoc actualisés dans conventions/angular.md. La consigne sur la liste fermée et l’appui maintenu est arrivée après le premier commit du lot.
+
+### Reprise 3 après /review
+
+- B3 typage, client-angular ffe0549a, test(mss) vérifier la case de doublons par son état accessible. TypeScript a confirmé TS2445 à la ligne 51 et 258 diagnostics au total. Après lecture de aria-checked sur la case rendue, le test conserve aussi l’assertion du bouton. Les 14 tests passent, le contrôle facultatif de tsconfig.spec.json retrouve exactement la répartition des 257 diagnostics de la base par code et fichier.
+- Aucun changement applicatif. Vérifications mécaniques et passe qualité §Q en lecture directe sans simplification supplémentaire. ESLint sur les 49 fichiers sans erreur, build weda2 en cache, npm test vert sur les 13 projets, branche poussée et marqueur vert renouvelé. Serena : indisponible dans Codex, repli git grep.
 
 ## Code Review Summary
 
@@ -237,6 +242,14 @@ Aucun.
 #### Arbitrage humain
 
 Aucun.
+
+### Passage 5 (revue anticipée) — APPROVED
+
+- client-angular approved at `ffe0549ac0800d905bc32c4536fcea758a673105`. Relecteur indépendant reviewer (Opus 5.5) sur le diff de reprise et les fichiers associés. Serena : utilisé (1 recherche sur acknowledged), complété par Grep sur ds-checkbox.
+- ✅ B3 corrigé, B1 et B2 clavier et envoi sans carte toujours conformes. Aucune récidive ni nouveau constat. La spec vérifie l’état exposé et la disponibilité de l’action. Aucun arbitrage ouvert. Règle 1b sans objet, aucune modification de contrat, de parcours ni de catalogue. /sonar skipped — api-mail non touché.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
 
 ## Lint log
 
