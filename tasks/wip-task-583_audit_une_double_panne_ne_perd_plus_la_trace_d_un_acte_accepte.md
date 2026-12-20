@@ -215,8 +215,8 @@ Aucune donnée réelle : boîte et identités de test.
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 16 s | 1 (51 s) | — | — | api-mail 1B/0T |
 | /develop | ok | 37 min 41 s | 4 (4 min 24 s) | 9 (1 h 09 min) | — | api-mail 4B/9T, reprise 1, preuve HTTP B1 |
-| /review-code | changes | 2 min 23 s | — | — | — | reprise 1 |
-| **Total cycle** | | **42 min 20 s** | **5 (5 min 16 s)** | **9 (1 h 09 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 49 s | — | — | — | — |
+| **Total cycle** | | **40 min 47 s** | **5 (5 min 16 s)** | **9 (1 h 09 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : restore ×1 (6.7 s)
 
@@ -274,3 +274,15 @@ client-angular : aucun impact
 #### Arbitrage humain
 
 Aucun. La décision A s’applique.
+
+### Passage 2 (revue anticipée) — APPROVED
+
+- api-mail approved at `0074ee6ed153be884d77a3a8cdac035edd78085f`. Six fichiers, zéro bloquant. Relecteur : reviewer indisponible (type Claude absent dans Codex), repli généraliste indépendant. Serena : indisponible (MCP absent), repli git grep.
+- B1 corrigé sans récidive. Diff de reprise lu en premier, réglages inchangés des autres appelants. Canal partagé d’une place et vrai consommateur pendant les appels. Règle 1b : DoubleFailure_WhenTheChannelFills… rouge par mutation (200 au lieu de 503), puis refus en ProblemDetails, valeur malgré le refus et trois traces distinctes. DoubleFailure_EachAcceptedChange… rouge à zéro trace sur deux, puis deux auteurs et deux traces dans les deux ordres de retour. ABatchOfTenTraces… couvre la quarantaine sans Redis.
+- Rejeu sélectif et idempotence SQL validés, aucune modification de contrat ni de parcours. Pas de migration. Contrats :
+
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
