@@ -1551,9 +1551,14 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   et décalages, `--ds-radius-*` pour les arrondis, `--ds-font-weight-*` pour les graisses et
   `--ds-line-height-*` pour les interlignes. Arrondir au plus proche, vers le haut en cas
   d’égalité. Distinguer une dimension de panneau ou d’icône d’un espacement.
-  Retirer de `mssPendingMeasures` dans `front/stylelint.config.mjs` les fichiers du lot migré.
-  Ne jamais y ajouter un fichier. Lancer `npx nx run mss-lib:stylelint` depuis `front`,
+  Depuis task-567, Stylelint contrôle toutes les feuilles SCSS de `libs/mss` sans exception.
+  Vérifier aussi les décalages et les graisses en toutes lettres par recherche dans le diff,
+  car cette règle ne les détecte pas. Pour un espacement nul, utiliser `--ds-spacing-0`.
+  Ne pas réintroduire de liste d’attente. Lancer `npx nx run mss-lib:stylelint` depuis `front`,
   puis comparer les vues sur les mêmes données, après chargement des résultats.
+  Quand un espacement augmente, contrôler aussi le débordement des en-têtes avec actions
+  à plusieurs largeurs (task-567). Un titre forcé sur une ligne peut repousser les boutons
+  dans la marge de la carte. Vérifier `scrollWidth <= clientWidth` dans le navigateur.
 - **Origine** : task-562 (329 écarts sur les 21 feuilles du premier lot avant migration)
 - **Occurrences** : 1
 
