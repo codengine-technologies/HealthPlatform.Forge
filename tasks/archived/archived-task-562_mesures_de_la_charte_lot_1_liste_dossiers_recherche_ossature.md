@@ -266,3 +266,12 @@ Socle + 0 scénarios créés
 ## PRs
 
 - client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12707
+
+## Merged
+
+- **Date** : 2026-12-20, par `/merge task-562 --i-tested` (HAG : recette attestée par l'humain)
+- **client-angular** : PR 12707 complétée (squash) dans `feature/nova-mss-weda-integration` → `f8779f84` ; branche source `feat/hpf-task-562-mesures-de-la-charte-lot-1-liste` supprimée sur TFS par `pr.sh complete` (aucune branche locale sur le poste : task codée sur forge-2)
+- **Nuit e2e** : nuit du 2026-12-20 verte (`nightly.py merge-check`)
+- **Dérogation** : échec `prescription:build:production` (budget) toléré pour cette task, décision humaine du 2026-12-20 (`questions/task-562.md`) ; suivi par task-576
+- **CI develop** : sans objet (aucun dépôt GitHub dans la task)
+- **Staging** : aucune (task lancée par `/pilote`, pas de run `/forge`)
