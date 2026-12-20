@@ -120,9 +120,12 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /start | ok | 1 min 43 s | 1 (43 s) | — | — | client-angular 1B/0T |
 | /develop | ok | 15 min 42 s | 4 (2 min 12 s) | 3 (6 min 08 s) | — | client-angular 4B/3T |
 | /review-code | ok | 2 min 01 s | — | — | — | — |
-| **Total cycle** | | **19 min 27 s** | **5 (2 min 56 s)** | **3 (6 min 08 s)** | **0 (0.0 s)** | |
+| /sonar | skipped | 0.1 s | — | — | — | api-mail non touché |
+| /lint-angular | ok | 7 min 46 s | 1 (30 s) | 1 (5 min 30 s) | — | 1 itération(s), client-angular 1B/1T |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
+| **Total cycle** | | **27 min 14 s** | **6 (3 min 27 s)** | **4 (11 min 39 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : capture ×11 (18 min 36 s), lint ×6 (1 min 20 s)
+Autres commandes mesurées : capture ×11 (18 min 36 s), lint ×13 (2 min 27 s)
 
 ## Develop log
 
@@ -173,3 +176,13 @@ Même montage weda2 de test, données synthétiques, 1 920 × 1 080, racine de 1
 - api-mcp        : aucun impact
 - client-mobile  : aucun impact
 - client-angular : aucun impact
+
+## Lint log
+
+- Mode A, base `origin/feature/nova-mss-weda-integration` à 55cefc86. Repli task-367 pour limiter ESLint à mss, mss-lib et mss-e2e. ESLint ciblé sur le diff, avant, avec --fix puis après, 0 erreur et 11 avertissements pour les SCSS sans configuration ESLint. Stylelint les couvre. Patch initial vide, aucune modification ni correction manuelle.
+- Itération 1/5. Projets MSS avant et après, 0 erreur et 109 avertissements hors diff dont 17 corrigibles. Second lint depuis le cache.
+- Les cinq builds affectés réussissent, dont trois en cache. Tests avec couverture sans cache sur 12 projets, 11 476 tests JUnit sans échec ni erreur. Marqueur de /develop inchangé.
+
+## Lint mobile log
+
+- skipped — aucun changement mobile.
