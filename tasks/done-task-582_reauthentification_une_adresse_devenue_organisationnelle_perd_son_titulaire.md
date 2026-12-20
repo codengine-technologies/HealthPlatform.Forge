@@ -261,7 +261,8 @@ Aucune donnée réelle : boîte et identités de test.
 | /lint-angular | skipped | 1.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 4 min 32 s | — | — | — | e2e ×2 (3 min 30 s) |
-| **Total cycle** | | **1 h 37 min** | **4 (3 min 59 s)** | **9 (1 h 12 min)** | **3 (8 min 05 s)** | |
+| /review | ok | 1 min 46 s | — | — | — | — |
+| **Total cycle** | | **1 h 38 min** | **4 (3 min 59 s)** | **9 (1 h 12 min)** | **3 (8 min 05 s)** | |
 
 Autres commandes mesurées : restore ×1 (6.6 s)
 
@@ -293,6 +294,18 @@ client-angular : aucun impact
 - Qualification, service de gestion, journal et trois fichiers de tests approuvés. Aucun bloquant ni arbitrage. Le type partagé suit l’Annuaire, chaque autre rôle sera relu à sa réauthentification.
 - Suggestions sans blocage — expliciter les dépendances de nom facultatives des harnais (présentes en production) et la priorité du rôle posé par l’appelant dans Impute.
 - Règle 1b vérifiée dans AuditImputationIntegrationTests, routes réelles, PostgreSQL, Redis et journal. TypePublished lit rôle et type (anciens rôles conservés à tort, mutation promue à tort). ClosesOfflineAccessWithoutVerdict lit le 403 (ancien 200). RequiresExplicitDirectoryAttachmentToGainHolder lit le retour en titulaire (ancien 409). OtherMemberReadsActualActorAndNewRole lit la trace (ancien rôle ou adresse absente). Aucun changement de geste ni de catalogue.
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+
+### Passage 2 (validation finale) — APPROVED
+
+- Relecteur : reviewer indisponible (quota hebdomadaire Claude), repli généraliste indépendant Codex. Serena : indisponible (MCP absent), repli git grep.
+- Diff 7f752e06..HEAD vide. Build + tests : vert de /sonar réutilisé (7f752e06), vérifié par green.py. Aucun changement de code depuis les preuves du passage 1.
+- DoD validée. Les tests de rôle, la mutation, les deux transitions et cas stables, le registre relu, le refus hors ligne, le retour par choix explicite et le journal lu par l’autre membre sont couverts (table de preuves au Develop log). Données fictives. Consigne C# et statut du registre vérifiés. Socle vert sur les deux clients, parité verte et aucun changement de catalogue. Recette manuelle en attente au HAG.
+
 api-mcp        : aucun impact
 client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
 client-mobile  : aucun impact
@@ -354,3 +367,7 @@ Socle + 0 scénarios créés
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/427 — `awaiting-human-merge`
