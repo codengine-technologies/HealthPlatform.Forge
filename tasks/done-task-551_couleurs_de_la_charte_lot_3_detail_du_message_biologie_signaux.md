@@ -195,9 +195,9 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /lint-angular | ok | 52 s | 1 (28 s) | 1 (2 min 37 s) | — | client-angular 1B/1T |
 | /lint-mobile | skipped | 0.9 s | — | — | — | synchronisation 1 — client-mobile non touché |
 | /e2e | ok | 2 min 35 s | — | — | — | e2e ×4 (4 min 59 s) |
-| /review | ok | 1 min 23 s | — | — | — | APPROVED, DoD 9/9, vert de /develop réutilisé sur 91bdb0c0, PR 12701 |
+| /review | ok | 34 s | — | — | — | — |
 | /tech-writer | ok | 48 s | — | — | — | E029 v0.7, 22 tâches liées, 0 RG, modèle task-driven |
-| **Total cycle** | | **13 min 50 s** | **6 (3 min 33 s)** | **19 (14 min 24 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **13 min 01 s** | **6 (3 min 33 s)** | **19 (14 min 24 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×15 (3 min 05 s)
 
@@ -384,6 +384,23 @@ la synchronisation sur le poste, par `/develop task-551 --synchro`.
 #### Arbitrage humain
 
 - Aucun nouveau.
+
+### Passage 6 (validation finale après la synchronisation 1, 2026-12-20) — APPROVED
+
+- Build + tests : vert de `/develop` réutilisé (`green.py check` 0, client-angular `402e0e48`).
+- Diff postérieur à l'approbation : aucun (HEAD = `402e0e48` = `approved at` du passage 5). `/sonar` sans objet
+  (api-mail non touché), `/lint-angular` 0 erreur, sans commit.
+- Étape 8 : `origin/feature/nova-mss-weda-integration` n'a pas bougé depuis la fusion (0 commit en retard).
+- 4b : `## E2E log` vert, socle sur les deux voies, rapports exécutés, parité verte ; aucun scénario créé ni apporté.
+- 4c : `contract_impact.py check` code 0, aucun impact sur les trois consommateurs.
+- DOD : inchangée depuis le passage 3 (9 critères sur 9) ; la fusion n'ajoute que le code de task-550, validé dans
+  son propre cycle.
+- PR client-angular 12701 mise à jour (`pr.sh create`, idempotent), note de synchronisation en tête ;
+  `mergeStatus=succeeded`, label `awaiting-human-merge`.
+
+#### Arbitrage humain
+
+- Aucun nouveau. Recette visuelle et libellé de confirmation toujours réservés au HAG (passage 3).
 
 ## Sonar log
 
