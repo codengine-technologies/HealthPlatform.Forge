@@ -1,7 +1,8 @@
-# todo-task-564.md — Mesures de la charte, lot 3 : détail du message, biologie, étiquettes et signaux
+# todo-task-566.md — Mesures de la charte, lot 5 : tableau de bord et journal d'audit
 
 **Repos**: client-angular
-**Dependencies**: task-551 (mergée : couleurs de ces écrans), task-562 (mergée : garde-fou stylelint)
+**Couloir**: forge-4
+**Dependencies**: task-558 et task-559 (mergées : couleurs de ces pages), task-562 (mergée : garde-fou stylelint)
 **Epic**: E029
 
 > **Origine** : demande humaine du 2026-12-19 : « ajoute des tâches pour finir ce travail d'alignement » avec le design
@@ -31,22 +32,18 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 
   | Dossier | Espacements | Arrondis | Graisses | Interlignes |
   |---|---|---|---|---|
-  | `features/mail/components/mail-detail/` | 68 | 21 | 14 | 2 |
-  | `features/mail/components/mail-body/` | 25 | 10 | 11 | 2 |
-  | `features/mail/components/mail-attachment/` | 8 | 5 | 1 | — |
-  | `features/mail/components/mail-read-only-view/` | 12 | 2 | 2 | 1 |
-  | `features/mail/components/mail-summary/` | 14 | 1 | 2 | 1 |
-  | `ui/mail-summary/` | 1 | 4 | 9 | 5 |
-  | `features/mail/components/mail-side-panel/` | 13 | 4 | 2 | 1 |
-  | `features/mail/components/weda-patient-panel/` | 14 | 5 | — | — |
-  | `features/mail/components/biology-ack-panel/` | 11 | 1 | 2 | 1 |
-  | `features/mail/components/biology-ack-confirm-dialog/` | — | 1 | 3 | — |
-  | `features/mail/components/mail-ring-panel/` | 10 | 1 | 4 | — |
-  | `ui/mail-ring/` | — | — | 1 | 1 |
-  | `features/mail/components/reply-banner/` | — | 2 | — | — |
-  | `features/mail/components/mail-tag/` | 11 | 3 | 1 | — |
-  | `features/mail/components/mail-folder-item/` | 7 | 6 | 3 | — |
-  | **Total** | **194** | **66** | **55** | **14** |
+  | `features/dashboard/` | — | 2 | 1 | — |
+  | `features/dashboard/components/biology-ack-pending-kpi-tile/` | — | 4 | 5 | — |
+  | `features/dashboard/components/to-handle-kpi-tile/` | 8 | 1 | 4 | — |
+  | `ui/abnormal-biology-widget/` | — | 3 | 4 | — |
+  | `ui/patient-widget/` | — | 9 | 6 | 3 |
+  | `ui/mail-widget/` | 1 | 3 | 4 | 1 |
+  | `features/audit/` | 8 | 4 | 1 | — |
+  | `features/audit/components/audit-detail/` | 6 | 2 | 3 | — |
+  | `features/audit/components/audit-filter/` | 8 | 3 | 2 | — |
+  | `features/audit/components/audit-list/` | 17 | 6 | 8 | 1 |
+  | `features/audit/components/audit-timeline/` | 20 | 5 | 6 | 1 |
+  | **Total** | **68** | **42** | **44** | **6** |
 
 ## Règles
 
@@ -85,13 +82,12 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 ## Manual Test Plan
 
 - Backend : `cd Api/Mail && dotnet run --project src/AppHost` (profil de développement habituel).
-- weda2 : `cd Client/Angular/front && npm run start:weda2`, puis la page `/mail`, un message ouvert.
+- weda2 : `cd Client/Angular/front && npm run start:weda2`, puis le tableau de bord, puis le journal d'audit.
 - Avant de monter la branche, faire une capture de chaque écran ci-dessous sur `feature/nova-mss-weda-integration`.
 
-1. **Détail** : en-tête, corps, pièces jointes, résumé, panneau latéral, panneau patient.
-2. **Biologie** : panneau et fenêtre d'acquittement.
-3. **Étiquettes**, **dossiers** et **anneau** de signaux.
-4. Comparer avec les captures d'avant : quelques pixels peuvent bouger ; rien ne se chevauche, rien n'est tronqué.
+1. **Tableau de bord** : tuiles et widgets.
+2. **Journal d'audit** : filtres, liste, chronologie, détail d'un acte.
+3. Comparer avec les captures d'avant : quelques pixels peuvent bouger ; rien ne se chevauche, rien n'est tronqué.
 
 ## Conformité santé / Ségur / ANS
 
