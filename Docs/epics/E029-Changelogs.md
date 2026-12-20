@@ -207,6 +207,22 @@
 - Douze projets affectés testés avec couverture sans cache, 11 474 tests sans échec. Sur `b538a1a4`, le socle mobile passe au premier essai. Sur Angular, un scénario passe au premier essai et E2E-COMPOSE-001 au second après un délai dépassé au clic de suppression. Parité verte. Dixième occurrence consignée dans le registre des tests instables. Sonar non joué, api-mail inchangé.
 - Sur forge-4, `prescription:build:production` dépassait de 395,79 ko le budget de 1 Mo sur `f8779f84` et sur `b538a1a4` (1,40 Mo chacun). Après synchronisation avec [task-576, !12708](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12708), le total initial passe à 445,64 ko sur `65402f4d`. La dérogation tombe. Les cinq builds et les treize cibles de tests passent, dont quatre builds et douze cibles de tests en cache.
 
+### v0.13 — task-564 — Mesures du détail du message et des panneaux de suivi
+
+[client-angular #12710](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12710) attend la recette humaine sous le label `awaiting-human-merge`.
+
+#### Implémentation
+
+- Le commit `e80d3f7f` applique les jetons Weda aux espacements, arrondis, graisses et interlignes de 15 feuilles dans `front/libs/mss/src/features/mail/components/`, `ui/mail-summary/` et `ui/mail-ring/`. Ces feuilles sortent de la liste d’attente de `front/stylelint.config.mjs`.
+- Aucun gabarit, parcours, contrat ou paquet NuGet modifié. Aucun impact sur les trois consommateurs. Sonar sans objet, api-mail inchangé.
+
+#### Preuves et limites
+
+- Stylelint passe de 355 à 0 erreur. Les 22 avertissements Stylelint et les 109 avertissements ESLint MSS sont hors diff. La recherche des mesures littérales retrouve uniquement trois positions relatives en pourcentage.
+- Les [sept paires de captures](../audits/task-564/) à 1 920 × 1 080 montrent un rayon de carte de 10 à 12 px et un défilement inchangé en lecture seule. La synthèse utilise un texte de démonstration. Pour comparer le même message non lu, les styles de référence ont été appliqués puis retirés sur la même page du tableau de bord. Vérifier en recette la barre d’outils (+4 px), la marge du panneau patient (+2 px) et l’alignement de l’anneau.
+- Sur forge-2, `prescription:build:production` atteignait 1,40 Mo sur `f8779f84` et sur `e80d3f7f`, soit 395,79 ko au-dessus de 1 Mo. Après synchronisation avec [task-576, !12708](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12708), le total passe à 445,64 ko au commit `02ca4109`. Budget inchangé, aucune dérogation nécessaire.
+- Les cinq builds affectés et les treize cibles de tests passent, dont quatre builds et douze cibles en cache. Couverture sur douze cibles, onze en cache après le passage à froid et la synchronisation, 11 476 tests sans échec. Le socle sur `02ca4109`, api-mail `e31d4d17` et mobile `cf4ec4d8` passe au premier essai, deux tests Angular et un mobile. Parité verte.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -236,4 +252,5 @@
 | task-560 | Charte Weda du carnet et de l’annuaire, contraste du repère de sélection | Intégrée, client-angular #12702 | Aucune |
 | task-561 | Réglages, signatures, modèles, boîtes, envois en attente et contrôle strict des couleurs | Intégrée, client-angular #12706 | Aucune |
 | task-562 | Mesures de la liste, des dossiers et de la recherche, contrôle Stylelint des feuilles migrées | Intégrée, client-angular #12707 | Aucune |
+| task-564 | Mesures du détail, des pièces jointes, des panneaux patient et biologie, des étiquettes et des signaux | En recette, client-angular #12710 | Aucune |
 | task-566 | Mesures du tableau de bord, des widgets et du journal d’audit, onze feuilles couvertes par Stylelint | En recette, client-angular #12709 | Aucune |
