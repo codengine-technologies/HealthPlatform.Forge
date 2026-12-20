@@ -204,7 +204,11 @@ lancer l'une après l'autre. Chacune reste mergeable seule.
 | /develop | ok | 44 min 39 s | 2 (1 min 38 s) | 4 (39 min 46 s) | — | api-mail 2B/4T |
 | /review-code | ok | 1 min 54 s | — | — | — | — |
 | /sonar | ok | 43 min 49 s | 1 (1 min 37 s) | 5 (38 min 20 s) | 3 (1 min 54 s) | 1 itération(s), api-mail 1B/5T |
-| **Total cycle** | | **1 h 32 min** | **4 (4 min 07 s)** | **9 (1 h 18 min)** | **3 (1 min 54 s)** | |
+| /lint-angular | skipped | 1.1 s | — | — | — | no angular change |
+| /lint-mobile | skipped | 0.4 s | — | — | — | no mobile change |
+| /e2e | ok | 3 min 11 s | — | — | — | e2e ×2 (2 min 34 s) |
+| /review | ok | 44 s | — | — | — | — |
+| **Total cycle** | | **1 h 36 min** | **4 (4 min 07 s)** | **9 (1 h 18 min)** | **3 (1 min 54 s)** | |
 
 Autres commandes mesurées : restore ×1 (8.3 s)
 
@@ -242,6 +246,18 @@ client-mobile  : aucun impact
 client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
 client-angular : aucun impact
 
+### Validation finale — APPROVED
+
+- api-mail approved at c37d33eccc8d3276fd811397e3d44efdd770f6ce. Diff vide depuis la revue indépendante, branche à jour avec origin/develop. 12 fichiers, une suggestion, aucun bloquant.
+- Build + tests : vert de /sonar réutilisé (c37d33ec). 9 339 réussites, 19 ignorés, 0 échec. DoD vérifiée, preuves rouges des refus et des relais confirmées ci-dessus. Socle et parité verts sur les deux clients.
+- Recette humaine à faire sur Seq, y compris la corrélation des événements et la politique de rétention des anciennes traces.
+
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+
 ## Sonar log
 
 - Phase 1 (new code) ✓ Quality Gate OK, new_coverage = 96,8 % sur 13 476 lignes nouvelles de la période du projet (757 en référence). Aucun problème ni hotspot nouveau.
@@ -263,3 +279,42 @@ client-angular : aucun impact
 | Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
 | Duplication | 0,3 % | 0,2 % | −0,1 pt |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+## Lint log
+- skipped — no angular change
+
+## Lint mobile log
+- skipped — no mobile change
+
+## E2E log
+
+Hors socle, la quarantaine Angular E2E-COMPOSE-002 a 73 jours. La task-350 est archivée, le retrait relève de l’humain.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail modifié | ✅ jouée avec Angular | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 152,8 s |
+| angular | api-mail modifié | ✅ jouée avec mobile | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 150,6 s |
+
+- Mobile cf4ec4d8, montage 88,4 s, suite 37,5 s, parité 0,8 s, attente Angular 24,1 s, démontage commun 1,7 s.
+- Angular 40d21121 après avance rapide sur sa branche d’intégration, attente du backend 90,1 s, suite 60 s, parité 0,4 s.
+- Commande commune 153,3 s pour une médiane des dix précédentes de 147,4 s.
+- Catalogue Api/Mail/e2e/scenarios.yml à c37d33ec. Aucun écran modifié ni scénario ajouté ou monté de version.
+- Aucune divergence sur le socle. Hors socle, divergences mobiles E2E-SEARCH-001/004/005/006/007/009 pour task-450 et E2E-SEARCH-008/010/012 pour task-451, fiches absentes.
+- Démontage complet, ports libres et aucun conteneur E2E résiduel.
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- api-mail — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/425 — `awaiting-human-merge` → `develop`
