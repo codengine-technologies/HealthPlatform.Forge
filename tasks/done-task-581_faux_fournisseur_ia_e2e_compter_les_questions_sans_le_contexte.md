@@ -158,7 +158,12 @@ Banc e2e seulement : aucune donnée réelle, aucun écran modifié.
 | /start | ok | 1 min 39 s | — | — | — | — |
 | /develop | ok | 1 h 14 min | 1 (26 s) | 6 (1 h 12 min) | — | api-mail 1B/5T, client-mobile 0B/1T, e2e ×3 (6 min 42 s) |
 | /review-code | ok | 1 min 15 s | — | — | — | — |
-| **Total cycle** | | **1 h 17 min** | **1 (26 s)** | **6 (1 h 12 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 41 min 40 s | 1 (1 min 37 s) | 5 (37 min 17 s) | 3 (1 min 53 s) | 1 itération(s), api-mail 1B/5T |
+| /lint-angular | skipped | 1.5 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 3 min 10 s | — | — | — | e2e ×2 (2 min 28 s), socle + 0 scénarios créés, 2 IA ciblés par client sous develop |
+| /review | ok | 1 min 00 s | — | — | — | — |
+| **Total cycle** | | **2 h 03 min** | **2 (2 min 03 s)** | **11 (1 h 49 min)** | **3 (1 min 53 s)** | |
 
 Autres commandes mesurées : restore ×1 (7.7 s)
 
@@ -196,3 +201,81 @@ Autres commandes mesurées : restore ×1 (7.7 s)
     client-mobile  : aucun impact
     client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
     client-angular : aucun impact
+
+### Passage 2 (validation finale) — APPROVED
+
+- Relecteur indépendant : reviewer. Serena : 0 recherche, aucun symbole modifié depuis l’approbation. Diff `301ef3ae..HEAD` vide. Branche à jour avec origin/develop.
+- Build + tests : vert de /sonar réutilisé (301ef3ae). 9 332 réussis, 19 ignorés, zéro échec. DoD vérifiée intégralement, aucun code de production ni contrat modifié. Règle 1b inchangée. Socle vert et compléments IA verts, aucune reprise, aucun arbitrage.
+- Contrôle final des contrats :
+
+    api-mcp        : aucun impact
+    client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+    client-mobile  : aucun impact
+    client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+    client-angular : aucun impact
+
+## Sonar log
+
+- Phase 1 verte au premier scan, aucune issue nouvelle ni hotspot à revoir, aucune correction ni test ajouté. Le périmètre Sonar est celui du jour, les tests sont exclus du calcul de couverture.
+- Release : zéro erreur, 25 avertissements hors diff. 9 332 tests réussis, 19 ignorés, 0 échec. Les cinq rapports OpenCover ont été importés malgré l’avertissement VSTest sur le répertoire temporaire absent.
+- SonarQube 26.12 demande `project` pour la requête hotspots, appel adapté après HTTP 400. Phase 2 facultative hors périmètre du double, 0/5 itérations, 24 issues historiques inchangées.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 97,6 % | 98,0 % | +0,4 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,4 % | 97,5 % | +0,1 pt |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+## Lint log
+- skipped — no angular change
+
+## Lint mobile log
+- skipped — no mobile change
+
+## E2E log
+
+| Voie | Déclencheur | Résultat | Tests du socle | Durée |
+|---|---|---|---|---|
+| mobile | api-mail | ✅ jouée avec Angular | 1 vert | 147,627 s |
+| angular | api-mail | ✅ jouée avec mobile | 2 verts | 145,318 s |
+
+- Mobile : montage 93,359 s, application 0,084 s, suite 42,532 s, parité 0,430 s, attente Angular 9,096 s, démontage 1,759 s.
+- Angular : montage partagé 94,116 s, application 0,138 s, suite 50,293 s, parité 0,742 s. Démontage commun. Passage commun mesuré à 148,120 s, médiane des dix précédents 163,088 s.
+- Catalogue inchangé, api-mail 301ef3ae. Aucun écran modifié, aucun flaky, aucune quarantaine ou divergence dans le périmètre joué.
+- Démontage complet. Alerte de fin de montage sur quatre ports, six ports libres lors de la vérification système, aucun conteneur e2e résiduel. Au rejeu ciblé, Angular avait signalé la limite de 3 min après le démontage du backend, également sans résidu.
+
+### Complément demandé par la DoD, hors socle
+
+E2E-AI-001 et E2E-AI-002 v1 ont été joués sous /develop avec le filtre `--grep 'E2E-AI-00[12]' --retries=0` sur ce même code. Aucune modification des attentes ni du catalogue. Les deux rapports Playwright indiquent deux réussites sans nouvel essai par client.
+
+| Parcours | Mobile | Angular |
+|---|---|---|
+| E2E-AI-001 v1 | ✅ | ✅ |
+| E2E-AI-002 v1 | ✅ | ✅ |
+
+Rapports locaux ciblés : `/tmp/task581.YwhsRl/mobile-ai.json`, `/tmp/task581.YwhsRl/angular-ai.json`. Rapports du socle et porte : `/tmp/forge-e2e/task-581`.
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/424 — `awaiting-human-merge`
