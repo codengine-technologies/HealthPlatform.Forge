@@ -296,3 +296,12 @@ Socle + 0 scénarios créés
 ## Amélioration continue
 
 Les couleurs de deux états peuvent se confondre même si les jetons existent. Vérifier les états sur le fond réel de la barre et mesurer le contraste du texte blanc sur rouge. Prévention dans conventions/angular.md, jeton-ds-inexistant.
+
+## Merged
+
+- Date : 2026-12-20, par `/merge task-550 --i-tested` (attestation humaine, HAG).
+- client-angular : PR 12700 complétée (squash) dans `feature/nova-mss-weda-integration` → `0a787292`, label retiré,
+  branche source supprimée sur TFS (aucune branche locale sur le poste : task codée sur forge-2).
+- Nuit e2e : nuit du 2026-12-20 verte (`nightly.py merge-check` 0).
+- CI `develop` : sans objet, aucun dépôt GitHub dans la task.
+- Staging : aucune branche staging (task partie par `/pilote`).
