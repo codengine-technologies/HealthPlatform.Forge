@@ -141,9 +141,9 @@ le même jour (sans lien).
 | /start | ok | 3 min 38 s | — | — | — | — |
 | /develop | ok | 32 min 24 s | 18 (9 min 16 s) | 26 (1 h 28 min) | — | api-mail 7B/6T, client-angular 7B/12T, client-mobile 4B/8T, synchronisation 1 |
 | /review-code | ok | 1 min 41 s | — | — | — | — |
-| /sonar | ok | 35 min 00 s | 1 (1 min 30 s) | 5 (31 min 20 s) | 3 (1 min 40 s) | 1 itération(s), api-mail 1B/5T |
+| /sonar | skipped | 0.3 s | 1 (1 min 30 s) | 5 (31 min 20 s) | 3 (1 min 40 s) | api-mail 1B/5T, synchronisation, analyse non rejouée |
 | /lint-angular | failed | 4 min 23 s | 1 (33 s) | — | — | 1 itération(s), client-angular 1B/0T, mss:build:production — dépassement du budget, arbitrage de synchronisation |
-| **Total cycle** | | **1 h 17 min** | **20 (11 min 20 s)** | **31 (1 h 59 min)** | **3 (1 min 40 s)** | |
+| **Total cycle** | | **42 min 09 s** | **20 (11 min 20 s)** | **31 (1 h 59 min)** | **3 (1 min 40 s)** | |
 
 Autres commandes mesurées : lint ×11 (4 min 19 s), restore ×1 (7.7 s)
 
@@ -270,6 +270,10 @@ client-angular : aucun impact
 | Coverage (projet) | 97,5 % | 97,4 % | −0,1 pt |
 | Duplication | 0,3 % | 0,2 % | −0,1 pt |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | = |
+
+### Synchronisation 1
+
+Analyse non rejouée. Aucun nouveau commit hors fusion et aucun changement C# depuis af9311af. Les mesures initiales ci-dessus sont conservées.
 
 ## Lint log
 
