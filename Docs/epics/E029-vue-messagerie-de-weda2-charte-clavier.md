@@ -84,7 +84,7 @@ Le médecin retrouve dans la messagerie les repères visuels et les mots qu'il c
 | Champs de recherche | Combiner des critères, relancer une recherche récente et sélectionner plusieurs résultats au clavier. | task-569 | ✅ Validée |
 | Commandes de lecture | Répondre, classer le message et acquitter un résultat de biologie avec les boutons de Weda. | task-570 | ✅ Validée |
 | Commandes de rédaction | Utiliser les contrôles de Weda pour rédiger, dialoguer et interroger l’assistant. | task-571 | À valider |
-| Commandes de la fiche patient | Filtrer les résultats de biologie et ouvrir le dossier depuis le tableau de bord avec les commandes de Weda. | task-572 | À valider |
+| Commandes de la fiche patient | Filtrer les résultats de biologie et ouvrir le dossier depuis le tableau de bord avec les commandes de Weda. | task-572 | ✅ Validée |
 | Commandes de gestion | Utiliser les contrôles de Weda dans le journal, les contacts et les réglages. | task-573 | Prévue |
 
 Le [bilan d’avancement](#état-de-couverture-2026-12-20) figure en fin de document.
@@ -271,7 +271,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Champs de recherche | ✅ Validée | 100 % | task-569 |
 | Commandes de lecture | ✅ Validée | 100 % | task-570 |
 | Commandes de rédaction | À valider | 100 % | task-571 |
-| Commandes de la fiche patient | À valider | 100 % | task-572 |
+| Commandes de la fiche patient | ✅ Validée | 100 % | task-572 |
 | Commandes de gestion | Prévue | 0 % | task-573 |
 
 **Couverture EPIC consolidée de 95 %**. 21 évolutions sur 22 sont réalisées. 17 sont validées, 4 attendent la recette et une reste à réaliser.
