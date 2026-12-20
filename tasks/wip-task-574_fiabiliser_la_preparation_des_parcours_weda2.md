@@ -73,5 +73,8 @@ Voir `tests/Features/Mss/BrowserTestPreparation.feature`.
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /start | failed | 2 min 05 s | — | — | — | lane.sh claim code 1, journal modifié localement et sur origin/develop |
-| **Total cycle** | | **2 min 05 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /start | ok | 1 min 41 s | — | — | — | — |
+| **Total cycle** | | **1 min 41 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Branches
+- `client-angular` (pushed, TFS) : fix/hpf-task-574-fiabiliser-la-preparation-des-parcours — depuis feature/nova-mss-weda-integration @54f54a75
