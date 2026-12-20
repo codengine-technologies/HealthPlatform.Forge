@@ -1,6 +1,7 @@
 # todo-task-571.md — Composants de la charte, lot 4 : rédaction, conversation, assistant et fenêtres
 
 **Repos**: client-angular
+**Reprises**: 1
 **Couloir**: forge-3
 **Dependencies**: task-563 (mergée : mesures), task-568 (mergée : garde-fou)
 **Epic**: E029
@@ -101,3 +102,76 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 - **Référentiels métier** : aucun.
 - **Hébergement HDS** : inchangé — aucune donnée nouvelle.
 - **AIPD / impact RGPD** : inchangée — même finalité, mêmes données, mêmes destinataires.
+
+## Branches
+
+> **Pré-flight**
+> api-mail        basculé : fix/hpf-task-581-faux-fournisseur-ia-e2e-compter-les (task-581 en archived-) → develop @56088339
+> client-angular  basculé : feat/hpf-task-568-composants-de-la-charte-lot-1-liste-et (task-568 en done-) → feature/nova-mss-weda-integration @1b790ec2
+
+- `client-angular` (pushed, TFS) : feat/hpf-task-571-composants-de-la-charte-lot-4-redaction — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-571 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 19 s | — | — | — | — |
+| /develop | ok | 43 min 07 s | 3 (1 min 29 s) | 21 (1 h 15 min) | — | client-angular 3B/21T |
+| /review-code | changes | 4 min 23 s | — | — | — | reprise 1 |
+| **Total cycle** | | **48 min 50 s** | **3 (1 min 29 s)** | **21 (1 h 15 min)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×5 (1 min 18 s)
+
+## Develop log
+
+- Serena : indisponible (connecteur absent), repli git grep.
+- frontend-design : appliqué (rédaction, éditeur, conversation, assistant, rattachement, doublons, attribution et import).
+- Conserver les groupes de commandes et l’ordre de tabulation. Utiliser les boutons Weda compacts et porter les noms accessibles sur le contrôle intérieur.
+- Garder les zones de texte et le choix de fichiers. Utiliser les champs et la liste Weda pour la saisie et l’attribution.
+- Préserver les jetons d’espacement et les positions des actions de conversation. Distinguer l’action principale des actions secondaires.
+- Seul client-angular change. Aucun DTO, contrat ou paquet publié. Les 49 fichiers couvrent 11 gabarits avec leur composant et leurs styles, les tests du lot, les sélecteurs Playwright et la directive commune de task-568.
+- Les 11 gabarits sortent de la liste d’attente. Deux champs de fichiers restent natifs, car ds-input ne propose pas ce type. La carte de pièce jointe conserve son bouton multiligne, qui ne tient pas dans la hauteur fixe du bouton Weda. Les zones de texte restent natives. Pour les commandes de liste numérotée, citation, lien, annulation et rétablissement, ds-button accueille le SVG existant, absent du catalogue de ds-button-icon.
+- Preuve rouge avant migration sur 79 tests sur 356. Après branchement, 369 tests verts sur 19 fichiers. En copie isolée, débrancher les clics, les cases, l’attribution et la soumission rend 79 tests rouges dans 11 fichiers. Enlever les liaisons des menus, du clavier, de l’objet et des confirmations en rend 15 rouges dans 5 fichiers. Après restauration, 369/369 verts. Les tests exercent les boutons intérieurs, les états désactivés et les touches Entrée, Espace et Fin.
+- Inspection temporaire pendant 367 tests de composants sur la copie finale. Les 63 contrôles observés ont une source de nom et les aria-label des hôtes sont transmis à l’élément qui prend le focus. Les cases conservent leur texte. Noms vérifiés par zone, sans valeurs métier.
+  - Rédaction — Plein écran, Quitter le plein écran, Fermer et abandonner le brouillon, Envoyer et variantes de mise de côté et d’envoi en cours, ×, Ajouter un destinataire..., Cc..., Cci..., Objet du message..., Joindre, Modèle, Signature, Corriger l’orthographe IA, Fermer ce message, Abandonner, Ignorer, Fermer, Inclure le message d’origine, Remettre la citation.
+  - Éditeur — Gras, Italique, Souligné, Barré, Liste à puces, Liste numérotée, Citation, Aligner à gauche, Centrer, Aligner à droite, Ligne horizontale, Insérer un lien, Insérer une image, Annuler, Rétablir, Code source HTML, Appliquer.
+  - Conversation — Messages précédents, compteur de nouveaux messages, Afficher ou Masquer le texte cité et la signature, Lire le message complet, Retirer suivi du nom du fichier, Inclure le message d’origine. Assistant — Fermer l’assistant, Envoyer le message, Confirmer, Annuler.
+  - Attribution — À traiter par. Doublons — Fermer, Supprimer cet email et motif d’interdiction sur le message courant, J’ai compris — supprimer définitivement, Supprimer tous les doublons avec variantes selon la présence de l’original.
+  - Rattachement et import — Fermer, Retour, Confirmer le rattachement, Réessayer, Rattacher, Nom du patient, Rechercher, Choisir, Ignorer, Changer de patient, Détacher, Annuler, Confirmer le détachement, Importer dans le dossier patient.
+- Banc Angular avec serveur weda2 et backend E2E, profil de test. Playwright ciblé, 44/44 verts au premier essai, dont E2E-COMPOSE-002 en quarantaine.
+  - E2E-PATIENT-002, E2E-PATIENT-005, E2E-DETAIL-001, E2E-DETAIL-003, E2E-DETAIL-004, E2E-COMPOSE-007.
+  - E2E-COMPOSE-001, E2E-DRAFT-001, E2E-DRAFT-002, E2E-COMPOSE-003, E2E-ERROR-001, E2E-COMPOSE-005.
+  - E2E-DRAFT-003, E2E-DRAFT-004, E2E-COMPOSE-004, E2E-RECEIPT-001, E2E-SIGNATURE-001, E2E-WEDA-001.
+  - E2E-WEDA-002, E2E-WEDA-003, E2E-SHARED-002, E2E-DETAIL-006, E2E-TRIAGE-007, E2E-CONV-001.
+  - E2E-SHARED-004, E2E-CONV-002, E2E-CONV-003, E2E-CONV-004, E2E-ASSIGN-001, E2E-RING-003.
+  - E2E-RING-005, E2E-RING-006, E2E-SETTINGS-006, E2E-DASH-002, E2E-WEDA-004, E2E-FOLDER-007.
+  - E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003, E2E-CONV-005, E2E-CONV-006, E2E-AI-001.
+  - E2E-COMPOSE-002, E2E-AI-002.
+- Après les derniers ajustements visuels et d’imports, quatre des six parcours rejoués sur le même banc passent. E2E-PATIENT-002 et E2E-WEDA-002 échouent sur les préconditions de liste vide et d’ouverture du message. Banc neuf, sans changement de code, 6/6 verts au premier essai sur E2E-PATIENT-002, E2E-COMPOSE-001, E2E-WEDA-002, E2E-CONV-001, E2E-ASSIGN-001, E2E-AI-001. Le banc de développement est distinct du socle obligatoire.
+- Commit client-angular 67f11985, feat(mss) adopter les contrôles Weda pour la rédaction, les conversations et les fenêtres. Branche poussée et identique au distant. Aucun changement de manifeste.
+- Build weda2 vert, npm test vert sur les 13 projets, dont 9 en cache. Compilation TypeScript des specs E2E et Stylelint mss-lib verts. ESLint sur les 49 fichiers, 0 erreur, 15 avertissements et 35 fichiers ignorés. Contrôle facultatif tsc isolé de tsconfig.spec.json non vert, 257 diagnostics de même répartition par code et fichier que sur la base.
+- Passe qualité §Q en lecture directe des quatre axes de /simplify, commande native absente dans Codex. Pas de simplification supplémentaire. Réutilisation de la directive commune pour protéger le focus et du composant Weda pour la liste, options calculées à la demande et présentation limitée aux gabarits. Aucun écart sur les minuteries, clés de messages, recherches de dossiers et fins de ligne.
+- Marqueur vert client-angular posé pour 67f11985. Sept critères sur huit vérifiés à cette étape. Socle à jouer après approbation et lint. Comparaison visuelle et vérification manuelle du parcours clavier à la recette humaine.
+- Sur les deux arrêts par STOP, le backend a rendu 0. Le parent synchrone a attendu trois minutes sur un processus terminé (état Z), puis annoncé un arrêt forcé. Ports et conteneurs vérifiés libres après les bancs. Suite de la chaîne avec /review task-571 --code.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur indépendant reviewer (Opus 5.5) sur le diff client-angular jusqu’à 67f11985. Serena : indisponible (appel refusé dans cette session), repli Grep.
+- ✅ Saisie et outils de rédaction, éditeur, assistant, conversation, rattachement, doublons, import, liste d’attribution et directive. Sélecteurs de tests adaptés, exceptions motivées. Aucun problème de sécurité, d’architecture ou de performance relevé.
+- Règles 1b et 14 sans objet côté serveur. Aucun endpoint, accès aux boîtes ou parcours modifié. Pas de version de catalogue à ajouter. Preuves rouges de 79 puis 15 tests après débranchement.
+- ⚠️ Vérifier à la recette l’attribution groupée via bulk-assignee-select (mail-list.component.html:387), hors des fichiers de ce lot. Indentation sans effet dans patient-attachment-dialog.component.spec.ts:237.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
+#### À corriger par la reprise
+
+- ❌ B1 — mail-compose.component.html:47-64 et mail-compose.component.scss:186. Préserver la distinction de l’envoi sans carte et contenir le libellé long sans déborder sur les destinataires. Ajouter un test de l’état du bouton rendu, vérifier la mise en page sur le banc.
+
+#### Arbitrage humain
+
+Aucun.
