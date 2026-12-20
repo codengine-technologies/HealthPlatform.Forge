@@ -1,6 +1,7 @@
 # todo-task-569.md — Composants de la charte, lot 2 : recherche
 
 **Repos**: client-angular
+**Couloir**: forge-1
 **Dependencies**: task-562 (mergée : mesures), task-568 (mergée : garde-fou)
 **Epic**: E029
 
