@@ -18,10 +18,11 @@ Dans `Api/Mail`, au commit audité :
   - `api/v1/Mail/folders/{dossier}/emails/{id}/sendreadreceipt` : l'accusé de lecture.
 - **Services** : `DraftService`, `DraftCacheRepository`, `SmtpService`, `SmtpConnectionFactory`, `OutgoingMailService`,
   `PendingActionService`, `SentArchiveService`, `SentArchiveDispatcher`, `MdnService`, `SendConfirmationGate`,
-  `MailSendRules`, et ce qu'ils appellent pour la boîte, la session et la trace (règle 14).
+  `MailSendRules`, et ce qu'ils appellent pour choisir la boîte et tracer
+  l'auteur (règle 14).
 - **Tests existants** qui couvrent ces routes et services, sous `tests/` : à lire pour savoir ce qui est déjà affirmé.
 
-## Questions à poser au code
+## Questions de fiabilité
 
 1. **Une seule fois** : un envoi peut-il partir deux fois (double appel, rejeu, reprise après une panne SMTP ou après
    l'archivage dans « Envoyés ») ? Un envoi peut-il être dit réussi alors qu'il n'est pas parti, ou l'inverse ?
@@ -31,9 +32,10 @@ Dans `Api/Mail`, au commit audité :
    jointes du brouillon envoyé (pas celles d'un autre) ?
 4. **Règle 14** : chaque envoi, enregistrement ou suppression de brouillon passe-t-il par le verdict de l'opérateur, et
    est-il tracé au nom de la personne qui l'a fait, y compris dans une boîte partagée ?
-5. **Règle 12** : chaque échec (SMTP refusé, jeton refusé, destinataire invalide, pièce trop lourde) sort-il en
+5. **Règle 12** : chaque échec (SMTP refusé, connexion refusée, destinataire invalide, pièce trop lourde) sort-il en
    `ProblemDetails` typé, sans détail technique ni donnée de santé ?
-6. **Bornes** : taille et nombre des pièces jointes, nombre de destinataires, longueur des champs, en-têtes injectés.
+6. **Bornes** : taille et nombre des pièces jointes, nombre de destinataires, longueur des champs, retours à la ligne dans un
+   champ qui devient un en-tête.
 
 ## Hors périmètre
 
