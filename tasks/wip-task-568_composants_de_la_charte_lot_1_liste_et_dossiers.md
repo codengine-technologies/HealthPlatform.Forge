@@ -125,10 +125,11 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 02 s | — | — | — | — |
-| /develop | failed | 46 min 29 s | 10 (4 min 31 s) | 20 (1 h 22 min) | — | client-angular 10B/20T, Deux scénarios ciblés rouges sur deux bancs, correction hors périmètre |
-| **Total cycle** | | **48 min 32 s** | **10 (4 min 31 s)** | **20 (1 h 22 min)** | **0 (0.0 s)** | |
+| /develop | ok | 7 min 16 s | 12 (5 min 12 s) | 25 (1 h 31 min) | — | client-angular 12B/23T, client-mobile 0B/2T, Reprise après arbitrage, quatre contrôles IA verts avec la PR #424 |
+| /review-code | ok | 6 min 27 s | — | — | — | APPROVED, 6 suggestions |
+| **Total cycle** | | **15 min 46 s** | **12 (5 min 12 s)** | **25 (1 h 31 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×10 (3 min 49 s)
+Autres commandes mesurées : lint ×12 (4 min 25 s)
 
 ## Develop log
 
@@ -152,3 +153,27 @@ Autres commandes mesurées : lint ×10 (3 min 49 s)
 - Rouges sur deux montages indépendants — E2E-AI-001 et E2E-AI-002 dans live-ai.e2e.ts. La sélection des lignes, l’ouverture du panneau et le résumé aboutissent. La première réponse du fournisseur scripté porte le numéro 2 au lieu de 1. Les assertions sont inchangées. Le contexte est compté comme une question côté banc api-mail. Voir questions/task-568.md.
 - Arrêt /develop, étape 5b, règles 6 et 7. Le correctif nécessaire est hors du dépôt autorisé. Branche distante au point de départ 55cefc86, 57 fichiers applicatifs locaux, aucun commit applicatif. Passe qualité, marqueur vert, revue, lint de chaîne, socle /e2e, PR et documentation non exécutés. Recette visuelle différée à la validation humaine.
 - Démontage des deux bancs de /develop par STOP. Les deux lanceurs ont signalé un arrêt forcé après trois minutes. Ports 5052, 8100, 4200, 3993, 3465 et 3143 libres, aucun conteneur e2e-dovecot ou e2e-greenmail résiduel. Signalements STOP vides retirés.
+
+### Retour à l’étape 5b après décision humaine du 20 décembre
+
+- Couloir forge-3, tâche seule en cours sur la VM. Tools/repos/pull.sh a préservé les 57 fichiers Angular de la précédente exécution sur la branche de task-568. Aucun changement étranger au lot, confirmation par comparaison avec la liste ESLint du premier passage.
+- Banc partagé sur la branche api-mail de la [PR #424](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/424), fix/hpf-task-581-faux-fournisseur-ia-e2e-compter-les à 301ef3ae, non fusionnée. Seuls le faux fournisseur et ses tests diffèrent de develop. Aucun commit ni push sur api-mail.
+- E2E-AI-001 et E2E-AI-002 v1 rejoués avant la reprise des travaux, sur mobile et Angular. Montage partagé --serve-only, Playwright --grep 'E2E-AI-00[12]' --retries=0. Deux réussites par client au premier essai, aucune attente modifiée. Rapports locaux /tmp/568r-ai-a.json et /tmp/568r-ai-m.json. Le lanceur a signalé le port 4200 occupé à l’arrêt. Les six ports étaient libres après démontage des deux clients, sans conteneur résiduel.
+- Total ciblé Angular de /develop, 53 scénarios verts. Les 51 parcours déjà verts sont repris du passage précédent sur develop, les deux parcours IA ont été exécutés à nouveau sur 301ef3ae. Les versions et le catalogue sont inchangés.
+- Seul client-angular est modifié. Aucun contrat, DTO ni paquet publié. Commit 1e10089b après preuve du build et des tests du premier passage et levée des deux échecs ciblés.
+- Passe qualité §Q sur le diff Angular, lecture directe des axes de /simplify (commande native absente dans Codex). Les directives communes évitent de recopier la gestion du clavier et des noms. Reformatage limité aux quatre règles SCSS qui introduisaient des avertissements, commit 35dd56b0. Vérifications mécaniques sur 57 fichiers sans écart. Le volume vient des gabarits, styles, imports et tests associés aux composants du lot.
+- Validation finale de /develop sur le code poussé. ESLint ciblé sans erreur, 14 avertissements et 41 fichiers ignorés par la configuration. Stylelint sans erreur, 21 avertissements au lieu de 25. Build weda2 réussi et npm test vert sur les 13 projets, dont 2 827 tests de mss-lib. Neuf cibles de tests réutilisées par Nx. Marqueur vert client-angular posé. Deux commits poussés sur la branche de task-568, 1e10089b et 35dd56b0.
+- DOD vérifiable à ce stade, 7 points sur 7. Le socle attend la revue du code. Recette visuelle et validation humaine après ouverture de la PR.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- client-angular approved at `35dd56b0d3f037a723c84b88cb247e0c73dc2083`. Relecteur indépendant reviewer, 57 fichiers, zéro bloquant, aucun arbitrage. Serena : utilisé (9 recherches), complété par recherche dans les gabarits HTML.
+- Garde-fou, actions, désactivation, clavier et sélecteurs validés. Aucun appelant oublié des anciens gestes de menu. Aucune modification des habilitations, des accès aux boîtes ou des traces.
+- Règle 1b sans objet pour les endpoints, aucun comportement serveur touché. Les preuves UI couvrent les 53 scénarios ciblés, dont E2E-MAILBOX-008 et E2E-DETAIL-004 vus rouges avant correction. Catalogue inchangé, aucun nouveau parcours.
+- Suggestions non bloquantes à suivre — préciser les rôles des options dans les menus dossiers et déplacement, surveiller le coût de ngAfterViewChecked, la compatibilité de _IdGenerator avec les prochaines versions CDK, les espaces dans les identifiants dérivés de chemins ou de codes, le nom sur l’hôte générique de ds-input et la dépendance au conteneur CDK pour l’alignement de la carte.
+- Contrats vérifiés par contract_impact.py check. Lectures tolérantes signalées sans effet.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
