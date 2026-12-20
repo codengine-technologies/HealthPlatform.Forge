@@ -45,3 +45,53 @@ La décision humaine du 20 décembre ne déroge à cet échec que pour task-562.
 - **AIPD / impact RGPD** : inchangé — aucun traitement supplémentaire.
 - **MSSanté** : non applicable — aucun flux de messagerie.
 - **Sécurité et confidentialité** : données fictives uniquement, preuves limitées aux mesures techniques. Aucun changement de chiffrement.
+
+## Branches
+
+> client-angular  basculé : feat/hpf-task-560-couleurs-de-la-charte-lot-7-contacts (task-560 en archived-) → feature/nova-mss-weda-integration @f8779f84
+
+- `client-angular` (pushed, TFS) : fix/hpf-task-576-prescription-budget-de-production — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-576 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 54 s | 1 (52 s) | — | — | client-angular 1B/0T |
+| /develop | ok | 7 min 46 s | 6 (1 min 13 s) | 9 (6 min 01 s) | — | client-angular 6B/9T |
+| /review-code | ok | 1 min 09 s | — | — | — | — |
+| **Total cycle** | | **10 min 50 s** | **7 (2 min 05 s)** | **9 (6 min 01 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×6 (1 min 03 s), restore ×1 (2 min 21 s)
+
+## Develop log
+
+- client-angular seul, aucun contrat DTO ou interop modifié. Commit `7d004a21 fix(prescription): load standalone screens on demand — task-576`.
+- Serena : indisponible (MCP absent), repli git grep. frontend-design : sans objet (routes et test uniquement).
+- Les imports statiques de l’accueil et de /dev dans app.routes.ts entraînaient les widgets et le point d’entrée @lib/prescription dans le graphe initial (bloc partagé de 1,26 Mo, index différé de 534 octets). loadComponent conserve les mêmes chemins et composants. Les deux écrans deviennent des blocs différés de 11,08 et 5,54 ko. main.ts conserve l’import dynamique de la bibliothèque avant bootstrap pour configurer et enregistrer les widgets. Les blocs communs de 680,11 et 273,78 ko sont donc encore demandés au démarrage. La mesure concerne le budget Angular, sans promesse de gain réseau équivalent.
+- Preuve rouge avant correction sur f8779f84 avec app.routes.spec.ts ajouté, npx nx test prescription --output-style=static, 2 échecs attendus sur les composants statiques et 29 succès. Après correction, 31/31 dont résolution des deux vrais composants.
+- npm run build vert (weda2 en cache après build du hook), npm test 13/13 cibles (8 en cache puis 12 après formatage). Nx affected sur prescription, build et lint verts en cache après exécution directe, aucune cible stylelint applicable, tests avec couverture verts hors cache. ESLint ciblé vert après autoformatage, spec ignoré par configuration et vérifié par Prettier. tsc --noEmit exige --rootDir . pour inclure les bibliothèques (TS6059 sans cette option), vert avec cette racine.
+- Chromium sur la production et sur npx nx serve prescription --port=4200, requêtes métier simulées. Accueil, lien Perfadom, navigation /dev et retour vérifiés sans erreur de script ni de style. Recette métier complète au HAG.
+- Passe qualité §Q relue sur le diff (outil natif /simplify absent), aucune simplification appliquée. Contrôles TS et fins de lignes OK. Vert marqué par green.py. DOD vérifiée pour les contrôles exécutables. Suite /review --code.
+
+### Mesures de production
+
+Dans Client/Angular/front, Node 24.24.0, même installation npm ci, même configuration de production, deux builds sans cache Nx. Commande commune `npx nx build prescription --configuration=production --output-style=static`. Budget initial inchangé (alerte à 500 ko).
+
+| Révision | Initial brut | Limite | Écart | Sortie |
+|---|---:|---:|---|---:|
+| f8779f84 (intégration) | 1,40 Mo | 1 Mo | dépassement 395,79 ko | 1 |
+| 7d004a21 (correctif) | 445,64 ko | 1 Mo | marge 554,36 ko | 0 |
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- client-angular approved at `7d004a21`. Relecteur : reviewer indisponible (outil Claude Agent absent), repli généraliste indépendant Codex via Orca. Serena : indisponible (MCP absent), repli git grep.
+- ✅ app.routes.ts (5.1–5.5) conserve chemins, composants, fournisseur et outlet, sans changement de droits, code mort ou nouveau couplage. Seuil conservé, blocs communs toujours demandés avant bootstrap.
+- ✅ app.routes.spec.ts (5.6) résout les deux vrais composants. Deux rouges avant puis 31/31. Budget de production vu rouge puis vert. Aucun bloquant, suggestion ou arbitrage.
+- Règles 1b et 1c sans objet, aucun endpoint ni parcours médecin modifié. Pas de changement du catalogue.
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
