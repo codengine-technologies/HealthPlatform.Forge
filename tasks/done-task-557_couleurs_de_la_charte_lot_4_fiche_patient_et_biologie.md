@@ -142,10 +142,10 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /sonar | skipped | 0.4 s | — | — | — | api-mail inchangé |
 | /lint-angular | ok | 30 s | 1 (27 s) | 1 (2 min 30 s) | — | client-angular 1B/1T |
 | /lint-mobile | skipped | 0.9 s | — | — | — | synchronisation 1 — client-mobile non touché |
-| /e2e | ok | 3 min 44 s | — | — | — | e2e ×2 (3 min 07 s) |
-| /review | ok | 1 min 18 s | — | — | — | — |
+| /e2e | ok | 1 min 45 s | — | — | — | e2e ×5 (4 min 24 s) |
+| /review | ok | 26 s | — | — | — | — |
 | /tech-writer | ok | 1 min 12 s | — | — | — | — |
-| **Total cycle** | | **13 min 22 s** | **3 (1 min 20 s)** | **7 (7 min 06 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **10 min 32 s** | **3 (1 min 20 s)** | **7 (7 min 06 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×1 (2.5 s), lint ×8 (2 min 17 s)
 
@@ -278,6 +278,21 @@ task-550 (`0a787292`) et task-551 (`f15554ef`). L'humain a choisi le 2026-12-20 
 
 - Aucun nouveau.
 
+### Passage 5 (validation finale après la synchronisation 1, 2026-12-20) — APPROVED
+
+- Build + tests : vert de `/develop` réutilisé (`green.py check` 0, client-angular `a78ed9d1`).
+- Diff postérieur à l'approbation : aucun (HEAD = `a78ed9d1` = `approved at` du passage 4). `/sonar` sans objet,
+  `/lint-angular` 0 erreur sans commit.
+- Étape 8 : `origin/feature/nova-mss-weda-integration` n'a pas bougé depuis la fusion (0 commit en retard).
+- 4b : `## E2E log` vert (voie mobile réutilisée, voie Angular rejouée), parité verte, aucun scénario créé ni apporté.
+- 4c : `contract_impact.py check` code 0.
+- DOD inchangée depuis le passage 2 ; la fusion n'ajoute que le code de task-550 et task-551, validé dans leurs cycles.
+- PR client-angular 12698 mise à jour (`pr.sh create`, idempotent), note de synchronisation en tête.
+
+#### Arbitrage humain
+
+- Aucun nouveau.
+
 ## Sonar log
 
 - /sonar skipped — aucun changement api-mail.
@@ -303,6 +318,30 @@ task-550 (`0a787292`) et task-551 (`f15554ef`). L'humain a choisi le 2026-12-20 
 - skipped — no mobile change
 
 ## E2E log
+
+### Synchronisation 1 (2026-12-20, poste)
+
+| Voie | Jouée | Mode | Durée | Résultat | HEAD |
+|---|---|---|---|---|---|
+| mobile | réutilisée (même empreinte, vert de task-551 du jour) | — | — | socle vert | api-mail 0b49c09f, client-mobile develop (non touché) |
+| angular | jouée | seule | 71 s | 2 verts, 0 flaky, 0 rouge | api-mail 0b49c09f, client-angular a78ed9d1 |
+
+- Périmètre : `lane_cache.py run --since-base 0b49c09f` (catalogue d'api-mail identique à `origin/develop` : aucun
+  scénario apporté par la synchronisation). `scope.txt` = `socle`, identique dans les deux `*-lane.json`. Porte
+  `gate` : code 0. Démontage complet, aucun conteneur e2e résiduel, ports libres.
+
+Socle + 0 scénarios créés + 0 apportés par la synchronisation
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+### Passage initial (forge-4)
 
 Socle + 0 scénarios créés. Les deux rapports et scope.txt concordent.
 
