@@ -121,8 +121,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 5 min 52 s | — | — | — | e2e ×3 (5 min 22 s), socle + 0, mobile réutilisé, Angular joué, parité verte |
 | /review | ok | 1 min 15 s | — | — | — | — |
-| /tech-writer | ok | 55 s | — | — | — | — |
-| **Total cycle** | | **23 min 50 s** | **5 (1 min 41 s)** | **9 (7 min 03 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 1.8 s | — | — | — | E029 : lot 558-560 livré |
+| **Total cycle** | | **22 min 57 s** | **5 (1 min 41 s)** | **9 (7 min 03 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×7 (1 min 31 s)
 

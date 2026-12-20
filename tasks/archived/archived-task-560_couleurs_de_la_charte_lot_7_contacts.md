@@ -126,8 +126,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /lint-mobile | skipped | 0.9 s | — | — | — | synchronisation 1 — client-mobile non touché |
 | /e2e | ok | 1 min 36 s | — | — | — | e2e ×7 (6 min 39 s) |
 | /review | ok | 0.9 s | — | — | — | — |
-| /tech-writer | ok | 45 s | — | — | — | E029, 22 tâches, 0 RG, task-driven |
-| **Total cycle** | | **5 min 58 s** | **4 (2 min 17 s)** | **8 (8 min 36 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 1.9 s | — | — | — | E029 : lot 558-560 livré |
+| **Total cycle** | | **5 min 14 s** | **4 (2 min 17 s)** | **8 (8 min 36 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×9 (1 min 57 s)
 
