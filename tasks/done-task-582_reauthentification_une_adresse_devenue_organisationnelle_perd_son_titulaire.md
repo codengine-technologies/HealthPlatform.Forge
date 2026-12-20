@@ -262,7 +262,8 @@ Aucune donnée réelle : boîte et identités de test.
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 4 min 32 s | — | — | — | e2e ×2 (3 min 30 s) |
 | /review | ok | 1 min 46 s | — | — | — | — |
-| **Total cycle** | | **1 h 38 min** | **4 (3 min 59 s)** | **9 (1 h 12 min)** | **3 (8 min 05 s)** | |
+| /tech-writer | ok | 3 min 04 s | — | — | — | — |
+| **Total cycle** | | **1 h 41 min** | **4 (3 min 59 s)** | **9 (1 h 12 min)** | **3 (8 min 05 s)** | |
 
 Autres commandes mesurées : restore ×1 (6.6 s)
 
