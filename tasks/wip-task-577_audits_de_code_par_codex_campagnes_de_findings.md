@@ -179,3 +179,81 @@ accusés, brouillons et leur reprise), là où un défaut coûte le plus au méd
 - **Hors chaîne** : la campagne n'est jamais appelée par `/start`, `/forge` ni `/pilote` (règle 13 inchangée). Elle ne
   réserve pas de task par `lane.sh claim`, mais elle ne doit jamais prendre une VM qui en a une en cours.
 - **Pilotage** : `**Repos**: forge`. Task faite à la main sur le poste ; diff relu par l'humain avant le push.
+
+## Branches
+
+> **Pré-flight** : tous les dépôts automatisés sur leur branche d'intégration, aucune bascule. `pull.sh` : forge non
+> mis à jour (ligne de mesure en attente), absorbé par `lane.sh claim`.
+
+- `forge` (plan de contrôle) : sur `develop` (règle 5), sans branche de task. Diff relu par l'humain avant le push
+  (règle d'or 7). Aucun dépôt applicatif.
+
+## Develop log
+
+- Repos touched : forge (plan de contrôle) seulement. Aucun dépôt applicatif, aucun DTO, aucun paquet.
+- Fichiers :
+  - `Tools/audit/audit.py` : `prepare` (clones dédiés détachés, push coupé), `verify` (preuve d'isolement hors et
+    dans la cage), `cage` (bubblewrap), `brief`, `check` (non-confabulation), `finalize` (bilan, registre), `next-id` ;
+  - `Tools/audit/test_audit.py` : 35 tests ;
+  - `Tools/audit/run.sh` : côté VM (verrou, `nightly.py busy`, clones, restauration hors cage, preuve, Codex en cage,
+    contrôle, `STATUS`), avec `--verify-only` ;
+  - `Tools/audit/brief-codex.md`, `Tools/audit/perimetres/envoi-brouillons.md` ;
+  - `Docs/audits/code/registre.md` : amorcé avec 41 lignes (E025 : 12 ; client-angular 2026-10-13 : 16 ; recherche
+    2026-11-09 : 13), prochain identifiant CODE-042 ;
+  - `agents/audit-code.md`, `.claude/commands/audit-code.md`, `CLAUDE.md` (section et ligne de la table des commandes).
+- **Écart avec la règle 2 de la task, à relire** : la task demandait un worker Orca `worker-start --agent codex`.
+  Constaté le 2026-12-20 sur forge-6 : Orca lance Codex en `sandbox_policy danger-full-access`,
+  `approval_policy never`, dans `~/HealthPlatform`. Codex y lirait `~/.forge-vm.env` (jetons GitHub, Azure DevOps,
+  Claude) et `JEUX_TESTS_FULL`, ce que la règle 3 interdit. La campagne passe donc par `ssh` + `Tools/audit/run.sh`,
+  qui enferme Codex dans une cage bubblewrap. Choix de la VM : mêmes contrôles que `/pilote` (liste Orca,
+  `nightly.py busy`, `codex login status`). Codex a été lancé dans la cage avec une copie de `auth.json` : il répond
+  et ne voit pas `.forge-vm.env`.
+- Local build / test : `python -m unittest Tools/audit/test_audit.py` : 35 tests, OK.
+- **Preuves rouges des refus du contrôle** (mutation : le garde-fou neutralisé, la suite rejouée, puis restaurée) :
+
+  | Garde-fou neutralisé | Test vu rouge |
+  |---|---|
+  | extrait comparé au fichier | `test_extract_not_in_file_is_refused`, `test_extract_far_from_cited_line_is_refused` |
+  | fichier absent au SHA | `test_missing_file_is_refused` |
+  | confirmé sans sortie rouge | `test_confirmed_without_red_output_is_refused` |
+  | identifiant en double | `test_duplicate_id_is_refused` |
+  | identifiant déjà attribué au registre | `test_id_already_in_registry_is_refused` |
+  | motif sensible (NIR, INS, MSSanté, jeton, secret) | `test_sensitive_data_is_refused` |
+  | contre-vérification sans avis ni raison | `test_final_refuses_unknown_counter_verdict_or_missing_reason` |
+  | adresse de push coupée | `test_prepare_detaches_on_integration_branch_without_push` |
+  | fichier ignoré hors artefacts (`.env`, jeu de test) | `test_verify_refuses_push_url_untracked_and_ignored_secret`, `test_only_build_artefacts_pass` |
+
+- **Preuve d'isolement sur forge-6** (2026-12-20, outils copiés du poste, `run.sh envoi-brouillons
+  audit-essai-isolement --verify-only`) :
+  - code 0, `isolement prouvé` ; api-mail cloné à `e31d4d17`, restauré hors cage en 13 s ;
+  - **la sonde voit les fuites hors cage** : `VISIBLE` pour `~/.forge-vm.env`, `~/HealthPlatform`, `~/.ssh`,
+    `~/.gitconfig`, `~/.config/gh`, `~/.claude`, `~/.orca`, `~/e2e-nuit`, `/run/docker.sock`, `/var/run/docker.sock`,
+    plus les variables du couloir : elle n'est pas verte par construction ;
+  - **dans la cage** : `cat ~/.forge-vm.env` → `No such file or directory` ; `~/HealthPlatform` absent ; home réduit à
+    `.codex`, `.nuget`, `audit` ; `/run` réduit à `systemd` (résolveur DNS) ; environnement réduit à `CODEX_HOME`,
+    `DOTNET_*`, `HOME`, `LANG`, `NUGET_PACKAGES`, `PATH`, `PWD` ;
+  - **push impossible** : adresse de push `audit-interdit:/aucun-push` ; `git push --dry-run` échoue. Même en forçant
+    la vraie adresse (`-c remote.origin.pushurl=https://github.com/…`), il échoue : aucun identifiant dans la cage ;
+  - **ni `.env` ni `JEUX_TESTS_FULL`** dans le clone ; `git status --ignored` ne montre que `bin/`, `obj/` ;
+  - **build d'api-mail dans la cage** : `dotnet build --no-restore`, 0 erreur, 71 s ;
+  - **couloir inchangé** : HEAD et `git status` d'`Api/Mail` du couloir identiques avant et après.
+- Passe qualité (/simplify) : `run.sh`, lecture de `shas.json` factorisée (une boucle au lieu de deux). Revalidée sur
+  forge-6. Rien d'autre.
+- Serena : sans objet (aucun code d'api-mail ni de client-angular modifié).
+- frontend-design : sans objet (aucun gabarit, style ni libellé Angular / Ionic touché).
+- DOD self-check : 8/10. Restent la **première campagne** `envoi-brouillons` et sa mesure : elles demandent les outils
+  sur `origin/develop` (la VM les prend par `git archive`), donc **après** la relecture du diff par l'humain
+  (règle d'or 7) et le push.
+- Green marked : sans objet (plan de contrôle, aucun dépôt applicatif).
+- Next step : relecture humaine du diff → push par `lane.sh sync` → première campagne `/audit-code envoi-brouillons`
+  → `/review task-577 --code`.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-577 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 31 s | — | — | — | — |
+| /develop | ok | 19 min 53 s | — | — | — | outillage prêt, en attente de relecture humaine avant push |
+| **Total cycle** | | **20 min 24 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |

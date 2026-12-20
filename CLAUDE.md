@@ -442,6 +442,33 @@ branche d'intégration si besoin. Les clones de l'humain ne changent pas.
   `conventions/e2e.md`.
 - Playbook : `.claude/commands/recette.md`.
 
+### Audits de code par Codex — `/audit-code` (depuis le 2026-12-20, task-577)
+
+Demande humaine du 2026-12-20 : les audits passés (E025, client-angular, recherche) ont tous été faits par Claude ; un
+second modèle n'a pas les mêmes angles morts. `/audit-code {périmètre}` confie à Codex la recherche de défauts dans un
+périmètre du code (`Tools/audit/perimetres/`, premier : `envoi-brouillons`). **Hors chaîne**, lancé par l'humain sur
+le poste.
+
+- **Lecture seule par construction** : Codex tourne sur une VM libre (`nightly.py busy`), dans des clones dédiés
+  (`~/audit/ws`) sans adresse de push, et **dans une cage bubblewrap** : ni `~/.forge-vm.env`, ni clones du couloir, ni
+  Docker, environnement vidé. La cage est prouvée avant chaque campagne (`audit.py verify`). Ni worker Orca ni
+  `/pilote` : Orca lance Codex hors bac à sable, avec les secrets du couloir lisibles (constaté le 2026-12-20).
+- **Codex envoie à OpenAI ce qu'il lit** (accepté par l'humain le 2026-12-20) : du code versionné seulement. Un nouveau
+  périmètre se relit avant sa première campagne (règle d'or 7).
+- **Findings prouvés** : `fichier:ligne` au SHA audité, extrait, cause, effet pour le médecin, gravité, verdict
+  **confirmé** (test vu rouge, joint), **plausible** ou **écarté**, prévention (règle d'or 1). `audit.py check` refuse
+  un extrait absent du fichier, un confirmé sans rouge, un identifiant en double et toute donnée sensible. Un rapport
+  refusé n'est pas publié.
+- **Contre-vérification** : l'agent `reviewer` cherche à réfuter chaque finding (maintenu, requalifié, réfuté). Les deux
+  avis restent, l'humain tranche.
+- **Registre** `Docs/audits/code/registre.md` : `CODE-NNN` jamais réattribué, liste des déjà connus, amorcé avec les
+  trois audits passés. **La campagne ne rédige aucune task** : l'humain choisit, `/po` rédige et passe la ligne en
+  `task`.
+- **Mesure et retrait** : `step.sh --task audit-{date}-{périmètre} --step audit`, bilan dans le rapport, table des
+  campagnes du registre. Après trois campagnes sans finding critique ou majeur maintenu devenu task, la forge propose le
+  retrait (règle d'or 6).
+- Playbook : `agents/audit-code.md`. Outil : `Tools/audit/` (tests : `python -m unittest Tools/audit/test_audit.py`).
+
 ### Échappatoire — mode `no-code`
 
 ```
@@ -1451,6 +1478,7 @@ Never modify without human arbitration:
 | `/lint-angular {task-id}` | Best-effort ESLint cleanup on `client-angular` (Working dir `Client/Angular/front/`). Reproduit la forme des commandes lint/build/test du pipeline Azure `Client/Angular/azure-pipelines.yml` (Stage 2 CI), avec deux divergences intentionnelles : (1) default `$BASE_BRANCH = origin/feature/nova-mss-weda-integration` (branche d'intégration de la forge sur le repo TFS depuis le 2026-12-10, pas l'`origin/master` du pipeline) ; (2) lint scopé via `--projects=tag:scope:mss` (le forge ne fixe que le module MSS — `mss` + `mss-lib`). Build/test restent en scope complet pour détecter les régressions downstream. Auto-fix puis fix manuels 5 itérations max, accepte les errors restantes. **Automation git complète** depuis le 2026-12-10 : commit/push des fixes sur la branche `feat/*`. Standard step in the autonomous chain, skip clean si client-angular non touché. See `agents/lint-angular.md`. |
 | `/sonar-s3776 api-mail` | **[Manual]** Reduce cognitive complexity of ONE method (S3776). One method = one PR. Characterisation tests written first. Out of the autonomous chain. See `.claude/commands/sonar-s3776.md`. |
 | `/loadtest-findings {rapport.md}` | **[Hors chaîne autonome — banc]** (task-433) Après un tir de banc, explore au plus 8 formes SQL coûteuses (signalées par `report_signals.py` d'abord) jusqu'à leur code et leur plan, et ajoute au rapport la section « Findings — analyse de code ». Chaque finding porte : site au commit du tir, plan sur une base du banc, cause, gain borné par le tir, correctif et test (règle 1b), verdict confirmé / plausible / écarté. Tient `Docs/audits/findings-registry.md` (récidives nommées). Contrôle de non-confabulation bloquant (`Tools/loadtest-findings/findings.py check`). Appelé par le skill de banc (§ 5b-quater) pour tout rapport copié dans `Docs/audits/`. **Ne rédige aucune task** : l'humain choisit, puis `/po`. See `agents/loadtest-findings.md`. |
+| `/audit-code {périmètre} [--on forge-N]` | **[Hors chaîne autonome — poste]** (task-577) Campagne d'audit de code par Codex : VM libre, clones dédiés sans push, Codex dans une cage bubblewrap (secrets du couloir invisibles, prouvé à chaque campagne), rapport de findings prouvés (confirmé / plausible / écarté) contrôlé par `Tools/audit/audit.py check`, contre-vérifié par l'agent `reviewer`, registre `Docs/audits/code/registre.md`, Telegram `🔎` (compteurs seulement). **Ne rédige aucune task, ne corrige rien.** See `agents/audit-code.md`. |
 | `/review {task-id} --code` | **Revue anticipée** (depuis le 2026-11-12) : juste après `/develop`, revue de code + règle 1b sur le diff, **sans build, sans test, sans PR**. APPROVED → `/sonar` (puis lint, `/e2e`, `/review`). CHANGES REQUESTED corrigeable → `/develop {task-id} --reprise` → `/review --code` (boucle courte, 5 reprises au plus, un bloquant toléré une fois en récidive). Après une reprise, lit d'abord le diff de la reprise pour ce qu'il a cassé. |
 | `/review {task-id}` | **Validation finale** : build + tests (sautés par repo si `Tools/green/green.py check` confirme le vert de ce code exact), DOD, verrous 1b / e2e, revue du seul diff postérieur à l'approbation de `--code` (fixes Sonar / lint), commit/push/sync develop (`feature/nova-mss-weda-integration` for `client-angular`), open the PR (label `awaiting-human-merge` ; `gh` on GitHub, `Tools/azdo/pr.sh create` on TFS for `client-angular`, target locked on `feature/nova-mss-weda-integration`), rename `done-*`, chain into `/tech-writer`. Autonomous — no human prompt. |
 | `/recette {task-id} [ok\|ko]` | **[Poste, humain]** Recette d'une task aux PR ouvertes, dans l'environnement réel du poste (PSC, ports habituels, base de la boîte), avec un code jetable (`git worktree` dans `D:\recette\`). Bases de dev sauvegardées avant. `ok` → tout défait, `/merge` proposé. `ko` → tout défait, bases restaurées, constats dans `## Retours de recette` et passage de recette au `## Code Review Summary`, task en `wip-`, relance par `/pilote --reprendre`. Ne merge jamais. Voir `.claude/commands/recette.md`. |

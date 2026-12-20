@@ -122,6 +122,10 @@ Tools/recette/__pycache__/
 !Tools/contracts/
 !Tools/contracts/**
 Tools/contracts/__pycache__/
+# Campagnes d'audit de code par Codex (Tools/audit/audit.py, /audit-code, task-577) : clones, cage, contrôle.
+!Tools/audit/
+!Tools/audit/**
+Tools/audit/__pycache__/
 
 # The ledger is the forge's measurement journal (committed, append-only).
 # The .state/ markers are machine-local run state and must never be tracked.
