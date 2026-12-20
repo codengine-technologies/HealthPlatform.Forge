@@ -30,6 +30,7 @@
   - [5.10 Vérifier le quota de la boîte et la sélection dans les listes](#510-vérifier-le-quota-de-la-boîte-et-la-sélection-dans-les-listes)
   - [5.11 Lire les dossiers et les résultats de recherche](#511-lire-les-dossiers-et-les-résultats-de-recherche)
   - [5.12 Classer un message dans un nouveau dossier](#512-classer-un-message-dans-un-nouveau-dossier)
+  - [5.13 Agir sur un message ouvert au clavier](#513-agir-sur-un-message-ouvert-au-clavier)
 - [6. Règles métier transverses](#6-règles-métier-transverses)
 - [7. Contraintes et hypothèses](#7-contraintes-et-hypothèses)
 - [8. Critères d’acceptation](#8-critères-dacceptation)
@@ -81,7 +82,7 @@ Le médecin retrouve dans la messagerie les repères visuels et les mots qu'il c
 | Espacement des formulaires | Repérer les choix du type de contact et distinguer les sections des réglages. | task-567 | ✅ Validée |
 | Commandes de la liste | Sélectionner un message, le déplacer ou créer un dossier avec les commandes de Weda. | task-568 | ✅ Validée |
 | Champs de recherche | Combiner des critères, relancer une recherche récente et sélectionner plusieurs résultats au clavier. | task-569 | À valider |
-| Commandes de lecture | Retrouver les commandes de Weda dans le détail d’un message. | task-570 | En cours |
+| Commandes de lecture | Répondre, classer le message et acquitter un résultat de biologie avec les boutons de Weda. | task-570 | À valider |
 | Commandes de rédaction | Utiliser les contrôles de Weda pour rédiger, dialoguer et interroger l’assistant. | task-571 | En cours |
 | Commandes de la fiche patient | Retrouver les boutons et les champs de Weda sur la fiche et le tableau de bord. | task-572 | En cours |
 | Commandes de gestion | Utiliser les contrôles de Weda dans le journal, les contacts et les réglages. | task-573 | Prévue |
@@ -200,6 +201,12 @@ Appuyez sur Tab pour rejoindre le message ouvert ou, à défaut, le premier mess
 2. Dans la liste, activez « Mode sélection » et cochez le message. Cliquez sur « Déplacer » et choisissez le dossier que vous venez de créer.
 3. Ouvrez ce dossier pour retrouver le message. Au clavier, le contour de la commande indique où vous vous trouvez.
 
+### 5.13 Agir sur un message ouvert au clavier
+
+1. Attendez la fin du chargement du message pour utiliser « Répondre », « Répondre à tous » ou « Transférer ».
+2. Pour imprimer ou déplacer le message, rejoignez « Plus d’actions » avec Tab. Ouvrez le menu avec Entrée ou Espace. Tab parcourt les commandes et Maj+Tab revient en arrière. Échap referme le menu et vous ramène à « Plus d’actions ».
+3. Dans le volet « Traitement », choisissez l’action sous le compte rendu concerné. Dans la fenêtre de confirmation, ajoutez une note si nécessaire, puis confirmez ou annulez.
+
 ---
 
 ## 6. Règles métier transverses
@@ -256,12 +263,12 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Espacement des formulaires | ✅ Validée | 100 % | task-567 |
 | Commandes de la liste | ✅ Validée | 100 % | task-568 |
 | Champs de recherche | À valider | 100 % | task-569 |
-| Commandes de lecture | En cours | 0 % | task-570 |
+| Commandes de lecture | À valider | 100 % | task-570 |
 | Commandes de rédaction | En cours | 0 % | task-571 |
 | Commandes de la fiche patient | En cours | 0 % | task-572 |
 | Commandes de gestion | Prévue | 0 % | task-573 |
 
-**Couverture EPIC consolidée de 82 %**. Sur 22 évolutions, dix-sept sont validées, une attend la recette humaine, trois sont en cours et une reste à réaliser.
+**Couverture EPIC consolidée de 86 %**. 19 évolutions sur 22 sont réalisées. 17 sont validées, 2 attendent la recette et 3 restent à réaliser.
 
 ---
 
@@ -287,6 +294,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 - v0.16 — Dans le carnet, les lignes de navigation sont plus espacées. Dans les réglages, davantage d’espace sépare les sections.
 - v0.17 — Pour classer un message, créer un dossier ou ajouter une étiquette, le médecin retrouve les boutons et les champs de Weda. Le contour du bouton indique quelle commande le clavier activera.
 - v0.18 — Les filtres cochés se repèrent dans la recherche. Au clavier, la touche Espace permet de sélectionner les résultats affichés depuis « Tout sélectionner ».
+- v0.19 — Dans le message et le volet de biologie, les boutons reprennent la présentation de Weda. Le menu « Plus d’actions » se ferme dès que vous le quittez au clavier.
 
 ---
 
