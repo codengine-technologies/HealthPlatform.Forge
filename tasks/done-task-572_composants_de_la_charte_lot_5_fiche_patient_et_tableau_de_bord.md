@@ -124,10 +124,10 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /review-code | ok | 2 min 52 s | — | — | — | revue de la synchronisation 1 |
 | /lint-angular | ok | 26 s | 1 (27 s) | 1 (2 min 50 s) | — | client-angular 1B/1T, après synchronisation 1, 0 erreur |
 | /lint-mobile | skipped | 0.8 s | — | — | — | client-mobile non touché |
-| /e2e | ok | 3 min 08 s | — | — | — | e2e ×2 (2 min 21 s), Socle + 0 scénarios créés, mobile 1/1 et Angular 2/2 joués, parité verte |
+| /e2e | ok | 3 min 23 s | — | — | — | e2e ×5 (3 min 33 s), après synchronisation 1 |
 | /review | ok | 49 s | — | — | — | APPROVED, 8 critères, PR #12720 en attente de recette humaine |
 | /tech-writer | ok | 1 min 10 s | — | — | — | E029, 22 tâches liées, 0 règle modifiée, task-driven |
-| **Total cycle** | | **13 min 44 s** | **7 (4 min 15 s)** | **35 (1 h 17 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **13 min 59 s** | **7 (4 min 15 s)** | **35 (1 h 17 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×15 (4 min 50 s)
 
@@ -292,6 +292,19 @@ Socle + 0 scénarios créés — aucune version augmentée.
 - Catalogue Api/Mail/e2e/scenarios.yml identique à origin/develop. Aucune quarantaine ni divergence dans le socle. Aucun écran touché sans modification de spec. Démontage complet, six ports libres et aucun conteneur e2e résiduel.
 
 **E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Après la synchronisation 1
+
+Joué sur `a31df03a` (client-angular), périmètre socle + 0 scénario créé.
+
+| Voie | Mode | Résultat |
+|---|---|---|
+| mobile | réutilisée (empreinte `dcff4a4a4bc6a933ee2a`, task-570, api-mail et client-mobile inchangés) | ✅ verte |
+| angular | jouée | ✅ 2/2 (E2E-COMPOSE-001, E2E-WEDA-001), parité verte |
+| angular, rejeu ciblé (suggestion de la revue de synchronisation) | `--serve-only` + `--grep` | ✅ 2/2 : E2E-SHARED-005, E2E-DASH-002 (traverse `openSidePanelSection` migré par l'intégration) |
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte. Flaky : aucun. Quarantaines : aucune.
+Démontage vérifié : ports libres, aucun conteneur e2e résiduel.
 
 ### Matrice de parité
 
