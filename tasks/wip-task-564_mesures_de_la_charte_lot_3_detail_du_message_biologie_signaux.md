@@ -108,3 +108,79 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 - **Référentiels métier** : aucun.
 - **Hébergement HDS** : inchangé — aucune donnée nouvelle.
 - **AIPD / impact RGPD** : inchangée — même finalité, mêmes données, mêmes destinataires.
+
+## Branches
+
+> **Pré-flight** client-angular  basculé : feat/hpf-task-562-mesures-de-la-charte-lot-1-liste (task-562 en archived-) → feature/nova-mss-weda-integration @f8779f84
+
+- `client-angular` (pushed, TFS) : feat/hpf-task-564-mesures-de-la-charte-lot-3-detail-du — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-564 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 53 s | — | — | — | — |
+| /develop | ok | 10 min 25 s | 1 (43 s) | 1 (2 min 10 s) | — | client-angular 1B/1T |
+| /review-code | ok | 2 min 02 s | — | — | — | — |
+| /sonar | skipped | 0.2 s | — | — | — | api-mail inchangé |
+| /lint-angular | failed | 2 min 24 s | 1 (29 s) | — | — | 1 itération(s), client-angular 1B/0T, prescription:build:production dépasse le budget de 395,79 kB |
+| **Total cycle** | | **16 min 45 s** | **2 (1 min 12 s)** | **1 (2 min 10 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : capture ×7 (13 min 24 s), lint ×7 (1 min 27 s)
+
+## Develop log
+
+- frontend-design : appliqué (lecture, panneaux patient et biologie, acquittement, dossiers, étiquettes et anneau).
+- Conserver les composants et la hiérarchie du détail, avec les jetons de mesure de Weda.
+- Respecter la géométrie des icônes et les dimensions des panneaux.
+- Comparer les mêmes vues synthétiques et contrôler les débordements.
+- Serena : indisponible (MCP absent), repli git grep.
+
+- client-angular `e80d3f7f` — feat(mss): aligner les mesures du détail, de la biologie et des signaux sur Weda — task-564. Aucun changement de contrat, de paquet, de parcours ou de gabarit.
+- Preuve rouge avant migration après retrait des 15 feuilles de la liste d’attente, `npx stylelint 'libs/mss/**/*.scss' --quiet` sort en 2 avec 355 erreurs sur ces feuilles. Après migration, `npx nx run mss-lib:stylelint` réussit. La liste perd exactement ces 15 entrées. Aucun jeton ajouté sans définition. Grep des mesures sur les 16 feuilles du lot, y compris le partiel inchangé, seuls trois positionnements relatifs `top: 100%` restent littéraux.
+- Les espacements de 10 et 17 px passent à 12 et 18 px. Les décalages de 5 px passent à 6 px. Les pastilles prennent le rayon plein et les arrondis de 6 px passent à 8 px. L’interligne de 14 px passe à 16 px. Le conteneur SVG utilise l’interligne unitaire.
+- `npm run build` et `npm test` réussis, 13 cibles sur 13 dont 9 en cache. ESLint ciblé sans erreur, 15 avertissements de fichiers SCSS sans configuration ESLint. Marqueur vert posé sur la branche poussée. Passe qualité §Q en session, outil Claude natif /simplify absent. Jetons existants et raccourcis CSS réutilisés, fins de ligne homogènes, aucune retouche supplémentaire.
+- Sept critères locaux vérifiés. Socle des deux voies à jouer après approbation.
+
+### Comparaison visuelle
+
+Chromium, 1 920 × 1 080, racine 16 px, données synthétiques du banc e2e. Styles de référence f8779f84 puis styles de la branche. La synthèse utilise un texte de démonstration servi par Playwright. Le panneau patient utilise le faux hôte Weda. La lecture d’un message change les lignes du tableau de bord. Pour les deux dernières paires, les styles de référence des composants ont donc été recompilés et appliqués puis retirés dans la même page, sans rouvrir le message.
+
+| Vue | Avant | Après | Écart visible |
+|---|---|---|---|
+| Détail, pièce jointe, dossiers, biologie et anneau | [Avant](../Docs/audits/task-564/avant-detail.png) | [Après](../Docs/audits/task-564/apres-detail.png) | Pastilles arrondies, panneau de traitement et boutons alignés. |
+| Ajout d’étiquette | [Avant](../Docs/audits/task-564/avant-etiquettes.png) | [Après](../Docs/audits/task-564/apres-etiquettes.png) | Liste toujours superposée, hauteur du titre inchangée. |
+| Confirmation de l’acquittement | [Avant](../Docs/audits/task-564/avant-confirmation.png) | [Après](../Docs/audits/task-564/apres-confirmation.png) | Coins plus arrondis, actions au même endroit. |
+| Panneau patient | [Avant](../Docs/audits/task-564/avant-patient.png) | [Après](../Docs/audits/task-564/apres-patient.png) | Légers décalages dans la carte de rattachement. |
+| Synthèse du message | [Avant](../Docs/audits/task-564/avant-resume.png) | [Après](../Docs/audits/task-564/apres-resume.png) | Texte légèrement resserré, même retour au message. |
+| Résumés du tableau de bord | [Avant](../Docs/audits/task-564/avant-widget.png) | [Après](../Docs/audits/task-564/apres-widget.png) | Rayon supérieur mesuré de 10 à 12 px. |
+| Lecture seule | [Avant](../Docs/audits/task-564/avant-lecture.png) | [Après](../Docs/audits/task-564/apres-lecture.png) | Identique, corps défilant avec 883 px de contenu au-delà de la zone visible dans les deux cas. |
+
+Aucun nouveau chevauchement, texte coupé ou défilement observé à cette taille. Mesures de débordement identiques dans les composants contrôlés. Le montage de capture signale un arrêt forcé après trois minutes d’attente sur un processus enfant déjà terminé (état zombie sous Linux). Ports et conteneurs vérifiés séparément.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- client-angular approved at `e80d3f7fe0154db55076c3ee098f131db56b33d4`. Relecteur indépendant `reviewer` via Claude Opus 5.5. Aucun blocage ni arbitrage.
+- ✅ Les jetons sont définis et les arrondis respectent l’échelle. Le retrait des 15 entrées correspond aux feuilles du lot. Les deux tests qui lisent le SCSS portent sur des propriétés intactes. Sept paires de captures contrôlées.
+- Règle 1b sans objet, aucun endpoint ni parcours modifié. Stylelint rouge à 355 erreurs puis vert. Aucun changement de sécurité, migration, contrat ni code exécuté.
+- ⚠️ S1 — mail-ring.component.scss:22. L’interligne passe de 0 à 1. La taille explicite et le conteneur inline-flex préservent le SVG. Un commentaire pourrait l’expliquer.
+- ⚠️ S2 — mail-body.component.scss:209 et weda-patient-panel.component.scss:30. Vérifier en recette la barre d’outils plus haute de 4 px et la marge accrue de 2 px.
+- Serena : indisponible (SCSS hors du serveur TypeScript), repli git grep.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+- Lectures tolérantes préexistantes, 14 champs mobiles et 13 Angular absents de la référence.
+
+#### Amélioration continue
+
+- Les feuilles migrées sont désormais contrôlées par Stylelint à chaque passage. Pour une comparaison depuis les messages non lus, conserver le même message ouvert entre les deux styles. La méthode et le piège du démontage Linux sont consignés dans le journal de développement.
+
+
+## Lint log
+
+- Mode A, base `origin/feature/nova-mss-weda-integration`, itération 1/5. Repli task-367 pour limiter le lint aux projets affectés de `tag:scope:mss` (mss-lib, mss-e2e, mss). 0 erreur, 109 avertissements hors diff dont 17 corrigibles. ESLint ciblé sur le diff, 0 erreur et 15 feuilles SCSS sans configuration ESLint. Auto-correction de stylelint.config.mjs sans changement. Patch initial vide, arbre propre.
+- Build affecté sans filtre en échec sur prescription:build:production, 1,40 Mo pour 1 Mo autorisé (+395,79 kB). weda2, dmp et ins verts en cache, mss vert exécuté. Aucun budget modifié. Tests affectés avec couverture et second lint non exécutés. Arrêt avant le lint mobile et le socle E2E. [Arbitrage demandé](../questions/task-564.md).
