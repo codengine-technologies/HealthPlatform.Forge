@@ -166,3 +166,43 @@ Aucune donnée réelle : boîte de test, adresses fictives.
   task-580 (CODE-047). Ajouter des tests en fin de classe, et fusionner `origin/develop` avant la PR (règle 4). Aucune
   dépendance de code avec ces deux tasks.
 - Le `## Develop log` cite la preuve rouge (sortie du test d'intégration sur le code d'avant, ou mutation).
+
+## Branches
+
+> **Pré-flight**
+> client-angular  basculé : feat/hpf-task-569-composants-de-la-charte-lot-2-recherche (task-569 en done-) → feature/nova-mss-weda-integration @c77cbb36
+> forge           NON MIS À JOUR : des modifications locales seraient écrasées (rien n'a bougé)
+> Journal local conservé puis synchronisé par lane.sh claim.
+
+- `api-mail` (pushed) : fix/hpf-task-578-envoi-de-brouillon-un-corps-illisible-ne — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-578-envoi-de-brouillon-un-corps-illisible-ne
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-578 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 2 min 01 s | — | — | — | — |
+| **Total cycle** | | **2 min 01 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- Dépôt applicatif unique `api-mail`. Aucun changement DTO, SDK, interop, base ou client.
+- Serena : indisponible (MCP absent dans Codex), repli git grep.
+- frontend-design : sans objet.
+- Seul comportement modifié, POST `/api/v1/mail/drafts/{id}/send`. Un filtre propre à l’action précède les diagnostics MVC et lève une `ValidationException` à détail fixe. Le gestionnaire global rend le 400 standard. Le PUT a un corps obligatoire et refuse déjà le DTO nul. Contrat de `RequiredBodyFilter` inchangé.
+- Rouge unitaire sur 56088339 après initialisation du contexte MVC de test. `SendDraftBody_OnlyRejectsFailedBinding` attendait une ValidationException et recevait null pour l’état invalide. Les deux états valides passaient.
+- Rouge d’intégration sur 56088339. `DraftSendBody_Unreadable_RejectsWithoutDeliveryAndPreservesSavedVersion` a lu deux fois (OK, 1, NotFound) au lieu de (BadRequest, 0, OK), sur JSON tronqué et base64 invalide. POST HTTP réel, différence de livraisons GreenMail puis GET HTTP dans Redis, vraie pile métier. Filtres et 400 automatique alignés sur Program.
+- Non-régression `DraftSendBody_AbsentOrReadable_SendsExpectedVersionAndConsumesDraft` vérifie sans corps et avec DTO lisible le 200, le seul nouveau message reçu avec l’objet attendu, puis le 404.
+- Mutation de confidentialité. Le harnais initial captait aussi le chemin JSON en Debug dans le désérialiseur MVC. Seuil Microsoft.AspNetCore aligné sur Warning comme Serilog en production. Avec l’ordre +1, le test sur JSON tronqué a bien échoué sur la présence du marqueur dans le Warning de ModelStateDiagnosticsFilter. Ordre rétabli à −1. Les journaux du serveur et des services alimentent AllLogCapture.
+- Aucun nouveau code d’erreur. Angular passe le 400 de failSend à sendErrorMessage (serverDetail), mobile de failSendWith à sendErrorMessage (problem.detail). Le renvoi direct ne s’applique qu’au 404.
+- Prévention dans conventions/csharp.md, entrée corps-facultatif et compteur du harnais. CODE-042 reste task (task-578).
+- Contrats vérifiés par contract_impact.py check
+
+```text
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+```
