@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques, backlog, dette.
 > Vue produit : [E018-filet-de-non-regression-fonctionnel.md](E018-filet-de-non-regression-fonctionnel.md).
-> **Dernière mise à jour** : 2026-12-13 (v1.5)
+> **Dernière mise à jour** : 2026-12-20 (v1.6)
 
 ---
 
@@ -372,6 +372,28 @@ Aucun flaky, aucune quarantaine et aucune divergence dans le périmètre joué.
 
 ---
 
+### v1.6 — Numérotation des questions dans le faux fournisseur IA — task-581
+
+[PR api-mail #424](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/424), `301ef3ae`, label `awaiting-human-merge`.
+
+- `tests/mss.mail.e2e/FakeAi/FakeAiScript.cs` reconnaît les délimiteurs de `UntrustedMailContext` après le message système. Le contexte ne déclenche ni une classification ni un résumé et ne compte plus comme une question. Aucun changement de production, de contrat ou de catalogue.
+- `tests/mss.mail.api.tests/E2e/FakeAiTests.cs` reproduit le décalage sur deux tours et la confusion avec une consigne. Les deux tests ont échoué avant correction. Les 13 tests du double passent ensuite.
+- Suite complète et Release avec couverture, 9 332 réussites et 19 tests ignorés par passage vert. Collision aléatoire d’UID hors diff au premier passage Debug, absente aux rejeux. Sonar OK, aucune anomalie nouvelle, couverture du nouveau code de 97,6 à 98,0 % sur la période Sonar.
+- Complément ciblé hors socle, E2E-AI-001 et E2E-AI-002 v1 rouges avant correction, puis verts sur mobile et Angular sans nouvel essai. La convention e2e prescrit leur rejeu lors de tout changement de forme des demandes au fournisseur IA.
+
+#### Matrice de parité — source task-581, 2026-12-20
+
+Aucun flaky, aucune quarantaine et aucune divergence sur le périmètre joué.
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+---
+
 ## Annexe A — Cartographie des briques applicatives
 
 | Brique | Emplacement | Rôle |
@@ -390,10 +412,10 @@ Aucun flaky, aucune quarantaine et aucune divergence dans le périmètre joué.
 
 ---
 
-## Annexe B — Inventaire fonctionnel (2026-12-13)
+## Annexe B — Inventaire fonctionnel (2026-12-20)
 
-- 118 scénarios au catalogue. Les listes Playwright complètes concordent avec les déclarations, compte tenu des neuf divergences de recherche sur mobile.
-- Socle exécuté sur les deux clients, un test mobile et deux tests Angular. Les suites complètes restent réservées à la nuit.
+- 141 scénarios au catalogue, dont trois manuels. Neuf divergences de recherche restent déclarées sur mobile. Les suites complètes sont réservées à la nuit.
+- Socle exécuté sur les deux clients, un test mobile et deux tests Angular. Deux scénarios IA supplémentaires joués sur chaque voie.
 - Les deux voies partagent le montage par tâche et utilisent des montages successifs la nuit.
 
 ---
@@ -407,4 +429,5 @@ Aucun flaky, aucune quarantaine et aucune divergence dans le périmètre joué.
 | task-347 | archived (mergée) | Étape `/e2e` bloquante, porte `gate`, clause de DOD, règle d'or | RG-E018-03 (contrôle continu), 05 |
 | task-519 | archived (mergée) | Deux voies e2e sur un seul montage, jouées en même temps ; une identité par voie | — |
 | task-527 | archived | Contrôle nocturne complet et refus de fusion après une nuit rouge | — |
-| task-528 | done (PR ouvertes) | Socle et scénarios ajoutés ou versionnés par tâche, retrait du lot | RG-E018-03, 05 |
+| task-528 | archived | Socle et scénarios ajoutés ou versionnés par tâche, retrait du lot | RG-E018-03, 05 |
+| task-581 | done (PR ouverte) | Numérotation des questions du dialogue IA et contrôle ciblé sur les deux clients | — |

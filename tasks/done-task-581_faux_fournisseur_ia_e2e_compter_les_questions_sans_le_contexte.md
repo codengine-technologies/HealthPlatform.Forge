@@ -163,7 +163,8 @@ Banc e2e seulement : aucune donnée réelle, aucun écran modifié.
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 10 s | — | — | — | e2e ×2 (2 min 28 s), socle + 0 scénarios créés, 2 IA ciblés par client sous develop |
 | /review | ok | 1 min 00 s | — | — | — | — |
-| **Total cycle** | | **2 h 03 min** | **2 (2 min 03 s)** | **11 (1 h 49 min)** | **3 (1 min 53 s)** | |
+| /tech-writer | ok | 1 min 23 s | — | — | — | — |
+| **Total cycle** | | **2 h 04 min** | **2 (2 min 03 s)** | **11 (1 h 49 min)** | **3 (1 min 53 s)** | |
 
 Autres commandes mesurées : restore ×1 (7.7 s)
 
