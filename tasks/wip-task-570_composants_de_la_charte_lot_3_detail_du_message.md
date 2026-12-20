@@ -1,6 +1,7 @@
 # todo-task-570.md — Composants de la charte, lot 3 : détail du message et biologie
 
 **Repos**: client-angular
+**Reprises**: 1
 **Couloir**: forge-2
 **Dependencies**: task-564 (mergée : mesures), task-568 (mergée : garde-fou)
 **Epic**: E029
@@ -64,19 +65,19 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 
 ## Definition of Done
 
-- [ ] Build passes : `nx build weda2` (0 erreur)
-- [ ] Tests pass : `npm test` dans `Client/Angular/front` (0 échec)
-- [ ] Fichiers du lot retirés de la liste d'attente du test « composants natifs » ; exceptions éventuelles déclarées
+- [x] Build passes : `nx build weda2` (0 erreur)
+- [x] Tests pass : `npm test` dans `Client/Angular/front` (0 échec)
+- [x] Fichiers du lot retirés de la liste d'attente du test « composants natifs » ; exceptions éventuelles déclarées
       avec leur raison
-- [ ] Tests unitaires des composants touchés mis à jour : chaque action rejouée sur le composant Weda (clic, clavier,
+- [x] Tests unitaires des composants touchés mis à jour : chaque action rejouée sur le composant Weda (clic, clavier,
       désactivé), vue rouge quand l'action n'est pas branchée
-- [ ] Specs e2e Angular des écrans du lot rejouées par `/develop` (`node e2e/mss-e2e/run.mjs --serve-only` puis
+- [x] Specs e2e Angular des écrans du lot rejouées par `/develop` (`node e2e/mss-e2e/run.mjs --serve-only` puis
       `npx playwright test --grep …`), vertes, liste consignée au `## Develop log` ; un sélecteur qui visait le
       `<button>` natif vise désormais le bouton dans le composant (`ds-button` ne recopie pas `data-testid` sur son
       bouton intérieur)
-- [ ] Noms accessibles conservés (task-548) : vérifiés par les tests ou l'inspecteur d'accessibilité, listés au
+- [x] Noms accessibles conservés (task-548) : vérifiés par les tests ou l'inspecteur d'accessibilité, listés au
       `## Develop log`
-- [ ] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
+- [x] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
 - [ ] `/e2e` vert : socle
 
 ## Manual Test Plan
@@ -104,3 +105,83 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 - **Référentiels métier** : aucun.
 - **Hébergement HDS** : inchangé — aucune donnée nouvelle.
 - **AIPD / impact RGPD** : inchangée — même finalité, mêmes données, mêmes destinataires.
+
+## Branches
+> client-angular  basculé : feat/hpf-task-567-mesures-de-la-charte-lot-6-contacts (task-567 en done-) → feature/nova-mss-weda-integration @1b790ec2
+- `client-angular` (pushed, TFS) : feat/hpf-task-570-composants-de-la-charte-lot-3-detail-du — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-570 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 52 s | 1 (48 s) | — | — | client-angular 1B/0T |
+| /develop | ok | 7 min 46 s | 8 (3 min 14 s) | 27 (1 h 12 min) | — | client-angular 8B/27T |
+| /review-code | ok | 56 s | — | — | — | — |
+| **Total cycle** | | **10 min 36 s** | **9 (4 min 02 s)** | **27 (1 h 12 min)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×7 (2 min 14 s)
+
+## Develop log
+- Serena : indisponible (MCP absent), repli git grep.
+- frontend-design : appliqué (commandes Weda compactes, barre de lecture et menu secondaire, cartes latérales et onglets aux mêmes emplacements, focus sur le bouton intérieur, sans animation ajoutée).
+- Dépôt touché : client-angular seul. Aucun changement de DTO, d’interopérabilité, de contrat ou de comportement d’endpoint (règle 1b sans objet). Aucune nouvelle exigence de parcours, catalogue et versions inchangés.
+- Commit client-angular : `d0e1738d` feat(mss): adopter les commandes Weda du détail et de la biologie — task-570. Les 55 fichiers couvrent les 11 composants, leurs styles et tests, la transmission de aria-controls, le garde-fou et les sélecteurs des parcours.
+- 56 boutons remplacés par des commandes Weda. 11 sorties de la liste d’attente, aucune exception ajoutée. La note reste une zone de texte native. Menu CDK, retour de focus sous Échap, Tab, Entrée sur le téléchargement, désactivation pendant le chargement, identifiants distincts pour les comptes rendus multiples.
+- Rouge avant migration : 20 tests échouent sur les anciennes commandes. Les contrôles supplémentaires de nom pendant le chargement et d’unicité des identifiants ont d’abord échoué (2/47). En copie isolée, neutraliser les 55 liaisons de clic fait échouer 88 tests sur 393, avec une promesse de la passerelle simulée non consommée. En laissant accessibles les sous-menus, neutraliser les deux exports, le déplacement et la nouvelle tentative fait échouer les 4 tests correspondants. Bouton de menu vérifié par ouverture réelle et navigation clavier. Après correction, 393/393 sur 31 fichiers.
+- Accessibilité vérifiée par les tests sur les contrôles intérieurs et comparaison avec les gabarits initiaux. Noms explicites des boutons à icône, texte projeté des autres commandes, libellé conservé pendant l’attente.
+  - Lecture et menu — Retour, Version … ouvrir la version précédente, Doublon, consulter et nettoyer les doublons, Répondre, Répondre à tous, Transférer, Voir en conversation, Plus d’actions, Annuler et remplacer, Imprimer, Synthèse IA, Exporter, PDF, EML, Déplacer vers, nom du dossier, Signaler ou Retirer le signalement, Afficher le HTML ou Afficher le texte brut, Supprimer, résumé des destinataires, Envoyer l’accusé, Ne pas envoyer, Accepter, Refuser.
+  - Documents — nom de l’onglet et ses indicateurs, PDF, nom de la vue structurée, Télécharger, Télécharger suivi du nom du fichier, Afficher les N pièces jointes, Tout télécharger (ZIP), Afficher ou Quitter le plein écran, Retour au message, Afficher les images, Revenir au message, Retirer de la liste (ancienne infobulle).
+  - Panneau — Afficher ou Masquer le panneau, nom et résumé des sections dans le rail, Traitement, Doublon potentiel, Patient, Masquer, Consulter et nettoyer les doublons, Confirmer, Rejeter, Changer de patient, Rattacher pour … ou Ouvrir la comparaison visuelle, Ouvrir le dossier, Ouvrir.
+  - Biologie et traitement — Pris connaissance, Rappel patient, Convocation, Adressage confrère, Marquer comme résolu, Réessayer, Remettre à traiter, Marquer traité, Voir la réponse.
+- Playwright Angular sur `--serve-only`, sans retry automatique : 46/47, puis 7/7 après correction de la cible intérieure de E2E-DETAIL-003, dont un scénario complémentaire. 48 scénarios distincts verts — E2E-ASSIGN-001, E2E-ASSIGN-002, E2E-ASSIGN-003, E2E-ATTACH-001, E2E-ATTACH-002, E2E-ATTACH-003, E2E-BIO-001, E2E-BIO-002, E2E-BIO-003, E2E-BIO-004, E2E-BIO-007, E2E-BIO-008, E2E-BIO-009, E2E-BIO-010, E2E-BIO-011, E2E-COMPOSE-001, E2E-COMPOSE-002, E2E-CONV-002, E2E-DASH-002, E2E-DETAIL-001, E2E-DETAIL-002, E2E-DETAIL-003, E2E-DETAIL-004, E2E-DETAIL-005, E2E-DETAIL-006, E2E-DETAIL-007, E2E-INBOX-002, E2E-MAIL-004, E2E-PATIENT-002, E2E-PATIENT-005, E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003, E2E-RECEIPT-001, E2E-RECEIPT-002, E2E-RECEIPT-003, E2E-RING-001, E2E-RING-002, E2E-RING-003, E2E-RING-004, E2E-RING-005, E2E-RING-006, E2E-SECURITY-001, E2E-SHARED-001, E2E-SHARED-002, E2E-SHARED-003, E2E-TRIAGE-007, E2E-WEDA-002.
+- Validation locale : `npm run build` (nx build weda2) et `npm test` réussis (13/13 projets, 9 résultats Nx en cache et 4 exécutés dont mss-lib). Stylelint mss-lib et vérification TypeScript e2e réussis. ESLint sur les 55 fichiers après dernière édition, 0 erreur, 40 fichiers ignorés, 26 avertissements hors lignes ajoutées. Le contrôle complémentaire tsc isolé de tsconfig.spec.json reste rouge, mêmes 258 diagnostics via l’API du compilateur sur la base et la branche, hors détail des chaînes d’import.
+- Passe qualité (/simplify) : outil natif Claude absent, revue directe du diff (réutilisation, simplicité, coût et niveau d’abstraction). Contrôles mécaniques sans écart. Aucune simplification supplémentaire.
+- DOD vérifiée 7/8, socle à jouer par /e2e. Comparaison visuelle et essai manuel complet au clavier réservés au HAG.
+- Vert marqué par Tools/green/green.py pour client-angular. Étape suivante /review task-570 --code.
+- Démontage du banc ciblé : délai de 3 min signalé par le lanceur, code 0, six ports libres et aucun conteneur e2e résiduel.
+
+
+### Reprise 1 après /review
+
+- B1 — Le menu CDK et ses sous-menus se ferment lorsque le focus quitte le couple panneau et déclencheur. Le gestionnaire n’existe que lorsque le panneau est monté. Le test de composant de l’en-tête échouait (1/34, menu toujours ouvert), E2E-DETAIL-002 échouait également (menu visible à la sortie par Maj+Tab). Vérifiés dans Chrome après correction, Entrée et Espace ouvrent le menu, Tab depuis Supprimer atteint les destinataires, Maj+Tab permet de revenir, les deux sorties ferment le menu.
+- B2 — La classe cible le texte projeté, sa largeur tient compte de la largeur réelle du bouton et des jetons Weda. E2E-PATIENT-005 échouait sur `clip` au lieu de `ellipsis`. Il vérifie sur deux libellés contigus le nom accessible complet, le texte sur une seule ligne et les quatre limites du bouton.
+- Playwright sans retry : les deux scénarios renforcés échouent à `d0e1738d`, puis passent. Contrôle complémentaire de E2E-PATIENT-002, E2E-DETAIL-003 et E2E-MAIL-004. Pas de nouveau parcours ou changement de version.
+- Recherche des appelants par git grep : changement limité au détail, sans modifier la directive de menu partagée. Les deux pièges sont consignés dans conventions/e2e.md.
+- Commit client-angular `c869ee05` fix(mss): fermer le menu à la sortie du focus et borner les libellés de rattachement — task-570. Build weda2 et suite complète npm test réussis (13 projets). ESLint des 55 fichiers après dernière édition sans erreur, Stylelint et tsc e2e verts. Passe qualité directe du diff et contrôles mécaniques sans modification supplémentaire. Vert marqué pour ce commit.
+- Banc ciblé démonté, six ports libres et aucun conteneur e2e résiduel. DOD 7/8, socle à jouer. Étape suivante /review task-570 --code.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- client-angular à `d0e1738d`. Commandes, états, contrôle des gabarits et absence d’impact serveur vérifiés. Les 48 scénarios verts ne couvraient pas les deux situations ci-dessous.
+- Relecteur : reviewer indisponible (type Claude absent), repli general-purpose indépendant en lecture seule.
+- Serena : indisponible (MCP absent), repli git grep.
+- Règle 1b : aucun comportement d’endpoint modifié, test HTTP et preuve rouge sans objet. Règle 4b : parcours existants rejoués, pas de création ni de version demandée au catalogue.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
+#### À corriger par la reprise
+
+- B1 — mail-detail.component.html:185–211,375–390. Le menu CDK reste accessible en fin de page après Tab depuis Supprimer. Le fermer quand le focus quitte le déclencheur et son panneau. Vérifier la sortie par Tab et Maj+Tab avec de vraies frappes.
+- B2 — mail-detail.component.scss:476–484 et mail-detail.component.html:977–988. Le sélecteur enfant direct du bouton ne cible pas le texte projeté. Le borner à la largeur disponible et vérifier au navigateur plusieurs libellés longs contigus avec le nom accessible complet.
+
+#### Arbitrage humain
+
+Aucun. Première revue, aucune récidive.
+
+### Passage 2 (revue anticipée) — APPROVED
+
+- client-angular approved at `c869ee05406be00e545834993ec306abad6500f8`. Reprise relue en premier. B1 et B2 corrigés, sans récidive. Le gestionnaire reste local au menu ouvert. Les autres appelants de la directive partagée restent inchangés.
+- Preuves rouges puis vertes — sortie clavier dans mail-detail.header.spec.ts et E2E-DETAIL-002, limites et nom accessible du libellé dans E2E-PATIENT-005.
+- Suggestion non bloquante — functional.e2e.ts:666–680, vérifier à l’avenir qu’au moins un libellé a une largeur de défilement supérieure à sa largeur visible si le jeu de test évolue.
+- Aucun blocage ni arbitrage humain. Qualité : /sonar skipped — api-mail non touché.
+- Relecteur : reviewer indisponible (type Claude absent), repli general-purpose indépendant en lecture seule.
+- Serena : indisponible (MCP absent), repli git grep.
+- Règle 1b : aucun comportement d’endpoint modifié, test HTTP et preuve rouge sans objet. Règle 4b : parcours existants rejoués, pas de création ni de version demandée au catalogue.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact

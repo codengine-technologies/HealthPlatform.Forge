@@ -1566,8 +1566,14 @@ par lint sur du code frais est un échec de lecture de ce fichier.
 - **Règle** : convention projet
 - **Repos** : client-angular
 - **Consigne** : utiliser les composants Weda dès la création du gabarit. Le test `libs/mss/src/native-controls.spec.ts` vérifie les fichiers HTML et les gabarits en ligne. Retirer les fichiers migrés de la liste d’attente. Ne pas augmenter les comptes. Motiver séparément toute exception indispensable. Vérifier le nom accessible, la tabulation et la désactivation sur le contrôle intérieur.
-- **Origine** : task-568
-- **Occurrences** : 1
+- **Clavier** — Après remplacement d’une case, maintenir Espace jusqu’après la réponse de sauvegarde
+  et vérifier qu’une seule modification part. Sur une liste fermée, vérifier la valeur appliquée après
+  Flèche bas puis Tab, Début et Fin. Vérifier aussi la navigation dans la liste ouverte.
+- **Libellé long** — Forcer un retour à la ligne en navigateur avec les styles Weda chargés. Mesurer
+  que le contenu reste entre le haut et le bas du bouton. Vérifier la priorité du sélecteur compilé
+  face aux règles de hauteur de Weda. La largeur seule ne détecte pas un débordement vertical.
+- **Origine** : task-568, task-572 (revue, reprise 1)
+- **Occurrences** : 2
 
 ### directive-selector — Nommer les attributs de directive en kebab-case
 - **Règle** : `@angular-eslint/directive-selector`
