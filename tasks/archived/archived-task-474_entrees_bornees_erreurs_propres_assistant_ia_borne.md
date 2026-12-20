@@ -420,3 +420,11 @@ Suggestions non bloquantes, pour la PR (en plus des passages 1 et 2) :
 | /review | ok | 30 min 48 s | 1 (36 s) | 1 (27 min 40 s) | — | api-mail 1B/1T |
 | /tech-writer | ok | 53 s | — | — | — | — |
 | **Total cycle** | | **2 h 55 min** | **9 (6 min 35 s)** | **37 (4 h 00 min)** | **4 (2 min 18 s)** | |
+
+## Merged
+
+- **Date** : 2026-12-20, par `/merge task-474 --i-tested` (HAG : recette attestée par l'humain).
+- `api-mail` : PR #409 squash-mergée dans `develop` → `f65d8ad32cf08f502b4801683aca3e55f0e18382`. Label `awaiting-human-merge` retiré, branche `feat/hpf-task-474-entrees-bornees-erreurs-propres` supprimée sur origin (pas de branche locale sur le poste).
+- **Nuit e2e** (`nightly.py merge-check`) : nuit du 2026-12-20 verte.
+- **CI `develop`** : verte — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/50623103197
+- **Staging** : aucune (task lancée par `/pilote` sur forge-4, hors run `/forge`).
