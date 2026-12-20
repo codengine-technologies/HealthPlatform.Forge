@@ -2,6 +2,7 @@
 
 **Repos**: client-angular
 **Reprises**: 1
+**Synchronisations**: 1
 **Couloir**: forge-5
 **Dependencies**: task-549 (mergée : test « jetons définis »)
 **Epic**: E029
@@ -127,16 +128,16 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 25 s | — | — | — | — |
-| /develop | ok | 3 min 14 s | 4 (1 min 20 s) | 7 (4 min 23 s) | — | client-angular 4B/7T |
-| /review-code | ok | 1 min 06 s | — | — | — | — |
-| /lint-angular | ok | 5 min 56 s | 1 (23 s) | 1 (2 min 44 s) | — | 1 itération(s), client-angular 1B/1T, 2 erreurs et 109 avertissements hors diff, builds verts, 5481 tests verts |
-| /lint-mobile | skipped | 0.2 s | — | — | — | aucun changement mobile |
-| /e2e | ok | 3 min 46 s | — | — | — | e2e ×2 (3 min 03 s), socle + 0 scénario, 1 mobile et 2 Angular, parité verte |
-| /review | ok | 41 s | — | — | — | — |
+| /develop | ok | 2 min 21 s | 5 (1 min 36 s) | 8 (5 min 38 s) | — | client-angular 5B/8T |
+| /review-code | ok | 3.9 s | — | — | — | — |
+| /lint-angular | ok | 18 s | 1 (23 s) | 1 (2 min 44 s) | — | client-angular 1B/1T |
+| /lint-mobile | skipped | 1.1 s | — | — | — | synchronisation 1 — client-mobile non touché |
+| /e2e | ok | 1 min 32 s | — | — | — | e2e ×5 (4 min 10 s) |
+| /review | ok | 1.0 s | — | — | — | — |
 | /tech-writer | ok | 44 s | — | — | — | — |
-| **Total cycle** | | **17 min 56 s** | **5 (1 min 43 s)** | **8 (7 min 08 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **7 min 29 s** | **6 (2 min 00 s)** | **9 (8 min 23 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×11 (2 min 13 s)
+Autres commandes mesurées : lint ×12 (2 min 28 s)
 
 ## Develop log
 
@@ -192,6 +193,26 @@ La pulsation réduisait l’opacité du trait critique à 60 %. Le trait reste d
 - B1. Un test local Chromium sur la feuille Sass compilée compare la bordure du widget vide et renseigné au jeton Weda résolu indépendamment. Rouge sur 0e9a33e4, ambre rgb(176, 121, 33) au lieu du bleu rgb(48, 62, 245). Vert avec `--ds-color-background-brand-strong`, trait de 3 px à 6,47:1 sur fond subtil et 6,70:1 sur blanc. Le sélecteur n’apparaît que dans le gabarit du widget. Prévention dans `conventions/angular.md`, repere-non-lu.
 - Serena : indisponible (MCP absent), repli git grep. frontend-design : appliqué (repère Non lus).
 
+### Synchronisation 1 (2026-12-20, poste)
+
+Demandée par l'humain (« finis le merge » du lot E029, avec synchronisation du lot restant) : la fusion simulée de la
+branche dans l'intégration était en conflit.
+
+- **client-angular**
+  - tête avant fusion : `fe1305e522cc22b991f79e9dd74124ab9428bf75` (branche locale alignée, 0 commit non poussé) ;
+  - base avant fusion : `58f71ae373f5d4550f2b2bb7658834c27ff24bf6` ;
+  - arrivés sur `origin/feature/nova-mss-weda-integration` : `0a787292` (task-550), `f15554ef` (task-551),
+    `253f6f42` (task-557), `cf085f15` (task-559), `e1199e09` (task-560) ;
+  - fusion : `252f56bb`, poussée.
+  - Fichier en conflit : `front/libs/mss/src/design-tokens.spec.ts`, deux blocs de la liste d'attente. Résolution
+    mécanique (script de la forge, refus si un côté ajoute ou modifie une entrée) : intersection des deux côtés. Second
+    bloc : task-558 a retiré la dernière entrée, `ui/mailbox-quota-widget` (2) devient la dernière et perd sa virgule ;
+    le script a d'abord refusé ce cas, puis a été ajusté pour comparer les entrées sans virgule finale. Contre
+    l'intégration, le fichier ne diffère que des 6 retraits de task-558.
+  - Aucune autre modification de code.
+  - Build weda2 vert (14 s). Suite complète verte : 13 389 tests (12 cibles Nx, 9 en cache), 1 min 12 s.
+  - Vert marqué sur `252f56bb`.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -231,6 +252,48 @@ client-angular : aucun impact
 
 Le contrôle des jetons couvre les six feuilles retirées de la liste d’attente. Contraste au survol et sémantique du non-lu consignés dans conventions/angular.md.
 
+### Passage 4 (synchronisation avec feature/nova-mss-weda-integration, constatée par `/merge` du 2026-12-20) — CHANGES REQUESTED
+
+Fusion simulée en conflit après les merges de task-550, 551, 557, 559 et 560 ; l'humain a demandé la synchronisation
+du lot restant sur le poste.
+
+- **client-angular** : `front/libs/mss/src/design-tokens.spec.ts` (liste d'attente des jetons).
+
+#### À corriger par la reprise
+
+- S1 — synchroniser client-angular avec `origin/feature/nova-mss-weda-integration` en gardant les retraits de tous
+  les lots ; build et suite complète rejoués.
+
+#### Arbitrage humain
+
+- Aucun nouveau.
+
+### Passage 5 (revue de la synchronisation, 2026-12-20) — APPROVED
+
+- **client-angular approved at** : `252f56bb` (la fusion). Relecteur : agent `reviewer`. Serena : non utilisé (objet
+  littéral de spec et SCSS), repli git grep et recomptage par script.
+- Seul fichier commun aux deux côtés : la spec. Résolution = entrées gardées par les deux côtés, 7 restantes ; recompte
+  sur l'arbre fusionné : les 7 fichiers encore en défaut sont exactement les 7 entrées, au même compte, aucun autre
+  fichier MSS en défaut. Dernière entrée sans virgule, objet bien formé. Corps du test identique.
+- Assemblage : variables `--bio-ack-kpi-*` locales à leur fichier, aucun `@use` dans les SCSS de task-558,
+  `::ng-deep` préexistant et imbriqué ; `mail-notification-widget` ne surcharge pas le résumé migré par l'intégration.
+- ⚠️ Non bloquant, antérieur : le commentaire de `design-tokens.spec.ts:6` cite encore task-550 et task-551 pour /mail.
+- S1 du passage 4 : corrigé. 4c : `contract_impact.py check` code 0.
+
+#### Arbitrage humain
+
+- Aucun nouveau.
+
+### Passage 6 (validation finale après la synchronisation 1, 2026-12-20) — APPROVED
+
+- Build + tests : vert de `/develop` réutilisé (`green.py check`, client-angular `252f56bb`). Diff postérieur à
+  l'approbation : aucun. Intégration non bougée depuis la fusion. `## E2E log` vert, 4c code 0, DOD inchangée.
+- PR client-angular 12699 mise à jour (`pr.sh create`, idempotent), note de synchronisation en tête.
+
+#### Arbitrage humain
+
+- Aucun nouveau.
+
 ## Lint log
 
 - Mode A, base `origin/feature/nova-mss-weda-integration`, intersection des projets affectés et de `tag:scope:mss` (mss, mss-lib et mss-e2e, repli task-367 avec nx run-many). Build et tests sans filtre de module.
@@ -241,10 +304,31 @@ Le contrôle des jetons couvre les six feuilles retirées de la liste d’attent
 |---|---|---|---|---|
 | 1/5 | 2 | 2 | weda2 en cache, MSS vert | 5 481 sans cache, dont mss-lib 2 794, weda2 2 686, mss 1 |
 
+- **Synchronisation 1 (2026-12-20, poste)** : `npx nx affected -t lint --base=origin/feature/nova-mss-weda-integration
+  --head=HEAD --parallel=3 --projects=tag:scope:mss` sur `252f56bb` : 4 cibles, 0 erreur. Aucune itération, aucun
+  commit ; le vert de `/develop` tient.
+
 ## Lint mobile log
 - skipped — aucun changement mobile.
 
 ## E2E log
+
+### Synchronisation 1 (2026-12-20, poste)
+
+| Voie | Jouée | Mode | Durée | Résultat | HEAD |
+|---|---|---|---|---|---|
+| mobile | réutilisée (même empreinte, vert de task-551 du jour) | — | — | socle vert | api-mail 0b49c09f, client-mobile develop (non touché) |
+| angular | jouée | seule | 62 s | 2 verts, 0 flaky, 0 rouge | api-mail 0b49c09f, client-angular 252f56bb |
+
+- Périmètre : `lane_cache.py run --since-base 0b49c09f` (aucun scénario apporté). `scope.txt` = `socle`, identique
+  dans les deux `*-lane.json`. Porte `gate` : code 0. Démontage complet, aucun conteneur e2e résiduel.
+
+Socle + 0 scénarios créés + 0 apportés par la synchronisation
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Passage initial (forge-5)
+
 
 Socle + 0 scénarios créés ou montés de version. Les deux voies ont joué sur le montage commun.
 
