@@ -79,11 +79,11 @@ Le médecin retrouve dans la messagerie les repères visuels et les mots qu'il c
 | Espacement de la fiche patient | Parcourir les documents et résultats avec les espacements de Weda. | task-565 | ✅ Validée |
 | Espacement des indicateurs | Retrouver les espacements de Weda dans le tableau de bord et le journal. | task-566 | ✅ Validée |
 | Espacement des formulaires | Repérer les choix du type de contact et distinguer les sections des réglages. | task-567 | ✅ Validée |
-| Commandes de la liste | Sélectionner un message, le déplacer ou créer un dossier avec les commandes de Weda. | task-568 | À valider |
-| Champs de recherche | Utiliser les champs et les boutons de Weda pour rechercher un message. | task-569 | Prévue |
-| Commandes de lecture | Retrouver les commandes de Weda dans le détail d’un message. | task-570 | Prévue |
-| Commandes de rédaction | Utiliser les contrôles de Weda pour rédiger, dialoguer et interroger l’assistant. | task-571 | Prévue |
-| Commandes de la fiche patient | Retrouver les boutons et les champs de Weda sur la fiche et le tableau de bord. | task-572 | Prévue |
+| Commandes de la liste | Sélectionner un message, le déplacer ou créer un dossier avec les commandes de Weda. | task-568 | ✅ Validée |
+| Champs de recherche | Combiner des critères, relancer une recherche récente et sélectionner plusieurs résultats au clavier. | task-569 | À valider |
+| Commandes de lecture | Retrouver les commandes de Weda dans le détail d’un message. | task-570 | En cours |
+| Commandes de rédaction | Utiliser les contrôles de Weda pour rédiger, dialoguer et interroger l’assistant. | task-571 | En cours |
+| Commandes de la fiche patient | Retrouver les boutons et les champs de Weda sur la fiche et le tableau de bord. | task-572 | En cours |
 | Commandes de gestion | Utiliser les contrôles de Weda dans le journal, les contacts et les réglages. | task-573 | Prévue |
 
 Le [bilan d’avancement](#état-de-couverture-2026-12-20) figure en fin de document.
@@ -100,6 +100,9 @@ flowchart TD
     C --> A
     B -->|Oui| K["Rédiger un nouveau message"]
     K --> L["Vérifier les destinataires puis envoyer"]
+    B -->|Oui| U["Ouvrir la recherche"]
+    U --> V["Vérifier les critères cochés et lancer la recherche"]
+    V --> E
     D --> E["Repérer le message dans la liste"]
     E --> T["Déplacer le message dans un autre dossier"]
     E --> F["Ouvrir le message pour le lire"]
@@ -186,8 +189,10 @@ Appuyez sur Tab pour rejoindre le message ouvert ou, à défaut, le premier mess
 ### 5.11 Lire les dossiers et les résultats de recherche
 
 1. Choisissez un dossier. Les lignes de la liste sont légèrement plus hautes et les icônes de navigation plus espacées.
-2. Ouvrez la recherche. Les pastilles des critères sont plus larges. Vérifiez les critères retenus avant de lancer la recherche.
-3. Parcourez les résultats. Les lignes y gagnent aussi en hauteur et la colonne garde sa largeur.
+2. Ouvrez la recherche. Choisissez un patient dans les suggestions et activez « Non lus ». Une coche indique que le filtre est actif. Pour le retirer, appuyez de nouveau sur le bouton.
+3. Choisissez un type de document puis « Lancer la recherche ». Pour reprendre une recherche précédente, sélectionnez son intitulé dans « Recherches récentes ».
+4. Dans les résultats, utilisez Tab pour atteindre « Tout sélectionner ». Appuyez sur Espace pour sélectionner les messages affichés. Si d’autres résultats sont disponibles, vérifiez le nombre proposé avant d’étendre la sélection.
+5. Si le décompte échoue, seuls les messages affichés sont sélectionnés. Vérifiez la sélection avant de confirmer une action groupée.
 
 ### 5.12 Classer un message dans un nouveau dossier
 
@@ -249,14 +254,14 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Espacement de la fiche patient | ✅ Validée | 100 % | task-565 |
 | Espacement des indicateurs | ✅ Validée | 100 % | task-566 |
 | Espacement des formulaires | ✅ Validée | 100 % | task-567 |
-| Commandes de la liste | À valider | 100 % | task-568 |
-| Champs de recherche | Prévue | 0 % | task-569 |
-| Commandes de lecture | Prévue | 0 % | task-570 |
-| Commandes de rédaction | Prévue | 0 % | task-571 |
-| Commandes de la fiche patient | Prévue | 0 % | task-572 |
+| Commandes de la liste | ✅ Validée | 100 % | task-568 |
+| Champs de recherche | À valider | 100 % | task-569 |
+| Commandes de lecture | En cours | 0 % | task-570 |
+| Commandes de rédaction | En cours | 0 % | task-571 |
+| Commandes de la fiche patient | En cours | 0 % | task-572 |
 | Commandes de gestion | Prévue | 0 % | task-573 |
 
-**Couverture EPIC consolidée de 77 %**. Sur 22 évolutions, seize sont validées, une attend la recette humaine et cinq restent à réaliser.
+**Couverture EPIC consolidée de 82 %**. Sur 22 évolutions, dix-sept sont validées, une attend la recette humaine, trois sont en cours et une reste à réaliser.
 
 ---
 
@@ -281,6 +286,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 - v0.15 — Dans une fenêtre de rédaction étroite, « Corriger l’orthographe » et « Accusé de lecture » restent lisibles sur deux lignes. Les boutons de la fenêtre des doublons sont plus espacés.
 - v0.16 — Dans le carnet, les lignes de navigation sont plus espacées. Dans les réglages, davantage d’espace sépare les sections.
 - v0.17 — Pour classer un message, créer un dossier ou ajouter une étiquette, le médecin retrouve les boutons et les champs de Weda. Le contour du bouton indique quelle commande le clavier activera.
+- v0.18 — Les filtres cochés se repèrent dans la recherche. Au clavier, la touche Espace permet de sélectionner les résultats affichés depuis « Tout sélectionner ».
 
 ---
 
