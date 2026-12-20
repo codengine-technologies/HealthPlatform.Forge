@@ -202,7 +202,8 @@ lancer l'une après l'autre. Chacune reste mergeable seule.
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 47 s | 1 (51 s) | — | — | api-mail 1B/0T |
 | /develop | ok | 44 min 39 s | 2 (1 min 38 s) | 4 (39 min 46 s) | — | api-mail 2B/4T |
-| **Total cycle** | | **46 min 26 s** | **3 (2 min 29 s)** | **4 (39 min 46 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 54 s | — | — | — | — |
+| **Total cycle** | | **48 min 21 s** | **3 (2 min 29 s)** | **4 (39 min 46 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : restore ×1 (8.3 s)
 
@@ -218,6 +219,21 @@ Autres commandes mesurées : restore ×1 (8.3 s)
 - Build 0 erreur, 0 avertissement. 9 339 tests réussis, 19 ignorés, 0 échec. Contrôles de la DoD exécutables satisfaits, vérification Seq en recette humaine.
 - Passe qualité §Q sur les 12 fichiers, réutilisation de RecipientDomains et MailboxPseudonym, diagnostics mutualisés, contrôles mécaniques sans résultat. Pas de simplification supplémentaire (lecture directe, commande native Claude absente).
 - Prévention dans conventions/csharp.md et garde HTTP des refus. Marqueur vert api-mail posé. Étape suivante /review task-580 --code.
+
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- api-mail approved at c37d33eccc8d3276fd811397e3d44efdd770f6ce. 12 fichiers, aucun bloquant.
+- Relecteur : reviewer indisponible (quota hebdomadaire Claude, tentative arrêtée), repli indépendant généraliste Codex. Serena : indisponible (MCP absent), repli git grep.
+- Règle 1b. RefusedRecipient_Is502WithoutTheServerReplyInAnyLog sur les quatre routes, RefusedReceipt_DoesNotLogTheServerReply et UnavailableDraftTransport_DoesNotLogTheNestedSmtpReply rouges sur 56088339. RefusalAfterData_IsUncertainWithoutTheServerReplyInAnyLog rouge par mutation. Les deux hôtes capturent les exceptions internes. Journal métier préservé. Aucun parcours modifié.
+- Suggestion non bloquante : exiger une valeur non vide de TraceId dans RefusingSmtpClient.AssertSafeLog, qui vérifie la présence de la clé. Vérifier la corrélation et la rétention dans Seq à la recette.
 
 api-mcp        : aucun impact
 client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
