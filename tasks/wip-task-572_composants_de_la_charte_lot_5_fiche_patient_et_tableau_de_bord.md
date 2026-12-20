@@ -1,6 +1,7 @@
 # todo-task-572.md — Composants de la charte, lot 5 : fiche patient, biologie et tableau de bord
 
 **Repos**: client-angular
+**Reprises**: 1
 **Couloir**: forge-4
 **Dependencies**: task-565 et task-566 (mergées : mesures), task-568 (mergée : garde-fou)
 **Epic**: E029
@@ -104,3 +105,71 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 - **Référentiels métier** : aucun.
 - **Hébergement HDS** : inchangé — aucune donnée nouvelle.
 - **AIPD / impact RGPD** : inchangée — même finalité, mêmes données, mêmes destinataires.
+
+## Branches
+
+> client-angular  basculé : fix/hpf-task-566-mesures-de-la-charte-lot-5-tableau-de (task-566 en done-) → feature/nova-mss-weda-integration @1b790ec2
+
+- `client-angular` (pushed, TFS) : feat/hpf-task-572-composants-de-la-charte-lot-5-fiche — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-572 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 2 min 02 s | — | — | — | — |
+| /develop | ok | 26 min 35 s | 4 (2 min 49 s) | 24 (50 min 36 s) | — | client-angular 4B/24T, 13 cibles vertes, 19 scénarios ciblés verts |
+| /review-code | changes | 3 min 20 s | — | — | — | reprise 1 |
+| **Total cycle** | | **31 min 58 s** | **4 (2 min 49 s)** | **24 (50 min 36 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×6 (1 min 53 s)
+
+## Develop log
+
+- Serena : indisponible (serveur MCP absent), repli git grep.
+- frontend-design : appliqué (fiche patient, biologie, tableau de bord).
+- Garder les groupes, compteurs et libellés existants, avec les commandes secondaires Weda compactes.
+- Donner aux icônes leur nom sur le bouton intérieur, et préserver le parcours Tab du menu avec les directives MSS.
+- Remplacer les champs par les composants du design system et garder les jetons de disposition Weda.
+- Dépôt modifié : client-angular. Aucun changement de DTO, d’interop ou d’endpoint. Règle 1b sans objet.
+- 2b2c1185 — 13 gabarits sortis du garde-fou, sans exception. La base contient 37 boutons, 4 champs (dont 2 cases) et une seule liste de période, soit 42 contrôles. Le tableau d’origine compte une liste de plus.
+- Réemploi de mss-control, mss-menu, du générateur CDK et du panneau Weda. Les deux icônes de biologie anormale déjà sans gestionnaire gardent leur rôle visuel et leur nom. Aucune action métier inventée.
+- Rouge avant migration : 21 échecs Vitest sur 135 tests. Deux autres régressions reproduites puis corrigées, les identifiants des icônes dupliqués entre lignes et la case restant cochée après un refus immédiat.
+- Débranchements sur copie isolée, sans toucher à la branche (lots de mutations, échecs non cumulables) :
+  - 28 échecs avec les commandes de tuiles, les liens d’étiquettes, les cases, l’effacement, les sections, la chronologie, les documents et les actions du menu débranchés.
+  - 9 échecs sur légende, hors norme, vue structurée, téléchargement, onglets, filtres et aperçu. 7 sur saisie et édition. Après renforcement du contrôle aria-expanded, 2 sur le menu seul. 3 sur période et fermetures.
+  - 142/142 sur 19 fichiers de tests sans mutation. Les tests exercent les contrôles intérieurs, Tab, Espace, les états sélectionnés, les commandes indisponibles et la restauration après erreur.
+- Noms vérifiés sur les rendus de tests (66 instantanés ARIA Chromium, libellés dynamiques résumés sans données) :
+  - Recherche et fiche — Rechercher un patient par nom, Effacer, Fermer la fiche patient, Modifier l'opposition, Opposition envoi vers Mon Espace Santé, Opposition envoi entre professionnels.
+  - Chronologie — libellés et nombres des onglets et filtres, Charger plus de documents, Voir le document, libellé de la section d’antécédents. Document — Fermer, PDF, vue structurée selon le document et Télécharger PDF.
+  - Biologie — Anormaux, Filtrer biomarqueur..., Effacer le filtre, Afficher seulement la ou les valeurs hors norme avec leur nombre ou Afficher toutes les valeurs, Tout déplier ou Réduire, titres et compteurs des documents et sections. La période expose la valeur sélectionnée (3 mois, 6 mois, 12 mois, Tout), sans nom distinct comme avant.
+  - Tuiles — Réessayer, Voir les comptes rendus à acquitter, libellés et compteurs d’acquittement et de retard, À traiter et nombre, Légende des anneaux, Fermer la légende.
+  - Widgets — Étiquette et nombre de non lus, Email à …, Voir les détails, Actions pour …, Voir le dossier patient, Filtrer mails sur ce patient, Voir l'email, Voir plus, Fermer.
+- Contrôle Playwright complémentaire dans weda2 : légende ouverte avec Entrée et fermée avec Espace, Tab puis Entrée sur Effacer. Aucun débordement horizontal sur les conteneurs visibles mesurés du tableau de bord et de la recherche à 1 440, 1 280 et 1 024 px.
+- Playwright Angular sur run.mjs --serve-only, deux passages sur des jeux neufs à 19/19, aucun flaky. E2E-PATIENT-001 à 006, E2E-DASH-001 et 002, E2E-BIO-001 à 004 et 007 à 011, E2E-MAILBOX-007 et E2E-SHARED-005. Sur le premier jeu déjà consommé, un contrôle supplémentaire avait échoué sur DASH-001 (plus de mail non lu), résolu par le second passage complet. Seuls les sélecteurs changent.
+- Démontage par STOP. Les six ports sont libres, aucun conteneur e2e. Le lanceur Linux peut attendre trois minutes avant de signaler un arrêt forcé car le processus fils terminé reste zombie pendant l’attente synchrone.
+- Passe qualité (/simplify) — outil natif Claude absent, revue manuelle du diff (réemploi, simplicité, coût, niveau d’abstraction). 598e460f réunit deux règles SCSS identiques dans la tuile À traiter. Aucun ajout de minuterie, de clé UID seule, de recherche limitée à la racine ou de fins de lignes mixtes.
+- Avant et après cette passe, npm run build (nx build weda2) et npm test passent (13 cibles, dont 9 en cache sur le dernier passage). Stylelint MSS et TypeScript des specs e2e passent. ESLint sur les 53 fichiers après dernière retouche, 0 erreur. Marqueur vert client-angular posé sur 598e460f, branche poussée.
+- DOD vérifiable à ce stade : 7/8. Reste le socle /e2e. Comparaison des captures et parcours clavier complet à la recette humaine.
+- Suite : /review task-572 --code.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : reviewer indisponible (type Claude absent de Codex), repli general-purpose indépendant en lecture seule. Serena : indisponible (serveur MCP absent), repli git grep.
+- client-angular à 598e460f, 53 fichiers. Autres actions, garde-fou, sélecteurs et appelants vérifiés. Règle 1b sans objet, aucun endpoint changé. Aucun nouveau parcours ni changement du catalogue. Lectures tolérantes signalées sans effet.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
+#### À corriger par la reprise
+
+- B1 — patient-card.component.html:73-87. Espace maintenu peut inverser le choix après une réponse rapide. Empêcher la répétition avant la bascule Weda et prouver une seule sauvegarde pour chacune des deux cases.
+- B2 — biology.component.scss:49, mail-widget.component.scss:142, to-handle-kpi-tile.component.scss:37, biology-ack-pending-kpi-tile.component.scss:67. La hauteur Weda l’emporte sur les adaptations MSS. Rendre prioritaires les règles de disposition des quatre composants et mesurer les longs libellés repliés en navigateur.
+- B3 — biology-timeline.component.html:75-83. Rétablir les flèches et Début/Fin sur la liste de période fermée et vérifier la période effectivement appliquée après Tab.
+
+#### Arbitrage humain
+
+Aucun.
