@@ -114,7 +114,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 03 s | — | — | — | — |
 | /develop | ok | 18 min 10 s | 7 (3 min 08 s) | 16 (28 min 51 s) | — | client-angular 7B/16T |
-| **Total cycle** | | **20 min 13 s** | **7 (3 min 08 s)** | **16 (28 min 51 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 6 min 18 s | — | — | — | — |
+| **Total cycle** | | **26 min 31 s** | **7 (3 min 08 s)** | **16 (28 min 51 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×4 (1 min 39 s)
 
@@ -135,3 +136,16 @@ Autres commandes mesurées : lint ×4 (1 min 39 s)
 - Commits client-angular poussés. 3e2140bb pour les composants de recherche, 119b444b pour la passe qualité (/simplify, revue manuelle dans Codex, retrait d’un import inutilisé du sélecteur d’expéditeurs).
 - Build weda2 et npm test réussis avant et après cette passe. Dernière suite sur 13 projets dont 9 en cache Nx, 2 833 tests MSS verts. Compilation TypeScript e2e réussie, ESLint ciblé et Stylelint MSS sans erreur. Vérification du push réussie. Le démontage du banc interactif a signalé un délai de 3 min sur un processus déjà terminé, ports libres et aucun conteneur de messagerie résiduel.
 - DoD vérifiée à 7/8, socle à jouer. Marqueur vert client-angular 119b444b par Tools/green/green.py. Suite /review task-569 --code.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- client-angular approved at 119b444b. 25 fichiers, 0 bloquant, aucune reprise ni décision humaine requise.
+- Relecteur indépendant reviewer (claude-opus-5-5 via Claude Code en lecture seule). Premier examen incomplet, commande Bash composée refusée. Seconde lecture sur le diff Git intégral et les références, sans refus. Serena : indisponible (outils MCP serena-angular non chargés dans cette session de relecture), repli git grep.
+- ✅ Recherche, sélecteurs, historique, résultats, actions groupées, styles et garde-fou. Appelant de la loupe préservé. Tests sur les vrais contrôles, preuves rouges par débranchement dont SEARCH-012. Règle 1b sans objet côté API. Aucun changement de parcours ni de catalogue. Socle à jouer.
+- ⚠️ Suggestions non bloquantes. Contrôler la largeur des entrées longues dans l’historique à la recette. Couvrir le double clic extérieur successif quand la liste des types est ouverte. Signaler dans la PR le texte d’attente utilisé si le libellé d’une suggestion de patient est nul. Les états ARIA restent sur les hôtes et sur les contrôles selon la convention de task-568.
+- Contrats vérifiés par contract_impact.py (code 0, avertissements de lecture tolérante sans effet).
+    api-mcp        : aucun impact
+    client-mobile  : aucun impact
+    client-angular : aucun impact
