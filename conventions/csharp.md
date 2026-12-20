@@ -3881,7 +3881,7 @@ Preuves :
 
 ## gabarit-de-journal-sans-adresse — Un gabarit de journal ne porte jamais `{To}`, `{Recipients}` ni une adresse en clair
 
-**Occurrences : 3** (task-471, audit des accès et des journaux ; récidive task-471 au /sonar : clés de session ; récidive task-471 en validation finale : clé de cache, messages de délai de verrou)
+**Occurrences : 4** (task-580, récidive de task-474 sur le refus SMTP, task-471, audit des accès et des journaux ; récidive task-471 au /sonar : clés de session ; récidive task-471 en validation finale : clé de cache, messages de délai de verrou)
 
 Le service SMTP journalisait `to {To}` à chaque envoi. Une adresse Mon Espace Santé est `{INS}@patient.mssante.fr` :
 l'INS du patient partait dans Seq et dans l'export OTLP. Vingt-huit autres fichiers journalisaient l'adresse de la
@@ -3891,7 +3891,11 @@ boîte sous `{Email}`, `{UserEmail}` ou `{MssEmail}`.
 - Pour les destinataires, on journalise leur nombre et leurs domaines : `{RecipientCount}` et
   `{RecipientDomains}` = `RecipientDomains.Of(…)`.
 - Une boîte se nomme `{Mailbox}` = `MailboxPseudonym.Of(adresse)`.
-- Un message d'exception qui remonte jusqu'au journal suit la même règle.
+- Un message d'exception qui remonte jusqu'au journal suit la même règle. Une exception tierce qui peut
+  contenir la réponse d'un serveur SMTP, IMAP ou HTTP ne part jamais entière au journal. Conserver les codes,
+  le stade et le type. Vérifier aussi les exceptions internes et les erreurs relayées par les contrôleurs.
+  Sur un refus, capturer les messages rendus, les propriétés et les exceptions complètes des services et du serveur
+  HTTP, comme dans `SendPathsEndToEndTests.RefusedRecipient_Is502WithoutTheServerReplyInAnyLog`.
 - Le garde `SensitiveLogTemplateScanTests.NoProductionSourceLogsAMailAddressInClear` refuse `{To}`,
   `{Recipients}`, `{Email}` et `{…Email}`.
 - Une **clé composée** qui embarque l'adresse (clé de session `{boîte}_{session}`, clé de verrou
@@ -3993,9 +3997,9 @@ boîte. `$"SMTP connection failed: {ex.Message}"` remontait l'hôte, le port et 
 `ModelState` répondait un 422 en JSON brut qui recopiait la valeur saisie.
 
 **Consigne** :
-- Un `detail` est une phrase **fixe** (constante), choisie par le code. Le message de l'exception, la réponse d'un
-  serveur, un chemin de dossier ou un nom de fichier vont au journal du serveur, corrélés par `traceId`, et nulle
-  part ailleurs.
+- Un `detail` est une phrase **fixe** (constante), choisie par le code. Le journal technique conserve les
+  diagnostics autorisés, corrélés par `traceId`. En exclure toute réponse brute de serveur, tout chemin, nom de fichier
+  ou message d'exception susceptible de contenir une donnée personnelle (voir `gabarit-de-journal-sans-adresse`).
 - Un état d'échec conservé et resservi (`LastError` d'un brouillon) est un **code catalogué**, jamais un message.
 - Un refus métier est typé : `ValidationException` (400), `NotFoundException` (404), `ConflictException` (409), ou
   un `Result.Invalid` / `NotFound` / `Conflict`, jamais `Result.Error` (500). Un nouveau code entre dans
@@ -4135,6 +4139,19 @@ caractères que la base refuse (NUL) avant l'écriture.
 
 **Preuve** : `AuditImputationIntegrationTests.ABatchOfTenTraces_…` et `AClass42Failure_IsReplayedWithoutLoss`
 (rouges par mutation, dichotomie retirée et classe 42 rendue poison), `AuditQuarantineTests`.
+
+---
+
+## rôle issu d’une source externe — recalculer la qualification complète
+
+**Occurrences : 1** (task-582, CODE-057)
+
+**Consigne** — À chaque relecture, recalculer un rôle dérivé d’une source externe avec tous les
+attributs qui le fondent. La présence de l’adresse dans l’Annuaire Santé ne suffit pas. Si elle
+devient organisationnelle, le titulaire devient membre et perd la lecture hors ligne. Dans le
+sens inverse, seul un choix dans « Mes boîtes » peut conférer le rôle de titulaire.
+Vérifier le rôle et le type persistés, puis l’accès réel et le rôle lu dans le journal par un
+autre membre. Le contexte de sélection peut encore porter l’ancien rôle.
 
 ---
 
