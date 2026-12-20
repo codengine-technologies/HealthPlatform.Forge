@@ -1,6 +1,7 @@
 # todo-task-562.md — Mesures de la charte, lot 1 : liste, dossiers, recherche et ossature — et garde-fou
 
 **Repos**: client-angular
+**Couloir**: forge-2
 **Dependencies**: task-549 (mergée : couleurs de ces pages)
 **Epic**: E029
 
