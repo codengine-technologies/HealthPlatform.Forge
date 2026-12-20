@@ -144,8 +144,8 @@ le même jour (sans lien).
 | /sonar | skipped | 0.3 s | 1 (1 min 30 s) | 5 (31 min 20 s) | 3 (1 min 40 s) | api-mail 1B/5T, synchronisation, analyse non rejouée |
 | /lint-angular | ok | 6 min 15 s | 5 (2 min 11 s) | 4 (9 min 49 s) | — | 1 itération(s), client-angular 5B/4T |
 | /lint-mobile | ok | 24 s | — | — | — | — |
-| /e2e | failed | 4 min 14 s | — | — | — | e2e ×2 (3 min 18 s), E2E-INBOX-002 angular rouge aux deux essais, socket hang up avant navigation |
-| **Total cycle** | | **18 min 43 s** | **25 (13 min 35 s)** | **36 (2 h 11 min)** | **3 (1 min 40 s)** | |
+| /e2e | ok | 6 min 54 s | — | — | — | e2e ×5 (9 min 31 s), socle + E2E-CONV-006 et E2E-INBOX-002, mobile réutilisé, weda2 joué |
+| **Total cycle** | | **21 min 23 s** | **25 (13 min 35 s)** | **36 (2 h 11 min)** | **3 (1 min 40 s)** | |
 
 Autres commandes mesurées : lint ×28 (12 min 21 s), restore ×1 (7.7 s)
 
@@ -345,7 +345,7 @@ Analyse non rejouée. Tête api-mail inchangée depuis la synchronisation 1. Auc
 
 Nouveau passage npm run lint vert sans erreur ni avertissement, zéro correction, même empreinte e116139d.
 
-## E2E log
+## Historique du premier passage e2e (avant synchronisation 2)
 
 Socle + 1 scénario créé (E2E-CONV-006 v1) + 1 apporté par la synchronisation (E2E-INBOX-002 v1). Les deux rapports exécutés portent le même périmètre que scope.txt. Le scénario créé est vert sur les deux clients.
 
@@ -369,6 +369,35 @@ Socle + 1 scénario créé (E2E-CONV-006 v1) + 1 apporté par la synchronisation
 | Scénario | v | Mode | Titre | angular | mobile |
 |---|---|---|---|---|---|
 | E2E-INBOX-002 | 1 | headless | Parcourir, ouvrir et sélectionner les messages au clavier | ❌ | — |
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-CONV-006 | 1 | headless | Ouvrir le fil lit la copie reçue d’une réponse à soi-même | ✅ | ✅ |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+### Diagnostic du 20 décembre
+
+Les deux traces Playwright indiquent une rupture de connexion avant toute réponse HTTP à OtherDevice.userSettings. L’appel aux réglages passe par le proxy local 4200 vers 5052 et précède la première action clavier. Le montage commun attend le signal du backend et la racine de weda2. AppHost est démarré, sans arrêt observé. Son journal signale des rejets de création de drapeaux Flagsmith, sans lien établi avec la coupure. Le journal du serveur web est vide. Les autres parcours sont passés. La cause exacte reste ouverte. La tâche d’outillage task-574 a été rédigée et transmise au pilote pour ce défaut récurrent.
+
+## E2E log
+
+Socle + 1 scénario créé (E2E-CONV-006 v1) + 1 apporté par la synchronisation (E2E-INBOX-002 v1). Les deux rapports exécutés et les empreintes concordent avec scope.txt.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | API et mobile inchangés | vert réutilisé de task-556 du 20 décembre à 08 h 05 | 2 verts | 0 s |
+| angular | weda2 synchronisé | verte, jouée seule | 4 verts, 0 flaky, 0 rouge | 3 min 12 s hors démontage |
+
+- Montage 86 s, suite 105 s, parité 1 s. Durée totale mesurée de la commande 6 min 13 s avec démontage. Ports libres et aucun conteneur résiduel.
+- Catalogue api-mail 056bf7ae. Aucune quarantaine, divergence ou dérogation. Aucun parcours modifié sans spec. Après la coupure du premier montage, le parcours clavier a réussi dès le premier essai du rejeu.
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-INBOX-002 | 1 | headless | Parcourir, ouvrir et sélectionner les messages au clavier | ✅ | — |
 | E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 | E2E-CONV-006 | 1 | headless | Ouvrir le fil lit la copie reçue d’une réponse à soi-même | ✅ | ✅ |
