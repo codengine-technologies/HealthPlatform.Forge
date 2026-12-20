@@ -2,6 +2,7 @@
 
 **Repos**: api-mail, client-angular, client-mobile
 **Reprises**: 2
+**Synchronisations**: 1
 **Couloir**: forge-1
 **Dependencies**: aucune (task-545, en recette, touche `mail-state.service.ts` des deux clients et
 `Api/Mail/e2e/scenarios.yml` : à reprendre après son merge pour éviter une synchronisation)
@@ -138,11 +139,11 @@ le même jour (sans lien).
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 3 min 38 s | — | — | — | — |
-| /develop | ok | 4 min 35 s | 15 (6 min 29 s) | 24 (56 min 15 s) | — | api-mail 6B/5T, client-angular 5B/11T, client-mobile 4B/8T |
+| /develop | ok | 32 min 24 s | 18 (9 min 16 s) | 26 (1 h 28 min) | — | api-mail 7B/6T, client-angular 7B/12T, client-mobile 4B/8T, synchronisation 1 |
 | /review-code | ok | 1 min 56 s | — | — | — | — |
 | /sonar | ok | 35 min 00 s | 1 (1 min 30 s) | 5 (31 min 20 s) | 3 (1 min 40 s) | 1 itération(s), api-mail 1B/5T |
 | /lint-angular | failed | 4 min 23 s | 1 (33 s) | — | — | 1 itération(s), client-angular 1B/0T, mss:build:production — dépassement du budget, arbitrage de synchronisation |
-| **Total cycle** | | **49 min 34 s** | **17 (8 min 32 s)** | **29 (1 h 27 min)** | **3 (1 min 40 s)** | |
+| **Total cycle** | | **1 h 17 min** | **20 (11 min 20 s)** | **31 (1 h 59 min)** | **3 (1 min 40 s)** | |
 
 Autres commandes mesurées : lint ×11 (4 min 19 s), restore ×1 (7.7 s)
 
@@ -183,6 +184,17 @@ client-angular : aucun impact
 - B2 : sur 61780ae1, la spec d’un élément non lu déjà présent hors des bulles échoue seule sur les 46, avec une pastille à tort. La référence du fil est initialisée une seule fois à l’ouverture, indépendamment du filtre des copies lues. Les relectures ne la remplacent plus. B1 et B2 passent ensemble, 46/46.
 - Lint ciblé sans erreur, build et suite weda2 verts (12/12 dont 9 en cache). §Q sur le diff d’intégration, garde de page et abonnements conservés, temporisations de test uniquement, aucune retouche. Vert marqué sur cdc59914 après push. Verts api-mail et client-mobile vérifiés par empreinte.
 - Commits weda2 : abe8a124 reporter la lecture de la copie reçue dans la liste, 61780ae1 conserver la pastille pour une arrivée pendant la lecture, cdc59914 conserver les éléments du fil connus à l’ouverture.
+
+### Synchronisation 1
+
+Décision humaine du 20 décembre, synchronisation anticipée pour intégrer 9adbb0a0 dans weda2. Aucun conflit ni ajustement manuel. Les deux diffs de résolution sont vides. Les deux branches synchronisées sont poussées et leurs verts marqués.
+
+- **api-mail** — tête avant fusion : af9311af627238ebb00e98a50960870ab02b2544, base avant fusion : 53e474df144e0553fdb088fd7e59ebd584a75a6b, fusion : 056bf7ae28035b8a4efdd5925b68040713eff7f9.
+  Seul le catalogue a reçu E2E-INBOX-002 v1, conservé avec E2E-CONV-006 v1. Build 94 s, suite 29 min 36 s, 9 183 réussites, 19 ignorés, 0 échec.
+- **client-mobile** — tête avant fusion : e116139d43b49108a5751c37550f5fb2cc7d7b26, base avant fusion : ad2d91ca8f12c09ac4e2f2be2acd1c6f9fccff87, fusion : e116139d43b49108a5751c37550f5fb2cc7d7b26.
+  Déjà à jour, empreinte verte de /develop vérifiée.
+- **client-angular** — tête avant fusion : cdc599149c0d290c59cdb6e974ff710f6f821ac6, base avant fusion : 65e4cc5742c76afd7ae5e953a77c6324327a7357, fusion : 9e2220867cc0b90c293f42179315eaaaf9b7eded.
+  Build 41 s, suite 2 min 42 s, 12/12 cibles dont 9 en cache. Build de production MSS supplémentaire en 32 s, 753,80 ko pour 1 Mo, sans dérogation.
 
 ## Code Review Summary
 
@@ -225,6 +237,10 @@ api-mcp        : aucun impact
 client-mobile  : aucun impact
 client-angular : aucun impact
 - Point non bloquant mobile antérieur à la tâche, la relecture peut inclure dans la référence une arrivée entre la page et le fil, sans la signaler dans la pastille.
+
+### Passage 4 (synchronisation anticipée, décision humaine du 20 décembre)
+
+Intégration de la correction du budget de production MSS et du scénario au clavier associé au catalogue. Les deux reprises précédentes restent inchangées.
 
 ## Sonar log
 
