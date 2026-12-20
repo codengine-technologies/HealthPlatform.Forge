@@ -77,20 +77,20 @@ disparaît des démarrages simultanés, sans qu'un agent ait à y penser. Aucune
 
 ## Definition of Done
 
-- [ ] `lane.sh claim` réserve la task quand seule une ligne de `metrics/timings.jsonl` est en attente et qu'`origin/develop`
+- [x] `lane.sh claim` réserve la task quand seule une ligne de `metrics/timings.jsonl` est en attente et qu'`origin/develop`
       a reçu d'autres lignes du journal *(règle 1)*
-- [ ] Test de course déterministe dans `Tools/lanes/test_lane.sh`, ou à côté et joué par la même commande, vu **rouge**
+- [x] Test de course déterministe dans `Tools/lanes/test_lane.sh`, ou à côté et joué par la même commande, vu **rouge**
       sur le `lane.sh` actuel puis vert, rouge et vert consignés au `## Develop log` *(règle 5)*
-- [ ] Le test compte les lignes du journal après la réservation : chaque ligne distante et chaque ligne locale une fois
+- [x] Le test compte les lignes du journal après la réservation : chaque ligne distante et chaque ligne locale une fois
       *(règle 2)*
-- [ ] Le test garde un vrai conflit sur un autre fichier en code 1, fusion annulée *(règle 4)*
-- [ ] Les cas existants de `bash Tools/lanes/test_lane.sh` restent verts, notamment les codes 3 et 4 et le push refusé
+- [x] Le test garde un vrai conflit sur un autre fichier en code 1, fusion annulée *(règle 4)*
+- [x] Les cas existants de `bash Tools/lanes/test_lane.sh` restent verts, notamment les codes 3 et 4 et le push refusé
       puis retenté *(règle 3)*
-- [ ] `.claude/commands/start.md` (étape 4b), `CLAUDE.md` (« Couloirs parallèles ») et l'en-tête de `lane.sh` sont mis à
+- [x] `.claude/commands/start.md` (étape 4b), `CLAUDE.md` (« Couloirs parallèles ») et l'en-tête de `lane.sh` sont mis à
       jour si le comportement visible change, par exemple si `claim` commite désormais le journal. Sinon, la relecture
       est consignée au `## Develop log`
-- [ ] Le `## Develop log` dit si la note de session `lane-claim-dirty-timings` est retirée ou périmée *(règle 6)*
-- [ ] Règle d'or 7 : l'humain relit le diff du plan de contrôle avant le push sur `develop` (changement de la chaîne)
+- [x] Le `## Develop log` dit si la note de session `lane-claim-dirty-timings` est retirée ou périmée *(règle 6)*
+- [x] Règle d'or 7 : l'humain relit le diff du plan de contrôle avant le push sur `develop` (changement de la chaîne)
 - [ ] Mesure (règle d'or 5) : avant, quatre arrêts en dix jours (task-512, task-554, task-559, task-574). Après, aucun
       `questions/task-*.md` sur ce motif dans les cycles suivants : `grep -l "conflit en fusionnant origin/develop"
       questions/*.md`, relu
@@ -153,7 +153,13 @@ disparaît des démarrages simultanés, sans qu'un agent ait à y penser. Aucune
 | /start | ok | 43 s | — | — | — | — |
 | /develop | ok | 3 min 44 s | — | 5 (42 s) | — | forge 0B/5T |
 | /review-code | ok | 1 min 20 s | — | — | — | — |
-| **Total cycle** | | **5 min 49 s** | **0 (0.0 s)** | **5 (42 s)** | **0 (0.0 s)** | |
+| /sonar | skipped | 0.3 s | — | — | — | api-mail non touché |
+| /lint-angular | skipped | 0.3 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.4 s | — | — | — | client-mobile non touché |
+| /e2e | skipped | 0.4 s | — | — | — | aucune voie touchée |
+| /review | ok | 34 s | — | 2 (10 s) | — | forge 0B/2T, plan de contrôle sans PR |
+| /tech-writer | skipped | 0.1 s | — | — | — | aucun EPIC lié |
+| **Total cycle** | | **6 min 24 s** | **0 (0.0 s)** | **7 (52 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -179,3 +185,33 @@ disparaît des démarrages simultanés, sans qu'un agent ait à y penser. Aucune
   - api-mcp : aucun impact
   - client-mobile : aucun impact
   - client-angular : aucun impact
+
+### Passage 2 (validation finale) — APPROVED
+
+- Aucun changement des quatre fichiers depuis ee6c91ef. Rejeu complet des 56 contrôles de réservation et synchronisation et des 3 tests de playbooks, tous verts. Aucun build applicatif. Contrôle de contrats rejoué, mêmes avertissements de référence.
+  - api-mcp : aucun impact
+  - client-mobile : aucun impact
+  - client-angular : aucun impact
+- Serena : indisponible (hors périmètre applicatif), repli git grep. Aucune reprise. Aucune voie E2E touchée, aucun EPIC lié.
+- Huit critères vérifiés. Critère d’observation après diffusion différé aux prochains cycles simultanés. Au contrôle du 20 décembre, le grep ne retrouve que les trois fichiers historiques (554, 559, 574).
+- Amélioration continue. Le test de course prévient la récidive. La mémoire de forge-3 consigne aussi le contrôle de l’aide sans argument et de l’index après refus de push.
+
+## Sonar log
+
+- skipped — api-mail non touché.
+
+## Lint log
+
+- skipped — client-angular non touché.
+
+## Lint mobile log
+
+- skipped — client-mobile non touché.
+
+## E2E log
+
+- skipped — aucune voie touchée.
+
+## PRs
+
+- Aucune. Plan de contrôle publié sur `develop` après validation humaine de `ee6c91ef` (règle 5 et règle d’or 7).

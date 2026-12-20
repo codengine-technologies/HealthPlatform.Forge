@@ -16282,3 +16282,17 @@
 {"ts":"2026-12-20T08:30:30+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-556","step":"e2e","status":"ok","note":"socle + E2E-CONV-006 et E2E-INBOX-002, mobile réutilisé, weda2 joué","iterations":null,"duration_ms":414464}
 {"ts":"2026-12-20T08:31:15+01:00","run_id":"-","type":"step_start","task":"task-575","step":"review-code"}
 {"ts":"2026-12-20T08:32:35+01:00","run_id":"-","type":"step","task":"task-575","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":80496}
+{"ts":"2026-12-20T08:32:40+01:00","run_id":"-","type":"step_start","task":"task-575","step":"sonar"}
+{"ts":"2026-12-20T08:32:40+01:00","run_id":"-","type":"step","task":"task-575","step":"sonar","status":"skipped","note":"api-mail non touché","iterations":null,"duration_ms":369}
+{"ts":"2026-12-20T08:32:41+01:00","run_id":"-","type":"step_start","task":"task-575","step":"lint-angular"}
+{"ts":"2026-12-20T08:32:41+01:00","run_id":"-","type":"step","task":"task-575","step":"lint-angular","status":"skipped","note":"client-angular non touché","iterations":null,"duration_ms":378}
+{"ts":"2026-12-20T08:32:42+01:00","run_id":"-","type":"step_start","task":"task-575","step":"lint-mobile"}
+{"ts":"2026-12-20T08:32:42+01:00","run_id":"-","type":"step","task":"task-575","step":"lint-mobile","status":"skipped","note":"client-mobile non touché","iterations":null,"duration_ms":410}
+{"ts":"2026-12-20T08:32:43+01:00","run_id":"-","type":"step_start","task":"task-575","step":"e2e"}
+{"ts":"2026-12-20T08:32:44+01:00","run_id":"-","type":"step","task":"task-575","step":"e2e","status":"skipped","note":"aucune voie touchée","iterations":null,"duration_ms":405}
+{"ts":"2026-12-20T08:32:44+01:00","run_id":"-","type":"step_start","task":"task-575","step":"review"}
+{"ts":"2026-12-20T08:32:54+01:00","run_id":"-","type":"cmd","task":"task-575","step":"review","repo":"forge","kind":"test","label":"","cwd":".","cmd":"bash Tools/lanes/test_lane.sh","duration_ms":9785,"exit_code":0}
+{"ts":"2026-12-20T08:32:55+01:00","run_id":"-","type":"cmd","task":"task-575","step":"review","repo":"forge","kind":"test","label":"","cwd":".","cmd":"python3 -B -m unittest Tools/lanes/test_wip_playbooks.py","duration_ms":385,"exit_code":0}
+{"ts":"2026-12-20T08:33:18+01:00","run_id":"-","type":"step","task":"task-575","step":"review","status":"ok","note":"plan de contrôle sans PR","iterations":null,"duration_ms":34128}
+{"ts":"2026-12-20T08:33:19+01:00","run_id":"-","type":"step_start","task":"task-575","step":"tech-writer"}
+{"ts":"2026-12-20T08:33:19+01:00","run_id":"-","type":"step","task":"task-575","step":"tech-writer","status":"skipped","note":"aucun EPIC lié","iterations":null,"duration_ms":170}
