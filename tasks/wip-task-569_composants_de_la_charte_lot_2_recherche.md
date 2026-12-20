@@ -113,7 +113,10 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 03 s | — | — | — | — |
-| **Total cycle** | | **2 min 03 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 18 min 10 s | 7 (3 min 08 s) | 16 (28 min 51 s) | — | client-angular 7B/16T |
+| **Total cycle** | | **20 min 13 s** | **7 (3 min 08 s)** | **16 (28 min 51 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×4 (1 min 39 s)
 
 ## Develop log
 
@@ -122,3 +125,13 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 - Conserver la barre, le panneau de critères et le pied d’action dans leur ordre actuel. Utiliser ds-input et ds-select pour les critères, ds-checkbox pour la sélection.
 - Distinguer les filtres actifs par la variante Weda et la coche. Réserver ds-button-icon aux retraits et garder les noms accessibles sur les boutons intérieurs.
 - Garder les jetons d’espacement du panneau et les contraintes de largeur des textes longs. Vérifier les dates et le focus clavier.
+- Périmètre client-angular uniquement. Aucun DTO, paquet, endpoint ou parcours métier modifié. Six gabarits sortis de la liste d’attente. Seules exceptions, les deux dates Du et Au. Les masques texte de ds-input-date et ds-input-date-calendar ne reproduisent pas les flèches par segment et gardent la dernière date complète en cas de saisie partielle.
+- Test-first. Le premier appel Vitest depuis front n’a trouvé aucun test et ne compte pas. Avec --root libs/mss, 41 échecs sur 166 avant migration, dont le garde-fou, le clavier de la case et les boutons de l’historique. Puis 166 réussites. Échap dans ds-select fermait les critères en même temps que les options, constaté en ajoutant un test dédié avant correction.
+- Mutations temporaires des liaisons, retirées avant validation. Retrait des actions de filtre, choix, historique, affinage, relance, patient et proposition groupée, 33 échecs. Retrait des liaisons de saisie et de retrait, des critères avancés et de la sélection globale, 35 échecs dont Échap. Retrait de la saisie principale et des sélecteurs, 54 échecs. Retrait isolé de la période, des retraits d’expéditeurs, de la relance des échecs et de la fermeture du bilan, 8 échecs. Les tests de la liste traversent les vrais composants de résultats et d’actions groupées.
+- Contrôle Playwright complémentaire sous Chrome sur le banc. Noms vérifiés sur les contrôles intérieurs : « Rechercher dans les messages… », Patient, Expéditeurs, De, À ou Cc, Objet, Type de document, Nom de pièce jointe, Du, Au. Chaque filtre a un nom, Non lus change d’état avec Espace et Entrée. Focus de la loupe sur la saisie, choix dans le panneau CDK sans fermeture, Échap ferme les options puis les critères. Aucun débordement horizontal du corps, des rangées, de la grille ni du pied à 1440, 1024 et 768 px.
+- Noms vérifiés aussi par les gabarits et les tests. Filtres Non lus, Importants, Pièces jointes, Documents médicaux, Biologie, Biologie anormale. Périodes Aujourd’hui, 7 derniers jours, 30 derniers jours, 3 derniers mois. Historique Effacer et libellé avec heure relative. Suggestions par libellé, détails et adresse selon le rôle. Retirer le patient, Retirer l’expéditeur, Retirer suivi du nom, Retirer le critère suivi du libellé. Résultats avec libellé de filtre, patient et détails, Réessayer. Tout sélectionner, Confirmer, Annuler, Réessayer les échecs, Fermer le compte rendu.
+- Playwright Angular sur le banc --serve-only, sans retries. E2E-INBOX-001, E2E-SEARCH-001, 002, 003, 004, 005, 006, 007, 008, 009, 010, 012 et 015 verts au dernier passage. Premier passage à 12/13, attente de réponse de SEARCH-002 expirée à 20 s, rejeu isolé vert sans changement. SEARCH-012 vu rouge après débranchement de checkedChange sur la sélection globale (proposition de sélection de tous les résultats absente), puis vert après restauration. Adaptation de sélecteurs uniquement, aucun parcours créé ou versionné.
+- 27 contrôles remplacés sur 29, dont 18 boutons, sept champs texte, une case et une liste. Les identifiants de champ ciblent les vrais éléments input. Dépendances inchangées. Aucun changement de DTO ni d’interop.
+- Commits client-angular poussés. 3e2140bb pour les composants de recherche, 119b444b pour la passe qualité (/simplify, revue manuelle dans Codex, retrait d’un import inutilisé du sélecteur d’expéditeurs).
+- Build weda2 et npm test réussis avant et après cette passe. Dernière suite sur 13 projets dont 9 en cache Nx, 2 833 tests MSS verts. Compilation TypeScript e2e réussie, ESLint ciblé et Stylelint MSS sans erreur. Vérification du push réussie. Le démontage du banc interactif a signalé un délai de 3 min sur un processus déjà terminé, ports libres et aucun conteneur de messagerie résiduel.
+- DoD vérifiée à 7/8, socle à jouer. Marqueur vert client-angular 119b444b par Tools/green/green.py. Suite /review task-569 --code.
