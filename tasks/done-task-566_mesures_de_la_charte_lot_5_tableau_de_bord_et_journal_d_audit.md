@@ -124,7 +124,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile inchangé |
 | /e2e | ok | 3 min 41 s | — | — | — | e2e ×2 (3 min 02 s), socle + 0 scénarios créés, mobile 1/1, angular 2/2 dont 1 flaky, parité verte |
 | /review | ok | 2 min 48 s | 2 (23 s) | 1 (19 s) | — | client-angular 2B/1T, APPROVED, PR !12709, task-576 intégrée, 5 builds verts sans dérogation |
-| **Total cycle** | | **26 min 36 s** | **7 (3 min 00 s)** | **3 (7 min 29 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 1 min 06 s | — | — | — | E029, 22 tâches liées, 0 règle modifiée, modèle task-driven |
+| **Total cycle** | | **27 min 43 s** | **7 (3 min 00 s)** | **3 (7 min 29 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×8 (10 min 27 s), lint ×11 (1 min 59 s)
 
