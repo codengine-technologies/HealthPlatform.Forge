@@ -138,7 +138,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /lint-mobile | skipped | 4.3 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 2 min 46 s | — | — | — | e2e ×2 (2 min 23 s), Socle + 0, mobile 1/1, Angular 2/2, parité verte |
 | /review | ok | 1 min 19 s | — | — | — | APPROVED, PR client-angular #12707 en attente de recette, dérogation prescription tracée |
-| **Total cycle** | | **29 min 18 s** | **7 (4 min 06 s)** | **2 (9 min 17 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 54 s | — | — | — | E029, 22 tâches, 0 règle clôturée, modèle task-driven |
+| **Total cycle** | | **30 min 12 s** | **7 (4 min 06 s)** | **2 (9 min 17 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×5 (1 min 37 s), lint ×13 (4 min 33 s)
 

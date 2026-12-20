@@ -174,6 +174,23 @@
 - Suite Angular verte sur 13 cibles, dont neuf en cache. Deux builds affectés réussis et 5 493 tests sans échec avec couverture sans cache. Stylelint propre. ESLint ignore les douze fichiers de la tâche et conserve 109 avertissements hors diff, sans erreur. Sonar sans objet.
 - Socle rejoué sur les deux clients avec api-mail `1f414286` et mobile `6369af5b`. Deux tests Angular et un test mobile réussis, parité verte et aucun nouvel identifiant.
 
+### v0.11 — task-562 — Mesures de la liste, des dossiers et de la recherche
+
+[client-angular #12707](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12707) attend la recette humaine sous le label `awaiting-human-merge`.
+
+#### Implémentation
+
+- Le commit `ca2b4462` migre les espacements, arrondis, graisses et interlignes de 21 feuilles de `front/libs/mss/src/features/mail/`, `features/layout/` et `ui/` vers les jetons Weda. La demi-largeur de la poignée conserve son centrage.
+- `front/stylelint.config.mjs` bloque les mesures fixes. Les 60 feuilles à migrer sont nommées individuellement. Les lots suivants retirent leurs fichiers de cette liste. La cible de `front/libs/mss/project.json` et la convention `mesure-hors-charte` de `conventions/angular.md` documentent le contrôle.
+- Aucun changement de gabarit, de parcours, d’API ou de paquet NuGet. Aucun impact sur les trois consommateurs du contrat.
+
+#### Preuves et limites
+
+- Stylelint détecte 329 écarts avant migration et rend 0 erreur, 30 avertissements après migration. Grep confirme l’absence de mesure fixe hors exceptions dans le lot. ESLint MSS conserve 109 avertissements hors diff, sans erreur. Sonar sans objet.
+- Les [six comparaisons avant et après](../audits/task-562/) sous Chromium à 1 440 × 900 montrent des lignes plus hautes de 1 à 4 px. Les états des bandeaux ont été simulés pour les captures. Vérifier en recette l’écart entre l’anneau et le texte, passé de 13 à 16 px.
+- Build weda2 et suite Angular verts sur 13 cibles, dont neuf en cache. Douze cibles de tests affectées rejouées avec couverture sans cache, 11 473 tests sans échec. Socle rejoué sur api-mail `1f414286` et mobile `6369af5b`. Deux tests Angular et un test mobile réussis, parité verte.
+- Quatre builds affectés réussis. Seul `prescription:build:production` échoue. Le 20 décembre sur forge-2, l’intégration seule à `c36ec06e` et la branche à `ca2b4462` produisent chacune 1,40 Mo, soit 395,79 ko au-dessus de 1 Mo. Dérogation humaine limitée à task-562, budget inchangé. Suivi par task-576.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -202,3 +219,4 @@
 | task-559 | Repères du journal d’audit, contraste du filtre actif et sélection | Intégrée, client-angular #12703 | Aucune |
 | task-560 | Charte Weda du carnet et de l’annuaire, contraste du repère de sélection | Intégrée, client-angular #12702 | Aucune |
 | task-561 | Réglages, signatures, modèles, boîtes, envois en attente et contrôle strict des couleurs | En recette, client-angular #12706 | Aucune |
+| task-562 | Mesures de la liste, des dossiers et de la recherche, contrôle Stylelint des feuilles migrées | En recette, client-angular #12707 | Aucune |
