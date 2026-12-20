@@ -29,6 +29,7 @@
   - [5.9 Vérifier un acte dans le journal d’audit](#59-vérifier-un-acte-dans-le-journal-daudit)
   - [5.10 Vérifier le quota de la boîte et la sélection dans les listes](#510-vérifier-le-quota-de-la-boîte-et-la-sélection-dans-les-listes)
   - [5.11 Lire les dossiers et les résultats de recherche](#511-lire-les-dossiers-et-les-résultats-de-recherche)
+  - [5.12 Classer un message dans un nouveau dossier](#512-classer-un-message-dans-un-nouveau-dossier)
 - [6. Règles métier transverses](#6-règles-métier-transverses)
 - [7. Contraintes et hypothèses](#7-contraintes-et-hypothèses)
 - [8. Critères d’acceptation](#8-critères-dacceptation)
@@ -73,12 +74,12 @@ Le médecin retrouve dans la messagerie les repères visuels et les mots qu'il c
 | Carnet de contacts | Repérer le contact sélectionné et les fiches sans adresse MSSanté. | task-560 | ✅ Validée |
 | Réglages et boîtes | Lire le quota de la boîte et reconnaître la signature ou le modèle sélectionné. | task-561 | ✅ Validée |
 | Espacement de la liste | Lire les dossiers, les résultats de recherche et les messages avec les espacements de Weda. | task-562 | ✅ Validée |
-| Espacement en rédaction | Retrouver les mêmes espacements en rédigeant un message et dans les fenêtres de dialogue. | task-563 | En cours |
-| Espacement en lecture | Lire le détail et la biologie d’un message avec les interlignes de Weda. | task-564 | En cours |
-| Espacement de la fiche patient | Parcourir les documents et résultats avec les espacements de Weda. | task-565 | En cours |
-| Espacement des indicateurs | Retrouver les espacements de Weda dans le tableau de bord et le journal. | task-566 | En recette |
-| Espacement des formulaires | Lire les contacts et les réglages avec les interlignes de Weda. | task-567 | Prévue |
-| Commandes de la liste | Utiliser les boutons de Weda dans la liste et les dossiers. | task-568 | Prévue |
+| Espacement en rédaction | Repérer l’option « Accusé de lecture » même quand la fenêtre de rédaction est étroite. | task-563 | ✅ Validée |
+| Espacement en lecture | Lire le détail et la biologie d’un message avec les interlignes de Weda. | task-564 | ✅ Validée |
+| Espacement de la fiche patient | Parcourir les documents et résultats avec les espacements de Weda. | task-565 | ✅ Validée |
+| Espacement des indicateurs | Retrouver les espacements de Weda dans le tableau de bord et le journal. | task-566 | ✅ Validée |
+| Espacement des formulaires | Repérer les choix du type de contact et distinguer les sections des réglages. | task-567 | ✅ Validée |
+| Commandes de la liste | Sélectionner un message, le déplacer ou créer un dossier avec les commandes de Weda. | task-568 | À valider |
 | Champs de recherche | Utiliser les champs et les boutons de Weda pour rechercher un message. | task-569 | Prévue |
 | Commandes de lecture | Retrouver les commandes de Weda dans le détail d’un message. | task-570 | Prévue |
 | Commandes de rédaction | Utiliser les contrôles de Weda pour rédiger, dialoguer et interroger l’assistant. | task-571 | Prévue |
@@ -100,6 +101,7 @@ flowchart TD
     B -->|Oui| K["Rédiger un nouveau message"]
     K --> L["Vérifier les destinataires puis envoyer"]
     D --> E["Repérer le message dans la liste"]
+    E --> T["Déplacer le message dans un autre dossier"]
     E --> F["Ouvrir le message pour le lire"]
     F --> M["Consulter les résultats de biologie du message"]
     B -->|Oui| R["Ouvrir les réglages"]
@@ -138,7 +140,7 @@ Appuyez sur Tab pour rejoindre le message ouvert ou, à défaut, le premier mess
 
 ### 5.4 Lire les résultats de biologie
 
-1. Recherchez un patient, ouvrez sa fiche puis consultez la chronologie de biologie.
+1. Recherchez un patient et vérifiez son identité sur la fiche. Dans « Documents », dépliez le compte rendu pour lire les résultats ou choisissez « Voir le document » pour l’ouvrir dans une fenêtre. Lorsque la fiche contient des résultats, « Synthèse biologie » permet de les comparer par date.
 2. Dans la grille et sur les jauges, le vert indique une valeur normale, l’ambre une anomalie et le rouge une valeur critique. Une valeur sans signalement peut aussi apparaître en couleur neutre.
 3. Sur la petite courbe, un point ambre signale un écart. Lisez la cellule correspondante pour connaître sa gravité. Survolez la valeur pour consulter les bornes de référence et, si elle est fournie, l’interprétation du laboratoire. La flèche indique l’évolution par rapport à la mesure précédente.
 
@@ -151,20 +153,23 @@ Appuyez sur Tab pour rejoindre le message ouvert ou, à défaut, le premier mess
 ### 5.6 Rédiger et suivre une conversation
 
 1. Choisissez « Nouveau message ». Dans la barre de rédaction, un contour en pointillés signale une commande indisponible, par exemple « Signature » si vous n’en avez pas enregistré.
-2. Vérifiez les destinataires puis choisissez « Envoyer ». Dans une conversation, vos messages apparaissent à droite sur fond bleu et les réponses à gauche sur fond clair.
-3. Dans l’assistant, retrouvez votre question sur fond bleu et la réponse sur fond clair.
+2. Pour demander un accusé de lecture, activez « Accusé de lecture ». Si la barre manque de place, cette option passe à la ligne sous les commandes de rédaction.
+3. Vérifiez les destinataires puis choisissez « Envoyer ». Dans une conversation, vos messages apparaissent à droite sur fond bleu et les réponses à gauche sur fond clair.
+4. Dans l’assistant, retrouvez votre question sur fond bleu et la réponse sur fond clair.
 
 ### 5.7 Lire les signalements dans un message
 
 1. Dans la liste, un anneau brun foncé signale une anomalie et un anneau rouge une valeur critique. Les pointillés indiquent les étapes restantes. Retrouvez la légende dans les réglages.
 2. Ouvrez le message. Dans le volet de biologie, les couleurs des valeurs permettent de distinguer les deux niveaux de gravité, y compris pour un résultat antérieur au début du suivi.
-3. Dans la fenêtre d’acquittement, vérifiez les valeurs signalées. Le titre peut mentionner une valeur critique même lorsqu’il s’agit d’une anomalie simple.
+3. Dans le volet « Traitement », repérez les actions en face de chaque étape. Ouvrez la fenêtre d’acquittement.
+4. Dans la fenêtre d’acquittement, vérifiez les valeurs signalées. Le titre peut mentionner une valeur critique même lorsqu’il s’agit d’une anomalie simple.
 
 ### 5.8 Retrouver un contact et vérifier son adresse
 
 1. Dans le carnet, recherchez un contact par nom, adresse MSSanté ou spécialité. Ouvrez sa fiche. Un trait vert bordé de vert foncé reste visible à gauche de la ligne sélectionnée.
 2. Le filtre « Sans adresse MSSanté » regroupe les fiches à compléter. Le repère « Annuaire » distingue les contacts issus de l’annuaire.
 3. Pour trouver un confrère, choisissez « Rechercher dans l’Annuaire santé ». Cochez « Possède une adresse MSSanté » pour limiter les résultats aux professionnels qui en disposent.
+4. Pour ajouter une fiche, cliquez sur « Nouveau contact ». Les choix du type de contact restent groupés à côté du titre et passent sur plusieurs lignes si la fenêtre est étroite.
 
 ### 5.9 Vérifier un acte dans le journal d’audit
 
@@ -183,6 +188,12 @@ Appuyez sur Tab pour rejoindre le message ouvert ou, à défaut, le premier mess
 1. Choisissez un dossier. Les lignes de la liste sont légèrement plus hautes et les icônes de navigation plus espacées.
 2. Ouvrez la recherche. Les pastilles des critères sont plus larges. Vérifiez les critères retenus avant de lancer la recherche.
 3. Parcourez les résultats. Les lignes y gagnent aussi en hauteur et la colonne garde sa largeur.
+
+### 5.12 Classer un message dans un nouveau dossier
+
+1. Au-dessus des dossiers, choisissez « Nouveau dossier ». Saisissez son nom et validez avec « Créer le dossier ».
+2. Dans la liste, activez « Mode sélection » et cochez le message. Cliquez sur « Déplacer » et choisissez le dossier que vous venez de créer.
+3. Ouvrez ce dossier pour retrouver le message. Au clavier, le contour de la commande indique où vous vous trouvez.
 
 ---
 
@@ -233,19 +244,19 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Carnet de contacts | ✅ Validée | 100 % | task-560 |
 | Réglages et boîtes | ✅ Validée | 100 % | task-561 |
 | Espacement de la liste | ✅ Validée | 100 % | task-562 |
-| Espacement en rédaction | En cours | 0 % | task-563 |
-| Espacement en lecture | En cours | 0 % | task-564 |
-| Espacement de la fiche patient | En cours | 0 % | task-565 |
-| Espacement des indicateurs | En recette | 100 % | task-566 |
-| Espacement des formulaires | Prévue | 0 % | task-567 |
-| Commandes de la liste | Prévue | 0 % | task-568 |
+| Espacement en rédaction | ✅ Validée | 100 % | task-563 |
+| Espacement en lecture | ✅ Validée | 100 % | task-564 |
+| Espacement de la fiche patient | ✅ Validée | 100 % | task-565 |
+| Espacement des indicateurs | ✅ Validée | 100 % | task-566 |
+| Espacement des formulaires | ✅ Validée | 100 % | task-567 |
+| Commandes de la liste | À valider | 100 % | task-568 |
 | Champs de recherche | Prévue | 0 % | task-569 |
 | Commandes de lecture | Prévue | 0 % | task-570 |
 | Commandes de rédaction | Prévue | 0 % | task-571 |
 | Commandes de la fiche patient | Prévue | 0 % | task-572 |
 | Commandes de gestion | Prévue | 0 % | task-573 |
 
-**Couverture EPIC consolidée de 55 %**. Sur 22 évolutions prévues, onze sont validées et une attend la recette humaine.
+**Couverture EPIC consolidée de 77 %**. Sur 22 évolutions, seize sont validées, une attend la recette humaine et cinq restent à réaliser.
 
 ---
 
@@ -265,6 +276,11 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 - v0.10 — Les réglages reprennent les couleurs de la messagerie. Un trait vert marque la signature ou le modèle sélectionné.
 - v0.11 — Les lignes de la liste et des résultats de recherche sont un peu plus hautes. Les pastilles de recherche et les icônes de navigation ont plus de place.
 - v0.12 — Les pastilles du tableau de bord sont un peu plus larges. Dans le journal d’audit, les lignes sont plus hautes et les boutons de chaque acte plus larges.
+- v0.13 — À l’ouverture d’un message, les étiquettes et les pièces jointes restent dans l’en-tête. Le volet de suivi et la synthèse reprennent les espacements et les interlignes de Weda.
+- v0.14 — Dans la fiche patient, les résultats de recherche et les lignes de la chronologie gagnent quelques pixels en hauteur. Les valeurs de biologie sont plus espacées dans le document déplié.
+- v0.15 — Dans une fenêtre de rédaction étroite, « Corriger l’orthographe » et « Accusé de lecture » restent lisibles sur deux lignes. Les boutons de la fenêtre des doublons sont plus espacés.
+- v0.16 — Dans le carnet, les lignes de navigation sont plus espacées. Dans les réglages, davantage d’espace sépare les sections.
+- v0.17 — Pour classer un message, créer un dossier ou ajouter une étiquette, le médecin retrouve les boutons et les champs de Weda. Le contour du bouton indique quelle commande le clavier activera.
 
 ---
 

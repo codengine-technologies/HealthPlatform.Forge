@@ -2175,7 +2175,7 @@ private const string UserInfoRoute = "auth/userinfo";      // → /v1/auth/useri
 
 ## identifiant-aleatoire-sous-index-unique — un test ne tire pas au hasard une colonne qu'un index unique contraint
 
-**Occurrences : 1** (task-416, constaté au passage — `SeededThreadsAreCountableTests` tirait l'UID de 120 messages d'un même dossier sur 300 000 valeurs : `23505` sur `IX_Mails_FolderPath_UidValidity_Uid_Unique` environ une fois sur 40, vert au rejeu.)
+**Occurrences : 2** (task-581, constaté au passage — même erreur 23505 dans le lot de 40 messages de `ThreadCountsScopedLoadTests.SeedForeignMailsAsync`, UID aléatoires dans un même dossier, vert au rejeu ciblé sans modification. Voir aussi task-416, constaté au passage — `SeededThreadsAreCountableTests` tirait l'UID de 120 messages d'un même dossier sur 300 000 valeurs : `23505` sur `IX_Mails_FolderPath_UidValidity_Uid_Unique` environ une fois sur 40, vert au rejeu.)
 
 **Consigne** : une valeur qu'un index unique contraint se **dérive** (base + index du message) dans un
 test. Le hasard ne sert qu'à isoler une suite des autres (un suffixe de dossier, de boîte), jamais à

@@ -1,7 +1,8 @@
-# todo-task-568.md — Composants de la charte, lot 1 : liste, dossiers et ossature — et garde-fou
+# todo-task-570.md — Composants de la charte, lot 3 : détail du message et biologie
 
 **Repos**: client-angular
-**Dependencies**: task-562 et task-564 (mergées : mesures de ces pages, `mail-tag` et `mail-folder-item` compris)
+**Couloir**: forge-2
+**Dependencies**: task-564 (mergée : mesures), task-568 (mergée : garde-fou)
 **Epic**: E029
 
 > **Origine** : demande humaine du 2026-12-19 : « ajoute des tâches pour finir ce travail d'alignement » avec le design
@@ -26,21 +27,19 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 
   | Dossier | `<button>` | `<input>` | `<select>` | `<textarea>` | `ds-button` déjà |
   |---|---|---|---|---|---|
-  | `features/mail/` | 8 | — | — | — | — |
-  | `features/layout/` | 1 | — | — | — | — |
-  | `features/mail/components/mail-list/` | 27 | — | — | — | 1 |
-  | `features/mail/components/mail-header/` | 8 | 1 | — | — | — |
-  | `features/mail/components/inbox-biology-ack-chip/` | 2 | — | — | — | — |
-  | `features/mail/components/mail-folder-list/` | 8 | 1 | — | — | — |
-  | `ui/mailbox-switcher/` | 1 | — | — | — | 2 |
-  | `ui/mailbox-list-item/` | 1 | — | — | — | — |
-  | `ui/mail-undo-toast/` | 1 | — | — | — | — |
-  | `ui/pending-sends-banner/` | — | — | — | — | 1 |
-  | `ui/offline-status-widget/` | 1 | — | — | — | — |
-  | `ui/sync-progress-widget/` | 2 | — | — | — | — |
-  | `features/mail/components/mail-tag/` | 5 | 1 | — | — | — |
-  | `features/mail/components/mail-folder-item/` | 6 | — | — | — | — |
-  | **Total** | **71** | **3** | **0** | **0** | **4** |
+  | `features/mail/components/mail-detail/` | 32 | — | — | — | — |
+  | `features/mail/components/mail-body/` | 4 | — | — | — | — |
+  | `features/mail/components/mail-attachment/` | 3 | — | — | — | — |
+  | `features/mail/components/medical-html-frame/` | 1 | — | — | — | — |
+  | `features/mail/components/mail-summary/` | 1 | — | — | — | — |
+  | `ui/mail-summary/` | 1 | — | — | — | — |
+  | `features/mail/components/mail-side-panel/` | 6 | — | — | — | — |
+  | `features/mail/components/weda-patient-panel/` | 2 | — | — | — | — |
+  | `features/mail/components/biology-ack-panel/` | 2 | — | — | — | — |
+  | `features/mail/components/biology-ack-confirm-dialog/` | — | — | — | 1 | 2 |
+  | `features/mail/components/mail-ring-panel/` | 2 | — | — | — | — |
+  | `features/mail/components/reply-banner/` | 2 | — | — | — | — |
+  | **Total** | **56** | **0** | **0** | **1** | **2** |
 
 ## Règles
 
@@ -59,19 +58,16 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 4. **Exceptions nommées** : un élément natif qui doit le rester (contenu de l'iframe du document médical, cellule d'un
    éditeur de texte riche, cible d'un geste de glisser) est déclaré dans le garde-fou avec sa raison, fichier par
    fichier. Une exception ne se crée que si le composant Weda ne peut pas tenir le rôle : la raison le dit.
-5. **Le garde-fou** : cette task ajoute un test dans `libs/mss` (sur le modèle de `design-tokens.spec.ts`) qui refuse
-   `<button`, `<input` et `<select` natifs dans les gabarits de `libs/mss/src` (`.html` et gabarits en ligne des
-   `.ts`). Les fichiers des autres lots sont dans une **liste d'attente nommée**, avec leur compte, que chaque lot vide ;
-   les exceptions de la règle 4 y sont dans une liste à part, avec leur raison. Un fichier nouveau n'entre dans aucune
-   des deux. Une entrée `composant-natif` est créée dans `conventions/angular.md`, qui cite le test.
+5. **Le garde-fou** : les fichiers du lot sortent de la liste d'attente du test posé par task-568 ; leurs exceptions
+   éventuelles (règle 4) entrent dans la liste des exceptions, avec leur raison.
 6. **Hors périmètre** : couleurs, tailles et mesures (séries précédentes), libellés, et les fichiers des autres lots.
 
 ## Definition of Done
 
 - [ ] Build passes : `nx build weda2` (0 erreur)
 - [ ] Tests pass : `npm test` dans `Client/Angular/front` (0 échec)
-- [ ] Test « composants natifs » ajouté dans `libs/mss`, vu rouge sur un fichier du lot avant migration ; liste
-      d'attente nommée des fichiers des autres lots ; entrée `composant-natif` créée dans `conventions/angular.md`
+- [ ] Fichiers du lot retirés de la liste d'attente du test « composants natifs » ; exceptions éventuelles déclarées
+      avec leur raison
 - [ ] Tests unitaires des composants touchés mis à jour : chaque action rejouée sur le composant Weda (clic, clavier,
       désactivé), vue rouge quand l'action n'est pas branchée
 - [ ] Specs e2e Angular des écrans du lot rejouées par `/develop` (`node e2e/mss-e2e/run.mjs --serve-only` puis
@@ -86,12 +82,12 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 ## Manual Test Plan
 
 - Backend : `cd Api/Mail && dotnet run --project src/AppHost` (profil de développement habituel).
-- weda2 : `cd Client/Angular/front && npm run start:weda2`, puis la page `/mail`.
+- weda2 : `cd Client/Angular/front && npm run start:weda2`, puis la page `/mail`, un message ouvert.
 - Avant de monter la branche, faire une capture de chaque écran ci-dessous sur `feature/nova-mss-weda-integration`.
 
-1. **Liste** : boutons de la ligne (lu, important, supprimer…), mode sélection, pagination, filtres.
-2. **Dossiers** : création, renommage, suppression d'un dossier ; **étiquettes**.
-3. **Bandeaux** et sélecteur de boîte.
+1. **Détail** : répondre, transférer, imprimer, déplacer, pièces jointes, panneau latéral.
+2. **Biologie** : acquittement depuis le panneau et la fenêtre.
+3. **Anneau** : panneau et bandeau de réponse.
 4. Au clavier (Tab, Entrée, Espace), chaque bouton et champ du lot s'atteint et s'active comme avant ; son focus est visible.
 
 ## Conformité santé / Ségur / ANS

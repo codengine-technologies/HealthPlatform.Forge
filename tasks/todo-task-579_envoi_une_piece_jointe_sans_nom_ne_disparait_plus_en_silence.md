@@ -1,0 +1,169 @@
+# todo-task-579.md — Envoi : une pièce jointe sans nom ne disparaît plus en silence du courrier
+
+**Repos**: api-mail
+**Dependencies**: — (aucune) ; à jouer **après** task-580 (voir « Conflit avec task-580 »)
+**Epic**: E009
+**Priorité**: **1** — finding critique, confirmé par Codex et maintenu à la contre-vérification : le destinataire reçoit
+le courrier sans le fichier, l'envoi est annoncé réussi et le brouillon qui contenait les octets est supprimé.
+
+> **Origine.** Campagne d'audit de code `audit-2026-12-20-envoi-brouillons`, finding **CODE-045**
+> (`Docs/audits/code/audit-2026-12-20-envoi-brouillons/rapport.md`, registre `Docs/audits/code/registre.md`).
+> Choisi par l'humain le 2026-12-20, via le coordinateur pilote-forge. Dépôt audité : api-mail au SHA `e31d4d17`.
+> Rapproché par l'auditeur de **CODE-023** (« pièces jointes perdues sans le dire », audit client-angular du
+> 2026-10-13, corrigé par task-376).
+
+## Ce qui est établi
+
+Lu au SHA `e31d4d17` (`git -C Api/Mail show e31d4d17:<chemin>`).
+
+- `src/Application/Services/Implementation/SmtpService.cs:450-456` (construction du corps MIME) :
+  `mailDto.Attachments.Where(a => a?.Content != null && !string.IsNullOrEmpty(a.FileName))`. Une pièce dont les
+  octets sont fournis mais dont le nom est vide ou absent est **écartée sans rien signaler**.
+- En amont, rien ne la refuse :
+  - `OutgoingMailService.ResolvePartsByReferenceAsync` (`OutgoingMailService.cs:166`) ne contrôle que les pièces
+    **sans** octets (par référence). Une pièce qui a des octets passe (`continue`) ;
+  - `MailSendRules.CheckAttachments` (`MailSendRules.cs:150`) compte ses octets dans le plafond, puis refuse seulement
+    une pièce sans contenu. Le nom n'est pas contrôlé.
+- Le chemin est commun à l'envoi depuis un brouillon (`POST /api/v1/mail/drafts/{id}/send`) et à l'envoi direct
+  (`POST /api/v1/Mail/sendmail`), qui construisent tous deux le MIME par `SmtpService`.
+
+### Régression, cas oublié ou nouveau chemin ? — **cas oublié** de CODE-023
+
+- Le filtre sur le nom date du commit `9b73e84a` du 2026-03-14 (« Fix sonar and test coverage »,
+  `git log -S'!string.IsNullOrEmpty(a.FileName)'`). Il est antérieur à l'audit d'octobre et à task-376. Ce n'est donc
+  pas une régression.
+- task-376 (archivée, CODE-023) a corrigé les pertes de pièces **côté client** : homonymes au transfert (ANG-18),
+  Envoyer actif avant la fin des téléchargements (ANG-19). Côté serveur, elle a posé le principe de
+  `ResolvePartsByReferenceAsync` : « une pièce qui ne peut pas être relue refuse l'envoi : elle n'est jamais écartée
+  en silence ». Elle l'a appliqué aux seules pièces **par référence**. Le même invariant n'a pas été étendu aux pièces
+  dont les **octets sont dans la requête**. Le filtre de `SmtpService`, plus loin sur le chemin, en écarte une
+  autre famille, les pièces sans nom.
+- Même invariant que CODE-023 (une pièce acceptée part, ou l'envoi est refusé), sur un chemin que task-376 n'a pas
+  couvert.
+
+## Preuve de l'auditeur (point de départ de la règle 1b)
+
+Test HTTP de Codex, `PieceSansNom` : il transmet deux octets avec un nom vide, atteint la branche de succès, vérifie
+la suppression du brouillon et trouve zéro pièce dans l'unique MIME. Le harnais complet
+(`tests/mss.mail.api.tests/AuditEnvoi.cs`, premier diff du rapport, sous CODE-042) monte les vrais contrôleurs,
+filtres, `GlobalExceptionHandler` et services métier. Dépôts, trace, archivage et transport SMTP y sont simulés.
+
+```csharp
+[Fact]
+public async Task PieceSansNom()
+{
+    var b = Version(id);
+    b.Attachments = [new AttachmentDto { FileName = "", Content = [1, 2] }];
+    var r = await http.PostAsJsonAsync(Envoi, b, Ct);
+    if (r.IsSuccessStatusCode)
+    {
+        Assert.Null(Lire());
+        Assert.Single(Assert.Single(smtp.Messages).Attachments);
+    }
+    else Assert.Empty(smtp.Messages);
+}
+```
+
+Sortie rouge au SHA `e31d4d17` :
+
+```text
+  Failed mss.mail.api.tests.AuditEnvoi.PieceSansNom [541 ms]
+   Assert.Single() Failure: The collection was empty
+```
+
+Le test accepte les deux remèdes : la pièce figure dans le MIME, ou l'envoi est refusé sans rien transmettre. La preuve
+de la règle 1b est à transposer dans `tests/mss.mail.integration.tests/UseCases/SendPathsEndToEndTests.cs`, avec le
+vrai `DraftService`, Redis réel, le vrai `SmtpService`, le puits GreenMail, et le message lu à l'arrivée. Ce harnais a
+déjà un voisin : `AMessageWithAnAttachmentWithoutContent_Is400ProblemJson_AndNothingLeaves`.
+
+**Contre-vérification (agent `reviewer`)** : *maintenu*. `ResolvePartsByReferenceAsync` laisse passer toute pièce qui
+a des octets, `MailSendRules` ne contrôle pas le nom, puis `SmtpService.cs:452` écarte sans rien signaler une pièce au
+nom vide. Le test suit ce chemin réel jusqu'au MIME : succès, brouillon supprimé et zéro pièce. C'est une perte
+silencieuse du même ordre que CODE-023.
+
+## Objective
+
+**Toute pièce acceptée figure dans le courrier remis.** Sinon, l'envoi est refusé avant tout départ, avec un motif
+clair pour le médecin, et le brouillon reste intact. Cela vaut pour les noms vides **et** absents, en envoi depuis un
+brouillon comme en envoi direct.
+
+Le remède appartient à `/develop`, qui écrit son choix et sa raison au `## Develop log`. Deux voies sont ouvertes :
+refuser la pièce avant le départ (400 typé, règle 12), ou lui donner un nom par défaut qui ne porte aucune donnée.
+Dans les deux cas, **aucun filtre ne retire plus une pièce en silence** à la construction du MIME.
+
+### Hors périmètre
+
+- CODE-053 (signature seule en mode HTML, même méthode `SmtpService` de construction du corps) : non choisi par
+  l'humain.
+- Les clients : ils ne produisent pas de pièce sans nom par un geste connu (sélecteur de fichiers, transfert par
+  référence qui exige le nom). Si `/develop` trouve un chemin client qui en produit, il l'écrit au `## Develop log` et
+  ouvre une question.
+
+## Definition of Done
+
+- [ ] Build passes (0 errors) — api-mail
+- [ ] Tests pass (0 failures) — api-mail
+- [ ] Test d'intégration de bout en bout pour `POST /api/v1/mail/drafts/{id}/send` avec une pièce aux octets fournis
+      et au nom **vide** : soit la pièce est dans le message remis à GreenMail (lu à l'arrivée, octets identiques),
+      soit la réponse est 4xx `application/problem+json`, aucun message n'est remis et le brouillon reste dans Redis
+      avec sa pièce. Vu rouge sur le code d'avant (règle 1b), au départ du test `PieceSansNom` de l'audit.
+- [ ] Même test d'intégration pour un nom **absent** (`null`).
+- [ ] Test d'intégration de bout en bout pour `POST /api/v1/Mail/sendmail` avec une pièce sans nom : même attendu,
+      vu rouge.
+- [ ] Non-régression : une pièce nommée part toujours (test existant cité au `## Develop log`).
+- [ ] Tests unitaires de la règle ou de la branche ajoutée.
+- [ ] Erreur, s'il y en a une, rendue par le `GlobalExceptionHandler` (règle 12), avec un `detail` fixe.
+- [ ] Aucun nom de fichier dans les journaux (un nom de fichier médical peut porter l'identité du patient, consigne
+      déjà posée dans `ResolvePartsByReferenceAsync`).
+- [ ] `contract_impact.py check` : aucun impact non adapté. Un nouveau code d'erreur passe par le chemin générique
+      d'affichage des clients.
+- [ ] Prévention (règle d'or 1) : consigne dans `conventions/csharp.md`. Une pièce acceptée par les règles d'envoi
+      figure dans le MIME, sinon l'envoi est refusé. Aucun `Where` ne retire une pièce en silence à la construction
+      du message. Rappeler que CODE-023 / task-376 posait le même invariant pour les pièces par référence (récidive
+      de l'invariant).
+- [ ] Registre : la ligne CODE-045 reste `task (task-579)` jusqu'au merge.
+- [ ] Aucune donnée de santé dans les tests : octets arbitraires, noms neutres.
+
+**E2E** : pas de scénario. Aucun parcours médecin ne change, et aucun geste des clients actuels ne produit une pièce
+sans nom. Le scénario E2E-DRAFT-002 (envoi d'un brouillon à pièce jointe) et le socle restent verts.
+
+## Manual Test Plan
+
+1. Lancer le backend (`cd Api/Mail/src/AppHost && dotnet run`) et weda2 (`cd Client/Angular/front && npm start`).
+2. Avec un client HTTP authentifié (session de test), poster sur `POST /api/v1/Mail/sendmail` un message à soi-même
+   portant une pièce `{"fileName":"","content":"AQI="}`.
+3. Attendu : soit le courrier reçu porte la pièce (deux octets), soit la réponse est 4xx `application/problem+json`
+   et rien n'arrive.
+4. Même essai par un brouillon (`PUT` puis `POST …/send`) : si l'envoi est refusé, le brouillon reste visible dans
+   weda2 avec sa pièce.
+5. Dans weda2, envoyer normalement un courrier avec un PDF : il arrive avec sa pièce.
+
+Aucune donnée réelle : boîte de test, octets arbitraires.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : médecine de ville
+- **Vague Ségur** : hors Ségur — correctif de fiabilité de l'envoi MSSanté
+- **Exigences DSR honorées** : non applicable — rétablit l'intégrité du courrier envoyé (aucune pièce perdue en silence)
+- **INS** : non applicable — les pièces transmises gardent leur contenu à l'identique ; aucune identité manipulée
+- **Authentification PS** : PSC / e-CPS, inchangé
+- **Habilitations** : inchangées (règle 14 non touchée)
+- **Interop CI-SIS** : une pièce IHE_XDM ou un CDA joint suit le même invariant : il part entier ou l'envoi est
+  refusé. Aucun changement de format.
+- **Tracé PGSSI-S** : inchangé — un envoi refusé avant transmission ne produit pas de trace d'envoi réussi
+- **Consentement patient** : non applicable
+- **Référentiels métier** : aucun
+- **Hébergement HDS** : oui — api-mail
+- **AIPD / impact RGPD** : inchangé — aucun traitement nouveau
+
+## Conflit avec task-580 — ordre conseillé
+
+task-579 (CODE-045) et task-580 (CODE-047) modifient toutes deux
+`src/Application/Services/Implementation/SmtpService.cs` : la construction du corps MIME (l. 450) pour l'une, le
+`catch` de l'envoi (l. 143) pour l'autre. Les deux ajoutent aussi des tests à `SendPathsEndToEndTests.cs`, comme
+task-578. Les méthodes sont distinctes, donc un conflit textuel reste peu probable. Mais deux couloirs en parallèle
+fusionneraient deux passes `/simplify` sur le même fichier.
+
+**Ordre conseillé : task-580 d'abord** (correctif court, conformité PGSSI-S), **puis task-579**, dans le même couloir
+ou après la PR de task-580. Pour `/pilote`, les lancer l'une après l'autre. Chacune reste mergeable seule : ce n'est
+pas une dépendance de merge.
