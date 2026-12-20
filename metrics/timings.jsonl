@@ -16233,3 +16233,7 @@
 {"ts":"2026-12-20T08:15:17+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-556","step":"develop","status":"ok","note":"synchronisation 2","iterations":null,"duration_ms":176279}
 {"ts":"2026-12-20T08:15:23+01:00","run_id":"-","type":"step_start","task":"task-574","step":"start"}
 {"ts":"2026-12-20T08:17:29+01:00","run_id":"-","type":"step","task":"task-574","step":"start","status":"failed","note":"lane.sh claim code 1, journal modifié localement et sur origin/develop","iterations":null,"duration_ms":125473}
+{"ts":"2026-12-20T08:15:21+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-556","step":"review-code"}
+{"ts":"2026-12-20T08:16:34+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-556","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":73154}
+{"ts":"2026-12-20T08:16:39+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-556","step":"sonar"}
+{"ts":"2026-12-20T08:16:40+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-556","step":"sonar","status":"skipped","note":"synchronisation, analyse non rejouée","iterations":0,"duration_ms":320}
