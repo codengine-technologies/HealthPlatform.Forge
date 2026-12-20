@@ -1,7 +1,8 @@
-# todo-task-566.md — Mesures de la charte, lot 5 : tableau de bord et journal d'audit
+# todo-task-565.md — Mesures de la charte, lot 4 : fiche patient et biologie
 
 **Repos**: client-angular
-**Dependencies**: task-558 et task-559 (mergées : couleurs de ces pages), task-562 (mergée : garde-fou stylelint)
+**Couloir**: forge-3
+**Dependencies**: task-557 (mergée : couleurs de ces écrans), task-562 (mergée : garde-fou stylelint)
 **Epic**: E029
 
 > **Origine** : demande humaine du 2026-12-19 : « ajoute des tâches pour finir ce travail d'alignement » avec le design
@@ -31,18 +32,19 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 
   | Dossier | Espacements | Arrondis | Graisses | Interlignes |
   |---|---|---|---|---|
-  | `features/dashboard/` | — | 2 | 1 | — |
-  | `features/dashboard/components/biology-ack-pending-kpi-tile/` | — | 4 | 5 | — |
-  | `features/dashboard/components/to-handle-kpi-tile/` | 8 | 1 | 4 | — |
-  | `ui/abnormal-biology-widget/` | — | 3 | 4 | — |
-  | `ui/patient-widget/` | — | 9 | 6 | 3 |
-  | `ui/mail-widget/` | 1 | 3 | 4 | 1 |
-  | `features/audit/` | 8 | 4 | 1 | — |
-  | `features/audit/components/audit-detail/` | 6 | 2 | 3 | — |
-  | `features/audit/components/audit-filter/` | 8 | 3 | 2 | — |
-  | `features/audit/components/audit-list/` | 17 | 6 | 8 | 1 |
-  | `features/audit/components/audit-timeline/` | 20 | 5 | 6 | 1 |
-  | **Total** | **68** | **42** | **44** | **6** |
+  | `features/patient/` | 5 | — | 1 | — |
+  | `features/patient/components/biology-timeline/` | 20 | 6 | 15 | — |
+  | `features/patient/components/clinical-synthesis/` | 16 | 4 | 4 | — |
+  | `features/patient/components/medical-document-modal/` | 16 | 7 | 2 | 1 |
+  | `features/patient/components/medical-history/` | 18 | 5 | 4 | — |
+  | `features/patient/components/patient-card/` | 12 | 5 | 4 | — |
+  | `features/patient/components/patient-search/` | 12 | 4 | 2 | — |
+  | `features/patient/components/patient-timeline/` | 21 | 7 | 3 | — |
+  | `features/patient/components/timeline-document-group/` | 21 | 9 | 8 | 2 |
+  | `features/patient/components/timeline-period-separator/` | 2 | — | 1 | — |
+  | `ui/biology/` | 24 | 8 | 6 | — |
+  | `ui/biology-value/` | — | 4 | 4 | — |
+  | **Total** | **167** | **59** | **54** | **3** |
 
 ## Règles
 
@@ -81,12 +83,13 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 ## Manual Test Plan
 
 - Backend : `cd Api/Mail && dotnet run --project src/AppHost` (profil de développement habituel).
-- weda2 : `cd Client/Angular/front && npm run start:weda2`, puis le tableau de bord, puis le journal d'audit.
+- weda2 : `cd Client/Angular/front && npm run start:weda2`, puis la fiche d'un patient.
 - Avant de monter la branche, faire une capture de chaque écran ci-dessous sur `feature/nova-mss-weda-integration`.
 
-1. **Tableau de bord** : tuiles et widgets.
-2. **Journal d'audit** : filtres, liste, chronologie, détail d'un acte.
-3. Comparer avec les captures d'avant : quelques pixels peuvent bouger ; rien ne se chevauche, rien n'est tronqué.
+1. **Recherche** et **carte** patient.
+2. **Chronologie**, **synthèse**, **antécédents** et fenêtre du document médical.
+3. **Biologie** : chronologie et valeurs.
+4. Comparer avec les captures d'avant : quelques pixels peuvent bouger ; rien ne se chevauche, rien n'est tronqué.
 
 ## Conformité santé / Ségur / ANS
 
