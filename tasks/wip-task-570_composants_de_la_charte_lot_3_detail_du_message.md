@@ -1,6 +1,7 @@
 # todo-task-570.md — Composants de la charte, lot 3 : détail du message et biologie
 
 **Repos**: client-angular
+**Couloir**: forge-2
 **Dependencies**: task-564 (mergée : mesures), task-568 (mergée : garde-fou)
 **Epic**: E029
 
