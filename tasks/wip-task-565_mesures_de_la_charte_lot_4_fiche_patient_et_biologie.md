@@ -105,3 +105,62 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 - **Référentiels métier** : aucun.
 - **Hébergement HDS** : inchangé — aucune donnée nouvelle.
 - **AIPD / impact RGPD** : inchangée — même finalité, mêmes données, mêmes destinataires.
+
+## Branches
+- `client-angular` (pushed, TFS) : feat/hpf-task-565-mesures-de-la-charte-lot-4-fiche-patient — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-565 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 37 s | 1 (40 s) | — | — | client-angular 1B/0T |
+| /develop | ok | 7 min 48 s | 2 (46 s) | 1 (1 min 56 s) | — | client-angular 2B/1T |
+| /review-code | ok | 7 min 38 s | — | — | — | — |
+| **Total cycle** | | **17 min 04 s** | **3 (1 min 26 s)** | **1 (1 min 56 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : capture ×5 (8 min 34 s), lint ×4 (58 s)
+
+## Develop log
+
+- client-angular, e385cec6 — feat(mss): aligner les mesures de la fiche patient et de la biologie sur Weda — task-565. Branche poussée, arbre propre. Aucun changement de DTO, d’interop, de contrat ou de parcours.
+- frontend-design : appliqué (fiche patient, recherche, chronologies, synthèse, antécédents, fenêtre et valeurs de biologie). Structure, couleurs, tailles de texte et interactions préservées.
+- Serena : indisponible (MCP absent), repli git grep.
+- Rouge au retrait des 12 seules exemptions sur f8779f84, avant modification des feuilles. `npx stylelint 'libs/mss/**/*.scss' --quiet` sort en 2 avec 284 erreurs sur ces 12 fichiers. Après migration, `npx nx run mss-lib:stylelint` rend 0 erreur et 30 avertissements existants (dont 5 du lot, break-word et animation sur une ligne). Grep étendu aux décalages et aux zéros, aucun écart. Le centrage relatif de la jauge reste à 50 % et porte son commentaire.
+- `npm run build` et `npm test` réussis, 13 cibles de tests dont 9 réutilisées par Nx. Vert marqué sur e385cec6. ESLint ciblé sans erreur, les 12 SCSS ignorés par ESLint sont contrôlés par Stylelint.
+- Passe qualité intégrée selon §Q, inspection directe du diff (commande native /simplify absente de Codex). Jetons partagés, pas de nouveau sélecteur ni de duplication à extraire, aucune retouche. Fins de ligne homogènes. DOD 7/8, socle à jouer après approbation.
+
+### Comparaison visuelle
+
+Chrome 1440 × 900 sur weda2 et données synthétiques e2e. Même jeu avant et après. La recherche a été reprise après stabilisation des résultats, avec la feuille Sass de f8779f84 recompilée dans la page pour l’avant. La synthèse utilise trois exemples injectés dans le signal en mémoire. Le composant d’antécédents sans appelant est monté isolément en Angular avec sa classe, son gabarit et ses styles, sans registre des icônes.
+
+| Vue | Avant | Après | Écarts observés |
+|---|---|---|---|
+| Recherche | [Avant](../Docs/audits/task-565/avant-recherche.png) | [Après](../Docs/audits/task-565/apres-recherche.png) | Résultat plus haut de 4 px, arrondis de 6 à 8 px. |
+| Carte et chronologie | [Avant](../Docs/audits/task-565/avant-fiche.png) | [Après](../Docs/audits/task-565/apres-fiche.png) | Badge élargi de 4 px, marqueur décalé de 1 px à droite, lignes plus espacées. |
+| Document déplié et jauges | [Avant](../Docs/audits/task-565/avant-valeurs.png) | [Après](../Docs/audits/task-565/apres-valeurs.png) | Retrait de 46 à 48 px. Défilement vertical existant de 71 à 79 px. |
+| Fenêtre de document | [Avant](../Docs/audits/task-565/avant-document.png) | [Après](../Docs/audits/task-565/apres-document.png) | Arrondis des badges, de la fermeture et des sections de 6 à 8 px. Hauteur inchangée. |
+| Chronologie de biologie | [Avant](../Docs/audits/task-565/avant-biologie.png) | [Après](../Docs/audits/task-565/apres-biologie.png) | Boutons et cellules légèrement plus espacés. |
+| Synthèse clinique | [Avant](../Docs/audits/task-565/avant-synthese.png) | [Après](../Docs/audits/task-565/apres-synthese.png) | Arrondis harmonisés, disposition des cartes conservée. |
+| Antécédents | [Avant](../Docs/audits/task-565/avant-antecedents.png) | [Après](../Docs/audits/task-565/apres-antecedents.png) | Filtres plus larges de 4 px, hauteur inchangée. |
+
+Comparaison des boîtes et débordements du DOM, puis lecture des captures. Aucun nouveau défilement, chevauchement ni texte coupé observé à cette taille. Recette humaine à effectuer.
+
+- Démontage des captures par STOP. Avertissement du lanceur à trois minutes, les deux processus enfants étaient déjà terminés (état Z), six ports libres, aucun conteneur e2e résiduel. Ce montage pour captures ne valide pas le socle.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- client-angular approved at `e385cec6b4721d1c3acc4d6a42f007fd7c6cb564` depuis f8779f84.
+- Relecteur : reviewer indisponible (type Claude absent dans Codex), repli généraliste indépendant en lecture seule.
+- Serena : indisponible (MCP absent), repli git grep.
+- ✅ Fiche, recherche, carte, chronologies, synthèse, antécédents et documents. Les jetons existent, les arrondis respectent la charte. Sept paires de captures sans coupure ni chevauchement nouveau à la taille testée. Antécédents isolés faute d’appelant.
+- ✅ Biologie et jauges, centrage relatif commenté, interfaces inchangées. ✅ Stylelint, douze exemptions retirées sans ajout. Aucun bloquant ou arbitrage.
+- Règles 1b et 1c, aucun endpoint ni parcours modifié. Stylelint de 284 erreurs à 0. Socle à jouer.
+- Contrats 4c (avertissements de lecture tolérante sur 14 champs mobile et 13 Angular).
+
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
