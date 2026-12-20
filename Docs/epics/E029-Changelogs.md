@@ -238,6 +238,24 @@
 - Douze cibles affectées avec couverture sans cache, 11 474 tests sans échec. Sur forge-3, prescription atteignait 1,40 Mo sur la base et la branche. Après intégration de [task-576, !12708](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12708) dans `1152f5a6`, le total initial revient à 445,64 ko. Les cinq builds et les treize cibles de tests passent, dont quatre builds et douze cibles en cache. Aucune dérogation retenue.
 - Socle vert sur les deux clients. Après synchronisation, les deux tests Angular ont été rejoués et le résultat mobile réutilisé à empreinte identique. Parité verte, aucun test instable. Alerte de délai au démontage Angular, ports et conteneurs vérifiés.
 
+### v0.15 — task-563 — Mesures de la rédaction, des conversations et des fenêtres
+
+[client-angular #12712](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12712) attend la recette humaine sous le label `awaiting-human-merge`.
+
+#### Implémentation
+
+- Le commit `54b7cea0` applique les jetons Weda aux espacements, arrondis, graisses et interlignes de onze feuilles sous `front/libs/mss/src/features/mail/components/` et `front/libs/mss/src/ui/html-editor/`. La liste d’attente de `front/stylelint.config.mjs` passe de 60 à 49 feuilles.
+- Dans `mail-compose.component.scss`, la barre de rédaction autorise le retour à la ligne et limite la largeur de l’infobulle au bouton. Réexaminer ce point si le lot composants remanie cette commande.
+- Aucun changement de gabarit, de parcours, de contrat ou de paquet NuGet. Aucun impact sur les trois consommateurs. Sonar sans objet.
+
+#### Preuves et limites
+
+- Stylelint passe de 281 à 0 erreur, avec 29 avertissements. La recherche des mesures fixes ne retrouve que les pourcentages commentés. ESLint MSS rend 0 erreur et 109 avertissements hors diff.
+- Les [dix comparaisons avant et après](../audits/task-563/) sous Chromium à 1 440 × 900 montrent une barre de rédaction plus haute de 23 px. Le chevauchement mesuré à 1 366 et 1 440 px disparaît. Contrôle également vert à 1 600 px. Assistant, doublons et rattachement manuel simulés pour les captures. Import via le faux hôte Weda.
+- Sur forge-1, `prescription:build:production` échouait à 1,40 Mo sur la base `f8779f84` et sur `54b7cea0`, soit 395,79 ko au-dessus de 1 Mo. Après synchronisation avec [task-576, !12708](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12708), le total initial revient à 445,64 ko sur `6820f359`. Budget inchangé, aucune dérogation nécessaire.
+- Les cinq builds affectés passent, dont quatre en cache. Les treize cibles de tests passent sans cache. La couverture sur douze cibles, dont onze en cache, compte 11 476 tests réussis.
+- Socle vert sur api-mail `e31d4d17`, mobile `cf4ec4d8` et Angular. Après synchronisation, les deux tests Angular sont rejoués et le résultat mobile réutilisé à empreinte identique. Parité verte, aucun test instable. Au démontage Angular, le lanceur attend trois minutes sur un processus déjà terminé. Ports libres et aucun conteneur résiduel.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -267,6 +285,7 @@
 | task-560 | Charte Weda du carnet et de l’annuaire, contraste du repère de sélection | Intégrée, client-angular #12702 | Aucune |
 | task-561 | Réglages, signatures, modèles, boîtes, envois en attente et contrôle strict des couleurs | Intégrée, client-angular #12706 | Aucune |
 | task-562 | Mesures de la liste, des dossiers et de la recherche, contrôle Stylelint des feuilles migrées | Intégrée, client-angular #12707 | Aucune |
+| task-563 | Mesures de la rédaction, de l’éditeur, des conversations, de l’assistant et des fenêtres, retour à la ligne des options d’envoi | En recette, client-angular #12712 | Aucune |
 | task-564 | Mesures du détail, des pièces jointes, des panneaux patient et biologie, des étiquettes et des signaux | En recette, client-angular #12710 | Aucune |
 | task-565 | Mesures de la fiche patient, de la chronologie, des documents et des jauges de biologie | En recette, client-angular #12711 | Aucune |
 | task-566 | Mesures du tableau de bord, des widgets et du journal d’audit, onze feuilles couvertes par Stylelint | En recette, client-angular #12709 | Aucune |

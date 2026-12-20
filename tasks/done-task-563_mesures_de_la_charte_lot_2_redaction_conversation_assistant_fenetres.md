@@ -122,7 +122,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile inchangé |
 | /e2e | ok | 3 min 15 s | — | — | — | e2e ×5 (8 min 23 s), Socle joué en commun, mobile 1/1 et Angular 2/2, parité verte |
 | /review | ok | 13 min 37 s | 2 (23 s) | 2 (4 min 27 s) | — | client-angular 2B/2T, APPROVED 6820f359, task-576 intégrée, 445,64 ko sans dérogation. Socle confirmé, PR !12712. |
-| **Total cycle** | | **40 min 49 s** | **8 (4 min 19 s)** | **5 (14 min 04 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 55 s | — | — | — | — |
+| **Total cycle** | | **41 min 45 s** | **8 (4 min 19 s)** | **5 (14 min 04 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×7 (12 min 42 s), lint ×14 (2 min 46 s)
 
