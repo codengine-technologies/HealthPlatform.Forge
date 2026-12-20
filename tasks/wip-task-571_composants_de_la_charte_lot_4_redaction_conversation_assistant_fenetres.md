@@ -1,7 +1,7 @@
 # todo-task-571.md — Composants de la charte, lot 4 : rédaction, conversation, assistant et fenêtres
 
 **Repos**: client-angular
-**Reprises**: 1
+**Reprises**: 2
 **Couloir**: forge-3
 **Dependencies**: task-563 (mergée : mesures), task-568 (mergée : garde-fou)
 **Epic**: E029
@@ -120,9 +120,13 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /start | ok | 1 min 19 s | — | — | — | — |
 | /develop | ok | 6 min 27 s | 5 (2 min 06 s) | 29 (1 h 24 min) | — | client-angular 5B/29T, reprise 1 |
 | /review-code | ok | 3 min 27 s | — | — | — | — |
-| **Total cycle** | | **11 min 15 s** | **5 (2 min 06 s)** | **29 (1 h 24 min)** | **0 (0.0 s)** | |
+| /lint-angular | ok | 6 min 01 s | 1 (26 s) | 1 (2 min 38 s) | — | 1 itération(s), client-angular 1B/1T |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 3 min 04 s | — | — | — | e2e ×2 (2 min 29 s), socle, parité verte |
+| /review | changes | 2 min 36 s | — | — | — | reprise 2 |
+| **Total cycle** | | **22 min 58 s** | **6 (2 min 32 s)** | **30 (1 h 27 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×7 (1 min 47 s)
+Autres commandes mesurées : lint ×13 (4 min 06 s)
 
 ## Develop log
 
@@ -191,3 +195,61 @@ Aucun.
 - api-mcp        : aucun impact
 - client-mobile  : aucun impact
 - client-angular : aucun impact
+
+### Passage 3 (validation finale) — CHANGES REQUESTED
+
+- Relecteur indépendant reviewer (Opus 5.5). Build + tests : vert de /develop réutilisé (4f5b5c5b). Socle et parité verts, aucun diff après approbation. Vérification du critère clavier à la suite de la mise à jour de la consigne composant-natif par task-572 reçue après la première implémentation.
+- Serena : utilisé (1 recherche, mail-detail et mail-list). Après refus de Bash chez le relecteur, la forge a vérifié par git show le select natif et la case native sur la base. Aucun nouvel endpoint ou parcours, aucune modification de trace ou de contrat. B1 du premier passage reste corrigé. Les deux constats suivants sont nouveaux.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
+#### À corriger par la reprise
+
+- ❌ B1 clavier — mail-assignee-picker.component.html:1. Rétablir Flèche bas puis Tab, Flèche haut, Début et Fin sur la liste fermée. Prouver les émissions et non-émissions, préserver la navigation ouverte.
+- ❌ B2 clavier — duplicate-cleanup-dialog.component.html:125. Éviter les bascules répétées sous Espace maintenu. Prouver une seule bascule avec plusieurs keydown.
+
+#### Arbitrage humain
+
+Aucun.
+
+## Lint log
+
+- Mode A, base origin/feature/nova-mss-weda-integration et lint limité à MSS. Build et tests sur tout le périmètre affecté comme au stage 2 de la CI.
+- Nx affected, quatre cibles vertes sans rapport JSON commun. Repli task-367, nx run-many sur mss, mss-lib et mss-e2e, ESLint JSON et correcteur sur les 49 fichiers. Aucun changement de code. Les 50 avertissements incluent 35 fichiers ignorés.
+- Deux builds verts dont un en cache. Couverture sans cache, 5 554 tests sans erreur ni échec sur quatre projets. Pas de correction manuelle.
+
+| Itération | Erreurs avant | Erreurs après | Avertissements avant | Après | Build | Tests |
+|---|---|---|---|---|---|---|
+| 1 | 0 | 0 | 50 | 50 | ✅ | ✅ |
+
+## Lint mobile log
+
+- skipped — no mobile change
+
+## E2E log
+
+Hors socle, E2E-COMPOSE-002 en quarantaine depuis 72 jours, task-350 archivée. Retrait réservé à l’humain.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | client-angular modifié | Verte, jouée avec l’autre voie | 1 réussis, 0 flaky, 0 rouge, 0 quarantaine | 148.16 s |
+| angular | client-angular modifié | Verte, jouée avec l’autre voie | 2 réussis, 0 flaky, 0 rouge, 0 quarantaine | 145.62 s |
+
+- mobile, montage 85.34 s, application 0.09 s, suite 42.57 s, parité 0.57 s, attente Angular 17.23 s, démontage partagé 2.02 s.
+- angular, montage 86.10 s, application 0.13 s, suite 58.69 s, parité 0.67 s.
+- Catalogue Api/Mail/e2e/scenarios.yml sur develop à 56088339. Aucune divergence ouverte ni quarantaine du socle. Aucun écran touché sans modification de spec E2E.
+- Démontage complet, ports libres et aucun conteneur E2E résiduel.
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
