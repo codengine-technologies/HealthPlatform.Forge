@@ -115,9 +115,10 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /start | ok | 2 min 03 s | — | — | — | — |
 | /develop | ok | 18 min 10 s | 7 (3 min 08 s) | 16 (28 min 51 s) | — | client-angular 7B/16T |
 | /review-code | ok | 6 min 18 s | — | — | — | — |
-| **Total cycle** | | **26 min 31 s** | **7 (3 min 08 s)** | **16 (28 min 51 s)** | **0 (0.0 s)** | |
+| /lint-angular | ok | 6 min 19 s | 1 (28 s) | 1 (3 min 03 s) | — | 1 itération(s), client-angular 1B/1T, 0 erreur, aucun avertissement sur les lignes ajoutées |
+| **Total cycle** | | **32 min 50 s** | **8 (3 min 36 s)** | **17 (31 min 54 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×4 (1 min 39 s)
+Autres commandes mesurées : lint ×11 (4 min 05 s)
 
 ## Develop log
 
@@ -149,3 +150,13 @@ Autres commandes mesurées : lint ×4 (1 min 39 s)
     api-mcp        : aucun impact
     client-mobile  : aucun impact
     client-angular : aucun impact
+
+## Lint log
+
+- Mode A, nx affected sur origin/feature/nova-mss-weda-integration. Comme à l’étape 2 de la CI, les builds et les tests couvrent tous les projets affectés. Seuls changent la base d’intégration et le périmètre du lint, limité à tag:scope:mss.
+- Les quatre cibles Nx ont réussi sans rapport JSON commun. Repli de task-367 avec run-many sur mss, mss-lib et mss-e2e puis ESLint JSON sur les 25 fichiers du diff. Avant et après, 7 avertissements sur des lignes préexistantes, 17 fichiers ignorés, 0 correction automatique possible sur le lot. Correcteur limité aux fichiers de la tâche, aucun changement.
+- Sur les trois projets, 17 avertissements corrigibles hors lot. Arrêt après 1 itération sur 5, sans erreur. Deux builds verts dont un en cache. Tests avec couverture sans cache sur quatre projets, 5 525 réussites.
+
+| Itération | Erreurs avant | Erreurs après | Δ | Avertissements avant | Avertissements après | Build | Tests |
+|---|---|---|---|---|---|---|---|
+| 1 | 0 | 0 | 0 | 109 | 109 | ✓ | ✓ |
