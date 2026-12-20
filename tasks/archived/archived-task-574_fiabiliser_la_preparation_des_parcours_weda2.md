@@ -187,3 +187,9 @@ Socle + 0 scénarios créés
 
 - Les cinq tests de `support/e2e-backend.spec.ts` protègent le trajet des préparatifs, les diagnostics et l’absence de répétition des écritures. Le README du banc précise le trajet du navigateur.
 - La quarantaine historique hors socle reste à retirer par l’humain. Le délai de démontage Angular seul sur Linux reste à examiner séparément.
+
+## Merged
+
+Mergée le 2026-12-20 par l'humain (`/merge task-574 --i-tested`).
+
+- `client-angular` : PR 12705 complétée, squash `216be1d3` sur `feature/nova-mss-weda-integration` ; branche `fix/hpf-task-574-fiabiliser-la-preparation-des-parcours` supprimée (distante ; aucune branche locale).
