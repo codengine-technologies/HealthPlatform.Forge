@@ -44,6 +44,20 @@
 
 ## Conventions actives
 
+### sortie-menu-deporte — Vérifier les deux sorties du menu au clavier
+- **Piège** — Un menu CDK peut laisser ses boutons en fin de document après le passage au contrôle suivant. Tester seulement l’ouverture, le premier Tab et Échap laisse passer ce défaut.
+- **Consigne** — Vérifier au navigateur les deux sens avec de vraies frappes. Au premier bouton, Maj+Tab revient au déclencheur. À la sortie du couple déclencheur et panneau, vérifier le focus sur le voisin et la fermeture du menu.
+- **Preuve** — Sur le premier commit de task-570, E2E-DETAIL-002 renforcé trouve le panneau encore visible après Maj+Tab. Le test passe quand le panneau se ferme au départ du focus.
+- **Origine** — task-570
+- **Occurrences** — 1
+
+### libelle-projete — Vérifier le texte dans le bouton Weda rendu
+- **Piège** — Le texte projeté est imbriqué dans le bouton intérieur. Le sélecteur enfant direct de l’hôte ne l’atteint pas. Le clic fonctionne même si deux longs libellés se chevauchent.
+- **Consigne** — Cibler le texte projeté par sa propre classe. Dans le navigateur, contrôler ses limites par rapport au bouton et son nom accessible complet sur plusieurs actions contiguës.
+- **Preuve** — Sur le premier commit de task-570, E2E-PATIENT-005 renforcé lit `clip` au lieu de `ellipsis`. Il passe après ciblage du libellé et calcul de la largeur disponible.
+- **Origine** — task-570
+- **Occurrences** — 1
+
 ### doublon-dans-une-barre — Vérifier tout le texte de la barre quand un compteur disparaît
 - **Piège** — Compter les éléments qui portent l'ancienne classe CSS laisse passer le même compteur
   rendu par un autre élément.

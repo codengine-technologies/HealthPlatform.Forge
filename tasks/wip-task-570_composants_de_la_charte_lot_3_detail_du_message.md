@@ -117,11 +117,11 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 52 s | 1 (48 s) | — | — | client-angular 1B/0T |
-| /develop | ok | 30 min 51 s | 5 (2 min 09 s) | 21 (59 min 35 s) | — | client-angular 5B/21T |
-| /review-code | changes | 2 min 52 s | — | — | — | reprise 1 |
-| **Total cycle** | | **35 min 36 s** | **6 (2 min 57 s)** | **21 (59 min 35 s)** | **0 (0.0 s)** | |
+| /develop | ok | 7 min 46 s | 8 (3 min 14 s) | 27 (1 h 12 min) | — | client-angular 8B/27T |
+| /review-code | ok | 56 s | — | — | — | — |
+| **Total cycle** | | **10 min 36 s** | **9 (4 min 02 s)** | **27 (1 h 12 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×5 (1 min 31 s)
+Autres commandes mesurées : lint ×7 (2 min 14 s)
 
 ## Develop log
 - Serena : indisponible (MCP absent), repli git grep.
@@ -141,6 +141,16 @@ Autres commandes mesurées : lint ×5 (1 min 31 s)
 - DOD vérifiée 7/8, socle à jouer par /e2e. Comparaison visuelle et essai manuel complet au clavier réservés au HAG.
 - Vert marqué par Tools/green/green.py pour client-angular. Étape suivante /review task-570 --code.
 - Démontage du banc ciblé : délai de 3 min signalé par le lanceur, code 0, six ports libres et aucun conteneur e2e résiduel.
+
+
+### Reprise 1 après /review
+
+- B1 — Le menu CDK et ses sous-menus se ferment lorsque le focus quitte le couple panneau et déclencheur. Le gestionnaire n’existe que lorsque le panneau est monté. Le test de composant de l’en-tête échouait (1/34, menu toujours ouvert), E2E-DETAIL-002 échouait également (menu visible à la sortie par Maj+Tab). Vérifiés dans Chrome après correction, Entrée et Espace ouvrent le menu, Tab depuis Supprimer atteint les destinataires, Maj+Tab permet de revenir, les deux sorties ferment le menu.
+- B2 — La classe cible le texte projeté, sa largeur tient compte de la largeur réelle du bouton et des jetons Weda. E2E-PATIENT-005 échouait sur `clip` au lieu de `ellipsis`. Il vérifie sur deux libellés contigus le nom accessible complet, le texte sur une seule ligne et les quatre limites du bouton.
+- Playwright sans retry : les deux scénarios renforcés échouent à `d0e1738d`, puis passent. Contrôle complémentaire de E2E-PATIENT-002, E2E-DETAIL-003 et E2E-MAIL-004. Pas de nouveau parcours ou changement de version.
+- Recherche des appelants par git grep : changement limité au détail, sans modifier la directive de menu partagée. Les deux pièges sont consignés dans conventions/e2e.md.
+- Commit client-angular `c869ee05` fix(mss): fermer le menu à la sortie du focus et borner les libellés de rattachement — task-570. Build weda2 et suite complète npm test réussis (13 projets). ESLint des 55 fichiers après dernière édition sans erreur, Stylelint et tsc e2e verts. Passe qualité directe du diff et contrôles mécaniques sans modification supplémentaire. Vert marqué pour ce commit.
+- Banc ciblé démonté, six ports libres et aucun conteneur e2e résiduel. DOD 7/8, socle à jouer. Étape suivante /review task-570 --code.
 
 ## Code Review Summary
 
@@ -162,3 +172,16 @@ Autres commandes mesurées : lint ×5 (1 min 31 s)
 #### Arbitrage humain
 
 Aucun. Première revue, aucune récidive.
+
+### Passage 2 (revue anticipée) — APPROVED
+
+- client-angular approved at `c869ee05406be00e545834993ec306abad6500f8`. Reprise relue en premier. B1 et B2 corrigés, sans récidive. Le gestionnaire reste local au menu ouvert. Les autres appelants de la directive partagée restent inchangés.
+- Preuves rouges puis vertes — sortie clavier dans mail-detail.header.spec.ts et E2E-DETAIL-002, limites et nom accessible du libellé dans E2E-PATIENT-005.
+- Suggestion non bloquante — functional.e2e.ts:666–680, vérifier à l’avenir qu’au moins un libellé a une largeur de défilement supérieure à sa largeur visible si le jeu de test évolue.
+- Aucun blocage ni arbitrage humain. Qualité : /sonar skipped — api-mail non touché.
+- Relecteur : reviewer indisponible (type Claude absent), repli general-purpose indépendant en lecture seule.
+- Serena : indisponible (MCP absent), repli git grep.
+- Règle 1b : aucun comportement d’endpoint modifié, test HTTP et preuve rouge sans objet. Règle 4b : parcours existants rejoués, pas de création ni de version demandée au catalogue.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
