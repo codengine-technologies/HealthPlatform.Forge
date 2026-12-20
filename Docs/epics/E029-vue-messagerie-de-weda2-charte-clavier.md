@@ -27,6 +27,7 @@
   - [5.7 Lire les signalements dans un message](#57-lire-les-signalements-dans-un-message)
   - [5.8 Retrouver un contact et vérifier son adresse](#58-retrouver-un-contact-et-vérifier-son-adresse)
   - [5.9 Vérifier un acte dans le journal d’audit](#59-vérifier-un-acte-dans-le-journal-daudit)
+  - [5.10 Vérifier le quota de la boîte et la sélection dans les listes](#510-vérifier-le-quota-de-la-boîte-et-la-sélection-dans-les-listes)
 - [6. Règles métier transverses](#6-règles-métier-transverses)
 - [7. Contraintes et hypothèses](#7-contraintes-et-hypothèses)
 - [8. Critères d’acceptation](#8-critères-dacceptation)
@@ -69,8 +70,8 @@ Le médecin retrouve dans la messagerie les repères visuels et les mots qu'il c
 | Tableau de bord | Repérer les messages non lus et distinguer les anomalies des résultats critiques. | task-558 | ✅ Validée |
 | Journal des actes | Retrouver un acte, son auteur et son résultat dans le journal. | task-559 | ✅ Validée |
 | Carnet de contacts | Repérer le contact sélectionné et les fiches sans adresse MSSanté. | task-560 | ✅ Validée |
-| Réglages et boîtes | Repérer les commandes des réglages, signatures, modèles et boîtes. | task-561 | Prévue |
-| Espacement de la liste | Lire les dossiers, les résultats de recherche et les messages avec les espacements de Weda. | task-562 | Prévue |
+| Réglages et boîtes | Lire le quota de la boîte et reconnaître la signature ou le modèle sélectionné. | task-561 | En recette |
+| Espacement de la liste | Lire les dossiers, les résultats de recherche et les messages avec les espacements de Weda. | task-562 | En cours |
 | Espacement en rédaction | Retrouver les mêmes espacements en rédigeant un message et dans les fenêtres de dialogue. | task-563 | Prévue |
 | Espacement en lecture | Lire le détail et la biologie d’un message avec les interlignes de Weda. | task-564 | Prévue |
 | Espacement de la fiche patient | Parcourir les documents et résultats avec les espacements de Weda. | task-565 | Prévue |
@@ -100,6 +101,8 @@ flowchart TD
     D --> E["Repérer le message dans la liste"]
     E --> F["Ouvrir le message pour le lire"]
     F --> M["Consulter les résultats de biologie du message"]
+    B -->|Oui| R["Ouvrir les réglages"]
+    R --> S["Lire le quota de la boîte ouverte"]
     B -->|Oui| J["Consulter les compteurs du tableau de bord"]
     B -->|Oui| P["Filtrer le journal d’audit"]
     P --> Q["Vérifier l’auteur et le résultat de l’acte"]
@@ -168,6 +171,12 @@ Appuyez sur Tab pour rejoindre le message ouvert ou, à défaut, le premier mess
 2. Lisez la colonne « Qui » pour identifier la personne à l’origine de l’acte ou repérer la mention « Acte système ». Une coche verte signale une réussite et une croix rouge un échec.
 3. Sélectionnez une ligne pour consulter la chronologie. Un trait vert à gauche marque la ligne ouverte, même lorsque vous déplacez le pointeur.
 
+### 5.10 Vérifier le quota de la boîte et la sélection dans les listes
+
+1. Dans les réglages, consultez « Quota de la boîte ». Le pourcentage indique la part de stockage utilisée. La jauge passe du bleu au brun à l’approche de la limite, puis au rouge au seuil critique. Si la mention « Quota non disponible » apparaît, la messagerie ne peut pas afficher la mesure.
+2. Consultez la légende des anneaux. Le compteur sur fond sombre indique que le dernier seuil de retard est atteint, comme dans la liste des messages.
+3. Dans les signatures ou les modèles, sélectionnez une ligne. Le trait vert bordé de vert foncé reste visible quand vous déplacez le pointeur sur la liste.
+
 ---
 
 ## 6. Règles métier transverses
@@ -214,8 +223,8 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Tableau de bord | ✅ Validée | 100 % | task-558 |
 | Journal des actes | ✅ Validée | 100 % | task-559 |
 | Carnet de contacts | ✅ Validée | 100 % | task-560 |
-| Réglages et boîtes | Prévue | 0 % | task-561 |
-| Espacement de la liste | Prévue | 0 % | task-562 |
+| Réglages et boîtes | En recette | 100 % | task-561 |
+| Espacement de la liste | En cours | 0 % | task-562 |
 | Espacement en rédaction | Prévue | 0 % | task-563 |
 | Espacement en lecture | Prévue | 0 % | task-564 |
 | Espacement de la fiche patient | Prévue | 0 % | task-565 |
@@ -228,7 +237,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Commandes de la fiche patient | Prévue | 0 % | task-572 |
 | Commandes de gestion | Prévue | 0 % | task-573 |
 
-**Couverture EPIC consolidée de 41 %**. Sur 22 évolutions prévues, trois sont validées et six attendent la recette humaine.
+**Couverture EPIC consolidée de 45 %**. Sur 22 évolutions prévues, neuf sont validées et une attend la recette humaine.
 
 ---
 
@@ -245,6 +254,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 - v0.7 — Dans la liste des messages, le brun foncé distingue une anomalie du rouge d’une valeur critique. Le médecin retrouve ces repères en ouvrant le message.
 - v0.8 — Dans le carnet, la ligne sélectionnée reste repérable au survol. Les initiales et les indications d’adresse reprennent les couleurs de Weda.
 - v0.9 — Dans le journal d’audit, le filtre « Erreurs » reste lisible au survol et un trait vert marque l’acte sélectionné.
+- v0.10 — Les réglages reprennent les couleurs de la messagerie. Un trait vert marque la signature ou le modèle sélectionné.
 
 ---
 

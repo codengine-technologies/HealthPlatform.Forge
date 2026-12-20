@@ -158,6 +158,22 @@
 - Builds weda2 et mss verts. Suite complète verte, neuf cibles sur douze en cache. 5 481 tests affectés sans échec, rejoués sans cache. Deux erreurs d’import et 109 avertissements ESLint hors diff, deux avertissements Stylelint existants. Sonar sans objet.
 - Socle et parité verts sur api-mail `0b49c09f`. Deux tests Angular rejoués, un test mobile réutilisé sur `ad2d91ca` depuis task-557. Délai de démontage de trois minutes sur un processus terminé, ports et conteneurs vérifiés.
 
+### v0.10 — task-561 — Réglages, signatures, modèles, boîtes et envois en attente
+
+[client-angular #12706](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12706) attend la recette humaine sous le label `awaiting-human-merge`.
+
+#### Implémentation
+
+- Le commit `9132da94` migre onze feuilles de `front/libs/mss/src/features/` et `ui/`. Les 381 références utilisent 57 jetons définis. Les 64 tailles fixes suivent l’échelle Weda. Aucun repli, hexadécimal ou appel à rgba ne subsiste dans le lot.
+- `front/libs/mss/src/design-tokens.spec.ts` perd ses sept dernières dérogations. Le contrôle strict a relevé 67 usages de 16 jetons absents. Le second contrôle a détecté 136 couleurs littérales avant migration et les deux valeurs injectées dans `error-reference.component.scss`. Les deux tests passent après migration. La prévention figure dans `conventions/angular.md`.
+- Aucun changement de gabarit, de parcours, d’API ou de paquet NuGet.
+
+#### Preuves et limites
+
+- Dans Chromium, le remplissage critique de la jauge atteint 4,07:1 sur la piste. Le trait vert de sélection atteint 8,72:1 contre son liseré et reste visible au survol sur les fragments contrôlés. Vérifier l’ombre de la piste et les badges sur les écrans complets en recette.
+- Suite Angular verte sur 13 cibles, dont neuf en cache. Deux builds affectés réussis et 5 493 tests sans échec avec couverture sans cache. Stylelint propre. ESLint ignore les douze fichiers de la tâche et conserve 109 avertissements hors diff, sans erreur. Sonar sans objet.
+- Socle rejoué sur les deux clients avec api-mail `1f414286` et mobile `6369af5b`. Deux tests Angular et un test mobile réussis, parité verte et aucun nouvel identifiant.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -185,3 +201,4 @@
 | task-558 | Couleurs, indicateurs et typographie du tableau de bord | Intégrée, client-angular #12699 | Aucune |
 | task-559 | Repères du journal d’audit, contraste du filtre actif et sélection | Intégrée, client-angular #12703 | Aucune |
 | task-560 | Charte Weda du carnet et de l’annuaire, contraste du repère de sélection | Intégrée, client-angular #12702 | Aucune |
+| task-561 | Réglages, signatures, modèles, boîtes, envois en attente et contrôle strict des couleurs | En recette, client-angular #12706 | Aucune |

@@ -146,7 +146,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile inchangé |
 | /e2e | ok | 3 min 23 s | — | — | — | e2e ×2 (2 min 46 s), socle, deux voies jouées, parité verte |
 | /review | ok | 44 s | — | — | — | — |
-| **Total cycle** | | **18 min 46 s** | **2 (1 min 10 s)** | **5 (5 min 57 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 46 s | — | — | — | — |
+| **Total cycle** | | **19 min 33 s** | **2 (1 min 10 s)** | **5 (5 min 57 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×8 (1 min 29 s)
 
