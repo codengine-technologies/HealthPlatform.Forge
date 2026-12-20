@@ -2,6 +2,7 @@
 
 **Repos**: client-angular
 **Reprises**: 1
+**Synchronisations**: 1
 **Couloir**: forge-4
 **Dependencies**: task-565 et task-566 (mergées : mesures), task-568 (mergée : garde-fou)
 **Epic**: E029
@@ -119,14 +120,14 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 02 s | — | — | — | — |
-| /develop | ok | 11 min 53 s | 5 (3 min 33 s) | 33 (1 h 12 min) | — | client-angular 5B/33T, Reprise 1, trois preuves rouges corrigées, 19 scénarios verts |
+| /develop | ok | 3 min 13 s | 6 (3 min 48 s) | 34 (1 h 14 min) | — | client-angular 6B/34T, synchronisation 1 |
 | /review-code | ok | 1 min 07 s | — | — | — | APPROVED après reprise 1 |
 | /lint-angular | ok | 6 min 12 s | 1 (27 s) | 1 (2 min 50 s) | — | 1 itération(s), client-angular 1B/1T, 0 erreur, aucun avertissement sur les ajouts |
 | /lint-mobile | skipped | 0.8 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 08 s | — | — | — | e2e ×2 (2 min 21 s), Socle + 0 scénarios créés, mobile 1/1 et Angular 2/2 joués, parité verte |
 | /review | ok | 49 s | — | — | — | APPROVED, 8 critères, PR #12720 en attente de recette humaine |
 | /tech-writer | ok | 1 min 10 s | — | — | — | E029, 22 tâches liées, 0 règle modifiée, task-driven |
-| **Total cycle** | | **26 min 25 s** | **6 (4 min 00 s)** | **34 (1 h 15 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **17 min 45 s** | **7 (4 min 15 s)** | **35 (1 h 17 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×14 (4 min 39 s)
 
@@ -167,6 +168,26 @@ Autres commandes mesurées : lint ×14 (4 min 39 s)
 - Relecture du diff 598e460f..d3690c4a et des usages par git grep. Écoute limitée aux composants et retirée à leur destruction, aucun changement des autres champs, des appels serveur ou du design system. Passe qualité manuelle et vérifications mécaniques sans correction supplémentaire. Prévention dans conventions/angular.md, rubrique composant-natif.
 - Commit d3690c4a poussé. Stylelint et ESLint sans erreur, build et npm test verts (13 cibles, dont 9 en cache), 145/145 tests ciblés. Les 19 scénarios Angular du passage initial rejoués après correction sont verts sans nouvel essai. Marqueur vert renouvelé. Suite /review task-572 --code.
 
+### Synchronisation 1
+
+Demandée par l'humain le 2026-12-20 (`/merge 572 --synchro`) : la PR !12720 était en conflit avec task-569 (!12717,
+squash `71953529`) et task-570 (!12719, squash `c77cbb36`), fusionnées avant elle.
+
+- client-angular
+  - tête avant fusion : `d3690c4a074f896ac6896910fc1111cc7f833d0e`
+  - base avant fusion : `1b790ec21b66fb12e928434bc6797970361a5fca`
+  - fusion : `a31df03a` (`origin/feature/nova-mss-weda-integration` @ `c77cbb36`, task-569 et task-570)
+  - conflit : `front/libs/mss/src/native-controls.spec.ts`, liste d'attente `pending` des gabarits en contrôles
+    natifs. Chaque côté ne fait que retirer des entrées, aucune commune : 15 par task-572 (tableau de bord, fiche
+    patient, widgets), 16 par task-569 et task-570 (recherche, détail du message, `medical-html-frame`). Résolution :
+    la table de base privée des retraits des deux côtés, dernière entrée sans virgule. `exceptions` fusionné
+    automatiquement. `front/e2e/mss-e2e/specs/functional.e2e.ts` fusionné automatiquement.
+  - recouvrement relu : l'intégration ajoute `aria-controls` aux attributs que `MssControlDirective` recopie de
+    l'hôte (défaut B1 de task-570) ; aucun fichier de task-572 ne porte `aria-controls`, effet nul.
+  - aucune retouche de code au-delà de la résolution ; `package.json` et `package-lock.json` inchangés depuis la base.
+  - `npm run build` (`nx build weda2`) : vert (12 s) ; `nx run-many -t test --skip-nx-cache` : 13 projets verts.
+    Vert marqué, poussé.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -203,6 +224,15 @@ Aucun.
 - api-mcp        : aucun impact
 - client-mobile  : aucun impact
 - client-angular : aucun impact
+
+### Passage 4 (synchronisation, conflit au /merge) — CHANGES REQUESTED
+
+- Demandé par l'humain (`/merge 572 --synchro`, 2026-12-20) : `git merge-tree` sur l'intégration à jour trouve un
+  conflit depuis la fusion de task-570 ; PR !12720 non complétée (`--i-tested` absent).
+- Dépôt : client-angular. Fichier en conflit : `front/libs/mss/src/native-controls.spec.ts`.
+- Apporté par `feature/nova-mss-weda-integration` : `71953529` feat(mss): appliquer les composants Weda à la
+  recherche — task-569 ; `c77cbb36` feat(mss): commandes Weda du détail du message et de la biologie — task-570.
+- Passage de synchronisation (task-539), pas une reprise : `**Reprises**` inchangé, `**Synchronisations**: 1`.
 
 ## Lint log
 

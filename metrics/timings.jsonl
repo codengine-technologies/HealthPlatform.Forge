@@ -17282,3 +17282,7 @@
 {"ts":"2026-12-20T22:52:14+01:00","run_id":"-","type":"step_start","task":"task-570","step":"tech-writer"}
 {"ts":"2026-12-20T22:52:15+01:00","run_id":"-","type":"step","task":"task-570","step":"tech-writer","status":"ok","note":"E029, task-570 intégrée","iterations":null,"duration_ms":965}
 {"ts":"2026-12-20T22:52:17+01:00","run_id":"-","type":"step","task":"task-570","step":"merge","status":"ok","note":"","iterations":null,"duration_ms":28278}
+{"ts":"2026-12-20T22:53:44+01:00","run_id":"-","type":"step_start","task":"task-572","step":"develop"}
+{"ts":"2026-12-20T22:54:59+01:00","run_id":"-","type":"cmd","task":"task-572","step":"develop","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npm run build","duration_ms":14488,"exit_code":0}
+{"ts":"2026-12-20T22:56:40+01:00","run_id":"-","type":"cmd","task":"task-572","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npx nx run-many -t test --skip-nx-cache --output-style=static","duration_ms":100178,"exit_code":0}
+{"ts":"2026-12-20T22:56:57+01:00","run_id":"-","type":"step","task":"task-572","step":"develop","status":"ok","note":"synchronisation 1","iterations":null,"duration_ms":193464}
