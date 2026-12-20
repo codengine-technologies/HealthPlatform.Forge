@@ -152,7 +152,8 @@ disparaît des démarrages simultanés, sans qu'un agent ait à y penser. Aucune
 |---|---|---|---|---|---|---|
 | /start | ok | 43 s | — | — | — | — |
 | /develop | ok | 3 min 44 s | — | 5 (42 s) | — | forge 0B/5T |
-| **Total cycle** | | **4 min 28 s** | **0 (0.0 s)** | **5 (42 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 20 s | — | — | — | — |
+| **Total cycle** | | **5 min 49 s** | **0 (0.0 s)** | **5 (42 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -164,3 +165,17 @@ disparaît des démarrages simultanés, sans qu'un agent ait à y penser. Aucune
 - En-tête, étape 4b de /start et Couloirs parallèles relus et mis à jour. Note lane-claim-dirty-timings et index local marqués périmés avec task-575 sur forge-3. Chaque autre VM garde sa propre copie.
 - Mesure avant diffusion, quatre arrêts en dix jours, dont trois fichiers au grep (554, 559, 574) et une note locale (512). Après diffusion, surveiller les nouveaux cas aux démarrages simultanés. Diff ee6c91ef validé tel quel par l’humain le 20 décembre 2026 avant push (règle d’or 7).
 - Serena : indisponible (hors périmètre applicatif), repli git grep. frontend-design : sans objet. Passe qualité et marqueur vert applicatifs sans objet pour forge. Prochaine étape après validation humaine et publication, /review task-575 --code.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- forge approved at `ee6c91ef78eaff961a898622caaf67333adbc45b`, publié sur develop après validation humaine. Quatre fichiers relus, une suggestion, aucun bloquant.
+- Relecteur : reviewer indisponible (type Claude absent dans Codex), repli sur un agent généraliste indépendant en lecture seule. Serena : indisponible (hors périmètre applicatif), repli git grep.
+- `Tools/lanes/lane.sh` isole les mesures avant la fusion et conserve le verrou, les diagnostics de réservation et les cinq essais. Documentation cohérente dans `CLAUDE.md` et le playbook de démarrage.
+- Règle 1b sans objet. La course de réservation est prouvée sur de vrais dépôts Git par `Tools/lanes/test_lane.sh`, code 1 avant correction puis 0 avec comptage des lignes et refus préservés.
+- Suggestion non bloquante, `Tools/lanes/lane.sh:215`. L’extraction fixe de l’aide sans argument s’arrête désormais avant le code 4. Étendre l’aide jusqu’au code 64 et vérifier son rendu lors d’une prochaine modification. Aucun changement du diagnostic de claim.
+- `contract_impact.py check` retourne 0. Avertissements de lecture tolérante sur la référence mobile (14 champs) et Angular (13 champs).
+  - api-mcp : aucun impact
+  - client-mobile : aucun impact
+  - client-angular : aucun impact
