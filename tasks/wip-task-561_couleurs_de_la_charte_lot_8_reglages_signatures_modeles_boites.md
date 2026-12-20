@@ -1,6 +1,7 @@
 # todo-task-561.md — Couleurs de la charte, lot 8 : réglages, signatures, modèles, boîtes — et fin de la liste d'attente
 
 **Repos**: client-angular
+**Couloir**: forge-1
 **Dependencies**: task-550, task-551, task-557, task-558, task-559, task-560 (toutes mergées : cette task retire la liste d'attente, et sa légende de l'anneau suit la palette de task-551)
 **Epic**: E029
 
