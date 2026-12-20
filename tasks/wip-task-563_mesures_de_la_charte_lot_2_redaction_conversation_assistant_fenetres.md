@@ -1,6 +1,7 @@
 # todo-task-563.md — Mesures de la charte, lot 2 : rédaction, conversation, assistant et fenêtres
 
 **Repos**: client-angular
+**Couloir**: forge-1
 **Dependencies**: task-550 (mergée : couleurs de ces écrans), task-562 (mergée : garde-fou stylelint)
 **Epic**: E029
 
