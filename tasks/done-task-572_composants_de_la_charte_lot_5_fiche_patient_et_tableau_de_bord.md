@@ -66,20 +66,20 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 
 ## Definition of Done
 
-- [ ] Build passes : `nx build weda2` (0 erreur)
-- [ ] Tests pass : `npm test` dans `Client/Angular/front` (0 échec)
-- [ ] Fichiers du lot retirés de la liste d'attente du test « composants natifs » ; exceptions éventuelles déclarées
+- [x] Build passes : `nx build weda2` (0 erreur)
+- [x] Tests pass : `npm test` dans `Client/Angular/front` (0 échec)
+- [x] Fichiers du lot retirés de la liste d'attente du test « composants natifs » ; exceptions éventuelles déclarées
       avec leur raison
-- [ ] Tests unitaires des composants touchés mis à jour : chaque action rejouée sur le composant Weda (clic, clavier,
+- [x] Tests unitaires des composants touchés mis à jour : chaque action rejouée sur le composant Weda (clic, clavier,
       désactivé), vue rouge quand l'action n'est pas branchée
-- [ ] Specs e2e Angular des écrans du lot rejouées par `/develop` (`node e2e/mss-e2e/run.mjs --serve-only` puis
+- [x] Specs e2e Angular des écrans du lot rejouées par `/develop` (`node e2e/mss-e2e/run.mjs --serve-only` puis
       `npx playwright test --grep …`), vertes, liste consignée au `## Develop log` ; un sélecteur qui visait le
       `<button>` natif vise désormais le bouton dans le composant (`ds-button` ne recopie pas `data-testid` sur son
       bouton intérieur)
-- [ ] Noms accessibles conservés (task-548) : vérifiés par les tests ou l'inspecteur d'accessibilité, listés au
+- [x] Noms accessibles conservés (task-548) : vérifiés par les tests ou l'inspecteur d'accessibilité, listés au
       `## Develop log`
-- [ ] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
-- [ ] `/e2e` vert : socle
+- [x] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
+- [x] `/e2e` vert : socle
 
 ## Manual Test Plan
 
@@ -124,7 +124,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /lint-angular | ok | 6 min 12 s | 1 (27 s) | 1 (2 min 50 s) | — | 1 itération(s), client-angular 1B/1T, 0 erreur, aucun avertissement sur les ajouts |
 | /lint-mobile | skipped | 0.8 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 08 s | — | — | — | e2e ×2 (2 min 21 s), Socle + 0 scénarios créés, mobile 1/1 et Angular 2/2 joués, parité verte |
-| **Total cycle** | | **24 min 25 s** | **6 (4 min 00 s)** | **34 (1 h 15 min)** | **0 (0.0 s)** | |
+| /review | ok | 49 s | — | — | — | APPROVED, 8 critères, PR #12720 en attente de recette humaine |
+| **Total cycle** | | **25 min 15 s** | **6 (4 min 00 s)** | **34 (1 h 15 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×14 (4 min 39 s)
 
@@ -194,6 +195,14 @@ Aucun.
 - client-mobile  : aucun impact
 - client-angular : aucun impact
 
+### Passage 3 (revue finale) — APPROVED
+
+- client-angular, build + tests : vert de /develop réutilisé (d3690c4a). Aucun diff depuis le passage 2. Branche à jour avec feature/nova-mss-weda-integration à 1b790ec2. Les huit critères sont vérifiés. Comparaison des écrans et parcours clavier complet à la recette humaine.
+- Règle 1b sans objet, catalogue inchangé, socle exécuté sur les deux clients et parité verte. /sonar hors périmètre, api-mail non touché. Aucun arbitrage ouvert. Les lectures tolérantes signalées sont sans effet.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
 ## Lint log
 
 - Mode A, base origin/feature/nova-mss-weda-integration et filtre tag:scope:mss. Build et tests sur tout le périmètre affecté, comme en CI. Les deux écarts avec la CI sont la base et la restriction du lint à MSS.
@@ -234,3 +243,7 @@ Socle + 0 scénarios créés — aucune version augmentée.
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12720 — `awaiting-human-merge`, cible `feature/nova-mss-weda-integration`.
