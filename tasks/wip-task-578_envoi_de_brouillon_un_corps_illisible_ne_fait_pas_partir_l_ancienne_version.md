@@ -1,6 +1,7 @@
 # todo-task-578.md — Envoi d'un brouillon : un corps illisible ne fait jamais partir l'ancienne version
 
 **Repos**: api-mail
+**Couloir**: forge-1
 **Dependencies**: — (aucune)
 **Epic**: E009
 **Priorité**: **1** — finding critique, confirmé par Codex et maintenu à la contre-vérification : le médecin reçoit un
