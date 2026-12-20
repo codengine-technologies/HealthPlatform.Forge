@@ -121,14 +121,14 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /develop | ok | 2 min 18 s | 4 (1 min 04 s) | 3 (3 min 50 s) | — | client-angular 4B/3T, synchronisation 2 |
 | /review-code | ok | 50 s | — | — | — | revue de la synchronisation 2 |
 | /sonar | skipped | 0.2 s | — | — | — | api-mail inchangé |
-| /lint-angular | ok | 22 s | 2 (1 min 15 s) | 1 (5 min 14 s) | — | 1 itération(s), client-angular 2B/1T, après synchronisation 1, 0 erreur |
+| /lint-angular | ok | 20 s | 2 (1 min 15 s) | 1 (5 min 14 s) | — | 1 itération(s), client-angular 2B/1T, après synchronisation 2, 0 erreur |
 | /lint-mobile | skipped | 0.9 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 1 min 36 s | — | — | — | e2e ×5 (4 min 09 s), après synchronisation 1, mobile réutilisée, angular jouée |
 | /review | ok | 36 s | 2 (23 s) | 1 (19 s) | — | client-angular 2B/1T, après synchronisation 1 |
 | /tech-writer | ok | 12 s | — | — | — | E029, synchronisation 1 de task-566 |
-| **Total cycle** | | **7 min 52 s** | **9 (3 min 24 s)** | **5 (9 min 24 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **7 min 50 s** | **9 (3 min 24 s)** | **5 (9 min 24 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : capture ×8 (10 min 27 s), lint ×14 (2 min 20 s)
+Autres commandes mesurées : capture ×8 (10 min 27 s), lint ×15 (2 min 32 s)
 
 ## Develop log
 
@@ -298,6 +298,11 @@ squash `f85f7193`), la PR !12709 était de nouveau en conflit.
 - `npx nx affected -t lint --base=origin/feature/nova-mss-weda-integration --head=HEAD --parallel=3 --projects=tag:scope:mss -- --fix`
   sur `7cb76bd7` : 12 projets, **0 erreur**, 57 avertissements (inchangés, hors diff). Aucun fichier modifié, aucun
   commit. Build + suite : vert de /develop sur ce code exact (`green.py check`), non rejoués. 1 itération / 5.
+
+### Après la synchronisation 2
+
+- Même commande sur `d6323a7a` : 12 projets, **0 erreur**, 57 avertissements (inchangés, hors diff). Aucun fichier
+  modifié, aucun commit. Build + suite : vert de /develop sur ce code exact (`green.py check`), non rejoués. 1 itération / 5.
 
 ## Lint mobile log
 
