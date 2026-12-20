@@ -127,9 +127,11 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /start | ok | 2 min 02 s | — | — | — | — |
 | /develop | ok | 7 min 16 s | 12 (5 min 12 s) | 25 (1 h 31 min) | — | client-angular 12B/23T, client-mobile 0B/2T, Reprise après arbitrage, quatre contrôles IA verts avec la PR #424 |
 | /review-code | ok | 6 min 27 s | — | — | — | APPROVED, 6 suggestions |
-| **Total cycle** | | **15 min 46 s** | **12 (5 min 12 s)** | **25 (1 h 31 min)** | **0 (0.0 s)** | |
+| /lint-angular | ok | 7 min 29 s | 1 (28 s) | 1 (2 min 38 s) | — | 1 itération(s), client-angular 1B/1T, 0 erreur, aucun avertissement sur les lignes ajoutées |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
+| **Total cycle** | | **23 min 16 s** | **13 (5 min 40 s)** | **26 (1 h 34 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×12 (4 min 25 s)
+Autres commandes mesurées : lint ×19 (6 min 51 s)
 
 ## Develop log
 
@@ -177,3 +179,18 @@ Autres commandes mesurées : lint ×12 (4 min 25 s)
 - api-mcp        : aucun impact
 - client-mobile  : aucun impact
 - client-angular : aucun impact
+
+## Lint log
+
+- Mode A, nx affected, base origin/feature/nova-mss-weda-integration. Périmètre tag:scope:mss, projets mss, mss-lib et mss-e2e. Build et tests sur tout le périmètre affecté comme au stage 2 de la CI. Seuls la base et le périmètre du lint diffèrent de la CI.
+- Nx a réussi les quatre cibles sans produire le rapport JSON commun. Repli documenté de task-367, nx run-many sur les trois projets et ESLint JSON sur les 57 fichiers du diff. Correcteur limité aux fichiers du lot, aucun changement.
+- Avant et après, 0 erreur et 109 avertissements sur les trois projets, dont 17 corrigibles hors lot. Sur le diff, 14 avertissements préexistants, 41 fichiers ignorés, aucun avertissement sur les lignes ajoutées et aucune correction automatique possible.
+- Itérations 1/5. Deux builds réussis dont un en cache. Tests avec couverture sans cache sur quatre projets, 5 519 tests JUnit sans échec, erreur ni omission. Second lint Nx des trois projets depuis le cache.
+
+| Itération | Erreurs avant | Erreurs après | Build | Tests |
+|---|---|---|---|---|
+| 1 | 0 | 0 | ✓ | ✓ |
+
+## Lint mobile log
+
+- skipped — no mobile change
