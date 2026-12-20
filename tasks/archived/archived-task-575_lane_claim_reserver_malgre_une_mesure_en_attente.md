@@ -215,3 +215,12 @@ disparaît des démarrages simultanés, sans qu'un agent ait à y penser. Aucune
 ## PRs
 
 - Aucune. Plan de contrôle publié sur `develop` après validation humaine de `ee6c91ef` (règle 5 et règle d’or 7).
+
+## Merged
+
+- **Date** : 2026-12-20, par `/merge task-575 --i-tested` (HAG : validation attestée par l'humain)
+- **forge** (plan de contrôle) : aucune PR (règle 5) ; correctif `ee6c91ef` déjà sur `origin/develop` (`lane.sh`, `test_lane.sh`, `start.md`, `CLAUDE.md`)
+- **Nuit e2e** : nuit du 2026-12-20 verte (`nightly.py merge-check`)
+- **Branches** : aucune branche de task à supprimer
+- **CI develop** : sans objet (aucun dépôt applicatif)
+- **Staging** : aucune
