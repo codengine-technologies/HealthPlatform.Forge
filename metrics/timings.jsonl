@@ -16321,3 +16321,6 @@
 {"ts":"2026-12-20T08:49:36+01:00","run_id":"-","type":"cmd","task":"task-574","step":"e2e","repo":"api-mail","kind":"e2e","label":"gate","cwd":".","cmd":"dotnet Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog Api/Mail/e2e/scenarios.yml --scope socle --report mobile=/tmp/forge-e2e/task-574/mobile-report.json --report angular=/tmp/forge-e2e/task-574/angular-report.json --out /tmp/forge-e2e/task-574/e2e-log.md","duration_ms":668,"exit_code":0}
 {"ts":"2026-12-20T08:49:55+01:00","run_id":"-","type":"step","task":"task-574","step":"e2e","status":"ok","note":"","iterations":null,"duration_ms":359155}
 {"ts":"2026-12-20T08:49:56+01:00","run_id":"-","type":"step_start","task":"task-574","step":"review"}
+{"ts":"2026-12-20T08:51:05+01:00","run_id":"-","type":"step","task":"task-574","step":"review","status":"ok","note":"","iterations":null,"duration_ms":69246}
+{"ts":"2026-12-20T08:51:06+01:00","run_id":"-","type":"step_start","task":"task-574","step":"tech-writer"}
+{"ts":"2026-12-20T08:51:06+01:00","run_id":"-","type":"step","task":"task-574","step":"tech-writer","status":"skipped","note":"aucun EPIC lié","iterations":null,"duration_ms":174}

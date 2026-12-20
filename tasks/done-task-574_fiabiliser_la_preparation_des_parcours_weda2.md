@@ -27,20 +27,20 @@ y compris en voie seule. Ne pas présumer que la concurrence explique à elle se
 
 ## Definition of Done
 
-- [ ] Localiser la rupture entre préparation Playwright, serveur de développement et backend
+- [x] Localiser la rupture entre préparation Playwright, serveur de développement et backend
   local sur une reproduction instrumentée. Comparer le premier appel aux réglages en montage
   commun et seul. Consigner les observations sans en-têtes sensibles.
-- [ ] Corriger le harnais commun de préparation, avec test déterministe vu rouge avant correction
+- [x] Corriger le harnais commun de préparation, avec test déterministe vu rouge avant correction
   puis vert. Couvrir une coupure pendant la préparation et une indisponibilité persistante.
   Une erreur réelle reste bloquante et compréhensible. Ne pas répéter une écriture à l’aveugle.
-- [ ] Garder le trajet réel du navigateur, les identités de test distinctes, les assertions et
+- [x] Garder le trajet réel du navigateur, les identités de test distinctes, les assertions et
   les délais métier. Aucune quarantaine, aucun contournement, aucun relèvement des retries.
-- [ ] Build et suite weda2 verts. Socle vert sur les deux voies. Rejouer explicitement
+- [x] Build et suite weda2 verts. Socle vert sur les deux voies. Rejouer explicitement
   E2E-INBOX-002 v1 sur montage commun puis seul, observer les assertions clavier et le
   rétablissement des réglages. Vérifier la parité et le démontage à chaque passage.
-- [ ] Aucun changement de comportement exposé par le serveur ni de parcours médecin,
+- [x] Aucun changement de comportement exposé par le serveur ni de parcours médecin,
   donc aucun nouvel identifiant de catalogue ni changement de version.
-- [ ] Aucun secret ni donnée de santé dans le rapport ou les journaux ajoutés.
+- [x] Aucun secret ni donnée de santé dans le rapport ou les journaux ajoutés.
 
 ## Manual Test Plan
 
@@ -80,7 +80,9 @@ y compris en voie seule. Ne pas présumer que la concurrence explique à elle se
 | /lint-angular | ok | 2 min 12 s | 1 (3.8 s) | 1 (6.9 s) | — | 1 itération(s), client-angular 1B/1T |
 | /lint-mobile | skipped | 0.4 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 5 min 59 s | — | — | — | e2e ×3 (5 min 28 s) |
-| **Total cycle** | | **31 min 16 s** | **4 (21 s)** | **11 (19 min 07 s)** | **0 (0.0 s)** | |
+| /review | ok | 1 min 09 s | — | — | — | — |
+| /tech-writer | skipped | 0.1 s | — | — | — | aucun EPIC lié |
+| **Total cycle** | | **32 min 26 s** | **4 (21 s)** | **11 (19 min 07 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×6 (2 min 16 s)
 
@@ -118,6 +120,18 @@ Autres commandes mesurées : lint ×6 (2 min 16 s)
 - Contrôle 1b sans objet côté serveur. Harnais seul, aucun parcours médecin modifié, aucun changement de catalogue. Quatre échecs Vitest avant correction puis cinq tests verts et scénario existant joué sur les deux montages. Appelants préservés.
 - Suggestions non bloquantes : distinguer les motifs de transport sans recopier l’erreur brute, veiller à garder la cible fixe alignée avec le proxy (test de concordance), signaler au HAG que la cause historique reste non prouvée.
 - Contrats vérifiés (lectures tolérantes préexistantes, 14 mobile et 13 Angular).
+
+```
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
+```
+
+### Passage 2 (validation finale) — APPROVED
+
+- client-angular, build + tests verts de /develop réutilisés sur `487955f1`. Aucun changement depuis la revue indépendante des 4 fichiers. Les trois suggestions figurent dans la PR. Aucun bloquant. La branche d’intégration est déjà incluse et la branche distante porte le commit approuvé.
+- Les 6 critères de la DOD sont vérifiés. Socle vert sur les deux voies, parité verte et rejeux explicites verts. Règle 1b sans objet, sans changement côté serveur. Aucun changement de parcours, de catalogue ou d’écran. Le plan de test manuel reste à exécuter au HAG.
+- Contrats vérifiés à nouveau, avertissements préexistants sur les lectures tolérantes (14 mobile, 13 Angular).
 
 ```
 api-mcp        : aucun impact
@@ -164,3 +178,12 @@ Socle + 0 scénarios créés
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12705 [awaiting-human-merge]
+
+## Amélioration continue
+
+- Les cinq tests de `support/e2e-backend.spec.ts` protègent le trajet des préparatifs, les diagnostics et l’absence de répétition des écritures. Le README du banc précise le trajet du navigateur.
+- La quarantaine historique hors socle reste à retirer par l’humain. Le délai de démontage Angular seul sur Linux reste à examiner séparément.
