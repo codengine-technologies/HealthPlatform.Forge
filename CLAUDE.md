@@ -378,7 +378,8 @@ arbitre : `Tools/lanes/lane.sh` (tests : `bash Tools/lanes/test_lane.sh`).
   changement incompatible (champ renommé, étape qui attend ce que la précédente n'écrit pas encore) se
   pousse quand aucun couloir n'a de task en `wip-` ni `review-` (`/status`). L'outillage installé sur
   les VM (Claude Code, serveur Orca, .NET, Playwright) n'est pas dans le dépôt : `Tools/devvm/provision.sh`,
-  idempotent, se relance pour le mettre à jour.
+  idempotent, se relance pour le mettre à jour. Claude Code et Codex se mettent à jour seuls chaque matin, sur une VM
+  libre seulement : minuteur `forge-agents-update` (`Tools/devvm/agents-update.sh`, 05:30 à 07:30, depuis le 2026-12-20).
 - **Mesure (règle d'or 5)** : débit de tasks par jour et durée de cycle par couloir
   (`report.sh --last N`), comparés à la forge mono-poste. Les tasks qui reviennent en conflit au merge
   sont le signal à surveiller.

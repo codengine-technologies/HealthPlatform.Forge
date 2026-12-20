@@ -147,6 +147,13 @@ sudo ln -sf /opt/orca-server/bin/orca-ide /usr/local/bin/orca
 
 grep -q 'forge-path' "$HOME/.bashrc" || echo 'export PATH="$HOME/.local/bin:$PATH"  # forge-path' >> "$HOME/.bashrc"
 
+log "Mise à jour programmée de Claude Code et de Codex"
+# Le minuteur forge-agents-update (Tools/devvm/agents-update.sh, demande humaine du 2026-12-20) vit dans le plan de
+# contrôle, que workspace.sh clone APRÈS ce script : au premier provisionnement, le poser une fois le clone fait,
+# par `ssh forge-N 'bash ~/HealthPlatform/Tools/devvm/agents-update.sh install'`. Relancé, provision.sh le repose.
+AGENTS_UPDATE="$HOME/HealthPlatform/Tools/devvm/agents-update.sh"
+[ -f "$AGENTS_UPDATE" ] && bash "$AGENTS_UPDATE" install >/dev/null
+
 log "Bilan"
 export PATH="$HOME/.local/bin:$PATH"
 printf '%-10s %s\n' \

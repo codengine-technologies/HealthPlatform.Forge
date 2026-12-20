@@ -111,6 +111,12 @@ class BusyTests(unittest.TestCase):
     def test_orchestrateur_vivant(self) -> None:
         self.assertEqual([c for c, _ in self.free(processes=['123 node e2e/headless/run.mjs'])], ['docker'])
 
+    def test_busy_cli_libre_puis_occupee(self) -> None:
+        with patch.object(nightly, 'git'), patch.object(nightly, 'busy_reasons', return_value=[]):
+            self.assertEqual(nightly.cmd_busy(self.a, 'forge-1'), 0)
+        with patch.object(nightly, 'git'), patch.object(nightly, 'busy_reasons', return_value=[('port', 'port pris')]):
+            self.assertEqual(nightly.cmd_busy(self.a, 'forge-1'), 1)
+
     def test_port_reellement_ecoute(self) -> None:
         import socket
         with socket.socket() as server:

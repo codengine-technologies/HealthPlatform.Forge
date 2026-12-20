@@ -11,11 +11,14 @@ ni PR, ne merge rien.
     python3 Tools/e2e/nightly.py run --ref api-mail=origin/essai/x   # ESSAI : compte rendu sous essai/, ni verrou ni blocage
     python3 Tools/e2e/nightly.py status                   # la dernière nuit (origin/develop) : 1 si elle bloque /merge
     python3 Tools/e2e/nightly.py merge-check --task-file tasks/done-task-NNN_x.md   # règle 8, lu par /merge
+    python3 Tools/e2e/nightly.py busy                     # la VM est-elle occupée ? (règle 2, sans verrou ni nuit)
 
 Codes de sortie :
 - precheck : 0 la nuit est prise par cette VM ; 10 une task du couloir est en cours ; 11 un port e2e est pris ;
   12 le Docker du couloir porte un montage ; 13 la nuit est déjà prise par une autre VM ; 2 erreur d'outil.
 - run : 0 vert ; 1 rouge ; 2 outillage ; 3 nuit déjà prise ailleurs ; 4 VM occupée (mêmes cas que precheck).
+- busy : 0 la VM est libre ; 1 elle est occupée (task du couloir, port e2e, montage) ; lu par
+  Tools/devvm/agents-update.sh, qui ne met pas à jour les agents d'une VM au travail.
 - status, merge-check : 0 le merge passe (nuit verte, outillage, absente, ou PR corrective) ; 1 le merge est refusé.
 
 Les clones de travail du couloir ne sont jamais touchés : la nuit joue dans ses propres clones (`--workdir`, par défaut
@@ -726,6 +729,16 @@ def cmd_precheck(root: Path, date: str, lane: str) -> int:
     return 0
 
 
+def cmd_busy(root: Path, lane: str) -> int:
+    git(root, 'fetch', '-q', 'origin', BRANCH, check=False)
+    reasons = busy_reasons(root, lane)
+    for case, detail in reasons:
+        print(f'VM occupée ({case}) : {detail}')
+    if not reasons:
+        print(f'VM {lane} libre')
+    return 1 if reasons else 0
+
+
 def parse_refs(values: list[str]) -> dict[str, str]:
     refs = {}
     for value in values or []:
@@ -749,6 +762,7 @@ def main(argv: list[str] | None = None) -> int:
                        help='ESSAI seulement : dépôt=branche (compte rendu sous essai/, ni verrou ni blocage de /merge)')
     p_run.add_argument('--no-push', action='store_true', help='compte rendu écrit localement, ni verrou ni push')
     sub.add_parser('status')
+    sub.add_parser('busy')
     p_merge = sub.add_parser('merge-check')
     p_merge.add_argument('--task-file', type=Path)
     p_merge.add_argument('--reports', type=Path, nargs='*',
@@ -758,6 +772,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.cmd == 'precheck':
             return cmd_precheck(root, args.date or night_date(), lane)
+        if args.cmd == 'busy':
+            return cmd_busy(root, lane)
         if args.cmd in ('status', 'merge-check'):
             git(root, 'fetch', '-q', 'origin', BRANCH, check=False)
             text = args.task_file.read_text(encoding='utf-8') if getattr(args, 'task_file', None) else None
