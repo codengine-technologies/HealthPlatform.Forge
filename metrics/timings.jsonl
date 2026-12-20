@@ -16667,6 +16667,7 @@
 {"ts":"2026-12-20T14:02:08+01:00","run_id":"-","type":"step","task":"task-564","step":"tech-writer","status":"ok","note":"E029, 22 tâches liées, 0 règle modifiée, modèle task-driven","iterations":null,"duration_ms":66720}
 {"ts":"2026-12-20T14:03:38+01:00","run_id":"-","type":"step_start","task":"task-565","step":"tech-writer"}
 {"ts":"2026-12-20T14:04:25+01:00","run_id":"-","type":"step","task":"task-565","step":"tech-writer","status":"ok","note":"E029, 22 tâches, 0 RG, deux documents","iterations":null,"duration_ms":46545}
+{"ts":"2026-12-20T15:26:34+01:00","run_id":"-","type":"step_start","task":"task-568","step":"start"}
 {"ts":"2026-12-20T14:11:24+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-563","step":"tech-writer"}
 {"ts":"2026-12-20T14:12:20+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-563","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":55528}
 {"ts":"2026-12-20T14:44:26+01:00","run_id":"-","type":"step_start","task":"audit-2026-12-20-envoi-brouillons","step":"audit"}
@@ -16689,6 +16690,7 @@
 {"ts":"2026-12-20T14:56:43+01:00","run_id":"-","type":"step","task":"task-564","step":"e2e","status":"ok","note":"socle, deux voies, vert","iterations":null,"duration_ms":130965}
 {"ts":"2026-12-20T14:56:57+01:00","run_id":"-","type":"step_start","task":"task-564","step":"review"}
 {"ts":"2026-12-20T14:57:26+01:00","run_id":"-","type":"step","task":"task-564","step":"review","status":"ok","note":"après synchronisation 1","iterations":null,"duration_ms":29329}
+{"ts":"2026-12-20T15:27:07+01:00","run_id":"-","type":"step_start","task":"task-567","step":"start"}
 {"ts":"2026-12-20T14:57:52+01:00","run_id":"-","type":"step_start","task":"task-564","step":"tech-writer"}
 {"ts":"2026-12-20T14:58:21+01:00","run_id":"-","type":"step","task":"task-564","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":29238}
 {"ts":"2026-12-20T14:58:59+01:00","run_id":"-","type":"step_start","task":"audit-2026-12-20-envoi-brouillons","step":"audit"}

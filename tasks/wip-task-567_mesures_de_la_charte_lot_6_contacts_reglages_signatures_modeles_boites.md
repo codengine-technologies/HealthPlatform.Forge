@@ -1,6 +1,7 @@
 # todo-task-567.md — Mesures de la charte, lot 6 : contacts, réglages, signatures, modèles, boîtes — et fin de la liste d'attente
 
 **Repos**: client-angular
+**Couloir**: forge-2
 **Dependencies**: task-560 et task-561 (mergées : couleurs de ces pages), task-563, task-564, task-565, task-566 (mergées : cette task retire la liste d'attente)
 **Epic**: E029
 
