@@ -314,3 +314,11 @@ Socle + 0 scénarios créés
 ## PRs
 
 - client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12702 (awaiting-human-merge)
+
+## Merged
+
+- Date : 2026-12-20, sur demande de l'humain (« finis le merge » du lot E029, attestation HAG), après la
+  synchronisation 1.
+- client-angular : PR 12702 complétée (squash) dans `feature/nova-mss-weda-integration` → `e1199e09`, label retiré,
+  branche source supprimée sur TFS, branche locale supprimée. Fusion simulée sans conflit avant la complétion.
+- Nuit e2e : nuit du 2026-12-20 verte. CI `develop` : sans objet. Staging : aucune.
