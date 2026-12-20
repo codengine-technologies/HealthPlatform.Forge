@@ -81,7 +81,7 @@
 
 ### v0.5 — task-558 — Indicateurs du tableau de bord
 
-[client-angular #12699](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12699) attend la recette humaine sous le label `awaiting-human-merge`.
+[client-angular #12699](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12699) mergée le 2026-12-20 après la synchronisation 1 (fusion `252f56bb`, liste d’attente des jetons résolue en gardant les retraits de tous les lots, 13 389 tests verts, socle E2E vert) : squash `54f54a75`, task archivée.
 
 #### Implémentation
 
@@ -130,7 +130,7 @@
 
 ### v0.8 — task-560 — Carnet de contacts et Annuaire santé
 
-[client-angular #12702](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12702) attend la recette humaine avec le label `awaiting-human-merge`.
+[client-angular #12702](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12702) mergée le 2026-12-20 après la synchronisation 1 (fusion `2c554cef`, liste d’attente des jetons résolue, 13 389 tests verts, socle E2E vert) : squash `e1199e09`, task archivée.
 
 #### Implémentation
 
@@ -145,7 +145,7 @@
 
 ### v0.9 — task-559 — Journal d’audit
 
-[client-angular #12703](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12703) attend la recette humaine avec le label `awaiting-human-merge`.
+[client-angular #12703](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12703) mergée le 2026-12-20 sans synchronisation (fusion propre) : squash `cf085f15`, task archivée.
 
 #### Implémentation
 
@@ -182,6 +182,6 @@
 | task-551 | Détail, contraste de l’anneau et distinction des niveaux de gravité | Intégrée, client-angular #12701 | Aucune |
 | task-552 | Sélecteur en tête des dossiers et scénario E2E-MAILBOX-008 v1 | Intégrée, api-mail #419 et client-angular #12692 | Aucune |
 | task-557 | Charte Weda de la fiche patient et des signaux biologiques | Intégrée, client-angular #12698 | Aucune |
-| task-558 | Couleurs, indicateurs et typographie du tableau de bord | Recette humaine, client-angular #12699 | Aucune |
-| task-559 | Repères du journal d’audit, contraste du filtre actif et sélection | Recette humaine, client-angular #12703 | Aucune |
-| task-560 | Charte Weda du carnet et de l’annuaire, contraste du repère de sélection | Recette humaine, client-angular #12702 | Aucune |
+| task-558 | Couleurs, indicateurs et typographie du tableau de bord | Intégrée, client-angular #12699 | Aucune |
+| task-559 | Repères du journal d’audit, contraste du filtre actif et sélection | Intégrée, client-angular #12703 | Aucune |
+| task-560 | Charte Weda du carnet et de l’annuaire, contraste du repère de sélection | Intégrée, client-angular #12702 | Aucune |
