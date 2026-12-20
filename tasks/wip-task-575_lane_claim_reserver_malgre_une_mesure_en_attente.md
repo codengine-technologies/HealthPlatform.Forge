@@ -1,0 +1,138 @@
+# todo-task-575 — lane.sh claim : réserver malgré une mesure en attente
+
+**Repos**: forge *(plan de contrôle `HealthPlatform.Forge` : `Tools/lanes/lane.sh`, `Tools/lanes/test_lane.sh`, et le
+playbook ou `CLAUDE.md` si le comportement visible change)*
+**Couloir**: forge-3
+**Dependencies**: aucune
+**Epic**: aucun
+
+> Demande humaine du 2026-12-20, transmise par le coordinateur `pilote-forge` : rendre `Tools/lanes/lane.sh claim` sûr
+> face aux écritures simultanées du journal de mesure `metrics/timings.jsonl`.
+
+## Ce qui est établi (lecture du 2026-12-20)
+
+- **Le symptôme** : à l'étape 4b de `/start`, `Tools/lanes/lane.sh claim {task-id}` rend le code 1 avec
+  « lane.sh : conflit en fusionnant origin/develop dans le plan de contrôle — fusion annulée ». Rien n'est réservé, la
+  task reste en `todo-*`, le worker écrit `questions/{task-id}.md` et s'arrête. Une relance passe.
+- **Les occurrences** :
+  - task-512, 2026-12-11, forge-1 (note de session de la VM) ;
+  - task-554, 2026-12-19, relancée ;
+  - task-559, 2026-12-19, forge-4 (`questions/task-559.md`) : `origin/develop` passé de `750ca751` à `3e663853`,
+    avec cinq ajouts au journal, entre la mise à jour et la réservation ;
+  - task-574, 2026-12-20, forge-2 (`questions/task-574.md`).
+
+  Plus il y a de VM qui démarrent ensemble, plus l'arrêt revient.
+- **La cause** :
+  - `/start` borne son étape par `Tools/timing/step.sh start --task {task-id} --step start`
+    (`.claude/commands/start.md`, « Instrumentation »). Cette commande ajoute une ligne à `metrics/timings.jsonl`,
+    **non commitée**, avant l'étape 4b.
+  - `cmd_claim` appelle `merge_origin` (`git merge -q --no-edit origin/develop`) sur cet arbre de travail sale. Si
+    `origin/develop` a reçu d'autres lignes du journal entre-temps, git refuse la fusion : elle écraserait un fichier
+    modifié localement. `merge_origin` l'annule et rend 1.
+  - La fusion `union` du `.gitattributes` protège les lignes **commitées** de part et d'autre. Elle ne protège pas une
+    ligne en attente dans l'arbre de travail. `git read-tree -n -m -u HEAD origin/develop` confirme le refus sur
+    `metrics/timings.jsonl` (task-574).
+- **Ce qui ne pose pas problème** : `cmd_sync` embarque toujours le journal dans son commit **avant** `merge_origin`
+  (task-539). Sa fusion ne rencontre donc jamais une ligne en attente. Seul `claim` fusionne sur un journal sale.
+- **Le contournement à la main**, connu depuis task-512 : `git stash push metrics/timings.jsonl`, puis `lane.sh claim`,
+  puis `git stash pop`. Aucun playbook ne l'impose, et il ne vaut que pour l'agent qui y pense.
+
+## Objectif
+
+`lane.sh claim` réserve la task quand la seule modification locale est une ligne de mesure en attente, même si
+d'autres couloirs ont poussé des lignes dans `metrics/timings.jsonl` depuis la dernière mise à jour. La course
+disparaît des démarrages simultanés, sans qu'un agent ait à y penser. Aucune ligne de mesure n'est perdue.
+
+## Règles
+
+1. **Le remède est au choix de `/develop`.** Par exemple :
+   - mettre les mesures en attente hors de l'arbre pendant la fusion, puis les remettre ;
+   - les commiter avant la fusion, comme le fait déjà `cmd_sync`.
+
+   Piste du worker de task-574. Le `## Develop log` dit le remède retenu et pourquoi.
+2. **Aucune ligne de mesure perdue ni dupliquée.** Après la réservation, le journal local contient chaque ligne
+   distante une fois, et chaque ligne locale en attente une fois, commitée ou en attente. C'est vrai aussi quand la
+   réservation échoue : code 3, code 4, push refusé puis retenté, ou réseau.
+3. **Les verrous ne changent pas.**
+   - Code **3** : la task n'est plus en `todo-*`, un autre couloir l'a prise.
+   - Code **4** : un porteur de contrat (`dtos-mss`, `sdk`, `interop-cda`) est déjà pris.
+   - Le push sur `origin/develop` fait toujours foi, avec ses cinq essais.
+   - Le code de sortie et le message de chaque cas restent ceux d'aujourd'hui. La task n'est jamais réservée sans un
+     push réussi.
+4. **Seul le journal de mesure est toléré.** Une autre modification locale qui entre en conflit avec `origin/develop`,
+   un task file ou un outil par exemple, donne toujours le code 1 et la fusion annulée. Le correctif ne doit pas
+   masquer un vrai conflit. Il ne doit pas non plus commiter des fichiers que l'appelant n'a pas nommés, hormis le
+   journal.
+5. **Prévention (règle d'or 1)** : un test déterministe de `Tools/lanes/test_lane.sh` (ou d'un fichier voisin, joué par
+   la même commande) reproduit la course, sans réseau ni attente :
+   - le couloir A porte une ligne locale non commitée dans `metrics/timings.jsonl` ;
+   - le couloir B pousse de nouvelles lignes du journal sur l'origin ;
+   - A lance `claim`.
+
+   Le test est vu **rouge** sur le `lane.sh` actuel (code 1), puis vert. Il vérifie la règle 2 (lignes comptées), puis
+   la règle 4 avec un vrai conflit sur un autre fichier (toujours code 1).
+6. **Le contournement manuel disparaît** : si le stash à la main n'est plus utile, la note de session qui le décrit sur
+   les VM (`lane-claim-dirty-timings`) est retirée, ou marquée périmée, par le couloir qui joue la task. La mémoire de
+   session n'est pas versionnée, et chaque VM garde sa copie : le `## Develop log` le signale pour les autres couloirs.
+
+## Definition of Done
+
+- [ ] `lane.sh claim` réserve la task quand seule une ligne de `metrics/timings.jsonl` est en attente et qu'`origin/develop`
+      a reçu d'autres lignes du journal *(règle 1)*
+- [ ] Test de course déterministe dans `Tools/lanes/test_lane.sh`, ou à côté et joué par la même commande, vu **rouge**
+      sur le `lane.sh` actuel puis vert, rouge et vert consignés au `## Develop log` *(règle 5)*
+- [ ] Le test compte les lignes du journal après la réservation : chaque ligne distante et chaque ligne locale une fois
+      *(règle 2)*
+- [ ] Le test garde un vrai conflit sur un autre fichier en code 1, fusion annulée *(règle 4)*
+- [ ] Les cas existants de `bash Tools/lanes/test_lane.sh` restent verts, notamment les codes 3 et 4 et le push refusé
+      puis retenté *(règle 3)*
+- [ ] `.claude/commands/start.md` (étape 4b), `CLAUDE.md` (« Couloirs parallèles ») et l'en-tête de `lane.sh` sont mis à
+      jour si le comportement visible change, par exemple si `claim` commite désormais le journal. Sinon, la relecture
+      est consignée au `## Develop log`
+- [ ] Le `## Develop log` dit si la note de session `lane-claim-dirty-timings` est retirée ou périmée *(règle 6)*
+- [ ] Règle d'or 7 : l'humain relit le diff du plan de contrôle avant le push sur `develop` (changement de la chaîne)
+- [ ] Mesure (règle d'or 5) : avant, quatre arrêts en dix jours (task-512, task-554, task-559, task-574). Après, aucun
+      `questions/task-*.md` sur ce motif dans les cycles suivants : `grep -l "conflit en fusionnant origin/develop"
+      questions/*.md`, relu
+
+## Manual Test Plan
+
+- Sur une VM, depuis la racine du plan de contrôle : `bash Tools/lanes/test_lane.sh`. Tous les cas sont `ok`, dont le
+  nouveau cas de course.
+- Remettre le `lane.sh` d'avant (`git show origin/develop~N:Tools/lanes/lane.sh` dans une copie jetable), puis
+  rejouer le test sur cette copie : le cas de course est `FAIL`, avec le code 1.
+- Reproduction à la main, dans le bac à sable du test ou dans deux clones jetables d'un origin nu :
+  1. ajouter une ligne à `metrics/timings.jsonl` dans le clone A, sans commit ;
+  2. pousser deux lignes depuis le clone B ;
+  3. lancer `lane.sh claim task-…` dans A ;
+  4. vérifier le code 0, la task en `wip-*` sur l'origin, et les trois lignes, une fois chacune, dans le journal de A.
+- Après diffusion : lancer `/pilote` sur deux ou trois tasks à la fois. Aucune réservation ne s'arrête sur
+  « conflit en fusionnant origin/develop ».
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : hors couloir. Outillage interne de la forge, aucune fonctionnalité médecin.
+- **Vague Ségur** : hors Ségur. Outillage de développement.
+- **Exigences DSR honorées** : non applicable. Aucun comportement produit.
+- **INS** : non applicable. Aucune donnée patient manipulée.
+- **Authentification PS** : non applicable. Aucun accès PS.
+- **Habilitations** : non applicable.
+- **Interop CI-SIS** : non applicable. Aucun échange métier.
+- **Tracé PGSSI-S** : non applicable. Le journal de mesure ne porte que des identifiants de task, des étapes et des durées,
+  aucune donnée de santé.
+- **Consentement patient** : non applicable.
+- **Référentiels métier** : aucun.
+- **Hébergement HDS** : non. Aucune donnée de santé.
+- **AIPD / impact RGPD** : inchangé. Aucun traitement de données personnelles.
+
+## Notes pour la chaîne
+
+- **Pas de `.feature`** : le BDD est abandonné dans le workspace (CLAUDE.md, règle 1).
+- **Pas de test d'intégration (règle 1b) ni de scénario e2e** : aucun endpoint ni parcours médecin. La preuve est le test
+  de course de la règle 5.
+- **`/sonar`, `/lint-*`, `/e2e`** : aucun dépôt applicatif touché, ces étapes sautent.
+- **Changement de la chaîne** : `claim` est appelé par chaque `/start` de chaque couloir. Le changement doit rester
+  compatible : mêmes codes de sortie, même chemin imprimé. Il peut alors se pousser avec des tasks en vol, et chaque
+  couloir le récupère au `pull.sh` suivant. S'il ne l'est pas, il se pousse quand aucun couloir n'a de task en `wip-`
+  ni `review-` (`/status`).
+- **Pilotage** : `**Repos**: forge`, donc `/pilote` sérialise cette task avec toute autre task du plan de contrôle.
