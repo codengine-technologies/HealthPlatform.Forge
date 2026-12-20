@@ -2,6 +2,7 @@
 
 **Repos**: client-angular
 **Couloir**: forge-2
+**Synchronisations**: 1
 **Dependencies**: task-551 (mergée : couleurs de ces écrans), task-562 (mergée : garde-fou stylelint)
 **Epic**: E029
 
@@ -122,7 +123,7 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 53 s | — | — | — | — |
-| /develop | ok | 10 min 25 s | 1 (43 s) | 1 (2 min 10 s) | — | client-angular 1B/1T |
+| /develop | ok | 6 min 13 s | 2 (55 s) | 2 (3 min 26 s) | — | client-angular 2B/2T, synchronisation 1 |
 | /review-code | ok | 2 min 02 s | — | — | — | — |
 | /sonar | skipped | 0.2 s | — | — | — | api-mail inchangé |
 | /lint-angular | ok | 11 min 02 s | 6 (3 min 12 s) | 3 (6 min 27 s) | — | 1 itération(s), client-angular 6B/3T, task-576 intégrée, 5 builds verts sans dérogation |
@@ -130,9 +131,9 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /e2e | ok | 3 min 15 s | — | — | — | e2e ×2 (2 min 27 s), socle joué, 3 verts, parité verte |
 | /review | ok | 2 min 14 s | — | — | — | APPROVED, PR !12710, budget respecté sans dérogation |
 | /tech-writer | ok | 1 min 06 s | — | — | — | E029, 22 tâches liées, 0 règle modifiée, modèle task-driven |
-| **Total cycle** | | **31 min 59 s** | **7 (3 min 56 s)** | **4 (8 min 38 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **27 min 47 s** | **8 (4 min 08 s)** | **5 (9 min 54 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : capture ×7 (13 min 24 s), lint ×11 (2 min 24 s)
+Autres commandes mesurées : capture ×7 (13 min 24 s), lint ×12 (2 min 37 s)
 
 ## Develop log
 
@@ -163,6 +164,23 @@ Chromium, 1 920 × 1 080, racine 16 px, données synthétiques du banc e2e. Styl
 | Lecture seule | [Avant](../Docs/audits/task-564/avant-lecture.png) | [Après](../Docs/audits/task-564/apres-lecture.png) | Identique, corps défilant avec 883 px de contenu au-delà de la zone visible dans les deux cas. |
 
 Aucun nouveau chevauchement, texte coupé ou défilement observé à cette taille. Mesures de débordement identiques dans les composants contrôlés. Le montage de capture signale un arrêt forcé après trois minutes d’attente sur un processus enfant déjà terminé (état zombie sous Linux). Ports et conteneurs vérifiés séparément.
+
+### Synchronisation 1
+
+Demandée par l'humain le 2026-12-20, après l'arrêt de `/merge task-564 --i-tested` : la PR !12710 était en conflit
+avec task-563 (!12712, squash `37816018`), fusionnée juste avant (`questions/merge-task-564.md`).
+
+- client-angular
+  - tête avant fusion : `02ca410907657e3dfc8220be3b8c9484dcd91659`
+  - base avant fusion : `1cf14369f79761432abce4e14d52cbd5e5191a44`
+  - fusion : `8a92a04047a753db578d2a350f43f82eff2cf66b` (`origin/feature/nova-mss-weda-integration` @ `37816018`, task-563)
+  - conflit : `front/stylelint.config.mjs`, liste `mssPendingMeasures`. Chaque côté ne fait que retirer des entrées :
+    15 par task-564, 11 par task-563, aucune commune. Résolution : les deux retraits (510 → 484 lignes). Diff contre
+    la branche d'intégration : les seuls 15 retraits de task-564.
+  - aucune retouche de code au-delà de la résolution ; dépendances inchangées depuis la base.
+  - `npx nx run mss-lib:stylelint` : 0 erreur (11 s) ; `npm run build` (`nx build weda2`) : vert (10 s) ;
+    `npm test` : 13 projets, 13 401 tests, 0 échec (76 s). Marqueur vert posé sur `8a92a040` après le push.
+  - PR !12710 de nouveau fusionnable (`mergeStatus=succeeded`).
 
 ## Code Review Summary
 
@@ -197,6 +215,13 @@ Aucun nouveau chevauchement, texte coupé ou défilement observé à cette taill
 
 La comparaison au même chemin de compilation permet de vérifier les empreintes des fichiers initiaux sans faire varier l’estimation de transfert. Méthode consignée dans le journal du lint.
 
+### Passage 3 (synchronisation, conflit au /merge) — CHANGES REQUESTED
+
+- Écrit par `/merge task-564 --i-tested` (2026-12-20) : Azure DevOps a refusé la fusion de !12710, `mergeStatus=conflicts`.
+- Dépôt : client-angular. Fichier en conflit : `front/stylelint.config.mjs`.
+- Apporté par `feature/nova-mss-weda-integration` : `37816018` feat(mss): aligner les mesures de la rédaction, des
+  conversations et des fenêtres sur Weda — task-563.
+- Passage de synchronisation (task-539), pas une reprise : `**Reprises**` inchangé, `**Synchronisations**: 1`.
 
 ## Lint log
 
