@@ -119,14 +119,14 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 54 s | 1 (41 s) | — | — | client-angular 1B/0T |
 | /develop | ok | 3 min 00 s | 3 (53 s) | 2 (2 min 50 s) | — | client-angular 3B/2T, synchronisation 1 |
-| /review-code | ok | 1 min 55 s | — | — | — | — |
+| /review-code | ok | 58 s | — | — | — | revue de la synchronisation 1 |
 | /sonar | skipped | 0.2 s | — | — | — | api-mail inchangé |
 | /lint-angular | ok | 7 min 47 s | 2 (1 min 15 s) | 1 (5 min 14 s) | — | 1 itération(s), client-angular 2B/1T, Dérogation humaine prescription uniquement, task-576 |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile inchangé |
 | /e2e | ok | 3 min 41 s | — | — | — | e2e ×2 (3 min 02 s), socle + 0 scénarios créés, mobile 1/1, angular 2/2 dont 1 flaky, parité verte |
 | /review | ok | 2 min 48 s | 2 (23 s) | 1 (19 s) | — | client-angular 2B/1T, APPROVED, PR !12709, task-576 intégrée, 5 builds verts sans dérogation |
 | /tech-writer | ok | 1 min 06 s | — | — | — | E029, 22 tâches liées, 0 règle modifiée, modèle task-driven |
-| **Total cycle** | | **22 min 13 s** | **8 (3 min 13 s)** | **4 (8 min 24 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **21 min 16 s** | **8 (3 min 13 s)** | **4 (8 min 24 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×8 (10 min 27 s), lint ×12 (2 min 03 s)
 
@@ -207,6 +207,23 @@ avec la branche d'intégration depuis la fusion de task-563 (!12712, squash `378
 - client-angular : `front/stylelint.config.mjs` en conflit avec `origin/feature/nova-mss-weda-integration` @ `37816018`
   (task-563, `mssPendingMeasures`). Synchronisation lancée par `/develop task-566 --synchro` à la demande de l'humain
   du 2026-12-20, sans passer par `/merge`. `**Reprises**` inchangé.
+
+### Passage 4 (revue de la synchronisation) — APPROVED
+
+- client-angular approved at `7cb76bd7435eeefe6eee6732e27f8ff3106ee961` (fusion de la synchronisation 1). Relecteur
+  indépendant `reviewer`, sur la seule résolution (`git show --remerge-diff 7cb76bd7`).
+- ✅ Seul `front/stylelint.config.mjs` est retouché par la résolution ; les 11 autres fichiers viennent de la fusion
+  automatique.
+- ✅ Rien de la task perdu : `git diff 37816018 7cb76bd7` = le diff de task-566 depuis la base `1cf14369` (11 retraits,
+  virgule finale de `mailbox-quota-widget`). ✅ Rien de l'intégration perdu : `git diff 65402f4d 7cb76bd7` = le diff de
+  task-563 (11 retraits).
+- ✅ Les 22 feuilles retirées existent et ne reviennent pas dans la liste ; liste finale de 38 entrées, sans doublon,
+  ordre gardé, `node --check` OK.
+- Règles 1b et 4b sans objet (aucun comportement nouveau). Serena : non utilisé, sans objet pour un fichier de
+  configuration (vérifications par `git show`, `git diff`, `git cat-file`).
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact (avertissement de lecture tolérante, 14 champs, inchangé)
+- client-angular : aucun impact (avertissement de lecture tolérante, 13 champs, inchangé)
 
 ### Amélioration continue
 
