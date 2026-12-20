@@ -1,6 +1,7 @@
 # todo-task-560.md — Couleurs de la charte, lot 7 : carnet de contacts et annuaire
 
 **Repos**: client-angular
+**Synchronisations**: 1
 **Couloir**: forge-5
 **Dependencies**: task-549 (mergée : test « jetons définis »)
 **Epic**: E029
@@ -118,17 +119,17 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 08 s | — | — | — | — |
-| /develop | ok | 6 min 34 s | 2 (1 min 33 s) | 6 (4 min 37 s) | — | client-angular 2B/6T |
-| /review-code | ok | 1 min 31 s | — | — | — | — |
+| /develop | ok | 2 min 03 s | 3 (1 min 49 s) | 7 (5 min 50 s) | — | client-angular 3B/7T |
+| /review-code | ok | 3.8 s | — | — | — | — |
 | /sonar | skipped | 0.2 s | — | — | — | api-mail non touché |
-| /lint-angular | ok | 5 min 13 s | 1 (28 s) | 1 (2 min 45 s) | — | 1 itération(s), client-angular 1B/1T, 2 erreurs et 109 avertissements hors diff, 5481 tests verts |
-| /lint-mobile | skipped | 0.2 s | — | — | — | aucun changement mobile |
-| /e2e | ok | 6 min 03 s | — | — | — | e2e ×3 (5 min 32 s), Socle Angular 2 rejoués, mobile 1 réutilisé, parité verte |
-| /review | ok | 47 s | — | — | — | — |
+| /lint-angular | ok | 17 s | 1 (28 s) | 1 (2 min 45 s) | — | client-angular 1B/1T |
+| /lint-mobile | skipped | 0.9 s | — | — | — | synchronisation 1 — client-mobile non touché |
+| /e2e | ok | 1 min 36 s | — | — | — | e2e ×7 (6 min 39 s) |
+| /review | ok | 0.9 s | — | — | — | — |
 | /tech-writer | ok | 45 s | — | — | — | E029, 22 tâches, 0 RG, task-driven |
-| **Total cycle** | | **22 min 05 s** | **3 (2 min 01 s)** | **7 (7 min 22 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **5 min 58 s** | **4 (2 min 17 s)** | **8 (8 min 36 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×8 (1 min 43 s)
+Autres commandes mesurées : lint ×9 (1 min 57 s)
 
 ## Develop log
 
@@ -161,6 +162,25 @@ Autres commandes mesurées : lint ×8 (1 min 43 s)
 - Passe qualité §Q directe sur les deux fichiers (outil natif /simplify absent), aucune simplification supplémentaire. LF homogènes, aucun TypeScript de production. ESLint ciblé ignore les deux fichiers, Stylelint propre.
 - DOD vérifiable à cette étape satisfaite, socle à jouer après revue anticipée. Étape suivante /review task-560 --code.
 
+### Synchronisation 1 (2026-12-20, poste)
+
+Demandée par l'humain (« finis le merge » du lot E029, avec synchronisation du lot restant) : la fusion simulée de la
+branche dans l'intégration était en conflit après le merge de task-559.
+
+- **client-angular**
+  - tête avant fusion : `7ad1b840b35cb72a8f090b61e7be1f7ba0f37a1c` (branche locale alignée, 0 commit non poussé) ;
+  - base avant fusion : `58f71ae373f5d4550f2b2bb7658834c27ff24bf6` ;
+  - arrivés sur `origin/feature/nova-mss-weda-integration` : `0a787292` (task-550), `f15554ef` (task-551),
+    `253f6f42` (task-557), `cf085f15` (task-559) ;
+  - fusion : `2c554cef`, poussée.
+  - Fichier en conflit : `front/libs/mss/src/design-tokens.spec.ts`, un bloc de la liste d'attente. Résolution
+    mécanique (script de la forge, refus si un côté ajoute ou modifie une entrée) : intersection des deux côtés, soit
+    les retraits de tous les lots gardés. Contre l'intégration, le fichier ne diffère que du retrait
+    `features/contacts` de task-560.
+  - Aucune autre modification de code.
+  - Build weda2 vert (13 s). Suite complète verte : 13 389 tests (12 cibles Nx, 9 en cache), 1 min 11 s.
+  - Vert marqué sur `2c554cef`.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — APPROVED
@@ -189,6 +209,46 @@ client-angular : aucun impact
 
 Le contrôle des jetons couvre désormais Contacts sans tolérance. Contraste du liseré de sélection consigné dans conventions/angular.md. Hors socle, quarantaine ancienne et divergences à revoir après intégration.
 
+### Passage 3 (synchronisation avec feature/nova-mss-weda-integration, constatée par `/merge` du 2026-12-20) — CHANGES REQUESTED
+
+Fusion simulée en conflit après le merge de task-559 (`cf085f15`) ; l'humain a demandé la synchronisation du lot
+restant sur le poste.
+
+- **client-angular** : `front/libs/mss/src/design-tokens.spec.ts` (liste d'attente des jetons).
+
+#### À corriger par la reprise
+
+- S1 — synchroniser client-angular avec `origin/feature/nova-mss-weda-integration` en gardant les retraits de tous
+  les lots ; build et suite complète rejoués.
+
+#### Arbitrage humain
+
+- Aucun nouveau.
+
+### Passage 4 (revue de la synchronisation, 2026-12-20) — APPROVED
+
+- **client-angular approved at** : `2c554cef` (la fusion). Relecteur : agent `reviewer`. Serena : non sollicité
+  (table de chaînes et SCSS), repli git grep et recomptage par script.
+- Seul conflit dans `design-tokens.spec.ts` : retraits des deux côtés gardés, aucune entrée revenue. Recompte sur
+  l'arbre fusionné (633 jetons définis) : les 13 entrées restantes ont exactement leur plafond, contacts et audit à 0.
+  Corps du test intact, aucun test supprimé. Seul fichier commun aux deux côtés : la spec ;
+  `mss-contacts.component.scss` identique à la tête de task-560, sans `@use`, `::ng-deep` ni variable locale.
+- S1 du passage 3 : corrigé. 4c : `contract_impact.py check` code 0.
+
+#### Arbitrage humain
+
+- Aucun nouveau.
+
+### Passage 5 (validation finale après la synchronisation 1, 2026-12-20) — APPROVED
+
+- Build + tests : vert de `/develop` réutilisé (`green.py check`, client-angular `2c554cef`). Diff postérieur à
+  l'approbation : aucun. Intégration non bougée depuis la fusion. `## E2E log` vert, 4c code 0, DOD inchangée.
+- PR client-angular 12702 mise à jour (`pr.sh create`, idempotent), note de synchronisation en tête.
+
+#### Arbitrage humain
+
+- Aucun nouveau.
+
 ## Lint log
 
 - Mode A, base `origin/feature/nova-mss-weda-integration`, intersection des projets affectés et de `tag:scope:mss` (mss-lib, mss, mss-e2e). Repli task-367 avec nx run-many et ESLint JSON ciblé.
@@ -199,11 +259,34 @@ Le contrôle des jetons couvre désormais Contacts sans tolérance. Contraste du
 |---|---|---|---|---|---|
 | 1/5 | 2 | 2 | 109 / 109 | 2 verts | 5 481 réussis (2 794 mss-lib, 2 686 weda2, 1 mss) |
 
+- **Synchronisation 1 (2026-12-20, poste)** : `npx nx affected -t lint --base=origin/feature/nova-mss-weda-integration
+  --head=HEAD --parallel=3 --projects=tag:scope:mss` sur `2c554cef` : 4 cibles, 0 erreur (les deux
+  `import/no-duplicates` résorbés par task-550). Aucune itération, aucun commit ; le vert de `/develop` tient.
+
 ## Lint mobile log
 
 - skipped — aucun changement mobile.
 
 ## E2E log
+
+### Synchronisation 1 (2026-12-20, poste)
+
+| Voie | Jouée | Mode | Durée | Résultat | HEAD |
+|---|---|---|---|---|---|
+| mobile | réutilisée (même empreinte, vert de task-551 du jour) | — | — | socle vert | api-mail 0b49c09f, client-mobile develop (non touché) |
+| angular | jouée | seule | 62 s | 2 verts, 0 flaky, 0 rouge | api-mail 0b49c09f, client-angular 2c554cef |
+
+- Périmètre : `lane_cache.py run --since-base 0b49c09f` (aucun scénario apporté). `scope.txt` = `socle`, identique
+  dans les deux `*-lane.json`. Porte `gate` : code 0. Démontage complet, aucun conteneur e2e résiduel.
+- Journal de mesure : une ligne `gate` à 07:53:51 en code 1 vient d'un appel erroné de l'agent (`--catalog
+  Api/Mail/e2e/scopes.yml`, fichier inexistant), sans rapport ; la porte réelle est la ligne suivante, code 0.
+
+Socle + 0 scénarios créés + 0 apportés par la synchronisation
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Passage initial (forge-5)
+
 
 Hors socle, E2E-COMPOSE-002 en quarantaine depuis 72 jours (task-350 archivée). Retrait réservé à l’humain. Six divergences mobiles de task-544 en done à retirer du catalogue après intégration (BIO-001, 003, 007, 011, DETAIL-006 et RING-002). Neuf autres hors socle, recherche, task-450 et task-451.
 
