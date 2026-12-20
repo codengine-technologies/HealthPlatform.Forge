@@ -81,8 +81,8 @@ Le médecin retrouve dans la messagerie les repères visuels et les mots qu'il c
 | Espacement des indicateurs | Retrouver les espacements de Weda dans le tableau de bord et le journal. | task-566 | ✅ Validée |
 | Espacement des formulaires | Repérer les choix du type de contact et distinguer les sections des réglages. | task-567 | ✅ Validée |
 | Commandes de la liste | Sélectionner un message, le déplacer ou créer un dossier avec les commandes de Weda. | task-568 | ✅ Validée |
-| Champs de recherche | Combiner des critères, relancer une recherche récente et sélectionner plusieurs résultats au clavier. | task-569 | À valider |
-| Commandes de lecture | Répondre, classer le message et acquitter un résultat de biologie avec les boutons de Weda. | task-570 | À valider |
+| Champs de recherche | Combiner des critères, relancer une recherche récente et sélectionner plusieurs résultats au clavier. | task-569 | ✅ Validée |
+| Commandes de lecture | Répondre, classer le message et acquitter un résultat de biologie avec les boutons de Weda. | task-570 | ✅ Validée |
 | Commandes de rédaction | Utiliser les contrôles de Weda pour rédiger, dialoguer et interroger l’assistant. | task-571 | À valider |
 | Commandes de la fiche patient | Filtrer les résultats de biologie et ouvrir le dossier depuis le tableau de bord avec les commandes de Weda. | task-572 | À valider |
 | Commandes de gestion | Utiliser les contrôles de Weda dans le journal, les contacts et les réglages. | task-573 | Prévue |
@@ -268,8 +268,8 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Espacement des indicateurs | ✅ Validée | 100 % | task-566 |
 | Espacement des formulaires | ✅ Validée | 100 % | task-567 |
 | Commandes de la liste | ✅ Validée | 100 % | task-568 |
-| Champs de recherche | À valider | 100 % | task-569 |
-| Commandes de lecture | À valider | 100 % | task-570 |
+| Champs de recherche | ✅ Validée | 100 % | task-569 |
+| Commandes de lecture | ✅ Validée | 100 % | task-570 |
 | Commandes de rédaction | À valider | 100 % | task-571 |
 | Commandes de la fiche patient | À valider | 100 % | task-572 |
 | Commandes de gestion | Prévue | 0 % | task-573 |

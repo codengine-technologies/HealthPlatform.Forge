@@ -302,7 +302,7 @@
 
 ### v0.18 — task-569 — Commandes de recherche et actions groupées
 
-[client-angular #12717](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12717) — en attente de recette humaine. Commits `3e2140bb` et `119b444b`.
+[client-angular #12717](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12717) — intégrée le 20 décembre 2026 dans `feature/nova-mss-weda-integration`, par le squash `71953529`, après la recette humaine, sans synchronisation. Commits `3e2140bb` et `119b444b`.
 
 #### Implémentation
 
@@ -318,13 +318,14 @@
 
 ### v0.19 — task-570 — Commandes de lecture et de biologie
 
-[client-angular #12719](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12719) porte le label `awaiting-human-merge`. Recette au clavier et comparaison visuelle à réaliser avant la fusion par l’humain.
+[client-angular #12719](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12719) a été intégrée le 20 décembre 2026 dans `feature/nova-mss-weda-integration`, par le squash `c77cbb36`, après la recette humaine, la synchronisation 1 et la reprise 2.
 
 #### Implémentation
 
 - Dans `Client/Angular/front/libs/mss/src/`, 56 boutons passent aux composants Weda. Les commandes du détail, des pièces jointes, des synthèses, des panneaux de suivi et des résultats de biologie utilisent le bouton intérieur pour la tabulation et les noms accessibles. Le menu « Plus d’actions » utilise `ds-dropdown-menu`.
 - `native-controls.spec.ts` retire les 11 fichiers migrés sans exception nouvelle. La note de confirmation conserve sa zone de texte native. `ui/mss-control.directive.ts` transmet aussi `aria-controls`. Les sélecteurs de `e2e/mss-e2e/` attendent les boutons intérieurs.
 - Une reprise après la première revue de `d0e1738d`. Dans `features/mail/components/mail-detail/`, `c869ee05` ferme le menu quand le focus sort du panneau et du déclencheur et borne les libellés de rattachement à la largeur utile du bouton.
+- **Synchronisation 1 du 2026-12-20 (poste)**, après l’arrêt de `/merge` (#12719 en conflit avec task-569) : fusion de `feature/nova-mss-weda-integration` dans `51e5f0e6`. Seul conflit, la liste d’attente de `native-controls.spec.ts`, résolue en gardant les retraits des deux lots. La revue de la résolution a trouvé une fusion sémantique : `MssControlDirective` retirait `aria-controls` des champs Patient, Expéditeurs et De de la recherche, que task-569 posait sur la saisie intérieure. Reprise 2 (`c1b44354`) : `SearchFieldDirective` porte l’attribut sur l’hôte, test vu rouge puis vert, consigne `mss-control-recopie-l-hote` ajoutée. Build weda2 et 13 458 tests verts sans cache, ESLint MSS 0 erreur, socle E2E vert sur les deux clients. `**Synchronisations**: 1`, `**Reprises**: 2`.
 - Aucun changement de contrat, de dépendance NuGet, de catalogue ou d’habilitation. Les trois consommateurs sont sans impact. SonarQube hors périmètre.
 
 #### Vérifications et limites
@@ -411,7 +412,7 @@ Au 20 décembre 2026, 21 évolutions sur 22 sont réalisées, dont 4 en attente 
 | task-566 | Mesures du tableau de bord, des widgets et du journal d’audit, onze feuilles couvertes par Stylelint | Intégrée, client-angular #12709 | Aucune |
 | task-567 | Mesures des formulaires, adaptation du titre de contact et suppression de la liste d’attente Stylelint | Intégrée, client-angular #12713 | Aucune |
 | task-568 | Boutons, saisie, sélection et menus Weda de la liste et des dossiers, contrôle des gabarits | Intégrée, client-angular #12715 | Aucune |
-| task-569 | Recherche, historique, choix du patient et des expéditeurs, résultats et actions groupées avec les commandes Weda | Recette en attente, client-angular #12717 | Aucune |
-| task-570 | Commandes de lecture, pièces jointes, synthèses, panneaux et acquittement de biologie | Recette en attente, client-angular #12719 | Aucune |
+| task-569 | Recherche, historique, choix du patient et des expéditeurs, résultats et actions groupées avec les commandes Weda | Intégrée, client-angular #12717 | Aucune |
+| task-570 | Commandes de lecture, pièces jointes, synthèses, panneaux et acquittement de biologie | Intégrée, client-angular #12719 | Aucune |
 | task-571 | Commandes de rédaction, éditeur, conversations, assistant, attribution, rattachement, import et doublons | Recette en attente, client-angular #12721 | Aucune |
 | task-572 | Fiche patient, période de biologie et commandes du tableau de bord | Recette en attente, client-angular #12720 | Aucune |

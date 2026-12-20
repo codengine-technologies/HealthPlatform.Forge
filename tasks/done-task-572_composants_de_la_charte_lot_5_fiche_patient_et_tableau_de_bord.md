@@ -2,6 +2,7 @@
 
 **Repos**: client-angular
 **Reprises**: 1
+**Synchronisations**: 1
 **Couloir**: forge-4
 **Dependencies**: task-565 et task-566 (mergées : mesures), task-568 (mergée : garde-fou)
 **Epic**: E029
@@ -119,16 +120,16 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 02 s | — | — | — | — |
-| /develop | ok | 11 min 53 s | 5 (3 min 33 s) | 33 (1 h 12 min) | — | client-angular 5B/33T, Reprise 1, trois preuves rouges corrigées, 19 scénarios verts |
-| /review-code | ok | 1 min 07 s | — | — | — | APPROVED après reprise 1 |
-| /lint-angular | ok | 6 min 12 s | 1 (27 s) | 1 (2 min 50 s) | — | 1 itération(s), client-angular 1B/1T, 0 erreur, aucun avertissement sur les ajouts |
+| /develop | ok | 3 min 13 s | 6 (3 min 48 s) | 34 (1 h 14 min) | — | client-angular 6B/34T, synchronisation 1 |
+| /review-code | ok | 2 min 52 s | — | — | — | revue de la synchronisation 1 |
+| /lint-angular | ok | 26 s | 1 (27 s) | 1 (2 min 50 s) | — | client-angular 1B/1T, après synchronisation 1, 0 erreur |
 | /lint-mobile | skipped | 0.8 s | — | — | — | client-mobile non touché |
-| /e2e | ok | 3 min 08 s | — | — | — | e2e ×2 (2 min 21 s), Socle + 0 scénarios créés, mobile 1/1 et Angular 2/2 joués, parité verte |
-| /review | ok | 49 s | — | — | — | APPROVED, 8 critères, PR #12720 en attente de recette humaine |
+| /e2e | ok | 3 min 23 s | — | — | — | e2e ×5 (3 min 33 s), après synchronisation 1 |
+| /review | ok | 16 s | — | — | — | validation finale après synchronisation 1 |
 | /tech-writer | ok | 1 min 10 s | — | — | — | E029, 22 tâches liées, 0 règle modifiée, task-driven |
-| **Total cycle** | | **26 min 25 s** | **6 (4 min 00 s)** | **34 (1 h 15 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **13 min 26 s** | **7 (4 min 15 s)** | **35 (1 h 17 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×14 (4 min 39 s)
+Autres commandes mesurées : lint ×15 (4 min 50 s)
 
 ## Develop log
 
@@ -167,6 +168,26 @@ Autres commandes mesurées : lint ×14 (4 min 39 s)
 - Relecture du diff 598e460f..d3690c4a et des usages par git grep. Écoute limitée aux composants et retirée à leur destruction, aucun changement des autres champs, des appels serveur ou du design system. Passe qualité manuelle et vérifications mécaniques sans correction supplémentaire. Prévention dans conventions/angular.md, rubrique composant-natif.
 - Commit d3690c4a poussé. Stylelint et ESLint sans erreur, build et npm test verts (13 cibles, dont 9 en cache), 145/145 tests ciblés. Les 19 scénarios Angular du passage initial rejoués après correction sont verts sans nouvel essai. Marqueur vert renouvelé. Suite /review task-572 --code.
 
+### Synchronisation 1
+
+Demandée par l'humain le 2026-12-20 (`/merge 572 --synchro`) : la PR !12720 était en conflit avec task-569 (!12717,
+squash `71953529`) et task-570 (!12719, squash `c77cbb36`), fusionnées avant elle.
+
+- client-angular
+  - tête avant fusion : `d3690c4a074f896ac6896910fc1111cc7f833d0e`
+  - base avant fusion : `1b790ec21b66fb12e928434bc6797970361a5fca`
+  - fusion : `a31df03a` (`origin/feature/nova-mss-weda-integration` @ `c77cbb36`, task-569 et task-570)
+  - conflit : `front/libs/mss/src/native-controls.spec.ts`, liste d'attente `pending` des gabarits en contrôles
+    natifs. Chaque côté ne fait que retirer des entrées, aucune commune : 13 par task-572 (tableau de bord, fiche
+    patient, widgets), 17 par task-569 et task-570 (recherche, détail du message, `medical-html-frame`). Résolution :
+    la table de base privée des retraits des deux côtés, dernière entrée sans virgule. `exceptions` fusionné
+    automatiquement. `front/e2e/mss-e2e/specs/functional.e2e.ts` fusionné automatiquement.
+  - recouvrement relu : l'intégration ajoute `aria-controls` aux attributs que `MssControlDirective` recopie de
+    l'hôte (défaut B1 de task-570) ; aucun fichier de task-572 ne porte `aria-controls`, effet nul.
+  - aucune retouche de code au-delà de la résolution ; `package.json` et `package-lock.json` inchangés depuis la base.
+  - `npm run build` (`nx build weda2`) : vert (12 s) ; `nx run-many -t test --skip-nx-cache` : 13 projets verts.
+    Vert marqué, poussé.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -204,6 +225,47 @@ Aucun.
 - client-mobile  : aucun impact
 - client-angular : aucun impact
 
+### Passage 4 (synchronisation, conflit au /merge) — CHANGES REQUESTED
+
+- Demandé par l'humain (`/merge 572 --synchro`, 2026-12-20) : `git merge-tree` sur l'intégration à jour trouve un
+  conflit depuis la fusion de task-570 ; PR !12720 non complétée (`--i-tested` absent).
+- Dépôt : client-angular. Fichier en conflit : `front/libs/mss/src/native-controls.spec.ts`.
+- Apporté par `feature/nova-mss-weda-integration` : `71953529` feat(mss): appliquer les composants Weda à la
+  recherche — task-569 ; `c77cbb36` feat(mss): commandes Weda du détail du message et de la biologie — task-570.
+- Passage de synchronisation (task-539), pas une reprise : `**Reprises**` inchangé, `**Synchronisations**: 1`.
+
+### Passage 5 (revue de la synchronisation) — APPROVED
+
+- Relecteur : agent `reviewer` (Opus 5.5), sur la résolution (`git show --remerge-diff a31df03a`) et la fusion
+  sémantique. Serena : utilisé (3 recherches : `MssControlDirective`, `moreAction`, `openSidePanelSection`), le reste
+  en `git grep` / `git diff`.
+- client-angular, approved at `a31df03a`.
+- `native-controls.spec.ts` : base 49 entrées, résultat 19 = base moins 13 retraits de task-572 et 17 de
+  task-569/570, aucune commune ; `exceptions` garde ses deux entrées. Diffs croisés complets (53 fichiers de la task,
+  78 de l'intégration), seul le garde-fou retouché par la résolution.
+- `mss-control.directive.ts` (`aria-controls` recopié de l'hôte) : aucun composant de task-572 ne porte
+  `aria-controls`, `aria-owns` ni `aria-activedescendant` ; les `ds-*` qui posent `aria-controls` ne sont pas visés par
+  la directive. Effet nul.
+- `weda.ts` (`moreAction`, `openSidePanelSection` cliquent `.locator('button')`) et `functional.e2e.ts` fusionné
+  automatiquement : sélecteurs des deux côtés présents, aucun `data-testid` de task-572 cité par l'intégration.
+- ⚠️ Suggestion : E2E-DASH-002 (`assignToMyself` → `openSidePanelSection(page, 'ring')`) traverse le panneau latéral
+  migré par l'intégration ; à rejouer sur `a31df03a` avec E2E-SHARED-005 (fait à l'étape `/e2e`).
+- Règle 1b sans objet. Bloquants : aucun. Arbitrages : aucun.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
+### Passage 6 (validation finale) — APPROVED
+
+- client-angular, build + tests : vert de /develop réutilisé (`a31df03a`). Aucun diff depuis l'approbation du passage
+  5, branche à jour avec `feature/nova-mss-weda-integration` (`c77cbb36`), rien à pousser.
+- Lint : 0 erreur. E2E : vert (socle ; E2E-DASH-002 et E2E-SHARED-005 rejoués sur le code fusionné). Règle 1b sans
+  objet. /sonar hors périmètre, api-mail non touché. Aucun arbitrage ouvert.
+- PR !12720 : en-tête de synchronisation ajouté au corps, label `awaiting-human-merge` conservé.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
 ## Lint log
 
 - Mode A, base origin/feature/nova-mss-weda-integration et filtre tag:scope:mss. Build et tests sur tout le périmètre affecté, comme en CI. Les deux écarts avec la CI sont la base et la restriction du lint à MSS.
@@ -214,6 +276,12 @@ Aucun.
 | Itération | Erreurs avant | Erreurs après | Build | Tests |
 |---|---|---|---|---|
 | 1 | 0 | 0 | ✓ | ✓ |
+
+### Après la synchronisation 1
+
+- `nx affected -t lint --base=origin/feature/nova-mss-weda-integration --projects=tag:scope:mss` sur `a31df03a` :
+  0 erreur, 52 avertissements (dette existante, hors périmètre). Aucune itération, aucun commit ; le vert de
+  `/develop` (`a31df03a`) reste valable.
 
 ## Lint mobile log
 
@@ -235,6 +303,19 @@ Socle + 0 scénarios créés — aucune version augmentée.
 - Catalogue Api/Mail/e2e/scenarios.yml identique à origin/develop. Aucune quarantaine ni divergence dans le socle. Aucun écran touché sans modification de spec. Démontage complet, six ports libres et aucun conteneur e2e résiduel.
 
 **E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Après la synchronisation 1
+
+Joué sur `a31df03a` (client-angular), périmètre socle + 0 scénario créé.
+
+| Voie | Mode | Résultat |
+|---|---|---|
+| mobile | réutilisée (empreinte `dcff4a4a4bc6a933ee2a`, task-570, api-mail et client-mobile inchangés) | ✅ verte |
+| angular | jouée | ✅ 2/2 (E2E-COMPOSE-001, E2E-WEDA-001), parité verte |
+| angular, rejeu ciblé (suggestion de la revue de synchronisation) | `--serve-only` + `--grep` | ✅ 2/2 : E2E-SHARED-005, E2E-DASH-002 (traverse `openSidePanelSection` migré par l'intégration) |
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte. Flaky : aucun. Quarantaines : aucune.
+Démontage vérifié : ports libres, aucun conteneur e2e résiduel.
 
 ### Matrice de parité
 
