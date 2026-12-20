@@ -222,6 +222,7 @@
 - Les [sept paires de captures](../audits/task-564/) à 1 920 × 1 080 montrent un rayon de carte de 10 à 12 px et un défilement inchangé en lecture seule. La synthèse utilise un texte de démonstration. Pour comparer le même message non lu, les styles de référence ont été appliqués puis retirés sur la même page du tableau de bord. Vérifier en recette la barre d’outils (+4 px), la marge du panneau patient (+2 px) et l’alignement de l’anneau.
 - Sur forge-2, `prescription:build:production` atteignait 1,40 Mo sur `f8779f84` et sur `e80d3f7f`, soit 395,79 ko au-dessus de 1 Mo. Après synchronisation avec [task-576, !12708](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12708), le total passe à 445,64 ko au commit `02ca4109`. Budget inchangé, aucune dérogation nécessaire.
 - Les cinq builds affectés et les treize cibles de tests passent, dont quatre builds et douze cibles en cache. Couverture sur douze cibles, onze en cache après le passage à froid et la synchronisation, 11 476 tests sans échec. Le socle sur `02ca4109`, api-mail `e31d4d17` et mobile `cf4ec4d8` passe au premier essai, deux tests Angular et un mobile. Parité verte.
+- Le 20 décembre, après l’intégration de task-563 (!12712), la PR entrait en conflit sur la liste d’attente de `front/stylelint.config.mjs` : chaque task y retirait ses propres feuilles. La synchronisation `8a92a040` garde les deux retraits. Après elle, stylelint MSS ne relève aucune erreur, la build `weda2` réussit, 13 401 tests passent sans échec et le socle e2e est vert sur les deux clients.
 
 ### v0.14 — task-565 — Mesures de la fiche patient et de la biologie
 
@@ -240,7 +241,7 @@
 
 ### v0.15 — task-563 — Mesures de la rédaction, des conversations et des fenêtres
 
-[client-angular #12712](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12712) attend la recette humaine sous le label `awaiting-human-merge`.
+[client-angular #12712](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12712) a été intégrée le 20 décembre 2026 dans `feature/nova-mss-weda-integration`, par le squash `37816018`, après la recette humaine.
 
 #### Implémentation
 
@@ -285,7 +286,7 @@
 | task-560 | Charte Weda du carnet et de l’annuaire, contraste du repère de sélection | Intégrée, client-angular #12702 | Aucune |
 | task-561 | Réglages, signatures, modèles, boîtes, envois en attente et contrôle strict des couleurs | Intégrée, client-angular #12706 | Aucune |
 | task-562 | Mesures de la liste, des dossiers et de la recherche, contrôle Stylelint des feuilles migrées | Intégrée, client-angular #12707 | Aucune |
-| task-563 | Mesures de la rédaction, de l’éditeur, des conversations, de l’assistant et des fenêtres, retour à la ligne des options d’envoi | En recette, client-angular #12712 | Aucune |
+| task-563 | Mesures de la rédaction, de l’éditeur, des conversations, de l’assistant et des fenêtres, retour à la ligne des options d’envoi | Intégrée, client-angular #12712 | Aucune |
 | task-564 | Mesures du détail, des pièces jointes, des panneaux patient et biologie, des étiquettes et des signaux | En recette, client-angular #12710 | Aucune |
 | task-565 | Mesures de la fiche patient, de la chronologie, des documents et des jauges de biologie | En recette, client-angular #12711 | Aucune |
 | task-566 | Mesures du tableau de bord, des widgets et du journal d’audit, onze feuilles couvertes par Stylelint | En recette, client-angular #12709 | Aucune |
