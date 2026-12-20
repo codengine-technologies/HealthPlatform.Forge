@@ -17250,6 +17250,7 @@
 {"ts":"2026-12-20T20:47:19+01:00","run_id":"-","type":"step","task":"task-571","step":"review","status":"ok","note":"PR Azure DevOps #12721 ouverte, en attente de recette humaine","iterations":null,"duration_ms":355382}
 {"ts":"2026-12-20T20:47:25+01:00","run_id":"-","type":"step_start","task":"task-571","step":"tech-writer"}
 {"ts":"2026-12-20T20:47:57+01:00","run_id":"-","type":"step","task":"task-571","step":"tech-writer","status":"ok","note":"E029, 22 tâches liées, aucune règle modifiée, modèle task-driven","iterations":null,"duration_ms":32509}
+{"ts":"2026-12-20T23:04:32+01:00","run_id":"-","type":"step_start","task":"task-582","step":"start"}
 {"ts":"2026-12-20T22:28:07+01:00","run_id":"-","type":"step_start","task":"task-569","step":"merge"}
 {"ts":"2026-12-20T22:28:09+01:00","run_id":"-","type":"step_start","task":"task-569","step":"tech-writer"}
 {"ts":"2026-12-20T22:28:10+01:00","run_id":"-","type":"step","task":"task-569","step":"tech-writer","status":"ok","note":"E029, task-569 intégrée","iterations":null,"duration_ms":897}
