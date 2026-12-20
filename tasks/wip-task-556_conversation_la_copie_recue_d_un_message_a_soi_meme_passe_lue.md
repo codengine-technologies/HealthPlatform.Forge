@@ -140,7 +140,7 @@ le même jour (sans lien).
 |---|---|---|---|---|---|---|
 | /start | ok | 3 min 38 s | — | — | — | — |
 | /develop | ok | 32 min 24 s | 18 (9 min 16 s) | 26 (1 h 28 min) | — | api-mail 7B/6T, client-angular 7B/12T, client-mobile 4B/8T, synchronisation 1 |
-| /review-code | ok | 1 min 56 s | — | — | — | — |
+| /review-code | ok | 1 min 41 s | — | — | — | — |
 | /sonar | ok | 35 min 00 s | 1 (1 min 30 s) | 5 (31 min 20 s) | 3 (1 min 40 s) | 1 itération(s), api-mail 1B/5T |
 | /lint-angular | failed | 4 min 23 s | 1 (33 s) | — | — | 1 itération(s), client-angular 1B/0T, mss:build:production — dépassement du budget, arbitrage de synchronisation |
 | **Total cycle** | | **1 h 17 min** | **20 (11 min 20 s)** | **31 (1 h 59 min)** | **3 (1 min 40 s)** | |
@@ -241,6 +241,15 @@ client-angular : aucun impact
 ### Passage 4 (synchronisation anticipée, décision humaine du 20 décembre)
 
 Intégration de la correction du budget de production MSS et du scénario au clavier associé au catalogue. Les deux reprises précédentes restent inchangées.
+
+### Passage 5 (revue de la synchronisation) — APPROVED
+- Relecteur indépendant reviewer, Serena : indisponible, repli git grep et git show --remerge-diff. Les deux fusions préservent les deux côtés sans résolution manuelle.
+- api-mail approved at 056bf7ae28035b8a4efdd5925b68040713eff7f9
+- client-angular approved at 9e2220867cc0b90c293f42179315eaaaf9b7eded
+- client-mobile approved at e116139d43b49108a5751c37550f5fb2cc7d7b26
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
 
 ## Sonar log
 
