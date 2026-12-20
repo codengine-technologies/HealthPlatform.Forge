@@ -138,16 +138,16 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 07 s | — | — | — | — |
 | /develop | ok | 2 min 16 s | 2 (52 s) | 6 (4 min 35 s) | — | client-angular 2B/6T |
-| /review-code | ok | 2 min 29 s | — | — | — | — |
+| /review-code | ok | 2 min 11 s | — | — | — | — |
 | /sonar | skipped | 0.4 s | — | — | — | api-mail inchangé |
-| /lint-angular | ok | 5 min 03 s | 1 (27 s) | 1 (2 min 30 s) | — | 1 itération(s), client-angular 1B/1T, dette hors diff inchangée |
-| /lint-mobile | skipped | 0.4 s | — | — | — | client-mobile inchangé |
+| /lint-angular | ok | 30 s | 1 (27 s) | 1 (2 min 30 s) | — | client-angular 1B/1T |
+| /lint-mobile | skipped | 0.9 s | — | — | — | synchronisation 1 — client-mobile non touché |
 | /e2e | ok | 3 min 44 s | — | — | — | e2e ×2 (3 min 07 s) |
 | /review | ok | 1 min 18 s | — | — | — | — |
 | /tech-writer | ok | 1 min 12 s | — | — | — | — |
-| **Total cycle** | | **18 min 12 s** | **3 (1 min 20 s)** | **7 (7 min 06 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **13 min 22 s** | **3 (1 min 20 s)** | **7 (7 min 06 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : capture ×1 (2.5 s), lint ×7 (2 min 02 s)
+Autres commandes mesurées : capture ×1 (2.5 s), lint ×8 (2 min 17 s)
 
 ## Develop log
 
@@ -258,6 +258,26 @@ task-550 (`0a787292`) et task-551 (`f15554ef`). L'humain a choisi le 2026-12-20 
 
 - Aucun nouveau.
 
+### Passage 4 (revue de la synchronisation, 2026-12-20) — APPROVED
+
+- **client-angular approved at** : `a78ed9d1` (la fusion). Relecteur : agent `reviewer`. Serena : non sollicité
+  (table de chaînes et feuilles SCSS), repli git grep et recomptage par script.
+- `git show --remerge-diff a78ed9d1` : seul `design-tokens.spec.ts`, bloc vidé (`ui/biology`, `ui/biology-value`
+  retirés par task-557 ; `ui/html-editor`, `ui/mail-summary` retirés par l'intégration). Recompte sur l'arbre
+  fusionné : les 19 entrées restantes ont un plafond égal au compte réel, aucun fichier hors table en défaut, les
+  fichiers retirés à 0. Corps du test inchangé. Aucun fichier supprimé ni renommé ; `patch-id` de la fusion égal au
+  côté intégration (spec exclu).
+- Assemblage : fichiers disjoints entre les lots hors le spec ; aucune variable CSS locale retirée d'un côté et lue de
+  l'autre, aucun `@use` croisé, `libs/design-system` non touché.
+- S1 du passage 3 : corrigé.
+- 4c : `contract_impact.py check` code 0, aucun impact sur les trois consommateurs.
+- ⚠️ Non bloquant : le commentaire de `design-tokens.spec.ts:5` cite task-550 et task-551 pour /mail, pas task-557
+  pour /patient et la biologie (documentaire).
+
+#### Arbitrage humain
+
+- Aucun nouveau.
+
 ## Sonar log
 
 - /sonar skipped — aucun changement api-mail.
@@ -272,6 +292,11 @@ task-550 (`0a787292`) et task-551 (`f15554ef`). L'humain a choisi le 2026-12-20 
 | Itération | Erreurs avant → après | Avertissements avant → après | Build | Tests |
 |---|---|---|---|---|
 | 1/5 | 2 → 2 | 109 → 109 | vert | verts |
+
+- **Synchronisation 1 (2026-12-20, poste)** : `npx nx affected -t lint --base=origin/feature/nova-mss-weda-integration
+  --head=HEAD --parallel=3 --projects=tag:scope:mss` sur la fusion `a78ed9d1` : 4 cibles, 0 erreur (les deux
+  `import/no-duplicates` résorbés par task-550). Aucune itération, aucun commit. Le vert de `/develop` sur `a78ed9d1`
+  tient (`green.py check` 0).
 
 ## Lint mobile log
 
