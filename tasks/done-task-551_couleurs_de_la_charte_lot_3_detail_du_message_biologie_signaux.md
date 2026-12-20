@@ -192,14 +192,14 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /develop | ok | 3 min 29 s | 5 (3 min 05 s) | 18 (11 min 46 s) | — | client-angular 5B/18T |
 | /review-code | ok | 2 min 42 s | — | — | — | — |
 | /sonar | skipped | 0.5 s | — | — | — | api-mail non touché |
-| /lint-angular | ok | 7 min 07 s | 1 (28 s) | 1 (2 min 37 s) | — | 1 itération(s), client-angular 1B/1T, 2 erreurs antérieures hors lot, 0 sur la branche, aucune modification |
-| /lint-mobile | skipped | 0.8 s | — | — | — | client-mobile non touché |
-| /e2e | ok | 3 min 29 s | — | — | — | e2e ×2 (3 min 01 s), Socle joué, mobile 1 et Angular 2, parité verte |
+| /lint-angular | ok | 52 s | 1 (28 s) | 1 (2 min 37 s) | — | client-angular 1B/1T |
+| /lint-mobile | skipped | 0.9 s | — | — | — | synchronisation 1 — client-mobile non touché |
+| /e2e | ok | 2 min 35 s | — | — | — | e2e ×4 (4 min 59 s) |
 | /review | ok | 1 min 23 s | — | — | — | APPROVED, DoD 9/9, vert de /develop réutilisé sur 91bdb0c0, PR 12701 |
 | /tech-writer | ok | 48 s | — | — | — | E029 v0.7, 22 tâches liées, 0 RG, modèle task-driven |
-| **Total cycle** | | **20 min 58 s** | **6 (3 min 33 s)** | **19 (14 min 24 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **13 min 50 s** | **6 (3 min 33 s)** | **19 (14 min 24 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×14 (2 min 33 s)
+Autres commandes mesurées : lint ×15 (3 min 05 s)
 
 ## Develop log
 
@@ -400,12 +400,41 @@ la synchronisation sur le poste, par `/develop task-551 --synchro`.
 | 1 | 2 | 2 | 0 | 109 | 109 | ✓ | 5 488 verts |
 
 - Dette résiduelle transmise à /review, deux import/no-duplicates aux lignes 84 et 86 de mss-mail.component.ts, fichier de l’ossature identique à la base, hors lot.
+- **Synchronisation 1 (2026-12-20, poste)** : `npx nx affected -t lint --base=origin/feature/nova-mss-weda-integration
+  --head=HEAD --parallel=3 --projects=tag:scope:mss` sur la fusion `402e0e48` : 4 cibles, 0 erreur (les deux
+  `import/no-duplicates` de `mss-mail.component.ts` sont résorbés par task-550, arrivée par la fusion). Aucune
+  itération, aucun commit. Arbre inchangé : le vert de `/develop` sur `402e0e48` tient (`green.py check` 0), build et
+  tests non rejoués.
 
 ## Lint mobile log
 
 - skipped — no mobile change
 
 ## E2E log
+
+### Synchronisation 1 (2026-12-20, poste)
+
+| Voie | Jouée | Mode | Durée | Résultat | HEAD |
+|---|---|---|---|---|---|
+| mobile | jouée | both (montage commun) | 117 s | 1 vert, 0 flaky, 0 rouge | api-mail 0b49c09f (develop), client-mobile develop (non touché) |
+| angular | jouée | both (montage commun) | 105 s | socle vert, 0 flaky, 0 rouge | api-mail 0b49c09f, client-angular 402e0e48 |
+
+- Périmètre : `lane_cache.py run --since-base 0b49c09f` (catalogue d'api-mail du dernier vert, identique à
+  `origin/develop` : la synchronisation n'apporte aucun scénario). `scope.txt` = `socle`, identique dans les deux
+  `*-lane.json`. Porte `gate` : code 0. Démontage complet, aucun conteneur e2e résiduel, ports libres.
+
+Socle + 0 scénarios créés + 0 apportés par la synchronisation
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+### Passage initial (forge-3)
 
 Hors socle, E2E-COMPOSE-002 en quarantaine depuis 72 jours, task-350 archivée. Retrait à décider par l’humain.
 
