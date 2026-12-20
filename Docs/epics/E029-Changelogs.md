@@ -318,7 +318,7 @@
 
 ### v0.19 — task-570 — Commandes de lecture et de biologie
 
-[client-angular #12719](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12719) porte le label `awaiting-human-merge`. Recette au clavier et comparaison visuelle à réaliser avant la fusion par l’humain.
+[client-angular #12719](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12719) a été intégrée le 20 décembre 2026 dans `feature/nova-mss-weda-integration`, par le squash `c77cbb36`, après la recette humaine, la synchronisation 1 et la reprise 2.
 
 #### Implémentation
 
@@ -413,6 +413,6 @@ Au 20 décembre 2026, 21 évolutions sur 22 sont réalisées, dont 4 en attente 
 | task-567 | Mesures des formulaires, adaptation du titre de contact et suppression de la liste d’attente Stylelint | Intégrée, client-angular #12713 | Aucune |
 | task-568 | Boutons, saisie, sélection et menus Weda de la liste et des dossiers, contrôle des gabarits | Intégrée, client-angular #12715 | Aucune |
 | task-569 | Recherche, historique, choix du patient et des expéditeurs, résultats et actions groupées avec les commandes Weda | Intégrée, client-angular #12717 | Aucune |
-| task-570 | Commandes de lecture, pièces jointes, synthèses, panneaux et acquittement de biologie | Recette en attente, client-angular #12719 | Aucune |
+| task-570 | Commandes de lecture, pièces jointes, synthèses, panneaux et acquittement de biologie | Intégrée, client-angular #12719 | Aucune |
 | task-571 | Commandes de rédaction, éditeur, conversations, assistant, attribution, rattachement, import et doublons | Recette en attente, client-angular #12721 | Aucune |
 | task-572 | Fiche patient, période de biologie et commandes du tableau de bord | Recette en attente, client-angular #12720 | Aucune |

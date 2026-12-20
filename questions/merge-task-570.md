@@ -1,3 +1,5 @@
+> **Résolu le 2026-12-20** : `/develop task-570 --synchro` (fusion `51e5f0e6`), puis reprise 2 (`c1b44354`, `aria-controls` de la recherche) ; PR !12719 complétée en squash `c77cbb36`.
+
 # /merge task-570 arrêté : conflit avec la branche d'intégration
 
 **Date** : 2026-12-20
