@@ -17,9 +17,11 @@ ont tous été faits par Claude. Un second modèle n'a pas les mêmes angles mor
 |---|---|---|
 | Codex ne touche aucun clone de travail du couloir | clones dédiés `~/audit/ws`, détachés sur `origin/{branche d'intégration}` | `prepare` |
 | Rien ne peut être poussé | adresse de push `audit-interdit:/aucun-push` sur chaque clone ; aucun identifiant git dans la cage | `verify` : `git push --dry-run` doit échouer, dehors et dedans |
-| Aucun secret ni jeu de données lisible | cage bubblewrap : home en tmpfs (ni `~/.forge-vm.env`, ni `~/.ssh`, ni `~/HealthPlatform`, ni `~/e2e-nuit`), `/run` vide (pas de socket Docker), environnement vidé (`--clearenv`) | `verify` : sonde dans la cage, et `git status --ignored` des clones (rien hors `bin/`, `obj/`, `node_modules/`…) ; aucun `JEUX_TESTS_FULL` |
+| Aucun secret ni jeu de données lisible | cage bubblewrap : home en tmpfs (ni `~/.forge-vm.env`, ni `~/.ssh`, ni `~/HealthPlatform`, ni `~/e2e-nuit`), `/run` vide (pas de socket Docker), environnement vidé (`--clearenv`) ; les jetons du couloir ne sont chargés que dans le sous-processus de restauration, jamais dans `run.sh` | `verify` : sonde dans la cage, et `git status --ignored` des clones (rien hors `bin/`, `obj/`, `node_modules/`…) ; aucun `JEUX_TESTS_FULL` |
+| Aucun service de la VM joignable | réseau propre à la cage (pas de `--share-net`) ; seule sortie : le mandataire `audit.py proxy`, hors cage, par une socket Unix, qui n'ouvre qu'un `CONNECT` port 443 vers `chatgpt.com`, `api.openai.com`, `auth.openai.com` résolus en adresses publiques (refus et tunnels dans `proxy.log`) | `verify` : la sonde réseau voit les ports de la VM hors de la cage, aucun dans la cage (5432, 5341, 6379, 8400, 3001, 9090… et tout port en écoute), ni `1.1.1.1` en direct ; le mandataire refuse `127.0.0.1:5432`, `localhost`, `example.com` |
+| Rien d'écrit par Codex ne s'exécute hors de la cage | `.git` des clones en lecture seule dans la cage ; après Codex, git ne tourne que désarmé (`audit.py collect` : sans jeton, sans configuration globale, `core.fsmonitor`, hooks, pager, diff externe et textconv neutralisés) ; `~/audit/ws` supprimé et recloné à chaque campagne ; `RAPPORT.md` copié seulement s'il est un fichier ordinaire (pas un lien) | `verify` : `.git` non inscriptible dans la cage |
 | Seul du code versionné part chez OpenAI | la cage ne contient que les clones, le brief, le registre et une copie de `auth.json` de Codex | idem |
-| Aucun extrait inventé, aucune donnée sensible publiée | `audit.py check` : chaque `fichier:ligne` existe au SHA audité, l'extrait s'y trouve, un confirmé porte test + rouge, motifs NIR / INS / MSSanté / jeton refusés | `check` sur la VM, puis sur le poste |
+| Aucun extrait inventé, aucune donnée sensible publiée | `audit.py check --shas` : en-tête identique aux SHA de la campagne (`shas.json`), chaque `fichier:ligne` existe au SHA audité, l'extrait s'y trouve, un confirmé porte un diff qui figure dans `tests-{dépôt}.diff` capturé hors cage et une vraie sortie rouge (ni résumé vert, ni erreur de compilation), motifs NIR / INS / NIA / MSSanté / jeton refusés | `check` sur la VM, puis sur le poste |
 
 **Écart assumé avec la task** (règle 2 de task-577, « worker Orca `--agent codex` ») : Orca lance Codex en
 `danger-full-access` avec le home réel (constaté le 2026-12-20 sur forge-6). Codex y lirait `~/.forge-vm.env` (jetons
@@ -32,10 +34,10 @@ enferme Codex dans la cage. Le choix de la VM suit les mêmes contrôles que `/p
 |---|---|
 | `Tools/audit/perimetres/{perimetre}.md` | le périmètre : `**Dépôts**:`, routes, services, questions, hors périmètre |
 | `Tools/audit/brief-codex.md` | le brief de Codex (Codex ne lit pas `CLAUDE.md` dans la cage) : règles 1b, 12, 14, preuves, format |
-| `Tools/audit/audit.py` | `prepare`, `verify`, `cage`, `brief`, `check`, `finalize`, `next-id`. Tests : `python -m unittest Tools/audit/test_audit.py` |
-| `Tools/audit/run.sh` | le côté VM : verrou, VM libre, clones, restauration hors cage, preuve d'isolement, Codex dans la cage, contrôle |
+| `Tools/audit/audit.py` | `prepare`, `verify`, `proxy`, `cage`, `collect`, `brief`, `check`, `finalize`, `next-id`. Tests : `python -m unittest Tools/audit/test_audit.py` |
+| `Tools/audit/run.sh` | le côté VM : verrou, VM libre, clones neufs, restauration hors cage, mandataire, preuve d'isolement, Codex dans la cage, collecte désarmée, contrôle. Toute sortie écrit `STATUS`, interruption comprise |
 | `Docs/audits/code/registre.md` | les findings `CODE-NNN`, déjà connus compris ; la table des campagnes |
-| `Docs/audits/code/{campagne}/rapport.md` | le rapport, brut puis final, et les diffs des tests de preuve (`tests-{dépôt}.diff`) |
+| `Docs/audits/code/{campagne}/rapport.md` | le rapport, brut puis final, avec à côté `shas.json` et les diffs des tests de preuve (`tests-{dépôt}.diff`), que `check --shas` et `finalize` relisent |
 
 `{campagne}` = `audit-{AAAA-MM-JJ}-{perimetre}`. C'est aussi l'identifiant de mesure (`--task {campagne}`).
 
@@ -85,25 +87,32 @@ ssh -o BatchMode=yes forge-N "set -e; cd ~/HealthPlatform && git fetch -q origin
 ### 3. Attendre (poste)
 
 Une commande en arrière-plan (`run_in_background`) qui sonde toutes les 2 min jusqu'à `code=` différent de `running`
-dans `~/audit/out/{campagne}/STATUS`, 2 h 15 au plus :
+dans `~/audit/out/{campagne}/STATUS`, **2 h 15 au plus** (la borne de Codex, 2 h, plus la préparation) :
 
 ```bash
+fin=$(( $(date +%s) + 8100 ))
 until s=$(ssh -o BatchMode=yes forge-N "cat ~/audit/out/{campagne}/STATUS 2>/dev/null"); \
-      echo "$s" | grep -qE '^code=[0-9]'; do sleep 120; done; echo "$s"
+      echo "$s" | grep -qE '^code=[0-9]'; do
+  [ "$(date +%s)" -lt "$fin" ] || { echo "code=délai"; break; }
+  sleep 120
+done; echo "$s"
 ```
+
+`run.sh` écrit `STATUS` à chaque sortie, interruption (`TERM`, `INT`, `HUP`) comprise. `code=délai` (rien après 2 h 15 :
+VM éteinte, processus tué net) se traite comme un **2** : lire `run.log`, ne rien publier.
 
 ### 4. Rapatrier et contrôler (poste)
 
 ```bash
 mkdir -p Docs/audits/code/{campagne}
-scp -q "forge-N:~/audit/out/{campagne}/{RAPPORT.md,shas.json,check.txt,isolement.txt,duree,tests-*.diff}" \
+scp -q "forge-N:~/audit/out/{campagne}/{RAPPORT.md,shas.json,check.txt,isolement.txt,proxy.log,duree,tests-*.diff}" \
     "$SCRATCH/{campagne}/"
 ```
 
 Selon `STATUS` :
 - **2** (isolement non prouvé, outillage) ou **4** (Codex en échec ou hors délai) : lire `run.log` et
   `isolement.txt`, le dire, `step.sh end --status failed --note "{étape}"`. Rien n'est publié.
-- **3** (VM occupée entre-temps) : revenir à l'étape 1.
+- **3** (VM occupée entre-temps, ou verrou d'une autre campagne) : revenir à l'étape 1.
 - **1** (rapport refusé sur la VM) ou **0** : continuer, le contrôle du poste fait foi.
 
 Le contrôle se rejoue sur le poste, contre les clones du poste mis à jour (`git fetch origin {branche}` dans chaque
@@ -111,16 +120,21 @@ dépôt du périmètre : `git show {sha}:{chemin}` y trouve les SHA audités san
 
 ```bash
 python Tools/audit/audit.py check --report "$SCRATCH/{campagne}/RAPPORT.md" --registry Docs/audits/code/registre.md \
-    --clone api-mail=Api/Mail [--clone …]
+    --shas "$SCRATCH/{campagne}/shas.json" --clone api-mail=Api/Mail [--clone …]
 ```
+
+`--shas` est **obligatoire** : l'en-tête écrit par Codex doit porter les SHA de `shas.json` (écrit par `prepare`, hors
+cage), et le diff de chaque confirmé doit figurer dans le `tests-{dépôt}.diff` rapatrié à côté. Le dossier du rapport
+porte le nom de la campagne : l'identifiant d'un finding déjà au registre n'est accepté que pour la source exacte
+`Docs/audits/code/{campagne}/rapport.md`.
 
 **Refus** : le rapport n'est pas publié. Écrire `Docs/audits/code/{campagne}/refus.md` (les lignes `REFUS`, la raison,
 sans extrait du rapport), le dire. Une donnée sensible détectée se signale sans être recopiée.
 
 ### 5. Publier le rapport brut (poste)
 
-Copier le rapport en `Docs/audits/code/{campagne}/rapport.md` (statut `à contre-vérifier` dans l'en-tête) et les
-`tests-*.diff` à côté. Commit et push par `Tools/lanes/lane.sh sync "chore(audit): {campagne} — rapport brut" {chemins}`.
+Copier le rapport en `Docs/audits/code/{campagne}/rapport.md` (statut `à contre-vérifier` dans l'en-tête), et à côté
+`shas.json` et les `tests-*.diff`. Commit et push par `Tools/lanes/lane.sh sync "chore(audit): {campagne} — rapport brut" {chemins}`.
 
 ### 6. Contre-vérification (poste, agent `reviewer`)
 
@@ -136,7 +150,13 @@ Le coordinateur reporte chaque avis dans le rapport, sous le finding, **sans ré
 
 ```markdown
 **Contre-vérification** : maintenu — {raison}
+**Contre-vérification** : requalifié (gravité {avant} → {après}) — {raison}
+**Contre-vérification** : requalifié (verdict {avant} → {après} ; gravité {avant} → {après}) — {raison}
 ```
+
+Une requalification nomme ce qui change, avant le `—` : `finalize` en tire la gravité retenue, qui va au bilan
+(« Après contre-vérification ») et au registre (`mineur (critique à l'audit)`). Sans `gravité X → Y` ni
+`verdict X → Y`, le contrôle final la refuse.
 
 Un désaccord n'est pas tranché par la forge : les deux avis restent, l'humain lit.
 
@@ -145,8 +165,11 @@ Un désaccord n'est pas tranché par la forge : les deux avis restent, l'humain 
 ```bash
 python Tools/audit/audit.py finalize --report Docs/audits/code/{campagne}/rapport.md \
     --registry Docs/audits/code/registre.md --report-rel Docs/audits/code/{campagne}/rapport.md \
-    --clone api-mail=Api/Mail [--clone …] --duree "{durée de Codex}"
+    --shas Docs/audits/code/{campagne}/shas.json --clone api-mail=Api/Mail [--clone …] --duree "{durée de Codex}"
 ```
+
+`--shas` y est exigé. Un identifiant déjà attribué à une autre source fait échouer `finalize` (code 2) : rien n'est
+écarté en silence.
 
 `finalize` passe le statut à `final`, écrit le `## Bilan` (verdict × gravité, contre-vérification, déjà connus,
 durée), rejoue le contrôle complet (contre-vérification comprise) et ajoute les lignes au registre. Il n'écrit rien
@@ -160,7 +183,7 @@ s'il refuse. Ajouter ensuite à la main la ligne de la campagne dans la table `#
 Tools/notify/notify.sh send "🔎 Audit de code {perimetre} : {n} finding(s) — {c} confirmé(s), {p} plausible(s), \
 {e} écarté(s) ; {m} maintenu(s) après contre-vérification. Docs/audits/code/{campagne}/rapport.md"
 Tools/timing/step.sh end --task {campagne} --step audit --status ok --note "{n} findings, {m} maintenus"
-ssh forge-N 'rm -rf ~/audit/ws ~/audit/codex-home'   # les clones jetables ; out/ reste pour relecture
+ssh forge-N 'chmod -R u+rwX ~/audit/ws 2>/dev/null; rm -rf ~/audit/ws ~/audit/codex-home'   # out/ reste pour relecture
 ```
 
 **Rien d'autre ne part sur Telegram** : ni extrait, ni titre de finding, ni description de défaut.
