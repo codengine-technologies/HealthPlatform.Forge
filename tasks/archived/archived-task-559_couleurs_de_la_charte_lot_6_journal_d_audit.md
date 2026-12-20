@@ -234,3 +234,12 @@ Socle + 0 scénarios créés
 ## PRs
 
 - client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12703 — `awaiting-human-merge` vers `feature/nova-mss-weda-integration`
+
+## Merged
+
+- Date : 2026-12-20, sur demande de l'humain (« finis le merge » du lot E029, attestation HAG).
+- client-angular : PR 12703 complétée (squash) dans `feature/nova-mss-weda-integration` → `cf085f15`, label retiré,
+  branche source supprimée sur TFS. Fusion simulée sans conflit avant la complétion.
+- Nuit e2e : nuit du 2026-12-20 verte (`nightly.py merge-check` 0).
+- CI `develop` : sans objet, aucun dépôt GitHub dans la task.
+- Staging : aucune branche staging (task partie par `/pilote`).
