@@ -147,3 +147,11 @@ Socle + 0 scénarios créés
 ## PRs
 
 - client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12708 (awaiting-human-merge)
+
+## Merged
+
+- **Date** : 2026-12-20, par `/merge task-576 --i-tested` (HAG : recette attestée par l'humain).
+- `client-angular` : PR Azure DevOps 12708 complétée (squash) dans `feature/nova-mss-weda-integration` → `1cf14369`. Branche source `fix/hpf-task-576-prescription-budget-de-production` supprimée sur TFS par la complétion ; clone du poste synchronisé par `git merge origin/feature/nova-mss-weda-integration` (pas de branche locale sur le poste).
+- **Nuit e2e** (`nightly.py merge-check`) : nuit du 2026-12-20 verte.
+- **CI** : sans objet — la branche d'intégration n'a pas de pipeline déclenché automatiquement (dernier build `weda2-frontend` sur cette branche : 108010, manuel, 2026-11-01).
+- **Staging** : aucune (task lancée par `/pilote` sur forge-5, hors run `/forge`).
