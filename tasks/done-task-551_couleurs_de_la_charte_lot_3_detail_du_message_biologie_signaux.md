@@ -2,6 +2,7 @@
 
 **Repos**: client-angular
 **Reprises**: 1
+**Synchronisations**: 1
 **Couloir**: forge-3
 **Dependencies**: task-549 (mergée : elle pose le test « jetons définis », sa liste d'attente et les fonds de ligne Weda)
 **Epic**: E029
@@ -188,7 +189,7 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 56 s | — | — | — | — |
-| /develop | ok | 7 min 29 s | 4 (2 min 25 s) | 17 (10 min 30 s) | — | client-angular 4B/17T, reprise 1 |
+| /develop | ok | 3 min 29 s | 5 (3 min 05 s) | 18 (11 min 46 s) | — | client-angular 5B/18T |
 | /review-code | ok | 47 s | — | — | — | — |
 | /sonar | skipped | 0.5 s | — | — | — | api-mail non touché |
 | /lint-angular | ok | 7 min 07 s | 1 (28 s) | 1 (2 min 37 s) | — | 1 itération(s), client-angular 1B/1T, 2 erreurs antérieures hors lot, 0 sur la branche, aucune modification |
@@ -196,7 +197,7 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /e2e | ok | 3 min 29 s | — | — | — | e2e ×2 (3 min 01 s), Socle joué, mobile 1 et Angular 2, parité verte |
 | /review | ok | 1 min 23 s | — | — | — | APPROVED, DoD 9/9, vert de /develop réutilisé sur 91bdb0c0, PR 12701 |
 | /tech-writer | ok | 48 s | — | — | — | E029 v0.7, 22 tâches liées, 0 RG, modèle task-driven |
-| **Total cycle** | | **23 min 03 s** | **5 (2 min 53 s)** | **18 (13 min 08 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **19 min 03 s** | **6 (3 min 33 s)** | **19 (14 min 24 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×14 (2 min 33 s)
 
@@ -277,6 +278,29 @@ Autres commandes mesurées : lint ×14 (2 min 33 s)
 - Commits poussés 629a7494 (corrections de gravité et contraste) et 91bdb0c0 (passe qualité §Q sur deux feuilles pour regrouper les déclarations, Stylelint propre sur la reprise). ESLint ciblé sans erreur, 10 fichiers hors configuration. Contrôles TS et fins de ligne propres. Build weda2 et suite complète verts avant et après §Q. 13 389 tests verts dont 2 801 mss-lib et 2 686 weda2, 9 cibles Nx sur 12 en cache. Vert marqué sur 91bdb0c0.
 - Relecture des appels et des états cumulés, aucune modification de logique, de commande, de parcours ni de contrat. La préférence existante pilote la couleur des puces. Les contrôles statiques des quinze fichiers restent verts.
 
+### Synchronisation 1 (2026-12-20, poste)
+
+Demandée par l'humain après l'arrêt de `/merge task-551` (PR 12701 en conflit depuis le merge de task-550).
+
+- **client-angular**
+  - tête avant fusion : `91bdb0c0d3649534f4a4362619b0868e50473dc3` (`origin/feat/hpf-task-551-…`, branche locale
+    alignée, 0 commit non poussé) ;
+  - base avant fusion : `58f71ae373f5d4550f2b2bb7658834c27ff24bf6` ;
+  - arrivé sur `origin/feature/nova-mss-weda-integration` : `0a787292` (task-550) ;
+  - fusion : `402e0e48` (`git merge --no-ff origin/feature/nova-mss-weda-integration`), poussée.
+  - Fichier en conflit : `front/libs/mss/src/design-tokens.spec.ts`, deux blocs de la liste d'attente du test
+    « Jetons définis du design system ». Vue diff3 : la base portait l'union des deux lots ; task-551 avait retiré les
+    entrées de son lot (biology-ack-*, mail-attachment, mail-body, mail-detail, mail-folder-item, mail-read-only-view,
+    mail-ring-panel, mail-side-panel, mail-summary, mail-tag, medical-html-frame, ui/mail-summary), task-550 celles du
+    sien (ai-chat-panel, duplicate-cleanup-dialog, mail-assignee-picker, mail-compose ×2, mail-list,
+    manual-attachment-panel, patient-attachment-dialog, mail-pending-delete, mail-state, ui/html-editor). Aucune entrée
+    commune aux deux côtés : résolution = les deux retraits gardés, les deux blocs vidés. Contre la branche
+    d'intégration, le fichier ne diffère plus que des retraits de task-551.
+  - Aucune autre modification de code.
+  - Build weda2 vert (28 s). Suite complète verte : 13 389 tests (12 cibles Nx, 9 en cache sur entrées inchangées,
+    `mss-lib` rejouée : 2 801 tests, 227 fichiers, dont le test « jetons définis »), 1 min 13 s.
+  - Vert marqué sur `402e0e48`.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -316,6 +340,27 @@ Autres commandes mesurées : lint ×14 (2 min 33 s)
 - api-mcp        : aucun impact
 - client-mobile  : aucun impact
 - client-angular : aucun impact
+
+### Passage 4 (synchronisation avec feature/nova-mss-weda-integration, constatée par `/merge` du 2026-12-20) — CHANGES REQUESTED
+
+`/merge task-551 --i-tested` s'est arrêté (`questions/merge-task-551.md`) : Azure DevOps a refusé la complétion de la
+PR 12701 (`mergeStatus=conflicts`) depuis le merge de task-550 (`0a787292`). L'humain a choisi le 2026-12-20 de lancer
+la synchronisation sur le poste, par `/develop task-551 --synchro`.
+
+- **client-angular** : fichier en conflit, `front/libs/mss/src/design-tokens.spec.ts` (deux blocs de la liste
+  d'attente du test « Jetons définis du design system »). task-550 a retiré de la liste les fichiers de son lot
+  (rédaction, conversation, assistant, fenêtres, `ui/html-editor`) ; task-551 a retiré ceux du sien (détail du message,
+  biologie, signaux, `ui/mail-summary`).
+
+#### À corriger par la reprise
+
+- S1 — synchroniser client-angular avec `origin/feature/nova-mss-weda-integration` (`git merge`, règle 4). La
+  résolution garde les retraits des deux tasks : aucune des entrées retirées par l'une ou l'autre ne revient dans la
+  liste d'attente. Build et suite complète rejoués.
+
+#### Arbitrage humain
+
+- Aucun nouveau.
 
 ## Sonar log
 
