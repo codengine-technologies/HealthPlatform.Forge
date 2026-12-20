@@ -121,11 +121,11 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /develop | ok | 3 min 57 s | 10 (3 min 40 s) | 29 (1 h 15 min) | — | client-angular 10B/29T, reprise 2 |
 | /review-code | ok | 2 min 06 s | — | — | — | — |
 | /lint-angular | ok | 35 s | 1 (28 s) | 1 (3 min 01 s) | — | client-angular 1B/1T, 0 erreur après synchro + reprise 2 |
-| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
-| /e2e | ok | 3 min 01 s | — | — | — | e2e ×2 (2 min 33 s) |
+| /lint-mobile | skipped | 0.9 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 1 min 42 s | — | — | — | e2e ×4 (3 min 45 s) |
 | /review | ok | 24 s | — | — | — | — |
 | /tech-writer | ok | 34 s | — | — | — | — |
-| **Total cycle** | | **12 min 34 s** | **12 (4 min 56 s)** | **30 (1 h 18 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **11 min 15 s** | **12 (4 min 56 s)** | **30 (1 h 18 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×15 (5 min 10 s)
 
@@ -341,6 +341,27 @@ Socle + 0 scénarios créés
 **E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
 
 ### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+### Après la synchronisation 1 et la reprise 2
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | client-angular | verte, jouée avec Angular (api-mail `56088339`, client-mobile `cf4ec4d8`) | 1 vert, 0 flaky | 71,3 s (suite 25,5 s, parité 0,2 s) |
+| angular | client-angular | verte, jouée sur `c1b44354` | 2 verts, 0 flaky | 65,5 s (backend 44,1 s, suite 21,0 s, parité 0,2 s) |
+
+- api-mail non fusionné par la synchronisation : `--since-base` sans objet, aucun scénario apporté. Porte `gate` : 0.
+- Démontage complet : aucun conteneur e2e résiduel.
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
 
 | Scénario | v | Mode | Titre | angular | mobile |
 |---|---|---|---|---|---|
