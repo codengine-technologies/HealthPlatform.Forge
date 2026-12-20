@@ -183,7 +183,11 @@ Aucune donnée réelle : boîte de test, adresses fictives.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 01 s | — | — | — | — |
-| **Total cycle** | | **2 min 01 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 43 min 05 s | 1 (44 s) | 7 (39 min 36 s) | — | api-mail 1B/7T |
+| /review-code | ok | 4 min 07 s | — | — | — | — |
+| **Total cycle** | | **49 min 15 s** | **1 (44 s)** | **7 (39 min 36 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : restore ×1 (7.7 s)
 
 ## Develop log
 
@@ -198,6 +202,30 @@ Aucune donnée réelle : boîte de test, adresses fictives.
 - Aucun nouveau code d’erreur. Angular passe le 400 de failSend à sendErrorMessage (serverDetail), mobile de failSendWith à sendErrorMessage (problem.detail). Le renvoi direct ne s’applique qu’au 404.
 - Prévention dans conventions/csharp.md, entrée corps-facultatif et compteur du harnais. CODE-042 reste task (task-578).
 - Contrats vérifiés par contract_impact.py check
+
+```text
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+```
+
+- Commit api-mail `c780982f`, refus du contenu illisible avant envoi.
+- Compilation Debug sans avertissement ni erreur. Suite complète verte, 9 339 réussis dont 1 675 en intégration, 19 ignorés, 0 échec. Sept cas ajoutés par rapport aux 9 332 réussis du cycle précédent. Mutation rétablie et recompilée avant la suite.
+- Passe qualité §Q appliquée directement au diff (outil natif Claude /simplify absent). Réutilisation du serveur et des captures existants, pas de relecture du flux ni de nouvelle dépendance. Neuf contrôles mécaniques C# sans résultat. Aucun nettoyage supplémentaire.
+- DoD vérifiée sur les 12 critères, contrôle manuel réservé au HAG. Vert marqué pour api-mail.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- api-mail approved at `c780982fc3f7cbb033fcc7059f8e35d33148a5a8`.
+- Relecteur : reviewer indisponible (quota hebdomadaire Claude atteint), repli généraliste indépendant Codex, lecture seule. Serena : indisponible (MCP absent dans Codex), repli git grep.
+- ✅ DraftController.cs, DraftControllerTests.cs, SendPathsEndToEndTests.cs. Refus avant diagnostic et avant service. Détail constant, gestionnaire global, accès boîte, auteur et schéma inchangés. Aucun parcours client modifié, catalogue inchangé.
+- Règle 1b, POST envoi du brouillon. JSON tronqué ou base64 impossible → DraftSendBody_Unreadable_RejectsWithoutDeliveryAndPreservesSavedVersion → deux rouges (200, 1, 404) au lieu de (400, 0, 200) sur 56088339. Confidentialité → même test rouge avec ordre +1 sur l’avertissement du diagnostic. Absence et contenu lisible → DraftSendBody_AbsentOrReadable_SendsExpectedVersionAndConsumesDraft, non-régression verte. Preuves de /develop réutilisées.
+- ⚠️ Suggestion non bloquante, SendPathsEndToEndTests.cs:1012. Une attente bornée renforcerait le contrôle d’une livraison tardive à GreenMail. La lecture immédiate détecte les deux remises sur le code précédent, avec contrôle du statut et du brouillon.
+- Aucun bloquant ni arbitrage humain.
 
 ```text
 api-mcp        : aucun impact
