@@ -17059,3 +17059,5 @@
 {"ts":"2026-12-20T19:40:01+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-569","step":"e2e","status":"ok","note":"socle joué, mobile 1/1, angular 2/2, parité verte","iterations":null,"duration_ms":180074}
 {"ts":"2026-12-20T19:40:07+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-569","step":"review"}
 {"ts":"2026-12-20T19:40:38+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-569","step":"review","status":"ok","note":"APPROVED, client-angular #12717 awaiting-human-merge","iterations":null,"duration_ms":31358}
+{"ts":"2026-12-20T19:40:44+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-569","step":"tech-writer"}
+{"ts":"2026-12-20T19:41:59+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-569","step":"tech-writer","status":"ok","note":"E029, 22 tâches liées, 0 règle modifiée","iterations":null,"duration_ms":75502}

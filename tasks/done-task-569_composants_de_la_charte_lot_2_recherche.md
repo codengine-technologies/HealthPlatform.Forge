@@ -119,7 +119,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /lint-mobile | skipped | 0.4 s | — | — | — | aucun changement mobile |
 | /e2e | ok | 3 min 00 s | — | — | — | e2e ×2 (2 min 36 s), socle joué, mobile 1/1, angular 2/2, parité verte |
 | /review | ok | 31 s | — | — | — | APPROVED, client-angular #12717 awaiting-human-merge |
-| **Total cycle** | | **36 min 22 s** | **8 (3 min 36 s)** | **17 (31 min 54 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 1 min 15 s | — | — | — | E029, 22 tâches liées, 0 règle modifiée |
+| **Total cycle** | | **37 min 38 s** | **8 (3 min 36 s)** | **17 (31 min 54 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×11 (4 min 05 s)
 
