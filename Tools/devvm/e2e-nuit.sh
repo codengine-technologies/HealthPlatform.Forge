@@ -2,7 +2,7 @@
 # e2e de nuit (task-527) : installe, sur chaque VM de la forge, l'automation Orca qui rejoue les deux suites e2e
 # complètes sur les branches de référence. Exécuté DEPUIS LE POSTE, idempotent :
 #
-#   bash Tools/devvm/e2e-nuit.sh forge-1 forge-2 forge-3 forge-4 forge-5  # heures décalées : 00:00, 00:20, … 01:20
+#   bash Tools/devvm/e2e-nuit.sh forge-1 forge-2 forge-3 forge-4 forge-5 forge-6  # heures décalées : 00:00, 00:20, … 01:40
 #   (l'heure suit le RANG dans la liste : ajouter une VM = repasser toute la liste, la nouvelle en dernier, sans --force)
 #   bash Tools/devvm/e2e-nuit.sh --force forge-2                        # recrée l'automation (prompt, heure changés)
 #   bash Tools/devvm/e2e-nuit.sh --check forge-1 forge-2                # n'écrit rien : dit ce qui manque

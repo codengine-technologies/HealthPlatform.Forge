@@ -329,7 +329,7 @@ entre N branches `feat/*`.
 
 ### Couloirs parallèles — une forge par machine (depuis le 2026-12-10)
 
-Demande humaine du 2026-12-10 : des VM de dev sur l'ESXi (`forge-1` à `forge-3`, puis `forge-4` le 2026-12-13 et `forge-5` le 2026-12-16,
+Demande humaine du 2026-12-10 : des VM de dev sur l'ESXi (`forge-1` à `forge-3`, puis `forge-4` le 2026-12-13, `forge-5` le 2026-12-16 et `forge-6` le 2026-12-20,
 Ubuntu 24.04, pilotées par Orca) font tourner chacune sa forge, en plus du poste de l'humain. **La liste des VM fait
 foi dans Orca** (`orca environment list`), jamais dans un playbook : `/pilote` la lit à chaque appel (corrigé le
 2026-12-14, forge-4 était oubliée par une liste écrite en dur). Chaque machine est un
@@ -363,7 +363,7 @@ arbitre : `Tools/lanes/lane.sh` (tests : `bash Tools/lanes/test_lane.sh`).
   `Tools/devvm/`. Secrets dans `~/.forge-vm.env` (600), jamais commités. Ce que `/e2e` attend et qu'aucun clone
   n'apporte (Postgres `postgres-pgvector`, certificat de dev, jeux de test `JEUX_TESTS_FULL` non versionnés, secrets
   de l'AppHost repris d'`Api/Mail/.env` du poste sauf les clés Flagsmith / Seq propres à chaque machine) se pose
-  depuis le poste : `bash Tools/devvm/e2e-prereqs.sh forge-1 forge-2 forge-3 forge-4 forge-5` (2026-12-11, `/e2e` bloqué sur forge-2).
+  depuis le poste : `bash Tools/devvm/e2e-prereqs.sh forge-1 forge-2 forge-3 forge-4 forge-5 forge-6` (2026-12-11, `/e2e` bloqué sur forge-2).
 - **Profil IA e2e** : `e2e-prereqs.sh` vérifie le vecteur réellement servi et la dimension d'embedding injectée par l'AppHost ; les deux doivent rester à 768, faute de quoi la recherche retourne 409.
 - **Linux** : le dossier est `Docs/` (majuscule). Écrire `docs/epics` créerait un second dossier
   (9 playbooks corrigés le 2026-12-10). L'anti-veille est sans effet hors Windows, ce qui ne gêne
@@ -533,7 +533,7 @@ complètes** et la porte `gate` (parité complète, quarantaines exemptées) sur
 `origin/develop` d'api-mail et de client-mobile, `origin/feature/nova-mss-weda-integration` de client-angular (jamais
 `next` ni `master`).
 - **Qui joue** : une automation Orca `e2e-nuit` par VM, à heures décalées (00:00, 00:20, 00:40… heure de Paris),
-  posée par `bash Tools/devvm/e2e-nuit.sh forge-1 forge-2 forge-3 forge-4 forge-5`. Son precheck (`Tools/e2e/nightly.py precheck`)
+  posée par `bash Tools/devvm/e2e-nuit.sh forge-1 forge-2 forge-3 forge-4 forge-5 forge-6`. Son precheck (`Tools/e2e/nightly.py precheck`)
   saute une VM occupée (task du couloir en `wip-`/`review-`, port e2e pris, montage en cours) ou une nuit déjà prise :
   la première VM libre prend la nuit par un verrou poussé sur `origin` (premier push gagnant, comme `lane.sh claim`).
 - **Où** : dans des clones dédiés (`~/e2e-nuit/ws`). Les clones de travail du couloir ne sont jamais touchés, et le
