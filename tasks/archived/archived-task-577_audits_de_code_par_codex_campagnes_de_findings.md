@@ -117,24 +117,24 @@ accusés, brouillons et leur reprise), là où un défaut coûte le plus au méd
 
 ## Definition of Done
 
-- [ ] Une commande `.claude/commands/{nom}.md` et son playbook `agents/{nom}.md` décrivent la campagne : lancement
+- [x] Une commande `.claude/commands/{nom}.md` et son playbook `agents/{nom}.md` décrivent la campagne : lancement
       depuis le poste, VM libre, brief, clone dédié, rapport, contrôle, contre-vérification, registre, notification
       *(règles 1, 2, 6, 8, 9)*
-- [ ] Le brief versionné de Codex et le fichier du périmètre `envoi-brouillons` existent *(règles 1, 2)*
-- [ ] L'outil de `Tools/audit/` prépare le clone dédié et contrôle le rapport, avec des tests unitaires qui passent
+- [x] Le brief versionné de Codex et le fichier du périmètre `envoi-brouillons` existent *(règles 1, 2)*
+- [x] L'outil de `Tools/audit/` prépare le clone dédié et contrôle le rapport, avec des tests unitaires qui passent
       *(règles 3, 5)*
-- [ ] Chaque refus du contrôle (`fichier:ligne` absent, extrait faux, confirmé sans rouge, identifiant en double,
+- [x] Chaque refus du contrôle (`fichier:ligne` absent, extrait faux, confirmé sans rouge, identifiant en double,
       motif sensible) a son cas de test, vu rouge sur un rapport fabriqué *(règle 5)*
-- [ ] Le `## Develop log` démontre que le clone d'audit ne peut rien pousser et ne contient ni `.env`, ni jeux
+- [x] Le `## Develop log` démontre que le clone d'audit ne peut rien pousser et ne contient ni `.env`, ni jeux
       `JEUX_TESTS_FULL`, ni secret lisible depuis le bac à sable de Codex *(règle 3)*
-- [ ] `Docs/audits/code/registre.md` existe, amorcé avec les défauts des trois audits passés, chacun avec sa source et
+- [x] `Docs/audits/code/registre.md` existe, amorcé avec les défauts des trois audits passés, chacun avec sa source et
       son statut *(règle 7)*
-- [ ] La première campagne `envoi-brouillons` est jouée sur une VM libre. Son rapport final, contre-vérifié, est publié
+- [x] La première campagne `envoi-brouillons` est jouée sur une VM libre. Son rapport final, contre-vérifié, est publié
       sous `Docs/audits/code/`, et le registre est à jour *(objectif)*
-- [ ] La campagne est mesurée sous `--step audit`, et son bilan figure dans le rapport *(règle 10)*
-- [ ] `CLAUDE.md` décrit le dispositif en une section courte (commande, hors chaîne, lecture seule, contre-vérification,
+- [x] La campagne est mesurée sous `--step audit`, et son bilan figure dans le rapport *(règle 10)*
+- [x] `CLAUDE.md` décrit le dispositif en une section courte (commande, hors chaîne, lecture seule, contre-vérification,
       mesure et retrait), et la table des commandes le liste *(règles 8, 10, 11)*
-- [ ] Règle d'or 7 : l'humain relit le diff du plan de contrôle avant le push sur `develop`
+- [x] Règle d'or 7 : l'humain relit le diff du plan de contrôle avant le push sur `develop`
 
 ## Manual Test Plan
 
@@ -248,6 +248,45 @@ accusés, brouillons et leur reprise), là où un défaut coûte le plus au méd
 - Next step : relecture humaine du diff → push par `lane.sh sync` → première campagne `/audit-code envoi-brouillons`
   → `/review task-577 --code`.
 
+- **Suite du 2026-12-20** (après le push de l'outillage, `5d49a20d`) :
+  - `fa3c1a44` : brief de Codex reformulé en revue de fiabilité. La première campagne avait été refusée par le
+    filtre cybersécurité d'OpenAI ; l'authentification sort du périmètre du brief.
+  - **Première campagne `envoi-brouillons`** (forge-1) : rapport brut `dd942cd4`, rapport final contre-vérifié
+    `b346c722`, 15 findings (CODE-042 à CODE-056), 5 maintenus, 10 requalifiés, 0 réfuté ; durée 12 min 26 s, mesurée
+    sous `--step audit`. Trois findings deviennent des tasks par /po : task-578, task-579, task-580 (`bf97d0dd`).
+  - **Première revue humaine (`/code-review task-577 --code`)** : sortie de la cage par `.git` et accès au réseau de la
+    VM. Corrigé par `51f9eaf7` (espace réseau propre à la cage, seule sortie un proxy `CONNECT 443` vers OpenAI,
+    `.git` en lecture seule, git désarmé après Codex, `STATUS` écrit à chaque sortie), diff relu par l'humain avant
+    le push (règle d'or 7). Tests de `Tools/audit/` : 64.
+  - **Deuxième campagne `boite-partagee`** (forge-4, périmètre `7c091fa5`) : rapport brut `dda16d86`, rapport final
+    `9ff2518d`, ligne de campagne corrigée `aa7dc2ba` ; 13 findings (CODE-057 à CODE-069), 7 maintenus, 6 requalifiés,
+    0 réfuté ; 11 min 55 s. CODE-057 et CODE-058 deviennent des tasks par /po ; les onze autres restent ouverts au
+    registre.
+
+## Clôture
+
+> **Clôturée le 2026-12-20 par décision de l'humain** (via pilote-forge), sans `/review task-577 --code` ni validation
+> finale : l'objectif est atteint (deux campagnes jouées, contre-vérifiées, publiées, registre à jour), et les findings
+> retenus sont passés en tasks. La deuxième revue humaine du code (`/code-review task-577 --code`) a relevé 10 défauts
+> de l'outil, **acceptés comme connus et non corrigés** à la clôture :
+
+| # | Gravité | Site | Défaut connu |
+|---|---|---|---|
+| 1 | important | `Tools/audit/run.sh:140` | Un Codex arrivé à échéance ou planté peut finir en code 0 (`rapport-conforme`) au lieu du code 4 : un `RAPPORT.md` partiel passe au contrôle. |
+| 2 | important | `Tools/audit/run.sh:52` | Le verrou (fd 9) est hérité par le proxy : après un `SIGKILL` ou l'OOM killer, le proxy garde le verrou et la VM n'est plus jamais choisie. |
+| 3 | important | `Tools/audit/run.sh:100` | Le `auth.json` que Codex rafraîchit dans la cage est jeté au nettoyage : la VM peut se retrouver déconnectée de Codex. |
+| 4 | important | `Tools/audit/audit.py:739` | Les diffs de tests (`tests-*.diff`) sont publiés sans le contrôle des motifs sensibles, qui ne lit que le rapport. |
+| 5 | important | `Tools/audit/audit.py:837` | Une requalification du verdict par la contre-vérification est ignorée par le bilan et le registre ; seule la gravité est appliquée. |
+| 6 | important | `agents/audit-code.md:107` | Étape 4 du playbook : `scp` vers `$SCRATCH/{campagne}/`, jamais créé, et le motif `tests-*.diff` échoue sans test. |
+| 7 | important | `Tools/audit/audit.py:1079` | `finalize` écrit le rapport final avant le registre, qui peut encore échouer. |
+| 8 | mineur | `Tools/audit/audit.py:132` | Le désarmement de git ne couvre pas les filtres (`filter.<driver>.clean/process`). |
+| 9 | mineur | `Tools/audit/run.sh:142` | Le contrôle sur la VM lit une copie du registre que Codex peut modifier, et confond une panne de l'outil avec un refus. |
+| 10 | mineur | `Tools/audit/run.sh:44` | `--timeout-min 0` est accepté et retire la limite de temps de Codex. |
+
+> S'y ajoute : depuis `51f9eaf7`, `audit.py` ne s'importe plus sous Windows (`socketserver.UnixStreamServer`
+> absent) ; `check` et `finalize` se jouent donc sur une VM. Ces défauts ne deviennent une task que sur décision de
+> l'humain.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-577 --sync` — ne pas éditer à la main)*
@@ -256,4 +295,14 @@ accusés, brouillons et leur reprise), là où un défaut coûte le plus au méd
 |---|---|---|---|---|---|---|
 | /start | ok | 31 s | — | — | — | — |
 | /develop | ok | 19 min 53 s | — | — | — | outillage prêt, en attente de relecture humaine avant push |
-| **Total cycle** | | **20 min 24 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /merge | ok | 1.8 s | — | — | — | — |
+| **Total cycle** | | **20 min 26 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Merged
+
+- 2026-12-20, archivée par l'humain (`/merge task-577 --i-tested`).
+- Plan de contrôle seulement (règle 5) : aucune PR, aucun dépôt applicatif. Le code est sur `develop` du dépôt
+  `HealthPlatform.Forge`, de `5d49a20d` (feat) à `fd056d65` (clôture), avec `fa3c1a44`, `51f9eaf7` et le périmètre
+  `boite-partagee` (`7c091fa5`).
+- Les 10 défauts connus de la section « Clôture » restent ouverts. Ils ne deviennent une task que sur décision de l'humain.
+- Nuit e2e du 2026-12-20 verte.
