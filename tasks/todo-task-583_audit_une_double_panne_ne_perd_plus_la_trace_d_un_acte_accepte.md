@@ -1,0 +1,198 @@
+# todo-task-583.md — Audit : une double panne ne perd plus la trace d'un acte accepté
+
+**Repos**: api-mail
+**Dependencies**: — (aucune) ; indépendante de task-578, task-579, task-580 et task-582 (voir « Conflits avec les tasks
+ouvertes »)
+**Epic**: E020
+**Priorité**: **1** — finding critique, confirmé par Codex et maintenu à la contre-vérification. Le médecin reçoit le
+succès de son acte, mais le journal d'imputabilité perd définitivement la preuve de l'acte et de son auteur. Seule une
+alerte technique le signale. C'est contraire à CLAUDE.md règle 14 (« tout acte est imputé à son auteur réel ») et à
+l'exigence d'exhaustivité du journal PGSSI-S (task-292 : « aucune trace n'est perdue »).
+
+> **Origine.** Campagne d'audit de code `audit-2026-12-20-boite-partagee`, finding **CODE-058**
+> (`Docs/audits/code/audit-2026-12-20-boite-partagee/rapport.md`, registre `Docs/audits/code/registre.md`).
+> Choisi par l'humain le 2026-12-20, via le coordinateur pilote-forge. Dépôt audité : api-mail au SHA `e31d4d17`.
+> Déjà connu : non (nouveau). L'auditeur le distingue de **CODE-007** (courrier renvoyé quand la trace sature, corrigé
+> par task-473).
+
+## Ce qui est établi
+
+Lu au SHA `e31d4d17` (`git -C Api/Mail show e31d4d17:<chemin>`).
+
+- **Côté appelant**, `src/Application/Services/Implementation/AuditService.cs:167-174` (`Enqueue`) : une écriture dans le
+  canal (`TryWrite`) suffit pour que l'acte soit rendu réussi au médecin. La trace n'est pas encore persistée.
+- **Côté consommateur**, `src/Application/Services/Implementation/AuditBackgroundService.cs` :
+  - `PersistOrSplitAsync` (l. 320-345) : un échec **du moment** du journal commun (délai dépassé, base injoignable)
+    renvoie le lot entier à `ParkAllAsync`, donc trace par trace à `ParkFailedTraceAsync`. Aucun nouvel essai en
+    mémoire.
+  - `ParkFailedTraceAsync` (l. 209-231) : si le tampon Redis refuse (`ForceSpillAsync` rend `false`, ou lève),
+    la trace est comptée perdue (`AuditMetrics.TracesDropped`), un journal `Critical` « it is LOST » est écrit, et la
+    méthode rend la main. **La trace n'existe plus nulle part.**
+- **Asymétrie** : côté appelant, `AuditService.Park` (l. 215-232) garde en mémoire la trace que Redis refuse (écriture
+  en attente sur le canal, « never discarded »). Côté consommateur, la même situation la jette.
+- **Limite assumée par task-472**, commentaire de `ParkFailedTraceAsync` (l. 199-207) : « La seule perte restante est
+  un tampon lui-même injoignable : comptée et journalisée en critique. » La quarantaine de task-472 traite les refus de
+  **contenu** (classes SQL 22 et 23), pas cette panne de stockage.
+- Le défaut ne dépend pas de l'acte : toute action tracée par `AuditService.Trace` est exposée. L'auditeur l'a montré
+  sur le changement des seuils d'ancienneté d'une boîte : `PUT api/v1/account/mailboxes/current/aging-thresholds`
+  (`MailboxAgingThresholdsController`, `[TracedInCode(MailboxAgingThresholdsChanged)]`, trace posée par
+  `MailboxAgingThresholdsService.SetAsync`, l. 51).
+- Lecture du journal : `GET api/v1/audit/traces` (`AuditController.cs:38`).
+- Harnais d'intégration existants : `tests/mss.mail.integration.tests/Services/AuditSpillIntegrationTests.cs` (tampon
+  Redis de bout en bout), `tests/mss.mail.integration.tests/Harness/AuditSaturation.cs` (journal saturé d'une seule
+  boîte, task-473, Redis seul simulé), `tests/mss.mail.integration.tests/Api/AuditImputationIntegrationTests*.cs`
+  (imputation, task-472).
+
+### Régression, cas oublié ou nouveau chemin ? — **limite assumée** de task-472, désormais refusée
+
+Ce n'est pas une régression : task-472 a nommé cette perte et l'a laissée, comptée et alertée. L'humain a choisi le
+20/12/2026 d'en faire une task. Une trace n'est pas moins importante que l'acte qu'elle prouve : c'est déjà le principe
+de task-292 côté appelant. task-583 l'étend au consommateur.
+
+## Preuve de l'auditeur (point de départ de la règle 1b)
+
+Test unitaire de Codex (`AuditBackgroundServiceFallbackTests.CampagneBoite_ActeAccepte_DoublePanne_NePerdPasLaTrace`,
+diff complet dans le rapport et dans `Docs/audits/code/audit-2026-12-20-boite-partagee/tests-api-mail.diff`). Résumé,
+sans le reproduire tel quel (le diff porte une adresse de messagerie fictive, que cette fiche ne recopie pas) :
+
+1. Un vrai `AuditService` et le vrai `MailboxAgingThresholdsService`, au-dessus d'un dépôt de seuils simulé.
+2. Le puits du journal commun lève `TimeoutException`, et `ForceSpillAsync` du tampon rend `false`.
+3. `SetAsync` rend le succès **avant** le démarrage du consommateur.
+4. Le vrai `AuditBackgroundService` tourne. Le test vérifie que le tampon a été sollicité, puis qu'aucun journal
+   `Critical` ne déclare la trace « LOST ».
+
+Commande : `dotnet build tests/mss.mail.application.tests --no-restore -m:1 -v:q && dotnet test
+tests/mss.mail.application.tests --no-restore --no-build --filter FullyQualifiedName~CampagneBoite`
+
+Sortie rouge au SHA `e31d4d17` :
+
+```text
+  Failed mss.mail.application.tests.Services.Audit.AuditBackgroundServiceFallbackTests.CampagneBoite_ActeAccepte_DoublePanne_NePerdPasLaTrace [949 ms]
+  Error Message:
+   La modification a réussi mais le journal déclare sa trace perdue.
+```
+
+Ce test unitaire reste un point de départ. Il prouve la déclaration de perte, pas la **présence** de la trace après
+reprise. La règle 1b exige la preuve par la **vraie pile** : la route HTTP de l'acte, le vrai `AuditService`, le vrai
+consommateur et le **vrai journal PostgreSQL** de la fixture. Seules les **pannes** sont injectées, et elles sont
+temporaires : le tampon Redis refuse, et le journal commun échoue un temps. Elles ne remplacent jamais la couche
+modifiée. La trace se lit ensuite dans la **réponse réelle** de `GET api/v1/audit/traces`. `/develop` dit au
+`## Develop log` comment chaque panne est injectée.
+
+**Prévention proposée par l'auditeur** : « Vérifier qu'après une double panne chaque acte accepté reste récupérable et
+apparaît une seule fois après reprise. »
+
+**Contre-vérification (agent `reviewer`)** : *maintenu*. « Côté consommateur, un échec transitoire du puits renvoie le
+lot à `ForceSpillAsync` sans nouvel essai en mémoire : si Redis est injoignable, la trace d'un acte déjà accepté est
+perdue, alors que `AuditService.Park` garde en mémoire la trace que Redis refuse. Le test est réaliste (délai dépassé du
+puits, retour faux de `ForceSpillAsync`, comme le vrai magasin quand Redis est injoignable). »
+
+## Objective
+
+Une trace d'audit **acceptée** (l'acte a été rendu réussi au médecin) n'est **jamais jetée** par le consommateur, même
+quand le journal commun et le tampon Redis sont en panne en même temps. Elle reste récupérable. Elle est persistée
+**une seule fois** dès qu'un des deux stockages revient, avec son auteur réel, son rôle, sa boîte, son instant et son
+action d'origine.
+
+Le remède appartient à `/develop` : garde en mémoire bornée et rejeu, contre-pression, ou autre. Deux contraintes
+s'imposent :
+
+- **pas de perte silencieuse ni comptée** : la seule issue admise pour une trace acceptée est sa persistance, au
+  journal ou en quarantaine (refus de contenu, task-472). Si une borne mémoire est atteinte, le choix entre refuser les
+  **actes suivants** (comme `AuditService` côté appelant, task-292) et une autre issue est une décision humaine.
+  `/develop` ouvre alors une question avant de trancher ;
+- **pas de doublon** : une trace rejouée après reprise n'apparaît qu'une fois au journal (identifiant de trace).
+
+Le choix et sa raison vont au `## Develop log`. Le commentaire de `ParkFailedTraceAsync` (« la seule perte restante… »)
+est corrigé pour dire le nouveau contrat.
+
+### Hors périmètre
+
+- **Arrêt du processus** pendant la double panne (traces en mémoire perdues au redémarrage) : à **décrire** au
+  `## Develop log` (ce qui est perdu, ce qui ne l'est pas), sans l'élargir ici. S'il faut une persistance locale, c'est
+  une question à l'humain.
+- **CODE-066** (même campagne : une panne du tampon d'audit inscrit l'adresse de la boîte dans les journaux techniques,
+  `RedisAuditSpillStore.cs:105`) : non choisi, reste ouvert au registre. Si `/develop` touche les mêmes lignes de
+  journal, il n'y ajoute aucune adresse, et il le note.
+- Les autres findings de la campagne : non choisis par l'humain, ils restent ouverts au registre.
+
+## Definition of Done
+
+- [ ] Build passes (0 errors) — api-mail
+- [ ] Tests pass (0 failures) — api-mail
+- [ ] Test d'intégration de bout en bout pour `PUT api/v1/account/mailboxes/current/aging-thresholds` (vraie pile, vrai
+      journal PostgreSQL ; pannes injectées sur le journal commun et sur le tampon Redis, temporaires). L'acte répond
+      200 pendant la double panne. Après le retour du journal, `GET api/v1/audit/traces` rend **exactement une** trace
+      `MailboxAgingThresholdsChanged` de cet acte, avec l'auteur réel (RPPS, nom PSC), le rôle, la boîte et les anciennes
+      et nouvelles valeurs. Aucun journal `Critical` « LOST ». Vu rouge sur le code d'avant (règle 1b), au départ du test
+      `CampagneBoite_ActeAccepte_DoublePanne_NePerdPasLaTrace` de l'audit.
+- [ ] Même harnais, reprise par le **tampon** : Redis revient avant le journal. La trace est garée puis persistée une
+      seule fois. Vu rouge si elle est perdue ou dupliquée.
+- [ ] Imputation (règle 14, deux personnes sur la même boîte) : deux personnes rattachées à la même boîte font chacune
+      un acte tracé pendant la double panne. Après reprise, chaque trace porte **son** auteur réel, sans échange entre
+      elles, et l'une des deux personnes lit les deux traces au journal de la boîte.
+- [ ] Refus de contenu pendant la panne Redis (task-472) : la trace fautive va en quarantaine et ses voisines sont
+      persistées. Non-régression, le test existant suffit s'il couvre ce cas, sinon il est ajouté.
+- [ ] Si une borne mémoire est introduite : un test l'atteint et affirme l'issue décidée par l'humain (question
+      préalable, voir l'Objective).
+- [ ] Tests unitaires du consommateur : chaque issue de `ParkFailedTraceAsync` (tampon accepte, refuse, lève) et du
+      rejeu (pas de doublon).
+- [ ] Prévention (règle d'or 1) :
+  - [ ] Un **garde exécutable** : aucun chemin du consommateur ne peut finir sur « trace perdue » pour une trace
+        acceptée. Le compteur `TracesDropped` et le journal « LOST » disparaissent, ou deviennent inatteignables, avec un
+        test qui le prouve. `/develop` choisit la forme et la prouve rouge sur le code d'avant.
+  - [ ] `conventions/csharp.md` : consigne « une trace d'audit acceptée a les mêmes garanties dans le consommateur que
+        chez l'appelant : jamais jetée, persistée une fois », avec CODE-058 en exemple.
+  - [ ] Le harnais d'intégration du journal (`AuditSaturation.cs` ou un voisin) sait injecter la double panne, pour que
+        les tasks suivantes la rejouent sans la reconstruire.
+- [ ] Registre : la ligne CODE-058 reste `task (task-583)` jusqu'au merge.
+- [ ] Aucune donnée de santé, ni réelle ni réaliste, dans les tests. Identités et adresses fictives des harnais
+      existants.
+
+**E2E** : pas de scénario. Aucun parcours médecin ne change : l'acte répond comme avant, et le journal d'audit affiché
+reste le même. Le socle reste vert.
+
+## Manual Test Plan
+
+1. Lancer le backend (`cd Api/Mail/src/AppHost && dotnet run`), Seq et weda2, sur le poste, avec une boîte de test.
+2. Arrêter le conteneur Redis, puis rendre la base du journal commun injoignable (arrêt du conteneur PostgreSQL du
+   journal, ou coupure par le proxy de panne du banc, selon le montage du poste).
+3. Dans weda2, changer les seuils d'ancienneté de la boîte. Attendu : l'enregistrement réussit, comme avant.
+4. Attendu dans Seq : aucune ligne « LOST ». Les pannes sont signalées en avertissement.
+5. Relancer la base du journal (Redis toujours arrêté), attendre le prochain cycle du consommateur.
+6. Ouvrir le journal d'audit de la boîte. Attendu : **une** trace du changement de seuils, au nom de la personne réelle.
+7. Relancer Redis. Attendu : pas de seconde trace.
+
+Aucune donnée réelle : boîte et identités de test.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : médecine de ville
+- **Vague Ségur** : hors Ségur — correctif de conformité du journal d'imputabilité
+- **Exigences DSR honorées** : non applicable en tant qu'exigence DSR. Exigences PGSSI-S de journalisation (exhaustivité
+  et intégrité des traces, imputabilité de chaque acte)
+- **INS** : non applicable — aucun patient manipulé par la task (la trace peut porter un acte sur un patient, sans
+  changement de contenu)
+- **Authentification PS** : PSC / e-CPS, inchangé
+- **Habilitations** : inchangées (règle 14 non touchée sur l'accès)
+- **Interop CI-SIS** : non applicable — aucun échange de document
+- **Tracé PGSSI-S** : c'est l'objet de la task. Chaque acte rendu réussi a sa trace au journal commun, une fois, avec
+  son auteur réel (RPPS, nom PSC), son rôle, sa boîte, son instant, son action et son objet, même après une double panne.
+  Famille `HealthDataAccess`, conservation 3 653 jours, lisible par toute personne rattachée à la boîte. Les pannes
+  restent visibles de l'exploitation (métriques, avertissements), sans donnée de santé ni adresse dans les journaux
+  techniques
+- **Consentement patient** : non applicable
+- **Référentiels métier** : aucun
+- **Hébergement HDS** : oui — api-mail, journal d'audit PostgreSQL, tampon Redis
+- **AIPD / impact RGPD** : inchangé — le traitement de journalisation est le même. Une garde en mémoire des traces, si
+  elle est retenue, reste dans le périmètre HDS du processus api-mail
+
+## Conflits avec les tasks ouvertes — ordre conseillé
+
+- **task-578, task-579, task-580** (CODE-042, 045, 047) : elles touchent `DraftController`, `DraftService`,
+  `SmtpService`, `MdnService` et les tests `SendPathsEndToEndTests.cs` et `AuditEnvoi.cs`. task-583 touche
+  `AuditBackgroundService`, peut-être `AuditService` et `RedisAuditSpillStore`, et les harnais d'audit
+  (`AuditSaturation.cs`, `AuditSpillIntegrationTests.cs`). **Aucun fichier de code en commun**. task-580 et task-583
+  changent toutes deux des journaux techniques, mais sur des fichiers distincts : parallèle possible.
+- **task-582** (CODE-057) : aucun fichier en commun, parallèle possible.
+- Seul point commun possible : `conventions/csharp.md` (plan de contrôle, fusion ordinaire).

@@ -541,17 +541,26 @@ class _ProxyHandler(socketserver.BaseRequestHandler):
         bridge(conn, upstream)
 
 
-class _ProxyServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
-    daemon_threads = True
+# Socket Unix : le mandataire ne tourne que sur la VM (Linux). Sous Windows, `socketserver.UnixStreamServer` n'existe pas ;
+# le module doit pourtant s'importer, pour jouer `check`, `finalize` et leurs tests sur le poste (régression de 51f9eaf7).
+_UNIX_SERVER = getattr(socketserver, 'UnixStreamServer', None)
 
-    def note(self, text: str) -> None:
-        with self.lock, open(self.log, 'a', encoding='utf-8') as out:
-            out.write(f'{datetime.datetime.now():%H:%M:%S} {text}\n')
+if _UNIX_SERVER is not None:
+    class _ProxyServer(socketserver.ThreadingMixIn, _UNIX_SERVER):
+        daemon_threads = True
+
+        def note(self, text: str) -> None:
+            with self.lock, open(self.log, 'a', encoding='utf-8') as out:
+                out.write(f'{datetime.datetime.now():%H:%M:%S} {text}\n')
+else:
+    _ProxyServer = None
 
 
 def make_proxy(sock: Path, log: Path, allow=PROXY_ALLOW, resolve=resolve_public) -> _ProxyServer:
     """Le mandataire, HORS de la cage, sur une socket Unix (600) : CONNECT port 443 vers `allow` seulement, et jamais vers
     une adresse non publique (boucle locale, réseau privé, lien local). Chaque refus et chaque tunnel sont notés."""
+    if _ProxyServer is None:
+        raise AuditError('mandataire : sockets Unix indisponibles sur cette machine (il tourne sur la VM)')
     if sock.exists() or sock.is_symlink():
         sock.unlink()
     old = os.umask(0o077)
@@ -708,6 +717,19 @@ def final_gravity(f: dict) -> str:
     return requalification(f).get('gravité', (None, f['fields'].get('gravité', '').lower()))[1]
 
 
+def added_lines(diff_text: str):
+    """Les lignes ajoutées d'un diff unifié, avec leur numéro dans le fichier : celles d'un bloc `@@`, qui commencent par
+    `+`. Les en-têtes (`+++ b/…`) précèdent le premier `@@` de chaque fichier et ne sont jamais rendus."""
+    in_hunk = False
+    for number, line in enumerate(diff_text.splitlines(), 1):
+        if line.startswith('diff --git '):
+            in_hunk = False
+        elif line.startswith('@@'):
+            in_hunk = True
+        elif in_hunk and line.startswith('+'):
+            yield number, line[1:]
+
+
 def check(text: str, clones: dict[str, Path], *, final: bool = False, registry_text: str | None = None,
           source: str = '', expected_shas: dict[str, str] | None = None,
           test_diffs: dict[str, str] | None = None) -> list[str]:
@@ -739,6 +761,16 @@ def check(text: str, clones: dict[str, Path], *, final: bool = False, registry_t
     for name, pattern in SENSITIVE:
         for hit in pattern.finditer(text):
             errors.append(f'donnée sensible ({name}) : « {hit.group(0)[:24]}… » ligne {text[:hit.start()].count(chr(10)) + 1}')
+    # Les tests-{dépôt}.diff sont publiés à côté du rapport : leurs lignes ajoutées (écrites par Codex) passent le même
+    # contrôle. Le contexte vient du code versionné, qui n'est pas publié par la campagne (défaut 4, revue de task-577).
+    for repo, diff_text in sorted((test_diffs or {}).items()):
+        if expected_shas is not None and repo not in expected_shas:
+            errors.append(f'tests-{repo}.diff : dépôt hors de la campagne, rien de ce dossier ne serait contrôlé')
+        for number, line in added_lines(diff_text):
+            for name, pattern in SENSITIVE:
+                for hit in pattern.finditer(line):
+                    errors.append(f'donnée sensible ({name}) dans tests-{repo}.diff : « {hit.group(0)[:24]}… » '
+                                  f'ligne {number}')
     known = registry_ids(registry_text)
     seen = set()
     findings = parse_findings(text)
@@ -934,11 +966,11 @@ def read_campaign(shas_path: Path | None) -> tuple[dict | None, dict | None]:
         raise AuditError(f'--shas : {shas_path} introuvable')
     data = json.loads(shas_path.read_text(encoding='utf-8'))
     expected = {repo: spec['sha'] for repo, spec in data.items()}
+    # Tous les tests-*.diff du dossier, pas seulement ceux des dépôts de la campagne : tout ce dossier est publié, et
+    # `check` refuse un diff d'un dépôt hors campagne au lieu de le laisser passer sans contrôle.
     diffs = {}
-    for repo in expected:
-        path = shas_path.parent / f'tests-{repo}.diff'
-        if path.is_file():
-            diffs[repo] = path.read_text(encoding='utf-8')
+    for path in sorted(shas_path.parent.glob('tests-*.diff')):
+        diffs[path.name[len('tests-'):-len('.diff')]] = path.read_text(encoding='utf-8')
     return expected, diffs
 
 
