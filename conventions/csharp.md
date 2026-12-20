@@ -4120,6 +4120,9 @@ une place sur le canal dont on est le seul lecteur. Conserver la contre-pression
 dans la réponse du journal le nombre exact, l'auteur et les valeurs de chaque acte
 (`DoubleFailure_EachAcceptedChangeIsReadOnceByTheHolder`). Saturer aussi le canal avec le vrai
 consommateur (`DoubleFailure_FullChannelRefusesTheNextCall_AndTheDrainLosesNothing`).
+Si le lecteur cesse de vider le canal, vérifier aussi la réponse HTTP de l'appel suivant.
+Le refus peut arriver après l'écriture métier. Relire la valeur et les traces après reprise
+(`DoubleFailure_WhenTheChannelFills_TheThirdPutReturns503AfterWriting_AndAllThreeTracesSurvive`, revue B1).
 
 ---
 
