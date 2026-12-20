@@ -125,10 +125,11 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /develop | ok | 10 min 25 s | 1 (43 s) | 1 (2 min 10 s) | — | client-angular 1B/1T |
 | /review-code | ok | 2 min 02 s | — | — | — | — |
 | /sonar | skipped | 0.2 s | — | — | — | api-mail inchangé |
-| /lint-angular | failed | 2 min 24 s | 1 (29 s) | — | — | 1 itération(s), client-angular 1B/0T, prescription:build:production dépasse le budget de 395,79 kB |
-| **Total cycle** | | **16 min 45 s** | **2 (1 min 12 s)** | **1 (2 min 10 s)** | **0 (0.0 s)** | |
+| /lint-angular | ok | 11 min 02 s | 6 (3 min 12 s) | 3 (6 min 27 s) | — | 1 itération(s), client-angular 6B/3T, task-576 intégrée, 5 builds verts sans dérogation |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile inchangé |
+| **Total cycle** | | **25 min 23 s** | **7 (3 min 56 s)** | **4 (8 min 38 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : capture ×7 (13 min 24 s), lint ×7 (1 min 27 s)
+Autres commandes mesurées : capture ×7 (13 min 24 s), lint ×10 (2 min 13 s)
 
 ## Develop log
 
@@ -184,3 +185,28 @@ Aucun nouveau chevauchement, texte coupé ou défilement observé à cette taill
 
 - Mode A, base `origin/feature/nova-mss-weda-integration`, itération 1/5. Repli task-367 pour limiter le lint aux projets affectés de `tag:scope:mss` (mss-lib, mss-e2e, mss). 0 erreur, 109 avertissements hors diff dont 17 corrigibles. ESLint ciblé sur le diff, 0 erreur et 15 feuilles SCSS sans configuration ESLint. Auto-correction de stylelint.config.mjs sans changement. Patch initial vide, arbre propre.
 - Build affecté sans filtre en échec sur prescription:build:production, 1,40 Mo pour 1 Mo autorisé (+395,79 kB). weda2, dmp et ins verts en cache, mss vert exécuté. Aucun budget modifié. Tests affectés avec couverture et second lint non exécutés. Arrêt avant le lint mobile et le socle E2E. [Arbitrage demandé](../questions/task-564.md).
+
+### Reprise du 20 décembre 2026 sur forge-2
+
+[Décision humaine](../questions/task-564.md) du 20 décembre. La correction de task-576 a rejoint l’intégration pendant la validation. **Dérogation devenue sans objet.** Aucun budget, filtre de build ou périmètre de tests modifié.
+
+Avant synchronisation, `npx nx build prescription --configuration=production --output-style=static` sort en 1 sur les deux révisions avec Node 24.24.0, les mêmes dépendances et des caches Nx vierges. La différence de transfert estimé disparaît lorsque la branche est reconstruite au même chemin jetable que la référence. Les trois fichiers initiaux ont alors les mêmes empreintes.
+
+| Révision | Taille brute | Limite | Dépassement | Transfert estimé |
+|---|---|---|---|---|
+| Intégration seule `f8779f84` en copie jetable | 1,40 Mo | 1 Mo | 395,79 ko | 270,52 ko |
+| Branche `e80d3f7f` | 1,40 Mo | 1 Mo | 395,79 ko | 270,54 ko dans le clone, 270,52 ko au même chemin |
+| Après intégration de [task-576, !12708](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12708), `02ca4109` | 445,64 ko | 1 Mo | Aucun | 113,17 ko |
+
+- Avant synchronisation, quatre builds affectés réussis sur cinq. Douze cibles de tests avec couverture réussies sans cache (11 474 tests JUnit). ESLint sur les trois projets MSS sans erreur.
+- Synchronisation normale avec `origin/feature/nova-mss-weda-integration` à `1cf14369`, sans conflit. Seuls les deux fichiers de routage de prescription et de test associés arrivent de l’intégration. Diff du lot identique octet pour octet au diff approuvé. Aucun correctif de revue.
+- Après synchronisation, les cinq builds réussissent (quatre en cache). `npm test` réussit sur 13 cibles dont 12 en cache. Couverture sur 12 cibles dont 11 en cache, 11 476 tests JUnit, aucun échec. Marqueur vert posé après envoi. ESLint relu du cache sur les trois projets, 0 erreur, 109 avertissements hors diff. Aucune correction manuelle.
+
+| Itération | Erreurs avant et après | Avertissements avant et après | Builds | Tests avec couverture |
+|---|---|---|---|---|
+| 1/5, suite | 0 → 0 | 109 → 109 | 5/5 | 12/12 |
+
+
+## Lint mobile log
+
+- skipped — no mobile change

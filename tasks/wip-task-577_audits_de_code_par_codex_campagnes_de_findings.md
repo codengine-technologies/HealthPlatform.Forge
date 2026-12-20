@@ -2,6 +2,7 @@
 
 **Repos**: forge *(plan de contrôle `HealthPlatform.Forge` : une commande `.claude/commands/`, son playbook `agents/`, un
 outil `Tools/audit/` et ses tests, le brief versionné de Codex, le registre `Docs/audits/code/`, `CLAUDE.md`)*
+**Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Epic**: aucun
 
