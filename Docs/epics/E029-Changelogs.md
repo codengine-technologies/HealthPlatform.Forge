@@ -193,7 +193,7 @@
 
 ### v0.12 — task-566 — Mesures du tableau de bord et du journal d’audit
 
-[client-angular #12709](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12709) attend la recette humaine sous le label `awaiting-human-merge`.
+[client-angular #12709](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12709) a été intégrée le 20 décembre 2026 dans `feature/nova-mss-weda-integration`, par le squash `55cefc86`, après la recette humaine et deux synchronisations.
 
 #### Implémentation
 
@@ -291,4 +291,4 @@
 | task-563 | Mesures de la rédaction, de l’éditeur, des conversations, de l’assistant et des fenêtres, retour à la ligne des options d’envoi | Intégrée, client-angular #12712 | Aucune |
 | task-564 | Mesures du détail, des pièces jointes, des panneaux patient et biologie, des étiquettes et des signaux | Intégrée, client-angular #12710 | Aucune |
 | task-565 | Mesures de la fiche patient, de la chronologie, des documents et des jauges de biologie | Intégrée, client-angular #12711 | Aucune |
-| task-566 | Mesures du tableau de bord, des widgets et du journal d’audit, onze feuilles couvertes par Stylelint | En recette, client-angular #12709 | Aucune |
+| task-566 | Mesures du tableau de bord, des widgets et du journal d’audit, onze feuilles couvertes par Stylelint | Intégrée, client-angular #12709 | Aucune |
