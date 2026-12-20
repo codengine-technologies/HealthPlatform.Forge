@@ -253,3 +253,11 @@ Socle + 0 scénarios créés
 ## PRs
 
 - client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12706 — `awaiting-human-merge`
+
+## Merged
+
+- **Date** : 2026-12-20, par `/merge task-561 --i-tested` (HAG : recette attestée par l'humain)
+- **client-angular** : PR 12706 complétée (squash) dans `feature/nova-mss-weda-integration` → `5166a174` ; branche source `feat/hpf-task-561-couleurs-de-la-charte-lot-8-reglages` supprimée sur TFS par `pr.sh complete` (aucune branche locale sur le poste : task codée sur forge-1)
+- **Nuit e2e** : nuit du 2026-12-20 verte (`nightly.py merge-check`)
+- **CI develop** : sans objet (aucun dépôt GitHub dans la task)
+- **Staging** : aucune (task lancée par `/pilote`, pas de run `/forge`)
