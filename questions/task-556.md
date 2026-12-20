@@ -1,3 +1,26 @@
+# task-556 — Échec répété du scénario clavier weda2
+
+**Étape** : `/e2e`, 20 décembre 2026, forge-1.
+
+**Régression signalée par la porte** (code 1). Sur angular, « inbox — parcourir, ouvrir et sélectionner les messages au clavier » (E2E-INBOX-002 v1, apporté par la synchronisation) échoue aux deux essais. Le client perd la connexion pendant la préparation, avant toute interaction au clavier. La cause reste indéterminée. La parité est verte. E2E-CONV-006 v1 et le socle sont verts sur les deux voies applicables.
+
+```text
+Error: apiRequestContext.get: socket hang up
+GET https://localhost:4200/api/v1/Settings/getsettings
+OtherDevice.userSettings — e2e/mss-e2e/support/e2e-backend.ts:1606:39
+```
+
+Traces vérifiées sur la VM, chemins relatifs à la racine du workspace.
+
+- `Client/Angular/front/e2e/mss-e2e/out/test-results/functional.e2e.ts-inbox-—--3833f-ner-les-messages-au-clavier-weda2-headless/error-context.md`
+- `Client/Angular/front/e2e/mss-e2e/out/test-results/functional.e2e.ts-inbox-—--3833f-ner-les-messages-au-clavier-weda2-headless/trace.zip`
+- `Client/Angular/front/e2e/mss-e2e/out/test-results/functional.e2e.ts-inbox-—--3833f-ner-les-messages-au-clavier-weda2-headless-retry1/error-context.md`
+- `Client/Angular/front/e2e/mss-e2e/out/test-results/functional.e2e.ts-inbox-—--3833f-ner-les-messages-au-clavier-weda2-headless-retry1/trace.zip`
+
+La synchronisation et la validation du budget MSS sont terminées. Aucun changement de scénario, aucune quarantaine, aucune PR. Je recommande de diagnostiquer la coupure de la requête de préparation avant de relancer la porte. Faut-il reprendre `/e2e` après rétablissement du montage ou prévoir une tâche de correction du scénario ?
+
+---
+
 > **Résolu le 2026-12-20 par l'humain** (via pilote-forge) : synchronisation anticipée autorisée. Fusionner `origin/feature/nova-mss-weda-integration` (qui contient le correctif de task-555, `9adbb0a0`) dans la branche weda2 de task-556, puis revalider sur le code synchronisé : `/lint-angular` complet (build de production MSS compris), tests affectés, puis la suite du cycle, `/e2e` compris. Budget de 1 Mo inchangé, aucune dérogation. Consigner la synchronisation dans `**Synchronisations**`.
 
 # task-556 — Synchroniser weda2 avant de relancer le build de production MSS

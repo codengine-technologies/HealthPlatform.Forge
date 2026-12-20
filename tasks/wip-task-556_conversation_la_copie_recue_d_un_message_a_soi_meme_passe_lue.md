@@ -144,7 +144,8 @@ le même jour (sans lien).
 | /sonar | skipped | 0.3 s | 1 (1 min 30 s) | 5 (31 min 20 s) | 3 (1 min 40 s) | api-mail 1B/5T, synchronisation, analyse non rejouée |
 | /lint-angular | ok | 13 min 38 s | 4 (1 min 42 s) | 3 (7 min 05 s) | — | 2 itération(s), client-angular 4B/3T |
 | /lint-mobile | ok | 37 s | — | — | — | — |
-| **Total cycle** | | **52 min 01 s** | **23 (12 min 29 s)** | **34 (2 h 07 min)** | **3 (1 min 40 s)** | |
+| /e2e | failed | 4 min 14 s | — | — | — | e2e ×2 (3 min 18 s), E2E-INBOX-002 angular rouge aux deux essais, socket hang up avant navigation |
+| **Total cycle** | | **56 min 16 s** | **23 (12 min 29 s)** | **34 (2 h 07 min)** | **3 (1 min 40 s)** | |
 
 Autres commandes mesurées : lint ×21 (9 min 12 s), restore ×1 (7.7 s)
 
@@ -302,3 +303,33 @@ Analyse non rejouée. Aucun nouveau commit hors fusion et aucun changement C# de
 ## Lint mobile log
 
 - client-mobile, npm run lint avec ESLINT_USE_FLAT_CONFIG=false. Zéro erreur, zéro avertissement, zéro correction possible. Aucune itération sur cinq. Vert de /develop réutilisé sur e116139d.
+
+## E2E log
+
+Socle + 1 scénario créé (E2E-CONV-006 v1) + 1 apporté par la synchronisation (E2E-INBOX-002 v1). Les deux rapports exécutés portent le même périmètre que scope.txt. Le scénario créé est vert sur les deux clients.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail et client-mobile | verte, jouée avec angular | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 17 s |
+| angular | api-mail et client-angular | rouge, jouée avec mobile | 3 verts, 0 flaky, 1 rouge, 0 quarantaine | 3 min 15 s |
+
+- Montage commun 91 s, suites mobile 73 s et angular 102 s, parité 1 s par voie, démontage commun 2 s. Durée commune sous 150 % de la médiane des dix derniers passages.
+- Catalogue de la branche de tâche, api-mail 056bf7ae. Aucune quarantaine, aucune divergence ouverte, aucun parcours modifié sans spec. Ports libres et aucun conteneur résiduel.
+- E2E-INBOX-002 échoue deux fois à la lecture des réglages, avant la navigation au clavier. Code 1 pour la voie et la porte. La cause de la déconnexion reste à établir.
+
+**E2E : ROUGE** — 1 motif(s) de blocage.
+
+**Bloquant** (1) :
+
+- [angular] rouge : « inbox — parcourir, ouvrir et sélectionner les messages au clavier » (E2E-INBOX-002)
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-INBOX-002 | 1 | headless | Parcourir, ouvrir et sélectionner les messages au clavier | ❌ | — |
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-CONV-006 | 1 | headless | Ouvrir le fil lit la copie reçue d’une réponse à soi-même | ✅ | ✅ |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
