@@ -1,6 +1,7 @@
 # todo-task-557.md — Couleurs de la charte, lot 4 : fiche patient et biologie
 
 **Repos**: client-angular
+**Synchronisations**: 1
 **Couloir**: forge-4
 **Dependencies**: task-549 (mergée : test « jetons définis »)
 **Epic**: E029
@@ -136,7 +137,7 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 07 s | — | — | — | — |
-| /develop | ok | 5 min 09 s | 1 (36 s) | 5 (3 min 23 s) | — | client-angular 1B/5T |
+| /develop | ok | 2 min 16 s | 2 (52 s) | 6 (4 min 35 s) | — | client-angular 2B/6T |
 | /review-code | ok | 2 min 29 s | — | — | — | — |
 | /sonar | skipped | 0.4 s | — | — | — | api-mail inchangé |
 | /lint-angular | ok | 5 min 03 s | 1 (27 s) | 1 (2 min 30 s) | — | 1 itération(s), client-angular 1B/1T, dette hors diff inchangée |
@@ -144,7 +145,7 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /e2e | ok | 3 min 44 s | — | — | — | e2e ×2 (3 min 07 s) |
 | /review | ok | 1 min 18 s | — | — | — | — |
 | /tech-writer | ok | 1 min 12 s | — | — | — | — |
-| **Total cycle** | | **21 min 06 s** | **2 (1 min 04 s)** | **6 (5 min 53 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **18 min 12 s** | **3 (1 min 20 s)** | **7 (7 min 06 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×1 (2.5 s), lint ×7 (2 min 02 s)
 
@@ -188,6 +189,25 @@ Les nuances plus claires échouent pour les textes (success-700 à 2,52, warning
 - Passe qualité manuelle selon §Q (/simplify natif absent). Réutilisation des jetons et regroupement des états haut et bas, pas de simplification supplémentaire. Fins de ligne homogènes, diff --check propre. ESLint ciblé ignore les 12 SCSS et la spec. Le diagnostic supplémentaire --no-ignore exclut la spec du projet TypeScript ESLint. Vitest l’exécute.
 - Autocontrôle 7/8, socle à jouer. Recette visuelle réservée au HAG.
 
+### Synchronisation 1 (2026-12-20, poste)
+
+Demandée par l'humain après l'arrêt de `/merge task-557` (fusion simulée en conflit depuis les merges de task-550 et
+task-551).
+
+- **client-angular**
+  - tête avant fusion : `d0fa988790621424fe1513dfddd0bef78045a964` (branche locale alignée, 0 commit non poussé) ;
+  - base avant fusion : `58f71ae373f5d4550f2b2bb7658834c27ff24bf6` ;
+  - arrivés sur `origin/feature/nova-mss-weda-integration` : `0a787292` (task-550), `f15554ef` (task-551) ;
+  - fusion : `a78ed9d1` (`git merge --no-ff origin/feature/nova-mss-weda-integration`), poussée.
+  - Fichier en conflit : `front/libs/mss/src/design-tokens.spec.ts`, un bloc de la liste d'attente. Vue diff3 :
+    task-557 retirait `ui/biology` et `ui/biology-value`, l'intégration retirait `ui/html-editor` (task-550) et
+    `ui/mail-summary` (task-551). Aucune entrée commune : bloc vidé, les retraits de tous les lots gardés. Contre la
+    branche d'intégration, le fichier ne diffère plus que des 12 retraits de task-557.
+  - Aucune autre modification de code.
+  - Build weda2 vert (13 s). Suite complète verte : 13 389 tests (12 cibles Nx, 9 en cache sur entrées inchangées,
+    `mss-lib` rejouée : 2 801 tests), 1 min 10 s.
+  - Vert marqué sur `a78ed9d1`.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — APPROVED
@@ -217,6 +237,26 @@ Les nuances plus claires échouent pour les textes (success-700 à 2,52, warning
 #### Amélioration continue
 
 Les douze retraits de pendingMigration rendent bloquante toute réintroduction d’un jeton inconnu dans les fichiers migrés. Le contrôle de contraste distingue textes et marqueurs sur leurs fonds.
+
+### Passage 3 (synchronisation avec feature/nova-mss-weda-integration, constatée par `/merge` du 2026-12-20) — CHANGES REQUESTED
+
+`/merge task-557 --i-tested` s'est arrêté avant toute complétion (`questions/merge-task-557.md`) : la fusion simulée
+(`git merge-tree`) de la branche dans `origin/feature/nova-mss-weda-integration` est en conflit depuis les merges de
+task-550 (`0a787292`) et task-551 (`f15554ef`). L'humain a choisi le 2026-12-20 la synchronisation sur le poste, par
+`/develop task-557 --synchro`.
+
+- **client-angular** : fichier en conflit, `front/libs/mss/src/design-tokens.spec.ts` (liste d'attente du test
+  « Jetons définis du design system ») : chaque lot y retire ses propres fichiers.
+
+#### À corriger par la reprise
+
+- S1 — synchroniser client-angular avec `origin/feature/nova-mss-weda-integration` (`git merge`, règle 4). La
+  résolution garde les retraits de tous les lots : aucune entrée retirée par task-550, task-551 ou task-557 ne revient
+  dans la liste d'attente. Build et suite complète rejoués.
+
+#### Arbitrage humain
+
+- Aucun nouveau.
 
 ## Sonar log
 
