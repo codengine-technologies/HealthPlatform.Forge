@@ -76,7 +76,8 @@ y compris en voie seule. Ne pas présumer que la concurrence explique à elle se
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 41 s | — | — | — | — |
 | /develop | ok | 18 min 04 s | 3 (17 s) | 10 (19 min 00 s) | — | client-angular 3B/7T, client-mobile 0B/2T, api-mail 0B/1T |
-| **Total cycle** | | **19 min 45 s** | **3 (17 s)** | **10 (19 min 00 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 3 min 19 s | — | — | — | — |
+| **Total cycle** | | **23 min 04 s** | **3 (17 s)** | **10 (19 min 00 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×3 (56 s)
 
@@ -104,3 +105,19 @@ Autres commandes mesurées : lint ×3 (56 s)
 - Premier GET du support directement sur 5052, HTTP 200 après 2 926 ms en commun et 3 345 ms seul. Navigateur inchangé. E2E-INBOX-002 atteint les assertions de focus, de navigation, de sélection et de retour au message. Dans chacun des deux montages, une sonde temporaire a comparé en mémoire le premier résultat et le JSON relu sur 5052 après le troisième POST (restauration). Égalité complète dans les deux cas, seul le booléen a été consigné.
 - Démontage contrôlé à chaque passage. Ports 4200, 47399, 5052, 8100, 3993, 3465 et 3143 libres. Aucun conteneur de session résiduel. Les services persistants Aspire sont conservés. En voie seule sur Linux, le lanceur attend le délai de 3 min alors que le processus enfant est déjà terminé (état Zs) et les ports libérés. Le signalement d’arrêt forcé du lanceur n’indique pas de backend restant.
 - DOD vérifiable 6/6. Aucune donnée clinique ni valeur sensible dans les diagnostics ajoutés. Contrôle humain du plan manuel différé au HAG. Étape suivante, /review task-574 --code.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- client-angular approved at `487955f1f1dd18def7bcaddc47e194acedb4a14f`. Relecteur indépendant `reviewer` via Claude, 4 fichiers approuvés, 0 bloquant, aucun arbitrage. Critères 5.1 à 5.6 vérifiés.
+- Serena : indisponible (outil MCP différé non chargé dans la session du relecteur), repli git grep (une dizaine de recherches).
+- Contrôle 1b sans objet côté serveur. Harnais seul, aucun parcours médecin modifié, aucun changement de catalogue. Quatre échecs Vitest avant correction puis cinq tests verts et scénario existant joué sur les deux montages. Appelants préservés.
+- Suggestions non bloquantes : distinguer les motifs de transport sans recopier l’erreur brute, veiller à garder la cible fixe alignée avec le proxy (test de concordance), signaler au HAG que la cause historique reste non prouvée.
+- Contrats vérifiés (lectures tolérantes préexistantes, 14 mobile et 13 Angular).
+
+```
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
+```
