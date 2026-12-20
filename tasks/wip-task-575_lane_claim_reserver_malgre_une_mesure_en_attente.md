@@ -2,6 +2,7 @@
 
 **Repos**: forge *(plan de contrôle `HealthPlatform.Forge` : `Tools/lanes/lane.sh`, `Tools/lanes/test_lane.sh`, et le
 playbook ou `CLAUDE.md` si le comportement visible change)*
+**Couloir**: forge-3
 **Dependencies**: aucune
 **Epic**: aucun
 
