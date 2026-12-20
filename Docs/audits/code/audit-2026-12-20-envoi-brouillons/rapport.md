@@ -1,4 +1,4 @@
-<!-- audit-code {"perimetre": "envoi-brouillons", "date": "2026-12-20", "campagne": "audit-2026-12-20-envoi-brouillons", "shas": {"api-mail": "e31d4d17a0d45969d6ae549c53856b6ba12bfaf5"}, "statut": "à contre-vérifier"} -->
+<!-- audit-code {"perimetre": "envoi-brouillons", "date": "2026-12-20", "campagne": "audit-2026-12-20-envoi-brouillons", "shas": {"api-mail": "e31d4d17a0d45969d6ae549c53856b6ba12bfaf5"}, "statut": "final"} -->
 # Campagne audit-2026-12-20-envoi-brouillons — envoi-brouillons
 
 ## Synthèse
@@ -209,6 +209,8 @@ Actual:   Tuple (200, 1, False)
 
 **Prévention** : Tester séparément un corps absent et un corps présent illisible. Exiger dans le second cas un 400 typé, zéro transmission et la conservation du brouillon.
 
+**Contre-vérification** : maintenu — Au SHA, `SendDraftAsync` prend `SaveDraftDto?` : `RequiredBodyFilter` ignore ce paramètre et l'action ne lit jamais `ModelState` (choix confirmé par `InvalidModelStateWithABody_IsLeftToTheAction`). Un corps illisible arrive donc à `null` et la version en cache part ; le cas est atteignable depuis le client Angular, dont `executeSendDraft` ignore l'échec du PUT (`catchError(() => of(null))`) puis envoie le même DTO.
+
 ### CODE-043 — Le contenu d’un autre brouillon peut partir et effacer celui qui était ouvert
 
 - **Dépôt** : api-mail
@@ -273,6 +275,8 @@ Actual:   Tuple (200, 1, null)
 ```
 
 **Prévention** : Appliquer à l’envoi le contrôle de concordance du PUT avant toute mutation. Tester aussi le cas admis où l’identifiant du corps est omis.
+
+**Contre-vérification** : requalifié (gravité critique → mineur) — L'écrasement de l'identifiant sans contrôle de concordance existe, contrairement au PUT. Mais les deux clients construisent le corps avec l'identifiant de la route (`buildSaveDraftDto(draftId)`) : le contenu parti est celui que l'appelant a soumis, aucun autre brouillon en cache n'est lu. Il reste un manque de contrôle défensif, qui ne se déclenche que sur un défaut client.
 
 ### CODE-044 — Une modification enregistrée pendant l’envoi disparaît
 
@@ -339,6 +343,8 @@ Actual:   Tuple (null, 200)
 
 **Prévention** : Vérifier sous concurrence qu’une écriture acceptée survit à la fin de l’envoi précédent. Une suppression conditionnelle sur la version envoyée permet de préserver la suivante.
 
+**Contre-vérification** : requalifié (gravité critique → majeur) — Le défaut est réel : le PUT n'examine pas `DraftStatus.Sending`, et la suppression en cas de succès comme la réécriture en cas d'échec (ligne 300) ignorent la version présente en cache ; le test le prouve sans artifice. Il faut toutefois qu'un second rédacteur modifie le même brouillon d'une boîte partagée pendant la seule transmission SMTP, et le courrier parti est bien celui que l'expéditeur a validé.
+
 ### CODE-045 — Une pièce sans nom disparaît du courrier envoyé
 
 - **Dépôt** : api-mail
@@ -401,6 +407,8 @@ Commande : `dotnet build tests/mss.mail.api.tests --no-restore -m:1 -v:q && dotn
 
 **Prévention** : Exiger que chaque pièce acceptée figure dans le MIME ou provoque un refus avant le départ. Inclure les noms absents et vides dans ce contrôle.
 
+**Contre-vérification** : maintenu — `ResolvePartsByReferenceAsync` laisse passer toute pièce qui a des octets, `MailSendRules` ne contrôle pas le nom, puis `SmtpService.cs:452` écarte sans rien signaler une pièce au nom vide. Le test suit ce chemin réel jusqu'au MIME : succès, brouillon supprimé et zéro pièce, une perte silencieuse du même ordre que CODE-023.
+
 ### CODE-046 — L’enregistrement d’un long brouillon coupe sa fin sans avertissement
 
 - **Dépôt** : api-mail
@@ -462,6 +470,8 @@ Actual:   Tuple (200, False)
 
 **Prévention** : Tester la conservation du dernier caractère à la limite et au-delà. Si le texte complet ne peut pas être conservé, refuser la modification avant d’écraser la version précédente.
 
+**Contre-vérification** : requalifié (gravité critique → mineur) — La troncature est réelle, mais elle ne compte que le texte hors balises : il faut plus de 4 194 304 caractères de texte visible, ce que le test n'obtient qu'avec 4 Mio de `x` sans balise. Pour un brouillon rédigé par un humain, ce chemin est pratiquement inatteignable.
+
 ### CODE-047 — Un refus SMTP peut inscrire l’adresse refusée dans les journaux techniques
 
 - **Dépôt** : api-mail
@@ -519,6 +529,8 @@ Found:  "patient-test"
 ```
 
 **Prévention** : Sur les refus SMTP, contrôler le texte et les exceptions transmis au journal avec un marqueur fictif. Limiter les informations techniques au stade, au code et au type de l’erreur.
+
+**Contre-vérification** : maintenu — `logger.LogError(ex, …)` transmet la `SmtpCommandException`, dont le message reprend la réponse du serveur, vers Seq et OTLP sans filtre de masquage des exceptions (`ConfigureLogging`) ; le commentaire de la ligne 178 admet que l'adresse refusée reste dans le journal. Une adresse de messagerie patient porte l'identifiant national de santé, ce qui contredit la règle 5 visée par `ASendToAPatient_LeavesNeitherTheInsNorAnyAddressInTheLogs`.
 
 ### CODE-048 — Deux clics peuvent envoyer deux fois le même brouillon malgré le verrou
 
@@ -596,6 +608,8 @@ Actual:   Tuple (True, 2)
 ```
 
 **Prévention** : Lire la version à envoyer sous le verrou et vérifier qu’elle existe encore. Conserver un test qui impose cette suspension précise sans attendre l’expiration du verrou.
+
+**Contre-vérification** : requalifié (gravité majeur → mineur) — La lecture qui précède le verrou permet bien de recréer l'entrée (ligne 284) et d'envoyer deux fois, comme le montre le test. Mais il faut que la première requête reste suspendue entre la lecture Redis et le SET NX pendant tout l'envoi SMTP de l'autre, ce que deux clics rapprochés ne produisent pas ; le client mobile empêche déjà un second envoi (`sendRequestIssued`).
 
 ### CODE-049 — Une panne de suppression du brouillon permet de répéter un envoi déjà pris en charge
 
@@ -681,6 +695,8 @@ Actual:   Tuple (500, 202, 2)
 
 **Prévention** : Conserver une preuve durable de prise en charge par version avant le nettoyage. Vérifier qu’un échec de nettoyage ne change pas l’issue et qu’une reprise retrouve la même opération, en ligne et hors ligne.
 
+**Contre-vérification** : maintenu — Au SHA, `SendDraftAsync` ne vérifie jamais le statut `Sending`. Une exception de `DraftCacheRepository.DeleteAsync` après le 250 sort en 500, le `finally` rend le verrou, et l'appel suivant retransmet ; hors ligne, `QueueActionAsync` ne dédoublonne pas les `SendMail`. Les deux tests rejouent fidèlement ce chemin.
+
 ### CODE-050 — Un envoi direct rejoué à l’identique repart une seconde fois
 
 - **Dépôt** : api-mail
@@ -744,6 +760,8 @@ Collection: ["a@exemple.test", "a@exemple.test"]
 
 **Prévention** : Tester le rejeu d’une opération identifiée au sein d’une boîte, y compris si sa première réponse se perd. Distinguer ce rejeu d’un nouvel envoi volontaire au contenu identique.
 
+**Contre-vérification** : requalifié (verdict confirmé → limite de conception sans contrat d'idempotence ; gravité majeur → mineur) — Le code envoie bien deux fois, mais aucun contrat ne fait du `MessageId` une clé de rejeu. Les clients Angular et mobile envoient `messageId: ''` sans relance automatique : le test rejoue un scénario qu'aucun client de la plateforme ne produit.
+
 ### CODE-051 — La confirmation annonce un échec après le départ du courrier
 
 - **Dépôt** : api-mail
@@ -803,6 +821,8 @@ Actual:   500
 ```
 
 **Prévention** : Tester une panne de clôture juste après le 250. Préserver l’information de remise et permettre la reprise de l’écriture locale sans nouvel appel SMTP.
+
+**Contre-vérification** : requalifié (gravité majeur → mineur) — Le défaut est réel : `CompletePendingEmailAsync` n'est pas protégé après l'acceptation SMTP, d'où un 500 pour un message parti. L'effet reste borné : la ligne reste `Processing`, une nouvelle confirmation rend 404 sans renvoi, puis `ReleaseStaleClaimsAsync` la passe en remise incertaine, visible et non confirmable.
 
 ### CODE-052 — Un remplacement envoyé masque le maintien de l’original
 
@@ -867,6 +887,8 @@ Not found: "warning"
 
 **Prévention** : Vérifier sur chaque parcours qu’un remplacement remis avec marquage manqué reste un succès accompagné de l’état de l’original et de l’avertissement.
 
+**Contre-vérification** : maintenu — `SendThroughOutgoingAsync` ne garde que `.Send` et `DraftController` répond `Ok()` sans corps ; la confirmation hors ligne et `sendmail` omettent aussi `OriginalMarkedCancelled` et `Warning`. Un annule-et-remplace écrit hors ligne passe obligatoirement par la confirmation : le correctif task-473 n'a couvert qu'un parcours sur trois.
+
 ### CODE-053 — Le destinataire peut ne voir que la signature en mode HTML
 
 - **Dépôt** : api-mail
@@ -928,6 +950,8 @@ Not found: "test"
 ```
 
 **Prévention** : Tester le rendu des deux parties MIME avec et sans signature, notamment pour un message saisi en texte seul.
+
+**Contre-vérification** : requalifié (gravité majeur → mineur) — Le défaut existe dans `BuildMessageBodyAsync` : un texte seul plus une signature donne une partie HTML qui ne contient que la signature. Mais les trois clients (Angular, mobile, Blazor) envoient toujours `bodyHtml` avec le texte : le chemin n'est atteint que par un appelant d'API qui n'envoie que du texte.
 
 ### CODE-054 — Deux demandes simultanées produisent deux accusés de lecture
 
@@ -999,6 +1023,8 @@ Actual:   Tuple (200, 2)
 ```
 
 **Prévention** : Éprouver la réservation atomique de la décision avant SMTP, y compris pour un envoi et un refus concurrents. Vérifier qu’une seule décision autorise le départ.
+
+**Contre-vérification** : requalifié (gravité majeur → mineur) — La course existe à la lecture du code (vérification sur une copie des en-têtes, aucune réservation, `RecordSentAsync` après SMTP), mais le test ne l'isole pas : le faux IMAP renvoie toujours un en-tête sans `ReadReceiptSentAt`, et un second appel successif réussirait aussi. En production, un second appel successif est refusé ; l'effet se limite à un accusé en double.
 
 ### CODE-055 — Hors ligne, un brouillon peut quitter la rédaction sans destinataire et sans trace de suppression
 
@@ -1075,6 +1101,8 @@ Actual:   Tuple (202, False)
 ```
 
 **Prévention** : Valider l’enveloppe avant de consommer le brouillon et tester la conservation de la version modifiable en cas de refus. Vérifier sur la transition réussie la présence d’une trace imputable à son auteur.
+
+**Contre-vérification** : requalifié (gravité majeur → mineur ; volet trace affaibli) — Le volet validation est fondé : `SetAsideAsync` saute `MailSendRules.CheckEnvelope`, que `QueueReadyToSendAsync` applique (task-330). Le volet trace est contestable : la mise en file hors ligne de `sendmail` n'est pas tracée non plus, la trace métier est émise à la confirmation, et le brouillon devient un message en attente visible dont l'annulation est auditée.
 
 ### CODE-056 — Le refus d’un accusé et l’adresse invalide en envoi direct perdent leur code d’erreur
 
@@ -1153,6 +1181,8 @@ Actual:   False
 
 **Prévention** : Tester la même matrice de statuts et de codes sur les routes exposées. Pour chaque erreur, contrôler le type de réponse, le code stable et l’absence de reprise du texte SMTP dans le détail.
 
+**Contre-vérification** : requalifié (gravité majeur → mineur) — Le constat est exact : `MdnService` convertit toute exception SMTP en `Result.Error` (500), et `Result.Invalid` donne un 400 sans `code`, alors que le parcours brouillon émet `MAIL_SEND_INVALID`. Aucun client ne lit ces codes et le 400 garde un `detail` explicite : c'est une incohérence du contrat d'erreur, pas une perte fonctionnelle.
+
 ## Zones examinées et jugées saines
 
 - La sélection explicite et la sélection par défaut passent par `MailboxSelectionService.GuardAsync`. Pour une boîte déléguée, `MailboxAccessGate` exige un verdict récent ou une nouvelle vérification favorable.
@@ -1167,3 +1197,15 @@ Actual:   False
 - `OutgoingMailService` relit les pièces par dossier, numéro, nom et occurrence. Une référence introuvable bloque l’envoi et la lecture d’une pièce est plafonnée.
 - La préparation du remplacement reprend les destinataires directs et en copie, exclut les copies cachées et reconstruit les références au courrier initial.
 - `SentArchiveDispatcher` copie l’identité de l’auteur. Les reprises de `SentArchiveService` portent sur l’archivage IMAP et ne rappellent pas SMTP. Une fermeture de dossier manquée après ajout réussi ne relance pas cet ajout.
+
+## Bilan
+
+| | confirmé | plausible | écarté | total |
+|---|---|---|---|---|
+| critique | 6 | 0 | 0 | 6 |
+| majeur | 9 | 0 | 0 | 9 |
+| mineur | 0 | 0 | 0 | 0 |
+
+- **Contre-vérification** : 5 maintenu(s), 10 requalifié(s), 0 réfuté(s) sur 15.
+- **Déjà connus** : 2.
+- **Durée** : 12 min 26 s.
