@@ -124,14 +124,14 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 53 s | — | — | — | — |
 | /develop | ok | 6 min 13 s | 2 (55 s) | 2 (3 min 26 s) | — | client-angular 2B/2T, synchronisation 1 |
-| /review-code | ok | 2 min 02 s | — | — | — | — |
+| /review-code | ok | 1 min 23 s | — | — | — | synchronisation 1 approuvée |
 | /sonar | skipped | 0.2 s | — | — | — | api-mail inchangé |
 | /lint-angular | ok | 11 min 02 s | 6 (3 min 12 s) | 3 (6 min 27 s) | — | 1 itération(s), client-angular 6B/3T, task-576 intégrée, 5 builds verts sans dérogation |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile inchangé |
 | /e2e | ok | 3 min 15 s | — | — | — | e2e ×2 (2 min 27 s), socle joué, 3 verts, parité verte |
 | /review | ok | 2 min 14 s | — | — | — | APPROVED, PR !12710, budget respecté sans dérogation |
 | /tech-writer | ok | 1 min 06 s | — | — | — | E029, 22 tâches liées, 0 règle modifiée, modèle task-driven |
-| **Total cycle** | | **27 min 47 s** | **8 (4 min 08 s)** | **5 (9 min 54 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **27 min 08 s** | **8 (4 min 08 s)** | **5 (9 min 54 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×7 (13 min 24 s), lint ×12 (2 min 37 s)
 
@@ -222,6 +222,21 @@ La comparaison au même chemin de compilation permet de vérifier les empreintes
 - Apporté par `feature/nova-mss-weda-integration` : `37816018` feat(mss): aligner les mesures de la rédaction, des
   conversations et des fenêtres sur Weda — task-563.
 - Passage de synchronisation (task-539), pas une reprise : `**Reprises**` inchangé, `**Synchronisations**: 1`.
+
+### Passage 4 (revue de la synchronisation) — APPROVED
+
+- **approved at** : client-angular `8a92a04047a753db578d2a350f43f82eff2cf66b` (la fusion de la synchronisation 1).
+- Relecteur : agent `reviewer` (Opus 5.5), sur la seule résolution (`git show --remerge-diff 8a92a040`).
+- ✅ `front/stylelint.config.mjs` : les deux côtés du bloc en conflit sont retirés. Liste `mssPendingMeasures` fusionnée
+  = intersection des deux côtés (15 retraits de task-564, 11 de task-563, aucun commun). Chaque entrée retirée
+  correspond à une feuille migrée par sa task ; aucune feuille migrée ne reste dans la liste. Override
+  `files: mssPendingMeasures` inchangé, `node --check` vert.
+- ✅ Reste de l'arbre : octet pour octet le patch de chaque task (15 et 11 feuilles SCSS). Aucun test ni scénario touché.
+- 4c `contract_impact.py check` : api-mcp aucun impact ; client-mobile aucun impact (avertissement de lecture tolérante,
+  préexistant) ; client-angular aucun impact (idem).
+- 4a / 4b : sans objet (aucun comportement nouveau).
+- Serena : indisponible (`.mjs` et SCSS hors symboles de `serena-angular`), repli `git grep` / `git diff`.
+- Bloquants : aucun. Arbitrages : aucun.
 
 ## Lint log
 
