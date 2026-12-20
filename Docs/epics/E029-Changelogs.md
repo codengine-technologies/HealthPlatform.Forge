@@ -302,7 +302,7 @@
 
 ### v0.18 — task-569 — Commandes de recherche et actions groupées
 
-[client-angular #12717](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12717) — en attente de recette humaine. Commits `3e2140bb` et `119b444b`.
+[client-angular #12717](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12717) — intégrée le 20 décembre 2026 dans `feature/nova-mss-weda-integration`, par le squash `71953529`, après la recette humaine, sans synchronisation. Commits `3e2140bb` et `119b444b`.
 
 #### Implémentation
 
@@ -411,7 +411,7 @@ Au 20 décembre 2026, 21 évolutions sur 22 sont réalisées, dont 4 en attente 
 | task-566 | Mesures du tableau de bord, des widgets et du journal d’audit, onze feuilles couvertes par Stylelint | Intégrée, client-angular #12709 | Aucune |
 | task-567 | Mesures des formulaires, adaptation du titre de contact et suppression de la liste d’attente Stylelint | Intégrée, client-angular #12713 | Aucune |
 | task-568 | Boutons, saisie, sélection et menus Weda de la liste et des dossiers, contrôle des gabarits | Intégrée, client-angular #12715 | Aucune |
-| task-569 | Recherche, historique, choix du patient et des expéditeurs, résultats et actions groupées avec les commandes Weda | Recette en attente, client-angular #12717 | Aucune |
+| task-569 | Recherche, historique, choix du patient et des expéditeurs, résultats et actions groupées avec les commandes Weda | Intégrée, client-angular #12717 | Aucune |
 | task-570 | Commandes de lecture, pièces jointes, synthèses, panneaux et acquittement de biologie | Recette en attente, client-angular #12719 | Aucune |
 | task-571 | Commandes de rédaction, éditeur, conversations, assistant, attribution, rattachement, import et doublons | Recette en attente, client-angular #12721 | Aucune |
 | task-572 | Fiche patient, période de biologie et commandes du tableau de bord | Recette en attente, client-angular #12720 | Aucune |
