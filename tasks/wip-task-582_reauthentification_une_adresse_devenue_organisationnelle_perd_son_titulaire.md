@@ -239,3 +239,58 @@ Aucune donnée réelle : boîte et identités de test.
   commun** : elles peuvent tourner en parallèle sur deux couloirs.
 - **task-583** (CODE-058, journal d'audit) : aucun fichier en commun, parallèle possible.
 - Seul point commun possible : `conventions/csharp.md` (plan de contrôle, fusion ordinaire).
+
+## Branches
+
+> **Pré-flight** — client-angular  basculé : feat/hpf-task-571-composants-de-la-charte-lot-4-redaction (task-571 en done-) → feature/nova-mss-weda-integration @c77cbb36
+> forge           NON MIS À JOUR : des modifications locales seraient écrasées (rien n'a bougé)
+> Synchronisé par la réservation, mesure conservée.
+
+- `api-mail` (pushed) : fix/hpf-task-582-reauthentification-une-adresse-devenue — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-582-reauthentification-une-adresse-devenue
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-582 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 50 s | 1 (51 s) | — | — | api-mail 1B/0T |
+| /develop | ok | 41 min 32 s | 2 (1 min 36 s) | 4 (36 min 58 s) | — | api-mail 2B/4T |
+| /review-code | ok | 2 min 48 s | — | — | — | — |
+| **Total cycle** | | **46 min 12 s** | **3 (2 min 28 s)** | **4 (36 min 58 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : restore ×1 (6.6 s)
+
+## Develop log
+
+- api-mail, 7f752e06, sans changement de DTO ni d’interop. Le registre existant écrit déjà le rôle, le type du rattachement et celui de la boîte. On réutilise FromDirectory avec une seule restriction de promotion. Un membre doit rechoisir l’adresse devenue personnelle. Si l’annuaire ne répond pas, la règle existante reste inchangée. Aucun nouveau type n’est alors connu.
+- La trace désigne la boîte visée et le rôle après décision. La sélection initiale porte encore l’ancien rôle, voire aucune boîte en cas d’échec antérieur. Le résolveur PSC existant complète le nom si nécessaire.
+- Serena : indisponible (MCP absent dans Codex), repli git grep. frontend-design : sans objet. Invitation à rattacher depuis « Mes boîtes » présente dans les deux clients. Aucun geste nouveau.
+- Rouge au 56088339, puis vert ciblé (30 unitaires, 8 intégrations), puis suite complète sur la version finale. Harnais AuditImputationIntegrationTests avec vrai registre PostgreSQL, sélection et verrou réels, Redis, service de nom, puits et lecture du journal réels. Annuaire, opérateur et proxy PSC simulés.
+  - Reauthenticate_ChangedType_AppliesDirectoryQualificationWithoutPromotion — trois appels attendus absents, dont la qualification de FromDirectory pour une organisation.
+  - POST reauthenticate, Reauthenticate_TypePublished_DeterminesResponseAndStoredQualification — Holder au lieu de Member et Member au lieu de ToRequalify. Les deux couples stables étaient verts. Mutation supplémentaire dans OnReauthentication en retirant la garde de promotion du membre, Holder au lieu de ToRequalify dans la réponse. Mutation restaurée et code recompilé. Vérifications du rôle et du type en réponse et en base.
+  - GET contact, Reauthenticate_BecomingOrganizational_ClosesOfflineAccessWithoutVerdict — 200 au lieu de 403 après la réauthentification, accès initial prouvé et absence de verdict vérifiée.
+  - POST account/mailboxes, Reauthenticate_BecomingPersonal_RequiresExplicitDirectoryAttachmentToGainHolder — 409 au lieu du rattachement sur le même identifiant.
+  - GET audit/traces, Reauthenticate_BecomingOrganizational_OtherMemberReadsActualActorAndNewRole — rôle Holder au lieu de Member ou adresse absente si boîte en échec. Contrôle du nom, du RPPS et des deux membres sur la même boîte.
+- Build sans erreur ni avertissement, suite complète 9 348 succès, 19 ignorés, 0 échec, aucun crash. Marqueur vert api-mail posé. DoD vérifiable couverte, consigne dans conventions/csharp.md, CODE-057 reste task (task-582). Socle à jouer et recette manuelle au HAG.
+- Passe qualité §Q effectuée directement sur le diff (outil Claude natif /simplify absent dans Codex). Réemploi du registre, du résolveur et du harnais, aucune simplification supplémentaire. Neuf contrôles mécaniques C# sans résultat.
+- Impact consommateur
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- api-mail approved at `7f752e06`. Relecteur indépendant `reviewer` lancé par Claude Code en lecture seule. Serena : indisponible (permission MCP absente), repli git grep.
+- Qualification, service de gestion, journal et trois fichiers de tests approuvés. Aucun bloquant ni arbitrage. Le type partagé suit l’Annuaire, chaque autre rôle sera relu à sa réauthentification.
+- Suggestions sans blocage — expliciter les dépendances de nom facultatives des harnais (présentes en production) et la priorité du rôle posé par l’appelant dans Impute.
+- Règle 1b vérifiée dans AuditImputationIntegrationTests, routes réelles, PostgreSQL, Redis et journal. TypePublished lit rôle et type (anciens rôles conservés à tort, mutation promue à tort). ClosesOfflineAccessWithoutVerdict lit le 403 (ancien 200). RequiresExplicitDirectoryAttachmentToGainHolder lit le retour en titulaire (ancien 409). OtherMemberReadsActualActorAndNewRole lit la trace (ancien rôle ou adresse absente). Aucun changement de geste ni de catalogue.
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact

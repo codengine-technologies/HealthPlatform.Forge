@@ -3656,7 +3656,7 @@ la lecture non assainie des trois familles (mutations M1 à M3 de task-469).
 
 ## harnais-sans-comportement-api-de-production — un harnais d'intégration garde les filtres et le comportement d'API de `Program.cs`
 
-**Occurrences : 1** (task-469, revue anticipée, reprise 1)
+**Occurrences : 2** (task-469, revue anticipée, reprise 1 et task-578, serveur des tests d’envoi)
 
 `AuditImputationIntegrationTests` montait ses contrôleurs par `AddControllers()` nu : le 400 automatique des
 attributs de validation (`[Required]`, `[MaxLength]`) y restait actif, alors que la production le désactive
@@ -4106,6 +4106,23 @@ synchro arrêtée pour la session restante (task-472, passage 2 : `HasActiveSess
 
 ---
 
+## double-panne-audit — Une trace acceptée doit rester récupérable
+
+**Occurrences : 1** (task-583, CODE-058). Le consommateur comptait la trace comme perdue quand
+PostgreSQL et Redis la refusaient ensemble, alors que le médecin avait déjà reçu un succès.
+
+**Consigne** : une trace d'audit acceptée a les mêmes garanties dans le consommateur que chez
+l'appelant. Ne jamais la jeter. La persister une seule fois. Garder son identifiant, son instant
+et son auteur pendant le rejeu. Réessayer seulement les traces sans confirmation, sans attendre
+une place sur le canal dont on est le seul lecteur. Conserver la contre-pression à saturation.
+
+**Preuve** : provoquer la double panne et rétablir les stockages dans les deux ordres. Vérifier
+dans la réponse du journal le nombre exact, l'auteur et les valeurs de chaque acte
+(`DoubleFailure_EachAcceptedChangeIsReadOnceByTheHolder`). Saturer aussi le canal avec le vrai
+consommateur (`DoubleFailure_FullChannelRefusesTheNextCall_AndTheDrainLosesNothing`).
+
+---
+
 ## echec-de-lot-non-impute-a-tout-le-lot — L'échec d'un lot n'est jamais imputé à toutes ses lignes
 
 **Occurrences : 1** (task-472 — le drain du journal d'audit renvoyait au tampon le lot entier quand une trace était
@@ -4115,12 +4132,26 @@ ou un droit retiré (42501), était traitée comme un poison, ce qui condamnait 
 
 **Consigne** : un échec de lot se trie par **classe d'erreur**. Une faute de contenu (SqlState 22, 23) se cherche par
 dichotomie, et seule la ligne fautive part en quarantaine, relisible, jamais effacée. Une faute d'environnement
-(42, réseau, délai) est passagère : le lot repart entier, sans plafond qui le jette. Une ligne n'est perdue que si son
-tampon de secours échoue aussi, et cette perte se journalise en `Critical`. Les champs texte sont nettoyés des
+(42, réseau, délai) est passagère : le lot repart entier, sans plafond qui le jette. Si le
+tampon échoue aussi, le consommateur garde les traces refusées pour le prochain essai (task-583).
+Les champs texte sont nettoyés des
 caractères que la base refuse (NUL) avant l'écriture.
 
 **Preuve** : `AuditImputationIntegrationTests.ABatchOfTenTraces_…` et `AClass42Failure_IsReplayedWithoutLoss`
 (rouges par mutation, dichotomie retirée et classe 42 rendue poison), `AuditQuarantineTests`.
+
+---
+
+## rôle issu d’une source externe — recalculer la qualification complète
+
+**Occurrences : 1** (task-582, CODE-057)
+
+**Consigne** — À chaque relecture, recalculer un rôle dérivé d’une source externe avec tous les
+attributs qui le fondent. La présence de l’adresse dans l’Annuaire Santé ne suffit pas. Si elle
+devient organisationnelle, le titulaire devient membre et perd la lecture hors ligne. Dans le
+sens inverse, seul un choix dans « Mes boîtes » peut conférer le rôle de titulaire.
+Vérifier le rôle et le type persistés, puis l’accès réel et le rôle lu dans le journal par un
+autre membre. Le contexte de sélection peut encore porter l’ancien rôle.
 
 ---
 
@@ -4135,3 +4166,23 @@ synchro, qui n'avait rien fait.)
 `IsSystemAct` sur la trace émise.
 
 **Preuve** : `EmailBuildingServiceTests`, `BackgroundEnrichmentProcessorTests` (assertions `IsSystemAct`).
+
+---
+
+## corps-facultatif — Distinguer une requête sans corps d’un corps illisible
+
+**Occurrences : 1** (task-578, CODE-042)
+
+Quand le 400 automatique de MVC est désactivé, un paramètre `[FromBody]` nullable peut valoir
+`null` après un échec de désérialisation. L’envoi d’un brouillon utilisait alors la version
+en cache et la supprimait malgré le refus de la dernière modification par le désérialiseur.
+
+**Consigne** — Avant tout effet de bord, vérifier la liaison du corps facultatif. Seul un
+état valide permet le repli sur la version enregistrée. Refuser un corps illisible par
+exception typée à détail fixe avant tout diagnostic qui pourrait recopier un chemin JSON.
+Conserver les filtres de production dans le test HTTP et vérifier les trois cas, corps
+absent, lisible et illisible, jusque dans le stockage et le transport.
+
+**Preuve** — Les tests `DraftSendBody` de `SendPathsEndToEndTests` vérifient le message
+livré dans GreenMail et le brouillon dans Redis. Avant correction, le JSON tronqué et
+la pièce en base64 invalide donnaient tous deux un 200, une livraison et un brouillon supprimé.
