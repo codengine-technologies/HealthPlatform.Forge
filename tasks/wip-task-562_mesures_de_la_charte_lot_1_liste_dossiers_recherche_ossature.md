@@ -134,10 +134,11 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /develop | ok | 8 min 47 s | 2 (43 s) | 1 (1 min 50 s) | — | client-angular 2B/1T |
 | /review-code | ok | 3 min 33 s | — | — | — | — |
 | /sonar | skipped | 0.1 s | — | — | — | api-mail non touché |
-| /lint-angular | failed | 3 min 21 s | 1 (40 s) | — | — | 1 itération(s), client-angular 1B/0T, prescription:build:production dépasse le budget de 395,79 ko |
-| **Total cycle** | | **17 min 28 s** | **4 (2 min 08 s)** | **1 (1 min 50 s)** | **0 (0.0 s)** | |
+| /lint-angular | ok | 11 min 00 s | 4 (2 min 38 s) | 1 (7 min 26 s) | — | 1 itération(s), client-angular 4B/1T, Dérogation humaine limitée à prescription:build:production (+395,79 ko identiques), task-576. 12 cibles de tests vertes, ESLint sans erreur. |
+| /lint-mobile | skipped | 4.3 s | — | — | — | client-mobile non touché |
+| **Total cycle** | | **25 min 12 s** | **7 (4 min 06 s)** | **2 (9 min 17 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : capture ×5 (1 min 37 s), lint ×10 (3 min 32 s)
+Autres commandes mesurées : capture ×5 (1 min 37 s), lint ×11 (4 min 14 s)
 
 ## Develop log
 
@@ -195,3 +196,28 @@ La convention `mesure-hors-charte` et la cible Stylelint MSS contrôlent les fic
 - Seul `stylelint.config.mjs` est couvert par ESLint parmi les 23 fichiers. Auto-correction ciblée sans changement. Patch initial vide, arbre propre au commit poussé `ca2b4462`.
 - Build affecté sans filtre, weda2 (cache), mss, dmp et ins verts. Échec de prescription en production, 1,40 Mo pour 1 Mo autorisé. Aucun budget modifié. Tests affectés avec couverture et second lint non exécutés. Arrêt à l’étape 2 selon le playbook, voir [question](../questions/task-562.md). Pas de /e2e ni de PR.
 - Outillage de capture uniquement, le processus parent de service a terminé en 143 après les prises de vue. Arrêt ciblé du serveur weda2 de la capture et démontage par STOP du backend vérifiés. Pour les captures longues, conserver la session du lanceur active jusqu’au STOP.
+
+### Reprise du 20 décembre 2026 sur forge-2
+
+[Décision humaine](../questions/task-562.md) du 20 décembre 2026. **Échec maintenu et dérogation limitée à `prescription:build:production` pour task-562.** Aucune modification de `apps/prescription/project.json`, aucun projet écarté du build ou des tests. La correction est suivie par task-576, publiée en todo.
+
+Depuis `front`, exécution de `npx nx build prescription --configuration=production --output-style=static` avec Node 24.24.0, les mêmes dépendances (manifestes et verrou identiques), dans deux arbres séparés avec des caches Nx vierges. Les trois fichiers initiaux ont les mêmes noms avec empreinte et les mêmes tailles.
+
+| Révision | Total brut | Transfert estimé | Limite | Dépassement | Sortie |
+|---|---|---|---|---|---|
+| `origin/feature/nova-mss-weda-integration` seule, copie jetable `c36ec06e` | 1,40 Mo | 270,54 ko | 1 Mo | 395,79 ko | 1 |
+| task-562, `ca2b4462` | 1,40 Mo | 270,54 ko | 1 Mo | 395,79 ko | 1 |
+
+> [ERROR] bundle initial exceeded maximum budget. Budget 1.00 MB was not met by 395.79 kB with a total of 1.40 MB.
+
+Le build Nx affected complet, base `origin/feature/nova-mss-weda-integration`, tête `HEAD`, parallélisme 3, confirme cet unique échec. Les quatre autres builds passent sans lecture du cache. Tests affected avec couverture et sortie JUnit sur un cache Nx neuf, sans option de saut. ESLint seul est limité à `tag:scope:mss` par le repli task-367.
+
+| Itération | Avant | Après | Build | Tests |
+|---|---|---|---|---|
+| 1/5, suite | 0 erreur, 109 avertissements | 0 erreur, 109 avertissements | 4 verts, seul prescription en échec dérogé | 12 cibles vertes sans cache, 11 473 tests JUnit sans échec |
+
+Second lint sur mss, mss-lib et mss-e2e réussi. Respectivement 0, 57 et 52 avertissements hors diff. Aucun correctif supplémentaire, arbre propre et commit inchangé.
+
+## Lint mobile log
+
+- skipped — no mobile change
