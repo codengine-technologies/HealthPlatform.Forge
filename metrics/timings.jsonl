@@ -16439,3 +16439,20 @@
 {"ts":"2026-12-20T13:35:28+01:00","run_id":"-","type":"step","task":"task-576","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":466105}
 {"ts":"2026-12-20T13:35:28+01:00","run_id":"-","type":"step_start","task":"task-576","step":"review-code"}
 {"ts":"2026-12-20T13:36:38+01:00","run_id":"-","type":"step","task":"task-576","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":69915}
+{"ts":"2026-12-20T13:36:46+01:00","run_id":"-","type":"step_start","task":"task-576","step":"sonar"}
+{"ts":"2026-12-20T13:36:46+01:00","run_id":"-","type":"step","task":"task-576","step":"sonar","status":"skipped","note":"api-mail non touché","iterations":null,"duration_ms":316}
+{"ts":"2026-12-20T13:36:47+01:00","run_id":"-","type":"step_start","task":"task-576","step":"lint-angular"}
+{"ts":"2026-12-20T13:36:51+01:00","run_id":"-","type":"cmd","task":"task-576","step":"lint-angular","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx nx show projects --affected --base=origin/feature/nova-mss-weda-integration --head=HEAD --projects=tag:scope:mss","duration_ms":3339,"exit_code":0}
+{"ts":"2026-12-20T13:36:55+01:00","run_id":"-","type":"cmd","task":"task-576","step":"lint-angular","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx nx run-many -t lint --projects=prescription","duration_ms":3391,"exit_code":0}
+{"ts":"2026-12-20T13:37:06+01:00","run_id":"-","type":"cmd","task":"task-576","step":"lint-angular","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx eslint --format json --no-warn-ignored apps/prescription/src/app/app.routes.ts apps/prescription/src/app/app.routes.spec.ts","duration_ms":11013,"exit_code":0}
+{"ts":"2026-12-20T13:37:19+01:00","run_id":"-","type":"step","task":"task-576","step":"lint-angular","status":"ok","note":"aucun projet MSS affecté, prescription vert","iterations":null,"duration_ms":32136}
+{"ts":"2026-12-20T13:37:20+01:00","run_id":"-","type":"step_start","task":"task-576","step":"lint-mobile"}
+{"ts":"2026-12-20T13:37:20+01:00","run_id":"-","type":"step","task":"task-576","step":"lint-mobile","status":"skipped","note":"client-mobile non touché","iterations":null,"duration_ms":217}
+{"ts":"2026-12-20T13:37:21+01:00","run_id":"-","type":"step_start","task":"task-576","step":"e2e"}
+{"ts":"2026-12-20T13:40:53+01:00","run_id":"-","type":"cmd","task":"task-576","step":"e2e","repo":"client-mobile","kind":"e2e","label":"both","cwd":"Client/Mobile","cmd":"npm run e2e:headless:all","duration_ms":209799,"exit_code":0}
+{"ts":"2026-12-20T13:41:04+01:00","run_id":"-","type":"cmd","task":"task-576","step":"e2e","repo":"api-mail","kind":"e2e","label":"gate","cwd":".","cmd":"dotnet Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog Api/Mail/e2e/scenarios.yml --scope socle --report mobile=/tmp/forge-e2e/task-576/mobile-report.json --report angular=/tmp/forge-e2e/task-576/angular-report.json --out /tmp/forge-e2e/task-576/e2e-log.md","duration_ms":689,"exit_code":0}
+{"ts":"2026-12-20T13:41:17+01:00","run_id":"-","type":"step","task":"task-576","step":"e2e","status":"ok","note":"socle + 0 scénarios créés, mobile 1/1, angular 2/2, parité verte","iterations":null,"duration_ms":236171}
+{"ts":"2026-12-20T13:41:18+01:00","run_id":"-","type":"step_start","task":"task-576","step":"review"}
+{"ts":"2026-12-20T13:41:52+01:00","run_id":"-","type":"step","task":"task-576","step":"review","status":"ok","note":"","iterations":null,"duration_ms":34449}
+{"ts":"2026-12-20T13:41:53+01:00","run_id":"-","type":"step_start","task":"task-576","step":"tech-writer"}
+{"ts":"2026-12-20T13:41:53+01:00","run_id":"-","type":"step","task":"task-576","step":"tech-writer","status":"skipped","note":"aucun EPIC lié","iterations":null,"duration_ms":192}
