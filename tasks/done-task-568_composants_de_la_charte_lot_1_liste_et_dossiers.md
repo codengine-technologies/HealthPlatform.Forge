@@ -131,7 +131,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 2 min 43 s | — | — | — | e2e ×2 (2 min 19 s), Socle + 0 scénarios créés, parité verte sur la branche de la PR #424 à 301ef3ae |
 | /review | ok | 2 min 49 s | 2 (40 s) | 1 (1 min 41 s) | — | client-angular 2B/1T, APPROVED, 8 critères vérifiés, PR #12715 en attente de recette humaine |
-| **Total cycle** | | **28 min 50 s** | **15 (6 min 21 s)** | **27 (1 h 35 min)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 36 s | — | — | — | E029, 22 tâches liées, 0 règle modifiée, task-driven |
+| **Total cycle** | | **29 min 26 s** | **15 (6 min 21 s)** | **27 (1 h 35 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×19 (6 min 51 s)
 

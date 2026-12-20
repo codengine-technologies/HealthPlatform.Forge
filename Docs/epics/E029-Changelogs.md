@@ -280,15 +280,36 @@
 
 ---
 
+### v0.17 — task-568 — Commandes de la liste, des dossiers et des bandeaux
+
+[client-angular #12715](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12715) porte le label `awaiting-human-merge`. La recette doit comparer les écrans à la branche d’intégration et vérifier au clavier le déplacement des messages, la gestion des dossiers, les étiquettes et le changement de boîte.
+
+#### Implémentation
+
+- Dans `Client/Angular/front/libs/mss/src/`, 69 des 70 boutons natifs du lot, deux champs et une case passent aux composants Weda. Les trois menus utilisent `ds-dropdown-menu`. Le sélecteur conserve un bouton multiligne pour que le motif de refus reste lisible.
+- Les directives `ui/mss-control.directive.ts` et `ui/mss-menu.directive.ts` reportent les noms et la navigation clavier sur les commandes internes et relient les menus à leur déclencheur. Les sélecteurs Playwright de `functional.e2e.ts` et `live-ai.e2e.ts` suivent ces contrôles.
+- `native-controls.spec.ts` compte les boutons, saisies et listes natives par fichier. Les lots suivants retireront les fichiers migrés de la liste d’attente. Seule la ligne de boîte bénéficie d’une exception motivée. Voir aussi la convention `composant-natif`.
+- Aucun changement de contrat, d’habilitation, de dépendance NuGet ni de catalogue. Les trois consommateurs sont sans impact. SonarQube hors périmètre pour cette évolution Angular.
+
+#### Vérifications et limites
+
+- Avant migration, le contrôle des gabarits a échoué sur 13 fichiers et les tests d’action ont produit 33 échecs. Une mutation temporaire des événements a révélé 72 liaisons manquantes dans 12 gabarits. Les tests vérifient les noms accessibles, le clavier et la désactivation.
+- Build weda2 et suite Angular verts sur 13 projets. Pour les quatre projets affectés, 5 519 tests avec couverture sans cache dont 2 827 dans mss-lib. Aucun avertissement ESLint sur les lignes ajoutées. Les 109 avertissements des trois projets MSS et les 21 avertissements Stylelint subsistent.
+- Sur 53 parcours Angular ciblés, 51 avaient réussi au premier passage. Après correction du faux fournisseur dans la [PR api-mail #424](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/424), E2E-AI-001 et E2E-AI-002 ont réussi sur les deux clients au premier essai. Le socle a utilisé la branche de cette PR à `301ef3ae`, hors develop. Deux tests Angular et un test mobile verts, parité verte et démontage complet.
+- La synchronisation avec `45aede97` conserve le diff approuvé à l’identique. La revue propose de vérifier les rôles des options, le coût de `ngAfterViewChecked`, la stabilité de `_IdGenerator`, les espaces dans les identifiants, le nom de l’hôte de `ds-input` et le positionnement de la carte dans le conteneur CDK.
+
+---
+
 ## Annexe A — Cartographie des briques applicatives
 
-*À compléter.*
+- `Client/Angular/front/libs/mss/src/features/mail/` regroupe la liste, ses actions et ses dossiers. Les contrôles partagés vivent dans `ui/` et le contrôle des gabarits dans `native-controls.spec.ts`.
+- `Client/Angular/front/e2e/mss-e2e/specs/` porte les parcours Angular qui vérifient la messagerie avec le backend de test.
 
 ---
 
 ## Annexe B — Inventaire fonctionnel
 
-*À compléter.*
+Au 20 décembre 2026, 17 évolutions sur 22 sont réalisées, dont une en attente de recette. Le premier lot de commandes porte sur 57 fichiers, dont 17 fichiers de tests unitaires. Les cinq lots restants couvrent 49 fichiers et 250 contrôles natifs dans la liste d’attente.
 
 ---
 
@@ -312,3 +333,4 @@
 | task-565 | Mesures de la fiche patient, de la chronologie, des documents et des jauges de biologie | Intégrée, client-angular #12711 | Aucune |
 | task-566 | Mesures du tableau de bord, des widgets et du journal d’audit, onze feuilles couvertes par Stylelint | Intégrée, client-angular #12709 | Aucune |
 | task-567 | Mesures des formulaires, adaptation du titre de contact et suppression de la liste d’attente Stylelint | Intégrée, client-angular #12713 | Aucune |
+| task-568 | Boutons, saisie, sélection et menus Weda de la liste et des dossiers, contrôle des gabarits | Recette en attente, client-angular #12715 | Aucune |
