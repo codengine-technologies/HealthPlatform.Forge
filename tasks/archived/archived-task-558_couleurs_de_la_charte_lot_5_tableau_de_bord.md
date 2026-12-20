@@ -134,8 +134,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /lint-mobile | skipped | 1.1 s | — | — | — | synchronisation 1 — client-mobile non touché |
 | /e2e | ok | 1 min 32 s | — | — | — | e2e ×5 (4 min 10 s) |
 | /review | ok | 1.0 s | — | — | — | — |
-| /tech-writer | ok | 44 s | — | — | — | — |
-| **Total cycle** | | **7 min 29 s** | **6 (2 min 00 s)** | **9 (8 min 23 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 0.9 s | — | — | — | E029 : lot 558-560 livré |
+| **Total cycle** | | **6 min 45 s** | **6 (2 min 00 s)** | **9 (8 min 23 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×12 (2 min 28 s)
 
@@ -359,3 +359,11 @@ Socle + 0 scénarios créés
 - client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12699
 
 Cible `feature/nova-mss-weda-integration`, label `awaiting-human-merge`. Recette et fusion humaines.
+
+## Merged
+
+- Date : 2026-12-20, sur demande de l'humain (« finis le merge » du lot E029, attestation HAG), après la
+  synchronisation 1.
+- client-angular : PR 12699 complétée (squash) dans `feature/nova-mss-weda-integration` → `54f54a75`, label retiré,
+  branche source supprimée sur TFS, branche locale supprimée. Fusion simulée sans conflit avant la complétion.
+- Nuit e2e : nuit du 2026-12-20 verte. CI `develop` : sans objet. Staging : aucune.

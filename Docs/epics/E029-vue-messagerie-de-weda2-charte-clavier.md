@@ -66,9 +66,9 @@ Le médecin retrouve dans la messagerie les repères visuels et les mots qu'il c
 | Rédaction et conversation | Reconnaître les commandes de rédaction, de conversation et de l’assistant aux couleurs de Weda. | task-550 | ✅ Validée |
 | Lecture des messages | Lire les pièces jointes et distinguer une anomalie d’une valeur critique dans l’anneau et le message. | task-551 | ✅ Validée |
 | Fiche patient et biologie | Distinguer les résultats normaux, anormaux et critiques dans la grille et sur les jauges. | task-557 | ✅ Validée |
-| Tableau de bord | Repérer les messages non lus et distinguer les anomalies des résultats critiques. | task-558 | 🟢 Prête à valider |
-| Journal des actes | Retrouver un acte, son auteur et son résultat dans le journal. | task-559 | 🟢 Prête à valider |
-| Carnet de contacts | Repérer le contact sélectionné et les fiches sans adresse MSSanté. | task-560 | 🟢 Prête à valider |
+| Tableau de bord | Repérer les messages non lus et distinguer les anomalies des résultats critiques. | task-558 | ✅ Validée |
+| Journal des actes | Retrouver un acte, son auteur et son résultat dans le journal. | task-559 | ✅ Validée |
+| Carnet de contacts | Repérer le contact sélectionné et les fiches sans adresse MSSanté. | task-560 | ✅ Validée |
 | Réglages et boîtes | Repérer les commandes des réglages, signatures, modèles et boîtes. | task-561 | Prévue |
 | Espacement de la liste | Lire les dossiers, les résultats de recherche et les messages avec les espacements de Weda. | task-562 | Prévue |
 | Espacement en rédaction | Retrouver les mêmes espacements en rédigeant un message et dans les fenêtres de dialogue. | task-563 | Prévue |
@@ -211,9 +211,9 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Rédaction et conversation | ✅ Validée | 100 % | task-550 |
 | Lecture des messages | ✅ Validée | 100 % | task-551 |
 | Fiche patient et biologie | ✅ Validée | 100 % | task-557 |
-| Tableau de bord | 🟢 Prête à valider | 100 % | task-558 |
-| Journal des actes | 🟢 Prête à valider | 100 % | task-559 |
-| Carnet de contacts | 🟢 Prête à valider | 100 % | task-560 |
+| Tableau de bord | ✅ Validée | 100 % | task-558 |
+| Journal des actes | ✅ Validée | 100 % | task-559 |
+| Carnet de contacts | ✅ Validée | 100 % | task-560 |
 | Réglages et boîtes | Prévue | 0 % | task-561 |
 | Espacement de la liste | Prévue | 0 % | task-562 |
 | Espacement en rédaction | Prévue | 0 % | task-563 |
