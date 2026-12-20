@@ -17246,3 +17246,4 @@
 {"ts":"2026-12-20T20:41:23+01:00","run_id":"-","type":"step","task":"task-571","step":"e2e","status":"ok","note":"socle, parité verte","iterations":null,"duration_ms":345851}
 {"ts":"2026-12-20T20:41:24+01:00","run_id":"-","type":"step_start","task":"task-571","step":"review"}
 {"ts":"2026-12-20T20:47:19+01:00","run_id":"-","type":"step","task":"task-571","step":"review","status":"ok","note":"PR Azure DevOps #12721 ouverte, en attente de recette humaine","iterations":null,"duration_ms":355382}
+{"ts":"2026-12-20T20:47:25+01:00","run_id":"-","type":"step_start","task":"task-571","step":"tech-writer"}
