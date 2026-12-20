@@ -1,7 +1,8 @@
-# todo-task-569.md — Composants de la charte, lot 2 : recherche
+# todo-task-571.md — Composants de la charte, lot 4 : rédaction, conversation, assistant et fenêtres
 
 **Repos**: client-angular
-**Dependencies**: task-562 (mergée : mesures), task-568 (mergée : garde-fou)
+**Couloir**: forge-3
+**Dependencies**: task-563 (mergée : mesures), task-568 (mergée : garde-fou)
 **Epic**: E029
 
 > **Origine** : demande humaine du 2026-12-19 : « ajoute des tâches pour finir ce travail d'alignement » avec le design
@@ -26,13 +27,16 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 
   | Dossier | `<button>` | `<input>` | `<select>` | `<textarea>` | `ds-button` déjà |
   |---|---|---|---|---|---|
-  | `features/mail/components/mail-search/` | 5 | 7 | 1 | — | 2 |
-  | `features/mail/components/mail-search-bulk/` | 3 | 1 | — | — | 2 |
-  | `features/mail/components/mail-search-history/` | 2 | — | — | — | — |
-  | `features/mail/components/mail-search-results/` | 4 | — | — | — | 1 |
-  | `features/mail/components/mail-search/mail-search-patient-picker/` | 2 | 1 | — | — | — |
-  | `features/mail/components/mail-search/mail-search-sender-picker/` | 2 | 1 | — | — | — |
-  | **Total** | **18** | **10** | **1** | **0** | **5** |
+  | `features/mail/components/mail-compose/` | 15 | 5 | — | — | 11 |
+  | `ui/html-editor/` | 17 | — | — | 1 | — |
+  | `features/mail/components/mail-conversation/` | 6 | 1 | — | 1 | 6 |
+  | `features/mail/components/ai-chat-panel/` | 4 | — | — | 1 | — |
+  | `features/mail/components/duplicate-cleanup-dialog/` | 4 | 1 | — | — | — |
+  | `features/mail/components/patient-attachment-dialog/` | 12 | 2 | — | — | — |
+  | `features/mail/components/manual-attachment-panel/` | 8 | — | — | — | — |
+  | `features/mail/components/mail-assignee-picker/` | — | — | 1 | — | — |
+  | `features/mail/components/weda-import/` | 1 | — | — | 1 | 3 |
+  | **Total** | **67** | **9** | **1** | **4** | **20** |
 
 ## Règles
 
@@ -75,12 +79,13 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 ## Manual Test Plan
 
 - Backend : `cd Api/Mail && dotnet run --project src/AppHost` (profil de développement habituel).
-- weda2 : `cd Client/Angular/front && npm run start:weda2`, puis la page `/mail`, la recherche.
+- weda2 : `cd Client/Angular/front && npm run start:weda2`, puis la page `/mail`.
 - Avant de monter la branche, faire une capture de chaque écran ci-dessous sur `feature/nova-mss-weda-integration`.
 
-1. **Recherche** : champ, critères (patient, expéditeur, dates), historique.
-2. **Résultats** et **actions en masse**.
-3. Au clavier (Tab, Entrée, Espace), chaque bouton et champ du lot s'atteint et s'active comme avant ; son focus est visible.
+1. **Rédaction** : destinataires, pièces jointes, envoi, barre de l'éditeur (aussi dans Signatures et Modèles).
+2. **Conversation** et **assistant**.
+3. **Fenêtres** : doublons, pièce jointe au patient, pièce jointe manuelle, choix d'un destinataire interne.
+4. Au clavier (Tab, Entrée, Espace), chaque bouton et champ du lot s'atteint et s'active comme avant ; son focus est visible.
 
 ## Conformité santé / Ségur / ANS
 
