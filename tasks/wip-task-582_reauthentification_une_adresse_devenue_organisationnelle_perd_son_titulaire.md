@@ -260,7 +260,8 @@ Aucune donnée réelle : boîte et identités de test.
 | /sonar | ok | 46 min 23 s | 1 (1 min 30 s) | 5 (35 min 42 s) | 3 (8 min 05 s) | api-mail 1B/5T |
 | /lint-angular | skipped | 1.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
-| **Total cycle** | | **1 h 32 min** | **4 (3 min 59 s)** | **9 (1 h 12 min)** | **3 (8 min 05 s)** | |
+| /e2e | ok | 4 min 32 s | — | — | — | e2e ×2 (3 min 30 s) |
+| **Total cycle** | | **1 h 37 min** | **4 (3 min 59 s)** | **9 (1 h 12 min)** | **3 (8 min 05 s)** | |
 
 Autres commandes mesurées : restore ×1 (6.6 s)
 
@@ -323,3 +324,33 @@ client-angular : aucun impact
 
 ## Lint mobile log
 - skipped — no mobile change
+
+## E2E log
+
+**Flaky récurrent à stabiliser** — E2E-COMPOSE-001 sur Angular, 11ᵉ occurrence. Le clic de suppression a dépassé 15 s, puis le scénario a réussi au second essai. Hors socle, la quarantaine Angular E2E-COMPOSE-002 a 73 jours et task-350 est archivée. Retrait réservé à l’humain.
+
+Socle + 0 scénarios créés — aucune nouvelle version.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile cf4ec4d8 | api-mail 7f752e06 | verte, jouée avec Angular | 1 vert | 209,023 s |
+| angular 40d21121 | api-mail 7f752e06 | verte, jouée avec mobile | 1 vert, 1 flaky | 206,427 s |
+
+- Montage partagé mesuré en secondes. Build 18,902, reset 1,157, AppHost 34,433, seed 40,331. Mobile, application 0,084, suite 43,747, parité 0,576, attente Angular 67,376, démontage 2,048. Angular, backend 96,105, application 0,136, suite 109,432, parité 0,730.
+- Catalogue de la branche api-mail au 7f752e06. Aucun parcours modifié, aucune quarantaine jouée, aucune divergence sur le périmètre. Rapports exécutés et périmètre socle vérifiés. Démontage complet, six ports libres et aucun conteneur résiduel.
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+**Flaky (vert au second essai, non bloquant)** (1) :
+
+- [angular] « rédaction — envoyer, recevoir, lire, supprimer » (E2E-COMPOSE-001)
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ⚠️ flaky | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
