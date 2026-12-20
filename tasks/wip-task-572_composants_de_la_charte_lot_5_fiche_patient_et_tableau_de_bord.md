@@ -119,11 +119,11 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 02 s | — | — | — | — |
-| /develop | ok | 26 min 35 s | 4 (2 min 49 s) | 24 (50 min 36 s) | — | client-angular 4B/24T, 13 cibles vertes, 19 scénarios ciblés verts |
+| /develop | ok | 11 min 53 s | 5 (3 min 33 s) | 33 (1 h 12 min) | — | client-angular 5B/33T, Reprise 1, trois preuves rouges corrigées, 19 scénarios verts |
 | /review-code | changes | 3 min 20 s | — | — | — | reprise 1 |
-| **Total cycle** | | **31 min 58 s** | **4 (2 min 49 s)** | **24 (50 min 36 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **17 min 16 s** | **5 (3 min 33 s)** | **33 (1 h 12 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×6 (1 min 53 s)
+Autres commandes mesurées : lint ×9 (2 min 38 s)
 
 ## Develop log
 
@@ -153,6 +153,14 @@ Autres commandes mesurées : lint ×6 (1 min 53 s)
 - Avant et après cette passe, npm run build (nx build weda2) et npm test passent (13 cibles, dont 9 en cache sur le dernier passage). Stylelint MSS et TypeScript des specs e2e passent. ESLint sur les 53 fichiers après dernière retouche, 0 erreur. Marqueur vert client-angular posé sur 598e460f, branche poussée.
 - DOD vérifiable à ce stade : 7/8. Reste le socle /e2e. Comparaison des captures et parcours clavier complet à la recette humaine.
 - Suite : /review task-572 --code.
+
+### Reprise 1 après /review
+
+- B1 — patient-card.component.spec.ts, deux échecs avec deux appels au lieu d’un. Le filtre de répétition Espace en capture sur les cases bloque la seconde bascule, y compris après un enregistrement et une relecture immédiats. Les deux tests passent.
+- B2 — Vitest ne charge pas les styles réels. Sonde Playwright temporaire dans weda2 monté sur les vues de DASH-001 et BIO-011. Sur des copies des boutons rendus avec un texte assez long pour dépasser une ligne, le contenu dépassait de 84 px (retard), 96 px (acquittement), 48 px (étiquette) et 48 px (section repliée). Après renforcement de la spécificité des règles de hauteur sous chaque hôte, zéro dépassement sur les quatre mêmes mesures. À 160 px de large, 120 px de contenu dans 122 px de hauteur pour chaque bouton. Aucun changement de parcours ni de version.
+- B3 — biology-timeline.component.spec.ts, Flèche bas puis Tab laissait 3 mois au lieu de 6. Les raccourcis sur la liste fermée appliquent la période à la grille, dont le nombre de colonnes est vérifié. Les touches de navigation, la première lettre, les chiffres et la sélection dans la liste ouverte sont vérifiés dans la même spec. Les raccourcis de base ont été vérifiés sur une liste native Chromium.
+- Relecture du diff 598e460f..d3690c4a et des usages par git grep. Écoute limitée aux composants et retirée à leur destruction, aucun changement des autres champs, des appels serveur ou du design system. Passe qualité manuelle et vérifications mécaniques sans correction supplémentaire. Prévention dans conventions/angular.md, rubrique composant-natif.
+- Commit d3690c4a poussé. Stylelint et ESLint sans erreur, build et npm test verts (13 cibles, dont 9 en cache), 145/145 tests ciblés. Les 19 scénarios Angular du passage initial rejoués après correction sont verts sans nouvel essai. Marqueur vert renouvelé. Suite /review task-572 --code.
 
 ## Code Review Summary
 

@@ -300,6 +300,24 @@
 
 ---
 
+### v0.18 — task-569 — Commandes de recherche et actions groupées
+
+[client-angular #12717](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12717) — en attente de recette humaine. Commits `3e2140bb` et `119b444b`.
+
+#### Implémentation
+
+- Dans `Client/Angular/front/libs/mss/src/features/mail/components/mail-search*/`, migration de 18 boutons, sept champs, une liste et une case vers Weda. Les six gabarits quittent la liste d’attente de `native-controls.spec.ts`. Du et Au conservent le calendrier natif, les flèches par segment et la gestion des saisies incomplètes.
+- `SearchFieldDirective` cible le champ intérieur pour le raccourci de recherche et les listes de suggestions. `MssControlDirective` propage les noms et états. Le premier Échap ferme les types de document, le suivant les critères. Les tests de `mail-list` et `front/e2e/mss-e2e/specs/functional.e2e.ts` utilisent les contrôles intérieurs.
+- Aucun changement de contrat, de dépendance NuGet, de catalogue ni d’habilitation. Les trois consommateurs sont sans impact. Sonar hors périmètre, api-mail inchangé.
+
+#### Vérifications et limites
+
+- 41 échecs sur 166 tests ciblés avant migration, puis 166 réussites. Les débranchements temporaires ont fait échouer les assertions attendues, dont E2E-SEARCH-012 sur la sélection. Treize parcours ciblés verts, E2E-SEARCH-002 au rejeu après un délai de réponse dépassé.
+- Build weda2 et suite de 13 projets verts. Sur quatre projets affectés, 5 525 tests avec couverture sans cache dont 2 833 dans mss-lib. ESLint sans erreur, 109 avertissements sur les trois projets MSS, aucun sur les lignes ajoutées. Socle exécuté sur mobile (1/1) et Angular (2/2), parité verte.
+- À vérifier en recette, une entrée longue de l’historique et la fermeture par clic extérieur lorsque les types de document sont ouverts. Les deux dates restent des exceptions explicites au contrôle des gabarits.
+
+---
+
 ## Annexe A — Cartographie des briques applicatives
 
 - `Client/Angular/front/libs/mss/src/features/mail/` regroupe la liste, ses actions et ses dossiers. Les contrôles partagés vivent dans `ui/` et le contrôle des gabarits dans `native-controls.spec.ts`.
@@ -309,7 +327,7 @@
 
 ## Annexe B — Inventaire fonctionnel
 
-Au 20 décembre 2026, 17 évolutions sur 22 sont réalisées, dont une en attente de recette. Le premier lot de commandes porte sur 57 fichiers, dont 17 fichiers de tests unitaires. Les cinq lots restants couvrent 49 fichiers et 250 contrôles natifs dans la liste d’attente.
+Au 20 décembre 2026, 18 évolutions sur 22 sont réalisées, dont une en attente de recette. Sur la branche de task-569, la liste d’attente compte encore 43 fichiers et 221 contrôles natifs. Les deux champs de date de la recherche figurent dans les exceptions.
 
 ---
 
@@ -333,4 +351,5 @@ Au 20 décembre 2026, 17 évolutions sur 22 sont réalisées, dont une en attent
 | task-565 | Mesures de la fiche patient, de la chronologie, des documents et des jauges de biologie | Intégrée, client-angular #12711 | Aucune |
 | task-566 | Mesures du tableau de bord, des widgets et du journal d’audit, onze feuilles couvertes par Stylelint | Intégrée, client-angular #12709 | Aucune |
 | task-567 | Mesures des formulaires, adaptation du titre de contact et suppression de la liste d’attente Stylelint | Intégrée, client-angular #12713 | Aucune |
-| task-568 | Boutons, saisie, sélection et menus Weda de la liste et des dossiers, contrôle des gabarits | Recette en attente, client-angular #12715 | Aucune |
+| task-568 | Boutons, saisie, sélection et menus Weda de la liste et des dossiers, contrôle des gabarits | Intégrée, client-angular #12715 | Aucune |
+| task-569 | Recherche, historique, choix du patient et des expéditeurs, résultats et actions groupées avec les commandes Weda | Recette en attente, client-angular #12717 | Aucune |
