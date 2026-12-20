@@ -141,3 +141,58 @@ Banc e2e seulement : aucune donnée réelle, aucun écran modifié.
 - **MSSanté** : non applicable — le transport (GreenMail du banc) ne change pas
 - **Sécurité / confidentialité** : la séparation du contexte non fiable en production (task-474) est **conservée** ;
   le double ne journalise pas les contenus reçus
+
+## Branches
+
+> **Pré-flight** : client-angular basculé : feat/hpf-task-563-mesures-de-la-charte-lot-2-redaction (task-563 en archived-) → feature/nova-mss-weda-integration @45aede97.
+> forge NON MIS À JOUR : des modifications locales seraient écrasées (rien n'a bougé). Journal synchronisé par lane.sh sync avant réservation.
+
+- `api-mail` (pushed) : fix/hpf-task-581-faux-fournisseur-ia-e2e-compter-les — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-581-faux-fournisseur-ia-e2e-compter-les
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-581 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 39 s | — | — | — | — |
+| /develop | ok | 1 h 14 min | 1 (26 s) | 6 (1 h 12 min) | — | api-mail 1B/5T, client-mobile 0B/1T, e2e ×3 (6 min 42 s) |
+| /review-code | ok | 1 min 15 s | — | — | — | — |
+| **Total cycle** | | **1 h 17 min** | **1 (26 s)** | **6 (1 h 12 min)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : restore ×1 (7.7 s)
+
+## Develop log
+
+- Dépôt touché : api-mail, uniquement sous `tests/`. Aucun changement de DTO, SDK, interop, client, catalogue ni code de production.
+- Serena : indisponible (MCP absent), repli git grep. Appelants vérifiés dans FakeAiServer et FakeOpenAiServer, dont la sélection de classification avant Reply.
+- frontend-design : sans objet.
+- Avant correctif à e31d4d17, FakeAiTests donnait 11 verts et 2 rouges. ChatTurn_WithMailContext_CountsOnlyQuestionsAcrossTwoTurns renvoyait n°2 et n°3 au lieu de n°1 et n°2. ChatTurn_WithPromptMarkersInMail_StillAnswersTheQuestion prenait le contexte pour une classification. Après correctif, les 13 tests passent, dont ChatTurn_QuotesTheQuestion_AndIsNumberedByTheQuestionsAsked sans contexte.
+- Seul le message utilisateur encadré par les deux délimiteurs de production juste après le système de conversation est écarté avant le choix du script. Le double conserve les tours suivants, y compris les questions rejouées. Aucun journal de contenu.
+- Règle 1b sans objet pour les endpoints produit, dont aucun comportement ne change. Preuve d’intégration sur la pile réelle avec fournisseur externe simulé, E2E-AI-001 et E2E-AI-002 v1. Rouge mobile local avant correction aux deux essais, n°2 à la première question. Rouge Angular repris du constat de forge-3 sur deux montages. Rejeu ciblé des deux clients avec --serve-only et --grep 'E2E-AI-00[12]' --retries=0, 2/2 verts par client. Prévention dans les trous du filet de conventions/e2e.md.
+- Build Debug vert, zéro avertissement. Première suite complète : 9 331 réussis, 19 ignorés, 1 échec hors diff. ThreadCountsScopedLoadTests.AddingForeignMailsDoesNotReadMoreRows, 23505 à l’insertion de 40 UID tirés au hasard, vert au rejeu ciblé sans changement. Récidive notée dans conventions/csharp.md, identifiant-aleatoire-sous-index-unique. Suite complète relancée.
+- Rejeu intégral au vert sur le même code : 9 332 réussis, 19 ignorés, 0 échec. Commit api-mail 301ef3ae poussé. Marqueur vert de /develop posé.
+- Passe qualité §Q sur le diff, en lecture directe (commande native /simplify absente de Codex). Réutilisation de Wrap et DistinctQuestions, traitement du contexte avant concaténation, contrôles mécaniques C# sans résultat. Aucune simplification appliquée.
+- DOD vérifiée, passage du socle et rapport final à produire par /e2e. Contrats contrôlés par contract_impact.py :
+
+    api-mcp        : aucun impact
+    client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+    client-mobile  : aucun impact
+    client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+    client-angular : aucun impact
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- api-mail approved at `301ef3ae`. Relecteur indépendant : reviewer (Claude Code, lecture seule). Serena : indisponible (connexion en cours), repli git grep / Grep.
+- ✅ FakeAiScript.cs : position, rôle et délimiteurs conformes à BuildChatHistory. Les deux serveurs simulés sélectionnent le bon script. Aucun contenu journalisé.
+- ✅ FakeAiTests.cs : deux tours, texte de contexte en forme de question ou de consigne, ancien cas sans contexte conservé. Aucun bloquant ni arbitrage.
+- Règle 1b : aucun endpoint produit modifié. Numérotation du double → E2E-AI-001 et E2E-AI-002 v1 inchangés → rouges sur mobile localement et sur Angular sur forge-3, verts sur les deux voies au rejeu ciblé. Aucun changement de parcours ni de catalogue.
+- Contrats vérifiés à la revue :
+
+    api-mcp        : aucun impact
+    client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+    client-mobile  : aucun impact
+    client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+    client-angular : aucun impact
