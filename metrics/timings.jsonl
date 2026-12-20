@@ -16841,3 +16841,6 @@
 {"ts":"2026-12-20T16:02:10+01:00","run_id":"-","type":"step","task":"task-567","step":"review","status":"ok","note":"","iterations":null,"duration_ms":82661}
 {"ts":"2026-12-20T16:02:16+01:00","run_id":"-","type":"step_start","task":"task-567","step":"tech-writer"}
 {"ts":"2026-12-20T16:03:19+01:00","run_id":"-","type":"step","task":"task-567","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":63783}
+{"ts":"2026-12-20T16:17:07+01:00","run_id":"-","type":"step_start","task":"audit-2026-12-20-boite-partagee","step":"audit"}
+{"ts":"2026-12-20T16:18:29+01:00","run_id":"-","type":"step_start","task":"task-567","step":"tech-writer"}
+{"ts":"2026-12-20T16:18:30+01:00","run_id":"-","type":"step","task":"task-567","step":"tech-writer","status":"ok","note":"E029, task-567 intégrée","iterations":null,"duration_ms":1015}
