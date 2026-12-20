@@ -1,6 +1,7 @@
 # todo-task-568.md — Composants de la charte, lot 1 : liste, dossiers et ossature — et garde-fou
 
 **Repos**: client-angular
+**Couloir**: forge-3
 **Dependencies**: task-562 et task-564 (mergées : mesures de ces pages, `mail-tag` et `mail-folder-item` compris)
 **Epic**: E029
 

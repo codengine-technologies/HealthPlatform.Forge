@@ -73,10 +73,10 @@ Le médecin retrouve dans la messagerie les repères visuels et les mots qu'il c
 | Carnet de contacts | Repérer le contact sélectionné et les fiches sans adresse MSSanté. | task-560 | ✅ Validée |
 | Réglages et boîtes | Lire le quota de la boîte et reconnaître la signature ou le modèle sélectionné. | task-561 | ✅ Validée |
 | Espacement de la liste | Lire les dossiers, les résultats de recherche et les messages avec les espacements de Weda. | task-562 | ✅ Validée |
-| Espacement en rédaction | Repérer l’option « Accusé de lecture » même quand la fenêtre de rédaction est étroite. | task-563 | En recette |
-| Espacement en lecture | Lire le détail et la biologie d’un message avec les interlignes de Weda. | task-564 | En recette |
-| Espacement de la fiche patient | Parcourir les documents et résultats avec les espacements de Weda. | task-565 | En recette |
-| Espacement des indicateurs | Retrouver les espacements de Weda dans le tableau de bord et le journal. | task-566 | En recette |
+| Espacement en rédaction | Repérer l’option « Accusé de lecture » même quand la fenêtre de rédaction est étroite. | task-563 | ✅ Validée |
+| Espacement en lecture | Lire le détail et la biologie d’un message avec les interlignes de Weda. | task-564 | ✅ Validée |
+| Espacement de la fiche patient | Parcourir les documents et résultats avec les espacements de Weda. | task-565 | ✅ Validée |
+| Espacement des indicateurs | Retrouver les espacements de Weda dans le tableau de bord et le journal. | task-566 | ✅ Validée |
 | Espacement des formulaires | Lire les contacts et les réglages avec les interlignes de Weda. | task-567 | Prévue |
 | Commandes de la liste | Utiliser les boutons de Weda dans la liste et les dossiers. | task-568 | Prévue |
 | Champs de recherche | Utiliser les champs et les boutons de Weda pour rechercher un message. | task-569 | Prévue |
@@ -235,10 +235,10 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Carnet de contacts | ✅ Validée | 100 % | task-560 |
 | Réglages et boîtes | ✅ Validée | 100 % | task-561 |
 | Espacement de la liste | ✅ Validée | 100 % | task-562 |
-| Espacement en rédaction | En recette | 100 % | task-563 |
-| Espacement en lecture | En recette | 100 % | task-564 |
-| Espacement de la fiche patient | En recette | 100 % | task-565 |
-| Espacement des indicateurs | En recette | 100 % | task-566 |
+| Espacement en rédaction | ✅ Validée | 100 % | task-563 |
+| Espacement en lecture | ✅ Validée | 100 % | task-564 |
+| Espacement de la fiche patient | ✅ Validée | 100 % | task-565 |
+| Espacement des indicateurs | ✅ Validée | 100 % | task-566 |
 | Espacement des formulaires | Prévue | 0 % | task-567 |
 | Commandes de la liste | Prévue | 0 % | task-568 |
 | Champs de recherche | Prévue | 0 % | task-569 |

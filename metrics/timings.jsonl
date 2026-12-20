@@ -16667,6 +16667,7 @@
 {"ts":"2026-12-20T14:02:08+01:00","run_id":"-","type":"step","task":"task-564","step":"tech-writer","status":"ok","note":"E029, 22 tâches liées, 0 règle modifiée, modèle task-driven","iterations":null,"duration_ms":66720}
 {"ts":"2026-12-20T14:03:38+01:00","run_id":"-","type":"step_start","task":"task-565","step":"tech-writer"}
 {"ts":"2026-12-20T14:04:25+01:00","run_id":"-","type":"step","task":"task-565","step":"tech-writer","status":"ok","note":"E029, 22 tâches, 0 RG, deux documents","iterations":null,"duration_ms":46545}
+{"ts":"2026-12-20T15:26:34+01:00","run_id":"-","type":"step_start","task":"task-568","step":"start"}
 {"ts":"2026-12-20T14:11:24+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-563","step":"tech-writer"}
 {"ts":"2026-12-20T14:12:20+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-563","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":55528}
 {"ts":"2026-12-20T14:44:26+01:00","run_id":"-","type":"step_start","task":"audit-2026-12-20-envoi-brouillons","step":"audit"}
@@ -16690,3 +16691,55 @@
 {"ts":"2026-12-20T14:56:57+01:00","run_id":"-","type":"step_start","task":"task-564","step":"review"}
 {"ts":"2026-12-20T14:57:26+01:00","run_id":"-","type":"step","task":"task-564","step":"review","status":"ok","note":"après synchronisation 1","iterations":null,"duration_ms":29329}
 {"ts":"2026-12-20T15:27:07+01:00","run_id":"-","type":"step_start","task":"task-567","step":"start"}
+{"ts":"2026-12-20T14:57:52+01:00","run_id":"-","type":"step_start","task":"task-564","step":"tech-writer"}
+{"ts":"2026-12-20T14:58:21+01:00","run_id":"-","type":"step","task":"task-564","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":29238}
+{"ts":"2026-12-20T14:58:59+01:00","run_id":"-","type":"step_start","task":"audit-2026-12-20-envoi-brouillons","step":"audit"}
+{"ts":"2026-12-20T14:59:59+01:00","run_id":"-","type":"step_start","task":"task-566","step":"develop"}
+{"ts":"2026-12-20T15:00:42+01:00","run_id":"-","type":"cmd","task":"task-566","step":"develop","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx nx run mss-lib:stylelint --output-style=static","duration_ms":4496,"exit_code":0}
+{"ts":"2026-12-20T15:00:56+01:00","run_id":"-","type":"cmd","task":"task-566","step":"develop","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npm run build","duration_ms":12785,"exit_code":0}
+{"ts":"2026-12-20T15:01:58+01:00","run_id":"-","type":"cmd","task":"task-566","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npm test","duration_ms":54569,"exit_code":0}
+{"ts":"2026-12-20T15:02:59+01:00","run_id":"-","type":"step","task":"task-566","step":"develop","status":"ok","note":"synchronisation 1","iterations":null,"duration_ms":180083}
+{"ts":"2026-12-20T15:03:25+01:00","run_id":"-","type":"step_start","task":"task-566","step":"review-code"}
+{"ts":"2026-12-20T15:04:24+01:00","run_id":"-","type":"step","task":"task-566","step":"review-code","status":"ok","note":"revue de la synchronisation 1","iterations":null,"duration_ms":58073}
+{"ts":"2026-12-20T15:04:37+01:00","run_id":"-","type":"step_start","task":"task-566","step":"lint-angular"}
+{"ts":"2026-12-20T15:04:51+01:00","run_id":"-","type":"cmd","task":"task-566","step":"lint-angular","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx nx affected -t lint --base=origin/feature/nova-mss-weda-integration --head=HEAD --parallel=3 --projects=tag:scope:mss --output-style=static -- --fix","duration_ms":12581,"exit_code":0}
+{"ts":"2026-12-20T15:05:00+01:00","run_id":"-","type":"step","task":"task-566","step":"lint-angular","status":"ok","note":"après synchronisation 1, 0 erreur","iterations":1,"duration_ms":22473}
+{"ts":"2026-12-20T15:05:01+01:00","run_id":"-","type":"step_start","task":"task-566","step":"lint-mobile"}
+{"ts":"2026-12-20T15:05:02+01:00","run_id":"-","type":"step","task":"task-566","step":"lint-mobile","status":"skipped","note":"client-mobile non touché","iterations":null,"duration_ms":911}
+{"ts":"2026-12-20T15:05:14+01:00","run_id":"-","type":"step_start","task":"task-566","step":"e2e"}
+{"ts":"2026-12-20T15:05:16+01:00","run_id":"-","type":"cmd","task":"task-566","step":"e2e","repo":"client-mobile","kind":"e2e","label":"mobile-reused","cwd":".","cmd":"true","duration_ms":43,"exit_code":0}
+{"ts":"2026-12-20T15:06:24+01:00","run_id":"-","type":"cmd","task":"task-566","step":"e2e","repo":"client-angular","kind":"e2e","label":"angular","cwd":"Client/Angular/front","cmd":"npm run e2e:mss","duration_ms":66595,"exit_code":0}
+{"ts":"2026-12-20T15:06:33+01:00","run_id":"-","type":"cmd","task":"task-566","step":"e2e","repo":"api-mail","kind":"e2e","label":"gate","cwd":".","cmd":"dotnet Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog Api/Mail/e2e/scenarios.yml --scope socle --report mobile=C:/Users/pasca/AppData/Local/Temp/claude/s/376830743587/scratchpad/e2e566/mobile-report.json --report angular=C:/Users/pasca/AppData/Local/Temp/claude/s/376830743587/scratchpad/e2e566/angular-report.json --out C:/Users/pasca/AppData/Local/Temp/claude/s/376830743587/scratchpad/e2e566/e2e-log.md","duration_ms":201,"exit_code":0}
+{"ts":"2026-12-20T15:06:50+01:00","run_id":"-","type":"step","task":"task-566","step":"e2e","status":"ok","note":"après synchronisation 1, mobile réutilisée, angular jouée","iterations":null,"duration_ms":96465}
+{"ts":"2026-12-20T15:07:03+01:00","run_id":"-","type":"step_start","task":"task-566","step":"review"}
+{"ts":"2026-12-20T15:07:39+01:00","run_id":"-","type":"step","task":"task-566","step":"review","status":"ok","note":"après synchronisation 1","iterations":null,"duration_ms":36056}
+{"ts":"2026-12-20T15:08:07+01:00","run_id":"-","type":"step_start","task":"task-566","step":"tech-writer"}
+{"ts":"2026-12-20T15:08:20+01:00","run_id":"-","type":"step","task":"task-566","step":"tech-writer","status":"ok","note":"E029, synchronisation 1 de task-566","iterations":null,"duration_ms":12769}
+{"ts":"2026-12-20T15:09:42+01:00","run_id":"-","type":"step_start","task":"task-564","step":"tech-writer"}
+{"ts":"2026-12-20T15:09:43+01:00","run_id":"-","type":"step","task":"task-564","step":"tech-writer","status":"ok","note":"E029, task-564 intégrée","iterations":null,"duration_ms":1553}
+{"ts":"2026-12-20T15:10:49+01:00","run_id":"-","type":"step_start","task":"task-565","step":"tech-writer"}
+{"ts":"2026-12-20T15:10:50+01:00","run_id":"-","type":"step","task":"task-565","step":"tech-writer","status":"ok","note":"E029, task-565 intégrée","iterations":null,"duration_ms":1570}
+{"ts":"2026-12-20T15:11:17+01:00","run_id":"-","type":"step_start","task":"task-566","step":"develop"}
+{"ts":"2026-12-20T15:11:38+01:00","run_id":"-","type":"cmd","task":"task-566","step":"develop","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx nx run mss-lib:stylelint --output-style=static","duration_ms":4485,"exit_code":0}
+{"ts":"2026-12-20T15:11:50+01:00","run_id":"-","type":"cmd","task":"task-566","step":"develop","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npm run build","duration_ms":10898,"exit_code":0}
+{"ts":"2026-12-20T15:12:55+01:00","run_id":"-","type":"cmd","task":"task-566","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npm test","duration_ms":60343,"exit_code":0}
+{"ts":"2026-12-20T15:13:35+01:00","run_id":"-","type":"step","task":"task-566","step":"develop","status":"ok","note":"synchronisation 2","iterations":null,"duration_ms":138710}
+{"ts":"2026-12-20T15:13:49+01:00","run_id":"-","type":"step_start","task":"task-566","step":"review-code"}
+{"ts":"2026-12-20T15:14:40+01:00","run_id":"-","type":"step","task":"task-566","step":"review-code","status":"ok","note":"revue de la synchronisation 2","iterations":null,"duration_ms":50774}
+{"ts":"2026-12-20T15:14:51+01:00","run_id":"-","type":"step_start","task":"task-566","step":"lint-angular"}
+{"ts":"2026-12-20T15:15:04+01:00","run_id":"-","type":"cmd","task":"task-566","step":"lint-angular","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx nx affected -t lint --base=origin/feature/nova-mss-weda-integration --head=HEAD --parallel=3 --projects=tag:scope:mss --output-style=static -- --fix","duration_ms":11328,"exit_code":0}
+{"ts":"2026-12-20T15:15:11+01:00","run_id":"-","type":"step","task":"task-566","step":"lint-angular","status":"ok","note":"après synchronisation 2, 0 erreur","iterations":1,"duration_ms":20045}
+{"ts":"2026-12-20T15:15:13+01:00","run_id":"-","type":"step_start","task":"task-566","step":"lint-mobile"}
+{"ts":"2026-12-20T15:15:14+01:00","run_id":"-","type":"step","task":"task-566","step":"lint-mobile","status":"skipped","note":"client-mobile non touché","iterations":null,"duration_ms":938}
+{"ts":"2026-12-20T15:15:25+01:00","run_id":"-","type":"step_start","task":"task-566","step":"e2e"}
+{"ts":"2026-12-20T15:15:27+01:00","run_id":"-","type":"cmd","task":"task-566","step":"e2e","repo":"client-mobile","kind":"e2e","label":"mobile-reused","cwd":".","cmd":"true","duration_ms":40,"exit_code":0}
+{"ts":"2026-12-20T15:16:40+01:00","run_id":"-","type":"cmd","task":"task-566","step":"e2e","repo":"client-angular","kind":"e2e","label":"angular","cwd":"Client/Angular/front","cmd":"npm run e2e:mss","duration_ms":71648,"exit_code":0}
+{"ts":"2026-12-20T15:16:48+01:00","run_id":"-","type":"cmd","task":"task-566","step":"e2e","repo":"api-mail","kind":"e2e","label":"gate","cwd":".","cmd":"dotnet Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog Api/Mail/e2e/scenarios.yml --scope socle --report mobile=C:/Users/pasca/AppData/Local/Temp/claude/s/376830743587/scratchpad/e2e566b/mobile-report.json --report angular=C:/Users/pasca/AppData/Local/Temp/claude/s/376830743587/scratchpad/e2e566b/angular-report.json --out C:/Users/pasca/AppData/Local/Temp/claude/s/376830743587/scratchpad/e2e566b/e2e-log.md","duration_ms":207,"exit_code":0}
+{"ts":"2026-12-20T15:16:56+01:00","run_id":"-","type":"step","task":"task-566","step":"e2e","status":"ok","note":"après synchronisation 2, mobile réutilisée, angular jouée","iterations":null,"duration_ms":91594}
+{"ts":"2026-12-20T15:17:07+01:00","run_id":"-","type":"step_start","task":"task-566","step":"review"}
+{"ts":"2026-12-20T15:17:26+01:00","run_id":"-","type":"step","task":"task-566","step":"review","status":"ok","note":"après synchronisation 2","iterations":null,"duration_ms":18828}
+{"ts":"2026-12-20T15:17:43+01:00","run_id":"-","type":"step_start","task":"task-566","step":"tech-writer"}
+{"ts":"2026-12-20T15:17:44+01:00","run_id":"-","type":"step","task":"task-566","step":"tech-writer","status":"ok","note":"E029, synchronisation 2 de task-566","iterations":null,"duration_ms":923}
+{"ts":"2026-12-20T15:20:02+01:00","run_id":"-","type":"step","task":"audit-2026-12-20-envoi-brouillons","step":"audit","status":"ok","note":"15 findings, 5 maintenus","iterations":null,"duration_ms":1263309}
+{"ts":"2026-12-20T15:20:06+01:00","run_id":"-","type":"step_start","task":"task-566","step":"tech-writer"}
+{"ts":"2026-12-20T15:20:07+01:00","run_id":"-","type":"step","task":"task-566","step":"tech-writer","status":"ok","note":"E029, task-566 intégrée","iterations":null,"duration_ms":946}
