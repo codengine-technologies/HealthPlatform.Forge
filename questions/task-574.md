@@ -1,3 +1,5 @@
+> **Résolu le 2026-12-20 par pilote-forge** (coordinateur ; lancement de task-574 décidé par l'humain le 20/12 via task-556) : relance de `/start task-574` sur forge-2. Course connue de `lane.sh claim` sur `metrics/timings.jsonl` (déjà vue sur task-554 et task-559, relancées avec succès) ; rien n'a été réservé ni modifié côté applicatif.
+
 # task-574 — Réservation interrompue par une mise à jour concurrente du journal
 
 **Étape**: `/start` (4b), forge-2, 20 décembre 2026
