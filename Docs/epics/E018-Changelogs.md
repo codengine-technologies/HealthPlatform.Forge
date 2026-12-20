@@ -374,7 +374,7 @@ Aucun flaky, aucune quarantaine et aucune divergence dans le périmètre joué.
 
 ### v1.6 — Numérotation des questions dans le faux fournisseur IA — task-581
 
-[PR api-mail #424](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/424), `301ef3ae`, label `awaiting-human-merge`.
+[PR api-mail #424](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/424), mergée le 20 décembre 2026 sur `develop` par le squash `56088339`, après la validation humaine.
 
 - `tests/mss.mail.e2e/FakeAi/FakeAiScript.cs` reconnaît les délimiteurs de `UntrustedMailContext` après le message système. Le contexte ne déclenche ni une classification ni un résumé et ne compte plus comme une question. Aucun changement de production, de contrat ou de catalogue.
 - `tests/mss.mail.api.tests/E2e/FakeAiTests.cs` reproduit le décalage sur deux tours et la confusion avec une consigne. Les deux tests ont échoué avant correction. Les 13 tests du double passent ensuite.
@@ -430,4 +430,4 @@ Aucun flaky, aucune quarantaine et aucune divergence sur le périmètre joué.
 | task-519 | archived (mergée) | Deux voies e2e sur un seul montage, jouées en même temps ; une identité par voie | — |
 | task-527 | archived | Contrôle nocturne complet et refus de fusion après une nuit rouge | — |
 | task-528 | archived | Socle et scénarios ajoutés ou versionnés par tâche, retrait du lot | RG-E018-03, 05 |
-| task-581 | done (PR ouverte) | Numérotation des questions du dialogue IA et contrôle ciblé sur les deux clients | — |
+| task-581 | archived (mergée) | Numérotation des questions du dialogue IA et contrôle ciblé sur les deux clients | — |
