@@ -1,6 +1,7 @@
 # todo-task-583.md — Audit : une double panne ne perd plus la trace d'un acte accepté
 
 **Repos**: api-mail
+**Reprises**: 1
 **Couloir**: forge-4
 **Dependencies**: — (aucune) ; indépendante de task-578, task-579, task-580 et task-582 (voir « Conflits avec les tasks
 ouvertes »)
@@ -213,8 +214,9 @@ Aucune donnée réelle : boîte et identités de test.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 16 s | 1 (51 s) | — | — | api-mail 1B/0T |
-| /develop | ok | 36 min 27 s | 2 (2 min 10 s) | 6 (35 min 02 s) | — | api-mail 2B/6T |
-| **Total cycle** | | **38 min 43 s** | **3 (3 min 01 s)** | **6 (35 min 02 s)** | **0 (0.0 s)** | |
+| /develop | ok | 37 min 41 s | 4 (4 min 24 s) | 9 (1 h 09 min) | — | api-mail 4B/9T, reprise 1, preuve HTTP B1 |
+| /review-code | ok | 49 s | — | — | — | — |
+| **Total cycle** | | **40 min 47 s** | **5 (5 min 16 s)** | **9 (1 h 09 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : restore ×1 (6.7 s)
 
@@ -239,6 +241,45 @@ Autres commandes mesurées : restore ×1 (6.7 s)
 - DoubleFailure_RetriesOnlyTheUnparkedTrace_WhenRedisRefusesOrThrows au vert dans les deux cas après rouge. DoubleFailure_FullChannelRefusesTheNextCall_AndTheDrainLosesNothing rouge sur 56088339 (aucun refus), vert avec le vrai producteur et consommateur sur un canal d’une place. Refus typé du troisième appel, trois traces écrites dans l’ordre et compteur de pertes à zéro. Le test de mutualisation configure maintenant explicitement le succès de la mise au tampon qu’il attend.
 - Build 0 erreur, suite complète 9 336 réussis, 19 ignorés, 0 échec. Marqueur vert develop 3534037a. Passe qualité manuelle (outil natif /simplify absent), réutilisation du drain, dichotomie et harnais existants, contrôles mécaniques §Q sans résultat, aucun nettoyage supplémentaire. DoD vérifiable couverte, convention double-panne-audit et registre CODE-058 contrôlés. Recette manuelle au HAG.
 - Contrats vérifiés avant revue.
+
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+
+### Reprise 1 après /review
+
+- B1. Test HTTP DoubleFailure_WhenTheChannelFills_TheThirdPutReturns503AfterWriting_AndAllThreeTracesSurvive avec canal d’une place et consommateur actif. PostgreSQL refuse les écritures et le tampon échoue. Rouge par mutation du seul AuditBackgroundService.cs à sa version 56088339, troisième PUT 200 au lieu de 503. Restauration vérifiée et recompilation. Vert sur les trois cas HTTP, dont le 503 application/problem+json avec status 503, seuil relu et trois changements distincts lus avec auteur et valeurs.
+- Commit api-mail 0074ee6e poussé. Build 0 erreur, 9 337 tests réussis, 19 ignorés, 0 échec. Marqueur vert develop. Passe qualité manuelle et contrôles §Q sans changement. Les autres appelants gardent le canal non borné du harnais. Convention double-panne-audit complétée.
+- Serena : indisponible (MCP absent), repli git grep. frontend-design : sans objet. Aucun impact sur les trois consommateurs, mêmes avertissements.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : reviewer indisponible (type Claude absent dans Codex), repli généraliste indépendant. Serena : indisponible (MCP absent), repli git grep.
+Six fichiers relus à 3534037a. Rejeu sélectif, identité conservée, idempotence SQL, quarantaine, imputation et absence de perte comptée validés. Règle 1b : deux PUT et GET du journal testés sur les deux reprises, rouges à zéro trace sur deux. Aucun parcours modifié. Contrats :
+
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+
+#### À corriger par la reprise
+
+- B1. Prouver la saturation aussi en HTTP. Canal d’une place, consommateur réel actif, troisième PUT refusé en 503 application/problem+json après écriture, valeur relue et trois traces uniques après reprise. Rouge sur code initial ou mutation.
+
+#### Arbitrage humain
+
+Aucun. La décision A s’applique.
+
+### Passage 2 (revue anticipée) — APPROVED
+
+- api-mail approved at `0074ee6ed153be884d77a3a8cdac035edd78085f`. Six fichiers, zéro bloquant. Relecteur : reviewer indisponible (type Claude absent dans Codex), repli généraliste indépendant. Serena : indisponible (MCP absent), repli git grep.
+- B1 corrigé sans récidive. Diff de reprise lu en premier, réglages inchangés des autres appelants. Canal partagé d’une place et vrai consommateur pendant les appels. Règle 1b : DoubleFailure_WhenTheChannelFills… rouge par mutation (200 au lieu de 503), puis refus en ProblemDetails, valeur malgré le refus et trois traces distinctes. DoubleFailure_EachAcceptedChange… rouge à zéro trace sur deux, puis deux auteurs et deux traces dans les deux ordres de retour. ABatchOfTenTraces… couvre la quarantaine sans Redis.
+- Rejeu sélectif et idempotence SQL validés, aucune modification de contrat ni de parcours. Pas de migration. Contrats :
 
 api-mcp        : aucun impact
 client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
