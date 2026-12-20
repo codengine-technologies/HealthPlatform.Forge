@@ -120,14 +120,14 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /start | ok | 1 min 52 s | 1 (48 s) | — | — | client-angular 1B/0T |
 | /develop | ok | 3 min 57 s | 10 (3 min 40 s) | 29 (1 h 15 min) | — | client-angular 10B/29T, reprise 2 |
 | /review-code | ok | 2 min 06 s | — | — | — | — |
-| /lint-angular | ok | 6 min 41 s | 1 (28 s) | 1 (3 min 01 s) | — | 1 itération(s), client-angular 1B/1T |
+| /lint-angular | ok | 35 s | 1 (28 s) | 1 (3 min 01 s) | — | client-angular 1B/1T, 0 erreur après synchro + reprise 2 |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 01 s | — | — | — | e2e ×2 (2 min 33 s) |
 | /review | ok | 24 s | — | — | — | — |
 | /tech-writer | ok | 34 s | — | — | — | — |
-| **Total cycle** | | **18 min 39 s** | **12 (4 min 56 s)** | **30 (1 h 18 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **12 min 34 s** | **12 (4 min 56 s)** | **30 (1 h 18 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×13 (4 min 51 s)
+Autres commandes mesurées : lint ×15 (5 min 10 s)
 
 ## Develop log
 - Serena : indisponible (MCP absent), repli git grep.
@@ -311,6 +311,14 @@ ouverte et sera mise à jour par la validation finale.
 | Itération | Erreurs avant | Erreurs après | Avertissements avant | Avertissements après | Build | Tests |
 |---|---|---|---|---|---|---|
 | 1/5 | 0 | 0 | 109 | 109 | ✓ | ✓ |
+
+### Après la synchronisation 1 et la reprise 2 (2026-12-20)
+
+- `npx nx affected -t lint --base=origin/feature/nova-mss-weda-integration --head=HEAD --projects=tag:scope:mss` :
+  0 erreur, 57 avertissements, tous sur du code existant ; aucun sur `search-field.directive.ts` ni sur le test ajouté.
+- `nx run mss-lib:stylelint` : vert.
+- Aucune correction, aucun commit (0 itération). Build et suite complète déjà verts sur `c1b44354` (marqueur de
+  `/develop`, reprise 2).
 
 ## Lint mobile log
 - skipped — no mobile change
