@@ -1,3 +1,5 @@
+> **Résolu le 2026-12-20 par l'humain** (via pilote-forge) : oui, correction du faux fournisseur IA (`Api/Mail/tests/mss.mail.e2e/FakeAi/FakeAiScript.cs`) dans une task dédiée à api-mail, rédigée par /po et lancée sur une VM libre. task-568 reprend une fois la PR de cette task ouverte, en synchronisant api-mail sur sa branche ; ses changements applicatifs restent en attente sur forge-3 d'ici là.
+
 # task-568 — Corriger le comptage des questions du banc avant la reprise
 
 **Étape** : `/develop` — 5b, contrôle des scénarios Angular du lot sur forge-3.
