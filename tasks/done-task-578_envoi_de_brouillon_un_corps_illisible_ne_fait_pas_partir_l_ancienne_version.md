@@ -188,7 +188,9 @@ Aucune donnée réelle : boîte de test, adresses fictives.
 | /sonar | ok | 42 min 04 s | 1 (1 min 32 s) | 5 (38 min 04 s) | 3 (1 min 44 s) | 1 itération(s), api-mail 1B/5T |
 | /lint-angular | skipped | 0.2 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
-| **Total cycle** | | **1 h 31 min** | **2 (2 min 16 s)** | **12 (1 h 17 min)** | **3 (1 min 44 s)** | |
+| /e2e | ok | 6 min 21 s | — | — | — | e2e ×4 (5 min 48 s) |
+| /review | ok | 1 min 20 s | — | — | — | — |
+| **Total cycle** | | **1 h 39 min** | **2 (2 min 16 s)** | **12 (1 h 17 min)** | **3 (1 min 44 s)** | |
 
 Autres commandes mesurées : restore ×1 (7.7 s)
 
@@ -238,6 +240,20 @@ client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop
 client-angular : aucun impact
 ```
 
+### Passage 2 (validation finale) — APPROVED
+
+- Diff postérieur à l’approbation vide. Relecture indépendante par le même repli généraliste. Serena : indisponible (MCP absent dans Codex), repli git grep.
+- Build + tests : vert de /sonar réutilisé (c780982f). 12/12 critères vérifiés. Preuves de la règle 1b du passage 1 confirmées. Socle vert et E2E-DRAFT-002 vert sur les deux clients, quatre rapports et deux portes contrôlés, catalogue inchangé. Recette manuelle au HAG.
+- Aucun bloquant. Contrats revérifiés en validation finale.
+
+```text
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+```
+
 ## Sonar log
 
 - Phase 1 verte au premier scan, aucun nouveau défaut ou point sensible à revoir. Aucune correction ni test ajouté à cette étape.
@@ -265,3 +281,35 @@ client-angular : aucun impact
 ## Lint mobile log
 
 - skipped — no mobile change
+
+## E2E log
+
+Socle + 0 scénarios créés — aucune modification du catalogue.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail | ✅ jouée avec Angular | 1 vert | 144,946 s |
+| angular | api-mail | ✅ jouée avec mobile | 2 verts | 142,304 s |
+
+- Montage commun mobile 93,711 s, suite 35,871 s, parité 0,350 s, démontage 2,107 s. Angular attend le backend 94,105 s, suite 47,469 s, parité 0,611 s.
+- Catalogue api-mail c780982f, mobile cf4ec4d8, Angular avancé à 40d21121. Les deux rapports et les périmètres concordent avec scope.txt. Aucune réutilisation.
+- Aucun test instable, aucune quarantaine, aucune divergence ouverte sur ce périmètre. Aucun écran modifié.
+- Contrôle complémentaire demandé par la fiche, hors sélection automatique. Second montage par lane_cache.play_both, socle et E2E-DRAFT-002 v1 existant. Porte verte et parité conforme, 2 tests mobiles et 3 Angular réussis dont l’envoi après sauvegarde automatique sur les deux clients. Aucun scénario ajouté.
+- Démontage complet. Alerte transitoire sur 5052, 3993, 3465 et 3143 après le complément. Deux vérifications avec ss et Docker confirment les six ports libres et aucun conteneur e2e résiduel.
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/426 — `awaiting-human-merge`

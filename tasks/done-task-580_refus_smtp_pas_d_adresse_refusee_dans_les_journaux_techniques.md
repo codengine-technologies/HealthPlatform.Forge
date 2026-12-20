@@ -208,7 +208,8 @@ lancer l'une après l'autre. Chacune reste mergeable seule.
 | /lint-mobile | skipped | 0.4 s | — | — | — | no mobile change |
 | /e2e | ok | 3 min 11 s | — | — | — | e2e ×2 (2 min 34 s) |
 | /review | ok | 44 s | — | — | — | — |
-| **Total cycle** | | **1 h 36 min** | **4 (4 min 07 s)** | **9 (1 h 18 min)** | **3 (1 min 54 s)** | |
+| /tech-writer | ok | 1 min 05 s | — | — | — | — |
+| **Total cycle** | | **1 h 37 min** | **4 (4 min 07 s)** | **9 (1 h 18 min)** | **3 (1 min 54 s)** | |
 
 Autres commandes mesurées : restore ×1 (8.3 s)
 
