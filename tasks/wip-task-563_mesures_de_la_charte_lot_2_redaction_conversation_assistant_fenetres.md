@@ -118,9 +118,10 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /start | ok | 2 min 07 s | — | — | — | — |
 | /develop | ok | 10 min 06 s | 2 (1 min 23 s) | 2 (3 min 50 s) | — | client-angular 2B/2T |
 | /review-code | ok | 2 min 05 s | — | — | — | — |
-| **Total cycle** | | **14 min 19 s** | **2 (1 min 23 s)** | **2 (3 min 50 s)** | **0 (0.0 s)** | |
+| /lint-angular | failed | 2 min 36 s | 1 (41 s) | — | — | 1 itération(s), client-angular 1B/0T, Budget prescription:build:production dépassé de 395,79 ko, arbitrage requis |
+| **Total cycle** | | **16 min 56 s** | **3 (2 min 04 s)** | **2 (3 min 50 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : capture ×7 (12 min 42 s), lint ×4 (45 s)
+Autres commandes mesurées : capture ×7 (12 min 42 s), lint ×9 (1 min 46 s)
 
 ## Develop log
 
@@ -173,3 +174,10 @@ Contrôle Playwright des rectangles du correcteur et de l’accusé de lecture �
 #### Amélioration continue
 
 La comparaison des rectangles à trois largeurs reproduit le recouvrement que masque un contrôle de présence. Le journal de développement conserve le constat et les captures. Vérifier la valeur calculée après recompilation avant de retenir une capture à chaud.
+
+## Lint log
+
+- /lint-angular, mode A, itération 1. Base `origin/feature/nova-mss-weda-integration` à f8779f84. Repli task-367 par intersection des projets touchés avec `tag:scope:mss`, puis `nx run-many`. Aucune erreur. 57 avertissements mss-lib et 52 mss-e2e hors diff. Deux cibles en cache sur trois.
+- ESLint ciblé sur les douze fichiers, avant et avec `--fix`, 0 erreur et 11 avertissements pour les SCSS hors configuration ESLint. Aucun changement. Patch initial vide et arbre propre après exécution. Aucun correctif à annuler.
+- Build affected sans filtre, code 1. weda2 (cache), mss, dmp et ins passent. Seul `prescription:build:production` dépasse le seuil de 1 Mo de 395,79 ko. Écart déjà documenté pour task-562 et suivi par task-576. Aucune dérogation appliquée.
+- Arrêt étape 2, [arbitrage](../questions/task-563.md). Les tests affected avec couverture et le second lint restent à jouer. Pas de /lint-mobile, /e2e, validation finale, PR ou /tech-writer. Les captures en mode service ne constituent pas un verdict E2E.

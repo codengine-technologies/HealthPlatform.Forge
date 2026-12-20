@@ -1,0 +1,28 @@
+# task-563 — Dépassement du budget de production de Prescription
+
+**Étape**: /lint-angular, étape 2, première itération, forge-1
+
+Faut-il attendre l’intégration de task-576 puis reprendre la validation, ou accorder à task-563 une dérogation limitée à cet échec après comparaison avec la branche d’intégration seule ? La dérogation de task-562 ne couvre que cette dernière. Je recommande d’attendre la correction de task-576.
+
+Depuis `Client/Angular/front`, la commande suivante échoue avec le code 1.
+
+```sh
+npx nx affected -t build --base=origin/feature/nova-mss-weda-integration --head=HEAD --parallel=3 --output-style=static
+```
+
+```text
+[ERROR] bundle initial exceeded maximum budget. Budget 1.00 MB was not met by 395.79 kB with a total of 1.40 MB.
+NX   Running target build for 5 projects failed
+Failed tasks:
+- prescription:build:production
+```
+
+Les quatre autres projets passent. Le total initial de Prescription atteint 1,40 Mo, dont 270,54 ko estimés au transfert. Le même dépassement est documenté sur task-562. Je n’ai pas rejoué le build sur une copie de la base seule pour task-563.
+
+Le commit Angular `54b7cea0` est poussé et approuvé en revue anticipée. Le diff contient onze feuilles MSS et les onze retraits dans `front/stylelint.config.mjs`. Aucun fichier modifié par ESLint, patch initial vide, arbre propre et aucun budget modifié.
+
+```text
+✖ 11 problems (0 errors, 11 warnings)
+```
+
+Ces avertissements indiquent les SCSS ignorés par ESLint. Stylelint les contrôle. Le build weda2 et les 13 cibles de tests de /develop sont verts. Les tests affected avec couverture, le second lint, le socle E2E et la validation finale restent à jouer. La tâche demeure en wip, sans PR.
