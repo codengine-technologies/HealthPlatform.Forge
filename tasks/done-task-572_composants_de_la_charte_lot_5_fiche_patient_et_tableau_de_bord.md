@@ -178,8 +178,8 @@ squash `71953529`) et task-570 (!12719, squash `c77cbb36`), fusionnées avant el
   - base avant fusion : `1b790ec21b66fb12e928434bc6797970361a5fca`
   - fusion : `a31df03a` (`origin/feature/nova-mss-weda-integration` @ `c77cbb36`, task-569 et task-570)
   - conflit : `front/libs/mss/src/native-controls.spec.ts`, liste d'attente `pending` des gabarits en contrôles
-    natifs. Chaque côté ne fait que retirer des entrées, aucune commune : 15 par task-572 (tableau de bord, fiche
-    patient, widgets), 16 par task-569 et task-570 (recherche, détail du message, `medical-html-frame`). Résolution :
+    natifs. Chaque côté ne fait que retirer des entrées, aucune commune : 13 par task-572 (tableau de bord, fiche
+    patient, widgets), 17 par task-569 et task-570 (recherche, détail du message, `medical-html-frame`). Résolution :
     la table de base privée des retraits des deux côtés, dernière entrée sans virgule. `exceptions` fusionné
     automatiquement. `front/e2e/mss-e2e/specs/functional.e2e.ts` fusionné automatiquement.
   - recouvrement relu : l'intégration ajoute `aria-controls` aux attributs que `MssControlDirective` recopie de
