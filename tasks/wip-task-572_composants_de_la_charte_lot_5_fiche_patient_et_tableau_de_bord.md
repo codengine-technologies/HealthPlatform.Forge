@@ -120,10 +120,12 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 02 s | — | — | — | — |
 | /develop | ok | 11 min 53 s | 5 (3 min 33 s) | 33 (1 h 12 min) | — | client-angular 5B/33T, Reprise 1, trois preuves rouges corrigées, 19 scénarios verts |
-| /review-code | changes | 3 min 20 s | — | — | — | reprise 1 |
-| **Total cycle** | | **17 min 16 s** | **5 (3 min 33 s)** | **33 (1 h 12 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 07 s | — | — | — | APPROVED après reprise 1 |
+| /lint-angular | ok | 6 min 12 s | 1 (27 s) | 1 (2 min 50 s) | — | 1 itération(s), client-angular 1B/1T, 0 erreur, aucun avertissement sur les ajouts |
+| /lint-mobile | skipped | 0.8 s | — | — | — | client-mobile non touché |
+| **Total cycle** | | **21 min 17 s** | **6 (4 min 00 s)** | **34 (1 h 15 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×9 (2 min 38 s)
+Autres commandes mesurées : lint ×14 (4 min 39 s)
 
 ## Develop log
 
@@ -181,3 +183,27 @@ Autres commandes mesurées : lint ×9 (2 min 38 s)
 #### Arbitrage humain
 
 Aucun.
+
+### Passage 2 (revue anticipée) — APPROVED
+
+- client-angular approved at `d3690c4a074f896ac6896910fc1111cc7f833d0e`. Relecteur : reviewer indisponible (type Claude absent de Codex), repli general-purpose indépendant en lecture seule. Serena : indisponible (serveur MCP absent), repli git grep.
+- Diff de reprise et appelants relus. B1, B2 et B3 corrigés sans récidive. Un seul enregistrement sur appui maintenu, hauteur adaptée à la ligne, raccourcis sur la liste fermée et navigation Weda conservée sur la liste ouverte. Preuves du Develop log réutilisées. Aucun nouveau constat ni arbitrage.
+- Règle 1b sans objet, catalogue inchangé, aucun parcours créé ni modifié. Lectures tolérantes sans effet. /sonar hors périmètre car api-mail inchangé.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
+## Lint log
+
+- Mode A, base origin/feature/nova-mss-weda-integration et filtre tag:scope:mss. Build et tests sur tout le périmètre affecté, comme en CI. Les deux écarts avec la CI sont la base et la restriction du lint à MSS.
+- Quatre cibles nx affected réussies, sans fichier JSON commun. Repli task-367 avec nx run-many pour mss, mss-lib et mss-e2e puis ESLint JSON sur les 53 fichiers du diff.
+- Avant et après, zéro erreur et 109 avertissements sur les trois projets dont 17 corrigibles hors lot. Sur le diff, 39 fichiers ignorés, 10 avertissements sur des lignes préexistantes et aucun sur les ajouts. Correcteur limité aux fichiers de la task, aucun changement.
+- 1 itération sur 5. Deux builds verts dont un en cache. Tests de quatre projets avec couverture sans cache, 5 530 tests JUnit sans échec, erreur ni omission.
+
+| Itération | Erreurs avant | Erreurs après | Build | Tests |
+|---|---|---|---|---|
+| 1 | 0 | 0 | ✓ | ✓ |
+
+## Lint mobile log
+
+- skipped — no mobile change
