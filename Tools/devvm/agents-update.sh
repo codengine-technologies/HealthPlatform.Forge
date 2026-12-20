@@ -36,6 +36,9 @@ LOG=${FORGE_AGENTS_LOG:-$HOME/.forge-agents-update.log}
 BUSY_CMD=${FORGE_AGENTS_BUSY_CMD:-python3 "$ROOT/Tools/e2e/nightly.py" busy}   # lu par bash -c
 UNIT=forge-agents-update
 BOUND=600
+# Claude Code et Codex vivent dans ~/.local/bin, absent du PATH d'un `ssh forge-N '…'`. Ajouté en FIN de PATH : ce qui
+# le précède garde la main (les faux outils des tests).
+case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) PATH="$PATH:$HOME/.local/bin" ;; esac
 
 lane() { printf '%s' "${FORGE_LANE:-$(hostname -s 2>/dev/null || hostname)}"; }
 claude_version() { claude --version 2>/dev/null | awk 'NR==1 {print $1}'; }
