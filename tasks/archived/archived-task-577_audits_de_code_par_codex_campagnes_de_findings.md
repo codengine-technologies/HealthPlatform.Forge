@@ -287,6 +287,17 @@ accusés, brouillons et leur reprise), là où un défaut coûte le plus au méd
 > absent) ; `check` et `finalize` se jouent donc sur une VM. Ces défauts ne deviennent une task que sur décision de
 > l'humain.
 
+> **Corrigés après l'archivage, le 2026-12-20, à la demande de l'humain** (commit « fix(audit): diffs de tests contrôlés »)
+> - **n°4** : `check` passe les motifs sensibles sur les lignes ajoutées de chaque `tests-*.diff` publié (le contexte,
+>   tiré du code versionné, n'est pas lu). `read_campaign` lit tous les `tests-*.diff` du dossier, et `check` refuse
+>   un diff d'un dépôt hors campagne. Le brief de Codex étend la consigne « aucune donnée de santé » à ses tests.
+>   Trois tests vus rouges avant la correction. La campagne `boite-partagee` déjà publiée passe le nouveau contrôle :
+>   ses deux adresses MSSanté sont des lignes de contexte, fictives et déjà versionnées dans api-mail.
+> - **Import sous Windows** : le mandataire n'est défini que si `socketserver.UnixStreamServer` existe, et
+>   `audit.py` s'importe de nouveau sur le poste. Les tests propres à Linux sont marqués `@LINUX` : 67 tests,
+>   11 sautés sur le poste, 67 verts sur forge-6.
+> - Les défauts n°1 à 3 et n°5 à 10 restent ouverts.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-577 --sync` — ne pas éditer à la main)*
