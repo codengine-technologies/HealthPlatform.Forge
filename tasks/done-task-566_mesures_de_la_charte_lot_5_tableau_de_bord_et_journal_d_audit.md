@@ -125,8 +125,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /lint-mobile | skipped | 0.9 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 1 min 36 s | — | — | — | e2e ×5 (4 min 09 s), après synchronisation 1, mobile réutilisée, angular jouée |
 | /review | ok | 36 s | 2 (23 s) | 1 (19 s) | — | client-angular 2B/1T, après synchronisation 1 |
-| /tech-writer | ok | 1 min 06 s | — | — | — | E029, 22 tâches liées, 0 règle modifiée, modèle task-driven |
-| **Total cycle** | | **9 min 34 s** | **8 (3 min 13 s)** | **4 (8 min 24 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 12 s | — | — | — | E029, synchronisation 1 de task-566 |
+| **Total cycle** | | **8 min 41 s** | **8 (3 min 13 s)** | **4 (8 min 24 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×8 (10 min 27 s), lint ×13 (2 min 16 s)
 
