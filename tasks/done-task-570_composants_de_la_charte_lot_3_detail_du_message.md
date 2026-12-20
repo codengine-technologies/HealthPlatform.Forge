@@ -78,7 +78,7 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 - [x] Noms accessibles conservés (task-548) : vérifiés par les tests ou l'inspecteur d'accessibilité, listés au
       `## Develop log`
 - [x] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
-- [ ] `/e2e` vert : socle
+- [x] `/e2e` vert : socle
 
 ## Manual Test Plan
 
@@ -119,9 +119,13 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /start | ok | 1 min 52 s | 1 (48 s) | — | — | client-angular 1B/0T |
 | /develop | ok | 7 min 46 s | 8 (3 min 14 s) | 27 (1 h 12 min) | — | client-angular 8B/27T |
 | /review-code | ok | 56 s | — | — | — | — |
-| **Total cycle** | | **10 min 36 s** | **9 (4 min 02 s)** | **27 (1 h 12 min)** | **0 (0.0 s)** | |
+| /lint-angular | ok | 6 min 41 s | 1 (28 s) | 1 (3 min 01 s) | — | 1 itération(s), client-angular 1B/1T |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 3 min 01 s | — | — | — | e2e ×2 (2 min 33 s) |
+| /review | ok | 24 s | — | — | — | — |
+| **Total cycle** | | **20 min 45 s** | **10 (4 min 31 s)** | **28 (1 h 15 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×7 (2 min 14 s)
+Autres commandes mesurées : lint ×13 (4 min 51 s)
 
 ## Develop log
 - Serena : indisponible (MCP absent), repli git grep.
@@ -185,3 +189,54 @@ Aucun. Première revue, aucune récidive.
 - api-mcp        : aucun impact
 - client-mobile  : aucun impact
 - client-angular : aucun impact
+
+### Passage 3 (validation finale) — APPROVED
+
+- client-angular : build + tests, vert de /develop réutilisé (`c869ee05`). Aucun diff postérieur à l’approbation, pas de nouvelle relecture de code. DOD 8/8, socle et parité vérifiés sur les deux rapports. Essais visuels et manuels au HAG.
+- Aucune modification serveur ni changement de version au catalogue. Contrôle du contrat sans impact pour api-mcp, client-mobile et client-angular.
+- Base `origin/feature/nova-mss-weda-integration` déjà incluse. Aucune reprise de synchronisation. Ni blocage ni arbitrage humain.
+
+## Lint log
+
+- Mode A, base `origin/feature/nova-mss-weda-integration`, périmètre lint `tag:scope:mss`. Build et tests sur tout le périmètre affecté comme en CI.
+- Nx affected a couvert 4 projets et préfixé le chemin JSON absolu par le workspace. Rapport partiel limité à un seul projet. Repli du playbook, lint des trois projets mss, mss-lib et mss-e2e puis ESLint JSON et correction automatique limités aux 55 fichiers de la task.
+- Bilan initial puis final sur les projets MSS : 0 erreur, 109 avertissements. Sur les fichiers de la tâche, 40 fichiers ignorés, 26 avertissements hors lignes ajoutées et aucune correction automatique disponible. Aucun fichier modifié.
+- Build et tests des projets affectés réussis. 5 548 tests avec couverture, sans cache. La suite intégrale marquée verte par /develop reste valable sur ce même commit.
+
+| Itération | Erreurs avant | Erreurs après | Avertissements avant | Avertissements après | Build | Tests |
+|---|---|---|---|---|---|---|
+| 1/5 | 0 | 0 | 109 | 109 | ✓ | ✓ |
+
+## Lint mobile log
+- skipped — no mobile change
+
+## E2E log
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | client-angular touché | ✅ jouée avec angular | 1 vert | 2 min 32 s |
+| angular | client-angular touché | ✅ jouée avec mobile | 2 verts | 2 min 29 s |
+
+- Montage partagé 93,4 s, dont 19,2 s de build. Mobile, suite 42,4 s, parité 0,7 s, attente 12,9 s, démontage 1,9 s. Angular, attente du backend 94,1 s, suite 54,4 s, parité 0,8 s. Durée commune comparable à la médiane des dix derniers montages (152 s).
+- Catalogue `Api/Mail/e2e/scenarios.yml` à origin/develop `56088339`. Périmètre socle confirmé par les deux rapports et scope.txt.
+- Aucun test instable, aucune quarantaine ni divergence dans ce périmètre. Hors socle, E2E-COMPOSE-002 demeure en quarantaine depuis le 9 octobre (task-350, plus de 14 jours).
+- Parcours touchés sans spec e2e modifiée : aucun.
+- Démontage complet. Alerte initiale sur quatre ports, deux contrôles directs confirment les six ports libres et aucun conteneur e2e résiduel.
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12719 [label: awaiting-human-merge]
+- devops, psc-proxy-* : managed manually by the human.
