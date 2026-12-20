@@ -1,6 +1,7 @@
 # task-574 — Fiabiliser la préparation des parcours weda2
 
 **Repos**: client-angular
+**Couloir**: forge-2
 **Single frontend**: true
 **Dependencies**: aucune
 
