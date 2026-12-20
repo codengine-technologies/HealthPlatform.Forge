@@ -336,7 +336,27 @@
 
 ---
 
+### v0.20 — task-572 — Commandes de la fiche patient, de la biologie et du tableau de bord
+
+[PR client-angular #12720](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12720) en attente de recette humaine, label `awaiting-human-merge`.
+
+#### Implémentation
+
+- `2b2c1185` remplace 37 boutons, deux champs texte, deux cases et une liste dans 13 gabarits de `front/libs/mss/src/`. Le garde-fou `native-controls.spec.ts` les retire sans exception. Réemploi de `mss-control` et `mss-menu`. `598e460f` regroupe les règles de disposition de la tuile À traiter.
+- Après une reprise, `d3690c4a` filtre les répétitions d’Espace sur les cases, conserve les raccourcis de la liste de période fermée et permet aux boutons de suivre la hauteur de leur contenu. Aucun changement de contrat, paquet NuGet, habilitation ou catalogue. Aucun impact sur les trois consommateurs. Sonar hors périmètre.
+
+#### Vérifications et limites
+
+- 21 échecs avant migration. Les tests de reprise reproduisent deux enregistrements et une période inchangée. Les 145 tests ciblés passent après correction. Dans Chromium, quatre libellés longs dépassaient de 48 à 96 px puis tiennent dans leur bouton. La sonde de mise en page était temporaire.
+- Build weda2 et 13 cibles de tests verts dont neuf en cache. 5 530 tests avec couverture sans cache sur quatre projets, dont 2 838 dans mss-lib. Stylelint et ESLint sans erreur, aucun avertissement sur les ajouts.
+- 19 scénarios Angular ciblés verts. Socle joué sur mobile (1/1) et Angular (2/2), parité verte. Le lanceur ciblé signale un arrêt forcé après trois minutes sous Linux. Les contrôles confirment les ports libres et l’absence de conteneur résiduel.
+- Comparer les écrans et le focus à la recette. Les icônes de courriel et de détail des résultats anormaux restent sans action, comme avant. La période conserve la valeur sélectionnée sans libellé séparé.
+
+---
+
 ## Annexe A — Cartographie des briques applicatives
+
+- Dans `Client/Angular/front/libs/mss/src/`, `features/patient/components/`, `features/dashboard/components/` et `ui/` portent la fiche, les indicateurs et les vues de biologie.
 
 - `features/mail/components/` et `ui/mail-summary/` dans la bibliothèque MSS regroupent les commandes de lecture et de biologie.
 - `Client/Angular/front/libs/mss/src/features/mail/` regroupe la liste, ses actions et ses dossiers. Les contrôles partagés vivent dans `ui/` et le contrôle des gabarits dans `native-controls.spec.ts`.
@@ -346,7 +366,7 @@
 
 ## Annexe B — Inventaire fonctionnel
 
-Au 20 décembre 2026, 19 évolutions sur 22 sont réalisées, dont 2 en attente de recette. Le lot de lecture et de biologie couvre 55 fichiers, dont 20 fichiers de tests unitaires. Les contrôles natifs restant à migrer sont recensés dans `native-controls.spec.ts`.
+Au 20 décembre 2026, 20 évolutions sur 22 sont réalisées, dont 3 en attente de recette. Le lot de la fiche patient et du tableau de bord couvre 53 fichiers et 42 commandes. Les contrôles natifs restant à migrer sont recensés dans `native-controls.spec.ts`.
 
 ---
 
@@ -373,3 +393,4 @@ Au 20 décembre 2026, 19 évolutions sur 22 sont réalisées, dont 2 en attente 
 | task-568 | Boutons, saisie, sélection et menus Weda de la liste et des dossiers, contrôle des gabarits | Intégrée, client-angular #12715 | Aucune |
 | task-569 | Recherche, historique, choix du patient et des expéditeurs, résultats et actions groupées avec les commandes Weda | Recette en attente, client-angular #12717 | Aucune |
 | task-570 | Commandes de lecture, pièces jointes, synthèses, panneaux et acquittement de biologie | Recette en attente, client-angular #12719 | Aucune |
+| task-572 | Fiche patient, période de biologie et commandes du tableau de bord | Recette en attente, client-angular #12720 | Aucune |
