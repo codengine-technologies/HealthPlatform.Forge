@@ -1,0 +1,7 @@
+{
+  "api-mail": {
+    "branch": "develop",
+    "sha": "e31d4d17a0d45969d6ae549c53856b6ba12bfaf5",
+    "path": "Api/Mail"
+  }
+}

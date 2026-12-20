@@ -1,0 +1,444 @@
+diff --git a/tests/mss.mail.api.tests/EndToEnd/LectureBoiteTests.cs b/tests/mss.mail.api.tests/EndToEnd/LectureBoiteTests.cs
+new file mode 100644
+index 00000000..de6ebdfb
+--- /dev/null
++++ b/tests/mss.mail.api.tests/EndToEnd/LectureBoiteTests.cs
+@@ -0,0 +1,79 @@
++using System.Net;
++using Asp.Versioning;
++using HealthPlatform.Dtos.Mss;
++using HealthPlatform.Host.Sdk.Services;
++using Microsoft.AspNetCore.Builder;
++using Microsoft.AspNetCore.Hosting;
++using Microsoft.AspNetCore.TestHost;
++using Microsoft.Extensions.DependencyInjection;
++using Microsoft.Extensions.Hosting;
++using mss.mail.api.ErrorHandling;
++using mss.mail.api.Helpers;
++using mss.mail.Application;
++using mss.mail.application.Services.Folders;
++using mss.mail.application.Services.Implementation;
++using mss.mail.application.Services.Interfaces;
++using mss.mail.application.Services.Repository;
++using mss.mail.Domain.Entities.MailDb;
++using mss.mail.Domain.Entities.TenantDb;
++using NSubstitute;
++
++namespace mss.mail.api.tests.EndToEnd;
++
++public class LectureBoiteTests
++{
++    [Fact]
++    public async Task CampagneBoite_LectureHorsLigne_TraceLeTitulaire()
++    {
++        var ct = TestContext.Current.CancellationToken;
++        var audit = Substitute.For<IAuditService>();
++        var file = Substitute.For<IPendingActionRepository>();
++        var cache = Substitute.For<IResilientCacheService>();
++        cache.GetAsync<MailContentDto>(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(new MailContentDto());
++        using var hote = new HostBuilder().ConfigureWebHost(web => web.UseTestServer()
++            .ConfigureServices(s =>
++            {
++                s.AddControllers().AddApplicationPart(typeof(Marker).Assembly);
++                s.AddApiVersioning(o => o.ApiVersionReader = new UrlSegmentApiVersionReader()).AddMvc();
++                s.AddMssProblemDetails();
++                s.AddExceptionHandler<GlobalExceptionHandler>();
++                s.AddSingleton(new UserContextInfo
++                {
++                    Email = "dr.exemple@exemple.test", MailboxRole = MailboxRole.Holder,
++                    AuthenticationSubject = Guid.NewGuid().ToString(), MailboxId = Guid.NewGuid(), IsOnlineMode = false
++                });
++                s.AddSingleton(audit).AddSingleton(file).AddSingleton(cache);
++                s.AddSingleton<IPendingActionService, PendingActionService>();
++                s.AddSingleton<ModelStateLogger>().AddSingleton<ServiceImplementation>();
++                s.AddSingleton<OnlineMailDataProvider>().AddSingleton<OfflineMailDataProvider>();
++                s.AddSingleton<MailDataProviderFactory>();
++                s.AddSingleton(Substitute.For<IFolderPathGuard>());
++                s.AddSingleton(Substitute.For<IFolderRepository>());
++                s.AddSingleton(Substitute.For<IMailRepository>());
++                s.AddSingleton(Substitute.For<ISmtpService>());
++                s.AddSingleton(Substitute.For<IImapService>());
++                s.AddSingleton(Substitute.For<IEmailFlagService>());
++                s.AddSingleton(Substitute.For<IEmailSummaryService>());
++                s.AddSingleton(Substitute.For<IFeatureFlagService>());
++                s.AddSingleton(Substitute.For<IConnectionModeService>());
++                s.AddSingleton(Substitute.For<IMdnService>());
++                s.AddSingleton(Substitute.For<IImapFolderService>());
++                s.AddSingleton(Substitute.For<IDraftCacheRepository>());
++                s.AddSingleton(Substitute.For<IMailCancellationService>());
++            })
++            .Configure(app =>
++            {
++                app.UseRouting();
++                app.UseExceptionHandler();
++                app.UseEndpoints(e => e.MapControllers());
++            })).Start();
++        using var client = hote.GetTestClient();
++        const string chemin = "/api/v1/mail/folders/INBOX/emails/";
++        using var lecture = await client.GetAsync(chemin + "content/7", ct);
++        Assert.Equal(HttpStatusCode.OK, lecture.StatusCode);
++        using var statut = await client.PutAsync(chemin + "7/status/read", null, ct);
++        Assert.Equal(HttpStatusCode.OK, statut.StatusCode);
++        await file.Received().AddAsync(Arg.Is<PendingAction>(a => a.MailUid == 7));
++        audit.Received().Trace(AuditActionType.MailRead, Arg.Any<Action<MssAuditTrace>>());
++    }
++}
+diff --git a/tests/mss.mail.api.tests/EndToEnd/RefusBoiteTests.cs b/tests/mss.mail.api.tests/EndToEnd/RefusBoiteTests.cs
+new file mode 100644
+index 00000000..5b8d5f42
+--- /dev/null
++++ b/tests/mss.mail.api.tests/EndToEnd/RefusBoiteTests.cs
+@@ -0,0 +1,63 @@
++using System.Net;
++using System.Net.Http.Json;
++using System.Security.Claims;
++using Asp.Versioning;
++using HealthPlatform.Dtos.Mss;
++using Microsoft.AspNetCore.Builder;
++using Microsoft.AspNetCore.Hosting;
++using Microsoft.AspNetCore.TestHost;
++using Microsoft.Extensions.DependencyInjection;
++using Microsoft.Extensions.Hosting;
++using mss.mail.api.ErrorHandling;
++using mss.mail.api.Filters;
++using mss.mail.application.Services.Interfaces;
++using mss.mail.application.Services.Mailboxes;
++using mss.mail.application.Services.Psc;
++using mss.mail.Domain.Entities.MailDb;
++using NSubstitute;
++
++namespace mss.mail.api.tests.EndToEnd;
++
++public class RefusBoiteTests
++{
++    [Fact]
++    public async Task CampagneBoite_RefusSonde_RendUnProbleme()
++    {
++        var gestion = Substitute.For<IMailboxManagementService>();
++        gestion.AttachAsync(default!, default!, default!, default, default!, TestContext.Current.CancellationToken)
++            .ReturnsForAnyArgs(new AttachMailboxResult(AttachMailboxStatus.ProbeFailed, null,
++                MssImapTestErrorCodes.AuthFailed));
++        using var hote = new HostBuilder().ConfigureWebHost(web => web.UseTestServer()
++            .ConfigureServices(s =>
++            {
++                s.AddControllers(RequiredBodyFilter.Register).AddApplicationPart(typeof(Marker).Assembly)
++                    .ConfigureApiBehaviorOptions(o => o.SuppressModelStateInvalidFilter = true);
++                s.AddApiVersioning(o => o.ApiVersionReader = new UrlSegmentApiVersionReader()).AddMvc();
++                s.AddMssProblemDetails();
++                s.AddExceptionHandler<GlobalExceptionHandler>();
++                s.AddSingleton(new UserContextInfo { AuthenticationSubject = Guid.NewGuid().ToString() });
++                s.AddSingleton(Substitute.For<IMailboxQuotaService>());
++                s.AddSingleton(Substitute.For<IPscTokenProvider>());
++                s.AddSingleton(gestion);
++            })
++            .Configure(app =>
++            {
++                app.UseRouting();
++                app.UseExceptionHandler();
++                app.Use(async (ctx, suite) =>
++                {
++                    ctx.User = new ClaimsPrincipal(new ClaimsIdentity(authenticationType: "test"));
++                    await suite();
++                });
++                app.UseAuthorization();
++                app.UseEndpoints(e => e.MapControllers());
++            })).Start();
++        using var client = hote.GetTestClient();
++        using var reponse = await client.PostAsJsonAsync("/api/v1/account/mailboxes",
++            new { email = "dr.exemple@exemple.test" }, TestContext.Current.CancellationToken);
++
++        Assert.Single(gestion.ReceivedCalls());
++        Assert.Equal(HttpStatusCode.BadRequest, reponse.StatusCode);
++        Assert.Equal("application/problem+json", reponse.Content.Headers.ContentType?.MediaType);
++    }
++}
+diff --git a/tests/mss.mail.api.tests/Middleware/UserContextEnricherMiddlewareTests.cs b/tests/mss.mail.api.tests/Middleware/UserContextEnricherMiddlewareTests.cs
+index 35991fb8..6fda7f42 100644
+--- a/tests/mss.mail.api.tests/Middleware/UserContextEnricherMiddlewareTests.cs
++++ b/tests/mss.mail.api.tests/Middleware/UserContextEnricherMiddlewareTests.cs
+@@ -617,4 +617,43 @@ public class UserContextEnricherMiddlewareTests
+         EventId EventId,
+         IReadOnlyList<KeyValuePair<string, object?>> State,
+         Exception? Exception);
++
++    [Fact]
++    public async Task CampagneBoite_ApresDetachement_LaFermetureCibleEncoreLaBoite()
++    {
++        var ct = TestContext.Current.CancellationToken;
++        const string adresse = "dr.exemple@exemple.test";
++        var http = BuildAuthenticatedContext(null, new Endpoint(_ => Task.CompletedTask,
++            new EndpointMetadataCollection(new MailboxNotRequiredAttribute()), "logout"));
++        http.Request.Headers["Client-Email"] = adresse;
++        var sujet = UserContextEnricherMiddleware.ReadAuthenticationSubject(http.User)!;
++        var compte = new RegistryAccount(Guid.NewGuid(), sujet, null, null, null, null, DateTimeOffset.UtcNow);
++        var boite = new RegistryTenant(Guid.NewGuid(), compte.Id, adresse, UserContextInfo.ProposeDatabaseName(adresse),
++            false, TenantState.Detached, null, null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null);
++        var registre = Substitute.For<mss.mail.application.Services.Repository.TenantDb.ITenantRegistryClient>();
++        registre.GetAccountAsync(sujet, Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(compte);
++        registre.DetachMailboxAsync(compte.Id, boite.Id, null, ct).Returns(boite);
++        registre.GetMailboxAsync(compte.Id, adresse, null, Arg.Any<string?>(), Arg.Any<CancellationToken>())
++            .Returns(new MailboxAttachment(boite, MailboxCompatibility.Evaluate(compte, boite, null)));
++        var audit = Substitute.For<IAuditService>();
++        var gestion = new MailboxManagementService(registre, Substitute.For<IMssAccountOnboardingService>(),
++            Substitute.For<IAnnuaireSanteService>(), audit, TimeProvider.System, NullLogger<MailboxManagementService>.Instance);
++        Assert.True(await gestion.DetachAsync(sujet, boite.Id, ct));
++
++        var contexte = new UserContextInfo();
++        var synchro = Substitute.For<IBackgroundSyncManager>();
++        var garde = Substitute.For<ISessionMailboxGuard>();
++        var controleur = new mss.mail.api.Controllers.V1.SyncController(
++            NullLogger<mss.mail.api.Controllers.V1.SyncController>.Instance, synchro,
++            new mss.mail.api.Helpers.ModelStateLogger(NullLogger<mss.mail.api.Helpers.ModelStateLogger>.Instance),
++            contexte, audit);
++        var middleware = new UserContextEnricherMiddleware(async _ =>
++            Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(await controleur.LogoutCleanupAsync(garde, ct)),
++            TestServerCnx);
++        var selection = new MailboxSelectionService(registre, Substitute.For<IMailboxAccessGate>());
++        await InvokeAsync(middleware, http, selection, contexte);
++
++        var ordre = Assert.Single(synchro.ReceivedCalls(), c => c.GetMethodInfo().Name == nameof(synchro.StopSyncOnLogoutAsync));
++        Assert.Equal(adresse, ordre.GetArguments()[0]);
++    }
+ }
+diff --git a/tests/mss.mail.application.tests/Services/Audit/AuditBackgroundServiceFallbackTests.cs b/tests/mss.mail.application.tests/Services/Audit/AuditBackgroundServiceFallbackTests.cs
+index 0870a6cc..54762dc7 100644
+--- a/tests/mss.mail.application.tests/Services/Audit/AuditBackgroundServiceFallbackTests.cs
++++ b/tests/mss.mail.application.tests/Services/Audit/AuditBackgroundServiceFallbackTests.cs
+@@ -255,4 +255,28 @@ public class AuditBackgroundServiceFallbackTests
+         lock (h.Persisted) uids = h.Persisted.Select(t => t.MailUid).OrderBy(u => u).ToList();
+         Assert.Equal([1, 10], uids);
+     }
++
++    [Fact]
++    public async Task CampagneBoite_ActeAccepte_DoublePanne_NePerdPasLaTrace()
++    {
++        var (h, service) = Create(channelCapacity: 2);
++        SinkThrows(h, new TimeoutException());
++        h.Spill.ForceSpillAsync(Arg.Any<MssAuditTrace>(), Arg.Any<CancellationToken>()).Returns(false);
++        var contexte = new UserContextInfo { Email = "dr.exemple@exemple.test", MailboxId = Guid.NewGuid() };
++        var audit = new AuditService(contexte, new Microsoft.AspNetCore.Http.HttpContextAccessor(),
++            h.Channel, h.Spill, Substitute.For<ILogger<AuditService>>());
++        var depot = Substitute.For<IMailboxAgingThresholdsRepository>();
++        depot.ReplaceAsync(Arg.Any<HealthPlatform.Dtos.Mss.MailboxAgingThresholdsDto>(), Arg.Any<CancellationToken>())
++            .Returns(new HealthPlatform.Dtos.Mss.MailboxAgingThresholdsDto());
++        var seuils = new mss.mail.application.Services.Mailboxes.MailboxAgingThresholdsService(
++            depot, audit, contexte);
++        var demande = new HealthPlatform.Dtos.Mss.MailboxAgingThresholdsDto();
++        Assert.Same(demande, await seuils.SetAsync(demande, TestContext.Current.CancellationToken));
++
++        await RunAsync(h, service);
++
++        await h.Spill.Received().ForceSpillAsync(Arg.Any<MssAuditTrace>(), Arg.Any<CancellationToken>());
++        Assert.False(h.Logger.Records.Any(r => r.Level == LogLevel.Critical && r.Message.Contains("LOST")),
++            "La modification a réussi mais le journal déclare sa trace perdue.");
++    }
+ }
+diff --git a/tests/mss.mail.application.tests/Services/Audit/RedisAuditSpillStoreCoverageTests.cs b/tests/mss.mail.application.tests/Services/Audit/RedisAuditSpillStoreCoverageTests.cs
+index db962298..b075f006 100644
+--- a/tests/mss.mail.application.tests/Services/Audit/RedisAuditSpillStoreCoverageTests.cs
++++ b/tests/mss.mail.application.tests/Services/Audit/RedisAuditSpillStoreCoverageTests.cs
+@@ -118,4 +118,13 @@ public class RedisAuditSpillStoreCoverageTests
+         Assert.Empty(traces);
+         _redis.DidNotReceiveWithAnyArgs().GetDatabase(default, default);
+     }
++
++    [Fact]
++    public async Task CampagneBoite_TamponEnPanne_MasqueLaBoiteDansLesLogs()
++    {
++        RedisDown();
++        const string adresse = "dr.exemple@exemple.test";
++        Assert.False(await Store().ForceSpillAsync(Trace(adresse), TestContext.Current.CancellationToken));
++        Assert.DoesNotContain(adresse, Assert.Single(_logger.Lines).Message, StringComparison.Ordinal);
++    }
+ }
+diff --git a/tests/mss.mail.application.tests/Services/Mailboxes/MailboxManagementServiceCoverageTests.cs b/tests/mss.mail.application.tests/Services/Mailboxes/MailboxManagementServiceCoverageTests.cs
+index 700410d6..c1356c33 100644
+--- a/tests/mss.mail.application.tests/Services/Mailboxes/MailboxManagementServiceCoverageTests.cs
++++ b/tests/mss.mail.application.tests/Services/Mailboxes/MailboxManagementServiceCoverageTests.cs
+@@ -232,4 +232,30 @@ public class MailboxManagementServiceCoverageTests
+ 
+         Assert.Equal(string.Empty, mailbox.OperatorDomain);
+     }
++
++    [Fact]
++    public async Task CampagneBoite_Defaut_TraceLaBoiteViseeEtSonRole()
++    {
++        var compte = GivenAccount();
++        var cible = Tenant(compte.Id) with { MailboxId = Guid.NewGuid(), Role = MailboxRole.Delegate };
++        _registry.SetDefaultMailboxAsync(compte.Id, cible.Id, null, Ct).Returns(cible);
++        var contexte = new UserContextInfo
++        {
++            Email = "dr.exemple@exemple.test", MailboxId = Guid.NewGuid(),
++            TenantId = Guid.NewGuid(), MailboxRole = MailboxRole.Holder,
++            AuthenticationSubject = Subject, SessionPscIdentity = Session
++        };
++        var flux = System.Threading.Channels.Channel.CreateUnbounded<MssAuditTrace>();
++        var audit = new mss.mail.application.Services.Implementation.AuditService(
++            contexte, new Microsoft.AspNetCore.Http.HttpContextAccessor(), flux,
++            Substitute.For<IAuditSpillStore>(), NullLogger<mss.mail.application.Services.Implementation.AuditService>.Instance);
++        var service = new MailboxManagementService(_registry, _onboarding, _directory,
++            audit, TimeProvider.System, NullLogger<MailboxManagementService>.Instance);
++
++        Assert.True(await service.SetDefaultAsync(Subject, cible.Id, Ct));
++        Assert.True(flux.Reader.TryRead(out var trace));
++        Assert.Equal(cible.Id, trace.TenantId);
++        Assert.Equal((true, true, "Delegate"),
++            (trace.MailboxId == cible.MailboxId, trace.MailboxAddress == cible.MailboxAddress, trace.ActorRole));
++    }
+ }
+diff --git a/tests/mss.mail.application.tests/Services/Mailboxes/MailboxManagementServiceReauthenticateTests.cs b/tests/mss.mail.application.tests/Services/Mailboxes/MailboxManagementServiceReauthenticateTests.cs
+index 14495979..4cc2f107 100644
+--- a/tests/mss.mail.application.tests/Services/Mailboxes/MailboxManagementServiceReauthenticateTests.cs
++++ b/tests/mss.mail.application.tests/Services/Mailboxes/MailboxManagementServiceReauthenticateTests.cs
+@@ -150,4 +150,19 @@ public class MailboxManagementServiceReauthenticateTests
+     public void ReauthenticateAsync_BlankSubject_ThrowsAtTheCall() =>
+         // Lève À L'APPEL, avant toute tâche (S4457) : l'action ne récupère pas la tâche.
+         Assert.Throws<ArgumentException>(() => { _ = Sut.ReauthenticateAsync(" ", Guid.NewGuid(), Session, PscToken, Ct); });
++
++    [Fact]
++    public async Task CampagneBoite_DetachementPendantLaSonde_NeConfirmePasLaReactivation()
++    {
++        var compte = GivenAccount(Session);
++        var initiale = GivenAuthFailingMailbox(compte);
++        GivenProbe(true);
++        var retiree = initiale with { State = TenantState.Detached, DetachedAt = DateTimeOffset.UtcNow };
++        _registry.GetMailboxAsync(compte.Id, Address, Session, null, Ct)
++            .Returns(new MailboxAttachment(retiree, MailboxCompatibility.Evaluate(compte, retiree, Session)));
++
++        var resultat = await Sut.ReauthenticateAsync(Subject, initiale.Id, Session, PscToken, Ct);
++
++        Assert.Equal(ReauthenticateMailboxStatus.NotFound, resultat.Status);
++    }
+ }
+diff --git a/tests/mss.mail.application.tests/Services/Mailboxes/MailboxManagementServiceRoleTests.cs b/tests/mss.mail.application.tests/Services/Mailboxes/MailboxManagementServiceRoleTests.cs
+index 48018387..b7251a1e 100644
+--- a/tests/mss.mail.application.tests/Services/Mailboxes/MailboxManagementServiceRoleTests.cs
++++ b/tests/mss.mail.application.tests/Services/Mailboxes/MailboxManagementServiceRoleTests.cs
+@@ -401,4 +401,22 @@ public class MailboxManagementServiceRoleTests
+             m => Assert.Equal(("anne.dupont@ch.mssante.fr", MailboxAddressTypes.Personal, true), (m.Email, m.AddressType, m.AlreadyAttached)),
+             m => Assert.Equal(("cabinet@val.mssante.fr", MailboxAddressTypes.Organizational, false), (m.Email, m.AddressType, m.AlreadyAttached)));
+     }
++
++    [Fact]
++    public async Task CampagneBoite_ChangementDeType_RetireLeRoleTitulaire()
++    {
++        var compte = GivenAccount();
++        var boite = GivenAttachedMailbox(compte, MailboxRole.Holder);
++        GivenPublished(new DirectoryMailbox(Address, MailboxAddressType.Organizational));
++        var role = boite.Role;
++        _registry.RequalifyMailboxAsync(compte.Id, Address, Arg.Any<MailboxQualification>(), null, Ct)
++            .Returns(appel => boite with { Role = role = appel.Arg<MailboxQualification>().Role });
++        _registry.GetMailboxAsync(compte.Id, Address, Session, null, Ct)
++            .Returns(_ => new MailboxAttachment(boite with { Role = role }, default));
++
++        var resultat = await Sut.ReauthenticateAsync(Subject, boite.Id, Session, PscToken, Ct);
++
++        Assert.Equal(ReauthenticateMailboxStatus.Reauthenticated, resultat.Status);
++        Assert.NotEqual(MailboxRoles.Holder, resultat.Mailbox!.Role);
++    }
+ }
+diff --git a/tests/mss.mail.application.tests/Services/Mailboxes/MailboxManagementServiceTests.cs b/tests/mss.mail.application.tests/Services/Mailboxes/MailboxManagementServiceTests.cs
+index 7184b484..946a64a8 100644
+--- a/tests/mss.mail.application.tests/Services/Mailboxes/MailboxManagementServiceTests.cs
++++ b/tests/mss.mail.application.tests/Services/Mailboxes/MailboxManagementServiceTests.cs
+@@ -82,6 +82,17 @@ public class MailboxManagementServiceTests
+         null,
+         null);
+ 
++    [Fact]
++    public async Task CampagneBoite_RefusOperateur_TraceLeRattachementRefuse()
++    {
++        GivenAccount(anchored: true);
++        GivenProbe(false, MssImapTestErrorCodes.AuthFailed);
++        var resultat = await Sut.AttachAsync(Subject, Address, Session, PscToken, Ct);
++
++        Assert.Equal(AttachMailboxStatus.ProbeFailed, resultat.Status);
++        _audit.Received().Trace(AuditActionType.MailboxAttached, Arg.Any<Action<MssAuditTrace>>());
++    }
++
+     /// <summary>
+     /// <b>L'invariant de l'US.</b> L'opérateur MSSanté refuse ⇒ rien n'entre dans
+     /// le registre. Un praticien ne peut rattacher que ce que son opérateur lui
+@@ -398,4 +409,18 @@ public class MailboxManagementServiceTests
+         configure(trace);
+         return !trace.Success && trace.ErrorMessage == code;
+     }
++
++    [Fact]
++    public async Task CampagneBoite_HorsLigne_ListeConformeAuDroitDeLecture()
++    {
++        var compte = GivenAccount(anchored: true);
++        var boite = Tenant(compte.Id) with { Role = MailboxRole.Delegate };
++        _registry.ListMailboxesAsync(compte.Id, null, false, null, Ct)
++            .Returns([new MailboxAttachment(boite, MailboxCompatibility.Evaluate(compte, boite, null))]);
++
++        var dto = Assert.Single(await Sut.ListAsync(Subject, null, false, Ct));
++
++        Assert.Equal(MailboxAccessRequirement.PscSessionRequired, MailboxAccessPolicy.Evaluate(boite.Role, false));
++        Assert.Equal((false, false), (dto.Selectable, dto.Capabilities.Contains(MailboxCapabilities.Read)));
++    }
+ }
+diff --git a/tests/mss.mail.application.tests/Services/Mailboxes/MailboxTrackingServiceTests.cs b/tests/mss.mail.application.tests/Services/Mailboxes/MailboxTrackingServiceTests.cs
+index a77376d1..7131dd5d 100644
+--- a/tests/mss.mail.application.tests/Services/Mailboxes/MailboxTrackingServiceTests.cs
++++ b/tests/mss.mail.application.tests/Services/Mailboxes/MailboxTrackingServiceTests.cs
+@@ -180,4 +180,21 @@ public class MailboxTrackingServiceTests
+     {
+         public override DateTimeOffset GetUtcNow() => new(utcNow);
+     }
++
++    [Fact]
++    public async Task CampagneBoite_SaturationApresEcriture_NeLaissePasLeCachePerime()
++    {
++        var ct = TestContext.Current.CancellationToken;
++        var date = Now.AddDays(-1);
++        _repository.GetReclassifiedBiologyMailLocationsAsync(Previous, date, ct).Returns([("INBOX", 12u)]);
++        _audit.When(a => a.Trace(Arg.Any<AuditActionType>(), Arg.Any<Action<MssAuditTrace>>()))
++            .Do(_ => throw new UnavailableException("Journal saturé"));
++
++        var erreur = await Record.ExceptionAsync(() => _service.SetAsync(date, ct));
++
++        await _repository.Received().SetTrackingStartAsync(date, ct);
++        if (erreur != null) Assert.IsType<UnavailableException>(erreur);
++        Assert.True(_cache.ReceivedCalls().Any(c => c.GetMethodInfo().Name == nameof(_cache.RemoveAsync)),
++            "La date est écrite et le contenu reclassé reste en cache.");
++    }
+ }
+diff --git a/tests/mss.mail.infrastructure.tests/TenantRegistry/PostgresTenantRegistryClientTests.cs b/tests/mss.mail.infrastructure.tests/TenantRegistry/PostgresTenantRegistryClientTests.cs
+index b9a28e4f..23491a65 100644
+--- a/tests/mss.mail.infrastructure.tests/TenantRegistry/PostgresTenantRegistryClientTests.cs
++++ b/tests/mss.mail.infrastructure.tests/TenantRegistry/PostgresTenantRegistryClientTests.cs
+@@ -1,3 +1,6 @@
++using NSubstitute;
++using mss.mail.application.Services.Interfaces;
++using mss.mail.application.Services.Mailboxes;
+ using HealthPlatform.Host.Sdk.Services;
+ using mss.mail.Domain.Entities.TenantDb;
+ using mss.mail.application.Services.Repository.TenantDb;
+@@ -704,4 +707,26 @@ public sealed class PostgresTenantRegistryClientTests
+             cancellationToken: Ct);
+     }
+ 
++
++    [Fact]
++    public async Task CampagneBoite_OperateurInjoignable_NeSuspendPasLaBoiteActive()
++    {
++        await using var h = Harness.Create();
++        const string adresse = "dr.exemple@exemple.test";
++        var compte = await h.Client.EnsureAccountAsync(SubjectA, cancellationToken: Ct);
++        var personne = new PscIdentity(Guid.NewGuid().ToString(), Guid.NewGuid().ToString("N")[..10]);
++        var boite = await h.Client.AttachMailboxAsync(compte.Id, adresse, UserContextInfo.ProposeDatabaseName(adresse),
++            personne, MailboxQualification.FromDirectory(MailboxAddressType.Personal), cancellationToken: Ct);
++        var sonde = Substitute.For<IMssAccountOnboardingService>();
++        sonde.TestImapConnectionAsync(adresse, Arg.Any<string?>(), Ct)
++            .Returns(Ardalis.Result.Result.Error(HealthPlatform.Dtos.Mss.MssImapTestErrorCodes.HostUnreachable));
++        var service = new MailboxManagementService(h.Client, sonde, Substitute.For<IAnnuaireSanteService>(),
++            Substitute.For<IAuditService>(), TimeProvider.System, NullLogger<MailboxManagementService>.Instance);
++
++        var resultat = await service.ReauthenticateAsync(SubjectA, boite.Id, personne, string.Empty, Ct);
++
++        Assert.Equal(ReauthenticateMailboxStatus.ProbeFailed, resultat.Status);
++        var apres = await h.Client.GetMailboxAsync(compte.Id, adresse, null, cancellationToken: Ct);
++        Assert.Equal(TenantState.Active, apres!.Tenant.State);
++    }
+ }
