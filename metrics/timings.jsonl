@@ -16636,3 +16636,5 @@
 {"ts":"2026-12-20T14:03:32+01:00","run_id":"-","type":"step","task":"task-565","step":"review","status":"ok","note":"DOD 8/8, PR !12711, HAG","iterations":null,"duration_ms":46845}
 {"ts":"2026-12-20T14:01:01+01:00","run_id":"-","type":"step_start","task":"task-564","step":"tech-writer"}
 {"ts":"2026-12-20T14:02:08+01:00","run_id":"-","type":"step","task":"task-564","step":"tech-writer","status":"ok","note":"E029, 22 tâches liées, 0 règle modifiée, modèle task-driven","iterations":null,"duration_ms":66720}
+{"ts":"2026-12-20T14:03:38+01:00","run_id":"-","type":"step_start","task":"task-565","step":"tech-writer"}
+{"ts":"2026-12-20T14:04:25+01:00","run_id":"-","type":"step","task":"task-565","step":"tech-writer","status":"ok","note":"E029, 22 tâches, 0 RG, deux documents","iterations":null,"duration_ms":46545}

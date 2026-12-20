@@ -75,7 +75,7 @@ Le médecin retrouve dans la messagerie les repères visuels et les mots qu'il c
 | Espacement de la liste | Lire les dossiers, les résultats de recherche et les messages avec les espacements de Weda. | task-562 | ✅ Validée |
 | Espacement en rédaction | Retrouver les mêmes espacements en rédigeant un message et dans les fenêtres de dialogue. | task-563 | En cours |
 | Espacement en lecture | Lire le détail et la biologie d’un message avec les interlignes de Weda. | task-564 | En recette |
-| Espacement de la fiche patient | Parcourir les documents et résultats avec les espacements de Weda. | task-565 | En cours |
+| Espacement de la fiche patient | Parcourir les documents et résultats avec les espacements de Weda. | task-565 | En recette |
 | Espacement des indicateurs | Retrouver les espacements de Weda dans le tableau de bord et le journal. | task-566 | En recette |
 | Espacement des formulaires | Lire les contacts et les réglages avec les interlignes de Weda. | task-567 | Prévue |
 | Commandes de la liste | Utiliser les boutons de Weda dans la liste et les dossiers. | task-568 | Prévue |
@@ -138,7 +138,7 @@ Appuyez sur Tab pour rejoindre le message ouvert ou, à défaut, le premier mess
 
 ### 5.4 Lire les résultats de biologie
 
-1. Recherchez un patient, ouvrez sa fiche puis consultez la chronologie de biologie.
+1. Recherchez un patient et vérifiez son identité sur la fiche. Dans « Documents », dépliez le compte rendu pour lire les résultats ou choisissez « Voir le document » pour l’ouvrir dans une fenêtre. Lorsque la fiche contient des résultats, « Synthèse biologie » permet de les comparer par date.
 2. Dans la grille et sur les jauges, le vert indique une valeur normale, l’ambre une anomalie et le rouge une valeur critique. Une valeur sans signalement peut aussi apparaître en couleur neutre.
 3. Sur la petite courbe, un point ambre signale un écart. Lisez la cellule correspondante pour connaître sa gravité. Survolez la valeur pour consulter les bornes de référence et, si elle est fournie, l’interprétation du laboratoire. La flèche indique l’évolution par rapport à la mesure précédente.
 
@@ -236,7 +236,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Espacement de la liste | ✅ Validée | 100 % | task-562 |
 | Espacement en rédaction | En cours | 0 % | task-563 |
 | Espacement en lecture | En recette | 100 % | task-564 |
-| Espacement de la fiche patient | En cours | 0 % | task-565 |
+| Espacement de la fiche patient | En recette | 100 % | task-565 |
 | Espacement des indicateurs | En recette | 100 % | task-566 |
 | Espacement des formulaires | Prévue | 0 % | task-567 |
 | Commandes de la liste | Prévue | 0 % | task-568 |
@@ -246,7 +246,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Commandes de la fiche patient | Prévue | 0 % | task-572 |
 | Commandes de gestion | Prévue | 0 % | task-573 |
 
-**Couverture EPIC consolidée de 59 %**. Sur 22 évolutions prévues, onze sont validées et deux attendent la recette humaine.
+**Couverture EPIC consolidée de 64 %**. Sur 22 évolutions prévues, onze sont validées et trois attendent la recette humaine.
 
 ---
 
@@ -267,6 +267,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 - v0.11 — Les lignes de la liste et des résultats de recherche sont un peu plus hautes. Les pastilles de recherche et les icônes de navigation ont plus de place.
 - v0.12 — Les pastilles du tableau de bord sont un peu plus larges. Dans le journal d’audit, les lignes sont plus hautes et les boutons de chaque acte plus larges.
 - v0.13 — À l’ouverture d’un message, les étiquettes et les pièces jointes restent dans l’en-tête. Le volet de suivi et la synthèse reprennent les espacements et les interlignes de Weda.
+- v0.14 — Dans la fiche patient, les résultats de recherche et les lignes de la chronologie gagnent quelques pixels en hauteur. Les valeurs de biologie sont plus espacées dans le document déplié.
 
 ---
 

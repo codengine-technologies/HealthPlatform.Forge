@@ -123,7 +123,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile inchangé |
 | /e2e | ok | 5 min 50 s | — | — | — | e2e ×5 (8 min 06 s), socle après synchro, Angular rejoué, mobile réutilisé |
 | /review | ok | 46 s | 3 (25 s) | 1 (20 s) | — | client-angular 3B/1T, DOD 8/8, PR !12711, HAG |
-| **Total cycle** | | **32 min 33 s** | **9 (3 min 17 s)** | **3 (7 min 40 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 46 s | — | — | — | E029, 22 tâches, 0 RG, deux documents |
+| **Total cycle** | | **33 min 20 s** | **9 (3 min 17 s)** | **3 (7 min 40 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×5 (8 min 34 s), lint ×12 (2 min 12 s)
 

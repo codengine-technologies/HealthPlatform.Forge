@@ -223,6 +223,21 @@
 - Sur forge-2, `prescription:build:production` atteignait 1,40 Mo sur `f8779f84` et sur `e80d3f7f`, soit 395,79 ko au-dessus de 1 Mo. Après synchronisation avec [task-576, !12708](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12708), le total passe à 445,64 ko au commit `02ca4109`. Budget inchangé, aucune dérogation nécessaire.
 - Les cinq builds affectés et les treize cibles de tests passent, dont quatre builds et douze cibles en cache. Couverture sur douze cibles, onze en cache après le passage à froid et la synchronisation, 11 476 tests sans échec. Le socle sur `02ca4109`, api-mail `e31d4d17` et mobile `cf4ec4d8` passe au premier essai, deux tests Angular et un mobile. Parité verte.
 
+### v0.14 — task-565 — Mesures de la fiche patient et de la biologie
+
+[client-angular #12711](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12711) attend la recette humaine sous le label `awaiting-human-merge`.
+
+#### Implémentation
+
+- `e385cec6` remplace les espacements, arrondis, graisses et interlignes fixes par les jetons Weda dans douze feuilles de `front/libs/mss/src/features/patient/`, `ui/biology/` et `ui/biology-value/`. Ces feuilles sortent de la liste d’attente de `front/stylelint.config.mjs`. Aucun gabarit, contrat, parcours ou paquet NuGet modifié.
+
+#### Preuves et limites
+
+- Stylelint passe de 284 à 0 erreur, avec 30 avertissements. La vérification des décalages couvre aussi les propriétés de position. ESLint MSS rend 0 erreur et 109 avertissements hors diff. Sonar sans objet.
+- Les [sept comparaisons avant et après](../audits/task-565/) à 1 440 × 900 montrent des résultats de recherche plus hauts de 4 px et un retrait de document de 46 à 48 px. Aucun nouveau défilement, chevauchement ni texte coupé observé à cette taille. Synthèse simulée et antécédents montés isolément, sans appelant.
+- Douze cibles affectées avec couverture sans cache, 11 474 tests sans échec. Sur forge-3, prescription atteignait 1,40 Mo sur la base et la branche. Après intégration de [task-576, !12708](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12708) dans `1152f5a6`, le total initial revient à 445,64 ko. Les cinq builds et les treize cibles de tests passent, dont quatre builds et douze cibles en cache. Aucune dérogation retenue.
+- Socle vert sur les deux clients. Après synchronisation, les deux tests Angular ont été rejoués et le résultat mobile réutilisé à empreinte identique. Parité verte, aucun test instable. Alerte de délai au démontage Angular, ports et conteneurs vérifiés.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -253,4 +268,5 @@
 | task-561 | Réglages, signatures, modèles, boîtes, envois en attente et contrôle strict des couleurs | Intégrée, client-angular #12706 | Aucune |
 | task-562 | Mesures de la liste, des dossiers et de la recherche, contrôle Stylelint des feuilles migrées | Intégrée, client-angular #12707 | Aucune |
 | task-564 | Mesures du détail, des pièces jointes, des panneaux patient et biologie, des étiquettes et des signaux | En recette, client-angular #12710 | Aucune |
+| task-565 | Mesures de la fiche patient, de la chronologie, des documents et des jauges de biologie | En recette, client-angular #12711 | Aucune |
 | task-566 | Mesures du tableau de bord, des widgets et du journal d’audit, onze feuilles couvertes par Stylelint | En recette, client-angular #12709 | Aucune |
