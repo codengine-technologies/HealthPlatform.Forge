@@ -146,7 +146,8 @@ le même jour (sans lien).
 | /lint-mobile | ok | 24 s | — | — | — | — |
 | /e2e | ok | 6 min 54 s | — | — | — | e2e ×5 (9 min 31 s), socle + E2E-CONV-006 et E2E-INBOX-002, mobile réutilisé, weda2 joué |
 | /review | ok | 3 min 17 s | — | — | — | — |
-| **Total cycle** | | **24 min 40 s** | **25 (13 min 35 s)** | **36 (2 h 11 min)** | **3 (1 min 40 s)** | |
+| /tech-writer | ok | 1 min 34 s | — | — | — | E024, 16 tâches liées, modèle task-driven |
+| **Total cycle** | | **26 min 15 s** | **25 (13 min 35 s)** | **36 (2 h 11 min)** | **3 (1 min 40 s)** | |
 
 Autres commandes mesurées : lint ×28 (12 min 21 s), restore ×1 (7.7 s)
 

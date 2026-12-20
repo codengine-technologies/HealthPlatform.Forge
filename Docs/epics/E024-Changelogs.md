@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques (ingénierie, backlog, dette)
 > **Vue produit** : [E024-messagerie-premium-traiter-deleguer-bouc.md](E024-messagerie-premium-traiter-deleguer-bouc.md)
-> **Dernière mise à jour** : 2026-12-16
+> **Dernière mise à jour** : 2026-12-20
 
 ---
 
@@ -796,6 +796,27 @@
 - Conventions : `conventions/csharp.md` (« analysé ailleurs » n'est pas encore en base), `conventions/angular.md`
   (`citation-serveur-vide`).
 
+### v0.16 — task-556 — Lecture de la copie reçue dans une conversation
+
+- État `done`, recette humaine en attente. PR [api-mail #423](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/423),
+  [mobile #162](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/162)
+  et [weda2 #12704](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12704).
+- Dans `src/Application/Services/Implementation/ConversationService.cs`, la première page marque les copies
+  reçues avant pagination, indépendamment du choix de la bulle par Message-ID. Ni accusé ni copie envoyée
+  modifiés. Le test HTTP `SelfCopy_OnlyPageOneReadsInbox_AndTracesTheDelegate` vérifie la relecture en base,
+  la bulle unique, la page suivante et la personne réelle dans la trace MailRead. Aucun nouveau journal
+  applicatif dans les ajouts des trois dépôts. Aucun changement de contrat ni publication NuGet.
+- Les clients mettent à jour la liste par dossier et UID, avec les copies lues du fil. Les gardes écartent
+  les réponses obsolètes. Deux reprises couvrent les arrivées concurrentes et les fausses pastilles.
+  En cas d’arrivée simultanée, la pastille peut tarder sur le web ou manquer sur mobile.
+- API 9 183 réussites et 19 tests ignorés. Mobile 2 507 réussites. weda2 12 cibles vertes, dont 9 en cache,
+  et 3 cibles affectées avec couverture sans cache. MSS 757,86 ko pour 1 Mo après deux synchronisations.
+  SonarQube vert sur af9311af, nouveau code 97,6 %, projet 97,4 %, zéro anomalie nouvelle. Mesures conservées
+  après synchronisation, seul le catalogue a changé sur l’API.
+- `E2E-CONV-006` v1 rouge puis vert sur les deux clients. Porte finale verte, 4 tests weda2 rejoués et
+  2 mobiles réutilisés à empreinte identique. Le parcours clavier a échoué en préparation lors du premier
+  passage puis réussi sur la voie seule. Le diagnostic commun reste suivi dans task-574.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -873,13 +894,15 @@
 | `api-mail` `ReplyQuoteController`, `ReplyQuotes`, `ConversationReplyComposer`, `ConversationService` (`RequireContent`, attente « analysé ailleurs ») | citation du texte propre, attente du texte, refus 503 | task-488 |
 | `api-mcp` `ReplyTools.ReplyQuotedTextAsync` | repli sur le message entier (404, 503) | task-488 |
 | weda2 et client-mobile : rédaction (citation, case, « Citation retirée ») et vue chat (case sous la saisie) | citation de réponse côté clients | task-488 |
+| `ConversationService`, `mail-conversation.component.ts`, `conversation-chat.page.ts`, `mail-state.service.ts` | Lecture des copies reçues et mise à jour du compteur | task-556 |
+
 ---
 
-## Annexe B — Inventaire fonctionnel daté (2026-12-16)
+## Annexe B — Inventaire fonctionnel daté (2026-12-20)
 
-- 18 tâches historiques, dont 13 archivées (453, 454, 456, 457, 459, 466, 486, 487, 492, 493, 494, 504, 524),
-  deux en validation (532, 488) et trois abandonnées (458, 462, 465).
-- Scénarios e2e de l'EPIC au catalogue : 26 (E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003, E2E-FOLDER-005, E2E-FOLDER-006, E2E-FOLDER-007, E2E-BIO-004, E2E-BIO-007, E2E-DETAIL-006, E2E-TAG-001, E2E-TAG-002,
+- 19 tâches historiques, dont 15 archivées (453, 454, 456, 457, 459, 466, 486, 487, 488, 492, 493, 494, 504, 524, 532),
+  une en validation (556) et trois abandonnées (458, 462, 465).
+- Scénarios e2e de l'EPIC au catalogue : 27 (E2E-CONV-006 v1, E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003, E2E-FOLDER-005, E2E-FOLDER-006, E2E-FOLDER-007, E2E-BIO-004, E2E-BIO-007, E2E-DETAIL-006, E2E-TAG-001, E2E-TAG-002,
   E2E-TAG-003, E2E-TRIAGE-001 v2, E2E-TRIAGE-002, E2E-TRIAGE-006, E2E-TRIAGE-007, E2E-TRIAGE-008, E2E-SHARED-003,
   E2E-ASSIGN-001 v2, E2E-ASSIGN-002, E2E-ASSIGN-003, E2E-CONV-001, E2E-CONV-002, E2E-CONV-004, E2E-SETTINGS-007,
   E2E-WEDA-004). task-532 a monté E2E-FOLDER-005 en v2. task-494 a aussi versionné deux scénarios d'autres EPIC : E2E-MAIL-006 v2 et E2E-RING-005 v2.
@@ -905,5 +928,6 @@
 | task-494 | Liste en conversation plus sobre : un fil sur une ligne, indicateur discret du nombre de messages, plus de dépliage ; la ligne dit qu'un message du fil est non lu dans le dossier (`MailDto.HasUnreadInThread`), calculé par le serveur sur les deux chemins | `archived` (PRs #79, #391, #143) |
 | task-504 | Page d'arrivée au choix de la personne : tableau de bord ou messagerie, par deux cartes illustrées dans les réglages des deux clients ; choix retenu par personne dans la boîte ouverte (`UserSettingsDto.LandingPage`), sans valeur par défaut côté serveur ; appliqué à l'entrée sur weda2 (autonome et dans Weda) et sur le mobile | `archived` (PRs #80, #392, #144) |
 | task-524 | Actions de dossier, file de biologie et historique par message | `archived` (PRs #82, #400, #147, Azure 12395) |
-| task-532 | Pastille du dossier juste après une action de dossier : invalidation du cache de l'arbre des dossiers, E2E-FOLDER-005 v2 ; corrige la nuit e2e du 2026-12-15 | `done` (PRs #405, #151, Azure 12519) |
-| task-488 | Réponse : ne citer que le message d'origine — texte propre, case « Inclure le message d'origine », retrait vers un destinataire nouveau, attente du texte en cours d'analyse et refus 503 ; E2E-QUOTE-001/002/003 | `done` (PRs #84, #407, #17, #153, Azure 12529) |
+| task-532 | Pastille du dossier juste après une action de dossier : invalidation du cache de l'arbre des dossiers, E2E-FOLDER-005 v2 ; corrige la nuit e2e du 2026-12-15 | `archived` (PRs #405, #151, Azure 12519) |
+| task-488 | Réponse : ne citer que le message d'origine — texte propre, case « Inclure le message d'origine », retrait vers un destinataire nouveau, attente du texte en cours d'analyse et refus 503 ; E2E-QUOTE-001/002/003 | `archived` (PRs #84, #407, #17, #153, Azure 12529) |
+| task-556 | Lecture de la copie reçue à l’ouverture du fil, bulle unique et compteur du dossier actualisé | `done` (PRs #423, #162, Azure 12704) |
