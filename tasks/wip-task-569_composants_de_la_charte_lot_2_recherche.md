@@ -116,7 +116,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /develop | ok | 18 min 10 s | 7 (3 min 08 s) | 16 (28 min 51 s) | — | client-angular 7B/16T |
 | /review-code | ok | 6 min 18 s | — | — | — | — |
 | /lint-angular | ok | 6 min 19 s | 1 (28 s) | 1 (3 min 03 s) | — | 1 itération(s), client-angular 1B/1T, 0 erreur, aucun avertissement sur les lignes ajoutées |
-| **Total cycle** | | **32 min 50 s** | **8 (3 min 36 s)** | **17 (31 min 54 s)** | **0 (0.0 s)** | |
+| /lint-mobile | skipped | 0.4 s | — | — | — | aucun changement mobile |
+| **Total cycle** | | **32 min 51 s** | **8 (3 min 36 s)** | **17 (31 min 54 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×11 (4 min 05 s)
 
@@ -160,3 +161,7 @@ Autres commandes mesurées : lint ×11 (4 min 05 s)
 | Itération | Erreurs avant | Erreurs après | Δ | Avertissements avant | Avertissements après | Build | Tests |
 |---|---|---|---|---|---|---|---|
 | 1 | 0 | 0 | 0 | 109 | 109 | ✓ | ✓ |
+
+## Lint mobile log
+
+- skipped — no mobile change
