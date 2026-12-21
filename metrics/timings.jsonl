@@ -17486,6 +17486,7 @@
 {"ts":"2026-12-21T02:22:00+01:00","run_id":"-","type":"step","task":"task-583","step":"review","status":"ok","note":"","iterations":null,"duration_ms":85181}
 {"ts":"2026-12-21T02:22:06+01:00","run_id":"-","type":"step_start","task":"task-583","step":"tech-writer"}
 {"ts":"2026-12-21T02:23:28+01:00","run_id":"-","type":"step","task":"task-583","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":81987}
+{"ts":"2026-12-21T10:55:09+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-573","step":"start"}
 {"ts":"2026-12-21T06:38:42+01:00","run_id":"-","type":"step_start","task":"task-571","step":"develop"}
 {"ts":"2026-12-21T06:38:57+01:00","run_id":"-","type":"step","task":"task-571","step":"develop","status":"failed","note":"Synchronisation 1 arrêtée au pré-flight, branche de task-571 inactive dans client-angular","iterations":null,"duration_ms":15649}
 {"ts":"2026-12-21T10:04:25+01:00","run_id":"-","type":"step_start","task":"task-571","step":"develop"}
@@ -17520,3 +17521,5 @@
 {"ts":"2026-12-21T10:23:11+01:00","run_id":"-","type":"step","task":"task-571","step":"tech-writer","status":"ok","note":"E029 actualisée, 22 tâches liées, 0 règle modifiée, modèle task-driven","iterations":null,"duration_ms":40906}
 {"ts":"2026-12-21T10:24:26+01:00","run_id":"-","type":"step_start","task":"task-571","step":"merge"}
 {"ts":"2026-12-21T10:25:42+01:00","run_id":"-","type":"step","task":"task-571","step":"merge","status":"ok","note":"Angular PR 12721 squash 3db75cc9, arbre identique au commit valide","iterations":null,"duration_ms":75751}
+{"ts":"2026-12-21T10:56:53+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-573","step":"start","status":"ok","note":"","iterations":null,"duration_ms":104394}
+{"ts":"2026-12-21T10:56:54+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-573","step":"develop"}

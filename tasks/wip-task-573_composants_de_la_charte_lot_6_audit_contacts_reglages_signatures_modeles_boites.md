@@ -1,6 +1,7 @@
 # todo-task-573.md — Composants de la charte, lot 6 : journal d'audit, contacts, réglages, signatures, modèles, boîtes — et fin de la liste d'attente
 
 **Repos**: client-angular
+**Couloir**: forge-1
 **Dependencies**: task-566 et task-567 (mergées : mesures), task-569, task-570, task-571, task-572 (mergées : cette task retire la liste d'attente)
 **Epic**: E029
 
@@ -102,3 +103,26 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 - **Référentiels métier** : aucun.
 - **Hébergement HDS** : inchangé — aucune donnée nouvelle.
 - **AIPD / impact RGPD** : inchangée — même finalité, mêmes données, mêmes destinataires.
+
+## Branches
+
+> api-mail        basculé : fix/hpf-task-578-envoi-de-brouillon-un-corps-illisible-ne (task-578 en done-) → develop @56088339
+
+- `client-angular` (pushed, TFS) : feat/hpf-task-573-composants-de-la-charte-lot-6-audit — depuis feature/nova-mss-weda-integration @3db75cc9
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-573 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 44 s | — | — | — | — |
+| **Total cycle** | | **1 min 44 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- Serena : indisponible (serveur absent de la session), repli git grep.
+- frontend-design : appliqué (audit, contacts, réglages, signatures, modèles et référence d’erreur).
+- Garder la disposition et les libellés. Distinguer recherche principale, actions secondaires et suppression avec les variantes Weda.
+- Conserver les groupes de réglages et d’adresses, le trajet Tab et les flèches. Transmettre les noms aux contrôles intérieurs.
+- Garder les sélecteurs de fichier et de date quand Weda ne couvre pas le clavier ou la validation.
