@@ -281,6 +281,19 @@ class Policy(Base):
         self.assertEqual((b['review'], b['operation'], b['next_action']), (None, l.PENDING, 'REVIEW'))
         self.assertEqual(b['confidence'], 'CONFIRMED')  # les reproductions restent acquises
 
+    def test_human_reject_is_final(self):
+        _, _, a = self.confirmed('mineur', approved=False, reason='Comportement voulu par le contrat.')
+        with patch.object(night, 'DB', self.db), patch.object(night, 'STATE', self.root):
+            self.assertEqual(night.admin(['reject', a['id']]), 0)
+        b = self.anomalies()[0]
+        self.assertEqual((b['confidence'], b['confidence_reason'], b['operation'], b['decision']),
+                         ('REJECTED', 'HUMAN_REJECTED', l.DONE, 'ARCHIVE'))
+        self.assertEqual(self.settle(), [])  # aucune task
+        body = 'Un essai en mémoire a reproduit le symptôme avec une réponse simulée.'
+        self.investigate(Remote(discover=[discovery(level='mineur', body=body)], replay=[]))
+        c = self.anomalies()[0]
+        self.assertEqual((c['confidence'], c['operation']), ('REJECTED', l.DONE))  # jamais rouverte seule
+
     def test_task_traceability_cites_validated_sha(self):
         _, _, a = self.confirmed('mineur')
         a = dict(a, sha='b' * 40)

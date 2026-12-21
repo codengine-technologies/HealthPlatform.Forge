@@ -189,7 +189,8 @@ python -m Tools.bughunter.night status              # lecture seule : campagne, 
 python -m Tools.bughunter.night manual --dry-run    # décisions simulées sur une copie en mémoire, aucun effet
 python -m Tools.bughunter.night migrate --dry-run   # migration simulée sur une copie
 python -m Tools.bughunter.night migrate             # sauvegarde state/backups/ puis migration, sous le verrou
-python -m Tools.bughunter.night requeue BH-<16 hex> # geste humain après réparation ou arbitrage
+python -m Tools.bughunter.night requeue BH-<16 hex> # geste humain après réparation ou arbitrage (refus de relecture : nouvelle relecture)
+python -m Tools.bughunter.night reject BH-<16 hex>  # geste humain : écarter (faux positif) ; jamais rouverte seule
 python -m unittest Tools.bughunter.test_v2 Tools.bughunter.test_hunter Tools.bughunter.test_controls
 ```
 

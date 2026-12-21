@@ -377,6 +377,24 @@ def admin(args):
                 n = db.execute('select count(*) from bh_anomalies').fetchone()[0]
         print(f'Migration V2 appliquée, sauvegarde {target.name}, {n} anomalies.')
         return 0
+    if len(args)==2 and args[0]=='reject' and re.fullmatch(r'BH-[a-f0-9]{16}',args[1]):
+        # Geste humain : l'anomalie est écartée (faux positif, comportement voulu). Ni task, ni nouvelle validation, et
+        # une nouvelle découverte de la même empreinte ne la rouvre pas.
+        with lock(), h.tx(DB) as db:
+            a = ledger.row(db,args[1])
+            if not a:
+                print('Anomalie inconnue.')
+                return 1
+            if a.get('task'):
+                print(f"Anomalie déjà publiée en {a['task']} : écarter la task elle-même.")
+                return 1
+            a.update(confidence='REJECTED',confidence_reason='HUMAN_REJECTED',operation=ledger.PENDING,
+                     next_action=None,due=0,error_category=None)
+            ledger.event(db,time.time(),anomaly=a['id'],unit=a['unit'],phase='human',category='REJECT',
+                         action='REJECT')
+            ledger.decide(db,a,time.time())
+        print(f"{args[1]} écartée par décision humaine : {a['decision']}.")
+        return 0
     if len(args)==2 and args[0]=='requeue' and re.fullmatch(r'BH-[a-f0-9]{16}',args[1]):
         # Geste humain après réparation de l'infrastructure ou arbitrage : remet l'anomalie en file.
         with lock(), h.tx(DB) as db:

@@ -136,8 +136,10 @@ def upsert(db, found, *, unit, unit_id, versions, token, now, proof=None, candid
     candidate = candidate or {}
     if old:
         a = load(old)
-        if a['confidence'] == 'REJECTED' and found['confidence'] == 'PROBABLE':
-            # Une nouvelle preuve expérimentale rouvre une hypothèse écartée ; l'historique reste.
+        if a['confidence'] == 'REJECTED' and found['confidence'] == 'PROBABLE' and \
+                a['confidence_reason'] != 'HUMAN_REJECTED':
+            # Une nouvelle preuve expérimentale rouvre une hypothèse écartée par les rejeux ; l'historique reste.
+            # Un rejet humain (night reject) ne se rouvre jamais seul.
             a.update(confidence='PROBABLE', confidence_reason=found['reason'], validation='OPEN', passes=0)
         elif e.CONFIDENCE.index(found['confidence']) < e.CONFIDENCE.index(a['confidence']) and \
                 a['confidence'] != 'REJECTED' and found['confidence'] != 'REJECTED':
