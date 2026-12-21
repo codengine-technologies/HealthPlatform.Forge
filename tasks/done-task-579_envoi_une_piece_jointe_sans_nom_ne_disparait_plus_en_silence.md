@@ -190,7 +190,8 @@ pas une dépendance de merge.
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 6 min 49 s | — | — | — | e2e ×4 (6 min 04 s) |
 | /review | ok | 1 min 29 s | — | — | — | — |
-| **Total cycle** | | **1 h 32 min** | **2 (2 min 53 s)** | **8 (1 h 11 min)** | **3 (1 min 42 s)** | |
+| /tech-writer | ok | 36 s | — | — | — | — |
+| **Total cycle** | | **1 h 33 min** | **2 (2 min 53 s)** | **8 (1 h 11 min)** | **3 (1 min 42 s)** | |
 
 Autres commandes mesurées : restore ×1 (7.1 s)
 
