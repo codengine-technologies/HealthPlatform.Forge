@@ -4145,19 +4145,6 @@ caractères que la base refuse (NUL) avant l'écriture.
 
 ---
 
-## rôle issu d’une source externe — recalculer la qualification complète
-
-**Occurrences : 1** (task-582, CODE-057)
-
-**Consigne** — À chaque relecture, recalculer un rôle dérivé d’une source externe avec tous les
-attributs qui le fondent. La présence de l’adresse dans l’Annuaire Santé ne suffit pas. Si elle
-devient organisationnelle, le titulaire devient membre et perd la lecture hors ligne. Dans le
-sens inverse, seul un choix dans « Mes boîtes » peut conférer le rôle de titulaire.
-Vérifier le rôle et le type persistés, puis l’accès réel et le rôle lu dans le journal par un
-autre membre. Le contexte de sélection peut encore porter l’ancien rôle.
-
----
-
 ## acte-de-fond-trace-acte-systeme — Une tâche de fond trace un acte système, explicitement
 
 **Occurrences : 1** (task-472 — l'ingestion des messages reçus et le traitement des documents médicaux, lancés par la

@@ -1,6 +1,6 @@
 # E020 — Boîte partagée : une base par boîte, tout acte imputé
 
-> **Statut** : Six fonctionnalités livrées. La mise à jour des droits à la reconnexion et la reprise du journal après une panne attendent la recette.
+> **Statut** : Six fonctionnalités livrées. La reprise du journal après une panne attend la recette.
 > **Modèle** : task-driven
 > **Version** : 1.15
 > **Auteur** : PO forge
@@ -76,7 +76,7 @@ titulaire, le journal dit que c'est le délégataire qui l'a supprimé.
 
 | # | Fonctionnalité | Ce que le praticien peut faire | Repère | Statut |
 |---|---|---|---|---|
-| E020-F001 | Rattachement guidé par l'Annuaire Santé | Choisir ses boîtes dans la liste « Mes boîtes » publiée pour lui, ou ajouter une boîte qui lui est déléguée ; voir son rôle sur chaque boîte ; avec une carte de test, retrouver sa boîte de test ; trouver, dès le rattachement, son nom d'expéditeur et sa signature préremplis. Vérifier ses droits après reconnexion | task-582 | 🟡 Mise à jour à tester |
+| E020-F001 | Rattachement guidé par l'Annuaire Santé | Choisir ses boîtes dans la liste « Mes boîtes » publiée pour lui, ou ajouter une boîte qui lui est déléguée ; voir son rôle sur chaque boîte ; avec une carte de test, retrouver sa boîte de test ; trouver, dès le rattachement, son nom d'expéditeur et sa signature préremplis | task-402, task-408, task-409 | 🟢 Livrée |
 | E020-F002 | Accès ouvert par l'opérateur | Ne lire une boîte que si l'opérateur lui en a ouvert l'accès récemment ; le titulaire seul garde la lecture hors ligne | task-403 | 🟢 Livrée |
 | E020-F003 | Une base par boîte | Travailler à plusieurs dans la même boîte : rattachements patient, étiquettes, acquittements et classements partagés ; réglages et signatures restent personnels | task-404 | 🟢 Livrée |
 | E020-F004 | Tout acte imputé à son auteur | Retrouver dans le journal chaque acte et son auteur, y compris après une indisponibilité temporaire du journal et de son service de secours | task-583 | 🟡 Mise à jour à tester |
@@ -113,11 +113,6 @@ graph LR
    affiche ensuite un badge de rôle. Une boîte dont l'adresse a quitté l'Annuaire passe **« à
    requalifier »** : elle reste lisible en ligne, avec les droits d'un délégataire, et un bandeau
    invite à la rattacher de nouveau depuis « Mes boîtes » (task-402).
-   Si votre adresse personnelle devient celle d’une structure dans l’Annuaire Santé, vous
-   devenez **membre** dès la prochaine authentification réussie. La lecture hors ligne
-   s’arrête. Pour ouvrir la boîte, connectez-vous avec Pro Santé Connect et attendez la
-   confirmation de l’opérateur. Dans le sens inverse, la boîte passe **« à requalifier »**.
-   Choisissez de nouveau l’adresse dans **« Mes boîtes »** pour devenir titulaire (task-582).
 2. **Accès ouvert par l'opérateur (E020-F002)** — le titulaire lit sa boîte comme avant, en ligne
    et hors ligne. Un délégataire, un membre ou une boîte « à requalifier » ne lisent les données de
    la boîte que si l'opérateur MSSanté a confirmé leur accès dans les cinq dernières minutes ; au-delà,
@@ -146,7 +141,7 @@ graph LR
 |----|-------|-------------|--------|
 | RG-E020-01 | Une boîte, une base | Toutes les personnes qui travaillent sur une adresse partagent les mêmes données. Une copie des données de santé par personne est interdite. | ✅ Implémenté (task-404) |
 | RG-E020-02 | Ce qui appartient à la boîte, ce qui appartient à la personne | Messages, dossiers, documents, patients, biologie, étiquettes, contacts et modèles appartiennent à la boîte. Les réglages et les signatures appartiennent à la personne. | ✅ Implémenté (task-404) |
-| RG-E020-03 | Rôle selon l’Annuaire Santé | À chaque nouvelle authentification, le type publié détermine les droits. Le titulaire devient membre si la boîte devient organisationnelle. Devenir titulaire exige de choisir sa boîte personnelle dans « Mes boîtes ». La saisie libre permet uniquement de demander une délégation. | ✅ Implémenté, recette en attente (task-582) |
+| RG-E020-03 | Le rôle vient de l'Annuaire Santé | Titulaire ou membre : uniquement par choix dans la liste publiée par l'Annuaire pour le professionnel. Délégataire : uniquement par saisie de l'adresse. La saisie n'ouvre jamais le rôle de titulaire. Le rôle est revérifié à chaque nouvelle authentification. | ✅ Implémenté (task-402) |
 | RG-E020-04 | L'opérateur ouvre l'accès | Lire ou écrire les données d'une boîte exige un avis favorable récent de l'opérateur MSSanté. Un refus ou une révocation ferment tout accès. | ✅ Implémenté (task-403) |
 | RG-E020-05 | Hors ligne réservé au titulaire | Seul le titulaire garde la lecture hors ligne de sa boîte personnelle. Un délégataire, un membre ou une boîte « à requalifier » n'ont pas de hors-ligne. | ✅ Implémenté (task-403) |
 | RG-E020-06 | Tout acte imputé à son auteur réel | Chaque action est tracée au nom de la personne qui l'a faite : identité, rôle, boîte, instant, action et objet. Jamais au nom de la boîte ni du titulaire. Un acte automatique est tracé comme acte système. Si la messagerie continue de fonctionner pendant une panne du journal et de son service de secours, chaque acte accepté apparaît une seule fois au retour du journal. | ✅ Implémenté, recette en attente (task-583) |
@@ -196,7 +191,7 @@ graph LR
 
 | Feature | Statut | Couverture | Repère |
 |---|---|---|---|
-| E020-F001 — Rattachement guidé par l'Annuaire Santé | 🟡 Mise à jour à tester | 100 % | task-582 |
+| E020-F001 — Rattachement guidé par l'Annuaire Santé | 🟢 Livrée | 100 % | task-402, task-408, task-409 |
 | E020-F002 — Accès ouvert par l'opérateur | 🟢 Livrée | 100 % | task-403 |
 | E020-F003 — Une base par boîte | 🟢 Livrée | 100 % | task-404 |
 | E020-F004 — Tout acte imputé à son auteur | 🟡 Mise à jour à tester | 100 % | task-583 |
@@ -305,9 +300,6 @@ graph LR
   (task-405).
 - v1.6 — La messagerie refuse l’envoi si l’adresse d’expédition diffère de celle
   de la boîte ouverte. Le journal garde la trace de ce refus (task-407).
-- v1.14 — Quand l’Annuaire Santé classe désormais une boîte personnelle comme organisationnelle,
-  l’ancien titulaire devient membre à sa reconnexion. La lecture hors ligne cesse et les autres
-  membres peuvent vérifier le nouveau rôle dans le journal de la boîte (task-582).
 - v1.15 — Deux personnes changent chacune un réglage de la boîte pendant une panne temporaire
   du journal et de son service de secours. Si la messagerie reste en fonctionnement, chaque changement
   accepté apparaît une seule fois au retour du journal, avec son heure et le nom de la
