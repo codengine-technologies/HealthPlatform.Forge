@@ -1,6 +1,7 @@
 # todo-task-573.md — Composants de la charte, lot 6 : journal d'audit, contacts, réglages, signatures, modèles, boîtes — et fin de la liste d'attente
 
 **Repos**: client-angular
+**Couloir**: forge-1
 **Dependencies**: task-566 et task-567 (mergées : mesures), task-569, task-570, task-571, task-572 (mergées : cette task retire la liste d'attente)
 **Epic**: E029
 
