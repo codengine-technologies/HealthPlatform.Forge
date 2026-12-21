@@ -2,19 +2,11 @@
 
 > **Audience** : équipes techniques, backlog, dette.
 > Vue produit : [E020-boite-partagee-une-base-par-boite-tout.md](E020-boite-partagee-une-base-par-boite-tout.md).
-> **Dernière mise à jour** : 2026-12-21 (v1.15)
+> **Dernière mise à jour** : 2026-12-21 (v1.13)
 
 ---
 
 ## Historique détaillé des changelogs
-
-### v1.15 — Reprise du journal après une double panne — task-583
-
-- CODE-058, api-mail [PR #428](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/428), `f4d0f586`, `awaiting-human-merge`. Aucun paquet, changement de contrat ou migration. CODE-058 reste ouvert jusqu’à la fusion.
-- `src/Application/Services/Implementation/AuditBackgroundService.cs` conserve dans le lot courant les seules traces sans confirmation de PostgreSQL ou Redis. Il attend une seconde et recrée la portée d’injection à chaque tentative. La clé SQL (id, timestamp) rend le rejeu idempotent. La recherche de `LOST` et de `TracesDropped` dans le consommateur ne donne aucun résultat.
-- `tests/mss.mail.integration.tests/Api/AuditImputationIntegrationTests.DoubleFailure.cs` injecte les deux pannes. Avant correction, aucune des deux traces n’était lisible. Dans les deux ordres de rétablissement, le journal restitue chaque trace une seule fois avec son auteur. Sur un canal d’une place, la mutation rendait 200 au troisième PUT. Le test vérifie le 503 après écriture et les trois traces au retour du journal. Les tests unitaires couvrent le refus, l’exception, la mise au tampon et la libération de la portée. La mise en quarantaine reste isolée.
-- Release, 9 339 réussites, 19 ignorés, 0 échec. Sous OpenCover, quatre tests PgBouncer supplémentaires ignorés, verts hors collecte. SonarQube OK après correction de CA1859, aucune anomalie nouvelle. Couverture du nouveau code de 98,2 à 96,9 % sur un périmètre élargi, projet de 97,4 à 97,5 %. Socle mobile et Angular joué, parité verte.
-- Limites à la recette humaine. À saturation, le client peut recevoir un 503 après effet métier et les écritures en attente peuvent s’accumuler. L’arrêt du processus peut perdre les traces encore en mémoire. Aucun stockage local ajouté. CODE-066 reste hors périmètre.
 
 ### v1.13 — « Pour le compte de » dans la conversation et dans l'aperçu (ECO.1.2.10) — task-495
 
@@ -548,7 +540,6 @@
 | Confirmation du rattachement | `Client/Mobile/src/app/mailbox/shared/attach-confirmation.component.*`, `Client/Angular/front/libs/mss/src/ui/attach-confirmation/` | Lue sur la boîte rattachée (task-409) |
 | Sender du délégataire | `Api/Mail/src/Application/Services/Mailboxes/OnBehalfSender.cs` | Règles ECO.1.2.9, adresse `no-reply-…` (task-407) |
 | Mention « pour le compte de » | `mail-detail.component.*` (mobile et weda2) | `mail-on-behalf-of` (task-407) |
-| Reprise du journal | `Api/Mail/src/Application/Services/Implementation/AuditBackgroundService.cs` | Rejeu des traces sans confirmation pendant une double panne (task-583) |
 
 ---
 
@@ -578,4 +569,3 @@
 | task-418 | archivée (2026-10-30, code-only weda2) | Modèles de message : `{{SenderRPPS}}` est le RPPS de la personne qui écrit | RG-E020-06, RG-E020-08 |
 | task-416 | archivée (mergée le 2026-10-30) | Le nom PSC du délégataire est lu sur la bonne route du proxy : l'envoi pour le compte de la boîte fonctionne | RG-E020-06, RG-E020-08 |
 | task-495 | archivée (dtos-mss #74, api-mail #381, mobile #135, weda2 sur TFS) | « Pour le compte de » dans la conversation et dans l'aperçu (ECO.1.2.10, guide ANS v1.0) | RG-E020-08 |
-| task-583 | done, api-mail #428 en attente de recette | Reprise après double panne avec l’auteur réel et sans doublon | RG-E020-06 |

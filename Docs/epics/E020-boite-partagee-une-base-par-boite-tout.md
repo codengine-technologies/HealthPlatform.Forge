@@ -1,8 +1,8 @@
 # E020 — Boîte partagée : une base par boîte, tout acte imputé
 
-> **Statut** : Six fonctionnalités livrées. La reprise du journal après une panne attend la recette.
+> **Statut** : Six fonctionnalités livrées.
 > **Modèle** : task-driven
-> **Version** : 1.15
+> **Version** : 1.13
 > **Auteur** : PO forge
 > **Audience** : PO, direction, équipe produit — la vue ingénierie vit dans [E020-Changelogs.md](E020-Changelogs.md)
 > **Dernière mise à jour** : 2026-12-21
@@ -79,7 +79,7 @@ titulaire, le journal dit que c'est le délégataire qui l'a supprimé.
 | E020-F001 | Rattachement guidé par l'Annuaire Santé | Choisir ses boîtes dans la liste « Mes boîtes » publiée pour lui, ou ajouter une boîte qui lui est déléguée ; voir son rôle sur chaque boîte ; avec une carte de test, retrouver sa boîte de test ; trouver, dès le rattachement, son nom d'expéditeur et sa signature préremplis | task-402, task-408, task-409 | 🟢 Livrée |
 | E020-F002 | Accès ouvert par l'opérateur | Ne lire une boîte que si l'opérateur lui en a ouvert l'accès récemment ; le titulaire seul garde la lecture hors ligne | task-403 | 🟢 Livrée |
 | E020-F003 | Une base par boîte | Travailler à plusieurs dans la même boîte : rattachements patient, étiquettes, acquittements et classements partagés ; réglages et signatures restent personnels | task-404 | 🟢 Livrée |
-| E020-F004 | Tout acte imputé à son auteur | Retrouver dans le journal chaque acte et son auteur, y compris après une indisponibilité temporaire du journal et de son service de secours | task-583 | 🟡 Mise à jour à tester |
+| E020-F004 | Tout acte imputé à son auteur | Lire, dans le journal de la boîte, qui a fait quoi, quand et sur quel objet | task-405 | 🟢 Livrée |
 | E020-F005 | Tenue en charge d'une boîte partagée | Garder une messagerie réactive quand plusieurs personnes travaillent dans la même boîte | task-406 | 🟢 Mesurée |
 | E020-F006 | Écrire pour le compte de la boîte | Le délégataire écrit depuis la boîte du titulaire : le destinataire voit qui a écrit et pour quelle boîte, et sa réponse revient à la boîte ; le médecin qui reçoit un tel message le lit dans l'écran de lecture, dans la conversation et dans l'aperçu de la fiche patient | task-495 | 🟢 Livrée |
 
@@ -126,9 +126,7 @@ graph LR
 3. **Une base par boîte (E020-F003)** — toutes les personnes rattachées à une adresse travaillent
    sur les mêmes données.
 4. **Tout acte imputé (E020-F004)** — dès que plusieurs personnes agissent sur la même boîte,
-   chaque acte porte le nom de son auteur réel. Si le journal et son service de secours sont indisponibles,
-   le changement de réglage peut apparaître avec du retard. En cas d’erreur à l’enregistrement,
-   vérifiez la valeur affichée en rouvrant les réglages avant de recommencer (task-583).
+   chaque acte porte le nom de son auteur réel.
 5. **Tenue en charge (E020-F005)** — la mesure confirme que la boîte partagée reste réactive, ou
    dit ce qu'il faut changer.
 6. **Écrire pour le compte de la boîte (E020-F006)** — le destinataire voit qui a écrit et répond à la boîte.
@@ -144,7 +142,7 @@ graph LR
 | RG-E020-03 | Le rôle vient de l'Annuaire Santé | Titulaire ou membre : uniquement par choix dans la liste publiée par l'Annuaire pour le professionnel. Délégataire : uniquement par saisie de l'adresse. La saisie n'ouvre jamais le rôle de titulaire. Le rôle est revérifié à chaque nouvelle authentification. | ✅ Implémenté (task-402) |
 | RG-E020-04 | L'opérateur ouvre l'accès | Lire ou écrire les données d'une boîte exige un avis favorable récent de l'opérateur MSSanté. Un refus ou une révocation ferment tout accès. | ✅ Implémenté (task-403) |
 | RG-E020-05 | Hors ligne réservé au titulaire | Seul le titulaire garde la lecture hors ligne de sa boîte personnelle. Un délégataire, un membre ou une boîte « à requalifier » n'ont pas de hors-ligne. | ✅ Implémenté (task-403) |
-| RG-E020-06 | Tout acte imputé à son auteur réel | Chaque action est tracée au nom de la personne qui l'a faite : identité, rôle, boîte, instant, action et objet. Jamais au nom de la boîte ni du titulaire. Un acte automatique est tracé comme acte système. Si la messagerie continue de fonctionner pendant une panne du journal et de son service de secours, chaque acte accepté apparaît une seule fois au retour du journal. | ✅ Implémenté, recette en attente (task-583) |
+| RG-E020-06 | Tout acte imputé à son auteur réel | Chaque action est tracée au nom de la personne qui l'a faite : identité, rôle, boîte, instant, action et objet. Jamais au nom de la boîte ni du titulaire. Un acte automatique est tracé comme acte système. | ✅ Implémenté (task-405) |
 | RG-E020-08 | Écrire pour le compte de la boîte | Un message écrit par un délégataire part de la boîte (`From`) et nomme la personne qui l'a écrit (`Sender` : nom PSC, sa BAL personnelle chez le même opérateur, sinon une adresse `no-reply-…`). Le titulaire et le membre n'en posent pas. Un `From` qui n'est pas la boîte ouverte est refusé, rien ne part. Les réponses vont à la boîte, jamais au délégataire. Partout où un message reçu s'affiche (lecture, conversation, aperçu), un `Sender` distinct du `From` se lit « Envoyé par {Sender} pour le compte de {From} ». | ✅ Implémenté (task-495) |
 | RG-E020-07 | Le journal est lisible de toute la boîte | Toute personne rattachée à une boîte voit tous les actes faits sur cette boîte. Conservation : 10 ans pour les accès aux données de santé. | ✅ Implémenté (task-405) |
 
@@ -194,7 +192,7 @@ graph LR
 | E020-F001 — Rattachement guidé par l'Annuaire Santé | 🟢 Livrée | 100 % | task-402, task-408, task-409 |
 | E020-F002 — Accès ouvert par l'opérateur | 🟢 Livrée | 100 % | task-403 |
 | E020-F003 — Une base par boîte | 🟢 Livrée | 100 % | task-404 |
-| E020-F004 — Tout acte imputé à son auteur | 🟡 Mise à jour à tester | 100 % | task-583 |
+| E020-F004 — Tout acte imputé à son auteur | 🟢 Livrée | 100 % | task-405 |
 | E020-F005 — Tenue en charge d'une boîte partagée | 🟢 Mesurée | 100 % | task-406 |
 | E020-F006 — Écrire pour le compte de la boîte | 🟢 Livrée | 100 % | task-495 |
 
@@ -300,10 +298,6 @@ graph LR
   (task-405).
 - v1.6 — La messagerie refuse l’envoi si l’adresse d’expédition diffère de celle
   de la boîte ouverte. Le journal garde la trace de ce refus (task-407).
-- v1.15 — Deux personnes changent chacune un réglage de la boîte pendant une panne temporaire
-  du journal et de son service de secours. Si la messagerie reste en fonctionnement, chaque changement
-  accepté apparaît une seule fois au retour du journal, avec son heure et le nom de la
-  personne qui l’a effectué (task-583).
 
 ---
 
