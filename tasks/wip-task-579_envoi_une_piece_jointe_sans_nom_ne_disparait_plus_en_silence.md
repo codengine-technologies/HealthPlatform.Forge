@@ -1,6 +1,7 @@
 # todo-task-579.md — Envoi : une pièce jointe sans nom ne disparaît plus en silence du courrier
 
 **Repos**: api-mail
+**Couloir**: forge-2
 **Dependencies**: — (aucune) ; à jouer **après** task-580 (voir « Conflit avec task-580 »)
 **Epic**: E009
 **Priorité**: **1** — finding critique, confirmé par Codex et maintenu à la contre-vérification : le destinataire reçoit
