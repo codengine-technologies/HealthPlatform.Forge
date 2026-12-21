@@ -1,3 +1,7 @@
+# Résolu — task-571, le 21 décembre 2026
+
+À la demande explicite de l’humain, la branche Angular de task-571 a été réactivée sur forge-3 depuis le terminal du poste. Arbre propre, branche locale et distante à ffe0549a. Le passage 7 de synchronisation reste à exécuter.
+
 # Task-571 — Branche Angular à réactiver sur forge-3
 
 Le 21 décembre 2026, le contrôle préalable de `/develop task-571 --synchro` a arrêté la synchronisation 1 à l’étape 0, point 2. Le playbook `agents/develop.md` réserve à l’humain le changement de branche en cas d’écart.
