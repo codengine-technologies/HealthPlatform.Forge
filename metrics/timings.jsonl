@@ -17637,3 +17637,5 @@
 {"ts":"2026-12-21T16:27:34+01:00","run_id":"-","type":"step","task":"task-580","step":"develop","status":"ok","note":"synchronisation 1","iterations":null,"duration_ms":801291}
 {"ts":"2026-12-21T16:28:00+01:00","run_id":"-","type":"step_start","task":"task-580","step":"review-code"}
 {"ts":"2026-12-21T16:30:15+01:00","run_id":"-","type":"step","task":"task-580","step":"review-code","status":"ok","note":"revue de la synchronisation 1","iterations":null,"duration_ms":134887}
+{"ts":"2026-12-21T16:30:32+01:00","run_id":"-","type":"step_start","task":"task-580","step":"sonar"}
+{"ts":"2026-12-21T16:30:39+01:00","run_id":"-","type":"step","task":"task-580","step":"sonar","status":"skipped","note":"synchronisation, analyse non rejouée","iterations":null,"duration_ms":7504}

@@ -203,13 +203,13 @@ lancer l'une après l'autre. Chacune reste mergeable seule.
 | /start | ok | 1 min 47 s | 1 (51 s) | — | — | api-mail 1B/0T |
 | /develop | ok | 13 min 21 s | 3 (2 min 04 s) | 5 (51 min 05 s) | — | api-mail 3B/5T, synchronisation 1 |
 | /review-code | ok | 2 min 14 s | — | — | — | revue de la synchronisation 1 |
-| /sonar | ok | 43 min 49 s | 1 (1 min 37 s) | 5 (38 min 20 s) | 3 (1 min 54 s) | 1 itération(s), api-mail 1B/5T |
+| /sonar | skipped | 7.5 s | 1 (1 min 37 s) | 5 (38 min 20 s) | 3 (1 min 54 s) | api-mail 1B/5T, synchronisation, analyse non rejouée |
 | /lint-angular | skipped | 1.1 s | — | — | — | no angular change |
 | /lint-mobile | skipped | 0.4 s | — | — | — | no mobile change |
 | /e2e | ok | 3 min 11 s | — | — | — | e2e ×2 (2 min 34 s) |
 | /review | ok | 44 s | — | — | — | — |
 | /tech-writer | ok | 1 min 05 s | — | — | — | — |
-| **Total cycle** | | **1 h 06 min** | **5 (4 min 33 s)** | **10 (1 h 29 min)** | **3 (1 min 54 s)** | |
+| **Total cycle** | | **22 min 33 s** | **5 (4 min 33 s)** | **10 (1 h 29 min)** | **3 (1 min 54 s)** | |
 
 Autres commandes mesurées : restore ×1 (8.3 s)
 
@@ -334,6 +334,10 @@ Aucun nouveau.
 | Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
 | Duplication | 0,3 % | 0,2 % | −0,1 pt |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+### Synchronisation 1
+
+- Analyse non rejouée : la fusion `b5f08aa5` est le seul code api-mail nouveau depuis `c37d33ec` (`git rev-list --no-merges HEAD ^c37d33ec ^origin/develop` → 0). Les deux côtés ont été analysés dans leur propre task, et la résolution est relue par `/review --code` (passage 3). Le tableau de KPIs ci-dessus reste celui de l'analyse d'origine.
 
 ## Lint log
 - skipped — no angular change
