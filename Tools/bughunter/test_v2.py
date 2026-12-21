@@ -142,10 +142,10 @@ class Base(unittest.TestCase):
         (self.root / 'po' / (a['fingerprint'] + '.json')).write_text(
             json.dumps(dict(HEALTH, approved=True, anomaly=a['id']), ensure_ascii=False), 'utf8')
 
-    def confirmed(self, level='mineur'):
-        """Découverte puis deux rejeux ASSERTION sur deux VM, revue favorable."""
+    def confirmed(self, level='mineur', approved=True, reason='réfutation impossible'):
+        """Découverte puis deux rejeux ASSERTION sur deux VM, revue favorable (ou non)."""
         remote = Remote(discover=[discovery(level=level)], replay=[replay(ASSERTION), replay(ASSERTION)],
-                        review=[dict(details=dict(approved=True, reason='réfutation impossible'), report='Aucun finding.',
+                        review=[dict(details=dict(approved=approved, reason=reason), report='Aucun finding.',
                                      diffs={})])
         job, state = self.investigate(remote)
         return remote, state, self.anomalies()[0]
@@ -259,6 +259,34 @@ class Policy(Base):
         b = [x for x in self.anomalies() if x['repo'] == 'client-mobile'][0]
         self.assertEqual(b['decision'], 'BUG_CONFIRMATION')
         self.assertEqual(self.settle(), [(b['id'], 'DRAFT')])
+
+    def test_review_receives_what_each_replay_observed(self):
+        # Constat du 2026-12-21 : la contre-expertise refusait faute de savoir quelle assertion avait échoué.
+        remote, _, a = self.confirmed('mineur')
+        (_, _, data), = [c for c in remote.calls if c[1] == 'review']
+        self.assertEqual(len(data['runs']), 2)
+        for run in data['runs']:
+            self.assertEqual((run['test'], run['outcome'], run['line'], run['message']), (TEST, 'Failed', 5, e.redact(ASSERT, 600)))
+            self.assertIn('Failed ' + TEST, run['output'])
+
+    def test_review_refusal_reason_is_kept_and_requeue_asks_a_new_review(self):
+        _, _, a = self.confirmed('mineur', approved=False, reason='Aucun contrôle négatif avant l’assertion métier.')
+        self.assertEqual((a['review'], a['next_action']), ('REFUSED', 'HUMAN_ARBITRATION'))
+        with h.tx(self.db) as db:
+            text = observe.line(a, db)
+        self.assertIn('refus de la contre-expertise : Aucun contrôle négatif', text)
+        with patch.object(night, 'DB', self.db), patch.object(night, 'STATE', self.root):
+            self.assertEqual(night.admin(['requeue', a['id']]), 0)
+        b = self.anomalies()[0]
+        self.assertEqual((b['review'], b['operation'], b['next_action']), (None, l.PENDING, 'REVIEW'))
+        self.assertEqual(b['confidence'], 'CONFIRMED')  # les reproductions restent acquises
+
+    def test_task_traceability_cites_validated_sha(self):
+        _, _, a = self.confirmed('mineur')
+        a = dict(a, sha='b' * 40)
+        with h.tx(self.db) as db:
+            p = r.proposal(db, a, l.cfg())
+        self.assertEqual(json.loads(p['versions'])['api-mail'], 'b' * 40)
 
     def test_suspected_without_proof(self):
         self.investigate(Remote(discover=[discovery(level='mineur', d=False)]))

@@ -115,7 +115,7 @@ def proposal(db, a, c):
     p.update(repo=a['repo'], components=[a['repo']], sha=a['sha'], test=a['test'], assertion=a['assertion'],
              token=a['origin'], unit=a['unit'], severity=a['severity'], path=path[1] if path else '',
              date=datetime.fromtimestamp(a['discovered'], h.TZ).date().isoformat(),
-             versions=json.dumps(a['versions']), artifact=', '.join(a['proofs']) or 'Tools/bughunter/state/proofs',
+             versions=json.dumps(dict(a['versions'], **{a['repo']: a['sha']})), artifact=', '.join(a['proofs']) or 'Tools/bughunter/state/proofs',
              command=f'dotnet test tests/{project} --filter FullyQualifiedName={a["test"]}')
     return p
 

@@ -8,6 +8,7 @@ import json
 import time
 from contextlib import nullcontext
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Callable, Optional
 from . import evidence as e, hunter as h, ledger as l, routing as r
 
@@ -298,6 +299,23 @@ def finish_validation(ctx, a):
 
 # ------------------------------------------------------------------------------------------- contre-expertise
 
+def replay_evidence(folder, token, campaign):
+    """Ce que le rejeu a réellement observé (preuve du coordinateur) : test, issue, fichier, ligne, message, extrait
+    de sortie. Sans cela, la contre-expertise ne peut pas vérifier quelle assertion a échoué (2026-12-21)."""
+    try:
+        proof = json.loads((Path(folder) / f'{token}.json').read_text('utf8'))
+    except (OSError, ValueError):
+        return {}
+    for s in proof.get('steps') or []:
+        if s.get('kind') == 'replay' and s.get('campaign') == campaign and isinstance(s.get('run'), dict):
+            run = s['run']
+            found = {k: run.get(k) for k in ('test', 'outcome', 'exit', 'file', 'line') if run.get(k) is not None}
+            found['message'] = e.redact(run.get('message') or '', 600)
+            found['output'] = e.redact((s.get('output') or '')[-1500:], 1500)
+            return found
+    return {}
+
+
 def review(ctx, a, titles=()):
     """Une seconde VM cherche à réfuter le constat confirmé. Elle n'écrit aucun test ; tout doute refuse."""
     if not ctx.spare or ctx.spare == ctx.vm:
@@ -310,7 +328,8 @@ def review(ctx, a, titles=()):
         return write(ctx, wait)
     with h.tx(ctx.path) as db:
         p = r.proposal(db, a, l.cfg())
-        runs = [dict(campaign=x['campaign'], vm=x['vm'], sha=x['sha'], verdict=x['verdict'])
+        runs = [dict(campaign=x['campaign'], vm=x['vm'], sha=x['sha'], verdict=x['verdict'],
+                     **replay_evidence(ctx.proofs, x['token'], x['campaign']))
                 for x in r.reproductions(db, a, l.cfg())]
     try:
         from . import qualification as q
@@ -322,19 +341,22 @@ def review(ctx, a, titles=()):
     with ctx.spare_lock or nullcontext():
         result = call(ctx, ctx.spare, 'review', dict(draft=draft, diff=a['diff'], runs=runs, titles=list(titles),
                                                      versions={a['repo']: a['sha']}))
-    step(ctx, 'review', ctx.spare, result, anomaly=a['id'])
-    if result.get('error'):
-        return failure(ctx, 'review', ctx.spare, result, a)
     decision = result.get('details') or {}
     approved = (decision.get('approved') is True and bool(decision.get('reason')) and not result.get('diffs')
                 and not e.audit.parse_findings(result.get('report', '')))
+    motive = e.redact(str(decision.get('reason') or ''), 600)
+    step(ctx, 'review', ctx.spare, result, anomaly=a['id'],
+         **({} if result.get('error') else dict(approved=approved, reason=motive)))
+    if result.get('error'):
+        return failure(ctx, 'review', ctx.spare, result, a)
     now = ctx.clock()
 
     def apply(db):
         b = l.row(db, a['id'])
         l.attempt(db, now, anomaly=b['id'], token=ctx.token, kind='review', vm=ctx.spare,
                   campaign=result.get('campaign'), session=ctx.session, seconds=result.get('seconds'),
-                  category='APPROVED' if approved else 'REFUSED', verdict='contre-expertise')
+                  category='APPROVED' if approved else 'REFUSED', verdict='contre-expertise',
+                  cause=e.redact(motive, 240))
         b.update(review='APPROVED' if approved else 'REFUSED', reason=None if approved else 'REVIEW_REFUSED')
         if ctx.spare not in b['vms']:
             b['vms'].append(ctx.spare)

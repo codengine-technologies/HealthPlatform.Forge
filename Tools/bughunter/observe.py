@@ -35,11 +35,16 @@ def label(a):
     return r.LABELS.get(a['next_action'], a['next_action'] or '—')
 
 
-def line(a):
+def line(a, db=None):
+    refused = ''
+    if db is not None and a.get('review') == 'REFUSED':
+        last = db.execute("""select cause from bh_attempts where anomaly=? and kind='review' and category='REFUSED'
+                             order by seq desc limit 1""", (a['id'],)).fetchone()
+        refused = f" · refus de la contre-expertise : {last[0]}" if last and last[0] else ''
     return (f"- {a['id']} · {a['repo']} · {a['component']}/{a['feature']} · {a['operation']} · "
             f"{a['confidence']} ({a['confidence_reason']}) · {a['severity']} · décision {a['decision']} · "
             f"motif {a['reason'] or '—'} · suite : {label(a)}" + (f" · tâche {a['task']}" if a['task'] else '')
-            + (f" · erreur {a['error_category']}@{a['error_phase']}" if a['error_category'] else ''))
+            + (f" · erreur {a['error_category']}@{a['error_phase']}" if a['error_category'] else '') + refused)
 
 
 # --------------------------------------------------------------------------------------------- état
@@ -104,7 +109,7 @@ def status(path, state, now=None):
                 out.append(f"- {a['id']} · {a['operation']} · {a['error_category']}@{a['error_phase']} · "
                            f"reprises {a['retries']} · {due}")
         out += ['', f'## Anomalies détectées ({len(anomalies)})']
-        out.extend(line(a) for a in anomalies)
+        out.extend(line(a, db) for a in anomalies)
         out += ['', '## Tâches et propositions']
         made = [a for a in anomalies if a['task'] or a['draft']]
         out.extend(f"- {a['id']} · " + (f"tâche {a['task']}" if a['task'] else f"proposition {Path(a['draft']).name}")
@@ -221,11 +226,11 @@ def bilan(db, night):
            f'Session : unités investiguées {explored}/{total} · validées {validated}/{total} · '
            f'restant à investiguer {remaining} (parmi les explorées) · non explorée {total - explored}',
            '', '## Anomalies de la session']
-    out.extend(line(a) for a in anomalies)
+    out.extend(line(a, db) for a in anomalies)
     if not anomalies:
         out.append("Aucune anomalie examinée. Une unité conclue ne garantit jamais l'absence de bugs.")
     out += ['', '## À reprendre (toutes sessions)']
-    out.extend(line(a) for a in pending)
+    out.extend(line(a, db) for a in pending)
     if not pending:
         out.append('Rien.')
     out += ['', '## Investigations']
@@ -248,7 +253,7 @@ def simulate(path, state, now=None, picks=6):
         out += ['', '## Qualification et décision']
         for a in anomalies:
             route, level = e.route(a['severity'], a['confidence']) if a['severity'] else ('—', None)
-            out.append(line(a) + f' · matrice {route}{" " + level if level else ""} · investigation {a["origin"]}')
+            out.append(line(a, db) + f' · matrice {route}{" " + level if level else ""} · investigation {a["origin"]}')
         settled = r.settle(db, c, now, tasks=Path(state).parents[2] / 'tasks', po=Path(state) / 'po',
                            drafts=Path(state).parents[2] / 'questions', dry=True, session='simulation')
         out += ['', '## Publication (simulée)']

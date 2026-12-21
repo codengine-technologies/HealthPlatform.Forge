@@ -385,6 +385,9 @@ def admin(args):
                 print('Anomalie inconnue.')
                 return 1
             a.update(operation=ledger.PENDING,retries=0,due=0,error_category=None,next_action=None)
+            if a.get('review')=='REFUSED':
+                # L'humain a arbitré le refus : une nouvelle contre-expertise, jamais une approbation d'office.
+                a.update(review=None,reason=None)
             ledger.event(db,time.time(),anomaly=a['id'],unit=a['unit'],phase='human',category='REQUEUE',
                          action='REQUEUE')
             ledger.decide(db,a,time.time())
