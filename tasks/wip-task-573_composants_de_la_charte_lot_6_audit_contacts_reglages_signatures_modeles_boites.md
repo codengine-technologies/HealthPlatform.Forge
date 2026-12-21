@@ -126,3 +126,9 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 - Garder la disposition et les libellés. Distinguer recherche principale, actions secondaires et suppression avec les variantes Weda.
 - Conserver les groupes de réglages et d’adresses, le trajet Tab et les flèches. Transmettre les noms aux contrôles intérieurs.
 - Garder les sélecteurs de fichier et de date quand Weda ne couvre pas le clavier ou la validation.
+- Périmètre vérifié sur la base intégrée, 55 contrôles dans 8 gabarits. Les mentions dans `core/utils` et dans les deux écrans de boîtes sont des commentaires. Aucun fichier gelé touché. Aucun contrat, DTO ou interop modifié.
+- Garde-fou sans liste d’attente. 51 contrôles remplacés, 4 exceptions du lot (dates du journal et du début du suivi, sélection vCard). Les deux zones de texte restent natives.
+- Tests avant migration, 21 échecs sur 245, dont le garde-fou, l’ouverture des signatures et des modèles, le journal et le bouton Copier. Le premier montage du test Contacts cliquait aussi sur le favori au lieu de sa ligne, corrigé en ciblant les seuls hôtes Weda. Les commandes Vitest parties de front sans découvrir de specs ne servent pas de preuve. Le ciblage correct est `npx vitest run --root libs/mss`.
+- Premier build refusé sur l’import de ButtonIconComponent, corrigé avec le chemin des autres écrans MSS puis build vert. Prévention dans `conventions/angular.md`.
+- Les tests de refus immédiat et de deux réponses rapprochées ont montré une double sélection sur l’accès assistant. Le rendu applique désormais le niveau retenu par le parent. Les 248 tests ciblés sont passés après correction, avant ajout des derniers cas.
+- Playwright a détecté le sélecteur natif du filtre de réception. Remplacé par le groupe nommé et ses radios, y compris dans le test de panne avec vérification positive au réessai.
