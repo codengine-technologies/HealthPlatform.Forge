@@ -306,6 +306,19 @@ class Policy(Base):
         self.assertEqual((b['review'], b['operation'], b['next_action']), (None, l.PENDING, 'REVIEW'))
         self.assertEqual(b['confidence'], 'CONFIRMED')  # les reproductions restent acquises
 
+    def test_review_only_job_reviews_on_its_own_vm(self):
+        # Constat du 2026-12-21 : un job de seule relecture réservait forge-1, qui restait inactive, et relisait sur
+        # forge-3, déjà prise par les rejeux et relectures des autres jobs.
+        _, _, a = self.confirmed('mineur', approved=False, reason='Fiche à reprendre.')
+        with patch.object(night, 'DB', self.db), patch.object(night, 'STATE', self.root):
+            night.admin(['requeue', a['id']])
+        remote = Remote(review=[dict(details=dict(approved=True, reason='ok'), report='Aucun finding.', diffs={})])
+        job = self.claim()
+        self.assertEqual(job['kind'], 'validate')
+        v.investigate(self.ctx(job, remote, vm='forge-3', spare=B))
+        self.assertEqual([(c[0], c[1]) for c in remote.calls], [('forge-3', 'review')])
+        self.assertEqual(self.anomalies()[0]['review'], 'APPROVED')
+
     def test_human_reject_is_final(self):
         _, _, a = self.confirmed('mineur', approved=False, reason='Comportement voulu par le contrat.')
         with patch.object(night, 'DB', self.db), patch.object(night, 'STATE', self.root):

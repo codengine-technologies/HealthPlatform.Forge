@@ -317,8 +317,12 @@ def replay_evidence(folder, token, campaign):
 
 
 def review(ctx, a, titles=()):
-    """Une seconde VM cherche à réfuter le constat confirmé. Elle n'écrit aucun test ; tout doute refuse."""
-    if not ctx.spare or ctx.spare == ctx.vm:
+    """Une seconde VM cherche à réfuter le constat confirmé. Elle n'écrit aucun test ; tout doute refuse.
+    Relecture seule (aucun rejeu ni relecture sur la VM du job) : la VM du job relit elle-même, au lieu de rester
+    inactive pendant que la VM de relecture, partagée par tous les jobs, fait la file (2026-12-21)."""
+    own = ctx.vm not in (a.get('vms') or [])
+    host = ctx.vm if own else ctx.spare
+    if not host or (not own and host == ctx.vm):
         def wait(db):
             b = l.row(db, a['id'])
             b.update(operation=l.PENDING)
@@ -337,29 +341,29 @@ def review(ctx, a, titles=()):
     except (ValueError, KeyError):
         draft = json.dumps({k: p.get(k) for k in ('title', 'feature', 'invariant', 'trigger', 'symptom', 'expected')},
                            ensure_ascii=False)
-    l.phase(ctx.path, ctx.job, 'review', ctx.spare)
-    with ctx.spare_lock or nullcontext():
-        result = call(ctx, ctx.spare, 'review', dict(draft=draft, diff=a['diff'], runs=runs, titles=list(titles),
+    l.phase(ctx.path, ctx.job, 'review', host)
+    with nullcontext() if own else (ctx.spare_lock or nullcontext()):
+        result = call(ctx, host, 'review', dict(draft=draft, diff=a['diff'], runs=runs, titles=list(titles),
                                                      versions={a['repo']: a['sha']}))
     decision = result.get('details') or {}
     approved = (decision.get('approved') is True and bool(decision.get('reason')) and not result.get('diffs')
                 and not e.audit.parse_findings(result.get('report', '')))
     motive = e.redact(str(decision.get('reason') or ''), 600)
-    step(ctx, 'review', ctx.spare, result, anomaly=a['id'],
+    step(ctx, 'review', host, result, anomaly=a['id'],
          **({} if result.get('error') else dict(approved=approved, reason=motive)))
     if result.get('error'):
-        return failure(ctx, 'review', ctx.spare, result, a)
+        return failure(ctx, 'review', host, result, a)
     now = ctx.clock()
 
     def apply(db):
         b = l.row(db, a['id'])
-        l.attempt(db, now, anomaly=b['id'], token=ctx.token, kind='review', vm=ctx.spare,
+        l.attempt(db, now, anomaly=b['id'], token=ctx.token, kind='review', vm=host,
                   campaign=result.get('campaign'), session=ctx.session, seconds=result.get('seconds'),
                   category='APPROVED' if approved else 'REFUSED', verdict='contre-expertise',
                   cause=e.redact(motive, 240))
         b.update(review='APPROVED' if approved else 'REFUSED', reason=None if approved else 'REVIEW_REFUSED')
-        if ctx.spare not in b['vms']:
-            b['vms'].append(ctx.spare)
+        if host not in b['vms']:
+            b['vms'].append(host)
         return l.decide(db, b, now, session=ctx.session, token=ctx.token)
     return write(ctx, apply)
 
