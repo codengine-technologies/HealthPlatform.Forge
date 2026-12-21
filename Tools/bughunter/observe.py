@@ -129,6 +129,23 @@ def coverage(db, night=None):
     return len(active), len(scope), len(validated), len(scope - validated)
 
 
+def summary(db, night, since, failure=None):
+    """Bilan Telegram d'une vague : compteurs et identifiants de tasks seulement, jamais le contenu d'un constat.
+    Rien quand la vague n'a rien lancé et n'a pas échoué (une nuit compte plusieurs vagues)."""
+    jobs = db.execute('select kind from bh_jobs where session=? and started>=?', (night, since)).fetchall()
+    events = db.execute("select category, action from bh_events where session=? and at>=? and phase='publish'",
+                        (night, since)).fetchall()
+    if not jobs and not failure:
+        return None
+    tasks = sorted({x['action'] for x in events if x['category'] == 'PUBLISHED'})
+    drafts = sum(x['category'] == 'BUG_CONFIRMATION' for x in events)
+    kinds = Counter(x['kind'] for x in jobs)
+    head = ('⚠️ BugHunter — vague interrompue (' + e.redact(failure, 80) + ')') if failure else '📦 BugHunter — vague terminée'
+    return (f'{head}\n{night} · investigations {len(jobs)} (exploration {len(jobs) - kinds["validate"]}, '
+            f'validation {kinds["validate"]})\n'
+            f'tasks créées {len(tasks)}{" : " + ", ".join(tasks) if tasks else ""} · à confirmer {drafts}')
+
+
 def bilan(db, night):
     """Bilan V2 en français. Identifiants et compteurs uniquement."""
     jobs = db.execute('select * from bh_jobs where session=? order by started', (night,)).fetchall()
@@ -194,7 +211,7 @@ def simulate(path, state, now=None, picks=6):
             route, level = e.route(a['severity'], a['confidence']) if a['severity'] else ('—', None)
             out.append(line(a) + f' · matrice {route}{" " + level if level else ""} · investigation {a["origin"]}')
         settled = r.settle(db, c, now, tasks=Path(state).parents[2] / 'tasks', po=Path(state) / 'po',
-                           drafts=Path(state) / 'drafts', dry=True, session='simulation')
+                           drafts=Path(state).parents[2] / 'questions', dry=True, session='simulation')
         out += ['', '## Publication (simulée)']
         out.extend(f'- {aid} → {what}' for aid, what in settled)
         if not settled:

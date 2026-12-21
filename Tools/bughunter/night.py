@@ -276,16 +276,19 @@ def wave2(night,stop):
             for future in jobs:
                 future.result()
         with h.tx(DB) as db:
-            routing.settle(db,c,time.time(),tasks=TASKS,po=STATE/'po',drafts=STATE/'drafts',session=night)
+            routing.settle(db,c,time.time(),tasks=TASKS,po=STATE/'po',drafts=TASKS.parent/'questions',session=night)
     finally:
         beat.close()
 
 
 def wave(night,stop):
     if ledger.cfg().get('enabled'):
+        since, failure = time.time(), None
         try:
             return wave2(night,stop)
         except Exception as exc:
+            failure = exc.args[0] if exc.args and isinstance(exc.args[0],str) and \
+                (exc.args[0] in CAUSES or exc.args[0]=='aucune VM libre') else type(exc).__name__
             folder = STATE/'reports'
             folder.mkdir(exist_ok=True)
             with (folder/(night+'.log')).open('a',encoding='utf8') as log:
@@ -296,8 +299,11 @@ def wave(night,stop):
             with h.tx(DB) as db:
                 ledger.migrate(db,STATE/'proofs')
                 text = observe.bilan(db,night)
+                note = observe.summary(db,night,since,failure)
             (STATE/'reports').mkdir(exist_ok=True)
             (STATE/'reports'/(night+'.md')).write_text(text,'utf8')
+            if note:
+                routing.notify(note)
     try:
         if time.time()+60*CFG['margin']>=stop:
             return

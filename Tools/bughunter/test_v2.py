@@ -27,7 +27,7 @@ PATH = 'tests/Demo.Tests/BugHunterTests.cs'
 FIVE = 'db.StringSetAsync(Arg.Any<RedisKey>(), Arg.Any<RedisValue>(), Arg.Any<TimeSpan?>(), Arg.Any<When>(), Arg.Any<CommandFlags>());'
 SIX = FIVE.replace('Arg.Any<TimeSpan?>(), ', 'Arg.Any<TimeSpan?>(), Arg.Any<bool>(), ')
 CFG = dict(enabled=False, publish_tasks=False, confirm_distinct_vms=True, reproductions=2, infra_retries=2, repairs=2,
-           backoff_seconds=120, new_share=30, investigations_per_case=4)
+           backoff_seconds=120, new_share=30, investigations_per_case=4, auto_conformity=False)
 HEALTH = {k: 'Sans objet pour ce défaut fictif' for k in ('Périmètre du dépôt', *r.HEALTH)}
 
 
@@ -98,6 +98,11 @@ class Base(unittest.TestCase):
         self.cfg = patch.dict(h.CFG['v2'], CFG)
         self.cfg.start()
         self.addCleanup(self.cfg.stop)
+        # Aucun Telegram réel pendant les tests : toute notification passe par self.sent.
+        self.sent, self.origin = [], []
+        guard = patch.object(r, 'notify', side_effect=AssertionError('notification réelle'))
+        guard.start()
+        self.addCleanup(guard.stop)
         self.units = [dict(component='api-mail', feature='brouillons', axis='annulation', anchor=f'a{i}',
                            scenario=f'E2E-{i}', dependencies=[f'a{i}'], score=10 - i, bucket='new', peers=[],
                            community=i) for i in range(4)]
@@ -129,8 +134,9 @@ class Base(unittest.TestCase):
     def settle(self, **more):
         with h.tx(self.db) as db:
             return r.settle(db, l.cfg(), time.time(), tasks=self.root / 'tasks', po=self.root / 'po',
-                            drafts=self.root / 'drafts', inventory=lambda versions: [],
-                            name=lambda tid, title: f'todo-{tid}_bug_compteur_fictif.md', **more)
+                            drafts=self.root / 'drafts', inventory=lambda versions, remote=None: list(remote or []),
+                            name=lambda tid, title: f'todo-{tid}_bug_compteur_fictif.md',
+                            remote=lambda: list(self.origin), send=self.sent.append, **more)
 
     def sheet(self, a):
         (self.root / 'po' / (a['fingerprint'] + '.json')).write_text(
@@ -201,12 +207,67 @@ class Policy(Base):
         self.assertEqual(list((self.root / 'tasks').iterdir()), [])
         draft, = (self.root / 'drafts').iterdir()
         text = draft.read_text('utf8')
+        self.assertEqual(draft.name, f'bh-{a["id"][3:].lower()}.md')
+        self.assertTrue(text.startswith(f'# BugHunter {a["id"]} — anomalie critique à confirmer'))
         self.assertIn('**Catégorie**: BUG_CONFIRMATION', text)
         self.assertIn('Hypothèse non confirmée', text)
         self.assertIn('ne doit déclencher aucune correction', text)
         self.assertIn('urgente', text)
         self.assertNotIn('todo-', draft.name)
+        note, = self.sent
+        self.assertIn(a['id'], note)
+        self.assertIn('questions/' + draft.name, note)
+        self.assertNotIn('Fictif', note)  # jamais le contenu du constat sur Telegram
         self.assertEqual(self.settle(), [])  # idempotent
+        self.assertEqual(len(self.sent), 1)
+
+    def test_auto_conformity_publishes_one_task_per_bug(self):
+        # Décision humaine du 2026-12-21 : sans fiche humaine, la fiche est établie par le coordinateur.
+        _, _, a = self.confirmed('mineur')
+        self.origin = ['todo-task-583_autre.md', 'archived-task-590_ancienne.md']
+        with patch.dict(h.CFG['v2'], publish_tasks=True, auto_conformity=True):
+            self.assertEqual(self.settle(), [(a['id'], 'PUBLISHED')])
+            self.assertEqual(self.settle(), [])  # une task par bug, jamais deux
+        task, = (self.root / 'tasks').iterdir()
+        self.assertEqual(task.name, 'todo-task-591_bug_compteur_fictif.md')  # numéro libre sur origin/develop
+        text = task.read_text('utf8')
+        self.assertIn('Fiche établie automatiquement par BugHunter', text)
+        self.assertIn('- **Couloir Ségur** : hors couloir', text)
+        self.assertEqual(text.count('Empreinte BugHunter'), 1)
+        sheet = json.loads((self.root / 'po' / (a['fingerprint'] + '.json')).read_text('utf8'))
+        self.assertEqual((sheet['approved'], sheet['anomaly']), ('auto', a['id']))
+        note, = self.sent
+        self.assertIn('task-591', note)
+        self.assertNotIn('Fictif', note)
+
+    def test_auto_conformity_never_says_unchanged_on_touched_point(self):
+        a = dict(id='BH-0123456789abcdef', repo='api-mail')
+        check = r.auto_conformity(candidate(title='Un acte de suppression sort du journal sans auteur'), a)
+        self.assertTrue(check['Tracé PGSSI-S'].startswith('concerné'))
+        self.assertTrue(check['Consentement patient'].startswith('inchangé'))
+        self.assertTrue(all(len(check[k]) >= 8 for k in ('Périmètre du dépôt', *r.HEALTH)))
+
+    def test_human_sheet_wins_over_auto(self):
+        _, _, a = self.confirmed('mineur')
+        self.sheet(a)
+        with patch.dict(h.CFG['v2'], publish_tasks=True, auto_conformity=True):
+            self.settle()
+        text, = [t.read_text('utf8') for t in (self.root / 'tasks').iterdir()]
+        self.assertIn('Sans objet pour ce défaut fictif', text)
+        self.assertNotIn('établie automatiquement', text)
+
+    def test_client_minor_archived_client_major_signalled(self):
+        body = 'Un essai en mémoire a reproduit le symptôme avec une réponse simulée.'
+        self.investigate(Remote(discover=[discovery(repo='client-angular', level='mineur', body=body, d=False)]))
+        a, = self.anomalies()
+        self.assertEqual((a['operation'], a['decision'], a['reason']), (l.DONE, 'ARCHIVE', 'CLIENT_MINOR'))
+        self.assertEqual(self.settle(), [])
+        self.investigate(Remote(discover=[discovery(repo='client-mobile', level='majeur', body=body, d=False,
+                                                    cand=candidate(cause='autre cause'))]))
+        b = [x for x in self.anomalies() if x['repo'] == 'client-mobile'][0]
+        self.assertEqual(b['decision'], 'BUG_CONFIRMATION')
+        self.assertEqual(self.settle(), [(b['id'], 'DRAFT')])
+        self.assertEqual(len(self.sent), 1)
 
     def test_suspected_without_proof(self):
         self.investigate(Remote(discover=[discovery(level='mineur', d=False)]))
@@ -476,9 +537,19 @@ class Migration(unittest.TestCase):
     def test_regression_angular_isolated_simulation(self):
         a = self.imported('client-angular')
         self.assertEqual((a['severity'], a['confidence'], a['confidence_reason']), ('MINOR', 'PROBABLE', 'ISOLATED'))
-        self.assertEqual((a['operation'], a['next_action']), (l.HUMAN, 'CLIENT_REPLAY_UNAVAILABLE'))
+        # Décision humaine du 2026-12-21 : une mineure client, sans rejeu possible, est archivée d'office.
+        self.assertEqual((a['operation'], a['next_action'], a['reason']), (l.DONE, 'ARCHIVE', 'CLIENT_MINOR'))
         self.assertFalse(a['runnable'])
         self.assertIsNone(a['task'])
+
+    def test_policy_change_reapplied_to_waiting_anomalies(self):
+        a = self.imported('client-angular')
+        with h.tx(self.db) as db:
+            db.execute("update bh_anomalies set operation=?, next_action='CLIENT_REPLAY_UNAVAILABLE' where id=?",
+                       (l.HUMAN, a['id']))
+            l.migrate(db)
+            b = l.row(db, a['id'])
+        self.assertEqual((b['operation'], b['next_action'], b['reason']), (l.DONE, 'ARCHIVE', 'CLIENT_MINOR'))
 
     def test_regression_redis_setup_not_promoted(self):
         a = self.imported('api-mail')
@@ -606,9 +677,30 @@ class Operations(Base):
                 night.wave(NIGHT, time.time() + 3600)
             wave2.assert_not_called()
 
+    def test_wave_summary_counts_only(self):
+        _, _, a = self.confirmed('mineur')
+        with patch.dict(h.CFG['v2'], publish_tasks=True, auto_conformity=True):
+            self.settle(session=NIGHT)
+        with h.tx(self.db) as db:
+            note = observe.summary(db, NIGHT, 0)
+            self.assertIsNone(observe.summary(db, NIGHT, time.time() + 60))  # vague sans travail : silence
+        self.assertTrue(note.startswith('📦 BugHunter — vague terminée'))
+        self.assertIn('tasks créées 1 : task-001', note)
+        self.assertNotIn('Fictif', note)
+
+    def test_wave_failure_is_notified(self):
+        sent = []
+        with patch.dict(h.CFG['v2'], enabled=True), patch.object(night, 'DB', self.db), \
+                patch.object(night, 'STATE', self.root), patch.object(r, 'notify', sent.append), \
+                patch.object(night, 'wave2', side_effect=RuntimeError('aucune VM libre')):
+            with self.assertRaises(RuntimeError):
+                night.wave(NIGHT, time.time() + 3600)
+        note, = sent
+        self.assertIn('vague interrompue (aucune VM libre)', note)
+
     def test_configuration_bounds(self):
         for key, bad in (('infra_retries', 3), ('repairs', 3), ('reproductions', 1), ('new_share', 5),
-                         ('publish_tasks', 'oui')):
+                         ('publish_tasks', 'oui'), ('auto_conformity', None)):
             with self.assertRaises(ValueError):
                 l.validate(dict(CFG, **{key: bad}))
         l.validate(CFG)

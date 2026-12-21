@@ -24,9 +24,21 @@ def task_name(tid,title):
                                    cwd=ROOT,encoding='utf8',timeout=15).strip()
 
 
-def inventory(versions):
+def remote_tasks():
+    """Task files publiés sur origin/develop (le plan de contrôle local peut être en retard), après un fetch."""
+    git(ROOT,'fetch','-q','origin','develop')
+    listing = git(ROOT,'ls-tree','-r','--name-only','origin/develop','--','tasks')
+    listing = listing.decode('utf8','replace') if isinstance(listing,bytes) else listing
+    return [line.rsplit('/',1)[-1] for line in listing.splitlines() if line.endswith('.md')]
+
+
+def inventory(versions,remote=None):
+    """Titres existants (tasks + PR ouvertes). `remote` : liste de remote_tasks(), qui remplace l'exigence V1
+    d'un plan de contrôle local identique à origin/develop (V2 : la publication ne touche pas à l'arbre local)."""
     titles = [p.stem for p in TASKS.rglob('*.md')]
-    if git(ROOT,'ls-remote','--exit-code','origin','refs/heads/develop').split()[0]!=git(ROOT,'rev-parse','HEAD').strip():
+    if remote is not None:
+        titles.extend(name[:-3] for name in remote)
+    elif git(ROOT,'ls-remote','--exit-code','origin','refs/heads/develop').split()[0]!=git(ROOT,'rev-parse','HEAD').strip():
         raise ValueError('plan de contrôle à synchroniser')
     for key,sha in versions.items():
         repo = ROOT/REPOS[key]

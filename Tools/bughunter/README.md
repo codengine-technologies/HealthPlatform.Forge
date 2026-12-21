@@ -89,10 +89,26 @@ state/reports/<date>.md est actualisé à chaque vague. La couverture porte sur 
 
 Les tests couvrent notamment les baux périmés, les changements d'heure, les erreurs de compilation, les doublons, les modifications de tests existants et la stabilité après régénération. La revue VM, le filtrage des données sortantes et le rejeu frontend restent les principaux points de recette.
 
-## V2 — confiance, reproduction et reprise (inactive par défaut)
+## V2 — confiance, reproduction et reprise (active depuis le 2026-12-21)
 
-La V2 s'active par `config.json` → `v2.enabled` (faux par défaut) ; la création de todo par `v2.publish_tasks`
-(faux par défaut). Désactivée, la chaîne V1 tourne à l'identique. Le point d'entrée reste `night.py`.
+La V2 s'active par `config.json` → `v2.enabled` ; la création de todo par `v2.publish_tasks` ; la fiche de conformité
+automatique par `v2.auto_conformity`. Les trois sont vrais depuis le 2026-12-21 (décision humaine). `v2.enabled: false`
+remet la chaîne V1, inchangée. Le point d'entrée reste `night.py`.
+
+### Décisions humaines du 2026-12-21
+
+- **Une task par bug, créée automatiquement** : un défaut CONFIRMED et revu devient un `todo-task-NNN_[BUG]…md`. Sans
+  fiche humaine dans `state/po/`, le coordinateur établit la fiche Conformité santé (`routing.auto_conformity`) : chaque
+  rubrique que le défaut touche est « concerné », jamais « inchangé » ; la fiche est gardée dans `state/po/` et la task
+  le dit. Une fiche humaine prime toujours. Le numéro est libre sur `origin/develop` et en local.
+- **Hypothèses critiques ou majeures** (PROBABLE, SUSPECTED) : `questions/bh-<id>.md` et une notification. /forge ne lit
+  pas `questions/`.
+- **Mineures côté client** (aucun rejeu client) : archivées d'office (`CLIENT_MINOR`). Les critiques et majeures client
+  vont dans `questions/`.
+- **Telegram** (`Tools/notify/notify.sh send`) : 🐞 task créée, 🔎 anomalie à confirmer, 📦 bilan d'une vague qui a
+  travaillé, ⚠️ vague interrompue. Identifiants et compteurs seulement, jamais le contenu d'un constat.
+- **Le bot ne pousse pas** : tasks et questions restent sur le poste jusqu'à un `lane.sh sync`.
+- Une politique changée s'applique aux anomalies en attente à la migration suivante (début de chaque vague).
 
 ### Deux dimensions et un état
 
@@ -143,11 +159,12 @@ compte pas comme tentative.
 ### Publication
 
 `routing.settle`, en fin de vague, sans VM. BUGFIX exige CONFIRMED, revue favorable d'une seconde VM, cohérence des
-rejeux relue en base, absence d'empreinte dans `tasks/` (archives comprises), fiche de conformité du /po
-`state/po/<empreinte>.json` (`approved: true`, `anomaly`, les 15 rubriques de `routing.HEALTH`), `publish_tasks`,
-puis inventaire distant (titres proches, PR ouvertes) ; le todo est écrit par `hunter.write_task` (nom par
-`task-file.sh name`, lien atomique, empreinte dans le fichier : une reprise retrouve la tâche au lieu d'en recréer une).
-BUG_CONFIRMATION produit `state/drafts/confirmation-<id>.md`, hors `tasks/` : jamais une tâche que /forge coderait.
+rejeux relue en base, absence d'empreinte dans `tasks/` (archives comprises), fiche de conformité
+`state/po/<empreinte>.json` (humaine : `approved: true`, `anomaly`, les 15 rubriques de `routing.HEALTH` ; sinon
+automatique si `auto_conformity`), `publish_tasks`, puis inventaire (tasks locales et d'`origin/develop`, titres
+proches, PR ouvertes) ; le todo est écrit par `hunter.write_task` (nom par `task-file.sh name`, lien atomique,
+empreinte dans le fichier : une reprise retrouve la tâche au lieu d'en recréer une).
+BUG_CONFIRMATION produit `questions/bh-<id>.md`, hors `tasks/` : jamais une tâche que /forge coderait.
 
 ### Mémoire
 
@@ -170,8 +187,8 @@ python -m unittest Tools.bughunter.test_v2 Tools.bughunter.test_hunter Tools.bug
 
 1. Relecture humaine, puis publication par `lane.sh sync` : le worker est lu depuis `origin/develop`.
 2. `migrate --dry-run`, puis `migrate` (sauvegarde automatique par l'API sqlite3).
-3. `manual --dry-run` : relire les décisions. Puis `v2.enabled: true` ; `publish_tasks` reste faux tant que la
-   procédure de fiche /po n'est pas décidée.
+3. `manual --dry-run` : relire les décisions. Puis `v2.enabled: true`, `publish_tasks` et `auto_conformity`
+   (fait le 2026-12-21).
 4. Retour arrière : `v2.enabled: false` suffit (la V1 ignore les tables `bh_*`). Retour complet : arrêter le minuteur,
    restaurer la sauvegarde `state/backups/memory-*.sqlite` à la place de `state/memory.sqlite` (fichiers `-wal` et
    `-shm` retirés, coordinateur arrêté).

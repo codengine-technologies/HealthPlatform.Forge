@@ -4,6 +4,6 @@
   "weights":{"new":40,"cross":20,"changed":20,"partial":15,"free":5},
   "axes":["logique métier et cas limites","exceptions et états incohérents","intégrité et perte de données","concurrence et interblocages","idempotence et retries","erreur réseau et reprise","cohérence transactionnelle","ressources et fuite mémoire mesurable","annulation","parité des clients et validation","traçabilité fonctionnelle","interopérabilité des contrats","performance mesurable"],
   "enabled":false,
-  "v2":{"enabled":true,"publish_tasks":false,"confirm_distinct_vms":true,"reproductions":2,
+  "v2":{"enabled":true,"publish_tasks":true,"auto_conformity":true,"confirm_distinct_vms":true,"reproductions":2,
         "infra_retries":2,"repairs":2,"backoff_seconds":120,"new_share":30,"investigations_per_case":4}
 }

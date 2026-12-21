@@ -2,8 +2,14 @@
 
 plan()   décision pure (gravité × confiance × état de la validation), sans effet
 issue()  publication BUGFIX par le mécanisme officiel (task-file.sh name, tasks/todo-*.md), après tous les contrôles
-draft()  BUG_CONFIRMATION : proposition locale hors tasks/, jamais une tâche que /forge développerait
+draft()  BUG_CONFIRMATION : questions/bh-<id>.md + Telegram, jamais une tâche que /forge développerait
+
+Décisions humaines du 2026-12-21 : une task BUGFIX par bug confirmé, créée automatiquement, avec une fiche de
+conformité générée par le coordinateur quand aucune fiche humaine n'existe (v2.auto_conformity) ; les anomalies
+critiques ou majeures probables vont dans questions/ avec une notification ; les mineures côté client (aucun
+rejeu client) sont archivées d'office.
 """
+import subprocess
 import json
 import re
 from datetime import datetime
@@ -43,6 +49,9 @@ def plan(a, c):
     action, level = e.route(sev, conf)
     if a.get('task'):
         return out(DONE, 'NONE', 'BUGFIX')
+    if a.get('repo') not in e.REPLAYABLE and sev in ('MINOR', 'COSMETIC'):
+        # Décision humaine du 2026-12-21 : sans rejeu client, une mineure client ne mobilise personne.
+        return out(DONE, 'ARCHIVE', 'ARCHIVE', reason='CLIENT_MINOR')
     if a.get('operation') == INFRA:
         return out(INFRA, 'CHECK_INFRA', action)
     if conf == 'REJECTED' or action == 'ARCHIVE':
@@ -137,6 +146,38 @@ def conformity(folder, a):
     return check
 
 
+# Thème du défaut → point de la fiche qu'il touche. Un point touché n'est jamais déclaré « inchangé ».
+THEMES = {
+    'INS': r'\bINS\b|identito|\bNIR\b|\bpatient', 'Authentification PS': r'authentif|\bPSC\b|e-?CPS|jeton|token|session',
+    'Habilitations': r'habilit|\bRPPS\b|délégat|droit d.accès|autoris', 'Interop CI-SIS': r'\bCDA\b|FHIR|HL7|XDM|IHE',
+    'Tracé PGSSI-S': r'tra[cç]|journal|audit|imput', 'Consentement patient': r'consentement',
+    'Référentiels métier': r'CIM-?10|SNOMED|LOINC|CCAM|NABM|CIS-?CIP', 'MSSanté': r'MSSant|\bIMAP\b|\bSMTP\b|boîte|\bBAL\b',
+    'Sécurité / confidentialité': r'fuite|chiffr|secret|confidential|sécurit|masqu',
+}
+
+
+def auto_conformity(p, a):
+    """Fiche de conformité d'un correctif BugHunter, sans fiche humaine (décision humaine du 2026-12-21).
+
+    Un correctif rétablit le comportement attendu d'une fonctionnalité existante : il n'ouvre ni donnée, ni flux, ni
+    droit nouveaux. Chaque point que le défaut touche (THEMES) est déclaré « concerné », jamais « inchangé ».
+    """
+    text = ' '.join(str(p.get(k) or '') for k in ('title', 'feature', 'invariant', 'trigger', 'symptom', 'impact', 'analysis'))
+    same = 'inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit'
+    hit = 'concerné — le défaut porte sur ce point : la correction le rétablit sans l’élargir (voir Analyse technique)'
+    check = {'Périmètre du dépôt': f'Correctif limité au dépôt {a["repo"]}, un seul défaut (BugHunter {a["id"]}).',
+             'Couloir Ségur': 'hors couloir — correctif de fiabilité d’une fonctionnalité existante',
+             'Vague Ségur': 'hors Ségur — aucune exigence nouvelle, comportement existant rétabli',
+             'Exigences DSR honorées': 'non applicable — aucune exigence DSR nouvelle, comportement existant rétabli',
+             'Hébergement HDS': 'inchangé — aucun nouvel emplacement de données de santé',
+             'AIPD / impact RGPD': 'inchangé — aucun nouveau traitement de données personnelles'}
+    for key in HEALTH:
+        if key not in check:
+            check[key] = hit if re.search(THEMES.get(key, r'(?!)'), text, re.I) else same
+    check.update(approved='auto', anomaly=a['id'])
+    return check
+
+
 def body(p, a, check):
     from . import qualification as q
     _, rank = e.PRIORITY[a['severity']]
@@ -144,12 +185,15 @@ def body(p, a, check):
                                                f"**Origine**: BugHunter {a['id']} ({a['priority']})\n\n"
                                                f"{check['Périmètre du dépôt']}", 1)
     text += '\n## Conformité santé / Ségur / ANS\n\n' + '\n'.join(f'- **{k}** : {check[k]}' for k in HEALTH)
+    if check.get('approved') == 'auto':
+        text += ('\n\nFiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction '
+                 'doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/{task-id}.md.')
     if any(rx.search(text) for _, rx in e.audit.SENSITIVE):
         raise ValueError('sortie sensible')
     return text
 
 
-def issue(db, a, c, *, tasks, po, dry=False, inventory=None, name=None):
+def issue(db, a, c, *, tasks, po, dry=False, inventory=None, name=None, remote=None):
     """Issue de la publication d'une correction confirmée et revue. Rejoue tous les contrôles, même après reprise.
 
     Rend (action, tâche) ; l'appelant enregistre. En simulation, rien n'est écrit et l'inventaire distant n'est pas lu.
@@ -161,30 +205,54 @@ def issue(db, a, c, *, tasks, po, dry=False, inventory=None, name=None):
     tid = existing(tasks, a['fingerprint'])
     if tid:
         return 'EXISTING', tid
+    p = proposal(db, a, c)
     check = conformity(po, a)
+    if not check and c.get('auto_conformity'):
+        check = auto_conformity(p, a)
     if not check:
         return 'WAIT_PO', None
-    p = proposal(db, a, c)
     text = body(p, a, check)
     if dry:
         return ('WOULD_PUBLISH' if c['publish_tasks'] else 'PUBLISH_DISABLED'), None
     if not c['publish_tasks']:
         return 'PUBLISH_DISABLED', None
     from . import qualification as q
-    inv = inventory or q.inventory
     with q.LOCK:
         try:
-            before = inv({a['repo']: a['sha']})
+            # Numéros et titres d'origin/develop : le plan de contrôle local n'est jamais modifié, seulement lu.
+            taken = remote() if remote else q.remote_tasks()
+            before = (inventory or q.inventory)({a['repo']: a['sha']}, remote=taken)
         except ValueError as exc:
             # La preuve appartient à un SHA dépassé : elle se rejoue sur la pointe avant toute publication.
             return ('REVALIDATE' if str(exc) == 'version déplacée' else 'CHECK_GATE'), None
         if q.similar(p['title'], before)[1]:
             return 'CHECK_DUPLICATE', None
-        tid = h.write_task(Path(tasks), a['fingerprint'], p['title'], name or q.task_name, text)
+        tid = h.write_task(Path(tasks), a['fingerprint'], p['title'], name or q.task_name, text, taken=taken)
+    if tid and check.get('approved') == 'auto':
+        record(po, a, check)
     return ('PUBLISHED', tid) if tid else ('EXISTING', existing(tasks, a['fingerprint']))
 
 
-def settle(db, c, now, *, tasks, po, drafts, dry=False, inventory=None, name=None, session=None):
+def record(folder, a, check):
+    """Trace de la fiche automatique, à côté des fiches humaines (state/po/)."""
+    file = Path(folder) / (a['fingerprint'] + '.json')
+    if not file.exists():
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(json.dumps(check, ensure_ascii=False, indent=1), 'utf8')
+
+
+def notify(text):
+    """Telegram par Tools/notify/notify.sh : identifiants et compteurs seulement. Best-effort, jamais bloquant."""
+    from . import qualification as q
+    try:
+        subprocess.run([q.BASH, 'Tools/notify/notify.sh', 'send', text], cwd=q.ROOT, timeout=20,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+def settle(db, c, now, *, tasks, po, drafts, dry=False, inventory=None, name=None, session=None, remote=None,
+           send=None):
     """Passe locale de fin de vague, sans VM : publications, propositions de confirmation, regroupements.
     Rend [(anomalie, issue)] pour le bilan et la simulation."""
     from . import ledger as l
@@ -197,19 +265,25 @@ def settle(db, c, now, *, tasks, po, drafts, dry=False, inventory=None, name=Non
         a = l.load(found)
         if a['decision'] == 'BUG_CONFIRMATION':
             a['draft'] = draft(drafts, a, db, dry=dry)
+            if not dry:
+                (send or notify)(f'🔎 BugHunter — anomalie {LEVEL_FR.get(a["severity"], a["severity"])} à confirmer\n'
+                                 f'{a["id"]} · {a["repo"]}\n→ questions/{Path(a["draft"]).name}')
             l.event(db, now, session=session, anomaly=a['id'], unit=a['unit'], phase='publish',
                     category='BUG_CONFIRMATION', action='DRAFT_SIMULATED' if dry else 'DRAFT_WRITTEN')
             l.store(db, a, now)
             done.append((a['id'], 'DRAFT'))
             continue
         try:
-            outcome, tid = issue(db, a, c, tasks=tasks, po=po, dry=dry, inventory=inventory, name=name)
+            outcome, tid = issue(db, a, c, tasks=tasks, po=po, dry=dry, inventory=inventory, name=name, remote=remote)
         except ValueError as exc:
             outcome, tid = 'CHECK_GATE', None
             l.event(db, now, session=session, anomaly=a['id'], phase='publish', category='CHECK_GATE',
                     cause=str(exc) if str(exc) in e.CAUSES else type(exc).__name__)
         if outcome in ('PUBLISHED', 'EXISTING'):
             a.update(task=tid, operation=l.DONE, next_action='NONE')
+            if outcome == 'PUBLISHED':
+                (send or notify)(f'🐞 BugHunter — {tid} créée (BUGFIX, priorité {e.PRIORITY[a["severity"]][1]})\n'
+                                 f'{a["id"]} · {a["repo"]}')
         elif outcome == 'REVALIDATE':
             a.update(confidence='PROBABLE', confidence_reason='CONFIRMED_ON_OLDER_SHA', review=None,
                      validation='OPEN', reproductions=0, next_action=None)
@@ -224,19 +298,24 @@ def settle(db, c, now, *, tasks, po, drafts, dry=False, inventory=None, name=Non
     return done
 
 
+LEVEL_FR = {'CRITICAL': 'critique', 'MAJOR': 'majeure', 'MINOR': 'mineure', 'COSMETIC': 'cosmétique'}
+
+
 def draft(folder, a, db=None, *, dry=False):
-    """Proposition BUG_CONFIRMATION, locale et hors backlog. Elle ne présente jamais l'hypothèse comme établie."""
-    path = Path(folder) / f'confirmation-{a["id"]}.md'
+    """Proposition BUG_CONFIRMATION dans questions/ (décision humaine du 2026-12-21) : /forge ne la lit pas.
+    Elle ne présente jamais l'hypothèse comme établie."""
+    path = Path(folder) / f'bh-{a["id"][3:].lower()}.md'
     if dry:
         return str(path)
     candidate = ((origin(db, a).get('discovery') or {}).get('details') or {}).get('candidate') or {} if db else {}
     level, _ = e.PRIORITY.get(a['severity'], (None, None))
-    lines = [f'# Proposition de confirmation — {a["id"]}', '',
-             '**Catégorie**: BUG_CONFIRMATION', f'**Urgence**: {"urgente" if level == "P0" else "normale"} ({level})',
+    lines = [f'# BugHunter {a["id"]} — anomalie {LEVEL_FR.get(a["severity"], a["severity"])} à confirmer', '',
+             '**Étape**: `/bughunter`', '**Catégorie**: BUG_CONFIRMATION', f'**Urgence**: {"urgente" if level == "P0" else "normale"} ({level})',
              f'**Gravité supposée**: {a["severity"]}', f'**Confiance**: {a["confidence"]} ({a["confidence_reason"]})',
              f'**Dépôt**: {a["repo"]}', f'**Anomalie**: {a["id"]} — investigation {a["origin"]}', '',
              'Hypothèse non confirmée. Ce document n’est pas une tâche de la forge : il ne doit déclencher aucune '
              'correction. Il décrit ce qu’il reste à établir avant toute décision.', '',
+             'Pour trancher : confirmer (la tâche passe par /po) ou écarter, puis écrire « Résolu » en tête.', '',
              '## Hypothèse du chercheur (non vérifiée par le coordinateur)', '']
     for key, label in (('title', 'Titre proposé'), ('trigger', 'Déclencheur supposé'), ('symptom', 'Symptôme supposé'),
                        ('expected', 'Comportement attendu selon le contrat cité')):

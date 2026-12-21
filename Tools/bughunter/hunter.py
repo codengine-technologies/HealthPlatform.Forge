@@ -184,9 +184,10 @@ def publish(folder,p,title,name,body,*,minor=False):
     return write_task(folder,fingerprint(p),title,name,body)
 
 
-def write_task(folder,fp,title,name,body):
-    """Écriture atomique et idempotente d'un todo : l'empreinte écrite empêche tout doublon après reprise."""
-    numbers = [0]
+def write_task(folder,fp,title,name,body,taken=()):
+    """Écriture atomique et idempotente d'un todo : l'empreinte écrite empêche tout doublon après reprise.
+    `taken` : noms de task files publiés ailleurs (origin/develop), pour ne jamais réutiliser un numéro."""
+    numbers = [0]+[int(m[1]) for m in (re.search(r'task-(\d+)',n) for n in taken) if m]
     for f in folder.rglob('*.md'):
         if fp in f.read_text('utf8'):
             return

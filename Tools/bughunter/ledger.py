@@ -66,7 +66,7 @@ def validate(c=None):
     for key, lo, hi in limits:
         if type(c.get(key)) is not int or not lo <= c[key] <= hi:
             raise ValueError('configuration V2 invalide : ' + key)
-    for key in ('enabled', 'publish_tasks', 'confirm_distinct_vms'):
+    for key in ('enabled', 'publish_tasks', 'confirm_distinct_vms', 'auto_conformity'):
         if type(c.get(key)) is not bool:
             raise ValueError('configuration V2 invalide : ' + key)
 
@@ -213,6 +213,10 @@ def migrate(db, proofs=None, now=None):
             if not record and file.is_file():
                 record = json.loads(file.read_text('utf8'))
         import_record(db, hist, record, now, proofs)
+    # Une politique changée (décision humaine) s'applique aussi aux anomalies qui attendent déjà : seules celles qui
+    # ne sont ni en cours, ni en reprise, ni bloquées sont réévaluées. decide() ne trace que ce qui change.
+    for found in db.execute(f"select * from bh_anomalies where operation in ('{PENDING}','{HUMAN}')").fetchall():
+        decide(db, load(found), now, session='politique')
 
 
 def import_record(db, hist, record, now, proofs=None):
