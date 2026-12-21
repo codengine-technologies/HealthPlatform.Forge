@@ -88,3 +88,90 @@ state/reports/<date>.md est actualisé à chaque vague. La couverture porte sur 
 ## Amélioration continue
 
 Les tests couvrent notamment les baux périmés, les changements d'heure, les erreurs de compilation, les doublons, les modifications de tests existants et la stabilité après régénération. La revue VM, le filtrage des données sortantes et le rejeu frontend restent les principaux points de recette.
+
+## V2 — confiance, reproduction et reprise (inactive par défaut)
+
+La V2 s'active par `config.json` → `v2.enabled` (faux par défaut) ; la création de todo par `v2.publish_tasks`
+(faux par défaut). Désactivée, la chaîne V1 tourne à l'identique. Le point d'entrée reste `night.py`.
+
+### Deux dimensions et un état
+
+- **Gravité** : CRITICAL, MAJOR, MINOR, COSMETIC (gravité du format audit, `cosmetic: true` dans BH_RESULT).
+- **Confiance** : CONFIRMED (deux rejeux du coordinateur, campagnes et VM distinctes, même SHA, même test, assertion
+  cible atteinte), PROBABLE (une expérience concluante : assertion cible observée, essai isolé déclaré, ou un seul
+  rejeu), SUSPECTED (analyse seule, ou montage en échec), REJECTED (deux rejeux verts, ou verdict « écarté »).
+  Une observation déclarée par le chercheur plafonne à PROBABLE.
+- **État opérationnel** : PENDING, RUNNING, RETRY_PENDING, BLOCKED_INFRA, AWAITING_HUMAN (décision ou capacité
+  humaine attendue : fiche /po, rejeu client absent, arbitrage), COMPLETED.
+
+Une panne ne change jamais la confiance ni ne retire une preuve. Seul un déplacement de la référence du dépôt du test
+(`VERSION_MOVED`) fait rejouer une preuve confirmée sur la pointe : elle repasse PROBABLE (`CONFIRMED_ON_OLDER_SHA`).
+
+### Matrice
+
+| Gravité | CONFIRMED | PROBABLE | SUSPECTED |
+|---|---|---|---|
+| CRITICAL | BUGFIX P0 (**Priorité** 1) | BUG_CONFIRMATION urgente | réinvestigation |
+| MAJOR | BUGFIX P1 (**Priorité** 2) | BUG_CONFIRMATION | réinvestigation |
+| MINOR | BUGFIX P2 (**Priorité** 3) | réinvestigation | conservation |
+| COSMETIC | regroupement | conservation | archivage |
+
+Un candidat rejouable (test xUnit ajouté dans api-mail ou api-mcp) est toujours rejoué d'abord, quelle que soit la
+case : la matrice décide de la publication, pas de la validation. `routing.plan` est la seule source de la décision.
+
+### Boucle de reproduction (`validation.py`)
+
+Chaque rejeu est une campagne `run.sh --verify-only` neuve, un seul `dotnet test` avec journal TRX, sur le seul dépôt
+du test, à sa pointe (le SHA réel est rendu et enregistré). `evidence.verdict` classe : ASSERTION (dernière assertion
+du Fact, message exact, après au moins une précondition), PASSED, SETUP (précondition), COMPILE, NOT_REACHED,
+NOT_STARTED, DEPENDENCY, REPLAY_FAILED. SETUP et COMPILE admettent deux réparations au plus, prises dans le catalogue
+fermé `evidence.REPAIRS` (aujourd'hui : surcharge `StringSetAsync` à six arguments) ; `evidence.preserves` refuse
+toute réparation qui touche une assertion, le nombre de Fact, ou ajoute Skip, return, catch, throw ou #if.
+ASSERTION puis PASSED donne NON_DETERMINISTIC. Aucune écriture dans le code applicatif.
+
+Incidents : TRANSIENT (dépendance, préparation, délai, VM indisponible, verrou, rejeu, interruption) → deux nouvelles
+tentatives au plus, sur l'autre VM quand c'est utile, puis temporisation `backoff_seconds × 2^n`, puis BLOCKED_INFRA.
+ISOLATION, CONFIGURATION, COORDINATOR → BLOCKED_INFRA immédiat, jamais contourné. La fin de fenêtre (DEADLINE) ne
+compte pas comme tentative.
+
+### Priorisation
+
+`ledger.select` : (0) CRITICAL et MAJOR non confirmés, (1) reprises techniques (anomalies et unités interrompues),
+(2) autres rejeux et réinvestigations, puis le neuf. `new_share` % du budget reste réservé au neuf ;
+`investigations_per_case` borne les visites d'une anomalie (au-delà : AWAITING_HUMAN).
+
+### Publication
+
+`routing.settle`, en fin de vague, sans VM. BUGFIX exige CONFIRMED, revue favorable d'une seconde VM, cohérence des
+rejeux relue en base, absence d'empreinte dans `tasks/` (archives comprises), fiche de conformité du /po
+`state/po/<empreinte>.json` (`approved: true`, `anomaly`, les 15 rubriques de `routing.HEALTH`), `publish_tasks`,
+puis inventaire distant (titres proches, PR ouvertes) ; le todo est écrit par `hunter.write_task` (nom par
+`task-file.sh name`, lien atomique, empreinte dans le fichier : une reprise retrouve la tâche au lieu d'en recréer une).
+BUG_CONFIRMATION produit `state/drafts/confirmation-<id>.md`, hors `tasks/` : jamais une tâche que /forge coderait.
+
+### Mémoire
+
+Tables additives `bh_meta`, `bh_anomalies` (une ligne par empreinte), `bh_jobs` (investigations, phase courante),
+`bh_attempts` (historique des validations), `bh_events` (diagnostics expurgés et décisions). `frontier` et `history`
+ne sont jamais réécrites par la migration. Preuves : `state/proofs/<jeton>.json`, étapes ajoutées, jamais effacées.
+
+### Commandes
+
+```powershell
+python -m Tools.bughunter.night status              # lecture seule : campagne, VM, investigations, reprises, anomalies
+python -m Tools.bughunter.night manual --dry-run    # décisions simulées sur une copie en mémoire, aucun effet
+python -m Tools.bughunter.night migrate --dry-run   # migration simulée sur une copie
+python -m Tools.bughunter.night migrate             # sauvegarde state/backups/ puis migration, sous le verrou
+python -m Tools.bughunter.night requeue BH-<16 hex> # geste humain après réparation ou arbitrage
+python -m unittest Tools.bughunter.test_v2 Tools.bughunter.test_hunter Tools.bughunter.test_controls
+```
+
+### Mise en service et retour arrière
+
+1. Relecture humaine, puis publication par `lane.sh sync` : le worker est lu depuis `origin/develop`.
+2. `migrate --dry-run`, puis `migrate` (sauvegarde automatique par l'API sqlite3).
+3. `manual --dry-run` : relire les décisions. Puis `v2.enabled: true` ; `publish_tasks` reste faux tant que la
+   procédure de fiche /po n'est pas décidée.
+4. Retour arrière : `v2.enabled: false` suffit (la V1 ignore les tables `bh_*`). Retour complet : arrêter le minuteur,
+   restaurer la sauvegarde `state/backups/memory-*.sqlite` à la place de `state/memory.sqlite` (fichiers `-wal` et
+   `-shm` retirés, coordinateur arrêté).

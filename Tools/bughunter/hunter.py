@@ -87,49 +87,61 @@ def bucket(slot):
     return winner
 
 
-def claim(path, night, now, duration, budget):
+def claim(path, night, now, duration, budget, *, policy=None):
     with tx(path) as db:
-        for row in db.execute("select * from frontier where state='IN_PROGRESS' and lease<=?",(now,)).fetchall():
-            db.execute("update history set state='PARTIAL' where token=?",(row['owner'],))
-            db.execute("update frontier set state='PARTIAL' where id=?",(row['id'],))
-        count = db.execute('select count(*) from history where night=?',(night,)).fetchone()[0]
-        if count >= budget:
-            return
-        slot = db.execute('select count(*) from history').fetchone()[0]
-        target = bucket(slot)
-        prior = {}
-        for r in db.execute('select unit,started from history order by started'):
-            u = json.loads(r['unit'])
-            prior[u['component']] = r['started']
-            prior[u['feature']] = r['started']
-        def rank(r):
-            u = json.loads(r['unit'])
-            group = {'STALE':'changed','UNEXPLORED':u['bucket']}.get(r['state'],'partial')
-            return (group!=target,prior.get(u['component'],0),prior.get(u['feature'],0),
-                    r['last'],-u['score'],r['id'])
-        rows = db.execute("""select * from frontier where active=1 and state in
-          ('UNEXPLORED','STALE','PARTIAL','INFRASTRUCTURE_ERROR','QUEUED')
-          and not exists(select 1 from history h where h.id=frontier.id and h.night=?
-          and h.state='INFRASTRUCTURE_ERROR')""",(night,)).fetchall()
-        if not rows:
-            return
-        r = min(rows,key=rank)
-        token = uuid.uuid4().hex
-        db.execute("update frontier set state='IN_PROGRESS',owner=?,lease=?,last=? where id=?",
-                   (token,now+duration,now,r['id']))
-        db.execute("insert into history values(?,?,?,?,?,?,?,'IN_PROGRESS',null)",
-                   (token,r['id'],night,now,r['state'],r['unit'],r['versions']))
-        return dict(token=token,id=r['id'],previous=r['state'],unit=json.loads(r['unit']),
-                    versions=json.loads(r['versions']))
+        return claim_in(db, night, now, duration, budget, policy=policy)
 
 
-def finish(path, job, state, result):
+def claim_in(db, night, now, duration, budget, *, policy=None):
+    """Corps de claim sur une connexion déjà en transaction (copie en mémoire de la simulation comprise)."""
+    for row in db.execute("select * from frontier where state='IN_PROGRESS' and lease<=?",(now,)).fetchall():
+        db.execute("update history set state='PARTIAL' where token=?",(row['owner'],))
+        db.execute("update frontier set state='PARTIAL' where id=?",(row['id'],))
+    count = db.execute('select count(*) from history where night=?',(night,)).fetchone()[0]
+    if count >= budget:
+        return
+    if policy:
+        return policy(db,night,now,duration,count,budget)
+    slot = db.execute('select count(*) from history').fetchone()[0]
+    target = bucket(slot)
+    prior = {}
+    for r in db.execute('select unit,started from history order by started'):
+        u = json.loads(r['unit'])
+        prior[u['component']] = r['started']
+        prior[u['feature']] = r['started']
+    def rank(r):
+        u = json.loads(r['unit'])
+        group = {'STALE':'changed','UNEXPLORED':u['bucket']}.get(r['state'],'partial')
+        return (group!=target,prior.get(u['component'],0),prior.get(u['feature'],0),
+                r['last'],-u['score'],r['id'])
+    rows = db.execute("""select * from frontier where active=1 and state in
+      ('UNEXPLORED','STALE','PARTIAL','INFRASTRUCTURE_ERROR','QUEUED')
+      and not exists(select 1 from history h where h.id=frontier.id and h.night=?
+      and h.state='INFRASTRUCTURE_ERROR')""",(night,)).fetchall()
+    if not rows:
+        return
+    return reserve(db,min(rows,key=rank),night,now,duration)
+
+
+def reserve(db,r,night,now,duration):
+    token = uuid.uuid4().hex
+    db.execute("update frontier set state='IN_PROGRESS',owner=?,lease=?,last=? where id=?",
+               (token,now+duration,now,r['id']))
+    db.execute("insert into history values(?,?,?,?,?,?,?,'IN_PROGRESS',null)",
+               (token,r['id'],night,now,r['state'],r['unit'],r['versions']))
+    return dict(token=token,id=r['id'],previous=r['state'],unit=json.loads(r['unit']),
+                versions=json.loads(r['versions']))
+
+
+def finish(path, job, state, result, *, checkpoint=None):
     if state not in STATES:
         raise ValueError(state)
     with tx(path) as db:
         if not db.execute("""update frontier set state=?,owner=null where id=? and
                           owner=? and state='IN_PROGRESS'""",(state,job['id'],job['token'])).rowcount:
             return False
+        if checkpoint:
+            checkpoint(db)
         db.execute('update history set state=?,result=? where token=?',
                    (state,json.dumps(result),job['token']))
         return True
@@ -143,8 +155,8 @@ def fingerprint(p):
     return digest([norm(p[k]) for k in ('feature','invariant','trigger','symptom')]+[sorted(p['components'])])
 
 
-def eligible(p):
-    if p.get('severity') not in ('MAJOR','CRITICAL'):
+def eligible(p,*,minor=False):
+    if p.get('severity') not in ('MAJOR','CRITICAL') and not (minor and p.get('severity')=='MINOR'):
         return False
     if not all(p.get(k) is True for k in ('approved','unique','current','added')):
         return False
@@ -166,10 +178,14 @@ def reproduced(p):
     return 2 <= len(p['runs']) <= CFG['attempts'] and all(map(red,p['runs']))
 
 
-def publish(folder,p,title,name,body):
-    if not eligible(p):
+def publish(folder,p,title,name,body,*,minor=False):
+    if not eligible(p,minor=minor):
         return
-    fp = fingerprint(p)
+    return write_task(folder,fingerprint(p),title,name,body)
+
+
+def write_task(folder,fp,title,name,body):
+    """Écriture atomique et idempotente d'un todo : l'empreinte écrite empêche tout doublon après reprise."""
     numbers = [0]
     for f in folder.rglob('*.md'):
         if fp in f.read_text('utf8'):

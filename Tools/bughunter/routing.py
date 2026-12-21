@@ -1,0 +1,254 @@
+"""Politique V2 : de l'anomalie qualifiée à sa suite. Seule une correction confirmée peut devenir un todo.
+
+plan()   décision pure (gravité × confiance × état de la validation), sans effet
+issue()  publication BUGFIX par le mécanisme officiel (task-file.sh name, tasks/todo-*.md), après tous les contrôles
+draft()  BUG_CONFIRMATION : proposition locale hors tasks/, jamais une tâche que /forge développerait
+"""
+import json
+import re
+from datetime import datetime
+from pathlib import Path
+from . import evidence as e, hunter as h
+
+HEALTH = ('Couloir Ségur', 'Vague Ségur', 'Exigences DSR honorées', 'INS', 'Authentification PS',
+          'Habilitations', 'Interop CI-SIS', 'Tracé PGSSI-S', 'Consentement patient', 'Référentiels métier',
+          'Hébergement HDS', 'AIPD / impact RGPD', 'MSSanté', 'Sécurité / confidentialité')
+# Issues de la publication qui attendent un geste humain : un nouveau plan ne les efface pas.
+STICKY = ('WAIT_PO', 'PUBLISH_DISABLED', 'CHECK_DUPLICATE', 'CHECK_GATE')
+LABELS = {
+    'VALIDATE': 'rejouer le test (2 reproductions indépendantes)', 'VALIDATE_OTHER_VM': 'rejouer sur une autre VM',
+    'REINVESTIGATE': 'réinvestiguer pour obtenir une preuve exécutable', 'REVIEW': 'contre-expertise sur une 2e VM',
+    'PUBLISH': 'publier la tâche de correction', 'WAIT_PO': 'fiche de conformité /po attendue',
+    'PUBLISH_DISABLED': 'publication désactivée (v2.publish_tasks)', 'CHECK_DUPLICATE': 'doublon probable à trancher',
+    'CHECK_GATE': 'contrôle de publication refusé', 'HUMAN_ARBITRATION': 'arbitrage humain',
+    'CLIENT_REPLAY_UNAVAILABLE': 'rejeu client indisponible, confirmation humaine',
+    'CHECK_INFRA': 'vérifier l’infrastructure', 'CHECK_SEVERITY': 'gravité à qualifier', 'RESUME': 'reprendre',
+    'KEEP': 'conserver', 'ARCHIVE': 'archiver', 'GROUP': 'regrouper (cosmétique)', 'NONE': 'aucune',
+}
+
+
+def plan(a, c):
+    """(opération, prochaine action, décision, priorité) pour l'anomalie `a`. Fonction pure."""
+    from .ledger import PENDING, HUMAN, DONE, INFRA
+
+    def out(operation, action, decision, **more):
+        return dict(operation=operation, next_action=action, decision=decision, priority=level, **more)
+
+    sev, conf = a.get('severity'), a.get('confidence')
+    level = None
+    if a.get('known'):
+        return out(DONE, 'NONE', 'DUPLICATE')
+    if sev not in e.LEVELS:
+        return out(HUMAN, 'CHECK_SEVERITY', 'UNCLASSIFIED')
+    action, level = e.route(sev, conf)
+    if a.get('task'):
+        return out(DONE, 'NONE', 'BUGFIX')
+    if a.get('operation') == INFRA:
+        return out(INFRA, 'CHECK_INFRA', action)
+    if conf == 'REJECTED' or action == 'ARCHIVE':
+        return out(DONE, 'ARCHIVE', 'ARCHIVE')
+    if conf == 'CONFIRMED':
+        if action == 'GROUP':
+            return out(DONE, 'GROUP', 'GROUP')
+        if a.get('review') == 'REFUSED':
+            return out(HUMAN, 'HUMAN_ARBITRATION', action)
+        if a.get('review') != 'APPROVED':
+            return out(PENDING, 'REVIEW', action, due=0)
+        if a.get('next_action') in STICKY:
+            return out(HUMAN, a['next_action'], action)
+        return out(PENDING, 'PUBLISH', action, due=0)
+    exhausted = a.get('visits', 0) >= c['investigations_per_case']
+    if a.get('runnable') and a.get('validation') == 'OPEN':
+        if exhausted:
+            return out(HUMAN, 'HUMAN_ARBITRATION', action, reason='VISIT_LIMIT')
+        return out(PENDING, 'VALIDATE', action, due=0)
+    if action == 'KEEP':
+        return out(DONE, 'KEEP', 'KEEP')
+    if a.get('repo') not in e.REPLAYABLE:
+        return out(HUMAN, 'CLIENT_REPLAY_UNAVAILABLE', action)
+    if not exhausted:
+        return out(PENDING, 'REINVESTIGATE', action, due=0)
+    return out(HUMAN, 'HUMAN_ARBITRATION', action, reason=a.get('reason') or 'VISIT_LIMIT')
+
+
+# ---------------------------------------------------------------------------------------------- preuves
+
+def reproductions(db, a, c):
+    """Rejeux ASSERTION cohérents : même SHA et même test que l'anomalie, une campagne chacun."""
+    rows = db.execute("""select * from bh_attempts where anomaly=? and kind='replay' and category='ASSERTION'
+                         and sha=? and test_digest=? order by seq""",
+                      (a['id'], a['sha'], h.digest(a['diff']) if a.get('diff') else None)).fetchall()
+    seen, keep = set(), []
+    for x in rows:
+        if x['campaign'] and x['campaign'] not in seen:
+            seen.add(x['campaign'])
+            keep.append(x)
+    return keep
+
+
+def consistent(db, a, c):
+    rows = reproductions(db, a, c)
+    if len(rows) < c['reproductions']:
+        return False
+    return not c['confirm_distinct_vms'] or len({x['vm'] for x in rows}) >= 2
+
+
+def origin(db, a):
+    found = db.execute('select result from history where token=?', (a['origin'],)).fetchone()
+    return json.loads(found['result'] or '{}') if found else {}
+
+
+def proposal(db, a, c):
+    record = origin(db, a)
+    p = dict(((record.get('discovery') or {}).get('details') or {}).get('candidate') or {})
+    path = re.search(r'^\+\+\+ b/(\S+)', a['diff'] or '', re.M)
+    project = path[1].split('/')[1] if path else ''
+    p.update(repo=a['repo'], components=[a['repo']], sha=a['sha'], test=a['test'], assertion=a['assertion'],
+             token=a['origin'], unit=a['unit'], severity=a['severity'], path=path[1] if path else '',
+             date=datetime.fromtimestamp(a['discovered'], h.TZ).date().isoformat(),
+             versions=json.dumps(a['versions']), artifact=', '.join(a['proofs']) or 'Tools/bughunter/state/proofs',
+             command=f'dotnet test tests/{project} --filter FullyQualifiedName={a["test"]}')
+    return p
+
+
+# ---------------------------------------------------------------------------------------------- publication
+
+def existing(folder, fp):
+    """Tâche déjà écrite pour cette empreinte, archivées et en attente comprises (reprise après interruption)."""
+    for path in Path(folder).rglob('*.md'):
+        found = re.search(r'task-\d+', path.name)
+        if found and 'Empreinte BugHunter ' + fp in path.read_text('utf8', errors='replace'):
+            return found[0]
+
+
+def conformity(folder, a):
+    """Fiche du /po, liée à cette anomalie : la checklist Conformité santé est bloquante. Aucune valeur par défaut."""
+    file = Path(folder) / (a['fingerprint'] + '.json')
+    if not file.is_file() or file.is_symlink():
+        return None
+    check = json.loads(file.read_text('utf8'))
+    if check.get('approved') is not True or check.get('anomaly') != a['id']:
+        return None
+    fields = ['Périmètre du dépôt', *HEALTH]
+    for k in fields:
+        value = check.get(k)
+        if not isinstance(value, str) or len(value.strip()) < 8 or '\n' in value or '\r' in value:
+            return None
+    return check
+
+
+def body(p, a, check):
+    from . import qualification as q
+    _, rank = e.PRIORITY[a['severity']]
+    text = q.render(p).replace('**Type**: fix', f"**Type**: fix\n**Catégorie**: BUGFIX\n**Priorité**: **{rank}**\n"
+                                               f"**Origine**: BugHunter {a['id']} ({a['priority']})\n\n"
+                                               f"{check['Périmètre du dépôt']}", 1)
+    text += '\n## Conformité santé / Ségur / ANS\n\n' + '\n'.join(f'- **{k}** : {check[k]}' for k in HEALTH)
+    if any(rx.search(text) for _, rx in e.audit.SENSITIVE):
+        raise ValueError('sortie sensible')
+    return text
+
+
+def issue(db, a, c, *, tasks, po, dry=False, inventory=None, name=None):
+    """Issue de la publication d'une correction confirmée et revue. Rejoue tous les contrôles, même après reprise.
+
+    Rend (action, tâche) ; l'appelant enregistre. En simulation, rien n'est écrit et l'inventaire distant n'est pas lu.
+    """
+    if a['confidence'] != 'CONFIRMED' or a['review'] != 'APPROVED' or not consistent(db, a, c):
+        return 'CHECK_GATE', None
+    if a['severity'] == 'COSMETIC':
+        return 'GROUP', None
+    tid = existing(tasks, a['fingerprint'])
+    if tid:
+        return 'EXISTING', tid
+    check = conformity(po, a)
+    if not check:
+        return 'WAIT_PO', None
+    p = proposal(db, a, c)
+    text = body(p, a, check)
+    if dry:
+        return ('WOULD_PUBLISH' if c['publish_tasks'] else 'PUBLISH_DISABLED'), None
+    if not c['publish_tasks']:
+        return 'PUBLISH_DISABLED', None
+    from . import qualification as q
+    inv = inventory or q.inventory
+    with q.LOCK:
+        try:
+            before = inv({a['repo']: a['sha']})
+        except ValueError as exc:
+            # La preuve appartient à un SHA dépassé : elle se rejoue sur la pointe avant toute publication.
+            return ('REVALIDATE' if str(exc) == 'version déplacée' else 'CHECK_GATE'), None
+        if q.similar(p['title'], before)[1]:
+            return 'CHECK_DUPLICATE', None
+        tid = h.write_task(Path(tasks), a['fingerprint'], p['title'], name or q.task_name, text)
+    return ('PUBLISHED', tid) if tid else ('EXISTING', existing(tasks, a['fingerprint']))
+
+
+def settle(db, c, now, *, tasks, po, drafts, dry=False, inventory=None, name=None, session=None):
+    """Passe locale de fin de vague, sans VM : publications, propositions de confirmation, regroupements.
+    Rend [(anomalie, issue)] pour le bilan et la simulation."""
+    from . import ledger as l
+    done = []
+    rows = db.execute("""select * from bh_anomalies where task is null and (
+        (decision='BUGFIX' and confidence='CONFIRMED' and review='APPROVED' and next_action in
+         ('PUBLISH','WAIT_PO','PUBLISH_DISABLED','CHECK_GATE'))
+        or (decision='BUG_CONFIRMATION' and draft is null and confidence in ('PROBABLE','SUSPECTED')))""").fetchall()
+    for found in rows:
+        a = l.load(found)
+        if a['decision'] == 'BUG_CONFIRMATION':
+            a['draft'] = draft(drafts, a, db, dry=dry)
+            l.event(db, now, session=session, anomaly=a['id'], unit=a['unit'], phase='publish',
+                    category='BUG_CONFIRMATION', action='DRAFT_SIMULATED' if dry else 'DRAFT_WRITTEN')
+            l.store(db, a, now)
+            done.append((a['id'], 'DRAFT'))
+            continue
+        try:
+            outcome, tid = issue(db, a, c, tasks=tasks, po=po, dry=dry, inventory=inventory, name=name)
+        except ValueError as exc:
+            outcome, tid = 'CHECK_GATE', None
+            l.event(db, now, session=session, anomaly=a['id'], phase='publish', category='CHECK_GATE',
+                    cause=str(exc) if str(exc) in e.CAUSES else type(exc).__name__)
+        if outcome in ('PUBLISHED', 'EXISTING'):
+            a.update(task=tid, operation=l.DONE, next_action='NONE')
+        elif outcome == 'REVALIDATE':
+            a.update(confidence='PROBABLE', confidence_reason='CONFIRMED_ON_OLDER_SHA', review=None,
+                     validation='OPEN', reproductions=0, next_action=None)
+            l.decide(db, a, now, session=session)
+        elif outcome in ('WAIT_PO', 'PUBLISH_DISABLED', 'CHECK_DUPLICATE', 'CHECK_GATE'):
+            a.update(operation=l.HUMAN, next_action=outcome)
+        l.event(db, now, session=session, anomaly=a['id'], unit=a['unit'], phase='publish', category=outcome,
+                action=tid or outcome)
+        if outcome != 'REVALIDATE':
+            l.store(db, a, now)
+        done.append((a['id'], outcome))
+    return done
+
+
+def draft(folder, a, db=None, *, dry=False):
+    """Proposition BUG_CONFIRMATION, locale et hors backlog. Elle ne présente jamais l'hypothèse comme établie."""
+    path = Path(folder) / f'confirmation-{a["id"]}.md'
+    if dry:
+        return str(path)
+    candidate = ((origin(db, a).get('discovery') or {}).get('details') or {}).get('candidate') or {} if db else {}
+    level, _ = e.PRIORITY.get(a['severity'], (None, None))
+    lines = [f'# Proposition de confirmation — {a["id"]}', '',
+             '**Catégorie**: BUG_CONFIRMATION', f'**Urgence**: {"urgente" if level == "P0" else "normale"} ({level})',
+             f'**Gravité supposée**: {a["severity"]}', f'**Confiance**: {a["confidence"]} ({a["confidence_reason"]})',
+             f'**Dépôt**: {a["repo"]}', f'**Anomalie**: {a["id"]} — investigation {a["origin"]}', '',
+             'Hypothèse non confirmée. Ce document n’est pas une tâche de la forge : il ne doit déclencher aucune '
+             'correction. Il décrit ce qu’il reste à établir avant toute décision.', '',
+             '## Hypothèse du chercheur (non vérifiée par le coordinateur)', '']
+    for key, label in (('title', 'Titre proposé'), ('trigger', 'Déclencheur supposé'), ('symptom', 'Symptôme supposé'),
+                       ('expected', 'Comportement attendu selon le contrat cité')):
+        if candidate.get(key):
+            lines.append(f'- {label} : {e.redact(candidate[key], 600)}')
+    lines += ['', '## Ce qui manque pour confirmer', '',
+              f'- Deux reproductions indépendantes de l’assertion cible (acquises : {a["reproductions"]}).',
+              f'- Motif actuel : {a["reason"] or a["confidence_reason"]}. Prochaine action : '
+              f'{LABELS.get(a["next_action"], a["next_action"])}.', '',
+              f'Preuves conservées : {", ".join(a["proofs"]) or "aucune"}.', '']
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix('.tmp')
+    tmp.write_text('\n'.join(lines), 'utf8')
+    tmp.replace(path)
+    return str(path)

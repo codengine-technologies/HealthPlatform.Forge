@@ -1,0 +1,618 @@
+"""BugHunter V2. Données fictives, base et backlog temporaires : aucune VM, aucun push, aucune tâche réelle.
+
+Les rejeux sont simulés par un faux transport qui rend des issues *scriptées* : chaque test dit ce que la VM aurait
+répondu, et vérifie la décision du coordinateur. Aucun test ne fabrique une validation qu'il présenterait comme réelle.
+"""
+import hashlib
+import json
+import sqlite3
+import tempfile
+import threading
+import time
+import unittest
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+from pathlib import Path
+from unittest.mock import patch
+from . import evidence as e, hunter as h, ledger as l, night, observe, routing as r, validation as v
+
+NIGHT = 'manuel-2026-12-21'
+A, B = 'forge-1', 'forge-2'
+SHA, SHA2 = 'a' * 40, 'b' * 40
+TEST = 'Demo.Tests.BugHunterTests.Compteur'
+ASSERT = 'Assert.Equal() Failure: Values differ\nExpected: 0\nActual:   1'
+SETUP_MSG = 'Assert.NotNull() Failure: Value is null'
+PATH = 'tests/Demo.Tests/BugHunterTests.cs'
+FIVE = 'db.StringSetAsync(Arg.Any<RedisKey>(), Arg.Any<RedisValue>(), Arg.Any<TimeSpan?>(), Arg.Any<When>(), Arg.Any<CommandFlags>());'
+SIX = FIVE.replace('Arg.Any<TimeSpan?>(), ', 'Arg.Any<TimeSpan?>(), Arg.Any<bool>(), ')
+CFG = dict(enabled=False, publish_tasks=False, confirm_distinct_vms=True, reproductions=2, infra_retries=2, repairs=2,
+           backoff_seconds=120, new_share=30, investigations_per_case=4)
+HEALTH = {k: 'Sans objet pour ce défaut fictif' for k in ('Périmètre du dépôt', *r.HEALTH)}
+
+
+def diff(setup=FIVE, path=PATH):
+    code = ['[Fact]', 'public void Compteur() {', setup, 'Assert.NotNull(avant);', 'Assert.Equal(0, apres); }']
+    return (f'diff --git a/{path} b/{path}\nnew file mode 100644\nindex 000..123\n--- /dev/null\n+++ b/{path}\n'
+            f'@@ -0,0 +1,{len(code)} @@\n' + ''.join('+' + s + '\n' for s in code))
+
+
+def candidate(**more):
+    p = {k: 'Fictif ' + k for k in ('feature', 'invariant', 'source', 'trigger', 'symptom', 'title', 'impact',
+                                    'prerequisites', 'expected', 'criteria', 'analysis', 'suggestions',
+                                    'acceptance', 'launch')}
+    p.update(test=TEST, assertion=ASSERT, steps='1. Ouvrir la boîte fictive.\n2. Compter.', cause='index sans échéance')
+    p.update(more)
+    return p
+
+
+def report(repo='api-mail', level='mineur', verdict='plausible', known='non', body='', code='CODE-001'):
+    return (f'<!-- audit-code {{"perimetre": "bughunter"}} -->\n# Campagne fictive\n\n## Findings\n\n'
+            f'### {code} — Compteur fictif\n\n- **Dépôt** : {repo}\n- **Site** : `src/Fictif.cs:12`\n'
+            f'- **Gravité** : {level}\n- **Verdict** : {verdict}\n- **Déjà connu** : {known}\n\n{body}\n\n'
+            '## Zones examinées et jugées saines\n\nBH_RESULT {}\n')
+
+
+def discovery(repo='api-mail', level='mineur', verdict='plausible', body='', d=None, cand=None, **more):
+    diffs = {} if d is False else {repo: d or diff()}
+    return dict(report=report(repo, level, verdict, body=body, **more), diffs=diffs,
+                details=dict(state='UNVERIFIED', inspected=['x'], candidate=cand or candidate()))
+
+
+def run(line=5, message=ASSERT, outcome='Failed', exit=1, test=TEST):
+    return dict(exit=exit, output=f'Failed {test}\n{message}', test=test, outcome=outcome, message=message,
+                file='BugHunterTests.cs', line=line)
+
+
+ASSERTION, PASSED, SETUP = run(), run(outcome='Passed', exit=0, message=''), run(line=4, message=SETUP_MSG)
+
+
+def replay(result, sha=SHA, repo='api-mail'):
+    return dict(runs=[result], path=PATH, added=True, command='dotnet test', shas={repo: sha}, moved=False)
+
+
+class Remote:
+    """Faux transport : rend les réponses scriptées par mode et trace chaque appel (VM, mode, données)."""
+    def __init__(self, **script):
+        self.script = {k: list(x) for k, x in script.items()}
+        self.calls = []
+        self.lock = threading.Lock()
+
+    def __call__(self, vm, mode, data):
+        with self.lock:
+            self.calls.append((vm, mode, data))
+            answer = self.script[mode].pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return dict(answer, campaign=uuid.uuid4().hex)
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.db = self.root / 'memory.sqlite'
+        for folder in ('tasks', 'po', 'drafts', 'proofs'):
+            (self.root / folder).mkdir()
+        self.cfg = patch.dict(h.CFG['v2'], CFG)
+        self.cfg.start()
+        self.addCleanup(self.cfg.stop)
+        self.units = [dict(component='api-mail', feature='brouillons', axis='annulation', anchor=f'a{i}',
+                           scenario=f'E2E-{i}', dependencies=[f'a{i}'], score=10 - i, bucket='new', peers=[],
+                           community=i) for i in range(4)]
+        h.refresh(self.db, self.units, {f'a{i}': 'v' for i in range(4)}, {'api-mail': SHA})
+        with h.tx(self.db) as db:
+            l.migrate(db)
+
+    def claim(self, now=None, night_=NIGHT, budget=20):
+        return h.claim(self.db, night_, now or time.time(), 3600, budget, policy=l.select)
+
+    def ctx(self, job, remote, vm=A, spare=B):
+        return v.Context(path=self.db, session=NIGHT, job=job, vm=vm, remote=remote, deadline=time.time() + 3600,
+                         proofs=self.root / 'proofs', spare=spare, spare_lock=threading.Lock())
+
+    def anomalies(self):
+        with h.tx(self.db) as db:
+            return [l.load(x) for x in db.execute('select * from bh_anomalies order by discovered')]
+
+    def attempts(self, kind=None):
+        with h.tx(self.db) as db:
+            rows = db.execute('select * from bh_attempts order by seq').fetchall()
+        return [dict(x) for x in rows if kind is None or x['kind'] == kind]
+
+    def investigate(self, remote, **kw):
+        job = self.claim()
+        state = v.investigate(self.ctx(job, remote, **kw))
+        return job, state
+
+    def settle(self, **more):
+        with h.tx(self.db) as db:
+            return r.settle(db, l.cfg(), time.time(), tasks=self.root / 'tasks', po=self.root / 'po',
+                            drafts=self.root / 'drafts', inventory=lambda versions: [],
+                            name=lambda tid, title: f'todo-{tid}_bug_compteur_fictif.md', **more)
+
+    def sheet(self, a):
+        (self.root / 'po' / (a['fingerprint'] + '.json')).write_text(
+            json.dumps(dict(HEALTH, approved=True, anomaly=a['id']), ensure_ascii=False), 'utf8')
+
+    def confirmed(self, level='mineur'):
+        """Découverte puis deux rejeux ASSERTION sur deux VM, revue favorable."""
+        remote = Remote(discover=[discovery(level=level)], replay=[replay(ASSERTION), replay(ASSERTION)],
+                        review=[dict(details=dict(approved=True, reason='réfutation impossible'), report='Aucun finding.',
+                                     diffs={})])
+        job, state = self.investigate(remote)
+        return remote, state, self.anomalies()[0]
+
+
+# --------------------------------------------------------------------------------------------- politique
+
+class Policy(Base):
+    def test_matrix_priorities(self):
+        self.assertEqual(e.route('CRITICAL', 'CONFIRMED'), ('BUGFIX', 'P0'))
+        self.assertEqual(e.route('MAJOR', 'CONFIRMED'), ('BUGFIX', 'P1'))
+        self.assertEqual(e.route('MINOR', 'CONFIRMED'), ('BUGFIX', 'P2'))
+        self.assertEqual(e.route('CRITICAL', 'PROBABLE'), ('BUG_CONFIRMATION', 'P0'))
+        self.assertEqual(e.route('MAJOR', 'PROBABLE'), ('BUG_CONFIRMATION', 'P1'))
+        self.assertEqual(e.route('MINOR', 'PROBABLE')[0], 'REINVESTIGATE')
+        self.assertEqual(e.route('MINOR', 'SUSPECTED')[0], 'KEEP')
+        self.assertEqual(e.route('COSMETIC', 'CONFIRMED')[0], 'GROUP')
+        self.assertEqual(e.route('COSMETIC', 'SUSPECTED')[0], 'ARCHIVE')
+        self.assertEqual(e.route('MAJOR', 'REJECTED')[0], 'ARCHIVE')
+
+    def test_minor_confirmed_gives_bugfix_task(self):
+        remote, state, a = self.confirmed('mineur')
+        self.assertEqual((a['confidence'], a['severity'], a['review']), ('CONFIRMED', 'MINOR', 'APPROVED'))
+        self.assertEqual(state, 'CONFIRMED_MINOR')
+        self.assertEqual({x['vm'] for x in self.attempts('replay')}, {A, B})
+        # Sans fiche de conformité du /po : rien n'est écrit, l'attente est explicite.
+        self.assertEqual(self.settle(), [(a['id'], 'WAIT_PO')])
+        self.sheet(a)
+        self.assertEqual(self.settle(), [(a['id'], 'PUBLISH_DISABLED')])
+        self.assertEqual(list((self.root / 'tasks').iterdir()), [])
+        with patch.dict(h.CFG['v2'], publish_tasks=True):
+            self.assertEqual(self.settle(), [(a['id'], 'PUBLISHED')])
+        task, = (self.root / 'tasks').iterdir()
+        text = task.read_text('utf8')
+        self.assertIn('**Catégorie**: BUGFIX', text)
+        self.assertIn('**Priorité**: **3**', text)
+        self.assertIn('## Conformité santé / Ségur / ANS', text)
+        self.assertIn('Empreinte BugHunter ' + a['fingerprint'], text)
+        self.assertEqual(self.anomalies()[0]['task'], 'task-001')
+
+    def test_major_confirmed(self):
+        _, state, a = self.confirmed('majeur')
+        self.assertEqual((state, a['priority']), ('CONFIRMED_MAJOR', 'P1'))
+        self.sheet(a)
+        with patch.dict(h.CFG['v2'], publish_tasks=True):
+            self.settle()
+        task, = (self.root / 'tasks').iterdir()
+        self.assertIn('**Priorité**: **2**', task.read_text('utf8'))
+
+    def test_critical_probable_gives_confirmation_proposal_only(self):
+        body = 'Un essai en mémoire a reproduit le symptôme avec une réponse simulée.'
+        remote = Remote(discover=[discovery(level='critique', body=body, d=False)])
+        self.investigate(remote)
+        a, = self.anomalies()
+        self.assertEqual((a['confidence'], a['severity'], a['decision']), ('PROBABLE', 'CRITICAL', 'BUG_CONFIRMATION'))
+        self.assertEqual(a['next_action'], 'REINVESTIGATE')
+        self.assertEqual(l.tier(a), 0)
+        self.assertEqual(self.settle(), [(a['id'], 'DRAFT')])
+        self.assertEqual(list((self.root / 'tasks').iterdir()), [])
+        draft, = (self.root / 'drafts').iterdir()
+        text = draft.read_text('utf8')
+        self.assertIn('**Catégorie**: BUG_CONFIRMATION', text)
+        self.assertIn('Hypothèse non confirmée', text)
+        self.assertIn('ne doit déclencher aucune correction', text)
+        self.assertIn('urgente', text)
+        self.assertNotIn('todo-', draft.name)
+        self.assertEqual(self.settle(), [])  # idempotent
+
+    def test_suspected_without_proof(self):
+        self.investigate(Remote(discover=[discovery(level='mineur', d=False)]))
+        a, = self.anomalies()
+        self.assertEqual((a['confidence'], a['confidence_reason'], a['operation'], a['decision']),
+                         ('SUSPECTED', 'UNPROVEN', l.DONE, 'KEEP'))
+        self.investigate(Remote(discover=[discovery(level='majeur', d=False, cand=candidate(cause='autre cause'))]))
+        b = [x for x in self.anomalies() if x['severity'] == 'MAJOR'][0]
+        self.assertEqual((b['confidence'], b['next_action'], b['operation']), ('SUSPECTED', 'REINVESTIGATE', l.PENDING))
+
+
+# --------------------------------------------------------------------------------------------- reproduction
+
+class Reproduction(Base):
+    def test_setup_error_repaired_then_confirmed(self):
+        remote = Remote(discover=[discovery()], replay=[replay(SETUP), replay(ASSERTION), replay(ASSERTION)],
+                        review=[dict(details=dict(approved=True, reason='ok'), report='', diffs={})])
+        self.investigate(remote)
+        a, = self.anomalies()
+        self.assertEqual((a['confidence'], a['repairs'], a['repairs_done']), ('CONFIRMED', 1, ['redis-stringset-6']))
+        self.assertIn('Arg.Any<bool>()', a['diff'])
+        self.assertEqual(e.assertions(e.new_test(a['diff'])[1]), e.assertions(e.new_test(diff())[1]))
+        sent = [d['diff'] for _, mode, d in remote.calls if mode == 'replay']
+        self.assertEqual((sent[0], sent[1]), (diff(), a['diff']))
+        self.assertEqual(len(self.attempts('repair')), 1)
+
+    def test_repair_never_weakens_assertion(self):
+        weakened = diff().replace('Assert.Equal(0, apres); }', 'Assert.True(true); }')
+        self.assertFalse(e.preserves(diff(), weakened))
+        skipped = diff().replace(FIVE, FIVE + ' return;')
+        self.assertFalse(e.preserves(diff(), skipped))
+        self.assertIsNone(e.repair(diff(SIX), 'SETUP'))
+        self.assertIsNone(e.repair(diff(), 'ASSERTION'))
+        self.assertIsNone(e.repair(diff(), 'SETUP', done=['redis-stringset-6']))
+
+    def test_assertion_not_reached(self):
+        not_reached = run(line=3, message='System.NullReferenceException')
+        remote = Remote(discover=[discovery(verdict='confirmé', body='```text\n' + ASSERT + '\n```')],
+                        replay=[replay(not_reached)])
+        self.investigate(remote)
+        a, = self.anomalies()
+        self.assertEqual((a['confidence'], a['validation'], a['reason']), ('PROBABLE', 'EXHAUSTED', 'ASSERTION_NOT_REACHED'))
+        self.assertEqual(a['next_action'], 'REINVESTIGATE')
+        for bad in (run(test='Autre'), run(line=4), run(outcome='Skipped'), run(message='Assert.Equal() Failure: autre')):
+            self.assertNotEqual(e.verdict(bad, TEST, ASSERT, diff()), 'ASSERTION')
+        self.assertEqual(e.verdict(dict(ASSERTION, output='error CS1002'), TEST, ASSERT, diff()), 'COMPILE')
+
+    def test_two_independent_reproductions_required(self):
+        # Une seule VM : une reproduction, puis attente d'une VM indépendante. Jamais CONFIRMED sur la même.
+        remote = Remote(discover=[discovery()], replay=[replay(ASSERTION)])
+        self.investigate(remote, spare=None)
+        a, = self.anomalies()
+        self.assertEqual((a['confidence'], a['reproductions'], a['next_action']), ('PROBABLE', 1, 'VALIDATE_OTHER_VM'))
+        # Reprise avec une seconde VM : la reproduction acquise compte, la seconde vient d'ailleurs.
+        remote = Remote(replay=[replay(ASSERTION)], review=[dict(details=dict(approved=True, reason='ok'),
+                                                                   report='', diffs={})])
+        job = self.claim()
+        self.assertEqual((job['kind'], job['anomaly']), ('validate', a['id']))
+        v.investigate(self.ctx(job, remote))
+        a, = self.anomalies()
+        self.assertEqual(a['confidence'], 'CONFIRMED')
+        rows = self.attempts('replay')
+        self.assertEqual(len({x['campaign'] for x in rows}), 2)
+        self.assertEqual({x['vm'] for x in rows}, {A, B})
+        self.assertEqual(remote.calls[0][0], B)
+
+    def test_non_deterministic(self):
+        remote = Remote(discover=[discovery()], replay=[replay(ASSERTION), replay(PASSED)])
+        self.investigate(remote)
+        a, = self.anomalies()
+        self.assertEqual((a['confidence'], a['reason']), ('PROBABLE', 'NON_DETERMINISTIC'))
+        self.assertNotEqual(a['decision'], 'BUGFIX')
+
+    def test_two_passes_reject(self):
+        remote = Remote(discover=[discovery()], replay=[replay(PASSED), replay(PASSED)])
+        _, state = self.investigate(remote)
+        a, = self.anomalies()
+        self.assertEqual((a['confidence'], a['decision'], state), ('REJECTED', 'ARCHIVE', 'NOT_REPRODUCED'))
+
+    def test_version_moved_replays_on_tip(self):
+        remote = Remote(discover=[discovery()], replay=[replay(ASSERTION, SHA2), replay(ASSERTION, SHA2)],
+                        review=[dict(details=dict(approved=True, reason='ok'), report='', diffs={})])
+        self.investigate(remote)
+        a, = self.anomalies()
+        self.assertEqual((a['sha'], a['confidence']), (SHA2, 'CONFIRMED'))
+        with h.tx(self.db) as db:
+            self.assertTrue(db.execute("select 1 from bh_events where category='VERSION_MOVED'").fetchone())
+
+
+# --------------------------------------------------------------------------------------------- incidents
+
+class Incidents(Base):
+    def test_infra_after_positive_proof_keeps_evidence(self):
+        remote = Remote(discover=[discovery()], replay=[replay(ASSERTION),
+                                                        dict(error='VM_UNAVAILABLE', rc=255, cause='ssh')])
+        self.investigate(remote, spare=B)
+        a, = self.anomalies()
+        self.assertEqual((a['confidence'], a['reproductions'], a['operation']), ('PROBABLE', 1, l.RETRY))
+        self.assertEqual((a['error_category'], a['retries']), ('VM_UNAVAILABLE', 1))
+        proof = json.loads((self.root / 'proofs' / (a['origin'] + '.json')).read_text('utf8'))
+        self.assertEqual([s['kind'] for s in proof['steps']], ['discover', 'replay', 'replay'])
+        self.assertEqual(proof['steps'][1]['run']['outcome'], 'Failed')
+        self.assertIn('discovery', proof)
+
+    def test_retry_on_other_vm(self):
+        remote = Remote(discover=[discovery()], replay=[dict(error='LOCKED', rc=3, cause='verrou'), replay(ASSERTION),
+                                                        replay(ASSERTION)],
+                        review=[dict(details=dict(approved=True, reason='ok'), report='', diffs={})])
+        self.investigate(remote)
+        vms = [vm for vm, mode, _ in remote.calls if mode == 'replay']
+        self.assertEqual(vms[0], A)
+        self.assertEqual(vms[1], B)
+        self.assertEqual(self.anomalies()[0]['confidence'], 'CONFIRMED')
+
+    def test_retry_budget_exhausted(self):
+        # Deux nouvelles tentatives au plus, sur l'autre VM, puis blocage : la preuve de découverte reste.
+        err = dict(error='DEPENDENCY', rc=1, cause='NU1301')
+        remote = Remote(discover=[discovery()], replay=[err, err, err])
+        self.investigate(remote)
+        a, = self.anomalies()
+        self.assertEqual([vm for vm, mode, _ in remote.calls if mode == 'replay'], [A, B, A])
+        self.assertEqual((a['operation'], a['next_action'], a['reason'], a['retries']),
+                         (l.INFRA, 'CHECK_INFRA', 'RETRY_LIMIT', 2))
+        self.assertEqual(a['confidence'], 'SUSPECTED')
+        self.assertTrue(self.attempts('discover'))
+        later = self.claim(now=time.time() + 100_000)
+        self.assertNotEqual(later.get('anomaly'), a['id'])
+
+    def test_progressive_backoff(self):
+        remote = Remote(discover=[discovery()], replay=[dict(error='TIMEOUT', rc=124, cause='délai')])
+        self.investigate(remote, spare=None)
+        a, = self.anomalies()
+        self.assertEqual((a['operation'], a['retries']), (l.RETRY, 1))
+        self.assertAlmostEqual(a['due'] - a['updated'], 120, delta=1)
+        self.assertIsNone(self.claim(now=a['due'] - 10)['anomaly'])
+        self.assertEqual(self.claim(now=a['due'] + 1)['anomaly'], a['id'])
+        with h.tx(self.db) as db:
+            b = l.retry(db, l.row(db, a['id']), 'TIMEOUT', 1000.0)
+        self.assertEqual((b['retries'], b['due']), (2, 1000.0 + 240))
+
+    def test_blocking_category_never_retried(self):
+        remote = Remote(discover=[discovery()], replay=[dict(error='ISOLATION', rc=2, cause='étape isolement')])
+        self.investigate(remote)
+        a, = self.anomalies()
+        self.assertEqual((a['operation'], a['retries'], a['reason']), (l.INFRA, 0, 'ISOLATION'))
+        self.assertEqual(len([c for c in remote.calls if c[1] == 'replay']), 1)
+
+    def test_no_vm_available(self):
+        before = self.anomalies()
+        with patch.object(night, 'DB', self.db), patch.object(night, 'STATE', self.root), \
+                patch.object(night, 'index'), patch.object(night, 'workers', return_value=[]), \
+                patch.object(night, 'dispatch') as dispatch:
+            with self.assertRaises(RuntimeError):
+                night.wave2(NIGHT, time.time() + 3600)
+            dispatch.assert_not_called()
+        with h.tx(self.db) as db:
+            self.assertEqual(db.execute("select category from bh_events where phase='workers'").fetchone()[0],
+                             'VM_UNAVAILABLE')
+            self.assertEqual(db.execute("select count(*) from history").fetchone()[0], 0)
+        self.assertEqual(before, self.anomalies())
+
+    def test_deadline_is_not_an_infra_retry(self):
+        remote = Remote(discover=[discovery()], replay=[TimeoutError()])
+        self.investigate(remote)
+        a, = self.anomalies()
+        self.assertEqual((a['operation'], a['retries'], a['error_category']), (l.RETRY, 0, 'DEADLINE'))
+
+
+# --------------------------------------------------------------------------------------------- mémoire
+
+class Memory(Base):
+    def test_deduplication(self):
+        self.investigate(Remote(discover=[discovery(d=False)]))
+        self.investigate(Remote(discover=[discovery(d=False)]))
+        a, = self.anomalies()
+        self.assertEqual(a['visits'], 2)
+        self.investigate(Remote(discover=[discovery(d=False, known='oui', cand=candidate(cause='connu'))]))
+        known = [x for x in self.anomalies() if x['known']][0]
+        self.assertEqual((known['decision'], known['operation']), ('DUPLICATE', l.DONE))
+
+    def test_existing_task_and_interrupted_publication(self):
+        _, _, a = self.confirmed()
+        self.sheet(a)
+        with patch.dict(h.CFG['v2'], publish_tasks=True):
+            text = 'tâche écrite avant une interruption\n\nEmpreinte BugHunter ' + a['fingerprint']
+            (self.root / 'tasks' / 'todo-task-007_bug_existant.md').write_text(text, 'utf8')
+            self.assertEqual(self.settle(), [(a['id'], 'EXISTING')])
+        self.assertEqual(len(list((self.root / 'tasks').iterdir())), 1)
+        self.assertEqual(self.anomalies()[0]['task'], 'task-007')
+
+    def test_interruption_and_resume(self):
+        remote = Remote(discover=[discovery()], replay=[replay(ASSERTION)])
+        self.investigate(remote, spare=None)
+        a, = self.anomalies()
+        job = self.claim()
+        self.assertEqual(job['anomaly'], a['id'])
+        # Le coordinateur meurt : ni finish, ni décision. Le bail (3 600 s) expire.
+        later = time.time() + 3601
+        self.assertIsNone(self.claim(now=later)['anomaly'])
+        a, = self.anomalies()
+        self.assertEqual((a['operation'], a['error_category'], a['retries'], a['reproductions']),
+                         (l.RETRY, 'INTERRUPTED', 1, 1))
+        with h.tx(self.db) as db:
+            self.assertEqual(db.execute("select outcome from bh_jobs where token=?", (job['token'],)).fetchone()[0],
+                             'INTERRUPTED')
+        again = self.claim(now=later + 200)
+        self.assertEqual((again['anomaly'], again['kind']), (a['id'], 'validate'))
+        # Une anomalie close ne revient jamais en file.
+        with h.tx(self.db) as db:
+            db.execute("update bh_anomalies set operation='COMPLETED', next_action='KEEP'")
+        for i in range(3):
+            job = self.claim(now=later + 10_000 + i)
+            self.assertIsNone(job and job['anomaly'])
+
+    def test_concurrent_claims(self):
+        self.investigate(Remote(discover=[discovery(d=False, level='majeur')]))
+        now = time.time()
+        with ThreadPoolExecutor(8) as pool:
+            jobs = [j for j in pool.map(lambda i: self.claim(now=now + 1), range(8)) if j]
+        self.assertEqual(len({j['id'] for j in jobs}), len(jobs))
+        self.assertEqual(sum(j['anomaly'] is not None for j in jobs), 1)
+
+
+class Migration(unittest.TestCase):
+    """Base V1 fictive reprenant la forme des trois investigations du 21 décembre 2026."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.db = self.root / 'memory.sqlite'
+        self.cfg = patch.dict(h.CFG['v2'], CFG)
+        self.cfg.start()
+        self.addCleanup(self.cfg.stop)
+        units = [dict(component=c, feature=f, axis='x', anchor=c, scenario='s', dependencies=[c], score=1,
+                      bucket='new', peers=[], community=1) for c, f in
+                 (('client-angular', 'messages'), ('api-mail', 'brouillons'), ('client-mobile', 'envoi'))]
+        h.refresh(self.db, units, {u['anchor']: 'v' for u in units}, {'api-mail': SHA, 'api-mcp': SHA2})
+        for i, (state, d, extra) in enumerate(LEGACY):
+            with h.tx(self.db) as db:
+                row = db.execute("select * from frontier where json_extract(unit,'$.component')=?",
+                                 (units[i]['component'],)).fetchone()
+                job = h.reserve(db, row, NIGHT, 100 + i, 3000)
+            h.finish(self.db, job, state, dict(job=job, vm=A, started=100 + i, discovery=d, end=200 + i, **extra))
+
+    def dump(self, path):
+        with closing(sqlite3.connect(path)) as db:
+            return [list(db.execute(f'select * from {t} order by 1')) for t in ('frontier', 'history')]
+
+    def test_migration_on_copy(self):
+        digest = hashlib.sha256(self.db.read_bytes()).hexdigest()
+        with l.preview(self.db) as copy:
+            self.assertEqual(copy.execute('select count(*) from bh_anomalies').fetchone()[0], 3)
+        self.assertEqual(hashlib.sha256(self.db.read_bytes()).hexdigest(), digest)
+        before = self.dump(self.db)
+        target = self.root / 'backup.sqlite'
+        l.backup(self.db, target)
+        for _ in range(2):
+            with h.tx(target) as db:
+                l.migrate(db)
+        self.assertEqual(self.dump(target), before)
+        with closing(sqlite3.connect(target)) as db:
+            self.assertEqual(db.execute('select count(*) from bh_anomalies').fetchone()[0], 3)
+            self.assertEqual(db.execute('select count(*) from bh_jobs').fetchone()[0], 3)
+            self.assertEqual(db.execute("select value from bh_meta where key='schema'").fetchone()[0], '2')
+
+    def test_regression_angular_isolated_simulation(self):
+        a = self.imported('client-angular')
+        self.assertEqual((a['severity'], a['confidence'], a['confidence_reason']), ('MINOR', 'PROBABLE', 'ISOLATED'))
+        self.assertEqual((a['operation'], a['next_action']), (l.HUMAN, 'CLIENT_REPLAY_UNAVAILABLE'))
+        self.assertFalse(a['runnable'])
+        self.assertIsNone(a['task'])
+
+    def test_regression_redis_setup_not_promoted(self):
+        a = self.imported('api-mail')
+        self.assertEqual((a['severity'], a['confidence'], a['confidence_reason']), ('MINOR', 'SUSPECTED', 'SETUP'))
+        self.assertEqual((a['runnable'], a['next_action']), (1, 'VALIDATE'))
+        self.assertIsNone(e.repair(a['diff'], 'SETUP'))      # le montage déjà ajusté n'est pas re-réparé
+        self.assertEqual(e.repair(diff(), 'SETUP')[0], 'redis-stringset-6')
+
+    def test_regression_mobile_infra_keeps_proof(self):
+        a = self.imported('api-mcp')
+        self.assertEqual((a['component'], a['severity'], a['confidence']), ('client-mobile', 'MINOR', 'PROBABLE'))
+        self.assertEqual((a['operation'], a['error_category'], a['retries']), (l.RETRY, 'REPLAY_FAILED', 1))
+        self.assertEqual(a['next_action'], 'VALIDATE')
+        # Rejeu V2 : seul le dépôt du test est épinglé ; une pointe déplacée n'est plus une panne.
+        with h.tx(self.db) as db:
+            l.migrate(db)
+        job = h.claim(self.db, 'suivante', time.time(), 3600, 20, policy=l.select)
+        self.assertEqual(job['anomaly'], a['id'])
+        remote = Remote(replay=[dict(runs=[run()], shas={'api-mcp': SHA2}, moved=True)])
+        ctx = v.Context(path=self.db, session='suivante', job=job, vm=B, remote=remote, deadline=time.time() + 3600,
+                        proofs=self.root / 'proofs', spare=None)
+        v.investigate(ctx)
+        _, mode, data = remote.calls[0]
+        self.assertEqual(data['versions'], {'api-mcp': SHA2})
+        self.assertEqual(night.remote_category(1, 'replay', 'Traceback\nValueError: version déplacée'),
+                         ('VERSION_MOVED', 'version déplacée'))
+
+    def imported(self, repo):
+        with h.tx(self.db) as db:
+            l.migrate(db)
+            return l.load(db.execute('select * from bh_anomalies where repo=?', (repo,)).fetchone())
+
+
+LEGACY = [
+    ('UNVERIFIED', discovery('client-angular', 'mineur', 'plausible', d=False,
+                             body='**Prévention** : Un essai en mémoire a reproduit le libellé avec une réponse simulée.',
+                             cand=candidate(test='', assertion='', cause='zéro et un partagent la branche')), {}),
+    ('UNVERIFIED', discovery('api-mail', 'mineur', 'plausible', d=diff(SIX),
+                             body="L'unique exécution a échoué avant la mesure avec `Assert.NotNull() Failure: Value "
+                                  "is null` : le double interceptait une autre surcharge."), {}),
+    ('INFRASTRUCTURE_ERROR', discovery('api-mcp', 'mineur', 'confirmé', d=diff(SIX),
+                                       body='```text\nFailed ' + TEST + '\n' + ASSERT + '\n```',
+                                       cand=candidate(cause='refus classé comme incertain')),
+     dict(incident='CalledProcessError 1')),
+]
+LEGACY[2][1]['details']['candidate']['test'] = TEST
+
+
+# --------------------------------------------------------------------------------------------- exploitation
+
+class Operations(Base):
+    def test_dry_run_has_no_side_effect(self):
+        self.investigate(Remote(discover=[discovery(level='critique', d=False,
+                                                    body='Un essai isolé a reproduit le défaut.')]))
+        # Une lecture seule d'une base WAL peut créer ses fichiers annexes ; le contenu, lui, ne doit pas bouger.
+        def files():
+            return sorted(p.name for p in self.root.rglob('*') if not p.name.endswith(('-wal', '-shm')))
+
+        def content():
+            with closing(sqlite3.connect(self.db)) as db:
+                return list(db.iterdump())
+        before, dump = files(), content()
+        digest = hashlib.sha256(self.db.read_bytes()).hexdigest()
+        with patch.object(night, 'DB', self.db), patch.object(night, 'STATE', self.root), \
+                patch.object(night, 'dispatch', side_effect=AssertionError('VM')), \
+                patch.object(night, 'workers', side_effect=AssertionError('VM')), \
+                patch.object(night, 'index', side_effect=AssertionError('index')), \
+                patch.object(night.subprocess, 'run', side_effect=AssertionError('processus')), \
+                patch('builtins.print') as output:
+            self.assertEqual(night.main(['manual', '--dry-run']), 0)
+            self.assertEqual(night.main(['status']), 0)
+            self.assertEqual(night.main(['migrate', '--dry-run']), 0)
+        text = output.call_args_list[0].args[0]
+        self.assertIn('SIMULATION', text)
+        self.assertIn('DRAFT', text)
+        self.assertEqual(hashlib.sha256(self.db.read_bytes()).hexdigest(), digest)
+        self.assertEqual(files(), before)
+        self.assertEqual(content(), dump)
+
+    def test_locks_respected(self):
+        with patch.object(night, 'DB', self.db), patch.object(night, 'STATE', self.root), \
+                patch('builtins.print'):
+            with night.lock():
+                self.assertEqual(night.main(['migrate']), 1)
+                self.assertEqual(night.main(['requeue', 'BH-' + '0' * 16]), 1)
+            self.assertEqual(night.main(['requeue', 'pas-un-identifiant']), 64)
+
+    def test_status_reports_campaign(self):
+        remote = Remote(discover=[discovery()], replay=[replay(ASSERTION), dict(error='LOCKED', rc=3, cause='v')])
+        self.investigate(remote, spare=None)
+        with patch.object(night, 'STATE', self.root):
+            beat = night.Heartbeat(NIGHT, [A], B)
+            beat.job('t' * 32, vm=A, phase='replay')
+        text = observe.status(self.db, self.root)
+        for part in ('Campagne active : ' + NIGHT, 'VM occupées par BugHunter : forge-1, forge-2',
+                     'Anomalies détectées (1)', 'Dernière activité connue'):
+            self.assertIn(part, text)
+        with h.tx(self.db) as db:
+            text = observe.bilan(db, NIGHT)
+        for part in ('Unités explorées 1', 'Couverture : explorée', 'probables 1', '## À reprendre'):
+            self.assertIn(part, text)
+
+    def test_no_secret_in_diagnostics(self):
+        secrets = ['eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.sig', 'ghp_' + 'A' * 36,
+                   'Bearer abcdefghijklmnop', 'dr.exemple@exemple.mssante.fr', '1 84 12 75 123 456 78',
+                   '/home/forge/.forge-vm.env', 'password="Sup3rSecret12345"']
+        for s in secrets:
+            cleaned = e.redact('erreur ' + s)
+            self.assertNotIn(s, cleaned)
+        category, rc, cause = e.diagnose(ValueError('jeton eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.x'), 'replay')
+        self.assertEqual((category, cause), ('CONFIGURATION', 'ValueError'))
+        self.assertEqual(night.remote_category(1, 'replay', 'RuntimeError: Bearer abcdefghijkl')[1], 'RuntimeError')
+        with h.tx(self.db) as db:
+            l.event(db, time.time(), phase='test', category='X', cause='Bearer abcdefghijklmnop ghp_' + 'B' * 36)
+            stored = db.execute("select cause from bh_events where phase='test'").fetchone()[0]
+        self.assertNotIn('abcdefghijklmnop', stored)
+        self.assertNotIn('ghp_', stored)
+
+    def test_v1_path_unchanged_when_v2_disabled(self):
+        self.assertFalse(h.CFG['v2']['enabled'])
+        with patch.object(night, 'wave2', side_effect=AssertionError('V2')) as wave2, \
+                patch.object(night, 'index'), patch.object(night, 'workers', side_effect=RuntimeError('aucune VM libre')), \
+                patch.object(night, 'DB', self.db), patch.object(night, 'STATE', self.root):
+            with self.assertRaises(RuntimeError):
+                night.wave(NIGHT, time.time() + 3600)
+            wave2.assert_not_called()
+
+    def test_configuration_bounds(self):
+        for key, bad in (('infra_retries', 3), ('repairs', 3), ('reproductions', 1), ('new_share', 5),
+                         ('publish_tasks', 'oui')):
+            with self.assertRaises(ValueError):
+                l.validate(dict(CFG, **{key: bad}))
+        l.validate(CFG)
+
+
+if __name__ == '__main__':
+    unittest.main()

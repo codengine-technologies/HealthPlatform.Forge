@@ -15,7 +15,9 @@ from datetime import datetime
 from . import hunter as h
 from .mapping import STATE,ROOT,git
 from .territories import index
-from .qualification import qualify,audit
+from .qualification import qualify,audit,TASKS
+from . import ledger, observe, routing, validation
+from .evidence import CAUSES, redact
 
 DB = STATE/'memory.sqlite'
 CFG = h.CFG
@@ -52,7 +54,24 @@ def workers():
         return [v for v,ok in zip(hosts,pool.map(free,hosts)) if ok][:min(CFG['workers'],3)]
 
 
-def dispatch(vm,request,deadline):
+def remote_category(rc,mode,stderr):
+    """Code de retour SSH ou distant vers (catégorie, cause expurgée). Jamais le texte brut."""
+    if rc==255:
+        return 'VM_UNAVAILABLE','connexion SSH impossible'
+    if rc==65:
+        return 'CONFIGURATION','outillage de la VM différent de celui du coordinateur'
+    if rc==66:
+        return 'DEPENDENCY','mise à jour du plan de contrôle impossible sur la VM'
+    if rc in (124,137):
+        return 'TIMEOUT','délai dépassé sur la VM'
+    last = (stderr.strip().splitlines() or [''])[-1]
+    found = re.fullmatch(r'(\w+(?:Error|Exception)): (.*)',last)
+    if found and found[2] in CAUSES:
+        return CAUSES[found[2]],found[2]
+    return ('REPLAY_FAILED' if mode=='replay' else 'COORDINATOR'),(found[1] if found else f'code {rc}')
+
+
+def dispatch(vm,request,deadline,protocol=1):
     sha = git(ROOT,'rev-parse','HEAD').decode().strip()
     if not re.fullmatch('[a-f0-9]{40}',sha):
         raise ValueError('révision')
@@ -65,6 +84,8 @@ def dispatch(vm,request,deadline):
     if 'token' in request or any(rx.search(incoming) for _,rx in audit.SENSITIVE):
         raise ValueError('entrée sensible')
     request.update(token=uuid.uuid4().hex,minutes=max(1,(seconds-30)//60))
+    if protocol==2:
+        return dispatch2(vm,request,sha,seconds)
     payload = json.dumps(request,ensure_ascii=False)
     cmd = (f'set -eo pipefail; umask 077; cd ~/HealthPlatform; git fetch -q origin develop; '
            f'git diff --exit-code --quiet {sha} origin/develop -- Tools/bughunter Tools/audit CLAUDE.md AGENTS.md; '
@@ -75,6 +96,63 @@ def dispatch(vm,request,deadline):
     if any(rx.search(result.stdout.decode()) for _,rx in audit.SENSITIVE):
         raise ValueError('sortie sensible')
     return json.loads(result.stdout)
+
+
+def dispatch2(vm,request,sha,seconds):
+    """Protocole 2 : toujours un dict. Panne distante → error, rc, cause expurgée et identifiant de campagne."""
+    request['protocol'] = 2
+    token = request['token']
+    cmd = (f'set -eo pipefail; umask 077; cd ~/HealthPlatform; git fetch -q origin develop || exit 66; '
+           f'git diff --exit-code --quiet {sha} origin/develop -- Tools/bughunter Tools/audit CLAUDE.md AGENTS.md '
+           '|| exit 65; dir=$(mktemp -d); git archive origin/develop Tools/audit Tools/bughunter '
+           'Docs/audits/code/registre.md | tar -x -C "$dir"; cd "$dir"; '
+           f'timeout -k 10 {seconds-15} python3 -m Tools.bughunter.worker')
+    try:
+        result = subprocess.run(SSH+[vm,cmd],input=json.dumps(request,ensure_ascii=False).encode(),
+                                timeout=seconds,capture_output=True)
+    except subprocess.TimeoutExpired:
+        return dict(error='TIMEOUT',rc=None,cause='délai SSH dépassé',campaign=token)
+    out = result.stdout.decode('utf8','replace')
+    if any(rx.search(out) for _,rx in audit.SENSITIVE):
+        return dict(error='CONFIGURATION',rc=result.returncode,cause='sortie sensible',campaign=token)
+    if result.returncode:
+        category,cause = remote_category(result.returncode,request['mode'],result.stderr.decode('utf8','replace'))
+        return dict(error=category,rc=result.returncode,cause=cause,campaign=token)
+    try:
+        data = json.loads(out)
+    except json.JSONDecodeError:
+        return dict(error='REPLAY_FAILED' if request['mode']=='replay' else 'COORDINATOR',rc=0,
+                    cause='sortie illisible',campaign=token)
+    data['campaign'] = token
+    if data.get('error'):
+        data['cause'] = redact(data.get('cause'))
+    return data
+
+
+class Heartbeat:
+    """Signe de vie lu par `night status` : session, VM, investigations. Écriture atomique, sans secret."""
+    def __init__(self,session,vms,reviewer):
+        self.lock = threading.Lock()
+        self.data = dict(session=session,pid=os.getpid(),started=time.time(),updated=time.time(),
+                         vms=list(vms),reviewer=reviewer,jobs={},ended=None)
+        self.write()
+
+    def write(self):
+        self.data['updated'] = time.time()
+        STATE.mkdir(exist_ok=True)
+        tmp = STATE/'active.json.tmp'
+        tmp.write_text(json.dumps(self.data,ensure_ascii=False),'utf8')
+        tmp.replace(STATE/'active.json')
+
+    def job(self,token,**fields):
+        with self.lock:
+            self.data['jobs'].setdefault(token,{}).update(fields)
+            self.write()
+
+    def close(self):
+        with self.lock:
+            self.data['ended'] = time.time()
+            self.write()
 
 
 def investigate(job,vm,reviewer,deadline):
@@ -157,7 +235,69 @@ def report(db,night,folder):
     (folder/(night+'.md')).write_text('\n\n'.join(lines)+'\n','utf8')
 
 
+def wave2(night,stop):
+    """Vague V2 : reprises prioritaires, boucle de reproduction bornée, publication gardée par la gouvernance."""
+    c = ledger.cfg()
+    index(fetch=True)
+    with h.tx(DB) as db:
+        ledger.migrate(db,STATE/'proofs')
+    hosts = workers()
+    if not hosts:
+        with h.tx(DB) as db:
+            ledger.event(db,time.time(),session=night,phase='workers',category='VM_UNAVAILABLE',
+                         cause='aucune VM libre',action='WAIT')
+        raise RuntimeError('aucune VM libre')
+    reviewer = hosts.pop() if len(hosts)>1 else None
+    beat = Heartbeat(night,hosts,reviewer)
+    try:
+        with ThreadPoolExecutor(len(hosts)) as pool:
+            jobs = []
+            for vm in hosts:
+                now = time.time()
+                if now+60*CFG['margin']>=stop:
+                    break
+                deadline = min(stop-30,now+60*CFG['minutes'])
+                job = h.claim(DB,night,now,deadline-now,CFG['budget'],policy=ledger.select)
+                if not job:
+                    break
+                u = job['unit']
+                scope = {u['component'],*u.get('peers',[])}
+                job['versions'] = {k:v for k,v in job['versions'].items() if k in scope}
+
+                def remote(host,mode,data,job=job,deadline=deadline):
+                    data = dict(data)
+                    versions = data.pop('versions',None) or job['versions']
+                    beat.job(job['token'],vm=host,phase=mode)
+                    return dispatch(host,dict(mode=mode,versions=versions,**data),deadline,protocol=2)
+                beat.job(job['token'],vm=vm,kind=job['kind'],anomaly=job['anomaly'],phase='reserve')
+                ctx = validation.Context(path=DB,session=night,job=job,vm=vm,remote=remote,deadline=deadline,
+                                         proofs=STATE/'proofs',spare=reviewer,spare_lock=REVIEW)
+                jobs.append(pool.submit(validation.investigate,ctx))
+            for future in jobs:
+                future.result()
+        with h.tx(DB) as db:
+            routing.settle(db,c,time.time(),tasks=TASKS,po=STATE/'po',drafts=STATE/'drafts',session=night)
+    finally:
+        beat.close()
+
+
 def wave(night,stop):
+    if ledger.cfg().get('enabled'):
+        try:
+            return wave2(night,stop)
+        except Exception as exc:
+            folder = STATE/'reports'
+            folder.mkdir(exist_ok=True)
+            with (folder/(night+'.log')).open('a',encoding='utf8') as log:
+                print(datetime.now(h.TZ).isoformat(),type(exc).__name__,redact(exc.args[0] if exc.args and
+                      isinstance(exc.args[0],str) and exc.args[0] in CAUSES else ''),file=log)
+            raise
+        finally:
+            with h.tx(DB) as db:
+                ledger.migrate(db,STATE/'proofs')
+                text = observe.bilan(db,night)
+            (STATE/'reports').mkdir(exist_ok=True)
+            (STATE/'reports'/(night+'.md')).write_text(text,'utf8')
     try:
         if time.time()+60*CFG['margin']>=stop:
             return
@@ -199,7 +339,62 @@ def exhausted(session):
         return used>=CFG['budget']
 
 
+def admin(args):
+    """Commandes de consultation et d'exploitation. Aucune ne lance d'investigation."""
+    if args==['status']:
+        print(observe.status(DB,STATE))
+        return 0
+    if args==['manual','--dry-run']:
+        ledger.validate()
+        if not DB.exists():
+            print('Mémoire absente : rien à simuler.')
+            return 1
+        print(observe.simulate(DB,STATE))
+        return 0
+    if args in (['migrate'],['migrate','--dry-run']):
+        ledger.validate()
+        if not DB.exists():
+            print('Mémoire absente : rien à migrer.')
+            return 1
+        if args[-1]=='--dry-run':
+            with ledger.preview(DB) as db:
+                n = db.execute('select count(*) from bh_anomalies').fetchone()[0]
+                jobs = db.execute('select count(*) from bh_jobs').fetchone()[0]
+            print(f'Migration simulée sur une copie : {jobs} investigations, {n} anomalies importées. Base intacte.')
+            return 0
+        with lock():
+            target = STATE/'backups'/f"memory-{datetime.now(h.TZ).strftime('%Y%m%d-%H%M%S')}.sqlite"
+            target.parent.mkdir(exist_ok=True)
+            ledger.backup(DB,target)
+            with h.tx(DB) as db:
+                ledger.migrate(db,STATE/'proofs')
+                n = db.execute('select count(*) from bh_anomalies').fetchone()[0]
+        print(f'Migration V2 appliquée, sauvegarde {target.name}, {n} anomalies.')
+        return 0
+    if len(args)==2 and args[0]=='requeue' and re.fullmatch(r'BH-[a-f0-9]{16}',args[1]):
+        # Geste humain après réparation de l'infrastructure ou arbitrage : remet l'anomalie en file.
+        with lock(), h.tx(DB) as db:
+            a = ledger.row(db,args[1])
+            if not a:
+                print('Anomalie inconnue.')
+                return 1
+            a.update(operation=ledger.PENDING,retries=0,due=0,error_category=None,next_action=None)
+            ledger.event(db,time.time(),anomaly=a['id'],unit=a['unit'],phase='human',category='REQUEUE',
+                         action='REQUEUE')
+            ledger.decide(db,a,time.time())
+        print(f"{args[1]} remise en file : {a['next_action']}.")
+        return 0
+    return None
+
+
 def main(args):
+    try:
+        done = admin(args)
+    except OSError:
+        print('Verrou indisponible ou session déjà en cours.')
+        return 1
+    if done is not None:
+        return done
     manual = args in (['manual'],['manual','--check'])
     if not manual and args not in (['tick'],['precheck']):
         return 64
@@ -208,6 +403,10 @@ def main(args):
             print('BugHunter est désactivé.')
         return 1
     if not 1<=CFG['workers']<=3 or CFG['attempts']<3 or CFG['margin']<1:
+        return 'configuration refusée'
+    try:
+        ledger.validate()
+    except ValueError:
         return 'configuration refusée'
     if not manual and not h.window(datetime.now(h.TZ)):
         return 1
@@ -248,4 +447,8 @@ def main(args):
 
 
 if __name__=='__main__':
+    try:
+        sys.stdout.reconfigure(encoding='utf-8')
+    except AttributeError:
+        pass
     sys.exit(main(sys.argv[1:]))
