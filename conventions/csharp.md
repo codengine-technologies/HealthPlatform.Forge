@@ -3881,7 +3881,7 @@ Preuves :
 
 ## gabarit-de-journal-sans-adresse — Un gabarit de journal ne porte jamais `{To}`, `{Recipients}` ni une adresse en clair
 
-**Occurrences : 4** (task-580, récidive de task-474 sur le refus SMTP, task-471, audit des accès et des journaux ; récidive task-471 au /sonar : clés de session ; récidive task-471 en validation finale : clé de cache, messages de délai de verrou)
+**Occurrences : 3** (task-471, audit des accès et des journaux ; récidive task-471 au /sonar : clés de session ; récidive task-471 en validation finale : clé de cache, messages de délai de verrou)
 
 Le service SMTP journalisait `to {To}` à chaque envoi. Une adresse Mon Espace Santé est `{INS}@patient.mssante.fr` :
 l'INS du patient partait dans Seq et dans l'export OTLP. Vingt-huit autres fichiers journalisaient l'adresse de la
@@ -3895,7 +3895,7 @@ boîte sous `{Email}`, `{UserEmail}` ou `{MssEmail}`.
   contenir la réponse d'un serveur SMTP, IMAP ou HTTP ne part jamais entière au journal. Conserver les codes,
   le stade et le type. Vérifier aussi les exceptions internes et les erreurs relayées par les contrôleurs.
   Sur un refus, capturer les messages rendus, les propriétés et les exceptions complètes des services et du serveur
-  HTTP, comme dans `SendPathsEndToEndTests.RefusedRecipient_Is502WithoutTheServerReplyInAnyLog`.
+  HTTP.
 - Le garde `SensitiveLogTemplateScanTests.NoProductionSourceLogsAMailAddressInClear` refuse `{To}`,
   `{Recipients}`, `{Email}` et `{…Email}`.
 - Une **clé composée** qui embarque l'adresse (clé de session `{boîte}_{session}`, clé de verrou
