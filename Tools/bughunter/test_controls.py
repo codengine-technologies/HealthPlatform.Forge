@@ -8,6 +8,61 @@ from .isolation import mounts
 
 
 class Controls(unittest.TestCase):
+    @patch('builtins.print')
+    def test_manual_day_only(self,output):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(night,'STATE',Path(tmp)), \
+                patch.object(night,'DB',Path(tmp)/'test'), patch.object(night,'datetime') as clock, \
+                patch.object(night,'index') as index, patch.object(night,'workers') as workers, \
+                patch.dict(night.CFG,enabled=False):
+            clock.now.return_value = h.datetime(2026,12,21,12,tzinfo=h.TZ)
+            self.assertNotEqual(night.main(['manual']),0)
+            (night.STATE/'enabled').touch()
+            for args in (['tick'],['precheck'],['tick','manual'],['manual','--force'],[]):
+                self.assertNotEqual(night.main(args),0)
+            with night.lock():
+                self.assertNotEqual(night.main(['manual']),0)
+            for hour,minute,allowed in [(5,59,False),(6,0,True),(22,44,True),(22,45,False),(23,0,False)]:
+                clock.now.return_value = h.datetime(2026,12,21,hour,minute,tzinfo=h.TZ)
+                self.assertEqual(night.main(['manual','--check'])==0,allowed)
+                if not allowed:
+                    self.assertNotEqual(night.main(['manual']),0)
+            index.assert_not_called()
+            workers.assert_not_called()
+            self.assertFalse(night.DB.exists())
+            with patch.dict(night.CFG,budget=0):
+                clock.now.return_value = h.datetime(2026,12,21,12,tzinfo=h.TZ)
+                self.assertNotEqual(night.main(['manual']),0)
+                output.assert_called_with('Budget manuel du jour épuisé.')
+
+    @patch('builtins.print')
+    def test_manual_wave_shared_memory_and_separate_budgets(self,output):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(night,'STATE',Path(tmp)), \
+                patch.object(night,'DB',Path(tmp)/'test'), patch.object(night,'datetime') as clock, \
+                patch.object(night,'index') as index, patch.object(night,'workers',return_value=['a','b','c']), \
+                patch.dict(night.CFG,enabled=True,budget=1), patch.object(night,'dispatch') as dispatch:
+            now = h.datetime(2026,12,21,22,40,tzinfo=h.TZ)
+            clock.now.return_value = now
+            u = dict(component='api-mcp',feature='draft',axis='retry',anchor='save',community=1,
+                     scenario='write',dependencies=['a'],score=1,bucket='new',peers=[])
+            h.refresh(night.DB,[u,dict(u,scenario='read')],{'a':'v'},{})
+            dispatch.return_value = dict(details=dict(state='NO_DEFECT_CONFIRMED',inspected=['x']),
+                                         report='Aucun finding.')
+            with patch.object(night.time,'time',return_value=now.timestamp()):
+                self.assertEqual(night.main(['manual']),0)
+                self.assertNotEqual(night.main(['manual']),0)
+            index.assert_called_once_with(fetch=True)
+            dispatch.assert_called_once()
+            self.assertEqual(dispatch.call_args.args[2],now.timestamp()+20*60-30)
+            report = night.STATE/'reports'/'manuel-2026-12-21.md'
+            self.assertIn(unittest.mock.call('Bilan du jour',report),output.call_args_list)
+            self.assertIn('NO_DEFECT_CONFIRMED',report.read_text('utf8'))
+            with h.tx(night.DB) as db:
+                done = db.execute('select id from history').fetchone()['id']
+            clock.now.return_value = now.replace(hour=23)
+            self.assertEqual(night.main(['precheck']),0)
+            job = h.claim(night.DB,'2026-12-21',clock.now.return_value.timestamp(),60,1)
+            self.assertNotEqual(job['id'],done)
+
     def test_no_message_corpus_or_git_history_in_cage(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()

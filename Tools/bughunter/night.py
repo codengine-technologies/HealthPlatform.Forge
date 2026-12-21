@@ -1,7 +1,8 @@
-"""Orca réveille le coordinateur. Chaque tick joue au plus une vague."""
+"""Une vague par réveil nocturne Orca ou demande manuelle de journée."""
 import json
 import os
 import re
+import sqlite3
 import subprocess
 import sys
 import time
@@ -9,7 +10,7 @@ import threading
 import uuid
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import closing, contextmanager, ExitStack
 from datetime import datetime
 from . import hunter as h
 from .mapping import STATE,ROOT,git
@@ -132,7 +133,8 @@ def report(db,night,folder):
     prior = Counter(r['previous'] for r in rows)
     end = max([r.get('end',0) for r in records]+[0])
     duration = max(0,int(end-rows[0]['started'])) if rows else 0
-    lines = [f'# BugHunter — nuit du {night}', f'Durée observée {duration} s',
+    title = ('lancements manuels du '+night[7:]) if night.startswith('manuel-') else 'nuit du '+night
+    lines = [f'# BugHunter — {title}', f'Durée observée {duration} s',
              f"Nouvelles unités {prior['UNEXPLORED']} · reprises {prior['PARTIAL']} · invalidées reprises {prior['STALE']}",
              f"Constats examinés {len(findings)} · critiques {confirmed['CRITICAL']} · majeurs {confirmed['MAJOR']}",
              f"Mineurs écartés {sum(f['fields'].get('gravité')=='mineur' for f in findings)} · non reproduits {states['NOT_REPRODUCED']}",
@@ -155,8 +157,7 @@ def report(db,night,folder):
     (folder/(night+'.md')).write_text('\n\n'.join(lines)+'\n','utf8')
 
 
-def tick():
-    night,stop = h.window(datetime.now(h.TZ))
+def wave(night,stop):
     try:
         if time.time()+60*CFG['margin']>=stop:
             return
@@ -188,20 +189,63 @@ def tick():
         report(DB,night,STATE/'reports')
 
 
-if __name__=='__main__':
-    current = h.window(datetime.now(h.TZ))
-    if not (CFG['enabled'] or (STATE/'enabled').is_file()) or not current:
-        sys.exit(1)
+def exhausted(session):
+    if CFG['budget']<=0:
+        return True
+    if not DB.exists():
+        return False
+    with closing(sqlite3.connect(DB.resolve().as_uri()+'?mode=ro',uri=True)) as con:
+        used = con.execute('select count(*) from history where night=?',(session,)).fetchone()[0]
+        return used>=CFG['budget']
+
+
+def main(args):
+    manual = args in (['manual'],['manual','--check'])
+    if not manual and args not in (['tick'],['precheck']):
+        return 64
+    if not (CFG['enabled'] or (STATE/'enabled').is_file()):
+        if manual:
+            print('BugHunter est désactivé.')
+        return 1
     if not 1<=CFG['workers']<=3 or CFG['attempts']<3 or CFG['margin']<1:
-        sys.exit('configuration refusée')
-    with lock():
-        if sys.argv[1:]==['tick']:
-            tick()
-        elif sys.argv[1:]==['precheck']:
-            if DB.exists() and time.time()+60*CFG['margin']<current[1]:
-                with h.tx(DB) as con:
-                    used = con.execute('select count(*) from history where night=?',(current[0],)).fetchone()[0]
-                    if used>=CFG['budget']:
-                        sys.exit(1)
-        else:
-            sys.exit(64)
+        return 'configuration refusée'
+    if not manual and not h.window(datetime.now(h.TZ)):
+        return 1
+    with ExitStack() as stack:
+        try:
+            stack.enter_context(lock())
+        except OSError:
+            if manual:
+                print('Verrou indisponible ou session déjà en cours.')
+            return 1
+        now = datetime.now(h.TZ)
+        current = h.window(now)
+        margin = 60*CFG['margin']
+        if manual:
+            start = h.datetime.combine(now.date(),h.time.fromisoformat(CFG['start']),h.TZ)
+            if start<now:
+                start += h.timedelta(days=1)
+            if current or now.timestamp()+margin>=start.timestamp():
+                print('Lancement refusé pendant la nuit ou sa marge de préparation.')
+                return 1
+            session = 'manuel-'+now.date().isoformat()
+            if exhausted(session):
+                print('Budget manuel du jour épuisé.')
+                return 1
+            if args==['manual','--check']:
+                print('Lancement manuel autorisé. Disponibilité des VM non vérifiée.')
+                return 0
+            wave(session,start.timestamp())
+            print('Bilan du jour',STATE/'reports'/(session+'.md'))
+            return 0
+        if not current:
+            return 1
+        session,stop = current
+        if args==['precheck']:
+            return int(now.timestamp()+margin<stop and exhausted(session))
+        wave(session,stop)
+        return 0
+
+
+if __name__=='__main__':
+    sys.exit(main(sys.argv[1:]))

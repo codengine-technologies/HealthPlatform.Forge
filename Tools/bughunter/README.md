@@ -1,6 +1,22 @@
 # BugHunter — exploitation et relecture
 
-État du 21 décembre 2026. Prototype local non déployé. L'automation Orca est suspendue. La mise en service suppose une relecture humaine du plan de contrôle, le déploiement des fichiers relus, puis une validation sur VM. Ne jamais pousser state/, .runtime/ ou un dossier entier avec git add -f.
+Contrôler le minuteur avec `orca automations list` et le marqueur local avec `Test-Path Tools/bughunter/state/enabled`. Ne jamais pousser state/, .runtime/ ou un dossier entier avec git add -f.
+
+## Lancer une vague en journée
+
+Depuis la racine de la forge sur le poste, exécuter dans PowerShell
+
+```powershell
+python -m Tools.bughunter.night manual
+```
+
+Dans la conversation directe du bot BugHunter, la demande explicite est « Lance BugHunter maintenant ». Un seul lancement est autorisé par demande. Le bouton Run now de BugHunter-nuit conserve les règles nocturnes.
+
+Pour vérifier uniquement l'activation, l'horaire, le verrou et le budget, utiliser `python -m Tools.bughunter.night manual --check`. Le code 0 indique que ces contrôles passent. Cette commande ne consulte pas les VM, ne réserve aucune investigation et ne lance pas Codex.
+
+Avec les réglages actuels, le lancement est ouvert de 6 h à 22 h 45 exclu, heure de Paris. Une vague utilise au plus deux VM de recherche et une de revue. Les investigations durent au plus 45 minutes et leur échéance est raccourcie à l'approche de 23 h. Le verrou, l'historique, les protections et la création éventuelle de todo après preuve et revue sont communs avec la nuit. La demande ne change ni le minuteur ni le marqueur d'activation.
+
+Les demandes du jour partagent un plafond de 20 investigations (`budget`), indépendant du compteur nocturne. Chaque vague actualise `Tools/bughunter/state/reports/manuel-AAAA-MM-JJ.md`. Le bilan couvre la période du premier démarrage à la dernière fin, pauses comprises.
 
 ## Architecture et arbitrages
 
