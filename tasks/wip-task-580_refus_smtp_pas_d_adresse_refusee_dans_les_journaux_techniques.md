@@ -201,7 +201,7 @@ lancer l'une après l'autre. Chacune reste mergeable seule.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 47 s | 1 (51 s) | — | — | api-mail 1B/0T |
-| /develop | ok | 44 min 39 s | 2 (1 min 38 s) | 4 (39 min 46 s) | — | api-mail 2B/4T |
+| /develop | ok | 13 min 21 s | 3 (2 min 04 s) | 5 (51 min 05 s) | — | api-mail 3B/5T, synchronisation 1 |
 | /review-code | ok | 1 min 54 s | — | — | — | — |
 | /sonar | ok | 43 min 49 s | 1 (1 min 37 s) | 5 (38 min 20 s) | 3 (1 min 54 s) | 1 itération(s), api-mail 1B/5T |
 | /lint-angular | skipped | 1.1 s | — | — | — | no angular change |
@@ -209,7 +209,7 @@ lancer l'une après l'autre. Chacune reste mergeable seule.
 | /e2e | ok | 3 min 11 s | — | — | — | e2e ×2 (2 min 34 s) |
 | /review | ok | 44 s | — | — | — | — |
 | /tech-writer | ok | 1 min 05 s | — | — | — | — |
-| **Total cycle** | | **1 h 37 min** | **4 (4 min 07 s)** | **9 (1 h 18 min)** | **3 (1 min 54 s)** | |
+| **Total cycle** | | **1 h 05 min** | **5 (4 min 33 s)** | **10 (1 h 29 min)** | **3 (1 min 54 s)** | |
 
 Autres commandes mesurées : restore ×1 (8.3 s)
 
@@ -231,6 +231,18 @@ client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop
 client-mobile  : aucun impact
 client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
 client-angular : aucun impact
+
+### Synchronisation 1
+
+- **api-mail** — sur le poste, à la demande de l'humain (2026-12-21), après les merges de task-578 et task-579.
+  - tête avant fusion : `c37d33eccc8d3276fd811397e3d44efdd770f6ce`
+  - base avant fusion : `5608833977212b187b49df2ead74129d5a4a725e`
+  - fusion : `b5f08aa55b8e6e7924413200fd5844a3368a3278` (`git merge --no-ff origin/develop`, arrivés : `a56cb7ef` task-578, `a6e3e82c` task-579)
+  - conflit : `tests/mss.mail.integration.tests/UseCases/SendPathsEndToEndTests.cs`, méthode `SendThroughAsync`. Gardé des deux côtés : le paramètre `to` de task-580 (cas `draft`, `replace`) et le cas `replacement` de task-579 (pièces jointes en annule-et-remplace).
+  - retouches pour compiler (point 4) : la variable `original` du cas `replacement` renommée `seeded` (elle doublait celle du cas `replace` dans le même `switch`) ; son destinataire passe par `to` (défaut `Address`, comportement inchangé pour task-579).
+  - fusion automatique sans retouche : `SmtpService.cs`, `SmtpServiceCoverageTests.cs`.
+  - build : 0 erreur, 0 avertissement (26 s). Suite complète : 9 356 réussis, 17 ignorés, 0 échec, aucun FATAL (intégration 11 min 12 s). Vert marqué sur `b5f08aa5`. Poussé.
+  - Serena : non utilisé (résolution limitée à une méthode de test).
 
 ## Code Review Summary
 
