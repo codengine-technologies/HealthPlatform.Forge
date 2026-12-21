@@ -387,6 +387,29 @@ class Reproduction(Base):
             self.assertNotEqual(e.verdict(bad, TEST, ASSERT, diff()), 'ASSERTION')
         self.assertEqual(e.verdict(dict(ASSERTION, output='error CS1002'), TEST, ASSERT, diff()), 'COMPILE')
 
+    def test_business_assertion_is_the_last_of_the_fact_not_of_the_file(self):
+        # Constat du 2026-12-21 (BH-2532aa98) : un rejeu reproduisait exactement le constat, mais un assistant placé
+        # après le Fact contenait des assertions, et un message personnalisé n'a pas le préfixe « Assert.X() Failure » :
+        # le coordinateur classait SETUP et renvoyait une vraie reproduction en réinvestigation.
+        custom = 'Corbeille : 1 exemplaire attendu, 2 observés.'
+        code = ['[Fact]', 'public void Compteur() {', 'var x = Aide(false);', 'Assert.Equal(1, x);',
+                'var y = Aide(true);', 'Assert.True(y == 1,', '    $"Corbeille : 1 exemplaire attendu, {y} observés.");', '}',
+                'private static int Aide(bool c) {', 'Assert.NotNull(Source());', 'return c ? 2 : 1;', '}']
+        d = (f'diff --git a/{PATH} b/{PATH}\nnew file mode 100644\nindex 000..123\n--- /dev/null\n+++ b/{PATH}\n'
+             f'@@ -0,0 +1,{len(code)} @@\n' + ''.join('+' + x + '\n' for x in code))
+        self.assertEqual(e.verdict(run(line=6, message=custom), TEST, custom, d), 'ASSERTION')
+        std = ['[Fact]', 'public void Compteur() {', 'Assert.NotNull(avant);', 'Assert.Equal(0, apres);', '}',
+               'private static void Aide() {', 'Assert.True(true);', '}']
+        d2 = (f'diff --git a/{PATH} b/{PATH}\nnew file mode 100644\nindex 000..123\n--- /dev/null\n+++ b/{PATH}\n'
+              f'@@ -0,0 +1,{len(std)} @@\n' + ''.join('+' + x + '\n' for x in std))
+        self.assertEqual(e.verdict(run(line=4), TEST, ASSERT, d2), 'ASSERTION')
+        # Garde-fous inchangés : autre message, autre ligne, échec dans l'assistant, précondition du Fact.
+        self.assertNotEqual(e.verdict(run(line=6, message='Corbeille : autre'), TEST, custom, d), 'ASSERTION')
+        self.assertNotEqual(e.verdict(run(line=10, message=custom), TEST, custom, d), 'ASSERTION')
+        self.assertEqual(e.verdict(run(line=4, message='Assert.Equal() Failure: Values differ'), TEST, custom, d),
+                         'SETUP')
+        self.assertNotEqual(e.verdict(run(line=7, message=ASSERT), TEST, ASSERT, d2), 'ASSERTION')
+
     def test_two_independent_reproductions_required(self):
         # Une seule VM : une reproduction, puis attente d'une VM indépendante. Jamais CONFIRMED sur la même.
         remote = Remote(discover=[discovery()], replay=[replay(ASSERTION)])

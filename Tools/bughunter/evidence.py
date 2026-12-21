@@ -201,14 +201,31 @@ def verdict(run, test, assertion, diff):
     line = run.get('line', 0)
     if run.get('file') != path.split('/')[-1] or not 1 <= line <= len(lines):
         return 'NOT_REACHED'
-    asserts = [i for i, s in enumerate(lines, 1) if 'Assert.' in s]
+    # Les assertions du Fact seulement : un assistant placé après lui peut en contenir (BH-2532aa98, 2026-12-21).
+    asserts = [i for i in fact_lines(lines) if 'Assert.' in lines[i - 1]]
     match = re.match(r'Assert\.(\w+)\(\) Failure', assertion or '')
-    if not match or compact(run.get('message')) != compact(assertion):
+    if not (assertion or '').strip() or compact(run.get('message')) != compact(assertion):
         # Une assertion antérieure à la cible est une précondition du montage.
         return 'SETUP' if asserts and line in asserts and line < asserts[-1] else 'NOT_REACHED'
-    if line != asserts[-1] or 'Assert.' + match[1] + '(' not in lines[line - 1] or len(asserts) < 2:
+    # Un message personnalisé (Assert.True(condition, message)) n'a pas le préfixe xUnit : le message exact et la
+    # ligne de la dernière assertion du Fact suffisent ; avec le préfixe, la méthode doit aussi être celle de la ligne.
+    if line != asserts[-1] or len(asserts) < 2 or (match and 'Assert.' + match[1] + '(' not in lines[line - 1]):
         return 'NOT_REACHED'
     return 'ASSERTION'
+
+
+def fact_lines(lines):
+    """Numéros (base 1) des lignes du premier [Fact], de l'attribut à l'accolade fermante de sa méthode."""
+    start = next((i for i, s in enumerate(lines) if '[Fact' in s), None)
+    if start is None:
+        return range(1, len(lines) + 1)
+    depth, opened = 0, False
+    for j in range(start, len(lines)):
+        depth += lines[j].count('{') - lines[j].count('}')
+        opened = opened or '{' in lines[j]
+        if opened and depth <= 0:
+            return range(start + 1, j + 2)
+    return range(start + 1, len(lines) + 1)
 
 
 def assertions(code):
