@@ -327,7 +327,7 @@ def review(ctx, a, titles=()):
             l.store(db, b, ctx.clock())
         return write(ctx, wait)
     with h.tx(ctx.path) as db:
-        p = r.proposal(db, a, l.cfg())
+        p = r.proposal(db, a, l.cfg(), record=ctx.record if a.get('origin') == ctx.token else None)
         runs = [dict(campaign=x['campaign'], vm=x['vm'], sha=x['sha'], verdict=x['verdict'],
                      **replay_evidence(ctx.proofs, x['token'], x['campaign']))
                 for x in r.reproductions(db, a, l.cfg())]

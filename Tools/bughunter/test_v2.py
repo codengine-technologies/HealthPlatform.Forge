@@ -269,6 +269,14 @@ class Policy(Base):
             self.assertEqual((run['test'], run['outcome'], run['line'], run['message']), (TEST, 'Failed', 5, e.redact(ASSERT, 600)))
             self.assertIn('Failed ' + TEST, run['output'])
 
+    def test_review_of_a_fresh_discovery_receives_its_sheet(self):
+        # Constat du 2026-12-21 (BH-1ba1cc24) : découverte et relecture dans le même job, la fiche lue dans history
+        # était vide (résultat écrit seulement à la fin du job) ; la contre-expertise refusait « fiche vide ».
+        remote, _, a = self.confirmed('mineur')
+        (_, _, data), = [c for c in remote.calls if c[1] == 'review']
+        for text in ('Fictif title', 'Fictif invariant', 'Fictif impact'):
+            self.assertIn(text, data['draft'])
+
     def test_review_refusal_reason_is_kept_and_requeue_asks_a_new_review(self):
         _, _, a = self.confirmed('mineur', approved=False, reason='Aucun contrôle négatif avant l’assertion métier.')
         self.assertEqual((a['review'], a['next_action']), ('REFUSED', 'HUMAN_ARBITRATION'))

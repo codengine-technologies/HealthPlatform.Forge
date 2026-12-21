@@ -107,8 +107,10 @@ def origin(db, a):
     return json.loads(found['result'] or '{}') if found else {}
 
 
-def proposal(db, a, c):
-    record = origin(db, a)
+def proposal(db, a, c, record=None):
+    """`record` : le résultat du job en cours, quand l'anomalie vient d'être découverte par lui (history n'est écrit
+    qu'à la fin du job ; sans lui, la relecture recevait une fiche vide — BH-1ba1cc24, 2026-12-21)."""
+    record = record or origin(db, a)
     p = dict(((record.get('discovery') or {}).get('details') or {}).get('candidate') or {})
     path = re.search(r'^\+\+\+ b/(\S+)', a['diff'] or '', re.M)
     project = path[1].split('/')[1] if path else ''
