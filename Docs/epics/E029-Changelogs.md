@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques, responsables du suivi et de la maintenance
 > **Vue produit** : [Vue messagerie de weda2](E029-vue-messagerie-de-weda2-charte-clavier.md)
-> **Dernière mise à jour** : 2026-12-20
+> **Dernière mise à jour** : 2026-12-21
 
 ---
 
@@ -388,7 +388,7 @@
 
 ## Annexe B — Inventaire fonctionnel
 
-Au 20 décembre 2026, 21 évolutions sur 22 sont réalisées, dont 4 en attente de recette. Le lot de rédaction couvre 49 fichiers et 11 gabarits. Le lot de la fiche patient et du tableau de bord couvre 53 fichiers et 42 commandes. Les contrôles natifs restant à migrer sont recensés dans `native-controls.spec.ts`.
+Au 21 décembre 2026, 20 évolutions sont intégrées. Seule la rédaction attend la recette parmi les 21 évolutions réalisées sur 22. Le lot de rédaction couvre 49 fichiers et 11 gabarits. Le lot de la fiche patient et du tableau de bord couvre 53 fichiers et 42 commandes. Après la synchronisation de la PR #12721 avec la branche d’intégration (`b2464733`), `native-controls.spec.ts` recense 55 contrôles à migrer dans huit fichiers et six contrôles couverts par cinq exceptions motivées. Les 5 609 tests des quatre projets affectés et le socle des deux clients sont verts.
 
 ---
 

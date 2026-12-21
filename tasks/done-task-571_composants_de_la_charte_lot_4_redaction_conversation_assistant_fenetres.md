@@ -125,9 +125,9 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /lint-mobile | skipped | 0.3 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 32 s | — | — | — | e2e ×7 (10 min 58 s), Socle rejoué sur les deux clients, 3 réussites, parité verte |
 | /review | ok | 1 min 10 s | — | — | — | PR Azure #12721 mise à jour après synchronisation, en attente de recette humaine |
-| /tech-writer | ok | 32 s | — | — | — | E029, 22 tâches liées, aucune règle modifiée, modèle task-driven |
+| /tech-writer | ok | 40 s | — | — | — | E029 actualisée, 22 tâches liées, 0 règle modifiée, modèle task-driven |
 | /merge | failed | 47 s | — | — | — | — |
-| **Total cycle** | | **20 min 29 s** | **14 (4 min 59 s)** | **46 (1 h 50 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **20 min 38 s** | **14 (4 min 59 s)** | **46 (1 h 50 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×30 (10 min 39 s)
 

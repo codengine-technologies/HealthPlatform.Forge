@@ -4,7 +4,7 @@
 > **Modèle** : task-driven
 > **Version** : 0.1
 > **Audience** : médecins, équipes du cabinet, responsables produit et direction
-> **Dernière mise à jour** : 2026-12-20
+> **Dernière mise à jour** : 2026-12-21
 > **Vue ingénierie** : [Historique détaillé](E029-Changelogs.md)
 
 ---
@@ -35,7 +35,7 @@
 - [7. Contraintes et hypothèses](#7-contraintes-et-hypothèses)
 - [8. Critères d’acceptation](#8-critères-dacceptation)
 - [9. Hors périmètre](#9-hors-périmètre)
-- [État de couverture (2026-12-20)](#état-de-couverture-2026-12-20)
+- [État de couverture (2026-12-21)](#état-de-couverture-2026-12-21)
 - [Synthèse fonctionnelle des changelogs](#synthèse-fonctionnelle-des-changelogs)
 
 <!-- toc:end -->
@@ -87,7 +87,7 @@ Le médecin retrouve dans la messagerie les repères visuels et les mots qu'il c
 | Commandes de la fiche patient | Filtrer les résultats de biologie et ouvrir le dossier depuis le tableau de bord avec les commandes de Weda. | task-572 | ✅ Validée |
 | Commandes de gestion | Utiliser les contrôles de Weda dans le journal, les contacts et les réglages. | task-573 | Prévue |
 
-Le [bilan d’avancement](#état-de-couverture-2026-12-20) figure en fin de document.
+Le [bilan d’avancement](#état-de-couverture-2026-12-21) figure en fin de document.
 
 ---
 
@@ -247,7 +247,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 
 ---
 
-## État de couverture (2026-12-20)
+## État de couverture (2026-12-21)
 
 | Fonctionnalité | Statut | Couverture | Tâche contributive |
 |---|---|---|---|
@@ -274,7 +274,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Commandes de la fiche patient | ✅ Validée | 100 % | task-572 |
 | Commandes de gestion | Prévue | 0 % | task-573 |
 
-**Couverture EPIC consolidée de 95 %**. 21 évolutions sur 22 sont réalisées. 17 sont validées, 4 attendent la recette et une reste à réaliser.
+**Couverture EPIC consolidée de 95 %**. 21 évolutions sur 22 sont réalisées. 20 sont validées. Les commandes de rédaction attendent la recette et les commandes de gestion restent à réaliser.
 
 ---
 
