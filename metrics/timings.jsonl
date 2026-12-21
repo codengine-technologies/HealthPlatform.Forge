@@ -17586,3 +17586,5 @@
 {"ts":"2026-12-21T11:50:11+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-573","step":"e2e","status":"ok","note":"","iterations":null,"duration_ms":188414}
 {"ts":"2026-12-21T11:50:16+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-573","step":"review"}
 {"ts":"2026-12-21T11:50:57+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-573","step":"review","status":"ok","note":"","iterations":null,"duration_ms":40342}
+{"ts":"2026-12-21T11:51:03+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-573","step":"tech-writer"}
+{"ts":"2026-12-21T11:52:04+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-573","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":61485}

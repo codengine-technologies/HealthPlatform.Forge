@@ -375,7 +375,27 @@
 
 ---
 
+### v0.22 — task-573 — Journal, contacts, réglages, signatures et modèles
+
+[PR client-angular #12731](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12731) en attente de recette humaine, label `awaiting-human-merge`.
+
+#### Implémentation
+
+- `9a31c7ef` remplace 51 contrôles dans huit gabarits et retire la liste d’attente de `native-controls.spec.ts`. Trois dates et le sélecteur de fichier vCard gardent leur fonctionnement natif. Aucun contrôle à remplacer dans les écrans de boîtes, où les mentions étaient en commentaire.
+- `4a8fdc8e` rétablit le contraste du texte sélectionné et la sélection par frappe dans le journal. Le choix de l’adresse suit sa ligne, même pendant la saisie d’un doublon. Les tests de suppression et d’annulation cliquent sur le bouton intérieur.
+- Aucun changement de contrat, de DTO ou de règle d’accès. Aucune publication NuGet. Sonar sans objet pour ce lot Angular.
+
+#### Vérifications et limites
+
+- 37 fichiers relus, quatre constats corrigés, aucun bloquant. Build weda2 et suite complète verts, 13 527 tests dont 2 932 dans mss-lib. Quatre projets affectés sous couverture sans cache, 5 624 tests réussis. ESLint sans erreur, 10 avertissements sur des lignes préexistantes et 27 fichiers ignorés.
+- 26 parcours Angular ciblés verts après rejeu. Sur MAILBOX-008, écart initial de 0,18 px puis succès au même seuil. Neuf parcours rejoués après la reprise. La sonde Playwright temporaire a confirmé le blanc des trois libellés sur le fond sélectionné. Aucun scénario autonome de modèles au catalogue.
+- Socle exécuté sur les deux clients, 1/1 mobile et 2/2 Angular. Parité verte, aucun nouvel essai. La recette reste à faire sur les écrans et le focus à la souris et au clavier.
+
+---
+
 ## Annexe A — Cartographie des briques applicatives
+
+- Dans la bibliothèque MSS, les pages de gestion vivent dans `features/audit/`, `features/contacts/`, `features/settings/`, `features/signatures/` et `features/templates/`. Les groupes de choix partagent `ui/mss-radio.directive.ts`. La référence d’erreur est dans `ui/error-reference/`.
 
 - La rédaction, la conversation, l’assistant et les fenêtres utilisent `features/mail/components/` et `ui/html-editor/` dans la bibliothèque MSS.
 - Dans `Client/Angular/front/libs/mss/src/`, `features/patient/components/`, `features/dashboard/components/` et `ui/` portent la fiche, les indicateurs et les vues de biologie.
@@ -388,7 +408,7 @@
 
 ## Annexe B — Inventaire fonctionnel
 
-Au 21 décembre 2026, 20 évolutions sont intégrées. Seule la rédaction attend la recette parmi les 21 évolutions réalisées sur 22. Le lot de rédaction couvre 49 fichiers et 11 gabarits. Le lot de la fiche patient et du tableau de bord couvre 53 fichiers et 42 commandes. Après la synchronisation de la PR #12721 avec la branche d’intégration (`b2464733`), `native-controls.spec.ts` recense 55 contrôles à migrer dans huit fichiers et six contrôles couverts par cinq exceptions motivées. Les 5 609 tests des quatre projets affectés et le socle des deux clients sont verts.
+Au 21 décembre 2026, 21 évolutions sont intégrées sur 22 réalisées. La PR #12731 attend la recette. Sur cette branche, la liste d’attente a disparu. Le garde-fou de MSS recense dix contrôles natifs dans huit fichiers, avec une justification par fichier.
 
 ---
 
@@ -415,5 +435,6 @@ Au 21 décembre 2026, 20 évolutions sont intégrées. Seule la rédaction atten
 | task-568 | Boutons, saisie, sélection et menus Weda de la liste et des dossiers, contrôle des gabarits | Intégrée, client-angular #12715 | Aucune |
 | task-569 | Recherche, historique, choix du patient et des expéditeurs, résultats et actions groupées avec les commandes Weda | Intégrée, client-angular #12717 | Aucune |
 | task-570 | Commandes de lecture, pièces jointes, synthèses, panneaux et acquittement de biologie | Intégrée, client-angular #12719 | Aucune |
-| task-571 | Commandes de rédaction, éditeur, conversations, assistant, attribution, rattachement, import et doublons | Recette en attente, client-angular #12721 | Aucune |
+| task-571 | Commandes de rédaction, éditeur, conversations, assistant, attribution, rattachement, import et doublons | Intégrée, client-angular #12721 | Aucune |
 | task-572 | Fiche patient, période de biologie et commandes du tableau de bord | Intégrée, client-angular #12720 | Aucune |
+| task-573 | Commandes de gestion, copie de la référence d’erreur et retrait de la liste d’attente des composants natifs | Recette en attente, client-angular #12731 | Aucune |

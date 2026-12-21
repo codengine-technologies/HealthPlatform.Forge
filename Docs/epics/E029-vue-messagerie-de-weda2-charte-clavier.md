@@ -83,9 +83,9 @@ Le médecin retrouve dans la messagerie les repères visuels et les mots qu'il c
 | Commandes de la liste | Sélectionner un message, le déplacer ou créer un dossier avec les commandes de Weda. | task-568 | ✅ Validée |
 | Champs de recherche | Combiner des critères, relancer une recherche récente et sélectionner plusieurs résultats au clavier. | task-569 | ✅ Validée |
 | Commandes de lecture | Répondre, classer le message et acquitter un résultat de biologie avec les boutons de Weda. | task-570 | ✅ Validée |
-| Commandes de rédaction | Utiliser les contrôles de Weda pour rédiger, dialoguer et interroger l’assistant. | task-571 | À valider |
+| Commandes de rédaction | Utiliser les contrôles de Weda pour rédiger, dialoguer et interroger l’assistant. | task-571 | ✅ Validée |
 | Commandes de la fiche patient | Filtrer les résultats de biologie et ouvrir le dossier depuis le tableau de bord avec les commandes de Weda. | task-572 | ✅ Validée |
-| Commandes de gestion | Utiliser les contrôles de Weda dans le journal, les contacts et les réglages. | task-573 | Prévue |
+| Commandes de gestion | Filtrer le journal, choisir une adresse et modifier les réglages, les signatures et les modèles au clavier. | task-573 | À valider |
 
 Le [bilan d’avancement](#état-de-couverture-2026-12-21) figure en fin de document.
 
@@ -180,10 +180,11 @@ Appuyez sur Tab pour rejoindre le message ouvert ou, à défaut, le premier mess
 2. Le filtre « Sans adresse MSSanté » regroupe les fiches à compléter. Le repère « Annuaire » distingue les contacts issus de l’annuaire.
 3. Pour trouver un confrère, choisissez « Rechercher dans l’Annuaire santé ». Cochez « Possède une adresse MSSanté » pour limiter les résultats aux professionnels qui en disposent.
 4. Pour ajouter une fiche, cliquez sur « Nouveau contact ». Les choix du type de contact restent groupés à côté du titre et passent sur plusieurs lignes si la fenêtre est étroite.
+5. Si un contact possède plusieurs adresses, cochez celle que vous utilisez le plus souvent. Choisissez « Aucune — proposer toutes les adresses » pour décider à chaque envoi.
 
 ### 5.9 Vérifier un acte dans le journal d’audit
 
-1. Ouvrez le journal d’audit. Choisissez une période et une action, puis cliquez sur « Rechercher ». Pour limiter la liste aux échecs, activez « Erreurs ». Le bouton reste rouge tant que le filtre est actif.
+1. Ouvrez le journal d’audit. Choisissez une période et une action, puis cliquez sur « Rechercher ». Pour limiter la liste aux échecs, activez « Erreurs ». Au clavier, placez-vous sur « Statut », tapez E puis appuyez sur Tab. Le choix « Erreur » reste sélectionné. Lancez la recherche.
 2. Lisez la colonne « Qui » pour identifier la personne à l’origine de l’acte ou repérer la mention « Acte système ». Une coche verte signale une réussite et une croix rouge un échec.
 3. Sélectionnez une ligne pour consulter la chronologie. Un trait vert à gauche marque la ligne ouverte, même lorsque vous déplacez le pointeur.
 
@@ -191,7 +192,7 @@ Appuyez sur Tab pour rejoindre le message ouvert ou, à défaut, le premier mess
 
 1. Dans les réglages, consultez « Quota de la boîte ». Le pourcentage indique la part de stockage utilisée. La jauge passe du bleu au brun à l’approche de la limite, puis au rouge au seuil critique. Si la mention « Quota non disponible » apparaît, la messagerie ne peut pas afficher la mesure.
 2. Consultez la légende des anneaux. Le compteur sur fond sombre indique que le dernier seuil de retard est atteint, comme dans la liste des messages.
-3. Dans les signatures ou les modèles, sélectionnez une ligne. Le trait vert bordé de vert foncé reste visible quand vous déplacez le pointeur sur la liste.
+3. Dans les signatures ou les modèles, sélectionnez une fiche. Son nom apparaît en blanc sur fond bleu foncé. Pour un modèle, vous retrouvez aussi son objet sur la fiche.
 
 ### 5.11 Lire les dossiers et les résultats de recherche
 
@@ -270,11 +271,11 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 | Commandes de la liste | ✅ Validée | 100 % | task-568 |
 | Champs de recherche | ✅ Validée | 100 % | task-569 |
 | Commandes de lecture | ✅ Validée | 100 % | task-570 |
-| Commandes de rédaction | À valider | 100 % | task-571 |
+| Commandes de rédaction | ✅ Validée | 100 % | task-571 |
 | Commandes de la fiche patient | ✅ Validée | 100 % | task-572 |
-| Commandes de gestion | Prévue | 0 % | task-573 |
+| Commandes de gestion | À valider | 100 % | task-573 |
 
-**Couverture EPIC consolidée de 95 %**. 21 évolutions sur 22 sont réalisées. 20 sont validées. Les commandes de rédaction attendent la recette et les commandes de gestion restent à réaliser.
+**Couverture EPIC consolidée de 100 %**. Les 22 évolutions sont réalisées. 21 sont validées. Les commandes de gestion attendent la recette.
 
 ---
 
@@ -291,7 +292,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 - v0.7 — Dans la liste des messages, le brun foncé distingue une anomalie du rouge d’une valeur critique. Le médecin retrouve ces repères en ouvrant le message.
 - v0.8 — Dans le carnet, la ligne sélectionnée reste repérable au survol. Les initiales et les indications d’adresse reprennent les couleurs de Weda.
 - v0.9 — Dans le journal d’audit, le filtre « Erreurs » reste lisible au survol et un trait vert marque l’acte sélectionné.
-- v0.10 — Les réglages reprennent les couleurs de la messagerie. Un trait vert marque la signature ou le modèle sélectionné.
+- v0.10 — Les réglages reprennent les couleurs de la messagerie. La signature ou le modèle choisi se distingue du reste de la liste.
 - v0.11 — Les lignes de la liste et des résultats de recherche sont un peu plus hautes. Les pastilles de recherche et les icônes de navigation ont plus de place.
 - v0.12 — Les pastilles du tableau de bord sont un peu plus larges. Dans le journal d’audit, les lignes sont plus hautes et les boutons de chaque acte plus larges.
 - v0.13 — À l’ouverture d’un message, les étiquettes et les pièces jointes restent dans l’en-tête. Le volet de suivi et la synthèse reprennent les espacements et les interlignes de Weda.
@@ -303,6 +304,7 @@ Les droits d’accès restent identiques. Les actions au clavier et à la souris
 - v0.19 — Dans le message et le volet de biologie, les boutons reprennent la présentation de Weda. Le menu « Plus d’actions » se ferme dès que vous le quittez au clavier.
 - v0.20 — Sur la fiche patient, les flèches permettent de changer la période des résultats. Sur le tableau de bord, les libellés longs des commandes restent lisibles sur plusieurs lignes.
 - v0.21 — Les commandes de rédaction, de conversation et de l’assistant reprennent la présentation de Weda. Sans carte, le bouton orange distingue la mise de côté de l’envoi immédiat.
+- v0.22 — Dans le journal, une initiale suffit pour choisir un statut. Dans les contacts et les réglages, utilisez les flèches pour passer d’un choix à l’autre et Tab pour poursuivre. La signature ou le modèle sélectionné reste lisible sur fond foncé.
 
 ---
 
