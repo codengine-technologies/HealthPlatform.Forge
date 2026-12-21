@@ -207,9 +207,9 @@ lancer l'une après l'autre. Chacune reste mergeable seule.
 | /lint-angular | skipped | 0.9 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.8 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 2 min 15 s | — | — | — | e2e ×4 (3 min 47 s), synchronisation 1, socle |
-| /review | ok | 44 s | — | — | — | — |
+| /review | ok | 49 s | — | — | — | après synchronisation 1 |
 | /tech-writer | ok | 1 min 05 s | — | — | — | — |
-| **Total cycle** | | **21 min 37 s** | **5 (4 min 33 s)** | **10 (1 h 29 min)** | **3 (1 min 54 s)** | |
+| **Total cycle** | | **21 min 43 s** | **5 (4 min 33 s)** | **10 (1 h 29 min)** | **3 (1 min 54 s)** | |
 
 Autres commandes mesurées : restore ×1 (8.3 s)
 
@@ -312,6 +312,17 @@ Aucun.
 #### Arbitrage humain
 
 Aucun nouveau.
+
+### Validation finale après la synchronisation 1 — APPROVED
+
+- api-mail : HEAD `b5f08aa5` = approved at du passage 3. Diff vide depuis l'approbation : aucun code à relire. Branche à jour avec `origin/develop`, PR #425 `MERGEABLE` / `CLEAN`.
+- Build + tests : vert de /develop réutilisé (`b5f08aa5`, synchronisation 1) : 9 356 réussis, 17 ignorés, 0 échec.
+- DoD revérifiée sur le code fusionné : tests de refus présents (`RefusedRecipient_Is502WithoutTheServerReplyInAnyLog`, `RefusalAfterData_IsUncertainWithoutTheServerReplyInAnyLog`, `UnavailableDraftTransport_DoesNotLogTheNestedSmtpReply`, `RefusedReceipt_DoesNotLogTheServerReply`), commentaire « journal seulement » retiré, `conventions/csharp.md` à 4 occurrences, registre CODE-047 en `task (task-580)`.
+- Règle 1b : correspondances inchangées depuis le passage 1 ; le passage 3 confirme les tests intacts après fusion.
+- E2E : vert après la synchronisation (socle, deux clients, parité verte).
+- 4c : aucun impact (passage 3).
+- Sonar : non rejoué (synchronisation) ; KPIs d'origine dans le corps de la PR.
+- Corps de la PR #425 mis à jour : mention de la synchronisation en tête, rejeu e2e.
 
 ## Sonar log
 
