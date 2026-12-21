@@ -122,7 +122,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /review-code | ok | 54 s | — | — | — | — |
 | /lint-angular | ok | 6 min 53 s | 1 (31 s) | 1 (3 min 23 s) | — | 1 itération(s), client-angular 1B/1T |
 | /lint-mobile | skipped | 0.4 s | — | — | — | aucun changement mobile |
-| **Total cycle** | | **18 min 05 s** | **6 (3 min 34 s)** | **27 (1 h 13 min)** | **0 (0.0 s)** | |
+| /e2e | ok | 3 min 08 s | — | — | — | e2e ×2 (2 min 30 s) |
+| **Total cycle** | | **21 min 13 s** | **6 (3 min 34 s)** | **27 (1 h 13 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×13 (5 min 08 s)
 
@@ -209,3 +210,28 @@ client-angular : aucun impact
 ## Lint mobile log
 
 - skipped — no mobile change
+
+## E2E log
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | client-angular touché | ✅ jouée avec angular | 1 vert | 2 min 30 s |
+| angular | client-angular touché | ✅ jouée avec mobile | 2 verts | 2 min 27 s |
+
+- Montage partagé 94 s. Suites mobile 43 s et Angular 52 s, parité 0,7 s chacune, démontage commun 1,9 s.
+- Catalogue `Api/Mail/e2e/scenarios.yml` sur develop à 56088339, identique à origin/develop. Mobile cf4ec4d8, Angular 4a8fdc8e.
+- Aucun test instable, aucune quarantaine, aucune divergence ouverte sur le socle. Aucun nouveau parcours. Modèles couvert par composants et sonde de rendu.
+- Démontage complet. Le lanceur Angular signalait le port 4200 occupé à sa sortie. Après arrêt commun, les six ports sont libres et aucun conteneur e2e ne subsiste.
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
