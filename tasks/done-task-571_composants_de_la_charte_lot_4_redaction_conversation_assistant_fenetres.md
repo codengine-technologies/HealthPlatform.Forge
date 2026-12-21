@@ -121,15 +121,15 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /start | ok | 1 min 19 s | — | — | — | — |
 | /develop | ok | 4 min 32 s | 11 (3 min 40 s) | 43 (1 h 42 min) | — | client-angular 11B/43T, Synchronisation 1, client-angular b2464733, 13 cibles vertes |
 | /review-code | ok | 1 min 39 s | — | — | — | Synchronisation 1 approuvée, S1 résolu |
-| /lint-angular | ok | 5 min 45 s | 2 (53 s) | 2 (5 min 19 s) | — | 1 itération(s), client-angular 2B/2T |
-| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
-| /e2e | ok | 5 min 45 s | — | — | — | e2e ×5 (7 min 53 s), socle, parité verte |
-| /review | ok | 5 min 55 s | — | — | — | PR Azure DevOps #12721 ouverte, en attente de recette humaine |
+| /lint-angular | ok | 6 min 55 s | 3 (1 min 19 s) | 3 (8 min 12 s) | — | 1 itération(s), client-angular 3B/3T, Synchronisation 1, 0 erreur, 5 609 tests réussis |
+| /lint-mobile | skipped | 0.3 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 3 min 32 s | — | — | — | e2e ×7 (10 min 58 s), Socle rejoué sur les deux clients, 3 réussites, parité verte |
+| /review | ok | 1 min 10 s | — | — | — | PR Azure #12721 mise à jour après synchronisation, en attente de recette humaine |
 | /tech-writer | ok | 32 s | — | — | — | E029, 22 tâches liées, aucune règle modifiée, modèle task-driven |
 | /merge | failed | 47 s | — | — | — | — |
-| **Total cycle** | | **26 min 18 s** | **13 (4 min 33 s)** | **45 (1 h 47 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **20 min 29 s** | **14 (4 min 59 s)** | **46 (1 h 50 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×23 (7 min 35 s)
+Autres commandes mesurées : lint ×30 (10 min 39 s)
 
 ## Develop log
 
@@ -305,6 +305,15 @@ Aucun nouveau.
 - client-mobile  : aucun impact
 - client-angular : aucun impact
 
+### Passage 9 (validation finale) — APPROVED
+
+- client-angular, build + tests : vert de /develop réutilisé (b2464733). Huit critères vérifiés. Les 44 parcours ciblés, les mutations, les noms accessibles et frontend-design sont documentés avant la synchronisation. Les deux clients ont rejoué le socle sur la version synchronisée. Trois réussites au premier essai, parité verte.
+- Relecteur : reviewer indisponible (quota hebdomadaire), repli indépendant general-purpose. Serena : indisponible (connecteur absent), repli git grep. Aucun diff après approbation, aucun fichier local en attente. S1 résolu, aucune récidive ni décision ouverte. Aucun endpoint, accès ni parcours modifié, règles 1b et 14 sans objet. /sonar skipped — api-mail non touché.
+- Amélioration continue — Le journal de synchronisation rappelle le lancement ciblé depuis la bibliothèque et la vérification du nombre réel de tests. Hors socle, E2E-COMPOSE-002 reste en quarantaine depuis 73 jours. Comparaison visuelle et clavier à vérifier en recette humaine.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
+
 ## Lint log
 
 - Mode A, base origin/feature/nova-mss-weda-integration et lint limité à MSS. Build et tests sur tout le périmètre affecté comme au stage 2 de la CI.
@@ -324,22 +333,35 @@ Aucun nouveau.
 |---|---|---|---|---|---|---|
 | 1 | 0 | 0 | 50 | 50 | ✅ | ✅ |
 
+### Synchronisation 1
+
+- Mode A, base origin/feature/nova-mss-weda-integration. Quatre cibles Nx sans rapport JSON commun. Repli task-367, trois projets MSS et ESLint sur les 49 fichiers. Les 15 avertissements sont hors des lignes ajoutées, 35 fichiers sont ignorés. ESLint a signalé un cycle de corrections dans mail-compose.component.ts, sans changement sur disque.
+- Deux builds verts, dont un en cache. Couverture sans cache sur quatre projets, 5 609 tests réussis dont 2 917 dans mss-lib, aucun échec ni omission.
+
+| Itération | Erreurs avant | Erreurs après | Avertissements avant | Après | Build | Tests |
+|---|---|---|---|---|---|---|
+| 1 | 0 | 0 | 50 | 50 | ✅ | ✅ |
+
 ## Lint mobile log
 
 - skipped — no mobile change
 
+- Synchronisation 1 — skipped, client-mobile inchangé.
+
 ## E2E log
 
-Premier passage joué sur les deux clients, mobile en 148,16 s et Angular en 145,62 s. Dernier passage ci-dessous. Hors socle, E2E-COMPOSE-002 en quarantaine depuis 72 jours, task-350 archivée. Retrait réservé à l’humain.
+Hors socle, E2E-COMPOSE-002 demeure en quarantaine depuis 73 jours. La tâche de correction task-350 est archivée. Retrait réservé à l’humain.
+
+Synchronisation 1 — Socle + 0 scénarios créés + 0 apportés par la synchronisation. Les deux voies ont été jouées ensemble sur le catalogue api-mail à 56088339, base du dernier vert et version de develop.
 
 | Voie | Déclencheur | Résultat | Tests | Durée |
 |---|---|---|---|---|
-| mobile | client-angular modifié | Verte, réutilisée (task-571, 2026-12-20T20:11:31+01:00) | 1 réussi, 0 flaky, 0 rouge, 0 quarantaine | 0 s |
-| angular | client-angular modifié | Verte, jouée | 2 réussis, 0 flaky, 0 rouge, 0 quarantaine | 143,07 s |
+| mobile | client-angular modifié | Verte, jouée | 1 réussi, 0 flaky, 0 rouge, 0 quarantaine | 183,59 s |
+| angular | client-angular modifié | Verte, jouée | 2 réussis, 0 flaky, 0 rouge, 0 quarantaine | 181,25 s |
 
-- angular, montage 90.11 s, application 0.12 s, suite 52.17 s, parité 0.64 s. Le lanceur a ensuite attendu trois minutes sur le processus terminé du backend et signalé un arrêt forcé. Durée totale mesurée 323,73 s.
-- Catalogue Api/Mail/e2e/scenarios.yml sur develop à 56088339. Aucune divergence ouverte ni quarantaine du socle. Aucun écran touché sans modification de spec E2E.
-- Démontage complet, ports libres et aucun conteneur E2E résiduel.
+- Mobile, montage 118,33 s, suite 42,67 s, parité 0,62 s, attente Angular 19,70 s, démontage 1,83 s.
+- Angular, montage 120,16 s, suite 60,21 s, parité 0,73 s. Port 4200 signalé pendant l’arrêt, libre au contrôle final. Aucun port ni conteneur du banc résiduel.
+- Aucune divergence ouverte ni écran touché sans modification de spec. Passages précédents au vert, avec réutilisation mobile au deuxième passage.
 
 Socle + 0 scénarios créés
 
