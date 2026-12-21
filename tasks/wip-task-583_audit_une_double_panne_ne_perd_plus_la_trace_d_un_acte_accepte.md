@@ -217,6 +217,8 @@ Aucune donnée réelle : boîte et identités de test.
 | /develop | ok | 37 min 41 s | 4 (4 min 24 s) | 9 (1 h 09 min) | — | api-mail 4B/9T, reprise 1, preuve HTTP B1 |
 | /review-code | ok | 49 s | — | — | — | — |
 | /sonar | ok | 1 h 46 min | 4 (4 min 25 s) | 13 (1 h 37 min) | 6 (3 min 33 s) | 1 itération(s), api-mail 4B/13T |
+| /lint-angular | skipped | 1.4 s | — | — | — | no angular change |
+| /lint-mobile | skipped | 0.2 s | — | — | — | no mobile change |
 | **Total cycle** | | **2 h 27 min** | **9 (9 min 41 s)** | **22 (2 h 46 min)** | **6 (3 min 33 s)** | |
 
 Autres commandes mesurées : restore ×1 (6.7 s)
@@ -311,3 +313,9 @@ client-angular : aucun impact
 | Coverage (projet) | 97,4 % | 97,5 % | +0,1 pt |
 | Duplication | 0,3 % | 0,2 % | −0,1 pt |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+## Lint log
+- skipped — no angular change
+
+## Lint mobile log
+- skipped — no mobile change
