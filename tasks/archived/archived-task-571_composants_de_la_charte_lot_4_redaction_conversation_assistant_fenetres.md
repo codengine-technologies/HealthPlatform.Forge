@@ -126,8 +126,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /e2e | ok | 3 min 32 s | — | — | — | e2e ×7 (10 min 58 s), Socle rejoué sur les deux clients, 3 réussites, parité verte |
 | /review | ok | 1 min 10 s | — | — | — | PR Azure #12721 mise à jour après synchronisation, en attente de recette humaine |
 | /tech-writer | ok | 40 s | — | — | — | E029 actualisée, 22 tâches liées, 0 règle modifiée, modèle task-driven |
-| /merge | failed | 47 s | — | — | — | — |
-| **Total cycle** | | **20 min 38 s** | **14 (4 min 59 s)** | **46 (1 h 50 min)** | **0 (0.0 s)** | |
+| /merge | ok | 1 min 15 s | — | — | — | Angular PR 12721 squash 3db75cc9, arbre identique au commit valide |
+| **Total cycle** | | **21 min 06 s** | **14 (4 min 59 s)** | **46 (1 h 50 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×30 (10 min 39 s)
 
@@ -380,3 +380,11 @@ Socle + 0 scénarios créés
 
 - client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12721 [label: awaiting-human-merge]
 - devops, psc-proxy-* : managed manually by the human
+
+
+## Merged
+
+- Le 21 décembre 2026 à 09:24:35 UTC, après attestation humaine, [PR Angular 12721](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12721) fusionnée par squash dans `feature/nova-mss-weda-integration`.
+- Commit `3db75cc9ed0f920cc3d03bc1caa4ade1198dd15f`. Arbre Git identique à celui de `b2464733847e4a6a41b89ef5958d6fad020a1ef9` validé sur forge-3.
+- Branche source supprimée et dépôt local synchronisé. Aucune staging pour cette tâche.
+- Nuit E2E du 21 décembre en cours au contrôle, non bloquante. Aucun dépôt GitHub applicatif concerné. Le pipeline Angular versionné ne se déclenche pas sur les poussées vers cette branche. Aucun statut publié sur le squash, accès à la liste Azure Builds refusé (HTTP 401).
