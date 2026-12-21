@@ -1,6 +1,7 @@
 # todo-task-583.md — Audit : une double panne ne perd plus la trace d'un acte accepté
 
 **Repos**: api-mail
+**Reprises**: 1
 **Couloir**: forge-4
 **Dependencies**: — (aucune) ; indépendante de task-578, task-579, task-580 et task-582 (voir « Conflits avec les tasks
 ouvertes »)
@@ -213,8 +214,15 @@ Aucune donnée réelle : boîte et identités de test.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 16 s | 1 (51 s) | — | — | api-mail 1B/0T |
-| /develop | failed | 3 min 29 s | — | 4 (2 min 26 s) | — | api-mail 0B/4T, Arbitrage humain sur la saturation, questions/task-583.md |
-| **Total cycle** | | **5 min 45 s** | **1 (51 s)** | **4 (2 min 26 s)** | **0 (0.0 s)** | |
+| /develop | ok | 37 min 41 s | 4 (4 min 24 s) | 9 (1 h 09 min) | — | api-mail 4B/9T, reprise 1, preuve HTTP B1 |
+| /review-code | ok | 49 s | — | — | — | — |
+| /sonar | ok | 1 h 46 min | 4 (4 min 25 s) | 13 (1 h 37 min) | 6 (3 min 33 s) | 1 itération(s), api-mail 4B/13T |
+| /lint-angular | skipped | 1.4 s | — | — | — | no angular change |
+| /lint-mobile | skipped | 0.2 s | — | — | — | no mobile change |
+| /e2e | ok | 3 min 10 s | — | — | — | e2e ×2 (2 min 35 s) |
+| /review | ok | 1 min 25 s | — | — | — | — |
+| /tech-writer | ok | 1 min 21 s | — | — | — | — |
+| **Total cycle** | | **2 h 33 min** | **9 (9 min 41 s)** | **22 (2 h 46 min)** | **6 (3 min 33 s)** | |
 
 Autres commandes mesurées : restore ×1 (6.7 s)
 
@@ -229,3 +237,134 @@ Autres commandes mesurées : restore ×1 (6.7 s)
 - 11 tests AuditServiceOverflowTests et AuditServiceParkingCoverageTests verts sur le comportement existant. ABatchOfTenTraces vert avec quarantaine PostgreSQL et tampon nul. CODE-058 reste task (task-583).
 - L’arrêt du processus peut perdre les traces du lot, du canal et des écritures en attente non persistées. Les lignes déjà écrites dans PostgreSQL restent acquises. Les traces encore dans Redis dépendent de sa conservation. Pas de stockage local ajouté.
 - À reprendre après décision : production, garde de non-perte, saturation, convention C#, validation complète et suite de la chaîne. Aucun marqueur vert.
+
+### Suite de l’étape 4 après arbitrage A du 20/12/2026
+
+- api-mail, commit 3534037a poussé. Aucun DTO, SDK, interop ni parcours client modifié. frontend-design : sans objet. Serena : indisponible (MCP absent), repli git grep.
+- Le lecteur conserve les seules traces sans confirmation dans le lot courant et attend une seconde entre essais. Chaque tentative ouvre une nouvelle portée. Pas de retour bloquant dans son propre canal. Même instance, identité, auteur, instant et objet. La clé (id, timestamp) et ON CONFLICT DO NOTHING rendent le rejeu idempotent. Aucun changement de RedisAuditSpillStore ni de ses journaux (CODE-066 hors périmètre).
+- Décision A appliquée. En cas de panne prolongée, le canal existant se remplit. Le délai de contre-pression et le risque de 503 après effet métier restent ceux de task-292. Les écritures en attente des appels refusés peuvent s’accumuler. Le consommateur réessaie y compris au dernier drain tant que le processus vit. Les limites en cas de redémarrage restent celles décrites ci-dessus.
+- Règle 1b : PUT des seuils → GET du journal, DoubleFailure_EachAcceptedChangeIsReadOnceByTheHolder passe dans les deux ordres après le rouge initial. Deux personnes, deux réponses 200, deux traces avec auteur, rôle, boîte et valeurs avant/après, aucune alerte critique. Tampon réel au retour de Redis. ABatchOfTenTraces couvre la quarantaine sans Redis.
+- DoubleFailure_RetriesOnlyTheUnparkedTrace_WhenRedisRefusesOrThrows au vert dans les deux cas après rouge. DoubleFailure_FullChannelRefusesTheNextCall_AndTheDrainLosesNothing rouge sur 56088339 (aucun refus), vert avec le vrai producteur et consommateur sur un canal d’une place. Refus typé du troisième appel, trois traces écrites dans l’ordre et compteur de pertes à zéro. Le test de mutualisation configure maintenant explicitement le succès de la mise au tampon qu’il attend.
+- Build 0 erreur, suite complète 9 336 réussis, 19 ignorés, 0 échec. Marqueur vert develop 3534037a. Passe qualité manuelle (outil natif /simplify absent), réutilisation du drain, dichotomie et harnais existants, contrôles mécaniques §Q sans résultat, aucun nettoyage supplémentaire. DoD vérifiable couverte, convention double-panne-audit et registre CODE-058 contrôlés. Recette manuelle au HAG.
+- Contrats vérifiés avant revue.
+
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+
+### Reprise 1 après /review
+
+- B1. Test HTTP DoubleFailure_WhenTheChannelFills_TheThirdPutReturns503AfterWriting_AndAllThreeTracesSurvive avec canal d’une place et consommateur actif. PostgreSQL refuse les écritures et le tampon échoue. Rouge par mutation du seul AuditBackgroundService.cs à sa version 56088339, troisième PUT 200 au lieu de 503. Restauration vérifiée et recompilation. Vert sur les trois cas HTTP, dont le 503 application/problem+json avec status 503, seuil relu et trois changements distincts lus avec auteur et valeurs.
+- Commit api-mail 0074ee6e poussé. Build 0 erreur, 9 337 tests réussis, 19 ignorés, 0 échec. Marqueur vert develop. Passe qualité manuelle et contrôles §Q sans changement. Les autres appelants gardent le canal non borné du harnais. Convention double-panne-audit complétée.
+- Serena : indisponible (MCP absent), repli git grep. frontend-design : sans objet. Aucun impact sur les trois consommateurs, mêmes avertissements.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : reviewer indisponible (type Claude absent dans Codex), repli généraliste indépendant. Serena : indisponible (MCP absent), repli git grep.
+Six fichiers relus à 3534037a. Rejeu sélectif, identité conservée, idempotence SQL, quarantaine, imputation et absence de perte comptée validés. Règle 1b : deux PUT et GET du journal testés sur les deux reprises, rouges à zéro trace sur deux. Aucun parcours modifié. Contrats :
+
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+
+#### À corriger par la reprise
+
+- B1. Prouver la saturation aussi en HTTP. Canal d’une place, consommateur réel actif, troisième PUT refusé en 503 application/problem+json après écriture, valeur relue et trois traces uniques après reprise. Rouge sur code initial ou mutation.
+
+#### Arbitrage humain
+
+Aucun. La décision A s’applique.
+
+### Passage 2 (revue anticipée) — APPROVED
+
+- api-mail approved at `0074ee6ed153be884d77a3a8cdac035edd78085f`. Six fichiers, zéro bloquant. Relecteur : reviewer indisponible (type Claude absent dans Codex), repli généraliste indépendant. Serena : indisponible (MCP absent), repli git grep.
+- B1 corrigé sans récidive. Diff de reprise lu en premier, réglages inchangés des autres appelants. Canal partagé d’une place et vrai consommateur pendant les appels. Règle 1b : DoubleFailure_WhenTheChannelFills… rouge par mutation (200 au lieu de 503), puis refus en ProblemDetails, valeur malgré le refus et trois traces distinctes. DoubleFailure_EachAcceptedChange… rouge à zéro trace sur deux, puis deux auteurs et deux traces dans les deux ordres de retour. ABatchOfTenTraces… couvre la quarantaine sans Redis.
+- Rejeu sélectif et idempotence SQL validés, aucune modification de contrat ni de parcours. Pas de migration. Contrats :
+
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+
+### Passage 3 (revue finale) — APPROVED
+
+- api-mail approved at `f4d0f586de37203c4c372f284b4dc9f8bfb0e9ea`. Six fichiers relus au total, dont deux tests modifiés depuis 0074ee6e. Zéro suggestion, zéro bloquant, aucun arbitrage ouvert. Relecteur : reviewer indisponible (type Claude absent dans Codex), repli généraliste indépendant. Serena : indisponible (MCP absent), repli git grep.
+- Build + tests : vert de /sonar réutilisé (f4d0f586). DoD vérifiée, preuve rouge du passage précédent réutilisée. Les pannes de création et de résolution du journal conduisent à une seule mise au tampon. La portée créée est libérée. L’unique appelant de ClearAsync attend toujours la suppression. Aucun changement de production depuis la revue anticipée.
+- B1 sans récidive. Le troisième PUT à saturation renvoie 503 après écriture, puis le journal rend les trois traces distinctes. Les tests du double incident couvrent les deux ordres de retour et les deux auteurs, le refus de contenu et le rejeu sélectif. La garde de non-perte et la convention C# sont en place. CODE-058 reste task (task-583) jusqu’à la fusion humaine.
+- Socle joué sur les deux clients et parité verte. Catalogue et parcours inchangés. Aucun changement de contrat, de migration ou d’accès aux bases des boîtes. Recette manuelle à réaliser avant fusion.
+
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+
+## Sonar log
+
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 96,9 %. Analyse initiale de la branche à 96,8 %, bloquée par CA1859. Une itération de correction, zéro anomalie nouvelle et zéro hotspot à examiner.
+- Phase 1 — Issues fixées : 1 (0 bug, 0 vulnérabilité, 1 code smell CA1859 dans le harnais, 0 hotspot).
+- Phase 1 — Tests ajoutés : 2 cas de panne à la création de la portée d’injection et à la résolution du journal.
+- Phase 2 (legacy) : 0 / 5, facultative, dette antérieure laissée hors du correctif après deux collectes complètes.
+- Phase 2 — Issues fixées : 0. Issues restantes : 24.
+- Build / tests : ✓ Release, 9 339 réussis et 19 ignorés. Recollecte OpenCover des cinq projets au SHA f4d0f586, 9 335 réussis et 23 ignorés dont quatre PgBouncer passés hors collecte en Release.
+- La période Sonar depuis la version précédente couvre plusieurs tâches. Le nombre de lignes nouvelles mesurées passe de 3 295 à 14 391, le delta ne mesure donc pas cette task seule.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 98,2 % | 96,9 % | −1,3 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,4 % | 97,5 % | +0,1 pt |
+| Duplication | 0,3 % | 0,2 % | −0,1 pt |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+## Lint log
+- skipped — no angular change
+
+## Lint mobile log
+- skipped — no mobile change
+
+## E2E log
+
+Hors socle, E2E-COMPOSE-002 reste en quarantaine sur Angular depuis 73 jours. La task-350 est archivée. Le retrait revient à l’humain.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail modifié | ✅ jouée avec Angular | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 153,7 s |
+| angular | api-mail modifié | ✅ jouée avec mobile | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 151,5 s |
+
+- Mobile cf4ec4d8, montage 89,3 s, suite 42,1 s, parité 0,7 s, attente Angular 19,5 s, démontage commun 1,7 s.
+- Angular 40d21121, attente du backend 90,1 s, suite 60,7 s et parité 0,6 s.
+- Commande commune 154,4 s pour une médiane des dix précédentes de 150,7 s.
+- Catalogue Api/Mail/e2e/scenarios.yml de la branche de task-583 à f4d0f586. Aucun écran modifié, aucun scénario ajouté ou monté de version.
+- Aucune divergence sur le socle. Hors socle, divergences mobiles E2E-SEARCH-001/004/005/006/007/009 pour task-450 et E2E-SEARCH-008/010/012 pour task-451, fiches absentes.
+- Démontage complet, ports libres et aucun conteneur E2E résiduel.
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/428

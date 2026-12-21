@@ -187,3 +187,135 @@ méthodes sont distinctes, mais deux couloirs en parallèle fusionneraient deux 
 
 **Ordre conseillé : task-580 d'abord** (correctif court, conformité PGSSI-S), **puis task-579**. Pour `/pilote`, les
 lancer l'une après l'autre. Chacune reste mergeable seule.
+
+## Branches
+
+> client-angular  basculé : feat/hpf-task-570-composants-de-la-charte-lot-3-detail-du (task-570 en done-) → feature/nova-mss-weda-integration @c77cbb36
+
+- `api-mail` (pushed) : fix/hpf-task-580-refus-smtp-pas-d-adresse-refusee-dans — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-580-refus-smtp-pas-d-adresse-refusee-dans
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-580 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 47 s | 1 (51 s) | — | — | api-mail 1B/0T |
+| /develop | ok | 44 min 39 s | 2 (1 min 38 s) | 4 (39 min 46 s) | — | api-mail 2B/4T |
+| /review-code | ok | 1 min 54 s | — | — | — | — |
+| /sonar | ok | 43 min 49 s | 1 (1 min 37 s) | 5 (38 min 20 s) | 3 (1 min 54 s) | 1 itération(s), api-mail 1B/5T |
+| /lint-angular | skipped | 1.1 s | — | — | — | no angular change |
+| /lint-mobile | skipped | 0.4 s | — | — | — | no mobile change |
+| /e2e | ok | 3 min 11 s | — | — | — | e2e ×2 (2 min 34 s) |
+| /review | ok | 44 s | — | — | — | — |
+| /tech-writer | ok | 1 min 05 s | — | — | — | — |
+| **Total cycle** | | **1 h 37 min** | **4 (4 min 07 s)** | **9 (1 h 18 min)** | **3 (1 min 54 s)** | |
+
+Autres commandes mesurées : restore ×1 (8.3 s)
+
+## Develop log
+
+- api-mail, c37d33ec. Aucun changement de DTO, SDK, interop ou de parcours médecin.
+- Serena : indisponible (MCP absent), repli git grep. frontend-design : sans objet.
+- Masquage local à la transmission, avant tous les puits. SmtpFailureLog ne reçoit pour sortie que les diagnostics structurés, le nombre et les domaines des destinataires, le pseudonyme de boîte et la trace courante. Aucun filtre de texte dépendant du fournisseur. Les refus avant et après DATA remontent sans exception interne brute. Le résultat MDN reste fixe parce que deux autres producteurs le journalisent. DraftService journalise le type, sans exception.
+- Audit métier inchangé. PostgresAuditReader.Map ne projette pas ErrorDetails. Le registre conserve CODE-047 au statut task jusqu’au merge. Au HAG, vérifier la rétention des anciens journaux dans Seq avec l’exploitation.
+- Règle 1b, TestServer et services réels, PostgreSQL, Redis et Dovecot de UseCases. Seul le transport de remise est remplacé par RefusingSmtpClient dans la session, ou fourni par la fabrique substituée pour le MDN. Capture des deux hôtes, rendu, propriétés et exception complète. Pas de collecteur externe dans cette preuve.
+- Rouge avant correction sur 56088339, puis vert. RefusedRecipient_Is502WithoutTheServerReplyInAnyLog (direct, brouillon, confirmation et annule-et-remplace) valide le 502, le code et le détail fixe puis échoue sur le marqueur fictif. RefusedReceipt_DoesNotLogTheServerReply (accusé, 500 existant) et UnavailableDraftTransport_DoesNotLogTheNestedSmtpReply (brouillon, 503) échouent sur la même assertion. Quatre échecs unitaires attendus dans les tests des trois services, puis 5/5 verts sur le filtre.
+- Mutation isolant les relais, journal primaire déjà corrigé. Restaurer les exceptions internes SMTP rend rouges l’envoi direct, la confirmation, le remplacement et RefusalAfterData_IsUncertainWithoutTheServerReplyInAnyLog (503). Le brouillon refusé reconstruit sa propre exception et reste vert dans cette mutation. Restaurer le message MDN et l’exception de l’indisponibilité du brouillon rend rouges les deux autres tests. Fichiers restaurés et comparés, recompilation, suite complète verte.
+- Build 0 erreur, 0 avertissement. 9 339 tests réussis, 19 ignorés, 0 échec. Contrôles de la DoD exécutables satisfaits, vérification Seq en recette humaine.
+- Passe qualité §Q sur les 12 fichiers, réutilisation de RecipientDomains et MailboxPseudonym, diagnostics mutualisés, contrôles mécaniques sans résultat. Pas de simplification supplémentaire (lecture directe, commande native Claude absente).
+- Prévention dans conventions/csharp.md et garde HTTP des refus. Marqueur vert api-mail posé. Étape suivante /review task-580 --code.
+
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- api-mail approved at c37d33eccc8d3276fd811397e3d44efdd770f6ce. 12 fichiers, aucun bloquant.
+- Relecteur : reviewer indisponible (quota hebdomadaire Claude, tentative arrêtée), repli indépendant généraliste Codex. Serena : indisponible (MCP absent), repli git grep.
+- Règle 1b. RefusedRecipient_Is502WithoutTheServerReplyInAnyLog sur les quatre routes, RefusedReceipt_DoesNotLogTheServerReply et UnavailableDraftTransport_DoesNotLogTheNestedSmtpReply rouges sur 56088339. RefusalAfterData_IsUncertainWithoutTheServerReplyInAnyLog rouge par mutation. Les deux hôtes capturent les exceptions internes. Journal métier préservé. Aucun parcours modifié.
+- Suggestion non bloquante : exiger une valeur non vide de TraceId dans RefusingSmtpClient.AssertSafeLog, qui vérifie la présence de la clé. Vérifier la corrélation et la rétention dans Seq à la recette.
+
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+
+### Validation finale — APPROVED
+
+- api-mail approved at c37d33eccc8d3276fd811397e3d44efdd770f6ce. Diff vide depuis la revue indépendante, branche à jour avec origin/develop. 12 fichiers, une suggestion, aucun bloquant.
+- Build + tests : vert de /sonar réutilisé (c37d33ec). 9 339 réussites, 19 ignorés, 0 échec. DoD vérifiée, preuves rouges des refus et des relais confirmées ci-dessus. Socle et parité verts sur les deux clients.
+- Recette humaine à faire sur Seq, y compris la corrélation des événements et la politique de rétention des anciennes traces.
+
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+
+## Sonar log
+
+- Phase 1 (new code) ✓ Quality Gate OK, new_coverage = 96,8 % sur 13 476 lignes nouvelles de la période du projet (757 en référence). Aucun problème ni hotspot nouveau.
+- Phase 1 — 0 correction, 0 test ajouté pendant le scan.
+- Phase 2 (legacy) — 0/5 itération, 0 correction, 24 problèmes historiques hors périmètre.
+- Build Release réussi (25 avertissements hors diff), 9 339 tests réussis, 19 ignorés, 0 échec. Marqueur vert renouvelé.
+- API hotspots interrogée avec project, le paramètre projectKey renvoyait HTTP 400.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 100 % | 96,8 % | −3,2 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
+| Duplication | 0,3 % | 0,2 % | −0,1 pt |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+## Lint log
+- skipped — no angular change
+
+## Lint mobile log
+- skipped — no mobile change
+
+## E2E log
+
+Hors socle, la quarantaine Angular E2E-COMPOSE-002 a 73 jours. La task-350 est archivée, le retrait relève de l’humain.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail modifié | ✅ jouée avec Angular | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 152,8 s |
+| angular | api-mail modifié | ✅ jouée avec mobile | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 150,6 s |
+
+- Mobile cf4ec4d8, montage 88,4 s, suite 37,5 s, parité 0,8 s, attente Angular 24,1 s, démontage commun 1,7 s.
+- Angular 40d21121 après avance rapide sur sa branche d’intégration, attente du backend 90,1 s, suite 60 s, parité 0,4 s.
+- Commande commune 153,3 s pour une médiane des dix précédentes de 147,4 s.
+- Catalogue Api/Mail/e2e/scenarios.yml à c37d33ec. Aucun écran modifié ni scénario ajouté ou monté de version.
+- Aucune divergence sur le socle. Hors socle, divergences mobiles E2E-SEARCH-001/004/005/006/007/009 pour task-450 et E2E-SEARCH-008/010/012 pour task-451, fiches absentes.
+- Démontage complet, ports libres et aucun conteneur E2E résiduel.
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- api-mail — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/425 — `awaiting-human-merge` → `develop`

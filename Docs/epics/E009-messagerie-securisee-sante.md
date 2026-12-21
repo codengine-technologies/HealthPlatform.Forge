@@ -4,7 +4,7 @@
 > **Modèle** : hand-crafted
 > **Version** : 1.95
 > **Auteur** : Pascal Cabanel
-> **Dernière mise à jour** : 2026-12-16 (le fichier HPRIM `.hpm` joint se lit à l'écran, accents justes, sur weda2 et le mobile — task-535 ; un mail de laboratoire à plusieurs patients se lit patient par patient : chaque document nomme son patient, dans l'ordre du fichier, et un résultat HPRIM se lit comme tel sur weda2 — task-534 ; un refus de la messagerie s'affiche une seule fois, avec son vrai motif — task-381 ; le journal d'audit montre toutes les actions et un export complet, les paramètres ne sont jamais écrasés après une panne — task-380 ; la liste montre ce qu'elle annonce : tous les résultats de biologie en attente, les mails du patient page par page, une panne signalée comme telle — task-377 ; la délégation de boîte est retirée : Mailiz ne la propose plus sous cette forme — task-401 ; un résultat HPRIM se lit comme un compte rendu de biologie CDA : seule l'anomalie posée par le biologiste est signalée — task-392 ; le même résultat HPRIM rattaché deux fois au même patient est signalé comme doublon — task-391 ; écrire de la part d'un confrère qui vous a délégué sa boîte — task-399 ; les valeurs d'un résultat HPRIM rejoignent la biologie du patient, avec leurs anomalies — task-390 ; un résultat de laboratoire au format HPRIM devient un document de biologie à intégrer — task-389 ; les boîtes déléguées rangées à part dans le mobile et la messagerie web, gestes de gestion seulement — task-398 ; délégation de BAL : la boîte déléguée se lit en direct, rien n'en est conservé — task-397 ; un geste sur la liste touche exactement les messages affichés — task-375 ; une rédaction sans texte ne laisse ni brouillon ni question — task-394 ; carnet d'adresses refondu — task-393)
+> **Dernière mise à jour** : 2026-12-21 (envoi des brouillons — task-578)
 > **Audience** : PO, médecin, direction produit, conformité.
 > **Document frère (vue ingénierie / dette / audit)** : [`E009-Changelogs.md`](./E009-Changelogs.md)
 
@@ -24,12 +24,28 @@
   - [5.2 Description du workflow](#52-description-du-workflow)
   - [5.3 Paramètres utilisateurs](#53-paramètres-utilisateurs)
   - [5.4 Trace transverse](#54-trace-transverse)
-- [6. Règles métier transverses (conformité Ségur V1/V2)](#6-règles-métier-transverses-conformité-ségur-v1v2) — *14 domaines REM (§ 6.1 → 6.14) + Ref#2 v1.0.1 (§ 6.15) + ENS Mon espace santé v1.3 (§ 6.16)*
+- [6. Règles métier transverses (conformité Ségur V1/V2)](#6-règles-métier-transverses-conformité-ségur-v1v2)
+  - [6.1 Domaine 1 — Interopérabilité avec les opérateurs MSSante (14 exigences)](#61-domaine-1--interopérabilité-avec-les-opérateurs-mssante-14-exigences)
+  - [6.2 Domaine 2 — Auto-configuration de la BAL MSSante (1 exigence)](#62-domaine-2--auto-configuration-de-la-bal-mssante-1-exigence)
+  - [6.3 Domaine 3 — Envoi sécurisé vers Mon Espace Santé (5 exigences)](#63-domaine-3--envoi-sécurisé-vers-mon-espace-santé-5-exigences)
+  - [6.4 Domaine 4 — Intégration de l'Annuaire Santé (6 exigences)](#64-domaine-4--intégration-de-lannuaire-santé-6-exigences)
+  - [6.5 Domaine 5 — Intégration et gestion des documents reçus (10 exigences)](#65-domaine-5--intégration-et-gestion-des-documents-reçus-10-exigences)
+  - [6.6 Domaine 6 — Envoi de messages et documents CDA (7 exigences)](#66-domaine-6--envoi-de-messages-et-documents-cda-7-exigences)
+  - [6.7 Domaine 7 — Production et conservation de traces MSS (3 exigences)](#67-domaine-7--production-et-conservation-de-traces-mss-3-exigences)
+  - [6.8 Domaine 8 — Gestion des professionnels associés (1 exigence)](#68-domaine-8--gestion-des-professionnels-associés-1-exigence)
+  - [6.9 Domaine 9 — Biologie médicale reçue par MSSante (6 exigences)](#69-domaine-9--biologie-médicale-reçue-par-mssante-6-exigences)
+  - [6.10 Domaine 10 — Affichage des documents CDA reçus (4 exigences)](#610-domaine-10--affichage-des-documents-cda-reçus-4-exigences)
+  - [6.11 Domaine 11 — Navigation dossier patient (4 exigences)](#611-domaine-11--navigation-dossier-patient-4-exigences)
+  - [6.12 Domaine 12 — Authentification PSC (1 exigence)](#612-domaine-12--authentification-psc-1-exigence)
+  - [6.13 Domaine 13 — Sécurité (3 exigences)](#613-domaine-13--sécurité-3-exigences)
+  - [6.14 Domaine 14 — Identité patient (2 exigences)](#614-domaine-14--identité-patient-2-exigences)
+  - [6.15 Exigences complémentaires du Ref#2 v1.0.1 non mappées au REM Ségur](#615-exigences-complémentaires-du-ref2-v101-non-mappées-au-rem-ségur)
+  - [6.16 Exigences ENS Mon espace santé v1.3 (volet E009-F007)](#616-exigences-ens-mon-espace-santé-v13-volet-e009-f007)
 - [7. Couverture d'implémentation vs REM-MDV-LGC-Va2 (scope MSS)](#7-couverture-dimplémentation-vs-rem-mdv-lgc-va2-scope-mss)
   - [7.1 Méthodologie](#71-méthodologie)
   - [7.2 Décompte par domaine](#72-décompte-par-domaine)
   - [7.3 Répartition globale](#73-répartition-globale)
-  - [7.4 Lecture des écarts résiduels](#74-lecture-des-écarts-résiduels-96-)
+  - [7.4 Lecture des écarts résiduels (9,6 %)](#74-lecture-des-écarts-résiduels-96-)
 - [8. Couverture d'implémentation vs EPIC NOVA Messagerie (Weda, 10/04/2026)](#8-couverture-dimplémentation-vs-epic-nova-messagerie-weda-10042026)
   - [8.1 Décompte feature par feature](#81-décompte-feature-par-feature)
   - [8.2 Répartition globale](#82-répartition-globale)
@@ -44,7 +60,7 @@
 - [Annexes](#annexes)
   - [A. Sources documentaires](#a-sources-documentaires)
   - [B. Table de correspondance REM Ségur ↔ Ref#2](#b-table-de-correspondance-rem-ségur--ref2)
-- [État de couverture](#état-de-couverture-2026-06-17)
+- [État de couverture (2026-12-21)](#état-de-couverture-2026-12-21)
 - [Synthèse fonctionnelle des changelogs](#synthèse-fonctionnelle-des-changelogs)
 
 <!-- toc:end -->
@@ -987,7 +1003,7 @@ Les règles `RG-E009-084` à `RG-E009-089` sont propres à ENS Mon espace santé
 
 ---
 
-## État de couverture (2026-06-17)
+## État de couverture (2026-12-21)
 
 > Photographie de l'état actuel de l'EPIC, feature par feature. Le détail ingénierie de chaque task contributive (numéros de PR, NuGet, tests, audit grep) est dans [`E009-Changelogs.md`](./E009-Changelogs.md), annexe C.
 
@@ -1008,6 +1024,10 @@ Les règles `RG-E009-084` à `RG-E009-089` sont propres à ENS Mon espace santé
 | E009-F013 | 🟢 Implémenté | 100% — chat multi-emails avec contexte, résumés, tags, recherche sémantique, plugin 5 actions ; recherche exhaustive et fiable : pannes signalées, chaque filtre appliqué — task-338 | task-192, task-338 |
 | E009-F014 | 🟢 Implémenté | 100% — CRUD signatures HTML, signature par défaut, éditeurs sur les deux frontends | — |
 | E009-F015 | 🟢 Implémenté | 100% — CRUD modèles par catégorie, 4 endpoints IA, éditeurs sur les deux frontends | — |
+
+**Envoi des brouillons (E009-F006)** — Si les dernières modifications sont illisibles, la messagerie bloque l’envoi et conserve le brouillon enregistré (task-578).
+
+**Envoi de courriers (E009-F006)** — La protection de l’adresse en cas de refus s’étend à tous les modes d’envoi. Les gestes de rédaction et d’envoi restent identiques (task-580).
 
 **Couverture EPIC consolidée : 80%** (12 features sur 15 au moins partiellement livrées, dont 11 implémentées à 100%).
 
@@ -1035,6 +1055,10 @@ Cette synthèse digère l'historique des versions en langage produit. Le détail
 > automatiquement au retour de la connexion », c'est cette description qui fait foi.
 
 ### Fonctionnalités métier
+
+- **v1.124 — Vos dernières modifications sont prises en compte avant l’envoi** (task-578).
+  Si la messagerie ne peut pas lire les modifications, elle vous prévient et n’envoie rien.
+  La version enregistrée reste dans les brouillons. Vérifiez le contenu, les destinataires et les pièces jointes avant de réessayer.
 
 - **v1.122 — Le fichier HPRIM joint se lit à l'écran** (task-535, messagerie web et application mobile) :
   - **Un clic sur le fichier `.hpm` joint l'affiche en texte** dans la vue de lecture du message, tel que le laboratoire l'a envoyé, lignes techniques comprises. Il n'est plus téléchargé, quel que soit le type que la messagerie de l'expéditeur lui a donné.
@@ -1824,6 +1848,12 @@ Cette synthèse digère l'historique des versions en langage produit. Le détail
 - **Onboarding MSSanté** (task-037, durci par task-038) : parcours d'opt-in explicite quand le compte Keycloak n'a pas encore d'adresse MSSanté mappée — écran « Messagerie non configurée » + formulaire setup avec sonde IMAP MSSanté + persistance du profil + écran de reconnexion. La sonde TLS valide la chaîne IGC-Santé conformément au socle.
 
 ### Sécurité — défense en profondeur
+
+- **v1.123 — L’adresse du destinataire reste confidentielle en cas de refus** (task-580).
+  Si la messagerie refuse un envoi, vous voyez le même message d’erreur qu’auparavant.
+  Les journaux de diagnostic ne reprennent plus l’adresse refusée, même lorsque le serveur
+  la cite. Cette protection s’applique aussi aux brouillons et aux accusés de lecture.
+  Le journal d’audit conserve la trace de votre action.
 
 - **v1.99 — Le contenu affiché est toujours celui du mail sélectionné** (task-371) : quand le
   médecin passe vite d'un mail à l'autre, ou qu'un chargement échoue, la messagerie n'affiche plus

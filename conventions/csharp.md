@@ -128,7 +128,7 @@ retire jamais un `Skip` qui cite une task : il le consigne comme issue assumée.
 
 ## CA1859 — type concret plutôt qu'interface pour un helper local
 
-**Occurrences : 22** (task-537 — `/sonar`, helper de test `Entries(source, archive)` déclaré `IEnumerable<(string Name, string Xml)>` pour rendre la `List` qu'il remplit : la variante « le helper privé rend le type de ce qu'il construit », sur un garde de données e2e ; task-472 — `/sonar`, helper de test en expression `OpenSessionAsync` déclaré `Task` pour rendre le `Task<IImapClientWrapper>` de `GetOrCreateImapClientAsync` : la variante « on ne masque pas un `Task<T>` derrière un `Task` », récidive sur un helper de harnais écrit pendant une reprise ; task-470 — `/sonar`, `FindItem(IReadOnlySet<string> group)` de `HtmlDepthEstimator`, méthode privée dont l'unique appelant passe un `HashSet<string>` : la variante task-353/task-454, « un paramètre de helper privé prend le type de ce que ses appelants ont déjà en main » ; task-532 — `/sonar`, helper de test en expression `ForgottenTreeAsync` déclaré `Task` pour rendre le `Task<bool>` de `Received(n).RemoveAsync(…)` : la variante task-340/task-399, « on ne masque pas un `Task<T>` derrière un `Task` », récidive sur un helper d'assertion NSubstitute ; task-454 — `/sonar`, un relais privé `PublishAsync(IReadOnlyList<HandlingTarget> targets, …)` de `MailHandlingService` dont tous les appelants passent une `List` (ou `[target]`) : la variante task-353/task-397, « un paramètre de helper privé prend le type de ce que ses appelants ont déjà en main » ; task-438 — `/sonar`, ×3, helpers de test du corpus de référence de la recherche : `Words(text) => Normalize(text).Split(…)` déclaré `IEnumerable<string>` pour rendre le `string[]` de `Split`, et deux fabriques `Both`/`Only` déclarées `IReadOnlyDictionary` pour rendre le `Dictionary` qu'elles construisent. Toujours la même variante : le helper privé en expression rend le type de ce qu'il calcule ; task-432 — `/sonar`, ×2, helpers de test : `Method<T>(name) => typeof(T).GetMethod(name)!` déclaré `MethodBase` pour rendre le `MethodInfo` de `GetMethod`, et `Read()` déclaré `IEnumerable<MethodBase?>` pour rendre un tableau. Même variante encore : le helper en expression rend le type de ce qu'il calcule ; task-426 — `/sonar`, helper de test : `RegistryCommands.Matching` déclaré `IReadOnlyList<string>` pour rendre le `List<string>` de `ToList()`. Même variante que task-340 et task-332 : un helper privé en expression rend le type de ce qu'il construit ; task-407 — **récidive à l'identique de task-399** : un nouveau relais privé `TransmitAsync` déclaré `Task` alors qu'il rend le `Task<string>` de `SmtpClient.SendAsync`, relevé par `/sonar`. Le même nom de méthode et la même faute à un mois d'écart : ce fichier n'avait pas été relu avant de coder ; task-405 — `UnmarkedController.Delete` du test d'architecture déclaré `IActionResult` pour rendre un `NoContentResult`, relevé par `/sonar` ; task-399 — douzième, relevée par `/sonar` : un relais privé `TransmitAsync` déclaré `Task` alors que ses deux branches rendent le `Task<string>` de `SmtpClient.SendAsync` — la variante task-299/task-340, « on ne masque pas un `Task<T>` derrière un `Task` » ; task-398 — onzième, relevée par `/sonar`, **introduite par la passe `/simplify`** : un champ `public static readonly IReadOnlySet<string> Switches` rendu `private` sur recommandation de revue. Public, le type d'interface était un contrat ; privé, il ne l'est plus et CA1859 réclame le `HashSet<string>` construit. **Restreindre la visibilité d'un membre, c'est aussi revenir à son type concret.** task-397 — dixième, relevée par `/sonar` : `StoreAsync(…, IReadOnlyCollection<(string Key, byte[] Bytes)> entries, …)`, helper privé dont les deux appelants passent une `List` ; même variante que task-353, écrite large en réécrivant la classe. task-332 — neuvième, relevée par `/sonar` : un helper privé de test d'intégration `PlatformConnectionStrings()` déclaré `IServerConnectionStrings` alors qu'il construit un `PlatformRoutes` ; même cas que la huitième, un helper en expression rend le type de ce qu'il construit. task-340 — huitième, relevée par `/sonar` : un helper de test `DeleteFolderAsync` déclaré `Task` alors qu'il rend le `Task<int>` d'`ExecuteDeleteAsync` ; un helper en expression rend le type de ce qu'il renvoie. task-203, task-289, task-299, task-188, task-345, task-353, task-354 — septième récidive, relevée par `/sonar` : un helper privé de test `MssanteRefusal()` déclaré `Exception` alors qu'il ne construit qu'une `SmtpProtocolException` — le réflexe « type large pour une fabrique d'exception de test » ; écrire le type construit. Sixième récidive.
+**Occurrences : 23** (task-583 — `/sonar`, `DoubleFailureSpill.ClearAsync` conserve le `Task<bool>` de `KeyDeleteAsync` même si le test ignore le résultat. task-537 — `/sonar`, helper de test `Entries(source, archive)` déclaré `IEnumerable<(string Name, string Xml)>` pour rendre la `List` qu'il remplit : la variante « le helper privé rend le type de ce qu'il construit », sur un garde de données e2e ; task-472 — `/sonar`, helper de test en expression `OpenSessionAsync` déclaré `Task` pour rendre le `Task<IImapClientWrapper>` de `GetOrCreateImapClientAsync` : la variante « on ne masque pas un `Task<T>` derrière un `Task` », récidive sur un helper de harnais écrit pendant une reprise ; task-470 — `/sonar`, `FindItem(IReadOnlySet<string> group)` de `HtmlDepthEstimator`, méthode privée dont l'unique appelant passe un `HashSet<string>` : la variante task-353/task-454, « un paramètre de helper privé prend le type de ce que ses appelants ont déjà en main » ; task-532 — `/sonar`, helper de test en expression `ForgottenTreeAsync` déclaré `Task` pour rendre le `Task<bool>` de `Received(n).RemoveAsync(…)` : la variante task-340/task-399, « on ne masque pas un `Task<T>` derrière un `Task` », récidive sur un helper d'assertion NSubstitute ; task-454 — `/sonar`, un relais privé `PublishAsync(IReadOnlyList<HandlingTarget> targets, …)` de `MailHandlingService` dont tous les appelants passent une `List` (ou `[target]`) : la variante task-353/task-397, « un paramètre de helper privé prend le type de ce que ses appelants ont déjà en main » ; task-438 — `/sonar`, ×3, helpers de test du corpus de référence de la recherche : `Words(text) => Normalize(text).Split(…)` déclaré `IEnumerable<string>` pour rendre le `string[]` de `Split`, et deux fabriques `Both`/`Only` déclarées `IReadOnlyDictionary` pour rendre le `Dictionary` qu'elles construisent. Toujours la même variante : le helper privé en expression rend le type de ce qu'il calcule ; task-432 — `/sonar`, ×2, helpers de test : `Method<T>(name) => typeof(T).GetMethod(name)!` déclaré `MethodBase` pour rendre le `MethodInfo` de `GetMethod`, et `Read()` déclaré `IEnumerable<MethodBase?>` pour rendre un tableau. Même variante encore : le helper en expression rend le type de ce qu'il calcule ; task-426 — `/sonar`, helper de test : `RegistryCommands.Matching` déclaré `IReadOnlyList<string>` pour rendre le `List<string>` de `ToList()`. Même variante que task-340 et task-332 : un helper privé en expression rend le type de ce qu'il construit ; task-407 — **récidive à l'identique de task-399** : un nouveau relais privé `TransmitAsync` déclaré `Task` alors qu'il rend le `Task<string>` de `SmtpClient.SendAsync`, relevé par `/sonar`. Le même nom de méthode et la même faute à un mois d'écart : ce fichier n'avait pas été relu avant de coder ; task-405 — `UnmarkedController.Delete` du test d'architecture déclaré `IActionResult` pour rendre un `NoContentResult`, relevé par `/sonar` ; task-399 — douzième, relevée par `/sonar` : un relais privé `TransmitAsync` déclaré `Task` alors que ses deux branches rendent le `Task<string>` de `SmtpClient.SendAsync` — la variante task-299/task-340, « on ne masque pas un `Task<T>` derrière un `Task` » ; task-398 — onzième, relevée par `/sonar`, **introduite par la passe `/simplify`** : un champ `public static readonly IReadOnlySet<string> Switches` rendu `private` sur recommandation de revue. Public, le type d'interface était un contrat ; privé, il ne l'est plus et CA1859 réclame le `HashSet<string>` construit. **Restreindre la visibilité d'un membre, c'est aussi revenir à son type concret.** task-397 — dixième, relevée par `/sonar` : `StoreAsync(…, IReadOnlyCollection<(string Key, byte[] Bytes)> entries, …)`, helper privé dont les deux appelants passent une `List` ; même variante que task-353, écrite large en réécrivant la classe. task-332 — neuvième, relevée par `/sonar` : un helper privé de test d'intégration `PlatformConnectionStrings()` déclaré `IServerConnectionStrings` alors qu'il construit un `PlatformRoutes` ; même cas que la huitième, un helper en expression rend le type de ce qu'il construit. task-340 — huitième, relevée par `/sonar` : un helper de test `DeleteFolderAsync` déclaré `Task` alors qu'il rend le `Task<int>` d'`ExecuteDeleteAsync` ; un helper en expression rend le type de ce qu'il renvoie. task-203, task-289, task-299, task-188, task-345, task-353, task-354 — septième récidive, relevée par `/sonar` : un helper privé de test `MssanteRefusal()` déclaré `Exception` alors qu'il ne construit qu'une `SmtpProtocolException` — le réflexe « type large pour une fabrique d'exception de test » ; écrire le type construit. Sixième récidive.
 Variante task-353 : un helper privé `PurgeVanishedMailsAsync(folder, IReadOnlyCollection<uint>)`
 dont les deux appelants passent un `uint[]` — écrit « large » par réflexe pendant la passe
 `/simplify`, comme sur task-289 : **un paramètre de helper privé prend le type de ce que ses
@@ -3656,7 +3656,7 @@ la lecture non assainie des trois familles (mutations M1 à M3 de task-469).
 
 ## harnais-sans-comportement-api-de-production — un harnais d'intégration garde les filtres et le comportement d'API de `Program.cs`
 
-**Occurrences : 1** (task-469, revue anticipée, reprise 1)
+**Occurrences : 2** (task-469, revue anticipée, reprise 1 et task-578, serveur des tests d’envoi)
 
 `AuditImputationIntegrationTests` montait ses contrôleurs par `AddControllers()` nu : le 400 automatique des
 attributs de validation (`[Required]`, `[MaxLength]`) y restait actif, alors que la production le désactive
@@ -3881,7 +3881,7 @@ Preuves :
 
 ## gabarit-de-journal-sans-adresse — Un gabarit de journal ne porte jamais `{To}`, `{Recipients}` ni une adresse en clair
 
-**Occurrences : 3** (task-471, audit des accès et des journaux ; récidive task-471 au /sonar : clés de session ; récidive task-471 en validation finale : clé de cache, messages de délai de verrou)
+**Occurrences : 4** (task-580, récidive de task-474 sur le refus SMTP, task-471, audit des accès et des journaux ; récidive task-471 au /sonar : clés de session ; récidive task-471 en validation finale : clé de cache, messages de délai de verrou)
 
 Le service SMTP journalisait `to {To}` à chaque envoi. Une adresse Mon Espace Santé est `{INS}@patient.mssante.fr` :
 l'INS du patient partait dans Seq et dans l'export OTLP. Vingt-huit autres fichiers journalisaient l'adresse de la
@@ -3891,7 +3891,11 @@ boîte sous `{Email}`, `{UserEmail}` ou `{MssEmail}`.
 - Pour les destinataires, on journalise leur nombre et leurs domaines : `{RecipientCount}` et
   `{RecipientDomains}` = `RecipientDomains.Of(…)`.
 - Une boîte se nomme `{Mailbox}` = `MailboxPseudonym.Of(adresse)`.
-- Un message d'exception qui remonte jusqu'au journal suit la même règle.
+- Un message d'exception qui remonte jusqu'au journal suit la même règle. Une exception tierce qui peut
+  contenir la réponse d'un serveur SMTP, IMAP ou HTTP ne part jamais entière au journal. Conserver les codes,
+  le stade et le type. Vérifier aussi les exceptions internes et les erreurs relayées par les contrôleurs.
+  Sur un refus, capturer les messages rendus, les propriétés et les exceptions complètes des services et du serveur
+  HTTP, comme dans `SendPathsEndToEndTests.RefusedRecipient_Is502WithoutTheServerReplyInAnyLog`.
 - Le garde `SensitiveLogTemplateScanTests.NoProductionSourceLogsAMailAddressInClear` refuse `{To}`,
   `{Recipients}`, `{Email}` et `{…Email}`.
 - Une **clé composée** qui embarque l'adresse (clé de session `{boîte}_{session}`, clé de verrou
@@ -3993,9 +3997,9 @@ boîte. `$"SMTP connection failed: {ex.Message}"` remontait l'hôte, le port et 
 `ModelState` répondait un 422 en JSON brut qui recopiait la valeur saisie.
 
 **Consigne** :
-- Un `detail` est une phrase **fixe** (constante), choisie par le code. Le message de l'exception, la réponse d'un
-  serveur, un chemin de dossier ou un nom de fichier vont au journal du serveur, corrélés par `traceId`, et nulle
-  part ailleurs.
+- Un `detail` est une phrase **fixe** (constante), choisie par le code. Le journal technique conserve les
+  diagnostics autorisés, corrélés par `traceId`. En exclure toute réponse brute de serveur, tout chemin, nom de fichier
+  ou message d'exception susceptible de contenir une donnée personnelle (voir `gabarit-de-journal-sans-adresse`).
 - Un état d'échec conservé et resservi (`LastError` d'un brouillon) est un **code catalogué**, jamais un message.
 - Un refus métier est typé : `ValidationException` (400), `NotFoundException` (404), `ConflictException` (409), ou
   un `Result.Invalid` / `NotFound` / `Conflict`, jamais `Result.Error` (500). Un nouveau code entre dans
@@ -4102,6 +4106,26 @@ synchro arrêtée pour la session restante (task-472, passage 2 : `HasActiveSess
 
 ---
 
+## double-panne-audit — Une trace acceptée doit rester récupérable
+
+**Occurrences : 1** (task-583, CODE-058). Le consommateur comptait la trace comme perdue quand
+PostgreSQL et Redis la refusaient ensemble, alors que le médecin avait déjà reçu un succès.
+
+**Consigne** : une trace d'audit acceptée a les mêmes garanties dans le consommateur que chez
+l'appelant. Ne jamais la jeter. La persister une seule fois. Garder son identifiant, son instant
+et son auteur pendant le rejeu. Réessayer seulement les traces sans confirmation, sans attendre
+une place sur le canal dont on est le seul lecteur. Conserver la contre-pression à saturation.
+
+**Preuve** : provoquer la double panne et rétablir les stockages dans les deux ordres. Vérifier
+dans la réponse du journal le nombre exact, l'auteur et les valeurs de chaque acte
+(`DoubleFailure_EachAcceptedChangeIsReadOnceByTheHolder`). Saturer aussi le canal avec le vrai
+consommateur (`DoubleFailure_FullChannelRefusesTheNextCall_AndTheDrainLosesNothing`).
+Si le lecteur cesse de vider le canal, vérifier aussi la réponse HTTP de l'appel suivant.
+Le refus peut arriver après l'écriture métier. Relire la valeur et les traces après reprise
+(`DoubleFailure_WhenTheChannelFills_TheThirdPutReturns503AfterWriting_AndAllThreeTracesSurvive`, revue B1).
+
+---
+
 ## echec-de-lot-non-impute-a-tout-le-lot — L'échec d'un lot n'est jamais imputé à toutes ses lignes
 
 **Occurrences : 1** (task-472 — le drain du journal d'audit renvoyait au tampon le lot entier quand une trace était
@@ -4111,12 +4135,26 @@ ou un droit retiré (42501), était traitée comme un poison, ce qui condamnait 
 
 **Consigne** : un échec de lot se trie par **classe d'erreur**. Une faute de contenu (SqlState 22, 23) se cherche par
 dichotomie, et seule la ligne fautive part en quarantaine, relisible, jamais effacée. Une faute d'environnement
-(42, réseau, délai) est passagère : le lot repart entier, sans plafond qui le jette. Une ligne n'est perdue que si son
-tampon de secours échoue aussi, et cette perte se journalise en `Critical`. Les champs texte sont nettoyés des
+(42, réseau, délai) est passagère : le lot repart entier, sans plafond qui le jette. Si le
+tampon échoue aussi, le consommateur garde les traces refusées pour le prochain essai (task-583).
+Les champs texte sont nettoyés des
 caractères que la base refuse (NUL) avant l'écriture.
 
 **Preuve** : `AuditImputationIntegrationTests.ABatchOfTenTraces_…` et `AClass42Failure_IsReplayedWithoutLoss`
 (rouges par mutation, dichotomie retirée et classe 42 rendue poison), `AuditQuarantineTests`.
+
+---
+
+## rôle issu d’une source externe — recalculer la qualification complète
+
+**Occurrences : 1** (task-582, CODE-057)
+
+**Consigne** — À chaque relecture, recalculer un rôle dérivé d’une source externe avec tous les
+attributs qui le fondent. La présence de l’adresse dans l’Annuaire Santé ne suffit pas. Si elle
+devient organisationnelle, le titulaire devient membre et perd la lecture hors ligne. Dans le
+sens inverse, seul un choix dans « Mes boîtes » peut conférer le rôle de titulaire.
+Vérifier le rôle et le type persistés, puis l’accès réel et le rôle lu dans le journal par un
+autre membre. Le contexte de sélection peut encore porter l’ancien rôle.
 
 ---
 
@@ -4131,3 +4169,23 @@ synchro, qui n'avait rien fait.)
 `IsSystemAct` sur la trace émise.
 
 **Preuve** : `EmailBuildingServiceTests`, `BackgroundEnrichmentProcessorTests` (assertions `IsSystemAct`).
+
+---
+
+## corps-facultatif — Distinguer une requête sans corps d’un corps illisible
+
+**Occurrences : 1** (task-578, CODE-042)
+
+Quand le 400 automatique de MVC est désactivé, un paramètre `[FromBody]` nullable peut valoir
+`null` après un échec de désérialisation. L’envoi d’un brouillon utilisait alors la version
+en cache et la supprimait malgré le refus de la dernière modification par le désérialiseur.
+
+**Consigne** — Avant tout effet de bord, vérifier la liaison du corps facultatif. Seul un
+état valide permet le repli sur la version enregistrée. Refuser un corps illisible par
+exception typée à détail fixe avant tout diagnostic qui pourrait recopier un chemin JSON.
+Conserver les filtres de production dans le test HTTP et vérifier les trois cas, corps
+absent, lisible et illisible, jusque dans le stockage et le transport.
+
+**Preuve** — Les tests `DraftSendBody` de `SendPathsEndToEndTests` vérifient le message
+livré dans GreenMail et le brouillon dans Redis. Avant correction, le JSON tronqué et
+la pièce en base64 invalide donnaient tous deux un 200, une livraison et un brouillon supprimé.
