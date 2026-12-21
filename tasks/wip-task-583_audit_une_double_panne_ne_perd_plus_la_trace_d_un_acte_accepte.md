@@ -219,7 +219,8 @@ Aucune donnée réelle : boîte et identités de test.
 | /sonar | ok | 1 h 46 min | 4 (4 min 25 s) | 13 (1 h 37 min) | 6 (3 min 33 s) | 1 itération(s), api-mail 4B/13T |
 | /lint-angular | skipped | 1.4 s | — | — | — | no angular change |
 | /lint-mobile | skipped | 0.2 s | — | — | — | no mobile change |
-| **Total cycle** | | **2 h 27 min** | **9 (9 min 41 s)** | **22 (2 h 46 min)** | **6 (3 min 33 s)** | |
+| /e2e | ok | 3 min 10 s | — | — | — | e2e ×2 (2 min 35 s) |
+| **Total cycle** | | **2 h 30 min** | **9 (9 min 41 s)** | **22 (2 h 46 min)** | **6 (3 min 33 s)** | |
 
 Autres commandes mesurées : restore ×1 (6.7 s)
 
@@ -319,3 +320,32 @@ client-angular : aucun impact
 
 ## Lint mobile log
 - skipped — no mobile change
+
+## E2E log
+
+Hors socle, E2E-COMPOSE-002 reste en quarantaine sur Angular depuis 73 jours. La task-350 est archivée. Le retrait revient à l’humain.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail modifié | ✅ jouée avec Angular | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 153,7 s |
+| angular | api-mail modifié | ✅ jouée avec mobile | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 151,5 s |
+
+- Mobile cf4ec4d8, montage 89,3 s, suite 42,1 s, parité 0,7 s, attente Angular 19,5 s, démontage commun 1,7 s.
+- Angular 40d21121, attente du backend 90,1 s, suite 60,7 s et parité 0,6 s.
+- Commande commune 154,4 s pour une médiane des dix précédentes de 150,7 s.
+- Catalogue Api/Mail/e2e/scenarios.yml de la branche de task-583 à f4d0f586. Aucun écran modifié, aucun scénario ajouté ou monté de version.
+- Aucune divergence sur le socle. Hors socle, divergences mobiles E2E-SEARCH-001/004/005/006/007/009 pour task-450 et E2E-SEARCH-008/010/012 pour task-451, fiches absentes.
+- Démontage complet, ports libres et aucun conteneur E2E résiduel.
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
