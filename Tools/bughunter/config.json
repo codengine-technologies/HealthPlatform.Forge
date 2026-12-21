@@ -1,0 +1,7 @@
+{
+  "timezone":"Europe/Paris", "start":"23:00", "end":"06:00", "margin":15,
+  "workers":3, "budget":20, "minutes":45, "attempts":3,
+  "weights":{"new":40,"cross":20,"changed":20,"partial":15,"free":5},
+  "axes":["logique métier et cas limites","exceptions et états incohérents","intégrité et perte de données","concurrence et interblocages","idempotence et retries","erreur réseau et reprise","cohérence transactionnelle","ressources et fuite mémoire mesurable","annulation","parité des clients et validation","traçabilité fonctionnelle","interopérabilité des contrats","performance mesurable"],
+  "enabled":false
+}
