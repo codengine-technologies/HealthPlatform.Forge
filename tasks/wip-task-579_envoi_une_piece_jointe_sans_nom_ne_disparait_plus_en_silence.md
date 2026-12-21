@@ -184,7 +184,8 @@ pas une dépendance de merge.
 |---|---|---|---|---|---|---|
 | /start | ok | 2 min 14 s | — | — | — | — |
 | /develop | ok | 38 min 35 s | 1 (1 min 16 s) | 3 (34 min 39 s) | — | api-mail 1B/3T |
-| **Total cycle** | | **40 min 50 s** | **1 (1 min 16 s)** | **3 (34 min 39 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 18 s | — | — | — | — |
+| **Total cycle** | | **43 min 09 s** | **1 (1 min 16 s)** | **3 (34 min 39 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : restore ×1 (7.1 s)
 
@@ -198,6 +199,27 @@ Autres commandes mesurées : restore ×1 (7.1 s)
 - Non-régression nommée : `ADraftWithAPdf_SentAfterItWasSaved_ArrivesWithItsAttachmentAndReadReceipt_AndIsArchived`. Refus sans contenu : `AMessageWithAnAttachmentWithoutContent_Is400ProblemJson_AndNothingLeaves`.
 - Build 0 erreur, 0 avertissement. 9 340 réussites, 19 ignorés, 0 échec. Marqueur vert api-mail. Passe qualité §Q effectuée sur le diff (outil natif /simplify absent dans Codex), réutilisation de SendThroughAsync, contrôles mécaniques sans résultat, aucune simplification supplémentaire.
 - DoD : 13/13 critères exécutables satisfaits, CODE-045 reste au statut task, prévention dans conventions/csharp.md. Recette manuelle au HAG. Suite : /review task-579 --code.
+
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- api-mail approved at `14e100a85ff6c0bde0b53719bb2ad17a2e0dec4d`. Relecteur indépendant `reviewer` (Claude CLI, agent projet). Serena : indisponible (initialisation refusée), repli Grep/Read et git grep.
+- ✅ SmtpService.cs, validation du contenu avant construction MIME, ni nouvelle erreur ni journal ni accès à la base. ✅ SmtpServiceCoverageTests.cs et SendPathsEndToEndTests.cs, tests unitaires et vraie remise, filtres MVC alignés. Aucun parcours client modifié. Aucun bloquant ni arbitrage.
+- ⚠️ Suggestions sans blocage. SmtpService.cs:455, l’extension générique peut imposer un choix manuel de logiciel et plusieurs pièces sans nom sont homonymes. Examiner un suffixe distinct et une extension adaptée si le besoin se présente. SendPathsEndToEndTests.cs:862, isoler la source du remplacement si la lecture par référence dépend un jour du statut annulé.
+
+| Règle 1b | AnUnnamedAttachment_ArrivesIntact | Rouge sur 56088339 |
+|---|---|---|
+| drafts/{id}/send | draft, vide et null | 2 collections vides après 200 |
+| sendmail | sendmail | collection vide après 200 |
+| pending-emails/{id}/send | confirmed | collection vide après 200 |
+| cancel-and-replace | replacement | collection vide après 200 |
 
 api-mcp        : aucun impact
 client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
