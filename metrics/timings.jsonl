@@ -17521,3 +17521,5 @@
 {"ts":"2026-12-21T10:23:11+01:00","run_id":"-","type":"step","task":"task-571","step":"tech-writer","status":"ok","note":"E029 actualisée, 22 tâches liées, 0 règle modifiée, modèle task-driven","iterations":null,"duration_ms":40906}
 {"ts":"2026-12-21T10:24:26+01:00","run_id":"-","type":"step_start","task":"task-571","step":"merge"}
 {"ts":"2026-12-21T10:25:42+01:00","run_id":"-","type":"step","task":"task-571","step":"merge","status":"ok","note":"Angular PR 12721 squash 3db75cc9, arbre identique au commit valide","iterations":null,"duration_ms":75751}
+{"ts":"2026-12-21T10:56:53+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-573","step":"start","status":"ok","note":"","iterations":null,"duration_ms":104394}
+{"ts":"2026-12-21T10:56:54+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-573","step":"develop"}
