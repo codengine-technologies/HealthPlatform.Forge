@@ -1,6 +1,7 @@
 # todo-task-579.md — Envoi : une pièce jointe sans nom ne disparaît plus en silence du courrier
 
 **Repos**: api-mail
+**Couloir**: forge-2
 **Dependencies**: — (aucune) ; à jouer **après** task-580 (voir « Conflit avec task-580 »)
 **Epic**: E009
 **Priorité**: **1** — finding critique, confirmé par Codex et maintenu à la contre-vérification : le destinataire reçoit
@@ -167,3 +168,139 @@ fusionneraient deux passes `/simplify` sur le même fichier.
 **Ordre conseillé : task-580 d'abord** (correctif court, conformité PGSSI-S), **puis task-579**, dans le même couloir
 ou après la PR de task-580. Pour `/pilote`, les lancer l'une après l'autre. Chacune reste mergeable seule : ce n'est
 pas une dépendance de merge.
+
+## Branches
+
+> **Pré-flight** — api-mail basculé : fix/hpf-task-580-refus-smtp-pas-d-adresse-refusee-dans (task-580 en done-) → develop @56088339
+> forge NON MIS À JOUR : des modifications locales seraient écrasées (rien n'a bougé). Mesure de début intégrée par lane.sh claim.
+
+- `api-mail` (pushed) : fix/hpf-task-579-envoi-une-piece-jointe-sans-nom-ne — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-579-envoi-une-piece-jointe-sans-nom-ne
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-579 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 2 min 14 s | — | — | — | — |
+| /develop | ok | 38 min 35 s | 1 (1 min 16 s) | 3 (34 min 39 s) | — | api-mail 1B/3T |
+| /review-code | ok | 2 min 18 s | — | — | — | — |
+| /sonar | ok | 41 min 26 s | 1 (1 min 36 s) | 5 (37 min 07 s) | 3 (1 min 42 s) | api-mail 1B/5T |
+| /lint-angular | skipped | 0.8 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 6 min 49 s | — | — | — | e2e ×4 (6 min 04 s) |
+| /review | ok | 1 min 29 s | — | — | — | — |
+| /tech-writer | ok | 36 s | — | — | — | — |
+| **Total cycle** | | **1 h 33 min** | **2 (2 min 53 s)** | **8 (1 h 11 min)** | **3 (1 min 42 s)** | |
+
+Autres commandes mesurées : restore ×1 (7.1 s)
+
+## Develop log
+
+- api-mail seul, `14e100a8`. Aucun changement DTO, SDK, interop ou client. frontend-design : sans objet.
+- Nom de secours `piece-jointe.bin` si nul, vide ou blanc. Le contenu a déjà été validé par MailSendRules. Le livrer conserve les octets sans inventer de type, divulguer de donnée ou imposer de ressaisie. Le type et les noms fournis restent inchangés. Aucun chemin client identifié produisant ces pièces par un geste habituel.
+- Serena : indisponible (MCP absent), repli git grep. Chemin commun via OutgoingMailService, SmtpService et BuildMessageBodyAsync. Les filtres MVC du serveur d’envoi suivent Program.cs comme dans la PR #426, afin de ne pas substituer un 400 automatique à la liaison réelle.
+- Rouge sur 56088339, puis vert dans la suite complète. `SendMailAsync_UnnamedAttachment_KeepsBothPartsWithANeutralFallback` échouait trois fois (null, vide, blanc), première pièce absente ou sans nom utile. Une pièce nommée côtoie la pièce sans nom.
+- Règle 1b, `SendPathsEndToEndTests.AnUnnamedAttachment_ArrivesIntact` : cinq échecs sur `Assert.Single(delivered.Attachments)` (collection vide après HTTP 200). POST drafts/{id}/send après sauvegarde Redis (vide et null), sendmail (vide), pending-emails/{id}/send (vide) et cancel-and-replace (vide). Vraie pile HTTP, PostgreSQL, Redis, SMTP et lecture du nom et des octets décodés dans GreenMail.
+- Non-régression nommée : `ADraftWithAPdf_SentAfterItWasSaved_ArrivesWithItsAttachmentAndReadReceipt_AndIsArchived`. Refus sans contenu : `AMessageWithAnAttachmentWithoutContent_Is400ProblemJson_AndNothingLeaves`.
+- Build 0 erreur, 0 avertissement. 9 340 réussites, 19 ignorés, 0 échec. Marqueur vert api-mail. Passe qualité §Q effectuée sur le diff (outil natif /simplify absent dans Codex), réutilisation de SendThroughAsync, contrôles mécaniques sans résultat, aucune simplification supplémentaire.
+- DoD : 13/13 critères exécutables satisfaits, CODE-045 reste au statut task, prévention dans conventions/csharp.md. Recette manuelle au HAG. Suite : /review task-579 --code.
+
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- api-mail approved at `14e100a85ff6c0bde0b53719bb2ad17a2e0dec4d`. Relecteur indépendant `reviewer` (Claude CLI, agent projet). Serena : indisponible (initialisation refusée), repli Grep/Read et git grep.
+- ✅ SmtpService.cs, validation du contenu avant construction MIME, ni nouvelle erreur ni journal ni accès à la base. ✅ SmtpServiceCoverageTests.cs et SendPathsEndToEndTests.cs, tests unitaires et vraie remise, filtres MVC alignés. Aucun parcours client modifié. Aucun bloquant ni arbitrage.
+- ⚠️ Suggestions sans blocage. SmtpService.cs:455, l’extension générique peut imposer un choix manuel de logiciel et plusieurs pièces sans nom sont homonymes. Examiner un suffixe distinct et une extension adaptée si le besoin se présente. SendPathsEndToEndTests.cs:862, isoler la source du remplacement si la lecture par référence dépend un jour du statut annulé.
+
+| Règle 1b | AnUnnamedAttachment_ArrivesIntact | Rouge sur 56088339 |
+|---|---|---|
+| drafts/{id}/send | draft, vide et null | 2 collections vides après 200 |
+| sendmail | sendmail | collection vide après 200 |
+| pending-emails/{id}/send | confirmed | collection vide après 200 |
+| cancel-and-replace | replacement | collection vide après 200 |
+
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+
+
+### Passage 2 (validation finale) — APPROVED
+
+- Relecteur indépendant reviewer. Diff depuis 14e100a8 vide, aucun nouveau bloquant. Serena indisponible, repli git grep.
+- Build + tests : vert de /sonar réutilisé (14e100a8). 13 critères de DoD vérifiés, preuves rouges du premier passage confirmées, aucune adaptation de contrat. Socle et contrôle complémentaire E2E-DRAFT-002 v1 verts des deux côtés. Recette manuelle au HAG.
+- Amélioration continue — règle piece-acceptee-remise dans conventions/csharp.md et huit cas de test sur la perte silencieuse.
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+
+## Sonar log
+
+- Phase 1 verte (14e100a8). Aucun problème nouveau ou point sensible à revoir. Aucune correction, aucun test ajouté.
+- Phase 2 facultative, 0/5 itération. 24 problèmes historiques hors périmètre, aucun corrigé.
+- Release, 25 avertissements hors diff, 0 erreur. 9 336 réussites, 23 ignorés dont quatre tests PgBouncer passés en Debug, 0 échec. Les cinq rapports OpenCover ont été produits malgré l’avertissement VSTest sur le répertoire temporaire absent. Marqueur vert renouvelé.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 96,8 % | 100 % | +3,2 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
+| Duplication | 0,2 % | 0,2 % | 0 pt |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+
+## Lint log
+- skipped — no angular change
+
+
+## Lint mobile log
+- skipped — no mobile change
+
+
+## E2E log
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail | ✅ jouée | 1 vert | 161,530 s |
+| angular | api-mail | ✅ jouée | 2 verts | 158,858 s |
+| mobile | complément brouillon | ✅ jouée | 2 verts | 200,661 s |
+| angular | complément brouillon | ✅ jouée | 3 verts | 198,104 s |
+
+- Socle, montage partagé 96,246 s, suites mobile et Angular 42,709 et 59,905 s, parité 0,668 et 0,684 s, démontage 2,142 s.
+- Complément demandé dans la fiche via lane_cache.play_both, socle et E2E-DRAFT-002 v1 existant, porte verte sur les deux clients. Montage partagé 98,118 s, suites 86,917 et 99,136 s, parité 0,559 et 0,691 s, démontage 1,991 s.
+- Catalogue Api/Mail/e2e/scenarios.yml inchangé à 14e100a8. Aucun écran modifié, aucun flaky, aucune quarantaine ni divergence sur le périmètre joué. Quatre rapports exécutés sous /tmp/forge-e2e/task-579 et draft/. Démontages complets, ports libres, aucun conteneur résiduel.
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- `api-mail` — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/429 — `awaiting-human-merge` vers `develop`.
+

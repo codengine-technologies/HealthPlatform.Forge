@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques, backlog, dette, audit qualité.
 > **Document frère (vue produit / direction)** : [`E009-messagerie-securisee-sante.md`](./E009-messagerie-securisee-sante.md)
-> **Dernière mise à jour** : 2026-12-21 (v1.124)
+> **Dernière mise à jour** : 2026-12-21 (v1.125)
 >
 > **Continuité de l'historique** : les sauts de numérotation entre task-094,
 > task-153 et task-175 ne sont **pas** un retard de documentation. Sur la plage
@@ -809,6 +809,13 @@
   - changement visible sur le CDA dans weda2 ;
   - conflit d'un fichier de test avec task-391 (#318) : résolu le 2026-10-27 par un merge de `develop` dans la branche, suites et e2e rejoués verts. Mergé le même jour (`api-mail` `3ef4d75e`, `client-mobile` `053ff53a`) ;
   - divergence E2E-MAILBOX-002 signalée « à retirer » par la porte.
+
+### v1.125 — Remise des pièces jointes sans nom — task-579
+
+- [api-mail #429](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/429), commit `14e100a8`, CODE-045. Aucun paquet publié.
+- `src/Application/Services/Implementation/SmtpService.cs` construit le MIME avec toutes les pièces validées. Un nom nul, vide ou blanc devient `piece-jointe.bin`. La pièce conserve son type et ses octets. Plusieurs pièces sans nom peuvent donc être homonymes et certains logiciels demanderont de choisir une application pour les ouvrir.
+- Trois cas de `SmtpServiceCoverageTests` et cinq cas HTTP de `SendPathsEndToEndTests` ont reproduit le défaut avant correction. GreenMail confirme les octets reçus en envoi direct, depuis Redis, à la confirmation et en annulation-remplacement. Le serveur de test reprend les filtres MVC de production.
+- Debug, 9 340 réussites et 19 tests ignorés. Release avec couverture, 9 336 réussites et 23 ignorés dont quatre contrôles PgBouncer verts en Debug. Aucun échec. SonarQube OK, couverture du nouveau code de 96,8 % à 100 %, aucune nouvelle issue. Socle et E2E-DRAFT-002 verts sur les deux clients. Revue approuvée sans reprise.
 
 ### v1.124 — Refus de l’envoi d’un brouillon illisible — task-578
 
@@ -2183,6 +2190,7 @@ Audit grep complémentaires pour les couches 2 / 2bis / 3 (tasks 021 / 022 / 023
 
 | Task | Apport principal | Règles touchées |
 |------|------------------|-----------------|
+| task-579 | Remise intégrale des pièces sans nom avec un nom de secours. [api-mail #429](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/429). | Aucune règle clôturée |
 | task-578 | Envoi du brouillon interrompu si le corps est illisible, sans perte de la version enregistrée. [api-mail #426](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/426). | Aucune règle clôturée |
 | task-580 | Refus SMTP, brouillons et accusés de lecture. Diagnostics structurés sans réponse brute, contrôlés par capture des journaux des requêtes HTTP. [api-mail #425](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/425). | Aucune règle clôturée |
 | task-535 | **Le fichier HPRIM `.hpm` joint se lit à l'écran, accents justes (weda2 et mobile).** Aperçu texte d'un `.hpm` quel que soit le type MIME ; décodage aligné sur `HprimReader` (UTF-16, UTF-8, windows-1252, Mac Roman, DOS 850) ; aucun changement d'API ; scénario E2E-ATTACH-002. | — |
