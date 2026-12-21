@@ -202,14 +202,14 @@ lancer l'une après l'autre. Chacune reste mergeable seule.
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 47 s | 1 (51 s) | — | — | api-mail 1B/0T |
 | /develop | ok | 13 min 21 s | 3 (2 min 04 s) | 5 (51 min 05 s) | — | api-mail 3B/5T, synchronisation 1 |
-| /review-code | ok | 1 min 54 s | — | — | — | — |
+| /review-code | ok | 2 min 14 s | — | — | — | revue de la synchronisation 1 |
 | /sonar | ok | 43 min 49 s | 1 (1 min 37 s) | 5 (38 min 20 s) | 3 (1 min 54 s) | 1 itération(s), api-mail 1B/5T |
 | /lint-angular | skipped | 1.1 s | — | — | — | no angular change |
 | /lint-mobile | skipped | 0.4 s | — | — | — | no mobile change |
 | /e2e | ok | 3 min 11 s | — | — | — | e2e ×2 (2 min 34 s) |
 | /review | ok | 44 s | — | — | — | — |
 | /tech-writer | ok | 1 min 05 s | — | — | — | — |
-| **Total cycle** | | **1 h 05 min** | **5 (4 min 33 s)** | **10 (1 h 29 min)** | **3 (1 min 54 s)** | |
+| **Total cycle** | | **1 h 06 min** | **5 (4 min 33 s)** | **10 (1 h 29 min)** | **3 (1 min 54 s)** | |
 
 Autres commandes mesurées : restore ×1 (8.3 s)
 
@@ -285,6 +285,29 @@ La PR #425 est `CONFLICTING` depuis les merges de task-578 et task-579 sur `deve
 #### À corriger par la reprise
 
 - S1 — synchroniser `fix/hpf-task-580-…` avec `origin/develop` (`/develop task-580 --synchro`), en gardant les deux côtés.
+
+#### Arbitrage humain
+
+Aucun nouveau.
+
+### Passage 3 (revue de la synchronisation) — APPROVED
+
+- **api-mail** — approved at `b5f08aa55b8e6e7924413200fd5844a3368a3278` (fusion de la Synchronisation 1).
+- Résolution relue par `git show --remerge-diff b5f08aa5` et diffs contre les deux parents (`c37d33ec`, `a6e3e82c`). Relecteur : agent `reviewer`.
+  - `SendPathsEndToEndTests.SendThroughAsync` : `to` de task-580 gardé sur tous les cas ; cas `replacement` de task-579 intact (vise `AttachmentSubject`), cas `replace` intact (vise `ThreadReplySubject`). Retouches neutres : `original` → `seeded` (portée du `switch`), `Address` → `to` (défaut identique).
+  - Fusions automatiques : `SmtpService.cs` (catch de task-580 et `BuildMessageBodyAsync` de task-579 disjoints ; le corps MIME est construit hors du `try` de transmission, `SmtpFailureLog` ne lit que destinataires et domaines), `SmtpServiceCoverageTests.cs` (les deux côtés présents).
+  - Aucun test supprimé ni affaibli ; tests de refus de task-580, `DraftSendBody_*` de task-578 et `AnUnnamedAttachment_ArrivesIntact` de task-579 intacts.
+- Suggestion non bloquante : le filtre `AddFilter("Microsoft.AspNetCore", LogLevel.Warning)` du serveur de test (apporté par task-578) réduit ce que capture `AllLogCapture` pour toute la classe. Sans effet sur la preuve de task-580 (le `GlobalExceptionHandler` journalise hors de cette catégorie, au seuil de production) ; à savoir pour un futur test d'absence dans un journal ASP.NET Core de bas niveau.
+- S1 (synchroniser) : corrigé.
+- 4c `contract_impact.py check` (sortie 0) :
+  - api-mcp        : aucun impact
+  - client-mobile  : aucun impact (avertissement de lecture tolérante inchangé)
+  - client-angular : aucun impact (avertissement de lecture tolérante inchangé)
+- Serena : utilisé (4 recherches, par le relecteur).
+
+#### À corriger par la reprise
+
+Aucun.
 
 #### Arbitrage humain
 
