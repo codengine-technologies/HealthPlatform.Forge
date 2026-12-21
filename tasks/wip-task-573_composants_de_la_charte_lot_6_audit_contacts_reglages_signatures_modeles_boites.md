@@ -120,9 +120,10 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /start | ok | 1 min 44 s | — | — | — | — |
 | /develop | ok | 8 min 32 s | 5 (3 min 03 s) | 26 (1 h 09 min) | — | client-angular 5B/26T |
 | /review-code | ok | 54 s | — | — | — | — |
-| **Total cycle** | | **11 min 10 s** | **5 (3 min 03 s)** | **26 (1 h 09 min)** | **0 (0.0 s)** | |
+| /lint-angular | ok | 6 min 53 s | 1 (31 s) | 1 (3 min 23 s) | — | 1 itération(s), client-angular 1B/1T |
+| **Total cycle** | | **18 min 04 s** | **6 (3 min 34 s)** | **27 (1 h 13 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×7 (2 min 36 s)
+Autres commandes mesurées : lint ×13 (5 min 08 s)
 
 ## Develop log
 
@@ -193,3 +194,13 @@ client-mobile  : aucun impact
 client-angular : aucun impact
 ```
 - Les trois montages de développement ont signalé le délai de démontage à 3 minutes. Contrôles effectués après arrêt, les six ports sont libres, aucun conteneur de test résiduel.
+
+## Lint log
+
+- Mode A. Base origin/feature/nova-mss-weda-integration à 3db75cc9, périmètre lint MSS. Nx affected a contrôlé quatre projets malgré le filtre, donc repli task-367 avec nx run-many sur mss, mss-lib et mss-e2e. ESLint JSON et correcteur sur les 37 fichiers de la tâche. Aucun changement de code.
+- Les 37 avertissements sont identiques avant et après. 27 fichiers ignorés, 4 longueurs de fichier, 5 exemples JSDoc manquants, 1 complexité hors des lignes ajoutées. Aucun correctif manuel.
+- Deux builds affectés verts dont weda2 en cache, sans restriction de périmètre. Tests avec couverture sans cache, 5 624 tests dans quatre projets, zéro échec, zéro omission. Vert complet de /develop inchangé.
+
+| Itération | Erreurs avant | Après | Avertissements avant | Après | Build | Tests |
+|---|---|---|---|---|---|---|
+| 1 | 0 | 0 | 37 | 37 | ✅ | ✅ |
