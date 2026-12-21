@@ -8,6 +8,17 @@ from .isolation import mounts
 
 
 class Controls(unittest.TestCase):
+    def test_dispatch_campaign_identifier_and_secret(self):
+        import json
+        import time
+        with patch.object(night,'git',return_value=b'a'*40), patch.object(night.subprocess,'run') as ssh:
+            ssh.return_value.stdout = b'{}'
+            night.dispatch('forge-2',{'mode':'discover'},time.time()+300)
+            self.assertRegex(json.loads(ssh.call_args.kwargs['input'])['token'],r'^[a-f0-9]{32}$')
+            with self.assertRaisesRegex(ValueError,'sensible'):
+                night.dispatch('forge-2',{'unit':{'token':'fictif123456789'}},time.time()+300)
+            ssh.assert_called_once()
+
     def test_allocation(self):
         self.assertEqual(Counter(h.bucket(i) for i in range(100)),h.CFG['weights'])
 

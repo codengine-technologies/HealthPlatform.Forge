@@ -58,10 +58,13 @@ def dispatch(vm,request,deadline):
     seconds = int(deadline-time.time())
     if seconds<90:
         raise TimeoutError()
+    # Contrôler toutes les données entrantes, avant d'ajouter l'UUID local
+    # que le protocole de worker appelle « token ».
+    incoming = json.dumps(request,ensure_ascii=False)
+    if 'token' in request or any(rx.search(incoming) for _,rx in audit.SENSITIVE):
+        raise ValueError('entrée sensible')
     request.update(token=uuid.uuid4().hex,minutes=max(1,(seconds-30)//60))
     payload = json.dumps(request,ensure_ascii=False)
-    if any(rx.search(payload) for _,rx in audit.SENSITIVE):
-        raise ValueError('entrée sensible')
     cmd = (f'set -eo pipefail; umask 077; cd ~/HealthPlatform; git fetch -q origin develop; '
            f'git diff --exit-code --quiet {sha} origin/develop -- Tools/bughunter Tools/audit CLAUDE.md AGENTS.md; '
            'dir=$(mktemp -d); git archive origin/develop Tools/audit Tools/bughunter '
