@@ -1,0 +1,215 @@
+# task-585 — [BUG] Un document résolu repasse en attente au retour d’Archive
+
+**Repos**: api-mail
+**Dependencies**: aucune
+**Type**: fix
+**Catégorie**: BUGFIX
+**Priorité**: **2**
+**Origine**: BugHunter BH-71e5638a12594239 (P1)
+
+Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-71e5638a12594239).
+
+## Titre
+[BUG] Un document résolu repasse en attente au retour d’Archive
+
+## Sévérité
+MAJOR — Démontré au dépôt, l’unique document suivi perd son état résolu à la relecture malgré la conservation de l’acte. À l’écran, le médecin pourrait croire que le document reste à traiter et refaire l’acquittement. Aucun doublon ni effacement irréversible démontré.
+
+## Fonctionnalité concernée
+Messages · Archivage et retour en boîte de réception · Suivi des acquittements (api-mail)
+
+## Description du problème
+Au retour d’Archive, le serveur fournit un nouvel UID. La synchronisation enregistre le contenu complet dans INBOX avant la mise à jour locale du déplacement, alors que le document source porte encore la résolution.
+
+La lecture du document renvoie Pending après le retour alors qu’elle renvoyait Resolved dans Archive.
+
+## Impact utilisateur et métier
+Démontré au dépôt, l’unique document suivi perd son état résolu à la relecture malgré la conservation de l’acte. À l’écran, le médecin pourrait croire que le document reste à traiter et refaire l’acquittement. Aucun doublon ni effacement irréversible démontré.
+
+## Prérequis de reproduction
+Recette proposée, non exécutée à l’écran. Boîte de test avec deux sessions, dossiers INBOX et Archive de générations connues, serveur renvoyant les nouveaux UID, possibilité de suspendre la mise à jour locale. Un seul message fictif avec un document de test signalé, suivi, de clé stable et sans copie initiale.
+
+## Étapes de reproduction manuelle
+Procédure proposée. Seule la preuve automatisée a été exécutée.
+
+1. Dans la boîte de réception, ouvrir le message de test et marquer son document résolu.
+2. Déplacer le message vers Archive sans synchronisation concurrente et vérifier dans le détail que le document reste résolu.
+3. Depuis Archive, déplacer le message vers la boîte de réception. Suspendre la première session après le déplacement serveur et avant RekeyMovedMailsAsync.
+4. Dans la seconde session, synchroniser la boîte de réception et attendre l’enregistrement complet du nouvel UID sans purger Archive.
+5. Reprendre la première session et rouvrir le détail hors cache après disparition de la ligne source.
+
+## Résultat observé
+La lecture du document renvoie Pending après le retour alors qu’elle renvoyait Resolved dans Archive.
+
+## Résultat attendu
+Le document reste résolu et conserve le même acte de résolution, une seule fois.
+
+## Critères d'acceptation
+La recette est exploitable si la cible est enrichie avant le retrait de la source, si les deux clés sont identiques et si un seul document demeure ensuite. Le résultat est conforme si le détail renvoie Resolved avec l’acte initial unique. Pending constitue un échec.
+
+## Preuve automatisée
+Test mss.mail.infrastructure.tests.Repository.BugHunterTests.RetourArchive_CibleDejaSynchronisee_ConserveLaResolution dans tests/mss.mail.infrastructure.tests/BugHunterTests.cs, à ajouter tel quel au dépôt api-mail (données synthétiques) :
+
+```diff
+diff --git a/tests/mss.mail.infrastructure.tests/BugHunterTests.cs b/tests/mss.mail.infrastructure.tests/BugHunterTests.cs
+new file mode 100644
+index 00000000..e28f50f5
+--- /dev/null
++++ b/tests/mss.mail.infrastructure.tests/BugHunterTests.cs
+@@ -0,0 +1,90 @@
++using HealthPlatform.Dtos.Mss;
++using Microsoft.EntityFrameworkCore;
++using Microsoft.Extensions.Logging.Abstractions;
++using mss.mail.application.Models;
++using mss.mail.domain.Enums;
++using mss.mail.Domain.Entities.MailDb;
++using mss.mail.infrastructure.tests.Helpers;
++using mss.mail.Infrastructure.Repositories.MailDb;
++
++namespace mss.mail.infrastructure.tests.Repository;
++
++public sealed class BugHunterTests
++{
++    [Fact]
++    public async Task RetourArchive_CibleDejaSynchronisee_ConserveLaResolution()
++    {
++        const string adresse = "dr.exemple@exemple.test";
++        var date = new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc);
++        var ct = TestContext.Current.CancellationToken;
++        using var db = TestDbContextFactory.Create();
++        var boite = new UserContextInfo { Email = adresse };
++        using var mails = new MailRepository(db, boite, NullLogger<MailRepository>.Instance);
++        using var actes = new BiologyAckRepository(db, boite, NullLogger<BiologyAckRepository>.Instance);
++        db.MailFolders.AddRange(
++            new MailFolder { Path = "INBOX", Name = "INBOX", UidValidity = 11 },
++            new MailFolder { Path = "Archive", Name = "Archive", UidValidity = 22 });
++        await db.SaveChangesAsync(ct);
++
++        MailDto Message(uint uid) => new()
++        {
++            FolderPath = "INBOX", Uid = uid, MessageId = "message-test",
++            From = new() { Address = adresse }, Subject = "test", SentDate = date, ArrivalDate = date,
++            Content = new()
++            {
++                MedicalDocuments =
++                [
++                    new MailMedicalDocumentDto
++                    {
++                        Format = "CDA", DocumentId = "document-test", SetId = "lot-test", Version = "1",
++                        Category = new() { Type = "Bio" }, HasBiologyResults = true,
++                        BiologyResults = [new() { Name = "test", PrimaryValue = "test", IsFlagged = true }]
++                    }
++                ]
++            }
++        };
++
++        var origine = await mails.AddNewMail(Message(10));
++        var source = await db.MailMedicalDocuments.SingleAsync(d => d.MailId == origine, ct);
++        Assert.False(string.IsNullOrEmpty(source.AnchorKey));
++        var acteId = await actes.AddAsync(new BiologyAck
++        {
++            MedicalDocumentId = source.Id, Action = BiologyAckActionType.MarkResolved,
++            CreatedByUserEmail = adresse, CreatedAt = date.AddMinutes(1)
++        }, ct);
++        var acte = await db.BiologyAcks.AsNoTracking().SingleAsync(ct);
++        Assert.Equal(source.AnchorKey, acte.AnchorKey);
++        Assert.Equal(source.Id, acte.MedicalDocumentId);
++
++        // Témoin sans concurrence à l'aller.
++        await mails.RekeyMovedMailsAsync("INBOX", "Archive", [new MailUidRemap(10, 20)], ct);
++        var archive = await mails.GetMailAsync("Archive", 20, MailBuildType.WithContent);
++        Assert.NotNull(archive?.Content);
++        var avant = Assert.Single(archive.Content.MedicalDocuments);
++        Assert.Equal(acteId, avant.LastBiologyAck?.Id);
++        Assert.Equal(BiologyAckResolutionState.Resolved, avant.BiologyAckState);
++
++        // Au retour, la synchronisation finit l'ingestion avant la mise à jour locale du déplacement.
++        var cible = await mails.AddNewMail(Message(30));
++        var copie = await db.MailMedicalDocuments.AsNoTracking().SingleAsync(d => d.MailId == cible, ct);
++        Assert.NotEqual(source.Id, copie.Id);
++        Assert.Equal(source.AnchorKey, copie.AnchorKey);
++        var avantRetour = await db.BiologyAcks.AsNoTracking().SingleAsync(ct);
++        Assert.Equal(source.Id, avantRetour.MedicalDocumentId);
++
++        await mails.RekeyMovedMailsAsync("Archive", "INBOX", [new MailUidRemap(20, 30)], ct);
++        db.ChangeTracker.Clear();
++        var unique = await db.MailMedicalDocuments.AsNoTracking().SingleAsync(ct);
++        Assert.Equal(source.AnchorKey, unique.AnchorKey);
++        var conserve = await db.BiologyAcks.AsNoTracking().SingleAsync(ct);
++        Assert.Equal(acteId, conserve.Id);
++        Assert.Equal(BiologyAckActionType.MarkResolved, conserve.Action);
++        var retour = await mails.GetMailAsync("INBOX", 30, MailBuildType.WithContent);
++        Assert.NotNull(retour?.Content);
++        var apres = Assert.Single(retour.Content.MedicalDocuments);
++        Assert.Equal(unique.Id, apres.Id);
++        Assert.True(apres.IsTracked);
++        Assert.True(retour.HasAbnormalBiology);
++        Assert.Equal(BiologyAckResolutionState.Resolved, apres.BiologyAckState);
++    }
++}
+```
+
+`dotnet test tests/mss.mail.infrastructure.tests --filter FullyQualifiedName=mss.mail.infrastructure.tests.Repository.BugHunterTests.RetourArchive_CibleDejaSynchronisee_ConserveLaResolution`
+
+Avant correction, deux échecs attendus et observés sur a6e3e82c74939b4822984adbcb0310669bbfd113. Assertion relevée « Assert.Equal() Failure: Values differ
+Expected: Resolved
+Actual:   Pending ».
+
+## Analyse technique
+Le Fact appelle MailRepository.AddNewMail deux fois, BiologyAckRepository.AddAsync, RekeyMovedMailsAsync à l’aller puis au retour et GetMailAsync avec contenu. MailRepository.cs:374 et 715-717 calcule la clé et tente le rattachement avant la collision. DocumentWorkStateRelinker.cs:78-89 ignore alors l’acte encore lié. MailRepository.cs:4499-4522 retire la source sans la reprise de DeleteMailsByUidsAsync aux lignes 4392-4397. MailDataContext.cs:622-630 prévoit SET NULL. La lecture aux lignes 5709-5758 filtre par identifiant de document. L’essai utilise le paquet HealthPlatform.Dtos.Mss 667.0.0 et EF Core InMemory, avec les entités suivies lors de la suppression puis une relecture après vidage du suivi. L’ordre est imposé séquentiellement. La survenue de cet ordre entre sessions, PostgreSQL, HTTP et l’écran restent à vérifier.
+
+Contrat vérifié dans api-mail/src/Application/Services/Repository/IMailRepository.cs:482-497 (données conservées lors du déplacement), api-mail/src/Infrastructure/Repositories/MailDb/DocumentWorkStateRelinker.cs:36-47 (ordre indifférent, candidat unique, acte inchangé), api-mail/src/Domain/Entities/MailDb/BiologyAck.cs:18-31 et dtos-mss/MailMedicalDocumentDto.cs:174-181 (dernier acte MarkResolved).. Invariant — Après le déplacement, si un seul document conserve l’identité d’origine et si la dernière action reste la résolution, ce document doit rester résolu.
+
+## Pistes de correction
+Comparer le traitement des clés de la source supprimée avec RelinkAfterPurgeAsync. Vérifier la conservation de l’acte existant et l’absence de rattachement en cas d’ambiguïté.
+
+## Recette après correction
+1. Retour avec cible déjà enrichie et unique, le détail indique Resolved et contient une seule fois le même acte avec sa date et son auteur. 2. Aller et retour sans collision, le même état et le même acte sont conservés. 3. Deux candidats survivants de même clé, aucun ne reçoit l’acte orphelin. 4. Une version différente ne reprend aucun acte de la version précédente.
+
+## Traçabilité
+Finding BH-71e5638a12594239, investigation 60e202c094474888bdb0f28cfca5eb95, unité 0085e951fb92d9a8d399b2823a11d27b1fbc0cd12fdbd9f4c994bfd74a6c01d0, détection 2026-12-21.
+Versions {"api-mail": "a6e3e82c74939b4822984adbcb0310669bbfd113", "dtos-mss": "db403b16d2e909bc90514bd27e454fa231537e4d"}. Diff et sorties des deux essais dans state/proofs/60e202c094474888bdb0f28cfca5eb95.json.
+
+## Objectif
+Le document reste résolu et conserve le même acte de résolution, une seule fois.
+
+## Definition of Done
+- [ ] Reprendre mss.mail.infrastructure.tests.Repository.BugHunterTests.RetourArchive_CibleDejaSynchronisee_ConserveLaResolution, prouver le rouge initial et le vert après correction.
+- [ ] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
+- [ ] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
+- [ ] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
+- [ ] Vérifier les critères ci-dessus et consigner la prévention.
+
+## Manual Test Plan
+cd Api/Mail && dotnet build --no-restore tests/mss.mail.infrastructure.tests/mss.mail.infrastructure.tests.csproj && dotnet test --no-restore --no-build tests/mss.mail.infrastructure.tests/mss.mail.infrastructure.tests.csproj --filter "FullyQualifiedName=mss.mail.infrastructure.tests.Repository.BugHunterTests.RetourArchive_CibleDejaSynchronisee_ConserveLaResolution"
+
+Recette proposée, non exécutée à l’écran. Boîte de test avec deux sessions, dossiers INBOX et Archive de générations connues, serveur renvoyant les nouveaux UID, possibilité de suspendre la mise à jour locale. Un seul message fictif avec un document de test signalé, suivi, de clé stable et sans copie initiale.
+
+1. Dans la boîte de réception, ouvrir le message de test et marquer son document résolu.
+2. Déplacer le message vers Archive sans synchronisation concurrente et vérifier dans le détail que le document reste résolu.
+3. Depuis Archive, déplacer le message vers la boîte de réception. Suspendre la première session après le déplacement serveur et avant RekeyMovedMailsAsync.
+4. Dans la seconde session, synchroniser la boîte de réception et attendre l’enregistrement complet du nouvel UID sans purger Archive.
+5. Reprendre la première session et rouvrir le détail hors cache après disparition de la ligne source.
+
+1. Retour avec cible déjà enrichie et unique, le détail indique Resolved et contient une seule fois le même acte avec sa date et son auteur. 2. Aller et retour sans collision, le même état et le même acte sont conservés. 3. Deux candidats survivants de même clé, aucun ne reçoit l’acte orphelin. 4. Une version différente ne reprend aucun acte de la version précédente.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : hors couloir — correctif de fiabilité d’une fonctionnalité existante
+- **Vague Ségur** : hors Ségur — aucune exigence nouvelle, comportement existant rétabli
+- **Exigences DSR honorées** : non applicable — aucune exigence DSR nouvelle, comportement existant rétabli
+- **INS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Authentification PS** : concerné — le défaut porte sur ce point : la correction le rétablit sans l’élargir (voir Analyse technique)
+- **Habilitations** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Interop CI-SIS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Tracé PGSSI-S** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Consentement patient** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Référentiels métier** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Hébergement HDS** : inchangé — aucun nouvel emplacement de données de santé
+- **AIPD / impact RGPD** : inchangé — aucun nouveau traitement de données personnelles
+- **MSSanté** : concerné — le défaut porte sur ce point : la correction le rétablit sans l’élargir (voir Analyse technique)
+- **Sécurité / confidentialité** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+
+Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-585.md.
+
+Empreinte BugHunter 71e5638a12594239560bbf3bddc2e9d6cdafbfee8157f549ecbf6818c934a26d

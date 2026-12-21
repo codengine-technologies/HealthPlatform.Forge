@@ -1,0 +1,262 @@
+# task-589 — [BUG] Après une panne, les nouveaux messages de la boîte de réception ne se chargent plus
+
+**Repos**: api-mail
+**Dependencies**: aucune
+**Type**: fix
+**Catégorie**: BUGFIX
+**Priorité**: **2**
+**Origine**: BugHunter BH-70a53e98b2ef8e64 (P1)
+
+Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-70a53e98b2ef8e64).
+
+## Titre
+[BUG] Après une panne, les nouveaux messages de la boîte de réception ne se chargent plus
+
+## Sévérité
+MAJOR — Démontré en mémoire — le chargement d’un nouvel en-tête est bloqué malgré la reprise du service simulé. Risque à l’écran — une page contenant un nouveau message pourrait rester en chargement puis afficher une erreur à chaque tentative sur cette instance. Aucune perte de courrier démontrée.
+
+## Fonctionnalité concernée
+Messages — chargement de la boîte de réception en ligne (api-mail)
+
+## Description du problème
+La lecture en ligne récupère un en-tête absent du dépôt. La libération Redis échoue une fois. Sur la même instance, une autre requête demande un nouvel en-tête du même dossier.
+
+Le contrôleur relit le message 2 déjà enregistré. La lecture du message 3 reste en attente jusqu’à l’annulation à 2 s, avant toute nouvelle prise Redis.
+
+## Impact utilisateur et métier
+Démontré en mémoire — le chargement d’un nouvel en-tête est bloqué malgré la reprise du service simulé. Risque à l’écran — une page contenant un nouveau message pourrait rester en chargement puis afficher une erreur à chaque tentative sur cette instance. Aucune perte de courrier démontrée.
+
+## Prérequis de reproduction
+Banc isolé, même instance d’API, boîte fictive dr.exemple@exemple.test en ligne, INBOX sans regroupement par conversation, dépôt vide et trois en-têtes synthétiques disponibles successivement. Pouvoir simuler une unique erreur de restitution Redis.
+
+## Étapes de reproduction manuelle
+Procédure proposée. Seule la preuve automatisée a été exécutée.
+
+1. Depuis Messagerie, ouvrir la boîte de réception après le retour du service. Si le 503 d’entrée est simulé, cliquer sur Réessayer puis ouvrir INBOX.
+2. Charger le message 1 normalement.
+3. Faire arriver le 2 et actualiser en simulant un délai dépassé uniquement au rendu Redis de cette lecture.
+4. Rétablir Redis puis relire le 2 déjà enregistré.
+5. Faire arriver le 3, encore absent du dépôt, et actualiser le même dossier sur la même instance. Cette recette écran reste à exécuter. Le Fact appelle directement le contrôleur pour les étapes 2 à 5.
+
+## Résultat observé
+Le contrôleur relit le message 2 déjà enregistré. La lecture du message 3 reste en attente jusqu’à l’annulation à 2 s, avant toute nouvelle prise Redis.
+
+## Résultat attendu
+Le message 2 reste consultable et la demande suivante renvoie le message 3 sans redémarrage de l’instance.
+
+## Critères d'acceptation
+1. La première lecture renvoie uniquement l’UID 1. 2. L’incident est injecté au deuxième rendu, après enregistrement du 2. 3. La relecture du 2 renvoie cet UID sans nouvelle prise Redis. 4. La lecture du 3 renvoie un OkObjectResult contenant uniquement cet UID avant l’annulation de garde.
+
+## Preuve automatisée
+Test mss.mail.api.tests.BugHunterTests.LaReceptionResteLisibleApresUnePanneDeLiberationRedis dans tests/mss.mail.api.tests/BugHunterTests.cs, à ajouter tel quel au dépôt api-mail (données synthétiques) :
+
+```diff
+diff --git a/tests/mss.mail.api.tests/BugHunterTests.cs b/tests/mss.mail.api.tests/BugHunterTests.cs
+new file mode 100644
+index 00000000..89042731
+--- /dev/null
++++ b/tests/mss.mail.api.tests/BugHunterTests.cs
+@@ -0,0 +1,139 @@
++using Ardalis.Result;
++using HealthPlatform.Dtos.Mss;
++using HealthPlatform.Host.Sdk.Services;
++using MailKit;
++using Microsoft.AspNetCore.Mvc;
++using Microsoft.Extensions.Logging.Abstractions;
++using mss.mail.api.Controllers.V1;
++using mss.mail.api.Helpers;
++using mss.mail.Application;
++using mss.mail.application.Services.Implementation;
++using mss.mail.application.Services.Interfaces;
++using mss.mail.application.Services.Repository;
++using mss.mail.application.Session;
++using mss.mail.domain.Enums;
++using mss.mail.Domain.Entities.MailDb;
++using NSubstitute;
++using StackExchange.Redis;
++
++namespace mss.mail.api.tests;
++
++public sealed class BugHunterTests
++{
++    [Fact]
++    public async Task LaReceptionResteLisibleApresUnePanneDeLiberationRedis()
++    {
++        const string dossier = "INBOX";
++        var ct = TestContext.Current.CancellationToken;
++        using var sessions = new MailClientSessionManager(NullLogger<MailClientSessionManager>.Instance);
++        var redis = Substitute.For<IConnectionMultiplexer>();
++        var db = Substitute.For<IDatabase>();
++        redis.GetDatabase().Returns(db);
++        var prises = 0;
++        var rendus = 0;
++        var panne = new TimeoutException("Libération Redis simulée");
++        db.StringSetAsync(Arg.Any<RedisKey>(), Arg.Any<RedisValue>(), Arg.Any<TimeSpan?>(), When.NotExists)
++            .Returns(_ => { prises++; return true; });
++        db.ScriptEvaluateAsync(Arg.Any<string>(), Arg.Any<RedisKey[]>(), Arg.Any<RedisValue[]>(), Arg.Any<CommandFlags>())
++            .Returns(_ => ++rendus == 2
++                ? Task.FromException<RedisResult>(panne)
++                : Task.FromResult(RedisResult.Create((RedisValue)1)));
++        var verrous = new RedisDistributedLockService(redis, NullLogger<RedisDistributedLockService>.Instance);
++
++        var stock = new Dictionary<uint, MailDto>();
++        var depot = Substitute.For<IMailRepository>();
++        depot.GetMailsByUidsAsync(dossier, Arg.Any<IEnumerable<uint>>(), MailBuildType.Header, Arg.Any<bool>())
++            .Returns(c => c.ArgAt<IEnumerable<uint>>(1).Where(stock.ContainsKey).ToDictionary(id => id, id => stock[id]));
++        depot.AddNewMail(Arg.Any<MailDto>()).Returns(c =>
++        {
++            var mail = c.Arg<MailDto>();
++            stock[mail.Uid] = mail;
++            return Guid.Empty;
++        });
++
++        var connexion = Substitute.For<IImapConnectionService>();
++        var client = Substitute.For<IImapClientWrapper>();
++        var boite = Substitute.For<IMailFolder>();
++        var constructeur = Substitute.For<IEmailBuildingService>();
++        connexion.ConnectInternalAsync(Arg.Any<CancellationToken>()).Returns(Result<IImapClientWrapper>.Success(client));
++        client.GetFolderAsync(dossier, Arg.Any<CancellationToken>()).Returns(boite);
++        boite.IsOpen.Returns(true);
++        var resumes = new Dictionary<uint, IMessageSummary>();
++        foreach (var id in new uint[] { 1, 2, 3 })
++        {
++            var resume = Substitute.For<IMessageSummary>();
++            resume.UniqueId.Returns(new UniqueId(id));
++            resumes[id] = resume;
++            constructeur.BuildHeaderOnlyMailDto(dossier, new UniqueId(id), resume)
++                .Returns(new MailDto { FolderPath = dossier, Uid = id });
++        }
++        boite.FetchAsync(Arg.Any<IList<UniqueId>>(), Arg.Any<IFetchRequest>(), Arg.Any<CancellationToken>())
++            .Returns(c => Task.FromResult<IList<IMessageSummary>>(c.Arg<IList<UniqueId>>().Select(u => resumes[u.Id]).ToList()));
++
++        Task<IActionResult> Lire(string ids, CancellationToken token)
++        {
++            var contexte = new UserContextInfo { Email = "dr.exemple@exemple.test" };
++            var mode = Substitute.For<IConnectionModeService>();
++            mode.IsOnlineMode.Returns(true);
++            var cache = Substitute.For<IResilientCacheService>();
++            var audit = Substitute.For<IAuditService>();
++            var dossiers = Substitute.For<IFolderRepository>();
++            var flags = Substitute.For<IEmailFlagService>();
++            var imap = new ImapService(NullLogger<ImapService>.Instance, sessions, contexte, depot,
++                Substitute.For<IMailMessagePublisher>(), cache, verrous, Substitute.For<IMailEnrichmentNotifier>(),
++                dossiers, connexion, Substitute.For<IIheXdmProcessingService>(), constructeur, audit,
++                Substitute.For<IHtmlBodySanitizer>());
++            var fournisseurs = new MailDataProviderFactory(mode,
++                new OnlineMailDataProvider(imap, depot, NullLogger<OnlineMailDataProvider>.Instance),
++                new OfflineMailDataProvider(dossiers, depot, NullLogger<OfflineMailDataProvider>.Instance),
++                NullLogger<MailDataProviderFactory>.Instance);
++            var controleur = new MailController(NullLogger<MailController>.Instance,
++                new ServiceImplementation(imap, Substitute.For<ISmtpService>(), flags),
++                Substitute.For<IEmailSummaryService>(), new ModelStateLogger(NullLogger<ModelStateLogger>.Instance),
++                cache, Substitute.For<IFeatureFlagService>(), mode, Substitute.For<IPendingActionService>(),
++                fournisseurs, Substitute.For<IMdnService>(), flags, Substitute.For<IImapFolderService>(),
++                Substitute.For<IDraftCacheRepository>(), Substitute.For<IMailCancellationService>(), audit, depot, contexte);
++            return controleur.GetEmailsByIdsAsync(dossier, ids, token, includeThreadCounts: false);
++        }
++
++        Assert.Empty(stock);
++        var premiere = await Lire("1", ct);
++        var ok = Assert.IsType<OkObjectResult>(premiere);
++        var liste = Assert.IsType<List<MailDto>>(ok.Value);
++        var premier = Assert.Single(liste);
++        Assert.Equal(1u, premier.Uid);
++        Assert.Equal(1, rendus);
++
++        // Le contrat laisse libre de transmettre ou d'absorber la panne de restitution.
++        try
++        {
++            await Lire("2", ct);
++        }
++        catch (TimeoutException ex) when (ReferenceEquals(ex, panne)) { }
++        Assert.Equal(2, rendus);
++        Assert.True(stock.ContainsKey(2));
++
++        // Contrôle négatif après la panne : un en-tête enregistré se relit sans verrou de récupération.
++        var relecture = await Lire("2", ct);
++        var reponse = Assert.IsType<OkObjectResult>(relecture);
++        var enTetes = Assert.IsType<List<MailDto>>(reponse.Value);
++        var relu = Assert.Single(enTetes);
++        Assert.Equal(2u, relu.Uid);
++        Assert.Equal(2, prises);
++        Assert.False(stock.ContainsKey(3));
++        Assert.True(resumes.ContainsKey(3));
++
++        // Toutes les dépendances répondent immédiatement. Borner seulement l'attente de la nouvelle lecture.
++        using var limite = CancellationTokenSource.CreateLinkedTokenSource(ct);
++        limite.CancelAfter(TimeSpan.FromSeconds(2));
++        IActionResult? suite = null;
++        try
++        {
++            suite = await Lire("3", limite.Token);
++        }
++        catch (OperationCanceledException) when (limite.IsCancellationRequested && !ct.IsCancellationRequested) { }
++        var etat = suite?.GetType().Name ?? "annulation après 2 s";
++        Assert.True(suite is OkObjectResult { Value: List<MailDto> mails } && mails is [{ Uid: 3 }],
++            $"INBOX devait livrer le nouvel en-tête 3. Résultat : {etat}. Prises Redis avant et après la lecture : 2 et {prises}.");
++    }
++}
+```
+
+`dotnet test tests/mss.mail.api.tests --filter FullyQualifiedName=mss.mail.api.tests.BugHunterTests.LaReceptionResteLisibleApresUnePanneDeLiberationRedis`
+
+Avant correction, deux échecs attendus et observés sur a6e3e82c74939b4822984adbcb0310669bbfd113. Assertion relevée « INBOX devait livrer le nouvel en-tête 3. Résultat : annulation après 2 s. Prises Redis avant et après la lecture : 2 et 2. ».
+
+## Analyse technique
+MailController.GetEmailsByIdsAsync (ligne 488) appelle OnlineMailDataProvider.GetEmailHeadersAsync (ligne 77). ImapService.FetchEmailsInternalAsync consulte IMailRepository.GetMailsByUidsAsync (ligne 2755). Seuls les absents passent par FetchMissingUidsWithLocksAsync. Son finally (2868-2871) appelle ReleaseFetchLocksAsync. RedisDistributedLockService.cs:89-94 laisse remonter l’erreur du script avant le rendu local (ImapService.cs:2995-3005). MailClientSessionManager est partagé par instance (src/Application/Extensions/ServiceCollectionExtensions.cs:273). MailboxLockHandle.cs:50-73 et 161-179 expliquent pourquoi la référence persiste. Le Fact utilise le contrôleur, les services de lecture et les deux gestionnaires de verrous réels, avec dépôt, transport Redis et IMAP simulés. Il ne traverse ni HTTP ni les écrans. Les deux secondes bornent le test. Le délai interne de trois minutes par attente est lu dans MailClientSessionManager.cs:626. Le 503 initial de CODE-025 ne déclenche pas ce défaut.
+
+Contrat vérifié dans api-mail/src/Application/Services/Implementation/ImapService.cs:2980-2986, contrat de ReleaseFetchLocksAsync, restitution inconditionnelle du verrou local. Portée par boîte et dossier dans api-mail/src/Application/Session/MailClientSessionManager.cs:560-577. Invariant — Une fois la lecture terminée, son verrou local doit être disponible pour les en-têtes suivants du même dossier, même si la restitution du verrou distribué échoue.
+
+## Pistes de correction
+Garantir le rendu du verrou local sur chaque sortie de la lecture, y compris si Redis lève une exception. Vérifier séparément le traitement de l’erreur distribuée.
+
+## Recette après correction
+Rejouer le Fact inchangé. Vérifier la restitution du verrou local après succès et après incident Redis. Sur le banc, vérifier que le 3 apparaît une seule fois après actualisation, que le 2 reste lisible et qu’une ouverture normale sans panne affiche toujours les messages. Vérifier séparément que Réessayer après le seul 503 initial permet toujours d’ouvrir la boîte.
+
+## Traçabilité
+Finding BH-70a53e98b2ef8e64, investigation 1c03d636394b45ed9e3ba8a1c789dc51, unité 0152fa515c47f12fafaff37a1f1cb5eadf0811b72f2438e44a8c958fe71d81cf, détection 2026-12-21.
+Versions {"api-mail": "a6e3e82c74939b4822984adbcb0310669bbfd113", "client-angular": "bf95153e899be2bfd1f00583d7d93ce53c0dc7c1", "client-mobile": "cf4ec4d8302cd66939acf994dfd564c69ba9dcd7", "dtos-mss": "db403b16d2e909bc90514bd27e454fa231537e4d"}. Diff et sorties des deux essais dans state/proofs/1c03d636394b45ed9e3ba8a1c789dc51.json.
+
+## Objectif
+Le message 2 reste consultable et la demande suivante renvoie le message 3 sans redémarrage de l’instance.
+
+## Definition of Done
+- [ ] Reprendre mss.mail.api.tests.BugHunterTests.LaReceptionResteLisibleApresUnePanneDeLiberationRedis, prouver le rouge initial et le vert après correction.
+- [ ] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
+- [ ] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
+- [ ] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
+- [ ] Vérifier les critères ci-dessus et consigner la prévention.
+
+## Manual Test Plan
+cd Api/Mail && dotnet build tests/mss.mail.api.tests --no-restore && dotnet test tests/mss.mail.api.tests --no-restore --no-build --filter FullyQualifiedName=mss.mail.api.tests.BugHunterTests.LaReceptionResteLisibleApresUnePanneDeLiberationRedis
+
+Banc isolé, même instance d’API, boîte fictive dr.exemple@exemple.test en ligne, INBOX sans regroupement par conversation, dépôt vide et trois en-têtes synthétiques disponibles successivement. Pouvoir simuler une unique erreur de restitution Redis.
+
+1. Depuis Messagerie, ouvrir la boîte de réception après le retour du service. Si le 503 d’entrée est simulé, cliquer sur Réessayer puis ouvrir INBOX.
+2. Charger le message 1 normalement.
+3. Faire arriver le 2 et actualiser en simulant un délai dépassé uniquement au rendu Redis de cette lecture.
+4. Rétablir Redis puis relire le 2 déjà enregistré.
+5. Faire arriver le 3, encore absent du dépôt, et actualiser le même dossier sur la même instance. Cette recette écran reste à exécuter. Le Fact appelle directement le contrôleur pour les étapes 2 à 5.
+
+Rejouer le Fact inchangé. Vérifier la restitution du verrou local après succès et après incident Redis. Sur le banc, vérifier que le 3 apparaît une seule fois après actualisation, que le 2 reste lisible et qu’une ouverture normale sans panne affiche toujours les messages. Vérifier séparément que Réessayer après le seul 503 initial permet toujours d’ouvrir la boîte.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : hors couloir — correctif de fiabilité d’une fonctionnalité existante
+- **Vague Ségur** : hors Ségur — aucune exigence nouvelle, comportement existant rétabli
+- **Exigences DSR honorées** : non applicable — aucune exigence DSR nouvelle, comportement existant rétabli
+- **INS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Authentification PS** : concerné — le défaut porte sur ce point : la correction le rétablit sans l’élargir (voir Analyse technique)
+- **Habilitations** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Interop CI-SIS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Tracé PGSSI-S** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Consentement patient** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Référentiels métier** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Hébergement HDS** : inchangé — aucun nouvel emplacement de données de santé
+- **AIPD / impact RGPD** : inchangé — aucun nouveau traitement de données personnelles
+- **MSSanté** : concerné — le défaut porte sur ce point : la correction le rétablit sans l’élargir (voir Analyse technique)
+- **Sécurité / confidentialité** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+
+Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-589.md.
+
+Empreinte BugHunter 70a53e98b2ef8e6494589ce8ed0aa89c7c69331213b06241be524ba480492818

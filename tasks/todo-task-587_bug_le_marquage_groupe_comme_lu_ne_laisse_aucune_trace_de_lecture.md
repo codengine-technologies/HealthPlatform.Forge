@@ -1,0 +1,219 @@
+# task-587 — [BUG] Le marquage groupé comme lu ne laisse aucune trace de lecture
+
+**Repos**: api-mail
+**Dependencies**: aucune
+**Type**: fix
+**Catégorie**: BUGFIX
+**Priorité**: **2**
+**Origine**: BugHunter BH-a9efa88a2fae9735 (P1)
+
+Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-a9efa88a2fae9735).
+
+## Titre
+[BUG] Le marquage groupé comme lu ne laisse aucune trace de lecture
+
+## Sévérité
+MAJOR — Démontré en mémoire — toute la trace du lot manque à la frontière du service d’audit. Risque en boîte partagée — le médecin pourrait voir les deux messages lus sans pouvoir retrouver dans le journal qui les a marqués. Aucun courrier perdu démontré.
+
+## Fonctionnalité concernée
+Messages — Tout sélectionner et marquer lu en masse hors recherche (E2E-MAIL-002) (api-mail)
+
+## Description du problème
+En ligne, hors recherche, appliquer « Lu » aux deux messages non lus sélectionnés dans le même dossier.
+
+Le contrôleur annonce deux messages marqués lus. Le journal de test n’a reçu aucun événement pour cette opération.
+
+## Impact utilisateur et métier
+Démontré en mémoire — toute la trace du lot manque à la frontière du service d’audit. Risque en boîte partagée — le médecin pourrait voir les deux messages lus sans pouvoir retrouver dans le journal qui les a marqués. Aucun courrier perdu démontré.
+
+## Prérequis de reproduction
+Recette manuelle non exécutée. Boîte partagée de démonstration en ligne, journal actif et consultable, deux messages synthétiques non lus visibles dans INBOX et un troisième pour la lecture témoin.
+
+## Étapes de reproduction manuelle
+Procédure proposée. Seule la preuve automatisée a été exécutée.
+
+1. Dans la liste web hors recherche, ouvrir le troisième message et vérifier sa lecture dans le Journal d’audit.
+2. Afficher uniquement les deux non-lus et activer « Mode sélection ».
+3. Cliquer sur « Tout », vérifier que deux messages sont sélectionnés puis cliquer sur « Lu ».
+4. Après le succès du PUT et la vidange de la file d’audit, actualiser le Journal d’audit de la même boîte et rechercher les lectures à l’heure du geste.
+
+## Résultat observé
+Le contrôleur annonce deux messages marqués lus. Le journal de test n’a reçu aucun événement pour cette opération.
+
+## Résultat attendu
+Le journal permet de rattacher le passage à lu des deux messages à la personne qui a effectué la sélection, sans nouvelle lecture du témoin.
+
+## Critères d'acceptation
+Le lot réussi renvoie 2 et produit au moins un événement MailRead. La lecture individuelle reste tracée. Un appel vide au service renvoie 0 sans événement.
+
+## Preuve automatisée
+Test mss.mail.api.tests.BugHunterTests.MarquageLuGroupeEnLigneEmetUneTraceDeLecture dans tests/mss.mail.api.tests/BugHunterTests.cs, à ajouter tel quel au dépôt api-mail (données synthétiques) :
+
+```diff
+diff --git a/tests/mss.mail.api.tests/BugHunterTests.cs b/tests/mss.mail.api.tests/BugHunterTests.cs
+new file mode 100644
+index 00000000..367a9e1e
+--- /dev/null
++++ b/tests/mss.mail.api.tests/BugHunterTests.cs
+@@ -0,0 +1,96 @@
++using Ardalis.Result;
++using HealthPlatform.Dtos.Mss;
++using HealthPlatform.Host.Sdk.Services;
++using Microsoft.AspNetCore.Http;
++using Microsoft.AspNetCore.Mvc;
++using Microsoft.Extensions.Logging.Abstractions;
++using mss.mail.api.Controllers.V1;
++using mss.mail.api.Helpers;
++using mss.mail.application.Services.Implementation;
++using mss.mail.application.Services.Interfaces;
++using mss.mail.application.Services.Repository;
++using mss.mail.Application;
++using mss.mail.Domain.Entities.MailDb;
++using mss.mail.Domain.Entities.TenantDb;
++using NSubstitute;
++
++namespace mss.mail.api.tests;
++
++public sealed class BugHunterTests
++{
++    private sealed class Journal : IAuditService
++    {
++        public List<AuditActionType> Actions { get; } = [];
++
++        public void Trace(AuditActionType actionType, Action<MssAuditTrace> configure)
++        {
++            configure(new MssAuditTrace());
++            Actions.Add(actionType);
++        }
++    }
++
++    [Fact]
++    public async Task MarquageLuGroupeEnLigneEmetUneTraceDeLecture()
++    {
++        var ct = TestContext.Current.CancellationToken;
++        var mode = Substitute.For<IConnectionModeService>();
++        mode.IsOnlineMode.Returns(true);
++        mode.CanModifyFlags.Returns(true);
++        var user = new UserContextInfo { IsOnlineMode = true, MailboxRole = MailboxRole.Member };
++        var journal = new Journal();
++        var mails = Substitute.For<IMailRepository>();
++        var nonLus = new HashSet<uint> { 7, 8, 9 };
++        mails.UpdateEmailReadStatus("INBOX", Arg.Any<uint>()).Returns(call =>
++        {
++            nonLus.Remove(call.Arg<uint>());
++            return Task.CompletedTask;
++        });
++        mails.GetMailAuditSnapshotAsync("INBOX", Arg.Any<uint>())
++            .Returns(call => new MailAuditSnapshot(null, $"message-test-{call.Arg<uint>()}", null, null));
++        var propagation = Substitute.For<IFlagPropagationService>();
++        propagation.EnqueueFlagChangeAsync(FlagChangeKind.MarkRead, "INBOX", Arg.Any<uint>(), Arg.Any<CancellationToken>())
++            .Returns(Result.Success());
++        var flags = new EmailFlagService(mails, journal, propagation);
++        var imap = Substitute.For<IImapService>();
++        var providers = new MailDataProviderFactory(mode,
++            new OnlineMailDataProvider(imap, mails, NullLogger<OnlineMailDataProvider>.Instance),
++            new OfflineMailDataProvider(Substitute.For<IFolderRepository>(), mails, NullLogger<OfflineMailDataProvider>.Instance),
++            NullLogger<MailDataProviderFactory>.Instance);
++        var controller = new MailController(
++            NullLogger<MailController>.Instance, new ServiceImplementation(imap, Substitute.For<ISmtpService>(), flags),
++            Substitute.For<IEmailSummaryService>(), new ModelStateLogger(NullLogger<ModelStateLogger>.Instance),
++            Substitute.For<IResilientCacheService>(), Substitute.For<IFeatureFlagService>(), mode,
++            Substitute.For<IPendingActionService>(), providers, Substitute.For<IMdnService>(), flags,
++            Substitute.For<IImapFolderService>(), Substitute.For<IDraftCacheRepository>(),
++            Substitute.For<IMailCancellationService>(), journal, mails, user)
++        {
++            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
++        };
++
++        Assert.True(mode.IsOnlineMode);
++        Assert.True(controller.ModelState.IsValid);
++        var individuel = await controller.UpdateReadStatusAsync("INBOX", 9, ct);
++        var succes = Assert.IsType<OkObjectResult>(individuel);
++        Assert.Equal(200, succes.StatusCode);
++        Assert.Contains(AuditActionType.MailRead, journal.Actions);
++        journal.Actions.Clear();
++
++        var vide = await flags.UpdateEmailsReadStatusAsync("INBOX", [], ct);
++        Assert.True(vide.IsSuccess);
++        Assert.Equal(0, vide.Value);
++        Assert.Empty(journal.Actions);
++        Assert.Contains(7u, nonLus);
++        Assert.Contains(8u, nonLus);
++        Assert.DoesNotContain(9u, nonLus);
++
++        var lot = await controller.UpdateEmailsReadStatusAsync("INBOX", [7, 8], ct);
++        var resultat = Assert.IsType<OkObjectResult>(lot);
++        Assert.Equal(200, resultat.StatusCode);
++        var nombre = Assert.IsType<int>(resultat.Value);
++        Assert.Equal(2, nombre);
++        Assert.Empty(nonLus);
++        await propagation.Received().EnqueueFlagChangeAsync(FlagChangeKind.MarkRead, "INBOX", 7, Arg.Any<CancellationToken>());
++        await propagation.Received().EnqueueFlagChangeAsync(FlagChangeKind.MarkRead, "INBOX", 8, Arg.Any<CancellationToken>());
++        Assert.Contains(AuditActionType.MailRead, journal.Actions);
++    }
++}
+```
+
+`dotnet test tests/mss.mail.api.tests --filter FullyQualifiedName=mss.mail.api.tests.BugHunterTests.MarquageLuGroupeEnLigneEmetUneTraceDeLecture`
+
+Avant correction, deux échecs attendus et observés sur a6e3e82c74939b4822984adbcb0310669bbfd113. Assertion relevée « Assert.Contains() Failure: Item not found in collection
+Collection: []
+Not found:  MailRead ».
+
+## Analyse technique
+Dans api-mail, src/Api/Controllers/V1/MailController.cs:1430 appelle src/Application/Services/Implementation/EmailFlagService.cs:194-208 puis 276-290. Le chemin individuel émet MailRead à la ligne 85. Le Fact appelle directement le contrôleur et le service réels, avec IMailRepository et IFlagPropagationService simulés et un IAuditService collecteur. Le contrôle individuel vérifie ce collecteur avant sa remise à zéro. L’échec final établit l’absence d’appel pour le lot. Aucun transport HTTP, écran, serveur de courrier, auteur réel ou stockage persistant exercé. Les branches Angular et mobile ont été reliées par lecture du code. CODE-061 concerne un autre chemin, individuel et hors ligne.
+
+Contrat vérifié dans Règle 14 du brief. api-mail/src/Api/Controllers/V1/MailController.cs:1407-1413 déclare MailRead pour ce PUT. api-mail/src/Api/Audit/AuditAttributes.cs:153-163 impose l’émission à l’action ou à un service appelé. api-mail/src/Application/Services/Implementation/AuditService.cs:103-140 décrit l’imputation.. Invariant — Une sélection effectivement passée à lu doit donner lieu à une trace MailRead imputable à la personne qui a agi. Le test vérifie le minimum, la présence d’au moins une telle émission pour le lot.
+
+## Pistes de correction
+Comparer la trace du lot à celle du geste individuel et vérifier la couverture des deux messages sans imposer un nombre de lignes au journal.
+
+## Recette après correction
+1. Sur la recette web, le journal permet d’identifier la personne et les deux messages du lot réussi. 2. Le témoin reste associé à sa seule lecture individuelle. 3. Le contrôle de lot vide ne crée aucune lecture. 4. La sélection en recherche conserve ses traces sans doublon.
+
+## Traçabilité
+Finding BH-a9efa88a2fae9735, investigation b57c861fb3834970bb496ab6d3b35e9f, unité 0118f63f99c1c39775ce508072ed0c02f7298b8ba52418a787711a8961823328, détection 2026-12-21.
+Versions {"api-mail": "a6e3e82c74939b4822984adbcb0310669bbfd113", "api-mcp": "16e2264690ca4124ac560a909f09f764f8e33747", "client-angular": "bf95153e899be2bfd1f00583d7d93ce53c0dc7c1", "client-mobile": "cf4ec4d8302cd66939acf994dfd564c69ba9dcd7", "dtos-mss": "db403b16d2e909bc90514bd27e454fa231537e4d"}. Diff et sorties des deux essais dans state/proofs/b57c861fb3834970bb496ab6d3b35e9f.json.
+
+## Objectif
+Le journal permet de rattacher le passage à lu des deux messages à la personne qui a effectué la sélection, sans nouvelle lecture du témoin.
+
+## Definition of Done
+- [ ] Reprendre mss.mail.api.tests.BugHunterTests.MarquageLuGroupeEnLigneEmetUneTraceDeLecture, prouver le rouge initial et le vert après correction.
+- [ ] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
+- [ ] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
+- [ ] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
+- [ ] Vérifier les critères ci-dessus et consigner la prévention.
+
+## Manual Test Plan
+cd Api/Mail && dotnet build tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore && dotnet test tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore --no-build --filter 'FullyQualifiedName=mss.mail.api.tests.BugHunterTests.MarquageLuGroupeEnLigneEmetUneTraceDeLecture'
+
+Recette manuelle non exécutée. Boîte partagée de démonstration en ligne, journal actif et consultable, deux messages synthétiques non lus visibles dans INBOX et un troisième pour la lecture témoin.
+
+1. Dans la liste web hors recherche, ouvrir le troisième message et vérifier sa lecture dans le Journal d’audit.
+2. Afficher uniquement les deux non-lus et activer « Mode sélection ».
+3. Cliquer sur « Tout », vérifier que deux messages sont sélectionnés puis cliquer sur « Lu ».
+4. Après le succès du PUT et la vidange de la file d’audit, actualiser le Journal d’audit de la même boîte et rechercher les lectures à l’heure du geste.
+
+1. Sur la recette web, le journal permet d’identifier la personne et les deux messages du lot réussi. 2. Le témoin reste associé à sa seule lecture individuelle. 3. Le contrôle de lot vide ne crée aucune lecture. 4. La sélection en recherche conserve ses traces sans doublon.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : hors couloir — correctif de fiabilité d’une fonctionnalité existante
+- **Vague Ségur** : hors Ségur — aucune exigence nouvelle, comportement existant rétabli
+- **Exigences DSR honorées** : non applicable — aucune exigence DSR nouvelle, comportement existant rétabli
+- **INS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Authentification PS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Habilitations** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Interop CI-SIS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Tracé PGSSI-S** : concerné — le défaut porte sur ce point : la correction le rétablit sans l’élargir (voir Analyse technique)
+- **Consentement patient** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Référentiels métier** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Hébergement HDS** : inchangé — aucun nouvel emplacement de données de santé
+- **AIPD / impact RGPD** : inchangé — aucun nouveau traitement de données personnelles
+- **MSSanté** : concerné — le défaut porte sur ce point : la correction le rétablit sans l’élargir (voir Analyse technique)
+- **Sécurité / confidentialité** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+
+Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-587.md.
+
+Empreinte BugHunter a9efa88a2fae9735ebde5da5c1abde914cc5cde43a3d15609227a4927d89bff8

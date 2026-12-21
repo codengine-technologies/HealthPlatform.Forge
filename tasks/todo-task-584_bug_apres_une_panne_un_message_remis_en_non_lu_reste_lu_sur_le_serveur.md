@@ -1,0 +1,281 @@
+# task-584 — [BUG] Après une panne, un message remis en non lu reste lu sur le serveur
+
+**Repos**: api-mail
+**Dependencies**: aucune
+**Type**: fix
+**Catégorie**: BUGFIX
+**Priorité**: **3**
+**Origine**: BugHunter BH-f77d3aa91b3f40ee (P2)
+
+Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-f77d3aa91b3f40ee).
+
+## Titre
+[BUG] Après une panne, un message remis en non lu reste lu sur le serveur
+
+## Sévérité
+MINOR — Écart démontré entre le dépôt local simulé et le dossier IMAP simulé. Le médecin pourrait ne plus retrouver ce message dans les non-lus du tableau de bord. Aucun écran ni serveur réel n’a été testé. Aucune perte de courrier démontrée.
+
+## Fonctionnalité concernée
+Messages — marquer un message lu puis non lu en ligne (E2E-MAIL-001) (api-mail)
+
+## Description du problème
+La commande qui marque le message lu réussit. La fermeture du dossier échoue ensuite. Le médecin le remet en non lu avant le prochain passage de synchronisation.
+
+Malgré le succès des deux gestes, le message reste lu dans le dossier simulé après le rejeu de la file.
+
+## Impact utilisateur et métier
+Écart démontré entre le dépôt local simulé et le dossier IMAP simulé. Le médecin pourrait ne plus retrouver ce message dans les non-lus du tableau de bord. Aucun écran ni serveur réel n’a été testé. Aucune perte de courrier démontrée.
+
+## Prérequis de reproduction
+Banc de test en ligne, propagation en arrière-plan, file vide. Dans la boîte de réception INBOX, un seul message synthétique du jour, UID 42, déjà répondu et non lu. Pouvoir simuler une erreur de fermeture et différer la synchronisation périodique.
+
+## Étapes de reproduction manuelle
+Procédure proposée. Seule la preuve automatisée a été exécutée.
+
+1. Dans la liste de réception, marquer le message lu et laisser la propagation poser Seen.
+2. Faire échouer uniquement la fermeture du dossier qui suit cette écriture, puis laisser finir ce traitement.
+3. Avant la prochaine synchronisation, choisir « Marquer comme non lu » sur la même ligne, sans nouvelle panne.
+4. Laisser finir la propagation et lancer une passe de synchronisation. Comparer les états local et IMAP sans rouvrir le message.
+5. Après expiration du cache, vérifier les non-lus du tableau de bord.
+
+## Résultat observé
+Malgré le succès des deux gestes, le message reste lu dans le dossier simulé après le rejeu de la file.
+
+## Résultat attendu
+Le message est non lu des deux côtés et reste marqué répondu. Il doit figurer parmi les non-lus du jour dans ces conditions.
+
+## Critères d'acceptation
+Après la passe, IsRead est faux, Seen est absent et Answered reste présent sur le même UID. Sur le banc avec écran, la liste actualisée des non-lus du jour contient cet UID.
+
+## Preuve automatisée
+Test mss.mail.application.tests.BugHunterTests.NonLuApresEchecDeFermetureDuDossier dans tests/mss.mail.application.tests/BugHunterTests.cs, à ajouter tel quel au dépôt api-mail (données synthétiques) :
+
+```diff
+diff --git a/tests/mss.mail.application.tests/BugHunterTests.cs b/tests/mss.mail.application.tests/BugHunterTests.cs
+new file mode 100644
+index 00000000..6b531c83
+--- /dev/null
++++ b/tests/mss.mail.application.tests/BugHunterTests.cs
+@@ -0,0 +1,156 @@
++using Ardalis.Result;
++using HealthPlatform.Host.Sdk.Services;
++using MailKit;
++using Microsoft.Extensions.Logging;
++using Microsoft.Extensions.Logging.Abstractions;
++using mss.mail.application.Services.Background;
++using mss.mail.application.Services.Implementation;
++using mss.mail.application.Services.Interfaces;
++using mss.mail.application.Services.Repository;
++using mss.mail.application.Session;
++using mss.mail.Domain.Entities.MailDb;
++
++namespace mss.mail.application.tests;
++
++public class BugHunterTests
++{
++    [Fact]
++    public async Task NonLuApresEchecDeFermetureDuDossier()
++    {
++        const string dossier = "INBOX";
++        const uint uid = 42;
++        var ct = TestContext.Current.CancellationToken;
++        var localLu = false;
++        using var mails = Substitute.For<IMailRepository>();
++        mails.When(m => m.UpdateEmailReadStatus(dossier, uid)).Do(_ => localLu = true);
++        mails.When(m => m.UpdateEmailUnReadStatus(dossier, uid)).Do(_ => localLu = false);
++
++        var serveur = MessageFlags.Answered;
++        var panneDemandee = false;
++        var panneObservee = false;
++        var folder = Substitute.For<IMailFolder>();
++        folder.When(f => f.StoreAsync(Arg.Any<IList<UniqueId>>(), Arg.Any<IStoreFlagsRequest>(), ct))
++            .Do(call =>
++            {
++                if (!call.Arg<IList<UniqueId>>().Any(id => id.Id == uid)) return;
++                var ordre = call.Arg<IStoreFlagsRequest>();
++                serveur = ordre.Action switch
++                {
++                    StoreAction.Add => serveur | ordre.Flags,
++                    StoreAction.Remove => serveur & ~ordre.Flags,
++                    _ => ordre.Flags
++                };
++            });
++        folder.CloseAsync(false, ct).Returns(_ =>
++        {
++            if (!panneDemandee) return Task.CompletedTask;
++            panneDemandee = false;
++            panneObservee = true;
++            return Task.FromException(new IOException("Fermeture interrompue"));
++        });
++
++        using var client = Substitute.For<IImapClientWrapper>();
++        client.GetFolderAsync(dossier, ct).Returns(folder);
++        var connexion = Substitute.For<IImapConnectionService>();
++        connexion.ConnectInternalAsync(ct).Returns(Result<IImapClientWrapper>.Success(client));
++        var sessions = Substitute.For<IMailClientSessionManager>();
++        sessions.AcquireLockAsync(Arg.Any<UserContextInfo>(), Arg.Any<string>(), Arg.Any<ILogger>(),
++                ct, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<int>())
++            .Returns(c => ImapLockScope.AcquireAsync(sessions, c.ArgAt<UserContextInfo>(0),
++                c.ArgAt<string>(1), c.ArgAt<ILogger>(2), ct));
++        var cache = Substitute.For<IResilientCacheService>();
++        cache.RemoveAsync(Arg.Any<string>(), ct).Returns(true);
++        var mode = Substitute.For<IConnectionModeService>();
++        mode.IsOnlineMode.Returns(true);
++        using var depot = DepotEnMemoire();
++        var services = Substitute.For<IServiceProvider>();
++        var log = NullLogger<FlagPropagationService>.Instance;
++        services.GetService(typeof(UserContextInfo)).Returns(new UserContextInfo());
++        services.GetService(typeof(IPendingActionRepository)).Returns(depot);
++        services.GetService(typeof(IImapConnectionService)).Returns(connexion);
++        services.GetService(typeof(IMailClientSessionManager)).Returns(sessions);
++        services.GetService(typeof(IResilientCacheService)).Returns(cache);
++        services.GetService(typeof(ILogger<FlagPropagationService>)).Returns(log);
++
++        var travaux = new Queue<Func<IServiceProvider, CancellationToken, Task>>();
++        var file = Substitute.For<IBackgroundTaskQueue>();
++        file.When(q => q.Enqueue(Arg.Any<string>(), Arg.Any<Func<IServiceProvider, CancellationToken, Task>>()))
++            .Do(c => travaux.Enqueue(c.Arg<Func<IServiceProvider, CancellationToken, Task>>()));
++        var actions = new PendingActionService(depot, Substitute.For<IImapService>(), mode, services,
++            NullLogger<PendingActionService>.Instance);
++        var propagation = new FlagPropagationService(actions, connexion, sessions, cache, new UserContextInfo(), log, file);
++        services.GetService(typeof(IFlagPropagationService)).Returns(propagation);
++        var etat = new EmailFlagService(mails, Substitute.For<IAuditService>(), propagation);
++
++        async Task<bool> Marquer(bool lu)
++        {
++            var resultat = lu
++                ? await etat.UpdateEmailReadStatusAsync(dossier, uid, ct)
++                : await etat.UpdateEmailUnReadStatusAsync(dossier, uid, ct);
++            while (travaux.TryDequeue(out var travail)) await travail(services, ct);
++            return resultat.IsSuccess;
++        }
++
++        // Témoin sans panne, même dossier, même message déjà répondu.
++        Assert.False(localLu);
++        Assert.Equal(MessageFlags.Answered, serveur);
++        Assert.True(await Marquer(true));
++        Assert.True(serveur.HasFlag(MessageFlags.Seen));
++        Assert.True(await Marquer(false));
++        Assert.False(localLu);
++        Assert.Equal(MessageFlags.Answered, serveur);
++        Assert.Empty(await depot.GetPendingActionsAsync());
++
++        // Seule la fermeture qui suit le premier STORE échoue.
++        panneDemandee = true;
++        Assert.True(await Marquer(true));
++        Assert.True(localLu);
++        Assert.True(serveur.HasFlag(MessageFlags.Seen));
++        Assert.True(panneObservee);
++        Assert.True(await Marquer(false));
++        await actions.ProcessPendingActionsAsync(ct);
++        Assert.False(localLu);
++        Assert.True(serveur.HasFlag(MessageFlags.Answered));
++        Assert.False(serveur.HasFlag(MessageFlags.Seen));
++    }
++
++    private static IPendingActionRepository DepotEnMemoire()
++    {
++        var depot = Substitute.For<IPendingActionRepository>();
++        var lignes = new List<PendingAction>();
++        var numero = 0;
++        IEnumerable<PendingAction> Attentes() => lignes.Where(a => a.Status == PendingActionStatus.Pending);
++        depot.AddAsync(Arg.Any<PendingAction>()).Returns(c =>
++        {
++            var action = c.Arg<PendingAction>();
++            action.Id = new Guid(++numero, 0, 0, new byte[8]);
++            lignes.Add(action);
++            return action.Id;
++        });
++        depot.GetPendingActionsAsync().Returns(_ => Attentes().ToList());
++        depot.FindPendingActionAsync(Arg.Any<string>(), Arg.Any<int?>(), Arg.Any<string>())
++            .Returns(c => Attentes().FirstOrDefault(a => a.FolderPath == c.ArgAt<string>(0)
++                && a.MailUid == c.ArgAt<int?>(1) && a.ActionType == c.ArgAt<string>(2)));
++        depot.GetPendingFlagActionsAsync(Arg.Any<string>(), Arg.Any<string>())
++            .Returns(c => Attentes().Where(a => a.ActionType == c.ArgAt<string>(0)
++                && a.FolderPath == c.ArgAt<string>(1) && a.MailUid.HasValue)
++                .Select(a => (a.Id, (uint)a.MailUid!.Value)).ToList());
++        depot.TryClaimForProcessingAsync(Arg.Any<Guid>()).Returns(c =>
++        {
++            var action = Attentes().FirstOrDefault(a => a.Id == c.Arg<Guid>());
++            if (action is null) return false;
++            action.Status = PendingActionStatus.Processing;
++            return true;
++        });
++        depot.When(d => d.ReturnClaimAsync(Arg.Any<Guid>())).Do(c =>
++        {
++            foreach (var a in lignes.Where(a => a.Id == c.Arg<Guid>() && a.Status == PendingActionStatus.Processing))
++                a.Status = PendingActionStatus.Pending;
++        });
++        depot.DeleteClaimedAsync(Arg.Any<Guid>()).Returns(c =>
++            lignes.RemoveAll(a => a.Id == c.Arg<Guid>() && a.Status == PendingActionStatus.Processing) == 1);
++        depot.DeletePendingActionAsync(Arg.Any<Guid>()).Returns(c =>
++            lignes.RemoveAll(a => a.Id == c.Arg<Guid>() && a.Status == PendingActionStatus.Pending) == 1);
++        return depot;
++    }
++}
+```
+
+`dotnet test tests/mss.mail.application.tests --filter FullyQualifiedName=mss.mail.application.tests.BugHunterTests.NonLuApresEchecDeFermetureDuDossier`
+
+Avant correction, deux échecs attendus et observés sur a6e3e82c74939b4822984adbcb0310669bbfd113. Assertion relevée « Assert.False() Failure
+Expected: False
+Actual:   True ».
+
+## Analyse technique
+Dans api-mail, MailController.cs:1120-1127,1251-1258 délègue à EmailFlagService. Le Fact commence au service. FlagPropagationService.cs:305-316 applique le drapeau avant CloseAsync. Son bloc de gestion des erreurs (334-343) entraîne ReturnClaimAsync (256). PendingActionRepository.cs:261-272 rétablit Pending. PendingActionService.cs:81-88 supprime alors le geste lu et quitte avant l’ajout. Le traitement suivant peut sortir sans commande (FlagPropagationService.cs:231-237). Services applicatifs réels, dépendances de stockage, file de fond et IMAP simulées en mémoire, travaux exécutés en ordre. La panne touche la seule fermeture après écriture. L’échec final porte sur Seen. L’effet éventuel à l’écran se déduit des filtres de ImapService.cs:1115-1121,1423-1426, sous réserve d’une nouvelle lecture serveur. Le contrôle sans panne passe. La requête HTTP, PostgreSQL, les clients et MailReplyRepository ne sont pas exécutés.
+
+Contrat vérifié dans api-mail/src/Application/Services/Interfaces/IFlagPropagationService.cs:10-24,28-32,55-61 (FlagChangeKind.MarkUnread et prise en charge du rejeu) et api-mail/src/Application/Services/Implementation/EmailFlagService.cs:122-140 (UpdateEmailUnReadStatusAsync, concordance de la base et du serveur).. Invariant — Après traitement de la file, le dernier geste « non lu » doit retirer le drapeau de lecture du message sur le serveur et préserver son état « répondu ».
+
+## Pistes de correction
+Distinguer une action jamais tentée d’une action dont l’effet est possible, ou garantir la propagation du dernier état demandé en cas d’incertitude.
+
+## Recette après correction
+Refaire la recette avec puis sans panne. Dans les deux cas, vérifier que les deux gestes réussissent, que l’état final concorde, que la réponse reste indiquée et qu’une seconde synchronisation ne rétablit pas « lu ». Contrôler aussi le cas où la panne précède l’écriture.
+
+## Traçabilité
+Finding BH-f77d3aa91b3f40ee, investigation 4b53494eea324bd796644fc3e869e393, unité 01773b8fda0487554a566bf426e4caddd3dfaa11c0175b901622a275fd927208, détection 2026-12-21.
+Versions {"api-mail": "a6e3e82c74939b4822984adbcb0310669bbfd113", "client-angular": "bf95153e899be2bfd1f00583d7d93ce53c0dc7c1", "client-mobile": "cf4ec4d8302cd66939acf994dfd564c69ba9dcd7", "dtos-mss": "db403b16d2e909bc90514bd27e454fa231537e4d"}. Diff et sorties des deux essais dans state/proofs/4b53494eea324bd796644fc3e869e393.json.
+
+## Objectif
+Le message est non lu des deux côtés et reste marqué répondu. Il doit figurer parmi les non-lus du jour dans ces conditions.
+
+## Definition of Done
+- [ ] Reprendre mss.mail.application.tests.BugHunterTests.NonLuApresEchecDeFermetureDuDossier, prouver le rouge initial et le vert après correction.
+- [ ] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
+- [ ] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
+- [ ] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
+- [ ] Vérifier les critères ci-dessus et consigner la prévention.
+
+## Manual Test Plan
+cd Api/Mail && dotnet build tests/mss.mail.application.tests --no-restore && dotnet test tests/mss.mail.application.tests --no-restore --no-build --filter FullyQualifiedName=mss.mail.application.tests.BugHunterTests.NonLuApresEchecDeFermetureDuDossier
+
+Banc de test en ligne, propagation en arrière-plan, file vide. Dans la boîte de réception INBOX, un seul message synthétique du jour, UID 42, déjà répondu et non lu. Pouvoir simuler une erreur de fermeture et différer la synchronisation périodique.
+
+1. Dans la liste de réception, marquer le message lu et laisser la propagation poser Seen.
+2. Faire échouer uniquement la fermeture du dossier qui suit cette écriture, puis laisser finir ce traitement.
+3. Avant la prochaine synchronisation, choisir « Marquer comme non lu » sur la même ligne, sans nouvelle panne.
+4. Laisser finir la propagation et lancer une passe de synchronisation. Comparer les états local et IMAP sans rouvrir le message.
+5. Après expiration du cache, vérifier les non-lus du tableau de bord.
+
+Refaire la recette avec puis sans panne. Dans les deux cas, vérifier que les deux gestes réussissent, que l’état final concorde, que la réponse reste indiquée et qu’une seconde synchronisation ne rétablit pas « lu ». Contrôler aussi le cas où la panne précède l’écriture.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : hors couloir — correctif de fiabilité d’une fonctionnalité existante
+- **Vague Ségur** : hors Ségur — aucune exigence nouvelle, comportement existant rétabli
+- **Exigences DSR honorées** : non applicable — aucune exigence DSR nouvelle, comportement existant rétabli
+- **INS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Authentification PS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Habilitations** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Interop CI-SIS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Tracé PGSSI-S** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Consentement patient** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Référentiels métier** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Hébergement HDS** : inchangé — aucun nouvel emplacement de données de santé
+- **AIPD / impact RGPD** : inchangé — aucun nouveau traitement de données personnelles
+- **MSSanté** : concerné — le défaut porte sur ce point : la correction le rétablit sans l’élargir (voir Analyse technique)
+- **Sécurité / confidentialité** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+
+Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-584.md.
+
+Empreinte BugHunter f77d3aa91b3f40ee42def13c181126034fe0d0b908a9586f1a0e51d6d7570606
