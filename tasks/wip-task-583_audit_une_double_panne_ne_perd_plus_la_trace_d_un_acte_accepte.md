@@ -216,7 +216,8 @@ Aucune donnée réelle : boîte et identités de test.
 | /start | ok | 2 min 16 s | 1 (51 s) | — | — | api-mail 1B/0T |
 | /develop | ok | 37 min 41 s | 4 (4 min 24 s) | 9 (1 h 09 min) | — | api-mail 4B/9T, reprise 1, preuve HTTP B1 |
 | /review-code | ok | 49 s | — | — | — | — |
-| **Total cycle** | | **40 min 47 s** | **5 (5 min 16 s)** | **9 (1 h 09 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 1 h 46 min | 4 (4 min 25 s) | 13 (1 h 37 min) | 6 (3 min 33 s) | 1 itération(s), api-mail 4B/13T |
+| **Total cycle** | | **2 h 27 min** | **9 (9 min 41 s)** | **22 (2 h 46 min)** | **6 (3 min 33 s)** | |
 
 Autres commandes mesurées : restore ×1 (6.7 s)
 
@@ -286,3 +287,27 @@ client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop
 client-mobile  : aucun impact
 client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
 client-angular : aucun impact
+
+## Sonar log
+
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 96,9 %. Analyse initiale de la branche à 96,8 %, bloquée par CA1859. Une itération de correction, zéro anomalie nouvelle et zéro hotspot à examiner.
+- Phase 1 — Issues fixées : 1 (0 bug, 0 vulnérabilité, 1 code smell CA1859 dans le harnais, 0 hotspot).
+- Phase 1 — Tests ajoutés : 2 cas de panne à la création de la portée d’injection et à la résolution du journal.
+- Phase 2 (legacy) : 0 / 5, facultative, dette antérieure laissée hors du correctif après deux collectes complètes.
+- Phase 2 — Issues fixées : 0. Issues restantes : 24.
+- Build / tests : ✓ Release, 9 339 réussis et 19 ignorés. Recollecte OpenCover des cinq projets au SHA f4d0f586, 9 335 réussis et 23 ignorés dont quatre PgBouncer passés hors collecte en Release.
+- La période Sonar depuis la version précédente couvre plusieurs tâches. Le nombre de lignes nouvelles mesurées passe de 3 295 à 14 391, le delta ne mesure donc pas cette task seule.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 98,2 % | 96,9 % | −1,3 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,4 % | 97,5 % | +0,1 pt |
+| Duplication | 0,3 % | 0,2 % | −0,1 pt |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
