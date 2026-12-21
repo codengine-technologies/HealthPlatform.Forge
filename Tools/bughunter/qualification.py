@@ -29,7 +29,12 @@ def remote_tasks():
     git(ROOT,'fetch','-q','origin','develop')
     listing = git(ROOT,'ls-tree','-r','--name-only','origin/develop','--','tasks')
     listing = listing.decode('utf8','replace') if isinstance(listing,bytes) else listing
-    return [line.rsplit('/',1)[-1] for line in listing.splitlines() if line.endswith('.md')]
+    # Les task files supprimés comptent aussi : un numéro n'est jamais réattribué (task-582 supprimée sur décision
+    # humaine le 2026-12-21, reprise le soir même par BugHunter), et un titre abandonné reste un doublon.
+    gone = git(ROOT,'log','origin/develop','--format=','--name-only','--diff-filter=D','--','tasks')
+    gone = gone.decode('utf8','replace') if isinstance(gone,bytes) else gone
+    names = [line.rsplit('/',1)[-1] for line in (listing+'\n'+gone).splitlines() if line.endswith('.md')]
+    return sorted(set(names))
 
 
 def inventory(versions,remote=None):
@@ -67,6 +72,18 @@ def similar(title,names):
     return [n for _,n in scored[:25]],bool(scored and scored[0][0]>.86)
 
 
+def numbered(text):
+    """« 1. a 2. b » sur une ligne devient une ligne par étape. Seuls les numéros successifs coupent (« UID 42. »
+    reste dans son étape)."""
+    n = 2
+    while True:
+        found = re.search(rf'(?<=\S)[ \t]+(?={n}[.)] )',text)
+        if not found:
+            return text
+        text = text[:found.start()]+'\n'+text[found.end():]
+        n += 1
+
+
 def render(p):
     for k in ('feature','invariant','source','trigger','symptom','test','assertion','title','impact',
               'prerequisites','steps','expected','criteria','analysis','suggestions','acceptance','launch'):
@@ -74,7 +91,7 @@ def render(p):
             raise ValueError(k)
     if not re.search(r'(?m)^1[.)] ',p['steps']) or '\n' in p['title']:
         raise ValueError('procédure ou titre')
-    fields = dict(p,title=bug_title(p['title']))
+    fields = dict(p,title=bug_title(p['title']),steps=numbered(p['steps'].strip()))
     return (HERE/'task.md').read_text('utf8').replace('{task-id}','{{task-id}}').format_map(fields)
 
 

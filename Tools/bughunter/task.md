@@ -39,7 +39,11 @@ Procédure proposée. Seule la preuve automatisée a été exécutée.
 {criteria}
 
 ## Preuve automatisée
-Test {test} dans {path}. Appliquer le diff conservé dans {artifact} depuis le dépôt {repo}.
+Test {test} dans {path}, à ajouter tel quel au dépôt {repo} (données synthétiques) :
+
+```diff
+{diff}
+```
 
 `{command}`
 
@@ -57,7 +61,7 @@ Contrat vérifié dans {source}. Invariant — {invariant}
 {acceptance}
 
 ## Traçabilité
-Finding BH-{token}, investigation {token}, unité {unit}, détection {date}.
+Finding {anomaly}, investigation {token}, unité {unit}, détection {date}.
 Versions {versions}. Diff et sorties des deux essais dans {artifact}.
 
 ## Objectif

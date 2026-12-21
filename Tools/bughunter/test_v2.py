@@ -186,6 +186,23 @@ class Policy(Base):
         self.assertIn('Empreinte BugHunter ' + a['fingerprint'], text)
         self.assertEqual(self.anomalies()[0]['task'], 'task-001')
 
+    def test_published_task_is_self_sufficient(self):
+        # Constat du 2026-12-21 (task-582) : le test n'existait que dans state/proofs du poste, la traçabilité citait
+        # le jeton d'investigation au lieu de l'anomalie, et des étapes rendues sur une seule ligne.
+        remote = Remote(discover=[discovery(cand=candidate(steps='1. Ouvrir la boîte, UID 42. Lire. 2. Compter.'))],
+                        replay=[replay(ASSERTION), replay(ASSERTION)],
+                        review=[dict(details=dict(approved=True, reason='ok'), report='Aucun finding.', diffs={})])
+        self.investigate(remote)
+        a = self.anomalies()[0]
+        self.sheet(a)
+        with patch.dict(h.CFG['v2'], publish_tasks=True):
+            self.settle()
+        task, = (self.root / 'tasks').iterdir()
+        text = task.read_text('utf8')
+        self.assertIn('```diff\n' + a['diff'].strip() + '\n```', text)
+        self.assertIn('Finding ' + a['id'] + ',', text)
+        self.assertIn('1. Ouvrir la boîte, UID 42. Lire.\n2. Compter.', text)
+
     def test_major_confirmed(self):
         _, state, a = self.confirmed('majeur')
         self.assertEqual((state, a['priority']), ('CONFIRMED_MAJOR', 'P1'))
@@ -529,6 +546,35 @@ class Memory(Base):
             jobs = [j for j in pool.map(lambda i: self.claim(now=now + 1), range(8)) if j]
         self.assertEqual(len({j['id'] for j in jobs}), len(jobs))
         self.assertEqual(sum(j['anomaly'] is not None for j in jobs), 1)
+
+
+class Numbering(unittest.TestCase):
+    def test_deleted_task_numbers_are_never_reused(self):
+        # Constat du 2026-12-21 : BugHunter a repris task-582, supprimée le jour même sur décision humaine.
+        import subprocess
+        from . import qualification as q
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        base, work = Path(tmp.name) / 'origin.git', Path(tmp.name) / 'work'
+        g = lambda *a, cwd=work: subprocess.run(['git', *a], cwd=cwd, check=True, capture_output=True)
+        g('init', '-q', '--bare', '-b', 'develop', str(base), cwd=tmp.name)
+        g('clone', '-q', str(base), str(work), cwd=tmp.name)
+        g('checkout', '-q', '-b', 'develop')
+        (work / 'tasks').mkdir()
+        for name in ('todo-task-581_garde.md', 'todo-task-582_abandon.md'):
+            (work / 'tasks' / name).write_text('x', 'utf8')
+        g('add', '.')
+        g('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'a')
+        g('rm', '-q', 'tasks/todo-task-582_abandon.md')
+        g('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'b')
+        g('push', '-q', 'origin', 'develop')
+        with patch.object(q, 'ROOT', work):
+            taken = q.remote_tasks()
+        self.assertIn('todo-task-582_abandon.md', taken)
+        folder = Path(tmp.name) / 'local'
+        folder.mkdir()
+        self.assertEqual(h.write_task(folder, 'f' * 64, 'Titre', lambda tid, t: f'todo-{tid}_x.md', 'x', taken=taken),
+                         'task-583')
 
 
 class Migration(unittest.TestCase):
