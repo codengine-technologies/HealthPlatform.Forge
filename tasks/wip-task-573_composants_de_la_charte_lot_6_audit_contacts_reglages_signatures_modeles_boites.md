@@ -118,11 +118,11 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 44 s | — | — | — | — |
-| /develop | ok | 30 min 12 s | 4 (2 min 12 s) | 17 (52 min 47 s) | — | client-angular 4B/17T |
+| /develop | ok | 8 min 32 s | 5 (3 min 03 s) | 25 (1 h 00 min) | — | client-angular 5B/25T |
 | /review-code | changes | 3 min 03 s | — | — | — | reprise 1 |
-| **Total cycle** | | **35 min 00 s** | **4 (2 min 12 s)** | **17 (52 min 47 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **13 min 20 s** | **5 (3 min 03 s)** | **25 (1 h 00 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×4 (1 min 41 s)
+Autres commandes mesurées : lint ×7 (2 min 36 s)
 
 ## Develop log
 
@@ -147,6 +147,15 @@ Autres commandes mesurées : lint ×4 (1 min 41 s)
 - Build weda2 et suite complète verts. 13 cibles Nx, 13 524 tests réussis, zéro échec. Dernière passe, 2 929 tests mss-lib exécutés et 12 cibles en cache, dont ins sans fichier de test. Vérification TypeScript e2e et stylelint mss-lib verts. ESLint relancé sur les 37 fichiers, 0 erreur, 37 avertissements dont 27 fichiers ignorés.
 - Passe qualité (/simplify) — outil natif Claude absent. Relecture manuelle du réemploi, de la simplicité, du coût et du niveau d’abstraction. Réemploi de MssControlDirective et MssMenuDirective, gestion clavier radio commune, traitement des listes limité au journal. Aucun nettoyage supplémentaire. Contrôles mécaniques des minuteries, UID, dossiers et fins de lignes sans résultat.
 - DOD vérifiée sur 7/8 points, socle réservé à /e2e. Vert marqué par Tools/green/green.py. Étape suivante /review task-573 --code.
+
+### Reprise 1 après /review
+
+- B1. Essai Playwright local sur les vrais composants avec fiches de test. Avant, noms rgb(14,14,14) et objet rgb(53,53,53) sur rgb(54,65,92). L’assertion de couleur échoue dans les deux écrans. Après retrait des trois couleurs imposées, les trois textes héritent du blanc calculé du bouton sélectionné. Les deux vérifications passent. Sonde temporaire retirée.
+- B2. Le test unitaire « retient Erreur après E puis Tab sur Statut fermé » recevait undefined au lieu de false au clic sur Rechercher. Le sélecteur fermé applique la frappe par préfixe et les flèches, Weda garde la main une fois ouvert. Test vert et contrôle Playwright du statut et des noms des champs vert.
+- B3. Le test « une adresse répétée ne coche qu’une ligne » trouvait deux radios cochées. Le rang désigne désormais la ligne et l’adresse envoyée est calculée depuis cette ligne. Sélection de la copie, modification, suppression avant cette ligne et retrait de la ligne choisie vérifiés, un seul choix actif à chaque étape.
+- B4. Les deux tests Contacts passent. Débranchement isolé de la suppression, la confirmation ne reçoit aucun appel. Débranchement isolé d’Annuler, le choix reste affiché. Après restauration, le test vérifie la suppression confirmée par identifiant et l’autre la fermeture sans navigation.
+- Relecture des appelants par git grep, notamment création, édition, comparaison des modifications et sauvegarde des adresses. Prévention ajoutée à `composant-natif` dans conventions/angular.md. Passe qualité manuelle et vérifications mécaniques, aucun autre changement.
+- Commit client-angular poussé `4a8fdc8e`. 135 tests ciblés, puis 9 parcours sans nouvel essai (E2E-COMPOSE-004, CONTACT-002 à 005, AUDIT-001 et 002, SIGNATURE-001, MAILBOX-006). Build weda2 vert, suite complète verte, 13 527 tests dont 2 932 mss-lib, 4 projets exécutés et 9 en cache. ESLint sur les 37 fichiers, 0 erreur, 37 avertissements dont 27 ignorés. Stylelint mss-lib vert. Vert marqué sur le commit poussé.
 
 ## Code Review Summary
 
