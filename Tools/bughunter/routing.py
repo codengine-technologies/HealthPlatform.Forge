@@ -251,8 +251,7 @@ def notify(text):
         pass
 
 
-def settle(db, c, now, *, tasks, po, drafts, dry=False, inventory=None, name=None, session=None, remote=None,
-           send=None):
+def settle(db, c, now, *, tasks, po, drafts, dry=False, inventory=None, name=None, session=None, remote=None):
     """Passe locale de fin de vague, sans VM : publications, propositions de confirmation, regroupements.
     Rend [(anomalie, issue)] pour le bilan et la simulation."""
     from . import ledger as l
@@ -265,9 +264,6 @@ def settle(db, c, now, *, tasks, po, drafts, dry=False, inventory=None, name=Non
         a = l.load(found)
         if a['decision'] == 'BUG_CONFIRMATION':
             a['draft'] = draft(drafts, a, db, dry=dry)
-            if not dry:
-                (send or notify)(f'🔎 BugHunter — anomalie {LEVEL_FR.get(a["severity"], a["severity"])} à confirmer\n'
-                                 f'{a["id"]} · {a["repo"]}\n→ questions/{Path(a["draft"]).name}')
             l.event(db, now, session=session, anomaly=a['id'], unit=a['unit'], phase='publish',
                     category='BUG_CONFIRMATION', action='DRAFT_SIMULATED' if dry else 'DRAFT_WRITTEN')
             l.store(db, a, now)
@@ -281,9 +277,6 @@ def settle(db, c, now, *, tasks, po, drafts, dry=False, inventory=None, name=Non
                     cause=str(exc) if str(exc) in e.CAUSES else type(exc).__name__)
         if outcome in ('PUBLISHED', 'EXISTING'):
             a.update(task=tid, operation=l.DONE, next_action='NONE')
-            if outcome == 'PUBLISHED':
-                (send or notify)(f'🐞 BugHunter — {tid} créée (BUGFIX, priorité {e.PRIORITY[a["severity"]][1]})\n'
-                                 f'{a["id"]} · {a["repo"]}')
         elif outcome == 'REVALIDATE':
             a.update(confidence='PROBABLE', confidence_reason='CONFIRMED_ON_OLDER_SHA', review=None,
                      validation='OPEN', reproductions=0, next_action=None)

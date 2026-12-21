@@ -163,20 +163,23 @@ def progress_line(db):
 
 
 def summary(db, night, since, failure=None):
-    """Bilan Telegram d'une vague : compteurs et identifiants de tasks seulement, jamais le contenu d'un constat.
-    Rien quand la vague n'a rien lancé et n'a pas échoué (une nuit compte plusieurs vagues)."""
+    """Seul message Telegram d'une vague (décision humaine du 2026-12-21) : compteurs, identifiants des tasks créées et
+    des questions écrites, couverture. Jamais le contenu d'un constat. Rien quand la vague n'a rien lancé et n'a pas
+    échoué (une nuit compte plusieurs vagues)."""
     jobs = db.execute('select kind from bh_jobs where session=? and started>=?', (night, since)).fetchall()
-    events = db.execute("select category, action from bh_events where session=? and at>=? and phase='publish'",
-                        (night, since)).fetchall()
+    events = db.execute("""select category, action, anomaly from bh_events where session=? and at>=?
+                           and phase='publish'""", (night, since)).fetchall()
     if not jobs and not failure:
         return None
     tasks = sorted({x['action'] for x in events if x['category'] == 'PUBLISHED'})
-    drafts = sum(x['category'] == 'BUG_CONFIRMATION' for x in events)
+    drafts = sorted({Path(a['draft']).name for a in (l.row(db, x['anomaly']) for x in events
+                                                     if x['category'] == 'BUG_CONFIRMATION') if a and a['draft']})
     kinds = Counter(x['kind'] for x in jobs)
     head = ('⚠️ BugHunter — vague interrompue (' + e.redact(failure, 80) + ')') if failure else '📦 BugHunter — vague terminée'
     return (f'{head}\n{night} · investigations {len(jobs)} (exploration {len(jobs) - kinds["validate"]}, '
             f'validation {kinds["validate"]})\n'
-            f'tasks créées {len(tasks)}{" : " + ", ".join(tasks) if tasks else ""} · à confirmer {drafts}\n'
+            f'tasks créées {len(tasks)}{" : " + ", ".join(tasks) if tasks else ""} · questions à trancher '
+            f'{len(drafts)}{" : " + ", ".join("questions/" + d for d in drafts) if drafts else ""}\n'
             + progress_line(db))
 
 

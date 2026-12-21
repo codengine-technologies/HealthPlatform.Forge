@@ -105,8 +105,9 @@ remet la chaîne V1, inchangée. Le point d'entrée reste `night.py`.
   pas `questions/`.
 - **Mineures côté client** (aucun rejeu client) : archivées d'office (`CLIENT_MINOR`). Les critiques et majeures client
   vont dans `questions/`.
-- **Telegram** (`Tools/notify/notify.sh send`) : 🐞 task créée, 🔎 anomalie à confirmer, 📦 bilan d'une vague qui a
-  travaillé, ⚠️ vague interrompue. Identifiants et compteurs seulement, jamais le contenu d'un constat.
+- **Telegram** (`Tools/notify/notify.sh send`) : **un seul message par vague**, en fin de vague (📦 terminée ou ⚠️
+  interrompue) : investigations, tasks créées, questions écrites, couverture. Aucun message en cours de vague.
+  Identifiants et compteurs seulement, jamais le contenu d'un constat.
 - **Le bot ne pousse pas** : tasks et questions restent sur le poste jusqu'à un `lane.sh sync`.
 - Une politique changée s'applique aux anomalies en attente à la migration suivante (début de chaque vague).
 - **Fiabilisation massive** (HealthPlatform n'est pas en production) : `budget` 60 investigations par nuit (et par jour

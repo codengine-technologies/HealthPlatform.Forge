@@ -19,7 +19,9 @@ SCHEMA = 2
 PENDING, RUNNING, RETRY, INFRA, HUMAN, DONE = ('PENDING', 'RUNNING', 'RETRY_PENDING', 'BLOCKED_INFRA',
                                                'AWAITING_HUMAN', 'COMPLETED')
 OPERATIONS = (PENDING, RUNNING, RETRY, INFRA, HUMAN, DONE)
-ACTIONABLE = ('VALIDATE', 'VALIDATE_OTHER_VM', 'REINVESTIGATE', 'REVIEW', 'PUBLISH', 'RESUME')
+# Actions qui demandent une VM. PUBLISH n'en fait pas partie : routing.settle publie en fin de vague, sans VM ; le
+# réclamer gaspillait une VM et une unité de budget pour une investigation vide.
+ACTIONABLE = ('VALIDATE', 'VALIDATE_OTHER_VM', 'REINVESTIGATE', 'REVIEW', 'RESUME')
 COLUMNS = ('id', 'fingerprint', 'unit', 'repo', 'component', 'feature', 'scenario', 'code', 'site', 'severity',
            'confidence', 'confidence_reason', 'operation', 'decision', 'priority', 'next_action', 'reason',
            'error_category', 'error_phase', 'versions', 'sha', 'test', 'assertion', 'diff', 'runnable',

@@ -98,8 +98,8 @@ class Base(unittest.TestCase):
         self.cfg = patch.dict(h.CFG['v2'], CFG)
         self.cfg.start()
         self.addCleanup(self.cfg.stop)
-        # Aucun Telegram réel pendant les tests : toute notification passe par self.sent.
-        self.sent, self.origin = [], []
+        # Aucun Telegram pendant les tests ; la publication elle-même n'en envoie jamais (seul le bilan de vague).
+        self.origin = []
         guard = patch.object(r, 'notify', side_effect=AssertionError('notification réelle'))
         guard.start()
         self.addCleanup(guard.stop)
@@ -136,7 +136,7 @@ class Base(unittest.TestCase):
             return r.settle(db, l.cfg(), time.time(), tasks=self.root / 'tasks', po=self.root / 'po',
                             drafts=self.root / 'drafts', inventory=lambda versions, remote=None: list(remote or []),
                             name=lambda tid, title: f'todo-{tid}_bug_compteur_fictif.md',
-                            remote=lambda: list(self.origin), send=self.sent.append, **more)
+                            remote=lambda: list(self.origin), **more)
 
     def sheet(self, a):
         (self.root / 'po' / (a['fingerprint'] + '.json')).write_text(
@@ -214,12 +214,7 @@ class Policy(Base):
         self.assertIn('ne doit déclencher aucune correction', text)
         self.assertIn('urgente', text)
         self.assertNotIn('todo-', draft.name)
-        note, = self.sent
-        self.assertIn(a['id'], note)
-        self.assertIn('questions/' + draft.name, note)
-        self.assertNotIn('Fictif', note)  # jamais le contenu du constat sur Telegram
         self.assertEqual(self.settle(), [])  # idempotent
-        self.assertEqual(len(self.sent), 1)
 
     def test_auto_conformity_publishes_one_task_per_bug(self):
         # Décision humaine du 2026-12-21 : sans fiche humaine, la fiche est établie par le coordinateur.
@@ -236,9 +231,6 @@ class Policy(Base):
         self.assertEqual(text.count('Empreinte BugHunter'), 1)
         sheet = json.loads((self.root / 'po' / (a['fingerprint'] + '.json')).read_text('utf8'))
         self.assertEqual((sheet['approved'], sheet['anomaly']), ('auto', a['id']))
-        note, = self.sent
-        self.assertIn('task-591', note)
-        self.assertNotIn('Fictif', note)
 
     def test_auto_conformity_never_says_unchanged_on_touched_point(self):
         a = dict(id='BH-0123456789abcdef', repo='api-mail')
@@ -267,7 +259,6 @@ class Policy(Base):
         b = [x for x in self.anomalies() if x['repo'] == 'client-mobile'][0]
         self.assertEqual(b['decision'], 'BUG_CONFIRMATION')
         self.assertEqual(self.settle(), [(b['id'], 'DRAFT')])
-        self.assertEqual(len(self.sent), 1)
 
     def test_suspected_without_proof(self):
         self.investigate(Remote(discover=[discovery(level='mineur', d=False)]))
@@ -698,6 +689,35 @@ class Operations(Base):
             db.execute("update frontier set state='NO_DEFECT_CONFIRMED' where id=(select max(id) from frontier)")
             self.assertEqual(observe.progress(db)[:2], ((1, 1), (1, 4)))
         self.assertEqual(observe.pct(1, 16681), '0,01 %')
+
+    def test_confirmed_waiting_publication_takes_no_vm(self):
+        _, _, a = self.confirmed('mineur')
+        self.assertEqual(a['next_action'], 'PUBLISH')
+        job = self.claim()
+        self.assertEqual(job['kind'], 'discover')  # jamais une investigation vide pour publier
+
+    def test_one_message_per_wave(self):
+        sent = []
+        body = 'Un essai en mémoire a reproduit le symptôme avec une réponse simulée.'
+
+        def wave2(night_, stop):
+            _, _, a = self.confirmed('mineur')
+            self.investigate(Remote(discover=[discovery(level='critique', body=body, d=False,
+                                                        cand=candidate(cause='autre cause'))]))
+            with patch.dict(h.CFG['v2'], publish_tasks=True, auto_conformity=True):
+                self.settle(session=NIGHT)
+
+        with patch.dict(h.CFG['v2'], enabled=True), patch.object(night, 'DB', self.db), \
+                patch.object(night, 'STATE', self.root), patch.object(r, 'notify', sent.append), \
+                patch.object(night, 'wave2', side_effect=wave2):
+            night.wave(NIGHT, time.time() + 3600)
+        note, = sent  # une task créée et une question écrite : un seul message, en fin de vague
+        question, = [x for x in self.anomalies() if x['decision'] == 'BUG_CONFIRMATION']
+        self.assertTrue(note.startswith('📦 BugHunter — vague terminée'))
+        self.assertIn('tasks créées 1 : task-001', note)
+        self.assertIn(f'questions à trancher 1 : questions/bh-{question["id"][3:].lower()}.md', note)
+        self.assertIn('Couverture : fonctionnalités', note)
+        self.assertNotIn('Fictif', note)
 
     def test_wave_failure_is_notified(self):
         sent = []
