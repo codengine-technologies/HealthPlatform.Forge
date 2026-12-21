@@ -208,8 +208,8 @@ lancer l'une après l'autre. Chacune reste mergeable seule.
 | /lint-mobile | skipped | 0.8 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 2 min 15 s | — | — | — | e2e ×4 (3 min 47 s), synchronisation 1, socle |
 | /review | ok | 49 s | — | — | — | après synchronisation 1 |
-| /tech-writer | ok | 1 min 05 s | — | — | — | — |
-| **Total cycle** | | **21 min 43 s** | **5 (4 min 33 s)** | **10 (1 h 29 min)** | **3 (1 min 54 s)** | |
+| /tech-writer | ok | 19 s | — | — | — | E009 inchangé : entrée v1.123 déjà écrite, synchronisation sans effet produit |
+| **Total cycle** | | **20 min 57 s** | **5 (4 min 33 s)** | **10 (1 h 29 min)** | **3 (1 min 54 s)** | |
 
 Autres commandes mesurées : restore ×1 (8.3 s)
 
