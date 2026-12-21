@@ -77,6 +77,8 @@ Sauvegarder la base via l'API sqlite3 backup, et les preuves et bilans sur un vo
 
 ## Preuves et limites
 
+Chaque nouvelle tâche BugHunter porte le repère `[BUG]` en tête du titre. Le nom produit par `task-file.sh name` suit le format `todo-task-123_bug_le_brouillon_disparait.md`. Le type reste `fix` et la clé reste `task-123`. Les fichiers existants conservent leur nom.
+
 investigation.md spécifie le protocole. worker.py contrôle la campagne par audit.py et refuse tout diff autre qu'un ajout xUnit. isolation.py vise à garder sources et tests existants en lecture seule. La reproduction indépendante reprend un clone frais à SHA identique et lance deux fois dotnet test hors réseau. Les tests nécessitant Docker, les preuves navigateur et les scénarios clients seuls ne sont pas publiables. La revue demande à une deuxième VM de réfuter l'attendu, l'impact, les preuves et la fiche. Un refus ne déclenche aucune tâche.
 
 qualification.py contrôle les versions distantes, les titres des PR actives des dépôts concernés, les tâches locales et archivées, les candidats proches puis l'empreinte. Une branche de travail sans tâche ni PR peut lui échapper. La comparaison de titres ne garantit pas la déduplication sémantique. task.md complète le format demandé avec les champs de la forge. task-file.sh name calcule le nom. Le todo est local, sans push automatique. Il est donc visible de /forge sur le poste. Les preuves state/proofs/<id>.json restent locales. Une task transférée sur une VM doit être accompagnée de sa preuve revue. L'attribution du numéro ne verrouille pas un /po concurrent sur une autre machine.

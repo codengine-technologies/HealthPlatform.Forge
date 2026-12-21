@@ -69,8 +69,13 @@ def pilot(folder):
     record = dict(discovery=discovery)
     with patch.object(q,'TASKS',tasks),patch.object(q,'inventory',return_value=[]):
         state = q.qualify(job,'simulation-1','simulation-2',discovery,remote,record.__setitem__)
-    if state!='TASK_CREATED' or len(list(tasks.glob('todo-*.md')))!=1:
+    created = list(tasks.glob('todo-*.md'))
+    if state!='TASK_CREATED' or len(created)!=1:
         raise RuntimeError(state)
+    task, = created
+    if task.name!='todo-task-001_bug_le_brouillon_fictif_est_vide.md' or not task.read_text('utf8').startswith(
+            '# task-001 — [BUG] '+p['title']+'\n'):
+        raise RuntimeError('Nom ou titre de tâche incorrect')
     record['end'] = time.time()
     h.finish(db,job,state,record)
     other = h.claim(db,'simulation',time.time(),180,2)

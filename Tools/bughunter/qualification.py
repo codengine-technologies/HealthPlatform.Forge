@@ -15,8 +15,12 @@ BASH = 'C:/Program Files/Git/bin/bash.exe'
 FAIL = 'UNVERIFIED'
 
 
+def bug_title(title):
+    return '[BUG] '+re.sub(r'^(?:\s*\[bug\]\s*)+','',title,flags=re.I)
+
+
 def task_name(tid,title):
-    return subprocess.check_output([BASH,'Tools/tasks/task-file.sh','name',tid,title],
+    return subprocess.check_output([BASH,'Tools/tasks/task-file.sh','name',tid,bug_title(title)],
                                    cwd=ROOT,encoding='utf8',timeout=15).strip()
 
 
@@ -44,6 +48,8 @@ def inventory(versions):
 
 def similar(title,names):
     def norm(s):
+        s = re.sub(r'^(?:wip|review|done|todo|archived)-task-\d+_', '',s,flags=re.I)
+        s = re.sub(r'^(?:bug_|\[bug\]\s*)','',s,flags=re.I)
         return re.sub(r'\W+',' ',s.replace('_',' ').casefold()).strip()
     scored = sorted(((SequenceMatcher(None,norm(title),norm(n)).ratio(),n) for n in names),reverse=True)
     return [n for _,n in scored[:25]],bool(scored and scored[0][0]>.86)
@@ -56,7 +62,8 @@ def render(p):
             raise ValueError(k)
     if not re.search(r'(?m)^1[.)] ',p['steps']) or '\n' in p['title']:
         raise ValueError('procédure ou titre')
-    return (HERE/'task.md').read_text('utf8').replace('{task-id}','{{task-id}}').format_map(p)
+    fields = dict(p,title=bug_title(p['title']))
+    return (HERE/'task.md').read_text('utf8').replace('{task-id}','{{task-id}}').format_map(fields)
 
 
 def qualify(job,author,reviewer,discovery,remote,save):

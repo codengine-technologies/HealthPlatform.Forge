@@ -8,6 +8,18 @@ from .isolation import mounts
 
 
 class Controls(unittest.TestCase):
+    def test_bug_task_name_and_matching(self):
+        title = 'Le brouillon disparaît'
+        marked = '[BUG] '+title
+        self.assertEqual(q.bug_title(title),marked)
+        self.assertEqual(q.bug_title(marked),marked)
+        with patch.object(q.subprocess,'check_output') as command:
+            q.task_name('task-123',title)
+            self.assertEqual(command.call_args.args[0][-3:],['name','task-123',marked])
+        for name in ('todo-task-123_bug_le_brouillon_disparait','done-task-123_le_brouillon_disparait',marked):
+            self.assertTrue(q.similar(title,[name])[1])
+        self.assertFalse(q.similar(title,['todo-task-124_bug_envoi_en_double'])[1])
+
     @patch('builtins.print')
     def test_manual_day_only(self,output):
         with tempfile.TemporaryDirectory() as tmp, patch.object(night,'STATE',Path(tmp)), \
