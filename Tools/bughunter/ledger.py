@@ -329,6 +329,11 @@ def interrupted_units(db, now):
     return out
 
 
+# Fonctionnalité d'une unité : sa communauté graphify (fichiers qui travaillent ensemble), sinon dépôt/nom de domaine.
+ZONE = ("coalesce('c'||json_extract(unit,'$.community'), "
+        "json_extract(unit,'$.component')||'/'||json_extract(unit,'$.feature'))")
+
+
 def select(db, night, now, duration, count, budget):
     """Politique V2 de hunter.claim : reprises prioritaires, avec une part du budget réservée au neuf."""
     recover(db, now, night)
@@ -337,13 +342,11 @@ def select(db, night, now, duration, count, budget):
     cap = budget - math.ceil(budget * c['new_share'] / 100)
     pending = queue(db, now)
     # Décision humaine du 2026-12-21 : une fonctionnalité jamais vue passe avant un nouvel axe d'une fonctionnalité
-    # déjà explorée ou en cours (650 fonctionnalités d'abord, les 16 000 unités fonctionnalité × axe ensuite).
-    fresh = db.execute("""select * from frontier where active=1 and state in ('UNEXPLORED','STALE')
+    # déjà explorée ou en cours. Fonctionnalité = communauté graphify du symbole d'ancrage (ZONE).
+    fresh = db.execute(f"""select * from frontier where active=1 and state in ('UNEXPLORED','STALE')
         and id not in (select unit from bh_anomalies where operation!='COMPLETED')
         order by state='STALE',
-                 json_extract(unit,'$.component')||'/'||json_extract(unit,'$.feature') in (
-                     select json_extract(unit,'$.component')||'/'||json_extract(unit,'$.feature') from frontier
-                     where active=1 and state not in ('UNEXPLORED','STALE')),
+                 {ZONE} in (select {ZONE} from frontier where active=1 and state not in ('UNEXPLORED','STALE')),
                  json_extract(unit,'$.bucket')!=?, json_extract(unit,'$.score') desc, id limit 1""",
                        (h.bucket(count),)).fetchone()
     retake = interrupted_units(db, now)

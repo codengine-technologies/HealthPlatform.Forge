@@ -13,6 +13,12 @@ TERMS = {'brouillons':'draft','recherche':'search','envoi':'send|compose',
          'réponse':'reply|forward','journal':'audit','patients':'patient'}
 
 
+# Fichiers sans logique à chercher (décision humaine du 2026-12-21) : migrations EF et fichiers générés ou
+# d'amorçage. Ils restent dans le graphe comme voisins ; ils ne sont plus des unités d'exploration.
+EXCLUDED = re.compile(r'/Migrations/|(^|/)\d{14}_\w+\.cs$|ModelSnapshot\.cs$|\.Designer\.cs$|\.g\.cs$'
+                      r'|(^|/)(GlobalUsings|AssemblyInfo)\.cs$|(^|/)(index|test|polyfills|main)\.ts$|/environments?/')
+
+
 def links(graph,blobs):
     nodes = {n['id']:n for n in graph['nodes'] if n.get('source_file') in blobs}
     near, labels = defaultdict(set), defaultdict(list)
@@ -45,7 +51,7 @@ def units(graph,blobs,scenarios):
     labels,near = links(graph,blobs)
     for path in sorted(labels):
         component = path.split('/')[0]
-        if component=='dtos-mss':
+        if component=='dtos-mss' or EXCLUDED.search(path):
             continue
         name = Path(path).stem
         domain = next((k for k,v in TERMS.items() if re.search(v,name,re.I)),name.split('.')[0])

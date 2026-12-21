@@ -105,7 +105,7 @@ class Base(unittest.TestCase):
         self.addCleanup(guard.stop)
         self.units = [dict(component='api-mail', feature='brouillons', axis='annulation', anchor=f'a{i}',
                            scenario=f'E2E-{i}', dependencies=[f'a{i}'], score=10 - i, bucket='new', peers=[],
-                           community=i) for i in range(4)]
+                           community=1) for i in range(4)]  # une fonctionnalité (communauté), quatre unités
         h.refresh(self.db, self.units, {f'a{i}': 'v' for i in range(4)}, {'api-mail': SHA})
         with h.tx(self.db) as db:
             l.migrate(db)
@@ -682,6 +682,25 @@ class Operations(Base):
         self.assertIn('Couverture : fonctionnalités 1/1 (100,0 %) · unités 1/4 (25,0 %)', note)
         self.assertIn('fonctionnalités par dépôt : api-mail 100,0 %', note)
 
+    def test_feature_is_graph_community(self):
+        # Deux unités de noms différents mais d'une même communauté graphify : une seule fonctionnalité.
+        units = [dict(component='api-mail', feature=f, axis='annulation', anchor=f, scenario='s', dependencies=[f],
+                      score=1, bucket='new', peers=[], community=c) for f, c in (('A', 7), ('B', 7), ('C', None))]
+        h.refresh(self.db, units, {u['anchor']: 'v' for u in units}, {'api-mail': SHA})
+        with h.tx(self.db) as db:
+            self.assertEqual(observe.progress(db)[0], (0, 2))  # communauté 7, et C rattaché à son nom faute de communauté
+
+    def test_excluded_files_are_not_units(self):
+        from . import territories as t
+        for path in ('api-mail/src/Infrastructure/Migrations/20261029140000_AddActorColumns.cs',
+                     'api-mail/src/Application/Ressources/Promt.Designer.cs', 'client-mobile/src/main.ts',
+                     'client-angular/front/libs/mss/src/index.ts', 'client-mobile/src/environments/environment.ts'):
+            self.assertTrue(t.EXCLUDED.search(path), path)
+        for path in ('api-mail/src/Application/Services/Implementation/ConnectionModeService.cs',
+                     'client-mobile/src/app/features/mail/services/mail-event.service.ts',
+                     'api-mail/src/Application/Services/MigrationService.cs'):
+            self.assertFalse(t.EXCLUDED.search(path), path)
+
     def test_progress_ignores_infrastructure_errors(self):
         with h.tx(self.db) as db:
             db.execute("update frontier set state='INFRASTRUCTURE_ERROR' where id=(select min(id) from frontier)")
@@ -731,8 +750,9 @@ class Operations(Base):
 
     def test_unseen_feature_before_new_axis(self):
         units = [dict(component='api-mail', feature=f, axis=x, anchor=f'{f}-{x}', scenario='s', dependencies=[f'{f}-{x}'],
-                      score=s, bucket='new', peers=[], community=1)
-                 for f, x, s in (('brouillons', 'annulation', 30), ('brouillons', 'idempotence', 29), ('dossiers', 'annulation', 5))]
+                      score=s, bucket='new', peers=[], community=c)
+                 for f, x, s, c in (('brouillons', 'annulation', 30, 1), ('brouillons', 'idempotence', 29, 1),
+                                    ('dossiers', 'annulation', 5, 2))]
         h.refresh(self.db, units, {u['anchor']: 'v' for u in units}, {'api-mail': SHA})
         first = self.claim()
         self.assertEqual(json.loads(first['unit'])['feature'] if isinstance(first.get('unit'), str)

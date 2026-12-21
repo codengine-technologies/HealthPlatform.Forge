@@ -111,7 +111,12 @@ remet la chaîne V1, inchangée. Le point d'entrée reste `night.py`.
 - **Le bot ne pousse pas** : tasks et questions restent sur le poste jusqu'à un `lane.sh sync`.
 - Une politique changée s'applique aux anomalies en attente à la migration suivante (début de chaque vague).
 - **Fiabilisation massive** (HealthPlatform n'est pas en production) : `budget` 60 investigations par nuit (et par jour
-  de lancements manuels) ; le neuf couvre d'abord chaque fonctionnalité une fois (650), puis ses autres axes.
+  de lancements manuels) ; le neuf couvre d'abord chaque fonctionnalité une fois, puis ses autres axes.
+- **Fonctionnalité = communauté graphify** (`ledger.ZONE`) : les fichiers que graphify regroupe parce qu'ils
+  travaillent ensemble (342 au 2026-12-21), et non plus le nom du fichier. Faute de communauté : dépôt/domaine.
+  graphify ne sert qu'à la carte (unités, voisins, priorité) ; Codex lit le code réel des clones, au SHA exact.
+- **Fichiers exclus des unités** (`territories.EXCLUDED`) : migrations EF, fichiers générés (`.Designer.cs`, `.g.cs`)
+  et d'amorçage (`index.ts`, `main.ts`, `environments/`…). Ils restent voisins dans le graphe. dtos-mss l'était déjà.
 - **Couverture en % à chaque fin de vague** (Telegram 📦, rapport, `status`) : fonctionnalités vues, unités vues, et
   fonctionnalités par dépôt, cumulées depuis le début. Une unité en panne d'infrastructure ne compte pas comme vue.
 

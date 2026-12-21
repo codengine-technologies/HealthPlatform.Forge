@@ -141,9 +141,9 @@ def pct(n, total):
 
 def progress(db):
     """Couverture cumulée : (fonctionnalités vues, total), (unités vues, total), {composant: (vues, total)}.
-    Une fonctionnalité est vue dès qu'une de ses unités (fonctionnalité × axe) a été explorée."""
-    rows = db.execute("""select json_extract(unit,'$.component'), json_extract(unit,'$.feature'), state
-                         from frontier where active=1""").fetchall()
+    Fonctionnalité = communauté graphify (l.ZONE) ; elle est vue dès qu'une de ses unités a été explorée."""
+    rows = db.execute(f"""select json_extract(unit,'$.component'), {l.ZONE}, state
+                          from frontier where active=1""").fetchall()
     features, seen, parts = set(), set(), {}
     for component, feature, state in rows:
         features.add((component, feature))
@@ -153,7 +153,8 @@ def progress(db):
         done, total = parts.get(component, (0, 0))
         parts[component] = (done + ((component, feature) in seen), total + 1)
     units = sum(state not in UNSEEN for *_, state in rows)
-    return (len(seen), len(features)), (units, len(rows)), dict(sorted(parts.items()))
+    zones = {f for _, f in features}
+    return (len({f for _, f in seen}), len(zones)), (units, len(rows)), dict(sorted(parts.items()))
 
 
 def progress_line(db):
