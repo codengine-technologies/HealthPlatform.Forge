@@ -109,6 +109,10 @@ remet la chaîne V1, inchangée. Le point d'entrée reste `night.py`.
   travaillé, ⚠️ vague interrompue. Identifiants et compteurs seulement, jamais le contenu d'un constat.
 - **Le bot ne pousse pas** : tasks et questions restent sur le poste jusqu'à un `lane.sh sync`.
 - Une politique changée s'applique aux anomalies en attente à la migration suivante (début de chaque vague).
+- **Fiabilisation massive** (HealthPlatform n'est pas en production) : `budget` 60 investigations par nuit (et par jour
+  de lancements manuels) ; le neuf couvre d'abord chaque fonctionnalité une fois (650), puis ses autres axes.
+- **Couverture en % à chaque fin de vague** (Telegram 📦, rapport, `status`) : fonctionnalités vues, unités vues, et
+  fonctionnalités par dépôt, cumulées depuis le début. Une unité en panne d'infrastructure ne compte pas comme vue.
 
 ### Deux dimensions et un état
 

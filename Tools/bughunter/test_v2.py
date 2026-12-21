@@ -649,7 +649,7 @@ class Operations(Base):
             self.assertIn(part, text)
         with h.tx(self.db) as db:
             text = observe.bilan(db, NIGHT)
-        for part in ('Unités explorées 1', 'Couverture : explorée', 'probables 1', '## À reprendre'):
+        for part in ('Unités explorées 1', 'Session : unités investiguées', 'probables 1', '## À reprendre'):
             self.assertIn(part, text)
 
     def test_no_secret_in_diagnostics(self):
@@ -687,6 +687,17 @@ class Operations(Base):
         self.assertTrue(note.startswith('📦 BugHunter — vague terminée'))
         self.assertIn('tasks créées 1 : task-001', note)
         self.assertNotIn('Fictif', note)
+        # Une seule fonctionnalité (brouillons) sur 4 unités : explorer une unité la couvre entièrement.
+        self.assertIn('Couverture : fonctionnalités 1/1 (100,0 %) · unités 1/4 (25,0 %)', note)
+        self.assertIn('fonctionnalités par dépôt : api-mail 100,0 %', note)
+
+    def test_progress_ignores_infrastructure_errors(self):
+        with h.tx(self.db) as db:
+            db.execute("update frontier set state='INFRASTRUCTURE_ERROR' where id=(select min(id) from frontier)")
+            self.assertEqual(observe.progress(db)[:2], ((0, 1), (0, 4)))
+            db.execute("update frontier set state='NO_DEFECT_CONFIRMED' where id=(select max(id) from frontier)")
+            self.assertEqual(observe.progress(db)[:2], ((1, 1), (1, 4)))
+        self.assertEqual(observe.pct(1, 16681), '0,01 %')
 
     def test_wave_failure_is_notified(self):
         sent = []

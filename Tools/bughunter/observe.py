@@ -69,6 +69,7 @@ def status(path, state, now=None):
     with closing(readonly(path)) as db:
         names = tables(db)
         last = db.execute('select max(started) from history').fetchone()[0]
+        out += ['', *progress_line(db).split('\n')]
         out += ['', '## Investigations en cours']
         jobs = {}
         if 'bh_jobs' in names:
@@ -129,6 +130,38 @@ def coverage(db, night=None):
     return len(active), len(scope), len(validated), len(scope - validated)
 
 
+# Une unité n'est pas explorée tant qu'aucune investigation n'y a conclu (une panne d'infrastructure ne compte pas).
+UNSEEN = ('UNEXPLORED', 'STALE', 'IN_PROGRESS', 'INFRASTRUCTURE_ERROR')
+
+
+def pct(n, total):
+    value = 100 * n / total if total else 0
+    return (f'{value:.1f}' if value >= 1 or not n else f'{value:.2f}').replace('.', ',') + ' %'
+
+
+def progress(db):
+    """Couverture cumulée : (fonctionnalités vues, total), (unités vues, total), {composant: (vues, total)}.
+    Une fonctionnalité est vue dès qu'une de ses unités (fonctionnalité × axe) a été explorée."""
+    rows = db.execute("""select json_extract(unit,'$.component'), json_extract(unit,'$.feature'), state
+                         from frontier where active=1""").fetchall()
+    features, seen, parts = set(), set(), {}
+    for component, feature, state in rows:
+        features.add((component, feature))
+        if state not in UNSEEN:
+            seen.add((component, feature))
+    for component, feature in features:
+        done, total = parts.get(component, (0, 0))
+        parts[component] = (done + ((component, feature) in seen), total + 1)
+    units = sum(state not in UNSEEN for *_, state in rows)
+    return (len(seen), len(features)), (units, len(rows)), dict(sorted(parts.items()))
+
+
+def progress_line(db):
+    (f, ft), (u, ut), parts = progress(db)
+    return (f'Couverture : fonctionnalités {f}/{ft} ({pct(f, ft)}) · unités {u}/{ut} ({pct(u, ut)})\n'
+            + 'fonctionnalités par dépôt : ' + ' · '.join(f'{k} {pct(d, t)}' for k, (d, t) in parts.items()))
+
+
 def summary(db, night, since, failure=None):
     """Bilan Telegram d'une vague : compteurs et identifiants de tasks seulement, jamais le contenu d'un constat.
     Rien quand la vague n'a rien lancé et n'a pas échoué (une nuit compte plusieurs vagues)."""
@@ -143,7 +176,8 @@ def summary(db, night, since, failure=None):
     head = ('⚠️ BugHunter — vague interrompue (' + e.redact(failure, 80) + ')') if failure else '📦 BugHunter — vague terminée'
     return (f'{head}\n{night} · investigations {len(jobs)} (exploration {len(jobs) - kinds["validate"]}, '
             f'validation {kinds["validate"]})\n'
-            f'tasks créées {len(tasks)}{" : " + ", ".join(tasks) if tasks else ""} · à confirmer {drafts}')
+            f'tasks créées {len(tasks)}{" : " + ", ".join(tasks) if tasks else ""} · à confirmer {drafts}\n'
+            + progress_line(db))
 
 
 def bilan(db, night):
@@ -179,7 +213,8 @@ def bilan(db, night):
            f"investigations à reprendre {len(pending)}",
            f"Tâches de correction créées {publish['PUBLISHED']} · propositions de confirmation "
            f"{publish['BUG_CONFIRMATION']} · doublons évités {duplicates}",
-           f'Couverture : explorée {explored}/{total} · validée {validated}/{total} · '
+           *progress_line(db).split('\n'),
+           f'Session : unités investiguées {explored}/{total} · validées {validated}/{total} · '
            f'restant à investiguer {remaining} (parmi les explorées) · non explorée {total - explored}',
            '', '## Anomalies de la session']
     out.extend(line(a) for a in anomalies)
