@@ -1,6 +1,7 @@
 # todo-task-573.md — Composants de la charte, lot 6 : journal d'audit, contacts, réglages, signatures, modèles, boîtes — et fin de la liste d'attente
 
 **Repos**: client-angular
+**Reprises**: 1
 **Couloir**: forge-1
 **Dependencies**: task-566 et task-567 (mergées : mesures), task-569, task-570, task-571, task-572 (mergées : cette task retire la liste d'attente)
 **Epic**: E029
@@ -117,8 +118,9 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 44 s | — | — | — | — |
-| /develop | ok | 30 min 12 s | 4 (2 min 12 s) | 16 (42 min 21 s) | — | client-angular 4B/16T |
-| **Total cycle** | | **31 min 57 s** | **4 (2 min 12 s)** | **16 (42 min 21 s)** | **0 (0.0 s)** | |
+| /develop | ok | 30 min 12 s | 4 (2 min 12 s) | 17 (52 min 47 s) | — | client-angular 4B/17T |
+| /review-code | changes | 3 min 03 s | — | — | — | reprise 1 |
+| **Total cycle** | | **35 min 00 s** | **4 (2 min 12 s)** | **17 (52 min 47 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×4 (1 min 41 s)
 
@@ -145,3 +147,27 @@ Autres commandes mesurées : lint ×4 (1 min 41 s)
 - Build weda2 et suite complète verts. 13 cibles Nx, 13 524 tests réussis, zéro échec. Dernière passe, 2 929 tests mss-lib exécutés et 12 cibles en cache, dont ins sans fichier de test. Vérification TypeScript e2e et stylelint mss-lib verts. ESLint relancé sur les 37 fichiers, 0 erreur, 37 avertissements dont 27 fichiers ignorés.
 - Passe qualité (/simplify) — outil natif Claude absent. Relecture manuelle du réemploi, de la simplicité, du coût et du niveau d’abstraction. Réemploi de MssControlDirective et MssMenuDirective, gestion clavier radio commune, traitement des listes limité au journal. Aucun nettoyage supplémentaire. Contrôles mécaniques des minuteries, UID, dossiers et fins de lignes sans résultat.
 - DOD vérifiée sur 7/8 points, socle réservé à /e2e. Vert marqué par Tools/green/green.py. Étape suivante /review task-573 --code.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : reviewer indisponible (type Claude absent dans Codex), repli agent généraliste indépendant. 37 fichiers relus à 9a31c7ef. Serena : indisponible, repli git grep.
+- Règle 1b sans objet, aucun endpoint changé. Parcours inchangés au catalogue. Preuves rouges de la période (AUDIT-002), du menu (CONTACT-004) et des réglages (SETTINGS-004, 005 et 008) au Develop log.
+- Pagination, chronologie, réglages, menus, référence d’erreur et garde-fou conformes. Analyse des contrats, lectures tolérantes préexistantes sans effet.
+```
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
+```
+
+#### À corriger par la reprise
+
+- B1. Signatures et modèles, texte projeté trop sombre sur la fiche sélectionnée (rapports 1,90 et 1,21). Hériter de la couleur du bouton et vérifier les couleurs calculées dans le navigateur.
+- B2. Journal, Statut fermé. E puis Tab abandonne Erreur. Rétablir la sélection par frappe, vérifier le filtre émis après Rechercher.
+- B3. Contacts, la même adresse recopiée coche deux radios. Une seule ligne par défaut doit rester cochée après saisie, sélection et suppression.
+- B4. Contacts, tester la suppression confirmée et l’annulation du choix d’adresse sans navigation. Débrancher séparément les deux actions pour prouver le rouge.
+
+#### Arbitrage humain
+
+Aucun.
