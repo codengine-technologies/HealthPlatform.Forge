@@ -259,6 +259,25 @@ client-mobile  : aucun impact
 client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
 client-angular : aucun impact
 
+### Passage 2 (synchronisation avec develop, constatée avant la recette du 2026-12-21) — CHANGES REQUESTED
+
+La PR #425 est `CONFLICTING` depuis les merges de task-578 et task-579 sur `develop`.
+
+- **Dépôt** : api-mail.
+- **Fichier en conflit** : `tests/mss.mail.integration.tests/UseCases/SendPathsEndToEndTests.cs` (des tests ajoutés des
+  deux côtés). `SmtpService.cs` et `SmtpServiceCoverageTests.cs` se fusionnent seuls.
+- **Commits arrivés** : `a56cb7ef` (task-578, #426), `a6e3e82c` (task-579, #429).
+- **À garder** : les tests de refus de task-580 (journaux sans adresse ni réponse du serveur) et ceux de task-578
+  (contenu illisible refusé) et de task-579 (pièce sans nom livrée), ainsi que la configuration MVC du serveur de test.
+
+#### À corriger par la reprise
+
+- S1 — synchroniser `fix/hpf-task-580-…` avec `origin/develop` (`/develop task-580 --synchro`), en gardant les deux côtés.
+
+#### Arbitrage humain
+
+Aucun nouveau.
+
 ## Sonar log
 
 - Phase 1 (new code) ✓ Quality Gate OK, new_coverage = 96,8 % sur 13 476 lignes nouvelles de la période du projet (757 en référence). Aucun problème ni hotspot nouveau.
