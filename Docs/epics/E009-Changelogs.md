@@ -825,15 +825,6 @@
 - Debug et Release, 9 339 réussites, 19 tests ignorés, aucun échec. SonarQube OK, couverture du nouveau code de 98,0 % à 98,2 %, aucun nouveau défaut. Socle et E2E-DRAFT-002 verts sur les deux clients. Revue approuvée sans reprise.
 - La relecture des appelants et des deux clients confirme le traitement générique du 400. La vérification GreenMail compte les messages immédiatement après la réponse. Une attente bornée renforcerait le contrôle des livraisons tardives.
 
-### v1.123 — Confidentialité des refus SMTP — task-580
-
-- **CODE-047**. Le serveur peut citer le destinataire dans une exception MailKit. Le retrait des adresses des seuls gabarits de journal laissait passer ce texte et les exceptions internes.
-- **api-mail** [PR #425](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/425) (`awaiting-human-merge`), commit `c37d33ec`. Aucun changement de contrat, de paquet ou de client.
-- **Diagnostic**. Dans `src/Application/Helpers/SmtpFailureLog.cs`, les envois et les accusés de lecture conservent le stade, le statut SMTP, le type d’erreur, le nombre et les domaines des destinataires, le pseudonyme de boîte et la trace courante. `SmtpService` ne propage plus la réponse dans les exceptions de refus avant ou après DATA. `MdnService` renvoie une erreur fixe et `DraftService` consigne le type sans l’exception. L’audit métier reste intact.
-- **Preuve**. Les tests HTTP de `SendPathsEndToEndTests` et `ReadReceiptEndToEndTests` remplacent le transport et capturent les journaux des deux hôtes, exceptions comprises. Six cas rouges avant correction, puis mutations des relais, dont le refus après DATA. La convention `gabarit-de-journal-sans-adresse` couvre les exceptions tierces.
-- **Validation**. 9 339 tests réussis, 19 ignorés, aucun échec. Parité du socle vérifiée avec un test mobile et deux tests Angular. SonarQube OK, aucune anomalie nouvelle, couverture du nouveau code de la période de 100 % à 96,8 %, couverture globale stable à 97,5 %.
-- **Recette**. Vérifier la corrélation des événements dans Seq et l’absence du marqueur fictif. La rétention des anciens journaux relève de l’exploitation.
-
 ### v1.122 — Le fichier HPRIM `.hpm` joint se lit à l'écran, accents justes (weda2 et mobile) — task-535
 
 - **Origine** : demande humaine du 2026-12-15. Un `.hpm` joint (souvent déclaré `application/octet-stream`) était
@@ -2192,7 +2183,6 @@ Audit grep complémentaires pour les couches 2 / 2bis / 3 (tasks 021 / 022 / 023
 |------|------------------|-----------------|
 | task-579 | Remise intégrale des pièces sans nom avec un nom de secours. [api-mail #429](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/429). | Aucune règle clôturée |
 | task-578 | Envoi du brouillon interrompu si le corps est illisible, sans perte de la version enregistrée. [api-mail #426](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/426). | Aucune règle clôturée |
-| task-580 | Refus SMTP, brouillons et accusés de lecture. Diagnostics structurés sans réponse brute, contrôlés par capture des journaux des requêtes HTTP. [api-mail #425](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/425). | Aucune règle clôturée |
 | task-535 | **Le fichier HPRIM `.hpm` joint se lit à l'écran, accents justes (weda2 et mobile).** Aperçu texte d'un `.hpm` quel que soit le type MIME ; décodage aligné sur `HprimReader` (UTF-16, UTF-8, windows-1252, Mac Roman, DOS 850) ; aucun changement d'API ; scénario E2E-ATTACH-002. | — |
 | task-534 | **Un mail de laboratoire à plusieurs patients se lit patient par patient (weda2 et mobile).** Documents d'un message dans l'ordre du fichier (clés UUID v7 monotones, lecture triée) ; patient de chaque document dans les onglets weda2, l'en-tête du document mobile et chaque bloc Biologie ; bouton et vue « HPRIM » sur weda2 (résultats puis texte) ; scénario E2E-BIO-010. | — |
 | task-381 | **Un refus métier d'api-mail s'affiche une seule fois (weda2).** `errorInterceptor` ne notifie plus une réponse d'api-mail porteuse d'un `code` problem+json ; la notification générique reste pour les pannes sans `code` et les autres services. | — |

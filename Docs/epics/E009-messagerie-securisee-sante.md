@@ -1029,8 +1029,6 @@ Les règles `RG-E009-084` à `RG-E009-089` sont propres à ENS Mon espace santé
 
 **Envoi des brouillons (E009-F006)** — Si les dernières modifications sont illisibles, la messagerie bloque l’envoi et conserve le brouillon enregistré (task-578).
 
-**Envoi de courriers (E009-F006)** — La protection de l’adresse en cas de refus s’étend à tous les modes d’envoi. Les gestes de rédaction et d’envoi restent identiques (task-580).
-
 **Couverture EPIC consolidée : 80%** (12 features sur 15 au moins partiellement livrées, dont 11 implémentées à 100%).
 
 ---
@@ -1854,10 +1852,6 @@ Cette synthèse digère l'historique des versions en langage produit. Le détail
 
 ### Sécurité — défense en profondeur
 
-- **v1.123 — L’adresse du destinataire reste confidentielle en cas de refus** (task-580).
-  Si la messagerie refuse un envoi, vous voyez le même message d’erreur qu’auparavant.
-  Les journaux de diagnostic ne reprennent plus l’adresse refusée, même lorsque le serveur
-  la cite. Cette protection s’applique aussi aux brouillons et aux accusés de lecture.
   Le journal d’audit conserve la trace de votre action.
 
 - **v1.99 — Le contenu affiché est toujours celui du mail sélectionné** (task-371) : quand le
