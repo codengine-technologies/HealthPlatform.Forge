@@ -119,7 +119,7 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 19 s | — | — | — | — |
-| /develop | ok | 2 min 23 s | 9 (2 min 57 s) | 40 (1 h 39 min) | — | client-angular 9B/40T, reprise 3 |
+| /develop | failed | 15 s | 9 (2 min 57 s) | 40 (1 h 39 min) | — | client-angular 9B/40T, Synchronisation 1 arrêtée au pré-flight, branche de task-571 inactive dans client-angular |
 | /review-code | ok | 1 min 05 s | — | — | — | — |
 | /lint-angular | ok | 5 min 45 s | 2 (53 s) | 2 (5 min 19 s) | — | 1 itération(s), client-angular 2B/2T |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
@@ -127,7 +127,7 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /review | ok | 5 min 55 s | — | — | — | PR Azure DevOps #12721 ouverte, en attente de recette humaine |
 | /tech-writer | ok | 32 s | — | — | — | E029, 22 tâches liées, aucune règle modifiée, modèle task-driven |
 | /merge | failed | 47 s | — | — | — | — |
-| **Total cycle** | | **23 min 35 s** | **11 (3 min 51 s)** | **42 (1 h 44 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **21 min 27 s** | **11 (3 min 51 s)** | **42 (1 h 44 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×23 (7 min 35 s)
 
