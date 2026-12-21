@@ -118,9 +118,9 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 44 s | — | — | — | — |
-| /develop | ok | 8 min 32 s | 5 (3 min 03 s) | 25 (1 h 00 min) | — | client-angular 5B/25T |
-| /review-code | changes | 3 min 03 s | — | — | — | reprise 1 |
-| **Total cycle** | | **13 min 20 s** | **5 (3 min 03 s)** | **25 (1 h 00 min)** | **0 (0.0 s)** | |
+| /develop | ok | 8 min 32 s | 5 (3 min 03 s) | 26 (1 h 09 min) | — | client-angular 5B/26T |
+| /review-code | ok | 54 s | — | — | — | — |
+| **Total cycle** | | **11 min 10 s** | **5 (3 min 03 s)** | **26 (1 h 09 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×7 (2 min 36 s)
 
@@ -180,3 +180,16 @@ client-angular : aucun impact
 #### Arbitrage humain
 
 Aucun.
+
+### Passage 2 (revue anticipée) — APPROVED
+
+- client-angular : approved at 4a8fdc8e22d69255a6dc94769ae1177dc55c75a8
+- Relecteur : reviewer indisponible (type Claude absent dans Codex), repli agent généraliste indépendant. Serena : indisponible (serveur serena-angular absent), repli git grep.
+- Sept fichiers et appelants relus depuis 9a31c7ef. B1 à B4 corrigés, aucune récidive, aucun bloquant ni arbitrage humain. Vérification du statut false jusqu’au service et du rang de l’adresse de l’ouverture à l’enregistrement.
+- Règle 1b sans objet, aucun endpoint changé. Catalogue inchangé, tests renforcés sur les mêmes parcours. Preuves rouges relues au Develop log.
+```
+api-mcp        : aucun impact
+client-mobile  : aucun impact
+client-angular : aucun impact
+```
+- Les trois montages de développement ont signalé le délai de démontage à 3 minutes. Contrôles effectués après arrêt, les six ports sont libres, aucun conteneur de test résiduel.
