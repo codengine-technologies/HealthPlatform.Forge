@@ -189,7 +189,8 @@ class Policy(Base):
     def test_published_task_is_self_sufficient(self):
         # Constat du 2026-12-21 (task-582) : le test n'existait que dans state/proofs du poste, la traçabilité citait
         # le jeton d'investigation au lieu de l'anomalie, et des étapes rendues sur une seule ligne.
-        remote = Remote(discover=[discovery(cand=candidate(steps='1. Ouvrir la boîte, UID 42. Lire. 2. Compter.'))],
+        remote = Remote(discover=[discovery(cand=candidate(steps='1. Ouvrir la boîte, UID 42. Lire. 2. Compter.',
+                                                           source='Fictif.cs:12 (contrat).'))],
                         replay=[replay(ASSERTION), replay(ASSERTION)],
                         review=[dict(details=dict(approved=True, reason='ok'), report='Aucun finding.', diffs={})])
         self.investigate(remote)
@@ -202,6 +203,7 @@ class Policy(Base):
         self.assertIn('```diff\n' + a['diff'].strip() + '\n```', text)
         self.assertIn('Finding ' + a['id'] + ',', text)
         self.assertIn('1. Ouvrir la boîte, UID 42. Lire.\n2. Compter.', text)
+        self.assertIn('Contrat vérifié dans Fictif.cs:12 (contrat). Invariant', text)
 
     def test_major_confirmed(self):
         _, state, a = self.confirmed('majeur')
@@ -789,6 +791,14 @@ class Operations(Base):
         # Une seule fonctionnalité (brouillons) sur 4 unités : explorer une unité la couvre entièrement.
         self.assertIn('Couverture : fonctionnalités 1/1 (100,0 %) · unités 1/4 (25,0 %)', note)
         self.assertIn('fonctionnalités par dépôt : api-mail 100,0 %', note)
+
+    def test_wave_summary_lists_anomalies_awaiting_the_human(self):
+        # Constat du 2026-12-21 : « tasks 0 · questions 0 » alors que trois anomalies confirmées attendaient l'humain.
+        _, _, a = self.confirmed('mineur', approved=False, reason='Fiche à reprendre.')
+        with h.tx(self.db) as db:
+            note = observe.summary(db, NIGHT, 0)
+        self.assertIn('à arbitrer 1 : ' + a['id'] + ' (night requeue / reject)', note)
+        self.assertNotIn('Fiche à reprendre', note)
 
     def test_feature_is_graph_community(self):
         # Deux unités de noms différents mais d'une même communauté graphify : une seule fonctionnalité.

@@ -91,7 +91,8 @@ def render(p):
             raise ValueError(k)
     if not re.search(r'(?m)^1[.)] ',p['steps']) or '\n' in p['title']:
         raise ValueError('procédure ou titre')
-    fields = dict(p,title=bug_title(p['title']),steps=numbered(p['steps'].strip()))
+    fields = dict(p,title=bug_title(p['title']),steps=numbered(p['steps'].strip()),
+                  source=p['source'].strip().rstrip('.'))  # le modèle ajoute le point : « Contrat vérifié dans {source}. »
     return (HERE/'task.md').read_text('utf8').replace('{task-id}','{{task-id}}').format_map(fields)
 
 

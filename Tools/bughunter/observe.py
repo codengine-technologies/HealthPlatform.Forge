@@ -181,11 +181,14 @@ def summary(db, night, since, failure=None):
     drafts = sorted({Path(a['draft']).name for a in (l.row(db, x['anomaly']) for x in events
                                                      if x['category'] == 'BUG_CONFIRMATION') if a and a['draft']})
     kinds = Counter(x['kind'] for x in jobs)
+    # Toutes sessions : une anomalie qui attend l'humain doit se voir à chaque vague, pas seulement au rapport.
+    waiting = [x['id'] for x in db.execute("select id from bh_anomalies where operation=? order by id", (l.HUMAN,))]
     head = ('⚠️ BugHunter — vague interrompue (' + e.redact(failure, 80) + ')') if failure else '📦 BugHunter — vague terminée'
     return (f'{head}\n{night} · investigations {len(jobs)} (exploration {len(jobs) - kinds["validate"]}, '
             f'validation {kinds["validate"]})\n'
             f'tasks créées {len(tasks)}{" : " + ", ".join(tasks) if tasks else ""} · questions à trancher '
             f'{len(drafts)}{" : " + ", ".join("questions/" + d for d in drafts) if drafts else ""}\n'
+            + (f'à arbitrer {len(waiting)} : {", ".join(waiting)} (night requeue / reject)\n' if waiting else '')
             + progress_line(db))
 
 
