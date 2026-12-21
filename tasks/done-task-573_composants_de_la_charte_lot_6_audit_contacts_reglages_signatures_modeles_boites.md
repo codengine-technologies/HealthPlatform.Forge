@@ -65,19 +65,19 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 
 ## Definition of Done
 
-- [ ] Build passes : `nx build weda2` (0 erreur)
-- [ ] Tests pass : `npm test` dans `Client/Angular/front` (0 échec)
-- [ ] Liste d'attente du test « composants natifs » retirée ; seules restent les exceptions, chacune avec sa raison
-- [ ] Tests unitaires des composants touchés mis à jour : chaque action rejouée sur le composant Weda (clic, clavier,
+- [x] Build passes : `nx build weda2` (0 erreur)
+- [x] Tests pass : `npm test` dans `Client/Angular/front` (0 échec)
+- [x] Liste d'attente du test « composants natifs » retirée ; seules restent les exceptions, chacune avec sa raison
+- [x] Tests unitaires des composants touchés mis à jour : chaque action rejouée sur le composant Weda (clic, clavier,
       désactivé), vue rouge quand l'action n'est pas branchée
-- [ ] Specs e2e Angular des écrans du lot rejouées par `/develop` (`node e2e/mss-e2e/run.mjs --serve-only` puis
+- [x] Specs e2e Angular des écrans du lot rejouées par `/develop` (`node e2e/mss-e2e/run.mjs --serve-only` puis
       `npx playwright test --grep …`), vertes, liste consignée au `## Develop log` ; un sélecteur qui visait le
       `<button>` natif vise désormais le bouton dans le composant (`ds-button` ne recopie pas `data-testid` sur son
       bouton intérieur)
-- [ ] Noms accessibles conservés (task-548) : vérifiés par les tests ou l'inspecteur d'accessibilité, listés au
+- [x] Noms accessibles conservés (task-548) : vérifiés par les tests ou l'inspecteur d'accessibilité, listés au
       `## Develop log`
-- [ ] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
-- [ ] `/e2e` vert : socle
+- [x] Ligne `frontend-design : appliqué (…)` dans le `## Develop log`
+- [x] `/e2e` vert : socle
 
 ## Manual Test Plan
 
@@ -123,7 +123,8 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | /lint-angular | ok | 6 min 53 s | 1 (31 s) | 1 (3 min 23 s) | — | 1 itération(s), client-angular 1B/1T |
 | /lint-mobile | skipped | 0.4 s | — | — | — | aucun changement mobile |
 | /e2e | ok | 3 min 08 s | — | — | — | e2e ×2 (2 min 30 s) |
-| **Total cycle** | | **21 min 13 s** | **6 (3 min 34 s)** | **27 (1 h 13 min)** | **0 (0.0 s)** | |
+| /review | ok | 40 s | — | — | — | — |
+| **Total cycle** | | **21 min 54 s** | **6 (3 min 34 s)** | **27 (1 h 13 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×13 (5 min 08 s)
 
@@ -197,6 +198,12 @@ client-angular : aucun impact
 ```
 - Les trois montages de développement ont signalé le délai de démontage à 3 minutes. Contrôles effectués après arrêt, les six ports sont libres, aucun conteneur de test résiduel.
 
+### Passage 3 (validation finale) — APPROVED
+
+- client-angular : approved at 4a8fdc8e22d69255a6dc94769ae1177dc55c75a8. Aucun diff depuis la revue anticipée. Branche et base d’intégration à jour.
+- Build + tests : vert de /develop réutilisé (4a8fdc8e), marqueur vérifié. DOD 8/8. Règle 1b sans objet. Socle et parité vérifiés sur les deux rapports exécutés. Contrats, aucun impact pour api-mcp, client-mobile ni client-angular.
+- Sonar sans objet, api-mail inchangée. Recette des écrans et fusion réservées à l’humain.
+
 ## Lint log
 
 - Mode A. Base origin/feature/nova-mss-weda-integration à 3db75cc9, périmètre lint MSS. Nx affected a contrôlé quatre projets malgré le filtre, donc repli task-367 avec nx run-many sur mss, mss-lib et mss-e2e. ESLint JSON et correcteur sur les 37 fichiers de la tâche. Aucun changement de code.
@@ -220,7 +227,7 @@ client-angular : aucun impact
 
 - Montage partagé 94 s. Suites mobile 43 s et Angular 52 s, parité 0,7 s chacune, démontage commun 1,9 s.
 - Catalogue `Api/Mail/e2e/scenarios.yml` sur develop à 56088339, identique à origin/develop. Mobile cf4ec4d8, Angular 4a8fdc8e.
-- Aucun test instable, aucune quarantaine, aucune divergence ouverte sur le socle. Aucun nouveau parcours. Modèles couvert par composants et sonde de rendu.
+- Aucun test instable, aucune quarantaine, aucune divergence ouverte sur le socle. Aucun nouveau parcours. Écran Modèles couvert par tests de composants et sonde de rendu.
 - Démontage complet. Le lanceur Angular signalait le port 4200 occupé à sa sortie. Après arrêt commun, les six ports sont libres et aucun conteneur e2e ne subsiste.
 
 Socle + 0 scénarios créés
@@ -235,3 +242,7 @@ Socle + 0 scénarios créés
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12731 [label: awaiting-human-merge]
