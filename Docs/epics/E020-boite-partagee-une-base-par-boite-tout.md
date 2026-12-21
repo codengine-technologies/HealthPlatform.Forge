@@ -1,11 +1,11 @@
 # E020 — Boîte partagée : une base par boîte, tout acte imputé
 
-> **Statut** : 🟢 Livrée — 6 fonctionnalités sur 6 ; complément ECO.1.2.10 (task-495) en attente de recette
+> **Statut** : Six fonctionnalités livrées. La mise à jour des droits à la reconnexion attend la recette (task-582).
 > **Modèle** : task-driven
-> **Version** : 1.13
+> **Version** : 1.14
 > **Auteur** : PO forge
 > **Audience** : PO, direction, équipe produit — la vue ingénierie vit dans [E020-Changelogs.md](E020-Changelogs.md)
-> **Dernière mise à jour** : 2026-11-26
+> **Dernière mise à jour** : 2026-12-21
 
 ---
 
@@ -22,7 +22,7 @@
 - [7. Contraintes et hypothèses](#7-contraintes-et-hypothèses)
 - [8. Critères d'acceptation de l'EPIC](#8-critères-dacceptation-de-lepic)
 - [9. Hors périmètre](#9-hors-périmètre)
-- [État de couverture (2026-11-26)](#état-de-couverture-2026-11-26)
+- [État de couverture (2026-12-21)](#état-de-couverture-2026-12-21)
 - [Synthèse fonctionnelle des changelogs](#synthèse-fonctionnelle-des-changelogs)
 
 <!-- toc:end -->
@@ -74,17 +74,16 @@ titulaire, le journal dit que c'est le délégataire qui l'a supprimé.
 
 ## 4. Features de l'EPIC
 
-| # | Fonctionnalité | Ce que le praticien peut faire | Tasks | Statut |
+| # | Fonctionnalité | Ce que le praticien peut faire | Repère | Statut |
 |---|---|---|---|---|
-| E020-F001 | Rattachement guidé par l'Annuaire Santé | Choisir ses boîtes dans la liste « Mes boîtes » publiée pour lui, ou ajouter une boîte qui lui est déléguée ; voir son rôle sur chaque boîte ; avec une carte de test, retrouver sa boîte de test ; trouver, dès le rattachement, son nom d'expéditeur et sa signature préremplis | task-402, task-408, task-409 | 🟢 Livrée, en attente de recette |
-| E020-F002 | Accès ouvert par l'opérateur | Ne lire une boîte que si l'opérateur lui en a ouvert l'accès récemment ; le titulaire seul garde la lecture hors ligne | task-403 | 🟢 Livrée, en attente de recette |
-| E020-F003 | Une base par boîte | Travailler à plusieurs dans la même boîte : rattachements patient, étiquettes, acquittements et classements partagés ; réglages et signatures restent personnels | task-404, task-410 | 🟢 Livrée, en attente de recette |
-| E020-F004 | Tout acte imputé à son auteur | Lire, dans le journal de la boîte, qui a fait quoi, quand et sur quel objet | task-405 | 🟢 Livrée, en attente de recette |
-| E020-F005 | Tenue en charge d'une boîte partagée | Garder une messagerie réactive quand plusieurs personnes travaillent dans la même boîte | task-406 | 🟢 Mesurée — verdict rendu, deux suites proposées |
-| E020-F006 | Écrire pour le compte de la boîte | Le délégataire écrit depuis la boîte du titulaire : le destinataire voit qui a écrit et pour quelle boîte, et sa réponse revient à la boîte ; le médecin qui reçoit un tel message le lit dans l'écran de lecture, dans la conversation et dans l'aperçu de la fiche patient | task-407, task-416, task-495 | 🟢 Livrée, en attente de recette |
+| E020-F001 | Rattachement guidé par l'Annuaire Santé | Choisir ses boîtes dans la liste « Mes boîtes » publiée pour lui, ou ajouter une boîte qui lui est déléguée ; voir son rôle sur chaque boîte ; avec une carte de test, retrouver sa boîte de test ; trouver, dès le rattachement, son nom d'expéditeur et sa signature préremplis. Vérifier ses droits après reconnexion | task-582 | 🟡 Mise à jour à tester |
+| E020-F002 | Accès ouvert par l'opérateur | Ne lire une boîte que si l'opérateur lui en a ouvert l'accès récemment ; le titulaire seul garde la lecture hors ligne | task-403 | 🟢 Livrée |
+| E020-F003 | Une base par boîte | Travailler à plusieurs dans la même boîte : rattachements patient, étiquettes, acquittements et classements partagés ; réglages et signatures restent personnels | task-404 | 🟢 Livrée |
+| E020-F004 | Tout acte imputé à son auteur | Lire, dans le journal de la boîte, qui a fait quoi, quand et sur quel objet | task-405 | 🟢 Livrée |
+| E020-F005 | Tenue en charge d'une boîte partagée | Garder une messagerie réactive quand plusieurs personnes travaillent dans la même boîte | task-406 | 🟢 Mesurée |
+| E020-F006 | Écrire pour le compte de la boîte | Le délégataire écrit depuis la boîte du titulaire : le destinataire voit qui a écrit et pour quelle boîte, et sa réponse revient à la boîte ; le médecin qui reçoit un tel message le lit dans l'écran de lecture, dans la conversation et dans l'aperçu de la fiche patient | task-495 | 🟢 Livrée |
 
-> Le bilan d'avancement par feature (statut, couverture, tasks contributives) est consigné en fin de
-> document, dans la section *État de couverture*.
+> Voir aussi la section *État de couverture*.
 
 ---
 
@@ -95,6 +94,7 @@ graph LR
     F001[E020-F001<br>Rattachement guidé] --> F002[E020-F002<br>Accès ouvert par l'opérateur]
     F002 --> F003[E020-F003<br>Une base par boîte]
     F003 --> F004[E020-F004<br>Tout acte imputé]
+    F003 --> F006[E020-F006<br>Écrire pour le compte de la boîte]
     F003 --> F005[E020-F005<br>Tenue en charge]
 ```
 
@@ -113,6 +113,11 @@ graph LR
    affiche ensuite un badge de rôle. Une boîte dont l'adresse a quitté l'Annuaire passe **« à
    requalifier »** : elle reste lisible en ligne, avec les droits d'un délégataire, et un bandeau
    invite à la rattacher de nouveau depuis « Mes boîtes » (task-402).
+   Si votre adresse personnelle devient celle d’une structure dans l’Annuaire Santé, vous
+   devenez **membre** dès la prochaine authentification réussie. La lecture hors ligne
+   s’arrête. Pour ouvrir la boîte, connectez-vous avec Pro Santé Connect et attendez la
+   confirmation de l’opérateur. Dans le sens inverse, la boîte passe **« à requalifier »**.
+   Choisissez de nouveau l’adresse dans **« Mes boîtes »** pour devenir titulaire (task-582).
 2. **Accès ouvert par l'opérateur (E020-F002)** — le titulaire lit sa boîte comme avant, en ligne
    et hors ligne. Un délégataire, un membre ou une boîte « à requalifier » ne lisent les données de
    la boîte que si l'opérateur MSSanté a confirmé leur accès dans les cinq dernières minutes ; au-delà,
@@ -129,6 +134,7 @@ graph LR
    chaque acte porte le nom de son auteur réel.
 5. **Tenue en charge (E020-F005)** — la mesure confirme que la boîte partagée reste réactive, ou
    dit ce qu'il faut changer.
+6. **Écrire pour le compte de la boîte (E020-F006)** — le destinataire voit qui a écrit et répond à la boîte.
 
 ---
 
@@ -138,11 +144,11 @@ graph LR
 |----|-------|-------------|--------|
 | RG-E020-01 | Une boîte, une base | Toutes les personnes qui travaillent sur une adresse partagent les mêmes données. Une copie des données de santé par personne est interdite. | ✅ Implémenté (task-404) |
 | RG-E020-02 | Ce qui appartient à la boîte, ce qui appartient à la personne | Messages, dossiers, documents, patients, biologie, étiquettes, contacts et modèles appartiennent à la boîte. Les réglages et les signatures appartiennent à la personne. | ✅ Implémenté (task-404) |
-| RG-E020-03 | Le rôle vient de l'Annuaire Santé | Titulaire ou membre : uniquement par choix dans la liste publiée par l'Annuaire pour le professionnel. Délégataire : uniquement par saisie de l'adresse. La saisie n'ouvre jamais le rôle de titulaire. Le rôle est revérifié à chaque nouvelle authentification. | ✅ Implémenté (task-402) |
+| RG-E020-03 | Rôle selon l’Annuaire Santé | À chaque nouvelle authentification, le type publié détermine les droits. Le titulaire devient membre si la boîte devient organisationnelle. Devenir titulaire exige de choisir sa boîte personnelle dans « Mes boîtes ». La saisie libre permet uniquement de demander une délégation. | ✅ Implémenté, recette en attente (task-582) |
 | RG-E020-04 | L'opérateur ouvre l'accès | Lire ou écrire les données d'une boîte exige un avis favorable récent de l'opérateur MSSanté. Un refus ou une révocation ferment tout accès. | ✅ Implémenté (task-403) |
 | RG-E020-05 | Hors ligne réservé au titulaire | Seul le titulaire garde la lecture hors ligne de sa boîte personnelle. Un délégataire, un membre ou une boîte « à requalifier » n'ont pas de hors-ligne. | ✅ Implémenté (task-403) |
-| RG-E020-06 | Tout acte imputé à son auteur réel | Chaque action est tracée au nom de la personne qui l'a faite : identité, rôle, boîte, instant, action et objet. Jamais au nom de la boîte ni du titulaire. Un acte automatique est tracé comme acte système. | ✅ Implémenté (task-405 ; task-402 et task-403 pour les rattachements et les refus d'accès) |
-| RG-E020-08 | Écrire pour le compte de la boîte | Un message écrit par un délégataire part de la boîte (`From`) et nomme la personne qui l'a écrit (`Sender` : nom PSC, sa BAL personnelle chez le même opérateur, sinon une adresse `no-reply-…`). Le titulaire et le membre n'en posent pas. Un `From` qui n'est pas la boîte ouverte est refusé, rien ne part. Les réponses vont à la boîte, jamais au délégataire. Partout où un message reçu s'affiche (lecture, conversation, aperçu), un `Sender` distinct du `From` se lit « Envoyé par {Sender} pour le compte de {From} ». | ✅ Implémenté (task-407, task-495) |
+| RG-E020-06 | Tout acte imputé à son auteur réel | Chaque action est tracée au nom de la personne qui l'a faite : identité, rôle, boîte, instant, action et objet. Jamais au nom de la boîte ni du titulaire. Un acte automatique est tracé comme acte système. | ✅ Implémenté (task-405) |
+| RG-E020-08 | Écrire pour le compte de la boîte | Un message écrit par un délégataire part de la boîte (`From`) et nomme la personne qui l'a écrit (`Sender` : nom PSC, sa BAL personnelle chez le même opérateur, sinon une adresse `no-reply-…`). Le titulaire et le membre n'en posent pas. Un `From` qui n'est pas la boîte ouverte est refusé, rien ne part. Les réponses vont à la boîte, jamais au délégataire. Partout où un message reçu s'affiche (lecture, conversation, aperçu), un `Sender` distinct du `From` se lit « Envoyé par {Sender} pour le compte de {From} ». | ✅ Implémenté (task-495) |
 | RG-E020-07 | Le journal est lisible de toute la boîte | Toute personne rattachée à une boîte voit tous les actes faits sur cette boîte. Conservation : 10 ans pour les accès aux données de santé. | ✅ Implémenté (task-405) |
 
 ---
@@ -184,16 +190,16 @@ graph LR
 
 ---
 
-## État de couverture (2026-11-26)
+## État de couverture (2026-12-21)
 
-| Feature | Statut | Couverture | Tasks contributives |
+| Feature | Statut | Couverture | Repère |
 |---|---|---|---|
-| E020-F001 — Rattachement guidé par l'Annuaire Santé | 🟢 Livrée, en attente de recette | 100 % | task-402, task-408, task-409 |
-| E020-F002 — Accès ouvert par l'opérateur | 🟢 Livrée, en attente de recette | 100 % | task-403 |
-| E020-F003 — Une base par boîte | 🟢 Livrée, en attente de recette | 100 % | task-404, task-410 |
-| E020-F004 — Tout acte imputé à son auteur | 🟢 Livrée, en attente de recette | 100 % | task-405 |
-| E020-F005 — Tenue en charge d'une boîte partagée | 🟢 Mesurée, en attente de recette | 100 % | task-406 |
-| E020-F006 — Écrire pour le compte de la boîte | 🟢 Livrée, en attente de recette | 100 % | task-407, task-416, task-495 |
+| E020-F001 — Rattachement guidé par l'Annuaire Santé | 🟡 Mise à jour à tester | 100 % | task-582 |
+| E020-F002 — Accès ouvert par l'opérateur | 🟢 Livrée | 100 % | task-403 |
+| E020-F003 — Une base par boîte | 🟢 Livrée | 100 % | task-404 |
+| E020-F004 — Tout acte imputé à son auteur | 🟢 Livrée | 100 % | task-405 |
+| E020-F005 — Tenue en charge d'une boîte partagée | 🟢 Mesurée | 100 % | task-406 |
+| E020-F006 — Écrire pour le compte de la boîte | 🟢 Livrée | 100 % | task-495 |
 
 **Couverture EPIC consolidée : 100 %** (6 fonctionnalités sur 6, en attente de recette).
 
@@ -302,6 +308,9 @@ graph LR
 - v1.6 — Le serveur décide seul du `Sender` : rien ne vient de l'application. Un envoi dont
   l'adresse d'expédition n'est pas la boîte ouverte est refusé et tracé au nom de la personne
   (task-407).
+- v1.14 — Quand l’Annuaire Santé classe désormais une boîte personnelle comme organisationnelle,
+  l’ancien titulaire devient membre à sa reconnexion. La lecture hors ligne cesse et les autres
+  membres peuvent vérifier le nouveau rôle dans le journal de la boîte (task-582).
 
 ---
 

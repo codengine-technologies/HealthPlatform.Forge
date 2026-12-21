@@ -2,11 +2,19 @@
 
 > **Audience** : équipes techniques, backlog, dette.
 > Vue produit : [E020-boite-partagee-une-base-par-boite-tout.md](E020-boite-partagee-une-base-par-boite-tout.md).
-> **Dernière mise à jour** : 2026-11-26 (v1.13)
+> **Dernière mise à jour** : 2026-12-21 (v1.14)
 
 ---
 
 ## Historique détaillé des changelogs
+
+### v1.14 — Réauthentification après changement du type publié — task-582
+
+- CODE-057, api-mail [PR #427](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/427), `7f752e06`, `awaiting-human-merge`. Aucun paquet ni migration.
+- `src/Domain/Entities/TenantDb/MailboxQualification.cs` réutilise `FromDirectory`. Un titulaire passe membre si le type devient organisationnel. Un membre passe à requalifier si le type devient personnel. Le choix explicite permet ensuite le rattachement en titulaire.
+- `src/Application/Services/Mailboxes/MailboxManagementService.cs` réutilise le registre pour écrire le rôle et le type. `src/Application/Services/Implementation/AuditService.cs` conserve le rôle retenu sur la boîte visée. Recherche des écritures de `ActorRole` dans les sources, seul ce parcours le fournit avant imputation. Le repli en cas d’annuaire indisponible reste inchangé.
+- `MailboxManagementServiceRoleTests` et `AuditImputationIntegrationTests.Reauthentication.cs` ont reproduit le défaut, y compris le 200 hors ligne et l’ancien rôle au journal. Mutation de promotion détectée. Suite complète, 9 348 succès, 19 ignorés, 0 échec. SonarQube OK, couverture du nouveau code de 96,9 à 97,3 %, aucune nouvelle issue.
+- Socle mobile et Angular vert, parité verte. E2E-COMPOSE-001 Angular au deuxième essai. Recette humaine à faire.
 
 ### v1.13 — « Pour le compte de » dans la conversation et dans l'aperçu (ECO.1.2.10) — task-495
 
@@ -540,6 +548,7 @@
 | Confirmation du rattachement | `Client/Mobile/src/app/mailbox/shared/attach-confirmation.component.*`, `Client/Angular/front/libs/mss/src/ui/attach-confirmation/` | Lue sur la boîte rattachée (task-409) |
 | Sender du délégataire | `Api/Mail/src/Application/Services/Mailboxes/OnBehalfSender.cs` | Règles ECO.1.2.9, adresse `no-reply-…` (task-407) |
 | Mention « pour le compte de » | `mail-detail.component.*` (mobile et weda2) | `mail-on-behalf-of` (task-407) |
+| Réauthentification | `MailboxQualification.OnReauthentication` | Qualification et journal de la boîte visée (task-582) |
 
 ---
 
@@ -568,4 +577,5 @@
 | task-417 | archivée (mergée le 2026-10-30) | Changement de boîte : rien de la précédente ne reste (assistant, patients, accueil, réglages, identité) ; requête épinglée sans suspension ; envoyés par type | RG-E020-01, RG-E020-04 |
 | task-418 | archivée (2026-10-30, code-only weda2) | Modèles de message : `{{SenderRPPS}}` est le RPPS de la personne qui écrit | RG-E020-06, RG-E020-08 |
 | task-416 | archivée (mergée le 2026-10-30) | Le nom PSC du délégataire est lu sur la bonne route du proxy : l'envoi pour le compte de la boîte fonctionne | RG-E020-06, RG-E020-08 |
-| task-495 | done (PRs dtos-mss #74, api-mail #381, mobile #135 en attente de merge ; weda2 à commiter sur TFS) | « Pour le compte de » dans la conversation et dans l'aperçu (ECO.1.2.10, guide ANS v1.0) | RG-E020-08 |
+| task-495 | archivée (dtos-mss #74, api-mail #381, mobile #135, weda2 sur TFS) | « Pour le compte de » dans la conversation et dans l'aperçu (ECO.1.2.10, guide ANS v1.0) | RG-E020-08 |
+| task-582 | done, api-mail #427 en attente de recette | Réauthentification selon le type publié, fermeture hors ligne et rôle retenu au journal | RG-E020-03, RG-E020-05, RG-E020-06 |
