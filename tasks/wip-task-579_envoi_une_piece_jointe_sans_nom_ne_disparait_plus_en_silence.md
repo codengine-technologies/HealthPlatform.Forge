@@ -185,7 +185,10 @@ pas une dépendance de merge.
 | /start | ok | 2 min 14 s | — | — | — | — |
 | /develop | ok | 38 min 35 s | 1 (1 min 16 s) | 3 (34 min 39 s) | — | api-mail 1B/3T |
 | /review-code | ok | 2 min 18 s | — | — | — | — |
-| **Total cycle** | | **43 min 09 s** | **1 (1 min 16 s)** | **3 (34 min 39 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 41 min 26 s | 1 (1 min 36 s) | 5 (37 min 07 s) | 3 (1 min 42 s) | api-mail 1B/5T |
+| /lint-angular | skipped | 0.8 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
+| **Total cycle** | | **1 h 24 min** | **2 (2 min 53 s)** | **8 (1 h 11 min)** | **3 (1 min 42 s)** | |
 
 Autres commandes mesurées : restore ×1 (7.1 s)
 
@@ -226,3 +229,32 @@ client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop
 client-mobile  : aucun impact
 client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
 client-angular : aucun impact
+
+## Sonar log
+
+- Phase 1 verte (14e100a8). Aucun problème nouveau ou point sensible à revoir. Aucune correction, aucun test ajouté.
+- Phase 2 facultative, 0/5 itération. 24 problèmes historiques hors périmètre, aucun corrigé.
+- Release, 25 avertissements hors diff, 0 erreur. 9 336 réussites, 23 ignorés dont quatre tests PgBouncer passés en Debug, 0 échec. Les cinq rapports OpenCover ont été produits malgré l’avertissement VSTest sur le répertoire temporaire absent. Marqueur vert renouvelé.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 96,8 % | 100 % | +3,2 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
+| Duplication | 0,2 % | 0,2 % | 0 pt |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+
+## Lint log
+- skipped — no angular change
+
+
+## Lint mobile log
+- skipped — no mobile change
+
