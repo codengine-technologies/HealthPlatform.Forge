@@ -698,6 +698,18 @@ class Operations(Base):
         note, = sent
         self.assertIn('vague interrompue (aucune VM libre)', note)
 
+    def test_unseen_feature_before_new_axis(self):
+        units = [dict(component='api-mail', feature=f, axis=x, anchor=f'{f}-{x}', scenario='s', dependencies=[f'{f}-{x}'],
+                      score=s, bucket='new', peers=[], community=1)
+                 for f, x, s in (('brouillons', 'annulation', 30), ('brouillons', 'idempotence', 29), ('dossiers', 'annulation', 5))]
+        h.refresh(self.db, units, {u['anchor']: 'v' for u in units}, {'api-mail': SHA})
+        first = self.claim()
+        self.assertEqual(json.loads(first['unit'])['feature'] if isinstance(first.get('unit'), str)
+                         else first['unit']['feature'], 'brouillons')
+        second = self.claim()
+        unit = json.loads(second['unit']) if isinstance(second.get('unit'), str) else second['unit']
+        self.assertEqual((unit['feature'], unit['axis']), ('dossiers', 'annulation'))
+
     def test_configuration_bounds(self):
         for key, bad in (('infra_retries', 3), ('repairs', 3), ('reproductions', 1), ('new_share', 5),
                          ('publish_tasks', 'oui'), ('auto_conformity', None)):
