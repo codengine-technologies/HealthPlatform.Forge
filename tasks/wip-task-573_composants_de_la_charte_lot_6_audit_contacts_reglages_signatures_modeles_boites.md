@@ -117,7 +117,10 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 44 s | — | — | — | — |
-| **Total cycle** | | **1 min 44 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 30 min 12 s | 4 (2 min 12 s) | 16 (42 min 21 s) | — | client-angular 4B/16T |
+| **Total cycle** | | **31 min 57 s** | **4 (2 min 12 s)** | **16 (42 min 21 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×4 (1 min 41 s)
 
 ## Develop log
 
@@ -132,3 +135,13 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 - Premier build refusé sur l’import de ButtonIconComponent, corrigé avec le chemin des autres écrans MSS puis build vert. Prévention dans `conventions/angular.md`.
 - Les tests de refus immédiat et de deux réponses rapprochées ont montré une double sélection sur l’accès assistant. Le rendu applique désormais le niveau retenu par le parent. Les 248 tests ciblés sont passés après correction, avant ajout des derniers cas.
 - Playwright a détecté le sélecteur natif du filtre de réception. Remplacé par le groupe nommé et ses radios, y compris dans le test de panne avec vérification positive au réessai.
+- Preuve unitaire par mutation groupée sur les huit gabarits. Les liaisons de clic, sélection et saisie débranchées ont provoqué 38 échecs dans 10 fichiers de tests (250 tests lancés), dont les boutons de pagination, l’export, la fermeture et la copie, les adresses, les réglages et l’ouverture de fiches. Diff restauré à l’identique puis suite verte.
+- Noms vérifiés sur les contrôles rendus ou leurs attributs transmis. Journal — Recherche, Message-ID, Personne (RPPS), Période, Action, Statut, Rechercher, Réinitialiser, Première page, Page précédente, Page suivante, Dernière page, Fermer, Copier cette trace. Contacts — Importer ou exporter le carnet, Plus d’actions, Retirer l’étiquette suivie du nom, Copier l’adresse suivie de l’adresse, Adresse par défaut, Étiquettes. Réglages — Filtre de réception (Tous, Lus, Non lus), Anneau de traitement, Icône classique, niveaux d’accès de l’assistant, seuils par ligne et colonne. Signatures et modèles — intitulé de fiche, Générer avec l’IA, exemples, catégories et champs. Erreur — Copier puis Copié.
+- Playwright Angular, montage `node e2e/mss-e2e/run.mjs --serve-only`, ciblage par `npx playwright test --grep` sans retry. 26 scénarios verts après rejeu ciblé. E2E-AUDIT-001 à 002, E2E-CONTACT-002 à 005, E2E-COMPOSE-004, E2E-SETTINGS-001 à 008, E2E-RING-004, E2E-SIGNATURE-001, E2E-MAILBOX-001 à 008, E2E-ERROR-001. Pas de scénario autonome de modèles au catalogue Angular, couverture par tests de composants.
+- Premier passage 24/26. Outre le sélecteur SETTINGS-001, MAILBOX-008 a mesuré 195,82 px pour 196 attendus. Les 11 scénarios rejoués ont réussi sans modifier ce seuil ni le menu des boîtes. Le premier démontage a signalé un délai de 3 min, les six ports étaient libres et les conteneurs de test absents.
+- Mutations Playwright suivies d’un rejeu des cinq tests après restauration. AUDIT-002 sans sélection clavier échoue sur « 3 jours ». SETTINGS-005 sans clic sur la flèche et SETTINGS-008 sans appel de changement du niveau échouent sur la réponse d’enregistrement. La première mutation de CONTACT-004 échouait trop tard (aperçu) et SETTINGS-004 était encore vert. Reprise isolée après recompilation, sans lien du menu puis sans nom du groupe. CONTACT-004 ne trouve plus le focus sur Exporter après Tab, SETTINGS-004 lit zéro choix au lieu de trois après réessai.
+- Repos touchés — client-angular. Aucun changement de DTO ou d’interop, aucune publication. 37 fichiers dont les tests, les feuilles de style et la directive radio partagée par Contacts et Réglages.
+- Commit Angular poussé sur TFS — `9a31c7ef` feat(mss) commandes Weda du journal, des contacts et des réglages — task-573.
+- Build weda2 et suite complète verts. 13 cibles Nx, 13 524 tests réussis, zéro échec. Dernière passe, 2 929 tests mss-lib exécutés et 12 cibles en cache, dont ins sans fichier de test. Vérification TypeScript e2e et stylelint mss-lib verts. ESLint relancé sur les 37 fichiers, 0 erreur, 37 avertissements dont 27 fichiers ignorés.
+- Passe qualité (/simplify) — outil natif Claude absent. Relecture manuelle du réemploi, de la simplicité, du coût et du niveau d’abstraction. Réemploi de MssControlDirective et MssMenuDirective, gestion clavier radio commune, traitement des listes limité au journal. Aucun nettoyage supplémentaire. Contrôles mécaniques des minuteries, UID, dossiers et fins de lignes sans résultat.
+- DOD vérifiée sur 7/8 points, socle réservé à /e2e. Vert marqué par Tools/green/green.py. Étape suivante /review task-573 --code.
