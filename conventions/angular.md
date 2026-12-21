@@ -1566,15 +1566,19 @@ par lint sur du code frais est un échec de lecture de ce fichier.
 ### composant-natif — Utiliser les contrôles Weda dans MSS
 - **Règle** : convention projet
 - **Repos** : client-angular
-- **Consigne** : utiliser les composants Weda dès la création du gabarit. Le test `libs/mss/src/native-controls.spec.ts` vérifie les fichiers HTML et les gabarits en ligne. Retirer les fichiers migrés de la liste d’attente. Ne pas augmenter les comptes. Motiver séparément toute exception indispensable. Vérifier le nom accessible, la tabulation et la désactivation sur le contrôle intérieur.
+- **Consigne** : utiliser les composants Weda dès la création du gabarit. Le test `libs/mss/src/native-controls.spec.ts` vérifie les fichiers HTML et les gabarits en ligne. Depuis la task-573, la liste d’attente est supprimée. Seules les exceptions indispensables restent autorisées, avec le fichier, le nombre exact et la limite du composant Weda. Importer `ButtonIconComponent` depuis `@lib/design-system/atoms/button-icon` (absent de l’export général). Vérifier le nom accessible, la tabulation et la désactivation sur le contrôle intérieur.
 - **Clavier** — Après remplacement d’une case, maintenir Espace jusqu’après la réponse de sauvegarde
   et vérifier qu’une seule modification part. Sur une liste fermée, vérifier la valeur appliquée après
-  Flèche bas puis Tab, Début et Fin. Vérifier aussi la navigation dans la liste ouverte.
+  Flèche bas puis Tab, Début et Fin, puis une initiale suivie de Tab. Vérifier le filtre émis et la liste ouverte.
+- **Bouton sélectionné** — Le texte projeté sans fond propre hérite de la couleur du bouton.
+  Comparer les couleurs calculées du texte et du bouton dans le navigateur une fois la fiche sélectionnée.
+- **Choix unique** — Deux lignes modifiables peuvent contenir le même texte. Repérer le choix par
+  sa ligne et vérifier un seul `aria-checked="true"` après duplication, modification et suppression.
 - **Libellé long** — Forcer un retour à la ligne en navigateur avec les styles Weda chargés. Mesurer
   que le contenu reste entre le haut et le bas du bouton. Vérifier la priorité du sélecteur compilé
   face aux règles de hauteur de Weda. La largeur seule ne détecte pas un débordement vertical.
-- **Origine** : task-568, task-572 (revue, reprise 1), task-571 (libellé sans carte, liste fermée et Espace maintenu)
-- **Occurrences** : 3
+- **Origine** : task-568, task-572 (revue, reprise 1), task-571 (libellé sans carte, liste fermée et Espace maintenu), task-573 (revue, reprise 1)
+- **Occurrences** : 4
 
 ### mss-control-recopie-l-hote — Un attribut recopié par `MssControlDirective` se pose sur l'hôte
 - **Règle** : convention projet

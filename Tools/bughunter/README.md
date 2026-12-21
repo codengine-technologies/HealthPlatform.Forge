@@ -1,0 +1,72 @@
+# BugHunter — exploitation et relecture
+
+État du 21 décembre 2026. Prototype local non déployé. L'automation Orca est suspendue. La mise en service suppose une relecture humaine du plan de contrôle, le déploiement des fichiers relus, puis une validation sur VM. Ne jamais pousser state/, .runtime/ ou un dossier entier avec git add -f.
+
+## Architecture et arbitrages
+
+Le bot Orca BugHunter utilise Codex sur le poste. L'automation BugHunter-nuit vérifie toutes les quinze minutes si une vague peut commencer. La fenêtre est [23 h, 6 h[ à Paris. La date de départ désigne la nuit, même après minuit. Le dernier quart d'heure est réservé au bilan. Le poste doit rester éveillé et le runtime Orca disponible. Le minuteur ne réveille pas un PC éteint.
+
+Orca 1.4.316 répertorie six environnements. La règle de la forge sur les audits interdit Codex directement sur les couloirs. Le coordinateur interroge orca environment list puis nightly.py busy et passe par SSH, Tools/audit/run.sh, bubblewrap et le verrou de campagne. Au plus deux recherches et une VM distincte réservée aux contre-expertises. Avec une seule VM, une preuve en attente reste partielle. Le modèle de campagne est celui de run.sh. Aucune API Orca privée. Un worktree applicatif partagé exposerait son dépôt parent. Les clones d'audit jetables ont un HEAD détaché et le push coupé. Le poste utilise son espace Orca existant.
+
+Le périmètre est la fiabilité fonctionnelle sur données synthétiques, sans recherche de vulnérabilités, tests d'intrusion, accès à un environnement réel ou envoi de messages. Les régressions d'habilitation et de confidentialité doivent rester dans les tests défensifs légitimes de la forge. Le proxy d'audit permet la communication avec OpenAI. Les sources versionnées accessibles à Codex doivent donc être autorisées et dépourvues de données sensibles. Le filtre de la forge ne garantit pas cette propriété. Valider chaque nouveau périmètre avant exposition, y compris les titres de PR et les jeux de tests. Ne jamais confondre l'isolation du poste avec une garantie d'anonymisation.
+
+## Installation
+
+Depuis la racine Windows, Python 3.13, Git Bash, gh, SSH, Orca et Graphify 0.9.123 dans PATH. Les accès GitHub et Azure DevOps sont ceux de la forge. Aucun secret à placer ici.
+
+```powershell
+python -m pip install --target Tools/bughunter/.runtime tzdata
+uv tool install graphifyy==0.9.123
+python -m unittest Tools.bughunter.test_hunter Tools.bughunter.test_controls
+python -m Tools.bughunter.territories
+python -m Tools.bughunter.pilot
+python Tools/bughunter/precheck.py
+```
+
+Omettre les installations déjà faites. Le pilote nécessite .NET 10 et les paquets du projet synthétique en cache NuGet local. Il exécute deux vrais tests rouges sur une classe factice, simule la revue et les PR, crée un todo temporaire puis le supprime avec le bac d'essai. Les sorties sont state/pilot.md et state/pilot.json. Le précontrôle retourne 1 hors service ou hors fenêtre.
+
+Les VM utilisent les prérequis de Tools/audit, Python 3.12, Codex authentifié, bwrap, flock, timeout, les clones et les caches de la forge. Graphify reste centralisé. Un venv Graphify 0.9.123 et un worktree de préparation détaché ont été créés sur forge-1 dans ~/bughunter-venv et ~/bughunter-review. Ils ne sont pas utilisés par le coordinateur. Aucune installation Graphify nécessaire sur les autres VM.
+
+## Mise en service après relecture
+
+1. Examiner le diff et les fichiers de ce répertoire. La racine ignore Tools/* par défaut. Ajouter uniquement les fichiers source, tests, configuration, .gitignore et Markdown du répertoire, jamais le contenu généré. Après validation humaine, utiliser le mécanisme de synchronisation Tools/lanes/lane.sh sync du plan de contrôle. Vérifier la parité de HEAD avec origin/develop. Le worker prend ses outils depuis une archive de cette référence. Une différence de procédures ou d'outils interdit la campagne.
+2. Avant tout déploiement réel, vérifier le périmètre et les données des clones. Tester sur une VM libre la cage étendue par isolation.py, l'impossibilité d'écrire une source ou une assertion, la restauration, le transfert des preuves et le budget. Valider ensuite sur deux VM un cycle de découverte et de revue avec un backlog de test isolé. Le pilote local ne couvre pas ce transport. Contrôler aussi les permissions SSH, le fonctionnement de gh et le PAT Azure DevOps sans afficher les identifiants.
+3. Le bot local BugHunter est créé, agent Codex. L'identité renvoie vers SOUL.md. Automation vérifiée par orca automations list, identifiant 20d2d143-6f55-415e-90a0-f3fede5eeab4. Pour une autre installation, créer le bot dans Bots > New bot puis reprendre son identité avec SOUL.md et la commande de création ci-dessous. Ne pas dupliquer une automation existante.
+4. Une fois les contrôles validés, créer le marqueur local et activer le minuteur. Pour arrêter, désactiver le minuteur puis retirer le marqueur. L'arrêt ne tue pas une vague déjà lancée. Laisser enabled à false dans le fichier partagé.
+
+```powershell
+# Uniquement sur une autre installation
+orca automations create --name BugHunter-nuit --bot BugHunter --trigger '*/15 * * * *' --timezone Europe/Paris --runs-in new --results-to chat --precheck 'python D:/TechWatch/HealthPlatform/Tools/bughunter/precheck.py' --prompt 'Lire D:/TechWatch/HealthPlatform/Tools/bughunter/SOUL.md et suivre uniquement sa procédure nocturne. Aucun push ni merge.' --disabled
+
+# Activation locale après recette
+New-Item -ItemType File -Path Tools/bughunter/state/enabled
+orca automations edit 20d2d143-6f55-415e-90a0-f3fede5eeab4 --enabled
+
+# Arrêt local
+orca automations edit 20d2d143-6f55-415e-90a0-f3fede5eeab4 --disabled
+Remove-Item -LiteralPath Tools/bughunter/state/enabled
+```
+
+## Mémoire et cartographie
+
+config.json règle horaires, marge en minutes, nombre de VM, durée par unité, budget en unités et répartition. Le protocole exige au moins trois essais autorisés, un essai demandé au chercheur puis deux rejeux fixes. Le premier est une consigne au modèle. Augmenter le plafond ne provoque pas de nouvelle tentative. Les coûts en jetons ne sont pas plafonnés par ce script.
+
+Le graphe historique du 29 novembre décrit Docs. La projection séparée de mapping.py repose sur les blobs C# et TypeScript des branches de référence, sans tests .spec.ts. Angular est limité à front/libs/mss. L'extraction locale graphify update --no-cluster puis cluster-only --no-label réutilise le cache AST. Aucun appel de labellisation sémantique. Les graphes existants ne sont pas modifiés. Les heuristiques de nom, route et DTO sont à confirmer dans le code. state/map.json contient les scénarios du catalogue E2E, les versions et les domaines candidats. Les scénarios ne sont pas tous reliés automatiquement. L'unité est centrée sur un fichier et son symbole représentatif. Les communautés et liens ne font pas encore chacun l'objet d'une unité dédiée.
+
+État initial mesuré sur les références locales du 21 décembre — 1 402 sources, 17 301 nœuds, 418 communautés Graphify dont 310 sur les ancres, 139 scénarios du catalogue. 16 666 unités candidates sur 13 axes, dont 9 906 api-mail, 3 055 client-angular, 2 834 client-mobile et 871 api-mcp. Les DTO enrichissent les dépendances. Les 6 110 unités avec voisin inter-dépôts ne représentent pas autant de parcours validés. Onze sources sans symbole. Aucune investigation applicative effectuée.
+
+state/memory.sqlite en WAL conserve frontier et history. BEGIN IMMEDIATE réserve une unité, un jeton exclut les réponses tardives. Les baux expirés redeviennent partiels. L'identité ne contient ni numéro de communauté ni SHA global. Les blobs de l'ancre et de ses voisins invalident localement les conclusions. Les hypothèses suivantes sont limitées à trois par rapport initial. La sélection répartit les créneaux 40/20/20/15/5 quand les cinq groupes sont alimentés, sinon elle utilise les candidats disponibles et privilégie les composants et domaines les moins récemment traités. La présence d'un scénario est un indicateur approximatif de couverture de test.
+
+Sauvegarder la base via l'API sqlite3 backup, et les preuves et bilans sur un volume privé autorisé. Ne pas copier la base ouverte seule. Ne jamais effacer state/ pour régénérer le graphe. Les investigations interrompues reprennent au niveau de l'unité, sans restauration du contexte interne de Codex. Une panne du coordinateur peut laisser une campagne VM jusqu'au timeout. Les sorties distantes restent sous ~/audit/out et les archives temporaires sous /tmp. Prévoir une politique de rétention avant exploitation longue.
+
+## Preuves et limites
+
+investigation.md spécifie le protocole. worker.py contrôle la campagne par audit.py et refuse tout diff autre qu'un ajout xUnit. isolation.py vise à garder sources et tests existants en lecture seule. La reproduction indépendante reprend un clone frais à SHA identique et lance deux fois dotnet test hors réseau. Les tests nécessitant Docker, les preuves navigateur et les scénarios clients seuls ne sont pas publiables. La revue demande à une deuxième VM de réfuter l'attendu, l'impact, les preuves et la fiche. Un refus ne déclenche aucune tâche.
+
+qualification.py contrôle les versions distantes, les titres des PR actives des dépôts concernés, les tâches locales et archivées, les candidats proches puis l'empreinte. Une branche de travail sans tâche ni PR peut lui échapper. La comparaison de titres ne garantit pas la déduplication sémantique. task.md complète le format demandé avec les champs de la forge. task-file.sh name calcule le nom. Le todo est local, sans push automatique. Il est donc visible de /forge sur le poste. Les preuves state/proofs/<id>.json restent locales. Une task transférée sur une VM doit être accompagnée de sa preuve revue. L'attribution du numéro ne verrouille pas un /po concurrent sur une autre machine.
+
+state/reports/<date>.md est actualisé à chaque vague. La couverture porte sur les unités actives conclues rapportées à toutes les unités actives par dimension. En cas de panne ou de quota épuisé, contrôler l'incident et les statuts de campagne sur la VM, sans diffuser les journaux. Les mesures de la campagne viennent de run.sh et des horodatages SQLite. Le journal global de la forge n'est pas alimenté par cette version.
+
+## Amélioration continue
+
+Les tests couvrent notamment les baux périmés, les changements d'heure, les erreurs de compilation, les doublons, les modifications de tests existants et la stabilité après régénération. La revue VM, le filtrage des données sortantes et le rejeu frontend restent les principaux points de recette.
