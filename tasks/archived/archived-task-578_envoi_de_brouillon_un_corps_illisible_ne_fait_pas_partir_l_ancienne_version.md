@@ -313,4 +313,12 @@ Socle + 0 scénarios créés
 
 ## PRs
 
-- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/426 — `awaiting-human-merge`
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/426 — mergée
+
+## Merged
+
+- **Date** : 2026-12-21, `/merge task-578 --i-tested` (validation humaine attestée).
+- **api-mail** : PR #426 squash-mergée sur `develop` → `a56cb7ef`. Label `awaiting-human-merge` retiré, branche distante supprimée (pas de branche locale sur le poste).
+- **Garde-fous** : nuit e2e du 2026-12-21 verte ; CI de la PR verte ; `mergeStateStatus=CLEAN` ; aucune revue en attente.
+- **CI `develop`** : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/50825235016 — in_progress  build=success,publish=.
+- **Staging** : aucune branche staging sur api-mail.
