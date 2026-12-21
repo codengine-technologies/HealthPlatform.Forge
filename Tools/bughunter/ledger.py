@@ -68,7 +68,7 @@ def validate(c=None):
     for key, lo, hi in limits:
         if type(c.get(key)) is not int or not lo <= c[key] <= hi:
             raise ValueError('configuration V2 invalide : ' + key)
-    for key in ('enabled', 'publish_tasks', 'confirm_distinct_vms', 'auto_conformity'):
+    for key in ('enabled', 'publish_tasks', 'push_tasks', 'confirm_distinct_vms', 'auto_conformity'):
         if type(c.get(key)) is not bool:
             raise ValueError('configuration V2 invalide : ' + key)
 

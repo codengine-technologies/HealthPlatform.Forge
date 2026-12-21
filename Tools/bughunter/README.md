@@ -81,7 +81,7 @@ Chaque nouvelle tâche BugHunter porte le repère `[BUG]` en tête du titre. Le 
 
 investigation.md spécifie le protocole. worker.py contrôle la campagne par audit.py et refuse tout diff autre qu'un ajout xUnit. isolation.py vise à garder sources et tests existants en lecture seule. La reproduction indépendante reprend un clone frais à SHA identique et lance deux fois dotnet test hors réseau. Les tests nécessitant Docker, les preuves navigateur et les scénarios clients seuls ne sont pas publiables. La revue demande à une deuxième VM de réfuter l'attendu, l'impact, les preuves et la fiche. Un refus ne déclenche aucune tâche.
 
-qualification.py contrôle les versions distantes, les titres des PR actives des dépôts concernés, les tâches locales et archivées, les candidats proches puis l'empreinte. Une branche de travail sans tâche ni PR peut lui échapper. La comparaison de titres ne garantit pas la déduplication sémantique. task.md complète le format demandé avec les champs de la forge. task-file.sh name calcule le nom. Le todo est local, sans push automatique. Il est donc visible de /forge sur le poste. Les preuves state/proofs/<id>.json restent locales. Une task transférée sur une VM doit être accompagnée de sa preuve revue. L'attribution du numéro ne verrouille pas un /po concurrent sur une autre machine.
+qualification.py contrôle les versions distantes, les titres des PR actives des dépôts concernés, les tâches locales et archivées, les candidats proches puis l'empreinte. Une branche de travail sans tâche ni PR peut lui échapper. La comparaison de titres ne garantit pas la déduplication sémantique. task.md complète le format demandé avec les champs de la forge. task-file.sh name calcule le nom. Le todo est poussé en fin de vague par lane.sh sync (v2.push_tasks), donc visible des VM et de /pilote. Les preuves state/proofs/<id>.json restent locales. Une task transférée sur une VM doit être accompagnée de sa preuve revue. L'attribution du numéro ne verrouille pas un /po concurrent sur une autre machine.
 
 state/reports/<date>.md est actualisé à chaque vague. La couverture porte sur les unités actives conclues rapportées à toutes les unités actives par dimension. En cas de panne ou de quota épuisé, contrôler l'incident et les statuts de campagne sur la VM, sans diffuser les journaux. Les mesures de la campagne viennent de run.sh et des horodatages SQLite. Le journal global de la forge n'est pas alimenté par cette version.
 
@@ -108,7 +108,13 @@ remet la chaîne V1, inchangée. Le point d'entrée reste `night.py`.
 - **Telegram** (`Tools/notify/notify.sh send`) : **un seul message par vague**, en fin de vague (📦 terminée ou ⚠️
   interrompue) : investigations, tasks créées, questions écrites, couverture. Aucun message en cours de vague.
   Identifiants et compteurs seulement, jamais le contenu d'un constat.
-- **Le bot ne pousse pas** : tasks et questions restent sur le poste jusqu'à un `lane.sh sync`.
+- **Tasks poussées automatiquement** (décision humaine du 2026-12-21, `v2.push_tasks`) : en fin de vague, le
+  coordinateur pousse par `lane.sh sync` les seules tasks qu'il a écrites (empreinte BugHunter en pied, fichier non
+  suivi), auteur git `BugHunter`. Sans cela, une task restait invisible des VM et de `/pilote`, et `/po` pouvait
+  reprendre son numéro. Jamais un commit de l'humain : plan de contrôle hors de `develop`, ou commit local non poussé
+  d'un autre auteur → report à la vague suivante, dit par le message Telegram (« tasks restées sur le poste »). Un push
+  interrompu se reprend à la vague suivante. Les questions (`questions/bh-*.md`) restent sur le poste. Le bot lui-même
+  ne pousse jamais.
 - Une politique changée s'applique aux anomalies en attente à la migration suivante (début de chaque vague).
 - **Fiabilisation massive** (HealthPlatform n'est pas en production) : `budget` 60 investigations par nuit (et par jour
   de lancements manuels) ; le neuf couvre d'abord chaque fonctionnalité une fois, puis ses autres axes.

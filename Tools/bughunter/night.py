@@ -277,6 +277,11 @@ def wave2(night,stop):
                 future.result()
         with h.tx(DB) as db:
             routing.settle(db,c,time.time(),tasks=TASKS,po=STATE/'po',drafts=TASKS.parent/'questions',session=night)
+        # Hors transaction : le push (réseau, jusqu'à 5 essais) ne garde pas la base verrouillée.
+        outcome = routing.push(ROOT,night=night) if c.get('push_tasks') else ('NONE',[])
+        if outcome[0]!='NONE':
+            with h.tx(DB) as db:
+                routing.pushed(db,time.time(),*outcome,session=night)
     finally:
         beat.close()
 

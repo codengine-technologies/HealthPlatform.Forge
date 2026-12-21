@@ -2,6 +2,7 @@
 
 plan()   décision pure (gravité × confiance × état de la validation), sans effet
 issue()  publication BUGFIX par le mécanisme officiel (task-file.sh name, tasks/todo-*.md), après tous les contrôles
+push()   fin de vague : les tasks écrites par BugHunter partent sur origin/develop par lane.sh sync
 draft()  BUG_CONFIRMATION : questions/bh-<id>.md + Telegram, jamais une tâche que /forge développerait
 
 Décisions humaines du 2026-12-21 : une task BUGFIX par bug confirmé, créée automatiquement, avec une fiche de
@@ -9,6 +10,7 @@ conformité générée par le coordinateur quand aucune fiche humaine n'existe (
 critiques ou majeures probables vont dans questions/ avec une notification ; les mineures côté client (aucun
 rejeu client) sont archivées d'office.
 """
+import os
 import subprocess
 import json
 import re
@@ -251,6 +253,66 @@ def notify(text):
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except (OSError, subprocess.SubprocessError):
         pass
+
+
+MARK = 'Empreinte BugHunter '
+AUTHOR = 'BugHunter'
+LANE = Path(__file__).resolve().parents[1] / 'lanes' / 'lane.sh'
+PUSH_CAUSES = {'PUSH_DEFERRED_BRANCH': 'plan de contrôle hors de develop',
+               'PUSH_DEFERRED_LOCAL_COMMITS': 'commits locaux non poussés',
+               'PUSH_FAILED': 'push refusé ou réseau'}
+
+
+def _git(root, *args):
+    return subprocess.check_output(['git', '-C', str(root), *args], timeout=120).decode('utf8', 'replace')
+
+
+def pending(root):
+    """Tasks écrites par BugHunter (empreinte en pied) que HEAD ne porte pas encore."""
+    names = _git(root, 'ls-files', '--others', '--exclude-standard', '-z', '--', 'tasks').split('\0')
+    return sorted(n for n in names if re.fullmatch(r'tasks/todo-task-\d+_[^/]+\.md', n)
+                  and MARK in (Path(root) / n).read_text('utf8', 'replace'))
+
+
+def push(root, *, night='', bash=None):
+    """Pousse sur origin/develop les tasks BugHunter restées locales (décision humaine du 2026-12-21), par le
+    mécanisme officiel `lane.sh sync`, qui ne commite que les chemins nommés (et le journal de mesure).
+
+    Jamais un commit étranger : le plan de contrôle doit être sur develop, sans autre commit local que ceux de
+    BugHunter (un push précédent interrompu se reprend). Rend (statut, [task-id]) ; ne lève jamais."""
+    try:
+        names = pending(root)
+        if _git(root, 'branch', '--show-current').strip() != 'develop':
+            return ('PUSH_DEFERRED_BRANCH' if names else 'NONE'), names
+        _git(root, 'fetch', '-q', 'origin', 'develop')
+        ahead = _git(root, 'log', '--format=%an', 'origin/develop..HEAD').splitlines()
+        if any(author != AUTHOR for author in ahead):
+            return ('PUSH_DEFERRED_LOCAL_COMMITS' if names else 'NONE'), names
+        if ahead:  # commit déjà fait, push interrompu : les mêmes chemins, sans nouveau commit
+            names = sorted(set(names) | {n for n in _git(root, 'diff', '--name-only', 'origin/develop...HEAD',
+                                                          '--', 'tasks').split() if n.endswith('.md')})
+        if not names:
+            return 'NONE', []
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return 'PUSH_FAILED', []
+    ids = [re.search(r'task-\d+', n)[0] for n in names]
+    message = (f'chore(bughunter): publie {", ".join(ids)}\n\nPublication automatique BugHunter'
+               f'{" (" + night + ")" if night else ""} : défauts reproduits deux fois et relus.')
+    env = dict(os.environ, FORGE_ROOT=str(root), GIT_TERMINAL_PROMPT='0', GIT_AUTHOR_NAME=AUTHOR)
+    try:
+        from . import qualification as q
+        rc = subprocess.run([bash or q.BASH, LANE.as_posix(), 'sync', message, *names], cwd=root, env=env,
+                            timeout=300, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+    except (OSError, subprocess.SubprocessError):
+        rc = None
+    return ('PUSHED' if rc == 0 else 'PUSH_FAILED'), ids
+
+
+def pushed(db, now, status, ids, *, session=None):
+    """Trace l'issue du push de fin de vague (phase publish), lue par le bilan et le message Telegram."""
+    from . import ledger as l
+    l.event(db, now, session=session, phase='publish', category=status, action=','.join(ids),
+            cause=PUSH_CAUSES.get(status, ''))
 
 
 def settle(db, c, now, *, tasks, po, drafts, dry=False, inventory=None, name=None, session=None, remote=None):

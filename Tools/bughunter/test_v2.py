@@ -27,7 +27,7 @@ PATH = 'tests/Demo.Tests/BugHunterTests.cs'
 FIVE = 'db.StringSetAsync(Arg.Any<RedisKey>(), Arg.Any<RedisValue>(), Arg.Any<TimeSpan?>(), Arg.Any<When>(), Arg.Any<CommandFlags>());'
 SIX = FIVE.replace('Arg.Any<TimeSpan?>(), ', 'Arg.Any<TimeSpan?>(), Arg.Any<bool>(), ')
 CFG = dict(enabled=False, publish_tasks=False, confirm_distinct_vms=True, reproductions=2, infra_retries=2, repairs=2,
-           backoff_seconds=120, new_share=30, investigations_per_case=4, auto_conformity=False)
+           backoff_seconds=120, new_share=30, investigations_per_case=4, auto_conformity=False, push_tasks=False)
 HEALTH = {k: 'Sans objet pour ce défaut fictif' for k in ('Périmètre du dépôt', *r.HEALTH)}
 
 
@@ -615,6 +615,72 @@ class Numbering(unittest.TestCase):
                          'task-583')
 
 
+class Push(unittest.TestCase):
+    """Publication automatique des tasks (décision humaine du 2026-12-21) : dépôt jetable, vrai lane.sh, aucun push réel."""
+
+    def setUp(self):
+        import subprocess
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base, self.work = Path(tmp.name) / 'origin.git', Path(tmp.name) / 'work'
+        self.g = lambda *a, cwd=self.work: subprocess.run(['git', *a], cwd=cwd, check=True, capture_output=True,
+                                                          encoding='utf8').stdout
+        self.g('init', '-q', '--bare', '-b', 'develop', str(self.base), cwd=tmp.name)
+        self.g('clone', '-q', str(self.base), str(self.work), cwd=tmp.name)
+        self.g('checkout', '-q', '-b', 'develop')
+        self.g('config', 'user.name', 'Humain')
+        self.g('config', 'user.email', 'h@h')
+        (self.work / 'tasks').mkdir()
+        (self.work / 'notes.md').write_text('v1', 'utf8')
+        (self.work / 'tasks' / 'todo-task-583_ancienne.md').write_text('x', 'utf8')
+        self.g('add', '.')
+        self.g('commit', '-qm', 'socle')
+        self.g('push', '-q', 'origin', 'develop')
+
+    def task(self, name, mark=True):
+        (self.work / 'tasks' / name).write_text('# [BUG] x\n' + (r.MARK + 'f' * 64 if mark else 'à la main') + '\n', 'utf8')
+        return 'tasks/' + name
+
+    def published(self):
+        return self.g('ls-tree', '-r', '--name-only', 'develop', '--', 'tasks', cwd=self.base).split()
+
+    def test_only_bughunter_tasks_are_pushed_and_human_work_stays_local(self):
+        mine = self.task('todo-task-584_bug_a.md')
+        theirs = self.task('todo-task-585_brouillon_humain.md', mark=False)
+        (self.work / 'notes.md').write_text('v2 en cours', 'utf8')
+        self.g('add', 'notes.md')  # travail indexé de l'humain : jamais embarqué
+        self.assertEqual(r.push(self.work, night=NIGHT), ('PUSHED', ['task-584']))
+        self.assertIn(mine, self.published())
+        self.assertNotIn(theirs, self.published())
+        self.assertEqual(self.g('show', 'develop:notes.md', cwd=self.base), 'v1')
+        self.assertEqual(self.g('log', '-1', '--format=%an', 'develop', cwd=self.base).strip(), r.AUTHOR)
+        status = self.g('status', '--porcelain')
+        self.assertIn('M  notes.md', status)
+        self.assertIn('?? ' + theirs, status)
+        self.assertNotIn('task-584', status)
+        self.assertEqual(r.push(self.work), ('NONE', []))  # idempotent
+
+    def test_local_human_commit_is_never_pushed(self):
+        (self.work / 'notes.md').write_text('relecture humaine en attente', 'utf8')
+        self.g('commit', '-qam', 'humain')
+        self.task('todo-task-584_bug_a.md')
+        self.assertEqual(r.push(self.work)[0], 'PUSH_DEFERRED_LOCAL_COMMITS')
+        self.assertEqual(self.published(), ['tasks/todo-task-583_ancienne.md'])
+
+    def test_interrupted_push_is_resumed_next_wave(self):
+        mine = self.task('todo-task-584_bug_a.md')
+        self.g('add', mine)
+        self.g('-c', 'user.name=' + r.AUTHOR, 'commit', '-qm', 'publication interrompue avant le push')
+        self.assertEqual(r.push(self.work), ('PUSHED', ['task-584']))
+        self.assertIn(mine, self.published())
+
+    def test_off_develop_is_deferred(self):
+        self.g('checkout', '-q', '-b', 'autre')
+        self.task('todo-task-584_bug_a.md')
+        self.assertEqual(r.push(self.work)[0], 'PUSH_DEFERRED_BRANCH')
+        self.assertEqual(self.published(), ['tasks/todo-task-583_ancienne.md'])
+
+
 class Migration(unittest.TestCase):
     """Base V1 fictive reprenant la forme des trois investigations du 21 décembre 2026."""
 
@@ -822,6 +888,18 @@ class Operations(Base):
             note = observe.summary(db, NIGHT, 0)
         self.assertIn('à arbitrer 1 : ' + a['id'] + ' (night requeue / reject)', note)
         self.assertNotIn('Fiche à reprendre', note)
+
+    def test_wave_summary_tells_where_the_tasks_are(self):
+        # Une task restée sur le poste est invisible des VM et de /pilote : le message de vague le dit.
+        self.confirmed('mineur', approved=False, reason='x')
+        with h.tx(self.db) as db:
+            r.pushed(db, time.time(), 'PUSH_DEFERRED_LOCAL_COMMITS', ['task-590'], session=NIGHT)
+            self.assertIn('⚠️ tasks restées sur le poste : task-590 (commits locaux non poussés)',
+                          observe.summary(db, NIGHT, 0))
+            r.pushed(db, time.time() + 1, 'PUSHED', ['task-590'], session=NIGHT)
+            note = observe.summary(db, NIGHT, 0)
+        self.assertIn('poussées sur develop : task-590', note)
+        self.assertNotIn('restées sur le poste', note)
 
     def test_feature_is_graph_community(self):
         # Deux unités de noms différents mais d'une même communauté graphify : une seule fonctionnalité.

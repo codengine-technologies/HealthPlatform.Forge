@@ -56,7 +56,7 @@ def status(path, state, now=None):
     marker = (Path(state) / 'enabled').is_file()
     v2 = h.CFG.get('v2', {})
     out.append(f"Activation : marqueur {'présent' if marker else 'absent'} · config {h.CFG['enabled']} · "
-               f"V2 {v2.get('enabled')} · publication de tâches {v2.get('publish_tasks')}")
+               f"V2 {v2.get('enabled')} · publication de tâches {v2.get('publish_tasks')} · push {v2.get('push_tasks')}")
     beat = Path(state) / 'active.json'
     active = json.loads(beat.read_text('utf8')) if beat.is_file() else {}
     if active and not active.get('ended'):
@@ -168,13 +168,25 @@ def progress_line(db):
             + 'fonctionnalités par dépôt : ' + ' · '.join(f'{k} {pct(d, t)}' for k, (d, t) in parts.items()))
 
 
+def push_line(events):
+    """Dernière issue du push de la vague : les tasks restées sur le poste sont invisibles des VM et de /pilote."""
+    pushes = [x for x in events if x['category'] == 'PUSHED' or x['category'].startswith('PUSH_')]
+    if not pushes:
+        return ''
+    last = pushes[-1]
+    ids = (last['action'] or '').replace(',', ', ')
+    if last['category'] == 'PUSHED':
+        return f'poussées sur develop : {ids}\n'
+    return f'⚠️ tasks restées sur le poste{" : " + ids if ids else ""} ({last["cause"]})\n'
+
+
 def summary(db, night, since, failure=None):
     """Seul message Telegram d'une vague (décision humaine du 2026-12-21) : compteurs, identifiants des tasks créées et
     des questions écrites, couverture. Jamais le contenu d'un constat. Rien quand la vague n'a rien lancé et n'a pas
     échoué (une nuit compte plusieurs vagues)."""
     jobs = db.execute('select kind from bh_jobs where session=? and started>=?', (night, since)).fetchall()
-    events = db.execute("""select category, action, anomaly from bh_events where session=? and at>=?
-                           and phase='publish'""", (night, since)).fetchall()
+    events = db.execute("""select category, action, anomaly, cause from bh_events where session=? and at>=?
+                           and phase='publish' order by at""", (night, since)).fetchall()
     if not jobs and not failure:
         return None
     tasks = sorted({x['action'] for x in events if x['category'] == 'PUBLISHED'})
@@ -188,6 +200,7 @@ def summary(db, night, since, failure=None):
             f'validation {kinds["validate"]})\n'
             f'tasks créées {len(tasks)}{" : " + ", ".join(tasks) if tasks else ""} · questions à trancher '
             f'{len(drafts)}{" : " + ", ".join("questions/" + d for d in drafts) if drafts else ""}\n'
+            + push_line(events)
             + (f'à arbitrer {len(waiting)} : {", ".join(waiting)} (night requeue / reject)\n' if waiting else '')
             + progress_line(db))
 
