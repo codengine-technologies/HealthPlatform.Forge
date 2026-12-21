@@ -8,6 +8,22 @@ from .isolation import mounts
 
 
 class Controls(unittest.TestCase):
+    def test_no_message_corpus_or_git_history_in_cage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            corpus = Path('tests/mss.mail.application.tests/Conversation/Corpus')
+            (root/corpus).mkdir(parents=True)
+            (root/'.git').mkdir()
+            files = [(corpus/name).as_posix() for name in ('example.eml','expected.txt')]
+            args = mounts(root,files)
+            for path in (root/'.git',root/corpus):
+                index = args.index(str(path))
+                self.assertEqual(args[index-1:index+3],['--tmpfs',str(path),'--remount-ro',str(path)])
+            for name in files:
+                self.assertNotIn(str(root/name),args)
+            with self.assertRaises(ValueError):
+                mounts(root,['elsewhere/unknown.EML'])
+
     def test_dispatch_campaign_identifier_and_secret(self):
         import json
         import time

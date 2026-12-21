@@ -7,6 +7,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 from Tools.audit import audit
 
 original = audit.cage_argv
+CORPUS = Path('tests/mss.mail.application.tests/Conversation/Corpus')
 
 
 def mounts(root,paths):
@@ -14,10 +15,19 @@ def mounts(root,paths):
     tests = root/'tests'
     if tests.is_dir() and not tests.is_symlink():
         args.extend(['--bind',str(tests),str(tests)])
+    # Le corpus task-487 dérive de courriers réels. Masquer également les
+    # objets Git qui permettraient d'en relire une ancienne version.
+    for folder in (root/'.git',root/CORPUS):
+        if folder.is_dir():
+            args.extend(['--tmpfs',str(folder),'--remount-ro',str(folder)])
     for name in paths:
         path = root/name
         if not path.resolve().is_relative_to(root) or path.is_symlink():
             raise ValueError('lien inattendu')
+        if path.is_relative_to(root/CORPUS):
+            continue
+        if path.suffix.casefold() in ('.eml','.msg','.mbox','.pst','.ost'):
+            raise ValueError('corpus de messagerie non autorisé')
         if name.startswith('tests/'):
             args.extend(['--ro-bind',str(path),str(path)])
         if name.endswith('.csproj'):
