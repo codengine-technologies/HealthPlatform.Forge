@@ -220,7 +220,8 @@ Aucune donnée réelle : boîte et identités de test.
 | /lint-angular | skipped | 1.4 s | — | — | — | no angular change |
 | /lint-mobile | skipped | 0.2 s | — | — | — | no mobile change |
 | /e2e | ok | 3 min 10 s | — | — | — | e2e ×2 (2 min 35 s) |
-| **Total cycle** | | **2 h 30 min** | **9 (9 min 41 s)** | **22 (2 h 46 min)** | **6 (3 min 33 s)** | |
+| /review | ok | 1 min 25 s | — | — | — | — |
+| **Total cycle** | | **2 h 32 min** | **9 (9 min 41 s)** | **22 (2 h 46 min)** | **6 (3 min 33 s)** | |
 
 Autres commandes mesurées : restore ×1 (6.7 s)
 
@@ -291,6 +292,19 @@ client-mobile  : aucun impact
 client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
 client-angular : aucun impact
 
+### Passage 3 (revue finale) — APPROVED
+
+- api-mail approved at `f4d0f586de37203c4c372f284b4dc9f8bfb0e9ea`. Six fichiers relus au total, dont deux tests modifiés depuis 0074ee6e. Zéro suggestion, zéro bloquant, aucun arbitrage ouvert. Relecteur : reviewer indisponible (type Claude absent dans Codex), repli généraliste indépendant. Serena : indisponible (MCP absent), repli git grep.
+- Build + tests : vert de /sonar réutilisé (f4d0f586). DoD vérifiée, preuve rouge du passage précédent réutilisée. Les pannes de création et de résolution du journal conduisent à une seule mise au tampon. La portée créée est libérée. L’unique appelant de ClearAsync attend toujours la suppression. Aucun changement de production depuis la revue anticipée.
+- B1 sans récidive. Le troisième PUT à saturation renvoie 503 après écriture, puis le journal rend les trois traces distinctes. Les tests du double incident couvrent les deux ordres de retour et les deux auteurs, le refus de contenu et le rejeu sélectif. La garde de non-perte et la convention C# sont en place. CODE-058 reste task (task-583) jusqu’à la fusion humaine.
+- Socle joué sur les deux clients et parité verte. Catalogue et parcours inchangés. Aucun changement de contrat, de migration ou d’accès aux bases des boîtes. Recette manuelle à réaliser avant fusion.
+
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
+
 ## Sonar log
 
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 96,9 %. Analyse initiale de la branche à 96,8 %, bloquée par CA1859. Une itération de correction, zéro anomalie nouvelle et zéro hotspot à examiner.
@@ -349,3 +363,7 @@ Socle + 0 scénarios créés
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/428
