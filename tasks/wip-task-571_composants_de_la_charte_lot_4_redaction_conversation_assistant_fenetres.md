@@ -119,15 +119,15 @@ Seul `client-angular` change : aucun écran, aucune règle ni aucun contrat d'`a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 19 s | — | — | — | — |
-| /develop | failed | 15 s | 9 (2 min 57 s) | 40 (1 h 39 min) | — | client-angular 9B/40T, Synchronisation 1 arrêtée au pré-flight, branche de task-571 inactive dans client-angular |
-| /review-code | ok | 1 min 05 s | — | — | — | — |
+| /develop | ok | 4 min 32 s | 11 (3 min 40 s) | 43 (1 h 42 min) | — | client-angular 11B/43T, Synchronisation 1, client-angular b2464733, 13 cibles vertes |
+| /review-code | ok | 1 min 39 s | — | — | — | Synchronisation 1 approuvée, S1 résolu |
 | /lint-angular | ok | 5 min 45 s | 2 (53 s) | 2 (5 min 19 s) | — | 1 itération(s), client-angular 2B/2T |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 5 min 45 s | — | — | — | e2e ×5 (7 min 53 s), socle, parité verte |
 | /review | ok | 5 min 55 s | — | — | — | PR Azure DevOps #12721 ouverte, en attente de recette humaine |
 | /tech-writer | ok | 32 s | — | — | — | E029, 22 tâches liées, aucune règle modifiée, modèle task-driven |
 | /merge | failed | 47 s | — | — | — | — |
-| **Total cycle** | | **21 min 27 s** | **11 (3 min 51 s)** | **42 (1 h 44 min)** | **0 (0.0 s)** | |
+| **Total cycle** | | **26 min 18 s** | **13 (4 min 33 s)** | **45 (1 h 47 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×23 (7 min 35 s)
 
@@ -181,6 +181,18 @@ Autres commandes mesurées : lint ×23 (7 min 35 s)
 
 - B3 typage, client-angular ffe0549a, test(mss) vérifier la case de doublons par son état accessible. TypeScript a confirmé TS2445 à la ligne 51 et 258 diagnostics au total. Après lecture de aria-checked sur la case rendue, le test conserve aussi l’assertion du bouton. Les 14 tests passent, le contrôle facultatif de tsconfig.spec.json retrouve exactement la répartition des 257 diagnostics de la base par code et fichier.
 - Aucun changement applicatif. Vérifications mécaniques et passe qualité §Q en lecture directe sans simplification supplémentaire. ESLint sur les 49 fichiers sans erreur, build weda2 en cache, npm test vert sur les 13 projets, branche poussée et marqueur vert renouvelé. Serena : indisponible dans Codex, repli git grep.
+
+### Synchronisation 1
+
+- client-angular
+  - tête avant fusion : `ffe0549ac0800d905bc32c4536fcea758a673105`
+  - base avant fusion : `1b790ec21b66fb12e928434bc6797970361a5fca`
+  - fusion : `b2464733847e4a6a41b89ef5958d6fad020a1ef9` avec `origin/feature/nova-mss-weda-integration` à `40d21121`.
+- Deux blocs dans `front/libs/mss/src/native-controls.spec.ts`. Les retraits des quatre lots sont conservés. Comparaison exacte des deux parents, huit fichiers encore en attente (55 contrôles), cinq exceptions motivées (six contrôles). Aucun seuil relevé, aucun autre ajustement, aucune reprise supplémentaire.
+- Vitest lancé de front a sélectionné zéro test. Depuis `front/libs/mss`, `../../node_modules/.bin/vitest run src/native-controls.spec.ts` a exécuté les deux tests avec succès en 27,942 s, démarrage inclus. Toujours vérifier le nombre de tests car `passWithNoTests` autorise une sélection vide.
+- Build weda2 vert en 38,981 s et suite complète npm test verte en 110,399 s (13 cibles dont neuf en cache). Contrôle avant push vert en 3,607 s, build en cache. Branche poussée et marqueur vert vérifié.
+- Le pré-flight de la forge a ramené api-mail de la branche propre et publiée de task-582 terminée à develop @56088339 pour le banc. Il a protégé la branche Angular de task-571 en cours. Aucun changement de catalogue.
+- Serena : indisponible dans Codex, repli git grep. frontend-design : sans objet pour la résolution du test. Pas de passe qualité en mode synchronisation.
 
 ## Code Review Summary
 
@@ -283,6 +295,15 @@ d’intégration a reçu la recherche (task-569, `71953529`), le détail du mess
 #### Arbitrage humain
 
 Aucun nouveau.
+
+### Passage 8 (revue de la synchronisation) — APPROVED
+
+- client-angular approved at `b2464733847e4a6a41b89ef5958d6fad020a1ef9`. Relecteur : reviewer indisponible (quota hebdomadaire atteint), repli indépendant general-purpose. Serena : indisponible (connecteur absent), repli git grep.
+- S1 résolu. Le diff de résolution se limite à native-controls.spec.ts. Les 11 retraits du lot et les 30 retraits de l’intégration se cumulent. Huit fichiers restent en attente avec 55 contrôles, plus cinq exceptions pour six contrôles. Détection, motifs et assertions inchangés. Aucun bloquant ni arbitrage.
+- Aucun comportement ajouté. Règles 1b et 14 sans objet. /sonar skipped — api-mail non touché.
+- api-mcp        : aucun impact
+- client-mobile  : aucun impact
+- client-angular : aucun impact
 
 ## Lint log
 
