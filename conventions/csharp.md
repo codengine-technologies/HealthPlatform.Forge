@@ -4189,3 +4189,16 @@ absent, lisible et illisible, jusque dans le stockage et le transport.
 **Preuve** — Les tests `DraftSendBody` de `SendPathsEndToEndTests` vérifient le message
 livré dans GreenMail et le brouillon dans Redis. Avant correction, le JSON tronqué et
 la pièce en base64 invalide donnaient tous deux un 200, une livraison et un brouillon supprimé.
+
+---
+
+## piece-acceptee-remise — Toute pièce acceptée doit figurer dans le message remis
+
+**Occurrences : 2** (CODE-023, task-376 pour les références, puis CODE-045, task-579 pour les octets fournis).
+
+**Consigne** — Refuser avant le départ toute pièce impossible à restituer. À la construction du MIME,
+parcourir toutes les pièces validées sans filtre `Where` qui en écarterait une en silence. Si les octets
+sont fournis sans nom, utiliser un nom neutre. Ne jamais journaliser de nom de fichier.
+
+**Preuve** — Vérifier dans GreenMail les octets de chaque pièce remise, y compris depuis un brouillon.
+Un statut HTTP de succès ne prouve pas que le destinataire a reçu le fichier.

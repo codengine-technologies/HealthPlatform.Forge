@@ -168,3 +168,39 @@ fusionneraient deux passes `/simplify` sur le même fichier.
 **Ordre conseillé : task-580 d'abord** (correctif court, conformité PGSSI-S), **puis task-579**, dans le même couloir
 ou après la PR de task-580. Pour `/pilote`, les lancer l'une après l'autre. Chacune reste mergeable seule : ce n'est
 pas une dépendance de merge.
+
+## Branches
+
+> **Pré-flight** — api-mail basculé : fix/hpf-task-580-refus-smtp-pas-d-adresse-refusee-dans (task-580 en done-) → develop @56088339
+> forge NON MIS À JOUR : des modifications locales seraient écrasées (rien n'a bougé). Mesure de début intégrée par lane.sh claim.
+
+- `api-mail` (pushed) : fix/hpf-task-579-envoi-une-piece-jointe-sans-nom-ne — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-579-envoi-une-piece-jointe-sans-nom-ne
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-579 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 2 min 14 s | — | — | — | — |
+| /develop | ok | 38 min 35 s | 1 (1 min 16 s) | 3 (34 min 39 s) | — | api-mail 1B/3T |
+| **Total cycle** | | **40 min 50 s** | **1 (1 min 16 s)** | **3 (34 min 39 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : restore ×1 (7.1 s)
+
+## Develop log
+
+- api-mail seul, `14e100a8`. Aucun changement DTO, SDK, interop ou client. frontend-design : sans objet.
+- Nom de secours `piece-jointe.bin` si nul, vide ou blanc. Le contenu a déjà été validé par MailSendRules. Le livrer conserve les octets sans inventer de type, divulguer de donnée ou imposer de ressaisie. Le type et les noms fournis restent inchangés. Aucun chemin client identifié produisant ces pièces par un geste habituel.
+- Serena : indisponible (MCP absent), repli git grep. Chemin commun via OutgoingMailService, SmtpService et BuildMessageBodyAsync. Les filtres MVC du serveur d’envoi suivent Program.cs comme dans la PR #426, afin de ne pas substituer un 400 automatique à la liaison réelle.
+- Rouge sur 56088339, puis vert dans la suite complète. `SendMailAsync_UnnamedAttachment_KeepsBothPartsWithANeutralFallback` échouait trois fois (null, vide, blanc), première pièce absente ou sans nom utile. Une pièce nommée côtoie la pièce sans nom.
+- Règle 1b, `SendPathsEndToEndTests.AnUnnamedAttachment_ArrivesIntact` : cinq échecs sur `Assert.Single(delivered.Attachments)` (collection vide après HTTP 200). POST drafts/{id}/send après sauvegarde Redis (vide et null), sendmail (vide), pending-emails/{id}/send (vide) et cancel-and-replace (vide). Vraie pile HTTP, PostgreSQL, Redis, SMTP et lecture du nom et des octets décodés dans GreenMail.
+- Non-régression nommée : `ADraftWithAPdf_SentAfterItWasSaved_ArrivesWithItsAttachmentAndReadReceipt_AndIsArchived`. Refus sans contenu : `AMessageWithAnAttachmentWithoutContent_Is400ProblemJson_AndNothingLeaves`.
+- Build 0 erreur, 0 avertissement. 9 340 réussites, 19 ignorés, 0 échec. Marqueur vert api-mail. Passe qualité §Q effectuée sur le diff (outil natif /simplify absent dans Codex), réutilisation de SendThroughAsync, contrôles mécaniques sans résultat, aucune simplification supplémentaire.
+- DoD : 13/13 critères exécutables satisfaits, CODE-045 reste au statut task, prévention dans conventions/csharp.md. Recette manuelle au HAG. Suite : /review task-579 --code.
+
+api-mcp        : aucun impact
+client-mobile  : avertissement — 14 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, ContactDto.iscomplete, ContactDto.primarymssaddress, PagedResultDto.hasmore, PatientAbnormalBiologyDto.emailfolderpath, … (+8)
+client-mobile  : aucun impact
+client-angular : avertissement — 13 champ(s) lu(s) absent(s) de origin/develop (lecture tolérante, sans effet) : AbnormalBiologyValueDto.iscritical, AttachmentDto.ismedical, AuditTraceFilterDto.sortby, AuditTraceFilterDto.sortdirection, ContactDto.iscomplete, ContactDto.primarymssaddress, … (+7)
+client-angular : aucun impact
