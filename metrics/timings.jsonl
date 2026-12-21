@@ -17639,3 +17639,11 @@
 {"ts":"2026-12-21T16:30:15+01:00","run_id":"-","type":"step","task":"task-580","step":"review-code","status":"ok","note":"revue de la synchronisation 1","iterations":null,"duration_ms":134887}
 {"ts":"2026-12-21T16:30:32+01:00","run_id":"-","type":"step_start","task":"task-580","step":"sonar"}
 {"ts":"2026-12-21T16:30:39+01:00","run_id":"-","type":"step","task":"task-580","step":"sonar","status":"skipped","note":"synchronisation, analyse non rejouée","iterations":null,"duration_ms":7504}
+{"ts":"2026-12-21T16:30:54+01:00","run_id":"-","type":"step_start","task":"task-580","step":"lint-angular"}
+{"ts":"2026-12-21T16:30:55+01:00","run_id":"-","type":"step","task":"task-580","step":"lint-angular","status":"skipped","note":"client-angular non touché","iterations":null,"duration_ms":920}
+{"ts":"2026-12-21T16:30:56+01:00","run_id":"-","type":"step_start","task":"task-580","step":"lint-mobile"}
+{"ts":"2026-12-21T16:30:57+01:00","run_id":"-","type":"step","task":"task-580","step":"lint-mobile","status":"skipped","note":"client-mobile non touché","iterations":null,"duration_ms":830}
+{"ts":"2026-12-21T16:31:18+01:00","run_id":"-","type":"step_start","task":"task-580","step":"e2e"}
+{"ts":"2026-12-21T16:32:39+01:00","run_id":"-","type":"cmd","task":"task-580","step":"e2e","repo":"client-mobile","kind":"e2e","label":"both","cwd":"Client/Mobile","cmd":"npm run e2e:headless:all","duration_ms":73544,"exit_code":0}
+{"ts":"2026-12-21T16:33:02+01:00","run_id":"-","type":"cmd","task":"task-580","step":"e2e","repo":"api-mail","kind":"e2e","label":"gate","cwd":".","cmd":"dotnet Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog Api/Mail/e2e/scenarios.yml --scope socle --report mobile=C:\\Users\\pasca\\AppData\\Local\\Temp/forge-e2e/task-580/mobile-report.json --report angular=C:\\Users\\pasca\\AppData\\Local\\Temp/forge-e2e/task-580/angular-report.json --out C:\\Users\\pasca\\AppData\\Local\\Temp/forge-e2e/task-580/e2e-log.md","duration_ms":210,"exit_code":0}
+{"ts":"2026-12-21T16:33:33+01:00","run_id":"-","type":"step","task":"task-580","step":"e2e","status":"ok","note":"synchronisation 1, socle","iterations":null,"duration_ms":135116}

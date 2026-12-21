@@ -204,12 +204,12 @@ lancer l'une après l'autre. Chacune reste mergeable seule.
 | /develop | ok | 13 min 21 s | 3 (2 min 04 s) | 5 (51 min 05 s) | — | api-mail 3B/5T, synchronisation 1 |
 | /review-code | ok | 2 min 14 s | — | — | — | revue de la synchronisation 1 |
 | /sonar | skipped | 7.5 s | 1 (1 min 37 s) | 5 (38 min 20 s) | 3 (1 min 54 s) | api-mail 1B/5T, synchronisation, analyse non rejouée |
-| /lint-angular | skipped | 1.1 s | — | — | — | no angular change |
-| /lint-mobile | skipped | 0.4 s | — | — | — | no mobile change |
-| /e2e | ok | 3 min 11 s | — | — | — | e2e ×2 (2 min 34 s) |
+| /lint-angular | skipped | 0.9 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.8 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 2 min 15 s | — | — | — | e2e ×4 (3 min 47 s), synchronisation 1, socle |
 | /review | ok | 44 s | — | — | — | — |
 | /tech-writer | ok | 1 min 05 s | — | — | — | — |
-| **Total cycle** | | **22 min 33 s** | **5 (4 min 33 s)** | **10 (1 h 29 min)** | **3 (1 min 54 s)** | |
+| **Total cycle** | | **21 min 37 s** | **5 (4 min 33 s)** | **10 (1 h 29 min)** | **3 (1 min 54 s)** | |
 
 Autres commandes mesurées : restore ×1 (8.3 s)
 
@@ -346,6 +346,36 @@ Aucun nouveau.
 - skipped — no mobile change
 
 ## E2E log
+
+### Synchronisation 1 — rejeu après la fusion `b5f08aa5` (2026-12-21, poste)
+
+Socle + 0 scénarios créés + 0 apportés par la synchronisation (`--since-base 56088339` : task-578 et task-579 n'ont pas touché le catalogue).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail changé (fusion) | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 73 s |
+| angular | api-mail changé (fusion) | ✅ verte (jouée, montage partagé) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 63 s |
+
+- Phases : mobile — montage 38 s, suite 31 s, parité 0,2 s, démontage 2,8 s ; angular — suite 22 s, parité 0,3 s (montage et démontage partagés).
+- Têtes jouées : api-mail `b5f08aa5`, client-mobile `cf4ec4d8` (develop), client-angular `bf95153e` (feature/nova-mss-weda-integration).
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (après fusion).
+- Quarantaines : aucune. Divergences ouvertes : aucune. Parcours touchés sans spec e2e modifié : aucun.
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel).
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+### Passage d'origine (avant la synchronisation)
 
 Hors socle, la quarantaine Angular E2E-COMPOSE-002 a 73 jours. La task-350 est archivée, le retrait relève de l’humain.
 
