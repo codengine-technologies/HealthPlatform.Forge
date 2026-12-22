@@ -256,7 +256,8 @@ Empreinte BugHunter a9efa88a2fae9735ebde5da5c1abde914cc5cde43a3d15609227a4927d89
 | /start | ok | 37 s | — | — | — | — |
 | /develop | ok | 59 min 03 s | 17 (6 min 35 s) | 19 (1 h 44 min) | — | api-mail 17B/19T, reprise 1 |
 | /review-code | ok | 6 min 04 s | — | — | — | — |
-| **Total cycle** | | **1 h 05 min** | **17 (6 min 35 s)** | **19 (1 h 44 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 40 min 06 s | 1 (1 min 04 s) | 5 (36 min 04 s) | 2 (1 min 34 s) | 1 itération(s), api-mail 1B/5T |
+| **Total cycle** | | **1 h 45 min** | **18 (7 min 39 s)** | **24 (2 h 20 min)** | **2 (1 min 34 s)** | |
 
 ## Develop log
 
@@ -302,6 +303,30 @@ Empreinte BugHunter a9efa88a2fae9735ebde5da5c1abde914cc5cde43a3d15609227a4927d89
 - Passe qualité §Q : non rejouée (mode reprise).
 - Green marked : api-mail fa1ab9f3 (`Tools/green/green.py`)
 - Next step : /review task-587 --code
+
+## Sonar log
+
+- Analyse : SonarQube 26.12 (`sonar.token`), api-mail fa1ab9f3, build Release + cinq suites avec couverture OpenCover (9 373 réussis, 19 ignorés, 0 échec).
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 96,9 %. 0 issue sur le nouveau code, et 0 issue ouverte sur les 11 fichiers C# de la task. `EmailFlagService.cs` couvert à 100 %, `GetMailIdsAsync` (MailRepository) entièrement couvert.
+- Phase 1 — Issues fixées : 0. Tests ajoutés : 0 (rien à couvrir).
+- Phase 2 (legacy) : non jouée (best-effort). La dette historique n'est pas touchée par la task.
+- Hotspots à revoir : 0.
+- Build / tests : ✓ green (vert marqué par /sonar)
+- `conventions/csharp.md` : rien à consigner (aucune correction manuelle).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 96,7 % | 96,9 % | +0,2 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
 
 ## Code Review Summary
 
