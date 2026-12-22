@@ -1,6 +1,7 @@
 # task-588 — [BUG] Une boîte détachée répond « incompatible avec la session » au lieu de « non rattachée » (requêtes et flux)
 
 **Repos**: api-mail
+**Couloir**: forge-3
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -227,3 +228,17 @@ Sur chacun des deux flux, le changement de boîte par défaut seul ne suspend pa
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-588.md.
 
 Empreinte BugHunter 90428534f10bad5e1be2e4652b3882c3aa3e2c7fe13ae4810c3a1c65c479a092
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-586-bug-un-patient-reapparait-parmi-les-non (task-586 en done-) → develop @a6e3e82c.
+
+- `api-mail` (pushed) : fix/hpf-task-588-bug-la-boite-detachee-est-signalee-comme — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-588-bug-la-boite-detachee-est-signalee-comme
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-588 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 39 s | — | — | — | — |
+| **Total cycle** | | **39 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |

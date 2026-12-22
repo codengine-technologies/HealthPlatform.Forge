@@ -4220,7 +4220,7 @@ jamais parti, l'annulait et n'envoyait rien. Le message restait lu sur le serveu
 suit (fermeture, invalidation de cache) se journalise, elle ne fait pas échouer l'opération. Une action rendue à la
 file après une réclamation a été confiée au serveur : son effet est possible. Elle ne s'annule jamais contre un geste
 opposé sans que ce geste parte à son tour. Le marqueur est l'instant de réclamation (`ClaimedAt`), gardé quand
-l'action est rendue.
+l'action est rendue. La décision « jamais parti » se prend dans l'ordre SQL (`DELETE` conditionnel sur ce marqueur), jamais sur une copie lue plus tôt : entre la lecture et la suppression, un worker peut réclamer puis rendre l'action.
 
 **Preuve** — `FlagPropagationOutageEndToEndTests` (vrai Dovecot, panne injectée après une commande appliquée par le
 serveur, par `ScriptedImapClientWrapperFactory`) lit les drapeaux sur le serveur et `IsRead` en base. Avant correction,

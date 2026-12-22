@@ -17659,6 +17659,9 @@
 {"ts":"2026-12-22T03:13:41+01:00","run_id":"-","type":"cmd","task":"e2e-nuit-2026-12-22","step":"e2e-nuit","repo":"client-angular","kind":"e2e","label":"angular","cwd":"/home/forge/e2e-nuit/ws/Client/Angular/front","cmd":"npm run e2e:mss","duration_ms":3058070,"exit_code":0}
 {"ts":"2026-12-22T03:13:43+01:00","run_id":"-","type":"cmd","task":"e2e-nuit-2026-12-22","step":"e2e-nuit","repo":"api-mail","kind":"e2e","label":"gate","cwd":"/home/forge/e2e-nuit/ws/Api/Mail","cmd":"dotnet /home/forge/e2e-nuit/ws/Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog /home/forge/e2e-nuit/ws/Api/Mail/e2e/scenarios.yml --report mobile=/home/forge/e2e-nuit/out/2026-12-22/mobile-report.json --report angular=/home/forge/e2e-nuit/out/2026-12-22/angular-report.json --out /home/forge/e2e-nuit/out/2026-12-22/e2e-log.md","duration_ms":742,"exit_code":0}
 {"ts":"2026-12-22T03:13:43+01:00","run_id":"-","type":"step","task":"e2e-nuit-2026-12-22","step":"e2e-nuit","status":"ok","note":"verdict vert","iterations":null,"duration_ms":5447854}
+{"ts":"2026-12-22T09:27:43+01:00","run_id":"-","type":"step_start","task":"task-587","step":"start"}
+{"ts":"2026-12-22T09:27:55+01:00","run_id":"-","type":"step","task":"task-587","step":"start","status":"skipped","note":"pré-flight refusé : api-mail sur fix/hpf-task-583-… (task-583 sans task file)","iterations":null,"duration_ms":12207}
+{"ts":"2026-12-22T11:46:31+01:00","run_id":"-","type":"step_start","task":"task-589","step":"start"}
 {"ts":"2026-12-22T09:27:36+01:00","run_id":"-","type":"step_start","task":"task-586","step":"start"}
 {"ts":"2026-12-22T09:27:30+01:00","run_id":"-","type":"step_start","task":"task-585","step":"start"}
 {"ts":"2026-12-22T09:27:24+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-584","step":"start"}
@@ -17756,8 +17759,20 @@
 {"ts":"2026-12-22T11:03:37+01:00","run_id":"-","type":"step","task":"task-586","step":"e2e","status":"ok","note":"","iterations":null,"duration_ms":615207}
 {"ts":"2026-12-22T11:03:52+01:00","run_id":"-","type":"step_start","task":"task-586","step":"review"}
 {"ts":"2026-12-22T11:04:24+01:00","run_id":"-","type":"step","task":"task-586","step":"review","status":"ok","note":"","iterations":null,"duration_ms":31983}
+{"ts":"2026-12-22T11:05:28+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-584","step":"develop"}
+{"ts":"2026-12-22T11:07:20+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-584","step":"develop","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln","duration_ms":30742,"exit_code":0}
+{"ts":"2026-12-22T11:07:39+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-584","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.application.tests --no-build --filter FullyQualifiedName~BugHunterTests|FullyQualifiedName~PendingActionServiceTests|FullyQualifiedName~FlagPropagationServiceTests","duration_ms":13237,"exit_code":0}
+{"ts":"2026-12-22T11:08:27+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-584","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.integration.tests --no-build --filter FullyQualifiedName~FlagPropagationOutageEndToEndTests|FullyQualifiedName~PendingActionClaimEndToEndTests","duration_ms":48051,"exit_code":0}
+{"ts":"2026-12-22T11:14:30+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-584","step":"develop","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln","duration_ms":10985,"exit_code":0}
+{"ts":"2026-12-22T11:47:47+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-584","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test HealthPlatform.Api.Mail.sln --no-build","duration_ms":1997126,"exit_code":0}
+{"ts":"2026-12-22T11:48:53+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-584","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":2605154}
+{"ts":"2026-12-22T11:46:22+01:00","run_id":"-","type":"step_start","task":"task-588","step":"start"}
 {"ts":"2026-12-22T11:20:35+01:00","run_id":"-","type":"step_start","task":"task-585","step":"review-code"}
 {"ts":"2026-12-22T11:22:43+01:00","run_id":"-","type":"step","task":"task-585","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":127968}
 {"ts":"2026-12-22T11:24:22+01:00","run_id":"-","type":"step_start","task":"task-587","step":"review-code"}
 {"ts":"2026-12-22T11:25:36+01:00","run_id":"-","type":"step","task":"task-587","step":"review-code","status":"changes","note":"reprise 1","iterations":null,"duration_ms":73724}
 {"ts":"2026-12-22T11:39:46+01:00","run_id":"-","type":"cmd","task":"task-586","step":"merge","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln --no-restore","duration_ms":20505,"exit_code":0}
+{"ts":"2026-12-22T11:47:16+01:00","run_id":"-","type":"step","task":"task-589","step":"start","status":"ok","note":"","iterations":null,"duration_ms":45578}
+{"ts":"2026-12-22T11:46:39+01:00","run_id":"-","type":"step_start","task":"task-591","step":"start"}
+{"ts":"2026-12-22T11:47:01+01:00","run_id":"-","type":"step","task":"task-588","step":"start","status":"ok","note":"","iterations":null,"duration_ms":39330}
+{"ts":"2026-12-22T11:47:32+01:00","run_id":"-","type":"step","task":"task-591","step":"start","status":"ok","note":"","iterations":null,"duration_ms":52203}
