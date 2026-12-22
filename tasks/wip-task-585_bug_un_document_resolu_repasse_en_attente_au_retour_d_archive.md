@@ -229,7 +229,8 @@ Empreinte BugHunter 71e5638a12594239560bbf3bddc2e9d6cdafbfee8157f549ecbf6818c934
 | /start | ok | 35 s | — | — | — | — |
 | /develop | ok | 1 h 52 min | 10 (4 min 11 s) | 11 (1 h 27 min) | — | api-mail 10B/11T |
 | /review-code | ok | 2 min 07 s | — | — | — | — |
-| **Total cycle** | | **1 h 54 min** | **10 (4 min 11 s)** | **11 (1 h 27 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 43 min 08 s | 1 (1 min 44 s) | 5 (35 min 33 s) | 2 (1 min 19 s) | 1 itération(s), api-mail 1B/5T |
+| **Total cycle** | | **2 h 37 min** | **11 (5 min 56 s)** | **16 (2 h 02 min)** | **2 (1 min 19 s)** | |
 
 ## Develop log
 
@@ -278,3 +279,24 @@ Empreinte BugHunter 71e5638a12594239560bbf3bddc2e9d6cdafbfee8157f549ecbf6818c934
   - Le retrait et la re-liaison font deux enregistrements distincts. Une panne entre les deux laisse l'acte orphelin. Le défaut est le même que dans `DeleteMailsByUidsAsync` (patron task-453). Correctifs possibles : rattrapage des orphelins à la synchronisation, ou transaction englobante.
   - Le déplacement en lot passe par le même code, sans test d'intégration concurrent propre.
   - Hors task, à l'appréciation de l'humain : d'autres purges de `Mails` ne re-relient pas les états de travail (`DeleteMailAsync`, `FolderRepository.PurgeMailsOfFolderAsync`, `ReconcileForeignGenerationMailsAsync`, purge des dossiers absents). Une purge commune est une suite possible.
+
+## Sonar log
+- Serveur 26.12.0 (`sonar.token`), analyse de la branche à 9012b0d2 : build Release, suite complète avec couverture OpenCover (9 369 réussis, 0 échec).
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 100 %, 0 issue new-code, 0 hotspot à revoir, 0 issue sur les quatre fichiers touchés.
+- Phase 1 — Issues fixées : 0. Tests ajoutés : 0.
+- Phase 2 (legacy) : non jouée (best-effort, optionnelle). Une itération coûte une suite instrumentée complète, environ 35 min, et la task ne touche pas la dette existante.
+- Build / tests : ✓ green (vert marqué par /sonar).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 100 % | 100 % | = |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | = |
+| Duplication | 0,2 % | 0,2 % | = |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
