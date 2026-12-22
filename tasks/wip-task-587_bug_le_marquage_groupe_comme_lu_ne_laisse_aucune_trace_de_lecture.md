@@ -2,6 +2,7 @@
 
 **Repos**: api-mail
 **Couloir**: forge-6
+**Reprises**: 1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -254,7 +255,8 @@ Empreinte BugHunter a9efa88a2fae9735ebde5da5c1abde914cc5cde43a3d15609227a4927d89
 |---|---|---|---|---|---|---|
 | /start | ok | 37 s | — | — | — | — |
 | /develop | ok | 1 h 29 min | 6 (3 min 43 s) | 7 (1 h 07 min) | — | api-mail 6B/7T |
-| **Total cycle** | | **1 h 30 min** | **6 (3 min 43 s)** | **7 (1 h 07 min)** | **0 (0.0 s)** | |
+| /review-code | changes | 1 min 13 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 31 min** | **6 (3 min 43 s)** | **7 (1 h 07 min)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -284,3 +286,28 @@ Empreinte BugHunter a9efa88a2fae9735ebde5da5c1abde914cc5cde43a3d15609227a4927d89
 - DOD self-check : 5/5 — rouge/vert BugHunter ✓, branches unitaires + suite ✓, intégration succès + échec rouge puis vert ✓, e2e sans objet ✓, prévention ✓
 - Green marked : api-mail (`Tools/green/green.py`)
 - Next step : /review task-587 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : `reviewer` (indépendant). Serena : indisponible (non chargé dans ce passage), repli git grep.
+- `contract_impact.py check` : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- 4b : aucun parcours médecin modifié, catalogue e2e inchangé.
+- Cause : `/develop` a codé sur la version du task file d'avant l'élargissement humain du 2026-12-22 (commit 015292af). `pull.sh` n'avait pas avancé le plan de contrôle (`metrics/timings.jsonl` modifié en local), et `/start` a lu le task file avant que `lane.sh claim` ne fusionne `origin/develop`.
+
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| bulk/status/read tracé au nom du délégataire | `FolderOperationsEndToEndTests.TheDelegateMarksTwoMessagesRead…` | rouge sur le code d'avant (une trace par message : à repasser en trace par lot) |
+| read, lot vide / trop grand | `AnEmptySelection…` | mutation M2 |
+| bulk/status/unread, flagged, unflagged | aucun | ❌ |
+| garde d'architecture | aucun | ❌ |
+
+#### À corriger par la reprise
+- B1 — `EmailFlagService.UpdateEmailsUnReadStatusAsync`, `UpdateEmailsFlaggedStatusAsync`, `UpdateEmailsUnFlaggedStatusAsync` : aucune trace. Une trace `MailFlagChange` par lot, imputée à la personne, avec les messages du lot ; tests d'intégration des trois routes (succès + échec), vus rouges.
+- B2 — le lot « lu » trace un `MailRead` par message : le critère d'acceptation exige une trace par lot, sur le modèle de `FolderActionService.Trace` (`MailIds`, `RequestedCount`, `IgnoredCount`, `FailedCount`), échec de mise en file reflété dans la trace. Reprendre tests unitaires et d'intégration.
+- B3 — garde d'architecture `EveryActionDeclaredTracedInCode_IsTracedInProductionSources` à renforcer : relier chaque action `[TracedInCode]` aux méthodes de service qu'elle appelle ; vu rouge sur `develop` (nomme au moins les quatre routes groupées), vert après, sans faux positif.
+- Prévention à reprendre : l'entrée `action-groupee-tracee-par-objet` de `conventions/csharp.md` renvoie les trois routes à `/po` ; elles sont corrigées ici.
+
+#### Arbitrage humain
+- aucun
