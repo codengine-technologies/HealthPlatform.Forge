@@ -233,6 +233,7 @@ Empreinte BugHunter 71e5638a12594239560bbf3bddc2e9d6cdafbfee8157f549ecbf6818c934
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 10 min 15 s | — | — | — | e2e ×2 (3 min 09 s) |
+| /review | ok | 37 s | — | — | — | — |
 | **Total cycle** | | **2 h 48 min** | **11 (5 min 56 s)** | **16 (2 h 02 min)** | **2 (1 min 19 s)** | |
 
 ## Develop log
@@ -330,3 +331,11 @@ Socle + 0 scénarios créés (périmètre : socle).
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/431 (label awaiting-human-merge)
+
+### Passage 2 (validation finale) — APPROVED
+- Build + tests : vert de /sonar réutilisé (9012b0d2), 9 369 réussis, 0 échec.
+- Aucun commit depuis l'approbation de la revue anticipée : aucun diff à relire. `origin/develop` n'a pas avancé depuis la création de la branche, donc pas de fusion.
+- DOD : 5/5 vérifiés (voir le Develop log). E2E : vert (socle, deux voies). contract_impact : aucun impact sur les trois consommateurs.
