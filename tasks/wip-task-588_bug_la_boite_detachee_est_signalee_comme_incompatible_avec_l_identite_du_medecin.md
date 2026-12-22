@@ -241,4 +241,69 @@ Empreinte BugHunter 90428534f10bad5e1be2e4652b3882c3aa3e2c7fe13ae4810c3a1c65c479
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 39 s | — | — | — | — |
-| **Total cycle** | | **39 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 14 min | 2 (1 min 15 s) | 1 (32 min 25 s) | — | api-mail 2B/1T |
+| /review-code | ok | 2 min 16 s | — | — | — | — |
+| **Total cycle** | | **1 h 17 min** | **2 (1 min 15 s)** | **1 (32 min 25 s)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- Repos touched : api-mail
+- DTOs published : no DTO change — Interop published : no interop change
+- Commits :
+  - api-mail : 522f44f7 fix(mailboxes): une boîte détachée est refusée en MAILBOX_NOT_ATTACHED, requêtes et flux — task-588
+- Correctif : `MailboxSelectionService` traduit le motif `Detached` en `MailboxSelectionOutcome.NotAttached` (le middleware et
+  la surveillance du flux en héritent sans autre changement : 403 `MAILBOX_NOT_ATTACHED`, `MailboxAccessSuspended`
+  `MAILBOX_NOT_ATTACHED`). Appelants de `SelectAsync` relus : `UserContextEnricherMiddleware` (rattachement appliqué
+  seulement sur `Allowed`), `MailboxStreamAccessWatch`.
+- Tests et preuves rouges (vus rouges sur le code d'avant, `develop` a6e3e82c, avant le correctif) :
+  - `BugHunterTests.LeFluxDeLaBoiteDetacheeSignaleLaFinDuRattachement` (repris tel quel) : rouge `MAILBOX_PSC_MISMATCH` → vert.
+  - `MailboxSelectionServiceTests.ADetachedMailbox_IsRefusedAsNotAttached_WithoutConsultingTheGate` : rouge (`NotCompatible`) → vert ;
+    `AMailboxValidatedByAnotherProfessional_IsRefusedAsNotCompatible` (non-régression).
+  - Intégration (règle 1b, vraie pile HTTP, vraie sélection, vrai verrou, registre PostgreSQL, Redis réel) :
+    - `MailboxAccessLockIntegrationTests.ARequestCarryingADetachedMailbox_Gets403NotAttached` (`GET /api/v1/contact`) :
+      rouge `MAILBOX_PSC_MISMATCH` → vert ; prémisse 200 avant détachement.
+    - `MailboxAccessLockIntegrationTests.TheStreamOfADetachedMailbox_IsClosedAsNotAttached_AndAChangeOfDefaultAloneDoesNotSuspendIt`
+      (flux `mail/events/stream` et `mail/notifications/stream`) : rouge (code `NOT_ATTACHED` absent) → vert ; le changement de
+      boîte par défaut seul ne suspend pas A (une seule suspension), B reste ouvrable.
+    - `StaleClientEmailMailboxManagementIntegrationTests` ne simule plus la sélection : vraie sélection et vrai verrou, boîtes
+      rattachées / détachées / en échec par le registre, prémisse affirmée. `MailboxRequiringRoute_WithStaleClientEmail_KeepsItsRefusal` :
+      détachée → `MAILBOX_NOT_ATTACHED` (rouge `MAILBOX_PSC_MISMATCH` → vert), échec d'authentification → `MAILBOX_ACCESS_REFUSED`,
+      autre professionnel → `MAILBOX_PSC_MISMATCH` ; routes de gestion servies pour les trois.
+  - Mutation (2026-12-22, restaurée depuis une copie) : `AuthFailing → NotCompatible` et cas par défaut `→ NotAttached` :
+    rouges `AnAuthFailingMailbox…`, `AMailboxValidatedByAnotherProfessional…` et les cas `authfailing` / `autre-psc` du test
+    d'intégration, sur leurs assertions.
+  - Panne du registre / opérateur injoignable → `MAILBOX_ACCESS_UNVERIFIED` : couvert par l'existant
+    (`AStreamWhoseRecheckFails_IsClosedFailClosed_WithAccessUnverified`), vert.
+- Local build / test : ✓ api-mail — 9 368 tests (domain 389, infrastructure 762, api 1 533, application 4 987, integration 1 706 dont 18 ignorés), 0 échec.
+- contract_impact : api-mcp aucun impact ; client-mobile aucun impact (avertissements de lecture tolérante) ; client-angular aucun impact.
+- Passe qualité (/simplify) : api-mail — aucune simplification appliquée. Constats mineurs écartés : fallback du switch rendu
+  explicite / levant (changerait le comportement), constante de route et helper d'attache dupliqués dans
+  `MailboxAccessLockIntegrationTests` (hors diff, cosmétique), seed par classe du test `StaleClient…` (perdrait l'isolation par
+  test), délai fixe de 1 s du test de flux (2 s par run).
+- Vérifications mécaniques (S125, xUnit1045, S4457, xUnit2032, CA1068, xUnit1051, CA1861, S1905, CA1826, S103) : aucune occurrence.
+- E2E : aucun parcours client modifié par le code (api-mail seul, aucun client dans les Repos) ; seul le code de refus d'une boîte
+  détachée change, prouvé en intégration HTTP et flux. `/e2e` joue le socle (api-mail touché).
+- Prévention : `conventions/csharp.md` — `integration-simule-la-couche-affirmee`.
+- Serena : non utilisé — repli git grep (correctif d'une méthode, deux appelants de `SelectAsync`).
+- frontend-design : sans objet (aucun gabarit, style ni libellé Angular / Ionic touché)
+- DOD self-check : 7/7 items vérifiables couverts (recette manuelle différée au HAG)
+- Green marked : api-mail (`Tools/green/green.py`)
+- Next step : /review task-588 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- approved at : api-mail `522f44f77c81c5125758ac6b4504672e2d8d009e`
+- Relecteur : agent `reviewer` (indépendant). Serena : utilisé (3 recherches : appelants de `SelectAsync`, de `MailboxSelectionOutcome.NotAttached`, symbole `MailboxSelection`).
+- contract_impact : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Règle 1b (comportement → test → preuve rouge) :
+  - requête avec une boîte détachée → 403 `MAILBOX_NOT_ATTACHED` : `ARequestCarryingADetachedMailbox_Gets403NotAttached`, `StaleClient…KeepsItsRefusal` (détachée) — rouge `MAILBOX_PSC_MISMATCH` sur develop ;
+  - flux `events/stream` et `notifications/stream` → suspension `MAILBOX_NOT_ATTACHED`, défaut seul sans suspension, B ouvrable : `TheStreamOfADetachedMailbox_…` — rouge sur develop ;
+  - non-régression PSC → `MAILBOX_PSC_MISMATCH`, échec d'authentification → `MAILBOX_ACCESS_REFUSED` : `StaleClient…KeepsItsRefusal` — rouges par mutation ;
+  - panne → `MAILBOX_ACCESS_UNVERIFIED` : existant, comportement inchangé.
+- Règles 12, 14, 7c : sans écart.
+- Bloquants : aucun.
+- Suggestions (non bloquantes) :
+  - ⚠️ `StaleClientEmailMailboxManagementIntegrationTests.SeedAsync` : le cas « autre professionnel » dépend de l'ordre du seed (ancrage sur le rattachement le plus ancien) ; les prémisses le révéleraient.
+  - Hors périmètre (règle 6, déjà noté dans la task) : le traitement de `MAILBOX_NOT_ATTACHED` par l'écran Angular n'est pas vérifié — à porter à l'humain au HAG.

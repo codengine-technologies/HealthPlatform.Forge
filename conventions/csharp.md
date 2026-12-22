@@ -4234,3 +4234,30 @@ l'action est rendue. La décision « jamais parti » se prend dans l'ordre SQL (
 **Preuve** — `FlagPropagationOutageEndToEndTests` (vrai Dovecot, panne injectée après une commande appliquée par le
 serveur, par `ScriptedImapClientWrapperFactory`) lit les drapeaux sur le serveur et `IsRead` en base. Avant correction,
 la fermeture en échec et la réponse de `STORE` perdue laissaient toutes deux `\Seen` sur le serveur.
+
+---
+
+## integration-simule-la-couche-affirmee — un test d'intégration ne simule jamais la couche dont il affirme le résultat
+
+**Occurrences : 1** (task-588, BugHunter BH-90428534f10bad5e)
+
+`StaleClientEmailMailboxManagementIntegrationTests` affirmait qu'une requête portant l'adresse d'une boîte détachée
+répond 403 `MAILBOX_NOT_ATTACHED`. Mais il **substituait `IMailboxSelectionService`** et lui faisait rendre
+`NotAttached` : le test affirmait sa propre doublure. La vraie sélection rangeait le motif « détachée » avec les
+incompatibilités de session, et toutes les routes qui exigent une boîte répondaient `MAILBOX_PSC_MISMATCH`, test vert.
+Le même test attendait `MAILBOX_PSC_MISMATCH` pour une boîte en échec d'authentification, alors que le vrai code rend
+`MAILBOX_ACCESS_REFUSED` depuis task-403 : la doublure avait cessé de ressembler au code depuis des mois.
+
+**Consigne** :
+- Avant d'écrire une assertion dans un test d'intégration, nommer la couche qui **produit** la valeur affirmée
+  (code, motif, champ). Cette couche, et tout ce qui la décide (sélection, registre, verrou), est réelle. Seuls les
+  fournisseurs externes se simulent (règle 1b : opérateur MSSanté, proxy PSC, IA, annuaire).
+- Les états se posent comme l'application les pose (rattacher, détacher, enregistrer un échec d'authentification
+  par le registre) ; un état que l'application ne sait plus produire (ligne antérieure à une règle) se pose en base,
+  commenté comme tel. Le test affirme ensuite la **prémisse** : chaque état vaut bien ce qu'il lui prête.
+- En revue, un `Substitute.For<…>()` d'un service applicatif dans un test d'intégration se justifie par écrit : ce
+  service n'est pas l'objet des assertions du test.
+
+**Preuve** : `StaleClientEmailMailboxManagementIntegrationTests` (vraie sélection, vrai verrou, registre PostgreSQL),
+rouge sur `develop` (`MAILBOX_PSC_MISMATCH` pour la boîte détachée), vert après le correctif ; mutations du motif
+`AuthFailing` et du cas par défaut rouges sur leurs assertions.

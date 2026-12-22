@@ -1,0 +1,234 @@
+# todo-task-592 — Mutation du code nouveau d'api-mail : étape de mesure après Sonar
+
+**Repos**: forge *(plan de contrôle `HealthPlatform.Forge` : un outil `Tools/mutation/` et ses tests, une commande
+`.claude/commands/mutation.md` et son playbook `agents/mutation.md`, les playbooks `agents/sonar.md`,
+`agents/review.md` et `.claude/commands/sonar.md` / `review.md` pour le chaînage, `Tools/timing/README.md`,
+`Tools/devvm/provision.sh`, `CLAUDE.md`)*
+**Couloir**: desktop-dev-x2c
+**Dependencies**: aucune
+**Epic**: aucun
+
+> Demande humaine du 2026-12-22. BugHunter a confirmé 13 défauts sur 16 unités explorées, alors que la couverture de
+> lignes d'api-mail est de 97,5 %. L'humain a demandé une analyse, puis un essai de *mutation testing* sur le poste, puis
+> la rédaction de cette task. Il a retenu les points suivants : pas de couverture exhaustive, mutation du **code nouveau
+> de chaque task**, d'abord comme **indicateur non bloquant** (comme Sonar), et **aucune modification d'api-mail**.
+>
+> **Exécution** : task du plan de contrôle, **faite à la main sur le poste**, jamais par `/pilote`. L'humain relit le
+> diff avant le push sur `develop` (règle d'or 7).
+
+## Ce qui est établi (essai du 2026-12-22, sur le poste)
+
+- **Outil** : Stryker.NET 5.2.0 (`dotnet tool install dotnet-stryker`). Il introduit de petites erreurs dans le code
+  (une condition inversée, une instruction supprimée, une constante changée) et rejoue les tests. Un mutant **tué** a
+  fait échouer au moins un test. Un mutant **survivant** montre un comportement qu'aucun test ne vérifie.
+- **Piège d'outillage, constaté** : les projets de tests d'api-mail (et d'api-mcp) utilisent `xunit.v3.mtp-off` avec le
+  moteur VSTest. Dans cette configuration, Stryker annonce « test coverage capture failed », puis rend **0 mutant tué
+  sur 203** en 25 min 46 s. C'est un **faux résultat** : les tests xUnit v3 tournent dans un processus séparé, où les
+  mutants ne sont jamais activés.
+- **Ce qui marche** :
+  - une copie `git worktree` jetable, détachée au `HEAD` d'api-mail ;
+  - dans cette copie seulement, le projet de tests passe à `xunit.v3` (même version, ajoutée à
+    `Directory.Packages.props`) ;
+  - puis `dotnet-stryker --project mss.mail.application.csproj --test-runner mtp -m "**/{Fichier}.cs"`, depuis le
+    dossier du projet de tests.
+
+  Le runner `mtp` est annoncé « preview » par Stryker.
+- **Résultat** : projet `mss.mail.application.tests` seul (4 974 tests), 3 fichiers, **3 min 53 s**, 202 mutants,
+  score global **68,47 %**.
+
+  | Fichier | Tués | Survivants | Sans couverture | Score |
+  |---|---|---|---|---|
+  | `EmailFlagService.cs` | 38 | 15 | 0 | 71,7 % |
+  | `ImapMoveHelper.cs` | 13 | 8 | 0 | 61,9 % |
+  | `PendingActionService.cs` | 88 | 40 | 1 | 68,2 % |
+
+- **Les survivants utiles tombent là où BugHunter a trouvé des défauts** :
+  - mise à jour en base des marquages groupés (`EmailFlagService`, zone de task-587) ;
+  - marquage « supprimé » de la solution de secours du déplacement (`ImapMoveHelper`, zone des doublons en Corbeille) ;
+  - annulation d'une action opposée en cours (`PendingActionService:92`, zone de task-584).
+- **Le bruit** : 36 des 40 survivants de `PendingActionService` sont des appels de journalisation. Sans eux, son score
+  passe à environ 94 %.
+- **Pourquoi ne pas basculer api-mail sur le nouveau moteur de test.** Le choix de `mtp-off` date de la migration
+  xUnit v3 du 2026-09-11 (commit `cf685ac0`), sans raison écrite. Plusieurs outils dépendent de VSTest :
+  - la couverture OpenCover envoyée à Sonar (`--collect:"XPlat Code Coverage;Format=opencover"`) ;
+  - la syntaxe `--filter FullyQualifiedName=…` des preuves rouges, de BugHunter et de `e2e-prereqs.sh` ;
+  - la lecture des sorties par `Tools/audit/audit.py` ;
+  - le `dotnet test` de la CI GitHub.
+
+  La bascule n'est donc faite que dans la copie jetable.
+
+## Objectif
+
+Après `/sonar`, une étape **`/mutation`** mesure, pour chaque task qui touche le code de production d'`api-mail`, ce que
+les tests **vérifient** réellement dans les fichiers modifiés. Elle n'est pas bloquante. Elle écrit un
+`## Mutation log` (score par fichier, survivants sur les lignes modifiées) que `/review` recopie dans la PR api-mail
+et dans le rapport de fin de cycle. L'humain voit ainsi, au merge, quels comportements nouveaux aucun test ne
+vérifie.
+
+## Règles
+
+1. **Aucune modification d'api-mail.** Ni paquet, ni projet, ni configuration de test. La mutation tourne dans une
+   **copie `git worktree` jetable**, créée hors des clones de travail (dossier temporaire du couloir), détachée au
+   `HEAD` de la branche de la task. La copie est **toujours supprimée**, succès ou échec, puis `git worktree prune`.
+   Le marqueur vert et le cache des voies e2e ne doivent pas changer : le `## Develop log` le démontre (empreinte
+   `green.py` et `lane_cache.py` identique avant et après).
+2. **Périmètre : le code nouveau.**
+   - Les fichiers `.cs` de `src/` d'api-mail modifiés ou ajoutés par rapport à `origin/develop` (fusion de base
+     comprise), hors fichiers générés, migrations et `Program.cs`.
+   - Stryker mute le fichier entier. Le rapport sépare les survivants **sur les lignes modifiées** (tirés des hunks du
+     diff) de ceux du reste du fichier.
+   - Après une synchronisation, quand la fusion est le seul code nouveau, l'étape saute, comme `/sonar`.
+3. **Projets de tests.** Chaque projet de `src/` touché est muté contre son projet de tests unitaires :
+   - `Application` contre `mss.mail.application.tests` ;
+   - `Domain` contre `mss.mail.domain.tests` ;
+   - `Infrastructure` contre `mss.mail.infrastructure.tests` ;
+   - `Api` contre `mss.mail.api.tests`.
+
+   La table vit dans l'outil, avec un test. `mss.mail.integration.tests` (Testcontainers) est **hors périmètre** de
+   cette task : c'est une limite écrite dans le rapport, à remesurer ensuite. Seul le projet de tests muté passe à
+   `xunit.v3` dans la copie.
+4. **Bruit filtré, filtre écrit.** Les appels de journalisation (`Log*` d'`ILogger`, `LoggerMessage`) sont exclus par
+   la configuration de Stryker (`ignore-methods`). Le filtre est versionné dans `Tools/mutation/` et cité dans le
+   `## Mutation log`. Les autres mutants, chaînes comprises, restent comptés.
+5. **Un faux zéro n'est pas un score (leçon de l'essai).** L'outil rend « outillage » et aucun score dans trois cas :
+   - Stryker signale l'échec de la capture de couverture ;
+   - aucun mutant n'est tué alors que des tests couvrent le fichier ;
+   - le run sort en erreur.
+
+   Le `## Mutation log` l'écrit en tête, et la chaîne continue.
+6. **Durée bornée.** Une borne de durée par task (fixée par `/develop` sur la mesure de la première task, consignée
+   dans l'outil). La borne atteinte arrête Stryker : le rapport dit « partiel » et liste les fichiers non mutés.
+7. **Non bloquante, jamais.** Score bas, survivants, outillage absent, borne atteinte : la chaîne passe à
+   `/lint-angular` (règle 13). L'étape ne corrige rien, n'ajoute aucun test, n'écrit pas `questions/`.
+8. **Chaînage.**
+   - Ordre : `/sonar` → `/mutation` → `/lint-angular`.
+   - `/mutation` saute proprement, et se mesure, quand api-mail n'est pas touché, quand aucun fichier de `src/` ne
+     change, ou après une synchronisation sans code nouveau.
+   - Un bypass humain de Sonar (`--no-sonar`) ne saute pas la mutation.
+   - Elle tourne une fois, sur le code approuvé par `/review --code`, jamais dans la boucle courte des reprises.
+9. **Restitution.**
+   - Le `## Mutation log` du task file contient : version de Stryker, SHA muté, fichiers, projets de tests, durée,
+     score par fichier et global, puis au plus 30 survivants sur lignes modifiées (`fichier:ligne`, mutateur, avant →
+     après), puis le nombre des autres survivants.
+   - `/review` le recopie dans la PR api-mail, sous `## Mutation (tests qui vérifient)`, et dans le rapport de fin de
+     cycle, comme les KPIs Sonar.
+   - Le rapport HTML de Stryker reste dans le dossier temporaire et n'est pas commité.
+10. **Outil installé sur chaque couloir.**
+    - `dotnet-stryker` est épinglé (5.2.0) et installé par `Tools/devvm/provision.sh` sur les VM. Sur le poste, la
+      commande d'installation est donnée dans le README de l'outil.
+    - Un Stryker absent ou d'une autre version donne « outillage absent » : l'étape saute en le disant, jamais en
+      silence.
+11. **Mesure (règle d'or 5).**
+    - Mesure par `step.sh --step mutation`, et `measure.sh --kind mutation` autour de Stryker (nouveau kind, ajouté au
+      vocabulaire de `Tools/timing/README.md`).
+    - `/forge` publie la durée par `report.sh --by-kind`, comme les autres.
+12. **Retrait ou durcissement, chiffres à l'appui (règle d'or 6).** Après **10 tasks** api-mail mesurées, la forge
+    propose à l'humain l'une de ces suites, avec les chiffres :
+    - **garder** l'étape comme indicateur ;
+    - la **durcir** : les survivants sur lignes modifiées deviennent des constats corrigeables de `/review` ;
+    - la **retirer**.
+
+    Les chiffres comparés : durée médiane de l'étape, nombre de survivants sur lignes modifiées, et part de ces
+    survivants qui ont conduit à un test ajouté ou à un défaut vu en recette ou au HAG.
+
+## Definition of Done
+
+- [ ] `Tools/mutation/` prépare la copie jetable, bascule le seul projet de tests muté sur `xunit.v3`, lance Stryker
+      sur les fichiers du périmètre, lit le rapport JSON et écrit le `## Mutation log` *(règles 1 à 4, 9)*
+- [ ] Tests unitaires de l'outil, qui passent :
+  - périmètre tiré du diff (fichiers exclus compris) ;
+  - table projet → projet de tests ;
+  - survivants séparés par les hunks ;
+  - détection du faux zéro et de l'échec de capture ;
+  - borne de durée ;
+  - copie supprimée sur échec.
+
+  *(règles 2, 3, 5, 6)*
+- [ ] Le test du faux zéro est **vu rouge** sur la sortie réelle du premier essai (VSTest, 0 tué sur 203), conservée
+      comme jeu de test sans code applicatif *(règle 5)*
+- [ ] Rejeu de l'essai sur les 3 fichiers, au même SHA d'api-mail :
+  - sans le filtre des journaux : 68,47 % (± l'écart dû à la version), consigné ;
+  - avec le filtre : score de `PendingActionService` remonté, consigné.
+
+  *(règle 4)*
+- [ ] Le `## Develop log` démontre que le clone d'api-mail, le marqueur vert et l'empreinte des voies e2e sont
+      identiques avant et après un run *(règle 1)*
+- [ ] `.claude/commands/mutation.md` et `agents/mutation.md` décrivent l'étape. `/sonar` l'enchaîne, `/mutation`
+      enchaîne `/lint-angular`, et `/review` recopie le `## Mutation log` dans la PR api-mail et le rapport *(règles 7
+      à 9)*
+- [ ] `measure.sh --kind mutation` documenté dans `Tools/timing/README.md` *(règle 11)*
+- [ ] `Tools/devvm/provision.sh` installe `dotnet-stryker` 5.2.0, idempotent *(règle 10)*
+- [ ] `CLAUDE.md` est à jour :
+  - schéma du cycle, règle 13 et table « Étapes du cycle — ownership » ;
+  - une section courte (copie jetable, non bloquante, faux zéro, mesure, retrait après 10 tasks) ;
+  - la table des commandes.
+
+  *(règles 7, 8, 12)*
+- [ ] Une task api-mail réelle passe par l'étape, sur une VM. Son `## Mutation log` et sa PR portent le score, et le
+      journal porte la durée *(objectif)*
+- [ ] Mémoire de session : le piège `xunit.v3.mtp-off` / faux 0 % est dans le README de l'outil *(règle d'or 1)*
+- [ ] Règle d'or 7 : l'humain relit le diff du plan de contrôle avant le push sur `develop`
+
+## Manual Test Plan
+
+- Depuis la racine du plan de contrôle : lancer les tests de `Tools/mutation/`. Tous passent.
+- Sur le poste, lancer l'outil sur une branche jetable d'api-mail qui modifie `EmailFlagService.cs`,
+  `ImapMoveHelper.cs` et `PendingActionService.cs` (ou sur le SHA de l'essai). Vérifier :
+  - le score par fichier et les survivants sur lignes modifiées apparaissent ;
+  - `git -C Api/Mail worktree list` ne montre plus la copie, et `git -C Api/Mail status` est inchangé ;
+  - le journal porte une ligne `--step mutation`.
+- Forcer le faux zéro (lancer avec `--test-runner vstest` sur la copie non basculée) : l'outil rend « outillage »,
+  sans score.
+- Désinstaller Stryker (ou changer la version attendue) : l'étape saute en écrivant « outillage absent », et la chaîne
+  continue.
+- Sur une VM, jouer le cycle d'une task api-mail. Vérifier :
+  - l'ordre `/sonar` → `/mutation` → `/lint-angular` ;
+  - le `## Mutation log` du task file ;
+  - la section « Mutation » de la PR api-mail ;
+  - aucun blocage, quel que soit le score.
+- Jouer le cycle d'une task sans api-mail : `/mutation` saute proprement, mesuré.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : hors couloir. Outillage interne de la forge, aucune fonctionnalité médecin.
+- **Vague Ségur** : hors Ségur. Outillage de développement.
+- **Exigences DSR honorées** : non applicable. Aucun comportement produit ; l'étape mesure des tests, elle ne change
+  aucun code applicatif.
+- **INS** : non applicable. Aucune donnée patient lue ni produite.
+- **Authentification PS** : non applicable. Aucun accès PS.
+- **Habilitations** : non applicable.
+- **Interop CI-SIS** : non applicable. Aucun échange métier.
+- **Tracé PGSSI-S** : non applicable. Le journal de mesure ne porte que l'identifiant de la task, l'étape et des
+  durées ; le `## Mutation log` ne porte que des chemins de code, des numéros de ligne et des mutateurs.
+- **Consentement patient** : non applicable.
+- **Référentiels métier** : aucun.
+- **Hébergement HDS** : non. La copie jetable ne contient que du code versionné et les tests unitaires, sans base ni
+  jeux de données. Rien ne sort du couloir : Stryker tourne en local.
+- **AIPD / impact RGPD** : inchangé. Aucune donnée personnelle traitée.
+
+## Notes pour la chaîne
+
+- **Pas de `.feature`** : le BDD est abandonné dans le workspace (CLAUDE.md, règle 1).
+- **Pas de test d'intégration (règle 1b) ni de scénario e2e** : aucun endpoint ni parcours médecin. Les preuves sont
+  les tests de l'outil, le rejeu de l'essai et une task réelle passée par l'étape.
+- **`/sonar`, `/lint-*`, `/e2e`** : aucun dépôt applicatif touché, ces étapes sautent pour cette task.
+- **Changement de la chaîne** (règle d'or 7, et « mise à jour de la forge elle-même ») : il ajoute une étape, donc il se
+  pousse quand aucun couloir n'a de task en `wip-` ni `review-` (`/status`). Une session de chat neuve par VM ensuite.
+- **Pilotage** : `**Repos**: forge`. Task faite à la main sur le poste ; diff relu par l'humain avant le push.
+
+## Branches
+
+> **Pré-flight** : tous les dépôts automatisés sur leur branche d'intégration, aucune bascule ; `pull.sh` : tout à jour.
+
+- `forge` (plan de contrôle) : sur `develop` (règle 5), sans branche de task. Le diff reste **local, non poussé**, pour la
+  relecture humaine (règle d'or 7) ; poussé quand aucun couloir n'a de task en `wip-` ni `review-`. Aucun dépôt applicatif :
+  api-mail n'est ni modifié ni branché.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-592 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 32 s | — | — | — | — |
+| **Total cycle** | | **32 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
