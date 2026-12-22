@@ -150,7 +150,8 @@ recette ou de l'e2e). Aucune donnée réelle de patient.
 |---|---|---|---|---|---|---|
 | /start | ok | 52 s | — | — | — | — |
 | /develop | ok | 1 h 40 min | 3 (2 min 51 s) | 4 (39 min 11 s) | — | api-mail 1B/2T, client-angular 2B/2T |
-| **Total cycle** | | **1 h 41 min** | **3 (2 min 51 s)** | **4 (39 min 11 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 25 s | — | — | — | — |
+| **Total cycle** | | **1 h 43 min** | **3 (2 min 51 s)** | **4 (39 min 11 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -185,3 +186,21 @@ recette ou de l'e2e). Aucune donnée réelle de patient.
 - DOD self-check : 8/8 vérifiables — tests unitaires des deux transitions vus rouges ; test de composant `mss-mail` deux sens ; E2E-AI-003 v1 au catalogue et dans la suite Angular ; trou du filet prouvé rouge et consigné dans `conventions/e2e.md` ; E2E-AI-001 et E2E-CONV-003 verts sur le banc ; build et suite client-angular verts ; aucun `data-testid` ni libellé touché ; api-mail : seul `e2e/scenarios.yml` change.
 - Green marked : client-angular (907fe52f), api-mail (5f393298) (`Tools/green/green.py`)
 - Next step : /review task-591 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- approved at : client-angular 907fe52f ; api-mail 5f393298
+- Relecteur : agent `reviewer` (indépendant). Serena : non sollicité, repli `git grep` sur `front/libs` et `front/apps`.
+- 4a (règle 1b) : aucun endpoint serveur modifié (api-mail : seul `e2e/scenarios.yml`). Le test d'intégration du parcours est son scénario e2e (règle 1c) :
+  - assistant sur une sélection remplace la vue chat → E2E-AI-003 étape 2 + test de composant → M1 (bug d'origine) + test de composant vu rouge ;
+  - fermer l'assistant ne rouvre pas la vue chat → E2E-AI-003 étape 3 + test de composant → test de composant vu rouge ;
+  - la vue chat remplace l'assistant, qui ne revient pas → E2E-AI-003 étapes 4-5 + test de composant → M2.
+- 4b (clause DOD) : E2E-AI-003 v1 au diff du catalogue, déclaré `scenario('E2E-AI-003', 1)` dans la suite Angular ; mobile non-applicable avec sa raison.
+- 4c : api-mcp aucun impact ; client-mobile aucun impact (avertissement lecture tolérante) ; client-angular aucun impact (avertissement lecture tolérante).
+- Appelants hors diff : `openConversation` n'est appelé que sur un geste du médecin (`mail-list` ligne de fil, `mail-detail` « Voir en conversation ») ; aucune écriture des drapeaux de l'assistant hors du service.
+- Bloquants : aucun. Arbitrages : aucun.
+- ⚠️ Suggestions (non bloquantes) :
+  - un message simple cliqué pendant que l'assistant est ouvert laisse l'assistant devant le détail (comportement antérieur, hors périmètre) : à soumettre au PO si le médecin s'en plaint ;
+  - à terme, un seul état « panneau du volet » à la place des deux drapeaux.
