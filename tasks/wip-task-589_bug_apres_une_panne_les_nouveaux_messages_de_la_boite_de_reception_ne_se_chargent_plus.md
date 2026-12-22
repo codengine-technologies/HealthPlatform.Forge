@@ -273,7 +273,8 @@ Empreinte BugHunter 70a53e98b2ef8e6494589ce8ed0aa89c7c69331213b06241be524ba48049
 |---|---|---|---|---|---|---|
 | /start | ok | 45 s | — | — | — | — |
 | /develop | ok | 1 h 52 min | 2 (2 min 11 s) | 2 (1 h 05 min) | — | api-mail 2B/2T |
-| **Total cycle** | | **1 h 52 min** | **2 (2 min 11 s)** | **2 (1 h 05 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 17 s | — | — | — | — |
+| **Total cycle** | | **1 h 55 min** | **2 (2 min 11 s)** | **2 (1 h 05 min)** | **0 (0.0 s)** | |
 
 ## Develop log
 - Repos touched : api-mail
@@ -303,3 +304,19 @@ Empreinte BugHunter 70a53e98b2ef8e6494589ce8ed0aa89c7c69331213b06241be524ba48049
 - DOD self-check : 5/5 — Fact BugHunter rouge puis vert ; unitaires des branches ; intégration succès + échec rouge puis vert ; e2e sans objet ; prévention consignée.
 - Green marked : api-mail (`Tools/green/green.py`)
 - Next step : /review task-589 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+- approved at : api-mail 404fa9c1
+- Relecteur : `reviewer` (sous-agent indépendant). Serena : utilisé (4 recherches)
+- Règle 1b (comportement → test → preuve rouge) :
+  - Lecture d'en-têtes `GET /api/v1/mail/folders/{folder}/emails/{ids}` dont la libération Redis échoue : 200, en-tête dans le JSON, ligne en base → `FetchLockReleaseFailureEndToEndTests.TheReadWhoseRedisReleaseFails_StillServesTheHeaderItStored` → rouge « Attendu 200, reçu 500 ».
+  - Après la panne, relecture du 2 puis nouvel en-tête 3 servi et enregistré sur la même instance → `AfterARedisReleaseFailure_TheNextNewHeaderOfTheFolder_IsStillServed` → rouge « restée en attente plus de 20 s ».
+  - `MailPromotionClaim` : sans objet, seul le texte de l'avertissement change (comportement couvert par `MailPromotionClaimTests.DisposeAsync_WhenTheReleaseFails_DoesNotThrow_TheClaimExpiresOnItsOwn`).
+- contract_impact : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact (avertissements de lecture tolérante, sans effet).
+- E2E (clause DOD) : aucun parcours médecin modifié, aucun scénario à versionner.
+- Bloquants : aucun.
+- Suggestions (non bloquantes) :
+  - `DistributedLockReleaseExtensions.cs:34` : `MailboxPseudonym.OfKey` ne pseudonymise que l'adresse ; le nom du dossier (et l'UID pour la revendication de promotion) reste dans l'avertissement. Préexistant (même schéma depuis task-471, `TakeAsync` journalise déjà le dossier) : à traiter dans une task séparée.
+  - `FetchLockReleaseFailureEndToEndTests` simule tout `IDistributedLockService` ; acceptable (le service Redis n'est pas modifié, la couche changée tourne pour de vrai ; le Fact BugHunter couvre le vrai `RedisDistributedLockService` sur un multiplexeur simulé).
