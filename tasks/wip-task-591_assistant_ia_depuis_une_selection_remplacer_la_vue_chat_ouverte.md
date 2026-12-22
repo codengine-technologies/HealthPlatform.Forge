@@ -1,6 +1,7 @@
 # task-591 — [BUG] L'assistant IA ouvert depuis une sélection reste caché derrière la vue chat
 
 **Repos**: client-angular, api-mail
+**Couloir**: forge-5
 **Dependencies**: aucune
 **Epic**: E024
 **Type**: fix
