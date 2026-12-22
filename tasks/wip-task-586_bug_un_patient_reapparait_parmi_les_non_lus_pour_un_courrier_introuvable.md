@@ -208,7 +208,10 @@ Empreinte BugHunter a6deeabd1920aec01afdd21ab54620a365f11da1e80d0cfd949078ed937a
 | /develop | ok | 41 min 40 s | 3 (1 min 43 s) | 5 (32 min 12 s) | — | api-mail 3B/5T |
 | /review-code | ok | 2 min 27 s | — | — | — | — |
 | /sonar | ok | 39 min 54 s | 1 (1 min 00 s) | 5 (35 min 41 s) | 2 (1 min 14 s) | 1 itération(s), api-mail 1B/5T |
-| **Total cycle** | | **1 h 24 min** | **4 (2 min 44 s)** | **10 (1 h 07 min)** | **2 (1 min 14 s)** | |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 10 min 15 s | — | — | — | e2e ×2 (2 min 22 s) |
+| **Total cycle** | | **1 h 34 min** | **4 (2 min 44 s)** | **10 (1 h 07 min)** | **2 (1 min 14 s)** | |
 
 ## Develop log
 
@@ -278,3 +281,29 @@ Empreinte BugHunter a6deeabd1920aec01afdd21ab54620a365f11da1e80d0cfd949078ed937a
 | Coverage (projet) | 97,5 % | 97,4 % | −0,1 pt |
 | Duplication | 0,2 % | 0,2 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+## E2E log
+
+Socle + 0 scénarios créés (aucun scénario ajouté ni monté de version : correctif serveur d'un agrégat, aucun parcours client modifié).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | socle vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 21 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | socle vert, 0 flaky, 0 rouge, 0 quarantaine | voir phases |
+
+- Phases : mobile — montage 87 s (build 17 + reset 1 + apphost 28 + seed 41), suite 40 s, parité 0,4 s, démontage 2 s ; angular — backend partagé 88 s, suite 50 s, parité 0,7 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (identique à origin/develop)
+- Quarantaines : aucune — Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (aucun conteneur e2e résiduel ; ports 5052, 3993, 3465, 3143 signalés encore occupés à l'instant du démontage, libres au contrôle suivant)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
