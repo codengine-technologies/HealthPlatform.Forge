@@ -2635,23 +2635,24 @@ Le second piège est l'INS : elle est tentante comme champ de réponse (« pour 
 **Piège** (task-448) : une route « en masse » se code naturellement comme un seul ordre (un `STORE` sur N UID, une
 mise à jour SQL sur N lignes) suivi d'**une** trace, ou d'aucune. Le journal dit alors « 120 messages marqués lus »
 au nom de la boîte, ou ne dit rien : le délégataire qui a agi disparaît, et un message touché n'a pas sa ligne. Les
-routes `…/emails/bulk/status/read|unread|flagged|unflagged` existantes avaient ce défaut (aucune trace par message).
-`read` est corrigée par task-587 (une trace `MailRead` par message). `unread`, `flagged` et `unflagged` ne tracent
-toujours rien en ligne (`EnqueueBulkFlagChangeAsync`) : défaut connu, hors du périmètre de task-587, à confier à `/po`.
-Le second piège est le compte rendu : un « 200 » global sur une action partielle présente comme fait ce qui ne l'est pas.
+routes `…/emails/bulk/status/read|unread|flagged|unflagged` avaient ce défaut (aucune trace du tout) jusqu'à task-587,
+qui leur pose une trace par lot (`EmailFlagService.MarkAndTraceBatchAsync`). Le second piège est le compte rendu : un « 200 » global sur une action partielle présente comme fait ce qui ne l'est pas.
 
 **Consigne** :
 - Une action groupée **réutilise le chemin du geste unitaire** (`IEmailFlagService.UpdateEmail…StatusAsync`,
   `IImapFolderService.BulkMoveEmailsAsync`, `IImapService.DeleteEmailsAsync`), qui trace déjà **un acte par message**,
-  au nom de la personne de la requête (`UserContextInfo`). Jamais une trace agrégée, jamais un acte sans auteur.
+  au nom de la personne de la requête (`UserContextInfo`). Jamais un acte sans auteur. Seule exception : une route
+  groupée **par UID dans un dossier** (`bulk/status/{read|unread|flagged|unflagged}`, task-587) trace **un acte par
+  lot** qui nomme chaque message (`MailIds`, `RequestedCount`, `IgnoredCount`, `FailedCount`), sur le modèle de
+  `FolderActionService.Trace`.
 - Le périmètre est **la liste reçue**, jamais une requête rejouée à l'exécution : un message arrivé après la
   confirmation n'est pas touché.
 - Le résultat compte les succès et **nomme chaque échec** (dossier, UID, raison : `not_found`, `already_in_trash`,
   `failed`) ; un refus du serveur pour un dossier nomme chacun de ses messages.
 - Un plafond (`BulkMailActionRequestDto.MaxItems`) est vérifié **avant** tout effet, dans le contrat et dans le service.
 - La mise à la Corbeille depuis la Corbeille est refusée (elle supprimerait définitivement).
-- Le test d'intégration lit le journal de la boîte : N actes au nom du délégataire (RPPS, nom, rôle), aucun au nom du
-  titulaire ni de la boîte.
+- Le test d'intégration lit le journal de la boîte : N actes (ou, pour une route par UID, une trace de lot nommant les
+  N messages) au nom du délégataire (RPPS, nom, rôle), aucun au nom du titulaire ni de la boîte.
 - **Réutiliser un geste unitaire ne prouve pas qu'il trace** (revue de task-448 : « marquer non lu » ne traçait rien,
   et l'action groupée multipliait le trou). Le test d'intégration lit le journal pour **chaque action exposée**, pas
   pour une action représentative : une `[Theory]` par action, au nom du délégataire.
@@ -2663,18 +2664,26 @@ relu à l'exécution), B3 (lu inversé), B4 (message disparu non nommé), B5 (d�
 rouges. Reprise après revue : C1 (garde de la Corbeille retirée), C2 (Corbeille non faite), C3 (Corbeille sans
 trace), C4/C5 (étoile inversée), C6 (non lu sans trace), C7 (un seul dossier), toutes rouges.
 
-- **Un défaut connu et consigné se corrige ou devient une task, il ne reste pas une phrase** (task-587 : la phrase
-  ci-dessus nommait la route `bulk/status/read` depuis task-448, et BugHunter l'a retrouvée en P1). Quand un lot
-  qui ne trace pas sert aussi un autre geste qui trace lui-même (« traité ⇒ lu » de task-454, qui trace
-  `MailMarkedHandled`), ce geste garde une variante sans trace nommée comme telle
-  (`UpdateEmailsReadStatusWithoutReadTraceAsync`), au lieu de recevoir une seconde trace par message.
+- **Une route groupée par UID (hors recherche) trace le lot, pas chaque message** (task-587, sur le modèle de
+  `FolderActionService.Trace`) : une trace imputée à la personne, `MailIds` (identifiants locaux des messages),
+  `RequestedCount`, `IgnoredCount`, `FailedCount`. Un lot vide ne trace rien. L'action groupée sur les résultats d'une
+  recherche (`bulk-actions`) garde la trace par message de son geste unitaire.
+- **Un défaut connu et consigné se corrige ou devient une task, il ne reste pas une phrase** (task-587 : ce paragraphe
+  nommait les routes `bulk/status/*` depuis task-448, et BugHunter les a retrouvées en P1). Quand un lot sert aussi un
+  geste qui trace lui-même (« traité ⇒ lu » de task-454, qui trace `MailMarkedHandled`), ce geste garde une variante
+  sans trace nommée comme telle (`UpdateEmailsReadStatusWithoutReadTraceAsync`).
+- **Le garde d'architecture suit le chemin de l'action** : `EveryActionDeclaredTracedInCode_EmitsTheActOnItsOwnCallPath`
+  (`tests/mss.mail.api.tests/Architecture/EveryControllerActionIsTracedTests.Paths.cs`) refuse une action
+  `[TracedInCode(X)]` dont les appels n'atteignent aucun `AuditActionType.X`. L'ancienne garde cherchait le nom de
+  l'acte dans tout le code, et le geste unitaire suffisait à la satisfaire. Un écart connu s'inscrit dans
+  `KnownUntracedPaths`, avec sa raison et son suivi.
 
-**Preuve** : task-587, `FolderOperationsEndToEndTests.BulkRead` (journal relu par le titulaire, deux `MailRead` au nom
-du délégataire, rouge sur le code d'avant), `BugHunterTests.MarquageLuGroupeEnLigneEmetUneTraceDeLecture`,
-`EmailFlagServiceCoverageTests` (mutations : trace du lot retirée, trace sur lot vide, « traité » rebasculé sur la
-variante tracée, toutes rouges).
+**Preuve** : task-587, `FolderOperationsEndToEndTests.BulkRead` (4 routes, journal relu par le titulaire, une trace de
+lot au nom du délégataire, rouge sur `develop`), garde rouge sur `develop` (les 4 routes nommées),
+`EmailFlagServiceCoverageTests` (mutations : trace retirée, `FailedCount` à 0, trace sur lot vide, ignorés non comptés,
+toutes rouges).
 
-**Origine** : task-448. **Occurrences** : 2 (task-587 : route `bulk/status/read`, connue depuis task-448)
+**Origine** : task-448. **Occurrences** : 2 (task-587 : routes `bulk/status/read`, `unread`, `flagged` et `unflagged`, connues depuis task-448)
 
 ---
 
@@ -4220,7 +4229,7 @@ jamais parti, l'annulait et n'envoyait rien. Le message restait lu sur le serveu
 suit (fermeture, invalidation de cache) se journalise, elle ne fait pas échouer l'opération. Une action rendue à la
 file après une réclamation a été confiée au serveur : son effet est possible. Elle ne s'annule jamais contre un geste
 opposé sans que ce geste parte à son tour. Le marqueur est l'instant de réclamation (`ClaimedAt`), gardé quand
-l'action est rendue.
+l'action est rendue. La décision « jamais parti » se prend dans l'ordre SQL (`DELETE` conditionnel sur ce marqueur), jamais sur une copie lue plus tôt : entre la lecture et la suppression, un worker peut réclamer puis rendre l'action.
 
 **Preuve** — `FlagPropagationOutageEndToEndTests` (vrai Dovecot, panne injectée après une commande appliquée par le
 serveur, par `ScriptedImapClientWrapperFactory`) lit les drapeaux sur le serveur et `IsRead` en base. Avant correction,

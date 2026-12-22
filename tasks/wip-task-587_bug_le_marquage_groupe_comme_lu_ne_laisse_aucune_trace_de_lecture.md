@@ -254,9 +254,9 @@ Empreinte BugHunter a9efa88a2fae9735ebde5da5c1abde914cc5cde43a3d15609227a4927d89
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 37 s | — | — | — | — |
-| /develop | ok | 1 h 29 min | 6 (3 min 43 s) | 7 (1 h 07 min) | — | api-mail 6B/7T |
-| /review-code | changes | 1 min 13 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 31 min** | **6 (3 min 43 s)** | **7 (1 h 07 min)** | **0 (0.0 s)** | |
+| /develop | ok | 59 min 03 s | 17 (6 min 35 s) | 19 (1 h 44 min) | — | api-mail 17B/19T, reprise 1 |
+| /review-code | ok | 6 min 04 s | — | — | — | — |
+| **Total cycle** | | **1 h 05 min** | **17 (6 min 35 s)** | **19 (1 h 44 min)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -287,6 +287,22 @@ Empreinte BugHunter a9efa88a2fae9735ebde5da5c1abde914cc5cde43a3d15609227a4927d89
 - Green marked : api-mail (`Tools/green/green.py`)
 - Next step : /review task-587 --code
 
+### Reprise 1 après /review
+
+- Cause de la reprise : le premier passage avait lu le task file d'avant l'élargissement humain (015292af). Les quatre routes groupées sont désormais traitées.
+- Commit : api-mail fa1ab9f3 fix(mail): les quatre marquages groupés laissent une trace par lot (task-587)
+- Serena : indisponible (non chargé dans la session), repli git grep (appelants de `UpdateEmails*StatusAsync`, implémentations de `IMailRepository`, actions `[TracedInCode]`).
+- B1 + B2 — `EmailFlagService` : read, unread, flagged et unflagged passent par `MarkAndTraceBatchAsync`. Une seule trace par lot (`MailRead` pour read, `MailFlagChange` pour les trois autres), sur le modèle de `FolderActionService.Trace` : `MailIds` (identifiants locaux, lus en une requête par `IMailRepository.GetMailIdsAsync`), `RequestedCount`, `IgnoredCount` (message inconnu en base), `FailedCount` (non mis en file), `Success`, `FolderPath`, requête `STORE n UID ±FLAGS`. Lot vide : 0, sans écriture ni trace. Échec de mise en file : arrêt comme avant, trace en échec avec ce qui a été mis en file. Les gestes unitaires reprennent le code de `develop` (inchangés). « Traité ⇒ lu » garde la variante sans trace. `GetMailAuditSnapshotsAsync` du premier passage est retiré.
+  - Unitaires `EmailFlagServiceCoverageTests` (théories sur les quatre gestes) : une trace nommant chaque message, lot vide sans trace ni écriture, refus en cours de lot, message inconnu compté ignoré. Mutations, toutes rouges puis restaurées (`cmp` avec la sauvegarde) : M1 trace du lot retirée → 9 rouges ; M2 `FailedCount = 0` → 5 rouges ; M3 trace sur lot vide → 4 rouges ; M4 `IgnoredCount = 0` → 1 rouge.
+  - Intégration, pile réelle (TestServer, Postgres, Dovecot, vrai `AuditService`, journal relu) : `TheDelegateMarksTwoMessages_TheBaseHoldsIt_AndTheJournalHoldsOneBatchTraceNamingThemInTheDelegatesName` × 4 routes (base, une trace de l'acte, `MailIds` = identifiants en base, comptes 2/0/0, auteur délégataire, pas un acte système) ; **vu rouge sur les sources de `develop`** ×4 (`Assert.Single`, aucune trace de lot). `AnEmptySelectionIsZeroWithoutTrace_AndAnOversizedOneIs400ProblemJson_NothingChangedNorTraced` × 4 ; **vu rouge par mutation M3** ×4.
+- B3 — garde `EveryControllerActionIsTracedTests.Paths.cs` : `EveryActionDeclaredTracedInCode_EmitsTheActOnItsOwnCallPath` suit le chemin d'appel de chaque action `[TracedInCode]` (syntaxe Roslyn : receveurs résolus par type, implémentations d'interface, initialiseurs de champs, homonymes non résolus suivis jusqu'à 3 définitions). **Vue rouge sur les sources de `develop`** : elle nomme exactement les quatre routes `MailController` bulk/status. Verte après, sans faux positif. Exception connue nommée, avec sa raison : `ConnectionController.ProcessPendingActionsAsync` (rejeu hors ligne, `MailMove` et `MailFlagChange` non tracés, CODE-061) ; une exception périmée fait aussi rougir la garde. Test synthétique `ThePathScan_FlagsAnActionWhoseServiceDoesNotTrace_AndAcceptsOneWhoseServiceDoes`.
+- Prévention : `conventions/csharp.md`, entrée `action-groupee-tracee-par-objet` mise à jour (les quatre routes corrigées, une trace par lot, la garde suit le chemin de l'action).
+- `contract_impact.py check` : 0, aucun impact pour api-mcp, client-mobile et client-angular (aucun champ ni route changés).
+- Local build / test : ✓ api-mail — build 0 erreur 0 avertissement ; suite complète 9 373 réussis, 19 ignorés, 0 échec (intégration 1 688/1 706, 32 min 39 s). Seul un commentaire XML de `IEmailFlagService` a changé après la suite : rebuild vert avant le commit.
+- Passe qualité §Q : non rejouée (mode reprise).
+- Green marked : api-mail fa1ab9f3 (`Tools/green/green.py`)
+- Next step : /review task-587 --code
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -308,6 +324,32 @@ Empreinte BugHunter a9efa88a2fae9735ebde5da5c1abde914cc5cde43a3d15609227a4927d89
 - B2 — le lot « lu » trace un `MailRead` par message : le critère d'acceptation exige une trace par lot, sur le modèle de `FolderActionService.Trace` (`MailIds`, `RequestedCount`, `IgnoredCount`, `FailedCount`), échec de mise en file reflété dans la trace. Reprendre tests unitaires et d'intégration.
 - B3 — garde d'architecture `EveryActionDeclaredTracedInCode_IsTracedInProductionSources` à renforcer : relier chaque action `[TracedInCode]` aux méthodes de service qu'elle appelle ; vu rouge sur `develop` (nomme au moins les quatre routes groupées), vert après, sans faux positif.
 - Prévention à reprendre : l'entrée `action-groupee-tracee-par-objet` de `conventions/csharp.md` renvoie les trois routes à `/po` ; elles sont corrigées ici.
+
+#### Arbitrage humain
+- aucun
+
+### Passage 2 (revue anticipée, après la reprise 1) — APPROVED
+
+- Relecteur : `reviewer` (indépendant). Serena : utilisé (6 recherches), complété par git grep (`GetMailIdsAsync`, lecteurs de `MailRead` / `MailIds`).
+- approved at : api-mail fa1ab9f3
+- Diff de la reprise lu en premier : rien de cassé. Appelants des quatre `UpdateEmails*StatusAsync` (seulement `MailController` et un relais), « traité ⇒ lu » sans double trace, gestes unitaires revenus au code de `develop`, méthodes du passage 1 retirées sans référence restante, simulateur cohérent, accès à la base inchangé (règle 14).
+- `contract_impact.py check` : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- 4b : aucun parcours médecin modifié, catalogue e2e inchangé.
+- B1, B2, B3 et la prévention : corrigés.
+
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| bulk/status/read : une trace `MailRead` du lot, au nom du délégataire, `MailIds` = identifiants en base, comptes 2/0/0 | `TheDelegateMarksTwoMessages_…` (read) | rouge sur `develop` |
+| bulk/status/unread, flagged, unflagged : idem, avec `MailFlagChange` | idem × 3 | rouge sur `develop` × 3 |
+| Lot vide → 0 sans trace ; lot trop grand → 400 problem+json, rien changé ni tracé | `AnEmptySelectionIsZeroWithoutTrace_…` × 4 | mutation M3 × 4 |
+| Refus de mise en file reflété dans la trace | unitaire `ABatch_QueueRefusedMidway_…` × 4 (non provocable par HTTP sans simuler la couche) | mutation M2 |
+| Garde d'architecture | `EveryActionDeclaredTracedInCode_EmitsTheActOnItsOwnCallPath` | rouge sur `develop`, nomme les quatre routes |
+
+#### Suggestions (non bloquantes)
+- `EmailFlagService.cs:312` : un lot qui répète un UID le nomme deux fois dans `MailIds` et compte `RequestedCount = 2` (le contrôleur ne dédoublonne pas).
+- `EmailFlagService.cs:259` : si `GetMailIdsAsync` lève une exception après la mise en file, le lot part sans trace (500). Le cas est peu probable.
+- Consigne `action-groupee-tracee-par-objet` : elle disait encore « jamais une trace agrégée ». **Corrigée dans ce passage** : exception nommée pour les routes par UID, et le compteur nomme les quatre routes.
+- Le rejeu hors ligne `ConnectionController.ProcessPendingActionsAsync` (`MailMove` et `MailFlagChange` non tracés) est l'exception connue de la garde, rattachée à CODE-061. Ce rattachement est inexact : il lui faut sa propre ligne au registre ou une task, à décider par l'humain.
 
 #### Arbitrage humain
 - aucun

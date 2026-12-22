@@ -1,6 +1,7 @@
 # task-591 — [BUG] L'assistant IA ouvert depuis une sélection reste caché derrière la vue chat
 
 **Repos**: client-angular, api-mail
+**Couloir**: forge-5
 **Dependencies**: aucune
 **Epic**: E024
 **Type**: fix
@@ -134,3 +135,18 @@ recette ou de l'e2e). Aucune donnée réelle de patient.
 - **Sécurité / confidentialité** : inchangé — aucune donnée nouvelle exposée ; l'assistant fermé par l'ouverture d'un fil
   oublie les messages qui lui étaient confiés
 - **Boîte partagée (règle 14)** : non applicable — aucune action nouvelle sur la boîte, aucune donnée écrite
+
+## Branches
+> **Pré-flight** : bascule de `client-angular` fix/hpf-task-576-prescription-budget-de-production (task-576 en archived-) → feature/nova-mss-weda-integration @bf95153e.
+
+- `api-mail` (pushed) : fix/hpf-task-591-assistant-ia-depuis-une-selection — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-591-assistant-ia-depuis-une-selection
+- `client-angular` (pushed, TFS) : fix/hpf-task-591-assistant-ia-depuis-une-selection — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-591 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 52 s | — | — | — | — |
+| **Total cycle** | | **52 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
