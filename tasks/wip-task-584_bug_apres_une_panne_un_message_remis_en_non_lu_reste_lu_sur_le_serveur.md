@@ -367,6 +367,18 @@ Règle 1b (comportement → test → preuve rouge) :
 #### Arbitrage humain
 - aucun
 
+### Passage 2 (revue anticipée, après reprise 1) — APPROVED
+
+- approved at : api-mail `25d916b6`
+- Relecteur : agent `reviewer`. Le diff de la reprise (`21719b0a..25d916b6`) a été lu d'abord : rien de cassé. Seul le dépôt de production implémente `DeleteNeverAttemptedAsync`. L'annulation d'envoi est inchangée. Les courses « réclamée entre la lecture et la suppression », « réclamée puis rendue » et « traitée entre-temps » enfilent toutes le geste. Aucun test existant n'est affaibli.
+- Constats du passage 1 : B1, D1, D2, D3 et D4 sont corrigés, chacun avec sa preuve (R1 à R4). Aucune récidive.
+- Règle 1b : tous les comportements ont leur test d'intégration vu rouge, sans manque.
+- contract_impact.py check : aucun impact pour api-mcp, client-mobile et client-angular.
+- Serena : utilisé (3 recherches, recoupées par git grep).
+- Suggestions (non bloquantes) :
+  - ajouter un cas « autre utilisateur de la base » à `DeletingANeverAttemptedAction_…`, comme en a déjà `DeletePendingActionAsync` ;
+  - le dépôt en mémoire de `BugHunterTests`, repris tel quel conformément à la DoD, ne configure pas `DeleteNeverAttemptedAsync` et passe donc toujours par la suppression ordinaire. Le résultat final reste juste.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-584 --sync` — ne pas éditer à la main)*
@@ -375,5 +387,5 @@ Règle 1b (comportement → test → preuve rouge) :
 |---|---|---|---|---|---|---|
 | /start | ok | 39 s | — | — | — | — |
 | /develop | ok | 43 min 25 s | 9 (3 min 24 s) | 12 (1 h 10 min) | — | api-mail 9B/12T |
-| /review-code | changes | 4 min 10 s | — | — | — | reprise 1 |
-| **Total cycle** | | **48 min 15 s** | **9 (3 min 24 s)** | **12 (1 h 10 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 24 s | — | — | — | — |
+| **Total cycle** | | **46 min 29 s** | **9 (3 min 24 s)** | **12 (1 h 10 min)** | **0 (0.0 s)** | |
