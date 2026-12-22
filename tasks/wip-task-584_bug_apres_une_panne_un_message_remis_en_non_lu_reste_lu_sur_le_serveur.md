@@ -407,6 +407,29 @@ SonarQube 26.12, projet `healthplatform-api-mail`.
   pas de nouveau marquage.
 - Aucune règle corrigée à la main : rien à reporter dans `conventions/csharp.md`.
 
+## E2E log
+
+**Périmètre** : socle + 0 scénario créé (la task ne touche aucun parcours ni le catalogue ; api-mail touché → les deux voies).
+
+| Voie | Jouée / réutilisée | Mode | HEAD | Tests | Durée |
+|---|---|---|---|---|---|
+| mobile | jouée | commun (both) | api-mail `25d916b6`, client-mobile `cf4ec4d8` | 1 vert, 0 rouge, 0 flaky | 197 s (build 56 s, apphost 35 s, seed 41 s, suite 42 s) |
+| angular | jouée | commun (both) | api-mail `25d916b6`, client-angular `bf95153e` | 2 verts, 0 rouge, 0 flaky | 194 s (backend 134 s, suite 59 s) |
+
+Porte : code 0. Démontage vérifié : ports e2e libres, aucun conteneur e2e résiduel.
+Flaky : aucun. Quarantaines : aucune. Divergences ouvertes : aucune. Écrans modifiés sans spec : sans objet (aucun client touché).
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-584 --sync` — ne pas éditer à la main)*
@@ -417,4 +440,7 @@ SonarQube 26.12, projet `healthplatform-api-mail`.
 | /develop | ok | 43 min 25 s | 9 (3 min 24 s) | 12 (1 h 10 min) | — | api-mail 9B/12T |
 | /review-code | ok | 2 min 24 s | — | — | — | — |
 | /sonar | ok | 38 min 42 s | 1 (1 min 47 s) | 5 (33 min 22 s) | 2 (1 min 21 s) | 1 itération(s), api-mail 1B/5T |
-| **Total cycle** | | **1 h 25 min** | **10 (5 min 12 s)** | **17 (1 h 43 min)** | **2 (1 min 21 s)** | |
+| /lint-angular | skipped | 0.2 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 3 min 46 s | — | — | — | e2e ×2 (3 min 18 s) |
+| **Total cycle** | | **1 h 28 min** | **10 (5 min 12 s)** | **17 (1 h 43 min)** | **2 (1 min 21 s)** | |
