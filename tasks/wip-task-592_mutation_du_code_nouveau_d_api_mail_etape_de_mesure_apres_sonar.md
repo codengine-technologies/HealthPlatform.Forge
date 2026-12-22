@@ -337,6 +337,11 @@ vérifie.
   (2 sautés selon la plateforme : `SIGTERM` sous Linux, lecteurs distincts sous Windows ; ici 1 sauté).
 - Serena : non utilisé (aucun code d'api-mail modifié).
 
+## E2E log
+
+**E2E : skipped** — aucune voie touchée (Repos : forge ; ni api-mail, ni dtos-mss, ni client-mobile, ni
+client-angular). Aucun parcours médecin créé ni modifié.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -437,4 +442,5 @@ Aucun.
 | /start | ok | 32 s | — | — | — | — |
 | /develop | ok | 12 min 07 s | — | 3 (20 s) | — | forge 0B/3T, mutation ×3 (12 min 27 s), reprise 1 |
 | /review-code | ok | 6 min 21 s | — | — | — | passage 2 APPROVED |
-| **Total cycle** | | **19 min 01 s** | **0 (0.0 s)** | **3 (20 s)** | **0 (0.0 s)** | |
+| /e2e | skipped | 0.9 s | — | — | — | aucune voie touchée (forge seulement) |
+| **Total cycle** | | **19 min 02 s** | **0 (0.0 s)** | **3 (20 s)** | **0 (0.0 s)** | |
