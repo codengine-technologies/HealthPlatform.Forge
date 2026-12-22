@@ -2641,15 +2641,18 @@ qui leur pose une trace par lot (`EmailFlagService.MarkAndTraceBatchAsync`). Le 
 **Consigne** :
 - Une action groupée **réutilise le chemin du geste unitaire** (`IEmailFlagService.UpdateEmail…StatusAsync`,
   `IImapFolderService.BulkMoveEmailsAsync`, `IImapService.DeleteEmailsAsync`), qui trace déjà **un acte par message**,
-  au nom de la personne de la requête (`UserContextInfo`). Jamais une trace agrégée, jamais un acte sans auteur.
+  au nom de la personne de la requête (`UserContextInfo`). Jamais un acte sans auteur. Seule exception : une route
+  groupée **par UID dans un dossier** (`bulk/status/{read|unread|flagged|unflagged}`, task-587) trace **un acte par
+  lot** qui nomme chaque message (`MailIds`, `RequestedCount`, `IgnoredCount`, `FailedCount`), sur le modèle de
+  `FolderActionService.Trace`.
 - Le périmètre est **la liste reçue**, jamais une requête rejouée à l'exécution : un message arrivé après la
   confirmation n'est pas touché.
 - Le résultat compte les succès et **nomme chaque échec** (dossier, UID, raison : `not_found`, `already_in_trash`,
   `failed`) ; un refus du serveur pour un dossier nomme chacun de ses messages.
 - Un plafond (`BulkMailActionRequestDto.MaxItems`) est vérifié **avant** tout effet, dans le contrat et dans le service.
 - La mise à la Corbeille depuis la Corbeille est refusée (elle supprimerait définitivement).
-- Le test d'intégration lit le journal de la boîte : N actes au nom du délégataire (RPPS, nom, rôle), aucun au nom du
-  titulaire ni de la boîte.
+- Le test d'intégration lit le journal de la boîte : N actes (ou, pour une route par UID, une trace de lot nommant les
+  N messages) au nom du délégataire (RPPS, nom, rôle), aucun au nom du titulaire ni de la boîte.
 - **Réutiliser un geste unitaire ne prouve pas qu'il trace** (revue de task-448 : « marquer non lu » ne traçait rien,
   et l'action groupée multipliait le trou). Le test d'intégration lit le journal pour **chaque action exposée**, pas
   pour une action représentative : une `[Theory]` par action, au nom du délégataire.
@@ -2680,7 +2683,7 @@ lot au nom du délégataire, rouge sur `develop`), garde rouge sur `develop` (le
 `EmailFlagServiceCoverageTests` (mutations : trace retirée, `FailedCount` à 0, trace sur lot vide, ignorés non comptés,
 toutes rouges).
 
-**Origine** : task-448. **Occurrences** : 2 (task-587 : route `bulk/status/read`, connue depuis task-448)
+**Origine** : task-448. **Occurrences** : 2 (task-587 : routes `bulk/status/read`, `unread`, `flagged` et `unflagged`, connues depuis task-448)
 
 ---
 
