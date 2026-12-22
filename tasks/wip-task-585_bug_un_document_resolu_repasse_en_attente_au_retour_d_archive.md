@@ -228,7 +228,8 @@ Empreinte BugHunter 71e5638a12594239560bbf3bddc2e9d6cdafbfee8157f549ecbf6818c934
 |---|---|---|---|---|---|---|
 | /start | ok | 35 s | — | — | — | — |
 | /develop | ok | 1 h 52 min | 10 (4 min 11 s) | 11 (1 h 27 min) | — | api-mail 10B/11T |
-| **Total cycle** | | **1 h 52 min** | **10 (4 min 11 s)** | **11 (1 h 27 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 07 s | — | — | — | — |
+| **Total cycle** | | **1 h 54 min** | **10 (4 min 11 s)** | **11 (1 h 27 min)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -257,3 +258,23 @@ Empreinte BugHunter 71e5638a12594239560bbf3bddc2e9d6cdafbfee8157f549ecbf6818c934
 - DOD self-check : 5/5 — test BugHunter rouge puis vert ; branches couvertes (retrait avec et sans états, candidat unique et ambigu) ; endpoint `PUT …/move` prouvé en intégration, succès et échec, rouge puis vert ; aucun parcours modifié ; prévention : test unitaire et deux tests d'intégration au dépôt, consigne S125 incrémentée.
 - Green marked : api-mail 9012b0d2 (`Tools/green/green.py`)
 - Next step : /review task-585 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- approved at : api-mail 9012b0d2
+- Relecteur : agent `reviewer` (indépendant). Serena : utilisé (1 recherche : références de `RekeyMovedMailsAsync`), complété par git grep.
+- 4a, règle 1b :
+  | Comportement | Test d'intégration | Preuve rouge |
+  |---|---|---|
+  | Retour d'Archive, cible déjà enregistrée par une autre session : Resolved, même acte, une fois, trace système | `AResolvedDocumentBroughtBackFromArchive_WhileAnotherSessionAlreadyReadIt_StaysResolved` | Pending au lieu de Resolved avant correctif |
+  | Copie de même identité ailleurs : acte conservé, non relié, écart tracé | `ADocumentBroughtBackFromArchive_WithACopyElsewhere_IsNotGuessed_AndItsActIsKept` | aucune trace RelinkSkipped avant correctif |
+  | Autre version : aucun acte repris | inchangé (règle de `DocumentAnchor`, task-453) | sans objet |
+- 4b : aucun parcours médecin modifié, catalogue e2e inchangé.
+- 4c, contract_impact.py check : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact (avertissements préexistants de lecture tolérante).
+- Fichiers : MailRepository.cs ✅ ; BugHunterTests.cs ✅ ; FolderOperationsEndToEndTests.ArchiveReturn.cs ✅ ; FolderOperationsEndToEndTests.cs ✅.
+- Suggestions (non bloquantes) :
+  - Le retrait et la re-liaison font deux enregistrements distincts. Une panne entre les deux laisse l'acte orphelin. Le défaut est le même que dans `DeleteMailsByUidsAsync` (patron task-453). Correctifs possibles : rattrapage des orphelins à la synchronisation, ou transaction englobante.
+  - Le déplacement en lot passe par le même code, sans test d'intégration concurrent propre.
+  - Hors task, à l'appréciation de l'humain : d'autres purges de `Mails` ne re-relient pas les états de travail (`DeleteMailAsync`, `FolderRepository.PurgeMailsOfFolderAsync`, `ReconcileForeignGenerationMailsAsync`, purge des dossiers absents). Une purge commune est une suite possible.
