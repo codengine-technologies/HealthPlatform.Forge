@@ -274,7 +274,11 @@ Empreinte BugHunter 70a53e98b2ef8e6494589ce8ed0aa89c7c69331213b06241be524ba48049
 | /start | ok | 45 s | — | — | — | — |
 | /develop | ok | 1 h 52 min | 2 (2 min 11 s) | 2 (1 h 05 min) | — | api-mail 2B/2T |
 | /review-code | ok | 2 min 17 s | — | — | — | — |
-| **Total cycle** | | **1 h 55 min** | **2 (2 min 11 s)** | **2 (1 h 05 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 38 min 02 s | 1 (1 min 41 s) | 5 (33 min 41 s) | 2 (1 min 09 s) | 1 itération(s), api-mail 1B/5T |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 4 min 24 s | — | — | — | e2e ×2 (3 min 45 s) |
+| **Total cycle** | | **2 h 37 min** | **3 (3 min 53 s)** | **7 (1 h 39 min)** | **2 (1 min 09 s)** | |
 
 ## Develop log
 - Repos touched : api-mail
@@ -320,3 +324,63 @@ Empreinte BugHunter 70a53e98b2ef8e6494589ce8ed0aa89c7c69331213b06241be524ba48049
 - Suggestions (non bloquantes) :
   - `DistributedLockReleaseExtensions.cs:34` : `MailboxPseudonym.OfKey` ne pseudonymise que l'adresse ; le nom du dossier (et l'UID pour la revendication de promotion) reste dans l'avertissement. Préexistant (même schéma depuis task-471, `TakeAsync` journalise déjà le dossier) : à traiter dans une task séparée.
   - `FetchLockReleaseFailureEndToEndTests` simule tout `IDistributedLockService` ; acceptable (le service Redis n'est pas modifié, la couche changée tourne pour de vrai ; le Fact BugHunter couvre le vrai `RedisDistributedLockService` sur un multiplexeur simulé).
+
+## Sonar log
+- Serveur 26.12.0 (`sonar.token`), analyse complète sur api-mail `404fa9c1` (build Release + 5 passes OpenCover, toutes vertes : 9 352 passés, 19 ignorés, 0 échec).
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 96,9 %, 0 issue new-code, 0 hotspot à revoir.
+- Phase 1 — Issues fixées : 0 — Tests ajoutés : 0 (rien à corriger)
+- Phase 2 (legacy) : non jouée (best-effort, optionnelle : dette préexistante hors du périmètre de ce correctif)
+- Build / tests : ✓ green. Aucun code modifié par cette étape : le vert marqué par `/develop` sur `404fa9c1` tient.
+- Aucune règle corrigée à la main : rien à reporter dans `conventions/csharp.md`.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 96,9 % | 96,9 % | 0 |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+> La baseline lue avant l'analyse est celle du dernier scan du serveur (une autre task, sur le même projet) : la ligne « New coverage » finale est celle de cette task.
+
+## E2E log
+
+> ⚠️ **Flaky récurrent → task de stabilisation à ouvrir** : [angular] E2E-COMPOSE-001, 14ᵉ occurrence au registre (`conventions/e2e.md`), même signature (délai de 15 s au clic sur `delete-mail-btn`).
+
+Socle + 0 scénarios créés — aucun identifiant ajouté ni monté de version.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 44 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 1 vert, 1 flaky, 0 rouge, 0 quarantaine | 3 min 42 s |
+
+- Phases (voies jouées, `{voie}-lane.json`) : mobile — montage 124 s (build 50 + reset 1 + apphost 33 + seed 40), suite 36 s, parité 1 s, attente de la voie Angular 61 s, démontage 2 s ; angular — backend 124 s, suite 97 s, parité 1 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (inchangé par rapport à origin/develop)
+- Repos joués : api-mail 404fa9c1, client-mobile cf4ec4d8 (develop), client-angular bf95153e (feature/nova-mss-weda-integration)
+- Quarantaines : aucune
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+**Flaky (vert au second essai, non bloquant)** (1) :
+
+- [angular] « rédaction — envoyer, recevoir, lire, supprimer » (E2E-COMPOSE-001)
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ⚠️ flaky | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
