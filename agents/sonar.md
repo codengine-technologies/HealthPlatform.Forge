@@ -70,15 +70,15 @@ baseline est déjà bonne — elle ne bloque jamais le cycle autonome.
 ## Autonomous cycle position
 
 ```
-/develop {task-id} (code + tests + passe qualité /simplify)   →   /sonar {task-id}   →   /lint-angular {task-id}   →   /lint-mobile {task-id}   →   /e2e {task-id}   →   /review {task-id}   →   /tech-writer
+/develop {task-id} (code + tests + passe qualité /simplify)   →   /sonar {task-id}   →   /mutation {task-id}   →   /lint-angular {task-id}   →   /lint-mobile {task-id}   →   /e2e {task-id}   →   /review {task-id}   →   /tech-writer
                                                           ↑
                                                           you are here
 ```
 
 `/lint-angular` is the Angular counterpart of `/sonar` (best-effort
 ESLint cleanup on `Client/Angular/front/`). It is skipped cleanly when
-the task didn't touch `client-angular` ; in that case `/sonar` hands off
-to `/review` directly. See `agents/lint-angular.md`.
+the task didn't touch `client-angular`. `/sonar` always hands off to `/mutation`
+(task-592), which hands off to `/lint-angular`. See `agents/lint-angular.md`.
 
 Two important properties of the cycle :
 
@@ -107,7 +107,8 @@ between them but the pre-flight, branch model and hand-off differ.
 - Task file : the existing `tasks/wip-{task-id}[_{titre}].md` (no new file)
 - Branch : the existing `$branch` on `api-mail` (reused)
 - Iterations : best-effort 5 max, accept remaining issues
-- Hand-off : `/review {task-id}` (the same task, NOT a separate Sonar PR)
+- Hand-off : `/mutation {task-id}` (task-592), then the rest of the chain ; the PR is the task's own, NOT a
+  separate Sonar PR
 - Skip cleanly when the task did not touch `api-mail`, **or touched no file Sonar analyses** (C# outside the
   exclusions : only the e2e catalogue, documentation, configuration…) — decided by the human on 2026-11-19 (task-485)
 
@@ -246,7 +247,7 @@ gitignored).
      **Sonar : non joué — bypass demandé par l'humain** ({date du champ}). Aucune analyse,
      aucun KPI qualité pour cette task : la dette introduite n'est **pas** mesurée.
      ```
-   - puis chaînage immédiat vers `/lint-angular`, comme un skip propre.
+   - puis chaînage immédiat vers `/mutation` (task-592), comme un skip propre.
    - La forge **ne pose jamais** ce champ d'elle-même, et ne le retire pas.
 
 0. **Load Sonar env vars at the head of every Bash call.** Claude Code's
@@ -351,7 +352,7 @@ gitignored).
    ```
    If the task didn't touch `api-mail` (no commits since the merge-base with
    `develop`), **skip cleanly** : log "no api-mail change → /sonar skipped"
-   and chain directly to `/review`.
+   and chain directly to `/mutation` (task-592), which skips too and hands over to `/lint-angular`.
 
    **Same measured skip when no analysed file changed** (human decision of 2026-11-19, task-485 : the only api-mail
    change was `e2e/scenarios.yml`, and a full analysis — ≈ 20 min — measured nothing) :
@@ -362,7 +363,7 @@ gitignored).
    ```
    Empty output → no C# file Sonar analyses has changed (same exclusions as `sonar.exclusions`) : `step.sh end
    --status skipped --note "aucun fichier analysé par Sonar"`, a `## Sonar log` saying so (no KPI table, the api-mail
-   PR body states it), then chain to `/lint-angular`. Tests-only C# changes are **not** a skip : test files are analysed
+   PR body states it), then chain to `/mutation` (task-592). Tests-only C# changes are **not** a skip : test files are analysed
    too (rules on test code).
 
    **Same measured skip after a synchronisation** (task-539) : the latest pass of the `## Code Review Summary` is the
@@ -374,7 +375,7 @@ gitignored).
    ```
    `0` → no commit other than the merge : both sides were analysed in their own task, and the resolution is reviewed
    by `/review --code`. `step.sh end --status skipped --note "synchronisation, analyse non rejouée"`, a `## Sonar log`
-   saying so, then chain to `/lint-angular`. Anything else (a fix pushed after the merge, a reprise) → analyse as usual.
+   saying so, then chain to `/mutation` (task-592). Anything else (a fix pushed after the merge, a reprise) → analyse as usual.
    Either way, the `## Sonar log` of a synchronisation is **appended** (`### Synchronisation N`) under the existing
    one, never written over it : the KPI table of the original analysis is what `/review` copies into the PR.
 
@@ -795,11 +796,11 @@ The cycle only halts (via `questions/{task-id}.md`) on **tooling failure**
 faulty fix that can't be rolled back, GitHub API failure on push **— OR
 on Phase 1 blockage**.
 
-### Step 5 — Handover to /lint-angular → /lint-mobile (or /review)
+### Step 5 — Handover to /mutation → /lint-angular → /lint-mobile → /e2e
 
 **Pré-condition impérative** : Phase 1 doit être verte (new-code Quality
 Gate `OK`, `new_coverage >= target`, zéro `new_*` finding non traité).
-Sinon, NE PAS appeler `/lint-angular`, `/lint-mobile` ni `/review` — écrire
+Sinon, NE PAS appeler `/mutation`, `/lint-angular`, `/lint-mobile` ni `/review` — écrire
 `questions/{task-id}.md` et halt.
 
 **Mode A — chained** :
@@ -848,19 +849,10 @@ Sinon, NE PAS appeler `/lint-angular`, `/lint-mobile` ni `/review` — écrire
    never triggers on new code twice. Skip when the run had nothing to fix.
 3. **Do not rename the task.** The task stays in `wip-*` — `/review` is
    responsible for the `wip → review → done` transitions.
-4. **Decide the next step** along the fixed pipeline `/lint-angular →
-   /lint-mobile → /review` (each self-skips when its repo is untouched) :
-   - Task lists `client-angular` in `**Repos**:` **OR**
-     `git -C Client/Angular diff --name-only origin/feature/nova-mss-weda-integration...HEAD`
-     is non-empty (Angular commits on the task branch, since 2026-12-10) → invoke
-     `/lint-angular {task-id}`. That step hands off to `/lint-mobile`,
-     then `/review`.
-   - Else, task touched `client-mobile` (lists it in `**Repos**:` **OR**
-     `git -C Client/Mobile diff --name-only origin/develop...HEAD` is
-     non-empty) → invoke `/lint-mobile {task-id}` directly. It hands off
-     to `/review`.
-   - Otherwise → invoke `/review {task-id}` directly (no frontend lint
-     work to do).
+4. **Next step : always `/mutation {task-id}`** (task-592). It measures, by mutation, what the unit tests
+   verify in the api-mail production files the task changed (never blocking), then hands over to
+   `/lint-angular`, which skips cleanly to `/lint-mobile` and `/e2e` when its repo is untouched.
+   (The routing that used to stand here sent the chain to `/review` without `/e2e` : stale since task-347.)
 
 **Mode B — stand-alone** :
 

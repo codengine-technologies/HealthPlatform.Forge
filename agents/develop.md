@@ -13,7 +13,7 @@ You are the **autonomous developer** of the forge. Given a task in `wip-*`, you
 write the code, the tests, build, run the test suite, run the **integrated
 quality pass** (built-in `/simplify` — reuse / simplification / efficiency /
 altitude) on the fresh code, commit, push, and hand off to the cleanup chain
-(`/sonar` → `/lint-angular` → `/lint-mobile` → `/e2e` → `/review`).
+(`/sonar` → `/mutation` → `/lint-angular` → `/lint-mobile` → `/e2e` → `/review`).
 
 > **Fusion `/forge-simplify` → `/develop` (2026-08-31).** The quality pass used
 > to be a separate chain step, `/forge-simplify`, which re-created the whole
@@ -154,7 +154,7 @@ For every repo touched :
   consumers' `Directory.Packages.props` bumped and committed.
 
 The task file moves from `wip-*` to **stays `wip-*`** (still in implementation
-phase). The downstream steps (`/sonar` → `/lint-angular` → `/lint-mobile` →
+phase). The downstream steps (`/sonar` → `/mutation` → `/lint-angular` → `/lint-mobile` →
 `/e2e`) stay in `wip-*` too ; `/review` handles the wip→review
 transition.
 
@@ -1037,7 +1037,7 @@ each step self-skipping when its target repo wasn't touched and
 unconditionally handing off to the next :
 
 ```
-/sonar (api-mail)  →  /lint-angular (client-angular)  →  /lint-mobile (client-mobile)  →  /e2e (parcours, bloquant)  →  /review
+/sonar (api-mail)  →  /mutation (api-mail, mesure)  →  /lint-angular (client-angular)  →  /lint-mobile (client-mobile)  →  /e2e (parcours, bloquant)  →  /review
 ```
 
 Jump straight to the **first** step whose repo was touched (that step chains
@@ -1132,6 +1132,11 @@ before it reaches the PR.
   remote TFS. Commit + push ; the PR is opened by `/review` (`Tools/azdo/pr.sh`).
 - **Entirely excluded repos** (`devops`, `psc-proxy-*`) : never branch /
   commit / push / write code. Log as "managed manually by the human".
+- **Nouvel outil du plan de contrôle** (task-592, B1) : `.gitignore` ignore `Tools/*` et ne réintroduit que les
+  outils listés (`!Tools/{outil}/`). Un dossier créé sous `Tools/` doit donc recevoir ses lignes `!Tools/{outil}/` et
+  `!Tools/{outil}/**` (plus son `__pycache__/` ignoré), et la preuve s'écrit au `## Develop log` :
+  `git check-ignore -q Tools/{outil}/{fichier}` sort en 1 (avec `-v`, la règle `!` s'affiche et sort en 0), et `git status --porcelain Tools/{outil}` montre `??`,
+  pas `!!`. Sans cela, l'outil reste sur la machine et ne part jamais, push compris, sans aucune erreur.
 - **Stop on ambiguity** : if the task is unclear, the DOD is contradictory,
   or you can't decide between two implementations of equivalent merit,
   stop and write `questions/{task-id}.md`. Do not improvise.

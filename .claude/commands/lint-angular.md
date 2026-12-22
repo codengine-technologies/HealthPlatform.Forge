@@ -5,7 +5,7 @@
 > Conserver le tiret après le numéro. Si le nom manque, exiger une correspondance unique avant toute action.
 
 Usage :
-- `/lint-angular {task-id}` — **Mode A (chained)**. Called by `/sonar` (or by
+- `/lint-angular {task-id}` — **Mode A (chained)**. Called by `/mutation`, right after `/sonar` (task-592) (or by
   `/develop` when `api-mail` wasn't touched) inside the autonomous cycle.
   Operates on the working tree of `Client/Angular/front/`, scope
   `npx nx affected -t lint --base=$BASE_BRANCH --head=HEAD --parallel=3`

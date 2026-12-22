@@ -78,6 +78,9 @@ avant la vitesse et avant l'autonomie. Une forge qui corrige les mêmes défauts
 /sonar {NNN}                        (cleanup SonarQube best-effort 5 itérations,
                                      api-mail uniquement — skip si non touché)
     ↓ (auto)
+/mutation {NNN}                     (mesure par mutation du code nouveau d'api-mail,
+                                     indicateur non bloquant — skip si non touché)
+    ↓ (auto)
 /lint-angular {NNN}                 (cleanup ESLint best-effort 5 itérations,
                                      client-angular uniquement — skip si non touché)
     ↓ (auto)
@@ -122,7 +125,7 @@ de bout en bout, sauf merge final.
 1. **La revue de code passe juste après `/develop`** : `/review {id} --code` relit le diff (règle 1b,
    sécurité, conventions, preuves rouges) **sans build, sans test, sans PR**. CHANGES REQUESTED
    corrigeable → `/develop --reprise` → `/review --code` : la boucle courte ne contient ni Sonar ni
-   e2e. APPROVED → `/sonar` → lint → `/e2e` → `/review` (validation finale), une seule fois.
+   e2e. APPROVED → `/sonar` → `/mutation` → lint → `/e2e` → `/review` (validation finale), une seule fois.
 2. **Une reprise se relit d'abord comme un correctif** : la revue qui suit une reprise lit en
    premier le diff de la reprise et cherche ce qu'il **a cassé** (un correctif qui introduit le
    bloquant suivant), avant de vérifier les constats corrigés.
@@ -442,6 +445,25 @@ branche d'intégration si besoin. Les clones de l'humain ne changent pas.
   `conventions/e2e.md`.
 - Playbook : `.claude/commands/recette.md`.
 
+### Mutation du code nouveau — `/mutation` (task-592)
+
+Demande humaine du 2026-12-22 : la couverture de lignes d'api-mail est de 97,5 %, mais BugHunter a confirmé 13 défauts
+sur 16 unités explorées. Une ligne exécutée par un test n'est pas une ligne vérifiée. Après `/sonar`, `/mutation` fait
+introduire par Stryker.NET de petites erreurs dans les fichiers de production d'api-mail que la task a modifiés, puis
+rejoue les tests unitaires. Un mutant qui survit est un comportement qu'aucun test ne vérifie.
+
+- **Indicateur, jamais bloquant** : score par fichier et survivants des lignes modifiées dans le `## Mutation log`,
+  recopié par `/review` dans la PR api-mail et dans le rapport de fin de cycle. Ni `questions/`, ni arrêt.
+- **Aucune modification d'api-mail** : une copie `git worktree` jetable, où le seul projet de tests muté passe de
+  `xunit.v3.mtp-off` à `xunit.v3`. Sous `mtp-off` (VSTest), Stryker rend un **faux 0 %** : l'outil le détecte et ne
+  rend alors aucun score. Basculer api-mail casserait la couverture de Sonar, les `--filter` des preuves rouges et la CI.
+- **Une fois, sur le code approuvé**, jamais dans la boucle courte des reprises. Tests d'intégration hors périmètre.
+  Appels de journalisation filtrés. Durée bornée (20 min par défaut) : au-delà, rapport partiel.
+- **Mesure et retrait** : `step.sh --step mutation`, `measure.sh --kind mutation`. Rejeu de l'essai : 83,1 % en 238 s sur
+  3 fichiers. Après 10 tasks api-mail mesurées, la forge propose de garder, durcir (les survivants des lignes modifiées
+  deviennent des constats de revue) ou retirer l'étape, chiffres à l'appui (règle d'or 6).
+- Playbook : `agents/mutation.md`. Outil : `Tools/mutation/` (tests : `python -m unittest Tools/mutation/test_mutation.py`).
+
 ### Audits de code par Codex — `/audit-code` (depuis le 2026-12-20, task-577)
 
 Demande humaine du 2026-12-20 : les audits passés (E025, client-angular, recherche) ont tous été faits par Claude ; un
@@ -492,6 +514,7 @@ l'humain implémente lui-même, puis lance `/review {task-id}` lui-même
 | Création branches | `/start` | non | Pre-flight : tous les repos sur `develop` (`client-angular` : sur `feature/nova-mss-weda-integration`) |
 | **Implémentation + passe qualité** | **`/develop`** | **oui** | Test-first, cross-repo dans l'ordre dtos→interop→sdk→backend→frontend, publie NuGet pour DTOs/interop/SDK. Pour `client-angular` (depuis le 2026-12-10) : écrit sur la branche `feat/*` que `/start` a tirée de `feature/nova-mss-weda-integration`, build + test dans `Client/Angular/front`, commit et push sur le remote TFS, comme `client-mobile`. **Inclut la passe qualité `/simplify`** (ex-`/forge-simplify`, fusionnée le 2026-08-31) : par repo éligible, une fois, après le vert de la feature et **avant le push** — quality-only (reuse/simplif/efficacité/altitude, jamais de chasse aux bugs), re-validation build+test **seulement si des cleanups sont appliqués**, commit `refactor(module): simplify pass`, rollback au rouge (best-effort). **Jamais** `dtos-mss`/`interop-cda`/`sdk` (porteurs de contrat — `sdk` depuis le 2026-09-13, E016). |
 | Cleanup Sonar | `/sonar` (api-mail) | oui | Best-effort 5 itérations, accepte les issues restantes. Skip clean si api-mail non touché. |
+| Mesure par mutation (task-592) | `/mutation` (api-mail) | non (mesure ; copie jetable, api-mail jamais modifié) | Stryker.NET sur les fichiers de production modifiés, tests unitaires. **Jamais bloquant** : score et survivants des lignes modifiées dans le `## Mutation log`, recopié dans la PR. Faux zéro détecté → aucun score. Skip clean si api-mail non touché. |
 | Cleanup Lint Angular | `/lint-angular` (client-angular) | oui | Best-effort 5 itérations (`lint:fix` + fix manuels), accepte les erreurs restantes. **Automation git complète** depuis le 2026-12-10 (remote TFS) : commit/push des fixes sur la branche `feat/*`. Skip clean si client-angular non touché. |
 | Cleanup Lint Mobile | `/lint-mobile` (client-mobile) | oui | Best-effort 5 itérations (`ng lint --fix` + fix manuels), accepte les erreurs restantes. **Automation git complète** (remote GitHub) : commit/push des fixes. Skip clean si client-mobile non touché. |
 | Vérification visuelle — **hors chaîne, à la demande** (depuis task-347) | `/verify-visual` (client-mobile) | non (captures uniquement, commit des PNG) | Playwright headless : session factice + API mockée (fixtures), capture 390×844 de chaque écran touché, pairée à la référence Stitch dans la PR. **Bloquant uniquement sur écran blanc/crash** ; écart design = best-effort (juge = humain au HAG). Skip clean si aucun écran touché. |
@@ -516,7 +539,7 @@ pas été touché par la task — la chaîne saute simplement à l'étape suivan
 `**Sonar**: bypass — décision humaine du …` écrit à la main dans le task file)
 fait sauter l'analyse pour cette task, sur décision de **l'humain seul**. Le
 `## Sonar log`, la PR api-mail et le rapport de fin de cycle le disent : la dette
-introduite n'est pas mesurée. Build, tests, règle 1b et revue de code ne changent pas.
+introduite n'est pas mesurée. Build, tests, règle 1b, revue de code et `/mutation` ne changent pas.
 
 `/lint-mobile` est le pendant de `/lint-angular` pour `client-mobile` (app
 Ionic/Angular). Les deux sont en **automation git complète** depuis le 2026-12-10 : ils
@@ -1325,7 +1348,7 @@ même tour, sans rapport intermédiaire et sans rien demander à l'humain.**
 
 ```
 /start → /develop (code + tests + passe qualité /simplify) → /review --code
-       → /sonar → /lint-angular → /lint-mobile → /e2e → /review → /tech-writer
+       → /sonar → /mutation → /lint-angular → /lint-mobile → /e2e → /review → /tech-writer
 ```
 
 **Pourquoi cette règle existe** (posée le 2026-08-04, sur constat humain) : les
@@ -1457,7 +1480,7 @@ Never modify without human arbitration:
 ## Commands
 
 > **⛓️ Chaînage** — les étapes `/develop` → `/review --code` → `/sonar` →
-> `/lint-angular` → `/lint-mobile` → `/e2e` → `/review` →
+> `/mutation` → `/lint-angular` → `/lint-mobile` → `/e2e` → `/review` →
 > `/tech-writer` s'appellent **les unes les autres via l'outil `Skill`, sans
 > rapport intermédiaire ni retour à l'humain** (règle 13). Une étape qui rend la
 > main au milieu de la chaîne est un défaut, pas une politesse.
@@ -1465,13 +1488,14 @@ Never modify without human arbitration:
 | Command | Effect |
 |---|---|
 | `/po` | Write a new US : `todo-*.md` task file only (no .feature). With `--from <doc.md>` : batch-extract US from a markdown document (one-by-one human validation) |
-| `/start {task-id}` | Create `{type}/hpf-{task-id}-{slug}` in the target repos (keep existing branches without `hpf-`) and **chain into `/develop`** by default. The full cycle then runs autonomously : `/develop` (code + passe qualité `/simplify`) → `/sonar` → `/lint-angular` → `/lint-mobile` → `/e2e` → `/review` → `/tech-writer`. |
+| `/start {task-id}` | Create `{type}/hpf-{task-id}-{slug}` in the target repos (keep existing branches without `hpf-`) and **chain into `/develop`** by default. The full cycle then runs autonomously : `/develop` (code + passe qualité `/simplify`) → `/sonar` → `/mutation` → `/lint-angular` → `/lint-mobile` → `/e2e` → `/review` → `/tech-writer`. |
 | `/start {task-id} --no-e2e` | Same as `/start {task-id}`, but **`/e2e` is bypassed** on the human's request : the task file gets the field `**E2E**: bypass — décision humaine du {date}`, `/e2e` plays no lane (measured skip), `/review` accepts it and flags it at the top of every PR. Combinable with `--no-code` and `--no-sonar`. |
-| `/start {task-id} --no-sonar` | Same as `/start {task-id}`, but **`/sonar` is bypassed** on the human's request : the task file gets the field `**Sonar**: bypass — décision humaine du {date}`, `/sonar` analyses nothing (measured skip) and hands over to `/lint-angular` ; the api-mail PR and the final report state that the debt is not measured. Combinable with `--no-code` and `--no-e2e`. |
+| `/start {task-id} --no-sonar` | Same as `/start {task-id}`, but **`/sonar` is bypassed** on the human's request : the task file gets the field `**Sonar**: bypass — décision humaine du {date}`, `/sonar` analyses nothing (measured skip) and hands over to `/mutation`, which still measures (task-592) ; the api-mail PR and the final report state that the debt is not measured. Combinable with `--no-code` and `--no-e2e`. |
 | `/start {task-id} --no-code` | Create the working branches and **stop**. Task stays in `wip-*` ; the human implements and runs `/review {task-id}` manually when ready. Escape hatch when `/develop` is unsuitable. |
 | `/develop {task-id}` | **Autonomous implementation + passe qualité** : write code + tests, build, test, run the integrated `/simplify` quality pass per eligible repo (quality-only, before the push — ex-`/forge-simplify`, fusionnée le 2026-08-31), publish DTOs / interop / SDK NuGet packages when contracts change, bump consumers, push, mark the green of each validated repo (`Tools/green/green.py mark`), hand off to `/review {task-id} --code` (revue anticipée, depuis le 2026-11-12). Frontends covered : `client-blazor`, `client-angular` (full git automation since 2026-12-10, branch from `feature/nova-mss-weda-integration`, TFS remote), `client-mobile` (full git automation). For mobile screens, calls `/stitch-design` first to get the design reference. See `agents/develop.md`. |
 | `/stitch-design {task-id}` | **Design sub-step of `/develop`** (mobile only). Ensures each `client-mobile` screen has a matching design in the Stitch project `client-mobile` (id `10088502293310567548`) — reuse if present, **create** via the Stitch MCP if missing (convention : screen title = component kebab-case name, e.g. `mail-list`). Logs the screenshot + HTML/CSS reference so `/develop` codes the Ionic screen against it. Stitch = design source of truth ; output is a **reference, not code**. Best-effort & non-blocking. Stand-alone form `/stitch-design {screen-name}` for manual design create/refresh. See `agents/stitch-design.md`. |
 | `/sonar {task-id}` | Best-effort SonarQube cleanup on `api-mail` (5 iterations max, accepts remaining issues). Standard step in the autonomous chain. Consigne un tableau de **KPIs qualité (baseline → final + Quality Gate)** dans le `## Sonar log` de la task — restitué par `/review` dans le body de la PR api-mail et dans le rapport de fin de cycle (on monitore toujours la qualité, jamais de fin de cycle silencieuse sur ce plan). See `agents/sonar.md`. |
+| `/mutation {task-id}` | **Mesure, non bloquante** (task-592) : Stryker.NET sur les fichiers de production d'`api-mail` modifiés par la task, contre leurs tests unitaires, dans une copie `git worktree` jetable où le projet de tests passe à `xunit.v3` (sous `xunit.v3.mtp-off`, faux 0 % détecté → aucun score). Écrit le `## Mutation log` (score par fichier, survivants des lignes modifiées), recopié par `/review` dans la PR api-mail. Après `/sonar`, avant `/lint-angular`. Skip clean si api-mail non touché. See `agents/mutation.md`. |
 | `/lint-mobile {task-id}` | Best-effort ESLint cleanup on `client-mobile` (Working dir `Client/Mobile/`). Plain Angular CLI : `ng lint --fix` then manual fixes, build (`npm run build`) + test (`npm test -- --watch=false --browsers=ChromeHeadless`) as the anti-regression net, 5 iterations max, accepts remaining errors. **Full git automation** (GitHub remote) : commits/pushes its fixes, unlike `/lint-angular`. Standard step in the autonomous chain, after `/lint-angular`, skip clean if client-mobile non touché. Hands off to `/e2e`. See `agents/lint-mobile.md`. |
 | `/verify-visual {task-id}` | **[À la demande, hors chaîne autonome depuis task-347]** — son seul cas bloquant (écran blanc, crash de navigation) est couvert par `/e2e`, contre le vrai backend. **Vérification visuelle** des écrans `client-mobile` touchés. Playwright headless (`Tools/visual-verify/`) : session factice, API mockée par fixtures (aucun backend, aucune donnée de santé), capture 390×844 par écran, **pairée à la référence Stitch** dans le `## Visual verify log` (recopié par `/review` dans la PR). Captures rangées par task (`e2e/screenshots/{task-id}/`, liens SHA-pinnés) **et copiées dans `Docs/epics/img/screens/client-mobile/{écran}.png`** (sous-répertoire par app) — l'**état visuel global de l'application**, intégré par `/tech-writer` dans la galerie « État visuel » du doc produit de l'EPIC. Bloquant **uniquement** sur écran blanc/crash de navigation (`questions/` + halt) ; écarts design/outillage = best-effort. Skip clean si aucun écran touché. Forme stand-alone `/verify-visual {screen-name}`. See `agents/verify-visual.md`. |
 | `/e2e {task-id}` | Socle + scénarios ajoutés ou montés de version sur mobile et Angular. Porte bloquante sur ce périmètre. Suites et parité complètes la nuit. Voir `agents/e2e.md`. |
@@ -1484,7 +1508,7 @@ Never modify without human arbitration:
 | `/recette {task-id} [ok\|ko]` | **[Poste, humain]** Recette d'une task aux PR ouvertes, dans l'environnement réel du poste (PSC, ports habituels, base de la boîte), avec un code jetable (`git worktree` dans `D:\recette\`). Bases de dev sauvegardées avant. `ok` → tout défait, `/merge` proposé. `ko` → tout défait, bases restaurées, constats dans `## Retours de recette` et passage de recette au `## Code Review Summary`, task en `wip-`, relance par `/pilote --reprendre`. Ne merge jamais. Voir `.claude/commands/recette.md`. |
 | `/merge {task-id} --i-tested` | **[Human only]** After the human has tested the US end-to-end on the open PRs, squash-merge each pushable PR (`client-angular` : `Tools/azdo/pr.sh complete {id}`), sync `develop` (`feature/nova-mss-weda-integration` for `client-angular`), delete the branches, move the task into `tasks/archived/archived-{task-id}[_{titre}].md`. Refuses without `--i-tested`, on `awaiting-us-completion` label, on red CI, or while the last complete **e2e night** is red (`Tools/e2e/nightly.py merge-check`, task-527 — except the PR whose task file carries `**Corrige la nuit**: {date}`). Never invoked by `/forge` — HAG (rule 10) stays. See `agents/merge.md`. |
 | `/tech-writer E{NNN}` | Refresh `Docs/epics/E{NNN}-{slug}.md` from all tasks that declare `**Epic**: E{NNN}` — y compris la galerie **« État visuel de l'application »** (copies d'écran de `Docs/epics/img/screens/{app}/` appartenant à l'EPIC, embeds relatifs, libellés produit). Called automatically at the tail of `/review` ; can be run manually for retro-generation or `--refresh`. See `agents/technical-writer.md`. |
-| `/forge` | Loop autonome : pour chaque `tasks/todo-task-*.md`, déclenche `/start` → `/develop` (code + passe qualité `/simplify`) → `/sonar` → `/lint-angular` → `/lint-mobile` → `/e2e` → `/review` → `/tech-writer`. Séquentiel dans un couloir ; plusieurs couloirs (une machine chacun) tournent en parallèle, arbitrés par `Tools/lanes/lane.sh claim` — voir « Couloirs parallèles ». Stop sur la première task qui échoue (écrit `questions/`, passe à la suivante). Agrège chaque task validée sur une **branche staging par run** `forge/hpf-staging-task-{début}-{fin}-{date}-{couloir}` (fraîche depuis `develop`, par repo pushable, best-effort) pour test du lot complet — voir « Branche staging par run `/forge` ». Chaque tâche joue son socle et ses scénarios créés avant la PR. **Ne déclenche jamais `/merge`**, n'ouvre **aucune** PR staging → develop — HAG, règle 10. |
+| `/forge` | Loop autonome : pour chaque `tasks/todo-task-*.md`, déclenche `/start` → `/develop` (code + passe qualité `/simplify`) → `/sonar` → `/mutation` → `/lint-angular` → `/lint-mobile` → `/e2e` → `/review` → `/tech-writer`. Séquentiel dans un couloir ; plusieurs couloirs (une machine chacun) tournent en parallèle, arbitrés par `Tools/lanes/lane.sh claim` — voir « Couloirs parallèles ». Stop sur la première task qui échoue (écrit `questions/`, passe à la suivante). Agrège chaque task validée sur une **branche staging par run** `forge/hpf-staging-task-{début}-{fin}-{date}-{couloir}` (fraîche depuis `develop`, par repo pushable, best-effort) pour test du lot complet — voir « Branche staging par run `/forge` ». Chaque tâche joue son socle et ses scénarios créés avant la PR. **Ne déclenche jamais `/merge`**, n'ouvre **aucune** PR staging → develop — HAG, règle 10. |
 | `/status` | Quick status in < 10 lines |
 | `/pilote {task …} [--on forge-N …] \| --test \| --etat` | **[Poste, session Orca]** Répartit les tasks listées par l'humain sur les VM libres : un worker Orca par VM joue `/start {task-id}` (cycle complet), les tasks en surnombre attendent en file et partent quand une VM se libère ; tasks sérialisées sur un porteur de contrat ou le plan de contrôle ; rapport d'ensemble, notification. **Ne lance jamais `/forge`**, jamais de merge, rien ne se code sur le poste depuis Orca. `--test` : `/status` en lecture seule sur chaque VM. See `.claude/commands/pilote.md`. |
 | `Tools/timing/report.sh` | **[Outil, pas une commande de chaîne]** Lecture du journal de mesure `metrics/timings.jsonl` : `--task {id}` (coût d'un cycle), `--task {id} --sync` (régénère la section `## Timings` du task file), `--last N` (derniers cycles), `--by-kind` (combien de builds / suites / scans par task, et ce qu'ils coûtent — le tableau qui valide une optimisation). Voir `Tools/timing/README.md`. |

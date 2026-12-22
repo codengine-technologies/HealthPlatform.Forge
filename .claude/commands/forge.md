@@ -13,7 +13,7 @@ For each `tasks/todo-task-*.md` (lowest task-id first), run the full
 autonomous chain :
 
 ```
-/start {task-id} → /develop → /review --code → /sonar → /lint-angular → /lint-mobile → /e2e → /review → /tech-writer
+/start {task-id} → /develop → /review --code → /sonar → /mutation → /lint-angular → /lint-mobile → /e2e → /review → /tech-writer
 ```
 
 Chaque tâche joue le socle et ses scénarios ajoutés ou montés de version avant sa PR. La staging sert à la recette humaine.
