@@ -17933,3 +17933,7 @@
 {"ts":"2026-12-22T13:42:23+01:00","run_id":"-","type":"step","task":"task-589","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":137428}
 {"ts":"2026-12-22T13:42:42+01:00","run_id":"-","type":"step_start","task":"task-591","step":"tech-writer"}
 {"ts":"2026-12-22T13:43:26+01:00","run_id":"-","type":"step","task":"task-591","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":43611}
+{"ts":"2026-12-22T13:44:48+01:00","run_id":"-","type":"step_start","task":"task-588","step":"lint-angular"}
+{"ts":"2026-12-22T13:44:48+01:00","run_id":"-","type":"step","task":"task-588","step":"lint-angular","status":"skipped","note":"client-angular non touché","iterations":null,"duration_ms":177}
+{"ts":"2026-12-22T13:44:52+01:00","run_id":"-","type":"step_start","task":"task-588","step":"lint-mobile"}
+{"ts":"2026-12-22T13:44:52+01:00","run_id":"-","type":"step","task":"task-588","step":"lint-mobile","status":"skipped","note":"client-mobile non touché","iterations":null,"duration_ms":174}

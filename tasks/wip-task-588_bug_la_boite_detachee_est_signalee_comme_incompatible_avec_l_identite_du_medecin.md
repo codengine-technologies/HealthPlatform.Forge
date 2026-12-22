@@ -244,6 +244,8 @@ Empreinte BugHunter 90428534f10bad5e1be2e4652b3882c3aa3e2c7fe13ae4810c3a1c65c479
 | /develop | ok | 1 h 14 min | 2 (1 min 15 s) | 1 (32 min 25 s) | — | api-mail 2B/1T |
 | /review-code | ok | 2 min 16 s | — | — | — | — |
 | /sonar | ok | 39 min 49 s | 1 (1 min 33 s) | 5 (36 min 20 s) | 2 (1 min 08 s) | 1 itération(s), api-mail 1B/5T |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | **Total cycle** | | **1 h 57 min** | **3 (2 min 49 s)** | **6 (1 h 08 min)** | **2 (1 min 08 s)** | |
 
 ## Develop log
@@ -329,3 +331,8 @@ Empreinte BugHunter 90428534f10bad5e1be2e4652b3882c3aa3e2c7fe13ae4810c3a1c65c479
 | Coverage (projet) | 97,4 % | 97,5 % | +0,1 pt |
 | Duplication | 0,2 % | 0,2 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+## Lint log
+
+- /lint-angular : skipped — client-angular non touché.
+- /lint-mobile : skipped — client-mobile non touché.
