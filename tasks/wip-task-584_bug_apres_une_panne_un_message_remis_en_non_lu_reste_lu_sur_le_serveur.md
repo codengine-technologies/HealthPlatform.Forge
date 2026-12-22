@@ -379,6 +379,34 @@ Règle 1b (comportement → test → preuve rouge) :
   - ajouter un cas « autre utilisateur de la base » à `DeletingANeverAttemptedAction_…`, comme en a déjà `DeletePendingActionAsync` ;
   - le dépôt en mémoire de `BugHunterTests`, repris tel quel conformément à la DoD, ne configure pas `DeleteNeverAttemptedAsync` et passe donc toujours par la suppression ordinaire. Le résultat final reste juste.
 
+## Sonar log
+
+**Itérations** : 1 (analyse du code approuvé `25d916b6`, aucune issue sur le code neuf — rien à corriger).
+SonarQube 26.12, projet `healthplatform-api-mail`.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | = |
+| New coverage | 98.2 % | 100.0 % | +1.8 |
+| New bugs / vulnérabilités / smells | 0 / 0 / 0 | 0 / 0 / 0 | = |
+| New duplication | — | 0.0 % | — |
+| Bugs / Vulnérabilités / Smells (projet) | 11 / 4 / 9 | 11 / 4 / 9 | = |
+| Security hotspots | 0 | 0 | = |
+| Coverage projet | 97.5 % | 97.4 % | −0.1 |
+| Duplication | 0.2 % | 0.2 % | = |
+| Ratings fiabilité / sécurité / maintenabilité | C / D / A | C / D / A | = |
+
+- La baisse de 0,1 point de couverture projet vient du flaky ci-dessous (un test échoué pendant la passe
+  de couverture), pas du code de la task : couverture du code neuf à 100 %.
+- **Flaky pré-existant** pendant la passe de couverture :
+  `MailClientSessionManagerCoverageTests.LockImapFolderAsync_WhenCancelledAsTheLockIsGranted_ReleasesItAndThrows`
+  (course annulation / libération, même famille que le flaky SMTP vu au `/develop`). Fichier non touché par la
+  task ; rejoué seul 3 fois : vert. Le vert marqué par `/develop` sur `25d916b6` tient (aucun code modifié ici),
+  pas de nouveau marquage.
+- Aucune règle corrigée à la main : rien à reporter dans `conventions/csharp.md`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-584 --sync` — ne pas éditer à la main)*
@@ -388,4 +416,5 @@ Règle 1b (comportement → test → preuve rouge) :
 | /start | ok | 39 s | — | — | — | — |
 | /develop | ok | 43 min 25 s | 9 (3 min 24 s) | 12 (1 h 10 min) | — | api-mail 9B/12T |
 | /review-code | ok | 2 min 24 s | — | — | — | — |
-| **Total cycle** | | **46 min 29 s** | **9 (3 min 24 s)** | **12 (1 h 10 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 38 min 42 s | 1 (1 min 47 s) | 5 (33 min 22 s) | 2 (1 min 21 s) | 1 itération(s), api-mail 1B/5T |
+| **Total cycle** | | **1 h 25 min** | **10 (5 min 12 s)** | **17 (1 h 43 min)** | **2 (1 min 21 s)** | |
