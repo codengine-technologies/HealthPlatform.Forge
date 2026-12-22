@@ -340,6 +340,10 @@ Empreinte BugHunter f77d3aa91b3f40ee42def13c181126034fe0d0b908a9586f1a0e51d6d757
 - Green marked : api-mail 25d916b6.
 - Next step : /review task-584 --code
 
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/432 — label `awaiting-human-merge`
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -378,6 +382,15 @@ Règle 1b (comportement → test → preuve rouge) :
 - Suggestions (non bloquantes) :
   - ajouter un cas « autre utilisateur de la base » à `DeletingANeverAttemptedAction_…`, comme en a déjà `DeletePendingActionAsync` ;
   - le dépôt en mémoire de `BugHunterTests`, repris tel quel conformément à la DoD, ne configure pas `DeleteNeverAttemptedAsync` et passe donc toujours par la suppression ordinaire. Le résultat final reste juste.
+
+### Passage 3 (validation finale) — APPROVED
+
+- Build + tests : vert de /develop réutilisé (api-mail `25d916b6`, `green.py check` = 0). Suite complète rejouée aussi par la passe de couverture /sonar : verte, sauf un flaky d'annulation pré-existant (fichier non touché), vert rejoué seul 3 fois.
+- Diff depuis l'approbation (`25d916b6..HEAD`) : vide (ni /sonar ni lint n'ont modifié de code) : pas de nouvelle relecture.
+- Synchronisation avec `origin/develop` : déjà à jour, sans conflit.
+- DoD : BugHunter rouge → vert (Develop log) ; branches couvertes, suites vertes ; intégration rouge → vert pour chaque comportement (règle 1b, passage 2) ; aucun parcours médecin modifié, donc aucun scénario E2E à versionner (socle rejoué vert) ; prévention `effet-possible-apres-panne` dans `conventions/csharp.md`.
+- E2E : vert (socle, deux voies, parité verte).
+- contract_impact.py check : aucun impact pour api-mcp, client-mobile et client-angular.
 
 ## Sonar log
 
@@ -443,4 +456,6 @@ Flaky : aucun. Quarantaines : aucune. Divergences ouvertes : aucune. Écrans mod
 | /lint-angular | skipped | 0.2 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 46 s | — | — | — | e2e ×2 (3 min 18 s) |
-| **Total cycle** | | **1 h 28 min** | **10 (5 min 12 s)** | **17 (1 h 43 min)** | **2 (1 min 21 s)** | |
+| /review | ok | 1 min 00 s | — | — | — | — |
+| /tech-writer | skipped | 0.1 s | — | — | — | no EPIC linked |
+| **Total cycle** | | **1 h 29 min** | **10 (5 min 12 s)** | **17 (1 h 43 min)** | **2 (1 min 21 s)** | |

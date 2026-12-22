@@ -17843,3 +17843,7 @@
 {"ts":"2026-12-22T12:35:14+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-584","step":"e2e","status":"ok","note":"","iterations":null,"duration_ms":226268}
 {"ts":"2026-12-22T12:25:01+01:00","run_id":"-","type":"step_start","task":"task-587","step":"review-code"}
 {"ts":"2026-12-22T12:31:05+01:00","run_id":"-","type":"step","task":"task-587","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":364060}
+{"ts":"2026-12-22T12:35:28+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-584","step":"review"}
+{"ts":"2026-12-22T12:36:28+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-584","step":"review","status":"ok","note":"","iterations":null,"duration_ms":60066}
+{"ts":"2026-12-22T12:36:29+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-584","step":"tech-writer"}
+{"ts":"2026-12-22T12:36:29+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-584","step":"tech-writer","status":"skipped","note":"no EPIC linked","iterations":null,"duration_ms":196}
