@@ -17769,3 +17769,12 @@
 {"ts":"2026-12-22T11:46:39+01:00","run_id":"-","type":"step_start","task":"task-591","step":"start"}
 {"ts":"2026-12-22T11:47:01+01:00","run_id":"-","type":"step","task":"task-588","step":"start","status":"ok","note":"","iterations":null,"duration_ms":39330}
 {"ts":"2026-12-22T11:47:32+01:00","run_id":"-","type":"step","task":"task-591","step":"start","status":"ok","note":"","iterations":null,"duration_ms":52203}
+{"ts":"2026-12-22T11:47:42+01:00","run_id":"-","type":"step_start","task":"task-591","step":"develop"}
+{"ts":"2026-12-22T11:54:53+01:00","run_id":"-","type":"cmd","task":"task-591","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.api.tests --filter FullyQualifiedName~ScenarioCatalogTests","duration_ms":56634,"exit_code":0}
+{"ts":"2026-12-22T12:16:42+01:00","run_id":"-","type":"cmd","task":"task-591","step":"develop","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npm run build","duration_ms":49512,"exit_code":0}
+{"ts":"2026-12-22T12:19:03+01:00","run_id":"-","type":"cmd","task":"task-591","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npm test","duration_ms":136658,"exit_code":0}
+{"ts":"2026-12-22T12:20:48+01:00","run_id":"-","type":"cmd","task":"task-591","step":"develop","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npm run build","duration_ms":42725,"exit_code":0}
+{"ts":"2026-12-22T12:23:04+01:00","run_id":"-","type":"cmd","task":"task-591","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npm test","duration_ms":135932,"exit_code":0}
+{"ts":"2026-12-22T12:24:41+01:00","run_id":"-","type":"cmd","task":"task-591","step":"develop","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln","duration_ms":79156,"exit_code":0}
+{"ts":"2026-12-22T13:27:49+01:00","run_id":"-","type":"cmd","task":"task-591","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test HealthPlatform.Api.Mail.sln","duration_ms":2021807,"exit_code":0}
+{"ts":"2026-12-22T13:28:32+01:00","run_id":"-","type":"step","task":"task-591","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":6049571}
