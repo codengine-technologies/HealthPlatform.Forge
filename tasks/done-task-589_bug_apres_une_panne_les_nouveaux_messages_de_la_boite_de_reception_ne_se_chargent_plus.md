@@ -278,7 +278,8 @@ Empreinte BugHunter 70a53e98b2ef8e6494589ce8ed0aa89c7c69331213b06241be524ba48049
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 4 min 24 s | — | — | — | e2e ×2 (3 min 45 s) |
-| **Total cycle** | | **2 h 37 min** | **3 (3 min 53 s)** | **7 (1 h 39 min)** | **2 (1 min 09 s)** | |
+| /review | ok | 31 min 46 s | 1 (35 s) | 1 (30 min 16 s) | — | api-mail 1B/1T |
+| **Total cycle** | | **3 h 09 min** | **4 (4 min 29 s)** | **8 (2 h 09 min)** | **2 (1 min 09 s)** | |
 
 ## Develop log
 - Repos touched : api-mail

@@ -17985,3 +17985,7 @@
 {"ts":"2026-12-22T14:23:56+01:00","run_id":"-","type":"step","task":"task-588","step":"review-code","status":"ok","note":"synchronisation 1","iterations":null,"duration_ms":36972}
 {"ts":"2026-12-22T14:24:56+01:00","run_id":"-","type":"step_start","task":"task-588","step":"sonar"}
 {"ts":"2026-12-22T14:24:56+01:00","run_id":"-","type":"step","task":"task-588","step":"sonar","status":"skipped","note":"synchronisation, analyse non rejouée","iterations":null,"duration_ms":292}
+{"ts":"2026-12-22T14:25:58+01:00","run_id":"-","type":"step_start","task":"task-589","step":"review"}
+{"ts":"2026-12-22T14:26:51+01:00","run_id":"-","type":"cmd","task":"task-589","step":"review","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln","duration_ms":35829,"exit_code":0}
+{"ts":"2026-12-22T14:57:07+01:00","run_id":"-","type":"cmd","task":"task-589","step":"review","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test HealthPlatform.Api.Mail.sln --no-build","duration_ms":1816243,"exit_code":0}
+{"ts":"2026-12-22T14:57:45+01:00","run_id":"-","type":"step","task":"task-589","step":"review","status":"ok","note":"","iterations":null,"duration_ms":1906875}
