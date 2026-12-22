@@ -3337,6 +3337,30 @@ commande des candidates.
 
 ---
 
+### agregat-a-la-generation-courante — Une lecture qui agrège des messages a le même périmètre que la lecture d'un message
+
+**Règle** : convention projet (identité d'un message = dossier + génération + UID, task-179), invisible au lint et à Sonar.
+
+**Piège** (task-586, BugHunter) : `PatientRepository.GetWithUnreadMailsAsync` (tableau de bord « patients avec courrier
+non lu ») joignait les documents à `Mails` sans filtre de génération. Une ligne d'une ancienne génération, écrite
+tardivement avant la synchronisation suivante, faisait réapparaître le patient avec un « dernier non-lu » que
+`GetMailAsync` ne trouvait pas. Les lectures d'un message filtraient la génération, pas l'agrégat.
+
+**Consigne** :
+- tout compteur, liste ou tableau de bord construit sur `Mails` (directement ou par `MailMedicalDocuments.Mail`) passe par
+  `MailHandlingQueries.CurrentGeneration(db, …)`, comme les lectures base-d'abord ;
+- depuis une autre table, filtrer par `currentMailIds.Contains(x.MailId)` sur cette même requête, sans réécrire le
+  prédicat de génération à la main ;
+- un test qui sème un dossier de génération connue sème aussi une ligne d'une autre génération, et affirme qu'elle ne
+  compte pas.
+
+**Preuve** : `BugHunterTests.UnCourrierPerimeNeDoitPasFaireReapparaitreLePatientParmiLesNonLus` et
+`PatientsWithUnreadMailsEndToEndTests` (vraie pile HTTP, PostgreSQL), rouges avant le correctif.
+
+**Origine** : task-586 (/develop). **Occurrences** : 1
+
+---
+
 ### test-de-program-main-sans-environnement-ambiant — Un test qui joue `Program.Main` écrit tous les prérequis du démarrage dans son dossier de contenu
 
 **Règle** : convention projet (isolation des tests d'intégration), invisible au lint et à Sonar.
@@ -4168,3 +4192,23 @@ sont fournis sans nom, utiliser un nom neutre. Ne jamais journaliser de nom de f
 
 **Preuve** — Vérifier dans GreenMail les octets de chaque pièce remise, y compris depuis un brouillon.
 Un statut HTTP de succès ne prouve pas que le destinataire a reçu le fichier.
+
+---
+
+## effet-possible-apres-panne — Une action rendue à la file a pu porter
+
+**Occurrences : 1** (task-584, BugHunter BH-f77d3aa91b3f40ee).
+
+Le `STORE` de « lu » était accepté par le serveur, puis la fermeture du dossier échouait. La propagation comptait
+l'ensemble comme un échec et rendait l'action à la file. Le geste « non lu » qui suivait la prenait pour un geste
+jamais parti, l'annulait et n'envoyait rien. Le message restait lu sur le serveur.
+
+**Consigne** — Une commande acceptée par le serveur a produit son effet : la panne d'une étape de nettoyage qui la
+suit (fermeture, invalidation de cache) se journalise, elle ne fait pas échouer l'opération. Une action rendue à la
+file après une réclamation a été confiée au serveur : son effet est possible. Elle ne s'annule jamais contre un geste
+opposé sans que ce geste parte à son tour. Le marqueur est l'instant de réclamation (`ClaimedAt`), gardé quand
+l'action est rendue.
+
+**Preuve** — `FlagPropagationOutageEndToEndTests` (vrai Dovecot, panne injectée après une commande appliquée par le
+serveur, par `ScriptedImapClientWrapperFactory`) lit les drapeaux sur le serveur et `IsRead` en base. Avant correction,
+la fermeture en échec et la réponse de `STORE` perdue laissaient toutes deux `\Seen` sur le serveur.
