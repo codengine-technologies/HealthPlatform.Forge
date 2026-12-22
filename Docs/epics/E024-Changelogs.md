@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques (ingénierie, backlog, dette)
 > **Vue produit** : [E024-messagerie-premium-traiter-deleguer-bouc.md](E024-messagerie-premium-traiter-deleguer-bouc.md)
-> **Dernière mise à jour** : 2026-12-20
+> **Dernière mise à jour** : 2026-12-22
 
 ---
 
@@ -817,6 +817,23 @@
   2 mobiles réutilisés à empreinte identique. Le parcours clavier a échoué en préparation lors du premier
   passage puis réussi sur la voie seule. Le diagnostic commun reste suivi dans task-574.
 
+### v0.17 — task-591 — L'assistant IA ouvert depuis une sélection remplace la vue chat (weda2, catalogue api-mail)
+
+- État `done`, recette humaine en attente. PR [api-mail #433](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/433)
+  (catalogue seul) et [weda2 #12789](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12789).
+  `client-mobile` non concerné : l'assistant y est une page à part, sans volet partagé avec la conversation.
+- Cause : `MssMailComponent` posait l'état de l'assistant à côté de celui de la vue chat, et le gabarit donne la
+  priorité à la conversation. L'assistant restait actif, invisible, et réapparaissait à la fermeture du fil.
+- Correctif dans `libs/mss/src/features/mail/services/mail-state.service.ts` : `openAiChat()` ferme la conversation,
+  `openConversation()` ferme l'assistant (`closeAiChat()`, qui oublie les messages confiés). Le composant délègue
+  au service ; sa méthode privée `closeAiChat` disparaît.
+- Tests : 4 tests unitaires du service et un test de composant (`mss-mail.component.ai-conversation.spec.ts`, avec
+  et sans volet de lecture), vus rouges avant le correctif. mss-lib : 232 fichiers, 2 940 tests verts. Aucun code
+  serveur, aucun contrat, aucun impact sur les consommateurs (`contract_impact.py`).
+- `E2E-AI-003` v1 (angular requis, mobile non applicable) : vu rouge par deux mutations servies (assistant non
+  affiché, puis assistant qui réapparaît), puis vert. Porte finale verte sur `socle,E2E-AI-003`, un flaky connu
+  (E2E-COMPOSE-001 angular, 12 occurrences). Sonar sans objet (aucun fichier C#), lint MSS propre.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -898,11 +915,11 @@
 
 ---
 
-## Annexe B — Inventaire fonctionnel daté (2026-12-20)
+## Annexe B — Inventaire fonctionnel daté (2026-12-22)
 
-- 19 tâches historiques, dont 15 archivées (453, 454, 456, 457, 459, 466, 486, 487, 488, 492, 493, 494, 504, 524, 532),
-  une en validation (556) et trois abandonnées (458, 462, 465).
-- Scénarios e2e de l'EPIC au catalogue : 27 (E2E-CONV-006 v1, E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003, E2E-FOLDER-005, E2E-FOLDER-006, E2E-FOLDER-007, E2E-BIO-004, E2E-BIO-007, E2E-DETAIL-006, E2E-TAG-001, E2E-TAG-002,
+- 20 tâches historiques, dont 15 archivées (453, 454, 456, 457, 459, 466, 486, 487, 488, 492, 493, 494, 504, 524, 532),
+  deux en validation (556, 591) et trois abandonnées (458, 462, 465).
+- Scénarios e2e de l'EPIC au catalogue : 28 (E2E-AI-003 v1, E2E-CONV-006 v1, E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003, E2E-FOLDER-005, E2E-FOLDER-006, E2E-FOLDER-007, E2E-BIO-004, E2E-BIO-007, E2E-DETAIL-006, E2E-TAG-001, E2E-TAG-002,
   E2E-TAG-003, E2E-TRIAGE-001 v2, E2E-TRIAGE-002, E2E-TRIAGE-006, E2E-TRIAGE-007, E2E-TRIAGE-008, E2E-SHARED-003,
   E2E-ASSIGN-001 v2, E2E-ASSIGN-002, E2E-ASSIGN-003, E2E-CONV-001, E2E-CONV-002, E2E-CONV-004, E2E-SETTINGS-007,
   E2E-WEDA-004). task-532 a monté E2E-FOLDER-005 en v2. task-494 a aussi versionné deux scénarios d'autres EPIC : E2E-MAIL-006 v2 et E2E-RING-005 v2.
@@ -931,3 +948,4 @@
 | task-532 | Pastille du dossier juste après une action de dossier : invalidation du cache de l'arbre des dossiers, E2E-FOLDER-005 v2 ; corrige la nuit e2e du 2026-12-15 | `archived` (PRs #405, #151, Azure 12519) |
 | task-488 | Réponse : ne citer que le message d'origine — texte propre, case « Inclure le message d'origine », retrait vers un destinataire nouveau, attente du texte en cours d'analyse et refus 503 ; E2E-QUOTE-001/002/003 | `archived` (PRs #84, #407, #17, #153, Azure 12529) |
 | task-556 | Lecture de la copie reçue à l’ouverture du fil, bulle unique et compteur du dossier actualisé | `done` (PRs #423, #162, Azure 12704) |
+| task-591 | L'assistant IA ouvert depuis une sélection remplace la vue chat, et la vue chat ouverte ensuite ferme l'assistant (weda2) ; E2E-AI-003 | `done` (PRs #433, Azure 12789) |

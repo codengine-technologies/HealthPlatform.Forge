@@ -1,14 +1,15 @@
 # E024 — Messagerie premium : traiter, déléguer, boucler
 
 > **Statut** : 🟡 Les 12 fonctionnalités retenues sont validées. Le correctif de lecture des réponses envoyées
-> à sa propre boîte attend la validation du praticien (task-556). La relance sans réponse et les notes
+> à sa propre boîte attend la validation du praticien (task-556), comme celui de l'assistant ouvert depuis
+> une sélection pendant la vue chat (task-591). La relance sans réponse et les notes
 > internes ont été retirées du périmètre.
 > Le 2026-11-12, toutes les features prévues avaient
 > été retirées du backlog ; une partie y est revenue le 2026-11-13.
-> **Version** : 0.16
+> **Version** : 0.17
 > **Auteur** : PO forge (task-453)
 > **Modèle** : task-driven
-> **Dernière mise à jour** : 2026-12-20
+> **Dernière mise à jour** : 2026-12-22
 > **Vue ingénierie** : [E024-Changelogs.md](E024-Changelogs.md)
 
 ---
@@ -26,7 +27,7 @@
 - [7. Contraintes et hypothèses](#7-contraintes-et-hypothèses)
 - [8. Critères d'acceptation de l'EPIC](#8-critères-dacceptation-de-lepic)
 - [9. Hors périmètre](#9-hors-périmètre)
-- [État de couverture (2026-12-20)](#état-de-couverture-2026-12-20)
+- [État de couverture (2026-12-20)](#état-de-couverture-2026-12-22)
 - [Synthèse fonctionnelle des changelogs](#synthèse-fonctionnelle-des-changelogs)
 
 <!-- toc:end -->
@@ -86,6 +87,7 @@ disparaissent jamais parce que le message a été rangé ailleurs, depuis la pla
 | Notes internes | Laisser sur un message une note visible des seules personnes de la boîte | task-458 | ❌ Abandonnée (décision humaine du 2026-12-13) |
 | Liste en conversation plus sobre | En vue Conversation, voir chaque fil sur une seule ligne, avec une petite bulle et le nombre de messages du fil à côté de l'objet. La ligne reste en gras tant qu'un message du fil est non lu dans le dossier affiché, même si le dernier message est lu. Le fil s'ouvre en conversation au lieu de se déplier sous la ligne ; l'ouvrir lit ses messages reçus, et la ligne perd son gras. La vue Liste ne change pas : une ligne par message | task-494 | ✅ Livrée et validée |
 | Lecture des réponses envoyées à sa propre boîte | Ouvrir le fil pour marquer la copie reçue comme lue. La réponse apparaît une seule fois dans la conversation. | task-556 | 🟡 Correctif en attente de validation |
+| Assistant ou conversation : le dernier geste l'emporte | Sur l'application web, en vue Conversation, demander l'assistant sur des messages sélectionnés alors qu'un fil est ouvert : l'assistant remplace la conversation et travaille sur la sélection. Le fermer ramène le volet habituel. Ouvrir ensuite un fil remplace l'assistant, qui ne revient pas quand on quitte le fil | task-591 | 🟡 Correctif en attente de validation |
 | Page d'arrivée au choix | Choisir, dans ses paramètres, la page sur laquelle la messagerie s'ouvre : le tableau de bord ou la liste des messages. Le choix se fait par deux cartes illustrées, s'enregistre d'un geste et vaut à la prochaine entrée, sur l'application web, dans Weda et sur l'application mobile (onglets « Accueil » et « Messages »). Il est propre à la personne, dans la boîte ouverte. Tant que rien n'est choisi, rien ne change. Un lien direct vers un message ou l'envoi d'un document depuis Weda l'emporte toujours | task-504 | ✅ Livrée et validée |
 | Actions de dossier | Dans le menu ⋯ du dossier, marquer tous les messages comme lus ou traités, ou afficher les résultats à acquitter. Le compteur choisi détermine la première action proposée. « Annuler » permet de revenir sur la lecture ou le traitement juste après le geste. La pastille du dossier suit le geste aussitôt. | task-524, task-532 | ✅ Livrée et validée |
 
@@ -217,7 +219,7 @@ praticien le souhaite, mais il n'encombre ni « Bio à acquitter » ni le tablea
 
 ---
 
-## État de couverture (2026-12-20)
+## État de couverture (2026-12-22)
 
 | Feature | Statut | Couverture | Tasks contributives |
 |---|---|---|---|
@@ -233,11 +235,12 @@ praticien le souhaite, mais il n'encombre ni « Bio à acquitter » ni le tablea
 | Notes internes | ❌ Abandonnée (décision humaine du 2026-12-13) | — | task-458 |
 | Liste en conversation plus sobre | ✅ Livrée et validée | 100 % | task-494 |
 | Lecture des réponses envoyées à sa propre boîte | 🟡 Correctif en attente de validation | 100 % livré | task-556 |
+| Assistant ou conversation : le dernier geste l'emporte | 🟡 Correctif en attente de validation | 100 % livré | task-591 |
 | Page d'arrivée au choix | ✅ Livrée et validée | 100 % | task-504 |
 | Actions de dossier | ✅ Livrée et validée | 100 % | task-524, task-532 |
 
 **12 fonctionnalités validées sur 12 retenues.** La recette du correctif de lecture des réponses
-envoyées à sa propre boîte reste à faire sur le web et sur mobile.
+envoyées à sa propre boîte reste à faire sur le web et sur mobile, et celle du correctif de l'assistant sur le web.
 
 ---
 
@@ -377,6 +380,12 @@ envoyées à sa propre boîte reste à faire sur le web et sur mobile.
 - **v0.16 — Une réponse à sa propre boîte se lit en ouvrant le fil.** Sur le web et sur mobile, la réponse
   apparaît une seule fois. Si sa copie reçue était le dernier message non lu, la ligne perd le gras et la barre
   bleue dès le retour à la liste. Le compteur du dossier baisse sans rechargement (task-556).
+
+- **v0.17 — L'assistant ne reste plus caché derrière la conversation.** Sur l'application web, en vue Conversation,
+  le dernier geste décide de ce que montre le volet de lecture. Demander l'assistant sur des messages sélectionnés
+  pendant qu'un fil est ouvert affiche l'assistant, qui travaille sur ces messages ; le fermer ramène le volet
+  habituel. Ouvrir un fil pendant que l'assistant est ouvert affiche la conversation, et l'assistant ne réapparaît
+  plus quand on la quitte. Un parcours automatique vérifie les deux sens (task-591).
 
 ### Conformité réglementaire
 

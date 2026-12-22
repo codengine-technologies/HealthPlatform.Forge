@@ -156,7 +156,8 @@ recette ou de l'e2e). Aucune donnée réelle de patient.
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 6 min 01 s | — | — | — | e2e ×2 (3 min 49 s) |
 | /review | ok | 3 min 08 s | 1 (1 min 18 s) | — | — | api-mail 1B/0T |
-| **Total cycle** | | **1 h 53 min** | **4 (4 min 09 s)** | **4 (39 min 11 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 43 s | — | — | — | — |
+| **Total cycle** | | **1 h 54 min** | **4 (4 min 09 s)** | **4 (39 min 11 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (45 s)
 
