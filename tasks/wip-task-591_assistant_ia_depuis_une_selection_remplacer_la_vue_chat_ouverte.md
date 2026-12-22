@@ -153,6 +153,7 @@ recette ou de l'e2e). Aucune donnée réelle de patient.
 | /review-code | ok | 1 min 25 s | — | — | — | — |
 | /sonar | skipped | 0.2 s | — | — | — | aucun fichier analysé par Sonar |
 | /lint-angular | ok | 1 min 27 s | — | — | — | — |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | **Total cycle** | | **1 h 44 min** | **3 (2 min 51 s)** | **4 (39 min 11 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (45 s)
@@ -218,3 +219,7 @@ Sonar : non joué — aucun fichier analysé par Sonar dans le diff d'api-mail (
 - Base : origin/feature/nova-mss-weda-integration ; périmètre tag:scope:mss (`nx affected -t lint`, 4 tâches vertes, 0 erreur).
 - Fichiers touchés relus par `eslint --format json` et attribués par `git diff -U0` : 10 avertissements, tous sur des lignes existantes (`max-lines`, `jsdoc/require-example`), 0 sur les lignes de la task.
 - lint clean → aucune correction, aucun commit ; vert de /develop toujours valide (907fe52f).
+
+## Lint mobile log
+
+- skipped — client-mobile non touché (absent des Repos, arbre propre)
