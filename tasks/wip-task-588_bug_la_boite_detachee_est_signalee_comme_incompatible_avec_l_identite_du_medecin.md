@@ -243,7 +243,8 @@ Empreinte BugHunter 90428534f10bad5e1be2e4652b3882c3aa3e2c7fe13ae4810c3a1c65c479
 | /start | ok | 39 s | — | — | — | — |
 | /develop | ok | 1 h 14 min | 2 (1 min 15 s) | 1 (32 min 25 s) | — | api-mail 2B/1T |
 | /review-code | ok | 2 min 16 s | — | — | — | — |
-| **Total cycle** | | **1 h 17 min** | **2 (1 min 15 s)** | **1 (32 min 25 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 39 min 49 s | 1 (1 min 33 s) | 5 (36 min 20 s) | 2 (1 min 08 s) | 1 itération(s), api-mail 1B/5T |
+| **Total cycle** | | **1 h 57 min** | **3 (2 min 49 s)** | **6 (1 h 08 min)** | **2 (1 min 08 s)** | |
 
 ## Develop log
 
@@ -307,3 +308,24 @@ Empreinte BugHunter 90428534f10bad5e1be2e4652b3882c3aa3e2c7fe13ae4810c3a1c65c479
 - Suggestions (non bloquantes) :
   - ⚠️ `StaleClientEmailMailboxManagementIntegrationTests.SeedAsync` : le cas « autre professionnel » dépend de l'ordre du seed (ancrage sur le rattachement le plus ancien) ; les prémisses le révéleraient.
   - Hors périmètre (règle 6, déjà noté dans la task) : le traitement de `MAILBOX_NOT_ATTACHED` par l'écran Angular n'est pas vérifié — à porter à l'humain au HAG.
+
+## Sonar log
+
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 97,3 %, 0 issue new-code, 0 hotspot à revoir (SonarQube 26.12 : requête hotspots par `project`).
+- Phase 1 — Issues fixées : 0 — Tests ajoutés : 0 (aucun finding).
+- Phase 2 (legacy) : non jouée (best-effort, optionnelle : dette préexistante hors du périmètre de ce correctif ; une itération coûte ≈ 40 min de suite instrumentée). Itérations 0 / 5.
+- Build / tests (Release, couverture) : ✓ green — 9 368 tests, 0 échec.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 97,2 % | 97,3 % | +0,1 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,4 % | 97,5 % | +0,1 pt |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
