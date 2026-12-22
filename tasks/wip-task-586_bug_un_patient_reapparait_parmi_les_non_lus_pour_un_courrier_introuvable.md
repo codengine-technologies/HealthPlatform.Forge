@@ -205,4 +205,32 @@ Empreinte BugHunter a6deeabd1920aec01afdd21ab54620a365f11da1e80d0cfd949078ed937a
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 39 s | — | — | — | — |
-| **Total cycle** | | **39 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 41 min 40 s | 3 (1 min 43 s) | 5 (32 min 12 s) | — | api-mail 3B/5T |
+| **Total cycle** | | **42 min 19 s** | **3 (1 min 43 s)** | **5 (32 min 12 s)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- Repos touched : api-mail
+- DTOs published : no DTO change — Interop published : no interop change
+- Serena : non utilisé (code localisé par `git grep` sur `GetWithUnreadMailsAsync`, `CurrentGeneration`, `UidValidity` : 3 fichiers, aucun symbole ambigu)
+- Cause : `PatientRepository.GetWithUnreadMailsAsync` joignait les documents à `Mails` sans filtre de génération (task-179), alors que `GetMailAsync` en a un. Une ligne d'une autre génération du dossier comptait, et pouvait fournir le « dernier non-lu ».
+- Correctif : le périmètre agrégé passe par `MailHandlingQueries.CurrentGeneration(db, …)` (même prédicat que les lectures base-d'abord : génération du dossier connue ⇒ seule celle-ci ; dossier inconnu ⇒ tout). Une seule commande SQL (sous-requête `IN`), aucun aller-retour de plus.
+- Endpoint touché (diff) : `GET /api/v1/patients/with-unread-mails` (seul appelant du dépôt, via `PatientService`).
+- Tests :
+  - `BugHunterTests.UnCourrierPerimeNeDoitPasFaireReapparaitreLePatientParmiLesNonLus` (infrastructure, repris tel quel) : rouge avant correctif (`Assert.Empty() Failure … [7]`), vert après.
+  - Intégration règle 1b, `PatientsWithUnreadMailsEndToEndTests` (vraie pile HTTP, `PatientsController` → `PatientService` → `PatientRepository`, PostgreSQL de la boîte 5860, audit seul simulé) :
+    - `AnUnreadMailOfTheCurrentGeneration_PutsItsPatientOnTheDashboard` (succès : une ligne, 1 non-lu, UID courant) — vert avant et après (non-régression) ;
+    - `AnUnreadMailOfAnotherGeneration_NeverPutsItsPatientOnTheDashboard` — rouge avant correctif (`DoesNotContain … Filter matched`), vert après ;
+    - `AStaleMailNextToACurrentOne_IsNeitherCountedNorTheLastUnread` — rouge avant correctif (`Expected: 1, Actual: 2`), vert après.
+  - Unitaire `PatientRepositoryCoverageTests.GetWithUnreadMailsAsync_WhenTheInboxGenerationIsKnown_CountsOnlyItsMails` : preuve par mutation (filtre neutralisé par `md.MailId != Guid.Empty || …`, restauré depuis une copie le 2026-12-22) → rouge `Expected: 1, Actual: 2`, vert restauré. La branche « dossier inconnu » reste couverte par les tests existants (aucune ligne `MailFolders`).
+- Commits : api-mail : 4a52841f fix(patients): le tableau des non-lus ne compte que la génération courante de la boîte
+- Local build / test : ✓ api-mail — build 0 erreur ; suite complète 9 352 passés, 0 échec, 19 ignorés (intégration 30 min 36 s)
+- contract_impact.py check : api-mcp aucun impact ; client-mobile aucun impact (avertissement de lecture tolérante préexistant) ; client-angular aucun impact (idem)
+- Contrôles mécaniques §Q 2b : aucun résultat
+- Passe qualité (/simplify) : api-mail : no simplification applied (réutilise déjà `CurrentGeneration` ; factoriser le harnais avec `PatientFolderEndToEndTests` sortirait du diff)
+- frontend-design : sans objet (aucun gabarit, style ni libellé Angular / Ionic touché)
+- Parcours e2e : aucun parcours médecin modifié côté client (correctif serveur d'un agrégat) — pas de scénario à versionner
+- Prévention (règle d'or) : `conventions/csharp.md`, entrée `agregat-a-la-generation-courante` (Occurrences 1)
+- DOD self-check : 5/5 (test BugHunter rouge→vert ; unitaires ; intégration succès + échec rouge→vert ; e2e sans objet ; prévention consignée)
+- Green marked : api-mail (`Tools/green/green.py`)
+- Next step : /review task-586 --code

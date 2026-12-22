@@ -3337,6 +3337,30 @@ commande des candidates.
 
 ---
 
+### agregat-a-la-generation-courante — Une lecture qui agrège des messages a le même périmètre que la lecture d'un message
+
+**Règle** : convention projet (identité d'un message = dossier + génération + UID, task-179), invisible au lint et à Sonar.
+
+**Piège** (task-586, BugHunter) : `PatientRepository.GetWithUnreadMailsAsync` (tableau de bord « patients avec courrier
+non lu ») joignait les documents à `Mails` sans filtre de génération. Une ligne d'une ancienne génération, écrite
+tardivement avant la synchronisation suivante, faisait réapparaître le patient avec un « dernier non-lu » que
+`GetMailAsync` ne trouvait pas. Les lectures d'un message filtraient la génération, pas l'agrégat.
+
+**Consigne** :
+- tout compteur, liste ou tableau de bord construit sur `Mails` (directement ou par `MailMedicalDocuments.Mail`) passe par
+  `MailHandlingQueries.CurrentGeneration(db, …)`, comme les lectures base-d'abord ;
+- depuis une autre table, filtrer par `currentMailIds.Contains(x.MailId)` sur cette même requête, sans réécrire le
+  prédicat de génération à la main ;
+- un test qui sème un dossier de génération connue sème aussi une ligne d'une autre génération, et affirme qu'elle ne
+  compte pas.
+
+**Preuve** : `BugHunterTests.UnCourrierPerimeNeDoitPasFaireReapparaitreLePatientParmiLesNonLus` et
+`PatientsWithUnreadMailsEndToEndTests` (vraie pile HTTP, PostgreSQL), rouges avant le correctif.
+
+**Origine** : task-586 (/develop). **Occurrences** : 1
+
+---
+
 ### test-de-program-main-sans-environnement-ambiant — Un test qui joue `Program.Main` écrit tous les prérequis du démarrage dans son dossier de contenu
 
 **Règle** : convention projet (isolation des tests d'intégration), invisible au lint et à Sonar.
