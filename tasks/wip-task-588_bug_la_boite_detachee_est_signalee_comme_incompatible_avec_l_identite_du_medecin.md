@@ -1,6 +1,7 @@
 # task-588 — [BUG] Une boîte détachée répond « incompatible avec la session » au lieu de « non rattachée » (requêtes et flux)
 
 **Repos**: api-mail
+**Couloir**: forge-3
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
