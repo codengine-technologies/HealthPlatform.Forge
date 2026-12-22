@@ -272,4 +272,51 @@ Empreinte BugHunter 70a53e98b2ef8e6494589ce8ed0aa89c7c69331213b06241be524ba48049
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 45 s | — | — | — | — |
-| **Total cycle** | | **45 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 52 min | 2 (2 min 11 s) | 2 (1 h 05 min) | — | api-mail 2B/2T |
+| /review-code | ok | 2 min 17 s | — | — | — | — |
+| **Total cycle** | | **1 h 55 min** | **2 (2 min 11 s)** | **2 (1 h 05 min)** | **0 (0.0 s)** | |
+
+## Develop log
+- Repos touched : api-mail
+- DTOs published : no DTO change
+- Interop published : no interop change
+- Commits :
+  - api-mail : 43120e19 fix(imap): rendre le verrou de lecture local même si la libération Redis échoue — task-589
+  - api-mail : 404fa9c1 refactor(imap): simplify pass (/simplify) — task-589
+- Correctif : `ImapService.ReleaseFetchLocksAsync` rend le verrou de lecture en processus dans un `finally` qui enveloppe la libération Redis. La panne Redis attendue (`RedisException`, `TimeoutException`) est absorbée et journalisée en avertissement par la nouvelle extension `IDistributedLockService.TryReleaseAsync` (`DistributedLockReleaseExtensions`) : le bail expire seul, les en-têtes sont déjà lus et enregistrés. Toute autre exception remonte, après le rendu local.
+- Tests et preuves rouges (correctif retiré, `ImapService.cs` remis à `origin/develop`, recompilé, puis restauré) :
+  - `mss.mail.api.tests.BugHunterTests.LaReceptionResteLisibleApresUnePanneDeLiberationRedis` (repris tel quel de la fiche) : rouge « INBOX devait livrer le nouvel en-tête 3. Résultat : annulation après 2 s. Prises Redis avant et après la lecture : 2 et 2. », vert après correctif.
+  - Unitaires `ReadListLockContentionTests.ADistributedReleaseFailure_StillReleasesTheInProcessLock_AndTheReadSucceeds` (timeout, redis) et `AnUnexpectedReleaseFailure_StillReleasesTheInProcessLock_ButIsNotHidden` : 3 rouges (verrou local jamais rendu, exception sortie), verts après correctif.
+  - **Intégration règle 1b**, `FetchLockReleaseFailureEndToEndTests` (vraie pile HTTP `GET /api/v1/mail/folders/INBOX/emails/{ids}`, vrais `MailController` / `OnlineMailDataProvider` / `ImapService` / `MailClientSessionManager` de l'instance, Dovecot, base PostgreSQL du praticien ; seul Redis, fournisseur externe, simulé, qui refuse une fois la restitution pour la seule boîte du test) :
+    - `TheReadWhoseRedisReleaseFails_StillServesTheHeaderItStored` (cas d'échec) : rouge « Attendu 200, reçu 500 » sur la lecture en panne ; vert : 200, l'UID lu dans le JSON, la ligne d'en-têtes en base.
+    - `AfterARedisReleaseFailure_TheNextNewHeaderOfTheFolder_IsStillServed` (cas nominal après panne) : rouge « la page d'en-têtes de l'UID 3 est restée en attente plus de 20 s (verrou de lecture resté fermé) » ; vert : relecture du 2, puis le 3 servi (UID dans le JSON) et enregistré en base.
+- Endpoints dont la réponse change (lus dans le diff) : toutes les lectures d'en-têtes manquants passent par `FetchEmailsInternalAsync` → `ReleaseFetchLocksAsync` ; la route prouvée est `GET …/folders/{folder}/emails/{ids}`. `MailPromotionClaim` : même comportement qu'avant (absorption Redis/Timeout), seul le libellé de l'avertissement change (clé pseudonymisée ajoutée).
+- contract_impact : api-mcp aucun impact ; client-mobile aucun impact (avertissement : 14 champs lus absents d'origin/develop, lecture tolérante) ; client-angular aucun impact (avertissement : 13 champs, lecture tolérante).
+- Local build / test : ✓ api-mail — domain 389, infrastructure 761, api 1 534, application 4 988 (1 skip), integration 1 700 (18 skips), 0 échec, après la passe qualité.
+- Passe qualité (/simplify) :
+  - Applied & committed : api-mail : 6 fichiers (404fa9c1) — l'absorption de la panne de libération, dupliquée avec `MailPromotionClaim.ReleaseAsync`, factorisée dans `TryReleaseAsync` ; commentaire en double retiré ; `HasHeaderRowAsync` ajouté à `ArchiveMailboxServer` ; `GivenADistributedLease` partagé dans les tests unitaires.
+  - Écartées : fusion des deux tests d'intégration (chacun prouve rouge un effet distinct sur sa propre assertion) ; `MemberData` d'exceptions (xUnit1045, consigne : clé chaîne).
+- frontend-design : sans objet (aucun gabarit, style ni libellé Angular / Ionic touché)
+- Serena : indisponible (non sollicité, serveur MCP en connexion au démarrage), repli git grep
+- E2E : aucun parcours médecin modifié, aucun client touché ; pas de scénario ajouté ni versionné.
+- Prévention : `conventions/csharp.md`, entrée `verrou-local-rendu-quoi-qu-il-arrive`. Chemins jumeaux vérifiés : `UnlockEnrichPersist` (ImapService, BackgroundEnrichmentProcessor) est déjà dans un `finally` sans appel distant avant ; `BackgroundSyncService` libère en dernier dans son `finally`, rien ne reste fermé.
+- Anomalie d'outillage : la suite d'intégration (≈ 33 min) dépasse la limite de 30 min des commandes en arrière-plan de la session ; le premier passage a été coupé et la suite rejouée avec une limite de 2 h.
+- DOD self-check : 5/5 — Fact BugHunter rouge puis vert ; unitaires des branches ; intégration succès + échec rouge puis vert ; e2e sans objet ; prévention consignée.
+- Green marked : api-mail (`Tools/green/green.py`)
+- Next step : /review task-589 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+- approved at : api-mail 404fa9c1
+- Relecteur : `reviewer` (sous-agent indépendant). Serena : utilisé (4 recherches)
+- Règle 1b (comportement → test → preuve rouge) :
+  - Lecture d'en-têtes `GET /api/v1/mail/folders/{folder}/emails/{ids}` dont la libération Redis échoue : 200, en-tête dans le JSON, ligne en base → `FetchLockReleaseFailureEndToEndTests.TheReadWhoseRedisReleaseFails_StillServesTheHeaderItStored` → rouge « Attendu 200, reçu 500 ».
+  - Après la panne, relecture du 2 puis nouvel en-tête 3 servi et enregistré sur la même instance → `AfterARedisReleaseFailure_TheNextNewHeaderOfTheFolder_IsStillServed` → rouge « restée en attente plus de 20 s ».
+  - `MailPromotionClaim` : sans objet, seul le texte de l'avertissement change (comportement couvert par `MailPromotionClaimTests.DisposeAsync_WhenTheReleaseFails_DoesNotThrow_TheClaimExpiresOnItsOwn`).
+- contract_impact : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact (avertissements de lecture tolérante, sans effet).
+- E2E (clause DOD) : aucun parcours médecin modifié, aucun scénario à versionner.
+- Bloquants : aucun.
+- Suggestions (non bloquantes) :
+  - `DistributedLockReleaseExtensions.cs:34` : `MailboxPseudonym.OfKey` ne pseudonymise que l'adresse ; le nom du dossier (et l'UID pour la revendication de promotion) reste dans l'avertissement. Préexistant (même schéma depuis task-471, `TakeAsync` journalise déjà le dossier) : à traiter dans une task séparée.
+  - `FetchLockReleaseFailureEndToEndTests` simule tout `IDistributedLockService` ; acceptable (le service Redis n'est pas modifié, la couche changée tourne pour de vrai ; le Fact BugHunter couvre le vrai `RedisDistributedLockService` sur un multiplexeur simulé).

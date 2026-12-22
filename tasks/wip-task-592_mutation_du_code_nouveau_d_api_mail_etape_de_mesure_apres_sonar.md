@@ -5,6 +5,7 @@
 `agents/review.md` et `.claude/commands/sonar.md` / `review.md` pour le chaînage, `Tools/timing/README.md`,
 `Tools/devvm/provision.sh`, `CLAUDE.md`)*
 **Couloir**: desktop-dev-x2c
+**Reprises**: 1
 **Dependencies**: aucune
 **Epic**: aucun
 
@@ -133,9 +134,9 @@ vérifie.
 
 ## Definition of Done
 
-- [ ] `Tools/mutation/` prépare la copie jetable, bascule le seul projet de tests muté sur `xunit.v3`, lance Stryker
+- [x] `Tools/mutation/` prépare la copie jetable, bascule le seul projet de tests muté sur `xunit.v3`, lance Stryker
       sur les fichiers du périmètre, lit le rapport JSON et écrit le `## Mutation log` *(règles 1 à 4, 9)*
-- [ ] Tests unitaires de l'outil, qui passent :
+- [x] Tests unitaires de l'outil, qui passent :
   - périmètre tiré du diff (fichiers exclus compris) ;
   - table projet → projet de tests ;
   - survivants séparés par les hunks ;
@@ -144,21 +145,21 @@ vérifie.
   - copie supprimée sur échec.
 
   *(règles 2, 3, 5, 6)*
-- [ ] Le test du faux zéro est **vu rouge** sur la sortie réelle du premier essai (VSTest, 0 tué sur 203), conservée
+- [x] Le test du faux zéro est **vu rouge** sur la sortie réelle du premier essai (VSTest, 0 tué sur 203), conservée
       comme jeu de test sans code applicatif *(règle 5)*
-- [ ] Rejeu de l'essai sur les 3 fichiers, au même SHA d'api-mail :
+- [x] Rejeu de l'essai sur les 3 fichiers, au même SHA d'api-mail :
   - sans le filtre des journaux : 68,47 % (± l'écart dû à la version), consigné ;
   - avec le filtre : score de `PendingActionService` remonté, consigné.
 
   *(règle 4)*
-- [ ] Le `## Develop log` démontre que le clone d'api-mail, le marqueur vert et l'empreinte des voies e2e sont
+- [x] Le `## Develop log` démontre que le clone d'api-mail, le marqueur vert et l'empreinte des voies e2e sont
       identiques avant et après un run *(règle 1)*
-- [ ] `.claude/commands/mutation.md` et `agents/mutation.md` décrivent l'étape. `/sonar` l'enchaîne, `/mutation`
+- [x] `.claude/commands/mutation.md` et `agents/mutation.md` décrivent l'étape. `/sonar` l'enchaîne, `/mutation`
       enchaîne `/lint-angular`, et `/review` recopie le `## Mutation log` dans la PR api-mail et le rapport *(règles 7
       à 9)*
-- [ ] `measure.sh --kind mutation` documenté dans `Tools/timing/README.md` *(règle 11)*
+- [x] `measure.sh --kind mutation` documenté dans `Tools/timing/README.md` *(règle 11)*
 - [ ] `Tools/devvm/provision.sh` installe `dotnet-stryker` 5.2.0, idempotent *(règle 10)*
-- [ ] `CLAUDE.md` est à jour :
+- [x] `CLAUDE.md` est à jour :
   - schéma du cycle, règle 13 et table « Étapes du cycle — ownership » ;
   - une section courte (copie jetable, non bloquante, faux zéro, mesure, retrait après 10 tasks) ;
   - la table des commandes.
@@ -166,7 +167,7 @@ vérifie.
   *(règles 7, 8, 12)*
 - [ ] Une task api-mail réelle passe par l'étape, sur une VM. Son `## Mutation log` et sa PR portent le score, et le
       journal porte la durée *(objectif)*
-- [ ] Mémoire de session : le piège `xunit.v3.mtp-off` / faux 0 % est dans le README de l'outil *(règle d'or 1)*
+- [x] Mémoire de session : le piège `xunit.v3.mtp-off` / faux 0 % est dans le README de l'outil *(règle d'or 1)*
 - [ ] Règle d'or 7 : l'humain relit le diff du plan de contrôle avant le push sur `develop`
 
 ## Manual Test Plan
@@ -224,6 +225,172 @@ vérifie.
   relecture humaine (règle d'or 7) ; poussé quand aucun couloir n'a de task en `wip-` ni `review-`. Aucun dépôt applicatif :
   api-mail n'est ni modifié ni branché.
 
+## Develop log
+
+- Repos touched : forge (plan de contrôle) seulement. **api-mail n'est ni modifié ni branché.** Le diff reste local, non
+  poussé (règle d'or 7 ; un changement de chaîne se pousse quand aucun couloir n'a de task en `wip-` ni `review-`).
+- Fichiers :
+  - nouveaux : `Tools/mutation/mutation.py` (`scope`, `run`), `Tools/mutation/test_mutation.py` (20 tests),
+    `Tools/mutation/README.md`, `Tools/mutation/fixtures/` (sorties réelles de l'essai : rapports JSON sans `source` ni
+    `replacement`, chemins rendus relatifs, extrait du journal VSTest sans chemin du poste), `agents/mutation.md`,
+    `.claude/commands/mutation.md` ;
+  - chaînage : `.claude/commands/sonar.md` et `agents/sonar.md` (tous les chemins de sortie de `/sonar` mènent à
+    `/mutation` ; le routage obsolète de l'étape 5, qui envoyait à `/review` sans `/e2e`, est remplacé),
+    `.claude/commands/lint-angular.md` (appelé par `/mutation`), schémas de chaîne de `forge.md`, `start.md`,
+    `develop.md`, `agents/develop.md`, `agents/e2e.md`, `agents/merge.md`, `agents/verify-visual.md` ;
+  - `.claude/commands/review.md` : recopie du `## Mutation log` dans la PR api-mail et ligne du rapport final ;
+  - `Tools/pilot/point.py` : `sonar → mutation → lint-angular` (et `sonar → lint-angular` gardé pour les couloirs
+    encore sur l'ancienne chaîne) ;
+  - `Tools/timing/README.md` : kind `mutation` ; `Tools/devvm/provision.sh` : Stryker.NET 5.2.0 épinglé, idempotent ;
+  - `CLAUDE.md` : schéma du cycle, section « Mutation du code nouveau », lignes des tables « ownership » et
+    « Commands », règle 13 et note de chaînage.
+- Local build / test : `python -m unittest Tools/mutation/test_mutation.py Tools/pilot/test_point.py` : 34 tests, OK.
+  `bash -n Tools/devvm/provision.sh` : OK.
+- **Preuves rouges** (mutation de l'outil : garde neutralisée, suite rejouée, puis restaurée ; suite verte après) :
+
+  | Garde neutralisée | Test vu rouge |
+  |---|---|
+  | détection « test coverage capture failed » | `test_vstest_false_zero_is_not_a_score` (sortie réelle de l'essai VSTest) |
+  | faux zéro « aucun tué, survivants couverts » | `test_vstest_false_zero_is_not_a_score` |
+  | suppression de la copie jetable | `test_worktree_removed_when_stryker_fails`, `test_budget_reached_…`, `test_measured_run_…` |
+  | exclusions du périmètre (`Program.cs`, `*.Designer.cs`, `*.g.cs`) | `test_scope_keeps_modified_production_files_only` |
+  | séparation des survivants par les hunks | `test_survivors_are_split_by_the_hunks` |
+  | bascule du projet de tests sur `xunit.v3` | `test_measured_run_reads_the_report_and_switches_the_copy_only` |
+  | borne de durée | `test_budget_reached_is_partial_and_never_a_score_without_results` |
+
+- **Rejeu réel de l'essai** (poste, api-mail `a6e3e82c`, les 3 fichiers, Stryker 5.2.0), mesuré `--kind mutation` :
+
+  | Fichier | Sans filtre (`--no-ignore`) | Avec le filtre `Log*`, `BeginScope` |
+  |---|---|---|
+  | `ImapMoveHelper.cs` | 61,9 % (13 tués / 8 survivants) | 76,5 % (13 / 4) |
+  | `EmailFlagService.cs` | 71,7 % (38 / 15) | 71,7 % (38 / 15) |
+  | `PendingActionService.cs` | 68,2 % (88 / 40 / 1 sans couverture) | 90,6 % (87 / 8 / 1) |
+  | **Global, durée** | **68,5 %**, 256 s : identique à l'essai | **83,1 %**, 238 s |
+
+  Les survivants utiles restent avec le filtre : `ImapMoveHelper` 90 et 129, `EmailFlagService` 203, 219, 235, 251,
+  `PendingActionService` 92.
+- **api-mail intact** (règle 1) : empreinte du marqueur vert (`green.state_of('api-mail')`, la même fonction que celle
+  des voies e2e) `6e1e984bbb3ee9fd` avant et après les deux runs ; `git worktree list` ne montre que le clone ;
+  `git status` propre, sur `develop` (`eb43f660`).
+- Passe qualité §Q : non jouée, le plan de contrôle n'est pas un dépôt de code éligible.
+- **Non fait, à faire après le push** :
+  - `provision.sh` n'a pas été rejoué sur une VM (vérifié par `bash -n` seulement) ;
+  - aucune task api-mail réelle n'est encore passée par l'étape sur une VM : impossible avant le push.
+- Limite constatée : le filtre `Log*` n'attrape pas une méthode `LoggerMessage` dont le nom ne commence pas par `Log`.
+- Serena : non utilisé (aucun code d'api-mail modifié).
+
+### Reprise 1 (passage 1 : B1, B2, B3, S1 à S8)
+
+- **B1** — `.gitignore` : `!Tools/mutation/`, `!Tools/mutation/**`, `Tools/mutation/__pycache__/` (et
+  `Tools/pilot/__pycache__/`). Rouge → vert : `git status --porcelain Tools/mutation` rendait `!!` (ignoré), rend `??` ;
+  `git check-ignore -q Tools/mutation/mutation.py` sort en 1. Prévention : règle « Nouvel outil du plan de contrôle »
+  dans les Rules de `agents/develop.md` (preuve `check-ignore` au `## Develop log`).
+- **B2** — arrêt propre :
+  - `launch()` : Stryker dans son propre groupe de processus (`start_new_session` / `CREATE_NEW_PROCESS_GROUP`),
+    `kill_tree` dans un `finally` (borne, signal, erreur) ;
+  - `stop_on_signal()` : `SIGTERM`, `SIGHUP`, `SIGBREAK` → `SystemExit(128+n)`, donc les `finally` tournent ;
+  - `remove_stale()` au début de chaque run : retire les copies `forge-mutation-wt-*` d'un run tué, comptées au log ;
+  - `agents/mutation.md` étape 2 : lancement en arrière-plan (`run_in_background`), jamais au premier plan.
+- **B3** — `CLAUDE.md` : ligne `--no-sonar` de la table des commandes et paragraphe du bypass : la main passe à
+  `/mutation`, qui mesure quand même.
+- **S1** — `main` : toute erreur imprévue → code 5, raison au `## Mutation log` (sans chemin temporaire ni personnel,
+  `describe()`) ; `worktree prune` du `finally` protégé ; playbook : « tout autre code = outillage en échec ».
+- **S2** — `switch_to_mtp` rend `switched` / `already` / `None` ; `None` → code 5 « projet de tests non basculé »,
+  Stryker non lancé.
+- **S3** — faux zéro jugé **par projet de tests**, sur son log et ses résultats.
+- **S4** — colonne « Avant → après » (texte d'origine tiré du `source` du rapport, `snippet()`) ; ligne « Sans mutant »
+  pour les fichiers du périmètre qui n'en ont produit aucun.
+- **S5** — couvert par les tests de `launch` avec de vrais processus (ci-dessous).
+- **S6** — chaînes mises à jour : `agents/lint-angular.md` (schéma, Mode A), `agents/lint-mobile.md` (schéma, Mode A),
+  `.claude/commands/lint-mobile.md`, `agents/develop.md` (schéma), `agents/sonar.md` (renvoi à `/lint-angular`,
+  hand-off), `.claude/commands/start.md`, `Tools/timing/measure.sh` (kind `mutation`), `Tools/pilot/brief-start.md`.
+  Contrôle : plus aucune chaîne `/sonar → /lint-angular` sans `/mutation` dans `CLAUDE.md`, `agents/`,
+  `.claude/commands/`, `Tools/pilot/`, `Tools/timing/`.
+- **S7** — README : limite du filtre `Log*` (méthode `[LoggerMessage]` d'un autre nom), et section « Arrêt propre ».
+- **S8** — `stryker_env()` : `MSBUILDDISABLENODEREUSE=1`, `UseSharedCompilation=false`,
+  `DOTNET_CLI_TELEMETRY_OPTOUT=1`.
+- **Défaut trouvé en route** : les tests laissaient leurs dépôts git temporaires dans `%TEMP%` (228 dossiers
+  `test-mutation-*`) : `rmtree(ignore_errors=True)` saute en silence les objets git en lecture seule sous Windows.
+  Corrigé par `remove()` (chmod + nouvel essai, échec explicite) ; 228 avant et après une suite complète ; dossiers
+  supprimés.
+- **Tests** : `python -m unittest Tools/mutation/test_mutation.py Tools/pilot/test_point.py` : 34 tests d'outil (1 sauté
+  sous Windows : `SIGTERM` → `SystemExit`, test Linux ; ce WSL n'a ni `python3` ni `git`). Nouveaux : `launch` arrêté par la
+  borne puis par une attente interrompue, descendant réel disparu ; signal pendant Stryker → copie supprimée ; copie
+  d'un run tué retirée au run suivant ; erreur imprévue → 5 et log ; projet non basculé ; faux zéro par projet ;
+  « Avant → après » ; fichiers sans mutant ; `snippet`.
+- **Preuves rouges par mutation** (garde neutralisée, test rouge, restauré) : `launch` sans `kill_tree` (2 rouges),
+  `mutate` sans `remove_stale`, bascule non vérifiée, faux zéro non jugé par projet, `main` sans filet, avant non rendu
+  (d'abord **vert** : le test ne lisait que l'en-tête, durci pour lire `` `isRead` → `false` ``), `finally` sans
+  nettoyage (test du signal). Toutes rouges ; suite verte après restauration.
+- **Défauts trouvés au rejeu réel** :
+  - `relative()` levait `ValueError` pour un fichier sur un autre lecteur que la racine (Windows) : chemin gardé tel
+    quel. Test Windows, vu rouge sans la garde ;
+  - sur une longue expression, la coupe à 40 caractères rendait « avant » et « après » identiques
+    (`PendingActionService:92`) : `change()` retire le préfixe commun. Test vu rouge sans ce retrait.
+- **Rejeu réel après la reprise** (poste, api-mail `a6e3e82c`, les 3 fichiers, Stryker 5.2.0, filtre actif, lancé en
+  arrière-plan comme le prescrit le playbook), mesuré `--kind mutation --label rejeu-reprise` : **83,1 %** en 253 s,
+  scores par fichier identiques au rejeu d'avant la reprise (76,5 / 71,7 / 90,6 %). Le « avant » est lu sur le vrai
+  rapport (`true` → `false`, `"Imap__PreferCopyOverMove"` → `""`). Après le run : empreinte d'api-mail
+  `6e1e984bbb3ee9fd` inchangée, `git worktree list` réduit au clone, aucune copie `forge-mutation-wt-*`, aucun
+  processus Stryker, testhost ni VBCSCompiler restant.
+- **Tests finaux** : `python -m unittest Tools/mutation/test_mutation.py Tools/pilot/test_point.py` : 48, OK
+  (2 sautés selon la plateforme : `SIGTERM` sous Linux, lecteurs distincts sous Windows ; ici 1 sauté).
+- Serena : non utilisé (aucun code d'api-mail modifié).
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : agent `reviewer` (indépendant). Serena : non utilisé (aucun code d'api-mail ni d'Angular ; Grep et git).
+- Règle 1b : sans objet (aucun endpoint ni parcours médecin ; seul le plan de contrôle change).
+- Contrats (`contract_impact.py check`) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- api-mail intact : `git status` propre sur `develop` `eb43f660`, `git worktree list` ne montre que le clone.
+- Tests : `python -m unittest Tools/mutation/test_mutation.py Tools/pilot/test_point.py` : 34, OK.
+
+#### À corriger par la reprise
+
+- **B1** (bloquant) — `.gitignore:86` (`Tools/*`) : `Tools/mutation/` est ignoré, faute de ligne `!Tools/mutation/`. Il ne
+  serait jamais commité, et `/mutation` sortirait en 2 sur chaque VM (outil introuvable). Ajouter
+  `!Tools/mutation/`, `!Tools/mutation/**` et `Tools/mutation/__pycache__/` ; vérifier par `git check-ignore`.
+  Prévention : consigne dans `agents/develop.md` pour une task `forge`, un nouvel outil sous `Tools/` exige sa ligne
+  `.gitignore`, contrôlée par `git check-ignore`.
+- **B2** (bloquant) — `mutation.py` (`run_stryker`, `mutate`), `agents/mutation.md` étape 2 : si la commande est tuée
+  (appel Bash coupé à 2 min par défaut, 10 min au plus ; borne de l'outil 20 min), le `finally` ne tourne pas et
+  Stryker survit (session propre sous Linux, enfants non tués sous Windows) : copie jetable laissée, Stryker sans
+  borne pendant la suite de la chaîne. Corriger : gestionnaire SIGTERM (et SIGBREAK sous Windows) qui lève
+  `SystemExit`, `Popen` courant tué par `kill_tree` dans le `finally` avant `worktree remove` ; playbook : lancer en
+  arrière-plan (`run_in_background`), jamais au premier plan avec la borne par défaut ; test avec un vrai processus
+  qui dort, arrêté par la borne et par SIGTERM, qui prouve le processus disparu et la copie supprimée.
+- **B3** (bloquant) — `CLAUDE.md`, ligne `/start {task-id} --no-sonar` de la table des commandes : dit encore « hands
+  over to `/lint-angular` », contraire à la règle 8 (le bypass de Sonar ne saute pas la mutation). Remplacer par
+  `/mutation`.
+- Défauts réels à corriger dans la même passe :
+  - **S1** — les échecs hors du `try` (`rev-parse`, `scope`, `changed_lines`, `KeyError` de `parse_report`, `worktree
+    prune`) sortent en code 1, sans `## Mutation log`. Tout échec imprévu → code 5 « outillage en échec », log écrit ;
+    le playbook dit « tout autre code = outillage en échec, non bloquant ».
+  - **S2** — le retour de `switch_to_mtp()` est ignoré : un projet de tests non basculé doit donner un échec
+    « projet de tests non basculé », pas un run sous `mtp` à la raison trompeuse.
+  - **S3** — le faux zéro est jugé sur le total : un projet de tests à 0 tué est masqué par les tués d'un autre. Le
+    juger par projet de tests.
+  - **S4** — règle 9 « avant → après » : le log ne montre que le remplacement ; tirer « avant » du `source` du rapport.
+    Lister les fichiers du périmètre qui n'ont produit aucun mutant.
+  - **S5** — `test_budget_reached_…` stube `run_stryker` : `kill_tree` et le timeout de `Popen.wait` ne sont jamais
+    exécutés (couvert par le test de B2).
+  - **S6** — descriptions de chaîne qui oublient `/mutation` : `agents/lint-angular.md:71`, `:92-95` ;
+    `agents/lint-mobile.md:26`, `:39` ; `.claude/commands/lint-mobile.md:9` ; `agents/develop.md:1040` ;
+    `agents/sonar.md:78-81`, `:110` ; `.claude/commands/start.md:315` ; `Tools/timing/measure.sh:27` ;
+    `Tools/pilot/brief-start.md:10`.
+  - **S7** — README : écrire la limite du filtre (méthode `LoggerMessage` dont le nom ne commence pas par `Log`).
+  - **S8** — Windows : `MSBUILDDISABLENODEREUSE=1` et `UseSharedCompilation=false` dans l'environnement de Stryker,
+    pour qu'aucun nœud MSBuild ni VBCSCompiler ne verrouille la copie.
+
+#### Arbitrage humain
+
+Aucun.
+
+- Non retenu dans cette passe : **S9** (purge des dossiers de rapports `forge-mutation-*`) — la règle 9 garde les
+  rapports ; à revoir avec la mesure des 10 premières tasks.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-592 --sync` — ne pas éditer à la main)*
@@ -231,4 +398,6 @@ vérifie.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 32 s | — | — | — | — |
-| **Total cycle** | | **32 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 12 min 07 s | — | 3 (20 s) | — | forge 0B/3T, mutation ×3 (12 min 27 s), reprise 1 |
+| /review-code | changes | 7 min 47 s | — | — | — | reprise 1 |
+| **Total cycle** | | **20 min 27 s** | **0 (0.0 s)** | **3 (20 s)** | **0 (0.0 s)** | |
