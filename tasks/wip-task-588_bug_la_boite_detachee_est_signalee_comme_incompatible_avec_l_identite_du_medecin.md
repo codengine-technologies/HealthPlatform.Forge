@@ -2,6 +2,7 @@
 
 **Repos**: api-mail
 **Couloir**: forge-3
+**Synchronisations**: 1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -247,7 +248,8 @@ Empreinte BugHunter 90428534f10bad5e1be2e4652b3882c3aa3e2c7fe13ae4810c3a1c65c479
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 4 min 11 s | — | — | — | e2e ×2 (3 min 43 s) |
-| **Total cycle** | | **2 h 01 min** | **3 (2 min 49 s)** | **6 (1 h 08 min)** | **2 (1 min 08 s)** | |
+| /review | changes | 18 s | — | — | — | synchronisation 1 |
+| **Total cycle** | | **2 h 02 min** | **3 (2 min 49 s)** | **6 (1 h 08 min)** | **2 (1 min 08 s)** | |
 
 ## Develop log
 
@@ -372,3 +374,12 @@ Socle + 0 scénarios créés
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+### Passage 2 (synchronisation, conflit à l'étape 8) — CHANGES REQUESTED
+
+- Repo : api-mail — tête avant fusion `522f44f7` (rien de non poussé), fusion annulée (`git merge --abort`).
+- Fichier en conflit : `tests/mss.mail.infrastructure.tests/BugHunterTests.cs` (add/add : task-584 ajoute aussi une classe `BugHunterTests` dans ce fichier).
+- Commits apportés par `develop` :
+  - eb43f660 fix(mail): un geste inverse après une panne post-écriture n'est plus annulé en silence (task-584) (#432)
+  - 5fbf340b fix(patients): un patient ne réapparaît plus parmi les non-lus pour un courrier d'une autre génération — task-586 (#430)
+- Validation avant fusion : build + tests, vert de /sonar réutilisé (522f44f7) ; E2E vert ; contract_impact : aucun impact (3 consommateurs).
