@@ -289,7 +289,7 @@ Socle + 0 scénarios créés (aucun scénario ajouté ni monté de version : cor
 | Voie | Déclencheur | Résultat | Tests | Durée |
 |---|---|---|---|---|
 | mobile | api-mail touché | ✅ verte (jouée, avec angular) | socle vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 21 s |
-| angular | api-mail touché | ✅ verte (jouée, avec mobile) | socle vert, 0 flaky, 0 rouge, 0 quarantaine | voir phases |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | socle vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 18 s |
 
 - Phases : mobile — montage 87 s (build 17 + reset 1 + apphost 28 + seed 41), suite 40 s, parité 0,4 s, démontage 2 s ; angular — backend partagé 88 s, suite 50 s, parité 0,7 s
 - Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (identique à origin/develop)
@@ -307,3 +307,16 @@ Socle + 0 scénarios créés (aucun scénario ajouté ni monté de version : cor
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+### Passage 2 (validation finale) — APPROVED
+
+- Build + tests : vert de /develop réutilisé (api-mail `4a52841f`, `green.py check` = 0) ; même code rejoué vert par /sonar (Release + couverture).
+- Diff depuis l'approbation : vide (aucun commit après `4a52841f`) — aucune revue supplémentaire.
+- DOD : 5/5 (BugHunter rouge→vert ; unitaires ; intégration succès + échec rouge→vert ; e2e sans objet, socle vert ; prévention consignée).
+- 4b : `## E2E log` vert, socle + 0 scénario (catalogue inchangé vs origin/develop).
+- 4c : api-mcp, client-mobile, client-angular : aucun impact.
+- Synchronisation develop : déjà à jour, aucune fusion.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/430 — label `awaiting-human-merge`
