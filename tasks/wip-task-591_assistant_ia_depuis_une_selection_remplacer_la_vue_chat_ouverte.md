@@ -151,6 +151,7 @@ recette ou de l'e2e). Aucune donnée réelle de patient.
 | /start | ok | 52 s | — | — | — | — |
 | /develop | ok | 1 h 40 min | 3 (2 min 51 s) | 4 (39 min 11 s) | — | api-mail 1B/2T, client-angular 2B/2T |
 | /review-code | ok | 1 min 25 s | — | — | — | — |
+| /sonar | skipped | 0.2 s | — | — | — | aucun fichier analysé par Sonar |
 | **Total cycle** | | **1 h 43 min** | **3 (2 min 51 s)** | **4 (39 min 11 s)** | **0 (0.0 s)** | |
 
 ## Develop log
@@ -204,3 +205,7 @@ recette ou de l'e2e). Aucune donnée réelle de patient.
 - ⚠️ Suggestions (non bloquantes) :
   - un message simple cliqué pendant que l'assistant est ouvert laisse l'assistant devant le détail (comportement antérieur, hors périmètre) : à soumettre au PO si le médecin s'en plaint ;
   - à terme, un seul état « panneau du volet » à la place des deux drapeaux.
+
+## Sonar log
+
+Sonar : non joué — aucun fichier analysé par Sonar dans le diff d'api-mail (seul `e2e/scenarios.yml` change). Skip mesuré (décision humaine du 2026-11-19, task-485). Pas de table de KPIs.

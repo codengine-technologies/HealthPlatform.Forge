@@ -17897,3 +17897,5 @@
 {"ts":"2026-12-22T13:27:47+01:00","run_id":"-","type":"step","task":"task-592","step":"develop","status":"ok","note":"outil + chaînage, diff local non poussé (règle d'or 7)","iterations":null,"duration_ms":1094780}
 {"ts":"2026-12-22T13:28:52+01:00","run_id":"-","type":"step_start","task":"task-591","step":"review-code"}
 {"ts":"2026-12-22T13:30:18+01:00","run_id":"-","type":"step","task":"task-591","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":85696}
+{"ts":"2026-12-22T13:30:36+01:00","run_id":"-","type":"step_start","task":"task-591","step":"sonar"}
+{"ts":"2026-12-22T13:30:36+01:00","run_id":"-","type":"step","task":"task-591","step":"sonar","status":"skipped","note":"aucun fichier analysé par Sonar","iterations":null,"duration_ms":240}
