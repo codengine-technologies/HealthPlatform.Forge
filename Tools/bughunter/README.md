@@ -96,6 +96,24 @@ refusé 21 lancements sur 24 (3 vagues au lieu de 24). Le refus était juste : f
 ne lance rien. Après tout changement de politique, relire l'invite, puis vérifier le premier lancement
 (`orca automations runs --id <id> --limit 5`).
 
+**Doublons de BugHunter lui-même** (constat du 2026-12-22 : task-590 doublait task-587, supprimée). Deux unités sans
+rapport avaient reçu le même parcours (E2E-MAIL-002). Le chercheur a retrouvé le même défaut deux fois : par le service
+(`EmailFlagService.cs:194`), puis par la route qui l'appelle (`MailController.cs:1407`). Aucune barrière ne pouvait le
+voir. L'empreinte est calculée sur le texte rédigé par le modèle. La similarité des titres était de 0,62, sous le seuil
+de 0,86. Le chercheur ne connaissait que le registre des audits. Enfin, la contre-expertise V2 recevait une liste de
+titres vide. Trois barrières ont été ajoutées, toutes dans `routing.py` et `validation.py` :
+- la découverte reçoit la clé `known` : les anomalies déjà relevées du dépôt (identifiant, tâche, titre, site, test).
+  Un défaut de même cause s'y déclare « Déjà connu : BH-… » et part en `DUPLICATE`, sans être reprouvé ;
+- la contre-expertise reçoit ces mêmes anomalies, puis les 25 titres de tâches les plus proches. Un doublon la fait
+  refuser ;
+- la publication retient en `CHECK_DUPLICATE` une anomalie citée dans le même fichier qu'une anomalie publiée ou
+  écartée par l'humain, à 30 lignes au plus. L'évènement de publication nomme le jumeau. L'humain l'écarte
+  (`night reject`), ou fait rédiger la task par `/po` si ce n'est pas un doublon.
+
+Limite assumée : un doublon cité dans un autre fichier, comme 590 et 587, n'est arrêté que par le jugement du chercheur
+ou de la contre-expertise. On le mesure par le compteur « doublons évités » du bilan et par les tasks supprimées comme
+doublons.
+
 ## V2 — confiance, reproduction et reprise (active depuis le 2026-12-21)
 
 La V2 s'active par `config.json` → `v2.enabled` ; la création de todo par `v2.publish_tasks` ; la fiche de conformité
