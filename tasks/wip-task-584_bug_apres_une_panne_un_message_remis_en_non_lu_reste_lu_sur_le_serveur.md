@@ -1,6 +1,7 @@
 # task-584 — [BUG] Après une panne, un message remis en non lu reste lu sur le serveur
 
 **Repos**: api-mail
+**Couloir**: forge-1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
