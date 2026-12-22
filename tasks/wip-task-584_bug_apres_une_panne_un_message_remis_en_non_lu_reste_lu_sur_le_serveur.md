@@ -1,6 +1,7 @@
 # task-584 — [BUG] Après une panne, un message remis en non lu reste lu sur le serveur
 
 **Repos**: api-mail
+**Couloir**: forge-1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -279,3 +280,18 @@ Refaire la recette avec puis sans panne. Dans les deux cas, vérifier que les de
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-584.md.
 
 Empreinte BugHunter f77d3aa91b3f40ee42def13c181126034fe0d0b908a9586f1a0e51d6d7570606
+
+## Branches
+> **Pré-flight** : bascule de `client-angular` feat/hpf-task-573-composants-de-la-charte-lot-6-audit (task-573 en archived-) → feature/nova-mss-weda-integration @bf95153e.
+
+- `api-mail` (pushed) : fix/hpf-task-584-bug-apres-une-panne-un-message-remis-en — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-584-bug-apres-une-panne-un-message-remis-en
+
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-584 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 39 s | — | — | — | — |
+| **Total cycle** | | **39 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
