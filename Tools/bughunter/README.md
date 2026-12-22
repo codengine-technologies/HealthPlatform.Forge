@@ -52,7 +52,7 @@ Les VM utilisent les prérequis de Tools/audit, Python 3.12, Codex authentifié,
 
 ```powershell
 # Uniquement sur une autre installation
-orca automations create --name BugHunter-nuit --bot BugHunter --trigger '*/15 * * * *' --timezone Europe/Paris --runs-in new --results-to chat --precheck 'python D:/TechWatch/HealthPlatform/Tools/bughunter/precheck.py' --prompt 'Lire D:/TechWatch/HealthPlatform/Tools/bughunter/SOUL.md et suivre uniquement sa procédure nocturne. Aucun push ni merge.' --disabled
+orca automations create --name BugHunter-nuit --bot BugHunter --trigger '*/15 * * * *' --timezone Europe/Paris --runs-in new --results-to chat --precheck 'python D:/TechWatch/HealthPlatform/Tools/bughunter/precheck.py' --prompt 'Lire D:/TechWatch/HealthPlatform/Tools/bughunter/SOUL.md et suivre uniquement sa procédure nocturne depuis D:/TechWatch/HealthPlatform. Pour un déclenchement manuel hors fenêtre ou avant activation locale, le code 1 sans erreur de night tick signifie une exécution ignorée normalement. Aucun push ni merge de ta part. Seule exception, décrite dans SOUL.md (décision humaine du 2026-12-21) : en fin de vague, le coordinateur pousse lui-même par lane.sh sync les tasks qu'\''il a écrites. Ce push est autorisé et ne justifie jamais de suspendre ou de refuser night tick.' --disabled
 
 # Activation locale après recette
 New-Item -ItemType File -Path Tools/bughunter/state/enabled
@@ -88,6 +88,13 @@ state/reports/<date>.md est actualisé à chaque vague. La couverture porte sur 
 ## Amélioration continue
 
 Les tests couvrent notamment les baux périmés, les changements d'heure, les erreurs de compilation, les doublons, les modifications de tests existants et la stabilité après régénération. La revue VM, le filtrage des données sortantes et le rejeu frontend restent les principaux points de recette.
+
+**Une consigne du bot se change à deux endroits** : `SOUL.md` et l'invite de l'automation `BugHunter-nuit`
+(`orca automations show <id>`, modèle ci-dessus). Constat de la nuit du 21 au 22 décembre 2026 : le push automatique
+des tasks avait été autorisé dans `SOUL.md` seulement, l'invite disait encore « Aucun push ni merge », et le bot a
+refusé 21 lancements sur 24 (3 vagues au lieu de 24). Le refus était juste : face à deux consignes contraires, le bot
+ne lance rien. Après tout changement de politique, relire l'invite, puis vérifier le premier lancement
+(`orca automations runs --id <id> --limit 5`).
 
 ## V2 — confiance, reproduction et reprise (active depuis le 2026-12-21)
 

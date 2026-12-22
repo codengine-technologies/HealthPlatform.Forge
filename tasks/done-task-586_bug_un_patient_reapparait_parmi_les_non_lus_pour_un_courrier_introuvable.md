@@ -1,6 +1,7 @@
 # task-586 — [BUG] Un patient réapparaît parmi les non-lus pour un courrier introuvable
 
 **Repos**: api-mail
+**Couloir**: forge-3
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -191,3 +192,132 @@ Reprendre la recette avec les générations 20 et 10. Vérifier que la liste res
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-586.md.
 
 Empreinte BugHunter a6deeabd1920aec01afdd21ab54620a365f11da1e80d0cfd949078ed937ab42a
+
+## Branches
+> **Pré-flight** : bascule de `client-angular` feat/hpf-task-571-composants-de-la-charte-lot-4-redaction (task-571 en archived-) → feature/nova-mss-weda-integration @bf95153e.
+
+- `api-mail` (pushed) : fix/hpf-task-586-bug-un-patient-reapparait-parmi-les-non — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-586-bug-un-patient-reapparait-parmi-les-non
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-586 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 39 s | — | — | — | — |
+| /develop | ok | 41 min 40 s | 3 (1 min 43 s) | 5 (32 min 12 s) | — | api-mail 3B/5T |
+| /review-code | ok | 2 min 27 s | — | — | — | — |
+| /sonar | ok | 39 min 54 s | 1 (1 min 00 s) | 5 (35 min 41 s) | 2 (1 min 14 s) | 1 itération(s), api-mail 1B/5T |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 10 min 15 s | — | — | — | e2e ×2 (2 min 22 s) |
+| /review | ok | 31 s | — | — | — | — |
+| **Total cycle** | | **1 h 35 min** | **4 (2 min 44 s)** | **10 (1 h 07 min)** | **2 (1 min 14 s)** | |
+
+## Develop log
+
+- Repos touched : api-mail
+- DTOs published : no DTO change — Interop published : no interop change
+- Serena : non utilisé (code localisé par `git grep` sur `GetWithUnreadMailsAsync`, `CurrentGeneration`, `UidValidity` : 3 fichiers, aucun symbole ambigu)
+- Cause : `PatientRepository.GetWithUnreadMailsAsync` joignait les documents à `Mails` sans filtre de génération (task-179), alors que `GetMailAsync` en a un. Une ligne d'une autre génération du dossier comptait, et pouvait fournir le « dernier non-lu ».
+- Correctif : le périmètre agrégé passe par `MailHandlingQueries.CurrentGeneration(db, …)` (même prédicat que les lectures base-d'abord : génération du dossier connue ⇒ seule celle-ci ; dossier inconnu ⇒ tout). Une seule commande SQL (sous-requête `IN`), aucun aller-retour de plus.
+- Endpoint touché (diff) : `GET /api/v1/patients/with-unread-mails` (seul appelant du dépôt, via `PatientService`).
+- Tests :
+  - `BugHunterTests.UnCourrierPerimeNeDoitPasFaireReapparaitreLePatientParmiLesNonLus` (infrastructure, repris tel quel) : rouge avant correctif (`Assert.Empty() Failure … [7]`), vert après.
+  - Intégration règle 1b, `PatientsWithUnreadMailsEndToEndTests` (vraie pile HTTP, `PatientsController` → `PatientService` → `PatientRepository`, PostgreSQL de la boîte 5860, audit seul simulé) :
+    - `AnUnreadMailOfTheCurrentGeneration_PutsItsPatientOnTheDashboard` (succès : une ligne, 1 non-lu, UID courant) — vert avant et après (non-régression) ;
+    - `AnUnreadMailOfAnotherGeneration_NeverPutsItsPatientOnTheDashboard` — rouge avant correctif (`DoesNotContain … Filter matched`), vert après ;
+    - `AStaleMailNextToACurrentOne_IsNeitherCountedNorTheLastUnread` — rouge avant correctif (`Expected: 1, Actual: 2`), vert après.
+  - Unitaire `PatientRepositoryCoverageTests.GetWithUnreadMailsAsync_WhenTheInboxGenerationIsKnown_CountsOnlyItsMails` : preuve par mutation (filtre neutralisé par `md.MailId != Guid.Empty || …`, restauré depuis une copie le 2026-12-22) → rouge `Expected: 1, Actual: 2`, vert restauré. La branche « dossier inconnu » reste couverte par les tests existants (aucune ligne `MailFolders`).
+- Commits : api-mail : 4a52841f fix(patients): le tableau des non-lus ne compte que la génération courante de la boîte
+- Local build / test : ✓ api-mail — build 0 erreur ; suite complète 9 352 passés, 0 échec, 19 ignorés (intégration 30 min 36 s)
+- contract_impact.py check : api-mcp aucun impact ; client-mobile aucun impact (avertissement de lecture tolérante préexistant) ; client-angular aucun impact (idem)
+- Contrôles mécaniques §Q 2b : aucun résultat
+- Passe qualité (/simplify) : api-mail : no simplification applied (réutilise déjà `CurrentGeneration` ; factoriser le harnais avec `PatientFolderEndToEndTests` sortirait du diff)
+- frontend-design : sans objet (aucun gabarit, style ni libellé Angular / Ionic touché)
+- Parcours e2e : aucun parcours médecin modifié côté client (correctif serveur d'un agrégat) — pas de scénario à versionner
+- Prévention (règle d'or) : `conventions/csharp.md`, entrée `agregat-a-la-generation-courante` (Occurrences 1)
+- DOD self-check : 5/5 (test BugHunter rouge→vert ; unitaires ; intégration succès + échec rouge→vert ; e2e sans objet ; prévention consignée)
+- Green marked : api-mail (`Tools/green/green.py`)
+- Next step : /review task-586 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- approved at : api-mail `4a52841f7916e9c533e51cd0b1f4fb82acc9b2db`
+- Relecteur : agent `reviewer` (indépendant). Serena : utilisé (3 recherches).
+- contract_impact.py check : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact (avertissements de lecture tolérante préexistants).
+- Règle 1b — `GET /api/v1/patients/with-unread-mails` :
+  | Comportement | Test d'intégration | Preuve rouge |
+  |---|---|---|
+  | non-lu courant ⇒ patient listé (1 non-lu, UID courant) | `AnUnreadMailOfTheCurrentGeneration_PutsItsPatientOnTheDashboard` | non-régression (vert avant et après) |
+  | non-lu d'une autre génération ⇒ patient absent | `AnUnreadMailOfAnotherGeneration_NeverPutsItsPatientOnTheDashboard` | rouge avant correctif |
+  | périmé à côté d'un courant ⇒ ni compté ni dernier non-lu | `AStaleMailNextToACurrentOne_IsNeitherCountedNorTheLastUnread` | rouge avant correctif |
+- 4b : aucun parcours médecin client modifié, pas de scénario à versionner.
+- Suggestions (non bloquantes) :
+  - `PatientRepository.cs:1375` — sous-requête `IN` sur `Mails` non bornée ; un `NOT EXISTS` posé sur la jointure existante serait plus direct (coût non mesuré par EXPLAIN ; même `NOT EXISTS` déjà mesuré peu coûteux sur 10 000 messages).
+  - `PatientsWithUnreadMailsEndToEndTests.cs:179` — UID aléatoire, collision négligeable.
+  - `BugHunterTests.cs` — nom générique : la prochaine fiche BugHunter du même projet fournira le même fichier (point de l'outil BugHunter, hors diff).
+- Bloquants : aucun. Arbitrage humain : aucun.
+
+## Sonar log
+
+- Serveur 26.12.0 (`sonar.token`), analyse complète sur api-mail `4a52841f` (build Release + 5 passes OpenCover, toutes vertes : 9 352 passés, 0 échec).
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 97,2 %, 0 issue new-code ; 0 issue sur les 4 fichiers du diff.
+- Phase 1 — Issues fixées : 0 — Tests ajoutés : 0 (rien à corriger)
+- Phase 2 (legacy) : non jouée (best-effort, optionnelle : dette préexistante hors du périmètre de ce correctif ; une itération coûte ≈ 40 min de suite instrumentée)
+- Build / tests : ✓ green
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 97,3 % | 97,2 % | −0,1 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,4 % | −0,1 pt |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+## E2E log
+
+Socle + 0 scénarios créés (aucun scénario ajouté ni monté de version : correctif serveur d'un agrégat, aucun parcours client modifié).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | socle vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 21 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | socle vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 18 s |
+
+- Phases : mobile — montage 87 s (build 17 + reset 1 + apphost 28 + seed 41), suite 40 s, parité 0,4 s, démontage 2 s ; angular — backend partagé 88 s, suite 50 s, parité 0,7 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (identique à origin/develop)
+- Quarantaines : aucune — Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (aucun conteneur e2e résiduel ; ports 5052, 3993, 3465, 3143 signalés encore occupés à l'instant du démontage, libres au contrôle suivant)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+### Passage 2 (validation finale) — APPROVED
+
+- Build + tests : vert de /develop réutilisé (api-mail `4a52841f`, `green.py check` = 0) ; même code rejoué vert par /sonar (Release + couverture).
+- Diff depuis l'approbation : vide (aucun commit après `4a52841f`) — aucune revue supplémentaire.
+- DOD : 5/5 (BugHunter rouge→vert ; unitaires ; intégration succès + échec rouge→vert ; e2e sans objet, socle vert ; prévention consignée).
+- 4b : `## E2E log` vert, socle + 0 scénario (catalogue inchangé vs origin/develop).
+- 4c : api-mcp, client-mobile, client-angular : aucun impact.
+- Synchronisation develop : déjà à jour, aucune fusion.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/430 — label `awaiting-human-merge`

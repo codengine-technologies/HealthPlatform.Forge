@@ -1,6 +1,7 @@
 # task-585 — [BUG] Un document résolu repasse en attente au retour d’Archive
 
 **Repos**: api-mail
+**Couloir**: forge-2
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -213,3 +214,67 @@ Recette proposée, non exécutée à l’écran. Boîte de test avec deux sessio
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-585.md.
 
 Empreinte BugHunter 71e5638a12594239560bbf3bddc2e9d6cdafbfee8157f549ecbf6818c934a26d
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-579-envoi-une-piece-jointe-sans-nom-ne (task-579 en archived-) → develop @a6e3e82c.
+
+- `api-mail` (pushed) : fix/hpf-task-585-bug-un-document-resolu-repasse-en — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-585-bug-un-document-resolu-repasse-en
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-585 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 35 s | — | — | — | — |
+| /develop | ok | 1 h 52 min | 10 (4 min 11 s) | 11 (1 h 27 min) | — | api-mail 10B/11T |
+| /review-code | ok | 2 min 07 s | — | — | — | — |
+| **Total cycle** | | **1 h 54 min** | **10 (4 min 11 s)** | **11 (1 h 27 min)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- Repos touched : api-mail
+- DTOs published : no DTO change
+- Interop published : no interop change
+- Cause : `MailRepository.RekeyMovedMailsAsync` retirait la ligne source quand la cible était déjà enregistrée par une autre session, sans re-relier les états de travail rendus orphelins (SET NULL), contrairement à `DeleteMailsByUidsAsync`. Correctif : identités des documents retirés lues avant le retrait (`AnchorKeysOfAsync`), puis `RelinkAfterPurgeAsync` après l'enregistrement (même règle : un seul candidat, sinon rien, trace système). Aucune requête de plus quand rien n'est retiré.
+- Commits :
+  - api-mail : f6a4a250 fix(mail): un document résolu le reste au retour d'Archive quand la cible est déjà enregistrée
+  - api-mail : 9012b0d2 refactor(mail): simplify pass (/simplify)
+- Tests et preuves rouges :
+  - `mss.mail.infrastructure.tests.Repository.BugHunterTests.RetourArchive_CibleDejaSynchronisee_ConserveLaResolution` (ajouté tel quel) : rouge sur `origin/develop` a6e3e82c (« Expected: Resolved / Actual: Pending »), vert après correctif.
+  - Règle 1b, `FolderOperationsEndToEndTests.AResolvedDocumentBroughtBackFromArchive_WhileAnotherSessionAlreadyReadIt_StaysResolved` (vraie pile HTTP `PUT …/move` aller puis retour, services IMAP réels, PostgreSQL, Dovecot ; la seconde session, `ClientSessionId` distinct, enregistre la cible entre le MOVE serveur et la mise à jour locale) : rouge avant correctif sur l'assertion `BiologyAckState` (Pending au lieu de Resolved), vert après. Affirme : Resolved, acte d'origine identique (id, action, note, instant, auteur), un seul document, un seul acte, une trace `DocumentWorkStateRelinked`.
+  - Règle 1b, cas d'échec `ADocumentBroughtBackFromArchive_WithACopyElsewhere_IsNotGuessed_AndItsActIsKept` (une copie de même identité dans un autre dossier) : rouge avant correctif (aucune trace `DocumentWorkStateRelinkSkipped`), vert après. Affirme : aucun document ne reçoit l'acte, acte conservé non relié, écart tracé.
+  - Prémisses gardées par les tests : la seconde session a bien analysé le message (`Analysed = 1`) et la cible existait avant la mise à jour locale (2, resp. 3 documents). Premier essai du crochet dans la même session : `Unreachable` (verrou IMAP de la session qui déplace), d'où la seconde session.
+- Local build / test : ✓ api-mail, suite complète 9 369 réussis, 0 échec, 19 ignorés (deux fois : après le correctif, puis après la passe qualité ; intégration 33 min).
+- contract_impact.py check : api-mcp aucun impact ; client-mobile aucun impact (avertissement préexistant, 14 champs en lecture tolérante) ; client-angular aucun impact (avertissement préexistant, 13 champs).
+- Serena : non utilisé (serveur encore en connexion au début de l'étape), repli git grep.
+- Passe qualité (/simplify) :
+  - Applied & committed : api-mail : 3 fichiers (9012b0d2). `Server.EnrichAsync` rend désormais le résultat et prend une session facultative, au lieu d'un second assistant de test. Commentaire du garde « rien retiré, aucune requête ».
+  - Skipped : factorisation de la mise en place commune aux deux tests d'intégration (durées de vie `await using`) ; observation d'altitude non appliquée, hors périmètre : d'autres purges de lignes `Mails` ne re-relient pas les états de travail (`MailRepository.DeleteMailAsync`, `FolderRepository.PurgeMailsOfFolderAsync`, `ReconcileForeignGenerationMailsAsync`, purge des dossiers absents du serveur). Une purge commune est proposée à l'humain comme suite possible, non vérifiée comme défaut.
+  - Skipped (contract/excluded) : dtos-mss, interop-cda, sdk, devops, psc-proxy-*
+- Contrôles mécaniques §Q 2b : un S125 attrapé avant le premier commit (« … ; … » dans un commentaire de test), réécrit avec un point ; `conventions/csharp.md` S125 → 51.
+- frontend-design : sans objet (aucun gabarit, style ni libellé Angular / Ionic touché)
+- e2e : aucun parcours médecin modifié, catalogue inchangé ; `/e2e` jouera le socle (api-mail touché).
+- DOD self-check : 5/5 — test BugHunter rouge puis vert ; branches couvertes (retrait avec et sans états, candidat unique et ambigu) ; endpoint `PUT …/move` prouvé en intégration, succès et échec, rouge puis vert ; aucun parcours modifié ; prévention : test unitaire et deux tests d'intégration au dépôt, consigne S125 incrémentée.
+- Green marked : api-mail 9012b0d2 (`Tools/green/green.py`)
+- Next step : /review task-585 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- approved at : api-mail 9012b0d2
+- Relecteur : agent `reviewer` (indépendant). Serena : utilisé (1 recherche : références de `RekeyMovedMailsAsync`), complété par git grep.
+- 4a, règle 1b :
+  | Comportement | Test d'intégration | Preuve rouge |
+  |---|---|---|
+  | Retour d'Archive, cible déjà enregistrée par une autre session : Resolved, même acte, une fois, trace système | `AResolvedDocumentBroughtBackFromArchive_WhileAnotherSessionAlreadyReadIt_StaysResolved` | Pending au lieu de Resolved avant correctif |
+  | Copie de même identité ailleurs : acte conservé, non relié, écart tracé | `ADocumentBroughtBackFromArchive_WithACopyElsewhere_IsNotGuessed_AndItsActIsKept` | aucune trace RelinkSkipped avant correctif |
+  | Autre version : aucun acte repris | inchangé (règle de `DocumentAnchor`, task-453) | sans objet |
+- 4b : aucun parcours médecin modifié, catalogue e2e inchangé.
+- 4c, contract_impact.py check : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact (avertissements préexistants de lecture tolérante).
+- Fichiers : MailRepository.cs ✅ ; BugHunterTests.cs ✅ ; FolderOperationsEndToEndTests.ArchiveReturn.cs ✅ ; FolderOperationsEndToEndTests.cs ✅.
+- Suggestions (non bloquantes) :
+  - Le retrait et la re-liaison font deux enregistrements distincts. Une panne entre les deux laisse l'acte orphelin. Le défaut est le même que dans `DeleteMailsByUidsAsync` (patron task-453). Correctifs possibles : rattrapage des orphelins à la synchronisation, ou transaction englobante.
+  - Le déplacement en lot passe par le même code, sans test d'intégration concurrent propre.
+  - Hors task, à l'appréciation de l'humain : d'autres purges de `Mails` ne re-relient pas les états de travail (`DeleteMailAsync`, `FolderRepository.PurgeMailsOfFolderAsync`, `ReconcileForeignGenerationMailsAsync`, purge des dossiers absents). Une purge commune est une suite possible.
