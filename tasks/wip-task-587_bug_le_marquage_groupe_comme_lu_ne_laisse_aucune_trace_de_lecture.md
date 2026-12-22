@@ -242,3 +242,15 @@ Recette manuelle non exécutée. Boîte partagée de démonstration en ligne, jo
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-587.md.
 
 Empreinte BugHunter a9efa88a2fae9735ebde5da5c1abde914cc5cde43a3d15609227a4927d89bff8
+
+## Branches
+- `api-mail` (pushed) : fix/hpf-task-587-bug-le-marquage-groupe-comme-lu-ne — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-587-bug-le-marquage-groupe-comme-lu-ne
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-587 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 37 s | — | — | — | — |
+| **Total cycle** | | **37 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
