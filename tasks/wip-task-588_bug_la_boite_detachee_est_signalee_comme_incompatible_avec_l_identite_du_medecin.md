@@ -244,12 +244,12 @@ Empreinte BugHunter 90428534f10bad5e1be2e4652b3882c3aa3e2c7fe13ae4810c3a1c65c479
 | /start | ok | 39 s | — | — | — | — |
 | /develop | ok | 33 min 15 s | 3 (1 min 51 s) | 2 (1 h 04 min) | — | api-mail 3B/2T, synchronisation 1 |
 | /review-code | ok | 36 s | — | — | — | synchronisation 1 |
-| /sonar | ok | 39 min 49 s | 1 (1 min 33 s) | 5 (36 min 20 s) | 2 (1 min 08 s) | 1 itération(s), api-mail 1B/5T |
+| /sonar | skipped | 0.2 s | 1 (1 min 33 s) | 5 (36 min 20 s) | 2 (1 min 08 s) | api-mail 1B/5T, synchronisation, analyse non rejouée |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 4 min 11 s | — | — | — | e2e ×2 (3 min 43 s) |
 | /review | changes | 18 s | — | — | — | synchronisation 1 |
-| **Total cycle** | | **1 h 18 min** | **4 (3 min 25 s)** | **7 (1 h 40 min)** | **2 (1 min 08 s)** | |
+| **Total cycle** | | **39 min 01 s** | **4 (3 min 25 s)** | **7 (1 h 40 min)** | **2 (1 min 08 s)** | |
 
 ## Develop log
 
@@ -344,6 +344,11 @@ Empreinte BugHunter 90428534f10bad5e1be2e4652b3882c3aa3e2c7fe13ae4810c3a1c65c479
 | Coverage (projet) | 97,4 % | 97,5 % | +0,1 pt |
 | Duplication | 0,2 % | 0,2 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+
+### Synchronisation 1
+
+Sonar : analyse non rejouée — la fusion `e43d5614` (synchronisation 1) est le seul code nouveau d'api-mail depuis `522f44f7` (`git rev-list --no-merges` : 0). Les deux côtés ont été analysés dans leur propre task, la résolution a été relue par `/review --code` (passage 3). La table KPI ci-dessus reste celle de l'analyse d'origine.
 
 ## Lint log
 
