@@ -254,9 +254,9 @@ Fichiers visés : `src/Application/Services/Mailboxes/MailboxSelectionService.cs
 | /lint-angular | skipped | 0.3 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 4.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 2 min 50 s | — | — | — | e2e ×4 (6 min 06 s), synchronisation 1 |
-| /review | changes | 18 s | — | — | — | synchronisation 1 |
+| /review | ok | 41 s | — | — | — | — |
 | /mutation | skipped | 20 min 08 s | — | — | — | mutation ×1 (20 min 02 s), outillage en échec (borne de durée atteinte avant tout résultat) |
-| **Total cycle** | | **57 min 53 s** | **4 (3 min 25 s)** | **7 (1 h 40 min)** | **2 (1 min 08 s)** | |
+| **Total cycle** | | **58 min 16 s** | **4 (3 min 25 s)** | **7 (1 h 40 min)** | **2 (1 min 08 s)** | |
 
 ## Develop log
 
@@ -331,6 +331,23 @@ Fichiers visés : `src/Application/Services/Mailboxes/MailboxSelectionService.cs
   - ⚠️ `StaleClientEmailMailboxManagementIntegrationTests.SeedAsync` : le cas « autre professionnel » dépend de l'ordre du seed (ancrage sur le rattachement le plus ancien) ; les prémisses le révéleraient.
   - Hors périmètre (règle 6, déjà noté dans la task) : le traitement de `MAILBOX_NOT_ATTACHED` par l'écran Angular n'est pas vérifié — à porter à l'humain au HAG.
 
+### Passage 2 (synchronisation, conflit à l'étape 8) — CHANGES REQUESTED
+
+- Repo : api-mail — tête avant fusion `522f44f7` (rien de non poussé), fusion annulée (`git merge --abort`).
+- Fichier en conflit : `tests/mss.mail.infrastructure.tests/BugHunterTests.cs` (add/add : task-584 ajoute aussi une classe `BugHunterTests` dans ce fichier).
+- Commits apportés par `develop` :
+  - eb43f660 fix(mail): un geste inverse après une panne post-écriture n'est plus annulé en silence (task-584) (#432)
+  - 5fbf340b fix(patients): un patient ne réapparaît plus parmi les non-lus pour un courrier d'une autre génération — task-586 (#430)
+- Validation avant fusion : build + tests, vert de /sonar réutilisé (522f44f7) ; E2E vert ; contract_impact : aucun impact (3 consommateurs).
+
+### Passage 3 (revue de la synchronisation) — APPROVED
+
+- approved at : api-mail `e43d5614` (fusion de la synchronisation 1)
+- Relecteur : agent `reviewer`. Résolution relue par `git show --remerge-diff e43d5614` : les deux tests BugHunter (task-584 et task-588) repris mot pour mot dans une seule classe, `using` réunis sans doublon, aucune collision ; rien d'autre retouché.
+- contract_impact : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Serena : non utilisé (résolution d'un seul fichier de tests, comparaison par `git show` et `diff`).
+- Bloquants : aucun.
+
 ## Sonar log
 
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 97,3 %, 0 issue new-code, 0 hotspot à revoir (SonarQube 26.12 : requête hotspots par `project`).
@@ -397,23 +414,6 @@ Socle + 0 scénarios créés
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
-### Passage 2 (synchronisation, conflit à l'étape 8) — CHANGES REQUESTED
-
-- Repo : api-mail — tête avant fusion `522f44f7` (rien de non poussé), fusion annulée (`git merge --abort`).
-- Fichier en conflit : `tests/mss.mail.infrastructure.tests/BugHunterTests.cs` (add/add : task-584 ajoute aussi une classe `BugHunterTests` dans ce fichier).
-- Commits apportés par `develop` :
-  - eb43f660 fix(mail): un geste inverse après une panne post-écriture n'est plus annulé en silence (task-584) (#432)
-  - 5fbf340b fix(patients): un patient ne réapparaît plus parmi les non-lus pour un courrier d'une autre génération — task-586 (#430)
-- Validation avant fusion : build + tests, vert de /sonar réutilisé (522f44f7) ; E2E vert ; contract_impact : aucun impact (3 consommateurs).
-
-### Passage 3 (revue de la synchronisation) — APPROVED
-
-- approved at : api-mail `e43d5614` (fusion de la synchronisation 1)
-- Relecteur : agent `reviewer`. Résolution relue par `git show --remerge-diff e43d5614` : les deux tests BugHunter (task-584 et task-588) repris mot pour mot dans une seule classe, `using` réunis sans doublon, aucune collision ; rien d'autre retouché.
-- contract_impact : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
-- Serena : non utilisé (résolution d'un seul fichier de tests, comparaison par `git show` et `diff`).
-- Bloquants : aucun.
-
 ### Synchronisation 1
 
 Rejoué après la fusion `e43d5614` (`--since-base a6e3e82c`), voies mobile et angular sur un montage commun (≈ 139 s pour la voie angular).
@@ -424,3 +424,16 @@ Socle + 0 scénarios créés + 0 apportés par la synchronisation (le catalogue 
 **Flaky (vert au second essai, non bloquant)** (1) : [angular] E2E-COMPOSE-001, même délai de 15 s au clic sur `delete-mail-btn` (registre de `conventions/e2e.md`). Le rapport de `lane_cache.py` le liste ; la porte rejouée seule ne le reprend pas.
 
 Démontage : aucun conteneur e2e résiduel (seul le Postgres persistant du poste écoute sur 5432).
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/435 — label `awaiting-human-merge`
+
+### Validation finale (2026-12-22) — APPROVED
+
+- Build + tests : vert de /develop réutilisé (`e43d5614`, `green.py check` = 0).
+- Diff depuis la dernière approbation (`e43d5614`) : vide — rien à relire.
+- DOD : items vérifiés au passage 1 et au `## Develop log` ; recette manuelle dans la PR.
+- E2E : vert (après synchronisation). contract_impact : aucun impact (3 consommateurs).
+- Synchronisation avec develop : déjà à jour (0 commit apporté depuis la fusion).
+- Pas d'EPIC : /tech-writer sauté.
