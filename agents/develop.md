@@ -644,6 +644,20 @@ For each backend repo listed, in order :
    For each handler / public method, write at least 1 unit test per branch
    the DOD references.
 
+2b. **Preuve fournie par le task file : un fichier et une classe propres à la task** (task BugHunter ou toute
+   « Preuve automatisée » à reprendre). Ne jamais commiter la preuve dans un fichier partagé d'un nom générique
+   (`BugHunterTests.cs`, classe `BugHunterTests`) : la placer dans un fichier **neuf** dont le nom et la classe
+   disent le comportement (`{Sujet}Tests.cs`, classe `{Sujet}Tests`, dans le dossier du code testé), le nom du
+   test inchangé. Vérifier par `git ls-files` et `git grep "class {Sujet}Tests"` que ni le fichier ni la classe
+   n'existent déjà, sur la branche **et** sur `origin/develop`. Consigner dans le `## Develop log` :
+   `Preuve déplacée : {chemin du task file} → {nouveau chemin} ({nom complet du test})`, puis utiliser ce nouveau
+   nom complet dans les `--filter` de la preuve rouge.
+   Constaté le 2026-12-22 : task-585, 586, 587, 588 et 589, menées en parallèle sur cinq couloirs, ajoutaient
+   chacune un `BugHunterTests.cs` neuf dans le même projet de tests. Le premier merge mettait les autres PR en
+   conflit add/add, et chaque rattrapage coûtait une synchronisation (≈ 45 min pour task-585). Deux classes
+   `BugHunterTests` dans le même espace de noms ne compilent pas non plus ensemble, même dans des fichiers
+   différents.
+
 3. **Iterate** : write code in small slices (test, code, test green, repeat).
    Cap at **5 implementation iterations** per failing concern. If after
    5 iterations the same test stays RED or the same compilation error

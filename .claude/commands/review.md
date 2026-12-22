@@ -21,6 +21,10 @@ Run **only** these steps of the playbook below, on the diff of every touched rep
 
 - **4a** — integration-test lock (rule 1b) : behaviour → test → red proof, read in the
   `## Develop log` ;
+- **4a bis** — no test file or test class with a generic shared name : a file added by the diff named
+  `BugHunterTests.cs`, or a class `BugHunterTests`, is a **corrigeable** finding (`agents/develop.md` Step 4,
+  point 2b : file and class named after the behaviour). Task-585 to 589 each added one to the same test
+  project, and every merge after the first was an add/add conflict ;
 - **4c** — impact on the contract consumers api-mcp, client-mobile, client-angular
   (`contract_impact.py check`), as written in step 4c below ;
 - **4b, DOD clause only** — the journey scenario is in the catalog diff, at the version the
