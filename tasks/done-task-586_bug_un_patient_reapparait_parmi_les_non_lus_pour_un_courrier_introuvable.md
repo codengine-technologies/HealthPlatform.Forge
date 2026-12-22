@@ -211,7 +211,8 @@ Empreinte BugHunter a6deeabd1920aec01afdd21ab54620a365f11da1e80d0cfd949078ed937a
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 10 min 15 s | — | — | — | e2e ×2 (2 min 22 s) |
-| **Total cycle** | | **1 h 34 min** | **4 (2 min 44 s)** | **10 (1 h 07 min)** | **2 (1 min 14 s)** | |
+| /review | ok | 31 s | — | — | — | — |
+| **Total cycle** | | **1 h 35 min** | **4 (2 min 44 s)** | **10 (1 h 07 min)** | **2 (1 min 14 s)** | |
 
 ## Develop log
 
