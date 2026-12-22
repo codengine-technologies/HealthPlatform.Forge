@@ -391,6 +391,43 @@ Aucun.
 - Non retenu dans cette passe : **S9** (purge des dossiers de rapports `forge-mutation-*`) — la règle 9 garde les
   rapports ; à revoir avec la mesure des 10 premières tasks.
 
+### Passage 2 (revue anticipée, après la reprise 1) — APPROVED
+
+- Relecteur : agent `reviewer` (indépendant), diff de la reprise lu en premier. Serena : non utilisé (aucun code
+  d'api-mail ni d'Angular ; Grep et git).
+- Approved at : `forge` = arbre de travail du plan de contrôle sur `8791bbca` (code de la task non commité, relecture
+  humaine avant push, règle d'or 7).
+- Règle 1b : sans objet (aucun endpoint ni parcours médecin).
+- Contrats (`contract_impact.py check`, code 0) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular
+  aucun impact.
+- Tests : 48, OK (1 sauté sous Windows). Le relecteur a rejoué quatre preuves rouges sur une copie de l'outil :
+  toutes tiennent.
+- Passage 1 : B1, B2, B3 et S1 à S8 corrigés ; aucun bloquant revenu. S9 toujours non retenu.
+
+#### Suggestions (non bloquantes, corrigeables)
+
+- **S1** — `mutation.py`, `mutate` : une portée sans aucun mutant (interface, record, énumération) donne « outillage
+  en échec » (`aucun mutant produit`, ou `Stryker en erreur (code 0)` sans rapport) au lieu d'un saut. Corriger :
+  code 0 suivi d'un rapport vide ou absent → code 3 « aucun mutant », avec un test. À traiter avant la mesure des
+  10 tasks (règle 12).
+- **S2** — `mutation.py`, `mutate` : le faux zéro par projet fait `break` : les résultats valides des autres projets
+  sont jetés, et les projets suivants ne sont pas mutés (un petit projet dont tous les mutants survivent fait perdre
+  tout le score). Corriger : verdict partiel qui garde les autres projets, ou faux zéro par projet réservé au signal
+  « capture failed » ou à un nombre minimal de survivants. À trancher avec la mesure.
+- **S3** — `test_mutation.py`, `alive()` : sous Linux, un zombie compte comme vivant ; les tests de `launch` peuvent
+  rougir par course sur les VM. Corriger : interroger en boucle (~5 s), état `Z` de `/proc/{pid}/stat` = mort.
+- **S4** — descriptions de chaîne encore partielles : `CLAUDE.md`, ligne `/review {task-id} --code` (« puis lint »
+  sans `/mutation`) ; titre « Mode A — chained from `/sonar` » de `agents/lint-angular.md` ; hors diff,
+  `agents/lint-mobile.md:26` (« hands off to `/review` » au lieu de `/e2e`).
+- **S5** — `mutation.py`, `kill_tree` (Windows) : `process.wait()` sans délai après `taskkill` peut bloquer si
+  `taskkill` échoue. Corriger : `wait(timeout=30)`, délai noté au log.
+- **S6** — `test_mutation.py`, test de l'erreur imprévue : `m.main()` laisse ses gestionnaires de signaux et la
+  reconfiguration de `sys.stdout` à tout le processus de test. Corriger : patcher ou restaurer dans un `tearDown`.
+
+#### Arbitrage humain
+
+Aucun.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-592 --sync` — ne pas éditer à la main)*
@@ -399,5 +436,5 @@ Aucun.
 |---|---|---|---|---|---|---|
 | /start | ok | 32 s | — | — | — | — |
 | /develop | ok | 12 min 07 s | — | 3 (20 s) | — | forge 0B/3T, mutation ×3 (12 min 27 s), reprise 1 |
-| /review-code | changes | 7 min 47 s | — | — | — | reprise 1 |
-| **Total cycle** | | **20 min 27 s** | **0 (0.0 s)** | **3 (20 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 6 min 21 s | — | — | — | passage 2 APPROVED |
+| **Total cycle** | | **19 min 01 s** | **0 (0.0 s)** | **3 (20 s)** | **0 (0.0 s)** | |
