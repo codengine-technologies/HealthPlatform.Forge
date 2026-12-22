@@ -17651,3 +17651,4 @@
 {"ts":"2026-12-21T16:34:42+01:00","run_id":"-","type":"step","task":"task-580","step":"review","status":"ok","note":"après synchronisation 1","iterations":null,"duration_ms":49746}
 {"ts":"2026-12-21T16:34:59+01:00","run_id":"-","type":"step_start","task":"task-580","step":"tech-writer"}
 {"ts":"2026-12-21T16:35:19+01:00","run_id":"-","type":"step","task":"task-580","step":"tech-writer","status":"ok","note":"E009 inchangé : entrée v1.123 déjà écrite, synchronisation sans effet produit","iterations":null,"duration_ms":19993}
+{"ts":"2026-12-22T09:53:59+01:00","run_id":"-","type":"step_start","task":"task-587","step":"start"}
