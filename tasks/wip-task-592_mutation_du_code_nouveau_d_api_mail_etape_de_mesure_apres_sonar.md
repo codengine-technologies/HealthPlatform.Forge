@@ -5,6 +5,7 @@
 `agents/review.md` et `.claude/commands/sonar.md` / `review.md` pour le chaînage, `Tools/timing/README.md`,
 `Tools/devvm/provision.sh`, `CLAUDE.md`)*
 **Couloir**: desktop-dev-x2c
+**Reprises**: 1
 **Dependencies**: aucune
 **Epic**: aucun
 
@@ -278,6 +279,60 @@ vérifie.
 - Limite constatée : le filtre `Log*` n'attrape pas une méthode `LoggerMessage` dont le nom ne commence pas par `Log`.
 - Serena : non utilisé (aucun code d'api-mail modifié).
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : agent `reviewer` (indépendant). Serena : non utilisé (aucun code d'api-mail ni d'Angular ; Grep et git).
+- Règle 1b : sans objet (aucun endpoint ni parcours médecin ; seul le plan de contrôle change).
+- Contrats (`contract_impact.py check`) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- api-mail intact : `git status` propre sur `develop` `eb43f660`, `git worktree list` ne montre que le clone.
+- Tests : `python -m unittest Tools/mutation/test_mutation.py Tools/pilot/test_point.py` : 34, OK.
+
+#### À corriger par la reprise
+
+- **B1** (bloquant) — `.gitignore:86` (`Tools/*`) : `Tools/mutation/` est ignoré, faute de ligne `!Tools/mutation/`. Il ne
+  serait jamais commité, et `/mutation` sortirait en 2 sur chaque VM (outil introuvable). Ajouter
+  `!Tools/mutation/`, `!Tools/mutation/**` et `Tools/mutation/__pycache__/` ; vérifier par `git check-ignore`.
+  Prévention : consigne dans `agents/develop.md` pour une task `forge`, un nouvel outil sous `Tools/` exige sa ligne
+  `.gitignore`, contrôlée par `git check-ignore`.
+- **B2** (bloquant) — `mutation.py` (`run_stryker`, `mutate`), `agents/mutation.md` étape 2 : si la commande est tuée
+  (appel Bash coupé à 2 min par défaut, 10 min au plus ; borne de l'outil 20 min), le `finally` ne tourne pas et
+  Stryker survit (session propre sous Linux, enfants non tués sous Windows) : copie jetable laissée, Stryker sans
+  borne pendant la suite de la chaîne. Corriger : gestionnaire SIGTERM (et SIGBREAK sous Windows) qui lève
+  `SystemExit`, `Popen` courant tué par `kill_tree` dans le `finally` avant `worktree remove` ; playbook : lancer en
+  arrière-plan (`run_in_background`), jamais au premier plan avec la borne par défaut ; test avec un vrai processus
+  qui dort, arrêté par la borne et par SIGTERM, qui prouve le processus disparu et la copie supprimée.
+- **B3** (bloquant) — `CLAUDE.md`, ligne `/start {task-id} --no-sonar` de la table des commandes : dit encore « hands
+  over to `/lint-angular` », contraire à la règle 8 (le bypass de Sonar ne saute pas la mutation). Remplacer par
+  `/mutation`.
+- Défauts réels à corriger dans la même passe :
+  - **S1** — les échecs hors du `try` (`rev-parse`, `scope`, `changed_lines`, `KeyError` de `parse_report`, `worktree
+    prune`) sortent en code 1, sans `## Mutation log`. Tout échec imprévu → code 5 « outillage en échec », log écrit ;
+    le playbook dit « tout autre code = outillage en échec, non bloquant ».
+  - **S2** — le retour de `switch_to_mtp()` est ignoré : un projet de tests non basculé doit donner un échec
+    « projet de tests non basculé », pas un run sous `mtp` à la raison trompeuse.
+  - **S3** — le faux zéro est jugé sur le total : un projet de tests à 0 tué est masqué par les tués d'un autre. Le
+    juger par projet de tests.
+  - **S4** — règle 9 « avant → après » : le log ne montre que le remplacement ; tirer « avant » du `source` du rapport.
+    Lister les fichiers du périmètre qui n'ont produit aucun mutant.
+  - **S5** — `test_budget_reached_…` stube `run_stryker` : `kill_tree` et le timeout de `Popen.wait` ne sont jamais
+    exécutés (couvert par le test de B2).
+  - **S6** — descriptions de chaîne qui oublient `/mutation` : `agents/lint-angular.md:71`, `:92-95` ;
+    `agents/lint-mobile.md:26`, `:39` ; `.claude/commands/lint-mobile.md:9` ; `agents/develop.md:1040` ;
+    `agents/sonar.md:78-81`, `:110` ; `.claude/commands/start.md:315` ; `Tools/timing/measure.sh:27` ;
+    `Tools/pilot/brief-start.md:10`.
+  - **S7** — README : écrire la limite du filtre (méthode `LoggerMessage` dont le nom ne commence pas par `Log`).
+  - **S8** — Windows : `MSBUILDDISABLENODEREUSE=1` et `UseSharedCompilation=false` dans l'environnement de Stryker,
+    pour qu'aucun nœud MSBuild ni VBCSCompiler ne verrouille la copie.
+
+#### Arbitrage humain
+
+Aucun.
+
+- Non retenu dans cette passe : **S9** (purge des dossiers de rapports `forge-mutation-*`) — la règle 9 garde les
+  rapports ; à revoir avec la mesure des 10 premières tasks.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-592 --sync` — ne pas éditer à la main)*
@@ -286,4 +341,5 @@ vérifie.
 |---|---|---|---|---|---|---|
 | /start | ok | 32 s | — | — | — | — |
 | /develop | ok | 18 min 14 s | — | 1 (2.8 s) | — | forge 0B/1T, mutation ×2 (8 min 14 s), outil + chaînage, diff local non poussé (règle d'or 7) |
-| **Total cycle** | | **18 min 47 s** | **0 (0.0 s)** | **1 (2.8 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 7 min 47 s | — | — | — | reprise 1 |
+| **Total cycle** | | **26 min 35 s** | **0 (0.0 s)** | **1 (2.8 s)** | **0 (0.0 s)** | |
