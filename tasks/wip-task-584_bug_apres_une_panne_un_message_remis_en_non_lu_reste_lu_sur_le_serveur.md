@@ -324,6 +324,22 @@ Empreinte BugHunter f77d3aa91b3f40ee42def13c181126034fe0d0b908a9586f1a0e51d6d757
 - Green marked : api-mail (`Tools/green/green.py`)
 - Next step : /review task-584 --code
 
+### Reprise 1 après /review
+
+- Commit : api-mail 25d916b6 (poussé). Suite complète verte : domain 389, infrastructure 761, api 1 533, application 4 989/4 990, integration 1 686 (18 ignorés préexistants), 0 échec.
+- **B1** : l'étage 1 n'avait pas de preuve d'intégration propre. Correctif : `UnreadAfterACloseFailure_…` affirme, juste après `PUT …/status/read` et la fermeture en échec, qu'aucune ligne `pending_actions` ne reste pour l'UID dans la base de la boîte. Preuve : mutation R1 (fermeture rendue fatale), ce test rougit sur `Assert.Equal() Failure` (file non vide), et les 2 unitaires de fermeture aussi.
+- **D1** : la décision « jamais tentée » était prise sur la copie lue, pas au moment du `DELETE`. Correctif : nouvelle méthode `IPendingActionRepository.DeleteNeverAttemptedAsync`, un `DELETE` conditionnel (`Pending`, `ClaimedAt IS NULL`, `RetryCount = 0`) arbitré par la base. `CancelOppositeNeverSentAsync` l'essaie d'abord, puis passe à la suppression ordinaire (geste enfilé), puis à `CancelInFlightAsync`. `MayHaveReachedTheServer` est retiré. Test Postgres : `PendingActionClaimEndToEndTests.DeletingANeverAttemptedAction_SparesOneClaimedOnceOrAlreadyFailed`. Preuve : mutation R2 (condition retirée), rougissent le test Postgres (`Assert.False() Failure`) et les deux cas de la théorie d'intégration.
+- **D2** : le `catch` de fermeture avalait l'annulation. Correctif : `when (ex is not OperationCanceledException)`. Test : `FlagPropagationServiceTests.PropagateFlagChangeAsync_WhenCancelledDuringTheClose_DoesNotReportSuccessAsync`. Preuve : mutation R3 (filtre retiré), ce test rougit.
+- **D3** : la paire suivi / non suivi n'avait pas de test d'intégration. Correctif : `TheOppositeGestureAfterALostStoreResponse_RestoresTheStateOnBothSides_AndKeepsAnswered` devient une théorie : (lu, non lu, `\Seen`, `IsRead`) et (suivi, non suivi, `\Flagged`, `IsImportant`), par les vraies routes `…/status/flagged` et `…/status/unflagged`. Preuve : mutation R2, le cas suivi rougit sur « Le drapeau Flagged doit être retiré sur le serveur (drapeaux : Answered, Flagged) ».
+- **D4** : le rouge du test Postgres de l'orpheline n'était pas consigné. Preuve : mutation R4 (`ReleaseStaleClaimsAsync` efface à nouveau `ClaimedAt` des gestes), `AnActionGivenBackOrReleasedAsOrphan_KeepsTheInstantOfItsClaim` rougit sur `Assert.NotNull() Failure`.
+- Les mutations sont restaurées par édition inverse à marqueur unique (aucun marqueur restant), et le code est recompilé avant la suite complète et le marqueur vert.
+- Auto-relecture du correctif : `DeleteNeverAttemptedAsync` n'a pas d'autre implémentation (seul le dépôt de production, plus les substituts). Les annulations d'envoi (`CancelPendingEmailAsync`) gardent `DeletePendingActionAsync`, inchangé. Le test BugHunter reste vert, son dépôt en mémoire ne configurant pas la nouvelle méthode (repli sur la suppression ordinaire). Deux tests unitaires existants (« opposé jamais tenté ») sont recâblés sur `DeleteNeverAttemptedAsync`.
+- contract_impact.py check : aucun impact pour les trois consommateurs.
+- Prévention : entrée `effet-possible-apres-panne` de `conventions/csharp.md` complétée : la décision « jamais parti » se prend dans l'ordre SQL.
+- Passe qualité : aucun nettoyage appliqué.
+- Green marked : api-mail 25d916b6.
+- Next step : /review task-584 --code
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -358,6 +374,6 @@ Règle 1b (comportement → test → preuve rouge) :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 39 s | — | — | — | — |
-| /develop | ok | 1 h 31 min | 7 (2 min 42 s) | 9 (36 min 10 s) | — | api-mail 7B/9T |
+| /develop | ok | 43 min 25 s | 9 (3 min 24 s) | 12 (1 h 10 min) | — | api-mail 9B/12T |
 | /review-code | changes | 4 min 10 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 36 min** | **7 (2 min 42 s)** | **9 (36 min 10 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **48 min 15 s** | **9 (3 min 24 s)** | **12 (1 h 10 min)** | **0 (0.0 s)** | |
