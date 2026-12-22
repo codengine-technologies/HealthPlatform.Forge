@@ -1,6 +1,7 @@
 # task-589 — [BUG] Après une panne, les nouveaux messages de la boîte de réception ne se chargent plus
 
 **Repos**: api-mail
+**Couloir**: forge-4
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
