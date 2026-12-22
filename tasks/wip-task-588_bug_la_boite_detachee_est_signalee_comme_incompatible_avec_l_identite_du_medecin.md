@@ -242,7 +242,8 @@ Empreinte BugHunter 90428534f10bad5e1be2e4652b3882c3aa3e2c7fe13ae4810c3a1c65c479
 |---|---|---|---|---|---|---|
 | /start | ok | 39 s | — | — | — | — |
 | /develop | ok | 1 h 14 min | 2 (1 min 15 s) | 1 (32 min 25 s) | — | api-mail 2B/1T |
-| **Total cycle** | | **1 h 15 min** | **2 (1 min 15 s)** | **1 (32 min 25 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 16 s | — | — | — | — |
+| **Total cycle** | | **1 h 17 min** | **2 (1 min 15 s)** | **1 (32 min 25 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -288,3 +289,21 @@ Empreinte BugHunter 90428534f10bad5e1be2e4652b3882c3aa3e2c7fe13ae4810c3a1c65c479
 - DOD self-check : 7/7 items vérifiables couverts (recette manuelle différée au HAG)
 - Green marked : api-mail (`Tools/green/green.py`)
 - Next step : /review task-588 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- approved at : api-mail `522f44f77c81c5125758ac6b4504672e2d8d009e`
+- Relecteur : agent `reviewer` (indépendant). Serena : utilisé (3 recherches : appelants de `SelectAsync`, de `MailboxSelectionOutcome.NotAttached`, symbole `MailboxSelection`).
+- contract_impact : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Règle 1b (comportement → test → preuve rouge) :
+  - requête avec une boîte détachée → 403 `MAILBOX_NOT_ATTACHED` : `ARequestCarryingADetachedMailbox_Gets403NotAttached`, `StaleClient…KeepsItsRefusal` (détachée) — rouge `MAILBOX_PSC_MISMATCH` sur develop ;
+  - flux `events/stream` et `notifications/stream` → suspension `MAILBOX_NOT_ATTACHED`, défaut seul sans suspension, B ouvrable : `TheStreamOfADetachedMailbox_…` — rouge sur develop ;
+  - non-régression PSC → `MAILBOX_PSC_MISMATCH`, échec d'authentification → `MAILBOX_ACCESS_REFUSED` : `StaleClient…KeepsItsRefusal` — rouges par mutation ;
+  - panne → `MAILBOX_ACCESS_UNVERIFIED` : existant, comportement inchangé.
+- Règles 12, 14, 7c : sans écart.
+- Bloquants : aucun.
+- Suggestions (non bloquantes) :
+  - ⚠️ `StaleClientEmailMailboxManagementIntegrationTests.SeedAsync` : le cas « autre professionnel » dépend de l'ordre du seed (ancrage sur le rattachement le plus ancien) ; les prémisses le révéleraient.
+  - Hors périmètre (règle 6, déjà noté dans la task) : le traitement de `MAILBOX_NOT_ATTACHED` par l'écran Angular n'est pas vérifié — à porter à l'humain au HAG.
