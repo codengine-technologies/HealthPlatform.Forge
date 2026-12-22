@@ -251,12 +251,12 @@ Fichiers visés : `src/Application/Services/Mailboxes/MailboxSelectionService.cs
 | /develop | ok | 33 min 15 s | 3 (1 min 51 s) | 2 (1 h 04 min) | — | api-mail 3B/2T, synchronisation 1 |
 | /review-code | ok | 36 s | — | — | — | synchronisation 1 |
 | /sonar | skipped | 0.2 s | 1 (1 min 33 s) | 5 (36 min 20 s) | 2 (1 min 08 s) | api-mail 1B/5T, synchronisation, analyse non rejouée |
-| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
-| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
-| /e2e | ok | 4 min 11 s | — | — | — | e2e ×2 (3 min 43 s) |
+| /lint-angular | skipped | 0.3 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 4.1 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 2 min 50 s | — | — | — | e2e ×4 (6 min 06 s), synchronisation 1 |
 | /review | changes | 18 s | — | — | — | synchronisation 1 |
 | /mutation | skipped | 20 min 08 s | — | — | — | mutation ×1 (20 min 02 s), outillage en échec (borne de durée atteinte avant tout résultat) |
-| **Total cycle** | | **59 min 09 s** | **4 (3 min 25 s)** | **7 (1 h 40 min)** | **2 (1 min 08 s)** | |
+| **Total cycle** | | **57 min 53 s** | **4 (3 min 25 s)** | **7 (1 h 40 min)** | **2 (1 min 08 s)** | |
 
 ## Develop log
 
@@ -413,3 +413,14 @@ Socle + 0 scénarios créés
 - contract_impact : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
 - Serena : non utilisé (résolution d'un seul fichier de tests, comparaison par `git show` et `diff`).
 - Bloquants : aucun.
+
+### Synchronisation 1
+
+Rejoué après la fusion `e43d5614` (`--since-base a6e3e82c`), voies mobile et angular sur un montage commun (≈ 139 s pour la voie angular).
+Socle + 0 scénarios créés + 0 apportés par la synchronisation (le catalogue n'a pas bougé sur `develop` depuis la base).
+
+**E2E : vert** — porte `gate` = 0, aucun parcours rouge hors quarantaine, parité verte.
+
+**Flaky (vert au second essai, non bloquant)** (1) : [angular] E2E-COMPOSE-001, même délai de 15 s au clic sur `delete-mail-btn` (registre de `conventions/e2e.md`). Le rapport de `lane_cache.py` le liste ; la porte rejouée seule ne le reprend pas.
+
+Démontage : aucun conteneur e2e résiduel (seul le Postgres persistant du poste écoute sur 5432).
