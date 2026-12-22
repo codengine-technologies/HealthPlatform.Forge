@@ -17989,3 +17989,16 @@
 {"ts":"2026-12-22T14:26:51+01:00","run_id":"-","type":"cmd","task":"task-589","step":"review","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln","duration_ms":35829,"exit_code":0}
 {"ts":"2026-12-22T14:57:07+01:00","run_id":"-","type":"cmd","task":"task-589","step":"review","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test HealthPlatform.Api.Mail.sln --no-build","duration_ms":1816243,"exit_code":0}
 {"ts":"2026-12-22T14:57:45+01:00","run_id":"-","type":"step","task":"task-589","step":"review","status":"ok","note":"","iterations":null,"duration_ms":1906875}
+{"ts":"2026-12-22T14:25:11+01:00","run_id":"-","type":"step_start","task":"task-588","step":"mutation"}
+{"ts":"2026-12-22T14:45:13+01:00","run_id":"-","type":"cmd","task":"task-588","step":"mutation","repo":"api-mail","kind":"mutation","label":"","cwd":".","cmd":"python Tools/mutation/mutation.py run --task task-588 --task-file tasks/wip-task-588_bug_la_boite_detachee_est_signalee_comme_incompatible_avec_l_identite_du_medecin.md","duration_ms":1202001,"exit_code":5}
+{"ts":"2026-12-22T14:45:20+01:00","run_id":"-","type":"step","task":"task-588","step":"mutation","status":"skipped","note":"outillage en échec (borne de durée atteinte avant tout résultat)","iterations":null,"duration_ms":1208283}
+{"ts":"2026-12-22T14:45:30+01:00","run_id":"-","type":"step_start","task":"task-588","step":"lint-angular"}
+{"ts":"2026-12-22T14:45:30+01:00","run_id":"-","type":"step_start","task":"task-588","step":"lint-mobile"}
+{"ts":"2026-12-22T14:45:30+01:00","run_id":"-","type":"step","task":"task-588","step":"lint-angular","status":"skipped","note":"client-angular non touché","iterations":null,"duration_ms":372}
+{"ts":"2026-12-22T14:45:34+01:00","run_id":"-","type":"step","task":"task-588","step":"lint-mobile","status":"skipped","note":"client-mobile non touché","iterations":null,"duration_ms":4171}
+{"ts":"2026-12-22T14:45:40+01:00","run_id":"-","type":"step_start","task":"task-588","step":"e2e"}
+{"ts":"2026-12-22T14:48:03+01:00","run_id":"-","type":"cmd","task":"task-588","step":"e2e","repo":"client-mobile","kind":"e2e","label":"both","cwd":"Client/Mobile","cmd":"npm run e2e:headless:all","duration_ms":142020,"exit_code":0}
+{"ts":"2026-12-22T14:48:16+01:00","run_id":"-","type":"cmd","task":"task-588","step":"e2e","repo":"api-mail","kind":"e2e","label":"gate","cwd":".","cmd":"dotnet Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog Api/Mail/e2e/scenarios.yml --scope socle --report mobile=/tmp/forge-e2e/task-588/mobile-report.json --report angular=/tmp/forge-e2e/task-588/angular-report.json --out /tmp/forge-e2e/task-588/e2e-log.md","duration_ms":685,"exit_code":0}
+{"ts":"2026-12-22T14:48:30+01:00","run_id":"-","type":"step","task":"task-588","step":"e2e","status":"ok","note":"synchronisation 1","iterations":null,"duration_ms":170664}
+{"ts":"2026-12-22T14:48:39+01:00","run_id":"-","type":"step_start","task":"task-588","step":"review"}
+{"ts":"2026-12-22T14:49:20+01:00","run_id":"-","type":"step","task":"task-588","step":"review","status":"ok","note":"","iterations":null,"duration_ms":41323}
