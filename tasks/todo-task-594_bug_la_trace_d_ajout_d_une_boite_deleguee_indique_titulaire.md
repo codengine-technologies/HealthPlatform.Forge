@@ -1,0 +1,221 @@
+# task-594 — [BUG] La trace d’ajout d’une boîte déléguée indique « titulaire »
+
+**Repos**: api-mail
+**Dependencies**: aucune
+**Type**: fix
+**Catégorie**: BUGFIX
+**Priorité**: **3**
+**Origine**: BugHunter BH-c8de58fc31cfc335 (P2)
+
+Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-c8de58fc31cfc335).
+
+## Titre
+[BUG] La trace d’ajout d’une boîte déléguée indique « titulaire »
+
+## Sévérité
+MINOR — Le test démontre une contradiction sur le rôle dans la trace émise. L’auteur reste le bon. Le journal Angular pourrait présenter le médecin comme titulaire lors de cet ajout. La persistance et l’affichage n’ont pas été exécutés.
+
+## Fonctionnalité concernée
+Ajout d’une boîte déléguée par saisie et rôle inscrit au journal (api-mail)
+
+## Description du problème
+Depuis sa boîte personnelle ouverte comme titulaire, le médecin saisit une autre adresse absente de sa liste personnelle. La sonde accepte et le registre renvoie un rattachement en délégation.
+
+La réponse de création et le détail de la trace indiquent Delegate. Le champ ActorRole de la même trace indique Holder.
+
+## Impact utilisateur et métier
+Le test démontre une contradiction sur le rôle dans la trace émise. L’auteur reste le bon. Le journal Angular pourrait présenter le médecin comme titulaire lors de cet ajout. La persistance et l’affichage n’ont pas été exécutés.
+
+## Prérequis de reproduction
+Banc de recette avec annuaire, opérateur et registre simulés. Le médecin est titulaire de dr.exemple@exemple.test, sa boîte ouverte. Seule cette adresse figure à son nom. La boîte delegation@exemple.test peut être rattachée en délégation. Prévoir la capture des traces émises.
+
+## Étapes de reproduction manuelle
+Procédure proposée. Seule la preuve automatisée a été exécutée.
+
+1. Dans « Mes messageries MSSanté », ouvrir « Ajouter une BAL déléguée ».
+2. Saisir dr.exemple@exemple.test et valider. Vérifier le refus avant toute sonde.
+3. Sans changer de boîte, saisir delegation@exemple.test et choisir « Rattacher la BAL déléguée ».
+4. Comparer le rôle du résultat de création et celui de l’auteur dans la trace de succès MailboxAttached.
+5. À la relecture du journal, contrôler le libellé du rôle sur cette ligne.
+
+## Résultat observé
+La réponse de création et le détail de la trace indiquent Delegate. Le champ ActorRole de la même trace indique Holder.
+
+## Résultat attendu
+Le refus de l’adresse personnelle reste tracé. Pour l’autre adresse, le rôle de l’auteur dans la trace est Delegate, comme dans la réponse de création.
+
+## Critères d'acceptation
+La saisie de sa propre adresse produit un refus 400 avec le code ListedUseDirectory et aucune sonde. La saisie autorisée produit une création en délégation et une trace de succès au nom de la même personne avec ActorRole égal à Delegate.
+
+## Preuve automatisée
+Test mss.mail.api.tests.BugHunterTests.RattacherUneBoiteDelegueeDepuisSaBoitePersonnelleTraceLeRoleDeDelegataire dans tests/mss.mail.api.tests/BugHunterTests.cs, à ajouter tel quel au dépôt api-mail (données synthétiques) :
+
+```diff
+diff --git a/tests/mss.mail.api.tests/BugHunterTests.cs b/tests/mss.mail.api.tests/BugHunterTests.cs
+new file mode 100644
+index 00000000..568b7537
+--- /dev/null
++++ b/tests/mss.mail.api.tests/BugHunterTests.cs
+@@ -0,0 +1,94 @@
++using System.Threading.Channels;
++using HealthPlatform.Dtos.Mss;
++using Microsoft.AspNetCore.Http;
++using Microsoft.AspNetCore.Mvc;
++using Microsoft.Extensions.Logging.Abstractions;
++using mss.mail.Api.Controllers.V1;
++using mss.mail.application.Services.Implementation;
++using mss.mail.application.Services.Interfaces;
++using mss.mail.application.Services.Mailboxes;
++using mss.mail.application.Services.Psc;
++using mss.mail.application.Services.Repository.TenantDb;
++using mss.mail.Domain.Entities.MailDb;
++using mss.mail.Domain.Entities.TenantDb;
++using NSubstitute;
++
++namespace mss.mail.api.tests;
++
++public class BugHunterTests
++{
++    [Fact]
++    public async Task RattacherUneBoiteDelegueeDepuisSaBoitePersonnelleTraceLeRoleDeDelegataire()
++    {
++        var ct = TestContext.Current.CancellationToken;
++        const string personnelle = "dr.exemple@exemple.test";
++        const string deleguee = "delegation@exemple.test";
++        var personne = new PscIdentity(nameof(PscIdentity), nameof(BugHunterTests));
++        var compte = new RegistryAccount(new Guid(1, 0, 0, new byte[8]), nameof(BugHunterTests),
++            null, null, null, null, DateTimeOffset.UnixEpoch, personne);
++        var contexte = new UserContextInfo
++        {
++            AuthenticationSubject = compte.AuthenticationSubject,
++            IsOnlineMode = true,
++            SessionPscIdentity = personne,
++            Email = personnelle,
++            TenantId = new Guid(2, 0, 0, new byte[8]),
++            MailboxId = new Guid(3, 0, 0, new byte[8]),
++            MailboxRole = MailboxRole.Holder,
++        };
++        var cible = new RegistryTenant(new Guid(4, 0, 0, new byte[8]), compte.Id, deleguee,
++            UserContextInfo.ProposeDatabaseName(deleguee), false, TenantState.Active,
++            personne.Subject, personne.Rpps, DateTimeOffset.UnixEpoch, null, DateTimeOffset.UnixEpoch)
++        {
++            MailboxId = new Guid(5, 0, 0, new byte[8]),
++            Role = MailboxRole.Delegate,
++        };
++        var registre = Substitute.For<ITenantRegistryClient>();
++        registre.EnsureAccountAsync(compte.AuthenticationSubject, cancellationToken: ct).Returns(compte);
++        registre.AttachMailboxAsync(compte.Id, deleguee, cible.DatabaseName, personne,
++            MailboxQualification.Delegation, cancellationToken: ct).Returns(cible);
++        var annuaire = Substitute.For<IAnnuaireSanteService>();
++        annuaire.GetPractitionerMailboxesAsync(personne.Rpps, ct)
++            .Returns(new[] { new DirectoryMailbox(personnelle, MailboxAddressType.Personal) });
++        var sonde = Substitute.For<IMssAccountOnboardingService>();
++        sonde.TestImapConnectionAsync(deleguee, Arg.Any<string?>(), ct).Returns(Ardalis.Result.Result.Success());
++
++        var journal = Channel.CreateUnbounded<MssAuditTrace>();
++        var audit = new AuditService(contexte, Substitute.For<IHttpContextAccessor>(), journal,
++            Substitute.For<IAuditSpillStore>(), NullLogger<AuditService>.Instance);
++        var gestion = new MailboxManagementService(registre, sonde, annuaire, audit, TimeProvider.System,
++            NullLogger<MailboxManagementService>.Instance);
++        var controleur = new AccountController(Substitute.For<IMailboxQuotaService>(), gestion, contexte,
++            Substitute.For<IPscTokenProvider>(), NullLogger<AccountController>.Instance)
++        {
++            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
++        };
++
++        Assert.NotEqual(contexte.MailboxId, cible.MailboxId);
++        Assert.Equal(MailboxRole.Holder, contexte.MailboxRole);
++        var refus = await controleur.AttachMailboxAsync(new AttachMailboxRequest { Email = personnelle }, ct);
++        var reponse = Assert.IsType<ObjectResult>(refus);
++        var probleme = Assert.IsType<ProblemDetails>(reponse.Value);
++        Assert.Equal(400, probleme.Status);
++        Assert.Equal(MailboxErrorCodes.ListedUseDirectory, probleme.Extensions["code"]);
++        await sonde.DidNotReceiveWithAnyArgs().TestImapConnectionAsync(default!, default, ct);
++        Assert.True(journal.Reader.TryRead(out var rejet));
++        Assert.NotNull(rejet);
++        Assert.False(rejet.Success);
++        Assert.Equal(MailboxErrorCodes.ListedUseDirectory, rejet.ErrorMessage);
++
++        var ajout = await controleur.AttachMailboxAsync(new AttachMailboxRequest { Email = deleguee }, ct);
++        var creation = Assert.IsType<CreatedResult>(ajout);
++        var boite = Assert.IsType<MailboxDto>(creation.Value);
++        Assert.Equal(cible.Id, boite.Id);
++        Assert.Equal(MailboxRoles.Delegate, boite.Role);
++        Assert.True(journal.Reader.TryRead(out var trace));
++        Assert.NotNull(trace);
++        Assert.Equal(nameof(AuditActionType.MailboxAttached), trace.ActionType);
++        Assert.True(trace.Success);
++        Assert.Equal(cible.Id, trace.TenantId);
++        Assert.Equal(compte.AuthenticationSubject, trace.ActorSubject);
++        Assert.Contains("role=Delegate", trace.ServerRequest);
++        Assert.Equal(MailboxRoles.Delegate, trace.ActorRole);
++    }
++}
+```
+
+`dotnet test tests/mss.mail.api.tests --filter FullyQualifiedName=mss.mail.api.tests.BugHunterTests.RattacherUneBoiteDelegueeDepuisSaBoitePersonnelleTraceLeRoleDeDelegataire`
+
+Avant correction, deux échecs attendus et observés sur 1544221797a4f1dab4c92f4785e7c77ae0ec4a4f. Assertion relevée « Assert.Equal() Failure: Strings differ
+           ↓ (pos 0)
+Expected: "Delegate"
+Actual:   "Holder"
+           ↑ (pos 0) ».
+
+## Analyse technique
+Le formulaire Angular transmet le mode Delegation à POST /api/v1/account/mailboxes. UserContextEnricherMiddleware.cs:491-493 reprend le rôle de la boîte sélectionnée. L’essai part de ce contexte construit en mémoire et appelle AccountController.cs:135-157, MailboxManagementService.cs:124-157 et 254-266, puis AuditService.cs:99-103 et 140. Le contrôleur, le service de rattachement et le service d’audit sont réels. L’annuaire, la sonde et le registre sont simulés. Le canal en mémoire reçoit la trace avant persistance. Le rôle du détail provient du registre, le rôle structuré du contexte. AuditBackgroundService.cs:443 et PostgresAuditReader.cs:294 conservent ce champ à la lecture du code. Le rendu par audit-list.component.ts:103-104 reste une hypothèse à vérifier. CODE-060 concerne le classement d’un changement de boîte par défaut. Ici la contradiction entre les deux rôles existe avant tout classement, même si la clé de lecture du journal est corrigée.
+
+Contrat vérifié dans api-mail/src/Domain/Entities/MailDb/MssAuditTrace.cs:161-162 (ActorRole), dtos-mss/ActorDto.cs:22-23 (Role), dtos-mss/MailboxDto.cs:127-128 (Delegate) et api-mail/src/Domain/Entities/TenantDb/MailboxQualification.cs:15-16 (Delegate). Invariant — La trace d’un rattachement réussi doit indiquer le rôle de l’auteur sur la boîte qu’il vient de rattacher. Pour une saisie en délégation, ce rôle est délégataire.
+
+## Pistes de correction
+Comparer le rôle structuré au rôle attribué par le registre lors de chaque rattachement. Contrôler séparément que la trace d’un réglage sur la boîte courante garde le rôle de cette boîte.
+
+## Recette après correction
+1. Le Fact passe, y compris le refus de l’adresse personnelle sans sonde. 2. Pour une délégation ajoutée depuis une boîte personnelle, la réponse, le détail et le champ ActorRole concordent sur Delegate et l’auteur est inchangé. 3. À la relecture, le journal affiche « délégataire » pour cet ajout. 4. En non-régression, un réglage des seuils sur la boîte personnelle ouverte reste tracé comme effectué par le titulaire.
+
+## Traçabilité
+Finding BH-c8de58fc31cfc335, investigation 69527474b00a445791c1acfef50bb383, unité 02cbb5df942d6e48c7a87083c716aeabbbccebb2d802812bfc0f4ba57e436464, détection 2026-12-23.
+Versions {"api-mail": "1544221797a4f1dab4c92f4785e7c77ae0ec4a4f", "client-angular": "bf95153e899be2bfd1f00583d7d93ce53c0dc7c1", "client-mobile": "cf4ec4d8302cd66939acf994dfd564c69ba9dcd7", "dtos-mss": "db403b16d2e909bc90514bd27e454fa231537e4d"}. Diff et sorties des deux essais dans state/proofs/69527474b00a445791c1acfef50bb383.json.
+
+## Objectif
+Le refus de l’adresse personnelle reste tracé. Pour l’autre adresse, le rôle de l’auteur dans la trace est Delegate, comme dans la réponse de création.
+
+## Definition of Done
+- [ ] Reprendre mss.mail.api.tests.BugHunterTests.RattacherUneBoiteDelegueeDepuisSaBoitePersonnelleTraceLeRoleDeDelegataire, prouver le rouge initial et le vert après correction.
+- [ ] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
+- [ ] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
+- [ ] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
+- [ ] Vérifier les critères ci-dessus et consigner la prévention.
+
+## Manual Test Plan
+cd Api/Mail && dotnet build tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore && dotnet test tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore --no-build --filter FullyQualifiedName=mss.mail.api.tests.BugHunterTests.RattacherUneBoiteDelegueeDepuisSaBoitePersonnelleTraceLeRoleDeDelegataire
+
+Banc de recette avec annuaire, opérateur et registre simulés. Le médecin est titulaire de dr.exemple@exemple.test, sa boîte ouverte. Seule cette adresse figure à son nom. La boîte delegation@exemple.test peut être rattachée en délégation. Prévoir la capture des traces émises.
+
+1. Dans « Mes messageries MSSanté », ouvrir « Ajouter une BAL déléguée ».
+2. Saisir dr.exemple@exemple.test et valider. Vérifier le refus avant toute sonde.
+3. Sans changer de boîte, saisir delegation@exemple.test et choisir « Rattacher la BAL déléguée ».
+4. Comparer le rôle du résultat de création et celui de l’auteur dans la trace de succès MailboxAttached.
+5. À la relecture du journal, contrôler le libellé du rôle sur cette ligne.
+
+1. Le Fact passe, y compris le refus de l’adresse personnelle sans sonde. 2. Pour une délégation ajoutée depuis une boîte personnelle, la réponse, le détail et le champ ActorRole concordent sur Delegate et l’auteur est inchangé. 3. À la relecture, le journal affiche « délégataire » pour cet ajout. 4. En non-régression, un réglage des seuils sur la boîte personnelle ouverte reste tracé comme effectué par le titulaire.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : hors couloir — correctif de fiabilité d’une fonctionnalité existante
+- **Vague Ségur** : hors Ségur — aucune exigence nouvelle, comportement existant rétabli
+- **Exigences DSR honorées** : non applicable — aucune exigence DSR nouvelle, comportement existant rétabli
+- **INS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Authentification PS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Habilitations** : concerné — le défaut porte sur ce point : la correction le rétablit sans l’élargir (voir Analyse technique)
+- **Interop CI-SIS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Tracé PGSSI-S** : concerné — le défaut porte sur ce point : la correction le rétablit sans l’élargir (voir Analyse technique)
+- **Consentement patient** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Référentiels métier** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Hébergement HDS** : inchangé — aucun nouvel emplacement de données de santé
+- **AIPD / impact RGPD** : inchangé — aucun nouveau traitement de données personnelles
+- **MSSanté** : concerné — le défaut porte sur ce point : la correction le rétablit sans l’élargir (voir Analyse technique)
+- **Sécurité / confidentialité** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+
+Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-594.md.
+
+Empreinte BugHunter c8de58fc31cfc3359a43afbccc44e6eb5f9d3ec6b62a1256c7c7f0980da97e3f
