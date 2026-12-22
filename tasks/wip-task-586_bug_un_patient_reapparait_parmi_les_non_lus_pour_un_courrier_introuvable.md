@@ -1,6 +1,7 @@
 # task-586 — [BUG] Un patient réapparaît parmi les non-lus pour un courrier introuvable
 
 **Repos**: api-mail
+**Couloir**: forge-3
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -191,3 +192,17 @@ Reprendre la recette avec les générations 20 et 10. Vérifier que la liste res
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-586.md.
 
 Empreinte BugHunter a6deeabd1920aec01afdd21ab54620a365f11da1e80d0cfd949078ed937ab42a
+
+## Branches
+> **Pré-flight** : bascule de `client-angular` feat/hpf-task-571-composants-de-la-charte-lot-4-redaction (task-571 en archived-) → feature/nova-mss-weda-integration @bf95153e.
+
+- `api-mail` (pushed) : fix/hpf-task-586-bug-un-patient-reapparait-parmi-les-non — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-586-bug-un-patient-reapparait-parmi-les-non
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-586 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 39 s | — | — | — | — |
+| **Total cycle** | | **39 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |

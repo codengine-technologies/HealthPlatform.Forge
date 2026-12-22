@@ -1,6 +1,7 @@
 # task-585 — [BUG] Un document résolu repasse en attente au retour d’Archive
 
 **Repos**: api-mail
+**Couloir**: forge-2
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -213,3 +214,17 @@ Recette proposée, non exécutée à l’écran. Boîte de test avec deux sessio
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-585.md.
 
 Empreinte BugHunter 71e5638a12594239560bbf3bddc2e9d6cdafbfee8157f549ecbf6818c934a26d
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-579-envoi-une-piece-jointe-sans-nom-ne (task-579 en archived-) → develop @a6e3e82c.
+
+- `api-mail` (pushed) : fix/hpf-task-585-bug-un-document-resolu-repasse-en — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-585-bug-un-document-resolu-repasse-en
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-585 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 35 s | — | — | — | — |
+| **Total cycle** | | **35 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
