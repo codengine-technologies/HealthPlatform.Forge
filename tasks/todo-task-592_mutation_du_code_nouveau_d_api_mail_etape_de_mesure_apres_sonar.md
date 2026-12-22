@@ -214,3 +214,12 @@ vérifie.
 - **Changement de la chaîne** (règle d'or 7, et « mise à jour de la forge elle-même ») : il ajoute une étape, donc il se
   pousse quand aucun couloir n'a de task en `wip-` ni `review-` (`/status`). Une session de chat neuve par VM ensuite.
 - **Pilotage** : `**Repos**: forge`. Task faite à la main sur le poste ; diff relu par l'humain avant le push.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-592 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | failed | 19 s | — | — | — | pré-flight refusé : api-mail sur fix/hpf-task-584 avec un commit de fusion non poussé |
+| **Total cycle** | | **19 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
