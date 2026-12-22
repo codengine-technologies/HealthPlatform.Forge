@@ -287,6 +287,42 @@ Empreinte BugHunter f77d3aa91b3f40ee42def13c181126034fe0d0b908a9586f1a0e51d6d757
 - `api-mail` (pushed) : fix/hpf-task-584-bug-apres-une-panne-un-message-remis-en — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-584-bug-apres-une-panne-un-message-remis-en
 
 
+## Develop log
+
+- Repos touched : api-mail
+- DTOs published : no DTO change — Interop published : no interop change
+- Commits :
+  - api-mail : 21719b0a fix(mail): un message remis en non lu après une panne n'y reste plus lu sur le serveur — task-584
+- Cause : le `STORE` de « lu » est accepté, puis `CloseAsync` échoue. `PropagateFlagsAsync` comptait l'ensemble comme un échec, `ReturnClaimAsync` rendait l'action `Pending` en effaçant `ClaimedAt`, et `QueueActionAsync` (geste « non lu ») supprimait cet opposé « jamais parti » sans rien enfiler.
+- Correctif (deux étages) :
+  - `FlagPropagationService.CloseAfterStoreAsync` : une panne de la fermeture qui suit un `STORE` accepté est journalisée, la propagation réussit (la ligne réclamée est retirée).
+  - `PendingActionService.CancelOppositeNeverSentAsync` + `MayHaveReachedTheServer` : un opposé déjà réclamé (`ClaimedAt` non nul) ou déjà en échec (`RetryCount > 0`) est supprimé, et le geste est enfilé pour rétablir l'état. `PendingActionRepository.ReturnClaimAsync` et `ReleaseStaleClaimsAsync` (gestes) gardent `ClaimedAt`. Aucune migration.
+- Tests :
+  - `BugHunterTests.NonLuApresEchecDeFermetureDuDossier` repris tel quel : rouge avant correctif (`Assert.False() Failure`, ligne 114, `Seen` encore posé), vert après.
+  - Intégration de bout en bout (règle 1b), `FlagPropagationOutageEndToEndTests` : vraies routes `PUT …/status/read` et `…/status/unread`, file de fond drainée, rejeu, PostgreSQL de la boîte, vrai Dovecot. Seul le serveur IMAP est rendu défaillant (`ScriptedImapClientWrapperFactory.FailNextCloseAfterStore` / `LoseNextStoreResponse`, une fois, pour la boîte inscrite) :
+    - `UnreadAfterACloseFailure_…` (cas de la fiche) : drapeaux serveur sans `\Seen` et avec `\Answered`, `IsRead` faux en base, UID présent dans `GET …/emails/unread/today`. Vu rouge sur le code d'avant (« drapeaux : Seen, Answered »).
+    - `UnreadAfterALostStoreResponse_…` (incertitude complète) : même lecture. Vu rouge sur le code d'avant.
+    - `UnreadAfterAnOutageBeforeTheWrite_…` (échec, panne avant l'écriture, deux rejeux) : témoin, vert avant et après.
+  - `PendingActionClaimEndToEndTests.AnActionGivenBackOrReleasedAsOrphan_KeepsTheInstantOfItsClaim` (Postgres réel).
+  - Unitaires : `FlagPropagationServiceTests` ×2 (fermeture en échec → succès, ligne retirée et non rendue), `PendingActionServiceTests` théorie ×2 (opposé réclamé / déjà en échec → supprimé et geste enfilé). Le test existant « opposé jamais tenté → annulé, rien d'enfilé » reste vert.
+- Preuves par mutation (rouge vu, puis restauré par édition inverse) :
+  - M1, fermeture rendue fatale : rouges `BugHunterTests` et les 2 unitaires de fermeture. L'intégration « fermeture » reste verte grâce au second étage, c'est attendu.
+  - M2, `MayHaveReachedTheServer` toujours faux : rouges la théorie ×2 et l'intégration « réponse de STORE perdue ».
+  - M3, `ReturnClaimAsync` efface à nouveau `ClaimedAt` : rouges l'intégration « réponse de STORE perdue » et le test Postgres du marqueur.
+- Endpoints dont la réponse ou l'effet change : `PUT /api/v1/mail/folders/{f}/emails/{id}/status/read` et `…/status/unread` (effet serveur après panne), couverts ci-dessus. Aucun contrat modifié.
+- Local build / test : build 0 erreur. Suites domain 389, infrastructure 761, api 1 533, application 4 989/4 990, integration 1 684 (18 ignorés préexistants), 0 échec.
+  - Instable préexistant, hors diff : `MailClientSessionManagerCoverageTests.AcquireSmtpSlotAsync_WhenCancelledAsTheSlotIsGranted_ReleasesItAndThrows`, rouge une fois dans la suite complète, vert 3/3 rejoué seul. Le code du gestionnaire de session n'est pas touché.
+  - La première suite complète a été coupée à 30 min par la limite de l'outil pendant la partie intégration, qui a été rejouée seule en entier (33 min 15 s).
+- contract_impact.py check : api-mcp aucun impact, client-mobile aucun impact (avertissements de lecture tolérante préexistants), client-angular aucun impact.
+- Serena : non utilisé, recherche par git grep.
+- Passe qualité (/simplify) : relue sur les quatre axes par l'agent lui-même (la consigne de worker Orca interdit les sous-agents). No change : api-mail. Deux retouches cosmétiques de harnais ont été écartées, faute de valoir une revalidation complète : `AppendMessageAsync` pourrait réutiliser `OpenInboxAsync`, et le motif try/finally des trois tests pourrait être factorisé.
+- frontend-design : sans objet (aucun gabarit, style ni libellé Angular / Ionic touché)
+- Parcours e2e : aucun parcours médecin modifié, aucun scénario au catalogue (le défaut exige une panne IMAP injectée, couverte par l'intégration).
+- Prévention : `conventions/csharp.md`, entrée `effet-possible-apres-panne`.
+- DOD self-check : 5/5 (test BugHunter rouge puis vert, unitaires et suite verts, intégration succès/échec rouge puis vert, aucun parcours e2e modifié, prévention consignée)
+- Green marked : api-mail (`Tools/green/green.py`)
+- Next step : /review task-584 --code
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-584 --sync` — ne pas éditer à la main)*
@@ -294,4 +330,5 @@ Empreinte BugHunter f77d3aa91b3f40ee42def13c181126034fe0d0b908a9586f1a0e51d6d757
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 39 s | — | — | — | — |
-| **Total cycle** | | **39 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 31 min | 7 (2 min 42 s) | 9 (36 min 10 s) | — | api-mail 7B/9T |
+| **Total cycle** | | **1 h 32 min** | **7 (2 min 42 s)** | **9 (36 min 10 s)** | **0 (0.0 s)** | |

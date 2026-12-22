@@ -4168,3 +4168,23 @@ sont fournis sans nom, utiliser un nom neutre. Ne jamais journaliser de nom de f
 
 **Preuve** — Vérifier dans GreenMail les octets de chaque pièce remise, y compris depuis un brouillon.
 Un statut HTTP de succès ne prouve pas que le destinataire a reçu le fichier.
+
+---
+
+## effet-possible-apres-panne — Une action rendue à la file a pu porter
+
+**Occurrences : 1** (task-584, BugHunter BH-f77d3aa91b3f40ee).
+
+Le `STORE` de « lu » était accepté par le serveur, puis la fermeture du dossier échouait. La propagation comptait
+l'ensemble comme un échec et rendait l'action à la file. Le geste « non lu » qui suivait la prenait pour un geste
+jamais parti, l'annulait et n'envoyait rien. Le message restait lu sur le serveur.
+
+**Consigne** — Une commande acceptée par le serveur a produit son effet : la panne d'une étape de nettoyage qui la
+suit (fermeture, invalidation de cache) se journalise, elle ne fait pas échouer l'opération. Une action rendue à la
+file après une réclamation a été confiée au serveur : son effet est possible. Elle ne s'annule jamais contre un geste
+opposé sans que ce geste parte à son tour. Le marqueur est l'instant de réclamation (`ClaimedAt`), gardé quand
+l'action est rendue.
+
+**Preuve** — `FlagPropagationOutageEndToEndTests` (vrai Dovecot, panne injectée après une commande appliquée par le
+serveur, par `ScriptedImapClientWrapperFactory`) lit les drapeaux sur le serveur et `IsRead` en base. Avant correction,
+la fermeture en échec et la réponse de `STORE` perdue laissaient toutes deux `\Seen` sur le serveur.
