@@ -216,11 +216,19 @@ vérifie.
   pousse quand aucun couloir n'a de task en `wip-` ni `review-` (`/status`). Une session de chat neuve par VM ensuite.
 - **Pilotage** : `**Repos**: forge`. Task faite à la main sur le poste ; diff relu par l'humain avant le push.
 
+## Branches
+
+> **Pré-flight** : tous les dépôts automatisés sur leur branche d'intégration, aucune bascule ; `pull.sh` : tout à jour.
+
+- `forge` (plan de contrôle) : sur `develop` (règle 5), sans branche de task. Le diff reste **local, non poussé**, pour la
+  relecture humaine (règle d'or 7) ; poussé quand aucun couloir n'a de task en `wip-` ni `review-`. Aucun dépôt applicatif :
+  api-mail n'est ni modifié ni branché.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-592 --sync` — ne pas éditer à la main)*
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /start | failed | 19 s | — | — | — | pré-flight refusé : api-mail sur fix/hpf-task-584 avec un commit de fusion non poussé |
-| **Total cycle** | | **19 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /start | ok | 32 s | — | — | — | — |
+| **Total cycle** | | **32 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
