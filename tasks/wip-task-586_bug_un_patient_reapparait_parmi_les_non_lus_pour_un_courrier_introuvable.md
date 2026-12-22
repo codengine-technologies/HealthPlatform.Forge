@@ -207,7 +207,8 @@ Empreinte BugHunter a6deeabd1920aec01afdd21ab54620a365f11da1e80d0cfd949078ed937a
 | /start | ok | 39 s | — | — | — | — |
 | /develop | ok | 41 min 40 s | 3 (1 min 43 s) | 5 (32 min 12 s) | — | api-mail 3B/5T |
 | /review-code | ok | 2 min 27 s | — | — | — | — |
-| **Total cycle** | | **44 min 47 s** | **3 (1 min 43 s)** | **5 (32 min 12 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 39 min 54 s | 1 (1 min 00 s) | 5 (35 min 41 s) | 2 (1 min 14 s) | 1 itération(s), api-mail 1B/5T |
+| **Total cycle** | | **1 h 24 min** | **4 (2 min 44 s)** | **10 (1 h 07 min)** | **2 (1 min 14 s)** | |
 
 ## Develop log
 
@@ -255,3 +256,25 @@ Empreinte BugHunter a6deeabd1920aec01afdd21ab54620a365f11da1e80d0cfd949078ed937a
   - `PatientsWithUnreadMailsEndToEndTests.cs:179` — UID aléatoire, collision négligeable.
   - `BugHunterTests.cs` — nom générique : la prochaine fiche BugHunter du même projet fournira le même fichier (point de l'outil BugHunter, hors diff).
 - Bloquants : aucun. Arbitrage humain : aucun.
+
+## Sonar log
+
+- Serveur 26.12.0 (`sonar.token`), analyse complète sur api-mail `4a52841f` (build Release + 5 passes OpenCover, toutes vertes : 9 352 passés, 0 échec).
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 97,2 %, 0 issue new-code ; 0 issue sur les 4 fichiers du diff.
+- Phase 1 — Issues fixées : 0 — Tests ajoutés : 0 (rien à corriger)
+- Phase 2 (legacy) : non jouée (best-effort, optionnelle : dette préexistante hors du périmètre de ce correctif ; une itération coûte ≈ 40 min de suite instrumentée)
+- Build / tests : ✓ green
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 97,3 % | 97,2 % | −0,1 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,4 % | −0,1 pt |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
