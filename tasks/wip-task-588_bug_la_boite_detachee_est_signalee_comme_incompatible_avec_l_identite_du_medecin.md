@@ -242,14 +242,14 @@ Empreinte BugHunter 90428534f10bad5e1be2e4652b3882c3aa3e2c7fe13ae4810c3a1c65c479
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 39 s | — | — | — | — |
-| /develop | ok | 1 h 14 min | 2 (1 min 15 s) | 1 (32 min 25 s) | — | api-mail 2B/1T |
-| /review-code | ok | 2 min 16 s | — | — | — | — |
-| /sonar | ok | 39 min 49 s | 1 (1 min 33 s) | 5 (36 min 20 s) | 2 (1 min 08 s) | 1 itération(s), api-mail 1B/5T |
+| /develop | ok | 33 min 15 s | 3 (1 min 51 s) | 2 (1 h 04 min) | — | api-mail 3B/2T, synchronisation 1 |
+| /review-code | ok | 36 s | — | — | — | synchronisation 1 |
+| /sonar | skipped | 0.2 s | 1 (1 min 33 s) | 5 (36 min 20 s) | 2 (1 min 08 s) | api-mail 1B/5T, synchronisation, analyse non rejouée |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 4 min 11 s | — | — | — | e2e ×2 (3 min 43 s) |
 | /review | changes | 18 s | — | — | — | synchronisation 1 |
-| **Total cycle** | | **2 h 02 min** | **3 (2 min 49 s)** | **6 (1 h 08 min)** | **2 (1 min 08 s)** | |
+| **Total cycle** | | **39 min 01 s** | **4 (3 min 25 s)** | **7 (1 h 40 min)** | **2 (1 min 08 s)** | |
 
 ## Develop log
 
@@ -296,6 +296,16 @@ Empreinte BugHunter 90428534f10bad5e1be2e4652b3882c3aa3e2c7fe13ae4810c3a1c65c479
 - Green marked : api-mail (`Tools/green/green.py`)
 - Next step : /review task-588 --code
 
+### Synchronisation 1
+
+- api-mail :
+  - tête avant fusion : `522f44f77c81c5125758ac6b4504672e2d8d009e`
+  - base avant fusion : `a6e3e82c74939b4822984adbcb0310669bbfd113`
+  - fusion : `e43d5614` (`git merge --no-ff origin/develop`, apporte task-584 et task-586)
+  - conflit : `tests/mss.mail.infrastructure.tests/BugHunterTests.cs` (add/add, deux classes `BugHunterTests` dans le même espace de noms). Résolution : une seule classe portant les deux tests (`UnCourrierPerimeNeDoitPasFaireReapparaitreLePatientParmiLesNonLus` de develop, `LeFluxDeLaBoiteDetacheeSignaleLaFinDuRattachement` de la task), usings réunis. Aucun test retiré ni modifié.
+  - éditions de code hors combinaison : aucune.
+  - suites : build vert ; 9 393 tests (domain 389, infrastructure 764, api 1 533, application 4 992, integration 1 715 dont 18 ignorés), 0 échec, ≈ 33 min.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — APPROVED
@@ -334,6 +344,11 @@ Empreinte BugHunter 90428534f10bad5e1be2e4652b3882c3aa3e2c7fe13ae4810c3a1c65c479
 | Coverage (projet) | 97,4 % | 97,5 % | +0,1 pt |
 | Duplication | 0,2 % | 0,2 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+
+### Synchronisation 1
+
+Sonar : analyse non rejouée — la fusion `e43d5614` (synchronisation 1) est le seul code nouveau d'api-mail depuis `522f44f7` (`git rev-list --no-merges` : 0). Les deux côtés ont été analysés dans leur propre task, la résolution a été relue par `/review --code` (passage 3). La table KPI ci-dessus reste celle de l'analyse d'origine.
 
 ## Lint log
 
@@ -383,3 +398,11 @@ Socle + 0 scénarios créés
   - eb43f660 fix(mail): un geste inverse après une panne post-écriture n'est plus annulé en silence (task-584) (#432)
   - 5fbf340b fix(patients): un patient ne réapparaît plus parmi les non-lus pour un courrier d'une autre génération — task-586 (#430)
 - Validation avant fusion : build + tests, vert de /sonar réutilisé (522f44f7) ; E2E vert ; contract_impact : aucun impact (3 consommateurs).
+
+### Passage 3 (revue de la synchronisation) — APPROVED
+
+- approved at : api-mail `e43d5614` (fusion de la synchronisation 1)
+- Relecteur : agent `reviewer`. Résolution relue par `git show --remerge-diff e43d5614` : les deux tests BugHunter (task-584 et task-588) repris mot pour mot dans une seule classe, `using` réunis sans doublon, aucune collision ; rien d'autre retouché.
+- contract_impact : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Serena : non utilisé (résolution d'un seul fichier de tests, comparaison par `git show` et `diff`).
+- Bloquants : aucun.
