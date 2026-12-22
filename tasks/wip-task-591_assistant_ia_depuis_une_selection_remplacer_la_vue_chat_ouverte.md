@@ -149,4 +149,77 @@ recette ou de l'e2e). Aucune donnée réelle de patient.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 52 s | — | — | — | — |
-| **Total cycle** | | **52 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 40 min | 3 (2 min 51 s) | 4 (39 min 11 s) | — | api-mail 1B/2T, client-angular 2B/2T |
+| /review-code | ok | 1 min 25 s | — | — | — | — |
+| /sonar | skipped | 0.2 s | — | — | — | aucun fichier analysé par Sonar |
+| /lint-angular | ok | 1 min 27 s | — | — | — | — |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
+| **Total cycle** | | **1 h 44 min** | **3 (2 min 51 s)** | **4 (39 min 11 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×1 (45 s)
+
+## Develop log
+
+- Repos touched : client-angular, api-mail (catalogue e2e seul, aucun code serveur)
+- DTOs published : no DTO change — Interop published : no interop change
+- `contract_impact.py check` : api-mcp aucun impact ; client-mobile aucun impact (avertissement : 14 champs lus absents d'origin/develop, lecture tolérante) ; client-angular aucun impact (avertissement : 13 champs, idem)
+- Serena : non sollicité, recensement des appelants par `grep -rn` sur `libs` et `apps` (deux méthodes du service d'état)
+- frontend-design : sans objet (aucun gabarit, style ni libellé touché : logique du service d'état seulement)
+- **Points d'entrée recensés** (`action-a-deux-entrees`) :
+  - ouverture de l'assistant : un seul, la barre de sélection de la liste (`mail-list.component.ts` `openAiChat()` → `aiChatRequested$`) ;
+  - ouverture de la vue chat : la ligne d'un fil (`mail-list` `selectThreadRow` / `openConversation`) et « Voir en conversation » du détail (`mail-detail` `openConversation`), tous deux par `MailStateService.openConversation` ;
+  - mobile : assistant en fenêtre modale (`openAiChat$`), vue chat sur une route plein écran à part : geste impossible, non concerné (colonne `mobile: non-applicable` du catalogue).
+- **Correctif** : `MailStateService.openAiChat(request)` ferme la vue chat puis ouvre l'assistant ; `MailStateService.openConversation` ferme l'assistant (`closeAiChat()`, messages et dossier oubliés). `closeAiChat()` passe du composant `mss-mail` (privé) au service d'état ; `mss-mail` n'écrit plus les drapeaux de l'assistant lui-même. Le gabarit est inchangé : les deux panneaux ne sont plus jamais actifs ensemble.
+- **Tests unitaires** (`mail-state.service.spec.ts`, 4 tests task-591) : vus rouges sur `openAiChat` / `closeAiChat` ajoutés sans fermeture croisée (« expected { messageId: '<fil@x>' … } to be null », « expected true to be false »), verts après.
+- **Test de composant** (`mss-mail.component.ai-conversation.spec.ts`, 4 cas : deux sens × avec / sans volet de lecture, enfants non rendus) : rouge avant le correctif (`{ aiChat: false, conversation: true }` au lieu de `{ aiChat: true, conversation: false }` ; assistant réapparu à la fermeture du fil), vert après.
+- **E2E-AI-003 v1** : entrée ajoutée à `Api/Mail/e2e/scenarios.yml` (angular requis, mobile non-applicable), test dans `front/e2e/mss-e2e/specs/functional.e2e.ts` (après E2E-CONV-003). Catalogue relu (`yaml.safe_load`) et `ScenarioCatalogTests` 20/20 verts ; `tsc -p e2e/mss-e2e/tsconfig.json` vert ; identifiant libre sur les branches d'api-mail.
+- **Preuve par mutation e2e** (banc `--serve-only`, marqueur compté à 1 dans le source puis lu dans les chunks servis) :
+  - M1 `openAiChat` sans `closeConversation()` (bug d'origine, banc monté muté) → rouge sur « l'assistant s'affiche » (attendu 1, reçu 0) : trou du filet prouvé rouge sur le bug non corrigé ;
+  - M2 `openConversation` sans `closeAiChat()` → rouge sur « l'assistant ne réapparaît pas » (attendu 0, reçu 1), après réordonnancement de l'étape 5 (premier essai rouge sur l'assertion voisine « le volet montre le message ») ;
+  - restauré (marqueur absent des chunks) : `--grep "E2E-MAIL-002|E2E-CONV-003|E2E-AI-003"` 3 verts (scénario neuf rejoué après « tout marquer lu »), puis E2E-AI-001 vert.
+- **Trou du filet** : ligne ajoutée dans `conventions/e2e.md` (« Trous du filet », task-591).
+- Commits :
+  - client-angular : 65c23f01 fix(mss): l'assistant IA ouvert depuis une sélection remplace la vue chat, et la vue chat le remplace ; 907fe52f refactor(mss): simplify pass (/simplify)
+  - api-mail : 5f393298 test(e2e): E2E-AI-003 v1 — l'assistant ouvert depuis une sélection remplace la vue chat
+- Local build / test : client-angular `npm run build` vert, `npm test` vert (13 tâches ; mss-lib 232 fichiers, 2 940 tests) avant et après la passe qualité
+- Passe qualité (/simplify), faite sans sous-agent (le brief du worker les exclut), quatre angles relus sur le diff :
+  - Applied & committed : client-angular : 2 fichiers (907fe52f) : table des deux dispositions partagée dans le spec de composant, deux commentaires en ligne qui répétaient la JSDoc retirés
+  - No change : api-mail (catalogue YAML seul)
+  - Écarté : remplacer les deux drapeaux par un seul état « panneau du volet » (plus profond, mais touche tous les lecteurs de `isAiChatActive` et le gabarit : hors du diff ; la fermeture croisée dans le service d'état suffit, piste autorisée par la task)
+- ESLint des fichiers touchés : 0 erreur (avertissements existants : `max-lines`, `require-example` sur des lignes non touchées) ; fins de ligne homogènes
+- api-mail : build vert ; suite complète verte (domain 389, infrastructure 761, api 1 533, application 4 984, integration 1 680 + 18 ignorés, 33 min). Un premier passage a été coupé à 30 min par la limite d'une commande de fond (4 projets verts, intégration en cours), puis rejoué en entier.
+- DOD self-check : 8/8 vérifiables — tests unitaires des deux transitions vus rouges ; test de composant `mss-mail` deux sens ; E2E-AI-003 v1 au catalogue et dans la suite Angular ; trou du filet prouvé rouge et consigné dans `conventions/e2e.md` ; E2E-AI-001 et E2E-CONV-003 verts sur le banc ; build et suite client-angular verts ; aucun `data-testid` ni libellé touché ; api-mail : seul `e2e/scenarios.yml` change.
+- Green marked : client-angular (907fe52f), api-mail (5f393298) (`Tools/green/green.py`)
+- Next step : /review task-591 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- approved at : client-angular 907fe52f ; api-mail 5f393298
+- Relecteur : agent `reviewer` (indépendant). Serena : non sollicité, repli `git grep` sur `front/libs` et `front/apps`.
+- 4a (règle 1b) : aucun endpoint serveur modifié (api-mail : seul `e2e/scenarios.yml`). Le test d'intégration du parcours est son scénario e2e (règle 1c) :
+  - assistant sur une sélection remplace la vue chat → E2E-AI-003 étape 2 + test de composant → M1 (bug d'origine) + test de composant vu rouge ;
+  - fermer l'assistant ne rouvre pas la vue chat → E2E-AI-003 étape 3 + test de composant → test de composant vu rouge ;
+  - la vue chat remplace l'assistant, qui ne revient pas → E2E-AI-003 étapes 4-5 + test de composant → M2.
+- 4b (clause DOD) : E2E-AI-003 v1 au diff du catalogue, déclaré `scenario('E2E-AI-003', 1)` dans la suite Angular ; mobile non-applicable avec sa raison.
+- 4c : api-mcp aucun impact ; client-mobile aucun impact (avertissement lecture tolérante) ; client-angular aucun impact (avertissement lecture tolérante).
+- Appelants hors diff : `openConversation` n'est appelé que sur un geste du médecin (`mail-list` ligne de fil, `mail-detail` « Voir en conversation ») ; aucune écriture des drapeaux de l'assistant hors du service.
+- Bloquants : aucun. Arbitrages : aucun.
+- ⚠️ Suggestions (non bloquantes) :
+  - un message simple cliqué pendant que l'assistant est ouvert laisse l'assistant devant le détail (comportement antérieur, hors périmètre) : à soumettre au PO si le médecin s'en plaint ;
+  - à terme, un seul état « panneau du volet » à la place des deux drapeaux.
+
+## Sonar log
+
+Sonar : non joué — aucun fichier analysé par Sonar dans le diff d'api-mail (seul `e2e/scenarios.yml` change). Skip mesuré (décision humaine du 2026-11-19, task-485). Pas de table de KPIs.
+
+## Lint log
+
+- Base : origin/feature/nova-mss-weda-integration ; périmètre tag:scope:mss (`nx affected -t lint`, 4 tâches vertes, 0 erreur).
+- Fichiers touchés relus par `eslint --format json` et attribués par `git diff -U0` : 10 avertissements, tous sur des lignes existantes (`max-lines`, `jsdoc/require-example`), 0 sur les lignes de la task.
+- lint clean → aucune correction, aucun commit ; vert de /develop toujours valide (907fe52f).
+
+## Lint mobile log
+
+- skipped — client-mobile non touché (absent des Repos, arbre propre)
