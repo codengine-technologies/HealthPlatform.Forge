@@ -4,6 +4,7 @@
 `.claude/commands/mutation.md` et son playbook `agents/mutation.md`, les playbooks `agents/sonar.md`,
 `agents/review.md` et `.claude/commands/sonar.md` / `review.md` pour le chaînage, `Tools/timing/README.md`,
 `Tools/devvm/provision.sh`, `CLAUDE.md`)*
+**Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Epic**: aucun
 
