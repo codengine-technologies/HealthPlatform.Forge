@@ -158,17 +158,18 @@ vérifie.
       enchaîne `/lint-angular`, et `/review` recopie le `## Mutation log` dans la PR api-mail et le rapport *(règles 7
       à 9)*
 - [x] `measure.sh --kind mutation` documenté dans `Tools/timing/README.md` *(règle 11)*
-- [ ] `Tools/devvm/provision.sh` installe `dotnet-stryker` 5.2.0, idempotent *(règle 10)*
+- [ ] `Tools/devvm/provision.sh` installe `dotnet-stryker` 5.2.0, idempotent *(règle 10)* — **différé** : code écrit,
+      `bash -n` vert ; à rejouer sur une VM après le push
 - [x] `CLAUDE.md` est à jour :
   - schéma du cycle, règle 13 et table « Étapes du cycle — ownership » ;
   - une section courte (copie jetable, non bloquante, faux zéro, mesure, retrait après 10 tasks) ;
   - la table des commandes.
 
   *(règles 7, 8, 12)*
-- [ ] Une task api-mail réelle passe par l'étape, sur une VM. Son `## Mutation log` et sa PR portent le score, et le
+- [ ] **Différé (après le push)** — Une task api-mail réelle passe par l'étape, sur une VM. Son `## Mutation log` et sa PR portent le score, et le
       journal porte la durée *(objectif)*
 - [x] Mémoire de session : le piège `xunit.v3.mtp-off` / faux 0 % est dans le README de l'outil *(règle d'or 1)*
-- [ ] Règle d'or 7 : l'humain relit le diff du plan de contrôle avant le push sur `develop`
+- [ ] Règle d'or 7 : l'humain relit le diff du plan de contrôle avant le push sur `develop` — **à l'humain**
 
 ## Manual Test Plan
 
@@ -433,6 +434,25 @@ Aucun.
 
 Aucun.
 
+### Passage 3 (validation finale) — APPROVED
+
+- Tests de l'outil : `python -m unittest Tools/mutation/test_mutation.py Tools/pilot/test_point.py` : 48, OK
+  (1 sauté sous Windows) ; `bash -n Tools/devvm/provision.sh` vert ; `git check-ignore -q Tools/mutation/mutation.py`
+  sort en 1 (l'outil partira au push).
+- Diff depuis l'approbation du passage 2 : aucun (ni Sonar, ni lint, ni e2e n'ont touché le code : tous sautés).
+- DoD : tout coché sauf trois points postérieurs au push, différés : `provision.sh` rejoué sur une VM, une task
+  api-mail réelle passée par l'étape sur une VM, relecture humaine (règle d'or 7).
+- Règle 1b : sans objet. E2E : skipped (aucune voie). Contrats : aucun impact.
+- Suggestions S1 à S6 du passage 2 : non bloquantes, laissées à la relecture humaine (S1 et S2 avant la mesure des
+  10 tasks, règle 12).
+
+## PRs
+
+Aucune PR : plan de contrôle (règle 5, `develop` sans PR). **Le code de la task n'est pas poussé** : il reste dans
+l'arbre de travail du poste pour la relecture humaine (règle d'or 7). Après relecture, push par `Tools/lanes/lane.sh
+sync`, en nommant les fichiers de la task (liste au `## Develop log`), **quand aucun couloir n'a de task en `wip-`
+ni `review-`** : la chaîne change d'ordre (`/sonar` → `/mutation`), et `Tools/pilot/point.py` accepte déjà les deux.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-592 --sync` — ne pas éditer à la main)*
@@ -443,4 +463,5 @@ Aucun.
 | /develop | ok | 12 min 07 s | — | 3 (20 s) | — | forge 0B/3T, mutation ×3 (12 min 27 s), reprise 1 |
 | /review-code | ok | 6 min 21 s | — | — | — | passage 2 APPROVED |
 | /e2e | skipped | 0.9 s | — | — | — | aucune voie touchée (forge seulement) |
-| **Total cycle** | | **19 min 02 s** | **0 (0.0 s)** | **3 (20 s)** | **0 (0.0 s)** | |
+| /review | ok | 44 s | — | 1 (9.3 s) | — | forge 0B/1T, forge : pas de PR, code local pour relecture humaine |
+| **Total cycle** | | **19 min 47 s** | **0 (0.0 s)** | **4 (29 s)** | **0 (0.0 s)** | |

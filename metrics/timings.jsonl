@@ -17956,3 +17956,6 @@
 {"ts":"2026-12-22T13:55:16+01:00","run_id":"-","type":"step","task":"task-592","step":"review-code","status":"ok","note":"passage 2 APPROVED","iterations":null,"duration_ms":381492}
 {"ts":"2026-12-22T13:55:34+01:00","run_id":"-","type":"step_start","task":"task-592","step":"e2e"}
 {"ts":"2026-12-22T13:55:35+01:00","run_id":"-","type":"step","task":"task-592","step":"e2e","status":"skipped","note":"aucune voie touchée (forge seulement)","iterations":null,"duration_ms":980}
+{"ts":"2026-12-22T13:55:55+01:00","run_id":"-","type":"step_start","task":"task-592","step":"review"}
+{"ts":"2026-12-22T13:56:06+01:00","run_id":"-","type":"cmd","task":"task-592","step":"review","repo":"forge","kind":"test","label":"","cwd":".","cmd":"python -B -m unittest Tools/mutation/test_mutation.py Tools/pilot/test_point.py","duration_ms":9324,"exit_code":0}
+{"ts":"2026-12-22T13:56:40+01:00","run_id":"-","type":"step","task":"task-592","step":"review","status":"ok","note":"forge : pas de PR, code local pour relecture humaine","iterations":null,"duration_ms":44836}
