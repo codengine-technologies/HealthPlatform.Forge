@@ -1,6 +1,7 @@
-# task-588 — [BUG] La boîte détachée est signalée comme incompatible avec l’identité du médecin
+# task-588 — [BUG] Une boîte détachée répond « incompatible avec la session » au lieu de « non rattachée » (requêtes et flux)
 
 **Repos**: api-mail
+**Couloir**: forge-3
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -9,22 +10,39 @@
 
 Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-90428534f10bad5e).
 
+> **Périmètre élargi — décision humaine du 2026-12-22.** La vérification du finding sur `develop` (`a6e3e82c`) a montré
+> que la cause n'est pas dans la surveillance du flux mais dans la **sélection de boîte**, partagée par le flux et par
+> les requêtes de l'API. `MailboxSelectionService` (`src/Application/Services/Mailboxes/MailboxSelectionService.cs:66-72`)
+> range tout motif d'incompatibilité autre que `AuthFailing` dans `NotCompatible`, y compris `Detached`. Conséquences :
+>
+> - le flux SSE de la boîte détachée annonce `MAILBOX_PSC_MISMATCH` (`MailboxStreamAccessWatch.cs:51-72`) ;
+> - **toute requête de l'API qui exige une boîte** et porte encore l'adresse d'une boîte détachée (`Client-Email` resté
+>   dans un autre onglet ou sur un autre appareil) reçoit 403 `MAILBOX_PSC_MISMATCH` au lieu de 403
+>   `MAILBOX_NOT_ATTACHED` (`src/Api/Middleware/UserContextEnricherMiddleware.cs:637`).
+>
+> Le changement de boîte par défaut du scénario initial ne joue aucun rôle : détacher A suffit. Le filet ne l'a pas vu
+> parce que `StaleClientEmailMailboxManagementIntegrationTests` (`tests/mss.mail.integration.tests/Api/…:88-101`)
+> **simule le service de sélection** (lignes 178-184) et lui fait rendre la réponse attendue. Le même test affirme aussi
+> qu'une boîte en échec d'authentification donne `MAILBOX_PSC_MISMATCH`, alors que le vrai code donne
+> `MAILBOX_ACCESS_REFUSED` depuis task-403. Le remplacer par un test sur la vraie sélection fait partie de la task
+> (règle d'or 1, règle 1b).
+
 ## Titre
-[BUG] La boîte détachée est signalée comme incompatible avec l’identité du médecin
+[BUG] Une boîte détachée répond « incompatible avec la session » au lieu de « non rattachée » (requêtes et flux)
 
 ## Sévérité
-MINOR — Le code de suspension calculé pour A donne une cause erronée. B reste ouvrable. Un client qui reprend ce motif pourrait orienter le médecin vers une vérification d’identité inutile. Aucun affichage ni perte de courrier démontrés.
+MINOR — Rien n'est exposé : l'accès à A reste refusé. Seuls le motif et la sortie proposée au médecin sont faux. Côté mobile, seul `MAILBOX_NOT_ATTACHED` renvoie au choix des boîtes (`Client/Mobile/src/app/core/http/mss-headers.interceptor.ts:122`) : avec `MAILBOX_PSC_MISMATCH`, le médecin reste sur la boîte détachée avec des erreurs « Cette messagerie n'est pas utilisable avec la session en cours », jusqu'à changer de boîte à la main (déduit du code, non joué).
 
 ## Fonctionnalité concernée
-Changement de messagerie depuis l’écran mail et suivi de la boîte précédemment ouverte (api-mail)
+Sélection de la boîte après le détachement d'une messagerie encore ouverte ailleurs : requêtes de l'API qui exigent une boîte et flux de notifications (api-mail)
 
 ## Description du problème
-Un flux de A existe encore lorsque B devient la boîte par défaut puis que A est détachée du même compte, sans changement d’identité.
+Le médecin détache A depuis un onglet ou un appareil, pendant qu'un autre onglet ou appareil a encore A ouverte, sans changement d'identité.
 
-La surveillance retourne MAILBOX_PSC_MISMATCH pour A au lieu de MAILBOX_NOT_ATTACHED.
+La sélection relit la ligne détachée de A (motif `Detached`) et la classe « incompatible ». Les requêtes de l'API qui portent encore l'adresse de A répondent 403 `MAILBOX_PSC_MISMATCH`, et la surveillance du flux de A annonce `MAILBOX_PSC_MISMATCH`, au lieu de `MAILBOX_NOT_ATTACHED` dans les deux cas.
 
 ## Impact utilisateur et métier
-Le code de suspension calculé pour A donne une cause erronée. B reste ouvrable. Un client qui reprend ce motif pourrait orienter le médecin vers une vérification d’identité inutile. Aucun affichage ni perte de courrier démontrés.
+Le motif annoncé fait penser à un problème d'identité ou de session, alors que la boîte n'est simplement plus rattachée. Le client mobile, qui sait renvoyer au choix des boîtes sur `MAILBOX_NOT_ATTACHED`, ne le fait pas : le médecin reste coincé sur une boîte qu'il a lui-même détachée. B reste ouvrable. Aucune donnée exposée ni courrier perdu.
 
 ## Prérequis de reproduction
 Recette proposée en environnement de test avec deux boîtes personnelles fictives A et B du même titulaire, A par défaut. Garder le flux de A ouvert dans un premier onglet et disposer de la gestion des messageries dans un second.
@@ -38,13 +56,15 @@ Procédure proposée. Seule la preuve automatisée a été exécutée.
 4. Au prochain contrôle, relever le code de MailboxAccessSuspended sur le flux de A et vérifier que B reste utilisable.
 
 ## Résultat observé
-La surveillance retourne MAILBOX_PSC_MISMATCH pour A au lieu de MAILBOX_NOT_ATTACHED.
+Requêtes de l'API sur A et surveillance du flux de A : `MAILBOX_PSC_MISMATCH` au lieu de `MAILBOX_NOT_ATTACHED`.
 
 ## Résultat attendu
-Le flux de A reste ouvert au changement de boîte par défaut. Après détachement, il doit annoncer MAILBOX_NOT_ATTACHED puis se fermer. B reste accessible.
+Après détachement de A, toute requête de l'API qui porte l'adresse de A répond 403 `MAILBOX_NOT_ATTACHED`, et le flux de A annonce `MAILBOX_NOT_ATTACHED` puis se ferme. Le changement de boîte par défaut seul ne suspend pas A. B reste accessible.
 
 ## Critères d'acceptation
-Avant le détachement, les deux contrôles de A renvoient null. Après le détachement, la sélection par défaut autorise B et le contrôle de A renvoie exactement MAILBOX_NOT_ATTACHED.
+- Avant le détachement, les deux contrôles du flux de A renvoient null. Après le détachement, la sélection par défaut autorise B et le contrôle de A renvoie exactement `MAILBOX_NOT_ATTACHED`.
+- Une requête HTTP qui exige une boîte, avec l'adresse d'une boîte détachée, répond 403 `MAILBOX_NOT_ATTACHED` (ProblemDetails).
+- Non-régression, sur la vraie sélection : une véritable incompatibilité PSC du rattachement répond 403 `MAILBOX_PSC_MISMATCH` ; une boîte en échec d'authentification répond `MAILBOX_ACCESS_REFUSED` ; une panne du registre conserve `MAILBOX_ACCESS_UNVERIFIED`.
 
 ## Preuve automatisée
 Test mss.mail.infrastructure.tests.BugHunterTests.LeFluxDeLaBoiteDetacheeSignaleLaFinDuRattachement dans tests/mss.mail.infrastructure.tests/BugHunterTests.cs, à ajouter tel quel au dépôt api-mail (données synthétiques) :
@@ -150,23 +170,29 @@ Dans api-mail, src/Infrastructure/Repositories/TenantDb/PostgresTenantRegistryCl
 
 Contrat vérifié dans dtos-mss/MailboxDto.cs:194-204 et 253-260 distingue détachement, absence de rattachement et incompatibilité PSC. api-mail/src/Application/Services/Mailboxes/MailboxStreamAccessWatch.cs:31-35 impose le code du refus. api-mail/tests/mss.mail.integration.tests/Api/StaleClientEmailMailboxManagementIntegrationTests.cs:88-101 attend NotAttached pour une boîte détachée, mais simule la sélection aux lignes 178-184. Invariant — Après détachement de A, la surveillance de son flux doit signaler que A n’est plus rattachée. Le choix de B par défaut ne suffit pas à suspendre A.
 
+Contre-vérification du 2026-12-22 sur `a6e3e82c` : test BugHunter vu rouge (`MAILBOX_PSC_MISMATCH`), puis vert avec la seule traduction `Detached` → `NotAttached` dans la sélection. Le middleware (`UserContextEnricherMiddleware.cs:637`) traduit `NotCompatible` en 403 `MAILBOX_PSC_MISMATCH` pour toutes les routes qui exigent une boîte : le défaut touche donc les requêtes, pas seulement le flux. Clients, par lecture : le mobile renvoie au choix des boîtes sur 403 `MAILBOX_NOT_ATTACHED` seulement (`mss-headers.interceptor.ts:122`), et `MAILBOX_PSC_MISMATCH` n'est pas un code de suspension. Côté Angular, `MailboxAccessSuspensionService` ne traite pas `MAILBOX_NOT_ATTACHED` (spec : « un autre refus (boîte non rattachée) ne purge rien et ne navigue pas ») : ce que l'écran Angular fait de ce code n'est pas vérifié, et un écart éventuel côté Angular sort du périmètre de cette task (règle 6 : `questions/task-588.md`).
+
 ## Pistes de correction
+Dans `MailboxSelectionService`, traduire le motif `MailboxIncompatibility.Detached` par `MailboxSelectionOutcome.NotAttached`, comme `AuthFailing` l'est déjà par `AccessRefusedByOperator`. Contre-épreuve faite le 2026-12-22 sur `a6e3e82c` : cette seule ligne fait passer le test BugHunter au vert. Le flux et le middleware héritent du bon code sans autre changement.
+
 Pour la contre-vérification, comparer le motif du flux de A au motif d’une nouvelle sélection explicite de A et à l’état présenté dans la liste des boîtes.
 
 ## Recette après correction
-Sur chacun des deux flux, le changement de boîte par défaut seul ne suspend pas A. Une fois A détachée, une seule suspension porte MAILBOX_NOT_ATTACHED et termine le flux de A. B reste ouvrable. En non-régression, une véritable incompatibilité PSC du rattachement conserve MAILBOX_PSC_MISMATCH et une panne du registre conserve MAILBOX_ACCESS_UNVERIFIED.
+Sur chacun des deux flux, le changement de boîte par défaut seul ne suspend pas A. Une fois A détachée, une seule suspension porte MAILBOX_NOT_ATTACHED et termine le flux de A, et la première requête de l'onglet resté sur A répond 403 `MAILBOX_NOT_ATTACHED` (sur mobile : retour au choix des boîtes). B reste ouvrable. En non-régression, une véritable incompatibilité PSC du rattachement conserve MAILBOX_PSC_MISMATCH et une panne du registre conserve MAILBOX_ACCESS_UNVERIFIED.
 
 ## Traçabilité
 Finding BH-90428534f10bad5e, investigation f9e73b1e2632467599592754fa619199, unité 02331d4e6d86915270a6f83bfa160be75390c0a6dc6ddc38d77ba78f2cce5734, détection 2026-12-21.
 Versions {"api-mail": "a6e3e82c74939b4822984adbcb0310669bbfd113", "dtos-mss": "db403b16d2e909bc90514bd27e454fa231537e4d"}. Diff et sorties des deux essais dans state/proofs/f9e73b1e2632467599592754fa619199.json.
 
 ## Objectif
-Le flux de A reste ouvert au changement de boîte par défaut. Après détachement, il doit annoncer MAILBOX_NOT_ATTACHED puis se fermer. B reste accessible.
+Une boîte détachée est annoncée comme non rattachée, partout où la sélection la refuse : les requêtes de l'API qui portent son adresse répondent 403 `MAILBOX_NOT_ATTACHED`, et son flux annonce `MAILBOX_NOT_ATTACHED` puis se ferme. Le changement de boîte par défaut seul ne suspend pas A. B reste accessible.
 
 ## Definition of Done
 - [ ] Reprendre mss.mail.infrastructure.tests.BugHunterTests.LeFluxDeLaBoiteDetacheeSignaleLaFinDuRattachement, prouver le rouge initial et le vert après correction.
 - [ ] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
 - [ ] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
+- [ ] Test d'intégration de bout en bout sur la **vraie** sélection (registre PostgreSQL du fixture, aucun substitut de `IMailboxSelectionService`) : une route qui exige une boîte, appelée avec l'adresse d'une boîte détachée, répond 403 `MAILBOX_NOT_ATTACHED` lu dans le ProblemDetails, vu rouge sur `develop` (règle 1b). Non-régression dans le même test ou à côté : incompatibilité PSC réelle → 403 `MAILBOX_PSC_MISMATCH` ; boîte en échec d'authentification → `MAILBOX_ACCESS_REFUSED`.
+- [ ] `StaleClientEmailMailboxManagementIntegrationTests` ne simule plus la sélection (lignes 178-184) ; ses cas « boîte détachée » et « échec d'authentification » affirment les codes que rend le vrai code. Prévention consignée dans `conventions/csharp.md` (test d'intégration qui simule la couche dont il affirme le résultat).
 - [ ] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
 - [ ] Vérifier les critères ci-dessus et consigner la prévention.
 
@@ -202,3 +228,17 @@ Sur chacun des deux flux, le changement de boîte par défaut seul ne suspend pa
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-588.md.
 
 Empreinte BugHunter 90428534f10bad5e1be2e4652b3882c3aa3e2c7fe13ae4810c3a1c65c479a092
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-586-bug-un-patient-reapparait-parmi-les-non (task-586 en done-) → develop @a6e3e82c.
+
+- `api-mail` (pushed) : fix/hpf-task-588-bug-la-boite-detachee-est-signalee-comme — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-588-bug-la-boite-detachee-est-signalee-comme
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-588 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 39 s | — | — | — | — |
+| **Total cycle** | | **39 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |

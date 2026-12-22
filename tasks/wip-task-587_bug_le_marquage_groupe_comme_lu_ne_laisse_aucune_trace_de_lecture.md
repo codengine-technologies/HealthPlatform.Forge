@@ -2,6 +2,7 @@
 
 **Repos**: api-mail
 **Couloir**: forge-6
+**Reprises**: 1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -253,4 +254,60 @@ Empreinte BugHunter a9efa88a2fae9735ebde5da5c1abde914cc5cde43a3d15609227a4927d89
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 37 s | — | — | — | — |
-| **Total cycle** | | **37 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 29 min | 6 (3 min 43 s) | 7 (1 h 07 min) | — | api-mail 6B/7T |
+| /review-code | changes | 1 min 13 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 31 min** | **6 (3 min 43 s)** | **7 (1 h 07 min)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- Repos touched : api-mail
+- DTOs published : no DTO change — Interop published : no interop change
+- Serena : non utilisé (serveur encore en connexion au démarrage), repli git grep (appelants de `UpdateEmailsReadStatusAsync` et de `GetMailAuditSnapshotAsync`, implémentations de `IMailRepository`)
+- Commits :
+  - api-mail : 5e683e39 fix(mail): le marquage groupé comme lu trace une lecture par message (task-587)
+  - api-mail : 1c45e2e6 refactor(mail): simplify pass (/simplify) — task-587
+- Correctif : `EmailFlagService.UpdateEmailsReadStatusAsync` (route `PUT …/emails/bulk/status/read`) trace un `MailRead` par message, par le même `TraceMailRead` que le geste unitaire (imputé par `AuditService` à la personne de la requête). Un échec de mise en file trace l'échec du message concerné, puis s'arrête comme avant. « Traité ⇒ lu » (`MailHandlingService.MarkReadAsync`, task-454), qui trace déjà `MailMarkedHandled`, passe par la nouvelle `UpdateEmailsReadStatusWithoutReadTraceAsync` : son journal ne change pas (pas de seconde trace par message).
+- Endpoints dont la réponse ou l'effet change (lus sur le diff) : `PUT /api/v1/mail/folders/{dossier}/emails/bulk/status/read` seul (effet : le journal). `POST /mail/bulk-actions` (recherche) passe par le geste unitaire : inchangé. Les gestes « traité » : inchangés (variante sans trace).
+- Tests (règle 1b) :
+  - Intégration, pile réelle (TestServer, Postgres, Dovecot, vrai `AuditService` jusqu'au journal relu par le titulaire) : `FolderOperationsEndToEndTests.TheDelegateMarksTwoMessagesRead_EachIsReadInBase_AndTheJournalHoldsOneReadPerMessageInTheDelegatesName` (200, corps `2`, base, deux `MailRead` au nom du délégataire avec dossier et objet, aucun pour le message hors sélection) ; **vu rouge sur le code d'avant** (`Expected: [1, 2] / Actual: []`, BulkRead.cs:46).
+  - Intégration, échecs : `AnEmptySelectionIsZeroWithoutTrace_AndAnOversizedOneIs400ProblemJson_NothingReadNorTraced` ; **vu rouge par mutation M2** (une trace posée sur le lot vide → `Assert.DoesNotContain` rouge, BulkRead.cs:81).
+  - BugHunter : `BugHunterTests.MarquageLuGroupeEnLigneEmetUneTraceDeLecture` repris tel quel ; **vu rouge** sur a6e3e82c (`Not found: MailRead`), vert après.
+  - Unitaires `EmailFlagServiceCoverageTests` : lot tracé par message (champs du cliché), échec en cours de lot (trace de l'échec, rien après), lot vide sans trace, variante sans trace (base + file, aucune trace). Mutations : M1 trace du lot retirée → 2 rouges ; M2 trace sur lot vide → rouge ; M3 « traité » rebasculé sur la variante tracée → 2 rouges `MailHandlingServiceTests`. Toutes restaurées, recompilées.
+- `contract_impact.py check` : api-mcp aucun impact ; client-mobile aucun impact (avertissement de lecture tolérante préexistant) ; client-angular aucun impact (idem).
+- Contrôles mécaniques §Q 2b : aucun hit après réécriture de deux commentaires (« ; » → « . », S125).
+- Local build / test : ✓ api-mail — build 0 erreur 0 avertissement ; suite complète 9 373 réussis, 19 ignorés, 0 échec (intégration 1 682/1 700, 32 min), rejouée après la passe qualité.
+- Passe qualité (/simplify, 4 relectures) :
+  - Applied & committed : api-mail, 6 fichiers (1c45e2e6) — une seule boucle de mise en file (`EnqueueBulkFlagChangeAsync` reçoit un rappel par message, `CancellationToken` gardé en dernier, CA1068), clichés d'audit du lot lus en une requête (`IMailRepository.GetMailAuditSnapshotsAsync`, 2 requêtes au lieu de 2 par UID ; la lecture unitaire la réutilise, doublon d'UID sans génération toléré comme l'ancien `FirstOrDefault`), `Trace` = `Assert.Single(Traces)`, `ReadUidsAsync` réutilisé, objet du message affirmé dans le journal.
+  - Écarté : paramètre booléen `traceRead` au lieu d'une méthode nommée (moins lisible au site d'appel) ; factorisation des cinq méthodes de lot (hors du défaut).
+- Constaté hors périmètre (un seul défaut par task) : `bulk/status/unread|flagged|unflagged` ne tracent toujours rien en ligne. Consigné dans `conventions/csharp.md` (`action-groupee-tracee-par-objet`, Occurrences 2) pour `/po`.
+- Prévention (règle d'or) : `conventions/csharp.md`, entrée `action-groupee-tracee-par-objet` mise à jour (le défaut y était décrit depuis task-448 sans task : « un défaut connu se corrige ou devient une task »).
+- Parcours e2e : aucun parcours médecin modifié (aucun écran, aucune réponse visible changée) : pas de scénario versionné.
+- frontend-design : sans objet (aucun gabarit, style ni libellé Angular / Ionic touché)
+- DOD self-check : 5/5 — rouge/vert BugHunter ✓, branches unitaires + suite ✓, intégration succès + échec rouge puis vert ✓, e2e sans objet ✓, prévention ✓
+- Green marked : api-mail (`Tools/green/green.py`)
+- Next step : /review task-587 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : `reviewer` (indépendant). Serena : indisponible (non chargé dans ce passage), repli git grep.
+- `contract_impact.py check` : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- 4b : aucun parcours médecin modifié, catalogue e2e inchangé.
+- Cause : `/develop` a codé sur la version du task file d'avant l'élargissement humain du 2026-12-22 (commit 015292af). `pull.sh` n'avait pas avancé le plan de contrôle (`metrics/timings.jsonl` modifié en local), et `/start` a lu le task file avant que `lane.sh claim` ne fusionne `origin/develop`.
+
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| bulk/status/read tracé au nom du délégataire | `FolderOperationsEndToEndTests.TheDelegateMarksTwoMessagesRead…` | rouge sur le code d'avant (une trace par message : à repasser en trace par lot) |
+| read, lot vide / trop grand | `AnEmptySelection…` | mutation M2 |
+| bulk/status/unread, flagged, unflagged | aucun | ❌ |
+| garde d'architecture | aucun | ❌ |
+
+#### À corriger par la reprise
+- B1 — `EmailFlagService.UpdateEmailsUnReadStatusAsync`, `UpdateEmailsFlaggedStatusAsync`, `UpdateEmailsUnFlaggedStatusAsync` : aucune trace. Une trace `MailFlagChange` par lot, imputée à la personne, avec les messages du lot ; tests d'intégration des trois routes (succès + échec), vus rouges.
+- B2 — le lot « lu » trace un `MailRead` par message : le critère d'acceptation exige une trace par lot, sur le modèle de `FolderActionService.Trace` (`MailIds`, `RequestedCount`, `IgnoredCount`, `FailedCount`), échec de mise en file reflété dans la trace. Reprendre tests unitaires et d'intégration.
+- B3 — garde d'architecture `EveryActionDeclaredTracedInCode_IsTracedInProductionSources` à renforcer : relier chaque action `[TracedInCode]` aux méthodes de service qu'elle appelle ; vu rouge sur `develop` (nomme au moins les quatre routes groupées), vert après, sans faux positif.
+- Prévention à reprendre : l'entrée `action-groupee-tracee-par-objet` de `conventions/csharp.md` renvoie les trois routes à `/po` ; elles sont corrigées ici.
+
+#### Arbitrage humain
+- aucun
