@@ -246,7 +246,8 @@ Empreinte BugHunter 90428534f10bad5e1be2e4652b3882c3aa3e2c7fe13ae4810c3a1c65c479
 | /sonar | ok | 39 min 49 s | 1 (1 min 33 s) | 5 (36 min 20 s) | 2 (1 min 08 s) | 1 itération(s), api-mail 1B/5T |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
-| **Total cycle** | | **1 h 57 min** | **3 (2 min 49 s)** | **6 (1 h 08 min)** | **2 (1 min 08 s)** | |
+| /e2e | ok | 4 min 11 s | — | — | — | e2e ×2 (3 min 43 s) |
+| **Total cycle** | | **2 h 01 min** | **3 (2 min 49 s)** | **6 (1 h 08 min)** | **2 (1 min 08 s)** | |
 
 ## Develop log
 
@@ -336,3 +337,38 @@ Empreinte BugHunter 90428534f10bad5e1be2e4652b3882c3aa3e2c7fe13ae4810c3a1c65c479
 
 - /lint-angular : skipped — client-angular non touché.
 - /lint-mobile : skipped — client-mobile non touché.
+
+## E2E log
+
+Socle + 0 scénarios créés — aucun identifiant ajouté ni monté de version.
+
+> ⚠️ **Flaky récurrent → task de stabilisation à ouvrir** : E2E-COMPOSE-001 (angular), 13ᵉ occurrence (`delete-mail-btn`, 15 s).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 42 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 2 verts dont 1 flaky, 0 rouge, 0 quarantaine | 3 min 40 s |
+
+- Phases : mobile — montage 114 s (build 49, reset 1, apphost 29, seed 36), suite 41 s, parité 1 s, attente Angular 64 s, démontage 2 s ; angular — backend 116 s, suite 103 s, parité 1 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ fix/hpf-task-588-bug-la-boite-detachee-est-signalee-comme (522f44f7)
+- Quarantaines : aucune
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+**Flaky (vert au second essai, non bloquant)** (1) :
+
+- [angular] « rédaction — envoyer, recevoir, lire, supprimer » (E2E-COMPOSE-001)
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ⚠️ flaky | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
