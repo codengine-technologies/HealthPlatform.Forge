@@ -1,6 +1,7 @@
 # task-585 — [BUG] Un document résolu repasse en attente au retour d’Archive
 
 **Repos**: api-mail
+**Couloir**: forge-2
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
