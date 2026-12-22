@@ -278,7 +278,8 @@ Empreinte BugHunter 70a53e98b2ef8e6494589ce8ed0aa89c7c69331213b06241be524ba48049
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 4 min 24 s | — | — | — | e2e ×2 (3 min 45 s) |
-| **Total cycle** | | **2 h 37 min** | **3 (3 min 53 s)** | **7 (1 h 39 min)** | **2 (1 min 09 s)** | |
+| /review | ok | 31 min 46 s | 1 (35 s) | 1 (30 min 16 s) | — | api-mail 1B/1T |
+| **Total cycle** | | **3 h 09 min** | **4 (4 min 29 s)** | **8 (2 h 09 min)** | **2 (1 min 09 s)** | |
 
 ## Develop log
 - Repos touched : api-mail
@@ -384,3 +385,13 @@ Socle + 0 scénarios créés
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+### Passage 2 (validation finale) — APPROVED
+- Build + tests : vert de /develop réutilisé (404fa9c1) avant fusion ; après fusion d'origin/develop (298825f7, sans conflit) : build + suite complète rejoués, verts (domain 389, infrastructure 763, api 1 534, application 4 993, integration 1 709 ; 0 échec), vert marqué par /review.
+- Diff depuis l'approbation (404fa9c1) : aucun commit de la task (Sonar et lint n'ont rien modifié) ; seule la fusion de develop.
+- DOD : 5/5 (Fact BugHunter rouge puis vert ; unitaires des branches ; intégration succès + échec rouge puis vert ; e2e sans objet, aucun parcours modifié ; prévention consignée dans `conventions/csharp.md`).
+- E2E : **vert** (socle, deux voies jouées, parité verte, 1 flaky Angular récurrent).
+- contract_impact (après fusion) : api-mcp, client-mobile, client-angular — aucun impact.
+
+## PRs
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/436 — label `awaiting-human-merge`
