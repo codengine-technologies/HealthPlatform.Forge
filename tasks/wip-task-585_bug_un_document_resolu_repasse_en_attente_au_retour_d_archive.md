@@ -2,6 +2,7 @@
 
 **Repos**: api-mail
 **Couloir**: forge-2
+**Synchronisations**: 1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -339,3 +340,32 @@ Socle + 0 scénarios créés (périmètre : socle).
 - Build + tests : vert de /sonar réutilisé (9012b0d2), 9 369 réussis, 0 échec.
 - Aucun commit depuis l'approbation de la revue anticipée : aucun diff à relire. `origin/develop` n'a pas avancé depuis la création de la branche, donc pas de fusion.
 - DOD : 5/5 vérifiés (voir le Develop log). E2E : vert (socle, deux voies). contract_impact : aucun impact sur les trois consommateurs.
+
+### Passage 3 (synchronisation avec develop, constatée par /merge du 2026-12-22) — CHANGES REQUESTED
+`/merge task-585 --i-tested` a refusé la PR api-mail #431. Elle est `CONFLICTING` et sa CI est rouge. Le détail est
+dans `questions/merge-task-585.md`. La recette humaine est faite : seule la fusion manque.
+- Dépôt : `api-mail`, branche `fix/hpf-task-585-bug-un-document-resolu-repasse-en`, partie de `a6e3e82c`.
+- Commits arrivés sur `origin/develop` depuis : `5fbf340b` (task-586, #430) et `eb43f660` (task-584, #432).
+- Fichier en conflit (add/add) : `tests/mss.mail.infrastructure.tests/BugHunterTests.cs`. Chaque côté y déclare une
+  classe `BugHunterTests`, dans deux espaces de noms différents :
+  - develop (task-586) : `mss.mail.infrastructure.tests`, test `UnCourrierPerimeNeDoitPasFaireReapparaitreLePatientParmiLesNonLus` ;
+  - la task : `mss.mail.infrastructure.tests.Repository`, test `RetourArchive_CibleDejaSynchronisee_ConserveLaResolution`.
+
+  Un fichier C# n'admet qu'un espace de noms de fichier. **Garder les deux tests** :
+  - le fichier de develop reste tel quel ;
+  - le test de la task passe dans un fichier à part, sous un nom propre à son comportement ;
+  - le `## Develop log` cite le nouveau nom.
+- CI rouge : NU1903 sur `YamlDotNet` 18.1.0. `develop` porte 18.1.2 : garder la version de develop.
+
+#### À corriger par la reprise
+- S1 — synchroniser `api-mail` avec `origin/develop` (`/develop task-585 --synchro`), garder les deux tests comme
+  décrit ci-dessus, puis rejouer le build et la suite complète. Ensuite `/review --code` sur la seule résolution, puis
+  la validation finale, qui remet la PR #431 à jour. La CI de la PR doit repasser au vert.
+
+#### Arbitrage humain
+Aucun nouveau. Synchronisation demandée par l'humain le 2026-12-22 (`/pilote --reprendre task-585`).
+
+#### Note (règle d'or 1)
+Les tasks BugHunter nomment toutes leur fichier de test `BugHunterTests.cs`. Deux tasks parallèles se heurtent donc à
+coup sûr. La prévention, un nom de fichier propre à chaque task dans le modèle de BugHunter, est signalée à l'humain.
+Elle ne relève pas de cette reprise.
