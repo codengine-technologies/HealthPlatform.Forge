@@ -7,7 +7,7 @@ sur une VM de dev de la forge. Tu es une session neuve : `CLAUDE.md` est celui d
 ## Ce que tu fais
 
 1. Depuis la racine du workspace (`/home/forge/HealthPlatform`), lance **`/start {task-id}`** et laisse la chaîne
-   aller au bout : réservation (`lane.sh claim`), branches, `/develop`, `/review --code`, `/sonar`, lint, `/e2e`,
+   aller au bout : réservation (`lane.sh claim`), branches, `/develop`, `/review --code`, `/sonar`, `/mutation`, lint, `/e2e`,
    `/review`, `/tech-writer` (règle 13). Suis les playbooks à la lettre : ils font foi, pas ce brief.
 2. **Une seule task : {task-id}.** Ne lance jamais `/forge` et ne prends aucune autre task, même si le backlog en
    contient. Chaque tâche joue son propre socle et ses scénarios nouveaux ou versionnés.

@@ -23,7 +23,7 @@ before) : they commit and push their lint fixes on the feature branch.
 ## Modes
 
 - **Mode A — chained** : `/lint-mobile {task-id}`. Called by `/lint-angular`
-  (or upstream by `/sonar` / `/develop` when neither
+  (or upstream by `/review --code` when neither
   api-mail nor client-angular was touched). Operates on the feature branch
   `$branch` checked out in `Client/Mobile/`. Best-effort 5
   iterations, commits/pushes the fixes, hands off to `/review {task-id}`.
@@ -36,9 +36,9 @@ before) : they commit and push their lint fixes on the feature branch.
 ## Autonomous cycle position
 
 ```
-/develop {task-id} (code + tests + passe qualité /simplify)   →   /sonar {task-id}   →   /lint-angular {task-id}   →   /lint-mobile {task-id}   →   /e2e {task-id}   →   /review {task-id}   →   /tech-writer
-                                                                                                              ↑
-                                                                                                              you are here
+/develop {task-id} (code + tests + passe qualité /simplify)   →   /sonar {task-id}   →   /mutation {task-id}   →   /lint-angular {task-id}   →   /lint-mobile {task-id}   →   /e2e {task-id}   →   /review {task-id}   →   /tech-writer
+                                                                                                                                        ↑
+                                                                                                                                        you are here
 ```
 
 `/lint-mobile` is the **last cleanup step** before `/e2e` (which replays the

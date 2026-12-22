@@ -274,7 +274,8 @@ Empreinte BugHunter 70a53e98b2ef8e6494589ce8ed0aa89c7c69331213b06241be524ba48049
 | /start | ok | 45 s | — | — | — | — |
 | /develop | ok | 1 h 52 min | 2 (2 min 11 s) | 2 (1 h 05 min) | — | api-mail 2B/2T |
 | /review-code | ok | 2 min 17 s | — | — | — | — |
-| **Total cycle** | | **1 h 55 min** | **2 (2 min 11 s)** | **2 (1 h 05 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 38 min 02 s | 1 (1 min 41 s) | 5 (33 min 41 s) | 2 (1 min 09 s) | 1 itération(s), api-mail 1B/5T |
+| **Total cycle** | | **2 h 33 min** | **3 (3 min 53 s)** | **7 (1 h 39 min)** | **2 (1 min 09 s)** | |
 
 ## Develop log
 - Repos touched : api-mail
@@ -320,3 +321,27 @@ Empreinte BugHunter 70a53e98b2ef8e6494589ce8ed0aa89c7c69331213b06241be524ba48049
 - Suggestions (non bloquantes) :
   - `DistributedLockReleaseExtensions.cs:34` : `MailboxPseudonym.OfKey` ne pseudonymise que l'adresse ; le nom du dossier (et l'UID pour la revendication de promotion) reste dans l'avertissement. Préexistant (même schéma depuis task-471, `TakeAsync` journalise déjà le dossier) : à traiter dans une task séparée.
   - `FetchLockReleaseFailureEndToEndTests` simule tout `IDistributedLockService` ; acceptable (le service Redis n'est pas modifié, la couche changée tourne pour de vrai ; le Fact BugHunter couvre le vrai `RedisDistributedLockService` sur un multiplexeur simulé).
+
+## Sonar log
+- Serveur 26.12.0 (`sonar.token`), analyse complète sur api-mail `404fa9c1` (build Release + 5 passes OpenCover, toutes vertes : 9 352 passés, 19 ignorés, 0 échec).
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 96,9 %, 0 issue new-code, 0 hotspot à revoir.
+- Phase 1 — Issues fixées : 0 — Tests ajoutés : 0 (rien à corriger)
+- Phase 2 (legacy) : non jouée (best-effort, optionnelle : dette préexistante hors du périmètre de ce correctif)
+- Build / tests : ✓ green. Aucun code modifié par cette étape : le vert marqué par `/develop` sur `404fa9c1` tient.
+- Aucune règle corrigée à la main : rien à reporter dans `conventions/csharp.md`.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 96,9 % | 96,9 % | 0 |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+> La baseline lue avant l'analyse est celle du dernier scan du serveur (une autre task, sur le même projet) : la ligne « New coverage » finale est celle de cette task.

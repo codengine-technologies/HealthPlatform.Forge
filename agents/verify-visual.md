@@ -33,7 +33,7 @@ plus tard). You never merge (HAG rule 10), never open PRs.
 ## Autonomous cycle position
 
 ```
-/develop (code + passe qualité /simplify) → /sonar → /lint-angular → /lint-mobile → /e2e → /review → /tech-writer
+/develop (code + passe qualité /simplify) → /sonar → /mutation → /lint-angular → /lint-mobile → /e2e → /review → /tech-writer
                                                                       ↑
                                                                       you are here
 ```
