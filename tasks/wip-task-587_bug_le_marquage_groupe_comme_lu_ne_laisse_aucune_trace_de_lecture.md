@@ -254,9 +254,13 @@ Empreinte BugHunter a9efa88a2fae9735ebde5da5c1abde914cc5cde43a3d15609227a4927d89
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 37 s | — | — | — | — |
-| /develop | ok | 1 h 29 min | 6 (3 min 43 s) | 7 (1 h 07 min) | — | api-mail 6B/7T |
-| /review-code | changes | 1 min 13 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 31 min** | **6 (3 min 43 s)** | **7 (1 h 07 min)** | **0 (0.0 s)** | |
+| /develop | ok | 59 min 03 s | 17 (6 min 35 s) | 19 (1 h 44 min) | — | api-mail 17B/19T, reprise 1 |
+| /review-code | ok | 6 min 04 s | — | — | — | — |
+| /sonar | ok | 40 min 06 s | 1 (1 min 04 s) | 5 (36 min 04 s) | 2 (1 min 34 s) | 1 itération(s), api-mail 1B/5T |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 3 min 32 s | — | — | — | e2e ×2 (3 min 09 s) |
+| **Total cycle** | | **1 h 49 min** | **18 (7 min 39 s)** | **24 (2 h 20 min)** | **2 (1 min 34 s)** | |
 
 ## Develop log
 
@@ -287,6 +291,46 @@ Empreinte BugHunter a9efa88a2fae9735ebde5da5c1abde914cc5cde43a3d15609227a4927d89
 - Green marked : api-mail (`Tools/green/green.py`)
 - Next step : /review task-587 --code
 
+### Reprise 1 après /review
+
+- Cause de la reprise : le premier passage avait lu le task file d'avant l'élargissement humain (015292af). Les quatre routes groupées sont désormais traitées.
+- Commit : api-mail fa1ab9f3 fix(mail): les quatre marquages groupés laissent une trace par lot (task-587)
+- Serena : indisponible (non chargé dans la session), repli git grep (appelants de `UpdateEmails*StatusAsync`, implémentations de `IMailRepository`, actions `[TracedInCode]`).
+- B1 + B2 — `EmailFlagService` : read, unread, flagged et unflagged passent par `MarkAndTraceBatchAsync`. Une seule trace par lot (`MailRead` pour read, `MailFlagChange` pour les trois autres), sur le modèle de `FolderActionService.Trace` : `MailIds` (identifiants locaux, lus en une requête par `IMailRepository.GetMailIdsAsync`), `RequestedCount`, `IgnoredCount` (message inconnu en base), `FailedCount` (non mis en file), `Success`, `FolderPath`, requête `STORE n UID ±FLAGS`. Lot vide : 0, sans écriture ni trace. Échec de mise en file : arrêt comme avant, trace en échec avec ce qui a été mis en file. Les gestes unitaires reprennent le code de `develop` (inchangés). « Traité ⇒ lu » garde la variante sans trace. `GetMailAuditSnapshotsAsync` du premier passage est retiré.
+  - Unitaires `EmailFlagServiceCoverageTests` (théories sur les quatre gestes) : une trace nommant chaque message, lot vide sans trace ni écriture, refus en cours de lot, message inconnu compté ignoré. Mutations, toutes rouges puis restaurées (`cmp` avec la sauvegarde) : M1 trace du lot retirée → 9 rouges ; M2 `FailedCount = 0` → 5 rouges ; M3 trace sur lot vide → 4 rouges ; M4 `IgnoredCount = 0` → 1 rouge.
+  - Intégration, pile réelle (TestServer, Postgres, Dovecot, vrai `AuditService`, journal relu) : `TheDelegateMarksTwoMessages_TheBaseHoldsIt_AndTheJournalHoldsOneBatchTraceNamingThemInTheDelegatesName` × 4 routes (base, une trace de l'acte, `MailIds` = identifiants en base, comptes 2/0/0, auteur délégataire, pas un acte système) ; **vu rouge sur les sources de `develop`** ×4 (`Assert.Single`, aucune trace de lot). `AnEmptySelectionIsZeroWithoutTrace_AndAnOversizedOneIs400ProblemJson_NothingChangedNorTraced` × 4 ; **vu rouge par mutation M3** ×4.
+- B3 — garde `EveryControllerActionIsTracedTests.Paths.cs` : `EveryActionDeclaredTracedInCode_EmitsTheActOnItsOwnCallPath` suit le chemin d'appel de chaque action `[TracedInCode]` (syntaxe Roslyn : receveurs résolus par type, implémentations d'interface, initialiseurs de champs, homonymes non résolus suivis jusqu'à 3 définitions). **Vue rouge sur les sources de `develop`** : elle nomme exactement les quatre routes `MailController` bulk/status. Verte après, sans faux positif. Exception connue nommée, avec sa raison : `ConnectionController.ProcessPendingActionsAsync` (rejeu hors ligne, `MailMove` et `MailFlagChange` non tracés, CODE-061) ; une exception périmée fait aussi rougir la garde. Test synthétique `ThePathScan_FlagsAnActionWhoseServiceDoesNotTrace_AndAcceptsOneWhoseServiceDoes`.
+- Prévention : `conventions/csharp.md`, entrée `action-groupee-tracee-par-objet` mise à jour (les quatre routes corrigées, une trace par lot, la garde suit le chemin de l'action).
+- `contract_impact.py check` : 0, aucun impact pour api-mcp, client-mobile et client-angular (aucun champ ni route changés).
+- Local build / test : ✓ api-mail — build 0 erreur 0 avertissement ; suite complète 9 373 réussis, 19 ignorés, 0 échec (intégration 1 688/1 706, 32 min 39 s). Seul un commentaire XML de `IEmailFlagService` a changé après la suite : rebuild vert avant le commit.
+- Passe qualité §Q : non rejouée (mode reprise).
+- Green marked : api-mail fa1ab9f3 (`Tools/green/green.py`)
+- Next step : /review task-587 --code
+
+## Sonar log
+
+- Analyse : SonarQube 26.12 (`sonar.token`), api-mail fa1ab9f3, build Release + cinq suites avec couverture OpenCover (9 373 réussis, 19 ignorés, 0 échec).
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 96,9 %. 0 issue sur le nouveau code, et 0 issue ouverte sur les 11 fichiers C# de la task. `EmailFlagService.cs` couvert à 100 %, `GetMailIdsAsync` (MailRepository) entièrement couvert.
+- Phase 1 — Issues fixées : 0. Tests ajoutés : 0 (rien à couvrir).
+- Phase 2 (legacy) : non jouée (best-effort). La dette historique n'est pas touchée par la task.
+- Hotspots à revoir : 0.
+- Build / tests : ✓ green (vert marqué par /sonar)
+- `conventions/csharp.md` : rien à consigner (aucune correction manuelle).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 96,7 % | 96,9 % | +0,2 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -311,3 +355,58 @@ Empreinte BugHunter a9efa88a2fae9735ebde5da5c1abde914cc5cde43a3d15609227a4927d89
 
 #### Arbitrage humain
 - aucun
+
+### Passage 2 (revue anticipée, après la reprise 1) — APPROVED
+
+- Relecteur : `reviewer` (indépendant). Serena : utilisé (6 recherches), complété par git grep (`GetMailIdsAsync`, lecteurs de `MailRead` / `MailIds`).
+- approved at : api-mail fa1ab9f3
+- Diff de la reprise lu en premier : rien de cassé. Appelants des quatre `UpdateEmails*StatusAsync` (seulement `MailController` et un relais), « traité ⇒ lu » sans double trace, gestes unitaires revenus au code de `develop`, méthodes du passage 1 retirées sans référence restante, simulateur cohérent, accès à la base inchangé (règle 14).
+- `contract_impact.py check` : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- 4b : aucun parcours médecin modifié, catalogue e2e inchangé.
+- B1, B2, B3 et la prévention : corrigés.
+
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| bulk/status/read : une trace `MailRead` du lot, au nom du délégataire, `MailIds` = identifiants en base, comptes 2/0/0 | `TheDelegateMarksTwoMessages_…` (read) | rouge sur `develop` |
+| bulk/status/unread, flagged, unflagged : idem, avec `MailFlagChange` | idem × 3 | rouge sur `develop` × 3 |
+| Lot vide → 0 sans trace ; lot trop grand → 400 problem+json, rien changé ni tracé | `AnEmptySelectionIsZeroWithoutTrace_…` × 4 | mutation M3 × 4 |
+| Refus de mise en file reflété dans la trace | unitaire `ABatch_QueueRefusedMidway_…` × 4 (non provocable par HTTP sans simuler la couche) | mutation M2 |
+| Garde d'architecture | `EveryActionDeclaredTracedInCode_EmitsTheActOnItsOwnCallPath` | rouge sur `develop`, nomme les quatre routes |
+
+#### Suggestions (non bloquantes)
+- `EmailFlagService.cs:312` : un lot qui répète un UID le nomme deux fois dans `MailIds` et compte `RequestedCount = 2` (le contrôleur ne dédoublonne pas).
+- `EmailFlagService.cs:259` : si `GetMailIdsAsync` lève une exception après la mise en file, le lot part sans trace (500). Le cas est peu probable.
+- Consigne `action-groupee-tracee-par-objet` : elle disait encore « jamais une trace agrégée ». **Corrigée dans ce passage** : exception nommée pour les routes par UID, et le compteur nomme les quatre routes.
+- Le rejeu hors ligne `ConnectionController.ProcessPendingActionsAsync` (`MailMove` et `MailFlagChange` non tracés) est l'exception connue de la garde, rattachée à CODE-061. Ce rattachement est inexact : il lui faut sa propre ligne au registre ou une task, à décider par l'humain.
+
+#### Arbitrage humain
+- aucun
+
+## E2E log
+
+Socle + 0 scénarios créés (aucun scénario ajouté ni monté de version : la task ne change aucun parcours médecin).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 7 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | socle vert | 184 s |
+
+- Phases : mobile — montage build 27 s + reset 1 s + apphost 53 s + seed 44 s, suite 46 s, parité 0,4 s, démontage 2 s ; angular — backend partagé 126 s, suite 57 s, parité 0,7 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (inchangé par rapport à origin/develop)
+- Quarantaines : aucune
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun (aucun écran touché)
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.

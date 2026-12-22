@@ -96,8 +96,16 @@ def discover(ctx, anomaly=None):
     if anomaly:
         focus = dict(anomaly=anomaly['id'], repo=anomaly['repo'], site=anomaly['site'],
                      missing='preuve xUnit exécutable atteignant l’assertion cible')
+    # Ce que BugHunter a déjà relevé dans ce dépôt (task-590 doublait task-587, 2026-12-22) : un défaut de même cause se
+    # déclare « déjà connu » au lieu d'être reprouvé. Jamais l'anomalie réinvestiguée elle-même.
+    with h.tx(ctx.path) as db:
+        known = r.relatives(db, anomaly['repo'] if anomaly else unit.get('component'),
+                            exclude=anomaly['id'] if anomaly else None)
+    request = dict(unit=unit, known=known)
+    if focus:
+        request['focus'] = focus
     l.phase(ctx.path, ctx.job, 'discover', ctx.vm)
-    result = call(ctx, ctx.vm, 'discover', dict(unit=unit, focus=focus) if focus else dict(unit=unit))
+    result = call(ctx, ctx.vm, 'discover', request)
     if result.get('error'):
         step(ctx, 'discover', ctx.vm, result)
         return failure(ctx, 'discover', ctx.vm, result, anomaly)
@@ -316,7 +324,16 @@ def replay_evidence(folder, token, campaign):
     return {}
 
 
-def review(ctx, a, titles=()):
+def titles_for(db, a, title):
+    """Ce que la contre-expertise compare pour les doublons : les anomalies déjà relevées du dépôt, puis les 25 titres
+    de tâches les plus proches. Le plan de contrôle local suffit : BugHunter y écrit ses propres tâches, et la publication
+    revérifie les titres d'origin/develop. Avant le 2026-12-22, la liste était vide (task-590, doublon de task-587)."""
+    from . import qualification as q
+    names = sorted({x.stem for x in q.TASKS.rglob('*.md')})
+    return r.relatives(db, a['repo'], exclude=a['id']) + (q.similar(title, names)[0] if title and names else [])
+
+
+def review(ctx, a):
     """Une seconde VM cherche à réfuter le constat confirmé. Elle n'écrit aucun test ; tout doute refuse.
     Relecture seule (aucun rejeu ni relecture sur la VM du job) : la VM du job relit elle-même, au lieu de rester
     inactive pendant que la VM de relecture, partagée par tous les jobs, fait la file (2026-12-21)."""
@@ -335,6 +352,7 @@ def review(ctx, a, titles=()):
         runs = [dict(campaign=x['campaign'], vm=x['vm'], sha=x['sha'], verdict=x['verdict'],
                      **replay_evidence(ctx.proofs, x['token'], x['campaign']))
                 for x in r.reproductions(db, a, l.cfg())]
+        titles = titles_for(db, a, p.get('title'))
     try:
         from . import qualification as q
         draft = q.render(p)
