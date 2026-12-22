@@ -17651,6 +17651,7 @@
 {"ts":"2026-12-21T16:34:42+01:00","run_id":"-","type":"step","task":"task-580","step":"review","status":"ok","note":"après synchronisation 1","iterations":null,"duration_ms":49746}
 {"ts":"2026-12-21T16:34:59+01:00","run_id":"-","type":"step_start","task":"task-580","step":"tech-writer"}
 {"ts":"2026-12-21T16:35:19+01:00","run_id":"-","type":"step","task":"task-580","step":"tech-writer","status":"ok","note":"E009 inchangé : entrée v1.123 déjà écrite, synchronisation sans effet produit","iterations":null,"duration_ms":19993}
+{"ts":"2026-12-22T09:53:59+01:00","run_id":"-","type":"step_start","task":"task-587","step":"start"}
 {"ts":"2026-12-22T01:42:55+01:00","run_id":"-","type":"step_start","task":"e2e-nuit-2026-12-22","step":"e2e-nuit"}
 {"ts":"2026-12-22T01:43:33+01:00","run_id":"-","type":"cmd","task":"e2e-nuit-2026-12-22","step":"e2e-nuit","repo":"client-mobile","kind":"restore","label":"npm-ci","cwd":"/home/forge/e2e-nuit/ws/Client/Mobile","cmd":"npm ci --no-audit --no-fund","duration_ms":32943,"exit_code":0}
 {"ts":"2026-12-22T01:44:12+01:00","run_id":"-","type":"cmd","task":"e2e-nuit-2026-12-22","step":"e2e-nuit","repo":"client-angular","kind":"restore","label":"npm-ci","cwd":"/home/forge/e2e-nuit/ws/Client/Angular/front","cmd":"npm ci --no-audit --no-fund","duration_ms":38275,"exit_code":0}
@@ -17674,3 +17675,4 @@
 {"ts":"2026-12-22T09:34:27+01:00","run_id":"-","type":"cmd","task":"task-586","step":"develop","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln","duration_ms":9304,"exit_code":0}
 {"ts":"2026-12-22T10:05:14+01:00","run_id":"-","type":"cmd","task":"task-586","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test HealthPlatform.Api.Mail.sln --no-build","duration_ms":1846342,"exit_code":0}
 {"ts":"2026-12-22T10:10:12+01:00","run_id":"-","type":"step","task":"task-586","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":2500244}
+{"ts":"2026-12-22T09:54:36+01:00","run_id":"-","type":"step","task":"task-587","step":"start","status":"ok","note":"","iterations":null,"duration_ms":37250}
