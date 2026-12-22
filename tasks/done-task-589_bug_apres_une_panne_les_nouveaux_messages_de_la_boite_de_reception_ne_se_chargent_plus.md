@@ -384,3 +384,13 @@ Socle + 0 scénarios créés
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+### Passage 2 (validation finale) — APPROVED
+- Build + tests : vert de /develop réutilisé (404fa9c1) avant fusion ; après fusion d'origin/develop (298825f7, sans conflit) : build + suite complète rejoués, verts (domain 389, infrastructure 763, api 1 534, application 4 993, integration 1 709 ; 0 échec), vert marqué par /review.
+- Diff depuis l'approbation (404fa9c1) : aucun commit de la task (Sonar et lint n'ont rien modifié) ; seule la fusion de develop.
+- DOD : 5/5 (Fact BugHunter rouge puis vert ; unitaires des branches ; intégration succès + échec rouge puis vert ; e2e sans objet, aucun parcours modifié ; prévention consignée dans `conventions/csharp.md`).
+- E2E : **vert** (socle, deux voies jouées, parité verte, 1 flaky Angular récurrent).
+- contract_impact (après fusion) : api-mcp, client-mobile, client-angular — aucun impact.
+
+## PRs
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/436 — label `awaiting-human-merge`
