@@ -3431,6 +3431,27 @@ réel), `BackgroundSyncServiceCoverageTests.StartSyncAsync_WhenTheLeaseRenewalIs
 
 **Origine** : task-473 (/develop). **Occurrences** : 1
 
+### verrou-local-rendu-quoi-qu-il-arrive — Le rendu d'un verrou en processus ne dépend jamais d'un appel distant
+
+**Règle** : convention projet (verrous de `MailClientSessionManager` + `IDistributedLockService`).
+
+**Piège** (task-589, BugHunter BH-70a53e98b2ef8e64) : `ImapService.ReleaseFetchLocksAsync` libérait le verrou Redis, puis
+rendait le verrou de lecture en processus, sans `try/finally` entre les deux. Une seule panne de restitution Redis
+(`TimeoutException`) sortait avant le rendu local : le verrou par boîte et dossier, partagé par l'instance, restait fermé,
+et toute lecture suivante d'un nouvel en-tête du dossier attendait jusqu'à l'annulation, jusqu'au redémarrage du pod. Le
+commentaire disait « rendu inconditionnellement » ; le code ne l'était pas.
+
+**Consigne** : dans une libération de plusieurs verrous, le verrou en processus se rend dans un `finally` qui enveloppe
+tous les appels distants (Redis, base). La panne attendue de la restitution distante (`RedisException`,
+`TimeoutException`) est absorbée par `TryReleaseAsync` (`DistributedLockReleaseExtensions`), qui la journalise en
+avertissement : le bail expire seul, et le travail protégé est déjà fait. Une autre exception remonte, mais après le rendu
+local. Ne pas réécrire ce `catch` : appeler l'extension.
+
+**Preuve** : `FetchLockReleaseFailureEndToEndTests` (vraie pile HTTP, Dovecot, base du praticien, Redis simulé qui échoue
+une fois), `ReadListLockContentionTests.ADistributedReleaseFailure_StillReleasesTheInProcessLock_AndTheReadSucceeds`.
+
+**Origine** : task-589 (/develop). **Occurrences** : 1
+
 ### jamais-datetime-now — Une échéance interne en UTC (`TimeProvider`), une heure lue par une personne à l'heure de Paris
 
 **Règle** : convention projet (`api-mail`).
