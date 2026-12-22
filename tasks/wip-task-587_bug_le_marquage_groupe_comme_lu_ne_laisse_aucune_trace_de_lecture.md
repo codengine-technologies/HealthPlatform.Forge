@@ -1,6 +1,7 @@
 # task-587 — [BUG] Les marquages groupés (lu, non lu, suivi, non suivi) ne laissent aucune trace
 
 **Repos**: api-mail
+**Couloir**: forge-6
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
