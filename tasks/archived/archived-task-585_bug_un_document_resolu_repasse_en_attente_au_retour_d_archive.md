@@ -432,3 +432,11 @@ Elle ne relève pas de cette reprise.
 - Aucun commit depuis l'approbation de la synchronisation (`approved at` 2e6453b4) : aucun diff à relire. `origin/develop` n'a pas avancé depuis la fusion.
 - DOD : 5/5 (le test BugHunter du DOD porte désormais le nom `Repository.RetourArchiveResolutionBiologieTests.RetourArchive_CibleDejaSynchronisee_ConserveLaResolution`, corps inchangé). E2E : vert (socle, deux voies, synchronisation 1). contract_impact : aucun impact.
 - PR api-mail #431 mise à jour : MERGEABLE, CI `build` verte, label `awaiting-human-merge`.
+
+## Merged
+
+- **Date** : 2026-12-22, par `/merge task-585 --i-tested` (HAG, geste humain).
+- `api-mail` : PR #431 squash `15442217` (1544221797a4f1dab4c92f4785e7c77ae0ec4a4f), label `awaiting-human-merge` retiré, branche `fix/hpf-task-585-bug-un-document-resolu-repasse-en` supprimée (distante ; pas de copie locale sur le poste).
+- CI `develop` : verte — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/51145841248
+- e2e de nuit : nuit du 2026-12-22 verte.
+- Staging : aucune branche de staging (task lancée par `/pilote`).
