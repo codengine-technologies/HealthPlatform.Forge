@@ -230,7 +230,10 @@ Empreinte BugHunter 71e5638a12594239560bbf3bddc2e9d6cdafbfee8157f549ecbf6818c934
 | /develop | ok | 1 h 52 min | 10 (4 min 11 s) | 11 (1 h 27 min) | — | api-mail 10B/11T |
 | /review-code | ok | 2 min 07 s | — | — | — | — |
 | /sonar | ok | 43 min 08 s | 1 (1 min 44 s) | 5 (35 min 33 s) | 2 (1 min 19 s) | 1 itération(s), api-mail 1B/5T |
-| **Total cycle** | | **2 h 37 min** | **11 (5 min 56 s)** | **16 (2 h 02 min)** | **2 (1 min 19 s)** | |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 10 min 15 s | — | — | — | e2e ×2 (3 min 09 s) |
+| **Total cycle** | | **2 h 48 min** | **11 (5 min 56 s)** | **16 (2 h 02 min)** | **2 (1 min 19 s)** | |
 
 ## Develop log
 
@@ -300,3 +303,30 @@ Empreinte BugHunter 71e5638a12594239560bbf3bddc2e9d6cdafbfee8157f549ecbf6818c934
 | Coverage (projet) | 97,5 % | 97,5 % | = |
 | Duplication | 0,2 % | 0,2 % | = |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+## E2E log
+
+Socle + 0 scénarios créés (périmètre : socle).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | socle vert, 0 flaky, 0 rouge, 0 quarantaine | montage commun |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | socle vert, 0 flaky, 0 rouge, 0 quarantaine | montage commun |
+
+- Phases : mobile — build 55 s, reset 1 s, apphost 32 s, seed 42 s, suite 41 s, parité 0,5 s, attente angular 14 s, démontage 2 s ; angular — backend 130 s, suite 54 s, parité 0,7 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (inchangé par rapport à origin/develop)
+- Quarantaines : aucune
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun (aucun fichier client touché)
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.

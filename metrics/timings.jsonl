@@ -17788,3 +17788,11 @@
 {"ts":"2026-12-22T11:47:32+01:00","run_id":"-","type":"step","task":"task-591","step":"start","status":"ok","note":"","iterations":null,"duration_ms":52203}
 {"ts":"2026-12-22T11:49:09+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-584","step":"review-code"}
 {"ts":"2026-12-22T11:51:33+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-584","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":144210}
+{"ts":"2026-12-22T12:06:26+01:00","run_id":"-","type":"step_start","task":"task-585","step":"lint-angular"}
+{"ts":"2026-12-22T12:06:27+01:00","run_id":"-","type":"step","task":"task-585","step":"lint-angular","status":"skipped","note":"client-angular non touché","iterations":null,"duration_ms":192}
+{"ts":"2026-12-22T12:06:27+01:00","run_id":"-","type":"step_start","task":"task-585","step":"lint-mobile"}
+{"ts":"2026-12-22T12:06:28+01:00","run_id":"-","type":"step","task":"task-585","step":"lint-mobile","status":"skipped","note":"client-mobile non touché","iterations":null,"duration_ms":175}
+{"ts":"2026-12-22T12:06:44+01:00","run_id":"-","type":"step_start","task":"task-585","step":"e2e"}
+{"ts":"2026-12-22T12:10:01+01:00","run_id":"-","type":"cmd","task":"task-585","step":"e2e","repo":"client-mobile","kind":"e2e","label":"both","cwd":"Client/Mobile","cmd":"npm run e2e:headless:all","duration_ms":188632,"exit_code":0}
+{"ts":"2026-12-22T12:16:52+01:00","run_id":"-","type":"cmd","task":"task-585","step":"e2e","repo":"api-mail","kind":"e2e","label":"gate","cwd":".","cmd":"dotnet Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog Api/Mail/e2e/scenarios.yml --scope socle --report mobile=/tmp/claude-1000/-home-forge-HealthPlatform/0764d532-b134-41e0-96c7-3081eff92a83/scratchpad/forge-e2e/task-585/mobile-report.json --report angular=/tmp/claude-1000/-home-forge-HealthPlatform/0764d532-b134-41e0-96c7-3081eff92a83/scratchpad/forge-e2e/task-585/angular-report.json --out /tmp/claude-1000/-home-forge-HealthPlatform/0764d532-b134-41e0-96c7-3081eff92a83/scratchpad/forge-e2e/task-585/e2e-log.md","duration_ms":734,"exit_code":0}
+{"ts":"2026-12-22T12:17:00+01:00","run_id":"-","type":"step","task":"task-585","step":"e2e","status":"ok","note":"","iterations":null,"duration_ms":615777}
