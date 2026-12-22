@@ -256,7 +256,11 @@ Empreinte BugHunter a9efa88a2fae9735ebde5da5c1abde914cc5cde43a3d15609227a4927d89
 | /start | ok | 37 s | — | — | — | — |
 | /develop | ok | 59 min 03 s | 17 (6 min 35 s) | 19 (1 h 44 min) | — | api-mail 17B/19T, reprise 1 |
 | /review-code | ok | 6 min 04 s | — | — | — | — |
-| **Total cycle** | | **1 h 05 min** | **17 (6 min 35 s)** | **19 (1 h 44 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 40 min 06 s | 1 (1 min 04 s) | 5 (36 min 04 s) | 2 (1 min 34 s) | 1 itération(s), api-mail 1B/5T |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 3 min 32 s | — | — | — | e2e ×2 (3 min 09 s) |
+| **Total cycle** | | **1 h 49 min** | **18 (7 min 39 s)** | **24 (2 h 20 min)** | **2 (1 min 34 s)** | |
 
 ## Develop log
 
@@ -302,6 +306,30 @@ Empreinte BugHunter a9efa88a2fae9735ebde5da5c1abde914cc5cde43a3d15609227a4927d89
 - Passe qualité §Q : non rejouée (mode reprise).
 - Green marked : api-mail fa1ab9f3 (`Tools/green/green.py`)
 - Next step : /review task-587 --code
+
+## Sonar log
+
+- Analyse : SonarQube 26.12 (`sonar.token`), api-mail fa1ab9f3, build Release + cinq suites avec couverture OpenCover (9 373 réussis, 19 ignorés, 0 échec).
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 96,9 %. 0 issue sur le nouveau code, et 0 issue ouverte sur les 11 fichiers C# de la task. `EmailFlagService.cs` couvert à 100 %, `GetMailIdsAsync` (MailRepository) entièrement couvert.
+- Phase 1 — Issues fixées : 0. Tests ajoutés : 0 (rien à couvrir).
+- Phase 2 (legacy) : non jouée (best-effort). La dette historique n'est pas touchée par la task.
+- Hotspots à revoir : 0.
+- Build / tests : ✓ green (vert marqué par /sonar)
+- `conventions/csharp.md` : rien à consigner (aucune correction manuelle).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 96,7 % | 96,9 % | +0,2 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
 
 ## Code Review Summary
 
@@ -353,3 +381,32 @@ Empreinte BugHunter a9efa88a2fae9735ebde5da5c1abde914cc5cde43a3d15609227a4927d89
 
 #### Arbitrage humain
 - aucun
+
+## E2E log
+
+Socle + 0 scénarios créés (aucun scénario ajouté ni monté de version : la task ne change aucun parcours médecin).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 7 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | socle vert | 184 s |
+
+- Phases : mobile — montage build 27 s + reset 1 s + apphost 53 s + seed 44 s, suite 46 s, parité 0,4 s, démontage 2 s ; angular — backend partagé 126 s, suite 57 s, parité 0,7 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (inchangé par rapport à origin/develop)
+- Quarantaines : aucune
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun (aucun écran touché)
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
