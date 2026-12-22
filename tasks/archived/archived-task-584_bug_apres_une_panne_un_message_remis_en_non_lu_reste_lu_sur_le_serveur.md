@@ -459,3 +459,10 @@ Flaky : aucun. Quarantaines : aucune. Divergences ouvertes : aucune. Écrans mod
 | /review | ok | 1 min 00 s | — | — | — | — |
 | /tech-writer | skipped | 0.1 s | — | — | — | no EPIC linked |
 | **Total cycle** | | **1 h 29 min** | **10 (5 min 12 s)** | **17 (1 h 43 min)** | **2 (1 min 21 s)** | |
+
+## Merged
+
+- 2026-12-22 — `/merge task-584 --i-tested`
+- api-mail : squash `eb43f660` (PR #432), branche `fix/hpf-task-584-bug-apres-une-panne-un-message-remis-en` supprimée (distante et locale)
+- Avant le merge : branche synchronisée avec develop (`5aecde1f`, sans conflit) pour récupérer YamlDotNet 18.1.2 (NU1903 GHSA-r5w3-c3gf-w53h qui rougissait la CI), décision humaine du 2026-12-22 (`questions/merge-task-584.md`)
+- CI develop : verte — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/51053878398
