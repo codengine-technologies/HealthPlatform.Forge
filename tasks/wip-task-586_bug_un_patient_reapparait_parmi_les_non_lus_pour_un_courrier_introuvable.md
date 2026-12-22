@@ -206,7 +206,8 @@ Empreinte BugHunter a6deeabd1920aec01afdd21ab54620a365f11da1e80d0cfd949078ed937a
 |---|---|---|---|---|---|---|
 | /start | ok | 39 s | — | — | — | — |
 | /develop | ok | 41 min 40 s | 3 (1 min 43 s) | 5 (32 min 12 s) | — | api-mail 3B/5T |
-| **Total cycle** | | **42 min 19 s** | **3 (1 min 43 s)** | **5 (32 min 12 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 27 s | — | — | — | — |
+| **Total cycle** | | **44 min 47 s** | **3 (1 min 43 s)** | **5 (32 min 12 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -234,3 +235,23 @@ Empreinte BugHunter a6deeabd1920aec01afdd21ab54620a365f11da1e80d0cfd949078ed937a
 - DOD self-check : 5/5 (test BugHunter rouge→vert ; unitaires ; intégration succès + échec rouge→vert ; e2e sans objet ; prévention consignée)
 - Green marked : api-mail (`Tools/green/green.py`)
 - Next step : /review task-586 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- approved at : api-mail `4a52841f7916e9c533e51cd0b1f4fb82acc9b2db`
+- Relecteur : agent `reviewer` (indépendant). Serena : utilisé (3 recherches).
+- contract_impact.py check : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact (avertissements de lecture tolérante préexistants).
+- Règle 1b — `GET /api/v1/patients/with-unread-mails` :
+  | Comportement | Test d'intégration | Preuve rouge |
+  |---|---|---|
+  | non-lu courant ⇒ patient listé (1 non-lu, UID courant) | `AnUnreadMailOfTheCurrentGeneration_PutsItsPatientOnTheDashboard` | non-régression (vert avant et après) |
+  | non-lu d'une autre génération ⇒ patient absent | `AnUnreadMailOfAnotherGeneration_NeverPutsItsPatientOnTheDashboard` | rouge avant correctif |
+  | périmé à côté d'un courant ⇒ ni compté ni dernier non-lu | `AStaleMailNextToACurrentOne_IsNeitherCountedNorTheLastUnread` | rouge avant correctif |
+- 4b : aucun parcours médecin client modifié, pas de scénario à versionner.
+- Suggestions (non bloquantes) :
+  - `PatientRepository.cs:1375` — sous-requête `IN` sur `Mails` non bornée ; un `NOT EXISTS` posé sur la jointure existante serait plus direct (coût non mesuré par EXPLAIN ; même `NOT EXISTS` déjà mesuré peu coûteux sur 10 000 messages).
+  - `PatientsWithUnreadMailsEndToEndTests.cs:179` — UID aléatoire, collision négligeable.
+  - `BugHunterTests.cs` — nom générique : la prochaine fiche BugHunter du même projet fournira le même fichier (point de l'outil BugHunter, hors diff).
+- Bloquants : aucun. Arbitrage humain : aucun.
