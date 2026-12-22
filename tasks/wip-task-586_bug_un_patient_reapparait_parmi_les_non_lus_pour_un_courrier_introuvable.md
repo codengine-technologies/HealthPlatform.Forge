@@ -1,6 +1,7 @@
 # task-586 — [BUG] Un patient réapparaît parmi les non-lus pour un courrier introuvable
 
 **Repos**: api-mail
+**Couloir**: forge-3
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
