@@ -124,6 +124,54 @@ def proposal(db, a, c, record=None):
     return p
 
 
+# ------------------------------------------------------------------------------------------------- doublons
+# Constat du 2026-12-22 : task-590 doublait task-587. Deux unités sans rapport (IMailAssignmentRepository,
+# MailEventsController) avaient reçu le même parcours (E2E-MAIL-002) ; le chercheur a retrouvé le même défaut, une fois
+# par le service (EmailFlagService.cs:194), une fois par la route qui l'appelle (MailController.cs:1407). L'empreinte
+# (texte rédigé par le modèle) et la similarité des titres (0,62 contre 0,86 exigé) ne pouvaient pas le voir, le
+# chercheur ne connaissait que le registre des audits, et la contre-expertise recevait une liste de titres vide.
+
+SITE = re.compile(r'([\w./-]+\.\w+):(\d+)')
+NEAR_LINES = 30  # même méthode, en pratique : la ligne citée bouge d'un rapport à l'autre
+
+
+def site_of(text):
+    found = SITE.search(text or '')
+    return (found[1], int(found[2])) if found else None
+
+
+def relatives(db, repo, exclude=None, limit=40):
+    """Anomalies déjà relevées dans `repo`, sauf `exclude`, les doublons déclarés et celles que les rejeux ont réfutées.
+    Une ligne chacune (identifiant, task, titre, site, test), expurgée : lue par la découverte (« déjà connu ») et par
+    la contre-expertise (doublons). Les publiées et les écartées par l'humain d'abord."""
+    from . import ledger as l
+    rows = db.execute("""select * from bh_anomalies where repo=? and id is not ? and known=0
+        and not (confidence='REJECTED' and coalesce(confidence_reason,'')!='HUMAN_REJECTED')
+        order by task is null, discovered""", (repo, exclude)).fetchall()
+    out = []
+    for found in rows[:limit]:
+        a = l.load(found)
+        title = proposal(db, a, None).get('title') or '(sans titre)'
+        state = a['task'] or ('écartée par l’humain' if a['confidence_reason'] == 'HUMAN_REJECTED' else 'non publiée')
+        test = f" · test {a['test']}" if a.get('test') else ''
+        out.append(e.redact(f"{a['id']} · {state} · {title} · site {(a['site'] or '').strip('`')}{test}", 400))
+    return out
+
+
+def twin(db, a):
+    """Anomalie publiée (ou écartée par l'humain) du même dépôt, citée au même endroit du code : même fichier, à moins
+    de NEAR_LINES lignes. Rend « BH-… (task-…) » ou None. Un site différent ne prouve rien : la contre-expertise juge."""
+    mine = site_of(a.get('site'))
+    if not mine:
+        return None
+    for other in db.execute("""select id, task, site from bh_anomalies where repo=? and id!=? and known=0
+            and (task is not null or confidence_reason='HUMAN_REJECTED')""", (a['repo'], a['id'])):
+        theirs = site_of(other['site'])
+        if theirs and theirs[0] == mine[0] and abs(theirs[1] - mine[1]) <= NEAR_LINES:
+            return f"{other['id']} ({other['task'] or 'écartée par l’humain'})"
+    return None
+
+
 # ---------------------------------------------------------------------------------------------- publication
 
 def existing(folder, fp):
@@ -209,6 +257,10 @@ def issue(db, a, c, *, tasks, po, dry=False, inventory=None, name=None, remote=N
     tid = existing(tasks, a['fingerprint'])
     if tid:
         return 'EXISTING', tid
+    other = twin(db, a)
+    if other:
+        # Le jumeau est rendu à la place de la tâche : l'évènement de publication le nomme pour l'humain.
+        return 'CHECK_DUPLICATE', other
     p = proposal(db, a, c)
     check = conformity(po, a)
     if not check and c.get('auto_conformity'):
