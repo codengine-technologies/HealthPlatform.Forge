@@ -324,6 +324,26 @@ Empreinte BugHunter f77d3aa91b3f40ee42def13c181126034fe0d0b908a9586f1a0e51d6d757
 - Green marked : api-mail (`Tools/green/green.py`)
 - Next step : /review task-584 --code
 
+### Reprise 1 après /review
+
+- Commit : api-mail 25d916b6 (poussé). Suite complète verte : domain 389, infrastructure 761, api 1 533, application 4 989/4 990, integration 1 686 (18 ignorés préexistants), 0 échec.
+- **B1** : l'étage 1 n'avait pas de preuve d'intégration propre. Correctif : `UnreadAfterACloseFailure_…` affirme, juste après `PUT …/status/read` et la fermeture en échec, qu'aucune ligne `pending_actions` ne reste pour l'UID dans la base de la boîte. Preuve : mutation R1 (fermeture rendue fatale), ce test rougit sur `Assert.Equal() Failure` (file non vide), et les 2 unitaires de fermeture aussi.
+- **D1** : la décision « jamais tentée » était prise sur la copie lue, pas au moment du `DELETE`. Correctif : nouvelle méthode `IPendingActionRepository.DeleteNeverAttemptedAsync`, un `DELETE` conditionnel (`Pending`, `ClaimedAt IS NULL`, `RetryCount = 0`) arbitré par la base. `CancelOppositeNeverSentAsync` l'essaie d'abord, puis passe à la suppression ordinaire (geste enfilé), puis à `CancelInFlightAsync`. `MayHaveReachedTheServer` est retiré. Test Postgres : `PendingActionClaimEndToEndTests.DeletingANeverAttemptedAction_SparesOneClaimedOnceOrAlreadyFailed`. Preuve : mutation R2 (condition retirée), rougissent le test Postgres (`Assert.False() Failure`) et les deux cas de la théorie d'intégration.
+- **D2** : le `catch` de fermeture avalait l'annulation. Correctif : `when (ex is not OperationCanceledException)`. Test : `FlagPropagationServiceTests.PropagateFlagChangeAsync_WhenCancelledDuringTheClose_DoesNotReportSuccessAsync`. Preuve : mutation R3 (filtre retiré), ce test rougit.
+- **D3** : la paire suivi / non suivi n'avait pas de test d'intégration. Correctif : `TheOppositeGestureAfterALostStoreResponse_RestoresTheStateOnBothSides_AndKeepsAnswered` devient une théorie : (lu, non lu, `\Seen`, `IsRead`) et (suivi, non suivi, `\Flagged`, `IsImportant`), par les vraies routes `…/status/flagged` et `…/status/unflagged`. Preuve : mutation R2, le cas suivi rougit sur « Le drapeau Flagged doit être retiré sur le serveur (drapeaux : Answered, Flagged) ».
+- **D4** : le rouge du test Postgres de l'orpheline n'était pas consigné. Preuve : mutation R4 (`ReleaseStaleClaimsAsync` efface à nouveau `ClaimedAt` des gestes), `AnActionGivenBackOrReleasedAsOrphan_KeepsTheInstantOfItsClaim` rougit sur `Assert.NotNull() Failure`.
+- Les mutations sont restaurées par édition inverse à marqueur unique (aucun marqueur restant), et le code est recompilé avant la suite complète et le marqueur vert.
+- Auto-relecture du correctif : `DeleteNeverAttemptedAsync` n'a pas d'autre implémentation (seul le dépôt de production, plus les substituts). Les annulations d'envoi (`CancelPendingEmailAsync`) gardent `DeletePendingActionAsync`, inchangé. Le test BugHunter reste vert, son dépôt en mémoire ne configurant pas la nouvelle méthode (repli sur la suppression ordinaire). Deux tests unitaires existants (« opposé jamais tenté ») sont recâblés sur `DeleteNeverAttemptedAsync`.
+- contract_impact.py check : aucun impact pour les trois consommateurs.
+- Prévention : entrée `effet-possible-apres-panne` de `conventions/csharp.md` complétée : la décision « jamais parti » se prend dans l'ordre SQL.
+- Passe qualité : aucun nettoyage appliqué.
+- Green marked : api-mail 25d916b6.
+- Next step : /review task-584 --code
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/432 — label `awaiting-human-merge`
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -351,6 +371,78 @@ Règle 1b (comportement → test → preuve rouge) :
 #### Arbitrage humain
 - aucun
 
+### Passage 2 (revue anticipée, après reprise 1) — APPROVED
+
+- approved at : api-mail `25d916b6`
+- Relecteur : agent `reviewer`. Le diff de la reprise (`21719b0a..25d916b6`) a été lu d'abord : rien de cassé. Seul le dépôt de production implémente `DeleteNeverAttemptedAsync`. L'annulation d'envoi est inchangée. Les courses « réclamée entre la lecture et la suppression », « réclamée puis rendue » et « traitée entre-temps » enfilent toutes le geste. Aucun test existant n'est affaibli.
+- Constats du passage 1 : B1, D1, D2, D3 et D4 sont corrigés, chacun avec sa preuve (R1 à R4). Aucune récidive.
+- Règle 1b : tous les comportements ont leur test d'intégration vu rouge, sans manque.
+- contract_impact.py check : aucun impact pour api-mcp, client-mobile et client-angular.
+- Serena : utilisé (3 recherches, recoupées par git grep).
+- Suggestions (non bloquantes) :
+  - ajouter un cas « autre utilisateur de la base » à `DeletingANeverAttemptedAction_…`, comme en a déjà `DeletePendingActionAsync` ;
+  - le dépôt en mémoire de `BugHunterTests`, repris tel quel conformément à la DoD, ne configure pas `DeleteNeverAttemptedAsync` et passe donc toujours par la suppression ordinaire. Le résultat final reste juste.
+
+### Passage 3 (validation finale) — APPROVED
+
+- Build + tests : vert de /develop réutilisé (api-mail `25d916b6`, `green.py check` = 0). Suite complète rejouée aussi par la passe de couverture /sonar : verte, sauf un flaky d'annulation pré-existant (fichier non touché), vert rejoué seul 3 fois.
+- Diff depuis l'approbation (`25d916b6..HEAD`) : vide (ni /sonar ni lint n'ont modifié de code) : pas de nouvelle relecture.
+- Synchronisation avec `origin/develop` : déjà à jour, sans conflit.
+- DoD : BugHunter rouge → vert (Develop log) ; branches couvertes, suites vertes ; intégration rouge → vert pour chaque comportement (règle 1b, passage 2) ; aucun parcours médecin modifié, donc aucun scénario E2E à versionner (socle rejoué vert) ; prévention `effet-possible-apres-panne` dans `conventions/csharp.md`.
+- E2E : vert (socle, deux voies, parité verte).
+- contract_impact.py check : aucun impact pour api-mcp, client-mobile et client-angular.
+
+## Sonar log
+
+**Itérations** : 1 (analyse du code approuvé `25d916b6`, aucune issue sur le code neuf — rien à corriger).
+SonarQube 26.12, projet `healthplatform-api-mail`.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | = |
+| New coverage | 98.2 % | 100.0 % | +1.8 |
+| New bugs / vulnérabilités / smells | 0 / 0 / 0 | 0 / 0 / 0 | = |
+| New duplication | — | 0.0 % | — |
+| Bugs / Vulnérabilités / Smells (projet) | 11 / 4 / 9 | 11 / 4 / 9 | = |
+| Security hotspots | 0 | 0 | = |
+| Coverage projet | 97.5 % | 97.4 % | −0.1 |
+| Duplication | 0.2 % | 0.2 % | = |
+| Ratings fiabilité / sécurité / maintenabilité | C / D / A | C / D / A | = |
+
+- La baisse de 0,1 point de couverture projet vient du flaky ci-dessous (un test échoué pendant la passe
+  de couverture), pas du code de la task : couverture du code neuf à 100 %.
+- **Flaky pré-existant** pendant la passe de couverture :
+  `MailClientSessionManagerCoverageTests.LockImapFolderAsync_WhenCancelledAsTheLockIsGranted_ReleasesItAndThrows`
+  (course annulation / libération, même famille que le flaky SMTP vu au `/develop`). Fichier non touché par la
+  task ; rejoué seul 3 fois : vert. Le vert marqué par `/develop` sur `25d916b6` tient (aucun code modifié ici),
+  pas de nouveau marquage.
+- Aucune règle corrigée à la main : rien à reporter dans `conventions/csharp.md`.
+
+## E2E log
+
+**Périmètre** : socle + 0 scénario créé (la task ne touche aucun parcours ni le catalogue ; api-mail touché → les deux voies).
+
+| Voie | Jouée / réutilisée | Mode | HEAD | Tests | Durée |
+|---|---|---|---|---|---|
+| mobile | jouée | commun (both) | api-mail `25d916b6`, client-mobile `cf4ec4d8` | 1 vert, 0 rouge, 0 flaky | 197 s (build 56 s, apphost 35 s, seed 41 s, suite 42 s) |
+| angular | jouée | commun (both) | api-mail `25d916b6`, client-angular `bf95153e` | 2 verts, 0 rouge, 0 flaky | 194 s (backend 134 s, suite 59 s) |
+
+Porte : code 0. Démontage vérifié : ports e2e libres, aucun conteneur e2e résiduel.
+Flaky : aucun. Quarantaines : aucune. Divergences ouvertes : aucune. Écrans modifiés sans spec : sans objet (aucun client touché).
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-584 --sync` — ne pas éditer à la main)*
@@ -358,6 +450,19 @@ Règle 1b (comportement → test → preuve rouge) :
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 39 s | — | — | — | — |
-| /develop | ok | 1 h 31 min | 7 (2 min 42 s) | 9 (36 min 10 s) | — | api-mail 7B/9T |
-| /review-code | changes | 4 min 10 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 36 min** | **7 (2 min 42 s)** | **9 (36 min 10 s)** | **0 (0.0 s)** | |
+| /develop | ok | 43 min 25 s | 9 (3 min 24 s) | 12 (1 h 10 min) | — | api-mail 9B/12T |
+| /review-code | ok | 2 min 24 s | — | — | — | — |
+| /sonar | ok | 38 min 42 s | 1 (1 min 47 s) | 5 (33 min 22 s) | 2 (1 min 21 s) | 1 itération(s), api-mail 1B/5T |
+| /lint-angular | skipped | 0.2 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 3 min 46 s | — | — | — | e2e ×2 (3 min 18 s) |
+| /review | ok | 1 min 00 s | — | — | — | — |
+| /tech-writer | skipped | 0.1 s | — | — | — | no EPIC linked |
+| **Total cycle** | | **1 h 29 min** | **10 (5 min 12 s)** | **17 (1 h 43 min)** | **2 (1 min 21 s)** | |
+
+## Merged
+
+- 2026-12-22 — `/merge task-584 --i-tested`
+- api-mail : squash `eb43f660` (PR #432), branche `fix/hpf-task-584-bug-apres-une-panne-un-message-remis-en` supprimée (distante et locale)
+- Avant le merge : branche synchronisée avec develop (`5aecde1f`, sans conflit) pour récupérer YamlDotNet 18.1.2 (NU1903 GHSA-r5w3-c3gf-w53h qui rougissait la CI), décision humaine du 2026-12-22 (`questions/merge-task-584.md`)
+- CI develop : verte — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/51053878398

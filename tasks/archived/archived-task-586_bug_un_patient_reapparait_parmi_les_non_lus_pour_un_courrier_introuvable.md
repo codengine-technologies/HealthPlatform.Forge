@@ -321,3 +321,10 @@ Socle + 0 scénarios créés (aucun scénario ajouté ni monté de version : cor
 ## PRs
 
 - api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/430 — label `awaiting-human-merge`
+
+## Merged
+
+- 2026-12-22 — `/merge task-586 --i-tested`
+- api-mail : squash `5fbf340b` (PR #430), branche `fix/hpf-task-586-bug-un-patient-reapparait-parmi-les-non` supprimée (distante et locale)
+- Avant le merge : YamlDotNet 18.1.0 → 18.1.2 sur la branche (`b52cba2b`), avis GHSA-r5w3-c3gf-w53h (NU1903) qui rougissait la CI de la PR, décision humaine du 2026-12-22 (`questions/merge-task-586.md`)
+- CI develop : verte — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/51048796893
