@@ -1,6 +1,7 @@
 # task-584 — [BUG] Après une panne, un message remis en non lu reste lu sur le serveur
 
 **Repos**: api-mail
+**Reprises**: 1
 **Couloir**: forge-1
 **Dependencies**: aucune
 **Type**: fix
@@ -323,6 +324,33 @@ Empreinte BugHunter f77d3aa91b3f40ee42def13c181126034fe0d0b908a9586f1a0e51d6d757
 - Green marked : api-mail (`Tools/green/green.py`)
 - Next step : /review task-584 --code
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : agent `reviewer` (indépendant). Revu : api-mail `origin/develop...21719b0a`.
+Serena : utilisé (4 recherches, recoupées par git grep) — appelants de `ReturnClaimAsync` (`FlagPropagationService.PropagatePendingBatchAsync`, `PendingActionService.TryProcessActionAsync`) et de `QueueActionAsync` (`MailController` lu / non lu / suivi / non suivi / suppression / envoi, `ConversationService`, `DraftService`, `FlagPropagationService`), sans régression trouvée.
+
+contract_impact.py check : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+
+Règle 1b (comportement → test → preuve rouge) :
+- Non lu après échec de fermeture → `FlagPropagationOutageEndToEndTests.UnreadAfterACloseFailure_…` → rouge sur le code d'avant.
+- Non lu après réponse de STORE perdue → `UnreadAfterALostStoreResponse_…` → rouge sur le code d'avant, puis M2 et M3.
+- Panne avant l'écriture → `UnreadAfterAnOutageBeforeTheWrite_…` → témoin.
+- `ClaimedAt` gardé → `PendingActionClaimEndToEndTests.AnActionGivenBackOrReleasedAsOrphan_…` → M3 (ReturnClaim) ; orpheline : rouge non consigné.
+- Étage 1 (ligne retirée de la file après échec de fermeture) → **aucun** test d'intégration discriminant (M1 laisse l'intégration verte).
+- Paire suivi / non suivi (même mécanisme d'annulation) → aucun test d'intégration.
+
+#### À corriger par la reprise
+- **B1 (bloquant, règle 1b)** — `FlagPropagationOutageEndToEndTests.cs:36-54` : l'étage 1 n'est prouvé par aucun test d'intégration. Après `PUT …/status/read` et la fermeture en échec, affirmer qu'aucune ligne `pending_actions` ne reste pour ce UID dans la base de la boîte. Rejouer M1 (fermeture fatale), voir cette assertion rouge, consigner.
+- **D1** — `PendingActionService.cs:121-124` : `MayHaveReachedTheServer` lit la copie de `FindPendingActionAsync`, pas la ligne au moment du `DELETE`. Une réclamation suivie d'un retour entre les deux annule encore le geste sans rien envoyer. Rendre la suppression « jamais tentée » conditionnelle dans l'ordre SQL (`ClaimedAt IS NULL AND RetryCount = 0`), test d'abord.
+- **D2** — `FlagPropagationService.cs:359` : le `catch (Exception)` de la fermeture attrape aussi `OperationCanceledException` (faux avertissement, puis cache sur jeton annulé). Exclure l'annulation.
+- **D3** — la paire `MarkFlagged` / `MarkUnflagged` change aussi (routes `…/status/flagged` et `…/status/unflagged`) sans test d'intégration : étendre le scénario « réponse de STORE perdue » à cette paire.
+- **D4** — `ReleaseStaleClaimsAsync` : consigner la preuve rouge du test Postgres de l'orpheline (mutation : effacer à nouveau `ClaimedAt` pour les gestes orphelins).
+
+#### Arbitrage humain
+- aucun
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-584 --sync` — ne pas éditer à la main)*
@@ -331,4 +359,5 @@ Empreinte BugHunter f77d3aa91b3f40ee42def13c181126034fe0d0b908a9586f1a0e51d6d757
 |---|---|---|---|---|---|---|
 | /start | ok | 39 s | — | — | — | — |
 | /develop | ok | 1 h 31 min | 7 (2 min 42 s) | 9 (36 min 10 s) | — | api-mail 7B/9T |
-| **Total cycle** | | **1 h 32 min** | **7 (2 min 42 s)** | **9 (36 min 10 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 4 min 10 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 36 min** | **7 (2 min 42 s)** | **9 (36 min 10 s)** | **0 (0.0 s)** | |
