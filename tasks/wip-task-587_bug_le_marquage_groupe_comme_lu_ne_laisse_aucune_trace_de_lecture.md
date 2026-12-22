@@ -257,7 +257,10 @@ Empreinte BugHunter a9efa88a2fae9735ebde5da5c1abde914cc5cde43a3d15609227a4927d89
 | /develop | ok | 59 min 03 s | 17 (6 min 35 s) | 19 (1 h 44 min) | — | api-mail 17B/19T, reprise 1 |
 | /review-code | ok | 6 min 04 s | — | — | — | — |
 | /sonar | ok | 40 min 06 s | 1 (1 min 04 s) | 5 (36 min 04 s) | 2 (1 min 34 s) | 1 itération(s), api-mail 1B/5T |
-| **Total cycle** | | **1 h 45 min** | **18 (7 min 39 s)** | **24 (2 h 20 min)** | **2 (1 min 34 s)** | |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 3 min 32 s | — | — | — | e2e ×2 (3 min 09 s) |
+| **Total cycle** | | **1 h 49 min** | **18 (7 min 39 s)** | **24 (2 h 20 min)** | **2 (1 min 34 s)** | |
 
 ## Develop log
 
@@ -378,3 +381,32 @@ Empreinte BugHunter a9efa88a2fae9735ebde5da5c1abde914cc5cde43a3d15609227a4927d89
 
 #### Arbitrage humain
 - aucun
+
+## E2E log
+
+Socle + 0 scénarios créés (aucun scénario ajouté ni monté de version : la task ne change aucun parcours médecin).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 7 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | socle vert | 184 s |
+
+- Phases : mobile — montage build 27 s + reset 1 s + apphost 53 s + seed 44 s, suite 46 s, parité 0,4 s, démontage 2 s ; angular — backend partagé 126 s, suite 57 s, parité 0,7 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (inchangé par rapport à origin/develop)
+- Quarantaines : aucune
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun (aucun écran touché)
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
