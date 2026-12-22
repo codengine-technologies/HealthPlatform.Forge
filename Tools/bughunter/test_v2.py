@@ -46,9 +46,10 @@ def candidate(**more):
     return p
 
 
-def report(repo='api-mail', level='mineur', verdict='plausible', known='non', body='', code='CODE-001'):
+def report(repo='api-mail', level='mineur', verdict='plausible', known='non', body='', code='CODE-001',
+           site='src/Fictif.cs:12'):
     return (f'<!-- audit-code {{"perimetre": "bughunter"}} -->\n# Campagne fictive\n\n## Findings\n\n'
-            f'### {code} — Compteur fictif\n\n- **Dépôt** : {repo}\n- **Site** : `src/Fictif.cs:12`\n'
+            f'### {code} — Compteur fictif\n\n- **Dépôt** : {repo}\n- **Site** : `{site}`\n'
             f'- **Gravité** : {level}\n- **Verdict** : {verdict}\n- **Déjà connu** : {known}\n\n{body}\n\n'
             '## Zones examinées et jugées saines\n\nBH_RESULT {}\n')
 
@@ -542,6 +543,53 @@ class Memory(Base):
         self.investigate(Remote(discover=[discovery(d=False, known='oui', cand=candidate(cause='connu'))]))
         known = [x for x in self.anomalies() if x['known']][0]
         self.assertEqual((known['decision'], known['operation']), ('DUPLICATE', l.DONE))
+
+    def published(self):
+        """Une anomalie confirmée, relue et publiée (task-001)."""
+        _, _, a = self.confirmed()
+        self.sheet(a)
+        with patch.dict(h.CFG['v2'], publish_tasks=True):
+            self.assertEqual(self.settle(), [(a['id'], 'PUBLISHED')])
+        return self.anomalies()[0]
+
+    def second(self, site='src/Fictif.cs:12', cause='même défaut, décrit autrement'):
+        """Une seconde découverte, d'empreinte différente (cause rédigée autrement), confirmée et relue."""
+        remote = Remote(discover=[discovery(site=site, cand=candidate(cause=cause, title='Autre titre fictif'))],
+                        replay=[replay(ASSERTION), replay(ASSERTION)],
+                        review=[dict(details=dict(approved=True, reason='ok'), report='Aucun finding.', diffs={})])
+        self.investigate(remote)
+        b = self.anomalies()[-1]
+        self.sheet(b)
+        return remote, b
+
+    def test_known_anomalies_reach_discovery_and_review(self):
+        # Constat du 2026-12-22 : task-590 doublait task-587. Le chercheur ne connaissait que le registre des audits,
+        # et la contre-expertise recevait une liste de titres vide.
+        a = self.published()
+        remote, b = self.second()
+        self.assertNotEqual(a['fingerprint'], b['fingerprint'])
+        (_, _, found), = [c for c in remote.calls if c[1] == 'discover']
+        (_, _, reviewed), = [c for c in remote.calls if c[1] == 'review']
+        for listing in (found['known'], reviewed['titles']):
+            self.assertTrue(listing[0].startswith(a['id'] + ' · task-001 · Fictif title · site src/Fictif.cs:12'))
+        self.assertNotIn(b['id'], ' '.join(reviewed['titles']))
+
+    def test_same_site_as_a_published_task_waits_for_the_human(self):
+        a = self.published()
+        _, b = self.second(site='src/Fictif.cs:30')
+        with patch.dict(h.CFG['v2'], publish_tasks=True):
+            self.assertEqual(self.settle(), [(b['id'], 'CHECK_DUPLICATE')])
+        self.assertEqual(len(list((self.root / 'tasks').iterdir())), 1)
+        with h.tx(self.db) as db:
+            action, = db.execute("select action from bh_events where anomaly=? and phase='publish'", (b['id'],)).fetchone()
+        self.assertEqual(action, f"{a['id']} (task-001)")
+        self.assertEqual(self.anomalies()[-1]['next_action'], 'CHECK_DUPLICATE')
+
+    def test_another_site_is_published(self):
+        self.published()
+        _, b = self.second(site='src/Fictif.cs:43', cause='autre défaut')
+        with patch.dict(h.CFG['v2'], publish_tasks=True):
+            self.assertEqual(self.settle(), [(b['id'], 'PUBLISHED')])
 
     def test_existing_task_and_interrupted_publication(self):
         _, _, a = self.confirmed()

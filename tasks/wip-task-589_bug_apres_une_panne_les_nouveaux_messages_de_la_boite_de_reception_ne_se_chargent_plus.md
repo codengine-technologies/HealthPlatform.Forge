@@ -1,6 +1,7 @@
 # task-589 — [BUG] Après une panne, les nouveaux messages de la boîte de réception ne se chargent plus
 
 **Repos**: api-mail
+**Couloir**: forge-4
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -260,3 +261,15 @@ Rejouer le Fact inchangé. Vérifier la restitution du verrou local après succ�
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-589.md.
 
 Empreinte BugHunter 70a53e98b2ef8e6494589ce8ed0aa89c7c69331213b06241be524ba480492818
+
+## Branches
+- `api-mail` (pushed) : fix/hpf-task-589-bug-apres-une-panne-les-nouveaux — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-589-bug-apres-une-panne-les-nouveaux
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-589 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 45 s | — | — | — | — |
+| **Total cycle** | | **45 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
