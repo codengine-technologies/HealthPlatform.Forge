@@ -233,10 +233,10 @@ Empreinte BugHunter 71e5638a12594239560bbf3bddc2e9d6cdafbfee8157f549ecbf6818c934
 | /sonar | skipped | 0.1 s | 1 (1 min 44 s) | 5 (35 min 33 s) | 2 (1 min 19 s) | api-mail 1B/5T, synchronisation, analyse non rejouée |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
-| /e2e | ok | 10 min 15 s | — | — | — | e2e ×2 (3 min 09 s) |
+| /e2e | ok | 3 min 05 s | — | — | — | e2e ×4 (5 min 44 s), synchronisation 1, socle vert |
 | /review | ok | 37 s | — | — | — | — |
 | /mutation | skipped | 0.1 s | — | — | — | synchronisation, mutation non rejouée |
-| **Total cycle** | | **47 min 40 s** | **12 (7 min 17 s)** | **17 (2 h 36 min)** | **2 (1 min 19 s)** | |
+| **Total cycle** | | **40 min 30 s** | **12 (7 min 17 s)** | **17 (2 h 36 min)** | **2 (1 min 19 s)** | |
 
 ## Develop log
 
@@ -357,6 +357,25 @@ Socle + 0 scénarios créés (périmètre : socle).
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+### Synchronisation 1 (2026-12-22)
+Voies rejouées sur la fusion `2e6453b4` (api-mail), `--since-base a6e3e82c` : montage commun, les deux voies jouées.
+
+| Voie | Comment | Périmètre | Code | Durée |
+|---|---|---|---|---|
+| mobile | jouée (api-mail 2e6453b4, client-mobile cf4ec4d8) | socle | 0 | 154 s |
+| angular | jouée (api-mail 2e6453b4, client-angular bf95153e) | socle | 0 | 151 s |
+
+Socle + 0 scénarios créés + 0 apportés par la synchronisation (aucun scénario créé ni monté de version par develop depuis `a6e3e82c`).
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte. Flaky : aucun. Quarantaines : aucune. Divergences : aucune.
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte**. Démontage vérifié : aucun conteneur e2e résiduel, ports e2e libres.
 
 ## PRs
 - `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/431 (label awaiting-human-merge)

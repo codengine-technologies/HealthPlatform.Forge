@@ -18012,3 +18012,11 @@
 {"ts":"2026-12-22T15:07:42+01:00","run_id":"-","type":"step","task":"task-585","step":"sonar","status":"skipped","note":"synchronisation, analyse non rejouée","iterations":null,"duration_ms":185}
 {"ts":"2026-12-22T15:07:51+01:00","run_id":"-","type":"step_start","task":"task-585","step":"mutation"}
 {"ts":"2026-12-22T15:07:52+01:00","run_id":"-","type":"step","task":"task-585","step":"mutation","status":"skipped","note":"synchronisation, mutation non rejouée","iterations":null,"duration_ms":194}
+{"ts":"2026-12-22T15:08:01+01:00","run_id":"-","type":"step_start","task":"task-585","step":"lint-angular"}
+{"ts":"2026-12-22T15:08:02+01:00","run_id":"-","type":"step","task":"task-585","step":"lint-angular","status":"skipped","note":"client-angular non touché","iterations":null,"duration_ms":186}
+{"ts":"2026-12-22T15:08:05+01:00","run_id":"-","type":"step_start","task":"task-585","step":"lint-mobile"}
+{"ts":"2026-12-22T15:08:05+01:00","run_id":"-","type":"step","task":"task-585","step":"lint-mobile","status":"skipped","note":"client-mobile non touché","iterations":null,"duration_ms":185}
+{"ts":"2026-12-22T15:08:10+01:00","run_id":"-","type":"step_start","task":"task-585","step":"e2e"}
+{"ts":"2026-12-22T15:10:50+01:00","run_id":"-","type":"cmd","task":"task-585","step":"e2e","repo":"client-mobile","kind":"e2e","label":"both","cwd":"Client/Mobile","cmd":"npm run e2e:headless:all","duration_ms":154656,"exit_code":0}
+{"ts":"2026-12-22T15:11:05+01:00","run_id":"-","type":"cmd","task":"task-585","step":"e2e","repo":"api-mail","kind":"e2e","label":"gate","cwd":".","cmd":"dotnet Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog Api/Mail/e2e/scenarios.yml --scope socle --report mobile=/tmp/claude-1000/-home-forge-HealthPlatform/d26ce7f8-d507-439c-8995-8269834ed2fc/scratchpad/forge-e2e/task-585/mobile-report.json --report angular=/tmp/claude-1000/-home-forge-HealthPlatform/d26ce7f8-d507-439c-8995-8269834ed2fc/scratchpad/forge-e2e/task-585/angular-report.json --out /tmp/claude-1000/-home-forge-HealthPlatform/d26ce7f8-d507-439c-8995-8269834ed2fc/scratchpad/forge-e2e/task-585/e2e-log.md","duration_ms":730,"exit_code":0}
+{"ts":"2026-12-22T15:11:15+01:00","run_id":"-","type":"step","task":"task-585","step":"e2e","status":"ok","note":"synchronisation 1, socle vert","iterations":null,"duration_ms":185475}
