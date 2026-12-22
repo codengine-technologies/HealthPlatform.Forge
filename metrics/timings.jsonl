@@ -18008,3 +18008,7 @@
 {"ts":"2026-12-22T14:49:20+01:00","run_id":"-","type":"step","task":"task-588","step":"review","status":"ok","note":"","iterations":null,"duration_ms":41323}
 {"ts":"2026-12-22T15:07:03+01:00","run_id":"-","type":"step_start","task":"task-585","step":"review-code"}
 {"ts":"2026-12-22T15:07:25+01:00","run_id":"-","type":"step","task":"task-585","step":"review-code","status":"ok","note":"synchronisation 1 relue","iterations":null,"duration_ms":21880}
+{"ts":"2026-12-22T15:07:41+01:00","run_id":"-","type":"step_start","task":"task-585","step":"sonar"}
+{"ts":"2026-12-22T15:07:42+01:00","run_id":"-","type":"step","task":"task-585","step":"sonar","status":"skipped","note":"synchronisation, analyse non rejouée","iterations":null,"duration_ms":185}
+{"ts":"2026-12-22T15:07:51+01:00","run_id":"-","type":"step_start","task":"task-585","step":"mutation"}
+{"ts":"2026-12-22T15:07:52+01:00","run_id":"-","type":"step","task":"task-585","step":"mutation","status":"skipped","note":"synchronisation, mutation non rejouée","iterations":null,"duration_ms":194}

@@ -230,12 +230,13 @@ Empreinte BugHunter 71e5638a12594239560bbf3bddc2e9d6cdafbfee8157f549ecbf6818c934
 | /start | ok | 35 s | — | — | — | — |
 | /develop | ok | 35 min 49 s | 11 (5 min 32 s) | 12 (2 h 00 min) | — | api-mail 11B/12T, synchronisation 1 |
 | /review-code | ok | 21 s | — | — | — | synchronisation 1 relue |
-| /sonar | ok | 43 min 08 s | 1 (1 min 44 s) | 5 (35 min 33 s) | 2 (1 min 19 s) | 1 itération(s), api-mail 1B/5T |
+| /sonar | skipped | 0.1 s | 1 (1 min 44 s) | 5 (35 min 33 s) | 2 (1 min 19 s) | api-mail 1B/5T, synchronisation, analyse non rejouée |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 10 min 15 s | — | — | — | e2e ×2 (3 min 09 s) |
 | /review | ok | 37 s | — | — | — | — |
-| **Total cycle** | | **1 h 30 min** | **12 (7 min 17 s)** | **17 (2 h 36 min)** | **2 (1 min 19 s)** | |
+| /mutation | skipped | 0.1 s | — | — | — | synchronisation, mutation non rejouée |
+| **Total cycle** | | **47 min 40 s** | **12 (7 min 17 s)** | **17 (2 h 36 min)** | **2 (1 min 19 s)** | |
 
 ## Develop log
 
@@ -323,6 +324,12 @@ Empreinte BugHunter 71e5638a12594239560bbf3bddc2e9d6cdafbfee8157f549ecbf6818c934
 | Coverage (projet) | 97,5 % | 97,5 % | = |
 | Duplication | 0,2 % | 0,2 % | = |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+### Synchronisation 1
+Sonar : analyse non rejouée — synchronisation. Aucun commit sur la branche hors la fusion `2e6453b4` depuis la tête `9012b0d2` (analysée ci-dessus) ; le code de develop a été analysé dans sa propre task, et la résolution (un fichier de test) est relue par `/review --code` (passage 4). Les KPIs ci-dessus restent ceux de l'analyse d'origine.
+
+## Mutation log
+Mutation : skipped — synchronisation, mutation non rejouée (fusion `2e6453b4` seul code nouveau ; l'étape n'existait pas lors du cycle d'origine).
 
 ## E2E log
 
