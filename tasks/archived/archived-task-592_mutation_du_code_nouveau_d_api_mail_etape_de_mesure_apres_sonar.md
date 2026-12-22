@@ -169,7 +169,7 @@ vérifie.
 - [ ] **Différé (après le push)** — Une task api-mail réelle passe par l'étape, sur une VM. Son `## Mutation log` et sa PR portent le score, et le
       journal porte la durée *(objectif)*
 - [x] Mémoire de session : le piège `xunit.v3.mtp-off` / faux 0 % est dans le README de l'outil *(règle d'or 1)*
-- [ ] Règle d'or 7 : l'humain relit le diff du plan de contrôle avant le push sur `develop` — **à l'humain**
+- [x] Règle d'or 7 : l'humain relit le diff du plan de contrôle avant le push sur `develop` — relu, push demandé par l'humain le 2026-12-22
 
 ## Manual Test Plan
 
@@ -452,6 +452,17 @@ Aucune PR : plan de contrôle (règle 5, `develop` sans PR). **Le code de la tas
 l'arbre de travail du poste pour la relecture humaine (règle d'or 7). Après relecture, push par `Tools/lanes/lane.sh
 sync`, en nommant les fichiers de la task (liste au `## Develop log`), **quand aucun couloir n'a de task en `wip-`
 ni `review-`** : la chaîne change d'ordre (`/sonar` → `/mutation`), et `Tools/pilot/point.py` accepte déjà les deux.
+
+## Merged
+
+- 2026-12-22, `/merge task-592 --i-tested` (humain). Pas de PR : plan de contrôle poussé directement sur `develop`
+  (règle 5), commit `1a0c36fd` (`feat(forge): /mutation …`, 29 fichiers), par `lane.sh sync`.
+- Push demandé par l'humain alors que task-588 et task-589 étaient en `wip-` : changement compatible. Un couloir en
+  cours prend les nouveaux playbooks à son prochain `sync`. Son `/sonar` enchaîne alors `/mutation`, qui saute en
+  code 4 (« outillage absent ») tant que `provision.sh` n'a pas installé Stryker sur la VM, puis passe la main à
+  `/lint-angular`. `Tools/pilot/point.py` accepte les deux chaînes.
+- Gate nuit e2e : nuit du 2026-12-22 verte (`nightly.py merge-check`, code 0). Aucune branche ni staging à supprimer.
+- Reste après le merge : relancer `provision.sh` sur les VM, et faire passer une task api-mail réelle par l'étape.
 
 ## Timings
 
