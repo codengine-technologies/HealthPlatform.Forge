@@ -154,7 +154,8 @@ recette ou de l'e2e). Aucune donnée réelle de patient.
 | /sonar | skipped | 0.2 s | — | — | — | aucun fichier analysé par Sonar |
 | /lint-angular | ok | 1 min 27 s | — | — | — | — |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
-| **Total cycle** | | **1 h 44 min** | **3 (2 min 51 s)** | **4 (39 min 11 s)** | **0 (0.0 s)** | |
+| /e2e | ok | 6 min 01 s | — | — | — | e2e ×2 (3 min 49 s) |
+| **Total cycle** | | **1 h 50 min** | **3 (2 min 51 s)** | **4 (39 min 11 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (45 s)
 
@@ -223,3 +224,39 @@ Sonar : non joué — aucun fichier analysé par Sonar dans le diff d'api-mail (
 ## Lint mobile log
 
 - skipped — client-mobile non touché (absent des Repos, arbre propre)
+
+## E2E log
+
+Socle + 1 scénario créé — E2E-AI-003 (v1).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché (catalogue) | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 49 s |
+| angular | client-angular et api-mail touchés | ✅ verte (jouée, avec mobile) | 2 verts dont 1 flaky, 0 rouge, 0 quarantaine | 3 min 46 s |
+
+- Phases (voies jouées, `{voie}-lane.json`) : mobile — montage 96 s (build 19 + reset 1 + apphost 34 + seed 42), suite 44 s, parité 1 s, démontage 2 s ; angular — montage partagé 96 s, suite 129 s, parité 1 s
+- Périmètre : `socle,E2E-AI-003` (identique dans `scope.txt` et les deux `*-lane.json`)
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ fix/hpf-task-591-assistant-ia-depuis-une-selection (5f393298)
+- Quarantaines : aucune
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun (aucun gabarit modifié ; spec Angular modifié)
+- Démontage : complet (aucun conteneur e2e résiduel ; ports 5052, 3993, 3465, 3143 signalés encore occupés par l'orchestrateur à l'instant du démontage, libres 10 s plus tard)
+- Registre des flaky : E2E-COMPOSE-001 (angular) passé à 12 occurrences dans `conventions/e2e.md`, stabilisation déjà demandée
+
+Socle + 1 scénario créé : E2E-AI-003
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+**Flaky (vert au second essai, non bloquant)** (1) :
+
+- [angular] « rédaction — envoyer, recevoir, lire, supprimer » (E2E-COMPOSE-001)
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ⚠️ flaky | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-AI-003 | 1 | headless | L'assistant ouvert depuis une sélection remplace la vue chat, et la vue chat ouverte ensuite le remplace | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
