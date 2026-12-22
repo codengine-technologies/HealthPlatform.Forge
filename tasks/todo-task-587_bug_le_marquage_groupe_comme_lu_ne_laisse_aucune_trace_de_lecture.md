@@ -1,4 +1,4 @@
-# task-587 — [BUG] Le marquage groupé comme lu ne laisse aucune trace de lecture
+# task-587 — [BUG] Les marquages groupés (lu, non lu, suivi, non suivi) ne laissent aucune trace
 
 **Repos**: api-mail
 **Dependencies**: aucune
@@ -9,19 +9,32 @@
 
 Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-a9efa88a2fae9735).
 
+> **Périmètre élargi — décision humaine du 2026-12-22.** La vérification du finding sur `develop` (`a6e3e82c`) a montré
+> que le défaut touche les **quatre** marquages groupés, pas seulement « lu » : `UpdateEmailsReadStatusAsync`,
+> `UpdateEmailsUnReadStatusAsync`, `UpdateEmailsFlaggedStatusAsync` et `UpdateEmailsUnFlaggedStatusAsync`
+> (`EmailFlagService.cs:194-262`) n'émettent aucune trace, et les quatre routes `PUT …/emails/bulk/status/{read|unread|flagged|unflagged}`
+> de `MailController.cs` (1407, 1446, 1485, 1524) déclarent pourtant `[TracedInCode]`. Le déplacement groupé
+> (`bulk/move`) est tracé (`ImapFolderService.cs:774-811`) et reste hors périmètre. Le garde d'architecture
+> `EveryActionDeclaredTracedInCode_IsTracedInProductionSources` ne l'a pas vu : il vérifie seulement que l'acte est émis
+> quelque part dans le code, et le geste individuel suffit à le satisfaire. Son renforcement fait partie de la task
+> (règle d'or 1).
+
 ## Titre
-[BUG] Le marquage groupé comme lu ne laisse aucune trace de lecture
+[BUG] Les marquages groupés (lu, non lu, suivi, non suivi) ne laissent aucune trace
 
 ## Sévérité
 MAJOR — Démontré en mémoire — toute la trace du lot manque à la frontière du service d’audit. Risque en boîte partagée — le médecin pourrait voir les deux messages lus sans pouvoir retrouver dans le journal qui les a marqués. Aucun courrier perdu démontré.
 
 ## Fonctionnalité concernée
-Messages — Tout sélectionner et marquer lu en masse hors recherche (E2E-MAIL-002) (api-mail)
+Messages — Tout sélectionner, puis marquer lu, non lu, suivi ou non suivi en masse hors recherche (E2E-MAIL-002) (api-mail)
 
 ## Description du problème
 En ligne, hors recherche, appliquer « Lu » aux deux messages non lus sélectionnés dans le même dossier.
 
 Le contrôleur annonce deux messages marqués lus. Le journal de test n’a reçu aucun événement pour cette opération.
+
+Les trois autres gestes groupés (non lu, suivi, non suivi) passent par le même chemin sans trace : leur geste individuel émet
+`MailFlagChange` (`EmailFlagService.cs:180`), leur lot n’émet rien.
 
 ## Impact utilisateur et métier
 Démontré en mémoire — toute la trace du lot manque à la frontière du service d’audit. Risque en boîte partagée — le médecin pourrait voir les deux messages lus sans pouvoir retrouver dans le journal qui les a marqués. Aucun courrier perdu démontré.
@@ -44,7 +57,11 @@ Le contrôleur annonce deux messages marqués lus. Le journal de test n’a reç
 Le journal permet de rattacher le passage à lu des deux messages à la personne qui a effectué la sélection, sans nouvelle lecture du témoin.
 
 ## Critères d'acceptation
-Le lot réussi renvoie 2 et produit au moins un événement MailRead. La lecture individuelle reste tracée. Un appel vide au service renvoie 0 sans événement.
+- Le lot « lu » réussi renvoie 2 et produit une trace `MailRead`. Les lots « non lu », « suivi » et « non suivi » produisent une trace `MailFlagChange`.
+- Chaque trace de lot est imputée à la personne qui a agi (RPPS, nom PSC, rôle, boîte) et permet de retrouver chaque message du lot.
+- Un lot de N messages ne produit pas N lignes de journal : une trace par lot, sur le modèle de `FolderActionService.Trace` (`FolderActionService.cs`, champs `MailIds`, `RequestedCount`, `IgnoredCount`, `FailedCount`).
+- Les gestes individuels restent tracés comme avant. Un appel vide au service renvoie 0 sans événement.
+- Le garde d'architecture échoue pour une action marquée `[TracedInCode]` dont ni l'action ni les services qu'elle appelle n'émettent l'acte déclaré.
 
 ## Preuve automatisée
 Test mss.mail.api.tests.BugHunterTests.MarquageLuGroupeEnLigneEmetUneTraceDeLecture dans tests/mss.mail.api.tests/BugHunterTests.cs, à ajouter tel quel au dépôt api-mail (données synthétiques) :
@@ -166,21 +183,28 @@ Dans api-mail, src/Api/Controllers/V1/MailController.cs:1430 appelle src/Applica
 Contrat vérifié dans Règle 14 du brief. api-mail/src/Api/Controllers/V1/MailController.cs:1407-1413 déclare MailRead pour ce PUT. api-mail/src/Api/Audit/AuditAttributes.cs:153-163 impose l’émission à l’action ou à un service appelé. api-mail/src/Application/Services/Implementation/AuditService.cs:103-140 décrit l’imputation.. Invariant — Une sélection effectivement passée à lu doit donner lieu à une trace MailRead imputable à la personne qui a agi. Le test vérifie le minimum, la présence d’au moins une telle émission pour le lot.
 
 ## Pistes de correction
-Comparer la trace du lot à celle du geste individuel et vérifier la couverture des deux messages sans imposer un nombre de lignes au journal.
+Émettre une trace par lot dans `EmailFlagService` (ou dans `EnqueueBulkFlagChangeAsync`), sur le modèle de
+`FolderActionService.Trace` : acte, dossier, identifiants des messages, nombre demandé et nombre en échec. Le succès de la
+trace dit ce qui s’est réellement passé (ordres enregistrés pour propagation, comme le geste individuel depuis task-230).
+Pour le garde, relier chaque action `[TracedInCode]` aux méthodes de service qu’elle appelle et vérifier que l’acte déclaré
+est émis sur ce chemin, au lieu de chercher le mot dans tout le code.
 
 ## Recette après correction
-1. Sur la recette web, le journal permet d’identifier la personne et les deux messages du lot réussi. 2. Le témoin reste associé à sa seule lecture individuelle. 3. Le contrôle de lot vide ne crée aucune lecture. 4. La sélection en recherche conserve ses traces sans doublon.
+1. Sur la recette web, le journal permet d’identifier la personne et les deux messages du lot réussi, pour chacun des quatre gestes (lu, non lu, suivi, non suivi). 2. Le témoin reste associé à sa seule lecture individuelle. 3. Le contrôle de lot vide ne crée aucune lecture. 4. La sélection en recherche conserve ses traces sans doublon.
 
 ## Traçabilité
 Finding BH-a9efa88a2fae9735, investigation b57c861fb3834970bb496ab6d3b35e9f, unité 0118f63f99c1c39775ce508072ed0c02f7298b8ba52418a787711a8961823328, détection 2026-12-21.
 Versions {"api-mail": "a6e3e82c74939b4822984adbcb0310669bbfd113", "api-mcp": "16e2264690ca4124ac560a909f09f764f8e33747", "client-angular": "bf95153e899be2bfd1f00583d7d93ce53c0dc7c1", "client-mobile": "cf4ec4d8302cd66939acf994dfd564c69ba9dcd7", "dtos-mss": "db403b16d2e909bc90514bd27e454fa231537e4d"}. Diff et sorties des deux essais dans state/proofs/b57c861fb3834970bb496ab6d3b35e9f.json.
 
 ## Objectif
-Le journal permet de rattacher le passage à lu des deux messages à la personne qui a effectué la sélection, sans nouvelle lecture du témoin.
+Le journal permet de rattacher chaque marquage groupé (lu, non lu, suivi, non suivi) de chaque message du lot à la personne qui a effectué la sélection, sans nouvelle lecture du témoin. Le garde d'architecture refuse désormais une action déclarée tracée qui ne l'est pas.
 
 ## Definition of Done
 - [ ] Reprendre mss.mail.api.tests.BugHunterTests.MarquageLuGroupeEnLigneEmetUneTraceDeLecture, prouver le rouge initial et le vert après correction.
+- [ ] Tests unitaires d'`EmailFlagService` pour les quatre lots : une trace par lot, acte attendu (`MailRead` ou `MailFlagChange`), messages du lot, lot vide sans trace, échec de mise en file reflété dans la trace.
 - [ ] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
+- [ ] Test d'intégration de bout en bout pour chacune des quatre routes `PUT /api/v1/mail/folders/{folder}/emails/bulk/status/{read|unread|flagged|unflagged}` : après le lot, `GET api/v1/audit/traces` rend la trace du lot au nom de la personne réelle avec les messages du lot (happy path + 1 cas d'échec), vue rouge (règle 1b).
+- [ ] Garde d'architecture renforcé : vu rouge sur `develop` (il doit nommer au moins les quatre routes groupées), vert après correction, et il ne signale aucune autre action à tort.
 - [ ] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
 - [ ] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
 - [ ] Vérifier les critères ci-dessus et consigner la prévention.
