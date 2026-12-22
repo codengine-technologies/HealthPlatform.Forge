@@ -229,13 +229,13 @@ Empreinte BugHunter 71e5638a12594239560bbf3bddc2e9d6cdafbfee8157f549ecbf6818c934
 |---|---|---|---|---|---|---|
 | /start | ok | 35 s | — | — | — | — |
 | /develop | ok | 35 min 49 s | 11 (5 min 32 s) | 12 (2 h 00 min) | — | api-mail 11B/12T, synchronisation 1 |
-| /review-code | ok | 2 min 07 s | — | — | — | — |
+| /review-code | ok | 21 s | — | — | — | synchronisation 1 relue |
 | /sonar | ok | 43 min 08 s | 1 (1 min 44 s) | 5 (35 min 33 s) | 2 (1 min 19 s) | 1 itération(s), api-mail 1B/5T |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 10 min 15 s | — | — | — | e2e ×2 (3 min 09 s) |
 | /review | ok | 37 s | — | — | — | — |
-| **Total cycle** | | **1 h 32 min** | **12 (7 min 17 s)** | **17 (2 h 36 min)** | **2 (1 min 19 s)** | |
+| **Total cycle** | | **1 h 30 min** | **12 (7 min 17 s)** | **17 (2 h 36 min)** | **2 (1 min 19 s)** | |
 
 ## Develop log
 
@@ -387,3 +387,16 @@ Aucun nouveau. Synchronisation demandée par l'humain le 2026-12-22 (`/pilote --
 Les tasks BugHunter nomment toutes leur fichier de test `BugHunterTests.cs`. Deux tasks parallèles se heurtent donc à
 coup sûr. La prévention, un nom de fichier propre à chaque task dans le modèle de BugHunter, est signalée à l'humain.
 Elle ne relève pas de cette reprise.
+
+### Passage 4 (revue de la synchronisation) — APPROVED
+- Résolution relue : `git show --remerge-diff 2e6453b4` (api-mail). Un seul fichier en conflit,
+  `tests/mss.mail.infrastructure.tests/BugHunterTests.cs` ; seul fichier modifié des deux côtés depuis `a6e3e82c`.
+  - Côté develop (task-586) : fichier identique à `origin/develop`, test conservé.
+  - Côté task : test déplacé dans `Repository/RetourArchiveResolutionBiologieTests.cs`, seule différence le nom de la
+    classe ; espace de noms, corps et assertions inchangés. Aucun test perdu ni affaibli.
+  - Aucune retouche de code de production par la résolution. `YamlDotNet` 18.1.2 repris de develop (NU1903).
+- 4c `contract_impact.py check` : api-mcp aucun impact ; client-mobile aucun impact (avertissement préexistant, 14 champs) ;
+  client-angular aucun impact (avertissement préexistant, 13 champs).
+- Relecteur : revue de la résolution faite par l'étape (résolution mécanique d'un seul fichier de test), sans sous-agent.
+- Serena : non utilisé (aucun appelant à suivre : seul un fichier de test a bougé), repli sans objet.
+- approved at : api-mail 2e6453b429e820f4c3cdb79c343a4b702cc1ffb7
