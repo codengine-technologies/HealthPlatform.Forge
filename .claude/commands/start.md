@@ -311,8 +311,8 @@ Si le poste interdit une étape, signaler le blocage sans changer de couloir.
     - {repo} (pushed / local-only)
     - ...
 
-    Chaining into /develop now (code + tests + passe qualité /simplify) → /sonar → /lint-angular → /lint-mobile → /e2e → /review → /tech-writer.
-    (/sonar, /lint-angular et /lint-mobile skip clean si leur repo n'a pas été touché.)
+    Chaining into /develop now (code + tests + passe qualité /simplify) → /sonar → /mutation → /lint-angular → /lint-mobile → /e2e → /review → /tech-writer.
+    (/sonar, /mutation, /lint-angular et /lint-mobile skip clean si leur repo n'a pas été touché.)
     The PR(s) will land with label awaiting-human-merge — you merge
     when ready (HAG rule 10).
     ```

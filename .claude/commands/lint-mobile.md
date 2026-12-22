@@ -6,7 +6,7 @@
 
 Usage :
 - `/lint-mobile {task-id}` — **Mode A (chained)**. Called by `/lint-angular`
-  (or upstream by `/sonar` / `/develop` when neither
+  (or upstream by `/review --code` when neither
   api-mail nor client-angular was touched) inside the autonomous cycle.
   Operates on the feature branch `$branch` checked out in
   `Client/Mobile/`, best-effort 5 iterations, commits/pushes the fixes,

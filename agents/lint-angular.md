@@ -68,9 +68,9 @@ long-term debt reduction at the human level. The forge's job is to not
 ## Autonomous cycle position
 
 ```
-/develop {task-id} (code + tests + passe qualité /simplify)   →   /sonar {task-id}   →   /lint-angular {task-id}   →   /lint-mobile {task-id}   →   /e2e {task-id}   →   /review {task-id}   →   /tech-writer
-                                                                                  ↑
-                                                                                  you are here
+/develop {task-id} (code + tests + passe qualité /simplify)   →   /sonar {task-id}   →   /mutation {task-id}   →   /lint-angular {task-id}   →   /lint-mobile {task-id}   →   /e2e {task-id}   →   /review {task-id}   →   /tech-writer
+                                                                                                            ↑
+                                                                                                            you are here
 ```
 
 Properties of the cycle :
@@ -91,8 +91,8 @@ the scope and skip rules differ.
 
 ### Mode A — chained from `/sonar` (autonomous cycle, default)
 
-- Triggered by `/sonar {task-id}` once Sonar phases are done (or
-  directly from `/develop` if the task didn't touch `api-mail`).
+- Triggered by `/mutation {task-id}` once its measure is done (itself after `/sonar` ; or
+  directly from `/review --code` if the task didn't touch `api-mail`).
 - Task file : the existing `tasks/wip-{task-id}[_{titre}].md` (no new file).
 - Working branch on `Client/Angular/` : **whatever is currently checked
   out** — the human owns it.

@@ -126,6 +126,11 @@ Tools/contracts/__pycache__/
 !Tools/audit/
 !Tools/audit/**
 Tools/audit/__pycache__/
+# Mutation du code nouveau d'api-mail (Tools/mutation/mutation.py, /mutation, task-592) : copie jetable, Stryker.NET.
+!Tools/mutation/
+!Tools/mutation/**
+Tools/mutation/__pycache__/
+Tools/pilot/__pycache__/
 
 # The ledger is the forge's measurement journal (committed, append-only).
 # The .state/ markers are machine-local run state and must never be tracked.

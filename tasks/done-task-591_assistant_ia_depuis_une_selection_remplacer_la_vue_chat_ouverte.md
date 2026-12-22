@@ -155,7 +155,9 @@ recette ou de l'e2e). Aucune donnée réelle de patient.
 | /lint-angular | ok | 1 min 27 s | — | — | — | — |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 6 min 01 s | — | — | — | e2e ×2 (3 min 49 s) |
-| **Total cycle** | | **1 h 50 min** | **3 (2 min 51 s)** | **4 (39 min 11 s)** | **0 (0.0 s)** | |
+| /review | ok | 3 min 08 s | 1 (1 min 18 s) | — | — | api-mail 1B/0T |
+| /tech-writer | ok | 43 s | — | — | — | — |
+| **Total cycle** | | **1 h 54 min** | **4 (4 min 09 s)** | **4 (39 min 11 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (45 s)
 
@@ -260,3 +262,8 @@ Socle + 1 scénario créé : E2E-AI-003
 | E2E-AI-003 | 1 | headless | L'assistant ouvert depuis une sélection remplace la vue chat, et la vue chat ouverte ensuite le remplace | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/433 — label `awaiting-human-merge`
+- `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12789 — cible `feature/nova-mss-weda-integration`, label `awaiting-human-merge`
+- À merger ensemble (règle 11), api-mail d'abord.

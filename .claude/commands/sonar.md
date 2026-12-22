@@ -12,7 +12,7 @@ Read `agents/sonar.md` and execute the full playbook :
 1. Pre-flight — **bypass humain d'abord** : si le task file porte `**Sonar**: bypass — décision
    humaine du …` (`/start --no-sonar`), aucune analyse : skip mesuré
    (`--note "bypass humain (--no-sonar)"`), `## Sonar log` « Sonar : non joué — bypass demandé par
-   l'humain », puis `/lint-angular`. Sinon : repo on `develop`, Sonar reachable, scanner installed
+   l'humain », puis `/mutation`. Sinon : repo on `develop`, Sonar reachable, scanner installed
 2. Baseline KPI snapshot ; early-stop if all hard targets are already met
 3. Create `tasks/todo-sonar-api-mail-{YYYYMMDD}.md` and call `/start`
 4. Iterate up to 5 times on the same branch : fetch issues → filter the
@@ -80,8 +80,10 @@ ou qui a laissé l'arbre modifié après sa dernière suite, ne marque pas.
 **À la fin de cette étape, tu invoques immédiatement l'étape suivante via l'outil
 `Skill`, dans le MÊME tour, sans rien demander et sans rapport intermédiaire.**
 
-`Skill(lint-angular, "{task-id}")` — c'est-à-dire
-`/lint-angular {task-id}`.
+`Skill(mutation, "{task-id}")` — c'est-à-dire
+`/mutation {task-id}` (task-592 : mesure par mutation du code nouveau d'api-mail,
+non bloquante), qui enchaîne `/lint-angular`. **Tous** les chemins de sortie de `/sonar` y
+mènent : skip, bypass humain, analyse.
 
 **Tu appelles l'outil `Skill` maintenant**, sans rapport intermédiaire. Le rapport
 unique de fin de cycle est celui de `/review`.

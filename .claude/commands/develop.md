@@ -21,7 +21,7 @@ the resolution only. No fix, no quality pass, `**Reprises**` unchanged : the cou
 Purpose : write the code, the tests, build, run the suite, run the **integrated
 quality pass** (built-in `/simplify`) on the fresh code, commit, push, and hand
 off to the **early code review** (`/review {task-id} --code`), which then runs the
-cleanup chain (`/sonar` → `/lint-angular` → `/lint-mobile` → `/e2e` → `/review`)
+cleanup chain (`/sonar` → `/mutation` → `/lint-angular` → `/lint-mobile` → `/e2e` → `/review`)
 once, on approved code (CLAUDE.md, « Revue anticipée et marqueur vert »). This is the **default implementation path** of
 the forge — the only escape hatch is `/start {task-id} --no-code`, which leaves
 the task in `wip-*` for the human to implement in WindSurf.
@@ -73,7 +73,7 @@ Read `agents/develop.md` and execute the full playbook :
 7. Hand off unconditionally to the **early code review** :
    `/review {task-id} --code`. It reviews the fresh diff (rule 1b, security,
    conventions, red proofs) without build or test ; on APPROVED it runs the
-   cleanup pipeline `/sonar → /lint-angular → /lint-mobile → /e2e → /review`
+   cleanup pipeline `/sonar → /mutation → /lint-angular → /lint-mobile → /e2e → /review`
    (each step self-skips when its repo wasn't touched).
 
 `/develop` writes code by design — this is the post-lean philosophy. The

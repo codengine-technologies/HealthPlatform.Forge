@@ -14,6 +14,7 @@ ORCA_VERSION=1.4.304
 NODE_MAJOR=24
 PLAYWRIGHT_VERSION=1.61.1
 DOTNET_CHANNELS="10.0"
+STRYKER_VERSION=5.2.0   # épinglé : STRYKER_VERSION de Tools/mutation/mutation.py (task-592)
 SWAP_GB=8
 
 log() { printf '\n==> %s\n' "$*"; }
@@ -98,6 +99,12 @@ export DOTNET_ROOT=/usr/share/dotnet
 export DOTNET_CLI_TELEMETRY_OPTOUT=1
 export PATH="$PATH:$HOME/.dotnet/tools"
 EOF
+
+log "Stryker.NET ${STRYKER_VERSION} (/mutation, task-592)"
+# Outil .NET global de l'utilisateur forge, dans ~/.dotnet/tools (là où Tools/mutation/ le cherche).
+if ! DOTNET_ROOT=/usr/share/dotnet dotnet tool list -g | grep -Eq "^dotnet-stryker +${STRYKER_VERSION} "; then
+  DOTNET_ROOT=/usr/share/dotnet dotnet tool update -g dotnet-stryker --version "$STRYKER_VERSION" >/dev/null
+fi
 
 log "uv (uvx : Serena, outils Python)"
 command -v uv >/dev/null || [ -x "$HOME/.local/bin/uv" ] || curl -LsSf https://astral.sh/uv/install.sh | sh >/dev/null

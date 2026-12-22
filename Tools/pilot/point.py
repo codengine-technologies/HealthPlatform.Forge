@@ -33,7 +33,8 @@ SUITES = {
     'start': ['develop'],
     'develop': ['review-code'],
     'review-code': ['develop', 'sonar'],
-    'sonar': ['lint-angular'],
+    'sonar': ['mutation', 'lint-angular'],  # lint-angular : couloirs encore sur la chaîne d'avant task-592
+    'mutation': ['lint-angular'],
     'lint-angular': ['lint-mobile'],
     'lint-mobile': ['e2e'],
     'e2e': ['review'],

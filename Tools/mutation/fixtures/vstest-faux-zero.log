@@ -1,0 +1,6 @@
+[12:17:30 ERR] It looks like the test coverage capture failed. Disable coverage based optimisation.
+Killed:     0
+Survived: 203
+Timeout:    0
+All mutants have been tested, and your mutation score has been calculated
+[12:40:05 INF] The final mutation score is 0.00 %

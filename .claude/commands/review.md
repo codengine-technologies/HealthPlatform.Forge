@@ -455,6 +455,12 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
    the section says instead `> ⚠️ **SonarQube non joué** — bypass demandé par l'humain ({date}).
    La dette introduite par cette task n'est pas mesurée.`
 
+   **Mutation — when the cycle went through `/mutation`** (task-592) : copy the task file's
+   `## Mutation log` (score line, file table, survivors on changed lines, remaining count) into the
+   `api-mail` PR body under a `## Mutation (tests qui vérifient)` section. It is an indicator, never a
+   reason to refuse the PR. A log that says « outillage absent » or « outillage en échec, aucun score »
+   is copied as is : the human sees that the measure is missing.
+
    **Visual verification — when the cycle went through `/verify-visual`** :
    if the task file contains a `## Visual verify log`, copy its table
    (écran / référence Stitch / capture / verdict) into the `client-mobile`
@@ -534,6 +540,9 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
     | Bugs / Vulnérabilités / Smells | ... | ... | ... |
     | Coverage projet / Duplication / Ratings | ... | ... | ... |
     (or : Qualité : /sonar skipped — api-mail non touché)
+
+    Mutation : {score} sur {N} fichiers, {S} survivants sur lignes modifiées
+               (or : skipped — api-mail non touché | outillage absent | outillage en échec, aucun score)
 
     Commits pushed, GitHub PRs opened :
     - {repo} : {pr-url}    [label: awaiting-human-merge]

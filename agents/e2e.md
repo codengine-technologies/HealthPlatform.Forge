@@ -10,7 +10,7 @@
 > ou si un client décroche du catalogue.
 
 ```
-/start → /develop → /sonar → /lint-angular → /lint-mobile → /e2e → /review → /tech-writer
+/start → /develop → /sonar → /mutation → /lint-angular → /lint-mobile → /e2e → /review → /tech-writer
 ```
 
 ## Position et rôle

@@ -260,7 +260,8 @@ Empreinte BugHunter a9efa88a2fae9735ebde5da5c1abde914cc5cde43a3d15609227a4927d89
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 32 s | — | — | — | e2e ×2 (3 min 09 s) |
-| **Total cycle** | | **1 h 49 min** | **18 (7 min 39 s)** | **24 (2 h 20 min)** | **2 (1 min 34 s)** | |
+| /review | ok | 37 min 11 s | 1 (1 min 14 s) | 1 (33 min 16 s) | — | api-mail 1B/1T |
+| **Total cycle** | | **2 h 26 min** | **19 (8 min 53 s)** | **25 (2 h 54 min)** | **2 (1 min 34 s)** | |
 
 ## Develop log
 
@@ -410,3 +411,13 @@ Socle + 0 scénarios créés (aucun scénario ajouté ni monté de version : la 
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+### Passage 3 (validation finale) — APPROVED
+
+- Build + tests : vert de /sonar à fa1ab9f3, puis fusion d'`origin/develop` sans conflit (task-584, task-586, aucun fichier en commun). Rejoués sur la fusion 82040ce1 : build 0 erreur 0 avertissement, suite complète 9 389 réussis, 19 ignorés, 0 échec.
+- Diff postérieur à l'approbation (fa1ab9f3) : aucun commit de /sonar ni de lint, rien à relire.
+- DOD : 8/8. Règle 1b : la table du passage 2 tient. E2E : vert, socle + 0 scénario créé. `contract_impact.py check` : 0.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/434 [label: awaiting-human-merge]
