@@ -228,14 +228,14 @@ Empreinte BugHunter 71e5638a12594239560bbf3bddc2e9d6cdafbfee8157f549ecbf6818c934
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 35 s | — | — | — | — |
-| /develop | ok | 1 h 52 min | 10 (4 min 11 s) | 11 (1 h 27 min) | — | api-mail 10B/11T |
+| /develop | ok | 35 min 49 s | 11 (5 min 32 s) | 12 (2 h 00 min) | — | api-mail 11B/12T, synchronisation 1 |
 | /review-code | ok | 2 min 07 s | — | — | — | — |
 | /sonar | ok | 43 min 08 s | 1 (1 min 44 s) | 5 (35 min 33 s) | 2 (1 min 19 s) | 1 itération(s), api-mail 1B/5T |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 10 min 15 s | — | — | — | e2e ×2 (3 min 09 s) |
 | /review | ok | 37 s | — | — | — | — |
-| **Total cycle** | | **2 h 48 min** | **11 (5 min 56 s)** | **16 (2 h 02 min)** | **2 (1 min 19 s)** | |
+| **Total cycle** | | **1 h 32 min** | **12 (7 min 17 s)** | **17 (2 h 36 min)** | **2 (1 min 19 s)** | |
 
 ## Develop log
 
@@ -264,6 +264,24 @@ Empreinte BugHunter 71e5638a12594239560bbf3bddc2e9d6cdafbfee8157f549ecbf6818c934
 - DOD self-check : 5/5 — test BugHunter rouge puis vert ; branches couvertes (retrait avec et sans états, candidat unique et ambigu) ; endpoint `PUT …/move` prouvé en intégration, succès et échec, rouge puis vert ; aucun parcours modifié ; prévention : test unitaire et deux tests d'intégration au dépôt, consigne S125 incrémentée.
 - Green marked : api-mail 9012b0d2 (`Tools/green/green.py`)
 - Next step : /review task-585 --code
+
+### Synchronisation 1 (2026-12-22, forge-2, demandée par /merge puis l'humain)
+- api-mail, branche `fix/hpf-task-585-bug-un-document-resolu-repasse-en` :
+  - tête avant fusion : 9012b0d23b738df187deb2c19f64055bcda72ea0
+  - base avant fusion : a6e3e82c74939b4822984adbcb0310669bbfd113
+  - fusion : 2e6453b429e820f4c3cdb79c343a4b702cc1ffb7 (`git merge --no-ff origin/develop`, poussée)
+  - branche locale alignée sur `origin/$branch` avant fusion (0 commit d'écart) : aucun merge laissé à défaire.
+- Conflit (add/add) : `tests/mss.mail.infrastructure.tests/BugHunterTests.cs`. Version de develop (task-586) gardée
+  telle quelle, identique à `origin/develop`. Le test de la task, inchangé, passe dans
+  `tests/mss.mail.infrastructure.tests/Repository/RetourArchiveResolutionBiologieTests.cs`, classe renommée
+  `RetourArchiveResolutionBiologieTests` (seule modification ; espace de noms et test identiques). Nouveau nom complet :
+  `mss.mail.infrastructure.tests.Repository.RetourArchiveResolutionBiologieTests.RetourArchive_CibleDejaSynchronisee_ConserveLaResolution`.
+- Fusion sans conflit : `Directory.Packages.props` porte `YamlDotNet` 18.1.2 de develop (cause du NU1903 de la CI).
+- Aucune autre retouche de code.
+- Build : 0 erreur, 0 avertissement. Suite complète : 9 366 réussis, 0 échec, 19 ignorés (intégration 33 min 31 s ;
+  étape test 2 024 s).
+- Green marked : api-mail 2e6453b4 (`Tools/green/green.py`)
+- Next step : /review task-585 --code (la résolution seule)
 
 ## Code Review Summary
 
