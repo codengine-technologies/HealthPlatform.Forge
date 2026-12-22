@@ -1,3 +1,4 @@
+Résolu le 2026-12-22 — synchronisation faite le 2026-12-22 sur forge-2 : fusion 2e6453b4 poussée, PR #431 MERGEABLE et CI verte. Relancer `/merge task-585 --i-tested`.
 Résolu le 2026-12-22 : l'humain demande la synchronisation. Passage 3 au `## Code Review Summary`, task repassée en
 `wip-`, relancée sur forge-2 par `/pilote --reprendre task-585`. Relancer `/merge task-585 --i-tested` une fois la
 PR #431 verte et mergeable.

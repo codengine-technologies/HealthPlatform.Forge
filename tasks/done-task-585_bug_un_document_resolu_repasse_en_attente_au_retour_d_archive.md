@@ -234,9 +234,9 @@ Empreinte BugHunter 71e5638a12594239560bbf3bddc2e9d6cdafbfee8157f549ecbf6818c934
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 05 s | — | — | — | e2e ×4 (5 min 44 s), synchronisation 1, socle vert |
-| /review | ok | 37 s | — | — | — | — |
+| /review | ok | 28 s | — | — | — | synchronisation 1, PR #431 à jour |
 | /mutation | skipped | 0.1 s | — | — | — | synchronisation, mutation non rejouée |
-| **Total cycle** | | **40 min 30 s** | **12 (7 min 17 s)** | **17 (2 h 36 min)** | **2 (1 min 19 s)** | |
+| **Total cycle** | | **40 min 21 s** | **12 (7 min 17 s)** | **17 (2 h 36 min)** | **2 (1 min 19 s)** | |
 
 ## Develop log
 
@@ -426,3 +426,9 @@ Elle ne relève pas de cette reprise.
 - Relecteur : revue de la résolution faite par l'étape (résolution mécanique d'un seul fichier de test), sans sous-agent.
 - Serena : non utilisé (aucun appelant à suivre : seul un fichier de test a bougé), repli sans objet.
 - approved at : api-mail 2e6453b429e820f4c3cdb79c343a4b702cc1ffb7
+
+### Passage 5 (validation finale après synchronisation) — APPROVED
+- Build + tests : vert de /develop réutilisé (2e6453b4), 9 366 réussis, 0 échec.
+- Aucun commit depuis l'approbation de la synchronisation (`approved at` 2e6453b4) : aucun diff à relire. `origin/develop` n'a pas avancé depuis la fusion.
+- DOD : 5/5 (le test BugHunter du DOD porte désormais le nom `Repository.RetourArchiveResolutionBiologieTests.RetourArchive_CibleDejaSynchronisee_ConserveLaResolution`, corps inchangé). E2E : vert (socle, deux voies, synchronisation 1). contract_impact : aucun impact.
+- PR api-mail #431 mise à jour : MERGEABLE, CI `build` verte, label `awaiting-human-merge`.
