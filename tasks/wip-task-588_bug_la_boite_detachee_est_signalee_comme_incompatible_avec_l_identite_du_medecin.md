@@ -235,6 +235,12 @@ Empreinte BugHunter 90428534f10bad5e1be2e4652b3882c3aa3e2c7fe13ae4810c3a1c65c479
 
 - `api-mail` (pushed) : fix/hpf-task-588-bug-la-boite-detachee-est-signalee-comme — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-588-bug-la-boite-detachee-est-signalee-comme
 
+## Mutation log
+
+**Mutation : outillage en échec, aucun score** — borne de durée atteinte avant tout résultat. Non bloquant : la chaîne continue.
+
+Fichiers visés : `src/Application/Services/Mailboxes/MailboxSelectionService.cs`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-588 --sync` — ne pas éditer à la main)*
@@ -249,7 +255,8 @@ Empreinte BugHunter 90428534f10bad5e1be2e4652b3882c3aa3e2c7fe13ae4810c3a1c65c479
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 4 min 11 s | — | — | — | e2e ×2 (3 min 43 s) |
 | /review | changes | 18 s | — | — | — | synchronisation 1 |
-| **Total cycle** | | **39 min 01 s** | **4 (3 min 25 s)** | **7 (1 h 40 min)** | **2 (1 min 08 s)** | |
+| /mutation | skipped | 20 min 08 s | — | — | — | mutation ×1 (20 min 02 s), outillage en échec (borne de durée atteinte avant tout résultat) |
+| **Total cycle** | | **59 min 09 s** | **4 (3 min 25 s)** | **7 (1 h 40 min)** | **2 (1 min 08 s)** | |
 
 ## Develop log
 

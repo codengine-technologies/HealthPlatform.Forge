@@ -17977,3 +17977,6 @@
 {"ts":"2026-12-22T14:23:56+01:00","run_id":"-","type":"step","task":"task-588","step":"review-code","status":"ok","note":"synchronisation 1","iterations":null,"duration_ms":36972}
 {"ts":"2026-12-22T14:24:56+01:00","run_id":"-","type":"step_start","task":"task-588","step":"sonar"}
 {"ts":"2026-12-22T14:24:56+01:00","run_id":"-","type":"step","task":"task-588","step":"sonar","status":"skipped","note":"synchronisation, analyse non rejouée","iterations":null,"duration_ms":292}
+{"ts":"2026-12-22T14:25:11+01:00","run_id":"-","type":"step_start","task":"task-588","step":"mutation"}
+{"ts":"2026-12-22T14:45:13+01:00","run_id":"-","type":"cmd","task":"task-588","step":"mutation","repo":"api-mail","kind":"mutation","label":"","cwd":".","cmd":"python Tools/mutation/mutation.py run --task task-588 --task-file tasks/wip-task-588_bug_la_boite_detachee_est_signalee_comme_incompatible_avec_l_identite_du_medecin.md","duration_ms":1202001,"exit_code":5}
+{"ts":"2026-12-22T14:45:20+01:00","run_id":"-","type":"step","task":"task-588","step":"mutation","status":"skipped","note":"outillage en échec (borne de durée atteinte avant tout résultat)","iterations":null,"duration_ms":1208283}
