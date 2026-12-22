@@ -2635,8 +2635,10 @@ Le second piège est l'INS : elle est tentante comme champ de réponse (« pour 
 **Piège** (task-448) : une route « en masse » se code naturellement comme un seul ordre (un `STORE` sur N UID, une
 mise à jour SQL sur N lignes) suivi d'**une** trace, ou d'aucune. Le journal dit alors « 120 messages marqués lus »
 au nom de la boîte, ou ne dit rien : le délégataire qui a agi disparaît, et un message touché n'a pas sa ligne. Les
-routes `…/emails/bulk/status/read|unread|flagged|unflagged` existantes ont ce défaut (aucune trace par message). Le
-second piège est le compte rendu : un « 200 » global sur une action partielle présente comme fait ce qui ne l'est pas.
+routes `…/emails/bulk/status/read|unread|flagged|unflagged` existantes avaient ce défaut (aucune trace par message).
+`read` est corrigée par task-587 (une trace `MailRead` par message). `unread`, `flagged` et `unflagged` ne tracent
+toujours rien en ligne (`EnqueueBulkFlagChangeAsync`) : défaut connu, hors du périmètre de task-587, à confier à `/po`.
+Le second piège est le compte rendu : un « 200 » global sur une action partielle présente comme fait ce qui ne l'est pas.
 
 **Consigne** :
 - Une action groupée **réutilise le chemin du geste unitaire** (`IEmailFlagService.UpdateEmail…StatusAsync`,
@@ -2661,7 +2663,18 @@ relu à l'exécution), B3 (lu inversé), B4 (message disparu non nommé), B5 (d�
 rouges. Reprise après revue : C1 (garde de la Corbeille retirée), C2 (Corbeille non faite), C3 (Corbeille sans
 trace), C4/C5 (étoile inversée), C6 (non lu sans trace), C7 (un seul dossier), toutes rouges.
 
-**Origine** : task-448. **Occurrences** : 1
+- **Un défaut connu et consigné se corrige ou devient une task, il ne reste pas une phrase** (task-587 : la phrase
+  ci-dessus nommait la route `bulk/status/read` depuis task-448, et BugHunter l'a retrouvée en P1). Quand un lot
+  qui ne trace pas sert aussi un autre geste qui trace lui-même (« traité ⇒ lu » de task-454, qui trace
+  `MailMarkedHandled`), ce geste garde une variante sans trace nommée comme telle
+  (`UpdateEmailsReadStatusWithoutReadTraceAsync`), au lieu de recevoir une seconde trace par message.
+
+**Preuve** : task-587, `FolderOperationsEndToEndTests.BulkRead` (journal relu par le titulaire, deux `MailRead` au nom
+du délégataire, rouge sur le code d'avant), `BugHunterTests.MarquageLuGroupeEnLigneEmetUneTraceDeLecture`,
+`EmailFlagServiceCoverageTests` (mutations : trace du lot retirée, trace sur lot vide, « traité » rebasculé sur la
+variante tracée, toutes rouges).
+
+**Origine** : task-448. **Occurrences** : 2 (task-587 : route `bulk/status/read`, connue depuis task-448)
 
 ---
 
