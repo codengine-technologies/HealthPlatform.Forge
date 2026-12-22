@@ -17973,3 +17973,5 @@
 {"ts":"2026-12-22T13:55:55+01:00","run_id":"-","type":"step_start","task":"task-592","step":"review"}
 {"ts":"2026-12-22T13:56:06+01:00","run_id":"-","type":"cmd","task":"task-592","step":"review","repo":"forge","kind":"test","label":"","cwd":".","cmd":"python -B -m unittest Tools/mutation/test_mutation.py Tools/pilot/test_point.py","duration_ms":9324,"exit_code":0}
 {"ts":"2026-12-22T13:56:40+01:00","run_id":"-","type":"step","task":"task-592","step":"review","status":"ok","note":"forge : pas de PR, code local pour relecture humaine","iterations":null,"duration_ms":44836}
+{"ts":"2026-12-22T14:23:19+01:00","run_id":"-","type":"step_start","task":"task-588","step":"review-code"}
+{"ts":"2026-12-22T14:23:56+01:00","run_id":"-","type":"step","task":"task-588","step":"review-code","status":"ok","note":"synchronisation 1","iterations":null,"duration_ms":36972}

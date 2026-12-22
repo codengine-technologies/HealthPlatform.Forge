@@ -243,13 +243,13 @@ Empreinte BugHunter 90428534f10bad5e1be2e4652b3882c3aa3e2c7fe13ae4810c3a1c65c479
 |---|---|---|---|---|---|---|
 | /start | ok | 39 s | — | — | — | — |
 | /develop | ok | 33 min 15 s | 3 (1 min 51 s) | 2 (1 h 04 min) | — | api-mail 3B/2T, synchronisation 1 |
-| /review-code | ok | 2 min 16 s | — | — | — | — |
+| /review-code | ok | 36 s | — | — | — | synchronisation 1 |
 | /sonar | ok | 39 min 49 s | 1 (1 min 33 s) | 5 (36 min 20 s) | 2 (1 min 08 s) | 1 itération(s), api-mail 1B/5T |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 4 min 11 s | — | — | — | e2e ×2 (3 min 43 s) |
 | /review | changes | 18 s | — | — | — | synchronisation 1 |
-| **Total cycle** | | **1 h 20 min** | **4 (3 min 25 s)** | **7 (1 h 40 min)** | **2 (1 min 08 s)** | |
+| **Total cycle** | | **1 h 18 min** | **4 (3 min 25 s)** | **7 (1 h 40 min)** | **2 (1 min 08 s)** | |
 
 ## Develop log
 
@@ -393,3 +393,11 @@ Socle + 0 scénarios créés
   - eb43f660 fix(mail): un geste inverse après une panne post-écriture n'est plus annulé en silence (task-584) (#432)
   - 5fbf340b fix(patients): un patient ne réapparaît plus parmi les non-lus pour un courrier d'une autre génération — task-586 (#430)
 - Validation avant fusion : build + tests, vert de /sonar réutilisé (522f44f7) ; E2E vert ; contract_impact : aucun impact (3 consommateurs).
+
+### Passage 3 (revue de la synchronisation) — APPROVED
+
+- approved at : api-mail `e43d5614` (fusion de la synchronisation 1)
+- Relecteur : agent `reviewer`. Résolution relue par `git show --remerge-diff e43d5614` : les deux tests BugHunter (task-584 et task-588) repris mot pour mot dans une seule classe, `using` réunis sans doublon, aucune collision ; rien d'autre retouché.
+- contract_impact : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Serena : non utilisé (résolution d'un seul fichier de tests, comparaison par `git show` et `diff`).
+- Bloquants : aucun.
