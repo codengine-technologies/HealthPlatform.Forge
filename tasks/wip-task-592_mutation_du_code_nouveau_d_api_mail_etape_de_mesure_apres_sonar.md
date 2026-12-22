@@ -279,6 +279,64 @@ vérifie.
 - Limite constatée : le filtre `Log*` n'attrape pas une méthode `LoggerMessage` dont le nom ne commence pas par `Log`.
 - Serena : non utilisé (aucun code d'api-mail modifié).
 
+### Reprise 1 (passage 1 : B1, B2, B3, S1 à S8)
+
+- **B1** — `.gitignore` : `!Tools/mutation/`, `!Tools/mutation/**`, `Tools/mutation/__pycache__/` (et
+  `Tools/pilot/__pycache__/`). Rouge → vert : `git status --porcelain Tools/mutation` rendait `!!` (ignoré), rend `??` ;
+  `git check-ignore -q Tools/mutation/mutation.py` sort en 1. Prévention : règle « Nouvel outil du plan de contrôle »
+  dans les Rules de `agents/develop.md` (preuve `check-ignore` au `## Develop log`).
+- **B2** — arrêt propre :
+  - `launch()` : Stryker dans son propre groupe de processus (`start_new_session` / `CREATE_NEW_PROCESS_GROUP`),
+    `kill_tree` dans un `finally` (borne, signal, erreur) ;
+  - `stop_on_signal()` : `SIGTERM`, `SIGHUP`, `SIGBREAK` → `SystemExit(128+n)`, donc les `finally` tournent ;
+  - `remove_stale()` au début de chaque run : retire les copies `forge-mutation-wt-*` d'un run tué, comptées au log ;
+  - `agents/mutation.md` étape 2 : lancement en arrière-plan (`run_in_background`), jamais au premier plan.
+- **B3** — `CLAUDE.md` : ligne `--no-sonar` de la table des commandes et paragraphe du bypass : la main passe à
+  `/mutation`, qui mesure quand même.
+- **S1** — `main` : toute erreur imprévue → code 5, raison au `## Mutation log` (sans chemin temporaire ni personnel,
+  `describe()`) ; `worktree prune` du `finally` protégé ; playbook : « tout autre code = outillage en échec ».
+- **S2** — `switch_to_mtp` rend `switched` / `already` / `None` ; `None` → code 5 « projet de tests non basculé »,
+  Stryker non lancé.
+- **S3** — faux zéro jugé **par projet de tests**, sur son log et ses résultats.
+- **S4** — colonne « Avant → après » (texte d'origine tiré du `source` du rapport, `snippet()`) ; ligne « Sans mutant »
+  pour les fichiers du périmètre qui n'en ont produit aucun.
+- **S5** — couvert par les tests de `launch` avec de vrais processus (ci-dessous).
+- **S6** — chaînes mises à jour : `agents/lint-angular.md` (schéma, Mode A), `agents/lint-mobile.md` (schéma, Mode A),
+  `.claude/commands/lint-mobile.md`, `agents/develop.md` (schéma), `agents/sonar.md` (renvoi à `/lint-angular`,
+  hand-off), `.claude/commands/start.md`, `Tools/timing/measure.sh` (kind `mutation`), `Tools/pilot/brief-start.md`.
+  Contrôle : plus aucune chaîne `/sonar → /lint-angular` sans `/mutation` dans `CLAUDE.md`, `agents/`,
+  `.claude/commands/`, `Tools/pilot/`, `Tools/timing/`.
+- **S7** — README : limite du filtre `Log*` (méthode `[LoggerMessage]` d'un autre nom), et section « Arrêt propre ».
+- **S8** — `stryker_env()` : `MSBUILDDISABLENODEREUSE=1`, `UseSharedCompilation=false`,
+  `DOTNET_CLI_TELEMETRY_OPTOUT=1`.
+- **Défaut trouvé en route** : les tests laissaient leurs dépôts git temporaires dans `%TEMP%` (228 dossiers
+  `test-mutation-*`) : `rmtree(ignore_errors=True)` saute en silence les objets git en lecture seule sous Windows.
+  Corrigé par `remove()` (chmod + nouvel essai, échec explicite) ; 228 avant et après une suite complète ; dossiers
+  supprimés.
+- **Tests** : `python -m unittest Tools/mutation/test_mutation.py Tools/pilot/test_point.py` : 34 tests d'outil (1 sauté
+  sous Windows : `SIGTERM` → `SystemExit`, test Linux ; ce WSL n'a ni `python3` ni `git`). Nouveaux : `launch` arrêté par la
+  borne puis par une attente interrompue, descendant réel disparu ; signal pendant Stryker → copie supprimée ; copie
+  d'un run tué retirée au run suivant ; erreur imprévue → 5 et log ; projet non basculé ; faux zéro par projet ;
+  « Avant → après » ; fichiers sans mutant ; `snippet`.
+- **Preuves rouges par mutation** (garde neutralisée, test rouge, restauré) : `launch` sans `kill_tree` (2 rouges),
+  `mutate` sans `remove_stale`, bascule non vérifiée, faux zéro non jugé par projet, `main` sans filet, avant non rendu
+  (d'abord **vert** : le test ne lisait que l'en-tête, durci pour lire `` `isRead` → `false` ``), `finally` sans
+  nettoyage (test du signal). Toutes rouges ; suite verte après restauration.
+- **Défauts trouvés au rejeu réel** :
+  - `relative()` levait `ValueError` pour un fichier sur un autre lecteur que la racine (Windows) : chemin gardé tel
+    quel. Test Windows, vu rouge sans la garde ;
+  - sur une longue expression, la coupe à 40 caractères rendait « avant » et « après » identiques
+    (`PendingActionService:92`) : `change()` retire le préfixe commun. Test vu rouge sans ce retrait.
+- **Rejeu réel après la reprise** (poste, api-mail `a6e3e82c`, les 3 fichiers, Stryker 5.2.0, filtre actif, lancé en
+  arrière-plan comme le prescrit le playbook), mesuré `--kind mutation --label rejeu-reprise` : **83,1 %** en 253 s,
+  scores par fichier identiques au rejeu d'avant la reprise (76,5 / 71,7 / 90,6 %). Le « avant » est lu sur le vrai
+  rapport (`true` → `false`, `"Imap__PreferCopyOverMove"` → `""`). Après le run : empreinte d'api-mail
+  `6e1e984bbb3ee9fd` inchangée, `git worktree list` réduit au clone, aucune copie `forge-mutation-wt-*`, aucun
+  processus Stryker, testhost ni VBCSCompiler restant.
+- **Tests finaux** : `python -m unittest Tools/mutation/test_mutation.py Tools/pilot/test_point.py` : 48, OK
+  (2 sautés selon la plateforme : `SIGTERM` sous Linux, lecteurs distincts sous Windows ; ici 1 sauté).
+- Serena : non utilisé (aucun code d'api-mail modifié).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -340,6 +398,6 @@ Aucun.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 32 s | — | — | — | — |
-| /develop | ok | 18 min 14 s | — | 1 (2.8 s) | — | forge 0B/1T, mutation ×2 (8 min 14 s), outil + chaînage, diff local non poussé (règle d'or 7) |
+| /develop | ok | 12 min 07 s | — | 3 (20 s) | — | forge 0B/3T, mutation ×3 (12 min 27 s), reprise 1 |
 | /review-code | changes | 7 min 47 s | — | — | — | reprise 1 |
-| **Total cycle** | | **26 min 35 s** | **0 (0.0 s)** | **1 (2.8 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **20 min 27 s** | **0 (0.0 s)** | **3 (20 s)** | **0 (0.0 s)** | |
