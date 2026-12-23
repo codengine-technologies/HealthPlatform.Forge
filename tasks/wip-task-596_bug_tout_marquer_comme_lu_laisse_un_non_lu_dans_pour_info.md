@@ -1,6 +1,7 @@
 # task-596 — [BUG] « Tout marquer comme lu » laisse un non-lu dans « Pour info »
 
 **Repos**: api-mail
+**Couloir**: forge-4
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
