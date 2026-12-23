@@ -4332,6 +4332,8 @@ fil (task-493) pouvaient aussi faire dépasser la borne à un lot de moins de 2 
 **Preuve** : `FolderOperationsEndToEndTests.HandlingATagViewBeyondTheUndoBound_…` (rouge en retirant le garde
 `MailHandlingService.EnsureUndoable`), `MailHandlingServiceTests.MarkHandledBulkAsync_WithThread_PredecessorsThatTakeTheBatchOverTheUndoBound_…`.
 
+---
+
 ## verdict-du-serveur-imap — un déplacement compte, range et trace ce que le serveur a confirmé, pas ce que la demande listait
 
 **Occurrences : 1** (task-597, BugHunter BH-7f5ac197bd80231b)
