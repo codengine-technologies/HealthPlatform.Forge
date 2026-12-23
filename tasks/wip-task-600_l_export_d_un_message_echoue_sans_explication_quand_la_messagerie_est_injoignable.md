@@ -244,7 +244,7 @@ Lors de la panne, l’API renvoie un problème HTTP 503 portant MAIL_SERVER_UNAV
 - [ ] Vérifier les critères ci-dessus et consigner la prévention.
 
 ## Manual Test Plan
-cd Api/Mail && dotnet build tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore && dotnet test tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore --no-build --filter FullyQualifiedName=mss.mail.api.tests.BugHunterPanneExportEmlTests.ExportEmlDistingueLaPanneDeMessagerieDuMessageAbsent
+cd Api/Mail && dotnet build tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore && dotnet test tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore --no-build --filter FullyQualifiedName=mss.mail.api.tests.Controllers.MailExportServerOutageTests.ExportEmlDistingueLaPanneDeMessagerieDuMessageAbsent
 
 En recette, prévoir un titulaire en ligne autorisé, un message synthétique 42 dans INBOX avec son en-tête déjà disponible et un simulateur IMAP capable de distinguer message absent et connexion indisponible.
 
@@ -283,6 +283,38 @@ Empreinte BugHunter d27d0e5abf07809947213257a22dfd1a4ca63b67151bd1f53e8663aba33b
 - `api-mail` (pushed) : fix/hpf-task-600-l-export-d-un-message-echoue-sans — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-600-l-export-d-un-message-echoue-sans
 - `client-angular` (pushed, TFS) : fix/hpf-task-600-l-export-d-un-message-echoue-sans — depuis feature/nova-mss-weda-integration
 
+## Develop log
+
+- Repos touched : api-mail, client-angular
+- DTOs published : no DTO change ; Interop published : no interop change
+- Commits :
+  - api-mail : 24ea5237 fix(export): une panne de messagerie rend 503 à l'export et à l'impression ; 63e7f814 test(e2e): E2E-DETAIL-009 au catalogue
+  - client-angular : 0b95b3ba fix(mss): dire au médecin qu'un export ou une impression a échoué ; dbae0383 test(e2e): E2E-DETAIL-009 (weda2)
+- Preuve déplacée : tests/mss.mail.api.tests/BugHunterPanneExportEmlTests.cs → tests/mss.mail.api.tests/Controllers/MailExportServerOutageTests.cs (mss.mail.api.tests.Controllers.MailExportServerOutageTests.ExportEmlDistingueLaPanneDeMessagerieDuMessageAbsent). Le Manual Test Plan cite le nouveau nom.
+- Endpoints dont le comportement change :
+  - `GET api/v1/mail-export/folders/{f}/emails/{uid}/export/eml`, `…/export/pdf`, `…/print` : panne IMAP → 503 `MAIL_SERVER_UNAVAILABLE` (détail fixe), jeton refusé → 401, accès refusé → 403, message absent → 404 ; seule une erreur inattendue reste un 500 générique.
+  - `GET api/v1/mail/folders/{f}/emails/{uid}/attachments/download/zip` (effet de `ImapService.FetchSingleEmailAsync`) : 404 « Folder not found. » → 503 pendant une panne. Toute autre lecture qui passe par `FetchSingleEmailAsync` suit la même règle : une panne n'est plus jamais « introuvable ».
+- Cause : le contrôleur d'export levait `InvalidOperationException` sur tout échec ; `FetchSingleEmailAsync` passait par `TryResolveFolderAsync`/`TryOpenFolderAsync`/`TryFetchEmailSummariesAsync`, qui avalent la panne en `null` (404) ; `MailExportService.BuildEmlAsync` rendait `Error(ex.Message)`. Correctif : `ExportFailure` (contrôleur), `propagateOutage: true` et classement `MailServerOutage.IsUnreachable` (lecture d'un message), `EmlReadFailure` et fermeture tolérante d'une session morte (export EML), fabrique unique `MailServerOutage.Unreachable<T>()` (ajoutée à la garde `ResultUnavailableIsAMailServerOutageScanTests`).
+- Tests vus rouges avant le correctif : api.tests 10 (dont la preuve BugHunter : attendu (503, MAIL_SERVER_UNAVAILABLE), obtenu (500, UNEXPECTED_ERROR)) ; application.tests 6 ; intégration 10 (refus 401/403 rendus 500, panne rendue 404 ou 500). Test modifié volontairement : `ImapServiceCoverageTests.GetEmailAsync_WhenTheSessionDesyncsOnOpen_ReturnsTheOutageAsync` (une désynchronisation est une session morte selon `DeadSessionPolicy` : 503, et non plus « Failed to open folder »).
+- Règle 1b, tests d'intégration (vraie pile HTTP, vrais contrôleurs et services, Dovecot et Postgres du fixture) :
+  - `MailExportOutageEndToEndTests` : session coupée → 503 `MAIL_SERVER_UNAVAILABLE` lu dans la réponse, puis 200 une fois la session rendue, sur EML, PDF, impression et archive zip ; poignée de main TLS interrompue → 503 ; message absent → 404 témoin.
+  - `MailExportRefusalIntegrationTests` : 401 et 403 conservés (statut et détail) sur les trois routes, 200 en succès. Connexion IMAP simulée (fournisseur externe : proxy PSC et opérateur) ; contrôleur, service d'export et gestionnaire global réels.
+  - Preuves par mutation (restaurées depuis une copie) : M1 `ImapService` d'avant → 4 unitaires et 4 intégration rouges (zip « Folder not found. » 404, eml/pdf/print 404) ; M2 `MailExportService` d'avant → 6 unitaires et EML session coupée rouges (500) ; M3 contrôleur d'avant → api.tests 10 rouges, intégration 10 rouges (503 attendu, 500 obtenu ; 401/403 rendus 500).
+- client-angular : `withReadableProblem` décode le ProblemDetails d'une requête en `blob`, `isMailServerUnavailable` le reconnaît ; `mail-detail` pose une alerte `role="alert"` `data-testid="mail-export-error"` avec `mss-error-reference`, pour le seul mail visé, effacée à chaque nouvelle tentative. Specs rouges avant le code (fonctions et signal absents), puis mutation « décodage retiré » → 4 specs rouges (3 × 503 du composant, rendu de l'alerte).
+- E2E : **E2E-DETAIL-009 v1** créé (angular requis ; mobile non-applicable : ni export ni impression). Banc `--serve-only` : vert de bout en bout (15 s), rouge sur l'assertion « le praticien lit que la messagerie est injoignable » avec le silence d'origine réinjecté dans `exportAsEml`, vert après restauration (9 s). Le journal du serveur de dev est vide sur ce poste : la recompilation est prouvée par le rouge lui-même (l'ancien code affiche l'alerte). `tsc -p e2e/mss-e2e/tsconfig.json` vert, catalogue relu (`yaml.safe_load`, `ScenarioCatalogTests` 20/20). Scénario en lecture seule sur `mail-lu` : rien à nettoyer.
+- contract_impact.py check : rc 0 — api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact (avertissements de lecture tolérante préexistants).
+- Serena : non utilisé, repli git grep.
+- Local build / test : api-mail build vert, suite complète verte (domain 389, infrastructure 765, api 1550, intégration 1723 ; application 5018/5019 rejouée seule, voir ci-dessous) ; client-angular `npm run build` et `npm test` verts (13 tâches nx), eslint sans erreur (avertissements préexistants), stylelint sans erreur.
+- Flaky hors périmètre : `HtmlBodySanitizerAllowlistTests.Sanitize_AFlatBodyOfManySiblings_IsReadInLinearTime` rouge une fois pendant que la suite Angular chargeait le CPU (test de durée), vert au rejeu seul du projet (5018 passés). Code non touché par la task.
+- Passe qualité (/simplify) :
+  - Appliquée avant le commit, sans commit séparé : api-mail — fabrique unique `MailServerOutage.Unreachable<T>()` au lieu de trois `Result.Unavailable(UnreachableDetail)` ; ouverture directe du dossier dans `FetchSingleEmailAsync`, qui retire une branche « Failed to open folder » devenue morte et le paramètre ajouté à `TryOpenFolderAsync` ; jeton du contexte de test dans les nouveaux tests (xUnit1051).
+  - No change : client-angular.
+  - Skipped (contract/excluded) : dtos-mss, interop-cda, sdk (non touchés).
+- frontend-design : appliqué (mail-detail : alerte d'échec d'export et d'impression, mêmes jetons que l'alerte « original illisible », libellés « exporté » / « imprimé » repris de l'action)
+- Prévention (règle d'or 1) : `conventions/csharp.md` « Panne de messagerie » (occurrence 2, deux consignes) ; `conventions/angular.md` nouvelle entrée `problemdetails-d-une-requete-blob`, et occurrence 3 de `panne-jamais-rendue-comme-vide` ; `conventions/e2e.md` ligne « Trous du filet » (E2E-DETAIL-009).
+- DOD self-check : 7/7 vérifiés (preuve BugHunter rouge puis verte ; unitaires et suites complètes ; intégration des 4 endpoints touchés, succès et échec, vue rouge ; scénario E2E-DETAIL-009 vu vert et rouge ; 503/401/404 en intégration ; specs Angular rouges puis vertes avec `data-testid` ; prévention consignée).
+- Vert marqué : api-mail 63e7f814, client-angular dbae0383 (`green.py mark --by develop`).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-600 --sync` — ne pas éditer à la main)*
@@ -290,4 +322,5 @@ Empreinte BugHunter d27d0e5abf07809947213257a22dfd1a4ca63b67151bd1f53e8663aba33b
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 53 s | — | — | — | — |
-| **Total cycle** | | **53 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 44 min | 11 (5 min 45 s) | 3 (38 min 44 s) | — | api-mail 10B/2T, client-angular 1B/1T |
+| **Total cycle** | | **1 h 45 min** | **11 (5 min 45 s)** | **3 (38 min 44 s)** | **0 (0.0 s)** | |
