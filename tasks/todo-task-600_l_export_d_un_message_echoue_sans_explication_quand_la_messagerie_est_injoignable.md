@@ -6,6 +6,7 @@
 **Catégorie**: BUGFIX
 **Priorité**: **3**
 **Origine**: BugHunter BH-d27d0e5abf078099 (P2)
+**Contre-analyse**: élargie — 2026-12-23 (mineur, occasionnel)
 
 ## 🩺 Explication métier — Point de vue du médecin
 
@@ -39,6 +40,18 @@ En cas de panne simulée, le test a reçu une erreur générale. Aucune panne r�
 ## Périmètre du correctif
 
 Un seul défaut (BugHunter BH-d27d0e5abf078099), élargi par décision humaine du 2026-12-23 après contre-analyse : les trois exports d’api-mail (EML, PDF, impression) et le retour visible de l’export dans client-angular.
+
+## Contre-analyse (2026-12-23)
+
+Relecture par Claude de la fiche BugHunter (`agents/contre-analyse.md`). Détail dans « Contre-analyse du 2026-12-23 » plus bas.
+
+1. **Déclencheur** : messagerie injoignable (erreur réseau, délai, IO : `ImapConnectionService` rend `Unavailable`), session MSSanté expirée ou refusée (401, 403) au moment d'un export. Conditions réelles d'exploitation, sans donnée fabriquée. **Fréquence : occasionnel.**
+2. **Écran** : `mail-detail.component.ts`, `exportAsEml` et `exportAsPdf`, `error: () => isExporting.set(false)` : aucun message. Le médecin clique, rien ne se passe. C'est un défaut qu'il remonte au support.
+3. **Voisins** : même conversion en `InvalidOperationException` dans `BuildPdfResponseAsync` (export PDF et impression) ; même perte pour 401 et 403. Intégrés au périmètre.
+4. **Chemin sensible** : contrat d'erreur. Passer de 500 à 401 peut déclencher un rafraîchissement de session ou une déconnexion côté client : à vérifier avant de changer le code renvoyé.
+5. **Test** : traverse la pile HTTP, seuls IMAP et les services externes sont simulés. Pas de réflexion. Il reste une preuve : `/develop` écrit les tests d'intégration des trois routes (règle 1b).
+
+Gravité **mineur**, fréquence **occasionnel** → matrice : **task**. Verdict : **élargie** (fiche étendue à l'export PDF, à l'impression, aux 401 et 403 et au message côté Angular).
 
 ## Titre
 [BUG] L’export d’un message échoue sans explication quand la messagerie est injoignable

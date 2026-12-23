@@ -6,6 +6,7 @@
 **Catégorie**: BUGFIX
 **Priorité**: **3**
 **Origine**: BugHunter BH-ea027025ba20c248 (P2)
+**Contre-analyse**: registre — 2026-12-23 (mineur, rare)
 
 ## 🩺 Explication métier — Point de vue du médecin
 
@@ -41,6 +42,18 @@ Le cas reste rare : il faut un courrier dont l’identifiant technique est mal f
 ## Périmètre du correctif
 
 Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-ea027025ba20c248).
+
+## Contre-analyse (2026-12-23)
+
+Relecture par Claude de la fiche BugHunter (`agents/contre-analyse.md`). Détail dans « Condition de déclenchement » plus bas.
+
+1. **Déclencheur** : un Message-ID **sans chevrons** entouré de blancs. MailKit retire chevrons et blancs d'un Message-ID conforme ; seul un en-tête hors norme (RFC 5322 impose les chevrons) garde ses blancs. Base locale du poste : 0 sur 11 421 messages. **Fréquence : rare.**
+2. **Écran** : le message manquerait dans « Pour moi » et dans « À traiter ». La liste est servie telle quelle par l'API ; l'effet client n'a pas été lu ligne à ligne.
+3. **Voisins** : `MailHandlingQueries.HasAnchorIn` porte la même expression (« À traiter », compteurs, retards). Déjà dans la fiche.
+4. **Chemin sensible** : SQL optimisé. Les expressions d'ancrage sont écrites en égalité simple pour une semi-jointure par hachage (task-499) : les élargir dégraderait la performance. Correctif recommandé à l'écriture (`Trim()` dans `MapDtoToMail`).
+5. **Test fragile** : lit par réflexion le champ privé `BaseRepository._dataContext`, sur une base de test et non sur PostgreSQL, alors que le défaut est dans une expression SQL. À remplacer par un test d'intégration (règle 1b).
+
+Gravité **mineur**, fréquence **rare** → matrice : **registre**. Verdict : **registre** — défaut réel, mais aucun message réel connu ne le déclenche. À trancher par l'humain.
 
 ## Titre
 [BUG] Un message attribué manque dans « Pour moi »
