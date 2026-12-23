@@ -256,6 +256,14 @@ Empreinte BugHunter c8de58fc31cfc3359a43afbccc44e6eb5f9d3ec6b62a1256c7c7f0980da9
 
 - `api-mail` (pushed) : fix/hpf-task-594-bug-la-trace-d-ajout-d-une-boite — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-594-bug-la-trace-d-ajout-d-une-boite
 
+## Mutation log
+
+**Mutation : outillage en échec, aucun score** — borne de durée atteinte avant tout résultat. Non bloquant : la chaîne continue.
+
+Fichiers visés : `src/Application/Services/Implementation/AuditService.cs`, `src/Application/Services/Mailboxes/MailboxManagementService.cs`.
+
+Constat d'outillage (journal Stryker du run) : 21 749 mutants créés pour le projet `mss.mail.application`, puis la capture de couverture par test (5 002 tests, mode `CoverageBasedTest`, runner MTP) n'avait pas fini à la borne de 20 min. Aucun mutant n'a été joué. À examiner côté `Tools/mutation/` : périmètre des mutants (les deux fichiers visés seulement ?) ou capture de couverture sur un gros projet de tests.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-594 --sync` — ne pas éditer à la main)*
@@ -266,7 +274,8 @@ Empreinte BugHunter c8de58fc31cfc3359a43afbccc44e6eb5f9d3ec6b62a1256c7c7f0980da9
 | /develop | ok | 43 min 35 s | 4 (1 min 43 s) | 7 (33 min 54 s) | — | api-mail 4B/7T |
 | /review-code | ok | 10 min 27 s | — | — | — | — |
 | /sonar | ok | 42 min 43 s | 1 (1 min 31 s) | 5 (33 min 54 s) | 1 (1 min 07 s) | 1 itération(s), api-mail 1B/5T |
-| **Total cycle** | | **1 h 37 min** | **5 (3 min 14 s)** | **12 (1 h 07 min)** | **1 (1 min 07 s)** | |
+| /mutation | skipped | 26 min 36 s | — | — | — | mutation ×1 (20 min 01 s), outillage en échec |
+| **Total cycle** | | **2 h 03 min** | **5 (3 min 14 s)** | **12 (1 h 07 min)** | **1 (1 min 07 s)** | |
 
 ## Develop log
 

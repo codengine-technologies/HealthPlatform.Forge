@@ -18111,3 +18111,6 @@
 {"ts":"2026-12-23T17:02:39+01:00","run_id":"-","type":"step","task":"task-594","step":"sonar","status":"ok","note":"","iterations":1,"duration_ms":2563499}
 {"ts":"2026-12-23T16:25:03+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-595","step":"review-code"}
 {"ts":"2026-12-23T16:27:45+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-595","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":162802}
+{"ts":"2026-12-23T17:02:52+01:00","run_id":"-","type":"step_start","task":"task-594","step":"mutation"}
+{"ts":"2026-12-23T17:22:54+01:00","run_id":"-","type":"cmd","task":"task-594","step":"mutation","repo":"api-mail","kind":"mutation","label":"","cwd":".","cmd":"python Tools/mutation/mutation.py run --task task-594 --task-file tasks/wip-task-594_bug_la_trace_d_ajout_d_une_boite_deleguee_indique_titulaire.md","duration_ms":1201954,"exit_code":5}
+{"ts":"2026-12-23T17:29:29+01:00","run_id":"-","type":"step","task":"task-594","step":"mutation","status":"skipped","note":"outillage en échec","iterations":null,"duration_ms":1596758}
