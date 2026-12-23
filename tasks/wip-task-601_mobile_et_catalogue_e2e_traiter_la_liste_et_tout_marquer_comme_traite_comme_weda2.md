@@ -2,6 +2,7 @@
 
 **Repos**: api-mail, client-mobile, client-angular
 **Couloir**: forge-4
+**Reprises**: 1
 **Dependencies**: aucune
 **Type**: fix
 **Epic**: E024
@@ -229,6 +230,39 @@ deux clients font.
 ### Étape suivante
 - `/review task-601 --code`.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+Relecteur : agent `reviewer`. Commits relus : api-mail 152a7417, client-mobile c8a4475, client-angular f2189c48.
+Serena : indisponible (client-mobile hors périmètre Serena ; api-mail et client-angular limités au catalogue et à un test e2e), repli git grep.
+
+Contrats (4c, `contract_impact.py check`, code 0) :
+- api-mcp : aucun impact
+- client-mobile : aucun impact (avertissements de lecture tolérante préexistants)
+- client-angular : aucun impact (avertissements de lecture tolérante préexistants)
+
+Règle 1b : api-mail ne change aucun comportement atteignable par un endpoint (catalogue seulement). Côté clients :
+| Comportement | Test | Preuve rouge |
+|---|---|---|
+| Confirmation à zéro (raison, sans « Confirmer », « Fermer ») | E2E-FOLDER-009 mobile + weda2 | mobile rouge sur le code non corrigé ; weda2 par mutation de `question()` |
+| « Voir les résultats à acquitter » ouvre la file | E2E-FOLDER-009 | **manquante, assertion vraie sans le geste** |
+| Rien n'est appliqué ni acquitté | E2E-FOLDER-009 relit le serveur | couvert par le rouge de la question |
+| Vue d'une étiquette par l'action de dossier | E2E-TRIAGE-002 v2 | mutation M5 |
+| Combinaison « de la vue » | tests de composant | mutation M6 |
+
+4b (clause DoD) : E2E-TRIAGE-002 v2 et E2E-FOLDER-009 v1 au catalogue, aux versions que déclarent les deux clients.
+
+#### À corriger par la reprise
+- **B1** — E2E-FOLDER-009 (`Client/Mobile/e2e/specs/functional.spec.ts` ~7308-7312, `Client/Angular/front/e2e/mss-e2e/specs/functional.e2e.ts` ~13235-13239) : après « Voir les résultats à acquitter », le test n'affirme que la ligne du compte rendu, déjà présente dans la Réception avant le geste (masquée par le menu latéral ou la fenêtre, ce que `toBeVisible` ignore). Un `showPending` neutralisé laisse le test vert. Affirmer un état propre à la file (puce « Bio à acquitter » active, ou un message non éligible visible avant le geste et absent après), l'état d'avant affirmé d'abord (consigne `conventions/e2e.md`, revue de task-499), puis preuve par mutation (handler de `folder-show-pending` neutralisé) sur les deux clients, consignée au `## Develop log`.
+
+#### Suggestions (non bloquantes)
+- `mail-handling-menu.component.ts` ~145 : hors ligne, l'entrée de la vue d'une étiquette ne fait rien et ne dit rien (weda2 identique).
+- `mail-handling-menu.component.ts` ~68 : dossiers d'étiquettes pas encore chargés → repli sur le traitement de vue (weda2 identique).
+- `folder-action.service.ts` : la branche `known ?? await this.pendingUids(folder)` (menu « ⋯ » sans uids connus) n'a pas de test de service.
+
+#### Arbitrage humain
+- aucun.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-601 --sync` — ne pas éditer à la main)*
@@ -237,6 +271,7 @@ deux clients font.
 |---|---|---|---|---|---|---|
 | /start | ok | 52 s | — | — | — | — |
 | /develop | ok | 1 h 11 min | 4 (2 min 25 s) | 6 (38 min 58 s) | — | client-mobile 2B/3T, api-mail 1B/2T, client-angular 1B/1T |
-| **Total cycle** | | **1 h 12 min** | **4 (2 min 25 s)** | **6 (38 min 58 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 39 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 16 min** | **4 (2 min 25 s)** | **6 (38 min 58 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×2 (15 min 32 s)
