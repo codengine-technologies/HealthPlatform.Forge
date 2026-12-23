@@ -61,3 +61,22 @@ Suite complète indiquée dans README.md, 140 tests réussis dont 46 nouveaux en
 - Dans Tools/bughunter, config.json et night.py portent les modes et commandes. ledger.py, validation.py, flow.py et routing.py portent la file, les décisions et la publication. review3.py et V3-protocol.md définissent le contrat. worker.py et clients.py pilotent les appels isolés.
 - backlog.py, observe.py et metrics3.py préparent la reprise, rapprochent les marqueurs et mesurent les cohortes. test_v3.py capture les régressions. README.md, V3.md et V3-audit.md décrivent l'exploitation, l'audit et la recette.
 - Les régressions à prévenir sont le double comptage après republication, la perte du contexte d'une revue, l'acceptation d'un test affaibli et la confusion entre preuve de fonctionnement et preuve d'affichage. Les tests les rendent vérifiables. Le contrôle sémantique du scénario reste confié à la contre-expertise indépendante.
+
+## Recette sur les VM du 2026-12-23
+
+Script hors dépôt, appels directs du worker par `night.dispatch` (protocole 2, `v3`), données fictives, aucune écriture dans state/ ni publication. Contrôle de parité des outils avec origin/develop (aad127b9) passé à chaque appel. SHA joués : api-mail a0d42a62, client-angular 9c4a59cf, client-mobile cf4ec4d8.
+
+| Cas | VM | Attendu | Observé |
+|---|---|---|---|
+| Rejeu xUnit rouge | forge-1, forge-2 | échec sur la dernière assertion, ligne et message lus dans le TRX | conforme (ligne 12), 129 s et 140 s |
+| Test qui écrit dans src/ | forge-3 | écriture refusée, clone intact | conforme, 118 s |
+| Diff qui modifie un fichier existant | forge-4 | refusé, rien n'est exécuté | refusé, mais classé CONFIGURATION et après 52 s de préparation des clones |
+| Deux rejeux simultanés | forge-5 | un seul passe | conforme : LOCKED en 1 s, l'autre rouge attendu |
+| Spec Vitest (libs/mss) | forge-6 | échec sur le dernier expect | conforme (ligne 7), 203 s |
+| Spec Karma (client-mobile) | forge-1 | échec sur le dernier expect | **DEPENDENCY, aucun rapport** |
+| Rejeu coupé à 95 s, puis relancé | forge-2 | coupure propre, reprise normale | conforme : TIMEOUT 124, puis rouge attendu en 123 s |
+| Codex en mode relevance, dossier fictif | forge-3 | {relevant, justification}, aucun fichier | conforme : relevant=false, justification exacte, aucun diff, 101 s |
+
+Défaut trouvé et corrigé (clients.browser, test test_karma_cage_mounts_browser_and_dist) : la cage d'audit monte /opt en tmpfs vide et efface l'environnement. Angular ne pouvait pas créer dist/test-out (ENOENT), puis Karma ne trouvait pas Chrome (/opt/google/chrome). Correctif vérifié à la main dans la cage sur forge-1 : dist/ inscriptible, dossier du navigateur en lecture seule, CHROME_BIN vers un lanceur --no-sandbox (bubblewrap tient lieu de sandbox), clone intact. Rejeu C7 à refaire après le push.
+
+Remarque non bloquante : un diff non conforme pourrait être refusé avant la préparation des clones, avec une catégorie propre plutôt que CONFIGURATION. Le coordinateur n'en produit pas lui-même (les diffs viennent de proposal).

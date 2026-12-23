@@ -1,7 +1,9 @@
 """Trajets V3 sur mémoire, preuves, tâches et transports synthétiques."""
 import json
+import tempfile
 import time
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 from . import backlog, flow, review3 as policy, metrics3
 from .test_v2 import (Base, A, B, SHA, NIGHT, Remote, discovery, replay, ASSERTION, run,
@@ -399,6 +401,31 @@ class Variants(unittest.TestCase):
                        business_explanation=STORY, level=level)
             with self.assertRaises(ValueError):
                 clients.proposal(candidate(repo='client-angular'), dict(details=bad))
+
+    def test_karma_cage_mounts_browser_and_dist(self):
+        # Recette V3 du 2026-12-23 : sans ces montages, Karma ne rend aucun rapport dans la cage.
+        from . import clients
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            folder = tmp / 'opt' / 'google' / 'chrome'
+            folder.mkdir(parents=True)
+            (folder / 'google-chrome').write_text('#!/bin/sh\n', 'utf8')
+            (folder / 'chrome').write_text('', 'utf8')
+            root, home = tmp / 'mobile', tmp / 'home'
+            root.mkdir()
+            home.mkdir()
+            with patch.object(clients, 'BROWSERS', (folder / 'google-chrome',)):
+                args = clients.browser(root, home)
+            dist = str(root / 'dist')
+            self.assertTrue((root / 'dist').is_dir())
+            self.assertEqual(args[:3], ['--bind', dist, dist])
+            self.assertEqual(args[3:6], ['--ro-bind', str(folder.resolve()), str(folder.resolve())])
+            self.assertEqual(args[6:8], ['--setenv', 'CHROME_BIN'])
+            script = Path(args[8]).read_text('utf8')
+            self.assertIn((folder.resolve() / 'chrome').as_posix(), script)
+            self.assertIn('--no-sandbox', script)
+            with patch.object(clients, 'BROWSERS', (tmp / 'absent',)):
+                self.assertIsNone(clients.browser(root, home))
 
     def test_vitest_requires_unique_result(self):
         from . import clients

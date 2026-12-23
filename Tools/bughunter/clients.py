@@ -13,6 +13,31 @@ TARGET = 'BugHunter observable'
 PROFILES = {'mss': ('client-angular', 'front/libs/mss'), 'weda2': ('client-angular', 'front/apps/weda2'),
             'mobile': ('client-mobile', '.')}
 PORTEES = ('STATIC', 'UNIT', 'COMPONENT', 'INTEGRATION', 'JOURNEY')
+BROWSERS = (Path('/usr/bin/google-chrome'), Path('/usr/bin/chromium'))
+
+
+def browser(root, home):
+    """Karma dans la cage : dist/ inscriptible, navigateur du système en lecture seule, sans sandbox imbriquée.
+
+    Recette V3 du 2026-12-23 : la cage d'audit monte /opt en tmpfs vide et efface l'environnement. Sans ces
+    montages, Angular ne peut pas créer dist/test-out (ENOENT), puis Karma ne trouve pas Chrome
+    (/opt/google/chrome), et aucun rapport n'est lu. Chrome ne peut pas créer sa sandbox dans bubblewrap, qui
+    en tient lieu (--unshare-all, sans réseau).
+    """
+    found = [b for b in BROWSERS if b.exists()]
+    if not found:
+        return None
+    binary = found[0].resolve()
+    folder = binary.parent
+    exe = folder / 'chrome' if (folder / 'chrome').is_file() else binary
+    dist = root / 'dist'
+    require(not dist.is_symlink())
+    dist.mkdir(exist_ok=True)
+    launcher = home / 'chrome'
+    launcher.write_text(f'#!/bin/sh\nexec {exe.as_posix()} --no-sandbox "$@"\n', 'utf8')
+    launcher.chmod(0o755)
+    return ['--bind', str(dist), str(dist), '--ro-bind', str(folder), str(folder),
+            '--setenv', 'CHROME_BIN', str(launcher)]
 
 
 def spec(code):
@@ -80,7 +105,7 @@ def replay(request, root, ws):
     exe = (root if mobile else root / 'front') / 'node_modules/.bin' / ('ng' if mobile else 'vitest')
     if not exe.is_file() or not exe.resolve().is_relative_to(root):
         return dict(error='DEPENDENCY', cause='CLI client absente')
-    if mobile and not Path('/usr/bin/google-chrome').exists() and not Path('/usr/bin/chromium').exists():
+    if mobile and not any(b.exists() for b in BROWSERS):
         return dict(error='DEPENDENCY', cause='ChromeHeadless absent')
     cmd = ([str(exe), 'test', '--watch=false', '--browsers=ChromeHeadless', '--include=' + SPEC,
             '--progress=false'] if mobile else
@@ -93,6 +118,9 @@ def replay(request, root, ws):
             cmd[-1] = '--outputFile=' + (Path.home() / '.codex/result.json').as_posix()
         argv = protected(ws, Path(home), cmd, git_dirs=audit.clone_git_dirs(ws))
         argv[argv.index('--chdir') + 1] = str(cwd)
+        if mobile:
+            i = argv.index('--unshare-all')
+            argv[i:i] = browser(root, Path(home))
         result = subprocess.run(argv, capture_output=True, timeout=300, text=True)
         require(target.read_text('utf8') == code)
         audit.safe_git(root, 'diff', '--exit-code', 'HEAD')
