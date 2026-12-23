@@ -380,6 +380,27 @@ Serena : utilisé par le relecteur (3 recherches, dont 2 abouties ; repli git gr
 - Suggestions pour la PR (non bloquantes) : un export EML et un export PDF lancés en même temps partagent le compteur de tentatives, l'échec du premier peut ne pas s'afficher (fenêtre étroite) ; `Forbidden` défensif dans `ExportFailure` ; 401 de PDF et impression prouvé avec `IImapService` simulé.
 - Serena : utilisé par le relecteur (5 recherches), repli git grep pour le harnais et client-angular.
 
+## Sonar log
+- Serveur 26.12.0 (`sonar.token`). Analyse complète sur api-mail `87b4302e` : build Release, cinq suites avec couverture OpenCover (domain 389, application 5 020, infrastructure 765, api 1 550, integration 1 725, toutes vertes).
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 97,0 %. Aucune issue sur la période de code nouveau, aucun hotspot. Les quatre fichiers de production de la task (`MailExportController.cs`, `ImapService.cs`, `MailExportService.cs`, `MailServerOutage.cs`) : 100 % de couverture du code nouveau, 0 ligne ni condition non couverte.
+- Phase 1 — Issues fixées : 0 — Tests ajoutés : 0
+- Phase 2 (legacy) : non jouée. Best-effort, et la dette restante est antérieure à la task et inchangée.
+- Build / tests : ✓ green (vert marqué `--by sonar`, 87b4302e)
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 96,7 % | 97,0 % | +0,3 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
+| Duplication | 0,2 % | 0,2 % | 0 pt |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-600 --sync` — ne pas éditer à la main)*
@@ -389,4 +410,5 @@ Serena : utilisé par le relecteur (3 recherches, dont 2 abouties ; repli git gr
 | /start | ok | 53 s | — | — | — | — |
 | /develop | ok | 45 min 33 s | 15 (7 min 55 s) | 5 (1 h 15 min) | — | api-mail 13B/3T, client-angular 2B/2T, reprise 1 |
 | /review-code | ok | 2 min 25 s | — | — | — | — |
-| **Total cycle** | | **48 min 52 s** | **15 (7 min 55 s)** | **5 (1 h 15 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 42 min 06 s | 1 (1 min 45 s) | 5 (35 min 26 s) | 2 (1 min 29 s) | 1 itération(s), api-mail 1B/5T |
+| **Total cycle** | | **1 h 30 min** | **16 (9 min 40 s)** | **10 (1 h 50 min)** | **2 (1 min 29 s)** | |
