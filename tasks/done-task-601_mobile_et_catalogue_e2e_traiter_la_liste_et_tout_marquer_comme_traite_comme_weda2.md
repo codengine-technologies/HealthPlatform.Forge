@@ -361,6 +361,18 @@ Socle + 2 scénarios créés : E2E-FOLDER-009, E2E-TRIAGE-002
 - `npm ci` non rejoué sur client-angular (dépendances déjà installées, build vert).
 - Aucune PR ouverte, task laissée en `wip-`.
 
+### Passage 5 (validation finale, reprise après la décision humaine du 2026-12-23) — APPROVED
+- Décision humaine (`questions/task-601.md`, option 1) : tests `mss-lib` corrigés sur la branche d'intégration (e0909e7b).
+- client-angular synchronisé avec `origin/feature/nova-mss-weda-integration` (fusion 80c7d772, sans conflit) : `npm run build` vert, `npm test` vert (13 projets), vert marqué.
+- api-mail : vert de /develop réutilisé (152a7417), puis fusion de `origin/develop` à l'étape 8 (28610694, task-594, sans conflit). client-mobile : vert de /review réutilisé (bd17876), déjà à jour.
+- Revue du diff depuis l'approbation : aucun code de la task ajouté après le passage 3 ; seules les fusions de l'intégration (code relu dans son propre cycle).
+- DoD : vérifiée (build, tests, tests unitaires et de composant vus rouges, data-testid, catalogue, e2e vert, trou du filet consigné, Stitch consigné avec repli). Règle 1b : sans objet côté api-mail (catalogue seul) ; parcours prouvés par E2E-FOLDER-009 et E2E-TRIAGE-002.
+
+## PRs
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/441 [awaiting-human-merge]
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/163 [awaiting-human-merge]
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12857 (cible feature/nova-mss-weda-integration) [awaiting-human-merge]
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-601 --sync` — ne pas éditer à la main)*
@@ -375,7 +387,7 @@ Socle + 2 scénarios créés : E2E-FOLDER-009, E2E-TRIAGE-002
 | /lint-angular | ok | 41 s | — | — | — | lint clean, aucune erreur sur le diff |
 | /lint-mobile | ok | 31 s | — | — | — | lint clean |
 | /e2e | ok | 3 min 39 s | — | — | — | e2e ×2 (3 min 09 s) |
-| /review | failed | 4 min 18 s | 2 (26 s) | 2 (3 min 12 s) | — | client-mobile 1B/1T, client-angular 1B/1T, suite mss-lib rouge (branche d'intégration), questions/ |
-| **Total cycle** | | **25 min 02 s** | **6 (2 min 51 s)** | **8 (42 min 10 s)** | **0 (0.0 s)** | |
+| /review | ok | 3 min 57 s | 3 (1 min 04 s) | 3 (5 min 01 s) | — | client-mobile 1B/1T, client-angular 2B/2T |
+| **Total cycle** | | **24 min 41 s** | **7 (3 min 30 s)** | **9 (44 min 00 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×6 (38 min 53 s), lint ×2 (33 s)
