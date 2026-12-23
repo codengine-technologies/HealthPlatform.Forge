@@ -240,6 +240,15 @@ deux clients font.
 - Anomalie d'outillage : `mss-e2e/run.mjs --serve-only` ne démonte pas le backend seul dans les 3 min après STOP (arrêt forcé, aucun conteneur résiduel), deux fois.
 - Étape suivante : `/review task-601 --code`.
 
+### Reprise 2 après /review
+- **B1 (récidive)** corrigé (client-mobile bd17876, client-angular 5db06b05, poussés) : après « Voir les résultats à acquitter », E2E-FOLDER-009 attend d'abord la liste chargée (compte rendu listé), puis la puce « Bio à acquitter » active (`biology-ack-chip` `aria-pressed="true"` sur mobile, `inbox-filter-pending-bio-ack.active` sur weda2), puis l'absence du message du confrère. Même ordre sur les deux clients.
+- Preuve rouge par mutation du filtre de la file (Réception ouverte sans filtre), puis restauration :
+  - mobile : `if (pending)` de `InboxPage.loadEmailsForFolder` rendu faux → rouge à « la file est filtrée « Bio à acquitter » » (attendu "true", reçu "false") ; restauré → vert (33 s) ;
+  - weda2 : `this.state.biologyAckFilterActive.set(true)` du flux `pendingView` de `mss-mail.component.ts` neutralisé → même rouge (puce active introuvable) ; restauré → vert, avec E2E-TRIAGE-002 (2 réussis).
+- La mutation de la reprise 1 (geste neutralisé) reste couverte : la première assertion après le clic (compte rendu listé) puis la puce active ne passent pas sans navigation.
+- Ce que la reprise a pu casser : seul le test e2e change, aucun code de production.
+- Étape suivante : `/review task-601 --code`.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -288,6 +297,19 @@ Contrats (4c) : aucun impact pour api-mcp, client-mobile, client-angular (code 0
 #### Arbitrage humain
 - aucun.
 
+### Passage 3 (revue anticipée, après la reprise 2) — APPROVED
+Relecteur : agent `reviewer`. Diff de la reprise relu en premier (client-mobile 6a324ff..bd17876, client-angular 0ce8dc60..5db06b05) : test e2e seulement, rien de cassé.
+Approved at : api-mail 152a7417, client-mobile bd17876, client-angular 5db06b05.
+Serena : indisponible (client-mobile hors périmètre ; client-angular limité à un test e2e), repli git grep (6 recherches).
+Contrats (4c) : aucun impact pour api-mcp, client-mobile, client-angular (code 0).
+B1 (récidive au passage 2) : corrigé, pas revenu. Règle 1b : « Voir les résultats à acquitter » ouvre la file filtrée, prouvé rouge par les mutations des reprises 1 et 2 sur les deux clients.
+
+#### Suggestions (non bloquantes)
+- `Client/Mobile/e2e/specs/functional.spec.ts` ~7320 : affirmer la puce active avant le compte rendu listé (le compte rendu est déjà dans la Réception avant le geste) ; l'absence du confrère peut se lire sur la liste vidée par `paginate`. Les deux défauts visés rougissent déjà.
+
+#### Arbitrage humain
+- aucun.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-601 --sync` — ne pas éditer à la main)*
@@ -295,8 +317,8 @@ Contrats (4c) : aucun impact pour api-mcp, client-mobile, client-angular (code 0
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 52 s | — | — | — | — |
-| /develop | ok | 13 min 45 s | 4 (2 min 25 s) | 6 (38 min 58 s) | — | client-mobile 2B/3T, api-mail 1B/2T, client-angular 1B/1T, reprise 1 |
-| /review-code | changes | 1 min 59 s | — | — | — | reprise 2 |
-| **Total cycle** | | **16 min 37 s** | **4 (2 min 25 s)** | **6 (38 min 58 s)** | **0 (0.0 s)** | |
+| /develop | ok | 12 min 39 s | 4 (2 min 25 s) | 6 (38 min 58 s) | — | client-mobile 2B/3T, api-mail 1B/2T, client-angular 1B/1T, reprise 2 |
+| /review-code | ok | 2 min 13 s | — | — | — | — |
+| **Total cycle** | | **15 min 45 s** | **4 (2 min 25 s)** | **6 (38 min 58 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : capture ×4 (27 min 28 s)
+Autres commandes mesurées : capture ×6 (38 min 53 s)
