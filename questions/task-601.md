@@ -1,3 +1,5 @@
+**Résolu (2026-12-23, décision humaine) : option 1.** Les deux tests `mss-lib` sont corrigés sur la branche d'intégration `feature/nova-mss-weda-integration` (commit `e0909e7b`, diff relu par l'humain avant push : nom du jeton à la place de `#151b6c` dans le commentaire de `chat-bubble.component.scss`, `[ariaLabel]` sur l'entrée « Bio à acquitter » de `mail-list` ; suite `mss-lib` 2963 verts). Reprendre `/review task-601` : synchroniser avec l'intégration, rejouer build + tests, puis ouvrir les PR.
+
 # Question — task-601 : suite `mss-lib` rouge sur la branche d'intégration de client-angular
 
 **Étape** : `/review task-601` (validation finale), étape 3 — `npm test` dans `Client/Angular/front`.
