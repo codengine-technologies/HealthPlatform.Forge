@@ -278,10 +278,51 @@ class Cycle(Base):
     def test_reject_injection(self):
         self.first(verdict('INVALID_USER_RECIPE'))
         self.investigate(Remote(remediate=[correction(launch='sudo bash', review='APPROVED')]))
-        self.assertEqual(self.state()['state'], flow.INFRA)
+        state = self.state()
+        self.assertEqual((state['state'], state['reason']), (flow.HUMAN, 'UNSAFE_RESPONSE'))
+        self.assertNotIn('refusal', state)
         self.assertFalse(self.settle())
         with h.tx(self.db) as db:
             self.assertNotIn('sudo', observe.bilan(db, NIGHT))
+
+    def test_invalid_remediation_returns_to_codex_with_the_check(self):
+        # BH-2cb7f79823376216, 2026-12-23 : une correction hors protocole était classée panne d'infrastructure.
+        self.first(verdict('MISSING_FINAL_STATE_CHECK'))
+        bad = correction(analysis='Contrôle final ajouté.')
+        bad['diffs'] = {'api-mail': diff().replace('+Assert.NotNull', '+File.Delete("x");\n+Assert.NotNull')}
+        self.investigate(Remote(remediate=[bad]))
+        state = self.state()
+        self.assertEqual((state['state'], state['reason'], state['cycles']), (flow.REPAIR, 'INVALID_RESPONSE', 1))
+        self.assertIn('require(', state['refusal']['check'])
+        self.assertNotIn('File.Delete', json.dumps(state['refusal']))
+        remote = Remote(remediate=[bad])
+        self.investigate(remote)
+        self.assertEqual(remote.calls[0][2]['refusal'], state['refusal'])
+        self.assertIn('refusal.check', Path(flow.__file__).with_name('V3-protocol.md').read_text('utf8'))
+        self.investigate(Remote(remediate=[bad]))
+        state = self.state()
+        self.assertEqual((state['state'], state['reason']), (flow.HUMAN, 'INVALID_RESPONSE'))
+        self.assertEqual(state['cycles'], state['limit'])
+
+    def test_accepted_remediation_clears_refusal(self):
+        self.first(verdict('INVALID_USER_RECIPE'))
+        self.investigate(Remote(remediate=[correction(criteria=42)]))
+        self.assertIn('refusal', self.state())
+        remote = Remote(remediate=[correction(criteria='Un courrier reste en Réception.')], review=[verdict()])
+        self.investigate(remote)
+        self.assertNotIn('refusal', self.state())
+
+    def test_success_resets_infra_retries(self):
+        # BH-7cb3d54a71e0cdc0, 2026-12-23 : deux pannes Vite corrigées avaient épuisé les essais du dossier,
+        # le premier déplacement de version l'a bloqué alors que le rejeu précédent avait abouti.
+        self.first(verdict('INVALID_USER_RECIPE'))
+        with h.tx(self.db) as db:
+            a = l.row(db, self.anomalies_id(db))
+            f = flow.get(db, a['id'])
+            f['retries'] = l.cfg()['infra_retries']
+            flow.move(db, a, f, f['state'], 'test', time.time(), NIGHT)
+        self.investigate(Remote(remediate=[correction(criteria='Un courrier reste en Réception.')], review=[verdict()]))
+        self.assertEqual(self.state()['retries'], 0)
 
     def test_negative_control(self):
         self.first(verdict('MISSING_NEGATIVE_CONTROL', 'INVALID_ACCEPTANCE_CRITERIA'))

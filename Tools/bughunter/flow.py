@@ -129,7 +129,8 @@ def packet(db, a, f, folder):
     initial.pop('token', None)
     return dict(v3=True, initial=initial, candidate=p, history=prior, objections=f['objections'],
                 runs=runs, titles=v.titles_for(db, a, p.get('title')), diff=a['diff'],
-                action=policy.action(f['objections']), versions={a['repo']: f['target']})
+                action=policy.action(f['objections']), versions={a['repo']: f['target']},
+                **({'refusal': f['refusal']} if f.get('refusal') else {}))
 
 
 def result_state(f, items):
@@ -253,6 +254,7 @@ def amend(a, f, result, vm):
         return HUMAN, 'NO_PROGRESS'
     f['proposals'].append(digest)
     f.update(proposal=new, justification=note, author=vm, amendment=kind, green=False)
+    f.pop('refusal', None)
     a.update(review=None)
     if kind == 'TEXT' and a['sha'] == f['target'] and a['confidence'] == 'CONFIRMED':
         return REVIEW, None
@@ -448,16 +450,58 @@ def apply(ctx, db, aid, phase, vm, result):
                 state, reason = relevance(a, f, result)
             else:
                 state, reason = replay_result(db, a, f, result, vm, ctx)
-        except (ValueError, KeyError, TypeError, IndexError, AttributeError):
+        except (ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
             db.execute('rollback to response')
             a, f = l.row(db, aid), get(db, aid)
             if ref not in a['proofs']:
                 a['proofs'].append(ref)
-            state, reason, phase = INFRA, 'INVALID_RESPONSE', 'invalid'
+            state, reason = refused(f, phase, exc, result)
+            phase = 'invalid'
         finally:
             db.execute('release response')
+    if not result.get('error') and state not in (INFRA, DEPEND) and reason not in e.TRANSIENT | {'INVALID_RESPONSE'}:
+        # Une étape aboutie remet le compteur de pannes à zéro : BH-7cb3d54a71e0cdc0 a été bloqué le 2026-12-23
+        # sur un déplacement de version, ses deux essais consommés par une panne Vite déjà corrigée.
+        f['retries'] = 0
     move(db, a, f, state, phase, now, ctx.session, ctx.token, reason=reason)
     return state
+
+
+def refused(f, phase, exc, result):
+    """Une correction hors protocole est un refus de contenu, pas une panne : elle repart chez Codex avec le
+    contrôle qui l'a refusée, dans la limite des cycles, puis attend l'humain (BH-2cb7f79823376216, 2026-12-23).
+    Une réponse qui porte une commande ou une donnée sensible ne repart jamais : l'humain la voit. Les autres
+    phases gardent BLOCKED_INFRA."""
+    if phase != 'remediate':
+        return INFRA, 'INVALID_RESPONSE'
+    if unsafe(result.get('details')):
+        f['cycles'] += 1
+        return HUMAN, 'UNSAFE_RESPONSE'
+    f['refusal'] = refusal(exc)
+    f['cycles'] += 1
+    return (REPAIR if f['cycles'] < f['limit'] else HUMAN), 'INVALID_RESPONSE'
+
+
+def unsafe(value):
+    # Le code d'une preuve client a ses propres interdits (clients.FORBIDDEN) ; ses commentaires // ne sont pas
+    # une injection.
+    if isinstance(value, dict):
+        return any(unsafe(v) for k, v in value.items() if k != 'code')
+    if isinstance(value, list):
+        return any(unsafe(v) for v in value)
+    return isinstance(value, str) and bool(policy.UNSAFE.search(value) or
+                                           any(rx.search(value) for _, rx in e.audit.SENSITIVE))
+
+
+def refusal(exc):
+    """Le contrôle qui a refusé : la ligne de notre code qui a levé, jamais une donnée de la réponse."""
+    import traceback
+    import os
+    here = os.path.normcase(os.path.dirname(os.path.abspath(__file__)))
+    frames = [x for x in traceback.extract_tb(exc.__traceback__)
+              if os.path.normcase(os.path.dirname(os.path.abspath(x.filename))) == here and x.name != 'require']
+    check = (frames[-1].line or '') if frames else ''
+    return dict(check=check.strip()[:300], error=type(exc).__name__ + ' ' + str(exc)[:80])
 
 
 def start(ctx, a):
