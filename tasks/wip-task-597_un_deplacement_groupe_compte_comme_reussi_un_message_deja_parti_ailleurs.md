@@ -362,3 +362,6 @@ Empreinte BugHunter 7f5ac197bd80231b74008b5ddec7642ac50d32322b5cec4f6707f08ddba1
 | /start | en cours | — | — | — | — | — |
 | /contre-analyse | ok | 1 min 34 s | — | — | — | élargie, mineur, occasionnel |
 | **Total cycle** | | **1 min 34 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Branches
+- `api-mail` (pushed) : fix/hpf-task-597-un-deplacement-groupe-compte-comme — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-597-un-deplacement-groupe-compte-comme
