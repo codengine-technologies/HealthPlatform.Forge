@@ -401,6 +401,26 @@ Serena : utilisé par le relecteur (3 recherches, dont 2 abouties ; repli git gr
 | Duplication | 0,2 % | 0,2 % | 0 pt |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
 
+## Mutation log
+
+**Mutation : 82,8 %** (partiel : borne de durée atteinte) — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `87b4302e` (base `origin/develop`)
+- Projets de tests : `mss.mail.api.tests`, `mss.mail.application.tests` (tests d'intégration hors périmètre)
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 1202 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Api/Controllers/V1/MailExportController.cs` | 53 | 10 | 1 | 82,8 % | 0 |
+| `src/Api/DependencyInjection.cs` | 0 | 0 | 0 | — | 0 |
+
+Non mutés (borne de durée) : `src/Application/Services/Implementation/ImapService.cs`, `src/Application/Services/Implementation/MailExportService.cs`, `src/Application/Session/MailServerOutage.cs`.
+
+Aucun survivant sur les lignes modifiées.
+
+Autres survivants (reste des fichiers modifiés) : 11.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-600 --sync` — ne pas éditer à la main)*
@@ -411,4 +431,5 @@ Serena : utilisé par le relecteur (3 recherches, dont 2 abouties ; repli git gr
 | /develop | ok | 45 min 33 s | 15 (7 min 55 s) | 5 (1 h 15 min) | — | api-mail 13B/3T, client-angular 2B/2T, reprise 1 |
 | /review-code | ok | 2 min 25 s | — | — | — | — |
 | /sonar | ok | 42 min 06 s | 1 (1 min 45 s) | 5 (35 min 26 s) | 2 (1 min 29 s) | 1 itération(s), api-mail 1B/5T |
-| **Total cycle** | | **1 h 30 min** | **16 (9 min 40 s)** | **10 (1 h 50 min)** | **2 (1 min 29 s)** | |
+| /mutation | ok | 24 min 06 s | — | — | — | mutation ×1 (20 min 02 s), partiel (borne de durée) |
+| **Total cycle** | | **1 h 55 min** | **16 (9 min 40 s)** | **10 (1 h 50 min)** | **2 (1 min 29 s)** | |

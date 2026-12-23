@@ -18234,3 +18234,6 @@
 {"ts":"2026-12-23T18:38:18+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-595","step":"e2e","status":"ok","note":"","iterations":null,"duration_ms":197798}
 {"ts":"2026-12-23T18:39:23+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-595","step":"review"}
 {"ts":"2026-12-23T18:41:37+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-595","step":"review","status":"ok","note":"","iterations":null,"duration_ms":133964}
+{"ts":"2026-12-23T18:52:36+01:00","run_id":"-","type":"step_start","task":"task-600","step":"mutation"}
+{"ts":"2026-12-23T19:12:43+01:00","run_id":"-","type":"cmd","task":"task-600","step":"mutation","repo":"api-mail","kind":"mutation","label":"","cwd":".","cmd":"python Tools/mutation/mutation.py run --task task-600 --task-file tasks/wip-task-600_l_export_d_un_message_echoue_sans_explication_quand_la_messagerie_est_injoignable.md","duration_ms":1202698,"exit_code":0}
+{"ts":"2026-12-23T19:16:42+01:00","run_id":"-","type":"step","task":"task-600","step":"mutation","status":"ok","note":"partiel (borne de durée)","iterations":null,"duration_ms":1446340}
