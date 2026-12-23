@@ -2261,6 +2261,12 @@ messagerie. `ImapService.FailureOf` réécrivait en `Error` le `Unavailable` de 
 créé `PropagateFailure` précisément pour cela ; trois `catch` rendaient `Result.Error("Request cancelled.")` ; deux
 rendaient `Result.Error(ex.Message)`)
 
+**Occurrences : 2** — récidive task-600 (BugHunter) : l'export EML/PDF et l'impression rendaient **500** pendant une
+panne, par deux autres chemins. Le contrôleur d'export levait `InvalidOperationException` sur **tout** `Result` en
+échec (503 et 401 compris), et `ImapService.FetchSingleEmailAsync` passait par `TryResolveFolderAsync`,
+`TryOpenFolderAsync` et `TryFetchEmailSummariesAsync`, qui avalent l'exception de transport et rendent `null` : la
+panne devenait « dossier introuvable » ou « message introuvable » (**404**, le médecin croyait le message disparu).
+
 Un `Result` en échec qui traverse une frontière de type perd son statut dès qu'on le reconstruit à la main :
 `Result<T>.Error(source.Errors.First())` garde le message, pas le statut, et `ResultModelExtensions` mappe `Error` en
 **500**. Le médecin lit « erreur inattendue » au lieu de « messagerie momentanément injoignable ».
@@ -2293,6 +2299,14 @@ catch (Exception ex) when (!MailServerOutage.IsRequestCancellation(ex, ct))
 - `Result.Unavailable` est réservé à la messagerie : il sort en 503 `MAIL_SERVER_UNAVAILABLE`. Une autre
   indisponibilité (base, registre, annuaire) lève son exception typée, avec son code. Garde :
   `ResultUnavailableIsAMailServerOutageScanTests`.
+- task-600 — un contrôleur ne convertit jamais un `Result` en échec en exception : `Unavailable`, `Unauthorized` et
+  `Forbidden` sortent par `ToActionResult(this)` (503, 401, 403) ; seule une erreur inattendue devient le 500 du
+  gestionnaire global.
+- task-600 — un `Try…Async` qui rend `null` sur exception (« introuvable ») ne doit pas avaler la panne : sur un
+  chemin de lecture, passer `propagateOutage: true` (ou appeler l'API IMAP directement) et classer l'exception par
+  `MailServerOutage.IsUnreachable` en `MailServerOutage.Unreachable<T>()`, la seule fabrique de ce 503 hors
+  connexion et envoi. Preuve : test d'intégration qui coupe la session (`ScriptedImapClientWrapperFactory.CutSession`)
+  et lit le 503 dans la réponse, puis le 200 une fois la session rendue.
 
 ---
 
@@ -4331,3 +4345,33 @@ fil (task-493) pouvaient aussi faire dépasser la borne à un lot de moins de 2 
 
 **Preuve** : `FolderOperationsEndToEndTests.HandlingATagViewBeyondTheUndoBound_…` (rouge en retirant le garde
 `MailHandlingService.EnsureUndoable`), `MailHandlingServiceTests.MarkHandledBulkAsync_WithThread_PredecessorsThatTakeTheBatchOverTheUndoBound_…`.
+
+---
+
+## verdict-du-serveur-imap — un déplacement compte, range et trace ce que le serveur a confirmé, pas ce que la demande listait
+
+**Occurrences : 1** (task-597, BugHunter BH-7f5ac197bd80231b)
+
+`ImapFolderService.BulkMoveEmailsAsync` traçait en succès **chaque UID demandé**, et `PrepareMoveGestureAsync` rangeait
+chaque message relevé avant le MOVE, sans lire la correspondance `COPYUID` que Dovecot rendait. Un message rangé
+ailleurs par un autre client IMAP (la base de la boîte le porte encore dans la Boîte de réception jusqu'à la
+synchronisation) était compté « déplacé » dans le bilan de la recherche, sortait de « À traiter » au nom de la
+personne, et le journal d'audit portait un déplacement qui n'avait pas eu lieu (règle 14). Le déplacement unitaire
+rendait 200 avec un UID 0 dans le même cas. Trois routes partageaient la cause.
+
+**Consigne** :
+- Une commande IMAP qui agit sur un ensemble d'UID (MOVE, COPY, STORE, EXPUNGE) rend **son** verdict : avec UIDPLUS,
+  `COPYUID` nomme les messages déplacés. Le bilan, le geste de traitement et la trace d'audit se calculent sur ce
+  verdict (`MoveOutcome.MovedUids` / `NotMovedUids`), jamais sur la liste demandée ni sur la base locale, qui peut
+  retarder sur le serveur.
+- Distinguer « le serveur a répondu sans ce message » (UIDPLUS, ou correspondance non vide) de « le serveur ne dit
+  rien » (pas d'UIDPLUS) : seul le second garde l'ancien comportement, tout compté déplacé.
+- Un message non déplacé se trace en échec (`Success = false`, motif), au nom de la personne, et se nomme dans le
+  bilan (`not_found` : il n'est plus dans le dossier, le retenter échouerait pareil).
+- La preuve d'intégration fait ranger le message par **un autre client IMAP** sur le vrai Dovecot, sans relire la
+  Boîte de réception par l'API (la base doit encore le porter : l'affirmer en prémisse), puis lit la réponse, l'état
+  de traitement servi et les traces du vrai `AuditService`.
+
+**Preuve** : `FolderOperationsEndToEndTests.*_AMessageMovedElsewhereByAnotherClient_*` (bulk-actions, bulk/move,
+move unitaire), rouges par mutation du verdict (`ConfirmedMove`, garde UIDPLUS du déplacement unitaire) et du filtre
+du geste (`PrepareMoveGestureAsync`) ; `ImapFolderServiceConfirmedMoveTests`.

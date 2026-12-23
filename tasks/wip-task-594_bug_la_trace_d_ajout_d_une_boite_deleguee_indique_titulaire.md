@@ -256,6 +256,14 @@ Empreinte BugHunter c8de58fc31cfc3359a43afbccc44e6eb5f9d3ec6b62a1256c7c7f0980da9
 
 - `api-mail` (pushed) : fix/hpf-task-594-bug-la-trace-d-ajout-d-une-boite — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-594-bug-la-trace-d-ajout-d-une-boite
 
+## Mutation log
+
+**Mutation : outillage en échec, aucun score** — borne de durée atteinte avant tout résultat. Non bloquant : la chaîne continue.
+
+Fichiers visés : `src/Application/Services/Implementation/AuditService.cs`, `src/Application/Services/Mailboxes/MailboxManagementService.cs`.
+
+Constat d'outillage (journal Stryker du run) : 21 749 mutants créés pour le projet `mss.mail.application`, puis la capture de couverture par test (5 002 tests, mode `CoverageBasedTest`, runner MTP) n'avait pas fini à la borne de 20 min. Aucun mutant n'a été joué. À examiner côté `Tools/mutation/` : périmètre des mutants (les deux fichiers visés seulement ?) ou capture de couverture sur un gros projet de tests.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-594 --sync` — ne pas éditer à la main)*
@@ -265,7 +273,12 @@ Empreinte BugHunter c8de58fc31cfc3359a43afbccc44e6eb5f9d3ec6b62a1256c7c7f0980da9
 | /start | ok | 34 s | — | — | — | — |
 | /develop | ok | 43 min 35 s | 4 (1 min 43 s) | 7 (33 min 54 s) | — | api-mail 4B/7T |
 | /review-code | ok | 10 min 27 s | — | — | — | — |
-| **Total cycle** | | **54 min 37 s** | **4 (1 min 43 s)** | **7 (33 min 54 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 42 min 43 s | 1 (1 min 31 s) | 5 (33 min 54 s) | 1 (1 min 07 s) | 1 itération(s), api-mail 1B/5T |
+| /mutation | skipped | 26 min 36 s | — | — | — | mutation ×1 (20 min 01 s), outillage en échec |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 10 min 19 s | — | — | — | e2e ×2 (2 min 54 s) |
+| **Total cycle** | | **2 h 14 min** | **5 (3 min 14 s)** | **12 (1 h 07 min)** | **1 (1 min 07 s)** | |
 
 ## Develop log
 
@@ -323,3 +336,54 @@ Empreinte BugHunter c8de58fc31cfc3359a43afbccc44e6eb5f9d3ec6b62a1256c7c7f0980da9
 
 #### Arbitrage humain
 - (non bloquant) Où doit paraître un acte fait depuis la boîte ouverte sur une autre boîte : dans le journal de la boîte visée ou dans celui de la boîte ouverte ? Cela élargirait CODE-060. Recommandation de la forge : une fiche `/po` dédiée, qui pose `MailboxId`/`MailboxAddress` de la boîte visée.
+
+## Sonar log
+- Serveur 26.12.0 (`sonar.token`). Analyse complète sur api-mail `0ccdf5c2` : build Release, cinq suites avec couverture OpenCover (domain 389, application 5 012, infrastructure 765, api 1 538, integration 1 711, toutes vertes).
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 97,3 %. Aucune issue sur la période de code nouveau, aucun hotspot à revoir, aucune issue ouverte sur les 5 fichiers de la task.
+- Phase 1 — Issues fixées : 0 — Tests ajoutés : 0
+- Phase 2 (legacy) : non jouée. Best-effort, et la dette restante est antérieure à la task et inchangée.
+- Build / tests : ✓ green
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 97,3 % | 97,3 % | 0 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
+| Duplication | 0,2 % | 0,2 % | 0 pt |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+## E2E log
+
+Socle + 0 scénarios créés — aucun identifiant ajouté ni monté de version (le catalogue est inchangé).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 54 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | socle vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 51 s |
+
+- Phases : mobile — montage 121 s (build 48, reset 1, apphost 30, seed 42), suite 41 s, parité 0,3 s, démontage 2 s ; angular — backend partagé 122 s, suite 48 s, parité 0,7 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (identique à origin/develop)
+- api-mail 0ccdf5c2, client-mobile cf4ec4d8 (develop), client-angular 9c4a59cf (feature/nova-mss-weda-integration)
+- Quarantaines : aucune
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun (aucun client touché)
+- Démontage : complet (aucun conteneur e2e résiduel). L'orchestrateur a signalé les ports 5052, 3993, 3465 et 3143 encore occupés juste après le démontage. Ils étaient libres au contrôle suivant.
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
