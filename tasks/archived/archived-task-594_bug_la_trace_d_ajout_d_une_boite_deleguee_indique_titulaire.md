@@ -256,6 +256,14 @@ Empreinte BugHunter c8de58fc31cfc3359a43afbccc44e6eb5f9d3ec6b62a1256c7c7f0980da9
 
 - `api-mail` (pushed) : fix/hpf-task-594-bug-la-trace-d-ajout-d-une-boite — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-594-bug-la-trace-d-ajout-d-une-boite
 
+## Mutation log
+
+**Mutation : outillage en échec, aucun score** — borne de durée atteinte avant tout résultat. Non bloquant : la chaîne continue.
+
+Fichiers visés : `src/Application/Services/Implementation/AuditService.cs`, `src/Application/Services/Mailboxes/MailboxManagementService.cs`.
+
+Constat d'outillage (journal Stryker du run) : 21 749 mutants créés pour le projet `mss.mail.application`, puis la capture de couverture par test (5 002 tests, mode `CoverageBasedTest`, runner MTP) n'avait pas fini à la borne de 20 min. Aucun mutant n'a été joué. À examiner côté `Tools/mutation/` : périmètre des mutants (les deux fichiers visés seulement ?) ou capture de couverture sur un gros projet de tests.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-594 --sync` — ne pas éditer à la main)*
@@ -266,7 +274,12 @@ Empreinte BugHunter c8de58fc31cfc3359a43afbccc44e6eb5f9d3ec6b62a1256c7c7f0980da9
 | /develop | ok | 43 min 35 s | 4 (1 min 43 s) | 7 (33 min 54 s) | — | api-mail 4B/7T |
 | /review-code | ok | 10 min 27 s | — | — | — | — |
 | /sonar | ok | 42 min 43 s | 1 (1 min 31 s) | 5 (33 min 54 s) | 1 (1 min 07 s) | 1 itération(s), api-mail 1B/5T |
-| **Total cycle** | | **1 h 37 min** | **5 (3 min 14 s)** | **12 (1 h 07 min)** | **1 (1 min 07 s)** | |
+| /mutation | skipped | 26 min 36 s | — | — | — | mutation ×1 (20 min 01 s), outillage en échec |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 10 min 19 s | — | — | — | e2e ×2 (2 min 54 s) |
+| /review | ok | 37 s | — | — | — | — |
+| **Total cycle** | | **2 h 14 min** | **5 (3 min 14 s)** | **12 (1 h 07 min)** | **1 (1 min 07 s)** | |
 
 ## Develop log
 
@@ -345,3 +358,48 @@ Empreinte BugHunter c8de58fc31cfc3359a43afbccc44e6eb5f9d3ec6b62a1256c7c7f0980da9
 | Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
 | Duplication | 0,2 % | 0,2 % | 0 pt |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+## E2E log
+
+Socle + 0 scénarios créés — aucun identifiant ajouté ni monté de version (le catalogue est inchangé).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 54 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | socle vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 51 s |
+
+- Phases : mobile — montage 121 s (build 48, reset 1, apphost 30, seed 42), suite 41 s, parité 0,3 s, démontage 2 s ; angular — backend partagé 122 s, suite 48 s, parité 0,7 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (identique à origin/develop)
+- api-mail 0ccdf5c2, client-mobile cf4ec4d8 (develop), client-angular 9c4a59cf (feature/nova-mss-weda-integration)
+- Quarantaines : aucune
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun (aucun client touché)
+- Démontage : complet (aucun conteneur e2e résiduel). L'orchestrateur a signalé les ports 5052, 3993, 3465 et 3143 encore occupés juste après le démontage. Ils étaient libres au contrôle suivant.
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/437 — label `awaiting-human-merge`
+
+### Passage 2 (validation finale) — APPROVED
+- Build + tests : vert de /sonar réutilisé (api-mail 0ccdf5c2, `green.py check` 0). Aucun commit depuis l'approbation, donc aucun diff à relire.
+- `develop` n'a pas bougé depuis la branche (synchronisation sans objet).
+- DOD : preuve de la fiche rouge puis verte ✓ ; unitaires des branches ✓ ; build + suite complète ✓ ; intégration succès + échec vus rouges ✓ (4 routes) ; aucun parcours e2e modifié ; prévention consignée (`conventions/csharp.md#trace-role-de-la-boite-visee`) ✓.
+- 4b : `## E2E log` vert (socle, deux voies). 4c : aucun impact.
+
+## Merged
+- Date : 2026-12-23 (`/merge task-594 --i-tested`, humain)
+- `api-mail` : PR #437 squash-mergée → `0de9556ac72dbd25769049ba3f2f1eab77251caf` ; branche `fix/hpf-task-594-bug-la-trace-d-ajout-d-une-boite` supprimée (distante)
+- CI `develop` : ✓ https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/51385286767
+- Nuit e2e : nuit du 2026-12-23 verte
