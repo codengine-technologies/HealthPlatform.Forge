@@ -462,7 +462,12 @@ def main(args):
         return 1
     if done is not None:
         return done
-    manual = args in (['manual'],['manual','--check'])
+    manual = args in (['manual'],['manual','--check'],['manual','--v3-only'])
+    if args==['manual','--v3-only']:
+        if flow.mode() not in flow.ENABLED:
+            print('--v3-only exige la V3 en ASSISTED ou AUTO.')
+            return 1
+        flow.ONLY_V3 = True
     if not manual and args not in (['tick'],['precheck']):
         return 64
     if not (CFG['enabled'] or (STATE/'enabled').is_file()):

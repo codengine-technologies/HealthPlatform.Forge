@@ -97,6 +97,14 @@ class Remote:
         return dict(answer, campaign=uuid.uuid4().hex)
 
 
+def v3_off(case):
+    """Le mode V3 réel de config.json (ASSISTED depuis le 2026-12-23) ne fuit pas dans les tests : V2 seule par défaut,
+    les tests V3 posent leur mode eux-mêmes. Sans cela, 48 tests tombaient au changement de configuration."""
+    pin = patch.dict(h.CFG, v3=dict(h.CFG.get('v3', {}), mode='OFF'))
+    pin.start()
+    case.addCleanup(pin.stop)
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -108,6 +116,7 @@ class Base(unittest.TestCase):
         self.cfg = patch.dict(h.CFG['v2'], CFG)
         self.cfg.start()
         self.addCleanup(self.cfg.stop)
+        v3_off(self)
         # Aucun Telegram pendant les tests ; la publication elle-même n'en envoie jamais (seul le bilan de vague).
         self.origin = []
         guard = patch.object(r, 'notify', side_effect=AssertionError('notification réelle'))
@@ -744,6 +753,7 @@ class Migration(unittest.TestCase):
     """Base V1 fictive reprenant la forme des trois investigations du 21 décembre 2026."""
 
     def setUp(self):
+        v3_off(self)
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)

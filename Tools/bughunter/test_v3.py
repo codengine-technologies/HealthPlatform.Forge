@@ -42,6 +42,42 @@ class Protocol(unittest.TestCase):
                 policy.check_test(diff(), bad, 'SETUP')
         policy.check_test(diff(), diff(SIX), 'SETUP')
 
+    def test_client_forbidden_words_are_in_protocol(self):
+        # BH-d285080752cc8529, 2026-12-23 : Codex a nommé HttpClient faute de connaître la liste.
+        from . import clients
+        text = (Path(clients.__file__).parent / 'V3-protocol.md').read_text('utf8')
+        mode = text[text.index('- CLIENT'):]
+        mode = mode[mode.index('contient l'):mode.index('Pour simuler')]
+        for word in clients.FORBIDDEN + clients.FORBIDDEN_MARKS:
+            needle = 'trois accents graves' if word == '\x60' * 3 else word
+            self.assertIn(needle, mode, word)
+        with self.assertRaises(ValueError):
+            clients.spec("import { HttpClient } from '@angular/common/http'\n"
+                         "it('BugHunter observable', () => {\n  expect(1).toBe(1)\n  expect(2).toBe(3)\n})\n")
+
+    def test_client_replay_failure_keeps_output_tail(self):
+        # Profil weda2, 2026-12-23 : « Rapport Vitest indisponible » sans la sortie, la cause restait inconnue.
+        import re
+        import subprocess
+        from . import clients
+        done = subprocess.CompletedProcess([], 1, stdout='\x1b[31mRUN\x1b[0m\n' + 'ligne\n' * 10,
+                                           stderr='Error: Cannot find module x\n')
+        cause = clients.tail(done)
+        self.assertTrue(cause.startswith('code 1 : '))
+        self.assertIn('Cannot find module x', cause)
+        self.assertNotIn('\x1b', cause)
+        with patch.object(clients.audit, 'SENSITIVE', [('jeton', re.compile('Cannot find'))]):
+            self.assertEqual(clients.tail(done), 'code 1, sortie sensible écartée')
+
+
+GENERIC_CODE = ['public class BugHunterTests {', '[Fact]', 'public void Compteur() {', FIVE,
+                'Assert.NotNull(avant);', 'Assert.Equal(0, apres); }', '}']
+
+
+def generic_diff(code=GENERIC_CODE, path='tests/Demo.Tests/BugHunterTests.cs'):
+    return (f'diff --git a/{path} b/{path}\nnew file mode 100644\nindex 000..123\n--- /dev/null\n+++ b/{path}\n'
+            f'@@ -0,0 +1,{len(code)} @@\n' + ''.join('+' + s + '\n' for s in code))
+
 
 class Cycle(Base):
     def setUp(self):
@@ -153,6 +189,52 @@ class Cycle(Base):
         self.first(verdict('INVALID_USER_RECIPE'))
         self.investigate(Remote(remediate=[correction()]))
         self.assertEqual(self.state()['reason'], 'NO_PROGRESS')
+
+    def test_refusal_awaits_human(self):
+        # BH-2cb7f79823376216, 2026-12-23 : refus motivé, prévu par le protocole, classé INVALID_RESPONSE.
+        self.first(verdict('MISSING_FINAL_STATE_CHECK'))
+        refusal = dict(details=dict(changes={}, justification='Le fichier de preuve existe déjà dans le dépôt.'),
+                       diffs={})
+        self.investigate(Remote(remediate=[refusal]))
+        state = self.state()
+        self.assertEqual((state['state'], state['reason']), (flow.HUMAN, 'REMEDIATION_IMPOSSIBLE'))
+        self.assertEqual(state['justification'], 'Le fichier de preuve existe déjà dans le dépôt.')
+        self.assertEqual(state['cycles'], 1)
+        self.assertFalse(self.settle())
+
+    def test_generic_proof_relocated(self):
+        # BugHunterTests.cs existe dans api-mail depuis task-587 : le worker refuse un fichier déjà présent.
+        found = discovery(d=generic_diff())
+        remote = Remote(discover=[found], replay=[replay(run(line=6))] * 2,
+                        review=[verdict('MISSING_FINAL_STATE_CHECK')])
+        self.investigate(remote)
+        aid = self.anomalies()[0]['id']
+        name = 'BugHunter' + aid.replace('-', '').capitalize() + 'Tests'
+        refusal = dict(details=dict(changes={}, justification='Contrôle final à établir.'), diffs={})
+        remote = Remote(remediate=[refusal])
+        self.investigate(remote)
+        sent = remote.calls[0][2]['diff']
+        self.assertIn(f'+++ b/tests/Demo.Tests/{name}.cs', sent)
+        self.assertIn(f'+public class {name} {{', sent)
+        self.assertNotIn('BugHunterTests', sent)
+        a = self.anomalies()[0]
+        self.assertEqual(a['test'], f'Demo.Tests.{name}.Compteur')
+        self.assertEqual(self.state()['proposal']['diff'], a['diff'])
+        self.assertEqual(policy.target(a['diff']), 'Assert.Equal(0, apres); }')
+        with h.tx(self.db) as db:
+            phases = [x[0] for x in db.execute('select phase from bh_log where id=? order by seq', (aid,))]
+        self.assertEqual(phases.count('relocate'), 1)
+
+    def test_specific_or_client_proof_not_relocated(self):
+        code = [s.replace('BugHunterTests', 'BugHunterCompteurTests') for s in GENERIC_CODE]
+        specific = dict(repo='api-mail', id='BH-0123456789abcdef', test='Demo.Tests.BugHunterCompteurTests.Compteur',
+                        diff=generic_diff(code, 'tests/Demo.Tests/BugHunterCompteurTests.cs'))
+        client = dict(specific, repo='client-angular', diff=generic_diff(), test='Demo.Tests.BugHunterTests.Compteur')
+        without_class = dict(specific, diff=diff(), test='Demo.Tests.BugHunterTests.Compteur')
+        for a in (specific, client, without_class):
+            before = dict(a)
+            self.assertFalse(flow.relocate(None, a, dict(proposal={}), 0))
+            self.assertEqual(a, before)
 
     def test_reject_injection(self):
         self.first(verdict('INVALID_USER_RECIPE'))
@@ -472,6 +554,28 @@ class Campaign(Base):
         v.investigate(ctx)
         self.assertEqual(len(remote.calls), 4)
         self.assertEqual(self.claim()['kind'], 'discover')
+
+    def test_v3_only_skips_discovery(self):
+        # 2026-12-23 : une part de découverte à 1 % n'empêchait pas la découverte (partage par retard de session).
+        with patch.object(flow, 'ONLY_V3', True):
+            self.assertIsNone(self.claim())
+        remote = Remote(discover=[discovery()], replay=[replay(ASSERTION)]*2, review=[verdict('INVALID_USER_RECIPE')])
+        self.investigate(remote)
+        job = self.claim()
+        ctx = self.ctx(job, remote)
+        ctx.deadline = time.time()
+        v.investigate(ctx)
+        with patch.object(flow, 'ONLY_V3', True):
+            self.assertEqual(self.claim()['kind'], 'remediate')
+
+    def test_v3_only_requires_v3(self):
+        from . import night
+        with patch.object(night, 'STATE', self.root), patch.object(night, 'DB', self.db), \
+                patch.dict(h.CFG['v3'], mode='OFF'), patch('builtins.print') as output, \
+                patch.object(flow, 'ONLY_V3', False):
+            self.assertEqual(night.main(['manual', '--v3-only']), 1)
+            output.assert_called_with('--v3-only exige la V3 en ASSISTED ou AUTO.')
+            self.assertFalse(flow.ONLY_V3)
 
     def test_creation_requires_accepted_digest(self):
         remote = Remote(discover=[discovery()], replay=[replay(ASSERTION)]*2, review=[verdict()])

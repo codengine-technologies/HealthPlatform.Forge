@@ -5,9 +5,13 @@ from pathlib import Path
 from unittest.mock import patch
 from . import hunter as h, night, qualification as q, worker
 from .isolation import mounts
+from .test_v2 import v3_off
 
 
 class Controls(unittest.TestCase):
+    def setUp(self):
+        v3_off(self)
+
     def test_bug_task_name_and_matching(self):
         title = 'Le brouillon disparaît'
         marked = '[BUG] '+title
