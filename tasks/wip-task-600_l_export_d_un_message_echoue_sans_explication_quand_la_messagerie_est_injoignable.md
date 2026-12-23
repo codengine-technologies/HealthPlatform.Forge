@@ -429,6 +429,9 @@ Autres survivants (reste des fichiers modifiés) : 11.
 - Final : 0 erreur / 13 warnings (inchangé), `nx lint mss-lib` code 0.
 - Itérations : 0 / 5 — aucun fix, aucun commit. Build / tests : vert de /develop inchangé (42898899).
 
+## Lint mobile log
+- skipped — client-mobile non touché par la task
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-600 --sync` — ne pas éditer à la main)*
@@ -441,6 +444,7 @@ Autres survivants (reste des fichiers modifiés) : 11.
 | /sonar | ok | 42 min 06 s | 1 (1 min 45 s) | 5 (35 min 26 s) | 2 (1 min 29 s) | 1 itération(s), api-mail 1B/5T |
 | /mutation | ok | 24 min 06 s | — | — | — | mutation ×1 (20 min 02 s), partiel (borne de durée) |
 | /lint-angular | ok | 2 min 16 s | — | — | — | lint clean (0 erreur) |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | **Total cycle** | | **1 h 57 min** | **16 (9 min 40 s)** | **10 (1 h 50 min)** | **2 (1 min 29 s)** | |
 
 Autres commandes mesurées : lint ×1 (41 s)

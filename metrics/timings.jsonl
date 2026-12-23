@@ -18262,3 +18262,5 @@
 {"ts":"2026-12-23T19:16:54+01:00","run_id":"-","type":"step_start","task":"task-600","step":"lint-angular"}
 {"ts":"2026-12-23T19:17:36+01:00","run_id":"-","type":"cmd","task":"task-600","step":"lint-angular","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx nx run-many -t lint --projects=mss-lib","duration_ms":41251,"exit_code":0}
 {"ts":"2026-12-23T19:19:10+01:00","run_id":"-","type":"step","task":"task-600","step":"lint-angular","status":"ok","note":"lint clean (0 erreur)","iterations":0,"duration_ms":136034}
+{"ts":"2026-12-23T19:19:20+01:00","run_id":"-","type":"step_start","task":"task-600","step":"lint-mobile"}
+{"ts":"2026-12-23T19:19:20+01:00","run_id":"-","type":"step","task":"task-600","step":"lint-mobile","status":"skipped","note":"client-mobile non touché","iterations":null,"duration_ms":259}
