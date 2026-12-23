@@ -387,6 +387,14 @@ Serena : utilisé par le relecteur (3 recherches, dont 2 abouties ; repli git gr
 - Étape 8 : api-mail fusionné avec `origin/develop` (`ecb60457`, poussé), build + suite complète verts, vert marqué `--by review`. client-angular fusionné avec `origin/feature/nova-mss-weda-integration` sans conflit, mais `mss-lib:test` **rouge** : `design-tokens.spec.ts` (`chat-bubble.component.scss:63`, commit d'intégration `4bcf114a`) et `mail-button-names.spec.ts` (`mail-list showPendingBiology()`, commit d'intégration `9ebb7631`). Les deux specs sont aussi rouges sur `origin/feature/nova-mss-weda-integration` seule (copie jetable, 2 rouges sur 15).
 - Fusion Angular non poussée, branche remise sur `42898899` (`git reset --keep`). Aucune PR ouverte. Décision humaine : `questions/task-600.md`.
 
+### Passage 4 (validation finale, reprise après décision humaine du 2026-12-23) — APPROVED
+
+- Décision humaine (option 1 de `questions/task-600.md`) : les deux tests de garde `mss-lib` corrigés sur l'intégration (`e0909e7b`).
+- api-mail : vert de /review réutilisé (`ecb60457`, fusion d'`origin/develop`, suite complète verte), `origin/develop` inchangé depuis.
+- client-angular : `origin/feature/nova-mss-weda-integration` (jusqu'à `e0909e7b`) fusionné sans conflit (`df52ab7e`, poussé), build + `nx run-many -t test` verts (13 tâches), vert marqué `--by review`.
+- Diff depuis l'approbation (passage 2) : seulement les fusions des branches d'intégration, code relu dans ses propres cycles — rien à relire.
+- DOD, 4a (règle 1b), 4b (`## E2E log` vert, socle + E2E-DETAIL-009), 4c (aucun impact) : tenus.
+
 ## Sonar log
 - Serveur 26.12.0 (`sonar.token`). Analyse complète sur api-mail `87b4302e` : build Release, cinq suites avec couverture OpenCover (domain 389, application 5 020, infrastructure 765, api 1 550, integration 1 725, toutes vertes).
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 97,0 %. Aucune issue sur la période de code nouveau, aucun hotspot. Les quatre fichiers de production de la task (`MailExportController.cs`, `ImapService.cs`, `MailExportService.cs`, `MailServerOutage.cs`) : 100 % de couverture du code nouveau, 0 ligne ni condition non couverte.
@@ -467,6 +475,11 @@ Socle + 1 scénario créé — E2E-DETAIL-009.
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
+## PRs
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/440 — label `awaiting-human-merge`
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12856 — cible `feature/nova-mss-weda-integration`, label `awaiting-human-merge`
+- Ordre de merge : api-mail d'abord (règle 11, même US).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-600 --sync` — ne pas éditer à la main)*
@@ -481,7 +494,7 @@ Socle + 1 scénario créé — E2E-DETAIL-009.
 | /lint-angular | ok | 2 min 16 s | — | — | — | lint clean (0 erreur) |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 10 min 07 s | — | — | — | e2e ×2 (3 min 21 s), socle + E2E-DETAIL-009, vert |
-| /review | failed | 38 min 50 s | 2 (1 min 27 s) | 2 (36 min 47 s) | — | api-mail 1B/1T, client-angular 1B/1T, suite client-angular rouge, préexistante sur l'intégration — questions/ |
-| **Total cycle** | | **2 h 46 min** | **18 (11 min 08 s)** | **12 (2 h 27 min)** | **2 (1 min 29 s)** | |
+| /review | ok | 3 min 43 s | 3 (2 min 14 s) | 3 (38 min 55 s) | — | api-mail 1B/1T, client-angular 2B/2T |
+| **Total cycle** | | **2 h 11 min** | **19 (11 min 55 s)** | **13 (2 h 29 min)** | **2 (1 min 29 s)** | |
 
 Autres commandes mesurées : lint ×1 (41 s)
