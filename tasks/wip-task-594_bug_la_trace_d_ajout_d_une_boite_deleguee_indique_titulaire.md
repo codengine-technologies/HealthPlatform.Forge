@@ -1,11 +1,42 @@
 # task-594 — [BUG] La trace d’ajout d’une boîte déléguée indique « titulaire »
 
 **Repos**: api-mail
+**Couloir**: forge-3
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
 **Priorité**: **3**
 **Origine**: BugHunter BH-c8de58fc31cfc335 (P2)
+
+## 🩺 Explication métier — Point de vue du médecin
+
+### Imaginez la situation
+
+Vous remplacez un confrère. Depuis votre messagerie personnelle, vous ajoutez sa boîte avec son autorisation.
+
+### Le problème
+
+Le journal peut vous désigner comme titulaire de cette boîte alors que vous intervenez par délégation.
+
+### Le risque pour vous
+
+En relisant le journal, votre confrère pourrait se méprendre sur votre rôle au moment de l’ajout.
+
+### Le comportement attendu
+
+Le journal doit indiquer que vous avez ajouté la boîte en tant que délégataire.
+
+### Comment vérifier la correction
+
+1. Dans « Mes messageries MSSanté », choisissez « Ajouter une BAL déléguée ».
+2. Saisissez une autre adresse de test autorisée et choisissez « Rattacher la BAL déléguée ».
+3. Retrouvez cet ajout dans le journal. Vérifiez votre nom et votre rôle de délégataire.
+
+### Niveau de preuve
+
+Dans le test, le nom de l’auteur était correct. Seul son rôle était contradictoire. L’enregistrement dans le journal reste à contrôler. Défaut reproduit lors de deux essais automatisés. Le résultat à l’écran reste à vérifier.
+
+## Périmètre du correctif
 
 Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-c8de58fc31cfc335).
 
@@ -219,3 +250,17 @@ Banc de recette avec annuaire, opérateur et registre simulés. Le médecin est 
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-594.md.
 
 Empreinte BugHunter c8de58fc31cfc3359a43afbccc44e6eb5f9d3ec6b62a1256c7c7f0980da97e3f
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-588-bug-la-boite-detachee-est-signalee-comme (task-588 en done-) → develop @a0d42a62.
+
+- `api-mail` (pushed) : fix/hpf-task-594-bug-la-trace-d-ajout-d-une-boite — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-594-bug-la-trace-d-ajout-d-une-boite
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-594 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 34 s | — | — | — | — |
+| **Total cycle** | | **34 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |

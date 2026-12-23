@@ -41,6 +41,8 @@ create table if not exists bh_anomalies(
   repairs_done text default '[]', visits integer default 0, vms text default '[]', last_vm text,
   due real default 0, review text, task text, draft text, known integer default 0, multiple integer default 0,
   origin text, proofs text default '[]', discovered real, investigated real, updated real);
+create table if not exists bh_business(
+  anomaly text primary key, sha text not null, story text not null);
 create table if not exists bh_jobs(
   token text primary key, session text, kind text, anomaly text, unit text, vm text, phase text,
   started real, ended real, outcome text, category text);
@@ -122,6 +124,9 @@ def attempt(db, now, *, anomaly, token, kind, vm=None, campaign=None, session=No
 def decide(db, a, now, *, session=None, token=None):
     """Applique la politique (routing.plan) et trace la décision quand elle change."""
     before = (a.get('operation'), a.get('next_action'), a.get('decision'))
+    from . import flow
+    if flow.get(db, a['id']):
+        return a
     a.update(r.plan(a, cfg()))
     if (a['operation'], a['next_action'], a['decision']) != before:
         event(db, now, session=session, token=token, anomaly=a['id'], unit=a.get('unit'), phase='decision',
@@ -134,8 +139,22 @@ def upsert(db, found, *, unit, unit_id, versions, token, now, proof=None, candid
     """Une empreinte = une anomalie. Une nouvelle observation ne dégrade jamais une preuve acquise."""
     old = db.execute('select * from bh_anomalies where fingerprint=?', (found['fp'],)).fetchone()
     candidate = candidate or {}
+    from . import flow
+    if old and flow.mode() in flow.ENABLED and old['confidence_reason'] != 'HUMAN_REJECTED':
+        # Même texte ne vaut pas même défaut. Identité stable pour le même cas au même SHA.
+        identity = (found['repo'], versions.get(found['repo']), found.get('site'), candidate.get('test'),
+                    h.digest(diff), unit.get('scenario'))
+        previous = (old['repo'], old['sha'], old['site'], old['test'], h.digest(old['diff']), old['scenario'])
+        if identity != previous or not candidate.get('test'):
+            found = dict(found, fp=h.digest([found['fp'], identity, unit_id]))
+            old = db.execute('select * from bh_anomalies where fingerprint=?', (found['fp'],)).fetchone()
     if old:
         a = load(old)
+        if flow.get(db, a['id']):
+            if proof and proof not in a['proofs']:
+                a['proofs'].append(proof)
+                store(db, a, now)
+            return a
         if a['confidence'] == 'REJECTED' and found['confidence'] == 'PROBABLE' and \
                 a['confidence_reason'] != 'HUMAN_REJECTED':
             # Une nouvelle preuve expérimentale rouvre une hypothèse écartée par les rejeux ; l'historique reste.
@@ -352,6 +371,9 @@ def select(db, night, now, duration, count, budget):
                  json_extract(unit,'$.bucket')!=?, json_extract(unit,'$.score') desc, id limit 1""",
                        (h.bucket(count),)).fetchone()
     retake = interrupted_units(db, now)
+    from . import flow
+    if flow.mode() in flow.ENABLED:
+        return flow.select(db, night, now, duration, count, budget, fresh, pending, retake)
     # Ordre stable : niveau 0, puis reprises techniques (anomalies et unités), puis le reste.
     work = sorted([(tier(a), 0, a) for a in pending] + [(1, 1, u) for u in retake], key=lambda x: x[:2])
     if work and (used < cap or fresh is None):
