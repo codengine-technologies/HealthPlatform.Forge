@@ -313,6 +313,10 @@ B1 (récidive au passage 2) : corrigé, pas revenu. Règle 1b : « Voir les rés
 #### Arbitrage humain
 - aucun.
 
+## Mutation log
+
+**Mutation : sautée** — aucun fichier de production d'api-mail modifié.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-601 --sync` — ne pas éditer à la main)*
@@ -323,6 +327,7 @@ B1 (récidive au passage 2) : corrigé, pas revenu. Règle 1b : « Voir les rés
 | /develop | ok | 12 min 39 s | 4 (2 min 25 s) | 6 (38 min 58 s) | — | client-mobile 2B/3T, api-mail 1B/2T, client-angular 1B/1T, reprise 2 |
 | /review-code | ok | 2 min 13 s | — | — | — | — |
 | /sonar | skipped | 0.3 s | — | — | — | aucun fichier analysé par Sonar |
-| **Total cycle** | | **15 min 46 s** | **4 (2 min 25 s)** | **6 (38 min 58 s)** | **0 (0.0 s)** | |
+| /mutation | skipped | 4.6 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production modifié |
+| **Total cycle** | | **15 min 50 s** | **4 (2 min 25 s)** | **6 (38 min 58 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×6 (38 min 53 s)
