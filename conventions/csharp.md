@@ -4282,3 +4282,33 @@ Le même test attendait `MAILBOX_PSC_MISMATCH` pour une boîte en échec d'authe
 **Preuve** : `StaleClientEmailMailboxManagementIntegrationTests` (vraie sélection, vrai verrou, registre PostgreSQL),
 rouge sur `develop` (`MAILBOX_PSC_MISMATCH` pour la boîte détachée), vert après le correctif ; mutations du motif
 `AuthFailing` et du cas par défaut rouges sur leurs assertions.
+
+---
+
+## verdict-du-serveur-imap — un déplacement compte, range et trace ce que le serveur a confirmé, pas ce que la demande listait
+
+**Occurrences : 1** (task-597, BugHunter BH-7f5ac197bd80231b)
+
+`ImapFolderService.BulkMoveEmailsAsync` traçait en succès **chaque UID demandé**, et `PrepareMoveGestureAsync` rangeait
+chaque message relevé avant le MOVE, sans lire la correspondance `COPYUID` que Dovecot rendait. Un message rangé
+ailleurs par un autre client IMAP (la base de la boîte le porte encore dans la Boîte de réception jusqu'à la
+synchronisation) était compté « déplacé » dans le bilan de la recherche, sortait de « À traiter » au nom de la
+personne, et le journal d'audit portait un déplacement qui n'avait pas eu lieu (règle 14). Le déplacement unitaire
+rendait 200 avec un UID 0 dans le même cas. Trois routes partageaient la cause.
+
+**Consigne** :
+- Une commande IMAP qui agit sur un ensemble d'UID (MOVE, COPY, STORE, EXPUNGE) rend **son** verdict : avec UIDPLUS,
+  `COPYUID` nomme les messages déplacés. Le bilan, le geste de traitement et la trace d'audit se calculent sur ce
+  verdict (`MoveOutcome.MovedUids` / `NotMovedUids`), jamais sur la liste demandée ni sur la base locale, qui peut
+  retarder sur le serveur.
+- Distinguer « le serveur a répondu sans ce message » (UIDPLUS, ou correspondance non vide) de « le serveur ne dit
+  rien » (pas d'UIDPLUS) : seul le second garde l'ancien comportement, tout compté déplacé.
+- Un message non déplacé se trace en échec (`Success = false`, motif), au nom de la personne, et se nomme dans le
+  bilan (`not_found` : il n'est plus dans le dossier, le retenter échouerait pareil).
+- La preuve d'intégration fait ranger le message par **un autre client IMAP** sur le vrai Dovecot, sans relire la
+  Boîte de réception par l'API (la base doit encore le porter : l'affirmer en prémisse), puis lit la réponse, l'état
+  de traitement servi et les traces du vrai `AuditService`.
+
+**Preuve** : `FolderOperationsEndToEndTests.*_AMessageMovedElsewhereByAnotherClient_*` (bulk-actions, bulk/move,
+move unitaire), rouges par mutation du verdict (`ConfirmedMove`, garde UIDPLUS du déplacement unitaire) et du filtre
+du geste (`PrepareMoveGestureAsync`) ; `ImapFolderServiceConfirmedMoveTests`.

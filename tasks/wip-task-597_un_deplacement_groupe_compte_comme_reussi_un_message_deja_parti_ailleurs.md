@@ -40,7 +40,7 @@ Le test a compté deux réussites pour un seul déplacement. Le statut final des
 
 ## Périmètre du correctif
 
-Correctif limité au dépôt api-mail, une seule cause (BugHunter BH-7f5ac197bd80231b) : un déplacement IMAP dont la correspondance UIDPLUS est partielle compte, trace et range tous les UID demandés. Périmètre élargi par la contre-analyse du 2026-12-23 aux trois routes qui partagent la cause : `POST api/v1/mail/bulk-actions` (bilan, geste, trace), `PUT …/emails/bulk/move` et `PUT …/emails/{uid}/move` (geste et trace ; forme JSON inchangée).
+Correctif limité au dépôt api-mail, une seule cause (BugHunter BH-7f5ac197bd80231b) : un déplacement IMAP dont la correspondance UIDPLUS est partielle compte, trace et range tous les UID demandés. Périmètre élargi par la contre-analyse du 2026-12-23 aux trois routes qui partagent la cause : `POST api/v1/mail/bulk-actions` (bilan, geste, trace), `PUT …/emails/bulk/move` (geste et trace ; forme JSON inchangée) et `PUT …/emails/{uid}/move` (geste et trace ; 404 problem+json quand le message n'était plus dans le dossier).
 
 ## Contre-analyse (2026-12-23)
 
@@ -79,9 +79,10 @@ Relecture par Claude de la fiche BugHunter (`agents/contre-analyse.md`), sur `or
 - **Q4 — Chemin sensible.** Trace d'audit (règle 14) : un UID non déplacé ne doit plus produire de trace de succès ;
   le dire par une trace `Success = false` avec motif, au nom de la personne. Concurrence IMAP : distinguer un
   serveur **sans UIDPLUS** (aucune correspondance : on ne sait pas, comportement actuel conservé, tout est compté
-  déplacé) d'une correspondance UIDPLUS **explicite** (seuls ses UID sources sont déplacés). Contrat : les routes
-  `bulk/move` et `{uid}/move` gardent leur forme JSON (tableau des nouveaux UID, nouvel UID) — aucun champ retiré,
-  `contract_impact.py check` doit rester sans impact. Pas de migration.
+  déplacé) d'une correspondance UIDPLUS **explicite** (seuls ses UID sources sont déplacés). Contrat : la route
+  `bulk/move` garde sa forme JSON (tableau des nouveaux UID) ; `{uid}/move` répond 404 problem+json « message
+  introuvable » quand le serveur UIDPLUS n'a pas déplacé le message (le contrat existant d'un message absent ; les deux
+  clients traitent déjà l'erreur de cette route). Aucun champ retiré, `contract_impact.py check` doit rester sans impact. Pas de migration.
 - **Q5 — Test fourni.** Le Fact BugHunter assemble contrôleur et services sur des substituts (transport IMAP,
   dépôts, audit) : c'est une preuve, pas le test de non-régression. `/develop` le reprend comme preuve rouge, et
   écrit en plus un test d'intégration par route touchée (règle 1b), sur la vraie pile avec le serveur IMAP de test
@@ -127,7 +128,7 @@ Le contrôleur renvoie deux succès et aucun échec. Le service demande le trait
 Le bilan compte un succès et mentionne INBOX/7 en échec avec un motif. Seul m8 reçoit le geste « rangé » et seul le déplacement de l’UID 8 est tracé comme réussi.
 
 ## Critères d'acceptation
-Pour le lot partiel, Succeeded vaut 1, Failed contient uniquement INBOX/7 avec un motif, la liste des messages traités par rangement vaut [m8] et la liste des UID sources tracés en succès vaut [8]. Le témoin INBOX/9 déjà absent donne zéro succès et un échec not_found sans MOVE, traitement ni succès tracé. Sur `PUT …/emails/bulk/move` et `PUT …/emails/{uid}/move`, un UID absent de la correspondance UIDPLUS ne reçoit ni le geste « rangé » ni une trace de succès (une trace d'échec au nom de la personne à la place), sans changement de la forme JSON de la réponse. Sans UIDPLUS (aucune correspondance), le comportement actuel est conservé.
+Pour le lot partiel, Succeeded vaut 1, Failed contient uniquement INBOX/7 avec un motif, la liste des messages traités par rangement vaut [m8] et la liste des UID sources tracés en succès vaut [8]. Le témoin INBOX/9 déjà absent donne zéro succès et un échec not_found sans MOVE, traitement ni succès tracé. Sur `PUT …/emails/bulk/move` et `PUT …/emails/{uid}/move`, un UID absent de la correspondance UIDPLUS ne reçoit ni le geste « rangé » ni une trace de succès (une trace d'échec au nom de la personne à la place). `bulk/move` garde la forme JSON de sa réponse ; `{uid}/move` répond 404 problem+json. Sans UIDPLUS (aucune correspondance), le comportement actuel est conservé.
 
 ## Preuve automatisée
 Test mss.mail.api.tests.BugHunterArchivagePartielTests.SeulLeMessageDeplaceVersArchiveCompteCommeRange dans tests/mss.mail.api.tests/BugHunterArchivagePartielTests.cs, à ajouter tel quel au dépôt api-mail (données synthétiques) :
@@ -299,7 +300,7 @@ Contrat vérifié dans dtos-mss/BulkMailActionResultDto.cs:5-16 et 23-36, api-ma
 ## Pistes de correction
 Conserver les UID sources confirmés jusqu’au calcul du bilan et les utiliser pour le traitement et les traces. Distinguer une correspondance partielle explicite du cas où le serveur ne fournit aucune correspondance.
 
-Précautions (contre-analyse du 2026-12-23) : corriger à la source, dans `ImapFolderService.BulkMoveEmailsAsync` et `MoveEmailAsync`, pour que les trois routes en profitent ; le geste « rangé » (`PrepareMoveGestureAsync`) ne s'applique qu'aux UID confirmés. Une trace d'échec pour l'UID non déplacé, au nom de la personne (règle 14). Forme JSON des routes `bulk/move` et `{uid}/move` inchangée, vérifiée par `contract_impact.py check`.
+Précautions (contre-analyse du 2026-12-23) : corriger à la source, dans `ImapFolderService.BulkMoveEmailsAsync` et `MoveEmailAsync`, pour que les trois routes en profitent ; le geste « rangé » (`PrepareMoveGestureAsync`) ne s'applique qu'aux UID confirmés. Une trace d'échec pour l'UID non déplacé, au nom de la personne (règle 14). Forme JSON de `bulk/move` inchangée, `{uid}/move` en 404 problem+json pour un message absent, vérifié par `contract_impact.py check`.
 
 ## Recette après correction
 1. Rejouer le lot partiel et le témoin selon les critères ci-dessus. 2. Inverser les UID concernés et vérifier que l’échec suit l’UID absent. 3. Avec deux correspondances, obtenir deux succès, deux traitements et deux traces de succès, sans échec. 4. Au retour en Réception, m7 reste à traiter et m8 conserve son traitement, sans autre geste. 5. Vérifier séparément qu’un déplacement complet sans UIDPLUS reste possible.
@@ -359,9 +360,44 @@ Empreinte BugHunter 7f5ac197bd80231b74008b5ddec7642ac50d32322b5cec4f6707f08ddba1
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /start | en cours | — | — | — | — | — |
+| /start | ok | 2 min 12 s | — | — | — | — |
 | /contre-analyse | ok | 1 min 34 s | — | — | — | élargie, mineur, occasionnel |
-| **Total cycle** | | **1 min 34 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **3 min 47 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
 
 ## Branches
 - `api-mail` (pushed) : fix/hpf-task-597-un-deplacement-groupe-compte-comme — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-597-un-deplacement-groupe-compte-comme
+
+## Develop log
+
+- Repos touched : api-mail
+- DTOs published : no DTO change
+- Interop published : no interop change
+- Serena : non utilisé (localisation et appelants par `git grep` : `PrepareMoveGestureAsync`, `BulkMoveEmailsAsync`, `MoveEmailAsync`, `MoveOrCopyFallbackAsync`)
+- Cause, corrigée à la source (`ImapFolderService`) : le déplacement traçait en succès, et ses appelants rangeaient, chaque UID **demandé**, sans lire la correspondance `COPYUID` du serveur. Désormais `BulkMoveEmailsAsync` rend un `MoveOutcome` (UID déplacés, non déplacés, nouveaux UID) calculé sur cette correspondance quand le serveur a UIDPLUS ou en rend une non vide ; sans UIDPLUS ni correspondance, tout reste compté déplacé (comportement d'avant). `MoveEmailAsync` rend 404 « Email not found » quand un serveur UIDPLUS ne nomme aucun nouvel UID. Un UID non déplacé reçoit une trace `MailMove` en échec au nom de la personne (règle 14). `PrepareMoveGestureAsync` rend une action qui reçoit les UID réellement déplacés.
+- Trois routes, une cause : `POST api/v1/mail/bulk-actions` (bilan : le message parti est en échec `not_found`, non retentable), `PUT …/emails/bulk/move` (réponse : tableau des nouveaux UID, forme inchangée), `PUT …/emails/{uid}/move` (404 problem+json).
+- `contract_impact.py check` : aucun impact (api-mcp, client-mobile, client-angular), avertissements de lecture tolérante préexistants.
+- Preuve déplacée : `tests/mss.mail.api.tests/BugHunterArchivagePartielTests.cs` (task file) → `tests/mss.mail.api.tests/Controllers/V1/BulkMovePartialMapTests.cs` (`mss.mail.api.tests.Controllers.V1.BulkMovePartialMapTests.SeulLeMessageDeplaceVersArchiveCompteCommeRange`). Vue rouge sur le code d'avant : `Expected (1, "INBOX/7", "m8", "8") / Actual (2, "", "m7,m8", "7,8")`, verte après.
+- Tests d'intégration (règle 1b), vrai Dovecot + PostgreSQL de la boîte, un autre client IMAP range le message du confrère dans « Classement » sans relecture de la Boîte de réception par l'API (prémisse affirmée : la base le porte encore) :
+  - `FolderOperationsEndToEndTests.BulkActions_AMessageMovedElsewhereByAnotherClient_IsNamedNotFound_NeitherTidiedNorTracedAsMoved`
+  - `FolderOperationsEndToEndTests.BulkMove_AMessageMovedElsewhereByAnotherClient_IsNeitherTidiedNorTracedAsMoved`
+  - `FolderOperationsEndToEndTests.SingleMove_AMessageMovedElsewhereByAnotherClient_Is404ProblemJson_NeitherTidiedNorTracedAsMoved`
+  Chacun lit la réponse réelle, les messages sur Dovecot, l'état de traitement servi par la page d'en-têtes et les traces du vrai `AuditService`. Le chemin nominal (succès) reste couvert par `MovingThe120ConfirmedResults_…`, `BulkMovesOutOfTheInbox_HandleTheMessages_AsTidied` et `TheDelegateMovesThreeResults_…`.
+- Preuves rouges par mutation (restaurées depuis une copie, 2026-12-23) :
+  1. `ImapFolderService.ConfirmedMove` : `if (!answered)` → `if (answered || !answered)`, et garde UIDPLUS du déplacement unitaire neutralisée (`&& uid < 0`) → les 3 tests d'intégration rouges sur leur assertion prévue (bulk-actions : `Succeeded` 2 au lieu de 1 ; bulk/move : deux traces de succès ; move unitaire : 200 au lieu de 404), 3 tests de `ImapFolderServiceConfirmedMoveTests` rouges, preuve BugHunter rouge.
+  2. `MailHandlingService.PrepareMoveGestureAsync` : filtre `moved.Contains(t.Uid)` → `… || moved.Count > 0` → bulk-actions et bulk/move rouges (« Expected: Not Move / Actual: Move » sur le message du confrère), `PrepareMoveGestureAsync_OnlyTheMessagesTheServerMoved_AreTidiedByThePerson` rouge.
+- Tests unitaires : `ImapFolderServiceConfirmedMoveTests` (correspondance partielle, vide avec UIDPLUS, absente sans UIDPLUS ; déplacement unitaire avec et sans UIDPLUS), `MailHandlingServiceTests.PrepareMoveGestureAsync_OnlyTheMessagesTheServerMoved_…` et `…_NothingMoved_TidiesNothing`, `BulkMailActionServiceTests.AMessageThatLeftBeforeTheMove_IsNamedNotFound_AndOnlyTheMovedOnesAreTidied`. Tests existants adaptés au nouveau type de retour.
+- Scénario e2e : sans objet. Le parcours nominal du médecin ne change pas ; le cas corrigé est une course entre deux clients IMAP, qu'un scénario de navigateur ne sait pas provoquer. La preuve est l'intégration ci-dessus.
+- frontend-design : sans objet (aucun gabarit, style ni libellé Angular / Ionic touché)
+- Prévention (règle d'or) : `conventions/csharp.md`, entrée « verdict-du-serveur-imap ».
+- Contrôles mécaniques §Q 2b : un S125 (« ; » dans un commentaire) et une ligne de plus de 150 caractères corrigés avant le commit.
+- Commits (api-mail, poussés) :
+  - `763ef418` fix(imap): un déplacement ne compte, ne range et ne trace comme réussi que ce que le serveur a déplacé — task-597
+  - `f1f5d35e` refactor(mail-handling): simplify pass (/simplify) — task-597
+- Local build / test : ✓ api-mail — build 0 erreur ; suite complète 0 échec (domain 389, infrastructure 765, api 1 538, application 5 017 + 1 ignoré, intégration 1 712 + 18 ignorés, 35 min), jouée après la passe qualité.
+- Passe qualité (/simplify), relecture faite dans cette session (pas de sous-agents : consigne du worker) :
+  - Applied & committed : api-mail, 1 fichier (`f1f5d35e`) — constante `NoGesture` sortie d'entre le commentaire de `IsTidying` et sa méthode ; filtre du geste sur un `HashSet` (lot jusqu'à 2 000 UID).
+  - Écartés : rien d'autre à réutiliser (`TraceMoved` factorise les deux traces de succès qui étaient dupliquées).
+  - Skipped (contract/excluded) : aucun dépôt de contrat touché.
+- DOD self-check : preuve BugHunter rouge puis verte ✓ ; branches couvertes par tests unitaires ✓ ; build et suite verts ✓ ; intégration succès et échec, rouge puis vert, pour les trois routes ✓ ; scénario e2e sans objet (voir plus haut) ; critères vérifiés par les tests ✓ ; prévention consignée ✓.
+- Green marked : api-mail (`Tools/green/green.py`, f1f5d35e)
+- Next step : /review task-597 --code
