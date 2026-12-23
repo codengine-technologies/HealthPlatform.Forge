@@ -432,6 +432,34 @@ Autres survivants (reste des fichiers modifiés) : 11.
 ## Lint mobile log
 - skipped — client-mobile non touché par la task
 
+## E2E log
+
+Socle + 1 scénario créé — E2E-DETAIL-009.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 20 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 18 s |
+
+- Phases (voies jouées, `{voie}-lane.json`) : mobile — montage 136 s (build 54 + reset 1 + apphost 37 + seed 44), suite 41 s, parité 1 s, démontage 2 s ; angular — attente du backend 136 s, suite 61 s, parité 1 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (`fix/hpf-task-600-l-export-d-un-message-echoue-sans`)
+- Quarantaines : aucune
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun (`mail-detail.component.html` modifié, `functional.e2e.ts` modifié)
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-DETAIL-009 | 1 | headless | Un export refusé par une messagerie injoignable le dit, et l'export repart ensuite | ✅ | — |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-600 --sync` — ne pas éditer à la main)*
@@ -445,6 +473,7 @@ Autres survivants (reste des fichiers modifiés) : 11.
 | /mutation | ok | 24 min 06 s | — | — | — | mutation ×1 (20 min 02 s), partiel (borne de durée) |
 | /lint-angular | ok | 2 min 16 s | — | — | — | lint clean (0 erreur) |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
-| **Total cycle** | | **1 h 57 min** | **16 (9 min 40 s)** | **10 (1 h 50 min)** | **2 (1 min 29 s)** | |
+| /e2e | ok | 10 min 07 s | — | — | — | e2e ×2 (3 min 21 s), socle + E2E-DETAIL-009, vert |
+| **Total cycle** | | **2 h 07 min** | **16 (9 min 40 s)** | **10 (1 h 50 min)** | **2 (1 min 29 s)** | |
 
 Autres commandes mesurées : lint ×1 (41 s)
