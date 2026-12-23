@@ -313,6 +313,39 @@ Empreinte BugHunter 36fa4035019f4c8812c234747a272406a8e06654b02c4a2c3f02f36ab93c
 - Green marked : api-mail (`Tools/green/green.py`)
 - Next step : /review task-595 --code
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- approved at : api-mail 2858e592
+- Relecteur : agent `reviewer` (indépendant). Serena : utilisé (4 recherches), complété par git grep.
+- 4a bis : aucun fichier ni classe au nom générique (preuve dans `Controllers/V1/MailHandlingTagViewUndoTests.cs`).
+- 4c contract_impact : api-mcp aucun impact ; client-mobile aucun impact (avertissement lecture tolérante, 14 champs) ;
+  client-angular aucun impact (avertissement lecture tolérante, 13 champs).
+- 4b (clause DOD) : aucun parcours médecin modifié, pas de scénario au catalogue.
+- Règle 1b :
+
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| Vue par étiquette à 2 001 : 400 problem+json, détail lu, rien d'écrit | `FolderOperationsEndToEndTests.HandlingATagViewBeyondTheUndoBound_IsRefusedBeforeAnyWrite_AndAtTheBoundItIsHandledThenUndone` | mutation : appel `EnsureUndoable` retiré → rouge sur l'assertion 400 |
+| Vue à 2 000 : traitée puis annulée en entier | même test | témoin (vert avant comme après) |
+| Lot `thread=true` / « Traité » dont les précédents du fil dépassent la borne | unitaire seulement (même garde, même liste) | unitaire rouge avant correctif |
+
+- Fichiers : `MailHandlingService.cs` ✅ ; `MailHandlingController.cs` ✅ (borne d'« Annuler » conservée) ;
+  `MailHandlingServiceTests.cs` ✅ ; `MailHandlingTagViewUndoTests.cs` ✅ ; `FolderOperationsEndToEndTests.HandlingUndoBound.cs` ✅.
+- Suggestions (non bloquantes) :
+  - le `## Manual Test Plan` (section du PO) cite encore `mss.mail.api.tests.BugHunterTests.…` : la PR donne le nom
+    complet actuel, `mss.mail.api.tests.Controllers.V1.MailHandlingTagViewUndoTests.UneVueParEtiquetteTraiteeEnEntierResteAnnulable` ;
+  - aucun test d'intégration `thread=true` n'affirme le comptage des précédents du fil ;
+  - sur une très grande vue, le refus arrive après la lecture des cibles et des états (coût déjà présent avant).
+
+#### Arbitrage humain
+
+- Sur refus, mobile et Angular affichent leur avis générique d'échec, sans le détail « Réduisez la sélection… ». Rien
+  n'est modifié, donc le médecin est averti avant toute modification. Afficher le détail du serveur, ou désactiver
+  « Traiter les N messages affichés » au-delà de 2 000, est un choix produit hors du périmètre api-mail de la task.
+  Recommandation de la forge : une task client qui affiche le `detail` du problem+json sur ce refus.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-595 --sync` — ne pas éditer à la main)*
@@ -321,4 +354,5 @@ Empreinte BugHunter 36fa4035019f4c8812c234747a272406a8e06654b02c4a2c3f02f36ab93c
 |---|---|---|---|---|---|---|
 | /start | ok | 49 s | — | — | — | — |
 | /develop | ok | 58 min 47 s | 2 (1 min 19 s) | 7 (41 min 29 s) | — | api-mail 2B/7T |
-| **Total cycle** | | **59 min 36 s** | **2 (1 min 19 s)** | **7 (41 min 29 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 42 s | — | — | — | — |
+| **Total cycle** | | **1 h 02 min** | **2 (1 min 19 s)** | **7 (41 min 29 s)** | **0 (0.0 s)** | |
