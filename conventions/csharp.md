@@ -2261,6 +2261,12 @@ messagerie. `ImapService.FailureOf` réécrivait en `Error` le `Unavailable` de 
 créé `PropagateFailure` précisément pour cela ; trois `catch` rendaient `Result.Error("Request cancelled.")` ; deux
 rendaient `Result.Error(ex.Message)`)
 
+**Occurrences : 2** — récidive task-600 (BugHunter) : l'export EML/PDF et l'impression rendaient **500** pendant une
+panne, par deux autres chemins. Le contrôleur d'export levait `InvalidOperationException` sur **tout** `Result` en
+échec (503 et 401 compris), et `ImapService.FetchSingleEmailAsync` passait par `TryResolveFolderAsync`,
+`TryOpenFolderAsync` et `TryFetchEmailSummariesAsync`, qui avalent l'exception de transport et rendent `null` : la
+panne devenait « dossier introuvable » ou « message introuvable » (**404**, le médecin croyait le message disparu).
+
 Un `Result` en échec qui traverse une frontière de type perd son statut dès qu'on le reconstruit à la main :
 `Result<T>.Error(source.Errors.First())` garde le message, pas le statut, et `ResultModelExtensions` mappe `Error` en
 **500**. Le médecin lit « erreur inattendue » au lieu de « messagerie momentanément injoignable ».
@@ -2293,6 +2299,14 @@ catch (Exception ex) when (!MailServerOutage.IsRequestCancellation(ex, ct))
 - `Result.Unavailable` est réservé à la messagerie : il sort en 503 `MAIL_SERVER_UNAVAILABLE`. Une autre
   indisponibilité (base, registre, annuaire) lève son exception typée, avec son code. Garde :
   `ResultUnavailableIsAMailServerOutageScanTests`.
+- task-600 — un contrôleur ne convertit jamais un `Result` en échec en exception : `Unavailable`, `Unauthorized` et
+  `Forbidden` sortent par `ToActionResult(this)` (503, 401, 403) ; seule une erreur inattendue devient le 500 du
+  gestionnaire global.
+- task-600 — un `Try…Async` qui rend `null` sur exception (« introuvable ») ne doit pas avaler la panne : sur un
+  chemin de lecture, passer `propagateOutage: true` (ou appeler l'API IMAP directement) et classer l'exception par
+  `MailServerOutage.IsUnreachable` en `MailServerOutage.Unreachable<T>()`, la seule fabrique de ce 503 hors
+  connexion et envoi. Preuve : test d'intégration qui coupe la session (`ScriptedImapClientWrapperFactory.CutSession`)
+  et lit le 503 dans la réponse, puis le 200 une fois la session rendue.
 
 ---
 
