@@ -398,7 +398,7 @@ Aucun survivant sur les lignes modifiées.
 
 Autres survivants (reste des fichiers modifiés) : 35.
 
-> Anomalie d'outillage (relevée par /mutation) : `src/Api/DependencyInjection.cs` n'est pas modifié par la task (absent de `git diff origin/develop...HEAD`). Il vient d'`origin/develop`, qui a avancé depuis le départ de la branche. Le fichier du correctif, `MailHandlingService.cs`, n'a pas été muté (borne de durée).
+> Anomalie d'outillage (relevée par /mutation) : `src/Api/DependencyInjection.cs` figure dans la table alors que la task ne le modifie pas (absent de `git diff origin/develop...HEAD` comme de `git diff origin/develop HEAD` dans le clone). Cause non identifiée, à examiner dans `Tools/mutation/`. Le fichier du correctif, `MailHandlingService.cs`, n'a pas été muté (borne de durée).
 
 ## Timings
 
