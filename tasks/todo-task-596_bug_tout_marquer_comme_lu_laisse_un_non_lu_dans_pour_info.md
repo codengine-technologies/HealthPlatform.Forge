@@ -1,12 +1,12 @@
 # task-596 — [BUG] « Tout marquer comme lu » laisse un non-lu dans « Pour info »
 
 **Repos**: api-mail
-**Couloir**: forge-4
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
 **Priorité**: **3**
 **Origine**: BugHunter BH-b97286cbfc989d27 (P2)
+**Contre-analyse**: registre — 2026-12-23 (mineur, rare)
 
 ## 🩺 Explication métier — Point de vue du médecin
 
@@ -40,6 +40,16 @@ Le compteur est resté à un en test. On ignore combien de temps cet écart dure
 ## Périmètre du correctif
 
 Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-b97286cbfc989d27).
+
+## Contre-analyse (2026-12-23)
+
+- **Q1 — Déclencheur** : il faut, dans INBOX, une ligne d'une génération révolue (UIDVALIDITY ancienne) qui coexiste avec une ligne de la génération courante de même UID. La purge d'invalidation est atomique avec la mise à jour de la génération du dossier (`MailRepository.cs:1143-1153`, task-179) : la coexistence n'existe que si (a) le serveur MSSanté change l'UIDVALIDITY d'INBOX (reconstruction de la boîte côté opérateur) **et** (b) un second pod insère tardivement un message de l'ancienne génération pendant la purge, **et** (c) un UID de la nouvelle génération retombe sur celui de la ligne tardive, avant la réconciliation suivante. Comptages sur les quatre bases de boîte de la VM e2e (forge-4) : 0 dossier à plusieurs générations, 0 couple (dossier, UID) en double. Aucune entrée réelle connue ne produit ce cas ; la fiche le simule. **Fréquence : rare** (double condition, fenêtre multi-pods), à la limite du théorique.
+- **Q2 — Effet à l'écran** : la route `PUT folders/{folder}/emails/bulk/status/read` est appelée par client-mobile (`mail-actions.service.ts:259`) et client-angular (`mss-api.service.ts`, depuis `mail-list.component.ts`). Dans le cas déclenché, un avis resterait affiché non lu et le compteur « Pour info » à 1, jusqu'à la réconciliation suivante qui purge la ligne révolue et relit le flag \Seen posé sur le serveur (la propagation IMAP vise le bon UID). Effet passager, non vérifié à l'écran.
+- **Q3 — Voisins de même cause** : la même résolution `FolderPath + Uid` sans génération se retrouve sur 23 sites des dépôts de messages (`MailRepository.cs` : non-lu, suivi, drapeaux, suppression, pièces jointes… ; `ConversationRepository.cs:171`). Si la task était développée, ce serait une task par cause : tous ces sites, pas le seul marquage groupé en lu.
+- **Q4 — Chemin sensible** : la trace du lot (task-587) résout les identifiants par `GetMailIdsAsync` ; un correctif devrait aligner écriture et trace sur la génération courante, sans changer le contrat de la route ni la propagation IMAP.
+- **Q5 — Test fourni** : EF Core InMemory, dont l'ordre des lignes provoque le défaut ; il ne dit rien de PostgreSQL. La preuve BugHunter est une preuve, pas le test de non-régression : `/develop` écrirait le sien par la surface publique, en intégration (règle 1b).
+- **Gravité** : mineur (écart local passager, réparé par la réconciliation). **Fréquence** : rare. **Matrice** : registre.
+- **Verdict** : registre — défaut de code réel, mais aucun médecin ne le remonterait au support dans les conditions connues.
 
 ## Titre
 [BUG] « Tout marquer comme lu » laisse un non-lu dans « Pour info »
@@ -224,3 +234,13 @@ Sur le jeu avec collision, vérifier un retour de deux, les deux avis actuels lu
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-596.md.
 
 Empreinte BugHunter b97286cbfc989d271c1aa660af12859ab0f7ae3f8f6bb2f634bed7551c364719
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-596 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | skipped | 1 min 45 s | — | — | — | contre-analyse : registre, décision humaine requise |
+| /contre-analyse | ok | 1 min 04 s | — | — | — | registre, mineur, rare |
+| **Total cycle** | | **2 min 49 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
