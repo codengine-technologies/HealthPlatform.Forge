@@ -18073,3 +18073,4 @@
 {"ts":"2026-12-23T15:31:44+01:00","run_id":"-","type":"step","task":"task-600","step":"start","status":"ok","note":"","iterations":null,"duration_ms":53925}
 {"ts":"2026-12-23T15:31:59+01:00","run_id":"-","type":"step","task":"task-598","step":"contre-analyse","status":"ok","note":"registre, mineur, rare","iterations":null,"duration_ms":58109}
 {"ts":"2026-12-23T15:31:59+01:00","run_id":"-","type":"step","task":"task-598","step":"start","status":"skipped","note":"contre-analyse registre : décision humaine requise","iterations":null,"duration_ms":75529}
+{"ts":"2026-12-23T15:32:33+01:00","run_id":"-","type":"step","task":"task-597","step":"contre-analyse","status":"ok","note":"élargie, mineur, occasionnel","iterations":null,"duration_ms":94576}
