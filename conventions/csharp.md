@@ -2307,6 +2307,10 @@ catch (Exception ex) when (!MailServerOutage.IsRequestCancellation(ex, ct))
   `MailServerOutage.IsUnreachable` en `MailServerOutage.Unreachable<T>()`, la seule fabrique de ce 503 hors
   connexion et envoi. Preuve : test d'intégration qui coupe la session (`ScriptedImapClientWrapperFactory.CutSession`)
   et lit le 503 dans la réponse, puis le 200 une fois la session rendue.
+- task-600, revue B1 — **chaque étape** d'une lecture passe la panne : résolution du dossier, ouverture, en-tête,
+  **et lecture du corps et des pièces jointes** (`ReadEmailWithoutPersistingAsync` la changeait en `null`, donc en
+  500). Avant de conclure, lister les `catch` de toute la chaîne d'appel et prouver la coupure à la dernière étape
+  aussi : `CutBodyReads` coupe la session après l'en-tête, contre le vrai Dovecot.
 
 ---
 
