@@ -18065,3 +18065,5 @@
 {"ts":"2026-12-23T15:26:33+01:00","run_id":"-","type":"step","task":"task-593","step":"start","status":"skipped","note":"contre-analyse : registre, décision humaine requise","iterations":null,"duration_ms":115171}
 {"ts":"2026-12-23T15:25:17+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-595","step":"start","status":"ok","note":"","iterations":null,"duration_ms":49360}
 {"ts":"2026-12-23T15:25:17+01:00","run_id":"-","type":"step","task":"task-594","step":"start","status":"ok","note":"","iterations":null,"duration_ms":34565}
+{"ts":"2026-12-23T15:30:44+01:00","run_id":"-","type":"step_start","task":"task-598","step":"start"}
+{"ts":"2026-12-23T15:31:00+01:00","run_id":"-","type":"step_start","task":"task-598","step":"contre-analyse"}
