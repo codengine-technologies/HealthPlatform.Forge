@@ -91,6 +91,13 @@ Tools/bughunter/*
 !Tools/bughunter/test_business.py
 !Tools/bughunter/backfill.py
 !Tools/bughunter/stories.json
+!Tools/bughunter/V3*.md
+!Tools/bughunter/review3.py
+!Tools/bughunter/flow.py
+!Tools/bughunter/backlog.py
+!Tools/bughunter/metrics3.py
+!Tools/bughunter/clients.py
+!Tools/bughunter/test_v3.py
 !Tools/timing/
 !Tools/timing/**
 # Voie e2e incrémentale (Tools/e2e/lane_cache.py) : réutilise une voie verte sur la même empreinte.

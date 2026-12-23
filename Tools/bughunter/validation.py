@@ -184,6 +184,9 @@ def candidates(ctx, a, used):
 
 def replay(ctx, a, vm):
     data = dict(repo=a['repo'], test=a['test'], diff=a['diff'], versions={a['repo']: a['sha']})
+    from . import flow
+    if flow.mode() in flow.ENABLED:
+        data['v3'] = True
     with (ctx.spare_lock or nullcontext()) if vm == ctx.spare else nullcontext():
         return call(ctx, vm, 'replay', data)
 
@@ -226,6 +229,11 @@ def validate(ctx, a):
                 continue
             return
         outcome(ctx, a, vm, result)
+        from . import flow
+        if flow.mode() in flow.ENABLED:
+            with h.tx(ctx.path) as db:
+                if l.row(db, a['id'])['operation'] in (l.RETRY, l.INFRA):
+                    return
     finish_validation(ctx, a)
 
 
@@ -417,7 +425,7 @@ def investigate(ctx):
     save(ctx, 'session', ctx.session)
     anomalies = []
     try:
-        if job['kind'] in ('discover', 'resume'):
+        if not job.get('anomaly') and job['kind'] in ('discover', 'resume'):
             anomalies = discover(ctx)
         else:
             with h.tx(ctx.path) as db:
@@ -431,11 +439,15 @@ def investigate(ctx):
         for a in anomalies[:1]:
             with h.tx(ctx.path) as db:
                 a = l.row(db, a['id'])
-            if a['next_action'] in ('VALIDATE', 'VALIDATE_OTHER_VM', 'RESUME') and a['runnable']:
+            from . import flow
+            moved = flow.mode() in flow.ENABLED and a['sha'] != job['versions'].get(a['repo'])
+            if not moved and a['next_action'] in ('VALIDATE', 'VALIDATE_OTHER_VM', 'RESUME') and a['runnable']:
                 validate(ctx, a)
             with h.tx(ctx.path) as db:
                 a = l.row(db, a['id'])
-            if a['next_action'] == 'REVIEW' and ctx.clock() + 300 < ctx.deadline:
+            if flow.mode() in flow.ENABLED and a['operation'] not in (l.RETRY, l.INFRA):
+                flow.run(ctx, a)
+            elif a['next_action'] == 'REVIEW' and ctx.clock() + 300 < ctx.deadline:
                 review(ctx, a)
     except LeaseLost:
         ctx.record['outcome'] = 'PARTIAL'
@@ -443,6 +455,12 @@ def investigate(ctx):
         category, rc, cause = e.diagnose(exc, 'coordinator')
         save(ctx, 'incident', dict(category=category, rc=rc, cause=cause))
         with h.tx(ctx.path) as db:
+            from . import flow
+            if job.get('v3') and l.lease(db, job):
+                case = flow.get(db, job['anomaly'])
+                if case['state'] in flow.WORK:
+                    flow.move(db, l.row(db, job['anomaly']), case, flow.INFRA, 'incident', ctx.clock(),
+                              ctx.session, ctx.token, reason=category)
             l.event(db, ctx.clock(), session=ctx.session, token=ctx.token, unit=job['id'], vm=ctx.vm,
                     phase='coordinator', category=category, rc=rc, cause=cause, action='CHECK_INFRA')
         ctx.record['outcome'] = 'INFRASTRUCTURE_ERROR'
@@ -450,7 +468,7 @@ def investigate(ctx):
         with h.tx(ctx.path) as db:
             anomalies = [l.row(db, a['id']) for a in anomalies]
             for a in anomalies:
-                if a['operation'] == l.RUNNING:
+                if l.lease(db, job) and a['operation'] == l.RUNNING:
                     l.decide(db, a, ctx.clock(), session=ctx.session, token=ctx.token)
         state = frontier_state(ctx, anomalies)
         ctx.record['end'] = ctx.clock()

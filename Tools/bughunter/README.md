@@ -1,5 +1,19 @@
 # BugHunter — exploitation et relecture
 
+## V3 en attente de validation humaine
+
+Le mode livré est OFF. Voir le [guide V3](V3.md), le [diagnostic des blocages](V3-audit.md)
+et le [protocole de contre-expertise](V3-protocol.md). Les commandes de consultation et de
+simulation sont disponibles sans activation. La commande de migration explicite prépare
+également les tables V3. Les nombres de tâches reposent désormais sur les fichiers vérifiés,
+et les fonctionnalités sont distinguées par dépôt. Le reste de ce document décrit la V2.
+
+Suite locale sur données de travail isolées
+
+```powershell
+python -m unittest Tools.bughunter.test_business Tools.bughunter.test_controls Tools.bughunter.test_hunter Tools.bughunter.test_v2 Tools.bughunter.test_v3
+```
+
 Contrôler le minuteur avec `orca automations list` et le marqueur local avec `Test-Path Tools/bughunter/state/enabled`. Ne jamais pousser state/, .runtime/ ou un dossier entier avec git add -f.
 
 ## Lancer une vague en journée

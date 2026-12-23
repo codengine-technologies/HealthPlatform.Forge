@@ -251,6 +251,11 @@ def issue(db, a, c, *, tasks, po, dry=False, inventory=None, name=None, remote=N
 
     Rend (action, tâche) ; l'appelant enregistre. En simulation, rien n'est écrit et l'inventaire distant n'est pas lu.
     """
+    from . import flow
+    f = flow.get(db, a['id'])
+    if f and (flow.mode() != 'AUTO' or f['state'] != flow.READY or f['verdict'] != 'ACCEPTED'
+              or f['objections'] or f.get('approved_digest') != h.digest([a['sha'], a['diff'], f['proposal']])):
+        return 'CHECK_GATE', None
     if a['confidence'] != 'CONFIRMED' or a['review'] != 'APPROVED' or not consistent(db, a, c):
         return 'CHECK_GATE', None
     if a['severity'] == 'COSMETIC':
@@ -258,11 +263,15 @@ def issue(db, a, c, *, tasks, po, dry=False, inventory=None, name=None, remote=N
     tid = existing(tasks, a['fingerprint'])
     if tid:
         return 'EXISTING', tid
+    if f and not flow.witnesses(db, a, Path(po).parent / 'proofs'):
+        return 'CHECK_GATE', None
     other = twin(db, a)
-    if other:
+    if other and not (f and f.get('distinct_from') == other.split()[0] and f.get('coverage')):
         # Le jumeau est rendu à la place de la tâche : l'évènement de publication le nomme pour l'humain.
         return 'CHECK_DUPLICATE', other
-    p = proposal(db, a, c)
+    p = dict(f['proposal']) if f else proposal(db, a, c)
+    if f:
+        p['artifact'] = ', '.join(a['proofs'])
     reviewed = db.execute('select story from bh_business where anomaly=? and sha=?',
                           (a['id'], a['sha'])).fetchone()
     if not reviewed:
@@ -290,9 +299,14 @@ def issue(db, a, c, *, tasks, po, dry=False, inventory=None, name=None, remote=N
         if q.similar(p['title'], before)[1]:
             return 'CHECK_DUPLICATE', None
         tid = h.write_task(Path(tasks), a['fingerprint'], p['title'], name or q.task_name, text, taken=taken)
+    if tid and existing(tasks, a['fingerprint']) != tid:
+        return 'CHECK_GATE', None
     if tid and check.get('approved') == 'auto':
         record(po, a, check)
-    return ('PUBLISHED', tid) if tid else ('EXISTING', existing(tasks, a['fingerprint']))
+    if tid:
+        return 'PUBLISHED', tid
+    prior = existing(tasks, a['fingerprint'])
+    return ('EXISTING', prior) if prior else ('CHECK_GATE', None)
 
 
 def record(folder, a, check):
@@ -377,14 +391,26 @@ def settle(db, c, now, *, tasks, po, drafts, dry=False, inventory=None, name=Non
     """Passe locale de fin de vague, sans VM : publications, propositions de confirmation, regroupements.
     Rend [(anomalie, issue)] pour le bilan et la simulation."""
     from . import ledger as l
+    from . import flow
+    if flow.mode() in ('SHADOW', 'ASSISTED'):
+        return []
     done = []
     rows = db.execute("""select * from bh_anomalies where task is null and (
         (decision='BUGFIX' and confidence='CONFIRMED' and review='APPROVED' and next_action in
-         ('PUBLISH','WAIT_PO','PUBLISH_DISABLED','CHECK_GATE'))
+         ('PUBLISH','WAIT_PO','PUBLISH_DISABLED','CHECK_GATE','READY_FOR_TASK'))
         or (decision='BUG_CONFIRMATION' and draft is null and confidence in ('PROBABLE','SUSPECTED')))""").fetchall()
     for found in rows:
         a = l.load(found)
+        f = flow.get(db, a['id'])
+        if f and (flow.mode() != 'AUTO' or f['state'] != flow.READY):
+            continue
+        if not f and flow.mode() == 'AUTO' and a['decision'] == 'BUGFIX':
+            if a['next_action'] == 'PUBLISH':
+                flow.enroll(db, a, proposal(db, a, c), flow.REVIEW, [], now, session)
+            continue
         if a['decision'] == 'BUG_CONFIRMATION':
+            if flow.mode() == 'AUTO' and a['operation'] != l.HUMAN:
+                continue
             a['draft'] = draft(drafts, a, db, dry=dry)
             l.event(db, now, session=session, anomaly=a['id'], unit=a['unit'], phase='publish',
                     category='BUG_CONFIRMATION', action='DRAFT_SIMULATED' if dry else 'DRAFT_WRITTEN')
@@ -397,6 +423,19 @@ def settle(db, c, now, *, tasks, po, drafts, dry=False, inventory=None, name=Non
             outcome, tid = 'CHECK_GATE', None
             l.event(db, now, session=session, anomaly=a['id'], phase='publish', category='CHECK_GATE',
                     cause=str(exc) if str(exc) in e.CAUSES else type(exc).__name__)
+        if f and not dry:
+            target = {'PUBLISHED': flow.TASK, 'EXISTING': flow.LINK, 'CHECK_DUPLICATE': flow.COMPARE,
+                      'REVALIDATE': flow.CHECK, 'REVIEW': flow.REVIEW}.get(outcome, flow.HUMAN)
+            if target in (flow.TASK, flow.LINK):
+                a['task'] = tid
+            if target == flow.COMPARE and f.get('compared'):
+                target = flow.HUMAN
+            if target == flow.COMPARE:
+                f['compared'] = True
+            flow.move(db, a, f, target, 'publish', now, session, reason=outcome)
+            l.event(db, now, session=session, anomaly=a['id'], phase='publish', category=outcome, action=tid or outcome)
+            done.append((a['id'], outcome))
+            continue
         if outcome in ('PUBLISHED', 'EXISTING'):
             a.update(task=tid, operation=l.DONE, next_action='NONE')
         elif outcome == 'REVIEW':
