@@ -275,3 +275,19 @@ Le Fact fourni passe sans modification. En recette, vérifier aussi qu’un expo
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-600.md.
 
 Empreinte BugHunter d27d0e5abf07809947213257a22dfd1a4ca63b67151bd1f53e8663aba33beee9
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-591-assistant-ia-depuis-une-selection (task-591 en archived-) → develop @a0d42a62 ;
+> `client-angular` fix/hpf-task-591-assistant-ia-depuis-une-selection (task-591 en archived-) → feature/nova-mss-weda-integration @9c4a59cf.
+
+- `api-mail` (pushed) : fix/hpf-task-600-l-export-d-un-message-echoue-sans — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-600-l-export-d-un-message-echoue-sans
+- `client-angular` (pushed, TFS) : fix/hpf-task-600-l-export-d-un-message-echoue-sans — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-600 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 53 s | — | — | — | — |
+| **Total cycle** | | **53 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
