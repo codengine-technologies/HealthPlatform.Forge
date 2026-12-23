@@ -2,6 +2,7 @@
 
 **Repos**: api-mail, client-mobile, client-angular
 **Couloir**: forge-4
+**Reprises**: 2
 **Dependencies**: aucune
 **Type**: fix
 **Epic**: E024
@@ -181,6 +182,112 @@ deux clients font.
 - `client-mobile` (pushed) : fix/hpf-task-601-mobile-et-catalogue-e2e-traiter-la-liste — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-601-mobile-et-catalogue-e2e-traiter-la-liste
 - `client-angular` (pushed, TFS) : fix/hpf-task-601-mobile-et-catalogue-e2e-traiter-la-liste — depuis feature/nova-mss-weda-integration
 
+## Stitch design log
+- Projet `client-mobile` (10088502293310567548), écran cible `mail-handling-menu` (menu « ⋯ » de la rangée des filtres et sa feuille « Traiter la liste »). Aucun écran de ce nom n'existait. Les écrans `mail-list` et `mail-folder-list` restent la référence de la liste et du menu de dossier.
+- `generate_screen_from_text` appelé **une fois** (MOBILE, design system `assets/9aca84edc31f42798fd98bd24e151040`) : timeout MCP attendu, pas de nouvelle génération (règle anti-doublon).
+- Deux relectures espacées de `get_project` : aucune instance nommée `mail-handling-menu`. La génération ne s'est pas matérialisée.
+- **Repli** : le menu reprend la grammaire Ionic déjà présente (bouton icône `ellipsis-horizontal` de la rangée des filtres, `ion-action-sheet` comme le menu de dossier `mail-folder-list`, alerte de confirmation existante). Prompt à rejouer à la main dans l'interface Stitch, si l'humain veut la référence : « Écran mobile `mail-handling-menu` : boîte de réception, rangée des filtres avec un bouton icône ⋯ à droite (« Plus d'actions sur la liste ») ; feuille d'actions « Traiter la liste » avec « Traiter les messages de la vue », « Traiter les résultats sans anomalie », « Annuler ». Thème Clinical Precision. »
+
+## Develop log
+
+### Dépôts et commits
+- `api-mail` : `e2e/scenarios.yml`, E2E-TRIAGE-002 v2 (titre et attendu de la DoD), E2E-FOLDER-009 v1 (mobile requis, angular requis). 152a7417, poussé. Identifiant vérifié libre sur les branches distantes ouvertes. `ScenarioCatalogTests` : 181 réussis.
+- `client-mobile` : 458fe72 (fix), 3afe5af (tests e2e), c8a4475 (passe qualité). Poussé.
+  - `folder-actions.ts` porté de weda2 : libellé « Voir le(s) N résultat(s) à acquitter », placé en tête quand les résultats à acquitter font au moins la moitié du compteur « À traiter » ; `question()` à zéro avec et sans raisons, lu et vider à zéro, identiques à weda2.
+  - `FolderActionService` (nouveau, extrait de `MailFolderListComponent`) : aperçu, confirmation (« Fermer » et « Voir les résultats à acquitter » sans cible, sans « Confirmer »), file des résultats, application et annulation.
+  - `MailHandlingMenuComponent` (nouveau, `mss-mail-handling-menu`) dans la rangée des filtres de la boîte : « Traiter les messages de la vue » (la vue d'une seule étiquette passe par l'action de dossier), « Traiter les résultats sans anomalie ». Les boutons au-dessus de la liste sont retirés de `mail-list`.
+- `client-angular` : f2189c48, `functional.e2e.ts` seulement (E2E-TRIAGE-002 marqué v2, nouveau test E2E-FOLDER-009). Poussé. Le comportement weda2 existait déjà (commits de la branche d'intégration du 2026-12-23).
+- `conventions/e2e.md` : ligne « Trous du filet » de task-601 (un geste groupé se joue aussi quand rien n'est éligible).
+
+### Points d'entrée
+- `handleDisplayed` / `handleWithoutAnomaly` n'existaient que dans `mail-list` (mobile) : déplacés dans le menu, plus aucun appelant ailleurs.
+- `folderChoices` et `question` n'étaient appelés que par `mail-folder-list` (mobile) ; le menu « ⋯ » passe par le même service.
+- Serena : non utilisé (dépôt mobile hors périmètre Serena), recherches par git grep.
+
+### Preuves rouges
+- Tests unitaires et de composant mobile, preuve par mutation (arbre restauré après chacune) :
+  M1 texte « Marquer 0 » : 5 rouges ; M2 jamais en tête : 3 ; M2b libellé sans nombre : 2 ; M3 aperçu vide traité comme un autre : 3 ; M4 pas de navigation vers la file : 2 ; M5 étiquette seule par le traitement de vue : 2 ; M6 combinaison dite « affichés » : 2 ; M7 menu toujours présent : 1 ; M8 menu retiré de la rangée : 2 ; M9 anciens boutons remis au-dessus de la liste : 1.
+- E2E-FOLDER-009 mobile : **rouge sur le mobile non corrigé** (sources de 458fe72 remises à l'état d'avant, banc `--serve-only`), à l'assertion « la fenêtre dit pourquoi rien ne peut être marqué » ; puis vert, avec E2E-TRIAGE-002 v2 et E2E-TRIAGE-006 (3 réussis, 1,1 min).
+- E2E-FOLDER-009 weda2 : preuve par mutation (raisons retirées de `question()` dans `libs/mss/…/folder-actions.ts`) : rouge, attendu « … : 1 a un résultat à acquitter. », reçu « Aucun message ne peut être marqué comme traité. » ; source restaurée. Vert avec E2E-TRIAGE-002 (2 réussis).
+
+### Passe qualité (§Q)
+- `client-mobile` : appliqué — `pendingUids()` partagé par le menu de dossier et la file (une seule règle « file muette = vide »), les uids déjà lus passés à `choose()` (plus de second appel de la file), `activeTagFolders` réutilisé, branche morte et double test retirés dans le menu. Ignorés : l'attribut `folder-question` posé après `present()` (exigé par la DoD, sélecteur commun avec weda2), le paramètre `toHandle` de `folderChoices` (calqué sur weda2), le getter `busy`, le toast d'erreur dupliqué (pas d'utilitaire partagé). Re-validation : build vert ; suite complète 2602 réussis au second passage (premier passage : 1 échec flaky `MailComposeComponent … a forward is unchanged`, hors diff, vert 3/3 isolé).
+- `client-angular` et `api-mail` : sans objet (diff limité au test e2e et au catalogue).
+
+### Vérifications
+- Build mobile vert ; suite mobile 2602 réussis ; ESLint propre sur les fichiers touchés.
+- `nx build weda2` : vert.
+- `nx test mss-lib` : **2 échecs hors task**, 2961 réussis : `design-tokens.spec.ts` (couleur `#151b6c` dans `mail-conversation/chat-bubble.component.scss`, commit 4bcf114a) et `mail-button-names.spec.ts` (`mail-list showPendingBiology()` sans nom accessible, commit 9ebb7631). Les deux viennent de la branche d'intégration `feature/nova-mss-weda-integration` du 2026-12-23 ; la branche de la task n'y ajoute que le test e2e. Non corrigés ici (hors périmètre), vert **non** marqué pour client-angular.
+- `contract_impact.py check` : aucun impact (avertissements de lecture tolérante préexistants).
+- frontend-design : appliqué (mss-mail-handling-menu, confirmation de l'action de dossier). Plan : un bouton icône de la rangée des filtres, nom accessible « Plus d'actions sur la liste » ; feuille d'actions Ionic comme le menu de dossier, entrées nommées par ce qu'elles font ; confirmation qui dit ce qui reste et mène à la file, sans « Confirmer » quand rien ne peut être marqué ; aucune nouvelle couleur ni police.
+- Aucune donnée de santé dans les textes : des nombres et des raisons seulement.
+
+### Vert marqué
+- `client-mobile` c8a44759 (develop).
+- `api-mail` 152a7417 (develop) : build vert, suite complète verte (intégration 1709 réussis, 18 ignorés).
+- `client-angular` : non marqué (2 échecs de la branche d'intégration, ci-dessus).
+
+### Étape suivante
+- `/review task-601 --code`.
+
+### Reprise 1 après /review
+- **B1** corrigé sur les deux clients (client-mobile 6a324ff, client-angular 0ce8dc60, poussés) : E2E-FOLDER-009 dépose aussi un message de confrère, hors de la file des résultats. Avant le geste, la Réception le liste (`waitForRowByUid` mobile, `openInboxUntilRow` weda2). Après « Voir les résultats à acquitter », il n'est plus listé (`toHaveCount(0)`), et le compte rendu l'est. Nettoyage du message dans le `finally`.
+- Preuve rouge par mutation (handler neutralisé, puis restauré) :
+  - mobile : handler de `folder-show-pending` dans `folder-action.service.ts` remplacé par `() => undefined` → rouge à « la file des résultats à acquitter ne liste plus le message du confrère » (attendu 0, reçu 1) ; restauré → vert (33 s) ;
+  - weda2 : `this.pendingView.next(value.folder)` de `FolderActionService.showPending` retiré → même rouge ; restauré → vert (34 s).
+- Ce que la reprise a pu casser : seul le test e2e change (aucun code de production). Code de production identique au passage 1.
+- Vert marqué : non renouvelé pour client-mobile (le fichier e2e change l'empreinte ; aucun code de production touché, la validation finale rejouera la suite). api-mail inchangé (vert 152a7417 toujours valable).
+- Anomalie d'outillage : `mss-e2e/run.mjs --serve-only` ne démonte pas le backend seul dans les 3 min après STOP (arrêt forcé, aucun conteneur résiduel), deux fois.
+- Étape suivante : `/review task-601 --code`.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+Relecteur : agent `reviewer`. Commits relus : api-mail 152a7417, client-mobile c8a4475, client-angular f2189c48.
+Serena : indisponible (client-mobile hors périmètre Serena ; api-mail et client-angular limités au catalogue et à un test e2e), repli git grep.
+
+Contrats (4c, `contract_impact.py check`, code 0) :
+- api-mcp : aucun impact
+- client-mobile : aucun impact (avertissements de lecture tolérante préexistants)
+- client-angular : aucun impact (avertissements de lecture tolérante préexistants)
+
+Règle 1b : api-mail ne change aucun comportement atteignable par un endpoint (catalogue seulement). Côté clients :
+| Comportement | Test | Preuve rouge |
+|---|---|---|
+| Confirmation à zéro (raison, sans « Confirmer », « Fermer ») | E2E-FOLDER-009 mobile + weda2 | mobile rouge sur le code non corrigé ; weda2 par mutation de `question()` |
+| « Voir les résultats à acquitter » ouvre la file | E2E-FOLDER-009 | **manquante, assertion vraie sans le geste** |
+| Rien n'est appliqué ni acquitté | E2E-FOLDER-009 relit le serveur | couvert par le rouge de la question |
+| Vue d'une étiquette par l'action de dossier | E2E-TRIAGE-002 v2 | mutation M5 |
+| Combinaison « de la vue » | tests de composant | mutation M6 |
+
+4b (clause DoD) : E2E-TRIAGE-002 v2 et E2E-FOLDER-009 v1 au catalogue, aux versions que déclarent les deux clients.
+
+#### À corriger par la reprise
+- **B1** — E2E-FOLDER-009 (`Client/Mobile/e2e/specs/functional.spec.ts` ~7308-7312, `Client/Angular/front/e2e/mss-e2e/specs/functional.e2e.ts` ~13235-13239) : après « Voir les résultats à acquitter », le test n'affirme que la ligne du compte rendu, déjà présente dans la Réception avant le geste (masquée par le menu latéral ou la fenêtre, ce que `toBeVisible` ignore). Un `showPending` neutralisé laisse le test vert. Affirmer un état propre à la file (puce « Bio à acquitter » active, ou un message non éligible visible avant le geste et absent après), l'état d'avant affirmé d'abord (consigne `conventions/e2e.md`, revue de task-499), puis preuve par mutation (handler de `folder-show-pending` neutralisé) sur les deux clients, consignée au `## Develop log`.
+
+#### Suggestions (non bloquantes)
+- `mail-handling-menu.component.ts` ~145 : hors ligne, l'entrée de la vue d'une étiquette ne fait rien et ne dit rien (weda2 identique).
+- `mail-handling-menu.component.ts` ~68 : dossiers d'étiquettes pas encore chargés → repli sur le traitement de vue (weda2 identique).
+- `folder-action.service.ts` : la branche `known ?? await this.pendingUids(folder)` (menu « ⋯ » sans uids connus) n'a pas de test de service.
+
+#### Arbitrage humain
+- aucun.
+
+### Passage 2 (revue anticipée, après la reprise 1) — CHANGES REQUESTED
+Relecteur : agent `reviewer`. Diff relu en premier : client-mobile c8a4475..6a324ff, client-angular f2189c48..0ce8dc60 (test e2e seulement, aucun code de production). Rien de cassé ailleurs.
+Serena : indisponible (client-mobile hors périmètre ; client-angular limité à un test e2e), repli git grep.
+Contrats (4c) : aucun impact pour api-mcp, client-mobile, client-angular (code 0).
+
+#### À corriger par la reprise
+- **B1 (récidive)** — `Client/Angular/front/e2e/mss-e2e/specs/functional.e2e.ts` ~13242-13249 : `toHaveCount(0)` sur le message du confrère passe pendant le spinner de chargement (`prepareFolderSwitch` → `isLoading`, les lignes sont remplacées). Une Réception ouverte sans le filtre de la file (`biologyAckFilterActive` perdu) laisserait le test vert. Affirmer d'abord le compte rendu visible (liste chargée), puis l'absence du confrère, et la puce « Bio à acquitter » active ; preuve par mutation `biologyAckFilterActive.set(true)` neutralisé → rouge, consignée.
+- Même ordre d'assertions côté mobile (`Client/Mobile/e2e/specs/functional.spec.ts` ~7318-7325), par cohérence : compte rendu visible d'abord, puis confrère absent ; preuve par mutation du filtre de la file côté mobile.
+
+#### Suggestions (non bloquantes)
+- L'état d'avant est affirmé sur un chargement antérieur à celui de `chooseFolderAction` (la fenêtre recouvre ensuite la liste) : accepté, la mutation a rougi.
+
+#### Arbitrage humain
+- aucun.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-601 --sync` — ne pas éditer à la main)*
@@ -188,4 +295,8 @@ deux clients font.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 52 s | — | — | — | — |
-| **Total cycle** | | **52 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 13 min 45 s | 4 (2 min 25 s) | 6 (38 min 58 s) | — | client-mobile 2B/3T, api-mail 1B/2T, client-angular 1B/1T, reprise 1 |
+| /review-code | changes | 1 min 59 s | — | — | — | reprise 2 |
+| **Total cycle** | | **16 min 37 s** | **4 (2 min 25 s)** | **6 (38 min 58 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : capture ×4 (27 min 28 s)
