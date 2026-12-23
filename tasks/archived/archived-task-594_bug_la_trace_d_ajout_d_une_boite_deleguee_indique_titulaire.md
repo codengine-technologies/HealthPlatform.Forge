@@ -397,3 +397,9 @@ Socle + 0 scénarios créés
 - `develop` n'a pas bougé depuis la branche (synchronisation sans objet).
 - DOD : preuve de la fiche rouge puis verte ✓ ; unitaires des branches ✓ ; build + suite complète ✓ ; intégration succès + échec vus rouges ✓ (4 routes) ; aucun parcours e2e modifié ; prévention consignée (`conventions/csharp.md#trace-role-de-la-boite-visee`) ✓.
 - 4b : `## E2E log` vert (socle, deux voies). 4c : aucun impact.
+
+## Merged
+- Date : 2026-12-23 (`/merge task-594 --i-tested`, humain)
+- `api-mail` : PR #437 squash-mergée → `0de9556ac72dbd25769049ba3f2f1eab77251caf` ; branche `fix/hpf-task-594-bug-la-trace-d-ajout-d-une-boite` supprimée (distante)
+- CI `develop` : ✓ https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/51385286767
+- Nuit e2e : nuit du 2026-12-23 verte
