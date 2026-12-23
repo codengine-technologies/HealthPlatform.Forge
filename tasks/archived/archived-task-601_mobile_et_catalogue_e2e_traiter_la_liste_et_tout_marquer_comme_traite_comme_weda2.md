@@ -392,3 +392,10 @@ Socle + 2 scénarios créés : E2E-FOLDER-009, E2E-TRIAGE-002
 | **Total cycle** | | **25 min 27 s** | **7 (3 min 30 s)** | **9 (44 min 00 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×6 (38 min 53 s), lint ×2 (33 s)
+
+## Merged
+- Date : 2026-12-23 (`/merge task-601 --i-tested`, humain)
+- `api-mail` : PR #441 squash-mergée → `7047686868f29136097d94c79ce1f6eed249e89e` ; branche distante supprimée. En retard de 3 commits (task-594, 595, 597) au merge, fusion sans conflit ; CI `develop` ✓ https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/51453355571
+- `client-mobile` : PR #163 squash-mergée → `647253e789e84e2e7d467d2c2877b461cb6d9571` ; branche distante supprimée ; CI `develop` ✓ https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/51453385710
+- `client-angular` : PR 12857 complétée (squash) dans `feature/nova-mss-weda-integration` → `170fa89a` ; branche source supprimée sur TFS ; clone local synchronisé
+- Nuit e2e : nuit du 2026-12-23 verte
