@@ -458,3 +458,9 @@ Socle + 0 scénarios créés — aucun scénario ajouté ni monté de version (a
 | /e2e | ok | 3 min 17 s | — | — | — | e2e ×2 (2 min 48 s) |
 | /review | ok | 2 min 13 s | — | — | — | — |
 | **Total cycle** | | **3 h 13 min** | **5 (3 min 54 s)** | **15 (2 h 18 min)** | **2 (1 min 14 s)** | |
+
+## Merged
+- Date : 2026-12-23 (`/merge task-595 --i-tested`, humain)
+- `api-mail` : PR #439 squash-mergée → `a4014aa312577a33d07ab3ee46055e9e8b62c3ef` ; branche `fix/hpf-task-595-bug-impossible-d-annuler-le-traitement` supprimée (distante)
+- CI `develop` : ✓ https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/51450918389
+- Nuit e2e : nuit du 2026-12-23 verte
