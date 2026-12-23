@@ -2,6 +2,7 @@
 
 **Repos**: api-mail, client-angular
 **Couloir**: forge-5
+**Reprises**: 1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -315,6 +316,48 @@ Empreinte BugHunter d27d0e5abf07809947213257a22dfd1a4ca63b67151bd1f53e8663aba33b
 - DOD self-check : 7/7 vérifiés (preuve BugHunter rouge puis verte ; unitaires et suites complètes ; intégration des 4 endpoints touchés, succès et échec, vue rouge ; scénario E2E-DETAIL-009 vu vert et rouge ; 503/401/404 en intégration ; specs Angular rouges puis vertes avec `data-testid` ; prévention consignée).
 - Vert marqué : api-mail 63e7f814, client-angular dbae0383 (`green.py mark --by develop`).
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relu : api-mail `origin/develop...63e7f814`, client-angular `origin/feature/nova-mss-weda-integration...dbae0383`. Relecteur : agent `reviewer` (indépendant).
+
+- 4a bis : aucun fichier ni classe de test au nom générique (`MailExportServerOutageTests`, `MailExportOutageEndToEndTests`, `MailExportRefusalIntegrationTests`).
+- 4b (clause DOD) : E2E-DETAIL-009 v1 au diff du catalogue, déclaré v1 par le test weda2 ; mobile non-applicable, raison écrite.
+- 4c, contract_impact.py check (rc 0) :
+  - api-mcp : aucun impact
+  - client-mobile : aucun impact (avertissements de lecture tolérante préexistants)
+  - client-angular : aucun impact (avertissements de lecture tolérante préexistants)
+
+Règle 1b — comportement → test → preuve rouge :
+
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| EML, session coupée → 503 `MAIL_SERVER_UNAVAILABLE`, puis 200 | `MailExportOutageEndToEndTests` (EML) | M2, M3 ✅ |
+| EML, poignée TLS interrompue → 503 | `MailExportOutageEndToEndTests` (TLS) | M3 ✅ |
+| PDF / impression, coupure à la résolution du dossier → 503, puis 200 | `MailExportOutageEndToEndTests` (PDF, print) | M1, M3 ✅ |
+| **PDF / impression, coupure pendant la lecture du corps → 503** | **aucun** | **❌ comportement faux (500)** |
+| Archive zip, panne → 503 | `MailExportOutageEndToEndTests` (zip) | M1 ✅ |
+| Message absent → 404 sans code de panne | témoins | inchangé ✅ |
+| 401 / 403 sur les trois routes | `MailExportRefusalIntegrationTests` | M3 ✅ (⚠️ `IImapService` simulé pour PDF et impression ; 403 sans producteur en production) |
+| Alerte Angular d'échec | E2E-DETAIL-009 | silence réinjecté ✅ |
+
+Constats :
+- ✅ `MailExportController.ExportFailure`, `MailExportService` (ouverture dans le `try`, fermeture tolérante, `EmlReadFailed`), `MailServerOutage.Unreachable<T>()`, `TryFetchEmailSummariesAsync(propagateOutage)` : autres appelants inchangés (`propagateOutage` à `false`). Règle 12 et zéro fuite respectées. Règle 14 sans objet.
+- ✅ client-angular : `withReadableProblem`, `isMailServerUnavailable`, alerte rattachée au mail visé, specs et E2E-DETAIL-009 sans « vert qui ment ».
+- Endpoints hors diff (Serena, appelants de `GetEmailAsync`) : archive zip (déclarée, prouvée) ; résumé IA inchangé pour le client (500 avant comme après).
+
+#### À corriger par la reprise
+- **B1** — `ImapService.ReadEmailWithoutPersistingAsync` (`ImapService.cs:3325-3364`, seul appelant `FetchSingleEmailAsync:4824`) avale une coupure de session pendant la lecture du corps et des pièces jointes (`catch (Exception ex) when (ex is not UnavailableException)` → `null`), puis `FetchSingleEmailAsync` rend `Error`, et `ExportFailure` lève : **500** sur `export/pdf` et `print` (et sur toute lecture `WithContent` par ce chemin) au lieu du 503 exigé. Même chemin : une annulation par le client à cette étape devient `null` (500 au lieu de 499, règle 12). Correctif : laisser passer `MailServerOutage.IsUnreachable` et l'annulation de la requête (`IsRequestCancellation`), et faire couvrir cette étape par le classement `ReadFailure` de `FetchSingleEmailAsync`. Preuves : cas « corps » dans la théorie unitaire, et test d'intégration d'une coupure **après** la récupération de l'en-tête sur `export/pdf` et `print`, 503 lu dans la réponse, vu rouge sur le code actuel.
+- **S1** (défaut réel, mineur) — `mail-detail.component.ts` `applyExportFailure` est asynchrone : relancé pendant le décodage du Blob, l'ancien échec peut poser son alerte après le `set(null)` de la nouvelle tentative. Ne poser l'alerte que si aucune tentative n'est en cours (ou si elle est la dernière), spec vue rouge.
+
+#### Arbitrage humain
+- Aucun.
+
+Suggestions (non bloquantes, à dire dans la PR) : `Forbidden` dans `ExportFailure` est défensif (aucun producteur en production) ; le 401 de PDF et impression n'est prouvé qu'avec `IImapService` simulé (le code changé pour ce statut est le contrôleur, réel).
+
+Serena : utilisé par le relecteur (3 recherches, dont 2 abouties ; repli git grep pour les producteurs de `Forbidden`, `DeadSessionPolicy` et client-angular, `serena-angular` non démarré).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-600 --sync` — ne pas éditer à la main)*
@@ -323,4 +366,5 @@ Empreinte BugHunter d27d0e5abf07809947213257a22dfd1a4ca63b67151bd1f53e8663aba33b
 |---|---|---|---|---|---|---|
 | /start | ok | 53 s | — | — | — | — |
 | /develop | ok | 1 h 44 min | 11 (5 min 45 s) | 3 (38 min 44 s) | — | api-mail 10B/2T, client-angular 1B/1T |
-| **Total cycle** | | **1 h 45 min** | **11 (5 min 45 s)** | **3 (38 min 44 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 4 min 26 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 49 min** | **11 (5 min 45 s)** | **3 (38 min 44 s)** | **0 (0.0 s)** | |
