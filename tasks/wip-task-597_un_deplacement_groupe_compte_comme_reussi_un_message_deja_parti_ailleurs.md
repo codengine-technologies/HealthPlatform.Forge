@@ -379,6 +379,35 @@ Non mutés (borne de durée) : `src/Application/Models/MoveOutcome.cs`, `src/App
 
 Autres survivants (reste des fichiers modifiés) : 160.
 
+## E2E log
+
+Socle + 0 scénarios créés — aucun identifiant ajouté ni monté de version (`scenarios.yml` inchangé).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 56 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 2 min 54 s |
+
+- Phases (mobile) : montage 116 s (build 46 + reset 1 + apphost 34 + seed 35), suite 44 s, parité 1 s, démontage 1 s
+
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ fix/hpf-task-597-un-deplacement-groupe-compte-comme (identique à origin/develop)
+- Quarantaines : aucune
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun (aucun client touché)
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-597 --sync` — ne pas éditer à la main)*
@@ -391,7 +420,10 @@ Autres survivants (reste des fichiers modifiés) : 160.
 | /review-code | ok | 2 min 47 s | — | — | — | — |
 | /sonar | ok | 41 min 31 s | 1 (1 min 39 s) | 5 (36 min 27 s) | 2 (1 min 20 s) | 1 itération(s), api-mail 1B/5T |
 | /mutation | ok | 20 min 07 s | — | — | — | mutation ×1 (20 min 02 s), partiel, 63,0 % sur 1 fichier |
-| **Total cycle** | | **2 h 40 min** | **10 (5 min 57 s)** | **10 (1 h 46 min)** | **2 (1 min 20 s)** | |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 3 min 22 s | — | — | — | e2e ×2 (2 min 57 s) |
+| **Total cycle** | | **2 h 44 min** | **10 (5 min 57 s)** | **10 (1 h 46 min)** | **2 (1 min 20 s)** | |
 
 ## Branches
 - `api-mail` (pushed) : fix/hpf-task-597-un-deplacement-groupe-compte-comme — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-597-un-deplacement-groupe-compte-comme
