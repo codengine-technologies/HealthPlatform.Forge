@@ -2,7 +2,7 @@
 
 **Repos**: api-mail, client-mobile, client-angular
 **Couloir**: forge-4
-**Reprises**: 1
+**Reprises**: 2
 **Dependencies**: aucune
 **Type**: fix
 **Epic**: E024
@@ -273,6 +273,21 @@ Règle 1b : api-mail ne change aucun comportement atteignable par un endpoint (c
 #### Arbitrage humain
 - aucun.
 
+### Passage 2 (revue anticipée, après la reprise 1) — CHANGES REQUESTED
+Relecteur : agent `reviewer`. Diff relu en premier : client-mobile c8a4475..6a324ff, client-angular f2189c48..0ce8dc60 (test e2e seulement, aucun code de production). Rien de cassé ailleurs.
+Serena : indisponible (client-mobile hors périmètre ; client-angular limité à un test e2e), repli git grep.
+Contrats (4c) : aucun impact pour api-mcp, client-mobile, client-angular (code 0).
+
+#### À corriger par la reprise
+- **B1 (récidive)** — `Client/Angular/front/e2e/mss-e2e/specs/functional.e2e.ts` ~13242-13249 : `toHaveCount(0)` sur le message du confrère passe pendant le spinner de chargement (`prepareFolderSwitch` → `isLoading`, les lignes sont remplacées). Une Réception ouverte sans le filtre de la file (`biologyAckFilterActive` perdu) laisserait le test vert. Affirmer d'abord le compte rendu visible (liste chargée), puis l'absence du confrère, et la puce « Bio à acquitter » active ; preuve par mutation `biologyAckFilterActive.set(true)` neutralisé → rouge, consignée.
+- Même ordre d'assertions côté mobile (`Client/Mobile/e2e/specs/functional.spec.ts` ~7318-7325), par cohérence : compte rendu visible d'abord, puis confrère absent ; preuve par mutation du filtre de la file côté mobile.
+
+#### Suggestions (non bloquantes)
+- L'état d'avant est affirmé sur un chargement antérieur à celui de `chooseFolderAction` (la fenêtre recouvre ensuite la liste) : accepté, la mutation a rougi.
+
+#### Arbitrage humain
+- aucun.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-601 --sync` — ne pas éditer à la main)*
@@ -281,7 +296,7 @@ Règle 1b : api-mail ne change aucun comportement atteignable par un endpoint (c
 |---|---|---|---|---|---|---|
 | /start | ok | 52 s | — | — | — | — |
 | /develop | ok | 13 min 45 s | 4 (2 min 25 s) | 6 (38 min 58 s) | — | client-mobile 2B/3T, api-mail 1B/2T, client-angular 1B/1T, reprise 1 |
-| /review-code | changes | 3 min 39 s | — | — | — | reprise 1 |
-| **Total cycle** | | **18 min 17 s** | **4 (2 min 25 s)** | **6 (38 min 58 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 1 min 59 s | — | — | — | reprise 2 |
+| **Total cycle** | | **16 min 37 s** | **4 (2 min 25 s)** | **6 (38 min 58 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×4 (27 min 28 s)
