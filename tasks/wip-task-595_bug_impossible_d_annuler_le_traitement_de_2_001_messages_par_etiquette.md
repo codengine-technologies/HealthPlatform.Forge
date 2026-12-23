@@ -346,6 +346,38 @@ Empreinte BugHunter 36fa4035019f4c8812c234747a272406a8e06654b02c4a2c3f02f36ab93c
   « Traiter les N messages affichés » au-delà de 2 000, est un choix produit hors du périmètre api-mail de la task.
   Recommandation de la forge : une task client qui affiche le `detail` du problem+json sur ce refus.
 
+## Sonar log
+
+- Serveur 26.12.0 (`sonar.token`), projet `healthplatform-api-mail`, analyse de la branche à 2858e592 : build Release,
+  cinq passes de tests avec couverture OpenCover, analyse publiée (traitement serveur SUCCESS).
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 100 %, 0 issue new-code, 0 hotspot à revoir.
+- Phase 1 — Issues fixées : 0. Tests ajoutés : 0.
+- Phase 2 (legacy) : non jouée (best-effort, optionnelle). Une itération coûte une suite instrumentée complète, environ
+  40 min, et la task ne touche pas la dette existante.
+- Passe OpenCover : 3 rouges dans `FolderOperationsEndToEndTests` (`FolderAction_MirrorFailureAfterStore_StillAuditsTheActualSuccess`,
+  `ADocumentBroughtBackFromArchive_WithACopyElsewhere_IsNotGuessed_AndItsActIsKept`,
+  `WhenTheDocumentIdentityPointsToTwoDocuments_NothingIsRelinked_AndTheResultIsStillToAcknowledge`), verts isolés,
+  reproduits en rejouant la classe en Release. Cause : le nouveau test de task-595 écrivait environ 4 000 traces dans
+  le canal d'audit borné (1 000) que la classe partage, et les traces des tests suivants partaient au débordement.
+  Correctif du test : 8e1901f0 (`finally` qui retire du canal les traces de sa boîte). Classe en Release : 182 verts,
+  0 échec. Prévention : `conventions/csharp.md`, entrée `canal-d-audit-partage-sature`.
+- Build / tests : ✓ green sur 8e1901f0, suite complète 9 424 réussis, 0 échec (vert marqué par /sonar).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 100 % | 100 % | = |
+| New bugs / vulnérabilités / smells | 0 / 0 / 0 | 0 / 0 / 0 | = |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,4 % | 97,5 % | +0,1 pt |
+| Duplication | 0,2 % | 0,2 % | = |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-595 --sync` — ne pas éditer à la main)*
@@ -355,4 +387,5 @@ Empreinte BugHunter 36fa4035019f4c8812c234747a272406a8e06654b02c4a2c3f02f36ab93c
 | /start | ok | 49 s | — | — | — | — |
 | /develop | ok | 58 min 47 s | 2 (1 min 19 s) | 7 (41 min 29 s) | — | api-mail 2B/7T |
 | /review-code | ok | 2 min 42 s | — | — | — | — |
-| **Total cycle** | | **1 h 02 min** | **2 (1 min 19 s)** | **7 (41 min 29 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 1 h 45 min | 3 (2 min 34 s) | 8 (1 h 37 min) | 2 (1 min 14 s) | 1 itération(s), api-mail 3B/8T |
+| **Total cycle** | | **2 h 47 min** | **5 (3 min 54 s)** | **15 (2 h 18 min)** | **2 (1 min 14 s)** | |
