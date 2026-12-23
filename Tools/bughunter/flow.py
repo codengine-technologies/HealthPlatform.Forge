@@ -27,6 +27,8 @@ EDGES = {
     HUMAN: {REVIEW, CHECK, REPAIR, VALIDATE}, DEPEND: {*WORK}, INFRA: {*WORK},
 }
 ENABLED = ('ASSISTED', 'AUTO')
+# Lancement manuel « --v3-only » : seulement les dossiers V3 en file, ni découverte ni reprise V2 (2026-12-23).
+ONLY_V3 = False
 
 
 def mode():
@@ -232,6 +234,14 @@ def amend(a, f, result, vm):
     require(f['cycles'] < f['limit'])
     if a['repo'] not in e.REPLAYABLE and kind != 'TEXT':
         kind = 'CLIENT'
+    d = result.get('details')
+    if (kind != 'TEXT' and isinstance(d, dict) and set(d) == {'changes', 'justification'} and d['changes'] == {}
+            and not result.get('diffs')):
+        # Refus motivé prévu par le protocole (« Si impossible, renvoie changes vide et la limite ») : un arbitrage,
+        # pas une réponse invalide (BH-2cb7f79823376216 mis en BLOCKED_INFRA le 2026-12-23).
+        f['justification'] = policy.prose(d['justification'])
+        f['cycles'] += 1
+        return HUMAN, 'REMEDIATION_IMPOSSIBLE'
     if kind == 'CLIENT':
         from .clients import proposal
         new, note = proposal(f['proposal'], result)
@@ -249,6 +259,37 @@ def amend(a, f, result, vm):
     a.update(diff=new['diff'], test=new['test'], assertion=new['assertion'], reproductions=0, passes=0,
              validation='OPEN', runnable=1)
     return VALIDATE, None
+
+
+GENERIC = 'BugHunterTests'
+
+
+def relocate(db, a, f, now, session=None, token=None):
+    """Une preuve .NET nommée BugHunterTests.cs n'est plus rejouable : ce nom existe dans api-mail depuis les merges
+    de task-587 (le worker refuse un fichier déjà présent), et la remédiation doit garder le même fichier. Renommage
+    mécanique du fichier et de la classe vers BugHunter{Id}Tests, Fact, assertions et cibles inchangés."""
+    diff = a.get('diff') or ''
+    match = re.search(r'(?m)^\+\+\+ b/(\S+)$', diff)
+    if a['repo'] not in e.REPLAYABLE or not match or match[1].rsplit('/', 1)[-1] != GENERIC + '.cs':
+        return False
+    name = 'BugHunter' + a['id'].replace('-', '').capitalize() + 'Tests'
+    test = re.sub(rf'\.{GENERIC}\.', f'.{name}.', a['test'] or '', count=1)
+    moved = re.sub(rf'\b{GENERIC}\b', name, diff)
+    try:
+        path, code = e.new_test(moved)
+        ok = (test != a['test'] and name not in diff and re.search(rf'\bclass\s+{name}\b', code)
+              and path == match[1].rsplit('/', 1)[0] + f'/{name}.cs' and code.count('[Fact]') == 1
+              and e.assertions(code) == e.assertions(e.new_test(diff)[1]))
+    except ValueError:
+        ok = False
+    if not ok:
+        return False
+    a.update(diff=moved, test=test)
+    for key, value in (('diff', moved), ('test', test)):
+        if key in f['proposal']:
+            f['proposal'][key] = value
+    move(db, a, f, f['state'], 'relocate', now, session, token, reason=f.get('reason'))
+    return True
 
 
 def replay_result(db, a, f, result, vm, ctx):
@@ -467,6 +508,7 @@ def run(ctx, a):
             if target != f['target']:
                 f['target'] = target
                 move(db, b, f, CHECK, 'version', ctx.clock(), ctx.session, ctx.token, reason='VERSION_MOVED')
+            relocate(db, b, f, ctx.clock(), ctx.session, ctx.token)
             vm, phase, data = request(db, ctx, b, f)
         if not vm or (phase in ('review', 'relevance') and vm == f['author']):
             v.write(ctx, lambda db: apply(ctx, db, a['id'], phase, ctx.vm, dict(error='VM_UNAVAILABLE')))
@@ -484,6 +526,8 @@ def run(ctx, a):
 def select(db, night, now, duration, count, budget, fresh, pending, retake):
     """Partage par déficit de créneaux, redistribution aux seules files disponibles."""
     groups = ('discover', 'remediate', 'validate', 'resume')
+    if ONLY_V3:
+        fresh, pending, retake = None, [], []
     shares = h.CFG['v3']['shares']
     queues = {k: [] for k in groups}
     if fresh:
