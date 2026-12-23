@@ -230,6 +230,16 @@ deux clients font.
 ### Étape suivante
 - `/review task-601 --code`.
 
+### Reprise 1 après /review
+- **B1** corrigé sur les deux clients (client-mobile 6a324ff, client-angular 0ce8dc60, poussés) : E2E-FOLDER-009 dépose aussi un message de confrère, hors de la file des résultats. Avant le geste, la Réception le liste (`waitForRowByUid` mobile, `openInboxUntilRow` weda2). Après « Voir les résultats à acquitter », il n'est plus listé (`toHaveCount(0)`), et le compte rendu l'est. Nettoyage du message dans le `finally`.
+- Preuve rouge par mutation (handler neutralisé, puis restauré) :
+  - mobile : handler de `folder-show-pending` dans `folder-action.service.ts` remplacé par `() => undefined` → rouge à « la file des résultats à acquitter ne liste plus le message du confrère » (attendu 0, reçu 1) ; restauré → vert (33 s) ;
+  - weda2 : `this.pendingView.next(value.folder)` de `FolderActionService.showPending` retiré → même rouge ; restauré → vert (34 s).
+- Ce que la reprise a pu casser : seul le test e2e change (aucun code de production). Code de production identique au passage 1.
+- Vert marqué : non renouvelé pour client-mobile (le fichier e2e change l'empreinte ; aucun code de production touché, la validation finale rejouera la suite). api-mail inchangé (vert 152a7417 toujours valable).
+- Anomalie d'outillage : `mss-e2e/run.mjs --serve-only` ne démonte pas le backend seul dans les 3 min après STOP (arrêt forcé, aucun conteneur résiduel), deux fois.
+- Étape suivante : `/review task-601 --code`.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -270,8 +280,8 @@ Règle 1b : api-mail ne change aucun comportement atteignable par un endpoint (c
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 52 s | — | — | — | — |
-| /develop | ok | 1 h 11 min | 4 (2 min 25 s) | 6 (38 min 58 s) | — | client-mobile 2B/3T, api-mail 1B/2T, client-angular 1B/1T |
+| /develop | ok | 13 min 45 s | 4 (2 min 25 s) | 6 (38 min 58 s) | — | client-mobile 2B/3T, api-mail 1B/2T, client-angular 1B/1T, reprise 1 |
 | /review-code | changes | 3 min 39 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 16 min** | **4 (2 min 25 s)** | **6 (38 min 58 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **18 min 17 s** | **4 (2 min 25 s)** | **6 (38 min 58 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : capture ×2 (15 min 32 s)
+Autres commandes mesurées : capture ×4 (27 min 28 s)
