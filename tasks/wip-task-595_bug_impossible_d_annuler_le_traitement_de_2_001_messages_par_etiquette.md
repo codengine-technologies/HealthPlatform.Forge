@@ -378,6 +378,28 @@ Empreinte BugHunter 36fa4035019f4c8812c234747a272406a8e06654b02c4a2c3f02f36ab93c
 | Duplication | 0,2 % | 0,2 % | = |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
 
+## Mutation log
+
+**Mutation : 23,9 %** (partiel : borne de durée atteinte) — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `8e1901f0` (base `origin/develop`)
+- Projets de tests : `mss.mail.api.tests`, `mss.mail.application.tests` (tests d'intégration hors périmètre)
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 1202 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Api/Controllers/V1/MailHandlingController.cs` | 11 | 5 | 30 | 23,9 % | 0 |
+| `src/Api/DependencyInjection.cs` | 0 | 0 | 0 | — | 0 |
+
+Non mutés (borne de durée) : `src/Application/Services/Implementation/MailHandlingService.cs`.
+
+Aucun survivant sur les lignes modifiées.
+
+Autres survivants (reste des fichiers modifiés) : 35.
+
+> Anomalie d'outillage (relevée par /mutation) : `src/Api/DependencyInjection.cs` n'est pas modifié par la task (absent de `git diff origin/develop...HEAD`). Il vient d'`origin/develop`, qui a avancé depuis le départ de la branche. Le fichier du correctif, `MailHandlingService.cs`, n'a pas été muté (borne de durée).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-595 --sync` — ne pas éditer à la main)*
@@ -388,4 +410,5 @@ Empreinte BugHunter 36fa4035019f4c8812c234747a272406a8e06654b02c4a2c3f02f36ab93c
 | /develop | ok | 58 min 47 s | 2 (1 min 19 s) | 7 (41 min 29 s) | — | api-mail 2B/7T |
 | /review-code | ok | 2 min 42 s | — | — | — | — |
 | /sonar | ok | 1 h 45 min | 3 (2 min 34 s) | 8 (1 h 37 min) | 2 (1 min 14 s) | 1 itération(s), api-mail 3B/8T |
-| **Total cycle** | | **2 h 47 min** | **5 (3 min 54 s)** | **15 (2 h 18 min)** | **2 (1 min 14 s)** | |
+| /mutation | ok | 20 min 15 s | — | — | — | mutation ×1 (20 min 02 s), partiel |
+| **Total cycle** | | **3 h 08 min** | **5 (3 min 54 s)** | **15 (2 h 18 min)** | **2 (1 min 14 s)** | |
