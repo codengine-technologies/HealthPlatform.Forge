@@ -263,4 +263,85 @@ Empreinte BugHunter c8de58fc31cfc3359a43afbccc44e6eb5f9d3ec6b62a1256c7c7f0980da9
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 34 s | — | — | — | — |
-| **Total cycle** | | **34 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 43 min 35 s | 4 (1 min 43 s) | 7 (33 min 54 s) | — | api-mail 4B/7T |
+| /review-code | ok | 10 min 27 s | — | — | — | — |
+| /sonar | ok | 42 min 43 s | 1 (1 min 31 s) | 5 (33 min 54 s) | 1 (1 min 07 s) | 1 itération(s), api-mail 1B/5T |
+| **Total cycle** | | **1 h 37 min** | **5 (3 min 14 s)** | **12 (1 h 07 min)** | **1 (1 min 07 s)** | |
+
+## Develop log
+
+- Repos touched : api-mail
+- DTOs published : no DTO change
+- Interop published : no interop change
+- Serena : non utilisé (serveur encore en connexion au démarrage), repli git grep (appelants de `Impute`, de `ActorRole` et des `t.TenantId = …` des traces)
+- Preuve déplacée : tasks/wip-task-594_….md (`tests/mss.mail.api.tests/BugHunterTests.cs`) → `tests/mss.mail.api.tests/Controllers/V1/MailboxAttachTraceRoleTests.cs` (`mss.mail.api.tests.Controllers.V1.MailboxAttachTraceRoleTests.RattacherUneBoiteDelegueeDepuisSaBoitePersonnelleTraceLeRoleDeDelegataire`)
+- Cause : `AuditService.Impute` écrasait toujours `ActorRole` avec le rôle de la boîte **ouverte** (contexte). Les actes qui visent une autre boîte par son tenant (rattachement, ré-authentification, boîte par défaut, détachement) réécrivaient `TenantId` (task-312) mais pas le rôle.
+- Correctif :
+  - `AuditService.Impute` : `ActorRole ??= context.MailboxRole` (le rôle posé par l'appelant est gardé) ; un acte système n'a aucun rôle.
+  - `MailboxManagementService` : `Attached`, `DetachAsync`, `ReauthenticateCoreAsync`, `SetDefaultAsync` posent `t.ActorRole` avec le rôle que le registre donne sur la boîte visée.
+  - Élargissement aux trois actes voisins : même défaut, même invariant (« Pistes de correction » de la fiche : comparer le rôle structuré au rôle du registre). Le réglage sur la boîte ouverte garde le rôle de cette boîte (test unitaire `Trace_NoRoleSetByTheCaller_TakesTheRoleOfTheOpenMailbox`).
+- Endpoints dont la réponse ou la trace change (diff) : `POST /api/v1/account/mailboxes`, `POST /api/v1/account/mailboxes/{id}/reauthenticate`, `PUT /api/v1/account/mailboxes/{id}/default`, `DELETE /api/v1/account/mailboxes/{id}`. Aucune réponse HTTP ne change, seule la trace d'audit.
+- Tests (règle 1b) — vrais routes, middleware, registre PostgreSQL, `MailboxManagementService` et `AuditService` réels ; annuaire FHIR simulé, sonde et proxy PSC simulés :
+  - `MailboxPrefillIntegrationTests.AttachDelegationFromTheOpenPersonalMailbox_TracesTheActorAsDelegate_AndTheOwnAddressIsRefusedBeforeTheProbe` : échec (400 `ListedUseDirectory`, aucune sonde, refus tracé) puis succès (201, `Role` Delegate, trace `ActorRole` Delegate, auteur et RPPS inchangés). **Vu rouge** sur le code d'avant : `Expected "Delegate" / Actual "Holder"`.
+  - `MailboxPrefillIntegrationTests.ActsOnADelegatedMailbox_FromTheOpenPersonalMailbox_AreTracedWithTheDelegateRole` : ré-authentification (200), boîte par défaut (204), détachement (204), chaque trace sur le tenant délégué avec `ActorRole` Delegate. **Vu rouge** après le correctif du seul rattachement : trois fois `Actual … "Holder"`.
+  - Preuve de la fiche `MailboxAttachTraceRoleTests.RattacherUneBoiteDelegueeDepuisSaBoitePersonnelleTraceLeRoleDeDelegataire` : **vue rouge** (`Expected "Delegate" / Actual "Holder"`), verte après.
+  - Unitaires `AuditServiceActorRoleTests` (3) : rôle posé gardé, rôle du contexte par défaut, acte système sans rôle. **Vus rouges** : 2 sur 3 (le cas par défaut était déjà vrai, c'est la non-régression).
+- Contract impact (`contract_impact.py check`, rc 0) : api-mcp aucun impact ; client-mobile aucun impact (avertissement 14 champs lus absents, lecture tolérante) ; client-angular aucun impact (avertissement 13 champs, lecture tolérante).
+- Commits :
+  - api-mail : 0ccdf5c2 fix(audit): le rôle de l'auteur d'un acte sur une boîte désignée est celui de cette boîte — task-594
+- Local build / test : ✓ api-mail — build 0 erreur ; suite complète 9 425 tests verts (domain 389, infrastructure 765, api 1 538, application 5 012 + 1 ignoré, integration 1 711 + 18 ignorés), sans crash. Après la suite, seule une ligne de commentaire a changé (point-virgule retiré, S125) avant le commit.
+- Passe qualité (/simplify) :
+  - No change : api-mail (réutilisation, simplification, efficacité, altitude : rien à appliquer). Revue faite dans la session, sans sous-agents (consigne du worker Orca).
+  - Contrôles mécaniques 2b : 1 occurrence S125 (commentaire « ; ») corrigée avant le commit, entrée existante non incrémentée (corrigée avant `/sonar`).
+- Prévention : `conventions/csharp.md` — nouvelle entrée `trace-role-de-la-boite-visee`.
+- Piste hors périmètre, pour la revue : `MailboxAccessGate` (`MailboxAccessSuspended`, `MailboxAccessRefused`) trace sur `tenant.Id` pendant la sélection, avant que le contexte porte le rôle de la boîte. Ces traces ne portent donc aucun rôle. Pas de mauvais rôle, mais un rôle absent. Non modifié.
+- frontend-design : sans objet (aucun gabarit, style ni libellé Angular / Ionic touché)
+- Parcours e2e : aucun parcours médecin modifié (aucune réponse HTTP ne change, seule la trace d'audit), donc aucun scénario à versionner
+- DOD self-check : 4/5 vérifiables par commande, tous vérifiés (preuve rouge/vert, unitaires, build + suite, intégration succès + échec vus rouges). Le 5e (« consigner la prévention ») est fait ci-dessus.
+- Green marked : api-mail (`Tools/green/green.py`)
+- Next step : /review task-594 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- approved at : api-mail `0ccdf5c29d4954f47469a48afd912975d74c616a`
+- Relecteur : agent `reviewer` indépendant. Serena : utilisé (6 recherches, références de `Impute`, `ActorRole`, `IMailboxAccessGate.CheckAsync`, `RecordRefusedAsync`), complété par git grep.
+- 4a bis : aucun fichier ni classe `BugHunterTests` ajouté (preuve déplacée dans `MailboxAttachTraceRoleTests`).
+- 4c : `contract_impact.py check` rc 0. api-mcp aucun impact ; client-mobile aucun impact (avertissement lecture tolérante) ; client-angular aucun impact (avertissement lecture tolérante).
+- 4b (clause DOD) : aucun parcours médecin modifié, aucune réponse HTTP changée. Aucun scénario à versionner.
+- Règle 1b — comportement → test → preuve rouge :
+  | Comportement | Test d'intégration | Preuve rouge |
+  |---|---|---|
+  | `POST /account/mailboxes` délégation depuis la boîte personnelle : 201, `Role` Delegate, trace `ActorRole` Delegate | `AttachDelegationFromTheOpenPersonalMailbox_…` | Expected Delegate / Actual Holder |
+  | Échec : sa propre adresse en délégation → 400 `ListedUseDirectory`, sans sonde, refus tracé | même test | non-régression (préexistant) |
+  | `POST …/{id}/reauthenticate`, `PUT …/{id}/default`, `DELETE …/{id}` : trace `ActorRole` Delegate | `ActsOnADelegatedMailbox_FromTheOpenPersonalMailbox_AreTracedWithTheDelegateRole` | 3 × Actual Holder |
+- Bloquants : aucun.
+- Suggestions (non bloquantes) :
+  - ⚠️ `MailboxManagementService.cs:262/356/425/506` : `MailboxId` et `MailboxAddress` de ces traces restent ceux de la boîte **ouverte**. Le journal où l'acte paraît est donc celui de la boîte ouverte (CODE-060, déjà au registre, élargi au rattachement, au détachement et à la ré-authentification). C'est un choix produit, hors périmètre de la fiche.
+  - ⚠️ `MailboxAccessGate.cs:209/223` (hors diff) : ces traces sont sans rôle, car elles sont écrites pendant la sélection. Le cas est noté comme exception connue dans la consigne `trace-role-de-la-boite-visee`.
+  - ⚠️ Les tests lisent la trace dans le canal, pas en base. C'est le modèle de tous les harnais d'audit, et le passage en base n'a pas changé.
+
+#### Arbitrage humain
+- (non bloquant) Où doit paraître un acte fait depuis la boîte ouverte sur une autre boîte : dans le journal de la boîte visée ou dans celui de la boîte ouverte ? Cela élargirait CODE-060. Recommandation de la forge : une fiche `/po` dédiée, qui pose `MailboxId`/`MailboxAddress` de la boîte visée.
+
+## Sonar log
+- Serveur 26.12.0 (`sonar.token`). Analyse complète sur api-mail `0ccdf5c2` : build Release, cinq suites avec couverture OpenCover (domain 389, application 5 012, infrastructure 765, api 1 538, integration 1 711, toutes vertes).
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 97,3 %. Aucune issue sur la période de code nouveau, aucun hotspot à revoir, aucune issue ouverte sur les 5 fichiers de la task.
+- Phase 1 — Issues fixées : 0 — Tests ajoutés : 0
+- Phase 2 (legacy) : non jouée. Best-effort, et la dette restante est antérieure à la task et inchangée.
+- Build / tests : ✓ green
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 97,3 % | 97,3 % | 0 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
+| Duplication | 0,2 % | 0,2 % | 0 pt |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |

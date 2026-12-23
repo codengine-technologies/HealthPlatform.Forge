@@ -4285,6 +4285,53 @@ rouge sur `develop` (`MAILBOX_PSC_MISMATCH` pour la boîte détachée), vert apr
 
 ---
 
+## trace-role-de-la-boite-visee — une trace sur une boîte désignée porte le rôle de l'auteur sur cette boîte
+
+**Occurrences : 1** (task-594, BugHunter BH-c8de58fc31cfc335)
+
+`AuditService.Impute` posait toujours `ActorRole` depuis le contexte de la requête, c'est-à-dire la boîte **ouverte**.
+Les actes qui visent une autre boîte, désignée par son tenant (rattachement, ré-authentification, boîte par défaut,
+détachement), réécrivaient bien `TenantId` vers la boîte visée (task-312), mais pas le rôle. Le médecin qui rattachait
+une délégation depuis sa boîte personnelle était tracé « Holder », alors que la réponse et le détail de la trace
+disaient « Delegate ».
+
+**Consigne** :
+- Un `_audit.Trace(…)` qui pose `t.TenantId` sur une autre boîte que celle du contexte pose aussi `t.ActorRole`, avec
+  le rôle que le registre donne à l'auteur sur cette boîte (`tenant.Role.ToString()`). `Impute` le garde (`??=`) et ne
+  complète que les traces qui ne l'ont pas posé.
+- Un acte système ne porte aucun rôle, même posé par l'appelant.
+- Cas connu non couvert : `MailboxAccessGate` (`MailboxAccessSuspended`, `MailboxAccessRefused`) trace pendant la
+  sélection, avant que le contexte porte un rôle. Ces traces sont sans rôle, pas avec un rôle faux. À traiter par une
+  task (relevé en revue de task-594). `MailboxId` et `MailboxAddress` de ces traces restent ceux de la boîte ouverte
+  (CODE-060, choix produit).
+- En revue, `t.TenantId = x.Id` sans `t.ActorRole` à côté est un signal : vérifier que la boîte visée est bien la
+  boîte ouverte.
+
+**Preuve** : `MailboxPrefillIntegrationTests.AttachDelegationFromTheOpenPersonalMailbox_…` et
+`ActsOnADelegatedMailbox_FromTheOpenPersonalMailbox_AreTracedWithTheDelegateRole` (vraie route, vrai registre
+PostgreSQL, vrai `AuditService`), rouges sur `develop` (« Holder »), verts après le correctif.
+
+---
+
+## resultat-rendu-reaccepte — une route dont le résultat sert de corps à une autre respecte la borne de cette autre
+
+**Occurrences : 1** (task-595, BugHunter BH-36fa4035019f4c88)
+
+« Traiter les N messages affichés » d'une vue par étiquette n'était pas borné, alors que son résultat est le corps
+d'« Annuler » (`PUT emails/status/handled/undo`), borné à `BulkMailActionRequestDto.MaxItems`. À 2 001 messages, le
+traitement réussissait, puis son annulation était refusée en 400 : les messages restaient traités. Les précédents du
+fil (task-493) pouvaient aussi faire dépasser la borne à un lot de moins de 2 000 messages désignés.
+
+**Consigne** :
+- Quand le résultat d'une route est renvoyé tel quel à une autre (annuler, confirmer, reprendre), la première
+  contrôle **avant toute écriture** la borne et les règles de validation de la seconde, sur ce qu'elle rendra
+  effectivement, extensions comprises (fil, copies). Le refus est un 400 qui dit comment réduire la sélection.
+- Le test d'intégration joue l'aller **et** le retour à la borne exacte (N accepté puis annulé), et à N + 1 (refusé,
+  rien d'écrit).
+
+**Preuve** : `FolderOperationsEndToEndTests.HandlingATagViewBeyondTheUndoBound_…` (rouge en retirant le garde
+`MailHandlingService.EnsureUndoable`), `MailHandlingServiceTests.MarkHandledBulkAsync_WithThread_PredecessorsThatTakeTheBatchOverTheUndoBound_…`.
+
 ## verdict-du-serveur-imap — un déplacement compte, range et trace ce que le serveur a confirmé, pas ce que la demande listait
 
 **Occurrences : 1** (task-597, BugHunter BH-7f5ac197bd80231b)
