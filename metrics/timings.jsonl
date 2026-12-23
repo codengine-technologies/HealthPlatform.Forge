@@ -18256,3 +18256,7 @@
 {"ts":"2026-12-23T19:12:05+01:00","run_id":"-","type":"step","task":"task-601","step":"develop","status":"ok","note":"reprise 1","iterations":null,"duration_ms":825609}
 {"ts":"2026-12-23T19:12:16+01:00","run_id":"-","type":"step_start","task":"task-601","step":"review-code"}
 {"ts":"2026-12-23T19:14:16+01:00","run_id":"-","type":"step","task":"task-601","step":"review-code","status":"changes","note":"reprise 2","iterations":null,"duration_ms":119359}
+{"ts":"2026-12-23T19:14:25+01:00","run_id":"-","type":"step_start","task":"task-601","step":"develop"}
+{"ts":"2026-12-23T19:19:27+01:00","run_id":"-","type":"cmd","task":"task-601","step":"develop","repo":"client-mobile","kind":"capture","label":"serve-only-reprise2","cwd":"Client/Mobile","cmd":"node e2e/headless/run.mjs --serve-only","duration_ms":245885,"exit_code":0}
+{"ts":"2026-12-23T19:26:49+01:00","run_id":"-","type":"cmd","task":"task-601","step":"develop","repo":"client-angular","kind":"capture","label":"serve-only-angular-reprise2","cwd":"Client/Angular/front","cmd":"node e2e/mss-e2e/run.mjs --serve-only","duration_ms":439716,"exit_code":0}
+{"ts":"2026-12-23T19:27:04+01:00","run_id":"-","type":"step","task":"task-601","step":"develop","status":"ok","note":"reprise 2","iterations":null,"duration_ms":759527}
