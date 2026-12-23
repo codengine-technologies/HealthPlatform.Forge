@@ -363,7 +363,8 @@ Empreinte BugHunter 7f5ac197bd80231b74008b5ddec7642ac50d32322b5cec4f6707f08ddba1
 | /start | ok | 2 min 12 s | — | — | — | — |
 | /contre-analyse | ok | 1 min 34 s | — | — | — | élargie, mineur, occasionnel |
 | /develop | ok | 1 h 32 min | 9 (4 min 17 s) | 5 (1 h 10 min) | — | api-mail 9B/5T |
-| **Total cycle** | | **1 h 36 min** | **9 (4 min 17 s)** | **5 (1 h 10 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 47 s | — | — | — | — |
+| **Total cycle** | | **1 h 39 min** | **9 (4 min 17 s)** | **5 (1 h 10 min)** | **0 (0.0 s)** | |
 
 ## Branches
 - `api-mail` (pushed) : fix/hpf-task-597-un-deplacement-groupe-compte-comme — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-597-un-deplacement-groupe-compte-comme
@@ -402,3 +403,25 @@ Empreinte BugHunter 7f5ac197bd80231b74008b5ddec7642ac50d32322b5cec4f6707f08ddba1
 - DOD self-check : preuve BugHunter rouge puis verte ✓ ; branches couvertes par tests unitaires ✓ ; build et suite verts ✓ ; intégration succès et échec, rouge puis vert, pour les trois routes ✓ ; scénario e2e sans objet (voir plus haut) ; critères vérifiés par les tests ✓ ; prévention consignée ✓.
 - Green marked : api-mail (`Tools/green/green.py`, f1f5d35e)
 - Next step : /review task-597 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- approved at : api-mail `f1f5d35e`
+- Relecteur : sous-agent `reviewer` (indépendant). Serena : utilisé (6 recherches).
+- 4a (règle 1b) — comportement → test → preuve rouge :
+  - `POST bulk-actions` (bilan, geste, traces) → `BulkActions_AMessageMovedElsewhereByAnotherClient_…` → mutations 1 et 2 du `## Develop log`
+  - `PUT bulk/move` (geste, traces, forme `int[]`) → `BulkMove_AMessageMovedElsewhereByAnotherClient_…` → mutations 1 et 2
+  - `PUT {uid}/move` (404 problem+json, trace d'échec, aucun geste) → `SingleMove_AMessageMovedElsewhereByAnotherClient_…` → mutation 1
+- 4a bis : aucun fichier ni classe `BugHunterTests` ajouté (preuve placée dans `Controllers/V1/BulkMovePartialMapTests.cs`).
+- 4c (`contract_impact.py check`) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- 4b (clause DoD) : aucun parcours médecin créé ni modifié, catalogue e2e inchangé.
+- Suggestions (non bloquantes) :
+  - S1 — `ImapFolderService.MoveEmailAsync` : le retour 404 saute `InvalidateMoveCachesAsync` ; la liste peut garder le message jusqu'à la prochaine synchronisation.
+  - S2 — `ConfirmedMove` : une correspondance `null` avec UIDPLUS compte tout déplacé, alors que la voie unitaire rend 404. Cas que MailKit ne produit pas sur la surcharge liste.
+  - S3 — trace d'échec : l'acteur (RPPS) n'est pas affirmé par le test d'intégration.
+
+#### Arbitrage humain
+
+- A1 — `PUT …/emails/bulk/move` répond 200 `[]` quand aucun message n'a été déplacé (forme de la réponse gardée, contre-analyse du 2026-12-23). Recommandation de la forge : garder ; le geste et la trace sont justes, et la liste se relit à la synchronisation. Un statut d'échec changerait le contrat lu par les deux clients.
