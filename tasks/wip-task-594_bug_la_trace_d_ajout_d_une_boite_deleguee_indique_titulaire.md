@@ -250,3 +250,17 @@ Banc de recette avec annuaire, opérateur et registre simulés. Le médecin est 
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-594.md.
 
 Empreinte BugHunter c8de58fc31cfc3359a43afbccc44e6eb5f9d3ec6b62a1256c7c7f0980da97e3f
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-588-bug-la-boite-detachee-est-signalee-comme (task-588 en done-) → develop @a0d42a62.
+
+- `api-mail` (pushed) : fix/hpf-task-594-bug-la-trace-d-ajout-d-une-boite — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-594-bug-la-trace-d-ajout-d-une-boite
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-594 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 34 s | — | — | — | — |
+| **Total cycle** | | **34 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
