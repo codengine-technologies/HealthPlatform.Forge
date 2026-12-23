@@ -1,6 +1,7 @@
 # task-600 — [BUG] L’export d’un message échoue sans explication quand la messagerie est injoignable
 
 **Repos**: api-mail, client-angular
+**Couloir**: forge-5
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
