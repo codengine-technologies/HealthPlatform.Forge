@@ -308,10 +308,10 @@ Empreinte BugHunter 70a53e98b2ef8e6494589ce8ed0aa89c7c69331213b06241be524ba48049
 | /sonar | skipped | 0.1 s | 1 (1 min 41 s) | 5 (33 min 41 s) | 2 (1 min 09 s) | api-mail 1B/5T, synchronisation, analyse non rejouée |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
-| /e2e | ok | 4 min 24 s | — | — | — | e2e ×2 (3 min 45 s) |
+| /e2e | ok | 3 min 16 s | — | — | — | e2e ×4 (6 min 31 s) |
 | /review | ok | 31 min 46 s | 1 (35 s) | 1 (30 min 16 s) | — | api-mail 1B/1T |
 | /mutation | skipped | 0.1 s | — | — | — | synchronisation, mutation non rejouée |
-| **Total cycle** | | **1 h 10 min** | **5 (5 min 37 s)** | **9 (2 h 41 min)** | **2 (1 min 09 s)** | |
+| **Total cycle** | | **1 h 09 min** | **5 (5 min 37 s)** | **9 (2 h 41 min)** | **2 (1 min 09 s)** | |
 
 ## Develop log
 - Repos touched : api-mail
@@ -402,6 +402,35 @@ Empreinte BugHunter 70a53e98b2ef8e6494589ce8ed0aa89c7c69331213b06241be524ba48049
 - Mutation non rejouée (synchronisation) : la fusion 684ca42e est le seul code nouveau d'api-mail depuis la tête d'avant la fusion. Le premier passage de task-589 a précédé l'étape /mutation (task-592), donc aucun score n'existe pour cette task.
 
 ## E2E log
+
+### Synchronisation 1 (2026-12-23)
+
+Socle + 0 scénario créé + 1 apporté par la synchronisation : E2E-AI-003 (task-591, `--since-base eb43f660`).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 45 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 2 min 42 s |
+
+- Phases :
+  - mobile : montage 80 s (build 17, reset 1, apphost 24, seed 37), suite 42 s, parité 0,4 s, attente de la voie Angular 40 s, démontage 2 s.
+  - angular : backend 80 s, suite 81 s, parité 0,6 s.
+- Périmètre (`scope.txt`) : `socle,E2E-AI-003`, identique dans les deux `*-lane.json`.
+- Repos joués : api-mail 684ca42e, client-mobile cf4ec4d8 (develop), client-angular 9c4a59cf (feature/nova-mss-weda-integration).
+- Porte `gate` : code 0. Quarantaines : aucune. Divergences ouvertes : aucune.
+- Démontage : complet. Aucun conteneur e2e résiduel, ports libres une fois le démontage terminé.
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-AI-003 | 1 | headless | L'assistant ouvert depuis une sélection remplace la vue chat, et la vue chat ouverte ensuite le remplace | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+### Passage d'origine (avant la synchronisation)
 
 > ⚠️ **Flaky récurrent → task de stabilisation à ouvrir** : [angular] E2E-COMPOSE-001, 14ᵉ occurrence au registre (`conventions/e2e.md`), même signature (délai de 15 s au clic sur `delete-mail-btn`).
 
