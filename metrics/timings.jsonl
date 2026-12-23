@@ -18052,6 +18052,7 @@
 {"ts":"2026-12-23T09:02:00+01:00","run_id":"-","type":"step","task":"task-589","step":"e2e","status":"ok","note":"","iterations":null,"duration_ms":196979}
 {"ts":"2026-12-23T09:02:09+01:00","run_id":"-","type":"step_start","task":"task-589","step":"review"}
 {"ts":"2026-12-23T09:02:38+01:00","run_id":"-","type":"step","task":"task-589","step":"review","status":"ok","note":"","iterations":null,"duration_ms":29258}
+{"ts":"2026-12-23T15:24:49+01:00","run_id":"-","type":"step_start","task":"task-596","step":"start"}
 {"ts":"2026-12-23T12:01:02+01:00","run_id":"-","type":"step_start","task":"recette-bughunter-v3","step":"recette-v3"}
 {"ts":"2026-12-23T12:12:13+01:00","run_id":"-","type":"step","task":"recette-bughunter-v3","step":"recette-v3","status":"changes","note":"9/10 conformes ; Karma corrigé localement, rejeu après push","iterations":null,"duration_ms":671831}
 {"ts":"2026-12-23T12:14:29+01:00","run_id":"-","type":"step_start","task":"recette-bughunter-v3","step":"recette-v3"}
@@ -18059,3 +18060,5 @@
 {"ts":"2026-12-23T15:25:24+01:00","run_id":"-","type":"step_start","task":"task-593","step":"contre-analyse"}
 {"ts":"2026-12-23T15:26:32+01:00","run_id":"-","type":"step","task":"task-593","step":"contre-analyse","status":"ok","note":"registre, mineur, rare","iterations":null,"duration_ms":67906}
 {"ts":"2026-12-23T15:26:33+01:00","run_id":"-","type":"step","task":"task-593","step":"start","status":"skipped","note":"contre-analyse : registre, décision humaine requise","iterations":null,"duration_ms":115171}
+{"ts":"2026-12-23T15:25:17+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-595","step":"start","status":"ok","note":"","iterations":null,"duration_ms":49360}
+{"ts":"2026-12-23T15:25:17+01:00","run_id":"-","type":"step","task":"task-594","step":"start","status":"ok","note":"","iterations":null,"duration_ms":34565}
