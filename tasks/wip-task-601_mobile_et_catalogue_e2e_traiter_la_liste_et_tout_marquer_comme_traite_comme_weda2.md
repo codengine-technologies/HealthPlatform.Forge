@@ -257,6 +257,9 @@ deux clients font.
 - Seul `front/e2e/mss-e2e/specs/functional.e2e.ts` change (hors projets `tag:scope:mss`). `npx eslint` sur ce fichier : 0 erreur, 8 avertissements, tous sur des lignes antérieures à la task (aucun sur les lignes 8714-8715 et 13194-13271 du diff). Rien à corriger, aucun commit.
 - Vert non marqué : suite `mss-lib` rouge de la branche d'intégration (voir `## Develop log`).
 
+## Lint mobile log
+- `npm run lint` : « All files pass linting. » ; ESLint sur les fichiers du diff : 0 erreur, 0 avertissement. Aucune itération, aucun commit.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -334,6 +337,7 @@ B1 (récidive au passage 2) : corrigé, pas revenu. Règle 1b : « Voir les rés
 | /sonar | skipped | 0.3 s | — | — | — | aucun fichier analysé par Sonar |
 | /mutation | skipped | 4.6 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production modifié |
 | /lint-angular | ok | 41 s | — | — | — | lint clean, aucune erreur sur le diff |
-| **Total cycle** | | **16 min 32 s** | **4 (2 min 25 s)** | **6 (38 min 58 s)** | **0 (0.0 s)** | |
+| /lint-mobile | ok | 31 s | — | — | — | lint clean |
+| **Total cycle** | | **17 min 04 s** | **4 (2 min 25 s)** | **6 (38 min 58 s)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : capture ×6 (38 min 53 s), lint ×1 (15 s)
+Autres commandes mesurées : capture ×6 (38 min 53 s), lint ×2 (33 s)
