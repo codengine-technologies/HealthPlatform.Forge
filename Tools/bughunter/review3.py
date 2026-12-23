@@ -97,24 +97,34 @@ def target(diff):
     return [lines[n-1].strip() for n in e.fact_lines(lines) if 'Assert.' in lines[n-1]][-1]
 
 
+# Interdits partout dans une preuve .NET, cités en toutes lettres par le protocole remis à Codex (V3-protocol.md).
+CS_FORBIDDEN = ('Process', 'File', 'Directory', 'HttpClient', 'Socket', 'Environment', 'Reflection', 'DllImport',
+                'Skip', 'goto', 'dynamic')
+CS_FORBIDDEN_RX = re.compile(r'\b(?:' + '|'.join(CS_FORBIDDEN) + r')\b|#(?:if|line|pragma)|/\*|\\u[0-9a-fA-F]{4}')
+
+
 def check_test(before, after, kind):
     """Le diff provient de la collecte d'audit, jamais du JSON de réponse."""
     old_path, old = e.new_test(before)
     path, code = e.new_test(after)
     require(old_path == path and len(code) < 100000 and code.count('[Fact]') == old.count('[Fact]') == 1)
-    require(not UNSAFE.search(code.replace('//', '')) and not re.search(
-        r'\b(?:Process|File|Directory|HttpClient|Socket|Environment|Reflection|DllImport|Skip|goto|dynamic)\b'
-        r'|#(?:if|line|pragma)|/\*|\\u[0-9a-fA-F]{4}', code))
-    added = set(code.splitlines()) - set(old.splitlines())
-    require(not any(re.search(r'\b(?:if|while|for)\s*\(|=>\s*(?:true|false)\s*[;)]|#|'
-                              r'\bAssert\s*=|\b(?:class|struct)\s+Assert\b', s) for s in added))
+    require(not UNSAFE.search(code.replace('//', '')) and not CS_FORBIDDEN_RX.search(code))
+    lines = code.splitlines()
+    before_lines = set(old.splitlines())
+    fact = set(e.fact_lines(lines))
+    added = [(n, s) for n, s in enumerate(lines, 1) if s not in before_lines]
+    require(not any(re.search(r'=>\s*(?:true|false)\s*[;)]|#|\bAssert\s*=|\b(?:class|struct)\s+Assert\b', s)
+                    for _, s in added))
+    # Option A, décision humaine du 2026-12-23 (BH-2cb7f79823376216, BH-785bc5bba88d8db9) : un double hors du Fact peut
+    # simuler une panne du fournisseur (if, while, for, throw, return;). La méthode du Fact reste sans branche ni sortie
+    # anticipée, et catch reste interdit partout. La contre-expertise refuse un double qui simule le défaut lui-même.
+    require(not any(re.search(r'\bcatch\b|Assert\.(?:True\(true|False\(false)', s) for _, s in added))
+    require(not any(re.search(r'\b(?:if|while|for)\s*\(|\breturn\s*;|\bthrow\b', s) for n, s in added if n in fact))
     require(code.count('await ') >= old.count('await '))
     # Une valeur attendue ne doit pas être injectée à la place du résultat réel.
     observed = set(re.findall(r'Assert\.\w+\([^;\n]*?,\s*(\w+)\s*\);', old))
     for name in observed:
-        require(not any(re.search(rf'\b{re.escape(name)}\s*=(?!=)', s) for s in added))
-    require(not any(re.search(r'\b(?:return\s*;|catch|throw|Assert\.(?:True\(true|False\(false))', s)
-                    for s in added))
+        require(not any(re.search(rf'\b{re.escape(name)}\s*=(?!=)', s) for _, s in added))
     require(h.digest(e.compact(old)) != h.digest(e.compact(code)))
     if kind == 'SETUP' and split_assertion(old) == code:
         return
