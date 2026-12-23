@@ -304,13 +304,13 @@ Empreinte BugHunter 70a53e98b2ef8e6494589ce8ed0aa89c7c69331213b06241be524ba48049
 |---|---|---|---|---|---|---|
 | /start | ok | 45 s | — | — | — | — |
 | /develop | ok | 33 min 44 s | 3 (3 min 20 s) | 3 (1 h 37 min) | — | api-mail 3B/3T |
-| /review-code | ok | 2 min 17 s | — | — | — | — |
+| /review-code | ok | 17 s | — | — | — | — |
 | /sonar | ok | 38 min 02 s | 1 (1 min 41 s) | 5 (33 min 41 s) | 2 (1 min 09 s) | 1 itération(s), api-mail 1B/5T |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 4 min 24 s | — | — | — | e2e ×2 (3 min 45 s) |
 | /review | ok | 31 min 46 s | 1 (35 s) | 1 (30 min 16 s) | — | api-mail 1B/1T |
-| **Total cycle** | | **1 h 51 min** | **5 (5 min 37 s)** | **9 (2 h 41 min)** | **2 (1 min 09 s)** | |
+| **Total cycle** | | **1 h 49 min** | **5 (5 min 37 s)** | **9 (2 h 41 min)** | **2 (1 min 09 s)** | |
 
 ## Develop log
 - Repos touched : api-mail
@@ -464,3 +464,15 @@ La PR api-mail #436 est `CONFLICTING` depuis le merge de task-587 (#434). Sa CI 
 
 #### Arbitrage humain
 Aucun nouveau. Synchronisation demandée par l'humain le 2026-12-23 (`/pilote --reprendre task-589`).
+
+### Passage 4 (revue de la synchronisation) — APPROVED
+- approved at : api-mail 684ca42e (fusion de la Synchronisation 1)
+- Résolution relue (`git show --remerge-diff 684ca42e`) : un seul conflit, `tests/mss.mail.api.tests/BugHunterTests.cs`.
+  - Côté develop (task-587) : le fichier est conservé, octet pour octet identique à `origin/develop`. Le test `MarquageLuGroupeEnLigneEmetUneTraceDeLecture` est intact.
+  - Côté task : le test `LaReceptionResteLisibleApresUnePanneDeLiberationRedis` passe dans `ReceptionApresPanneLiberationRedisTests.cs`. Seul le nom de classe change (diff d'une ligne avec 298825f7). Le test n'est ni affaibli ni supprimé.
+  - Les deux tests ont été rejoués verts ensemble.
+  - Aucune autre modification de code dans la fusion.
+- 4a bis : le diff de la task n'ajoute plus aucun `BugHunterTests`. Les trois fichiers `BugHunterTests.cs` présents viennent tous d'`origin/develop`.
+- contract_impact (après fusion) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact. Les avertissements de lecture tolérante sont sans effet.
+- Relecteur : revue de la résolution seule (diff d'une ligne), sans sous-agent. Serena : non sollicité, `git grep` utilisé.
+- Bloquants : aucun.
