@@ -278,6 +278,7 @@ Constat d'outillage (journal Stryker du run) : 21 749 mutants créés pour le pr
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 10 min 19 s | — | — | — | e2e ×2 (2 min 54 s) |
+| /review | ok | 37 s | — | — | — | — |
 | **Total cycle** | | **2 h 14 min** | **5 (3 min 14 s)** | **12 (1 h 07 min)** | **1 (1 min 07 s)** | |
 
 ## Develop log
@@ -387,3 +388,12 @@ Socle + 0 scénarios créés
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/437 — label `awaiting-human-merge`
+
+### Passage 2 (validation finale) — APPROVED
+- Build + tests : vert de /sonar réutilisé (api-mail 0ccdf5c2, `green.py check` 0). Aucun commit depuis l'approbation, donc aucun diff à relire.
+- `develop` n'a pas bougé depuis la branche (synchronisation sans objet).
+- DOD : preuve de la fiche rouge puis verte ✓ ; unitaires des branches ✓ ; build + suite complète ✓ ; intégration succès + échec vus rouges ✓ (4 routes) ; aucun parcours e2e modifié ; prévention consignée (`conventions/csharp.md#trace-role-de-la-boite-visee`) ✓.
+- 4b : `## E2E log` vert (socle, deux voies). 4c : aucun impact.
