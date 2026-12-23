@@ -272,6 +272,47 @@ Empreinte BugHunter 36fa4035019f4c8812c234747a272406a8e06654b02c4a2c3f02f36ab93c
 
 - `api-mail` (pushed) : fix/hpf-task-595-bug-impossible-d-annuler-le-traitement — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-595-bug-impossible-d-annuler-le-traitement
 
+## Develop log
+
+- Repos touched : api-mail
+- DTOs published : no DTO change
+- Interop published : no interop change
+- Serena : non utilisé (serveur encore en connexion au démarrage), repli git grep
+- Commits :
+  - api-mail : 2858e592 fix(mail-handling): refuse a handling batch an undo could not take back — task-595
+- Correctif : `MailHandlingService.HandleWithThreadAsync` calcule ce que le geste rendra à « Annuler » (messages désignés
+  et précédents du fil), puis refuse en 400 (`ValidationException`, problem+json) **avant toute écriture** au-delà de
+  `BulkMailActionRequestDto.MaxItems`, avec un message qui dit comment réduire la sélection. La borne d'« Annuler » est
+  conservée. Le garde couvre la vue par étiquette, le lot (avec ou sans fil) et le bouton « Traité » avec son fil.
+- Preuve déplacée : tests/mss.mail.api.tests/BugHunterTests.cs → tests/mss.mail.api.tests/Controllers/V1/MailHandlingTagViewUndoTests.cs
+  (mss.mail.api.tests.Controllers.V1.MailHandlingTagViewUndoTests.UneVueParEtiquetteTraiteeEnEntierResteAnnulable). Rouge
+  sur develop (« Après « Annuler », 2001 messages restent traités. Au plus 2000 messages par annulation. »), vert après.
+- Tests unitaires (`MailHandlingServiceTests`, 4 ajoutés) : refus à 2 001 sans écriture ni trace, 2 000 accepté, compte
+  rendu écarté non compté, précédents du fil qui font dépasser la borne refusés. Rouges avant correctif : les deux refus.
+  Mutation `>` → `>=` : rouges `…AsManyMessagesAsAnUndoAccepts_HandlesThemAll` et `…AnExcludedReportDoesNotCount…`.
+- Test d'intégration (règle 1b) : `FolderOperationsEndToEndTests.HandlingATagViewBeyondTheUndoBound_IsRefusedBeforeAnyWrite_AndAtTheBoundItIsHandledThenUndone`
+  — vraie pile HTTP, vrai service, vrai dépôt, base PostgreSQL de la boîte, 2 001 messages synthétiques semés en base.
+  `PUT tags/emails/status/handled` à 2 001 : 400 problem+json, détail lu, aucun état écrit, compteurs inchangés ; à
+  2 000 : 200, 2 000 états, puis `PUT emails/status/handled/undo` du résultat entier : 200, aucun état, compteurs
+  d'avant. Prémisse affirmée (les messages semés sont à traiter). Mutation (appel `EnsureUndoable` retiré) : rouge sur
+  l'assertion 400 (ligne 39), garde restauré par édition inverse.
+- contract_impact : api-mcp aucun impact ; client-mobile aucun impact (avertissement : 14 champs lus absents, lecture
+  tolérante) ; client-angular aucun impact (avertissement : 13 champs lus absents, lecture tolérante).
+- Clients (constat, hors périmètre) : sur refus, mobile et Angular affichent leur avis générique d'échec du traitement
+  sans le détail du serveur ; aucun état n'est modifié, le médecin est donc averti avant toute modification.
+- Local build / test : ✓ api-mail — build 0 erreur ; suite complète 9 424 réussis, 0 échec (domain 389, infrastructure
+  765, api 1 538, application 5 013 + 1 ignoré, intégration 1 710 + 18 ignorés, 35 min 21 s)
+- Passe qualité (/simplify) :
+  - No change : api-mail (relu sous les quatre angles par l'agent lui-même, sans sous-agent : rien à appliquer)
+  - Skipped (contract/excluded) : dtos-mss, interop-cda, devops, psc-proxy-*
+- Contrôles mécaniques §Q 2b : aucun résultat
+- frontend-design : sans objet (aucun gabarit, style ni libellé Angular / Ionic touché)
+- Prévention : `conventions/csharp.md`, entrée `resultat-rendu-reaccepte`
+- DOD self-check : 5/5 — preuve rouge puis verte ; branches couvertes, build et suite verts ; intégration succès et
+  échec rouge puis vert ; aucun parcours médecin modifié (pas de scénario e2e) ; prévention consignée
+- Green marked : api-mail (`Tools/green/green.py`)
+- Next step : /review task-595 --code
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-595 --sync` — ne pas éditer à la main)*
@@ -279,4 +320,5 @@ Empreinte BugHunter 36fa4035019f4c8812c234747a272406a8e06654b02c4a2c3f02f36ab93c
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 49 s | — | — | — | — |
-| **Total cycle** | | **49 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 58 min 47 s | 2 (1 min 19 s) | 7 (41 min 29 s) | — | api-mail 2B/7T |
+| **Total cycle** | | **59 min 36 s** | **2 (1 min 19 s)** | **7 (41 min 29 s)** | **0 (0.0 s)** | |
