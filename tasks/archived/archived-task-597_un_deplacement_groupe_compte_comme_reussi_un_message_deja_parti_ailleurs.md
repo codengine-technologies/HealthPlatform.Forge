@@ -518,3 +518,9 @@ Socle + 0 scénarios créés — aucun identifiant ajouté ni monté de version 
 
 ## PRs
 - `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/438 — label `awaiting-human-merge`
+
+## Merged
+- Date : 2026-12-23 (`/merge task-597 --i-tested`, humain)
+- `api-mail` : PR #438 squash-mergée → `9e62f515da9671b267682699427b0ec2d23837c2` ; branche `fix/hpf-task-597-un-deplacement-groupe-compte-comme` supprimée (distante). Branche en retard d'un commit (task-595, a4014aa3) au merge, fusion sans conflit ; CI de `develop` verte sur l'ensemble.
+- CI `develop` : ✓ https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/51452144787
+- Nuit e2e : nuit du 2026-12-23 verte
