@@ -356,6 +356,11 @@ Socle + 2 scénarios créés : E2E-FOLDER-009, E2E-TRIAGE-002
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
+### Passage 4 (validation finale) — ARRÊT, décision humaine (`questions/task-601.md`)
+- Build + tests : api-mail vert de /develop réutilisé (152a7417) ; client-mobile rejoué, build vert, 2602 tests verts (vert marqué) ; client-angular `npm run build` vert, `npm test` **rouge** : `mss-lib` 2 échecs (`design-tokens.spec.ts`, `mail-button-names.spec.ts`), venus de la branche d'intégration (4bcf114a, 9ebb7631), hors diff de la task.
+- `npm ci` non rejoué sur client-angular (dépendances déjà installées, build vert).
+- Aucune PR ouverte, task laissée en `wip-`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-601 --sync` — ne pas éditer à la main)*
@@ -370,6 +375,7 @@ Socle + 2 scénarios créés : E2E-FOLDER-009, E2E-TRIAGE-002
 | /lint-angular | ok | 41 s | — | — | — | lint clean, aucune erreur sur le diff |
 | /lint-mobile | ok | 31 s | — | — | — | lint clean |
 | /e2e | ok | 3 min 39 s | — | — | — | e2e ×2 (3 min 09 s) |
-| **Total cycle** | | **20 min 43 s** | **4 (2 min 25 s)** | **6 (38 min 58 s)** | **0 (0.0 s)** | |
+| /review | failed | 4 min 18 s | 2 (26 s) | 2 (3 min 12 s) | — | client-mobile 1B/1T, client-angular 1B/1T, suite mss-lib rouge (branche d'intégration), questions/ |
+| **Total cycle** | | **25 min 02 s** | **6 (2 min 51 s)** | **8 (42 min 10 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×6 (38 min 53 s), lint ×2 (33 s)
