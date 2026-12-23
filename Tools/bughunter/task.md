@@ -4,6 +4,8 @@
 **Dependencies**: aucune
 **Type**: fix
 
+{business_section}
+
 ## Titre
 {title}
 

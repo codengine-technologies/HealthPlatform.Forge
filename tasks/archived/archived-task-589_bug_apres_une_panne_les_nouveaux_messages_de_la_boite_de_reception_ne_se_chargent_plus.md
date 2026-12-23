@@ -520,3 +520,12 @@ Aucun nouveau. Synchronisation demandée par l'humain le 2026-12-23 (`/pilote --
 - E2E : **vert** après synchronisation (socle + E2E-AI-003 apporté par develop, deux voies, parité verte, 0 flaky).
 - contract_impact : api-mcp, client-mobile, client-angular, aucun impact.
 - PR api-mail #436 : de nouveau MERGEABLE. CI `build` verte sur 684ca42e. Corps mis à jour (en-tête de synchronisation, nouveau nom du test, e2e). Label `awaiting-human-merge` conservé.
+
+
+## Merged
+
+- Fusion le 23 décembre 2026 à 08 h 33 min 39 s UTC par `/merge 589 --i-tested`.
+- `api-mail` — PR #436 fusionnée par squash dans `develop` au commit `a0d42a624818b2c0685aa8b66c601f37de7c63ed`.
+- Label `awaiting-human-merge` retiré. Branche distante supprimée, aucune copie locale ni staging associée.
+- Nuit E2E du 23 décembre 2026 verte.
+- CI sur `develop` encore en cours après deux minutes, résultat à vérifier — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/51287754608

@@ -1,11 +1,43 @@
 # task-593 — [BUG] Après une panne du cache, un message supprimé ailleurs reste consultable
 
 **Repos**: api-mail
+**Couloir**: forge-2
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
 **Priorité**: **3**
 **Origine**: BugHunter BH-2a4ba7fae620edc7 (P2)
+
+## 🩺 Explication métier — Point de vue du médecin
+
+### Imaginez la situation
+
+Vous gardez votre boîte ouverte sur deux postes. Sur le second, vous supprimez deux courriers déjà consultés. Une panne brève survient pendant la mise à jour.
+
+### Le problème
+
+Les deux courriers quittent la liste actualisée. Pourtant, depuis l’ancienne liste, vous pourriez encore lire le texte de l’un d’eux.
+
+### Le risque pour vous
+
+Vous pourriez croire que la suppression a échoué et tenter de la refaire.
+
+### Le comportement attendu
+
+Une ancienne liste ne doit plus permettre de consulter les courriers supprimés.
+
+### Comment vérifier la correction
+
+1. Ouvrez deux courriers fictifs et gardez la liste ouverte sur un poste.
+2. Supprimez-les ailleurs. Demandez à l’équipe de test de simuler la panne pendant la mise à jour.
+3. Après la reprise, vérifiez que les deux courriers ont quitté la liste actualisée.
+4. Depuis l’ancienne liste, essayez de les ouvrir. Aucun des deux textes ne doit réapparaître.
+
+### Niveau de preuve
+
+Le test a encore obtenu le texte d’un seul des deux courriers. Défaut reproduit lors de deux essais automatisés. Le résultat à l’écran reste à vérifier.
+
+## Périmètre du correctif
 
 Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-2a4ba7fae620edc7).
 

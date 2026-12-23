@@ -124,6 +124,20 @@ Si le poste interdit une étape, signaler le blocage sans changer de couloir.
    `tasks/todo-{task-id}.md` as well as the titled `tasks/todo-{task-id}_{titre}.md`. Exit 1
    (missing) or 2 (two files for the id) → abort and print its message.
 
+1b. **Contre-analyse des fiches BugHunter** (décision humaine du 2026-12-23) :
+
+   ```bash
+   python Tools/contre-analyse/gate.py check {task file}
+   ```
+
+   - **0** → task hors BugHunter, ou contre-analyse qui permet de la développer : continuer.
+   - **3** → task `**Origine**: BugHunter BH-…` sans contre-analyse : invoquer `Skill(contre-analyse, "{task-id}")`
+     dans le même tour, puis relancer la porte. 0 → continuer à l'étape 2.
+   - **4** → verdict qui retient la task (`à trancher`, `registre`, `doublon`, `écarter`) sans décision humaine
+     « développer » : écrire `questions/{task-id}.md` (si la contre-analyse ne l'a pas déjà fait), **arrêt propre**,
+     sans branche ni réservation. `/forge` passe à la task suivante.
+   - **2** → erreur d'outil : fail-fast, `questions/{task-id}.md`.
+
 2. **Read the task** and extract :
    - `**Repos**:` → comma-separated list of repo keys (plural, mandatory).
      A full-stack US lists at minimum `api-mail, client-blazor, client-angular`.
