@@ -6,6 +6,7 @@
 **Catégorie**: BUGFIX
 **Priorité**: **3**
 **Origine**: BugHunter BH-7f5ac197bd80231b (P2)
+**Contre-analyse**: élargie — 2026-12-23 (mineur, occasionnel)
 
 ## 🩺 Explication métier — Point de vue du médecin
 
@@ -38,7 +39,56 @@ Le test a compté deux réussites pour un seul déplacement. Le statut final des
 
 ## Périmètre du correctif
 
-Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-7f5ac197bd80231b).
+Correctif limité au dépôt api-mail, une seule cause (BugHunter BH-7f5ac197bd80231b) : un déplacement IMAP dont la correspondance UIDPLUS est partielle compte, trace et range tous les UID demandés. Périmètre élargi par la contre-analyse du 2026-12-23 aux trois routes qui partagent la cause : `POST api/v1/mail/bulk-actions` (bilan, geste, trace), `PUT …/emails/bulk/move` et `PUT …/emails/{uid}/move` (geste et trace ; forme JSON inchangée).
+
+## Contre-analyse (2026-12-23)
+
+Relecture par Claude de la fiche BugHunter (`agents/contre-analyse.md`), sur `origin/develop` d'api-mail `a0d42a62`
+(le défaut est toujours présent ; la preuve date de `ef4419c7`).
+
+- **Q1 — Déclencheur.** Il faut qu'un message soit encore présent dans la base locale de la boîte, mais plus dans le
+  dossier IMAP au moment du MOVE. Le contrôle de présence d'`ExecuteInFolderAsync`
+  (`src/Application/Services/Implementation/BulkMailActionService.cs:91`) lit la base locale, pas le serveur.
+  Quand le collègue déplace par l'application sur la même base (règle 14), la ligne locale est réindexée aussitôt
+  (`TryRekeyMovedMailsAsync`) : il ne reste qu'une course de quelques millisecondes. Le cas réaliste est un
+  **autre client IMAP** (webmail de l'opérateur, client lourd, autre poste hors application) qui range le message
+  avant la synchronisation locale : la base garde alors `INBOX/7` jusqu'au prochain passage de synchronisation, et
+  le MOVE groupé part avec un UID absent. Aucune base de dev interrogée : raisonnement sur le code et sur le
+  contrat UIDPLUS (RFC 4315 : `COPYUID` ne liste que les messages réellement copiés ou déplacés).
+  **Fréquence : occasionnel** (boîte partagée ou client IMAP tiers utilisé en parallèle).
+- **Q2 — Effet à l'écran.** Recherche Angular (`libs/mss/src/features/mail/services/mail-search-bulk.service.ts:383-430`) :
+  le bilan annonce « 2 messages déplacés » sans échec, puis la recherche est relancée. Le message absent reste
+  affiché dans les résultats (sa ligne locale n'est pas réindexée) jusqu'à la synchronisation : le médecin voit un
+  bilan contredit par la liste. Côté serveur, le geste « rangé » est posé sur le Message-ID du message absent
+  (il sort de « À traiter » sans action réelle de la personne), et le journal d'audit porte un déplacement réussi
+  qui n'a pas eu lieu, au nom du médecin (règle 14, imputation d'un acte non fait).
+- **Q3 — Voisins de même cause.** La cause est dans `ImapFolderService.BulkMoveEmailsAsync`
+  (`src/Application/Services/Implementation/ImapFolderService.cs:722-787`), qui trace en succès **tous** les UID
+  demandés sans lire la `UniqueIdMap` rendue par le serveur, et dans les appelants qui posent le geste « rangé » sur
+  tous les UID demandés (`PrepareMoveGestureAsync`). Trois routes partagent la cause :
+  - `POST api/v1/mail/bulk-actions` (recherche Angular, la route de la fiche) ;
+  - `PUT api/v1/mail/folders/{dossier}/emails/bulk/move` (`MailController.cs:2195-2228`), utilisée par la sélection
+    multiple et le glisser-déposer de la liste Angular (`mail-list.component.ts:1303`, `:1526`) et par la sélection
+    multiple mobile (`Client/Mobile/src/app/features/mail/services/mail-actions.service.ts:323`) : **plus fréquente
+    que la recherche** ;
+  - `PUT …/emails/{uid}/move` (`MailController.cs:2178`, `ImapFolderService.MoveEmailAsync:640-674`) : un message
+    déjà parti donne un succès avec un UID 0, le geste et une trace de succès.
+  La corbeille groupée (`ImapService.MoveEmailsToTrashAsync`) contrôle la présence sur le serveur avant le MOVE
+  (`alreadyGone`) : hors périmètre, seule une course de quelques millisecondes y reste.
+- **Q4 — Chemin sensible.** Trace d'audit (règle 14) : un UID non déplacé ne doit plus produire de trace de succès ;
+  le dire par une trace `Success = false` avec motif, au nom de la personne. Concurrence IMAP : distinguer un
+  serveur **sans UIDPLUS** (aucune correspondance : on ne sait pas, comportement actuel conservé, tout est compté
+  déplacé) d'une correspondance UIDPLUS **explicite** (seuls ses UID sources sont déplacés). Contrat : les routes
+  `bulk/move` et `{uid}/move` gardent leur forme JSON (tableau des nouveaux UID, nouvel UID) — aucun champ retiré,
+  `contract_impact.py check` doit rester sans impact. Pas de migration.
+- **Q5 — Test fourni.** Le Fact BugHunter assemble contrôleur et services sur des substituts (transport IMAP,
+  dépôts, audit) : c'est une preuve, pas le test de non-régression. `/develop` le reprend comme preuve rouge, et
+  écrit en plus un test d'intégration par route touchée (règle 1b), sur la vraie pile avec le serveur IMAP de test
+  du fixture et un message retiré du dossier par un second client avant l'appel.
+
+**Gravité** : mineur (bilan faux, geste et trace d'audit d'un acte non fait ; aucun courrier perdu).
+**Fréquence** : occasionnel. **Issue de la matrice** : task. **Verdict** : élargie — périmètre étendu aux trois
+routes de déplacement qui partagent la cause.
 
 ## Titre
 [BUG] Un déplacement groupé compte comme réussi un message déjà parti ailleurs
@@ -76,7 +126,7 @@ Le contrôleur renvoie deux succès et aucun échec. Le service demande le trait
 Le bilan compte un succès et mentionne INBOX/7 en échec avec un motif. Seul m8 reçoit le geste « rangé » et seul le déplacement de l’UID 8 est tracé comme réussi.
 
 ## Critères d'acceptation
-Pour le lot partiel, Succeeded vaut 1, Failed contient uniquement INBOX/7 avec un motif, la liste des messages traités par rangement vaut [m8] et la liste des UID sources tracés en succès vaut [8]. Le témoin INBOX/9 déjà absent donne zéro succès et un échec not_found sans MOVE, traitement ni succès tracé.
+Pour le lot partiel, Succeeded vaut 1, Failed contient uniquement INBOX/7 avec un motif, la liste des messages traités par rangement vaut [m8] et la liste des UID sources tracés en succès vaut [8]. Le témoin INBOX/9 déjà absent donne zéro succès et un échec not_found sans MOVE, traitement ni succès tracé. Sur `PUT …/emails/bulk/move` et `PUT …/emails/{uid}/move`, un UID absent de la correspondance UIDPLUS ne reçoit ni le geste « rangé » ni une trace de succès (une trace d'échec au nom de la personne à la place), sans changement de la forme JSON de la réponse. Sans UIDPLUS (aucune correspondance), le comportement actuel est conservé.
 
 ## Preuve automatisée
 Test mss.mail.api.tests.BugHunterArchivagePartielTests.SeulLeMessageDeplaceVersArchiveCompteCommeRange dans tests/mss.mail.api.tests/BugHunterArchivagePartielTests.cs, à ajouter tel quel au dépôt api-mail (données synthétiques) :
@@ -248,6 +298,8 @@ Contrat vérifié dans dtos-mss/BulkMailActionResultDto.cs:5-16 et 23-36, api-ma
 ## Pistes de correction
 Conserver les UID sources confirmés jusqu’au calcul du bilan et les utiliser pour le traitement et les traces. Distinguer une correspondance partielle explicite du cas où le serveur ne fournit aucune correspondance.
 
+Précautions (contre-analyse du 2026-12-23) : corriger à la source, dans `ImapFolderService.BulkMoveEmailsAsync` et `MoveEmailAsync`, pour que les trois routes en profitent ; le geste « rangé » (`PrepareMoveGestureAsync`) ne s'applique qu'aux UID confirmés. Une trace d'échec pour l'UID non déplacé, au nom de la personne (règle 14). Forme JSON des routes `bulk/move` et `{uid}/move` inchangée, vérifiée par `contract_impact.py check`.
+
 ## Recette après correction
 1. Rejouer le lot partiel et le témoin selon les critères ci-dessus. 2. Inverser les UID concernés et vérifier que l’échec suit l’UID absent. 3. Avec deux correspondances, obtenir deux succès, deux traitements et deux traces de succès, sans échec. 4. Au retour en Réception, m7 reste à traiter et m8 conserve son traitement, sans autre geste. 5. Vérifier séparément qu’un déplacement complet sans UIDPLUS reste possible.
 
@@ -262,6 +314,7 @@ Le bilan compte un succès et mentionne INBOX/7 en échec avec un motif. Seul m8
 - [ ] Reprendre mss.mail.api.tests.BugHunterArchivagePartielTests.SeulLeMessageDeplaceVersArchiveCompteCommeRange, prouver le rouge initial et le vert après correction.
 - [ ] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
 - [ ] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
+- [ ] Test d'intégration de bout en bout pour `POST api/v1/mail/bulk-actions`, `PUT …/emails/bulk/move` et `PUT …/emails/{uid}/move` : un message retiré du dossier IMAP avant l'appel n'est ni compté, ni rangé, ni tracé en succès (lu dans la réponse réelle, l'état de traitement et la trace d'audit), vu rouge (règle 1b).
 - [ ] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
 - [ ] Vérifier les critères ci-dessus et consigner la prévention.
 
