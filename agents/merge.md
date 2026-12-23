@@ -309,11 +309,24 @@ Same three-mode taxonomy as the rest of the forge :
 7. **Verify CI green on `develop`** (pushable repos only) within 2 minutes
    (CLAUDE.md rule 5) :
    ```bash
-   gh run list --branch develop --limit 1 --json status,conclusion
+   id=$(gh run list --branch develop --limit 1 --json databaseId,headSha \
+          --jq '.[0] | select(.headSha == "{squash-sha}") | .databaseId')
+   timeout 300 gh run watch "$id" --exit-status --interval 30 >/dev/null 2>&1
+   gh run view "$id" --json status,conclusion,url --jq '.status+" "+.conclusion+" "+.url'
    ```
-   Wait up to 2 min. If CI fails on `develop` post-merge → write
-   `questions/merge-{task-id}.md` with the failing run URL. The merges
-   already happened — the human investigates.
+   The run must be the one of the squash commit (`headSha`). If none yet,
+   retry the `gh run list` once after 15 s. Wait up to 2 min, longer only if
+   the run is still `in_progress` (api-mail's build takes ~3 min). If CI fails
+   on `develop` post-merge → write `questions/merge-{task-id}.md` with the
+   failing run URL. The merges already happened — the human investigates.
+
+   **Attendre avec un seul `gh run watch`, jamais par une boucle de `gh run
+   view` / `gh run list`.** Sous Windows, chaque programme natif (`gh`, `git`,
+   `python`) lancé par le Bash de Claude Code, qui n'a pas de console, ouvre une
+   fenêtre de console qui clignote à l'écran. Constaté le 2026-12-23 sur
+   `/merge task-600` : une boucle de sondage toutes les 10 s a ouvert une
+   quarantaine de fenêtres en 6 min (signalé par l'humain). `gh run watch` est
+   un seul processus. Même règle pour toute attente dans un playbook.
 
 8. **Archive the task** — move into the `tasks/archived/` subdirectory and
    prefix the filename with `archived-` :
