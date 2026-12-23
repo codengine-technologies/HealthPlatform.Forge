@@ -265,7 +265,8 @@ Empreinte BugHunter c8de58fc31cfc3359a43afbccc44e6eb5f9d3ec6b62a1256c7c7f0980da9
 | /start | ok | 34 s | — | — | — | — |
 | /develop | ok | 43 min 35 s | 4 (1 min 43 s) | 7 (33 min 54 s) | — | api-mail 4B/7T |
 | /review-code | ok | 10 min 27 s | — | — | — | — |
-| **Total cycle** | | **54 min 37 s** | **4 (1 min 43 s)** | **7 (33 min 54 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 42 min 43 s | 1 (1 min 31 s) | 5 (33 min 54 s) | 1 (1 min 07 s) | 1 itération(s), api-mail 1B/5T |
+| **Total cycle** | | **1 h 37 min** | **5 (3 min 14 s)** | **12 (1 h 07 min)** | **1 (1 min 07 s)** | |
 
 ## Develop log
 
@@ -323,3 +324,24 @@ Empreinte BugHunter c8de58fc31cfc3359a43afbccc44e6eb5f9d3ec6b62a1256c7c7f0980da9
 
 #### Arbitrage humain
 - (non bloquant) Où doit paraître un acte fait depuis la boîte ouverte sur une autre boîte : dans le journal de la boîte visée ou dans celui de la boîte ouverte ? Cela élargirait CODE-060. Recommandation de la forge : une fiche `/po` dédiée, qui pose `MailboxId`/`MailboxAddress` de la boîte visée.
+
+## Sonar log
+- Serveur 26.12.0 (`sonar.token`). Analyse complète sur api-mail `0ccdf5c2` : build Release, cinq suites avec couverture OpenCover (domain 389, application 5 012, infrastructure 765, api 1 538, integration 1 711, toutes vertes).
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 97,3 %. Aucune issue sur la période de code nouveau, aucun hotspot à revoir, aucune issue ouverte sur les 5 fichiers de la task.
+- Phase 1 — Issues fixées : 0 — Tests ajoutés : 0
+- Phase 2 (legacy) : non jouée. Best-effort, et la dette restante est antérieure à la task et inchangée.
+- Build / tests : ✓ green
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 97,3 % | 97,3 % | 0 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
+| Duplication | 0,2 % | 0,2 % | 0 pt |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
