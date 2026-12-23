@@ -310,6 +310,7 @@ Empreinte BugHunter 70a53e98b2ef8e6494589ce8ed0aa89c7c69331213b06241be524ba48049
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 4 min 24 s | — | — | — | e2e ×2 (3 min 45 s) |
 | /review | ok | 31 min 46 s | 1 (35 s) | 1 (30 min 16 s) | — | api-mail 1B/1T |
+| /mutation | skipped | 0.1 s | — | — | — | synchronisation, mutation non rejouée |
 | **Total cycle** | | **1 h 10 min** | **5 (5 min 37 s)** | **9 (2 h 41 min)** | **2 (1 min 09 s)** | |
 
 ## Develop log
@@ -396,6 +397,9 @@ Empreinte BugHunter 70a53e98b2ef8e6494589ce8ed0aa89c7c69331213b06241be524ba48049
 
 ### Synchronisation 1
 - Analyse non rejouée. Depuis la tête d'avant la fusion (298825f7), la fusion 684ca42e est le seul code nouveau d'api-mail : `git rev-list --no-merges` ne trouve aucun commit hors fusion. Chaque côté a été analysé dans sa propre task, et la résolution a été relue par `/review --code` (passage 4). Le tableau des KPI ci-dessus reste celui de l'analyse d'origine.
+
+## Mutation log
+- Mutation non rejouée (synchronisation) : la fusion 684ca42e est le seul code nouveau d'api-mail depuis la tête d'avant la fusion. Le premier passage de task-589 a précédé l'étape /mutation (task-592), donc aucun score n'existe pour cette task.
 
 ## E2E log
 
