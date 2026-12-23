@@ -400,6 +400,36 @@ Autres survivants (reste des fichiers modifiés) : 35.
 
 > Anomalie d'outillage (relevée par /mutation) : `src/Api/DependencyInjection.cs` figure dans la table alors que la task ne le modifie pas (absent de `git diff origin/develop...HEAD` comme de `git diff origin/develop HEAD` dans le clone). Cause non identifiée, à examiner dans `Tools/mutation/`. Le fichier du correctif, `MailHandlingService.cs`, n'a pas été muté (borne de durée).
 
+## E2E log
+
+Socle + 0 scénarios créés — aucun scénario ajouté ni monté de version (aucun parcours médecin modifié).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | suite 43 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | socle vert, 0 flaky, 0 rouge, 0 quarantaine | suite 61 s |
+
+- Phases (voies jouées, `{voie}-lane.json`) : mobile — montage 101 s (build 19, reset 1, apphost 36, seed 44), suite
+  43 s, parité 1 s, démontage 2 s ; angular — attente du backend 102 s, suite 61 s, parité 1 s
+- Périmètre : `socle` ; api-mail à 8e1901f0, client-mobile `develop` @cf4ec4d, client-angular
+  `feature/nova-mss-weda-integration` @9ebb7631 (rattrapés en avance rapide)
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (inchangé)
+- Quarantaines : aucune
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-595 --sync` — ne pas éditer à la main)*
@@ -411,4 +441,7 @@ Autres survivants (reste des fichiers modifiés) : 35.
 | /review-code | ok | 2 min 42 s | — | — | — | — |
 | /sonar | ok | 1 h 45 min | 3 (2 min 34 s) | 8 (1 h 37 min) | 2 (1 min 14 s) | 1 itération(s), api-mail 3B/8T |
 | /mutation | ok | 20 min 15 s | — | — | — | mutation ×1 (20 min 02 s), partiel |
-| **Total cycle** | | **3 h 08 min** | **5 (3 min 54 s)** | **15 (2 h 18 min)** | **2 (1 min 14 s)** | |
+| /lint-angular | skipped | 0.2 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.2 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 3 min 17 s | — | — | — | e2e ×2 (2 min 48 s) |
+| **Total cycle** | | **3 h 11 min** | **5 (3 min 54 s)** | **15 (2 h 18 min)** | **2 (1 min 14 s)** | |
