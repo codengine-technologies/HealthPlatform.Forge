@@ -73,10 +73,10 @@ Script hors dépôt, appels directs du worker par `night.dispatch` (protocole 2,
 | Diff qui modifie un fichier existant | forge-4 | refusé, rien n'est exécuté | refusé, mais classé CONFIGURATION et après 52 s de préparation des clones |
 | Deux rejeux simultanés | forge-5 | un seul passe | conforme : LOCKED en 1 s, l'autre rouge attendu |
 | Spec Vitest (libs/mss) | forge-6 | échec sur le dernier expect | conforme (ligne 7), 203 s |
-| Spec Karma (client-mobile) | forge-1 | échec sur le dernier expect | **DEPENDENCY, aucun rapport** |
+| Spec Karma (client-mobile) | forge-1 | échec sur le dernier expect | DEPENDENCY, aucun rapport ; après correctif (95007368) : conforme (ligne 5), 88 s |
 | Rejeu coupé à 95 s, puis relancé | forge-2 | coupure propre, reprise normale | conforme : TIMEOUT 124, puis rouge attendu en 123 s |
 | Codex en mode relevance, dossier fictif | forge-3 | {relevant, justification}, aucun fichier | conforme : relevant=false, justification exacte, aucun diff, 101 s |
 
-Défaut trouvé et corrigé (clients.browser, test test_karma_cage_mounts_browser_and_dist) : la cage d'audit monte /opt en tmpfs vide et efface l'environnement. Angular ne pouvait pas créer dist/test-out (ENOENT), puis Karma ne trouvait pas Chrome (/opt/google/chrome). Correctif vérifié à la main dans la cage sur forge-1 : dist/ inscriptible, dossier du navigateur en lecture seule, CHROME_BIN vers un lanceur --no-sandbox (bubblewrap tient lieu de sandbox), clone intact. Rejeu C7 à refaire après le push.
+Défaut trouvé et corrigé (clients.browser, test test_karma_cage_mounts_browser_and_dist) : la cage d'audit monte /opt en tmpfs vide et efface l'environnement. Angular ne pouvait pas créer dist/test-out (ENOENT), puis Karma ne trouvait pas Chrome (/opt/google/chrome). Correctif vérifié à la main dans la cage sur forge-1 : dist/ inscriptible, dossier du navigateur en lecture seule, CHROME_BIN vers un lanceur --no-sandbox (bubblewrap tient lieu de sandbox), clone intact. Rejeu après le push (95007368) sur forge-1 : conforme. La recette passe sur les dix cas.
 
 Remarque non bloquante : un diff non conforme pourrait être refusé avant la préparation des clones, avec une catégorie propre plutôt que CONFIGURATION. Le coordinateur n'en produit pas lui-même (les diffs viennent de proposal).
