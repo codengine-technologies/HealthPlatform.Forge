@@ -354,6 +354,31 @@ Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). 
 
 Empreinte BugHunter 7f5ac197bd80231b74008b5ddec7642ac50d32322b5cec4f6707f08ddba10033
 
+## Mutation log
+
+**Mutation : 63,0 %** (partiel : borne de durée atteinte) — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `f1f5d35e` (base `origin/develop`)
+- Projets de tests : `mss.mail.api.tests`, `mss.mail.application.tests` (tests d'intégration hors périmètre)
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 1201 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Api/Controllers/V1/MailController.cs` | 276 | 144 | 18 | 63,0 % | 2 |
+| `src/Api/DependencyInjection.cs` | 0 | 0 | 0 | — | 0 |
+
+Non mutés (borne de durée) : `src/Application/Models/MoveOutcome.cs`, `src/Application/Services/Implementation/BulkMailActionService.cs`, `src/Application/Services/Implementation/ImapFolderService.cs`, `src/Application/Services/Implementation/MailHandlingService.cs`, `src/Application/Services/Interfaces/IImapFolderService.cs`, `src/Application/Services/Interfaces/IMailHandlingService.cs`.
+
+### Survivants sur les lignes modifiées
+
+| Site | Statut | Mutateur | Avant → après |
+|---|---|---|---|
+| `src/Api/Controllers/V1/MailController.cs:2185` | Survived | Statement mutation | `await onTidied([(uint)emailid]);` → `;` |
+| `src/Api/Controllers/V1/MailController.cs:2231` | Survived | Statement mutation | `await onTidied(result.Value.MovedUids);` → `;` |
+
+Autres survivants (reste des fichiers modifiés) : 160.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-597 --sync` — ne pas éditer à la main)*
@@ -365,7 +390,8 @@ Empreinte BugHunter 7f5ac197bd80231b74008b5ddec7642ac50d32322b5cec4f6707f08ddba1
 | /develop | ok | 1 h 32 min | 9 (4 min 17 s) | 5 (1 h 10 min) | — | api-mail 9B/5T |
 | /review-code | ok | 2 min 47 s | — | — | — | — |
 | /sonar | ok | 41 min 31 s | 1 (1 min 39 s) | 5 (36 min 27 s) | 2 (1 min 20 s) | 1 itération(s), api-mail 1B/5T |
-| **Total cycle** | | **2 h 20 min** | **10 (5 min 57 s)** | **10 (1 h 46 min)** | **2 (1 min 20 s)** | |
+| /mutation | ok | 20 min 07 s | — | — | — | mutation ×1 (20 min 02 s), partiel, 63,0 % sur 1 fichier |
+| **Total cycle** | | **2 h 40 min** | **10 (5 min 57 s)** | **10 (1 h 46 min)** | **2 (1 min 20 s)** | |
 
 ## Branches
 - `api-mail` (pushed) : fix/hpf-task-597-un-deplacement-groupe-compte-comme — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-597-un-deplacement-groupe-compte-comme
