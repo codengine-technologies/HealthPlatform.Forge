@@ -4282,3 +4282,27 @@ Le même test attendait `MAILBOX_PSC_MISMATCH` pour une boîte en échec d'authe
 **Preuve** : `StaleClientEmailMailboxManagementIntegrationTests` (vraie sélection, vrai verrou, registre PostgreSQL),
 rouge sur `develop` (`MAILBOX_PSC_MISMATCH` pour la boîte détachée), vert après le correctif ; mutations du motif
 `AuthFailing` et du cas par défaut rouges sur leurs assertions.
+
+---
+
+## trace-role-de-la-boite-visee — une trace sur une boîte désignée porte le rôle de l'auteur sur cette boîte
+
+**Occurrences : 1** (task-594, BugHunter BH-c8de58fc31cfc335)
+
+`AuditService.Impute` posait toujours `ActorRole` depuis le contexte de la requête, c'est-à-dire la boîte **ouverte**.
+Les actes qui visent une autre boîte, désignée par son tenant (rattachement, ré-authentification, boîte par défaut,
+détachement), réécrivaient bien `TenantId` vers la boîte visée (task-312), mais pas le rôle. Le médecin qui rattachait
+une délégation depuis sa boîte personnelle était tracé « Holder », alors que la réponse et le détail de la trace
+disaient « Delegate ».
+
+**Consigne** :
+- Un `_audit.Trace(…)` qui pose `t.TenantId` sur une autre boîte que celle du contexte pose aussi `t.ActorRole`, avec
+  le rôle que le registre donne à l'auteur sur cette boîte (`tenant.Role.ToString()`). `Impute` le garde (`??=`) et ne
+  complète que les traces qui ne l'ont pas posé.
+- Un acte système ne porte aucun rôle, même posé par l'appelant.
+- En revue, `t.TenantId = x.Id` sans `t.ActorRole` à côté est un signal : vérifier que la boîte visée est bien la
+  boîte ouverte.
+
+**Preuve** : `MailboxPrefillIntegrationTests.AttachDelegationFromTheOpenPersonalMailbox_…` et
+`ActsOnADelegatedMailbox_FromTheOpenPersonalMailbox_AreTracedWithTheDelegateRole` (vraie route, vrai registre
+PostgreSQL, vrai `AuditService`), rouges sur `develop` (« Holder »), verts après le correctif.
