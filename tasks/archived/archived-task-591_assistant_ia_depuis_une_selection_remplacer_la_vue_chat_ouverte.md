@@ -267,3 +267,12 @@ Socle + 1 scénario créé : E2E-AI-003
 - `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/433 — label `awaiting-human-merge`
 - `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12789 — cible `feature/nova-mss-weda-integration`, label `awaiting-human-merge`
 - À merger ensemble (règle 11), api-mail d'abord.
+
+## Merged
+
+- **Date** : 2026-12-23, par `/merge task-591 --i-tested` (HAG, geste humain).
+- `api-mail` : PR #433 squash `ef4419c7` (ef4419c7f4bcfcc8d7b3adad7f10d4d7d1d0652f), label `awaiting-human-merge` retiré, branche `fix/hpf-task-591-assistant-ia-depuis-une-selection` supprimée (distante ; pas de copie locale sur le poste).
+- `client-angular` : PR Azure DevOps 12789 complétée (squash) dans `feature/nova-mss-weda-integration` (`9c4a59cf`), branche source supprimée sur TFS ; clone local synchronisé par `git merge origin/feature/nova-mss-weda-integration`.
+- CI `develop` api-mail : verte — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/51203904602
+- e2e de nuit : nuit du 2026-12-22 verte.
+- Staging : aucune branche de staging (task lancée par `/pilote`).
