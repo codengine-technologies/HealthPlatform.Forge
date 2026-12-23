@@ -266,3 +266,17 @@ Une boîte de test stable, une étiquette TEST et 2 001 messages synthétiques d
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-595.md.
 
 Empreinte BugHunter 36fa4035019f4c8812c234747a272406a8e06654b02c4a2c3f02f36ab93c4025
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-584-bug-apres-une-panne-un-message-remis-en (task-584 en archived-) → develop @a0d42a62.
+
+- `api-mail` (pushed) : fix/hpf-task-595-bug-impossible-d-annuler-le-traitement — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-595-bug-impossible-d-annuler-le-traitement
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-595 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 49 s | — | — | — | — |
+| **Total cycle** | | **49 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |

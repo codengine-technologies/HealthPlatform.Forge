@@ -10,6 +10,12 @@ from .review3 import prose, require
 
 SPEC = 'src/bughunter-proof.spec.ts'
 TARGET = 'BugHunter observable'
+# Mots refusés dans une preuve client. Le protocole remis à Codex (V3-protocol.md, mode CLIENT) les cite tous :
+# une liste qu'il ne voit pas lui fait écrire un test refusé (HttpClient, BH-d285080752cc8529, 2026-12-23).
+FORBIDDEN = ('process', 'require', 'fetch', 'eval', 'Function', 'skip', 'pending', 'xit', 'fit', 'spawn', 'exec',
+             'HttpClient', 'WebSocket', 'XMLHttpRequest')
+FORBIDDEN_MARKS = ('node:', 'http://', 'https://', '/*', '\x60\x60\x60')
+FORBIDDEN_RX = re.compile(r'\b(?:' + '|'.join(FORBIDDEN) + r')\b|node:|https?://|/\*|\x60{3}')
 PROFILES = {'mss': ('client-angular', 'front/libs/mss'), 'weda2': ('client-angular', 'front/apps/weda2'),
             'mobile': ('client-mobile', '.')}
 PORTEES = ('STATIC', 'UNIT', 'COMPONENT', 'INTEGRATION', 'JOURNEY')
@@ -43,9 +49,18 @@ def browser(root, home):
 def spec(code):
     require(isinstance(code, str) and len(code) < 40000 and len(re.findall(r'\bit\s*\(', code)) == 1 and
             "it('BugHunter observable'," in code and code.count('expect(') >= 2)
-    require(not re.search(r'\b(?:process|require|fetch|eval|Function|skip|pending|xit|fit|spawn|exec|'
-                          r'HttpClient|WebSocket|XMLHttpRequest)\b|node:|https?://|/\*|\x60{3}', code))
+    require(not FORBIDDEN_RX.search(code))
     return code
+
+
+def tail(result):
+    """Fin expurgée de la sortie d'un rejeu client sans rapport : sans elle, l'échec reste inexplicable
+    (profil weda2, 2026-12-23). La cause est encore expurgée par le coordinateur."""
+    out = re.sub(r'\x1b\[[\d;]*m', '', (result.stdout or '') + '\n' + (result.stderr or ''))
+    if any(rx.search(out) for _, rx in audit.SENSITIVE):
+        return f'code {result.returncode}, sortie sensible écartée'
+    lines = [s.strip() for s in out.splitlines() if s.strip()][-6:]
+    return f'code {result.returncode} : ' + ' / '.join(lines)[-200:]
 
 
 def proposal(p, result):
@@ -130,10 +145,10 @@ def replay(request, root, ws):
             if result.returncode == 0 and re.search(r'TOTAL: 1 SUCCESS\s*$', out):
                 return dict(runs=[dict(test=TARGET, outcome='Passed', exit=0)], added=True)
             if not match or not re.search(r'TOTAL: 1 FAILED, 0 SUCCESS', out):
-                return dict(error='DEPENDENCY', cause='Rapport Karma ciblé indisponible')
+                return dict(error='DEPENDENCY', cause='Rapport Karma ciblé indisponible — ' + tail(result))
             run = dict(test=TARGET, outcome='Failed', message=match[1].strip(), line=int(match[2]))
         elif report.is_file() and not report.is_symlink() and report.stat().st_size <= 4000000:
             run = read_report(json.loads(report.read_text('utf8')))
         else:
-            return dict(error='DEPENDENCY', cause='Rapport Vitest indisponible')
+            return dict(error='DEPENDENCY', cause='Rapport Vitest indisponible — ' + tail(result))
     return dict(runs=[dict(run, exit=result.returncode)], added=True)
