@@ -303,14 +303,14 @@ Empreinte BugHunter 70a53e98b2ef8e6494589ce8ed0aa89c7c69331213b06241be524ba48049
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 45 s | — | — | — | — |
-| /develop | ok | 1 h 52 min | 2 (2 min 11 s) | 2 (1 h 05 min) | — | api-mail 2B/2T |
+| /develop | ok | 33 min 44 s | 3 (3 min 20 s) | 3 (1 h 37 min) | — | api-mail 3B/3T |
 | /review-code | ok | 2 min 17 s | — | — | — | — |
 | /sonar | ok | 38 min 02 s | 1 (1 min 41 s) | 5 (33 min 41 s) | 2 (1 min 09 s) | 1 itération(s), api-mail 1B/5T |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 4 min 24 s | — | — | — | e2e ×2 (3 min 45 s) |
 | /review | ok | 31 min 46 s | 1 (35 s) | 1 (30 min 16 s) | — | api-mail 1B/1T |
-| **Total cycle** | | **3 h 09 min** | **4 (4 min 29 s)** | **8 (2 h 09 min)** | **2 (1 min 09 s)** | |
+| **Total cycle** | | **1 h 51 min** | **5 (5 min 37 s)** | **9 (2 h 41 min)** | **2 (1 min 09 s)** | |
 
 ## Develop log
 - Repos touched : api-mail
@@ -340,6 +340,19 @@ Empreinte BugHunter 70a53e98b2ef8e6494589ce8ed0aa89c7c69331213b06241be524ba48049
 - DOD self-check : 5/5 — Fact BugHunter rouge puis vert ; unitaires des branches ; intégration succès + échec rouge puis vert ; e2e sans objet ; prévention consignée.
 - Green marked : api-mail (`Tools/green/green.py`)
 - Next step : /review task-589 --code
+
+### Synchronisation 1
+- `api-mail` :
+  - tête avant fusion : 298825f74cabbd84eb345a2f1661bdc024b2c595
+  - base avant fusion : eb43f660b5353bb3bd09f2720a6bb7a9f57df09a
+  - fusion : 684ca42e (`git merge --no-ff origin/develop`, apporte task-585 #431, task-591 #433, task-587 #434, task-588 #435)
+  - Conflit (add/add) `tests/mss.mail.api.tests/BugHunterTests.cs` : le fichier de develop (task-587, test `MarquageLuGroupeEnLigneEmetUneTraceDeLecture`) est gardé tel quel, identique à `origin/develop`.
+  - Preuve déplacée : `tests/mss.mail.api.tests/BugHunterTests.cs` → `tests/mss.mail.api.tests/ReceptionApresPanneLiberationRedisTests.cs` (`mss.mail.api.tests.ReceptionApresPanneLiberationRedisTests.LaReceptionResteLisibleApresUnePanneDeLiberationRedis`). Seul changement : le nom de la classe. Corps du test inchangé. Fichier et classe absents d'`origin/develop` et de la branche avant la fusion.
+  - Modifications de code au-delà de la combinaison : aucune.
+  - Build : vert (0 erreur, 1 min 08 s). Suite complète : verte, sans échec. domain 389, infrastructure 765, api 1 537, application 5 009 (1 skip), integration 1 709 (18 skips), soit 31 min 31 s pour la suite d'intégration. Les deux tests BugHunter, celui de la task et celui de task-587, sont rejoués ensemble et sont verts.
+  - Vert marqué : api-mail 684ca42e (develop). Branche poussée.
+- `**Reprises**` inchangé.
+- Next step : /review task-589 --code (revue de la résolution)
 
 ## Code Review Summary
 
