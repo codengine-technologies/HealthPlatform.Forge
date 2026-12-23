@@ -265,3 +265,13 @@ Sur un banc isolé, préparer la boîte organisationnelle dr.exemple@exemple.tes
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-598.md.
 
 Empreinte BugHunter 1bc5e1bd7ee73f13f15dee68cd07fda8ee0e1b2ae44a372f5632944f8df4da0c
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-598 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | skipped | 1 min 15 s | — | — | — | contre-analyse registre : décision humaine requise |
+| /contre-analyse | ok | 58 s | — | — | — | registre, mineur, rare |
+| **Total cycle** | | **2 min 13 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
