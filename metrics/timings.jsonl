@@ -18035,3 +18035,5 @@
 {"ts":"2026-12-23T08:57:25+01:00","run_id":"-","type":"step","task":"task-589","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":2024544}
 {"ts":"2026-12-23T08:57:37+01:00","run_id":"-","type":"step_start","task":"task-589","step":"review-code"}
 {"ts":"2026-12-23T08:57:55+01:00","run_id":"-","type":"step","task":"task-589","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":17517}
+{"ts":"2026-12-23T08:58:10+01:00","run_id":"-","type":"step_start","task":"task-589","step":"sonar"}
+{"ts":"2026-12-23T08:58:10+01:00","run_id":"-","type":"step","task":"task-589","step":"sonar","status":"skipped","note":"synchronisation, analyse non rejouée","iterations":null,"duration_ms":177}

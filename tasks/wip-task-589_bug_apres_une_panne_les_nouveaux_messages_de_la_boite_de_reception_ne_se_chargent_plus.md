@@ -305,12 +305,12 @@ Empreinte BugHunter 70a53e98b2ef8e6494589ce8ed0aa89c7c69331213b06241be524ba48049
 | /start | ok | 45 s | — | — | — | — |
 | /develop | ok | 33 min 44 s | 3 (3 min 20 s) | 3 (1 h 37 min) | — | api-mail 3B/3T |
 | /review-code | ok | 17 s | — | — | — | — |
-| /sonar | ok | 38 min 02 s | 1 (1 min 41 s) | 5 (33 min 41 s) | 2 (1 min 09 s) | 1 itération(s), api-mail 1B/5T |
+| /sonar | skipped | 0.1 s | 1 (1 min 41 s) | 5 (33 min 41 s) | 2 (1 min 09 s) | api-mail 1B/5T, synchronisation, analyse non rejouée |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 4 min 24 s | — | — | — | e2e ×2 (3 min 45 s) |
 | /review | ok | 31 min 46 s | 1 (35 s) | 1 (30 min 16 s) | — | api-mail 1B/1T |
-| **Total cycle** | | **1 h 49 min** | **5 (5 min 37 s)** | **9 (2 h 41 min)** | **2 (1 min 09 s)** | |
+| **Total cycle** | | **1 h 10 min** | **5 (5 min 37 s)** | **9 (2 h 41 min)** | **2 (1 min 09 s)** | |
 
 ## Develop log
 - Repos touched : api-mail
@@ -393,6 +393,9 @@ Empreinte BugHunter 70a53e98b2ef8e6494589ce8ed0aa89c7c69331213b06241be524ba48049
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
 
 > La baseline lue avant l'analyse est celle du dernier scan du serveur (une autre task, sur le même projet) : la ligne « New coverage » finale est celle de cette task.
+
+### Synchronisation 1
+- Analyse non rejouée. Depuis la tête d'avant la fusion (298825f7), la fusion 684ca42e est le seul code nouveau d'api-mail : `git rev-list --no-merges` ne trouve aucun commit hors fusion. Chaque côté a été analysé dans sa propre task, et la résolution a été relue par `/review --code` (passage 4). Le tableau des KPI ci-dessus reste celui de l'analyse d'origine.
 
 ## E2E log
 
