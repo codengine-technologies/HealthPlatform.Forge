@@ -325,6 +325,37 @@ B1 (récidive au passage 2) : corrigé, pas revenu. Règle 1b : « Voir les rés
 
 **Mutation : sautée** — aucun fichier de production d'api-mail modifié.
 
+## E2E log
+
+Socle + 2 scénarios créés — E2E-FOLDER-009 (v1), E2E-TRIAGE-002 (v2).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | client-mobile et api-mail touchés | ✅ verte (jouée, avec angular) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 8 s |
+| angular | client-angular et api-mail touchés | ✅ verte (jouée, montage commun) | 4 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 6 s |
+
+- Phases : mobile — montage 83 s (build 13 + reset 1 + apphost 30 + seed 39), suite 97 s, parité 0,4 s, démontage 2 s ; angular — backend 84 s, suite 101 s, parité 0,6 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task
+- Quarantaines : aucune
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+Socle + 2 scénarios créés : E2E-FOLDER-009, E2E-TRIAGE-002
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-FOLDER-009 | 1 | headless | « Tout marquer comme traité » dit pourquoi aucun message ne peut être marqué | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-TRIAGE-002 | 2 | headless | Traiter les messages de la vue d'un tag laisse le compte rendu de biologie à acquitter | ✅ | ✅ |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-601 --sync` — ne pas éditer à la main)*
@@ -338,6 +369,7 @@ B1 (récidive au passage 2) : corrigé, pas revenu. Règle 1b : « Voir les rés
 | /mutation | skipped | 4.6 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production modifié |
 | /lint-angular | ok | 41 s | — | — | — | lint clean, aucune erreur sur le diff |
 | /lint-mobile | ok | 31 s | — | — | — | lint clean |
-| **Total cycle** | | **17 min 04 s** | **4 (2 min 25 s)** | **6 (38 min 58 s)** | **0 (0.0 s)** | |
+| /e2e | ok | 3 min 39 s | — | — | — | e2e ×2 (3 min 09 s) |
+| **Total cycle** | | **20 min 43 s** | **4 (2 min 25 s)** | **6 (38 min 58 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×6 (38 min 53 s), lint ×2 (33 s)
