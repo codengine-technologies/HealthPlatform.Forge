@@ -1,6 +1,7 @@
 # todo-task-601 — Mobile et catalogue e2e : traiter la liste et « Tout marquer comme traité » comme weda2
 
 **Repos**: api-mail, client-mobile, client-angular
+**Couloir**: forge-4
 **Dependencies**: aucune
 **Type**: fix
 **Epic**: E024
