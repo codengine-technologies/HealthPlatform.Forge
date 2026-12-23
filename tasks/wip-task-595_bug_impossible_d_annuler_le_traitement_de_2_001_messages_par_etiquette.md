@@ -1,11 +1,43 @@
 # task-595 — [BUG] Impossible d’annuler le traitement de 2 001 messages par étiquette
 
 **Repos**: api-mail
+**Couloir**: forge-1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
 **Priorité**: **2**
 **Origine**: BugHunter BH-36fa4035019f4c88 (P1)
+
+## 🩺 Explication métier — Point de vue du médecin
+
+### Imaginez la situation
+
+Vous voulez classer quelques courriers. Par erreur, vous marquez comme traités les 2 001 messages d’une même étiquette. Vous choisissez aussitôt « Annuler ».
+
+### Le problème
+
+Le traitement est accepté, puis l’annulation de tout le lot est refusée.
+
+### Le risque pour vous
+
+Ces courriers pourraient rester hors de votre liste « À traiter ». Vous auriez alors du mal à retrouver ceux qui demandent encore une réponse.
+
+### Le comportement attendu
+
+Vous devez retrouver la liste initiale. Si l’annulation est impossible, vous devez être prévenu avant toute modification.
+
+### Comment vérifier la correction
+
+1. Demandez une boîte de test avec 2 001 courriers « À traiter » sous la même étiquette.
+2. Ouvrez cette étiquette et demandez à traiter tous les messages.
+3. Si le traitement est accepté, choisissez « Annuler » sans autre intervention.
+4. Rechargez la liste et vérifiez que les 2 001 courriers y figurent de nouveau.
+
+### Niveau de preuve
+
+Dans le test, les 2 001 courriers sont restés marqués comme traités. Défaut reproduit lors de deux essais automatisés. Le résultat à l’écran reste à vérifier.
+
+## Périmètre du correctif
 
 Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-36fa4035019f4c88).
 

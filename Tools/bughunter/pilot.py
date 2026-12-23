@@ -59,12 +59,17 @@ def pilot(folder):
              launch='dotnet test',analysis='Draft.Save renvoie une chaîne vide.',suggestions='Restituer le texte.',
              test='DraftTests.Save',assertion='Assert.Equal() Failure',source='Contrat synthétique',
              invariant='sauvegarde fidèle',cause='constante vide')
+    p['business_explanation'] = dict(
+        situation='Vous enregistrez une réponse en brouillon.', problem='Le brouillon est vide à la réouverture.',
+        user_risk='Vous pourriez devoir réécrire votre texte.', expected_behavior='La réponse doit rester intacte.',
+        user_verification_steps=['Enregistrez une réponse fictive.', 'Rouvrez-la et comparez le texte.'],
+        evidence_summary='Le texte obtenu pendant le test était vide.')
     discovery = dict(report='### CODE-999 — Simulation\n- **Dépôt** : api-mail\n- **Gravité** : majeur\n'
                      '- **Verdict** : confirmé\n- **Déjà connu** : non\n',details=dict(candidate=p),
                      diffs={'api-mail':TEST})
     def remote(host,mode,data):
         if mode=='review':
-            return dict(details=dict(approved=True,reason='simulation uniquement'),diffs={},report='Aucun finding.')
+            return dict(details=dict(approved=True,business_approved=True,reason='simulation uniquement'),diffs={},report='Aucun finding.')
         return dict(path='tests/unit/DraftTests.cs',added=True,command=' '.join(cmd),runs=runs)
     record = dict(discovery=discovery)
     with patch.object(q,'TASKS',tasks),patch.object(q,'inventory',return_value=[]):

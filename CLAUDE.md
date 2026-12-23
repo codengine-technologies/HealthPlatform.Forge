@@ -491,6 +491,26 @@ le poste.
   retrait (règle d'or 6).
 - Playbook : `agents/audit-code.md`. Outil : `Tools/audit/` (tests : `python -m unittest Tools/audit/test_audit.py`).
 
+### Contre-analyse des fiches BugHunter — `/contre-analyse` (depuis le 2026-12-23)
+
+Décision humaine du 2026-12-23 : BugHunter (Codex) découvre et relit ses défauts avec le même modèle. Ses défauts de
+code sont réels, mais ses fiches se trompent souvent sur la probabilité, l'effet à l'écran ou la portée (sur 9 fiches
+examinées : 3 justes, 5 corrigées, 1 doublon). L'objectif : **un défaut qu'un médecin remonterait au support**, pas un
+cas limite.
+
+- **Porte** : `/start` (étape 1b) refuse une task `**Origine**: BugHunter BH-…` sans contre-analyse et la lance
+  (`Tools/contre-analyse/gate.py check`, tests : `python -m unittest Tools/contre-analyse/test_gate.py`).
+- **Cinq questions**, par Claude : déclencheur réaliste (données comptées), effet réel à l'écran (code du client),
+  voisins de même cause, chemin sensible, test fragile.
+- **Gravité × fréquence** (courant, occasionnel, rare, théorique) → task, humain ou registre. Un mineur rare ou un
+  majeur théorique ne fait pas de task. Verdict dans le champ `**Contre-analyse**:` ; un verdict qui retient écrit
+  `questions/` et l'humain tranche (`; décision humaine du {date} : développer|registre|écarter`).
+- **À la source** : le brief de BugHunter (`Tools/bughunter/investigation.md`) exige la même fréquence et l'effet
+  d'écran lu dans le code du client, et sa revue refuse un rare classé majeur.
+- **Mesure et retrait** : note de chaque contre-analyse au journal (`--step contre-analyse`). Quand BugHunter fera
+  cette relecture lui-même (V4), la porte se retire si elle ne retient plus rien (règle d'or 6).
+- Playbook : `agents/contre-analyse.md`.
+
 ### Échappatoire — mode `no-code`
 
 ```
@@ -1503,6 +1523,7 @@ Never modify without human arbitration:
 | `/sonar-s3776 api-mail` | **[Manual]** Reduce cognitive complexity of ONE method (S3776). One method = one PR. Characterisation tests written first. Out of the autonomous chain. See `.claude/commands/sonar-s3776.md`. |
 | `/loadtest-findings {rapport.md}` | **[Hors chaîne autonome — banc]** (task-433) Après un tir de banc, explore au plus 8 formes SQL coûteuses (signalées par `report_signals.py` d'abord) jusqu'à leur code et leur plan, et ajoute au rapport la section « Findings — analyse de code ». Chaque finding porte : site au commit du tir, plan sur une base du banc, cause, gain borné par le tir, correctif et test (règle 1b), verdict confirmé / plausible / écarté. Tient `Docs/audits/findings-registry.md` (récidives nommées). Contrôle de non-confabulation bloquant (`Tools/loadtest-findings/findings.py check`). Appelé par le skill de banc (§ 5b-quater) pour tout rapport copié dans `Docs/audits/`. **Ne rédige aucune task** : l'humain choisit, puis `/po`. See `agents/loadtest-findings.md`. |
 | `/audit-code {périmètre} [--on forge-N]` | **[Hors chaîne autonome — poste]** (task-577) Campagne d'audit de code par Codex : VM libre, clones dédiés sans push, Codex dans une cage bubblewrap (secrets du couloir invisibles, prouvé à chaque campagne), rapport de findings prouvés (confirmé / plausible / écarté) contrôlé par `Tools/audit/audit.py check`, contre-vérifié par l'agent `reviewer`, registre `Docs/audits/code/registre.md`, Telegram `🔎` (compteurs seulement). **Ne rédige aucune task, ne corrige rien.** See `agents/audit-code.md`. |
+| `/contre-analyse {task-id} \| --toutes` | **Porte des fiches BugHunter** (2026-12-23) : Claude relit la fiche Codex en cinq questions (déclencheur réaliste, écran, voisins, chemin sensible, test fragile), fixe gravité × fréquence et un verdict `développer`, `élargie`, `à trancher`, `registre`, `doublon` ou `écarter`. Appelée par `/start` (étape 1b) ; un verdict qui retient écrit `questions/`. See `agents/contre-analyse.md`. |
 | `/review {task-id} --code` | **Revue anticipée** (depuis le 2026-11-12) : juste après `/develop`, revue de code + règle 1b sur le diff, **sans build, sans test, sans PR**. APPROVED → `/sonar` (puis lint, `/e2e`, `/review`). CHANGES REQUESTED corrigeable → `/develop {task-id} --reprise` → `/review --code` (boucle courte, 5 reprises au plus, un bloquant toléré une fois en récidive). Après une reprise, lit d'abord le diff de la reprise pour ce qu'il a cassé. |
 | `/review {task-id}` | **Validation finale** : build + tests (sautés par repo si `Tools/green/green.py check` confirme le vert de ce code exact), DOD, verrous 1b / e2e, revue du seul diff postérieur à l'approbation de `--code` (fixes Sonar / lint), commit/push/sync develop (`feature/nova-mss-weda-integration` for `client-angular`), open the PR (label `awaiting-human-merge` ; `gh` on GitHub, `Tools/azdo/pr.sh create` on TFS for `client-angular`, target locked on `feature/nova-mss-weda-integration`), rename `done-*`, chain into `/tech-writer`. Autonomous — no human prompt. |
 | `/recette {task-id} [ok\|ko]` | **[Poste, humain]** Recette d'une task aux PR ouvertes, dans l'environnement réel du poste (PSC, ports habituels, base de la boîte), avec un code jetable (`git worktree` dans `D:\recette\`). Bases de dev sauvegardées avant. `ok` → tout défait, `/merge` proposé. `ko` → tout défait, bases restaurées, constats dans `## Retours de recette` et passage de recette au `## Code Review Summary`, task en `wip-`, relance par `/pilote --reprendre`. Ne merge jamais. Voir `.claude/commands/recette.md`. |

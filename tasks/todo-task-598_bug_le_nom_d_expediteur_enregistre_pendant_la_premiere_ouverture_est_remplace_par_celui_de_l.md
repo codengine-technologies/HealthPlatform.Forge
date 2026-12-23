@@ -7,6 +7,37 @@
 **Priorité**: **3**
 **Origine**: BugHunter BH-1bc5e1bd7ee73f13 (P2)
 
+## 🩺 Explication métier — Point de vue du médecin
+
+### Imaginez la situation
+
+Vous ouvrez pour la première fois la boîte partagée du cabinet. Dans une seconde fenêtre, vous enregistrez le nom du cabinet comme nom d’expéditeur.
+
+### Le problème
+
+À la fin de la première ouverture, le nom de l’annuaire peut remplacer celui que vous venez d’enregistrer.
+
+### Le risque pour vous
+
+Votre prochain courrier pourrait porter un nom différent de celui que vos correspondants connaissent.
+
+### Le comportement attendu
+
+Le nom que vous avez choisi doit rester enregistré, même si la première ouverture se termine plus tard.
+
+### Comment vérifier la correction
+
+1. Faites ralentir la première ouverture d’une boîte de test sans nom d’expéditeur.
+2. Dans une autre fenêtre, ouvrez « Paramètres » puis « Identité de l’expéditeur ».
+3. Choisissez « Organisationnelle » et enregistrez un nom distinct de celui de l’annuaire.
+4. Une fois la première ouverture terminée, revenez au réglage. Vérifiez que votre choix est conservé.
+
+### Niveau de preuve
+
+Le nom enregistré a changé en test. Aucun courrier n’a été envoyé. Défaut reproduit lors de deux essais automatisés. Le résultat à l’écran reste à vérifier.
+
+## Périmètre du correctif
+
 Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-1bc5e1bd7ee73f13).
 
 ## Titre

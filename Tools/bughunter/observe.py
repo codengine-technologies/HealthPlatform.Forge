@@ -37,7 +37,7 @@ def label(a):
 
 def line(a, db=None):
     refused = ''
-    if db is not None and a.get('review') == 'REFUSED':
+    if db is not None and a.get('review') == 'REFUSED' and 'bh_flow' not in tables(db):
         last = db.execute("""select cause from bh_attempts where anomaly=? and kind='review' and category='REFUSED'
                              order by seq desc limit 1""", (a['id'],)).fetchone()
         refused = f" · refus de la contre-expertise : {last[0]}" if last and last[0] else ''
@@ -102,6 +102,8 @@ def status(path, state, now=None):
             out += ['', 'Schéma V2 non migré : `python -m Tools.bughunter.night migrate --dry-run` pour simuler.',
                     f'Dernière activité connue : {stamp(last)}']
             return '\n'.join(out)
+        from . import metrics3
+        out.extend(metrics3.status(db))
         anomalies = [l.load(x) for x in db.execute('select * from bh_anomalies order by updated desc')]
         for a in anomalies:
             if a['operation'] in (l.RETRY, l.INFRA):
@@ -109,7 +111,7 @@ def status(path, state, now=None):
                 out.append(f"- {a['id']} · {a['operation']} · {a['error_category']}@{a['error_phase']} · "
                            f"reprises {a['retries']} · {due}")
         out += ['', f'## Anomalies détectées ({len(anomalies)})']
-        out.extend(line(a, db) for a in anomalies)
+        out.extend(line(a) for a in anomalies)
         out += ['', '## Tâches et propositions']
         made = [a for a in anomalies if a['task'] or a['draft']]
         out.extend(f"- {a['id']} · " + (f"tâche {a['task']}" if a['task'] else f"proposition {Path(a['draft']).name}")
@@ -124,14 +126,14 @@ def status(path, state, now=None):
 # --------------------------------------------------------------------------------------------- bilan
 
 def coverage(db, night=None):
-    active = {x[0] for x in db.execute('select id from frontier where active=1')}
+    active = dict(db.execute('select id,state from frontier where active=1'))
     rows = db.execute('select id,state,night from history order by started').fetchall()
     latest = {}
     for x in rows:
         latest[x['id']] = x['state']
-    scope = {x['id'] for x in rows if night is None or x['night'] == night} & active
+    scope = {x['id'] for x in rows if night is None or x['night'] == night} & active.keys()
     open_units = {x[0] for x in db.execute("select unit from bh_anomalies where operation!='COMPLETED'")}
-    validated = {u for u in scope if latest.get(u) in CONCLUSIVE and u not in open_units}
+    validated = {u for u in scope if latest.get(u) in CONCLUSIVE and active[u] in CONCLUSIVE and u not in open_units}
     return len(active), len(scope), len(validated), len(scope - validated)
 
 
@@ -158,8 +160,7 @@ def progress(db):
         done, total = parts.get(component, (0, 0))
         parts[component] = (done + ((component, feature) in seen), total + 1)
     units = sum(state not in UNSEEN for *_, state in rows)
-    zones = {f for _, f in features}
-    return (len({f for _, f in seen}), len(zones)), (units, len(rows)), dict(sorted(parts.items()))
+    return (len(seen), len(features)), (units, len(rows)), dict(sorted(parts.items()))
 
 
 def progress_line(db):
@@ -189,7 +190,9 @@ def summary(db, night, since, failure=None):
                            and phase='publish' order by at""", (night, since)).fetchall()
     if not jobs and not failure:
         return None
-    tasks = sorted({x['action'] for x in events if x['category'] == 'PUBLISHED'})
+    from . import metrics3
+    folder = Path(db.execute('pragma database_list').fetchone()[2]).parent / 'tasks'
+    tasks = metrics3.tasks(db, night, since, folder if folder.is_dir() else None)
     drafts = sorted({Path(a['draft']).name for a in (l.row(db, x['anomaly']) for x in events
                                                      if x['category'] == 'BUG_CONFIRMATION') if a and a['draft']})
     kinds = Counter(x['kind'] for x in jobs)
@@ -211,12 +214,14 @@ def bilan(db, night):
     events = db.execute('select * from bh_events where session=?', (night,)).fetchall()
     tried = db.execute('select * from bh_attempts where session=?', (night,)).fetchall()
     touched = {x['anomaly'] for x in [*events, *tried] if x['anomaly']}
-    anomalies = [l.row(db, i) for i in sorted(touched)]
+    anomalies = [a for i in sorted(touched) if (a := l.row(db, i))]
     found = {x['anomaly'] for x in tried if x['kind'] == 'discover'}
     conf = Counter(a['confidence'] for a in anomalies)
     infra = Counter(x['category'] for x in events
                     if e.CATEGORIES.get(x['category'], ('',))[0] in INFRA_FAMILIES and x['phase'] != 'decision')
     publish = Counter(x['category'] for x in events if x['phase'] == 'publish')
+    from . import metrics3
+    publish['PUBLISHED'] = len(metrics3.tasks(db, night))
     duplicates = (sum(x['category'] == 'DUPLICATE_FINDING' for x in events) + publish['EXISTING']
                   + publish['CHECK_DUPLICATE'] + sum(a['decision'] == 'DUPLICATE' for a in anomalies))
     starts = [x['started'] for x in jobs]
@@ -242,17 +247,20 @@ def bilan(db, night):
            f'Session : unités investiguées {explored}/{total} · validées {validated}/{total} · '
            f'restant à investiguer {remaining} (parmi les explorées) · non explorée {total - explored}',
            '', '## Anomalies de la session']
-    out.extend(line(a, db) for a in anomalies)
+    out.extend(line(a) for a in anomalies)
     if not anomalies:
         out.append("Aucune anomalie examinée. Une unité conclue ne garantit jamais l'absence de bugs.")
     out += ['', '## À reprendre (toutes sessions)']
-    out.extend(line(a, db) for a in pending)
+    out.extend(line(a) for a in pending)
     if not pending:
         out.append('Rien.')
     out += ['', '## Investigations']
     out.extend(f"- {x['token']} · {x['kind']} · VM {x['vm'] or '—'} · {x['outcome'] or 'en cours'}"
                + (f" · {x['category']}" if x['category'] else '') for x in jobs)
     head = out.index('## Anomalies de la session')
+    if 'bh_log' in tables(db):
+        out.append(metrics3.report(db, night))
+        out[0] = out[0].replace('BugHunter V2', 'BugHunter V3')
     return '\n'.join(out[:2] + ['- ' + x for x in out[2:head - 1]] + out[head - 1:]) + '\n'
 
 

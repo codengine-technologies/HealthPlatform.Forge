@@ -421,3 +421,11 @@ Socle + 0 scénarios créés (aucun scénario ajouté ni monté de version : la 
 ## PRs
 
 - api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/434 [label: awaiting-human-merge]
+
+## Merged
+
+- **Date** : 2026-12-23, par `/merge task-587 --i-tested` (HAG, geste humain).
+- `api-mail` : PR #434 squash `6a6ab174` (6a6ab174513623065c3a9acaba327592f8e7a62f), label `awaiting-human-merge` retiré, branche `fix/hpf-task-587-bug-le-marquage-groupe-comme-lu-ne` supprimée (distante ; pas de copie locale sur le poste).
+- CI `develop` api-mail : verte — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/51269120732
+- e2e de nuit : nuit du 2026-12-23 verte.
+- Staging : aucune branche de staging (task lancée par `/pilote`).

@@ -18030,3 +18030,29 @@
 {"ts":"2026-12-23T03:11:48+01:00","run_id":"-","type":"cmd","task":"e2e-nuit-2026-12-23","step":"e2e-nuit","repo":"api-mail","kind":"e2e","label":"gate","cwd":"/home/forge/e2e-nuit/ws/Api/Mail","cmd":"dotnet /home/forge/e2e-nuit/ws/Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog /home/forge/e2e-nuit/ws/Api/Mail/e2e/scenarios.yml --report mobile=/home/forge/e2e-nuit/out/2026-12-23/mobile-report.json --report angular=/home/forge/e2e-nuit/out/2026-12-23/angular-report.json --out /home/forge/e2e-nuit/out/2026-12-23/e2e-log.md","duration_ms":665,"exit_code":0}
 {"ts":"2026-12-23T03:11:49+01:00","run_id":"-","type":"step","task":"e2e-nuit-2026-12-23","step":"e2e-nuit","status":"ok","note":"verdict vert","iterations":null,"duration_ms":5333423}
 {"ts":"2026-12-23T15:24:37+01:00","run_id":"-","type":"step_start","task":"task-593","step":"start"}
+{"ts":"2026-12-23T15:24:42+01:00","run_id":"-","type":"step_start","task":"task-594","step":"start"}
+{"ts":"2026-12-23T15:24:27+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-595","step":"start"}
+{"ts":"2026-12-23T08:23:40+01:00","run_id":"-","type":"step_start","task":"task-589","step":"develop"}
+{"ts":"2026-12-23T08:25:10+01:00","run_id":"-","type":"cmd","task":"task-589","step":"develop","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln","duration_ms":68797,"exit_code":0}
+{"ts":"2026-12-23T08:56:56+01:00","run_id":"-","type":"cmd","task":"task-589","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test HealthPlatform.Api.Mail.sln --no-build","duration_ms":1902893,"exit_code":0}
+{"ts":"2026-12-23T08:57:25+01:00","run_id":"-","type":"step","task":"task-589","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":2024544}
+{"ts":"2026-12-23T08:57:37+01:00","run_id":"-","type":"step_start","task":"task-589","step":"review-code"}
+{"ts":"2026-12-23T08:57:55+01:00","run_id":"-","type":"step","task":"task-589","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":17517}
+{"ts":"2026-12-23T08:58:10+01:00","run_id":"-","type":"step_start","task":"task-589","step":"sonar"}
+{"ts":"2026-12-23T08:58:10+01:00","run_id":"-","type":"step","task":"task-589","step":"sonar","status":"skipped","note":"synchronisation, analyse non rejouée","iterations":null,"duration_ms":177}
+{"ts":"2026-12-23T08:58:24+01:00","run_id":"-","type":"step_start","task":"task-589","step":"mutation"}
+{"ts":"2026-12-23T08:58:24+01:00","run_id":"-","type":"step","task":"task-589","step":"mutation","status":"skipped","note":"synchronisation, mutation non rejouée","iterations":null,"duration_ms":179}
+{"ts":"2026-12-23T08:58:32+01:00","run_id":"-","type":"step_start","task":"task-589","step":"lint-angular"}
+{"ts":"2026-12-23T08:58:32+01:00","run_id":"-","type":"step","task":"task-589","step":"lint-angular","status":"skipped","note":"client-angular non touché","iterations":null,"duration_ms":178}
+{"ts":"2026-12-23T08:58:33+01:00","run_id":"-","type":"step_start","task":"task-589","step":"lint-mobile"}
+{"ts":"2026-12-23T08:58:33+01:00","run_id":"-","type":"step","task":"task-589","step":"lint-mobile","status":"skipped","note":"client-mobile non touché","iterations":null,"duration_ms":175}
+{"ts":"2026-12-23T08:58:43+01:00","run_id":"-","type":"step_start","task":"task-589","step":"e2e"}
+{"ts":"2026-12-23T09:01:30+01:00","run_id":"-","type":"cmd","task":"task-589","step":"e2e","repo":"client-mobile","kind":"e2e","label":"both","cwd":"Client/Mobile","cmd":"npm run e2e:headless:all","duration_ms":164912,"exit_code":0}
+{"ts":"2026-12-23T09:01:39+01:00","run_id":"-","type":"cmd","task":"task-589","step":"e2e","repo":"api-mail","kind":"e2e","label":"gate","cwd":".","cmd":"dotnet Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog Api/Mail/e2e/scenarios.yml --scope socle,E2E-AI-003 --report mobile=/tmp/claude-1000/-home-forge-HealthPlatform/6f7b13e0-034d-4981-9bac-d6cdc9b4fc10/scratchpad/e2e/task-589/mobile-report.json --report angular=/tmp/claude-1000/-home-forge-HealthPlatform/6f7b13e0-034d-4981-9bac-d6cdc9b4fc10/scratchpad/e2e/task-589/angular-report.json --out /tmp/claude-1000/-home-forge-HealthPlatform/6f7b13e0-034d-4981-9bac-d6cdc9b4fc10/scratchpad/e2e/task-589/e2e-log.md","duration_ms":705,"exit_code":0}
+{"ts":"2026-12-23T09:02:00+01:00","run_id":"-","type":"step","task":"task-589","step":"e2e","status":"ok","note":"","iterations":null,"duration_ms":196979}
+{"ts":"2026-12-23T09:02:09+01:00","run_id":"-","type":"step_start","task":"task-589","step":"review"}
+{"ts":"2026-12-23T09:02:38+01:00","run_id":"-","type":"step","task":"task-589","step":"review","status":"ok","note":"","iterations":null,"duration_ms":29258}
+{"ts":"2026-12-23T12:01:02+01:00","run_id":"-","type":"step_start","task":"recette-bughunter-v3","step":"recette-v3"}
+{"ts":"2026-12-23T12:12:13+01:00","run_id":"-","type":"step","task":"recette-bughunter-v3","step":"recette-v3","status":"changes","note":"9/10 conformes ; Karma corrigé localement, rejeu après push","iterations":null,"duration_ms":671831}
+{"ts":"2026-12-23T12:14:29+01:00","run_id":"-","type":"step_start","task":"recette-bughunter-v3","step":"recette-v3"}
+{"ts":"2026-12-23T12:16:06+01:00","run_id":"-","type":"step","task":"recette-bughunter-v3","step":"recette-v3","status":"ok","note":"10/10 conformes après correctif Karma","iterations":null,"duration_ms":96931}
