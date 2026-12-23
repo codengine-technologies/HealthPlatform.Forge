@@ -7,6 +7,36 @@
 **Priorité**: **3**
 **Origine**: BugHunter BH-c8de58fc31cfc335 (P2)
 
+## 🩺 Explication métier — Point de vue du médecin
+
+### Imaginez la situation
+
+Vous remplacez un confrère. Depuis votre messagerie personnelle, vous ajoutez sa boîte avec son autorisation.
+
+### Le problème
+
+Le journal peut vous désigner comme titulaire de cette boîte alors que vous intervenez par délégation.
+
+### Le risque pour vous
+
+En relisant le journal, votre confrère pourrait se méprendre sur votre rôle au moment de l’ajout.
+
+### Le comportement attendu
+
+Le journal doit indiquer que vous avez ajouté la boîte en tant que délégataire.
+
+### Comment vérifier la correction
+
+1. Dans « Mes messageries MSSanté », choisissez « Ajouter une BAL déléguée ».
+2. Saisissez une autre adresse de test autorisée et choisissez « Rattacher la BAL déléguée ».
+3. Retrouvez cet ajout dans le journal. Vérifiez votre nom et votre rôle de délégataire.
+
+### Niveau de preuve
+
+Dans le test, le nom de l’auteur était correct. Seul son rôle était contradictoire. L’enregistrement dans le journal reste à contrôler. Défaut reproduit lors de deux essais automatisés. Le résultat à l’écran reste à vérifier.
+
+## Périmètre du correctif
+
 Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-c8de58fc31cfc335).
 
 ## Titre

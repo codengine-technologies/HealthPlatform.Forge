@@ -437,3 +437,11 @@ Démontage : aucun conteneur e2e résiduel (seul le Postgres persistant du poste
 - E2E : vert (après synchronisation). contract_impact : aucun impact (3 consommateurs).
 - Synchronisation avec develop : déjà à jour (0 commit apporté depuis la fusion).
 - Pas d'EPIC : /tech-writer sauté.
+
+## Merged
+
+- **Date** : 2026-12-23, par `/merge task-588 --i-tested` (HAG, geste humain).
+- `api-mail` : PR #435 squash `e6b50c37` (e6b50c37197b4d91fe275a0fde4bc37ce08cbd5a), label `awaiting-human-merge` retiré, branche `fix/hpf-task-588-bug-la-boite-detachee-est-signalee-comme` supprimée (distante ; pas de copie locale sur le poste).
+- CI `develop` api-mail : verte — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/51273376654
+- e2e de nuit : nuit du 2026-12-23 verte.
+- Staging : aucune branche de staging (task lancée par `/pilote`).

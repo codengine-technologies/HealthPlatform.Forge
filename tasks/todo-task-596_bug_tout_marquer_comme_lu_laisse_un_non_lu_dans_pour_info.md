@@ -7,6 +7,37 @@
 **Priorité**: **3**
 **Origine**: BugHunter BH-b97286cbfc989d27 (P2)
 
+## 🩺 Explication métier — Point de vue du médecin
+
+### Imaginez la situation
+
+Vous sélectionnez les deux avis non lus de « Pour info » pour les marquer comme lus.
+
+### Le problème
+
+Le bilan annonce deux réussites. Pourtant, un avis reste non lu car le changement a porté sur un ancien courrier à sa place.
+
+### Le risque pour vous
+
+Vous pourriez rouvrir inutilement cet avis en pensant qu’il vient d’arriver.
+
+### Le comportement attendu
+
+Les deux avis sélectionnés doivent passer en lus. Le compteur doit revenir à zéro.
+
+### Comment vérifier la correction
+
+1. Demandez à l’équipe de préparer une boîte de test avec les deux avis et l’ancien courrier.
+2. Vérifiez que « Pour info » compte deux non-lus.
+3. Utilisez « Tout sélectionner » puis « Marquer comme lu ».
+4. Ouvrez aussitôt « Pour info » avec le filtre « Non lus ». Vérifiez que la liste est vide et le compteur à zéro.
+
+### Niveau de preuve
+
+Le compteur est resté à un en test. On ignore combien de temps cet écart durerait. Défaut reproduit lors de deux essais automatisés. Le résultat à l’écran reste à vérifier.
+
+## Périmètre du correctif
+
 Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-b97286cbfc989d27).
 
 ## Titre

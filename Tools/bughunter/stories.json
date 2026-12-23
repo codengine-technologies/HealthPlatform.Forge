@@ -1,0 +1,175 @@
+{
+  "BH-70a53e98b2ef8e64": {
+    "fixed": true,
+    "source_sha256": "5baaf5c9f1a4dc1ee7f035462c1c110328d583d79de3dc032827961e952abaf1",
+    "business_explanation": {
+      "situation": "Vous ouvrez un courrier au moment où la messagerie rencontre une panne brève. Le service revient et un autre courrier arrive.",
+      "problem": "Vous pouvez relire le premier courrier, mais le chargement du suivant peut rester bloqué.",
+      "user_risk": "Vous pourriez croire que rien de nouveau n’est arrivé ou devoir revenir plusieurs fois dans votre boîte.",
+      "expected_behavior": "Une fois le service rétabli, vous devez pouvoir consulter les nouveaux courriers sans redémarrage.",
+      "user_verification_steps": [
+        "Demandez à l’équipe de test de simuler la panne pendant le chargement d’un courrier fictif.",
+        "Après la reprise, rouvrez ce courrier et faites-en envoyer un autre.",
+        "Actualisez la même boîte de réception. Vérifiez que vous pouvez lire les deux courriers."
+      ],
+      "evidence_summary": "Le chargement suivant restait bloqué en test."
+    }
+  },
+  "BH-2a4ba7fae620edc7": {
+    "source_sha256": "14579f957b1fa2827b187d0c48306c273206f81f11a66cc6acf37adab7e70182",
+    "business_explanation": {
+      "situation": "Vous gardez votre boîte ouverte sur deux postes. Sur le second, vous supprimez deux courriers déjà consultés. Une panne brève survient pendant la mise à jour.",
+      "problem": "Les deux courriers quittent la liste actualisée. Pourtant, depuis l’ancienne liste, vous pourriez encore lire le texte de l’un d’eux.",
+      "user_risk": "Vous pourriez croire que la suppression a échoué et tenter de la refaire.",
+      "expected_behavior": "Une ancienne liste ne doit plus permettre de consulter les courriers supprimés.",
+      "user_verification_steps": [
+        "Ouvrez deux courriers fictifs et gardez la liste ouverte sur un poste.",
+        "Supprimez-les ailleurs. Demandez à l’équipe de test de simuler la panne pendant la mise à jour.",
+        "Après la reprise, vérifiez que les deux courriers ont quitté la liste actualisée.",
+        "Depuis l’ancienne liste, essayez de les ouvrir. Aucun des deux textes ne doit réapparaître."
+      ],
+      "evidence_summary": "Le test a encore obtenu le texte d’un seul des deux courriers."
+    }
+  },
+  "BH-c8de58fc31cfc335": {
+    "source_sha256": "c62968891d2433b0228cf4555c03400529ed224a83dfd4ae0b2f860041b26aa4",
+    "business_explanation": {
+      "situation": "Vous remplacez un confrère. Depuis votre messagerie personnelle, vous ajoutez sa boîte avec son autorisation.",
+      "problem": "Le journal peut vous désigner comme titulaire de cette boîte alors que vous intervenez par délégation.",
+      "user_risk": "En relisant le journal, votre confrère pourrait se méprendre sur votre rôle au moment de l’ajout.",
+      "expected_behavior": "Le journal doit indiquer que vous avez ajouté la boîte en tant que délégataire.",
+      "user_verification_steps": [
+        "Dans « Mes messageries MSSanté », choisissez « Ajouter une BAL déléguée ».",
+        "Saisissez une autre adresse de test autorisée et choisissez « Rattacher la BAL déléguée ».",
+        "Retrouvez cet ajout dans le journal. Vérifiez votre nom et votre rôle de délégataire."
+      ],
+      "evidence_summary": "Dans le test, le nom de l’auteur était correct. Seul son rôle était contradictoire. L’enregistrement dans le journal reste à contrôler."
+    }
+  },
+  "BH-36fa4035019f4c88": {
+    "source_sha256": "89595e618070b101376e6bbca15601eaf33e2a1ec23875ab7dc563c1b60c582f",
+    "business_explanation": {
+      "situation": "Vous voulez classer quelques courriers. Par erreur, vous marquez comme traités les 2 001 messages d’une même étiquette. Vous choisissez aussitôt « Annuler ».",
+      "problem": "Le traitement est accepté, puis l’annulation de tout le lot est refusée.",
+      "user_risk": "Ces courriers pourraient rester hors de votre liste « À traiter ». Vous auriez alors du mal à retrouver ceux qui demandent encore une réponse.",
+      "expected_behavior": "Vous devez retrouver la liste initiale. Si l’annulation est impossible, vous devez être prévenu avant toute modification.",
+      "user_verification_steps": [
+        "Demandez une boîte de test avec 2 001 courriers « À traiter » sous la même étiquette.",
+        "Ouvrez cette étiquette et demandez à traiter tous les messages.",
+        "Si le traitement est accepté, choisissez « Annuler » sans autre intervention.",
+        "Rechargez la liste et vérifiez que les 2 001 courriers y figurent de nouveau."
+      ],
+      "evidence_summary": "Dans le test, les 2 001 courriers sont restés marqués comme traités."
+    }
+  },
+  "BH-b97286cbfc989d27": {
+    "source_sha256": "32d362fbf1f6bf14d77d311a90a4778786fc870bd2a39036dc1ef3069219db42",
+    "business_explanation": {
+      "situation": "Vous sélectionnez les deux avis non lus de « Pour info » pour les marquer comme lus.",
+      "problem": "Le bilan annonce deux réussites. Pourtant, un avis reste non lu car le changement a porté sur un ancien courrier à sa place.",
+      "user_risk": "Vous pourriez rouvrir inutilement cet avis en pensant qu’il vient d’arriver.",
+      "expected_behavior": "Les deux avis sélectionnés doivent passer en lus. Le compteur doit revenir à zéro.",
+      "user_verification_steps": [
+        "Demandez à l’équipe de préparer une boîte de test avec les deux avis et l’ancien courrier.",
+        "Vérifiez que « Pour info » compte deux non-lus.",
+        "Utilisez « Tout sélectionner » puis « Marquer comme lu ».",
+        "Ouvrez aussitôt « Pour info » avec le filtre « Non lus ». Vérifiez que la liste est vide et le compteur à zéro."
+      ],
+      "evidence_summary": "Le compteur est resté à un en test. On ignore combien de temps cet écart durerait."
+    }
+  },
+  "BH-7f5ac197bd80231b": {
+    "source_sha256": "ae5a527453a45a420a25b1df0ee61b6eb5add506797dd95470115f2ed39a4922",
+    "business_explanation": {
+      "situation": "Vous archivez deux courriers trouvés par une recherche. Au même moment, votre collègue range le premier ailleurs.",
+      "problem": "Le bilan peut annoncer deux archivages réussis alors que votre action n’a déplacé que le second courrier.",
+      "user_risk": "Vous pourriez chercher en vain le premier dans « Archive » ou le croire traité.",
+      "expected_behavior": "Le bilan doit expliquer l’échec du premier archivage. Seul le second courrier doit être marqué comme traité par votre action.",
+      "user_verification_steps": [
+        "Sur deux postes, ouvrez la même boîte de test.",
+        "Sélectionnez deux courriers dans la recherche et choisissez « Déplacer » vers « Archive ».",
+        "Faites suspendre l’opération par l’équipe de test. Demandez à votre collègue de ranger le premier ailleurs.",
+        "À la reprise, comparez le bilan aux deux dossiers. Un seul courrier doit avoir rejoint « Archive »."
+      ],
+      "evidence_summary": "Le test a compté deux réussites pour un seul déplacement. Le statut final des courriers reste à contrôler."
+    }
+  },
+  "BH-1bc5e1bd7ee73f13": {
+    "source_sha256": "5e91aa08d9c0bd4d804626848432d571ab5f6ae739148e32b5e5566ce704155a",
+    "business_explanation": {
+      "situation": "Vous ouvrez pour la première fois la boîte partagée du cabinet. Dans une seconde fenêtre, vous enregistrez le nom du cabinet comme nom d’expéditeur.",
+      "problem": "À la fin de la première ouverture, le nom de l’annuaire peut remplacer celui que vous venez d’enregistrer.",
+      "user_risk": "Votre prochain courrier pourrait porter un nom différent de celui que vos correspondants connaissent.",
+      "expected_behavior": "Le nom que vous avez choisi doit rester enregistré, même si la première ouverture se termine plus tard.",
+      "user_verification_steps": [
+        "Faites ralentir la première ouverture d’une boîte de test sans nom d’expéditeur.",
+        "Dans une autre fenêtre, ouvrez « Paramètres » puis « Identité de l’expéditeur ».",
+        "Choisissez « Organisationnelle » et enregistrez un nom distinct de celui de l’annuaire.",
+        "Une fois la première ouverture terminée, revenez au réglage. Vérifiez que votre choix est conservé."
+      ],
+      "evidence_summary": "Le nom enregistré a changé en test. Aucun courrier n’a été envoyé."
+    }
+  },
+  "BH-ea027025ba20c248": {
+    "source_sha256": "4e7fb6d05f10abc1d769d62ee42a475842d446fb215614f473cd910857439c07",
+    "business_explanation": {
+      "situation": "Votre secrétaire vous attribue deux résultats d’examens. Vous ouvrez « Pour moi » pour faire le point avant la fin des consultations.",
+      "problem": "Un seul courrier peut apparaître dans votre liste personnelle alors que les deux vous sont bien attribués.",
+      "user_risk": "Après avoir lu le premier résultat, vous pourriez penser avoir terminé. Votre secrétaire vous a pourtant confié les deux.",
+      "expected_behavior": "« Pour moi » doit montrer les deux courriers qui vous sont attribués.",
+      "user_verification_steps": [
+        "Faites préparer trois courriers fictifs, dont un qui restera sans attribution.",
+        "Demandez à votre secrétaire de vous attribuer les deux premiers avec « À traiter par ».",
+        "Vérifiez les deux attributions dans la boîte de réception.",
+        "Ouvrez « Pour moi » sans filtre ni recherche. Vérifiez que seuls les deux courriers attribués apparaissent, même après actualisation."
+      ],
+      "evidence_summary": "Deux attributions ont donné un seul courrier dans la liste de test. Aucune perte de courrier n’a été constatée."
+    }
+  },
+  "BH-d27d0e5abf078099": {
+    "source_sha256": "fcbe5b3ef9d1a25972fd1b7fcdc0aa670fb5868097a6cb85f5e518e5e9987344",
+    "business_explanation": {
+      "situation": "Vous retrouvez un courrier dans votre boîte de réception. Vous voulez en conserver une copie au format EML. La messagerie devient momentanément inaccessible.",
+      "problem": "L’export échoue. Vous pourriez voir une erreur générale sans savoir que la panne est passagère.",
+      "user_risk": "Vous pourriez vérifier inutilement le courrier au lieu de réessayer plus tard.",
+      "expected_behavior": "La messagerie doit distinguer une panne passagère d’un courrier introuvable.",
+      "user_verification_steps": [
+        "Sélectionnez un courrier fictif dans « Boîte de réception ».",
+        "Demandez à l’équipe de test de simuler une coupure au moment de l’export EML.",
+        "Vérifiez que le motif indique une indisponibilité temporaire.",
+        "Après rétablissement, relancez l’export du même courrier et vérifiez que vous obtenez la copie."
+      ],
+      "evidence_summary": "En cas de panne simulée, le test a reçu une erreur générale. Aucune panne réelle n’a été provoquée."
+    }
+  },
+  "BH-7cb3d54a71e0cdc0": {
+    "source_sha256": "12f704ec5407a5cb9d7575403d751dee8ed109be5316101b933ebf9f97c0bcda",
+    "business_explanation": {
+      "situation": "Vous passez de votre boîte personnelle à celle du cabinet dans « Mes messageries », puis vous revenez à votre boîte.",
+      "problem": "Le changement de boîte pourrait se faire sans que la fermeture de la précédente soit signalée.",
+      "user_risk": "En consultant le journal, vous pourriez avoir du mal à savoir quand vous avez quitté chaque boîte.",
+      "expected_behavior": "Chaque changement doit laisser une trace de fermeture avant l’ouverture de la boîte suivante.",
+      "user_verification_steps": [
+        "Ouvrez une première boîte de test, puis une seconde et revenez à la première.",
+        "Avec l’équipe de test, relisez le journal dans l’ordre des opérations.",
+        "Vérifiez que chaque départ correspond à une fermeture suivie de la bonne ouverture."
+      ],
+      "evidence_summary": "Un essai isolé a relevé les changements sans demande de fermeture. Le contenu réel du journal reste à contrôler."
+    }
+  },
+  "BH-d285080752cc8529": {
+    "source_sha256": "b1e5946347a35ece1196170186f57e9aa65f275fff6544cf8107b745a0e38f40",
+    "business_explanation": {
+      "situation": "Vous avez déjà accès à votre boîte personnelle. Vous ajoutez celle d’un confrère par délégation. Après la confirmation de cet ajout, vous choisissez « Ouvrir ma messagerie ».",
+      "problem": "Si la liste des boîtes ne se met pas à jour, votre boîte personnelle pourrait être sélectionnée à la place de celle du confrère.",
+      "user_risk": "Vous pourriez commencer à chercher ses courriers dans votre propre boîte.",
+      "expected_behavior": "Ce choix doit ouvrir uniquement la boîte qui vient d’être ajoutée. En cas de doute, vous devez pouvoir réessayer ou choisir vous-même.",
+      "user_verification_steps": [
+        "Avec l’équipe de test, ajoutez une seconde boîte fictive par délégation.",
+        "Faites interrompre la mise à jour de la liste juste après l’ajout.",
+        "Choisissez « Ouvrir ma messagerie ». Vérifiez que la première boîte ne s’ouvre pas automatiquement."
+      ],
+      "evidence_summary": "Un essai isolé a relevé la sélection de la première boîte. Il ne prouve pas que ses courriers ont été affichés."
+    }
+  }
+}

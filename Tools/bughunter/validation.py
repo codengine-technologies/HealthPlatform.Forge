@@ -10,7 +10,7 @@ from contextlib import nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Optional
-from . import evidence as e, hunter as h, ledger as l, routing as r
+from . import business, evidence as e, hunter as h, ledger as l, routing as r
 
 DISCOVERY_STATES = ('NO_DEFECT_CONFIRMED', 'PARTIAL', 'UNVERIFIED', 'NOT_REPRODUCED', 'AMBIGUOUS_CONTRACT',
                     'INFRASTRUCTURE_ERROR', 'FLAKY')
@@ -184,6 +184,9 @@ def candidates(ctx, a, used):
 
 def replay(ctx, a, vm):
     data = dict(repo=a['repo'], test=a['test'], diff=a['diff'], versions={a['repo']: a['sha']})
+    from . import flow
+    if flow.mode() in flow.ENABLED:
+        data['v3'] = True
     with (ctx.spare_lock or nullcontext()) if vm == ctx.spare else nullcontext():
         return call(ctx, vm, 'replay', data)
 
@@ -226,6 +229,11 @@ def validate(ctx, a):
                 continue
             return
         outcome(ctx, a, vm, result)
+        from . import flow
+        if flow.mode() in flow.ENABLED:
+            with h.tx(ctx.path) as db:
+                if l.row(db, a['id'])['operation'] in (l.RETRY, l.INFRA):
+                    return
     finish_validation(ctx, a)
 
 
@@ -355,7 +363,7 @@ def review(ctx, a):
         titles = titles_for(db, a, p.get('title'))
     try:
         from . import qualification as q
-        draft = q.render(p)
+        draft = q.render(p, preview=True)
     except (ValueError, KeyError):
         draft = json.dumps({k: p.get(k) for k in ('title', 'feature', 'invariant', 'trigger', 'symptom', 'expected')},
                            ensure_ascii=False)
@@ -364,10 +372,13 @@ def review(ctx, a):
         result = call(ctx, host, 'review', dict(draft=draft, diff=a['diff'], runs=runs, titles=list(titles),
                                                      versions={a['repo']: a['sha']}))
     decision = result.get('details') or {}
-    approved = (decision.get('approved') is True and bool(decision.get('reason')) and not result.get('diffs')
+    story = business.reviewed(p, decision)
+    approved = (story is not None and decision.get('approved') is True and bool(decision.get('reason')) and not result.get('diffs')
                 and not e.audit.parse_findings(result.get('report', '')))
     motive = e.redact(str(decision.get('reason') or ''), 600)
-    step(ctx, 'review', host, result, anomaly=a['id'],
+    if not story and decision.get('approved') is True:
+        motive = 'Explication métier à compléter ou à valider.'
+    step(ctx, 'review', host, result, anomaly=a['id'], business_explanation=story,
          **({} if result.get('error') else dict(approved=approved, reason=motive)))
     if result.get('error'):
         return failure(ctx, 'review', host, result, a)
@@ -379,6 +390,9 @@ def review(ctx, a):
                   campaign=result.get('campaign'), session=ctx.session, seconds=result.get('seconds'),
                   category='APPROVED' if approved else 'REFUSED', verdict='contre-expertise',
                   cause=e.redact(motive, 240))
+        if approved:
+            db.execute('insert or replace into bh_business values(?,?,?)',
+                       (a['id'], a['sha'], json.dumps(story, ensure_ascii=False)))
         b.update(review='APPROVED' if approved else 'REFUSED', reason=None if approved else 'REVIEW_REFUSED')
         if host not in b['vms']:
             b['vms'].append(host)
@@ -411,7 +425,7 @@ def investigate(ctx):
     save(ctx, 'session', ctx.session)
     anomalies = []
     try:
-        if job['kind'] in ('discover', 'resume'):
+        if not job.get('anomaly') and job['kind'] in ('discover', 'resume'):
             anomalies = discover(ctx)
         else:
             with h.tx(ctx.path) as db:
@@ -425,11 +439,15 @@ def investigate(ctx):
         for a in anomalies[:1]:
             with h.tx(ctx.path) as db:
                 a = l.row(db, a['id'])
-            if a['next_action'] in ('VALIDATE', 'VALIDATE_OTHER_VM', 'RESUME') and a['runnable']:
+            from . import flow
+            moved = flow.mode() in flow.ENABLED and a['sha'] != job['versions'].get(a['repo'])
+            if not moved and a['next_action'] in ('VALIDATE', 'VALIDATE_OTHER_VM', 'RESUME') and a['runnable']:
                 validate(ctx, a)
             with h.tx(ctx.path) as db:
                 a = l.row(db, a['id'])
-            if a['next_action'] == 'REVIEW' and ctx.clock() + 300 < ctx.deadline:
+            if flow.mode() in flow.ENABLED and a['operation'] not in (l.RETRY, l.INFRA):
+                flow.run(ctx, a)
+            elif a['next_action'] == 'REVIEW' and ctx.clock() + 300 < ctx.deadline:
                 review(ctx, a)
     except LeaseLost:
         ctx.record['outcome'] = 'PARTIAL'
@@ -437,6 +455,12 @@ def investigate(ctx):
         category, rc, cause = e.diagnose(exc, 'coordinator')
         save(ctx, 'incident', dict(category=category, rc=rc, cause=cause))
         with h.tx(ctx.path) as db:
+            from . import flow
+            if job.get('v3') and l.lease(db, job):
+                case = flow.get(db, job['anomaly'])
+                if case['state'] in flow.WORK:
+                    flow.move(db, l.row(db, job['anomaly']), case, flow.INFRA, 'incident', ctx.clock(),
+                              ctx.session, ctx.token, reason=category)
             l.event(db, ctx.clock(), session=ctx.session, token=ctx.token, unit=job['id'], vm=ctx.vm,
                     phase='coordinator', category=category, rc=rc, cause=cause, action='CHECK_INFRA')
         ctx.record['outcome'] = 'INFRASTRUCTURE_ERROR'
@@ -444,7 +468,7 @@ def investigate(ctx):
         with h.tx(ctx.path) as db:
             anomalies = [l.row(db, a['id']) for a in anomalies]
             for a in anomalies:
-                if a['operation'] == l.RUNNING:
+                if l.lease(db, job) and a['operation'] == l.RUNNING:
                     l.decide(db, a, ctx.clock(), session=ctx.session, token=ctx.token)
         state = frontier_state(ctx, anomalies)
         ctx.record['end'] = ctx.clock()
