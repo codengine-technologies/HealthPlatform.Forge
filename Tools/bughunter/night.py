@@ -16,7 +16,7 @@ from . import hunter as h
 from .mapping import STATE,ROOT,git
 from .territories import index
 from .qualification import qualify,audit,TASKS
-from . import ledger, observe, routing, validation
+from . import backlog, flow, ledger, metrics3, observe, routing, validation
 from .evidence import CAUSES, redact
 
 DB = STATE/'memory.sqlite'
@@ -238,6 +238,10 @@ def report(db,night,folder):
 def wave2(night,stop):
     """Vague V2 : reprises prioritaires, boucle de reproduction bornée, publication gardée par la gouvernance."""
     c = ledger.cfg()
+    if flow.mode() in flow.ENABLED:
+        with closing(observe.readonly(DB)) as check:
+            if 'bh_meta' not in observe.tables(check) or check.execute("select value from bh_meta where key='schema'").fetchone()[0] != '3':
+                raise ValueError('migration V3 requise')
     index(fetch=True)
     with h.tx(DB) as db:
         ledger.migrate(db,STATE/'proofs')
@@ -262,6 +266,8 @@ def wave2(night,stop):
                     break
                 u = job['unit']
                 scope = {u['component'],*u.get('peers',[])}
+                if job.get('repo'):
+                    scope.add(job['repo'])
                 job['versions'] = {k:v for k,v in job['versions'].items() if k in scope}
 
                 def remote(host,mode,data,job=job,deadline=deadline):
@@ -278,7 +284,7 @@ def wave2(night,stop):
         with h.tx(DB) as db:
             routing.settle(db,c,time.time(),tasks=TASKS,po=STATE/'po',drafts=TASKS.parent/'questions',session=night)
         # Hors transaction : le push (réseau, jusqu'à 5 essais) ne garde pas la base verrouillée.
-        outcome = routing.push(ROOT,night=night) if c.get('push_tasks') else ('NONE',[])
+        outcome = routing.push(ROOT,night=night) if c.get('push_tasks') and flow.mode() != 'ASSISTED' else ('NONE',[])
         if outcome[0]!='NONE':
             with h.tx(DB) as db:
                 routing.pushed(db,time.time(),*outcome,session=night)
@@ -287,6 +293,8 @@ def wave2(night,stop):
 
 
 def wave(night,stop):
+    if flow.mode() == 'SHADOW':
+        return backlog.command(['--dry-run'], DB, STATE, lock)
     if ledger.cfg().get('enabled'):
         since, failure = time.time(), None
         try:
@@ -303,6 +311,8 @@ def wave(night,stop):
         finally:
             with h.tx(DB) as db:
                 ledger.migrate(db,STATE/'proofs')
+                if flow.mode() in flow.ENABLED and 'bh_coverage' in observe.tables(db):
+                    metrics3.snapshot(db, night)
                 text = observe.bilan(db,night)
                 note = observe.summary(db,night,since,failure)
             (STATE/'reports').mkdir(exist_ok=True)
@@ -352,6 +362,14 @@ def exhausted(session):
 
 def admin(args):
     """Commandes de consultation et d'exploitation. Aucune ne lance d'investigation."""
+    if args[:1] == ['remediate']:
+        return backlog.command(args[1:], DB, STATE, lock)
+    if args == ['backlog', '--status']:
+        args = ['status']
+    if len(args) == 3 and args[:2] == ['status', '--id'] and re.fullmatch('BH-[a-f0-9]{16}', args[2]):
+        with closing(observe.readonly(DB)) as db:
+            print(metrics3.detail(db, args[2]))
+        return 0
     if args==['status']:
         print(observe.status(DB,STATE))
         return 0
@@ -370,6 +388,7 @@ def admin(args):
         if args[-1]=='--dry-run':
             with ledger.preview(DB) as db:
                 n = db.execute('select count(*) from bh_anomalies').fetchone()[0]
+                flow.migrate(db)
                 jobs = db.execute('select count(*) from bh_jobs').fetchone()[0]
             print(f'Migration simulée sur une copie : {jobs} investigations, {n} anomalies importées. Base intacte.')
             return 0
@@ -378,9 +397,11 @@ def admin(args):
             target.parent.mkdir(exist_ok=True)
             ledger.backup(DB,target)
             with h.tx(DB) as db:
-                ledger.migrate(db,STATE/'proofs')
+                if 'bh_anomalies' not in observe.tables(db):
+                    ledger.migrate(db,STATE/'proofs')
+                flow.migrate(db)
                 n = db.execute('select count(*) from bh_anomalies').fetchone()[0]
-        print(f'Migration V2 appliquée, sauvegarde {target.name}, {n} anomalies.')
+        print(f'Migration V3 appliquée, sauvegarde {target.name}, {n} anomalies.')
         return 0
     if len(args)==2 and args[0]=='reject' and re.fullmatch(r'BH-[a-f0-9]{16}',args[1]):
         # Geste humain : l'anomalie est écartée (faux positif, comportement voulu). Ni task, ni nouvelle validation, et
@@ -393,6 +414,8 @@ def admin(args):
             if a.get('task'):
                 print(f"Anomalie déjà publiée en {a['task']} : écarter la task elle-même.")
                 return 1
+            if flow.get(db, a['id']):
+                return flow.human(db, a, 'REJECT', time.time())
             a.update(confidence='REJECTED',confidence_reason='HUMAN_REJECTED',operation=ledger.PENDING,
                      next_action=None,due=0,error_category=None)
             ledger.event(db,time.time(),anomaly=a['id'],unit=a['unit'],phase='human',category='REJECT',
@@ -407,6 +430,8 @@ def admin(args):
             if not a:
                 print('Anomalie inconnue.')
                 return 1
+            if flow.get(db, a['id']):
+                return flow.human(db, a, 'REQUEUE', time.time())
             a.update(operation=ledger.PENDING,retries=0,due=0,error_category=None,next_action=None)
             if a.get('review')=='REFUSED':
                 # L'humain a arbitré le refus : une nouvelle contre-expertise, jamais une approbation d'office.
@@ -421,7 +446,17 @@ def admin(args):
 
 def main(args):
     try:
+        mode = flow.mode()
+        if mode == 'SHADOW' and args == ['precheck']:
+            active = CFG['enabled'] or (STATE/'enabled').is_file()
+            return int(not (active and h.window(datetime.now(h.TZ))))
+        if mode == 'SHADOW' and args in (['tick'], ['manual'], ['manual','--dry-run']):
+            return backlog.command(['--dry-run'], DB, STATE, lock)
+        if mode == 'SHADOW' and args[:1] in (['reject'], ['requeue'], ['migrate']) and '--dry-run' not in args:
+            return 1
         done = admin(args)
+    except ValueError:
+        return 64
     except OSError:
         print('Verrou indisponible ou session déjà en cours.')
         return 1

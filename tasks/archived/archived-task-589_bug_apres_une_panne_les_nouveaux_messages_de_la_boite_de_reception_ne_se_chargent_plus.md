@@ -2,11 +2,42 @@
 
 **Repos**: api-mail
 **Couloir**: forge-4
+**Synchronisations**: 1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
 **Priorité**: **2**
 **Origine**: BugHunter BH-70a53e98b2ef8e64 (P1)
+
+## 🩺 Explication métier — Point de vue du médecin
+
+### Imaginez la situation
+
+Vous ouvrez un courrier au moment où la messagerie rencontre une panne brève. Le service revient et un autre courrier arrive.
+
+### Le problème
+
+Vous pouvez relire le premier courrier, mais le chargement du suivant peut rester bloqué.
+
+### Le risque pour vous
+
+Vous pourriez croire que rien de nouveau n’est arrivé ou devoir revenir plusieurs fois dans votre boîte.
+
+### Le comportement attendu
+
+Une fois le service rétabli, vous devez pouvoir consulter les nouveaux courriers sans redémarrage.
+
+### Comment vérifier la correction
+
+1. Demandez à l’équipe de test de simuler la panne pendant le chargement d’un courrier fictif.
+2. Après la reprise, rouvrez ce courrier et faites-en envoyer un autre.
+3. Actualisez la même boîte de réception. Vérifiez que vous pouvez lire les deux courriers.
+
+### Niveau de preuve
+
+Le chargement suivant restait bloqué en test. Défaut reproduit lors de deux essais automatisés. Le test a ensuite réussi après correction. Le résultat à l’écran reste à vérifier.
+
+## Périmètre du correctif
 
 Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-70a53e98b2ef8e64).
 
@@ -272,14 +303,15 @@ Empreinte BugHunter 70a53e98b2ef8e6494589ce8ed0aa89c7c69331213b06241be524ba48049
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 45 s | — | — | — | — |
-| /develop | ok | 1 h 52 min | 2 (2 min 11 s) | 2 (1 h 05 min) | — | api-mail 2B/2T |
-| /review-code | ok | 2 min 17 s | — | — | — | — |
-| /sonar | ok | 38 min 02 s | 1 (1 min 41 s) | 5 (33 min 41 s) | 2 (1 min 09 s) | 1 itération(s), api-mail 1B/5T |
+| /develop | ok | 33 min 44 s | 3 (3 min 20 s) | 3 (1 h 37 min) | — | api-mail 3B/3T |
+| /review-code | ok | 17 s | — | — | — | — |
+| /sonar | skipped | 0.1 s | 1 (1 min 41 s) | 5 (33 min 41 s) | 2 (1 min 09 s) | api-mail 1B/5T, synchronisation, analyse non rejouée |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
-| /e2e | ok | 4 min 24 s | — | — | — | e2e ×2 (3 min 45 s) |
-| /review | ok | 31 min 46 s | 1 (35 s) | 1 (30 min 16 s) | — | api-mail 1B/1T |
-| **Total cycle** | | **3 h 09 min** | **4 (4 min 29 s)** | **8 (2 h 09 min)** | **2 (1 min 09 s)** | |
+| /e2e | ok | 3 min 16 s | — | — | — | e2e ×4 (6 min 31 s) |
+| /review | ok | 29 s | 1 (35 s) | 1 (30 min 16 s) | — | api-mail 1B/1T |
+| /mutation | skipped | 0.1 s | — | — | — | synchronisation, mutation non rejouée |
+| **Total cycle** | | **38 min 34 s** | **5 (5 min 37 s)** | **9 (2 h 41 min)** | **2 (1 min 09 s)** | |
 
 ## Develop log
 - Repos touched : api-mail
@@ -309,6 +341,19 @@ Empreinte BugHunter 70a53e98b2ef8e6494589ce8ed0aa89c7c69331213b06241be524ba48049
 - DOD self-check : 5/5 — Fact BugHunter rouge puis vert ; unitaires des branches ; intégration succès + échec rouge puis vert ; e2e sans objet ; prévention consignée.
 - Green marked : api-mail (`Tools/green/green.py`)
 - Next step : /review task-589 --code
+
+### Synchronisation 1
+- `api-mail` :
+  - tête avant fusion : 298825f74cabbd84eb345a2f1661bdc024b2c595
+  - base avant fusion : eb43f660b5353bb3bd09f2720a6bb7a9f57df09a
+  - fusion : 684ca42e (`git merge --no-ff origin/develop`, apporte task-585 #431, task-591 #433, task-587 #434, task-588 #435)
+  - Conflit (add/add) `tests/mss.mail.api.tests/BugHunterTests.cs` : le fichier de develop (task-587, test `MarquageLuGroupeEnLigneEmetUneTraceDeLecture`) est gardé tel quel, identique à `origin/develop`.
+  - Preuve déplacée : `tests/mss.mail.api.tests/BugHunterTests.cs` → `tests/mss.mail.api.tests/ReceptionApresPanneLiberationRedisTests.cs` (`mss.mail.api.tests.ReceptionApresPanneLiberationRedisTests.LaReceptionResteLisibleApresUnePanneDeLiberationRedis`). Seul changement : le nom de la classe. Corps du test inchangé. Fichier et classe absents d'`origin/develop` et de la branche avant la fusion.
+  - Modifications de code au-delà de la combinaison : aucune.
+  - Build : vert (0 erreur, 1 min 08 s). Suite complète : verte, sans échec. domain 389, infrastructure 765, api 1 537, application 5 009 (1 skip), integration 1 709 (18 skips), soit 31 min 31 s pour la suite d'intégration. Les deux tests BugHunter, celui de la task et celui de task-587, sont rejoués ensemble et sont verts.
+  - Vert marqué : api-mail 684ca42e (develop). Branche poussée.
+- `**Reprises**` inchangé.
+- Next step : /review task-589 --code (revue de la résolution)
 
 ## Code Review Summary
 
@@ -350,7 +395,42 @@ Empreinte BugHunter 70a53e98b2ef8e6494589ce8ed0aa89c7c69331213b06241be524ba48049
 
 > La baseline lue avant l'analyse est celle du dernier scan du serveur (une autre task, sur le même projet) : la ligne « New coverage » finale est celle de cette task.
 
+### Synchronisation 1
+- Analyse non rejouée. Depuis la tête d'avant la fusion (298825f7), la fusion 684ca42e est le seul code nouveau d'api-mail : `git rev-list --no-merges` ne trouve aucun commit hors fusion. Chaque côté a été analysé dans sa propre task, et la résolution a été relue par `/review --code` (passage 4). Le tableau des KPI ci-dessus reste celui de l'analyse d'origine.
+
+## Mutation log
+- Mutation non rejouée (synchronisation) : la fusion 684ca42e est le seul code nouveau d'api-mail depuis la tête d'avant la fusion. Le premier passage de task-589 a précédé l'étape /mutation (task-592), donc aucun score n'existe pour cette task.
+
 ## E2E log
+
+### Synchronisation 1 (2026-12-23)
+
+Socle + 0 scénario créé + 1 apporté par la synchronisation : E2E-AI-003 (task-591, `--since-base eb43f660`).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 45 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 2 min 42 s |
+
+- Phases :
+  - mobile : montage 80 s (build 17, reset 1, apphost 24, seed 37), suite 42 s, parité 0,4 s, attente de la voie Angular 40 s, démontage 2 s.
+  - angular : backend 80 s, suite 81 s, parité 0,6 s.
+- Périmètre (`scope.txt`) : `socle,E2E-AI-003`, identique dans les deux `*-lane.json`.
+- Repos joués : api-mail 684ca42e, client-mobile cf4ec4d8 (develop), client-angular 9c4a59cf (feature/nova-mss-weda-integration).
+- Porte `gate` : code 0. Quarantaines : aucune. Divergences ouvertes : aucune.
+- Démontage : complet. Aucun conteneur e2e résiduel, ports libres une fois le démontage terminé.
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-AI-003 | 1 | headless | L'assistant ouvert depuis une sélection remplace la vue chat, et la vue chat ouverte ensuite le remplace | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+### Passage d'origine (avant la synchronisation)
 
 > ⚠️ **Flaky récurrent → task de stabilisation à ouvrir** : [angular] E2E-COMPOSE-001, 14ᵉ occurrence au registre (`conventions/e2e.md`), même signature (délai de 15 s au clic sur `delete-mail-btn`).
 
@@ -395,3 +475,57 @@ Socle + 0 scénarios créés
 
 ## PRs
 - `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/436 — label `awaiting-human-merge`
+
+### Passage 3 (synchronisation avec develop, demandée par l'humain le 2026-12-23) — CHANGES REQUESTED
+La PR api-mail #436 est `CONFLICTING` depuis le merge de task-587 (#434). Sa CI était verte et la nuit e2e du
+2026-12-23 est verte : seule la fusion manque.
+- Dépôt : `api-mail`, branche `fix/hpf-task-589-bug-apres-une-panne-les-nouveaux`, partie de `eb43f660`.
+- Commits arrivés sur `origin/develop` depuis : `15442217` (task-585, #431), `ef4419c7` (task-591, #433),
+  `6a6ab174` (task-587, #434) et `e6b50c37` (task-588, #435).
+- Fichier en conflit (add/add), le seul selon `git merge-tree` : `tests/mss.mail.api.tests/BugHunterTests.cs`. Les deux
+  côtés y déclarent la **même** classe `mss.mail.api.tests.BugHunterTests` :
+  - develop (task-587) : test `MarquageLuGroupeEnLigneEmetUneTraceDeLecture` ;
+  - la task : test `LaReceptionResteLisibleApresUnePanneDeLiberationRedis`.
+
+  **Garder les deux tests** (`agents/develop.md` Step 4, point 2b, depuis le 2026-12-23) :
+  - le fichier de develop reste tel quel ;
+  - le test de la task passe dans un fichier neuf dont le nom et la classe disent son comportement (par exemple
+    `ReceptionApresPanneLiberationRedisTests`), nom du test inchangé, classe absente de `origin/develop` ;
+  - le `## Develop log` cite le nouveau nom complet du test.
+
+#### À corriger par la reprise
+- S1 — synchroniser `api-mail` avec `origin/develop` (`/develop task-589 --synchro`), garder les deux tests comme
+  décrit ci-dessus, puis rejouer le build et la suite complète. Ensuite `/review --code` sur la seule résolution, puis
+  la validation finale, qui remet la PR #436 à jour. La CI de la PR doit repasser au vert.
+
+#### Arbitrage humain
+Aucun nouveau. Synchronisation demandée par l'humain le 2026-12-23 (`/pilote --reprendre task-589`).
+
+### Passage 4 (revue de la synchronisation) — APPROVED
+- approved at : api-mail 684ca42e (fusion de la Synchronisation 1)
+- Résolution relue (`git show --remerge-diff 684ca42e`) : un seul conflit, `tests/mss.mail.api.tests/BugHunterTests.cs`.
+  - Côté develop (task-587) : le fichier est conservé, octet pour octet identique à `origin/develop`. Le test `MarquageLuGroupeEnLigneEmetUneTraceDeLecture` est intact.
+  - Côté task : le test `LaReceptionResteLisibleApresUnePanneDeLiberationRedis` passe dans `ReceptionApresPanneLiberationRedisTests.cs`. Seul le nom de classe change (diff d'une ligne avec 298825f7). Le test n'est ni affaibli ni supprimé.
+  - Les deux tests ont été rejoués verts ensemble.
+  - Aucune autre modification de code dans la fusion.
+- 4a bis : le diff de la task n'ajoute plus aucun `BugHunterTests`. Les trois fichiers `BugHunterTests.cs` présents viennent tous d'`origin/develop`.
+- contract_impact (après fusion) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact. Les avertissements de lecture tolérante sont sans effet.
+- Relecteur : revue de la résolution seule (diff d'une ligne), sans sous-agent. Serena : non sollicité, `git grep` utilisé.
+- Bloquants : aucun.
+
+### Passage 5 (validation finale après la synchronisation 1) — APPROVED
+- Build + tests : vert de /develop réutilisé (api-mail 684ca42e, `green.py check`). `origin/develop` n'a pas avancé depuis la fusion.
+- Diff depuis l'approbation (684ca42e) : aucun commit.
+- DOD : 5/5, inchangé. Le Fact BugHunter s'appelle désormais `mss.mail.api.tests.ReceptionApresPanneLiberationRedisTests.LaReceptionResteLisibleApresUnePanneDeLiberationRedis`, toujours vert.
+- E2E : **vert** après synchronisation (socle + E2E-AI-003 apporté par develop, deux voies, parité verte, 0 flaky).
+- contract_impact : api-mcp, client-mobile, client-angular, aucun impact.
+- PR api-mail #436 : de nouveau MERGEABLE. CI `build` verte sur 684ca42e. Corps mis à jour (en-tête de synchronisation, nouveau nom du test, e2e). Label `awaiting-human-merge` conservé.
+
+
+## Merged
+
+- Fusion le 23 décembre 2026 à 08 h 33 min 39 s UTC par `/merge 589 --i-tested`.
+- `api-mail` — PR #436 fusionnée par squash dans `develop` au commit `a0d42a624818b2c0685aa8b66c601f37de7c63ed`.
+- Label `awaiting-human-merge` retiré. Branche distante supprimée, aucune copie locale ni staging associée.
+- Nuit E2E du 23 décembre 2026 verte.
+- CI sur `develop` encore en cours après deux minutes, résultat à vérifier — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/51287754608
