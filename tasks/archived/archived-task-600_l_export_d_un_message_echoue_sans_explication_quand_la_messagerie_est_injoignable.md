@@ -498,3 +498,9 @@ Socle + 1 scénario créé — E2E-DETAIL-009.
 | **Total cycle** | | **2 h 11 min** | **19 (11 min 55 s)** | **13 (2 h 29 min)** | **2 (1 min 29 s)** | |
 
 Autres commandes mesurées : lint ×1 (41 s)
+
+## Merged
+- 2026-12-23 — `/merge task-600 --i-tested` (HAG)
+- api-mail : PR #440 squash `fb39092d` sur `develop` — CI develop verte : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/51452701536
+- client-angular : PR 12856 complétée (squash) `99ce2129` sur `feature/nova-mss-weda-integration`
+- Nuit e2e : nuit du 2026-12-23 verte
