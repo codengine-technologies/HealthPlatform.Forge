@@ -20,6 +20,18 @@ class Business(v.Base):
         self.assertEqual(state, 'TASK_CREATED')
         self.assertIn(v.STORY['problem'], publish.call_args.args[-1])
 
+    def test_word_limit_ignores_step_numbers(self):
+        # BH-d285080752cc8529 : 166 mots écrits, sept étapes sans numéros comme le demande le brief, refusé à 173.
+        base = len(' '.join(v for k, v in v.STORY.items() if k != b.STEPS).split())
+
+        def story(words):
+            sizes = [(words - base) // 7 + (i < (words - base) % 7) for i in range(7)]
+            return dict(v.STORY, **{b.STEPS: [' '.join(['Vérifiez'] + ['encore'] * (n - 1)) + '.' for n in sizes]})
+
+        self.assertIn('7. Vérifiez', b.section(story(170)))
+        with self.assertRaises(ValueError):
+            b.section(story(171))
+
     def test_confirmed(self):
         for level in ('critique', 'majeur', 'mineur'):
             with self.subTest(level=level):

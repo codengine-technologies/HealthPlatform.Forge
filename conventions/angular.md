@@ -1345,8 +1345,24 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   gardant ce que la personne avait saisi.
 - **Preuve** : specs des widgets et panneaux d'acquittement de task-467, rouges par mutation (erreur rendue comme vide).
 - **Origine** : task-467 ; récidive task-476 (recherche de patients et fiche patient du mobile : « Aucun document »
-  pendant une coupure, page en échec sautée). Une page n'avance que sur succès.
-- **Occurrences** : 2
+  pendant une coupure, page en échec sautée). Une page n'avance que sur succès. Récidive task-600 : l'export EML/PDF et
+  l'impression du détail (`error: () => busy.set(false)`) échouaient sans un mot ; le médecin attendait un fichier.
+  Une action qui n'aboutit pas le dit, sous l'objet visé, avec `mss-error-reference`.
+- **Occurrences** : 3
+
+### problemdetails-d-une-requete-blob — L'erreur d'une requête en `blob` arrive en Blob : la décoder avant de lire son code
+- **Règle** : convention projet (invisible au lint)
+- **Repos** : client-angular, client-mobile
+- **Piège** : task-600. Une requête `responseType: 'blob'` (export, impression, pièce jointe) reçoit aussi son
+  `ProblemDetails` en Blob : `error.error.code` est `undefined`, `isProblemDetails` le rejette, et la panne typée
+  (503 `MAIL_SERVER_UNAVAILABLE`) se lit comme une erreur quelconque, sans référence.
+- **Consigne** : dans le `error` d'une requête en `blob`, passer d'abord l'erreur par `withReadableProblem`
+  (`core/utils/problem-details.utils.ts`), puis la lire avec les prédicats habituels (`isMailServerUnavailable`…). Le
+  spec sert l'erreur en Blob `application/problem+json` (`req.flush(new Blob([…]), { status: 503 })`), jamais en objet.
+- **Preuve** : specs task-600 de `mail-detail` rouges par mutation (décodage retiré : message générique au lieu de
+  « messagerie injoignable »).
+- **Origine** : task-600
+- **Occurrences** : 1
 
 ### html-non-assaini-et-analyse-inerte — Jamais d'`innerHTML` sur une valeur non assainie, jamais d'analyse HTML dans le document
 
