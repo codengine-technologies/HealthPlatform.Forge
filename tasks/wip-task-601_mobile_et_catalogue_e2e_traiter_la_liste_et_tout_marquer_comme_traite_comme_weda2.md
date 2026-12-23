@@ -1,6 +1,7 @@
 # todo-task-601 — Mobile et catalogue e2e : traiter la liste et « Tout marquer comme traité » comme weda2
 
 **Repos**: api-mail, client-mobile, client-angular
+**Couloir**: forge-4
 **Dependencies**: aucune
 **Type**: fix
 **Epic**: E024
@@ -174,3 +175,17 @@ deux clients font.
 - **Référentiels métier** : aucun.
 - **Hébergement HDS** : oui. Aucune donnée nouvelle, aucun stockage nouveau.
 - **AIPD / impact RGPD** : inchangée, même traitement.
+
+## Branches
+- `api-mail` (pushed) : fix/hpf-task-601-mobile-et-catalogue-e2e-traiter-la-liste — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-601-mobile-et-catalogue-e2e-traiter-la-liste
+- `client-mobile` (pushed) : fix/hpf-task-601-mobile-et-catalogue-e2e-traiter-la-liste — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-601-mobile-et-catalogue-e2e-traiter-la-liste
+- `client-angular` (pushed, TFS) : fix/hpf-task-601-mobile-et-catalogue-e2e-traiter-la-liste — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-601 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 52 s | — | — | — | — |
+| **Total cycle** | | **52 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
