@@ -371,6 +371,15 @@ Suggestions (non bloquantes, à dire dans la PR) : `Forbidden` dans `ExportFailu
 
 Serena : utilisé par le relecteur (3 recherches, dont 2 abouties ; repli git grep pour les producteurs de `Forbidden`, `DeadSessionPolicy` et client-angular, `serena-angular` non démarré).
 
+### Passage 2 (revue anticipée) — APPROVED
+
+- approved at : api-mail `87b4302e`, client-angular `42898899`.
+- Diff de la reprise relu d'abord (api-mail `63e7f814..87b4302e`, client-angular `dbae0383..42898899`) : rien de cassé. `ReadEmailWithoutPersistingAsync` n'a qu'un appelant (`FetchSingleEmailAsync`) ; autres appelants de `GetEmailAsync` inchangés pour le client ; extraction IHE_XDM classée à part (`DocumentProcessingUnavailable`) ; le harnais `CutBodyReads` ne coupe que la boîte inscrite, les autres suites ne changent pas.
+- B1 corrigé (intégration `ExportingThePdf_WhenTheSessionIsCutWhileTheBodyIsRead…`, rouge « Attendu 503, reçu 500 », puis vert) ; S1 corrigé (spec rouge puis verte). Aucune récidive.
+- 4c, contract_impact.py check (rc 0) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Suggestions pour la PR (non bloquantes) : un export EML et un export PDF lancés en même temps partagent le compteur de tentatives, l'échec du premier peut ne pas s'afficher (fenêtre étroite) ; `Forbidden` défensif dans `ExportFailure` ; 401 de PDF et impression prouvé avec `IImapService` simulé.
+- Serena : utilisé par le relecteur (5 recherches), repli git grep pour le harnais et client-angular.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-600 --sync` — ne pas éditer à la main)*
@@ -379,5 +388,5 @@ Serena : utilisé par le relecteur (3 recherches, dont 2 abouties ; repli git gr
 |---|---|---|---|---|---|---|
 | /start | ok | 53 s | — | — | — | — |
 | /develop | ok | 45 min 33 s | 15 (7 min 55 s) | 5 (1 h 15 min) | — | api-mail 13B/3T, client-angular 2B/2T, reprise 1 |
-| /review-code | changes | 4 min 26 s | — | — | — | reprise 1 |
-| **Total cycle** | | **50 min 53 s** | **15 (7 min 55 s)** | **5 (1 h 15 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 25 s | — | — | — | — |
+| **Total cycle** | | **48 min 52 s** | **15 (7 min 55 s)** | **5 (1 h 15 min)** | **0 (0.0 s)** | |
