@@ -1,0 +1,176 @@
+# todo-task-601 — Mobile et catalogue e2e : traiter la liste et « Tout marquer comme traité » comme weda2
+
+**Repos**: api-mail, client-mobile, client-angular
+**Dependencies**: aucune
+**Type**: fix
+**Epic**: E024
+
+> Demande humaine du 2026-12-23 : aligner `client-mobile` et le catalogue e2e sur les correctifs poussés le même jour
+> dans `client-angular`, hors chaîne, sur décision humaine (commits `9997c95e..9ebb7631` de
+> `feature/nova-mss-weda-integration`).
+>
+> Arbitrages de l'humain, le même jour :
+> - **« Tout marquer comme traité » à zéro** (option A) : la confirmation dit pourquoi aucun message ne peut être
+>   marqué, au lieu de « Marquer 0 messages comme traités ». Elle mène aux résultats à acquitter quand c'en est la
+>   raison. L'acquittement reste un acte par résultat : pas d'acquittement groupé (décisions de task-448 et task-524).
+> - **Bouton de la vue par étiquette** : il ne dit plus « Traiter les 33 messages affichés » sous une page de 25. La
+>   vue d'une seule étiquette se traite par l'action de dossier, avec les mêmes exclusions et le même avis.
+> - **Menu « ⋯ » sur le mobile** : les **traitements seuls** y passent. La puce « Bio à acquitter » garde sa ligne :
+>   sur le mobile, elle ne charge pas la rangée des filtres.
+
+## 🩺 Explication métier — Point de vue du médecin
+
+### Imaginez la situation
+
+Sur votre téléphone, l'étiquette Biologie affiche 34 messages à traiter. Vous choisissez « Tout marquer comme
+traité » dans son menu.
+
+### Le problème
+
+L'application vous demande « Marquer 0 messages comme traités ? ». Vous pensez à une panne : le compteur dit 34.
+En réalité, 30 de ces messages portent un résultat à acquitter et 4 sont attribués à une autre personne. Aucun ne
+peut être traité en masse, mais personne ne vous le dit.
+
+Dans la vue de l'étiquette, le bouton « Traiter les 33 messages affichés » s'affiche sous une page de 25. On croit
+qu'il traite la page. Il traite en réalité toute la vue, y compris les messages attribués à une autre personne.
+
+Sur weda2, ces deux défauts sont corrigés depuis le 2026-12-23. Le mobile les a encore, et les deux clients ne
+disent plus la même chose pour le même geste.
+
+### Le comportement attendu
+
+- La confirmation dit combien de messages seront marqués, et pourquoi les autres restent à traiter.
+- Quand aucun message ne peut être marqué, elle le dit, propose « Fermer », et « Voir les résultats à acquitter »
+  quand c'est la raison.
+- La vue d'une étiquette se traite comme le dossier de cette étiquette : mêmes messages, même avis.
+- Les boutons de traitement de la liste sont rangés dans un menu « ⋯ », pour ne plus charger l'écran.
+
+## Objectif
+
+Le mobile reprend les comportements de weda2 du 2026-12-23. Le catalogue e2e est mis à jour pour décrire ce que les
+deux clients font.
+
+### Ce qui est établi (lu le 2026-12-23)
+
+- **Catalogue** (`Api/Mail/e2e/scenarios.yml`, `origin/develop` `a0d42a62`) : **E2E-TRIAGE-002** v1 décrit
+  « Traiter les 2 messages affichés » et l'avis « 1 compte rendu de biologie reste à acquitter ». weda2 ne fait plus
+  ni l'un ni l'autre. Son test (`Client/Angular/front/e2e/mss-e2e/specs/functional.e2e.ts`) affirme déjà le
+  nouveau déroulé, mais reste marqué `scenario('E2E-TRIAGE-002', 1)`.
+- **Aucun scénario** ne couvre « Tout marquer comme traité » quand aucun message ne peut être marqué. Seuls des tests
+  de composant weda2 le prouvent.
+- **Mobile** (`Client/Mobile`, `origin/develop` `cf4ec4d`) :
+  - `features/mail/services/folder-actions.ts` : `question(2, n)` rend « Marquer n messages comme traités ? »,
+    sans raison, donc « Marquer 0 messages » à zéro. L'entrée « Voir les résultats à acquitter » ne dit pas leur
+    nombre.
+  - `features/mail/components/mail-list/` : « Traiter les N messages affichés » appelle `handleTagView` pour toute
+    vue par étiquette. Ce traitement ne tient pas compte des messages attribués à une autre personne, contrairement
+    à l'action de dossier. Les deux boutons sont posés au-dessus de la liste.
+- **Référence weda2** (`Client/Angular/front/libs/mss/src`) :
+  - `features/mail/services/folder-actions.ts` : `question()`, `folderChoices()`, `isEmptyPreview()` ;
+  - `features/mail/services/folder-action.service.ts` : confirmation `empty` / `toAcknowledge`, `showPending()` ;
+  - `features/mail/components/mail-list/` : `handleDisplayed()`, `handleDisplayedLabel()`, menu `#handlingMenu`.
+
+### Règles (identiques sur les deux clients)
+
+| Situation | Texte attendu |
+|---|---|
+| Menu du dossier, un seul résultat à acquitter | « Voir le résultat à acquitter » |
+| Menu du dossier, N résultats à acquitter | « Voir les N résultats à acquitter » |
+| Ordre du menu, compteur « À traiter » | « Voir les … résultats à acquitter » passe en tête quand ils font au moins la moitié du compteur |
+| Confirmation, N marquables, d'autres restent | « Marquer N message(s) comme traité(s) ? Restent à traiter : X a/ont un résultat à acquitter, Y est/sont attribué(s) à une autre personne. » |
+| Confirmation, aucun marquable | « Aucun message ne peut être marqué comme traité : {raisons}. » ; boutons « Fermer » et, si des résultats sont à acquitter, « Voir les résultats à acquitter ». Rien n'est appliqué. |
+| « Tout marquer comme lu » / « Vider » à zéro | « Aucun message non lu. » / « Aucun message à supprimer. » |
+| Vue d'**une** étiquette, liste « À traiter » | Entrée « Traiter les messages de la vue », qui ouvre l'action de dossier de l'étiquette (`tag:{CODE}`) : même confirmation, même avis, même trace. |
+| Vue d'une **combinaison** d'étiquettes | « Traiter les N messages de la vue » (N = total de la vue au serveur), confirmé, puis traitement de vue au serveur, comme aujourd'hui. |
+| Dossier, liste « À traiter » | « Traiter les N messages affichés », inchangé. |
+| Disposition (mobile) | Les entrées de traitement de la liste sont dans un menu « ⋯ » au bout de la rangée des filtres, absent quand il n'a rien à proposer. Choisir une entrée ferme le menu. La puce « Bio à acquitter » ne bouge pas. |
+
+### Hors périmètre
+
+- **Combinaison d'étiquettes** : elle traite encore les messages attribués à une autre personne, puisque le traitement
+  de vue d'api-mail ne les exclut pas. Il faut une task api-mail à part, sur les deux clients.
+- **Avis après l'action** : il dit encore « 1 traités, 1 restent à traiter » (accord au singulier). Le corriger
+  touche l'assertion d'E2E-FOLDER-006 : c'est une task à part.
+- **Annulation d'un lot de 2 001 messages** : task-595, côté api-mail.
+- **Aucun changement d'api-mail en dehors du catalogue** : aucune route, aucun contrat.
+
+## Definition of Done
+
+- [ ] Build passes : client-mobile (`npm run build`), `client-angular` (`nx build weda2`), 0 erreur.
+- [ ] Tests pass : client-mobile (`npm test -- --watch=false --browsers=ChromeHeadless`), `nx test mss-lib`, 0 échec.
+- [ ] Tests unitaires mobile de `folder-actions.ts`, vus rouges : libellés du menu (singulier, pluriel, ordre),
+      `question()` à zéro avec et sans raison, avec raisons, lu et vider à zéro.
+- [ ] Tests de composant mobile, vus rouges :
+  - la confirmation à zéro affiche « Fermer » et « Voir les résultats à acquitter », et n'applique rien ;
+  - « Voir les résultats à acquitter » ouvre la file des résultats du dossier ;
+  - la vue d'une étiquette passe par l'action de dossier, sans confirmation propre ni traitement de vue ;
+  - une combinaison dit « de la vue » et garde le traitement de vue ;
+  - le menu « ⋯ » est dans la rangée des filtres, fermé par défaut, absent sans traitement proposé, et il ne
+    reste plus de bouton au-dessus de la liste.
+- [ ] `data-testid` repris de weda2 sur les éléments ajoutés : `mail-handling-menu-btn`, `mail-handle-view-btn`,
+      `mail-handle-without-anomaly-btn`, `folder-question`, `folder-close`, `folder-show-pending`, `folder-confirm`.
+- [ ] Scénario **E2E-TRIAGE-002** passé en **version 2** dans `Api/Mail/e2e/scenarios.yml` (`mobile: requis`,
+      `angular: requis`), et implémenté en v2 dans les deux clients. Côté weda2, le test change seulement de marque
+      de version. Attendu :
+      dans la vue du tag de l'essai, filtre « À traiter », menu des traitements de la liste, « Traiter les messages
+      de la vue ». La question dit « Marquer 1 message comme traité ? Restent à traiter : 1 a un résultat à
+      acquitter. » Après confirmation, le message du confrère est traité, le compte rendu reste à traiter, et l'avis
+      dit « restent à traiter : compte rendu à acquitter ». Relu du serveur, le compte rendu est toujours en attente
+      d'acquittement : aucun acquittement n'a été écrit.
+- [ ] Scénario **E2E-FOLDER-009** ajouté (version 1, `mobile: requis`, `angular: requis`) et implémenté dans les deux
+      clients. Attendu : le test dépose un compte rendu HPRIM dont un résultat est signalé par le laboratoire, avec un
+      objet unique, et pose dessus un tag propre à l'essai. Depuis le menu de ce tag, « Tout marquer comme traité » :
+      la confirmation dit « Aucun message ne peut être marqué comme traité : 1 a un résultat à acquitter. » et ne
+      propose pas « Confirmer ». « Voir les résultats à acquitter » ouvre la file des résultats, qui liste le compte
+      rendu. Relu du serveur, le compte rendu est toujours à traiter et en attente d'acquittement.
+- [ ] E2E-TRIAGE-006 reste en version 1. Le déroulé mobile ouvre le menu « ⋯ » avant de choisir, ce qui ne change pas
+      le comportement attendu.
+- [ ] Trou du filet : « Marquer 0 messages comme traités » était visible du médecin, et aucun scénario ne l'a attrapé.
+      E2E-FOLDER-009 est prouvé rouge sur le mobile non corrigé, et une ligne est ajoutée dans `conventions/e2e.md`.
+- [ ] `/e2e` vert : le socle, puis E2E-TRIAGE-002 v2 et E2E-FOLDER-009 sur les deux clients, avec la parité.
+- [ ] Référence Stitch du menu « ⋯ » de la liste mobile, créée ou réutilisée par `/stitch-design`, consignée au task
+      file.
+- [ ] Aucune donnée de santé dans les confirmations, les avis ni les journaux : des nombres et des raisons seulement.
+
+## Manual Test Plan
+
+- Backend : `cd Api/Mail && dotnet run --project src/AppHost` (profil de développement habituel).
+- Mobile : `cd Client/Mobile && npm start`, ouvrir la boîte.
+- weda2, pour comparer : `cd Client/Angular/front && npm run start:weda2`, ouvrir la messagerie.
+- Données : une boîte dont l'étiquette Biologie porte des comptes rendus à acquitter. Pour le cas à zéro, il faut
+  que tous les messages « À traiter » de l'étiquette soient des résultats à acquitter ou soient attribués à une autre
+  personne. Pour le cas mixte, ajouter un message d'un confrère avec un tag de test.
+
+1. Mobile, menu de l'étiquette Biologie, compteur « À traiter » : l'entrée dit « Voir les N résultats à acquitter » et
+   passe en tête quand ces résultats font la majorité du compteur.
+2. « Tout marquer comme traité » quand rien n'est marquable : on lit « Aucun message ne peut être marqué comme
+   traité : N ont un résultat à acquitter, … ». Seuls « Fermer » et « Voir les résultats à acquitter » sont
+   proposés. Le second ouvre la file des résultats, et rien n'a changé dans la liste.
+3. Ouvrir la vue de l'étiquette Biologie, filtre « À traiter » : aucun bouton au-dessus de la liste. Le « ⋯ » au bout
+   de la rangée des filtres propose « Traiter les messages de la vue » et « Traiter les résultats sans anomalie ».
+4. « Traiter les messages de la vue » ouvre la même confirmation qu'à l'étape 2, ou qu'au cas mixte : « Marquer 1
+   message comme traité ? Restent à traiter : … ».
+5. Combiner deux étiquettes : l'entrée dit « Traiter les N messages de la vue », N étant le total annoncé de la vue.
+6. Réception, filtre « À traiter » : « Traiter les N messages affichés » est dans le « ⋯ », inchangé. La puce « Bio à
+   acquitter » reste sur sa ligne.
+7. Refaire les étapes 1 à 5 sur weda2 : mêmes textes, mêmes nombres.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : médecine de ville (messagerie MSSanté du cabinet).
+- **Vague Ségur** : hors Ségur. Ergonomie de gestes existants sur des messages déjà reçus, aucune exigence DSR nouvelle.
+- **Exigences DSR honorées** : non applicable, aucun échange ni document nouveau.
+- **INS** : non applicable, aucun patient manipulé ni identifié.
+- **Authentification PS** : inchangée. Session PSC (e-CPS) de la messagerie ; les actions exigent la session en ligne.
+- **Habilitations** : inchangées. Toute personne rattachée avec un verdict récent de l'opérateur (règle 14). Les
+  messages attribués à une autre personne ne sont pas traités par l'action de dossier. La vue d'une étiquette s'y
+  aligne désormais sur le mobile.
+- **Interop CI-SIS** : non applicable, aucun document produit. Les comptes rendus de biologie restent acquittés un
+  par un.
+- **Tracé PGSSI-S** : inchangé. L'action de dossier écrit sa ligne d'audit au nom de la personne réelle (RPPS, nom
+  PSC, rôle), avec la liste des messages traités (task-524). Une confirmation fermée sans action n'écrit rien.
+  Conservation : famille `HealthDataAccess`, 3 653 jours.
+- **Consentement patient** : non applicable.
+- **Référentiels métier** : aucun.
+- **Hébergement HDS** : oui. Aucune donnée nouvelle, aucun stockage nouveau.
+- **AIPD / impact RGPD** : inchangée, même traitement.
