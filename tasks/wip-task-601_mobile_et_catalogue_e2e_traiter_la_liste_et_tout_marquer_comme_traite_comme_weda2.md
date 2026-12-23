@@ -297,6 +297,19 @@ Contrats (4c) : aucun impact pour api-mcp, client-mobile, client-angular (code 0
 #### Arbitrage humain
 - aucun.
 
+### Passage 3 (revue anticipée, après la reprise 2) — APPROVED
+Relecteur : agent `reviewer`. Diff de la reprise relu en premier (client-mobile 6a324ff..bd17876, client-angular 0ce8dc60..5db06b05) : test e2e seulement, rien de cassé.
+Approved at : api-mail 152a7417, client-mobile bd17876, client-angular 5db06b05.
+Serena : indisponible (client-mobile hors périmètre ; client-angular limité à un test e2e), repli git grep (6 recherches).
+Contrats (4c) : aucun impact pour api-mcp, client-mobile, client-angular (code 0).
+B1 (récidive au passage 2) : corrigé, pas revenu. Règle 1b : « Voir les résultats à acquitter » ouvre la file filtrée, prouvé rouge par les mutations des reprises 1 et 2 sur les deux clients.
+
+#### Suggestions (non bloquantes)
+- `Client/Mobile/e2e/specs/functional.spec.ts` ~7320 : affirmer la puce active avant le compte rendu listé (le compte rendu est déjà dans la Réception avant le geste) ; l'absence du confrère peut se lire sur la liste vidée par `paginate`. Les deux défauts visés rougissent déjà.
+
+#### Arbitrage humain
+- aucun.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-601 --sync` — ne pas éditer à la main)*
@@ -305,7 +318,7 @@ Contrats (4c) : aucun impact pour api-mcp, client-mobile, client-angular (code 0
 |---|---|---|---|---|---|---|
 | /start | ok | 52 s | — | — | — | — |
 | /develop | ok | 12 min 39 s | 4 (2 min 25 s) | 6 (38 min 58 s) | — | client-mobile 2B/3T, api-mail 1B/2T, client-angular 1B/1T, reprise 2 |
-| /review-code | changes | 1 min 59 s | — | — | — | reprise 2 |
-| **Total cycle** | | **15 min 31 s** | **4 (2 min 25 s)** | **6 (38 min 58 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 13 s | — | — | — | — |
+| **Total cycle** | | **15 min 45 s** | **4 (2 min 25 s)** | **6 (38 min 58 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×6 (38 min 53 s)
