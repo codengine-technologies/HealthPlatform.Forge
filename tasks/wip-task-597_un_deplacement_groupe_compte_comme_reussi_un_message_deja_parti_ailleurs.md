@@ -1,6 +1,7 @@
 # task-597 — [BUG] Un déplacement groupé compte comme réussi un message déjà parti ailleurs
 
 **Repos**: api-mail
+**Couloir**: forge-2
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -351,3 +352,13 @@ Boîte de test avec Réception, Archive et Classement. Deux messages synthétiqu
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-597.md.
 
 Empreinte BugHunter 7f5ac197bd80231b74008b5ddec7642ac50d32322b5cec4f6707f08ddba10033
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-597 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | en cours | — | — | — | — | — |
+| /contre-analyse | ok | 1 min 34 s | — | — | — | élargie, mineur, occasionnel |
+| **Total cycle** | | **1 min 34 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
