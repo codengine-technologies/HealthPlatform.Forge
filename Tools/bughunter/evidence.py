@@ -59,6 +59,7 @@ CAUSES = {
     'interface audit modifiée': 'CONFIGURATION', 'racine Git incorrecte': 'CONFIGURATION',
     'preuve de campagne manquante': 'REPLAY_FAILED', 'sortie sensible': 'CONFIGURATION',
     'test modifié': 'ISOLATION', 'entrée sensible': 'CONFIGURATION', 'révision': 'CONFIGURATION',
+    'outillage local non commité': 'CONFIGURATION',
 }
 # Ancien format, avant le champ structuré experiment : verbes de reproduction positive seulement.
 EXPERIMENT = re.compile(r"(?i)\b(?:essai|exp[ée]rience|ex[ée]cution)\b[^.\n]{0,80}?(?<![nN][’'])\ba (?:reproduit|produit)\b")

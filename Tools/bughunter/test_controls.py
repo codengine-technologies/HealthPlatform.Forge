@@ -55,7 +55,8 @@ class Controls(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(night,'STATE',Path(tmp)), \
                 patch.object(night,'DB',Path(tmp)/'test'), patch.object(night,'datetime') as clock, \
                 patch.object(night,'index') as index, patch.object(night,'workers',return_value=['a','b','c']), \
-                patch.dict(night.CFG,enabled=True,budget=1), patch.object(night,'dispatch') as dispatch:
+                patch.dict(night.CFG,enabled=True,budget=1), patch.object(night,'dispatch') as dispatch, \
+                patch.object(night,'committed'):
             now = h.datetime(2026,12,21,22,40,tzinfo=h.TZ)
             clock.now.return_value = now
             u = dict(component='api-mcp',feature='draft',axis='retry',anchor='save',community=1,

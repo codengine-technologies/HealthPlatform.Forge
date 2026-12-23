@@ -500,8 +500,15 @@ def refusal(exc):
     here = os.path.normcase(os.path.dirname(os.path.abspath(__file__)))
     frames = [x for x in traceback.extract_tb(exc.__traceback__)
               if os.path.normcase(os.path.dirname(os.path.abspath(x.filename))) == here and x.name != 'require']
-    check = (frames[-1].line or '') if frames else ''
-    return dict(check=check.strip()[:300], error=type(exc).__name__ + ' ' + str(exc)[:80])
+    check = (frames[-1].line or '').strip() if frames else ''
+    if check.startswith('raise'):
+        # « raise ValueError('situation') » ne dit pas ce qui manque : la condition de la ligne au-dessus le dit
+        # (BH-d285080752cc8529, refusé le 2026-12-23 sur un champ situation sans « vous »).
+        import linecache
+        above = linecache.getline(frames[-1].filename, frames[-1].lineno - 1).strip()
+        if above.startswith(('if ', 'elif ')):
+            check = f'{above} {check}'
+    return dict(check=check[:300], error=type(exc).__name__ + ' ' + str(exc)[:80])
 
 
 def start(ctx, a):
@@ -624,6 +631,14 @@ def human(db, a, choice, now):
     if choice == 'REJECT':
         a.update(confidence='REJECTED', confidence_reason='HUMAN_REJECTED', decision='ARCHIVE')
         state = REJECT
+    elif choice == 'EXTEND':
+        # Un cycle de plus, accordé par l'humain à un dossier qui a épuisé les siens : il repart en remédiation
+        # avec ses objections et son dernier refus (BH-d285080752cc8529, décision humaine du 2026-12-23).
+        if f['state'] != HUMAN or f['cycles'] < f['limit']:
+            return 1
+        f['limit'] += 1
+        state = REPAIR
+        f.update(retries=0, due=0)
     else:
         state = f.get('resume') if f['state'] in (INFRA, DEPEND) else REVIEW
         if state not in WORK:

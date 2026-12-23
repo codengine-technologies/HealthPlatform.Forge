@@ -235,8 +235,21 @@ def report(db,night,folder):
     (folder/(night+'.md')).write_text('\n\n'.join(lines)+'\n','utf8')
 
 
+# Ce que les VM comparent à origin/develop avant de travailler (dispatch). Le coordinateur, lui, importe ses
+# fichiers de travail : une modification non commitée y tournerait en campagne sans avoir été relue ni poussée.
+# Constaté la nuit du 2026-12-23 : le lot 3 de flow.py a classé BH-d285080752cc8529 avant son commit.
+TOOLING = ('Tools/bughunter', 'Tools/audit', 'CLAUDE.md', 'AGENTS.md')
+
+
+def committed(root=None):
+    """Refuse la vague si l'outillage du coordinateur diffère de ses fichiers commités (suivis ou nouveaux)."""
+    if git(root or ROOT, 'status', '--porcelain', '--', *TOOLING).strip():
+        raise ValueError('outillage local non commité')
+
+
 def wave2(night,stop):
     """Vague V2 : reprises prioritaires, boucle de reproduction bornée, publication gardée par la gouvernance."""
+    committed()
     c = ledger.cfg()
     if flow.mode() in flow.ENABLED:
         with closing(observe.readonly(DB)) as check:
@@ -423,6 +436,17 @@ def admin(args):
             ledger.decide(db,a,time.time())
         print(f"{args[1]} écartée par décision humaine : {a['decision']}.")
         return 0
+    if len(args)==2 and args[0]=='extend' and re.fullmatch(r'BH-[a-f0-9]{16}',args[1]):
+        # Geste humain : un cycle de remédiation de plus pour un dossier V3 qui a épuisé les siens.
+        with lock(), h.tx(DB) as db:
+            a = ledger.row(db,args[1])
+            if not a or not flow.get(db, a['id']):
+                print('Dossier V3 inconnu.')
+                return 1
+            done = flow.human(db, a, 'EXTEND', time.time())
+            if done:
+                print(f"{args[1]} : cycles non épuisés ou dossier hors décision humaine, rien changé.")
+            return done
     if len(args)==2 and args[0]=='requeue' and re.fullmatch(r'BH-[a-f0-9]{16}',args[1]):
         # Geste humain après réparation de l'infrastructure ou arbitrage : remet l'anomalie en file.
         with lock(), h.tx(DB) as db:
@@ -452,7 +476,7 @@ def main(args):
             return int(not (active and h.window(datetime.now(h.TZ))))
         if mode == 'SHADOW' and args in (['tick'], ['manual'], ['manual','--dry-run']):
             return backlog.command(['--dry-run'], DB, STATE, lock)
-        if mode == 'SHADOW' and args[:1] in (['reject'], ['requeue'], ['migrate']) and '--dry-run' not in args:
+        if mode == 'SHADOW' and args[:1] in (['reject'], ['requeue'], ['extend'], ['migrate']) and '--dry-run' not in args:
             return 1
         done = admin(args)
     except ValueError:

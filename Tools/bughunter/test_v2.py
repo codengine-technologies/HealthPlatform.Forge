@@ -535,7 +535,7 @@ class Incidents(Base):
         before = self.anomalies()
         with patch.object(night, 'DB', self.db), patch.object(night, 'STATE', self.root), \
                 patch.object(night, 'index'), patch.object(night, 'workers', return_value=[]), \
-                patch.object(night, 'dispatch') as dispatch:
+                patch.object(night, 'committed'), patch.object(night, 'dispatch') as dispatch:
             with self.assertRaises(RuntimeError):
                 night.wave2(NIGHT, time.time() + 3600)
             dispatch.assert_not_called()
@@ -1035,6 +1035,37 @@ class Operations(Base):
                 night.wave(NIGHT, time.time() + 3600)
         note, = sent
         self.assertIn('vague interrompue (aucune VM libre)', note)
+
+    def test_uncommitted_tooling_stops_the_wave(self):
+        # Le coordinateur importe ses fichiers de travail, les VM ceux d'origin/develop : la nuit du 2026-12-23,
+        # un flow.py non commité a classé un dossier. Une modification suivie ou un fichier nouveau arrête la vague.
+        import subprocess
+        repo = self.root / 'repo'
+        g = lambda *a: subprocess.run(['git', '-C', str(repo), *a], check=True, capture_output=True)
+        (repo / 'Tools/bughunter').mkdir(parents=True)
+        (repo / 'Tools/bughunter/flow.py').write_text('A = 1\n', 'utf8')
+        (repo / 'autre.txt').write_text('x', 'utf8')
+        g('init', '-q'); g('config', 'user.name', 'H'); g('config', 'user.email', 'h@h')
+        g('add', '-A'); g('commit', '-qm', 'base')
+        night.committed(repo)
+        (repo / 'autre.txt').write_text('y', 'utf8')  # hors outillage : sans effet
+        night.committed(repo)
+        (repo / 'Tools/bughunter/flow.py').write_text('A = 2\n', 'utf8')
+        with self.assertRaisesRegex(ValueError, 'outillage local non commité'):
+            night.committed(repo)
+        g('checkout', '-q', '--', 'Tools/bughunter/flow.py')
+        (repo / 'Tools/bughunter/nouveau.py').write_text('', 'utf8')
+        with self.assertRaisesRegex(ValueError, 'outillage local non commité'):
+            night.committed(repo)
+        sent = []
+        with patch.dict(h.CFG['v2'], enabled=True), patch.object(night, 'DB', self.db), \
+                patch.object(night, 'STATE', self.root), patch.object(r, 'notify', sent.append), \
+                patch.object(night, 'ROOT', repo), patch.object(night, 'index') as index:
+            with self.assertRaises(ValueError):
+                night.wave(NIGHT, time.time() + 3600)
+            index.assert_not_called()
+        note, = sent
+        self.assertIn('vague interrompue (outillage local non commité)', note)
 
     def test_unseen_feature_before_new_axis(self):
         units = [dict(component='api-mail', feature=f, axis=x, anchor=f'{f}-{x}', scenario='s', dependencies=[f'{f}-{x}'],

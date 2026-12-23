@@ -17,7 +17,8 @@ Fréquence obligatoire (décision humaine du 2026-12-23 : BugHunter cherche ce q
 En découverte, même pour une hypothèse, ajoute candidate.business_explanation, objet JSON contenant
 situation, problem, user_risk, expected_behavior, user_verification_steps (liste de 1 à 7 actions sans
 numéros), evidence_summary. Chaque texte tient sur une ligne. Vise 120 mots en tout, maximum 170.
-Raconte une seule scène du cabinet en français, avec « vous ». Pars de la fonctionnalité, des prérequis,
+Raconte une seule scène du cabinet en français, avec « vous ». La situation s'adresse au médecin et contient
+« vous », « votre » ou « vos » ; sans eux, tout le récit est refusé. Pars de la fonctionnalité, des prérequis,
 du déclencheur et du symptôme observé. Donne le risque concret au conditionnel (« Vous pourriez… ») et le résultat attendu.
 Propose un contrôle sur données fictives avec les vrais libellés connus. Si une préparation est nécessaire,
 demande l’aide de l’équipe de test. N’invente ni écran, ni effet clinique, ni incident. Distingue visibilité

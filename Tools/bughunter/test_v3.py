@@ -304,6 +304,45 @@ class Cycle(Base):
         self.assertEqual((state['state'], state['reason']), (flow.HUMAN, 'INVALID_RESPONSE'))
         self.assertEqual(state['cycles'], state['limit'])
 
+    def test_human_extend_grants_one_more_cycle(self):
+        # BH-d285080752cc8529, 2026-12-23 : trois cycles épuisés, l'humain en accorde un quatrième.
+        from . import night
+        self.first(verdict('MISSING_FINAL_STATE_CHECK'))
+        bad = correction(analysis='Contrôle final ajouté.')
+        bad['diffs'] = {'api-mail': diff().replace('+Assert.NotNull', '+File.Delete("x");\n+Assert.NotNull')}
+        with h.tx(self.db) as db:
+            a = l.row(db, self.anomalies_id(db))
+            self.assertEqual(flow.human(db, a, 'EXTEND', time.time()), 1)  # cycles restants : refusé
+        for _ in range(3):
+            self.investigate(Remote(remediate=[bad]))
+        before = self.state()
+        self.assertEqual((before['state'], before['cycles'], before['limit']), (flow.HUMAN, 3, 3))
+        with patch.object(night, 'STATE', self.root), patch.object(night, 'DB', self.db), patch('builtins.print'):
+            self.assertEqual(night.main(['extend', before['id']]), 0)
+            self.assertEqual(night.main(['extend', before['id']]), 1)  # déjà en remédiation : rien ne change
+        state = self.state()
+        self.assertEqual((state['state'], state['limit'], state['human_decision']), (flow.REPAIR, 4, 'EXTEND'))
+        self.assertEqual(state['refusal'], before['refusal'])
+        remote = Remote(remediate=[bad])
+        self.investigate(remote)
+        self.assertEqual(remote.calls[0][2]['refusal'], before['refusal'])
+        self.assertEqual((self.state()['state'], self.state()['cycles']), (flow.HUMAN, 4))
+
+    def test_refusal_names_the_failed_condition(self):
+        # BH-d285080752cc8529, 2026-12-23 : « raise ValueError('situation') » seul ne disait pas ce qui manquait.
+        from . import business
+        story = dict(STORY, situation='Le médecin ajoute une seconde boîte.')
+        try:  # assertRaises efface la pile de l'exception : refusal la lit
+            business.section(story)
+            self.fail('récit accepté')
+        except ValueError as exc:
+            check = flow.refusal(exc)['check']
+        self.assertIn('vous|votre|vos', check)
+        self.assertIn("raise ValueError('situation')", check)
+        self.assertNotIn('seconde boîte', check)
+        brief = Path(flow.__file__).with_name('investigation.md').read_text('utf8')
+        self.assertIn('La situation s\'adresse au médecin et contient\n« vous », « votre » ou « vos »', brief)
+
     def test_accepted_remediation_clears_refusal(self):
         self.first(verdict('INVALID_USER_RECIPE'))
         self.investigate(Remote(remediate=[correction(criteria=42)]))
@@ -617,6 +656,7 @@ class Campaign(Base):
             return transport(vm, data['mode'], data)
         with patch.object(night, 'DB', self.db), patch.object(night, 'STATE', self.root), \
                 patch.object(night, 'index'), patch.object(night, 'workers', return_value=[A,B]), \
+                patch.object(night, 'committed'), \
                 patch.object(night, 'dispatch', side_effect=dispatch), patch.object(r, 'push') as push, \
                 patch.dict(l.cfg(), publish_tasks=True, push_tasks=True):
             night.wave2(NIGHT, time.time()+3600)
