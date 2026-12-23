@@ -37,11 +37,20 @@ def diff(setup=FIVE, path=PATH):
             f'@@ -0,0 +1,{len(code)} @@\n' + ''.join('+' + s + '\n' for s in code))
 
 
+STORY = dict(situation='Vous consultez vos courriers non lus.',
+             problem='Un courrier lu reste compté parmi les non lus.',
+             user_risk='Vous pourriez relire ce courrier.',
+             expected_behavior='Le compteur doit revenir à zéro.',
+             user_verification_steps=['Ouvrez le dernier courrier de test.', 'Vérifiez que le compteur revient à zéro.'],
+             evidence_summary='Le compteur reste à un pendant le test.')
+
+
 def candidate(**more):
     p = {k: 'Fictif ' + k for k in ('feature', 'invariant', 'source', 'trigger', 'symptom', 'title', 'impact',
                                     'prerequisites', 'expected', 'criteria', 'analysis', 'suggestions',
                                     'acceptance', 'launch')}
     p.update(test=TEST, assertion=ASSERT, steps='1. Ouvrir la boîte fictive.\n2. Compter.', cause='index sans échéance')
+    p.update(business_explanation=STORY)
     p.update(more)
     return p
 
@@ -146,7 +155,7 @@ class Base(unittest.TestCase):
     def confirmed(self, level='mineur', approved=True, reason='réfutation impossible'):
         """Découverte puis deux rejeux ASSERTION sur deux VM, revue favorable (ou non)."""
         remote = Remote(discover=[discovery(level=level)], replay=[replay(ASSERTION), replay(ASSERTION)],
-                        review=[dict(details=dict(approved=approved, reason=reason), report='Aucun finding.',
+                        review=[dict(details=dict(business_approved=True, approved=approved, reason=reason), report='Aucun finding.',
                                      diffs={})])
         job, state = self.investigate(remote)
         return remote, state, self.anomalies()[0]
@@ -193,7 +202,7 @@ class Policy(Base):
         remote = Remote(discover=[discovery(cand=candidate(steps='1. Ouvrir la boîte, UID 42. Lire. 2. Compter.',
                                                            source='Fictif.cs:12 (contrat).'))],
                         replay=[replay(ASSERTION), replay(ASSERTION)],
-                        review=[dict(details=dict(approved=True, reason='ok'), report='Aucun finding.', diffs={})])
+                        review=[dict(details=dict(business_approved=True, approved=True, reason='ok'), report='Aucun finding.', diffs={})])
         self.investigate(remote)
         a = self.anomalies()[0]
         self.sheet(a)
@@ -231,6 +240,8 @@ class Policy(Base):
         self.assertTrue(text.startswith(f'# BugHunter {a["id"]} — anomalie critique à confirmer'))
         self.assertIn('**Catégorie**: BUG_CONFIRMATION', text)
         self.assertIn('Hypothèse non confirmée', text)
+        self.assertIn(STORY['situation'], text)
+        self.assertIn('La reproduction indépendante reste à faire.', text)
         self.assertIn('ne doit déclencher aucune correction', text)
         self.assertIn('urgente', text)
         self.assertNotIn('todo-', draft.name)
@@ -315,7 +326,7 @@ class Policy(Base):
         _, _, a = self.confirmed('mineur', approved=False, reason='Fiche à reprendre.')
         with patch.object(night, 'DB', self.db), patch.object(night, 'STATE', self.root):
             night.admin(['requeue', a['id']])
-        remote = Remote(review=[dict(details=dict(approved=True, reason='ok'), report='Aucun finding.', diffs={})])
+        remote = Remote(review=[dict(details=dict(business_approved=True, approved=True, reason='ok'), report='Aucun finding.', diffs={})])
         job = self.claim()
         self.assertEqual(job['kind'], 'validate')
         v.investigate(self.ctx(job, remote, vm='forge-3', spare=B))
@@ -357,7 +368,7 @@ class Policy(Base):
 class Reproduction(Base):
     def test_setup_error_repaired_then_confirmed(self):
         remote = Remote(discover=[discovery()], replay=[replay(SETUP), replay(ASSERTION), replay(ASSERTION)],
-                        review=[dict(details=dict(approved=True, reason='ok'), report='', diffs={})])
+                        review=[dict(details=dict(business_approved=True, approved=True, reason='ok'), report='', diffs={})])
         self.investigate(remote)
         a, = self.anomalies()
         self.assertEqual((a['confidence'], a['repairs'], a['repairs_done']), ('CONFIRMED', 1, ['redis-stringset-6']))
@@ -418,7 +429,7 @@ class Reproduction(Base):
         a, = self.anomalies()
         self.assertEqual((a['confidence'], a['reproductions'], a['next_action']), ('PROBABLE', 1, 'VALIDATE_OTHER_VM'))
         # Reprise avec une seconde VM : la reproduction acquise compte, la seconde vient d'ailleurs.
-        remote = Remote(replay=[replay(ASSERTION)], review=[dict(details=dict(approved=True, reason='ok'),
+        remote = Remote(replay=[replay(ASSERTION)], review=[dict(details=dict(business_approved=True, approved=True, reason='ok'),
                                                                    report='', diffs={})])
         job = self.claim()
         self.assertEqual((job['kind'], job['anomaly']), ('validate', a['id']))
@@ -445,7 +456,7 @@ class Reproduction(Base):
 
     def test_version_moved_replays_on_tip(self):
         remote = Remote(discover=[discovery()], replay=[replay(ASSERTION, SHA2), replay(ASSERTION, SHA2)],
-                        review=[dict(details=dict(approved=True, reason='ok'), report='', diffs={})])
+                        review=[dict(details=dict(business_approved=True, approved=True, reason='ok'), report='', diffs={})])
         self.investigate(remote)
         a, = self.anomalies()
         self.assertEqual((a['sha'], a['confidence']), (SHA2, 'CONFIRMED'))
@@ -471,7 +482,7 @@ class Incidents(Base):
     def test_retry_on_other_vm(self):
         remote = Remote(discover=[discovery()], replay=[dict(error='LOCKED', rc=3, cause='verrou'), replay(ASSERTION),
                                                         replay(ASSERTION)],
-                        review=[dict(details=dict(approved=True, reason='ok'), report='', diffs={})])
+                        review=[dict(details=dict(business_approved=True, approved=True, reason='ok'), report='', diffs={})])
         self.investigate(remote)
         vms = [vm for vm, mode, _ in remote.calls if mode == 'replay']
         self.assertEqual(vms[0], A)
@@ -556,7 +567,7 @@ class Memory(Base):
         """Une seconde découverte, d'empreinte différente (cause rédigée autrement), confirmée et relue."""
         remote = Remote(discover=[discovery(site=site, cand=candidate(cause=cause, title='Autre titre fictif'))],
                         replay=[replay(ASSERTION), replay(ASSERTION)],
-                        review=[dict(details=dict(approved=True, reason='ok'), report='Aucun finding.', diffs={})])
+                        review=[dict(details=dict(business_approved=True, approved=True, reason='ok'), report='Aucun finding.', diffs={})])
         self.investigate(remote)
         b = self.anomalies()[-1]
         self.sheet(b)

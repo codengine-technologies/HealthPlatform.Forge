@@ -10,7 +10,7 @@ from contextlib import nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Optional
-from . import evidence as e, hunter as h, ledger as l, routing as r
+from . import business, evidence as e, hunter as h, ledger as l, routing as r
 
 DISCOVERY_STATES = ('NO_DEFECT_CONFIRMED', 'PARTIAL', 'UNVERIFIED', 'NOT_REPRODUCED', 'AMBIGUOUS_CONTRACT',
                     'INFRASTRUCTURE_ERROR', 'FLAKY')
@@ -355,7 +355,7 @@ def review(ctx, a):
         titles = titles_for(db, a, p.get('title'))
     try:
         from . import qualification as q
-        draft = q.render(p)
+        draft = q.render(p, preview=True)
     except (ValueError, KeyError):
         draft = json.dumps({k: p.get(k) for k in ('title', 'feature', 'invariant', 'trigger', 'symptom', 'expected')},
                            ensure_ascii=False)
@@ -364,10 +364,13 @@ def review(ctx, a):
         result = call(ctx, host, 'review', dict(draft=draft, diff=a['diff'], runs=runs, titles=list(titles),
                                                      versions={a['repo']: a['sha']}))
     decision = result.get('details') or {}
-    approved = (decision.get('approved') is True and bool(decision.get('reason')) and not result.get('diffs')
+    story = business.reviewed(p, decision)
+    approved = (story is not None and decision.get('approved') is True and bool(decision.get('reason')) and not result.get('diffs')
                 and not e.audit.parse_findings(result.get('report', '')))
     motive = e.redact(str(decision.get('reason') or ''), 600)
-    step(ctx, 'review', host, result, anomaly=a['id'],
+    if not story and decision.get('approved') is True:
+        motive = 'Explication métier à compléter ou à valider.'
+    step(ctx, 'review', host, result, anomaly=a['id'], business_explanation=story,
          **({} if result.get('error') else dict(approved=approved, reason=motive)))
     if result.get('error'):
         return failure(ctx, 'review', host, result, a)
@@ -379,6 +382,9 @@ def review(ctx, a):
                   campaign=result.get('campaign'), session=ctx.session, seconds=result.get('seconds'),
                   category='APPROVED' if approved else 'REFUSED', verdict='contre-expertise',
                   cause=e.redact(motive, 240))
+        if approved:
+            db.execute('insert or replace into bh_business values(?,?,?)',
+                       (a['id'], a['sha'], json.dumps(story, ensure_ascii=False)))
         b.update(review='APPROVED' if approved else 'REFUSED', reason=None if approved else 'REVIEW_REFUSED')
         if host not in b['vms']:
             b['vms'].append(host)

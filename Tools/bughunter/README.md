@@ -234,3 +234,48 @@ python -m unittest Tools.bughunter.test_v2 Tools.bughunter.test_hunter Tools.bug
 4. Retour arrière : `v2.enabled: false` suffit (la V1 ignore les tables `bh_*`). Retour complet : arrêter le minuteur,
    restaurer la sauvegarde `state/backups/memory-*.sqlite` à la place de `state/memory.sqlite` (fichiers `-wal` et
    `-shm` retirés, coordinateur arrêté).
+
+## Explication métier et reprise locale des anciennes fiches
+
+Le chercheur rédige `candidate.business_explanation` selon `investigation.md`. Le coordinateur
+contrôle les six champs, le format, la longueur et certains termes sensibles ou techniques.
+La fidélité du scénario à la preuve relève de la contre-expertise. Elle peut rendre un objet
+`business_explanation` corrigé et doit donner explicitement `business_approved: true` en plus
+de son avis technique. La version retenue est conservée dans la preuve et dans la table additive
+`bh_business`, liée à l’anomalie et à la version testée. La gravité et l’empreinte sont indépendantes
+du récit. Un refus conserve les essais et suit la procédure existante de reprise de revue.
+Une ancienne approbation sans récit repart en revue avant publication.
+
+Les demandes de confirmation restent dans `questions/`. Sans contre-expertise de confirmation,
+elles signalent l’hypothèse et la limite visuelle. Un texte inexploitable appelle un complément.
+Les fichiers déjà présents sont conservés. Le déploiement du protocole nécessite, après relecture
+humaine, la même version du plan de contrôle sur le poste et sur la référence des VM.
+
+### Migration depuis la racine
+
+```powershell
+python -m Tools.bughunter.backfill
+python -m Tools.bughunter.backfill --apply
+python -m Tools.bughunter.backfill --undo
+python -m Tools.bughunter.backfill --undo --apply
+```
+
+Sans `--apply`, lire la simulation avant de poursuivre. Les deux dernières commandes simulent
+puis effectuent le retour arrière. Conserver les reçus locaux de `state/business/` et le catalogue
+utilisé. Chaque reçu contient uniquement l’empreinte du fichier enrichi. Si la fiche a changé,
+la restauration est refusée pour préserver les modifications humaines.
+
+Le catalogue `stories.json` associe à chaque identifiant officiel un récit relu sur les preuves
+d’origine et l’empreinte SHA-256 du fichier initial (octets UTF-8, CRLF convertis en LF).
+Pour un dossier signalé « preuves à compléter », confronter les observations, la revue et les
+résultats des essais à la fiche avant d’ajouter une entrée. Réserver `fixed: true` à un test
+explicitement réussi après correction. Ne jamais actualiser une empreinte sans relire la fiche.
+Les questions non suivies par Git doivent aussi correspondre exactement à cette empreinte.
+Aucune exploration des archives. Seuls les états todo et done sans changement local sont éligibles.
+Les fichiers gelés, réservés ou ambigus restent en place. Aucun envoi ni changement de statut.
+
+Tests locaux sans campagne ni accès aux VM
+
+```powershell
+python -m unittest Tools.bughunter.test_business Tools.bughunter.test_controls Tools.bughunter.test_hunter Tools.bughunter.test_v2
+```

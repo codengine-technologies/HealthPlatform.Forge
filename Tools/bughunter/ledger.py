@@ -41,6 +41,8 @@ create table if not exists bh_anomalies(
   repairs_done text default '[]', visits integer default 0, vms text default '[]', last_vm text,
   due real default 0, review text, task text, draft text, known integer default 0, multiple integer default 0,
   origin text, proofs text default '[]', discovered real, investigated real, updated real);
+create table if not exists bh_business(
+  anomaly text primary key, sha text not null, story text not null);
 create table if not exists bh_jobs(
   token text primary key, session text, kind text, anomaly text, unit text, vm text, phase text,
   started real, ended real, outcome text, category text);

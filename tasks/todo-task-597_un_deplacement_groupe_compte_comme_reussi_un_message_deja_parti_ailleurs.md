@@ -1,4 +1,4 @@
-# task-597 — [BUG] Deux messages annoncés comme archivés alors qu’un seul a été déplacé
+# task-597 — [BUG] Un déplacement groupé compte comme réussi un message déjà parti ailleurs
 
 **Repos**: api-mail
 **Dependencies**: aucune
@@ -7,10 +7,41 @@
 **Priorité**: **3**
 **Origine**: BugHunter BH-7f5ac197bd80231b (P2)
 
+## 🩺 Explication métier — Point de vue du médecin
+
+### Imaginez la situation
+
+Vous déplacez vers le dossier « Archive » deux courriers trouvés par une recherche. Au même moment, votre collègue range le premier ailleurs.
+
+### Le problème
+
+Le bilan peut annoncer deux déplacements réussis alors que votre action n’a déplacé que le second courrier.
+
+### Le risque pour vous
+
+Vous pourriez chercher en vain le premier dans « Archive » ou le croire traité.
+
+### Le comportement attendu
+
+Le bilan doit expliquer l’échec du premier déplacement. Seul le second courrier doit être marqué comme traité par votre action.
+
+### Comment vérifier la correction
+
+1. Sur deux postes, ouvrez la même boîte de test.
+2. Sélectionnez deux courriers dans la recherche et choisissez « Déplacer » vers « Archive ».
+3. Faites suspendre l’opération par l’équipe de test. Demandez à votre collègue de ranger le premier ailleurs.
+4. À la reprise, comparez le bilan aux deux dossiers. Un seul courrier doit avoir rejoint « Archive ».
+
+### Niveau de preuve
+
+Le test a compté deux réussites pour un seul déplacement. Le statut final des courriers reste à contrôler. Défaut reproduit lors de deux essais automatisés. Le résultat à l’écran reste à vérifier.
+
+## Périmètre du correctif
+
 Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-7f5ac197bd80231b).
 
 ## Titre
-[BUG] Deux messages annoncés comme archivés alors qu’un seul a été déplacé
+[BUG] Un déplacement groupé compte comme réussi un message déjà parti ailleurs
 
 ## Sévérité
 MINOR — L’essai démontre un bilan erroné et une demande de traitement et de trace de succès pour un message absent du résultat IMAP. Dans la recherche Angular, le médecin pourrait croire les deux messages rangés. Si cet état persistait, le premier message pourrait rester hors de « À traiter » au retour en Réception. Aucune perte de courrier ni attribution entre deux personnes n’a été observée.

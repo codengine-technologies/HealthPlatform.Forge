@@ -7,6 +7,39 @@
 **Priorité**: **3**
 **Origine**: BugHunter BH-ea027025ba20c248 (P2)
 
+## 🩺 Explication métier — Point de vue du médecin
+
+### Imaginez la situation
+
+Votre secrétaire vous attribue deux résultats d’examens. Vous ouvrez « Pour moi » pour faire le point avant la fin des consultations.
+
+### Le problème
+
+Un seul courrier peut apparaître dans votre liste personnelle alors que les deux vous sont bien attribués.
+
+### Le risque pour vous
+
+Après avoir lu le premier résultat, vous pourriez penser avoir terminé. Votre secrétaire vous a pourtant confié les deux.
+
+### Le comportement attendu
+
+« Pour moi » doit montrer les deux courriers qui vous sont attribués.
+
+### Comment vérifier la correction
+
+1. Faites préparer trois courriers fictifs, dont un qui restera sans attribution.
+2. Demandez à votre secrétaire de vous attribuer les deux premiers avec « À traiter par ».
+3. Vérifiez les deux attributions dans la boîte de réception.
+4. Ouvrez « Pour moi » sans filtre ni recherche. Vérifiez que seuls les deux courriers attribués apparaissent, même après actualisation.
+
+### Niveau de preuve
+
+Deux attributions ont donné un seul courrier dans la liste de test. Aucune perte de courrier n’a été constatée. Défaut reproduit lors de deux essais automatisés. Le résultat à l’écran reste à vérifier.
+
+Le cas reste rare : il faut un courrier dont l’identifiant technique est mal formé par le logiciel de l’expéditeur. Aucun courrier de ce type n’a été trouvé dans la base locale de 11 421 messages (contrôle du 2026-12-23).
+
+## Périmètre du correctif
+
 Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-ea027025ba20c248).
 
 ## Titre
@@ -23,8 +56,12 @@ Dans INBOX, attribuer ensemble deux messages non lus au même lecteur. Le miroir
 
 La lecture des attributions par message donne deux attributions ouvertes. La page du même lecteur ne contient que le premier message.
 
+**Condition de déclenchement (contre-analyse du 2026-12-23).** MailKit 4.18.1 retire chevrons et blancs d’un Message-ID entre chevrons, mais rend tel quel un Message-ID **sans chevrons** entouré de blancs. Essai sur `Envelope.TryParse` : `" <cible@exemple.test> "` → `cible@exemple.test` ; `" cible@exemple.test "` → `" cible@exemple.test "`. Le défaut demande donc un en-tête hors norme (RFC 5322 impose les chevrons). Base locale du poste : 0 Message-ID avec blancs extérieurs sur 11 421 messages, et 0 avec chevrons.
+
 ## Impact utilisateur et métier
 Le dépôt renvoie une seule clé pour deux attributions ouvertes. À l’écran, le médecin pourrait oublier le second message et « Tout sélectionner » pourrait le laisser hors du marquage comme lu. Le test ne démontre ni perte du courrier ni modification du statut de lecture.
+
+**Même défaut hors de « Pour moi »** : `MailHandlingQueries.HasAnchorIn` (MailHandlingQueries.cs:150-153) retire aussi les seuls chevrons côté `Mails`. Un message ainsi identifié perd donc aussi son état de traitement dans les requêtes qui passent par `AnchoredIn` : « À traiter », compteurs, retards (`MailHandlingQueries.cs:136`, `MailAssignmentRepository.cs:226`).
 
 ## Prérequis de reproduction
 Jeu synthétique en mémoire, trois messages non lus dans INBOX, sans traitement. Les UID 11, 12 et 13 portent respectivement un Message-ID entre chevrons, un autre entouré de deux espaces extérieurs (un de chaque côté) et un troisième simple. Pour la recette écran, disposer d’une boîte de test contenant ces lignes et de deux personnes actives.
@@ -122,10 +159,16 @@ Not found:  MailKeyDto { FolderPath = INBOX, Uid = 12 } ».
 ## Analyse technique
 Dans api-mail, MailRepository.MapDtoToMail (src/Infrastructure/Repositories/MailDb/MailRepository.cs:240) conserve les blancs. MailHandlingRepository.TargetsAsync (même dossier, MailHandlingRepository.cs:415) normalise le Message-ID pour MailAssignmentService.AssignBulkAsync puis AssignTargetsAsync (src/Application/Services/Implementation/MailAssignmentService.cs:106-111 et 253-254). Le test exécute AddNewMail, SetAsync, GetViewsAsync et GetForMePageAsync avec EF Core InMemory. Il injecte le contexte de test dans BaseRepository._dataContext par réflexion, sans simuler les requêtes. MailAssignmentRepository.cs:97 et 272-273 normalisent, tandis que ForMe joint à la ligne 238 le résultat de Anchored (261-269). Le contrôleur transmettrait la page via MailAssignmentService.cs:165-169. La présence de blancs en sortie d’un serveur IMAP reste une hypothèse. Aucun échange IMAP, appel HTTP, rendu client ou plan PostgreSQL n’a été exécuté.
 
+Contre-analyse du 2026-12-23 : toutes les lignes `Mails` viennent de l’enveloppe IMAP (`EmailBuildingService.cs:160`, `MessageId = envelope.MessageId`), sans normalisation avant `MapDtoToMail`. Deux expressions SQL comparent l’ancre : `MailAssignmentRepository.Anchored` (261-269) et `MailHandlingQueries.HasAnchorIn` (150-153). Toutes deux ne retirent que les chevrons, alors que `MailReplySummaries.Normalize` retire aussi les blancs.
+
 Contrat vérifié dans api-mail, src/Api/Controllers/V1/MailAssignmentController.cs:109-124 (GetForMePageAsync), src/Application/Services/Repository/IMailAssignmentRepository.cs:52-56 et 71-76, src/Domain/Rules/MailHandlingRule.cs:71, src/Domain/Rules/MailReplySummaries.cs:29-35 et tests/mss.mail.domain.tests/Rules/MailHandlingRuleTests.cs:70-76. Invariant — Chaque message de la boîte de réception attribué au lecteur et non traité depuis doit figurer une fois dans « Pour moi », même si son Message-ID comporte des espaces en début et en fin.
 
 ## Pistes de correction
-Comparer la normalisation de la requête « Pour moi » à celle du domaine sur les lignes déjà stockées. Vérifier la traduction de la requête avec le fournisseur PostgreSQL.
+Recommandé : normaliser à l’entrée. `MapDtoToMail` stocke le Message-ID sans blancs extérieurs (`Trim()`), comme le fait déjà le domaine. Aucune ligne existante n’est à reprendre dans la base locale. Vérifier en production avant de renoncer à une migration de données.
+
+À éviter : élargir les deux expressions SQL (`Anchored`, `HasAnchorIn`). task-499 les a écrites en une seule expression comparée par égalité, pour obtenir une semi-jointure par hachage (118 566 pages lues sur 9 000 messages avant). Toute modification devra être mesurée sur le plan PostgreSQL.
+
+Le test d’intégration couvre « Pour moi » et un compteur ou une liste « À traiter » sur un message dont le Message-ID est sans chevrons et entouré de blancs.
 
 ## Recette après correction
 1. Sur le jeu décrit, les clés de la première page sont exactement INBOX/11 et INBOX/12 et le compteur vaut 2.

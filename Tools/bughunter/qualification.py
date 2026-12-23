@@ -6,6 +6,7 @@ from difflib import SequenceMatcher
 from datetime import datetime
 from Tools.audit import audit
 from Tools.azdo import pr
+from . import business
 from .hunter import HERE,TZ,reproduced,publish,fingerprint
 from .mapping import ROOT,REPOS,ANGULAR,git
 
@@ -84,14 +85,20 @@ def numbered(text):
         n += 1
 
 
-def render(p):
+def render(p, *, preview=False):
     for k in ('feature','invariant','source','trigger','symptom','test','assertion','title','impact',
               'prerequisites','steps','expected','criteria','analysis','suggestions','acceptance','launch'):
         if not isinstance(p.get(k),str) or not p[k].strip() or re.search(r'(?m)^\s*(#|\*\*|<!--|\x60{3})',p[k]):
             raise ValueError(k)
     if not re.search(r'(?m)^1[.)] ',p['steps']) or '\n' in p['title']:
         raise ValueError('procédure ou titre')
-    fields = dict(p,title=bug_title(p['title']),steps=numbered(p['steps'].strip()),
+    try:
+        story = business.section(p.get(business.KEY))
+    except ValueError:
+        if not preview:
+            raise
+        story = 'Explication métier à compléter par la contre-expertise.'
+    fields = dict(p,business_section=story,title=bug_title(p['title']),steps=numbered(p['steps'].strip()),
                   source=p['source'].strip().rstrip('.'))  # le modèle ajoute le point : « Contrat vérifié dans {source}. »
     return (HERE/'task.md').read_text('utf8').replace('{task-id}','{{task-id}}').format_map(fields)
 
@@ -123,11 +130,12 @@ def qualify(job,author,reviewer,discovery,remote,save):
     replay = remote(author,'replay',dict(repo=repo,test=p['test'],diff=discovery['diffs'][repo]))
     save('replay',replay)
     p.update(replay)
+    p.update(anomaly='BH-'+fingerprint(p)[:16], diff=discovery['diffs'][repo].strip())
     if not reproduced(p):
         return 'NOT_REPRODUCED'
     if p['severity']=='MINOR':
         return 'CONFIRMED_MINOR'
-    body = render(p)
+    body = render(p, preview=True)
     before = inventory(job['versions'])
     names,duplicate = similar(p['title'],before)
     if duplicate:
@@ -139,6 +147,10 @@ def qualify(job,author,reviewer,discovery,remote,save):
     decision = review['details']
     if decision.get('approved') is not True or not decision.get('reason') or review['diffs'] or audit.parse_findings(review['report']):
         return FAIL
+    p[business.KEY] = business.reviewed(p, decision)
+    if not p[business.KEY]:
+        return FAIL
+    body = render(p)
     with LOCK:
         if before!=inventory(job['versions']):
             return 'PARTIAL'

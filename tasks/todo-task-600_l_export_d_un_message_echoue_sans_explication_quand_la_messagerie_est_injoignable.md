@@ -1,30 +1,67 @@
-# task-600 — [BUG] L’export EML signale une erreur inattendue quand la messagerie est injoignable
+# task-600 — [BUG] L’export d’un message échoue sans explication quand la messagerie est injoignable
 
-**Repos**: api-mail
+**Repos**: api-mail, client-angular
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
 **Priorité**: **3**
 **Origine**: BugHunter BH-d27d0e5abf078099 (P2)
 
-Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-d27d0e5abf078099).
+## 🩺 Explication métier — Point de vue du médecin
+
+### Imaginez la situation
+
+Vous retrouvez un courrier dans votre boîte de réception. Vous voulez en conserver une copie, au format EML ou PDF, ou l’imprimer. La messagerie devient momentanément inaccessible.
+
+### Le problème
+
+L’export échoue sans aucun message : le bouton cesse de tourner et rien ne se télécharge. Vous ne savez ni pourquoi, ni s’il faut réessayer.
+
+### Le risque pour vous
+
+Vous pourriez croire la copie faite, ou vérifier inutilement le courrier au lieu de réessayer plus tard.
+
+### Le comportement attendu
+
+Un message vous dit pourquoi l’export a échoué. Il distingue une panne passagère (« réessayez dans un instant ») d’un courrier introuvable ou d’un autre échec.
+
+### Comment vérifier la correction
+
+1. Sélectionnez un courrier fictif dans « Boîte de réception ».
+2. Demandez à l’équipe de test de simuler une coupure au moment de l’export EML.
+3. Vérifiez qu’un message s’affiche et indique une indisponibilité temporaire. Faites de même avec l’export PDF.
+4. Après rétablissement, relancez l’export du même courrier et vérifiez que vous obtenez la copie.
+
+### Niveau de preuve
+
+En cas de panne simulée, le test a reçu une erreur générale. Aucune panne réelle n’a été provoquée. Défaut reproduit lors de deux essais automatisés. Le résultat à l’écran reste à vérifier.
+
+## Périmètre du correctif
+
+Un seul défaut (BugHunter BH-d27d0e5abf078099), élargi par décision humaine du 2026-12-23 après contre-analyse : les trois exports d’api-mail (EML, PDF, impression) et le retour visible de l’export dans client-angular.
 
 ## Titre
-[BUG] L’export EML signale une erreur inattendue quand la messagerie est injoignable
+[BUG] L’export d’un message échoue sans explication quand la messagerie est injoignable
 
 ## Sévérité
-MINOR — Le client de l’API perd l’indication précise d’une panne temporaire lors de l’export. L’écran pourrait présenter une erreur inattendue au médecin. Aucun écran ni serveur distant n’a été testé.
+MINOR — Le client de l’API perd l’indication précise d’une panne temporaire lors de l’export. Dans client-angular, l’export échoue sans aucun message (contre-analyse du 2026-12-23). Aucun écran ni serveur distant n’a été testé.
 
 ## Fonctionnalité concernée
-Messages de la boîte de réception, export de l’original au format EML (api-mail)
+Export d’un message : original EML, PDF, impression (api-mail) ; boutons d’export de la vue détail (client-angular)
 
 ## Description du problème
 La boîte du titulaire est ouverte en ligne. L’en-tête est disponible, puis la connexion nécessaire pour récupérer l’original renvoie Unavailable.
 
 L’API renvoie HTTP 500 et UNEXPECTED_ERROR pour cette panne temporaire.
 
+### Contre-analyse du 2026-12-23 (élargissement décidé par l’humain)
+
+- **Serveur, les trois exports** : `MailExportController.ExportEmlAsync` (lignes 90-94) et `BuildPdfResponseAsync` (lignes 124-128, partagé par `export/pdf` et `print`) remplacent tout échec autre que « introuvable » par `InvalidOperationException`, traduite en 500 `UNEXPECTED_ERROR`. Sont touchés `Unavailable` (messagerie injoignable, attendu 503 `MAIL_SERVER_UNAVAILABLE`), mais aussi `Unauthorized` (jeton expiré, attendu 401) et `Forbidden` (attendu 403). `ConnectionResultPropagation.PropagateFailure` garde pourtant le message de `Unauthorized` tel quel, parce que les clients le lisent pour rafraîchir la session.
+- **Écran Angular** : `mail-detail.component.ts`, `exportAsEml` et `exportAsPdf`, se contentent de `error: () => this.isExporting…set(false)`. Le bouton cesse de tourner sans aucun message, que la réponse soit 500 ou 503. Corriger seulement le serveur ne changerait donc rien pour le médecin.
+- **Hors périmètre** : `weda-import.component.ts` lit aussi l’export PDF, avec sa propre gestion d’erreur. client-mobile n’a pas d’export EML.
+
 ## Impact utilisateur et métier
-Le client de l’API perd l’indication précise d’une panne temporaire lors de l’export. L’écran pourrait présenter une erreur inattendue au médecin. Aucun écran ni serveur distant n’a été testé.
+Le client de l’API perd l’indication précise d’une panne temporaire lors de l’export. Dans client-angular, l’export échoue sans aucun message (contre-analyse du 2026-12-23). Aucun écran ni serveur distant n’a été testé.
 
 ## Prérequis de reproduction
 En recette, prévoir un titulaire en ligne autorisé, un message synthétique 42 dans INBOX avec son en-tête déjà disponible et un simulateur IMAP capable de distinguer message absent et connexion indisponible.
@@ -41,10 +78,10 @@ Procédure proposée. Seule la preuve automatisée a été exécutée.
 L’API renvoie HTTP 500 et UNEXPECTED_ERROR pour cette panne temporaire.
 
 ## Résultat attendu
-Lors de la panne, l’API renvoie un problème HTTP 503 portant MAIL_SERVER_UNAVAILABLE. Le client peut ainsi indiquer au médecin que la messagerie est momentanément injoignable.
+Lors de la panne, l’API renvoie un problème HTTP 503 portant MAIL_SERVER_UNAVAILABLE, pour l’export EML comme pour l’export PDF et l’impression. Un jeton refusé donne 401 et un accès refusé 403, jamais 500. La vue détail d’Angular affiche un message lisible à chaque échec d’export : « messagerie momentanément injoignable, réessayez » pour un 503, un message générique sinon.
 
 ## Critères d'acceptation
-La panne donne HTTP 503, un corps application/problem+json, status égal à 503 et code égal à MAIL_SERVER_UNAVAILABLE. Un message absent donne HTTP 404 sans ce code.
+La panne donne HTTP 503, un corps application/problem+json, status égal à 503 et code égal à MAIL_SERVER_UNAVAILABLE. Un message absent donne HTTP 404 sans ce code. Même contrat sur `export/pdf` et `print`. `Unauthorized` donne 401 et `Forbidden` 403 sur les trois routes. Le détail public reste fixe, sans donnée de santé (règle 12). Dans Angular, un échec d’export EML ou PDF affiche un message ; le libellé « injoignable » apparaît seulement pour un 503.
 
 ## Preuve automatisée
 Test mss.mail.api.tests.BugHunterPanneExportEmlTests.ExportEmlDistingueLaPanneDeMessagerieDuMessageAbsent dans tests/mss.mail.api.tests/BugHunterPanneExportEmlTests.cs, à ajouter tel quel au dépôt api-mail (données synthétiques) :
@@ -169,23 +206,27 @@ Le Fact traverse TestServer, le routage MVC, MailExportController.ExportEmlAsync
 Contrat vérifié dans api-mail/src/Application/Services/Implementation/ImapConnectionService.cs:214-220 (délai dépassé), src/Api/Helpers/ResultModelExtensions.cs:76-86,174-182 (statut et code), tests/mss.mail.api.tests/Helpers/ResultExtensionsTests.cs:41-50, ToActionResult_Unavailable_CarriesTheMailServerUnavailableCode. Invariant — Si le service d’export signale que le serveur de messagerie est injoignable, la réponse doit permettre au client de reconnaître cette panne par HTTP 503 et le code MAIL_SERVER_UNAVAILABLE.
 
 ## Pistes de correction
-Vérifier la traduction de ResultStatus.Unavailable avant le traitement générique des erreurs d’export, en conservant un détail public fixe et le code commun de panne.
+**api-mail** : traduire le statut du `Result` de façon typée dans les trois exports, avec le mécanisme déjà en place (`ResultModelExtensions`, ou une exception métier typée comme `UnavailableException`). Supprimer l’`InvalidOperationException` générique. Garder un détail public fixe et le code commun de panne. L’audit `MailExportEml` / `MailExportPdf` / `MailPrint` ne trace toujours que les exports réussis.
+
+**client-angular** : dans `mail-detail.component.ts`, le gestionnaire d’erreur de `exportAsEml` et `exportAsPdf` lit le `ProblemDetails` (le corps est un Blob : le décoder) et affiche un message lisible avec la charte existante. Une action garde son nom, et l’erreur dit quoi faire (skill frontend-design). L’impression suit le même chemin si l’écran l’appelle. Écrire les specs avant (rouge), avec `data-testid` sur le message.
 
 ## Recette après correction
-Le Fact fourni passe sans modification. En recette, vérifier aussi qu’un export après rétablissement renvoie HTTP 200 et le message synthétique en message/rfc822, et qu’un message toujours absent reste en 404.
+Le Fact fourni passe sans modification. En recette, vérifier aussi qu’un export après rétablissement renvoie HTTP 200 et le message synthétique en message/rfc822, et qu’un message toujours absent reste en 404. Rejouer la panne sur l’export PDF et l’impression (503). Dans la vue détail, vérifier qu’un message s’affiche à l’échec, puis qu’un nouvel essai réussit après rétablissement.
 
 ## Traçabilité
 Finding BH-d27d0e5abf078099, investigation d8f719c5b09c46489455cfba6f9f9327, unité 0c8b9c286f8a901da0bda000d9cc84269996301aa1658ec1de4cf15142f9b8d7, détection 2026-12-23.
 Versions {"api-mail": "ef4419c7f4bcfcc8d7b3adad7f10d4d7d1d0652f", "dtos-mss": "db403b16d2e909bc90514bd27e454fa231537e4d"}. Diff et sorties des deux essais dans state/proofs/d8f719c5b09c46489455cfba6f9f9327.json.
 
 ## Objectif
-Lors de la panne, l’API renvoie un problème HTTP 503 portant MAIL_SERVER_UNAVAILABLE. Le client peut ainsi indiquer au médecin que la messagerie est momentanément injoignable.
+Lors de la panne, l’API renvoie un problème HTTP 503 portant MAIL_SERVER_UNAVAILABLE, pour l’export EML comme pour l’export PDF et l’impression. Un jeton refusé donne 401 et un accès refusé 403, jamais 500. La vue détail d’Angular affiche un message lisible à chaque échec d’export : « messagerie momentanément injoignable, réessayez » pour un 503, un message générique sinon.
 
 ## Definition of Done
 - [ ] Reprendre mss.mail.api.tests.BugHunterPanneExportEmlTests.ExportEmlDistingueLaPanneDeMessagerieDuMessageAbsent, prouver le rouge initial et le vert après correction.
 - [ ] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
 - [ ] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
 - [ ] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
+- [ ] Tests d’intégration de bout en bout (règle 1b) pour `export/eml`, `export/pdf` et `print` : panne IMAP → 503 `MAIL_SERVER_UNAVAILABLE` lu dans la vraie réponse, jeton refusé → 401, message absent → 404, chacun vu rouge.
+- [ ] client-angular : specs de `mail-detail.component` pour l’échec de l’export EML et de l’export PDF (503 → message « injoignable », autre erreur → message générique), vues rouges avant le correctif ; `data-testid` sur le message.
 - [ ] Vérifier les critères ci-dessus et consigner la prévention.
 
 ## Manual Test Plan
@@ -198,7 +239,7 @@ En recette, prévoir un titulaire en ligne autorisé, un message synthétique 42
 3. Conserver l’en-tête, simuler un délai de connexion dépassé et relancer l’export depuis la même sélection.
 4. Relever le statut et le champ code, puis rétablir le simulateur avec le message présent et répéter l’export.
 
-Le Fact fourni passe sans modification. En recette, vérifier aussi qu’un export après rétablissement renvoie HTTP 200 et le message synthétique en message/rfc822, et qu’un message toujours absent reste en 404.
+Le Fact fourni passe sans modification. En recette, vérifier aussi qu’un export après rétablissement renvoie HTTP 200 et le message synthétique en message/rfc822, et qu’un message toujours absent reste en 404. Rejouer la panne sur l’export PDF et l’impression (503). Dans la vue détail, vérifier qu’un message s’affiche à l’échec, puis qu’un nouvel essai réussit après rétablissement.
 
 ## Conformité santé / Ségur / ANS
 
