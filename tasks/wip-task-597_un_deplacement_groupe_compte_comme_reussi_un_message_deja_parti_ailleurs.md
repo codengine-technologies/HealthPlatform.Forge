@@ -364,7 +364,8 @@ Empreinte BugHunter 7f5ac197bd80231b74008b5ddec7642ac50d32322b5cec4f6707f08ddba1
 | /contre-analyse | ok | 1 min 34 s | — | — | — | élargie, mineur, occasionnel |
 | /develop | ok | 1 h 32 min | 9 (4 min 17 s) | 5 (1 h 10 min) | — | api-mail 9B/5T |
 | /review-code | ok | 2 min 47 s | — | — | — | — |
-| **Total cycle** | | **1 h 39 min** | **9 (4 min 17 s)** | **5 (1 h 10 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 41 min 31 s | 1 (1 min 39 s) | 5 (36 min 27 s) | 2 (1 min 20 s) | 1 itération(s), api-mail 1B/5T |
+| **Total cycle** | | **2 h 20 min** | **10 (5 min 57 s)** | **10 (1 h 46 min)** | **2 (1 min 20 s)** | |
 
 ## Branches
 - `api-mail` (pushed) : fix/hpf-task-597-un-deplacement-groupe-compte-comme — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-597-un-deplacement-groupe-compte-comme
@@ -425,3 +426,24 @@ Empreinte BugHunter 7f5ac197bd80231b74008b5ddec7642ac50d32322b5cec4f6707f08ddba1
 #### Arbitrage humain
 
 - A1 — `PUT …/emails/bulk/move` répond 200 `[]` quand aucun message n'a été déplacé (forme de la réponse gardée, contre-analyse du 2026-12-23). Recommandation de la forge : garder ; le geste et la trace sont justes, et la liste se relit à la synchronisation. Un statut d'échec changerait le contrat lu par les deux clients.
+
+## Sonar log
+- Serveur 26.12.0 (`sonar.token`). Analyse complète sur api-mail `f1f5d35e` : build Release, cinq suites avec couverture OpenCover (domain 389, application 5 017, infrastructure 765, api 1 538, integration 1 712, toutes vertes).
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 99,0 %. Aucune issue sur la période de code nouveau, aucun hotspot à revoir. Trois issues ouvertes sur les fichiers de la task (S8949 × 2 `ImapFolderService.cs` 236-237, S6966 `MailController.cs` 1081) sont antérieures (2026-06 et 2026-08), hors lignes modifiées.
+- Phase 1 — Issues fixées : 0 — Tests ajoutés : 0
+- Phase 2 (legacy) : non jouée. Best-effort, et la dette restante est antérieure à la task et inchangée.
+- Build / tests : ✓ green (vert marqué `--by sonar`, f1f5d35e)
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 100 % | 99,0 % | −1 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
+| Duplication | 0,2 % | 0,2 % | 0 pt |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
