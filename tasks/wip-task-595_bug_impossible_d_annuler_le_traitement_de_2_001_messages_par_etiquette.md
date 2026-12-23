@@ -1,6 +1,7 @@
 # task-595 — [BUG] Impossible d’annuler le traitement de 2 001 messages par étiquette
 
 **Repos**: api-mail
+**Couloir**: forge-1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
