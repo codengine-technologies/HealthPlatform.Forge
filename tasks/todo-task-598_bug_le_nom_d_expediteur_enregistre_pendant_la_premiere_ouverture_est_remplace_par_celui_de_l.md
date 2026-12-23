@@ -1,0 +1,223 @@
+# task-598 — [BUG] Le nom d’expéditeur enregistré pendant la première ouverture est remplacé par celui de l’annuaire
+
+**Repos**: api-mail
+**Dependencies**: aucune
+**Type**: fix
+**Catégorie**: BUGFIX
+**Priorité**: **3**
+**Origine**: BugHunter BH-1bc5e1bd7ee73f13 (P2)
+
+Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-1bc5e1bd7ee73f13).
+
+## Titre
+[BUG] Le nom d’expéditeur enregistré pendant la première ouverture est remplacé par celui de l’annuaire
+
+## Sévérité
+MINOR — Mineur. Le réglage enregistré est écrasé et peut être saisi à nouveau. Un prochain envoi pourrait afficher le nom de l’annuaire. Aucun envoi ni changement d’adresse n’a été observé.
+
+## Fonctionnalité concernée
+Envoi depuis une boîte organisationnelle partagée, identité de l’expéditeur (api-mail)
+
+## Description du problème
+Un membre enregistre le nom de la boîte après la lecture d’une identité vide par le préremplissage et avant son écriture.
+
+La relecture du nom donne « Nom choisi » juste après la sauvegarde puis « Nom annuaire » à la fin de la première ouverture.
+
+## Impact utilisateur et métier
+Mineur. Le réglage enregistré est écrasé et peut être saisi à nouveau. Un prochain envoi pourrait afficher le nom de l’annuaire. Aucun envoi ni changement d’adresse n’a été observé.
+
+## Prérequis de reproduction
+Sur un banc isolé, préparer la boîte organisationnelle dr.exemple@exemple.test sans titulaire, avec une identité vide, un membre autorisé et un premier préremplissage à faire. La structure du profil vaut « Nom annuaire ». Prévoir deux fenêtres et un registre simulé dont une réponse peut être suspendue.
+
+## Étapes de reproduction manuelle
+Procédure proposée. Seule la preuve automatisée a été exécutée.
+
+1. Ouvrir la boîte dans la première fenêtre et suspendre la réponse de HasActiveHolderAsync après la lecture de l’identité vide par le préremplissage.
+2. Dans la seconde fenêtre, ouvrir Paramètres > Identité de l’expéditeur, choisir Organisationnelle et saisir « Nom choisi » dans Organisation.
+3. Attendre la sauvegarde et vérifier que le PUT renvoie « Nom choisi ».
+4. Libérer la première réponse, attendre la fin de l’ouverture puis rouvrir les paramètres et relire le nom.
+5. Pour le témoin, refaire la lecture avec le nom déjà enregistré avant le démarrage du préremplissage.
+
+## Résultat observé
+La relecture du nom donne « Nom choisi » juste après la sauvegarde puis « Nom annuaire » à la fin de la première ouverture.
+
+## Résultat attendu
+La boîte conserve « Nom choisi » dans les deux séquences.
+
+## Critères d'acceptation
+Le contrôle commence avec une identité vide et modifiable. La sauvegarde réussit et la lecture immédiate donne « Nom choisi ». Après préremplissage, toute valeur différente à la lecture sans cache constitue un échec.
+
+## Preuve automatisée
+Test mss.mail.infrastructure.tests.BugHunterIdentiteExpediteurTests.LePreremplissageConserveLeNomEnregistrePendantLaPremiereOuverture dans tests/mss.mail.infrastructure.tests/BugHunterIdentiteExpediteurTests.cs, à ajouter tel quel au dépôt api-mail (données synthétiques) :
+
+```diff
+diff --git a/tests/mss.mail.infrastructure.tests/BugHunterIdentiteExpediteurTests.cs b/tests/mss.mail.infrastructure.tests/BugHunterIdentiteExpediteurTests.cs
+new file mode 100644
+index 00000000..53f8151e
+--- /dev/null
++++ b/tests/mss.mail.infrastructure.tests/BugHunterIdentiteExpediteurTests.cs
+@@ -0,0 +1,96 @@
++using HealthPlatform.Dtos.Mss;
++using Microsoft.Extensions.Logging.Abstractions;
++using Microsoft.Extensions.Options;
++using mss.mail.application.Options;
++using mss.mail.application.Services.Interfaces;
++using mss.mail.application.Services.Mailboxes;
++using mss.mail.application.Services.Repository;
++using mss.mail.application.Services.Repository.TenantDb;
++using mss.mail.Domain.Entities.MailDb;
++using mss.mail.Domain.Entities.TenantDb;
++using mss.mail.infrastructure.tests.Helpers;
++using mss.mail.Infrastructure.Repositories.MailDb;
++using NSubstitute;
++
++namespace mss.mail.infrastructure.tests;
++
++public sealed class BugHunterIdentiteExpediteurTests
++{
++    private const string Choix = "Nom choisi";
++
++    [Fact]
++    public async Task LePreremplissageConserveLeNomEnregistrePendantLaPremiereOuverture()
++    {
++        var ct = TestContext.Current.CancellationToken;
++        var avant = await RelireApresOuvertureAsync(false, ct);
++        Assert.Equal(Choix, avant);
++
++        var pendant = await RelireApresOuvertureAsync(true, ct);
++        Assert.Equal(Choix, pendant);
++    }
++
++    private static async Task<string?> RelireApresOuvertureAsync(bool simultane, CancellationToken ct)
++    {
++        const string adresse = "dr.exemple@exemple.test";
++        var baseTest = Guid.NewGuid().ToString("N");
++        var contexte = new UserContextInfo { Email = adresse, MailboxRole = MailboxRole.Member };
++        var date = DateTimeOffset.UnixEpoch;
++        var compte = new RegistryAccount(Guid.NewGuid(), contexte.AuthenticationSubject, null, null, null, null, date);
++        var membre = new RegistryTenant(Guid.NewGuid(), compte.Id, adresse, baseTest, true,
++            TenantState.Active, null, null, date, null, null)
++        {
++            Role = MailboxRole.Member,
++            AddressType = MailboxAddressType.Organizational,
++            ProfileFetchedAt = date,
++            Practitioner = new DirectoryPractitioner(null, null, null, null, null, "Nom annuaire", null)
++        };
++        var rattachement = new MailboxAttachment(membre, new MailboxCompatibility.Verdict(true, true, MailboxIncompatibility.None));
++        var registre = Substitute.For<ITenantRegistryClient>();
++        registre.GetAccountAsync(contexte.AuthenticationSubject, cancellationToken: ct).Returns(compte);
++        registre.GetMailboxAsync(compte.Id, adresse, null, cancellationToken: ct).Returns(rattachement);
++        registre.TryClaimPrefillAsync(membre.Id, Arg.Any<DateTimeOffset>(), null, ct).Returns(true);
++        var signatures = Substitute.For<IMailSignatureRepository>();
++        signatures.GetAllAsync(ct).Returns(new List<MailSignature> { new() });
++
++        UserSettingsRepository Ouvrir() => new(TestDbContextFactory.Create(baseTest), contexte,
++            NullLogger<UserSettingsRepository>.Instance, Options.Create(new MailOptions()), new FakeCacheService());
++
++        using var depotReglages = Ouvrir();
++        using var depotOuverture = Ouvrir();
++        var reglages = new MailboxSenderIdentityService(depotReglages, registre, contexte);
++        var automatique = new MailboxSenderIdentityService(depotOuverture, registre, contexte);
++        var service = new MailboxPrefillService(registre, Substitute.For<IAnnuaireSanteService>(),
++            automatique, signatures, Substitute.For<IAuditService>(), contexte, TimeProvider.System,
++            NullLogger<MailboxPrefillService>.Instance);
++
++        registre.HasActiveHolderAsync(adresse, cancellationToken: ct).Returns(false);
++        var initial = await reglages.GetAsync(ct);
++        Assert.True(initial.CanEdit);
++        Assert.Null(initial.Identity);
++
++        // Seule la réponse du registre à la première ouverture est différée, après lecture du nom.
++        var reprise = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
++        Task? ouverture = null;
++        if (simultane)
++        {
++            registre.HasActiveHolderAsync(adresse, cancellationToken: ct).Returns(reprise.Task, Task.FromResult(false));
++            ouverture = service.PrefillIfNeededAsync(membre, ct);
++            Assert.False(ouverture.IsCompleted);
++        }
++
++        var choix = new SenderIdentityDto { MailboxType = MailboxType.Organizational, Organization = Choix };
++        var issue = await reglages.SaveAsync(choix, ct);
++        Assert.Equal(SenderIdentityWriteOutcome.Saved, issue);
++        var confirme = await reglages.GetAsync(ct);
++        Assert.Equal(Choix, confirme.Identity?.BuildDisplayName());
++
++        reprise.SetResult(false);
++        await (ouverture ?? service.PrefillIfNeededAsync(membre, ct));
++
++        // Nouvelle lecture de la boîte avec un contexte EF et un cache vierges.
++        using var lecture = Ouvrir();
++        var finale = await lecture.GetMailboxSenderIdentityAsync(ct);
++        Assert.NotNull(finale);
++        return finale.BuildDisplayName();
++    }
++}
+```
+
+`dotnet test tests/mss.mail.infrastructure.tests --filter FullyQualifiedName=mss.mail.infrastructure.tests.BugHunterIdentiteExpediteurTests.LePreremplissageConserveLeNomEnregistrePendantLaPremiereOuverture`
+
+Avant correction, deux échecs attendus et observés sur ef4419c7f4bcfcc8d7b3adad7f10d4d7d1d0652f. Assertion relevée « Assert.Equal() Failure: Strings differ
+               ↓ (pos 4)
+Expected: "Nom choisi"
+Actual:   "Nom annuaire"
+               ↑ (pos 4) ».
+
+## Analyse technique
+Le middleware appelle PrefillIfNeededAsync pour le rattachement. La réservation dans PostgresTenantRegistryClient.cs:887-898 protège uniquement le préremplissage. MailboxSenderIdentityController.cs:53-62 appelle SaveAsync puis GetAsync. Dans MailboxSenderIdentityService.cs:42-47, le contrôle du droit intervient après la lecture. Le test diffère cette réponse, exécute la sauvegarde manuelle et la relecture, puis libère le registre. MailboxPrefillService.cs:192-201 utilise encore le premier résultat et UserSettingsRepository.cs:191-214 remplace la valeur. Les deux services et le dépôt sont réels, EF Core est en mémoire, les caches sont distincts et le registre, les signatures, l’annuaire et l’audit sont simulés. Le test ne traverse ni HTTP ni PostgreSQL. L’effet éventuel sur le From découle de SmtpService.cs:365-366,386-387 et reste à vérifier. La correction orthographique ne déclenche pas le défaut.
+
+Contrat vérifié dans api-mail/src/Application/Services/Mailboxes/MailboxPrefillService.cs:40-41 (garantie de non-écrasement) et api-mail/tests/mss.mail.application.tests/Services/Mailboxes/MailboxPrefillServiceTests.cs:115-127 (AnIdentityAlreadyFilled_IsNeverOverwritten). Invariant — Le préremplissage ne peut renseigner que l’identité encore vide au moment de l’écriture. Toute saisie enregistrée doit rester prioritaire.
+
+## Pistes de correction
+Réserver au préremplissage une écriture conditionnelle atomique qui conserve toute identité déjà présente. Maintenir la modification explicite par un membre autorisé.
+
+## Recette après correction
+1. La saisie effectuée pendant l’ouverture reste « Nom choisi » après relecture sans cache. 2. La même saisie faite avant l’ouverture reste intacte. 3. Sans aucune saisie, une identité vide reçoit « Nom annuaire ». 4. Une modification manuelle ultérieure par un membre autorisé reste possible et persiste.
+
+## Traçabilité
+Finding BH-1bc5e1bd7ee73f13, investigation a5744be32e204592abd53e4d33ea78ae, unité 048d526a009d7c67c96570d8253fe3bc116506954ba84b4cadf3187c52ab1a17, détection 2026-12-23.
+Versions {"api-mail": "ef4419c7f4bcfcc8d7b3adad7f10d4d7d1d0652f", "client-angular": "9c4a59cf3737bee26edcfc3a4a60f841a3842c78", "client-mobile": "cf4ec4d8302cd66939acf994dfd564c69ba9dcd7", "dtos-mss": "db403b16d2e909bc90514bd27e454fa231537e4d"}. Diff et sorties des deux essais dans state/proofs/a5744be32e204592abd53e4d33ea78ae.json.
+
+## Objectif
+La boîte conserve « Nom choisi » dans les deux séquences.
+
+## Definition of Done
+- [ ] Reprendre mss.mail.infrastructure.tests.BugHunterIdentiteExpediteurTests.LePreremplissageConserveLeNomEnregistrePendantLaPremiereOuverture, prouver le rouge initial et le vert après correction.
+- [ ] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
+- [ ] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
+- [ ] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
+- [ ] Vérifier les critères ci-dessus et consigner la prévention.
+
+## Manual Test Plan
+cd Api/Mail && dotnet build tests/mss.mail.infrastructure.tests --no-restore && dotnet test tests/mss.mail.infrastructure.tests --no-restore --no-build --filter 'FullyQualifiedName=mss.mail.infrastructure.tests.BugHunterIdentiteExpediteurTests.LePreremplissageConserveLeNomEnregistrePendantLaPremiereOuverture'
+
+Sur un banc isolé, préparer la boîte organisationnelle dr.exemple@exemple.test sans titulaire, avec une identité vide, un membre autorisé et un premier préremplissage à faire. La structure du profil vaut « Nom annuaire ». Prévoir deux fenêtres et un registre simulé dont une réponse peut être suspendue.
+
+1. Ouvrir la boîte dans la première fenêtre et suspendre la réponse de HasActiveHolderAsync après la lecture de l’identité vide par le préremplissage.
+2. Dans la seconde fenêtre, ouvrir Paramètres > Identité de l’expéditeur, choisir Organisationnelle et saisir « Nom choisi » dans Organisation.
+3. Attendre la sauvegarde et vérifier que le PUT renvoie « Nom choisi ».
+4. Libérer la première réponse, attendre la fin de l’ouverture puis rouvrir les paramètres et relire le nom.
+5. Pour le témoin, refaire la lecture avec le nom déjà enregistré avant le démarrage du préremplissage.
+
+1. La saisie effectuée pendant l’ouverture reste « Nom choisi » après relecture sans cache. 2. La même saisie faite avant l’ouverture reste intacte. 3. Sans aucune saisie, une identité vide reçoit « Nom annuaire ». 4. Une modification manuelle ultérieure par un membre autorisé reste possible et persiste.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : hors couloir — correctif de fiabilité d’une fonctionnalité existante
+- **Vague Ségur** : hors Ségur — aucune exigence nouvelle, comportement existant rétabli
+- **Exigences DSR honorées** : non applicable — aucune exigence DSR nouvelle, comportement existant rétabli
+- **INS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Authentification PS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Habilitations** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Interop CI-SIS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Tracé PGSSI-S** : concerné — le défaut porte sur ce point : la correction le rétablit sans l’élargir (voir Analyse technique)
+- **Consentement patient** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Référentiels métier** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Hébergement HDS** : inchangé — aucun nouvel emplacement de données de santé
+- **AIPD / impact RGPD** : inchangé — aucun nouveau traitement de données personnelles
+- **MSSanté** : concerné — le défaut porte sur ce point : la correction le rétablit sans l’élargir (voir Analyse technique)
+- **Sécurité / confidentialité** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+
+Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-598.md.
+
+Empreinte BugHunter 1bc5e1bd7ee73f13f15dee68cd07fda8ee0e1b2ae44a372f5632944f8df4da0c
