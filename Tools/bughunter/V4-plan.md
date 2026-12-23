@@ -168,14 +168,18 @@ Retraits prévus :
 | **4** | Ciblage par parcours et graines réelles ; retrait de `CLIENT_MINOR` | trois vagues mesurées |
 | **5** | Apprentissage (`bh_verdicts`), bilan chiffré, décisions de garder ou retirer | rapport à l'humain |
 
-## 9. Décisions humaines nécessaires
+## 9. Décisions humaines (prises le 2026-12-23)
 
-1. Ouvrir Docker à BugHunter par un exécutant de confiance, sous un utilisateur dédié en rootless, sans jamais donner
-   le socket à Codex.
-2. Autoriser le SQL d'injection libre dans la base jetable, ou seulement l'injection par IMAP et par l'API.
-3. Autoriser l'exécution, sur la VM, de specs Playwright écrites par Codex, sous l'utilisateur sans secret.
-4. Autoriser l'envoi à Codex des résumés d'erreurs Seq des nuits e2e (route, type d'exception, compte).
-5. L'ordre : la V3 d'abord.
+1. **Docker : oui, par l'exécutant de confiance.** Docker rootless sous un utilisateur dédié, jamais le socket à
+   Codex, isolement prouvé avant chaque campagne. Pilote sur une VM, puis les six.
+2. **Injection : IMAP et SQL encadré.** Messages déposés par IMAP, plus des instructions SQL dans la base jetable sous
+   un rôle sans superutilisateur (ni `COPY … PROGRAM`, ni extension). Pas de SQL libre en propriétaire.
+3. **Playwright écrit par Codex : oui, encadré.** Une spec par preuve, utilisateur sans secret, réseau interne de la
+   stack seulement, deux rejeux sur deux VM.
+4. **Graines Seq : oui, en résumés.** Route, type d'exception et compte, filtrés par le coordinateur ; constats de
+   recette et rouges de la nuit e2e en plus.
+5. **Ordre : la V3 d'abord.** Recette de la V3 sur une VM libre, ASSISTED sur 5 dossiers majeurs, puis la V4 se
+   branche sur ses états.
 
 ## 10. Risques
 
