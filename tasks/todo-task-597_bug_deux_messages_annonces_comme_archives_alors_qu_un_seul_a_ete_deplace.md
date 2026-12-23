@@ -1,0 +1,269 @@
+# task-597 — [BUG] Deux messages annoncés comme archivés alors qu’un seul a été déplacé
+
+**Repos**: api-mail
+**Dependencies**: aucune
+**Type**: fix
+**Catégorie**: BUGFIX
+**Priorité**: **3**
+**Origine**: BugHunter BH-7f5ac197bd80231b (P2)
+
+Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-7f5ac197bd80231b).
+
+## Titre
+[BUG] Deux messages annoncés comme archivés alors qu’un seul a été déplacé
+
+## Sévérité
+MINOR — L’essai démontre un bilan erroné et une demande de traitement et de trace de succès pour un message absent du résultat IMAP. Dans la recherche Angular, le médecin pourrait croire les deux messages rangés. Si cet état persistait, le premier message pourrait rester hors de « À traiter » au retour en Réception. Aucune perte de courrier ni attribution entre deux personnes n’a été observée.
+
+## Fonctionnalité concernée
+Déplacer les résultats d’une recherche de la Boîte de réception vers Archive et retrouver leur état au retour. (api-mail)
+
+## Description du problème
+La Réception contient localement les UID 7 et 8. Le 7 quitte le dossier sur un autre poste avant le MOVE. Le serveur simulé renvoie une correspondance UIDPLUS non vide limitée à 8 → 80.
+
+Le contrôleur renvoie deux succès et aucun échec. Le service demande le traitement de m7 et m8 et transmet deux succès de déplacement à l’audit.
+
+## Impact utilisateur et métier
+L’essai démontre un bilan erroné et une demande de traitement et de trace de succès pour un message absent du résultat IMAP. Dans la recherche Angular, le médecin pourrait croire les deux messages rangés. Si cet état persistait, le premier message pourrait rester hors de « À traiter » au retour en Réception. Aucune perte de courrier ni attribution entre deux personnes n’a été observée.
+
+## Prérequis de reproduction
+Boîte de test avec Réception, Archive et Classement. Deux messages synthétiques suivis m7 et m8, sans état explicite, visibles dans « À traiter ». Pour la recette, prévoir un second poste et un serveur de test avec MOVE et UIDPLUS permettant de suspendre la commande. Le Fact utilise des substituts en mémoire.
+
+## Étapes de reproduction manuelle
+Procédure proposée. Seule la preuve automatisée a été exécutée.
+
+1. Dans la recherche de la messagerie web, sélectionner les deux résultats de la Réception, UID 7 et 8.
+2. Choisir « Déplacer » vers Archive et suspendre le MOVE après la lecture locale des deux UID.
+3. Depuis le second poste IMAP, déplacer le 7 dans Classement sans actualiser la liste du premier poste.
+4. Reprendre le MOVE avec pour seule correspondance 8 → 80. Lire le bilan, les demandes de traitement et les traces.
+5. Pour la recette complémentaire, ramener les messages en Réception depuis leurs dossiers respectifs et vérifier « À traiter ».
+
+## Résultat observé
+Le contrôleur renvoie deux succès et aucun échec. Le service demande le traitement de m7 et m8 et transmet deux succès de déplacement à l’audit.
+
+## Résultat attendu
+Le bilan compte un succès et mentionne INBOX/7 en échec avec un motif. Seul m8 reçoit le geste « rangé » et seul le déplacement de l’UID 8 est tracé comme réussi.
+
+## Critères d'acceptation
+Pour le lot partiel, Succeeded vaut 1, Failed contient uniquement INBOX/7 avec un motif, la liste des messages traités par rangement vaut [m8] et la liste des UID sources tracés en succès vaut [8]. Le témoin INBOX/9 déjà absent donne zéro succès et un échec not_found sans MOVE, traitement ni succès tracé.
+
+## Preuve automatisée
+Test mss.mail.api.tests.BugHunterArchivagePartielTests.SeulLeMessageDeplaceVersArchiveCompteCommeRange dans tests/mss.mail.api.tests/BugHunterArchivagePartielTests.cs, à ajouter tel quel au dépôt api-mail (données synthétiques) :
+
+```diff
+diff --git a/tests/mss.mail.api.tests/BugHunterArchivagePartielTests.cs b/tests/mss.mail.api.tests/BugHunterArchivagePartielTests.cs
+new file mode 100644
+index 00000000..2c597a20
+--- /dev/null
++++ b/tests/mss.mail.api.tests/BugHunterArchivagePartielTests.cs
+@@ -0,0 +1,144 @@
++using Ardalis.Result;
++using HealthPlatform.Dtos.Mss;
++using HealthPlatform.Host.Sdk.Services;
++using MailKit;
++using MailKit.Net.Imap;
++using Microsoft.AspNetCore.Mvc;
++using Microsoft.Extensions.Logging;
++using Microsoft.Extensions.Logging.Abstractions;
++using Microsoft.Extensions.Time.Testing;
++using mss.mail.api.Controllers.V1;
++using mss.mail.api.Helpers;
++using mss.mail.application.Models;
++using mss.mail.application.Services.Implementation;
++using mss.mail.application.Services.Interfaces;
++using mss.mail.application.Services.Repository;
++using mss.mail.application.Session;
++using mss.mail.domain.Enums;
++using mss.mail.Domain.Entities.MailDb;
++using NSubstitute;
++
++namespace mss.mail.api.tests;
++
++public sealed class BugHunterArchivagePartielTests
++{
++    [Fact]
++    public async Task SeulLeMessageDeplaceVersArchiveCompteCommeRange()
++    {
++        var ct = TestContext.Current.CancellationToken;
++        var personne = new UserContextInfo { Email = "dr.exemple@exemple.test", PersonFirstName = "Test" };
++        var depot = Substitute.For<IMailRepository>();
++        var suivi = Substitute.For<IMailHandlingRepository>();
++        var dossiers = Substitute.For<IFolderRepository>();
++        var indicateurs = Substitute.For<IEmailFlagService>();
++        var audit = Substitute.For<IAuditService>();
++        var locaux = new List<MailDto>
++        {
++            new() { FolderPath = "INBOX", Uid = 7, MessageId = "m7" },
++            new() { FolderPath = "INBOX", Uid = 8, MessageId = "m8" }
++        };
++        depot.GetMailsByUidsAsync("INBOX", Arg.Any<IEnumerable<uint>>(), MailBuildType.Header, Arg.Any<bool>())
++            .Returns(c => locaux.Where(m => m.FolderPath == "INBOX" && c.ArgAt<IEnumerable<uint>>(1).Contains(m.Uid))
++                .ToDictionary(m => m.Uid));
++        depot.RekeyMovedMailsAsync("INBOX", "Archive", Arg.Any<IReadOnlyList<MailUidRemap>>(), Arg.Any<CancellationToken>())
++            .Returns(c =>
++            {
++                var couples = c.ArgAt<IReadOnlyList<MailUidRemap>>(2);
++                foreach (var couple in couples)
++                {
++                    var mail = locaux.Single(m => m.FolderPath == "INBOX" && m.Uid == couple.OldUid);
++                    mail.FolderPath = "Archive";
++                    mail.Uid = (uint)couple.NewUid;
++                }
++                return couples.Count;
++            });
++
++        static HandlingTarget Cible(MailDto m) => new(m.FolderPath, m.Uid, m.MessageId, null, false);
++        suivi.GetTargetsAsync("INBOX", Arg.Any<IReadOnlyCollection<uint>>(), Arg.Any<CancellationToken>())
++            .Returns(c => (IReadOnlyList<HandlingTarget>)locaux
++                .Where(m => m.FolderPath == "INBOX" && c.ArgAt<IReadOnlyCollection<uint>>(1).Contains(m.Uid))
++                .Select(Cible).ToList());
++        suivi.GetTargetsByMessageIdsAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
++            .Returns(c => (IReadOnlyList<HandlingTarget>)locaux
++                .Where(m => c.ArgAt<IReadOnlyCollection<string>>(0).Contains(m.MessageId)).Select(Cible).ToList());
++        suivi.GetKeysByMessageIdsAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
++            .Returns(c => (IReadOnlyList<MailKeyDto>)locaux
++                .Where(m => c.ArgAt<IReadOnlyCollection<string>>(0).Contains(m.MessageId))
++                .Select(m => new MailKeyDto { FolderPath = m.FolderPath, Uid = m.Uid }).ToList());
++        suivi.GetViewsAsync(Arg.Any<IReadOnlyCollection<MailKeyDto>>(), Arg.Any<CancellationToken>())
++            .Returns(new Dictionary<MailKeyDto, MailHandlingView>());
++        var traites = new List<string>();
++        suivi.When(s => s.SetStateAsync(Arg.Any<IReadOnlyCollection<string>>(), MailHandlingStateKind.Handled,
++                MailHandlingGesture.Move, Arg.Any<HandlingActor>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>()))
++            .Do(c => traites.AddRange(c.ArgAt<IReadOnlyCollection<string>>(0)));
++        var succesTraces = new List<int>();
++        audit.When(a => a.Trace(AuditActionType.MailMove, Arg.Any<Action<MssAuditTrace>>()))
++            .Do(c =>
++            {
++                var trace = new MssAuditTrace();
++                c.Arg<Action<MssAuditTrace>>()(trace);
++                if (trace.Success && trace.MailUid is int uid)
++                    succesTraces.Add(uid);
++            });
++
++        var session = Substitute.For<IMailClientSessionManager>();
++        session.AcquireLockAsync(personne, Arg.Any<string>(), Arg.Any<ILogger>(), Arg.Any<CancellationToken>(),
++                Arg.Any<string>(), Arg.Any<string>(), Arg.Any<int>())
++            .Returns(c => ImapLockScope.AcquireAsync(session, personne, c.ArgAt<string>(1), c.Arg<ILogger>(), ct));
++        var connexion = Substitute.For<IImapConnectionService>();
++        var client = Substitute.For<IImapClientWrapper>();
++        connexion.ConnectInternalAsync(Arg.Any<CancellationToken>()).Returns(Result<IImapClientWrapper>.Success(client));
++        client.Capabilities.Returns(ImapCapabilities.Move | ImapCapabilities.UidPlus);
++        var source = Substitute.For<IMailFolder>();
++        var archive = Substitute.For<IMailFolder>();
++        client.GetFolderAsync("INBOX", Arg.Any<CancellationToken>()).Returns(source);
++        client.GetFolderAsync("Archive", Arg.Any<CancellationToken>()).Returns(archive);
++        var demandes = new List<uint>();
++        source.MoveToAsync(Arg.Any<IList<UniqueId>>(), archive, Arg.Any<CancellationToken>())
++            .Returns(c =>
++            {
++                demandes.AddRange(c.ArgAt<IList<UniqueId>>(0).Select(u => u.Id));
++                // Entre la lecture locale et MOVE, le 7 a quitté INBOX sur un autre poste.
++                return Task.FromResult(new UniqueIdMap([new UniqueId(8)], [new UniqueId(80)]));
++            });
++
++        var imap = new ImapFolderService(NullLogger<ImapFolderService>.Instance, connexion,
++            new ImapFolderStores(Substitute.For<IResilientCacheService>(), dossiers, depot), personne, audit, session);
++        var traitement = new MailHandlingService(suivi, Substitute.For<IMailAssignmentRepository>(), indicateurs,
++            audit, personne, new FakeTimeProvider(), NullLogger<MailHandlingService>.Instance);
++        var actions = new BulkMailActionService(indicateurs, imap, Substitute.For<IImapService>(), depot,
++            dossiers, NullLogger<BulkMailActionService>.Instance, traitement);
++        var controleur = new BulkMailActionsController(actions, new ModelStateLogger(NullLogger<ModelStateLogger>.Instance),
++            NullLogger<BulkMailActionsController>.Instance);
++
++        async Task<BulkMailActionResultDto> Ranger(params uint[] uids)
++        {
++            var reponse = await controleur.ExecuteAsync(new BulkMailActionRequestDto
++            {
++                Action = BulkMailActionType.Move,
++                TargetFolderPath = "Archive",
++                Items = [.. uids.Select(uid => new MailKeyDto { FolderPath = "INBOX", Uid = uid })]
++            }, ct);
++            var ok = Assert.IsType<OkObjectResult>(reponse);
++            var bilan = Assert.IsType<BulkMailActionResultDto>(ok.Value);
++            return bilan;
++        }
++
++        // Témoin négatif : le 9 manque déjà lors du contrôle local.
++        var temoin = await Ranger(9);
++        Assert.Equal(0, temoin.Succeeded);
++        var absent = Assert.Single(temoin.Failed);
++        Assert.Equal(("INBOX", 9u, "not_found"), (absent.FolderPath, absent.Uid, absent.Reason));
++        Assert.Empty(demandes);
++        Assert.Empty(traites);
++        Assert.Empty(succesTraces);
++
++        var resultat = await Ranger(7, 8);
++        Assert.Equal(new uint[] { 7, 8 }, demandes.Order());
++        var range = Assert.Single(locaux, m => m.FolderPath == "Archive");
++        Assert.Equal(("m8", 80u), (range.MessageId, range.Uid));
++        var echecs = string.Join(",", resultat.Failed.Select(f => $"{f.FolderPath}/{f.Uid}"));
++        var observe = (resultat.Succeeded, echecs, string.Join(",", traites.Order()), string.Join(",", succesTraces.Order()));
++        Assert.Equal((1, "INBOX/7", "m8", "8"), observe);
++    }
++}
+```
+
+`dotnet test tests/mss.mail.api.tests --filter FullyQualifiedName=mss.mail.api.tests.BugHunterArchivagePartielTests.SeulLeMessageDeplaceVersArchiveCompteCommeRange`
+
+Avant correction, deux échecs attendus et observés sur ef4419c7f4bcfcc8d7b3adad7f10d4d7d1d0652f. Assertion relevée « Assert.Equal() Failure: Values differ
+Expected: Tuple (1, "INBOX/7", "m8", "8")
+Actual:   Tuple (2, "", "m7,m8", "7,8") ».
+
+## Analyse technique
+Dans api-mail, BulkMailActionsController.ExecuteAsync (src/Api/Controllers/V1/BulkMailActionsController.cs:39-56) appelle BulkMailActionService.ExecuteInFolderAsync puis MoveAsync (src/Application/Services/Implementation/BulkMailActionService.cs:91-119 et 170-181). ImapFolderService.BulkMoveEmailsAsync (même répertoire, ImapFolderService.cs:750-787) reçoit une UniqueIdMap partielle via ImapMoveHelper, réindexe seulement 8 → 80, puis parcourt la demande pour les traces. MailHandlingService.PrepareMoveGestureAsync conserve les deux Message-ID et RecordGestureAsync les transmet à WriteHandledAsync (MailHandlingService.cs:190-194, 166-168 et 423-430). Le Fact appelle ces composants, avec transport, cache, dépôts et collecte de traces simulés. Le départ concurrent est représenté par la réponse IMAP. Aucun second poste, serveur, stockage durable ou écran n’a été exécuté. L’hypothèse au retour repose sur api-mail/src/Domain/Entities/MailDb/MailHandlingState.cs:11-13 et src/Domain/Rules/MailHandlingRule.cs:42-59. Le bilan Angular dépend de client-angular/front/libs/mss/src/features/mail/services/mail-search-bulk.service.ts:383-392 et 423-430.
+
+Contrat vérifié dans dtos-mss/BulkMailActionResultDto.cs:5-16 et 23-36, api-mail/src/Api/Controllers/V1/BulkMailActionsController.cs:26-32, api-mail/src/Application/Services/Implementation/BulkMailActionService.cs:16-21 et 153-156, api-mail/src/Application/Services/Interfaces/IMailHandlingService.cs:91-101. Invariant — Seuls les messages effectivement déplacés comptent comme réussis, portent le geste de rangement et donnent lieu à une trace de déplacement réussi. Le bilan identifie chaque échec par dossier et UID, avec son motif.
+
+## Pistes de correction
+Conserver les UID sources confirmés jusqu’au calcul du bilan et les utiliser pour le traitement et les traces. Distinguer une correspondance partielle explicite du cas où le serveur ne fournit aucune correspondance.
+
+## Recette après correction
+1. Rejouer le lot partiel et le témoin selon les critères ci-dessus. 2. Inverser les UID concernés et vérifier que l’échec suit l’UID absent. 3. Avec deux correspondances, obtenir deux succès, deux traitements et deux traces de succès, sans échec. 4. Au retour en Réception, m7 reste à traiter et m8 conserve son traitement, sans autre geste. 5. Vérifier séparément qu’un déplacement complet sans UIDPLUS reste possible.
+
+## Traçabilité
+Finding BH-7f5ac197bd80231b, investigation d81450d061a24b5b990960888da66199, unité 02bc71d5a18637a75dae38c70ec4ae550186e8da438de373396ce7fc4ec0378f, détection 2026-12-23.
+Versions {"api-mail": "ef4419c7f4bcfcc8d7b3adad7f10d4d7d1d0652f", "api-mcp": "16e2264690ca4124ac560a909f09f764f8e33747", "client-angular": "9c4a59cf3737bee26edcfc3a4a60f841a3842c78", "client-mobile": "cf4ec4d8302cd66939acf994dfd564c69ba9dcd7", "dtos-mss": "db403b16d2e909bc90514bd27e454fa231537e4d"}. Diff et sorties des deux essais dans state/proofs/d81450d061a24b5b990960888da66199.json.
+
+## Objectif
+Le bilan compte un succès et mentionne INBOX/7 en échec avec un motif. Seul m8 reçoit le geste « rangé » et seul le déplacement de l’UID 8 est tracé comme réussi.
+
+## Definition of Done
+- [ ] Reprendre mss.mail.api.tests.BugHunterArchivagePartielTests.SeulLeMessageDeplaceVersArchiveCompteCommeRange, prouver le rouge initial et le vert après correction.
+- [ ] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
+- [ ] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
+- [ ] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
+- [ ] Vérifier les critères ci-dessus et consigner la prévention.
+
+## Manual Test Plan
+cd Api/Mail && dotnet build tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore && dotnet test tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore --no-build --filter FullyQualifiedName=mss.mail.api.tests.BugHunterArchivagePartielTests.SeulLeMessageDeplaceVersArchiveCompteCommeRange
+
+Boîte de test avec Réception, Archive et Classement. Deux messages synthétiques suivis m7 et m8, sans état explicite, visibles dans « À traiter ». Pour la recette, prévoir un second poste et un serveur de test avec MOVE et UIDPLUS permettant de suspendre la commande. Le Fact utilise des substituts en mémoire.
+
+1. Dans la recherche de la messagerie web, sélectionner les deux résultats de la Réception, UID 7 et 8.
+2. Choisir « Déplacer » vers Archive et suspendre le MOVE après la lecture locale des deux UID.
+3. Depuis le second poste IMAP, déplacer le 7 dans Classement sans actualiser la liste du premier poste.
+4. Reprendre le MOVE avec pour seule correspondance 8 → 80. Lire le bilan, les demandes de traitement et les traces.
+5. Pour la recette complémentaire, ramener les messages en Réception depuis leurs dossiers respectifs et vérifier « À traiter ».
+
+1. Rejouer le lot partiel et le témoin selon les critères ci-dessus. 2. Inverser les UID concernés et vérifier que l’échec suit l’UID absent. 3. Avec deux correspondances, obtenir deux succès, deux traitements et deux traces de succès, sans échec. 4. Au retour en Réception, m7 reste à traiter et m8 conserve son traitement, sans autre geste. 5. Vérifier séparément qu’un déplacement complet sans UIDPLUS reste possible.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : hors couloir — correctif de fiabilité d’une fonctionnalité existante
+- **Vague Ségur** : hors Ségur — aucune exigence nouvelle, comportement existant rétabli
+- **Exigences DSR honorées** : non applicable — aucune exigence DSR nouvelle, comportement existant rétabli
+- **INS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Authentification PS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Habilitations** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Interop CI-SIS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Tracé PGSSI-S** : concerné — le défaut porte sur ce point : la correction le rétablit sans l’élargir (voir Analyse technique)
+- **Consentement patient** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Référentiels métier** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Hébergement HDS** : inchangé — aucun nouvel emplacement de données de santé
+- **AIPD / impact RGPD** : inchangé — aucun nouveau traitement de données personnelles
+- **MSSanté** : concerné — le défaut porte sur ce point : la correction le rétablit sans l’élargir (voir Analyse technique)
+- **Sécurité / confidentialité** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+
+Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-597.md.
+
+Empreinte BugHunter 7f5ac197bd80231b74008b5ddec7642ac50d32322b5cec4f6707f08ddba10033
