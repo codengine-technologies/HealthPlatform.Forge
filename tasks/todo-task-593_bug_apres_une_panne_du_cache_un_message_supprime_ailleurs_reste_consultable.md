@@ -1,12 +1,12 @@
 # task-593 — [BUG] Après une panne du cache, un message supprimé ailleurs reste consultable
 
 **Repos**: api-mail
-**Couloir**: forge-2
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
 **Priorité**: **3**
 **Origine**: BugHunter BH-2a4ba7fae620edc7 (P2)
+**Contre-analyse**: registre — 2026-12-23 (mineur, rare)
 
 ## 🩺 Explication métier — Point de vue du médecin
 
@@ -40,6 +40,34 @@ Le test a encore obtenu le texte d’un seul des deux courriers. Défaut reprodu
 ## Périmètre du correctif
 
 Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-2a4ba7fae620edc7).
+
+## Contre-analyse (2026-12-23)
+
+Relue sur `origin/develop` d'api-mail (a0d42a62) : le code cité n'a pas changé depuis le SHA de la preuve.
+
+- **Q1 — Déclencheur.** Il faut que `RemoveAsync` de la seule clé de contenu rende `false` (délai dépassé ou circuit
+  ouvert, `Sdk/Services/ResilientCacheService.cs:124-150`) au moment exact où la relecture du dossier purge un message
+  supprimé ailleurs (`ImapService.cs:515-525`, `MailCacheEviction.cs:17`), puis que Redis réponde de nouveau aux
+  lectures, et que le médecin rouvre ce message depuis une liste restée ancienne avant l'expiration de la copie
+  (15 min absolues, 5 min glissantes : `RedisKeys.cs:255-261`). Circuit ouvert, `GetAsync` ne sert pas non plus la
+  copie : seul un échec ponctuel du retrait, entouré de lectures réussies, déclenche. Trois conditions indépendantes
+  et simultanées (panne passagère, suppression depuis un autre logiciel, réouverture depuis une vue périmée) :
+  **rare**. Aucune donnée comptée (aucune trace de panne Redis consultable depuis la VM).
+- **Q2 — Écran.** Le client Angular sait afficher l'avis de disparition sur un 404 `MESSAGE_NOT_FOUND`
+  (`mail-detail.component.ts:1121`, `problem-details.utils.ts:113`) ; ici il reçoit un 200 et affiche l'ancien
+  contenu du message, celui de la boîte du médecin lui-même. Pas de fuite vers une autre boîte (clé par adresse), pas
+  de perte de courrier. À la prochaine relecture après expiration, l'ouverture rend 404.
+- **Q3 — Voisins.** Même cause sur les 7 appels de `RemoveMailEntriesAsync` / `RemoveMailContentEntryAsync`
+  (`git grep`) : aucun ne regarde le retour. Le résumé IA (`RedisKeys.Mail.Summary`) reste lui aussi en cache après un
+  retrait manqué. Une task devrait traiter la cause (un retrait manqué n'est jamais retenté), pas le seul contenu.
+- **Q4 — Chemin sensible.** Route de lecture du contenu, sans trace (`TraceExempt`). Le correctif ne doit pas rendre
+  la lecture dépendante de Redis (le cache reste optionnel) ni ajouter un aller-retour à la base sur chaque
+  succès de cache de la route la plus fréquente (ouverture d'un message).
+- **Q5 — Test.** Le Fact double le dépôt, la connexion IMAP et le cache : c'est une preuve, pas le test de
+  non-régression. Un cycle écrirait le sien en intégration (règle 1b).
+
+**Gravité** : mineur (ancienne copie de son propre message, aucune perte). **Fréquence** : rare. **Matrice** :
+registre. **Verdict** : registre — décision humaine attendue (`questions/task-593.md`).
 
 ## Titre
 [BUG] Après une panne du cache, un message supprimé ailleurs reste consultable
@@ -328,3 +356,13 @@ Boîte de test en ligne, dossier INBOX, messages fictifs 7 et 8 déjà enrichis,
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-593.md.
 
 Empreinte BugHunter 2a4ba7fae620edc71b1e9117b180763745e39f2f1d0ed6012e91c83a73355000
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-593 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | skipped | 1 min 55 s | — | — | — | contre-analyse : registre, décision humaine requise |
+| /contre-analyse | ok | 1 min 07 s | — | — | — | registre, mineur, rare |
+| **Total cycle** | | **3 min 03 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
