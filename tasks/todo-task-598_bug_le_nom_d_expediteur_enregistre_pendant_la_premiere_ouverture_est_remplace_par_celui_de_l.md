@@ -6,6 +6,7 @@
 **Catégorie**: BUGFIX
 **Priorité**: **3**
 **Origine**: BugHunter BH-1bc5e1bd7ee73f13 (P2)
+**Contre-analyse**: registre — 2026-12-23 (mineur, rare)
 
 ## 🩺 Explication métier — Point de vue du médecin
 
@@ -39,6 +40,18 @@ Le nom enregistré a changé en test. Aucun courrier n’a été envoyé. Défau
 ## Périmètre du correctif
 
 Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-1bc5e1bd7ee73f13).
+
+## Contre-analyse (2026-12-23)
+
+Relecture du code sur `origin/develop` d'api-mail (a0d42a62) : le défaut de code est réel et inchangé depuis le SHA de la preuve.
+
+- **Q1 — Déclencheur.** Le préremplissage tourne dans le middleware, à la première requête de la personne sur la boîte (`UserContextEnricherMiddleware.cs:499-502`), une fois par rattachement (réservation `TryClaimPrefillAsync`). La fenêtre dangereuse va de la lecture de l'identité (`MailboxPrefillService.cs:188`) à son écriture (`:194`) : une lecture de réglage puis cinq requêtes au registre (`MailboxSenderIdentityService.cs:66-74`, deux fois), soit quelques dizaines de millisecondes. L'appel à l'annuaire, seul appel lent, a lieu **avant** cette fenêtre (`ProfileAsync`). La même personne ne peut pas y enregistrer son nom depuis une seconde fenêtre : chacune de ses requêtes passe d'abord par le même middleware, et l'écran Paramètres n'est affiché qu'après la première ouverture. Il faut donc **une autre personne** rattachée à la même boîte organisationnelle, qui enregistre l'identité dans ces quelques millisecondes, alors que l'identité de la boîte est **encore vide** (aucun préremplissage précédent n'a trouvé de structure, et personne ne l'a saisie) et que le profil de la nouvelle personne porte une structure. Aucun comptage fait (pas de base de dev peuplée sur la VM) : raisonnement sur le code. Fréquence : **rare** (course de quelques millisecondes entre deux personnes, sur un état initial lui-même rare).
+- **Q2 — Effet à l'écran.** L'écran Paramètres affiche le nom enregistré (`Client/Mobile/src/app/settings/settings.page.ts:64-66,196`, `Client/Angular/front/libs/mss/src/features/settings/mss-settings.component.html`) ; au rechargement suivant, il montre le nom de la structure publié par l'annuaire. Le prochain envoi porte ce nom dans le `From` (`SmtpService.cs:396-404`). L'adresse ne change pas, et le nom affiché reste celui de la structure dans l'annuaire, pas un nom étranger. La personne peut le ressaisir.
+- **Q3 — Voisins.** Même motif « lire vide puis écrire » pour la signature (`PrefillSignatureAsync`, `:207-216`) : mais la signature appartient à la personne, et une autre personne ne peut pas en créer pour elle ; la même personne ne peut pas y écrire pendant sa première requête. Pas d'autre site de même cause.
+- **Q4 — Chemin sensible.** Le correctif (écriture conditionnelle « seulement si vide » dans `UserSettingsRepository`) touche une donnée de la boîte partagée et sa trace `SenderIdentityChanged` (règle 14) : la trace ne doit être écrite que si l'écriture a eu lieu.
+- **Q5 — Test fourni.** Il double le registre, EF Core est en mémoire, il ne traverse ni HTTP ni PostgreSQL : c'est une preuve, pas le test de non-régression. Un correctif devrait prouver l'écriture conditionnelle sur le vrai PostgreSQL (règle 1b).
+
+**Gravité** : mineur (confirmé, réglage réécrit avec le nom annuaire de la structure, ressaisissable). **Fréquence** : rare. **Issue de la matrice** : registre. **Verdict** : registre.
 
 ## Titre
 [BUG] Le nom d’expéditeur enregistré pendant la première ouverture est remplacé par celui de l’annuaire
@@ -252,3 +265,13 @@ Sur un banc isolé, préparer la boîte organisationnelle dr.exemple@exemple.tes
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-598.md.
 
 Empreinte BugHunter 1bc5e1bd7ee73f13f15dee68cd07fda8ee0e1b2ae44a372f5632944f8df4da0c
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-598 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | skipped | 1 min 15 s | — | — | — | contre-analyse registre : décision humaine requise |
+| /contre-analyse | ok | 58 s | — | — | — | registre, mineur, rare |
+| **Total cycle** | | **2 min 13 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |

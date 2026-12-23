@@ -18029,6 +18029,7 @@
 {"ts":"2026-12-23T03:11:46+01:00","run_id":"-","type":"cmd","task":"e2e-nuit-2026-12-23","step":"e2e-nuit","repo":"client-angular","kind":"e2e","label":"angular","cwd":"/home/forge/e2e-nuit/ws/Client/Angular/front","cmd":"npm run e2e:mss","duration_ms":3015559,"exit_code":0}
 {"ts":"2026-12-23T03:11:48+01:00","run_id":"-","type":"cmd","task":"e2e-nuit-2026-12-23","step":"e2e-nuit","repo":"api-mail","kind":"e2e","label":"gate","cwd":"/home/forge/e2e-nuit/ws/Api/Mail","cmd":"dotnet /home/forge/e2e-nuit/ws/Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog /home/forge/e2e-nuit/ws/Api/Mail/e2e/scenarios.yml --report mobile=/home/forge/e2e-nuit/out/2026-12-23/mobile-report.json --report angular=/home/forge/e2e-nuit/out/2026-12-23/angular-report.json --out /home/forge/e2e-nuit/out/2026-12-23/e2e-log.md","duration_ms":665,"exit_code":0}
 {"ts":"2026-12-23T03:11:49+01:00","run_id":"-","type":"step","task":"e2e-nuit-2026-12-23","step":"e2e-nuit","status":"ok","note":"verdict vert","iterations":null,"duration_ms":5333423}
+{"ts":"2026-12-23T15:30:50+01:00","run_id":"-","type":"step_start","task":"task-600","step":"start"}
 {"ts":"2026-12-23T15:24:37+01:00","run_id":"-","type":"step_start","task":"task-593","step":"start"}
 {"ts":"2026-12-23T15:24:42+01:00","run_id":"-","type":"step_start","task":"task-594","step":"start"}
 {"ts":"2026-12-23T15:24:27+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-595","step":"start"}
@@ -18057,6 +18058,9 @@
 {"ts":"2026-12-23T12:12:13+01:00","run_id":"-","type":"step","task":"recette-bughunter-v3","step":"recette-v3","status":"changes","note":"9/10 conformes ; Karma corrigé localement, rejeu après push","iterations":null,"duration_ms":671831}
 {"ts":"2026-12-23T12:14:29+01:00","run_id":"-","type":"step_start","task":"recette-bughunter-v3","step":"recette-v3"}
 {"ts":"2026-12-23T12:16:06+01:00","run_id":"-","type":"step","task":"recette-bughunter-v3","step":"recette-v3","status":"ok","note":"10/10 conformes après correctif Karma","iterations":null,"duration_ms":96931}
+{"ts":"2026-12-23T15:25:29+01:00","run_id":"-","type":"step_start","task":"task-596","step":"contre-analyse"}
+{"ts":"2026-12-23T15:26:34+01:00","run_id":"-","type":"step","task":"task-596","step":"contre-analyse","status":"ok","note":"registre, mineur, rare","iterations":null,"duration_ms":64312}
+{"ts":"2026-12-23T15:26:35+01:00","run_id":"-","type":"step","task":"task-596","step":"start","status":"skipped","note":"contre-analyse : registre, décision humaine requise","iterations":null,"duration_ms":105642}
 {"ts":"2026-12-23T15:25:24+01:00","run_id":"-","type":"step_start","task":"task-593","step":"contre-analyse"}
 {"ts":"2026-12-23T15:26:32+01:00","run_id":"-","type":"step","task":"task-593","step":"contre-analyse","status":"ok","note":"registre, mineur, rare","iterations":null,"duration_ms":67906}
 {"ts":"2026-12-23T15:26:33+01:00","run_id":"-","type":"step","task":"task-593","step":"start","status":"skipped","note":"contre-analyse : registre, décision humaine requise","iterations":null,"duration_ms":115171}
@@ -18064,3 +18068,8 @@
 {"ts":"2026-12-23T15:25:17+01:00","run_id":"-","type":"step","task":"task-594","step":"start","status":"ok","note":"","iterations":null,"duration_ms":34565}
 {"ts":"2026-12-23T15:30:39+01:00","run_id":"-","type":"step_start","task":"task-597","step":"start"}
 {"ts":"2026-12-23T15:30:58+01:00","run_id":"-","type":"step_start","task":"task-597","step":"contre-analyse"}
+{"ts":"2026-12-23T15:30:44+01:00","run_id":"-","type":"step_start","task":"task-598","step":"start"}
+{"ts":"2026-12-23T15:31:00+01:00","run_id":"-","type":"step_start","task":"task-598","step":"contre-analyse"}
+{"ts":"2026-12-23T15:31:44+01:00","run_id":"-","type":"step","task":"task-600","step":"start","status":"ok","note":"","iterations":null,"duration_ms":53925}
+{"ts":"2026-12-23T15:31:59+01:00","run_id":"-","type":"step","task":"task-598","step":"contre-analyse","status":"ok","note":"registre, mineur, rare","iterations":null,"duration_ms":58109}
+{"ts":"2026-12-23T15:31:59+01:00","run_id":"-","type":"step","task":"task-598","step":"start","status":"skipped","note":"contre-analyse registre : décision humaine requise","iterations":null,"duration_ms":75529}
