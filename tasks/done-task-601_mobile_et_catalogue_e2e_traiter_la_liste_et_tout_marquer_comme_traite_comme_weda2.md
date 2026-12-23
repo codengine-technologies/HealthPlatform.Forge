@@ -388,6 +388,7 @@ Socle + 2 scénarios créés : E2E-FOLDER-009, E2E-TRIAGE-002
 | /lint-mobile | ok | 31 s | — | — | — | lint clean |
 | /e2e | ok | 3 min 39 s | — | — | — | e2e ×2 (3 min 09 s) |
 | /review | ok | 3 min 57 s | 3 (1 min 04 s) | 3 (5 min 01 s) | — | client-mobile 1B/1T, client-angular 2B/2T |
-| **Total cycle** | | **24 min 41 s** | **7 (3 min 30 s)** | **9 (44 min 00 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 46 s | — | — | — | — |
+| **Total cycle** | | **25 min 27 s** | **7 (3 min 30 s)** | **9 (44 min 00 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : capture ×6 (38 min 53 s), lint ×2 (33 s)

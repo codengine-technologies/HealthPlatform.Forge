@@ -2,14 +2,15 @@
 
 > **Statut** : 🟡 Les 12 fonctionnalités retenues sont validées. Le correctif de lecture des réponses envoyées
 > à sa propre boîte attend la validation du praticien (task-556), comme celui de l'assistant ouvert depuis
-> une sélection pendant la vue chat (task-591). La relance sans réponse et les notes
+> une sélection pendant la vue chat (task-591), et comme l'alignement de l'application mobile sur « Tout marquer comme
+> traité » et le menu « ⋯ » de la liste (task-601). La relance sans réponse et les notes
 > internes ont été retirées du périmètre.
 > Le 2026-11-12, toutes les features prévues avaient
 > été retirées du backlog ; une partie y est revenue le 2026-11-13.
-> **Version** : 0.17
+> **Version** : 0.18
 > **Auteur** : PO forge (task-453)
 > **Modèle** : task-driven
-> **Dernière mise à jour** : 2026-12-22
+> **Dernière mise à jour** : 2026-12-23
 > **Vue ingénierie** : [E024-Changelogs.md](E024-Changelogs.md)
 
 ---
@@ -27,7 +28,7 @@
 - [7. Contraintes et hypothèses](#7-contraintes-et-hypothèses)
 - [8. Critères d'acceptation de l'EPIC](#8-critères-dacceptation-de-lepic)
 - [9. Hors périmètre](#9-hors-périmètre)
-- [État de couverture (2026-12-20)](#état-de-couverture-2026-12-22)
+- [État de couverture (2026-12-23)](#état-de-couverture-2026-12-23)
 - [Synthèse fonctionnelle des changelogs](#synthèse-fonctionnelle-des-changelogs)
 
 <!-- toc:end -->
@@ -89,7 +90,7 @@ disparaissent jamais parce que le message a été rangé ailleurs, depuis la pla
 | Lecture des réponses envoyées à sa propre boîte | Ouvrir le fil pour marquer la copie reçue comme lue. La réponse apparaît une seule fois dans la conversation. | task-556 | 🟡 Correctif en attente de validation |
 | Assistant ou conversation : le dernier geste l'emporte | Sur l'application web, en vue Conversation, demander l'assistant sur des messages sélectionnés alors qu'un fil est ouvert : l'assistant remplace la conversation et travaille sur la sélection. Le fermer ramène le volet habituel. Ouvrir ensuite un fil remplace l'assistant, qui ne revient pas quand on quitte le fil | task-591 | 🟡 Correctif en attente de validation |
 | Page d'arrivée au choix | Choisir, dans ses paramètres, la page sur laquelle la messagerie s'ouvre : le tableau de bord ou la liste des messages. Le choix se fait par deux cartes illustrées, s'enregistre d'un geste et vaut à la prochaine entrée, sur l'application web, dans Weda et sur l'application mobile (onglets « Accueil » et « Messages »). Il est propre à la personne, dans la boîte ouverte. Tant que rien n'est choisi, rien ne change. Un lien direct vers un message ou l'envoi d'un document depuis Weda l'emporte toujours | task-504 | ✅ Livrée et validée |
-| Actions de dossier | Dans le menu ⋯ du dossier, marquer tous les messages comme lus ou traités, ou afficher les résultats à acquitter. Le compteur choisi détermine la première action proposée. « Annuler » permet de revenir sur la lecture ou le traitement juste après le geste. La pastille du dossier suit le geste aussitôt. | task-524, task-532 | ✅ Livrée et validée |
+| Actions de dossier | Dans le menu ⋯ du dossier, marquer tous les messages comme lus ou traités, ou afficher les résultats à acquitter. Le compteur choisi détermine la première action proposée. « Annuler » permet de revenir sur la lecture ou le traitement juste après le geste. La pastille du dossier suit le geste aussitôt. Quand rien ne peut être marqué comme traité, la fenêtre dit pourquoi et mène aux résultats à acquitter. Sur l'application mobile comme sur le web, les traitements de la liste (« Traiter les messages de la vue », « Traiter les résultats sans anomalie ») sont dans le « ⋯ » au bout de la rangée des filtres | task-524, task-532, task-601 | ✅ Livrée et validée — alignement mobile en attente de validation (task-601) |
 
 ---
 
@@ -201,6 +202,8 @@ praticien le souhaite, mais il n'encombre ni « Bio à acquitter » ni le tablea
 
 - [x] Les douze fonctionnalités retenues sont livrées et validées par l’humain.
 - [ ] Le praticien confirme la lecture de la copie reçue sur le web et sur mobile (task-556).
+- [ ] Le praticien retrouve sur mobile les mêmes textes et les mêmes nombres que sur le web pour « Tout marquer
+      comme traité » et les traitements de la liste (task-601).
 - [x] Un acquittement de biologie et un rattachement manuel survivent au rangement d'un message depuis un autre
       logiciel (vérifié automatiquement sur l'application mobile et sur l'application web, task-453).
 - [x] Le praticien voit, en ouvrant sa boîte, ce qui reste à traiter et par qui.
@@ -219,7 +222,7 @@ praticien le souhaite, mais il n'encombre ni « Bio à acquitter » ni le tablea
 
 ---
 
-## État de couverture (2026-12-22)
+## État de couverture (2026-12-23)
 
 | Feature | Statut | Couverture | Tasks contributives |
 |---|---|---|---|
@@ -237,10 +240,11 @@ praticien le souhaite, mais il n'encombre ni « Bio à acquitter » ni le tablea
 | Lecture des réponses envoyées à sa propre boîte | 🟡 Correctif en attente de validation | 100 % livré | task-556 |
 | Assistant ou conversation : le dernier geste l'emporte | 🟡 Correctif en attente de validation | 100 % livré | task-591 |
 | Page d'arrivée au choix | ✅ Livrée et validée | 100 % | task-504 |
-| Actions de dossier | ✅ Livrée et validée | 100 % | task-524, task-532 |
+| Actions de dossier | ✅ Livrée et validée — alignement mobile en attente de validation | 100 % livré | task-524, task-532, task-601 |
 
 **12 fonctionnalités validées sur 12 retenues.** La recette du correctif de lecture des réponses
-envoyées à sa propre boîte reste à faire sur le web et sur mobile, et celle du correctif de l'assistant sur le web.
+envoyées à sa propre boîte reste à faire sur le web et sur mobile, celle du correctif de l'assistant sur le web, et
+celle de l'alignement mobile des actions de dossier et des traitements de la liste (task-601).
 
 ---
 
@@ -386,6 +390,14 @@ envoyées à sa propre boîte reste à faire sur le web et sur mobile, et celle 
   pendant qu'un fil est ouvert affiche l'assistant, qui travaille sur ces messages ; le fermer ramène le volet
   habituel. Ouvrir un fil pendant que l'assistant est ouvert affiche la conversation, et l'assistant ne réapparaît
   plus quand on la quitte. Un parcours automatique vérifie les deux sens (task-591).
+
+- **v0.18 — L'application mobile traite la liste comme le web.** « Tout marquer comme traité » ne propose plus de
+  « marquer 0 message » : quand rien ne peut l'être, la fenêtre dit pourquoi (par exemple, un résultat reste à
+  acquitter), ne propose que « Fermer » et « Voir les résultats à acquitter », qui ouvre leur file sans rien acquitter.
+  Le raccourci « Voir les N résultats à acquitter » passe en tête du menu quand ces résultats font la majorité du
+  compteur « À traiter ». Les traitements de la liste quittent le haut de la liste pour le « ⋯ » de la rangée des
+  filtres, et la vue d'une seule étiquette se traite comme le menu de cette étiquette : la confirmation dit ce qui
+  sera traité et ce qui reste. Deux parcours automatiques le vérifient sur les deux applications (task-601).
 
 ### Conformité réglementaire
 

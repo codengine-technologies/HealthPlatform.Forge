@@ -834,6 +834,25 @@
   affiché, puis assistant qui réapparaît), puis vert. Porte finale verte sur `socle,E2E-AI-003`, un flaky connu
   (E2E-COMPOSE-001 angular, 12 occurrences). Sonar sans objet (aucun fichier C#), lint MSS propre.
 
+### v0.18 — task-601 — Mobile et catalogue e2e : traiter la liste et « Tout marquer comme traité » comme weda2 (client-mobile, catalogue api-mail, tests weda2)
+
+- État `done`, recette humaine en attente. PR [api-mail #441](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/441)
+  (catalogue seul), [client-mobile #163](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/163) et
+  [weda2 #12857](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12857) (tests e2e seuls ; le
+  comportement weda2 est arrivé sur `feature/nova-mss-weda-integration` le 2026-12-23, hors chaîne, sur décision humaine).
+- client-mobile : `services/folder-actions.ts` porté de weda2 (libellé « Voir le(s) N résultat(s) à acquitter », ordre,
+  `question()` à zéro avec et sans raisons) ; `FolderActionService` (nouveau, extrait de `MailFolderListComponent` :
+  aperçu, confirmation « Fermer » / « Voir les résultats à acquitter » sans « Confirmer », file, application, annulation) ;
+  `MailHandlingMenuComponent` (`mss-mail-handling-menu`, menu « ⋯ » de la rangée des filtres de `inbox.page`) ; boutons
+  de traitement retirés de `mail-list`.
+- Tests : 10 preuves par mutation des tests unitaires et de composant mobile, toutes rouges ; suite mobile 2 602 verts ;
+  api-mail inchangé hors catalogue (suite complète verte) ; mss-lib vert après synchronisation (correctif humain
+  `e0909e7b` des tests `design-tokens` et `mail-button-names`, rouges sur la branche d'intégration).
+- E2E : `E2E-TRIAGE-002` v2 et `E2E-FOLDER-009` v1 (mobile et angular requis). FOLDER-009 vu rouge sur le mobile non
+  corrigé, puis par mutation du geste et du filtre de la file sur les deux clients (deux reprises de revue). Porte
+  verte sur `socle,E2E-FOLDER-009,E2E-TRIAGE-002`, parité verte, aucun flaky. Sonar et mutation sans objet (aucun
+  fichier C#), lint propre. Stitch : écran `mail-handling-menu` non matérialisé (timeout), prompt consigné.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -912,6 +931,7 @@
 | `api-mcp` `ReplyTools.ReplyQuotedTextAsync` | repli sur le message entier (404, 503) | task-488 |
 | weda2 et client-mobile : rédaction (citation, case, « Citation retirée ») et vue chat (case sous la saisie) | citation de réponse côté clients | task-488 |
 | `ConversationService`, `mail-conversation.component.ts`, `conversation-chat.page.ts`, `mail-state.service.ts` | Lecture des copies reçues et mise à jour du compteur | task-556 |
+| client-mobile `services/folder-action.service.ts`, `services/folder-actions.ts`, `components/mail-handling-menu/` | actions de dossier et traitements de la liste alignés sur weda2 | task-601 |
 
 ---
 
@@ -949,3 +969,4 @@
 | task-488 | Réponse : ne citer que le message d'origine — texte propre, case « Inclure le message d'origine », retrait vers un destinataire nouveau, attente du texte en cours d'analyse et refus 503 ; E2E-QUOTE-001/002/003 | `archived` (PRs #84, #407, #17, #153, Azure 12529) |
 | task-556 | Lecture de la copie reçue à l’ouverture du fil, bulle unique et compteur du dossier actualisé | `done` (PRs #423, #162, Azure 12704) |
 | task-591 | L'assistant IA ouvert depuis une sélection remplace la vue chat, et la vue chat ouverte ensuite ferme l'assistant (weda2) ; E2E-AI-003 | `done` (PRs #433, Azure 12789) |
+| task-601 | Mobile aligné sur weda2 : « Tout marquer comme traité » dit pourquoi, menu « ⋯ » des traitements de la liste ; E2E-TRIAGE-002 v2, E2E-FOLDER-009 | `done` (PRs #441, #163, Azure 12857) |
