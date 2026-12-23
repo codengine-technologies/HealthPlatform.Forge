@@ -53,6 +53,24 @@ def spec(code):
     return code
 
 
+VITE_DIRS = ('.vite-temp', '.vite')
+
+
+def vite(root):
+    """Vite compile vitest.config.ts dans node_modules/.vite-temp et garde son cache dans node_modules/.vite : le clone
+    est en lecture seule dans la cage (ENOENT sur mkdir, profil weda2, BH-7cb3d54a71e0cdc0, 2026-12-23). Seuls ces
+    deux dossiers sont rendus inscriptibles."""
+    modules = root / 'front' / 'node_modules'
+    require(modules.is_dir() and not modules.is_symlink())
+    binds = []
+    for name in VITE_DIRS:
+        folder = modules / name
+        require(not folder.is_symlink())
+        folder.mkdir(exist_ok=True)
+        binds += ['--bind', str(folder), str(folder)]
+    return binds
+
+
 def tail(result):
     """Fin expurgée de la sortie d'un rejeu client sans rapport : sans elle, l'échec reste inexplicable
     (profil weda2, 2026-12-23). La cause est encore expurgée par le coordinateur."""
@@ -133,9 +151,8 @@ def replay(request, root, ws):
             cmd[-1] = '--outputFile=' + (Path.home() / '.codex/result.json').as_posix()
         argv = protected(ws, Path(home), cmd, git_dirs=audit.clone_git_dirs(ws))
         argv[argv.index('--chdir') + 1] = str(cwd)
-        if mobile:
-            i = argv.index('--unshare-all')
-            argv[i:i] = browser(root, Path(home))
+        i = argv.index('--unshare-all')
+        argv[i:i] = browser(root, Path(home)) if mobile else vite(root)
         result = subprocess.run(argv, capture_output=True, timeout=300, text=True)
         require(target.read_text('utf8') == code)
         audit.safe_git(root, 'diff', '--exit-code', 'HEAD')

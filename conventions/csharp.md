@@ -4310,3 +4310,24 @@ disaient « Delegate ».
 **Preuve** : `MailboxPrefillIntegrationTests.AttachDelegationFromTheOpenPersonalMailbox_…` et
 `ActsOnADelegatedMailbox_FromTheOpenPersonalMailbox_AreTracedWithTheDelegateRole` (vraie route, vrai registre
 PostgreSQL, vrai `AuditService`), rouges sur `develop` (« Holder »), verts après le correctif.
+
+---
+
+## resultat-rendu-reaccepte — une route dont le résultat sert de corps à une autre respecte la borne de cette autre
+
+**Occurrences : 1** (task-595, BugHunter BH-36fa4035019f4c88)
+
+« Traiter les N messages affichés » d'une vue par étiquette n'était pas borné, alors que son résultat est le corps
+d'« Annuler » (`PUT emails/status/handled/undo`), borné à `BulkMailActionRequestDto.MaxItems`. À 2 001 messages, le
+traitement réussissait, puis son annulation était refusée en 400 : les messages restaient traités. Les précédents du
+fil (task-493) pouvaient aussi faire dépasser la borne à un lot de moins de 2 000 messages désignés.
+
+**Consigne** :
+- Quand le résultat d'une route est renvoyé tel quel à une autre (annuler, confirmer, reprendre), la première
+  contrôle **avant toute écriture** la borne et les règles de validation de la seconde, sur ce qu'elle rendra
+  effectivement, extensions comprises (fil, copies). Le refus est un 400 qui dit comment réduire la sélection.
+- Le test d'intégration joue l'aller **et** le retour à la borne exacte (N accepté puis annulé), et à N + 1 (refusé,
+  rien d'écrit).
+
+**Preuve** : `FolderOperationsEndToEndTests.HandlingATagViewBeyondTheUndoBound_…` (rouge en retirant le garde
+`MailHandlingService.EnsureUndoable`), `MailHandlingServiceTests.MarkHandledBulkAsync_WithThread_PredecessorsThatTakeTheBatchOverTheUndoBound_…`.

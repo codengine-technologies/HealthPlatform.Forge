@@ -42,6 +42,45 @@ class Protocol(unittest.TestCase):
                 policy.check_test(diff(), bad, 'SETUP')
         policy.check_test(diff(), diff(SIX), 'SETUP')
 
+    def test_double_may_simulate_outage_outside_fact(self):
+        # Option A, décision humaine du 2026-12-23 : BH-2cb7 et BH-785b ne pouvaient pas prouver une coupure IMAP.
+        def with_double(fact_line=None, double=('if (coupure) throw new IOException("Coupure");', 'return;')):
+            code = list(GENERIC_CODE)
+            code.insert(5, fact_line or 'Assert.NotNull(corbeille);')
+            code[-1:-1] = ['}', 'public class FausseBoite {', 'public void Marquer(bool coupure) {', *double]
+            return generic_diff(code)
+        policy.check_test(generic_diff(), with_double(), 'TEST')
+        for bad in (with_double(fact_line='if (coupure) throw new IOException("Coupure");'),
+                    with_double(fact_line='return;'),
+                    with_double(double=('try { Marquer(); } catch { }',)),
+                    with_double(double=('var f = File.ReadAllText("x");',))):
+            with self.assertRaises(ValueError):
+                policy.check_test(generic_diff(), bad, 'TEST')
+
+    def test_dotnet_controls_are_in_protocol(self):
+        text = (Path(policy.__file__).parent / 'V3-protocol.md').read_text('utf8')
+        rule = text[text.index('- Contrôle mécanique de SETUP et TEST'):text.index('- CLIENT')]
+        for word in (*policy.CS_FORBIDDEN, 'catch', 'Assert.True(true)', 'if', 'throw', 'return;', '#pragma', '/*'):
+            self.assertIn(word, rule, word)
+        client = text[text.index('- CLIENT'):]
+        self.assertIn('reprends à l\'identique chacune de ses lignes expect', client)
+
+    def test_vite_dirs_writable_in_cage(self):
+        # BH-7cb3d54a71e0cdc0, 2026-12-23 : ENOENT sur mkdir node_modules/.vite-temp, clone en lecture seule.
+        from . import clients
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with self.assertRaises(ValueError):
+                clients.vite(root)
+            modules = root / 'front' / 'node_modules'
+            modules.mkdir(parents=True)
+            args = clients.vite(root)
+            for name in ('.vite-temp', '.vite'):
+                folder = str(modules / name)
+                self.assertTrue((modules / name).is_dir())
+                self.assertIn(['--bind', folder, folder], [args[i:i+3] for i in range(0, len(args), 3)])
+            self.assertEqual(len(args), 6)
+
     def test_client_forbidden_words_are_in_protocol(self):
         # BH-d285080752cc8529, 2026-12-23 : Codex a nommé HttpClient faute de connaître la liste.
         from . import clients
