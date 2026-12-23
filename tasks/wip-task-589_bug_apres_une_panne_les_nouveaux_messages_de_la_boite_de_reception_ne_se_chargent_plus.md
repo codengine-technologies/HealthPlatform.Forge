@@ -2,11 +2,42 @@
 
 **Repos**: api-mail
 **Couloir**: forge-4
+**Synchronisations**: 1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
 **Priorité**: **2**
 **Origine**: BugHunter BH-70a53e98b2ef8e64 (P1)
+
+## 🩺 Explication métier — Point de vue du médecin
+
+### Imaginez la situation
+
+Vous ouvrez un courrier au moment où la messagerie rencontre une panne brève. Le service revient et un autre courrier arrive.
+
+### Le problème
+
+Vous pouvez relire le premier courrier, mais le chargement du suivant peut rester bloqué.
+
+### Le risque pour vous
+
+Vous pourriez croire que rien de nouveau n’est arrivé ou devoir revenir plusieurs fois dans votre boîte.
+
+### Le comportement attendu
+
+Une fois le service rétabli, vous devez pouvoir consulter les nouveaux courriers sans redémarrage.
+
+### Comment vérifier la correction
+
+1. Demandez à l’équipe de test de simuler la panne pendant le chargement d’un courrier fictif.
+2. Après la reprise, rouvrez ce courrier et faites-en envoyer un autre.
+3. Actualisez la même boîte de réception. Vérifiez que vous pouvez lire les deux courriers.
+
+### Niveau de preuve
+
+Le chargement suivant restait bloqué en test. Défaut reproduit lors de deux essais automatisés. Le test a ensuite réussi après correction. Le résultat à l’écran reste à vérifier.
+
+## Périmètre du correctif
 
 Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-70a53e98b2ef8e64).
 
@@ -395,3 +426,28 @@ Socle + 0 scénarios créés
 
 ## PRs
 - `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/436 — label `awaiting-human-merge`
+
+### Passage 3 (synchronisation avec develop, demandée par l'humain le 2026-12-23) — CHANGES REQUESTED
+La PR api-mail #436 est `CONFLICTING` depuis le merge de task-587 (#434). Sa CI était verte et la nuit e2e du
+2026-12-23 est verte : seule la fusion manque.
+- Dépôt : `api-mail`, branche `fix/hpf-task-589-bug-apres-une-panne-les-nouveaux`, partie de `eb43f660`.
+- Commits arrivés sur `origin/develop` depuis : `15442217` (task-585, #431), `ef4419c7` (task-591, #433),
+  `6a6ab174` (task-587, #434) et `e6b50c37` (task-588, #435).
+- Fichier en conflit (add/add), le seul selon `git merge-tree` : `tests/mss.mail.api.tests/BugHunterTests.cs`. Les deux
+  côtés y déclarent la **même** classe `mss.mail.api.tests.BugHunterTests` :
+  - develop (task-587) : test `MarquageLuGroupeEnLigneEmetUneTraceDeLecture` ;
+  - la task : test `LaReceptionResteLisibleApresUnePanneDeLiberationRedis`.
+
+  **Garder les deux tests** (`agents/develop.md` Step 4, point 2b, depuis le 2026-12-23) :
+  - le fichier de develop reste tel quel ;
+  - le test de la task passe dans un fichier neuf dont le nom et la classe disent son comportement (par exemple
+    `ReceptionApresPanneLiberationRedisTests`), nom du test inchangé, classe absente de `origin/develop` ;
+  - le `## Develop log` cite le nouveau nom complet du test.
+
+#### À corriger par la reprise
+- S1 — synchroniser `api-mail` avec `origin/develop` (`/develop task-589 --synchro`), garder les deux tests comme
+  décrit ci-dessus, puis rejouer le build et la suite complète. Ensuite `/review --code` sur la seule résolution, puis
+  la validation finale, qui remet la PR #436 à jour. La CI de la PR doit repasser au vert.
+
+#### Arbitrage humain
+Aucun nouveau. Synchronisation demandée par l'humain le 2026-12-23 (`/pilote --reprendre task-589`).
