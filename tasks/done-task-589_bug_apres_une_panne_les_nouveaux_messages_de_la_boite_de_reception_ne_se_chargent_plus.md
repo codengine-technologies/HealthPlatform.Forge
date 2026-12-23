@@ -309,9 +309,9 @@ Empreinte BugHunter 70a53e98b2ef8e6494589ce8ed0aa89c7c69331213b06241be524ba48049
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 16 s | — | — | — | e2e ×4 (6 min 31 s) |
-| /review | ok | 31 min 46 s | 1 (35 s) | 1 (30 min 16 s) | — | api-mail 1B/1T |
+| /review | ok | 29 s | 1 (35 s) | 1 (30 min 16 s) | — | api-mail 1B/1T |
 | /mutation | skipped | 0.1 s | — | — | — | synchronisation, mutation non rejouée |
-| **Total cycle** | | **1 h 09 min** | **5 (5 min 37 s)** | **9 (2 h 41 min)** | **2 (1 min 09 s)** | |
+| **Total cycle** | | **38 min 34 s** | **5 (5 min 37 s)** | **9 (2 h 41 min)** | **2 (1 min 09 s)** | |
 
 ## Develop log
 - Repos touched : api-mail
@@ -512,3 +512,11 @@ Aucun nouveau. Synchronisation demandée par l'humain le 2026-12-23 (`/pilote --
 - contract_impact (après fusion) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact. Les avertissements de lecture tolérante sont sans effet.
 - Relecteur : revue de la résolution seule (diff d'une ligne), sans sous-agent. Serena : non sollicité, `git grep` utilisé.
 - Bloquants : aucun.
+
+### Passage 5 (validation finale après la synchronisation 1) — APPROVED
+- Build + tests : vert de /develop réutilisé (api-mail 684ca42e, `green.py check`). `origin/develop` n'a pas avancé depuis la fusion.
+- Diff depuis l'approbation (684ca42e) : aucun commit.
+- DOD : 5/5, inchangé. Le Fact BugHunter s'appelle désormais `mss.mail.api.tests.ReceptionApresPanneLiberationRedisTests.LaReceptionResteLisibleApresUnePanneDeLiberationRedis`, toujours vert.
+- E2E : **vert** après synchronisation (socle + E2E-AI-003 apporté par develop, deux voies, parité verte, 0 flaky).
+- contract_impact : api-mcp, client-mobile, client-angular, aucun impact.
+- PR api-mail #436 : de nouveau MERGEABLE. CI `build` verte sur 684ca42e. Corps mis à jour (en-tête de synchronisation, nouveau nom du test, e2e). Label `awaiting-human-merge` conservé.
