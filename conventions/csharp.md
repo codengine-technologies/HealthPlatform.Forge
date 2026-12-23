@@ -4379,3 +4379,23 @@ rendait 200 avec un UID 0 dans le même cas. Trois routes partageaient la cause.
 **Preuve** : `FolderOperationsEndToEndTests.*_AMessageMovedElsewhereByAnotherClient_*` (bulk-actions, bulk/move,
 move unitaire), rouges par mutation du verdict (`ConfirmedMove`, garde UIDPLUS du déplacement unitaire) et du filtre
 du geste (`PrepareMoveGestureAsync`) ; `ImapFolderServiceConfirmedMoveTests`.
+
+---
+
+## canal-d-audit-partage-sature — un test d'intégration qui trace en masse vide ses traces du canal partagé
+
+**Occurrences : 1** (task-595, `/sonar` — 3 rouges reproductibles en Release dans `FolderOperationsEndToEndTests`,
+verts isolés)
+
+Le canal d'audit (`Channel<MssAuditTrace>`) de la fixture est **borné** (`AuditOptions.ChannelCapacity`, 1 000), partagé
+par toute la classe, et aucun service de fond ne le vide. Un test qui trace plus que la capacité (task-595 : 2 000
+traitements puis 2 000 annulations) le remplit : `AuditService` envoie alors les traces suivantes au débordement, et les
+tests qui suivent ne trouvent plus les leurs (`TakeTraces`, `PersistAndReadJournalAsync` rendent une liste vide). L'ordre
+d'exécution décide du test lésé : la suite Debug était verte, la passe OpenCover de `/sonar` rouge.
+
+**Consigne** :
+- Un test qui écrit des centaines de traces retire celles de **sa** boîte du canal en fin de test, dans un `finally`
+  (`DrainTracesOfTheMailbox`, `FolderOperationsEndToEndTests.HandlingUndoBound.cs`), et remet les autres.
+- Un rouge « collection vide » sur des traces, vert en isolé, désigne d'abord un test voisin qui a saturé le canal.
+
+**Preuve** : classe `FolderOperationsEndToEndTests` en Release, 3 rouges avant le `finally`, 182 verts après.

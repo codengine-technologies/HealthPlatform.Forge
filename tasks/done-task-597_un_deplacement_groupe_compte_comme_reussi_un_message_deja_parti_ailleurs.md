@@ -354,6 +354,60 @@ Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). 
 
 Empreinte BugHunter 7f5ac197bd80231b74008b5ddec7642ac50d32322b5cec4f6707f08ddba10033
 
+## Mutation log
+
+**Mutation : 63,0 %** (partiel : borne de durée atteinte) — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `f1f5d35e` (base `origin/develop`)
+- Projets de tests : `mss.mail.api.tests`, `mss.mail.application.tests` (tests d'intégration hors périmètre)
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 1201 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Api/Controllers/V1/MailController.cs` | 276 | 144 | 18 | 63,0 % | 2 |
+| `src/Api/DependencyInjection.cs` | 0 | 0 | 0 | — | 0 |
+
+Non mutés (borne de durée) : `src/Application/Models/MoveOutcome.cs`, `src/Application/Services/Implementation/BulkMailActionService.cs`, `src/Application/Services/Implementation/ImapFolderService.cs`, `src/Application/Services/Implementation/MailHandlingService.cs`, `src/Application/Services/Interfaces/IImapFolderService.cs`, `src/Application/Services/Interfaces/IMailHandlingService.cs`.
+
+### Survivants sur les lignes modifiées
+
+| Site | Statut | Mutateur | Avant → après |
+|---|---|---|---|
+| `src/Api/Controllers/V1/MailController.cs:2185` | Survived | Statement mutation | `await onTidied([(uint)emailid]);` → `;` |
+| `src/Api/Controllers/V1/MailController.cs:2231` | Survived | Statement mutation | `await onTidied(result.Value.MovedUids);` → `;` |
+
+Autres survivants (reste des fichiers modifiés) : 160.
+
+## E2E log
+
+Socle + 0 scénarios créés — aucun identifiant ajouté ni monté de version (`scenarios.yml` inchangé).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 56 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 2 min 54 s |
+
+- Phases (mobile) : montage 116 s (build 46 + reset 1 + apphost 34 + seed 35), suite 44 s, parité 1 s, démontage 1 s
+
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ fix/hpf-task-597-un-deplacement-groupe-compte-comme (identique à origin/develop)
+- Quarantaines : aucune
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun (aucun client touché)
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-597 --sync` — ne pas éditer à la main)*
@@ -365,7 +419,12 @@ Empreinte BugHunter 7f5ac197bd80231b74008b5ddec7642ac50d32322b5cec4f6707f08ddba1
 | /develop | ok | 1 h 32 min | 9 (4 min 17 s) | 5 (1 h 10 min) | — | api-mail 9B/5T |
 | /review-code | ok | 2 min 47 s | — | — | — | — |
 | /sonar | ok | 41 min 31 s | 1 (1 min 39 s) | 5 (36 min 27 s) | 2 (1 min 20 s) | 1 itération(s), api-mail 1B/5T |
-| **Total cycle** | | **2 h 20 min** | **10 (5 min 57 s)** | **10 (1 h 46 min)** | **2 (1 min 20 s)** | |
+| /mutation | ok | 20 min 07 s | — | — | — | mutation ×1 (20 min 02 s), partiel, 63,0 % sur 1 fichier |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 3 min 22 s | — | — | — | e2e ×2 (2 min 57 s) |
+| /review | ok | 54 s | — | — | — | — |
+| **Total cycle** | | **2 h 45 min** | **10 (5 min 57 s)** | **10 (1 h 46 min)** | **2 (1 min 20 s)** | |
 
 ## Branches
 - `api-mail` (pushed) : fix/hpf-task-597-un-deplacement-groupe-compte-comme — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-597-un-deplacement-groupe-compte-comme
@@ -427,6 +486,15 @@ Empreinte BugHunter 7f5ac197bd80231b74008b5ddec7642ac50d32322b5cec4f6707f08ddba1
 
 - A1 — `PUT …/emails/bulk/move` répond 200 `[]` quand aucun message n'a été déplacé (forme de la réponse gardée, contre-analyse du 2026-12-23). Recommandation de la forge : garder ; le geste et la trace sont justes, et la liste se relit à la synchronisation. Un statut d'échec changerait le contrat lu par les deux clients.
 
+### Validation finale — APPROVED
+
+- Build + tests : vert de /sonar réutilisé (api-mail `f1f5d35e`, `green.py check` 0).
+- DoD : preuve BugHunter rouge puis verte ✓ ; tests unitaires ✓ ; intégration des trois routes, rouge puis vert ✓ ; scénario e2e sans objet (catalogue inchangé, socle vert sur les deux clients) ✓ ; prévention `conventions/csharp.md` ✓.
+- 4b : `## E2E log` vert, socle + 0 scénario créé, catalogue identique à `origin/develop`.
+- 4c : api-mcp, client-mobile, client-angular — aucun impact.
+- Diff depuis l'approbation : fusion d'`origin/develop` seulement (`588b4b28`, task-594, sans conflit), aucun code de la task modifié : pas de relecture supplémentaire.
+- Manual Test Plan : filtre corrigé dans le corps de la PR (`mss.mail.api.tests.Controllers.V1.BulkMovePartialMapTests…`).
+
 ## Sonar log
 - Serveur 26.12.0 (`sonar.token`). Analyse complète sur api-mail `f1f5d35e` : build Release, cinq suites avec couverture OpenCover (domain 389, application 5 017, infrastructure 765, api 1 538, integration 1 712, toutes vertes).
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 99,0 %. Aucune issue sur la période de code nouveau, aucun hotspot à revoir. Trois issues ouvertes sur les fichiers de la task (S8949 × 2 `ImapFolderService.cs` 236-237, S6966 `MailController.cs` 1081) sont antérieures (2026-06 et 2026-08), hors lignes modifiées.
@@ -447,3 +515,6 @@ Empreinte BugHunter 7f5ac197bd80231b74008b5ddec7642ac50d32322b5cec4f6707f08ddba1
 | Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
 | Duplication | 0,2 % | 0,2 % | 0 pt |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+## PRs
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/438 — label `awaiting-human-merge`
