@@ -4300,6 +4300,10 @@ disaient « Delegate ».
   le rôle que le registre donne à l'auteur sur cette boîte (`tenant.Role.ToString()`). `Impute` le garde (`??=`) et ne
   complète que les traces qui ne l'ont pas posé.
 - Un acte système ne porte aucun rôle, même posé par l'appelant.
+- Cas connu non couvert : `MailboxAccessGate` (`MailboxAccessSuspended`, `MailboxAccessRefused`) trace pendant la
+  sélection, avant que le contexte porte un rôle. Ces traces sont sans rôle, pas avec un rôle faux. À traiter par une
+  task (relevé en revue de task-594). `MailboxId` et `MailboxAddress` de ces traces restent ceux de la boîte ouverte
+  (CODE-060, choix produit).
 - En revue, `t.TenantId = x.Id` sans `t.ActorRole` à côté est un signal : vérifier que la boîte visée est bien la
   boîte ouverte.
 

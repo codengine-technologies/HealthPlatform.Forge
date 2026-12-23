@@ -264,7 +264,8 @@ Empreinte BugHunter c8de58fc31cfc3359a43afbccc44e6eb5f9d3ec6b62a1256c7c7f0980da9
 |---|---|---|---|---|---|---|
 | /start | ok | 34 s | — | — | — | — |
 | /develop | ok | 43 min 35 s | 4 (1 min 43 s) | 7 (33 min 54 s) | — | api-mail 4B/7T |
-| **Total cycle** | | **44 min 09 s** | **4 (1 min 43 s)** | **7 (33 min 54 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 10 min 27 s | — | — | — | — |
+| **Total cycle** | | **54 min 37 s** | **4 (1 min 43 s)** | **7 (33 min 54 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -298,3 +299,27 @@ Empreinte BugHunter c8de58fc31cfc3359a43afbccc44e6eb5f9d3ec6b62a1256c7c7f0980da9
 - DOD self-check : 4/5 vérifiables par commande, tous vérifiés (preuve rouge/vert, unitaires, build + suite, intégration succès + échec vus rouges). Le 5e (« consigner la prévention ») est fait ci-dessus.
 - Green marked : api-mail (`Tools/green/green.py`)
 - Next step : /review task-594 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- approved at : api-mail `0ccdf5c29d4954f47469a48afd912975d74c616a`
+- Relecteur : agent `reviewer` indépendant. Serena : utilisé (6 recherches, références de `Impute`, `ActorRole`, `IMailboxAccessGate.CheckAsync`, `RecordRefusedAsync`), complété par git grep.
+- 4a bis : aucun fichier ni classe `BugHunterTests` ajouté (preuve déplacée dans `MailboxAttachTraceRoleTests`).
+- 4c : `contract_impact.py check` rc 0. api-mcp aucun impact ; client-mobile aucun impact (avertissement lecture tolérante) ; client-angular aucun impact (avertissement lecture tolérante).
+- 4b (clause DOD) : aucun parcours médecin modifié, aucune réponse HTTP changée. Aucun scénario à versionner.
+- Règle 1b — comportement → test → preuve rouge :
+  | Comportement | Test d'intégration | Preuve rouge |
+  |---|---|---|
+  | `POST /account/mailboxes` délégation depuis la boîte personnelle : 201, `Role` Delegate, trace `ActorRole` Delegate | `AttachDelegationFromTheOpenPersonalMailbox_…` | Expected Delegate / Actual Holder |
+  | Échec : sa propre adresse en délégation → 400 `ListedUseDirectory`, sans sonde, refus tracé | même test | non-régression (préexistant) |
+  | `POST …/{id}/reauthenticate`, `PUT …/{id}/default`, `DELETE …/{id}` : trace `ActorRole` Delegate | `ActsOnADelegatedMailbox_FromTheOpenPersonalMailbox_AreTracedWithTheDelegateRole` | 3 × Actual Holder |
+- Bloquants : aucun.
+- Suggestions (non bloquantes) :
+  - ⚠️ `MailboxManagementService.cs:262/356/425/506` : `MailboxId` et `MailboxAddress` de ces traces restent ceux de la boîte **ouverte**. Le journal où l'acte paraît est donc celui de la boîte ouverte (CODE-060, déjà au registre, élargi au rattachement, au détachement et à la ré-authentification). C'est un choix produit, hors périmètre de la fiche.
+  - ⚠️ `MailboxAccessGate.cs:209/223` (hors diff) : ces traces sont sans rôle, car elles sont écrites pendant la sélection. Le cas est noté comme exception connue dans la consigne `trace-role-de-la-boite-visee`.
+  - ⚠️ Les tests lisent la trace dans le canal, pas en base. C'est le modèle de tous les harnais d'audit, et le passage en base n'a pas changé.
+
+#### Arbitrage humain
+- (non bloquant) Où doit paraître un acte fait depuis la boîte ouverte sur une autre boîte : dans le journal de la boîte visée ou dans celui de la boîte ouverte ? Cela élargirait CODE-060. Recommandation de la forge : une fiche `/po` dédiée, qui pose `MailboxId`/`MailboxAddress` de la boîte visée.
