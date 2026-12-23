@@ -1,6 +1,7 @@
 # task-593 — [BUG] Après une panne du cache, un message supprimé ailleurs reste consultable
 
 **Repos**: api-mail
+**Couloir**: forge-2
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX

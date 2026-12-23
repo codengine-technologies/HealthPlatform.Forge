@@ -1,6 +1,7 @@
 # task-594 — [BUG] La trace d’ajout d’une boîte déléguée indique « titulaire »
 
 **Repos**: api-mail
+**Couloir**: forge-3
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
