@@ -1,0 +1,236 @@
+# task-595 — [BUG] Impossible d’annuler le traitement de 2 001 messages par étiquette
+
+**Repos**: api-mail
+**Dependencies**: aucune
+**Type**: fix
+**Catégorie**: BUGFIX
+**Priorité**: **2**
+**Origine**: BugHunter BH-36fa4035019f4c88 (P1)
+
+Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-36fa4035019f4c88).
+
+## Titre
+[BUG] Impossible d’annuler le traitement de 2 001 messages par étiquette
+
+## Sévérité
+MAJOR — Majeur. L’essai bloque l’annulation de tout le lot et laisse 2 001 états traités en mémoire. Sur le web et sur mobile, ces messages pourraient rester absents de la liste « À traiter » après le clic. Aucune perte de courrier démontrée.
+
+## Fonctionnalité concernée
+Messages · Traiter puis annuler une vue par étiquette (api-mail)
+
+## Description du problème
+Traiter les 2 001 messages admissibles d’une seule étiquette puis renvoyer le résultat entier à « Annuler ».
+
+Le contrôleur accepte le traitement, puis refuse son propre résultat à l’annulation.
+
+## Impact utilisateur et métier
+Majeur. L’essai bloque l’annulation de tout le lot et laisse 2 001 états traités en mémoire. Sur le web et sur mobile, ces messages pourraient rester absents de la liste « À traiter » après le clic. Aucune perte de courrier démontrée.
+
+## Prérequis de reproduction
+Une boîte de test stable, une étiquette TEST et 2 001 messages synthétiques distincts dans la réception, tous suivis, à traiter par défaut et sans exclusion. Aucun autre geste pendant la recette.
+
+## Étapes de reproduction manuelle
+Procédure proposée. Seule la preuve automatisée a été exécutée.
+
+1. Dans Messages, ouvrir l’étiquette TEST et choisir « À traiter ».
+2. Vérifier le total de 2 001 et confirmer « Traiter les 2001 messages affichés ».
+3. Dès que le traitement est annoncé, cliquer sur « Annuler ».
+4. Recharger la vue et comparer le total et les messages à la liste initiale.
+
+## Résultat observé
+Le contrôleur accepte le traitement, puis refuse son propre résultat à l’annulation.
+
+## Résultat attendu
+Le médecin retrouve les 2 001 messages après l’annulation. Si la taille empêche ce retour, il doit être averti avant toute modification.
+
+## Critères d'acceptation
+À 2 000, le traitement et son annulation réussissent. À 2 001, aucun traitement annoncé comme réussi ne laisse un lot impossible à annuler. Un refus initial conserve la liste intacte.
+
+## Preuve automatisée
+Test mss.mail.api.tests.BugHunterTests.UneVueParEtiquetteTraiteeEnEntierResteAnnulable dans tests/mss.mail.api.tests/BugHunterTests.cs, à ajouter tel quel au dépôt api-mail (données synthétiques) :
+
+```diff
+diff --git a/tests/mss.mail.api.tests/BugHunterTests.cs b/tests/mss.mail.api.tests/BugHunterTests.cs
+new file mode 100644
+index 00000000..a8b88898
+--- /dev/null
++++ b/tests/mss.mail.api.tests/BugHunterTests.cs
+@@ -0,0 +1,115 @@
++using Ardalis.Result;
++using HealthPlatform.Dtos.Mss;
++using Microsoft.AspNetCore.Mvc;
++using Microsoft.Extensions.Logging.Abstractions;
++using Microsoft.Extensions.Time.Testing;
++using mss.mail.api.Controllers.V1;
++using mss.mail.application.Exceptions;
++using mss.mail.application.Services.Implementation;
++using mss.mail.application.Services.Interfaces;
++using mss.mail.application.Services.Mailboxes;
++using mss.mail.application.Services.Repository;
++using mss.mail.Domain.Entities.MailDb;
++using mss.mail.Domain.Rules;
++using NSubstitute;
++
++namespace mss.mail.api.tests;
++
++public sealed class BugHunterTests
++{
++    [Fact]
++    public async Task UneVueParEtiquetteTraiteeEnEntierResteAnnulable()
++    {
++        var ct = TestContext.Current.CancellationToken;
++        const int limite = BulkMailActionRequestDto.MaxItems;
++        var temoin = await TraiterPuisAnnuler(limite, ct);
++        Assert.Null(temoin.Refus);
++        Assert.Equal(0, temoin.Restants);
++
++        var essai = await TraiterPuisAnnuler(limite + 1, ct);
++        Assert.True(essai.Refus is null && essai.Restants == 0,
++            $"Après « Annuler », {essai.Restants} messages restent traités. {essai.Refus}");
++    }
++
++    private static async Task<(int Restants, string? Refus)> TraiterPuisAnnuler(int taille, CancellationToken ct)
++    {
++        const string dossier = "INBOX";
++        var uids = Enumerable.Range(1, taille).Select(i => (uint)i).Reverse().ToArray();
++        var cles = uids.ToDictionary(i => $"message-test-{i}", i => new MailKeyDto { FolderPath = dossier, Uid = i });
++        var etats = new Dictionary<string, MailHandlingState>();
++        var depot = Substitute.For<IMailHandlingRepository>();
++        depot.GetTagViewUidsAsync(Arg.Any<IReadOnlyCollection<string>>(), TagViewFilterType.ToHandle, false, ct)
++            .Returns((IReadOnlyList<uint>?)uids);
++        depot.GetTargetsAsync(dossier, Arg.Any<IReadOnlyCollection<uint>>(), ct)
++            .Returns(c => (IReadOnlyList<HandlingTarget>)c.Arg<IReadOnlyCollection<uint>>()
++                .Select(i => new HandlingTarget(dossier, i, $"message-test-{i}", null, false)).ToList());
++        depot.GetKeysByMessageIdsAsync(Arg.Any<IReadOnlyCollection<string>>(), ct)
++            .Returns(c => (IReadOnlyList<MailKeyDto>)c.Arg<IReadOnlyCollection<string>>().Select(id => cles[id]).ToList());
++        depot.GetViewsAsync(Arg.Any<IReadOnlyCollection<MailKeyDto>>(), ct)
++            .Returns(c => (IReadOnlyDictionary<MailKeyDto, MailHandlingView>)c.Arg<IReadOnlyCollection<MailKeyDto>>()
++                .ToDictionary(k => k, k =>
++                {
++                    var etat = etats.GetValueOrDefault($"message-test-{k.Uid}");
++                    var faits = new MailHandlingFacts(false, false, etat?.State, true, false);
++                    return new MailHandlingView(MailHandlingRule.IsToHandle(faits), etat);
++                }));
++        depot.SetStateAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<MailHandlingStateKind>(),
++            Arg.Any<MailHandlingGesture?>(), Arg.Any<HandlingActor>(), Arg.Any<DateTime>(), ct)
++            .Returns(c =>
++            {
++                foreach (var id in c.Arg<IReadOnlyCollection<string>>())
++                {
++                    etats[id] = new MailHandlingState { MessageId = id, State = c.Arg<MailHandlingStateKind>() };
++                }
++                return Task.CompletedTask;
++            });
++        depot.ClearHandledAsync(Arg.Any<IReadOnlyCollection<string>>(), ct)
++            .Returns(c =>
++            {
++                foreach (var id in c.Arg<IReadOnlyCollection<string>>())
++                {
++                    if (etats[id].State == MailHandlingStateKind.Handled) etats.Remove(id);
++                }
++                return Task.CompletedTask;
++            });
++        var lecture = Substitute.For<IEmailFlagService>();
++        lecture.UpdateEmailsReadStatusAsync(dossier, Arg.Any<List<uint>>(), ct).Returns(Result<int>.Success(taille));
++        var service = new MailHandlingService(depot, Substitute.For<IMailAssignmentRepository>(), lecture,
++            Substitute.For<IAuditService>(), new UserContextInfo(), new FakeTimeProvider(), NullLogger<MailHandlingService>.Instance);
++        var controleur = new MailHandlingController(service, depot, NullLogger<MailHandlingController>.Instance,
++            Substitute.For<IOverdueCutoffsProvider>());
++
++        Assert.Equal(taille, cles.Count);
++        Assert.Empty(etats);
++        ActionResult<MailHandlingBulkResultDto> reponse;
++        try
++        {
++            reponse = await controleur.MarkTagViewHandledAsync(["TEST"], "to-handle", false, ct);
++        }
++        catch (ValidationException) when (taille > BulkMailActionRequestDto.MaxItems)
++        {
++            // Un refus avant toute écriture préserve également la liste initiale.
++            Assert.Empty(etats);
++            return (0, null);
++        }
++        var succes = Assert.IsType<OkObjectResult>(reponse.Result);
++        var lot = Assert.IsType<MailHandlingBulkResultDto>(succes.Value);
++        Assert.Equal(taille, lot.Handled.Count);
++        Assert.True(cles.Values.ToHashSet().SetEquals(lot.Handled));
++        Assert.Empty(lot.PutBack);
++        Assert.Empty(lot.ExcludedBiology);
++        Assert.Equal(taille, etats.Count);
++        Assert.True(etats.Values.All(e => e.State == MailHandlingStateKind.Handled));
++
++        try
++        {
++            var retour = await controleur.UndoHandledAsync(lot, ct);
++            Assert.IsType<OkResult>(retour);
++            return (etats.Count, null);
++        }
++        catch (ValidationException refus)
++        {
++            return (etats.Count, refus.Message);
++        }
++    }
++}
+```
+
+`dotnet test tests/mss.mail.api.tests --filter FullyQualifiedName=mss.mail.api.tests.BugHunterTests.UneVueParEtiquetteTraiteeEnEntierResteAnnulable`
+
+Avant correction, deux échecs attendus et observés sur 1544221797a4f1dab4c92f4785e7c77ae0ec4a4f. Assertion relevée « Après « Annuler », 2001 messages restent traités. Au plus 2000 messages par annulation. ».
+
+## Analyse technique
+MailHandlingRepository.GetTagViewUidsAsync (src/Infrastructure/Repositories/MailDb/MailHandlingRepository.cs:358-378) collecte tous les UID admissibles. MailHandlingService (src/Application/Services/Implementation/MailHandlingService.cs:152-155,256-261,276-284,430) prépare HandlingPlan sans extension au fil, écrit les états et rend toutes les clés. MailHandlingController.UndoHandledAsync (src/Api/Controllers/V1/MailHandlingController.cs:96-101) refuse le lot avant restauration. Le test appelle directement les deux actions avec le vrai service et la règle métier, un dépôt en mémoire et des doublures pour les dépendances externes. La sélection SQL, le transport HTTP et les écrans sont déduits du code. Il n’y a ni rejeu ni geste d’un collègue dans ce cas.
+
+Contrat vérifié dans dtos-mss/MailHandlingBulkResultDto.cs:5-14 et api-mail/src/Application/Services/Interfaces/IMailHandlingService.cs:67-82. Borne de la demande d’annulation dans api-mail/src/Api/Controllers/V1/MailHandlingController.cs:86-101 et dtos-mss/BulkMailActionRequestDto.cs:14-15. Invariant — Si le traitement de la vue réussit, le médecin doit pouvoir annuler ce geste avec le résultat reçu et retrouver les états antérieurs en l’absence de changement concurrent.
+
+## Pistes de correction
+Vérifier la taille du lot effectivement traitable avant l’écriture et conserver la borne de l’annulation. En cas de dépassement, indiquer comment réduire la sélection.
+
+## Recette après correction
+1. Refaire la recette à 2 000 puis à 2 001 et vérifier les clés après rechargement. 2. Si le lot est refusé, vérifier qu’aucun état n’a changé. 3. Pour un lot accepté, vérifier qu’« Annuler » rétablit aussi un message précédemment remis à traiter et laisse intact un message déjà traité. 4. Conserver le refus d’une demande d’annulation isolée dépassant la borne.
+
+## Traçabilité
+Finding BH-36fa4035019f4c88, investigation 96ffb86d32744a62aa7354c81070f30b, unité 0d1031de954e2a14a6630a185df3fc827a56475dc2dbb3c1d0cb9bce6e3d69d2, détection 2026-12-23.
+Versions {"api-mail": "1544221797a4f1dab4c92f4785e7c77ae0ec4a4f", "api-mcp": "16e2264690ca4124ac560a909f09f764f8e33747", "client-angular": "bf95153e899be2bfd1f00583d7d93ce53c0dc7c1", "client-mobile": "cf4ec4d8302cd66939acf994dfd564c69ba9dcd7", "dtos-mss": "db403b16d2e909bc90514bd27e454fa231537e4d"}. Diff et sorties des deux essais dans state/proofs/96ffb86d32744a62aa7354c81070f30b.json.
+
+## Objectif
+Le médecin retrouve les 2 001 messages après l’annulation. Si la taille empêche ce retour, il doit être averti avant toute modification.
+
+## Definition of Done
+- [ ] Reprendre mss.mail.api.tests.BugHunterTests.UneVueParEtiquetteTraiteeEnEntierResteAnnulable, prouver le rouge initial et le vert après correction.
+- [ ] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
+- [ ] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
+- [ ] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
+- [ ] Vérifier les critères ci-dessus et consigner la prévention.
+
+## Manual Test Plan
+cd Api/Mail && dotnet build tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore && dotnet test tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore --no-build --filter 'FullyQualifiedName=mss.mail.api.tests.BugHunterTests.UneVueParEtiquetteTraiteeEnEntierResteAnnulable'
+
+Une boîte de test stable, une étiquette TEST et 2 001 messages synthétiques distincts dans la réception, tous suivis, à traiter par défaut et sans exclusion. Aucun autre geste pendant la recette.
+
+1. Dans Messages, ouvrir l’étiquette TEST et choisir « À traiter ».
+2. Vérifier le total de 2 001 et confirmer « Traiter les 2001 messages affichés ».
+3. Dès que le traitement est annoncé, cliquer sur « Annuler ».
+4. Recharger la vue et comparer le total et les messages à la liste initiale.
+
+1. Refaire la recette à 2 000 puis à 2 001 et vérifier les clés après rechargement. 2. Si le lot est refusé, vérifier qu’aucun état n’a changé. 3. Pour un lot accepté, vérifier qu’« Annuler » rétablit aussi un message précédemment remis à traiter et laisse intact un message déjà traité. 4. Conserver le refus d’une demande d’annulation isolée dépassant la borne.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : hors couloir — correctif de fiabilité d’une fonctionnalité existante
+- **Vague Ségur** : hors Ségur — aucune exigence nouvelle, comportement existant rétabli
+- **Exigences DSR honorées** : non applicable — aucune exigence DSR nouvelle, comportement existant rétabli
+- **INS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Authentification PS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Habilitations** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Interop CI-SIS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Tracé PGSSI-S** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Consentement patient** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Référentiels métier** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Hébergement HDS** : inchangé — aucun nouvel emplacement de données de santé
+- **AIPD / impact RGPD** : inchangé — aucun nouveau traitement de données personnelles
+- **MSSanté** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Sécurité / confidentialité** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+
+Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-595.md.
+
+Empreinte BugHunter 36fa4035019f4c8812c234747a272406a8e06654b02c4a2c3f02f36ab93c4025
