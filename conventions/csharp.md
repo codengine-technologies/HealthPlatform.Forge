@@ -2307,6 +2307,10 @@ catch (Exception ex) when (!MailServerOutage.IsRequestCancellation(ex, ct))
   `MailServerOutage.IsUnreachable` en `MailServerOutage.Unreachable<T>()`, la seule fabrique de ce 503 hors
   connexion et envoi. Preuve : test d'intégration qui coupe la session (`ScriptedImapClientWrapperFactory.CutSession`)
   et lit le 503 dans la réponse, puis le 200 une fois la session rendue.
+- task-600, revue B1 — **chaque étape** d'une lecture passe la panne : résolution du dossier, ouverture, en-tête,
+  **et lecture du corps et des pièces jointes** (`ReadEmailWithoutPersistingAsync` la changeait en `null`, donc en
+  500). Avant de conclure, lister les `catch` de toute la chaîne d'appel et prouver la coupure à la dernière étape
+  aussi : `CutBodyReads` coupe la session après l'en-tête, contre le vrai Dovecot.
 
 ---
 
@@ -4375,3 +4379,23 @@ rendait 200 avec un UID 0 dans le même cas. Trois routes partageaient la cause.
 **Preuve** : `FolderOperationsEndToEndTests.*_AMessageMovedElsewhereByAnotherClient_*` (bulk-actions, bulk/move,
 move unitaire), rouges par mutation du verdict (`ConfirmedMove`, garde UIDPLUS du déplacement unitaire) et du filtre
 du geste (`PrepareMoveGestureAsync`) ; `ImapFolderServiceConfirmedMoveTests`.
+
+---
+
+## canal-d-audit-partage-sature — un test d'intégration qui trace en masse vide ses traces du canal partagé
+
+**Occurrences : 1** (task-595, `/sonar` — 3 rouges reproductibles en Release dans `FolderOperationsEndToEndTests`,
+verts isolés)
+
+Le canal d'audit (`Channel<MssAuditTrace>`) de la fixture est **borné** (`AuditOptions.ChannelCapacity`, 1 000), partagé
+par toute la classe, et aucun service de fond ne le vide. Un test qui trace plus que la capacité (task-595 : 2 000
+traitements puis 2 000 annulations) le remplit : `AuditService` envoie alors les traces suivantes au débordement, et les
+tests qui suivent ne trouvent plus les leurs (`TakeTraces`, `PersistAndReadJournalAsync` rendent une liste vide). L'ordre
+d'exécution décide du test lésé : la suite Debug était verte, la passe OpenCover de `/sonar` rouge.
+
+**Consigne** :
+- Un test qui écrit des centaines de traces retire celles de **sa** boîte du canal en fin de test, dans un `finally`
+  (`DrainTracesOfTheMailbox`, `FolderOperationsEndToEndTests.HandlingUndoBound.cs`), et remet les autres.
+- Un rouge « collection vide » sur des traces, vert en isolé, désigne d'abord un test voisin qui a saturé le canal.
+
+**Preuve** : classe `FolderOperationsEndToEndTests` en Release, 3 rouges avant le `finally`, 182 verts après.

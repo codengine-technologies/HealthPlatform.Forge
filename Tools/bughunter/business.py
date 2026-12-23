@@ -34,13 +34,16 @@ def section(story, *, confirmed=True, fixed=False):
     if not isinstance(steps, list) or not 1 <= len(steps) <= 7:
         raise ValueError(STEPS)
     fields = {k: clean(story.get(k)) for k in LABELS if k != STEPS}
-    fields[STEPS] = '\n'.join(f'{i}. {clean(s)}' for i, s in enumerate(steps, 1))
+    actions = [clean(s) for s in steps]
+    # 170 mots écrits par l'auteur, comme le dit le brief (« sans numéros ») : les numéros que l'outil ajoute ne
+    # comptent pas. Sinon sept étapes de 166 mots passent à 173 (BH-d285080752cc8529, refusé le 2026-12-23).
+    if len(' '.join([*fields.values(), *actions]).split()) > 170:
+        raise ValueError(KEY)
+    fields[STEPS] = '\n'.join(f'{i}. {s}' for i, s in enumerate(actions, 1))
     if not re.search(r'\b(vous|votre|vos)\b', fields['situation'], re.I):
         raise ValueError('situation')
     if not re.search(r'\b\w+r(?:iez|ait|aient|ions|ais)\b', fields['user_risk'], re.I):
         raise ValueError('user_risk')
-    if len(' '.join(fields.values()).split()) > 170:
-        raise ValueError(KEY)
     if confirmed:
         proof = 'Défaut reproduit lors de deux essais automatisés.'
         if fixed:

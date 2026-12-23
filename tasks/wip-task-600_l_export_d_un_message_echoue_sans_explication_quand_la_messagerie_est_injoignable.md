@@ -316,6 +316,19 @@ Empreinte BugHunter d27d0e5abf07809947213257a22dfd1a4ca63b67151bd1f53e8663aba33b
 - DOD self-check : 7/7 vérifiés (preuve BugHunter rouge puis verte ; unitaires et suites complètes ; intégration des 4 endpoints touchés, succès et échec, vue rouge ; scénario E2E-DETAIL-009 vu vert et rouge ; 503/401/404 en intégration ; specs Angular rouges puis vertes avec `data-testid` ; prévention consignée).
 - Vert marqué : api-mail 63e7f814, client-angular dbae0383 (`green.py mark --by develop`).
 
+### Reprise 1 après /review
+
+- **B1** — `ImapService.ReadEmailWithoutPersistingAsync` changeait en `null` une coupure de session pendant la lecture du corps (500 sur `export/pdf` et `print`), et une annulation de la requête aussi (500 au lieu de 499). Correctif : ses `catch` laissent passer `MailServerOutage.IsUnreachable` et `IsRequestCancellation` ; `FetchSingleEmailAsync` classe la panne de cette étape par `ReadFailure` (503 au détail fixe). Harnais : `ScriptedImapClientWrapperFactory.CutBodyReads` coupe la session à `GetBodyPartAsync`, après l'en-tête servi par le vrai Dovecot. Tests :
+  - unitaires : cas `body` ajouté à `GetEmailAsync_WhenTheMailServerStopsAnswering_ReturnsUnavailableWithTheFixedDetailAsync`, et `GetEmailAsync_WhenTheRequestIsCancelledWhileTheBodyIsRead_LetsTheCancellationThroughAsync` ; rouges avant le correctif (`Error` au lieu de `Unavailable` ; aucune exception levée) ;
+  - intégration (règle 1b) : `MailExportOutageEndToEndTests.ExportingThePdf_WhenTheSessionIsCutWhileTheBodyIsRead_Returns503_ThenServesItOnceItIsBack` (`export/pdf`, `print`) ; rouges avant le correctif sur l'assertion du statut (« Attendu 503, reçu 500 », `UNEXPECTED_ERROR`, « Failed to process email »), verts après, puis 200 une fois la session rendue.
+  - Autres appelants (relu) : `ReadEmailWithoutPersistingAsync` n'a qu'un appelant, `FetchSingleEmailAsync`, lui-même lu par l'export, l'archive des pièces jointes (déjà 503) et le résumé IA (500 avant comme après pour le client). Limite connue : la classification reste celle de `DeadSessionPolicy` (toute `IOException`), partagée par toutes les lectures depuis task-425.
+- **S1** — `mail-detail` : l'échec d'une tentative dépassée posait son alerte après la nouvelle tentative (décodage asynchrone du Blob). Correctif : `startExportAttempt()` numérote chaque tentative, et `applyExportFailure` ne pose l'alerte que pour la dernière. Spec « un échec décodé après une nouvelle tentative ne pose pas son alerte (revue S1) », rouge avant (alerte posée), verte après.
+- Commits : api-mail 87b4302e ; client-angular 42898899.
+- Suites : client-angular `npm run build` et `npm test` verts ; api-mail build vert, suite complète verte (domain 389, infrastructure 765, api 1550, application 5020, intégration 1725).
+- Passe qualité : aucun nettoyage de plus (diff de reprise court).
+- Prévention : `conventions/csharp.md`, « Panne de messagerie » : chaque étape de la lecture, corps compris, et la coupure prouvée à la dernière étape (`CutBodyReads`).
+- Vert marqué : api-mail 87b4302e, client-angular 42898899.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -358,6 +371,36 @@ Suggestions (non bloquantes, à dire dans la PR) : `Forbidden` dans `ExportFailu
 
 Serena : utilisé par le relecteur (3 recherches, dont 2 abouties ; repli git grep pour les producteurs de `Forbidden`, `DeadSessionPolicy` et client-angular, `serena-angular` non démarré).
 
+### Passage 2 (revue anticipée) — APPROVED
+
+- approved at : api-mail `87b4302e`, client-angular `42898899`.
+- Diff de la reprise relu d'abord (api-mail `63e7f814..87b4302e`, client-angular `dbae0383..42898899`) : rien de cassé. `ReadEmailWithoutPersistingAsync` n'a qu'un appelant (`FetchSingleEmailAsync`) ; autres appelants de `GetEmailAsync` inchangés pour le client ; extraction IHE_XDM classée à part (`DocumentProcessingUnavailable`) ; le harnais `CutBodyReads` ne coupe que la boîte inscrite, les autres suites ne changent pas.
+- B1 corrigé (intégration `ExportingThePdf_WhenTheSessionIsCutWhileTheBodyIsRead…`, rouge « Attendu 503, reçu 500 », puis vert) ; S1 corrigé (spec rouge puis verte). Aucune récidive.
+- 4c, contract_impact.py check (rc 0) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Suggestions pour la PR (non bloquantes) : un export EML et un export PDF lancés en même temps partagent le compteur de tentatives, l'échec du premier peut ne pas s'afficher (fenêtre étroite) ; `Forbidden` défensif dans `ExportFailure` ; 401 de PDF et impression prouvé avec `IImapService` simulé.
+- Serena : utilisé par le relecteur (5 recherches), repli git grep pour le harnais et client-angular.
+
+## Sonar log
+- Serveur 26.12.0 (`sonar.token`). Analyse complète sur api-mail `87b4302e` : build Release, cinq suites avec couverture OpenCover (domain 389, application 5 020, infrastructure 765, api 1 550, integration 1 725, toutes vertes).
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 97,0 %. Aucune issue sur la période de code nouveau, aucun hotspot. Les quatre fichiers de production de la task (`MailExportController.cs`, `ImapService.cs`, `MailExportService.cs`, `MailServerOutage.cs`) : 100 % de couverture du code nouveau, 0 ligne ni condition non couverte.
+- Phase 1 — Issues fixées : 0 — Tests ajoutés : 0
+- Phase 2 (legacy) : non jouée. Best-effort, et la dette restante est antérieure à la task et inchangée.
+- Build / tests : ✓ green (vert marqué `--by sonar`, 87b4302e)
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 96,7 % | 97,0 % | +0,3 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
+| Duplication | 0,2 % | 0,2 % | 0 pt |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-600 --sync` — ne pas éditer à la main)*
@@ -365,6 +408,7 @@ Serena : utilisé par le relecteur (3 recherches, dont 2 abouties ; repli git gr
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 53 s | — | — | — | — |
-| /develop | ok | 1 h 44 min | 11 (5 min 45 s) | 3 (38 min 44 s) | — | api-mail 10B/2T, client-angular 1B/1T |
-| /review-code | changes | 4 min 26 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 49 min** | **11 (5 min 45 s)** | **3 (38 min 44 s)** | **0 (0.0 s)** | |
+| /develop | ok | 45 min 33 s | 15 (7 min 55 s) | 5 (1 h 15 min) | — | api-mail 13B/3T, client-angular 2B/2T, reprise 1 |
+| /review-code | ok | 2 min 25 s | — | — | — | — |
+| /sonar | ok | 42 min 06 s | 1 (1 min 45 s) | 5 (35 min 26 s) | 2 (1 min 29 s) | 1 itération(s), api-mail 1B/5T |
+| **Total cycle** | | **1 h 30 min** | **16 (9 min 40 s)** | **10 (1 h 50 min)** | **2 (1 min 29 s)** | |
