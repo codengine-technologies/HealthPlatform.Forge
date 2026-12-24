@@ -183,3 +183,10 @@ Après la suite, seules les fins de ligne et la ligne finale de deux fichiers ne
 |---|---|---|---|---|---|---|
 | /correctif | ok | 31 min 43 s | 3 (41 s) | 9 (27 min 11 s) | — | api-mail 3B/9T |
 | **Total cycle** | | **31 min 43 s** | **3 (41 s)** | **9 (27 min 11 s)** | **0 (0.0 s)** | |
+
+## Merged
+
+Mergée le 2026-12-24 14:31 (`/merge task-603 --i-tested`).
+
+- `api-mail` : PR #445, squash 1a364ad79596928411ea50115e5f7f76a2b24f54 sur `develop` ; CI verte : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/51594406980
+- Nuit e2e du 2026-12-24 : verte. Branche de la task supprimée (distante et locale). Aucune branche staging.
