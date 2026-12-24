@@ -18332,6 +18332,7 @@
 {"ts":"2026-12-24T10:36:26+01:00","run_id":"-","type":"cmd","task":"task-605","step":"develop","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npx nx build weda2 --output-style=static","duration_ms":20953,"exit_code":0}
 {"ts":"2026-12-24T10:38:03+01:00","run_id":"-","type":"cmd","task":"task-605","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test HealthPlatform.Api.Mail.sln --no-build","duration_ms":755616,"exit_code":0}
 {"ts":"2026-12-24T10:38:57+01:00","run_id":"-","type":"step","task":"task-605","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":1801177}
+{"ts":"2026-12-24T10:56:49+01:00","run_id":"-","type":"step_start","task":"task-606","step":"start"}
 {"ts":"2026-12-24T10:52:48+01:00","run_id":"-","type":"step_start","task":"task-606","step":"correctif"}
 {"ts":"2026-12-24T10:53:08+01:00","run_id":"-","type":"step_start","task":"task-607","step":"correctif"}
 {"ts":"2026-12-24T10:53:11+01:00","run_id":"-","type":"step_start","task":"task-606","step":"contre-analyse"}
