@@ -167,7 +167,10 @@ Autres survivants (reste des fichiers modifiés) : 16.
 | /review-code | ok | 1 min 59 s | — | — | — | — |
 | /sonar | ok | 18 min 13 s | 1 (1 min 36 s) | 1 (13 min 41 s) | 2 (1 min 12 s) | 1 itération(s), api-mail 1B/1T |
 | /mutation | ok | 1 min 55 s | — | — | — | mutation ×1 (1 min 48 s) |
-| **Total cycle** | | **39 min 14 s** | **4 (3 min 35 s)** | **3 (1 h 01 min)** | **2 (1 min 12 s)** | |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 3 min 12 s | — | — | — | e2e ×2 (2 min 55 s), socle, 2 voies vertes |
+| **Total cycle** | | **42 min 27 s** | **4 (3 min 35 s)** | **3 (1 h 01 min)** | **2 (1 min 12 s)** | |
 
 Autres commandes mesurées : restore ×1 (4.7 s)
 
@@ -263,3 +266,31 @@ Autres commandes mesurées : restore ×1 (4.7 s)
   vraie attribution, se replie encore quand son sujet n'est pas dans la liste (« Le 12/03/2026, scanner normal ; le radiologue a
   écrit : », « Le 12 mars, votre patient a écrit : »). La limite écrite dans la classe est plus étroite que cela.
 - **S4** — même famille : « Le scanner est normal. Dr Martin <adresse> a écrit : ».
+
+## E2E log
+
+Socle + 0 scénarios créés — aucun identifiant ajouté ni monté de version.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 54 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 2 min 51 s |
+
+- Phases (voies jouées) : mobile — montage 111 s, suite 44 s, parité 1 s, démontage 2 s ; angular — montage partagé, suite 59 s, parité 1 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (`b7da7d90`)
+- Quarantaines : aucune sur le périmètre joué
+- Divergences ouvertes sur le périmètre joué : aucune
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+- Limite : le socle ne lit pas la conversation. Le comportement corrigé est prouvé par le test d'intégration (règle 1b), pas par un parcours.
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
