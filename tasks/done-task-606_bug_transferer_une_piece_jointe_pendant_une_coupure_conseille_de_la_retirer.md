@@ -455,6 +455,14 @@ Suggestions non bloquantes, non traitées :
 #### Arbitrage humain
 - **A1** (maintenu) : `client-mobile` a le même défaut que B1 dans `pending-emails.page.ts`. Recommandation : task séparée.
 
+### Passage 3 (validation finale) — APPROVED
+
+- Aucun commit de code depuis l'approbation du passage 2. Build + tests : vert de `/sonar` réutilisé (api-mail `850470d7`),
+  vert de `/develop` réutilisé (client-angular `20a6a340`). DOD complète, E2E vert, contrat sans impact.
+- `develop` fusionné dans api-mail sans conflit (`48083209`, apporte la PR 443). Rejoué sur la fusion : build, suites unitaires
+  (7 757 verts) et 66 tests d'intégration (envoi, export, synthèse). La suite d'intégration complète n'y a pas été rejouée.
+- Arbitrage humain ouvert : A1, reporté dans les PR.
+
 ## Mutation log
 
 **Mutation : outillage en échec, aucun score** — borne de durée atteinte avant tout résultat. Non bloquant : la chaîne continue.
@@ -477,7 +485,8 @@ Fichiers visés : `src/Application/Services/Implementation/ImapConnectionService
 | /mutation | skipped | 20 min 12 s | — | — | — | mutation ×1 (20 min 02 s), outillage en échec (borne de durée, aucun résultat) |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 4 min 12 s | — | — | — | e2e ×2 (3 min 49 s), socle + E2E-DETAIL-010, parité verte |
-| **Total cycle** | | **1 h 31 min** | **9 (9 min 13 s)** | **43 (2 h 59 min)** | **4 (2 min 31 s)** | |
+| /review | ok | 6 min 26 s | 1 (38 s) | 5 (4 min 54 s) | — | api-mail 1B/5T |
+| **Total cycle** | | **1 h 37 min** | **10 (9 min 52 s)** | **48 (3 h 04 min)** | **4 (2 min 31 s)** | |
 
 Autres commandes mesurées : lint ×1 (1 min 03 s)
 
@@ -543,3 +552,8 @@ Socle + 1 scénario créé : E2E-DETAIL-010
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/444 [awaiting-human-merge]
+- `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12880 [awaiting-human-merge], à merger après api-mail
