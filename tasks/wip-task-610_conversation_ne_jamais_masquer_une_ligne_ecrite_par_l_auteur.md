@@ -97,3 +97,17 @@ l'auteur ; plusieurs marques qui se suivent valent un doute.
 
 - Pas de nouveau scénario e2e : le parcours ne change pas, et la preuve de bout en bout est le test d'intégration.
 - Indépendante de task-609.
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-594-bug-la-trace-d-ajout-d-une-boite (task-594 en archived-) → develop @c878088b.
+
+- `api-mail` (pushed) : fix/hpf-task-610-conversation-ne-jamais-masquer-une-ligne — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-610-conversation-ne-jamais-masquer-une-ligne
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-610 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 43 s | — | — | — | — |
+| **Total cycle** | | **43 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
