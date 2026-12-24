@@ -6,6 +6,7 @@
 **Catégorie**: BUGFIX
 **Priorité**: **3**
 **Origine**: BugHunter BH-b627dccc705e5383 (P2)
+**Contre-analyse**: développer — 2026-12-24 (mineur, occasionnel)
 
 ## 🩺 Explication métier — Point de vue du médecin
 
@@ -38,6 +39,15 @@ Lors de l’essai initial, le message ordinaire a donné un résumé. Les deux r
 ## Périmètre du correctif
 
 Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-b627dccc705e5383).
+
+## Contre-analyse (2026-12-24)
+
+- **Déclencheur réaliste** : oui. Un courrier de patient (`…@patient.mssante.fr`) inséré en une seule fois, contenu compris, ce que fait la synchronisation de fond. `AddPatientMessageDocument` (`MailRepository.cs:645-693`) lui ajoute une fiche COURRIER sans code LOINC ni texte, et pose `HasMedicalDocuments`. Le chemin « en-têtes, puis contenu » (`UpdateExistingMailWithContentAsync`) remet le drapeau à faux : la synthèse y marche déjà. Comptages : 0 courrier de patient dans les bases de dev du poste et des VM, et dans 40 bases du banc ; la part réelle reste inconnue. Fréquence : occasionnel (la fiche disait « courant »).
+- **Effet à l'écran** : client-angular ouvre une synthèse sans texte, qui remplace le corps jusqu'à « Revenir au message » (`mail-summary.component.html`). client-mobile affiche la carte de synthèse sans texte, le corps restant lisible dessous. Aucun message d'erreur : le médecin croit que la synthèse n'a rien trouvé.
+- **Voisins de même cause** : tout message dont aucun document n'a de texte à résumer perd de même son corps (document CDA sans code LOINC). Corrigé par la même ligne. Noté sans élargir : `HasMedicalDocuments` vaut vrai ou faux selon l'ordre d'arrivée d'un même courrier de patient.
+- **Chemin sensible** : aucun. Ni donnée, ni droit, ni trace, ni statut HTTP modifié ; le texte du médecin part déjà au même modèle pour un message ordinaire.
+- **Test fragile** : la preuve BugHunter appelle le service sur une base en mémoire. La règle 1b demande en plus un test d'intégration par la vraie route, avec un courrier déposé dans Dovecot.
+- **Gravité × fréquence** : mineur × occasionnel → task. Verdict : développer.
 
 ## Titre
 [BUG] « Synthèse IA » reste vide pour un courrier de Mon espace santé
@@ -349,3 +359,13 @@ Reprendre les six étapes avec une base en mémoire neuve et un relevé des appe
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-607.md.
 
 Empreinte BugHunter b627dccc705e538380a469d1f3d5e142ad052347715171ea93a98fcf8745eb64
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-607 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /correctif | en cours | — | — | — | — | — |
+| /contre-analyse | ok | 2 min 51 s | — | — | — | développer, mineur, occasionnel |
+| **Total cycle** | | **2 min 51 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
