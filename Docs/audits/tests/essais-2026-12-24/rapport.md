@@ -84,7 +84,7 @@ Trois campagnes à graine fixe, sur les vrais lecteurs, 38 s en tout en parallè
 
 ### Informations perdues sans que le médecin le sache
 
-Rejoué sur des cas lisibles (`EssaiFuzz-CasDiriges.cs.txt`). Aucun n'est corrigé, aucune task n'est rédigée.
+Rejoué sur des cas lisibles (`EssaiFuzz-CasDiriges.cs.txt`). F1, F2 et F3 : task-611 (demande humaine du 2026-12-24). Les autres ne sont ni corrigés ni en task.
 
 | Id | Cas | Résultat | Avis |
 |---|---|---|---|
@@ -110,8 +110,38 @@ Rejoué sur des cas lisibles (`EssaiFuzz-CasDiriges.cs.txt`). Aucun n'est corrig
 - Les fichiers HPRIM sont fabriqués ; aucun fichier de laboratoire réel n'a servi.
 - « Sans plantage » vaut pour ces trois lecteurs, pas pour l'extraction des PDF ni l'analyse MIME.
 
+## Essai 4 — suites de gestes au hasard, comparées à un modèle
+
+Deux personnes sur la même boîte (titulaire A, délégataire B) et un autre logiciel de messagerie. Gestes : traiter,
+annuler, remettre à traiter, déplacer, supprimer, attribuer, agir depuis un écran périmé, agir en même temps. Vraie API,
+vraie base, vrai serveur IMAP. Après chaque geste, tous les messages sont relus par les deux personnes. Code :
+`EssaiModele.cs.txt`. **142 suites, 1 019 gestes**, quatre graines, 45 à 70 s chacune.
+
+**Ce qui tient** : aucun message perdu, aucun en double, aucune erreur 500, A et B voient toujours la même chose, « À
+traiter » est toujours cohérent avec l'état, et un geste ne change jamais un autre message.
+
+| Id | Écart | Vu | Avis |
+|---|---|---|---|
+| M1 | B a traité un message. A le range dans un dossier : l'écran dit « Traité par A — rangé ». L'auteur, le geste et la date de B sont remplacés | 25 fois | mineur, **courant** : ranger un message déjà traité est un geste ordinaire |
+| M2 | « Annuler » efface tout état « traité », même posé par une autre personne ou avant le geste annulé | 21 fois | moyen, rare (fenêtre de 6 s). Déjà signalé par la revue de task-454 ; la documentation du service dit le contraire |
+| M3 | « Annuler » après un déplacement du message : réponse 200, mais rien n'est annulé | 11 fois | moyen, rare : le message reste « traité » |
+| M4 | Supprimer depuis un écran périmé un message déjà déplacé : réponse 200, le message reste dans son nouveau dossier | 12 fois, message déjà en Corbeille compris | mineur, rare ; réponse voulue par le code quand le message n'est plus dans le dossier |
+
+- **M1 en détail** : `PrepareMoveGestureAsync` puis `RecordGestureAsync` écrivent l'état sans regarder s'il est déjà
+  « traité ». Le traitement groupé, lui, garde l'auteur (task-454, B1 ; task-493, règle 3). Le journal d'audit garde les
+  deux gestes : seul l'affichage est faux. Même cause : une attribution ouverte sur un message déjà traité se ferme quand
+  quelqu'un le range (2 fois).
+- **M2 et M3** ont une correction commune : « Annuler » ne défait que l'état posé par ce geste (auteur et heure), retrouvé
+  par le Message-ID et non par le dossier. L'annulation d'une action de dossier vérifie déjà l'heure
+  (`RestoreFolderHandlingAsync`).
+- Écarts restants (4 cas) : conséquences de M2 et M3, ou règle du modèle plus stricte que celle de l'application.
+
+**Limites** : le cache Redis du banc est un substitut sans mémoire, donc les défauts de cache échappent à l'essai. Les
+messages sont simples : ni fil, ni biologie. Les écrans ne sont pas joués.
+
 ## Fichiers
 
 Les `.cs.txt` se copient dans `tests/mss.mail.domain.tests/Rules/`, et les `EssaiFuzz-*` dans
-`tests/mss.mail.application.tests/EssaiFuzz/` (variables `ESSAI_OUT`, `ESSAI_CDA`, `ESSAI_MAX`). `EssaiProprietesTests` demande le paquet `CsCheck`.
+`tests/mss.mail.application.tests/EssaiFuzz/`, et `EssaiModele` dans `tests/mss.mail.integration.tests/UseCases/` sous le
+nom `FolderOperationsEndToEndTests.EssaiModele.cs` (`ESSAI_SEED`, `ESSAI_SECONDES`) (autres variables `ESSAI_OUT`, `ESSAI_CDA`, `ESSAI_MAX`). `EssaiProprietesTests` demande le paquet `CsCheck`.
 Son test `Diagnostic_EveryKindOfHiddenLine` échoue toujours : il liste les lignes masquées.
