@@ -15,12 +15,17 @@
 > Cette task avance le « durcir » prévu par la règle 12 de task-592, sans attendre le bilan des 10 tasks : ce bilan
 > aurait porté sur une mesure qui ne voit pas le correctif (voir ci-dessous).
 >
+> **Précisée le 2026-12-24** (demande humaine) : « il faut que le processus soit capable d'ajouter les tests manquants de
+> manière automatique, pour une amélioration continue sur les nouveaux développements ». La passe de renfort s'enchaîne
+> donc seule après la mesure, sans geste humain. Le code existant relève de task-608. Constats revus le même jour sur les
+> journaux Stryker restés sur les VM.
+>
 > **Exécution** : task du plan de contrôle, **faite à la main sur le poste**, jamais par `/pilote`. Les rejeux de mesure
 > se font sur une VM libre, en SSH, hors `/pilote`. L'humain relit le diff avant le push sur `develop` (règle d'or 7).
 
 ## Ce qui est établi (journaux de mutation des 2026-12-22 et 2026-12-23)
 
-- **Le fichier du correctif n'a jamais été muté.** Sur les 5 tasks api-mail passées par Stryker depuis task-592 :
+- **Aucun fichier d'`Application` n'a jamais eu de score.** Sur les 5 tasks api-mail passées par Stryker depuis task-592 :
 
   | Task | Couloir | Résultat | Fichiers du correctif non mutés |
   |---|---|---|---|
@@ -32,7 +37,10 @@
 
   Chaque run s'arrête à la borne de 20 min (1 201 à 1 202 s). Seuls des contrôleurs d'`Api` ont un score.
 - **Pourquoi `Api` passe en premier** : `Tools/mutation/mutation.py` regroupe les fichiers par projet dans l'ordre du
-  diff, donc alphabétique. `src/Api/` précède `src/Application/` et consomme la borne.
+  diff, donc alphabétique. `src/Api/` précède `src/Application/` et prend 6 à 7 min 30 des 20 min.
+- **L'ordre n'est pas la cause principale.** Seul dans la borne (task-588, task-594), `Application` n'aboutit pas non
+  plus : sa capture de couverture, test par test, tourne environ 16 min sans finir. L'exécution des mutants, elle, est
+  rapide (task-597 : 420 mutants en 51 s). La règle 2 est donc la clé ; la règle 1 seule ne donnerait aucun score.
 - **Pourquoi `Application` ne rend rien** : journal Stryker de task-594, 21 749 mutants créés pour
   `mss.mail.application`, puis la capture de couverture des 5 002 tests (mode `CoverageBasedTest`, runner `mtp`) n'a pas
   fini à 20 min. Aucun mutant n'a été joué.
@@ -41,14 +49,19 @@
   api-mail y est environ 3,4 fois plus lente que sur le poste (mesure du banc ESXi).
 - **Un fichier hors périmètre s'affiche** : `src/Api/DependencyInjection.cs` figure dans la table de task-595, 597 et
   600 (0 tué, 0 survivant, 0 sans couverture) alors qu'aucune de ces tasks ne le modifie. `parse_report` garde tout
-  fichier du rapport JSON qui porte un mutant non `Ignored`. Cause exacte non identifiée.
+  fichier du rapport JSON qui porte un mutant non `Ignored`. Cause (rapports JSON des VM) : son seul mutant non `Ignored` est en `CompileError`, que
+  `parse_report` ne retire pas.
+- **Des mutants disparaissent sans trace** : quand une mutation ne compile pas, Stryker (« Safe Mode ») retire toutes
+  celles de la méthode. Exemple : `AppendNodeText` de `MailExportService.cs`. Le log ne le dit pas.
 - **Les scores des contrôleurs sont faussés vers le bas** : les tests d'intégration sont hors de la mutation, or la
   règle 1b fait prouver un contrôleur par eux. Les 30 mutants « sans couverture » de `MailHandlingController.cs`
   (task-595) sont en partie couverts par des tests d'intégration non joués.
 - **Le seul signal de la journée** : task-597, deux survivants sur lignes modifiées de `MailController.cs` (2185 et
   2231) : `await onTidied(...)` → `;`. C'est l'appel qui marque « traité » un message après un déplacement réussi.
-  Aucun test unitaire ne le vérifie. Un test d'intégration le prouve peut-être (`FolderOperationsEndToEndTests.*`) :
-  non vérifié. Aucune étape de la forge n'avait à le trancher.
+  Aucun test unitaire ne le vérifie. À la lecture, deux tests d'intégration
+  (`FolderOperationsEndToEndTests`) lisent l'effet : `TidyingAMessageOutOfTheInbox_HandlesIt_AsTidied` (2185) et
+  `BulkMovesOutOfTheInbox_HandleTheMessages_AsTidied` (2231). Non prouvé par mutation. Aucune étape de la forge n'avait
+  à le trancher.
 - **Rien n'agit sur la mesure** : `agents/mutation.md` interdit d'ajouter un test, et ses survivants ne sont pas des
   constats de revue.
 
@@ -73,27 +86,35 @@ dans la task qui l'a créé.
    `Api`. Quand la borne tombe, ce sont les contrôleurs qui restent non mutés, jamais les services.
 2. **Plus de coût fixe qui vide la borne.** La capture de couverture des 5 000 tests d'un projet ne doit plus consommer
    la borne avant le premier mutant. `/develop` choisit le moyen et le justifie par une mesure. Pistes à évaluer :
-   - ne jouer que les classes de tests associées au fichier muté (`MailExportService.cs` → `MailExportServiceTests*`) ;
-   - un autre mode de capture de couverture de Stryker.
+   - **à mesurer en premier** : la capture en un seul passage (`coverage-analysis: all`), si le runner `mtp` la
+     respecte. Tous les tests restent joués, donc pas de verdict « couvert ailleurs » ;
+   - ne muter que les lignes modifiées (portions de fichier de `--mutate`). Réduit l'exécution, pas la capture ; le
+     score porte alors sur ces lignes, et le log le dit ;
+   - ne jouer que les classes de tests associées au fichier muté (`MailExportService.cs` → `MailExportServiceTests*`).
 
    Limite assumée si les tests sont restreints : un mutant tué par un test rangé ailleurs passe pour survivant. La
    passe de renfort (règle 6) le classe alors « couvert ailleurs », avec le nom du test.
 3. **Une borne qui tient sur une VM.** La borne est fixée sur une mesure faite **sur une VM**, pas sur le poste. Elle
    peut rester à 20 min si les règles 1 et 2 suffisent. Sinon, `/develop` propose une autre valeur, chiffres à l'appui.
 4. **La table ne liste que le périmètre.** Seuls les fichiers du diff de la task apparaissent dans le `## Mutation log`.
-   Un fichier du rapport Stryker hors périmètre est ignoré. La cause de l'apparition de `DependencyInjection.cs` est
+   Un fichier du rapport Stryker hors périmètre est ignoré, comme un fichier sans autre mutant que `CompileError`. La cause de l'apparition de `DependencyInjection.cs` est
    écrite dans le README de l'outil.
 5. **Les limites restent écrites.** Le `## Mutation log` dit toujours que les tests d'intégration ne sont pas joués, et
-   quels tests ont été joués (projet entier ou classes associées).
+   quels tests ont été joués (projet entier ou classes associées). Il porte aussi, **même en cas d'échec**, le SHA muté
+   (absent aujourd'hui des logs de task-588 et task-594), et par fichier le nombre de mutants non compilables.
+
+> **Point d'arrêt.** L'étape 2 ne commence que si les rejeux de task-594 et task-600 ont donné un score aux fichiers
+> d'`Application`. Sinon, le dire à l'humain avec les mesures.
 
 ### Étape 2 — Passe de renfort sur les survivants des lignes modifiées
 
-6. **Un verdict par survivant sur ligne modifiée.** Après `/mutation`, une passe de renfort classe chaque survivant :
+6. **Un verdict par survivant sur ligne modifiée, automatiquement.** Après la mesure, la passe de renfort s'enchaîne
+   sans geste humain. « Survivant » couvre `Survived` et `NoCoverage`. Elle classe chacun :
 
    | Verdict | Suite |
    |---|---|
    | **Test manquant** | Un test unitaire est ajouté, qui tue le mutant |
-   | **Couvert par un test d'intégration** | Le test est nommé (`Classe.Méthode`), et l'assertion qui lit l'effet est citée |
+   | **Couvert par un test d'intégration** | Le test est nommé (`Classe.Méthode`) et **vu rouge avec le mutant appliqué** ; citer l'assertion ne suffit pas |
    | **Couvert ailleurs** (test unitaire hors des classes jouées, règle 2) | Le test est nommé |
    | **Mutant équivalent** | La raison est écrite : le changement ne modifie aucun comportement observable |
    | **Défaut révélé** | Un test fidèle à la DoD ou au contrat échoue sur le code réel : `questions/{task-id}.md`, la chaîne s'arrête (règle 13, fail-fast) |
@@ -105,12 +126,15 @@ dans la task qui l'a créé.
    dit rien du comportement muté, le verdict est « mutant équivalent » s'il ne change rien d'observable, sinon une
    question.
 8. **Preuve rouge par construction.** Un test ajouté doit tuer son mutant : on le voit échouer avec le mutant appliqué
-   (preuve par mutation, règle 1b point 3), puis passer sur le code réel. La preuve est consignée.
+   (preuve par mutation, règle 1b point 3), puis passer sur le code réel. La preuve est consignée. Le mutant s'applique
+   dans une **copie jetable**, jamais dans le clone d'api-mail.
 9. **Tests seulement.** La passe n'écrit que sous `tests/` d'api-mail. Elle ne modifie jamais le code de production.
    Build et suite complète d'api-mail sont rejoués, le marqueur vert est posé (`green.py mark`), puis commit
    `test(module): mutation — …` et push sur la branche de la task.
 10. **Bornée, une fois, non bloquante.**
     - Une seule passe par cycle, sur le code approuvé, jamais dans la boucle courte des reprises.
+    - Si une reprise relance `/mutation`, les verdicts déjà rendus sont gardés ; seuls les survivants nouveaux sont
+      traités.
     - Au plus 10 survivants traités. Au-delà, les suivants sont listés « non traités (plafond) ».
     - Une passe qui échoue (test impossible à écrire, build rouge irréparable) est annulée sur le dépôt, dite dans le
       `## Mutation log`, et la chaîne continue. Seul un défaut révélé l'arrête.
@@ -125,7 +149,8 @@ dans la task qui l'a créé.
 
     Un verdict faux est un CHANGES REQUESTED corrigeable.
 13. **Restitution.** Le `## Mutation log` porte une ligne « Survivants sur lignes modifiées : avant N → après M » et le
-    compte par verdict. `/review` la recopie dans la PR api-mail et dans le rapport de fin de cycle.
+    compte par verdict. « Après » vient d'une **nouvelle mesure** des fichiers visés, jamais d'un décompte ; les
+    survivants restants sont ceux qui ont un verdict autre que « test manquant », ou le plafond. `/review` la recopie dans la PR api-mail et dans le rapport de fin de cycle.
 
 ### Mesure et retrait
 
@@ -146,17 +171,26 @@ dans la task qui l'a créé.
       avec la mesure qui le justifie *(règle 2)*
 - [ ] Tests unitaires de l'outil, qui passent, dont trois **vus rouges** sur le code d'avant :
   - l'ordre des projets (un diff `Api` + `Application` mute `Application` d'abord) ;
-  - un fichier hors périmètre présent dans le rapport JSON n'apparaît pas dans la table (rapport réel de task-595,
-    conservé comme jeu de test) ;
+  - un fichier hors périmètre présent dans le rapport JSON n'apparaît pas dans la table (rapport réel de task-595, sur
+    forge-1 dans `/tmp/forge-mutation-0bfwc1l7` tant que la VM n'a pas redémarré ; versionné sans code applicatif, comme
+    les autres jeux) ;
   - la ligne « survivants avant → après » et le compte par verdict.
 
   *(règles 1, 4, 13 ; règle d'or 1)*
-- [ ] **Rejeu sur une VM** (SSH, hors `/pilote`) des SHA mutés de task-594 et task-600. Les fichiers d'`Application` du
+- [ ] Le `## Mutation log` porte le SHA muté même en cas d'échec, et le nombre de mutants non compilables par fichier ;
+      un test de l'outil pour chacun *(règle 5)*
+- [ ] **Rejeu sur une VM** (SSH, hors `/pilote`) des SHA mutés de task-594 (`0ccdf5c2`, PR 437) et task-600
+      (`87b4302e`). Les fichiers d'`Application` du
       correctif ont un score dans la borne. Durées et scores consignés au `## Develop log` *(règles 2, 3)*
 - [ ] **Passe de renfort rejouée à blanc sur task-597** (SHA `f1f5d35e`, copie jetable, aucun push) : les deux
       survivants de `MailController.cs:2185` et `:2231` reçoivent chacun un verdict. Si c'est « test manquant », le test
-      est écrit et vu tuer son mutant. Si c'est « couvert par un test d'intégration », le test est nommé et son assertion
-      citée *(règles 6 à 8)*
+      est écrit et vu tuer son mutant. Si c'est « couvert par un test d'intégration », le test est nommé et vu rouge
+      avec le mutant *(règles 6 à 8)*
+- [ ] **Passe rejouée à blanc sur un vrai trou**, car task-597 ne devrait donner aucun test à écrire. Candidats : les
+      survivants d'`ImapMoveHelper` lignes 90 et 129 (SHA `a6e3e82c`, essai du 2026-12-22), à confirmer. Au moins un test
+      est **écrit par la passe**, vu tuer son mutant, et la nouvelle mesure donne « après » < « avant » *(règles 6 à 8,
+      13)*
+- [ ] La passe s'enchaîne seule après la mesure, sans geste humain : écrit dans `agents/mutation.md` *(règle 6)*
 - [ ] `agents/mutation.md` et `.claude/commands/mutation.md` décrivent l'étape 1 et la passe de renfort ; l'interdiction
       d'ajouter un test est levée pour la seule passe *(règles 6 à 11)*
 - [ ] `agents/review.md` vérifie les verdicts et les tests ajoutés (validation finale), et recopie la ligne « avant →
@@ -187,7 +221,7 @@ dans la task qui l'a créé.
   - `DependencyInjection.cs` n'apparaît pas ;
   - le log dit quels tests ont été joués ;
   - la durée tient dans la borne.
-- Même chose sur le SHA muté de task-594 : `AuditService.cs` et `MailboxManagementService.cs` ont un score.
+- Même chose sur le SHA muté de task-594 (`0ccdf5c2`) : `AuditService.cs` et `MailboxManagementService.cs` ont un score.
 - Lire le `## Develop log` de cette task : la passe de renfort à blanc sur task-597 donne un verdict pour chacun des deux
   survivants de `MailController.cs`, avec le test ajouté et sa preuve, ou le test d'intégration nommé.
 - Relire le diff des playbooks : `/mutation` enchaîne la passe, puis `/lint-angular` ; `/review` vérifie les verdicts.
