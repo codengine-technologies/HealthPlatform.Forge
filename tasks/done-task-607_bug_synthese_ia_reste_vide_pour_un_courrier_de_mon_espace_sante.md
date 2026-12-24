@@ -1,11 +1,14 @@
 # task-607 — [BUG] « Synthèse IA » reste vide pour un courrier de Mon espace santé
 
 **Repos**: api-mail
+**Correctif léger**: décision humaine du 2026-12-24 (`/correctif`)
+**Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
 **Priorité**: **3**
 **Origine**: BugHunter BH-b627dccc705e5383 (P2)
+**Contre-analyse**: développer — 2026-12-24 (mineur, occasionnel)
 
 ## 🩺 Explication métier — Point de vue du médecin
 
@@ -38,6 +41,15 @@ Lors de l’essai initial, le message ordinaire a donné un résumé. Les deux r
 ## Périmètre du correctif
 
 Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-b627dccc705e5383).
+
+## Contre-analyse (2026-12-24)
+
+- **Déclencheur réaliste** : oui. Un courrier de patient (`…@patient.mssante.fr`) inséré en une seule fois, contenu compris, ce que fait la synchronisation de fond. `AddPatientMessageDocument` (`MailRepository.cs:645-693`) lui ajoute une fiche COURRIER sans code LOINC ni texte, et pose `HasMedicalDocuments`. Le chemin « en-têtes, puis contenu » (`UpdateExistingMailWithContentAsync`) remet le drapeau à faux : la synthèse y marche déjà. Comptages : 0 courrier de patient dans les bases de dev du poste et des VM, et dans 40 bases du banc ; la part réelle reste inconnue. Fréquence : occasionnel (la fiche disait « courant »).
+- **Effet à l'écran** : client-angular ouvre une synthèse sans texte, qui remplace le corps jusqu'à « Revenir au message » (`mail-summary.component.html`). client-mobile affiche la carte de synthèse sans texte, le corps restant lisible dessous. Aucun message d'erreur : le médecin croit que la synthèse n'a rien trouvé.
+- **Voisins de même cause** : tout message dont aucun document n'a de texte à résumer perd de même son corps (document CDA sans code LOINC). Corrigé par la même ligne. Noté sans élargir : `HasMedicalDocuments` vaut vrai ou faux selon l'ordre d'arrivée d'un même courrier de patient.
+- **Chemin sensible** : aucun. Ni donnée, ni droit, ni trace, ni statut HTTP modifié ; le texte du médecin part déjà au même modèle pour un message ordinaire.
+- **Test fragile** : la preuve BugHunter appelle le service sur une base en mémoire. La règle 1b demande en plus un test d'intégration par la vraie route, avec un courrier déposé dans Dovecot.
+- **Gravité × fréquence** : mineur × occasionnel → task. Verdict : développer.
 
 ## Titre
 [BUG] « Synthèse IA » reste vide pour un courrier de Mon espace santé
@@ -309,11 +321,11 @@ Versions {"api-mail": "7047686868f29136097d94c79ce1f6eed249e89e", "client-angula
 Le même texte donne le résumé du fournisseur simulé dès la première demande et à la réouverture, y compris pour le courrier classé.
 
 ## Definition of Done
-- [ ] Reprendre mss.mail.infrastructure.tests.BugHunterSyntheseCourrierPatientTests.LaSyntheseDuCourrierPatientResteDisponibleALaReouverture, prouver le rouge initial et le vert après correction.
-- [ ] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
-- [ ] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
-- [ ] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
-- [ ] Vérifier les critères ci-dessus et consigner la prévention.
+- [x] Reprendre mss.mail.infrastructure.tests.BugHunterSyntheseCourrierPatientTests.LaSyntheseDuCourrierPatientResteDisponibleALaReouverture, prouver le rouge initial et le vert après correction.
+- [x] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
+- [x] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
+- [x] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis. (sans objet : aucun parcours modifié)
+- [x] Vérifier les critères ci-dessus et consigner la prévention.
 
 ## Manual Test Plan
 cd Api/Mail && dotnet build tests/mss.mail.infrastructure.tests/mss.mail.infrastructure.tests.csproj --no-restore && dotnet test tests/mss.mail.infrastructure.tests/mss.mail.infrastructure.tests.csproj --no-restore --no-build --filter "FullyQualifiedName=mss.mail.infrastructure.tests.BugHunterSyntheseCourrierPatientTests.LaSyntheseDuCourrierPatientResteDisponibleALaReouverture"
@@ -349,3 +361,55 @@ Reprendre les six étapes avec une base en mémoire neuve et un relevé des appe
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-607.md.
 
 Empreinte BugHunter b627dccc705e538380a469d1f3d5e142ad052347715171ea93a98fcf8745eb64
+
+## Branches
+> **Correctif léger** (décision humaine du 2026-12-24, `/correctif`) : ni Sonar, ni mutation, ni e2e, ni revue par agent.
+
+- `api-mail` (pushed) : fix/hpf-task-607-bug-synthese-ia-reste-vide-pour-un — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-607-bug-synthese-ia-reste-vide-pour-un
+
+## Develop log
+
+Conventions lues : `conventions/csharp.md` (titres, puis entrées citées), `Api/Mail/CLAUDE.md` — entrées appliquées : premisse-de-test-integration, integration-simule-la-couche-affirmee, boite-de-test-partagee (boîtes 6071 et 6072), mutation-restauree-sans-date, S138.
+
+**Cause** — `EmailSummaryService.ExtractContent` : dès que `HasMedicalDocuments` était vrai, seul le texte des documents codés était rendu, même vide. La fiche COURRIER d'un courrier de patient, sans code LOINC ni texte, masquait donc le corps du message : succès vide, sans demande au modèle.
+
+**Correctif** — le texte des documents ne l'emporte que s'il existe ; sinon, le corps du message est résumé, avec la même demande au modèle que pour un message ordinaire (type « document »). La priorité d'un document qui a du texte est inchangée. Aucun champ, statut ni code modifié.
+
+**Consommateurs** de `GET …/emails/summary/{uid}` (réponse de même forme ; `markdownSummary` n'est plus vide à tort) :
+- client-angular, détail du message (`features/mail/components/mail-summary`) : zone vide à la place du corps → résumé — inchangé
+- client-angular, encart des nouveaux messages (`ui/mail-summary`) : carte sans texte → résumé — inchangé
+- client-mobile, `mail-summary` (détail du message, résumé des non-lus du jour) : carte sans texte → résumé — inchangé
+- client-blazor, `MailSummaryComponent.razor`, `TimelineDocumentGroup.razor` : synthèse sans texte → résumé — inchangé
+- api-mcp : n'appelle pas la route
+- `contract_impact.py check` : aucun impact pour les trois consommateurs suivis.
+
+**Tests**, vus rouges sur le code d'avant, verts après :
+- Intégration (règle 1b), `MailSummaryPatientLetterEndToEndTests` : courrier déposé dans Dovecot, analysé en une fois par `enrich/sync`, synthèse lue par la vraie route. `…_SummarizesItsText_AndKeepsTheSummary` : rouge (attendu le résumé, reçu ""). `…WithoutText_ReturnsNoSummary_AndNeverAsksTheModel` (cas limite) : vert avant, rouge par mutation M1. L'échec de la route (503, 404) reste prouvé par `MailSummaryOutageEndToEndTests` (task-605).
+- Unitaires, `EmailSummaryServiceCoverageTests` : 4 cas sans texte de document, rouges avant ; priorité du document conservée.
+- Preuve BugHunter reprise telle quelle (`BugHunterSyntheseCourrierPatientTests`) : rouge avant, verte après.
+- Mutations : M1, garde « rien à résumer » retirée → 5 rouges sur les trois suites ; M2, type du document gardé quand c'est le corps qui est résumé → 2 rouges unitaires.
+- `MailSummaryHost` : montage de la synthèse sorti de `MailSummaryOutageEndToEndTests`, partagé par les deux suites.
+
+**Parcours e2e** : aucun à créer ni à monter de version. Le geste du médecin ne change pas.
+
+**Reste connu** : une synthèse vide déjà en cache reste servie jusqu'à son expiration. `HasMedicalDocuments` vaut vrai ou faux selon l'ordre d'arrivée d'un même courrier de patient ; non corrigé ici.
+
+**Suite complète** (a6e8d62e) — domain 389, infrastructure 766, application 5 043, api 1 553, integration 1 736 (+17 ignorés), 0 échec. Premier passage d'intégration : 8 rouges dans `MailboxPrefillIntegrationTests`, `53300: too many clients already`, sans lien avec le correctif ; verts seuls, puis au rejeu complet. Mesuré pendant le rejeu : le PostgreSQL de `PostgreSqlFixture` monte à 99 connexions sur 100 ; celui de `UseCaseFixture`, qui sert les tests de cette task, à 205 sur 400. Non corrigé ici.
+
+Serena : non utilisé (correctif localisé par lecture directe), repli git grep.
+
+**Prévention (règle d'or)** — `conventions/csharp.md`, entrée `source-prioritaire-vide-ne-masque-pas-la-suivante`.
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/443 (→ `develop`, label `awaiting-human-merge`, commit a6e8d62e)
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-607 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /correctif | ok | 38 min 51 s | 11 (55 s) | 2 (24 min 39 s) | — | api-mail 11B/2T |
+| /contre-analyse | ok | 2 min 51 s | — | — | — | développer, mineur, occasionnel |
+| **Total cycle** | | **41 min 43 s** | **11 (55 s)** | **2 (24 min 39 s)** | **0 (0.0 s)** | |

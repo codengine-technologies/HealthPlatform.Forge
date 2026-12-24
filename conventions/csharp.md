@@ -4403,3 +4403,31 @@ d'exécution décide du test lésé : la suite Debug était verte, la passe Open
 - Un rouge « collection vide » sur des traces, vert en isolé, désigne d'abord un test voisin qui a saturé le canal.
 
 **Preuve** : classe `FolderOperationsEndToEndTests` en Release, 3 rouges avant le `finally`, 182 verts après.
+
+---
+
+## source-prioritaire-vide-ne-masque-pas-la-suivante — une source prioritaire ne l'emporte que si elle a rendu quelque chose
+
+**Occurrences : 1** (task-607, BugHunter BH-b627dccc705e5383)
+
+`EmailSummaryService.ExtractContent` choisissait le texte à résumer sur un **drapeau** (`HasMedicalDocuments`), puis
+rendait le texte des documents, même vide. Un courrier de Mon espace santé porte une fiche COURRIER sans code LOINC ni
+texte : la fiche masquait le corps du message, et la synthèse était un succès vide. Un test unitaire figeait le cas
+voisin sur un message sans corps, donc personne ne voyait le corps perdu.
+
+```csharp
+// ❌ AVANT — le drapeau décide, le résultat n'est pas regardé
+if (email.HasMedicalDocuments) return TextOf(email.Content.MedicalDocuments);
+
+// ✅ APRÈS — la source prioritaire l'emporte si elle a du texte, sinon on passe à la suivante
+if (email.HasMedicalDocuments && TextOf(email.Content.MedicalDocuments) is { Length: > 0 } text) return text;
+```
+
+**Consigne** :
+- Dans un choix de source par priorité, décider sur le **contenu trouvé**, jamais sur un drapeau qui l'annonce.
+- `HasMedicalDocuments` ne dit pas « il y a un document à lire » : la fiche d'un courrier de patient (`Format` =
+  `EMAIL`) le met à vrai sans code LOINC ni texte.
+- Tester le cas « source prioritaire présente mais vide, **source suivante remplie** ». Un test où les deux sont vides
+  ne prouve rien.
+
+**Preuve** : `MailSummaryPatientLetterEndToEndTests` (Dovecot, ingestion, vraie route), rouge sur l'ancien code.
