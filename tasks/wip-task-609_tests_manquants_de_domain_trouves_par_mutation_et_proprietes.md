@@ -180,6 +180,18 @@ Témoin sans mutation : 397/397. Chaque copie, une fois restaurée : 397/397.
 | Duplication | 0,2 % | 0,2 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | = |
 
+## Mutation log
+
+**Mutation : sautée** — aucun fichier de production d'api-mail modifié.
+
+## Lint log
+
+- skipped — no angular change
+
+## Lint mobile log
+
+- skipped — no mobile change
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-609 --sync` — ne pas éditer à la main)*
@@ -190,4 +202,7 @@ Témoin sans mutation : 397/397. Chaque copie, une fois restaurée : 397/397.
 | /develop | ok | 43 min 34 s | 1 (1 min 19 s) | 2 (37 min 34 s) | — | api-mail 1B/2T, mutation ×2 (3 min 55 s) |
 | /review-code | ok | 36 min 03 s | — | — | — | — |
 | /sonar | ok | 27 min 34 s | 1 (1 min 41 s) | 8 (44 min 04 s) | 2 (1 min 17 s) | 1 itération(s), api-mail 1B/8T |
+| /mutation | skipped | 0.6 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production modifié |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | **Total cycle** | | **1 h 47 min** | **2 (3 min 01 s)** | **10 (1 h 21 min)** | **2 (1 min 17 s)** | |
