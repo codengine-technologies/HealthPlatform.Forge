@@ -476,7 +476,8 @@ Fichiers visés : `src/Application/Services/Implementation/ImapConnectionService
 | /lint-angular | ok | 1 min 39 s | — | — | — | 0 erreur, aucune correction |
 | /mutation | skipped | 20 min 12 s | — | — | — | mutation ×1 (20 min 02 s), outillage en échec (borne de durée, aucun résultat) |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
-| **Total cycle** | | **1 h 27 min** | **9 (9 min 13 s)** | **43 (2 h 59 min)** | **4 (2 min 31 s)** | |
+| /e2e | ok | 4 min 12 s | — | — | — | e2e ×2 (3 min 49 s), socle + E2E-DETAIL-010, parité verte |
+| **Total cycle** | | **1 h 31 min** | **9 (9 min 13 s)** | **43 (2 h 59 min)** | **4 (2 min 31 s)** | |
 
 Autres commandes mesurées : lint ×1 (1 min 03 s)
 
@@ -513,3 +514,32 @@ Analyse d'`api-mail` @ `850470d7` (branche de la task), code nouveau seulement. 
   0 sur les lignes ajoutées. Les quatre fichiers `.spec.ts` sont ignorés par la configuration ESLint du dépôt.
 - Joué pendant l'analyse Sonar d'`api-mail` (dépôts indépendants), pas après elle.
 - `client-mobile` : skipped — non touché par la task.
+
+## E2E log
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 49 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 46 s |
+
+- Code joué : api-mail `850470d7`, client-angular `20a6a340`, client-mobile `647253e7` (`develop`).
+- Phases : mobile — montage 130 s, suite 40 s, parité 0,4 s, démontage 2 s ; angular — suite 93 s, parité 0,7 s.
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task
+- Quarantaines : aucune
+- Divergences ouvertes dans le périmètre : aucune
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres vérifiés après coup, aucun conteneur e2e résiduel)
+
+Socle + 1 scénario créé : E2E-DETAIL-010
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-DETAIL-010 | 1 | headless | Un transfert refusé par une messagerie injoignable ne fait pas retirer la pièce jointe, et repart | ✅ | — |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
