@@ -112,8 +112,8 @@ l'auteur ; plusieurs marques qui se suivent valent un doute.
 |---|---|---|---|---|---|---|
 | /start | ok | 43 s | — | — | — | — |
 | /develop | ok | 16 min 22 s | 3 (1 min 59 s) | 2 (48 min 09 s) | — | api-mail 3B/2T, reprise 1 |
-| /review-code | changes | 2 min 43 s | — | — | — | reprise 1 |
-| **Total cycle** | | **19 min 49 s** | **3 (1 min 59 s)** | **2 (48 min 09 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 59 s | — | — | — | — |
+| **Total cycle** | | **19 min 05 s** | **3 (1 min 59 s)** | **2 (48 min 09 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : restore ×1 (4.7 s)
 
@@ -193,3 +193,19 @@ Autres commandes mesurées : restore ×1 (4.7 s)
 #### Arbitrage humain
 
 - Aucun.
+
+### Passage 2 (revue anticipée) — APPROVED
+
+- `approved at` : api-mail `b7da7d90fc624a32d16e5eda3f9646578d813d0c`
+- Relecteur : sous-agent `reviewer`. Serena : indisponible pour lui (résultat illisible dans le REPL), repli git grep
+- `contract_impact.py check` : api-mcp, client-mobile et client-angular « aucun impact »
+- B1 et S1 corrigés, S2 traité pour le cas cité. Rien de cassé par la reprise.
+- Règle 1b : bulle et citation d'une réponse prouvées par `ConversationEndToEndTests.ALabelledLineOfTheAuthorNextToTheQuote_…`, vues rouges
+  (cas « De : … » et B1 ; pour le doute, la citation est vue rouge sur la route et la bulle au niveau de la règle).
+
+#### Suggestions non bloquantes (non corrigées)
+
+- **S3** — une phrase de l'auteur qui **commence** par « Le {date}, » et finit par « a écrit : », juste au-dessus d'une citation en « > » sans
+  vraie attribution, se replie encore quand son sujet n'est pas dans la liste (« Le 12/03/2026, scanner normal ; le radiologue a
+  écrit : », « Le 12 mars, votre patient a écrit : »). La limite écrite dans la classe est plus étroite que cela.
+- **S4** — même famille : « Le scanner est normal. Dr Martin <adresse> a écrit : ».
