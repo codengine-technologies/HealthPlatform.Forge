@@ -1,6 +1,7 @@
 # task-609 — Ajouter à api-mail les tests manquants de `Domain` trouvés par l'essai de mutation
 
 **Repos**: api-mail
+**Couloir**: forge-1
 **Dependencies**: aucune
 **Epic**: aucun
 **Type**: chore
