@@ -413,3 +413,10 @@ Serena : non utilisé (correctif localisé par lecture directe), repli git grep.
 | /correctif | ok | 38 min 51 s | 11 (55 s) | 2 (24 min 39 s) | — | api-mail 11B/2T |
 | /contre-analyse | ok | 2 min 51 s | — | — | — | développer, mineur, occasionnel |
 | **Total cycle** | | **41 min 43 s** | **11 (55 s)** | **2 (24 min 39 s)** | **0 (0.0 s)** | |
+
+## Merged
+
+Mergée le 2026-12-24 13:27 (`/merge task-607 --i-tested`).
+
+- `api-mail` : PR #443, squash 67267b037ba956eeb95ff009a06d1eee19dd71d7 sur `develop` ; CI verte : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/51583929234
+- Nuit e2e du 2026-12-24 : verte. Branche de la task supprimée (distante et locale). Aucune branche staging.
