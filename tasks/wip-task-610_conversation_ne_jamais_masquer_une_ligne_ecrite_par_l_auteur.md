@@ -1,6 +1,7 @@
 # task-610 — Conversation et réponse : ne jamais masquer une ligne écrite par l'auteur
 
 **Repos**: api-mail
+**Couloir**: forge-3
 **Dependencies**: aucune
 **Epic**: E024
 **Type**: fix
