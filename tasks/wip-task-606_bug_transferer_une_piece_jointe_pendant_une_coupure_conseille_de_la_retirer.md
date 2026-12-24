@@ -466,4 +466,41 @@ Suggestions non bloquantes, non traitées :
 | /contre-analyse | ok | 53 s | — | — | — | élargie, mineur, occasionnel |
 | /develop | ok | 22 min 56 s | 7 (5 min 43 s) | 29 (1 h 38 min) | — | api-mail 4B/24T, client-angular 3B/5T, reprise 1 |
 | /review-code | ok | 1 min 33 s | — | — | — | — |
-| **Total cycle** | | **27 min 39 s** | **7 (5 min 43 s)** | **29 (1 h 38 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 37 min 37 s | 2 (3 min 30 s) | 14 (1 h 20 min) | 4 (2 min 31 s) | 1 itération(s), api-mail 2B/14T, gate OK ; analyse rejouée, couverture d'intégration absente du premier passage |
+| /lint-angular | ok | 1 min 39 s | — | — | — | 0 erreur, aucune correction |
+| **Total cycle** | | **1 h 06 min** | **9 (9 min 13 s)** | **43 (2 h 59 min)** | **4 (2 min 31 s)** | |
+
+Autres commandes mesurées : lint ×1 (1 min 03 s)
+
+## Sonar log
+
+Analyse d'`api-mail` @ `850470d7` (branche de la task), code nouveau seulement. 0 correction, 0 commit.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | = |
+| New coverage | 99,0 % (218 lignes) | 100 % (73 lignes) | +1,0 pt |
+| Nouvelles issues (bugs / vulnérabilités / smells) | 0 / 0 / 0 | 0 / 0 / 0 | = |
+| Bugs (projet) | 11 | 11 | = |
+| Vulnérabilités (projet) | 4 | 4 | = |
+| Security hotspots à revoir | 0 | 0 | = |
+| Code smells (projet) | 9 | 9 | = |
+| Coverage projet | 97,5 % | 97,5 % | = |
+| Duplication | 0,2 % | 0,2 % | = |
+| Ratings (fiabilité / sécurité / maintenabilité) | C / D / A | C / D / A | = |
+
+- Suite complète en Release avec couverture : 9 492 verts, 0 rouge, 19 ignorés.
+- **Analyse jouée deux fois** : la première a publié une couverture projet fausse (85,6 %). Les tests d'intégration,
+  lancés par lots sur la DLL, ne trouvaient pas le collecteur de couverture. La seconde contient les 7 rapports attendus
+  et remplace la première sur le serveur.
+- Phase 2 (dette existante : 11 bugs, 4 vulnérabilités, 9 smells) non traitée : aucune n'est sur le code de la task.
+
+## Lint log
+
+- `client-angular` : lint du module MSS (`tag:scope:mss`, sans cache) vert, **0 erreur**, contre la base
+  `origin/feature/nova-mss-weda-integration`. Aucune correction, donc aucun commit : le marqueur vert de `20a6a340` tient.
+- Fichiers de la task : 26 avertissements, tous sur des lignes antérieures à la task, laissés (dette existante) ;
+  0 sur les lignes ajoutées. Les quatre fichiers `.spec.ts` sont ignorés par la configuration ESLint du dépôt.
+- Joué pendant l'analyse Sonar d'`api-mail` (dépôts indépendants), pas après elle.
