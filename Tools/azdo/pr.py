@@ -25,7 +25,9 @@ elle seule. La cible est une constante, pas une option : `--target` vers une aut
 et `complete` refuse une PR qui vise autre chose. `preflight` est le contrôle de démarrage de
 `/start` et `/forge`.
 
-Codes supplémentaires : 6 (preflight) dépôt hors de la branche d'intégration.
+Codes supplémentaires : 6 (preflight) dépôt hors de la branche d'intégration ; 7 (complete) merge
+demandé mais encore en file chez Azure au bout de COMPLETE_TIMEOUT secondes : pas encore mergé, à
+relire par `show`. `complete` ne rend 0 que sur une PR relue `completed`.
 
 Configuration (variables d'environnement, valeurs par défaut entre crochets) :
   AZDO_ORG [wedafr]  AZDO_PROJECT [WD]  AZDO_REPO [weda2-frontend]
@@ -39,6 +41,7 @@ import base64
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -53,6 +56,10 @@ US_COMPLETION = "awaiting-us-completion"
 # Branche racine de client-angular : constante, jamais surchargée (ni option, ni variable d'environnement).
 INTEGRATION = "feature/nova-mss-weda-integration"
 FORBIDDEN = ("next", "master")
+# Azure met le merge en file : le PATCH de `complete` répond avant que la PR soit mergée.
+COMPLETE_TIMEOUT = 90.0
+COMPLETE_POLL = 2.0
+MERGE_REFUSED = ("conflicts", "failure", "rejectedByPolicy")
 
 
 class Fail(Exception):
@@ -224,6 +231,27 @@ def cmd_unlabel(a) -> int:
     return 0
 
 
+def wait_completed(pr_id: int) -> None:
+    """Attend qu'Azure ait réellement mergé la PR. Une lecture en échec est retentée jusqu'au délai."""
+    deadline = time.monotonic() + COMPLETE_TIMEOUT
+    while True:
+        try:
+            pr, last = get_pr(pr_id), ""
+        except Fail as e:
+            pr, last = {}, str(e)
+        status, merge = pr.get("status"), pr.get("mergeStatus")
+        if status == "completed":
+            return
+        if status == "abandoned" or merge in MERGE_REFUSED:
+            raise Fail(1, f"PR {pr_id} non mergée (status={status} mergeStatus={merge}) : "
+                          f"{pr.get('mergeFailureMessage') or 'sans détail'}")
+        last = last or f"status={status} mergeStatus={merge}"
+        if time.monotonic() >= deadline:
+            raise Fail(7, f"PR {pr_id} : merge demandé, pas encore fait après {COMPLETE_TIMEOUT:g} s ({last}). "
+                          f"Relire par `pr.sh show {pr_id}` avant toute suppression de branche.")
+        time.sleep(COMPLETE_POLL)
+
+
 def cmd_complete(a) -> int:
     pr = get_pr(a.id)
     labels = labels_of(a.id)
@@ -242,6 +270,7 @@ def cmd_complete(a) -> int:
         "completionOptions": {"mergeStrategy": "squash", "deleteSourceBranch": True,
                               "mergeCommitMessage": pr.get("title", "")},
     })
+    wait_completed(a.id)
     print(f"{a.id} completed {web_url(a.id)}")
     return 0
 
