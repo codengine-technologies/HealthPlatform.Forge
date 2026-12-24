@@ -1,6 +1,7 @@
 # task-607 — [BUG] « Synthèse IA » reste vide pour un courrier de Mon espace santé
 
 **Repos**: api-mail
+**Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
