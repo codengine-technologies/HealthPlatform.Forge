@@ -455,6 +455,12 @@ Suggestions non bloquantes, non traitées :
 #### Arbitrage humain
 - **A1** (maintenu) : `client-mobile` a le même défaut que B1 dans `pending-emails.page.ts`. Recommandation : task séparée.
 
+## Mutation log
+
+**Mutation : outillage en échec, aucun score** — borne de durée atteinte avant tout résultat. Non bloquant : la chaîne continue.
+
+Fichiers visés : `src/Application/Services/Implementation/ImapConnectionService.cs`, `src/Application/Services/Implementation/ImapService.cs`, `src/Application/Services/Implementation/OutgoingMailService.cs`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-606 --sync` — ne pas éditer à la main)*
@@ -468,7 +474,9 @@ Suggestions non bloquantes, non traitées :
 | /review-code | ok | 1 min 33 s | — | — | — | — |
 | /sonar | ok | 37 min 37 s | 2 (3 min 30 s) | 14 (1 h 20 min) | 4 (2 min 31 s) | 1 itération(s), api-mail 2B/14T, gate OK ; analyse rejouée, couverture d'intégration absente du premier passage |
 | /lint-angular | ok | 1 min 39 s | — | — | — | 0 erreur, aucune correction |
-| **Total cycle** | | **1 h 06 min** | **9 (9 min 13 s)** | **43 (2 h 59 min)** | **4 (2 min 31 s)** | |
+| /mutation | skipped | 20 min 12 s | — | — | — | mutation ×1 (20 min 02 s), outillage en échec (borne de durée, aucun résultat) |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| **Total cycle** | | **1 h 27 min** | **9 (9 min 13 s)** | **43 (2 h 59 min)** | **4 (2 min 31 s)** | |
 
 Autres commandes mesurées : lint ×1 (1 min 03 s)
 
@@ -504,3 +512,4 @@ Analyse d'`api-mail` @ `850470d7` (branche de la task), code nouveau seulement. 
 - Fichiers de la task : 26 avertissements, tous sur des lignes antérieures à la task, laissés (dette existante) ;
   0 sur les lignes ajoutées. Les quatre fichiers `.spec.ts` sont ignorés par la configuration ESLint du dépôt.
 - Joué pendant l'analyse Sonar d'`api-mail` (dépôts indépendants), pas après elle.
+- `client-mobile` : skipped — non touché par la task.
