@@ -104,6 +104,30 @@ l'auteur ; plusieurs marques qui se suivent valent un doute.
 
 - `api-mail` (pushed) : fix/hpf-task-610-conversation-ne-jamais-masquer-une-ligne — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-610-conversation-ne-jamais-masquer-une-ligne
 
+## Sonar log
+
+Analyse du 2026-12-24 sur `b7da7d90`, une itération.
+
+- **Phase 1 (code nouveau)** : verte d'emblée. Couverture du code nouveau 97,5 %, 0 nouveau constat, Quality Gate OK.
+  `ConversationQuoteSplitter.cs` : 99,0 % de couverture nouvelle, 0 ligne et 1 condition non couvertes.
+- **Issues corrigées** : 0. **Tests ajoutés** : 0. Aucun changement de code.
+- **Phase 2 (dette ancienne)** : 0 itération. Restent 11 bugs, 4 vulnérabilités et 9 smells, antérieurs à la task et hors de son périmètre.
+- **Build et tests** : Release avec couverture, tout vert (Domain 432, Infrastructure 766, Api 1554, Application 5049, Integration 1745).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | = |
+| New coverage | 97.3 % | 97.5 % | +0.2 |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage projet | 97.5 % | 97.5 % | 0 |
+| Duplication | 0.2 % | 0.2 % | 0 |
+| Ratings (Reliability / Security / Maintainability) | C / D / A | C / D / A | = |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-610 --sync` — ne pas éditer à la main)*
@@ -113,7 +137,8 @@ l'auteur ; plusieurs marques qui se suivent valent un doute.
 | /start | ok | 43 s | — | — | — | — |
 | /develop | ok | 16 min 22 s | 3 (1 min 59 s) | 2 (48 min 09 s) | — | api-mail 3B/2T, reprise 1 |
 | /review-code | ok | 1 min 59 s | — | — | — | — |
-| **Total cycle** | | **19 min 05 s** | **3 (1 min 59 s)** | **2 (48 min 09 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 18 min 13 s | 1 (1 min 36 s) | 1 (13 min 41 s) | 2 (1 min 12 s) | 1 itération(s), api-mail 1B/1T |
+| **Total cycle** | | **37 min 18 s** | **4 (3 min 35 s)** | **3 (1 h 01 min)** | **2 (1 min 12 s)** | |
 
 Autres commandes mesurées : restore ×1 (4.7 s)
 
