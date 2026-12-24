@@ -156,6 +156,30 @@ Témoin sans mutation : 397/397. Chaque copie, une fois restaurée : 397/397.
 | S3 — la forme documentée de la clé d'ancrage n'est complète que dans le code | corrigée (commentaire du test) |
 | S4 — `MailThreadHandlingRuleTests` n'a pas de cas positif | non retenue : couvert par `MailHandlingServiceTests`, hors des sept tests |
 
+## Sonar log
+
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 98,8 %, 0 finding nouveau
+- Phase 1 — Issues fixées : 0 ; tests ajoutés : 0 ; règle nouvelle pour `conventions/csharp.md` : aucune
+- Phase 2 (legacy) : non jouée. Les fixes toucheraient `src/`, ce que la DoD de cette task interdit.
+- Build / tests : ✓ build Release 0 erreur ; 9 509 réussis, 0 échec, 19 ignorés, sur `HEAD` de la branche
+- Exécution : les suites ont tourné en parallèle, l'intégration en trois tranches (593 + 389 + 780 = 1 762 tests, le total du passage entier)
+- Rejeu : au premier passage, 2 tests d'`application.tests` ont rougi (`HtmlBodySanitizerAllowlistTests`, tests à budget de temps, machine à
+  charge 17 sur 8 cœurs à cause de ce parallélisme). Le projet entier rejoué une fois est vert (5 048 réussis).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | = |
+| New coverage | 100,0 % | 98,8 % | −1,2 pt (période glissante d'un jour : code d'autres tasks déjà mergées) |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | = |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-609 --sync` — ne pas éditer à la main)*
@@ -165,4 +189,5 @@ Témoin sans mutation : 397/397. Chaque copie, une fois restaurée : 397/397.
 | /start | ok | 41 s | — | — | — | — |
 | /develop | ok | 43 min 34 s | 1 (1 min 19 s) | 2 (37 min 34 s) | — | api-mail 1B/2T, mutation ×2 (3 min 55 s) |
 | /review-code | ok | 36 min 03 s | — | — | — | — |
-| **Total cycle** | | **1 h 20 min** | **1 (1 min 19 s)** | **2 (37 min 34 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 27 min 34 s | 1 (1 min 41 s) | 8 (44 min 04 s) | 2 (1 min 17 s) | 1 itération(s), api-mail 1B/8T |
+| **Total cycle** | | **1 h 47 min** | **2 (3 min 01 s)** | **10 (1 h 21 min)** | **2 (1 min 17 s)** | |
