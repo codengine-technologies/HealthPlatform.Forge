@@ -526,6 +526,21 @@ l'humain implémente lui-même, puis lance `/review {task-id}` lui-même
 - Le humain veut piloter à la main pour des raisons spécifiques
 - `/develop` ou `/sonar` ont mishandled un cas similaire récemment
 
+### Correctif léger — `/correctif` (depuis le 2026-12-24)
+
+Demande humaine du 2026-12-24, après task-605. `/correctif {task-id}` corrige un petit défaut localisé en une seule
+étape, du code à la PR : sans Sonar, mutation, e2e ni revue par agent, et chaque PR le dit en tête.
+
+- **Lancé par l'humain seul**, jamais par `/forge`, `/pilote` ou la chaîne. HAG (règle 10) ne change pas.
+- **Exclus** : migration, suppression de données, porteurs de contrat, accès aux boîtes et imputation (règle 14),
+  authentification, envoi, parcours e2e à créer ou modifier. Une condition qui tombe renvoie à `/develop`.
+- **Deux lectures obligatoires avant le code**, tracées au `## Develop log` : les conventions du dépôt touché, et les
+  écrans de tous les clients qui consomment la route modifiée. Ce sont les deux oublis de task-605.
+- **Gardés** : règle 1b, tests vus rouges, suite complète de chaque dépôt touché.
+- **Mesure et retrait** : `--step correctif`. Après 5 usages, deux défauts trouvés après l'ouverture de la PR suffisent
+  à resserrer ou à retirer le mode.
+- Playbook : `.claude/commands/correctif.md`.
+
 ### Étapes du cycle — ownership
 
 | Étape | Agent / commande | Écrit du code ? | Notes |
@@ -1512,6 +1527,7 @@ Never modify without human arbitration:
 | `/start {task-id} --no-e2e` | Same as `/start {task-id}`, but **`/e2e` is bypassed** on the human's request : the task file gets the field `**E2E**: bypass — décision humaine du {date}`, `/e2e` plays no lane (measured skip), `/review` accepts it and flags it at the top of every PR. Combinable with `--no-code` and `--no-sonar`. |
 | `/start {task-id} --no-sonar` | Same as `/start {task-id}`, but **`/sonar` is bypassed** on the human's request : the task file gets the field `**Sonar**: bypass — décision humaine du {date}`, `/sonar` analyses nothing (measured skip) and hands over to `/mutation`, which still measures (task-592) ; the api-mail PR and the final report state that the debt is not measured. Combinable with `--no-code` and `--no-e2e`. |
 | `/start {task-id} --no-code` | Create the working branches and **stop**. Task stays in `wip-*` ; the human implements and runs `/review {task-id}` manually when ready. Escape hatch when `/develop` is unsuitable. |
+| `/correctif {task-id}` | **[Humain seul, hors chaîne]** Correctif léger d'un petit défaut localisé, du code à la PR : sans Sonar, mutation, e2e ni revue par agent. Deux lectures obligatoires et tracées avant le code (conventions du dépôt, écrans qui consomment la route modifiée), tests vus rouges, suite complète. Hors conditions → `/develop`. Voir `.claude/commands/correctif.md`. |
 | `/develop {task-id}` | **Autonomous implementation + passe qualité** : write code + tests, build, test, run the integrated `/simplify` quality pass per eligible repo (quality-only, before the push — ex-`/forge-simplify`, fusionnée le 2026-08-31), publish DTOs / interop / SDK NuGet packages when contracts change, bump consumers, push, mark the green of each validated repo (`Tools/green/green.py mark`), hand off to `/review {task-id} --code` (revue anticipée, depuis le 2026-11-12). Frontends covered : `client-blazor`, `client-angular` (full git automation since 2026-12-10, branch from `feature/nova-mss-weda-integration`, TFS remote), `client-mobile` (full git automation). For mobile screens, calls `/stitch-design` first to get the design reference. See `agents/develop.md`. |
 | `/stitch-design {task-id}` | **Design sub-step of `/develop`** (mobile only). Ensures each `client-mobile` screen has a matching design in the Stitch project `client-mobile` (id `10088502293310567548`) — reuse if present, **create** via the Stitch MCP if missing (convention : screen title = component kebab-case name, e.g. `mail-list`). Logs the screenshot + HTML/CSS reference so `/develop` codes the Ionic screen against it. Stitch = design source of truth ; output is a **reference, not code**. Best-effort & non-blocking. Stand-alone form `/stitch-design {screen-name}` for manual design create/refresh. See `agents/stitch-design.md`. |
 | `/sonar {task-id}` | Best-effort SonarQube cleanup on `api-mail` (5 iterations max, accepts remaining issues). Standard step in the autonomous chain. Consigne un tableau de **KPIs qualité (baseline → final + Quality Gate)** dans le `## Sonar log` de la task — restitué par `/review` dans le body de la PR api-mail et dans le rapport de fin de cycle (on monitore toujours la qualité, jamais de fin de cycle silencieuse sur ce plan). See `agents/sonar.md`. |

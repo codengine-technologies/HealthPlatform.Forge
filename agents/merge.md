@@ -293,9 +293,11 @@ Same three-mode taxonomy as the rest of the forge :
    is the last segment of its URL in `## PRs` (`…/pullrequest/{id}`) :
    ```bash
    Tools/azdo/pr.sh complete {id}
-   # 0 : squash fait, branche source supprimée sur TFS
+   # 0 : squash fait (PR relue `completed`), branche source supprimée sur TFS
    # 5 : refus de garde (label, US incomplète, cible autre que la branche d'intégration)
-   # 1 / 2 / 3 : erreur d'API, PAT ou config absent, PR introuvable
+   # 1 / 2 / 3 : erreur d'API ou merge refusé par Azure, PAT ou config absent, PR introuvable
+   # 7 : merge encore en file chez Azure après 90 s — pas mergé : relire `pr.sh show {id}`, ne rien supprimer
+   Tools/azdo/pr.sh unlabel {id} awaiting-human-merge   # clôture, comme sur GitHub
    cd Client/Angular
    git checkout feature/nova-mss-weda-integration
    git fetch origin feature/nova-mss-weda-integration

@@ -1,54 +1,51 @@
-# task-606 — [BUG] « Annuler et remplacer » conseille de retirer une pièce jointe lors d’une coupure
+# task-606 — [BUG] Transférer une pièce jointe pendant une coupure conseille de la retirer
 
-**Repos**: api-mail
+**Repos**: api-mail, client-angular
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
 **Priorité**: **3**
 **Origine**: BugHunter BH-eb32522085bd0490 (P2)
+**Contre-analyse**: élargie — 2026-12-24 (mineur, occasionnel)
 
 ## 🩺 Explication métier — Point de vue du médecin
-
 ### Imaginez la situation
 
-Vous souhaitez remplacer le message fictif « Essai » dans « Envoyés » en gardant la pièce exemple.txt.
+Vous transférez à un confrère un message reçu avec un compte rendu en pièce jointe. La messagerie se coupe juste au moment de l'envoi.
 
 ### Le problème
 
-Le brouillon ne contient aucune pièce. L’équipe de test prépare la reprise du fichier. Quand la lecture s’interrompt, la réponse conseille de le retirer ou de rouvrir l’original.
+L'écran vous dit : « Une pièce jointe reprise d'un message n'a pas pu être relue : rien n'est parti. Retirez-la, ou rouvrez le message d'origine, puis renvoyez. » La pièce est pourtant intacte, il suffit de réessayer.
 
 ### Le risque pour vous
 
-Vous pourriez retirer inutilement la pièce si ce conseil vous était affiché.
+Vous pourriez retirer le compte rendu et envoyer le message sans lui.
 
 ### Le comportement attendu
 
-Vous devriez pouvoir reconnaître une panne passagère et réessayer sans retirer la pièce.
-
-### Comment vérifier la correction
-
-1. Demandez à l’équipe de test de préparer « Annuler et remplacer » et de simuler la coupure sans envoi réel.
-2. Demandez-lui de lire la réponse, puis de réessayer sans changer la pièce.
-3. Si ce parcours existe dans votre application de test, relevez avec elle le texte affiché.
-
-### Niveau de preuve
-
-Dans l’essai simulé, la réponse à la coupure conseillait le retrait. Au réessai, le service d’envoi fictif a reçu la pièce intacte. Défaut reproduit lors de deux essais automatisés. Le résultat à l’écran reste à vérifier.
+L'écran dit que la messagerie ne répond pas, que rien n'est parti et que votre pièce est gardée. Vous réessayez.
 
 ## Périmètre du correctif
+api-mail : la lecture d'une pièce par référence garde le statut de son échec. client-angular : l'envoi en échec dit que la messagerie ne répond pas (aujourd'hui, tout 503 y donne « Erreur lors de l'envoi du message »). client-mobile affiche déjà le détail du serveur : aucun changement.
 
-Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-eb32522085bd0490).
+## Contre-analyse (2026-12-24)
+
+- **Q1, déclencheur : occasionnel** (la fiche disait « théorique »). La pièce par référence n'est pas propre à « Annuler et remplacer » : weda2 (`mail-compose.component.ts:2160`) et client-mobile (`mail-compose.component.ts:1926`, `patient-document-picker.component.ts:64`) l'envoient à **chaque transfert** avec pièce jointe et à chaque document patient joint. Il faut en plus que ses octets ne soient pas en base et que la session se coupe pendant la lecture. Une messagerie déjà injoignable à la connexion rend bien `Unavailable`.
+- **Q2, écran** : weda2 affiche le détail d'un 400 (`problem-details.utils.ts`, `sendErrorMessage`), donc « Retirez-la, ou rouvrez le message d'origine ». client-mobile affiche lui aussi le détail du serveur. **Avec le seul correctif d'api-mail**, weda2 passerait à « Erreur lors de l'envoi du message » : `sendErrorMessage` ne lit le détail que d'un 400 ou d'un 409. Même oubli que task-605, d'où client-angular dans les dépôts.
+- **Q3, voisins de même cause** : le `catch (Exception)` de `ImapService.GetAttachmentStreamAsync` rend toute coupure en `Error`. Il sert les cinq envois (`sendmail`, `cancel-and-replace`, brouillon, conversation, envoi mis de côté) et le téléchargement d'une pièce, qui rend un 500 au lieu d'un 503. Autre statut perdu au même endroit : une session PSC expirée (`Unauthorized`) devient aussi « Retirez-la ».
+- **Q4, chemin sensible** : l'envoi. Le refus a lieu **avant** tout appel SMTP : `MAIL_SERVER_UNAVAILABLE` reste distinct de `MAIL_DELIVERY_UNCERTAIN`, et réessayer ne peut pas envoyer deux fois. Une annulation (`OperationCanceledException`) doit remonter telle quelle (règle 12). Rendre un 401 pour la session expirée demande de vérifier la réaction des clients à l'envoi.
+- **Q5, test fourni** : il appelle le contrôleur directement, avec dépôt, IMAP et SMTP simulés. C'est une preuve, pas le test de non-régression : écrire un test d'intégration (règle 1b) sur un transfert.
+- **Issue** : mineur × occasionnel → task. **Verdict : élargie.**
 
 ## Titre
-[BUG] « Annuler et remplacer » conseille de retirer une pièce jointe lors d’une coupure
+[BUG] Transférer une pièce jointe pendant une coupure conseille de la retirer
 
 ## Sévérité
-MINOR — Fréquence : théorique — le brouillon de remplacement est créé sans pièce. Seul le test fournit ici la référence à la pièce d’origine. Aucun parcours médecin identifié dans les sources disponibles ne montre une application qui la transmet lors du remplacement.
-Écran : non vérifié
-Lors de la coupure simulée, la réponse 400 VALIDATION_FAILED conseille de retirer la pièce ou de rouvrir l’original. Le témoin sans pièce correspondante donne aussi 400 VALIDATION_FAILED. L’identité des conseils se déduit du code. Les essais fournis ne montrent que le détail de la coupure. Aucun appel d’envoi ni de marquage avant la reprise. Au réessai, le service d’envoi fictif reçoit la pièce intacte. Si une application relayait ce conseil, le médecin pourrait retirer inutilement le fichier.
+MINOR — Fréquence : occasionnel (contre-analyse du 2026-12-24).
+Écran : vérifié dans le code de weda2 et de client-mobile, le conseil de retirer la pièce s'affiche.
 
 ## Fonctionnalité concernée
-Messages envoyés — Annuler et remplacer avec une pièce reprise du courrier original (api-mail)
+Envoi d'un message avec une pièce reprise d'un autre message : transfert, document patient joint, brouillon, annuler et remplacer (api-mail, client-angular)
 
 ## Description du problème
 Dans « Envoyés », le médecin reprend une pièce du message à remplacer. La pièce est annoncée par la messagerie, ses octets sont absents du cache et la liaison se coupe pendant leur lecture.
@@ -56,9 +53,7 @@ Dans « Envoyés », le médecin reprend une pièce du message à remplacer. La 
 La réponse 400 VALIDATION_FAILED conseille de retirer la pièce ou de rouvrir l’original. Le réessai réussit dans le montage sans aucune modification de la pièce.
 
 ## Impact utilisateur et métier
-Fréquence : théorique — le brouillon de remplacement est créé sans pièce. Seul le test fournit ici la référence à la pièce d’origine. Aucun parcours médecin identifié dans les sources disponibles ne montre une application qui la transmet lors du remplacement.
-Écran : non vérifié
-Lors de la coupure simulée, la réponse 400 VALIDATION_FAILED conseille de retirer la pièce ou de rouvrir l’original. Le témoin sans pièce correspondante donne aussi 400 VALIDATION_FAILED. L’identité des conseils se déduit du code. Les essais fournis ne montrent que le détail de la coupure. Aucun appel d’envoi ni de marquage avant la reprise. Au réessai, le service d’envoi fictif reçoit la pièce intacte. Si une application relayait ce conseil, le médecin pourrait retirer inutilement le fichier.
+Rien n'est parti et la pièce est intacte, mais l'écran conseille de la retirer. Un médecin qui suit ce conseil transfère le message sans son document.
 
 ## Prérequis de reproduction
 L’équipe de test utilise uniquement des données fictives en mémoire, en mode en ligne. Le dossier connu « Envoyés » (Sent) contient le message « Essai » de numéro 7. La messagerie simulée annonce exemple.txt, dont les trois octets sont absents du cache. Le nom absent.txt ne figure pas dans le message. L’équipe prépare la coupure pendant la lecture et simule l’envoi, l’archivage et le marquage. Aucun geste dans une application n’est requis.
@@ -79,7 +74,10 @@ La réponse 400 VALIDATION_FAILED conseille de retirer la pièce ou de rouvrir l
 Lors de la coupure, la réponse 503 MAIL_SERVER_UNAVAILABLE doit indiquer que la messagerie est temporairement indisponible, sans conseiller le retrait. Une référence réellement absente doit rester refusée en 400.
 
 ## Critères d'acceptation
-Pour absent.txt, la réponse est 400 VALIDATION_FAILED et la lecture du contenu ne démarre pas. Pour exemple.txt annoncé mais interrompu en cours de lecture, la réponse est 503 MAIL_SERVER_UNAVAILABLE et son détail indique une indisponibilité temporaire sans inviter à retirer la pièce. Chaque refus libère le verrou et laisse à zéro les appels d’envoi et de marquage. Après rétablissement, le même brouillon donne un succès, avec un seul appel d’envoi contenant les trois octets initiaux et un seul appel de marquage de l’original.
+- Coupure pendant la relecture d'une pièce : 503 `MAIL_SERVER_UNAVAILABLE`, détail sans conseil de retrait, aucun appel SMTP. Après rétablissement, le même envoi réussit avec la pièce intacte.
+- Pièce réellement absente du message d'origine : 400 `VALIDATION_FAILED`, texte inchangé.
+- Coupure pendant le téléchargement d'une pièce : 503 `MAIL_SERVER_UNAVAILABLE`.
+- weda2, envoi en échec sur ce 503 : l'écran dit que la messagerie ne répond pas et que rien n'est parti ; la rédaction et ses pièces sont gardées.
 
 ## Preuve automatisée
 Test mss.mail.api.tests.BugHunterRemplacementPieceJointeTests.LaCoupurePendantLaRelectureSignaleUneIndisponibilite dans tests/mss.mail.api.tests/BugHunterRemplacementPieceJointeTests.cs, à ajouter tel quel au dépôt api-mail (données synthétiques) :
@@ -271,7 +269,9 @@ MailCancellationService.cs:77-104 et 141-146 prépare le brouillon sans pièce. 
 Contrat vérifié dans Dans api-mail, src/Application/Services/Implementation/MailCancellationService.cs:141-146 et src/Application/Services/Implementation/OutgoingMailService.cs:149-192 décrivent le brouillon vide et la résolution des références fournies. src/Application/Session/DeadSessionPolicy.cs:28-38 et src/Application/Session/MailServerOutage.cs:32-46 qualifient la lecture interrompue. src/Api/ErrorHandling/GlobalExceptionHandler.cs:144-154 et docs/codes-erreur.md:173-176 et 519-522 distinguent les deux réponses. tests/mss.mail.application.tests/Services/Smtp/OutgoingMailServiceTests.cs:212-234 spécifie le refus sans envoi dans les deux cas. Invariant — Si la messagerie cesse de répondre pendant la relecture d’une pièce, l’API doit signaler une indisponibilité temporaire. Une référence introuvable relève d’une erreur de validation. Dans les deux cas, aucun envoi ni marquage de l’original.
 
 ## Pistes de correction
-Conserver la distinction entre coupure de transport et pièce absente au retour de la lecture IMAP. Vérifier séparément le conseil présenté par le client pour chaque réponse.
+- `ImapService.GetAttachmentStreamAsync` : laisser remonter l'annulation, puis rendre `MailServerOutage.Unreachable` quand `MailServerOutage.IsUnreachable(ex)`, avant le `catch` générique. `OutgoingMailService` traite déjà `Unavailable` en 503.
+- weda2, `sendErrorMessage` : traiter `isMailServerUnavailable`.
+- Session expirée (`Unauthorized`) : hors périmètre, à trancher à part après lecture de la réaction des clients à un 401 sur l'envoi.
 
 ## Recette après correction
 L’équipe vérifie d’abord le refus pour le nom absent. Elle compare ensuite les deux réponses et contrôle que seule la coupure donne une indisponibilité. Elle lit le détail de la coupure pour exclure le conseil de retrait. Avant la reprise, elle vérifie que la référence est conservée sans contenu, que le verrou est libre et qu’aucun envoi ni marquage n’a été demandé. Après la reprise, elle contrôle le succès, la pièce intacte, les deux compteurs à un et le verrou libre. Un éventuel contrôle visuel est consigné séparément si le parcours est disponible.
@@ -281,16 +281,25 @@ Finding BH-eb32522085bd0490, investigation fc3f57bf2bc349bdacd848f94073cfc4, uni
 Versions {"api-mail": "7047686868f29136097d94c79ce1f6eed249e89e", "dtos-mss": "db403b16d2e909bc90514bd27e454fa231537e4d"}. Diff et sorties des deux essais dans state/proofs/fc3f57bf2bc349bdacd848f94073cfc4.json, state/proofs/4d8d75dea1fe4109bb7605d2ab2fe054.json.
 
 ## Objectif
-Lors de la coupure, la réponse 503 MAIL_SERVER_UNAVAILABLE doit indiquer que la messagerie est temporairement indisponible, sans conseiller le retrait. Une référence réellement absente doit rester refusée en 400.
+Une coupure de la messagerie pendant la relecture d'une pièce jointe se dit comme une panne passagère, dans la réponse d'api-mail (503 `MAIL_SERVER_UNAVAILABLE`) et à l'écran de weda2. Une pièce réellement absente reste refusée en 400.
 
 ## Definition of Done
-- [ ] Reprendre mss.mail.api.tests.BugHunterRemplacementPieceJointeTests.LaCoupurePendantLaRelectureSignaleUneIndisponibilite, prouver le rouge initial et le vert après correction.
-- [ ] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
-- [ ] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
-- [ ] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
-- [ ] Vérifier les critères ci-dessus et consigner la prévention.
+- [ ] Test d'intégration d'un transfert avec pièce par référence : session coupée pendant la lecture → 503 `MAIL_SERVER_UNAVAILABLE`, rien n'est envoyé, puis succès avec la pièce une fois la session rétablie ; vu rouge (règle 1b)
+- [ ] Test d'intégration : pièce absente du message d'origine → 400, texte inchangé
+- [ ] Test d'intégration : téléchargement d'une pièce pendant la coupure → 503, vu rouge
+- [ ] Tests unitaires de `ImapService.GetAttachmentStreamAsync` : coupure → `Unavailable`, annulation propagée, autre erreur → `Error`
+- [ ] weda2 : specs de `sendErrorMessage` et de la rédaction sur le 503, vues rouges ; rédaction et pièces gardées
+- [ ] Builds et suites complètes verts (api-mail, mss-lib)
+- [ ] Prévention consignée dans `conventions/`
 
 ## Manual Test Plan
+**Sur l'application (contre-analyse)** :
+1. Dans weda2, transférer un message reçu avec une pièce jointe jamais ouverte.
+2. Arrêter le serveur de messagerie de dev, puis envoyer : l'écran dit que la messagerie ne répond pas et que rien n'est parti. Il ne conseille pas de retirer la pièce, qui reste dans la rédaction.
+3. Redémarrer le serveur, renvoyer : le message part avec sa pièce.
+
+**Preuve d'origine de BugHunter** :
+
 cd Api/Mail && dotnet build tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore && dotnet test tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore --no-build --filter FullyQualifiedName=mss.mail.api.tests.BugHunterRemplacementPieceJointeTests.LaCoupurePendantLaRelectureSignaleUneIndisponibilite
 
 L’équipe de test utilise uniquement des données fictives en mémoire, en mode en ligne. Le dossier connu « Envoyés » (Sent) contient le message « Essai » de numéro 7. La messagerie simulée annonce exemple.txt, dont les trois octets sont absents du cache. Le nom absent.txt ne figure pas dans le message. L’équipe prépare la coupure pendant la lecture et simule l’envoi, l’archivage et le marquage. Aucun geste dans une application n’est requis.
@@ -323,3 +332,13 @@ L’équipe vérifie d’abord le refus pour le nom absent. Elle compare ensuite
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-606.md.
 
 Empreinte BugHunter eb32522085bd04907eaee54a681745d12a6caff24fbb7f7fc698b79c7f80b74a
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-606 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /correctif | skipped | 1 min 18 s | — | — | — | hors conditions : envoi de messages |
+| /contre-analyse | ok | 53 s | — | — | — | élargie, mineur, occasionnel |
+| **Total cycle** | | **2 min 12 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
