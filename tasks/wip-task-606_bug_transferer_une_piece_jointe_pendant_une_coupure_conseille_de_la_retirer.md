@@ -1,6 +1,7 @@
 # task-606 — [BUG] Transférer une pièce jointe pendant une coupure conseille de la retirer
 
 **Repos**: api-mail, client-angular
+**Reprises**: 1
 **Couloir**: forge-2
 **Dependencies**: aucune
 **Type**: fix
@@ -387,6 +388,35 @@ frontend-design : appliqué (message d'erreur d'envoi de la rédaction et de la 
 **Prévention** : `conventions/csharp.md` (Panne de messagerie, 4e occurrence), `conventions/angular.md`
 (`panne-jamais-rendue-comme-vide`, 5e), `conventions/e2e.md` (trou du filet, et `taille-annoncee-estimee`).
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : agent `reviewer`. Serena : utilisé (3 recherches de références sur api-mail), `git grep` pour les clients.
+Contrat : `api-mcp`, `client-mobile` et `client-angular` sans impact.
+
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| Relecture coupée → 503, rien ne part, puis le même envoi réussit (4 voies) | `SendPathsEndToEndTests.AForwardWhosePartReadIsCut_Is503_…` | oui, 400 reçu |
+| Pièce absente → 400, texte inchangé | `AForwardOfAPartTheOriginalDoesNotCarry_Is400_…` | témoin, vert avant et après |
+| Téléchargement coupé → 503, puis pièce servie | `MailExportOutageEndToEndTests.DownloadingOneAttachment_…` | oui, 500 reçu |
+| Message de la rédaction weda2 | E2E-DETAIL-010 | oui, par mutation |
+| Message de « Messages prêts à partir » weda2 | aucun | manquante (B1) |
+
+#### À corriger par la reprise
+- **B1 (bloquant)** : `mss-pending-sends.component.ts` (`CONFIRM_ERROR_BY_STATUS`, `confirmErrorText`) affiche « Le service
+  d'authentification est momentanément indisponible » sur tout 503. La confirmation d'un envoi mis de côté rend désormais
+  503 `MAIL_SERVER_UNAVAILABLE` quand la relecture d'une pièce est coupée. Lire le code avant le statut, garder l'arrêt de
+  « Tout envoyer », spec vue rouge pour l'envoi unitaire et « Tout envoyer » ; `PSC_PROXY_UNAVAILABLE` garde son texte.
+- **S1** : `ImapService.GetAttachment(Stream)Async` rattrape encore `UnavailableException` (jeton refusé, proxy PSC muet) et
+  en fait un `Error`, donc le même conseil de retirer une pièce intacte. La laisser remonter, test vu rouge.
+- **S2** : compléter les écrans de la route de confirmation au `## Develop log`, et la prévention : chercher aussi les tables
+  de messages par statut.
+
+#### Arbitrage humain
+- **A1** : `client-mobile` a le même défaut que B1 dans `pending-emails.page.ts` (`describeSendRefusal`). Le dépôt n'est pas
+  dans les `**Repos**` de la task. Recommandation : une task séparée, courte.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-606 --sync` — ne pas éditer à la main)*
@@ -397,4 +427,5 @@ frontend-design : appliqué (message d'erreur d'envoi de la rédaction et de la 
 | /correctif | skipped | 1 min 18 s | — | — | — | hors conditions : envoi de messages |
 | /contre-analyse | ok | 53 s | — | — | — | élargie, mineur, occasionnel |
 | /develop | ok | 1 h 07 min | 4 (2 min 54 s) | 17 (49 min 12 s) | — | api-mail 2B/13T, client-angular 2B/4T |
-| **Total cycle** | | **1 h 10 min** | **4 (2 min 54 s)** | **17 (49 min 12 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 2 min 22 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 12 min** | **4 (2 min 54 s)** | **17 (49 min 12 s)** | **0 (0.0 s)** | |

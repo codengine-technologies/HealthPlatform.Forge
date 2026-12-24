@@ -18379,3 +18379,5 @@
 {"ts":"2026-12-24T11:17:56+01:00","run_id":"-","type":"cmd","task":"task-607","step":"correctif","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test HealthPlatform.Api.Mail.sln --no-build","duration_ms":738111,"exit_code":1}
 {"ts":"2026-12-24T11:34:29+01:00","run_id":"-","type":"cmd","task":"task-607","step":"correctif","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.integration.tests --no-build","duration_ms":740911,"exit_code":0}
 {"ts":"2026-12-24T11:35:05+01:00","run_id":"-","type":"step","task":"task-607","step":"correctif","status":"ok","note":"","iterations":null,"duration_ms":2331874}
+{"ts":"2026-12-24T12:05:08+01:00","run_id":"-","type":"step_start","task":"task-606","step":"review-code"}
+{"ts":"2026-12-24T12:07:31+01:00","run_id":"-","type":"step","task":"task-606","step":"review-code","status":"changes","note":"reprise 1","iterations":null,"duration_ms":142346}
