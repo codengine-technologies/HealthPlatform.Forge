@@ -1,0 +1,83 @@
+TOTAL 608 détectés 539 88.7
+## Entities/MailDb/ActorNames.cs
+30 rpps is null && firstName is null` → `rpps is null \|\| firstName is null
+30 rpps is null && firstName is null && lastName is null` → `rpps is null && firstName is null \|\| lastName is null
+## Entities/MailDb/MessageUserIdentity.cs
+28 string.Empty` → `"Stryker was here!"
+31 string.Empty` → `"Stryker was here!"
+## Entities/MailDb/UserContextInfo.cs
+237 ArgumentNullException.ThrowIfNull(target);` → `;
+322 ArgumentNullException.ThrowIfNull(identity);` → `;
+477 atIndex >= 0` → `atIndex > 0
+478 atIndex >= 0` → `atIndex > 0
+478 atIndex < normalizedEmail.Length - 1` → `atIndex <= normalizedEmail.Length - 1
+478 normalizedEmail.Length - 1` → `normalizedEmail.Length + 1
+490 builder.Length <= SlugMaxLength` → `builder.Length < SlugMaxLength
+490 builder.Length <= SlugMaxLength ? builder.ToString() : builder.ToString(0, Slug…` → `(true?builder.ToString() :builder.ToString(0, SlugMaxLength))
+503 continue;` → `;
+509 builder.Length < SlugMaxLength` → `builder.Length <= SlugMaxLength
+523 break;` → `;
+527 builder.Length < SlugMaxLength` → `builder.Length <= SlugMaxLength
+537 c <= 'z'` → `c < 'z'
+544 hex.Length < HashLength` → `hex.Length <= HashLength
+549 hex.Length == HashLength` → `hex.Length != HashLength
+549 hex.Length == HashLength ? hex.ToString() : hex.ToString(0, HashLength)` → `(false?hex.ToString() :hex.ToString(0, HashLength))
+549 hex.Length == HashLength ? hex.ToString() : hex.ToString(0, HashLength)` → `(true?hex.ToString() :hex.ToString(0, HashLength))
+## Entities/TenantDb/AuditTraceRecord.cs
+40 string.Empty` → `"Stryker was here!"
+43 string.Empty` → `"Stryker was here!"
+49 string.Empty` → `"Stryker was here!"
+## Entities/TenantDb/MailboxCompatibility.cs
+79 ArgumentNullException.ThrowIfNull(account);` → `;
+80 ArgumentNullException.ThrowIfNull(tenant);` → `;
+## Entities/TenantDb/PscIdentity.cs
+47 ArgumentNullException.ThrowIfNull(account);` → `;
+## Rules/BiologyAckProgressRule.cs
+94 Stage < other.Stage` → `Stage <= other.Stage
+100 LastActionAt > other.LastActionAt` → `LastActionAt >= other.LastActionAt
+101 LastAction < other.LastAction` → `LastAction <= other.LastAction
+## Rules/ConversationParticipants.cs
+44 continue;` → `;
+## Rules/ConversationQuoteSplitter.cs
+19 FoldStartLine >= 0` → `FoldStartLine > 0
+25 line < BodyEnd` → `line <= BodyEnd
+25 line >= s.Start` → `line < s.Start
+25 line < s.End` → `line > s.End
+74 range.Start >= 0` → `range.Start > 0
+74 range.End > range.Start` → `range.End >= range.Start
+148 Math.Min` → `Math.Max
+148 index + 1` → `index - 1
+149 index + 1` → `index - 1
+149 next < reach` → `next <= reach
+149 next++` → `next--
+151 HeaderSent().IsMatch(lines[next])` → `!(HeaderSent().IsMatch(lines[next]))
+157 false` → `true
+212 " "` → `""
+230 string.Empty` → `"Stryker was here!"
+## Rules/DocumentAnchor.cs
+75 anchorKey?.Length > ShortLength` → `anchorKey?.Length >= ShortLength
+## Rules/MailFolderNamingRule.cs
+60 "sent messages"` → `""
+62 "elements envoyes"` → `""
+63 "messages envoyes"` → `""
+77 "draft"` → `""
+80 "corbeille"` → `""
+81 "éléments supprimés"` → `""
+## Rules/MailReplySummaries.cs
+140 replies.OrderBy(r => r.SentAt).ThenBy` → `replies.OrderBy(r => r.SentAt).ThenByDescending
+## Rules/SystemTagRule.cs
+57 "#0E7490"` → `""
+59 "#15803D"` → `""
+64 All.Single` → `All.SingleOrDefault
+64 t.Bit == bit` → `t.Bit != bit
+92 ArgumentNullException.ThrowIfNull(headerFacts);` → `;
+93 ArgumentNullException.ThrowIfNull(isBiology);` → `;
+98 decided \|= HeaderBits` → `decided ^= HeaderBits
+99 posed \|= HeaderTags(headerFacts())` → `posed ^= HeaderTags(headerFacts())
+104 decided \|= BiologyBit` → `decided ^= BiologyBit
+107 posed \|= BiologyBit` → `posed ^= BiologyBit
+122 tags \|= PatientBit` → `tags ^= PatientBit
+126 tags \|= HealthProfessionalBit` → `tags ^= HealthProfessionalBit
+131 tags \|= ForInformationBit` → `tags ^= ForInformationBit
+187 at > 0` → `at >= 0
+188 at + 1` → `at - 1

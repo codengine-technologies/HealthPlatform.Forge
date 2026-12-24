@@ -1,0 +1,26 @@
+using mss.mail.application.Helpers;
+using mss.mail.application.Hprim;
+using mss.mail.application.Services.Implementation;
+namespace mss.mail.application.tests.EssaiFuzz;
+
+public class CasDiriges(ITestOutputHelper o)
+{
+    private static string P(string n, string v) => string.Join("\r\n", "LABO DU CENTRE", n, "Jean", "1 rue", "", "75000 PARIS", "12/03/1960", "", "D1", "10/11/2026", "DR X", "DR Y", "Compte rendu", "****LAB****", $"RES|Potassium|K|N|{v}|mmol/l|3.5|5|H|F|", "****FIN****");
+    private void Hprim(string nom, string t) { var b = System.Text.Encoding.UTF8.GetBytes(t); var r = HprimReader.Read(b); o.WriteLine($"{nom}: rejet={r.Rejection} suiteIgnorée={r.TrailingDataIgnored} " + string.Join(" ; ", HprimMedicalDocuments.FromFiles([b]).Select(d => $"[{d.PatientLastName} {d.PatientFirstName} né {d.PatientBirthDate:d} K={string.Join(",", d.BiologyResults.Select(x => x.PrimaryValue))}]"))); }
+
+    [Fact]
+    public void Montrer()
+    {
+        Hprim("H0 témoin", P("DUPONT", "4.1") + "\r\n" + P("MARTIN", "6.8") + "\r\n****FINFICHIER****\r\n");
+        Hprim("H1 sans FINFICHIER", P("DUPONT", "4.1") + "\r\n" + P("MARTIN", "6.8") + "\r\n");
+        Hprim("H1b sans FINFICHIER, un patient", P("DUPONT", "4.1") + "\r\n");
+        Hprim("H2 FINFICHIER après chaque patient", P("DUPONT", "4.1") + "\r\n****FINFICHIER****\r\n" + P("MARTIN", "6.8") + "\r\n****FINFICHIER****\r\n");
+        Hprim("H3 ligne vide en tête", "\r\n" + P("DUPONT", "4.1") + "\r\n****FINFICHIER****\r\n");
+        Hprim("H4 ligne vide entre patients", P("DUPONT", "4.1") + "\r\n\r\n" + P("MARTIN", "6.8") + "\r\n****FINFICHIER****\r\n");
+        var s = new HtmlBodySanitizer();
+        foreach (var h in new[] { "<html><body><form action=\"x\"><p>Bonjour,</p><p>Potassium à 6,8 : à revoir ce jour.</p></form></body></html>", "<p>Bonjour,</p><form><p>Potassium à 6,8.</p></form>", "<p>Suite : <button>Confirmer</button></p>", string.Concat(Enumerable.Repeat("<div>", 600)) + "Hb < 12 g/dl : arrêter le traitement. TSH > 4", "Hb < 12 g/dl : arrêter le traitement. TSH > 4", "<p>Hb <12 g/dl : arrêter</p>", "<p>créatinine <adaptée à l'âge>, arrêter</p>" })
+        { o.WriteLine("HTML " + (h.Length > 200 ? "[600 div]…" + h[^50..] : h) + "\n   => « " + s.Sanitize(h) + " »"); }
+        var q = ReplyQuotes.Of(new ConversationBody("Bonjour,\nTraitement à réduire.\nDe : 10 mg à 5 mg par jour\n\nDe : Dr Durand\nEnvoyé : vendredi 13 novembre 2026\nObjet : avis\n\nCher confrère,\nQue pensez-vous de la dose ?", new HashSet<int>()), "Cher confrère,\nQue pensez-vous de la dose ?");
+        o.WriteLine($"CITATION entier={q.IsWholeMessage} « {q.Text.Replace("\n", " / ")} »");
+    }
+}

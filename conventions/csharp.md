@@ -2175,11 +2175,15 @@ private const string UserInfoRoute = "auth/userinfo";      // → /v1/auth/useri
 
 ## identifiant-aleatoire-sous-index-unique — un test ne tire pas au hasard une colonne qu'un index unique contraint
 
-**Occurrences : 2** (task-581, constaté au passage — même erreur 23505 dans le lot de 40 messages de `ThreadCountsScopedLoadTests.SeedForeignMailsAsync`, UID aléatoires dans un même dossier, vert au rejeu ciblé sans modification. Voir aussi task-416, constaté au passage — `SeededThreadsAreCountableTests` tirait l'UID de 120 messages d'un même dossier sur 300 000 valeurs : `23505` sur `IX_Mails_FolderPath_UidValidity_Uid_Unique` environ une fois sur 40, vert au rejeu.)
+**Occurrences : 3** (task-603, correctif de fond — le lot de `ThreadCountsScopedLoadTests`, plus onze classes qui tiraient leurs UID au hasard, ou de l'horloge, dans un même dossier. Le risque existe aussi **entre deux tests** qui écrivent dans le même `INBOX` ou `Sent` de la base partagée, un seul UID chacun : l'explication la plus probable du `23505` vu le 2026-10-14 sur `SemanticSearchRepositoryIntegrationTests`. Voir aussi task-581, constaté au passage — même erreur 23505 dans le lot de 40 messages de `ThreadCountsScopedLoadTests.SeedForeignMailsAsync`, UID aléatoires dans un même dossier, vert au rejeu ciblé sans modification. Voir aussi task-416, constaté au passage — `SeededThreadsAreCountableTests` tirait l'UID de 120 messages d'un même dossier sur 300 000 valeurs : `23505` sur `IX_Mails_FolderPath_UidValidity_Uid_Unique` environ une fois sur 40, vert au rejeu.)
 
 **Consigne** : une valeur qu'un index unique contraint se **dérive** (base + index du message) dans un
 test. Le hasard ne sert qu'à isoler une suite des autres (un suffixe de dossier, de boîte), jamais à
 distinguer les lignes d'un même lot : N tirages sur M valeurs se rencontrent avec une probabilité ≈ N²/2M.
+
+Pour l'UID d'un message semé dans les tests d'intégration d'`api-mail`, prendre **`TestUid.Next()`** (`Fixtures/TestUid.cs`) :
+un compteur pour tout le processus, donc distinct dans le lot comme entre les tests. Un UID écrit en dur reste permis dans un
+dossier propre au test. Un tirage au hasard, ou tiré de `DateTime.Ticks`, n'est pas permis dans un dossier partagé.
 
 ---
 
@@ -2268,6 +2272,8 @@ panne, par deux autres chemins. Le contrôleur d'export levait `InvalidOperation
 panne devenait « dossier introuvable » ou « message introuvable » (**404**, le médecin croyait le message disparu).
 
 **Occurrences : 3** — récidive task-605 (BugHunter BH-d4da9a43430e6cf0) : la synthèse IA rendait **500** pendant une panne. `EmailSummaryService.ProcessEmailSummariesAsync` reconstruisait en `Result.Error(...)` le résultat de `ImapService.GetEmailAsync`, qui portait déjà `Unavailable` (panne) ou `NotFound` (message supprimé ailleurs). Le premier correctif réécrivait lui-même un `switch` sur le statut, au lieu de `PropagateFailure` : cette entrée n'avait pas été lue, le correctif ayant été fait sur le poste hors de `/develop` (chemin léger).
+
+**Occurrences : 4** — récidive task-606 (BugHunter) : transférer une pièce jointe pendant une coupure rendait un **400** qui conseillait de la **retirer**. Le `catch (Exception)` de `ImapService.GetAttachmentStreamAsync` rendait `Error`, et `OutgoingMailService`, qui distinguait pourtant déjà `Unavailable`, lisait « pièce illisible ». Un statut perdu ne donne pas seulement un 500 : l'appelant peut en tirer un **mauvais conseil**. Après une correction, chercher les autres `catch (Exception` du même service qui rendent `.Error(` (`git grep -n "\.Error(.*ex\.Message" -- src`), et lire ce que **chaque appelant** fait de `Error`.
 
 Un `Result` en échec qui traverse une frontière de type perd son statut dès qu'on le reconstruit à la main :
 `Result<T>.Error(source.Errors.First())` garde le message, pas le statut, et `ResultModelExtensions` mappe `Error` en
@@ -3040,7 +3046,12 @@ orphelin par base. Le conteneur de la collection atteint `max_connections`, et d
 écrites sur le modèle de `ContactMssAddressIsDefaultMigrationTests` (qui garde son pool), ont fait tomber les 6 tests
 de `MailboxPrefillIntegrationTests`, deux suites complètes sur deux.
 
-**Consigne** :
+**La marge vit dans les fixtures** (task-603, 6ᵉ récidive) : `PostgreSqlFixture` démarre avec `max_connections=400`, comme
+`UseCaseFixture` depuis task-432. Le 2026-12-24, 8 tests de `MailboxPrefillIntegrationTests` sont tombés deux fois, sous Visual
+Studio puis en ligne de commande, et le conteneur a été mesuré à 99 connexions sur 100. Cinq correctifs ciblés n'avaient pas
+suffi : la collection grossit à chaque task. `PostgreSqlFixtureMaxConnectionsTests` garde cette marge.
+
+**Consigne** (la marge n'excuse pas un pool orphelin) :
 - Toute chaîne de connexion vers une base créée par le test porte `Pooling = false` (ou passe par
   `PostgreSqlFixture.CreateIsolatedContextAsync`, qui le fait déjà). Vaut aussi pour la chaîne donnée au coureur
   FluentMigrator (`BaseRepository.CreateServices`).
@@ -3050,7 +3061,8 @@ de `MailboxPrefillIntegrationTests`, deux suites complètes sur deux.
 **Preuve** : suite d'intégration complète 6 rouges `MailboxPrefill` avec le pool, 1 314 / 1 314 vertes avec
 `Pooling = false` sur les bases de `WidenTagNamesMigrationTests`.
 
-**Origine** : task-331 (fixture), task-486 (/develop, test de migration). **Occurrences** : 2
+**Origine** : task-331 (fixture), task-486 (/develop, test de migration), task-603 (marge de la fixture). **Occurrences** : 6
+(task-331, 391, 400, 432, 486, 603)
 
 ### assert-all-jamais-sur-du-vide — `Assert.All` sur une collection filtrée se garde d'un `Assert.NotEmpty`
 
@@ -4401,3 +4413,31 @@ d'exécution décide du test lésé : la suite Debug était verte, la passe Open
 - Un rouge « collection vide » sur des traces, vert en isolé, désigne d'abord un test voisin qui a saturé le canal.
 
 **Preuve** : classe `FolderOperationsEndToEndTests` en Release, 3 rouges avant le `finally`, 182 verts après.
+
+---
+
+## source-prioritaire-vide-ne-masque-pas-la-suivante — une source prioritaire ne l'emporte que si elle a rendu quelque chose
+
+**Occurrences : 1** (task-607, BugHunter BH-b627dccc705e5383)
+
+`EmailSummaryService.ExtractContent` choisissait le texte à résumer sur un **drapeau** (`HasMedicalDocuments`), puis
+rendait le texte des documents, même vide. Un courrier de Mon espace santé porte une fiche COURRIER sans code LOINC ni
+texte : la fiche masquait le corps du message, et la synthèse était un succès vide. Un test unitaire figeait le cas
+voisin sur un message sans corps, donc personne ne voyait le corps perdu.
+
+```csharp
+// ❌ AVANT — le drapeau décide, le résultat n'est pas regardé
+if (email.HasMedicalDocuments) return TextOf(email.Content.MedicalDocuments);
+
+// ✅ APRÈS — la source prioritaire l'emporte si elle a du texte, sinon on passe à la suivante
+if (email.HasMedicalDocuments && TextOf(email.Content.MedicalDocuments) is { Length: > 0 } text) return text;
+```
+
+**Consigne** :
+- Dans un choix de source par priorité, décider sur le **contenu trouvé**, jamais sur un drapeau qui l'annonce.
+- `HasMedicalDocuments` ne dit pas « il y a un document à lire » : la fiche d'un courrier de patient (`Format` =
+  `EMAIL`) le met à vrai sans code LOINC ni texte.
+- Tester le cas « source prioritaire présente mais vide, **source suivante remplie** ». Un test où les deux sont vides
+  ne prouve rien.
+
+**Preuve** : `MailSummaryPatientLetterEndToEndTests` (Dovecot, ingestion, vraie route), rouge sur l'ancien code.

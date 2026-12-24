@@ -1,6 +1,8 @@
 # todo-task-603 — Tests d'intégration : connexions de la collection PostgreSql et UID aléatoires en double
 
 **Repos**: api-mail *(tests d'intégration et `conventions/csharp.md` seulement ; aucun code de production)*
+**Correctif léger**: décision humaine du 2026-12-24 (`/correctif`)
+**Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Epic**: aucun
 
@@ -64,21 +66,21 @@ de commande, ne voit plus de rouge sans rapport avec son changement.
 
 ## Definition of Done
 
-- [ ] Build passes (0 errors)
-- [ ] Tests pass (0 failures), suite complète d'api-mail
-- [ ] `PostgreSqlFixture` démarre avec `-c max_connections=400` *(règle 1)*
-- [ ] Un test d'intégration de la collection `PostgreSql` lit `SHOW max_connections` sur le conteneur et attend au moins
+- [x] Build passes (0 errors)
+- [x] Tests pass (0 failures), suite complète d'api-mail
+- [x] `PostgreSqlFixture` démarre avec `-c max_connections=400` *(règle 1)*
+- [x] Un test d'intégration de la collection `PostgreSql` lit `SHOW max_connections` sur le conteneur et attend au moins
       400. **Vu rouge** sur la fixture d'avant (100), consigné au `## Develop log` *(règle 1)*
-- [ ] `ThreadCountsScopedLoadTests` numérote les UID de `SeedForeignMailsAsync` de façon déterministe ; les 40 UID sont
+- [x] `ThreadCountsScopedLoadTests` numérote les UID de `SeedForeignMailsAsync` de façon déterministe ; les 40 UID sont
       distincts par construction *(règle 2)*
-- [ ] Chaque voisin listé est relu et classé (corrigé ou laissé, avec la raison) au `## Develop log` *(règle 3)*
-- [ ] Le projet d'intégration complet passe **deux fois de suite**, en ligne de commande sur le poste
+- [x] Chaque voisin listé est relu et classé (corrigé ou laissé, avec la raison) au `## Develop log` *(règle 3)*
+- [x] Le projet d'intégration complet passe **deux fois de suite**, en ligne de commande sur le poste
       (`dotnet test tests/mss.mail.integration.tests/mss.mail.integration.tests.csproj`), sans aucun `53300` ni `23505`.
       Totaux comparés à la ligne `Total tests` (piège du crash affiché « réussi »)
-- [ ] `conventions/csharp.md` (règle d'or 1) :
+- [x] `conventions/csharp.md` (règle d'or 1) :
   - l'entrée « bases jetables et `53300` » porte la 6ᵉ récidive et dit que la marge vit désormais dans les deux fixtures ;
   - une nouvelle entrée « pas de hasard sous une contrainte d'unicité » (règle 2), avec le cas de task-603
-- [ ] Aucun fichier de `src/` modifié *(règle 4)*
+- [x] Aucun fichier de `src/` modifié *(règle 4)*
 
 ## Manual Test Plan
 
@@ -117,3 +119,74 @@ de commande, ne voit plus de rouge sans rapport avec son changement.
   périmètre habituel (api-mail touché → socle sur les deux clients).
 - **`/mutation`** : saute, aucun fichier de production d'api-mail modifié.
 - **CI** : hors périmètre, ne pas modifier `.github/workflows/dotnet.yml` (décision humaine du 2026-12-24).
+
+## Branches
+
+- `api-mail` (pushed) : fix/hpf-task-603-tests-d-integration-connexions-de-la — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-603-tests-d-integration-connexions-de-la
+
+## Develop log
+
+**Mode** : `/correctif` (demande humaine du 2026-12-24). La fiche porte deux causes au lieu d'une, mais aucun fichier de production : les autres conditions tiennent.
+
+**Conventions lues** : `conventions/csharp.md`, `Api/Mail/CLAUDE.md`, `dotnet-coding-rules.instructions.md` — entrées appliquées : `base-neuve-de-test-sans-pool`, `identifiant-aleatoire-sous-index-unique`, `collection-postgresql-partagee`. La « nouvelle entrée » demandée par la DoD existait déjà sous le deuxième nom : complétée, pas doublée.
+
+**Consommateurs** : aucun. Ni route, ni réponse, ni contrat modifié.
+
+**Mesure ajoutée à la cause** — le 2026-12-24, en ligne de commande sur le poste pendant `/correctif 607` : mêmes 8 rouges de `MailboxPrefillIntegrationTests`, puis conteneur de `PostgreSqlFixture` relevé à 99 connexions sur 100 pendant un rejeu vert. La panne n'est donc pas propre à Visual Studio.
+
+**Correctif**
+
+- `PostgreSqlFixture` démarre avec `-c max_connections=400`, comme `UseCaseFixture`.
+- `Fixtures/TestUid.cs` (nouveau) : compteur d'UID pour tout le processus, au-dessus de 10 millions. Les UID sont distincts par construction, dans un lot comme entre deux tests.
+- **Écart à la fiche** : elle limitait le risque à plusieurs UID aléatoires d'un même test. Deux tests qui écrivent dans le même `INBOX` ou `Sent` de la base partagée courent le même risque, avec un seul UID chacun. Six classes hors de la liste sont donc traitées aussi.
+
+**Voisins de la liste**
+
+| Classe | Verdict | Raison |
+|---|---|---|
+| `ThreadCountsScopedLoadTests` | corrigé | 40 UID dans un même dossier ; `sharedUid` laissé : un seul tirage, plage à part |
+| `MailRepositoryIntegrationTests` | corrigé (11 tests) | plusieurs UID par dossier, ou `INBOX` partagé ; les autres tests n'ont qu'un UID dans un dossier à eux : laissés |
+| `PatientRepositoryIntegrationTests` | corrigé (7 sites) | UID tirés de `DateTime.Ticks` dans `INBOX` partagé ; les deux `Random` laissés : un message par dossier unique |
+| `MailIngestionWriteOrderTests` | laissé | un seul UID aléatoire par dossier unique (Guid) |
+| `PgBouncerTransactionPoolingTests` | corrigé | deux tests écrivent dans `INBOX` de la même base |
+| `SelfActionFolderRuleTests` | corrigé | trois tests écrivent dans `INBOX`, `Sent`, `Trash` partagés |
+| `SemanticSearchEmbeddingModelTests` | corrigé | deux messages par dossier |
+
+**Hors de la liste, même forme**
+
+| Classe | Verdict | Raison |
+|---|---|---|
+| `SemanticSearchRepositoryIntegrationTests` | corrigé (15 sites) | `INBOX` partagé ; `23505` déjà consigné le 2026-10-14 ; les dossiers uniques laissés |
+| `ThreadCountConvergenceTests` | corrigé | plusieurs UID par dossier, et `Sent` commun à tous ses tests |
+| `UnidentifiedDocumentVisibilityIntegrationTests` | corrigé | `INBOX` partagé, jusqu'à quatre messages par test |
+| `MailRepositoryTagDraftCoverageTests` | corrigé (1 site) | `INBOX` partagé |
+| `PatientFolderEndToEndTests`, `PatientsWithUnreadMailsEndToEndTests` | corrigé | plusieurs messages semés dans `INBOX` d'une même base |
+| `SpecialUseFolderTypeTests`, `PatientFileHydrationTests`, `PatientFilePageTests`, `HeaderListingProjectionTests`, `MailListSourcesEndToEndTests` | laissé | un UID par dossier unique, plages disjointes, ou base + rang |
+
+**Preuve rouge** : `PostgreSqlFixtureMaxConnectionsTests` sur la fixture d'avant, `Range: (400 - 2147483647), Actual: 100`. Vert après.
+
+**Suite complète** : domain 389, infrastructure 766, application 5 043, api 1 553, 0 échec. Intégration deux fois de suite : 1 737 réussis, 17 ignorés, 0 échec (total 1 754), aucun `53300` ni `23505`. Conteneur `mail_test` relevé à 101 puis 102 connexions sur 400 : l'ancienne limite aurait été dépassée aux deux passages. `mail_usecase_test` : 210 sur 400. `mail_imap_test` (`ImapServicesFixture`, 100 par défaut) : 6.
+
+Après la suite, seules les fins de ligne et la ligne finale de deux fichiers neufs ont changé : recompilé, 16 tests rejoués verts. Le marqueur vert n'est pas posé, l'empreinte n'étant plus exactement celle de la suite.
+
+**Prévention (règle d'or)** : `conventions/csharp.md`, entrées `base-neuve-de-test-sans-pool` et `identifiant-aleatoire-sous-index-unique` ; test de la marge.
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/445 (→ `develop`, label `awaiting-human-merge`, commit 4b3388e7)
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-603 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /correctif | ok | 31 min 43 s | 3 (41 s) | 9 (27 min 11 s) | — | api-mail 3B/9T |
+| **Total cycle** | | **31 min 43 s** | **3 (41 s)** | **9 (27 min 11 s)** | **0 (0.0 s)** | |
+
+## Merged
+
+Mergée le 2026-12-24 14:31 (`/merge task-603 --i-tested`).
+
+- `api-mail` : PR #445, squash 1a364ad79596928411ea50115e5f7f76a2b24f54 sur `develop` ; CI verte : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/51594406980
+- Nuit e2e du 2026-12-24 : verte. Branche de la task supprimée (distante et locale). Aucune branche staging.

@@ -1,0 +1,77 @@
+using System.Diagnostics;
+using System.Text;
+using AngleSharp.Dom;
+using AngleSharp.Html.Parser;
+using mss.mail.application.Services.Implementation;
+namespace mss.mail.application.tests.EssaiFuzz;
+
+public class HtmlFuzz
+{
+    private static readonly string[] Tags = ["p", "div", "span", "b", "table", "tr", "td", "ul", "li", "blockquote", "a", "o:p", "st1:place", "form", "button", "label", "fieldset", "section", "article", "main", "font", "pre", "h1", "center", "svg", "style", "script", "title", "textarea", "select", "option", "iframe", "noscript", "template", "math", "input", "body", "html", "head", "details", "summary", "address"];
+    private static readonly string[] Attrs = ["", " class=\"x\"", " style=\"color:red;position:fixed;background:url(http://t.example/a)\"", " onclick=\"x()\"", " href=\"javascript:alert(1)\"", " href=\"jav&#x09;ascript:alert(1)\"", " src=\"http://t.example/p.png\" onerror=x", " title=\"a>b\"", " title='non fermé", " style=\"display:none\"", " =", " \"", " href=\" data:text/html,x\""];
+    private static readonly string[] Bits = ["<", ">", "&", "&nbsp;", "&lt;", "&#0;", "&#xD800;", "\0", "\u202E", "<!--", "-->", "<![CDATA[", "]]>", "<!--[if mso]>", "<![endif]-->", "</", "<>", "<?xml ?>", "TSH < 4", "Hb > 12 et < 15", "\"", "\n", "é", "😀"];
+
+    [Fact]
+    public void Campagne()
+    {
+        var r = new Rapport("html");
+        var san = new HtmlBodySanitizer();
+        san.Sanitize("<p>chauffe</p>");
+        Parallel.For(0, 60_000, new ParallelOptions { MaxDegreeOfParallelism = 4 }, seed =>
+        {
+            var rnd = new Random(seed);
+            var sb = new StringBuilder();
+            var n = 0;
+            for (var k = rnd.Next(1, 14); k > 0; k--)
+            {
+                switch (rnd.Next(6))
+                {
+                    case 0 or 1: sb.Append('<').Append(Tags[rnd.Next(Tags.Length)]).Append(Attrs[rnd.Next(Attrs.Length)]).Append(rnd.Next(12) == 0 ? "" : ">"); break;
+                    case 2: sb.Append("</").Append(Tags[rnd.Next(Tags.Length)]).Append('>'); break;
+                    case 3: sb.Append(Bits[rnd.Next(Bits.Length)]); break;
+                    default: sb.Append($" mot{n++}z "); break;
+                }
+            }
+            var html = sb.ToString();
+            Interlocked.Increment(ref r.Cas);
+            var sw = Stopwatch.StartNew();
+            try
+            {
+                var o = san.Sanitize(html);
+                lock (r) { r.MaxMs = Math.Max(r.MaxMs, sw.Elapsed.TotalMilliseconds); }
+                var parser = new HtmlParser();
+                var outDoc = parser.ParseDocument(o);
+                foreach (var e in outDoc.All)
+                {
+                    if (e.LocalName is "script" or "iframe" or "form" or "svg" or "math" or "object" or "style" or "template") { r.Note($"SÉCURITÉ balise {e.LocalName}", html + "\n=> " + o); }
+                    foreach (var a in e.Attributes)
+                    {
+                        var v = new string(a.Value.Where(c => c > ' ').ToArray()).ToLowerInvariant();
+                        if (a.Name.StartsWith("on", StringComparison.OrdinalIgnoreCase) || (a.Name is "href" or "src" && (v.StartsWith("javascript:") || v.StartsWith("data:text"))) || (a.Name == "style" && (v.Contains("url(") || v.Contains("position"))))
+                        { r.Note($"SÉCURITÉ attribut {a.Name}", html + "\n=> " + o); }
+                    }
+                }
+                var twice = san.Sanitize(o);
+                if (twice != o) { r.Note(outDoc.Body!.TextContent == parser.ParseDocument(twice).Body!.TextContent ? "stabilité : seconde passe différente, même texte" : "stabilité : seconde passe PERD DU TEXTE", html + "\n=> " + o + "\n=> " + twice); }
+                var src = parser.ParseDocument(html);
+                foreach (var t in src.Descendants<IText>())
+                {
+                    var hidden = t.Ancestors<IElement>().Select(a => a.LocalName).FirstOrDefault(a => a is "script" or "style" or "title" or "noscript" or "template" or "iframe" or "head" or "textarea" or "select" or "option");
+                    foreach (var w in t.Data.Split(' ').Where(w => w.StartsWith("mot") && w.EndsWith('z')))
+                    {
+                        if (o.Contains(w)) { continue; }
+                        var by = t.Ancestors<IElement>().Select(a => a.LocalName).LastOrDefault(a => a is "form" or "button" or "svg" or "math" or "input" or "object");
+                        if (hidden is null) { r.Note($"TEXTE VISIBLE PERDU, dans <{by ?? "?"}>", html + "\n=> " + o); }
+                    }
+                }
+            }
+            catch (Exception e) { r.Note($"EXCEPTION {e.GetType().Name} {e.StackTrace?.Split('\n')[0].Trim()}", html); }
+        });
+        foreach (var (nom, h) in new[] {
+            ("repli profond : texte avec <", string.Concat(Enumerable.Repeat("<div>", 600)) + "Hb < 12 g/dl, arrêter le traitement. TSH > 4"),
+            ("repli profond : &lt;", string.Concat(Enumerable.Repeat("<div>", 600)) + "Hb &lt; 12 g/dl, arrêter le traitement. TSH &gt; 4"),
+            ("repli profond : style", "<style>p{color:red}</style>" + string.Concat(Enumerable.Repeat("<div>", 600)) + "Bonjour") })
+        { r.Note("ESSAI DIRIGÉ " + nom, san.Sanitize(h)); }
+        r.Ecrire();
+    }
+}
