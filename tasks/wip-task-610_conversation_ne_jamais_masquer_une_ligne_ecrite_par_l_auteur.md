@@ -110,4 +110,46 @@ l'auteur ; plusieurs marques qui se suivent valent un doute.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 43 s | — | — | — | — |
-| **Total cycle** | | **43 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 47 min 32 s | 2 (1 min 29 s) | 1 (34 min 52 s) | — | api-mail 2B/1T |
+| **Total cycle** | | **48 min 16 s** | **2 (1 min 29 s)** | **1 (34 min 52 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : restore ×1 (4.7 s)
+
+## Develop log
+
+- Repos touched : api-mail
+- DTOs published : no DTO change. Interop published : no interop change
+- Commits :
+  - api-mail : b148fb02 fix(conversation): never fold a line written by the author with the quote — task-610
+- **Correctif** (`ConversationQuoteSplitter`, règle partagée) :
+  - une attribution porte une date, une heure ou une adresse (ou la date vide que la plateforme écrit : « Le , X a écrit : ») ;
+  - un bloc d'en-têtes est complet : De, Envoyé ou Date **daté**, À, Objet (Cc facultatif), lignes contiguës, chaque libellé
+    une seule fois ;
+  - une **seule** introduction est passée, tout le reste est comparé au parent (`SkipMarks` supprimé) ;
+  - ce qui ressemble à une marque sans en être une rend `IsSafe` faux, message entier affiché.
+- **Conséquence assumée** (règle 2) : un vrai bloc d'en-têtes incomplet (sans objet, ou aux lignes séparées par des vides)
+  n'est plus replié. Une citation de trop s'affiche.
+- **Preuves rouges**, sur le code d'avant le correctif (rouge puis vert) :
+
+  | Comportement | Test | Rouge constaté |
+  |---|---|---|
+  | Ligne de l'auteur au-dessus de la citation (cas 1 et 2 du constat, « De » puis « Date » au-dessus de « > ») | `ConversationRulesTests.Split_ALabelledLineOfTheAuthorAboveTheQuote_…` (5 cas) | 5 rouges : la ligne manque dans `NewText` |
+  | Ligne entre l'attribution et la citation (cas 3), marques qui se suivent, libellé répété | `ConversationRulesTests.Split_ALineOfTheAuthorThatCannotBeToldFromTheQuote_…` | 4 rouges : `NewText` = « Bonjour, » |
+  | Citation d'une réponse, premier cas | `ReplyQuotesTests.Of_ALabelledLineAboveTheOutlookHeader_…` | rouge : la ligne « De : 10 mg… » manque |
+  | `GET conversation/{id}` et `GET {id}/reply-quote`, réponse réelle | `ConversationEndToEndTests.ALabelledLineOfTheAuthorNextToTheQuote_IsInTheBubble_AndInTheReplyQuote` | rouge sur la bulle du premier message ; puis, ancien code remis et assertions de bulle retirées pour un tir, les 3 assertions de la route de citation rouges (`Text` sans la ligne, `IsWholeMessage` faux, `Html` sans « Date : contrôle »). Restauré, recompilé, vert |
+
+  Déjà verts avant le correctif, donc gardes de non-régression : « Objet : … » sous la citation, « Le patient a écrit : » sans
+  citation, citation faite de « > » vides, séparateur seul, et les introductions véritables.
+- `ConversationCorpusTests` : vert, aucun attendu modifié
+- **Propriétés** (copie jetable, CsCheck 4.4.1, 200 000 messages chacune) : P1 à P5 vertes, aussi sur une variante avec
+  des lignes d'auteur datées (« Date : contrôle le 12/03/2027 à 9h30 », « Le 12/03/2027, le patient a écrit : »). P1 est
+  rouge sur l'ancien code dans les deux. P6 (`MailReplySummaries`, hors périmètre) échoue comme déjà noté au rapport des essais.
+- `contract_impact.py check` : api-mcp, client-mobile et client-angular « aucun impact »
+- Passe qualité (/simplify) : no change. Les quatre angles ont été relus par l'agent lui-même, sans sous-agents (consigne du worker)
+- frontend-design : sans objet (aucun gabarit, style ni libellé Angular / Ionic touché)
+- Serena : utilisé (2 recherches : appelants de `Split` et `FindQuoteStart`)
+- Prévention : `conventions/csharp.md`, « ligne-masquee-sans-preuve »
+- Local build / test : ✓ api-mail. Domain 415, Infrastructure 766, Api 1554, Application 5049 (1 ignoré), Integration 1745 (18 ignorés, 34 min 41), 0 échec
+- Green marked : api-mail (`Tools/green/green.py`)
+- DOD self-check : tous les points vérifiables par commande le sont ; le Manual Test Plan reste à l'humain (HAG)
+- Next step : /review task-610 --code

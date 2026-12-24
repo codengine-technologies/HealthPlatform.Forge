@@ -4441,3 +4441,25 @@ if (email.HasMedicalDocuments && TextOf(email.Content.MedicalDocuments) is { Len
   ne prouve rien.
 
 **Preuve** : `MailSummaryPatientLetterEndToEndTests` (Dovecot, ingestion, vraie route), rouge sur l'ancien code.
+
+---
+
+## ligne-masquee-sans-preuve — ne jamais masquer un texte reçu sur sa seule forme
+
+**Occurrences : 1** (task-610, essai de tests par propriétés du 2026-12-24)
+
+`ConversationQuoteSplitter` sautait toute ligne « De : », « Date : », « Objet : » ou « … a écrit : » placée en tête de
+l'historique, sans la comparer au message parent. « De : 10 mg à 5 mg par jour », écrit par le médecin au-dessus de la
+citation, disparaissait de la bulle et de la citation d'une réponse, et le découpage se disait sûr.
+
+**Consigne** :
+- Une règle qui masque, replie ou retire du texte reçu compare **chaque** ligne retirée à une preuve (le message parent),
+  ou reconnaît une forme **complète** (bloc d'en-têtes entier et daté, attribution datée ou adressée). Un début de ligne
+  n'est pas une preuve.
+- Une boucle « tant que ça ressemble à un en-tête, sauter » avale la ligne suivante de l'auteur : passer **une** seule
+  introduction, puis tout comparer.
+- Ce qui ressemble à une marque sans en être une rend le résultat **non sûr** : tout s'affiche.
+- Tester avec des lignes d'auteur qui imitent la marque, avant elle, entre elle et la citation, et sous la citation.
+
+**Preuve** : `ConversationRulesTests.Split_ALabelledLineOfTheAuthorAboveTheQuote_…` et
+`ConversationEndToEndTests.ALabelledLineOfTheAuthorNextToTheQuote_IsInTheBubble_AndInTheReplyQuote`, rouges sur l'ancien code.
