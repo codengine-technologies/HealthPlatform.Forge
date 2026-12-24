@@ -77,3 +77,92 @@ attendue : une task de correction, ou le registre.
 
 - Pas de test d'intégration (règle 1b) ni de scénario e2e : aucun comportement ajouté ou modifié.
 - `/mutation` saute : aucun fichier de production modifié. La mesure de la DOD se fait à la main.
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-595-bug-impossible-d-annuler-le-traitement (task-595 en archived-) → develop @973be106.
+
+- `api-mail` (pushed) : chore/hpf-task-609-tests-manquants-de-domain-trouves-par — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/chore/hpf-task-609-tests-manquants-de-domain-trouves-par
+
+## Develop log
+
+- Repos touched : api-mail (tests de `Domain` seulement, aucun fichier de `src/`, aucun paquet)
+- DTOs published : no DTO change — Interop published : no interop change
+- Commits :
+  - api-mail : 40c6226b test(domain): sept règles que la mutation montrait sans test
+- Serena : sans objet (aucun code de production modifié, sites donnés par la task et lus dans le fichier)
+- Conventions lues : `conventions/csharp.md` — titres de toutes les entrées, texte des entrées appliquées : CA1861, xUnit1045, S6562,
+  test-de-rejet-attribuable, restauration-de-mutation, mutation-restauree-sans-date, mutation-non-constante, artifacts-path
+- Emplacement des tests : chacun dans le fichier de sa règle. `MailThreadHandlingRule` n'en avait pas dans `domain.tests` (elle n'était
+  couverte que par `application.tests`) : `MailThreadHandlingRuleTests.cs` créé.
+- Clés de `DocumentAnchor` recalculées hors du code par `sha256sum` : identiques aux deux attendus.
+- Règle 1b : aucun comportement ajouté ou modifié, aucun test d'intégration requis.
+- `contract_impact.py check` : aucun impact.
+- frontend-design : sans objet (aucun gabarit, style ni libellé Angular / Ionic touché)
+
+### Preuves rouges (copies `git worktree` jetables, build sans erreur à chaque mutation)
+
+Témoin sans mutation : 397/397. Chaque copie, une fois restaurée : 397/397.
+
+| # | Mutation | Tests rouges |
+|---|---|---|
+| M1 | `MailboxCompatibility` : jeton d'un autre professionnel → `CanUseImap` vrai | `ATokenOfAnotherProfessional_NeverOpensTheMailServer` |
+| M2 | `DocumentAnchor` : séparateur `\n` retiré | `TheKeyOfADocument_…` (2 cas) |
+| M3 | `DocumentAnchor` : préfixe `fp:` retiré | `TheKeyOfADocument_…` (HPRIM) |
+| M4 | `DocumentAnchor` : préfixe `cda:` retiré | `TheKeyOfADocument_…` (CDA) |
+| M5 | `SystemTagRule` : `Any` → `All` | `TheBoxInCopyAmongOthers_IsForInformation` |
+| M6 | `MailReplySummaries` : `References` avant `In-Reply-To` | `TheParent_IsInReplyTo_…` |
+| M7 | `MailReplySummaries` : dossier d'archivage prioritaire | `AReplyMovedSinceItWasSent_…` |
+| M8 | `MailReplySummaries` : UID d'archivage prioritaire | `AReplyMovedSinceItWasSent_…` |
+| M9 | `MailThreadHandlingRule` : `<` → `<=` | `AMessageSentAtTheSameInstant_IsNotAPredecessor` |
+| M10 | `BiologyAckProgressRule` : départage inversé | `TwoReportsActedAtTheSameInstant_…` |
+| M11 | `BiologyAckProgressRule` : `!=` → `==` sur l'instant | `TwoReportsActedAtTheSameInstant_…` et `TwoReportsAtTheSameStage_…` (déjà existant) |
+
+### Mesure Stryker 5.2.0 de `Domain` contre `domain.tests`
+
+| | Avant (`origin/develop` 973be106) | Après (40c6226b) |
+|---|---|---|
+| Tous les mutants (607) | 81,2 % (493) | 81,5 % (495) |
+| Hors mutants statiques (576) | 82,6 % (476) | **84,7 %** (488) |
+
+- Mutant par mutant : 13 mutants visés passent à « tué », aucun mutant visé ne survit.
+- Le score brut ne monte presque pas à cause des mutants **statiques** (libellés de `MailFolderNamingRule`, couleurs de `SystemTagRule`) : leur
+  verdict change d'une mesure à l'autre, comme l'a noté le rapport du 2026-12-24. 14 pertes, 13 statiques et une
+  (`MailFolderNamingRule.cs:132`) non marquée statique, dans un fichier que la task ne touche pas.
+- Les deux mesures ont tourné en même temps (≈ 2 min), chacune dans sa copie.
+
+- Local build / test (40c6226b) : ✓ build 0 erreur 0 avertissement ; suite complète 9 509 réussis, 0 échec, 19 ignorés (domain 397,
+  infrastructure 766, api 1 554, application 5 048, integration 1 744)
+- Green marked : api-mail (`Tools/green/green.py`)
+- DOD self-check : 5/5 items verifiable via command verified
+- Next step : /review task-609 --code
+- Passe qualité (/simplify) : No change — api-mail. Les quatre angles ont été relus par la session elle-même, sans les quatre agents du
+  skill (79 lignes de tests, consigne du coordinateur).
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- approved at : api-mail `40c6226b`
+- Relecteur : `reviewer` (indépendant). 6 fichiers de tests relus, 0 bloquant, 4 suggestions.
+- Serena : utilisé (2 recherches)
+- 4a (règle 1b) : aucun comportement ajouté ou modifié, aucun test d'intégration requis. Chaque test a sa preuve rouge (M1 à M11).
+- 4a bis : `MailThreadHandlingRuleTests`, nom propre à sa règle, unique dans le dépôt.
+- 4c : api-mcp : aucun impact ; client-mobile : aucun impact ; client-angular : aucun impact.
+
+| Suggestion | Suite |
+|---|---|
+| S1 — `MailThreadHandlingRuleTests` renvoie à un test simulé au lieu du test d'intégration | corrigée (commentaire) |
+| S2 — la seconde branche de refus de `MailboxCompatibility` (compte non ancré) n'est pas visée par ce test | non retenue : hors des sept tests, et couverte par `MailboxCompatibilityCoverageTests.UnanchoredAccount_WithASessionOfAnotherProfessionalThanTheValidator_IsRefused` |
+| S3 — la forme documentée de la clé d'ancrage n'est complète que dans le code | corrigée (commentaire du test) |
+| S4 — `MailThreadHandlingRuleTests` n'a pas de cas positif | non retenue : couvert par `MailHandlingServiceTests`, hors des sept tests |
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-609 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 41 s | — | — | — | — |
+| /develop | ok | 43 min 34 s | 1 (1 min 19 s) | 2 (37 min 34 s) | — | api-mail 1B/2T, mutation ×2 (3 min 55 s) |
+| /review-code | ok | 36 min 03 s | — | — | — | — |
+| **Total cycle** | | **1 h 20 min** | **1 (1 min 19 s)** | **2 (37 min 34 s)** | **0 (0.0 s)** | |
