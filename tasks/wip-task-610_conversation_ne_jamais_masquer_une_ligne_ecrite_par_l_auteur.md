@@ -1,6 +1,7 @@
 # task-610 — Conversation et réponse : ne jamais masquer une ligne écrite par l'auteur
 
 **Repos**: api-mail
+**Reprises**: 1
 **Couloir**: forge-3
 **Dependencies**: aucune
 **Epic**: E024
@@ -111,7 +112,8 @@ l'auteur ; plusieurs marques qui se suivent valent un doute.
 |---|---|---|---|---|---|---|
 | /start | ok | 43 s | — | — | — | — |
 | /develop | ok | 47 min 32 s | 2 (1 min 29 s) | 1 (34 min 52 s) | — | api-mail 2B/1T |
-| **Total cycle** | | **48 min 16 s** | **2 (1 min 29 s)** | **1 (34 min 52 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 2 min 43 s | — | — | — | reprise 1 |
+| **Total cycle** | | **50 min 59 s** | **2 (1 min 29 s)** | **1 (34 min 52 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : restore ×1 (4.7 s)
 
@@ -153,3 +155,24 @@ Autres commandes mesurées : restore ×1 (4.7 s)
 - Green marked : api-mail (`Tools/green/green.py`)
 - DOD self-check : tous les points vérifiables par commande le sont ; le Manual Test Plan reste à l'humain (HAG)
 - Next step : /review task-610 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- api-mail relu à `b148fb02`. Relecteur : sous-agent `reviewer`. Serena : utilisé (2 recherches)
+- `contract_impact.py check` : api-mcp, client-mobile et client-angular « aucun impact »
+- Règle 1b : bulle et route de citation prouvées par `ConversationEndToEndTests.ALabelledLineOfTheAuthorNextToTheQuote_…`, vues rouges ;
+  B1 n'est couvert par aucun test
+
+#### À corriger par la reprise
+
+- **B1 (bloquant)** — `ConversationQuoteSplitter.HasEvidence` accepte une date, une heure ou un « @ » n'importe où dans la ligne. « Le
+  scanner du 12/03/2026 montre une fracture, le radiologue a écrit : », suivi directement de « > {parent} », est encore replié avec
+  `IsSafe` vrai. Ancrer la preuve à sa place, pour une et deux lignes ; tests vus rouges ; P1 rejouée avec une marque « chevrons seuls ».
+- **S1** — un « Cc : … » contigu, après les quatre libellés, est passé sans comparaison : ne l'accepter qu'avec une adresse.
+- **S2** — « Le 12/03/2026, le patient a écrit : » a la forme d'une attribution : traiter le cas ou écrire la limite.
+
+#### Arbitrage humain
+
+- Aucun.
