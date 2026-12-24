@@ -56,17 +56,17 @@ l'auteur ; plusieurs marques qui se suivent valent un doute.
 
 ## Definition of Done
 
-- [ ] Les trois messages du constat, en tests de la règle, sont **vus rouges** puis verts : la ligne est dans `NewText`
-- [ ] Tests ajoutés aussi pour « De : … » suivi de « Date : … » écrits par l'auteur juste au-dessus de la citation, et pour
+- [x] Les trois messages du constat, en tests de la règle, sont **vus rouges** puis verts : la ligne est dans `NewText`
+- [x] Tests ajoutés aussi pour « De : … » suivi de « Date : … » écrits par l'auteur juste au-dessus de la citation, et pour
       une ligne « Objet : … » écrite par l'auteur sous la citation
-- [ ] `ReplyQuotes` : la ligne de l'auteur est dans la citation du premier cas, vu rouge
-- [ ] Test d'intégration de bout en bout dans `ConversationEndToEndTests`, **vu rouge** (règle 1b) : la route de
+- [x] `ReplyQuotes` : la ligne de l'auteur est dans la citation du premier cas, vu rouge
+- [x] Test d'intégration de bout en bout dans `ConversationEndToEndTests`, **vu rouge** (règle 1b) : la route de
       conversation rend la ligne dans le texte de la bulle, et la route de citation d'une réponse la rend aussi
-- [ ] `ConversationCorpusTests` vert sans modifier un attendu
-- [ ] Propriété P1 rejouée dans une copie jetable avec `EssaiProprietesTests.cs.txt` : aucun contre-exemple sur 200 000
+- [x] `ConversationCorpusTests` vert sans modifier un attendu
+- [x] Propriété P1 rejouée dans une copie jetable avec `EssaiProprietesTests.cs.txt` : aucun contre-exemple sur 200 000
       messages, ou contre-exemple restant expliqué au `## Develop log`. P2 à P5 vertes. CsCheck n'entre pas dans api-mail
-- [ ] Aucun champ ni route du contrat modifié ; `contract_impact.py check` sans impact
-- [ ] Build et suite complète d'api-mail verts
+- [x] Aucun champ ni route du contrat modifié ; `contract_impact.py check` sans impact
+- [x] Build et suite complète d'api-mail verts
 
 ## Manual Test Plan
 
@@ -170,7 +170,8 @@ Autres survivants (reste des fichiers modifiés) : 16.
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 12 s | — | — | — | e2e ×2 (2 min 55 s), socle, 2 voies vertes |
-| **Total cycle** | | **42 min 27 s** | **4 (3 min 35 s)** | **3 (1 h 01 min)** | **2 (1 min 12 s)** | |
+| /review | ok | 35 s | — | — | — | — |
+| **Total cycle** | | **43 min 02 s** | **4 (3 min 35 s)** | **3 (1 h 01 min)** | **2 (1 min 12 s)** | |
 
 Autres commandes mesurées : restore ×1 (4.7 s)
 
@@ -267,6 +268,14 @@ Autres commandes mesurées : restore ×1 (4.7 s)
   écrit : », « Le 12 mars, votre patient a écrit : »). La limite écrite dans la classe est plus étroite que cela.
 - **S4** — même famille : « Le scanner est normal. Dr Martin <adresse> a écrit : ».
 
+### Validation finale — APPROVED
+
+- Build et tests : vert de /develop réutilisé (`b7da7d90`), 0 échec
+- Diff depuis l'approbation : vide (ni `/sonar`, ni `/mutation`, ni lint n'ont changé le code), donc aucun relecteur relancé. `origin/develop` déjà intégré
+- `contract_impact.py check` : api-mcp, client-mobile et client-angular « aucun impact »
+- DOD : tous les points vérifiés. E2E : vert (socle + 0 scénario). Aucun parcours médecin créé ni modifié
+- Règle 1b : bulle (`GET conversation/{id}`) et citation (`GET {id}/reply-quote`) → `ConversationEndToEndTests.ALabelledLineOfTheAuthorNextToTheQuote_IsInTheBubble_AndInTheReplyQuote` → rouge sur l'ancien code
+
 ## E2E log
 
 Socle + 0 scénarios créés — aucun identifiant ajouté ni monté de version.
@@ -294,3 +303,7 @@ Socle + 0 scénarios créés — aucun identifiant ajouté ni monté de version.
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/447 (label `awaiting-human-merge`)
