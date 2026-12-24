@@ -388,6 +388,22 @@ frontend-design : appliqué (message d'erreur d'envoi de la rédaction et de la 
 **Prévention** : `conventions/csharp.md` (Panne de messagerie, 4e occurrence), `conventions/angular.md`
 (`panne-jamais-rendue-comme-vide`, 5e), `conventions/e2e.md` (trou du filet, et `taille-annoncee-estimee`).
 
+### Reprise 1
+
+- **B1** corrigé : « Messages prêts à partir » lit le code `MAIL_SERVER_UNAVAILABLE` avant sa table par statut et dit que la
+  messagerie ne répond pas, que le message n'est pas parti et reste prêt. « Tout envoyer » s'arrête toujours sur ce 503.
+  Specs vues rouges (2 sur 36, envoi unitaire et « Tout envoyer ») ; `PSC_PROXY_UNAVAILABLE` garde son texte.
+- **S1** corrigé : la lecture d'une pièce laisse passer les refus que la connexion ne convertit pas
+  (`ImapConnectionService.IsPropagated`, réutilisé). Vus rouges : 2 tests unitaires et 2 tests d'intégration
+  (`AForwardWhosePartReadIsRefusedByTheOperator_…`, `DownloadingTheArchive_WhenTheOperatorRefusesTheSession_…`). Effet
+  associé : l'archive ZIP rend 503 sur un refus de la session, au lieu d'une archive sans ses pièces.
+- **S2** : écrans qui lisent l'échec d'un envoi sur weda2 : rédaction, bulle du mode Conversation, « Messages prêts à partir ».
+  Prévention complétée dans `conventions/angular.md` (chercher aussi les tables de messages par statut).
+- **Suites complètes** : api-mail 9 492 réussis, 0 échec, 19 ignorés (intégration en trois lots complémentaires) sur `850470d7` ; client-angular vert sur `20a6a340`. Verts marqués pour les deux.
+
+Serena : non utilisé pour la reprise (appelants listés par le relecteur), git grep
+frontend-design : appliqué (message d'échec de « Messages prêts à partir »)
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -426,6 +442,6 @@ Contrat : `api-mcp`, `client-mobile` et `client-angular` sans impact.
 | /start | ok | 56 s | — | — | — | — |
 | /correctif | skipped | 1 min 18 s | — | — | — | hors conditions : envoi de messages |
 | /contre-analyse | ok | 53 s | — | — | — | élargie, mineur, occasionnel |
-| /develop | ok | 1 h 07 min | 4 (2 min 54 s) | 17 (49 min 12 s) | — | api-mail 2B/13T, client-angular 2B/4T |
+| /develop | ok | 22 min 56 s | 7 (5 min 43 s) | 29 (1 h 38 min) | — | api-mail 4B/24T, client-angular 3B/5T, reprise 1 |
 | /review-code | changes | 2 min 22 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 12 min** | **4 (2 min 54 s)** | **17 (49 min 12 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **28 min 29 s** | **7 (5 min 43 s)** | **29 (1 h 38 min)** | **0 (0.0 s)** | |

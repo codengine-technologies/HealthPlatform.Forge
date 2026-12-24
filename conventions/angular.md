@@ -1356,6 +1356,10 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   Task-606 : même effet sur l'envoi. `sendErrorMessage` rendait « Erreur lors de l'envoi du message » sur le 503 typé ;
   il dit désormais que rien n'est parti et que le message est conservé. Une requête en `blob` échappe à ce piège : son
   code est illisible pour l'intercepteur, qui notifie toujours.
+  Vu en revue de task-606 : « Messages prêts à partir » affichait « service d'authentification indisponible » pour tout
+  503, par une table `{ 503: '…' }`. **Quand une route rend un nouveau code, chercher tous les écrans qui l'appellent, et
+  leurs tables de messages par statut** (`grep -rnE "\b503\s*:|status === 503"`) : un même statut porte plusieurs causes,
+  le `code` se lit avant lui.
 - **Occurrences** : 5
 
 ### problemdetails-d-une-requete-blob — L'erreur d'une requête en `blob` arrive en Blob : la décoder avant de lire son code
