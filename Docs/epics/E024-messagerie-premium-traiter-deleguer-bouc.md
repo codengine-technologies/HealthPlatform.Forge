@@ -1,16 +1,14 @@
 # E024 — Messagerie premium : traiter, déléguer, boucler
 
-> **Statut** : 🟡 Les 12 fonctionnalités retenues sont validées. Le correctif de lecture des réponses envoyées
-> à sa propre boîte attend la validation du praticien (task-556), comme celui de l'assistant ouvert depuis
-> une sélection pendant la vue chat (task-591), et comme l'alignement de l'application mobile sur « Tout marquer comme
-> traité » et le menu « ⋯ » de la liste (task-601). La relance sans réponse et les notes
-> internes ont été retirées du périmètre.
+> **Statut** : 🟡 Les 12 fonctionnalités retenues et leurs correctifs sont validés, sauf un : le correctif qui garde
+> toujours visible une ligne écrite par l'auteur près d'une citation attend la validation du praticien (task-610).
+> La relance sans réponse et les notes internes ont été retirées du périmètre.
 > Le 2026-11-12, toutes les features prévues avaient
 > été retirées du backlog ; une partie y est revenue le 2026-11-13.
-> **Version** : 0.18
+> **Version** : 0.19
 > **Auteur** : PO forge (task-453)
 > **Modèle** : task-driven
-> **Dernière mise à jour** : 2026-12-23
+> **Dernière mise à jour** : 2026-12-24
 > **Vue ingénierie** : [E024-Changelogs.md](E024-Changelogs.md)
 
 ---
@@ -28,7 +26,7 @@
 - [7. Contraintes et hypothèses](#7-contraintes-et-hypothèses)
 - [8. Critères d'acceptation de l'EPIC](#8-critères-dacceptation-de-lepic)
 - [9. Hors périmètre](#9-hors-périmètre)
-- [État de couverture (2026-12-23)](#état-de-couverture-2026-12-23)
+- [État de couverture (2026-12-24)](#état-de-couverture-2026-12-24)
 - [Synthèse fonctionnelle des changelogs](#synthèse-fonctionnelle-des-changelogs)
 
 <!-- toc:end -->
@@ -87,10 +85,11 @@ disparaissent jamais parce que le message a été rangé ailleurs, depuis la pla
 | Réponse : ne citer que le message d'origine | Répondre en ne citant que ce que le correspondant vient d'écrire, sans tout l'historique ; la citation est retirée, avec un avertissement, vers un destinataire qui n'était pas dans l'échange ; une case « Inclure le message d'origine », dans la rédaction et dans la vue chat | task-488 | ✅ Livrée et validée |
 | Notes internes | Laisser sur un message une note visible des seules personnes de la boîte | task-458 | ❌ Abandonnée (décision humaine du 2026-12-13) |
 | Liste en conversation plus sobre | En vue Conversation, voir chaque fil sur une seule ligne, avec une petite bulle et le nombre de messages du fil à côté de l'objet. La ligne reste en gras tant qu'un message du fil est non lu dans le dossier affiché, même si le dernier message est lu. Le fil s'ouvre en conversation au lieu de se déplier sous la ligne ; l'ouvrir lit ses messages reçus, et la ligne perd son gras. La vue Liste ne change pas : une ligne par message | task-494 | ✅ Livrée et validée |
-| Lecture des réponses envoyées à sa propre boîte | Ouvrir le fil pour marquer la copie reçue comme lue. La réponse apparaît une seule fois dans la conversation. | task-556 | 🟡 Correctif en attente de validation |
-| Assistant ou conversation : le dernier geste l'emporte | Sur l'application web, en vue Conversation, demander l'assistant sur des messages sélectionnés alors qu'un fil est ouvert : l'assistant remplace la conversation et travaille sur la sélection. Le fermer ramène le volet habituel. Ouvrir ensuite un fil remplace l'assistant, qui ne revient pas quand on quitte le fil | task-591 | 🟡 Correctif en attente de validation |
+| Lecture des réponses envoyées à sa propre boîte | Ouvrir le fil pour marquer la copie reçue comme lue. La réponse apparaît une seule fois dans la conversation. | task-556 | ✅ Livrée et validée |
+| Une ligne du correspondant n'est jamais masquée | Lire dans la bulle, et retrouver dans la citation d'une réponse, une ligne comme « De : 10 mg à 5 mg par jour » ou « Date : contrôle le 12 mars » écrite près du message cité. Au moindre doute, tout le message s'affiche | task-610 | 🟡 Correctif en attente de validation |
+| Assistant ou conversation : le dernier geste l'emporte | Sur l'application web, en vue Conversation, demander l'assistant sur des messages sélectionnés alors qu'un fil est ouvert : l'assistant remplace la conversation et travaille sur la sélection. Le fermer ramène le volet habituel. Ouvrir ensuite un fil remplace l'assistant, qui ne revient pas quand on quitte le fil | task-591 | ✅ Livrée et validée |
 | Page d'arrivée au choix | Choisir, dans ses paramètres, la page sur laquelle la messagerie s'ouvre : le tableau de bord ou la liste des messages. Le choix se fait par deux cartes illustrées, s'enregistre d'un geste et vaut à la prochaine entrée, sur l'application web, dans Weda et sur l'application mobile (onglets « Accueil » et « Messages »). Il est propre à la personne, dans la boîte ouverte. Tant que rien n'est choisi, rien ne change. Un lien direct vers un message ou l'envoi d'un document depuis Weda l'emporte toujours | task-504 | ✅ Livrée et validée |
-| Actions de dossier | Dans le menu ⋯ du dossier, marquer tous les messages comme lus ou traités, ou afficher les résultats à acquitter. Le compteur choisi détermine la première action proposée. « Annuler » permet de revenir sur la lecture ou le traitement juste après le geste. La pastille du dossier suit le geste aussitôt. Quand rien ne peut être marqué comme traité, la fenêtre dit pourquoi et mène aux résultats à acquitter. Sur l'application mobile comme sur le web, les traitements de la liste (« Traiter les messages de la vue », « Traiter les résultats sans anomalie ») sont dans le « ⋯ » au bout de la rangée des filtres | task-524, task-532, task-601 | ✅ Livrée et validée — alignement mobile en attente de validation (task-601) |
+| Actions de dossier | Dans le menu ⋯ du dossier, marquer tous les messages comme lus ou traités, ou afficher les résultats à acquitter. Le compteur choisi détermine la première action proposée. « Annuler » permet de revenir sur la lecture ou le traitement juste après le geste. La pastille du dossier suit le geste aussitôt. Quand rien ne peut être marqué comme traité, la fenêtre dit pourquoi et mène aux résultats à acquitter. Sur l'application mobile comme sur le web, les traitements de la liste (« Traiter les messages de la vue », « Traiter les résultats sans anomalie ») sont dans le « ⋯ » au bout de la rangée des filtres | task-524, task-532, task-601 | ✅ Livrée et validée (task-601) |
 
 ---
 
@@ -182,7 +181,8 @@ praticien le souhaite, mais il n'encombre ni « Bio à acquitter » ni le tablea
 | Limites du traitement d'un dossier | Si le message existe aussi hors du dossier confirmé, toutes ses copies restent intactes et le message est compté parmi les éléments ignorés. Les résultats à acquitter et les messages confiés à un collègue restent à traiter. | ✅ Implémenté (task-524) |
 | Une réponse ne recopie pas l'historique | Répondre ne cite que ce que le correspondant vient d'écrire ; le fil reste relié pour le logiciel du correspondant. Dans le doute sur la citation, c'est le message entier qui est cité, jamais un texte tronqué. Vers un destinataire qui n'était pas dans l'échange, la citation ne part pas sans que le praticien l'ait voulu (minimisation, secret partagé) | ✅ Validé (task-488) |
 | Au moindre doute, le message se montre en entier | En conversation, un texte n'est replié que s'il est retrouvé dans le message auquel il répond, et une signature seulement si son début et sa fin sont connus ; sinon la bulle montre tout le message. Masquer à tort une information médicale est pire qu'afficher un historique en trop | ✅ Implémenté (task-487) |
-| La copie reçue compte pour la lecture | Ouvrir la conversation marque aussi la copie reçue d’une réponse envoyée à sa propre boîte. La lecture est attribuée à la personne qui ouvre le fil. | 🟡 En attente de validation (task-556) |
+| Une ligne n'est repliée que si elle est reconnue | Un début de citation n'est reconnu que s'il est complet, tel qu'un logiciel de messagerie l'écrit ; toute autre ligne est comparée au message d'origine. Une citation peut donc rester affichée en trop. Cas restant : une phrase écrite à la main sous la forme exacte « Le {date}, … a écrit : », juste au-dessus d'une citation, peut encore être repliée | 🟡 En attente de validation (task-610) |
+| La copie reçue compte pour la lecture | Ouvrir la conversation marque aussi la copie reçue d’une réponse envoyée à sa propre boîte. La lecture est attribuée à la personne qui ouvre le fil. | ✅ Validé (task-556) |
 | Un accusé n'est jamais un message | Les rapports de distribution et les accusés de lecture se rattachent au message envoyé et en donnent l'état (distribué, non distribué, lu à l'heure) ; ils ne deviennent jamais une bulle de la conversation | ✅ Implémenté (task-487) |
 | La date de suivi est une donnée de la boîte | Toute personne rattachée à la boîte (titulaire, membre, délégataire) peut changer la date de début du suivi ; la date ne peut pas être dans le futur, et chaque changement est tracé au nom de son auteur, avec l'ancienne et la nouvelle date | ✅ Implémenté (task-466) |
 
@@ -201,9 +201,11 @@ praticien le souhaite, mais il n'encombre ni « Bio à acquitter » ni le tablea
 ## 8. Critères d'acceptation de l'EPIC
 
 - [x] Les douze fonctionnalités retenues sont livrées et validées par l’humain.
-- [ ] Le praticien confirme la lecture de la copie reçue sur le web et sur mobile (task-556).
-- [ ] Le praticien retrouve sur mobile les mêmes textes et les mêmes nombres que sur le web pour « Tout marquer
+- [x] Le praticien confirme la lecture de la copie reçue sur le web et sur mobile (task-556).
+- [x] Le praticien retrouve sur mobile les mêmes textes et les mêmes nombres que sur le web pour « Tout marquer
       comme traité » et les traitements de la liste (task-601).
+- [ ] Le praticien lit dans la bulle, et retrouve dans la citation de sa réponse, toutes les lignes écrites par son
+      correspondant au-dessus du message cité (task-610).
 - [x] Un acquittement de biologie et un rattachement manuel survivent au rangement d'un message depuis un autre
       logiciel (vérifié automatiquement sur l'application mobile et sur l'application web, task-453).
 - [x] Le praticien voit, en ouvrant sa boîte, ce qui reste à traiter et par qui.
@@ -222,7 +224,7 @@ praticien le souhaite, mais il n'encombre ni « Bio à acquitter » ni le tablea
 
 ---
 
-## État de couverture (2026-12-23)
+## État de couverture (2026-12-24)
 
 | Feature | Statut | Couverture | Tasks contributives |
 |---|---|---|---|
@@ -237,14 +239,14 @@ praticien le souhaite, mais il n'encombre ni « Bio à acquitter » ni le tablea
 | Réponse : ne citer que le message d'origine | ✅ Livrée et validée | 100 % livré | task-488 |
 | Notes internes | ❌ Abandonnée (décision humaine du 2026-12-13) | — | task-458 |
 | Liste en conversation plus sobre | ✅ Livrée et validée | 100 % | task-494 |
-| Lecture des réponses envoyées à sa propre boîte | 🟡 Correctif en attente de validation | 100 % livré | task-556 |
-| Assistant ou conversation : le dernier geste l'emporte | 🟡 Correctif en attente de validation | 100 % livré | task-591 |
+| Lecture des réponses envoyées à sa propre boîte | ✅ Livrée et validée | 100 % | task-556 |
+| Une ligne du correspondant n'est jamais masquée | 🟡 Correctif en attente de validation | 100 % livré | task-610 |
+| Assistant ou conversation : le dernier geste l'emporte | ✅ Livrée et validée | 100 % | task-591 |
 | Page d'arrivée au choix | ✅ Livrée et validée | 100 % | task-504 |
-| Actions de dossier | ✅ Livrée et validée — alignement mobile en attente de validation | 100 % livré | task-524, task-532, task-601 |
+| Actions de dossier | ✅ Livrée et validée | 100 % livré | task-524, task-532, task-601 |
 
-**12 fonctionnalités validées sur 12 retenues.** La recette du correctif de lecture des réponses
-envoyées à sa propre boîte reste à faire sur le web et sur mobile, celle du correctif de l'assistant sur le web, et
-celle de l'alignement mobile des actions de dossier et des traitements de la liste (task-601).
+**12 fonctionnalités validées sur 12 retenues.** Reste la recette du correctif des lignes masquées près d'une
+citation, sur le web et sur mobile (task-610).
 
 ---
 
@@ -399,6 +401,11 @@ celle de l'alignement mobile des actions de dossier et des traitements de la lis
   filtres, et la vue d'une seule étiquette se traite comme le menu de cette étiquette : la confirmation dit ce qui
   sera traité et ce qui reste. Deux parcours automatiques le vérifient sur les deux applications (task-601).
 
+- **v0.19 — Une ligne écrite par le correspondant ne disparaît plus près d'une citation.** Une ligne comme « De : 10 mg
+  à 5 mg par jour », écrite juste au-dessus du message cité, était prise pour un début de citation : elle manquait dans
+  la bulle, et dans la citation de la réponse. Elle s'affiche désormais aux deux endroits, sur le web et sur mobile.
+  Les réponses des logiciels de messagerie courants se replient comme avant (task-610).
+
 ### Conformité réglementaire
 
 - **v0.1 — Imputabilité.** Un acquittement qui revient garde l'auteur réel qui l'avait posé, délégataire compris. Le
@@ -461,6 +468,9 @@ celle de l'alignement mobile des actions de dossier et des traitements de la lis
 - **v0.13 — Vider la Corbeille ou les Indésirables.** Le titulaire ou un membre de la boîte
   organisationnelle peut confirmer cette suppression définitive. Un délégataire ne peut pas vider
   ces dossiers. Le journal indique qui a agi et quels messages ont été touchés (task-524).
+
+- **v0.19 — Aucune information médicale masquée sans preuve.** Une posologie ou une date de contrôle écrite près d'une
+  citation n'est plus repliée sur la foi de son seul libellé ; dans le doute, tout le message s'affiche (task-610).
 
 ### Technique / observabilité (sans impact utilisateur direct)
 

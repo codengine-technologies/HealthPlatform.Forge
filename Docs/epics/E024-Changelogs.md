@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques (ingénierie, backlog, dette)
 > **Vue produit** : [E024-messagerie-premium-traiter-deleguer-bouc.md](E024-messagerie-premium-traiter-deleguer-bouc.md)
-> **Dernière mise à jour** : 2026-12-22
+> **Dernière mise à jour** : 2026-12-24
 
 ---
 
@@ -853,6 +853,25 @@
   verte sur `socle,E2E-FOLDER-009,E2E-TRIAGE-002`, parité verte, aucun flaky. Sonar et mutation sans objet (aucun
   fichier C#), lint propre. Stitch : écran `mail-handling-menu` non matérialisé (timeout), prompt consigné.
 
+### v0.19 — task-610 — Conversation et réponse : ne jamais masquer une ligne écrite par l'auteur (api-mail)
+
+- État `done`, recette humaine en attente. PR [api-mail #447](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/447).
+  Aucun contrat, client ni migration touché (`contract_impact.py` : aucun impact).
+- Cause : `ConversationQuoteSplitter.SkipMarks` sautait les lignes « De : », « Date : », « Objet : »… de tête d'historique
+  sans les comparer au message parent, et le découpage se disait sûr. Même règle dans la vue chat et dans `ReplyQuotes`.
+  Trouvé par l'essai de tests par propriétés du 2026-12-24.
+- Correctif : `SkipMarks` supprimé, une seule introduction passée ; bloc d'en-têtes complet et contigu (De, Envoyé ou Date
+  daté, À, Objet ; Cc avec adresse) ; attribution ancrée (date après « Le » / « On », ou adresse avant « a écrit ») ; marque
+  apparente non reconnue → `IsSafe` faux, message entier.
+- Tests : `ConversationRulesTests`, `ReplyQuotesTests` et `ConversationEndToEndTests.ALabelledLineOfTheAuthorNextToTheQuote_…`
+  (bulle et citation lues dans les réponses HTTP), vus rouges. `ConversationCorpusTests` inchangé et vert. Propriétés P1 à P5
+  vertes sur 200 000 messages (copie jetable, CsCheck hors api-mail). Suite complète : 0 échec.
+- 1 reprise de revue (preuve cherchée n'importe où dans la ligne). Sonar : Quality Gate OK, code nouveau couvert à 97,5 %, 0 constat
+  nouveau. Mutation : 83,2 %, 8 survivants sur lignes modifiées. e2e : socle vert sur les deux clients, aucun scénario créé.
+- Limites : une phrase de l'auteur en forme d'attribution datée ou adressée, juste au-dessus de « > » sans vraie attribution, se
+  replie encore (S3, S4 de la revue) ; un vrai bloc d'en-têtes incomplet n'est plus replié. Prévention : `conventions/csharp.md`,
+  « ligne-masquee-sans-preuve ».
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -932,13 +951,14 @@
 | weda2 et client-mobile : rédaction (citation, case, « Citation retirée ») et vue chat (case sous la saisie) | citation de réponse côté clients | task-488 |
 | `ConversationService`, `mail-conversation.component.ts`, `conversation-chat.page.ts`, `mail-state.service.ts` | Lecture des copies reçues et mise à jour du compteur | task-556 |
 | client-mobile `services/folder-action.service.ts`, `services/folder-actions.ts`, `components/mail-handling-menu/` | actions de dossier et traitements de la liste alignés sur weda2 | task-601 |
+| `api-mail/src/Domain/Rules/ConversationQuoteSplitter.cs` (`IntroductionEnd`, `HeaderBlockEnd`, `IsGenuineAttribution`) | reconnaissance d'un vrai début de citation, message entier au doute | task-610 |
 
 ---
 
-## Annexe B — Inventaire fonctionnel daté (2026-12-22)
+## Annexe B — Inventaire fonctionnel daté (2026-12-24)
 
-- 20 tâches historiques, dont 15 archivées (453, 454, 456, 457, 459, 466, 486, 487, 488, 492, 493, 494, 504, 524, 532),
-  deux en validation (556, 591) et trois abandonnées (458, 462, 465).
+- 22 tâches historiques, dont 18 archivées (453, 454, 456, 457, 459, 466, 486, 487, 488, 492, 493, 494, 504, 524, 532,
+  556, 591, 601), une en validation (610) et trois abandonnées (458, 462, 465).
 - Scénarios e2e de l'EPIC au catalogue : 28 (E2E-AI-003 v1, E2E-CONV-006 v1, E2E-QUOTE-001, E2E-QUOTE-002, E2E-QUOTE-003, E2E-FOLDER-005, E2E-FOLDER-006, E2E-FOLDER-007, E2E-BIO-004, E2E-BIO-007, E2E-DETAIL-006, E2E-TAG-001, E2E-TAG-002,
   E2E-TAG-003, E2E-TRIAGE-001 v2, E2E-TRIAGE-002, E2E-TRIAGE-006, E2E-TRIAGE-007, E2E-TRIAGE-008, E2E-SHARED-003,
   E2E-ASSIGN-001 v2, E2E-ASSIGN-002, E2E-ASSIGN-003, E2E-CONV-001, E2E-CONV-002, E2E-CONV-004, E2E-SETTINGS-007,
@@ -967,6 +987,7 @@
 | task-524 | Actions de dossier, file de biologie et historique par message | `archived` (PRs #82, #400, #147, Azure 12395) |
 | task-532 | Pastille du dossier juste après une action de dossier : invalidation du cache de l'arbre des dossiers, E2E-FOLDER-005 v2 ; corrige la nuit e2e du 2026-12-15 | `archived` (PRs #405, #151, Azure 12519) |
 | task-488 | Réponse : ne citer que le message d'origine — texte propre, case « Inclure le message d'origine », retrait vers un destinataire nouveau, attente du texte en cours d'analyse et refus 503 ; E2E-QUOTE-001/002/003 | `archived` (PRs #84, #407, #17, #153, Azure 12529) |
-| task-556 | Lecture de la copie reçue à l’ouverture du fil, bulle unique et compteur du dossier actualisé | `done` (PRs #423, #162, Azure 12704) |
-| task-591 | L'assistant IA ouvert depuis une sélection remplace la vue chat, et la vue chat ouverte ensuite ferme l'assistant (weda2) ; E2E-AI-003 | `done` (PRs #433, Azure 12789) |
-| task-601 | Mobile aligné sur weda2 : « Tout marquer comme traité » dit pourquoi, menu « ⋯ » des traitements de la liste ; E2E-TRIAGE-002 v2, E2E-FOLDER-009 | `done` (PRs #441, #163, Azure 12857) |
+| task-556 | Lecture de la copie reçue à l’ouverture du fil, bulle unique et compteur du dossier actualisé | `archived` (PRs #423, #162, Azure 12704) |
+| task-591 | L'assistant IA ouvert depuis une sélection remplace la vue chat, et la vue chat ouverte ensuite ferme l'assistant (weda2) ; E2E-AI-003 | `archived` (PRs #433, Azure 12789) |
+| task-601 | Mobile aligné sur weda2 : « Tout marquer comme traité » dit pourquoi, menu « ⋯ » des traitements de la liste ; E2E-TRIAGE-002 v2, E2E-FOLDER-009 | `archived` (PRs #441, #163, Azure 12857) |
+| task-610 | Une ligne de l'auteur près d'une citation n'est plus masquée, ni dans la bulle ni dans la citation d'une réponse ; message entier au doute | `done` (PR #447) |

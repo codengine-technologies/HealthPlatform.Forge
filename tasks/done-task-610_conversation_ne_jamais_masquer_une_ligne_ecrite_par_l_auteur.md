@@ -171,7 +171,8 @@ Autres survivants (reste des fichiers modifiés) : 16.
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 12 s | — | — | — | e2e ×2 (2 min 55 s), socle, 2 voies vertes |
 | /review | ok | 35 s | — | — | — | — |
-| **Total cycle** | | **43 min 02 s** | **4 (3 min 35 s)** | **3 (1 h 01 min)** | **2 (1 min 12 s)** | |
+| /tech-writer | ok | 40 s | — | — | — | — |
+| **Total cycle** | | **43 min 43 s** | **4 (3 min 35 s)** | **3 (1 h 01 min)** | **2 (1 min 12 s)** | |
 
 Autres commandes mesurées : restore ×1 (4.7 s)
 
