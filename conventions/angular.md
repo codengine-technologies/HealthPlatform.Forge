@@ -1348,7 +1348,12 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   pendant une coupure, page en échec sautée). Une page n'avance que sur succès. Récidive task-600 : l'export EML/PDF et
   l'impression du détail (`error: () => busy.set(false)`) échouaient sans un mot ; le médecin attendait un fichier.
   Une action qui n'aboutit pas le dit, sous l'objet visé, avec `mss-error-reference`.
-- **Occurrences** : 3
+  Récidive task-605 : l'encart de la synthèse IA affichait `error.message` brut (« Http failure response … »). Tant
+  qu'api-mail rendait un 500, le toast de l'intercepteur de weda2 masquait le défaut. Le 503 typé
+  `MAIL_SERVER_UNAVAILABLE` fait taire l'intercepteur (code non technique), et l'écran restait seul face à la panne.
+  **Un correctif d'api-mail qui type une erreur rend son écran responsable du message** : lister l'écran qui consomme
+  la route dans les `**Repos**`, lire l'erreur par `isMailServerUnavailable`, et ne jamais afficher `error.message`.
+- **Occurrences** : 4
 
 ### problemdetails-d-une-requete-blob — L'erreur d'une requête en `blob` arrive en Blob : la décoder avant de lire son code
 - **Règle** : convention projet (invisible au lint)

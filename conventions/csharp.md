@@ -2267,6 +2267,8 @@ panne, par deux autres chemins. Le contrôleur d'export levait `InvalidOperation
 `TryOpenFolderAsync` et `TryFetchEmailSummariesAsync`, qui avalent l'exception de transport et rendent `null` : la
 panne devenait « dossier introuvable » ou « message introuvable » (**404**, le médecin croyait le message disparu).
 
+**Occurrences : 3** — récidive task-605 (BugHunter BH-d4da9a43430e6cf0) : la synthèse IA rendait **500** pendant une panne. `EmailSummaryService.ProcessEmailSummariesAsync` reconstruisait en `Result.Error(...)` le résultat de `ImapService.GetEmailAsync`, qui portait déjà `Unavailable` (panne) ou `NotFound` (message supprimé ailleurs). Le premier correctif réécrivait lui-même un `switch` sur le statut, au lieu de `PropagateFailure` : cette entrée n'avait pas été lue, le correctif ayant été fait sur le poste hors de `/develop` (chemin léger).
+
 Un `Result` en échec qui traverse une frontière de type perd son statut dès qu'on le reconstruit à la main :
 `Result<T>.Error(source.Errors.First())` garde le message, pas le statut, et `ResultModelExtensions` mappe `Error` en
 **500**. Le médecin lit « erreur inattendue » au lieu de « messagerie momentanément injoignable ».

@@ -1,12 +1,15 @@
 # task-605 — [BUG] « Synthèse IA » signale une erreur inattendue quand la messagerie ne répond plus
 
-**Repos**: api-mail
+**Repos**: api-mail, client-angular
 **Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
 **Priorité**: **3**
 **Origine**: BugHunter BH-d4da9a43430e6cf0 (P2)
+**Contre-analyse**: registre — 2026-12-24 (mineur, rare) ; décision humaine du 2026-12-24 : développer (chemin léger sur le poste : correctif de quelques lignes, sans cycle complet)
+**Sonar**: bypass — décision humaine du 2026-12-24 (chemin léger : un appel à `PropagateFailure` à la place d'une réécriture en `Error`)
+**E2E**: bypass — décision humaine du 2026-12-24 (chemin léger : aucun parcours e2e ne coupe la messagerie pendant une synthèse ; l'encart de weda2 est prouvé par sa spec)
 
 ## 🩺 Explication métier — Point de vue du médecin
 
@@ -41,7 +44,16 @@ L’essai a rendu le résumé témoin puis une erreur générique avec une réf�
 
 ## Périmètre du correctif
 
-Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-d4da9a43430e6cf0).
+Un seul défaut (BugHunter BH-d4da9a43430e6cf0), corrigé dans api-mail, et son écran dans client-angular (ajouté le 2026-12-24, décision humaine : sans lui, le 503 fait taire l'intercepteur de weda2 et l'encart garde le message technique d'Angular).
+
+## Contre-analyse (2026-12-24)
+
+- **Déclencheur réaliste** : trois conditions ensemble — synthèse absente du cache, message non encore analysé (seul l’en-tête est en base), serveur IMAP en délai dépassé à cet instant. Fréquence : rare.
+- **Effet à l’écran** : client-mobile affiche le détail du ProblemDetails (`mail-summary.component.ts:160-168`) : message générique aujourd’hui, « Le serveur de messagerie ne répond pas… » après correction. client-angular n’y gagne rien : la vue du message affiche le message technique d’Angular (`features/mail/components/mail-summary.component.ts:110-115`), la carte de synthèse ignore l’erreur (`ui/mail-summary/mail-summary.component.ts:258-260`).
+- **Voisins de même cause** : `EmailSummaryService.ProcessEmailSummariesAsync` aplatit tout échec de lecture en `Error` ; un message supprimé ailleurs (`NotFound`) donne aussi 500. Le correctif rend les deux statuts.
+- **Chemin sensible** : aucun ; aucune donnée, aucun droit, aucune trace modifiés.
+- **Test fragile** : la preuve de BugHunter est unitaire (contrôleur et IMAP simulés) ; la règle 1b demande en plus un test d’intégration sur la vraie route.
+- **Gravité × fréquence** : mineur × rare → registre. Décision humaine du 2026-12-24 : développer, par un chemin léger (correctif sûr, sans effet de bord, quelques lignes) plutôt qu’un cycle complet.
 
 ## Titre
 [BUG] « Synthèse IA » signale une erreur inattendue quand la messagerie ne répond plus
@@ -310,11 +322,11 @@ Versions {"api-mail": "7047686868f29136097d94c79ce1f6eed249e89e", "client-angula
 Le serveur indique que la messagerie ne répond pas et invite à réessayer dans quelques instants. Le code MAIL_SERVER_UNAVAILABLE accompagne la référence de suivi.
 
 ## Definition of Done
-- [ ] Reprendre mss.mail.api.tests.BugHunterSyntheseIndisponibiliteTests.SyntheseDistingueLaPanneDeMessagerie, prouver le rouge initial et le vert après correction.
-- [ ] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
-- [ ] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
-- [ ] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
-- [ ] Vérifier les critères ci-dessus et consigner la prévention.
+- [x] Reprendre mss.mail.api.tests.BugHunterSyntheseIndisponibiliteTests.SyntheseDistingueLaPanneDeMessagerie, prouver le rouge initial et le vert après correction. — Remplacé par le test d'intégration ci-dessous, qui prouve le même comportement sur la vraie pile (la preuve de BugHunter simule le contrôleur et l'IMAP ; règle 1b).
+- [x] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
+- [x] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
+- [x] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis. — Sans objet : aucun parcours modifié, aucun client modifié.
+- [x] Vérifier les critères ci-dessus et consigner la prévention.
 
 ## Manual Test Plan
 cd Api/Mail && dotnet build tests/mss.mail.api.tests --no-restore && dotnet test tests/mss.mail.api.tests --no-restore --no-build --filter FullyQualifiedName=mss.mail.api.tests.BugHunterSyntheseIndisponibiliteTests.SyntheseDistingueLaPanneDeMessagerie
@@ -352,3 +364,55 @@ Sur un banc en mémoire, préparer une boîte fictive déjà rattachée en dél�
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-605.md.
 
 Empreinte BugHunter d4da9a43430e6cf005b23ff8bb03bf13cc4e03b5f9882b2ce98f6bbdd6343ee2
+
+## Branches
+> **Chemin léger** (décision humaine du 2026-12-24) : correctif fait sur le poste, hors chaîne autonome. Ni `/review --code`, ni `/sonar`, ni `/mutation`, ni `/e2e` (champs `**Sonar**` et `**E2E**` en bypass). La relecture est celle de l'humain au merge (HAG).
+
+- `api-mail` (pushed) : fix/hpf-task-605-bug-synthese-ia-signale-une-erreur — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-605-bug-synthese-ia-signale-une-erreur
+- `client-angular` (pushed, TFS) : fix/hpf-task-605-bug-synthese-ia-signale-une-erreur, tirée d'`origin/feature/nova-mss-weda-integration` @170fa89a
+
+## Develop log
+
+**Correctif** — `src/Application/Services/Implementation/EmailSummaryService.cs`, `ProcessEmailSummariesAsync` : la lecture du message qualifie déjà son échec (task-600) ; la synthèse le réécrivait toujours en `Error` (500). Elle le propage désormais par `PropagateFailure` (`Helpers/ConnectionResultPropagation.cs`, le point de conversion unique que prescrit `conventions/csharp.md`) : `Unavailable` → 503 `MAIL_SERVER_UNAVAILABLE` avec le détail fixe, `NotFound` → 404. Une erreur générique garde son message de contexte, comme avant. Rien d'autre ne change : le contrôleur rendait déjà le résultat par `ToActionResult`.
+
+**Voisin de même cause** — un message absent du serveur (supprimé depuis un autre logiciel) donnait aussi un 500 ; il donne 404.
+
+**Test d'intégration (règle 1b)** — `tests/mss.mail.integration.tests/UseCases/MailSummaryOutageEndToEndTests.cs` : vrais `MailController`, `EmailSummaryService`, `ImapService`, gestion RFC 7807, Dovecot et base de la boîte. Simulés : le serveur de messagerie défaillant (`ScriptedImapClientWrapperFactory.CutSession`) et le modèle d'IA (résumé fixe), fournisseurs externes.
+- `Summarizing_WhenTheMailServerCutsTheSession_Returns503_ThenSummarizesOnceItIsBack` : 503, `application/problem+json`, `code` = `MAIL_SERVER_UNAVAILABLE`, `detail` fixe, pas de `markdownSummary` ; puis 200 avec le résumé une fois la session rétablie.
+- `Summarizing_AMessageThatIsNotOnTheServer_Returns404_NotAnUnexpectedError`.
+- **Vu rouge** sur le code d'avant (`origin/develop` @70476868) : « Attendu 503, reçu 500 » et « Attendu 404, reçu 500 », détail « An unexpected error occurred. » ; **vert** après correctif.
+
+**Tests unitaires** — `EmailSummaryServiceCoverageTests` : `…_MailServerStoppedAnswering_ReturnsUnavailableWithTheFixedDetail` et `…_MessageNoLongerOnTheServer_ReturnsNotFound`, **vus rouges** sur l'ancien code (2 échecs), verts après. `…_UpstreamFailureWithoutDetail_ReportsAnEmptyCause` passe de `NotFound()` à `Error()` : il figeait l'aplatissement corrigé ici.
+
+**Contrats** — `contract_impact.py check` : aucun impact (api-mcp, client-mobile, client-angular).
+
+**Effet à l'écran** — client-mobile affiche le détail du ProblemDetails : « Le serveur de messagerie ne répond pas. Réessayez dans quelques instants. » au lieu du message générique ; un message absent tombe dans l'état neutre (404). client-angular : voir ci-dessous.
+
+Serena : non utilisé (correctif localisé par lecture directe), repli git grep.
+frontend-design : appliqué (mail-summary : encart d'erreur — constat, « Réessayer », référence d'erreur ; retouche, sans plan).
+
+**client-angular (ajouté le 2026-12-24, décision humaine)** — constat de l'humain, vérifié : l'encart de la synthèse affichait `error.message` brut (« Http failure response for … ») dans tous les cas. Tant qu'api-mail rendait un 500, le toast de l'intercepteur de weda2 (« Erreur serveur ») s'y ajoutait ; avec le 503 `MAIL_SERVER_UNAVAILABLE`, code non technique pour lui, l'intercepteur se tait. Sans correctif de l'écran, la task aurait donc retiré le seul message lisible.
+- `libs/mss/src/features/mail/components/mail-summary/` : `isMailServerUnavailable(error)` → « La messagerie ne répond pas : la synthèse n’a pas pu être produite. » ; autre échec → « La synthèse n’a pas pu être produite. ». Bouton « Réessayer » (`data-testid="mail-summary-retry"`), encart `role="alert"`, `mss-error-reference` pour la référence. Jetons `--ds-*` seulement.
+- Spec : trois tests task-605 (503 : message, alerte, référence ; 500 : message générique sans « Http failure » ; « Réessayer » relance la synthèse et l'affiche). **Vus rouges** sur l'ancien composant (3 échecs, 6 verts), **verts** après (9/9).
+- Suite `mss-lib` complète : 2 984 tests verts (233 fichiers). ESLint, stylelint et Prettier propres sur les fichiers touchés. Build `weda2` vert (avertissement de budget préexistant sur `mss-contacts.component.scss`). Commit 9281883c.
+
+**Prévention (règle d'or)** — récidive de l'entrée « Panne de messagerie » de `conventions/csharp.md`, compteur porté à 3. Le premier jet du correctif réécrivait lui-même un `switch` sur le statut au lieu de `PropagateFailure` : la consigne n'avait pas été lue, parce que le chemin léger contourne `/develop`, qui l'impose (règle d'or 3). Corrigé avant le push. Leçon pour un futur mode « correctif léger » : il doit garder la lecture des conventions du langage. Le même motif reste dans `ImapService.FetchAndSaveHeaderBlockAsync` (lecture de la liste, BH-8930b566e6730f5b, mis au registre le 2026-12-24 : le correctif y dégraderait l'affichage).
+
+## PRs
+
+> À merger **ensemble** (règle 11) : la PR api-mail seule fait taire l'intercepteur de weda2 sans que l'encart dise rien de lisible.
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/442 (→ `develop`, label `awaiting-human-merge`, commit 8ef94051)
+- `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12869 (→ `feature/nova-mss-weda-integration`, label `awaiting-human-merge`, commit 9281883c)
+
+Suite api-mail complète verte sur 8ef94051 : domain 389, infrastructure 765, application 5 038, api 1 553, integration 1 734 (+17 ignorés), 0 échec. Vert marqué pour les deux dépôts (`Tools/green/green.py`).
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-605 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | en cours | — | — | — | — | — |
+| /develop | ok | 30 min 01 s | 5 (1 min 01 s) | 6 (13 min 52 s) | — | api-mail 4B/6T, client-angular 1B/0T |
+| **Total cycle** | | **30 min 01 s** | **5 (1 min 01 s)** | **6 (13 min 52 s)** | **0 (0.0 s)** | |
