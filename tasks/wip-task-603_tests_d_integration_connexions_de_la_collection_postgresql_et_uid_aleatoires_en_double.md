@@ -1,6 +1,7 @@
 # todo-task-603 — Tests d'intégration : connexions de la collection PostgreSql et UID aléatoires en double
 
 **Repos**: api-mail *(tests d'intégration et `conventions/csharp.md` seulement ; aucun code de production)*
+**Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Epic**: aucun
 
