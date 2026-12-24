@@ -1,0 +1,151 @@
+using CsCheck;
+using mss.mail.Domain.Entities.MailDb;
+using mss.mail.Domain.Rules;
+using Copy = mss.mail.Domain.Rules.MailReplySummaries.StoredCopy;
+
+namespace mss.mail.domain.tests.Rules;
+
+/// <summary>Essai 2 du 2026-12-24 — propriétés : vraies pour tout message, pas pour un exemple choisi.</summary>
+public class EssaiProprietesTests
+{
+    private const long Iterations = 200_000;
+
+    private static Gen<string> Pick(params string[] values) => Gen.Int[0, values.Length - 1].Select(i => values[i]);
+
+    // Ce qu'un médecin écrit : texte courant, valeurs, lignes « Libellé : valeur ».
+    private static readonly Gen<string> Written = Pick(
+        "Bonjour", "Merci pour cet avis.", "Je revois le patient lundi.", "Le bilan est normal.", "CRP 12 mg/l",
+        "Date : contrôle le 12 mars", "Objet : arrêt du traitement", "A : jeun strict", "De : 5 à 10 mg par jour",
+        "> 100 mg/l : à recontrôler", "Le patient a écrit :", "On augmente la dose.", "-- ", "", "Dr Martin");
+
+    private static readonly Gen<string> ParentLine = Pick(
+        "Cher confrère,", "Je vous adresse ce patient.", "Que pensez-vous de la dose ?", "TSH 4,2 mUI/l", "Bien à vous",
+        "Date : 3 mars", "", "Dr Durand");
+
+    private static readonly Gen<string> Mark = Pick(
+        "Le 13 nov. 2026 à 10:00, Dr Durand <d@x.mssante.fr> a écrit :",
+        "On Fri, Nov 13, 2026, Dr Durand wrote:",
+        "Le 13 nov. 2026 à 10:00, Dr Durand <d@x.mssante.fr> a\nécrit :",
+        "-----Message d'origine-----",
+        "De : Dr Durand\nEnvoyé : vendredi 13 novembre 2026\nÀ : Dr Martin\nObjet : avis");
+
+    private static readonly Gen<(string[] Before, string Mark, bool Chevrons, string[] Parent, string[] After)> Message =
+        Gen.Select(Written.Array[0, 4], Mark, Gen.Bool, ParentLine.Array[0, 5], Written.Array[0, 3]);
+
+    private static string Key(string line) =>
+        string.Join(' ', line.TrimStart('>', ' ').Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToLowerInvariant();
+
+    private static string Full((string[] Before, string Mark, bool Chevrons, string[] Parent, string[] After) m) =>
+        string.Join('\n', m.Before.Append(m.Mark).Concat(m.Parent.Select(l => m.Chevrons ? "> " + l : l)).Concat(m.After));
+
+    // P1 — « masquer à tort une information médicale est le risque principal » : une ligne écrite par l'auteur reste
+    // dans la bulle, sauf si elle figure telle quelle dans le message parent.
+    [Fact]
+    public void P1_WhatTheAuthorWrote_IsNeverHidden() =>
+        Message.Sample(m =>
+        {
+            var parent = string.Join('\n', m.Parent);
+            var split = ConversationQuoteSplitter.Split(Full(m), parent);
+            var shown = split.NewText.Split('\n').Select(Key).ToHashSet();
+            var inParent = Key(string.Join(' ', m.Parent));
+            return m.Before.Concat(m.After).Select(Key).All(l => l.Length == 0 || shown.Contains(l) || inParent.Contains(l));
+        }, iter: Iterations);
+
+    // P2 — au moindre doute, le message entier.
+    [Fact]
+    public void P2_AnUnsafeSplit_ShowsTheWholeMessage() =>
+        Message.Sample(m =>
+        {
+            var split = ConversationQuoteSplitter.Split(Full(m), string.Join('\n', m.Parent));
+            return split.IsSafe || split.NewText == Full(m).Trim();
+        }, iter: Iterations);
+
+    // P3 — la bulle n'est jamais vide quand le message ne l'est pas.
+    [Fact]
+    public void P3_TheBubble_IsNeverEmpty() =>
+        Message.Sample(m =>
+            string.IsNullOrWhiteSpace(Full(m))
+            || !string.IsNullOrWhiteSpace(ConversationQuoteSplitter.Split(Full(m), string.Join('\n', m.Parent)).NewText), iter: Iterations);
+
+    // P4 — le logiciel d'envoi change les fins de ligne et les espaces insécables, pas ce que voit le médecin.
+    [Fact]
+    public void P4_LineEndingsAndNonBreakingSpaces_ChangeNothing() =>
+        Message.Sample(m =>
+        {
+            var parent = string.Join('\n', m.Parent);
+            var a = ConversationQuoteSplitter.Split(Full(m), parent);
+            var b = ConversationQuoteSplitter.Split(Full(m).Replace("\n", "\r\n").Replace(' ', '\u00A0'), parent.Replace("\n", "\r\n"));
+            return a.NewText == b.NewText && a.IsSafe == b.IsSafe;
+        }, iter: Iterations);
+
+    // P5 — une réponse ordinaire (texte, marque, parent cité tel quel) se replie, et la bulle montre le texte écrit.
+    [Fact]
+    public void P5_AnOrdinaryReply_IsFolded_ToWhatWasWritten() =>
+        Gen.Select(Pick("Bonjour", "Merci.", "Le bilan est normal.", "Dr Martin").Array[1, 4], Mark, Gen.Bool, ParentLine.Array[1, 5])
+            .Where(t => t.Item4.Any(l => l.Length > 0 && !l.StartsWith("Date", StringComparison.Ordinal)))
+            .Sample(t =>
+            {
+                var m = (t.Item1, t.Item2, t.Item3, t.Item4, Array.Empty<string>());
+                var split = ConversationQuoteSplitter.Split(Full(m), string.Join('\n', t.Item4));
+                return split.IsSafe && split.NewText == string.Join('\n', t.Item1);
+            }, iter: Iterations);
+
+    private static readonly DateTime Monday = new(2026, 11, 23, 9, 0, 0, DateTimeKind.Utc);
+
+    private static readonly Gen<string> Sent = Pick("r1", "r2", "r3");
+    private static readonly Gen<string> Original = Pick("o1", "o2");
+
+    // Une copie d'un même message garde ses en-têtes : seuls le dossier et l'UID changent d'une copie à l'autre.
+    private static readonly Gen<Copy[]> Copies =
+        Gen.Select(Gen.Int[1, 3], Pick("Sent", "Sent/2026", "INBOX"), Gen.UInt[1, 5])
+            .Select(t => new Copy($"r{t.Item1}", t.Item1 == 3 ? "o2" : "o1", null, Monday.AddHours(t.Item1), "Re", t.Item2, t.Item3,
+                t.Item2 != "INBOX", false, null, null)).Array[0, 5];
+
+    private static readonly Gen<MailReply[]> Records =
+        Gen.Int[1, 3].Select(i => new MailReply
+        {
+            OriginalMessageId = i == 3 ? "o2" : "o1", SentMessageId = $"r{i}", SentAt = Monday.AddHours(i),
+            AuthorRpps = "10000000001", AuthorLastName = "MARTIN",
+        }).Array[0, 3];
+
+    private static string Show(MailReply[] records, Copy[] copies) =>
+        string.Join(" ; ", MailReplySummaries.Summarize(["o1", "o2"], records, copies, new MailReplySummaries.Reader(null, "10000000001"))
+            .OrderBy(p => p.Key, StringComparer.Ordinal)
+            .Select(p => $"{p.Key}: {p.Value.Count} {p.Value.LastRepliedAt:HH} {p.Value.SentMessageId} {p.Value.Author?.LastName} {p.Value.IsByCurrentPerson} {p.Value.SentFolderPath}/{p.Value.SentUid}"));
+
+    // P6 — le bandeau « répondu » ne dépend pas de l'ordre dans lequel la base rend les lignes.
+    [Fact]
+    public void P6_TheReplyBanner_DoesNotDependOnTheReadingOrder() =>
+        Gen.Select(Records, Copies).Sample(
+            t => Show(t.Item1, t.Item2) == Show([.. t.Item1.Reverse()], [.. t.Item2.Reverse()]), iter: Iterations);
+
+    // P7 — une réponse compte une fois, quel que soit son nombre de copies.
+    [Fact]
+    public void P7_AReplyCountsOnce_WhateverItsCopies() =>
+        Gen.Select(Records, Copies).Sample(t =>
+        {
+            var expected = t.Item1.Select(r => r.SentMessageId).Concat(t.Item2.Where(c => c.InSentFolder).Select(c => c.MessageId!)).Distinct().Count();
+            return expected == MailReplySummaries.Summarize(["o1", "o2"], t.Item1, t.Item2, new MailReplySummaries.Reader(null, null)).Values.Sum(s => s.Count);
+        }, iter: Iterations);
+
+    // Diagnostic — pour chaque ligne d'auteur masquée, le plus petit message qui la masque.
+    [Fact]
+    public void Diagnostic_EveryKindOfHiddenLine()
+    {
+        var found = new System.Collections.Concurrent.ConcurrentDictionary<string, (int Count, string Example)>();
+        Message.Sample(m =>
+        {
+            var split = ConversationQuoteSplitter.Split(Full(m), string.Join('\n', m.Parent));
+            var shown = split.NewText.Split('\n').Select(Key).ToHashSet();
+            var inParent = Key(string.Join(' ', m.Parent));
+            foreach (var (l, where) in m.Before.Select(l => (l, "AVANT la citation")).Concat(m.After.Select(l => (l, "SOUS la citation"))))
+            {
+                if (Key(l).Length > 0 && !shown.Contains(Key(l)) && !inParent.Contains(Key(l)))
+                {
+                    found.AddOrUpdate($"{l} [{where}]", (1, Full(m)), (_, o) => (o.Count + 1, Full(m).Length < o.Example.Length ? Full(m) : o.Example));
+                }
+            }
+        }, iter: 1_000_000);
+        Assert.Fail(string.Join("\n", found.OrderByDescending(f => f.Value.Count).Select(f => $"### {f.Key} x{f.Value.Count}\n{f.Value.Example}")));
+    }
+}

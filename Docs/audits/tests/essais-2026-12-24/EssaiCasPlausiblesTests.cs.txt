@@ -1,0 +1,24 @@
+using mss.mail.Domain.Rules;
+
+namespace mss.mail.domain.tests.Rules;
+
+public class EssaiCasPlausiblesTests
+{
+    private const string Parent = "Cher confrère,\nQue pensez-vous de la dose ?\nDr Durand";
+    private const string Quoted = "> Cher confrère,\n> Que pensez-vous de la dose ?\n> Dr Durand";
+    private const string Attribution = "Le 13 nov. 2026 à 10:00, Dr Durand <d@x.mssante.fr> a écrit :";
+    private const string Outlook = "De : Dr Durand\nEnvoyé : vendredi 13 novembre 2026\nÀ : Dr Martin\nObjet : avis\n\n" + Parent;
+
+    [Theory]
+    [InlineData("1 posologie au-dessus d'un en-tête Outlook", "Bonjour,\nTraitement à réduire.\nDe : 10 mg à 5 mg par jour\n\n" + Outlook, "10 mg à 5 mg")]
+    [InlineData("2 parole du patient, puis libellé", "Bonjour,\nLe patient a écrit :\nObjet : arrêt du traitement\n\n" + Attribution + "\n" + Quoted, "arrêt du traitement")]
+    [InlineData("3 réponse entre l'en-tête et la citation, avec libellé", "Bonjour,\n" + Attribution + "\nDate : contrôle le 12 mars\n" + Quoted, "contrôle le 12 mars")]
+    [InlineData("4 réponse entre l'en-tête et la citation, sans libellé", "Bonjour,\n" + Attribution + "\nOn réduit à 5 mg.\n" + Quoted, "On réduit à 5 mg")]
+    [InlineData("5 réponse sous la citation", "Bonjour,\n" + Attribution + "\n" + Quoted + "\nObjet : on arrête", "on arrête")]
+    [InlineData("6 deux points de posologie, en-tête Gmail", "Bonjour,\nDe : 10 mg à 5 mg par jour\n\n" + Attribution + "\n" + Quoted, "10 mg à 5 mg")]
+    public void WhatTheAuthorWrote_StaysVisible(string name, string text, string written)
+    {
+        var split = ConversationQuoteSplitter.Split(text, Parent);
+        Assert.True(split.NewText.Contains(written, StringComparison.Ordinal), $"{name} — bulle : [{split.NewText.Replace("\n", " / ")}] sûr={split.IsSafe}");
+    }
+}

@@ -416,3 +416,11 @@ Suite api-mail complète verte sur 8ef94051 : domain 389, infrastructure 765, ap
 | /start | en cours | — | — | — | — | — |
 | /develop | ok | 30 min 01 s | 5 (1 min 01 s) | 6 (13 min 52 s) | — | api-mail 4B/6T, client-angular 1B/0T |
 | **Total cycle** | | **30 min 01 s** | **5 (1 min 01 s)** | **6 (13 min 52 s)** | **0 (0.0 s)** | |
+
+## Merged
+
+Mergée le 2026-12-24 10:48 (`/merge task-605 --i-tested`).
+
+- `api-mail` : PR #442, squash 69147b084d44da124d60f7dc21314c0db7a668d1 sur `develop` ; CI verte : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/51558001204
+- `client-angular` : PR 12869, squash 41989aa5a372564efc898456c29032d65a318412 sur `feature/nova-mss-weda-integration`
+- Nuit e2e du 2026-12-24 : verte. Branches de la task supprimées (distantes et locales).

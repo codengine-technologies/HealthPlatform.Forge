@@ -13,6 +13,7 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from unittest import mock
 from urllib.parse import parse_qs, urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -20,7 +21,9 @@ import pr  # noqa: E402
 
 
 class FakeAzdo:
-    """Serveur jetable : `routes[(méthode, chemin)]` -> (code, corps) ; `calls` garde chaque requête."""
+    """Serveur jetable : `routes[(méthode, chemin)]` -> (code, corps) ; `calls` garde chaque requête.
+
+    Une liste de (code, corps) est servie dans l'ordre, la dernière réponse restant servie ensuite."""
 
     def __init__(self):
         self.routes, self.calls = {}, []
@@ -33,7 +36,10 @@ class FakeAzdo:
                 body = json.loads(self.rfile.read(n)) if n else None
                 outer.calls.append({"method": self.command, "path": u.path, "query": parse_qs(u.query),
                                     "body": body, "auth": self.headers.get("Authorization")})
-                code, payload = outer.routes.get((self.command, u.path), (404, {"message": "absent"}))
+                route = outer.routes.get((self.command, u.path), (404, {"message": "absent"}))
+                if isinstance(route, list):
+                    route = route.pop(0) if len(route) > 1 else route[0]
+                code, payload = route
                 raw = payload.encode() if isinstance(payload, str) else json.dumps(payload).encode()
                 self.send_response(code)
                 self.send_header("Content-Type", "application/json")
@@ -65,6 +71,10 @@ class PrTests(unittest.TestCase):
         self._old = {k: os.environ.get(k) for k in list(mock_env) + ["AZDO_TARGET"]}
         os.environ.update(mock_env)
         os.environ.pop("AZDO_TARGET", None)
+        for name, value in (("COMPLETE_POLL", 0.01), ("COMPLETE_TIMEOUT", 0.3)):
+            patcher = mock.patch.object(pr, name, value, create=True)
+            patcher.start()
+            self.addCleanup(patcher.stop)
         self.body = Path(self.tmp.name) / "body.md"
         self.body.write_text("Corps de PR", encoding="utf-8")
 
@@ -217,15 +227,21 @@ class PrTests(unittest.TestCase):
         self.assertEqual(5, code)
         self.assertEqual([], self.calls("PATCH", "/pullrequests/9"))
 
+    def _etat(self, status, merge_status, **extra):
+        return 200, {**self._pr(["awaiting-human-merge"], status=status), "mergeStatus": merge_status, **extra}
+
+    def _complete_routes(self, *apres, labels=("awaiting-human-merge",)):
+        """Première lecture : PR active. PATCH accepté. Lectures suivantes : `apres`, dans l'ordre."""
+        self.az.routes[("GET", REPO + "/pullrequests/9")] = [(200, self._pr(list(labels))), *apres]
+        self.az.routes[("PATCH", REPO + "/pullrequests/9")] = (200, {"status": "completed"})
+
     def test_complete_ignore_un_label_historique_avec_validation_humaine(self):
         labels = ["awaiting-human-merge", "historique"]
-        self.az.routes[("GET", REPO + "/pullrequests/9")] = (200, self._pr(labels))
-        self.az.routes[("PATCH", REPO + "/pullrequests/9")] = (200, {"status": "completed"})
+        self._complete_routes((200, self._pr(labels, status="completed")), labels=labels)
         self.assertEqual(0, self.run_pr("complete", "9")[0])
 
     def test_complete_squash_et_supprime_la_branche(self):
-        self.az.routes[("GET", REPO + "/pullrequests/9")] = (200, self._pr(["awaiting-human-merge"]))
-        self.az.routes[("PATCH", REPO + "/pullrequests/9")] = (200, {"status": "completed"})
+        self._complete_routes(self._etat("completed", "succeeded"))
         code, out, _ = self.run_pr("complete", "9")
         self.assertEqual(0, code)
         body = self.calls("PATCH", "/pullrequests/9")[0]["body"]
@@ -233,6 +249,37 @@ class PrTests(unittest.TestCase):
         self.assertEqual({"commitId": "abc"}, body["lastMergeSourceCommit"])
         self.assertEqual("squash", body["completionOptions"]["mergeStrategy"])
         self.assertTrue(body["completionOptions"]["deleteSourceBranch"])
+
+    # Constaté le 2026-12-24 (/merge task-605) : « completed » affiché, alors qu'Azure n'avait que mis le merge en file.
+    def test_complete_attend_la_fin_de_la_file_avant_d_annoncer_le_merge(self):
+        self._complete_routes(self._etat("active", "queued"), self._etat("active", "queued"),
+                              self._etat("completed", "succeeded"))
+        code, out, _ = self.run_pr("complete", "9")
+        self.assertEqual(0, code)
+        self.assertIn("9 completed", out)
+        self.assertEqual(4, len(self.calls("GET", "/pullrequests/9")))
+        self.assertEqual(1, len(self.calls("PATCH", "/pullrequests/9")))
+
+    def test_complete_encore_en_file_au_delai_sort_en_7_sans_annoncer_le_merge(self):
+        self._complete_routes(self._etat("active", "queued"))
+        code, out, err = self.run_pr("complete", "9")
+        self.assertEqual(7, code)
+        self.assertNotIn("completed", out)
+        self.assertIn("queued", err)
+
+    def test_complete_merge_refuse_par_azure_sort_en_1_avec_la_raison(self):
+        for merge_status in ("conflicts", "failure", "rejectedByPolicy"):
+            with self.subTest(merge_status):
+                self._complete_routes(self._etat("active", merge_status, mergeFailureMessage="raison Azure"))
+                code, out, err = self.run_pr("complete", "9")
+                self.assertEqual(1, code)
+                self.assertNotIn("completed", out)
+                self.assertIn(merge_status, err)
+                self.assertIn("raison Azure", err)
+
+    def test_complete_survit_a_une_lecture_en_echec_pendant_l_attente(self):
+        self._complete_routes((500, {"message": "passager"}), self._etat("completed", "succeeded"))
+        self.assertEqual(0, self.run_pr("complete", "9")[0])
 
     # --- erreurs
     def test_find_sans_pr_active_sort_en_3(self):

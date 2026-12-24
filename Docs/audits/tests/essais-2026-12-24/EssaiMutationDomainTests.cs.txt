@@ -1,0 +1,79 @@
+using HealthPlatform.Dtos.Mss;
+using mss.mail.Domain.Entities.MailDb;
+using mss.mail.Domain.Entities.TenantDb;
+using mss.mail.Domain.Rules;
+
+namespace mss.mail.domain.tests.Rules;
+
+/// <summary>Essai du 2026-12-24 — les trous que la mutation a montrés dans Domain.</summary>
+public class EssaiMutationDomainTests
+{
+    private static readonly DateTime Monday = new(2026, 11, 23, 9, 0, 0, DateTimeKind.Utc);
+
+    [Fact]
+    public void ATokenOfAnotherProfessional_NeverOpensTheMailServer()
+    {
+        var account = new RegistryAccount(Guid.NewGuid(), "kc", "medecin@mssante.fr", "medecin@mssante.fr", null, null,
+            DateTimeOffset.UtcNow, new PscIdentity("psc-medecin", "10001234567"));
+        var tenant = new RegistryTenant(Guid.NewGuid(), Guid.NewGuid(), "medecin@mssante.fr", "u_1_m_a", true,
+            TenantState.Active, "psc-medecin", "10001234567", DateTimeOffset.UtcNow, null, null);
+
+        var verdict = MailboxCompatibility.Evaluate(account, tenant, new PscIdentity("psc-autre", "20009876543"));
+
+        Assert.Equal((false, false), (verdict.Selectable, verdict.CanUseImap));
+    }
+
+    // Clés calculées hors du code, d'après la forme documentée : SHA-256 de « {Message-ID}\n{identité} ».
+    // Elles sont enregistrées en base : si elles changent, les acquittements se détachent de leur document.
+    [Theory]
+    [InlineData("CDA", "1.2.3.4", "1.2.3.9", "2", null, "v1:f0035cfbdf71483879cc69231e00c958236bf114ecfbfa395adf8cadc70b276b")]
+    [InlineData("HPRIM", "HPRIM-UID-12", null, null, "abc123", "v1:ab3de02a5543166e9c12220140e09f82ea5bd39c866492cb42892a72f372ebc1")]
+    public void TheKeyOfADocument_NeverChangesFromOneReleaseToTheNext(
+        string format, string? documentId, string? setId, string? version, string? fingerprint, string expected) =>
+        Assert.Equal(expected, DocumentAnchor.Compute("<cr-bio@labo.example>", format, documentId, setId, version, fingerprint));
+
+    [Fact]
+    public void TheBoxInCopyAmongOthers_IsForInformation()
+    {
+        var facts = new SystemTagFacts("dr.durand@chu.mssante.fr", ["autre@cabinet.mssante.fr"],
+            ["confrere@cabinet.mssante.fr", "dr.martin@cabinet.mssante.fr"], "dr.martin@cabinet.mssante.fr", false, false);
+
+        Assert.Equal(SystemTagRule.HealthProfessionalBit | SystemTagRule.ForInformationBit, SystemTagRule.HeaderTags(facts));
+    }
+
+    [Fact]
+    public void TheParent_IsInReplyTo_EvenWhenReferencesEndOnAnotherMessage() =>
+        Assert.Equal("parent@mssante.fr", MailReplySummaries.ParentOf("<parent@mssante.fr>", "<parent@mssante.fr> <autre@mssante.fr>"));
+
+    [Fact]
+    public void AReplyMovedSinceItWasSent_IsShownWhereItIsToday()
+    {
+        var recorded = new MailReply
+        {
+            OriginalMessageId = "origine@mssante.fr", SentMessageId = "reponse@mssante.fr", SentAt = Monday,
+            SentFolderPath = "Sent", SentUid = 77,
+        };
+        var copy = new MailReplySummaries.StoredCopy(
+            "reponse@mssante.fr", "origine@mssante.fr", null, Monday, "Re", "Sent/2026", 41, true, false, null, null);
+
+        var summary = MailReplySummaries.Summarize(
+            ["origine@mssante.fr"], [recorded], [copy], new MailReplySummaries.Reader(null, null))["origine@mssante.fr"];
+
+        Assert.Equal(("Sent/2026", 41u), (summary.SentFolderPath, summary.SentUid));
+    }
+
+    [Fact]
+    public void AMessageSentAtTheSameInstant_IsNotAPredecessor() =>
+        Assert.False(MailThreadHandlingRule.IsPredecessor(Monday, Monday, isDraft: false, inTrash: false));
+
+    [Fact]
+    public void TwoReportsActedAtTheSameInstant_NameTheSameAction_WhateverTheOrder()
+    {
+        var called = new FlaggedBiologyReport(false, true, BiologyAckActionType.PatientCalled, Monday);
+        var referred = new FlaggedBiologyReport(false, true, BiologyAckActionType.ReferredToColleague, Monday);
+        var smallest = (BiologyAckActionType)Math.Min((int)BiologyAckActionType.PatientCalled, (int)BiologyAckActionType.ReferredToColleague);
+
+        Assert.Equal(smallest, BiologyAckProgressRule.Of([called, referred]).LastAction);
+        Assert.Equal(smallest, BiologyAckProgressRule.Of([referred, called]).LastAction);
+    }
+}

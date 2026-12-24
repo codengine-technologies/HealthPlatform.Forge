@@ -1,0 +1,18 @@
+using System.Collections.Concurrent;
+namespace mss.mail.application.tests.EssaiFuzz;
+
+/// <summary>Compte les constats par genre et garde le plus petit exemple.</summary>
+internal sealed class Rapport(string nom)
+{
+    private readonly ConcurrentDictionary<string, (int N, string Ex)> _c = new();
+    public int Cas;
+    public double MaxMs;
+    public void Note(string genre, string exemple) =>
+        _c.AddOrUpdate(genre, (1, exemple), (_, o) => (o.N + 1, exemple.Length < o.Ex.Length ? exemple : o.Ex));
+    public void Ecrire()
+    {
+        var path = Path.Combine(Environment.GetEnvironmentVariable("ESSAI_OUT") ?? Path.GetTempPath(), $"fuzz-{nom}.txt");
+        File.WriteAllText(path, $"cas={Cas} maxMs={MaxMs:F0}\n" + string.Join("\n", _c.OrderByDescending(x => x.Value.N)
+            .Select(x => $"### {x.Key} x{x.Value.N}\n{(x.Value.Ex.Length > 1500 ? x.Value.Ex[..1500] + "…" : x.Value.Ex)}")));
+    }
+}
