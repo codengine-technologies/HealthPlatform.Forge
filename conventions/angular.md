@@ -1353,7 +1353,10 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   `MAIL_SERVER_UNAVAILABLE` fait taire l'intercepteur (code non technique), et l'écran restait seul face à la panne.
   **Un correctif d'api-mail qui type une erreur rend son écran responsable du message** : lister l'écran qui consomme
   la route dans les `**Repos**`, lire l'erreur par `isMailServerUnavailable`, et ne jamais afficher `error.message`.
-- **Occurrences** : 4
+  Task-606 : même effet sur l'envoi. `sendErrorMessage` rendait « Erreur lors de l'envoi du message » sur le 503 typé ;
+  il dit désormais que rien n'est parti et que le message est conservé. Une requête en `blob` échappe à ce piège : son
+  code est illisible pour l'intercepteur, qui notifie toujours.
+- **Occurrences** : 5
 
 ### problemdetails-d-une-requete-blob — L'erreur d'une requête en `blob` arrive en Blob : la décoder avant de lire son code
 - **Règle** : convention projet (invisible au lint)

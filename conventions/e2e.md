@@ -1258,6 +1258,17 @@ dépassée.
 - **Origine** : task-552 (revue, B1 et B2)
 - **Occurrences** : 1
 
+### taille-annoncee-estimee — La taille d'une pièce jointe n'est pas la preuve de son contenu
+- **Portée** : tout test e2e qui vérifie une pièce reçue
+- **Piège** : api-mail annonce une taille **estimée** depuis les octets encodés tant que le message n'est pas
+  analysé, puis la taille réelle. La même pièce de 40 octets est lue 40 ou 51 : une égalité de tailles est verte ou
+  rouge selon l'instant de la lecture.
+- **Consigne** : comparer le **contenu** téléchargé (`OtherDevice.attachmentContent`), jamais `size`. Un scénario neuf
+  se rejoue avec `--repeat-each` : le défaut n'est apparu qu'au second passage.
+- **Preuve** : E2E-DETAIL-010, rouge 1 fois sur 2 avec `attachmentSizes`, vert 4 fois sur 4 avec le contenu.
+- **Origine** : task-606 (vu par `/develop`, avant commit)
+- **Occurrences** : 1
+
 ## Registre des flaky
 
 *(tenu par `/e2e` : une ligne par test vert au second essai ; troisième occurrence du même test →
@@ -1317,6 +1328,7 @@ scénario qui l'aurait attrapé, prouvé rouge sur le bug)*
 | Bug | Trouvé par | Scénario ajouté / durci | Task |
 |---|---|---|---|
 | Mobile : « Tout marquer comme traité » demandait « Marquer 0 messages comme traités ? » avec un « Confirmer » sans effet, quand tous les messages « À traiter » de l'étiquette étaient des résultats à acquitter ou attribués à une autre personne ; et « Traiter les 33 messages affichés » s'affichait sous une page de 25, traitant toute la vue, attributions à une autre personne comprises | constat humain du 23 décembre 2026 (corrigé le jour même dans weda2, hors chaîne) | **E2E-FOLDER-009 v1** sur les deux clients : un tag de l'essai qui ne porte qu'un compte rendu à acquitter, « Tout marquer comme traité » depuis son menu ; la question dit pourquoi rien n'est marquable, sans « Confirmer », et « Voir les résultats à acquitter » ouvre la file. **E2E-TRIAGE-002 v2** : la vue d'un seul tag passe par l'action de dossier. Consigne : un geste groupé se joue aussi quand **rien** n'est éligible, pas seulement sur le cas où il agit. | task-601 |
+| Transférer un message avec sa pièce jointe pendant une coupure de la messagerie conseillait de **retirer la pièce**, intacte (400 au lieu du 503 typé) | BugHunter (Codex), contre-analysé le 2026-12-23, non vu par `/e2e` : aucun scénario ne faisait échouer l'envoi d'une pièce reprise d'un message | **E2E-DETAIL-010 v1** (Angular requis, mobile non-applicable : il affiche déjà l'explication du serveur) : 503 `MAIL_SERVER_UNAVAILABLE` simulé une fois à la frontière réseau, message lu, rédaction et pièce conservées, puis même envoi reçu avec la pièce entière. Rouge avec la branche retirée de `sendErrorMessage`. | task-606 |
 | L'export EML/PDF et l'impression d'un message échouaient **sans un mot** pendant une panne de la messagerie (weda2), et l'API rendait 500 ou 404 (« message introuvable ») au lieu du 503 typé | BugHunter (Codex), contre-analysé le 2026-12-23, non vu par `/e2e` : aucun scénario n'exportait ni n'imprimait un message | **E2E-DETAIL-009 v1** (Angular requis, mobile non-applicable : ni export ni impression) : 503 `MAIL_SERVER_UNAVAILABLE` simulé une fois à la frontière réseau sur l'export EML, alerte lue dans la zone de lecture avec sa référence, aucun téléchargement, puis export réel téléchargé et alerte retirée. Rouge avec le silence d'origine réinjecté dans `exportAsEml`. Chemin serveur prouvé par `MailExportOutageEndToEndTests` (session coupée) | task-600 |
 | weda2, mode Conversation : l'action « IA » sur une sélection laissait la vue chat du fil ouverte ; l'assistant, actif mais caché, réapparaissait à la fermeture du fil (deux panneaux du volet de lecture, deux drapeaux indépendants, la vue chat prioritaire au gabarit) | constat humain du 22 décembre 2026 | **E2E-AI-003 v1** (Angular). Deux panneaux du volet de lecture ouverts l'un après l'autre : chaque scénario d'un panneau vérifie qu'il prend la place de l'autre, et que l'autre ne revient pas quand il se ferme. E2E-AI-001 n'ouvrait l'assistant que sans fil ouvert, les E2E-CONV-* jamais l'assistant | task-591 |
 | Le faux fournisseur IA comptait le contexte comme première question après le changement de gabarit de task-474 | forge-3 pendant task-568 | Pour tout changement du gabarit, des rôles ou de l’ordre des messages envoyés à un fournisseur IA, aligner le test du double sur la forme de production et rejouer sur les deux clients les `E2E-AI-*` qui lisent sa réponse, même sans changement du catalogue. **E2E-AI-001 et E2E-AI-002** restent en v1. | task-581 |

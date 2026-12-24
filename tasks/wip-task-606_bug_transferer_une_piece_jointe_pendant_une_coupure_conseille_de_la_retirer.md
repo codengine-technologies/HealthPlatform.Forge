@@ -285,13 +285,13 @@ Versions {"api-mail": "7047686868f29136097d94c79ce1f6eed249e89e", "dtos-mss": "d
 Une coupure de la messagerie pendant la relecture d'une pièce jointe se dit comme une panne passagère, dans la réponse d'api-mail (503 `MAIL_SERVER_UNAVAILABLE`) et à l'écran de weda2. Une pièce réellement absente reste refusée en 400.
 
 ## Definition of Done
-- [ ] Test d'intégration d'un transfert avec pièce par référence : session coupée pendant la lecture → 503 `MAIL_SERVER_UNAVAILABLE`, rien n'est envoyé, puis succès avec la pièce une fois la session rétablie ; vu rouge (règle 1b)
-- [ ] Test d'intégration : pièce absente du message d'origine → 400, texte inchangé
-- [ ] Test d'intégration : téléchargement d'une pièce pendant la coupure → 503, vu rouge
-- [ ] Tests unitaires de `ImapService.GetAttachmentStreamAsync` : coupure → `Unavailable`, annulation propagée, autre erreur → `Error`
-- [ ] weda2 : specs de `sendErrorMessage` et de la rédaction sur le 503, vues rouges ; rédaction et pièces gardées
-- [ ] Builds et suites complètes verts (api-mail, mss-lib)
-- [ ] Prévention consignée dans `conventions/`
+- [x] Test d'intégration d'un transfert avec pièce par référence : session coupée pendant la lecture → 503 `MAIL_SERVER_UNAVAILABLE`, rien n'est envoyé, puis succès avec la pièce une fois la session rétablie ; vu rouge (règle 1b)
+- [x] Test d'intégration : pièce absente du message d'origine → 400, texte inchangé
+- [x] Test d'intégration : téléchargement d'une pièce pendant la coupure → 503, vu rouge
+- [x] Tests unitaires de `ImapService.GetAttachmentStreamAsync` : coupure → `Unavailable`, annulation propagée, autre erreur → `Error`
+- [x] weda2 : specs de `sendErrorMessage` et de la rédaction sur le 503, vues rouges ; rédaction et pièces gardées
+- [x] Builds et suites complètes verts (api-mail, mss-lib)
+- [x] Prévention consignée dans `conventions/`
 
 ## Manual Test Plan
 **Sur l'application (contre-analyse)** :
@@ -334,12 +334,67 @@ Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). 
 
 Empreinte BugHunter eb32522085bd04907eaee54a681745d12a6caff24fbb7f7fc698b79c7f80b74a
 
+## Branches
+
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-597-un-deplacement-groupe-compte-comme (task-597 en archived-) → develop @69147b08.
+
+- `api-mail` (pushed) : fix/hpf-task-606-bug-transferer-une-piece-jointe-pendant — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-606-bug-transferer-une-piece-jointe-pendant
+- `client-angular` (pushed, TFS) : fix/hpf-task-606-bug-transferer-une-piece-jointe-pendant — depuis feature/nova-mss-weda-integration
+
+## Develop log
+
+**Commits** (branche `fix/hpf-task-606-bug-transferer-une-piece-jointe-pendant`)
+- `api-mail` : `617c39c1` correctif et tests, `d890c4a5` scénario e2e, puis ajustement du texte du scénario.
+- `client-angular` : `18f3c79e` correctif et specs, `ca348ca7` et `aaa56649` scénario e2e.
+
+**Cause** : le `catch (Exception)` de `ImapService.GetAttachmentStreamAsync` rendait `Error` sur une session coupée ;
+`OutgoingMailService` en faisait le 400 « Retirez-la ». Il rend maintenant `Unavailable` (`ReadFailure`), donc le 503
+`MAIL_SERVER_UNAVAILABLE`, avec un détail qui dit que rien n'est parti. L'annulation n'est plus rattrapée. Le jumeau
+`GetAttachmentAsync` (atteint par aucune route) est corrigé de même. weda2 : `sendErrorMessage` dit que rien n'est
+parti et que le message est conservé (rédaction et bulle du mode Conversation).
+
+**Preuves rouges (règle 1b)**, sur le code d'avant
+- Preuve BugHunter (`BugHunterRemplacementPieceJointeTests`) : 503 attendu, 400 reçu.
+- Intégration, 5 rouges sur 11 : téléchargement 500 au lieu de 503 ; transfert 400 au lieu de 503 sur les quatre voies
+  (direct, brouillon, confirmation, remplacement). Le témoin « pièce absente » (400) était vert, et le reste.
+- Unitaires application : 6 rouges. Specs weda2 : 5 rouges sur 163.
+- E2E-DETAIL-010 : rouge avec la branche retirée de `sendErrorMessage` (« Erreur lors de l'envoi du message »), vert
+  4 fois sur 4 ensuite.
+
+**Suites complètes**
+- api-mail : 9 488 réussis, 0 échec, 19 ignorés. Le premier lancement a été tué par la limite de 30 min de l'outil ;
+  l'intégration a été rejouée en trois lots complémentaires (1 168 + 318 + 271 tests, 15 min au lieu de 32). Les 3 tests listés mais non
+  joués sont `Explicit`. **Vert non marqué** : le texte de `e2e/scenarios.yml` a changé après la suite.
+- client-angular : build et tests verts sur `aaa56649`, vert marqué.
+
+**Contrat** (`contract_impact.py check`) : `api-mcp` aucun impact ; `client-mobile` aucun impact ; `client-angular` aucun impact.
+
+**Écrans des routes modifiées** : les téléchargements passent de 500 à 503. Ce sont des requêtes en `blob` : l'intercepteur
+de weda2 n'y lit pas le code et notifie toujours. Le mobile affiche le détail du serveur à l'envoi, inchangé.
+
+**Passe qualité** : relue sur les quatre angles de `/simplify` par l'agent lui-même, sans les quatre sous-agents (environ
+30 lignes de production) ; aucun nettoyage à appliquer.
+
+Serena : indisponible (une recherche, résultat inexploitable), repli git grep
+frontend-design : appliqué (message d'erreur d'envoi de la rédaction et de la bulle du mode Conversation)
+
+**À savoir au merge**
+- E2E-DETAIL-010 est `non-applicable` sur le mobile, qui affiche déjà l'explication du serveur : choix de la forge.
+- Le ZIP des pièces saute encore, sans le dire, une pièce illisible une fois l'envoi commencé (défaut antérieur, hors périmètre).
+- D'autres `catch` rendent encore `Error(… ex.Message)` dans `ImapFolderService`, `ImapService` (brouillons, Envoyés) et
+  `MdnService` : même famille, hors périmètre.
+
+**Prévention** : `conventions/csharp.md` (Panne de messagerie, 4e occurrence), `conventions/angular.md`
+(`panne-jamais-rendue-comme-vide`, 5e), `conventions/e2e.md` (trou du filet, et `taille-annoncee-estimee`).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-606 --sync` — ne pas éditer à la main)*
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
+| /start | ok | 56 s | — | — | — | — |
 | /correctif | skipped | 1 min 18 s | — | — | — | hors conditions : envoi de messages |
 | /contre-analyse | ok | 53 s | — | — | — | élargie, mineur, occasionnel |
-| **Total cycle** | | **2 min 12 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 07 min | 4 (2 min 54 s) | 17 (49 min 12 s) | — | api-mail 2B/13T, client-angular 2B/4T |
+| **Total cycle** | | **1 h 10 min** | **4 (2 min 54 s)** | **17 (49 min 12 s)** | **0 (0.0 s)** | |

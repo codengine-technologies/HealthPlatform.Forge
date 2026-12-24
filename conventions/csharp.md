@@ -2269,6 +2269,8 @@ panne devenait « dossier introuvable » ou « message introuvable » (**404**, 
 
 **Occurrences : 3** — récidive task-605 (BugHunter BH-d4da9a43430e6cf0) : la synthèse IA rendait **500** pendant une panne. `EmailSummaryService.ProcessEmailSummariesAsync` reconstruisait en `Result.Error(...)` le résultat de `ImapService.GetEmailAsync`, qui portait déjà `Unavailable` (panne) ou `NotFound` (message supprimé ailleurs). Le premier correctif réécrivait lui-même un `switch` sur le statut, au lieu de `PropagateFailure` : cette entrée n'avait pas été lue, le correctif ayant été fait sur le poste hors de `/develop` (chemin léger).
 
+**Occurrences : 4** — récidive task-606 (BugHunter) : transférer une pièce jointe pendant une coupure rendait un **400** qui conseillait de la **retirer**. Le `catch (Exception)` de `ImapService.GetAttachmentStreamAsync` rendait `Error`, et `OutgoingMailService`, qui distinguait pourtant déjà `Unavailable`, lisait « pièce illisible ». Un statut perdu ne donne pas seulement un 500 : l'appelant peut en tirer un **mauvais conseil**. Après une correction, chercher les autres `catch (Exception` du même service qui rendent `.Error(` (`git grep -n "\.Error(.*ex\.Message" -- src`), et lire ce que **chaque appelant** fait de `Error`.
+
 Un `Result` en échec qui traverse une frontière de type perd son statut dès qu'on le reconstruit à la main :
 `Result<T>.Error(source.Errors.First())` garde le message, pas le statut, et `ResultModelExtensions` mappe `Error` en
 **500**. Le médecin lit « erreur inattendue » au lieu de « messagerie momentanément injoignable ».
