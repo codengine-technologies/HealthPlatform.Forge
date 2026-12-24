@@ -1,6 +1,7 @@
 # task-605 — [BUG] « Synthèse IA » signale une erreur inattendue quand la messagerie ne répond plus
 
 **Repos**: api-mail
+**Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
