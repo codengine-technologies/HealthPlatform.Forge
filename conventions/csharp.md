@@ -4456,6 +4456,9 @@ citation, disparaissait de la bulle et de la citation d'une réponse, et le déc
 - Une règle qui masque, replie ou retire du texte reçu compare **chaque** ligne retirée à une preuve (le message parent),
   ou reconnaît une forme **complète** (bloc d'en-têtes entier et daté, attribution datée ou adressée). Un début de ligne
   n'est pas une preuve.
+- La preuve se cherche **à sa place** : une date ou un « @ » n'importe où dans la ligne ne prouve pas une attribution (« Le scanner du
+  12/03/2026 montre une fracture, le radiologue a écrit : », revue de task-610).
+- Le générateur d'un test par propriétés doit tirer aussi le cas **sans** marque certaine, sinon il ne voit pas ce défaut.
 - Une boucle « tant que ça ressemble à un en-tête, sauter » avale la ligne suivante de l'auteur : passer **une** seule
   introduction, puis tout comparer.
 - Ce qui ressemble à une marque sans en être une rend le résultat **non sûr** : tout s'affiche.

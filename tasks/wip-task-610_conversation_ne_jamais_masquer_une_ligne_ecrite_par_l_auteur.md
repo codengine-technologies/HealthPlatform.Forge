@@ -111,9 +111,9 @@ l'auteur ; plusieurs marques qui se suivent valent un doute.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 43 s | — | — | — | — |
-| /develop | ok | 47 min 32 s | 2 (1 min 29 s) | 1 (34 min 52 s) | — | api-mail 2B/1T |
+| /develop | ok | 16 min 22 s | 3 (1 min 59 s) | 2 (48 min 09 s) | — | api-mail 3B/2T, reprise 1 |
 | /review-code | changes | 2 min 43 s | — | — | — | reprise 1 |
-| **Total cycle** | | **50 min 59 s** | **2 (1 min 29 s)** | **1 (34 min 52 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **19 min 49 s** | **3 (1 min 59 s)** | **2 (48 min 09 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : restore ×1 (4.7 s)
 
@@ -155,6 +155,23 @@ Autres commandes mesurées : restore ×1 (4.7 s)
 - Green marked : api-mail (`Tools/green/green.py`)
 - DOD self-check : tous les points vérifiables par commande le sont ; le Manual Test Plan reste à l'humain (HAG)
 - Next step : /review task-610 --code
+
+### Reprise 1 après /review
+
+- **B1** — la preuve d'une attribution est ancrée : la date suit « Le » ou « On » et précède une virgule, ou l'adresse entre chevrons précède
+  « a écrit ». Même règle sur deux lignes. Test `ConversationRulesTests.Split_ADatedSentenceOfTheAuthorEndingLikeAnAttribution_…`
+  (8 phrases ; 8 rouges affichés avant le correctif, ligne coupée en deux comprise). En intégration, un message de plus dans
+  `ALabelledLineOfTheAuthorNextToTheQuote_…` : bulle **et** route de citation rouges (« Bonjour, »), puis vertes.
+- **S1** — sous un bloc complet, « Cc : » n'est un en-tête qu'avec une adresse. Test `Split_ACopyLineAfterACompleteHeader_…`, vu rouge.
+- **S2** — « Le 12/03/2026, le patient a écrit : » reste dans la bulle : un sujet de phrase (« le », « il », « mon »…) après la virgule
+  n'est pas un expéditeur, vu rouge. Limite écrite dans la classe : « Le 12/03/2026, Dr Martin a écrit : », écrit à la main juste
+  au-dessus de la citation, ne se distingue pas d'une vraie attribution.
+- Propriétés : la marque « chevrons seuls » est ajoutée au générateur, et des phrases datées à la variante. P1 à P5 vertes, 200 000 messages.
+- Relu comme un correctif : les attributions de la plateforme et des deux clients, de Gmail (français, anglais sans virgule), de Yahoo et de
+  Thunderbird sont en cas de test ; corpus vert, attendus inchangés.
+- Commit : voir `git log` de la branche, « an attribution carries its date or address where a mail client writes it ».
+- Suite complète d'api-mail sur `b7da7d90` : 0 échec. Domain 432, Infrastructure 766, Api 1554, Application 5049 (1 ignoré), Integration
+  1745 (18 ignorés, total 1763). L'intégration a été jouée en 5 processus parallèles à filtres complémentaires : 13 min au lieu de 35.
 
 ## Code Review Summary
 
