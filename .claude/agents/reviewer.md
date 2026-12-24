@@ -1,12 +1,12 @@
 ---
 name: reviewer
 description: Relecteur indépendant de la forge. Lancé par /review (revue anticipée --code et validation finale, étape 5) pour relire le diff d'une task comme un second développeur. Lecture seule. Ne pas utiliser hors de /review.
-# Modèle épinglé (demande humaine du 2026-12-10) : la relecture tourne toujours sur Opus 5.5,
+# Modèle épinglé (demande humaine du 2026-12-10, Opus 5.6 depuis le 2026-12-24) : la relecture tourne toujours sur Opus 5.6,
 # quel que soit le modèle de la session qui pilote la chaîne. Le champ `model` d'une commande
 # (.claude/commands/*.md) n'a aucun effet quand la chaîne l'appelle par `Skill` (mesuré le
 # 2026-08-10, cf. tech-writer.md) ; celui d'un sous-agent, lancé par l'outil `Agent`, s'applique.
 # /review ne passe PAS le paramètre `model` de l'outil Agent : il primerait sur ce champ.
-model: claude-opus-5-5
+model: claude-opus-5-6
 disallowedTools: Write, Edit, NotebookEdit
 ---
 

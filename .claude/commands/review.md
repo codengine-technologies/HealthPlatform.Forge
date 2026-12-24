@@ -239,7 +239,7 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
    ```
 
    **The independent reviewer is the sub-agent `reviewer`** (`.claude/agents/reviewer.md`, model
-   pinned to **Opus 5.5**, `claude-opus-5-5`, human request of 2026-12-10). Launch it with the
+   pinned to **Opus 5.6**, `claude-opus-5-6`, human request of 2026-12-10, 5.6 since 2026-12-24). Launch it with the
    `Agent` tool, `subagent_type: "reviewer"`, and **without** the `model` parameter (it would
    override the pinned model). Never use a `general-purpose` or `fork` agent for this step. Hand it
    the task id, the task file path, the touched repos, the diff range to review and, after a
