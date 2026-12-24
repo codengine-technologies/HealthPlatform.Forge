@@ -2175,11 +2175,15 @@ private const string UserInfoRoute = "auth/userinfo";      // → /v1/auth/useri
 
 ## identifiant-aleatoire-sous-index-unique — un test ne tire pas au hasard une colonne qu'un index unique contraint
 
-**Occurrences : 2** (task-581, constaté au passage — même erreur 23505 dans le lot de 40 messages de `ThreadCountsScopedLoadTests.SeedForeignMailsAsync`, UID aléatoires dans un même dossier, vert au rejeu ciblé sans modification. Voir aussi task-416, constaté au passage — `SeededThreadsAreCountableTests` tirait l'UID de 120 messages d'un même dossier sur 300 000 valeurs : `23505` sur `IX_Mails_FolderPath_UidValidity_Uid_Unique` environ une fois sur 40, vert au rejeu.)
+**Occurrences : 3** (task-603, correctif de fond — le lot de `ThreadCountsScopedLoadTests`, plus onze classes qui tiraient leurs UID au hasard, ou de l'horloge, dans un même dossier. Le risque existe aussi **entre deux tests** qui écrivent dans le même `INBOX` ou `Sent` de la base partagée, un seul UID chacun : l'explication la plus probable du `23505` vu le 2026-10-14 sur `SemanticSearchRepositoryIntegrationTests`. Voir aussi task-581, constaté au passage — même erreur 23505 dans le lot de 40 messages de `ThreadCountsScopedLoadTests.SeedForeignMailsAsync`, UID aléatoires dans un même dossier, vert au rejeu ciblé sans modification. Voir aussi task-416, constaté au passage — `SeededThreadsAreCountableTests` tirait l'UID de 120 messages d'un même dossier sur 300 000 valeurs : `23505` sur `IX_Mails_FolderPath_UidValidity_Uid_Unique` environ une fois sur 40, vert au rejeu.)
 
 **Consigne** : une valeur qu'un index unique contraint se **dérive** (base + index du message) dans un
 test. Le hasard ne sert qu'à isoler une suite des autres (un suffixe de dossier, de boîte), jamais à
 distinguer les lignes d'un même lot : N tirages sur M valeurs se rencontrent avec une probabilité ≈ N²/2M.
+
+Pour l'UID d'un message semé dans les tests d'intégration d'`api-mail`, prendre **`TestUid.Next()`** (`Fixtures/TestUid.cs`) :
+un compteur pour tout le processus, donc distinct dans le lot comme entre les tests. Un UID écrit en dur reste permis dans un
+dossier propre au test. Un tirage au hasard, ou tiré de `DateTime.Ticks`, n'est pas permis dans un dossier partagé.
 
 ---
 
@@ -3042,7 +3046,12 @@ orphelin par base. Le conteneur de la collection atteint `max_connections`, et d
 écrites sur le modèle de `ContactMssAddressIsDefaultMigrationTests` (qui garde son pool), ont fait tomber les 6 tests
 de `MailboxPrefillIntegrationTests`, deux suites complètes sur deux.
 
-**Consigne** :
+**La marge vit dans les fixtures** (task-603, 6ᵉ récidive) : `PostgreSqlFixture` démarre avec `max_connections=400`, comme
+`UseCaseFixture` depuis task-432. Le 2026-12-24, 8 tests de `MailboxPrefillIntegrationTests` sont tombés deux fois, sous Visual
+Studio puis en ligne de commande, et le conteneur a été mesuré à 99 connexions sur 100. Cinq correctifs ciblés n'avaient pas
+suffi : la collection grossit à chaque task. `PostgreSqlFixtureMaxConnectionsTests` garde cette marge.
+
+**Consigne** (la marge n'excuse pas un pool orphelin) :
 - Toute chaîne de connexion vers une base créée par le test porte `Pooling = false` (ou passe par
   `PostgreSqlFixture.CreateIsolatedContextAsync`, qui le fait déjà). Vaut aussi pour la chaîne donnée au coureur
   FluentMigrator (`BaseRepository.CreateServices`).
@@ -3052,7 +3061,8 @@ de `MailboxPrefillIntegrationTests`, deux suites complètes sur deux.
 **Preuve** : suite d'intégration complète 6 rouges `MailboxPrefill` avec le pool, 1 314 / 1 314 vertes avec
 `Pooling = false` sur les bases de `WidenTagNamesMigrationTests`.
 
-**Origine** : task-331 (fixture), task-486 (/develop, test de migration). **Occurrences** : 2
+**Origine** : task-331 (fixture), task-486 (/develop, test de migration), task-603 (marge de la fixture). **Occurrences** : 6
+(task-331, 391, 400, 432, 486, 603)
 
 ### assert-all-jamais-sur-du-vide — `Assert.All` sur une collection filtrée se garde d'un `Assert.NotEmpty`
 
