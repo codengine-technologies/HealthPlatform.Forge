@@ -128,6 +128,34 @@ Analyse du 2026-12-24 sur `b7da7d90`, une itération.
 | Duplication | 0.2 % | 0.2 % | 0 |
 | Ratings (Reliability / Security / Maintainability) | C / D / A | C / D / A | = |
 
+## Mutation log
+
+**Mutation : 83,2 %** — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `b7da7d90` (base `origin/develop`)
+- Projets de tests : `mss.mail.domain.tests` (tests d'intégration hors périmètre)
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 107 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Domain/Rules/ConversationQuoteSplitter.cs` | 119 | 17 | 7 | 83,2 % | 8 |
+
+### Survivants sur les lignes modifiées
+
+| Site | Statut | Mutateur | Avant → après |
+|---|---|---|---|
+| `src/Domain/Rules/ConversationQuoteSplitter.cs:221` | Survived | Equality mutation | `next < lines.Count` → `next <= lines.Count` |
+| `src/Domain/Rules/ConversationQuoteSplitter.cs:225` | Survived | Logical mutation | `…bels.Cc && seen.HasFlag(HeaderLabels.C…` → `…bels.Cc \|\| seen.HasFlag(HeaderLabels…` |
+| `src/Domain/Rules/ConversationQuoteSplitter.cs:231` | Survived | OrAssignmentExpression to ExclusiveOrAssignmentExpression mutation | `seen \|= label` → `seen ^= label` |
+| `src/Domain/Rules/ConversationQuoteSplitter.cs:241` | Survived | Conditional (false) mutation | `label == HeaderLabels.Sent && !DateEvid…` → `(false?HeaderLabels.None :label)` |
+| `src/Domain/Rules/ConversationQuoteSplitter.cs:246` | Survived | Equality mutation | `index < lines.Count` → `index > lines.Count` |
+| `src/Domain/Rules/ConversationQuoteSplitter.cs:270` | Survived | Arithmetic mutation | `index + 1` → `index - 1` |
+| `src/Domain/Rules/ConversationQuoteSplitter.cs:271` | Survived | Logical mutation | `…index]) && Array.Exists(lines[(index +…` → `…index]) \|\| Array.Exists(lines[(index…` |
+| `src/Domain/Rules/ConversationQuoteSplitter.cs:271` | Survived | Arithmetic mutation | `index + 1` → `index - 1` |
+
+Autres survivants (reste des fichiers modifiés) : 16.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-610 --sync` — ne pas éditer à la main)*
@@ -138,7 +166,8 @@ Analyse du 2026-12-24 sur `b7da7d90`, une itération.
 | /develop | ok | 16 min 22 s | 3 (1 min 59 s) | 2 (48 min 09 s) | — | api-mail 3B/2T, reprise 1 |
 | /review-code | ok | 1 min 59 s | — | — | — | — |
 | /sonar | ok | 18 min 13 s | 1 (1 min 36 s) | 1 (13 min 41 s) | 2 (1 min 12 s) | 1 itération(s), api-mail 1B/1T |
-| **Total cycle** | | **37 min 18 s** | **4 (3 min 35 s)** | **3 (1 h 01 min)** | **2 (1 min 12 s)** | |
+| /mutation | ok | 1 min 55 s | — | — | — | mutation ×1 (1 min 48 s) |
+| **Total cycle** | | **39 min 14 s** | **4 (3 min 35 s)** | **3 (1 h 01 min)** | **2 (1 min 12 s)** | |
 
 Autres commandes mesurées : restore ×1 (4.7 s)
 
