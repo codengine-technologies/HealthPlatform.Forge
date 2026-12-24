@@ -44,12 +44,12 @@ attendue : une task de correction, ou le registre.
 
 ## Definition of Done
 
-- [ ] Les sept tests sont dans les fichiers de test de leur règle, sous `tests/mss.mail.domain.tests/`
-- [ ] Chaque test est **vu rouge** avec sa mutation appliquée dans une copie jetable, puis vert sur le code réel ; preuve au
+- [x] Les sept tests sont dans les fichiers de test de leur règle, sous `tests/mss.mail.domain.tests/`
+- [x] Chaque test est **vu rouge** avec sa mutation appliquée dans une copie jetable, puis vert sur le code réel ; preuve au
       `## Develop log`
-- [ ] Nouvelle mesure Stryker 5.2.0 de `Domain` avec `domain.tests` : avant → après consigné (essai : 82,4 % → 84,4 %)
-- [ ] Aucun fichier de `src/` ni aucun paquet modifié
-- [ ] Build et suite complète d'api-mail verts
+- [x] Nouvelle mesure Stryker 5.2.0 de `Domain` avec `domain.tests` : avant → après consigné (essai : 82,4 % → 84,4 %)
+- [x] Aucun fichier de `src/` ni aucun paquet modifié
+- [x] Build et suite complète d'api-mail verts
 
 ## Manual Test Plan
 
@@ -156,6 +156,13 @@ Témoin sans mutation : 397/397. Chaque copie, une fois restaurée : 397/397.
 | S3 — la forme documentée de la clé d'ancrage n'est complète que dans le code | corrigée (commentaire du test) |
 | S4 — `MailThreadHandlingRuleTests` n'a pas de cas positif | non retenue : couvert par `MailHandlingServiceTests`, hors des sept tests |
 
+### Passage 2 (validation finale) — APPROVED
+
+- Build + tests : vert de /sonar réutilisé (`9b2ae1d4`), aucun retard sur `develop`
+- Diff depuis l'approbation (`40c6226b..9b2ae1d4`) : deux commentaires de tests (S1, S3), aucun code. Relu par la session, sans relancer le
+  relecteur indépendant.
+- DoD : 5/5. Règle 1b : sans objet. E2E : vert. `contract_impact.py check` : aucun impact pour les trois consommateurs.
+
 ## Sonar log
 
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 98,8 %, 0 finding nouveau
@@ -192,6 +199,37 @@ Témoin sans mutation : 397/397. Chaque copie, une fois restaurée : 397/397.
 
 - skipped — no mobile change
 
+## E2E log
+
+Socle + 0 scénario créé — aucun ajout ni montée de version au catalogue.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 10 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 7 s |
+
+- Phases : mobile — montage 131 s, suite 46 s, parité 1 s, démontage 2 s ; angular — suite 54 s, parité 1 s (montage commun)
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (inchangé)
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+Socle + 0 scénarios créés
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/446 (label `awaiting-human-merge`)
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-609 --sync` — ne pas éditer à la main)*
@@ -205,4 +243,6 @@ Témoin sans mutation : 397/397. Chaque copie, une fois restaurée : 397/397.
 | /mutation | skipped | 0.6 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production modifié |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
-| **Total cycle** | | **1 h 47 min** | **2 (3 min 01 s)** | **10 (1 h 21 min)** | **2 (1 min 17 s)** | |
+| /e2e | ok | 3 min 42 s | — | — | — | e2e ×2 (3 min 11 s) |
+| /review | ok | 22 s | — | — | — | — |
+| **Total cycle** | | **1 h 52 min** | **2 (3 min 01 s)** | **10 (1 h 21 min)** | **2 (1 min 17 s)** | |
