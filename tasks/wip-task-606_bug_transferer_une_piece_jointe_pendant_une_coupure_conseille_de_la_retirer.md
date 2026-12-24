@@ -433,6 +433,28 @@ Contrat : `api-mcp`, `client-mobile` et `client-angular` sans impact.
 - **A1** : `client-mobile` a le même défaut que B1 dans `pending-emails.page.ts` (`describeSendRefusal`). Le dépôt n'est pas
   dans les `**Repos**` de la task. Recommandation : une task séparée, courte.
 
+### Passage 2 (revue anticipée, après la reprise 1) — APPROVED
+
+Relecteur : agent `reviewer`. Serena : utilisé (3 recherches de références sur api-mail), `git grep` pour les clients.
+`approved at` : api-mail `850470d7`, client-angular `20a6a340`. B1, S1 et S2 corrigés, aucune récidive, aucun bloquant.
+Contrat : `api-mcp`, `client-mobile` et `client-angular` sans impact.
+
+| Comportement ajouté par la reprise | Test | Preuve rouge |
+|---|---|---|
+| Refus typé pendant la relecture → 503 `MAIL_SERVER_AUTH_REFUSED`, rien ne part | `SendPathsEndToEndTests.AForwardWhosePartReadIsRefusedByTheOperator_…` | oui |
+| Archive ZIP, session refusée → 503 | `MailExportOutageEndToEndTests.DownloadingTheArchive_WhenTheOperatorRefusesTheSession_…` | oui |
+| Texte de « Messages prêts à partir » | specs du composant | oui, 2 sur 36 |
+
+Suggestions non bloquantes, non traitées :
+- **S3** : « Messages prêts à partir » affiche encore le texte de l'authentification sur `MAIL_SERVER_AUTH_REFUSED`. Le conseil
+  (réessayer, le message reste prêt) est juste.
+- **S4** : la trace de l'archive ZIP est émise avant la lecture des pièces (`MailController.cs:1028`), défaut antérieur.
+- **S5** : une coupure réseau pendant l'archive ZIP saute la pièce et rend un 200 incomplet (défaut antérieur). S4 et S5
+  tiennent dans une task courte.
+
+#### Arbitrage humain
+- **A1** (maintenu) : `client-mobile` a le même défaut que B1 dans `pending-emails.page.ts`. Recommandation : task séparée.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-606 --sync` — ne pas éditer à la main)*
@@ -443,5 +465,5 @@ Contrat : `api-mcp`, `client-mobile` et `client-angular` sans impact.
 | /correctif | skipped | 1 min 18 s | — | — | — | hors conditions : envoi de messages |
 | /contre-analyse | ok | 53 s | — | — | — | élargie, mineur, occasionnel |
 | /develop | ok | 22 min 56 s | 7 (5 min 43 s) | 29 (1 h 38 min) | — | api-mail 4B/24T, client-angular 3B/5T, reprise 1 |
-| /review-code | changes | 2 min 22 s | — | — | — | reprise 1 |
-| **Total cycle** | | **28 min 29 s** | **7 (5 min 43 s)** | **29 (1 h 38 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 33 s | — | — | — | — |
+| **Total cycle** | | **27 min 39 s** | **7 (5 min 43 s)** | **29 (1 h 38 min)** | **0 (0.0 s)** | |
