@@ -228,7 +228,15 @@ Socle + 0 scénarios créés
 
 ## PRs
 
-- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/446 (label `awaiting-human-merge`)
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/446 (mergée)
+
+## Merged
+
+- Fusionnée le 2026-12-24 à 17:11:23 UTC, sur `/merge 609 --i-tested` de l'humain (HAG, règle 10)
+- api-mail : `c878088bc2526356bfa67f12164480d857725704` (squash, PR #446)
+- CI `develop` : ✓ verte — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/51631834063
+- Nuit e2e : 2026-12-24 verte
+- Branche supprimée, distante et locale. Aucune branche staging.
 
 ## Timings
 
@@ -245,4 +253,5 @@ Socle + 0 scénarios créés
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 42 s | — | — | — | e2e ×2 (3 min 11 s) |
 | /review | ok | 22 s | — | — | — | — |
-| **Total cycle** | | **1 h 52 min** | **2 (3 min 01 s)** | **10 (1 h 21 min)** | **2 (1 min 17 s)** | |
+| /merge | ok | 6 min 46 s | — | — | — | — |
+| **Total cycle** | | **1 h 58 min** | **2 (3 min 01 s)** | **10 (1 h 21 min)** | **2 (1 min 17 s)** | |
