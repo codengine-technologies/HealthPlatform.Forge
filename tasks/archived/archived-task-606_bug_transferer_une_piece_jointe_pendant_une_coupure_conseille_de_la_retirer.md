@@ -486,7 +486,8 @@ Fichiers visés : `src/Application/Services/Implementation/ImapConnectionService
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 4 min 12 s | — | — | — | e2e ×2 (3 min 49 s), socle + E2E-DETAIL-010, parité verte |
 | /review | ok | 6 min 26 s | 1 (38 s) | 5 (4 min 54 s) | — | api-mail 1B/5T |
-| **Total cycle** | | **1 h 37 min** | **10 (9 min 52 s)** | **48 (3 h 04 min)** | **4 (2 min 31 s)** | |
+| /merge | ok | 4 min 48 s | — | — | — | — |
+| **Total cycle** | | **1 h 42 min** | **10 (9 min 52 s)** | **48 (3 h 04 min)** | **4 (2 min 31 s)** | |
 
 Autres commandes mesurées : lint ×1 (1 min 03 s)
 
@@ -557,3 +558,14 @@ Socle + 1 scénario créé : E2E-DETAIL-010
 
 - `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/444 [awaiting-human-merge]
 - `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12880 [awaiting-human-merge], à merger après api-mail
+
+## Merged
+
+Mergée le 2026-12-24 par `/merge 606 --i-tested`.
+
+- `api-mail` : PR #444, squash `973be106`. CI `develop` verte : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/51616052771
+- `client-angular` : PR 12880, squash `f9d14b31` dans `feature/nova-mss-weda-integration`.
+- Nuit e2e du 2026-12-24 verte (antérieure à ce merge).
+- PR api-mail mergée avec un commit de retard sur `develop` (`1a364ad7`, task-603, tests seuls, aucun fichier commun).
+- Branches supprimées à distance et en local. Aucune branche staging.
+- Reste ouvert : A1 (`client-mobile`, `pending-emails.page.ts`), et les suggestions S3 à S5 de la revue.

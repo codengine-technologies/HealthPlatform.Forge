@@ -18461,3 +18461,4 @@
 {"ts":"2026-12-24T14:15:36+01:00","run_id":"-","type":"cmd","task":"task-603","step":"correctif","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.integration.tests/mss.mail.integration.tests.csproj --no-build --filter FullyQualifiedName~MaxConnections|FullyQualifiedName~ThreadCountsScopedLoad","duration_ms":8544,"exit_code":0}
 {"ts":"2026-12-24T14:16:06+01:00","run_id":"-","type":"step","task":"task-603","step":"correctif","status":"ok","note":"","iterations":null,"duration_ms":1903655}
 {"ts":"2026-12-24T16:35:10+01:00","run_id":"-","type":"step_start","task":"task-606","step":"merge"}
+{"ts":"2026-12-24T16:39:58+01:00","run_id":"-","type":"step","task":"task-606","step":"merge","status":"ok","note":"","iterations":null,"duration_ms":288294}
