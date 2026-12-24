@@ -1,6 +1,7 @@
 # task-606 — [BUG] Transférer une pièce jointe pendant une coupure conseille de la retirer
 
 **Repos**: api-mail, client-angular
+**Couloir**: forge-2
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
