@@ -1,0 +1,81 @@
+using System.Diagnostics;
+using System.Text;
+using mss.mail.application.Hprim;
+namespace mss.mail.application.tests.EssaiFuzz;
+
+public class HprimFuzz
+{
+    private static List<string> Patient(int p, int n)
+    {
+        var l = new List<string> { "LABO TEST", $"NOM{p}", $"Prenom{p}", "1 rue", "", "75000 PARIS", "12/03/1960", "", $"DOS{p}", "10/11/2026", "DR X", "DR Y" };
+        for (var i = 0; i < n; i++) { l.Add($"Texte P{p}T{i} du patient"); }
+        l.Add("****LAB****");
+        for (var i = 0; i < n; i++) { l.Add($"RES|Examen P{p}R{i}|C{i}|N|{p}{i}.5|mmol/l|1|9|N|F|"); }
+        l.Add("****FIN****");
+        return l;
+    }
+
+    [Fact]
+    public void Campagne()
+    {
+        var r = new Rapport("hprim");
+        for (var seed = 0; seed < 200_000; seed++)
+        {
+            var rnd = new Random(seed);
+            var lines = new List<string>();
+            var np = rnd.Next(1, 4);
+            for (var p = 1; p <= np; p++) { lines.AddRange(Patient(p, rnd.Next(1, 4))); }
+            lines.Add("****FINFICHIER****");
+            var ops = new List<string>();
+            for (var k = rnd.Next(0, 3); k > 0; k--)
+            {
+                var i = rnd.Next(lines.Count);
+                switch (rnd.Next(9))
+                {
+                    case 0: ops.Add($"ligne retirée «{lines[i]}»"); lines.RemoveAt(i); break;
+                    case 1: ops.Add($"ligne vide avant «{lines[i]}»"); lines.Insert(i, ""); break;
+                    case 2: ops.Add($"ligne doublée «{lines[i]}»"); lines.Insert(i, lines[i]); break;
+                    case 3: ops.Add("tronqué"); lines.RemoveRange(i, lines.Count - i); break;
+                    case 4: ops.Add("sans FINFICHIER"); lines.Remove("****FINFICHIER****"); break;
+                    case 5: ops.Add($"casse/étoiles de «{lines[i]}»"); lines[i] = lines[i].Replace("****", "**** ").ToLowerInvariant(); break;
+                    case 6: ops.Add("ligne vide en tête"); lines.Insert(0, ""); break;
+                    case 7: ops.Add("FINFICHIER entre deux patients"); lines.Insert(Math.Max(1, lines.IndexOf("****FIN****") + 1), "****FINFICHIER****"); break;
+                    default: ops.Add($"champ coupé en deux «{lines[i]}»"); { var c = lines[i].Length / 2; var s = lines[i]; lines[i] = s[..c]; lines.Insert(i + 1, s[c..]); } break;
+                }
+                if (lines.Count == 0) { lines.Add(""); }
+            }
+            var eol = rnd.Next(3) switch { 0 => "\n", 1 => "\r\n", _ => "\r" };
+            var text = string.Join(eol, lines) + (rnd.Next(2) == 0 ? eol : "");
+            var enc = rnd.Next(4) switch { 0 => Encoding.UTF8, 1 => Encoding.Latin1, 2 => Encoding.Unicode, _ => Encoding.BigEndianUnicode };
+            var bytes = enc.GetBytes(text);
+            if (rnd.Next(5) == 0 && bytes.Length > 0) { var n = rnd.Next(1, 4); for (var q = 0; q < n; q++) { bytes[rnd.Next(bytes.Length)] = (byte)rnd.Next(256); } ops.Add("octets abîmés"); }
+            var label = ops.Count == 0 ? "fichier intact" : string.Join(" + ", ops);
+            var ex = $"seed={seed} eol={eol.Replace("\r", "CR").Replace("\n", "LF")} enc={enc.WebName} fin={text.EndsWith(eol)} ops={label}\n{string.Join("\n", lines)}";
+            r.Cas++;
+            var sw = Stopwatch.StartNew();
+            try
+            {
+                var read = HprimReader.Read(bytes);
+                var docs = HprimMedicalDocuments.FromFiles([bytes]);
+                r.MaxMs = Math.Max(r.MaxMs, sw.Elapsed.TotalMilliseconds);
+                if (ops.Contains("octets abîmés")) { continue; }
+                var genre = string.Join("+", ops.Select(o => o.Split('«')[0].Trim()));
+                foreach (var d in docs)
+                {
+                    var owner = d.PatientLastName ?? "";
+                    var foreign = d.BiologyResults.Select(b => b.Name ?? "").Where(n => n.StartsWith("Examen P") && owner != $"NOM{n[8]}").ToList();
+                    if (foreign.Count > 0) { r.Note($"RÉSULTATS SOUS UN AUTRE EN-TÊTE [{(owner.StartsWith("NOM") ? "autre patient" : "identité fausse")}] ({genre})", ex + $"\n=> « {owner} » reçoit {string.Join(", ", foreign)}"); }
+                }
+                var got = docs.SelectMany(d => d.BiologyResults).Select(b => b.Name).ToHashSet();
+                var missing = lines.Where(l => l.StartsWith("RES|") && l.Split('|').Length >= 8).Select(l => l.Split('|')[1]).Where(n => !got.Contains(n)).Distinct().ToList();
+                if (missing.Count > 0)
+                {
+                    var how = read.Rejection != HprimRejection.None ? $"fichier rejeté {read.Rejection}" : read.TrailingDataIgnored ? "suite ignorée (compteur seul)" : "SANS AUCUN SIGNAL";
+                    r.Note($"RÉSULTATS PERDUS {how} ({genre})", ex + $"\n=> perdus : {string.Join(", ", missing)}");
+                }
+            }
+            catch (Exception e) { r.Note($"EXCEPTION {e.GetType().Name} {e.StackTrace?.Split('\n')[0].Trim()}", ex); }
+        }
+        r.Ecrire();
+    }
+}
