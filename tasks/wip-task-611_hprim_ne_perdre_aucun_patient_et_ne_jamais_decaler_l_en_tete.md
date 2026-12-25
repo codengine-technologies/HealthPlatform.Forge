@@ -230,6 +230,22 @@ Relecteur : `reviewer`, sur api-mail 685a606c. Serena : utilisé (2 recherches).
 
 - Aucun.
 
+### Passage 3 (revue anticipée, après reprise 2) — APPROVED
+
+- `approved at` : api-mail f9b70ae5. Relecteur : `reviewer`. Serena : utilisé (2 recherches).
+- B1, B2, B3, S2, S4 et S5 corrigés, sans récidive. Le relecteur a comparé les lecteurs hors dépôt : 200 000 fichiers bien formés
+  lus comme sur `develop`, 200 000 fichiers portant les défauts visés sans perte ni identité fausse, aucune exception.
+- `contract_impact.py check` : api-mcp, client-mobile et client-angular sans impact.
+- Règle 1b, comportement → test (`HprimReceptionEndToEndTests`) → rouge : F1 `AnHprimEndingWithoutEndOfFile_…` ; F2
+  `TwoHprimFilesInOneAttachment_…` ; F3 `AnHprimWithBlankLinesBeforeItsHeaders_…` ; en-tête coupé `AnHprimWhoseFirstHeaderIsCut_…`.
+  Les quatre ont été vus rouges.
+- **Suggestion ouverte S6** (non bloquante) : deux fichiers DOS collés en binaire laissent un caractère invisible devant le nom du
+  laboratoire du second patient. Identité et résultats justes.
+
+#### Arbitrage humain
+
+- Aucun.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-611 --sync` — ne pas éditer à la main)*
@@ -238,5 +254,5 @@ Relecteur : `reviewer`, sur api-mail 685a606c. Serena : utilisé (2 recherches).
 |---|---|---|---|---|---|---|
 | /start | ok | 31 s | — | — | — | — |
 | /develop | ok | 3 min 24 s | 1 (34 s) | 9 (38 min 12 s) | — | api-mail 1B/9T |
-| /review-code | changes | 2 min 10 s | — | — | — | reprise 2 |
-| **Total cycle** | | **6 min 06 s** | **1 (34 s)** | **9 (38 min 12 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 51 s | — | — | — | — |
+| **Total cycle** | | **5 min 46 s** | **1 (34 s)** | **9 (38 min 12 s)** | **0 (0.0 s)** | |
