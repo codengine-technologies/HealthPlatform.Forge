@@ -4,7 +4,7 @@
 > **Modèle** : hand-crafted
 > **Version** : 1.95
 > **Auteur** : Pascal Cabanel
-> **Dernière mise à jour** : 2026-12-25 (résultats de laboratoire à plusieurs patients — task-611)
+> **Dernière mise à jour** : 2026-12-25 (identité du patient et correction d'un rattachement — task-612)
 > **Audience** : PO, médecin, direction produit, conformité.
 > **Document frère (vue ingénierie / dette / audit)** : [`E009-Changelogs.md`](./E009-Changelogs.md)
 
@@ -1025,6 +1025,8 @@ Les règles `RG-E009-084` à `RG-E009-089` sont propres à ENS Mon espace santé
 | E009-F014 | 🟢 Implémenté | 100% — CRUD signatures HTML, signature par défaut, éditeurs sur les deux frontends | — |
 | E009-F015 | 🟢 Implémenté | 100% — CRUD modèles par catégorie, 4 endpoints IA, éditeurs sur les deux frontends | — |
 
+**Identité du patient (E009-F002)** — Un document dont le prénom contredit celui de la fiche n'est plus rangé seul : il attend « à intégrer ». Tout document mal rangé se corrige depuis le détail du message, et la correction tient (task-612).
+
 **Résultats de laboratoire (E009-F002)** — Dans un fichier HPRIM, chaque patient garde son compte rendu sous sa propre identité, même si la fin du fichier est incomplète ou si des lignes vides s'y sont glissées (task-611).
 
 **Pièces jointes (E009-F006)** — Quand un fichier joint n’a pas de nom, la messagerie lui attribue un nom générique et transmet son contenu intact au destinataire (task-579).
@@ -1057,6 +1059,13 @@ Cette synthèse digère l'historique des versions en langage produit. Le détail
 > automatiquement au retour de la connexion », c'est cette description qui fait foi.
 
 ### Fonctionnalités métier
+
+- **v1.127 — Un document ne se range plus dans la fiche d'un proche, et une erreur se corrige toujours** (task-612).
+  - **Le prénom est vérifié.** Deux jumeaux partagent le nom et la date de naissance. Si l'expéditeur a confondu leurs identités, le document attend désormais « à intégrer » au lieu d'entrer dans le mauvais dossier. Tous les prénoms du document sont comparés : un seul prénom commun suffit pour le ranger.
+  - **Tout document rattaché peut changer de patient ou être détaché**, même s'il porte une INS. Pour un document rangé automatiquement, ouvrez « Plus d'actions », puis « Corriger le patient ». L'écran habituel ne change pas.
+  - **Une question vous protège.** Quand le document porte l'INS de la fiche qu'il quitte, la messagerie demande : « Ce document porte l'INS de cette fiche. Le retirer quand même ? ».
+  - **La correction tient**, même si le message est déplacé, relu ou sorti de la corbeille. Elle est consignée au nom de la personne qui l'a faite.
+  - **Ce qui reste à savoir** : les documents déjà rangés ne sont pas réexaminés. Deux prénoms dont l'un contient l'autre, comme « Marie » et « Marie-Anne », sont considérés comme concordants.
 
 - **v1.126 — Aucun patient n'est oublié dans un fichier de laboratoire mal terminé** (task-611).
   Quand un fichier HPRIM contient plusieurs patients, chacun a son compte rendu, même s'il manque la fin du fichier ou si le laboratoire a mis plusieurs fichiers bout à bout.
@@ -1300,7 +1309,7 @@ Cette synthèse digère l'historique des versions en langage produit. Le détail
   - **Changer de patient.** « Changer de patient » rouvre la fenêtre de rattachement ; le document passe d'un dossier à l'autre.
   - **Plus d'écrasement silencieux.** Si un autre poste a modifié le rattachement entre-temps, la messagerie le dit (« a changé entre-temps : rechargez le message ») au lieu de remplacer le patient sans prévenir.
   - **Tracé.** Chaque rattachement et chaque détachement manuels sont désormais consignés au journal d'audit, avec le document et le patient concernés. La première version de cette fonctionnalité annonçait un tracé qui n'existait pas.
-  - Un document reçu avec une identité INS suit l'identité de référence : il ne se détache pas et ne change pas de patient à la main (règle à confirmer à la recette).
+  - Un document reçu avec une identité INS suit l'identité de référence : il ne se détache pas et ne change pas de patient à la main (règle remplacée en v1.127, task-612).
   - Disponible sur les trois applications (web Weda, Blazor, mobile).
 
 - **v1.85 — Rattacher un document même quand aucun patient ne correspond** (task-331, suite) :

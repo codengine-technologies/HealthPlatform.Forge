@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques, backlog, dette, audit qualité.
 > **Document frère (vue produit / direction)** : [`E009-messagerie-securisee-sante.md`](./E009-messagerie-securisee-sante.md)
-> **Dernière mise à jour** : 2026-12-25 (v1.126)
+> **Dernière mise à jour** : 2026-12-25 (v1.127)
 >
 > **Continuité de l'historique** : les sauts de numérotation entre task-094,
 > task-153 et task-175 ne sont **pas** un retard de documentation. Sur la plage
@@ -809,6 +809,17 @@
   - changement visible sur le CDA dans weda2 ;
   - conflit d'un fichier de test avec task-391 (#318) : résolu le 2026-10-27 par un merge de `develop` dans la branche, suites et e2e rejoués verts. Mergé le même jour (`api-mail` `3ef4d75e`, `client-mobile` `053ff53a`) ;
   - divergence E2E-MAILBOX-002 signalée « à retirer » par la porte.
+
+### v1.127 — Prénom contraire, et retour en arrière sur un document porteur d'une INS — task-612
+
+- PR (`awaiting-human-merge`) : [interop-cda #14](https://github.com/codengine-technologies/interop.cda.parser/pull/14), [dtos-mss #85](https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/85), [api-mail #449](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/449) (`1b3ed3a5`), [client-mobile #164](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/164), [client-angular 12890](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12890). Paquets : interop-cda 122.0.0, `HealthPlatform.Dtos.Mss` 672.0.0 (`PatientFirstNames`). Origine : épreuve du 2026-12-24, constats E2 et O1.
+- **Prénom** : `IdentityTraits` porte tous les prénoms du CDA ; `PatientIdentityCheck.TraitsContradict` compare nom, date et prénoms (casse, accents, tirets, mots entiers). Même contrôle pour l'INS et l'identité provisoire.
+- **Correction** : `attach-patient` et `detach-patient` acceptent tout document rattaché ; écran périmé → 409. Le retrait est une ligne de `ManualPatientAttachments` à `PatientId` vide, rejouée par `DocumentWorkStateRelinker`. Migration `20261225200000_KeepManualDetachments` : schéma seul à la montée ; `Down` supprime les décisions de retrait.
+- **Bloquant trouvé en revue** : un lien « doublon » ou « remplacé » masquait un document rangé dans une autre fiche. `ActiveMedicalDocuments.NotHiddenInItsRecord()` ne masque que dans la même fiche.
+- **Tests** : intégration 1 757, unitaires 7 821, mobile 2 612, interop 521, 0 rouge. Quatre propriétés permanentes de 10 000 tirages (`PatientFirstNamePropertyTests`). Scénario E2E-PATIENT-007 v1, vert sur les deux clients. Corpus : « à intégrer » de 31 à 34, sur une INS d'essai partagée par deux identités fictives.
+- **Qualité** : Quality Gate OK, couverture du nouveau code 97,5 %, 0 issue nouvelle. Mutation partielle : 2 fichiers sur 16 en 20 min (66,7 %, aucun survivant sur leurs lignes modifiées). Revue approuvée après une reprise.
+- **Conventions** : `trait-d-identite-toutes-les-valeurs`, `lien-qui-masque-borne-a-la-fiche` (`conventions/csharp.md`).
+- **Reste ouvert** : la fiche ne garde qu'un prénom (H1, à trancher au merge) ; `HasDuplicate` du widget toujours faux (V1) ; question imprécise si la fiche arrive après le clic (V2) ; documents sans identité stable.
 
 ### v1.126 — HPRIM : ne perdre aucun patient et ne jamais décaler l'en-tête — task-611
 
@@ -2190,6 +2201,7 @@ Audit grep complémentaires pour les couches 2 / 2bis / 3 (tasks 021 / 022 / 023
 
 | Task | Apport principal | Règles touchées |
 |------|------------------|-----------------|
+| task-612 | Prénom comparé au rangement automatique ; « Changer de patient » et « Détacher » pour tout document rattaché, avec une correction qui tient. [api-mail #449](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/449). | Aucune règle clôturée |
 | task-611 | Lecture HPRIM : dernier patient conservé sans marque de fin de fichier, reprise après une fin de fichier intermédiaire, en-tête recalé malgré des lignes vides. [api-mail #448](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/448). | Aucune règle clôturée |
 | task-579 | Remise intégrale des pièces sans nom avec un nom de secours. [api-mail #429](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/429). | Aucune règle clôturée |
 | task-578 | Envoi du brouillon interrompu si le corps est illisible, sans perte de la version enregistrée. [api-mail #426](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/426). | Aucune règle clôturée |
