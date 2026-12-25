@@ -1,0 +1,344 @@
+# task-615 — [BUG] Après suppression, la réception vide compte encore un non-lu
+
+**Repos**: api-mail
+**Dependencies**: aucune
+**Type**: fix
+**Catégorie**: BUGFIX
+**Priorité**: **3**
+**Origine**: BugHunter BH-dd3c21ebe1dc8d49 (P2)
+
+## 🩺 Explication métier — Point de vue du médecin
+
+### Imaginez la situation
+
+Vous supprimez sans le lire l’unique message de votre réception, puis changez de messagerie.
+
+### Le problème
+
+Au retour, le décompte indique encore un non-lu pour une réception vide.
+
+### Le risque pour vous
+
+Vous pourriez chercher un courrier déjà supprimé.
+
+### Le comportement attendu
+
+Dès votre retour, la réception devrait compter zéro message et zéro non-lu.
+
+### Comment vérifier la correction
+
+1. Demandez à l’équipe de test deux boîtes fictives en ligne contenant seulement des non-lus, un dans A et deux dans B.
+2. Dans A, réglez le compteur de dossier sur « Non lus » et le filtre de liste sur « Tous ».
+3. Chargez la liste des dossiers et vérifiez le décompte d’un non-lu.
+4. Supprimez ce message sans l’ouvrir. Attendez que l’équipe confirme sa suppression.
+5. Contrôlez aussitôt les deux messages de B puis revenez immédiatement dans A avant toute synchronisation ou actualisation.
+6. Vérifiez que le compteur de dossier reste sur « Non lus ». Comparez son indication à la réception vide avant puis après « Actualiser ».
+
+### Niveau de preuve
+
+L’essai a relevé un non-lu puis zéro après actualisation, sans vérifier l’écran. Défaut reproduit lors de deux essais automatisés. Le résultat à l’écran reste à vérifier.
+
+## Périmètre du correctif
+
+Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-dd3c21ebe1dc8d49).
+
+## Titre
+[BUG] Après suppression, la réception vide compte encore un non-lu
+
+## Sévérité
+MINOR — Fréquence : occasionnel — un médecin qui alterne entre deux messageries peut revenir après avoir supprimé un non-lu, avant la prochaine synchronisation ou l’expiration du cache de cinq minutes. Le parcours de suppression suivi d’un changement de boîte figure dans E2E-MAILBOX-001. Le retour rapide sans actualisation est une condition supplémentaire.
+Écran : non vérifié
+Effet démontré — les deux lectures de la réception donnent des compteurs différents, sans panne. La seconde boîte conserve le numéro testé. Risque — si le client reprend ce compteur, le médecin pourrait chercher un message absent. Aucune perte de courrier démontrée.
+
+## Fonctionnalité concernée
+Messagerie en ligne, compteurs de la boîte de réception au retour dans une messagerie. (api-mail)
+
+## Description du problème
+La liste des dossiers a été chargée en ligne. Après suppression d’un non-lu, elle est redemandée sans actualisation forcée avant expiration ou invalidation du cache de la boîte.
+
+La liste des dossiers renvoie 1 message, 1 non-lu et 0 à traiter. La réception ouverte est vide. En forçant la relecture, les trois compteurs valent 0.
+
+## Impact utilisateur et métier
+Fréquence : occasionnel — un médecin qui alterne entre deux messageries peut revenir après avoir supprimé un non-lu, avant la prochaine synchronisation ou l’expiration du cache de cinq minutes. Le parcours de suppression suivi d’un changement de boîte figure dans E2E-MAILBOX-001. Le retour rapide sans actualisation est une condition supplémentaire.
+Écran : non vérifié
+Effet démontré — les deux lectures de la réception donnent des compteurs différents, sans panne. La seconde boîte conserve le numéro testé. Risque — si le client reprend ce compteur, le médecin pourrait chercher un message absent. Aucune perte de courrier démontrée.
+
+## Prérequis de reproduction
+Deux boîtes fictives en ligne, sans autre activité. Dans INBOX, A contient uniquement le message 7 et B les messages 7 et 8. Tous sont non lus et à traiter. Dans A, choisir « Non lus » pour le compteur de dossier à la place du réglage par défaut « À traiter ». Laisser le filtre de liste sur « Tous ». Avec l’équipe de test, prévoir un cache actif et un retour immédiat avant son expiration, sans arrivée, synchronisation ni actualisation intermédiaire.
+
+## Étapes de reproduction manuelle
+Procédure proposée. Seule la preuve automatisée a été exécutée.
+
+1. Sur l’écran mail de A, vérifier le compteur de dossier « Non lus » et le filtre de liste « Tous ». Charger la liste des dossiers avant la suppression. Faire confirmer par l’équipe de test sa mise en cache et les valeurs de la réception de A (1 message, 1 non-lu, 1 à traiter). Ouvrir la réception et vérifier que seul le numéro 7 est présent.
+2. Supprimer ce message sans le lire. Attendre que l’équipe confirme le succès de la suppression unitaire en ligne dans INBOX de A (réponse 200 de DeleteEmailAsync pour le numéro 7). La disparition de la ligne seule ne suffit pas.
+3. Passer aussitôt à B. Avec l’équipe, vérifier que les deux messages restent non lus et à traiter et que le numéro 7 est présent. Revenir immédiatement dans A avant toute synchronisation ou actualisation.
+4. Au retour, faire relever par l’équipe la première réponse de GetFoldersAsync sans actualisation pour A (entrée INBOX), puis celle de GetFolderAsync pour INBOX. Comparer les totaux et les non-lus, relever « À traiter » dans la première réponse et les numéros dans la seconde. Vérifier séparément que le compteur de dossier reste sur « Non lus » et noter son indication face au contenu de la réception, filtre « Tous ».
+5. Seulement après ces relevés, utiliser « Actualiser » sur la liste des dossiers de A. Faire confirmer la relecture forcée par l’équipe et comparer les trois compteurs de la nouvelle entrée INBOX aux valeurs du retour. Noter séparément l’affichage.
+
+## Résultat observé
+La liste des dossiers renvoie 1 message, 1 non-lu et 0 à traiter. La réception ouverte est vide. En forçant la relecture, les trois compteurs valent 0.
+
+## Résultat attendu
+Dès la première relecture, la réception vide de A compte zéro message et zéro non-lu. « Actualiser » conserve ces valeurs. B garde ses deux messages.
+
+## Critères d'acceptation
+La suppression en ligne du numéro 7 de A aboutit avec le statut 200. B conserve deux messages, deux non-lus, deux à traiter et le numéro 7. Au premier retour dans A sans actualisation, l’entrée INBOX de la liste des dossiers compte 0 message, 0 non-lu et 0 à traiter. La réception ouverte ne contient aucun numéro et compte 0 message et 0 non-lu. Après actualisation, les trois compteurs de l’entrée INBOX restent à zéro.
+
+## Preuve automatisée
+Test mss.mail.api.tests.BugHunterCompteursRetourBoiteTests.ApresSuppressionLaReceptionVideNeComptePlusLeNonLuAuRetour dans tests/mss.mail.api.tests/BugHunterCompteursRetourBoiteTests.cs, à ajouter tel quel au dépôt api-mail (données synthétiques) :
+
+```diff
+diff --git a/tests/mss.mail.api.tests/BugHunterCompteursRetourBoiteTests.cs b/tests/mss.mail.api.tests/BugHunterCompteursRetourBoiteTests.cs
+new file mode 100644
+index 00000000..b82ba858
+--- /dev/null
++++ b/tests/mss.mail.api.tests/BugHunterCompteursRetourBoiteTests.cs
+@@ -0,0 +1,181 @@
++using System.Text.Json;
++using Ardalis.Result;
++using HealthPlatform.Dtos.Mss;
++using HealthPlatform.Host.Sdk.Services;
++using MailKit;
++using MailKit.Net.Imap;
++using MailKit.Search;
++using Microsoft.AspNetCore.Mvc;
++using Microsoft.Extensions.Logging;
++using Microsoft.Extensions.Logging.Abstractions;
++using mss.mail.api.Controllers.V1;
++using mss.mail.api.Helpers;
++using mss.mail.Application;
++using mss.mail.Application.Constants;
++using mss.mail.application.Services.Implementation;
++using mss.mail.application.Services.Interfaces;
++using mss.mail.application.Services.Repository;
++using mss.mail.application.Session;
++using mss.mail.domain.Enums;
++using mss.mail.Domain.Entities.MailDb;
++using NSubstitute;
++
++namespace mss.mail.api.tests;
++
++public sealed class BugHunterCompteursRetourBoiteTests
++{
++    [Fact]
++    public async Task ApresSuppressionLaReceptionVideNeComptePlusLeNonLuAuRetour()
++    {
++        var ct = TestContext.Current.CancellationToken;
++        var cache = new CacheMemoire();
++        const string adresse = "dr.exemple@exemple.test";
++        var premiere = Boite(adresse, cache, [7]);
++        var seconde = Boite("boite-test@exemple.test", cache, [7, 8]);
++
++        async Task<FolderDto> Reception(MailController boite, bool actualiser = false)
++        {
++            var reponse = await boite.GetFoldersAsync(actualiser, ct);
++            var ok = Assert.IsType<OkObjectResult>(reponse);
++            var dossiers = Assert.IsType<List<FolderDto>>(ok.Value);
++            var reception = Assert.Single(dossiers, d => d.Path == "INBOX");
++            return reception;
++        }
++
++        async Task<FolderDto> Ouvrir(MailController boite)
++        {
++            var reponse = await boite.GetFolderAsync("INBOX", ct);
++            var ok = Assert.IsType<OkObjectResult>(reponse);
++            var dossier = Assert.IsType<FolderDto>(ok.Value);
++            return dossier;
++        }
++
++        var avant = await Reception(premiere);
++        Assert.Equal((1, 1, (int?)1), (avant.Count, avant.UnreadCount, avant.ToHandleCount));
++        Assert.True(cache.Contient(RedisKeys.Folder.Metadata(adresse)));
++        var initial = await Ouvrir(premiere);
++        var numero = Assert.Single(initial.Uids);
++        Assert.Equal(7u, numero);
++
++        var suppression = await premiere.DeleteEmailAsync("INBOX", numero, ct);
++        var succes = Assert.IsType<OkObjectResult>(suppression);
++        Assert.Equal(200, succes.StatusCode);
++
++        // Témoin négatif : le même numéro dans la seconde boîte reste présent.
++        var temoin = await Reception(seconde);
++        Assert.Equal((2, 2, (int?)2), (temoin.Count, temoin.UnreadCount, temoin.ToHandleCount));
++        var autre = await Ouvrir(seconde);
++        Assert.Contains(numero, autre.Uids);
++
++        var retour = await Reception(premiere);
++        var contenu = await Ouvrir(premiere);
++        Assert.Empty(contenu.Uids);
++        Assert.Equal((0, 0), (contenu.Count, contenu.UnreadCount));
++        Assert.Equal(0, retour.ToHandleCount);
++        var frais = await Reception(premiere, actualiser: true);
++        Assert.Equal((0, 0, (int?)0), (frais.Count, frais.UnreadCount, frais.ToHandleCount));
++        Assert.Equal((frais.Count, frais.UnreadCount), (retour.Count, retour.UnreadCount));
++    }
++
++    private static MailController Boite(string adresse, IResilientCacheService cache, HashSet<uint> presents)
++    {
++        var contexte = new UserContextInfo { Email = adresse, IsOnlineMode = true };
++        var mode = Substitute.For<IConnectionModeService>();
++        mode.IsOnlineMode.Returns(true);
++        var sessions = Substitute.For<IMailClientSessionManager>();
++        sessions.AcquireLockAsync(contexte, Arg.Any<string>(), Arg.Any<ILogger>(), Arg.Any<CancellationToken>(),
++                Arg.Any<string>(), Arg.Any<string>(), Arg.Any<int>())
++            .Returns(c => ImapLockScope.AcquireAsync(sessions, contexte, c.ArgAt<string>(1),
++                c.Arg<ILogger>(), c.Arg<CancellationToken>()));
++        var connexion = Substitute.For<IImapConnectionService>();
++        var client = Substitute.For<IImapClientWrapper>();
++        connexion.ConnectInternalAsync(Arg.Any<CancellationToken>()).Returns(Result<IImapClientWrapper>.Success(client));
++        client.Capabilities.Returns(ImapCapabilities.Move | ImapCapabilities.UidPlus);
++        var espace = new FolderNamespace('/', "");
++        client.PersonalNamespaces.Returns([espace]);
++        var reception = Substitute.For<IMailFolder>();
++        reception.CanOpen.Returns(true);
++        reception.Attributes.Returns(FolderAttributes.Inbox);
++        reception.Name.Returns("INBOX");
++        reception.FullName.Returns("INBOX");
++        reception.UidNext.Returns(new UniqueId(9));
++        reception.UidValidity.Returns(1u);
++        reception.Count.Returns(_ => presents.Count);
++        reception.Unread.Returns(_ => presents.Count);
++        reception.SearchAsync(Arg.Any<SearchQuery>(), Arg.Any<CancellationToken>())
++            .Returns(_ => Task.FromResult<IList<UniqueId>>(presents.Order().Select(n => new UniqueId(n)).ToList()));
++        var corbeille = Substitute.For<IMailFolder>();
++        corbeille.Attributes.Returns(FolderAttributes.Trash);
++        corbeille.Name.Returns("Trash");
++        corbeille.FullName.Returns("Trash");
++        var deplaces = 0;
++        corbeille.Count.Returns(_ => deplaces);
++        corbeille.Unread.Returns(_ => deplaces);
++        client.GetFoldersAsync(espace, Arg.Any<StatusItems>(), false, Arg.Any<CancellationToken>())
++            .Returns([reception, corbeille]);
++        client.GetFolderAsync("INBOX", Arg.Any<CancellationToken>()).Returns(reception);
++        client.GetFolderAsync(SpecialFolder.Trash, Arg.Any<CancellationToken>()).Returns(corbeille);
++        reception.MoveToAsync(new UniqueId(7), corbeille, Arg.Any<CancellationToken>()).Returns(_ =>
++        {
++            if (presents.Remove(7)) deplaces++;
++            return Task.FromResult<UniqueId?>(new UniqueId(1));
++        });
++
++        // Tous les messages fictifs sont non lus et à traiter. Le miroir ne change qu'à la suppression locale.
++        var locaux = presents.ToHashSet();
++        var depot = Substitute.For<IMailRepository>();
++        depot.GetTagFoldersAsync().Returns([]);
++        depot.GetExistingUidsAsync("INBOX").Returns(_ => locaux.ToHashSet());
++        depot.GetMailAsync("INBOX", 7, MailBuildType.Header).Returns(new MailDto { FolderPath = "INBOX", Uid = 7 });
++        depot.DeleteMailAsync("INBOX", 7).Returns(_ =>
++        {
++            locaux.Remove(7);
++            return Task.CompletedTask;
++        });
++        var suivi = Substitute.For<IMailHandlingRepository>();
++        suivi.CountToHandleByFolderAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
++            .Returns(_ => (IReadOnlyDictionary<string, int>)new Dictionary<string, int> { ["INBOX"] = locaux.Count });
++        var dossiers = Substitute.For<IFolderRepository>();
++        var audit = Substitute.For<IAuditService>();
++        var flags = Substitute.For<IEmailFlagService>();
++        var traitement = new MailHandlingService(suivi, Substitute.For<IMailAssignmentRepository>(), flags,
++            audit, contexte, TimeProvider.System, NullLogger<MailHandlingService>.Instance);
++        var imap = new ImapService(NullLogger<ImapService>.Instance, sessions, contexte, depot,
++            Substitute.For<IMailMessagePublisher>(), cache, Substitute.For<IDistributedLockService>(),
++            Substitute.For<IMailEnrichmentNotifier>(), dossiers, connexion, Substitute.For<IIheXdmProcessingService>(),
++            Substitute.For<IEmailBuildingService>(), audit, Substitute.For<IHtmlBodySanitizer>());
++        var fournisseurs = new MailDataProviderFactory(mode,
++            new OnlineMailDataProvider(imap, depot, NullLogger<OnlineMailDataProvider>.Instance),
++            new OfflineMailDataProvider(dossiers, depot, NullLogger<OfflineMailDataProvider>.Instance),
++            NullLogger<MailDataProviderFactory>.Instance);
++        return new MailController(NullLogger<MailController>.Instance,
++            new ServiceImplementation(imap, Substitute.For<ISmtpService>(), flags),
++            Substitute.For<IEmailSummaryService>(), new ModelStateLogger(NullLogger<ModelStateLogger>.Instance),
++            cache, Substitute.For<IFeatureFlagService>(), mode, Substitute.For<IPendingActionService>(),
++            fournisseurs, Substitute.For<IMdnService>(), flags, Substitute.For<IImapFolderService>(),
++            Substitute.For<IDraftCacheRepository>(), Substitute.For<IMailCancellationService>(), audit,
++            depot, contexte, traitement);
++    }
++
++    // Les lectures immédiates reçoivent chacune une copie indépendante, comme avec un cache distant.
++    private sealed class CacheMemoire : IResilientCacheService
++    {
++        private readonly Dictionary<string, string> entrees = new();
++        public bool Contient(string cle) => entrees.ContainsKey(cle);
++        public bool IsAvailable => true;
++        public CacheHealthStatus GetHealthStatus() => new(true, 0, null, null, null, 0, 0, 0);
++
++        public Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default) =>
++            Task.FromResult<T?>(entrees.TryGetValue(key, out var valeur) ? JsonSerializer.Deserialize<T>(valeur) : default);
++
++        public Task<bool> SetAsync<T>(string key, T item, TimeSpan? absoluteExpireTime = null,
++            TimeSpan? slidingExpireTime = null, CancellationToken cancellationToken = default)
++        {
++            entrees[key] = JsonSerializer.Serialize(item);
++            return Task.FromResult(true);
++        }
++
++        public Task<bool> RemoveAsync(string key, CancellationToken cancellationToken = default) =>
++            Task.FromResult(entrees.Remove(key));
++    }
++}
+
+```
+
+`dotnet test tests/mss.mail.api.tests --filter FullyQualifiedName=mss.mail.api.tests.BugHunterCompteursRetourBoiteTests.ApresSuppressionLaReceptionVideNeComptePlusLeNonLuAuRetour`
+
+Avant correction, deux échecs attendus et observés sur 229d86c661bf50fcd59490f50f394a4045422a98. Assertion relevée « Assert.Equal() Failure: Values differ
+Expected: Tuple (0, 0)
+Actual:   Tuple (1, 1) ».
+
+## Analyse technique
+Dans api-mail, MailController.DeleteEmailAsync (src/Api/Controllers/V1/MailController.cs:1386-1400) passe par ServiceImplementation.DeleteEmailAsync puis ImapService.MoveToTrashAsync (src/Application/Services/Implementation/ImapService.cs:3983-4044). Les lignes 1025-1042 et src/Application/Helpers/MailCacheEviction.cs:39-43 laissent intacte la clé Metadata relue aux lignes 233-239. Le commentaire de src/Application/Constants/RedisKeys.cs:283-292 décrit une structure, mais ImapHelper.MapToFolderDto y inclut les compteurs. MailController.ApplyWorkCountsAsync et MailHandlingService.ApplyCountsAsync recalculent « À traiter » après le cache. En production, MailHandlingRepository.CountToHandleByFolderAsync appelle MailHandlingQueries.CurrentGeneration puis ToHandle. Le test appelle les contrôleurs directement avec deux contextes déjà sélectionnés, IMAP et dépôts simulés, cache partagé en mémoire avec copie par sérialisation. Il n’exécute ni SQL, ni sélection interactive, ni délai d’annulation. Le changement de boîte fournit un témoin et ne cause pas l’écart. Une synchronisation ou une actualisation peut le masquer. Aucune panne ni réutilisation de numéro dans une même boîte.
+
+Contrat vérifié dans Dans e2e/scenarios.yml, E2E-FOLDER-008 (1304-1310) documente le compteur de dossier « Non lus », E2E-TRIAGE-001 (1933-1941) le réglage par défaut « À traiter » et E2E-INBOX-001 (130-136) le filtre « Tous ». E2E-FOLDER-005 (1244-1247) et tests/mss.mail.integration.tests/UseCases/FolderOperationsEndToEndTests.FolderTree.cs:9-11,66-80 illustrent le chargement préalable pour les actions de dossier. E2E-MAILBOX-001 (1507-1516) prévoit un changement pendant le délai d’annulation et une suppression limitée à la réception d’origine. La confirmation avant B et le retour immédiat dans A suivent la preuve fournie, BugHunterCompteursRetourBoiteTests.cs:53-77. Dans src/Api/Controllers/V1/MailController.cs:218-244,284-303,316-332,1365-1400 figurent les deux lectures, l’actualisation, le recalcul des compteurs de travail et la suppression unitaire. Les deux lectures reprennent les mêmes compteurs IMAP dans src/Application/Helpers/ImapHelper.cs:74-83 et src/Application/Services/Implementation/ImapService.cs:905-914. La durée du cache et son invalidation à la synchronisation figurent dans src/Application/Constants/RedisKeys.cs:292 et src/Application/Services/Implementation/BackgroundSyncService.cs:341-352. Invariant — Après la suppression réussie du seul message, sans autre modification, la liste des dossiers et la réception ouverte doivent toutes deux compter zéro message et zéro non-lu.
+
+## Pistes de correction
+Vérifier que la suppression unitaire réussie rend aussi les compteurs de l’arborescence de la boîte courante à jour. Comparer avec ForgetFolderTreeAsync, déjà utilisé pour les actions de dossier.
+
+## Recette après correction
+Reprendre la recette avec le cache rempli avant la suppression. Accepter si les deux lectures de A donnent immédiatement 0 message et 0 non-lu, si l’actualisation ne change rien et si les deux messages de B restent présents. En non-régression, refaire le passage A vers B puis A sans suppression et retrouver le non-lu de A.
+
+## Traçabilité
+Finding BH-dd3c21ebe1dc8d49, investigation f5016b2ba2f64f119fc6d1c490b35d09, unité 131875b947f9647ede06e317f28179585048cd7c53a1f8e3709133ea6c472ad7, détection 2026-12-24.
+Versions {"api-mail": "229d86c661bf50fcd59490f50f394a4045422a98", "dtos-mss": "db403b16d2e909bc90514bd27e454fa231537e4d"}. Diff et sorties des deux essais dans state/proofs/f5016b2ba2f64f119fc6d1c490b35d09.json, state/proofs/8c17e5131964450aaa895b943496bfbe.json, state/proofs/f38c11a7b87f4bd7932553ffe3ed61c3.json.
+
+## Objectif
+Dès la première relecture, la réception vide de A compte zéro message et zéro non-lu. « Actualiser » conserve ces valeurs. B garde ses deux messages.
+
+## Definition of Done
+- [ ] Reprendre mss.mail.api.tests.BugHunterCompteursRetourBoiteTests.ApresSuppressionLaReceptionVideNeComptePlusLeNonLuAuRetour, prouver le rouge initial et le vert après correction.
+- [ ] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
+- [ ] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
+- [ ] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
+- [ ] Vérifier les critères ci-dessus et consigner la prévention.
+
+## Manual Test Plan
+cd Api/Mail && dotnet build tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore && dotnet test tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore --no-build --filter 'FullyQualifiedName=mss.mail.api.tests.BugHunterCompteursRetourBoiteTests.ApresSuppressionLaReceptionVideNeComptePlusLeNonLuAuRetour'
+
+Deux boîtes fictives en ligne, sans autre activité. Dans INBOX, A contient uniquement le message 7 et B les messages 7 et 8. Tous sont non lus et à traiter. Dans A, choisir « Non lus » pour le compteur de dossier à la place du réglage par défaut « À traiter ». Laisser le filtre de liste sur « Tous ». Avec l’équipe de test, prévoir un cache actif et un retour immédiat avant son expiration, sans arrivée, synchronisation ni actualisation intermédiaire.
+
+1. Sur l’écran mail de A, vérifier le compteur de dossier « Non lus » et le filtre de liste « Tous ». Charger la liste des dossiers avant la suppression. Faire confirmer par l’équipe de test sa mise en cache et les valeurs de la réception de A (1 message, 1 non-lu, 1 à traiter). Ouvrir la réception et vérifier que seul le numéro 7 est présent.
+2. Supprimer ce message sans le lire. Attendre que l’équipe confirme le succès de la suppression unitaire en ligne dans INBOX de A (réponse 200 de DeleteEmailAsync pour le numéro 7). La disparition de la ligne seule ne suffit pas.
+3. Passer aussitôt à B. Avec l’équipe, vérifier que les deux messages restent non lus et à traiter et que le numéro 7 est présent. Revenir immédiatement dans A avant toute synchronisation ou actualisation.
+4. Au retour, faire relever par l’équipe la première réponse de GetFoldersAsync sans actualisation pour A (entrée INBOX), puis celle de GetFolderAsync pour INBOX. Comparer les totaux et les non-lus, relever « À traiter » dans la première réponse et les numéros dans la seconde. Vérifier séparément que le compteur de dossier reste sur « Non lus » et noter son indication face au contenu de la réception, filtre « Tous ».
+5. Seulement après ces relevés, utiliser « Actualiser » sur la liste des dossiers de A. Faire confirmer la relecture forcée par l’équipe et comparer les trois compteurs de la nouvelle entrée INBOX aux valeurs du retour. Noter séparément l’affichage.
+
+Reprendre la recette avec le cache rempli avant la suppression. Accepter si les deux lectures de A donnent immédiatement 0 message et 0 non-lu, si l’actualisation ne change rien et si les deux messages de B restent présents. En non-régression, refaire le passage A vers B puis A sans suppression et retrouver le non-lu de A.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : hors couloir — correctif de fiabilité d’une fonctionnalité existante
+- **Vague Ségur** : hors Ségur — aucune exigence nouvelle, comportement existant rétabli
+- **Exigences DSR honorées** : non applicable — aucune exigence DSR nouvelle, comportement existant rétabli
+- **INS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Authentification PS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Habilitations** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Interop CI-SIS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Tracé PGSSI-S** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Consentement patient** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Référentiels métier** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Hébergement HDS** : inchangé — aucun nouvel emplacement de données de santé
+- **AIPD / impact RGPD** : inchangé — aucun nouveau traitement de données personnelles
+- **MSSanté** : concerné — le défaut porte sur ce point : la correction le rétablit sans l’élargir (voir Analyse technique)
+- **Sécurité / confidentialité** : concerné — le défaut porte sur ce point : la correction le rétablit sans l’élargir (voir Analyse technique)
+
+Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-615.md.
+
+Empreinte BugHunter dd3c21ebe1dc8d49a715a5b8dbd2f43c85ed0fc1e5336371f6a12e74add101fa

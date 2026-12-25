@@ -326,3 +326,9 @@ Socle + 0 scénarios créés.
 | /review | ok | 26 s | — | — | — | — |
 | /tech-writer | ok | 59 s | — | — | — | — |
 | **Total cycle** | | **39 min 51 s** | **2 (1 min 30 s)** | **16 (1 h 23 min)** | **1 (1 min 12 s)** | |
+
+## Merged
+
+- Date : 2026-12-25
+- api-mail : 229d86c661bf50fcd59490f50f394a4045422a98 (PR #448, squash)
+- CI de `develop` : verte — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/51855226053

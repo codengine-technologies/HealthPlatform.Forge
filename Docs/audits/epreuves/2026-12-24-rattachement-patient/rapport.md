@@ -130,7 +130,47 @@ de patient à ce moment-là, aucun bouton ne lui permet de revenir en arrière. 
 son propre numéro est verrouillé par le serveur lui-même, même si le nom la contredit (vu pendant les tirs : 409).
 C'est un choix écrit et testé pour une INS juste ; la question se pose pour une INS fautive.
 
+## Tests à ajouter
+
+Complément du 2026-12-25 (demande humaine) : l'épreuve juge l'application, cette partie juge les **tests existants**.
+
+**Stryker** (5.2.0, 5 min 33, méthodes du périmètre, tests unitaires seuls) :
+
+| Fichier | Erreurs vues | Non vues | Score |
+|---|---|---|---|
+| `PatientIdentityCheck.cs` | 24 | 2 | 92,3 % |
+| `PatientMessageHelper.cs` | 15 | 0 | 100 % |
+| `InsIdentityDomain.cs` | 13 | 0 | 100 % |
+| `DocumentWorkStateRelinker.cs` | 26 | 6 | 81,2 % |
+| `MailRepository.cs` (rangement) | 62 | 5 | 92,5 % |
+| `PatientRepository.cs` (rattachement manuel) | 30 | 39 | 43,5 % |
+
+Sur les 52 erreurs non vues, dix ont été retenues pour leur effet métier. Elles ont été rejouées avec les quatre sabotages
+contre les tests existants, **intégration comprise** : 11 défauts sur 14 sont vus. Le 43,5 % du rattachement manuel est donc
+trompeur : les tests d'intégration en gardent les effets essentiels (auteur, geste conservé, geste oublié, doublons).
+
+Trois défauts ne font rougir aucun des tests joués (suites `application`, `infrastructure`, `api` et `integration`) ;
+`domain.tests` n'a pas été rejoué, aucun de ces défauts n'est dans `Domain` :
+
+| Défaut | Test à ajouter | Niveau | Effet si le code casse |
+|---|---|---|---|
+| **R6** | un document dont l'INS a été refusée compte « à intégrer » quand le message est lu seul (`MailRepository.cs:1354`) | intégration, avec un test de dépôt | le document n'est dans aucune fiche et rien ne le signale. Ce compteur est calculé à deux endroits ; un seul est gardé (`:2867`) |
+| **S1** | une clé d'INS faite d'un chiffre et d'une lettre est refusée (`PatientIdentityCheck.cs:36`) | unitaire | une exception au lieu d'un refus |
+| **S10** | le message d'un patient complète l'adresse absente de sa fiche, sans remplacer celle qui y est (`MailRepository.cs:671`) | dépôt ou intégration | l'adresse connue du patient est écrasée |
+
+Les trois tests sont écrits dans `RattachementTestsAjoutes.cs.txt` : verts sur le code sain (6 cas), rouges avec les
+défauts (5 cas sur 6). Ils ne sont **pas** dans api-mail. En **tests de propriété** permanents, la comparaison des identités et la
+lecture du nom sont déjà demandées par task-612 et task-613.
+
+**Précision du 2026-12-25, portée de R6** : la lecture courante d'un message passe par l'autre calcul, déjà gardé. Celui-ci
+n'atteint l'écran que lorsque le message d'origine est renvoyé après une nouvelle version ou une demande de suppression.
+L'effet est donc une pastille « à rattacher » absente jusqu'au rechargement, plus limité que ce que dit le tableau.
+Tests demandés par task-614.
+
 ## Limites
+
+- 42 survivants de Stryker n'ont pas été rejoués contre les tests d'intégration : plusieurs touchent les mêmes lignes que
+  les dix retenus, les autres restent sans verdict.
 
 - Les écrans ne sont pas joués : les effets affichés sont lus dans le code des clients.
 - L'extraction de l'identité depuis le fichier n'est pas éprouvée : le générateur part de l'identité déjà lue.
@@ -144,4 +184,6 @@ C'est un choix écrit et testé pour une INS juste ; la question se pose pour un
 - **Tirer le geste simultané depuis chaque état.** Limité aux documents sans fiche, le premier générateur ne montrait
   qu'une erreur 500. Étendu aux documents déjà rattachés, il a trouvé l'auteur erroné (E6).
 - **Un défaut trouvé fait lire l'écran d'à côté.** O1 vient de la question « comment le médecin corrige-t-il ? ».
+- **Un défaut non vu se rejoue sur la suite entière.** S6 semblait non gardé avec les classes proches ; un test, ailleurs,
+  le voyait. Poser ensemble tous les défauts non vus coûte une seule passe (12 min) au lieu d'une par défaut.
 - Trois tours d'ajustement : couverture du prénom et des retours, gestes simultanés, un faux écart retiré.

@@ -502,6 +502,9 @@ l'applique à un périmètre d'api-mail. **Hors chaîne**, lancé par l'humain.
 - **Carte par graphify** (analyse locale, sans IA) : portes d'entrée, autres écritures de la même donnée, méthodes sans
   test direct. Une aide à la lecture, jamais une preuve.
 - **Un vert se prouve** : nombre de vérifications et défaut volontaire vu, sinon `epreuve.py check` refuse le rapport.
+- **Les tests existants sont jugés aussi** (demande humaine du 2026-12-25) : Stryker sur les méthodes du périmètre, puis les
+  défauts volontaires et les survivants importants rejoués contre les tests, intégration comprise. Ce que rien ne voit
+  devient la section « Tests à ajouter » du rapport, obligatoire.
 - **Copie jetable** : api-mail n'est pas modifié. **Aucune task rédigée** : l'humain choisit, puis `/po`, et la règle
   devient un test permanent.
 - **Mesure et retrait** : après trois campagnes sans défaut critique ou majeur devenu task, la forge propose le retrait.

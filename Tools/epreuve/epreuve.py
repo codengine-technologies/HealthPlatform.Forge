@@ -4,6 +4,8 @@
     epreuve.py prepare {périmètre} [--refaire]            copie jetable d'api-mail, kit et graphe du code
     epreuve.py carte   {périmètre} --cible Classe[.Méthode] …   portes d'entrée et tests, lus dans le graphe
     epreuve.py run     {périmètre} --projet NOM --filtre CLASSE [--graines 3] [--secondes 40] [--sabotage R1]
+    epreuve.py mutation {périmètre} --cible src/….cs:120-180 …   Stryker sur ces lignes : ce qu'aucun test unitaire ne voit
+    epreuve.py filet   {périmètre} --tests PROJET[:Classe|Classe] …   les tests existants voient-ils chaque sabotage ?
     epreuve.py check   {périmètre} --dossier Docs/audits/epreuves/{campagne}
     epreuve.py clean   {périmètre}
 
@@ -22,11 +24,13 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-sys.path[:0] = [str(HERE.parent / 'audit'), str(HERE.parent / 'contre-analyse')]
+sys.path[:0] = [str(HERE.parent / 'audit'), str(HERE.parent / 'contre-analyse'), str(HERE.parent / 'mutation')]
+import mutation as stryker  # noqa: E402
 from audit import SENSITIVE  # noqa: E402
 from gate import matrix  # noqa: E402
 
@@ -307,10 +311,187 @@ def record_sabotage(base: Path, clone: Path, args, result: dict) -> int:
     return 0 if seen > before else 1
 
 
+# ---------------------------------------------------------------- mutation
+
+TARGET = re.compile(r'^(src/[^:]+\.cs)(?::(\d+)-(\d+))?$')
+
+
+def parse_target(text: str) -> tuple[str, int | None, int | None]:
+    m = TARGET.match(text.replace('\\', '/'))
+    if not m or not stryker.select([m[1]]) or (m[2] and int(m[2]) > int(m[3])):
+        raise ToolError(f'cible invalide : {text} (attendu src/….cs ou src/….cs:120-180)')
+    return m[1], int(m[2]) if m[2] else None, int(m[3]) if m[3] else None
+
+
+def span(source: str, first: int | None, last: int | None) -> str:
+    """Les lignes voulues en positions de caractères, la seule forme que Stryker accepte (`fichier.cs{120..480}`)."""
+    if first is None:
+        return ''
+    lines = source.splitlines(keepends=True)
+    if last > len(lines):
+        raise ToolError(f'la cible dépasse la fin du fichier ({len(lines)} lignes)')
+    return f"{{{sum(map(len, lines[:first - 1]))}..{sum(map(len, lines[:last]))}}}"
+
+
+def fresh_clone(name: str, folder: str) -> Path:
+    """Une seconde copie, à la même révision : celle de l'épreuve garde son générateur et son src/ intacts."""
+    base, target = copy_dir(name), copy_dir(name) / folder
+    sha = (base / MARK).read_text(encoding='utf-8').strip()
+    if target.exists():
+        (target / MARK).touch()
+        remove(target)
+    subprocess.run(['git', 'clone', '-q', '--shared', '--no-checkout', str(base / 'api-mail'), str(target)], check=True)
+    git(target, 'checkout', '-q', '--detach', sha)
+    return target
+
+
+def mutation_text(result: dict) -> str:
+    out = [f"Stryker.NET {result['version']}, {result['secondes']} s, tests unitaires seuls", '',
+           '| Fichier | Vus | Survivants | Sans test | Score |', '|---|---|---|---|---|']
+    for path, r in sorted(result['fichiers'].items()):
+        c = r['counts']
+        out.append(f"| `{path}` | {sum(c.get(x, 0) for x in stryker.DETECTED)} | {c.get('Survived', 0)} | {c.get('NoCoverage', 0)} "
+                   f"| {stryker.fmt(stryker.score(c))} |")
+    out += ['', '| Site | Statut | Avant → après |', '|---|---|---|']
+    for path, r in sorted(result['fichiers'].items()):
+        out += [f"| `{path}:{s['line']}` | {s['status']} | `{stryker.change(s['original'], s['replacement'], 70)}` |" for s in r['survivors']]
+    return '\n'.join(out)
+
+
+def mutation(args) -> int:
+    repo(args.perimetre)
+    base = copy_dir(args.perimetre)
+    targets = [parse_target(t) for t in args.cible]
+    exe = stryker.find_stryker(None)
+    version = stryker.installed_version(exe) if exe else None
+    if version != stryker.STRYKER_VERSION:
+        raise ToolError(f'dotnet-stryker {stryker.STRYKER_VERSION} attendu, trouvé : {version or "aucun"}')
+    clone = fresh_clone(args.perimetre, 'mutation')
+    out = base / 'sorties' / 'mutation'
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    config = out / 'stryker-config.json'
+    config.write_text(json.dumps({'stryker-config': {'ignore-methods': stryker.IGNORE_METHODS}}), encoding='utf-8')
+    started, found = time.monotonic(), {}
+    for prefix, paths in stryker.group(sorted({t[0] for t in targets})).items():
+        project, tests = stryker.PROJECTS[prefix]
+        if stryker.switch_to_mtp(clone, tests) is None:
+            raise ToolError(f'{tests} : moteur de test inconnu, le score ne voudrait rien dire')
+        spans = [path + span((clone / path).read_bytes().decode('utf-8-sig'), first, last)
+                 for path, first, last in targets if path in paths]
+        run_out = out / Path(tests).stem
+        code, log = stryker.run_stryker(exe, (clone / tests).parent, project, spans, prefix, run_out, config,
+                                        args.minutes * 60 - (time.monotonic() - started))
+        report = stryker.find_report(run_out)
+        if code != 0 or report is None:
+            raise ToolError(f"Stryker {'arrêté à la borne de durée' if code is None else 'en erreur'} sur {tests} ; voir {run_out}.log")
+        results = stryker.parse_report(json.loads(report.read_text(encoding='utf-8')), clone)
+        wrong = stryker.false_zero(log, results)
+        if wrong:
+            raise ToolError(f'{tests} : {wrong}')
+        found |= results
+    if not found:
+        raise ToolError('aucun mutant produit : vérifier les lignes visées')
+    result = {'version': version, 'secondes': round(time.monotonic() - started), 'cibles': args.cible, 'fichiers': found}
+    (base / 'mutation.json').write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding='utf-8')
+    print(mutation_text(result))
+    return 0
+
+
+# ---------------------------------------------------------------- filet
+
+FAILED = re.compile(r'^\s*(?:Failed|Échec|\[xUnit\.net [^\]]+\])\s+(\S+\.\S+?)(?:\(.*)?\s*\[(?:FAIL|[\d<].*)\]', re.M)
+
+
+def build(clone: Path, projects: list[str]) -> None:
+    for project in projects:  # l'un après l'autre : ils partagent les mêmes obj/
+        r = subprocess.run(['dotnet', 'build', str(clone / 'tests' / project), '-v', 'q', '-nologo', '-clp:ErrorsOnly'],
+                           capture_output=True, text=True, encoding='utf-8', errors='replace')
+        if r.returncode:
+            raise ToolError(f'build de {project} en échec\n' + (r.stdout + r.stderr)[-2000:])
+
+
+def failures(text: str) -> list[str]:
+    return sorted(set(FAILED.findall(text)))
+
+
+def chosen_defects(base: Path, names: list[str] | None) -> dict[str, str]:
+    """Les sabotages des règles, et les survivants de Stryker retenus, écrits en `survivants/S1.diff`."""
+    store = base / 'sabotages.json'
+    found = {k: v['diff'] for k, v in json.loads(store.read_text(encoding='utf-8')).items()} if store.is_file() else {}
+    found |= {f.stem: f.read_text(encoding='utf-8') for f in sorted((base / 'survivants').glob('*.diff'))}
+    unknown = set(names or []) - set(found)
+    if unknown or not found:
+        raise ToolError(f'défaut inconnu : {", ".join(sorted(unknown))}' if unknown else 'aucun défaut enregistré : lancer run --sabotage')
+    return {k: v for k, v in found.items() if not names or k in names}
+
+
+def filet(args) -> int:
+    """Remet chaque sabotage et joue les tests **existants** : une règle que rien ne garde a besoin d'un test."""
+    repo(args.perimetre)
+    base = copy_dir(args.perimetre)
+    defects = chosen_defects(base, args.defauts)
+    clone, out = fresh_clone(args.perimetre, 'filet'), base / 'sorties' / 'filet'
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    plans = [(t.split(':', 1) + [None])[:2] for t in args.tests]
+
+    def round_(name: str) -> dict:
+        build(clone, [p for p, _ in plans])
+        jobs = []
+        for project, classes in plans:  # puis ensemble : rien n'est plus écrit
+            cmd = ['dotnet', 'test', str(clone / 'tests' / project), '--no-build', '-nologo']
+            if classes:
+                cmd += ['--filter', '|'.join(f'FullyQualifiedName~{c}' for c in classes.split('|'))]
+            log = out / f'{name}-{project}.log'
+            with log.open('w', encoding='utf-8') as f:
+                jobs.append((project, log, subprocess.Popen(cmd, stdout=f, stderr=subprocess.STDOUT)))
+        codes = [(project, log, job.wait()) for project, log, job in jobs]
+        red = {}
+        for project, log, code in codes:
+            text = log.read_text(encoding='utf-8', errors='replace')
+            failed = failures(text)
+            if bool(code) != bool(failed) or not re.search(r'(?:Passed|Failed|Réussi|Échec)!\s+-', text):
+                raise ToolError(f'{name} : {project} sans résultat lisible (code {code}) ; voir {log}')
+            red |= {f: project for f in failed}
+        return red
+
+    normal = round_('intact')  # un rouge déjà présent sans défaut ne garde rien
+    store = base / 'filet.json'
+    result = json.loads(store.read_text(encoding='utf-8')) if store.is_file() else {}
+    for rule, diff in defects.items():
+        r = subprocess.run(['git', '-C', str(clone), 'apply', '--ignore-whitespace', '-'], input=diff, text=True,
+                           encoding='utf-8', capture_output=True)
+        if r.returncode:
+            raise ToolError(f'défaut {rule} : diff non applicable : {r.stderr[:300]}')
+        red = {t: p for t, p in round_(rule).items() if t not in normal}
+        git(clone, 'checkout', '--', 'src')
+        result[rule] = {'garde': bool(red), 'tests': red, 'joues': args.tests}
+        store.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding='utf-8')
+        print(f"{rule} : {'GARDÉ' if red else 'AUCUN TEST NE LE VOIT'} ({len(red)} rouges) {', '.join(list(red)[:5])}", flush=True)
+    return 0
+
+
 # ---------------------------------------------------------------- check
 
 def parse_rules(text: str) -> dict[str, str]:
     return {m[1]: m[2].split('|')[-1].strip() for m in RULE_ROW.finditer(text)}
+
+
+def check_net(rules: dict, broken: set, report: str, measured: bool, net: dict) -> list[str]:
+    """Le rapport dit aussi ce que les tests existants ne gardent pas : Stryker joué, défauts rejoués, manques nommés."""
+    errors = []
+    if not measured:
+        errors.append('Stryker non joué : lancer `epreuve.py mutation` sur les méthodes du périmètre')
+    for rule in sorted(set(rules) - broken - set(net)):
+        errors.append(f'{rule} : tenue, mais les tests existants n\'ont pas été éprouvés : lancer `epreuve.py filet`')
+    section = re.search(r'^## Tests à ajouter$(.*?)(?=^## |\Z)', report, re.M | re.S)
+    if not section:
+        return errors + ['section « ## Tests à ajouter » absente (écrire « Aucun » s\'il n\'en manque pas)']
+    for name in sorted(k for k, v in net.items() if not v['garde']):
+        if not re.search(rf'\b{name}\b', section[1]):
+            errors.append(f'{name} : aucun test ne le voit, et « Tests à ajouter » ne le nomme pas')
+    return errors
 
 
 def check_text(rules_text: str, report: str, results: dict, sabotages: dict, line_exists) -> list[str]:
@@ -385,6 +566,9 @@ def check(args) -> int:
 
     errors = check_text((folder / 'regles.md').read_text(encoding='utf-8'), (folder / 'rapport.md').read_text(encoding='utf-8'),
                         load('resultats.json'), load('sabotages.json'), line_exists)
+    broken = {k for r in load('resultats.json').values() for k, b in r['regles'].items() if b['ecarts']}
+    errors += check_net(parse_rules((folder / 'regles.md').read_text(encoding='utf-8')), broken,
+                        (folder / 'rapport.md').read_text(encoding='utf-8'), bool(load('mutation.json')), load('filet.json'))
     print('\n'.join('REFUS ' + e for e in errors) or 'rapport conforme')
     return 1 if errors else 0
 
@@ -394,7 +578,7 @@ def main(argv: list[str]) -> int:
         stream.reconfigure(encoding='utf-8', errors='replace')
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest='cmd', required=True)
-    c = {n: sub.add_parser(n) for n in ('prepare', 'carte', 'run', 'check', 'clean')}
+    c = {n: sub.add_parser(n) for n in ('prepare', 'carte', 'run', 'mutation', 'filet', 'check', 'clean')}
     for s in c.values():
         s.add_argument('perimetre')
     c['prepare'].add_argument('--refaire', action='store_true')
@@ -407,13 +591,17 @@ def main(argv: list[str]) -> int:
     c['run'].add_argument('--secondes', type=int, default=40)
     c['run'].add_argument('--sabotage', metavar='R1')
     c['run'].add_argument('--rejoue', type=int, metavar='GRAINE')
+    c['mutation'].add_argument('--cible', nargs='+', required=True)
+    c['mutation'].add_argument('--minutes', type=float, default=20)
+    c['filet'].add_argument('--tests', nargs='+', required=True)
+    c['filet'].add_argument('--defauts', nargs='+', metavar='R1', help='seulement ceux-là (R1 : sabotage, S1 : survivant)')
     c['check'].add_argument('--dossier', required=True)
     args = p.parse_args(argv)
     try:
         if args.cmd == 'clean':
             remove(copy_dir(args.perimetre))
             return 0
-        return {'prepare': prepare, 'carte': carte, 'run': run, 'check': check}[args.cmd](args)
+        return {'prepare': prepare, 'carte': carte, 'run': run, 'mutation': mutation, 'filet': filet, 'check': check}[args.cmd](args)
     except (ToolError, subprocess.CalledProcessError, OSError) as e:
         print(f'ERREUR {e}', file=sys.stderr)
         return 2

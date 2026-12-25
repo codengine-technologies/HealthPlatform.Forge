@@ -18744,3 +18744,5 @@
 {"ts":"2026-12-25T23:45:23+01:00","run_id":"-","type":"cmd","task":"task-613","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.application.tests --filter FullyQualifiedName~DeclaredIdentity","duration_ms":43046,"exit_code":1}
 {"ts":"2026-12-25T23:46:26+01:00","run_id":"-","type":"cmd","task":"task-613","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.application.tests","duration_ms":62746,"exit_code":0}
 {"ts":"2026-12-25T23:47:50+01:00","run_id":"-","type":"step","task":"task-613","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":4415263}
+{"ts":"2026-12-25T10:18:39+01:00","run_id":"-","type":"step_start","task":"epreuve-2026-12-24-rattachement-patient","step":"epreuve"}
+{"ts":"2026-12-25T11:12:59+01:00","run_id":"-","type":"step","task":"epreuve-2026-12-24-rattachement-patient","step":"epreuve","status":"ok","note":"Stryker et filet : 11 défauts sur 14 vus par les tests, 3 tests à ajouter","iterations":null,"duration_ms":3259893}
