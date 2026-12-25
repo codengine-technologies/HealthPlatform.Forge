@@ -3726,6 +3726,27 @@ validateur strict de `McpTestClient`. NJsonSchema seul accepte une date sans fus
   (motif et domaine seulement). L'humain tranche par le rattachement manuel, qui reste possible.
 - **Preuve** : `IdentityVigilanceEndToEndTests` (clé fausse, date contradictoire), rouges sur l'ancien rattachement ;
   `PatientIdentityCheckTests`.
+- **Occurrences** : 2 (task-612 : le prénom, troisième trait, n'était pas comparé ; voir l'entrée suivante)
+
+### trait-d-identite-toutes-les-valeurs — Un trait d'identité se compare avec toutes les valeurs du document, jamais avec la dernière lue
+
+- **Piège** : task-612. Le contrôle d'identité comparait le nom et la date de naissance, pas le prénom : le document d'un
+  proche, envoyé par erreur sous l'INS du patient, entrait seul dans sa fiche. Et le parseur CDA ne gardait que le
+  **dernier** prénom lu, alors qu'un document en porte plusieurs (prénom d'usage, premier prénom, liste des prénoms de
+  naissance). Comparer cette seule valeur aurait renvoyé à la main des documents bien rangés.
+- **Consigne** :
+  - un trait d'identité se compare avec **toutes** les valeurs du document ; une qui concorde suffit, une valeur absente
+    ne contredit pas ;
+  - un parseur garde toutes les valeurs d'un champ répétable, en plus de celle qui s'affiche ;
+  - une règle de comparaison (casse, accents, traits d'union, mots entiers) vit dans une seule fonction pure, couverte
+    par des tests de **propriétés** sur des cas générés à graine fixe (symétrie, réflexivité, invariance), en plus de la
+    table d'exemples ;
+  - avant de durcir un rattachement automatique, compter sur le corpus de test les documents « à intégrer » avant et
+    après.
+- **Preuve** : `PatientIdentityCheckTests`, `PatientFirstNamePropertyTests` et
+  `IdentityVigilanceEndToEndTests.ADocumentWithAnotherUsedFirstName_ButACommonBirthFirstName_IsFiled`, rouges quand seul
+  le prénom affiché est comparé.
+- **Origine** : task-612 (campagne `/epreuve` du 2026-12-24, règle R8)
 - **Occurrences** : 1
 
 ---
