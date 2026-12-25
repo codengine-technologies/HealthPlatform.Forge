@@ -4466,3 +4466,19 @@ citation, disparaissait de la bulle et de la citation d'une réponse, et le déc
 
 **Preuve** : `ConversationRulesTests.Split_ALabelledLineOfTheAuthorAboveTheQuote_…` et
 `ConversationEndToEndTests.ALabelledLineOfTheAuthorNextToTheQuote_IsInTheBubble_AndInTheReplyQuote`, rouges sur l'ancien code.
+
+---
+
+## format-a-positions-fixes-recale — un format lu à positions fixes se recale sur un champ vérifiable, et sa fin se cherche jusqu'au bout
+
+**Occurrences : 1** (task-611 — `HprimReader` : une ligne vide en tête décalait tout l'en-tête, donc une fausse identité ; un
+`****FIN****` sur la dernière ligne, ou un second fichier après `****FINFICHIER****`, faisait disparaître un patient)
+
+Un fichier reçu d'un tiers n'a pas toujours sa forme idéale. Une position fixe ne prouve rien par elle-même.
+
+**Consigne** :
+- avant de lire un bloc à positions fixes, vérifier qu'un champ de forme connue (une date) y tombe bien ; une ligne vide en
+  trop se saute seulement si le bloc devient ainsi plausible ;
+- un marqueur de fin sur la **dernière** ligne compte comme ailleurs, et ce qui suit une fin de fichier se lit ou se compte ;
+- un bloc ne traverse jamais une fin : ni son en-tête, ni son texte ;
+- tester avec **deux** patients fictifs aux valeurs différentes, chaque marqueur et chaque fin de ligne (`\n`, `\r\n`, `\r`).

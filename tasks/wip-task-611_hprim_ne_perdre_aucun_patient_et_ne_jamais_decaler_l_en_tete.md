@@ -104,3 +104,64 @@ modifié.
 - Les messages déjà analysés ne sont pas relus : la correction vaut pour les fichiers lus après elle. Une reprise de
   l'existant serait une autre task.
 - Pas de nouveau scénario e2e : le parcours de lecture ne change pas.
+
+## Branches
+
+- `api-mail` (pushed) : fix/hpf-task-611-hprim-ne-perdre-aucun-patient-et-ne — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-611-hprim-ne-perdre-aucun-patient-et-ne
+
+## Develop log
+
+- Repos touched : api-mail. DTOs : aucun changement. Interop : aucun changement.
+- Serena : utilisé (2 recherches : appelants de `HprimReader.Read` et de `HasEndOfResultFrom`). Seul appelant de production :
+  `HprimMedicalDocuments.FromFiles`.
+- **Correctif** (`src/Application/Hprim/HprimReader.cs`) :
+  - F1 : la fin de résultat est cherchée jusqu'à la dernière ligne du fichier.
+  - F2 : la lecture continue après `****FINFICHIER****` si la suite a un en-tête plausible et une fin de résultat. Sinon elle est
+    ignorée et comptée.
+  - F3 : parmi les lignes vides qui précèdent un en-tête, le calage qui donne le plus de dates l'emporte. Sans aucune date,
+    l'en-tête se lit comme avant.
+  - Règle 6 : ni un en-tête ni un texte ne traverse un marqueur de fin. Sans cela, reprendre après `****FINFICHIER****` aurait pu
+    donner les valeurs du fichier suivant au patient précédent.
+- **Écart assumé** : des lignes vides seules avant `****FINFICHIER****` ne comptent plus comme données ignorées (compteur seul).
+- **Tests unitaires** (`HprimReaderDamagedFileTests`) : F1, F2, F3 en tête et entre deux patients, × `****FIN****` / `***FIN***`, ×
+  `\n` / `\r\n` / `\r`. **Vus rouges sur le code d'avant : 33 échecs**, verts après (177 tests HPRIM). Données parasites après
+  `****FINFICHIER****` : vues rouges aussi.
+- **Tests d'intégration (règle 1b)**, `HprimReceptionEndToEndTests`, route `GET mail/folders/{dossier}/emails/content/{uid}` :
+  - `AnHprimEndingWithoutEndOfFile_GivesOneDocumentPerPatient_EachWithItsOwnPotassium` : rouge avant (1 document au lieu de 2) ;
+  - `AnHprimWithBlankLinesBeforeItsHeaders_GivesOneDocumentPerPatient_EachUnderItsOwnIdentity` : rouge avant (aucun document au nom
+    du premier patient).
+- **`EssaiFuzz-HprimFuzz` rejoué** dans une copie jetable, 200 000 fichiers, mêmes graines, avant → après :
+
+  | Constat | Avant | Après |
+  |---|---|---|
+  | Résultats perdus, seul défaut « sans FINFICHIER » | 3 945 | 0 |
+  | Résultats perdus, seul défaut « FINFICHIER entre deux patients » | 3 961 | 0 |
+  | Identité fausse, seul défaut « ligne vide en tête » | 5 933 | 0 |
+  | Combinaisons de ces trois défauts | 6 323 constats | 0 |
+  | Tous défauts : résultats perdus | 22 631 | 3 098 |
+  | Tous défauts : identité fausse | 22 212 | 6 227 |
+  | Tous défauts : résultats sous un autre patient | 902 | 985 |
+
+  **La dernière ligne monte, et c'est à savoir.** Les 985 cas ont tous un `****FIN****` retiré ou abîmé : c'est F8, exclu de la
+  task. La hausse vient de fichiers à deux défauts, dont le patient concerné était auparavant perdu ou mal nommé, et est
+  maintenant lu.
+- **Fichiers bien formés** : 50 000 fichiers générés, lecteur d'avant et d'après comparés, résultats et signal identiques (copie
+  jetable).
+- **Journaux** : `HprimReader` et `HprimMedicalDocuments` n'écrivent aucun journal ; seuls des compteurs sans donnée.
+- `contract_impact.py check` : aucun impact (api-mcp, client-mobile, client-angular).
+- Passe qualité : relecture des quatre axes de `/simplify` faite sans sous-agents (consigne du brief de pilotage), rien à appliquer.
+- frontend-design : sans objet.
+- Prévention : `conventions/csharp.md`, « format-a-positions-fixes-recale ».
+- Commit : api-mail b20c3227. Build : 0 erreur, 0 avertissement. Suite complète verte : application 5 085, domain 432, infrastructure 766,
+  api 1 554, intégration 1 747 réussis (en trois lots simultanés, 18 ignorés déjà marqués). Green marked : api-mail.
+- Next step : /review task-611 --code
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-611 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 31 s | — | — | — | — |
+| /develop | ok | 37 min 16 s | 1 (34 s) | 4 (29 min 38 s) | — | api-mail 1B/4T |
+| **Total cycle** | | **37 min 47 s** | **1 (34 s)** | **4 (29 min 38 s)** | **0 (0.0 s)** | |

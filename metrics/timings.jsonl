@@ -18554,3 +18554,11 @@
 {"ts":"2026-12-25T10:10:01+01:00","run_id":"-","type":"step","task":"epreuve-2026-12-25-chat-ia","step":"epreuve","status":"ok","note":"règles proposées","iterations":null,"duration_ms":159416}
 {"ts":"2026-12-25T10:03:44+01:00","run_id":"-","type":"step_start","task":"task-610","step":"merge"}
 {"ts":"2026-12-25T10:09:46+01:00","run_id":"-","type":"step","task":"task-610","step":"merge","status":"ok","note":"","iterations":null,"duration_ms":361757}
+{"ts":"2026-12-25T19:16:46+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-611","step":"start","status":"ok","note":"","iterations":null,"duration_ms":31303}
+{"ts":"2026-12-25T19:16:50+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-611","step":"develop"}
+{"ts":"2026-12-25T19:20:00+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-611","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.application.tests --filter FullyQualifiedName~Hprim","duration_ms":56341,"exit_code":1}
+{"ts":"2026-12-25T19:21:35+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-611","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.integration.tests --filter FullyQualifiedName~HprimReceptionEndToEnd","duration_ms":91313,"exit_code":1}
+{"ts":"2026-12-25T19:22:48+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-611","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.application.tests --filter FullyQualifiedName~Hprim","duration_ms":32226,"exit_code":0}
+{"ts":"2026-12-25T19:26:19+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-611","step":"develop","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln","duration_ms":34842,"exit_code":0}
+{"ts":"2026-12-25T19:53:16+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-611","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"-","cmd":"bash /tmp/full611.sh","duration_ms":1598526,"exit_code":0}
+{"ts":"2026-12-25T19:54:06+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-611","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":2236094}
