@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques, backlog, dette, audit qualité.
 > **Document frère (vue produit / direction)** : [`E009-messagerie-securisee-sante.md`](./E009-messagerie-securisee-sante.md)
-> **Dernière mise à jour** : 2026-12-21 (v1.125)
+> **Dernière mise à jour** : 2026-12-25 (v1.126)
 >
 > **Continuité de l'historique** : les sauts de numérotation entre task-094,
 > task-153 et task-175 ne sont **pas** un retard de documentation. Sur la plage
@@ -809,6 +809,15 @@
   - changement visible sur le CDA dans weda2 ;
   - conflit d'un fichier de test avec task-391 (#318) : résolu le 2026-10-27 par un merge de `develop` dans la branche, suites et e2e rejoués verts. Mergé le même jour (`api-mail` `3ef4d75e`, `client-mobile` `053ff53a`) ;
   - divergence E2E-MAILBOX-002 signalée « à retirer » par la porte.
+
+### v1.126 — HPRIM : ne perdre aucun patient et ne jamais décaler l'en-tête — task-611
+
+- [api-mail #448](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/448) (`awaiting-human-merge`), commit `f9b70ae5`. Origine : essai de fichiers abîmés du 2026-12-24, cas F1, F2 et F3. Aucun contrat, paquet ni client modifié.
+- `src/Application/Hprim/HprimReader.cs`. F1 : la marque de fin de résultat est reconnue sur la dernière ligne du fichier. F2 : la lecture reprend après `****FINFICHIER****` quand un en-tête plausible et une fin de résultat suivent. F3 : parmi les lignes vides de tête, l'en-tête commence au décalage qui donne le plus de dates lisibles, le plus petit en cas d'égalité. Ni l'en-tête ni le texte ne franchissent une marque de fin. Un fichier sans aucun en-tête entier est refusé (`TooShort`). Le caractère de fin DOS est retiré en fin de contenu.
+- Tests vus rouges : `HprimReaderDamagedFileTests` (unitaires) et quatre cas de `HprimReceptionEndToEndTests`, de la réception à la réponse HTTP. Convention `format-a-positions-fixes-recale` ajoutée à `conventions/csharp.md`.
+- Rejeu de 200 000 fichiers abîmés générés. Pour F1, F2 et F3, seuls ou combinés : aucune perte ni fausse identité. Tous défauts confondus : pertes de 22 631 à 3 139, fausses identités de 22 212 à 6 086, résultats placés sous un autre patient de 902 à 985.
+- **Reste ouvert** : ce dernier cas vient d'une marque `****FIN****` absente ou abîmée (F8), hors périmètre de la task. Suggestion S6 non bloquante : un caractère DOS invisible peut rester devant le nom du laboratoire quand deux fichiers DOS sont accolés.
+- 9 600 réussites, 19 tests ignorés, aucun échec. SonarQube OK, couverture du nouveau code de 98,8 % à 98,9 %, aucune nouvelle issue. Mesure par mutation sans score (borne de 20 minutes atteinte). Socle vert sur les deux clients. Revue approuvée après deux reprises.
 
 ### v1.125 — Remise des pièces jointes sans nom — task-579
 
@@ -2181,6 +2190,7 @@ Audit grep complémentaires pour les couches 2 / 2bis / 3 (tasks 021 / 022 / 023
 
 | Task | Apport principal | Règles touchées |
 |------|------------------|-----------------|
+| task-611 | Lecture HPRIM : dernier patient conservé sans marque de fin de fichier, reprise après une fin de fichier intermédiaire, en-tête recalé malgré des lignes vides. [api-mail #448](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/448). | Aucune règle clôturée |
 | task-579 | Remise intégrale des pièces sans nom avec un nom de secours. [api-mail #429](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/429). | Aucune règle clôturée |
 | task-578 | Envoi du brouillon interrompu si le corps est illisible, sans perte de la version enregistrée. [api-mail #426](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/426). | Aucune règle clôturée |
 | task-535 | **Le fichier HPRIM `.hpm` joint se lit à l'écran, accents justes (weda2 et mobile).** Aperçu texte d'un `.hpm` quel que soit le type MIME ; décodage aligné sur `HprimReader` (UTF-16, UTF-8, windows-1252, Mac Roman, DOS 850) ; aucun changement d'API ; scénario E2E-ATTACH-002. | — |

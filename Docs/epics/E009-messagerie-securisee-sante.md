@@ -4,7 +4,7 @@
 > **Modèle** : hand-crafted
 > **Version** : 1.95
 > **Auteur** : Pascal Cabanel
-> **Dernière mise à jour** : 2026-12-21 (pièces jointes sans nom — task-579)
+> **Dernière mise à jour** : 2026-12-25 (résultats de laboratoire à plusieurs patients — task-611)
 > **Audience** : PO, médecin, direction produit, conformité.
 > **Document frère (vue ingénierie / dette / audit)** : [`E009-Changelogs.md`](./E009-Changelogs.md)
 
@@ -60,7 +60,7 @@
 - [Annexes](#annexes)
   - [A. Sources documentaires](#a-sources-documentaires)
   - [B. Table de correspondance REM Ségur ↔ Ref#2](#b-table-de-correspondance-rem-ségur--ref2)
-- [État de couverture (2026-12-21)](#état-de-couverture-2026-12-21)
+- [État de couverture (2026-12-25)](#état-de-couverture-2026-12-25)
 - [Synthèse fonctionnelle des changelogs](#synthèse-fonctionnelle-des-changelogs)
 
 <!-- toc:end -->
@@ -1003,7 +1003,7 @@ Les règles `RG-E009-084` à `RG-E009-089` sont propres à ENS Mon espace santé
 
 ---
 
-## État de couverture (2026-12-21)
+## État de couverture (2026-12-25)
 
 > Photographie de l'état actuel de l'EPIC, feature par feature. Le détail ingénierie de chaque task contributive (numéros de PR, NuGet, tests, audit grep) est dans [`E009-Changelogs.md`](./E009-Changelogs.md), annexe C.
 
@@ -1024,6 +1024,8 @@ Les règles `RG-E009-084` à `RG-E009-089` sont propres à ENS Mon espace santé
 | E009-F013 | 🟢 Implémenté | 100% — chat multi-emails avec contexte, résumés, tags, recherche sémantique, plugin 5 actions ; recherche exhaustive et fiable : pannes signalées, chaque filtre appliqué — task-338 | task-192, task-338 |
 | E009-F014 | 🟢 Implémenté | 100% — CRUD signatures HTML, signature par défaut, éditeurs sur les deux frontends | — |
 | E009-F015 | 🟢 Implémenté | 100% — CRUD modèles par catégorie, 4 endpoints IA, éditeurs sur les deux frontends | — |
+
+**Résultats de laboratoire (E009-F002)** — Dans un fichier HPRIM, chaque patient garde son compte rendu sous sa propre identité, même si la fin du fichier est incomplète ou si des lignes vides s'y sont glissées (task-611).
 
 **Pièces jointes (E009-F006)** — Quand un fichier joint n’a pas de nom, la messagerie lui attribue un nom générique et transmet son contenu intact au destinataire (task-579).
 
@@ -1055,6 +1057,11 @@ Cette synthèse digère l'historique des versions en langage produit. Le détail
 > automatiquement au retour de la connexion », c'est cette description qui fait foi.
 
 ### Fonctionnalités métier
+
+- **v1.126 — Aucun patient n'est oublié dans un fichier de laboratoire mal terminé** (task-611).
+  Quand un fichier HPRIM contient plusieurs patients, chacun a son compte rendu, même s'il manque la fin du fichier ou si le laboratoire a mis plusieurs fichiers bout à bout.
+  Des lignes vides en trop avant un patient ne décalent plus son nom ni sa date de naissance.
+  **Ce qui reste à savoir** : si la séparation entre deux patients manque ou est abîmée, leurs résultats peuvent encore être mélangés. En cas de doute, ouvrez le fichier joint au message.
 
 - **v1.125 — Une pièce jointe sans nom arrive avec le courrier** (task-579).
   Le destinataire la reçoit sous le nom `piece-jointe.bin`, y compris si vous envoyez le courrier depuis vos brouillons.
