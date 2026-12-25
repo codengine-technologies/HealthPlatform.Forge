@@ -3789,6 +3789,19 @@ validateur strict de `McpTestClient`. NJsonSchema seul accepte une date sans fus
 
 ---
 
+### cache-evince-par-tous-les-ecrivains — Une donnée mise en cache par un dépôt s'évince dans TOUS les dépôts qui l'écrivent
+
+- **Piège** : task-613 (revue). La fiche patient lue par INS est en cache cinq minutes, évincée par les seules écritures de
+  `PatientRepository`. L'ingestion (`MailRepository`) s'en remettait au TTL, sans dommage tant qu'elle ne changeait que l'adresse.
+  Dès qu'elle a réécrit le nom, la rédaction pouvait lire l'ancienne identité.
+- **Consigne** : avant d'écrire un champ nouveau dans une entité, chercher la clé de cache qui la porte (`RedisKeys`) et l'évincer
+  **après** la validation. Le tester avec le vrai cache : le substitut de la fixture est toujours vide, donc toujours vert.
+- **Preuve** : `DeclaredPatientIdentityEndToEndTests.TheOfficialIdentity_IsReadAtOnce_ByTheResolutionOfTheIns`.
+- **Origine** : task-613 (/review --code)
+- **Occurrences** : 1
+
+---
+
 ## html-stocke-assaini — Tout HTML rangé pour être resservi passe par `IHtmlBodySanitizer`, à l'écriture ET à la lecture
 
 **Occurrences : 1** (task-469, audit)

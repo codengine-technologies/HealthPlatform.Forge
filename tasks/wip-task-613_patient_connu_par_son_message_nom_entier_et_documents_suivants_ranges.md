@@ -220,6 +220,22 @@ passages suivants.
 `conventions/csharp.md` : « nom-affiche-non-decoupable ». `conventions/e2e.md` : ligne « Trous du filet ». `conventions/angular.md` :
 8e occurrence de « page-ionic-non-demontee », la task de stabilisation reste due.
 
+### Reprise 1 après /review
+| Constat | Correctif | Test | Rouge |
+|---|---|---|---|
+| **B1** document accordé sans nom de naissance ou sans prénom, non prouvé | aucun : la garde existait | `DeclaredPatientIdentityEndToEndTests.AReportWithoutABirthNameOrAFirstName_IsFiled_AndLeavesTheIdentityToTheNextReport` (2 cas) : rangé, fiche inchangée, puis identité fixée par le compte rendu suivant | les 2 cas, garde retirée (nom ou prénom vidé) |
+| **S3** fiche lue par son INS en cache, ancien nom servi jusqu'à 5 minutes | `MailRepository` évince la fiche après la validation, pour toute fiche réécrite à la réception | `…TheOfficialIdentity_IsReadAtOnce_ByTheResolutionOfTheIns` (`POST /patients/resolve`, vrai cache Redis) | oui, éviction retirée (ancien nom rendu) |
+| **S5** valeurs des champs au journal d'un conflit | noms des champs seuls | `MailRepositoryCoverageTests.AddNewMail_PromotionConcurrencyConflictOnAPatient_LogsTheFieldNamesOnly` | oui |
+| **S6** coupe au milieu d'un caractère | recul d'un rang | `PatientMessageHelperTests.ParseDisplayName_NeverCutsACharacterInTwo` | oui |
+
+**S2 non corrigée, portée à l'arbitrage humain (H2)** : aucun type d'acte existant ne dit « identité de la fiche fixée ». Une trace
+propre demande une nouvelle valeur du contrat d'audit, donc un choix de produit, et non un simple correctif.
+
+**Prévention** : `conventions/csharp.md`, « cache-evince-par-tous-les-ecrivains ».
+**Suites** : api-mail 1 767 intégration (18 ignorés), 5 106 application, 1 555 api, 770 infrastructure, 432 domaine, 0 rouge. Commits
+`3e5e37c2` et `5352dfac` (un commentaire, build rejoué). Clients inchangés.
+Serena : non sollicité dans cette reprise, écrivains de la fiche listés par git grep.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -245,6 +261,10 @@ client-angular `75a8a8fe` (diff au-dessus de task-612).
   « LE GOFF, Marie » à la même INS, sur la seule particule. La règle 4, lue à la lettre, l'autorise. Recommandation : l'accepter,
   l'INS à clé juste et le prénom concordent déjà, et seules les fiches déjà tronquées sont exposées.
 
+- **H2** (constat S2, ajouté par la reprise) — le passage de l'identité déclarée à l'identité officielle n'a pas d'acte à lui au
+  journal. La réception et le traitement du document sont, eux, déjà tracés en acte système. Recommandation : l'accepter ici ; si
+  vous voulez un acte propre, une petite task ajoutera un type d'acte au contrat d'audit.
+
 #### Règle 1b
 | Comportement | Test d'intégration | Rouge |
 |---|---|---|
@@ -264,8 +284,8 @@ client-angular `75a8a8fe` (diff au-dessus de task-612).
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 07 s | — | — | — | — |
-| /develop | ok | 1 h 13 min | 8 (2 min 37 s) | 9 (29 min 34 s) | — | dtos-mss 1B/0T, api-mail 5B/5T, client-mobile 1B/3T, client-angular 1B/1T |
+| /develop | ok | 29 min 09 s | 15 (5 min 11 s) | 23 (47 min 37 s) | — | dtos-mss 1B/0T, api-mail 12B/19T, client-mobile 1B/3T, client-angular 1B/1T, reprise 1 |
 | /review-code | changes | 3 min 57 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 18 min** | **8 (2 min 37 s)** | **9 (29 min 34 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **34 min 14 s** | **15 (5 min 11 s)** | **23 (47 min 37 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (23 s), nuget-wait ×1 (19 s), restore ×1 (8.0 s)
