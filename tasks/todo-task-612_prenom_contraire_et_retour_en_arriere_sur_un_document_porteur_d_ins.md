@@ -81,6 +81,12 @@ jumeaux prénommés « Marie » et « Marie-Anne » s'accordent.
 - [ ] interop-cda : tous les prénoms du patient sont lus, avec le prénom gardé aujourd'hui inchangé ; tests sur les deux
       formes du constat 4, vus rouges
 - [ ] Tests unitaires de la règle du prénom, vus rouges : chaque ligne du tableau, prénom absent de chaque côté, accents
+- [ ] **Tests de propriété permanents** dans les tests unitaires d'api-mail : au moins 10 000 identités générées par
+      propriété, graine fixe affichée en cas d'échec, moins de 5 s en tout, sans nouveau paquet. Chacun vu rouge par un
+      défaut volontaire :
+      - aucun prénom commun → toujours contraire ; un prénom commun, même nom et même date → jamais contraire ;
+      - casse, accents, tirets, espaces et ordre des prénoms du document ne changent jamais le résultat ;
+      - un prénom absent ne rend jamais une identité contraire
 - [ ] **Corpus de test** : les documents d'un même patient s'accordent tous entre eux. Nombre de documents « à intégrer »
       avant → après au `## Develop log` ; toute hausse est expliquée
 - [ ] Test d'intégration de bout en bout (règle 1b), vu rouge : même INS, même nom, même date, prénom contraire → le

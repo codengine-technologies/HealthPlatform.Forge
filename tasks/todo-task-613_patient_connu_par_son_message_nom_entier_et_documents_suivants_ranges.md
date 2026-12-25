@@ -56,6 +56,12 @@ dans la case du nom de naissance (E4) ; l'affichage du nom de l'expéditeur dans
       mot, vide, espaces multiples. `ParseDisplayNameWithThreePartsKeepsFirstAndLast` fige le défaut : il est corrigé
 - [ ] Tests unitaires de la comparaison, vus rouges : nom en deux mots, prénom composé, nom avant prénom, nom d'usage,
       fiche déjà tronquée, nom contraire, prénom contraire
+- [ ] **Tests de propriété permanents** dans les tests unitaires d'api-mail : au moins 10 000 noms générés par propriété,
+      graine fixe affichée en cas d'échec, moins de 5 s en tout, sans nouveau paquet. Chacun vu rouge par un défaut
+      volontaire :
+      - aucun mot du nom affiché n'est perdu ;
+      - avant l'identité officielle, l'ordre des mots du nom affiché ne change jamais le résultat ;
+      - aucun nom commun, ou aucun prénom commun → toujours « à intégrer »
 - [ ] Test d'intégration de bout en bout (règle 1b), vu rouge : le message de « Marie LE GALL » puis son compte rendu
       arrivent ; la fiche lue par la route patient porte « LE GALL », sa date de naissance, et contient le compte rendu ; la
       file « à intégrer » ne le compte pas. Même preuve pour une fiche déjà tronquée et pour un nom d'usage
