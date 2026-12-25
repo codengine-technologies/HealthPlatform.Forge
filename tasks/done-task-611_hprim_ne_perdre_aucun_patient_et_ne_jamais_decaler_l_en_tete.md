@@ -60,20 +60,20 @@ modifié.
 
 ## Definition of Done
 
-- [ ] Tests unitaires de `HprimReader`, **vus rouges** puis verts : F1, F2, F3 en tête et F3 entre deux patients ; chaque
+- [x] Tests unitaires de `HprimReader`, **vus rouges** puis verts : F1, F2, F3 en tête et F3 entre deux patients ; chaque
       patient a son nom, sa date de naissance et son résultat
-- [ ] Mêmes tests avec `***FIN***`, et avec les fins de ligne `\n`, `\r\n` et `\r`
-- [ ] Tests de non-régression : données parasites après le dernier résultat (test existant inchangé), ligne d'adresse
+- [x] Mêmes tests avec `***FIN***`, et avec les fins de ligne `\n`, `\r\n` et `\r`
+- [x] Tests de non-régression : données parasites après le dernier résultat (test existant inchangé), ligne d'adresse
       vide dans l'en-tête, limite de 100 résultats, en-tête sans aucune date
-- [ ] Données parasites après `****FINFICHIER****` : ignorées et comptées, vu rouge
-- [ ] Test d'intégration de bout en bout (règle 1b), **vu rouge** : un message reçu avec le fichier du cas F1 rend, par la
+- [x] Données parasites après `****FINFICHIER****` : ignorées et comptées, vu rouge
+- [x] Test d'intégration de bout en bout (règle 1b), **vu rouge** : un message reçu avec le fichier du cas F1 rend, par la
       route de lecture du message, deux comptes rendus, chacun avec son patient et son potassium ; même preuve pour F3
-- [ ] `EssaiFuzz-HprimFuzz.cs.txt` rejoué dans une copie jetable : plus aucun résultat perdu quand le seul défaut est
+- [x] `EssaiFuzz-HprimFuzz.cs.txt` rejoué dans une copie jetable : plus aucun résultat perdu quand le seul défaut est
       « sans FINFICHIER » ou « FINFICHIER entre deux patients », plus aucune identité fausse quand le seul défaut est « ligne
       vide en tête ». Avant → après au `## Develop log`
-- [ ] Aucune ligne de journal ne contient un nom, un résultat ou un extrait du fichier
-- [ ] Aucun changement de contrat ; `contract_impact.py check` sans impact
-- [ ] Build et suite complète d'api-mail verts
+- [x] Aucune ligne de journal ne contient un nom, un résultat ou un extrait du fichier
+- [x] Aucun changement de contrat ; `contract_impact.py check` sans impact
+- [x] Build et suite complète d'api-mail verts
 
 ## Manual Test Plan
 
@@ -248,6 +248,15 @@ Relecteur : `reviewer`, sur api-mail 685a606c. Serena : utilisé (2 recherches).
 
 - Aucun.
 
+### Validation finale — APPROVED
+
+- Aucun code nouveau depuis l'approbation (f9b70ae5) ; `develop` déjà intégré.
+- Build + tests : vert de `/sonar` réutilisé (f9b70ae5). DOD : tous les points vérifiés. E2E : vert. Contrats : aucun impact.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/448 (`awaiting-human-merge`)
+
 ## Sonar log
 
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 98,9 %, 0 issue nouvelle, 0 correctif nécessaire.
@@ -314,4 +323,5 @@ Socle + 0 scénarios créés.
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 39 s | — | — | — | e2e ×2 (3 min 23 s) |
-| **Total cycle** | | **38 min 24 s** | **2 (1 min 30 s)** | **16 (1 h 23 min)** | **1 (1 min 12 s)** | |
+| /review | ok | 26 s | — | — | — | — |
+| **Total cycle** | | **38 min 51 s** | **2 (1 min 30 s)** | **16 (1 h 23 min)** | **1 (1 min 12 s)** | |
