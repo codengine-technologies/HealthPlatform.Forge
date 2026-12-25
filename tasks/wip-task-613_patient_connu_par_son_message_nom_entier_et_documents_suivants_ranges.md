@@ -133,8 +133,8 @@ dans la case du nom de naissance (E4) ; l'affichage du nom de l'expéditeur dans
 
 ## Develop log
 
-**Contrat** : `dtos-mss` 672 → **674.0.0** (`MailMedicalDocumentDto.PatientUsageNames`, branche paresseuse `edf13eb8`, paquet
-construit à la CI). `interop-cda` inchangé : il lisait déjà les noms d'usage.
+**Contrat** : `dtos-mss` 672 → **674.0.0** (`MailMedicalDocumentDto.PatientUsageNames`), puis **675.0.0** (acte d'audit) ; branche paresseuse, paquets
+construits à la CI. `interop-cda` inchangé : il lisait déjà les noms d'usage.
 
 **Commits** : api-mail `d8c19dd5` (paquet), `f786b070` (correctif et tests), `fc68cf72` (seed et catalogue e2e), `098aa4b0`
 (passe qualité), `fbbab538` (propriété durcie) ; client-mobile `bb3ee59` ; client-angular `75a8a8fe`.
@@ -236,6 +236,16 @@ propre demande une nouvelle valeur du contrat d'audit, donc un choix de produit,
 `3e5e37c2` et `5352dfac` (un commentaire, build rejoué). Clients inchangés.
 Serena : non sollicité dans cette reprise, écrivains de la fiche listés par git grep.
 
+### Après l'approbation (suggestions N1 et N2 du passage 2)
+- **N2** : `dtos-mss` 674 → **675.0.0** (`AuditActionType.PatientIdentityConfirmed = 80`, commit `1e4523c`, CI verte). `MailRepository`
+  trace un acte **système** après la validation : fiche, document et message, ni INS ni nom, famille `HealthDataAccess` (3 653 jours).
+  client-angular : libellé de l'acte dans le journal, valeur figée par test.
+- **N1** : `TheOfficialIdentity_IsReadAtOnce_…_AndTracedAsASystemAct` joue les deux chemins, en-tête lu d'abord et message
+  enregistré d'un bloc.
+- **Rouges** : éviction retirée du chemin « d'un bloc » → ancien nom rendu ; trace retirée de chaque chemin → aucune trace.
+- `AReportWithoutABirthName…` et la prévention de la reprise 1 sont inchangés. Le paragraphe « S2 non corrigée » ci-dessus est
+  donc dépassé.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -261,7 +271,7 @@ client-angular `75a8a8fe` (diff au-dessus de task-612).
   « LE GOFF, Marie » à la même INS, sur la seule particule. La règle 4, lue à la lettre, l'autorise. Recommandation : l'accepter,
   l'INS à clé juste et le prénom concordent déjà, et seules les fiches déjà tronquées sont exposées.
 
-- **H2** (constat S2, ajouté par la reprise) — le passage de l'identité déclarée à l'identité officielle n'a pas d'acte à lui au
+- ~~**H2**~~ **retiré au passage 2, corrigé** (constat S2, ajouté par la reprise) — le passage de l'identité déclarée à l'identité officielle n'a pas d'acte à lui au
   journal. La réception et le traitement du document sont, eux, déjà tracés en acte système. Recommandation : l'accepter ici ; si
   vous voulez un acte propre, une petite task ajoutera un type d'acte au contrat d'audit.
 
@@ -277,6 +287,15 @@ client-angular `75a8a8fe` (diff au-dessus de task-612).
 | Document sans nom de naissance ou sans prénom | aucun | **manque (B1)** |
 | Parcours médecin | E2E-PATIENT-008 v1, deux clients | oui |
 
+### Passage 2 (revue anticipée) — APPROVED
+Relecteur : `reviewer`. Serena : utilisé (4 recherches), complété par git grep. Relu : la reprise 1. `contract_impact.py check` : trois
+consommateurs sans impact. B1, S3, S5 et S6 corrigés, aucune récidive, aucun bloquant.
+`approved at` : api-mail `5352dfac`, dtos-mss `edf13eb8`, client-mobile `bb3ee59`, client-angular `75a8a8fe`.
+
+Suggestions corrigées après l'approbation, donc relues par la validation finale :
+- **N1** — l'éviction du cache pour un message neuf enregistré d'un bloc n'a pas de test.
+- **N2** — H2 n'est pas un arbitrage : la règle 14 demande un acte système explicite. Acte ajouté au contrat d'audit ; **H2 est retiré**.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-613 --sync` — ne pas éditer à la main)*
@@ -284,8 +303,8 @@ client-angular `75a8a8fe` (diff au-dessus de task-612).
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 07 s | — | — | — | — |
-| /develop | ok | 29 min 09 s | 15 (5 min 11 s) | 23 (47 min 37 s) | — | dtos-mss 1B/0T, api-mail 12B/19T, client-mobile 1B/3T, client-angular 1B/1T, reprise 1 |
-| /review-code | changes | 3 min 57 s | — | — | — | reprise 1 |
-| **Total cycle** | | **34 min 14 s** | **15 (5 min 11 s)** | **23 (47 min 37 s)** | **0 (0.0 s)** | |
+| /develop | ok | 19 min 26 s | 22 (7 min 16 s) | 25 (1 h 01 min) | — | dtos-mss 2B/0T, api-mail 17B/20T, client-mobile 1B/3T, client-angular 2B/2T, suggestions N1 N2 après approbation |
+| /review-code | ok | 2 min 07 s | — | — | — | — |
+| **Total cycle** | | **22 min 42 s** | **22 (7 min 16 s)** | **25 (1 h 01 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×1 (23 s), nuget-wait ×1 (19 s), restore ×1 (8.0 s)
+Autres commandes mesurées : lint ×1 (23 s), nuget-wait ×2 (32 s), restore ×2 (16 s)
