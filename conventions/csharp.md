@@ -3769,6 +3769,39 @@ validateur strict de `McpTestClient`. NJsonSchema seul accepte une date sans fus
 
 ---
 
+### nom-affiche-non-decoupable — Un nom affiché ne se découpe pas de façon sûre : garder tous les mots, attendre l'identité d'un document
+
+- **Piège** : task-613. Le nom affiché d'un message de patient (« Marie LE GALL ») était découpé en premier et dernier
+  mot. Le nom en deux mots était tronqué (« GALL »), et chaque compte rendu suivant, comparé strictement à cette fiche,
+  restait « à intégrer ». Un test unitaire figeait le défaut (« Jean-Pierre de la Croix » → « Croix »).
+- **Consigne** :
+  - rien, dans « Marie LE GALL » et « Jean Pierre MARTIN », ne dit où commence le nom : on garde **tous** les mots, et on
+    ne compare jamais une moitié du découpage comme si elle était sûre ;
+  - une identité tirée d'un texte libre est **déclarée** : la ligne le dit (`MailPatient.HasDeclaredIdentity`), elle se
+    compare mot à mot sans ordre (`DeclaredIdentity`), et la première source sûre qui s'accorde fixe l'identité ;
+  - un mot de la fiche ne sert jamais à la fois de nom et de prénom, sinon un proche s'accorde sur un seul mot ;
+  - une INS du domaine de **test** (OID `.10` / `.11`) n'est jamais comparée à la fiche : un test de vigilance
+    d'identité prend une INS fictive de type NIR (OID `.8`) à clé juste, sinon il est vert sans rien prouver.
+- **Preuve** : `DeclaredIdentityTests`, `DeclaredIdentityPropertyTests` et `DeclaredPatientIdentityEndToEndTests`, rouges
+  avec l'ancien découpage et la comparaison stricte.
+- **Origine** : task-613 (campagne `/epreuve` du 2026-12-24, constat E3)
+- **Occurrences** : 1
+
+---
+
+### cache-evince-par-tous-les-ecrivains — Une donnée mise en cache par un dépôt s'évince dans TOUS les dépôts qui l'écrivent
+
+- **Piège** : task-613 (revue). La fiche patient lue par INS est en cache cinq minutes, évincée par les seules écritures de
+  `PatientRepository`. L'ingestion (`MailRepository`) s'en remettait au TTL, sans dommage tant qu'elle ne changeait que l'adresse.
+  Dès qu'elle a réécrit le nom, la rédaction pouvait lire l'ancienne identité.
+- **Consigne** : avant d'écrire un champ nouveau dans une entité, chercher la clé de cache qui la porte (`RedisKeys`) et l'évincer
+  **après** la validation. Le tester avec le vrai cache : le substitut de la fixture est toujours vide, donc toujours vert.
+- **Preuve** : `DeclaredPatientIdentityEndToEndTests.TheOfficialIdentity_IsReadAtOnce_ByTheResolutionOfTheIns`.
+- **Origine** : task-613 (/review --code)
+- **Occurrences** : 1
+
+---
+
 ## html-stocke-assaini — Tout HTML rangé pour être resservi passe par `IHtmlBodySanitizer`, à l'écriture ET à la lecture
 
 **Occurrences : 1** (task-469, audit)
