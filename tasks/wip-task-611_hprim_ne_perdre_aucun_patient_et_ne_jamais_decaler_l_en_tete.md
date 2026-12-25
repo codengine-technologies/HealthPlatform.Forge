@@ -173,6 +173,17 @@ modifié.
   au hasard lues sans exception.
 - Tests HPRIM verts : 184 unitaires, 36 d'intégration. La suite complète est rejouée par `/sonar` ; vert non marqué ici.
 
+### Reprise 2 après /review
+
+- **B3** : à égalité de dates, le calage le plus bas l'emporte ; le bonus « naissance vide » est retiré (le test de S2 reste vert).
+  Vus rouges avant : `Read_SeveralBlankLines_AndOnlyTheBirthDate_…` (3, 4 et 12 lignes vides, en tête et entre deux patients) et
+  `Read_BlankLineAtTheTop_ADatedFileNumberAndASingleDate_…` (×2).
+- **S4** : le caractère de fin de fichier DOS est rogné en fin de contenu. Vu rouge :
+  `Read_DosEndOfFileStuckToTheLastEndOfResult_KeepsTheLastPatient`.
+- **S5** : commentaire du compteur corrigé. **S3** : écart assumé, noté au passage 2.
+- Prévention : la règle d'égalité est ajoutée à `format-a-positions-fixes-recale` (`conventions/csharp.md`).
+- Tests HPRIM verts : 191 unitaires, 36 d'intégration. Suite complète rejouée par `/sonar` ; vert non marqué ici.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -226,6 +237,6 @@ Relecteur : `reviewer`, sur api-mail 685a606c. Serena : utilisé (2 recherches).
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 31 s | — | — | — | — |
-| /develop | ok | 7 min 37 s | 1 (34 s) | 6 (35 min 01 s) | — | api-mail 1B/6T |
+| /develop | ok | 3 min 24 s | 1 (34 s) | 9 (38 min 12 s) | — | api-mail 1B/9T |
 | /review-code | changes | 2 min 10 s | — | — | — | reprise 2 |
-| **Total cycle** | | **10 min 18 s** | **1 (34 s)** | **6 (35 min 01 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **6 min 06 s** | **1 (34 s)** | **9 (38 min 12 s)** | **0 (0.0 s)** | |

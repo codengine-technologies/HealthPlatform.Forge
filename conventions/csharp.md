@@ -4478,7 +4478,7 @@ Un fichier reçu d'un tiers n'a pas toujours sa forme idéale. Une position fixe
 
 **Consigne** :
 - avant de lire un bloc à positions fixes, vérifier qu'un champ de forme connue (une date) y tombe bien ; une ligne vide en
-  trop se saute seulement si le bloc devient ainsi plausible ;
+  trop se saute seulement si le bloc devient ainsi plausible. À égalité, le calage le plus **bas** l'emporte (revue de task-611) ;
 - un marqueur de fin sur la **dernière** ligne compte comme ailleurs, et ce qui suit une fin de fichier se lit ou se compte ;
 - un bloc ne traverse jamais une fin : ni son en-tête, ni son texte ;
 - tester avec **deux** patients fictifs aux valeurs différentes, chaque marqueur et chaque fin de ligne (`\n`, `\r\n`, `\r`).
