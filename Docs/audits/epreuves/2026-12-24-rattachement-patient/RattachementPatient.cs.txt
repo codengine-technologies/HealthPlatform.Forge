@@ -1,0 +1,416 @@
+using System.Globalization;
+using System.Net;
+using System.Text;
+using Epreuves;
+using HealthPlatform.Dtos.Mss;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using mss.mail.application.Services.Repository;
+using mss.mail.Domain.Entities.MailDb;
+using mss.mail.domain.Enums;
+using mss.mail.Domain.Rules;
+using mss.mail.integration.tests.Fixtures;
+using Xunit;
+
+namespace mss.mail.integration.tests.UseCases;
+
+/// <summary>Épreuve « rattachement-patient » du 2026-12-24 : règles R1 à R8 de regles.md.</summary>
+public sealed partial class PatientFolderEndToEndTests
+{
+    private const string Classement = "Classement";
+
+    private sealed record Personne(string Nom, string NomUsage, string Prenom, DateTime Naissance, string Ins);
+
+    /// <summary>Un document reçu : ce qu'il porte, et à qui il est vraiment.</summary>
+    private sealed class Recu
+    {
+        public required string Forme;
+        public required string MessageId;
+        public required string DocumentId;
+        public string? Ins;
+        public string? Oid;
+        public string? Nom;
+        public string? Prenom;
+        public DateTime? Naissance;
+        public string? Expediteur;           // non nul : message envoyé par le patient
+        public string Dossier = Inbox;
+        public uint Uid = (uint)TestUid.Next();
+        public Guid Id;
+        public Guid? Fiche;                  // dernier rattachement observé
+        public string? Auteur;               // dernier auteur manuel observé
+        public bool Touche;                  // rattaché ou détaché à la main
+    }
+
+    private sealed record Fiche(Guid Id, string? Ins, string? Oid, string? Nom, string? Prenom, DateTime? Naissance);
+
+    private static readonly string[] Formes =
+        ["complet", "numéro sans type", "numéro d'un type inconnu", "identité provisoire", "date absente", "nom d'usage", "message du patient"];
+
+    [Fact]
+    public async Task Epreuve_Rattachement()
+    {
+        await using var a = await StartAsync();
+        await using var b = await StartAsync();
+        (a.Nom, b.Nom) = ("TITULAIRE", "DELEGUE");
+        await new Epreuve("rattachement").JouerAsync(async cas =>
+        {
+            if (cas.Hasard.Next(3) == 0) { await OrdreDArriveeAsync(cas, a); } else { await GestesAsync(cas, a, b); }
+        });
+    }
+
+    // ───────────── R4 : les mêmes documents d'un même patient, dans deux ordres ─────────────
+
+    private static async Task OrdreDArriveeAsync(Cas cas, Server a)
+    {
+        var formes = Enumerable.Range(0, cas.Hasard.Next(4) == 0 ? 3 : 2).Select(_ => cas.Parmi(Formes)).ToList();
+        var modele = Tirer(cas);
+        var classements = new List<string>();
+        foreach (var ordre in new[] { Enumerable.Range(0, formes.Count).ToList(), Enumerable.Range(0, formes.Count).Reverse().ToList() })
+        {
+            // La même patiente, sous un numéro neuf : les deux ordres ne se voient pas.
+            var patient = modele with { Ins = NumeroIns(cas) };
+            var recus = new Recu[formes.Count];
+            foreach (var i in ordre)
+            {
+                recus[i] = Document(cas, formes[i], patient);
+                await RecevoirAsync(a, recus[i]);
+                await RelireAsync(a, recus[i]);
+            }
+
+            var fiches = recus.Select(r => r.Fiche).Where(f => f is not null).Distinct().ToList();
+            // Classement comparable : par document, « à intégrer » ou le numéro de sa fiche (dans l'ordre des documents).
+            classements.Add(string.Join(", ", formes.Select((f, i) => $"{f} : {(recus[i].Fiche is { } id ? "fiche " + (fiches.IndexOf(id) + 1) : "à intégrer")}")));
+        }
+
+        cas.Raconter($"patient {modele.Prenom} {modele.Nom} (nom d'usage {modele.NomUsage})");
+        cas.Raconter($"ordre 1 → {classements[0]}");
+        cas.Raconter($"ordre 2 (inverse) → {classements[1]}");
+        var genre = string.Join(" + ", formes.Distinct().Order(StringComparer.Ordinal));
+        if (formes.Contains("message du patient")) { genre += modele.Nom.Contains(' ') ? " (nom en deux mots)" : " (nom en un mot)"; }
+        cas.Verifier("R4", classements[0] == classements[1], genre, () => "le classement dépend de l'ordre");
+    }
+
+    // ───────────── R1, R2, R3, R5, R6, R7, R8 : suites de gestes à deux personnes ─────────────
+
+    private static async Task GestesAsync(Cas cas, Server a, Server b)
+    {
+        var p1 = Tirer(cas);
+        var lien = cas.Parmi("inconnu", "même nom", "jumeau", "jumeau");
+        var p2 = Tirer(cas);
+        if (lien != "inconnu") { p2 = p2 with { Nom = p1.Nom, NomUsage = p1.NomUsage }; }
+        if (lien == "même nom" && p2.Naissance == p1.Naissance) { p2 = p2 with { Naissance = p1.Naissance.AddYears(-30) }; }
+        if (lien == "jumeau") { p2 = p2 with { Naissance = p1.Naissance }; }
+        if (Cle(p2.Prenom) == Cle(p1.Prenom)) { p2 = p2 with { Prenom = p1.Prenom == "Paul" ? "Lucie" : "Paul" }; }
+        cas.Raconter($"P1 {p1.Prenom} {p1.Nom} {p1.Naissance:yyyy-MM-dd} ; P2 ({lien}) {p2.Prenom} {p2.Nom} {p2.Naissance:yyyy-MM-dd}");
+
+        var recus = new List<Recu>();
+        for (var pas = 0; pas < 9; pas++)
+        {
+            var s = cas.Hasard.Next(2) == 0 ? a : b;
+            if (recus.Count < 2 || cas.Hasard.Next(10) < 3)
+            {
+                await NouveauAsync(cas, s, p1, p2, lien, recus);
+                continue;
+            }
+
+            var r = cas.Parmi(recus.ToArray());
+            switch (cas.Hasard.Next(6))
+            {
+                case 0 or 1: await RattacherAsync(cas, s, r, recus); break;
+                case 2: await DetacherAsync(cas, s, r); break;
+                case 3: await EnMemeTempsAsync(cas, a, b, r); break;
+                default:
+                    var touches = recus.Where(x => x.Touche).ToArray();
+                    await RevenirAsync(cas, s, touches.Length > 0 && cas.Hasard.Next(4) > 0 ? cas.Parmi(touches) : r);
+                    break;
+            }
+        }
+    }
+
+    private static async Task NouveauAsync(Cas cas, Server s, Personne p1, Personne p2, string lien, List<Recu> recus)
+    {
+        var (lui, autre) = cas.Hasard.Next(2) == 0 ? (p1, p2) : (p2, p1);
+        var forme = cas.Parmi(Formes);
+        var r = Document(cas, forme, lui);
+        var defaut = cas.Hasard.Next(8);
+        if ((defaut is 0 or 3 or 4) && forme != "message du patient")
+        {
+            r.Ins = autre.Ins;
+            r.Forme += $", numéro d'un autre patient ({lien})";
+        }
+        else if (defaut == 1 && forme != "message du patient")
+        {
+            r.Ins = cas.Parmi<string?>(null, "", "   ");
+            r.Forme = "sans INS";
+        }
+        else if (defaut == 2 && forme is "complet" or "date absente")
+        {
+            r.Ins = r.Ins![..13] + ((int.Parse(r.Ins[13..], CultureInfo.InvariantCulture) + 1) % 97).ToString("D2", CultureInfo.InvariantCulture);
+            r.Forme += ", clé fausse";
+        }
+
+        var numero = r.Ins?.Trim();
+        var avant = await FichesAsync(s, numero);
+        var nombre = await NombreDeFichesAsync(s);
+        cas.Raconter($"reçu D{recus.Count} [{r.Forme}] {r.Prenom} {r.Nom} {r.Naissance:yyyy-MM-dd} n°…{numero?[^Math.Min(4, numero.Length)..]}");
+        await RecevoirAsync(s, r);
+        recus.Add(r);
+        await RelireAsync(s, r);
+        await VisibleAsync(cas, s, r, "réception");
+        var apres = await FichesAsync(s, numero);
+        var rangee = apres.FirstOrDefault(f => f.Id == r.Fiche);
+        cas.Raconter($"   → {(rangee is null ? "à intégrer" : $"fiche de {rangee.Prenom} {rangee.Nom} {rangee.Naissance:yyyy-MM-dd}")}");
+
+        if (string.IsNullOrEmpty(numero))
+        {
+            cas.Verifier("R3", r.Fiche is null && await NombreDeFichesAsync(s) == nombre, "sans INS", () => "rattaché ou fiche créée");
+            return;
+        }
+
+        if (r.Expediteur is not null) { return; }
+        var controle = InsIdentityDomain.Classify(r.Oid) is InsDomainKind.QualifiedNir or InsDomainKind.ProvisionalNia;
+        var ancienne = avant.FirstOrDefault(f => f.Id == r.Fiche);
+        var contredites = avant.Where(f => Contredit(r, f)).ToList();
+        if (contredites.Count > 0)
+        {
+            cas.Verifier(controle ? "R1" : "R2", ancienne is null || !Contredit(r, ancienne), r.Forme,
+                () => $"{r.Prenom} {r.Nom} rangé chez {ancienne!.Prenom} {ancienne.Nom} ({ancienne.Naissance:yyyy-MM-dd})");
+        }
+
+        if (avant.Any(f => !Contredit(r, f) && PrenomContredit(r.Prenom, f.Prenom)))
+        {
+            cas.Verifier("R8", ancienne is null || Contredit(r, ancienne) || !PrenomContredit(r.Prenom, ancienne.Prenom), r.Forme,
+                () => $"{r.Prenom} {r.Nom} rangé chez {ancienne!.Prenom} {ancienne.Nom}");
+        }
+    }
+
+    private static async Task RattacherAsync(Cas cas, Server s, Recu r, List<Recu> recus)
+    {
+        var cibles = recus.Select(x => x.Fiche).Where(f => f is not null && f != r.Fiche).Distinct().ToArray();
+        if (cibles.Length == 0) { return; }
+        var cible = cas.Parmi(cibles)!.Value;
+        var perime = cas.Hasard.Next(4) == 0;
+        var attendu = perime ? (r.Fiche is null ? cible : cas.Hasard.Next(2) == 0 ? null : cible) : r.Fiche;
+        var (avant, auteurAvant) = (r.Fiche, r.Auteur);
+        var rep = await s.AttachAsync(r.Id, cible, attendu);
+        await RelireAsync(s, r);
+        cas.Raconter($"{s.Nom} rattache D{recus.IndexOf(r)}{(perime ? " depuis un écran périmé" : "")} => {(int)rep.StatusCode}");
+        await JugerGesteAsync(cas, s, r, rep, perime, "rattacher", cible, avant, auteurAvant);
+    }
+
+    private static async Task DetacherAsync(Cas cas, Server s, Recu r)
+    {
+        if (r.Fiche is null) { return; }
+        var perime = cas.Hasard.Next(4) == 0;
+        var (avant, auteurAvant) = (r.Fiche, r.Auteur);
+        var rep = await s.DetachAsync(r.Id, perime ? Guid.CreateVersion7() : r.Fiche.Value);
+        await RelireAsync(s, r);
+        cas.Raconter($"{s.Nom} détache [{r.Forme}]{(perime ? " depuis un écran périmé" : "")} => {(int)rep.StatusCode}");
+        await JugerGesteAsync(cas, s, r, rep, perime, "détacher", null, avant, auteurAvant);
+    }
+
+    private static async Task JugerGesteAsync(
+        Cas cas, Server s, Recu r, HttpResponseMessage rep, bool perime, string geste, Guid? voulu, Guid? avant, string? auteurAvant)
+    {
+        var ok = rep.StatusCode == HttpStatusCode.NoContent;
+        if (perime)
+        {
+            cas.Verifier("R7", !ok && r.Fiche == avant && r.Auteur == auteurAvant, $"{geste}, écran périmé", () => $"{(int)rep.StatusCode}, fiche changée : {r.Fiche != avant}");
+        }
+        else if (ok)
+        {
+            r.Touche = true;
+            cas.Verifier("R7", r.Fiche == voulu && r.Auteur == (voulu is null ? null : s.Nom), geste, () => $"auteur « {r.Auteur} » au lieu de « {s.Nom} »");
+        }
+        else
+        {
+            cas.Verifier("R7", r.Fiche == avant && r.Auteur == auteurAvant && rep.StatusCode == HttpStatusCode.Conflict, $"{geste}, refusé", () => $"{(int)rep.StatusCode}, fiche changée : {r.Fiche != avant}");
+        }
+
+        await VisibleAsync(cas, s, r, geste);
+    }
+
+    // Les deux personnes voient le même document, sans fiche ou rattaché à la main, et choisissent chacune la sienne.
+    private static async Task EnMemeTempsAsync(Cas cas, Server a, Server b, Recu r)
+    {
+        if (r.Fiche is not null && !(r.Touche && r.Auteur is not null)) { return; }
+        var depart = r.Fiche;
+        var quoi = depart is null ? "deux premiers rattachements en même temps" : "deux changements de patient en même temps";
+        var pour = await Task.WhenAll(a.SeedPatientAsync(NumeroIns(cas), InsIdentityDomain.NirQualified, "ChoixDeA"), b.SeedPatientAsync(NumeroIns(cas), InsIdentityDomain.NirQualified, "ChoixDeB"));
+        var reps = await Task.WhenAll(a.AttachAsync(r.Id, pour[0], depart), b.AttachAsync(r.Id, pour[1], depart));
+        await RelireAsync(a, r);
+        r.Touche |= reps.Any(x => x.IsSuccessStatusCode);
+        cas.Raconter($"{quoi} [{r.Forme}] => A {(int)reps[0].StatusCode}, B {(int)reps[1].StatusCode} ; gardé : {r.Auteur}");
+        if (reps.All(x => x.StatusCode == HttpStatusCode.Conflict))
+        {
+            // Rangé dans la fiche de son propre numéro : le changement à la main est refusé aux deux, et rien ne bouge.
+            cas.Verifier("R7", r.Fiche == depart, quoi + ", refusés aux deux", () => "refusés mais la fiche a changé");
+            return;
+        }
+
+        cas.Verifier("R7", reps.Count(x => x.StatusCode == HttpStatusCode.NoContent) == 1 && reps.Count(x => x.StatusCode == HttpStatusCode.Conflict) == 1,
+            quoi + ", " + (reps.Any(x => (int)x.StatusCode >= 500) ? "erreur 500 pour l'une" : reps.All(x => x.IsSuccessStatusCode) ? "les deux acceptés" : "autre"), () => "les deux rattachements ne sont pas départagés");
+        var coherent = r.Fiche == pour[0] ? r.Auteur == a.Nom : r.Fiche == pour[1] && r.Auteur == b.Nom;
+        cas.Verifier("R7", coherent, "auteur après deux gestes simultanés", () => $"fiche de {(r.Fiche == pour[0] ? "A" : "B")}, auteur {r.Auteur}");
+        await VisibleAsync(cas, a, r, "en même temps");
+    }
+
+    // Déplacé par un autre logiciel (nouveau dossier, nouvel UID), ou relu à l'identique.
+    private static async Task RevenirAsync(Cas cas, Server s, Recu r)
+    {
+        var (avant, auteur, ancienDossier, ancienUid) = (r.Fiche, r.Auteur, r.Dossier, r.Uid);
+        var comment = cas.Parmi("relu", "déplacé, ancien retiré d'abord", "déplacé, nouveau lu d'abord");
+        using var portee = s.OpenRequestScope();
+        var depot = (IMailRepository)portee.Resolve(typeof(IMailRepository));
+        if (comment == "relu")
+        {
+            await RecevoirAsync(s, r);
+        }
+        else
+        {
+            var (dossier, uid) = (r.Dossier == Inbox ? Classement : Inbox, (uint)TestUid.Next());
+            if (comment.Contains("retiré", StringComparison.Ordinal)) { await depot.DeleteMailsByUidsAsync(ancienDossier, [ancienUid]); }
+            (r.Dossier, r.Uid) = (dossier, uid);
+            await RecevoirAsync(s, r);
+            if (comment.Contains("nouveau", StringComparison.Ordinal)) { await depot.DeleteMailsByUidsAsync(ancienDossier, [ancienUid]); }
+        }
+
+        await RelireAsync(s, r);
+        cas.Raconter($"[{r.Forme}] {comment}");
+        if (r.Touche)
+        {
+            cas.Verifier("R5", r.Fiche == avant && r.Auteur == auteur, $"{(avant is null ? "détaché" : "rattaché")} à la main, {comment}",
+                () => $"{(r.Fiche == avant ? "même fiche" : r.Fiche is null ? "revenu dans « à intégrer »" : "autre fiche")}, auteur « {auteur} » → « {r.Auteur} »");
+            r.Touche = r.Fiche == avant;
+        }
+
+        await VisibleAsync(cas, s, r, comment);
+    }
+
+    // ───────────── outils ─────────────
+
+    // R6 : lu par l'API du dossier, sinon par le compteur « à intégrer » du message.
+    private static async Task VisibleAsync(Cas cas, Server s, Recu r, string moment)
+    {
+        bool visible;
+        if (r.Fiche is { } fiche)
+        {
+            visible = (await s.FolderAsync(fiche)).Contains(r.MessageId);
+        }
+        else
+        {
+            using var portee = s.OpenRequestScope();
+            var mail = await ((IMailRepository)portee.Resolve(typeof(IMailRepository))).GetMailAsync(r.Dossier, r.Uid, MailBuildType.WithContent);
+            visible = r.Id != Guid.Empty && mail?.PendingIntegrationsCount == 1;
+        }
+
+        cas.Verifier("R6", visible, moment, () => $"[{r.Forme}] absent de {(r.Fiche is null ? "la file « à intégrer »" : "son dossier patient")}");
+    }
+
+    private static async Task RecevoirAsync(Server s, Recu r)
+    {
+        using var portee = s.OpenRequestScope();
+        await ((IMailRepository)portee.Resolve(typeof(IMailRepository))).AddNewMail(Message(r));
+    }
+
+    private static async Task RelireAsync(Server s, Recu r)
+    {
+        await using var db = s.OpenPractitionerBase();
+        var lignes = await db.MailMedicalDocuments.AsNoTracking()
+            .Where(d => d.Mail.MessageId == r.MessageId && d.Mail.FolderPath == r.Dossier && d.Mail.Uid == (int)r.Uid)
+            .Select(d => new { d.Id, d.PatientId, d.ManualAttachedByLastName }).ToListAsync(Ct);
+        var ligne = lignes.Count == 1 ? lignes[0] : null;
+        (r.Id, r.Fiche, r.Auteur) = (ligne?.Id ?? Guid.Empty, ligne?.PatientId, ligne?.ManualAttachedByLastName);
+    }
+
+    private static async Task<List<Fiche>> FichesAsync(Server s, string? numero)
+    {
+        if (string.IsNullOrEmpty(numero)) { return []; }
+        await using var db = s.OpenPractitionerBase();
+        return await db.MailPatients.AsNoTracking().Where(p => p.Ins == numero)
+            .Select(p => new Fiche(p.Id, p.Ins, p.Oid, p.LastName, p.FirstName, p.Birthday)).ToListAsync(Ct);
+    }
+
+    private static async Task<int> NombreDeFichesAsync(Server s)
+    {
+        await using var db = s.OpenPractitionerBase();
+        return await db.MailPatients.CountAsync(Ct);
+    }
+
+    private static Personne Tirer(Cas cas)
+    {
+        var nom = cas.Parmi("LE GALL", "MARTIN", "DUPONT-MOREAU", "DE LA TOUR", "NGUYEN");
+        return new(nom, cas.Parmi("BERNARD", "PETIT"), cas.Parmi("Marie", "Marie-Claire", "Jean Pierre", "Paul", "Hélène"),
+            new DateTime(1930 + cas.Hasard.Next(90), 1 + cas.Hasard.Next(12), 1 + cas.Hasard.Next(28)), NumeroIns(cas));
+    }
+
+    private static string NumeroIns(Cas cas)
+    {
+        var nir = cas.Hasard.NextInt64(1_000_000_000_000L, 2_999_999_999_999L);
+        return $"{nir}{97 - (nir % 97):D2}";
+    }
+
+    private static Recu Document(Cas cas, string forme, Personne p)
+    {
+        var id = Guid.NewGuid().ToString("N");
+        var r = new Recu
+        {
+            Forme = forme, MessageId = $"<epreuve-{id}@test.example>", DocumentId = $"DOC-{id}",
+            Ins = p.Ins, Oid = InsIdentityDomain.NirQualified, Nom = p.Nom, Prenom = p.Prenom, Naissance = p.Naissance,
+        };
+        switch (forme)
+        {
+            case "numéro sans type": r.Oid = null; break;
+            case "numéro d'un type inconnu": r.Oid = "1.2.250.1.999.1"; break;
+            case "identité provisoire": r.Oid = InsIdentityDomain.NiaProvisional; break;
+            case "date absente": r.Naissance = null; break;
+            case "nom d'usage": r.Nom = p.NomUsage; break;
+            case "message du patient": (r.Oid, r.Expediteur) = (null, $"{p.Prenom} {p.Nom}"); break;
+        }
+
+        return r;
+    }
+
+    private static MailDto Message(Recu r) => new()
+    {
+        Uid = r.Uid,
+        MessageId = r.MessageId,
+        FolderPath = r.Dossier,
+        Subject = "Compte rendu",
+        From = r.Expediteur is null
+            ? new MailAddressDto { Address = "labo@test.example", Name = "Laboratoire" }
+            : new MailAddressDto { Address = $"{r.Ins}@patient.test.example", Name = r.Expediteur },
+        SentDate = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
+        IsFromPatient = r.Expediteur is not null,
+        PatientInsMatricule = r.Expediteur is null ? null : r.Ins,
+        To = [], Cc = [], Bcc = [], Attachments = [],
+        Content = new MailContentDto
+        {
+            Body = "corps",
+            ContentType = "text/plain",
+            MedicalDocuments = r.Expediteur is not null ? [] :
+            [
+                new MailMedicalDocumentDto
+                {
+                    DocumentId = r.DocumentId, DocumentTitle = "Compte rendu", PatientIns = r.Ins, PatientOid = r.Oid,
+                    PatientLastName = r.Nom, PatientFirstName = r.Prenom, PatientBirthDate = r.Naissance,
+                    Category = new DocumentCategoryDto(), Attachments = [],
+                },
+            ],
+        },
+    };
+
+    // Comparaison écrite ici, sans le code testé : casse, accents, tirets et espaces ne comptent pas.
+    private static string Cle(string? nom) => string.Concat((nom ?? "").Normalize(NormalizationForm.FormD)
+        .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark && char.IsLetterOrDigit(c))).ToUpperInvariant();
+
+    private static bool Contredit(Recu r, Fiche f) =>
+        (Cle(r.Nom).Length > 0 && Cle(f.Nom).Length > 0 && Cle(r.Nom) != Cle(f.Nom))
+        || (r.Naissance is { } n && f.Naissance is { } m && n.Date != m.Date);
+
+    private static bool PrenomContredit(string? a, string? b)
+    {
+        var (x, y) = (Cle(a), Cle(b));
+        return x.Length > 0 && y.Length > 0 && !x.Contains(y, StringComparison.Ordinal) && !y.Contains(x, StringComparison.Ordinal);
+    }
+}

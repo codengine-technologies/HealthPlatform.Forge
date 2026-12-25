@@ -1,0 +1,44 @@
+diff --git a/tests/mss.mail.integration.tests/UseCases/PatientFolderEndToEndTests.cs b/tests/mss.mail.integration.tests/UseCases/PatientFolderEndToEndTests.cs
+index 9b14efcc..0fa6d137 100644
+--- a/tests/mss.mail.integration.tests/UseCases/PatientFolderEndToEndTests.cs
++++ b/tests/mss.mail.integration.tests/UseCases/PatientFolderEndToEndTests.cs
+@@ -36,7 +36,7 @@ namespace mss.mail.integration.tests.UseCases;
+ /// arbitraire.</para>
+ /// </summary>
+ [Collection("UseCases")]
+-public sealed class PatientFolderEndToEndTests(UseCaseFixture fixture) : IntegrationTestBase
++public sealed partial class PatientFolderEndToEndTests(UseCaseFixture fixture) : IntegrationTestBase
+ {
+     // Une boîte à elle : ses fiches et ses documents ne se mêlent à aucune autre suite.
+     private const int UserIndex = 19;
+@@ -424,7 +424,20 @@ public sealed class PatientFolderEndToEndTests(UseCaseFixture fixture) : Integra
+             Client = app.GetTestClient();
+         }
+ 
+-        public FixtureRequestScope OpenRequestScope() => new(fixture.CreateScope(mailbox));
++        public string? Nom { get; set; }
++
++        public FixtureRequestScope OpenRequestScope()
++        {
++            var portee = fixture.CreateScope(mailbox);
++            if (Nom is not null)
++            {
++                var qui = portee.ServiceProvider.GetRequiredService<UserContextInfo>();
++                qui.PersonFirstName = "Essai";
++                qui.PersonLastName = Nom;
++            }
++
++            return new(portee);
++        }
+ 
+         /// <summary>Le puits d'audit du serveur : il enregistre les traces émises.</summary>
+         public IAuditService Audit { get; } = Substitute.For<IAuditService>();
+@@ -613,7 +626,7 @@ public sealed class PatientFolderEndToEndTests(UseCaseFixture fixture) : Integra
+         }
+ 
+         // La base DU PRATICIEN, celle que lisent ses dépôts (pas la base du gabarit de la fixture).
+-        private MailDataContext OpenPractitionerBase()
++        public MailDataContext OpenPractitionerBase()
+         {
+             using var scope = fixture.CreateScope(mailbox);
+             var userBase = scope.ServiceProvider.GetRequiredService<UserContextInfo>().ConnectionStringUser;
