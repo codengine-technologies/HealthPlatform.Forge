@@ -18699,3 +18699,8 @@
 {"ts":"2026-12-25T21:49:17+01:00","run_id":"-","type":"step_start","task":"task-612","step":"mutation"}
 {"ts":"2026-12-25T22:09:21+01:00","run_id":"-","type":"cmd","task":"task-612","step":"mutation","repo":"api-mail","kind":"mutation","label":"","cwd":".","cmd":"python3 Tools/mutation/mutation.py run --task task-612 --task-file tasks/wip-task-612_prenom_contraire_et_retour_en_arriere_sur_un_document_porteur_d_ins.md","duration_ms":1203193,"exit_code":0}
 {"ts":"2026-12-25T22:09:34+01:00","run_id":"-","type":"step","task":"task-612","step":"mutation","status":"ok","note":"partiel","iterations":null,"duration_ms":1217179}
+{"ts":"2026-12-25T22:09:39+01:00","run_id":"-","type":"step_start","task":"task-612","step":"lint-angular"}
+{"ts":"2026-12-25T22:10:17+01:00","run_id":"-","type":"cmd","task":"task-612","step":"lint-angular","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx nx run-many -t lint --projects=mss,mss-lib --parallel=2","duration_ms":36973,"exit_code":0}
+{"ts":"2026-12-25T22:11:17+01:00","run_id":"-","type":"cmd","task":"task-612","step":"lint-angular","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npm run build","duration_ms":35062,"exit_code":0}
+{"ts":"2026-12-25T22:13:00+01:00","run_id":"-","type":"cmd","task":"task-612","step":"lint-angular","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npm test","duration_ms":101934,"exit_code":0}
+{"ts":"2026-12-25T22:13:15+01:00","run_id":"-","type":"step","task":"task-612","step":"lint-angular","status":"ok","note":"","iterations":0,"duration_ms":215282}

@@ -388,6 +388,11 @@ Aucun survivant sur les lignes modifiées.
 
 Autres survivants (reste des fichiers modifiés) : 18.
 
+## Lint log
+
+- `/lint-angular` (e6cb6346) : `mss` et `mss-lib`, **0 erreur**, aucun avertissement sur les lignes de la task, 0 itération
+  de correctif. Build et suite complète verts, marqueur vert posé.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-612 --sync` — ne pas éditer à la main)*
@@ -399,6 +404,7 @@ Autres survivants (reste des fichiers modifiés) : 18.
 | /review-code | ok | 1 min 54 s | — | — | — | — |
 | /sonar | ok | 42 min 37 s | 2 (2 min 19 s) | 12 (50 min 16 s) | 3 (1 min 14 s) | 1 itération(s), api-mail 2B/12T |
 | /mutation | ok | 20 min 17 s | — | — | — | mutation ×1 (20 min 03 s), partiel |
-| **Total cycle** | | **1 h 37 min** | **17 (9 min 07 s)** | **55 (2 h 57 min)** | **3 (1 min 14 s)** | |
+| /lint-angular | ok | 3 min 35 s | 1 (35 s) | 1 (1 min 41 s) | — | client-angular 1B/1T |
+| **Total cycle** | | **1 h 40 min** | **18 (9 min 42 s)** | **56 (2 h 59 min)** | **3 (1 min 14 s)** | |
 
-Autres commandes mesurées : nuget-wait ×2 (2 min 01 s), restore ×1 (9.3 s)
+Autres commandes mesurées : lint ×1 (36 s), nuget-wait ×2 (2 min 01 s), restore ×1 (9.3 s)
