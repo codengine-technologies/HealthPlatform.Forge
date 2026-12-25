@@ -294,6 +294,14 @@ avec son bandeau « remplacé ». Choix : ne pas masquer dans le doute (task-193
 - **D** (seul le dernier prénom) : `PatientFirstNamePropertyTests.WithACommonFirstName_…`, `PatientIdentityCheckTests` (Jean-Pierre / Jean).
 - **Message de patient** (copie jetable) : `FolderOperationsEndToEndTests.APatientMessageWithAnInsDetachedByHand_StaysToIntegrate_…`.
 
+**Suggestions du passage 2, corrigées après l'approbation** (api-mail `1b3ed3a5`, client-mobile `c236d33`,
+client-angular `e6cb6346`), chacune vue rouge :
+- **R1** : `GetUidsWithOnlyDuplicateOrSupersededDocumentsAsync` ne lit que la génération courante du dossier. Le test par la
+  vraie réception ajoute un message d'une génération passée au même UID (rouge par mutation).
+- **R2** : le widget n'annonce plus « doublon » pour une copie seule dans sa fiche (`ACopyMovedToAnotherRecord_…`).
+- **R3** : clients, la question de « Changer de patient » ne change plus quand la fiche arrive après le clic.
+- **R4** : le compteur « à acquitter » passe de 1 à 2 quand la copie a sa propre fiche (rouge par mutation).
+
 **Prévention** : `conventions/csharp.md`, « lien-qui-masque-borne-a-la-fiche ».
 **Suites** : api-mail 1 757 intégration (18 ignorés), 5 066 application, 769 infrastructure, 432 domaine, 1 554 api, 0 rouge ;
 client-mobile 2 611 verts ; client-angular tous projets verts ; builds verts, ESLint 0 erreur. `contract_impact.py` : aucun impact.
@@ -336,6 +344,30 @@ Suggestions non bloquantes, corrigées après l'approbation (diff relu par la va
 - **R3** — clients : la question posée change quand la fiche arrive après le clic.
 - **R4** — compteur « à acquitter » non lu par un test après un changement de fiche.
 
+## Sonar log
+
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 97,5 %, 0 issue nouvelle, 0 hotspot, 0 correctif nécessaire.
+- Phase 2 (legacy) : non jouée (optionnelle) ; la dette existante est inchangée.
+- Build / suite complète avec couverture : ✓ verts sur 1b3ed3a5 (1 757 tests d'intégration en trois lots simultanés,
+  7 821 tests unitaires, 7 rapports fusionnés).
+- Deux lancements perdus avant celui-ci, sans rapport avec le code : trois lots avec couverture partageaient le même
+  dossier `bin`, et le premier fini restaurait les DLL sous les autres (`BadImageFormatException`, 16 faux rouges) ;
+  puis le collecteur, absent d'un lancement direct de la DLL. Corrigé par un `bin` par lot et `--test-adapter-path`.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | = |
+| New coverage | 97,5 % | 97,5 % | 0 |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | = |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-612 --sync` — ne pas éditer à la main)*
@@ -345,6 +377,7 @@ Suggestions non bloquantes, corrigées après l'approbation (diff relu par la va
 | /start | ok | 46 s | — | — | — | — |
 | /develop | ok | 31 min 47 s | 15 (6 min 48 s) | 43 (2 h 07 min) | — | interop-cda 0B/2T, api-mail 10B/35T, client-mobile 2B/3T, client-angular 3B/3T |
 | /review-code | ok | 1 min 54 s | — | — | — | — |
-| **Total cycle** | | **34 min 27 s** | **15 (6 min 48 s)** | **43 (2 h 07 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 42 min 37 s | 2 (2 min 19 s) | 12 (50 min 16 s) | 3 (1 min 14 s) | 1 itération(s), api-mail 2B/12T |
+| **Total cycle** | | **1 h 17 min** | **17 (9 min 07 s)** | **55 (2 h 57 min)** | **3 (1 min 14 s)** | |
 
 Autres commandes mesurées : nuget-wait ×2 (2 min 01 s), restore ×1 (9.3 s)
