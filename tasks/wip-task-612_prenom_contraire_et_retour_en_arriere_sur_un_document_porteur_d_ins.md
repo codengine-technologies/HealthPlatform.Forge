@@ -398,6 +398,34 @@ Autres survivants (reste des fichiers modifiés) : 18.
 - `/lint-mobile` (c236d33) : **0 erreur, 0 avertissement**, 0 itération de correctif. Build et suite complète verts,
   marqueur vert posé.
 
+## E2E log
+
+Socle + 1 scénario créé — E2E-PATIENT-007.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 15 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 3 scénarios verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 12 s |
+
+- Phases : mobile — montage 111 s, suite 64 s, parité 1 s, démontage 2 s ; angular — montage 112 s, suite 79 s, parité 1 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (1b3ed3a5)
+- Quarantaines : aucune
+- Divergences ouvertes : aucune sur ce périmètre
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-PATIENT-007 | 1 | headless | Retirer de la fiche un document porteur d'une INS, puis l'y remettre | ✅ | ✅ |
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-612 --sync` — ne pas éditer à la main)*
@@ -411,6 +439,7 @@ Autres survivants (reste des fichiers modifiés) : 18.
 | /mutation | ok | 20 min 17 s | — | — | — | mutation ×1 (20 min 03 s), partiel |
 | /lint-angular | ok | 3 min 35 s | 1 (35 s) | 1 (1 min 41 s) | — | client-angular 1B/1T |
 | /lint-mobile | ok | 2 min 12 s | 1 (24 s) | 1 (1 min 21 s) | — | client-mobile 1B/1T |
-| **Total cycle** | | **1 h 43 min** | **19 (10 min 06 s)** | **57 (3 h 00 min)** | **3 (1 min 14 s)** | |
+| /e2e | ok | 9 min 46 s | — | — | — | e2e ×2 (3 min 16 s), socle + E2E-PATIENT-007 |
+| **Total cycle** | | **1 h 52 min** | **19 (10 min 06 s)** | **57 (3 h 00 min)** | **3 (1 min 14 s)** | |
 
 Autres commandes mesurées : lint ×2 (56 s), nuget-wait ×2 (2 min 01 s), restore ×1 (9.3 s)
