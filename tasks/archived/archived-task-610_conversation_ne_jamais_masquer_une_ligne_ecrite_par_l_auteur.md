@@ -156,6 +156,14 @@ Analyse du 2026-12-24 sur `b7da7d90`, une itération.
 
 Autres survivants (reste des fichiers modifiés) : 16.
 
+## Merged
+
+- Fusionnée le 2026-12-25 à 09:03:57 UTC, sur `/merge 610 --i-tested` de l'humain (HAG, règle 10)
+- api-mail : `451113a35962cd57553c79469a5e922fc4e87822` (squash, PR #447)
+- CI `develop` : ✓ verte — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/51759877856
+- Nuit e2e : 2026-12-25 verte
+- Branche supprimée, distante et locale. Aucune branche staging.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-610 --sync` — ne pas éditer à la main)*
@@ -172,7 +180,8 @@ Autres survivants (reste des fichiers modifiés) : 16.
 | /e2e | ok | 3 min 12 s | — | — | — | e2e ×2 (2 min 55 s), socle, 2 voies vertes |
 | /review | ok | 35 s | — | — | — | — |
 | /tech-writer | ok | 40 s | — | — | — | — |
-| **Total cycle** | | **43 min 43 s** | **4 (3 min 35 s)** | **3 (1 h 01 min)** | **2 (1 min 12 s)** | |
+| /merge | ok | 6 min 01 s | — | — | — | — |
+| **Total cycle** | | **49 min 45 s** | **4 (3 min 35 s)** | **3 (1 h 01 min)** | **2 (1 min 12 s)** | |
 
 Autres commandes mesurées : restore ×1 (4.7 s)
 
