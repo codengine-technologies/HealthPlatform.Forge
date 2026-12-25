@@ -368,6 +368,26 @@ Suggestions non bloquantes, corrigées après l'approbation (diff relu par la va
 | Duplication | 0,2 % | 0,2 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | = |
 
+## Mutation log
+
+**Mutation : 66,7 %** (partiel : borne de durée atteinte) — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `1b3ed3a5` (base `origin/develop`)
+- Projets de tests : `mss.mail.api.tests`, `mss.mail.application.tests` (tests d'intégration hors périmètre)
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 1202 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Api/Controllers/V1/MedicalDocumentsController.cs` | 36 | 17 | 1 | 66,7 % | 0 |
+| `src/Api/DependencyInjection.cs` | 0 | 0 | 0 | — | 0 |
+
+Non mutés (borne de durée) : `src/Application/Helpers/IdentityTraits.cs`, `src/Application/Helpers/PatientIdentityCheck.cs`, `src/Application/Models/PatientAttachment.cs`, `src/Application/Services/Implementation/CdaParsingService.cs`, `src/Application/Services/Implementation/PatientService.cs`, `src/Application/Services/Interfaces/IPatientService.cs`, `src/Application/Services/Repository/IPatientRepository.cs`, `src/Domain/Entities/MailDb/ManualPatientAttachment.cs`, `src/Domain/Rules/DocumentAnchor.cs`, `src/Infrastructure/Repositories/MailDb/ActiveMedicalDocuments.cs`, `src/Infrastructure/Repositories/MailDb/DocumentWorkStateRelinker.cs`, `src/Infrastructure/Repositories/MailDb/MailRepository.WorkStates.cs`, `src/Infrastructure/Repositories/MailDb/MailRepository.cs`, `src/Infrastructure/Repositories/MailDb/PatientRepository.cs`.
+
+Aucun survivant sur les lignes modifiées.
+
+Autres survivants (reste des fichiers modifiés) : 18.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-612 --sync` — ne pas éditer à la main)*
@@ -378,6 +398,7 @@ Suggestions non bloquantes, corrigées après l'approbation (diff relu par la va
 | /develop | ok | 31 min 47 s | 15 (6 min 48 s) | 43 (2 h 07 min) | — | interop-cda 0B/2T, api-mail 10B/35T, client-mobile 2B/3T, client-angular 3B/3T |
 | /review-code | ok | 1 min 54 s | — | — | — | — |
 | /sonar | ok | 42 min 37 s | 2 (2 min 19 s) | 12 (50 min 16 s) | 3 (1 min 14 s) | 1 itération(s), api-mail 2B/12T |
-| **Total cycle** | | **1 h 17 min** | **17 (9 min 07 s)** | **55 (2 h 57 min)** | **3 (1 min 14 s)** | |
+| /mutation | ok | 20 min 17 s | — | — | — | mutation ×1 (20 min 03 s), partiel |
+| **Total cycle** | | **1 h 37 min** | **17 (9 min 07 s)** | **55 (2 h 57 min)** | **3 (1 min 14 s)** | |
 
 Autres commandes mesurées : nuget-wait ×2 (2 min 01 s), restore ×1 (9.3 s)

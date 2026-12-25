@@ -18696,3 +18696,6 @@
 {"ts":"2026-12-25T21:06:13+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-611","step":"review","status":"ok","note":"","iterations":null,"duration_ms":26950}
 {"ts":"2026-12-25T21:06:21+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-611","step":"tech-writer"}
 {"ts":"2026-12-25T21:07:21+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-611","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":59787}
+{"ts":"2026-12-25T21:49:17+01:00","run_id":"-","type":"step_start","task":"task-612","step":"mutation"}
+{"ts":"2026-12-25T22:09:21+01:00","run_id":"-","type":"cmd","task":"task-612","step":"mutation","repo":"api-mail","kind":"mutation","label":"","cwd":".","cmd":"python3 Tools/mutation/mutation.py run --task task-612 --task-file tasks/wip-task-612_prenom_contraire_et_retour_en_arriere_sur_un_document_porteur_d_ins.md","duration_ms":1203193,"exit_code":0}
+{"ts":"2026-12-25T22:09:34+01:00","run_id":"-","type":"step","task":"task-612","step":"mutation","status":"ok","note":"partiel","iterations":null,"duration_ms":1217179}
