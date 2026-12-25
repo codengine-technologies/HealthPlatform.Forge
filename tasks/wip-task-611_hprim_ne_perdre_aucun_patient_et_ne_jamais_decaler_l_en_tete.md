@@ -246,6 +246,26 @@ Relecteur : `reviewer`, sur api-mail 685a606c. Serena : utilisé (2 recherches).
 
 - Aucun.
 
+## Sonar log
+
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 98,9 %, 0 issue nouvelle, 0 correctif nécessaire.
+- Phase 2 (legacy) : non jouée (optionnelle) ; la dette existante est inchangée.
+- Build / suite complète avec couverture : ✓ verts sur f9b70ae5 (intégration en trois lots simultanés, 7 rapports fusionnés).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | = |
+| New coverage | 98,8 % | 98,9 % | +0,1 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | = |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-611 --sync` — ne pas éditer à la main)*
@@ -255,4 +275,5 @@ Relecteur : `reviewer`, sur api-mail 685a606c. Serena : utilisé (2 recherches).
 | /start | ok | 31 s | — | — | — | — |
 | /develop | ok | 3 min 24 s | 1 (34 s) | 9 (38 min 12 s) | — | api-mail 1B/9T |
 | /review-code | ok | 1 min 51 s | — | — | — | — |
-| **Total cycle** | | **5 min 46 s** | **1 (34 s)** | **9 (38 min 12 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 28 min 57 s | 1 (56 s) | 7 (45 min 16 s) | 1 (1 min 12 s) | api-mail 1B/7T |
+| **Total cycle** | | **34 min 44 s** | **2 (1 min 30 s)** | **16 (1 h 23 min)** | **1 (1 min 12 s)** | |
