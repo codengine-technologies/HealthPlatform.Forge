@@ -1,0 +1,309 @@
+# task-616 — [BUG] Une coupure fait passer la Corbeille pour introuvable
+
+**Repos**: api-mail
+**Dependencies**: aucune
+**Type**: fix
+**Catégorie**: BUGFIX
+**Priorité**: **3**
+**Origine**: BugHunter BH-9f2d1aa393836d3a (P2)
+
+## 🩺 Explication métier — Point de vue du médecin
+
+### Imaginez la situation
+
+Vous souhaitez déplacer un seul message de votre Boîte de réception vers la Corbeille. Elle figure dans la liste des dossiers, mais son enregistrement local reste à faire.
+
+### Le problème
+
+Dans la simulation, une coupure interrompt la vérification de la Corbeille. La messagerie la déclare introuvable avant de commencer le déplacement.
+
+### Le risque pour vous
+
+Vous pourriez perdre du temps à chercher la Corbeille et reporter le classement.
+
+### Le comportement attendu
+
+La messagerie devrait signaler une panne temporaire et vous permettre de réessayer.
+
+### Comment vérifier la correction
+
+1. Demandez à l’équipe de test de préparer cette situation dans une boîte fictive.
+2. Faites-lui simuler le déplacement individuel du message 7 de la Boîte de réception vers la Corbeille, sans utiliser la suppression.
+3. Faites interrompre la vérification du dossier et relever le motif du refus.
+4. Une fois la liaison rétablie, faites répéter la demande sans recréer la Corbeille.
+
+### Niveau de preuve
+
+Lors de l’essai simulé, la coupure a donné la même réponse qu’un dossier absent. La nouvelle demande a été acceptée. Défaut reproduit lors de deux essais automatisés. Le résultat à l’écran reste à vérifier.
+
+## Périmètre du correctif
+
+Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-9f2d1aa393836d3a).
+
+## Titre
+[BUG] Une coupure fait passer la Corbeille pour introuvable
+
+## Sévérité
+MINOR — Fréquence : rare. Lors d’une première mise à jour des dossiers, la liste peut être disponible en cache avant son enregistrement local. Il faut qu’un déplacement vise alors la Corbeille encore absente de la table et que la lecture de contrôle soit interrompue.
+Écran : non vérifié.
+Démontré en mémoire : le service indique un dossier introuvable et ne commence pas le déplacement. Une fois la lecture rétablie, il accepte le même chemin. Risque : le médecin pourrait chercher à retrouver la Corbeille et différer le classement. Aucune perte de message démontrée.
+
+## Fonctionnalité concernée
+Déplacer un message de la Boîte de réception vers la Corbeille. (api-mail)
+
+## Description du problème
+La liste en cache contient la Corbeille, sa ligne locale manque et la messagerie cesse de répondre pendant la relecture des dossiers qui précède le déplacement.
+
+La réponse indique 404 NOT_FOUND avec « Folder not found. ». La même destination est acceptée à la reprise simulée.
+
+## Impact utilisateur et métier
+Fréquence : rare. Lors d’une première mise à jour des dossiers, la liste peut être disponible en cache avant son enregistrement local. Il faut qu’un déplacement vise alors la Corbeille encore absente de la table et que la lecture de contrôle soit interrompue.
+Écran : non vérifié.
+Démontré en mémoire : le service indique un dossier introuvable et ne commence pas le déplacement. Une fois la lecture rétablie, il accepte le même chemin. Risque : le médecin pourrait chercher à retrouver la Corbeille et différer le classement. Aucune perte de message démontrée.
+
+## Prérequis de reproduction
+Boîte fictive en ligne. Faire préparer par l’équipe de test une liste en cache contenant INBOX et Trash, une Corbeille présente sur le serveur simulé mais sans ligne locale, et un message fictif de numéro 7 en réception.
+
+## Étapes de reproduction manuelle
+Procédure proposée. Seule la preuve automatisée a été exécutée.
+
+1. Dans le test en mémoire, vérifier le mode en ligne et la validité du modèle. Contrôler explicitement la source INBOX. Lire la liste sans forcer son actualisation et vérifier que l’unique Corbeille a pour chemin Trash et que sa ligne locale manque.
+2. Pour chaque demande, vérifier dans le montage que l’équipe appelle directement MailController.MoveEmailAsync avec la source INBOX, le numéro 7 et la destination dans TargetFolderPath. Écarter la suppression et le déplacement groupé. Aucun geste à l’écran n’est requis.
+3. Comme témoin, viser le dossier fictif Absent avec une lecture complète des dossiers personnels. Relever le statut et le détail du refus.
+4. Viser Trash et simuler, après connexion réussie, une coupure pendant la relecture des dossiers personnels. Vérifier que cette lecture a été interrompue, puis relever le statut et le code produits par GlobalExceptionHandler. Contrôler les appels d’accès aux dossiers et la libération du verrou avant la reprise.
+5. Rétablir la lecture et renouveler le déplacement unitaire de INBOX, message 7, vers Trash sans recréer le dossier. Relever le résultat et le numéro renvoyé.
+
+## Résultat observé
+La réponse indique 404 NOT_FOUND avec « Folder not found. ». La même destination est acceptée à la reprise simulée.
+
+## Résultat attendu
+Le service signale l’indisponibilité temporaire de la messagerie (503 MAIL_SERVER_UNAVAILABLE). Le déplacement reste à faire et peut être demandé de nouveau.
+
+## Critères d'acceptation
+Coupure pendant la vérification : statut 503 et code MAIL_SERVER_UNAVAILABLE, aucun déplacement lancé. Dossier véritablement absent sur une liste complète : statut 404. Après rétablissement : le déplacement de 7 vers Trash réussit avec le numéro 17 fourni par le serveur simulé.
+
+## Preuve automatisée
+Test mss.mail.api.tests.BugHunterVerificationCorbeilleTests.UneCoupurePendantLaVerificationNeSignalePasLaCorbeilleAbsente dans tests/mss.mail.api.tests/BugHunterVerificationCorbeilleTests.cs, à ajouter tel quel au dépôt api-mail (données synthétiques) :
+
+```diff
+diff --git a/tests/mss.mail.api.tests/BugHunterVerificationCorbeilleTests.cs b/tests/mss.mail.api.tests/BugHunterVerificationCorbeilleTests.cs
+new file mode 100644
+index 00000000..119248ce
+--- /dev/null
++++ b/tests/mss.mail.api.tests/BugHunterVerificationCorbeilleTests.cs
+@@ -0,0 +1,150 @@
++using System.Text.Json;
++using Ardalis.Result;
++using HealthPlatform.Dtos.Mss;
++using HealthPlatform.Host.Sdk.Services;
++using MailKit;
++using MailKit.Net.Imap;
++using Microsoft.AspNetCore.Http;
++using Microsoft.AspNetCore.Mvc;
++using Microsoft.Extensions.DependencyInjection;
++using Microsoft.Extensions.Logging.Abstractions;
++using mss.mail.api.Controllers.V1;
++using mss.mail.api.ErrorHandling;
++using mss.mail.api.Helpers;
++using mss.mail.application.Exceptions;
++using mss.mail.application.Helpers;
++using mss.mail.application.Services.Folders;
++using mss.mail.application.Services.Implementation;
++using mss.mail.application.Services.Interfaces;
++using mss.mail.application.Services.Repository;
++using mss.mail.application.Session;
++using mss.mail.Application;
++using mss.mail.domain.Enums;
++using mss.mail.Domain.Entities.MailDb;
++using NSubstitute;
++
++namespace mss.mail.api.tests;
++
++public sealed class BugHunterVerificationCorbeilleTests
++{
++    [Fact]
++    public async Task UneCoupurePendantLaVerificationNeSignalePasLaCorbeilleAbsente()
++    {
++        var ct = TestContext.Current.CancellationToken;
++        var contexte = new UserContextInfo { Email = "dr.exemple@exemple.test", IsOnlineMode = true };
++        var mode = Substitute.For<IConnectionModeService>();
++        mode.IsOnlineMode.Returns(true);
++        var dossiers = Substitute.For<IFolderRepository>();
++        dossiers.GetFolderByPathAsync(Arg.Any<string>()).Returns((mss.mail.Domain.Entities.MailDb.MailFolder?)null);
++        var messages = Substitute.For<IMailRepository>();
++        messages.GetTagFoldersAsync().Returns(new List<FolderDto>());
++        messages.GetMailAsync("INBOX", 7u, MailBuildType.Header).Returns(new MailDto { FolderPath = "INBOX", Uid = 7 });
++        var cache = Substitute.For<IResilientCacheService>();
++        cache.GetAsync<List<FolderDto>>(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(new List<FolderDto>
++        {
++            new() { Path = "INBOX", Type = FolderType.Inbox, Count = 2 },
++            new() { Path = "Trash", Type = FolderType.Trash }
++        });
++
++        var reception = Substitute.For<IMailFolder>();
++        reception.FullName.Returns("INBOX");
++        var corbeille = Substitute.For<IMailFolder>();
++        corbeille.FullName.Returns("Trash");
++        corbeille.Attributes.Returns(FolderAttributes.Trash);
++        var espace = new FolderNamespace('/', string.Empty);
++        using var client = Substitute.For<IImapClientWrapper>();
++        client.PersonalNamespaces.Returns(new FolderNamespaceCollection { espace });
++        client.Capabilities.Returns(ImapCapabilities.Move | ImapCapabilities.UidPlus);
++        client.GetFolderAsync("INBOX", Arg.Any<CancellationToken>()).Returns(reception);
++        client.GetFolderAsync("Trash", Arg.Any<CancellationToken>()).Returns(corbeille);
++        reception.MoveToAsync(new UniqueId(7), corbeille, Arg.Any<CancellationToken>())
++            .Returns(Task.FromResult<UniqueId?>(new UniqueId(17)));
++        reception.CopyToAsync(new UniqueId(7), corbeille, Arg.Any<CancellationToken>())
++            .Returns(Task.FromResult<UniqueId?>(new UniqueId(17)));
++        var incident = new IOException("Coupure simulée");
++        var panne = false;
++        var interruptions = 0;
++        client.GetFoldersAsync(espace, StatusItems.None, false, Arg.Any<CancellationToken>()).Returns(_ =>
++        {
++            if (!panne) return Task.FromResult<IList<IMailFolder>>([reception, corbeille]);
++            interruptions++;
++            return Task.FromException<IList<IMailFolder>>(incident);
++        });
++        var connexion = Substitute.For<IImapConnectionService>();
++        connexion.ConnectInternalAsync(Arg.Any<CancellationToken>()).Returns(Result<IImapClientWrapper>.Success(client));
++        using var sessions = new MailClientSessionManager(NullLogger<MailClientSessionManager>.Instance);
++        var journal = Substitute.For<IAuditService>();
++        var imap = new ImapService(NullLogger<ImapService>.Instance, sessions, contexte, messages,
++            Substitute.For<IMailMessagePublisher>(), cache, Substitute.For<IDistributedLockService>(),
++            Substitute.For<IMailEnrichmentNotifier>(), dossiers, connexion, Substitute.For<IIheXdmProcessingService>(),
++            Substitute.For<IEmailBuildingService>(), journal, Substitute.For<IHtmlBodySanitizer>());
++        var classement = new ImapFolderService(NullLogger<ImapFolderService>.Instance, connexion,
++            new ImapFolderStores(cache, dossiers, messages), contexte, journal, sessions);
++        var garde = new FolderPathGuard(dossiers, classement, contexte, NullLogger<FolderPathGuard>.Instance);
++        var fournisseurs = new MailDataProviderFactory(mode,
++            new OnlineMailDataProvider(imap, messages, NullLogger<OnlineMailDataProvider>.Instance),
++            new OfflineMailDataProvider(dossiers, messages, NullLogger<OfflineMailDataProvider>.Instance),
++            NullLogger<MailDataProviderFactory>.Instance);
++        var marques = Substitute.For<IEmailFlagService>();
++        var controleur = new MailController(NullLogger<MailController>.Instance,
++            new ServiceImplementation(imap, Substitute.For<ISmtpService>(), marques),
++            Substitute.For<IEmailSummaryService>(), new ModelStateLogger(NullLogger<ModelStateLogger>.Instance),
++            cache, Substitute.For<IFeatureFlagService>(), mode, Substitute.For<IPendingActionService>(),
++            fournisseurs, Substitute.For<IMdnService>(), marques, classement, Substitute.For<IDraftCacheRepository>(),
++            Substitute.For<IMailCancellationService>(), journal, messages, contexte);
++        await using var services = new ServiceCollection().AddLogging().AddProblemDetails().BuildServiceProvider();
++        var erreurs = new GlobalExceptionHandler(services.GetRequiredService<IProblemDetailsService>(),
++            NullLogger<GlobalExceptionHandler>.Instance);
++
++        async Task<(int Statut, string? Code, string? Detail)> Refus(string cible)
++        {
++            var http = new DefaultHttpContext { RequestServices = services };
++            http.Request.Method = "PUT";
++            http.Request.Path = "/api/v1/Mail/folders/INBOX/emails/7/move";
++            controleur.ControllerContext = new ControllerContext { HttpContext = http };
++            using var corps = new MemoryStream();
++            http.Response.Body = corps;
++            var erreur = await Record.ExceptionAsync(() => controleur.MoveEmailAsync(
++                "INBOX", 7, new MoveEmailDto { TargetFolderPath = cible }, garde, ct));
++            Assert.NotNull(erreur);
++            var traite = await erreurs.TryHandleAsync(http, erreur, ct);
++            Assert.True(traite);
++            using var json = JsonDocument.Parse(corps.ToArray());
++            var racine = json.RootElement;
++            return (http.Response.StatusCode, racine.GetProperty("code").GetString(), racine.GetProperty("detail").GetString());
++        }
++
++        Assert.True(mode.IsOnlineMode);
++        Assert.True(controleur.ModelState.IsValid);
++        await garde.EnsureKnownAsync("INBOX", ct);
++        var liste = await controleur.GetFoldersAsync(false, ct);
++        var succes = Assert.IsType<OkObjectResult>(liste);
++        var chemins = Assert.IsType<List<FolderDto>>(succes.Value);
++        var cible = Assert.Single(chemins, d => d.Type == FolderType.Trash);
++        Assert.Equal("Trash", cible.Path);
++        var ligne = await dossiers.GetFolderByPathAsync(cible.Path);
++        Assert.Null(ligne);
++        Assert.True(MailServerOutage.IsUnreachable(incident));
++
++        // Témoin négatif : le serveur répond et le dossier demandé est réellement absent.
++        var absent = await Refus("Absent");
++        Assert.Equal(404, absent.Statut);
++        Assert.Equal(NotFoundMessages.Folder, absent.Detail);
++        Assert.Equal(0, interruptions);
++        await client.Received().GetFoldersAsync(espace, StatusItems.None, false, Arg.Any<CancellationToken>());
++
++        panne = true;
++        var refus = await Refus(cible.Path);
++        Assert.True(interruptions > 0);
++        await client.DidNotReceive().GetFolderAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
++        Assert.Null(sessions.GetCurrentLockHolder(contexte));
++
++        // Le même chemin redevient utilisable sans recréer de dossier.
++        panne = false;
++        var reprise = await controleur.MoveEmailAsync("INBOX", 7, new MoveEmailDto { TargetFolderPath = cible.Path }, garde, ct);
++        var deplacement = Assert.IsType<OkObjectResult>(reprise);
++        Assert.Equal(17, deplacement.Value);
++        Assert.True(refus.Statut == 503 && refus.Code == MailUnavailabilityCodes.MailServerUnavailable,
++            $"Vérification de la Corbeille interrompue : attendu 503 MAIL_SERVER_UNAVAILABLE, obtenu {refus.Statut} {refus.Code}. {refus.Detail}");
++    }
++}
+
+```
+
+`dotnet test tests/mss.mail.api.tests --filter FullyQualifiedName=mss.mail.api.tests.BugHunterVerificationCorbeilleTests.UneCoupurePendantLaVerificationNeSignalePasLaCorbeilleAbsente`
+
+Avant correction, deux échecs attendus et observés sur 229d86c661bf50fcd59490f50f394a4045422a98. Assertion relevée « Vérification de la Corbeille interrompue : attendu 503 MAIL_SERVER_UNAVAILABLE, obtenu 404 NOT_FOUND. Folder not found. ».
+
+## Analyse technique
+Dans api-mail, MailController.GetFoldersAsync et ImapService.HandleFolderCacheHitAsync rendent la liste simulée. La coexistence d’une liste et d’une table incomplète est une précondition injectée. ImapService.cs:289,304,354-371,487 montre l’écriture du cache avant la persistance et la lecture du cache sans insertion. La survenue de ce décalage en production n’est pas mesurée. Sur PUT /api/v1/Mail/folders/INBOX/emails/7/move, MailController.cs:2177 vérifie la destination de dtos-mss/MoveEmailDto.cs:13. Après connexion réussie, l’appel de lecture d’ImapFolderService.cs:205 reçoit une IOException simulée, convertie en Error aux lignes 213-217. FolderPathGuard.cs:61-75 lève alors NotFoundException. GlobalExceptionHandler.cs:149-154,222-225 produit la réponse. Contrôleur et gestionnaire appelés en mémoire, vérification de la source explicite, sans routage HTTP ni client graphique. La reprise atteint ImapFolderService.MoveEmailAsync et renvoie le numéro simulé. Le geste exact du client et le contenu final de la boîte ne sont pas établis.
+
+Contrat vérifié dans api-mail, src/Application/Services/Interfaces/IImapFolderService.cs:19-23 (lecture), src/Application/Session/MailServerOutage.cs:32-46 et DeadSessionPolicy.cs:28-32 (coupure de lecture), src/Application/Services/Folders/FolderPathGuard.cs:59-75 et tests/mss.mail.application.tests/Services/Folders/FolderPathGuardTests.cs:80-86, AnUnreachableServer_IsUnavailable_NotNotFound. Le statut 503 est fixé dans src/Api/ErrorHandling/GlobalExceptionHandler.cs:153-154. Invariant — Si la vérification du dossier est interrompue par une panne de messagerie, le service doit signaler une indisponibilité. Seule une vérification aboutie peut établir l’absence du dossier dans ce parcours en ligne.
+
+## Pistes de correction
+Conserver la distinction entre coupure de lecture et absence de la cible lors de la vérification du dossier. Vérifier séparément le comportement lorsque le serveur répond avec une liste complète.
+
+## Recette après correction
+Sur le service simulé, comparer les trois réponses pour le message 7 de INBOX. Avec la liste complète, la destination Absent doit donner 404 avec le détail « Folder not found. » et aucune interruption. Pour Trash, après au moins une interruption de lecture, exiger 503 et le code MAIL_SERVER_UNAVAILABLE. Avant la reprise, vérifier qu’aucun appel à GetFolderAsync par chemin n’a eu lieu et que le verrou est libre. Une fois la lecture rétablie, la même demande vers Trash doit renvoyer un résultat OK avec le numéro simulé 17. Ce contrôle porte sur la réponse du service et ne vérifie pas le contenu final des dossiers.
+
+## Traçabilité
+Finding BH-9f2d1aa393836d3a, investigation cfb5de3fbbd24b3d8209e18c2e1a4947, unité 090d15a67f0fb458635230122378c7c7d120c279fbee84c914575f8c06a8a946, détection 2026-12-25.
+Versions {"api-mail": "229d86c661bf50fcd59490f50f394a4045422a98", "dtos-mss": "db403b16d2e909bc90514bd27e454fa231537e4d"}. Diff et sorties des deux essais dans state/proofs/cfb5de3fbbd24b3d8209e18c2e1a4947.json, state/proofs/54677f25bbe240a5a26c43330d8eaf96.json.
+
+## Objectif
+Le service signale l’indisponibilité temporaire de la messagerie (503 MAIL_SERVER_UNAVAILABLE). Le déplacement reste à faire et peut être demandé de nouveau.
+
+## Definition of Done
+- [ ] Reprendre mss.mail.api.tests.BugHunterVerificationCorbeilleTests.UneCoupurePendantLaVerificationNeSignalePasLaCorbeilleAbsente, prouver le rouge initial et le vert après correction.
+- [ ] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
+- [ ] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
+- [ ] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
+- [ ] Vérifier les critères ci-dessus et consigner la prévention.
+
+## Manual Test Plan
+dotnet test tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore --no-build --filter FullyQualifiedName=mss.mail.api.tests.BugHunterVerificationCorbeilleTests.UneCoupurePendantLaVerificationNeSignalePasLaCorbeilleAbsente
+
+Boîte fictive en ligne. Faire préparer par l’équipe de test une liste en cache contenant INBOX et Trash, une Corbeille présente sur le serveur simulé mais sans ligne locale, et un message fictif de numéro 7 en réception.
+
+1. Dans le test en mémoire, vérifier le mode en ligne et la validité du modèle. Contrôler explicitement la source INBOX. Lire la liste sans forcer son actualisation et vérifier que l’unique Corbeille a pour chemin Trash et que sa ligne locale manque.
+2. Pour chaque demande, vérifier dans le montage que l’équipe appelle directement MailController.MoveEmailAsync avec la source INBOX, le numéro 7 et la destination dans TargetFolderPath. Écarter la suppression et le déplacement groupé. Aucun geste à l’écran n’est requis.
+3. Comme témoin, viser le dossier fictif Absent avec une lecture complète des dossiers personnels. Relever le statut et le détail du refus.
+4. Viser Trash et simuler, après connexion réussie, une coupure pendant la relecture des dossiers personnels. Vérifier que cette lecture a été interrompue, puis relever le statut et le code produits par GlobalExceptionHandler. Contrôler les appels d’accès aux dossiers et la libération du verrou avant la reprise.
+5. Rétablir la lecture et renouveler le déplacement unitaire de INBOX, message 7, vers Trash sans recréer le dossier. Relever le résultat et le numéro renvoyé.
+
+Sur le service simulé, comparer les trois réponses pour le message 7 de INBOX. Avec la liste complète, la destination Absent doit donner 404 avec le détail « Folder not found. » et aucune interruption. Pour Trash, après au moins une interruption de lecture, exiger 503 et le code MAIL_SERVER_UNAVAILABLE. Avant la reprise, vérifier qu’aucun appel à GetFolderAsync par chemin n’a eu lieu et que le verrou est libre. Une fois la lecture rétablie, la même demande vers Trash doit renvoyer un résultat OK avec le numéro simulé 17. Ce contrôle porte sur la réponse du service et ne vérifie pas le contenu final des dossiers.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : hors couloir — correctif de fiabilité d’une fonctionnalité existante
+- **Vague Ségur** : hors Ségur — aucune exigence nouvelle, comportement existant rétabli
+- **Exigences DSR honorées** : non applicable — aucune exigence DSR nouvelle, comportement existant rétabli
+- **INS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Authentification PS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Habilitations** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Interop CI-SIS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Tracé PGSSI-S** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Consentement patient** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Référentiels métier** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Hébergement HDS** : inchangé — aucun nouvel emplacement de données de santé
+- **AIPD / impact RGPD** : inchangé — aucun nouveau traitement de données personnelles
+- **MSSanté** : concerné — le défaut porte sur ce point : la correction le rétablit sans l’élargir (voir Analyse technique)
+- **Sécurité / confidentialité** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+
+Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-616.md.
+
+Empreinte BugHunter 9f2d1aa393836d3a7a8a327f606d4de322bb925c16628d92e0b8c0438a0e15b4
