@@ -344,6 +344,32 @@ Suggestions non bloquantes, corrigées après l'approbation (diff relu par la va
 - **R3** — clients : la question posée change quand la fiche arrive après le clic.
 - **R4** — compteur « à acquitter » non lu par un test après un changement de fiche.
 
+### Passage 3 (validation finale) — APPROVED
+Relecteur : `reviewer`. Serena : utilisé (3 recherches), complété par `git grep` pour les gabarits. `contract_impact.py check` :
+api-mcp, client-mobile, client-angular sans impact.
+
+**approved at** : api-mail `1b3ed3a5`, client-mobile `c236d33`, client-angular `e6cb6346`, dtos-mss `9583c41`, interop-cda `6ec3975`.
+
+- Build + tests : vert de /sonar réutilisé (api-mail), de /lint-angular et de /lint-mobile (clients) ; rejoués pour
+  interop-cda (521 verts, 7 ignorés) et dtos-mss (build).
+- R1 à R4 corrigés, aucune régression trouvée, aucune récidive. DOD tenue ; branches à jour de leur branche d'intégration.
+- Règle 1b, comportement → test (preuves rouges au `## Develop log`) :
+  - prénom contraire ; prénom de naissance commun → `IdentityVigilanceEndToEndTests.ADocumentWithAContraryFirstName_…`,
+    `ADocumentWithAnotherUsedFirstName_…` ;
+  - changer, détacher, remettre ; écran périmé → `ADocumentFiledByItsIns_IsMovedThenDetachedThenPutBackByHand`,
+    `ADocumentFiledByItsIns_TouchedFromAStaleScreen_…` ;
+  - la correction tient, délégataire tracé → `FolderOperationsEndToEndTests.ADocumentWithAnInsDetachedByHand_…`,
+    `ADocumentWithAnInsMovedToAnotherRecordByHand_…`, `ADocumentWithAnInsDetachedByTheDelegate_…` ;
+  - copie ou ancienne version lisible dans sa fiche → `PatientFolderEndToEndTests.ACopyMovedToAnotherRecord_…`,
+    `ANewVersionDetached_…`.
+
+Suggestions non bloquantes, laissées ouvertes :
+- **V1** — `HasDuplicate` du widget « patients avec des non-lus » est toujours faux (il l'était déjà) : champ et badge Blazor à
+  retirer dans une task de nettoyage (changement de contrat).
+- **V2** — clients : si le médecin clique « Changer de patient » avant que la fiche soit lue, et que la fiche porte une autre
+  INS, la question affirme à tort que le document porte l'INS de cette fiche. Le geste reste correct.
+- Épreuve R8 : 0 écart une fois isolés E1 et E6 (hors périmètre) ; le rejeu brut garde ces écarts.
+
 ## Sonar log
 
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 97,5 %, 0 issue nouvelle, 0 hotspot, 0 correctif nécessaire.
@@ -425,6 +451,15 @@ Socle + 1 scénario créé — E2E-PATIENT-007.
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+- interop-cda : https://github.com/codengine-technologies/interop.cda.parser/pull/14 — `awaiting-human-merge`
+- dtos-mss : https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/85 — `awaiting-human-merge`
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/449 — `awaiting-human-merge`
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/164 — `awaiting-human-merge`
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12890 — `awaiting-human-merge`
+
+Ordre de merge : interop-cda et dtos-mss, puis api-mail, puis les deux clients.
 
 ## Timings
 
