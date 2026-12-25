@@ -17,7 +17,7 @@
 >
 > **Précisée le 2026-12-24** (demande humaine) : « il faut que le processus soit capable d'ajouter les tests manquants de
 > manière automatique, pour une amélioration continue sur les nouveaux développements ». La passe de renfort s'enchaîne
-> donc seule après la mesure, sans geste humain. Le code existant relève de task-608. Constats revus le même jour sur les
+> donc seule après la mesure, sans geste humain. Le code existant relève de `/epreuve` (task-608 supprimée le 2026-12-25). Constats revus le même jour sur les
 > journaux Stryker restés sur les VM.
 >
 > **Exécution** : task du plan de contrôle, **faite à la main sur le poste**, jamais par `/pilote`. Les rejeux de mesure
