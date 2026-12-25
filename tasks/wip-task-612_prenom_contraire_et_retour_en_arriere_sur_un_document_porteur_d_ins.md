@@ -322,6 +322,20 @@ client-mobile `05206b2`, client-angular `d509e2b8`.
   émetteur qui n'écrit que le premier prénom de naissance. Conforme à la règle 2. Recommandation : l'accepter, et traiter
   « garder tous les prénoms sur la fiche » dans une autre task si le cas se voit.
 
+### Passage 2 (revue anticipée, reprise 1) — APPROVED
+Relecteur : `reviewer`. Serena : utilisé (3 recherches sur api-mail), `git grep` sur client-angular. `contract_impact.py
+check` : api-mcp, client-mobile, client-angular sans impact.
+
+**approved at** : api-mail `c175c481`, client-mobile `657377da`, client-angular `2ef00c6f`, dtos-mss `9583c41`, interop-cda `6ec3975`.
+
+B1 et S1 à S5 corrigés, aucune récidive. Règle 1b : les trois tests de B1 traversent la vraie pile, vus rouges.
+
+Suggestions non bloquantes, corrigées après l'approbation (diff relu par la validation finale) :
+- **R1** — messages sans rien de nouveau : se limiter à la génération courante du dossier.
+- **R2** — widget « patients avec des non-lus » : « doublon » affiché pour une copie rangée dans une autre fiche.
+- **R3** — clients : la question posée change quand la fiche arrive après le clic.
+- **R4** — compteur « à acquitter » non lu par un test après un changement de fiche.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-612 --sync` — ne pas éditer à la main)*
@@ -330,7 +344,7 @@ client-mobile `05206b2`, client-angular `d509e2b8`.
 |---|---|---|---|---|---|---|
 | /start | ok | 46 s | — | — | — | — |
 | /develop | ok | 31 min 47 s | 15 (6 min 48 s) | 43 (2 h 07 min) | — | interop-cda 0B/2T, api-mail 10B/35T, client-mobile 2B/3T, client-angular 3B/3T |
-| /review-code | changes | 4 min 40 s | — | — | — | reprise 1 |
-| **Total cycle** | | **37 min 13 s** | **15 (6 min 48 s)** | **43 (2 h 07 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 54 s | — | — | — | — |
+| **Total cycle** | | **34 min 27 s** | **15 (6 min 48 s)** | **43 (2 h 07 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : nuget-wait ×2 (2 min 01 s), restore ×1 (9.3 s)
