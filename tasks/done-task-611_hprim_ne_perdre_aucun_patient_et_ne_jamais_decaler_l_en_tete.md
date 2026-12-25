@@ -60,20 +60,20 @@ modifié.
 
 ## Definition of Done
 
-- [ ] Tests unitaires de `HprimReader`, **vus rouges** puis verts : F1, F2, F3 en tête et F3 entre deux patients ; chaque
+- [x] Tests unitaires de `HprimReader`, **vus rouges** puis verts : F1, F2, F3 en tête et F3 entre deux patients ; chaque
       patient a son nom, sa date de naissance et son résultat
-- [ ] Mêmes tests avec `***FIN***`, et avec les fins de ligne `\n`, `\r\n` et `\r`
-- [ ] Tests de non-régression : données parasites après le dernier résultat (test existant inchangé), ligne d'adresse
+- [x] Mêmes tests avec `***FIN***`, et avec les fins de ligne `\n`, `\r\n` et `\r`
+- [x] Tests de non-régression : données parasites après le dernier résultat (test existant inchangé), ligne d'adresse
       vide dans l'en-tête, limite de 100 résultats, en-tête sans aucune date
-- [ ] Données parasites après `****FINFICHIER****` : ignorées et comptées, vu rouge
-- [ ] Test d'intégration de bout en bout (règle 1b), **vu rouge** : un message reçu avec le fichier du cas F1 rend, par la
+- [x] Données parasites après `****FINFICHIER****` : ignorées et comptées, vu rouge
+- [x] Test d'intégration de bout en bout (règle 1b), **vu rouge** : un message reçu avec le fichier du cas F1 rend, par la
       route de lecture du message, deux comptes rendus, chacun avec son patient et son potassium ; même preuve pour F3
-- [ ] `EssaiFuzz-HprimFuzz.cs.txt` rejoué dans une copie jetable : plus aucun résultat perdu quand le seul défaut est
+- [x] `EssaiFuzz-HprimFuzz.cs.txt` rejoué dans une copie jetable : plus aucun résultat perdu quand le seul défaut est
       « sans FINFICHIER » ou « FINFICHIER entre deux patients », plus aucune identité fausse quand le seul défaut est « ligne
       vide en tête ». Avant → après au `## Develop log`
-- [ ] Aucune ligne de journal ne contient un nom, un résultat ou un extrait du fichier
-- [ ] Aucun changement de contrat ; `contract_impact.py check` sans impact
-- [ ] Build et suite complète d'api-mail verts
+- [x] Aucune ligne de journal ne contient un nom, un résultat ou un extrait du fichier
+- [x] Aucun changement de contrat ; `contract_impact.py check` sans impact
+- [x] Build et suite complète d'api-mail verts
 
 ## Manual Test Plan
 
@@ -248,6 +248,15 @@ Relecteur : `reviewer`, sur api-mail 685a606c. Serena : utilisé (2 recherches).
 
 - Aucun.
 
+### Validation finale — APPROVED
+
+- Aucun code nouveau depuis l'approbation (f9b70ae5) ; `develop` déjà intégré.
+- Build + tests : vert de `/sonar` réutilisé (f9b70ae5). DOD : tous les points vérifiés. E2E : vert. Contrats : aucun impact.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/448 (`awaiting-human-merge`)
+
 ## Sonar log
 
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 98,9 %, 0 issue nouvelle, 0 correctif nécessaire.
@@ -274,6 +283,32 @@ Relecteur : `reviewer`, sur api-mail 685a606c. Serena : utilisé (2 recherches).
 
 Fichiers visés : `src/Application/Hprim/HprimReader.cs`, `src/Application/Telemetry/MailProcessingMetrics.cs`.
 
+## E2E log
+
+Socle + 0 scénarios créés.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 22 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 19 s |
+
+- Phases : montage 132 s (build 54, reset 1, apphost 34, seed 42), suite mobile 40 s, suite angular 66 s, parité 1 s, démontage 2 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task, inchangé
+- Quarantaines : aucune. Divergences ouvertes : aucune.
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-611 --sync` — ne pas éditer à la main)*
@@ -284,7 +319,10 @@ Fichiers visés : `src/Application/Hprim/HprimReader.cs`, `src/Application/Telem
 | /develop | ok | 3 min 24 s | 1 (34 s) | 9 (38 min 12 s) | — | api-mail 1B/9T |
 | /review-code | ok | 1 min 51 s | — | — | — | — |
 | /sonar | ok | 28 min 57 s | 1 (56 s) | 7 (45 min 16 s) | 1 (1 min 12 s) | api-mail 1B/7T |
-| /mutation | ok | 20 min 11 s | — | — | — | mutation ×1 (20 min 01 s) |
+| /mutation | skipped | 0.1 s | — | — | — | mutation ×1 (20 min 01 s), outillage en échec (code 5, borne atteinte) — corrige le statut ok précédent |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
-| **Total cycle** | | **54 min 56 s** | **2 (1 min 30 s)** | **16 (1 h 23 min)** | **1 (1 min 12 s)** | |
+| /e2e | ok | 3 min 39 s | — | — | — | e2e ×2 (3 min 23 s) |
+| /review | ok | 26 s | — | — | — | — |
+| /tech-writer | ok | 59 s | — | — | — | — |
+| **Total cycle** | | **39 min 51 s** | **2 (1 min 30 s)** | **16 (1 h 23 min)** | **1 (1 min 12 s)** | |
