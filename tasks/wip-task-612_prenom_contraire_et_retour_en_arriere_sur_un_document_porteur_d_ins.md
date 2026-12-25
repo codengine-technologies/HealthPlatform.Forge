@@ -259,6 +259,46 @@ flaky déjà noté par task-537, vert seul et au second passage complet.
 Tous les points sont faits. Aucune INS, aucun nom ni prénom dans les journaux ajoutés ; `data-testid` posé sur chaque bouton
 ajouté.
 
+### Reprise 1 après /review
+| Constat | Correctif | Test | Rouge |
+|---|---|---|---|
+| **B1** doublon ou ancienne version masqués après un changement de fiche | `ActiveMedicalDocuments.NotHiddenInItsRecord()` : un lien ne masque que si l'autre document est dans la même fiche. Employé par la requête « document actif » (dossier, documents, biologie, acquittements, compteurs), par le widget « patients avec des non-lus » et par « messages sans rien de nouveau » (non-lus du jour hors ligne) | `PatientFolderEndToEndTests.ACopyMovedToAnotherRecord_IsReadInItsFolder_ItsDocumentsAndItsBiology`, `ANewVersionDetached_LetsThePreviousOneBeReadAgain_UntilItIsPutBack`, `FolderOperationsEndToEndTests.ACopyMovedToAnotherRecordByHand_IsReadThere_AlsoWhenReanalysedThenMoved` (vraie réception, réanalyse, trois déplacements) | les 3 rouges avant le code (dossier vide) ; puis rouges à nouveau, le filtre commun corrigé et les deux autres lecteurs laissés d'avant |
+| **S1** weda2 : demande de correction gardée au changement de message | `correctingMail` remis à zéro par `resetForMailChange` | side-panel « ne vaut que le temps de la lecture » | oui |
+| **S2** clients : rattaché à la main lu « rangé seul » jusqu'à la relecture | auteur sans nom posé localement, remplacé à la relecture | weda2 side-panel « aussitôt rattaché à la main » ; mobile « reads a well-filed document as attached by hand… » | oui |
+| **S3** clients : fiche non lue | question de la règle 8 pour tout document porteur d'une INS | panneau : weda2 (2 cas), mobile (1 cas) | oui |
+| **S4** commentaires périmés sur le 409 | réécrits (services, utilitaires d'erreur) | sans objet | sans objet |
+| **S5** noms des tests rouges | ci-dessous | | |
+
+**Lecteurs des liens laissés tels quels** : le signal « doublon » et la chaîne de versions servis avec le document. Les
+clients ne s'en servent que pour un bandeau d'information, jamais pour masquer.
+`BiologyRepositoryIntegrationTests.GetPatientsWithAbnormalUnreadResultsAsync_ExcludesDuplicatesAndSupersededVersionsAsync`
+liait des documents de trois patients différents : la donnée d'essai est passée dans une seule fiche, et le compte est affirmé.
+**Limite** : trois versions dont celle du milieu change de fiche → la première redevient visible à côté de la troisième,
+avec son bandeau « remplacé ». Choix : ne pas masquer dans le doute (task-193).
+
+**Tests rouges par défaut (S5)** :
+- **A** (prénom non comparé, INS refusée, colonne non vide) : `IdentityVigilanceEndToEndTests.ADocumentWithAContraryFirstName_WaitsInTheQueue_AndOpensNoRecord`,
+  `ADocumentFiledByItsIns_IsMovedThenDetachedThenPutBackByHand`, `ADocumentOfTheQueueCarryingARefusedIns_IsIntegratedByHand_ThenDetached_BackToTheQueue` ;
+  `FolderOperationsEndToEndTests.ADocumentWithAnInsDetachedByHand_StaysToIntegrate_…`, `ADocumentWithAnInsMovedToAnotherRecordByHand_StaysThere_…`,
+  `ADocumentWithAnInsDetachedByTheDelegate_IsReadToIntegrateByTheHolder_…` ; `KeepManualDetachmentsMigrationTests` ;
+  `PatientRepositoryTests.AttachDocumentToPatientAsync_DocumentFiledByItsOwnIns_…`, `DetachDocumentFromPatientAsync_DocumentFiledByItsOwnIns_…`,
+  `…_ADocumentWithoutAnchor_…`, `…_ADocumentWithoutStableIdentity_…` ; `PatientIdentityCheckTests` (4 cas contraires),
+  `PatientFirstNamePropertyTests.WithoutACommonFirstName_TheIdentityIsAlwaysContradicted`.
+- **B** (seul prénom affiché, détachement oublié, écran périmé, absent = contraire) :
+  `IdentityVigilanceEndToEndTests.ADocumentWithAnotherUsedFirstName_ButACommonBirthFirstName_IsFiled`,
+  `ADocumentFiledByItsIns_TouchedFromAStaleScreen_IsRefused_AndDoesNotMove`, `ACdaWithAValidKeyAndConcordantTraits_IsAttachedToTheExistingRecord`,
+  `FolderOperationsEndToEndTests.ADocumentWithAnInsDetachedByHand_StaysToIntegrate_…` ; `PatientFirstNamePropertyTests.AnAbsentFirstName_NeverContradicts` ;
+  `PatientRepositoryTests.DetachDocumentFromPatientAsync_WithAStaleExpectedPatient_IsRefusedAsync`.
+- **C** (aucune normalisation, ancre non reprise) : `PatientFirstNamePropertyTests.CaseAccentsHyphensSpacesAndOrder_NeverChangeTheResult`,
+  `PatientIdentityCheckTests` (4 cas d'accord), `PatientRepositoryTests.…_ADocumentWithoutAnchor_GetsItsAnchor_…`.
+- **D** (seul le dernier prénom) : `PatientFirstNamePropertyTests.WithACommonFirstName_…`, `PatientIdentityCheckTests` (Jean-Pierre / Jean).
+- **Message de patient** (copie jetable) : `FolderOperationsEndToEndTests.APatientMessageWithAnInsDetachedByHand_StaysToIntegrate_…`.
+
+**Prévention** : `conventions/csharp.md`, « lien-qui-masque-borne-a-la-fiche ».
+**Suites** : api-mail 1 757 intégration (18 ignorés), 5 066 application, 769 infrastructure, 432 domaine, 1 554 api, 0 rouge ;
+client-mobile 2 611 verts ; client-angular tous projets verts ; builds verts, ESLint 0 erreur. `contract_impact.py` : aucun impact.
+Serena : non sollicité dans cette reprise, lecteurs des liens listés par git grep.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -282,6 +322,20 @@ client-mobile `05206b2`, client-angular `d509e2b8`.
   émetteur qui n'écrit que le premier prénom de naissance. Conforme à la règle 2. Recommandation : l'accepter, et traiter
   « garder tous les prénoms sur la fiche » dans une autre task si le cas se voit.
 
+### Passage 2 (revue anticipée, reprise 1) — APPROVED
+Relecteur : `reviewer`. Serena : utilisé (3 recherches sur api-mail), `git grep` sur client-angular. `contract_impact.py
+check` : api-mcp, client-mobile, client-angular sans impact.
+
+**approved at** : api-mail `c175c481`, client-mobile `657377da`, client-angular `2ef00c6f`, dtos-mss `9583c41`, interop-cda `6ec3975`.
+
+B1 et S1 à S5 corrigés, aucune récidive. Règle 1b : les trois tests de B1 traversent la vraie pile, vus rouges.
+
+Suggestions non bloquantes, corrigées après l'approbation (diff relu par la validation finale) :
+- **R1** — messages sans rien de nouveau : se limiter à la génération courante du dossier.
+- **R2** — widget « patients avec des non-lus » : « doublon » affiché pour une copie rangée dans une autre fiche.
+- **R3** — clients : la question posée change quand la fiche arrive après le clic.
+- **R4** — compteur « à acquitter » non lu par un test après un changement de fiche.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-612 --sync` — ne pas éditer à la main)*
@@ -289,8 +343,8 @@ client-mobile `05206b2`, client-angular `d509e2b8`.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 46 s | — | — | — | — |
-| /develop | ok | 1 h 09 min | 10 (4 min 32 s) | 30 (1 h 24 min) | — | interop-cda 0B/2T, api-mail 7B/24T, client-mobile 1B/2T, client-angular 2B/2T |
-| /review-code | changes | 4 min 40 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 14 min** | **10 (4 min 32 s)** | **30 (1 h 24 min)** | **0 (0.0 s)** | |
+| /develop | ok | 31 min 47 s | 15 (6 min 48 s) | 43 (2 h 07 min) | — | interop-cda 0B/2T, api-mail 10B/35T, client-mobile 2B/3T, client-angular 3B/3T |
+| /review-code | ok | 1 min 54 s | — | — | — | — |
+| **Total cycle** | | **34 min 27 s** | **15 (6 min 48 s)** | **43 (2 h 07 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : nuget-wait ×2 (2 min 01 s), restore ×1 (9.3 s)

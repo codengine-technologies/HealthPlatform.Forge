@@ -3728,6 +3728,24 @@ validateur strict de `McpTestClient`. NJsonSchema seul accepte une date sans fus
   `PatientIdentityCheckTests`.
 - **Occurrences** : 2 (task-612 : le prénom, troisième trait, n'était pas comparé ; voir l'entrée suivante)
 
+### lien-qui-masque-borne-a-la-fiche — Un lien qui masque un document ne vaut que dans la fiche où il a été posé
+
+- **Piège** : task-612. Déplacer un document porteur d'une INS était refusé ; la task a levé ce refus. La copie d'un compte
+  rendu reçu deux fois (`DuplicateOfId`), déplacée dans une autre fiche, n'y apparaissait nulle part : le lien vers
+  l'original resté dans la première fiche la masquait toujours. De même, détacher une nouvelle version laissait
+  l'ancienne invisible (`SupersededByDocumentId`).
+- **Consigne** :
+  - lever un interdit sur un document oblige à relire **tout ce qui supposait cet interdit** : liens, filtres,
+    compteurs, clés d'ancrage ;
+  - un document masqué par un autre passe par `ActiveMedicalDocuments.NotHiddenInItsRecord()`, jamais par un
+    `DuplicateOfId == null` écrit à la main ;
+  - dans le doute, ne pas masquer : un doublon affiché gêne, un document invisible est un risque clinique (task-193).
+- **Preuve** : `PatientFolderEndToEndTests.ACopyMovedToAnotherRecord_IsReadInItsFolder_ItsDocumentsAndItsBiology`,
+  `ANewVersionDetached_LetsThePreviousOneBeReadAgain_UntilItIsPutBack` et
+  `FolderOperationsEndToEndTests.ACopyMovedToAnotherRecordByHand_IsReadThere_AlsoWhenReanalysedThenMoved`.
+- **Origine** : task-612 (revue anticipée, B1)
+- **Occurrences** : 1
+
 ### trait-d-identite-toutes-les-valeurs — Un trait d'identité se compare avec toutes les valeurs du document, jamais avec la dernière lue
 
 - **Piège** : task-612. Le contrôle d'identité comparait le nom et la date de naissance, pas le prénom : le document d'un
