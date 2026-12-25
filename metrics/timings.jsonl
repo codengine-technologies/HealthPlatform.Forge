@@ -18551,3 +18551,4 @@
 {"ts":"2026-12-24T18:59:08+01:00","run_id":"-","type":"step","task":"epreuve-2026-12-24-rattachement-patient","step":"epreuve","status":"ok","note":"6 défauts dont 2 task, 1 question, 4 règles tenues","iterations":null,"duration_ms":796182}
 {"ts":"2026-12-25T10:03:44+01:00","run_id":"-","type":"step_start","task":"task-610","step":"merge"}
 {"ts":"2026-12-25T10:09:46+01:00","run_id":"-","type":"step","task":"task-610","step":"merge","status":"ok","note":"","iterations":null,"duration_ms":361757}
+{"ts":"2026-12-25T19:16:21+01:00","run_id":"-","type":"step_start","task":"task-612","step":"start"}
