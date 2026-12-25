@@ -144,6 +144,10 @@ Tools/audit/__pycache__/
 !Tools/mutation/
 !Tools/mutation/**
 Tools/mutation/__pycache__/
+# Règles métier éprouvées sur des cas générés (Tools/epreuve/epreuve.py, /epreuve) : copie jetable, kit, carte.
+!Tools/epreuve/
+!Tools/epreuve/**
+Tools/epreuve/__pycache__/
 Tools/pilot/__pycache__/
 
 # The ledger is the forge's measurement journal (committed, append-only).

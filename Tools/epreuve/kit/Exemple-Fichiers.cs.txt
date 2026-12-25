@@ -1,0 +1,39 @@
+using System.Text;
+using Epreuves;
+using mss.mail.application.Hprim;
+
+namespace mss.mail.application.tests.Epreuves;
+
+/// <summary>Modèle « fichiers » et étalon de l'outil : sur le code du 2026-12-24, R1 doit casser (task-611).</summary>
+public class ExempleFichiers
+{
+    [Fact]
+    public void Epreuve_Hprim() => new Epreuve("exemple-hprim").Jouer(cas =>
+    {
+        // 1. Une entrée valide, dont on connaît le contenu attendu.
+        var patients = cas.Hasard.Next(1, 4);
+        var lignes = new List<string>();
+        for (var p = 1; p <= patients; p++)
+        {
+            lignes.AddRange(["LABO TEST", $"NOM{p}", $"Prenom{p}", "1 rue", "", "75000 PARIS", "12/03/1960", "", $"DOS{p}", "10/11/2026",
+                "DR X", "DR Y", $"Texte {p}", "****LAB****", $"RES|Examen P{p}|C|N|{p}.5|mmol/l|1|9|N|F|", "****FIN****"]);
+        }
+
+        lignes.Add("****FINFICHIER****");
+
+        // 2. Un défaut plausible au plus, nommé : c'est lui qui donne le genre de l'écart.
+        var defaut = cas.Parmi("aucun défaut", "sans FINFICHIER", "FINFICHIER après chaque patient");
+        if (defaut == "sans FINFICHIER") { lignes.RemoveAt(lignes.Count - 1); }
+        if (defaut == "FINFICHIER après chaque patient" && patients > 1) { lignes.Insert(lignes.IndexOf("****FIN****") + 1, "****FINFICHIER****"); }
+        cas.Raconter($"{patients} patient(s), {defaut}");
+
+        // 3. Le vrai code de production, puis les règles.
+        var lus = HprimMedicalDocuments.FromFiles([Encoding.UTF8.GetBytes(string.Join("\r\n", lignes))]);
+        cas.Verifier("R1", lus.Count == patients, defaut, () => $"{lus.Count} patient(s) lu(s) sur {patients}");
+        foreach (var d in lus)
+        {
+            cas.Verifier("R2", d.BiologyResults.All(b => b.Name == $"Examen P{d.PatientLastName?[^1]}"), defaut,
+                () => $"{d.PatientLastName} reçoit {string.Join(", ", d.BiologyResults.Select(b => b.Name))}");
+        }
+    });
+}
