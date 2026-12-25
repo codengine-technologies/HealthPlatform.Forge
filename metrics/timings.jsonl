@@ -18566,3 +18566,7 @@
 {"ts":"2026-12-25T19:17:07+01:00","run_id":"-","type":"step","task":"task-612","step":"start","status":"ok","note":"","iterations":null,"duration_ms":46105}
 {"ts":"2026-12-25T19:54:14+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-611","step":"review-code"}
 {"ts":"2026-12-25T19:56:58+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-611","step":"review-code","status":"changes","note":"reprise 1","iterations":null,"duration_ms":163736}
+{"ts":"2026-12-25T19:57:02+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-611","step":"develop"}
+{"ts":"2026-12-25T19:59:55+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-611","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"-","cmd":"bash /tmp/t611.sh","duration_ms":172070,"exit_code":0}
+{"ts":"2026-12-25T20:02:50+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-611","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"-","cmd":"bash /tmp/t611.sh","duration_ms":150937,"exit_code":0}
+{"ts":"2026-12-25T20:04:39+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-611","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":457001}

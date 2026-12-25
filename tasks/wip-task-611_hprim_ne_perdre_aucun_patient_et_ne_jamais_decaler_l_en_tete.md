@@ -157,6 +157,22 @@ modifié.
   api 1 554, intégration 1 747 réussis (en trois lots simultanés, 18 ignorés déjà marqués). Green marked : api-mail.
 - Next step : /review task-611 --code
 
+### Reprise 1 après /review
+
+- **B1** : le premier en-tête suit désormais la même garde que les autres. Coupé par une fin, il est ignoré et compté, et la
+  lecture reprend après elle. Un fichier sans un seul en-tête entier est rejeté (`too_short`), sans document. Vus rouges avant :
+  `Read_FirstHeaderCutByAnEnd_…` (×3), `Read_AnEndOnTheFirstLine_…` (×2), `Read_NoCompleteHeaderAnywhere_IsTooShort`, et de bout en
+  bout `AnHprimWhoseFirstHeaderIsCut_GivesOnlyTheNextPatient_UnderItsOwnIdentity` (le 6,8 sortait sous le premier patient).
+- **B2** : `TwoHprimFilesInOneAttachment_GiveOneDocumentPerPatient_EachWithItsOwnPotassium`, vu rouge avec le lecteur de `develop`
+  dans une copie jetable (1 document au lieu de 2).
+- **S2** : à égalité de dates, une ligne de naissance vide l'emporte sur un autre texte. Vu rouge :
+  `Read_BlankLineAtTheTop_ADatedFileNumberAndNoBirthDate_…`.
+- Relecture du correctif : `Plausibility` lit la 10e ligne de l'en-tête, donc la garde « en-tête entier » passe avant elle.
+- Fuzz rejoué : défauts visés toujours à 0 ; tous défauts : 3 139 pertes, 6 167 identités fausses, 985 résultats sous un autre
+  patient (tous un `****FIN****` retiré ou abîmé, F8). 50 000 fichiers bien formés identiques à avant ; 500 000 suites de lignes
+  au hasard lues sans exception.
+- Tests HPRIM verts : 184 unitaires, 36 d'intégration. La suite complète est rejouée par `/sonar` ; vert non marqué ici.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -189,6 +205,6 @@ Relecteur : `reviewer`, sur api-mail b20c3227. Serena : utilisé (4 recherches).
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 31 s | — | — | — | — |
-| /develop | ok | 37 min 16 s | 1 (34 s) | 4 (29 min 38 s) | — | api-mail 1B/4T |
+| /develop | ok | 7 min 37 s | 1 (34 s) | 6 (35 min 01 s) | — | api-mail 1B/6T |
 | /review-code | changes | 2 min 43 s | — | — | — | reprise 1 |
-| **Total cycle** | | **40 min 31 s** | **1 (34 s)** | **4 (29 min 38 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **10 min 52 s** | **1 (34 s)** | **6 (35 min 01 s)** | **0 (0.0 s)** | |
