@@ -1,6 +1,7 @@
 # task-612 — Prénom contraire et retour en arrière sur un document porteur d'une INS
 
 **Repos**: api-mail, interop-cda, client-angular, client-mobile, dtos-mss
+**Reprises**: 1
 **Couloir**: forge-3
 **Dependencies**: aucune
 **Epic**: E009
@@ -258,6 +259,29 @@ flaky déjà noté par task-537, vert seul et au second passage complet.
 Tous les points sont faits. Aucune INS, aucun nom ni prénom dans les journaux ajoutés ; `data-testid` posé sur chaque bouton
 ajouté.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+Relecteur : `reviewer`. Serena : utilisé (6 recherches), complété par git grep. `contract_impact.py check` : api-mcp,
+client-mobile, client-angular sans impact. Relu à : api-mail `d92d8124`, dtos-mss `9583c41`, interop-cda `6ec3975`,
+client-mobile `05206b2`, client-angular `d509e2b8`.
+
+#### À corriger par la reprise
+- **B1 (bloquant)** — api-mail : un CDA signalé doublon (`DuplicateOfId`), ou remplacé (`SupersededByDocumentId`), reste
+  masqué quand il change de fiche. Un renvoi déplacé vers la fiche X n'y apparaît pas ; une v2 détachée laisse la v1
+  masquée dans Y. Le lien ne doit masquer que si l'autre document est actuellement dans la même fiche. Vérifier tous les
+  lecteurs de ces liens (dossier, biologie, acquittements, message redondant). Tests d'intégration vus rouges.
+- **S1** — weda2 : `correctingMail` n'est pas remis à zéro au changement de message (règle 7).
+- **S2** — clients : après un rattachement à la main, le document porteur d'une INS se lit « rangé seul » jusqu'à la relecture.
+- **S3** — clients : fiche non lue → poser la question de la règle 8 pour tout document porteur d'une INS.
+- **S4** — clients : commentaires périmés sur le 409.
+- **S5** — nommer les tests rouges de chaque défaut au `## Develop log`.
+
+#### Arbitrage humain
+- **H1** — la fiche ne garde qu'un prénom. Ouverte sur le prénom utilisé, elle envoie « à intégrer » tous les documents d'un
+  émetteur qui n'écrit que le premier prénom de naissance. Conforme à la règle 2. Recommandation : l'accepter, et traiter
+  « garder tous les prénoms sur la fiche » dans une autre task si le cas se voit.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-612 --sync` — ne pas éditer à la main)*
@@ -266,6 +290,7 @@ ajouté.
 |---|---|---|---|---|---|---|
 | /start | ok | 46 s | — | — | — | — |
 | /develop | ok | 1 h 09 min | 10 (4 min 32 s) | 30 (1 h 24 min) | — | interop-cda 0B/2T, api-mail 7B/24T, client-mobile 1B/2T, client-angular 2B/2T |
-| **Total cycle** | | **1 h 10 min** | **10 (4 min 32 s)** | **30 (1 h 24 min)** | **0 (0.0 s)** | |
+| /review-code | changes | 4 min 40 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 14 min** | **10 (4 min 32 s)** | **30 (1 h 24 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : nuget-wait ×2 (2 min 01 s), restore ×1 (9.3 s)
