@@ -162,6 +162,11 @@ Les trois tests sont écrits dans `RattachementTestsAjoutes.cs.txt` : verts sur 
 défauts (5 cas sur 6). Ils ne sont **pas** dans api-mail. En **tests de propriété** permanents, la comparaison des identités et la
 lecture du nom sont déjà demandées par task-612 et task-613.
 
+**Précision du 2026-12-25, portée de R6** : la lecture courante d'un message passe par l'autre calcul, déjà gardé. Celui-ci
+n'atteint l'écran que lorsque le message d'origine est renvoyé après une nouvelle version ou une demande de suppression.
+L'effet est donc une pastille « à rattacher » absente jusqu'au rechargement, plus limité que ce que dit le tableau.
+Tests demandés par task-614.
+
 ## Limites
 
 - 42 survivants de Stryker n'ont pas été rejoués contre les tests d'intégration : plusieurs touchent les mêmes lignes que
