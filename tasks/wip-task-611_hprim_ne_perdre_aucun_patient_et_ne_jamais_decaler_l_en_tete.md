@@ -274,6 +274,32 @@ Relecteur : `reviewer`, sur api-mail 685a606c. Serena : utilisé (2 recherches).
 
 Fichiers visés : `src/Application/Hprim/HprimReader.cs`, `src/Application/Telemetry/MailProcessingMetrics.cs`.
 
+## E2E log
+
+Socle + 0 scénarios créés.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 22 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 19 s |
+
+- Phases : montage 132 s (build 54, reset 1, apphost 34, seed 42), suite mobile 40 s, suite angular 66 s, parité 1 s, démontage 2 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task, inchangé
+- Quarantaines : aucune. Divergences ouvertes : aucune.
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-611 --sync` — ne pas éditer à la main)*
@@ -284,7 +310,8 @@ Fichiers visés : `src/Application/Hprim/HprimReader.cs`, `src/Application/Telem
 | /develop | ok | 3 min 24 s | 1 (34 s) | 9 (38 min 12 s) | — | api-mail 1B/9T |
 | /review-code | ok | 1 min 51 s | — | — | — | — |
 | /sonar | ok | 28 min 57 s | 1 (56 s) | 7 (45 min 16 s) | 1 (1 min 12 s) | api-mail 1B/7T |
-| /mutation | ok | 20 min 11 s | — | — | — | mutation ×1 (20 min 01 s) |
+| /mutation | skipped | 0.1 s | — | — | — | mutation ×1 (20 min 01 s), outillage en échec (code 5, borne atteinte) — corrige le statut ok précédent |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
-| **Total cycle** | | **54 min 56 s** | **2 (1 min 30 s)** | **16 (1 h 23 min)** | **1 (1 min 12 s)** | |
+| /e2e | ok | 3 min 39 s | — | — | — | e2e ×2 (3 min 23 s) |
+| **Total cycle** | | **38 min 24 s** | **2 (1 min 30 s)** | **16 (1 h 23 min)** | **1 (1 min 12 s)** | |

@@ -18644,3 +18644,10 @@
 {"ts":"2026-12-25T21:01:43+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-611","step":"lint-angular","status":"skipped","note":"client-angular non touché","iterations":null,"duration_ms":189}
 {"ts":"2026-12-25T21:01:44+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-611","step":"lint-mobile"}
 {"ts":"2026-12-25T21:01:44+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-611","step":"lint-mobile","status":"skipped","note":"client-mobile non touché","iterations":null,"duration_ms":190}
+{"ts":"2026-12-25T21:01:49+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-611","step":"e2e"}
+{"ts":"2026-12-25T21:01:59+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-611","step":"mutation"}
+{"ts":"2026-12-25T21:01:59+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-611","step":"mutation","status":"skipped","note":"outillage en échec (code 5, borne atteinte) — corrige le statut ok précédent","iterations":null,"duration_ms":187}
+{"ts":"2026-12-25T21:02:00+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-611","step":"e2e"}
+{"ts":"2026-12-25T21:05:24+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-611","step":"e2e","repo":"client-mobile","kind":"e2e","label":"both","cwd":"Client/Mobile","cmd":"npm run e2e:headless:all","duration_ms":202559,"exit_code":0}
+{"ts":"2026-12-25T21:05:30+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-611","step":"e2e","repo":"api-mail","kind":"e2e","label":"gate","cwd":".","cmd":"dotnet Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog Api/Mail/e2e/scenarios.yml --scope socle --report mobile=/tmp/forge-e2e/task-611/mobile-report.json --report angular=/tmp/forge-e2e/task-611/angular-report.json --out /tmp/forge-e2e/task-611/e2e-log.md","duration_ms":685,"exit_code":0}
+{"ts":"2026-12-25T21:05:39+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-611","step":"e2e","status":"ok","note":"","iterations":null,"duration_ms":219421}
