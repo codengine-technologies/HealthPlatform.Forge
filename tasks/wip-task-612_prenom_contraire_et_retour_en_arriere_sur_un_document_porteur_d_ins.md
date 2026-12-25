@@ -151,3 +151,18 @@ jumeaux prénommés « Marie » et « Marie-Anne » s'accordent.
   Pour la règle 9, il faut garder la trace qu'une personne a retiré le document, sinon la réanalyse le range à nouveau.
 - `interop-cda` publie un paquet : tâche à ne pas lancer en même temps qu'une autre qui touche un porteur de contrat.
   `dtos-mss` reçoit une branche si la liste des prénoms doit passer par un contrat.
+
+## Branches
+- `api-mail` (pushed) : fix/hpf-task-612-prenom-contraire-et-retour-en-arriere — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-612-prenom-contraire-et-retour-en-arriere
+- `interop-cda` (pushed) : fix/hpf-task-612-prenom-contraire-et-retour-en-arriere — https://github.com/codengine-technologies/interop.cda.parser/tree/fix/hpf-task-612-prenom-contraire-et-retour-en-arriere
+- `client-mobile` (pushed) : fix/hpf-task-612-prenom-contraire-et-retour-en-arriere — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-612-prenom-contraire-et-retour-en-arriere
+- `client-angular` (pushed, TFS) : fix/hpf-task-612-prenom-contraire-et-retour-en-arriere — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-612 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 46 s | — | — | — | — |
+| **Total cycle** | | **46 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
