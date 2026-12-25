@@ -1,6 +1,6 @@
 # task-612 — Prénom contraire et retour en arrière sur un document porteur d'une INS
 
-**Repos**: api-mail, interop-cda, client-angular, client-mobile
+**Repos**: api-mail, interop-cda, client-angular, client-mobile, dtos-mss
 **Couloir**: forge-3
 **Dependencies**: aucune
 **Epic**: E009
@@ -79,41 +79,41 @@ jumeaux prénommés « Marie » et « Marie-Anne » s'accordent.
 
 ## Definition of Done
 
-- [ ] interop-cda : tous les prénoms du patient sont lus, avec le prénom gardé aujourd'hui inchangé ; tests sur les deux
+- [x] interop-cda : tous les prénoms du patient sont lus, avec le prénom gardé aujourd'hui inchangé ; tests sur les deux
       formes du constat 4, vus rouges
-- [ ] Tests unitaires de la règle du prénom, vus rouges : chaque ligne du tableau, prénom absent de chaque côté, accents
-- [ ] **Tests de propriété permanents** dans les tests unitaires d'api-mail : au moins 10 000 identités générées par
+- [x] Tests unitaires de la règle du prénom, vus rouges : chaque ligne du tableau, prénom absent de chaque côté, accents
+- [x] **Tests de propriété permanents** dans les tests unitaires d'api-mail : au moins 10 000 identités générées par
       propriété, graine fixe affichée en cas d'échec, moins de 5 s en tout, sans nouveau paquet. Chacun vu rouge par un
       défaut volontaire :
       - aucun prénom commun → toujours contraire ; un prénom commun, même nom et même date → jamais contraire ;
       - casse, accents, tirets, espaces et ordre des prénoms du document ne changent jamais le résultat ;
       - un prénom absent ne rend jamais une identité contraire
-- [ ] **Corpus de test** : les documents d'un même patient s'accordent tous entre eux. Nombre de documents « à intégrer »
+- [x] **Corpus de test** : les documents d'un même patient s'accordent tous entre eux. Nombre de documents « à intégrer »
       avant → après au `## Develop log` ; toute hausse est expliquée
-- [ ] Test d'intégration de bout en bout (règle 1b), vu rouge : même INS, même nom, même date, prénom contraire → le
+- [x] Test d'intégration de bout en bout (règle 1b), vu rouge : même INS, même nom, même date, prénom contraire → le
       document est dans la file « à intégrer », absent de la fiche, aucune fiche créée. Cas nominal : prénom utilisé
       différent mais prénom de naissance commun → rangé
-- [ ] Test d'intégration de bout en bout, vu rouge, pour le détachement et le changement de patient d'un document rangé
+- [x] Test d'intégration de bout en bout, vu rouge, pour le détachement et le changement de patient d'un document rangé
       dans la fiche de sa propre INS : 200, puis relu dans la file ou dans la fiche choisie. Cas d'échec : patient attendu
       périmé → 409
-- [ ] Test d'intégration, vu rouge : après chacun des deux gestes, le message est réanalysé puis déplacé ; le document
+- [x] Test d'intégration, vu rouge : après chacun des deux gestes, le message est réanalysé puis déplacé ; le document
       est toujours où la personne l'a mis
-- [ ] Deux personnes sur la même boîte (règle 14) : le délégataire détache un document porteur d'une INS ; le titulaire
+- [x] Deux personnes sur la même boîte (règle 14) : le délégataire détache un document porteur d'une INS ; le titulaire
       le relit « à intégrer » ; la trace porte le RPPS, le nom et le rôle du délégataire, et la fiche quittée
-- [ ] Tests de composant web et mobile, vus rouges : gestes présents pour un document porteur d'une INS (rangé à la main,
+- [x] Tests de composant web et mobile, vus rouges : gestes présents pour un document porteur d'une INS (rangé à la main,
       rangé automatiquement), confirmation de la règle 8, aucune carte ni pastille ajoutée pour un document bien rangé
-- [ ] Scénario **E2E-PATIENT-007** v1 ajouté dans `Api/Mail/e2e/scenarios.yml`, mobile et Angular requis : « Retirer de la
+- [x] Scénario **E2E-PATIENT-007** v1 ajouté dans `Api/Mail/e2e/scenarios.yml`, mobile et Angular requis : « Retirer de la
       fiche un document porteur d'une INS, puis l'y remettre ». Relu du serveur à chaque geste ; le parcours rend l'état
       d'origine
-- [ ] Trou du filet : E2E-PATIENT-007 prouvé rouge sur le code non corrigé, ligne ajoutée dans `conventions/e2e.md`
-- [ ] Règle R8 de l'épreuve rejouée avec le générateur archivé (`RattachementPatient.cs.txt`) : 0 écart, nombre de
+- [x] Trou du filet : E2E-PATIENT-007 prouvé rouge sur le code non corrigé, ligne ajoutée dans `conventions/e2e.md`
+- [x] Règle R8 de l'épreuve rejouée avec le générateur archivé (`RattachementPatient.cs.txt`) : 0 écart, nombre de
       vérifications noté ; R1, R3, R5 et R6 toujours à 0
-- [ ] Prévention : `conventions/csharp.md` — « un trait d'identité se compare avec toutes les valeurs du document, jamais
+- [x] Prévention : `conventions/csharp.md` — « un trait d'identité se compare avec toutes les valeurs du document, jamais
       avec la dernière lue »
-- [ ] Migration éventuelle relue (règle 7c) ; aucune suppression de données
-- [ ] Aucune INS, aucun nom ni prénom dans les journaux ; `data-testid` sur chaque élément interactif ajouté
-- [ ] `contract_impact.py check` joué, consommateurs adaptés si besoin
-- [ ] Build et tests verts sur chaque dépôt touché
+- [x] Migration éventuelle relue (règle 7c) ; aucune suppression de données
+- [x] Aucune INS, aucun nom ni prénom dans les journaux ; `data-testid` sur chaque élément interactif ajouté
+- [x] `contract_impact.py check` joué, consommateurs adaptés si besoin
+- [x] Build et tests verts sur chaque dépôt touché
 
 ## Manual Test Plan
 
@@ -157,6 +157,106 @@ jumeaux prénommés « Marie » et « Marie-Anne » s'accordent.
 - `interop-cda` (pushed) : fix/hpf-task-612-prenom-contraire-et-retour-en-arriere — https://github.com/codengine-technologies/interop.cda.parser/tree/fix/hpf-task-612-prenom-contraire-et-retour-en-arriere
 - `client-mobile` (pushed) : fix/hpf-task-612-prenom-contraire-et-retour-en-arriere — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-612-prenom-contraire-et-retour-en-arriere
 - `client-angular` (pushed, TFS) : fix/hpf-task-612-prenom-contraire-et-retour-en-arriere — depuis feature/nova-mss-weda-integration
+- `dtos-mss` (pushed, branche paresseuse) : fix/hpf-task-612-prenom-contraire-et-retour-en-arriere — https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/tree/fix/hpf-task-612-prenom-contraire-et-retour-en-arriere
+
+## Develop log
+
+**Contrats** : `interop-cda` 117 → **122.0.0** (`Patient.Firstnames`, tous les prénoms lus, prénom gardé inchangé) ;
+`dtos-mss` 667 → **672.0.0** (`MailMedicalDocumentDto.PatientFirstNames`, branche paresseuse, paquet construit à la CI).
+
+**Commits** : interop-cda `6ec3975` ; dtos-mss `9583c41` ; api-mail `56824697`, `149c9e13`, `713f5834` (passe qualité),
+`d92d8124` ; client-mobile `05206b2` ; client-angular `d509e2b8`.
+
+**Outils** : Serena : non utilisé, repli git grep (petit nombre de symboles). `frontend-design : appliqué (entrée de menu
+« Corriger le patient », panneau de correction, question sur l'INS)`. Stitch : aucun écran nouveau, le détail du mail est
+réutilisé.
+
+### Ce qui change
+- **Prénom** : `IdentityTraits` porte tous les prénoms du document ; `PatientIdentityCheck.TraitsContradict` compare nom,
+  date et prénoms, par une fonction pure (casse, accents, tirets, mots entiers). Même contrôle pour l'INS et l'identité
+  provisoire. Motif de journal sans donnée de santé.
+- **Gestes** : le serveur accepte « Changer de patient » et « Détacher » pour tout document rattaché ; l'écran périmé reste
+  refusé (409).
+- **La correction tient** : une décision « retiré de toute fiche » est gardée dans `ManualPatientAttachments`
+  (`PatientId` vide), ancrée au document, avec son auteur réel. `DocumentWorkStateRelinker` la rejoue après un déplacement,
+  une réanalyse ou un retour de corbeille.
+- **Clients** : un document rangé seul s'affiche comme avant. « Corriger le patient », dans « Plus d'actions », montre sa
+  fiche et les deux gestes. Quand il porte l'INS de la fiche quittée, la question de la règle 8 précède **les deux** gestes.
+- Bandeau « à rattacher » : il ne dit plus « ne porte aucun INS qualifié », ce qui serait faux pour un document retiré.
+- weda2 : le résumé de la carte « Patient » repliée nomme la **fiche** et non le nom écrit sur le document.
+
+### Portes d'entrée des deux gestes
+Route `attach-patient`, route `detach-patient` et rattachement rejoué par `DocumentWorkStateRelinker` : les trois passent par
+la même décision ancrée. Aucune autre écriture de `PatientId` ne contourne le contrôle d'identité.
+
+### Preuves rouges
+| Preuve | Rouge |
+|---|---|
+| interop-cda, deux formes de prénoms | 3 rouges avant le code, puis 521 verts |
+| Défauts A (prénom non comparé, refus des documents avec INS, colonne non vide) | 6 application, 4 infrastructure, 7 intégration |
+| Défauts B (seul prénom affiché, détachement oublié, écran périmé accepté, absent = contraire) | 11 application, 4 infrastructure, 5 intégration |
+| Défauts C (aucune normalisation, clé d'ancrage non reprise) | 5 + 1 |
+| Défaut D (seul le dernier prénom comparé) | 3 |
+| Mobile (document avec INS jamais « à la main », toujours affiché, sans question, sans entrée de menu) | 7 rouges sur 149 |
+| weda2 (mêmes défauts) | chaque test nouveau rouge joué seul |
+
+Document d'un message de patient (détachement oublié) et accord des documents d'un même patient du corpus (« tous les
+prénoms » au lieu d'« un seul ») : vus rouges dans une copie jetable.
+« Change de patient aussitôt quand la fiche porte une autre INS » (clients) garde un
+comportement existant.
+
+Propriétés permanentes : `PatientFirstNamePropertyTests`, 4 propriétés, 10 000 tirages chacune, graine 612, chacune vue
+rouge.
+
+`PatientFolderEndToEndTests.ADocumentCarryingAnIns_CannotBeDetached_…` fixait l'ancienne règle : inversé.
+
+### Corpus de test (167 documents, données synthétiques)
+« À intégrer » : 31 avant (7 sans INS, 24 à clé fausse) → **34** après. Les 3 de plus portent un autre prénom sur une INS
+d'essai partagée par deux identités fictives : c'est exactement le cas visé. Nombre de fiches inchangé (7).
+
+### Épreuve rejouée (générateur archivé, 3 graines × 60 s)
+Rejeu brut : des écarts R8 sur des numéros sans type connu (E1) et 5 écarts R5 après des gestes simultanés (E6), tous deux
+hors périmètre. Ces deux cas isolés : R8 **0 sur 57**, R1 0 sur 187, R3 0 sur 159, R5 0 sur 214, R6 0 sur 3 021.
+
+### Migration (règle 7c)
+`20261225200000_KeepManualDetachments` relue : la montée ne touche que le schéma, sans suppression. Le retour arrière
+supprime les seules décisions de détachement, que l'ancien schéma ne sait pas porter.
+
+### Limites
+- Un document sans identité stable (message sans Message-ID, CDA sans `id` ni `setId`) ne peut pas garder la décision une
+  fois sa ligne supprimée.
+- « Marie » et « Marie-Anne » s'accordent (accepté au task file).
+
+### Impact sur les consommateurs
+`contract_impact.py check` : `api-mcp`, `client-mobile` et `client-angular` **sans impact**.
+
+### Passe qualité
+api-mail : 4 relecteurs, commit `713f5834`. Écartés : lecture groupée des décisions par message (gain marginal), ancrage
+d'anciens acquittements (hors périmètre), allocations de la comparaison (négligeables). Clients : relecture directe du diff,
+sans les quatre agents ; reformatage étranger à la task retiré.
+
+### Parcours e2e
+**E2E-PATIENT-007 v1** sur les deux clients, sur la donnée existante `cda-deux-patients` (aucun ajout au seed). Joué avec
+E2E-PATIENT-003 et E2E-MAIL-002, puis rejoué sur le même banc : vert. **Rouge** sur les deux clients avec les composants
+d'avant (« Corriger le patient » absent du menu). Écran relu sur capture des deux côtés.
+
+### Suites
+| Dépôt | Résultat |
+|---|---|
+| api-mail | intégration 1 754 verts, 18 ignorés ; application 5 066 ; infrastructure 769 ; domaine 432 ; api 1 554 ; 0 rouge |
+| client-mobile | 2 609 verts, build vert, ESLint 0 erreur |
+| client-angular | 13 projets verts, build vert, ESLint 0 erreur |
+| interop-cda | 521 verts, 7 ignorés |
+
+Un premier passage api-mail avait montré `LockImapClientAsync_WhenCancelledAsTheLockIsGranted_…` rouge sous forte charge :
+flaky déjà noté par task-537, vert seul et au second passage complet.
+
+### Préventions
+`conventions/csharp.md` : « trait-d-identite-toutes-les-valeurs ». `conventions/e2e.md` : ligne « Trous du filet ».
+
+### Vérification de la DOD
+Tous les points sont faits. Aucune INS, aucun nom ni prénom dans les journaux ajoutés ; `data-testid` posé sur chaque bouton
+ajouté.
 
 ## Timings
 
@@ -165,4 +265,7 @@ jumeaux prénommés « Marie » et « Marie-Anne » s'accordent.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 46 s | — | — | — | — |
-| **Total cycle** | | **46 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 09 min | 10 (4 min 32 s) | 30 (1 h 24 min) | — | interop-cda 0B/2T, api-mail 7B/24T, client-mobile 1B/2T, client-angular 2B/2T |
+| **Total cycle** | | **1 h 10 min** | **10 (4 min 32 s)** | **30 (1 h 24 min)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : nuget-wait ×2 (2 min 01 s), restore ×1 (9.3 s)
