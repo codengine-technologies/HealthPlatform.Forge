@@ -18637,3 +18637,10 @@
 {"ts":"2026-12-25T20:41:23+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-611","step":"sonar","status":"ok","note":"","iterations":null,"duration_ms":1737994}
 {"ts":"2026-12-25T20:26:51+01:00","run_id":"-","type":"step_start","task":"task-612","step":"review-code"}
 {"ts":"2026-12-25T20:31:32+01:00","run_id":"-","type":"step","task":"task-612","step":"review-code","status":"changes","note":"reprise 1","iterations":null,"duration_ms":280574}
+{"ts":"2026-12-25T20:41:30+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-611","step":"mutation"}
+{"ts":"2026-12-25T21:01:33+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-611","step":"mutation","repo":"api-mail","kind":"mutation","label":"","cwd":".","cmd":"python3 Tools/mutation/mutation.py run --task task-611 --task-file tasks/wip-task-611_hprim_ne_perdre_aucun_patient_et_ne_jamais_decaler_l_en_tete.md","duration_ms":1201906,"exit_code":5}
+{"ts":"2026-12-25T21:01:42+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-611","step":"mutation","status":"ok","note":"","iterations":null,"duration_ms":1211620}
+{"ts":"2026-12-25T21:01:43+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-611","step":"lint-angular"}
+{"ts":"2026-12-25T21:01:43+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-611","step":"lint-angular","status":"skipped","note":"client-angular non touché","iterations":null,"duration_ms":189}
+{"ts":"2026-12-25T21:01:44+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-611","step":"lint-mobile"}
+{"ts":"2026-12-25T21:01:44+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-611","step":"lint-mobile","status":"skipped","note":"client-mobile non touché","iterations":null,"duration_ms":190}
