@@ -1,6 +1,7 @@
 # task-611 — HPRIM : ne perdre aucun patient et ne jamais décaler l'en-tête
 
 **Repos**: api-mail
+**Couloir**: forge-1
 **Dependencies**: aucune
 **Epic**: E009
 **Type**: fix
