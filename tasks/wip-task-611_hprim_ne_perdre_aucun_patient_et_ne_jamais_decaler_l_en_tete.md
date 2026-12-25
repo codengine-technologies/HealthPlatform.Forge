@@ -1,7 +1,7 @@
 # task-611 — HPRIM : ne perdre aucun patient et ne jamais décaler l'en-tête
 
 **Repos**: api-mail
-**Reprises**: 1
+**Reprises**: 2
 **Couloir**: forge-1
 **Dependencies**: aucune
 **Epic**: E009
@@ -198,6 +198,27 @@ Relecteur : `reviewer`, sur api-mail b20c3227. Serena : utilisé (4 recherches).
 
 - Aucun.
 
+### Passage 2 (revue anticipée, après reprise 1) — CHANGES REQUESTED
+
+Relecteur : `reviewer`, sur api-mail 685a606c. Serena : utilisé (2 recherches). B1 et B2 corrigés ; S2 en partie.
+
+#### À corriger par la reprise
+
+- **B3 (bloquant)** — `HeaderStart` : à égalité de dates, le calage le plus haut gagne. Trois lignes vides en trop et une seule date
+  lisible donnent un patient sans nom ; un numéro de dossier daté et une date de résultat illisible donnent « LABO ». Garder le
+  calage le plus bas, retirer le bonus « naissance vide ».
+- **S4** — `****FIN****` collé au caractère de fin de fichier DOS : dernier patient perdu.
+- **S5** — commentaire du compteur `trailing_data_ignored` à mettre à jour.
+
+#### Écart assumé
+
+- **S3** — un en-tête de onze lignes suivi aussitôt de `****FIN****`, sans texte, donnait un document vide. Il n'en donne plus :
+  c'est la règle demandée pour B1, et aucun résultat n'est perdu.
+
+#### Arbitrage humain
+
+- Aucun.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-611 --sync` — ne pas éditer à la main)*
@@ -206,5 +227,5 @@ Relecteur : `reviewer`, sur api-mail b20c3227. Serena : utilisé (4 recherches).
 |---|---|---|---|---|---|---|
 | /start | ok | 31 s | — | — | — | — |
 | /develop | ok | 7 min 37 s | 1 (34 s) | 6 (35 min 01 s) | — | api-mail 1B/6T |
-| /review-code | changes | 2 min 43 s | — | — | — | reprise 1 |
-| **Total cycle** | | **10 min 52 s** | **1 (34 s)** | **6 (35 min 01 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 2 min 10 s | — | — | — | reprise 2 |
+| **Total cycle** | | **10 min 18 s** | **1 (34 s)** | **6 (35 min 01 s)** | **0 (0.0 s)** | |
