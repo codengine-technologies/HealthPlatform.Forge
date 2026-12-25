@@ -1,6 +1,6 @@
 # task-613 — Patient connu par son message : nom entier et documents suivants rangés
 
-**Repos**: api-mail
+**Repos**: api-mail, client-mobile, client-angular
 **Couloir**: forge-3
 **Dependencies**: task-612
 **Epic**: E009
@@ -113,3 +113,27 @@ dans la case du nom de naissance (E4) ; l'affichage du nom de l'expéditeur dans
 
 - `interop-cda` lit déjà les noms d'usage (`LastnameSP`, `LastnameCL`), mais api-mail ne les reprend nulle part (`git grep`,
   2026-12-25). Il faudra les porter jusqu'au rangement ; si c'est par un contrat, `dtos-mss` reçoit sa branche paresseuse.
+
+## Branches
+
+> **Pré-flight** : bascule de `api-mail`, `client-mobile`, `dtos-mss`, `interop-cda` fix/hpf-task-612-prenom-contraire-et-retour-en-arriere (task-612 en done-) → develop
+> (@451113a3, @647253e7, @db403b16, @fd5c7725) ; `client-angular` fix/hpf-task-612-prenom-contraire-et-retour-en-arriere (task-612 en done-) →
+> feature/nova-mss-weda-integration @f9d14b31.
+>
+> **Empilée sur task-612** (dépendance non encore mergée) : les branches partent de la branche d'intégration et
+> fusionnent `fix/hpf-task-612-prenom-contraire-et-retour-en-arriere`. À merger **après** les PR de task-612.
+>
+> **Repos complétés** : la DOD exige E2E-PATIENT-008 sur mobile et Angular ; `client-mobile` et `client-angular` ajoutés.
+
+- `api-mail` (pushed) : fix/hpf-task-613-patient-connu-par-son-message-nom-entier — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-613-patient-connu-par-son-message-nom-entier
+- `client-mobile` (pushed) : fix/hpf-task-613-patient-connu-par-son-message-nom-entier — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-613-patient-connu-par-son-message-nom-entier
+- `client-angular` (pushed, TFS) : fix/hpf-task-613-patient-connu-par-son-message-nom-entier — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-613 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 07 s | — | — | — | — |
+| **Total cycle** | | **1 min 07 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
