@@ -475,6 +475,7 @@ Ordre de merge : interop-cda et dtos-mss, puis api-mail, puis les deux clients.
 | /lint-angular | ok | 3 min 35 s | 1 (35 s) | 1 (1 min 41 s) | — | client-angular 1B/1T |
 | /lint-mobile | ok | 2 min 12 s | 1 (24 s) | 1 (1 min 21 s) | — | client-mobile 1B/1T |
 | /e2e | ok | 9 min 46 s | — | — | — | e2e ×2 (3 min 16 s), socle + E2E-PATIENT-007 |
-| **Total cycle** | | **1 h 52 min** | **19 (10 min 06 s)** | **57 (3 h 00 min)** | **3 (1 min 14 s)** | |
+| /review | ok | 6 min 08 s | 2 (14 s) | 1 (23 s) | — | dtos-mss 1B/0T, interop-cda 1B/1T |
+| **Total cycle** | | **1 h 59 min** | **21 (10 min 21 s)** | **58 (3 h 00 min)** | **3 (1 min 14 s)** | |
 
 Autres commandes mesurées : lint ×2 (56 s), nuget-wait ×2 (2 min 01 s), restore ×1 (9.3 s)
