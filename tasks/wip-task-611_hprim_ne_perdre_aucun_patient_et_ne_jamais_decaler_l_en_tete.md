@@ -1,6 +1,7 @@
 # task-611 — HPRIM : ne perdre aucun patient et ne jamais décaler l'en-tête
 
 **Repos**: api-mail
+**Reprises**: 2
 **Couloir**: forge-1
 **Dependencies**: aucune
 **Epic**: E009
@@ -104,3 +105,154 @@ modifié.
 - Les messages déjà analysés ne sont pas relus : la correction vaut pour les fichiers lus après elle. Une reprise de
   l'existant serait une autre task.
 - Pas de nouveau scénario e2e : le parcours de lecture ne change pas.
+
+## Branches
+
+- `api-mail` (pushed) : fix/hpf-task-611-hprim-ne-perdre-aucun-patient-et-ne — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-611-hprim-ne-perdre-aucun-patient-et-ne
+
+## Develop log
+
+- Repos touched : api-mail. DTOs : aucun changement. Interop : aucun changement.
+- Serena : utilisé (2 recherches : appelants de `HprimReader.Read` et de `HasEndOfResultFrom`). Seul appelant de production :
+  `HprimMedicalDocuments.FromFiles`.
+- **Correctif** (`src/Application/Hprim/HprimReader.cs`) :
+  - F1 : la fin de résultat est cherchée jusqu'à la dernière ligne du fichier.
+  - F2 : la lecture continue après `****FINFICHIER****` si la suite a un en-tête plausible et une fin de résultat. Sinon elle est
+    ignorée et comptée.
+  - F3 : parmi les lignes vides qui précèdent un en-tête, le calage qui donne le plus de dates l'emporte. Sans aucune date,
+    l'en-tête se lit comme avant.
+  - Règle 6 : ni un en-tête ni un texte ne traverse un marqueur de fin. Sans cela, reprendre après `****FINFICHIER****` aurait pu
+    donner les valeurs du fichier suivant au patient précédent.
+- **Écart assumé** : des lignes vides seules avant `****FINFICHIER****` ne comptent plus comme données ignorées (compteur seul).
+- **Tests unitaires** (`HprimReaderDamagedFileTests`) : F1, F2, F3 en tête et entre deux patients, × `****FIN****` / `***FIN***`, ×
+  `\n` / `\r\n` / `\r`. **Vus rouges sur le code d'avant : 33 échecs**, verts après (177 tests HPRIM). Données parasites après
+  `****FINFICHIER****` : vues rouges aussi.
+- **Tests d'intégration (règle 1b)**, `HprimReceptionEndToEndTests`, route `GET mail/folders/{dossier}/emails/content/{uid}` :
+  - `AnHprimEndingWithoutEndOfFile_GivesOneDocumentPerPatient_EachWithItsOwnPotassium` : rouge avant (1 document au lieu de 2) ;
+  - `AnHprimWithBlankLinesBeforeItsHeaders_GivesOneDocumentPerPatient_EachUnderItsOwnIdentity` : rouge avant (aucun document au nom
+    du premier patient).
+- **`EssaiFuzz-HprimFuzz` rejoué** dans une copie jetable, 200 000 fichiers, mêmes graines, avant → après :
+
+  | Constat | Avant | Après |
+  |---|---|---|
+  | Résultats perdus, seul défaut « sans FINFICHIER » | 3 945 | 0 |
+  | Résultats perdus, seul défaut « FINFICHIER entre deux patients » | 3 961 | 0 |
+  | Identité fausse, seul défaut « ligne vide en tête » | 5 933 | 0 |
+  | Combinaisons de ces trois défauts | 6 323 constats | 0 |
+  | Tous défauts : résultats perdus | 22 631 | 3 098 |
+  | Tous défauts : identité fausse | 22 212 | 6 227 |
+  | Tous défauts : résultats sous un autre patient | 902 | 985 |
+
+  **La dernière ligne monte, et c'est à savoir.** Les 985 cas ont tous un `****FIN****` retiré ou abîmé : c'est F8, exclu de la
+  task. La hausse vient de fichiers à deux défauts, dont le patient concerné était auparavant perdu ou mal nommé, et est
+  maintenant lu.
+- **Fichiers bien formés** : 50 000 fichiers générés, lecteur d'avant et d'après comparés, résultats et signal identiques (copie
+  jetable).
+- **Journaux** : `HprimReader` et `HprimMedicalDocuments` n'écrivent aucun journal ; seuls des compteurs sans donnée.
+- `contract_impact.py check` : aucun impact (api-mcp, client-mobile, client-angular).
+- Passe qualité : relecture des quatre axes de `/simplify` faite sans sous-agents (consigne du brief de pilotage), rien à appliquer.
+- frontend-design : sans objet.
+- Prévention : `conventions/csharp.md`, « format-a-positions-fixes-recale ».
+- Commit : api-mail b20c3227. Build : 0 erreur, 0 avertissement. Suite complète verte : application 5 085, domain 432, infrastructure 766,
+  api 1 554, intégration 1 747 réussis (en trois lots simultanés, 18 ignorés déjà marqués). Green marked : api-mail.
+- Next step : /review task-611 --code
+
+### Reprise 1 après /review
+
+- **B1** : le premier en-tête suit désormais la même garde que les autres. Coupé par une fin, il est ignoré et compté, et la
+  lecture reprend après elle. Un fichier sans un seul en-tête entier est rejeté (`too_short`), sans document. Vus rouges avant :
+  `Read_FirstHeaderCutByAnEnd_…` (×3), `Read_AnEndOnTheFirstLine_…` (×2), `Read_NoCompleteHeaderAnywhere_IsTooShort`, et de bout en
+  bout `AnHprimWhoseFirstHeaderIsCut_GivesOnlyTheNextPatient_UnderItsOwnIdentity` (le 6,8 sortait sous le premier patient).
+- **B2** : `TwoHprimFilesInOneAttachment_GiveOneDocumentPerPatient_EachWithItsOwnPotassium`, vu rouge avec le lecteur de `develop`
+  dans une copie jetable (1 document au lieu de 2).
+- **S2** : à égalité de dates, une ligne de naissance vide l'emporte sur un autre texte. Vu rouge :
+  `Read_BlankLineAtTheTop_ADatedFileNumberAndNoBirthDate_…`.
+- Relecture du correctif : `Plausibility` lit la 10e ligne de l'en-tête, donc la garde « en-tête entier » passe avant elle.
+- Fuzz rejoué : défauts visés toujours à 0 ; tous défauts : 3 139 pertes, 6 167 identités fausses, 985 résultats sous un autre
+  patient (tous un `****FIN****` retiré ou abîmé, F8). 50 000 fichiers bien formés identiques à avant ; 500 000 suites de lignes
+  au hasard lues sans exception.
+- Tests HPRIM verts : 184 unitaires, 36 d'intégration. La suite complète est rejouée par `/sonar` ; vert non marqué ici.
+
+### Reprise 2 après /review
+
+- **B3** : à égalité de dates, le calage le plus bas l'emporte ; le bonus « naissance vide » est retiré (le test de S2 reste vert).
+  Vus rouges avant : `Read_SeveralBlankLines_AndOnlyTheBirthDate_…` (3, 4 et 12 lignes vides, en tête et entre deux patients) et
+  `Read_BlankLineAtTheTop_ADatedFileNumberAndASingleDate_…` (×2).
+- **S4** : le caractère de fin de fichier DOS est rogné en fin de contenu. Vu rouge :
+  `Read_DosEndOfFileStuckToTheLastEndOfResult_KeepsTheLastPatient`.
+- **S5** : commentaire du compteur corrigé. **S3** : écart assumé, noté au passage 2.
+- Prévention : la règle d'égalité est ajoutée à `format-a-positions-fixes-recale` (`conventions/csharp.md`).
+- Tests HPRIM verts : 191 unitaires, 36 d'intégration. Suite complète rejouée par `/sonar` ; vert non marqué ici.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : `reviewer`, sur api-mail b20c3227. Serena : utilisé (4 recherches). `contract_impact.py check` : aucun impact
+(api-mcp, client-mobile, client-angular).
+
+#### À corriger par la reprise
+
+- **B1 (bloquant)** — `HprimReader.Read` : le premier en-tête traverse encore un marqueur de fin. Un en-tête coupé à 8 lignes,
+  puis `****FIN****`, puis un second patient : les valeurs du second sortent sous le nom du premier (règle 6). Ignorer et compter le
+  bloc, puis reprendre après lui. Fixer le cas où aucun bloc n'est lisible.
+- **B2 (bloquant)** — F2 n'a pas de test d'intégration (règle 1b). Y ajouter le cas de B1.
+- **S2** — à égalité de dates, départager les calages : un numéro de dossier lisible comme une date garde l'en-tête décalé quand la
+  date de naissance est absente.
+
+#### Suggestion non retenue
+
+- **S1** — après `****FINFICHIER****`, une ligne parasite puis un numéro de dossier lisible comme une date rendent plausible un
+  en-tête décalé. La règle 4 accepte une seule date : exiger davantage la contredirait. Limite connue, rare.
+
+#### Arbitrage humain
+
+- Aucun.
+
+### Passage 2 (revue anticipée, après reprise 1) — CHANGES REQUESTED
+
+Relecteur : `reviewer`, sur api-mail 685a606c. Serena : utilisé (2 recherches). B1 et B2 corrigés ; S2 en partie.
+
+#### À corriger par la reprise
+
+- **B3 (bloquant)** — `HeaderStart` : à égalité de dates, le calage le plus haut gagne. Trois lignes vides en trop et une seule date
+  lisible donnent un patient sans nom ; un numéro de dossier daté et une date de résultat illisible donnent « LABO ». Garder le
+  calage le plus bas, retirer le bonus « naissance vide ».
+- **S4** — `****FIN****` collé au caractère de fin de fichier DOS : dernier patient perdu.
+- **S5** — commentaire du compteur `trailing_data_ignored` à mettre à jour.
+
+#### Écart assumé
+
+- **S3** — un en-tête de onze lignes suivi aussitôt de `****FIN****`, sans texte, donnait un document vide. Il n'en donne plus :
+  c'est la règle demandée pour B1, et aucun résultat n'est perdu.
+
+#### Arbitrage humain
+
+- Aucun.
+
+### Passage 3 (revue anticipée, après reprise 2) — APPROVED
+
+- `approved at` : api-mail f9b70ae5. Relecteur : `reviewer`. Serena : utilisé (2 recherches).
+- B1, B2, B3, S2, S4 et S5 corrigés, sans récidive. Le relecteur a comparé les lecteurs hors dépôt : 200 000 fichiers bien formés
+  lus comme sur `develop`, 200 000 fichiers portant les défauts visés sans perte ni identité fausse, aucune exception.
+- `contract_impact.py check` : api-mcp, client-mobile et client-angular sans impact.
+- Règle 1b, comportement → test (`HprimReceptionEndToEndTests`) → rouge : F1 `AnHprimEndingWithoutEndOfFile_…` ; F2
+  `TwoHprimFilesInOneAttachment_…` ; F3 `AnHprimWithBlankLinesBeforeItsHeaders_…` ; en-tête coupé `AnHprimWhoseFirstHeaderIsCut_…`.
+  Les quatre ont été vus rouges.
+- **Suggestion ouverte S6** (non bloquante) : deux fichiers DOS collés en binaire laissent un caractère invisible devant le nom du
+  laboratoire du second patient. Identité et résultats justes.
+
+#### Arbitrage humain
+
+- Aucun.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-611 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 31 s | — | — | — | — |
+| /develop | ok | 3 min 24 s | 1 (34 s) | 9 (38 min 12 s) | — | api-mail 1B/9T |
+| /review-code | ok | 1 min 51 s | — | — | — | — |
+| **Total cycle** | | **5 min 46 s** | **1 (34 s)** | **9 (38 min 12 s)** | **0 (0.0 s)** | |

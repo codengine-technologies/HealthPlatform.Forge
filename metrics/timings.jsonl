@@ -18554,6 +18554,14 @@
 {"ts":"2026-12-25T10:10:01+01:00","run_id":"-","type":"step","task":"epreuve-2026-12-25-chat-ia","step":"epreuve","status":"ok","note":"règles proposées","iterations":null,"duration_ms":159416}
 {"ts":"2026-12-25T10:03:44+01:00","run_id":"-","type":"step_start","task":"task-610","step":"merge"}
 {"ts":"2026-12-25T10:09:46+01:00","run_id":"-","type":"step","task":"task-610","step":"merge","status":"ok","note":"","iterations":null,"duration_ms":361757}
+{"ts":"2026-12-25T19:16:46+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-611","step":"start","status":"ok","note":"","iterations":null,"duration_ms":31303}
+{"ts":"2026-12-25T19:16:50+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-611","step":"develop"}
+{"ts":"2026-12-25T19:20:00+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-611","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.application.tests --filter FullyQualifiedName~Hprim","duration_ms":56341,"exit_code":1}
+{"ts":"2026-12-25T19:21:35+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-611","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.integration.tests --filter FullyQualifiedName~HprimReceptionEndToEnd","duration_ms":91313,"exit_code":1}
+{"ts":"2026-12-25T19:22:48+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-611","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.application.tests --filter FullyQualifiedName~Hprim","duration_ms":32226,"exit_code":0}
+{"ts":"2026-12-25T19:26:19+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-611","step":"develop","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln","duration_ms":34842,"exit_code":0}
+{"ts":"2026-12-25T19:53:16+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-611","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"-","cmd":"bash /tmp/full611.sh","duration_ms":1598526,"exit_code":0}
+{"ts":"2026-12-25T19:54:06+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-611","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":2236094}
 {"ts":"2026-12-25T19:16:21+01:00","run_id":"-","type":"step_start","task":"task-612","step":"start"}
 {"ts":"2026-12-25T19:17:07+01:00","run_id":"-","type":"step","task":"task-612","step":"start","status":"ok","note":"","iterations":null,"duration_ms":46105}
 {"ts":"2026-12-25T19:17:15+01:00","run_id":"-","type":"step_start","task":"task-612","step":"develop"}
@@ -18601,3 +18609,18 @@
 {"ts":"2026-12-25T20:16:24+01:00","run_id":"-","type":"cmd","task":"task-612","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.integration.tests --no-build --nologo --filter FullyQualifiedName~.UseCases.FolderOperations","duration_ms":581180,"exit_code":0}
 {"ts":"2026-12-25T20:19:44+01:00","run_id":"-","type":"cmd","task":"task-612","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.integration.tests --no-build --nologo --filter FullyQualifiedName!~.UseCases.","duration_ms":780804,"exit_code":0}
 {"ts":"2026-12-25T20:26:34+01:00","run_id":"-","type":"step","task":"task-612","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":4159766}
+{"ts":"2026-12-25T19:54:14+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-611","step":"review-code"}
+{"ts":"2026-12-25T19:56:58+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-611","step":"review-code","status":"changes","note":"reprise 1","iterations":null,"duration_ms":163736}
+{"ts":"2026-12-25T19:57:02+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-611","step":"develop"}
+{"ts":"2026-12-25T19:59:55+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-611","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"-","cmd":"bash /tmp/t611.sh","duration_ms":172070,"exit_code":0}
+{"ts":"2026-12-25T20:02:50+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-611","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"-","cmd":"bash /tmp/t611.sh","duration_ms":150937,"exit_code":0}
+{"ts":"2026-12-25T20:04:39+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-611","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":457001}
+{"ts":"2026-12-25T20:04:44+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-611","step":"review-code"}
+{"ts":"2026-12-25T20:06:55+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-611","step":"review-code","status":"changes","note":"reprise 2","iterations":null,"duration_ms":130503}
+{"ts":"2026-12-25T20:07:00+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-611","step":"develop"}
+{"ts":"2026-12-25T20:07:34+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-611","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.application.tests --filter FullyQualifiedName~Hprim","duration_ms":34406,"exit_code":1}
+{"ts":"2026-12-25T20:08:08+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-611","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.application.tests --filter FullyQualifiedName~Hprim","duration_ms":33215,"exit_code":0}
+{"ts":"2026-12-25T20:10:22+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-611","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"-","cmd":"bash /tmp/t611i.sh","duration_ms":123163,"exit_code":0}
+{"ts":"2026-12-25T20:10:24+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-611","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":204419}
+{"ts":"2026-12-25T20:10:29+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-611","step":"review-code"}
+{"ts":"2026-12-25T20:12:20+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-611","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":111039}
