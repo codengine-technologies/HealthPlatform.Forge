@@ -1,6 +1,7 @@
 # task-613 — Patient connu par son message : nom entier et documents suivants rangés
 
 **Repos**: api-mail, dtos-mss, client-mobile, client-angular
+**Reprises**: 1
 **Couloir**: forge-3
 **Dependencies**: task-612
 **Epic**: E009
@@ -126,7 +127,7 @@ dans la case du nom de naissance (E4) ; l'affichage du nom de l'expéditeur dans
 > **Repos complétés** : la DOD exige E2E-PATIENT-008 sur mobile et Angular ; `client-mobile` et `client-angular` ajoutés.
 
 - `api-mail` (pushed) : fix/hpf-task-613-patient-connu-par-son-message-nom-entier — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-613-patient-connu-par-son-message-nom-entier
-- `dtos-mss` (pushed, branche paresseuse, contrat `PatientUsageNames`) : fix/hpf-task-613-patient-connu-par-son-message-nom-entier — https://github.com/codengine-technologies/HealthPlatform.Dtos/tree/fix/hpf-task-613-patient-connu-par-son-message-nom-entier
+- `dtos-mss` (pushed, branche paresseuse, contrat `PatientUsageNames`) : fix/hpf-task-613-patient-connu-par-son-message-nom-entier — https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/tree/fix/hpf-task-613-patient-connu-par-son-message-nom-entier
 - `client-mobile` (pushed) : fix/hpf-task-613-patient-connu-par-son-message-nom-entier — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-613-patient-connu-par-son-message-nom-entier
 - `client-angular` (pushed, TFS) : fix/hpf-task-613-patient-connu-par-son-message-nom-entier — depuis feature/nova-mss-weda-integration
 
@@ -219,6 +220,43 @@ passages suivants.
 `conventions/csharp.md` : « nom-affiche-non-decoupable ». `conventions/e2e.md` : ligne « Trous du filet ». `conventions/angular.md` :
 8e occurrence de « page-ionic-non-demontee », la task de stabilisation reste due.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+Relecteur : `reviewer`. Serena : utilisé (3 recherches), complété par git grep. `contract_impact.py check` : api-mcp,
+client-mobile, client-angular sans impact. Relu à : api-mail `fbbab538`, dtos-mss `edf13eb8`, client-mobile `bb3ee59`,
+client-angular `75a8a8fe` (diff au-dessus de task-612).
+
+#### À corriger par la reprise
+- **B1 (bloquant)** — `MailRepository.SetOfficialIdentity` : un document accordé, mais sans nom de naissance ou sans prénom, est
+  rangé et la fiche reste déclarée. Aucun test ne le prouve (règle 1b). Test d'intégration : message, compte rendu sans nom de
+  naissance (rangé, fiche inchangée), puis compte rendu complet qui fixe l'identité. Rouge en retirant la garde.
+- **S2** — l'identité fixée par un document ne laisse pas de trace propre : acte système après le commit, sans nom ni INS.
+- **S3** — `POST /patients/resolve` lit une fiche en cache 5 minutes, que l'ingestion n'évince pas : l'ancien nom resterait lu.
+- **S5** — le journal de conflit de concurrence écrit les valeurs des champs, donc désormais un nom possible : noms de champs seuls.
+- **S6** — la coupe à 256 caractères peut couper une paire de substitution.
+
+#### Laissé tel quel
+- **S4** — deux comptes rendus analysés en parallèle s'accordent chacun avec la fiche déclarée : le dernier écrit gagne. Rare,
+  même cause que l'écart E6 (gestes simultanés), hors périmètre.
+
+#### Arbitrage humain
+- **H1** — une fiche déjà tronquée au nom écrit en premier (« LE GALL Marie » devenue « LE », « Marie ») s'accorde avec
+  « LE GOFF, Marie » à la même INS, sur la seule particule. La règle 4, lue à la lettre, l'autorise. Recommandation : l'accepter,
+  l'INS à clé juste et le prénom concordent déjà, et seules les fiches déjà tronquées sont exposées.
+
+#### Règle 1b
+| Comportement | Test d'intégration | Rouge |
+|---|---|---|
+| Nom entier gardé, compte rendu rangé, identité fixée | `AReportOfAPatientKnownByAMessage_…` | comportement d'avant |
+| Fiche tronquée rattrapée | `AReport_IsFiledInARecordTruncated…` | oui |
+| Nom d'usage, passage au nom de naissance | `AReport_IsFiledForAPatientWritingUnderTheUsageName…` | oui |
+| Autre personne, même INS : à intégrer | `AReportOfAnotherPerson_…` (2 cas) | oui |
+| Comparaison stricte ensuite | `OnceTheIdentityIsOfficial_…` | oui |
+| Fiches existantes marquées | `DeclaredPatientIdentityMigrationTests` | oui |
+| Document sans nom de naissance ou sans prénom | aucun | **manque (B1)** |
+| Parcours médecin | E2E-PATIENT-008 v1, deux clients | oui |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-613 --sync` — ne pas éditer à la main)*
@@ -227,6 +265,7 @@ passages suivants.
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 07 s | — | — | — | — |
 | /develop | ok | 1 h 13 min | 8 (2 min 37 s) | 9 (29 min 34 s) | — | dtos-mss 1B/0T, api-mail 5B/5T, client-mobile 1B/3T, client-angular 1B/1T |
-| **Total cycle** | | **1 h 14 min** | **8 (2 min 37 s)** | **9 (29 min 34 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 57 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 18 min** | **8 (2 min 37 s)** | **9 (29 min 34 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (23 s), nuget-wait ×1 (19 s), restore ×1 (8.0 s)

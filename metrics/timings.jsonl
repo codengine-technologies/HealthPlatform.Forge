@@ -18746,3 +18746,5 @@
 {"ts":"2026-12-25T23:47:50+01:00","run_id":"-","type":"step","task":"task-613","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":4415263}
 {"ts":"2026-12-25T10:18:39+01:00","run_id":"-","type":"step_start","task":"epreuve-2026-12-24-rattachement-patient","step":"epreuve"}
 {"ts":"2026-12-25T11:12:59+01:00","run_id":"-","type":"step","task":"epreuve-2026-12-24-rattachement-patient","step":"epreuve","status":"ok","note":"Stryker et filet : 11 défauts sur 14 vus par les tests, 3 tests à ajouter","iterations":null,"duration_ms":3259893}
+{"ts":"2026-12-25T23:48:03+01:00","run_id":"-","type":"step_start","task":"task-613","step":"review-code"}
+{"ts":"2026-12-25T23:52:01+01:00","run_id":"-","type":"step","task":"task-613","step":"review-code","status":"changes","note":"reprise 1","iterations":null,"duration_ms":237723}
