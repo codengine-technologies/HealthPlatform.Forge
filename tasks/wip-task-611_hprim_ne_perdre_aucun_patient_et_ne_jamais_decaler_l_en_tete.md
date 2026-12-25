@@ -1,6 +1,7 @@
 # task-611 — HPRIM : ne perdre aucun patient et ne jamais décaler l'en-tête
 
 **Repos**: api-mail
+**Reprises**: 1
 **Couloir**: forge-1
 **Dependencies**: aucune
 **Epic**: E009
@@ -156,6 +157,31 @@ modifié.
   api 1 554, intégration 1 747 réussis (en trois lots simultanés, 18 ignorés déjà marqués). Green marked : api-mail.
 - Next step : /review task-611 --code
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : `reviewer`, sur api-mail b20c3227. Serena : utilisé (4 recherches). `contract_impact.py check` : aucun impact
+(api-mcp, client-mobile, client-angular).
+
+#### À corriger par la reprise
+
+- **B1 (bloquant)** — `HprimReader.Read` : le premier en-tête traverse encore un marqueur de fin. Un en-tête coupé à 8 lignes,
+  puis `****FIN****`, puis un second patient : les valeurs du second sortent sous le nom du premier (règle 6). Ignorer et compter le
+  bloc, puis reprendre après lui. Fixer le cas où aucun bloc n'est lisible.
+- **B2 (bloquant)** — F2 n'a pas de test d'intégration (règle 1b). Y ajouter le cas de B1.
+- **S2** — à égalité de dates, départager les calages : un numéro de dossier lisible comme une date garde l'en-tête décalé quand la
+  date de naissance est absente.
+
+#### Suggestion non retenue
+
+- **S1** — après `****FINFICHIER****`, une ligne parasite puis un numéro de dossier lisible comme une date rendent plausible un
+  en-tête décalé. La règle 4 accepte une seule date : exiger davantage la contredirait. Limite connue, rare.
+
+#### Arbitrage humain
+
+- Aucun.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-611 --sync` — ne pas éditer à la main)*
@@ -164,4 +190,5 @@ modifié.
 |---|---|---|---|---|---|---|
 | /start | ok | 31 s | — | — | — | — |
 | /develop | ok | 37 min 16 s | 1 (34 s) | 4 (29 min 38 s) | — | api-mail 1B/4T |
-| **Total cycle** | | **37 min 47 s** | **1 (34 s)** | **4 (29 min 38 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 2 min 43 s | — | — | — | reprise 1 |
+| **Total cycle** | | **40 min 31 s** | **1 (34 s)** | **4 (29 min 38 s)** | **0 (0.0 s)** | |
