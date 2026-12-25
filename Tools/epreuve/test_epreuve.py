@@ -125,5 +125,46 @@ class Copie(unittest.TestCase):
                 ep.copy_dir(bad)
 
 
+class Mutation(unittest.TestCase):
+    def test_cible_fichier_ou_lignes(self):
+        self.assertEqual(ep.parse_target('src/Domain/A.cs'), ('src/Domain/A.cs', None, None))
+        self.assertEqual(ep.parse_target('src/Domain/A.cs:3-9'), ('src/Domain/A.cs', 3, 9))
+        for bad in ('tests/A.cs', 'src/Domain/A.cs:9-3', 'src/Domain/A.cs:3', '../A.cs', 'src/AppHost/A.cs'):
+            with self.assertRaises(ep.ToolError):
+                ep.parse_target(bad)
+
+    def test_lignes_en_positions_fins_de_ligne_windows_comprises(self):
+        source = 'aa\r\nbbb\r\nc'
+        start, end = map(int, ep.span(source, 2, 2)[1:-1].split('..'))
+        self.assertEqual(source[start:end], 'bbb\r\n')
+        self.assertEqual(ep.span(source, None, None), '')
+        with self.assertRaises(ep.ToolError):
+            ep.span(source, 2, 4)
+
+
+class Filet(unittest.TestCase):
+    RULES = {'R1': 'validée', 'R2': 'validée'}
+
+    def net(self, report, measured=True, net=None):
+        return ep.check_net(self.RULES, {'R2'}, report, measured, {'R1': {'garde': False}} if net is None else net)
+
+    def test_un_defaut_que_rien_ne_voit_est_nomme_dans_le_rapport(self):
+        self.assertEqual(self.net('## Tests à ajouter\n- R1 : …\n'), [])
+        self.assertIn('R1', self.net('## Tests à ajouter\nAucun\n\n## Limites\nR1\n')[0])
+        self.assertIn('absente', self.net('rien')[0])
+
+    def test_stryker_et_filet_obligatoires(self):
+        report = '## Tests à ajouter\nAucun\n'
+        self.assertIn('Stryker', self.net(report, measured=False, net={'R1': {'garde': True}})[0])
+        self.assertIn('filet', self.net(report, net={})[0])
+
+    def test_lit_les_tests_rouges(self):
+        text = ('[xUnit.net 00:00:01.20]     Ns.A.Casse [FAIL]\n  Failed Ns.A.Casse [12 ms]\n'
+                '  Failed Ns.B.Theorie(ins: "2 A", ok: True) [< 1 ms]\n  Passed Ns.C.Vert [3 ms]\n'
+                'Failed!  - Failed:     2, Passed:     1, Skipped:     0, Total:     3\n')
+        self.assertEqual(ep.failures(text), ['Ns.A.Casse', 'Ns.B.Theorie'])
+        self.assertEqual(ep.failures('Passed!  - Failed:     0, Passed:     1\n'), [])
+
+
 if __name__ == '__main__':
     unittest.main()

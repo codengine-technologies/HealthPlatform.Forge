@@ -1,0 +1,68 @@
+using HealthPlatform.Dtos.Mss;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using mss.mail.application.Helpers;
+using mss.mail.application.Services.Repository;
+using mss.mail.application.Session;
+using mss.mail.domain.Enums;
+using mss.mail.Domain.Entities.MailDb;
+using mss.mail.infrastructure.tests.Helpers;
+using mss.mail.Infrastructure.Repositories.MailDb;
+
+namespace mss.mail.infrastructure.tests.Repository;
+
+/// <summary>Tests que l'épreuve « rattachement-patient » propose : chacun voit un défaut que rien ne voyait.</summary>
+public class RattachementTestsAjoutes
+{
+    // T1 (survivant S1) — à placer dans PatientIdentityCheckTests. Un chiffre et une lettre à la place de la clé.
+    [Theory]
+    [InlineData("18504751234561A")]
+    [InlineData("1850475123456A1")]
+    public void HasValidControlKey_ADigitAndALetterAsKey_IsFalse(string ins) =>
+        Assert.False(PatientIdentityCheck.HasValidControlKey(ins));
+
+    // T2 (sabotage R6) — lecture d'un seul message, y compris hors ligne : un document dont l'INS a été refusée compte.
+    [Fact]
+    public async Task GetMailAsync_ADocumentCarryingARefusedIns_IsStillCountedAsPending()
+    {
+        using var db = TestDbContextFactory.Create();
+        using var repository = Repository(db);
+        var mail = new Mail { Uid = 7, MessageId = "<t2@example.test>", FolderPath = "INBOX", Subject = "CR", FromAddress = "labo@example.test",
+            FromName = "Labo", SentDate = DateTime.UtcNow, HasMedicalDocuments = true };
+        db.Mails.Add(mail);
+        db.MailContents.Add(new MailContent { MailId = mail.Id, Mail = mail, Body = "corps", ContentType = "text/plain" });
+        db.MailMedicalDocuments.Add(new MailMedicalDocument { Mail = mail, PatientId = null, Ins = "185047512345699", DocumentId = "t2", Title = "CR" });
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var read = await repository.GetMailAsync("INBOX", 7, MailBuildType.WithContent);
+
+        Assert.Equal(1, read!.PendingIntegrationsCount);
+    }
+
+    // T3 (survivant S10) — le message d'un patient complète l'adresse absente de sa fiche, sans remplacer celle qui y est.
+    [Theory]
+    [InlineData("connue@example.test", "connue@example.test")]
+    [InlineData("", "185047512345618@patient.mssante.fr")]
+    [InlineData(null, "185047512345618@patient.mssante.fr")]
+    public async Task AddNewMail_APatientMessage_FillsAMissingAddress_AndNeverReplacesAKnownOne(string? known, string expected)
+    {
+        const string ins = "185047512345618";
+        using var db = TestDbContextFactory.Create();
+        using var repository = Repository(db);
+        db.MailPatients.Add(new MailPatient { Ins = ins, LastName = "FICTIF", FirstName = "Jean", Email = known! });
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        await repository.AddNewMail(new MailDto
+        {
+            Uid = 8, MessageId = "<t3@example.test>", FolderPath = "INBOX", Subject = "Question",
+            From = new MailAddressDto { Address = $"{ins}@patient.mssante.fr", Name = "Jean FICTIF" },
+            SentDate = DateTime.UtcNow, IsFromPatient = true, PatientInsMatricule = ins, To = [], Cc = [], Bcc = [], Attachments = [],
+        });
+
+        var patient = await db.MailPatients.AsNoTracking().SingleAsync(p => p.Ins == ins, TestContext.Current.CancellationToken);
+        Assert.Equal(expected, patient.Email);
+    }
+
+    private static MailRepository Repository(mss.mail.Infrastructure.Persistance.MailDataContext db) =>
+        new(db, new UserContextInfo { Email = "dr.exemple@example.test" }, NullLogger<MailRepository>.Instance);
+}

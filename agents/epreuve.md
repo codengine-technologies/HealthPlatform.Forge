@@ -17,7 +17,7 @@ perdu »), la machine génère des milliers de cas, et on regarde où la règle 
 | Un cas fabriqué ne dit rien de la fréquence | gravité × fréquence, défaut plausible nommé (étapes 3 et 5) |
 | Un résultat vert peut ne rien avoir vérifié | vérifications comptées et sabotage obligatoire (étape 4) |
 
-Voisins : `/mutation` juge les tests du code nouveau, `/audit-code` et BugHunter cherchent en lisant. Ici, l'écart est
+Voisins : `/mutation` juge les tests du code nouveau d'une task (ici, l'étape 4 bis juge ceux du périmètre), `/audit-code` et BugHunter cherchent en lisant. Ici, l'écart est
 **exécuté** et rejouable.
 
 ## Étapes
@@ -115,6 +115,31 @@ Ensuite :
 
 **Trois tours d'ajustement au plus.** Au-delà, livrer ce qui est prouvé et dire ce qui manque.
 
+### 4 bis. Le filet : ce que les tests existants ne voient pas
+
+L'épreuve juge l'application. Cette étape juge les **tests** : si quelqu'un casse la règle demain, un test l'arrête-t-il ?
+Obligatoire (demande humaine du 2026-12-25).
+
+```bash
+python Tools/epreuve/epreuve.py mutation {perimetre} --cible src/….cs src/….cs:120-180
+python Tools/epreuve/epreuve.py filet {perimetre} --tests mss.mail.application.tests mss.mail.infrastructure.tests "mss.mail.integration.tests:ClasseA|ClasseB"
+```
+
+1. **`mutation`** : Stryker sur les seules méthodes du périmètre, contre les tests **unitaires**. Ne rien lancer d'autre
+   pendant ce temps : ses délais seraient faussés. Outil absent : `Tools/mutation/README.md`.
+2. **Trier les survivants.** Écarter ceux qui ne changent aucun comportement visible. Garder au plus dix effets métier :
+   auteur, geste oublié, mauvais patient, doublon. Écrire chacun en diff dans `survivants/S1.diff` de la copie de travail.
+3. **`filet`** remet un par un les sabotages (`R…`) et les survivants retenus (`S…`), et joue les tests existants,
+   intégration comprise. `--defauts` en choisit. Commencer par les classes proches (environ 1 min par défaut).
+   **Avant d'écrire « aucun test », poser ensemble tous les défauts non vus et jouer les suites entières une fois** : un
+   test placé ailleurs peut les voir (S6, campagne « rattachement-patient »). Un rouge désigne alors le défaut gardé :
+   le corriger dans `filet.json`.
+4. Chaque défaut que rien ne voit devient une ligne de **« Tests à ajouter »** : ce qu'il faut vérifier, le niveau (unitaire,
+   propriété, intégration), l'effet pour le médecin. L'écrire dans la copie, vert sur le code sain, rouge sur le défaut, et
+   le joindre en `.cs.txt`. Une règle de comparaison pure se propose aussi en **test de propriété**.
+
+Un survivant n'est pas un défaut de l'application, et un score de mutation n'est pas un objectif.
+
 ### 5. Trier
 
 Pour chaque genre d'écart, rejouer son plus petit exemple et lire le code. Regrouper par **cause** : dix genres peuvent
@@ -136,7 +161,7 @@ Pour chaque genre d'écart, rejouer son plus petit exemple et lire le code. Regr
 
 ### 6. Rapport et contrôle
 
-`rapport.md` : révision, durée, tableau des règles (vérifications, écarts, sabotage), constats, limites, « ce que la
+`rapport.md` : révision, durée, tableau des règles (vérifications, écarts, sabotage), constats, **« ## Tests à ajouter »**, limites, « ce que la
 campagne apprend sur la méthode ». Un constat :
 
 ```markdown
@@ -158,7 +183,8 @@ La raison de la fréquence va dans le texte sous le bloc, jamais dans le champ.
 python Tools/epreuve/epreuve.py check {perimetre} --dossier Docs/audits/epreuves/{campagne}
 ```
 
-Le contrôle refuse : un écart sans constat, une règle jamais vérifiée, une règle tenue sans sabotage vu, un `défaut` sur
+Le contrôle refuse : un écart sans constat, une règle jamais vérifiée, une règle tenue sans sabotage vu ou jamais passée au filet, Stryker non
+joué, un défaut que rien ne voit absent de « Tests à ajouter », un `défaut` sur
 une règle non validée, un site inexistant, une issue hors matrice, une donnée sensible. **Un rapport refusé ne se
 publie pas.** Copier à côté le code de l'épreuve en `.cs.txt`, puis
 `Tools/lanes/lane.sh sync "chore(epreuve): {campagne}" Docs/audits/epreuves/{campagne}`.
