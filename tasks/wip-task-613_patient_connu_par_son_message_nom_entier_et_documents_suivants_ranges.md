@@ -1,6 +1,6 @@
 # task-613 — Patient connu par son message : nom entier et documents suivants rangés
 
-**Repos**: api-mail, client-mobile, client-angular
+**Repos**: api-mail, dtos-mss, client-mobile, client-angular
 **Couloir**: forge-3
 **Dependencies**: task-612
 **Epic**: E009
@@ -53,33 +53,33 @@ dans la case du nom de naissance (E4) ; l'affichage du nom de l'expéditeur dans
 
 ## Definition of Done
 
-- [ ] Tests unitaires du nom affiché, vus rouges : « Marie LE GALL », « Jean Pierre MARTIN », « LE GALL Marie », un seul
+- [x] Tests unitaires du nom affiché, vus rouges : « Marie LE GALL », « Jean Pierre MARTIN », « LE GALL Marie », un seul
       mot, vide, espaces multiples. `ParseDisplayNameWithThreePartsKeepsFirstAndLast` fige le défaut : il est corrigé
-- [ ] Tests unitaires de la comparaison, vus rouges : nom en deux mots, prénom composé, nom avant prénom, nom d'usage,
+- [x] Tests unitaires de la comparaison, vus rouges : nom en deux mots, prénom composé, nom avant prénom, nom d'usage,
       fiche déjà tronquée, nom contraire, prénom contraire
-- [ ] **Tests de propriété permanents** dans les tests unitaires d'api-mail : au moins 10 000 noms générés par propriété,
+- [x] **Tests de propriété permanents** dans les tests unitaires d'api-mail : au moins 10 000 noms générés par propriété,
       graine fixe affichée en cas d'échec, moins de 5 s en tout, sans nouveau paquet. Chacun vu rouge par un défaut
       volontaire :
       - aucun mot du nom affiché n'est perdu ;
       - avant l'identité officielle, l'ordre des mots du nom affiché ne change jamais le résultat ;
       - aucun nom commun, ou aucun prénom commun → toujours « à intégrer »
-- [ ] Test d'intégration de bout en bout (règle 1b), vu rouge : le message de « Marie LE GALL » puis son compte rendu
+- [x] Test d'intégration de bout en bout (règle 1b), vu rouge : le message de « Marie LE GALL » puis son compte rendu
       arrivent ; la fiche lue par la route patient porte « LE GALL », sa date de naissance, et contient le compte rendu ; la
       file « à intégrer » ne le compte pas. Même preuve pour une fiche déjà tronquée et pour un nom d'usage
-- [ ] Cas d'échec, même test : un compte rendu à un tout autre nom, même INS → « à intégrer », fiche inchangée
-- [ ] Test d'intégration : une fois l'identité fixée, un second document au nom contraire est « à intégrer »
-- [ ] Scénario **E2E-PATIENT-008** v1 ajouté dans `Api/Mail/e2e/scenarios.yml`, mobile et Angular requis : « Le compte
+- [x] Cas d'échec, même test : un compte rendu à un tout autre nom, même INS → « à intégrer », fiche inchangée
+- [x] Test d'intégration : une fois l'identité fixée, un second document au nom contraire est « à intégrer »
+- [x] Scénario **E2E-PATIENT-008** v1 ajouté dans `Api/Mail/e2e/scenarios.yml`, mobile et Angular requis : « Le compte
       rendu d'un patient au nom en deux mots, connu par son message, est dans sa fiche ». Le seed porte le message puis le
       compte rendu, données fictives
-- [ ] Trou du filet : E2E-PATIENT-008 prouvé rouge sur le code non corrigé, ligne ajoutée dans `conventions/e2e.md`
-- [ ] Règle R4 de l'épreuve rejouée avec le générateur archivé : plus aucun écart de cause E3 ; R1 et R8 toujours à 0.
+- [x] Trou du filet : E2E-PATIENT-008 prouvé rouge sur le code non corrigé, ligne ajoutée dans `conventions/e2e.md`
+- [x] Règle R4 de l'épreuve rejouée avec le générateur archivé : plus aucun écart de cause E3 ; R1 et R8 toujours à 0.
       Avant → après au `## Develop log`
-- [ ] Prévention : `conventions/csharp.md` — « un nom affiché ne se découpe pas de façon sûre : garder tous les mots,
+- [x] Prévention : `conventions/csharp.md` — « un nom affiché ne se découpe pas de façon sûre : garder tous les mots,
       attendre l'identité d'un document »
-- [ ] Migration éventuelle relue (règle 7c) ; aucune suppression de données
-- [ ] Aucune INS, aucun nom ni prénom dans les journaux
-- [ ] `contract_impact.py check` sans impact, ou consommateurs adaptés
-- [ ] Build et suite complète verts sur chaque dépôt touché
+- [x] Migration éventuelle relue (règle 7c) ; aucune suppression de données
+- [x] Aucune INS, aucun nom ni prénom dans les journaux
+- [x] `contract_impact.py check` sans impact, ou consommateurs adaptés
+- [x] Build et suite complète verts sur chaque dépôt touché
 
 ## Manual Test Plan
 
@@ -126,8 +126,98 @@ dans la case du nom de naissance (E4) ; l'affichage du nom de l'expéditeur dans
 > **Repos complétés** : la DOD exige E2E-PATIENT-008 sur mobile et Angular ; `client-mobile` et `client-angular` ajoutés.
 
 - `api-mail` (pushed) : fix/hpf-task-613-patient-connu-par-son-message-nom-entier — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-613-patient-connu-par-son-message-nom-entier
+- `dtos-mss` (pushed, branche paresseuse, contrat `PatientUsageNames`) : fix/hpf-task-613-patient-connu-par-son-message-nom-entier — https://github.com/codengine-technologies/HealthPlatform.Dtos/tree/fix/hpf-task-613-patient-connu-par-son-message-nom-entier
 - `client-mobile` (pushed) : fix/hpf-task-613-patient-connu-par-son-message-nom-entier — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-613-patient-connu-par-son-message-nom-entier
 - `client-angular` (pushed, TFS) : fix/hpf-task-613-patient-connu-par-son-message-nom-entier — depuis feature/nova-mss-weda-integration
+
+## Develop log
+
+**Contrat** : `dtos-mss` 672 → **674.0.0** (`MailMedicalDocumentDto.PatientUsageNames`, branche paresseuse `edf13eb8`, paquet
+construit à la CI). `interop-cda` inchangé : il lisait déjà les noms d'usage.
+
+**Commits** : api-mail `d8c19dd5` (paquet), `f786b070` (correctif et tests), `fc68cf72` (seed et catalogue e2e), `098aa4b0`
+(passe qualité), `fbbab538` (propriété durcie) ; client-mobile `bb3ee59` ; client-angular `75a8a8fe`.
+
+**Outils** : Serena : non utilisé, repli git grep (petit nombre de symboles). `frontend-design : sans objet` (aucun écran
+modifié, seuls les tests e2e des clients changent). Stitch : aucun écran.
+
+### Ce qui change
+- **Nom affiché** : `PatientMessageHelper.ParseDisplayName` garde tous les mots, le premier comme prénom et les autres comme
+  nom ; un seul mot est le nom. Borné à la taille de la colonne.
+- **Identité déclarée** : `MailPatient.HasDeclaredIdentity` marque une fiche ouverte par un message. Tant qu'elle est posée,
+  `PatientIdentityCheck.TraitsContradict` passe par `DeclaredIdentity`, fonction pure : mot à mot, sans ordre, sur le nom de
+  naissance **ou** un nom d'usage, et un prénom. Un même mot ne sert jamais à la fois de nom et de prénom.
+- **Premier document accordé** : `MailRepository` écrit nom de naissance, prénom, date de naissance et type de numéro, puis
+  retire la marque. La comparaison stricte de task-468 et task-612 s'applique ensuite.
+- **Fiches tronquées** : accord quand tous les mots de la fiche se retrouvent dans ceux du document. Aucune reprise de masse.
+
+### Preuves rouges (sources restaurées à chaque fois)
+| Défaut réinjecté | Rouge |
+|---|---|
+| Comportement d'avant | 10 unitaires (`DeclaredIdentityTests`, `ParseDisplayName_KeepsEveryWord`…), 7 d'intégration (`DeclaredPatientIdentityEndToEndTests`, `DeclaredPatientIdentityMigrationTests`) |
+| Identité jamais fixée, noms d'usage ignorés, premier mot imposé comme prénom | `TheOrderOfTheWords_NeverChangesTheResult` et 4 d'intégration |
+| Un seul mot commun suffit | 12 unitaires, dont `WithoutACommonLastName_…`, et 2 d'intégration (`AReportOfAnotherPerson_…`) |
+| Marque jamais retirée | `OnceTheIdentityIsOfficial_AReportWithAContraryBirthName_WaitsToBeIntegrated` |
+| Nom non borné ; noms d'usage perdus à la lecture du CDA | `ParseDisplayName_NeverExceedsTheColumn` ; `BuildCdaDocumentDto_PopulatedDocument_MapsAllFields` |
+| Nom et prénom communs non reconnus | `ALastNameAndAFirstNameOfTheDocument_AreAlwaysRecognised`, `AnAbsentTrait_DoesNotContradict`, 2 cas d'`AgreesWithTheDocument` |
+
+Propriétés permanentes : `DeclaredIdentityPropertyTests`, 4 propriétés, 10 000 tirages chacune, graine affichée en cas
+d'échec. La quatrième était restée verte sous son défaut volontaire : durcie (un mot étranger une fois sur deux), puis vue rouge.
+
+### Épreuve rejouée (générateur archivé, 3 graines × 60 s ; avant = `d3d0a707`)
+| Règle | Avant, brut | Après, brut | Avant, isolé | Après, isolé |
+|---|---|---|---|---|
+| R1 | 0/182 | 7/185 | 0/175 | **0/177** |
+| R4 | 61/192 | 55/195 | 58/184 | 57/199 |
+| R8 | 22/88 | 26/95 | 0/53 | **0/59** |
+| R5 | 0/230 | 2/233 | 1/220 | 2/235 |
+| R3 | — | — | 0/143 | 0/160 |
+| R6 | — | — | 0/2850 | 0/3048 |
+
+- **Cause E3 : 8 écarts avant, 0 après.** R4 garde ses autres causes : sur les noms en deux mots, 9 écarts restent, 6 de cause
+  E4 (nom d'usage dans la case du nom de naissance) et 3 de cause E5 (un numéro sous deux types), hors périmètre.
+- **« Isolé » = juge corrigé dans la copie jetable.** Les 7 écarts R1 bruts sont de faux positifs du juge archivé : il comparait
+  « NGUYEN » à « Pierre NGUYEN », la fiche déclarée de la même personne. Il accepte désormais un nom complet identique. R8 ne
+  compte que les numéros de type comparé (E1 isolé, comme en task-612).
+- R5 : gestes simultanés (E6), cause déjà connue, hors périmètre.
+
+### Migration (règle 7c)
+`20261225223800_DeclaredPatientIdentity` relue : ajoute la colonne et marque les fiches déjà ouvertes par un message. Aucun nom
+réécrit, aucune suppression ; montée, descente et remontée testées.
+
+### Limites
+- Seul un document portant une INS de type NIR ou NIA fixe l'identité : les INS de **test** (OID `.10` et `.11`) ne sont jamais
+  comparées. **Pour le Manual Test Plan, le compte rendu injecté doit donc porter un numéro de type NIR.**
+- Un trait absent du document ne contredit pas.
+- Le contact du carnet d'adresses créé avec la fiche garde le nom affiché, maintenant entier : il n'est pas réécrit par le
+  document. Comportement antérieur, hors périmètre.
+
+### Impact sur les consommateurs
+`contract_impact.py check` : `api-mcp`, `client-mobile` et `client-angular` **sans impact**.
+
+### Passe qualité
+api-mail : 4 relecteurs, commit `098aa4b0`. Écartés : copies plus anciennes des aides de test de migration et de réécriture de
+CDA (hors diff), réglages mineurs du seed, unification de la création et de la promotion (changerait le comportement).
+
+### Parcours e2e
+**E2E-PATIENT-008 v1** sur les deux clients. **Rouge** sur les deux avec les sources d'avant (aucune fiche au nom entier), vert
+avec le correctif. Voisins PATIENT, SEARCH, DASH, INBOX et BIO sur le même banc : 23 mobile et 33 Angular verts.
+L'attente du test a été corrigée une fois : le message du patient est lui aussi un document de sa fiche.
+
+### Suites
+| Dépôt | Résultat |
+|---|---|
+| api-mail | intégration 1 764 verts, 18 ignorés ; application 5 105 ; api 1 555 ; infrastructure 769 ; domaine 432 ; 0 rouge |
+| client-mobile | 2 612 verts, build vert, ESLint 0 erreur |
+| client-angular | 13 projets verts, build vert, ESLint 0 erreur sur le fichier touché |
+
+L'intégration a tourné sur `098aa4b0` ; `fbbab538` ne change qu'un test unitaire, sa suite a été rejouée.
+Un premier passage mobile avait 6 rouges dans `MailboxSwitcherComponent` (`onAriaChanged`) : flaky connu, verts aux deux
+passages suivants.
+
+### Préventions
+`conventions/csharp.md` : « nom-affiche-non-decoupable ». `conventions/e2e.md` : ligne « Trous du filet ». `conventions/angular.md` :
+8e occurrence de « page-ionic-non-demontee », la task de stabilisation reste due.
 
 ## Timings
 
@@ -136,4 +226,7 @@ dans la case du nom de naissance (E4) ; l'affichage du nom de l'expéditeur dans
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 07 s | — | — | — | — |
-| **Total cycle** | | **1 min 07 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 13 min | 8 (2 min 37 s) | 9 (29 min 34 s) | — | dtos-mss 1B/0T, api-mail 5B/5T, client-mobile 1B/3T, client-angular 1B/1T |
+| **Total cycle** | | **1 h 14 min** | **8 (2 min 37 s)** | **9 (29 min 34 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×1 (23 s), nuget-wait ×1 (19 s), restore ×1 (8.0 s)
