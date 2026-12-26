@@ -340,6 +340,14 @@ Empreinte BugHunter 9f2d1aa393836d3a7a8a327f606d4de322bb925c16628d92e0b8c0438a0e
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /correctif | skipped | 1 min 48 s | — | — | — | contre-analyse : registre, décision humaine requise |
+| /correctif | skipped | 40 s | — | — | — | bascule /develop : deux défauts |
 | /contre-analyse | ok | 1 min 37 s | — | — | — | registre, mineur, rare |
-| **Total cycle** | | **3 min 26 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **2 min 18 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Branches
+- `api-mail` (pushed) : fix/hpf-task-616-bug-une-coupure-fait-passer-la-corbeille
+- `client-angular` (pushed, TFS) : fix/hpf-task-616-bug-une-coupure-fait-passer-la-corbeille — depuis feature/nova-mss-weda-integration
+
+## Develop log
+
+- **Mode** : demandé en `/correctif` (décision humaine du 2026-12-26), basculé en `/develop` avant tout code. Condition non tenue : « un seul défaut ». La fiche élargie en porte deux, de causes distinctes, dans deux dépôts (statut perdu dans api-mail, échec sans message dans weda2). Le champ `**Correctif léger**` n'a pas été posé.
