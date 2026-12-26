@@ -1360,7 +1360,11 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   503, par une table `{ 503: '…' }`. **Quand une route rend un nouveau code, chercher tous les écrans qui l'appellent, et
   leurs tables de messages par statut** (`grep -rnE "\b503\s*:|status === 503"`) : un même statut porte plusieurs causes,
   le `code` se lit avant lui.
-- **Occurrences** : 5
+  Récidive task-616 : un déplacement refusé, par le menu de la lecture ou d'une sélection, n'affichait rien
+  (`.subscribe(() => …)` sans `error`), alors que le glisser-déposer du même geste le disait : deux copies du même appel
+  avaient divergé. **Une écriture s'abonne toujours avec un `error` qui parle au médecin**, et deux entrées d'un même
+  geste passent par la même méthode (`moveMails`). À chercher sur le diff : `grep -nE "\.subscribe\(\(\w*\) =>"`.
+- **Occurrences** : 6
 
 ### problemdetails-d-une-requete-blob — L'erreur d'une requête en `blob` arrive en Blob : la décoder avant de lire son code
 - **Règle** : convention projet (invisible au lint)

@@ -342,7 +342,8 @@ Empreinte BugHunter 9f2d1aa393836d3a7a8a327f606d4de322bb925c16628d92e0b8c0438a0e
 |---|---|---|---|---|---|---|
 | /correctif | skipped | 40 s | — | — | — | bascule /develop : deux défauts |
 | /contre-analyse | ok | 1 min 37 s | — | — | — | registre, mineur, rare |
-| **Total cycle** | | **2 min 18 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 08 min | 9 (4 min 49 s) | 14 (48 min 44 s) | — | api-mail 8B/12T, client-angular 1B/2T |
+| **Total cycle** | | **1 h 11 min** | **9 (4 min 49 s)** | **14 (48 min 44 s)** | **0 (0.0 s)** | |
 
 ## Branches
 - `api-mail` (pushed) : fix/hpf-task-616-bug-une-coupure-fait-passer-la-corbeille
@@ -351,3 +352,21 @@ Empreinte BugHunter 9f2d1aa393836d3a7a8a327f606d4de322bb925c16628d92e0b8c0438a0e
 ## Develop log
 
 - **Mode** : demandé en `/correctif` (décision humaine du 2026-12-26), basculé en `/develop` avant tout code. Condition non tenue : « un seul défaut ». La fiche élargie en porte deux, de causes distinctes, dans deux dépôts (statut perdu dans api-mail, échec sans message dans weda2). Le champ `**Correctif léger**` n'a pas été posé.
+- **Lectures avant le code** : `conventions/csharp.md` (« Panne de messagerie »), `conventions/angular.md`, `conventions/e2e.md` ; écrans qui consomment les routes touchées : mobile (échec déjà annoncé, texte fixe ou explication du serveur), Blazor (texte d'échec fixe), weda2 (menus muets, glisser-déposer au texte fixe) ; api-mcp n'appelle aucune route de déplacement.
+- Serena : indisponible (serveur intermittent), repli git grep
+- frontend-design : appliqué (libellés : une phrase dit ce qui n'a pas abouti, la cause et quoi faire ; aucun écran, style ni couleur nouveaux)
+- **api-mail** : la garde des dossiers ne répond 404 que sur une lecture aboutie. Coupure → 503 `MAIL_SERVER_UNAVAILABLE`, avec le texte fixe des lectures ; session PSC expirée → 401 ; annulation → 499 ; autre échec → 500. L'accès reste refusé dans tous les cas (task-474).
+- **client-angular** : les deux menus et le glisser-déposer partagent `core/utils/move-error.util.ts` (messagerie injoignable, message ou dossier introuvable, autre échec). Le 404 de l'API ne dit pas toujours lequel manque : le texte cite les deux.
+- **Contrats** (`contract_impact.py check`, sortie 0) :
+  - api-mcp : aucun impact
+  - client-mobile : aucun impact
+  - client-angular : aucun impact
+- **Preuves rouges puis vertes** :
+  - Preuve déplacée : `BugHunterVerificationCorbeilleTests` → `Controllers/V1/FolderVerificationOutageTests.cs`, même méthode. Rouge : « attendu 503 MAIL_SERVER_UNAVAILABLE, obtenu 404 NOT_FOUND ».
+  - Unitaires api-mail : 6 rouges avant correctif (`FolderPathGuardTests`, `ImapFolderServiceTask474Tests`). Le test qui figeait l'annulation en `Error` affirme désormais qu'elle remonte (règle 12).
+  - Intégration (`FolderOperationsEndToEndTests.FolderGuardOutage.cs`, vraie pile HTTP, Dovecot, PostgreSQL) : déplacement seul, groupé, création de sous-dossier et lecture d'un dossier reçoivent 503 (rouge : 404), puis aboutissent une fois la session rendue ; annulation 499 (rouge : 404) ; session PSC expirée 401 (rouge : 404 ; seule la connexion à l'opérateur y est simulée, le Dovecot du banc n'ayant pas de session PSC).
+  - Composants weda2 : 3 causes × 3 entrées, 8 rouges avant correctif.
+  - E2E-MAIL-007 v1 : vert ; rouge avec l'ancien composant de lecture, puis avec l'ancien composant de liste.
+- **Passe qualité** : `bulkMoveToFolder` et le glisser-déposer fusionnés en `moveMails` ; attente 499 partagée entre deux tests ; commentaires allégés. Écartés, hors périmètre : partager `ReadFailure` entre `ImapService`, `MailExportService` et `ImapFolderService` ; une fabrique commune des notifications d'échec ; ne pas relire la liste après un 503.
+- **Vu, non corrigé** : une coupure **pendant** le déplacement lui-même (dossier déjà connu) rend toujours 500, donc « Le déplacement a échoué. Veuillez réessayer. ». `ImapFolderService.GetFoldersAsync` et `ExecuteFolderSearchAsync` perdent aussi la panne ; aucune route ne les appelle (recherche `git grep`).
+- **Suites** : client-angular vert (suite complète, build de production). api-mail : 4 projets sur 5 verts au premier passage (intégration : 1 755 verts, 18 ignorés). Un rouge dans `mss.mail.application.tests` : `Sanitize_AFlatBodyOfManySiblings_IsReadInLinearTime`, test de durée sans lien avec la task, mesuré à 13,8 s pendant que la suite Angular tournait en parallèle. Projet rejoué en entier, seul, mêmes binaires : 5 103 verts, 1 ignoré.
