@@ -504,7 +504,8 @@ périmètre, listés dans `OtherMailFields` du test de parité.
   qui type désormais `pendingIntegrationsCount` ; `openTagView` redevient `Promise<void>`. Commit `fdb23589`.
 - **S1** (mobile, E2E-TAG-002 v3) : même correctif, la réponse interceptée ne sert plus qu'au statut. Commit `f74d3c3`.
 - **Preuve rouge** (les trois fichiers d'api-mail d'`origin/develop` remis en place, puis restaurés) : les deux clients tombent aux deux essais
-  sur « la vue « Biologie » sert un document à rattacher », servi 0, attendu 1. Vert : voies de `/e2e`.
+  sur « la vue « Biologie » sert un document à rattacher », servi 0, attendu 1. Vert sur le code final : à confirmer par `/e2e` (`## E2E log`).
+  Le coût de ce tir rouge n'est pas au journal de mesure (lancé hors `measure.sh`).
 - Validation : client-mobile build et 2 612 tests, client-angular build et `npm test` verts ; ESLint (erreurs) et `tsc` e2e propres. api-mail inchangé.
 - Prévention : `conventions/e2e.md`, `corps-de-reponse-libere` (5e occurrence, consigne précisée).
 
@@ -544,6 +545,15 @@ Relecteur : agent `reviewer`. Serena : utilisé (1 recherche). Le bloquant est n
 - **S1** — mobile, E2E-TAG-002 v3 : même motif, à aligner dans la même reprise.
 
 Non retenue : S2 (`detachDocument` de weda2 ne contrôle pas le statut HTTP), antérieure à la task.
+
+### Passage 3 (revue de la reprise 1) — APPROVED
+
+`approved at` : api-mail 187ac65f, client-mobile f74d3c3d, client-angular fdb23589. Relecteur : agent `reviewer`. Serena : utilisé (1 recherche),
+`git grep` pour client-mobile. B1 et S1 corrigés, preuve rouge relue dans les rapports Playwright, aucun bloquant, aucun arbitrage.
+`contract_impact.py check` : api-mcp, client-mobile, client-angular « aucun impact ».
+
+`/sonar` et `/mutation` ne sont pas rejoués : api-mail est resté sur `187ac65f`, le SHA qu'ils ont analysé. Lint : seuls des fichiers e2e
+changent ; ESLint rejoué sur ceux de weda2 (0 erreur), ceux du mobile sont hors du périmètre de `ng lint`.
 
 ## Sonar log
 
@@ -641,12 +651,12 @@ Aucune correction, aucun commit. Build et `npm test` verts sur `d1c57dab` (en pa
 | /start | ok | 50 s | — | — | — | — |
 | /contre-analyse | ok | 5 min 50 s | — | — | — | élargie, mineur, courant |
 | /develop | ok | 7 min 37 s | 9 (4 min 59 s) | 19 (51 min 58 s) | — | api-mail 4B/13T, client-mobile 3B/4T, client-angular 2B/2T, reprise 1 |
-| /review-code | ok | 2 min 53 s | — | — | — | — |
+| /review-code | ok | 52 s | — | — | — | — |
 | /sonar | ok | 27 min 50 s | 1 (1 min 10 s) | 11 (52 min 31 s) | 1 (1 min 20 s) | 1 itération(s), api-mail 1B/11T |
 | /mutation | ok | 8 min 58 s | — | — | — | mutation ×1 (8 min 31 s), infrastructure sous-couverte par stryker |
 | /lint-angular | ok | 2 min 57 s | 1 (3.5 s) | 1 (5.7 s) | — | client-angular 1B/1T, 0 erreur |
 | /lint-mobile | ok | 33 s | — | — | — | 0 erreur |
 | /e2e | changes | 4 min 27 s | — | — | — | e2e ×1 (4 min 07 s), vert, puis reprise 1 (corps de réponse relu) |
-| **Total cycle** | | **1 h 01 min** | **11 (6 min 13 s)** | **31 (1 h 44 min)** | **1 (1 min 20 s)** | |
+| **Total cycle** | | **59 min 58 s** | **11 (6 min 13 s)** | **31 (1 h 44 min)** | **1 (1 min 20 s)** | |
 
 Autres commandes mesurées : lint ×2 (54 s)

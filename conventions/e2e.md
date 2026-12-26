@@ -978,8 +978,8 @@ dépassée.
 - **Origine** : task-352, task-388, task-377, task-407 (E2E-SETTINGS-003 rouge **aux deux essais** :
   la signature ne se contente plus de ralentir la voie, elle la bloque ; corrigé par
   `OtherDevice.serverVersion()`)
-- **Récidive task-620** : les deux clients, en ajoutant une assertion sur la réponse de la vue par étiquette demandée par la revue.
-  Tout était vert au passage : c'est la revue qui l'a vu, pas la voie. **Avant de lire `await response.json()` dans un test, chercher
+- **Récidive task-620**, sur les deux clients : écrite par `/develop` sur mobile et approuvée sans être vue par la revue, puis
+  reproduite sur weda2 en appliquant une suggestion de cette revue. Les voies étaient vertes. **Avant de lire `await response.json()` dans un test, chercher
   la méthode d'`OtherDevice` qui lit déjà la même route** (ici `tagView`) et y ajouter le champ manquant.
 - **Occurrences** : 5
 
