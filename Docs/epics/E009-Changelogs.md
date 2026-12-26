@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques, backlog, dette, audit qualité.
 > **Document frère (vue produit / direction)** : [`E009-messagerie-securisee-sante.md`](./E009-messagerie-securisee-sante.md)
-> **Dernière mise à jour** : 2026-12-26 (v1.128)
+> **Dernière mise à jour** : 2026-12-26 (v1.129)
 >
 > **Continuité de l'historique** : les sauts de numérotation entre task-094,
 > task-153 et task-175 ne sont **pas** un retard de documentation. Sur la plage
@@ -809,6 +809,17 @@
   - changement visible sur le CDA dans weda2 ;
   - conflit d'un fichier de test avec task-391 (#318) : résolu le 2026-10-27 par un merge de `develop` dans la branche, suites et e2e rejoués verts. Mergé le même jour (`api-mail` `3ef4d75e`, `client-mobile` `053ff53a`) ;
   - divergence E2E-MAILBOX-002 signalée « à retirer » par la porte.
+
+### v1.129 — Tests manquants du rattachement patient — task-614
+
+- PR (`awaiting-human-merge`, à merger après task-613) : [api-mail #451](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/451) (`345eee88`). Tests seulement : `git diff` sur `src/` vide, aucun paquet. Origine : épreuve du 2026-12-24, section « Tests à ajouter ».
+- **S10, adresse de la fiche** : `PatientAttachmentGuardsEndToEndTests.APatientMessage_FillsAMissingAddress_AndNeverReplacesAKnownOne`, lue par `GET /api/v1/patients/{id}` (adresse connue, vide, nulle).
+- **R6, compteur « à intégrer » du message lu seul** : `ANewVersion_RefreshesTheOriginalMessage_WithItsPendingCount` (INS refusée → 1, document rangé → 0) et `MailRepositoryTests.GetMailAsync_ADocumentCarryingARefusedIns_IsCountedAsPending`.
+- **S1, clé d'INS** : deux cas ajoutés à `PatientIdentityCheckTests.HasValidControlKey_AWrongKeyOrShape_IsFalse`.
+- **Preuves** : chaque test vu rouge en introduisant le défaut correspondant, puis le code restauré.
+- **Tests** : intégration 1 754, application 5 101, api 1 554, infrastructure 767, domaine 432, 0 rouge, 19 ignorés. Socle e2e vert sur les deux clients, aucun scénario créé.
+- **Qualité** : Quality Gate OK, couverture du nouveau code 97,5 %, 0 issue nouvelle. Mutation sautée (aucun fichier de production modifié). Revue approuvée sans reprise.
+- **Reste ouvert** : `AddPatientMessageDocument` n'est appelé que par `AddNewMail`. Un message de patient dont les en-têtes sont déjà enregistrés ne créerait pas sa lettre et ne compléterait pas l'adresse : lu dans le code, non éprouvé. Le transport temps réel est simulé par la fixture.
 
 ### v1.128 — Patient connu par son message : nom entier et comptes rendus rangés — task-613
 
@@ -2212,6 +2223,7 @@ Audit grep complémentaires pour les couches 2 / 2bis / 3 (tasks 021 / 022 / 023
 
 | Task | Apport principal | Règles touchées |
 |------|------------------|-----------------|
+| task-614 | Tests permanents du rattachement : adresse de la fiche, compteur « à intégrer » du message d'origine, clé d'INS. Aucun code de production. [api-mail #451](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/451). | Aucune règle clôturée |
 | task-613 | Fiche ouverte par un message : nom entier, comptes rendus suivants rangés, identité fixée par le premier document accordé. [api-mail #450](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/450). | Aucune règle clôturée |
 | task-612 | Prénom comparé au rangement automatique ; « Changer de patient » et « Détacher » pour tout document rattaché, avec une correction qui tient. [api-mail #449](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/449). | Aucune règle clôturée |
 | task-611 | Lecture HPRIM : dernier patient conservé sans marque de fin de fichier, reprise après une fin de fichier intermédiaire, en-tête recalé malgré des lignes vides. [api-mail #448](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/448). | Aucune règle clôturée |
