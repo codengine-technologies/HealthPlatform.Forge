@@ -3802,6 +3802,17 @@ validateur strict de `McpTestClient`. NJsonSchema seul accepte une date sans fus
 
 ---
 
+### borne-de-temps-au-chronometre — Une borne serrée au chronomètre rougit sous la charge, pas sur le défaut
+
+- **Piège** : task-613. `HtmlBodySanitizerAllowlistTests.Sanitize_AnElementOfManyAttributes_IsReadInLinearTime` prouve un temps
+  linéaire par « moins de 5 s ». Sous couverture et quatre lots en parallèle : 5,14 s, rouge ; seul : vert.
+- **Consigne** : pour prouver un temps linéaire, comparer deux tailles dans le même test (dix fois plus grand, moins de trente
+  fois plus long), ou laisser une borne très au-dessus du temps normal. Un tel rouge se rejoue seul avant tout diagnostic.
+- **Origine** : task-613 (/sonar)
+- **Occurrences** : 1
+
+---
+
 ## html-stocke-assaini — Tout HTML rangé pour être resservi passe par `IHtmlBodySanitizer`, à l'écriture ET à la lecture
 
 **Occurrences : 1** (task-469, audit)
