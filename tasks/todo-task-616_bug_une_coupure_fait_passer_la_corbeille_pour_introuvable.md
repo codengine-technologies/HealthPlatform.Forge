@@ -6,6 +6,7 @@
 **Catégorie**: BUGFIX
 **Priorité**: **3**
 **Origine**: BugHunter BH-9f2d1aa393836d3a (P2)
+**Contre-analyse**: registre — 2026-12-26 (mineur, rare)
 
 ## 🩺 Explication métier — Point de vue du médecin
 
@@ -39,6 +40,28 @@ Lors de l’essai simulé, la coupure a donné la même réponse qu’un dossier
 ## Périmètre du correctif
 
 Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-9f2d1aa393836d3a).
+
+## Contre-analyse (2026-12-26)
+
+Relecture du code sur `origin/develop` d'api-mail (229d86c6, le SHA de la preuve) : le défaut de code est réel. `ImapFolderService.IsPersonalFolderAsync` (`ImapFolderService.cs:213-217`) change une coupure en `Error`, et `FolderPathGuard.EnsureKnownAsync` (`FolderPathGuard.cs:61-75`) lit tout échec autre que `Unavailable` comme un dossier absent.
+
+- **Q1 — Déclencheur.** Il faut deux conditions à la fois. (1) Le dossier visé est affiché mais absent de la table des dossiers. La liste est mise en cache puis enregistrée dans la même requête (`ImapService.cs:289,304`), donc la fenêtre va d'une écriture à l'autre ; elle ne dure (cache de 5 min, `RedisKeys.cs:292`) que si l'enregistrement en base a échoué. Un dossier créé dans l'application est enregistré aussitôt (`ImapFolderService.cs:408`). INBOX n'est jamais vérifiée. (2) La messagerie coupe pendant la seule lecture de contrôle, après une connexion réussie ou réutilisée ; si la connexion elle-même échoue, le 503 est déjà rendu. Comptage sur les 4 bases de boîte de la VM de ce couloir (41 messages) : 0 message dont le dossier manque dans la table. Échantillon petit, indicatif seulement. Fréquence : **rare** (la coupure seule est occasionnelle, sa rencontre avec une ligne absente est une double condition).
+- **Q2 — Effet à l'écran** (code lu, écran non joué). Aucun client n'annonce « Corbeille introuvable » pour le geste décrit, le déplacement d'un seul message :
+  - mobile : le message revient dans la liste avec « Le déplacement n'a pas pu aboutir. », quel que soit le statut (`mail-list.component.ts:285-287`, `mail-detail.component.ts:855-858`) ;
+  - weda2, menu « Déplacer » : rien ne s'affiche, ni en 404 ni en 503 `MAIL_SERVER_UNAVAILABLE` (`mail-detail.component.ts:2639` sans gestion d'erreur ; `error.interceptor.ts:102-168` ; `global-error.handler.ts`, `getUserMessage`). Le message reste à sa place ;
+  - weda2, glisser-déposer : « Le déplacement a échoué. Veuillez réessayer. » dans les deux cas (`mail-list.component.ts:1690`) ;
+  - Blazor : message d'échec fixe (`MailDetailComponent.razor:895`).
+
+  Seul le déplacement **groupé** du mobile affiche le détail rendu par le serveur (`inbox.page.ts:1412`), donc « Folder not found. ». Le correctif d'api-mail seul ne changerait rien à l'écran pour le geste de la fiche.
+- **Q3 — Voisins de même cause.** Le contrôle est commun : déplacement groupé, création d'un sous-dossier (`MailController.cs:2081,2214`) et toutes les routes `[KnownFolder]` (`KnownFolderAttribute.cs:27`). Dans le même `if`, une session PSC expirée (`Unauthorized`) devient aussi un 404, sous la même condition de ligne absente ; l'annulation de la requête également, au lieu de 499. `ImapFolderService.GetFoldersAsync` et `ExecuteFolderSearchAsync` ont le même `catch` qui perd la panne.
+- **Q4 — Chemin sensible.** Cette garde protège l'accès aux dossiers hors de la boîte (task-474) : un correctif doit rester fermé, donc refuser aussi en cas de panne. Rendre le 401 au lieu du 404 touche le rafraîchissement de session des clients.
+- **Q5 — Test fourni.** Contrôleur et gestionnaire d'erreurs appelés en mémoire, dépôt de dossiers simulé, sans HTTP ni PostgreSQL : c'est une preuve, pas le test de non-régression (règle 1b).
+
+**Gravité** : mineur (aucune perte, le geste se refait). **Fréquence** : rare. **Issue de la matrice** : registre. **Verdict** : registre. Aucun doublon trouvé (tasks et registre).
+
+**Si le défaut est repris** : dans `IsPersonalFolderAsync`, laisser remonter l'annulation et classer la coupure par `MailServerOutage.IsUnreachable` en `MailServerOutage.Unreachable<bool>()` ; dans la garde, ne répondre 404 que sur une lecture aboutie. Preuve par `ScriptedImapClientWrapperFactory.CutSession`, ligne de dossier absente de la vraie base.
+
+**Constat voisin, hors de cette fiche** : dans weda2, l'échec d'un déplacement par le menu (un message ou plusieurs, `mail-detail.component.ts:2639`, `mail-list.component.ts:1398-1403`) n'affiche rien, quelle que soit la cause codée par api-mail. Il ne dépend pas de la ligne absente, donc un médecin a plus de chances de le rencontrer.
 
 ## Titre
 [BUG] Une coupure fait passer la Corbeille pour introuvable
@@ -307,3 +330,13 @@ Sur le service simulé, comparer les trois réponses pour le message 7 de INBOX.
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-616.md.
 
 Empreinte BugHunter 9f2d1aa393836d3a7a8a327f606d4de322bb925c16628d92e0b8c0438a0e15b4
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-616 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /correctif | skipped | 1 min 48 s | — | — | — | contre-analyse : registre, décision humaine requise |
+| /contre-analyse | ok | 1 min 37 s | — | — | — | registre, mineur, rare |
+| **Total cycle** | | **3 min 26 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
