@@ -1,6 +1,7 @@
 # task-614 — Tests manquants du rattachement patient
 
 **Repos**: api-mail
+**Couloir**: forge-3
 **Dependencies**: task-613
 **Epic**: E009
 **Type**: chore
