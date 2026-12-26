@@ -2,6 +2,7 @@
 
 **Repos**: api-mail, client-mobile, client-angular
 **Couloir**: forge-1
+**Reprises**: 1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -497,6 +498,16 @@ classé), `conventions/e2e.md` (trou du filet et `ligne-completee-par-le-temps-r
 **À savoir** : la réception porte d'autres états que ces deux listes ne rendent pas (`Reply`, `IsCancelled`, `IsReport`…). Hors
 périmètre, listés dans `OtherMailFields` du test de parité.
 
+### Reprise 1 après /review
+
+- **B1** (weda2, E2E-TAG-002 v3) : le corps d'une réponse interceptée était relu après coup. La valeur est lue par `OtherDevice.tagView`,
+  qui type désormais `pendingIntegrationsCount` ; `openTagView` redevient `Promise<void>`. Commit `fdb23589`.
+- **S1** (mobile, E2E-TAG-002 v3) : même correctif, la réponse interceptée ne sert plus qu'au statut. Commit `f74d3c3`.
+- **Preuve rouge** (les trois fichiers d'api-mail d'`origin/develop` remis en place, puis restaurés) : les deux clients tombent aux deux essais
+  sur « la vue « Biologie » sert un document à rattacher », servi 0, attendu 1. Vert : voies de `/e2e`.
+- Validation : client-mobile build et 2 612 tests, client-angular build et `npm test` verts ; ESLint (erreurs) et `tsc` e2e propres. api-mail inchangé.
+- Prévention : `conventions/e2e.md`, `corps-de-reponse-libere` (5e occurrence, consigne précisée).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — APPROVED
@@ -520,6 +531,19 @@ Suggestions :
 3. « Mails du patient » ne filtre pas la génération courante du dossier : après un changement d'UIDVALIDITY et avant la purge, une
    ligne périmée peut porter l'état d'un autre message de même UID. Présence de ces lignes antérieure à la task ; le filtre changerait
    les messages rendus, exclu par la DoD. **Non appliquée**, à ouvrir en task séparée si l'humain le souhaite.
+
+### Passage 2 (validation finale, diff `a1e29574..d1c57dab` de client-angular) — CHANGES REQUESTED, corrigeable
+
+Relecteur : agent `reviewer`. Serena : utilisé (1 recherche). Le bloquant est né de l'application de la suggestion 1 du passage 1.
+
+#### À corriger par la reprise
+
+- **B1** — weda2, E2E-TAG-002 v3 : `bioView.json()` relit après coup le corps d'une réponse interceptée, ce que la consigne
+  `corps-de-reponse-libere` interdit (test instable ou rouge sans défaut applicatif). Lire la valeur par `OtherDevice.tagView`, rendre
+  `openTagView` à `Promise<void>`, voir l'assertion rouge sur l'ancien api-mail.
+- **S1** — mobile, E2E-TAG-002 v3 : même motif, à aligner dans la même reprise.
+
+Non retenue : S2 (`detachDocument` de weda2 ne contrôle pas le statut HTTP), antérieure à la task.
 
 ## Sonar log
 
@@ -616,12 +640,13 @@ Aucune correction, aucun commit. Build et `npm test` verts sur `d1c57dab` (en pa
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | — |
 | /contre-analyse | ok | 5 min 50 s | — | — | — | élargie, mineur, courant |
-| /develop | ok | 1 h 05 min | 7 (4 min 28 s) | 17 (50 min 17 s) | — | api-mail 4B/13T, client-mobile 2B/3T, client-angular 1B/1T |
+| /develop | ok | 7 min 37 s | 9 (4 min 59 s) | 19 (51 min 58 s) | — | api-mail 4B/13T, client-mobile 3B/4T, client-angular 2B/2T, reprise 1 |
 | /review-code | ok | 2 min 53 s | — | — | — | — |
 | /sonar | ok | 27 min 50 s | 1 (1 min 10 s) | 11 (52 min 31 s) | 1 (1 min 20 s) | 1 itération(s), api-mail 1B/11T |
 | /mutation | ok | 8 min 58 s | — | — | — | mutation ×1 (8 min 31 s), infrastructure sous-couverte par stryker |
 | /lint-angular | ok | 2 min 57 s | 1 (3.5 s) | 1 (5.7 s) | — | client-angular 1B/1T, 0 erreur |
 | /lint-mobile | ok | 33 s | — | — | — | 0 erreur |
-| **Total cycle** | | **1 h 55 min** | **9 (5 min 42 s)** | **29 (1 h 42 min)** | **1 (1 min 20 s)** | |
+| /e2e | changes | 4 min 27 s | — | — | — | e2e ×1 (4 min 07 s), vert, puis reprise 1 (corps de réponse relu) |
+| **Total cycle** | | **1 h 01 min** | **11 (6 min 13 s)** | **31 (1 h 44 min)** | **1 (1 min 20 s)** | |
 
 Autres commandes mesurées : lint ×2 (54 s)
