@@ -1284,6 +1284,17 @@ dépassée.
 - **Origine** : task-615 (/e2e)
 - **Occurrences** : 1
 
+### ligne-completee-par-le-temps-reel — Un enrichissement en direct peut remplir la ligne que la liste a servie incomplète
+- **Piège** : E2E-TAG-002 v3 (mobile) lisait « À rattacher (1) » sur la ligne de la vue « Biologie » et restait **vert**
+  sur le code fautif. La boîte, ouverte juste avant, avait fait partir un enrichissement ; son évènement, reçu une fois la
+  vue ouverte, complétait la ligne que la vue avait servie à zéro. Le médecin, lui, voit la ligne muette dès qu'aucun
+  évènement n'arrive.
+- **Consigne** : pour prouver qu'une liste sert une indication, relire **cette liste seule** (changer son filtre), affirmer
+  le champ dans **sa réponse**, puis la ligne. Une ligne juste ne dit pas de quelle source elle vient.
+- **Preuve** : vert à tort sur l'ancien api-mail avec la seule ligne, rouge avec la réponse relue.
+- **Origine** : task-620 (preuve rouge de /develop, 2026-12-26)
+- **Occurrences** : 1
+
 ## Registre des flaky
 
 *(tenu par `/e2e` : une ligne par test vert au second essai ; troisième occurrence du même test →
@@ -1404,6 +1415,7 @@ scénario qui l'aurait attrapé, prouvé rouge sur le bug)*
 | Deux tasks vertes chacune de leur côté rendent la nuit rouge : task-468 durcit le rattachement automatique (clé d'INS) pendant que task-467, sur une autre VM, ajoute un seed (`cr-bio-hors-echelle`) dont la donnée de test viole la règle (clé fausse, sans effet aujourd'hui sous l'OID de test) et un scénario qui lit un « non lu » qu'une suite complète consomme. Le `/e2e` de chaque task ne rejoue que le socle et ses propres scénarios (task-528) | Nuit e2e du 2026-12-16 (E2E-BIO-008 mobile et weda2, E2E-BIO-002 weda2) | **E2E-BIO-008 v2** (pose son non-lu, prouvé rouge après E2E-MAIL-002), **E2E-BIO-002 v2** (nombre lu au serveur), test de garde `E2eFixtureInsKeyTests` (toute INS des données e2e a une clé juste, vu rouge sur 4 jeux). **Consigne** : une task qui durcit une règle d'ingestion ou de validation (INS, rattachement, interprétation) rejoue les scénarios dont les seeds passent par cette règle, par montée de version ou par une nuit d'essai (`nightly.py run --ref …`), sans se limiter au socle | task-537 |
 | Recherche de patients (mobile, weda2) : une **seule lettre** partait au serveur, qui la refuse depuis task-472 (400, deux caractères au moins). Le mobile, `catchError` placé après le `switchMap`, rendait la recherche muette jusqu'au rechargement de l'écran ; weda2 affichait le message d'échec à la première lettre. Le `/e2e` de task-472 était vert : aucun scénario ne tapait **sous** le seuil | revue de task-472 (arbitrage au merge) | **E2E-PATIENT-006 v1** (mobile et Angular requis) : une lettre, aucune requête `patients/search` (trafic du navigateur, après le signal positif de la relecture des patients du jour), indication des deux lettres, aucun message d'échec ; le nom complété rend la fiche PAT-TROIS, relue du serveur. Rouge par mutation (seuil retiré). **Consigne** : un seuil de saisie imposé par le serveur se prouve par un scénario qui tape **sous** le seuil, pas seulement au-dessus | task-538 |
 | La nuit e2e du 2026-12-17 rouge sur E2E-SESSION-001/002/003 (weda2) : task-471 a ajouté la **personne** à la clé de pool (`ProxySessionPoolKey.Derive`), et le harnais weda2 (`poolKeyOf`, `support/session.ts`) recopiait l'ancienne dérivation. Il relisait les traces `MailboxSessionOpened` sous une clé que le serveur n'écrit plus (« Expected: 1, Received: 0 »). Le `/e2e` de task-471 ne l'a pas vu : la task ne listait pas `client-angular`, et ces scénarios ne sont ni au socle ni créés ou montés de version par elle | nuit e2e du 2026-12-17 (forge-1) | Aucun scénario ajouté : E2E-SESSION-001/002/003 rejoués avec la bonne clé, vus rouges sur l'ancien harnais et verts après. **Consigne** : un harnais qui recopie un calcul du serveur (empreinte, clé, pseudonyme) est **couplé** à ce calcul. Toute task qui change le calcul cherche ses recopies dans les harnais des **deux** clients (`git grep` du séparateur de domaine, par exemple `pool-key`) et joue les scénarios qui s'en servent (`--grep`), même hors socle et même sur un client qu'elle ne liste pas. La recopie cite la méthode du serveur et son séparateur | task-471 / task-541 |
+| La vue « Biologie » et « Mails du patient » ne disaient pas ce qui reste à faire : ni document à rattacher, ni résultat à acquitter, alors que la réception les montrait (weda2, mobile pour la vue par étiquette) | BugHunter et contre-analyse du 2026-12-26, non vu par `/e2e` : les parcours affirmaient la **présence** de la ligne dans la vue, jamais ses indications | **E2E-TAG-002 v3** (mobile et Angular requis) et **E2E-PATIENT-004 v2** (Angular requis) : l'indication de la réception, relue du serveur, est lue sur la ligne de l'autre liste. **Consigne** : un parcours qui ouvre une liste autre que la réception affirme aussi une indication de la ligne | task-620 |
 
 ---
 

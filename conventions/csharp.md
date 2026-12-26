@@ -4609,3 +4609,25 @@ Une fois juste, il a trouvé un vrai défaut du correctif.
 - Une garde négative a sa mutation (faire à tort ce qu'elle interdit). Restée verte, le test est à refaire.
 
 **Preuve** : `FolderTree_AfterARefusedDeleteAndARefusedMove_StillServesTheCachedTree`.
+
+---
+
+## indication-de-ligne-dans-chaque-liste — une indication portée par une ligne de message se rend dans toutes les listes
+
+**Occurrences : 1** (task-620)
+
+La réception calculait « à rattacher » et « à acquitter » ; la vue par étiquette et « Mails du patient » rendaient le même
+`MailDto` avec ces champs à zéro. Le contrat ne le montre pas : un compteur jamais rempli se lit « rien à faire », et le
+médecin passe à côté d'une biologie à acquitter.
+
+**Consigne** :
+- Un champ d'état ajouté à la ligne (`MailDto`) se remplit dans **chaque** lecture qui rend des lignes : réception, vue par
+  étiquette, « Mails du patient », recherche. La règle vit à un seul endroit (`MailRowRepository`, `IMailHandlingService`,
+  `IMailAssignmentService`), en un nombre fixe de lectures par page.
+- Le classer dans le test de parité : `RowStateFields` s'il doit être égal partout, `OtherMailFields` sinon, avec la raison.
+  Un champ non classé rougit.
+- Une ligne compte tous les documents **du message** ; elle ne rend jamais ceux d'un autre patient (ANG-20).
+- Une lecture qui montre des documents et non des lignes (frise du dossier) ne paie pas ces indications.
+
+**Preuve** : `TheSameMail_CarriesTheSameState_InTheInbox_TheTagView_AndThePatientMails`, rouge pour chaque champ retiré d'une
+liste ; `APageOfTwentyFiveMails_CostsAsManySqlCommandsAsAPageOfOne`, rouge sur une lecture par ligne (22 → 46 commandes).

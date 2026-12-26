@@ -391,21 +391,21 @@ réception : documents à rattacher, biologie à acquitter, état de traitement 
 
 ## Definition of Done
 
-- [ ] Les deux preuves BugHunter jouées : rouge avant, vert après.
-- [ ] Test d’intégration de bout en bout de `GET /api/v1/mail/tags/emails` : `pendingIntegrationsCount` (1, 0, et 1 sur 2) et
+- [x] Les deux preuves BugHunter jouées : rouge avant, vert après.
+- [x] Test d’intégration de bout en bout de `GET /api/v1/mail/tags/emails` : `pendingIntegrationsCount` (1, 0, et 1 sur 2) et
       `patientId` du document lus dans la réponse réelle, vu rouge (règle 1b).
-- [ ] Test d’intégration de bout en bout de `POST /api/v1/patients/mails` : acquittement en attente (1 après le début du suivi,
+- [x] Test d’intégration de bout en bout de `POST /api/v1/patients/mails` : acquittement en attente (1 après le début du suivi,
       0 avant, 0 après « Résolu »), état de traitement et attribution lus dans la réponse réelle, vu rouge (règle 1b).
-- [ ] Test de parité : même courrier, mêmes champs d’état en réception, en vue par étiquette et en vue patient, vu rouge
+- [x] Test de parité : même courrier, mêmes champs d’état en réception, en vue par étiquette et en vue patient, vu rouge
       par mutation.
-- [ ] Nombre de lectures SQL par page constant, vérifié sur 1 et sur 25 courriers pour chacune des deux vues.
-- [ ] Courriers, ordre et total des pages inchangés ; un courrier de deux patients n’expose pas les documents de l’autre.
-- [ ] Scénario e2e de la vue par étiquette « Biologie » (créé ou monté de version dans `Api/Mail/e2e/scenarios.yml`) :
+- [x] Nombre de lectures SQL par page constant, vérifié sur 1 et sur 25 courriers pour chacune des deux vues.
+- [x] Courriers, ordre et total des pages inchangés ; un courrier de deux patients n’expose pas les documents de l’autre.
+- [x] Scénario e2e de la vue par étiquette « Biologie » (créé ou monté de version dans `Api/Mail/e2e/scenarios.yml`) :
       l’indication « à rattacher » est lue sur la ligne, `mobile: requis`, `angular: requis`.
-- [ ] Scénario e2e de « Mails du patient » (E2E-PATIENT-004 monté de version, ou nouveau) : badge d’acquittement et anneau lus
+- [x] Scénario e2e de « Mails du patient » (E2E-PATIENT-004 monté de version, ou nouveau) : badge d’acquittement et anneau lus
       sur la ligne, `angular: requis`, `mobile: non-applicable` (vue absente).
-- [ ] Build et suite complète d’api-mail verts ; build et tests verts des clients touchés.
-- [ ] Prévention consignée (règle d’or).
+- [x] Build et suite complète d’api-mail verts ; build et tests verts des clients touchés.
+- [x] Prévention consignée (règle d’or).
 
 ## Manual Test Plan
 
@@ -452,6 +452,51 @@ Empreinte BugHunter 444f2f4ea4d72dec6dc8faee5a785b511cfaac567a57478b1c2fd66c96ad
 - `client-mobile` (pushed) : fix/hpf-task-620-bug-biologie-et-mails-du-patient-sans
 - `client-angular` (pushed, TFS) : fix/hpf-task-620-bug-biologie-et-mails-du-patient-sans — depuis feature/nova-mss-weda-integration
 
+## Develop log
+
+**Correctif** (api-mail) : une seule cause, deux listes servaient des lignes sans leurs indications. Le calcul de la biologie
+à acquitter est déplacé tel quel de `MailRepository` vers la base commune `MailRowRepository`, partagée avec
+`PatientRepository`. La vue par étiquette compte les documents à rattacher et rend `patientId`. « Mails du patient » compte
+documents à rattacher et acquittements sur **tous** les documents du message (identifiants seulement, ceux d'un autre
+patient ne sont jamais rendus), et `PatientService` applique traitement et attribution. La frise du dossier ne paie pas ces lectures.
+Aucun champ de contrat ajouté : pas de branche `dtos-mss`.
+
+- Preuve déplacée : task file (Preuve 1) → `tests/mss.mail.infrastructure.tests/Repository/TagViewPendingIntegrationsTests.cs` (`mss.mail.infrastructure.tests.TagViewPendingIntegrationsTests.BiologieCompteLeDocumentEncoreARattacherCommeLaReception`)
+- Preuve déplacée : task file (Preuve 2) → `tests/mss.mail.infrastructure.tests/Repository/PatientMailsPendingWorkTests.cs` (`mss.mail.infrastructure.tests.PatientMailsPendingWorkTests.FiltrerLesMailsDuPatientConserveLeNombreAAcquitter`)
+- Serena : utilisé (4 recherches)
+- frontend-design : sans objet (aucun gabarit, style ni libellé changé ; les clients ne changent que leurs tests e2e)
+
+**Preuves rouges** (mutations dans une copie `git worktree` jetable ; pour l'e2e, les trois fichiers d'avant remis en place puis restaurés)
+
+| Défaut remis | Tests rouges, valeur lue |
+|---|---|
+| Comportement d'avant (compteur, `patientId`, indications du patient, traitement et attribution retirés) | les 2 preuves BugHunter (1 attendu, 0) ; `TheTagView_CountsTheDocumentsLeftToAttach…` ([1,0,1] → [0,0,0]) ; `ThePatientMails_CarryTheBiologyToAcknowledge…` ; `AMailOfTwoPatients…` ((3,1) → (0,0)) ; parité ; page de 25 (patient) ; théorie `GetMailsByPatientIdAsync_Applies…` |
+| `patientId` seul non lu en vue par étiquette | `TheTagView…` ([1,1,2]) et parité (2 au lieu de 1) |
+| Attribution seule non appliquée | `ThePatientMails…` (attribution nulle) et théorie du service |
+| Traitement seul non appliqué | `ThePatientMails…`, parité (`Handling = null`) et théorie du service |
+| Une lecture par ligne | `APageOfTwentyFiveMails…` : 25 → 49 commandes (étiquette), 22 → 46 (patient) |
+| api-mail d'avant, e2e | E2E-TAG-002 v3 : mobile (servi 0, attendu 1) et weda2 (« à rattacher » absent) ; E2E-PATIENT-004 v2 : weda2 (badge absent) |
+
+E2E-TAG-002 v3 sur mobile était d'abord **vert à tort** sur l'ancien code (un enrichissement en direct complétait la ligne) :
+durci par la réponse de la vue relue, puis vu rouge et vert.
+
+**Validation**
+- api-mail : build 0 erreur ; application 5 189, api 1 556, domain 432, infrastructure 773, intégration 1 789 réussis et 18 ignorés
+  (4 parts parallèles). `AcquireSmtpSlotAsync_WhenCancelledAsTheSlotIsGranted…`, instable connu et hors périmètre, rouge une fois puis
+  vert 3 fois sur 3.
+- client-mobile : build, 2 612 tests. client-angular : build et `npm test` verts.
+- e2e (socle + E2E-TAG-002 + E2E-PATIENT-004) : verts sur les deux clients, parité verte.
+- `contract_impact.py check` : api-mcp, client-mobile et client-angular « aucun impact » (avertissements de lecture tolérante
+  préexistants pour les deux clients : 14 et 13 champs déjà absents de `origin/develop`).
+
+**Passe qualité /simplify** (api-mail) : `using` rangés, méthode partagée documentée. Écartés : rien d'autre.
+
+**Préventions** : `conventions/csharp.md` (`indication-de-ligne-dans-chaque-liste`, avec le test de parité qui rougit sur un champ non
+classé), `conventions/e2e.md` (trou du filet et `ligne-completee-par-le-temps-reel`).
+
+**À savoir** : la réception porte d'autres états que ces deux listes ne rendent pas (`Reply`, `IsCancelled`, `IsReport`…). Hors
+périmètre, listés dans `OtherMailFields` du test de parité.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-620 --sync` — ne pas éditer à la main)*
@@ -460,4 +505,5 @@ Empreinte BugHunter 444f2f4ea4d72dec6dc8faee5a785b511cfaac567a57478b1c2fd66c96ad
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | — |
 | /contre-analyse | ok | 5 min 50 s | — | — | — | élargie, mineur, courant |
-| **Total cycle** | | **6 min 40 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 05 min | 7 (4 min 28 s) | 17 (50 min 17 s) | — | api-mail 4B/13T, client-mobile 2B/3T, client-angular 1B/1T |
+| **Total cycle** | | **1 h 12 min** | **7 (4 min 28 s)** | **17 (50 min 17 s)** | **0 (0.0 s)** | |
