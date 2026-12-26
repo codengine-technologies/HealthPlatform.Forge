@@ -295,11 +295,11 @@ Versions {"api-mail": "229d86c661bf50fcd59490f50f394a4045422a98", "dtos-mss": "d
 Le service signale l’indisponibilité temporaire de la messagerie (503 MAIL_SERVER_UNAVAILABLE). Le déplacement reste à faire et peut être demandé de nouveau.
 
 ## Definition of Done
-- [ ] Reprendre mss.mail.api.tests.BugHunterVerificationCorbeilleTests.UneCoupurePendantLaVerificationNeSignalePasLaCorbeilleAbsente, prouver le rouge initial et le vert après correction.
-- [ ] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
-- [ ] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
-- [ ] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
-- [ ] Vérifier les critères ci-dessus et consigner la prévention.
+- [x] Reprendre mss.mail.api.tests.BugHunterVerificationCorbeilleTests.UneCoupurePendantLaVerificationNeSignalePasLaCorbeilleAbsente, prouver le rouge initial et le vert après correction.
+- [x] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
+- [x] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
+- [x] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
+- [x] Vérifier les critères ci-dessus et consigner la prévention.
 
 ## Manual Test Plan
 dotnet test tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore --no-build --filter FullyQualifiedName=mss.mail.api.tests.BugHunterVerificationCorbeilleTests.UneCoupurePendantLaVerificationNeSignalePasLaCorbeilleAbsente
@@ -356,6 +356,7 @@ Fichiers visés : `src/Application/Services/Folders/FolderPathGuard.cs`, `src/Ap
 | /lint-angular | ok | 51 s | — | — | — | — |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 3 min 05 s | — | — | — | e2e ×2 (2 min 50 s) |
+| /review | ok | 47 s | — | — | — | — |
 | **Total cycle** | | **2 h 01 min** | **12 (8 min 04 s)** | **23 (2 h 14 min)** | **2 (1 min 21 s)** | |
 
 Autres commandes mesurées : lint ×1 (46 s)
@@ -484,3 +485,12 @@ Socle + 1 scénario créé : E2E-MAIL-007
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+### Passage 3 (validation finale) — APPROVED
+
+Build et suites : vert de /develop réutilisé (api-mail `5a8912c1`, client-angular `df51ce50`). Aucun commit depuis l'approbation, donc aucun diff à relire. Branches d'intégration déjà contenues, aucune fusion. E2E vert, périmètre socle + E2E-MAIL-007. Contrats : aucun impact sur les trois consommateurs. Fiche sans EPIC : tech-writer sans objet.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/452 (awaiting-human-merge)
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12894 (awaiting-human-merge), à merger après api-mail
