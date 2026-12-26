@@ -101,4 +101,43 @@ Aucun écran ne change : la validation se fait sur les tests.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 40 s | — | — | — | — |
-| **Total cycle** | | **40 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 47 min 16 s | 2 (1 min 38 s) | 16 (42 min 38 s) | — | api-mail 2B/16T |
+| **Total cycle** | | **47 min 56 s** | **2 (1 min 38 s)** | **16 (42 min 38 s)** | **0 (0.0 s)** | |
+
+## Develop log
+
+- Dépôt touché : api-mail, tests seulement (`git diff origin/develop...HEAD -- src` vide). Aucun DTO, interop ni paquet.
+- Commits : 48ba4732 `test(patient)` ; 345eee88 `refactor(patient)` (passe qualité)
+- Tests ajoutés :
+  - S1 : `PatientIdentityCheckTests.HasValidControlKey_AWrongKeyOrShape_IsFalse`, deux cas (`18504751234561A`, `1850475123456A1`)
+  - R6, dépôt : `MailRepositoryTests.GetMailAsync_ADocumentCarryingARefusedIns_IsCountedAsPending`
+  - R6, bout en bout : `PatientAttachmentGuardsEndToEndTests.ANewVersion_RefreshesTheOriginalMessage_WithItsPendingCount`
+    (INS refusée → 1 ; document rangé dans une fiche → 0). Prémisse affirmée : la nouvelle version remplace bien l'original.
+  - S10, bout en bout : `PatientAttachmentGuardsEndToEndTests.APatientMessage_FillsAMissingAddress_AndNeverReplacesAKnownOne`
+    (adresse connue, vide, nulle), lue par `GET /api/v1/patients/{id}`. Prémisse affirmée : le message est rangé dans la fiche.
+- Preuves rouges (défaut introduit, tests rejoués, code restauré depuis une copie, puis tout vert) :
+
+  | Défaut introduit | Tests rouges |
+  |---|---|
+  | S1 : `key.All(IsAsciiDigit)` → `Any` | les 2 nouveaux cas (`FormatException`) |
+  | R6 : `PatientId == null` → `PatientId == null && Ins == null` dans `PopulateMailContentAsync` | test de dépôt et test de bout en bout, cas INS refusée (attendu 1, lu 0) |
+  | S10 : condition `IsNullOrEmpty(patient.Email)` inversée | les 3 cas (adresse connue remplacée ; absente non complétée) |
+
+- Build : 0 erreur, 0 avertissement. Suite complète : 9 608 verts, 0 échec, 19 ignorés (domain 432, infrastructure 767, api 1 554,
+  application 5 101, integration 1 754). La suite d'intégration a pris 35 min sur ce couloir.
+- Transport temps réel : simulé par la fixture. Le compteur affirmé est calculé par le vrai dépôt et lu dans ce que
+  l'ingestion remet à `NotifyEmailsEnrichedAsync` ; le passage de cet appel au flux SSE a déjà ses tests (`MultiReplicaRedisIntegrationTests`).
+- task-613 n'est pas encore mergée : la branche part de `develop` sans elle. `Fixtures/CdaIdentityArchive.cs` est repris à
+  l'identique de sa branche, pour que les deux PR fusionnent sans conflit sur ce fichier.
+- Constat hors périmètre, non corrigé : `AddPatientMessageDocument` n'est appelé qu'à l'enregistrement d'un bloc du message
+  (`AddNewMail`). Si la liste a d'abord écrit les en-têtes, l'analyse passe par un autre chemin, qui ne l'appelle pas : lu
+  dans le code, non éprouvé ici. Les tests S10 portent sur l'enregistrement d'un bloc.
+- Consommateurs du contrat (`contract_impact.py check`) : api-mcp, client-mobile et client-angular, aucun impact
+  (avertissements de lecture tolérante sur les deux clients : champs absents de `origin/develop`, sans effet).
+- Passe qualité (/simplify) : appliquée, 1 fichier (la lecture du document ouvre elle-même la base). Faite sans sous-agents
+  (consigne du worker). Laissé : l'aide `Archive` privée d'`IdentityVigilanceEndToEndTests`, déjà retirée par task-613.
+- Serena : non utilisé, repli git grep (aucun code de production modifié)
+- frontend-design : sans objet
+- DOD : 7/7 vérifiés
+- Vert marqué : api-mail
+- Next step : /review task-614 --code
