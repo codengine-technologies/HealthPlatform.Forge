@@ -671,6 +671,21 @@ Socle + 2 scénarios créés — E2E-PATIENT-004 (v2), E2E-TAG-002 (v3), tous de
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
+## PRs
+
+Label `awaiting-human-merge`. Ordre de merge : api-mail, puis les clients.
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/454
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/167
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12899 (cible `feature/nova-mss-weda-integration`)
+
+**Validation finale** : build et tests verts réutilisés (marqueurs api-mail 187ac65f, client-mobile f74d3c3d, client-angular fdb23589), aucun code
+postérieur au passage 3, branches à jour, DOD complète, `## E2E log` vert.
+
+**Amélioration continue** : `conventions/csharp.md` (`indication-de-ligne-dans-chaque-liste`) ; `conventions/e2e.md`
+(`ligne-completee-par-le-temps-reel`, trou du filet, `corps-de-reponse-libere` 5e occurrence). Outillage à examiner : Stryker a donné pour non vus
+deux mutants que `mss.mail.infrastructure.tests` tue.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-620 --sync` — ne pas éditer à la main)*
@@ -686,6 +701,7 @@ Socle + 2 scénarios créés — E2E-PATIENT-004 (v2), E2E-TAG-002 (v3), tous de
 | /lint-angular | ok | 2 min 57 s | 1 (3.5 s) | 1 (5.7 s) | — | client-angular 1B/1T, 0 erreur |
 | /lint-mobile | ok | 33 s | — | — | — | 0 erreur |
 | /e2e | ok | 4 min 08 s | — | — | — | e2e ×3 (8 min 00 s), socle + 2 scénarios, vert |
-| **Total cycle** | | **59 min 38 s** | **11 (6 min 13 s)** | **31 (1 h 44 min)** | **1 (1 min 20 s)** | |
+| /review | ok | 52 s | — | — | — | — |
+| **Total cycle** | | **1 h 00 min** | **11 (6 min 13 s)** | **31 (1 h 44 min)** | **1 (1 min 20 s)** | |
 
 Autres commandes mesurées : lint ×2 (54 s)
