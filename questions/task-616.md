@@ -1,3 +1,5 @@
+**Résolu (2026-12-26, décision humaine) : développer, élargie au constat voisin weda2.** Le constat voisin entre dans la fiche (`**Repos**: api-mail, client-angular`) : un déplacement par le menu qui échoue doit le dire au médecin. Relancer `/correctif task-616` ; si une condition du mode tombe, basculer en `/develop` comme le dit le playbook.
+
 # task-616 — contre-analyse : registre (mineur, rare)
 
 **Étape** : /correctif, étape 1 (contre-analyse BugHunter, `start.md` étape 1b).

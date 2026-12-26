@@ -1,12 +1,12 @@
 # task-616 — [BUG] Une coupure fait passer la Corbeille pour introuvable
 
-**Repos**: api-mail
+**Repos**: api-mail, client-angular
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
 **Priorité**: **3**
 **Origine**: BugHunter BH-9f2d1aa393836d3a (P2)
-**Contre-analyse**: registre — 2026-12-26 (mineur, rare)
+**Contre-analyse**: registre — 2026-12-26 (mineur, rare) ; décision humaine du 2026-12-26 : développer, élargie au constat voisin weda2
 
 ## 🩺 Explication métier — Point de vue du médecin
 
@@ -61,7 +61,9 @@ Relecture du code sur `origin/develop` d'api-mail (229d86c6, le SHA de la preuve
 
 **Si le défaut est repris** : dans `IsPersonalFolderAsync`, laisser remonter l'annulation et classer la coupure par `MailServerOutage.IsUnreachable` en `MailServerOutage.Unreachable<bool>()` ; dans la garde, ne répondre 404 que sur une lecture aboutie. Preuve par `ScriptedImapClientWrapperFactory.CutSession`, ligne de dossier absente de la vraie base.
 
-**Constat voisin, hors de cette fiche** : dans weda2, l'échec d'un déplacement par le menu (un message ou plusieurs, `mail-detail.component.ts:2639`, `mail-list.component.ts:1398-1403`) n'affiche rien, quelle que soit la cause codée par api-mail. Il ne dépend pas de la ligne absente, donc un médecin a plus de chances de le rencontrer.
+**Constat voisin, entré dans cette fiche (décision humaine du 2026-12-26)** : dans weda2, l'échec d'un déplacement par le menu (un message ou plusieurs, `mail-detail.component.ts:2639`, `mail-list.component.ts:1398-1403`) n'affiche rien, quelle que soit la cause codée par api-mail. Il ne dépend pas de la ligne absente, donc un médecin a plus de chances de le rencontrer.
+
+**À corriger avec cette task** : dans weda2, un déplacement par le menu qui échoue (un message ou plusieurs) dit au médecin que le déplacement n'a pas abouti, avec le message adapté à la cause renvoyée par api-mail (serveur injoignable, dossier introuvable, autre échec), comme le glisser-déposer. Preuve par spec de composant, vue rouge sur le code d'avant.
 
 ## Titre
 [BUG] Une coupure fait passer la Corbeille pour introuvable
