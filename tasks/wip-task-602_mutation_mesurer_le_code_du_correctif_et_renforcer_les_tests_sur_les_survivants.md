@@ -2,6 +2,7 @@
 
 **Repos**: forge *(plan de contrôle `HealthPlatform.Forge` : l'outil `Tools/mutation/` et ses tests, `Tools/mutation/README.md`,
 `agents/mutation.md`, `.claude/commands/mutation.md`, `CLAUDE.md`)*
+**Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Epic**: aucun
 
