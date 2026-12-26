@@ -4583,10 +4583,28 @@ déplacer, lire et « non lu » laissaient encore l'ancien compteur, onze jours 
 - Avant de corriger un cache périmé, lister **tout ce qui change la donnée**, pas le seul geste signalé :
   `grep -rnE "(AddFlags|RemoveFlags|MoveTo|CopyTo|Expunge|Append|Store)Async\(" src` pour un compteur IMAP. Chaque site
   est corrigé, ou écarté par écrit.
-- Un nouveau geste qui change le contenu ou les non-lus d'un dossier appelle, une fois, après l'effet sur le serveur et
-  sous le verrou de session, `MailCacheEviction.RemoveFolderTreeEntryAsync` (en plus de
-  `RemoveFolderListingEntriesAsync`), avant le nettoyage local, qui peut échouer.
+- Un nouveau geste qui change le contenu ou les non-lus d'un dossier joue son ordre IMAP, sous le verrou de session, dans
+  `MailCacheEviction.ForgetFolderTreeAfterAsync` (en plus de `RemoveFolderListingEntriesAsync`). L'arbre est retiré au
+  succès **et** quand la connexion tombe, car le serveur a pu exécuter l'ordre. Il reste quand le serveur a répondu non.
+- `IResilientCacheService.RemoveAsync` rend `false` en panne, **sans lever** : un `try / catch` seul ne journalise rien.
 - Le commentaire d'une clé de cache dit ce que l'entrée **porte réellement** : c'est lui que lira le prochain auteur.
 - Le test met la donnée en cache avant le geste et l'affirme (`FolderOperationsEndToEndTests.FolderTreeMessages.cs`).
 
 **Preuve** : `FolderTree_After…WithoutRefresh`, rouges sur le code d'avant et par mutation de chaque site.
+
+---
+
+## garde-vert-sans-atteindre-la-couche — un test « rien ne change » se prouve rouge, comme les autres
+
+**Occurrences : 1** (task-615, revue anticipée)
+
+Un test affirmait qu'un geste refusé garde l'arbre en cache. Il était vert pour deux mauvaises raisons : l'arbre relu
+aurait rendu les mêmes nombres, et le dossier inventé était refusé par `[KnownFolder]`, donc le service n'était jamais appelé.
+Une fois juste, il a trouvé un vrai défaut du correctif.
+
+**Consigne** :
+- Pour « le cache est gardé », poser d'abord un **témoin** : un message déposé par un autre client, que le cache ignore.
+- Pour un refus de la messagerie, viser un dossier **connu de l'application puis supprimé du serveur**, pas un nom inventé.
+- Une garde négative a sa mutation (faire à tort ce qu'elle interdit). Restée verte, le test est à refaire.
+
+**Preuve** : `FolderTree_AfterARefusedDeleteAndARefusedMove_StillServesTheCachedTree`.
