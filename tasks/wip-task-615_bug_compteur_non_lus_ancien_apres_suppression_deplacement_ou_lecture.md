@@ -394,6 +394,11 @@ Empreinte BugHunter dd3c21ebe1dc8d49a715a5b8dbd2f43c85ed0fc1e5336371f6a12e74add1
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
-| /start | en cours | — | — | — | — | — |
+| /start | ok | 1 min 55 s | — | — | — | — |
 | /contre-analyse | ok | 1 min 18 s | — | — | — | élargie, mineur, occasionnel |
-| **Total cycle** | | **1 min 18 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **3 min 13 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-611-hprim-ne-perdre-aucun-patient-et-ne (task-611 en archived-) → develop @229d86c6.
+
+- `api-mail` (pushed) : fix/hpf-task-615-bug-compteur-non-lus-ancien-apres
