@@ -547,10 +547,11 @@ Suggestions :
 
 **Mutation : 7,7 %** — indicateur, non bloquant.
 
-> **Lecture du score** : à ne pas prendre tel quel. `MailRepository.cs:4046` et `PatientRepository.cs:499`, dits « non couverts » ou
-> « survivants », font rougir `TagViewPendingIntegrationsTests` et `PatientMailsPendingWorkTests` de `mss.mail.infrastructure.tests` quand
-> la mutation est faite à la main (`## Develop log`). Stryker n'a donc pas vu ces tests, cause non recherchée. Le reste est
-> tenu par les tests d'intégration, non joués ici. `MailRowRepository.cs` est du code déplacé à l'identique.
+> **Lecture du score** : à ne pas prendre tel quel. Les deux mutants exacts de `MailRepository.cs:4046` (« NoCoverage ») et
+> `PatientRepository.cs:499` (« Survived »), rejoués à la main dans une copie jetable après le run, font rougir
+> `TagViewPendingIntegrationsTests` et `PatientMailsPendingWorkTests` de `mss.mail.infrastructure.tests` : Stryker ne les a pas vus,
+> cause non recherchée. Les autres survivants n'ont pas été rejoués un à un ; les tests d'intégration, non joués ici, exercent ces
+> méthodes. `MailRowRepository.cs` est du code déplacé à l'identique.
 
 - Stryker.NET 5.2.0, runner `mtp`, SHA muté `187ac65f` (base `origin/develop`)
 - Projets de tests : `mss.mail.application.tests` (en partie : 3 classes de tests liées aux fichiers mutés ; un test d'une autre classe peut voir un survivant), `mss.mail.infrastructure.tests` (entier). Tests d'intégration non joués
@@ -596,6 +597,17 @@ Changements non vus par `mss.mail.application.tests`, `mss.mail.infrastructure.t
 
 Autres survivants (reste des méthodes touchées) : 54.
 
+## Lint log
+
+**client-angular** : lint `affected` (`tag:scope:mss`, base `origin/feature/nova-mss-weda-integration`) vert, mais la task n'y a que des
+fichiers e2e ; ESLint joué en plus sur ces 2 fichiers : 0 erreur, 23 avertissements (longueur de fichier, `@example` JSDoc, une complexité), laissés.
+Aucune correction, aucun commit. Build et `npm test` verts sur `d1c57dab` (en partie depuis le cache Nx).
+
+## Lint mobile log
+
+`ng lint` : « All files pass linting », aucune correction, aucun commit. Les 2 fichiers e2e modifiés sont hors du périmètre de
+`ng lint` (`src/` seulement) et n'ont donc pas été lintés. Marqueur vert de `/develop` conservé (`7e0d92c4`).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-620 --sync` — ne pas éditer à la main)*
@@ -608,4 +620,8 @@ Autres survivants (reste des méthodes touchées) : 54.
 | /review-code | ok | 2 min 53 s | — | — | — | — |
 | /sonar | ok | 27 min 50 s | 1 (1 min 10 s) | 11 (52 min 31 s) | 1 (1 min 20 s) | 1 itération(s), api-mail 1B/11T |
 | /mutation | ok | 8 min 58 s | — | — | — | mutation ×1 (8 min 31 s), infrastructure sous-couverte par stryker |
-| **Total cycle** | | **1 h 52 min** | **8 (5 min 39 s)** | **28 (1 h 42 min)** | **1 (1 min 20 s)** | |
+| /lint-angular | ok | 2 min 57 s | 1 (3.5 s) | 1 (5.7 s) | — | client-angular 1B/1T, 0 erreur |
+| /lint-mobile | ok | 33 s | — | — | — | 0 erreur |
+| **Total cycle** | | **1 h 55 min** | **9 (5 min 42 s)** | **29 (1 h 42 min)** | **1 (1 min 20 s)** | |
+
+Autres commandes mesurées : lint ×2 (54 s)
