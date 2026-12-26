@@ -481,6 +481,21 @@ Aucun. À signaler dans la PR :
 - **S5** : le STORE de « lu » part en arrière-plan (task-230). Une lecture de l'arbre avant ce STORE rend encore l'ancien nombre.
 - **S6** : une lecture lancée par une autre session avant le geste peut réécrire l'ancien arbre (déjà connu, task-532).
 
+### Passage 2 (revue anticipée) — APPROVED
+Relecteur : `reviewer`. `approved at` : api-mail 9f47d4a5, client-mobile 21d796e, client-angular 1e6cb8f2.
+Serena : utilisé (5 recherches), complété par git grep (la surcharge générique de `ForgetFolderTreeAfterAsync` n'est rendue qu'en partie).
+Contrats : api-mcp, client-mobile, client-angular : aucun impact.
+B1, S1, S2, S4 corrigés, aucune récidive, rien de cassé par la reprise. Règle 1b : six comportements, chacun son test d'intégration et sa preuve rouge ;
+la coupure après le geste est prouvée en unitaire seulement (non provocable sur le Dovecot du harnais).
+
+Suggestions, prises dans le commit de nettoyage qui suit :
+- **R1** : commentaire de `ForgetFolderTreeAfterAsync` inexact quand COPY réussit puis STORE / EXPUNGE est refusé.
+- **R2** : commentaire « Called from a finally » inexact (un appel direct).
+- **R3** : panne du cache sur lu / non lu journalisée en Debug, à passer en avertissement.
+
+#### Arbitrage humain
+Aucun.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-615 --sync` — ne pas éditer à la main)*
@@ -490,5 +505,5 @@ Aucun. À signaler dans la PR :
 | /start | ok | 1 min 55 s | — | — | — | — |
 | /contre-analyse | ok | 1 min 18 s | — | — | — | élargie, mineur, occasionnel |
 | /develop | ok | 1 h 10 min | 25 (11 min 43 s) | 32 (2 h 15 min) | — | api-mail 23B/30T, client-mobile 1B/1T, client-angular 1B/1T |
-| /review-code | changes | 3 min 18 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 17 min** | **25 (11 min 43 s)** | **32 (2 h 15 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 58 s | — | — | — | — |
+| **Total cycle** | | **1 h 15 min** | **25 (11 min 43 s)** | **32 (2 h 15 min)** | **0 (0.0 s)** | |

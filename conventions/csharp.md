@@ -4586,6 +4586,7 @@ déplacer, lire et « non lu » laissaient encore l'ancien compteur, onze jours 
 - Un nouveau geste qui change le contenu ou les non-lus d'un dossier joue son ordre IMAP, sous le verrou de session, dans
   `MailCacheEviction.ForgetFolderTreeAfterAsync` (en plus de `RemoveFolderListingEntriesAsync`). L'arbre est retiré au
   succès **et** quand la connexion tombe, car le serveur a pu exécuter l'ordre. Il reste quand le serveur a répondu non.
+  Limite connue : COPY accepté puis STORE ou EXPUNGE refusé passe pour un refus, et l'arbre reste ancien 5 min au plus.
 - `IResilientCacheService.RemoveAsync` rend `false` en panne, **sans lever** : un `try / catch` seul ne journalise rien.
 - Le commentaire d'une clé de cache dit ce que l'entrée **porte réellement** : c'est lui que lira le prochain auteur.
 - Le test met la donnée en cache avant le geste et l'affirme (`FolderOperationsEndToEndTests.FolderTreeMessages.cs`).
