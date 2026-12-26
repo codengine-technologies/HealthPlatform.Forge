@@ -516,6 +516,19 @@ Porte verte, mais E2E-FOLDER-010 (Angular), créé par cette task, n'est passé 
 #### Arbitrage humain
 Aucun.
 
+### Passage 4 (revue anticipée) — APPROVED
+Relecteur : `reviewer`. `approved at` : api-mail 747ac0b8, client-mobile 21d796e, client-angular 2345c5f4.
+Serena : utilisé (3 recherches), complété par git grep (usage dans un gabarit HTML).
+Contrats : api-mcp, client-mobile, client-angular : aucun impact.
+B2 corrigé, aucune récidive. Le commit de nettoyage d'api-mail (R1 à R3) est relu et approuvé. Le test mobile n'a pas le même piège.
+
+Suggestions :
+- **S1** : l'attente est verte à vide si la ligne manque. Prise dans un commit suivant, relu par la validation finale.
+- **S2** (hors task) : le test Angular qui glisse un message déposé vers la Corbeille puis change de messagerie (`functional.e2e.ts` ≈ 5879) a le même piège. À corriger dans une task à part.
+
+#### Arbitrage humain
+Aucun.
+
 ## Sonar log
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 100 %, 0 issue, 0 correction nécessaire.
 - Avant l'analyse, suggestions R1 à R3 de la revue appliquées (747ac0b8 : deux commentaires, un niveau de journal).
@@ -556,12 +569,12 @@ Fichiers visés : `src/Application/Constants/RedisKeys.cs`, `src/Application/Hel
 | /start | ok | 1 min 55 s | — | — | — | — |
 | /contre-analyse | ok | 1 min 18 s | — | — | — | élargie, mineur, occasionnel |
 | /develop | ok | 43 min 30 s | 26 (11 min 47 s) | 33 (2 h 15 min) | — | api-mail 23B/30T, client-mobile 1B/1T, client-angular 2B/2T, reprise 2 (test e2e) |
-| /review-code | ok | 1 min 58 s | — | — | — | — |
-| /sonar | ok | 45 min 23 s | 1 (1 min 53 s) | 5 (41 min 08 s) | 2 (1 min 20 s) | 1 itération(s), api-mail 1B/5T |
-| /mutation | skipped | 20 min 08 s | — | — | — | mutation ×1 (20 min 02 s), outillage en échec |
-| /lint-angular | ok | 29 s | — | — | — | — |
-| /lint-mobile | ok | 27 s | — | — | — | — |
+| /review-code | ok | 1 min 37 s | — | — | — | — |
+| /sonar | skipped | 0.1 s | 1 (1 min 53 s) | 5 (41 min 08 s) | 2 (1 min 20 s) | api-mail 1B/5T, api-mail inchangé (747ac0b8) depuis le passage précédent |
+| /mutation | skipped | 0.1 s | — | — | — | mutation ×1 (20 min 02 s), api-mail inchangé (747ac0b8) depuis le passage précédent |
+| /lint-angular | ok | 1 min 04 s | 1 (3.4 s) | 1 (5.3 s) | — | client-angular 1B/1T |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile inchangé (21d796e) depuis le passage précédent |
 | /e2e | changes | 6 min 35 s | — | — | — | e2e ×2 (4 min 22 s), porte verte, test neuf E2E-FOLDER-010 flaky (angular) : reprise 2 |
-| **Total cycle** | | **2 h 01 min** | **27 (13 min 41 s)** | **38 (2 h 56 min)** | **2 (1 min 20 s)** | |
+| **Total cycle** | | **56 min 01 s** | **28 (13 min 45 s)** | **39 (2 h 56 min)** | **2 (1 min 20 s)** | |
 
-Autres commandes mesurées : lint ×2 (44 s)
+Autres commandes mesurées : lint ×3 (1 min 11 s)

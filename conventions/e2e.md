@@ -1274,8 +1274,8 @@ dépassée.
   enrichissement finit, la ligne raccourcit et la liste remonte. `dragTo` calcule le point, puis presse : si la
   liste remonte entre les deux, le navigateur glisse la ligne **du dessous**, et un autre message est supprimé.
   Playwright ne le voit pas : la ligne était « visible et stable » au moment du calcul.
-- **Consigne** : avant un `dragTo` depuis la liste, attendre `toHaveCount(0)` sur `.placeholder-bar` pour chaque
-  message déposé par le test. Affirmer ensuite que la requête émise vise l'UID glissé : sinon l'échec se lit loin de
+- **Consigne** : avant un `dragTo` depuis la liste, attendre, pour chaque message déposé par le test, que sa ligne
+  soit visible, puis `toHaveCount(0)` sur sa `.placeholder-bar` (vert à vide si la ligne manque). Affirmer ensuite que la requête émise vise l'UID glissé : sinon l'échec se lit loin de
   sa cause (« le message est toujours dans la boîte »).
 - **Preuve** : trace du 1er essai rouge de E2E-FOLDER-010 (task-615) : ligne de l'UID 21 visée, barres disparues
   dans les 130 ms du geste, `DELETE …/emails/19` émis.
