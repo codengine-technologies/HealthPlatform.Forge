@@ -43,20 +43,20 @@ d'intégration ; les tests de propriété, portés par task-612 et task-613.
 
 ## Definition of Done
 
-- [ ] S1, test unitaire : deux cas ajoutés à `PatientIdentityCheckTests.HasValidControlKey_AWrongKeyOrShape_IsFalse`
+- [x] S1, test unitaire : deux cas ajoutés à `PatientIdentityCheckTests.HasValidControlKey_AWrongKeyOrShape_IsFalse`
       (`18504751234561A` et `1850475123456A1`)
-- [ ] R6, test de dépôt : `GetMailAsync` d'un message dont le document porte une INS refusée et n'a pas de fiche rend
+- [x] R6, test de dépôt : `GetMailAsync` d'un message dont le document porte une INS refusée et n'a pas de fiche rend
       `PendingIntegrationsCount` = 1
-- [ ] R6, test d'intégration de bout en bout : un document à l'INS refusée est reçu, puis sa nouvelle version ;
+- [x] R6, test d'intégration de bout en bout : un document à l'INS refusée est reçu, puis sa nouvelle version ;
       l'événement `EmailsEnriched` du message d'origine porte `PendingIntegrationsCount` = 1. Cas contraire : document d'origine
       rangé dans une fiche → 0
-- [ ] S10, test d'intégration de bout en bout : le message d'un patient arrive ; l'adresse lue par la route patient est
+- [x] S10, test d'intégration de bout en bout : le message d'un patient arrive ; l'adresse lue par la route patient est
       l'adresse déjà connue si la fiche en avait une, celle du message si la fiche n'en avait pas (chaîne vide et valeur nulle)
-- [ ] Chaque test **vu rouge** en introduisant le défaut correspondant, puis le code restauré ; preuve au `## Develop log`.
+- [x] Chaque test **vu rouge** en introduisant le défaut correspondant, puis le code restauré ; preuve au `## Develop log`.
       Les défauts S1 et S10 sont ceux du tableau ; R6 : ne compter que les documents sans fiche **et sans INS**
-- [ ] `git diff` sur `src/` vide. Si un test révèle un vrai défaut : ne pas le corriger ici, écrire `questions/task-614.md`
-- [ ] Données fictives, aucune INS réelle, aucun nouveau paquet
-- [ ] Build et suite complète d'api-mail verts
+- [x] `git diff` sur `src/` vide. Si un test révèle un vrai défaut : ne pas le corriger ici, écrire `questions/task-614.md`
+- [x] Données fictives, aucune INS réelle, aucun nouveau paquet
+- [x] Build et suite complète d'api-mail verts
 
 ## Manual Test Plan
 
@@ -112,6 +112,7 @@ Aucun écran ne change : la validation se fait sur les tests.
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 2 min 34 s | — | — | — | e2e ×2 (2 min 19 s) |
+| /review | ok | 19 s | — | — | — | — |
 | **Total cycle** | | **1 h 14 min** | **4 (3 min 00 s)** | **27 (1 h 26 min)** | **2 (1 min 10 s)** | |
 
 ## Develop log
@@ -173,6 +174,12 @@ Aucun écran ne change : la validation se fait sur les tests.
   `PatientIdentityCheckTests` y sont verts. Les deux PR peuvent donc se merger dans les deux ordres ; task-613 d'abord reste l'ordre prévu.
 - Hors périmètre, confirmé par le relecteur : `AddPatientMessageDocument` n'a qu'un appelant (`AddNewMail`). À signaler dans la PR.
 
+### Passage 2 (validation finale) — APPROVED
+
+- Build + tests : vert de /sonar réutilisé (345eee88). Aucun commit depuis l'approbation : rien de nouveau à relire.
+- DOD : 8/8. `git diff` sur `src/` vide, aucun paquet ajouté. `develop` déjà intégré, aucune fusion nécessaire.
+- Contrat : api-mcp, client-mobile, client-angular, aucun impact. `## E2E log` vert sur les deux clients.
+
 ## Sonar log
 
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 97,5 %, 0 issue nouvelle, 0 hotspot, 0 correctif nécessaire.
@@ -228,3 +235,6 @@ Socle + 0 scénario créé (tests d'api-mail seulement, aucun parcours créé ni
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/451 — `awaiting-human-merge`
