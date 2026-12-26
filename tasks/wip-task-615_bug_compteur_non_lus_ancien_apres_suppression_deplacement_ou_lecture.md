@@ -1,6 +1,6 @@
 # task-615 — [BUG] Le compteur « Non lus » d'un dossier reste ancien après une suppression, un déplacement ou une lecture
 
-**Repos**: api-mail
+**Repos**: api-mail, client-mobile, client-angular
 **Couloir**: forge-1
 **Dependencies**: aucune
 **Type**: fix
@@ -346,13 +346,14 @@ dès la lecture suivante, sans « Actualiser ». Cas de la fiche d'origine :
 Dès la première relecture, la réception vide de A compte zéro message et zéro non-lu. « Actualiser » conserve ces valeurs. B garde ses deux messages.
 
 ## Definition of Done
-- [ ] Reprendre mss.mail.api.tests.BugHunterCompteursRetourBoiteTests.ApresSuppressionLaReceptionVideNeComptePlusLeNonLuAuRetour, prouver le rouge initial et le vert après correction.
-- [ ] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
-- [ ] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
-- [ ] Tests d'intégration sur la vraie pile, arbre en cache avant le geste, vus rouges : suppression seule, suppression groupée, suppression définitive (Corbeille), déplacement seul, déplacement groupé, lu puis non lu ; et un geste refusé qui laisse l'arbre inchangé.
-- [ ] « Suivi » ne retire pas l'arbre du cache (test unitaire).
-- [ ] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
-- [ ] Vérifier les critères ci-dessus et consigner la prévention.
+- [x] Reprendre mss.mail.api.tests.BugHunterCompteursRetourBoiteTests.ApresSuppressionLaReceptionVideNeComptePlusLeNonLuAuRetour, prouver le rouge initial et le vert après correction.
+- [x] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
+- [x] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
+- [x] Tests d'intégration sur la vraie pile, arbre en cache avant le geste, vus rouges : suppression seule, suppression groupée, suppression définitive (Corbeille), déplacement seul, déplacement groupé, lu puis non lu ; et un geste refusé qui laisse l'arbre inchangé.
+- [x] « Suivi » ne retire pas l'arbre du cache (test unitaire).
+- [x] Scénario E2E-FOLDER-010 ajouté au catalogue et implémenté sur client-mobile (requis) et client-angular (requis).
+- [x] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
+- [x] Vérifier les critères ci-dessus et consigner la prévention.
 
 ## Manual Test Plan
 cd Api/Mail && dotnet build tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore && dotnet test tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore --no-build --filter 'FullyQualifiedName=mss.mail.api.tests.BugHunterCompteursRetourBoiteTests.ApresSuppressionLaReceptionVideNeComptePlusLeNonLuAuRetour'
@@ -388,6 +389,61 @@ Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). 
 
 Empreinte BugHunter dd3c21ebe1dc8d49a715a5b8dbd2f43c85ed0fc1e5336371f6a12e74add101fa
 
+## Branches
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-611-hprim-ne-perdre-aucun-patient-et-ne (task-611 en archived-) → develop @229d86c6.
+
+- `api-mail` (pushed) : fix/hpf-task-615-bug-compteur-non-lus-ancien-apres
+- `client-mobile` (pushed) : fix/hpf-task-615-bug-compteur-non-lus-ancien-apres — créée par `/develop` (scénario e2e seul, « trou du filet »)
+- `client-angular` (pushed, TFS) : fix/hpf-task-615-bug-compteur-non-lus-ancien-apres — depuis feature/nova-mss-weda-integration, créée par `/develop` (scénario e2e seul)
+
+## Develop log
+
+### Changements
+- `api-mail` (34f0686a, dabdb528, f401702d) : `MailCacheEviction.RemoveFolderTreeEntryAsync` retire l'arbre des dossiers en cache, à la fin
+  de chaque geste qui change un compteur : 4 chemins de suppression (`ImapService`), déplacement seul et groupé
+  (`ImapFolderService.InvalidateMoveCachesAsync`), lu / non lu (`FlagPropagationService`, si `InvalidatesCounters`).
+  Au mieux : un échec du cache est journalisé, jamais remonté au geste.
+- `client-mobile` (21d796e) et `client-angular` (1e6cb8f2) : scénario E2E-FOLDER-010 seulement, aucun code applicatif.
+- Catalogue `e2e/scenarios.yml` : E2E-FOLDER-010 v1, requis sur les deux clients.
+
+### Comportement → test d'intégration → preuve rouge (règle 1b)
+Tests de `UseCases/FolderOperationsEndToEndTests.FolderTreeMessages.cs`, vraie pile HTTP, PostgreSQL et Dovecot réels, arbre lu avant et après le geste.
+
+| Comportement | Test | Rouge |
+|---|---|---|
+| Suppression seule vers la Corbeille | `FolderTree_AfterDeletingTheOnlyUnreadMessage…` + preuve BugHunter | code d'avant : (0,0) attendu, (1,1) lu ; mutation du site 2 |
+| Suppression groupée vers la Corbeille | `FolderTree_AfterABulkDelete…` | code d'avant ; mutation du site 4 |
+| Suppression définitive, seule et groupée (Corbeille) | `FolderTree_AfterDeletingFromTheTrash…` | code d'avant ; mutation du site 1 (3,3 attendu, 4,4 lu) ; mutation du site 3 (1,1 attendu, 3,3 lu) |
+| Déplacement seul et groupé | `FolderTree_AfterMovingMessages…` | code d'avant ; mutation de `InvalidateMoveCachesAsync` |
+| Lu puis non lu | `FolderTree_AfterReadingThenUnreading…` | mutation de `FlagPropagationService` (3,2 attendu, 3,3 lu), file du harnais vidée avant lecture |
+| Geste refusé : arbre inchangé | `FolderTree_` (geste refusé) | garde de non-régression, vert avant et après, attendu |
+
+- Unitaires : `ImapServiceFolderTreeCacheTests`, `ImapFolderServiceSuccessTests`, `FlagPropagationServiceTests` (« Suivi » ne retire pas l'arbre), rouges sous les mêmes mutations.
+- E2E-FOLDER-010, montage `--serve-only` : les 4 appels de suppression retirés, rouge sur les deux clients sur « au retour, la pastille
+  compte un message de moins » (5 attendu, 6 lu) ; correctif en place, vert sur les deux (mobile 50,5 s, Angular 40,6 s).
+
+Preuve déplacée : tests/mss.mail.api.tests/BugHunterCompteursRetourBoiteTests.cs → tests/mss.mail.api.tests/MailboxFolderCountsAfterDeleteTests.cs (mss.mail.api.tests.MailboxFolderCountsAfterDeleteTests.ApresSuppressionLaReceptionVideNeComptePlusLeNonLuAuRetour)
+
+### Contrats
+- `contract_impact.py check` : code 0. api-mcp : aucun impact. client-mobile : aucun impact. client-angular : aucun impact.
+
+### Qualité et outils
+- Passe qualité : diff d'api-mail relu dans la session, sans les quatre agents de `/simplify` (environ 40 lignes de production ; brief : pas de sous-agent). Un commentaire de test reformulé.
+- Serena : non utilisé, repli git grep.
+- frontend-design : sans objet (aucun gabarit, style ni libellé).
+
+### Prévention (règle d'or)
+- `conventions/csharp.md` : `compteur-en-cache-chaque-geste` (2 occurrences : task-532, task-615).
+- `conventions/e2e.md` : trou du filet, comblé par E2E-FOLDER-010.
+
+### Anomalie d'outillage
+- Voie Angular `--serve-only` : le backend ne s'arrête pas seul en 3 min au démontage (arrêt forcé), deux fois sur deux. Aucun port ni conteneur resté.
+
+### Suites complètes
+- `api-mail` : build 0 erreur ; domain 432, infrastructure 766, api 1555, application 5114 (1 ignoré), intégration 1755 (18 ignorés), 0 échec. Vert marqué.
+- `client-mobile` : build vert, 2602 tests verts. Vert marqué.
+- `client-angular` : build et tests verts (9 tâches Nx sur 13 reprises du cache). Vert marqué.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-615 --sync` — ne pas éditer à la main)*
@@ -396,9 +452,5 @@ Empreinte BugHunter dd3c21ebe1dc8d49a715a5b8dbd2f43c85ed0fc1e5336371f6a12e74add1
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 55 s | — | — | — | — |
 | /contre-analyse | ok | 1 min 18 s | — | — | — | élargie, mineur, occasionnel |
-| **Total cycle** | | **3 min 13 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
-
-## Branches
-> **Pré-flight** : bascule de `api-mail` fix/hpf-task-611-hprim-ne-perdre-aucun-patient-et-ne (task-611 en archived-) → develop @229d86c6.
-
-- `api-mail` (pushed) : fix/hpf-task-615-bug-compteur-non-lus-ancien-apres
+| /develop | ok | 1 h 29 min | 5 (4 min 27 s) | 10 (1 h 17 min) | — | api-mail 3B/8T, client-mobile 1B/1T, client-angular 1B/1T |
+| **Total cycle** | | **1 h 32 min** | **5 (4 min 27 s)** | **10 (1 h 17 min)** | **0 (0.0 s)** | |

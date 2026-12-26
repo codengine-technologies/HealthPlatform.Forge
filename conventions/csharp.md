@@ -4567,3 +4567,26 @@ Un fichier reçu d'un tiers n'a pas toujours sa forme idéale. Une position fixe
 - un marqueur de fin sur la **dernière** ligne compte comme ailleurs, et ce qui suit une fin de fichier se lit ou se compte ;
 - un bloc ne traverse jamais une fin : ni son en-tête, ni son texte ;
 - tester avec **deux** patients fictifs aux valeurs différentes, chaque marqueur et chaque fin de ligne (`\n`, `\r\n`, `\r`).
+
+---
+
+## compteur-en-cache-chaque-geste — une donnée mise en cache s'invalide depuis chaque geste qui la change
+
+**Occurrences : 2** (task-615, BugHunter BH-dd3c21ebe1dc8d49 ; task-532, nuit e2e du 2026-12-15)
+
+L'arbre des dossiers (`RedisKeys.Folder.Metadata`, 5 min) porte le total et les non-lus de chaque dossier. Son
+commentaire disait « seulement la structure », donc seules la création, le renommage et la suppression de dossier le
+retiraient. Task-532 a corrigé les actions de dossier, le geste vu rouge, sans chercher les autres : supprimer,
+déplacer, lire et « non lu » laissaient encore l'ancien compteur, onze jours plus tard.
+
+**Consigne** :
+- Avant de corriger un cache périmé, lister **tout ce qui change la donnée**, pas le seul geste signalé :
+  `grep -rnE "(AddFlags|RemoveFlags|MoveTo|CopyTo|Expunge|Append|Store)Async\(" src` pour un compteur IMAP. Chaque site
+  est corrigé, ou écarté par écrit.
+- Un nouveau geste qui change le contenu ou les non-lus d'un dossier appelle, une fois, après l'effet sur le serveur et
+  sous le verrou de session, `MailCacheEviction.RemoveFolderTreeEntryAsync` (en plus de
+  `RemoveFolderListingEntriesAsync`), avant le nettoyage local, qui peut échouer.
+- Le commentaire d'une clé de cache dit ce que l'entrée **porte réellement** : c'est lui que lira le prochain auteur.
+- Le test met la donnée en cache avant le geste et l'affirme (`FolderOperationsEndToEndTests.FolderTreeMessages.cs`).
+
+**Preuve** : `FolderTree_After…WithoutRefresh`, rouges sur le code d'avant et par mutation de chaque site.
