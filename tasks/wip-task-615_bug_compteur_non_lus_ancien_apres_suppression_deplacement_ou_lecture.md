@@ -530,6 +530,7 @@ Suggestions :
 Aucun.
 
 ## Sonar log
+> Non rejoué après la reprise 2 : api-mail est resté à 747ac0b8, le code analysé ci-dessous. Même chose pour la mutation.
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 100 %, 0 issue, 0 correction nécessaire.
 - Avant l'analyse, suggestions R1 à R3 de la revue appliquées (747ac0b8 : deux commentaires, un niveau de journal).
 - Phase 2 (legacy) : non jouée (optionnelle, hors du périmètre de ce correctif).
@@ -556,9 +557,39 @@ Aucun.
 Fichiers visés : `src/Application/Constants/RedisKeys.cs`, `src/Application/Helpers/MailCacheEviction.cs`, `src/Application/Services/Implementation/FlagPropagationService.cs`, `src/Application/Services/Implementation/ImapFolderService.cs`, `src/Application/Services/Implementation/ImapService.FolderActions.cs`, `src/Application/Services/Implementation/ImapService.cs`.
 
 ## Lint log
+- Après la reprise 2 : client-angular relinté, 0 erreur, 8 avertissements hors des lignes de la task, build et tests rejoués verts. client-mobile inchangé.
 - client-angular : seul fichier touché `front/e2e/mss-e2e/specs/functional.e2e.ts`, projet `mss-e2e`, linté directement. 0 erreur, 8 avertissements, tous hors des lignes
   de la task. Aucune correction, aucun commit ; build et tests non rejoués (vert de `/develop`, code inchangé).
 - client-mobile : `ng lint` vert, 0 erreur (le scénario e2e est hors de son périmètre `src/`). Aucune correction, aucun commit.
+
+## E2E log
+
+Socle + 1 scénario créé — E2E-FOLDER-010.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail et client-mobile touchés | ♻️ réutilisée (jouée verte le 2026-12-26 pour cette task, code inchangé) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 4 min 22 s au passage joué |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée seule) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 17 s |
+
+- Phases : angular — montage 102 s, suite 94 s, parité 0,7 s. mobile (premier passage) — montage 131 s, suite 95 s, parité 0,7 s, démontage 1,9 s.
+- Premier passage : porte verte, mais E2E-FOLDER-010 flaky côté Angular. Cause trouvée et corrigée (reprise 2), voie rejouée sans flaky.
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task
+- Quarantaines : aucune
+- Divergences ouvertes : aucune sur ce périmètre
+- Parcours touchés sans spec e2e modifié : aucun (aucun écran modifié)
+- Démontage : arrêt forcé après 3 min côté Angular, puis ports libres et aucun conteneur e2e résiduel
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-FOLDER-010 | 1 | headless | Le compteur « Non lus » est juste au retour, après la suppression d'un message non lu | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
 
 ## Timings
 
@@ -574,7 +605,7 @@ Fichiers visés : `src/Application/Constants/RedisKeys.cs`, `src/Application/Hel
 | /mutation | skipped | 0.1 s | — | — | — | mutation ×1 (20 min 02 s), api-mail inchangé (747ac0b8) depuis le passage précédent |
 | /lint-angular | ok | 1 min 04 s | 1 (3.4 s) | 1 (5.3 s) | — | client-angular 1B/1T |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile inchangé (21d796e) depuis le passage précédent |
-| /e2e | changes | 6 min 35 s | — | — | — | e2e ×2 (4 min 22 s), porte verte, test neuf E2E-FOLDER-010 flaky (angular) : reprise 2 |
-| **Total cycle** | | **56 min 01 s** | **28 (13 min 45 s)** | **39 (2 h 56 min)** | **2 (1 min 20 s)** | |
+| /e2e | ok | 6 min 39 s | — | — | — | e2e ×5 (10 min 41 s) |
+| **Total cycle** | | **56 min 05 s** | **28 (13 min 45 s)** | **39 (2 h 56 min)** | **2 (1 min 20 s)** | |
 
 Autres commandes mesurées : lint ×3 (1 min 11 s)
