@@ -4,7 +4,7 @@
 > **Modèle** : hand-crafted
 > **Version** : 1.95
 > **Auteur** : Pascal Cabanel
-> **Dernière mise à jour** : 2026-12-26 (patient connu d'abord par son message — task-613)
+> **Dernière mise à jour** : 2026-12-26 (rattachement patient gardé par des tests permanents — task-614)
 > **Audience** : PO, médecin, direction produit, conformité.
 > **Document frère (vue ingénierie / dette / audit)** : [`E009-Changelogs.md`](./E009-Changelogs.md)
 
@@ -2020,6 +2020,7 @@ Cette synthèse digère l'historique des versions en langage produit. Le détail
 
 ### Technique / observabilité (sans impact utilisateur direct)
 
+- **v1.129 — Le rattachement au bon patient est mieux protégé contre les régressions** (task-614) : trois comportements déjà en place sont désormais vérifiés à chaque évolution. L'adresse connue d'un patient n'est jamais remplacée par celle d'un message, la pastille « à intégrer » reste juste quand une nouvelle version d'un document arrive, et une INS à la clé invalide est refusée sans erreur. Aucun changement visible pour le praticien.
 - **v1.78 — Enregistrement des messages tout ou rien** (task-191) : un message
   reçu, avec ses documents et le dossier de son patient, est enregistré d'un
   seul bloc. Un incident en cours d'enregistrement ne laisse plus de dossier

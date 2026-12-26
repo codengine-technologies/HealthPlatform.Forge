@@ -113,6 +113,7 @@ Aucun écran ne change : la validation se fait sur les tests.
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 2 min 34 s | — | — | — | e2e ×2 (2 min 19 s) |
 | /review | ok | 19 s | — | — | — | — |
+| /tech-writer | ok | 17 s | — | — | — | — |
 | **Total cycle** | | **1 h 14 min** | **4 (3 min 00 s)** | **27 (1 h 26 min)** | **2 (1 min 10 s)** | |
 
 ## Develop log

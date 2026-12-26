@@ -1356,6 +1356,8 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   Task-606 : même effet sur l'envoi. `sendErrorMessage` rendait « Erreur lors de l'envoi du message » sur le 503 typé ;
   il dit désormais que rien n'est parti et que le message est conservé. Une requête en `blob` échappe à ce piège : son
   code est illisible pour l'intercepteur, qui notifie toujours.
+  Task-616 (S1) : l'inverse, deux messages. Un écran de `client-angular` qui affiche **toutes** les causes d'échec
+  d'une requête la marque `MSS_SILENT_READ`, sinon l'intercepteur ajoute sa notification générique sur un 500 ou un 502.
   Vu en revue de task-606 : « Messages prêts à partir » affichait « service d'authentification indisponible » pour tout
   503, par une table `{ 503: '…' }`. **Quand une route rend un nouveau code, chercher tous les écrans qui l'appellent, et
   leurs tables de messages par statut** (`grep -rnE "\b503\s*:|status === 503"`) : un même statut porte plusieurs causes,

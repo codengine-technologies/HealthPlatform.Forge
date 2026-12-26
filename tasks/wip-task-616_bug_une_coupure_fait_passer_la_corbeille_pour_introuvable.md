@@ -343,9 +343,9 @@ Empreinte BugHunter 9f2d1aa393836d3a7a8a327f606d4de322bb925c16628d92e0b8c0438a0e
 |---|---|---|---|---|---|---|
 | /correctif | skipped | 40 s | — | — | — | bascule /develop : deux défauts |
 | /contre-analyse | ok | 1 min 37 s | — | — | — | registre, mineur, rare |
-| /develop | ok | 1 h 08 min | 9 (4 min 49 s) | 14 (48 min 44 s) | — | api-mail 8B/12T, client-angular 1B/2T |
-| /review-code | changes | 3 min 16 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 14 min** | **9 (4 min 49 s)** | **14 (48 min 44 s)** | **0 (0.0 s)** | |
+| /develop | ok | 46 min 33 s | 11 (6 min 06 s) | 18 (1 h 31 min) | — | api-mail 9B/15T, client-angular 2B/3T |
+| /review-code | ok | 1 min 04 s | — | — | — | — |
+| **Total cycle** | | **49 min 56 s** | **11 (6 min 06 s)** | **18 (1 h 31 min)** | **0 (0.0 s)** | |
 
 ## Branches
 - `api-mail` (pushed) : fix/hpf-task-616-bug-une-coupure-fait-passer-la-corbeille
@@ -373,6 +373,14 @@ Empreinte BugHunter 9f2d1aa393836d3a7a8a327f606d4de322bb925c16628d92e0b8c0438a0e
 - **Vu, non corrigé** : une coupure **pendant** le déplacement lui-même (dossier déjà connu) rend toujours 500, donc « Le déplacement a échoué. Veuillez réessayer. ». `ImapFolderService.GetFoldersAsync` et `ExecuteFolderSearchAsync` perdent aussi la panne ; aucune route ne les appelle (recherche `git grep`).
 - **Suites** : client-angular vert (suite complète, build de production). api-mail : 4 projets sur 5 verts au premier passage (intégration : 1 755 verts, 18 ignorés). Un rouge dans `mss.mail.application.tests` : `Sanitize_AFlatBodyOfManySiblings_IsReadInLinearTime`, test de durée sans lien avec la task, mesuré à 13,8 s pendant que la suite Angular tournait en parallèle. Projet rejoué en entier, seul, mêmes binaires : 5 103 verts, 1 ignoré.
 
+### Reprise 1 après /review
+
+- **B1** : trois tests d'intégration ajoutés dans `FolderOperationsEndToEndTests.FolderGuardOutage.cs`, sur la vraie pile, seule la connexion à l'opérateur étant simulée. **Changements de statut de la task, jusque-là non cités** : autre échec de lecture → 500 `UNEXPECTED_ERROR` sans détail technique ; jeton refusé par l'opérateur → 503 `MAIL_SERVER_AUTH_REFUSED` ; session PSC d'une autre personne → 403 `PSC_IDENTITY_CONFLICT`. Les trois rendaient 404. Vus rouges sur `FolderPathGuard` et `ImapFolderService` d'`origin/develop` (statut inattendu), verts ensuite.
+- **S1** : `moveEmail` et `bulkMoveEmails` portent `MSS_SILENT_READ`, que `errorInterceptor` lit déjà (sa spec prouve qu'il ne notifie rien). Deux specs vues rouges sans la marque. Les deux seuls appelants affichent l'échec eux-mêmes ; le 401 reste traité par `authInterceptor`.
+- **S3** : le sous-dossier créé après la coupure est ouvert par un autre client IMAP.
+- **Suites complètes après la reprise** : client-angular vert, build compris ; api-mail 9 614 tests verts, 19 ignorés, 0 rouge.
+- Serena : non utilisé dans cette reprise (appelants déjà listés par la revue), `git grep`.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -394,3 +402,20 @@ Prouvés par test d'intégration vu rouge : 503 sur déplacement seul, groupé, 
 #### Arbitrage humain
 
 - Une coupure **pendant** le déplacement lui-même (dossier déjà connu) rend toujours 500 : le médecin lit « Le déplacement a échoué », sans la cause. Hors périmètre de la fiche. Recommandation : une task de suite.
+
+### Passage 2 (revue anticipée) — APPROVED
+
+`approved at` : api-mail `5a8912c1`, client-angular `df51ce50`.
+Relecteur : `reviewer`. Serena : utilisé (3 recherches), complété par `git grep`. Contrats : aucun impact sur api-mcp, client-mobile, client-angular.
+
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| Déplacement seul, groupé, création de sous-dossier, lecture : coupure → 503, puis réussite | `SingleMove_…`, `BulkMove_…`, `CreatingASubfolder_…`, `ReadingAFolder_WhenItsCheckIsCut_…` | oui |
+| Annulation → 499 | `AFolderCheckCancelledByTheClient_…` | oui |
+| Session PSC expirée → 401 | `ReadingAFolder_WhenItsCheckFindsNoPscSession_…` | oui |
+| Autre échec → 500 sans détail | `ReadingAFolder_WhenItsCheckFailsForAnotherReason_…` | oui |
+| Jeton refusé → 503 typé ; identité PSC → 403 | `…WhenTheOperatorRefusesTheToken_…`, `…WhenThePscSessionBelongsToSomeoneElse_…` | oui |
+| weda2 : l'échec par le menu dit sa cause | E2E-MAIL-007 v1 | oui |
+
+B1, S1 et S3 corrigés, aucune récidive.
+- **S4 (suggestion, non appliquée)** : un refus durable (jeton refusé, session d'une autre personne) dit « Veuillez réessayer ». Hors des trois causes demandées par la fiche.
