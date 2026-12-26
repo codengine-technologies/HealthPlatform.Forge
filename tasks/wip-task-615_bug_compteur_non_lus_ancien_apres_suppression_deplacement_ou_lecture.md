@@ -1,6 +1,7 @@
 # task-615 — [BUG] Le compteur « Non lus » d'un dossier reste ancien après une suppression, un déplacement ou une lecture
 
 **Repos**: api-mail
+**Couloir**: forge-1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
