@@ -344,8 +344,8 @@ Empreinte BugHunter 9f2d1aa393836d3a7a8a327f606d4de322bb925c16628d92e0b8c0438a0e
 | /correctif | skipped | 40 s | — | — | — | bascule /develop : deux défauts |
 | /contre-analyse | ok | 1 min 37 s | — | — | — | registre, mineur, rare |
 | /develop | ok | 46 min 33 s | 11 (6 min 06 s) | 18 (1 h 31 min) | — | api-mail 9B/15T, client-angular 2B/3T |
-| /review-code | changes | 3 min 16 s | — | — | — | reprise 1 |
-| **Total cycle** | | **52 min 08 s** | **11 (6 min 06 s)** | **18 (1 h 31 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 04 s | — | — | — | — |
+| **Total cycle** | | **49 min 56 s** | **11 (6 min 06 s)** | **18 (1 h 31 min)** | **0 (0.0 s)** | |
 
 ## Branches
 - `api-mail` (pushed) : fix/hpf-task-616-bug-une-coupure-fait-passer-la-corbeille
@@ -402,3 +402,20 @@ Prouvés par test d'intégration vu rouge : 503 sur déplacement seul, groupé, 
 #### Arbitrage humain
 
 - Une coupure **pendant** le déplacement lui-même (dossier déjà connu) rend toujours 500 : le médecin lit « Le déplacement a échoué », sans la cause. Hors périmètre de la fiche. Recommandation : une task de suite.
+
+### Passage 2 (revue anticipée) — APPROVED
+
+`approved at` : api-mail `5a8912c1`, client-angular `df51ce50`.
+Relecteur : `reviewer`. Serena : utilisé (3 recherches), complété par `git grep`. Contrats : aucun impact sur api-mcp, client-mobile, client-angular.
+
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| Déplacement seul, groupé, création de sous-dossier, lecture : coupure → 503, puis réussite | `SingleMove_…`, `BulkMove_…`, `CreatingASubfolder_…`, `ReadingAFolder_WhenItsCheckIsCut_…` | oui |
+| Annulation → 499 | `AFolderCheckCancelledByTheClient_…` | oui |
+| Session PSC expirée → 401 | `ReadingAFolder_WhenItsCheckFindsNoPscSession_…` | oui |
+| Autre échec → 500 sans détail | `ReadingAFolder_WhenItsCheckFailsForAnotherReason_…` | oui |
+| Jeton refusé → 503 typé ; identité PSC → 403 | `…WhenTheOperatorRefusesTheToken_…`, `…WhenThePscSessionBelongsToSomeoneElse_…` | oui |
+| weda2 : l'échec par le menu dit sa cause | E2E-MAIL-007 v1 | oui |
+
+B1, S1 et S3 corrigés, aucune récidive.
+- **S4 (suggestion, non appliquée)** : un refus durable (jeton refusé, session d'une autre personne) dit « Veuillez réessayer ». Hors des trois causes demandées par la fiche.
