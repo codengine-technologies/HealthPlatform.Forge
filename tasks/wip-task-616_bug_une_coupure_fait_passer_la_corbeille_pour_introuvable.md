@@ -345,7 +345,8 @@ Empreinte BugHunter 9f2d1aa393836d3a7a8a327f606d4de322bb925c16628d92e0b8c0438a0e
 | /contre-analyse | ok | 1 min 37 s | — | — | — | registre, mineur, rare |
 | /develop | ok | 46 min 33 s | 11 (6 min 06 s) | 18 (1 h 31 min) | — | api-mail 9B/15T, client-angular 2B/3T |
 | /review-code | ok | 1 min 04 s | — | — | — | — |
-| **Total cycle** | | **49 min 56 s** | **11 (6 min 06 s)** | **18 (1 h 31 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 46 min 57 s | 1 (1 min 57 s) | 5 (42 min 39 s) | 2 (1 min 21 s) | api-mail 1B/5T |
+| **Total cycle** | | **1 h 36 min** | **12 (8 min 04 s)** | **23 (2 h 14 min)** | **2 (1 min 21 s)** | |
 
 ## Branches
 - `api-mail` (pushed) : fix/hpf-task-616-bug-une-coupure-fait-passer-la-corbeille
@@ -419,3 +420,23 @@ Relecteur : `reviewer`. Serena : utilisé (3 recherches), complété par `git gr
 
 B1, S1 et S3 corrigés, aucune récidive.
 - **S4 (suggestion, non appliquée)** : un refus durable (jeton refusé, session d'une autre personne) dit « Veuillez réessayer ». Hors des trois causes demandées par la fiche.
+
+## Sonar log
+
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 99,1 %, 0 issue nouvelle, 0 hotspot, 0 correctif nécessaire. Sur les deux fichiers de la task, le code neuf est couvert à 100 % ; les deux conditions non couvertes viennent d'autres tasks (`ConversationQuoteSplitter`, `HprimReader`).
+- Phase 2 (legacy) : non jouée (optionnelle) ; la dette existante est inchangée.
+- Suite complète avec couverture : verte sur `5a8912c1`, 5 rapports (9 614 verts, 0 échec, 19 ignorés).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | = |
+| New coverage | 100,0 % | 99,1 % | -0,9 (autres tasks, voir plus haut) |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | = |
