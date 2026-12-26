@@ -355,6 +355,35 @@ n'a rendu aucun score. Ce qui prouve ces fichiers, ce sont les défauts réinjec
 - `/lint-mobile` (`bb3ee59`) : **0 erreur**, 0 itération de correctif. Build et suite complète verts, marqueur vert de `/develop`
   valide.
 
+## E2E log
+
+Socle + 2 scénarios créés — E2E-PATIENT-007 (task-612, pas encore mergée) et E2E-PATIENT-008.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 13 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 4 scénarios verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 11 s |
+
+- Phases : mobile — montage 116 s, suite 66 s, parité < 1 s, démontage 2 s ; angular — montage 116 s, suite 74 s, parité 1 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (41e9885a)
+- Quarantaines : aucune
+- Divergences ouvertes : aucune sur ce périmètre
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet. L'orchestrateur a signalé quatre ports encore pris juste après l'arrêt ; relus ensuite, tous sont libres et aucun conteneur e2e ne reste.
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-PATIENT-007 | 1 | headless | Retirer de la fiche un document porteur d'une INS, puis l'y remettre | ✅ | ✅ |
+| E2E-PATIENT-008 | 1 | headless | Le compte rendu d'un patient au nom en deux mots, connu par son message, est dans sa fiche | ✅ | ✅ |
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-613 --sync` — ne pas éditer à la main)*
@@ -365,9 +394,10 @@ n'a rendu aucun score. Ce qui prouve ces fichiers, ce sont les défauts réinjec
 | /develop | ok | 19 min 26 s | 22 (7 min 16 s) | 25 (1 h 01 min) | — | dtos-mss 2B/0T, api-mail 17B/20T, client-mobile 1B/3T, client-angular 2B/2T, suggestions N1 N2 après approbation |
 | /review-code | ok | 2 min 07 s | — | — | — | — |
 | /sonar | ok | 17 min 50 s | 1 (1 min 39 s) | 9 (42 min 11 s) | 2 (1 min 12 s) | 1 itération(s), api-mail 1B/9T |
-| /mutation | ok | 20 min 06 s | — | — | — | mutation ×1 (20 min 02 s), partiel |
+| /mutation | ok | 20 min 06 s | — | — | — | mutation ×2 (30 min 04 s), partiel |
 | /lint-angular | ok | 1 min 05 s | — | — | — | — |
 | /lint-mobile | ok | 28 s | — | — | — | — |
-| **Total cycle** | | **1 h 02 min** | **23 (8 min 55 s)** | **34 (1 h 43 min)** | **2 (1 min 12 s)** | |
+| /e2e | ok | 3 min 35 s | — | — | — | e2e ×2 (3 min 14 s) |
+| **Total cycle** | | **1 h 05 min** | **23 (8 min 55 s)** | **34 (1 h 43 min)** | **2 (1 min 12 s)** | |
 
 Autres commandes mesurées : lint ×3 (1 min 31 s), nuget-wait ×2 (32 s), restore ×2 (16 s)
