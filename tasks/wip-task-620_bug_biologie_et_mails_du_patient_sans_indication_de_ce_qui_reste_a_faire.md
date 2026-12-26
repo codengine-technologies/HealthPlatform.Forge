@@ -521,6 +521,81 @@ Suggestions :
    ligne périmée peut porter l'état d'un autre message de même UID. Présence de ces lignes antérieure à la task ; le filtre changerait
    les messages rendus, exclu par la DoD. **Non appliquée**, à ouvrir en task séparée si l'humain le souhaite.
 
+## Sonar log
+
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 98,2 % (cible 95 %), 0 issue, 0 hotspot, aucune correction nécessaire.
+- Phase 2 (legacy) : non jouée (optionnelle, hors du périmètre de ce correctif).
+- Build / tests : ✓ verts en Release avec couverture (9 739 réussis, 19 ignorés). `HtmlBodySanitizerAllowlistTests.Sanitize_AParseWithinTheBudget_IsAnalysed`
+  (budget de temps, code non touché) a rougi deux fois avec la couverture et toute la suite en parallèle ; la classe jouée à part est
+  verte 5 fois sur 5, couverture comprise. Elle a donc été jouée séparément.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 100 % | 98,2 % | −1,8 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
+| Duplication | 0,2 % | 0,2 % | 0 pt |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+## Mutation log
+
+**Mutation : 7,7 %** — indicateur, non bloquant.
+
+> **Lecture du score** : à ne pas prendre tel quel. `MailRepository.cs:4046` et `PatientRepository.cs:499`, dits « non couverts » ou
+> « survivants », font rougir `TagViewPendingIntegrationsTests` et `PatientMailsPendingWorkTests` de `mss.mail.infrastructure.tests` quand
+> la mutation est faite à la main (`## Develop log`). Stryker n'a donc pas vu ces tests, cause non recherchée. Le reste est
+> tenu par les tests d'intégration, non joués ici. `MailRowRepository.cs` est du code déplacé à l'identique.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `187ac65f` (base `origin/develop`)
+- Projets de tests : `mss.mail.application.tests` (en partie : 3 classes de tests liées aux fichiers mutés ; un test d'une autre classe peut voir un survivant), `mss.mail.infrastructure.tests` (entier). Tests d'intégration non joués
+- Code muté : les méthodes que le correctif touche, pas le reste des fichiers
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 511 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Application/Services/Implementation/PatientService.cs` | 6 | 2 | 0 | 75,0 % | 0 |
+| `src/Infrastructure/Repositories/MailDb/MailRepository.cs` | 0 | 0 | 37 | 0,0 % | 1 |
+| `src/Infrastructure/Repositories/MailDb/MailRowRepository.cs` | 0 | 0 | 10 | 0,0 % | 10 |
+| `src/Infrastructure/Repositories/MailDb/PatientRepository.cs` | 0 | 7 | 16 | 0,0 % | 7 |
+
+Mutants non compilables, retirés par Stryker avec ceux de leur méthode, donc jamais joués : `src/Infrastructure/Repositories/MailDb/MailRepository.cs` (3), `src/Infrastructure/Repositories/MailDb/MailRowRepository.cs` (32), `src/Infrastructure/Repositories/MailDb/PatientRepository.cs` (1).
+
+Mutants statiques, hors score (verdict instable) : `src/Infrastructure/Repositories/MailDb/MailRepository.cs` (1).
+
+### Survivants sur les lignes modifiées
+
+Changements non vus par `mss.mail.application.tests`, `mss.mail.infrastructure.tests`, chacun joué contre le seul projet de tests de sa couche. Un test d'intégration peut les voir : il n'est pas joué ici.
+
+| Site | Statut | Mutateur | Avant → après |
+|---|---|---|---|
+| `src/Infrastructure/Repositories/MailDb/MailRepository.cs:4046` | NoCoverage | Equality mutation | `d.PatientId == null` → `d.PatientId != null` |
+| `src/Infrastructure/Repositories/MailDb/MailRowRepository.cs:56` | NoCoverage | Null coalescing mutation (remove left) | `ack.MedicalDocumentId ?? Guid.Empty` → `Guid.Empty` |
+| `src/Infrastructure/Repositories/MailDb/MailRowRepository.cs:163` | NoCoverage | LogicalNotExpression to un-LogicalNotExpression mutation | `!untrackedDocIds.Contains(doc.Id)` → `untrackedDocIds.Contains(doc.Id)` |
+| `src/Infrastructure/Repositories/MailDb/MailRowRepository.cs:164` | NoCoverage | LogicalNotExpression to un-LogicalNotExpression mutation | `!byDoc.TryGetValue(doc.Id, out var last…` → `byDoc.TryGetValue(doc.Id, out var lastA…` |
+| `src/Infrastructure/Repositories/MailDb/MailRowRepository.cs:168` | NoCoverage | Negate expression | `untrackedDocIds.Contains(doc.Id)` → `!(untrackedDocIds.Contains(doc.Id))` |
+| `src/Infrastructure/Repositories/MailDb/MailRowRepository.cs:169` | NoCoverage | Block removal mutation | `{ doc.BiologyAckState = BiologyAckResol…` → `{}` |
+| `src/Infrastructure/Repositories/MailDb/MailRowRepository.cs:172` | NoCoverage | Statement mutation | `continue;` → `;` |
+| `src/Infrastructure/Repositories/MailDb/MailRowRepository.cs:175` | NoCoverage | Conditional (true) mutation | `lastAck.Action == BiologyAckActionType.…` → `(true?BiologyAckResolutionState.Resolve…` |
+| `src/Infrastructure/Repositories/MailDb/MailRowRepository.cs:175` | NoCoverage | Conditional (false) mutation | `lastAck.Action == BiologyAckActionType.…` → `(false?BiologyAckResolutionState.Resolv…` |
+| `src/Infrastructure/Repositories/MailDb/MailRowRepository.cs:175` | NoCoverage | Equality mutation | `….Action == BiologyAckActionType.MarkRe…` → `….Action != BiologyAckActionType.MarkRe…` |
+| `src/Infrastructure/Repositories/MailDb/MailRowRepository.cs:185` | NoCoverage | LogicalNotExpression to un-LogicalNotExpression mutation | `!untrackedDocIds.Contains(f.Id)` → `untrackedDocIds.Contains(f.Id)` |
+| `src/Infrastructure/Repositories/MailDb/PatientRepository.cs:499` | Survived | Boolean mutation | `true` → `false` |
+| `src/Infrastructure/Repositories/MailDb/PatientRepository.cs:536` | NoCoverage | Boolean mutation | `false` → `true` |
+| `src/Infrastructure/Repositories/MailDb/PatientRepository.cs:591` | NoCoverage | Negate expression | `withPendingWork` → `!(withPendingWork)` |
+| `src/Infrastructure/Repositories/MailDb/PatientRepository.cs:593` | NoCoverage | Statement mutation | `await ApplyPendingWorkAsync(db, ordered…` → `;` |
+| `src/Infrastructure/Repositories/MailDb/PatientRepository.cs:685` | NoCoverage | Equality mutation | `d.PatientId == null` → `d.PatientId != null` |
+| `src/Infrastructure/Repositories/MailDb/PatientRepository.cs:688` | NoCoverage | Statement mutation | `await EnrichManyWithBiologyAcksAsync(ma…` → `;` |
+| `src/Infrastructure/Repositories/MailDb/PatientRepository.cs:689` | NoCoverage | Object initializer mutation | `new MailMedicalDocumentDto { Id = d.Id }` → `new MailMedicalDocumentDto {}` |
+
+Autres survivants (reste des méthodes touchées) : 54.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-620 --sync` — ne pas éditer à la main)*
@@ -531,4 +606,6 @@ Suggestions :
 | /contre-analyse | ok | 5 min 50 s | — | — | — | élargie, mineur, courant |
 | /develop | ok | 1 h 05 min | 7 (4 min 28 s) | 17 (50 min 17 s) | — | api-mail 4B/13T, client-mobile 2B/3T, client-angular 1B/1T |
 | /review-code | ok | 2 min 53 s | — | — | — | — |
-| **Total cycle** | | **1 h 15 min** | **7 (4 min 28 s)** | **17 (50 min 17 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 27 min 50 s | 1 (1 min 10 s) | 11 (52 min 31 s) | 1 (1 min 20 s) | 1 itération(s), api-mail 1B/11T |
+| /mutation | ok | 8 min 58 s | — | — | — | mutation ×1 (8 min 31 s), infrastructure sous-couverte par stryker |
+| **Total cycle** | | **1 h 52 min** | **8 (5 min 39 s)** | **28 (1 h 42 min)** | **1 (1 min 20 s)** | |
