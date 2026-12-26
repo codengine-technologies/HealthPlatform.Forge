@@ -18913,3 +18913,7 @@
 {"ts":"2026-12-26T11:56:03+01:00","run_id":"-","type":"step_start","task":"task-614","step":"mutation"}
 {"ts":"2026-12-26T11:56:03+01:00","run_id":"-","type":"cmd","task":"task-614","step":"mutation","repo":"api-mail","kind":"mutation","label":"","cwd":".","cmd":"python3 Tools/mutation/mutation.py run --task task-614 --task-file tasks/wip-task-614_tests_manquants_du_rattachement_patient.md","duration_ms":218,"exit_code":3}
 {"ts":"2026-12-26T11:56:04+01:00","run_id":"-","type":"step","task":"task-614","step":"mutation","status":"skipped","note":"aucun fichier de production modifié","iterations":null,"duration_ms":644}
+{"ts":"2026-12-26T11:56:12+01:00","run_id":"-","type":"step_start","task":"task-614","step":"lint-angular"}
+{"ts":"2026-12-26T11:56:12+01:00","run_id":"-","type":"step","task":"task-614","step":"lint-angular","status":"skipped","note":"client-angular non touché","iterations":null,"duration_ms":175}
+{"ts":"2026-12-26T11:56:16+01:00","run_id":"-","type":"step_start","task":"task-614","step":"lint-mobile"}
+{"ts":"2026-12-26T11:56:16+01:00","run_id":"-","type":"step","task":"task-614","step":"lint-mobile","status":"skipped","note":"client-mobile non touché","iterations":null,"duration_ms":175}

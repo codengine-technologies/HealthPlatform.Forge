@@ -109,6 +109,8 @@ Aucun écran ne change : la validation se fait sur les tests.
 | /review-code | ok | 5 min 38 s | 1 (35 s) | 3 (3 min 15 s) | — | api-mail 1B/3T |
 | /sonar | ok | 17 min 55 s | 1 (45 s) | 8 (40 min 39 s) | 2 (1 min 10 s) | 1 itération(s), api-mail 1B/8T |
 | /mutation | skipped | 0.6 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production modifié |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | **Total cycle** | | **1 h 11 min** | **4 (3 min 00 s)** | **27 (1 h 26 min)** | **2 (1 min 10 s)** | |
 
 ## Develop log
@@ -191,3 +193,9 @@ Aucun écran ne change : la validation se fait sur les tests.
 | Coverage (projet) | 97,5 % | 97,5 % | 0 |
 | Duplication | 0,2 % | 0,2 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | = |
+
+## Lint log
+- skipped — no angular change
+
+## Lint mobile log
+- skipped — no mobile change
