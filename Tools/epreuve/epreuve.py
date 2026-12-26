@@ -352,6 +352,9 @@ def mutation_text(result: dict) -> str:
         c = r['counts']
         out.append(f"| `{path}` | {sum(c.get(x, 0) for x in stryker.DETECTED)} | {c.get('Survived', 0)} | {c.get('NoCoverage', 0)} "
                    f"| {stryker.fmt(stryker.score(c))} |")
+    static = stryker.per_file(result['fichiers'], 'static')
+    if static:
+        out += ['', f'Mutants statiques, hors score et non listés (verdict instable) : {static}.']
     out += ['', '| Site | Statut | Avant → après |', '|---|---|---|']
     for path, r in sorted(result['fichiers'].items()):
         out += [f"| `{path}:{s['line']}` | {s['status']} | `{stryker.change(s['original'], s['replacement'], 70)}` |" for s in r['survivors']]

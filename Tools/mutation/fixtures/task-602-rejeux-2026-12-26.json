@@ -1,0 +1,1402 @@
+{
+ "schemaVersion": "2",
+ "files": {
+  "src/Domain/Rules/MailFolderNamingRule.cs": {
+   "language": "cs",
+   "mutants": [
+    {
+     "id": "537",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 60,
+       "column": 9
+      },
+      "end": {
+       "line": 60,
+       "column": 15
+      }
+     },
+     "status": "Killed",
+     "static": true
+    },
+    {
+     "id": "538",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 60,
+       "column": 17
+      },
+      "end": {
+       "line": 60,
+       "column": 29
+      }
+     },
+     "status": "Killed",
+     "static": true
+    },
+    {
+     "id": "539",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 60,
+       "column": 31
+      },
+      "end": {
+       "line": 60,
+       "column": 46
+      }
+     },
+     "status": "Survived",
+     "static": true
+    },
+    {
+     "id": "540",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 60,
+       "column": 48
+      },
+      "end": {
+       "line": 60,
+       "column": 59
+      }
+     },
+     "status": "Killed",
+     "static": true
+    },
+    {
+     "id": "541",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 61,
+       "column": 9
+      },
+      "end": {
+       "line": 61,
+       "column": 18
+      }
+     },
+     "status": "Killed",
+     "static": true
+    },
+    {
+     "id": "542",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 61,
+       "column": 20
+      },
+      "end": {
+       "line": 61,
+       "column": 29
+      }
+     },
+     "status": "Survived",
+     "static": true
+    },
+    {
+     "id": "543",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 62,
+       "column": 9
+      },
+      "end": {
+       "line": 62,
+       "column": 27
+      }
+     },
+     "status": "Killed",
+     "static": true
+    },
+    {
+     "id": "544",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 62,
+       "column": 29
+      },
+      "end": {
+       "line": 62,
+       "column": 47
+      }
+     },
+     "status": "Killed",
+     "static": true
+    },
+    {
+     "id": "545",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 63,
+       "column": 9
+      },
+      "end": {
+       "line": 63,
+       "column": 27
+      }
+     },
+     "status": "Survived",
+     "static": true
+    },
+    {
+     "id": "546",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 63,
+       "column": 29
+      },
+      "end": {
+       "line": 63,
+       "column": 47
+      }
+     },
+     "status": "Killed",
+     "static": true
+    },
+    {
+     "id": "547",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 77,
+       "column": 9
+      },
+      "end": {
+       "line": 77,
+       "column": 16
+      }
+     },
+     "status": "Killed",
+     "static": true
+    },
+    {
+     "id": "548",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 77,
+       "column": 18
+      },
+      "end": {
+       "line": 77,
+       "column": 26
+      }
+     },
+     "status": "Killed",
+     "static": true
+    },
+    {
+     "id": "549",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 77,
+       "column": 28
+      },
+      "end": {
+       "line": 77,
+       "column": 39
+      }
+     },
+     "status": "Killed",
+     "static": true
+    },
+    {
+     "id": "550",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 77,
+       "column": 41
+      },
+      "end": {
+       "line": 77,
+       "column": 53
+      }
+     },
+     "status": "Survived",
+     "static": true
+    },
+    {
+     "id": "551",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 79,
+       "column": 9
+      },
+      "end": {
+       "line": 79,
+       "column": 16
+      }
+     },
+     "status": "Killed",
+     "static": true
+    },
+    {
+     "id": "552",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 79,
+       "column": 18
+      },
+      "end": {
+       "line": 79,
+       "column": 33
+      }
+     },
+     "status": "Killed",
+     "static": true
+    },
+    {
+     "id": "553",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 79,
+       "column": 35
+      },
+      "end": {
+       "line": 79,
+       "column": 53
+      }
+     },
+     "status": "Killed",
+     "static": true
+    },
+    {
+     "id": "554",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 80,
+       "column": 9
+      },
+      "end": {
+       "line": 80,
+       "column": 20
+      }
+     },
+     "status": "Survived",
+     "static": true
+    },
+    {
+     "id": "555",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 81,
+       "column": 9
+      },
+      "end": {
+       "line": 81,
+       "column": 29
+      }
+     },
+     "status": "Killed",
+     "static": true
+    },
+    {
+     "id": "556",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 81,
+       "column": 31
+      },
+      "end": {
+       "line": 81,
+       "column": 51
+      }
+     },
+     "status": "Killed",
+     "static": true
+    },
+    {
+     "id": "557",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 102,
+       "column": 9
+      },
+      "end": {
+       "line": 102,
+       "column": 59
+      }
+     },
+     "status": "Killed",
+     "static": true
+    },
+    {
+     "id": "558",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 102,
+       "column": 88
+      },
+      "end": {
+       "line": 102,
+       "column": 100
+      }
+     },
+     "status": "Killed",
+     "static": true
+    },
+    {
+     "id": "559",
+     "mutatorName": "Block removal mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 115,
+       "column": 5
+      },
+      "end": {
+       "line": 117,
+       "column": 6
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "560",
+     "mutatorName": "Logical mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 130,
+       "column": 9
+      },
+      "end": {
+       "line": 133,
+       "column": 33
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "561",
+     "mutatorName": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 130,
+       "column": 9
+      },
+      "end": {
+       "line": 130,
+       "column": 47
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "562",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 130,
+       "column": 10
+      },
+      "end": {
+       "line": 130,
+       "column": 47
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "563",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 130,
+       "column": 10
+      },
+      "end": {
+       "line": 130,
+       "column": 47
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "564",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 130,
+       "column": 10
+      },
+      "end": {
+       "line": 130,
+       "column": 47
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "565",
+     "mutatorName": "Linq method mutation (Any() to All())",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 131,
+       "column": 12
+      },
+      "end": {
+       "line": 133,
+       "column": 17
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "566",
+     "mutatorName": "Bitwise mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 132,
+       "column": 32
+      },
+      "end": {
+       "line": 132,
+       "column": 102
+      }
+     },
+     "status": "Killed",
+     "static": false
+    }
+   ]
+  },
+  "src/Domain/Rules/DocumentAnchor.cs": {
+   "language": "cs",
+   "mutants": [
+    {
+     "id": "539",
+     "mutatorName": "Arithmetic mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 64,
+       "column": 59
+      },
+      "end": {
+       "line": 64,
+       "column": 86
+      }
+     },
+     "status": "CompileError",
+     "static": false
+    },
+    {
+     "id": "541",
+     "mutatorName": "Arithmetic mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 65,
+       "column": 16
+      },
+      "end": {
+       "line": 65,
+       "column": 62
+      }
+     },
+     "status": "CompileError",
+     "static": false
+    },
+    {
+     "id": "549",
+     "mutatorName": "Negate expression",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 84,
+       "column": 13
+      },
+      "end": {
+       "line": 84,
+       "column": 82
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "551",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 86,
+       "column": 20
+      },
+      "end": {
+       "line": 86,
+       "column": 29
+      }
+     },
+     "status": "Survived",
+     "static": false
+    },
+    {
+     "id": "552",
+     "mutatorName": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 89,
+       "column": 13
+      },
+      "end": {
+       "line": 89,
+       "column": 54
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "553",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 89,
+       "column": 14
+      },
+      "end": {
+       "line": 89,
+       "column": 54
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "554",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 89,
+       "column": 14
+      },
+      "end": {
+       "line": 89,
+       "column": 54
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "556",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 91,
+       "column": 20
+      },
+      "end": {
+       "line": 91,
+       "column": 25
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "557",
+     "mutatorName": "Logical mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 94,
+       "column": 13
+      },
+      "end": {
+       "line": 94,
+       "column": 76
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "558",
+     "mutatorName": "Negate expression",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 94,
+       "column": 13
+      },
+      "end": {
+       "line": 94,
+       "column": 76
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "559",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 94,
+       "column": 13
+      },
+      "end": {
+       "line": 94,
+       "column": 45
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "560",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 94,
+       "column": 13
+      },
+      "end": {
+       "line": 94,
+       "column": 45
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "561",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 94,
+       "column": 49
+      },
+      "end": {
+       "line": 94,
+       "column": 76
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "562",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 94,
+       "column": 49
+      },
+      "end": {
+       "line": 94,
+       "column": 76
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "563",
+     "mutatorName": "Block removal mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 95,
+       "column": 9
+      },
+      "end": {
+       "line": 97,
+       "column": 10
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "564",
+     "mutatorName": "Arithmetic mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 99,
+       "column": 16
+      },
+      "end": {
+       "line": 99,
+       "column": 65
+      }
+     },
+     "status": "CompileError",
+     "static": false
+    },
+    {
+     "id": "565",
+     "mutatorName": "Arithmetic mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 99,
+       "column": 16
+      },
+      "end": {
+       "line": 99,
+       "column": 49
+      }
+     },
+     "status": "CompileError",
+     "static": false
+    },
+    {
+     "id": "566",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 99,
+       "column": 16
+      },
+      "end": {
+       "line": 99,
+       "column": 22
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "567",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 99,
+       "column": 38
+      },
+      "end": {
+       "line": 99,
+       "column": 41
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "568",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 99,
+       "column": 52
+      },
+      "end": {
+       "line": 99,
+       "column": 55
+      }
+     },
+     "status": "Killed",
+     "static": false
+    }
+   ]
+  },
+  "src/Api/Controllers/V1/MailExportController.cs": {
+   "language": "cs",
+   "mutants": [
+    {
+     "id": "2306",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 77,
+       "column": 43
+      },
+      "end": {
+       "line": 77,
+       "column": 59
+      }
+     },
+     "status": "Survived",
+     "static": false
+    },
+    {
+     "id": "2308",
+     "mutatorName": "Logical mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 86,
+       "column": 17
+      },
+      "end": {
+       "line": 87,
+       "column": 101
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "2309",
+     "mutatorName": "Negate expression",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 86,
+       "column": 17
+      },
+      "end": {
+       "line": 87,
+       "column": 101
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "2310",
+     "mutatorName": "Equality mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 86,
+       "column": 17
+      },
+      "end": {
+       "line": 86,
+       "column": 73
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "2311",
+     "mutatorName": "Logical mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 87,
+       "column": 21
+      },
+      "end": {
+       "line": 87,
+       "column": 100
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "2312",
+     "mutatorName": "Equality mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 87,
+       "column": 21
+      },
+      "end": {
+       "line": 87,
+       "column": 76
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "2313",
+     "mutatorName": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 87,
+       "column": 80
+      },
+      "end": {
+       "line": 87,
+       "column": 100
+      }
+     },
+     "status": "NoCoverage",
+     "static": false
+    },
+    {
+     "id": "2317",
+     "mutatorName": "Statement mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 90,
+       "column": 17
+      },
+      "end": {
+       "line": 90,
+       "column": 64
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "2318",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 90,
+       "column": 45
+      },
+      "end": {
+       "line": 90,
+       "column": 62
+      }
+     },
+     "status": "Survived",
+     "static": false
+    },
+    {
+     "id": "2319",
+     "mutatorName": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 93,
+       "column": 17
+      },
+      "end": {
+       "line": 93,
+       "column": 37
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "2321",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 95,
+       "column": 49
+      },
+      "end": {
+       "line": 95,
+       "column": 71
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "2322",
+     "mutatorName": "Statement mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 98,
+       "column": 13
+      },
+      "end": {
+       "line": 98,
+       "column": 93
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "2323",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 100,
+       "column": 63
+      },
+      "end": {
+       "line": 100,
+       "column": 68
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "2324",
+     "mutatorName": "Boolean mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 102,
+       "column": 76
+      },
+      "end": {
+       "line": 102,
+       "column": 81
+      }
+     },
+     "status": "Survived",
+     "static": false
+    },
+    {
+     "id": "2326",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 115,
+       "column": 43
+      },
+      "end": {
+       "line": 115,
+       "column": 65
+      }
+     },
+     "status": "Survived",
+     "static": false
+    },
+    {
+     "id": "2328",
+     "mutatorName": "Logical mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 120,
+       "column": 17
+      },
+      "end": {
+       "line": 120,
+       "column": 128
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "2329",
+     "mutatorName": "Negate expression",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 120,
+       "column": 17
+      },
+      "end": {
+       "line": 120,
+       "column": 128
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "2330",
+     "mutatorName": "Equality mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 120,
+       "column": 17
+      },
+      "end": {
+       "line": 120,
+       "column": 74
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "2331",
+     "mutatorName": "Logical mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 120,
+       "column": 79
+      },
+      "end": {
+       "line": 120,
+       "column": 127
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "2332",
+     "mutatorName": "Equality mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 120,
+       "column": 103
+      },
+      "end": {
+       "line": 120,
+       "column": 127
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "2336",
+     "mutatorName": "Statement mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 123,
+       "column": 17
+      },
+      "end": {
+       "line": 123,
+       "column": 64
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "2337",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 123,
+       "column": 45
+      },
+      "end": {
+       "line": 123,
+       "column": 62
+      }
+     },
+     "status": "Survived",
+     "static": false
+    },
+    {
+     "id": "2338",
+     "mutatorName": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 126,
+       "column": 17
+      },
+      "end": {
+       "line": 126,
+       "column": 38
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "2340",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 128,
+       "column": 50
+      },
+      "end": {
+       "line": 128,
+       "column": 75
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "2341",
+     "mutatorName": "Statement mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 133,
+       "column": 13
+      },
+      "end": {
+       "line": 133,
+       "column": 76
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "2342",
+     "mutatorName": "String mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 135,
+       "column": 65
+      },
+      "end": {
+       "line": 135,
+       "column": 70
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "2344",
+     "mutatorName": "Statement mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 143,
+       "column": 21
+      },
+      "end": {
+       "line": 143,
+       "column": 64
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "2345",
+     "mutatorName": "Statement mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 145,
+       "column": 21
+      },
+      "end": {
+       "line": 145,
+       "column": 96
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "2346",
+     "mutatorName": "Statement mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 146,
+       "column": 21
+      },
+      "end": {
+       "line": 146,
+       "column": 72
+      }
+     },
+     "status": "Killed",
+     "static": false
+    },
+    {
+     "id": "2347",
+     "mutatorName": "Block removal mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 162,
+       "column": 5
+      },
+      "end": {
+       "line": 175,
+       "column": 6
+      }
+     },
+     "status": "Killed",
+     "static": false
+    }
+   ]
+  },
+  "src/Api/DependencyInjection.cs": {
+   "language": "cs",
+   "mutants": [
+    {
+     "id": "3266",
+     "mutatorName": "AddAssignmentExpression to SubtractAssignmentExpression mutation",
+     "replacement": "",
+     "location": {
+      "start": {
+       "line": 243,
+       "column": 25
+      },
+      "end": {
+       "line": 243,
+       "column": 44
+      }
+     },
+     "status": "CompileError",
+     "static": false
+    }
+   ]
+  }
+ }
+}

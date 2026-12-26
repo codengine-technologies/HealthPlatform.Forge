@@ -445,12 +445,12 @@ branche d'intégration si besoin. Les clones de l'humain ne changent pas.
   `conventions/e2e.md`.
 - Playbook : `.claude/commands/recette.md`.
 
-### Mutation du code nouveau — `/mutation` (task-592)
+### Mutation du code nouveau — `/mutation` (task-592, mesure fiabilisée par task-602)
 
 Demande humaine du 2026-12-22 : la couverture de lignes d'api-mail est de 97,5 %, mais BugHunter a confirmé 13 défauts
 sur 16 unités explorées. Une ligne exécutée par un test n'est pas une ligne vérifiée. Après `/sonar`, `/mutation` fait
-introduire par Stryker.NET de petites erreurs dans les fichiers de production d'api-mail que la task a modifiés, puis
-rejoue les tests unitaires. Un mutant qui survit est un comportement qu'aucun test ne vérifie.
+introduire par Stryker.NET de petites erreurs dans les méthodes de production d'api-mail que la task a modifiées, puis
+rejoue les tests unitaires. Un mutant qui survit est un comportement que les tests joués ne vérifient pas.
 
 - **Indicateur, jamais bloquant** : score par fichier et survivants des lignes modifiées dans le `## Mutation log`,
   recopié par `/review` dans la PR api-mail et dans le rapport de fin de cycle. Ni `questions/`, ni arrêt.
@@ -459,9 +459,14 @@ rejoue les tests unitaires. Un mutant qui survit est un comportement qu'aucun te
   rend alors aucun score. Basculer api-mail casserait la couverture de Sonar, les `--filter` des preuves rouges et la CI.
 - **Une fois, sur le code approuvé**, jamais dans la boucle courte des reprises. Tests d'intégration hors périmètre.
   Appels de journalisation filtrés. Durée bornée (20 min par défaut) : au-delà, rapport partiel.
-- **Mesure et retrait** : `step.sh --step mutation`, `measure.sh --kind mutation`. Rejeu de l'essai : 83,1 % en 238 s sur
-  3 fichiers. Après 10 tasks api-mail mesurées, la forge propose de garder, durcir (les survivants des lignes modifiées
-  deviennent des constats de revue) ou retirer l'étape, chiffres à l'appui (règle d'or 6).
+- **Le code métier d'abord** (task-602) : `Domain`, `Application`, `Infrastructure`, puis `Api`. Seules les méthodes que
+  le correctif touche sont mutées. Pour `Application`, seules les classes de tests liées aux fichiers mutés sont jouées :
+  la suite entière vidait la borne avant le premier mutant, et une task sur 9 seulement avait un score complet.
+- **Un survivant n'est pas annoncé plus fort qu'il n'est prouvé** : le log nomme les projets de tests joués, en entier ou en
+  partie. Mutants statiques hors score, mutants non compilables comptés par fichier, SHA muté écrit même en échec.
+- **Mesure et décision** : `step.sh --step mutation`, `measure.sh --kind mutation`. Après **10 tasks** api-mail passées par
+  la version de task-602, la forge propose à l'humain, chiffres à l'appui, de garder l'étape, d'y ajouter une passe qui
+  écrit les tests manquants, ou de la retirer (règle d'or 6).
 - Playbook : `agents/mutation.md`. Outil : `Tools/mutation/` (tests : `python -m unittest Tools/mutation/test_mutation.py`).
 
 ### Audits de code par Codex — `/audit-code` (depuis le 2026-12-20, task-577)

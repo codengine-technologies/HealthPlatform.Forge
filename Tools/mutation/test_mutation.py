@@ -62,6 +62,7 @@ class TempRepo(unittest.TestCase):
                    '  </ItemGroup>\n</Project>\n')
         self.write('src/Application/Services/A.cs', 'line1\nline2\nline3\nline4\n')
         self.write('src/Application/Services/Unchanged.cs', 'x\n')
+        self.write('tests/mss.mail.application.tests/ATests.cs', 'class ATests { A a; }\n')
         self.commit('base')
         self.base = sh(self.repo, 'rev-parse', 'HEAD').strip()
 
@@ -160,6 +161,11 @@ class ReportTests(unittest.TestCase):
         self.assertIn('capture', m.false_zero(log, results))
         self.assertIn('faux zéro', m.false_zero('', results))
 
+    def test_a_few_survivors_alone_are_a_result_not_a_false_zero(self):
+        """Une méthode de deux lignes peut n'avoir qu'un mutant, et il peut survivre pour de bon."""
+        self.assertIsNone(m.false_zero('', {'src/A.cs': {'counts': {'Survived': 2}}}))
+        self.assertIsNotNone(m.false_zero('', {'src/A.cs': {'counts': {'Survived': 5}}}))
+
     def test_no_coverage_counts_as_undetected(self):
         self.assertEqual(m.score({'Killed': 1, 'NoCoverage': 1, 'CompileError': 5, 'Ignored': 9}), 50.0)
         self.assertIsNone(m.score({'Ignored': 3}))
@@ -202,6 +208,17 @@ def alive(pid: int) -> bool:
     return True
 
 
+def survives(pid: int) -> bool:
+    """Encore là après 2 s ? Sous Linux, un orphelin tué reste « zombie » environ 1 ms, et `alive` le compte.
+    Le descendant de SLEEPER dort 120 s : un oublié est bien vu."""
+    end = time.monotonic() + 2
+    while alive(pid):
+        if time.monotonic() > end:
+            return True
+        time.sleep(0.05)
+    return False
+
+
 # Un « Stryker » qui lance un descendant et dort : le descendant écrit son pid.
 SLEEPER = '''import subprocess, sys, time
 child = subprocess.Popen([sys.executable, "-c", "import os, sys, time; open(sys.argv[1], 'w').write(str(os.getpid())); time.sleep(120)", sys.argv[1]])
@@ -229,7 +246,7 @@ class LaunchTests(unittest.TestCase):
         started = time.monotonic()
         self.assertIsNone(m.launch(self.args, self.dir, self.dir / 'log', 3))
         self.assertLess(time.monotonic() - started, 60)
-        self.assertFalse(alive(self.child()))
+        self.assertFalse(survives(self.child()))
 
     def test_interrupted_wait_still_stops_the_descendants(self):
         real_wait = subprocess.Popen.wait
@@ -245,7 +262,7 @@ class LaunchTests(unittest.TestCase):
         with mock.patch.object(subprocess.Popen, 'wait', wait):
             with self.assertRaises(SystemExit):
                 m.launch(self.args, self.dir, self.dir / 'log', 60)
-        self.assertFalse(alive(self.child()))
+        self.assertFalse(survives(self.child()))
 
     @unittest.skipIf(os.name == 'nt', 'SIGTERM sous Windows termine le processus sans gestionnaire')
     def test_sigterm_becomes_systemexit(self):
@@ -277,7 +294,7 @@ class RenderTests(unittest.TestCase):
         self.assertIn('`src/Application/A.cs:10`', text)
         self.assertIn('`src/Application/A.cs:11`', text)
         self.assertNotIn('A.cs:50', text)
-        self.assertIn('Autres survivants (reste des fichiers modifiés) : 1.', text)
+        self.assertIn('Autres survivants (reste des méthodes touchées) : 1.', text)
         self.assertIn('Avant → après', text)
         self.assertIn('`isRead` → `false`', text)
 
@@ -402,7 +419,7 @@ class RunTests(TempRepo):
         def fake(stryker, cwd, project, files, prefix, out, config, timeout):
             out.mkdir(parents=True, exist_ok=True)
             status = 'Killed' if 'application' in project else 'Survived'
-            target = str(cwd.parents[1] / files[0])
+            target = str(cwd.parents[1] / files[0].partition('{')[0])
             mutants = [{'mutatorName': 'x', 'status': status,
                         'location': {'start': {'line': 1, 'column': 1}, 'end': {'line': 1, 'column': 2}}}] * 5
             (out / 'mutation-report.json').write_text(json.dumps({'files': {target: {'mutants': mutants}}}),
@@ -413,9 +430,9 @@ class RunTests(TempRepo):
                 mock.patch.object(m, 'installed_version', return_value=m.STRYKER_VERSION), \
                 mock.patch.object(m, 'run_stryker', side_effect=fake):
             code, meta, _, _ = m.mutate(self.args())
-        self.assertEqual(code, 5, meta)
-        self.assertIn('mss.mail.domain.tests', meta['reason'])
-        self.assertIn('faux zéro', meta['reason'])
+        self.assertEqual(code, 0, meta)
+        self.assertEqual(list(meta['failures']), ['mss.mail.domain.tests'])
+        self.assertIn('faux zéro', meta['failures']['mss.mail.domain.tests'][0])
 
     def test_nothing_to_mutate_is_a_skip(self):
         self.assertEqual(m.mutate(self.args())[0], 3)
@@ -481,6 +498,330 @@ class RunTests(TempRepo):
                                            'mss.mail.application.tests.csproj').read_text(encoding='utf-8'))
         self.assertEqual(self.worktrees(), 1)
         self.assertIn('`src/Application/Services/A.cs:2`', m.render(meta, results, lines))
+
+
+XUNIT = ('<Project>\n  <ItemGroup>\n    <PackageReference Include="xunit.v3.mtp-off" />\n'
+         '  </ItemGroup>\n</Project>\n')
+
+
+def mutant(status: str, line: int = 1, **extra) -> dict:
+    return dict({'mutatorName': 'x', 'replacement': 'y', 'status': status,
+                 'location': {'start': {'line': line, 'column': 1}, 'end': {'line': line, 'column': 2}}}, **extra)
+
+
+class CorrectionScopeTests(TempRepo):
+    """task-602 : le code métier d'abord, et un score qui ne porte que sur le correctif."""
+
+    def setUp(self):
+        super().setUp()
+        for name in ('api', 'domain', 'infrastructure'):
+            self.write(f'tests/mss.mail.{name}.tests/mss.mail.{name}.tests.csproj', XUNIT)
+        for path in ('src/Api/C.cs', 'src/Domain/D.cs', 'src/Infrastructure/I.cs'):
+            self.write(path, 'a\n')
+        self.commit('projets')
+        self.base = sh(self.repo, 'rev-parse', 'HEAD').strip()
+        for path in ('src/Api/C.cs', 'src/Domain/D.cs', 'src/Infrastructure/I.cs', 'src/Application/Services/A.cs'):
+            self.write(path, 'CHANGED\n')
+        self.commit('task')
+
+    def run_with(self, mutants_of, code=0, raw=False):
+        """`mutate` avec un faux Stryker : `mutants_of(projet, fichiers)` rend {chemin: mutants}."""
+        self.calls = []
+
+        def fake(stryker, cwd, project, targets, prefix, out, config, timeout):
+            files = [t.partition('{')[0] for t in targets]
+            self.calls.append((project, json.loads(config.read_text(encoding='utf-8'))['stryker-config']))
+            out.mkdir(parents=True, exist_ok=True)
+            report = {'files': {str(cwd.parents[1] / path): {'mutants': mutants}
+                                for path, mutants in mutants_of(project, targets if raw else files).items()}}
+            (out / 'mutation-report.json').write_text(json.dumps(report), encoding='utf-8')
+            return (code(project) if callable(code) else code), 'All mutants have been tested'
+
+        args = SimpleNamespace(repo_path=str(self.repo), base=self.base, ref='HEAD', files=None, stryker=None,
+                               no_ignore=False, out=str(self.dir / 'out'), budget_min=5)
+        with mock.patch.object(m, 'find_stryker', return_value='x'), \
+                mock.patch.object(m, 'installed_version', return_value=m.STRYKER_VERSION), \
+                mock.patch.object(m, 'run_stryker', side_effect=fake):
+            return m.mutate(args)
+
+    def test_business_code_is_mutated_before_the_controllers(self):
+        self.run_with(lambda project, files: {f: [mutant('Killed')] for f in files})
+        self.assertEqual([project for project, _ in self.calls],
+                         ['mss.mail.domain.csproj', 'mss.mail.application.csproj',
+                          'mss.mail.infrastructure.csproj', 'mss.mail.api.csproj'])
+
+    def test_only_application_plays_its_related_tests_and_the_log_says_so(self):
+        self.write('tests/mss.mail.application.tests/BTests.cs', 'class BTests { }\n')
+        self.commit('tests')
+        code, meta, results, lines = self.run_with(lambda project, files: {f: [mutant('Killed')] for f in files})
+        filters = {project: config.get('test-case-filter') for project, config in self.calls}
+        self.assertEqual(filters, {'mss.mail.domain.csproj': None, 'mss.mail.infrastructure.csproj': None,
+                                   'mss.mail.api.csproj': None,
+                                   'mss.mail.application.csproj': 'FullyQualifiedName~ATests'})
+        text = m.render(meta, results, lines)
+        self.assertIn('`mss.mail.application.tests` (en partie : 1 classe', text)
+        self.assertIn('`mss.mail.domain.tests` (entier)', text)
+
+    def test_a_file_no_test_class_reaches_is_not_mutated_and_is_named(self):
+        self.write('src/Application/Helpers/Alone.cs', 'internal static class Alone { }\n')
+        self.commit('sans test')
+        code, meta, results, lines = self.run_with(
+            lambda project, files: {f: [mutant('Survived' if 'Alone' in f else 'Killed')] for f in files})
+        self.assertNotIn('src/Application/Helpers/Alone.cs', results)
+        self.assertRegex(m.render(meta, results, lines), r'faute de classe de tests liée.*Alone\.cs')
+
+    def test_application_is_not_run_when_no_test_class_is_related(self):
+        self.write('tests/mss.mail.application.tests/ATests.cs', 'class ATests { }\n')
+        self.commit('sans lien')
+        self.run_with(lambda project, files: {f: [mutant('Killed')] for f in files})
+        self.assertNotIn('mss.mail.application.csproj', dict(self.calls))
+
+    def members(self, path='src/Domain/D.cs'):
+        old = m.renames(self.repo, self.base, 'HEAD').get(path)
+        return m.touched_members(self.repo, self.base, 'HEAD', path, self.dir / 'attributes', old)
+
+    def test_members_of_a_deleted_method_an_unchanged_file_and_a_renamed_one(self):
+        body = ''.join(f'    public int M{n}()\n    {{\n        return {n};\n    }}\n\n' for n in range(6))
+        self.write('src/Domain/D.cs', 'class D\n{\n' + body + '}\n')
+        self.commit('avant')
+        self.base = sh(self.repo, 'rev-parse', 'HEAD').strip()
+        self.assertIsNone(self.members())  # hors du diff : muté en entier, et dit
+        self.write('src/Domain/D.cs', 'class D\n{\n' + body.replace(
+            '    public int M3()\n    {\n        return 3;\n    }\n\n', '') + '}\n')
+        self.commit('membre supprimé')
+        self.assertLess(sum(b - a + 1 for a, b in self.members()), 15)
+        self.base = sh(self.repo, 'rev-parse', 'HEAD').strip()
+        sh(self.repo, 'mv', 'src/Domain/D.cs', 'src/Domain/E.cs')
+        path = self.repo / 'src/Domain/E.cs'
+        path.write_text(path.read_text(encoding='utf-8').replace('return 1;', 'return 11;'), encoding='utf-8')
+        self.commit('renommé')
+        self.assertLess(sum(b - a + 1 for a, b in self.members('src/Domain/E.cs')), 10)
+
+    def test_a_tab_indented_member_is_found(self):
+        body = 'class D\n{\n\tpublic int A()\n\t{\n\t\treturn 1;\n\t}\n\n\tpublic int B()\n\t{\n\t\treturn 2;\n\t}\n}\n'
+        self.write('src/Domain/D.cs', body)
+        self.commit('avant')
+        self.base = sh(self.repo, 'rev-parse', 'HEAD').strip()
+        self.write('src/Domain/D.cs', body.replace('return 1', 'return 3'))
+        self.commit('tab')
+        self.assertLess(self.members()[0][1], 8)
+
+    def test_only_the_touched_methods_are_mutated(self):
+        """`ImapService.cs` (task-600) : 4 913 lignes, 1 303 mutants pour trois méthodes touchées."""
+        body = ('namespace X;\n\npublic class A\n{\n    public int First()\n    {\n        return 1;\n    }\n\n'
+                '    public int Second()\n    {\n        var é = "é";\n        return 2;\n    }\n}\n')
+        self.write('src/Domain/D.cs', body)
+        self.commit('avant')
+        self.base = sh(self.repo, 'rev-parse', 'HEAD').strip()
+        self.write('src/Domain/D.cs', body.replace('return 2', 'return 3'))
+        self.commit('correctif')
+        targets = []
+
+        def mutants_of(project, files):
+            targets.extend(files)
+            return {'src/Domain/D.cs': [mutant('Killed', 13)]}
+        code, meta, results, _ = self.run_with(mutants_of, raw=True)
+        self.assertEqual(code, 0, meta)
+        self.assertEqual(list(results), ['src/Domain/D.cs'])
+        path, _, bounds = targets[0].partition('{')
+        first, last = map(int, bounds.rstrip('}').split('..'))
+        source = body.replace('return 2', 'return 3')
+        self.assertEqual(path, 'src/Domain/D.cs')
+        self.assertIn('return 3', source[first:last])
+        self.assertIn('int Second()', source[first:last])
+        self.assertNotIn('First', source[first:last])
+
+    def test_file_out_of_the_diff_is_not_in_the_table(self):
+        """Vu sur task-595, 597, 600 et 612 : src/Api/DependencyInjection.cs, jamais modifié, dans la table."""
+        code, meta, results, lines = self.run_with(
+            lambda project, files: {**{f: [mutant('Killed')] for f in files},
+                                    'src/Api/DependencyInjection.cs': [mutant('CompileError'), mutant('Survived')]})
+        self.assertEqual(code, 0, meta)
+        self.assertNotIn('src/Api/DependencyInjection.cs', results)
+        self.assertNotIn('DependencyInjection', m.render(meta, results, lines))
+
+    def test_failed_run_still_names_the_mutated_sha(self):
+        code, meta, results, lines = self.run_with(lambda project, files: {}, code=1)
+        self.assertEqual(code, 5)
+        self.assertIn(meta['sha'][:8], m.render(meta, results, lines))
+
+    def test_a_project_without_score_does_not_erase_the_others(self):
+        """Une action de contrôleur prouvée par l'intégration : 0 tué, 5 survivants. Le code métier garde son score."""
+        def mutants_of(project, files):
+            status = 'Survived' if 'api' in project else 'Killed'
+            return {f: [mutant(status)] * 5 + [mutant('CompileError')] for f in files}
+        code, meta, results, lines = self.run_with(mutants_of)
+        self.assertEqual(code, 0, meta)
+        text = m.render(meta, results, lines)
+        self.assertIn('**Mutation : 100,0 %** (incomplet', text)
+        self.assertIn('| `src/Domain/D.cs` | 5 |', text)
+        self.assertNotIn('| `src/Api/C.cs` |', text)
+        self.assertRegex(text, r'Sans score.*`mss\.mail\.api\.tests` : aucun mutant tué.*`src/Api/C\.cs`')
+        self.assertIn('`src/Api/C.cs` (1)', text)
+
+    def test_stryker_error_on_a_project_does_not_stop_the_next_ones(self):
+        code, meta, results, _ = self.run_with(lambda project, files: {f: [mutant('Killed')] for f in files},
+                                               code=lambda project: 1 if 'domain' in project else 0)
+        self.assertEqual(code, 0, meta)
+        self.assertEqual(len(self.calls), 4)
+        self.assertNotIn('src/Domain/D.cs', results)
+        self.assertIn('mss.mail.domain.tests', meta['failures'])
+
+    def test_every_project_in_false_zero_is_a_failure_without_score(self):
+        code, meta, results, lines = self.run_with(
+            lambda project, files: {f: [mutant('Survived')] * 5 + [mutant('CompileError')] for f in files})
+        self.assertEqual(code, 5)
+        text = m.render(meta, results, lines)
+        self.assertNotIn('%', text)
+        self.assertIn('faux zéro', text)
+        self.assertIn('`src/Domain/D.cs` (1)', text)
+
+    def test_killed_static_mutants_prove_the_engine_works(self):
+        results = m.parse_report({'files': {'src/D.cs': {'mutants': [mutant('Killed', static=True)] * 8
+                                                         + [mutant('Survived')] * 5}}}, Path('.'))
+        self.assertIsNone(m.false_zero('', results))
+
+    def test_project_stopped_by_the_budget_is_not_said_played(self):
+        code, meta, results, lines = self.run_with(lambda project, files: {f: [mutant('Killed')] for f in files},
+                                                   code=lambda project: 0 if 'domain' in project else None)
+        self.assertEqual(code, 0, meta)
+        self.assertEqual(meta['test_projects'], ['mss.mail.domain.tests'])
+        self.assertNotIn('mss.mail.application.tests', m.render(meta, results, lines))
+
+    def test_zero_score_is_called_weak_only_on_few_mutants(self):
+        survivors = {'src/Domain/Few.cs': 2, 'src/Domain/Many.cs': 40}
+        results = {f: {'counts': {'Survived': n}, 'survivors': []} for f, n in survivors.items()}
+        text = m.render({'verdict': 'measured', 'version': '5.2.0', 'sha': 'a' * 40, 'base': 'b', 'ignore': '',
+                         'test_projects': ['mss.mail.domain.tests'], 'seconds': 1}, results, {})
+        weak = next(line for line in text.split('\n') if 'avec prudence' in line)
+        self.assertIn('Few.cs', weak)
+        self.assertNotIn('Many.cs', weak)
+
+    def test_skip_names_the_sha_the_files_and_the_static_mutants(self):
+        code, meta, results, lines = self.run_with(
+            lambda project, files: {f: [mutant('Survived', static=True)] * 4 for f in files})
+        self.assertEqual(code, 3, meta)
+        text = m.render(meta, results, lines)
+        self.assertIn(meta['sha'][:8], text)
+        self.assertIn('`src/Domain/D.cs` (4)', text)
+        self.assertIn('Fichiers visés', text)
+
+    def test_unlinked_file_is_not_the_reason_given_for_the_others(self):
+        self.write('tests/mss.mail.application.tests/ATests.cs', 'class ATests { }\n')
+        self.commit('sans lien')
+        code, meta, results, lines = self.run_with(lambda project, files: {f: [mutant('Ignored')] for f in files})
+        self.assertEqual(code, 3, meta)
+        text = m.render(meta, results, lines)
+        self.assertIn('aucun mutant jouable', text)
+        self.assertRegex(text, r'faute de classe de tests liée.*A\.cs')
+
+    def test_budget_is_told_beside_the_failure_of_another_project(self):
+        code, meta, results, lines = self.run_with(
+            lambda project, files: {f: [mutant('Survived')] * 5 for f in files},
+            code=lambda project: 0 if 'domain' in project else None)
+        self.assertEqual(code, 5, meta)
+        text = m.render(meta, results, lines)
+        self.assertIn('faux zéro', text)
+        self.assertRegex(text, r'borne de durée.*src/Api/C\.cs')
+
+    def test_nothing_playable_is_a_skip_not_a_tool_failure(self):
+        code, meta, results, lines = self.run_with(lambda project, files: {f: [mutant('Ignored')] for f in files})
+        self.assertEqual(code, 3, meta)
+        self.assertIn('sautée', m.render(meta, results, lines))
+
+
+class StaticAndUncompiledTests(unittest.TestCase):
+    META = {'verdict': 'measured', 'version': '5.2.0', 'sha': 'abcdef1234', 'base': 'origin/develop',
+            'test_projects': ['mss.mail.domain.tests'], 'ignore': '`Log*`', 'seconds': 12.0}
+
+    def parse(self, *mutants):
+        return m.parse_report({'files': {'src/Domain/D.cs': {'mutants': list(mutants)}}}, Path('.'))
+
+    def test_static_mutant_is_out_of_the_score_and_counted_apart(self):
+        results = self.parse(mutant('Killed', 1), mutant('Survived', 2, static=True), mutant('Killed', 3, static=True))
+        entry = results['src/Domain/D.cs']
+        self.assertEqual(m.score(entry['counts']), 100.0)
+        self.assertEqual(entry['survivors'], [])
+        self.assertEqual(entry['static'], 2)
+        text = m.render(self.META, results, {'src/Domain/D.cs': {1, 2, 3}})
+        self.assertNotIn('D.cs:2', text)
+        self.assertRegex(text, r'[Ss]tatiques.*`src/Domain/D\.cs` \(2\)')
+
+    def test_real_reports_of_the_replays(self):
+        """Rapports réels du 2026-12-26 (VM) : « brouillons » et « corbeille » sont dans des listes statiques."""
+        results = m.parse_report(load('task-602-rejeux-2026-12-26.json'), Path('.'))
+        naming = results['src/Domain/Rules/MailFolderNamingRule.cs']
+        self.assertEqual((naming['counts'], naming['survivors'], naming['static']), ({'Killed': 8}, [], 22))
+        anchor = results['src/Domain/Rules/DocumentAnchor.cs']
+        self.assertEqual((round(m.score(anchor['counts']), 1), anchor['uncompiled']), (93.8, 4))
+        text = m.render(self.META, results, {})
+        self.assertNotIn('| `src/Api/DependencyInjection.cs` |', text)  # son seul mutant ne compile pas
+
+    def test_uncompiled_mutants_are_given_per_file(self):
+        results = self.parse(mutant('Killed'), mutant('CompileError'), mutant('CompileError'))
+        self.assertEqual(results['src/Domain/D.cs']['uncompiled'], 2)
+        self.assertRegex(m.render(self.META, results, {}), r'[Nn]on compilables.*`src/Domain/D\.cs` \(2\)')
+
+    def test_uncompiled_mutants_of_untouched_methods_are_not_counted(self):
+        """Stryker marque « non compilable » avant de filtrer les méthodes : 56 pour tout `ImapService.cs`."""
+        report = {'files': {'src/Domain/D.cs': {'mutants': [mutant('CompileError', 5), mutant('CompileError', 90),
+                                                            mutant('Killed', 6)]}}}
+        results = m.parse_report(report, Path('.'), {'src/Domain/D.cs': [(4, 10)]})
+        self.assertEqual(results['src/Domain/D.cs']['uncompiled'], 1)
+
+    def test_file_without_a_testable_mutant_has_no_score_row(self):
+        results = self.parse(mutant('CompileError'), mutant('Ignored'))
+        text = m.render(dict(self.META, files=['src/Domain/D.cs']), results, {})
+        self.assertNotIn('| `src/Domain/D.cs` |', text)
+        self.assertIn('`src/Domain/D.cs` (1)', text)
+
+    def test_log_never_claims_more_than_the_tests_played(self):
+        results = self.parse(mutant('Survived', 4), mutant('Killed'))
+        text = m.render(self.META, results, {'src/Domain/D.cs': {4}})
+        self.assertIn('non vus par `mss.mail.domain.tests`', text)
+        self.assertNotIn('aucun test', text.lower())
+        self.assertIn('intégration', text)
+
+
+class TestSelectionTests(TempRepo):
+    """task-602 : la capture de couverture joue chaque test un par un ; sur les ~5 000 tests
+    d'`Application`, elle vide la borne. Seules les classes de tests liées aux fichiers mutés sont jouées."""
+
+    TESTS = 'tests/mss.mail.application.tests/mss.mail.application.tests.csproj'
+
+    def tests_of(self, *files):
+        return m.related_tests(self.repo, 'src/Application/', self.TESTS, list(files))
+
+    def write_test(self, name: str, body: str) -> None:
+        self.write(f'tests/mss.mail.application.tests/{name}.cs', f'public class {name}\n{{\n  {body}\n}}\n')
+
+    def test_classes_citing_the_type_or_its_interface_are_played(self):
+        self.write('src/Application/Services/Export.cs', 'public class Export : IExport { }\n')
+        self.write_test('ExportTests', 'new Export();')
+        self.write_test('OtherNameTests', 'Substitute.For<IExport>();')
+        self.write_test('UnrelatedTests', 'new ExportOptions();')
+        self.assertEqual(self.tests_of('src/Application/Services/Export.cs'),
+                         (['ExportTests', 'OtherNameTests'], []))
+
+    def test_every_type_declared_in_the_file_counts(self):
+        self.write('src/Application/Models/Outcome.cs', 'public sealed record MoveResult(int A);\npublic enum MoveKind { A }\n')
+        self.write_test('ATests', 'MoveKind.A')
+        self.assertEqual(self.tests_of('src/Application/Models/Outcome.cs')[0], ['ATests'])
+
+    def test_a_partial_file_is_known_by_its_type(self):
+        self.write('src/Application/Services/Imap.Folders.cs', 'public partial class Imap { }\n')
+        self.write_test('ImapTests', 'new Imap();')
+        self.assertEqual(self.tests_of('src/Application/Services/Imap.Folders.cs')[0], ['ImapTests'])
+
+    def test_a_type_no_test_cites_is_reached_through_its_callers(self):
+        self.write('src/Application/Helpers/Hidden.cs', 'internal static class Hidden { }\n')
+        self.write('src/Application/Services/Caller.cs', 'public class Caller { void A() => Hidden.Go(); }\n')
+        self.write_test('CallerTests', 'new Caller();')
+        self.assertEqual(self.tests_of('src/Application/Helpers/Hidden.cs'), (['CallerTests'], []))
+
+    def test_a_file_no_test_reaches_is_named(self):
+        self.write('src/Application/Helpers/Alone.cs', 'internal static class Alone { }\n')
+        self.assertEqual(self.tests_of('src/Application/Helpers/Alone.cs'), ([], ['src/Application/Helpers/Alone.cs']))
 
 
 if __name__ == '__main__':
