@@ -102,7 +102,8 @@ Aucun écran ne change : la validation se fait sur les tests.
 |---|---|---|---|---|---|---|
 | /start | ok | 40 s | — | — | — | — |
 | /develop | ok | 47 min 16 s | 2 (1 min 38 s) | 16 (42 min 38 s) | — | api-mail 2B/16T |
-| **Total cycle** | | **47 min 56 s** | **2 (1 min 38 s)** | **16 (42 min 38 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 5 min 38 s | 1 (35 s) | 3 (3 min 15 s) | — | api-mail 1B/3T |
+| **Total cycle** | | **53 min 34 s** | **3 (2 min 14 s)** | **19 (45 min 54 s)** | **0 (0.0 s)** | |
 
 ## Develop log
 
@@ -141,3 +142,24 @@ Aucun écran ne change : la validation se fait sur les tests.
 - DOD : 7/7 vérifiés
 - Vert marqué : api-mail
 - Next step : /review task-614 --code
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- `approved at` : api-mail 345eee88
+- Relecteur : agent `reviewer`. 4 fichiers relus, 0 bloquant, 2 suggestions, toutes deux traitées pendant la revue.
+- Serena : utilisé (2 recherches), complété par git grep.
+- Consommateurs du contrat : api-mcp, client-mobile, client-angular, aucun impact.
+
+| Comportement gardé | Test | Preuve rouge |
+|---|---|---|
+| Message d'origine rafraîchi, INS refusée → 1 | `ANewVersion_RefreshesTheOriginalMessage_WithItsPendingCount` | défaut R6 : attendu 1, lu 0 |
+| Même message, document rangé → 0 | même théorie | `Count(d => d.PatientId == null)` → `Count` : attendu 0, lu 1 (joué pendant la revue) |
+| Adresse complétée si vide ou nulle, jamais remplacée | `APatientMessage_FillsAMissingAddress_AndNeverReplacesAKnownOne` | défaut S10 : les 3 cas |
+| Clé d'INS chiffre et lettre refusée sans erreur | `HasValidControlKey_AWrongKeyOrShape_IsFalse` | défaut S1 : `FormatException` |
+
+- Suggestion 1 (cas contraire sans rouge propre) : prouvé, ligne 2 du tableau. Code restauré, recompilé, empreinte verte intacte.
+- Suggestion 2 (task-613 non mergée) : fusion essayée dans une copie jetable, sans conflit ; les 5 tests de bout en bout et les 46 de
+  `PatientIdentityCheckTests` y sont verts. Les deux PR peuvent donc se merger dans les deux ordres ; task-613 d'abord reste l'ordre prévu.
+- Hors périmètre, confirmé par le relecteur : `AddPatientMessageDocument` n'a qu'un appelant (`AddNewMail`). À signaler dans la PR.
