@@ -442,11 +442,22 @@ Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). 
 
 Empreinte BugHunter 444f2f4ea4d72dec6dc8faee5a785b511cfaac567a57478b1c2fd66c96ad940c
 
+## Branches
+
+> **Pré-flight** : bascule de `api-mail`, `client-mobile` et `client-angular`, restés sur
+> `fix/hpf-task-615-bug-compteur-non-lus-ancien-apres` (task-615 en done-) → develop @26ee39a2, develop @afb3e044 et
+> feature/nova-mss-weda-integration @794dc62d.
+
+- `api-mail` (pushed) : fix/hpf-task-620-bug-biologie-et-mails-du-patient-sans
+- `client-mobile` (pushed) : fix/hpf-task-620-bug-biologie-et-mails-du-patient-sans
+- `client-angular` (pushed, TFS) : fix/hpf-task-620-bug-biologie-et-mails-du-patient-sans — depuis feature/nova-mss-weda-integration
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-620 --sync` — ne pas éditer à la main)*
 
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
+| /start | ok | 50 s | — | — | — | — |
 | /contre-analyse | ok | 5 min 50 s | — | — | — | élargie, mineur, courant |
-| **Total cycle** | | **5 min 50 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **6 min 40 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
