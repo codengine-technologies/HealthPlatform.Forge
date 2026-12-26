@@ -480,3 +480,15 @@ Ordre de merge : interop-cda et dtos-mss, puis api-mail, puis les deux clients.
 | **Total cycle** | | **1 h 59 min** | **21 (10 min 21 s)** | **58 (3 h 00 min)** | **3 (1 min 14 s)** | |
 
 Autres commandes mesurées : lint ×2 (56 s), nuget-wait ×2 (2 min 01 s), restore ×1 (9.3 s)
+
+## Merged
+
+2026-12-26 15:41, `/merge 612 --i-tested`.
+
+| Repo | PR | Squash | CI |
+|---|---|---|---|
+| interop-cda | #14 | `836f4ccf` | https://github.com/codengine-technologies/interop.cda.parser/actions/runs/51962039090 |
+| dtos-mss | #85 | `91c8d3f6` | https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/actions/runs/51962060368 |
+| api-mail | #449 | `98a37cbb` | https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/51962084281 |
+| client-mobile | #164 | `672db2bd` | https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/51962107540 |
+| client-angular | 12890 | `35faf514` | Azure DevOps |
