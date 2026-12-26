@@ -295,11 +295,11 @@ Versions {"api-mail": "229d86c661bf50fcd59490f50f394a4045422a98", "dtos-mss": "d
 Le service signale l’indisponibilité temporaire de la messagerie (503 MAIL_SERVER_UNAVAILABLE). Le déplacement reste à faire et peut être demandé de nouveau.
 
 ## Definition of Done
-- [ ] Reprendre mss.mail.api.tests.BugHunterVerificationCorbeilleTests.UneCoupurePendantLaVerificationNeSignalePasLaCorbeilleAbsente, prouver le rouge initial et le vert après correction.
-- [ ] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
-- [ ] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
-- [ ] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
-- [ ] Vérifier les critères ci-dessus et consigner la prévention.
+- [x] Reprendre mss.mail.api.tests.BugHunterVerificationCorbeilleTests.UneCoupurePendantLaVerificationNeSignalePasLaCorbeilleAbsente, prouver le rouge initial et le vert après correction.
+- [x] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
+- [x] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
+- [x] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
+- [x] Vérifier les critères ci-dessus et consigner la prévention.
 
 ## Manual Test Plan
 dotnet test tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore --no-build --filter FullyQualifiedName=mss.mail.api.tests.BugHunterVerificationCorbeilleTests.UneCoupurePendantLaVerificationNeSignalePasLaCorbeilleAbsente
@@ -335,6 +335,12 @@ Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). 
 
 Empreinte BugHunter 9f2d1aa393836d3a7a8a327f606d4de322bb925c16628d92e0b8c0438a0e15b4
 
+## Mutation log
+
+**Mutation : outillage en échec, aucun score** — borne de durée atteinte avant tout résultat. Non bloquant : la chaîne continue.
+
+Fichiers visés : `src/Application/Services/Folders/FolderPathGuard.cs`, `src/Application/Services/Implementation/ImapFolderService.cs`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-616 --sync` — ne pas éditer à la main)*
@@ -345,7 +351,15 @@ Empreinte BugHunter 9f2d1aa393836d3a7a8a327f606d4de322bb925c16628d92e0b8c0438a0e
 | /contre-analyse | ok | 1 min 37 s | — | — | — | registre, mineur, rare |
 | /develop | ok | 46 min 33 s | 11 (6 min 06 s) | 18 (1 h 31 min) | — | api-mail 9B/15T, client-angular 2B/3T |
 | /review-code | ok | 1 min 04 s | — | — | — | — |
-| **Total cycle** | | **49 min 56 s** | **11 (6 min 06 s)** | **18 (1 h 31 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 46 min 57 s | 1 (1 min 57 s) | 5 (42 min 39 s) | 2 (1 min 21 s) | api-mail 1B/5T |
+| /mutation | skipped | 20 min 08 s | — | — | — | mutation ×1 (20 min 01 s), outillage en échec |
+| /lint-angular | ok | 51 s | — | — | — | — |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 3 min 05 s | — | — | — | e2e ×2 (2 min 50 s) |
+| /review | ok | 47 s | — | — | — | — |
+| **Total cycle** | | **2 h 01 min** | **12 (8 min 04 s)** | **23 (2 h 14 min)** | **2 (1 min 21 s)** | |
+
+Autres commandes mesurées : lint ×1 (46 s)
 
 ## Branches
 - `api-mail` (pushed) : fix/hpf-task-616-bug-une-coupure-fait-passer-la-corbeille
@@ -419,3 +433,64 @@ Relecteur : `reviewer`. Serena : utilisé (3 recherches), complété par `git gr
 
 B1, S1 et S3 corrigés, aucune récidive.
 - **S4 (suggestion, non appliquée)** : un refus durable (jeton refusé, session d'une autre personne) dit « Veuillez réessayer ». Hors des trois causes demandées par la fiche.
+
+## Sonar log
+
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 99,1 %, 0 issue nouvelle, 0 hotspot, 0 correctif nécessaire. Sur les deux fichiers de la task, le code neuf est couvert à 100 % ; les deux conditions non couvertes viennent d'autres tasks (`ConversationQuoteSplitter`, `HprimReader`).
+- Phase 2 (legacy) : non jouée (optionnelle) ; la dette existante est inchangée.
+- Suite complète avec couverture : verte sur `5a8912c1`, 5 rapports (9 614 verts, 0 échec, 19 ignorés).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | = |
+| New coverage | 100,0 % | 99,1 % | -0,9 (autres tasks, voir plus haut) |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | = |
+
+## Lint log
+
+- `/lint-angular` : `nx affected -t lint` sur `tag:scope:mss`, 0 erreur dès la première passe, aucune correction. Vert de `/develop` (`df51ce50`) toujours valable.
+- `/lint-mobile` : sans objet, client-mobile non touché.
+
+## E2E log
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 49 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 2 min 47 s |
+
+- Phases : mobile — montage 97 s, suite 44 s, parité 1 s, démontage 2 s ; angular — montage partagé, suite 68 s, parité 1 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task
+- Quarantaines : aucune. Divergences ouvertes : aucune.
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+Socle + 1 scénario créé : E2E-MAIL-007
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-MAIL-007 | 1 | headless | Un déplacement refusé par une messagerie injoignable le dit, puis aboutit | ✅ | — |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+### Passage 3 (validation finale) — APPROVED
+
+Build et suites : vert de /develop réutilisé (api-mail `5a8912c1`, client-angular `df51ce50`). Aucun commit depuis l'approbation, donc aucun diff à relire. Branches d'intégration déjà contenues, aucune fusion. E2E vert, périmètre socle + E2E-MAIL-007. Contrats : aucun impact sur les trois consommateurs. Fiche sans EPIC : tech-writer sans objet.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/452 (awaiting-human-merge)
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12894 (awaiting-human-merge), à merger après api-mail
