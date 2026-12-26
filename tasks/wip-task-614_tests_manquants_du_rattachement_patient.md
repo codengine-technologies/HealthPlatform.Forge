@@ -87,3 +87,18 @@ Aucun écran ne change : la validation se fait sur les tests.
   sur une base en mémoire : ils ne remplacent pas les tests d'intégration demandés.
 - task-613 change le code du message de patient, juste à côté de S10 : d'où la dépendance.
 - Pas de scénario e2e : aucun parcours n'est créé ni modifié.
+
+## Branches
+> **Pré-flight** : bascule de `api-mail`, `client-mobile`, `dtos-mss` fix/hpf-task-613-patient-connu-par-son-message-nom-entier (task-613 en done-) → develop @229d86c6, @647253e7, @db403b16 ;
+> `client-angular` même branche (task-613 en done-) → feature/nova-mss-weda-integration @f9d14b31.
+
+- `api-mail` (pushed) : chore/hpf-task-614-tests-manquants-du-rattachement-patient — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/chore/hpf-task-614-tests-manquants-du-rattachement-patient
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-614 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 40 s | — | — | — | — |
+| **Total cycle** | | **40 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
