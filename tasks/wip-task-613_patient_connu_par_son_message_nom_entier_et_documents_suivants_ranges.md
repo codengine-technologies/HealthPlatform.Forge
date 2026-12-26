@@ -245,6 +245,8 @@ Serena : non sollicité dans cette reprise, écrivains de la fiche listés par g
 - **Rouges** : éviction retirée du chemin « d'un bloc » → ancien nom rendu ; trace retirée de chaque chemin → aucune trace.
 - `AReportWithoutABirthName…` et la prévention de la reprise 1 sont inchangés. Le paragraphe « S2 non corrigée » ci-dessus est
   donc dépassé.
+- **Suites** : api-mail 1 768 intégration (18 ignorés), 5 107 application, 1 555 api, 770 infrastructure, 432 domaine ;
+  client-angular verte, build vert ; 0 rouge. Commits : api-mail `41e9885a`, client-angular `843ea2b9`.
 
 ## Code Review Summary
 
@@ -296,6 +298,29 @@ Suggestions corrigées après l'approbation, donc relues par la validation final
 - **N1** — l'éviction du cache pour un message neuf enregistré d'un bloc n'a pas de test.
 - **N2** — H2 n'est pas un arbitrage : la règle 14 demande un acte système explicite. Acte ajouté au contrat d'audit ; **H2 est retiré**.
 
+## Sonar log
+
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 97,4 %, 0 issue nouvelle, 0 hotspot, 0 correctif nécessaire.
+- Phase 2 (legacy) : non jouée (optionnelle) ; la dette existante est inchangée.
+- Build / suite complète avec couverture : verts sur `41e9885a`, 8 rapports fusionnés. Un rouge au premier passage,
+  `HtmlBodySanitizerAllowlistTests.Sanitize_AnElementOfManyAttributes_IsReadInLinearTime` : borne de 5 s au chronomètre, 5,14 s
+  sous couverture et quatre lots en parallèle. Projet rejoué seul : 5 107 verts. Sans rapport avec la task.
+- Baseline : l'analyse de task-612, sur laquelle cette branche est empilée.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | = |
+| New coverage | 97,5 % | 97,4 % | -0,1 |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | = |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-613 --sync` — ne pas éditer à la main)*
@@ -305,6 +330,7 @@ Suggestions corrigées après l'approbation, donc relues par la validation final
 | /start | ok | 1 min 07 s | — | — | — | — |
 | /develop | ok | 19 min 26 s | 22 (7 min 16 s) | 25 (1 h 01 min) | — | dtos-mss 2B/0T, api-mail 17B/20T, client-mobile 1B/3T, client-angular 2B/2T, suggestions N1 N2 après approbation |
 | /review-code | ok | 2 min 07 s | — | — | — | — |
-| **Total cycle** | | **22 min 42 s** | **22 (7 min 16 s)** | **25 (1 h 01 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 17 min 50 s | 1 (1 min 39 s) | 9 (42 min 11 s) | 2 (1 min 12 s) | 1 itération(s), api-mail 1B/9T |
+| **Total cycle** | | **40 min 32 s** | **23 (8 min 55 s)** | **34 (1 h 43 min)** | **2 (1 min 12 s)** | |
 
 Autres commandes mesurées : lint ×1 (23 s), nuget-wait ×2 (32 s), restore ×2 (16 s)
