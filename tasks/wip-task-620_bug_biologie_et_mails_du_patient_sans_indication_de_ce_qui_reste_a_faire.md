@@ -504,7 +504,7 @@ périmètre, listés dans `OtherMailFields` du test de parité.
   qui type désormais `pendingIntegrationsCount` ; `openTagView` redevient `Promise<void>`. Commit `fdb23589`.
 - **S1** (mobile, E2E-TAG-002 v3) : même correctif, la réponse interceptée ne sert plus qu'au statut. Commit `f74d3c3`.
 - **Preuve rouge** (les trois fichiers d'api-mail d'`origin/develop` remis en place, puis restaurés) : les deux clients tombent aux deux essais
-  sur « la vue « Biologie » sert un document à rattacher », servi 0, attendu 1. Vert sur le code final : à confirmer par `/e2e` (`## E2E log`).
+  sur « la vue « Biologie » sert un document à rattacher », servi 0, attendu 1. Vert sur le code final : voir `## E2E log`.
   Le coût de ce tir rouge n'est pas au journal de mesure (lancé hors `measure.sh`).
 - Validation : client-mobile build et 2 612 tests, client-angular build et `npm test` verts ; ESLint (erreurs) et `tsc` e2e propres. api-mail inchangé.
 - Prévention : `conventions/e2e.md`, `corps-de-reponse-libere` (5e occurrence, consigne précisée).
@@ -642,6 +642,35 @@ Aucune correction, aucun commit. Build et `npm test` verts sur `d1c57dab` (en pa
 `ng lint` : « All files pass linting », aucune correction, aucun commit. Les 2 fichiers e2e modifiés sont hors du périmètre de
 `ng lint` (`src/` seulement) et n'ont donc pas été lintés. Marqueur vert de `/develop` conservé (`7e0d92c4`).
 
+## E2E log
+
+Socle + 2 scénarios créés — E2E-PATIENT-004 (v2), E2E-TAG-002 (v3), tous deux montés de version.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 52 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 4 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 49 s |
+
+- Code joué : api-mail 187ac65f, client-mobile f74d3c3d, client-angular fdb23589 (après la reprise 1 ; un premier passage, avant elle, était vert aussi)
+- Phases : montage commun 102 s, suite 114 s (mobile) et 124 s (angular), démontage 2 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task
+- Quarantaines : aucune — Divergences ouvertes : aucune sur ce périmètre
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-PATIENT-004 | 2 | headless | La vue « Mails du patient » reste ouverte, ses pages viennent du serveur et disent ce qui reste à acquitter | ✅ | — |
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-TAG-002 | 3 | headless | Les tags système classent la Boîte de réception : Biologie, Patient, Pour info | ✅ | ✅ |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-620 --sync` — ne pas éditer à la main)*
@@ -656,7 +685,7 @@ Aucune correction, aucun commit. Build et `npm test` verts sur `d1c57dab` (en pa
 | /mutation | ok | 8 min 58 s | — | — | — | mutation ×1 (8 min 31 s), infrastructure sous-couverte par stryker |
 | /lint-angular | ok | 2 min 57 s | 1 (3.5 s) | 1 (5.7 s) | — | client-angular 1B/1T, 0 erreur |
 | /lint-mobile | ok | 33 s | — | — | — | 0 erreur |
-| /e2e | changes | 4 min 27 s | — | — | — | e2e ×1 (4 min 07 s), vert, puis reprise 1 (corps de réponse relu) |
-| **Total cycle** | | **59 min 58 s** | **11 (6 min 13 s)** | **31 (1 h 44 min)** | **1 (1 min 20 s)** | |
+| /e2e | ok | 4 min 08 s | — | — | — | e2e ×3 (8 min 00 s), socle + 2 scénarios, vert |
+| **Total cycle** | | **59 min 38 s** | **11 (6 min 13 s)** | **31 (1 h 44 min)** | **1 (1 min 20 s)** | |
 
 Autres commandes mesurées : lint ×2 (54 s)
