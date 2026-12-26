@@ -357,7 +357,7 @@ Dès la première relecture, la réception vide de A compte zéro message et zé
 - [x] Vérifier les critères ci-dessus et consigner la prévention.
 
 ## Manual Test Plan
-cd Api/Mail && dotnet build tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore && dotnet test tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore --no-build --filter 'FullyQualifiedName=mss.mail.api.tests.BugHunterCompteursRetourBoiteTests.ApresSuppressionLaReceptionVideNeComptePlusLeNonLuAuRetour'
+cd Api/Mail && dotnet build tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore && dotnet test tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore --no-build --filter 'FullyQualifiedName=mss.mail.api.tests.MailboxFolderCountsAfterDeleteTests.ApresSuppressionLaReceptionVideNeComptePlusLeNonLuAuRetour'
 
 Deux boîtes fictives en ligne, sans autre activité. Dans INBOX, A contient uniquement le message 7 et B les messages 7 et 8. Tous sont non lus et à traiter. Dans A, choisir « Non lus » pour le compteur de dossier à la place du réglage par défaut « À traiter ». Laisser le filtre de liste sur « Tous ». Avec l’équipe de test, prévoir un cache actif et un retour immédiat avant son expiration, sans arrivée, synchronisation ni actualisation intermédiaire.
 
@@ -529,6 +529,13 @@ Suggestions :
 #### Arbitrage humain
 Aucun.
 
+### Passage 5 (validation finale) — APPROVED
+Relecteur : `reviewer`. Diff relu : client-angular 2345c5f4..54378bfe ; api-mail 747ac0b8 et client-mobile 21d796e inchangés depuis l'approbation.
+Serena : non utilisé (seul diff nouveau : un test e2e), repli git grep.
+Build + tests : verts réutilisés (api-mail : /sonar, client-mobile : /develop, client-angular : /lint-angular).
+Contrats : api-mcp, client-mobile, client-angular : aucun impact. DoD satisfaite, règle 1b sans manque, e2e vert.
+Commande du plan de test mise à jour (classe de test renommée).
+
 ## Sonar log
 > Non rejoué après la reprise 2 : api-mail est resté à 747ac0b8, le code analysé ci-dessous. Même chose pour la mutation.
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 100 %, 0 issue, 0 correction nécessaire.
@@ -591,6 +598,11 @@ Socle + 1 scénario créé — E2E-FOLDER-010.
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
+## PRs
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/453 (awaiting-human-merge, à merger en premier)
+- `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/166 (awaiting-human-merge)
+- `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12897 (awaiting-human-merge, cible feature/nova-mss-weda-integration)
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-615 --sync` — ne pas éditer à la main)*
@@ -606,6 +618,7 @@ Socle + 1 scénario créé — E2E-FOLDER-010.
 | /lint-angular | ok | 1 min 04 s | 1 (3.4 s) | 1 (5.3 s) | — | client-angular 1B/1T |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile inchangé (21d796e) depuis le passage précédent |
 | /e2e | ok | 6 min 39 s | — | — | — | e2e ×5 (10 min 41 s) |
-| **Total cycle** | | **56 min 05 s** | **28 (13 min 45 s)** | **39 (2 h 56 min)** | **2 (1 min 20 s)** | |
+| /review | ok | 1 min 25 s | — | — | — | — |
+| **Total cycle** | | **57 min 31 s** | **28 (13 min 45 s)** | **39 (2 h 56 min)** | **2 (1 min 20 s)** | |
 
 Autres commandes mesurées : lint ×3 (1 min 11 s)
