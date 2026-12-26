@@ -619,6 +619,22 @@ Socle + 1 scénario créé — E2E-FOLDER-010.
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile inchangé (21d796e) depuis le passage précédent |
 | /e2e | ok | 6 min 39 s | — | — | — | e2e ×5 (10 min 41 s) |
 | /review | ok | 1 min 25 s | — | — | — | — |
-| **Total cycle** | | **57 min 31 s** | **28 (13 min 45 s)** | **39 (2 h 56 min)** | **2 (1 min 20 s)** | |
+| /merge | ok | 13 min 23 s | 1 (23 s) | — | — | api-mail 1B/0T |
+| **Total cycle** | | **1 h 10 min** | **29 (14 min 08 s)** | **39 (2 h 56 min)** | **2 (1 min 20 s)** | |
 
 Autres commandes mesurées : lint ×3 (1 min 11 s)
+
+## Merged
+
+Mergée le 2026-12-26 16:46 par `/merge task-615 --i-tested`.
+
+- `api-mail` : `26ee39a2` (PR #453)
+- `client-mobile` : `afb3e044` (PR #166)
+- `client-angular` : `794dc62d` (PR 12897, squash dans feature/nova-mss-weda-integration)
+
+Assemblage avec `develop` (task-612, 613 et 614 comprises) contrôlé avant le merge : build 0 erreur, 7 939 tests verts, 0 rouge
+(suites unitaires api, application et infrastructure entières ; intégration filtrée sur les dossiers et les patients).
+Parcours e2e non rejoués sur cet assemblage. Nuit e2e du 2026-12-26 : verte.
+
+CI de `develop` : verte sur api-mail (https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/51969623512)
+et client-mobile (https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/51969646271) ; client-angular non vérifiée.

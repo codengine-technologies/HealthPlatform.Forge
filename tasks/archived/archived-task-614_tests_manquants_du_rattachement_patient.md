@@ -239,3 +239,12 @@ Socle + 0 scénario créé (tests d'api-mail seulement, aucun parcours créé ni
 
 ## PRs
 - api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/451 — `awaiting-human-merge`
+
+## Merged
+
+- Fusionnée le 2026-12-26T14:25:37Z (UTC), sur `/merge 614 --i-tested` de l'humain (HAG, règle 10)
+- api-mail : `82bef85cedbf19c9e242b926dbc6999be0654196` (squash, PR #451)
+- CI `develop` : ✓ verte — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/51960928675
+- Nuit e2e : 2026-12-26 verte
+- Mergée avant task-613, dont elle dépend : les deux ordres ont été vérifiés par la revue (passage 1, suggestion 2)
+- Branche supprimée, distante et locale. Aucune branche staging.

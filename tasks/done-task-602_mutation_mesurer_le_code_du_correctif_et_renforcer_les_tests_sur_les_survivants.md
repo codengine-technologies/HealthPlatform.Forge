@@ -2,6 +2,7 @@
 
 **Repos**: forge *(plan de contrôle `HealthPlatform.Forge` : l'outil `Tools/mutation/` et ses tests, `Tools/mutation/README.md`,
 `agents/mutation.md`, `.claude/commands/mutation.md`, `CLAUDE.md`)*
+**Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Epic**: aucun
 
@@ -106,10 +107,10 @@ L'étape reste un **indicateur, jamais bloquant**. Elle n'ajoute aucun test.
 
 ## Definition of Done
 
-- [ ] `Tools/mutation/` mute les projets dans l'ordre `Domain`, `Application`, `Infrastructure`, `Api` *(règle 1)*
-- [ ] Le coût fixe de capture ne vide plus la borne. Le moyen retenu est décrit dans le README de l'outil, avec les mesures
+- [x] `Tools/mutation/` mute les projets dans l'ordre `Domain`, `Application`, `Infrastructure`, `Api` *(règle 1)*
+- [x] Le coût fixe de capture ne vide plus la borne. Le moyen retenu est décrit dans le README de l'outil, avec les mesures
       sur VM qui le justifient, pistes écartées comprises *(règles 2, 3)*
-- [ ] Tests unitaires de l'outil, qui passent. **Vus rouges** sur le code d'avant :
+- [x] Tests unitaires de l'outil, qui passent. **Vus rouges** sur le code d'avant :
   - un diff `Api` + `Application` + `Domain` mute `Domain`, puis `Application`, puis `Api` *(règle 1)* ;
   - un fichier hors périmètre présent dans le rapport JSON n'apparaît pas dans la table *(règle 4)* ;
   - un mutant statique non détecté n'est ni dans le score ni dans les survivants, et il est compté à part *(règle 5)* ;
@@ -117,20 +118,20 @@ L'étape reste un **indicateur, jamais bloquant**. Elle n'ajoute aucun test.
   - le nombre de mutants non compilables est donné par fichier *(règle 7)*.
 
   Jeux de test tirés de rapports Stryker réels, versionnés sans code applicatif, comme les autres.
-- [ ] Le log nomme les projets de tests joués et n'écrit nulle part « aucun test » *(règle 6)*
-- [ ] **Rejeu sur une VM** (SSH, hors `/pilote`) des SHA mutés de task-594 (`0ccdf5c2`, PR 437) et task-600 (`87b4302e`) :
+- [x] Le log nomme les projets de tests joués et n'écrit nulle part « aucun test » *(règle 6)*
+- [x] **Rejeu sur une VM** (SSH, hors `/pilote`) des SHA mutés de task-594 (`0ccdf5c2`, PR 437) et task-600 (`87b4302e`) :
       les fichiers d'`Application` du correctif ont un score dans la borne. Durées et scores au `## Develop log`
       *(règles 2, 3)*
-- [ ] **Rejeu sur une VM** du SHA muté de task-612 (`1b3ed3a5`), le diff le plus large : `Domain` a un score, et le log
+- [x] **Rejeu sur une VM** du SHA muté de task-612 (`1b3ed3a5`), le diff le plus large : `Domain` a un score, et le log
       dit ce qui n'a pas pu être muté *(règles 1, 7)*
-- [ ] `epreuve.py mutation`, qui réutilise les fonctions de `mutation.py`, marche toujours :
+- [x] `epreuve.py mutation`, qui réutilise les fonctions de `mutation.py`, marche toujours :
       `python -m unittest Tools/epreuve/test_epreuve.py` passe
-- [ ] `agents/mutation.md`, `.claude/commands/mutation.md` et la section « Mutation du code nouveau » de `CLAUDE.md` à jour,
+- [x] `agents/mutation.md`, `.claude/commands/mutation.md` et la section « Mutation du code nouveau » de `CLAUDE.md` à jour,
       dont le bilan des 10 tasks *(règles 1 à 9)*
-- [ ] La leçon « borne calibrée sur le poste, runs sur les VM » est écrite dans le README de l'outil *(règle d'or 1)*
+- [x] La leçon « borne calibrée sur le poste, runs sur les VM » est écrite dans le README de l'outil *(règle d'or 1)*
 - [ ] **Différé (après le push)** : une task api-mail réelle passe par la nouvelle version sur une VM, et ses fichiers
       d'`Application` ont un score
-- [ ] Règle d'or 7 : l'humain relit le diff du plan de contrôle avant le push sur `develop`
+- [x] Règle d'or 7 (accord de l'humain le 2026-12-26) : l'humain relit le diff du plan de contrôle avant le push sur `develop`
 
 ## Manual Test Plan
 
@@ -168,3 +169,67 @@ L'étape reste un **indicateur, jamais bloquant**. Elle n'ajoute aucun test.
 - **`/sonar`, `/lint-*`, `/e2e`** : aucun dépôt applicatif touché, ces étapes sautent pour cette task.
 - **Moment du push** : quand aucun couloir n'a de task en `wip-` ni `review-` (`/status`), puisque l'étape `/mutation`
   change. Une session de chat neuve par VM ensuite.
+
+## Branches
+
+- Plan de contrôle seul (`HealthPlatform.Forge`, `develop`) : ni branche ni PR. Aucun dépôt applicatif touché.
+
+## Develop log
+
+Fait à la main sur le poste le 2026-12-26. Rejeux sur VM en SSH, hors `/pilote`.
+
+**Ce qui change**
+- Projets mutés dans l'ordre `Domain`, `Application`, `Infrastructure`, `Api`.
+- Seules les méthodes touchées par le correctif sont mutées (`git diff -W`, avec un découpage écrit dans l'outil).
+- `Application` ne joue que les classes de tests liées aux fichiers mutés. La capture de couverture passe de 5 010 à
+  743 tests sur task-600.
+- Mutants statiques hors score, mutants non compilables comptés par fichier, fichiers hors périmètre retirés, SHA muté
+  écrit même en échec, projets de tests joués nommés (en entier ou en partie).
+- Un projet sans score n'efface pas celui des autres ; il est nommé avec sa raison.
+
+**Rejeux de la version finale** (borne de 20 min, tous complets) :
+
+| Task (SHA) | VM | Score | Durée | Fichiers métier du correctif |
+|---|---|---|---|---|
+| task-594 (`0ccdf5c2`) | forge-6 | 82,1 % | 519 s | `AuditService` 63,6 %, `MailboxManagementService` 86,7 % |
+| task-600 (`87b4302e`) | forge-6 | 78,3 % | 812 s | `ImapService` 77,2 %, `MailExportService` 78,6 % |
+| task-612 (`1b3ed3a5`) | forge-3 | 71,0 % | 938 s | 9, dont `DocumentAnchor` (`Domain`) 93,8 % ; 5 fichiers dits sans mutant jouable |
+
+Les scores sont ceux du passage précédent (420, 730 et 914 s). Après ces rejeux, seul le texte du log a changé
+(suggestions N1 à N4), pas le calcul. Pistes écartées et mesures : `Tools/mutation/README.md`.
+
+**Preuves rouges**
+- Tests de la task joués sur l'outil d'avant (`HEAD`) : 11 échecs, 10 erreurs.
+- Constats de la première relecture : 9 échecs, 2 erreurs avant correction.
+- Suggestions N1 à N3 : 4 échecs avant correction. N4 ne porte que sur l'aide de l'outil.
+- Ligne des statiques d'`epreuve.py` retirée : son test échoue.
+
+**Tests** : `Tools/mutation` 66 verts (1 sauté) et `Tools/epreuve` 21 verts, sur le poste et sous Linux (forge-3).
+
+**Défaut ancien corrigé au passage** : deux tests de `LaunchTests` échouaient souvent sous Linux, déjà sur `HEAD`. Le
+descendant était bien arrêté, mais lu pendant qu'il était encore « zombie » (environ 1 ms). Vert 8 fois sur 8 ensuite, et
+rouge si `launch` n'arrête plus les descendants.
+
+Serena : sans objet (outil Python du plan de contrôle).
+
+## Code Review Summary
+
+Relecture par l'agent `reviewer`, deux passages le 2026-12-26.
+
+1. **CHANGES REQUESTED** : 2 bloquants, 8 suggestions, tous corrigés.
+   - B1 : un faux zéro ou une erreur sur un projet effaçait les scores des autres.
+   - B2 : un projet arrêté à la borne était dit joué.
+2. **APPROVED** : aucun bloquant, 4 suggestions (N1 à N4), toutes corrigées. Ces dernières corrections n'ont pas été relues
+   par l'agent : l'humain les voit dans le diff.
+
+**Amélioration continue** : une borne se calibre sur la machine où tourne l'étape (README de l'outil).
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-602 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 40 s | — | — | — | — |
+| /develop | ok | 1 h 05 min | — | — | — | — |
+| **Total cycle** | | **1 h 06 min** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |

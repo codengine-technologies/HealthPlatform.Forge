@@ -1,0 +1,451 @@
+# task-620 — [BUG] « Biologie » et « Mails du patient » n’indiquent pas ce qui reste à rattacher ou à acquitter
+
+**Repos**: api-mail, client-mobile, client-angular
+**Dependencies**: aucune
+**Type**: fix
+**Catégorie**: BUGFIX
+**Priorité**: **3**
+**Origine**: BugHunter BH-444f2f4ea4d72dec (P2), regroupée avec BH-a1b6aa32086b718f (P2, ancienne task-619)
+**Contre-analyse**: élargie — 2026-12-26 (mineur, courant) ; décision humaine du 2026-12-26 : développer, task-619 regroupée ici
+
+## 🩺 Explication métier — Point de vue du médecin
+
+### Imaginez la situation
+
+Au cabinet, vous repérez ce qu’il reste à faire en parcourant vos listes de courriers : un document à rattacher à un
+patient, un résultat de biologie à acquitter. La boîte de réception vous le montre sur chaque ligne.
+
+### Le problème
+
+Deux autres listes ne le montrent pas pour les mêmes courriers :
+
+- dans la vue « Biologie » (et toute vue par étiquette), rien n’indique qu’un document reste à rattacher ;
+- dans « Mails du patient », rien n’indique qu’une biologie reste à acquitter, et l’anneau de traitement est absent.
+
+### Le risque pour vous
+
+Vous pourriez croire le travail terminé et passer au courrier suivant. Aucun courrier ni document n’est perdu.
+
+### Le comportement attendu
+
+Un même courrier porte les mêmes indications, quelle que soit la liste où vous le lisez.
+
+### Comment vérifier la correction
+
+1. Dans la boîte de réception, repérez un courrier de biologie qui porte « à rattacher », puis ouvrez « Biologie » : la
+   ligne porte la même indication.
+2. Repérez un courrier rattaché à un patient avec une biologie à acquitter, puis ouvrez « Mails du patient » pour ce
+   patient : la ligne porte le même badge et le même anneau.
+
+### Niveau de preuve
+
+Les deux écarts de décompte sont reproduits par deux essais automatisés chacun. Leur effet à l’écran est établi par
+lecture du code des clients, pas encore constaté à l’écran.
+
+## Périmètre du correctif
+
+Une seule cause : deux listes servies par api-mail ne rendent pas les indications que la boîte de réception calcule pour
+le même courrier. Le correctif est dans **api-mail** :
+
+1. **Vue par étiquette** (`GET /api/v1/mail/tags/emails`) : le nombre de documents à rattacher
+   (`PendingIntegrationsCount`) et la fiche rattachée de chaque document (`PatientId`).
+2. **« Mails du patient »** (`POST /api/v1/patients/mails`) : la biologie signalée et son acquittement
+   (`HasAbnormalBiology`, `PendingBiologyAcksCount`, `HasCriticalPendingBiologyAck`, `PendingBiologyAckStage`,
+   `PendingBiologyAckLastAction`), le nombre de documents à rattacher, l’état de traitement (`Handling`) et
+   l’attribution (`Assignment`).
+
+`client-mobile` et `client-angular` ne sont listés que pour leurs scénarios e2e : ils affichent déjà ces champs. Le
+mobile n’a pas de vue « Mails du patient ». Aucun champ n’est ajouté au contrat : tous existent dans `MailDto`.
+
+## Contre-analyse (2026-12-26)
+
+Code relu sur `origin/develop` d’api-mail (`9b4bb69f`, après les merges de task-612, 613 et 614) : les deux défauts y sont.
+
+- **Q1, déclencheur** : aucune panne ni concurrence, il suffit d’ouvrir la vue. Base de dev la plus fournie, comptages
+  seulement, hors envoi, brouillons et corbeille : sur 274 courriers étiquetés « Biologie » porteurs d’un document,
+  **207** ont au moins un document à rattacher ; sur 322 courriers liés à une fiche patient, 21 portent une biologie
+  signalée, dont **18** sans acquittement. Fréquence : **courant**.
+- **Q2, écran** (code lu, écran non exécuté) :
+  - vue par étiquette, weda2 : l’horloge et son nombre exigent `pendingIntegrationsCount > 0`
+    (`mail-header.component.html`, `hasIntegrationIndicator && !allDocumentsIntegrated`) ; mobile : même condition pour la
+    puce « À rattacher » (`mail-header.component.html:181`). L’indication n’apparaît donc jamais, sur les deux clients ;
+  - vue par étiquette, weda2 : `isPatientIdentityQualified` lit `patientId` du premier document, toujours nul ici. Un
+    patient déjà rattaché s’affiche comme non rattaché ;
+  - « Mails du patient », weda2 : `patientPage$` (`mail-state.service.ts`) prend les lignes telles quelles. Sans compteur,
+    `biology-ack-badge` reste caché ; sans `handling`, `mailRingView` rend `null`, donc aucun anneau.
+- **Q3, voisins** : la fiche 619 ne citait que l’acquittement. L’état de traitement et l’attribution manquent aussi :
+  `MailHandlingService.ApplyAsync` et `MailAssignmentService.ApplyAsync` sont appelés par la réception
+  (`OnlineMailDataProvider`, `OfflineMailDataProvider`) et par la vue par étiquette (`ServiceImplementation`), jamais par
+  la vue patient. Le dossier patient (`PatientFolderService.GetFolderPageAsync`) et la liste non paginée partagent la même
+  lecture (`PatientRepository.LoadMailsWithAttachmentsAsync`).
+- **Q4, chemin sensible** : deux lectures optimisées (task-233, task-322, task-429). Voir « Pistes de correction ».
+- **Q5, preuves** : les deux tests utilisent EF Core en mémoire. Ce sont des preuves, pas les tests de non-régression :
+  `/develop` écrit les siens en intégration, sur le vrai PostgreSQL et par la route (règle 1b).
+
+Gravité **mineur**, fréquence **courant**, issue de la matrice : **task**. Verdict : **élargie**. Les fiches 619 et 620
+sont regroupées ici, sur décision humaine du 2026-12-26.
+
+## Titre
+
+[BUG] « Biologie » et « Mails du patient » n’indiquent pas ce qui reste à rattacher ou à acquitter
+
+## Sévérité
+
+MINOR — Fréquence : courant. Il suffit d’ouvrir « Biologie » ou « Mails du patient ». Aucune panne n’est nécessaire.
+
+L’indication de ce qui reste à faire est absente de la ligne. Le courrier et le document restent présents, et la boîte de
+réception reste juste.
+
+## Fonctionnalité concernée
+
+Vues par étiquette (« Biologie » et les autres), sur weda2 et sur le mobile. Vue « Mails du patient », sur weda2.
+
+## Description du problème
+
+1. Un courrier reçu porte un document non rattaché. La réception compte 1 document à rattacher ; la vue par étiquette
+   renvoie le même courrier et en compte 0.
+2. Un courrier rattaché à un patient, reçu depuis le début du suivi, porte une biologie signalée sans acquittement. La
+   réception compte 1 acquittement en attente ; « Mails du patient » en compte 0, et ne rend ni l’état de traitement ni
+   l’attribution.
+
+## Impact utilisateur et métier
+
+Le médecin qui travaille depuis ces listes ne voit pas ce qui reste à rattacher ou à acquitter. Il doit revenir à la boîte
+de réception, ou croit le travail terminé. Aucune perte de courrier, de document ni de rattachement.
+
+## Prérequis de reproduction
+
+Boîte fictive avec un début de suivi, et quatre courriers en réception :
+
+- A : étiquette « Biologie », un document non rattaché ; B : étiquette « Biologie », un document rattaché à patient-test ;
+- C : rattaché à patient-test, biologie signalée sans acquittement, arrivé **après** le début du suivi ;
+- D : comme C, arrivé **avant** le début du suivi.
+
+## Étapes de reproduction manuelle
+
+Procédure proposée. Seules les preuves automatisées ont été exécutées.
+
+1. Dans la boîte de réception, relever les indications des quatre courriers, sans les ouvrir.
+2. Ouvrir « Biologie », filtre « Tous », et comparer les lignes A et B.
+3. Sur weda2, au tableau de bord, « Patients avec mails non lus », « Actions », « Filtrer mails sur ce patient » pour
+   patient-test, et comparer les lignes C et D.
+
+## Résultat observé
+
+A n’indique aucun document à rattacher dans « Biologie ». C n’a ni badge ni anneau dans « Mails du patient ».
+
+## Résultat attendu
+
+Chaque courrier porte dans ces deux listes les mêmes indications que dans la boîte de réception.
+
+## Critères d'acceptation
+
+1. Vue par étiquette : A compte 1 document à rattacher, B en compte 0. Un courrier de deux documents dont un seul est
+   rattaché en compte 1. Le document de B porte sa fiche patient.
+2. « Mails du patient » : C compte 1 acquittement en attente, D en compte 0. C et D portent le même état de traitement et
+   la même attribution qu’en réception.
+3. Après « Marquer comme résolu » sur C, puis rechargement, les deux listes comptent 0. Après rattachement du document
+   de A, les deux listes comptent 0.
+4. Les courriers rendus, leur ordre et le total de chaque page ne changent pas.
+
+## Preuve automatisée
+
+### Preuve 1 — vue par étiquette (BH-444f2f4ea4d72dec)
+
+Test mss.mail.infrastructure.tests.BugHunterRattachementVueBiologieTests.BiologieCompteLeDocumentEncoreARattacherCommeLaReception dans tests/mss.mail.infrastructure.tests/BugHunterRattachementVueBiologieTests.cs, à ajouter tel quel au dépôt api-mail (données synthétiques) :
+
+```diff
+diff --git a/tests/mss.mail.infrastructure.tests/BugHunterRattachementVueBiologieTests.cs b/tests/mss.mail.infrastructure.tests/BugHunterRattachementVueBiologieTests.cs
+new file mode 100644
+index 00000000..32571a2a
+--- /dev/null
++++ b/tests/mss.mail.infrastructure.tests/BugHunterRattachementVueBiologieTests.cs
+@@ -0,0 +1,66 @@
++using HealthPlatform.Dtos.Mss;
++using Microsoft.EntityFrameworkCore;
++using Microsoft.Extensions.Logging.Abstractions;
++using mss.mail.domain.Enums;
++using mss.mail.Domain.Entities.MailDb;
++using mss.mail.infrastructure.tests.Helpers;
++using mss.mail.Infrastructure.Repositories.MailDb;
++
++namespace mss.mail.infrastructure.tests;
++
++public sealed class BugHunterRattachementVueBiologieTests
++{
++    [Fact]
++    public async Task BiologieCompteLeDocumentEncoreARattacherCommeLaReception()
++    {
++        static MailDto Courrier(uint uid) => new()
++        {
++            FolderPath = "INBOX",
++            Uid = uid,
++            MessageId = $"message-{uid}@exemple.test",
++            From = new MailAddressDto { Address = "dr.exemple@exemple.test" },
++            HasMedicalDocuments = true,
++            Content = new MailContentDto
++            {
++                MedicalDocuments =
++                [
++                    new MailMedicalDocumentDto
++                    {
++                        DocumentId = $"document-test-{uid}",
++                        Category = new DocumentCategoryDto { Type = "Bio" }
++                    }
++                ]
++            }
++        };
++
++        var ct = TestContext.Current.CancellationToken;
++        using var db = TestDbContextFactory.Create();
++        using var repository = new MailRepository(db, NullLogger<MailRepository>.Instance);
++        var enAttente = await repository.AddNewMail(Courrier(1));
++        var temoin = await repository.AddNewMail(Courrier(2));
++        var documentTemoin = await db.MailMedicalDocuments.SingleAsync(d => d.MailId == temoin, ct);
++        documentTemoin.Patient = new MailPatient { LastName = "patient-test" };
++        await db.SaveChangesAsync(ct);
++        db.ChangeTracker.Clear();
++
++        var documents = await db.MailMedicalDocuments.AsNoTracking().ToDictionaryAsync(d => d.MailId, ct);
++        Assert.Null(documents[enAttente].PatientId);
++        Assert.NotNull(documents[temoin].PatientId);
++        var reception = await repository.GetMailsByUidsAsync("INBOX", [1u, 2u], MailBuildType.Header, includeThreadCounts: false);
++        Assert.Equal(1, reception[1u].PendingIntegrationsCount);
++        Assert.Equal(0, reception[2u].PendingIntegrationsCount);
++
++        var page = await repository.GetTagViewPageAsync(["BIOLOGIE"], TagViewFilterType.All, 1, 25);
++        Assert.NotNull(page);
++        Assert.Equal(2, page.TotalCount);
++        var rattache = Assert.Single(page.Items, m => m.MailId == temoin);
++        Assert.True(rattache.HasMedicalDocuments);
++        Assert.Equal(0, rattache.PendingIntegrationsCount);
++        var courrier = Assert.Single(page.Items, m => m.MailId == enAttente);
++        Assert.True(courrier.HasMedicalDocuments);
++        Assert.NotNull(courrier.Content);
++        var document = Assert.Single(courrier.Content.MedicalDocuments);
++        Assert.Equal(documents[enAttente].Id, document.Id);
++        Assert.Equal(1, courrier.PendingIntegrationsCount);
++    }
++}
+
+```
+
+`dotnet test tests/mss.mail.infrastructure.tests --filter FullyQualifiedName=mss.mail.infrastructure.tests.BugHunterRattachementVueBiologieTests.BiologieCompteLeDocumentEncoreARattacherCommeLaReception`
+
+Avant correction, deux échecs attendus et observés sur 229d86c661bf50fcd59490f50f394a4045422a98. Assertion relevée « Assert.Equal() Failure: Values differ
+Expected: 1
+Actual:   0 ».
+
+### Preuve 2 — « Mails du patient » (BH-a1b6aa32086b718f, ancienne task-619)
+
+Test mss.mail.infrastructure.tests.BugHunterSuiviMailsPatientTests.FiltrerLesMailsDuPatientConserveLeNombreAAcquitter dans tests/mss.mail.infrastructure.tests/BugHunterSuiviMailsPatientTests.cs, à ajouter tel quel au dépôt api-mail (données synthétiques) :
+
+```diff
+diff --git a/tests/mss.mail.infrastructure.tests/BugHunterSuiviMailsPatientTests.cs b/tests/mss.mail.infrastructure.tests/BugHunterSuiviMailsPatientTests.cs
+new file mode 100644
+index 00000000..b15ee423
+--- /dev/null
++++ b/tests/mss.mail.infrastructure.tests/BugHunterSuiviMailsPatientTests.cs
+@@ -0,0 +1,75 @@
++using HealthPlatform.Dtos.Mss;
++using Microsoft.Extensions.Logging.Abstractions;
++using mss.mail.application.Helpers;
++using mss.mail.application.Services.Implementation;
++using mss.mail.application.Services.Interfaces;
++using mss.mail.domain.Enums;
++using mss.mail.Domain.Entities.MailDb;
++using mss.mail.infrastructure.tests.Helpers;
++using mss.mail.Infrastructure.Repositories.MailDb;
++using NSubstitute;
++
++namespace mss.mail.infrastructure.tests;
++
++public sealed class BugHunterSuiviMailsPatientTests
++{
++    [Fact]
++    public async Task FiltrerLesMailsDuPatientConserveLeNombreAAcquitter()
++    {
++        var ct = TestContext.Current.CancellationToken;
++        using var db = TestDbContextFactory.Create();
++        var boite = new UserContextInfo { Email = "dr.exemple@exemple.test" };
++        using var mails = new MailRepository(db, boite, NullLogger<MailRepository>.Instance);
++        using var fiches = new PatientRepository(db, boite, NullLogger<PatientRepository>.Instance);
++        var patients = new PatientService(fiches, Substitute.For<IAuditService>());
++        var patient = new MailPatient { LastName = "patient-test" };
++        var debut = new DateTime(2026, 12, 10, 0, 0, 0, DateTimeKind.Unspecified);
++        var signalement = BiologyInterpretation.ReadReceived("A");
++
++        MailMedicalDocument Document(int uid, DateTime arrivee) => new()
++        {
++            Patient = patient, DocumentId = $"document-test-{uid}", Date = arrivee, CreatedAt = arrivee,
++            Mail = new Mail
++            {
++                FolderPath = "INBOX", Uid = uid, UidValidity = 7, MessageId = $"message-test-{uid}",
++                FromAddress = boite.Email, SentDate = arrivee, ArrivalDate = arrivee, IsRead = false,
++                HasMedicalDocuments = true, HasBiologyResults = true,
++                MailContents = [new MailContent { ContentType = "text/plain", Body = string.Empty }]
++            },
++            MailMedicalDocumentBiologies =
++            [
++                new MailMedicalDocumentBiology
++                {
++                    Name = "test", PrimaryValue = "test",
++                    InterpretationCode = signalement.Code, IsFlagged = signalement.IsFlagged
++                }
++            ]
++        };
++
++        db.MailboxTrackingStarts.Add(new MailboxTrackingStart
++        {
++            Id = MailboxTrackingStart.SingleRowId, TrackingStart = debut
++        });
++        db.MailFolders.Add(new MailFolder { Path = "INBOX", Name = "INBOX", UidValidity = 7 });
++        db.MailMedicalDocuments.AddRange(Document(11, debut.AddDays(-1)), Document(12, debut.AddDays(1)));
++        await db.SaveChangesAsync(ct);
++        db.ChangeTracker.Clear();
++
++        var nonLus = await patients.GetWithUnreadMailsAsync(5, ct);
++        var ligne = Assert.Single(nonLus);
++        Assert.Equal(patient.Id, ligne.PatientId);
++        Assert.Equal(2, ligne.UnreadCount);
++        var reception = await mails.GetMailsByUidsAsync("INBOX", [11u, 12u], MailBuildType.Header);
++        Assert.True(reception[11].HasAbnormalBiology);
++        Assert.Equal(0, reception[11].PendingBiologyAcksCount);
++        Assert.Equal(1, reception[12].PendingBiologyAcksCount);
++
++        var page = await patients.GetMailsByPatientIdAsync(patient.Id, 0, 20, ct);
++        Assert.Equal(2, page.TotalCount);
++        var historique = Assert.Single(page.Items, m => m.Uid == 11 && m.FolderPath == "INBOX");
++        Assert.Equal(0, historique.PendingBiologyAcksCount);
++        var suivi = Assert.Single(page.Items, m => m.Uid == 12 && m.FolderPath == "INBOX");
++        Assert.Equal(reception[12].MessageId, suivi.MessageId);
++        Assert.Equal(reception[12].PendingBiologyAcksCount, suivi.PendingBiologyAcksCount);
++    }
++}
+
+```
+
+`dotnet test tests/mss.mail.infrastructure.tests --filter FullyQualifiedName=mss.mail.infrastructure.tests.BugHunterSuiviMailsPatientTests.FiltrerLesMailsDuPatientConserveLeNombreAAcquitter`
+
+Avant correction, deux échecs attendus et observés sur 229d86c661bf50fcd59490f50f394a4045422a98. Assertion relevée « Assert.Equal() Failure: Values differ
+Expected: 1
+Actual:   0 ».
+
+## Analyse technique
+
+> Analyses d’origine de BugHunter. Les numéros de ligne sont ceux de sa version (`229d86c6`) et ont bougé depuis.
+
+### Vue par étiquette
+
+Dans api-mail, MailController.GetTagViewPageAsync (GET /api/v1/mail/tags/emails?tag=BIOLOGIE&filter=all&page=1&pageSize=25) appelle ServiceImplementation puis ImapService. MailRepository.cs:3749-3797 appelle HydrateTagListAsync. La projection des lignes 1803-1819 omet PatientId. BuildTagMailDto (3896-3956) copie HasMedicalDocuments sans calculer le compteur, contrairement à ApplyBulkContent (2867). Les compléments de traitement et d’attribution ne recalculent pas ce champ (MailHandlingService.cs:32-51 et MailAssignmentService.cs:122-148). Le test exécute AddNewMail et les deux lectures réelles avec EF Core InMemory. Il prépare directement le lien du témoin. Les documents synthétiques sont fournis après l’étape d’analyse. L’analyse HPRIM, la pile HTTP, PostgreSQL et les clients n’ont pas été exécutés. Le préremplissage d’expéditeur et de signature n’intervient pas dans ce calcul.
+
+Contrat vérifié dans dtos-mss/MailDto.cs:55-62, MailDto.PendingIntegrationsCount. api-mail/src/Infrastructure/Repositories/MailDb/MailRepository.cs:384-390,1353-1354,2864-2867, AddMailContentAndMedicalDocumentsAsync, PopulateMailContentAsync et ApplyBulkContent. Invariant — Chaque liste doit compter, pour un même courrier, les documents sans rattachement à un patient. Avec des documents présents, zéro signifie que tous sont rattachés.
+
+### « Mails du patient »
+
+Le point de départ est la date de boîte de MailboxTrackingService. Le test fixe sa valeur en mémoire. MailRepository.GetMailsByUidsAsync enrichit la page en une opération groupée (MailRepository.cs:1775). PatientsController.GetMailsPageAsync (src/Api/Controllers/V1/PatientsController.cs:249-272) renvoie la page de PatientService.GetMailsByPatientIdAsync (src/Application/Services/Implementation/PatientService.cs:163-166). PatientRepository.cs:496-505,585,665-694,728-735 conserve les indicateurs de présence et charge les pièces jointes sans calculer le nombre en attente. Les données en mémoire appartiennent à une seule boîte et à la même génération du dossier. L’essai passe par les dépôts réels et le service patient, avec un substitut pour l’audit. Le contrôleur et le client ont été lus seulement. En Angular, MailStateService.patientPage$ fournit les lignes telles quelles à loadServerPage$. L’absence du badge est une conséquence attendue à vérifier. Aucun lien causal établi avec une bascule, un délai ou un défaut de cache.
+
+Contrat vérifié dans dtos-mss/MailDto.cs:130-133, PendingBiologyAcksCount commande le badge de la ligne. dtos-mss/MailboxDto.cs:346-355 et api-mail/src/Domain/Rules/MessageTracking.cs:42-50 définissent le début du suivi. api-mail/src/Domain/Rules/BiologyAckProgressRule.cs:44-57,63-75 compte le document suivi sans action et exclut le témoin historique. api-mail/src/Infrastructure/Repositories/MailDb/MailRepository.cs:5721-5728,5787-5794 applique cette règle aux en-têtes. Invariant — À boîte, courrier et état inchangés, filtrer sur la fiche ne doit pas faire disparaître du décompte un document signalé, suivi et sans acquittement.
+
+## Pistes de correction
+
+- **Vue par étiquette** (`MailRepository`) : `MedicalDocumentTagListProjection` ne lit pas `PatientId`, et
+  `MapTagMedicalDocument` ne le rend pas. L’ajouter aux deux, puis calculer le compteur dans `BuildTagMailDto` par la règle
+  de la réception (`ApplyBulkContent` : documents dont `PatientId` est nul). Ne pas ajouter d’autre colonne : la projection
+  est volontairement étroite (task-322).
+- **« Mails du patient »** : réutiliser la règle d’acquittement de la réception (`EnrichManyWithBiologyAcksAsync`,
+  `BiologyAckProgressRule`, début du suivi compris), jamais une seconde copie de la règle. Elle est privée à
+  `MailRepository`, la vue patient est servie par `PatientRepository`. L’état de traitement et l’attribution se
+  complètent par `ApplyAsync`, comme pour la vue par étiquette.
+- **Performance** : un nombre fixe de lectures par page, jamais une par courrier. Pas de contenu de document ni de pièce
+  jointe lu (task-429), pagination par la base conservée (task-233).
+- **Courrier de deux patients** : la vue patient n’apporte que les documents de la fiche demandée (ANG-20). Les compteurs
+  de la ligne sont ceux du courrier, comme en réception. Ne pas exposer pour autant les documents de l’autre patient.
+- **Prévention** (règle d’or) : un test qui compare, pour un même courrier, les champs d’état rendus par la réception, la
+  vue par étiquette et la vue patient. Un champ ajouté à une seule liste doit le faire rougir.
+
+## Recette après correction
+
+1. Relever les indications de A, B, C et D en réception, puis dans « Biologie » (A et B, weda2 et mobile) et dans « Mails du
+   patient » (C et D, weda2) : elles sont identiques.
+2. Rattacher le document de A, rouvrir « Biologie » : l’indication a disparu et le nom du patient s’affiche comme rattaché.
+3. « Marquer comme résolu » sur C, recharger : ni la réception ni « Mails du patient » n’indiquent d’acquittement en attente.
+
+## Traçabilité
+
+Finding BH-444f2f4ea4d72dec, investigation 8f24ab0dfa5c48c18691fbcf3ad05be4, unité 1050a5bdb3dfcfc2cf4258f9479c93d1fbe15801203939841ae7a0dad4fbb609, détection 2026-12-26.
+Versions {"api-mail": "229d86c661bf50fcd59490f50f394a4045422a98", "dtos-mss": "db403b16d2e909bc90514bd27e454fa231537e4d"}. Diff et sorties des deux essais dans state/proofs/8f24ab0dfa5c48c18691fbcf3ad05be4.json.
+
+Ancienne task-619, regroupée ici le 2026-12-26 :
+
+Finding BH-a1b6aa32086b718f, investigation 24b7498928f84089bf4eb4823fadc521, unité 1010d15b8b7fb97683784c21b6a30c223198b64ae87b044b20183d55cd15c995, détection 2026-12-26.
+Versions {"api-mail": "229d86c661bf50fcd59490f50f394a4045422a98", "client-angular": "f9d14b317a0fd7ae39c79b5c76364eda18133f28", "client-mobile": "647253e789e84e2e7d467d2c2877b461cb6d9571", "dtos-mss": "db403b16d2e909bc90514bd27e454fa231537e4d"}. Diff et sorties des deux essais dans state/proofs/24b7498928f84089bf4eb4823fadc521.json, state/proofs/e3bcf0de0d67468cbe38ab52ee1997d8.json.
+
+Empreinte BugHunter a1b6aa32086b718f69ae6f626bfc8946d341ee50e3f89f6c6cf2cc243d6ad5cd
+
+## Objectif
+
+La vue par étiquette et « Mails du patient » rendent, pour chaque courrier, les mêmes indications que la boîte de
+réception : documents à rattacher, biologie à acquitter, état de traitement et attribution.
+
+## Definition of Done
+
+- [ ] Les deux preuves BugHunter jouées : rouge avant, vert après.
+- [ ] Test d’intégration de bout en bout de `GET /api/v1/mail/tags/emails` : `pendingIntegrationsCount` (1, 0, et 1 sur 2) et
+      `patientId` du document lus dans la réponse réelle, vu rouge (règle 1b).
+- [ ] Test d’intégration de bout en bout de `POST /api/v1/patients/mails` : acquittement en attente (1 après le début du suivi,
+      0 avant, 0 après « Résolu »), état de traitement et attribution lus dans la réponse réelle, vu rouge (règle 1b).
+- [ ] Test de parité : même courrier, mêmes champs d’état en réception, en vue par étiquette et en vue patient, vu rouge
+      par mutation.
+- [ ] Nombre de lectures SQL par page constant, vérifié sur 1 et sur 25 courriers pour chacune des deux vues.
+- [ ] Courriers, ordre et total des pages inchangés ; un courrier de deux patients n’expose pas les documents de l’autre.
+- [ ] Scénario e2e de la vue par étiquette « Biologie » (créé ou monté de version dans `Api/Mail/e2e/scenarios.yml`) :
+      l’indication « à rattacher » est lue sur la ligne, `mobile: requis`, `angular: requis`.
+- [ ] Scénario e2e de « Mails du patient » (E2E-PATIENT-004 monté de version, ou nouveau) : badge d’acquittement et anneau lus
+      sur la ligne, `angular: requis`, `mobile: non-applicable` (vue absente).
+- [ ] Build et suite complète d’api-mail verts ; build et tests verts des clients touchés.
+- [ ] Prévention consignée (règle d’or).
+
+## Manual Test Plan
+
+Monter la task sur le poste : `/recette task-620`. Se connecter à weda2 et au mobile avec la boîte de test.
+
+1. **Biologie, weda2 puis mobile** : en réception, repérer un courrier de biologie qui indique un document à rattacher.
+   Ouvrir la vue « Biologie », filtre « Tous » : la même ligne porte la même indication, avec le même nombre.
+2. Rattacher ce document à un patient, rouvrir « Biologie » : l’indication a disparu.
+3. **Mails du patient, weda2** : en réception, repérer un courrier rattaché à un patient avec une biologie à acquitter.
+   Au tableau de bord, « Patients avec mails non lus », « Actions », « Filtrer mails sur ce patient » : la ligne porte le
+   même badge et le même anneau.
+4. « Marquer comme résolu », recharger les deux listes : plus aucun acquittement en attente.
+
+Données : deux courriers de biologie récents, l’un non rattaché, l’autre rattaché, signalé, non lu et non acquitté.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : hors couloir — correctif de fiabilité d’une fonctionnalité existante
+- **Vague Ségur** : hors Ségur — aucune exigence nouvelle, comportement existant rétabli
+- **Exigences DSR honorées** : non applicable — aucune exigence DSR nouvelle, comportement existant rétabli
+- **INS** : concerné — le défaut porte sur ce point : la correction le rétablit sans l’élargir (voir Analyse technique)
+- **Authentification PS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Habilitations** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Interop CI-SIS** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Tracé PGSSI-S** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Consentement patient** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Référentiels métier** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+- **Hébergement HDS** : inchangé — aucun nouvel emplacement de données de santé
+- **AIPD / impact RGPD** : inchangé — aucun nouveau traitement de données personnelles
+- **MSSanté** : concerné — le défaut porte sur ce point : la correction le rétablit sans l’élargir (voir Analyse technique)
+- **Sécurité / confidentialité** : inchangé — correctif BugHunter limité au défaut décrit, sans nouvelle donnée, nouveau flux ni nouveau droit
+
+Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-620.md.
+
+Empreinte BugHunter 444f2f4ea4d72dec6dc8faee5a785b511cfaac567a57478b1c2fd66c96ad940c
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-620 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /contre-analyse | ok | 5 min 50 s | — | — | — | élargie, mineur, courant |
+| **Total cycle** | | **5 min 50 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |

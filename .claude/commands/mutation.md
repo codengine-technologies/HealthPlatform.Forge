@@ -2,9 +2,10 @@
 
 Usage : `/mutation {task-id}`. Invoqué par `/sonar` dans le cycle autonome (task-592), avant `/lint-angular`.
 
-Purpose : mesurer, par mutation (Stryker.NET), si les tests unitaires d'api-mail **vérifient** les fichiers de
-production que la task a modifiés, et restituer les survivants des lignes modifiées dans un `## Mutation log`,
-recopié par `/review` dans la PR api-mail. Aucune modification d'api-mail : la mutation tourne dans une copie
+Purpose : mesurer, par mutation (Stryker.NET), si les tests unitaires d'api-mail **vérifient** les méthodes de
+production que la task a modifiées, code métier d'abord et contrôleurs en dernier (task-602), et restituer les
+survivants des lignes modifiées dans un `## Mutation log`, recopié par `/review` dans la PR api-mail.
+Aucune modification d'api-mail : la mutation tourne dans une copie
 jetable (`Tools/mutation/`).
 
 Read `agents/mutation.md` and execute the playbook :
@@ -29,6 +30,8 @@ Tools/timing/step.sh end --task {task-id} --step mutation --status ok
 ## Rules
 
 - Jamais de modification, de commit ni de push dans api-mail.
+- Un survivant se dit « non vu par {projets de tests joués} », jamais « aucun test » : les tests d'intégration ne sont pas
+  joués, et `Application` ne joue que les classes de tests liées aux fichiers mutés.
 - Jamais bloquante : ni `questions/`, ni arrêt de la chaîne, quel que soit le score.
 - Jamais de Stryker lancé à la main dans le clone d'api-mail (faux 0 % sous `xunit.v3.mtp-off`).
 

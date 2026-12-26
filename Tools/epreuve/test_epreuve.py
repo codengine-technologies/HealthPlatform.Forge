@@ -166,5 +166,13 @@ class Filet(unittest.TestCase):
         self.assertEqual(ep.failures('Passed!  - Failed:     0, Passed:     1\n'), [])
 
 
+class MutationTextTests(unittest.TestCase):
+    def test_static_mutants_are_told_apart_from_the_score(self):
+        text = ep.mutation_text({'version': '5.2.0', 'secondes': 1, 'fichiers': {
+            'src/Domain/D.cs': {'counts': {'Killed': 1}, 'static': 5, 'uncompiled': 0, 'survivors': []}}})
+        self.assertIn('| 100,0 % |', text)
+        self.assertRegex(text, r'Mutants statiques, hors score.*`src/Domain/D\.cs` \(5\)')
+
+
 if __name__ == '__main__':
     unittest.main()
