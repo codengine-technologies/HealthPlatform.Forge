@@ -103,7 +103,8 @@ Aucun écran ne change : la validation se fait sur les tests.
 | /start | ok | 40 s | — | — | — | — |
 | /develop | ok | 47 min 16 s | 2 (1 min 38 s) | 16 (42 min 38 s) | — | api-mail 2B/16T |
 | /review-code | ok | 5 min 38 s | 1 (35 s) | 3 (3 min 15 s) | — | api-mail 1B/3T |
-| **Total cycle** | | **53 min 34 s** | **3 (2 min 14 s)** | **19 (45 min 54 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 17 min 55 s | 1 (45 s) | 8 (40 min 39 s) | 2 (1 min 10 s) | 1 itération(s), api-mail 1B/8T |
+| **Total cycle** | | **1 h 11 min** | **4 (3 min 00 s)** | **27 (1 h 26 min)** | **2 (1 min 10 s)** | |
 
 ## Develop log
 
@@ -139,7 +140,7 @@ Aucun écran ne change : la validation se fait sur les tests.
   (consigne du worker). Laissé : l'aide `Archive` privée d'`IdentityVigilanceEndToEndTests`, déjà retirée par task-613.
 - Serena : non utilisé, repli git grep (aucun code de production modifié)
 - frontend-design : sans objet
-- DOD : 7/7 vérifiés
+- DOD : 8/8 vérifiés
 - Vert marqué : api-mail
 - Next step : /review task-614 --code
 
@@ -163,3 +164,25 @@ Aucun écran ne change : la validation se fait sur les tests.
 - Suggestion 2 (task-613 non mergée) : fusion essayée dans une copie jetable, sans conflit ; les 5 tests de bout en bout et les 46 de
   `PatientIdentityCheckTests` y sont verts. Les deux PR peuvent donc se merger dans les deux ordres ; task-613 d'abord reste l'ordre prévu.
 - Hors périmètre, confirmé par le relecteur : `AddPatientMessageDocument` n'a qu'un appelant (`AddNewMail`). À signaler dans la PR.
+
+## Sonar log
+
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 97,5 %, 0 issue nouvelle, 0 hotspot, 0 correctif nécessaire.
+- Phase 2 (legacy) : non jouée (optionnelle) ; la dette existante est inchangée.
+- Build / suite complète avec couverture : verts sur `345eee88`, 8 rapports fusionnés (9 608 verts, 0 échec, 19 ignorés).
+- Baseline : l'analyse de task-613, dont les branches ne sont pas encore mergées. Les écarts de couverture viennent donc aussi
+  du code de task-613, absent de cette branche.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | = |
+| New coverage | 97,4 % | 97,5 % | +0,1 |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | = |
