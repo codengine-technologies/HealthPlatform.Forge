@@ -2,6 +2,7 @@
 
 **Repos**: api-mail, client-mobile, client-angular
 **Couloir**: forge-1
+**Reprises**: 1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -444,6 +445,25 @@ Preuve déplacée : tests/mss.mail.api.tests/BugHunterCompteursRetourBoiteTests.
 - `client-mobile` : build vert, 2602 tests verts. Vert marqué.
 - `client-angular` : build et tests verts (9 tâches Nx sur 13 reprises du cache). Vert marqué.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+Relecteur : `reviewer`, qui concluait APPROVED avec six suggestions. La forge requalifie S3 en bloquant : une clause de la DoD n'est pas prouvée.
+Serena : utilisé (4 recherches), complété par git grep.
+Contrats : api-mcp, client-mobile, client-angular : aucun impact.
+Règle 1b : suppressions (4 chemins), déplacements (2) et lu / non lu ont chacun leur test d'intégration et leur preuve rouge.
+
+#### À corriger par la reprise
+- **B1 (ex S3, bloquant)** : `FolderTree_AfterARefusedDeleteAndARefusedMove_KeepsTheServerCounts` ne peut pas rougir. Si un geste refusé retirait l'arbre, la relecture rendrait les mêmes nombres. Déposer un message par un autre client avant les refus, puis affirmer que l'arbre en cache est encore servi. Vu rouge par mutation.
+- **S1** : `RemoveAsync` rend `false` en panne, sans lever. `ForgetFolderTreeAsync` et `InvalidateMoveCachesAsync` ne journalisent donc rien, contrairement à ce que dit le `## Develop log`.
+- **S2** : une coupure entre le geste IMAP réussi et le retrait laisse l'arbre ancien, et le commentaire de `ForgetFolderTreeAsync` dit le contraire.
+- **S4** : le cache des tests d'intégration est simulé ; écrire cette limite.
+
+#### Arbitrage humain
+Aucun. À signaler dans la PR :
+- **S5** : le STORE de « lu » part en arrière-plan (task-230). Une lecture de l'arbre avant ce STORE rend encore l'ancien nombre.
+- **S6** : une lecture lancée par une autre session avant le geste peut réécrire l'ancien arbre (déjà connu, task-532).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-615 --sync` — ne pas éditer à la main)*
@@ -453,4 +473,5 @@ Preuve déplacée : tests/mss.mail.api.tests/BugHunterCompteursRetourBoiteTests.
 | /start | ok | 1 min 55 s | — | — | — | — |
 | /contre-analyse | ok | 1 min 18 s | — | — | — | élargie, mineur, occasionnel |
 | /develop | ok | 1 h 29 min | 5 (4 min 27 s) | 10 (1 h 17 min) | — | api-mail 3B/8T, client-mobile 1B/1T, client-angular 1B/1T |
-| **Total cycle** | | **1 h 32 min** | **5 (4 min 27 s)** | **10 (1 h 17 min)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 18 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 35 min** | **5 (4 min 27 s)** | **10 (1 h 17 min)** | **0 (0.0 s)** | |
