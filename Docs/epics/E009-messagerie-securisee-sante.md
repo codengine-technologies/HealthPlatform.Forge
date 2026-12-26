@@ -4,7 +4,7 @@
 > **Modèle** : hand-crafted
 > **Version** : 1.95
 > **Auteur** : Pascal Cabanel
-> **Dernière mise à jour** : 2026-12-25 (identité du patient et correction d'un rattachement — task-612)
+> **Dernière mise à jour** : 2026-12-26 (patient connu d'abord par son message — task-613)
 > **Audience** : PO, médecin, direction produit, conformité.
 > **Document frère (vue ingénierie / dette / audit)** : [`E009-Changelogs.md`](./E009-Changelogs.md)
 
@@ -1025,6 +1025,8 @@ Les règles `RG-E009-084` à `RG-E009-089` sont propres à ENS Mon espace santé
 | E009-F014 | 🟢 Implémenté | 100% — CRUD signatures HTML, signature par défaut, éditeurs sur les deux frontends | — |
 | E009-F015 | 🟢 Implémenté | 100% — CRUD modèles par catégorie, 4 endpoints IA, éditeurs sur les deux frontends | — |
 
+**Patient qui écrit avant son premier compte rendu (E009-F002)** — Sa fiche garde son nom entier, et ses comptes rendus suivants s'y rangent seuls (task-613).
+
 **Identité du patient (E009-F002)** — Un document dont le prénom contredit celui de la fiche n'est plus rangé seul : il attend « à intégrer ». Tout document mal rangé se corrige depuis le détail du message, et la correction tient (task-612).
 
 **Résultats de laboratoire (E009-F002)** — Dans un fichier HPRIM, chaque patient garde son compte rendu sous sa propre identité, même si la fin du fichier est incomplète ou si des lignes vides s'y sont glissées (task-611).
@@ -1059,6 +1061,13 @@ Cette synthèse digère l'historique des versions en langage produit. Le détail
 > automatiquement au retour de la connexion », c'est cette description qui fait foi.
 
 ### Fonctionnalités métier
+
+- **v1.128 — Un patient qui vous écrit en premier retrouve ses comptes rendus dans sa fiche** (task-613).
+  - **Son nom reste entier.** Quand un patient inconnu écrit depuis Mon espace santé, sa fiche garde tous les mots de son nom. « Marie LE GALL » n'est plus enregistrée sous « GALL ».
+  - **Ses comptes rendus se rangent seuls.** Le nom du message est provisoire : il est comparé au nom de naissance et au nom d'usage du document. Le premier compte rendu qui concorde fixe le nom de naissance, le prénom et la date de naissance de la fiche.
+  - **Les fiches au nom déjà coupé se corrigent** à l'arrivée du prochain compte rendu qui concorde.
+  - **Au moindre doute, rien n'est rangé.** Un compte rendu au nom d'une autre personne attend « à intégrer », même s'il porte la même INS.
+  - **Ce qui reste à savoir** : les documents déjà « à intégrer » se rangent toujours à la main.
 
 - **v1.127 — Un document ne se range plus dans la fiche d'un proche, et une erreur se corrige toujours** (task-612).
   - **Le prénom est vérifié.** Deux jumeaux partagent le nom et la date de naissance. Si l'expéditeur a confondu leurs identités, le document attend désormais « à intégrer » au lieu d'entrer dans le mauvais dossier. Tous les prénoms du document sont comparés : un seul prénom commun suffit pour le ranger.

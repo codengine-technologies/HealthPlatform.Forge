@@ -418,6 +418,7 @@ Socle + 2 scénarios créés — E2E-PATIENT-007 (task-612, pas encore mergée) 
 | /lint-mobile | ok | 28 s | — | — | — | — |
 | /e2e | ok | 3 min 35 s | — | — | — | e2e ×2 (3 min 14 s) |
 | /review | ok | 40 min 26 s | 2 (38 s) | 5 (37 min 46 s) | — | dtos-mss 1B/0T, api-mail 1B/5T |
+| /tech-writer | ok | 21 s | — | — | — | — |
 | **Total cycle** | | **1 h 46 min** | **25 (9 min 34 s)** | **39 (2 h 21 min)** | **2 (1 min 12 s)** | |
 
 Autres commandes mesurées : lint ×3 (1 min 31 s), nuget-wait ×2 (32 s), restore ×2 (16 s)

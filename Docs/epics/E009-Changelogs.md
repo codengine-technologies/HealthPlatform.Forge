@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques, backlog, dette, audit qualité.
 > **Document frère (vue produit / direction)** : [`E009-messagerie-securisee-sante.md`](./E009-messagerie-securisee-sante.md)
-> **Dernière mise à jour** : 2026-12-25 (v1.127)
+> **Dernière mise à jour** : 2026-12-26 (v1.128)
 >
 > **Continuité de l'historique** : les sauts de numérotation entre task-094,
 > task-153 et task-175 ne sont **pas** un retard de documentation. Sur la plage
@@ -809,6 +809,17 @@
   - changement visible sur le CDA dans weda2 ;
   - conflit d'un fichier de test avec task-391 (#318) : résolu le 2026-10-27 par un merge de `develop` dans la branche, suites et e2e rejoués verts. Mergé le même jour (`api-mail` `3ef4d75e`, `client-mobile` `053ff53a`) ;
   - divergence E2E-MAILBOX-002 signalée « à retirer » par la porte.
+
+### v1.128 — Patient connu par son message : nom entier et comptes rendus rangés — task-613
+
+- PR (`awaiting-human-merge`, **empilées sur task-612**) : [dtos-mss #86](https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/86), [api-mail #450](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/450) (`bfbd4a79`), [client-mobile #165](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/165), [client-angular 12892](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12892). Paquet `HealthPlatform.Dtos.Mss` 675.0.0 (`PatientUsageNames`, `AuditActionType.PatientIdentityConfirmed` = 80). Origine : épreuve du 2026-12-24, constat E3.
+- **Nom affiché** : `PatientMessageHelper.ParseDisplayName` garde tous les mots. `MailPatient.HasDeclaredIdentity` marque une fiche ouverte par un message ; `DeclaredIdentity` la compare au document mot à mot, sans ordre, sur le nom de naissance ou un nom d'usage, et un prénom.
+- **Identité officielle** : le premier document accordé (NIR ou NIA) la fixe dans `MailRepository`, évince la fiche du cache et trace un acte système sans nom ni INS. Migration `20261225223800_DeclaredPatientIdentity` : ajoute la colonne et marque les fiches ouvertes par un message ; aucune suppression.
+- **Bloquant trouvé en revue** : le document accordé sans nom de naissance ou sans prénom n'avait pas de test d'intégration. Ajouté, vu rouge.
+- **Tests** : intégration 1 772, application 5 157, api 1 555, infrastructure 770, domaine 432, mobile 2 612, 0 rouge. Quatre propriétés permanentes de 10 000 tirages (`DeclaredIdentityPropertyTests`). Scénario E2E-PATIENT-008 v1, rouge puis vert sur les deux clients. Épreuve rejouée : cause E3 de 8 écarts à 0.
+- **Qualité** : Quality Gate OK, couverture du nouveau code 97,4 %, 0 issue nouvelle. Mutation : aucun fichier propre à la task mesuré, la borne de 20 min ayant été consommée par ceux de task-612. Revue approuvée après une reprise.
+- **Conventions** : `nom-affiche-non-decoupable`, `cache-evince-par-tous-les-ecrivains`, `borne-de-temps-au-chronometre` (`conventions/csharp.md`).
+- **Reste ouvert** : fiche déjà tronquée à une particule (H1, à trancher au merge) ; document cité par l'acte tracé quand un message porte deux comptes rendus de la même INS (V1) ; deux comptes rendus analysés en même temps (S4) ; forme réelle du nom affiché par Mon espace santé inconnue.
 
 ### v1.127 — Prénom contraire, et retour en arrière sur un document porteur d'une INS — task-612
 
@@ -2201,6 +2212,7 @@ Audit grep complémentaires pour les couches 2 / 2bis / 3 (tasks 021 / 022 / 023
 
 | Task | Apport principal | Règles touchées |
 |------|------------------|-----------------|
+| task-613 | Fiche ouverte par un message : nom entier, comptes rendus suivants rangés, identité fixée par le premier document accordé. [api-mail #450](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/450). | Aucune règle clôturée |
 | task-612 | Prénom comparé au rangement automatique ; « Changer de patient » et « Détacher » pour tout document rattaché, avec une correction qui tient. [api-mail #449](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/449). | Aucune règle clôturée |
 | task-611 | Lecture HPRIM : dernier patient conservé sans marque de fin de fichier, reprise après une fin de fichier intermédiaire, en-tête recalé malgré des lignes vides. [api-mail #448](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/448). | Aucune règle clôturée |
 | task-579 | Remise intégrale des pièces sans nom avec un nom de secours. [api-mail #429](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/429). | Aucune règle clôturée |
