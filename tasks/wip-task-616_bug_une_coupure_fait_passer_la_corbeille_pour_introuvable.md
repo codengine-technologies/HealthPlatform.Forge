@@ -353,7 +353,12 @@ Fichiers visés : `src/Application/Services/Folders/FolderPathGuard.cs`, `src/Ap
 | /review-code | ok | 1 min 04 s | — | — | — | — |
 | /sonar | ok | 46 min 57 s | 1 (1 min 57 s) | 5 (42 min 39 s) | 2 (1 min 21 s) | api-mail 1B/5T |
 | /mutation | skipped | 20 min 08 s | — | — | — | mutation ×1 (20 min 01 s), outillage en échec |
-| **Total cycle** | | **1 h 57 min** | **12 (8 min 04 s)** | **23 (2 h 14 min)** | **2 (1 min 21 s)** | |
+| /lint-angular | ok | 51 s | — | — | — | — |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 3 min 05 s | — | — | — | e2e ×2 (2 min 50 s) |
+| **Total cycle** | | **2 h 01 min** | **12 (8 min 04 s)** | **23 (2 h 14 min)** | **2 (1 min 21 s)** | |
+
+Autres commandes mesurées : lint ×1 (46 s)
 
 ## Branches
 - `api-mail` (pushed) : fix/hpf-task-616-bug-une-coupure-fait-passer-la-corbeille
@@ -447,3 +452,35 @@ B1, S1 et S3 corrigés, aucune récidive.
 | Coverage (projet) | 97,5 % | 97,5 % | 0 |
 | Duplication | 0,2 % | 0,2 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | = |
+
+## Lint log
+
+- `/lint-angular` : `nx affected -t lint` sur `tag:scope:mss`, 0 erreur dès la première passe, aucune correction. Vert de `/develop` (`df51ce50`) toujours valable.
+- `/lint-mobile` : sans objet, client-mobile non touché.
+
+## E2E log
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 49 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 2 min 47 s |
+
+- Phases : mobile — montage 97 s, suite 44 s, parité 1 s, démontage 2 s ; angular — montage partagé, suite 68 s, parité 1 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task
+- Quarantaines : aucune. Divergences ouvertes : aucune.
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+Socle + 1 scénario créé : E2E-MAIL-007
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-MAIL-007 | 1 | headless | Un déplacement refusé par une messagerie injoignable le dit, puis aboutit | ✅ | — |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
