@@ -335,6 +335,12 @@ Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). 
 
 Empreinte BugHunter 9f2d1aa393836d3a7a8a327f606d4de322bb925c16628d92e0b8c0438a0e15b4
 
+## Mutation log
+
+**Mutation : outillage en échec, aucun score** — borne de durée atteinte avant tout résultat. Non bloquant : la chaîne continue.
+
+Fichiers visés : `src/Application/Services/Folders/FolderPathGuard.cs`, `src/Application/Services/Implementation/ImapFolderService.cs`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-616 --sync` — ne pas éditer à la main)*
@@ -346,7 +352,8 @@ Empreinte BugHunter 9f2d1aa393836d3a7a8a327f606d4de322bb925c16628d92e0b8c0438a0e
 | /develop | ok | 46 min 33 s | 11 (6 min 06 s) | 18 (1 h 31 min) | — | api-mail 9B/15T, client-angular 2B/3T |
 | /review-code | ok | 1 min 04 s | — | — | — | — |
 | /sonar | ok | 46 min 57 s | 1 (1 min 57 s) | 5 (42 min 39 s) | 2 (1 min 21 s) | api-mail 1B/5T |
-| **Total cycle** | | **1 h 36 min** | **12 (8 min 04 s)** | **23 (2 h 14 min)** | **2 (1 min 21 s)** | |
+| /mutation | skipped | 20 min 08 s | — | — | — | mutation ×1 (20 min 01 s), outillage en échec |
+| **Total cycle** | | **1 h 57 min** | **12 (8 min 04 s)** | **23 (2 h 14 min)** | **2 (1 min 21 s)** | |
 
 ## Branches
 - `api-mail` (pushed) : fix/hpf-task-616-bug-une-coupure-fait-passer-la-corbeille
