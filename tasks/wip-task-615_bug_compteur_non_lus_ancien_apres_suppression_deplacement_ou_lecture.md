@@ -1,11 +1,13 @@
-# task-615 — [BUG] Après suppression, la réception vide compte encore un non-lu
+# task-615 — [BUG] Le compteur « Non lus » d'un dossier reste ancien après une suppression, un déplacement ou une lecture
 
 **Repos**: api-mail
+**Couloir**: forge-1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
 **Priorité**: **3**
 **Origine**: BugHunter BH-dd3c21ebe1dc8d49 (P2)
+**Contre-analyse**: élargie — 2026-12-26 (mineur, occasionnel)
 
 ## 🩺 Explication métier — Point de vue du médecin
 
@@ -40,14 +42,49 @@ L’essai a relevé un non-lu puis zéro après actualisation, sans vérifier l�
 
 ## Périmètre du correctif
 
-Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-dd3c21ebe1dc8d49).
+Correctif limité au dépôt api-mail, une seule cause (BugHunter BH-dd3c21ebe1dc8d49, élargie par la contre-analyse) :
+un geste sur des messages change les compteurs du serveur, mais l'arbre des dossiers en cache (`RedisKeys.Folder.Metadata`)
+garde les anciens. Gestes couverts : suppression (seule ou groupée, vers la Corbeille ou définitive), déplacement (seul ou
+groupé), passage à « lu » ou « non lu ». Hors périmètre : « suivi » et « répondu », qui ne changent aucun compteur, et le
+nombre total du dossier Envoyés ou Brouillons après un envoi, qu'aucun client n'affiche.
+
+## Contre-analyse (2026-12-26)
+
+Relecture par Claude (`agents/contre-analyse.md`), sur `origin/develop` d'api-mail `229d86c6` (le SHA de la preuve : le
+défaut est toujours présent).
+
+- **Q1 — Déclencheur.** Arbre des dossiers en cache (5 min, `RedisKeys.CacheDurations.FolderMetadata`), geste sur un
+  message, puis nouvelle lecture de l'arbre sans `refresh`. Le changement de boîte de la fiche est inutile : revenir à la
+  messagerie depuis l'accueil suffit (`mss-mail.component.ts:312` côté weda2, `inbox.page.ts:481` côté mobile). La fin
+  d'une synchronisation retire l'arbre (`BackgroundSyncService.cs:350`) et borne donc souvent la durée. Aucune base
+  interrogée, le défaut ne dépend d'aucune donnée. L'écran n'est touché que si la personne a choisi le compteur
+  « Non lus » : le réglage par défaut « À traiter » est recalculé après le cache. **Fréquence : occasionnel.**
+- **Q2 — Effet à l'écran.** Vérifié : la pastille du dossier affiche `folder.unreadCount` en mode « Non lus »
+  (weda2 `mail-state.service.ts` `badgeCount`, mobile `mail-handling.util.ts:25`). Les clients corrigent le nombre
+  eux-mêmes juste après le geste, puis la relecture de l'arbre **remet l'ancien nombre**. Les compteurs de l'accueil
+  lisent `folders/INBOX`, pas l'arbre : ils sont justes. Aucun courrier perdu.
+- **Q3 — Voisins de même cause.** Task-532 a corrigé les seules actions de dossier (`ForgetFolderTreeAsync`). Restent :
+  `ImapService` (`MoveToTrashAsync`, `DeletePermanentlyAsync`, `MoveEmailsToTrashAsync`, `DeleteEmailsFromTrashAsync`),
+  `ImapFolderService` (`MoveEmailAsync`, `BulkMoveEmailsAsync`, par `InvalidateMoveCachesAsync`) et
+  `FlagPropagationService` (lu / non lu, qui ne retire que `folder:status`). Le passage à « lu » est le plus fréquent.
+- **Q4 — Chemin sensible.** Performance (task-229) : le cache de l'arbre évite une lecture IMAP sous le verrou de session.
+  Cette lecture tient aujourd'hui en un aller-retour (0,24 s au banc du 2026-11-08, contre 4,77 s avant task-229).
+  Précautions : un seul retrait par geste, même groupé ; seulement si le compteur a pu changer ; jamais une relecture
+  immédiate de l'arbre ; best-effort, une panne de cache ne défait pas un geste réussi. Ni contrat, ni SQL, ni audit, ni
+  migration.
+- **Q5 — Test fourni.** IMAP, dépôts et cache simulés : c'est une preuve, pas le test de non-régression. `/develop` la
+  reprend, et prouve chaque geste en intégration sur la vraie pile avec l'arbre en cache (modèle :
+  `FolderOperationsEndToEndTests.FolderTree`).
+
+Gravité **mineur**, fréquence **occasionnel** → matrice : **task**. Pas de doublon (task-532 archivée : même cache, autres
+gestes). Verdict : **élargie**.
 
 ## Titre
-[BUG] Après suppression, la réception vide compte encore un non-lu
+[BUG] Le compteur « Non lus » d'un dossier reste ancien après une suppression, un déplacement ou une lecture
 
 ## Sévérité
 MINOR — Fréquence : occasionnel — un médecin qui alterne entre deux messageries peut revenir après avoir supprimé un non-lu, avant la prochaine synchronisation ou l’expiration du cache de cinq minutes. Le parcours de suppression suivi d’un changement de boîte figure dans E2E-MAILBOX-001. Le retour rapide sans actualisation est une condition supplémentaire.
-Écran : non vérifié
+Écran : vérifié dans le code des deux clients (voir Contre-analyse, Q2)
 Effet démontré — les deux lectures de la réception donnent des compteurs différents, sans panne. La seconde boîte conserve le numéro testé. Risque — si le client reprend ce compteur, le médecin pourrait chercher un message absent. Aucune perte de courrier démontrée.
 
 ## Fonctionnalité concernée
@@ -60,7 +97,7 @@ La liste des dossiers renvoie 1 message, 1 non-lu et 0 à traiter. La réception
 
 ## Impact utilisateur et métier
 Fréquence : occasionnel — un médecin qui alterne entre deux messageries peut revenir après avoir supprimé un non-lu, avant la prochaine synchronisation ou l’expiration du cache de cinq minutes. Le parcours de suppression suivi d’un changement de boîte figure dans E2E-MAILBOX-001. Le retour rapide sans actualisation est une condition supplémentaire.
-Écran : non vérifié
+Écran : vérifié dans le code des deux clients (voir Contre-analyse, Q2)
 Effet démontré — les deux lectures de la réception donnent des compteurs différents, sans panne. La seconde boîte conserve le numéro testé. Risque — si le client reprend ce compteur, le médecin pourrait chercher un message absent. Aucune perte de courrier démontrée.
 
 ## Prérequis de reproduction
@@ -82,6 +119,9 @@ La liste des dossiers renvoie 1 message, 1 non-lu et 0 à traiter. La réception
 Dès la première relecture, la réception vide de A compte zéro message et zéro non-lu. « Actualiser » conserve ces valeurs. B garde ses deux messages.
 
 ## Critères d'acceptation
+Pour chaque geste du périmètre, l'arbre étant en cache avant le geste, la lecture suivante de l'arbre sans actualisation
+donne les compteurs du serveur, pour le dossier quitté et pour le dossier d'arrivée. Un geste refusé ne change rien.
+
 La suppression en ligne du numéro 7 de A aboutit avec le statut 200. B conserve deux messages, deux non-lus, deux à traiter et le numéro 7. Au premier retour dans A sans actualisation, l’entrée INBOX de la liste des dossiers compte 0 message, 0 non-lu et 0 à traiter. La réception ouverte ne contient aucun numéro et compte 0 message et 0 non-lu. Après actualisation, les trois compteurs de l’entrée INBOX restent à zéro.
 
 ## Preuve automatisée
@@ -290,6 +330,7 @@ Dans api-mail, MailController.DeleteEmailAsync (src/Api/Controllers/V1/MailContr
 Contrat vérifié dans Dans e2e/scenarios.yml, E2E-FOLDER-008 (1304-1310) documente le compteur de dossier « Non lus », E2E-TRIAGE-001 (1933-1941) le réglage par défaut « À traiter » et E2E-INBOX-001 (130-136) le filtre « Tous ». E2E-FOLDER-005 (1244-1247) et tests/mss.mail.integration.tests/UseCases/FolderOperationsEndToEndTests.FolderTree.cs:9-11,66-80 illustrent le chargement préalable pour les actions de dossier. E2E-MAILBOX-001 (1507-1516) prévoit un changement pendant le délai d’annulation et une suppression limitée à la réception d’origine. La confirmation avant B et le retour immédiat dans A suivent la preuve fournie, BugHunterCompteursRetourBoiteTests.cs:53-77. Dans src/Api/Controllers/V1/MailController.cs:218-244,284-303,316-332,1365-1400 figurent les deux lectures, l’actualisation, le recalcul des compteurs de travail et la suppression unitaire. Les deux lectures reprennent les mêmes compteurs IMAP dans src/Application/Helpers/ImapHelper.cs:74-83 et src/Application/Services/Implementation/ImapService.cs:905-914. La durée du cache et son invalidation à la synchronisation figurent dans src/Application/Constants/RedisKeys.cs:292 et src/Application/Services/Implementation/BackgroundSyncService.cs:341-352. Invariant — Après la suppression réussie du seul message, sans autre modification, la liste des dossiers et la réception ouverte doivent toutes deux compter zéro message et zéro non-lu.
 
 ## Pistes de correction
+Précautions de la contre-analyse (Q4) : un seul retrait par geste, best-effort, aucune relecture immédiate de l'arbre.
 Vérifier que la suppression unitaire réussie rend aussi les compteurs de l’arborescence de la boîte courante à jour. Comparer avec ForgetFolderTreeAsync, déjà utilisé pour les actions de dossier.
 
 ## Recette après correction
@@ -300,12 +341,16 @@ Finding BH-dd3c21ebe1dc8d49, investigation f5016b2ba2f64f119fc6d1c490b35d09, uni
 Versions {"api-mail": "229d86c661bf50fcd59490f50f394a4045422a98", "dtos-mss": "db403b16d2e909bc90514bd27e454fa231537e4d"}. Diff et sorties des deux essais dans state/proofs/f5016b2ba2f64f119fc6d1c490b35d09.json, state/proofs/8c17e5131964450aaa895b943496bfbe.json, state/proofs/f38c11a7b87f4bd7932553ffe3ed61c3.json.
 
 ## Objectif
+Après une suppression, un déplacement ou un passage à « lu » / « non lu », le compteur « Non lus » des dossiers est juste
+dès la lecture suivante, sans « Actualiser ». Cas de la fiche d'origine :
 Dès la première relecture, la réception vide de A compte zéro message et zéro non-lu. « Actualiser » conserve ces valeurs. B garde ses deux messages.
 
 ## Definition of Done
 - [ ] Reprendre mss.mail.api.tests.BugHunterCompteursRetourBoiteTests.ApresSuppressionLaReceptionVideNeComptePlusLeNonLuAuRetour, prouver le rouge initial et le vert après correction.
 - [ ] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
 - [ ] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
+- [ ] Tests d'intégration sur la vraie pile, arbre en cache avant le geste, vus rouges : suppression seule, suppression groupée, suppression définitive (Corbeille), déplacement seul, déplacement groupé, lu puis non lu ; et un geste refusé qui laisse l'arbre inchangé.
+- [ ] « Suivi » ne retire pas l'arbre du cache (test unitaire).
 - [ ] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
 - [ ] Vérifier les critères ci-dessus et consigner la prévention.
 
@@ -342,3 +387,18 @@ Reprendre la recette avec le cache rempli avant la suppression. Accepter si les 
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-615.md.
 
 Empreinte BugHunter dd3c21ebe1dc8d49a715a5b8dbd2f43c85ed0fc1e5336371f6a12e74add101fa
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-615 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 55 s | — | — | — | — |
+| /contre-analyse | ok | 1 min 18 s | — | — | — | élargie, mineur, occasionnel |
+| **Total cycle** | | **3 min 13 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-611-hprim-ne-perdre-aucun-patient-et-ne (task-611 en archived-) → develop @229d86c6.
+
+- `api-mail` (pushed) : fix/hpf-task-615-bug-compteur-non-lus-ancien-apres
