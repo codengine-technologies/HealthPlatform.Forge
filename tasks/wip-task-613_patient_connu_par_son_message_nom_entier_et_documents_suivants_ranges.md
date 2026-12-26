@@ -321,6 +321,26 @@ Suggestions corrigées après l'approbation, donc relues par la validation final
 | Duplication | 0,2 % | 0,2 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | = |
 
+## Mutation log
+
+**Mutation : 66,7 %** (partiel : borne de durée atteinte) — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `41e9885a` (base `origin/develop`)
+- Projets de tests : `mss.mail.api.tests`, `mss.mail.application.tests` (tests d'intégration hors périmètre)
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 1201 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Api/Controllers/V1/MedicalDocumentsController.cs` | 36 | 17 | 1 | 66,7 % | 0 |
+| `src/Api/DependencyInjection.cs` | 0 | 0 | 0 | — | 0 |
+
+Non mutés (borne de durée) : `src/Application/Helpers/DeclaredIdentity.cs`, `src/Application/Helpers/IdentityTraits.cs`, `src/Application/Helpers/PatientIdentityCheck.cs`, `src/Application/Helpers/PatientMessageHelper.cs`, `src/Application/Models/PatientAttachment.cs`, `src/Application/Services/Implementation/CdaParsingService.cs`, `src/Application/Services/Implementation/PatientService.cs`, `src/Application/Services/Interfaces/IPatientService.cs`, `src/Application/Services/Repository/IPatientRepository.cs`, `src/Domain/Entities/MailDb/MailPatient.cs`, `src/Domain/Entities/MailDb/ManualPatientAttachment.cs`, `src/Domain/Rules/DocumentAnchor.cs`, `src/Infrastructure/Persistance/MailDataContext.cs`, `src/Infrastructure/Repositories/MailDb/ActiveMedicalDocuments.cs`, `src/Infrastructure/Repositories/MailDb/DocumentWorkStateRelinker.cs`, `src/Infrastructure/Repositories/MailDb/MailRepository.WorkStates.cs`, `src/Infrastructure/Repositories/MailDb/MailRepository.cs`, `src/Infrastructure/Repositories/MailDb/PatientRepository.cs`.
+
+Aucun survivant sur les lignes modifiées.
+
+Autres survivants (reste des fichiers modifiés) : 18.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-613 --sync` — ne pas éditer à la main)*
@@ -331,6 +351,7 @@ Suggestions corrigées après l'approbation, donc relues par la validation final
 | /develop | ok | 19 min 26 s | 22 (7 min 16 s) | 25 (1 h 01 min) | — | dtos-mss 2B/0T, api-mail 17B/20T, client-mobile 1B/3T, client-angular 2B/2T, suggestions N1 N2 après approbation |
 | /review-code | ok | 2 min 07 s | — | — | — | — |
 | /sonar | ok | 17 min 50 s | 1 (1 min 39 s) | 9 (42 min 11 s) | 2 (1 min 12 s) | 1 itération(s), api-mail 1B/9T |
-| **Total cycle** | | **40 min 32 s** | **23 (8 min 55 s)** | **34 (1 h 43 min)** | **2 (1 min 12 s)** | |
+| /mutation | ok | 20 min 06 s | — | — | — | mutation ×1 (20 min 02 s), partiel |
+| **Total cycle** | | **1 h 00 min** | **23 (8 min 55 s)** | **34 (1 h 43 min)** | **2 (1 min 12 s)** | |
 
 Autres commandes mesurées : lint ×1 (23 s), nuget-wait ×2 (32 s), restore ×2 (16 s)
