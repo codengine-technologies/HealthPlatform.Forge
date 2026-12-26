@@ -496,6 +496,26 @@ Suggestions, prises dans le commit de nettoyage qui suit :
 #### Arbitrage humain
 Aucun.
 
+## Sonar log
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 100 %, 0 issue, 0 correction nécessaire.
+- Avant l'analyse, suggestions R1 à R3 de la revue appliquées (747ac0b8 : deux commentaires, un niveau de journal).
+- Phase 2 (legacy) : non jouée (optionnelle, hors du périmètre de ce correctif).
+- Build / tests : ✓ verts en Release avec couverture (9 635 réussis, 19 ignorés, 0 échec).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 98,9 % | 100 % | +1,1 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
+| Duplication | 0,2 % | 0,2 % | 0 pt |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-615 --sync` — ne pas éditer à la main)*
@@ -506,4 +526,5 @@ Aucun.
 | /contre-analyse | ok | 1 min 18 s | — | — | — | élargie, mineur, occasionnel |
 | /develop | ok | 1 h 10 min | 25 (11 min 43 s) | 32 (2 h 15 min) | — | api-mail 23B/30T, client-mobile 1B/1T, client-angular 1B/1T |
 | /review-code | ok | 1 min 58 s | — | — | — | — |
-| **Total cycle** | | **1 h 15 min** | **25 (11 min 43 s)** | **32 (2 h 15 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 45 min 23 s | 1 (1 min 53 s) | 5 (41 min 08 s) | 2 (1 min 20 s) | 1 itération(s), api-mail 1B/5T |
+| **Total cycle** | | **2 h 01 min** | **26 (13 min 37 s)** | **37 (2 h 56 min)** | **2 (1 min 20 s)** | |
