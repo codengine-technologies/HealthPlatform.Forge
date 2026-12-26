@@ -1,11 +1,14 @@
 # task-616 — [BUG] Une coupure fait passer la Corbeille pour introuvable
 
-**Repos**: api-mail
+**Repos**: api-mail, client-angular
+**Reprises**: 1
+**Couloir**: forge-2
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
 **Priorité**: **3**
 **Origine**: BugHunter BH-9f2d1aa393836d3a (P2)
+**Contre-analyse**: registre — 2026-12-26 (mineur, rare) ; décision humaine du 2026-12-26 : développer, élargie au constat voisin weda2
 
 ## 🩺 Explication métier — Point de vue du médecin
 
@@ -39,6 +42,30 @@ Lors de l’essai simulé, la coupure a donné la même réponse qu’un dossier
 ## Périmètre du correctif
 
 Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-9f2d1aa393836d3a).
+
+## Contre-analyse (2026-12-26)
+
+Relecture du code sur `origin/develop` d'api-mail (229d86c6, le SHA de la preuve) : le défaut de code est réel. `ImapFolderService.IsPersonalFolderAsync` (`ImapFolderService.cs:213-217`) change une coupure en `Error`, et `FolderPathGuard.EnsureKnownAsync` (`FolderPathGuard.cs:61-75`) lit tout échec autre que `Unavailable` comme un dossier absent.
+
+- **Q1 — Déclencheur.** Il faut deux conditions à la fois. (1) Le dossier visé est affiché mais absent de la table des dossiers. La liste est mise en cache puis enregistrée dans la même requête (`ImapService.cs:289,304`), donc la fenêtre va d'une écriture à l'autre ; elle ne dure (cache de 5 min, `RedisKeys.cs:292`) que si l'enregistrement en base a échoué. Un dossier créé dans l'application est enregistré aussitôt (`ImapFolderService.cs:408`). INBOX n'est jamais vérifiée. (2) La messagerie coupe pendant la seule lecture de contrôle, après une connexion réussie ou réutilisée ; si la connexion elle-même échoue, le 503 est déjà rendu. Comptage sur les 4 bases de boîte de la VM de ce couloir (41 messages) : 0 message dont le dossier manque dans la table. Échantillon petit, indicatif seulement. Fréquence : **rare** (la coupure seule est occasionnelle, sa rencontre avec une ligne absente est une double condition).
+- **Q2 — Effet à l'écran** (code lu, écran non joué). Aucun client n'annonce « Corbeille introuvable » pour le geste décrit, le déplacement d'un seul message :
+  - mobile : le message revient dans la liste avec « Le déplacement n'a pas pu aboutir. », quel que soit le statut (`mail-list.component.ts:285-287`, `mail-detail.component.ts:855-858`) ;
+  - weda2, menu « Déplacer » : rien ne s'affiche, ni en 404 ni en 503 `MAIL_SERVER_UNAVAILABLE` (`mail-detail.component.ts:2639` sans gestion d'erreur ; `error.interceptor.ts:102-168` ; `global-error.handler.ts`, `getUserMessage`). Le message reste à sa place ;
+  - weda2, glisser-déposer : « Le déplacement a échoué. Veuillez réessayer. » dans les deux cas (`mail-list.component.ts:1690`) ;
+  - Blazor : message d'échec fixe (`MailDetailComponent.razor:895`).
+
+  Seul le déplacement **groupé** du mobile affiche le détail rendu par le serveur (`inbox.page.ts:1412`), donc « Folder not found. ». Le correctif d'api-mail seul ne changerait rien à l'écran pour le geste de la fiche.
+- **Q3 — Voisins de même cause.** Le contrôle est commun : déplacement groupé, création d'un sous-dossier (`MailController.cs:2081,2214`) et toutes les routes `[KnownFolder]` (`KnownFolderAttribute.cs:27`). Dans le même `if`, une session PSC expirée (`Unauthorized`) devient aussi un 404, sous la même condition de ligne absente ; l'annulation de la requête également, au lieu de 499. `ImapFolderService.GetFoldersAsync` et `ExecuteFolderSearchAsync` ont le même `catch` qui perd la panne.
+- **Q4 — Chemin sensible.** Cette garde protège l'accès aux dossiers hors de la boîte (task-474) : un correctif doit rester fermé, donc refuser aussi en cas de panne. Rendre le 401 au lieu du 404 touche le rafraîchissement de session des clients.
+- **Q5 — Test fourni.** Contrôleur et gestionnaire d'erreurs appelés en mémoire, dépôt de dossiers simulé, sans HTTP ni PostgreSQL : c'est une preuve, pas le test de non-régression (règle 1b).
+
+**Gravité** : mineur (aucune perte, le geste se refait). **Fréquence** : rare. **Issue de la matrice** : registre. **Verdict** : registre. Aucun doublon trouvé (tasks et registre).
+
+**Si le défaut est repris** : dans `IsPersonalFolderAsync`, laisser remonter l'annulation et classer la coupure par `MailServerOutage.IsUnreachable` en `MailServerOutage.Unreachable<bool>()` ; dans la garde, ne répondre 404 que sur une lecture aboutie. Preuve par `ScriptedImapClientWrapperFactory.CutSession`, ligne de dossier absente de la vraie base.
+
+**Constat voisin, entré dans cette fiche (décision humaine du 2026-12-26)** : dans weda2, l'échec d'un déplacement par le menu (un message ou plusieurs, `mail-detail.component.ts:2639`, `mail-list.component.ts:1398-1403`) n'affiche rien, quelle que soit la cause codée par api-mail. Il ne dépend pas de la ligne absente, donc un médecin a plus de chances de le rencontrer.
+
+**À corriger avec cette task** : dans weda2, un déplacement par le menu qui échoue (un message ou plusieurs) dit au médecin que le déplacement n'a pas abouti, avec le message adapté à la cause renvoyée par api-mail (serveur injoignable, dossier introuvable, autre échec), comme le glisser-déposer. Preuve par spec de composant, vue rouge sur le code d'avant.
 
 ## Titre
 [BUG] Une coupure fait passer la Corbeille pour introuvable
@@ -307,3 +334,63 @@ Sur le service simulé, comparer les trois réponses pour le message 7 de INBOX.
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-616.md.
 
 Empreinte BugHunter 9f2d1aa393836d3a7a8a327f606d4de322bb925c16628d92e0b8c0438a0e15b4
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-616 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /correctif | skipped | 40 s | — | — | — | bascule /develop : deux défauts |
+| /contre-analyse | ok | 1 min 37 s | — | — | — | registre, mineur, rare |
+| /develop | ok | 1 h 08 min | 9 (4 min 49 s) | 14 (48 min 44 s) | — | api-mail 8B/12T, client-angular 1B/2T |
+| /review-code | changes | 3 min 16 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 14 min** | **9 (4 min 49 s)** | **14 (48 min 44 s)** | **0 (0.0 s)** | |
+
+## Branches
+- `api-mail` (pushed) : fix/hpf-task-616-bug-une-coupure-fait-passer-la-corbeille
+- `client-angular` (pushed, TFS) : fix/hpf-task-616-bug-une-coupure-fait-passer-la-corbeille — depuis feature/nova-mss-weda-integration
+
+## Develop log
+
+- **Mode** : demandé en `/correctif` (décision humaine du 2026-12-26), basculé en `/develop` avant tout code. Condition non tenue : « un seul défaut ». La fiche élargie en porte deux, de causes distinctes, dans deux dépôts (statut perdu dans api-mail, échec sans message dans weda2). Le champ `**Correctif léger**` n'a pas été posé.
+- **Lectures avant le code** : `conventions/csharp.md` (« Panne de messagerie »), `conventions/angular.md`, `conventions/e2e.md` ; écrans qui consomment les routes touchées : mobile (échec déjà annoncé, texte fixe ou explication du serveur), Blazor (texte d'échec fixe), weda2 (menus muets, glisser-déposer au texte fixe) ; api-mcp n'appelle aucune route de déplacement.
+- Serena : indisponible (serveur intermittent), repli git grep
+- frontend-design : appliqué (libellés : une phrase dit ce qui n'a pas abouti, la cause et quoi faire ; aucun écran, style ni couleur nouveaux)
+- **api-mail** : la garde des dossiers ne répond 404 que sur une lecture aboutie. Coupure → 503 `MAIL_SERVER_UNAVAILABLE`, avec le texte fixe des lectures ; session PSC expirée → 401 ; annulation → 499 ; autre échec → 500. L'accès reste refusé dans tous les cas (task-474).
+- **client-angular** : les deux menus et le glisser-déposer partagent `core/utils/move-error.util.ts` (messagerie injoignable, message ou dossier introuvable, autre échec). Le 404 de l'API ne dit pas toujours lequel manque : le texte cite les deux.
+- **Contrats** (`contract_impact.py check`, sortie 0) :
+  - api-mcp : aucun impact
+  - client-mobile : aucun impact
+  - client-angular : aucun impact
+- **Preuves rouges puis vertes** :
+  - Preuve déplacée : `BugHunterVerificationCorbeilleTests` → `Controllers/V1/FolderVerificationOutageTests.cs`, même méthode. Rouge : « attendu 503 MAIL_SERVER_UNAVAILABLE, obtenu 404 NOT_FOUND ».
+  - Unitaires api-mail : 6 rouges avant correctif (`FolderPathGuardTests`, `ImapFolderServiceTask474Tests`). Le test qui figeait l'annulation en `Error` affirme désormais qu'elle remonte (règle 12).
+  - Intégration (`FolderOperationsEndToEndTests.FolderGuardOutage.cs`, vraie pile HTTP, Dovecot, PostgreSQL) : déplacement seul, groupé, création de sous-dossier et lecture d'un dossier reçoivent 503 (rouge : 404), puis aboutissent une fois la session rendue ; annulation 499 (rouge : 404) ; session PSC expirée 401 (rouge : 404 ; seule la connexion à l'opérateur y est simulée, le Dovecot du banc n'ayant pas de session PSC).
+  - Composants weda2 : 3 causes × 3 entrées, 8 rouges avant correctif.
+  - E2E-MAIL-007 v1 : vert ; rouge avec l'ancien composant de lecture, puis avec l'ancien composant de liste.
+- **Passe qualité** : `bulkMoveToFolder` et le glisser-déposer fusionnés en `moveMails` ; attente 499 partagée entre deux tests ; commentaires allégés. Écartés, hors périmètre : partager `ReadFailure` entre `ImapService`, `MailExportService` et `ImapFolderService` ; une fabrique commune des notifications d'échec ; ne pas relire la liste après un 503.
+- **Vu, non corrigé** : une coupure **pendant** le déplacement lui-même (dossier déjà connu) rend toujours 500, donc « Le déplacement a échoué. Veuillez réessayer. ». `ImapFolderService.GetFoldersAsync` et `ExecuteFolderSearchAsync` perdent aussi la panne ; aucune route ne les appelle (recherche `git grep`).
+- **Suites** : client-angular vert (suite complète, build de production). api-mail : 4 projets sur 5 verts au premier passage (intégration : 1 755 verts, 18 ignorés). Un rouge dans `mss.mail.application.tests` : `Sanitize_AFlatBodyOfManySiblings_IsReadInLinearTime`, test de durée sans lien avec la task, mesuré à 13,8 s pendant que la suite Angular tournait en parallèle. Projet rejoué en entier, seul, mêmes binaires : 5 103 verts, 1 ignoré.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : `reviewer`. Serena : utilisé (6 recherches), complété par `git grep` pour les harnais d'intégration.
+Contrats : api-mcp, client-mobile, client-angular, aucun impact. Code de production jugé correct des deux côtés.
+Prouvés par test d'intégration vu rouge : 503 sur déplacement seul, groupé, création de sous-dossier et lecture ; 499 ; 401. weda2 : E2E-MAIL-007 v1.
+
+#### À corriger par la reprise
+
+- **B1 (bloquant, règle 1b)** : deux autres statuts changés par la task n'ont qu'un test unitaire : échec de lecture autre qu'une coupure → 500 au détail fixe, et refus typé de la connexion (`MAIL_SERVER_AUTH_REFUSED` → 503, identité PSC → 403). Avant : 404. Tests d'intégration à ajouter, vus rouges, et changement à citer au Develop log.
+- **S1 (non bloquant)** : sur un 500, `errorInterceptor` affiche déjà un message ; le menu de weda2 en ajoute un second.
+- **S3 (non bloquant)** : la création de sous-dossier rejouée n'affirme que le 200, pas l'existence du dossier.
+
+#### Notés, non corrigés
+
+- **S2** : sélection sur plusieurs dossiers, « n'a pas abouti » peut être inexact si un dossier est passé avant l'échec d'un autre. Préexistant au glisser-déposer.
+
+#### Arbitrage humain
+
+- Une coupure **pendant** le déplacement lui-même (dossier déjà connu) rend toujours 500 : le médecin lit « Le déplacement a échoué », sans la cause. Hors périmètre de la fiche. Recommandation : une task de suite.
