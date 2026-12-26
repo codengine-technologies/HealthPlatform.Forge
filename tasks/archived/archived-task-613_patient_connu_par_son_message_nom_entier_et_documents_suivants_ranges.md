@@ -422,3 +422,17 @@ Socle + 2 scénarios créés — E2E-PATIENT-007 (task-612, pas encore mergée) 
 | **Total cycle** | | **1 h 46 min** | **25 (9 min 34 s)** | **39 (2 h 21 min)** | **2 (1 min 12 s)** | |
 
 Autres commandes mesurées : lint ×3 (1 min 31 s), nuget-wait ×2 (32 s), restore ×2 (16 s)
+
+## Merged
+
+2026-12-26 15:58, `/merge 613 --i-tested`.
+
+| Repo | PR | Squash | CI |
+|---|---|---|---|
+| dtos-mss | #86 | `5d39b2ab` | https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/actions/runs/51963960673 |
+| api-mail | #450 | `9b4bb69f` | https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/51963981187 |
+| client-mobile | #165 | `95b2d3d1` | https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/51964001990 |
+| client-angular | 12892 | `7170ab1b` | Azure DevOps |
+
+Branches resynchronisées juste avant (task-612 et task-614 mergées) : contenu de task-613 inchangé. Suite complète d'api-mail
+rejouée sur l'assemblage `97506ab5` : 9 696 verts, 17 ignorés, 0 rouge. Parcours e2e non rejoués.
