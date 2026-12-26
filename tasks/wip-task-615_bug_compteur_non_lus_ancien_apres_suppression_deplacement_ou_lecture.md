@@ -403,7 +403,7 @@ Empreinte BugHunter dd3c21ebe1dc8d49a715a5b8dbd2f43c85ed0fc1e5336371f6a12e74add1
 - `api-mail` (34f0686a, dabdb528, f401702d) : `MailCacheEviction.RemoveFolderTreeEntryAsync` retire l'arbre des dossiers en cache, à la fin
   de chaque geste qui change un compteur : 4 chemins de suppression (`ImapService`), déplacement seul et groupé
   (`ImapFolderService.InvalidateMoveCachesAsync`), lu / non lu (`FlagPropagationService`, si `InvalidatesCounters`).
-  Au mieux : un échec du cache est journalisé, jamais remonté au geste.
+  Au mieux : un échec du cache est journalisé (vrai depuis la reprise 1), jamais remonté au geste.
 - `client-mobile` (21d796e) et `client-angular` (1e6cb8f2) : scénario E2E-FOLDER-010 seulement, aucun code applicatif.
 - Catalogue `e2e/scenarios.yml` : E2E-FOLDER-010 v1, requis sur les deux clients.
 
@@ -417,7 +417,7 @@ Tests de `UseCases/FolderOperationsEndToEndTests.FolderTreeMessages.cs`, vraie p
 | Suppression définitive, seule et groupée (Corbeille) | `FolderTree_AfterDeletingFromTheTrash…` | code d'avant ; mutation du site 1 (3,3 attendu, 4,4 lu) ; mutation du site 3 (1,1 attendu, 3,3 lu) |
 | Déplacement seul et groupé | `FolderTree_AfterMovingMessages…` | code d'avant ; mutation de `InvalidateMoveCachesAsync` |
 | Lu puis non lu | `FolderTree_AfterReadingThenUnreading…` | mutation de `FlagPropagationService` (3,2 attendu, 3,3 lu), file du harnais vidée avant lecture |
-| Geste refusé : arbre inchangé | `FolderTree_` (geste refusé) | garde de non-régression, vert avant et après, attendu |
+| Geste refusé : arbre inchangé | `FolderTree_AfterARefusedDeleteAndARefusedMove_StillServesTheCachedTree` | mutations, voir « Reprise 1 » |
 
 - Unitaires : `ImapServiceFolderTreeCacheTests`, `ImapFolderServiceSuccessTests`, `FlagPropagationServiceTests` (« Suivi » ne retire pas l'arbre), rouges sous les mêmes mutations.
 - E2E-FOLDER-010, montage `--serve-only` : les 4 appels de suppression retirés, rouge sur les deux clients sur « au retour, la pastille
@@ -445,6 +445,23 @@ Preuve déplacée : tests/mss.mail.api.tests/BugHunterCompteursRetourBoiteTests.
 - `client-mobile` : build vert, 2602 tests verts. Vert marqué.
 - `client-angular` : build et tests verts (9 tâches Nx sur 13 reprises du cache). Vert marqué.
 
+### Reprise 1 après /review
+- **B1, geste refusé** : le test était vert pour deux mauvaises raisons (mêmes nombres à la relecture ; dossier inventé, refusé par `[KnownFolder]` avant
+  le service). Il vise maintenant un dossier connu puis supprimé du serveur, avec un message témoin que le cache ignore. Rouge (2,2 attendu, 3,3 lu) quand
+  la suppression refusée retire l'arbre, et quand un refus de déplacement est ignoré.
+- **S2, coupure après le geste** : `MailCacheEviction.ForgetFolderTreeAfterAsync` entoure l'ordre IMAP des 4 suppressions et des 2 déplacements. L'arbre est retiré
+  au succès et sur coupure, gardé quand le serveur a répondu non. Ma première version (un `finally` simple) retirait l'arbre aussi sur refus : B1 l'a vue.
+  Tests unitaires « connexion coupée après le geste » : 6 rouges sur le code d'avant. « Le serveur refuse » : 4 rouges par mutation.
+  Limite : une coupure ne se provoque pas sur le Dovecot du harnais, la preuve est unitaire. Si COPY réussit puis que STORE est refusé, l'arbre reste ancien 5 min au plus.
+- **S1, panne du cache** : `RemoveAsync` à `false` est journalisé en avertissement, sans l'adresse. `MailCacheEvictionFolderTreeTests`, 2 rouges par mutation.
+- **S4, cache simulé** : l'arbre passe maintenant par le cache de production (`ResilientCacheService`) sur le Redis du fixture. Les autres clés restent simulées.
+- Preuves rejouées sur le code final : le retrait enlevé à chacun des 6 sites fait rougir le test de ce site et lui seul.
+- Relu comme un correctif : `RemoveFolderTreeEntryAsync` a deux appelants, `FlagPropagationService` et `ForgetFolderTreeAsync`. Aucun autre test de l'arbre n'a changé de verdict.
+- Prévention : `conventions/csharp.md`, `compteur-en-cache-chaque-geste` complété et `garde-vert-sans-atteindre-la-couche` créé.
+- Instable, sans lien avec le diff : `ImapServiceTests.GetFolderNotSeenAsync_HappyPath_TagsTheImapActivityWithPerCommandDurationsAsync`, rouge 1 fois puis vert 3 fois
+  (son écouteur d'activité est global et capte un test parallèle).
+- Suite complète : domain 432, infrastructure 766, api 1555, application 5127 (1 ignoré), intégration 1755 (18 ignorés), 0 échec. Commit 9f47d4a5, vert marqué.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -464,6 +481,21 @@ Aucun. À signaler dans la PR :
 - **S5** : le STORE de « lu » part en arrière-plan (task-230). Une lecture de l'arbre avant ce STORE rend encore l'ancien nombre.
 - **S6** : une lecture lancée par une autre session avant le geste peut réécrire l'ancien arbre (déjà connu, task-532).
 
+### Passage 2 (revue anticipée) — APPROVED
+Relecteur : `reviewer`. `approved at` : api-mail 9f47d4a5, client-mobile 21d796e, client-angular 1e6cb8f2.
+Serena : utilisé (5 recherches), complété par git grep (la surcharge générique de `ForgetFolderTreeAfterAsync` n'est rendue qu'en partie).
+Contrats : api-mcp, client-mobile, client-angular : aucun impact.
+B1, S1, S2, S4 corrigés, aucune récidive, rien de cassé par la reprise. Règle 1b : six comportements, chacun son test d'intégration et sa preuve rouge ;
+la coupure après le geste est prouvée en unitaire seulement (non provocable sur le Dovecot du harnais).
+
+Suggestions, prises dans le commit de nettoyage qui suit :
+- **R1** : commentaire de `ForgetFolderTreeAfterAsync` inexact quand COPY réussit puis STORE / EXPUNGE est refusé.
+- **R2** : commentaire « Called from a finally » inexact (un appel direct).
+- **R3** : panne du cache sur lu / non lu journalisée en Debug, à passer en avertissement.
+
+#### Arbitrage humain
+Aucun.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-615 --sync` — ne pas éditer à la main)*
@@ -472,6 +504,6 @@ Aucun. À signaler dans la PR :
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 55 s | — | — | — | — |
 | /contre-analyse | ok | 1 min 18 s | — | — | — | élargie, mineur, occasionnel |
-| /develop | ok | 1 h 29 min | 5 (4 min 27 s) | 10 (1 h 17 min) | — | api-mail 3B/8T, client-mobile 1B/1T, client-angular 1B/1T |
-| /review-code | changes | 3 min 18 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 35 min** | **5 (4 min 27 s)** | **10 (1 h 17 min)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 10 min | 25 (11 min 43 s) | 32 (2 h 15 min) | — | api-mail 23B/30T, client-mobile 1B/1T, client-angular 1B/1T |
+| /review-code | ok | 1 min 58 s | — | — | — | — |
+| **Total cycle** | | **1 h 15 min** | **25 (11 min 43 s)** | **32 (2 h 15 min)** | **0 (0.0 s)** | |
