@@ -1,6 +1,7 @@
 # task-620 — [BUG] « Biologie » et « Mails du patient » n’indiquent pas ce qui reste à rattacher ou à acquitter
 
 **Repos**: api-mail, client-mobile, client-angular
+**Couloir**: forge-1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
