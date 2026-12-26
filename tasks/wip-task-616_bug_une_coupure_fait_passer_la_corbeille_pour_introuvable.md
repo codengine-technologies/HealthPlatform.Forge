@@ -1,6 +1,7 @@
 # task-616 — [BUG] Une coupure fait passer la Corbeille pour introuvable
 
 **Repos**: api-mail, client-angular
+**Couloir**: forge-2
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
