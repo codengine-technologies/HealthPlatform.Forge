@@ -19034,3 +19034,6 @@
 {"ts":"2026-12-26T13:55:23+01:00","run_id":"-","type":"step","task":"task-616","step":"e2e","status":"ok","note":"","iterations":null,"duration_ms":185738}
 {"ts":"2026-12-26T13:55:28+01:00","run_id":"-","type":"step_start","task":"task-616","step":"review"}
 {"ts":"2026-12-26T13:56:16+01:00","run_id":"-","type":"step","task":"task-616","step":"review","status":"ok","note":"","iterations":null,"duration_ms":47673}
+{"ts":"2026-12-26T13:58:32+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-615","step":"mutation"}
+{"ts":"2026-12-26T14:18:34+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-615","step":"mutation","repo":"api-mail","kind":"mutation","label":"","cwd":".","cmd":"python3 Tools/mutation/mutation.py run --task task-615 --task-file tasks/wip-task-615_bug_compteur_non_lus_ancien_apres_suppression_deplacement_ou_lecture.md","duration_ms":1202063,"exit_code":5}
+{"ts":"2026-12-26T14:18:40+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-615","step":"mutation","status":"skipped","note":"outillage en échec","iterations":null,"duration_ms":1208051}

@@ -516,6 +516,12 @@ Aucun.
 | Duplication | 0,2 % | 0,2 % | 0 pt |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
 
+## Mutation log
+
+**Mutation : outillage en échec, aucun score** — borne de durée atteinte avant tout résultat. Non bloquant : la chaîne continue.
+
+Fichiers visés : `src/Application/Constants/RedisKeys.cs`, `src/Application/Helpers/MailCacheEviction.cs`, `src/Application/Services/Implementation/FlagPropagationService.cs`, `src/Application/Services/Implementation/ImapFolderService.cs`, `src/Application/Services/Implementation/ImapService.FolderActions.cs`, `src/Application/Services/Implementation/ImapService.cs`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-615 --sync` — ne pas éditer à la main)*
@@ -527,4 +533,5 @@ Aucun.
 | /develop | ok | 1 h 10 min | 25 (11 min 43 s) | 32 (2 h 15 min) | — | api-mail 23B/30T, client-mobile 1B/1T, client-angular 1B/1T |
 | /review-code | ok | 1 min 58 s | — | — | — | — |
 | /sonar | ok | 45 min 23 s | 1 (1 min 53 s) | 5 (41 min 08 s) | 2 (1 min 20 s) | 1 itération(s), api-mail 1B/5T |
-| **Total cycle** | | **2 h 01 min** | **26 (13 min 37 s)** | **37 (2 h 56 min)** | **2 (1 min 20 s)** | |
+| /mutation | skipped | 20 min 08 s | — | — | — | mutation ×1 (20 min 02 s), outillage en échec |
+| **Total cycle** | | **2 h 21 min** | **26 (13 min 37 s)** | **37 (2 h 56 min)** | **2 (1 min 20 s)** | |
