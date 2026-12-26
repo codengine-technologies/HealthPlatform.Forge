@@ -341,6 +341,20 @@ Aucun survivant sur les lignes modifiées.
 
 Autres survivants (reste des fichiers modifiés) : 18.
 
+**Ce que ce score ne dit pas** : la branche est empilée sur task-612, dont les fichiers passent en premier. Les deux fichiers mutés
+sont les siens, et **aucun fichier propre à task-613 n'a été mesuré**. Un second essai limité à ses quatre fichiers, borné à 10 min,
+n'a rendu aucun score. Ce qui prouve ces fichiers, ce sont les défauts réinjectés à la main du `## Develop log`.
+
+## Lint log
+
+- `/lint-angular` (`843ea2b9`) : `mss` et `mss-lib`, **0 erreur**, aucun avertissement sur les lignes de la task, 0 itération de
+  correctif. Build et suite verts, marqueur vert de `/develop` valide.
+
+## Lint mobile log
+
+- `/lint-mobile` (`bb3ee59`) : **0 erreur**, 0 itération de correctif. Build et suite complète verts, marqueur vert de `/develop`
+  valide.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-613 --sync` — ne pas éditer à la main)*
@@ -352,6 +366,8 @@ Autres survivants (reste des fichiers modifiés) : 18.
 | /review-code | ok | 2 min 07 s | — | — | — | — |
 | /sonar | ok | 17 min 50 s | 1 (1 min 39 s) | 9 (42 min 11 s) | 2 (1 min 12 s) | 1 itération(s), api-mail 1B/9T |
 | /mutation | ok | 20 min 06 s | — | — | — | mutation ×1 (20 min 02 s), partiel |
-| **Total cycle** | | **1 h 00 min** | **23 (8 min 55 s)** | **34 (1 h 43 min)** | **2 (1 min 12 s)** | |
+| /lint-angular | ok | 1 min 05 s | — | — | — | — |
+| /lint-mobile | ok | 28 s | — | — | — | — |
+| **Total cycle** | | **1 h 02 min** | **23 (8 min 55 s)** | **34 (1 h 43 min)** | **2 (1 min 12 s)** | |
 
-Autres commandes mesurées : lint ×1 (23 s), nuget-wait ×2 (32 s), restore ×2 (16 s)
+Autres commandes mesurées : lint ×3 (1 min 31 s), nuget-wait ×2 (32 s), restore ×2 (16 s)
