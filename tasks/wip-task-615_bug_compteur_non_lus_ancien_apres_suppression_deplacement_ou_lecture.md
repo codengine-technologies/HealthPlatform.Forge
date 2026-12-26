@@ -2,7 +2,7 @@
 
 **Repos**: api-mail, client-mobile, client-angular
 **Couloir**: forge-1
-**Reprises**: 1
+**Reprises**: 2
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -462,6 +462,17 @@ Preuve déplacée : tests/mss.mail.api.tests/BugHunterCompteursRetourBoiteTests.
   (son écouteur d'activité est global et capte un test parallèle).
 - Suite complète : domain 432, infrastructure 766, api 1555, application 5127 (1 ignoré), intégration 1755 (18 ignorés), 0 échec. Commit 9f47d4a5, vert marqué.
 
+### Reprise 2 après /e2e
+- **B2, test instable** : E2E-FOLDER-010 (Angular) attend maintenant la fin de l'enrichissement de ses deux lignes avant de glisser, et affirme que la
+  suppression vise l'UID glissé. Code du test seulement, l'application ne change pas.
+- Preuve : la course est trop rare pour un simple rejeu (8 verts sur 8 avec l'attente, mais aussi 8 sur 8 sans). Je l'ai donc provoquée, en retenant
+  `enrich/sync` jusqu'au geste. Sans l'attente : 2 rouges sur 2, « le message supprimé est celui qui a été glissé », même mauvais message que dans la trace.
+  Avec l'attente : 2 verts sur 2. En glissant l'autre message : rouge sur la nouvelle affirmation.
+- Observation produit, hors périmètre : un médecin qui saisit une ligne à l'instant où la liste remonte peut glisser la ligne du dessous. L'annulation
+  reste possible pendant 6 s.
+- Prévention : `conventions/e2e.md`, `ligne-qui-bouge-pendant-le-glisser`, et registre des flaky.
+- Démontages `--serve-only` de weda2 : arrêt forcé après 3 min.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -492,6 +503,15 @@ Suggestions, prises dans le commit de nettoyage qui suit :
 - **R1** : commentaire de `ForgetFolderTreeAfterAsync` inexact quand COPY réussit puis STORE / EXPUNGE est refusé.
 - **R2** : commentaire « Called from a finally » inexact (un appel direct).
 - **R3** : panne du cache sur lu / non lu journalisée en Debug, à passer en avertissement.
+
+#### Arbitrage humain
+Aucun.
+
+### Passage 3 (constat de /e2e) — CHANGES REQUESTED
+Porte verte, mais E2E-FOLDER-010 (Angular), créé par cette task, n'est passé qu'au second essai. La trace donne la cause : le test est en défaut, pas l'application.
+
+#### À corriger par la reprise
+- **B2** : la ligne est glissée pendant la fin de son enrichissement. Les lignes fraîches raccourcissent, la liste remonte, et le pointeur prend la ligne du dessous. Attendre la fin de l'enrichissement avant le geste, et affirmer que la suppression vise le message glissé.
 
 #### Arbitrage humain
 Aucun.
@@ -535,12 +555,13 @@ Fichiers visés : `src/Application/Constants/RedisKeys.cs`, `src/Application/Hel
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 55 s | — | — | — | — |
 | /contre-analyse | ok | 1 min 18 s | — | — | — | élargie, mineur, occasionnel |
-| /develop | ok | 1 h 10 min | 25 (11 min 43 s) | 32 (2 h 15 min) | — | api-mail 23B/30T, client-mobile 1B/1T, client-angular 1B/1T |
+| /develop | ok | 43 min 30 s | 26 (11 min 47 s) | 33 (2 h 15 min) | — | api-mail 23B/30T, client-mobile 1B/1T, client-angular 2B/2T, reprise 2 (test e2e) |
 | /review-code | ok | 1 min 58 s | — | — | — | — |
 | /sonar | ok | 45 min 23 s | 1 (1 min 53 s) | 5 (41 min 08 s) | 2 (1 min 20 s) | 1 itération(s), api-mail 1B/5T |
 | /mutation | skipped | 20 min 08 s | — | — | — | mutation ×1 (20 min 02 s), outillage en échec |
 | /lint-angular | ok | 29 s | — | — | — | — |
 | /lint-mobile | ok | 27 s | — | — | — | — |
-| **Total cycle** | | **2 h 22 min** | **26 (13 min 37 s)** | **37 (2 h 56 min)** | **2 (1 min 20 s)** | |
+| /e2e | changes | 6 min 35 s | — | — | — | e2e ×2 (4 min 22 s), porte verte, test neuf E2E-FOLDER-010 flaky (angular) : reprise 2 |
+| **Total cycle** | | **2 h 01 min** | **27 (13 min 41 s)** | **38 (2 h 56 min)** | **2 (1 min 20 s)** | |
 
 Autres commandes mesurées : lint ×2 (44 s)

@@ -1269,6 +1269,21 @@ dépassée.
 - **Origine** : task-606 (vu par `/develop`, avant commit)
 - **Occurrences** : 1
 
+### ligne-qui-bouge-pendant-le-glisser — Une ligne fraîche raccourcit quand son enrichissement finit
+- **Piège** : dans weda2, un message tout juste déposé porte des barres d'attente (`.placeholder-bar`). Quand son
+  enrichissement finit, la ligne raccourcit et la liste remonte. `dragTo` calcule le point, puis presse : si la
+  liste remonte entre les deux, le navigateur glisse la ligne **du dessous**, et un autre message est supprimé.
+  Playwright ne le voit pas : la ligne était « visible et stable » au moment du calcul.
+- **Consigne** : avant un `dragTo` depuis la liste, attendre `toHaveCount(0)` sur `.placeholder-bar` pour chaque
+  message déposé par le test. Affirmer ensuite que la requête émise vise l'UID glissé : sinon l'échec se lit loin de
+  sa cause (« le message est toujours dans la boîte »).
+- **Preuve** : trace du 1er essai rouge de E2E-FOLDER-010 (task-615) : ligne de l'UID 21 visée, barres disparues
+  dans les 130 ms du geste, `DELETE …/emails/19` émis.
+  Course rare (8 verts sur 8 sans l'attente) : la provoquer en retenant `**/emails/enrich/sync` par `page.route` +
+  `route.fallback()` jusqu'au geste (`continue()` saute le relais du banc). Sans l'attente 2 rouges sur 2, avec 2 verts.
+- **Origine** : task-615 (/e2e)
+- **Occurrences** : 1
+
 ## Registre des flaky
 
 *(tenu par `/e2e` : une ligne par test vert au second essai ; troisième occurrence du même test →
@@ -1276,6 +1291,7 @@ task de stabilisation proposée)*
 
 | Test | Client | Occurrences | Dernière task | Cause connue |
 |---|---|---|---|---|
+| dossiers — supprimer un message non lu puis revenir : la pastille suit le serveur (E2E-FOLDER-010) | angular | 1 | task-615 | **établie et corrigée dans la task** — test neuf : la liste remontait pendant le glisser (consigne `ligne-qui-bouge-pendant-le-glisser`) |
 | tableau de bord — « dont N en retard » et « Non affectées » (E2E-DASH-002) | angular | 3 | task-499 (×3) | **test neuf, instable dès sa création → task de stabilisation à proposer.** 1er essai rouge à `waitForWorkCounters` : « Non affectées » +1 au lieu de +2 (17/18), « en retard » +1 vu ; au 3e run, après `stableWorkCounters` et `waitForDepositsCounted` (les deux dépôts vus dans les listes filtrées) : un autre message de la boîte partagée quitte « non affecté » pendant le parcours. Piste : affirmer l'appartenance des deux dépôts aux listes comptées plutôt qu'un delta global, ou isoler la boîte du scénario. Mobile : vert sans flaky au run final |
 | dossiers — naviguer vers Archive et Corbeille (E2E-FOLDER-001) | angular | 1 | task-347 | à établir — 1er essai : « le dossier INBOX est ouvert » (titre de liste absent au retour vers INBOX) |
 | dossiers — traiter en laissant la biologie à acquitter (E2E-FOLDER-006) | angular | 1 | task-532 (nuit e2e du 2026-12-15) | nuit du 2026-12-15 : 1er essai `socket hang up` sur `GET /api/v1/mail/folders/INBOX/emails/{uid}`, vert au 2e (relevé par task-537). À établir, **mais ce n'est pas la cause d'E2E-FOLDER-005** : le compteur « À traiter » est posé hors du cache de l'arbre des dossiers (`ApplyWorkCountsAsync`, après le cache), et le scénario n'affirme aucune pastille (toast puis états relus du serveur). Prouvé par `FolderTree_AfterMarkHandled_ShowsTheServerCountersWithoutRefresh` sous mutation : seul `unreadCount` restait périmé, `toHandleCount` identique avec ou sans cache. Traces de la nuit restées sur forge-1 ; vert seul et après E2E-MAIL-002 sur forge-2 (task-532). Non durci, non monté de version |
