@@ -497,6 +497,30 @@ classé), `conventions/e2e.md` (trou du filet et `ligne-completee-par-le-temps-r
 **À savoir** : la réception porte d'autres états que ces deux listes ne rendent pas (`Reply`, `IsCancelled`, `IsReport`…). Hors
 périmètre, listés dans `OtherMailFields` du test de parité.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+`approved at` : api-mail 187ac65f, client-mobile 7e0d92c4, client-angular a1e29574. Relecteur : agent `reviewer`. Serena : utilisé (6 recherches).
+Aucun bloquant, aucun arbitrage humain. `contract_impact.py check` : api-mcp, client-mobile, client-angular « aucun impact ».
+
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| Vue par étiquette : documents à rattacher (1, 0, 1 sur 2), 0 après rattachement | `TheTagView_CountsTheDocumentsLeftToAttach…` | [1,0,1] → [0,0,0] |
+| Vue par étiquette : `patientId` du document | même test | [1,1,2] |
+| « Mails du patient » : acquittement (1 suivi, 0 antérieur, 0 après « Résolu ») | `ThePatientMails_CarryTheBiologyToAcknowledge…` | rouge sur le code d'avant |
+| « Mails du patient » : traitement, attribution | même test | rouge, chacun retiré seul |
+| Message de deux patients compté, jamais exposé | `AMailOfTwoPatients…` | (3,1) → (0,0) |
+| Parité des trois listes | `TheSameMail_CarriesTheSameState…` | rouge par mutation |
+| Lectures SQL constantes (1 et 25 messages) | `APageOfTwentyFiveMails…` | 25 → 49, 22 → 46 |
+
+Suggestions :
+1. weda2, E2E-TAG-002 v3 n'affirmait que la ligne : **appliquée** (réponse de la vue lue), commit d1c57dab.
+2. weda2, démontage d'E2E-PATIENT-004 : **appliquée** (même commit).
+3. « Mails du patient » ne filtre pas la génération courante du dossier : après un changement d'UIDVALIDITY et avant la purge, une
+   ligne périmée peut porter l'état d'un autre message de même UID. Présence de ces lignes antérieure à la task ; le filtre changerait
+   les messages rendus, exclu par la DoD. **Non appliquée**, à ouvrir en task séparée si l'humain le souhaite.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-620 --sync` — ne pas éditer à la main)*
@@ -506,4 +530,5 @@ périmètre, listés dans `OtherMailFields` du test de parité.
 | /start | ok | 50 s | — | — | — | — |
 | /contre-analyse | ok | 5 min 50 s | — | — | — | élargie, mineur, courant |
 | /develop | ok | 1 h 05 min | 7 (4 min 28 s) | 17 (50 min 17 s) | — | api-mail 4B/13T, client-mobile 2B/3T, client-angular 1B/1T |
-| **Total cycle** | | **1 h 12 min** | **7 (4 min 28 s)** | **17 (50 min 17 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 53 s | — | — | — | — |
+| **Total cycle** | | **1 h 15 min** | **7 (4 min 28 s)** | **17 (50 min 17 s)** | **0 (0.0 s)** | |
