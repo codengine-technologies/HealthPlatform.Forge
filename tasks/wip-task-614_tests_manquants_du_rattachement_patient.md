@@ -94,6 +94,10 @@ Aucun écran ne change : la validation se fait sur les tests.
 
 - `api-mail` (pushed) : chore/hpf-task-614-tests-manquants-du-rattachement-patient — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/chore/hpf-task-614-tests-manquants-du-rattachement-patient
 
+## Mutation log
+
+**Mutation : sautée** — aucun fichier de production d'api-mail modifié.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-614 --sync` — ne pas éditer à la main)*
@@ -104,6 +108,7 @@ Aucun écran ne change : la validation se fait sur les tests.
 | /develop | ok | 47 min 16 s | 2 (1 min 38 s) | 16 (42 min 38 s) | — | api-mail 2B/16T |
 | /review-code | ok | 5 min 38 s | 1 (35 s) | 3 (3 min 15 s) | — | api-mail 1B/3T |
 | /sonar | ok | 17 min 55 s | 1 (45 s) | 8 (40 min 39 s) | 2 (1 min 10 s) | 1 itération(s), api-mail 1B/8T |
+| /mutation | skipped | 0.6 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production modifié |
 | **Total cycle** | | **1 h 11 min** | **4 (3 min 00 s)** | **27 (1 h 26 min)** | **2 (1 min 10 s)** | |
 
 ## Develop log
