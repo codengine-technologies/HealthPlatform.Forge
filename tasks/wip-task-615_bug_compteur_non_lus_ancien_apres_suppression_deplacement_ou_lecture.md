@@ -522,6 +522,11 @@ Aucun.
 
 Fichiers visés : `src/Application/Constants/RedisKeys.cs`, `src/Application/Helpers/MailCacheEviction.cs`, `src/Application/Services/Implementation/FlagPropagationService.cs`, `src/Application/Services/Implementation/ImapFolderService.cs`, `src/Application/Services/Implementation/ImapService.FolderActions.cs`, `src/Application/Services/Implementation/ImapService.cs`.
 
+## Lint log
+- client-angular : seul fichier touché `front/e2e/mss-e2e/specs/functional.e2e.ts`, projet `mss-e2e`, linté directement. 0 erreur, 8 avertissements, tous hors des lignes
+  de la task. Aucune correction, aucun commit ; build et tests non rejoués (vert de `/develop`, code inchangé).
+- client-mobile : `ng lint` vert, 0 erreur (le scénario e2e est hors de son périmètre `src/`). Aucune correction, aucun commit.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-615 --sync` — ne pas éditer à la main)*
@@ -534,4 +539,8 @@ Fichiers visés : `src/Application/Constants/RedisKeys.cs`, `src/Application/Hel
 | /review-code | ok | 1 min 58 s | — | — | — | — |
 | /sonar | ok | 45 min 23 s | 1 (1 min 53 s) | 5 (41 min 08 s) | 2 (1 min 20 s) | 1 itération(s), api-mail 1B/5T |
 | /mutation | skipped | 20 min 08 s | — | — | — | mutation ×1 (20 min 02 s), outillage en échec |
-| **Total cycle** | | **2 h 21 min** | **26 (13 min 37 s)** | **37 (2 h 56 min)** | **2 (1 min 20 s)** | |
+| /lint-angular | ok | 29 s | — | — | — | — |
+| /lint-mobile | ok | 27 s | — | — | — | — |
+| **Total cycle** | | **2 h 22 min** | **26 (13 min 37 s)** | **37 (2 h 56 min)** | **2 (1 min 20 s)** | |
+
+Autres commandes mesurées : lint ×2 (44 s)
