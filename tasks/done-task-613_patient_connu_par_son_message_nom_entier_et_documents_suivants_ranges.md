@@ -298,6 +298,17 @@ Suggestions corrigées après l'approbation, donc relues par la validation final
 - **N1** — l'éviction du cache pour un message neuf enregistré d'un bloc n'a pas de test.
 - **N2** — H2 n'est pas un arbitrage : la règle 14 demande un acte système explicite. Acte ajouté au contrat d'audit ; **H2 est retiré**.
 
+### Passage 3 (validation finale) — APPROVED
+Relecteur : `reviewer`. Serena : utilisé (3 recherches), complété par git grep. Relu : le diff depuis l'approbation (api-mail
+`5352dfac..41e9885a`, dtos-mss `edf13eb8..1e4523c`, client-angular `75a8a8fe..843ea2b9`). N1 et N2 corrigés, aucun bloquant.
+`contract_impact.py check` : api-mcp, client-mobile, client-angular sans impact. DOD complète.
+
+- **V1 (non bloquant, laissé ouvert)** — `MailRepository.cs:657` : si un message porte deux comptes rendus de la même INS, l'un sans
+  type de numéro et l'autre de type NIR, l'acte tracé peut citer le premier alors que c'est le second qui a fixé l'identité.
+- **Synchronisation** : `develop` (task-611, HPRIM) fusionné sans conflit dans api-mail. Build et suite complète rejoués sur le
+  résultat : 1 772 intégration (18 ignorés), 0 rouge. `/e2e` avait tourné sur `41e9885a`, avant cette fusion.
+- Les autres dépôts étaient à jour : verts de `/develop` réutilisés, build de dtos-mss rejoué.
+
 ## Sonar log
 
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 97,4 %, 0 issue nouvelle, 0 hotspot, 0 correctif nécessaire.
@@ -384,6 +395,14 @@ Socle + 2 scénarios créés — E2E-PATIENT-007 (task-612, pas encore mergée) 
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
+## PRs
+- dtos-mss : https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/86 — `awaiting-human-merge`
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/450 — `awaiting-human-merge`
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/165 — `awaiting-human-merge`
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12892 — `awaiting-human-merge`
+
+**Empilées sur task-612** : à merger après ses PR. Ordre ensuite : dtos-mss, puis api-mail, puis les deux clients.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-613 --sync` — ne pas éditer à la main)*
@@ -398,6 +417,7 @@ Socle + 2 scénarios créés — E2E-PATIENT-007 (task-612, pas encore mergée) 
 | /lint-angular | ok | 1 min 05 s | — | — | — | — |
 | /lint-mobile | ok | 28 s | — | — | — | — |
 | /e2e | ok | 3 min 35 s | — | — | — | e2e ×2 (3 min 14 s) |
-| **Total cycle** | | **1 h 05 min** | **23 (8 min 55 s)** | **34 (1 h 43 min)** | **2 (1 min 12 s)** | |
+| /review | ok | 40 min 26 s | 2 (38 s) | 5 (37 min 46 s) | — | dtos-mss 1B/0T, api-mail 1B/5T |
+| **Total cycle** | | **1 h 46 min** | **25 (9 min 34 s)** | **39 (2 h 21 min)** | **2 (1 min 12 s)** | |
 
 Autres commandes mesurées : lint ×3 (1 min 31 s), nuget-wait ×2 (32 s), restore ×2 (16 s)
