@@ -129,8 +129,9 @@ L'étape reste un **indicateur, jamais bloquant**. Elle n'ajoute aucun test.
 - [x] `agents/mutation.md`, `.claude/commands/mutation.md` et la section « Mutation du code nouveau » de `CLAUDE.md` à jour,
       dont le bilan des 10 tasks *(règles 1 à 9)*
 - [x] La leçon « borne calibrée sur le poste, runs sur les VM » est écrite dans le README de l'outil *(règle d'or 1)*
-- [ ] **Différé (après le push)** : une task api-mail réelle passe par la nouvelle version sur une VM, et ses fichiers
-      d'`Application` ont un score
+- [x] **Différé (après le push)** : une task api-mail réelle passe par la nouvelle version sur une VM, et ses fichiers
+      d'`Application` ont un score. Task-620, forge-1, 2026-12-26 : `PatientService.cs` 75,0 %, 511 s. Le même run a montré un
+      faux 0 % sur `Infrastructure`, corrigé le 2026-12-27 (voir « Suite » du `## Develop log`)
 - [x] Règle d'or 7 (accord de l'humain le 2026-12-26) : l'humain relit le diff du plan de contrôle avant le push sur `develop`
 
 ## Manual Test Plan
@@ -210,6 +211,13 @@ Les scores sont ceux du passage précédent (420, 730 et 914 s). Après ces reje
 descendant était bien arrêté, mais lu pendant qu'il était encore « zombie » (environ 1 ms). Vert 8 fois sur 8 ensuite, et
 rouge si `launch` n'arrête plus les descendants.
 
+**Suite, 2026-12-27** : task-620, première task réelle, a affiché 7,7 %, avec un faux 0 % sur `Infrastructure`.
+- Cause : Stryker réécrivait une projection statique de `MailRepository`, dont la classe ne se chargeait plus. 44 tests sur
+  773 échouaient avant tout mutant. L'outil laisse désormais ces champs intacts, dans la copie : 0 échec.
+- La garde « faux zéro » comptait les mutants statiques tués, et ces 44 tests en « tuaient » un. Ils n'y comptent plus.
+- Preuves : deux tests vus rouges sur l'outil d'avant ; `Tools/mutation` 67 verts (1 sauté), `Tools/epreuve` 21 verts.
+- Rejeu sur forge-1 : **53,8 %**, complet, 513 s. Les deux mutants que la chaîne avait rejoués à la main sont maintenant vus.
+
 Serena : sans objet (outil Python du plan de contrôle).
 
 ## Code Review Summary
@@ -233,3 +241,11 @@ Relecture par l'agent `reviewer`, deux passages le 2026-12-26.
 | /start | ok | 40 s | — | — | — | — |
 | /develop | ok | 1 h 05 min | — | — | — | — |
 | **Total cycle** | | **1 h 06 min** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Merged
+
+- 2026-12-27, archivée à la demande de l'humain.
+- Plan de contrôle seulement (règle 5) : aucune PR, aucun dépôt applicatif, aucune branche ni staging à supprimer. Le code
+  est sur `develop` du dépôt `HealthPlatform.Forge`. Dernier correctif : `bbc6d13d` (faux zéro sur `Infrastructure`),
+  non relu par l'agent `reviewer`.
+- Reste à venir, hors de cette task : le bilan après 10 tasks api-mail (`agents/mutation.md`). task-620 est la première.
