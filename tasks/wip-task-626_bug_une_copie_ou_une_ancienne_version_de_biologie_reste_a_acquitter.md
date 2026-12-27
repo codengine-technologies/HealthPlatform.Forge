@@ -1,6 +1,7 @@
 # task-626 — [BUG] Une copie ou une ancienne version d'un compte rendu de biologie reste à acquitter
 
 **Repos**: api-mail, client-mobile, client-angular
+**Reprises**: 1
 **Couloir**: forge-2
 **Dependencies**: aucune
 **Type**: fix
@@ -249,6 +250,34 @@ complète verts. Build api-mail : 0 erreur, 0 avertissement.
 **Prévention (règle d'or)** — `conventions/csharp.md` : `regle-sql-reemployee-se-charge-une-fois` et
 `regle-de-reclamation-ecrite-une-fois` ; `conventions/e2e.md` : trou du filet E2E-BIO-012 ; test de parité A à J.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : agent `reviewer`, sur api-mail `2d6f852a`, client-mobile `888f0e47`, client-angular `f958be6c`, dtos-mss `b26481d2`.
+`Serena : utilisé (5 recherches, api-mail)`, repli git grep pour client-angular.
+`contract_impact.py check` : api-mcp, client-mobile, client-angular, aucun impact.
+
+#### À corriger par la reprise
+
+- **B1** ❌ — Le contenu d'un message en cache (Redis) fige `IsBiologyAckSilenced`. L'original mis à la Corbeille, la copie rouverte
+  dans les cinq minutes dit encore « rien à acquitter », sans bouton, alors que sa ligne réclame et que « Traité » est refusé.
+  Recalculer l'état à la lecture ; test d'intégration avec le contenu réellement en cache, vu rouge.
+- **B2** ❌ — Une version antérieure reçue **après** la nouvelle porte `DuplicateOfId`, pas `SupersededByDocumentId` : elle est jugée
+  comme une copie. R5 violée (v2 sans anomalie, puis v1 : la v1 réclame) et R2 violée (v1 et v2 traitées en copies sœurs sous v3).
+  Tests par la vraie réception, versions dans le désordre, vus rouges.
+- S1 ⚠️ — « En retard » absent du test de parité.
+- S2 ⚠️ — Copie antérieure au suivi **et** tue : l'anneau et le panneau ne disent pas la même chose, sur les deux clients.
+- S3 ⚠️ — `MailHandlingRepository.QueriesAsync` charge les comptes rendus tus même quand la lecture ne s'en sert pas.
+- S4 ⚠️ — « La plus ancienne » copie sœur est celle au plus petit identifiant (UUID v7) : le dire en commentaire.
+
+#### Arbitrage humain
+
+- **Original non résolu rangé hors de la Réception** (Archives, Indésirables), copie en Réception. La copie se tait, l'original ne
+  réclame que dans son dossier, et la puce, qui ne compte que la Réception, affiche 0. R2 ne cite pas ce cas.
+  Recommandation de la forge : garder ainsi, l'original reste réclamé dans son dossier et dans « À traiter ».
+- Les trois « choix à relire au merge » du `## Develop log`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-626 --sync` — ne pas éditer à la main)*
@@ -256,7 +285,8 @@ complète verts. Build api-mail : 0 erreur, 0 avertissement.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 58 s | — | — | — | — |
-| /develop | ok | 1 h 39 min | 12 (7 min 00 s) | 13 (53 min 43 s) | — | dtos-mss 1B/0T, api-mail 8B/9T, client-mobile 1B/2T, client-angular 2B/2T |
-| **Total cycle** | | **1 h 40 min** | **12 (7 min 00 s)** | **13 (53 min 43 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 39 min | 13 (7 min 29 s) | 14 (55 min 20 s) | — | dtos-mss 1B/0T, api-mail 8B/9T, client-mobile 2B/3T, client-angular 2B/2T |
+| /review-code | changes | 4 min 11 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 44 min** | **13 (7 min 29 s)** | **14 (55 min 20 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (23 s), restore ×1 (9.6 s)
