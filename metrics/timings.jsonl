@@ -19159,3 +19159,5 @@
 {"ts":"2026-12-26T19:07:36+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-620","step":"e2e","status":"ok","note":"socle + 2 scénarios, vert","iterations":null,"duration_ms":248235}
 {"ts":"2026-12-26T19:07:40+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-620","step":"review"}
 {"ts":"2026-12-26T19:08:33+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-620","step":"review","status":"ok","note":"","iterations":null,"duration_ms":52872}
+{"ts":"2026-12-27T01:04:17+01:00","run_id":"-","type":"step_start","task":"task-620","step":"merge"}
+{"ts":"2026-12-27T01:10:46+01:00","run_id":"-","type":"step","task":"task-620","step":"merge","status":"ok","note":"","iterations":null,"duration_ms":389212}

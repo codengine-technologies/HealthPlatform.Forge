@@ -702,6 +702,21 @@ deux mutants que `mss.mail.infrastructure.tests` tue.
 | /lint-mobile | ok | 33 s | — | — | — | 0 erreur |
 | /e2e | ok | 4 min 08 s | — | — | — | e2e ×3 (8 min 00 s), socle + 2 scénarios, vert |
 | /review | ok | 52 s | — | — | — | — |
-| **Total cycle** | | **1 h 00 min** | **11 (6 min 13 s)** | **31 (1 h 44 min)** | **1 (1 min 20 s)** | |
+| /merge | ok | 6 min 29 s | — | — | — | — |
+| **Total cycle** | | **1 h 07 min** | **11 (6 min 13 s)** | **31 (1 h 44 min)** | **1 (1 min 20 s)** | |
 
 Autres commandes mesurées : lint ×2 (54 s)
+
+## Merged
+
+Mergée le 2026-12-27 01:10 par `/merge task-620 --i-tested`.
+
+- `api-mail` : `5251ebb8` (PR #454)
+- `client-mobile` : `25fc8c7b` (PR #167)
+- `client-angular` : `4d5f549f` (PR 12899, squash dans feature/nova-mss-weda-integration)
+
+Branches à jour avec leur branche d'intégration au moment du merge : le code mergé est celui validé par `/review` et `/e2e`.
+Nuit e2e du 2026-12-26 : verte.
+
+CI de `develop` : verte sur api-mail (https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/52028990753)
+et client-mobile (https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/52029009650) ; client-angular non vérifiée.
