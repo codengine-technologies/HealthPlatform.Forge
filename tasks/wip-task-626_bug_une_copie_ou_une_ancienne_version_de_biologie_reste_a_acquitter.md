@@ -429,6 +429,32 @@ Autres survivants (reste des méthodes touchées) : 41.
 
 - client-mobile : `ng lint` propre sur tout le dépôt, 0 erreur, 0 avertissement, aucun correctif, aucun commit.
 
+## E2E log
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 2 verts, 0 flaky, 0 rouge | 3 min 45 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 3 verts, 0 flaky, 0 rouge | 3 min 42 s |
+
+- Phases : mobile, build 52 s, apphost 35 s, seed 44 s, suite 83 s, parité 0,4 s ; angular, suite 88 s, parité 0,6 s ; démontage 2 s.
+- Catalogue : `Api/Mail/e2e/scenarios.yml`, branche de la task.
+- Quarantaines : aucune. Divergences ouvertes sur ce périmètre : aucune. Écrans touchés sans spec modifiée : aucun.
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel).
+
+Socle + 1 scénario créé : E2E-BIO-012
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-BIO-012 | 1 | headless | Un compte rendu reçu deux fois s'acquitte une fois, et l'autre courrier se marque « Traité » | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-626 --sync` — ne pas éditer à la main)*
@@ -442,6 +468,7 @@ Autres survivants (reste des méthodes touchées) : 41.
 | /mutation | ok | 18 min 39 s | — | — | — | mutation ×1 (18 min 33 s) |
 | /lint-angular | ok | 1 min 13 s | — | — | — | — |
 | /lint-mobile | ok | 31 s | — | — | — | — |
-| **Total cycle** | | **1 h 25 min** | **19 (11 min 04 s)** | **26 (1 h 58 min)** | **2 (1 min 29 s)** | |
+| /e2e | ok | 9 min 44 s | — | — | — | e2e ×2 (3 min 46 s) |
+| **Total cycle** | | **1 h 35 min** | **19 (11 min 04 s)** | **26 (1 h 58 min)** | **2 (1 min 29 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 10 s), nuget-wait ×1 (23 s), restore ×1 (9.6 s)
