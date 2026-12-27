@@ -340,6 +340,28 @@ B1, B2, S1 à S4 corrigés et prouvés, aucune récidive, aucun résultat rendu 
 
 Arbitrage humain : inchangé (passage 1).
 
+## Sonar log
+
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 96,8 % (cible 95 %), 0 issue nouvelle, 0 hotspot, 0 correctif nécessaire.
+  11 des 13 lignes neuves non couvertes sont les propriétés de `BiologyAckClaims` (`Report`, `Link`) : EF les traduit en SQL, elles
+  ne s'exécutent jamais en C#. Les tests d'intégration les prouvent.
+- Phase 2 (legacy) : non jouée (optionnelle) ; la dette existante est inchangée.
+- Suite complète avec couverture : verte sur `92d60e72`, 7 rapports (9 785 verts, 0 échec, 19 ignorés).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | = |
+| New coverage | 99,1 % | 96,8 % | -2,3 (propriétés traduites en SQL) |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | = |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-626 --sync` — ne pas éditer à la main)*
@@ -349,6 +371,7 @@ Arbitrage humain : inchangé (passage 1).
 | /start | ok | 58 s | — | — | — | — |
 | /develop | ok | 32 min 21 s | 18 (9 min 54 s) | 19 (1 h 10 min) | — | dtos-mss 1B/0T, api-mail 11B/12T, client-mobile 3B/4T, client-angular 3B/3T |
 | /review-code | ok | 8 min 06 s | — | — | — | — |
-| **Total cycle** | | **41 min 25 s** | **18 (9 min 54 s)** | **19 (1 h 10 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 23 min 50 s | 1 (1 min 09 s) | 7 (47 min 55 s) | 2 (1 min 29 s) | 1 itération(s), api-mail 1B/7T |
+| **Total cycle** | | **1 h 05 min** | **19 (11 min 04 s)** | **26 (1 h 58 min)** | **2 (1 min 29 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (23 s), restore ×1 (9.6 s)
