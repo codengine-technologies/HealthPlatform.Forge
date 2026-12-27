@@ -19165,3 +19165,4 @@
 {"ts":"2026-12-27T01:12:33+01:00","run_id":"-","type":"step_start","task":"task-622","step":"contre-analyse"}
 {"ts":"2026-12-27T01:15:12+01:00","run_id":"-","type":"step","task":"task-621","step":"contre-analyse","status":"ok","note":"développer, mineur, occasionnel","iterations":null,"duration_ms":161398}
 {"ts":"2026-12-27T01:15:14+01:00","run_id":"-","type":"step","task":"task-622","step":"contre-analyse","status":"ok","note":"registre, mineur, rare","iterations":null,"duration_ms":161201}
+{"ts":"2026-12-27T01:16:46+01:00","run_id":"-","type":"step_start","task":"task-621","step":"correctif"}
