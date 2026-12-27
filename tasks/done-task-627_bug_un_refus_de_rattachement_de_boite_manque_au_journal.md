@@ -395,4 +395,5 @@ Socle + 0 scénarios créés.
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 10 min 05 s | — | — | — | e2e ×2 (2 min 22 s) |
-| **Total cycle** | | **2 h 01 min** | **9 (5 min 22 s)** | **23 (2 h 06 min)** | **2 (1 min 07 s)** | |
+| /review | ok | 38 min 25 s | 1 (59 s) | 1 (36 min 48 s) | — | api-mail 1B/1T |
+| **Total cycle** | | **2 h 39 min** | **10 (6 min 21 s)** | **24 (2 h 42 min)** | **2 (1 min 07 s)** | |
