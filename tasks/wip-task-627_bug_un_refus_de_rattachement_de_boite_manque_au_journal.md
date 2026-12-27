@@ -273,6 +273,30 @@ Aucun.
 - **S4** — `RedisAuditSpillStore` et `NullAuditSpillStore` journalisent `{UserId}`, une adresse en clair, quand l'audit est
   saturé. Task à ouvrir.
 
+### Passage 2 (revue anticipée) — APPROVED
+
+`approved at` : api-mail `06879239`. Relecteur : agent `reviewer`. Contrats : `api-mcp`, `client-mobile`, `client-angular`
+aucun impact. Serena : utilisé (3 recherches), complété par git grep.
+
+| Comportement ajouté par la reprise | Test d'intégration | Preuve rouge |
+|---|---|---|
+| Sans session PSC : 401, une trace, voie et auteur | `AnAttachWithoutPscSession_…` | mutation |
+| Identité d'un autre compte, refus du registre : 409, une trace | `AnAttachWithAnIdentityOfAnotherAccount_…(false)` | mutation |
+| Compte ancré ailleurs, refus du middleware : 409, une trace | `AnAttachWithAnIdentityOfAnotherAccount_…(true)` | avant correctif |
+| Requête abandonnée : aucun refus tracé | `AnAttachAbandonedDuringTheProbe_…` | avant correctif |
+
+B1, S1, S2, S3 corrigés, aucune récidive. Suggestions, non bloquantes :
+
+- **S5** — la garde d'identité du service reste utile : si le registre est injoignable pendant la sélection puis répond, c'est
+  elle qui refuse. Ne pas la supprimer comme code mort. (Nuance « HTTP n'atteint pas » du Develop log.)
+- **S7** — l'annulation remontée n'a pas de test propre au verrou d'accès. Même ligne de la sonde, déjà prouvée.
+
+#### Arbitrage humain
+
+- **S6** — les deux refus d'identité du middleware (403, 409) portent le code, le compte et le RPPS, mais ni la voie ni le nom :
+  la demande n'est pas lue et aucune boîte n'est ouverte. Écart à R1. Recommandation de la forge : l'accepter, ce refus
+  n'était pas tracé du tout avant.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-627 --sync` — ne pas éditer à la main)*
@@ -281,5 +305,5 @@ Aucun.
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 01 s | — | — | — | — |
 | /develop | ok | 54 min 28 s | 8 (3 min 48 s) | 18 (1 h 24 min) | — | api-mail 8B/18T |
-| /review-code | changes | 2 min 19 s | — | — | — | reprise 1 |
-| **Total cycle** | | **57 min 49 s** | **8 (3 min 48 s)** | **18 (1 h 24 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 28 s | — | — | — | — |
+| **Total cycle** | | **56 min 58 s** | **8 (3 min 48 s)** | **18 (1 h 24 min)** | **0 (0.0 s)** | |
