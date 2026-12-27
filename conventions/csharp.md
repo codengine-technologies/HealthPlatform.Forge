@@ -4661,3 +4661,39 @@ médecin passe à côté d'une biologie à acquitter.
 
 **Preuve** : `TheSameMail_CarriesTheSameState_InTheInbox_TheTagView_AndThePatientMails`, rouge pour chaque champ retiré d'une
 liste ; `APageOfTwentyFiveMails_CostsAsManySqlCommandsAsAPageOfOne`, rouge sur une lecture par ligne (22 → 46 commandes).
+
+---
+
+## regle-sql-reemployee-se-charge-une-fois — une règle EF employée plusieurs fois dans une requête se lit une fois, puis se filtre
+
+**Occurrences : 1** (task-626)
+
+La règle « ce compte rendu réclame encore » était juste et écrite une seule fois en C#, mais EF la recopiait à chaque emploi.
+« En retard » l'emploie trois fois. Sur 12 000 messages, « Pour moi » passait de 0,2 s à 2,3 s : au-delà d'un coût estimé,
+PostgreSQL compile la requête (JIT) avant de l'exécuter, et compilait ici 1 747 fonctions. Les tests étaient tous verts.
+
+**Consigne** :
+- Une expression EF à sous-requêtes, employée plus d'une fois dans la même requête, est chargée d'abord : une requête lit
+  les identifiants concernés, la suite les écarte par `Contains`. À réserver aux ensembles petits, et le dire en commentaire.
+- Un changement d'une règle partagée par la liste et les compteurs se mesure avant et après sur plus de 10 000 messages
+  (`Measure_TheWorkCounters_OnAMailboxOfMoreThanTenThousandMessages`), chaque compteur et chaque page.
+- Une lenteur sans lecture supplémentaire se lit dans `EXPLAIN (ANALYZE)` : la section `JIT` donne le nombre de fonctions.
+
+**Preuve** : mêmes 12 000 messages, « Pour moi » en retard 2 290 ms, puis 174 ms une fois les identifiants chargés (203 ms avant la task).
+
+---
+
+## regle-de-reclamation-ecrite-une-fois — ce qui réclame un geste au médecin a une seule règle, lue partout
+
+**Occurrences : 1** (task-626)
+
+La puce « Bio à acquitter » écartait les copies et les anciennes versions ; « Traité », la ligne, l'anneau et l'avancement ne
+le faisaient pas. Le médecin acquittait un résultat, et l'autre courrier restait « À traiter » avec un refus 409 sans issue.
+
+**Consigne** :
+- « Reste à acquitter » se lit dans `BiologyAckClaims`, jamais dans une condition recopiée (signalé, non résolu…).
+- Taire un exemplaire exige qu'un **autre** soit pris en compte : résolu, ou en place et capable de réclamer. Un résultat
+  signalé ne devient jamais muet.
+- Un nouvel affichage de cet état entre dans le test de parité, avec ses cas A à J.
+
+**Preuve** : `FolderOperationsEndToEndTests.BiologyClaims.cs`, rouge pour chacun des quatre anciens calculs remis en place.

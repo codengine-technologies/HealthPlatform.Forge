@@ -206,6 +206,34 @@ le poste (`Tools/bughunter/state`, non versionné) : `/develop` écrit ses propr
 - client-angular `e3a7e912` : build et tests verts.
 - Verts marqués (`green.py`) sur les trois dépôts.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+- `approved at` : api-mail d6c793746901d25ba9c819ee4a9d53be12e18c42 ; client-mobile 6cd5f6ccfe9ecb7f73eae26fa15ed8820a33e31b ;
+  client-angular e3a7e912cc0943e6a54373ddf3c7e2af9f18d146
+- Relecteur : `reviewer`, 0 bloquant. Serena : utilisé (4 recherches), le reste par git grep.
+- Contrats : api-mcp aucun impact, client-mobile aucun impact, client-angular aucun impact.
+
+| Comportement | Test d'intégration (`FolderOperationsEndToEndTests.OfflineFlags`) | Vu rouge |
+|---|---|---|
+| 4 gestes hors ligne : liste rechargée, `queued: true`, compteur, rejeu, serveur, une trace | `AGestureMadeOffline_…` (4 cas) | oui |
+| Gestes opposés : dernier état, deux traces | `TwoOppositeGesturesMadeOffline_…` (2 cas) | oui |
+| Geste répété : compté et mis en file une fois | `TheSameGestureTwiceOffline_…` | oui |
+| Serveur qui refuse : ordre gardé, état local conservé | `WhenTheServerRefusesTheReplay_…` | oui |
+| Titulaire hors ligne, délégataire en ligne : chacun à son nom | `TheHolderOfflineAndTheDelegateOnline_…` | oui |
+| Parcours médecin | E2E-MAIL-008 v1, deux clients | oui |
+
+#### Suggestions (non bloquantes)
+- Un « non lu » en ligne avant le rejeu annule un « lu » hors ligne sans rien envoyer : écart possible si un autre logiciel avait déjà lu le message (rare).
+- E2E-MAIL-008 compte les traces sans lire leur auteur ; l'imputation hors ligne est prouvée par `AuditImputationIntegrationTests`.
+- Une panne entre la mise en file et l'écriture locale laisserait un ordre sans trace (même base, très improbable).
+- La garde d'architecture ne voit pas une sortie anticipée sans `else`.
+
+#### Arbitrage humain
+- **Boîte partagée, geste ancien rejoué après celui d'une autre personne** (préexistant) : le titulaire marque « lu » hors ligne, le
+  délégataire remet « non lu » en ligne ; au retour du titulaire, le rejeu repose « lu » sur le serveur, alors que la base dit « non lu ».
+  Recommandation : task de suivi, « le geste le plus récent l'emporte ».
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-625 --sync` — ne pas éditer à la main)*
@@ -214,4 +242,5 @@ le poste (`Tools/bughunter/state`, non versionné) : `/develop` écrit ses propr
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | — |
 | /develop | ok | 55 min 50 s | 3 (2 min 11 s) | 15 (52 min 15 s) | — | api-mail 1B/13T, client-mobile 1B/1T, client-angular 1B/1T |
-| **Total cycle** | | **56 min 40 s** | **3 (2 min 11 s)** | **15 (52 min 15 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 35 s | — | — | — | — |
+| **Total cycle** | | **59 min 16 s** | **3 (2 min 11 s)** | **15 (52 min 15 s)** | **0 (0.0 s)** | |

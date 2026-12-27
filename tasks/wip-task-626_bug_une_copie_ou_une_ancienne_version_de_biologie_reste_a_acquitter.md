@@ -1,6 +1,7 @@
 # task-626 — [BUG] Une copie ou une ancienne version d'un compte rendu de biologie reste à acquitter
 
 **Repos**: api-mail, client-mobile, client-angular
+**Reprises**: 1
 **Couloir**: forge-2
 **Dependencies**: aucune
 **Type**: fix
@@ -186,6 +187,97 @@ sur le poste (`Tools/bughunter/state`, non versionné) : `/develop` écrit ses p
 - `client-mobile` (pushed) : fix/hpf-task-626-bug-une-copie-ou-une-ancienne-version-de — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-626-bug-une-copie-ou-une-ancienne-version-de
 - `client-angular` (pushed, TFS) : fix/hpf-task-626-bug-une-copie-ou-une-ancienne-version-de — depuis feature/nova-mss-weda-integration
 
+## Develop log
+
+Conventions lues : `conventions/csharp.md`, `conventions/angular.md`, `conventions/e2e.md`. `Serena : non utilisé, repli git grep`
+(appelants listés par recherche textuelle). `frontend-design : appliqué (panneau d'acquittement biology-ack-panel mobile et
+weda2, retouche d'état)`. Stitch : aucun écran nouveau, retouche d'état d'un panneau existant, aucune génération.
+
+**Correctif** — une seule règle, `BiologyAckClaims` (api-mail). Un compte rendu réclame quand le laboratoire y signale un
+résultat, qu'il n'est pas résolu, et qu'il n'est pas **tu**. Il est tu si son retrait est accepté, ou si un autre exemplaire de
+la même fiche (original, copie sœur, version suivante) est résolu ou réclame à sa place. En partent : puce et file « Bio à
+acquitter », « Traité », « À traiter », « en retard », badge et anneau de la ligne, avancement en direct, détail.
+
+**Contrat** — `MailMedicalDocumentDto.IsBiologyAckSilenced`, ajouté (`HealthPlatform.Dtos.Mss` 681.0.0). Les deux clients le
+lisent, sans déduire la règle : pas de bouton d'acquittement, pas d'anneau ouvert, une phrase dit pourquoi, « Traité » offert.
+client-blazor reste sur 533.0.0 : il ne lit pas ce champ. `contract_impact.py check` : aucun impact après synchronisation
+(avant elle, un faux positif venait de deux commits de `develop` absents de la branche).
+
+**Choix à relire au merge**
+1. **R2, retrait de l'original** : quand le médecin accepte le retrait de l'original, la copie **réclame** (« retiré … l'exemplaire
+   restant réclame »). L'ancien test `LaboratoryFlagsEndToEndTests` affirmait l'inverse : il a été adapté.
+2. **R2 appliquée aussi aux versions** : une version corrigée à la Corbeille, retirée ou d'avant le suivi, et non résolue, ne
+   tait pas l'ancienne.
+3. Deux copies dont l'original n'est plus en place : seule la plus ancienne réclame.
+
+**Limites** — la puce ne compte que la Réception ; un courrier lui-même à la Corbeille garde son badge ; l'avancement en direct
+n'est publié que pour le courrier acquitté ; si seule la copie a été résolue, l'original remis en place réclame de nouveau ; le
+widget « anormaux non lus » et la fiche patient gardent leur règle d'affichage (`ActiveMedicalDocuments`), hors périmètre.
+
+**Preuves (règle 1b)** — `FolderOperationsEndToEndTests.BiologyClaims.cs`, vraie pile HTTP et PostgreSQL : cas A à J avec
+**parité** (ligne, détail, puce, page « à acquitter », compteurs, avancement, « Traité » 200 / 409, « À traiter ») et R6 (aucun
+acquittement écrit) ; Corbeille puis retour ; deux copies ; liens croisés.
+- Vus rouges sur la **première forme** de la règle, avec les anciens calculs remis site par site : « Traité » (A, B, F, G, H :
+  409), ligne (15 rouges), avancement (A, B, F, G, H, J), puce (C, I). Quinze mutants, tous tués.
+- Rejoués sur la **forme finale** (code poussé), 8 mutants, tous tués : règle retirée (8 rouges), autre exemplaire jugé en place
+  à tort (C, I + 5), autre fiche (D), « pas un doublon » (E), avancement (6), ligne (15), copies sœurs (1), lien mutuel (2).
+- Clients, un mutant par lecture du champ : mobile 2 sur 2 tués, weda2 3 sur 3 tués (modèle, anneau, panneau).
+- E2E-BIO-012 : vert sur les deux clients. **Vu rouge sur les deux clients** avec les lectures serveur de `develop` remises (bug non
+  corrigé) : prémisses tenues, puis « l'écran dit pourquoi rien n'est à acquitter » échoue, la copie réclame toujours.
+  Dépôt par un nouvel outil : `message --create … --kind bio-cda --document-key {clé}` (même clé, même document).
+
+**Mesures** — boîte de 12 000 messages, médiane / p95 en ms.
+
+| Lecture | Avant | Après |
+|---|---|---|
+| Page « À traiter » de la Réception | 349 / 537 | 288 / 524 |
+| « Pour moi » | 112 | 51 |
+| « Pour moi » et en retard | 204 / 236 | 174 / 231 |
+| Page « en retard » | 576 / 1 018 | 860 / 1 133 |
+| Page de liste, étiquette Biologie | 153 / 165 | 200 / 259 |
+| Résumé « Bio à acquitter » | 31 / 55 | 71 / 78 |
+| Compteurs du tableau de bord | 774 / 936 | 890 / 971 |
+| Liste des dossiers | 977 | 965 |
+
+Coût assumé : une lecture SQL fixe de plus par page (33 au lieu de 32). Une première forme, juste mais recopiée trois fois par
+requête, portait « Pour moi » en retard à 2,3 s (compilation JIT de PostgreSQL) : corrigée, consignée dans `conventions/csharp.md`.
+
+**Suites** — api-mail, après synchronisation avec `develop` : intégration 1 819 (+ 18 ignorés), application 5 196 (+ 1), api 1 562,
+infrastructure 773, domaine 432, 0 échec au total. En lots parallèles, `HtmlBodySanitizerAllowlistTests…IsReadInLinearTime` (temps
+mesuré) a rougi deux fois sous la charge ; la suite `application` rejouée seule est verte. Mobile 2 615 ; weda2 : build et suite
+complète verts. Build api-mail : 0 erreur, 0 avertissement.
+
+**Prévention (règle d'or)** — `conventions/csharp.md` : `regle-sql-reemployee-se-charge-une-fois` et
+`regle-de-reclamation-ecrite-une-fois` ; `conventions/e2e.md` : trou du filet E2E-BIO-012 ; test de parité A à J.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : agent `reviewer`, sur api-mail `2d6f852a`, client-mobile `888f0e47`, client-angular `f958be6c`, dtos-mss `b26481d2`.
+`Serena : utilisé (5 recherches, api-mail)`, repli git grep pour client-angular.
+`contract_impact.py check` : api-mcp, client-mobile, client-angular, aucun impact.
+
+#### À corriger par la reprise
+
+- **B1** ❌ — Le contenu d'un message en cache (Redis) fige `IsBiologyAckSilenced`. L'original mis à la Corbeille, la copie rouverte
+  dans les cinq minutes dit encore « rien à acquitter », sans bouton, alors que sa ligne réclame et que « Traité » est refusé.
+  Recalculer l'état à la lecture ; test d'intégration avec le contenu réellement en cache, vu rouge.
+- **B2** ❌ — Une version antérieure reçue **après** la nouvelle porte `DuplicateOfId`, pas `SupersededByDocumentId` : elle est jugée
+  comme une copie. R5 violée (v2 sans anomalie, puis v1 : la v1 réclame) et R2 violée (v1 et v2 traitées en copies sœurs sous v3).
+  Tests par la vraie réception, versions dans le désordre, vus rouges.
+- S1 ⚠️ — « En retard » absent du test de parité.
+- S2 ⚠️ — Copie antérieure au suivi **et** tue : l'anneau et le panneau ne disent pas la même chose, sur les deux clients.
+- S3 ⚠️ — `MailHandlingRepository.QueriesAsync` charge les comptes rendus tus même quand la lecture ne s'en sert pas.
+- S4 ⚠️ — « La plus ancienne » copie sœur est celle au plus petit identifiant (UUID v7) : le dire en commentaire.
+
+#### Arbitrage humain
+
+- **Original non résolu rangé hors de la Réception** (Archives, Indésirables), copie en Réception. La copie se tait, l'original ne
+  réclame que dans son dossier, et la puce, qui ne compte que la Réception, affiche 0. R2 ne cite pas ce cas.
+  Recommandation de la forge : garder ainsi, l'original reste réclamé dans son dossier et dans « À traiter ».
+- Les trois « choix à relire au merge » du `## Develop log`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-626 --sync` — ne pas éditer à la main)*
@@ -193,4 +285,8 @@ sur le poste (`Tools/bughunter/state`, non versionné) : `/develop` écrit ses p
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 58 s | — | — | — | — |
-| **Total cycle** | | **58 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 39 min | 13 (7 min 29 s) | 14 (55 min 20 s) | — | dtos-mss 1B/0T, api-mail 8B/9T, client-mobile 2B/3T, client-angular 2B/2T |
+| /review-code | changes | 4 min 11 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 44 min** | **13 (7 min 29 s)** | **14 (55 min 20 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : nuget-wait ×1 (23 s), restore ×1 (9.6 s)
