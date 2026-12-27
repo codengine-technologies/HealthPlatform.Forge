@@ -299,6 +299,33 @@ Autres survivants (reste des méthodes touchées) : 2.
 
 - `/lint-mobile` : `ng lint`, tous les fichiers couverts par la configuration passent, aucune correction. Vert de `/develop` (`6cd5f6cc`) toujours valable.
 
+## E2E log
+
+Socle + 1 scénario créé — E2E-MAIL-008.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 05 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | verte, 0 rouge | 3 min 02 s |
+
+- Phases : mobile — montage 99 s, suite 75 s, parité 1 s, démontage 2 s ; angular — montage partagé 100 s, suite 81 s, parité 1 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task
+- Quarantaines : aucune. Divergences ouvertes : aucune.
+- Parcours touchés sans spec e2e modifié : aucun (aucun écran modifié)
+- Démontage : complet (port 3993 encore occupé au moment du contrôle de l'outil, libre au contrôle suivant ; aucun conteneur e2e résiduel)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-MAIL-008 | 1 | headless | « Lu » et « suivi » posés hors ligne tiennent au rechargement, puis atteignent la messagerie | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-625 --sync` — ne pas éditer à la main)*
@@ -312,6 +339,7 @@ Autres survivants (reste des méthodes touchées) : 2.
 | /mutation | ok | 20 min 11 s | — | — | — | mutation ×1 (20 min 02 s), partiel |
 | /lint-angular | ok | 56 s | — | — | — | — |
 | /lint-mobile | ok | 34 s | — | — | — | — |
-| **Total cycle** | | **2 h 25 min** | **5 (5 min 54 s)** | **25 (2 h 18 min)** | **4 (2 min 40 s)** | |
+| /e2e | ok | 3 min 26 s | — | — | — | e2e ×2 (3 min 06 s), vert |
+| **Total cycle** | | **2 h 29 min** | **5 (5 min 54 s)** | **25 (2 h 18 min)** | **4 (2 min 40 s)** | |
 
 Autres commandes mesurées : lint ×2 (58 s)
