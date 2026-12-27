@@ -169,6 +169,71 @@ le poste (`Tools/bughunter/state`, non versionné) : `/develop` écrit ses propr
 - `client-angular` (pushed, TFS) : fix/hpf-task-625-bug-lu-non-lu-et-suivi-poses-hors-ligne — depuis feature/nova-mss-weda-integration
 
 
+## Develop log
+
+**Cause** : hors ligne, les quatre routes `status/*` ne faisaient qu'enfiler l'ordre ; ni la base ni le journal n'étaient écrits.
+
+**Correctif** (api-mail)
+- `EmailFlagService.MarkOfflineAsync` : enfile l'ordre, écrit l'état local, laisse la trace du geste (« queued offline… »).
+- `FlagPropagationService.DeferFlagChangeAsync` : enregistre l'ordre sans lancer de propagation, qui échouerait et userait un essai.
+- `PendingActionService.QueueOfflineGestureAsync` : le dernier geste remplace l'opposé en file au lieu de s'annuler avec lui.
+- `MailRepository.UpdateReadStateAndFolderUnreadCountAsync` : l'état lu et le compteur du dossier bougent ensemble, seulement si l'état change.
+- `ConnectionController` : le rejeu ne déclare plus `MailFlagChange`, la trace est au geste.
+- En ligne : chemin inchangé.
+
+**Preuves rouges** (code d'avant)
+- Garde `EveryActionDeclaredTracedInCode_EmitsTheActOnlineAndOffline` : rouge, les 4 routes « hors ligne » nommées.
+- `FolderOperationsEndToEndTests.OfflineFlags` : 9 rouges sur 9, chacun sur son assertion ; 9 verts après correctif.
+  Couvre les 4 gestes (liste rechargée, compteur, rejeu, serveur, une trace), 2 paires d'opposés, le geste répété,
+  le refus du serveur au rejeu, le titulaire hors ligne avec le délégataire en ligne.
+- E2E-MAIL-008 v1 : rouge sur les deux clients (« rechargé hors ligne, le message est toujours lu »), contrôleur d'avant
+  remis en place ; vert sur les deux après restauration et recompilation.
+
+**Identifiant e2e** : E2E-MAIL-007 est pris par task-616, le scénario est E2E-MAIL-008.
+**Banc** : `setPscSession` (retire le RPPS du bypass) dans les deux suites ; `message --flags` relit les drapeaux en IMAP.
+**Synchronisation** : `origin/develop` (task-616, task-621) et `feature/nova-mss-weda-integration` (task-616) fusionnés sans conflit.
+**Contrats** (`contract_impact.py check`) : api-mcp aucun impact, client-mobile aucun impact, client-angular aucun impact.
+**Serena** : utilisé (2 recherches : appelants de `QueueActionAsync` et de la nouvelle écriture), le reste par git grep.
+**frontend-design** : sans objet (aucun gabarit, style ni libellé modifié ; côté clients, seuls les tests e2e changent).
+**Passe qualité** : diff relu en ligne sur les 4 angles, sans sous-agent (consigne du pilotage) ; aucun cleanup appliqué.
+**Prévention** : garde des branches en ligne / hors ligne, `conventions/csharp.md`, « Trous du filet » de `conventions/e2e.md`, CODE-061 passé en task.
+**Écart connu, hors périmètre** : la suppression hors ligne n'est tracée qu'au rejeu (`KnownUntracedModeBranches`).
+
+**Validation**
+- api-mail `d6c79374` : build 0 erreur ; application 5 206, domain 432, infrastructure 773, api 1 559, intégration 1 809 verts, 0 échec
+  (19 sautés). Intégration jouée en 3 lots parallèles dont les filtres se complètent : 1 827 tests exécutés.
+- client-mobile `6cd5f6cc` : build vert, 2 612 tests verts.
+- client-angular `e3a7e912` : build et tests verts.
+- Verts marqués (`green.py`) sur les trois dépôts.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+- `approved at` : api-mail d6c793746901d25ba9c819ee4a9d53be12e18c42 ; client-mobile 6cd5f6ccfe9ecb7f73eae26fa15ed8820a33e31b ;
+  client-angular e3a7e912cc0943e6a54373ddf3c7e2af9f18d146
+- Relecteur : `reviewer`, 0 bloquant. Serena : utilisé (4 recherches), le reste par git grep.
+- Contrats : api-mcp aucun impact, client-mobile aucun impact, client-angular aucun impact.
+
+| Comportement | Test d'intégration (`FolderOperationsEndToEndTests.OfflineFlags`) | Vu rouge |
+|---|---|---|
+| 4 gestes hors ligne : liste rechargée, `queued: true`, compteur, rejeu, serveur, une trace | `AGestureMadeOffline_…` (4 cas) | oui |
+| Gestes opposés : dernier état, deux traces | `TwoOppositeGesturesMadeOffline_…` (2 cas) | oui |
+| Geste répété : compté et mis en file une fois | `TheSameGestureTwiceOffline_…` | oui |
+| Serveur qui refuse : ordre gardé, état local conservé | `WhenTheServerRefusesTheReplay_…` | oui |
+| Titulaire hors ligne, délégataire en ligne : chacun à son nom | `TheHolderOfflineAndTheDelegateOnline_…` | oui |
+| Parcours médecin | E2E-MAIL-008 v1, deux clients | oui |
+
+#### Suggestions (non bloquantes)
+- Un « non lu » en ligne avant le rejeu annule un « lu » hors ligne sans rien envoyer : écart possible si un autre logiciel avait déjà lu le message (rare).
+- E2E-MAIL-008 compte les traces sans lire leur auteur ; l'imputation hors ligne est prouvée par `AuditImputationIntegrationTests`.
+- Une panne entre la mise en file et l'écriture locale laisserait un ordre sans trace (même base, très improbable).
+- La garde d'architecture ne voit pas une sortie anticipée sans `else`.
+
+#### Arbitrage humain
+- **Boîte partagée, geste ancien rejoué après celui d'une autre personne** (préexistant) : le titulaire marque « lu » hors ligne, le
+  délégataire remet « non lu » en ligne ; au retour du titulaire, le rejeu repose « lu » sur le serveur, alors que la base dit « non lu ».
+  Recommandation : task de suivi, « le geste le plus récent l'emporte ».
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-625 --sync` — ne pas éditer à la main)*
@@ -176,4 +241,6 @@ le poste (`Tools/bughunter/state`, non versionné) : `/develop` écrit ses propr
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | — |
-| **Total cycle** | | **50 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 55 min 50 s | 3 (2 min 11 s) | 15 (52 min 15 s) | — | api-mail 1B/13T, client-mobile 1B/1T, client-angular 1B/1T |
+| /review-code | ok | 2 min 35 s | — | — | — | — |
+| **Total cycle** | | **59 min 16 s** | **3 (2 min 11 s)** | **15 (52 min 15 s)** | **0 (0.0 s)** | |

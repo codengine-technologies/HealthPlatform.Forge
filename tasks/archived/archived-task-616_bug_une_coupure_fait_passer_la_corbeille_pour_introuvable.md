@@ -494,3 +494,16 @@ Build et suites : vert de /develop réutilisé (api-mail `5a8912c1`, client-angu
 
 - api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/452 (awaiting-human-merge)
 - client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12894 (awaiting-human-merge), à merger après api-mail
+
+## Merged
+
+- 2026-12-27, par `/merge 616 --i-tested`.
+- **api-mail** #452 : squash `ae372b36dcfdb27907bf04cf75587b5e033c39ab`. CI `develop` verte (compile, sans jouer les tests) :
+  https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/52146319672
+- **client-angular** 12894 : squash `72f48c74f000e5b805190ec6259ef93cdc530452` sur `feature/nova-mss-weda-integration`.
+- **Nuit e2e** : la dernière nuit complète (2026-12-27) est rouge et refusait le merge (`nightly.py merge-check`, code 1).
+  Garde levée par **décision humaine explicite du 2026-12-27** (« force /merge »), pour task-616 et task-621 seulement.
+  Cause connue : plafond IMAP du banc, api-mail #456 encore ouverte. La nuit reste rouge jusqu'à une nuit complète verte.
+- **Contrôle après merge**, 616 et 621 réunies sur `develop` (`1caffbf1`) : build sans erreur, tests ciblés verts (application
+  350, api 206, intégration 223, 1 ignoré). La suite complète et `/e2e` n'ont pas été rejoués sur cet assemblage.
+- Branches de la task supprimées. Aucune branche staging.

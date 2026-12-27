@@ -2705,13 +2705,21 @@ trace), C4/C5 (étoile inversée), C6 (non lu sans trace), C7 (un seul dossier),
   `[TracedInCode(X)]` dont les appels n'atteignent aucun `AuditActionType.X`. L'ancienne garde cherchait le nom de
   l'acte dans tout le code, et le geste unitaire suffisait à la satisfaire. Un écart connu s'inscrit dans
   `KnownUntracedPaths`, avec sa raison et son suivi.
+- **Chaque branche « en ligne / hors ligne » d'une action tracée trace** (task-625 : la branche hors ligne des quatre
+  routes `status/*` ne faisait qu'enfiler, et la branche en ligne, qui traçait, suffisait au garde). Un geste hors ligne
+  a le même effet local et la même trace, écrite **au geste** ; seul l'ordre au serveur attend, et la trace le dit
+  (`queued offline…`). Le rejeu propage **sans** tracer. `EveryActionDeclaredTracedInCode_EmitsTheActOnlineAndOffline`
+  suit les deux branches de `IsOnlineMode` ; un écart connu s'inscrit dans `KnownUntracedModeBranches`.
+- **Deux gestes opposés hors ligne ne s'annulent pas** (task-625) : le serveur peut déjà porter l'état du premier. Le
+  dernier geste remplace l'autre et part (`QueueOfflineGestureAsync`).
 
 **Preuve** : task-587, `FolderOperationsEndToEndTests.BulkRead` (4 routes, journal relu par le titulaire, une trace de
 lot au nom du délégataire, rouge sur `develop`), garde rouge sur `develop` (les 4 routes nommées),
 `EmailFlagServiceCoverageTests` (mutations : trace retirée, `FailedCount` à 0, trace sur lot vide, ignorés non comptés,
 toutes rouges).
 
-**Origine** : task-448. **Occurrences** : 2 (task-587 : routes `bulk/status/read`, `unread`, `flagged` et `unflagged`, connues depuis task-448)
+**Origine** : task-448. **Occurrences** : 3 (task-587 : routes `bulk/status/read`, `unread`, `flagged` et `unflagged`, connues depuis task-448 ;
+task-625 : branche hors ligne des routes unitaires `status/*`, connue depuis l'audit du 2026-12-20, CODE-061)
 
 ---
 
@@ -4065,7 +4073,7 @@ Preuves :
 
 ## gabarit-de-journal-sans-adresse — Un gabarit de journal ne porte jamais `{To}`, `{Recipients}` ni une adresse en clair
 
-**Occurrences : 3** (task-471, audit des accès et des journaux ; récidive task-471 au /sonar : clés de session ; récidive task-471 en validation finale : clé de cache, messages de délai de verrou)
+**Occurrences : 4** (task-627, sonde de rattachement ; task-471, audit des accès et des journaux ; récidive task-471 au /sonar : clés de session ; récidive task-471 en validation finale : clé de cache, messages de délai de verrou)
 
 Le service SMTP journalisait `to {To}` à chaque envoi. Une adresse Mon Espace Santé est `{INS}@patient.mssante.fr` :
 l'INS du patient partait dans Seq et dans l'export OTLP. Vingt-huit autres fichiers journalisaient l'adresse de la
@@ -4081,7 +4089,9 @@ boîte sous `{Email}`, `{UserEmail}` ou `{MssEmail}`.
   Sur un refus, capturer les messages rendus, les propriétés et les exceptions complètes des services et du serveur
   HTTP.
 - Le garde `SensitiveLogTemplateScanTests.NoProductionSourceLogsAMailAddressInClear` refuse `{To}`,
-  `{Recipients}`, `{Email}` et `{…Email}`.
+  `{Recipients}`, `{Email}` et `{…Email}`. Depuis task-627, il refuse aussi ces noms en minuscule dans le `Message` d'un
+  `[LoggerMessage]` : la sonde IMAP y écrivait `'{email}'`, et le garde ne voyait que les majuscules. Il ne lit qu'une
+  ligne à la fois : garder `Message = "…"` sur une seule ligne.
 - Une **clé composée** qui embarque l'adresse (clé de session `{boîte}_{session}`, clé de verrou
   `fetch:{boîte}:{dossier}`) passe par `MailboxPseudonym.OfKey(clé)`, qui pseudonymise chaque adresse de la clé et
   garde le reste. Récidive task-471 : la ligne « réutilise la connexion SMTP de la session {Session} » écrivait
@@ -4404,7 +4414,7 @@ rouge sur `develop` (`MAILBOX_PSC_MISMATCH` pour la boîte détachée), vert apr
 
 ## trace-role-de-la-boite-visee — une trace sur une boîte désignée porte le rôle de l'auteur sur cette boîte
 
-**Occurrences : 1** (task-594, BugHunter BH-c8de58fc31cfc335)
+**Occurrences : 2** (task-594, BugHunter BH-c8de58fc31cfc335 ; task-627, BugHunter BH-4b4137610f051050)
 
 `AuditService.Impute` posait toujours `ActorRole` depuis le contexte de la requête, c'est-à-dire la boîte **ouverte**.
 Les actes qui visent une autre boîte, désignée par son tenant (rattachement, ré-authentification, boîte par défaut,
@@ -4417,6 +4427,14 @@ disaient « Delegate ».
   le rôle que le registre donne à l'auteur sur cette boîte (`tenant.Role.ToString()`). `Impute` le garde (`??=`) et ne
   complète que les traces qui ne l'ont pas posé.
 - Un acte système ne porte aucun rôle, même posé par l'appelant.
+- Une trace qui doit se lire dans le journal de la boîte **visée** pose aussi `MailboxId` et `MailboxAddress` (le journal
+  se lit par `MailboxId`, pas par `TenantId`), et `UserId` : par défaut, c'est l'adresse de la boîte ouverte, que les
+  personnes de la boîte visée n'ont pas à connaître (task-627).
+- Un refus qui ne concerne pas une boîte de la personne ne nomme pas l'adresse visée : il se range dans le journal de la
+  boîte ouverte, que d'autres lisent.
+- Toute issue d'un rattachement laisse une trace. `MailboxAttachRefusalAuditTests.EveryAttachStatus_LeavesExactlyOneTrace`
+  parcourt `AttachMailboxStatus` et rougit sur une valeur sans scénario. Même forme pour une autre énumération d'issues
+  tracées.
 - Cas connu non couvert : `MailboxAccessGate` (`MailboxAccessSuspended`, `MailboxAccessRefused`) trace pendant la
   sélection, avant que le contexte porte un rôle. Ces traces sont sans rôle, pas avec un rôle faux. À traiter par une
   task (relevé en revue de task-594). `MailboxId` et `MailboxAddress` de ces traces restent ceux de la boîte ouverte

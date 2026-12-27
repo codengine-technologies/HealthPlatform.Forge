@@ -2,6 +2,7 @@
 
 **Repos**: api-mail
 **Couloir**: forge-3
+**Reprises**: 1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -106,17 +107,17 @@ La seconde saisie d'une boîte déjà rattachée ne laisse aucune trace. Preuve 
 
 ## Definition of Done
 
-- [ ] Build et suite complète d'api-mail verts.
-- [ ] Test d'intégration de bout en bout de `POST /api/v1/account/mailboxes`, accès refusé par l'opérateur : 400, et une
+- [x] Build et suite complète d'api-mail verts.
+- [x] Test d'intégration de bout en bout de `POST /api/v1/account/mailboxes`, accès refusé par l'opérateur : 400, et une
       seule trace d'échec relue au journal avec son code et son auteur, vu rouge (règle 1b).
-- [ ] Test d'intégration de bout en bout, boîte déjà rattachée : 409, et une seule trace d'échec rapportée à la boîte visée,
+- [x] Test d'intégration de bout en bout, boîte déjà rattachée : 409, et une seule trace d'échec rapportée à la boîte visée,
       vu rouge (règle 1b).
-- [ ] Test d'intégration à deux personnes : la tentative refusée d'une personne porte son nom, jamais celui du titulaire
+- [x] Test d'intégration à deux personnes : la tentative refusée d'une personne porte son nom, jamais celui du titulaire
       (règle 14).
-- [ ] Tests unitaires : domaine inconnu, serveur injoignable, requalification réussie, et les trois refus déjà tracés, avec
+- [x] Tests unitaires : domaine inconnu, serveur injoignable, requalification réussie, et les trois refus déjà tracés, avec
       exactement une trace chacun.
-- [ ] L'adresse visée n'apparaît ni dans la trace d'un refus de l'opérateur, ni dans les journaux applicatifs.
-- [ ] Prévention (règle d'or) : un test qui parcourt toutes les valeurs d'`AttachMailboxStatus` et rougit si l'une d'elles
+- [x] L'adresse visée n'apparaît ni dans la trace d'un refus de l'opérateur, ni dans les journaux applicatifs.
+- [x] Prévention (règle d'or) : un test qui parcourt toutes les valeurs d'`AttachMailboxStatus` et rougit si l'une d'elles
       n'est ni tracée ni exclue avec une raison.
 
 ## Manual Test Plan
@@ -152,3 +153,107 @@ Monter la task sur le poste : `/recette task-627`. Ouvrir weda2 avec le compte d
 BH-4b4137610f051050, constaté sur api-mail `229d86c661bf50fcd59490f50f394a4045422a98`. Test
 `BugHunterConflitRattachementTests.LaNouvelleSaisieDUneBoiteDejaRattacheeLaisseUneTraceDeRefus`, vu rouge deux fois. Il
 reste sur le poste (`Tools/bughunter/state`, non versionné) : `/develop` écrit ses propres tests.
+
+## Branches
+
+> **Pré-flight** : bascule de `api-mail` chore/hpf-task-614-tests-manquants-du-rattachement-patient (task-614 en archived-) → develop @5251ebb8.
+
+- `api-mail` (pushed) : fix/hpf-task-627-bug-un-refus-de-rattachement-de-boite — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-627-bug-un-refus-de-rattachement-de-boite
+
+## Develop log
+
+- **api-mail** : `9097eeec` fix(mail) — poussé, suite complète verte (9 755 verts, 0 rouge, 19 ignorés), vert marqué.
+- **Contrats** : aucun DTO changé. `contract_impact.py check` : `api-mcp` aucun impact, `client-mobile` aucun impact,
+  `client-angular` aucun impact.
+
+### Ce qui change
+
+- `MailboxManagementService` : tout refus passe par `Refused`, qui trace le code, la voie et l'auteur. Le refus de
+  l'opérateur se range comme les refus déjà tracés et ne nomme pas l'adresse visée (R3).
+- « Déjà rattachée » relit le rattachement et se range dans le journal de la boîte visée, avec le rôle qu'on y a (R2). La
+  trace n'y nomme pas la boîte que l'auteur avait ouverte. Relecture impossible : refus rendu et tracé quand même.
+- Code du journal : `MAILBOX_ALREADY_ATTACHED`, propre à api-mail. La réponse 409 ne porte pas de code : rien ne change pour
+  les clients.
+- `MssAccountOnboardingService` : la sonde écrivait l'adresse visée en clair aux journaux applicatifs (domaine inconnu,
+  exception IMAP entière). Elle écrit un pseudonyme et le type d'exception. La pile d'une erreur inattendue de la sonde
+  n'est donc plus journalisée.
+
+### Preuves rouges
+
+- Avant tout correctif : 8 tests unitaires sur 11 rouges (`Assert.Single() … empty`), 5 cas d'intégration sur 5 rouges
+  (aucune trace `MailboxAttached` au journal), réponses 400 et 409 déjà bonnes.
+- Trace corrigée, journaux pas encore : 2 cas d'intégration rouges sur la seule assertion d'adresse (`AUTH_FAILED`,
+  `MAILBOX_NOT_FOUND`).
+- Garde `SensitiveLogTemplateScanTests` élargi : rouge sur la seule ligne `'{email}'`, vert après.
+- Trois tests déjà verts avant le correctif, prouvés par mutation : adresse vide tracée (1 rouge), refus en plus d'une
+  requalification (6 rouges), double trace sur conflit d'identité (1 rouge).
+
+### Passe qualité
+
+`/simplify` : faite en ligne, sans les quatre agents du skill (la consigne du run interdit les sous-agents non demandés).
+Aucun nettoyage appliqué. `AllLogCapture` non réutilisé : capture statique réservée à la collection « UseCases ». Contrôles
+mécaniques : aucun résultat.
+
+Serena : utilisé (3 recherches)
+frontend-design : sans objet
+
+### Prévention
+
+- `MailboxAttachRefusalAuditTests.EveryAttachStatus_LeavesExactlyOneTrace` : une issue sans scénario rougit.
+- Garde des journaux élargi aux gabarits `[LoggerMessage]` en minuscule.
+- `conventions/csharp.md` : `gabarit-de-journal-sans-adresse` (4), `trace-role-de-la-boite-visee` (2).
+
+### Hors périmètre, signalé
+
+CODE-060 : les traces de **succès** (rattachement, boîte par défaut) restent rangées sous la boîte ouverte. Choix produit de
+l'humain, non traité ici.
+
+### DOD
+
+Tous les points sont couverts par les tests ci-dessus. Le test à deux personnes est
+`AnAttachRefusedToTheDelegate_IsReadByTheHolder_UnderTheDelegatesName`.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : agent `reviewer`, sur `9097eeec`. Contrats : `api-mcp`, `client-mobile`, `client-angular` aucun impact.
+Serena : utilisé (3 recherches), complété par git grep.
+
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| Refus de l'opérateur (3 codes) : 400, une trace, sans l'adresse | `AnAttachRefusedByTheOperator_…` | oui, trace puis adresse |
+| Refus du délégataire, à son nom | `AnAttachRefusedToTheDelegate_…` | oui |
+| Déjà rattachée : 409, journal de la boîte visée | `AnAttachOfAMailboxAlreadyAttached_…` | oui |
+| Session absente, identité d'un autre compte : voie et auteur au journal | **aucun** | **non** (B1) |
+
+#### À corriger par la reprise
+
+- **B1 (bloquant)** — `MailboxManagementService.cs:109`, `:119`, `:170` : la trace porte désormais la voie et l'auteur, sans
+  test d'intégration. Ajouter : sans session PSC (401, une trace, voie, auteur absent) et compte ancré sur une autre identité
+  (409, une trace, voie et auteur), vus rouges.
+- **S1** — `MssAccountOnboardingService.cs` : la sonde ne journalise plus la cause d'une panne inattendue. Ajouter le type de
+  l'exception interne et la pile, sans le message.
+- **S2** — adresse mal formée : tracée désormais (`INVALID_EMAIL`), sans test qui fixe ce choix.
+- **S3** — requête abandonnée pendant la sonde : tracée « serveur injoignable » alors que l'opérateur n'a rien refusé. Laisser
+  remonter l'annulation.
+
+#### Arbitrage humain
+
+Aucun.
+
+#### Signalé, hors périmètre (préexistant)
+
+- **S4** — `RedisAuditSpillStore` et `NullAuditSpillStore` journalisent `{UserId}`, une adresse en clair, quand l'audit est
+  saturé. Task à ouvrir.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-627 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 01 s | — | — | — | — |
+| /develop | ok | 54 min 36 s | 6 (2 min 32 s) | 12 (44 min 31 s) | — | api-mail 6B/12T |
+| /review-code | changes | 2 min 19 s | — | — | — | reprise 1 |
+| **Total cycle** | | **57 min 57 s** | **6 (2 min 32 s)** | **12 (44 min 31 s)** | **0 (0.0 s)** | |
