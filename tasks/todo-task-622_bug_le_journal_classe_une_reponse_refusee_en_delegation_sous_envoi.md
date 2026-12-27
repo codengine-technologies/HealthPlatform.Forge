@@ -6,6 +6,7 @@
 **Catégorie**: BUGFIX
 **Priorité**: **3**
 **Origine**: BugHunter BH-6316b46038680654 (P2)
+**Contre-analyse**: registre — 2026-12-27 (mineur, rare)
 
 ## 🩺 Explication métier — Point de vue du médecin
 
@@ -39,6 +40,28 @@ Lors de l’essai initial, le journal a reçu un seul échec, classé comme un n
 ## Périmètre du correctif
 
 Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-6316b46038680654).
+
+## Contre-analyse (2026-12-27)
+
+Relecture par Claude de la fiche BugHunter (`agents/contre-analyse.md`), sur `origin/develop` d'api-mail `5251ebb8` (le défaut est toujours
+présent ; la preuve date de `26ee39a2`).
+
+- **Q1 — Déclencheur.** Il faut réunir trois conditions : un délégataire, une boîte qu'il vient de rattacher (dès que son nom a été lu une
+  fois, il est enregistré sur le rattachement et sert de secours, `PersonNameResolver.cs:71-91`), et le service du nom en panne à chaque requête
+  depuis l'ouverture jusqu'à la réponse. Comptage sur la base de dev : 0 rattachement sans nom sur 8, dont 3 délégataires ; 1 seul refus de ce
+  type au journal, le 30 octobre, jour où task-416 a corrigé l'adresse de ce service, et aucun depuis. L'autre refus tracé au même
+  endroit (expéditeur différent de la boîte ouverte) : 0. La fiche disait « occasionnel » : **fréquence corrigée, rare**.
+- **Q2 — Effet à l'écran.** Vérifié dans le code de weda2, non exécuté. Le médecin est bien averti que sa réponse n'est pas partie (bulle en erreur,
+  `mail-conversation.component.ts:654-657`). Dans le journal, la tentative est présente, en erreur, au bon nom, avec son objet et son motif ; seul son
+  type dit « Envoi » au lieu de « Réponse » (`audit.model.ts:140,155`). Elle manque seulement si l'on filtre sur « Réponse ». Le mobile n'a pas de journal.
+- **Q3 — Voisins de même cause.** Un : `PatientOppositionGuard.cs:128` écrit aussi le type « Envoi » en dur quand une réponse part vers un patient opposé
+  après acquittement. 0 cas dans le journal de dev. Les autres issues d'un envoi passent par `AuditTypeOf`.
+- **Q4 — Chemin sensible.** Trace d'audit (règle 14) : l'auteur est juste et rien ne manque ; seul le type change. Pas de contrat ni de migration.
+- **Q5 — Test fourni.** Il assemble les services sur des doubles : c'est une preuve, pas le test de non-régression. Un correctif compléterait
+  `OnBehalfSendEndToEndTests.ADelegateWithoutAPscName_Is400ProblemJson_AndNothingLeaves` par le cas d'une réponse.
+
+**Gravité** : mineur. **Fréquence** : rare. **Issue de la matrice** : registre. **Verdict** : registre. Correctif conseillé s'il est repris :
+`AuditTypeOf(mailDto)` à la place de `AuditActionType.MailSend` dans `SmtpService.cs:89`, et la même règle dans `PatientOppositionGuard.cs:128`.
 
 ## Titre
 [BUG] Le journal classe une réponse refusée en délégation sous « Envoi »
@@ -381,3 +404,12 @@ Faire contrôler les deux refus séparément au point de transmission au journal
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-622.md.
 
 Empreinte BugHunter 6316b460386806543de18bf1c8f6a8a305894c5ffbb9ded871dea9404ef1cb2a
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-622 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /contre-analyse | ok | 2 min 41 s | — | — | — | registre, mineur, rare |
+| **Total cycle** | | **2 min 41 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |

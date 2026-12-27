@@ -6,6 +6,7 @@
 **Catégorie**: BUGFIX
 **Priorité**: **3**
 **Origine**: BugHunter BH-482dbfd0981eca3b (P2)
+**Contre-analyse**: développer — 2026-12-27 (mineur, occasionnel)
 
 ## 🩺 Explication métier — Point de vue du médecin
 
@@ -40,6 +41,35 @@ Sur une boîte simulée, l’essai initial a compté un succès sans déplacemen
 ## Périmètre du correctif
 
 Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-482dbfd0981eca3b).
+
+## Contre-analyse (2026-12-27)
+
+Relecture par Claude de la fiche BugHunter (`agents/contre-analyse.md`), sur `origin/develop` d'api-mail `5251ebb8` (le défaut est toujours
+présent ; la preuve date de `26ee39a2`).
+
+- **Q1 — Déclencheur.** Le message est encore dans la base de la boîte, mais plus dans son dossier sur le serveur. Le contrôle de présence
+  (`BulkMailActionService.cs:91`) lit la base ; `ImapService.MoveEmailsToTrashAsync` cherche ensuite les messages sur le serveur, met de côté
+  les absents, puis rend `uids.Count`, absents compris. Un collègue qui range par l'application met la base à jour aussitôt : il faut un
+  **autre logiciel de messagerie** sur la même boîte. La réception est relue toutes les 30 s (`mss-sync-interval.token.ts:13`), donc la fenêtre
+  y est courte ; un autre dossier n'est corrigé qu'à sa relecture (`PurgeVanishedMailsAsync`), et la recherche porte sur tous les dossiers.
+  Comptage sur le journal de dev (29 octobre au 23 décembre) : 0 suppression d'un message déjà parti sur 86. Échantillon faible, sans vraie boîte
+  partagée avec un logiciel tiers. **Fréquence : occasionnel**, comme task-597 (même déclencheur).
+- **Q2 — Effet à l'écran.** Vérifié dans le code de weda2, non exécuté. En mode recherche, « Supprimer » passe toujours par cette route, même pour
+  un seul message coché (`mail-list.component.ts:1134`, `mail-search-bulk.service.ts:267-290`). Le compte rendu affiche « 1 message mis à la
+  Corbeille » (`mail-search-bulk-labels.ts:87`), la recherche est relancée et le message n'y est plus. Le médecin le cherche en Corbeille, où il
+  n'est pas ; il est dans le dossier où le collègue l'a rangé. Aucune perte. Après correction, weda2 affichera « 0 message mis à la Corbeille, 1 en
+  échec » sans changement de code, et ne proposera pas de réessayer (réservé au motif `failed`). Le mobile n'appelle pas cette route.
+- **Q3 — Voisins de même cause.** C'est le site oublié par task-597, qui a corrigé les déplacements. Sa contre-analyse avait écarté la Corbeille
+  parce que la présence y est contrôlée sur le serveur : exact, mais le résultat de ce contrôle n'arrive pas jusqu'au bilan. Les deux autres
+  routes de suppression (`DELETE …/emails/{uid}` et `…/emails/bulk`) partagent la méthode mais n'annoncent aucun compte au médecin : les
+  deux clients ignorent le nombre rendu. Hors périmètre, comme « Lu » et « Étoile », enregistrés dans la base puis propagés.
+- **Q4 — Chemin sensible.** Oui, voir la précaution dans « Pistes de correction ». Trace d'audit : inchangée. Un absent est déjà décrit comme tel
+  dans le détail de sa trace (« already absent », « already deleted »), et des tests l'affirment. Pas de migration.
+- **Q5 — Test fourni.** Il assemble contrôleur et services sur des doubles d'IMAP et de base : c'est une preuve, pas le test de
+  non-régression. `/develop` écrit un test d'intégration sur `POST api/v1/mail/bulk-actions` (règle 1b), sur le modèle de
+  `FolderOperationsEndToEndTests.PartialMove.cs` : un second client IMAP retire le message avant l'appel.
+
+**Gravité** : mineur (bilan faux, aucune perte). **Fréquence** : occasionnel. **Issue de la matrice** : task. **Verdict** : développer.
 
 ## Titre
 [BUG] Un message déjà parti est annoncé comme mis à la Corbeille
@@ -248,6 +278,10 @@ Contrat vérifié dans Dans api-mail, src/Api/Controllers/V1/BulkMailActionsCont
 ## Pistes de correction
 Conserver la liste des absents détectés avant le déplacement et la transmettre au bilan de recherche. Distinguer le nettoyage des références locales de la confirmation d’une mise à la Corbeille.
 
+**Précaution (contre-analyse du 2026-12-27)** : `ImapService.DeleteEmailsAsync` sert aussi la route `DELETE …/emails/bulk`, volontairement
+idempotente : un message déjà absent y reste un succès, et sa réponse ne change pas. Rendre les absents à `BulkMailActionService.TrashAsync` sans
+modifier ce contrat, puis les nommer `not_found`, comme `MoveAsync` depuis task-597. Le nettoyage de la base locale reste fait pour les absents.
+
 ## Recette après correction
 1. Avant synchronisation, vérifier le bilan et les trois dossiers décrits dans les critères. Si un client exploite cette réponse, vérifier séparément qu’il ne compte aucune mise à la Corbeille pour cette clé.
 2. Après disparition vérifiée de la référence locale, soumettre la clé d’origine et vérifier zéro succès, un seul échec not_found pour cette clé et aucun changement des dossiers.
@@ -304,3 +338,12 @@ Boîte partagée fictive rattachée, en ligne, avec INBOX reconnue comme récept
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-621.md.
 
 Empreinte BugHunter 482dbfd0981eca3bd809a967e6f75f1808ec3bcce2b268535349f75d8aac7d2f
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-621 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /contre-analyse | ok | 2 min 41 s | — | — | — | développer, mineur, occasionnel |
+| **Total cycle** | | **2 min 41 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
