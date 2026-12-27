@@ -272,8 +272,15 @@ complète verts. Build api-mail : 0 erreur, 0 avertissement.
 
 **Mutation de la règle réécrite** : 8 mutants, tous tués, dont « version arrivée après » (1 rouge) et « versions prises pour des
 copies sœurs » (1 rouge). **Mesure** rejouée : résumé « Bio à acquitter » 76 ms (71 avant la reprise), compteurs du tableau de
-bord 891 (890), page « en retard » 825 (860), page par étiquette 185 (200). « À traiter » 477 et « Pour moi » 114, contre 288 et
-51 : « Pour moi » n'emploie pas la règle et bouge autant, l'écart est le bruit du poste ; p95 comparables (571 contre 524).
+bord 891 (890), page « en retard » 825 (860), page par étiquette 185 (200). « À traiter » 477, puis **319** à la seconde
+série sur poste au repos (288 avant la reprise) ; « Pour moi », qui n'emploie pas la règle, 114 puis 102 (51 avant) : bruit du poste.
+
+**Rouge propre à « en retard »** : page « À traiter en retard » privée de la règle, 5 rouges sur sa propre assertion (A, B, F, G, H).
+Page « Bio en retard » : la même mutation survit, car la route croise ce résultat avec la file « à acquitter », déjà vue rouge ;
+elle ne peut donc rien ajouter à cette file.
+
+**Limite** : la règle suit un seul lien. v3, v1, v2 reçues dans cet ordre puis v3 à la Corbeille : v1 et v2 réclament toutes deux.
+L'erreur va vers une réclamation de trop, jamais vers un résultat muet (R2).
 
 **Prévention** — `conventions/csharp.md` : `compteur-en-cache-chaque-geste` (3e occurrence, consigne du champ qui dépend d'un autre
 message) et `regle-de-reclamation-ecrite-une-fois` (`DuplicateOfId` ne veut pas dire « copie »).
@@ -310,6 +317,29 @@ Relecteur : agent `reviewer`, sur api-mail `2d6f852a`, client-mobile `888f0e47`,
   Recommandation de la forge : garder ainsi, l'original reste réclamé dans son dossier et dans « À traiter ».
 - Les trois « choix à relire au merge » du `## Develop log`.
 
+### Passage 2 (revue anticipée) — APPROVED
+
+Relecteur : agent `reviewer`, diff de la reprise d'abord. `Serena : utilisé (5 recherches, api-mail)`, repli git grep pour les clients.
+`contract_impact.py check` : api-mcp, client-mobile, client-angular, aucun impact.
+
+`approved at` : api-mail `92d60e72`, client-mobile `cedc031e`, client-angular `5c5ac4c9`, dtos-mss `b26481d2`.
+
+B1, B2, S1 à S4 corrigés et prouvés, aucune récidive, aucun résultat rendu muet par la reprise. Trois suggestions, traitées au
+`## Develop log` sans toucher au code : rouge propre à « en retard », limite « un seul lien », seconde mesure de « À traiter ».
+
+| Comportement | Test | Preuve rouge |
+|---|---|---|
+| « Traité », ligne, puce, avancement, « À traiter », « en retard » (cas A à J) | `ACopyAnOldVersionOrAWithdrawnReport_ClaimsTheSameEverywhere` | oui, site par site |
+| Corbeille puis retour | `TrashingTheOriginal_…` | oui |
+| Copies sœurs | `TwoCopiesOfATrashedOriginal_…` | oui |
+| Autre exemplaire incapable de réclamer | `ACopyOrAnOldVersion_StillClaims_…` | oui |
+| Détail servi du cache | `TheCachedDetailOfACopy_FollowsItsOriginal` | oui |
+| Ancienne version reçue après la nouvelle | `AnOldVersionReceivedAfterItsCorrection_ClaimsNothing` | oui |
+| Deux anciennes versions ne sont pas des copies | `TwoOldVersionsReceivedAfterTheLatest_…` | oui |
+| Parcours médecin | E2E-BIO-012, deux clients | oui |
+
+Arbitrage humain : inchangé (passage 1).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-626 --sync` — ne pas éditer à la main)*
@@ -318,7 +348,7 @@ Relecteur : agent `reviewer`, sur api-mail `2d6f852a`, client-mobile `888f0e47`,
 |---|---|---|---|---|---|---|
 | /start | ok | 58 s | — | — | — | — |
 | /develop | ok | 32 min 21 s | 18 (9 min 54 s) | 19 (1 h 10 min) | — | dtos-mss 1B/0T, api-mail 11B/12T, client-mobile 3B/4T, client-angular 3B/3T |
-| /review-code | changes | 4 min 11 s | — | — | — | reprise 1 |
-| **Total cycle** | | **37 min 31 s** | **18 (9 min 54 s)** | **19 (1 h 10 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 8 min 06 s | — | — | — | — |
+| **Total cycle** | | **41 min 25 s** | **18 (9 min 54 s)** | **19 (1 h 10 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (23 s), restore ×1 (9.6 s)
