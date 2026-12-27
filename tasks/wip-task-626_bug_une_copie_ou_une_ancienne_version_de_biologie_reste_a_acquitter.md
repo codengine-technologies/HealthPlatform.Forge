@@ -176,3 +176,21 @@ Monter la task sur le poste : `/recette task-626`. Se connecter à weda2, puis a
 BH-861f8fbf83bd3ff5, constaté sur api-mail `229d86c661bf50fcd59490f50f394a4045422a98`. Test
 `BugHunterTraitementVersionRemplaceeTests.LeMessageDeLaVersionRemplaceePeutEtreMarqueTraite`, vu rouge deux fois. Il reste
 sur le poste (`Tools/bughunter/state`, non versionné) : `/develop` écrit ses propres tests.
+
+## Branches
+
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-616-bug-une-coupure-fait-passer-la-corbeille (task-616 en done-) → develop @5251ebb8 ;
+> `client-angular` fix/hpf-task-616-bug-une-coupure-fait-passer-la-corbeille (task-616 en done-) → feature/nova-mss-weda-integration @4d5f549f.
+
+- `api-mail` (pushed) : fix/hpf-task-626-bug-une-copie-ou-une-ancienne-version-de — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-626-bug-une-copie-ou-une-ancienne-version-de
+- `client-mobile` (pushed) : fix/hpf-task-626-bug-une-copie-ou-une-ancienne-version-de — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-626-bug-une-copie-ou-une-ancienne-version-de
+- `client-angular` (pushed, TFS) : fix/hpf-task-626-bug-une-copie-ou-une-ancienne-version-de — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-626 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 58 s | — | — | — | — |
+| **Total cycle** | | **58 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
