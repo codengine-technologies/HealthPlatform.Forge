@@ -318,6 +318,30 @@ B1, S1, S2, S3 corrigés, aucune récidive. Suggestions, non bloquantes :
 | Duplication | 0,2 % | 0,2 % | 0 pt |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
 
+## Mutation log
+
+**Mutation : 94,8 %** — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `06879239` (base `origin/develop`)
+- Projets de tests : `mss.mail.application.tests` (en partie : 9 classes de tests liées aux fichiers mutés ; un test d'une autre classe peut voir un survivant). Tests d'intégration non joués
+- Code muté : les méthodes que le correctif touche, pas le reste des fichiers
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 563 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Application/Extensions/AuditServiceExtensions.cs` | 4 | 1 | 0 | 80,0 % | 0 |
+| `src/Application/Services/Implementation/MssAccountOnboardingService.cs` | 38 | 2 | 0 | 95,0 % | 0 |
+| `src/Application/Services/Mailboxes/MailboxManagementService.cs` | 31 | 1 | 0 | 96,9 % | 0 |
+
+Sans mutant jouable (rien que Stryker sache muter, ou tout filtré, statique ou non compilable) : `src/Api/Middleware/UserContextEnricherMiddleware.cs`, `src/Application/Services/Mailboxes/IMailboxManagementService.cs`.
+
+Mutants non compilables, retirés par Stryker avec ceux de leur méthode, donc jamais joués : `src/Api/Middleware/UserContextEnricherMiddleware.cs` (8), `src/Application/Services/Mailboxes/MailboxManagementService.cs` (1).
+
+Aucun survivant sur les lignes modifiées.
+
+Autres survivants (reste des méthodes touchées) : 4.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-627 --sync` — ne pas éditer à la main)*
@@ -328,4 +352,5 @@ B1, S1, S2, S3 corrigés, aucune récidive. Suggestions, non bloquantes :
 | /develop | ok | 54 min 28 s | 8 (3 min 48 s) | 18 (1 h 24 min) | — | api-mail 8B/18T |
 | /review-code | ok | 1 min 28 s | — | — | — | — |
 | /sonar | ok | 44 min 38 s | 1 (1 min 33 s) | 5 (41 min 05 s) | 2 (1 min 07 s) | 1 itération(s), api-mail 1B/5T |
-| **Total cycle** | | **1 h 41 min** | **9 (5 min 22 s)** | **23 (2 h 06 min)** | **2 (1 min 07 s)** | |
+| /mutation | ok | 9 min 30 s | — | — | — | mutation ×1 (9 min 24 s) |
+| **Total cycle** | | **1 h 51 min** | **9 (5 min 22 s)** | **23 (2 h 06 min)** | **2 (1 min 07 s)** | |
