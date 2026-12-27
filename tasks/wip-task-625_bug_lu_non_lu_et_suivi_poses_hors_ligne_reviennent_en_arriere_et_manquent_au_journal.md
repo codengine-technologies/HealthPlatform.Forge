@@ -1,6 +1,7 @@
 # task-625 — [BUG] « Lu », « non lu » et le suivi posés hors ligne reviennent en arrière et manquent au journal
 
 **Repos**: api-mail, client-mobile, client-angular
+**Couloir**: forge-1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
