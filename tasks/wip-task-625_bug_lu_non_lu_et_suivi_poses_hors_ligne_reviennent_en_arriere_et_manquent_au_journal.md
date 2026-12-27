@@ -234,6 +234,27 @@ le poste (`Tools/bughunter/state`, non versionné) : `/develop` écrit ses propr
   délégataire remet « non lu » en ligne ; au retour du titulaire, le rejeu repose « lu » sur le serveur, alors que la base dit « non lu ».
   Recommandation : task de suivi, « le geste le plus récent l'emporte ».
 
+## Sonar log
+
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 100 %, 0 issue nouvelle, 0 hotspot. Aucun correctif nécessaire, aucun commit.
+- Phase 2 (legacy) : non jouée (optionnelle) ; la dette existante est inchangée.
+- Deux envois pour un seul code (`d6c79374`) : le premier ne portait pas la couverture des tests d'intégration (le lancement en tranches masquait le collecteur coverlet, projet affiché à 85,9 %). Tranches rejouées avec le collecteur, 7 rapports, chiffres ci-dessous.
+- Suites avec couverture : application 5 205 verts et 1 rouge, domain 432, infrastructure 773, api 1 559, intégration 1 809 verts et 18 ignorés. Le rouge est `HtmlBodySanitizerAllowlistTests.Sanitize_AParseWithinTheBudget_IsAnalysed`, un test à budget de temps, sensible à la charge et hors du diff : la classe rejouée seule passe (143 sur 143), et la suite complète de `/develop` était verte sur ce même code.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | = |
+| New coverage | 98,2 % | 100,0 % | +1,8 |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | = |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-625 --sync` — ne pas éditer à la main)*
@@ -243,4 +264,5 @@ le poste (`Tools/bughunter/state`, non versionné) : `/develop` écrit ses propr
 | /start | ok | 50 s | — | — | — | — |
 | /develop | ok | 55 min 50 s | 3 (2 min 11 s) | 15 (52 min 15 s) | — | api-mail 1B/13T, client-mobile 1B/1T, client-angular 1B/1T |
 | /review-code | ok | 2 min 35 s | — | — | — | — |
-| **Total cycle** | | **59 min 16 s** | **3 (2 min 11 s)** | **15 (52 min 15 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 1 h 04 min | 2 (3 min 42 s) | 10 (1 h 26 min) | 4 (2 min 40 s) | 1 itération(s), api-mail 2B/10T |
+| **Total cycle** | | **2 h 03 min** | **5 (5 min 54 s)** | **25 (2 h 18 min)** | **4 (2 min 40 s)** | |

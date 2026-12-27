@@ -4432,6 +4432,8 @@ disaient « Delegate ».
   personnes de la boîte visée n'ont pas à connaître (task-627).
 - Un refus qui ne concerne pas une boîte de la personne ne nomme pas l'adresse visée : il se range dans le journal de la
   boîte ouverte, que d'autres lisent.
+- Un refus que l'on croit tracé dans un service se vérifie par la vraie route : le middleware peut refuser avant lui.
+  Task-627 : la garde d'identité du service traçait, mais la requête réelle s'arrêtait plus tôt, sans trace.
 - Toute issue d'un rattachement laisse une trace. `MailboxAttachRefusalAuditTests.EveryAttachStatus_LeavesExactlyOneTrace`
   parcourt `AttachMailboxStatus` et rougit sur une valeur sans scénario. Même forme pour une autre énumération d'issues
   tracées.
