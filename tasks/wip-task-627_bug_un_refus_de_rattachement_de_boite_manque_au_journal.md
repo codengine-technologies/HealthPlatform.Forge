@@ -297,6 +297,27 @@ B1, S1, S2, S3 corrigés, aucune récidive. Suggestions, non bloquantes :
   la demande n'est pas lue et aucune boîte n'est ouverte. Écart à R1. Recommandation de la forge : l'accepter, ce refus
   n'était pas tracé du tout avant.
 
+## Sonar log
+
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 97,6 % (cible 95 %), 0 issue, 0 hotspot, aucune correction nécessaire.
+  Aucun fichier de la task parmi ceux qui ont des lignes non couvertes.
+- Phase 2 (legacy) : non jouée (optionnelle, hors du périmètre de ce correctif).
+- Build / tests : ✓ verts en Release avec couverture, du premier coup (9 763 réussis, 19 ignorés).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 97,5 % | 97,6 % | +0,1 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
+| Duplication | 0,2 % | 0,2 % | 0 pt |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-627 --sync` — ne pas éditer à la main)*
@@ -306,4 +327,5 @@ B1, S1, S2, S3 corrigés, aucune récidive. Suggestions, non bloquantes :
 | /start | ok | 1 min 01 s | — | — | — | — |
 | /develop | ok | 54 min 28 s | 8 (3 min 48 s) | 18 (1 h 24 min) | — | api-mail 8B/18T |
 | /review-code | ok | 1 min 28 s | — | — | — | — |
-| **Total cycle** | | **56 min 58 s** | **8 (3 min 48 s)** | **18 (1 h 24 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 44 min 38 s | 1 (1 min 33 s) | 5 (41 min 05 s) | 2 (1 min 07 s) | 1 itération(s), api-mail 1B/5T |
+| **Total cycle** | | **1 h 41 min** | **9 (5 min 22 s)** | **23 (2 h 06 min)** | **2 (1 min 07 s)** | |
