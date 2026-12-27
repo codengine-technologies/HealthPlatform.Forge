@@ -1,6 +1,7 @@
 # task-627 — [BUG] Un refus de rattachement de boîte manque au journal
 
 **Repos**: api-mail
+**Couloir**: forge-3
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
