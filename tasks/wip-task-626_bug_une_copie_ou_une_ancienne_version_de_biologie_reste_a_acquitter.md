@@ -1,6 +1,7 @@
 # task-626 — [BUG] Une copie ou une ancienne version d'un compte rendu de biologie reste à acquitter
 
 **Repos**: api-mail, client-mobile, client-angular
+**Couloir**: forge-2
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
