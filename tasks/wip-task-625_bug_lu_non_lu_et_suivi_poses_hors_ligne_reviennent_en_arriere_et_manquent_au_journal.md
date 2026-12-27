@@ -291,6 +291,14 @@ Changements non vus par `mss.mail.application.tests`, `mss.mail.infrastructure.t
 
 Autres survivants (reste des méthodes touchées) : 2.
 
+## Lint log
+
+- `/lint-angular` : `nx affected -t lint` sur `tag:scope:mss`, 0 erreur dès la première passe. Les 3 fichiers e2e de la task, hors du périmètre MSS, sont passés à ESLint à part : 0 erreur (avertissements seulement). Aucune correction. Vert de `/develop` (`e3a7e912`) toujours valable.
+
+## Lint mobile log
+
+- `/lint-mobile` : `ng lint`, tous les fichiers couverts par la configuration passent, aucune correction. Vert de `/develop` (`6cd5f6cc`) toujours valable.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-625 --sync` — ne pas éditer à la main)*
@@ -302,4 +310,8 @@ Autres survivants (reste des méthodes touchées) : 2.
 | /review-code | ok | 2 min 35 s | — | — | — | — |
 | /sonar | ok | 1 h 04 min | 2 (3 min 42 s) | 10 (1 h 26 min) | 4 (2 min 40 s) | 1 itération(s), api-mail 2B/10T |
 | /mutation | ok | 20 min 11 s | — | — | — | mutation ×1 (20 min 02 s), partiel |
-| **Total cycle** | | **2 h 24 min** | **5 (5 min 54 s)** | **25 (2 h 18 min)** | **4 (2 min 40 s)** | |
+| /lint-angular | ok | 56 s | — | — | — | — |
+| /lint-mobile | ok | 34 s | — | — | — | — |
+| **Total cycle** | | **2 h 25 min** | **5 (5 min 54 s)** | **25 (2 h 18 min)** | **4 (2 min 40 s)** | |
+
+Autres commandes mesurées : lint ×2 (58 s)
