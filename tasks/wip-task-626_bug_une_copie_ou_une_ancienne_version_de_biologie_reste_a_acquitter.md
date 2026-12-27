@@ -420,6 +420,15 @@ Changements non vus par `mss.mail.infrastructure.tests`, `mss.mail.api.tests`, c
 
 Autres survivants (reste des méthodes touchées) : 41.
 
+## Lint log
+
+- client-angular : `mss` et `mss-lib`, base `feature/nova-mss-weda-integration` : 0 erreur, aucun correctif, aucun commit. Sur les
+  fichiers de la task, 34 avertissements hérités ; aucun ne vient d'une ligne de la task (`max-lines` de `mail-detail`, déjà dépassé).
+
+## Lint mobile log
+
+- client-mobile : `ng lint` propre sur tout le dépôt, 0 erreur, 0 avertissement, aucun correctif, aucun commit.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-626 --sync` — ne pas éditer à la main)*
@@ -431,6 +440,8 @@ Autres survivants (reste des méthodes touchées) : 41.
 | /review-code | ok | 8 min 06 s | — | — | — | — |
 | /sonar | ok | 23 min 50 s | 1 (1 min 09 s) | 7 (47 min 55 s) | 2 (1 min 29 s) | 1 itération(s), api-mail 1B/7T |
 | /mutation | ok | 18 min 39 s | — | — | — | mutation ×1 (18 min 33 s) |
-| **Total cycle** | | **1 h 23 min** | **19 (11 min 04 s)** | **26 (1 h 58 min)** | **2 (1 min 29 s)** | |
+| /lint-angular | ok | 1 min 13 s | — | — | — | — |
+| /lint-mobile | ok | 31 s | — | — | — | — |
+| **Total cycle** | | **1 h 25 min** | **19 (11 min 04 s)** | **26 (1 h 58 min)** | **2 (1 min 29 s)** | |
 
-Autres commandes mesurées : nuget-wait ×1 (23 s), restore ×1 (9.6 s)
+Autres commandes mesurées : lint ×2 (1 min 10 s), nuget-wait ×1 (23 s), restore ×1 (9.6 s)
