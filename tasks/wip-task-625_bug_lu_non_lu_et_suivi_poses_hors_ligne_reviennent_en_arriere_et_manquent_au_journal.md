@@ -158,3 +158,22 @@ titulaire**.
 BH-841fe152a511aa7d, constaté sur api-mail `7047686868f29136097d94c79ce1f6eed249e89e`. Test
 `BugHunterRetraitDrapeauHorsLigneTests.ApresRejeuDuRetraitLaListeNeSignalePlusLeMessage`, vu rouge deux fois. Il reste sur
 le poste (`Tools/bughunter/state`, non versionné) : `/develop` écrit ses propres tests.
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-620-bug-biologie-et-mails-du-patient-sans (task-620 en archived-) → develop @5251ebb8 ;
+> `client-mobile` même branche (task-620 en archived-) → develop @25fc8c7b ;
+> `client-angular` même branche (task-620 en archived-) → feature/nova-mss-weda-integration @4d5f549f.
+
+- `api-mail` (pushed) : fix/hpf-task-625-bug-lu-non-lu-et-suivi-poses-hors-ligne — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-625-bug-lu-non-lu-et-suivi-poses-hors-ligne
+- `client-mobile` (pushed) : fix/hpf-task-625-bug-lu-non-lu-et-suivi-poses-hors-ligne — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-625-bug-lu-non-lu-et-suivi-poses-hors-ligne
+- `client-angular` (pushed, TFS) : fix/hpf-task-625-bug-lu-non-lu-et-suivi-poses-hors-ligne — depuis feature/nova-mss-weda-integration
+
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-625 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 50 s | — | — | — | — |
+| **Total cycle** | | **50 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
