@@ -2705,13 +2705,21 @@ trace), C4/C5 (étoile inversée), C6 (non lu sans trace), C7 (un seul dossier),
   `[TracedInCode(X)]` dont les appels n'atteignent aucun `AuditActionType.X`. L'ancienne garde cherchait le nom de
   l'acte dans tout le code, et le geste unitaire suffisait à la satisfaire. Un écart connu s'inscrit dans
   `KnownUntracedPaths`, avec sa raison et son suivi.
+- **Chaque branche « en ligne / hors ligne » d'une action tracée trace** (task-625 : la branche hors ligne des quatre
+  routes `status/*` ne faisait qu'enfiler, et la branche en ligne, qui traçait, suffisait au garde). Un geste hors ligne
+  a le même effet local et la même trace, écrite **au geste** ; seul l'ordre au serveur attend, et la trace le dit
+  (`queued offline…`). Le rejeu propage **sans** tracer. `EveryActionDeclaredTracedInCode_EmitsTheActOnlineAndOffline`
+  suit les deux branches de `IsOnlineMode` ; un écart connu s'inscrit dans `KnownUntracedModeBranches`.
+- **Deux gestes opposés hors ligne ne s'annulent pas** (task-625) : le serveur peut déjà porter l'état du premier. Le
+  dernier geste remplace l'autre et part (`QueueOfflineGestureAsync`).
 
 **Preuve** : task-587, `FolderOperationsEndToEndTests.BulkRead` (4 routes, journal relu par le titulaire, une trace de
 lot au nom du délégataire, rouge sur `develop`), garde rouge sur `develop` (les 4 routes nommées),
 `EmailFlagServiceCoverageTests` (mutations : trace retirée, `FailedCount` à 0, trace sur lot vide, ignorés non comptés,
 toutes rouges).
 
-**Origine** : task-448. **Occurrences** : 2 (task-587 : routes `bulk/status/read`, `unread`, `flagged` et `unflagged`, connues depuis task-448)
+**Origine** : task-448. **Occurrences** : 3 (task-587 : routes `bulk/status/read`, `unread`, `flagged` et `unflagged`, connues depuis task-448 ;
+task-625 : branche hors ligne des routes unitaires `status/*`, connue depuis l'audit du 2026-12-20, CODE-061)
 
 ---
 
