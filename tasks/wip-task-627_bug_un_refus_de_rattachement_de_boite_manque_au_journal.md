@@ -2,6 +2,7 @@
 
 **Repos**: api-mail
 **Couloir**: forge-3
+**Reprises**: 1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -212,6 +213,40 @@ l'humain, non traité ici.
 Tous les points sont couverts par les tests ci-dessus. Le test à deux personnes est
 `AnAttachRefusedToTheDelegate_IsReadByTheHolder_UnderTheDelegatesName`.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : agent `reviewer`, sur `9097eeec`. Contrats : `api-mcp`, `client-mobile`, `client-angular` aucun impact.
+Serena : utilisé (3 recherches), complété par git grep.
+
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| Refus de l'opérateur (3 codes) : 400, une trace, sans l'adresse | `AnAttachRefusedByTheOperator_…` | oui, trace puis adresse |
+| Refus du délégataire, à son nom | `AnAttachRefusedToTheDelegate_…` | oui |
+| Déjà rattachée : 409, journal de la boîte visée | `AnAttachOfAMailboxAlreadyAttached_…` | oui |
+| Session absente, identité d'un autre compte : voie et auteur au journal | **aucun** | **non** (B1) |
+
+#### À corriger par la reprise
+
+- **B1 (bloquant)** — `MailboxManagementService.cs:109`, `:119`, `:170` : la trace porte désormais la voie et l'auteur, sans
+  test d'intégration. Ajouter : sans session PSC (401, une trace, voie, auteur absent) et compte ancré sur une autre identité
+  (409, une trace, voie et auteur), vus rouges.
+- **S1** — `MssAccountOnboardingService.cs` : la sonde ne journalise plus la cause d'une panne inattendue. Ajouter le type de
+  l'exception interne et la pile, sans le message.
+- **S2** — adresse mal formée : tracée désormais (`INVALID_EMAIL`), sans test qui fixe ce choix.
+- **S3** — requête abandonnée pendant la sonde : tracée « serveur injoignable » alors que l'opérateur n'a rien refusé. Laisser
+  remonter l'annulation.
+
+#### Arbitrage humain
+
+Aucun.
+
+#### Signalé, hors périmètre (préexistant)
+
+- **S4** — `RedisAuditSpillStore` et `NullAuditSpillStore` journalisent `{UserId}`, une adresse en clair, quand l'audit est
+  saturé. Task à ouvrir.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-627 --sync` — ne pas éditer à la main)*
@@ -220,4 +255,5 @@ Tous les points sont couverts par les tests ci-dessus. Le test à deux personnes
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 01 s | — | — | — | — |
 | /develop | ok | 54 min 36 s | 6 (2 min 32 s) | 12 (44 min 31 s) | — | api-mail 6B/12T |
-| **Total cycle** | | **55 min 37 s** | **6 (2 min 32 s)** | **12 (44 min 31 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 2 min 19 s | — | — | — | reprise 1 |
+| **Total cycle** | | **57 min 57 s** | **6 (2 min 32 s)** | **12 (44 min 31 s)** | **0 (0.0 s)** | |
