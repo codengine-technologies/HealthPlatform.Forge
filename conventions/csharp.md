@@ -4600,7 +4600,7 @@ Un fichier reçu d'un tiers n'a pas toujours sa forme idéale. Une position fixe
 
 ## compteur-en-cache-chaque-geste — une donnée mise en cache s'invalide depuis chaque geste qui la change
 
-**Occurrences : 2** (task-615, BugHunter BH-dd3c21ebe1dc8d49 ; task-532, nuit e2e du 2026-12-15)
+**Occurrences : 3** (task-615, BugHunter BH-dd3c21ebe1dc8d49 ; task-532, nuit e2e du 2026-12-15 ; task-626, revue anticipée)
 
 L'arbre des dossiers (`RedisKeys.Folder.Metadata`, 5 min) porte le total et les non-lus de chaque dossier. Son
 commentaire disait « seulement la structure », donc seules la création, le renommage et la suppression de dossier le
@@ -4611,6 +4611,9 @@ déplacer, lire et « non lu » laissaient encore l'ancien compteur, onze jours 
 - Avant de corriger un cache périmé, lister **tout ce qui change la donnée**, pas le seul geste signalé :
   `grep -rnE "(AddFlags|RemoveFlags|MoveTo|CopyTo|Expunge|Append|Store)Async\(" src` pour un compteur IMAP. Chaque site
   est corrigé, ou écarté par écrit.
+- Un champ dont la valeur dépend d'un **autre** message (une copie tue par son original, task-626) ne se garde pas dans le
+  contenu en cache : aucun geste sur l'autre message n'évince celui-ci. Il se relit à chaque lecture
+  (`RefreshBiologyAckSilenceAsync`). Le test garde le contenu en cache, agit sur l'autre message, puis relit.
 - Un nouveau geste qui change le contenu ou les non-lus d'un dossier joue son ordre IMAP, sous le verrou de session, dans
   `MailCacheEviction.ForgetFolderTreeAfterAsync` (en plus de `RemoveFolderListingEntriesAsync`). L'arbre est retiré au
   succès **et** quand la connexion tombe, car le serveur a pu exécuter l'ordre. Il reste quand le serveur a répondu non.
@@ -4693,5 +4696,8 @@ le faisaient pas. Le médecin acquittait un résultat, et l'autre courrier resta
 - Taire un exemplaire exige qu'un **autre** soit pris en compte : résolu, ou en place et capable de réclamer. Un résultat
   signalé ne devient jamais muet.
 - Un nouvel affichage de cet état entre dans le test de parité, avec ses cas A à J.
+- `DuplicateOfId` ne veut pas dire « copie ». La réception le pose aussi sur une **ancienne version arrivée après** la
+  nouvelle (même `SetId`, autre `Version`). Un code qui raisonne sur les copies distingue les deux, et ses tests font
+  arriver les versions dans le désordre, par la vraie réception, au lieu de poser le lien en base.
 
 **Preuve** : `FolderOperationsEndToEndTests.BiologyClaims.cs`, rouge pour chacun des quatre anciens calculs remis en place.
