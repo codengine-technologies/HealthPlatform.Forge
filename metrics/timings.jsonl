@@ -19328,6 +19328,8 @@
 {"ts":"2026-12-27T20:54:28+01:00","run_id":"-","type":"step","task":"task-626","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":1941771}
 {"ts":"2026-12-27T20:28:18+01:00","run_id":"-","type":"step_start","task":"task-627","step":"review-code"}
 {"ts":"2026-12-27T20:29:46+01:00","run_id":"-","type":"step","task":"task-627","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":88164}
+{"ts":"2026-12-27T20:54:40+01:00","run_id":"-","type":"step_start","task":"task-626","step":"review-code"}
+{"ts":"2026-12-27T21:02:46+01:00","run_id":"-","type":"step","task":"task-626","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":486044}
 {"ts":"2026-12-27T20:40:19+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-625","step":"mutation"}
 {"ts":"2026-12-27T21:00:22+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-625","step":"mutation","repo":"api-mail","kind":"mutation","label":"","cwd":".","cmd":"python Tools/mutation/mutation.py run --task task-625 --task-file tasks/wip-task-625_bug_lu_non_lu_et_suivi_poses_hors_ligne_reviennent_en_arriere_et_manquent_au_journal.md","duration_ms":1202879,"exit_code":0}
 {"ts":"2026-12-27T21:00:31+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-625","step":"mutation","status":"ok","note":"partiel","iterations":null,"duration_ms":1211480}
