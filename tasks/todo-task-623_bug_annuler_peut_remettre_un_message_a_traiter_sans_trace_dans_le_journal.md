@@ -6,6 +6,7 @@
 **Catégorie**: BUGFIX
 **Priorité**: **2**
 **Origine**: BugHunter BH-317da16481dbc416 (P1)
+**Contre-analyse**: à trancher — 2026-12-27 (majeur, rare)
 
 ## 🩺 Explication métier — Point de vue du médecin
 
@@ -40,6 +41,20 @@ Pendant l’essai avec panne simulée, la réponse est revenue à traiter sans q
 ## Périmètre du correctif
 
 Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-317da16481dbc416).
+
+## Contre-analyse (2026-12-27)
+
+Relecture par Claude sur `origin/develop` d'api-mail (`ae372b36`), code inchangé depuis la preuve.
+
+- **Q1, déclencheur : réel mais rare.** `UndoHandledAsync` (`MailHandlingService.cs:244-261`) enchaîne deux écritures sans transaction, `ClearHandledAsync` puis `SetStateAsync`, et trace après les deux. Trois conditions réunies : le geste annulé porte à la fois un message sans état explicite et un message déjà remis à traiter à la main ; « Annuler » est choisi pendant les 6 secondes de l'avis (`HANDLING_UNDO_WINDOW_MS`, weda2) ; la base échoue, ou la requête est abandonnée, entre deux commandes SQL consécutives. Une panne plus large fait échouer la première écriture : rien ne change, rien à tracer. La fiche disait « occasionnel » : corrigé en **rare**. Seules les bases e2e existent sur cette VM : elles ne mesurent pas la fréquence réelle.
+- **Q2, écran.** Les deux clients affichent « Le traitement n'a pas pu être annulé. » et ne relisent pas la liste (weda2 `mail-handling.service.ts:203-210`, mobile `mail-handling.service.ts:245-251`). Le message rouvert n'est pas publié non plus : il reparaît dans « À traiter » à la relecture suivante, contre ce que dit l'avis. Aucun courrier perdu. L'ancien reste traité et se remet à traiter à la main.
+- **Q3, voisins.** Même méthode pour l'annulation unitaire, avec le fil, d'un lot et d'une vue par étiquette, sur les deux clients. `RestoreFolderHandlingAsync` (dossier entier) est déjà en transaction. `MarkToHandleAsync` et `WriteHandledAsync` tracent aussitôt après leur unique écriture. Une cause voisine, distincte, est au registre : BH-2c9eabbc7767c211 / BH-831edfc28ad8c443 (« Annuler » écrase le geste d'un collègue), même méthode.
+- **Q4, chemin sensible : trace d'audit (règle 14).** Précaution : une seule transaction pour les deux écritures, traces après la validation. Tracer chaque écriture séparément suffirait au journal, mais laisserait le fil à moitié annulé. Conserver la reprise de `SetStateAsync` sur violation d'unicité : dans une transaction PostgreSQL, elle exige un point de reprise.
+- **Q5, test fourni : fragile comme non-régression.** Il double `IMailHandlingRepository`, donc ne verrait pas une transaction ajoutée au dépôt, et un nouveau membre du dépôt ne serait pas configuré. C'est une preuve. Il faut un test d'intégration sur le vrai PostgreSQL, par la route `emails/status/handled/undo` (règle 1b).
+
+**Gravité** : majeur (une réouverture sans auteur au journal, règle 14). **Fréquence** : rare. **Matrice** : humain. **Verdict** : à trancher.
+
+Précédent comparable : BH-7b20e70671ff2145 (task-618), trace perdue dans une fenêtre de quelques millisecondes, majeur et rare, mis au registre par l'humain le 2026-12-26.
 
 ## Titre
 [BUG] « Annuler » peut remettre un message à traiter sans trace dans le journal
@@ -396,3 +411,13 @@ Avec panne, appliquer le décompte à chacun des deux courriers après stabilisa
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-623.md.
 
 Empreinte BugHunter 317da16481dbc41655683e015ba7ca07492503c58026edfc299f2759f4e052be
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-623 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | skipped | 1 min 10 s | — | — | — | retenue par la contre-analyse : décision humaine requise |
+| /contre-analyse | ok | 43 s | — | — | — | à trancher, majeur, rare |
+| **Total cycle** | | **1 min 53 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
