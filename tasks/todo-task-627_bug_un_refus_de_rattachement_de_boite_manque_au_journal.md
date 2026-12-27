@@ -1,0 +1,153 @@
+# task-627 — [BUG] Un refus de rattachement de boîte manque au journal
+
+**Repos**: api-mail
+**Dependencies**: aucune
+**Type**: fix
+**Catégorie**: BUGFIX
+**Priorité**: **3**
+**Origine**: BugHunter BH-4b4137610f051050 (P2)
+**Contre-analyse**: élargie — 2026-12-27 (mineur, occasionnel) ; décision humaine du 2026-12-27 : développer
+
+## 🩺 Explication métier — Point de vue du médecin
+
+### Imaginez la situation
+
+Une personne essaie d'ajouter une boîte MSSanté à son compte. L'opérateur refuse, car elle n'y a pas accès. Ou bien la
+boîte est déjà rattachée.
+
+### Le problème
+
+L'écran affiche bien le refus, mais le journal n'en garde aucune trace. D'autres refus, eux, y figurent.
+
+### Le risque pour vous
+
+Vous ne pourriez pas retrouver qui a essayé d'ouvrir une boîte sans y avoir droit. Aucun accès n'est donné à tort.
+
+### Le comportement attendu
+
+Toute tentative de rattachement refusée figure une seule fois au journal, au nom de son auteur, avec le motif.
+
+### Comment vérifier la correction
+
+Voir « Manual Test Plan ».
+
+## Objectif
+
+Compléter la règle posée par task-171 (« un rattachement refusé est un événement d'audit ») pour les deux refus qu'elle ne
+couvre pas.
+
+## Périmètre
+
+`MailboxManagementService.AttachCoreAsync`, sur `origin/develop` d'api-mail (`5251ebb8`) :
+
+| Refus | Tracé aujourd'hui ? |
+|---|---|
+| Pas de session PSC (l. 107-110) | oui |
+| Identité PSC d'un autre compte (l. 117-120, 167-170) | oui |
+| Rôle refusé par l'Annuaire Santé (l. 125-129) | oui |
+| **Opérateur : accès refusé, domaine inconnu ou serveur injoignable** (l. 135-145) | **non**, seulement un journal applicatif |
+| **Boîte déjà rattachée** (l. 172-173) | **non** |
+
+**Hors de la task** :
+- la ré-authentification d'une boîte, déjà tracée en succès comme en échec (`MailServerAuthRetry`, l. 423) ;
+- l'adresse vide (l. 95-99), une saisie incomplète et non une tentative d'accès ;
+- l'Annuaire Santé indisponible (503) : aucune décision n'a été prise ;
+- les écrans, qui affichent déjà ces refus.
+
+`api-mail` seul : ni l'écran ni le contrat ne changent, donc aucun scénario e2e nouveau.
+
+## Contre-analyse (2026-12-27)
+
+- **Q1, déclencheur** : une saisie refusée par l'opérateur, ou répétée. Aucune panne nécessaire. Fréquence :
+  **occasionnel**.
+- **Q2, écran** : le refus s'affiche déjà. Le manque ne se voit que dans le journal. Gravité **mineur** : aucun accès indu, et
+  un refus n'est pas un acte sur la boîte.
+- **Q3, voisins** : la fiche ne citait que « déjà rattachée ». Le refus de l'opérateur est le plus utile à retrouver : c'est
+  la tentative d'ouvrir une boîte sans droit.
+- **Q4, chemin sensible** : le journal d'une boîte est lu par toutes les personnes qui y sont rattachées. Voir R3.
+- **Q5, preuve** : test unitaire sur des doubles. C'est une preuve, pas le test de non-régression.
+
+Issue de la matrice : **task**. Verdict : **élargie**.
+
+## Règles métier
+
+- **R1** — Une tentative refusée laisse **une seule** trace d'échec `MailboxAttached`, avec le code du refus, la voie
+  (« Mes boîtes » ou délégation) et l'auteur réel (règle 14).
+- **R2** — « Déjà rattachée » se rapporte à la boîte **visée**, avec le rôle que la personne y a.
+- **R3** — Un refus de l'opérateur n'est pas un acte sur la boîte **ouverte** à ce moment-là, qui peut être partagée. Il
+  suit le même rangement que les refus déjà tracés, et l'adresse visée n'y est **pas** écrite.
+- **R4** — Une requalification réussie depuis « Mes boîtes » (`RequalifyFromDirectoryAsync`) reste un succès : aucune trace
+  de refus en plus.
+
+## Résultat observé
+
+La seconde saisie d'une boîte déjà rattachée ne laisse aucune trace. Preuve BugHunter sur `229d86c6` :
+`Assert.Equal() Failure — Expected: 1, Actual: 0`.
+
+## Critères d'acceptation
+
+1. Accès refusé par l'opérateur : réponse 400 inchangée, une trace d'échec portant le code du refus. Même chose pour un
+   domaine inconnu et un serveur injoignable, chacun avec son propre code.
+2. Boîte déjà rattachée : réponse 409 inchangée, une trace d'échec rapportée à la boîte visée.
+3. Requalification depuis « Mes boîtes » : une trace de succès, aucune trace d'échec.
+4. Les trois refus déjà tracés gardent exactement une trace.
+5. Rien n'est écrit au registre des boîtes après un refus.
+
+## Pistes de correction
+
+- Passer par le chemin existant (`Refused`, `TraceMailboxAttachRefused`), sans nouveau type d'action : l'énumération est
+  recopiée à la main dans les clients.
+- « Déjà rattachée » rend aujourd'hui le code `NotAttached` (l. 173), qui dirait le contraire au journal. La trace doit
+  porter un code juste. Avant de changer le code **renvoyé**, vérifier ce que lisent les clients
+  (`contract_impact.py check`) ; à défaut, ne corriger que la trace.
+- `AuditService.Trace` rattache par défaut une trace à la boîte ouverte (`TenantId`, `MailboxAddress`). Pour « déjà
+  rattachée », poser la boîte visée et le rôle, comme le fait `Attached` (task-312, task-594).
+
+## Definition of Done
+
+- [ ] Build et suite complète d'api-mail verts.
+- [ ] Test d'intégration de bout en bout de `POST /api/v1/account/mailboxes`, accès refusé par l'opérateur : 400, et une
+      seule trace d'échec relue au journal avec son code et son auteur, vu rouge (règle 1b).
+- [ ] Test d'intégration de bout en bout, boîte déjà rattachée : 409, et une seule trace d'échec rapportée à la boîte visée,
+      vu rouge (règle 1b).
+- [ ] Test d'intégration à deux personnes : la tentative refusée d'une personne porte son nom, jamais celui du titulaire
+      (règle 14).
+- [ ] Tests unitaires : domaine inconnu, serveur injoignable, requalification réussie, et les trois refus déjà tracés, avec
+      exactement une trace chacun.
+- [ ] L'adresse visée n'apparaît ni dans la trace d'un refus de l'opérateur, ni dans les journaux applicatifs.
+- [ ] Prévention (règle d'or) : un test qui parcourt toutes les valeurs d'`AttachMailboxStatus` et rougit si l'une d'elles
+      n'est ni tracée ni exclue avec une raison.
+
+## Manual Test Plan
+
+Monter la task sur le poste : `/recette task-627`. Ouvrir weda2 avec le compte de test.
+
+1. « Ajouter une BAL déléguée » : saisir une adresse à laquelle le compte n'a pas droit. Le refus s'affiche comme avant.
+2. Saisir l'adresse d'une boîte déjà rattachée en délégation : « Cette messagerie est déjà rattachée à votre compte. »
+3. Ouvrir le journal de cette boîte : une ligne d'échec pour l'étape 2, à votre nom.
+4. Refus de l'étape 1 : il se lit au même endroit que les refus déjà tracés, à votre nom, avec son motif et sans l'adresse.
+
+⚠️ Une seule tentative à l'étape 1 : des échecs répétés peuvent verrouiller le compte chez l'opérateur.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : hors couloir — correctif de traçabilité d'une fonctionnalité existante
+- **Vague Ségur** : hors Ségur — aucune exigence nouvelle
+- **Exigences DSR honorées** : non applicable — comportement existant rétabli
+- **INS** : non applicable — aucun patient manipulé
+- **Authentification PS** : inchangé — session Pro Santé Connect exigée, sonde de l'opérateur inchangée
+- **Habilitations** : inchangé — mêmes refus, mêmes rôles
+- **Interop CI-SIS** : non applicable — aucun échange métier
+- **Tracé PGSSI-S** : concerné — échec de rattachement ajouté pour deux motifs ; durée de conservation de `MailboxAttached` inchangée
+- **Consentement patient** : non applicable — aucune donnée de patient
+- **Référentiels métier** : aucun
+- **MSSanté** : inchangé — aucune sollicitation supplémentaire de l'opérateur
+- **Sécurité / confidentialité** : concerné — l'adresse visée n'est pas exposée au journal d'une autre boîte (R3)
+- **Hébergement HDS** : inchangé — aucun nouvel emplacement de données de santé
+- **AIPD / impact RGPD** : inchangé — journal existant, aucune donnée nouvelle
+
+## Traçabilité
+
+BH-4b4137610f051050, constaté sur api-mail `229d86c661bf50fcd59490f50f394a4045422a98`. Test
+`BugHunterConflitRattachementTests.LaNouvelleSaisieDUneBoiteDejaRattacheeLaisseUneTraceDeRefus`, vu rouge deux fois. Il
+reste sur le poste (`Tools/bughunter/state`, non versionné) : `/develop` écrit ses propres tests.
