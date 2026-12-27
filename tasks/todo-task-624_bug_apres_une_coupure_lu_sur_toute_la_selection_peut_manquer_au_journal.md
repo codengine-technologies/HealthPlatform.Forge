@@ -6,6 +6,7 @@
 **Catégorie**: BUGFIX
 **Priorité**: **2**
 **Origine**: BugHunter BH-87d3d899f468b902 (P1)
+**Contre-analyse**: à trancher — 2026-12-27 (majeur, rare)
 
 ## 🩺 Explication métier — Point de vue du médecin
 
@@ -39,6 +40,35 @@ Dans l’essai simulé, les deux courriers étaient lus localement et les deux d
 ## Périmètre du correctif
 
 Correctif limité au dépôt api-mail, un seul défaut (BugHunter BH-87d3d899f468b902).
+
+## Contre-analyse (2026-12-27)
+
+Code relu sur `origin/develop` d'api-mail (`ae372b36`) et des clients. Le défaut est réel et toujours présent. Établi par lecture, sans
+rejouer la preuve de BugHunter ni ouvrir d'écran.
+
+- **Q1, déclencheur** : `EmailFlagService.MarkAndTraceBatchAsync` (l. 257-260) relit les identifiants locaux après la mise en
+  file, puis trace. Il faut une panne de PostgreSQL qui tombe sur cette lecture, juste après des écritures réussies. Une
+  panne commencée pendant la mise en file mène au même résultat, car `FlagPropagationService.EnqueueFlagChangeAsync` avale
+  l'erreur de la file. La fenêtre dure donc le temps du traitement du lot, et grandit avec lui. L'abandon de la requête par
+  le client ne suffit pas : ni la relecture, ni la mise en file dans `PendingActions` ne reçoivent le jeton d'annulation.
+  Aucune mesure en production. Fréquence : **rare**, et non « occasionnel ».
+- **Q2, écran** : la requête échoue, donc les clients n'affichent pas le lot comme lu. weda2 ne change la liste et ne vide la
+  sélection qu'en cas de succès (`mail-list.component.ts:1089-1103`) ; mobile revient à l'état non lu
+  (`mail-actions.service.ts:253-269`). Si le médecin refait le geste, cette seconde demande est tracée. Sans nouvel essai, les
+  courriers sont lus en base et l'acte manque au journal. La fiche ne le disait pas.
+- **Q3, voisins de même cause** :
+  - les trois autres gestes groupés (non lu, suivi, suivi retiré) passent par la même méthode ;
+  - une panne pendant les écritures locales du lot (`MarkBatchAsync`) laisse les premiers messages modifiés, sans file ni trace ;
+  - les quatre gestes unitaires lisent l'objet et les adresses (`GetMailAuditSnapshotAsync`, l. 80, 137, 147, 157) entre
+    l'écriture et la mise en file : si cette lecture échoue, il n'y a **ni trace, ni envoi au serveur**.
+  - Même défaut que BH-7b20e70671ff2145 (task-618, acquittement de biologie), classé au registre par l'humain le 2026-12-26.
+- **Q4, chemin sensible** : trace d'audit (règle 14). La trace doit rester unique et ne nommer aucun message non identifié. Le
+  tampon du journal est en mémoire puis dans Redis : il peut accepter la trace pendant la panne de base. task-625, en cours
+  sur forge-1, touche les quatre routes unitaires : risque de conflit si les gestes unitaires entrent dans le périmètre.
+- **Q5, preuve** : dépôts et journal simulés, contrôleur appelé sans HTTP. C'est une preuve, pas le test de non-régression,
+  qui doit passer par la route et le vrai PostgreSQL (règle 1b).
+
+Gravité **majeur** (acte sans trace, règle 14 ; aucun courrier perdu). Issue de la matrice : **humain**. Verdict : **à trancher**.
 
 ## Titre
 [BUG] Après une coupure, « Lu » sur toute la sélection peut manquer au journal
@@ -330,7 +360,7 @@ MailController.UpdateEmailsReadStatusAsync transmet la sélection de la récepti
 Contrat vérifié dans Dans api-mail, src/Api/Controllers/V1/MailController.cs:1408-1439 et src/Application/Services/Folders/FolderPathGuard.cs:40-45 établissent l’action groupée et le dossier INBOX. Sous src/Application/Services, Interfaces/IEmailFlagService.cs:36-41 et Implementation/EmailFlagService.cs:240-261,285-327 définissent la trace par geste explicite, le lot vide et le contenu de la trace. Implementation/FlagPropagationService.cs:143-159,219-247 explique la consommation en arrière-plan. Implementation/AuditService.cs:99-110,121-145 précise l’imputation à l’auteur selon la règle 14. Dans src/Infrastructure/Repositories/TenantDb/PostgresAuditReader.cs:284-334, le détail expose l’auteur, le nombre, le dossier et la réponse. Les scénarios E2E-MAIL-002 et E2E-AUDIT-001/002 de e2e/scenarios.yml:337-346,1663-1690 documentent la sélection groupée et la consultation du journal, sans préciser les boutons ni l’affichage après coupure. Invariant — Le marquage explicite d’une sélection pris en charge doit émettre une seule trace de lecture du lot, même si la relecture destinée à compléter cette trace échoue.
 
 ## Pistes de correction
-Dissocier l’émission de la trace du succès de la relecture facultative des identifiants. Conserver le nombre d’ordres acceptés et signaler tout contexte indisponible sans inventer d’identifiant.
+Dissocier l’émission de la trace du succès de la relecture facultative des identifiants. Conserver le nombre d’ordres acceptés et signaler tout contexte indisponible sans inventer d’identifiant. Précaution (contre-analyse) : la lecture de contexte ne doit jamais empêcher la trace, dans les gestes groupés comme unitaires ; une seule trace par geste. Se coordonner avec task-625 sur `EmailFlagService`.
 
 ## Recette après correction
 Comparer les deux lots dans leurs périodes respectives. Pour chacun, rapprocher les deux ordres des deux courriers avant transmission. Vérifier dans le journal une unique lecture attribuée au membre et faire contrôler sur la trace de cette même ligne le dossier INBOX, les deux demandes et la mise en file. Libérer ensuite la transmission et faire relire les deux états sur le serveur sans ouvrir les messages. Vérifier que la synchronisation ne double pas la ligne. Pour la sélection vide, comparer les états, la file et le journal avant et après l’appel. Tout écart à ces critères fait échouer la recette.
@@ -383,3 +413,13 @@ Comparer les deux lots dans leurs périodes respectives. Pour chacun, rapprocher
 Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). Si la correction doit toucher un point déclaré « inchangé », /develop s’arrête et ouvre questions/task-624.md.
 
 Empreinte BugHunter 87d3d899f468b90262228ea45e893ed07182bb542d9c02e1fee3b092a3a6cb5b
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-624 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | skipped | 1 min 26 s | — | — | — | contre-analyse : à trancher, décision humaine requise |
+| /contre-analyse | ok | 1 min 03 s | — | — | — | à trancher, majeur, rare |
+| **Total cycle** | | **2 min 30 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
