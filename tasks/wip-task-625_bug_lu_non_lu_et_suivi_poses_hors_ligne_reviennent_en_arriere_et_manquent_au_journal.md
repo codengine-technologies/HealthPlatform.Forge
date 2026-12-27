@@ -1,0 +1,179 @@
+# task-625 — [BUG] « Lu », « non lu » et le suivi posés hors ligne reviennent en arrière et manquent au journal
+
+**Repos**: api-mail, client-mobile, client-angular
+**Couloir**: forge-1
+**Dependencies**: aucune
+**Type**: fix
+**Catégorie**: BUGFIX
+**Priorité**: **2**
+**Origine**: BugHunter BH-841fe152a511aa7d (P2)
+**Contre-analyse**: élargie — 2026-12-27 (majeur, occasionnel) ; décision humaine du 2026-12-27 : développer
+
+## 🩺 Explication métier — Point de vue du médecin
+
+### Imaginez la situation
+
+Votre session Pro Santé Connect a expiré, ou votre carte n'est pas là. Vous continuez à trier votre boîte : vous lisez
+un courrier, vous en remettez un en non lu, vous retirez le drapeau de suivi d'un troisième.
+
+### Le problème
+
+Sur le moment, l'écran suit vos gestes. Au rechargement, chaque courrier reprend son ancien état. Il le garde même une
+fois votre session revenue, alors que le serveur de messagerie, lui, a bien enregistré le geste. De plus, ces gestes
+n'apparaissent pas dans le journal de la boîte.
+
+### Le risque pour vous
+
+Vous relisez des courriers déjà lus, ou vous manquez un courrier que vous aviez volontairement remis en non lu. Aucun
+courrier n'est perdu.
+
+### Le comportement attendu
+
+Un geste fait hors ligne reste visible après rechargement, puis après le retour en ligne, et figure une seule fois au
+journal, à votre nom.
+
+### Comment vérifier la correction
+
+Voir « Manual Test Plan ».
+
+## Objectif
+
+Les quatre gestes unitaires faits hors ligne (« lu », « non lu », « suivi », « suivi retiré ») ont le même effet qu'en
+ligne sur la boîte et sur le journal. Seul l'envoi au serveur de messagerie est différé.
+
+## Périmètre
+
+**Dans la task** : les quatre routes unitaires de `MailController`, branche hors ligne.
+
+| Route | Geste mis en file (`origin/develop`, `5251ebb8`) |
+|---|---|
+| `PUT …/emails/{id}/status/read` | `MailController.cs:1132` |
+| `PUT …/emails/{id}/status/unread` | `MailController.cs:1263` |
+| `PUT …/emails/{id}/status/flagged` | `MailController.cs:1308` |
+| `PUT …/emails/{id}/status/unflagged` | `MailController.cs:1353` |
+
+**Hors de la task** : la suppression hors ligne (`MailController.cs:1397`), les gestes groupés, qui écrivent et tracent
+déjà (`EmailFlagService.MarkAndTraceBatchAsync`), et l'envoi hors ligne. `client-mobile` et `client-angular` sont listés
+pour le scénario e2e. Aucun changement de contrat attendu.
+
+## Contre-analyse (2026-12-27)
+
+Code relu sur `origin/develop` d'api-mail (`5251ebb8`). Défauts établis par lecture ; seul le retrait du drapeau a été
+reproduit, deux fois, par BugHunter.
+
+- **Q1, déclencheur** : le titulaire fait un geste sans session Pro Santé Connect. Seul le titulaire a droit au hors-ligne
+  (règle 14). Aucune panne simultanée ni concurrence. Fréquence : **occasionnel**.
+- **Q2, écran** (code lu, écran non exécuté) : weda2 change la ligne dès la réponse (`mail-detail.component.ts`,
+  `toggleFlag`), sans rien dire de la mise en file. Au rechargement, la liste vient de la base, restée à l'ancien état.
+- **Q3, voisins** : la fiche ne citait que le retrait du drapeau. Les quatre routes ont la même branche
+  `else { QueueActionAsync(…) }` : ni écriture en base, ni trace. Au rejeu, `PendingActionService.ProcessActionAsync`
+  appelle `PropagateFlagChangeAsync`, qui pose le drapeau sur le serveur sans écrire en base ni tracer. Aucune relecture
+  corrigeant ensuite la base n'a été trouvée.
+- **Journal** : l'acte n'est tracé ni au geste ni au rejeu, alors que les routes déclarent `[TracedInCode]`. La garde
+  `EveryControllerActionIsTracedTests` ne le voit pas : le chemin en ligne de la même action trace. C'est un manque à la
+  règle 14, d'où la gravité relevée de mineur à **majeur**.
+- **Q4, chemin sensible** : file persistée, annulation par geste opposé et rejeu. Voir « Pistes de correction ».
+- **Q5, preuve** : test unitaire du contrôleur sur des doubles. C'est une preuve, pas le test de non-régression.
+
+Issue de la matrice : **task**. Verdict : **élargie**.
+
+## Résultat observé
+
+Après « suivi retiré » hors ligne, puis retour en ligne et rejeu, la liste rend toujours le courrier avec son drapeau.
+Preuve BugHunter sur `70476868` : `Assert.False() Failure — Expected: False, Actual: True`.
+
+## Critères d'acceptation
+
+1. Hors ligne, chacun des quatre gestes est lu dans la liste **rechargée**, avant tout retour en ligne.
+2. Après le retour en ligne et le rejeu, la base et le serveur de messagerie portent le même état.
+3. Chaque geste laisse **une seule** trace, au nom de la personne, avec son rôle et la boîte, datée du geste. Le rejeu
+   n'en ajoute pas.
+4. Deux gestes opposés faits hors ligne (« lu » puis « non lu ») laissent le dernier état demandé en base et sur le
+   serveur, et deux traces.
+5. « Lu » et « non lu » hors ligne font bouger les compteurs de non-lus comme en ligne.
+6. En ligne, rien ne change : même réponse, même trace, même délai.
+7. La réponse garde `queued: true` hors ligne.
+
+## Pistes de correction
+
+- Réutiliser l'écriture locale et la trace d'`EmailFlagService`, sans en faire une seconde copie dans le contrôleur.
+- Ne pas simplement appeler la méthode en ligne sans regarder : elle lance aussi une propagation immédiate. Sans session,
+  celle-ci échouerait et consommerait une des 10 tentatives (`MaxReplayAttempts`). Hors ligne, l'ordre doit seulement
+  attendre en file.
+- Le rejeu doit continuer de **propager sans enfiler** (`PendingActionService.cs:275-299`, commentaire de task-230) :
+  sinon la file ne se vide jamais.
+- La trace ne doit pas affirmer une réponse du serveur qui n'a pas eu lieu : dire que l'ordre est en file (task-230).
+- **Prévention** : la garde de traçabilité doit voir un chemin non tracé dans une action dont un autre chemin trace. Si ce
+  n'est pas raisonnable, un test par branche et une consigne dans `conventions/csharp.md`.
+
+## Definition of Done
+
+- [ ] Build et suite complète d'api-mail verts ; build et tests verts des clients touchés.
+- [ ] Test d'intégration de bout en bout, hors ligne, pour **chacune** des quatre routes `PUT …/status/*` : nouvel état lu
+      dans la liste rechargée par l'API, vu rouge (règle 1b).
+- [ ] Test d'intégration du rejeu : après retour en ligne, base et serveur portent le même état ; cas d'échec : le serveur
+      refuse, l'ordre reste en file et l'état local est conservé. Vu rouge (règle 1b).
+- [ ] Test d'intégration du journal : une seule trace par geste après rejeu, auteur réel et rôle lus, vu rouge. Deux
+      personnes sur la même boîte : le titulaire hors ligne et un délégataire en ligne, chacun à son nom (règle 14).
+- [ ] Test de deux gestes opposés hors ligne : dernier état en base et sur le serveur, deux traces.
+- [ ] Compteurs de non-lus vérifiés après « lu » et « non lu » hors ligne.
+- [ ] Aucune donnée de santé dans les journaux applicatifs.
+- [ ] Scénario E2E-MAIL-007 (ou le premier numéro libre) ajouté dans `Api/Mail/e2e/scenarios.yml`, `mobile: requis`,
+      `angular: requis` : gestes hors ligne, rechargement, retour en ligne, état conservé.
+- [ ] Trou du filet : scénario prouvé rouge sur le bug non corrigé, ligne ajoutée dans `conventions/e2e.md`.
+- [ ] Prévention de la garde de traçabilité consignée (règle d'or).
+
+## Manual Test Plan
+
+Monter la task sur le poste : `/recette task-625`. Ouvrir weda2, puis le mobile, avec la boîte de test **dont vous êtes
+titulaire**.
+
+1. En ligne, repérer trois courriers : un non lu, un lu, un avec le drapeau de suivi.
+2. Passer hors ligne : laisser expirer la session Pro Santé Connect, ou se connecter sans elle.
+3. Marquer le premier « lu », remettre le deuxième en non lu, retirer le drapeau du troisième.
+4. Recharger : les trois nouveaux états sont conservés, le compteur de non-lus est juste.
+5. Se reconnecter à Pro Santé Connect, attendre la synchronisation, recharger : rien n'a changé.
+6. Ouvrir le journal de la boîte : une ligne par geste, à votre nom.
+7. Vérifier dans un autre logiciel de messagerie que les trois états sont identiques.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : hors couloir — correctif de fiabilité d'une fonctionnalité existante
+- **Vague Ségur** : hors Ségur — aucune exigence nouvelle
+- **Exigences DSR honorées** : non applicable — comportement existant rétabli
+- **INS** : non applicable — aucun trait ni rattachement de patient modifié
+- **Authentification PS** : inchangé — le hors-ligne reste réservé au titulaire, l'envoi au serveur exige une session PSC
+- **Habilitations** : inchangé — un délégataire ou un membre n'a pas de hors-ligne (règle 14)
+- **Interop CI-SIS** : non applicable — aucun échange métier
+- **Tracé PGSSI-S** : concerné — lecture et changement de drapeau hors ligne, au nom de leur auteur ; durées de conservation inchangées
+- **Consentement patient** : non applicable — aucun partage nouveau
+- **Référentiels métier** : aucun
+- **MSSanté** : inchangé — mêmes ordres au serveur, seulement différés
+- **Sécurité / confidentialité** : inchangé — aucune donnée de santé dans les journaux applicatifs
+- **Hébergement HDS** : inchangé — aucun nouvel emplacement de données de santé
+- **AIPD / impact RGPD** : inchangé — aucun nouveau traitement
+
+## Traçabilité
+
+BH-841fe152a511aa7d, constaté sur api-mail `7047686868f29136097d94c79ce1f6eed249e89e`. Test
+`BugHunterRetraitDrapeauHorsLigneTests.ApresRejeuDuRetraitLaListeNeSignalePlusLeMessage`, vu rouge deux fois. Il reste sur
+le poste (`Tools/bughunter/state`, non versionné) : `/develop` écrit ses propres tests.
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-620-bug-biologie-et-mails-du-patient-sans (task-620 en archived-) → develop @5251ebb8 ;
+> `client-mobile` même branche (task-620 en archived-) → develop @25fc8c7b ;
+> `client-angular` même branche (task-620 en archived-) → feature/nova-mss-weda-integration @4d5f549f.
+
+- `api-mail` (pushed) : fix/hpf-task-625-bug-lu-non-lu-et-suivi-poses-hors-ligne — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-625-bug-lu-non-lu-et-suivi-poses-hors-ligne
+- `client-mobile` (pushed) : fix/hpf-task-625-bug-lu-non-lu-et-suivi-poses-hors-ligne — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-625-bug-lu-non-lu-et-suivi-poses-hors-ligne
+- `client-angular` (pushed, TFS) : fix/hpf-task-625-bug-lu-non-lu-et-suivi-poses-hors-ligne — depuis feature/nova-mss-weda-integration
+
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-625 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 50 s | — | — | — | — |
+| **Total cycle** | | **50 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |

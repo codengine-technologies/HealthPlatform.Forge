@@ -19186,3 +19186,17 @@
 {"ts":"2026-12-27T18:39:01+01:00","run_id":"-","type":"step_start","task":"task-623","step":"contre-analyse"}
 {"ts":"2026-12-27T18:39:45+01:00","run_id":"-","type":"step","task":"task-623","step":"contre-analyse","status":"ok","note":"à trancher, majeur, rare","iterations":null,"duration_ms":43802}
 {"ts":"2026-12-27T18:39:45+01:00","run_id":"-","type":"step","task":"task-623","step":"start","status":"skipped","note":"retenue par la contre-analyse : décision humaine requise","iterations":null,"duration_ms":70178}
+{"ts":"2026-12-27T18:35:22+01:00","run_id":"-","type":"step_start","task":"task-627","step":"start"}
+{"ts":"2026-12-27T18:35:16+01:00","run_id":"-","type":"step_start","task":"task-626","step":"start"}
+{"ts":"2026-12-27T18:35:10+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-625","step":"start"}
+{"ts":"2026-12-27T11:31:45+01:00","run_id":"-","type":"step_start","task":"task-621","step":"merge"}
+{"ts":"2026-12-27T11:33:12+01:00","run_id":"-","type":"step","task":"task-621","step":"merge","status":"failed","note":"nuit e2e 2026-12-27 rouge","iterations":null,"duration_ms":86951}
+{"ts":"2026-12-27T11:36:15+01:00","run_id":"-","type":"step_start","task":"e2e-nuit-2026-12-27-essai","step":"e2e-nuit"}
+{"ts":"2026-12-27T11:36:58+01:00","run_id":"-","type":"cmd","task":"e2e-nuit-2026-12-27-essai","step":"e2e-nuit","repo":"client-mobile","kind":"restore","label":"npm-ci","cwd":"/home/forge/e2e-nuit/ws/Client/Mobile","cmd":"npm ci --no-audit --no-fund","duration_ms":37409,"exit_code":0}
+{"ts":"2026-12-27T11:37:37+01:00","run_id":"-","type":"cmd","task":"e2e-nuit-2026-12-27-essai","step":"e2e-nuit","repo":"client-angular","kind":"restore","label":"npm-ci","cwd":"/home/forge/e2e-nuit/ws/Client/Angular/front","cmd":"npm ci --no-audit --no-fund","duration_ms":39420,"exit_code":0}
+{"ts":"2026-12-27T12:19:07+01:00","run_id":"-","type":"cmd","task":"e2e-nuit-2026-12-27-essai","step":"e2e-nuit","repo":"client-mobile","kind":"e2e","label":"mobile","cwd":"/home/forge/e2e-nuit/ws/Client/Mobile","cmd":"npm run e2e:headless","duration_ms":2489283,"exit_code":0}
+{"ts":"2026-12-27T13:17:02+01:00","run_id":"-","type":"cmd","task":"e2e-nuit-2026-12-27-essai","step":"e2e-nuit","repo":"client-angular","kind":"e2e","label":"angular","cwd":"/home/forge/e2e-nuit/ws/Client/Angular/front","cmd":"npm run e2e:mss","duration_ms":3475377,"exit_code":0}
+{"ts":"2026-12-27T13:17:05+01:00","run_id":"-","type":"cmd","task":"e2e-nuit-2026-12-27-essai","step":"e2e-nuit","repo":"api-mail","kind":"e2e","label":"gate","cwd":"/home/forge/e2e-nuit/ws/Api/Mail","cmd":"dotnet /home/forge/e2e-nuit/ws/Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog /home/forge/e2e-nuit/ws/Api/Mail/e2e/scenarios.yml --report mobile=/home/forge/e2e-nuit/out/2026-12-27/mobile-report.json --report angular=/home/forge/e2e-nuit/out/2026-12-27/angular-report.json --out /home/forge/e2e-nuit/out/2026-12-27/e2e-log.md","duration_ms":704,"exit_code":0}
+{"ts":"2026-12-27T13:17:05+01:00","run_id":"-","type":"step","task":"e2e-nuit-2026-12-27-essai","step":"e2e-nuit","status":"ok","note":"verdict vert","iterations":null,"duration_ms":6049629}
+{"ts":"2026-12-27T18:36:14+01:00","run_id":"-","type":"step","task":"task-626","step":"start","status":"ok","note":"","iterations":null,"duration_ms":58148}
+{"ts":"2026-12-27T18:36:00+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-625","step":"start","status":"ok","note":"","iterations":null,"duration_ms":50092}

@@ -676,10 +676,42 @@ class CorrectionScopeTests(TempRepo):
         self.assertIn('faux zéro', text)
         self.assertIn('`src/Domain/D.cs` (1)', text)
 
-    def test_killed_static_mutants_prove_the_engine_works(self):
-        results = m.parse_report({'files': {'src/D.cs': {'mutants': [mutant('Killed', static=True)] * 8
-                                                         + [mutant('Survived')] * 5}}}, Path('.'))
-        self.assertIsNone(m.false_zero('', results))
+    def test_a_killed_static_mutant_does_not_hide_a_false_zero(self):
+        """Rapport réel de task-620 (forge-1, 2026-12-26) : publié à 0 % sur trois fichiers que des tests couvrent."""
+        results = m.parse_report(load('task-620-expression-statique.json'), Path('.'))
+        self.assertEqual(sum(r['static'] for r in results.values()), 1)
+        self.assertIn('faux zéro', m.false_zero('', results))
+
+    def test_static_expression_fields_are_left_alone_in_the_copy_only(self):
+        """task-620 : une projection réécrite par Stryker cassait l'initialiseur de `MailRepository`, et 44 tests."""
+        body = ('\ufeffclass I\r\n{\r\n    /// <summary>x</summary>\r\n'
+                '    private static readonly Expression<Func<A, A>> P =\r\n        a => new A { B = a.B };\r\n'
+                '    private static readonly string[] Names = ["x"];\r\n'
+                '    int Get() => 1;\r\n}\r\n')
+        path = self.repo / 'src/Infrastructure/I.cs'
+        path.write_bytes(body.encode('utf-8'))
+        self.commit('projection')
+        self.base = sh(self.repo, 'rev-parse', 'HEAD').strip()
+        changed = body.replace('=> 1', '=> 2')
+        path.write_bytes(changed.encode('utf-8'))
+        self.commit('task')
+        seen = {}
+
+        def mutants_of(project, targets):
+            copy = next((self.dir / 'copies').glob('*/api-mail/src/Infrastructure/I.cs'))
+            seen['source'], seen['target'] = copy.read_bytes().decode('utf-8'), targets[0]
+            return {'src/Infrastructure/I.cs': [mutant('Killed', 7)]}
+
+        (self.dir / 'copies').mkdir()
+        with mock.patch.object(m.tempfile, 'tempdir', str(self.dir / 'copies')):
+            code, meta, *_ = self.run_with(mutants_of, raw=True)
+        self.assertEqual(code, 0, meta)
+        self.assertEqual(seen['source'].replace(m.UNTOUCHED, ''), changed)
+        self.assertIn('\r\n    /* Stryker disable once all */ private static readonly Expression<', seen['source'])
+        self.assertEqual(seen['source'].count(m.UNTOUCHED), 1)
+        first, last = map(int, seen['target'].partition('{')[2].rstrip('}').split('..'))
+        self.assertIn('Get() => 2', seen['source'].lstrip('\ufeff')[first:last])
+        self.assertEqual(path.read_bytes().decode('utf-8'), changed)
 
     def test_project_stopped_by_the_budget_is_not_said_played(self):
         code, meta, results, lines = self.run_with(lambda project, files: {f: [mutant('Killed')] for f in files},

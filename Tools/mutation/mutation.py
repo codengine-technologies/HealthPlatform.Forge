@@ -235,6 +235,28 @@ def switch_to_mtp(worktree: Path, test_csproj: str) -> str | None:
     return 'switched'
 
 
+# Un champ statique qui porte une expression LINQ (projection d'entité). Stryker réécrit l'expression en conditionnelle,
+# même hors du correctif : un code qui la relit et la convertit (`(MemberInitExpression)projection.Body`) lève alors
+# dans l'initialiseur, et toute la classe devient inutilisable (task-620 : 44 tests de `MailRepository` cassés).
+EXPRESSION_FIELD = re.compile(
+    r'^([ \t]*)((?:(?:private|internal|public|protected)[ \t]+)*(?:static[ \t]+readonly|readonly[ \t]+static)[ \t]+'
+    r'(?:System\.Linq\.Expressions\.)?Expression<)', re.M)
+UNTOUCHED = '/* Stryker disable once all */ '
+
+
+def protect_expressions(worktree: Path, prefix: str) -> int:
+    """Dans la copie seulement, dit à Stryker de laisser intacts les champs statiques d'expression du projet. Le marquage
+    tient sur la ligne du champ : aucun numéro de ligne ne bouge. Rend le nombre de champs marqués."""
+    marked = 0
+    for path in sorted((worktree / prefix).rglob('*.cs')):
+        source = path.read_bytes().decode('utf-8')  # octets : fins de ligne et BOM gardés
+        text, n = EXPRESSION_FIELD.subn(lambda found: found[1] + UNTOUCHED + found[2], source)
+        if n:
+            path.write_bytes(text.encode('utf-8'))
+            marked += n
+    return marked
+
+
 def score(counts: dict) -> float | None:
     detected = sum(counts.get(s, 0) for s in DETECTED)
     total = detected + sum(counts.get(s, 0) for s in UNDETECTED)
@@ -288,12 +310,11 @@ def parse_report(report: dict, root: Path,
         source = entry.get('source', '')
         counts: dict[str, int] = {}
         survivors = []
-        static = static_killed = 0
+        static = 0
         for mutant in mutants:
             status = mutant.get('status', '?')
             if mutant.get('static') and status in DETECTED + UNDETECTED:
                 static += 1
-                static_killed += status in DETECTED
                 continue
             counts[status] = counts.get(status, 0) + 1
             if status in UNDETECTED:
@@ -302,7 +323,7 @@ def parse_report(report: dict, root: Path,
                                   'mutator': mutant.get('mutatorName', '?'),
                                   'original': snippet(source, location),
                                   'replacement': mutant.get('replacement', '')})
-        results[path] = {'counts': counts, 'static': static, 'static_killed': static_killed,
+        results[path] = {'counts': counts, 'static': static,
                          'uncompiled': counts.get('CompileError', 0),
                          'survivors': sorted(survivors, key=lambda s: s['line'])}
     return results
@@ -312,7 +333,8 @@ def false_zero(log: str, results: dict[str, dict]) -> str | None:
     """Raison pour laquelle le score n'est pas crédible, ou None."""
     if COVERAGE_FAILED in log.lower():
         return 'Stryker signale l\'échec de la capture de couverture (« test coverage capture failed »)'
-    killed = sum(sum(r['counts'].get(s, 0) for s in DETECTED) + r.get('static_killed', 0) for r in results.values())
+    # Un mutant statique tué ne prouve rien : il l'est aussi quand l'instrumentation casse les tests (task-620).
+    killed = sum(r['counts'].get(s, 0) for r in results.values() for s in DETECTED)
     survived = sum(r['counts'].get('Survived', 0) for r in results.values())
     if results and killed == 0 and survived >= FALSE_ZERO_MIN:
         return f'aucun mutant tué sur {survived} survivants couverts par des tests : faux zéro'
@@ -598,6 +620,7 @@ def mutate_project(args: argparse.Namespace, meta: dict, stryker: str, worktree:
     tests = Path(test_csproj).stem
     if switch_to_mtp(worktree, test_csproj) is None:
         return 'projet de tests non basculé, ni xunit.v3.mtp-off ni xunit.v3', {}
+    protect_expressions(worktree, prefix)
     options: dict = {'ignore-methods': [] if args.no_ignore else IGNORE_METHODS}
     classes: list[str] = []
     if prefix in RELATED_TESTS_ONLY:
