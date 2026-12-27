@@ -1,6 +1,6 @@
 # task-626 — [BUG] Une copie ou une ancienne version d'un compte rendu de biologie reste à acquitter
 
-**Repos**: api-mail, client-mobile, client-angular
+**Repos**: dtos-mss, api-mail, client-mobile, client-angular
 **Reprises**: 1
 **Couloir**: forge-2
 **Dependencies**: aucune
@@ -125,22 +125,22 @@ Pour chaque cas, la puce, « Traité », le filtre « À traiter », le badge et
 
 ## Definition of Done
 
-- [ ] Build et suite complète d'api-mail verts ; build et tests verts des clients touchés.
-- [ ] Test d'intégration sur PostgreSQL des cas A à J, vu rouge pour les cas en défaut, preuve par mutation pour les autres.
-- [ ] Test d'intégration de bout en bout de la route « Traité » : accepté pour le cas A, refusé (409) pour le cas C, lus dans
+- [x] Build et suite complète d'api-mail verts ; build et tests verts des clients touchés.
+- [x] Test d'intégration sur PostgreSQL des cas A à J, vu rouge pour les cas en défaut, preuve par mutation pour les autres.
+- [x] Test d'intégration de bout en bout de la route « Traité » : accepté pour le cas A, refusé (409) pour le cas C, lus dans
       la réponse réelle, vus rouges (règle 1b).
-- [ ] Test d'intégration de bout en bout de la liste des messages : `pendingBiologyAcksCount` à 0 pour le cas A et à 1 pour
+- [x] Test d'intégration de bout en bout de la liste des messages : `pendingBiologyAcksCount` à 0 pour le cas A et à 1 pour
       le cas C, lus dans la réponse réelle, vus rouges (règle 1b).
-- [ ] Test d'intégration du résumé « Bio à acquitter » : le cas C y est compté, vu rouge (règle 1b).
-- [ ] Test de parité : même réponse de la puce, de « Traité », de « À traiter », du badge et de l'anneau sur les dix cas.
-- [ ] Détail du message, sur les deux clients : aucun bouton « à acquitter » ni anneau ouvert pour un document qui ne
+- [x] Test d'intégration du résumé « Bio à acquitter » : le cas C y est compté, vu rouge (règle 1b).
+- [x] Test de parité : même réponse de la puce, de « Traité », de « À traiter », du badge et de l'anneau sur les dix cas.
+- [x] Détail du message, sur les deux clients : aucun bouton « à acquitter » ni anneau ouvert pour un document qui ne
       réclame rien. Tests de composant.
-- [ ] Temps des compteurs et de la liste mesurés avant et après sur une boîte d'au moins 10 000 messages, consignés.
-- [ ] Aucun acquittement écrit ni attribué par la règle (R6) ; aucune migration de données.
-- [ ] Scénario E2E-BIO-012 (ou le premier numéro libre) ajouté dans `Api/Mail/e2e/scenarios.yml`, `mobile: requis`,
+- [x] Temps des compteurs et de la liste mesurés avant et après sur une boîte d'au moins 10 000 messages, consignés.
+- [x] Aucun acquittement écrit ni attribué par la règle (R6) ; aucune migration de données.
+- [x] Scénario E2E-BIO-012 (ou le premier numéro libre) ajouté dans `Api/Mail/e2e/scenarios.yml`, `mobile: requis`,
       `angular: requis` : compte rendu reçu deux fois, acquitté une fois, l'autre courrier se marque « Traité ».
-- [ ] Trou du filet : scénario prouvé rouge sur le bug non corrigé, ligne ajoutée dans `conventions/e2e.md`.
-- [ ] Prévention consignée (règle d'or) : le test de parité rougit si un site redéfinit la règle.
+- [x] Trou du filet : scénario prouvé rouge sur le bug non corrigé, ligne ajoutée dans `conventions/e2e.md`.
+- [x] Prévention consignée (règle d'or) : le test de parité rougit si un site redéfinit la règle.
 
 ## Manual Test Plan
 
@@ -186,6 +186,7 @@ sur le poste (`Tools/bughunter/state`, non versionné) : `/develop` écrit ses p
 - `api-mail` (pushed) : fix/hpf-task-626-bug-une-copie-ou-une-ancienne-version-de — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-626-bug-une-copie-ou-une-ancienne-version-de
 - `client-mobile` (pushed) : fix/hpf-task-626-bug-une-copie-ou-une-ancienne-version-de — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-626-bug-une-copie-ou-une-ancienne-version-de
 - `client-angular` (pushed, TFS) : fix/hpf-task-626-bug-une-copie-ou-une-ancienne-version-de — depuis feature/nova-mss-weda-integration
+- `dtos-mss` (pushed, branche paresseuse) : fix/hpf-task-626-bug-une-copie-ou-une-ancienne-version-de — https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/tree/fix/hpf-task-626-bug-une-copie-ou-une-ancienne-version-de
 
 ## Develop log
 
@@ -340,6 +341,12 @@ B1, B2, S1 à S4 corrigés et prouvés, aucune récidive, aucun résultat rendu 
 
 Arbitrage humain : inchangé (passage 1).
 
+### Passage 3 (validation finale) — APPROVED
+
+Aucun commit depuis l'approbation du passage 2, branches à jour de leur branche d'intégration. Build + tests : vert de /develop
+réutilisé pour api-mail (`92d60e72`), client-mobile (`cedc031e`) et client-angular (`5c5ac4c9`) ; dtos-mss compilé, 0 erreur.
+`contract_impact.py check` : aucun impact pour api-mcp, client-mobile et client-angular. DOD couverte, `/e2e` vert.
+
 ## Sonar log
 
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 96,8 % (cible 95 %), 0 issue nouvelle, 0 hotspot, 0 correctif nécessaire.
@@ -362,6 +369,108 @@ Arbitrage humain : inchangé (passage 1).
 | Duplication | 0,2 % | 0,2 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | = |
 
+## Mutation log
+
+**Mutation : 52,0 %** — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `92d60e72` (base `origin/develop`)
+- Projets de tests : `mss.mail.infrastructure.tests` (entier), `mss.mail.api.tests` (entier). Tests d'intégration non joués
+- Code muté : les méthodes que le correctif touche, pas le reste des fichiers
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 1112 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Api/Controllers/V1/MailController.cs` | 7 | 5 | 1 | 53,8 % | 3 |
+| `src/Infrastructure/Repositories/MailDb/ActiveMedicalDocuments.cs` | 7 | 2 | 0 | 77,8 % | 0 |
+| `src/Infrastructure/Repositories/MailDb/BiologyAckClaims.cs` | 11 | 10 | 0 | 52,4 % | 10 |
+| `src/Infrastructure/Repositories/MailDb/BiologyAckRepository.cs` | 14 | 3 | 11 | 50,0 % | 1 |
+| `src/Infrastructure/Repositories/MailDb/MailAssignmentRepository.cs` | 0 | 0 | 1 | 0,0 % | 0 |
+| `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs` | 0 | 0 | 1 | 0,0 % | 1 |
+| `src/Infrastructure/Repositories/MailDb/MailHandlingRepository.cs` | 0 | 0 | 5 | 0,0 % | 0 |
+| `src/Infrastructure/Repositories/MailDb/MailPredicates.cs` | 1 | 0 | 0 | 100,0 % | 0 |
+| `src/Infrastructure/Repositories/MailDb/MailRepository.cs` | 0 | 0 | 9 | 0,0 % | 3 |
+| `src/Infrastructure/Repositories/MailDb/MailRowRepository.cs` | 26 | 13 | 0 | 66,7 % | 2 |
+
+Score nul sur peu de mutants, à lire avec prudence : `src/Infrastructure/Repositories/MailDb/MailAssignmentRepository.cs`, `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs`.
+
+Sans mutant jouable (rien que Stryker sache muter, ou tout filtré, statique ou non compilable) : `src/Application/Services/Repository/IMailRepository.cs`.
+
+Mutants non compilables, retirés par Stryker avec ceux de leur méthode, donc jamais joués : `src/Infrastructure/Repositories/MailDb/BiologyAckClaims.cs` (45), `src/Infrastructure/Repositories/MailDb/BiologyAckRepository.cs` (33), `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs` (3).
+
+### Survivants sur les lignes modifiées
+
+Changements non vus par `mss.mail.infrastructure.tests`, `mss.mail.api.tests`, chacun joué contre le seul projet de tests de sa couche. Un test d'intégration peut les voir : il n'est pas joué ici.
+
+| Site | Statut | Mutateur | Avant → après |
+|---|---|---|---|
+| `src/Api/Controllers/V1/MailController.cs:776` | Survived | Statement mutation | `await mailRepository.RefreshBiologyAckS…` → `;` |
+| `src/Api/Controllers/V1/MailController.cs:776` | Survived | Null coalescing mutation (remove left) | `cached.MedicalDocuments ?? []` → `[]` |
+| `src/Api/Controllers/V1/MailController.cs:776` | Survived | Null coalescing mutation (remove right) | `cached.MedicalDocuments ?? []` → `cached.MedicalDocuments` |
+| `src/Infrastructure/Repositories/MailDb/BiologyAckClaims.cs:93` | Survived | Logical mutation | `…!= null \|\| r.Document.SupersededByDo…` → `…!= null && r.Document.SupersededByDocu…` |
+| `src/Infrastructure/Repositories/MailDb/BiologyAckClaims.cs:93` | Survived | Equality mutation | `r.Document.DuplicateOfId != null` → `r.Document.DuplicateOfId == null` |
+| `src/Infrastructure/Repositories/MailDb/BiologyAckClaims.cs:93` | Survived | Equality mutation | `…umentId != null` → `…umentId == null` |
+| `src/Infrastructure/Repositories/MailDb/BiologyAckClaims.cs:146` | Survived | Logical mutation | `…== d.Id && b.IsFlagged` → `…== d.Id \|\| b.IsFlagged` |
+| `src/Infrastructure/Repositories/MailDb/BiologyAckClaims.cs:146` | Survived | Equality mutation | `b.MedicalDocumentId == d.Id` → `b.MedicalDocumentId != d.Id` |
+| `src/Infrastructure/Repositories/MailDb/BiologyAckClaims.cs:148` | Survived | Linq method mutation (OrderByDescending() to OrderBy()) | `….OrderByDescending` → `….OrderBy` |
+| `src/Infrastructure/Repositories/MailDb/BiologyAckClaims.cs:155` | Survived | Logical mutation | `…ccepted && mailsInPlace.Any(m => m.Id …` → `…ccepted \|\| mailsInPlace.Any(m => m.I…` |
+| `src/Infrastructure/Repositories/MailDb/BiologyAckClaims.cs:155` | Survived | LogicalNotExpression to un-LogicalNotExpression mutation | `!d.SuppressionAccepted` → `d.SuppressionAccepted` |
+| `src/Infrastructure/Repositories/MailDb/BiologyAckClaims.cs:155` | Survived | Linq method mutation (Any() to All()) | `mailsInPlace.Any` → `mailsInPlace.All` |
+| `src/Infrastructure/Repositories/MailDb/BiologyAckClaims.cs:155` | Survived | Equality mutation | `m.Id == d.MailId` → `m.Id != d.MailId` |
+| `src/Infrastructure/Repositories/MailDb/BiologyAckRepository.cs:314` | NoCoverage | Equality mutation | `m.FolderPath == folderPath` → `m.FolderPath != folderPath` |
+| `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs:174` | NoCoverage | Boolean mutation | `true` → `false` |
+| `src/Infrastructure/Repositories/MailDb/MailRepository.cs:1840` | NoCoverage | Equality mutation | `documents.Count == 0` → `documents.Count != 0` |
+| `src/Infrastructure/Repositories/MailDb/MailRepository.cs:1842` | NoCoverage | Statement mutation | `return;` → `;` |
+| `src/Infrastructure/Repositories/MailDb/MailRepository.cs:1856` | NoCoverage | Block removal mutation | `{ document.IsBiologyAckSilenced = silen…` → `{}` |
+| `src/Infrastructure/Repositories/MailDb/MailRowRepository.cs:134` | Survived | Logical mutation | `…!= null && flaggedDocIds.Contains(a.Me…` → `…!= null \|\| flaggedDocIds.Contains(a.…` |
+| `src/Infrastructure/Repositories/MailDb/MailRowRepository.cs:134` | Survived | Logical mutation | `… userId && a.MedicalDocumentId != null` → `… userId \|\| a.MedicalDocumentId != nu…` |
+
+Autres survivants (reste des méthodes touchées) : 41.
+
+## Lint log
+
+- client-angular : `mss` et `mss-lib`, base `feature/nova-mss-weda-integration` : 0 erreur, aucun correctif, aucun commit. Sur les
+  fichiers de la task, 34 avertissements hérités ; aucun ne vient d'une ligne de la task (`max-lines` de `mail-detail`, déjà dépassé).
+
+## Lint mobile log
+
+- client-mobile : `ng lint` propre sur tout le dépôt, 0 erreur, 0 avertissement, aucun correctif, aucun commit.
+
+## E2E log
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 2 verts, 0 flaky, 0 rouge | 3 min 45 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 3 verts, 0 flaky, 0 rouge | 3 min 42 s |
+
+- Phases : mobile, build 52 s, apphost 35 s, seed 44 s, suite 83 s, parité 0,4 s ; angular, suite 88 s, parité 0,6 s ; démontage 2 s.
+- Catalogue : `Api/Mail/e2e/scenarios.yml`, branche de la task.
+- Quarantaines : aucune. Divergences ouvertes sur ce périmètre : aucune. Écrans touchés sans spec modifiée : aucun.
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel).
+
+Socle + 1 scénario créé : E2E-BIO-012
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-BIO-012 | 1 | headless | Un compte rendu reçu deux fois s'acquitte une fois, et l'autre courrier se marque « Traité » | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+Label `awaiting-human-merge`. Ordre de merge :
+
+- dtos-mss : https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/87
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/458
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/169
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12905
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-626 --sync` — ne pas éditer à la main)*
@@ -372,6 +481,12 @@ Arbitrage humain : inchangé (passage 1).
 | /develop | ok | 32 min 21 s | 18 (9 min 54 s) | 19 (1 h 10 min) | — | dtos-mss 1B/0T, api-mail 11B/12T, client-mobile 3B/4T, client-angular 3B/3T |
 | /review-code | ok | 8 min 06 s | — | — | — | — |
 | /sonar | ok | 23 min 50 s | 1 (1 min 09 s) | 7 (47 min 55 s) | 2 (1 min 29 s) | 1 itération(s), api-mail 1B/7T |
-| **Total cycle** | | **1 h 05 min** | **19 (11 min 04 s)** | **26 (1 h 58 min)** | **2 (1 min 29 s)** | |
+| /mutation | ok | 18 min 39 s | — | — | — | mutation ×1 (18 min 33 s) |
+| /lint-angular | ok | 1 min 13 s | — | — | — | — |
+| /lint-mobile | ok | 31 s | — | — | — | — |
+| /e2e | ok | 9 min 44 s | — | — | — | e2e ×2 (3 min 46 s) |
+| /review | ok | 1 min 26 s | 1 (5.3 s) | — | — | dtos-mss 1B/0T |
+| /tech-writer | skipped | 0.1 s | — | — | — | aucun EPIC lié |
+| **Total cycle** | | **1 h 36 min** | **20 (11 min 10 s)** | **26 (1 h 58 min)** | **2 (1 min 29 s)** | |
 
-Autres commandes mesurées : nuget-wait ×1 (23 s), restore ×1 (9.6 s)
+Autres commandes mesurées : lint ×2 (1 min 10 s), nuget-wait ×1 (23 s), restore ×1 (9.6 s)
