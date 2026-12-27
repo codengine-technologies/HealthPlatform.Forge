@@ -385,4 +385,5 @@ Serena : non utilisé (correctif localisé par lecture directe), repli git grep.
 |---|---|---|---|---|---|---|
 | /contre-analyse | ok | 2 min 41 s | — | — | — | développer, mineur, occasionnel |
 | /correctif | ok | 21 min 09 s | 2 (16 s) | 6 (14 min 57 s) | — | api-mail 2B/6T |
-| **Total cycle** | | **23 min 50 s** | **2 (16 s)** | **6 (14 min 57 s)** | **0 (0.0 s)** | |
+| /merge | failed | 1 min 26 s | — | — | — | nuit e2e 2026-12-27 rouge |
+| **Total cycle** | | **25 min 17 s** | **2 (16 s)** | **6 (14 min 57 s)** | **0 (0.0 s)** | |
