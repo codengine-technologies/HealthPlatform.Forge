@@ -108,20 +108,20 @@ Preuve BugHunter sur `70476868` : `Assert.False() Failure — Expected: False, A
 
 ## Definition of Done
 
-- [ ] Build et suite complète d'api-mail verts ; build et tests verts des clients touchés.
-- [ ] Test d'intégration de bout en bout, hors ligne, pour **chacune** des quatre routes `PUT …/status/*` : nouvel état lu
+- [x] Build et suite complète d'api-mail verts ; build et tests verts des clients touchés.
+- [x] Test d'intégration de bout en bout, hors ligne, pour **chacune** des quatre routes `PUT …/status/*` : nouvel état lu
       dans la liste rechargée par l'API, vu rouge (règle 1b).
-- [ ] Test d'intégration du rejeu : après retour en ligne, base et serveur portent le même état ; cas d'échec : le serveur
+- [x] Test d'intégration du rejeu : après retour en ligne, base et serveur portent le même état ; cas d'échec : le serveur
       refuse, l'ordre reste en file et l'état local est conservé. Vu rouge (règle 1b).
-- [ ] Test d'intégration du journal : une seule trace par geste après rejeu, auteur réel et rôle lus, vu rouge. Deux
+- [x] Test d'intégration du journal : une seule trace par geste après rejeu, auteur réel et rôle lus, vu rouge. Deux
       personnes sur la même boîte : le titulaire hors ligne et un délégataire en ligne, chacun à son nom (règle 14).
-- [ ] Test de deux gestes opposés hors ligne : dernier état en base et sur le serveur, deux traces.
-- [ ] Compteurs de non-lus vérifiés après « lu » et « non lu » hors ligne.
-- [ ] Aucune donnée de santé dans les journaux applicatifs.
-- [ ] Scénario E2E-MAIL-007 (ou le premier numéro libre) ajouté dans `Api/Mail/e2e/scenarios.yml`, `mobile: requis`,
+- [x] Test de deux gestes opposés hors ligne : dernier état en base et sur le serveur, deux traces.
+- [x] Compteurs de non-lus vérifiés après « lu » et « non lu » hors ligne.
+- [x] Aucune donnée de santé dans les journaux applicatifs.
+- [x] Scénario E2E-MAIL-008 (premier numéro libre ; prévu : E2E-MAIL-007, ou le premier numéro libre) ajouté dans `Api/Mail/e2e/scenarios.yml`, `mobile: requis`,
       `angular: requis` : gestes hors ligne, rechargement, retour en ligne, état conservé.
-- [ ] Trou du filet : scénario prouvé rouge sur le bug non corrigé, ligne ajoutée dans `conventions/e2e.md`.
-- [ ] Prévention de la garde de traçabilité consignée (règle d'or).
+- [x] Trou du filet : scénario prouvé rouge sur le bug non corrigé, ligne ajoutée dans `conventions/e2e.md`.
+- [x] Prévention de la garde de traçabilité consignée (règle d'or).
 
 ## Manual Test Plan
 
@@ -234,6 +234,118 @@ le poste (`Tools/bughunter/state`, non versionné) : `/develop` écrit ses propr
   délégataire remet « non lu » en ligne ; au retour du titulaire, le rejeu repose « lu » sur le serveur, alors que la base dit « non lu ».
   Recommandation : task de suivi, « le geste le plus récent l'emporte ».
 
+### Passage 2 (validation finale) — APPROVED
+- Aucun commit depuis l'approbation du passage 1 (Sonar et lint n'ont rien eu à corriger) : aucun code nouveau à relire.
+- Build et tests : vert de `/develop` réutilisé sur les trois dépôts (`d6c79374`, `6cd5f6cc`, `e3a7e912`).
+- DoD : tous les points vérifiés. E2E : vert, socle + E2E-MAIL-008. Contrats : aucun impact pour les trois consommateurs.
+- Branches à jour avec leur branche d'intégration, aucune fusion nécessaire.
+
+## Sonar log
+
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 100 %, 0 issue nouvelle, 0 hotspot. Aucun correctif nécessaire, aucun commit.
+- Phase 2 (legacy) : non jouée (optionnelle) ; la dette existante est inchangée.
+- Deux envois pour un seul code (`d6c79374`) : le premier ne portait pas la couverture des tests d'intégration (le lancement en tranches masquait le collecteur coverlet, projet affiché à 85,9 %). Tranches rejouées avec le collecteur, 7 rapports, chiffres ci-dessous.
+- Suites avec couverture : application 5 205 verts et 1 rouge, domain 432, infrastructure 773, api 1 559, intégration 1 809 verts et 18 ignorés. Le rouge est `HtmlBodySanitizerAllowlistTests.Sanitize_AParseWithinTheBudget_IsAnalysed`, un test à budget de temps, sensible à la charge et hors du diff : la classe rejouée seule passe (143 sur 143), et la suite complète de `/develop` était verte sur ce même code.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | = |
+| New coverage | 98,2 % | 100,0 % | +1,8 |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | = |
+
+## Mutation log
+
+**Mutation : 91,7 %** (partiel : borne de durée atteinte) — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `d6c79374` (base `origin/develop`)
+- Projets de tests : `mss.mail.application.tests` (en partie : 89 classes de tests liées aux fichiers mutés ; un test d'une autre classe peut voir un survivant), `mss.mail.infrastructure.tests` (entier). Tests d'intégration non joués
+- Code muté : les méthodes que le correctif touche, pas le reste des fichiers
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 1202 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Application/Services/Implementation/EmailFlagService.cs` | 13 | 2 | 0 | 86,7 % | 2 |
+| `src/Application/Services/Implementation/FlagPropagationService.cs` | 7 | 1 | 0 | 87,5 % | 0 |
+| `src/Application/Services/Implementation/PendingActionService.cs` | 18 | 0 | 0 | 100,0 % | 0 |
+| `src/Infrastructure/Repositories/MailDb/MailRepository.cs` | 6 | 1 | 0 | 85,7 % | 0 |
+
+Non mutés (borne de durée) : `src/Api/Controllers/V1/ConnectionController.cs`, `src/Api/Controllers/V1/MailController.cs`.
+
+Sans mutant jouable (rien que Stryker sache muter, ou tout filtré, statique ou non compilable) : `src/Application/Services/Interfaces/IEmailFlagService.cs`, `src/Application/Services/Interfaces/IFlagPropagationService.cs`, `src/Application/Services/Interfaces/IPendingActionService.cs`, `src/Application/Services/Repository/IMailRepository.cs`.
+
+Mutants non compilables, retirés par Stryker avec ceux de leur méthode, donc jamais joués : `src/Application/Services/Implementation/EmailFlagService.cs` (1), `src/Infrastructure/Repositories/MailDb/MailRepository.cs` (18).
+
+Mutants statiques, hors score (verdict instable) : `src/Application/Services/Implementation/EmailFlagService.cs` (1).
+
+### Survivants sur les lignes modifiées
+
+Changements non vus par `mss.mail.application.tests`, `mss.mail.infrastructure.tests`, chacun joué contre le seul projet de tests de sa couche. Un test d'intégration peut les voir : il n'est pas joué ici.
+
+| Site | Statut | Mutateur | Avant → après |
+|---|---|---|---|
+| `src/Application/Services/Implementation/EmailFlagService.cs:213` | Survived | Linq method mutation (FirstOrDefault() to First()) | `result.Errors.FirstOrDefault` → `result.Errors.First` |
+| `src/Application/Services/Implementation/EmailFlagService.cs:269` | Survived | String mutation | `"Not a gesture of the practitioner"` → `""` |
+
+Autres survivants (reste des méthodes touchées) : 2.
+
+## Lint log
+
+- `/lint-angular` : `nx affected -t lint` sur `tag:scope:mss`, 0 erreur dès la première passe. Les 3 fichiers e2e de la task, hors du périmètre MSS, sont passés à ESLint à part : 0 erreur (avertissements seulement). Aucune correction. Vert de `/develop` (`e3a7e912`) toujours valable.
+
+## Lint mobile log
+
+- `/lint-mobile` : `ng lint`, tous les fichiers couverts par la configuration passent, aucune correction. Vert de `/develop` (`6cd5f6cc`) toujours valable.
+
+## E2E log
+
+Socle + 1 scénario créé — E2E-MAIL-008.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 05 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 02 s |
+
+- Phases : mobile — montage 99 s, suite 75 s, parité 1 s, démontage 2 s ; angular — montage partagé 100 s, suite 81 s, parité 1 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task
+- Quarantaines : aucune. Divergences ouvertes : aucune.
+- Parcours touchés sans spec e2e modifié : aucun (aucun écran modifié)
+- Démontage : complet (port 3993 encore occupé au moment du contrôle de l'outil, libre au contrôle suivant ; aucun conteneur e2e résiduel)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-MAIL-008 | 1 | headless | « Lu » et « suivi » posés hors ligne tiennent au rechargement, puis atteignent la messagerie | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/457
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/168
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12903 (cible feature/nova-mss-weda-integration)
+
+Label awaiting-human-merge sur les trois. À merger ensemble, api-mail en premier.
+
+## Amélioration continue
+
+- Une branche « hors ligne » peut échapper à la garde de traçabilité : garde étendue aux deux branches, consigne dans conventions/csharp.md.
+- Trou du filet e2e (gestes hors ligne jamais rejoués) : E2E-MAIL-008 et ligne dans conventions/e2e.md.
+- Tests d'intégration en tranches avec couverture : sans le dossier de coverlet dans --test-adapter-path, la couverture tombe à zéro sans erreur ; noté en mémoire du couloir forge-1.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-625 --sync` — ne pas éditer à la main)*
@@ -243,4 +355,12 @@ le poste (`Tools/bughunter/state`, non versionné) : `/develop` écrit ses propr
 | /start | ok | 50 s | — | — | — | — |
 | /develop | ok | 55 min 50 s | 3 (2 min 11 s) | 15 (52 min 15 s) | — | api-mail 1B/13T, client-mobile 1B/1T, client-angular 1B/1T |
 | /review-code | ok | 2 min 35 s | — | — | — | — |
-| **Total cycle** | | **59 min 16 s** | **3 (2 min 11 s)** | **15 (52 min 15 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 1 h 04 min | 2 (3 min 42 s) | 10 (1 h 26 min) | 4 (2 min 40 s) | 1 itération(s), api-mail 2B/10T |
+| /mutation | ok | 20 min 11 s | — | — | — | mutation ×1 (20 min 02 s), partiel |
+| /lint-angular | ok | 56 s | — | — | — | — |
+| /lint-mobile | ok | 34 s | — | — | — | — |
+| /e2e | ok | 3 min 26 s | — | — | — | e2e ×2 (3 min 06 s), vert |
+| /review | ok | 53 s | — | — | — | — |
+| **Total cycle** | | **2 h 30 min** | **5 (5 min 54 s)** | **25 (2 h 18 min)** | **4 (2 min 40 s)** | |
+
+Autres commandes mesurées : lint ×2 (58 s)
