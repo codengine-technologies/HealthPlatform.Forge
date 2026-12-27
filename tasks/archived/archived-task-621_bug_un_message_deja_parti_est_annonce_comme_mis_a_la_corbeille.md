@@ -387,3 +387,15 @@ Serena : non utilisé (correctif localisé par lecture directe), repli git grep.
 | /correctif | ok | 21 min 09 s | 2 (16 s) | 6 (14 min 57 s) | — | api-mail 2B/6T |
 | /merge | failed | 1 min 26 s | — | — | — | nuit e2e 2026-12-27 rouge |
 | **Total cycle** | | **25 min 17 s** | **2 (16 s)** | **6 (14 min 57 s)** | **0 (0.0 s)** | |
+
+## Merged
+
+- 2026-12-27, par `/merge 621 --i-tested`.
+- **api-mail** #455 : squash `1caffbf1f77a3d007d58c9fa0569a6596ea1228f`. CI `develop` verte (compile, sans jouer les tests) :
+  https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/52147089228
+- **Nuit e2e** : la dernière nuit complète (2026-12-27) est rouge et refusait le merge (`nightly.py merge-check`, code 1).
+  Garde levée par **décision humaine explicite du 2026-12-27** (« force /merge »), pour task-616 et task-621 seulement.
+  Cause connue : plafond IMAP du banc, api-mail #456 encore ouverte. La nuit reste rouge jusqu'à une nuit complète verte.
+- **Contrôle après merge**, 616 et 621 réunies sur `develop` (`1caffbf1`) : build sans erreur, tests ciblés verts (application
+  350, api 206, intégration 223, 1 ignoré). La suite complète et `/e2e` n'ont pas été rejoués sur cet assemblage.
+- Branche de la task supprimée, distante et locale. Aucune branche staging.

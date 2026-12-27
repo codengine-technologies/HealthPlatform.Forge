@@ -1,3 +1,6 @@
+> **Résolu le 2026-12-27** : l'humain a demandé de forcer le merge malgré la nuit rouge. task-616 est mergée et archivée.
+> Reste ouvert : api-mail #456, puis une nuit complète verte.
+
 # merge task-616 — refusé : la nuit e2e du 2026-12-27 est rouge
 
 **Étape** : /merge, garde 2 ter (`nightly.py merge-check`, code 1). Aucune PR mergée, aucune branche supprimée.
