@@ -1469,11 +1469,18 @@ scénario qui l'aurait attrapé, prouvé rouge sur le bug)*
   `🌱 New ImapClient` depuis le début de la voie et on les compare au plafond. Quand la suite
   grandit, relever le plafond du banc (`src/AppHost/dovecot/dovecot.conf`). Le phénomène de
   fond, l'empilement des sessions, est un sujet produit (task-365).
-- **Preuve** : task-364, deux runs rouges à 107 et ~100 connexions neuves (Seq, 2026-10-10
+- **Calcul du plafond** : depuis task-472, api-mail garde 3 sessions par **personne**, par boîte et par réplica. Une boîte
+  partagée consomme donc 5 réplicas × 3 × le nombre de personnes, plus l'outillage e2e. Un scénario qui ajoute une personne sur la
+  boîte du praticien refait ce calcul face à `mail_max_userip_connections` (50 depuis le 2026-12-27).
+- **Autre signature** : `ImapProtocolException: The IMAP server has unexpectedly disconnected` dans `AuthenticateAsync` de
+  l'outillage e2e, sur une dizaine de tests de suite, puis retour au vert seul après environ 5 min. Compter les connexions simultanées
+  dans le journal de Dovecot (`docker logs`), que ni `/e2e` ni la nuit ne conservent.
+- **Preuve** : nuit du 2026-12-27, 12 rouges mobiles à un plafond de 30 ; rejeu vert à 50, pic mesuré à 31 pendant les tests de boîte
+  partagée (api-mail #456). task-364, deux runs rouges à 107 et ~100 connexions neuves (Seq, 2026-10-10
   21:17 et 21:23 UTC). Plafond relevé de 100 à 1000 (api-mail `ca7e9e0a`) : les deux voies sont
   vertes au run suivant.
 - **Origine** : task-364 (signature déjà vue sur task-353 et task-356, alors à un plafond de 10)
-- **Occurrences** : 3
+- **Occurrences** : 4
 
 ### assertion-sans-cas-declencheur — une mesure de mise en page verte sur une donnée qui ne la sollicite pas
 - **Piège** : E2E-DETAIL-004 affirme « un seul défilement dans la zone de lecture ». Le contrôle
