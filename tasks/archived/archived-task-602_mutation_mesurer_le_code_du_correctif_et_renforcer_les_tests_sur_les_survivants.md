@@ -241,3 +241,11 @@ Relecture par l'agent `reviewer`, deux passages le 2026-12-26.
 | /start | ok | 40 s | — | — | — | — |
 | /develop | ok | 1 h 05 min | — | — | — | — |
 | **Total cycle** | | **1 h 06 min** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Merged
+
+- 2026-12-27, archivée à la demande de l'humain.
+- Plan de contrôle seulement (règle 5) : aucune PR, aucun dépôt applicatif, aucune branche ni staging à supprimer. Le code
+  est sur `develop` du dépôt `HealthPlatform.Forge`. Dernier correctif : `bbc6d13d` (faux zéro sur `Infrastructure`),
+  non relu par l'agent `reviewer`.
+- Reste à venir, hors de cette task : le bilan après 10 tasks api-mail (`agents/mutation.md`). task-620 est la première.
