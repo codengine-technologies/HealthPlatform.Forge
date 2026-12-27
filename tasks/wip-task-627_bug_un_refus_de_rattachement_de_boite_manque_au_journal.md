@@ -213,6 +213,32 @@ l'humain, non traité ici.
 Tous les points sont couverts par les tests ci-dessus. Le test à deux personnes est
 `AnAttachRefusedToTheDelegate_IsReadByTheHolder_UnderTheDelegatesName`.
 
+### Reprise 1 après /review
+
+Commit `06879239`.
+
+- **B1** — tests d'intégration ajoutés. `AnAttachWithoutPscSession_…` : 401, une trace, voie, auteur au nom du titulaire hors
+  ligne. `AnAttachWithAnIdentityOfAnotherAccount_…` (compte neuf) : 409, une trace, voie et auteur, refus du registre après
+  la sonde. Rouges par mutation (détail remis à nul : `Actual: null`).
+- **Trou trouvé par B1** — compte ancré sur une autre identité : la requête réelle est refusée en 409 par
+  `UserContextEnricherMiddleware`, avant le service, **sans aucune trace**. La fiche la croyait tracée (l. 117-120, garde
+  que HTTP n'atteint pas). Le middleware trace désormais ce refus comme son voisin (session d'un autre compte). Rouge avant
+  (`Assert.Single … empty`), vert après. La demande n'y est pas lue : la trace porte l'auteur et le code, pas la voie. Elle
+  n'a pas de boîte, car aucune n'est ouverte : elle est au journal, mais aucun écran ne la montre.
+- **S1** — la panne inattendue journalise les types (exception et cause) et la pile, jamais les messages. Rouge puis vert.
+- **S2** — `INVALID_EMAIL` ajouté à la théorie unitaire : une saisie mal formée est une tentative, tracée.
+- **S3** — l'annulation de l'appelant remonte (499) et ne laisse plus de « serveur injoignable ». Un délai interne reste
+  « injoignable ». `AnAttachAbandonedDuringTheProbe_…` et un test unitaire, rouges puis verts.
+- Relecture du correctif : les deux autres appelants de la sonde (verrou d'accès, ré-authentification) rendaient déjà la main
+  à une requête abandonnée. Ils n'écrivent plus non plus un refus faux.
+
+- **Validation** — build 0 erreur. Suite complète : domain 432, infrastructure 773, api 1 556, intégration 1 798, verts du
+  premier coup. Application : **rouge deux fois**, un test différent à chaque fois
+  (`AcquireSmtpSlotAsync_WhenCancelledAsTheSlotIsGranted…`, `LockImapFolderAsync_WhenCancelledAsTheLockIsGranted…`), puis
+  5 204 verts deux fois de suite, sur le même code. Tests instables préexistants, déjà notés par cinq tasks (376, 532, 537,
+  584, 620) : ils libèrent le verrou puis annulent, et échouent quand l'attente se termine entre les deux. Le gestionnaire de
+  session n'est pas dans le diff. **À corriger par une task dédiée.**
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -254,6 +280,6 @@ Aucun.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 01 s | — | — | — | — |
-| /develop | ok | 54 min 36 s | 6 (2 min 32 s) | 12 (44 min 31 s) | — | api-mail 6B/12T |
+| /develop | ok | 54 min 28 s | 8 (3 min 48 s) | 18 (1 h 24 min) | — | api-mail 8B/18T |
 | /review-code | changes | 2 min 19 s | — | — | — | reprise 1 |
-| **Total cycle** | | **57 min 57 s** | **6 (2 min 32 s)** | **12 (44 min 31 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **57 min 49 s** | **8 (3 min 48 s)** | **18 (1 h 24 min)** | **0 (0.0 s)** | |
