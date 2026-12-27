@@ -362,6 +362,64 @@ Arbitrage humain : inchangé (passage 1).
 | Duplication | 0,2 % | 0,2 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | = |
 
+## Mutation log
+
+**Mutation : 52,0 %** — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `92d60e72` (base `origin/develop`)
+- Projets de tests : `mss.mail.infrastructure.tests` (entier), `mss.mail.api.tests` (entier). Tests d'intégration non joués
+- Code muté : les méthodes que le correctif touche, pas le reste des fichiers
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 1112 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Api/Controllers/V1/MailController.cs` | 7 | 5 | 1 | 53,8 % | 3 |
+| `src/Infrastructure/Repositories/MailDb/ActiveMedicalDocuments.cs` | 7 | 2 | 0 | 77,8 % | 0 |
+| `src/Infrastructure/Repositories/MailDb/BiologyAckClaims.cs` | 11 | 10 | 0 | 52,4 % | 10 |
+| `src/Infrastructure/Repositories/MailDb/BiologyAckRepository.cs` | 14 | 3 | 11 | 50,0 % | 1 |
+| `src/Infrastructure/Repositories/MailDb/MailAssignmentRepository.cs` | 0 | 0 | 1 | 0,0 % | 0 |
+| `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs` | 0 | 0 | 1 | 0,0 % | 1 |
+| `src/Infrastructure/Repositories/MailDb/MailHandlingRepository.cs` | 0 | 0 | 5 | 0,0 % | 0 |
+| `src/Infrastructure/Repositories/MailDb/MailPredicates.cs` | 1 | 0 | 0 | 100,0 % | 0 |
+| `src/Infrastructure/Repositories/MailDb/MailRepository.cs` | 0 | 0 | 9 | 0,0 % | 3 |
+| `src/Infrastructure/Repositories/MailDb/MailRowRepository.cs` | 26 | 13 | 0 | 66,7 % | 2 |
+
+Score nul sur peu de mutants, à lire avec prudence : `src/Infrastructure/Repositories/MailDb/MailAssignmentRepository.cs`, `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs`.
+
+Sans mutant jouable (rien que Stryker sache muter, ou tout filtré, statique ou non compilable) : `src/Application/Services/Repository/IMailRepository.cs`.
+
+Mutants non compilables, retirés par Stryker avec ceux de leur méthode, donc jamais joués : `src/Infrastructure/Repositories/MailDb/BiologyAckClaims.cs` (45), `src/Infrastructure/Repositories/MailDb/BiologyAckRepository.cs` (33), `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs` (3).
+
+### Survivants sur les lignes modifiées
+
+Changements non vus par `mss.mail.infrastructure.tests`, `mss.mail.api.tests`, chacun joué contre le seul projet de tests de sa couche. Un test d'intégration peut les voir : il n'est pas joué ici.
+
+| Site | Statut | Mutateur | Avant → après |
+|---|---|---|---|
+| `src/Api/Controllers/V1/MailController.cs:776` | Survived | Statement mutation | `await mailRepository.RefreshBiologyAckS…` → `;` |
+| `src/Api/Controllers/V1/MailController.cs:776` | Survived | Null coalescing mutation (remove left) | `cached.MedicalDocuments ?? []` → `[]` |
+| `src/Api/Controllers/V1/MailController.cs:776` | Survived | Null coalescing mutation (remove right) | `cached.MedicalDocuments ?? []` → `cached.MedicalDocuments` |
+| `src/Infrastructure/Repositories/MailDb/BiologyAckClaims.cs:93` | Survived | Logical mutation | `…!= null \|\| r.Document.SupersededByDo…` → `…!= null && r.Document.SupersededByDocu…` |
+| `src/Infrastructure/Repositories/MailDb/BiologyAckClaims.cs:93` | Survived | Equality mutation | `r.Document.DuplicateOfId != null` → `r.Document.DuplicateOfId == null` |
+| `src/Infrastructure/Repositories/MailDb/BiologyAckClaims.cs:93` | Survived | Equality mutation | `…umentId != null` → `…umentId == null` |
+| `src/Infrastructure/Repositories/MailDb/BiologyAckClaims.cs:146` | Survived | Logical mutation | `…== d.Id && b.IsFlagged` → `…== d.Id \|\| b.IsFlagged` |
+| `src/Infrastructure/Repositories/MailDb/BiologyAckClaims.cs:146` | Survived | Equality mutation | `b.MedicalDocumentId == d.Id` → `b.MedicalDocumentId != d.Id` |
+| `src/Infrastructure/Repositories/MailDb/BiologyAckClaims.cs:148` | Survived | Linq method mutation (OrderByDescending() to OrderBy()) | `….OrderByDescending` → `….OrderBy` |
+| `src/Infrastructure/Repositories/MailDb/BiologyAckClaims.cs:155` | Survived | Logical mutation | `…ccepted && mailsInPlace.Any(m => m.Id …` → `…ccepted \|\| mailsInPlace.Any(m => m.I…` |
+| `src/Infrastructure/Repositories/MailDb/BiologyAckClaims.cs:155` | Survived | LogicalNotExpression to un-LogicalNotExpression mutation | `!d.SuppressionAccepted` → `d.SuppressionAccepted` |
+| `src/Infrastructure/Repositories/MailDb/BiologyAckClaims.cs:155` | Survived | Linq method mutation (Any() to All()) | `mailsInPlace.Any` → `mailsInPlace.All` |
+| `src/Infrastructure/Repositories/MailDb/BiologyAckClaims.cs:155` | Survived | Equality mutation | `m.Id == d.MailId` → `m.Id != d.MailId` |
+| `src/Infrastructure/Repositories/MailDb/BiologyAckRepository.cs:314` | NoCoverage | Equality mutation | `m.FolderPath == folderPath` → `m.FolderPath != folderPath` |
+| `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs:174` | NoCoverage | Boolean mutation | `true` → `false` |
+| `src/Infrastructure/Repositories/MailDb/MailRepository.cs:1840` | NoCoverage | Equality mutation | `documents.Count == 0` → `documents.Count != 0` |
+| `src/Infrastructure/Repositories/MailDb/MailRepository.cs:1842` | NoCoverage | Statement mutation | `return;` → `;` |
+| `src/Infrastructure/Repositories/MailDb/MailRepository.cs:1856` | NoCoverage | Block removal mutation | `{ document.IsBiologyAckSilenced = silen…` → `{}` |
+| `src/Infrastructure/Repositories/MailDb/MailRowRepository.cs:134` | Survived | Logical mutation | `…!= null && flaggedDocIds.Contains(a.Me…` → `…!= null \|\| flaggedDocIds.Contains(a.…` |
+| `src/Infrastructure/Repositories/MailDb/MailRowRepository.cs:134` | Survived | Logical mutation | `… userId && a.MedicalDocumentId != null` → `… userId \|\| a.MedicalDocumentId != nu…` |
+
+Autres survivants (reste des méthodes touchées) : 41.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-626 --sync` — ne pas éditer à la main)*
@@ -372,6 +430,7 @@ Arbitrage humain : inchangé (passage 1).
 | /develop | ok | 32 min 21 s | 18 (9 min 54 s) | 19 (1 h 10 min) | — | dtos-mss 1B/0T, api-mail 11B/12T, client-mobile 3B/4T, client-angular 3B/3T |
 | /review-code | ok | 8 min 06 s | — | — | — | — |
 | /sonar | ok | 23 min 50 s | 1 (1 min 09 s) | 7 (47 min 55 s) | 2 (1 min 29 s) | 1 itération(s), api-mail 1B/7T |
-| **Total cycle** | | **1 h 05 min** | **19 (11 min 04 s)** | **26 (1 h 58 min)** | **2 (1 min 29 s)** | |
+| /mutation | ok | 18 min 39 s | — | — | — | mutation ×1 (18 min 33 s) |
+| **Total cycle** | | **1 h 23 min** | **19 (11 min 04 s)** | **26 (1 h 58 min)** | **2 (1 min 29 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (23 s), restore ×1 (9.6 s)
