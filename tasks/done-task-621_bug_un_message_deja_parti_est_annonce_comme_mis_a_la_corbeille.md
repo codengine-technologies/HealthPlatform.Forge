@@ -1,6 +1,7 @@
 # task-621 — [BUG] Un message déjà parti est annoncé comme mis à la Corbeille
 
 **Repos**: api-mail
+**Correctif léger**: décision humaine du 2026-12-27 (`/correctif`)
 **Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Type**: fix
@@ -297,11 +298,11 @@ Versions {"api-mail": "26ee39a265e5c231afb58163e9e0ce629115050e", "api-mcp": "16
 Le bilan compte zéro succès et un échec not_found pour le message sélectionné. Aucune restauration depuis la Corbeille ne devrait être proposée pour ce message sur la base de cette action.
 
 ## Definition of Done
-- [ ] Reprendre mss.mail.api.tests.BugHunterCorbeilleRechercheTests.UnMessageAbsentDuServeurNeComptePasCommeMisEnCorbeille, prouver le rouge initial et le vert après correction.
-- [ ] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
-- [ ] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
-- [ ] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis.
-- [ ] Vérifier les critères ci-dessus et consigner la prévention.
+- [x] Reprendre mss.mail.api.tests.BugHunterCorbeilleRechercheTests.UnMessageAbsentDuServeurNeComptePasCommeMisEnCorbeille, prouver le rouge initial et le vert après correction. — rouge par mutation du correctif, verte après.
+- [x] Couvrir les branches modifiées par tests unitaires. Build et suite complète verts.
+- [x] Pour chaque endpoint affecté, prouver le comportement réel en intégration, succès et échec, rouge puis vert.
+- [x] Pour tout parcours médecin modifié, versionner le scénario E2E et le vérifier sur chaque client requis. — sans objet : aucun geste ne change, seul le compte d'un cas de décalage est corrigé.
+- [x] Vérifier les critères ci-dessus et consigner la prévention.
 
 ## Manual Test Plan
 cd Api/Mail && dotnet build tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore && dotnet test tests/mss.mail.api.tests/mss.mail.api.tests.csproj --no-restore --no-build --filter "FullyQualifiedName=mss.mail.api.tests.BugHunterCorbeilleRechercheTests.UnMessageAbsentDuServeurNeComptePasCommeMisEnCorbeille"
@@ -340,6 +341,42 @@ Fiche établie automatiquement par BugHunter (décision humaine du 2026-12-21). 
 
 Empreinte BugHunter 482dbfd0981eca3bd809a967e6f75f1808ec3bcce2b268535349f75d8aac7d2f
 
+## Branches
+
+- api-mail : `fix/hpf-task-621-bug-un-message-deja-parti-est-annonce` (depuis `origin/develop` 5251ebb8)
+
+## Develop log
+
+Conventions lues : `conventions/csharp.md`, `Api/Mail/CLAUDE.md` — entrées appliquées : verdict-du-serveur-imap, propagation du statut par `PropagateFailure`, premisse-de-test-integration, mutation-restauree-sans-date.
+
+**Cause** — `ImapService.DeleteEmailsAsync` mettait de côté les UID que le serveur ne trouvait plus, mais rendait `Result<int>` = nombre demandé. `BulkMailActionService.TrashAsync` ne pouvait donc pas les nommer.
+
+**Correctif** — la méthode rend `DeleteOutcome` (nombre demandé, UID déjà absents). Le bilan nomme les absents `not_found` et les retire des succès. `DELETE …/emails/bulk` rend toujours le nombre demandé.
+
+**Consommateurs** :
+- client-angular, recherche (`mail-search-bulk.service.ts`, `mail-search-bulk-labels.ts`) : « 1 message mis à la Corbeille » → « 0 message mis à la Corbeille, 1 en échec », sans « Réessayer » — inchangé. Lu dans le code, non exécuté.
+- api-mcp, `delete_messages` (`Tools/TrashTools.cs`) : absent annoncé fait, avec une annulation impossible → en échec, `not_found` — inchangé. **Oublié par la contre-analyse**, qui ne citait que weda2.
+- client-mobile : n'appelle pas `bulk-actions`. client-blazor, client-mobile et client-angular appellent `DELETE …/emails/bulk` : réponse inchangée.
+- `contract_impact.py check` : aucun impact pour les trois consommateurs suivis.
+
+**Tests** :
+- Intégration (règle 1b), `FolderOperationsEndToEndTests.PartialMove.cs`, vrai Dovecot et second client IMAP : `BulkTrash_AMessageMovedElsewhereByAnotherClient_…` rouge sur le code d'avant (succès attendu 1, reçu 2) et par mutation, verte après. `BulkDelete_…_StaysIdempotent` : garde-fou, vert avant et après.
+- Unitaires : `BulkMailActionServiceTests.AMessageTheServerNoLongerFinds_…` (rouge par mutation), `ImapServiceCoverageTests.DeleteEmailsAsync_ToTheTrash_…`, `ServiceImplementationTests.DeleteEmailsAsync_WhenTheMailServerIsDown_KeepsTheUnavailableStatus`. Pas de rouge vu pour les deux derniers : le premier ne compile pas sur l'ancien type, le second garde un statut déjà juste.
+- Preuve BugHunter reprise telle quelle : rouge par mutation, verte après.
+- Mutation : `AlreadyGoneUids.Take(0)` → un rouge sur chacune des trois suites ; retirée.
+
+**Suite complète** (db635ebf) — domain 432, infrastructure 773, application 5 193, api 1 556, integration 1 792 (+17 ignorés), 0 échec. Build : 0 erreur, 0 avertissement.
+
+**Reste connu** — la trace d'audit d'un message déjà absent reste « Succès » (détail « already absent »), alors que le déplacement la met en échec depuis task-597 : règle 14, hors du correctif léger. Un message rangé ailleurs entre la recherche sur le serveur et le MOVE reste compté en succès.
+
+Serena : non utilisé (correctif localisé par lecture directe), repli git grep.
+
+**Prévention (règle d'or)** — `conventions/csharp.md`, entrée `verdict-du-serveur-imap`, occurrence 2.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/455 (`awaiting-human-merge`)
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-621 --sync` — ne pas éditer à la main)*
@@ -347,4 +384,5 @@ Empreinte BugHunter 482dbfd0981eca3bd809a967e6f75f1808ec3bcce2b268535349f75d8aac
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /contre-analyse | ok | 2 min 41 s | — | — | — | développer, mineur, occasionnel |
-| **Total cycle** | | **2 min 41 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /correctif | ok | 21 min 09 s | 2 (16 s) | 6 (14 min 57 s) | — | api-mail 2B/6T |
+| **Total cycle** | | **23 min 50 s** | **2 (16 s)** | **6 (14 min 57 s)** | **0 (0.0 s)** | |

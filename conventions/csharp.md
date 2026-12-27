@@ -4453,7 +4453,7 @@ fil (task-493) pouvaient aussi faire dépasser la borne à un lot de moins de 2 
 
 ## verdict-du-serveur-imap — un déplacement compte, range et trace ce que le serveur a confirmé, pas ce que la demande listait
 
-**Occurrences : 1** (task-597, BugHunter BH-7f5ac197bd80231b)
+**Occurrences : 2** (task-597, BugHunter BH-7f5ac197bd80231b ; task-621, BugHunter BH-482dbfd0981eca3b)
 
 `ImapFolderService.BulkMoveEmailsAsync` traçait en succès **chaque UID demandé**, et `PrepareMoveGestureAsync` rangeait
 chaque message relevé avant le MOVE, sans lire la correspondance `COPYUID` que Dovecot rendait. Un message rangé
@@ -4461,6 +4461,10 @@ ailleurs par un autre client IMAP (la base de la boîte le porte encore dans la 
 synchronisation) était compté « déplacé » dans le bilan de la recherche, sortait de « À traiter » au nom de la
 personne, et le journal d'audit portait un déplacement qui n'avait pas eu lieu (règle 14). Le déplacement unitaire
 rendait 200 avec un UID 0 dans le même cas. Trois routes partageaient la cause.
+
+**Récidive task-621** : la mise à la Corbeille depuis la recherche passe par le même bilan (`BulkMailActionService`), et
+task-597 l'avait laissée. `ImapService.DeleteEmailsAsync` cherchait pourtant les UID sur le serveur et mettait les absents
+de côté, mais rendait `Result<int>` = nombre demandé : le verdict existait et se perdait dans le type de retour.
 
 **Consigne** :
 - Une commande IMAP qui agit sur un ensemble d'UID (MOVE, COPY, STORE, EXPUNGE) rend **son** verdict : avec UIDPLUS,
@@ -4474,10 +4478,16 @@ rendait 200 avec un UID 0 dans le même cas. Trois routes partageaient la cause.
 - La preuve d'intégration fait ranger le message par **un autre client IMAP** sur le vrai Dovecot, sans relire la
   Boîte de réception par l'API (la base doit encore le porter : l'affirmer en prémisse), puis lit la réponse, l'état
   de traitement servi et les traces du vrai `AuditService`.
+- Un verdict par message ne se rend jamais en `Result<int>` ni en booléen : le résultat **nomme** les absents
+  (`DeleteOutcome.AlreadyGoneUids`, `MoveOutcome.NotMovedUids`).
+- Corriger un geste d'un bilan groupé oblige à lire **tous** les gestes du même `switch` : chacun doit pouvoir nommer ses
+  absents, ou dire pourquoi il n'en a pas.
+- Une route idempotente (`DELETE …/emails/bulk`) garde l'absent en succès ; seul le bilan montré à la personne le nomme.
 
 **Preuve** : `FolderOperationsEndToEndTests.*_AMessageMovedElsewhereByAnotherClient_*` (bulk-actions, bulk/move,
 move unitaire), rouges par mutation du verdict (`ConfirmedMove`, garde UIDPLUS du déplacement unitaire) et du filtre
-du geste (`PrepareMoveGestureAsync`) ; `ImapFolderServiceConfirmedMoveTests`.
+du geste (`PrepareMoveGestureAsync`) ; `ImapFolderServiceConfirmedMoveTests`. Corbeille :
+`FolderOperationsEndToEndTests.BulkTrash_AMessageMovedElsewhereByAnotherClient_…`, rouge sur le code d'avant et par mutation.
 
 ---
 
