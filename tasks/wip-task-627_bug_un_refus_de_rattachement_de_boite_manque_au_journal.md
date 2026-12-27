@@ -342,6 +342,33 @@ Aucun survivant sur les lignes modifiées.
 
 Autres survivants (reste des méthodes touchées) : 4.
 
+## E2E log
+
+Socle + 0 scénarios créés.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 2 min 21 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 2 min 19 s |
+
+- Phases : mobile — montage 86 s, suite 42 s, démontage 2 s. angular — montage partagé 88 s, suite 50 s.
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (inchangé)
+- Quarantaines : aucune
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-627 --sync` — ne pas éditer à la main)*
@@ -353,4 +380,7 @@ Autres survivants (reste des méthodes touchées) : 4.
 | /review-code | ok | 1 min 28 s | — | — | — | — |
 | /sonar | ok | 44 min 38 s | 1 (1 min 33 s) | 5 (41 min 05 s) | 2 (1 min 07 s) | 1 itération(s), api-mail 1B/5T |
 | /mutation | ok | 9 min 30 s | — | — | — | mutation ×1 (9 min 24 s) |
-| **Total cycle** | | **1 h 51 min** | **9 (5 min 22 s)** | **23 (2 h 06 min)** | **2 (1 min 07 s)** | |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | ok | 10 min 05 s | — | — | — | e2e ×2 (2 min 22 s) |
+| **Total cycle** | | **2 h 01 min** | **9 (5 min 22 s)** | **23 (2 h 06 min)** | **2 (1 min 07 s)** | |
