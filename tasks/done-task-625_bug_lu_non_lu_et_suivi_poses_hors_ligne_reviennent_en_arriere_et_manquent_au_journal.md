@@ -108,20 +108,20 @@ Preuve BugHunter sur `70476868` : `Assert.False() Failure — Expected: False, A
 
 ## Definition of Done
 
-- [ ] Build et suite complète d'api-mail verts ; build et tests verts des clients touchés.
-- [ ] Test d'intégration de bout en bout, hors ligne, pour **chacune** des quatre routes `PUT …/status/*` : nouvel état lu
+- [x] Build et suite complète d'api-mail verts ; build et tests verts des clients touchés.
+- [x] Test d'intégration de bout en bout, hors ligne, pour **chacune** des quatre routes `PUT …/status/*` : nouvel état lu
       dans la liste rechargée par l'API, vu rouge (règle 1b).
-- [ ] Test d'intégration du rejeu : après retour en ligne, base et serveur portent le même état ; cas d'échec : le serveur
+- [x] Test d'intégration du rejeu : après retour en ligne, base et serveur portent le même état ; cas d'échec : le serveur
       refuse, l'ordre reste en file et l'état local est conservé. Vu rouge (règle 1b).
-- [ ] Test d'intégration du journal : une seule trace par geste après rejeu, auteur réel et rôle lus, vu rouge. Deux
+- [x] Test d'intégration du journal : une seule trace par geste après rejeu, auteur réel et rôle lus, vu rouge. Deux
       personnes sur la même boîte : le titulaire hors ligne et un délégataire en ligne, chacun à son nom (règle 14).
-- [ ] Test de deux gestes opposés hors ligne : dernier état en base et sur le serveur, deux traces.
-- [ ] Compteurs de non-lus vérifiés après « lu » et « non lu » hors ligne.
-- [ ] Aucune donnée de santé dans les journaux applicatifs.
-- [ ] Scénario E2E-MAIL-007 (ou le premier numéro libre) ajouté dans `Api/Mail/e2e/scenarios.yml`, `mobile: requis`,
+- [x] Test de deux gestes opposés hors ligne : dernier état en base et sur le serveur, deux traces.
+- [x] Compteurs de non-lus vérifiés après « lu » et « non lu » hors ligne.
+- [x] Aucune donnée de santé dans les journaux applicatifs.
+- [x] Scénario E2E-MAIL-008 (premier numéro libre ; prévu : E2E-MAIL-007, ou le premier numéro libre) ajouté dans `Api/Mail/e2e/scenarios.yml`, `mobile: requis`,
       `angular: requis` : gestes hors ligne, rechargement, retour en ligne, état conservé.
-- [ ] Trou du filet : scénario prouvé rouge sur le bug non corrigé, ligne ajoutée dans `conventions/e2e.md`.
-- [ ] Prévention de la garde de traçabilité consignée (règle d'or).
+- [x] Trou du filet : scénario prouvé rouge sur le bug non corrigé, ligne ajoutée dans `conventions/e2e.md`.
+- [x] Prévention de la garde de traçabilité consignée (règle d'or).
 
 ## Manual Test Plan
 
@@ -234,6 +234,12 @@ le poste (`Tools/bughunter/state`, non versionné) : `/develop` écrit ses propr
   délégataire remet « non lu » en ligne ; au retour du titulaire, le rejeu repose « lu » sur le serveur, alors que la base dit « non lu ».
   Recommandation : task de suivi, « le geste le plus récent l'emporte ».
 
+### Passage 2 (validation finale) — APPROVED
+- Aucun commit depuis l'approbation du passage 1 (Sonar et lint n'ont rien eu à corriger) : aucun code nouveau à relire.
+- Build et tests : vert de `/develop` réutilisé sur les trois dépôts (`d6c79374`, `6cd5f6cc`, `e3a7e912`).
+- DoD : tous les points vérifiés. E2E : vert, socle + E2E-MAIL-008. Contrats : aucun impact pour les trois consommateurs.
+- Branches à jour avec leur branche d'intégration, aucune fusion nécessaire.
+
 ## Sonar log
 
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 100 %, 0 issue nouvelle, 0 hotspot. Aucun correctif nécessaire, aucun commit.
@@ -299,6 +305,47 @@ Autres survivants (reste des méthodes touchées) : 2.
 
 - `/lint-mobile` : `ng lint`, tous les fichiers couverts par la configuration passent, aucune correction. Vert de `/develop` (`6cd5f6cc`) toujours valable.
 
+## E2E log
+
+Socle + 1 scénario créé — E2E-MAIL-008.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 05 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 02 s |
+
+- Phases : mobile — montage 99 s, suite 75 s, parité 1 s, démontage 2 s ; angular — montage partagé 100 s, suite 81 s, parité 1 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task
+- Quarantaines : aucune. Divergences ouvertes : aucune.
+- Parcours touchés sans spec e2e modifié : aucun (aucun écran modifié)
+- Démontage : complet (port 3993 encore occupé au moment du contrôle de l'outil, libre au contrôle suivant ; aucun conteneur e2e résiduel)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-MAIL-008 | 1 | headless | « Lu » et « suivi » posés hors ligne tiennent au rechargement, puis atteignent la messagerie | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/457
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/168
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12903 (cible feature/nova-mss-weda-integration)
+
+Label awaiting-human-merge sur les trois. À merger ensemble, api-mail en premier.
+
+## Amélioration continue
+
+- Une branche « hors ligne » peut échapper à la garde de traçabilité : garde étendue aux deux branches, consigne dans conventions/csharp.md.
+- Trou du filet e2e (gestes hors ligne jamais rejoués) : E2E-MAIL-008 et ligne dans conventions/e2e.md.
+- Tests d'intégration en tranches avec couverture : sans le dossier de coverlet dans --test-adapter-path, la couverture tombe à zéro sans erreur ; noté en mémoire du couloir forge-1.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-625 --sync` — ne pas éditer à la main)*
@@ -312,6 +359,8 @@ Autres survivants (reste des méthodes touchées) : 2.
 | /mutation | ok | 20 min 11 s | — | — | — | mutation ×1 (20 min 02 s), partiel |
 | /lint-angular | ok | 56 s | — | — | — | — |
 | /lint-mobile | ok | 34 s | — | — | — | — |
-| **Total cycle** | | **2 h 25 min** | **5 (5 min 54 s)** | **25 (2 h 18 min)** | **4 (2 min 40 s)** | |
+| /e2e | ok | 3 min 26 s | — | — | — | e2e ×2 (3 min 06 s), vert |
+| /review | ok | 53 s | — | — | — | — |
+| **Total cycle** | | **2 h 30 min** | **5 (5 min 54 s)** | **25 (2 h 18 min)** | **4 (2 min 40 s)** | |
 
 Autres commandes mesurées : lint ×2 (58 s)
