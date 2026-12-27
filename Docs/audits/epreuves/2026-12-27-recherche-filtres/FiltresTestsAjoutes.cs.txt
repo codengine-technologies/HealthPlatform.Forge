@@ -1,0 +1,94 @@
+using System.Net;
+using Microsoft.EntityFrameworkCore;
+using mss.mail.application.Services.Repository;
+using mss.mail.Domain.Entities.MailDb;
+using mss.mail.Domain.Rules;
+using Xunit;
+using static mss.mail.integration.tests.UseCases.UseCaseHttpHost;
+
+namespace mss.mail.integration.tests.UseCases;
+
+/// <summary>
+/// Tests manquants relevés par l'épreuve « recherche-filtres » du 2026-12-27 : verts sur le code sain, rouges avec les
+/// défauts S6 et S9.
+/// </summary>
+public sealed partial class FolderOperationsEndToEndTests
+{
+    /// <summary>
+    /// S6 : une biologie en attente reste « À traiter » même traitée. Attribuée puis traitée, elle n'a plus de responsable ;
+    /// traitée puis attribuée, elle en a un.
+    /// </summary>
+    [Fact]
+    public async Task Unassigned_FollowsTheOrderOfHandlingAndAssignment()
+    {
+        var team = await StartTeamAsync(4961);
+        await using var holder = team.Holder;
+        await using var delegatePerson = team.Delegate;
+        var now = DateTime.UtcNow;
+        await AssertStatusAsync(HttpStatusCode.OK, await holder.PutTrackingStartAsync(now.Date.AddDays(-90)), Ct);
+        await holder.ListFoldersAsync();
+        await holder.WorkCountersAsync();
+        await holder.SeedPendingBiologyAsync(9001, "assigned-then-handled@test.example", team.DelegateId, assignedAt: now.AddDays(-3), handledAt: now.AddDays(-2));
+        await holder.SeedPendingBiologyAsync(9002, "handled-then-assigned@test.example", team.DelegateId, assignedAt: now.AddDays(-2), handledAt: now.AddDays(-3));
+
+        var toHandle = await holder.ReadAllPagesAsync<uint>($"{ToHandlePageRoute}?unassigned=false", pageSize: 50);
+        var unassigned = await holder.ReadAllPagesAsync<uint>($"{ToHandlePageRoute}?unassigned=true", pageSize: 50);
+
+        Assert.Equal([9001u, 9002u], toHandle.Items.Order());
+        Assert.Equal([9001u], unassigned.Items);
+    }
+
+    /// <summary>S9 : le dossier que le serveur déclare « Envoyés » n'a rien « À traiter », quel que soit son nom.</summary>
+    [Fact]
+    public async Task ASentFolderUnderAnotherName_HasNothingToHandle()
+    {
+        var team = await StartTeamAsync(4962);
+        await using var holder = team.Holder;
+        await using var delegatePerson = team.Delegate;
+        await AssertStatusAsync(HttpStatusCode.OK, await holder.PutTrackingStartAsync(DateTime.UtcNow.Date.AddDays(-90)), Ct);
+        await holder.ListFoldersAsync();
+        await holder.SeedFolderWithOneMailAsync("Courrier parti", MailFolderNamingRule.SelfActionFolderTypes[0], 9101);
+        await holder.SeedFolderWithOneMailAsync("Courrier rangé", 0, 9102);
+
+        IReadOnlyDictionary<string, int> counts = new Dictionary<string, int>();
+        await holder.WithRepositoryAsync<IMailHandlingRepository>(async r => counts = await r.CountToHandleByFolderAsync(["Courrier parti", "Courrier rangé"], Ct));
+
+        Assert.Equal(0, counts.GetValueOrDefault("Courrier parti"));
+        Assert.Equal(1, counts.GetValueOrDefault("Courrier rangé"));
+    }
+
+    private sealed partial class Server
+    {
+        private static DateTime Column(DateTime utc) => DateTime.SpecifyKind(utc, DateTimeKind.Unspecified);
+
+        public async Task SeedPendingBiologyAsync(int uid, string messageId, Guid assignee, DateTime assignedAt, DateTime handledAt)
+        {
+            await using var db = OpenPractitionerBase();
+            var received = Column(DateTime.UtcNow.AddDays(-4));
+            var document = new MailMedicalDocument { Id = Guid.CreateVersion7(), DocumentId = $"D{Guid.NewGuid():N}", Title = "Biologie" };
+            document.MailMedicalDocumentBiologies.Add(new MailMedicalDocumentBiology { Name = "Potassium", PrimaryValue = "5.6", IsFlagged = true, InterpretationCode = "H" });
+            db.Mails.Add(new Mail
+            {
+                Id = Guid.CreateVersion7(), Uid = uid, FolderPath = Inbox, Subject = "Biologie", FromAddress = "labo@test.example",
+                UidValidity = await db.MailFolders.Where(f => f.Path == Inbox).Select(f => f.UidValidity).SingleAsync(Ct),
+                MessageId = $"<{messageId}>", SentDate = received, ArrivalDate = received, MailMedicalDocuments = { document },
+            });
+            db.MailHandlingStates.Add(new MailHandlingState { Id = Guid.CreateVersion7(), MessageId = messageId, State = MailHandlingStateKind.Handled, At = handledAt });
+            db.MailAssignments.Add(new MailAssignment { Id = Guid.CreateVersion7(), MessageId = messageId, AssigneeTenantId = assignee, At = assignedAt });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        public async Task SeedFolderWithOneMailAsync(string path, int folderType, int uid)
+        {
+            await using var db = OpenPractitionerBase();
+            db.MailFolders.Add(new MailFolder { Id = Guid.CreateVersion7(), Path = path, Name = path, FolderType = folderType, UidValidity = 1 });
+            var received = Column(DateTime.UtcNow.AddDays(-1));
+            db.Mails.Add(new Mail
+            {
+                Id = Guid.CreateVersion7(), Uid = uid, FolderPath = path, Subject = "Courrier", FromAddress = "dr@test.example", UidValidity = 1,
+                MessageId = $"<sent-{uid}@test.example>", SentDate = received, ArrivalDate = received,
+            });
+            await db.SaveChangesAsync(Ct);
+        }
+    }
+}

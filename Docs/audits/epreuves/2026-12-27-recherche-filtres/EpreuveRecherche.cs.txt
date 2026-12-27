@@ -1,0 +1,662 @@
+using System.Globalization;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using HealthPlatform.Dtos.Mss;
+using HealthPlatform.Host.Sdk.Services;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.AI;
+using mss.mail.application.Services.Implementation;
+using mss.mail.Domain.Entities.MailDb;
+using mss.mail.Infrastructure.Persistance;
+using mss.mail.Infrastructure.Repositories.MailDb;
+using mss.mail.integration.tests.Api;
+using mss.mail.integration.tests.Fixtures;
+using Xunit;
+
+namespace Epreuves;
+
+/// <summary>
+/// Règles R1 à R7 : des boîtes fabriquées au contenu connu, puis des recherches au hasard jouées comme l'écran les joue
+/// (même requête, « Voir plus » jusqu'au bout, « Sélectionner tous »). L'attendu vient de la boîte, jamais du code testé.
+/// </summary>
+[Collection("PostgreSql")]
+public sealed class EpreuveRecherche(PostgreSqlFixture fixture)
+{
+    private const int CasParBoite = 12;
+    private const int Themes = 6;
+    private static readonly string[] Dossiers = ["INBOX", "Archives", "Sent"];
+
+    // Mots sans mot vide, tous d'au moins trois lettres.
+    private static readonly string[] Mots =
+    [
+        "échographie", "thyroïde", "cœur", "œdème", "glycémie", "hémoglobine", "genou", "fièvre", "prélèvement", "ordonnance",
+        "bilan", "scanner", "suivi", "contrôle", "créatinine", "potassium", "hba1c", "covid19", "nævus", "fibrose", "garçon",
+        "Bernard", "Vincent", "Inès", "Lefèvre", "Maçon", "Noël", "Müller", "Nuñez", "Søren", "poumon", "épaule", "hanche",
+        "fracture", "vaccin", "allergie", "pénicilline", "tension", "migraine", "dermatite",
+    ];
+
+    private static readonly string[] MotsVides = ["le", "de", "pour", "avec", "du", "message", "rapport", "tout"];
+    private static readonly (string Nom, string Adresse)[] Expediteurs =
+    [
+        ("Dr Hélène Lefèvre", "helene.lefevre@cabinet1.essai.test"), ("Laboratoire Bio-Santé", "resultats@labo2.essai.test"),
+        ("Dr Inès Müller", "ines.muller@clinique3.essai.test"), ("CHU Saint-Éloi", "secretariat@chu4.essai.test"),
+        ("Dr François Nuñez", "f.nunez@cabinet5.essai.test"), ("", "noreply@plateforme6.essai.test"),
+        ("Dr Jean-Noël Maçon", "jn.macon@cabinet7.essai.test"), ("Dr Bernard Vincent", "bernard.vincent@cabinet8.essai.test"),
+    ];
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private sealed class Msg
+    {
+        public string Dossier = "INBOX";
+        public int Uid;
+        public long Generation = 2;
+        public string Objet = "";
+        public string DeNom = "";
+        public string De = "";
+        public string Corps = "";
+        public string? Piece;
+        public string? Document;
+        public List<(string Type, string Adresse, string Nom)> Pour = [];
+        public DateTime? Envoi;
+        public bool Lu, Important, Bio, Anormal, Etiquete, Reste;
+        public DateTime? DateDocument;
+        public List<string> MotsPresents = [];
+        public float[]? Vecteur;
+        public string FormeTexte = "ordinaire";
+        public string? NomRare;
+        public (string, int) Cle => (Dossier, Uid);
+        public string[] Textes => [.. new[] { Objet + " " + DeNom + " " + De, Corps, Piece, Document }.OfType<string>().Select(Plat)];
+    }
+
+    // ───────────── l'oracle : lecture d'un texte par un médecin ─────────────
+
+    private static string Plat(string texte)
+    {
+        var b = new StringBuilder();
+        foreach (var c in texte.Normalize(NormalizationForm.FormD))
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark) { continue; }
+            b.Append(char.ToLowerInvariant(c) switch { 'œ' => "oe", 'æ' => "ae", 'ø' => "o", 'ﬁ' => "fi", var x => x.ToString() });
+        }
+
+        return b.ToString();
+    }
+
+    private static List<string> Decoupe(string plat)
+    {
+        var mots = new List<string>();
+        var b = new StringBuilder();
+        foreach (var c in plat + " ")
+        {
+            if (char.IsLetterOrDigit(c)) { b.Append(c); }
+            else if (b.Length > 0) { mots.Add(b.ToString()); b.Clear(); }
+        }
+
+        return mots;
+    }
+
+    private static List<string> MotsCherches(string requete) =>
+        [.. Decoupe(Plat(requete)).Where(m => m.Length >= 3 && !MotsVides.Contains(m)).Distinct()];
+
+    private static bool Contient(Msg m, string mot) => m.Textes.Any(t => t.Contains(mot, StringComparison.Ordinal));
+
+    private static bool TexteRespecte(string champ, string critere) =>
+        string.Join(' ', Plat(champ).Split((char[])[' ', '\u00A0'], StringSplitOptions.RemoveEmptyEntries))
+            .Contains(string.Join(' ', Plat(critere).Split((char[])[' ', '\u00A0'], StringSplitOptions.RemoveEmptyEntries)), StringComparison.Ordinal);
+
+    // ───────────── la boîte ─────────────
+
+    private static string Habille(Random r, string mot, out string forme)
+    {
+        switch (r.Next(12))
+        {
+            case 0: forme = "majuscules"; return mot.ToUpper(CultureInfo.GetCultureInfo("fr-FR"));
+            case 1 or 2: forme = "sans accent"; return SansAccent(mot);
+            case 3: forme = "accents décomposés"; return mot.Normalize(NormalizationForm.FormD);
+            default: forme = "ordinaire"; return mot;
+        }
+    }
+
+    private static string NomRare(Random r)
+    {
+        string[] debuts = ["Bré", "Chan", "Dé", "Fau", "Gué", "Hu", "Kér", "Lan", "Mé", "Pou", "Ques", "Ro", "Sé", "Thé", "Vau", "Zé"];
+        string[] suites = ["bré", "char", "dou", "fran", "gnol", "lier", "mont", "nard", "phi", "quin", "ré", "san", "ti", "vel"];
+        return debuts[r.Next(debuts.Length)] + suites[r.Next(suites.Length)] + suites[r.Next(suites.Length)] + "ot";
+    }
+
+    private static string SansAccent(string s) => new([.. s.Normalize(NormalizationForm.FormD)
+        .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)]);
+
+    private static string Phrase(Random r, Msg m, int n)
+    {
+        var b = new StringBuilder();
+        for (var i = 0; i < n; i++)
+        {
+            var mot = Mots[r.Next(Mots.Length)];
+            m.MotsPresents.Add(mot);
+            var ecrit = Habille(r, mot, out var forme);
+            if (forme != "ordinaire" && ecrit != mot) { m.FormeTexte = forme; }
+            b.Append(ecrit).Append(r.Next(8) switch { 0 => ", ", 1 => ". ", 2 => "-", 3 => " de ", 4 => "\n", 5 => "'", _ => " " });
+        }
+
+        return b.ToString();
+    }
+
+    private static float[] Vecteur(int theme, double proche, Random r)
+    {
+        var v = new float[1536];
+        v[theme] = (float)proche;
+        v[100 + r.Next(1400)] = (float)Math.Sqrt(1 - (proche * proche));
+        return v;
+    }
+
+    internal static int Theme(string texte) => Plat(texte).Sum(c => c) % Themes;
+
+    private static List<Msg> Boite(int numero, DateTime maintenant)
+    {
+        var r = new Random(numero);
+        var taille = r.Next(10) switch { < 5 => r.Next(10, 80), < 8 => r.Next(100, 400), _ => r.Next(500, 1100) };
+        var memesDates = r.Next(4) == 0;
+        var ancienne = r.Next(6) == 0;
+        var boite = new List<Msg>();
+        for (var i = 0; i < taille; i++)
+        {
+            var exp = Expediteurs[r.Next(Expediteurs.Length)];
+            var jours = r.NextDouble() * r.NextDouble() * 2000;
+            var envoi = maintenant.AddDays(-jours);
+            var m = new Msg
+            {
+                Dossier = r.Next(10) switch { < 8 => Dossiers[0], 8 => Dossiers[1], _ => Dossiers[2] },
+                Uid = i + 1, DeNom = exp.Nom, De = exp.Adresse,
+                Envoi = r.Next(40) == 0 ? null : memesDates ? envoi.Date : envoi,
+                Lu = r.Next(3) > 0, Important = r.Next(5) == 0, Etiquete = r.Next(4) == 0,
+            };
+            m.Objet = Phrase(r, m, r.Next(1, 4)).Trim();
+            m.Corps = Phrase(r, m, r.Next(2, 12));
+            if (r.Next(3) == 0)
+            {
+                // Le nom d'une personne : un mot rare, porté par quelques messages au plus.
+                m.NomRare = NomRare(new Random((numero * 1000) + r.Next(taille)));
+                m.Corps += " " + Habille(r, m.NomRare, out _) + ".";
+            }
+
+            if (r.Next(3) == 0) { m.Piece = Phrase(r, m, 2).Trim().Replace('\n', ' ') + ".pdf"; }
+            if (r.Next(3) == 0)
+            {
+                m.Document = Phrase(r, m, r.Next(2, 10));
+                m.DateDocument = maintenant.Date.AddDays(-r.Next(0, 900));
+                m.Bio = r.Next(2) == 0;
+                m.Anormal = m.Bio && r.Next(2) == 0;
+            }
+
+            for (var k = r.Next(1, 3); k > 0; k--)
+            {
+                var d = Expediteurs[r.Next(Expediteurs.Length)];
+                m.Pour.Add((k == 1 ? "To" : "Cc", d.Adresse, d.Nom));
+            }
+
+            if (i < 120 && r.Next(3) > 0) { m.Vecteur = Vecteur(r.Next(Themes), 0.2 + (r.NextDouble() * 0.79), r); }
+            boite.Add(m);
+        }
+
+        if (ancienne)
+        {
+            // Des restes d'avant la renumérotation du dossier : même numéro qu'un message actuel, autre contenu.
+            foreach (var actuel in boite.Where(m => m.Dossier == "INBOX").Take(r.Next(1, 6)).ToList())
+            {
+                var reste = new Msg { Uid = actuel.Uid, Generation = 1, Reste = true, De = Expediteurs[0].Adresse, DeNom = Expediteurs[0].Nom, Envoi = maintenant.AddDays(-r.Next(5, 900)) };
+                reste.Objet = Phrase(r, reste, 2).Trim();
+                reste.Corps = Phrase(r, reste, 6);
+                boite.Add(reste);
+            }
+        }
+
+        return boite;
+    }
+
+    private static async Task ChargerAsync(string connexion, List<Msg> boite)
+    {
+        await using var db = new MailDataContext(new DbContextOptionsBuilder<MailDataContext>().UseNpgsql(connexion, o => o.UseVector()).Options);
+        await db.Database.ExecuteSqlRawAsync("""TRUNCATE "Mails", "MailFolders", "Tags" CASCADE""", Ct);
+        db.ChangeTracker.AutoDetectChangesEnabled = false;
+        db.MailFolders.Add(new MailFolder { Id = Guid.NewGuid(), Path = "INBOX", Name = "INBOX", UidValidity = 2 });
+        var tag = new Tag { Id = Guid.NewGuid(), Code = "SUIVI", Name = "Suivi" };
+        db.Tags.Add(tag);
+        foreach (var m in boite)
+        {
+            var mail = new Mail
+            {
+                Id = Guid.CreateVersion7(), Uid = m.Uid, UidValidity = m.Dossier == "INBOX" ? m.Generation : 2, FolderPath = m.Dossier,
+                MessageId = $"<{Guid.NewGuid():N}@essai.test>", FromAddress = m.De, FromName = m.DeNom, Subject = m.Objet,
+                SentDate = m.Envoi is { } e ? DateTime.SpecifyKind(e, DateTimeKind.Unspecified) : null,
+                IsRead = m.Lu, IsImportant = m.Important, HasBiologyResults = m.Bio, HasMedicalDocuments = m.Document is not null,
+                MailContents = { new MailContent { Body = m.Corps, ContentType = "text/plain", Embedding = m.Vecteur is null ? null : new Pgvector.Vector(m.Vecteur), EmbeddingModel = m.Vecteur is null ? null : "essai" } },
+            };
+            foreach (var (type, adresse, nom) in m.Pour) { mail.MailRecipients.Add(new MailRecipient { RecipientType = type, Address = adresse, Name = nom }); }
+            if (m.Piece is not null) { mail.MailAttachments.Add(SearchEndpointHarness.Attachment(m.Piece)); }
+            if (m.Etiquete) { mail.MailTags.Add(new MailTag { Id = Guid.CreateVersion7(), TagId = tag.Id, UrgencyExplanation = "" }); }
+            if (m.Document is not null)
+            {
+                var doc = new MailMedicalDocument { DocumentId = $"D{Guid.NewGuid():N}", Title = "Compte rendu", Body = m.Document, Date = DateTime.SpecifyKind(m.DateDocument!.Value, DateTimeKind.Unspecified) };
+                if (m.Bio) { doc.MailMedicalDocumentBiologies.Add(new MailMedicalDocumentBiology { Name = "Analyse", PrimaryValue = "1", IsFlagged = m.Anormal, InterpretationCode = m.Anormal ? "H" : "N" }); }
+                mail.MailMedicalDocuments.Add(doc);
+            }
+
+            db.Mails.Add(mail);
+        }
+
+        await db.SaveChangesAsync(Ct);
+        await db.Database.ExecuteSqlRawAsync("""ANALYZE "Mails" """, Ct);
+    }
+
+    // ───────────── une recherche ─────────────
+
+    private sealed class Demande
+    {
+        public string Requete = "";
+        public string FormeRequete = "ordinaire";
+        public SearchFilterDto? Filtres;
+        public string? Dossier;
+        public int Page;
+        public List<string> Noms = [];
+        // Ce que le médecin attend (au moins) ; ce qu'il accepte (au plus) ; ce qu'une comparaison brute trouverait.
+        public Func<Msg, bool> Attend = _ => true;
+        public Func<Msg, bool> Accepte = _ => true;
+        public Func<Msg, bool> Brut = _ => true;
+        public string? CritereTexte;
+    }
+
+    private static string Deforme(Random r, string s, out string forme)
+    {
+        switch (r.Next(7))
+        {
+            case 0: forme = "majuscules"; return s.ToUpper(CultureInfo.GetCultureInfo("fr-FR"));
+            case 1 or 2: forme = "sans accent"; return SansAccent(s);
+            case 3: forme = "accents décomposés"; return s.Normalize(NormalizationForm.FormD);
+            case 4: forme = "espaces en trop"; return r.Next(3) switch { 0 => s + " ", 1 => " " + s, _ => s.Contains(' ') ? s.Replace(" ", "  ") : s + "  " };
+            default: forme = "ordinaire"; return s;
+        }
+    }
+
+    private static Demande Tirer(Cas cas, List<Msg> boite, DateTime maintenant)
+    {
+        var r = cas.Hasard;
+        var d = new Demande { Page = cas.Parmi(15, 15, 25, 25, 50) };
+        d.Dossier = r.Next(10) switch { < 7 => "INBOX", 7 => "Archives", 8 => "tag:SUIVI", _ => null };
+        var vivants = boite.Where(m => !m.Reste && DansLeDossier(m, d.Dossier)).ToList();
+        var cible = vivants.Count > 0 ? vivants[r.Next(vivants.Count)] : boite[r.Next(boite.Count)];
+        // Dans une grosse boîte, le geste courant : un nom, et un critère large. Les listes de plusieurs centaines de résultats
+        // restent jouées, moins souvent : chacune coûte des dizaines de pages.
+        var grosse = vivants.Count > 200;
+        if (grosse && r.Next(4) > 0) { cible = vivants.Where(m => m.NomRare is not null).OrderBy(_ => r.Next()).FirstOrDefault() ?? cible; }
+        var genre = grosse && r.Next(3) > 0 ? 4 : r.Next(10); // 0-3 : mots seuls ; 4-7 : mots et critères ; 8 : critères seuls ; 9 : mots ignorés et critère
+        if (genre is < 8)
+        {
+            var n = r.Next(20) == 0 ? r.Next(11, 14) : r.Next(1, 4);
+            var mots = r.Next(8) == 0
+                ? [.. Enumerable.Range(0, n).Select(_ => Mots[r.Next(Mots.Length)])]
+                : cible.MotsPresents.Distinct().OrderBy(_ => r.Next()).Take(n).ToList();
+            if (cible.NomRare is not null && (grosse || r.Next(3) > 0)) { mots = r.Next(3) == 0 ? [cible.NomRare, .. mots.Take(1)] : [cible.NomRare]; }
+            var ecrits = new List<string>();
+            foreach (var mot in mots)
+            {
+                ecrits.Add(Deforme(r, mot, out var f).Trim());
+                if (f is not "ordinaire" and not "espaces en trop" && ecrits[^1] != mot) { d.FormeRequete = f; }
+            }
+
+            if (r.Next(5) == 0) { ecrits.Insert(r.Next(ecrits.Count + 1), MotsVides[r.Next(MotsVides.Length)]); }
+            d.Requete = string.Join(r.Next(6) switch { 0 => ", ", 1 => "  ", 2 => "-", _ => " " }, ecrits);
+        }
+        else if (genre == 9) { d.Requete = cas.Parmi("rapport", "le message", "T4", "de"); }
+
+        if (genre < 4) { return d; }
+
+        SearchFilterFieldDto? champs = null;
+        SearchFilterStatusDto? etat = null;
+        SearchFilterDateDto? dates = null;
+        SearchFilterContentTypeDto? contenu = null;
+        void Ajoute(string nom, Func<Msg, bool> juste) { d.Noms.Add(nom); var (a, b, c) = (d.Attend, d.Accepte, d.Brut); d.Attend = m => a(m) && juste(m); d.Accepte = m => b(m) && juste(m); d.Brut = m => c(m) && juste(m); }
+        void Texte(string nom, string tape, string forme, Func<Msg, IEnumerable<string>> lus, Func<Msg, IEnumerable<string>> bruts)
+        {
+            d.Noms.Add($"{nom} ({forme})");
+            d.CritereTexte = $"{nom}, {forme}";
+            var (a, b, c) = (d.Attend, d.Accepte, d.Brut);
+            var mots = Decoupe(Plat(tape));
+            d.Attend = m => a(m) && lus(m).Any(t => TexteRespecte(t, tape));
+            d.Accepte = m => b(m) && lus(m).Any(t => mots.All(w => Plat(t).Contains(w, StringComparison.Ordinal)));
+            d.Brut = m => c(m) && bruts(m).Any(t => t.Contains(tape, StringComparison.OrdinalIgnoreCase));
+        }
+
+        for (var k = r.Next(3) == 0 ? 2 : 1; k > 0; k--)
+        {
+            switch (r.Next(12))
+            {
+                case 0 or 1 when champs is null:
+                    var source = r.Next(3) == 0 || cible.DeNom.Length == 0 ? cible.De.Split('@')[0] : r.Next(2) == 0 ? cible.DeNom : cible.DeNom.Split(' ')[^1];
+                    var de = Deforme(r, source, out var fde);
+                    champs = new SearchFilterFieldDto { FromAddress = de };
+                    Texte("De", de, fde, m => [m.DeNom, m.De], m => [m.DeNom, m.De]);
+                    break;
+                case 2 or 3 when champs is null:
+                    var bout = cible.Objet.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    var objet = Deforme(r, bout.Length > 1 && r.Next(2) == 0 ? bout[0] + " " + bout[1] : bout[0].Trim(',', '.', '-', '\''), out var fobj);
+                    if (objet.Contains('\n')) { break; }
+                    champs = new SearchFilterFieldDto { Subject = objet };
+                    Texte("Objet", objet, fobj, m => [m.Objet], m => [m.Objet]);
+                    break;
+                case 4 when champs is null:
+                    var parNom = r.Next(2) == 0 && cible.Pour[0].Nom.Length > 0;
+                    var pour = Deforme(r, parNom ? cible.Pour[0].Nom.Split(' ')[^1] : cible.Pour[0].Adresse, out var fpour);
+                    champs = new SearchFilterFieldDto { RecipientAddress = pour };
+                    Texte(parNom ? "À ou Cc, nom du destinataire" : "À ou Cc, adresse", pour, fpour,
+                        m => m.Pour.SelectMany(p => new[] { p.Adresse, p.Nom }), m => m.Pour.Select(p => p.Adresse));
+                    break;
+                case 5 when champs is null:
+                    var choisis = new[] { cible.De, Expediteurs[r.Next(Expediteurs.Length)].Adresse }.Take(r.Next(1, 3)).ToList();
+                    champs = new SearchFilterFieldDto { FromAddresses = choisis };
+                    Ajoute("Expéditeurs choisis", m => choisis.Contains(m.De));
+                    break;
+                case 6 when champs is null && cible.Piece is not null:
+                    var piece = Deforme(r, Decoupe(cible.Piece)[0], out var fp).Trim();
+                    var motsPiece = MotsCherches(piece);
+                    if (motsPiece.Count == 0) { break; }
+                    champs = new SearchFilterFieldDto { AttachmentName = piece };
+                    Ajoute($"Nom de pièce jointe ({fp})", m => m.Piece is not null && motsPiece.All(w => Plat(m.Piece).Contains(w, StringComparison.Ordinal)));
+                    break;
+                case 7 or 8 when etat is null:
+                    if (r.Next(2) == 0) { etat = new SearchFilterStatusDto { IsRead = false }; Ajoute("Non lus", m => !m.Lu); }
+                    else { etat = new SearchFilterStatusDto { IsImportant = true }; Ajoute("Importants", m => m.Important); }
+                    break;
+                case 9 or 10 when contenu is null:
+                    switch (r.Next(4))
+                    {
+                        case 0: contenu = new SearchFilterContentTypeDto { HasAttachments = true }; Ajoute("Pièces jointes", m => m.Piece is not null); break;
+                        case 1: contenu = new SearchFilterContentTypeDto { HasMedicalDocuments = true }; Ajoute("Documents", m => m.Document is not null); break;
+                        case 2: contenu = new SearchFilterContentTypeDto { HasBiologyResults = true }; Ajoute("Biologie", m => m.Bio); break;
+                        default: contenu = new SearchFilterContentTypeDto { HasAbnormalBiology = true }; Ajoute("Biologie anormale", m => m.Anormal); break;
+                    }
+
+                    break;
+                case 11 when dates is null:
+                    if (r.Next(2) == 0)
+                    {
+                        var jours = cas.Parmi(30, 90, 365);
+                        var depuis = DateTime.SpecifyKind(maintenant.AddDays(-jours), DateTimeKind.Utc);
+                        dates = new SearchFilterDateDto { SentDateFrom = depuis };
+                        Ajoute($"Envoyés depuis {jours} jours", m => m.Envoi >= maintenant.AddDays(-jours));
+                    }
+                    else
+                    {
+                        var (du, au) = (maintenant.Date.AddDays(-r.Next(200, 900)), maintenant.Date.AddDays(-r.Next(0, 200)));
+                        dates = new SearchFilterDateDto { MedicalDocumentDateFrom = du, MedicalDocumentDateTo = au.AddSeconds(86399) };
+                        Ajoute("Date du document", m => m.DateDocument is { } j && j >= du && j <= au.AddSeconds(86399));
+                    }
+
+                    break;
+                default: break;
+            }
+        }
+
+        if (d.Noms.Count == 0) { etat = new SearchFilterStatusDto { IsRead = false }; Ajoute("Non lus", m => !m.Lu); }
+        d.Filtres = new SearchFilterDto { FieldFilters = champs, StatusFilters = etat, DateFilters = dates, ContentFilters = contenu };
+        return d;
+    }
+
+    private static bool DansLeDossier(Msg m, string? dossier) =>
+        dossier is null || (dossier.StartsWith("tag:", StringComparison.Ordinal) ? m.Etiquete : m.Dossier == dossier);
+
+    private static object Corps(Demande d, int depart) => new SearchRequestDto
+    {
+        Query = d.Requete.Trim(), MaxResults = d.Page, Offset = depart, SearchType = 3, SearchMode = 3, FolderPath = d.Dossier, Filters = d.Filtres,
+    };
+
+    [Fact]
+    public async Task Recherches()
+    {
+        await using var contexte = await SearchEndpointHarness.CreateIsolatedContextAsync(fixture);
+        var connexion = contexte.Database.GetConnectionString()!;
+        await using var app = await SearchEndpointHarness.StartAsync(contexte, new SensParTheme());
+        await using var enPanne = await SearchEndpointHarness.StartAsync(contexte, new FailingEmbeddingGenerator(new HttpRequestException("panne")));
+        // Le texte cherchable se construit au premier appel : on l'attend, comme une boîte déjà utilisée.
+        await SearchEndpointHarness.OkAsync(app, SearchEndpointHarness.SemanticRoute, new SearchRequestDto { Query = "bilan" });
+        await SearchTextIndex.LastBuild(contexte.Database.GetDbConnection().Database)!;
+
+        var maintenant = DateTime.UtcNow;
+        var (chargement, recherche) = (new System.Diagnostics.Stopwatch(), new System.Diagnostics.Stopwatch());
+        List<Msg> boite = [];
+        var chargee = -1;
+        await new Epreuve("recherche").JouerAsync(async cas =>
+        {
+            var numero = cas.Numero / CasParBoite;
+            if (numero != chargee)
+            {
+                chargement.Start();
+                boite = Boite(numero, maintenant);
+                await ChargerAsync(connexion, boite);
+                chargement.Stop();
+                chargee = numero;
+            }
+
+            recherche.Start();
+            await UneRechercheAsync(cas, boite, Tirer(cas, boite, maintenant), app, enPanne);
+            recherche.Stop();
+        });
+        await File.WriteAllTextAsync(Path.Combine(Environment.GetEnvironmentVariable("EPREUVE_SORTIE") ?? Path.GetTempPath(), $"temps-{Epreuve.Graine}.txt"), $"chargement {chargement.Elapsed}, recherche {recherche.Elapsed}", Ct);
+    }
+
+    private static async Task UneRechercheAsync(Cas cas, List<Msg> boite, Demande d, WebApplication app, WebApplication enPanne)
+    {
+        var mots = MotsCherches(d.Requete);
+        var tropDeMots = mots.Count > 10;
+        if (tropDeMots) { mots = [.. mots.Take(10)]; }
+        var vivants = boite.Where(m => !m.Reste).ToDictionary(m => m.Cle);
+        var restes = boite.Where(m => m.Reste).Select(m => m.Cle).ToHashSet();
+        var portee = vivants.Values.Where(m => DansLeDossier(m, d.Dossier)).ToList();
+        var sansCritere = d.Filtres is null;
+        cas.Raconter($"Boîte de {boite.Count} messages, {portee.Count} dans « {d.Dossier ?? "tous les dossiers"} », pages de {d.Page}");
+        cas.Raconter($"Recherche « {d.Requete} » {(sansCritere ? "sans critère" : "critères : " + string.Join(", ", d.Noms))}");
+        if (d.Filtres?.FieldFilters is { } f) { cas.Raconter($"Critère tapé : « {f.FromAddress ?? f.Subject ?? f.RecipientAddress ?? f.AttachmentName} »"); }
+
+        // ── l'écran : première page, puis « Voir plus » jusqu'au bout ──
+        var affiches = new List<SearchHitDto>();
+        SearchResponseDto derniere;
+        SearchResponseDto? premiere = null;
+        var tours = 0;
+        do
+        {
+            derniere = await SearchEndpointHarness.OkAsync(app, SearchEndpointHarness.SemanticRoute, Corps(d, affiches.Count));
+            premiere ??= derniere;
+            affiches.AddRange(derniere.Hits);
+        }
+        while (derniere.IsTruncated && derniere.Hits.Count > 0 && ++tours < 90);
+
+        var cles = affiches.Select(h => (h.FolderPath, (int)h.Uid)).ToList();
+        var uniques = cles.ToHashSet();
+        string Ecart(IEnumerable<Msg> ms) => string.Join(" ; ", ms.Take(3).Select(m =>
+            $"{m.Dossier}/{m.Uid} envoyé {m.Envoi:yyyy-MM-dd}, De « {m.DeNom} », Objet « {m.Objet} », rang de date {portee.Count(x => d.Attend(x) && x.Envoi > m.Envoi) + 1}"));
+
+        // Ce qui doit être là : les critères respectés, tous les mots présents.
+        var attendus = portee.Where(m => d.Attend(m) && mots.All(w => Contient(m, w))).ToList();
+        var motsOuCritereSeul = mots.Count > 0 || string.IsNullOrWhiteSpace(d.Requete);
+        var nombreFiltres = portee.Count(d.Attend);
+        if (motsOuCritereSeul)
+        {
+            var manquants = attendus.Where(m => !uniques.Contains(m.Cle)).ToList();
+            if (sansCritere)
+            {
+                cas.Verifier("R1", manquants.Count == 0, manquants.Count == 0 ? "" : $"texte {manquants[0].FormeTexte}, recherche {d.FormeRequete}",
+                    () => $"{manquants.Count} sur {attendus.Count} jamais affichés : {Ecart(manquants)}");
+            }
+            else
+            {
+                var formes = manquants.Where(m => !d.Brut(m)).ToList();
+                var autres = manquants.Where(d.Brut).ToList();
+                if (d.CritereTexte is not null)
+                {
+                    cas.Verifier("R4", formes.Count == 0, d.CritereTexte, () => $"{formes.Count} sur {attendus.Count} jamais affichés : {Ecart(formes)}");
+                }
+
+                var genre = nombreFiltres > d.Page * 10 ? "plus de 10 pages respectent le critère" : "moins de 10 pages respectent le critère";
+                cas.Verifier(mots.Count > 0 ? "R2" : "R3", autres.Count == 0, mots.Count > 0 ? $"manquant, {genre}" : "critère seul, jamais affiché",
+                    () => $"{nombreFiltres} respectent le critère ; {autres.Count} sur {attendus.Count} jamais affichés : {Ecart(autres)}");
+            }
+
+            // ── R5 : « Aucun résultat », et la réponse qui se dit complète ──
+            var trouvables = attendus.Where(d.Brut).ToList();
+            var exacts = premiere.Hits.Count(h => h.MatchGroup != SearchMatchGroup.Similar);
+            cas.Verifier("R5", exacts > 0 || trouvables.Count == 0, "« Aucun résultat » alors qu'il y en a",
+                () => $"{trouvables.Count} messages existent, {nombreFiltres} respectent le critère, réponse {(premiere.IsTruncated ? "dite incomplète" : "dite complète")}");
+            var oublies = trouvables.Where(m => !uniques.Contains(m.Cle)).ToList();
+            cas.Verifier("R5", derniere.IsTruncated || oublies.Count == 0, "réponse dite complète, il en manque", () => $"{oublies.Count} oubliés : {Ecart(oublies)}");
+        }
+        else if (!sansCritere)
+        {
+            cas.Verifier("R5", affiches.Count > 0 || portee.Count(d.Brut) == 0, "critère et mots tous ignorés : « Aucun résultat »",
+                () => $"{portee.Count(d.Brut)} messages respectent le critère, rien ne dit que « {d.Requete} » est ignoré");
+        }
+
+        if (tropDeMots && portee.Any(d.Brut)) { cas.Verifier("R5", premiere.IsQueryTruncated, "plus de dix mots, non signalé", () => "IsQueryTruncated faux"); }
+
+        // ── R2 : aucun autre ──
+        if (!sansCritere)
+        {
+            var enTrop = cles.Where(c => !vivants.TryGetValue(c, out var m) || !d.Accepte(m) || !DansLeDossier(m, d.Dossier)).Distinct().ToList();
+            cas.Verifier("R2", enTrop.Count == 0, enTrop.Any(c => !restes.Contains(c)) ? $"en trop : {string.Join(", ", d.Noms)}" : "en trop : reste d'une ancienne numérotation",
+                () => $"{enTrop.Count} affichés à tort : {string.Join(", ", enTrop.Take(3))}");
+        }
+
+        // ── R3 : une fois chacun, et « Sélectionner tous » ──
+        var mode = sansCritere ? "sans critère" : mots.Count == 0 ? "critère seul" : "mots et critère";
+        var doublons = cles.GroupBy(c => c).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+        cas.Verifier("R3", doublons.Count == 0, doublons.All(restes.Contains) ? "deux fois : reste d'une ancienne numérotation" : $"affiché deux fois, {mode}",
+            () => $"{doublons.Count} en double sur {cles.Count} affichés en {tours + 1} pages, dont {string.Join(", ", doublons.Take(3))} ({affiches.First(h => (h.FolderPath, (int)h.Uid) == doublons[0]).MatchGroup})");
+        if (affiches.Count > 0)
+        {
+            var reponse = await SearchEndpointHarness.PostAsync(app, "/api/v1/search/keys", Corps(d, 0));
+            var selection = await SearchEndpointHarness.ReadAsync<SearchKeysResponseDto>(reponse);
+            if (!selection.IsOverLimit)
+            {
+                var choisis = selection.Items.Select(k => (k.FolderPath, (int)k.Uid)).ToHashSet();
+                var jamaisVus = choisis.Except(uniques).ToList();
+                var oublies = uniques.Except(choisis).ToList();
+                cas.Verifier("R3", jamaisVus.Count == 0, $"« Sélectionner tous » prend des messages jamais montrés, {mode}",
+                    () => $"{jamaisVus.Count} sélectionnés en plus des {uniques.Count} montrés : {string.Join(", ", jamaisVus.Take(3))}");
+                cas.Verifier("R3", oublies.Count == 0, $"« Sélectionner tous » oublie des messages montrés, {mode}", () => $"{oublies.Count} oubliés sur {uniques.Count}");
+            }
+            else
+            {
+                cas.Verifier("R3", boite.Count > 2000, $"« Sélectionner tous » refusé à tort, {mode}", () => $"dit trop nombreux pour {boite.Count} messages");
+            }
+        }
+
+        // ── R6 : l'ordre des groupes, et le groupe annoncé ──
+        if (mots.Count > 0 && affiches.Count > 0)
+        {
+            var rangs = affiches.Select(h => h.MatchGroup switch { SearchMatchGroup.AllTerms => 0, SearchMatchGroup.SomeTerms => 1, _ => 2 }).ToList();
+            var recul = Enumerable.Range(1, rangs.Count - 1).FirstOrDefault(i => rangs[i] < rangs[i - 1]);
+            cas.Verifier("R6", recul == 0, $"un meilleur résultat après un moins bon, {mode}{(recul % d.Page == 0 ? ", au changement de page" : "")}",
+                () => $"position {recul + 1} : {affiches[recul].MatchGroup} après {affiches[recul - 1].MatchGroup}");
+            var malRanges = affiches.Where(h => vivants.TryGetValue((h.FolderPath, (int)h.Uid), out var m) && !restes.Contains(m.Cle)
+                && (mots.All(w => Contient(m, w)), mots.Any(w => Contient(m, w))) != (h.MatchGroup == SearchMatchGroup.AllTerms, h.MatchGroup != SearchMatchGroup.Similar)).ToList();
+            cas.Verifier("R6", malRanges.Count == 0, malRanges.Count == 0 ? "" : $"groupe faux : dit {malRanges[0].MatchGroup}", () =>
+            {
+                var h = malRanges[0];
+                var m = vivants[(h.FolderPath, (int)h.Uid)];
+                return $"{malRanges.Count} mal rangés ; {h.FolderPath}/{h.Uid}, texte {m.FormeTexte} : {string.Join(", ", mots.Select(w => $"{w}={Contient(m, w)}"))}";
+            });
+        }
+
+        // ── R5 : le moteur de sens en panne se dit ──
+        if (mots.Count > 0 && cas.Hasard.Next(6) == 0)
+        {
+            var panne = await SearchEndpointHarness.OkAsync(enPanne, SearchEndpointHarness.SemanticRoute, Corps(d, 0));
+            cas.Verifier("R5", panne.IsDegraded || (panne.Hits.Count == 0 && !portee.Any(d.Brut)), "moteur de sens en panne, non signalé", () => "IsDegraded faux");
+        }
+    }
+
+    // ───────────── R7 : l'historique d'une boîte partagée ─────────────
+
+    [Fact]
+    public async Task Historique()
+    {
+        await using var contexte = await SearchEndpointHarness.CreateIsolatedContextAsync(fixture);
+        await SearchEndpointHarness.OkAsync(await SearchEndpointHarness.StartAsync(contexte, new SensParTheme()), SearchEndpointHarness.SemanticRoute, new SearchRequestDto { Query = "bilan" });
+        var boiteId = Guid.NewGuid();
+        UserContextInfo Personne(string rpps) => new()
+        {
+            // L'adresse est celle de la boîte, comme la pose UserContextEnricherMiddleware pour chaque personne rattachée.
+            Email = "cabinet@boite.essai.test", MailboxId = boiteId, TenantId = Guid.NewGuid(), MssRpps = rpps, AuthenticationSubject = $"compte-{rpps}",
+        };
+        var cache = new CacheEnMemoire();
+        await using var a = await SearchEndpointHarness.StartAsync(contexte, new SensParTheme(), userContext: Personne("1"), history: new SearchHistoryService(cache));
+        await using var b = await SearchEndpointHarness.StartAsync(contexte, new SensParTheme(), userContext: Personne("2"), history: new SearchHistoryService(cache));
+        await new Epreuve("historique").JouerAsync(async cas =>
+        {
+            cache.Vider();
+            var maintenant = DateTime.UtcNow;
+            var boite = Boite((cas.Numero * 7) + 1, maintenant).Take(30).ToList();
+            var jouees = new List<(string Qui, string Trace)>();
+            for (var n = cas.Hasard.Next(1, 5); n > 0; n--)
+            {
+                var d = Tirer(cas, boite, maintenant);
+                var qui = cas.Parmi("A", "B");
+                var trace = Trace((SearchRequestDto)Corps(d, 0));
+                if (string.IsNullOrWhiteSpace(d.Requete) && d.Filtres?.HasAnyCriterion() != true) { continue; }
+                cas.Raconter($"{qui} cherche {trace}");
+                await SearchEndpointHarness.OkAsync(qui == "A" ? a : b, SearchEndpointHarness.SemanticRoute, Corps(d, 0));
+                jouees.Add((qui, trace));
+                // « Voir plus » enregistre aussi la page suivante : elle ne doit rien changer à la recherche gardée.
+                if (cas.Hasard.Next(3) == 0) { await SearchEndpointHarness.OkAsync(qui == "A" ? a : b, SearchEndpointHarness.SemanticRoute, Corps(d, d.Page)); }
+                var (moi, autre) = qui == "A" ? (a, b) : (b, a);
+                var chezMoi = await LireAsync(moi);
+                cas.Verifier("R7", chezMoi.Count > 0 && Trace(chezMoi[0].Request) == trace, "critères perdus ou changés au rejeu",
+                    () => $"gardé : {(chezMoi.Count > 0 ? Trace(chezMoi[0].Request) : "rien")}");
+                var chezLui = await LireAsync(autre);
+                var siennes = jouees.Where(j => j.Qui != qui).Select(j => j.Trace).ToHashSet();
+                cas.Verifier("R7", chezLui.All(e => siennes.Contains(Trace(e.Request))), "l'autre personne voit la recherche",
+                    () => $"l'autre voit {chezLui.Count} recherches, il en a fait {siennes.Count}");
+            }
+
+            if (jouees.Count > 0 && cas.Hasard.Next(2) == 0)
+            {
+                cas.Raconter("B efface son historique");
+                await b.GetTestClient().DeleteAsync("/api/v1/search/history", Ct);
+                var restantes = await LireAsync(a);
+                cas.Verifier("R7", restantes.Count > 0 || jouees.TrueForAll(j => j.Qui == "B"), "effacer le sien efface celui de l'autre",
+                    () => $"A avait fait {jouees.Count(j => j.Qui == "A")} recherches, il n'en a plus aucune");
+            }
+        });
+    }
+
+    private static async Task<List<SearchHistoryEntryDto>> LireAsync(WebApplication app) =>
+        (await SearchEndpointHarness.ReadAsync<SearchHistoryResponseDto>(await SearchEndpointHarness.GetAsync(app, "/api/v1/search/history"))).Entries;
+
+    private static string Trace(SearchRequestDto r) =>
+        JsonSerializer.Serialize(new { r.Query, r.FolderPath, r.Filters, r.SearchMode, r.SearchType }, new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping, DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull });
+
+    /// <summary>Le moteur de sens, fournisseur externe : la recherche est « proche » des messages de son thème.</summary>
+    private sealed class SensParTheme : IEmbeddingGenerator<string, Embedding<float>>
+    {
+        public Task<GeneratedEmbeddings<Embedding<float>>> GenerateAsync(IEnumerable<string> values, EmbeddingGenerationOptions? options = null, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new GeneratedEmbeddings<Embedding<float>>(values.Select(v => { var x = new float[1536]; x[Theme(v)] = 1; return new Embedding<float>(x); })));
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose() { }
+    }
+
+    private sealed class CacheEnMemoire : IResilientCacheService
+    {
+        private readonly Dictionary<string, string> _garde = [];
+        public bool IsAvailable => true;
+        public void Vider() => _garde.Clear();
+        public Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default) => Task.FromResult(_garde.TryGetValue(key, out var v) ? JsonSerializer.Deserialize<T>(v) : default);
+        public Task<bool> SetAsync<T>(string key, T item, TimeSpan? absoluteExpireTime = null, TimeSpan? slidingExpireTime = null, CancellationToken cancellationToken = default) { _garde[key] = JsonSerializer.Serialize(item); return Task.FromResult(true); }
+        public Task<bool> RemoveAsync(string key, CancellationToken cancellationToken = default) => Task.FromResult(_garde.Remove(key));
+        public CacheHealthStatus GetHealthStatus() => new(true, 0, null, null, null, 0, 0, 0);
+    }
+}

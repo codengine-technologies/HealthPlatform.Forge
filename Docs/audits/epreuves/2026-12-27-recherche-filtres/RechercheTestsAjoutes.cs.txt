@@ -1,0 +1,91 @@
+using HealthPlatform.Dtos.Mss;
+using mss.mail.Domain.Entities.MailDb;
+using mss.mail.integration.tests.Fixtures;
+using Xunit;
+using static mss.mail.integration.tests.Api.SearchEndpointHarness;
+
+namespace mss.mail.integration.tests.Api;
+
+/// <summary>
+/// Tests manquants relevés par l'épreuve « recherche-filtres » du 2026-12-27 : verts sur le code sain, rouges avec les
+/// défauts S1, S4 et S10. Vraie route, vrai service, vrai dépôt sur PostgreSQL.
+/// </summary>
+[Collection("PostgreSql")]
+public class RechercheTestsAjoutesTests(PostgreSqlFixture fixture)
+{
+    private const string Inbox = "INBOX";
+    private static readonly DateTime Now = new(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private static SearchRequestDto Request(string query, SearchFilterDto filters, int maxResults) =>
+        new() { Query = query, Filters = filters, MaxResults = maxResults, SearchMode = 3, SearchType = 3, FolderPath = Inbox };
+
+    private static SearchFilterDto Unread => new() { StatusFilters = new SearchFilterStatusDto { IsRead = false } };
+
+    /// <summary>S1 : quarante messages lus, plus récents, portent le même mot ; le critère ne doit pas perdre les trois non lus.</summary>
+    [Fact]
+    public async Task WordsAndCriterion_OlderThanManyMatchesThatBreakTheCriterion_AreAllFound()
+    {
+        await using var context = await CreateIsolatedContextAsync(fixture);
+        for (var uid = 1; uid <= 43; uid++)
+        {
+            var mail = Mail(Inbox, uid, "Contrôle de la fibrose", Now.AddDays(-uid));
+            mail.IsRead = uid <= 40;
+            context.Mails.Add(mail);
+        }
+
+        await context.SaveChangesAsync(Ct);
+        await using var app = await StartAsync(context, new ConstantEmbeddingGenerator());
+
+        var response = await OkAsync(app, SemanticRoute, Request("fibrose", Unread, 15));
+
+        Assert.Equal([41u, 42u, 43u], response.Hits.Select(h => h.Uid));
+    }
+
+    /// <summary>S10 : un critère seul rend les messages les plus récents d'abord.</summary>
+    [Fact]
+    public async Task CriterionOnly_ReturnsTheMostRecentFirst()
+    {
+        await using var context = await CreateIsolatedContextAsync(fixture);
+        foreach (var (uid, days) in new[] { (1, 30), (2, 1), (3, 200), (4, 7), (5, 90) })
+        {
+            context.Mails.Add(Mail(Inbox, uid, "corps", Now.AddDays(-days)));
+        }
+
+        await context.SaveChangesAsync(Ct);
+        await using var app = await StartAsync(context, new ConstantEmbeddingGenerator());
+
+        var response = await OkAsync(app, SemanticRoute, Request(string.Empty, Unread, 3));
+
+        Assert.Equal([2u, 4u, 1u], response.Hits.Select(h => h.Uid));
+        Assert.True(response.IsTruncated);
+    }
+
+    /// <summary>S4 : le seul message proche qui respecte le critère est au-delà de ce que le moteur a lu ; la réponse le dit.</summary>
+    [Fact]
+    public async Task SimilarResults_CutBeforeTheCriterion_AreFlaggedTruncated()
+    {
+        await using var context = await CreateIsolatedContextAsync(fixture);
+        for (var uid = 1; uid <= 20; uid++)
+        {
+            var mail = Embedded(Mail(Inbox, uid, "Planning des gardes", Now.AddDays(-uid)));
+            mail.IsRead = true;
+            context.Mails.Add(mail);
+        }
+
+        var further = Embedded(Mail(Inbox, 21, "Planning des prélèvements", Now.AddDays(-30)));
+        var vector = ConstantEmbeddingGenerator.Values.ToArray();
+        for (var i = 0; i < 200; i++) { vector[i] = 0; }
+        further.MailContents.Single().Embedding = new Pgvector.Vector(vector);
+        context.Mails.Add(further);
+        await context.SaveChangesAsync(Ct);
+        await using var app = await StartAsync(context, new ConstantEmbeddingGenerator());
+
+        var response = await OkAsync(app, SemanticRoute, Request("hemoglobine", Unread, 5));
+
+        Assert.False(response.IsDegraded);
+        Assert.Empty(response.Hits);
+        Assert.True(response.IsTruncated);
+    }
+}
