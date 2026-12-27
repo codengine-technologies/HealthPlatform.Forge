@@ -1,6 +1,7 @@
 # task-621 — [BUG] Un message déjà parti est annoncé comme mis à la Corbeille
 
 **Repos**: api-mail
+**Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
