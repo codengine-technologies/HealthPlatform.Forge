@@ -255,6 +255,50 @@ le poste (`Tools/bughunter/state`, non versionné) : `/develop` écrit ses propr
 | Duplication | 0,2 % | 0,2 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | = |
 
+## Mutation log
+
+**Mutation : 91,7 %** (partiel : borne de durée atteinte) — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `d6c79374` (base `origin/develop`)
+- Projets de tests : `mss.mail.application.tests` (en partie : 89 classes de tests liées aux fichiers mutés ; un test d'une autre classe peut voir un survivant), `mss.mail.infrastructure.tests` (entier). Tests d'intégration non joués
+- Code muté : les méthodes que le correctif touche, pas le reste des fichiers
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 1202 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Application/Services/Implementation/EmailFlagService.cs` | 13 | 2 | 0 | 86,7 % | 2 |
+| `src/Application/Services/Implementation/FlagPropagationService.cs` | 7 | 1 | 0 | 87,5 % | 0 |
+| `src/Application/Services/Implementation/PendingActionService.cs` | 18 | 0 | 0 | 100,0 % | 0 |
+| `src/Infrastructure/Repositories/MailDb/MailRepository.cs` | 6 | 1 | 0 | 85,7 % | 0 |
+
+Non mutés (borne de durée) : `src/Api/Controllers/V1/ConnectionController.cs`, `src/Api/Controllers/V1/MailController.cs`.
+
+Sans mutant jouable (rien que Stryker sache muter, ou tout filtré, statique ou non compilable) : `src/Application/Services/Interfaces/IEmailFlagService.cs`, `src/Application/Services/Interfaces/IFlagPropagationService.cs`, `src/Application/Services/Interfaces/IPendingActionService.cs`, `src/Application/Services/Repository/IMailRepository.cs`.
+
+Mutants non compilables, retirés par Stryker avec ceux de leur méthode, donc jamais joués : `src/Application/Services/Implementation/EmailFlagService.cs` (1), `src/Infrastructure/Repositories/MailDb/MailRepository.cs` (18).
+
+Mutants statiques, hors score (verdict instable) : `src/Application/Services/Implementation/EmailFlagService.cs` (1).
+
+### Survivants sur les lignes modifiées
+
+Changements non vus par `mss.mail.application.tests`, `mss.mail.infrastructure.tests`, chacun joué contre le seul projet de tests de sa couche. Un test d'intégration peut les voir : il n'est pas joué ici.
+
+| Site | Statut | Mutateur | Avant → après |
+|---|---|---|---|
+| `src/Application/Services/Implementation/EmailFlagService.cs:213` | Survived | Linq method mutation (FirstOrDefault() to First()) | `result.Errors.FirstOrDefault` → `result.Errors.First` |
+| `src/Application/Services/Implementation/EmailFlagService.cs:269` | Survived | String mutation | `"Not a gesture of the practitioner"` → `""` |
+
+Autres survivants (reste des méthodes touchées) : 2.
+
+## Lint log
+
+- `/lint-angular` : `nx affected -t lint` sur `tag:scope:mss`, 0 erreur dès la première passe. Les 3 fichiers e2e de la task, hors du périmètre MSS, sont passés à ESLint à part : 0 erreur (avertissements seulement). Aucune correction. Vert de `/develop` (`e3a7e912`) toujours valable.
+
+## Lint mobile log
+
+- `/lint-mobile` : `ng lint`, tous les fichiers couverts par la configuration passent, aucune correction. Vert de `/develop` (`6cd5f6cc`) toujours valable.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-625 --sync` — ne pas éditer à la main)*
@@ -265,4 +309,9 @@ le poste (`Tools/bughunter/state`, non versionné) : `/develop` écrit ses propr
 | /develop | ok | 55 min 50 s | 3 (2 min 11 s) | 15 (52 min 15 s) | — | api-mail 1B/13T, client-mobile 1B/1T, client-angular 1B/1T |
 | /review-code | ok | 2 min 35 s | — | — | — | — |
 | /sonar | ok | 1 h 04 min | 2 (3 min 42 s) | 10 (1 h 26 min) | 4 (2 min 40 s) | 1 itération(s), api-mail 2B/10T |
-| **Total cycle** | | **2 h 03 min** | **5 (5 min 54 s)** | **25 (2 h 18 min)** | **4 (2 min 40 s)** | |
+| /mutation | ok | 20 min 11 s | — | — | — | mutation ×1 (20 min 02 s), partiel |
+| /lint-angular | ok | 56 s | — | — | — | — |
+| /lint-mobile | ok | 34 s | — | — | — | — |
+| **Total cycle** | | **2 h 25 min** | **5 (5 min 54 s)** | **25 (2 h 18 min)** | **4 (2 min 40 s)** | |
+
+Autres commandes mesurées : lint ×2 (58 s)
