@@ -297,6 +297,14 @@ B1, S1, S2, S3 corrigés, aucune récidive. Suggestions, non bloquantes :
   la demande n'est pas lue et aucune boîte n'est ouverte. Écart à R1. Recommandation de la forge : l'accepter, ce refus
   n'était pas tracé du tout avant.
 
+### Validation finale — APPROVED
+
+- Aucun code nouveau depuis `06879239` (ni Sonar ni lint n'ont corrigé). Contrats : `api-mcp`, `client-mobile`,
+  `client-angular` aucun impact. DOD : tous les points tenus. E2E : vert.
+- Synchronisation : fusion d'`origin/develop` sans conflit (`e9df53c7`, task-616 et task-621). Build et suite complète rejoués
+  sur ce code : 9 782 verts, 0 rouge, 19 ignorés. Sonar, mutation et e2e datent d'avant la fusion.
+- S6 reste à trancher au merge (repris dans la PR).
+
 ## Sonar log
 
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 97,6 % (cible 95 %), 0 issue, 0 hotspot, aucune correction nécessaire.
@@ -368,6 +376,10 @@ Socle + 0 scénarios créés.
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/459 (`awaiting-human-merge`)
 
 ## Timings
 
