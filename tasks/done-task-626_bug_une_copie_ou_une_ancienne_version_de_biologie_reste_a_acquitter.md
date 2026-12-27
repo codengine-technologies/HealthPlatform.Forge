@@ -486,6 +486,7 @@ Label `awaiting-human-merge`. Ordre de merge :
 | /lint-mobile | ok | 31 s | — | — | — | — |
 | /e2e | ok | 9 min 44 s | — | — | — | e2e ×2 (3 min 46 s) |
 | /review | ok | 1 min 26 s | 1 (5.3 s) | — | — | dtos-mss 1B/0T |
+| /tech-writer | skipped | 0.1 s | — | — | — | aucun EPIC lié |
 | **Total cycle** | | **1 h 36 min** | **20 (11 min 10 s)** | **26 (1 h 58 min)** | **2 (1 min 29 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 10 s), nuget-wait ×1 (23 s), restore ×1 (9.6 s)
