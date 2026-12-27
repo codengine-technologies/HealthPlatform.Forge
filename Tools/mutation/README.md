@@ -52,7 +52,14 @@ python -m unittest Tools/mutation/test_mutation.py               # tests de l'ou
   ensuite, et son verdict change d'un run à l'autre. Stryker les marque (`"static": true`) ; ils sont comptés à part.
 - **Mutants non compilables** : comptés par fichier. Quand une mutation ne compile pas, Stryker retire toutes celles de la
   méthode (« Safe Mode ») : une méthode peut donc n'avoir pas été mesurée du tout.
-- **Faux zéro** : aucun mutant tué, statiques compris, pour 5 survivants ou plus. En dessous, le 0 % est donné, avec la
+- **Projections laissées intactes.** Stryker réécrit tout le projet, pas seulement les méthodes visées. Un champ
+  `static readonly Expression<…>` réécrit, puis relu et converti par le code, fait échouer l'initialiseur de sa classe :
+  sur task-620, `MailRepository` était inutilisable et 44 tests sur 773 échouaient avant tout mutant, d'où un faux 0 %.
+  L'outil marque ces champs `/* Stryker disable once all */`, dans la copie seulement (44 échecs → 0). Conséquence : une
+  projection changée par le correctif n'est pas mutée. Limite : une expression convertie ailleurs que dans un champ
+  statique n'est pas couverte.
+- **Faux zéro** : aucun mutant non statique tué, pour 5 survivants ou plus. Un statique tué ne prouve rien : les 44 tests
+  cassés de task-620 en « tuaient » un, ce qui avait désarmé la garde. En dessous de 5, le 0 % est donné, avec la
   mention « à lire avec prudence ».
 - **Un projet sans score n'efface pas les autres.** Une action de contrôleur prouvée par les seuls tests d'intégration rend
   un vrai 0 % sur `Api` : l'outil le traite comme un faux zéro, le dit, et garde les scores du code métier.
@@ -108,6 +115,10 @@ Rejeux de l'outil, borne de 20 min :
 | task-594 (`0ccdf5c2`) | aucun score | 82,1 %, complet : `AuditService` 63,6 %, `MailboxManagementService` 86,7 % | 8 min 39 |
 | task-600 (`87b4302e`) | 82,8 %, contrôleur seul | 78,3 %, complet : `ImapService` 77,2 %, `MailExportService` 78,6 % | 13 min 32 |
 | task-612 (`1b3ed3a5`, 4 projets) | 66,7 %, contrôleur seul | 71,0 %, complet : 10 fichiers, dont `DocumentAnchor` (`Domain`) 93,8 % | 15 min 38 |
+| task-620 (`187ac65f`), projections laissées intactes (2026-12-27) | 7,7 %, `Infrastructure` à 0 % | 53,8 %, complet : `MailRepository` 48,6 %, `MailRowRepository` 70,0 %, `PatientRepository` 47,8 % | 8 min 33 |
+
+**Les scores d'`Infrastructure` d'avant le 2026-12-27 ne sont pas fiables**, celui de task-612 ci-dessus compris : les tests
+cassés par l'instrumentation pouvaient cacher un mutant ou en « tuer » un à tort.
 
 Mêmes scores sur deux passages ; la durée, elle, varie de 3 à 24 % selon la VM et sa charge. La borne reste donc à 20 min. Si un diff large la dépasse, passer d'abord Stryker à 8 processus (`concurrency`).
 

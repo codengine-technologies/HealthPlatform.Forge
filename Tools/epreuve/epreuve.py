@@ -380,6 +380,7 @@ def mutation(args) -> int:
         project, tests = stryker.PROJECTS[prefix]
         if stryker.switch_to_mtp(clone, tests) is None:
             raise ToolError(f'{tests} : moteur de test inconnu, le score ne voudrait rien dire')
+        stryker.protect_expressions(clone, prefix)
         spans = [path + span((clone / path).read_bytes().decode('utf-8-sig'), first, last)
                  for path, first, last in targets if path in paths]
         run_out = out / Path(tests).stem
