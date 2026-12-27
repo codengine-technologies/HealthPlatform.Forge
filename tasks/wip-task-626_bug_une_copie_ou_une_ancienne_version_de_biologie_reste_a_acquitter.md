@@ -250,6 +250,38 @@ complète verts. Build api-mail : 0 erreur, 0 avertissement.
 **Prévention (règle d'or)** — `conventions/csharp.md` : `regle-sql-reemployee-se-charge-une-fois` et
 `regle-de-reclamation-ecrite-une-fois` ; `conventions/e2e.md` : trou du filet E2E-BIO-012 ; test de parité A à J.
 
+### Reprise 1 après /review
+
+`Serena : non utilisé (3 fichiers déjà lus en entier), repli git grep`. `frontend-design : sans objet (aucun gabarit ni libellé touché)`.
+
+- **B1** — le détail gardé en cache figeait « tu ». L'état est relu à chaque lecture servie depuis le cache
+  (`IMailRepository.RefreshBiologyAckSilenceAsync`, même règle `BiologyAckClaims`), donc aucun geste sur l'autre message ne peut
+  être oublié. Coût : une requête, seulement si le message porte un document. Test `TheCachedDetailOfACopy_FollowsItsOriginal`
+  (contenu réellement gardé, copie jamais évincée), **vu rouge** sur le code d'avant : « Expected: False, Actual: True ».
+- **B2** — `DuplicateOfId` désigne aussi la nouvelle version d'une ancienne arrivée après elle. Même `SetId` et autre `Version` :
+  la cible vaut version suivante (en place, elle suffit, signalée ou non), et deux anciennes versions ne sont plus des copies
+  sœurs. Tests par la vraie réception, versions dans le désordre : `AnOldVersionReceivedAfterItsCorrection_ClaimsNothing`
+  (v2 sans anomalie puis v1) et `TwoOldVersionsReceivedAfterTheLatest_AreNotCopiesOfEachOther` (v3, v1, v2), **vus rouges** sur
+  le code d'avant (1 au lieu de 0 ; une seule des deux réclamait).
+- **S1** — « en retard » entre dans le test de parité (`to-handle/page` et `pending-mail-uids/page`, `overdue=true`), cas A à J ;
+  les messages arrivent il y a vingt jours.
+- **S2** — l'anneau dit « Rien à acquitter » avant « Antérieur au suivi », comme le panneau, sur les deux clients. Un test par
+  client, vu rouge.
+- **S3** — `GetKeysByMessageIdsAsync`, seule lecture qui ne se sert pas de la règle, ne charge plus les comptes rendus tus.
+- **S4** — commentaire : « la première enregistrée », l'identifiant (UUID v7) suit l'ordre de création.
+
+**Mutation de la règle réécrite** : 8 mutants, tous tués, dont « version arrivée après » (1 rouge) et « versions prises pour des
+copies sœurs » (1 rouge). **Mesure** rejouée : résumé « Bio à acquitter » 76 ms (71 avant la reprise), compteurs du tableau de
+bord 891 (890), page « en retard » 825 (860), page par étiquette 185 (200). « À traiter » 477 et « Pour moi » 114, contre 288 et
+51 : « Pour moi » n'emploie pas la règle et bouge autant, l'écart est le bruit du poste ; p95 comparables (571 contre 524).
+
+**Prévention** — `conventions/csharp.md` : `compteur-en-cache-chaque-geste` (3e occurrence, consigne du champ qui dépend d'un autre
+message) et `regle-de-reclamation-ecrite-une-fois` (`DuplicateOfId` ne veut pas dire « copie »).
+
+**Suites** — api-mail : intégration 1 822 (+ 18 ignorés), application 5 196 (+ 1), api 1 562, infrastructure 773, domaine 432, 0 échec
+retenu. `…IsReadInLinearTime` (temps mesuré) a encore rougi en lots parallèles ; la suite `application` rejouée seule est verte.
+Mobile 2 616 ; weda2 : build et suite complète verts. Build api-mail : 0 avertissement.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -285,8 +317,8 @@ Relecteur : agent `reviewer`, sur api-mail `2d6f852a`, client-mobile `888f0e47`,
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 58 s | — | — | — | — |
-| /develop | ok | 1 h 39 min | 13 (7 min 29 s) | 14 (55 min 20 s) | — | dtos-mss 1B/0T, api-mail 8B/9T, client-mobile 2B/3T, client-angular 2B/2T |
+| /develop | ok | 32 min 21 s | 18 (9 min 54 s) | 19 (1 h 10 min) | — | dtos-mss 1B/0T, api-mail 11B/12T, client-mobile 3B/4T, client-angular 3B/3T |
 | /review-code | changes | 4 min 11 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 44 min** | **13 (7 min 29 s)** | **14 (55 min 20 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **37 min 31 s** | **18 (9 min 54 s)** | **19 (1 h 10 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : nuget-wait ×1 (23 s), restore ×1 (9.6 s)
