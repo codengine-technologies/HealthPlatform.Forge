@@ -1,6 +1,7 @@
 # task-628 — [BUG] Des mots avec un critère ne trouvent que les messages récents
 
 **Repos**: api-mail, client-mobile, client-angular
+**Couloir**: forge-1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
