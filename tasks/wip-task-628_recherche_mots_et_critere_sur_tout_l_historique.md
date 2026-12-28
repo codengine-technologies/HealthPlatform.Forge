@@ -297,6 +297,27 @@ Plans SQL après correctif :
 - **S5** — vitesse : plus du double d'avant sur la première page avec un critère large, et avec un critère rare pour un mot
   rare. Recommandation : accepter, l'ancienne réponse était incomplète et le temps reste sous 0,5 s.
 
+## Sonar log
+
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 98,5 % (cible 95 %), 0 ligne neuve non couverte, 0 hotspot.
+- Phase 1 — Issues fixées : 1 code smell, CA1822 (`NearestAsync` rendue statique, commit `6d61377f`). Aucun test à ajouter.
+- Phase 2 (legacy) : non jouée (optionnelle) ; la dette existante est inchangée.
+- Build / tests : ✓ verts en Release avec couverture sur `6d61377f`, 8 rapports (9 774 verts, 0 échec, 19 ignorés).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | = |
+| New coverage | 100,0 % | 98,5 % | -1,5 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | = |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-628 --sync` — ne pas éditer à la main)*
@@ -306,4 +327,5 @@ Plans SQL après correctif :
 | /start | ok | 35 s | — | — | — | — |
 | /develop | ok | 1 h 38 min | 3 (56 s) | 8 (25 min 54 s) | — | api-mail 1B/6T, client-mobile 1B/1T, client-angular 1B/1T |
 | /review-code | ok | 3 min 20 s | — | — | — | — |
-| **Total cycle** | | **1 h 42 min** | **3 (56 s)** | **8 (25 min 54 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 59 min 32 s | 2 (3 min 45 s) | 10 (51 min 06 s) | 4 (2 min 34 s) | 2 itération(s), api-mail 2B/10T |
+| **Total cycle** | | **2 h 42 min** | **5 (4 min 41 s)** | **18 (1 h 17 min)** | **4 (2 min 34 s)** | |
