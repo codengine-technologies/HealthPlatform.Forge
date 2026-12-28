@@ -19493,3 +19493,9 @@
 {"ts":"2026-12-28T13:03:01+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-628","step":"mutation"}
 {"ts":"2026-12-28T13:12:11+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-628","step":"mutation","repo":"api-mail","kind":"mutation","label":"","cwd":".","cmd":"python3 Tools/mutation/mutation.py run --task task-628 --task-file tasks/wip-task-628_recherche_mots_et_critere_sur_tout_l_historique.md","duration_ms":549754,"exit_code":0}
 {"ts":"2026-12-28T13:12:21+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-628","step":"mutation","status":"ok","note":"","iterations":null,"duration_ms":560317}
+{"ts":"2026-12-28T13:12:32+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-628","step":"lint-angular"}
+{"ts":"2026-12-28T13:13:21+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-628","step":"lint-angular","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx nx run-many -t lint --parallel=3 --projects=tag:scope:mss","duration_ms":44120,"exit_code":0}
+{"ts":"2026-12-28T13:13:46+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-628","step":"lint-angular","status":"ok","note":"","iterations":0,"duration_ms":74194}
+{"ts":"2026-12-28T13:13:51+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-628","step":"lint-mobile"}
+{"ts":"2026-12-28T13:14:18+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-628","step":"lint-mobile","repo":"client-mobile","kind":"lint","label":"","cwd":"Client/Mobile","cmd":"npm run lint","duration_ms":26618,"exit_code":0}
+{"ts":"2026-12-28T13:14:23+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-628","step":"lint-mobile","status":"ok","note":"","iterations":0,"duration_ms":31788}

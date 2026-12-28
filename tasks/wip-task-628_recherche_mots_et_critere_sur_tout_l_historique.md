@@ -380,6 +380,20 @@ Changements non vus par `mss.mail.application.tests`, `mss.mail.infrastructure.t
 
 Autres survivants (reste des méthodes touchées) : 47.
 
+## Lint log
+
+### client-angular
+
+- Seul fichier touché : `front/e2e/mss-e2e/specs/functional.e2e.ts` (projet Nx `mss-e2e`).
+- Lint du module MSS (`tag:scope:mss`, base `origin/feature/nova-mss-weda-integration`) : 0 erreur.
+- Fichier touché : 0 erreur, 8 avertissements antérieurs, aucun sur une ligne ajoutée.
+- Itérations : 0 / 5. Aucun correctif, aucun commit.
+
+## Lint mobile log
+
+- `ng lint` : 0 erreur, 0 avertissement. Aucun correctif, aucun commit. Itérations : 0 / 5.
+- Le seul fichier touché, `e2e/specs/functional.spec.ts`, est hors du périmètre d'`ng lint` (`src/**`) ; il compile (`tsc`).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-628 --sync` — ne pas éditer à la main)*
@@ -391,4 +405,8 @@ Autres survivants (reste des méthodes touchées) : 47.
 | /review-code | ok | 3 min 20 s | — | — | — | — |
 | /sonar | ok | 59 min 32 s | 2 (3 min 45 s) | 10 (51 min 06 s) | 4 (2 min 34 s) | 2 itération(s), api-mail 2B/10T |
 | /mutation | ok | 9 min 20 s | — | — | — | mutation ×1 (9 min 09 s) |
-| **Total cycle** | | **2 h 51 min** | **5 (4 min 41 s)** | **18 (1 h 17 min)** | **4 (2 min 34 s)** | |
+| /lint-angular | ok | 1 min 14 s | — | — | — | — |
+| /lint-mobile | ok | 31 s | — | — | — | — |
+| **Total cycle** | | **2 h 53 min** | **5 (4 min 41 s)** | **18 (1 h 17 min)** | **4 (2 min 34 s)** | |
+
+Autres commandes mesurées : lint ×2 (1 min 10 s)
