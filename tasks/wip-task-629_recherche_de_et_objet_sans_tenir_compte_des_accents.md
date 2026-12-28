@@ -270,6 +270,38 @@ destinataires (changement de schéma), chronométrage commun aux tests de mesure
 
 `conventions/csharp.md` (`texte-tape-compare-normalise`) et `conventions/e2e.md` (« Trous du filet », E2E-SEARCH-019).
 
+### Synchronisation 1
+
+Jouée sur le poste le 2026-12-28. Serena : non utilisé, repli git grep.
+
+**`api-mail`**
+- tête avant fusion : a75e0e1c
+- base avant fusion : 1caffbf1
+- fusion : 66797308
+- `SemanticSearchRepository.cs` et `SemanticSearchRepository.Criteria.cs` : task-628 avait rassemblé les critères dans `InScope`, lu par
+  toutes les recherches ; task-629 y ajoute la comparaison normalisée, qui interroge la base. `InScope` devient donc `InScopeAsync` et
+  applique `ApplyTypedCriteriaAsync` avant les autres critères. La règle de task-629 vaut désormais aussi pour les recherches par mots et par sens.
+  `VectorQuery` porte les messages déjà filtrés (`Mails`, `HasCriteria`) au lieu du dossier et des critères : ils sont préparés une
+  seule fois, avant la transaction du parcours de l'index. L'ancien `ILike` du nom de patient n'est pas repris.
+- `e2e/scenarios.yml` : E2E-SEARCH-017, 018 et 019 gardés, chacun entier.
+- Tests ajoutés, car aucune des deux tasks ne couvrait la combinaison : `WordsAndATypedCriterion_AccentsAndSpacesHaveNoEffect_OnTheExactAndTheSimilarResults`
+  (4 cas, texte cherchable construit puis absent) et `SemanticSearch_WithATypedCriterion_ThroughTheIndex_IgnoresAccentsAndExtraSpaces`
+  (index vectoriel). Vus rouges par mutation : critère Objet remis en `ILike` sur le texte brut, 5 cas rouges sur 5, aucun résultat rendu.
+- Build 0 erreur ; suite complète : 9 855 verts, 18 sautés, 0 rouge (14 min 8 s).
+
+**`client-mobile`**
+- tête avant fusion : 73033aa2
+- base avant fusion : 25fc8c7b
+- fusion : 7d1e97a9
+- `e2e/specs/functional.spec.ts` : les tests E2E-SEARCH-017 et 019 gardés, l'un après l'autre.
+- Build, types e2e et 2 612 tests verts.
+
+**`client-angular`**
+- tête avant fusion : 14aed19b
+- base avant fusion : d956e386
+- fusion : efe2dcf5
+- Aucun conflit. Build weda2, types e2e, 2 686 tests weda2 et 3 028 tests mss-lib verts.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — APPROVED
@@ -341,6 +373,21 @@ Accord de l'humain le 2026-12-28 pour lancer la synchronisation.
 
 Aucun nouveau.
 
+### Passage 4 (revue de la synchronisation) — APPROVED
+
+`approved at` : api-mail `66797308`, client-mobile `7d1e97a9`, client-angular `efe2dcf5`.
+Relecteur : agent `reviewer`, sur la seule résolution (`git show --remerge-diff`). Serena : non utilisé, repli git grep.
+Contrat : `api-mcp`, `client-mobile` et `client-angular` aucun impact. Aucun bloquant, S1 du passage 3 corrigé.
+
+Le relecteur a lu la fusion api-mail dans son premier état, `8ff3f7c2`. Avant tout push, elle a été complétée par les tests qu'il
+demandait (S1 ci-dessous) : `git diff 8ff3f7c2 66797308` ne touche que deux fichiers de tests.
+
+- **S1, corrigée** : les chemins indexés n'étaient pas testés avec un critère tapé (texte cherchable construit, index vectoriel).
+- **S2, corrigée** : `### Synchronisation 1` écrit au `## Develop log`.
+- **S3, à signaler dans la PR** : avec des mots, le critère tapé est évalué par chacune des recherches (mots, contenus, documents). Tant
+  que le texte cherchable n'est pas construit, le surcoût passager mesuré pour une recherche par critère seul peut donc se cumuler.
+  Cette combinaison n'a pas été mesurée.
+
 ## Sonar log
 
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 100 % (cible 95 %), 0 issue, 0 hotspot, aucune correction nécessaire.
@@ -365,6 +412,11 @@ La baseline est la dernière analyse du serveur de ce couloir, celle d'une task 
 | Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
 | Duplication | 0,2 % | 0,2 % | 0 pt |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+### Synchronisation 1
+
+Synchronisation, analyse non rejouée : la fusion est le seul code nouveau d'api-mail depuis `a75e0e1c`, et sa résolution est relue
+(passage 4). Les KPIs ci-dessus restent ceux de l'analyse de la task.
 
 ## Mutation log
 
@@ -427,6 +479,10 @@ Changements non vus par `mss.mail.application.tests`, `mss.mail.infrastructure.t
 
 Autres survivants (reste des méthodes touchées) : 8.
 
+### Synchronisation 1
+
+Synchronisation, mutation non rejouée : la fusion est le seul code nouveau d'api-mail.
+
 ## Lint log
 
 `client-angular`, module `mss` : 0 erreur, aucune correction. Le seul fichier modifié est une spec e2e : 0 erreur, et aucun de ses
@@ -480,15 +536,15 @@ Label `awaiting-human-merge` sur les trois. Ordre de merge : api-mail d'abord.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 44 s | — | — | — | — |
-| /develop | ok | 1 h 43 min | 13 (6 min 20 s) | 13 (56 min 13 s) | — | api-mail 11B/11T, client-mobile 1B/1T, client-angular 1B/1T |
-| /review-code | ok | 2 min 58 s | — | — | — | — |
-| /sonar | ok | 25 min 14 s | 1 (1 min 10 s) | 7 (47 min 31 s) | 2 (1 min 14 s) | 1 itération(s), api-mail 1B/7T |
-| /mutation | ok | 8 min 13 s | 1 (36 s) | 1 (40 min 56 s) | — | api-mail 1B/1T, mutation ×1 (7 min 53 s) |
+| /develop | ok | 34 min 37 s | 18 (7 min 55 s) | 23 (1 h 29 min) | — | api-mail 14B/18T, client-mobile 2B/2T, client-angular 2B/3T, synchronisation 1 |
+| /review-code | ok | 1.2 s | — | — | — | revue de la synchronisation, jouée pendant les suites |
+| /sonar | skipped | 1.1 s | 1 (1 min 10 s) | 7 (47 min 31 s) | 2 (1 min 14 s) | api-mail 1B/7T, synchronisation, analyse non rejouée |
+| /mutation | skipped | 1.1 s | 1 (36 s) | 1 (40 min 56 s) | — | api-mail 1B/1T, mutation ×1 (7 min 53 s), synchronisation, mutation non rejouée |
 | /lint-angular | ok | 1 min 21 s | — | — | — | — |
 | /lint-mobile | ok | 35 s | — | — | — | — |
 | /e2e | ok | 10 min 03 s | — | — | — | e2e ×2 (2 min 53 s) |
 | /review | ok | 1 min 48 s | — | — | — | — |
 | /tech-writer | ok | 25 s | — | — | — | — |
-| **Total cycle** | | **2 h 35 min** | **15 (8 min 07 s)** | **21 (2 h 24 min)** | **2 (1 min 14 s)** | |
+| **Total cycle** | | **49 min 40 s** | **20 (9 min 42 s)** | **31 (2 h 57 min)** | **2 (1 min 14 s)** | |
 
 Autres commandes mesurées : lint ×2 (59 s), restore ×1 (8.0 s)
