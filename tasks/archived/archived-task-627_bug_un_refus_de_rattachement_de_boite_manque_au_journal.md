@@ -396,4 +396,15 @@ Socle + 0 scénarios créés.
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | ok | 10 min 05 s | — | — | — | e2e ×2 (2 min 22 s) |
 | /review | ok | 38 min 25 s | 1 (59 s) | 1 (36 min 48 s) | — | api-mail 1B/1T |
-| **Total cycle** | | **2 h 39 min** | **10 (6 min 21 s)** | **24 (2 h 42 min)** | **2 (1 min 07 s)** | |
+| /merge | ok | 7 min 54 s | — | — | — | — |
+| **Total cycle** | | **2 h 47 min** | **10 (6 min 21 s)** | **24 (2 h 42 min)** | **2 (1 min 07 s)** | |
+
+## Merged
+
+- 2026-12-28, par `/merge 627 --i-tested`.
+- **api-mail** #459 : squash `6a3463a8dad2fbd9456b8255e1cb7db657ce8947`. CI `develop` verte (compile, sans jouer les tests) :
+  https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/52325468144
+- **Nuit e2e** : 2026-12-28 verte, avant ce merge.
+- **Assemblage avec task-625**, jamais joué ensemble avant : build sans erreur et tests verts sur le même arbre que `develop`
+  (api 1 559 ; application 842 et intégration 35, ciblés). Suite complète et `/e2e` non rejoués.
+- Branche de la task supprimée. Aucune branche staging.
