@@ -382,6 +382,44 @@ Changements non vus par `mss.mail.application.tests`, `mss.mail.infrastructure.t
 
 Autres survivants (reste des méthodes touchées) : 8.
 
+## Lint log
+
+`client-angular`, module `mss` : 0 erreur, aucune correction. Le seul fichier modifié est une spec e2e : 0 erreur, et aucun de ses
+8 avertissements (préexistants) ne porte sur les lignes ajoutées.
+
+## Lint mobile log
+
+`client-mobile` : lint propre, aucune correction.
+
+## E2E log
+
+Socle + 1 scénario créé — E2E-SEARCH-019.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 2 min 52 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 2 min 50 s |
+
+- Phases : montage 94 s ; suite mobile 56 s, suite angular 73 s ; parité 1 s ; démontage 2 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (`a75e0e1c`)
+- Quarantaines : aucune
+- Divergences ouvertes sur ce périmètre : aucune
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (aucun conteneur e2e résiduel ; quatre ports encore signalés occupés à la fin du démontage, libres au
+  contrôle suivant)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-SEARCH-019 | 1 | headless | Le critère « Objet », tapé sans accent, trouve un objet accentué | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-629 --sync` — ne pas éditer à la main)*
@@ -389,10 +427,13 @@ Autres survivants (reste des méthodes touchées) : 8.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 44 s | — | — | — | — |
-| /develop | ok | 1 h 43 min | 11 (5 min 09 s) | 11 (55 min 20 s) | — | api-mail 9B/9T, client-mobile 1B/1T, client-angular 1B/1T |
+| /develop | ok | 1 h 43 min | 13 (6 min 20 s) | 13 (56 min 13 s) | — | api-mail 11B/11T, client-mobile 1B/1T, client-angular 1B/1T |
 | /review-code | ok | 2 min 58 s | — | — | — | — |
 | /sonar | ok | 25 min 14 s | 1 (1 min 10 s) | 7 (47 min 31 s) | 2 (1 min 14 s) | 1 itération(s), api-mail 1B/7T |
-| /mutation | ok | 8 min 13 s | — | — | — | mutation ×1 (7 min 53 s) |
-| **Total cycle** | | **2 h 20 min** | **12 (6 min 19 s)** | **18 (1 h 42 min)** | **2 (1 min 14 s)** | |
+| /mutation | ok | 8 min 13 s | 1 (36 s) | 1 (40 min 56 s) | — | api-mail 1B/1T, mutation ×1 (7 min 53 s) |
+| /lint-angular | ok | 1 min 21 s | — | — | — | — |
+| /lint-mobile | ok | 35 s | — | — | — | — |
+| /e2e | ok | 10 min 03 s | — | — | — | e2e ×2 (2 min 53 s) |
+| **Total cycle** | | **2 h 32 min** | **15 (8 min 07 s)** | **21 (2 h 24 min)** | **2 (1 min 14 s)** | |
 
-Autres commandes mesurées : restore ×1 (8.0 s)
+Autres commandes mesurées : lint ×2 (59 s), restore ×1 (8.0 s)
