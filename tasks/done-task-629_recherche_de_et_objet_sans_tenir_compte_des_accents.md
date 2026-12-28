@@ -128,6 +128,8 @@ d'échographie », depuis un compte dont le nom porte un accent.
 3. Sur mobile, ouvrir la recherche avancée et refaire l'étape 1.
 4. Sur mobile, taper dans **De** le nom de l'expéditeur sans son accent. **Attendu** : le message apparaît.
 5. Taper un objet qui n'existe pas. **Attendu** : « Aucun résultat ».
+6. Dans weda2 et sur mobile, taper un mot du message dans la recherche **et** « resultat » dans **Objet** (croisement avec
+   task-628). **Attendu** : seuls des messages de cet objet apparaissent.
 
 ## Conformité santé / Ségur / ANS
 
@@ -388,6 +390,13 @@ demandait (S1 ci-dessous) : `git diff 8ff3f7c2 66797308` ne touche que deux fich
   que le texte cherchable n'est pas construit, le surcoût passager mesuré pour une recherche par critère seul peut donc se cumuler.
   Cette combinaison n'a pas été mesurée.
 
+### Passage 5 (validation finale, après synchronisation) — APPROVED
+
+`approved at` : api-mail `66797308`, client-mobile `7d1e97a9`, client-angular `efe2dcf5`.
+Aucun changement de code depuis le passage 4. Build et tests : vert réutilisé sur les trois dépôts, même code exact. E2E vert, parité
+verte. Aucun retard sur les branches d'intégration. Contrat sans impact. Les trois PR ouvertes sont mises à jour.
+**La recette humaine est à faire sur le code fusionné**, avant `/merge task-629 --i-tested`.
+
 ## Sonar log
 
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 100 % (cible 95 %), 0 issue, 0 hotspot, aucune correction nécessaire.
@@ -485,29 +494,28 @@ Synchronisation, mutation non rejouée : la fusion est le seul code nouveau d'ap
 
 ## Lint log
 
-`client-angular`, module `mss` : 0 erreur, aucune correction. Le seul fichier modifié est une spec e2e : 0 erreur, et aucun de ses
+`client-angular`, module `mss` : 0 erreur, aucune correction (rejoué après la synchronisation). Le seul fichier modifié est une spec e2e : 0 erreur, et aucun de ses
 8 avertissements (préexistants) ne porte sur les lignes ajoutées.
 
 ## Lint mobile log
 
-`client-mobile` : lint propre, aucune correction.
+`client-mobile` : lint propre, aucune correction (rejoué après la synchronisation).
 
 ## E2E log
 
-Socle + 1 scénario créé — E2E-SEARCH-019.
+Socle + 1 scénario créé + 3 apportés par la synchronisation — créé : E2E-SEARCH-019 ; apportés : E2E-MAIL-008, E2E-SEARCH-017, E2E-SEARCH-018.
 
 | Voie | Déclencheur | Résultat | Tests | Durée |
 |---|---|---|---|---|
-| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 2 min 52 s |
-| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 2 min 50 s |
+| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 4 verts, 0 flaky, 0 rouge, 0 quarantaine | 1 min 52 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 6 verts, 0 flaky, 0 rouge, 0 quarantaine | 1 min 47 s |
 
-- Phases : montage 94 s ; suite mobile 56 s, suite angular 73 s ; parité 1 s ; démontage 2 s
-- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (`a75e0e1c`)
+- Joués sur le code fusionné : api-mail `66797308`, client-mobile `7d1e97a9`, client-angular `efe2dcf5`
+- Phases : montage 50 s ; suite mobile 47 s, suite angular 54 s ; parité moins de 1 s ; démontage 4 s
 - Quarantaines : aucune
 - Divergences ouvertes sur ce périmètre : aucune
 - Parcours touchés sans spec e2e modifié : aucun
-- Démontage : complet (aucun conteneur e2e résiduel ; quatre ports encore signalés occupés à la fin du démontage, libres au
-  contrôle suivant)
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
 
 **E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
 
@@ -516,6 +524,9 @@ Socle + 1 scénario créé — E2E-SEARCH-019.
 | Scénario | v | Mode | Titre | angular | mobile |
 |---|---|---|---|---|---|
 | E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-MAIL-008 | 1 | headless | « Lu » et « suivi » posés hors ligne tiennent au rechargement, puis atteignent la messagerie | ✅ | ✅ |
+| E2E-SEARCH-017 | 1 | headless | Des mots et un critère trouvent un message plus ancien que les messages récents du critère | ✅ | ✅ |
+| E2E-SEARCH-018 | 1 | headless | Avec un critère, « Voir plus » et « Sélectionner tous les résultats » désignent les mêmes messages | ✅ | — |
 | E2E-SEARCH-019 | 1 | headless | Le critère « Objet », tapé sans accent, trouve un objet accentué | ✅ | ✅ |
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
@@ -540,11 +551,11 @@ Label `awaiting-human-merge` sur les trois. Ordre de merge : api-mail d'abord.
 | /review-code | ok | 1.2 s | — | — | — | revue de la synchronisation, jouée pendant les suites |
 | /sonar | skipped | 1.1 s | 1 (1 min 10 s) | 7 (47 min 31 s) | 2 (1 min 14 s) | api-mail 1B/7T, synchronisation, analyse non rejouée |
 | /mutation | skipped | 1.1 s | 1 (36 s) | 1 (40 min 56 s) | — | api-mail 1B/1T, mutation ×1 (7 min 53 s), synchronisation, mutation non rejouée |
-| /lint-angular | ok | 1 min 21 s | — | — | — | — |
-| /lint-mobile | ok | 35 s | — | — | — | — |
-| /e2e | ok | 10 min 03 s | — | — | — | e2e ×2 (2 min 53 s) |
-| /review | ok | 1 min 48 s | — | — | — | — |
-| /tech-writer | ok | 25 s | — | — | — | — |
-| **Total cycle** | | **49 min 40 s** | **20 (9 min 42 s)** | **31 (2 h 57 min)** | **2 (1 min 14 s)** | |
+| /lint-angular | ok | 26 s | — | — | — | 0 erreur |
+| /lint-mobile | ok | 27 s | — | — | — | propre |
+| /e2e | ok | 3 min 02 s | — | — | — | e2e ×4 (4 min 45 s) |
+| /review | ok | 23 s | — | — | — | — |
+| /tech-writer | ok | 1.6 s | — | — | — | — |
+| **Total cycle** | | **39 min 47 s** | **20 (9 min 42 s)** | **31 (2 h 57 min)** | **2 (1 min 14 s)** | |
 
-Autres commandes mesurées : lint ×2 (59 s), restore ×1 (8.0 s)
+Autres commandes mesurées : lint ×4 (1 min 29 s), restore ×1 (8.0 s)

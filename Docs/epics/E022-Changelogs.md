@@ -24,11 +24,14 @@
   graine 629) ; lancement de la construction vu rouge ; 9 mutations sur 9 rouges ; huit graines de l'épreuve sans écart.
 - **Coût** (12 000 messages, médiane) : sans la colonne, Objet 45 → 105 ms et De 49 → 160 ms ; avec la colonne, Objet
   44 → 5 ms, De 66 → 9 ms, trois mots courants 52 → 77 ms.
-- **Tests** : api-mail 9 787 réussis, 20 sautés ; client-mobile 2 612 ; e2e socle + `E2E-SEARCH-019`, parité verte.
+- **Synchronisation avec task-628** (2026-12-28) : la comparaison normalisée passe par `InScopeAsync`, et vaut donc aussi pour les
+  recherches par mots et par sens. Cinq cas ajoutés pour ce croisement, index construits et absents, vus rouges.
+- **Tests** : api-mail 9 855 réussis, 18 sautés ; client-mobile 2 612 ; client-angular 2 686 et 3 028 ; e2e socle + `E2E-SEARCH-019`
+  + `E2E-MAIL-008`, `E2E-SEARCH-017` et `018`, parité verte.
 - **Sonar** : Quality Gate OK, 0 issue nouvelle, nouveau code couvert à 100 %, projet 97,5 %.
 - **Mutation** : 25,6 % ; le SQL n'est joué que par les tests d'intégration, hors de cette mesure.
 - **Préventions** : `conventions/csharp.md` (`texte-tape-compare-normalise`), `conventions/e2e.md` (trou du filet).
-- **Limites et suites** : conflit à prévoir avec task-628 au second merge ; un champ réduit à un accent isolé ne filtre rien ;
+- **Limites et suites** : coût d'une recherche par mots et critère tapé non mesuré ; un champ réduit à un accent isolé ne filtre rien ;
   même défaut dans la recherche de patients (`PatientRepository`) et de contacts (`ContactRepository`), sans task à ce jour.
 
 ### v0.4 — task-628 : des mots et un critère cherchent dans tout l'historique (2026-12-28)
@@ -42,7 +45,7 @@
 - **Cause** : `SearchByFiltersAsync` rendait les `pageEnd * 10` messages les plus récents du critère, croisés ensuite en
   mémoire avec les résultats des mots.
 - **Correctif** :
-  - `InScope` (`SemanticSearchRepository.Criteria.cs`) est la seule écriture des critères, dans la même requête que les
+  - `InScope`, devenu `InScopeAsync` avec task-629 (`SemanticSearchRepository.Criteria.cs`), est la seule écriture des critères, dans la même requête que les
     mots ou la distance, avant toute limite ;
   - index vectoriel : parcours fixe de 300 voisins (`CriteriaWalkBreadth`), puis voie exacte si la coupe a pu perdre un
     message ;
@@ -226,6 +229,6 @@
 | task-438 | archived (mergée) | Filet : corpus et requêtes de référence, E2E-SEARCH-002/003, outil de campagne | RG-E022-01 à 05 mesurées |
 | task-439 | archived (mergée) | Plein texte : accents, champs, tous les mots, tout l'historique (absorbe task-436) | RG-E022-01, 02, 03 |
 | task-440 | archived (mergée) | Sémantique : exacts d'abord, proches ensuite, seuil unique serveur | RG-E022-04 |
-| task-628 | done (PRs ouvertes) | Mots et critère dans la même requête, pagination stable, incomplétude signalée, E2E-SEARCH-017 et 018 | RG-E022-03 |
+| task-628 | archived (mergée) | Mots et critère dans la même requête, pagination stable, incomplétude signalée, E2E-SEARCH-017 et 018 | RG-E022-03 |
 | task-629 | done (PRs ouvertes) | De, À, Objet et patient insensibles aux accents, à la casse et aux espaces en trop, E2E-SEARCH-019 | RG-E022-01 |
 | task-441 | retirée | Reprise par l'EPIC E023 : task-445 (weda2), task-450 (mobile) | RG-E022-04 (affichage) |

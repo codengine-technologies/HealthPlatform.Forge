@@ -1,6 +1,6 @@
 # E022 — Recherche fiable
 
-> **Statut** : 🟡 En cours (5 features livrées, dont les deux dernières en attente de validation humaine ; une reprise par l'EPIC E023)
+> **Statut** : 🟡 En cours (5 features livrées, dont la dernière en attente de validation humaine ; une reprise par l'EPIC E023)
 > **Version** : 0.5
 > **Auteur** : PO forge (tasks 438 à 440, 628 et 629)
 > **Modèle** : task-driven
@@ -77,7 +77,7 @@ de corriger.
 | E022-F002 | Recherche plein texte fiable | Trouver un message qu'il ait mis les accents ou non, par un mot de l'objet, de l'expéditeur ou du nom d'une pièce jointe, et retrouver tout l'historique d'un patient ; voir en premier les messages qui contiennent tous ses mots | task-439 | ✅ Livré |
 | E022-F003 | Recherche par le sens à sa place | Voir les résultats exacts d'abord, puis, à part, les messages proches par le sens ; ne plus voir de résultats sans rapport quand le mot cherché n'existe pas | task-440 | ✅ Livré |
 | E022-F004 | Applications fidèles au serveur | Voir dans weda2 et sur le mobile les mêmes résultats, dans le même ordre, en trois parties titrées, avec « Voir plus » jusqu'au dernier résultat et un avertissement si une partie de la recherche est indisponible | task-441 (retirée) | ↪ Reprise par l'EPIC E023 : task-445 pour weda2, task-450 pour le mobile |
-| E022-F005 | Des mots et un critère sur tout l'historique | Ajouter « Non lus », « Avec pièce jointe » ou une période à des mots sans perdre un message ancien ; dans weda2, « Voir plus » et « Sélectionner tous les résultats » portent sur les mêmes messages | task-628 | ✅ Livré, en attente de validation humaine |
+| E022-F005 | Des mots et un critère sur tout l'historique | Ajouter « Non lus », « Avec pièce jointe » ou une période à des mots sans perdre un message ancien ; dans weda2, « Voir plus » et « Sélectionner tous les résultats » portent sur les mêmes messages | task-628 | ✅ Livré |
 | E022-F006 | De et Objet sans tenir compte des accents | Retrouver un message par son expéditeur, son destinataire, son objet ou le nom du patient, sans se soucier des accents, des majuscules ni d'un espace en trop | task-629 | ✅ Livré, en attente de validation humaine |
 
 ---

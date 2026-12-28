@@ -4741,5 +4741,8 @@ portaient les mots. Un message plus ancien n'était jamais lu : « Aucun résult
 - Un champ rempli d'espaces est un champ vide, jamais un critère qui ne trouve rien.
 - La colonne générée `SearchText` présélectionne par son index ; le champ visé est vérifié ensuite, car elle mêle objet et
   expéditeur. Tant qu'elle n'est pas construite, la recherche lit les champs et reste juste.
+- Un critère nouveau s'ajoute dans `InScopeAsync` (`SemanticSearchRepository.Criteria.cs`), lu par les recherches par critères, par
+  mots et par sens. Il se teste **avec des mots**, index construits et absents : task-628 et task-629, vertes chacune de leur
+  côté, laissaient leur croisement sans test (synchronisation du 2026-12-28).
 
 **Preuve** : `SearchTypedCriteriaIntegrationTests`, 22 cas rouges sur l'ancien code, colonne construite et absente.

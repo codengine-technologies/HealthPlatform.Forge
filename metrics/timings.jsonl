@@ -19552,3 +19552,17 @@
 {"ts":"2026-12-28T17:49:16+01:00","run_id":"-","type":"step","task":"task-629","step":"sonar","status":"skipped","note":"synchronisation, analyse non rejouée","iterations":null,"duration_ms":1146}
 {"ts":"2026-12-28T17:49:18+01:00","run_id":"-","type":"step_start","task":"task-629","step":"mutation"}
 {"ts":"2026-12-28T17:49:19+01:00","run_id":"-","type":"step","task":"task-629","step":"mutation","status":"skipped","note":"synchronisation, mutation non rejouée","iterations":null,"duration_ms":1123}
+{"ts":"2026-12-28T17:50:00+01:00","run_id":"-","type":"step_start","task":"task-629","step":"lint-angular"}
+{"ts":"2026-12-28T17:50:01+01:00","run_id":"-","type":"step_start","task":"task-629","step":"lint-mobile"}
+{"ts":"2026-12-28T17:50:18+01:00","run_id":"-","type":"cmd","task":"task-629","step":"lint-mobile","repo":"client-mobile","kind":"lint","label":"","cwd":"Client/Mobile","cmd":"npm run lint","duration_ms":14156,"exit_code":0}
+{"ts":"2026-12-28T17:50:19+01:00","run_id":"-","type":"cmd","task":"task-629","step":"lint-angular","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx nx run-many -t lint --projects=tag:scope:mss --output-style=static","duration_ms":15406,"exit_code":0}
+{"ts":"2026-12-28T17:50:27+01:00","run_id":"-","type":"step","task":"task-629","step":"lint-angular","status":"ok","note":"0 erreur","iterations":null,"duration_ms":26715}
+{"ts":"2026-12-28T17:50:29+01:00","run_id":"-","type":"step","task":"task-629","step":"lint-mobile","status":"ok","note":"propre","iterations":null,"duration_ms":27369}
+{"ts":"2026-12-28T17:50:31+01:00","run_id":"-","type":"step_start","task":"task-629","step":"e2e"}
+{"ts":"2026-12-28T17:52:26+01:00","run_id":"-","type":"cmd","task":"task-629","step":"e2e","repo":"client-mobile","kind":"e2e","label":"both","cwd":"Client/Mobile","cmd":"npm run e2e:headless:all","duration_ms":112278,"exit_code":0}
+{"ts":"2026-12-28T17:52:28+01:00","run_id":"-","type":"cmd","task":"task-629","step":"e2e","repo":"api-mail","kind":"e2e","label":"gate","cwd":".","cmd":"dotnet Api/Mail/tests/mss.mail.e2e/bin/Debug/net10.0/mss.mail.e2e.dll gate --catalog Api/Mail/e2e/scenarios.yml --scope socle,E2E-MAIL-008,E2E-SEARCH-017,E2E-SEARCH-018,E2E-SEARCH-019 --report mobile=C:\\Users\\pasca\\AppData\\Local\\Temp/forge-e2e/task-629/mobile-report.json --report angular=C:\\Users\\pasca\\AppData\\Local\\Temp/forge-e2e/task-629/angular-report.json --out C:\\Users\\pasca\\AppData\\Local\\Temp/forge-e2e/task-629/e2e-log.md","duration_ms":203,"exit_code":0}
+{"ts":"2026-12-28T17:53:33+01:00","run_id":"-","type":"step","task":"task-629","step":"e2e","status":"ok","note":"","iterations":null,"duration_ms":182221}
+{"ts":"2026-12-28T17:53:35+01:00","run_id":"-","type":"step_start","task":"task-629","step":"review"}
+{"ts":"2026-12-28T17:53:59+01:00","run_id":"-","type":"step","task":"task-629","step":"review","status":"ok","note":"","iterations":null,"duration_ms":23790}
+{"ts":"2026-12-28T17:54:01+01:00","run_id":"-","type":"step_start","task":"task-629","step":"tech-writer"}
+{"ts":"2026-12-28T17:54:03+01:00","run_id":"-","type":"step","task":"task-629","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":1644}
