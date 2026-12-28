@@ -294,6 +294,31 @@ Suggestions, aucune bloquante :
 - **S3, corrigée** : 161 ms de médiane au plus, et non 160.
 - **S4** : signalement de vitesse à recopier en tête de la PR api-mail.
 
+## Sonar log
+
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 100 % (cible 95 %), 0 issue, 0 hotspot, aucune correction nécessaire.
+- Phase 2 (legacy) : non jouée (optionnelle, hors du périmètre de ce correctif).
+- Build / tests en Release avec couverture : 9 785 réussis, 20 ignorés, **1 rouge** :
+  `MailClientSessionManagerCoverageTests.AcquireSmtpSlotAsync_WhenCancelledAsTheSlotIsGranted_ReleasesItAndThrows`. C'est une
+  course du test, instable et déjà notée dans task-532, 537, 584, 620 et 627 ; le code n'est pas touché ici. Sa classe rejouée est
+  verte 5 fois sur 5, et la suite complète de `/develop` est verte sur ce même code (`68f7e2cf`).
+
+### KPIs qualité (baseline → final)
+
+La baseline est la dernière analyse du serveur de ce couloir, celle d'une task précédente.
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 96,8 % | 100 % | +3,2 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
+| Duplication | 0,2 % | 0,2 % | 0 pt |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-629 --sync` — ne pas éditer à la main)*
@@ -303,6 +328,7 @@ Suggestions, aucune bloquante :
 | /start | ok | 44 s | — | — | — | — |
 | /develop | ok | 1 h 43 min | 11 (5 min 09 s) | 11 (55 min 20 s) | — | api-mail 9B/9T, client-mobile 1B/1T, client-angular 1B/1T |
 | /review-code | ok | 2 min 58 s | — | — | — | — |
-| **Total cycle** | | **1 h 47 min** | **11 (5 min 09 s)** | **11 (55 min 20 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 25 min 14 s | 1 (1 min 10 s) | 7 (47 min 31 s) | 2 (1 min 14 s) | 1 itération(s), api-mail 1B/7T |
+| **Total cycle** | | **2 h 12 min** | **12 (6 min 19 s)** | **18 (1 h 42 min)** | **2 (1 min 14 s)** | |
 
 Autres commandes mesurées : restore ×1 (8.0 s)
