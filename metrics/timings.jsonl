@@ -19523,3 +19523,5 @@
 {"ts":"2026-12-28T13:38:05+01:00","run_id":"-","type":"step","task":"task-629","step":"review","status":"ok","note":"","iterations":null,"duration_ms":108889}
 {"ts":"2026-12-28T13:38:13+01:00","run_id":"-","type":"step_start","task":"task-629","step":"tech-writer"}
 {"ts":"2026-12-28T13:38:39+01:00","run_id":"-","type":"step","task":"task-629","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":25457}
+{"ts":"2026-12-28T16:09:26+01:00","run_id":"-","type":"step_start","task":"task-625","step":"merge"}
+{"ts":"2026-12-28T16:15:33+01:00","run_id":"-","type":"step","task":"task-625","step":"merge","status":"ok","note":"","iterations":null,"duration_ms":366075}

@@ -361,6 +361,19 @@ Label awaiting-human-merge sur les trois. À merger ensemble, api-mail en premie
 | /lint-mobile | ok | 34 s | — | — | — | — |
 | /e2e | ok | 3 min 26 s | — | — | — | e2e ×2 (3 min 06 s), vert |
 | /review | ok | 53 s | — | — | — | — |
-| **Total cycle** | | **2 h 30 min** | **5 (5 min 54 s)** | **25 (2 h 18 min)** | **4 (2 min 40 s)** | |
+| /merge | ok | 6 min 06 s | — | — | — | — |
+| **Total cycle** | | **2 h 36 min** | **5 (5 min 54 s)** | **25 (2 h 18 min)** | **4 (2 min 40 s)** | |
 
 Autres commandes mesurées : lint ×2 (58 s)
+
+## Merged
+
+- 2026-12-28, par `/merge 625 --i-tested`.
+- **api-mail** #457 : squash `2d88760f69f14167667229a4b7546099d985fc94`. CI `develop` verte (compile, sans jouer les tests) :
+  https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/52322716539
+- **client-mobile** #168 : squash `a56bee5ed1f31ea77c0e9ef97b88ac765a69ae9e`. CI `develop` verte :
+  https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/52322749720
+- **client-angular** 12903 : squash `cffb7fc199c6d92c23850121de192d4711ba3d73` sur `feature/nova-mss-weda-integration`.
+- **Nuit e2e** : 2026-12-28 verte (avant ce merge). Les trois branches étaient à jour avec leur branche d'intégration au moment
+  du merge : le code mergé est celui des branches validées par `/review`.
+- Branches de la task supprimées. Aucune branche staging.
