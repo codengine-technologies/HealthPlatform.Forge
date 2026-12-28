@@ -1,7 +1,7 @@
 # E022 — Recherche fiable
 
-> **Statut** : 🟡 En cours (4 features livrées, la dernière en attente de validation humaine ; une en cours ; une reprise par l'EPIC E023)
-> **Version** : 0.4
+> **Statut** : 🟡 En cours (5 features livrées, dont les deux dernières en attente de validation humaine ; une reprise par l'EPIC E023)
+> **Version** : 0.5
 > **Auteur** : PO forge (tasks 438 à 440, 628 et 629)
 > **Modèle** : task-driven
 > **Dernière mise à jour** : 2026-12-28
@@ -78,7 +78,7 @@ de corriger.
 | E022-F003 | Recherche par le sens à sa place | Voir les résultats exacts d'abord, puis, à part, les messages proches par le sens ; ne plus voir de résultats sans rapport quand le mot cherché n'existe pas | task-440 | ✅ Livré |
 | E022-F004 | Applications fidèles au serveur | Voir dans weda2 et sur le mobile les mêmes résultats, dans le même ordre, en trois parties titrées, avec « Voir plus » jusqu'au dernier résultat et un avertissement si une partie de la recherche est indisponible | task-441 (retirée) | ↪ Reprise par l'EPIC E023 : task-445 pour weda2, task-450 pour le mobile |
 | E022-F005 | Des mots et un critère sur tout l'historique | Ajouter « Non lus », « Avec pièce jointe » ou une période à des mots sans perdre un message ancien ; dans weda2, « Voir plus » et « Sélectionner tous les résultats » portent sur les mêmes messages | task-628 | ✅ Livré, en attente de validation humaine |
-| E022-F006 | De et Objet sans tenir compte des accents | Retrouver un message par les critères « De » et « Objet », que les accents soient saisis ou non | task-629 | 🟡 En cours |
+| E022-F006 | De et Objet sans tenir compte des accents | Retrouver un message par son expéditeur, son destinataire, son objet ou le nom du patient, sans se soucier des accents, des majuscules ni d'un espace en trop | task-629 | ✅ Livré, en attente de validation humaine |
 
 ---
 
@@ -106,7 +106,8 @@ graph LR
    E023 « Expérience de recherche » (task-445 pour weda2, task-450 pour le mobile).
 5. **E022-F005** étend la recherche sur tout l'historique aux recherches qui combinent des mots et un critère. Le
    praticien tape ses mots, coche son critère, et retrouve aussi les messages les plus anciens (task-628).
-6. **E022-F006** étend la tolérance aux accents aux critères « De » et « Objet » (task-629).
+6. **E022-F006** étend cette tolérance aux champs du formulaire de recherche. Le praticien tape « resultat » dans
+   « Objet » et retrouve « Résultat de biologie » (task-629).
 
 ---
 
@@ -114,7 +115,7 @@ graph LR
 
 | ID | Règle | Description | Statut |
 |----|-------|-------------|--------|
-| RG-E022-01 | Tapée comme un médecin | La recherche trouve le même message que le praticien mette les accents ou non, en majuscules ou en minuscules, avec ou sans ponctuation | ✅ Corrigée (task-439), vérifiée par les requêtes de référence |
+| RG-E022-01 | Tapée comme un médecin | La recherche trouve le même message que le praticien mette les accents ou non, en majuscules ou en minuscules, avec ou sans ponctuation | ✅ Corrigée, étendue aux champs du formulaire (task-629) |
 | RG-E022-02 | Tous les mots d'abord | Les messages qui contiennent tous les mots cherchés passent devant ceux qui n'en contiennent qu'une partie | ✅ Corrigée (task-439), vérifiée par les requêtes de référence |
 | RG-E022-03 | Tout l'historique | Aucun message n'est écarté parce qu'il est ancien, y compris quand un critère s'ajoute aux mots cherchés | ✅ Corrigée, étendue aux critères (task-628) |
 | RG-E022-04 | Exacts d'abord, proches ensuite | Les résultats trouvés par le sens forment une partie à part, après les correspondances exactes, selon un seuil unique fixé par le serveur | ✅ Corrigée (task-440) : seuil 0,45 calibré sur le corpus de référence |
@@ -158,6 +159,11 @@ graph LR
 
 ### Ce qui change pour le praticien
 
+- **v0.5 — Les champs du formulaire lisent comme la recherche principale.** « resultat » dans « Objet » trouve
+  « Résultat », et « Lefevre » dans « De » trouve « Lefèvre ». Les majuscules et les espaces en trop ne comptent plus, et
+  « œ » vaut « oe ». La règle est la même pour l'expéditeur, le destinataire, l'objet et le nom du patient. Les premières
+  recherches par objet ou par expéditeur dans une boîte peuvent demander un peu plus de temps, moins de deux dixièmes de
+  seconde sur une boîte de 12 000 messages. Les suivantes sont en général plus rapides qu'avant (task-629).
 - **v0.4 — Des mots et un critère, sur tout l'historique.** Ajouter « Non lus », « Avec pièce jointe » ou une période à
   des mots réduit les résultats, sans en cacher aucun : un compte rendu ancien reste trouvé. Auparavant, seuls les
   messages les plus récents du critère étaient examinés, et la réponse pouvait être « Aucun résultat » à tort. Dans

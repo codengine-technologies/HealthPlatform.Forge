@@ -8,6 +8,29 @@
 
 ## Historique détaillé des changelogs
 
+### v0.5 — task-629 : De, À, Objet et patient ignorent accents, casse et espaces en trop (2026-12-28)
+
+- **PRs** : api-mail [#461](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/461), client-mobile
+  [#171](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/171), client-angular
+  [12915](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12915), label `awaiting-human-merge`. Ordre de
+  merge : api-mail d'abord. Les deux clients ne changent que par leurs tests e2e.
+- **NuGet** : aucun (pas de changement de contrat). Aucune migration.
+- **Origine** : épreuve du 2026-12-27, constat E2 (`Docs/audits/epreuves/2026-12-27-recherche-filtres/rapport.md`).
+- **Cause** : les critères tapés étaient comparés par `ILike` au texte brut, sans `search_normalize`.
+- **Correctif** : une seule comparaison, `Holds` (`SemanticSearchRepository.TypedCriteria.cs`), normalisée des deux côtés,
+  texte cherché d'un seul tenant, `%` `_` `\` échappés. Objet et De se présélectionnent sur `SearchText` quand son index est
+  construit ; sinon, leur première recherche en lance la construction.
+- **Règle 1b** : `SearchTypedCriteriaIntegrationTests`, 22 cas rouges sur 22 sur l'ancien code (dont 250 critères générés,
+  graine 629) ; lancement de la construction vu rouge ; 9 mutations sur 9 rouges ; huit graines de l'épreuve sans écart.
+- **Coût** (12 000 messages, médiane) : sans la colonne, Objet 45 → 105 ms et De 49 → 160 ms ; avec la colonne, Objet
+  44 → 5 ms, De 66 → 9 ms, trois mots courants 52 → 77 ms.
+- **Tests** : api-mail 9 787 réussis, 20 sautés ; client-mobile 2 612 ; e2e socle + `E2E-SEARCH-019`, parité verte.
+- **Sonar** : Quality Gate OK, 0 issue nouvelle, nouveau code couvert à 100 %, projet 97,5 %.
+- **Mutation** : 25,6 % ; le SQL n'est joué que par les tests d'intégration, hors de cette mesure.
+- **Préventions** : `conventions/csharp.md` (`texte-tape-compare-normalise`), `conventions/e2e.md` (trou du filet).
+- **Limites et suites** : conflit à prévoir avec task-628 au second merge ; un champ réduit à un accent isolé ne filtre rien ;
+  même défaut dans la recherche de patients (`PatientRepository`) et de contacts (`ContactRepository`), sans task à ce jour.
+
 ### v0.4 — task-628 : des mots et un critère cherchent dans tout l'historique (2026-12-28)
 
 - **PRs** : api-mail [#460](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/460), client-mobile
@@ -184,6 +207,7 @@
 | Parcours e2e | `Client/Mobile/e2e/specs/functional.spec.ts`, `Client/Angular/front/e2e/mss-e2e/specs/functional.e2e.ts` |
 | Outillage | `Api/Mail/tests/search-quality/` |
 | Critères et index | `Api/Mail/src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.Criteria.cs`, `VectorIndexSchema.cs`, `Api/Mail/tests/mss.mail.integration.tests/Api/SearchWordsAndCriterionIntegrationTests.cs` |
+| Critères tapés | `Api/Mail/src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.TypedCriteria.cs`, `Api/Mail/tests/mss.mail.integration.tests/Api/SearchTypedCriteriaIntegrationTests.cs` |
 
 ---
 
@@ -191,7 +215,7 @@
 
 - Requêtes de référence : 24 (dont 6 « par le sens »), sur 2 profils, soit 48 cas, tous verts, aucun défaut connu ;
   24 contrôles « même réponse quel que soit le seuil du client » ; seuil des proches calibré (`SearchSimilarThresholdCalibrationTests`).
-- Parcours e2e de recherche au catalogue : 15, sur un ou deux clients selon le parcours (ce cycle ajoute `E2E-SEARCH-017` et `018`).
+- Parcours e2e de recherche au catalogue : 16, sur un ou deux clients selon le parcours, PR ouvertes comprises (`E2E-SEARCH-017` et `018` de task-628, `019` de task-629).
 
 ---
 
@@ -203,5 +227,5 @@
 | task-439 | archived (mergée) | Plein texte : accents, champs, tous les mots, tout l'historique (absorbe task-436) | RG-E022-01, 02, 03 |
 | task-440 | archived (mergée) | Sémantique : exacts d'abord, proches ensuite, seuil unique serveur | RG-E022-04 |
 | task-628 | done (PRs ouvertes) | Mots et critère dans la même requête, pagination stable, incomplétude signalée, E2E-SEARCH-017 et 018 | RG-E022-03 |
-| task-629 | wip (couloir forge-2) | De et Objet insensibles aux accents | RG-E022-01 |
+| task-629 | done (PRs ouvertes) | De, À, Objet et patient insensibles aux accents, à la casse et aux espaces en trop, E2E-SEARCH-019 | RG-E022-01 |
 | task-441 | retirée | Reprise par l'EPIC E023 : task-445 (weda2), task-450 (mobile) | RG-E022-04 (affichage) |
