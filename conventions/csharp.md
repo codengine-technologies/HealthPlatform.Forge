@@ -22,7 +22,7 @@
 
 ## CA1822 — un membre qui n'accède pas à l'état d'instance doit être `static`
 
-**Occurrences : 4** (task-499, `/sonar` — une méthode de harnais de test d'intégration (`ReceiveWorkBoxAsync`) qui ne lit que son paramètre et l'état statique ; task-432, `/sonar` — ×9 : des doublures de test (`FakeMailRepository.Load`, `NotAStore.Run`…) qui n'existent que pour être **nommées par réflexion** dans une pile simulée. Une méthode qui ne sert qu'à être trouvée par `GetMethod` est `static`, et sa classe aussi — un type statique ne peut pas être argument générique : passer `typeof(X)` au helper au lieu de `Method<X>()` ; task-200, task-191 — récidive sur code frais : une méthode
+**Occurrences : 5** (task-628, `/sonar` — une méthode extraite par la passe `/simplify` (`NearestAsync`) qui reçoit tout en paramètre : une méthode privée extraite se relit aussitôt pour `static`, sinon Sonar coûte une seconde analyse complète, ≈ 30 min ; task-499, `/sonar` — une méthode de harnais de test d'intégration (`ReceiveWorkBoxAsync`) qui ne lit que son paramètre et l'état statique ; task-432, `/sonar` — ×9 : des doublures de test (`FakeMailRepository.Load`, `NotAStore.Run`…) qui n'existent que pour être **nommées par réflexion** dans une pile simulée. Une méthode qui ne sert qu'à être trouvée par `GetMethod` est `static`, et sa classe aussi — un type statique ne peut pas être argument générique : passer `typeof(X)` au helper au lieu de `Method<X>()` ; task-200, task-191 — récidive sur code frais : une méthode
 d'orchestration de test privée, `RaceTwoIngestionsAsync(connectionString, …)`, qui
 reçoit tout en paramètre et ne lit aucun champ de la classe de test. Un helper de
 test qui ne touche pas à la fixture injectée est `static` — la règle ne se limite

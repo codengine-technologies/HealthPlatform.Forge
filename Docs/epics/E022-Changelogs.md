@@ -2,11 +2,42 @@
 
 > **Audience** : équipes techniques (backlog, dette, revue de PR).
 > **Vue produit** : [E022-recherche-fiable.md](E022-recherche-fiable.md)
-> **Dernière mise à jour** : 2026-11-10
+> **Dernière mise à jour** : 2026-12-28
 
 ---
 
 ## Historique détaillé des changelogs
+
+### v0.4 — task-628 : des mots et un critère cherchent dans tout l'historique (2026-12-28)
+
+- **PRs** : api-mail [#460](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/460), client-mobile
+  [#170](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/170), client-angular
+  [12914](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12914), label `awaiting-human-merge`. Ordre de
+  merge : api-mail d'abord. Les deux clients ne changent que par leurs tests e2e.
+- **NuGet** : aucun (pas de changement de contrat).
+- **Origine** : épreuve du 2026-12-27, constats E1 et E7 (`Docs/audits/epreuves/2026-12-27-recherche-filtres/rapport.md`).
+- **Cause** : `SearchByFiltersAsync` rendait les `pageEnd * 10` messages les plus récents du critère, croisés ensuite en
+  mémoire avec les résultats des mots.
+- **Correctif** :
+  - `InScope` (`SemanticSearchRepository.Criteria.cs`) est la seule écriture des critères, dans la même requête que les
+    mots ou la distance, avant toute limite ;
+  - index vectoriel : parcours fixe de 300 voisins (`CriteriaWalkBreadth`), puis voie exacte si la coupe a pu perdre un
+    message ;
+  - ordre total : similarité, date, uid, dossier ; seuil de similarité vérifié sur les lignes lues.
+- **Règle 1b** :
+  - tests : `SearchWordsAndCriterionIntegrationTests` (12 cas, dont un test à cas générés sur 3 graines),
+    `SearchVectorIndexIntegrationTests` (+ 3) ;
+  - vus rouges : 9 cas sur 12 sur l'ancien code, les autres par mutation ; la régression trouvée par la passe qualité
+    (réponse dite complète à tort, sans critère) sur le commit précédent.
+- **Coût** (10 000 messages, première page) : mot fréquent et critère large 177 → 422 ms ; mot rare et critère large
+  74 → 281 ms ; mot rare et critère rare 52 → 120 ms. Sélection complète avec critère : 530 à 739 ms → 63 à 423 ms.
+- **Tests** : domain 432, infrastructure 773, api 1 557, application 5 197, intégration 1 815 (+ 18 écartés), 0 échec ;
+  client-mobile 2 612 ; e2e socle + `E2E-SEARCH-017` et `E2E-SEARCH-018`, parité verte.
+- **Sonar** : Quality Gate OK, 0 issue nouvelle (CA1822 ×1 corrigée), nouveau code couvert à 98,5 %, projet 97,5 %.
+- **Mutation** : 32,0 % ; le dépôt SQL n'est joué que par les tests d'intégration, hors de cette mesure.
+- **Préventions** : `conventions/csharp.md` (`limite-avant-croisement`, CA1822), `conventions/e2e.md` (trou du filet).
+- **Limites et suites** : sans critère, un message aux très nombreux documents proches peut empêcher « Voir plus »
+  d'avancer (préexistant, signalé incomplet) ; constats E3 à E6 de l'épreuve non traités ; E2 par task-629.
 
 ### v0.3 — task-440 : la recherche par le sens à sa place — exacts d'abord, proches ensuite (2026-11-10)
 
@@ -152,14 +183,15 @@
 | Seed et catalogue e2e | `Api/Mail/tests/mss.mail.testing.shared/E2eSeedPlan.cs`, `Api/Mail/e2e/scenarios.yml` |
 | Parcours e2e | `Client/Mobile/e2e/specs/functional.spec.ts`, `Client/Angular/front/e2e/mss-e2e/specs/functional.e2e.ts` |
 | Outillage | `Api/Mail/tests/search-quality/` |
+| Critères et index | `Api/Mail/src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.Criteria.cs`, `VectorIndexSchema.cs`, `Api/Mail/tests/mss.mail.integration.tests/Api/SearchWordsAndCriterionIntegrationTests.cs` |
 
 ---
 
-## Annexe B — Inventaire fonctionnel daté (2026-11-10)
+## Annexe B — Inventaire fonctionnel daté (2026-12-28)
 
 - Requêtes de référence : 24 (dont 6 « par le sens »), sur 2 profils, soit 48 cas, tous verts, aucun défaut connu ;
   24 contrôles « même réponse quel que soit le seuil du client » ; seuil des proches calibré (`SearchSimilarThresholdCalibrationTests`).
-- Parcours e2e de recherche : 3 (`E2E-SEARCH-001` à `003`), sur 2 clients.
+- Parcours e2e de recherche au catalogue : 15, sur un ou deux clients selon le parcours (ce cycle ajoute `E2E-SEARCH-017` et `018`).
 
 ---
 
@@ -169,5 +201,7 @@
 |---|---|---|---|
 | task-438 | archived (mergée) | Filet : corpus et requêtes de référence, E2E-SEARCH-002/003, outil de campagne | RG-E022-01 à 05 mesurées |
 | task-439 | archived (mergée) | Plein texte : accents, champs, tous les mots, tout l'historique (absorbe task-436) | RG-E022-01, 02, 03 |
-| task-440 | done (PRs ouvertes) | Sémantique : exacts d'abord, proches ensuite, seuil unique serveur | RG-E022-04 |
+| task-440 | archived (mergée) | Sémantique : exacts d'abord, proches ensuite, seuil unique serveur | RG-E022-04 |
+| task-628 | done (PRs ouvertes) | Mots et critère dans la même requête, pagination stable, incomplétude signalée, E2E-SEARCH-017 et 018 | RG-E022-03 |
+| task-629 | wip (couloir forge-2) | De et Objet insensibles aux accents | RG-E022-01 |
 | task-441 | retirée | Reprise par l'EPIC E023 : task-445 (weda2), task-450 (mobile) | RG-E022-04 (affichage) |

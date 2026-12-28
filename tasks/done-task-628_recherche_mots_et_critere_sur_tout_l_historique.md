@@ -297,6 +297,150 @@ Plans SQL après correctif :
 - **S5** — vitesse : plus du double d'avant sur la première page avec un critère large, et avec un critère rare pour un mot
   rare. Recommandation : accepter, l'ancienne réponse était incomplète et le temps reste sous 0,5 s.
 
+### Passage 2 (validation finale) — APPROVED
+
+- Code relu depuis l'approbation : une ligne d'api-mail (`6d61377f`, `NearestAsync` statique). Clients inchangés. 0 bloquant.
+- Build + tests : vert de /sonar réutilisé (api-mail `6d61377f`), vert de /develop réutilisé (client-mobile `75ac875e`,
+  client-angular `4bc0df89`).
+- `Serena : utilisé (1 recherche)`. Contrats : aucun impact pour les trois consommateurs. E2e vert, socle + 017 et 018.
+- Branches à jour de leur base d'intégration : aucune fusion nécessaire.
+
+## Sonar log
+
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 98,5 % (cible 95 %), 0 ligne neuve non couverte, 0 hotspot.
+- Phase 1 — Issues fixées : 1 code smell, CA1822 (`NearestAsync` rendue statique, commit `6d61377f`). Aucun test à ajouter.
+- Phase 2 (legacy) : non jouée (optionnelle) ; la dette existante est inchangée.
+- Build / tests : ✓ verts en Release avec couverture sur `6d61377f`, 8 rapports (9 774 verts, 0 échec, 19 ignorés).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | = |
+| New coverage | 100,0 % | 98,5 % | -1,5 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | = |
+
+## Mutation log
+
+**Mutation : 32,0 %** — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `6d61377f` (base `origin/develop`)
+- Projets de tests : `mss.mail.application.tests` (en partie : 9 classes de tests liées aux fichiers mutés ; un test d'une autre classe peut voir un survivant), `mss.mail.infrastructure.tests` (entier). Tests d'intégration non joués
+- Code muté : les méthodes que le correctif touche, pas le reste des fichiers
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 549 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Application/Services/Implementation/SemanticSearchService.cs` | 54 | 30 | 0 | 64,3 % | 10 |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.Criteria.cs` | 0 | 0 | 2 | 0,0 % | 2 |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs` | 1 | 0 | 85 | 1,2 % | 58 |
+
+Score nul sur peu de mutants, à lire avec prudence : `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.Criteria.cs`.
+
+Sans mutant jouable (rien que Stryker sache muter, ou tout filtré, statique ou non compilable) : `src/Application/Models/EmailContentWithEmbedding.cs`, `src/Application/Models/SemanticSearchResult.cs`, `src/Application/Services/Repository/ISemanticSearchRepository.cs`, `src/Infrastructure/Repositories/MailDb/VectorIndexSchema.cs`.
+
+Mutants non compilables, retirés par Stryker avec ceux de leur méthode, donc jamais joués : `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs` (45).
+
+### Survivants sur les lignes modifiées
+
+Changements non vus par `mss.mail.application.tests`, `mss.mail.infrastructure.tests`, chacun joué contre le seul projet de tests de sa couche. Un test d'intégration peut les voir : il n'est pas joué ici.
+
+| Site | Statut | Mutateur | Avant → après |
+|---|---|---|---|
+| `src/Application/Services/Implementation/SemanticSearchService.cs:104` | Survived | Linq method mutation (Min() to Max()) | `Math.Min` → `Math.Max` |
+| `src/Application/Services/Implementation/SemanticSearchService.cs:104` | Survived | Arithmetic mutation | `pageEnd + 1` → `pageEnd - 1` |
+| `src/Application/Services/Implementation/SemanticSearchService.cs:158` | Survived | Arithmetic mutation | `options.Offset + options.MaxResults` → `options.Offset - options.MaxResults` |
+| `src/Application/Services/Implementation/SemanticSearchService.cs:160` | Survived | Arithmetic mutation | `pageEnd + 1` → `pageEnd - 1` |
+| `src/Application/Services/Implementation/SemanticSearchService.cs:162` | Survived | Statement mutation | `window.Capped(filterResults.Count, page…` → `;` |
+| `src/Application/Services/Implementation/SemanticSearchService.cs:184` | Survived | Arithmetic mutation | `…esults) * 2` → `…esults) / 2` |
+| `src/Application/Services/Implementation/SemanticSearchService.cs:184` | Survived | Arithmetic mutation | `options.Offset + options.MaxResults` → `options.Offset - options.MaxResults` |
+| `src/Application/Services/Implementation/SemanticSearchService.cs:654` | Survived | Linq method mutation (ThenBy() to ThenByDescending()) | `… .ThenBy` → `… .ThenByDescending` |
+| `src/Application/Services/Implementation/SemanticSearchService.cs:654` | Survived | Linq method mutation (ThenByDescending() to ThenBy()) | `… .ThenByDescending` → `… .ThenBy` |
+| `src/Application/Services/Implementation/SemanticSearchService.cs:654` | Survived | Linq method mutation (ThenByDescending() to ThenBy()) | `… .ThenByDescending` → `… .ThenBy` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.Criteria.cs:31` | NoCoverage | Equality mutation | `filters is null` → `filters is not null` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.Criteria.cs:32` | NoCoverage | Block removal mutation | `{ return mails; }` → `{}` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:213` | NoCoverage | Object initializer mutation | `…torHit { Uid = m.Uid, FolderPath = m.F…` → `…torHit {}` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:230` | NoCoverage | Linq method mutation (Take() to Skip()) | `…rPath) .Take` → `…rPath) .Skip` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:230` | NoCoverage | Linq method mutation (ThenBy() to ThenByDescending()) | `… .ThenBy` → `… .ThenByDescending` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:230` | NoCoverage | Linq method mutation (ThenByDescending() to ThenBy()) | `… .ThenByDescending` → `… .ThenBy` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:230` | NoCoverage | Linq method mutation (ThenByDescending() to ThenBy()) | `… .ThenByDescending` → `… .ThenBy` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:230` | NoCoverage | Linq method mutation (ThenBy() to ThenByDescending()) | `… .ThenBy` → `… .ThenByDescending` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:230` | NoCoverage | Linq method mutation (OrderBy() to OrderByDescending()) | `hits .OrderBy` → `hits .OrderByDescending` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:232` | NoCoverage | Equality mutation | `h.SentDate == null` → `h.SentDate != null` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:239` | NoCoverage | Linq method mutation (TakeWhile() to SkipWhile()) | `rows.TakeWhile` → `rows.SkipWhile` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:239` | NoCoverage | Equality mutation | `h.Distance <= search.MaxDistance` → `h.Distance > search.MaxDistance` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:239` | NoCoverage | Equality mutation | `h.Distance <= search.MaxDistance` → `h.Distance < search.MaxDistance` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:245` | NoCoverage | Null coalescing mutation (remove left) | `hit.FolderPath ?? string.Empty` → `string.Empty` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:245` | NoCoverage | String mutation | `string.Empty` → `"Stryker was here!"` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:313` | NoCoverage | Object initializer mutation | `…torHit { Uid = g.Key.Uid, FolderPath =…` → `…torHit {}` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:313` | NoCoverage | Linq method mutation (Min() to Max()) | `g.Min` → `g.Max` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:348` | NoCoverage | Conditional (true) mutation | `search.Filters is null ? search.MaxResu…` → `(true?search.MaxResults :VectorIndexSch…` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:348` | NoCoverage | Conditional (false) mutation | `search.Filters is null ? search.MaxResu…` → `(false?search.MaxResults :VectorIndexSc…` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:348` | NoCoverage | Equality mutation | `search.Filters is null` → `search.Filters is not null` |
+| … | 40 de plus | | |
+
+Autres survivants (reste des méthodes touchées) : 47.
+
+## Lint log
+
+### client-angular
+
+- Seul fichier touché : `front/e2e/mss-e2e/specs/functional.e2e.ts` (projet Nx `mss-e2e`).
+- Lint du module MSS (`tag:scope:mss`, base `origin/feature/nova-mss-weda-integration`) : 0 erreur.
+- Fichier touché : 0 erreur, 8 avertissements antérieurs, aucun sur une ligne ajoutée.
+- Itérations : 0 / 5. Aucun correctif, aucun commit.
+
+## Lint mobile log
+
+- `ng lint` : 0 erreur, 0 avertissement. Aucun correctif, aucun commit. Itérations : 0 / 5.
+- Le seul fichier touché, `e2e/specs/functional.spec.ts`, est hors du périmètre d'`ng lint` (`src/**`) ; il compile (`tsc`).
+
+## E2E log
+
+Socle + 2 scénarios créés — E2E-SEARCH-017, E2E-SEARCH-018.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 4 min 2 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 4 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 59 s |
+
+- Phases : mobile — montage 141 s, suite 54 s, parité 1 s, démontage 2 s ; angular — suite 96 s, parité 1 s.
+- Code joué : api-mail `6d61377f`, client-mobile `75ac875e`, client-angular `4bc0df89`.
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task
+- Quarantaines : aucune
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel). L'outil a signalé quatre ports encore occupés à la
+  seconde du démontage ; ils étaient libres au contrôle suivant.
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-SEARCH-017 | 1 | headless | Des mots et un critère trouvent un message plus ancien que les messages récents du critère | ✅ | ✅ |
+| E2E-SEARCH-018 | 1 | headless | Avec un critère, « Voir plus » et « Sélectionner tous les résultats » désignent les mêmes messages | ✅ | — |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/460
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/170
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12914
+
+Label `awaiting-human-merge` sur les trois. Ordre de merge : api-mail d'abord.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-628 --sync` — ne pas éditer à la main)*
@@ -306,4 +450,13 @@ Plans SQL après correctif :
 | /start | ok | 35 s | — | — | — | — |
 | /develop | ok | 1 h 38 min | 3 (56 s) | 8 (25 min 54 s) | — | api-mail 1B/6T, client-mobile 1B/1T, client-angular 1B/1T |
 | /review-code | ok | 3 min 20 s | — | — | — | — |
-| **Total cycle** | | **1 h 42 min** | **3 (56 s)** | **8 (25 min 54 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 59 min 32 s | 2 (3 min 45 s) | 10 (51 min 06 s) | 4 (2 min 34 s) | 2 itération(s), api-mail 2B/10T |
+| /mutation | ok | 9 min 20 s | — | — | — | mutation ×1 (9 min 09 s) |
+| /lint-angular | ok | 1 min 14 s | — | — | — | — |
+| /lint-mobile | ok | 31 s | — | — | — | — |
+| /e2e | ok | 9 min 51 s | — | — | — | e2e ×2 (4 min 03 s) |
+| /review | ok | 1 min 27 s | — | — | — | — |
+| /tech-writer | ok | 33 s | — | — | — | — |
+| **Total cycle** | | **3 h 05 min** | **5 (4 min 41 s)** | **18 (1 h 17 min)** | **4 (2 min 34 s)** | |
+
+Autres commandes mesurées : lint ×2 (1 min 10 s)
