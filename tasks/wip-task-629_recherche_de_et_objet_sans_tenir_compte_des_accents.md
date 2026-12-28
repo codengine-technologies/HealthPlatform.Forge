@@ -217,7 +217,7 @@ Mesure rejouable : `SearchTypedCriteriaCostTests`, `MSS_MEASURE_TYPED_CRITERIA=1
 | À ou Cc, une adresse | 86,6 / 99,4 | 97,6 / 143,5 | 84,6 | 93,9 / 157,2 |
 
 > ⚠️ **À signaler en tête de la PR** : tant que la colonne `SearchText` n'est pas construite, une recherche par Objet ou par De
-> prend de 2 à 3,3 fois le temps d'avant (au plus 160 ms de médiane). C'est passager : la première recherche par Objet ou par
+> prend de 2 à 3,3 fois le temps d'avant (au plus 161 ms de médiane). C'est passager : la première recherche par Objet ou par
 > De lance désormais la construction, comme le fait déjà la recherche par mots. Ensuite, elle est 7 à 9 fois plus rapide
 > qu'avant, sauf pour des mots portés par un message sur quatre (×1,5 plus lent).
 
@@ -262,6 +262,38 @@ destinataires (changement de schéma), chronométrage commun aux tests de mesure
 
 `conventions/csharp.md` (`texte-tape-compare-normalise`) et `conventions/e2e.md` (« Trous du filet », E2E-SEARCH-019).
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+`approved at` : api-mail `68f7e2cf`, client-mobile `73033aa2`, client-angular `03ab9e76`.
+Relecteur : agent `reviewer`. Serena : utilisé (3 recherches sur api-mail), complété par git grep.
+Contrat : `api-mcp` aucun impact ; `client-mobile` aucun impact ; `client-angular` aucun impact.
+
+**Règle 1b** : tous les tests sont dans `SearchTypedCriteriaIntegrationTests` (vraie route, PostgreSQL réel, lecture des `hits`,
+colonne construite puis absente). 22 cas rouges sur 22 sur l'ancien code.
+
+| Comportement | Test | Preuve rouge |
+|---|---|---|
+| Objet : accents et casse | `Subject_AccentsAndCase_HaveNoEffect_EitherWay` | ancien code |
+| De : nom et adresse | `From_AccentsAndCase_HaveNoEffect_InTheNameAndInTheAddress` | ancien code, mutation |
+| À et Cc | `Recipient_CaseAccentsAndExtraSpaces_HaveNoEffect_InToAndInCc` | ancien code |
+| Espaces en trop, insécables compris | `ExtraSpaces_HaveNoEffect_WhereverTheyStand_InWhatIsTypedOrInTheMail` | ancien code, mutation |
+| Accents écrits autrement | `AccentsWrittenTheOtherWay_AreTheSame_InWhatIsTypedAndInTheMail` | ancien code, mutations |
+| « œ », « æ » | `LigaturesAndTypographicSigns_AreTheirPlainForm_EitherWay` | ancien code |
+| D'un seul tenant | `TypedText_IsLookedForInOnePiece_InsideAWordIncluded` | ancien code, mutations |
+| `%`, `_`, `\` ordinaires | `PercentUnderscoreAndBackslash_AreOrdinaryCharacters` | ancien code, mutation |
+| Champ d'espaces | `FieldOfSpaces_IsAnEmptyField` | ancien code, mutation |
+| Nom et prénom du patient | `PatientNames_AreReadTheSameWay_InBothCriteria` | ancien code |
+| 250 cas générés | `GeneratedCriteria_FindExactlyTheMailsThatHoldThem` | ancien code |
+
+Suggestions, aucune bloquante :
+- **S1, non corrigée** : un champ qui ne contient qu'un accent combinant isolé (U+0301, sans lettre) devient vide une fois
+  normalisé, donc ne filtre rien alors que l'écran affiche un critère. Saisie presque impossible au clavier.
+- **S2, corrigée** : la ligne de `conventions/e2e.md` décrivait mal la cause du trou.
+- **S3, corrigée** : 161 ms de médiane au plus, et non 160.
+- **S4** : signalement de vitesse à recopier en tête de la PR api-mail.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-629 --sync` — ne pas éditer à la main)*
@@ -270,6 +302,7 @@ destinataires (changement de schéma), chronométrage commun aux tests de mesure
 |---|---|---|---|---|---|---|
 | /start | ok | 44 s | — | — | — | — |
 | /develop | ok | 1 h 43 min | 11 (5 min 09 s) | 11 (55 min 20 s) | — | api-mail 9B/9T, client-mobile 1B/1T, client-angular 1B/1T |
-| **Total cycle** | | **1 h 44 min** | **11 (5 min 09 s)** | **11 (55 min 20 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 58 s | — | — | — | — |
+| **Total cycle** | | **1 h 47 min** | **11 (5 min 09 s)** | **11 (55 min 20 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : restore ×1 (8.0 s)
