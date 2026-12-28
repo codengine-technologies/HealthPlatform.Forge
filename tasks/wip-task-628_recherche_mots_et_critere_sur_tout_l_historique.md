@@ -91,31 +91,31 @@ clients ne changent que par leurs tests e2e.
 
 ## Definition of Done
 
-- [ ] Build et suite complète d'api-mail verts.
-- [ ] Test d'intégration de bout en bout pour `POST /api/v1/search/semantic` : un message plus ancien que `10 × la fin de
+- [x] Build et suite complète d'api-mail verts.
+- [x] Test d'intégration de bout en bout pour `POST /api/v1/search/semantic` : un message plus ancien que `10 × la fin de
       page` messages respectant le critère est dans `Hits`, pour « Non lus », « Avec pièce jointe » et une période ; un
       message qui porte le mot sans respecter le critère n'y est pas. Vu rouge (règle 1b).
-- [ ] Test d'intégration de bout en bout de la même route : parcourue de page en page, la réponse rend chaque message une
+- [x] Test d'intégration de bout en bout de la même route : parcourue de page en page, la réponse rend chaque message une
       fois, dans l'ordre d'une demande unique, et la demande de sélection complète rend le même ensemble. Vu rouge (règle 1b).
-- [ ] Test d'intégration de bout en bout : la réponse est complète quand tout est rendu, et signalée incomplète quand un
+- [x] Test d'intégration de bout en bout : la réponse est complète quand tout est rendu, et signalée incomplète quand un
       résultat manque, résultats proches compris (R4). Vu rouge (règle 1b).
-- [ ] Les tests S1, S4 et S10 de `RechercheTestsAjoutes.cs.txt` (dossier de l'épreuve) sont repris dans api-mail, chacun vu
+- [x] Les tests S1, S4 et S10 de `RechercheTestsAjoutes.cs.txt` (dossier de l'épreuve) sont repris dans api-mail, chacun vu
       rouge sur son défaut. Si le correctif rend S4 sans objet, le `## Develop log` le dit et R4 garde son test.
-- [ ] La règle devient un test permanent : cas générés, réduits, graine fixe, boîtes qui **dépassent** les limites du code.
-- [ ] L'épreuve rejouée sur les graines 20000127, 10000276 et 30000190 ne montre plus d'écart d'E1 ni d'E7.
-- [ ] **Vitesse** : temps de la recherche avec mots et critère mesuré avant et après, sur une boîte d'au moins 10 000
+- [x] La règle devient un test permanent : cas générés, réduits, graine fixe, boîtes qui **dépassent** les limites du code.
+- [x] L'épreuve rejouée sur les graines 20000127, 10000276 et 30000190 ne montre plus d'écart d'E1 ni d'E7.
+- [x] **Vitesse** : temps de la recherche avec mots et critère mesuré avant et après, sur une boîte d'au moins 10 000
       messages, pour un critère large (« Avec pièce jointe ») et un critère rare, première page et sélection complète.
       Mesures et plans SQL au `## Develop log`. Un temps après correctif supérieur au double d'avant est signalé en tête de la PR.
-- [ ] Scénario E2E-SEARCH-017 ajouté dans `Api/Mail/e2e/scenarios.yml`, `mobile: requis`, `angular: requis` : des mots et un
+- [x] Scénario E2E-SEARCH-017 ajouté dans `Api/Mail/e2e/scenarios.yml`, `mobile: requis`, `angular: requis` : des mots et un
       critère trouvent un message plus ancien que les messages récents qui respectent le critère.
-- [ ] Scénario E2E-SEARCH-018 ajouté, `angular: requis`, `mobile: non-applicable` (la sélection de tous les résultats n'existe
+- [x] Scénario E2E-SEARCH-018 ajouté, `angular: requis`, `mobile: non-applicable` (la sélection de tous les résultats n'existe
       pas sur mobile) : avec un critère, « Voir plus » jusqu'au bout et « Sélectionner tous les résultats » désignent les mêmes
       messages.
-- [ ] Trou du filet : les deux scénarios prouvés rouges sur le bug non corrigé, ligne ajoutée dans `conventions/e2e.md`. Une
+- [x] Trou du filet : les deux scénarios prouvés rouges sur le bug non corrigé, ligne ajoutée dans `conventions/e2e.md`. Une
       petite page suffit à passer sous la limite sans remplir la boîte (réglage `pageSize`, comme E2E-SEARCH-006 ; sur
       mobile, réduire `maxResults` dans la requête interceptée).
-- [ ] Prévention consignée dans `conventions/csharp.md` : une limite posée avant un croisement cache des résultats.
-- [ ] Aucun terme cherché ni donnée de santé dans les logs. Trace de recherche inchangée, au nom de la personne réelle.
+- [x] Prévention consignée dans `conventions/csharp.md` : une limite posée avant un croisement cache des résultats.
+- [x] Aucun terme cherché ni donnée de santé dans les logs. Trace de recherche inchangée, au nom de la personne réelle.
 
 ## Manual Test Plan
 
@@ -157,6 +157,146 @@ Le défaut n'est visible que si plus de 150 à 500 messages plus récents respec
 - `client-mobile` (pushed) : fix/hpf-task-628-recherche-mots-et-critere-sur-tout-l — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-628-recherche-mots-et-critere-sur-tout-l
 - `client-angular` (pushed, TFS) : fix/hpf-task-628-recherche-mots-et-critere-sur-tout-l — depuis feature/nova-mss-weda-integration
 
+## Develop log
+
+**Cause corrigée.** Le critère et les mots passent dans la même requête, avant toute limite. Une seule écriture des critères
+(`InScope`, `SemanticSearchRepository.Criteria.cs`) sert la recherche par mots, par sens et par critère seul. Plus aucun
+croisement en mémoire.
+
+- **Résultats proches** : l'index vectoriel lit 300 voisins, puis le critère s'applique. Si cette coupe a pu perdre un
+  message, la recherche répond par la voie exacte, sans index. Le choix ne dépend pas de la page demandée.
+- **Ordre total** : à égalité, le plus récent d'abord, puis l'uid, puis le dossier, dans le SQL et en mémoire. Un message
+  trouvé par son corps et par un document prend le rang du plus proche des deux.
+- Paramètres de nom de patient jamais utilisés retirés des recherches vectorielles.
+- `Serena : utilisé (4 recherches)` — chaque méthode de recherche du dépôt a un seul appelant de production.
+- `frontend-design : sans objet` — les clients ne changent que par leurs tests e2e.
+- `contract_impact.py check` : aucun impact pour api-mcp, client-mobile et client-angular. Aucun contrat modifié.
+
+### Preuves rouges (règle 1b)
+
+`SearchWordsAndCriterionIntegrationTests` (12 cas) : vraie route, vraie base PostgreSQL. **9 cas rouges sur l'ancien code** :
+les 3 critères (« Non lus », « Avec pièce jointe », période), les messages de même instant, la lecture page après page avec la
+sélection complète, les 3 graines, et S4. Les 3 autres, et les tests de l'index, sont vus rouges par mutation :
+
+| Défaut réinjecté (copie jetable) | Test rouge |
+|---|---|
+| Mots coupés avant le critère | S1 `MailsOlderThanManyMatchesThatBreakTheCriterion_AreAllFound`, 3 graines |
+| Parcours de l'index sans le critère | `SemanticSearch_WithACriterion_WithinTheReachOfTheIndex_ReturnsOnlyTheMailsOfTheCriterion` |
+| Tri par date inversé | S10 `CriterionOnly_ReturnsTheMostRecentFirst` |
+| Parcours coupé gardé tel quel | `SemanticSearch_WithACriterion_BeyondTheReachOfTheIndex_LosesNoMail` |
+| Réponse incomplète non signalée | `SimilarResults_SayTheyAreIncomplete_UntilTheLastOneIsRendered`, S10, page après page, 3 graines, 2 tests d'index |
+
+**S4** (`ASimilarMailBehindCloserOnesThatBreakTheCriterion_IsFound_AndTheAnswerIsComplete`) : son résultat attendu change avec
+le correctif. L'épreuve attendait une réponse signalée incomplète ; désormais le message est trouvé et la réponse est complète.
+R4 garde son propre test, `SimilarResults_SayTheyAreIncomplete…`.
+
+**Test permanent** : `GeneratedMailboxes_WordsAndCriteria_FindEveryMail_OnlyThem_Once`, boîtes générées au-delà des limites du
+code, réduites en cas d'échec, graines fixes 20000127, 10000276 et 30000190.
+
+### E2e
+
+- E2E-SEARCH-017 (mobile et Angular) et E2E-SEARCH-018 (Angular) : **rouges sur l'ancien api-mail** (message introuvable ;
+  « Voir plus » n'ajoute rien, 3 messages sur 7), **verts sur le correctif**. Sur mobile, SEARCH-001, 002, 003 et 016
+  rejoués verts aussi.
+- Trou du filet consigné dans `conventions/e2e.md`.
+
+### Épreuve rejouée
+
+Graines 20000127, 10000276 et 30000190 : plus aucun écart d'E1 ni d'E7. Campagne de 3 × 300 s, 1 999 cas : aucun écart d'E1 ni
+d'E7. Les écarts restants sont ceux d'E2 à E6, hors de la task. La carte graphify n'était pas disponible.
+
+### Vitesse — boîte de 10 000 messages, médiane de 7 mesures
+
+> ⚠️ **Plus du double d'avant** sur la première page avec un critère large : 177 → 422 ms (mot fréquent) et 74 → 281 ms (mot
+> rare). Aussi 52 → 120 ms pour un mot rare et un critère rare. L'ancienne réponse était incomplète : 5 résultats sur 25 pour
+> le mot rare et le critère large, 1 sur 12 pour le critère rare. La sélection complète est partout plus rapide avec un critère.
+
+Thème courant (sens proche de beaucoup de messages) :
+
+| Recherche | Première page avant → après | Sélection complète avant → après |
+|---|---|---|
+| Mot fréquent, sans critère | 213 → 222 ms | 832 → 802 ms |
+| Mot fréquent, « Avec pièce jointe » (large) | 177 → **422 ms** | 739 → 423 ms |
+| Mot fréquent, biologie anormale (rare) | 222 → 240 ms | 663 → 218 ms |
+| Mot rare, sans critère | 62 → 62 ms | 616 → 721 ms |
+| Mot rare, « Avec pièce jointe » | 74 → **281 ms** | 707 → 271 ms |
+| Mot rare, biologie anormale | 52 → **120 ms** | 692 → 87 ms |
+
+Thème rare :
+
+| Recherche | Première page avant → après | Sélection complète avant → après |
+|---|---|---|
+| Mot fréquent, sans critère | 187 → 200 ms | 695 → 837 ms |
+| Mot fréquent, « Avec pièce jointe » | 216 → 266 ms | 683 → 252 ms |
+| Mot fréquent, biologie anormale | 215 → 231 ms | 682 → 199 ms |
+| Mot rare, sans critère | 61 → 54 ms | 482 → 677 ms |
+| Mot rare, « Avec pièce jointe » | 70 → 131 ms | 633 → 104 ms |
+| Mot rare, biologie anormale | 43 → 83 ms | 530 → 63 ms |
+
+Plans SQL après correctif :
+
+- **Index vectoriel** : `Index Scan using IX_MailContents_Embedding_…`, `Limit` à 300 lignes (30 à 60 ms), puis jointure avec
+  les critères.
+- **Voie exacte, contenus** (149 ms) : `Limit → Sort (top-N heapsort, 4 000 lignes) → Hash Join` entre `Seq Scan on
+  MailContents` (10 000 lignes) et `Hash Semi Join` `Mails` × `MailAttachments` (4 000 lignes). La distance n'est calculée
+  que pour les 4 000 messages du critère.
+- **Voie exacte, documents** (85 ms) : même forme, avec un `HashAggregate` par message (1 333 lignes).
+- **Mots** : `Bitmap Index Scan` sur l'index `SearchText` (environ 120 ms).
+
+### Passe qualité (`/simplify`)
+
+- **Régression du correctif trouvée et corrigée** : sans critère, un message aux nombreux documents proches raccourcissait la
+  liste lue de l'index, et la réponse se disait complète. Test
+  `SemanticSearch_AMailWhoseDocumentsFillTheReach_NeverClaimsACompleteAnswer`, vu rouge sur le commit précédent.
+- **Efficacité** : le seuil de similarité se vérifie sur les lignes lues (718 → 422 ms et 460 → 281 ms, mêmes résultats).
+- Tri commun aux deux voies exactes, pagination commune des tests, `LikePattern` supprimé.
+- **Écarté** : normaliser les filtres dans le service changeait un avertissement figé par un test existant.
+
+### Validation
+
+- **api-mail** : build 0 erreur. Tests unitaires : 7 959 verts, 1 ignoré. Intégration : 1 815 verts, 18 ignorés, 0 rouge
+  (quatre lots parallèles).
+- **client-mobile** : build vert, 2 612 tests verts.
+- **client-angular** : build et tests verts ; Nx a repris 12 projets sur 13 de son cache, leurs sources n'ayant pas changé.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- `approved at` : api-mail `8da149e8`, client-mobile `75ac875e`, client-angular `4bc0df89`.
+- Relecteur indépendant : agent `reviewer`. 0 bloquant, 7 suggestions.
+- `Serena : utilisé (9 recherches)`
+- Contrats (`contract_impact.py check`) : api-mcp aucun impact, client-mobile aucun impact, client-angular aucun impact.
+- Catalogue : E2E-SEARCH-017 et 018 présents en version 1. Aucun fichier de test au nom générique.
+
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| R1, message ancien trouvé (3 critères) | `AMailOlderThanEveryRecentMailOfTheCriterion_IsFound` | ancien code |
+| R1 et R2, mots coupés avant le critère (S1) | `MailsOlderThanManyMatchesThatBreakTheCriterion_AreAllFound` | mutation |
+| R3 et R5, pages et sélection complète | `PageAfterPage_EachResultComesOnce_AndTheFullSelectionIsTheSameSet` | ancien code |
+| R3, messages du même instant | `CriterionOnly_OnMailsOfTheSameInstant_PagesDoNotOverlap` | ancien code |
+| Critère seul, plus récent d'abord (S10) | `CriterionOnly_ReturnsTheMostRecentFirst` | mutation |
+| R4, proche trouvé et réponse complète (S4) | `ASimilarMailBehindCloserOnesThatBreakTheCriterion_IsFound_AndTheAnswerIsComplete` | ancien code |
+| R4, réponse signalée incomplète | `SimilarResults_SayTheyAreIncomplete_UntilTheLastOneIsRendered` | mutation |
+| Index vectoriel, au-delà et dans sa portée | `SemanticSearch_WithACriterion_BeyondTheReachOfTheIndex_LosesNoMail`, `…_WithinTheReachOfTheIndex_…` | mutation |
+| Index sans critère, incomplétude signalée | `SemanticSearch_AMailWhoseDocumentsFillTheReach_NeverClaimsACompleteAnswer` | commit précédent |
+| Règle permanente | `GeneratedMailboxes_WordsAndCriteria_FindEveryMail_OnlyThem_Once` | ancien code et mutations |
+
+#### Suggestions, non bloquantes
+
+- **S2** — le commentaire de l'index dit « tous les proches » ; le parcours est approché (rappel mesuré de 97,5 %).
+- **S3** — `UnreadPagesAsync` n'affirme pas que la dernière page se dit complète.
+- **S4** — deux commentaires périmés (`SemanticSearchService.cs:525`, voies exactes « every row of the folder »).
+- **S6** — les e2e 017 et 018 comptent les messages plus récents sans vérifier leur date.
+- **S7** — critère seul : les messages sans date passent en premier (préexistant).
+
+#### Arbitrage humain
+
+- **S1** — sans critère, un message aux très nombreux documents proches peut empêcher « Voir plus » d'avancer, la réponse
+  restant signalée incomplète. Préexistant, rare, hors périmètre. Recommandation : une task séparée par `/po`.
+- **S5** — vitesse : plus du double d'avant sur la première page avec un critère large, et avec un critère rare pour un mot
+  rare. Recommandation : accepter, l'ancienne réponse était incomplète et le temps reste sous 0,5 s.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-628 --sync` — ne pas éditer à la main)*
@@ -164,4 +304,6 @@ Le défaut n'est visible que si plus de 150 à 500 messages plus récents respec
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 35 s | — | — | — | — |
-| **Total cycle** | | **35 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 38 min | 3 (56 s) | 8 (25 min 54 s) | — | api-mail 1B/6T, client-mobile 1B/1T, client-angular 1B/1T |
+| /review-code | ok | 3 min 20 s | — | — | — | — |
+| **Total cycle** | | **1 h 42 min** | **3 (56 s)** | **8 (25 min 54 s)** | **0 (0.0 s)** | |
