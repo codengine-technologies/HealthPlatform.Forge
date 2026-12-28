@@ -318,6 +318,68 @@ Plans SQL après correctif :
 | Duplication | 0,2 % | 0,2 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | = |
 
+## Mutation log
+
+**Mutation : 32,0 %** — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `6d61377f` (base `origin/develop`)
+- Projets de tests : `mss.mail.application.tests` (en partie : 9 classes de tests liées aux fichiers mutés ; un test d'une autre classe peut voir un survivant), `mss.mail.infrastructure.tests` (entier). Tests d'intégration non joués
+- Code muté : les méthodes que le correctif touche, pas le reste des fichiers
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 549 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Application/Services/Implementation/SemanticSearchService.cs` | 54 | 30 | 0 | 64,3 % | 10 |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.Criteria.cs` | 0 | 0 | 2 | 0,0 % | 2 |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs` | 1 | 0 | 85 | 1,2 % | 58 |
+
+Score nul sur peu de mutants, à lire avec prudence : `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.Criteria.cs`.
+
+Sans mutant jouable (rien que Stryker sache muter, ou tout filtré, statique ou non compilable) : `src/Application/Models/EmailContentWithEmbedding.cs`, `src/Application/Models/SemanticSearchResult.cs`, `src/Application/Services/Repository/ISemanticSearchRepository.cs`, `src/Infrastructure/Repositories/MailDb/VectorIndexSchema.cs`.
+
+Mutants non compilables, retirés par Stryker avec ceux de leur méthode, donc jamais joués : `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs` (45).
+
+### Survivants sur les lignes modifiées
+
+Changements non vus par `mss.mail.application.tests`, `mss.mail.infrastructure.tests`, chacun joué contre le seul projet de tests de sa couche. Un test d'intégration peut les voir : il n'est pas joué ici.
+
+| Site | Statut | Mutateur | Avant → après |
+|---|---|---|---|
+| `src/Application/Services/Implementation/SemanticSearchService.cs:104` | Survived | Linq method mutation (Min() to Max()) | `Math.Min` → `Math.Max` |
+| `src/Application/Services/Implementation/SemanticSearchService.cs:104` | Survived | Arithmetic mutation | `pageEnd + 1` → `pageEnd - 1` |
+| `src/Application/Services/Implementation/SemanticSearchService.cs:158` | Survived | Arithmetic mutation | `options.Offset + options.MaxResults` → `options.Offset - options.MaxResults` |
+| `src/Application/Services/Implementation/SemanticSearchService.cs:160` | Survived | Arithmetic mutation | `pageEnd + 1` → `pageEnd - 1` |
+| `src/Application/Services/Implementation/SemanticSearchService.cs:162` | Survived | Statement mutation | `window.Capped(filterResults.Count, page…` → `;` |
+| `src/Application/Services/Implementation/SemanticSearchService.cs:184` | Survived | Arithmetic mutation | `…esults) * 2` → `…esults) / 2` |
+| `src/Application/Services/Implementation/SemanticSearchService.cs:184` | Survived | Arithmetic mutation | `options.Offset + options.MaxResults` → `options.Offset - options.MaxResults` |
+| `src/Application/Services/Implementation/SemanticSearchService.cs:654` | Survived | Linq method mutation (ThenBy() to ThenByDescending()) | `… .ThenBy` → `… .ThenByDescending` |
+| `src/Application/Services/Implementation/SemanticSearchService.cs:654` | Survived | Linq method mutation (ThenByDescending() to ThenBy()) | `… .ThenByDescending` → `… .ThenBy` |
+| `src/Application/Services/Implementation/SemanticSearchService.cs:654` | Survived | Linq method mutation (ThenByDescending() to ThenBy()) | `… .ThenByDescending` → `… .ThenBy` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.Criteria.cs:31` | NoCoverage | Equality mutation | `filters is null` → `filters is not null` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.Criteria.cs:32` | NoCoverage | Block removal mutation | `{ return mails; }` → `{}` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:213` | NoCoverage | Object initializer mutation | `…torHit { Uid = m.Uid, FolderPath = m.F…` → `…torHit {}` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:230` | NoCoverage | Linq method mutation (Take() to Skip()) | `…rPath) .Take` → `…rPath) .Skip` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:230` | NoCoverage | Linq method mutation (ThenBy() to ThenByDescending()) | `… .ThenBy` → `… .ThenByDescending` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:230` | NoCoverage | Linq method mutation (ThenByDescending() to ThenBy()) | `… .ThenByDescending` → `… .ThenBy` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:230` | NoCoverage | Linq method mutation (ThenByDescending() to ThenBy()) | `… .ThenByDescending` → `… .ThenBy` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:230` | NoCoverage | Linq method mutation (ThenBy() to ThenByDescending()) | `… .ThenBy` → `… .ThenByDescending` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:230` | NoCoverage | Linq method mutation (OrderBy() to OrderByDescending()) | `hits .OrderBy` → `hits .OrderByDescending` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:232` | NoCoverage | Equality mutation | `h.SentDate == null` → `h.SentDate != null` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:239` | NoCoverage | Linq method mutation (TakeWhile() to SkipWhile()) | `rows.TakeWhile` → `rows.SkipWhile` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:239` | NoCoverage | Equality mutation | `h.Distance <= search.MaxDistance` → `h.Distance > search.MaxDistance` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:239` | NoCoverage | Equality mutation | `h.Distance <= search.MaxDistance` → `h.Distance < search.MaxDistance` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:245` | NoCoverage | Null coalescing mutation (remove left) | `hit.FolderPath ?? string.Empty` → `string.Empty` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:245` | NoCoverage | String mutation | `string.Empty` → `"Stryker was here!"` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:313` | NoCoverage | Object initializer mutation | `…torHit { Uid = g.Key.Uid, FolderPath =…` → `…torHit {}` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:313` | NoCoverage | Linq method mutation (Min() to Max()) | `g.Min` → `g.Max` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:348` | NoCoverage | Conditional (true) mutation | `search.Filters is null ? search.MaxResu…` → `(true?search.MaxResults :VectorIndexSch…` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:348` | NoCoverage | Conditional (false) mutation | `search.Filters is null ? search.MaxResu…` → `(false?search.MaxResults :VectorIndexSc…` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:348` | NoCoverage | Equality mutation | `search.Filters is null` → `search.Filters is not null` |
+| … | 40 de plus | | |
+
+Autres survivants (reste des méthodes touchées) : 47.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-628 --sync` — ne pas éditer à la main)*
@@ -328,4 +390,5 @@ Plans SQL après correctif :
 | /develop | ok | 1 h 38 min | 3 (56 s) | 8 (25 min 54 s) | — | api-mail 1B/6T, client-mobile 1B/1T, client-angular 1B/1T |
 | /review-code | ok | 3 min 20 s | — | — | — | — |
 | /sonar | ok | 59 min 32 s | 2 (3 min 45 s) | 10 (51 min 06 s) | 4 (2 min 34 s) | 2 itération(s), api-mail 2B/10T |
-| **Total cycle** | | **2 h 42 min** | **5 (4 min 41 s)** | **18 (1 h 17 min)** | **4 (2 min 34 s)** | |
+| /mutation | ok | 9 min 20 s | — | — | — | mutation ×1 (9 min 09 s) |
+| **Total cycle** | | **2 h 51 min** | **5 (4 min 41 s)** | **18 (1 h 17 min)** | **4 (2 min 34 s)** | |
