@@ -259,6 +259,44 @@ Plans SQL après correctif :
 - **client-mobile** : build vert, 2 612 tests verts.
 - **client-angular** : build et tests verts ; Nx a repris 12 projets sur 13 de son cache, leurs sources n'ayant pas changé.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — APPROVED
+
+- `approved at` : api-mail `8da149e8`, client-mobile `75ac875e`, client-angular `4bc0df89`.
+- Relecteur indépendant : agent `reviewer`. 0 bloquant, 7 suggestions.
+- `Serena : utilisé (9 recherches)`
+- Contrats (`contract_impact.py check`) : api-mcp aucun impact, client-mobile aucun impact, client-angular aucun impact.
+- Catalogue : E2E-SEARCH-017 et 018 présents en version 1. Aucun fichier de test au nom générique.
+
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| R1, message ancien trouvé (3 critères) | `AMailOlderThanEveryRecentMailOfTheCriterion_IsFound` | ancien code |
+| R1 et R2, mots coupés avant le critère (S1) | `MailsOlderThanManyMatchesThatBreakTheCriterion_AreAllFound` | mutation |
+| R3 et R5, pages et sélection complète | `PageAfterPage_EachResultComesOnce_AndTheFullSelectionIsTheSameSet` | ancien code |
+| R3, messages du même instant | `CriterionOnly_OnMailsOfTheSameInstant_PagesDoNotOverlap` | ancien code |
+| Critère seul, plus récent d'abord (S10) | `CriterionOnly_ReturnsTheMostRecentFirst` | mutation |
+| R4, proche trouvé et réponse complète (S4) | `ASimilarMailBehindCloserOnesThatBreakTheCriterion_IsFound_AndTheAnswerIsComplete` | ancien code |
+| R4, réponse signalée incomplète | `SimilarResults_SayTheyAreIncomplete_UntilTheLastOneIsRendered` | mutation |
+| Index vectoriel, au-delà et dans sa portée | `SemanticSearch_WithACriterion_BeyondTheReachOfTheIndex_LosesNoMail`, `…_WithinTheReachOfTheIndex_…` | mutation |
+| Index sans critère, incomplétude signalée | `SemanticSearch_AMailWhoseDocumentsFillTheReach_NeverClaimsACompleteAnswer` | commit précédent |
+| Règle permanente | `GeneratedMailboxes_WordsAndCriteria_FindEveryMail_OnlyThem_Once` | ancien code et mutations |
+
+#### Suggestions, non bloquantes
+
+- **S2** — le commentaire de l'index dit « tous les proches » ; le parcours est approché (rappel mesuré de 97,5 %).
+- **S3** — `UnreadPagesAsync` n'affirme pas que la dernière page se dit complète.
+- **S4** — deux commentaires périmés (`SemanticSearchService.cs:525`, voies exactes « every row of the folder »).
+- **S6** — les e2e 017 et 018 comptent les messages plus récents sans vérifier leur date.
+- **S7** — critère seul : les messages sans date passent en premier (préexistant).
+
+#### Arbitrage humain
+
+- **S1** — sans critère, un message aux très nombreux documents proches peut empêcher « Voir plus » d'avancer, la réponse
+  restant signalée incomplète. Préexistant, rare, hors périmètre. Recommandation : une task séparée par `/po`.
+- **S5** — vitesse : plus du double d'avant sur la première page avec un critère large, et avec un critère rare pour un mot
+  rare. Recommandation : accepter, l'ancienne réponse était incomplète et le temps reste sous 0,5 s.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-628 --sync` — ne pas éditer à la main)*
@@ -267,4 +305,5 @@ Plans SQL après correctif :
 |---|---|---|---|---|---|---|
 | /start | ok | 35 s | — | — | — | — |
 | /develop | ok | 1 h 38 min | 3 (56 s) | 8 (25 min 54 s) | — | api-mail 1B/6T, client-mobile 1B/1T, client-angular 1B/1T |
-| **Total cycle** | | **1 h 39 min** | **3 (56 s)** | **8 (25 min 54 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 3 min 20 s | — | — | — | — |
+| **Total cycle** | | **1 h 42 min** | **3 (56 s)** | **8 (25 min 54 s)** | **0 (0.0 s)** | |
