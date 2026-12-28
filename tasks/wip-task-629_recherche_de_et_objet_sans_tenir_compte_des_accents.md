@@ -145,3 +145,22 @@ d'échographie », depuis un compte dont le nom porte un accent.
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : oui — données lues dans la base de la boîte, inchangée
 - **AIPD / impact RGPD** : inchangé — mêmes données, mêmes personnes
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-626-… (task-626 en done-) → develop @1caffbf1 ;
+> `client-mobile` fix/hpf-task-626-… (task-626 en done-) → develop @25fc8c7b ;
+> `dtos-mss` fix/hpf-task-626-… (task-626 en done-) → develop @5d39b2ab ;
+> `client-angular` fix/hpf-task-626-… (task-626 en done-) → feature/nova-mss-weda-integration @72f48c74.
+
+- `api-mail` (pushed) : fix/hpf-task-629-recherche-de-et-objet-sans-tenir-compte — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-629-recherche-de-et-objet-sans-tenir-compte
+- `client-mobile` (pushed) : fix/hpf-task-629-recherche-de-et-objet-sans-tenir-compte — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-629-recherche-de-et-objet-sans-tenir-compte
+- `client-angular` (pushed, TFS) : fix/hpf-task-629-recherche-de-et-objet-sans-tenir-compte — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-629 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 44 s | — | — | — | — |
+| **Total cycle** | | **44 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |

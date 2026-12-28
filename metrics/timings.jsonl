@@ -19409,6 +19409,7 @@
 {"ts":"2026-12-28T03:23:26+01:00","run_id":"-","type":"step","task":"e2e-nuit-2026-12-28","step":"e2e-nuit","status":"ok","note":"verdict vert","iterations":null,"duration_ms":6019462}
 {"ts":"2026-12-28T10:19:59+01:00","run_id":"-","type":"step_start","task":"task-629","step":"start"}
 {"ts":"2026-12-28T10:19:50+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-628","step":"start"}
+{"ts":"2026-12-28T10:20:43+01:00","run_id":"-","type":"step","task":"task-629","step":"start","status":"ok","note":"","iterations":null,"duration_ms":44391}
 {"ts":"2026-12-28T10:20:25+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-628","step":"start","status":"ok","note":"","iterations":null,"duration_ms":35092}
 {"ts":"2026-12-28T10:20:40+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-628","step":"develop"}
 {"ts":"2026-12-28T10:26:01+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-628","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.integration.tests --filter FullyQualifiedName~SearchWordsAndCriterionIntegrationTests","duration_ms":71137,"exit_code":1}
