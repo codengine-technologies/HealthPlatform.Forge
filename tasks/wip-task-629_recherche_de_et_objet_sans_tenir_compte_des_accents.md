@@ -2,6 +2,7 @@
 
 **Repos**: api-mail, client-mobile, client-angular
 **Couloir**: forge-2
+**Synchronisations**: 1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
@@ -319,6 +320,26 @@ Suggestions, aucune bloquante :
 
 **Conflit à prévoir** avec task-628, dont les PR sont ouvertes : `SemanticSearchRepository.cs` et `e2e/scenarios.yml` côté api-mail,
 `e2e/specs/functional.spec.ts` côté client-mobile. La seconde des deux tasks mergées devra se synchroniser.
+
+### Passage 3 (synchronisation avec develop et feature/nova-mss-weda-integration, constatée au merge de task-628, 2026-12-28) — CHANGES REQUESTED
+
+Accord de l'humain le 2026-12-28 pour lancer la synchronisation.
+
+| Dépôt | Intégration | Fichiers en conflit | Commits arrivés |
+|---|---|---|---|
+| `api-mail` | `develop` `98179655` | `e2e/scenarios.yml`, `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs` | `98179655` (task-628), `6a3463a8` (task-627), `2d88760f` (task-625) |
+| `client-mobile` | `develop` `d84d02b0` | `e2e/specs/functional.spec.ts` | `d84d02b0` (task-628), `a56bee5e` (task-625) |
+| `client-angular` | `feature/nova-mss-weda-integration` `d4fc2f77` | aucun | `d4fc2f77` (task-628) |
+
+#### À corriger par la reprise
+
+- **S1 — synchroniser les trois dépôts.** Garder de task-628 : les critères écrits une seule fois (`InScope`), appliqués avant toute
+  limite à la recherche par critères, par mots et par sens, et l'ordre total des résultats. Garder de task-629 : De, À ou Cc, Objet et
+  nom du patient comparés normalisés, sur toutes ces recherches. Garder les scénarios E2E-SEARCH-017, 018 et 019.
+
+#### Arbitrage humain
+
+Aucun nouveau.
 
 ## Sonar log
 
