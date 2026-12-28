@@ -147,3 +147,21 @@ Le défaut n'est visible que si plus de 150 à 500 messages plus récents respec
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : oui — données lues dans la base de la boîte, inchangée
 - **AIPD / impact RGPD** : inchangé — mêmes données, mêmes personnes
+
+## Branches
+
+> **Pré-flight** : bascule de `api-mail` (task-625 en done-) → develop @1caffbf1 ; `client-mobile` (task-625 en done-)
+> → develop @25fc8c7b ; `client-angular` (task-625 en done-) → feature/nova-mss-weda-integration @72f48c74.
+
+- `api-mail` (pushed) : fix/hpf-task-628-recherche-mots-et-critere-sur-tout-l — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-628-recherche-mots-et-critere-sur-tout-l
+- `client-mobile` (pushed) : fix/hpf-task-628-recherche-mots-et-critere-sur-tout-l — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-628-recherche-mots-et-critere-sur-tout-l
+- `client-angular` (pushed, TFS) : fix/hpf-task-628-recherche-mots-et-critere-sur-tout-l — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-628 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 35 s | — | — | — | — |
+| **Total cycle** | | **35 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
