@@ -4613,9 +4613,9 @@ déplacer, lire et « non lu » laissaient encore l'ancien compteur, onze jours 
 - Avant de corriger un cache périmé, lister **tout ce qui change la donnée**, pas le seul geste signalé :
   `grep -rnE "(AddFlags|RemoveFlags|MoveTo|CopyTo|Expunge|Append|Store)Async\(" src` pour un compteur IMAP. Chaque site
   est corrigé, ou écarté par écrit.
-- Un champ dont la valeur dépend d'un **autre** message (une copie tue par son original, task-626) ne se garde pas dans le
-  contenu en cache : aucun geste sur l'autre message n'évince celui-ci. Il se relit à chaque lecture
-  (`RefreshBiologyAckSilenceAsync`). Le test garde le contenu en cache, agit sur l'autre message, puis relit.
+- Un champ dont la valeur dépend d'un **autre** message ne se garde pas dans le contenu en cache : aucun geste sur l'autre
+  message n'évince celui-ci. Il se relit à chaque lecture. Le test garde le contenu en cache, agit sur l'autre message, puis
+  relit.
 - Un nouveau geste qui change le contenu ou les non-lus d'un dossier joue son ordre IMAP, sous le verrou de session, dans
   `MailCacheEviction.ForgetFolderTreeAfterAsync` (en plus de `RemoveFolderListingEntriesAsync`). L'arbre est retiré au
   succès **et** quand la connexion tombe, car le serveur a pu exécuter l'ordre. Il reste quand le serveur a répondu non.
@@ -4669,7 +4669,7 @@ liste ; `APageOfTwentyFiveMails_CostsAsManySqlCommandsAsAPageOfOne`, rouge sur u
 
 ## regle-sql-reemployee-se-charge-une-fois — une règle EF employée plusieurs fois dans une requête se lit une fois, puis se filtre
 
-**Occurrences : 1** (task-626)
+**Occurrences : 1** (task-626, abandonnée le 2026-12-28 ; mesure toujours valable)
 
 La règle « ce compte rendu réclame encore » était juste et écrite une seule fois en C#, mais EF la recopiait à chaque emploi.
 « En retard » l'emploie trois fois. Sur 12 000 messages, « Pour moi » passait de 0,2 s à 2,3 s : au-delà d'un coût estimé,
@@ -4686,23 +4686,18 @@ PostgreSQL compile la requête (JIT) avant de l'exécuter, et compilait ici 1 74
 
 ---
 
-## regle-de-reclamation-ecrite-une-fois — ce qui réclame un geste au médecin a une seule règle, lue partout
+## lien-de-doublon-ou-de-version — `DuplicateOfId` ne veut pas dire « copie »
 
-**Occurrences : 1** (task-626)
+**Occurrences : 1** (task-626, abandonnée le 2026-12-28 ; constat toujours vrai)
 
-La puce « Bio à acquitter » écartait les copies et les anciennes versions ; « Traité », la ligne, l'anneau et l'avancement ne
-le faisaient pas. Le médecin acquittait un résultat, et l'autre courrier restait « À traiter » avec un refus 409 sans issue.
+La réception pose `DuplicateOfId` sur une copie, et aussi sur une **ancienne version arrivée après** la nouvelle (même
+`SetId`, autre `Version`). Le contenu de deux CDA n'est pas comparé : un compte rendu corrigé sans changer de version passe
+pour une copie.
 
 **Consigne** :
-- « Reste à acquitter » se lit dans `BiologyAckClaims`, jamais dans une condition recopiée (signalé, non résolu…).
-- Taire un exemplaire exige qu'un **autre** soit pris en compte : résolu, ou en place et capable de réclamer. Un résultat
-  signalé ne devient jamais muet.
-- Un nouvel affichage de cet état entre dans le test de parité, avec ses cas A à J.
-- `DuplicateOfId` ne veut pas dire « copie ». La réception le pose aussi sur une **ancienne version arrivée après** la
-  nouvelle (même `SetId`, autre `Version`). Un code qui raisonne sur les copies distingue les deux, et ses tests font
-  arriver les versions dans le désordre, par la vraie réception, au lieu de poser le lien en base.
-
-**Preuve** : `FolderOperationsEndToEndTests.BiologyClaims.cs`, rouge pour chacun des quatre anciens calculs remis en place.
+- Un code qui raisonne sur les copies distingue les deux cas, et ses tests font arriver les versions dans le désordre, par la
+  vraie réception, au lieu de poser le lien en base.
+- Ne jamais taire un résultat à acquitter sur la seule foi de ce lien.
 
 ---
 
