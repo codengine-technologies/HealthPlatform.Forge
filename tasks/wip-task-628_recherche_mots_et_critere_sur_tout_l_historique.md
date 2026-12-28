@@ -394,6 +394,37 @@ Autres survivants (reste des méthodes touchées) : 47.
 - `ng lint` : 0 erreur, 0 avertissement. Aucun correctif, aucun commit. Itérations : 0 / 5.
 - Le seul fichier touché, `e2e/specs/functional.spec.ts`, est hors du périmètre d'`ng lint` (`src/**`) ; il compile (`tsc`).
 
+## E2E log
+
+Socle + 2 scénarios créés — E2E-SEARCH-017, E2E-SEARCH-018.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 4 min 2 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 4 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 59 s |
+
+- Phases : mobile — montage 141 s, suite 54 s, parité 1 s, démontage 2 s ; angular — suite 96 s, parité 1 s.
+- Code joué : api-mail `6d61377f`, client-mobile `75ac875e`, client-angular `4bc0df89`.
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task
+- Quarantaines : aucune
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel). L'outil a signalé quatre ports encore occupés à la
+  seconde du démontage ; ils étaient libres au contrôle suivant.
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-SEARCH-017 | 1 | headless | Des mots et un critère trouvent un message plus ancien que les messages récents du critère | ✅ | ✅ |
+| E2E-SEARCH-018 | 1 | headless | Avec un critère, « Voir plus » et « Sélectionner tous les résultats » désignent les mêmes messages | ✅ | — |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-628 --sync` — ne pas éditer à la main)*
@@ -407,6 +438,7 @@ Autres survivants (reste des méthodes touchées) : 47.
 | /mutation | ok | 9 min 20 s | — | — | — | mutation ×1 (9 min 09 s) |
 | /lint-angular | ok | 1 min 14 s | — | — | — | — |
 | /lint-mobile | ok | 31 s | — | — | — | — |
-| **Total cycle** | | **2 h 53 min** | **5 (4 min 41 s)** | **18 (1 h 17 min)** | **4 (2 min 34 s)** | |
+| /e2e | ok | 9 min 51 s | — | — | — | e2e ×2 (4 min 03 s) |
+| **Total cycle** | | **3 h 03 min** | **5 (4 min 41 s)** | **18 (1 h 17 min)** | **4 (2 min 34 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 10 s)
