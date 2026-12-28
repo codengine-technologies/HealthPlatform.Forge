@@ -4703,3 +4703,28 @@ le faisaient pas. Le médecin acquittait un résultat, et l'autre courrier resta
   arriver les versions dans le désordre, par la vraie réception, au lieu de poser le lien en base.
 
 **Preuve** : `FolderOperationsEndToEndTests.BiologyClaims.cs`, rouge pour chacun des quatre anciens calculs remis en place.
+
+---
+
+## limite-avant-croisement — une limite posée avant un croisement cache des résultats
+
+**Occurrences : 1** (task-628)
+
+La recherche lisait les messages les plus récents du critère (dix fois la fin de la page), puis ne gardait que ceux qui
+portaient les mots. Un message plus ancien n'était jamais lu : « Aucun résultat » alors qu'il existe. La fenêtre grandissait
+à chaque page, donc l'ordre changeait : « Voir plus » répétait un message et en sautait un autre.
+
+**Consigne** :
+- `Take`, `LIMIT` et le parcours d'un index vectoriel viennent **après** toutes les conditions, dans la même requête. Deux
+  listes bornées ne se croisent jamais en mémoire.
+- Quand la limite ne peut pas venir après (index HNSW), le code vérifie que la coupe n'a rien pu perdre. Sinon, il répond par
+  la voie exacte. Ce choix ne dépend pas de la page demandée.
+- Une liste paginée a un ordre total : départager les égalités (date, puis uid) dans le SQL **et** en mémoire.
+- Un test de recherche ou de liste **dépasse** chaque borne du code. Avec de petites boîtes, tout était vert.
+- Appliquer le critère d'abord coûte : mesurer avant et après sur 10 000 messages, critère large et critère rare.
+- Dédoublonner une liste bornée la raccourcit : l'appelant qui déduit « il y en a peut-être d'autres » d'une liste pleine ne
+  le voit plus. Garder le nombre lu, ou porter l'information à part.
+- Un seuil sur une distance vectorielle se vérifie sur les lignes rendues, pas dans le `WHERE` : PostgreSQL l'applique avant
+  la jointure et calcule la distance de toute la boîte (718 ms contre 422 ms).
+
+**Preuve** : `SearchWordsAndCriterionIntegrationTests`, 9 cas sur 12 rouges sur l'ancien code, les 3 autres par mutation.

@@ -164,4 +164,5 @@ Le défaut n'est visible que si plus de 150 à 500 messages plus récents respec
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 35 s | — | — | — | — |
-| **Total cycle** | | **35 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 38 min | 3 (56 s) | 8 (25 min 54 s) | — | api-mail 1B/6T, client-mobile 1B/1T, client-angular 1B/1T |
+| **Total cycle** | | **1 h 39 min** | **3 (56 s)** | **8 (25 min 54 s)** | **0 (0.0 s)** | |
