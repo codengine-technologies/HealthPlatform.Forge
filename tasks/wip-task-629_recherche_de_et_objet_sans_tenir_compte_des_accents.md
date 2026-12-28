@@ -156,6 +156,112 @@ d'échographie », depuis un compte dont le nom porte un accent.
 - `client-mobile` (pushed) : fix/hpf-task-629-recherche-de-et-objet-sans-tenir-compte — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-629-recherche-de-et-objet-sans-tenir-compte
 - `client-angular` (pushed, TFS) : fix/hpf-task-629-recherche-de-et-objet-sans-tenir-compte — depuis feature/nova-mss-weda-integration
 
+## Develop log
+
+**Couloir** : forge-2. **Reprises** : 0.
+
+**Ce qui change** : De, À / Cc, Objet et le nom ou prénom du patient passent par une seule comparaison (`Holds`,
+`SemanticSearchRepository.TypedCriteria.cs`). Les deux côtés sont normalisés par la fonction SQL `search_normalize`, leurs
+espaces réduits, et le texte tapé est cherché d'un seul tenant. Ni contrat, ni migration, ni écran modifiés.
+
+| Dépôt | Commits |
+|---|---|
+| `api-mail` | `de066e7e` correctif et tests ; `68f7e2cf` passe qualité |
+| `client-mobile` | `73033aa2` scénario E2E-SEARCH-019 |
+| `client-angular` | `03ab9e76` scénario E2E-SEARCH-019 |
+
+- **Suites** : api-mail build 0 erreur, 9 786 tests verts, 20 sautés (mesures à la demande et tests sous condition, dont la mesure de cette task) ; client-mobile build et 2 612 tests verts ; client-angular build et tests verts.
+- **Contrat** (`contract_impact.py check`) : `api-mcp` aucun impact ; `client-mobile` aucun impact (avertissement : 14 champs
+  lus absents d'origin/develop, lecture tolérante) ; `client-angular` aucun impact (même avertissement, 13 champs).
+- Serena : non utilisé, repli git grep.
+- frontend-design : sans objet (aucun gabarit, style ni libellé modifié).
+
+### Preuves rouges (règle 1b)
+
+- **Intégration, de bout en bout** (`SearchTypedCriteriaIntegrationTests`, vraie route `POST /api/v1/search/semantic`,
+  PostgreSQL réel, lecture des `hits`) : 11 tests joués deux fois, texte cherchable construit puis absent. Sur le code
+  d'avant : **22 rouges sur 22**. Après : 22 verts.
+- **Test permanent** : 250 critères générés, graine fixe 629, attendu calculé par le test. Garde : plus de 80 critères
+  doivent échapper au texte brut, sinon le test échoue.
+- **E2E-SEARCH-019**, backend non corrigé : rouge sur les deux clients (0 message au lieu de 1). Backend corrigé : vert sur les deux.
+- **Épreuve du 2026-12-27 rejouée sur ses huit graines**, dans une copie jetable : les huit montrent l'écart R4 sans le
+  correctif, aucune avec. En plus, trois tirages libres de 60 s (151 cas, 42 vérifications de R4) : aucun écart R4. Les écarts
+  R3 et R5 de ces tirages sont les constats E5 et E4 de la campagne, hors de cette task. Les huit graines ont été rejouées sur
+  la forme finale du correctif, après la passe qualité : aucun écart.
+
+### Mutations (9 sur 9 vues rouges)
+
+| Mutation | Rouges |
+|---|---|
+| Jokers `%` `_` `\` non échappés (R4) | 4 |
+| Mots dans l'ordre, plus d'un seul tenant (R4) | 6 |
+| Espaces insécables oubliés (R1) | 4 |
+| Présélection prise pour réponse, champ non vérifié | 10 |
+| Texte tapé non normalisé (R1 à R3) | 16 |
+| Champ non normalisé (R1 à R3) | 10 |
+| Présélection par le motif brut d'espaces | 2 |
+| Nom de l'expéditeur oublié dans De | 4 |
+| Champ d'espaces pris pour un critère (R5) | 18 |
+
+### Vitesse, 12 000 messages (vraie route, médiane / p95 en ms, 25 appels)
+
+Mesure rejouable : `SearchTypedCriteriaCostTests`, `MSS_MEASURE_TYPED_CRITERIA=1`.
+
+| Critère | Avant, colonne absente | Après, colonne absente | Avant, colonne construite | Après, colonne construite |
+|---|---|---|---|---|
+| Objet, un mot rare | 45,2 / 58,6 | **104,5** / 113,3 (×2,3) | 43,9 | 5,2 / 5,8 |
+| Objet, deux mots rares | 50,2 / 54,4 | **103,9** / 117,8 (×2,1) | 46,9 | 5,7 / 6,3 |
+| Objet, trois mots courants | 53,7 / 60,3 | **123,3** / 131,4 (×2,3) | 52,2 | 77,4 / 79,2 (×1,5) |
+| De, un nom | 48,7 / 77,5 | **160,0** / 173,1 (×3,3) | 65,9 | 9,2 / 10,1 |
+| De, une adresse | 81,5 / 100,1 | 161,2 / 172,6 (×2,0) | 80,1 | 9,1 / 10,1 |
+| À ou Cc, une adresse | 86,6 / 99,4 | 97,6 / 143,5 | 84,6 | 93,9 / 157,2 |
+
+> ⚠️ **À signaler en tête de la PR** : tant que la colonne `SearchText` n'est pas construite, une recherche par Objet ou par De
+> prend de 2 à 3,3 fois le temps d'avant (au plus 160 ms de médiane). C'est passager : la première recherche par Objet ou par
+> De lance désormais la construction, comme le fait déjà la recherche par mots. Ensuite, elle est 7 à 9 fois plus rapide
+> qu'avant, sauf pour des mots portés par un message sur quatre (×1,5 plus lent).
+
+Plans SQL (`auto_explain`), Objet, un mot rare :
+
+```
+AVANT — duration: 40.403 ms
+WHERE m."FolderPath" = $1 AND m."Subject" IS NOT NULL AND m."Subject" ILIKE $2 ESCAPE '\'
+  ->  Seq Scan on "Mails" m (actual time=3.632..40.321 rows=12)   Rows Removed by Filter: 11988
+
+APRÈS, colonne absente — duration: 99.436 ms
+WHERE m."FolderPath" = $1 AND public.search_normalize(m."Subject") LIKE $2 ESCAPE '\'
+  ->  Seq Scan on "Mails" m (actual time=11.332..99.375 rows=12)   Rows Removed by Filter: 11988
+
+APRÈS, colonne construite — duration: 0.290 ms
+WHERE m."FolderPath" = $1 AND m."Id" IN (SELECT x."Id" FROM "Mails" AS x WHERE x."SearchText" LIKE $2)
+  AND public.search_normalize(m."Subject") LIKE $3 ESCAPE '\'
+  ->  Bitmap Index Scan on "IX_Mails_SearchText" (actual time=0.111..0.112 rows=12)
+  ->  Index Scan using "PK_Mails" on "Mails" m (rows=1 loops=12)   Filter: search_normalize("Subject") ~~ '%resultat%'
+```
+
+Autres plans, colonne construite :
+
+```
+Objet, trois mots courants — duration: 75.862 ms : Seq Scan on "Mails" x (15.6 ms, 2 988 lignes gardées), puis "PK_Mails" ×2988
+À ou Cc, une adresse — duration: 66.152 ms : Seq Scan on "MailRecipients" (65.8 ms, 23 940 lignes écartées), aucun index sur l'adresse
+```
+
+### Passe qualité (`/simplify`)
+
+Appliqué : critères lus par leur texte et non par leur position, `MailPredicates.Or` réutilisé, bloc patient écrit une fois,
+SQL de présélection rangé dans `SearchTextSchema`, à côté de la colonne dont il dépend. Écarté : index sur l'adresse des
+destinataires (changement de schéma), chronométrage commun aux tests de mesure (hors du diff).
+
+### Constats voisins, hors périmètre
+
+- La **recherche de patients** (`PatientRepository`, `:189`, `:216`) et celle des **contacts** (`ContactRepository:319`)
+  comparent encore au texte brut par `ILike` : même défaut que celui-ci, sur d'autres écrans.
+- Les deux recherches vectorielles gardent un critère de nom de patient par `ILike`, que l'application ne passe jamais.
+
+### Préventions
+
+`conventions/csharp.md` (`texte-tape-compare-normalise`) et `conventions/e2e.md` (« Trous du filet », E2E-SEARCH-019).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-629 --sync` — ne pas éditer à la main)*
@@ -163,4 +269,7 @@ d'échographie », depuis un compte dont le nom porte un accent.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 44 s | — | — | — | — |
-| **Total cycle** | | **44 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 43 min | 11 (5 min 09 s) | 11 (55 min 20 s) | — | api-mail 9B/9T, client-mobile 1B/1T, client-angular 1B/1T |
+| **Total cycle** | | **1 h 44 min** | **11 (5 min 09 s)** | **11 (55 min 20 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : restore ×1 (8.0 s)

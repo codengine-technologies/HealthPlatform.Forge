@@ -4703,3 +4703,23 @@ le faisaient pas. Le médecin acquittait un résultat, et l'autre courrier resta
   arriver les versions dans le désordre, par la vraie réception, au lieu de poser le lien en base.
 
 **Preuve** : `FolderOperationsEndToEndTests.BiologyClaims.cs`, rouge pour chacun des quatre anciens calculs remis en place.
+
+---
+
+## texte-tape-compare-normalise — un texte tapé se compare par `search_normalize`, jamais par `ILike` sur le texte brut
+
+**Occurrences : 1** (task-629)
+
+`ILike` ignore la casse, pas les accents ni les espaces : « resultat » ne trouvait pas « Résultat », sans un mot au médecin.
+
+**Consigne** :
+- Un critère tapé (objet, nom, adresse, patient) passe par `public.search_normalize` **des deux côtés**, puis par la
+  comparaison unique `Holds` de `SemanticSearchRepository.TypedCriteria.cs`. Pas de seconde règle à côté.
+- L'ordre compte : normaliser en base **d'abord**, échapper les jokers `LIKE` **ensuite**. `unaccent` change `％` en `%`
+  et `＿` en `_` : échappés avant, ils redeviennent des jokers.
+- `\s` de PostgreSQL ignore l'espace insécable (U+00A0, U+202F, U+2007) : écrire la classe d'espaces en toutes lettres.
+- Un champ rempli d'espaces est un champ vide, jamais un critère qui ne trouve rien.
+- La colonne générée `SearchText` présélectionne par son index ; le champ visé est vérifié ensuite, car elle mêle objet et
+  expéditeur. Tant qu'elle n'est pas construite, la recherche lit les champs et reste juste.
+
+**Preuve** : `SearchTypedCriteriaIntegrationTests`, 22 cas rouges sur l'ancien code, colonne construite et absente.
