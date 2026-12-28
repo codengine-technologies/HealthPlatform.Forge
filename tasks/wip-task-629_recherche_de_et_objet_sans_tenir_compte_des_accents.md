@@ -181,6 +181,8 @@ espaces réduits, et le texte tapé est cherché d'un seul tenant. Ni contrat, n
 - **Intégration, de bout en bout** (`SearchTypedCriteriaIntegrationTests`, vraie route `POST /api/v1/search/semantic`,
   PostgreSQL réel, lecture des `hits`) : 11 tests joués deux fois, texte cherchable construit puis absent. Sur le code
   d'avant : **22 rouges sur 22**. Après : 22 verts.
+- **Construction du texte cherchable** lancée par la première recherche par critère : test ajouté après `/mutation`, vu rouge
+  sans le lancement.
 - **Test permanent** : 250 critères générés, graine fixe 629, attendu calculé par le test. Garde : plus de 80 critères
   doivent échapper au texte brut, sinon le test échoue.
 - **E2E-SEARCH-019**, backend non corrigé : rouge sur les deux clients (0 message au lieu de 1). Backend corrigé : vert sur les deux.
@@ -319,6 +321,67 @@ La baseline est la dernière analyse du serveur de ce couloir, celle d'une task 
 | Duplication | 0,2 % | 0,2 % | 0 pt |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
 
+## Mutation log
+
+**Mutation : 25,6 %** — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `68f7e2cf` (base `origin/develop`)
+- Projets de tests : `mss.mail.application.tests` (en partie : 1 classe de tests liées aux fichiers mutés ; un test d'une autre classe peut voir un survivant), `mss.mail.infrastructure.tests` (entier). Tests d'intégration non joués
+- Code muté : les méthodes que le correctif touche, pas le reste des fichiers
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 472 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Application/Helpers/SearchQueryHelper.cs` | 5 | 0 | 0 | 100,0 % | 0 |
+| `src/Infrastructure/Repositories/MailDb/SearchTextSchema.cs` | 0 | 0 | 1 | 0,0 % | 0 |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.TypedCriteria.cs` | 6 | 0 | 23 | 20,7 % | 23 |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs` | 0 | 0 | 8 | 0,0 % | 1 |
+
+Score nul sur peu de mutants, à lire avec prudence : `src/Infrastructure/Repositories/MailDb/SearchTextSchema.cs`.
+
+Mutants non compilables, retirés par Stryker avec ceux de leur méthode, donc jamais joués : `src/Application/Helpers/SearchQueryHelper.cs` (1), `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.TypedCriteria.cs` (16), `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs` (27).
+
+Mutants statiques, hors score (verdict instable) : `src/Infrastructure/Repositories/MailDb/SearchTextSchema.cs` (1).
+
+**Lecture** : ce code compose du SQL, que seuls les tests d'intégration vérifient (12 tests, et 9 mutations écrites à la main
+toutes vues rouges, `## Develop log`). Un survivant était un vrai manque, intégration comprise : ligne 132, le lancement de la
+construction du texte cherchable. Test ajouté après la mesure, vu rouge sans ce lancement :
+`SearchTypedCriteriaIntegrationTests.FirstTypedCriterion_StartsBuildingTheSearchText`.
+
+### Survivants sur les lignes modifiées
+
+Changements non vus par `mss.mail.application.tests`, `mss.mail.infrastructure.tests`, chacun joué contre le seul projet de tests de sa couche. Un test d'intégration peut les voir : il n'est pas joué ici.
+
+| Site | Statut | Mutateur | Avant → après |
+|---|---|---|---|
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.TypedCriteria.cs:51` | NoCoverage | Conditional (true) mutation | `string.IsNullOrWhiteSpace(typed) ? null…` → `(true?null :read[typed])` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.TypedCriteria.cs:51` | NoCoverage | Conditional (false) mutation | `string.IsNullOrWhiteSpace(typed) ? null…` → `(false?null :read[typed])` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.TypedCriteria.cs:51` | NoCoverage | String mutation | `string.IsNullOrWhiteSpace(typed)` → `(typed!=null)` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.TypedCriteria.cs:51` | NoCoverage | String mutation | `string.IsNullOrWhiteSpace(typed)` → `(typed!="")` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.TypedCriteria.cs:51` | NoCoverage | String mutation | `string.IsNullOrWhiteSpace(typed)` → `(typed.Trim()!="")` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.TypedCriteria.cs:63` | NoCoverage | LogicalNotExpression to un-LogicalNotExpression mutation | `!string.IsNullOrWhiteSpace(t)` → `string.IsNullOrWhiteSpace(t)` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.TypedCriteria.cs:63` | NoCoverage | String mutation | `string.IsNullOrWhiteSpace(t)` → `(t!=null)` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.TypedCriteria.cs:63` | NoCoverage | String mutation | `string.IsNullOrWhiteSpace(t)` → `(t!="")` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.TypedCriteria.cs:63` | NoCoverage | String mutation | `string.IsNullOrWhiteSpace(t)` → `(t.Trim()!="")` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.TypedCriteria.cs:64` | NoCoverage | Conditional (true) mutation | `typed.Length == 0 ? [] : await db.Datab…` → `(true?[] :await db.Database.SqlQueryRaw…` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.TypedCriteria.cs:64` | NoCoverage | Conditional (false) mutation | `typed.Length == 0 ? [] : await db.Datab…` → `(false?[] :await db.Database.SqlQueryRa…` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.TypedCriteria.cs:64` | NoCoverage | Equality mutation | `typed.Length == 0` → `typed.Length != 0` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.TypedCriteria.cs:125` | NoCoverage | Equality mutation | `patterns.Length == 0` → `patterns.Length != 0` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.TypedCriteria.cs:126` | NoCoverage | Block removal mutation | `{ return query; }` → `{}` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.TypedCriteria.cs:130` | NoCoverage | LogicalNotExpression to un-LogicalNotExpression mutation | `!await SearchTextIndex.IsReadyAsync(db,…` → `await SearchTextIndex.IsReadyAsync(db, …` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.TypedCriteria.cs:132` | NoCoverage | Statement mutation | `StartBuildingSearchIndexes(db);` → `;` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.TypedCriteria.cs:137` | NoCoverage | Block removal mutation | `{ var candidates = db.Database.SqlQuery…` → `{}` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.TypedCriteria.cs:154` | NoCoverage | Conditional (true) mutation | `typed.HasSpaces ? text => EF.Functions.…` → `(true?text => EF.Functions.Like(MailDat…` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.TypedCriteria.cs:154` | NoCoverage | Conditional (false) mutation | `typed.HasSpaces ? text => EF.Functions.…` → `(false?text => EF.Functions.Like(MailDa…` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.TypedCriteria.cs:155` | NoCoverage | Logical mutation | `…Escape) && (EF.Functions.Like(MailData…` → `…Escape) \|\| (EF.Functions.Like(MailDa…` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.TypedCriteria.cs:156` | NoCoverage | Logical mutation | `…Escape) \|\| EF.Functions.Like( MailDa…` → `…Escape) && EF.Functions.Like( MailData…` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.TypedCriteria.cs:158` | NoCoverage | String mutation | `" "` → `""` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.TypedCriteria.cs:158` | NoCoverage | String mutation | `"g"` → `""` |
+| `src/Infrastructure/Repositories/MailDb/SemanticSearchRepository.cs:811` | NoCoverage | Block removal mutation | `{ query = await ApplyTypedCriteriaAsync…` → `{}` |
+
+Autres survivants (reste des méthodes touchées) : 8.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-629 --sync` — ne pas éditer à la main)*
@@ -329,6 +392,7 @@ La baseline est la dernière analyse du serveur de ce couloir, celle d'une task 
 | /develop | ok | 1 h 43 min | 11 (5 min 09 s) | 11 (55 min 20 s) | — | api-mail 9B/9T, client-mobile 1B/1T, client-angular 1B/1T |
 | /review-code | ok | 2 min 58 s | — | — | — | — |
 | /sonar | ok | 25 min 14 s | 1 (1 min 10 s) | 7 (47 min 31 s) | 2 (1 min 14 s) | 1 itération(s), api-mail 1B/7T |
-| **Total cycle** | | **2 h 12 min** | **12 (6 min 19 s)** | **18 (1 h 42 min)** | **2 (1 min 14 s)** | |
+| /mutation | ok | 8 min 13 s | — | — | — | mutation ×1 (7 min 53 s) |
+| **Total cycle** | | **2 h 20 min** | **12 (6 min 19 s)** | **18 (1 h 42 min)** | **2 (1 min 14 s)** | |
 
 Autres commandes mesurées : restore ×1 (8.0 s)
