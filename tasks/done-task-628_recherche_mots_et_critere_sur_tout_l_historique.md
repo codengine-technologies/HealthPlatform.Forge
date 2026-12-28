@@ -297,6 +297,14 @@ Plans SQL après correctif :
 - **S5** — vitesse : plus du double d'avant sur la première page avec un critère large, et avec un critère rare pour un mot
   rare. Recommandation : accepter, l'ancienne réponse était incomplète et le temps reste sous 0,5 s.
 
+### Passage 2 (validation finale) — APPROVED
+
+- Code relu depuis l'approbation : une ligne d'api-mail (`6d61377f`, `NearestAsync` statique). Clients inchangés. 0 bloquant.
+- Build + tests : vert de /sonar réutilisé (api-mail `6d61377f`), vert de /develop réutilisé (client-mobile `75ac875e`,
+  client-angular `4bc0df89`).
+- `Serena : utilisé (1 recherche)`. Contrats : aucun impact pour les trois consommateurs. E2e vert, socle + 017 et 018.
+- Branches à jour de leur base d'intégration : aucune fusion nécessaire.
+
 ## Sonar log
 
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 98,5 % (cible 95 %), 0 ligne neuve non couverte, 0 hotspot.
@@ -425,6 +433,14 @@ Socle + 2 scénarios créés — E2E-SEARCH-017, E2E-SEARCH-018.
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/460
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/170
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12914
+
+Label `awaiting-human-merge` sur les trois. Ordre de merge : api-mail d'abord.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-628 --sync` — ne pas éditer à la main)*
@@ -439,6 +455,7 @@ Socle + 2 scénarios créés — E2E-SEARCH-017, E2E-SEARCH-018.
 | /lint-angular | ok | 1 min 14 s | — | — | — | — |
 | /lint-mobile | ok | 31 s | — | — | — | — |
 | /e2e | ok | 9 min 51 s | — | — | — | e2e ×2 (4 min 03 s) |
-| **Total cycle** | | **3 h 03 min** | **5 (4 min 41 s)** | **18 (1 h 17 min)** | **4 (2 min 34 s)** | |
+| /review | ok | 1 min 27 s | — | — | — | — |
+| **Total cycle** | | **3 h 04 min** | **5 (4 min 41 s)** | **18 (1 h 17 min)** | **4 (2 min 34 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 10 s)
