@@ -230,5 +230,5 @@
 | task-439 | archived (mergée) | Plein texte : accents, champs, tous les mots, tout l'historique (absorbe task-436) | RG-E022-01, 02, 03 |
 | task-440 | archived (mergée) | Sémantique : exacts d'abord, proches ensuite, seuil unique serveur | RG-E022-04 |
 | task-628 | archived (mergée) | Mots et critère dans la même requête, pagination stable, incomplétude signalée, E2E-SEARCH-017 et 018 | RG-E022-03 |
-| task-629 | done (PRs ouvertes) | De, À, Objet et patient insensibles aux accents, à la casse et aux espaces en trop, E2E-SEARCH-019 | RG-E022-01 |
+| task-629 | archived (mergée) | De, À, Objet et patient insensibles aux accents, à la casse et aux espaces en trop, E2E-SEARCH-019 | RG-E022-01 |
 | task-441 | retirée | Reprise par l'EPIC E023 : task-445 (weda2), task-450 (mobile) | RG-E022-04 (affichage) |
