@@ -1,6 +1,7 @@
 # task-629 — [BUG] « resultat » dans Objet ne trouve pas « Résultat »
 
 **Repos**: api-mail, client-mobile, client-angular
+**Couloir**: forge-2
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
