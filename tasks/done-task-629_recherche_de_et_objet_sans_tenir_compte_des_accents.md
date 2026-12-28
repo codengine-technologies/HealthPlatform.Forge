@@ -97,25 +97,25 @@ tests e2e.
 
 ## Definition of Done
 
-- [ ] Build et suite complète d'api-mail verts.
-- [ ] Test d'intégration de bout en bout pour `POST /api/v1/search/semantic` : « resultat » dans Objet rend le message
+- [x] Build et suite complète d'api-mail verts.
+- [x] Test d'intégration de bout en bout pour `POST /api/v1/search/semantic` : « resultat » dans Objet rend le message
       « Résultat … » dans `Hits`, et l'inverse ; un message d'un autre objet n'y est pas. Vu rouge (règle 1b).
-- [ ] Même test pour De, par le nom et par l'adresse, et pour l'adresse d'À ou Cc avec des espaces en trop. Vu rouge (règle 1b).
-- [ ] Même test pour les accents écrits autrement (R2), dans le texte tapé puis dans le message, pour les espaces en trop au
+- [x] Même test pour De, par le nom et par l'adresse, et pour l'adresse d'À ou Cc avec des espaces en trop. Vu rouge (règle 1b).
+- [x] Même test pour les accents écrits autrement (R2), dans le texte tapé puis dans le message, pour les espaces en trop au
       début, au milieu et à la fin, et pour « œ » (R3). Vu rouge, ou prouvé par mutation si le cas passait déjà.
-- [ ] Même test pour le nom et le prénom du patient (R6). Vu rouge (règle 1b).
-- [ ] Tests de R4 et R5 : « % » et « _ » cherchés tels quels ; un champ d'espaces ne filtre rien. Preuve par mutation si déjà verts.
-- [ ] La règle devient un test permanent : cas générés, réduits, graine fixe. L'épreuve rejouée sur les huit graines du
+- [x] Même test pour le nom et le prénom du patient (R6). Vu rouge (règle 1b).
+- [x] Tests de R4 et R5 : « % » et « _ » cherchés tels quels ; un champ d'espaces ne filtre rien. Preuve par mutation si déjà verts.
+- [x] La règle devient un test permanent : cas générés, réduits, graine fixe. L'épreuve rejouée sur les huit graines du
       tableau ne montre plus d'écart d'E2.
-- [ ] **Vitesse** : temps d'une recherche par Objet et par De mesuré avant et après, sur une boîte d'au moins 10 000 messages,
+- [x] **Vitesse** : temps d'une recherche par Objet et par De mesuré avant et après, sur une boîte d'au moins 10 000 messages,
       colonne `SearchText` construite puis absente. Mesures et plans SQL au `## Develop log`. Un temps après correctif supérieur
       au double d'avant est signalé en tête de la PR.
-- [ ] Scénario E2E-SEARCH-019 ajouté dans `Api/Mail/e2e/scenarios.yml`, `mobile: requis`, `angular: requis` : le critère Objet,
+- [x] Scénario E2E-SEARCH-019 ajouté dans `Api/Mail/e2e/scenarios.yml`, `mobile: requis`, `angular: requis` : le critère Objet,
       tapé sans accent, trouve un message dont l'objet est accentué.
-- [ ] Trou du filet : scénario prouvé rouge sur le bug non corrigé, ligne ajoutée dans `conventions/e2e.md`.
-- [ ] Prévention consignée dans `conventions/csharp.md` : un texte tapé par le médecin se compare par `search_normalize`, jamais
+- [x] Trou du filet : scénario prouvé rouge sur le bug non corrigé, ligne ajoutée dans `conventions/e2e.md`.
+- [x] Prévention consignée dans `conventions/csharp.md` : un texte tapé par le médecin se compare par `search_normalize`, jamais
       par `ILike` sur le texte brut.
-- [ ] Aucun critère tapé ni donnée de santé dans les logs. Trace de recherche inchangée, au nom de la personne réelle.
+- [x] Aucun critère tapé ni donnée de santé dans les logs. Trace de recherche inchangée, au nom de la personne réelle.
 
 ## Manual Test Plan
 
@@ -166,11 +166,11 @@ espaces réduits, et le texte tapé est cherché d'un seul tenant. Ni contrat, n
 
 | Dépôt | Commits |
 |---|---|
-| `api-mail` | `de066e7e` correctif et tests ; `68f7e2cf` passe qualité |
+| `api-mail` | `de066e7e` correctif et tests ; `68f7e2cf` passe qualité ; `a75e0e1c` test du lancement de la construction |
 | `client-mobile` | `73033aa2` scénario E2E-SEARCH-019 |
 | `client-angular` | `03ab9e76` scénario E2E-SEARCH-019 |
 
-- **Suites** : api-mail build 0 erreur, 9 786 tests verts, 20 sautés (mesures à la demande et tests sous condition, dont la mesure de cette task) ; client-mobile build et 2 612 tests verts ; client-angular build et tests verts.
+- **Suites** : api-mail build 0 erreur, 9 787 tests verts sur `a75e0e1c` (9 786 sur `68f7e2cf`, avant le dernier test), 20 sautés (mesures à la demande et tests sous condition, dont la mesure de cette task) ; client-mobile build et 2 612 tests verts ; client-angular build et tests verts.
 - **Contrat** (`contract_impact.py check`) : `api-mcp` aucun impact ; `client-mobile` aucun impact (avertissement : 14 champs
   lus absents d'origin/develop, lecture tolérante) ; `client-angular` aucun impact (même avertissement, 13 champs).
 - Serena : non utilisé, repli git grep.
@@ -181,7 +181,7 @@ espaces réduits, et le texte tapé est cherché d'un seul tenant. Ni contrat, n
 - **Intégration, de bout en bout** (`SearchTypedCriteriaIntegrationTests`, vraie route `POST /api/v1/search/semantic`,
   PostgreSQL réel, lecture des `hits`) : 11 tests joués deux fois, texte cherchable construit puis absent. Sur le code
   d'avant : **22 rouges sur 22**. Après : 22 verts.
-- **Construction du texte cherchable** lancée par la première recherche par critère : test ajouté après `/mutation`, vu rouge
+- **Construction du texte cherchable** lancée par la première recherche par Objet ou par De : test ajouté après `/mutation`, vu rouge
   sans le lancement.
 - **Test permanent** : 250 critères générés, graine fixe 629, attendu calculé par le test. Garde : plus de 80 critères
   doivent échapper au texte brut, sinon le test échoue.
@@ -295,6 +295,25 @@ Suggestions, aucune bloquante :
 - **S2, corrigée** : la ligne de `conventions/e2e.md` décrivait mal la cause du trou.
 - **S3, corrigée** : 161 ms de médiane au plus, et non 160.
 - **S4** : signalement de vitesse à recopier en tête de la PR api-mail.
+
+### Passage 2 (validation finale) — APPROVED
+
+`approved at` : api-mail `a75e0e1c`, client-mobile `73033aa2`, client-angular `03ab9e76`.
+Relecteur : agent `reviewer`. Serena : utilisé (2 recherches), complété par git grep.
+Build et tests : vert réutilisé sur les trois dépôts, même code exact. Aucun retard sur les branches d'intégration.
+Contrat : `api-mcp` aucun impact ; `client-mobile` aucun impact ; `client-angular` aucun impact.
+
+Diff depuis l'approbation : un test, `FirstTypedCriterion_StartsBuildingTheSearchText`. Il ne peut pas être vert sans le
+lancement de la construction, et il a été vu rouge. DoD tenue ; les huit graines rejouées sont déclarées au log, non vérifiables
+dans le dépôt.
+
+Suggestions, aucune bloquante :
+- **S1, non corrigée** : `await build` sans borne d'une minute (`SearchTypedCriteriaIntegrationTests.cs:142`), contrairement au
+  test voisin. En cas de blocage, le test échouerait plus tard. Le corriger ferait rejouer 40 minutes de suite.
+- **S2, S3, corrigées dans ce log** : construction lancée par Objet ou De seulement ; suite complète de `a75e0e1c` notée.
+
+**Conflit à prévoir** avec task-628, dont les PR sont ouvertes : `SemanticSearchRepository.cs` et `e2e/scenarios.yml` côté api-mail,
+`e2e/specs/functional.spec.ts` côté client-mobile. La seconde des deux tasks mergées devra se synchroniser.
 
 ## Sonar log
 
@@ -420,6 +439,14 @@ Socle + 1 scénario créé — E2E-SEARCH-019.
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/461
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/171
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12915
+
+Label `awaiting-human-merge` sur les trois. Ordre de merge : api-mail d'abord.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-629 --sync` — ne pas éditer à la main)*
@@ -434,6 +461,7 @@ Socle + 1 scénario créé — E2E-SEARCH-019.
 | /lint-angular | ok | 1 min 21 s | — | — | — | — |
 | /lint-mobile | ok | 35 s | — | — | — | — |
 | /e2e | ok | 10 min 03 s | — | — | — | e2e ×2 (2 min 53 s) |
-| **Total cycle** | | **2 h 32 min** | **15 (8 min 07 s)** | **21 (2 h 24 min)** | **2 (1 min 14 s)** | |
+| /review | ok | 1 min 48 s | — | — | — | — |
+| **Total cycle** | | **2 h 34 min** | **15 (8 min 07 s)** | **21 (2 h 24 min)** | **2 (1 min 14 s)** | |
 
 Autres commandes mesurées : lint ×2 (59 s), restore ×1 (8.0 s)
