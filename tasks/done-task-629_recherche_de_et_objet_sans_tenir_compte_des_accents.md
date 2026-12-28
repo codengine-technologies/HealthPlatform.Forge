@@ -156,6 +156,11 @@ d'échographie », depuis un compte dont le nom porte un accent.
 - `client-mobile` (pushed) : fix/hpf-task-629-recherche-de-et-objet-sans-tenir-compte — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-629-recherche-de-et-objet-sans-tenir-compte
 - `client-angular` (pushed, TFS) : fix/hpf-task-629-recherche-de-et-objet-sans-tenir-compte — depuis feature/nova-mss-weda-integration
 
+> **Recalage du 2026-12-28** : l'humain a rebasé `feature/nova-mss-weda-integration` (nouvelle tête `d956e386`). La branche
+> `client-angular` y est recalée par un commit de fusion : `03ab9e76` → `14aed19b`, sans push forcé. Le changement de la task est
+> identique. Rejoués sur la nouvelle base : build weda2, 2 686 tests weda2, 3 028 tests mss-lib, types du scénario e2e, verts.
+> `/e2e` non rejoué.
+
 ## Develop log
 
 **Couloir** : forge-2. **Reprises** : 0.

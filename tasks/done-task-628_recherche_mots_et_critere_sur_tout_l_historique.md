@@ -157,6 +157,11 @@ Le défaut n'est visible que si plus de 150 à 500 messages plus récents respec
 - `client-mobile` (pushed) : fix/hpf-task-628-recherche-mots-et-critere-sur-tout-l — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-628-recherche-mots-et-critere-sur-tout-l
 - `client-angular` (pushed, TFS) : fix/hpf-task-628-recherche-mots-et-critere-sur-tout-l — depuis feature/nova-mss-weda-integration
 
+> **Recalage du 2026-12-28** : l'humain a rebasé `feature/nova-mss-weda-integration` (nouvelle tête `d956e386`). La branche
+> `client-angular` y est recalée par un commit de fusion : `4bc0df89` → `6af9f00c`, sans push forcé. Le changement de la task est
+> identique. Rejoués sur la nouvelle base : build weda2, 2 686 tests weda2, 3 028 tests mss-lib, types du scénario e2e, verts.
+> `/e2e` non rejoué.
+
 ## Develop log
 
 **Cause corrigée.** Le critère et les mots passent dans la même requête, avant toute limite. Une seule écriture des critères
