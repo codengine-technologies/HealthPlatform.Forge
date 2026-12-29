@@ -124,7 +124,8 @@ Une fiche regroupe plusieurs scénarios ou fonctions. Repère, à ajuster : 15 �
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | skipped | 0.1 s | — | — | — | aucune voie touchée |
 | /review | ok | 3 min 39 s | 1 (22 s) | 2 (35 s) | — | api-mail 1B/2T |
-| **Total cycle** | | **12 min 06 s** | **3 (1 min 52 s)** | **7 (2 min 15 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 1 min 03 s | — | — | — | — |
+| **Total cycle** | | **13 min 10 s** | **3 (1 min 52 s)** | **7 (2 min 15 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (18 s)
 

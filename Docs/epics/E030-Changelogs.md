@@ -28,6 +28,38 @@
 - Tests antérieurs instables, à corriger à part : `LockImapClientAsync_WhenCancelledAsTheLockIsGranted_ReleasesItAndThrows` (course) et `Sanitize_AParseWithinTheBudget_IsAnalysed` (rouge sous couverture).
 - Défauts du produit lus dans le code, non corrigés ici : `NewMailNotifier.HandleAbnormalBiologyAsync` sans appelant ; mobile, « Nouveaux messages » affiché activé sans préférence enregistrée ; `MailHandlingQueries.WithoutAnomaly` retient les résultats en PDF ; `PendingDocuments` n'exclut pas les versions remplacées ; mobile, sensibilité de la recherche sans effet et retour haptique non conservé.
 
+### v0.2 — task-631 — La forge tient la documentation complète et à jour
+
+[HealthPlatform.Forge #4](https://github.com/codengine-technologies/HealthPlatform.Forge/pull/4), mergée le 2026-12-29 (squash `2c2bb8b7`). Plan de contrôle seul.
+
+#### Implémentation
+
+- `Tools/aide/` : `aide.py` (commandes `check` et `couverture`), `lecture.py`, `inventaire.py`, `fiches.py`, `couverture.json` (domaines, écrans par fiche, mises à l'écart avec raison).
+- `check --task` refuse une fiche que la task rend périmée et un scénario ajouté sans fiche. Un retard plus ancien est listé sans bloquer.
+
+#### Preuves et limites
+
+- 25 tests pour l'outil et 54 pour la nuit. 16 défauts plantés : 15 rouges, le 16e rouge après correction de son test.
+- Premier état : 210 éléments couverts, 180 écartés, 1 590 manquants.
+- « Couvert » veut dire que la fiche nomme l'élément, pas qu'elle l'explique bien. Un comportement changé sans nouvelle version de scénario échappe à l'outil : `/review` (4d) le juge.
+
+### v0.3 — task-633 — Fiches écrire, chercher, boîtes, réglages et sécurité
+
+[api-mail #464](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/464) et [HealthPlatform.Forge #5](https://github.com/codengine-technologies/HealthPlatform.Forge/pull/5) portent le label `awaiting-human-merge`. À merger ensemble.
+
+#### Implémentation
+
+- `Api/Mail/docs/aide/` : 20 fiches ajoutées, `reglages.md` complétée. Aucun code exécutable modifié, aucun impact sur les trois consommateurs du contrat.
+- Plan de contrôle : `Tools/aide/couverture.json` (fiches rattachées, une centaine de mises à l'écart avec raison), 7 consignes dans `conventions/aide.md`, 84 questions d'essai dans `Docs/audits/aide-ia/questions-task-633.json`.
+
+#### Preuves et limites
+
+- Build 0 erreur, 26 tests de format sur 26. Suite api-mail complète non jouée : seules des fiches changent (règle R6 de task-631). Sonar, mutation, lint et e2e sautés pour la même raison.
+- Couverture des neuf domaines de la task : 954 manques au départ, 0 à la fin, avec les règles de la PR #5.
+- Une reprise : la première revue a trouvé 26 affirmations fausses ou trompeuses, toutes corrigées. Deux phrases ont été affinées après la dernière relecture, vérifiées dans le code et signalées dans la PR.
+- 35 défauts du produit lus dans le code, non corrigés ici : `Docs/audits/aide-ia/defauts-task-633.md` (PR #5).
+- Les fiches `conversation` et `synthese-ia` de task-632 recoupent en partie celles-ci : à relire quand les deux seront mergées.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -37,12 +69,13 @@
 | `Api/Mail/docs/aide/` | Fiches publiées, une par sujet |
 | `Api/Mail/tests/mss.mail.api.tests/Documentation/` | Contrôle du format et des scénarios cités |
 | `conventions/aide.md` | Guide d'écriture et défauts trouvés |
+| `Tools/aide/` | Contrôle des fiches périmées et mesure de couverture |
 
 ---
 
 ## Annexe B — Inventaire fonctionnel daté (2026-12-29)
 
-Deux fiches, 15 scénarios du catalogue cités, 26 tests de format.
+Sur `develop` : deux fiches, 26 tests de format. Avec api-mail #464, non mergée : 22 fiches.
 
 ---
 
@@ -50,4 +83,6 @@ Deux fiches, 15 scénarios du catalogue cités, 26 tests de format.
 
 | Tâche | Contribution | État et références | Règles clôturées |
 |---|---|---|---|
-| task-630 | Fiches livrées avec api-mail, format contrôlé, guide d'écriture | Recette en attente, api-mail #462 et HealthPlatform.Forge #3 | Aucune |
+| task-630 | Fiches livrées avec api-mail, format contrôlé, guide d'écriture | Mergée, api-mail #462 et HealthPlatform.Forge #3 | Aucune |
+| task-631 | Contrôle des fiches périmées, couverture mesurée | Mergée, HealthPlatform.Forge #4 | Aucune |
+| task-633 | 20 fiches ajoutées, une complétée, couverture des neuf domaines | Recette en attente, api-mail #464 et HealthPlatform.Forge #5 | Aucune |
