@@ -126,7 +126,8 @@ Une fiche regroupe plusieurs scénarios ou fonctions. Repère, à ajuster : 15 �
 | /e2e | skipped | 0.8 s | — | — | — | aucune voie touchée |
 | /review | ok | 49 s | 3 (40 s) | 4 (39 s) | — | api-mail 3B/4T |
 | /tech-writer | ok | 17 s | — | — | — | — |
-| **Total cycle** | | **5 min 34 s** | **7 (2 min 44 s)** | **11 (2 min 25 s)** | **0 (0.0 s)** | |
+| /merge | ok | 5 min 53 s | — | — | — | — |
+| **Total cycle** | | **11 min 27 s** | **7 (2 min 44 s)** | **11 (2 min 25 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (18 s)
 
@@ -392,3 +393,14 @@ Aucun.
 
 - api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/464 — awaiting-human-merge
 - plan de contrôle (HealthPlatform.Forge) : https://github.com/codengine-technologies/HealthPlatform.Forge/pull/5 — awaiting-human-merge, à merger avec la précédente
+
+## Merged
+
+- **2026-12-29**, sur `/merge 633 --i-tested` de l'humain.
+- `api-mail` : `d02350cfce16a6e5197a47879801ffe159bb4479` (PR #464, squash).
+- plan de contrôle (`HealthPlatform.Forge`) : `8dfa926b208cfd43fb82d59d5bad94ab740fd887` (PR #5, squash).
+- Branches distantes et locales supprimées. Aucune branche staging.
+- CI de `develop` verte : api-mail https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/52613531383 (compilation, sans les tests). Le plan de contrôle n'a pas de CI.
+- Contrôle sur `develop` assemblé : 43 fiches à jour, 0 manque (1571 couverts, 411 écartés), 25/25 tests de l'outil d'aide.
+- Nuit e2e du 2026-12-29 verte (avant ce merge).
+- **Reste ouvert** : 38 défauts du produit non corrigés, `Docs/audits/aide-ia/defauts-task-633.md`. Le n° 36 (réponse à un patient en vue conversation, sans contrôle du numéro ni de l'identité) est à traiter en premier.

@@ -19932,3 +19932,4 @@
 {"ts":"2026-12-29T19:22:09+01:00","run_id":"-","type":"step_start","task":"task-633","step":"tech-writer"}
 {"ts":"2026-12-29T19:22:27+01:00","run_id":"-","type":"step","task":"task-633","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":17939}
 {"ts":"2026-12-29T22:04:28+01:00","run_id":"-","type":"step_start","task":"task-633","step":"merge"}
+{"ts":"2026-12-29T22:10:21+01:00","run_id":"-","type":"step","task":"task-633","step":"merge","status":"ok","note":"","iterations":null,"duration_ms":353179}
