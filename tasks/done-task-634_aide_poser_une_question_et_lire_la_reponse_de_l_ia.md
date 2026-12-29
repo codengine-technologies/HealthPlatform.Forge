@@ -407,6 +407,18 @@ Fichiers visés : `src/Api/Controllers/V1/FeatureFlagController.cs`, `src/Api/Co
 
 SHA muté : `f30f9859` (base `origin/develop`).
 
+### Passage 3 (validation finale) — APPROVED
+
+- Build et suites : verts réutilisés sur le code exact (`green.py check`) : api-mail `f30f9859`, client-mobile `132b92b`, client-angular `08e608aa`.
+- Diff depuis l'approbation : une ligne de test (`HelpServiceTests.cs`, CA1861), même contrôle de l'ordre et du contenu. Lue sans nouveau relecteur.
+- DoD : tenue. `## E2E log` vert, 4 scénarios créés, parité verte. Branches à jour avec leur branche d'intégration.
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/467
+- `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/174
+- `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13052 (cible `feature/nova-mss-weda-integration`)
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-634 --sync` — ne pas éditer à la main)*
@@ -421,6 +433,7 @@ SHA muté : `f30f9859` (base `origin/develop`).
 | /lint-angular | ok | 21 s | — | — | — | — |
 | /lint-mobile | ok | 8.8 s | — | — | — | — |
 | /e2e | ok | 1 min 42 s | — | — | — | e2e ×2 (1 min 26 s) |
-| **Total cycle** | | **1 h 25 min** | **9 (3 min 29 s)** | **19 (1 h 05 min)** | **4 (1 min 37 s)** | |
+| /review | ok | 49 s | — | — | — | — |
+| **Total cycle** | | **1 h 26 min** | **9 (3 min 29 s)** | **19 (1 h 05 min)** | **4 (1 min 37 s)** | |
 
 Autres commandes mesurées : lint ×2 (19 s)
