@@ -330,6 +330,32 @@ client-angular `08e608aa`.
 - client-angular (`tag:scope:mss`, base `origin/feature/nova-mss-weda-integration`) : 0 erreur, aucune correction, aucun commit.
 - client-mobile (`ng lint`) : 0 erreur, aucune correction, aucun commit.
 
+## E2E log
+
+| Voie | Jouée | Résultat | Durée | HEAD |
+|---|---|---|---|---|
+| mobile | jouée, montage commun | ✅ 5 verts, 0 flaky, 0 rouge | 1 min 26 s | api-mail `f30f9859`, client-mobile `132b92b` |
+| angular | jouée, montage commun | ✅ 6 verts, 0 flaky, 0 rouge | 1 min 22 s | api-mail `f30f9859`, client-angular `08e608aa` |
+
+Socle + 4 scénarios créés : E2E-HELP-001, E2E-HELP-002, E2E-HELP-003, E2E-HELP-004
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-HELP-001 | 1 | headless | Poser une question à l'aide et lire la réponse | ✅ | ✅ |
+| E2E-HELP-002 | 1 | headless | À une question sans réponse dans la documentation, l'aide dit qu'elle ne sait pas | ✅ | ✅ |
+| E2E-HELP-003 | 1 | headless | Quand l'IA est indisponible, la question est gardée et « Réessayer » aboutit | ✅ | ✅ |
+| E2E-HELP-004 | 1 | headless | Aide éteinte, rien n'en paraît | ✅ | ✅ |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+Flaky : aucun. Quarantaines : aucune. Divergences ouvertes : aucune. Démontage vérifié : ports libres, aucun conteneur e2e restant.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -394,6 +420,7 @@ SHA muté : `f30f9859` (base `origin/develop`).
 | /mutation | skipped | 55 s | — | — | — | mutation ×1 (0.1 s), outillage absent |
 | /lint-angular | ok | 21 s | — | — | — | — |
 | /lint-mobile | ok | 8.8 s | — | — | — | — |
-| **Total cycle** | | **1 h 24 min** | **9 (3 min 29 s)** | **19 (1 h 05 min)** | **4 (1 min 37 s)** | |
+| /e2e | ok | 1 min 42 s | — | — | — | e2e ×2 (1 min 26 s) |
+| **Total cycle** | | **1 h 25 min** | **9 (3 min 29 s)** | **19 (1 h 05 min)** | **4 (1 min 37 s)** | |
 
 Autres commandes mesurées : lint ×2 (19 s)
