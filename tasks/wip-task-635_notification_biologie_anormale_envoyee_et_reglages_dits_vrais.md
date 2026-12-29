@@ -214,7 +214,7 @@ Le réglage fait ce qu'il annonce, sur le web et sur le mobile, et chaque écran
 - Analyse sur api-mail `0f1ea54b`, SonarQube 26.12.
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 98,8 % (cible 95 %), 0 anomalie, 0 hotspot, aucune correction nécessaire.
 - Phase 2 (legacy) : non jouée (optionnelle, hors du périmètre de ce correctif).
-- Build / tests : ✓ verts en Release avec couverture, du premier coup (9 906 réussis, 20 ignorés), 9 rapports.
+- Build / tests : ✓ verts en Release avec couverture, du premier coup (9 907 réussis, 20 ignorés), 9 rapports.
 - `conventions/csharp.md` : rien à ajouter au titre de Sonar.
 
 ### KPIs qualité (baseline → final)
@@ -233,6 +233,45 @@ La baseline est la dernière analyse du serveur de ce couloir, celle d'une task 
 | Duplication | 0,2 % | 0,2 % | 0 pt |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
 
+## Mutation log
+
+**Mutation : 84,6 %** — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `0f1ea54b` (base `origin/develop`)
+- Projets de tests : `mss.mail.application.tests` (en partie : 17 classes de tests liées aux fichiers mutés ; un test d'une autre classe peut voir un survivant), `mss.mail.infrastructure.tests` (entier), `mss.mail.api.tests` (entier). Tests d'intégration non joués
+- Code muté : les méthodes que le correctif touche, pas le reste des fichiers
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 964 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Api/Controllers/V1/NotificationsController.cs` | 5 | 0 | 1 | 83,3 % | 0 |
+| `src/Api/Helpers/SseSubscriberPreferences.cs` | 13 | 0 | 0 | 100,0 % | 0 |
+| `src/Application/Services/Implementation/NewMailNotifier.cs` | 32 | 3 | 0 | 91,4 % | 3 |
+| `src/Application/Services/Implementation/NotificationPreferencesFilter.cs` | 16 | 5 | 0 | 76,2 % | 2 |
+| `src/Application/Services/Implementation/SseNotificationBroker.cs` | 4 | 1 | 1 | 66,7 % | 0 |
+| `src/Infrastructure/Repositories/MailDb/UserSettingsRepository.cs` | 7 | 3 | 0 | 70,0 % | 2 |
+
+Sans mutant jouable (rien que Stryker sache muter, ou tout filtré, statique ou non compilable) : `src/Application/Models/MailNoticeBroadcast.cs`, `src/Application/Services/Implementation/SseBackplaneSerializer.cs`, `src/Application/Services/Interfaces/INewMailNotifier.cs`.
+
+Mutants non compilables, retirés par Stryker avec ceux de leur méthode, donc jamais joués : `src/Application/Services/Implementation/NotificationPreferencesFilter.cs` (3), `src/Application/Services/Implementation/SseNotificationBroker.cs` (8).
+
+### Survivants sur les lignes modifiées
+
+Changements non vus par `mss.mail.application.tests`, `mss.mail.infrastructure.tests`, `mss.mail.api.tests`, chacun joué contre le seul projet de tests de sa couche. Un test d'intégration peut les voir : il n'est pas joué ici.
+
+| Site | Statut | Mutateur | Avant → après |
+|---|---|---|---|
+| `src/Application/Services/Implementation/NewMailNotifier.cs:78` | Survived | String mutation | `"sse"` → `""` |
+| `src/Application/Services/Implementation/NewMailNotifier.cs:134` | Survived | Conditional (false) mutation | `mail.SentDate.HasValue ? new DateTimeOf…` → `(false?new DateTimeOffset(DateTime.Spec…` |
+| `src/Application/Services/Implementation/NewMailNotifier.cs:142` | Survived | Null coalescing mutation (remove right) | `document.BiologyResults ?? []` → `document.BiologyResults` |
+| `src/Application/Services/Implementation/NotificationPreferencesFilter.cs:35` | Survived | Boolean mutation | `false` → `true` |
+| `src/Application/Services/Implementation/NotificationPreferencesFilter.cs:74` | Survived | String mutation | `"EnableAbnormalBiology=false"` → `""` |
+| `src/Infrastructure/Repositories/MailDb/UserSettingsRepository.cs:111` | Survived | CoalesceAssignmentExpression to SimpleAssignmentExpression mutation | `…erences ??= NotificationPreferencesFil…` → `…erences = NotificationPreferencesFilte…` |
+| `src/Infrastructure/Repositories/MailDb/UserSettingsRepository.cs:144` | Survived | CoalesceAssignmentExpression to SimpleAssignmentExpression mutation | `…erences ??= NotificationPreferencesFil…` → `…erences = NotificationPreferencesFilte…` |
+
+Autres survivants (reste des méthodes touchées) : 7.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-635 --sync` — ne pas éditer à la main)*
@@ -243,6 +282,7 @@ La baseline est la dernière analyse du serveur de ce couloir, celle d'une task 
 | /develop | ok | 22 min 31 s | 13 (6 min 37 s) | 21 (1 h 06 min) | — | api-mail 8B/16T, client-mobile 3B/3T, client-angular 2B/2T |
 | /review-code | ok | 2 min 46 s | — | — | — | — |
 | /sonar | ok | 20 min 49 s | 1 (1 min 49 s) | 1 (16 min 58 s) | 2 (1 min 20 s) | 1 itération(s), api-mail 1B/1T |
-| **Total cycle** | | **46 min 58 s** | **14 (8 min 26 s)** | **22 (1 h 23 min)** | **2 (1 min 20 s)** | |
+| /mutation | ok | 16 min 12 s | — | — | — | mutation ×1 (16 min 05 s) |
+| **Total cycle** | | **1 h 03 min** | **14 (8 min 26 s)** | **22 (1 h 23 min)** | **2 (1 min 20 s)** | |
 
 Autres commandes mesurées : lint ×2 (33 s)
