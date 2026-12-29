@@ -116,9 +116,9 @@ Une fiche regroupe plusieurs scénarios ou fonctions. Repère, à ajuster : 15 �
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | — |
-| /develop | ok | 22 min 31 s | 2 (1 min 29 s) | 2 (15 s) | — | api-mail 2B/2T |
+| /develop | ok | 2 min 44 s | 2 (1 min 29 s) | 4 (1 min 11 s) | — | api-mail 2B/4T |
 | /review-code | changes | 3 min 30 s | — | — | — | reprise 1 |
-| **Total cycle** | | **27 min 02 s** | **2 (1 min 29 s)** | **2 (15 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **7 min 15 s** | **2 (1 min 29 s)** | **4 (1 min 11 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (18 s)
 
@@ -189,6 +189,32 @@ Les fiches décrivent le comportement réel. Effet pour le médecin :
 19. **Rédaction** (mobile) : un message envoyé depuis un brouillon ne porte pas le nom affiché à l'envoi.
 20. **Messages en anglais** : plusieurs refus du serveur (règles d'envoi, modèles par défaut).
 21. **Réglages** (web) : « Densité d'affichage », « Son des notifications » et « Filtre de la boîte de réception » s'enregistrent sans rien changer sur le web (connu à la rédaction de la task).
+
+Ajoutés par la relecture indépendante :
+
+22. **Traçabilité** (web, mobile) : ouvrir un message déjà lu ne laisse aucune trace. Le journal ne dit pas tous ceux qui ont lu (à rapprocher de la règle 14 de `CLAUDE.md`).
+23. **Accès suspendu** (mobile) : « Se connecter avec Pro Santé Connect » mène à un écran d'échec d'authentification. Sur le web, un écran intermédiaire dit à tort qu'aucune messagerie n'est rattachée.
+24. **Rédaction** (web) : passer à une autre page de l'application perd le texte non enregistré, sans question. La corbeille de la liste supprime un brouillon sans confirmation.
+25. **Rédaction** (mobile) : la croix perd destinataires, objet et pièces jointes si aucun texte n'est écrit.
+26. **Photos** : la position géographique reste dans une photo jointe par « Choisir un fichier » (mobile) ou « Joindre » (web).
+27. **Assistant IA** : le texte du message n'est pas transmis à l'assistant quand un document médical est présent. Une réponse peut omettre ce que le confrère a écrit.
+28. **Modèles** (web) : une variable de patient sans patient laisse un blanc, sans avertissement.
+29. **Import de contacts** : une adresse partagée fusionne deux personnes (vCard), ou transforme une fiche de cabinet en praticien (annuaire, mobile). L'export vCard contient l'INS des patients, dans leur adresse.
+30. **Conversation** : avec plusieurs destinataires, « distribué » et « lu » valent dès qu'un seul a répondu. Sur le web, une réponse en échec disparaît en quittant la conversation.
+31. **Annuler et remplacer** (web) : si la préparation échoue, une simple réponse s'ouvre sans le dire.
+32. **Identité du patient** (web, mobile) : si la vérification ne répond pas, l'envoi continue sans prévenir ; le blocage « INS non qualifiée » ne contrôle que la forme du numéro.
+33. **Contacts** (mobile) : la recherche ignore le RPPS. **Recherche** (mobile) : une recherche partielle n'est pas signalée.
+34. **Images placées dans le texte** d'un message : aucun code trouvé pour les afficher. Lu dans le code, à confirmer à l'écran.
+35. **Import Weda** : dans un message reconnu comme biologie, aucun autre document ne peut être importé.
+
+### Reprise 1 après /review
+
+- Les 26 bloquants B1 à B26 et les suggestions portant sur une phrase de fiche sont corrigés, fiche par fiche, dans le commit « corriger les fiches après relecture indépendante ».
+- Preuve rouge : sans objet (texte seul). Chaque correction s'appuie sur le `fichier:ligne` donné par le relecteur ; les messages du serveur et le critère de biologie ont été relus dans le code avant correction.
+- `couverture.json` : 5 messages du serveur jamais affichés sont écartés avec leur raison, une mise à l'écart fausse est retirée (« Utilisateur »), 3 rattachements sont complétés.
+- Questions d'essai : 7 réponses attendues ou questions corrigées.
+- Prévention : 4 consignes de plus dans `conventions/aide.md` (message suivi jusqu'à l'écran, trace et son émission, complète ou remplace, état de plusieurs destinataires).
+- Vérifié : 26 tests `HelpSheet` verts, `aide.py check` sans fiche périmée, couverture sans manque dans les neuf domaines.
 
 ## Code Review Summary
 
