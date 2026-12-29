@@ -57,18 +57,18 @@ Le réglage fait ce qu'il annonce, sur le web et sur le mobile, et chaque écran
 
 ## Definition of Done
 
-- [ ] Build et suites complètes verts dans les trois dépôts.
-- [ ] Test d'intégration de bout en bout, du dépôt du message au flux d'avis lu par l'abonné : un compte rendu signalé donne
+- [x] Build et suites complètes verts dans les trois dépôts.
+- [x] Test d'intégration de bout en bout, du dépôt du message au flux d'avis lu par l'abonné : un compte rendu signalé donne
       **un** avis de biologie ; un compte rendu sans signalement donne un avis de nouveau message. Vu rouge (règle 1b).
-- [ ] Même test pour R2 (biologie coupée, nouveaux messages actifs), R3 et R7, et le cas « tout coupé » : aucun avis. Vu rouge.
-- [ ] Deux personnes sur la même boîte, aux réglages différents, reçoivent chacune le bon avis.
-- [ ] Test : le corps de l'avis ne contient ni objet, ni patient, ni valeur (R4). Aucune donnée de santé dans les logs.
-- [ ] Tests des deux clients : affichage distinct (R5), mise à jour de la liste et de la conversation (R6), état affiché (R8).
-- [ ] Nouveau scénario `E2E-LIVE-*` (numéro libre au catalogue), requis sur `mobile` et `angular` : un résultat signalé arrive,
+- [x] Même test pour R2 (biologie coupée, nouveaux messages actifs), R3 et R7, et le cas « tout coupé » : aucun avis. Vu rouge.
+- [x] Deux personnes sur la même boîte, aux réglages différents, reçoivent chacune le bon avis.
+- [x] Test : le corps de l'avis ne contient ni objet, ni patient, ni valeur (R4). Aucune donnée de santé dans les logs.
+- [x] Tests des deux clients : affichage distinct (R5), mise à jour de la liste et de la conversation (R6), état affiché (R8).
+- [x] Nouveau scénario `E2E-LIVE-*` (numéro libre au catalogue), requis sur `mobile` et `angular` : un résultat signalé arrive,
       l'avis de biologie s'affiche et la ligne apparaît sans recharger. Socle et scénario verts.
-- [ ] `E2E-LIVE-001` relu : son compte rendu de test est-il signalé ? Si l'attendu change, sa version monte sur les deux clients.
-- [ ] Trou du filet : le nouveau scénario est prouvé rouge sur le bug non corrigé, ligne ajoutée dans `conventions/e2e.md`.
-- [ ] Fiches `Api/Mail/docs/aide/reglages.md` et `biologie-acquitter-un-resultat.md` corrigées : elles disent aujourd'hui que le
+- [x] `E2E-LIVE-001` relu : son compte rendu de test est-il signalé ? Si l'attendu change, sa version monte sur les deux clients.
+- [x] Trou du filet : le nouveau scénario est prouvé rouge sur le bug non corrigé, ligne ajoutée dans `conventions/e2e.md`.
+- [x] Fiches `Api/Mail/docs/aide/reglages.md` et `biologie-acquitter-un-resultat.md` corrigées : elles disent aujourd'hui que le
       réglage est sans effet et qu'aucun avis ne part. `conventions/aide.md` lu avant.
 
 ## Manual Test Plan
@@ -209,6 +209,14 @@ Le réglage fait ce qu'il annonce, sur le web et sur le mobile, et chaque écran
   - N2 : `NotificationPreferencesFilter` a une raison qui nomme la biologie ; inatteignable aujourd'hui.
   - N3 : un commentaire et un titre de test du mobile parlent encore du filtrage local.
 
+### Passage 3 (validation finale) — APPROVED
+
+- Aucun commit depuis l'approbation : api-mail `0f1ea54b`, client-mobile `9a83d8a`, client-angular `234a5c62`. Rien à relire de neuf.
+- Build + tests : vert de /sonar réutilisé (api-mail), verts de /develop réutilisés (client-mobile, client-angular).
+- DOD : 10/10. E2E : vert, socle + E2E-LIVE-001 v2 et E2E-LIVE-002 v1 sur les deux clients. Branches à jour avec leur intégration.
+- Contrat : aucun impact pour les trois consommateurs. Aide : fiche mise à jour (reglages, biologie-acquitter-un-resultat).
+- Conflit attendu au merge, fiches d'aide seulement : PR api-mail 463 (task-636) et 464 (task-633).
+
 ## Sonar log
 
 - Analyse sur api-mail `0f1ea54b`, SonarQube 26.12.
@@ -310,6 +318,14 @@ Socle + 2 scénarios créés ou montés de version — E2E-LIVE-001 (v2), E2E-LI
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/465
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/173
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13003
+
+Label `awaiting-human-merge` sur les trois. Ordre de merge : api-mail d'abord.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-635 --sync` — ne pas éditer à la main)*
@@ -324,6 +340,7 @@ Socle + 2 scénarios créés ou montés de version — E2E-LIVE-001 (v2), E2E-LI
 | /lint-angular | ok | 1 min 10 s | — | — | — | — |
 | /lint-mobile | ok | 28 s | — | — | — | — |
 | /e2e | ok | 4 min 24 s | — | — | — | e2e ×2 (4 min 04 s) |
-| **Total cycle** | | **1 h 09 min** | **14 (8 min 26 s)** | **22 (1 h 23 min)** | **2 (1 min 20 s)** | |
+| /review | ok | 1 min 34 s | — | — | — | — |
+| **Total cycle** | | **1 h 10 min** | **14 (8 min 26 s)** | **22 (1 h 23 min)** | **2 (1 min 20 s)** | |
 
 Autres commandes mesurées : lint ×4 (1 min 40 s)
