@@ -1,6 +1,7 @@
 # task-635 — La notification « biologie anormale » est vraiment envoyée
 
 **Repos**: api-mail, client-mobile, client-angular
+**Couloir**: forge-1
 **Dependencies**: task-630
 **Type**: fix
 **Catégorie**: BUG
