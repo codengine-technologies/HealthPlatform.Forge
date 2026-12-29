@@ -1,0 +1,39 @@
+{
+  "domaines": {
+    "Biologie": ["*biology*", "E2E-BIO-*"],
+    "Suivi du courrier": ["*mail-ring*", "*treatment-ring*", "*ring-legend*", "*handling*", "*assign*", "*aging*", "*work-filter-bar*", "E2E-RING-*", "E2E-ASSIGN-*", "E2E-TRIAGE-*"],
+    "Recherche": ["*mail-search*", "*search-error*", "E2E-SEARCH-*"],
+    "Assistant IA": ["*ai-chat*", "*mail-summary*", "E2E-AI-*"],
+    "Dossier Weda": ["*weda-*", "E2E-WEDA-*"],
+    "Patients": ["*patient*", "*clinical-synthesis*", "*medical-document*", "*timeline-document*", "*manual-attachment*", "E2E-PATIENT-*", "E2E-ATTACH-*"],
+    "Écrire et envoyer": ["*compose*", "*templates/*", "*signatures*", "*pending-sends*", "*pending-emails*", "*draft*", "*conversation*", "*html-editor*", "*reply*", "*quoted-body*", "*original-message*", "*on-behalf-of*", "E2E-COMPOSE-*", "E2E-DRAFT-*", "E2E-CONV-*", "E2E-QUOTE-*", "E2E-RECEIPT-*", "E2E-SIGNATURE-*"],
+    "Contacts": ["*contact*", "*directory-search*", "E2E-CONTACT-*"],
+    "Boîtes et accès": ["*mailbox*", "*attach-confirmation*", "login/*", "authentication/*", "*ciba*", "*mss-probe*", "*offline*", "*outage*", "E2E-MAILBOX-*", "E2E-SESSION-*", "E2E-AUTH-*", "E2E-SHARED-*", "E2E-SECURITY-*"],
+    "Traçabilité": ["*audit*", "E2E-AUDIT-*"],
+    "Réglages": ["*settings*", "E2E-SETTINGS-*"],
+    "Tableau de bord": ["*dashboard*", "home/*", "ui/*-widget/*", "E2E-DASH-*"],
+    "Lire et trier": ["*mail-*", "*mss-mail*", "*inbox*", "*folder*", "*duplicate-cleanup*", "*medical-html*", "*move-error*", "E2E-INBOX-*", "E2E-MAIL-*", "E2E-DETAIL-*", "E2E-FOLDER-*", "E2E-TAG-*", "E2E-LIVE-*"],
+    "Général": ["*layout*", "tabs/*", "core/*", "shared/*", "*error-reference*", "serveur/*", "E2E-ERROR-*"]
+  },
+  "fiches": {
+    "biologie-acquitter-un-resultat": ["*biology*", "*mail-detail*", "*to-handle*", "*mail-ring*", "*treatment-ring*", "*mail-list*", "inbox/*", "*mail-header*", "*mail-handling*", "*mail-ring-panel*"],
+    "reglages": ["*settings*", "*ring-legend*"]
+  },
+  "ecartes": [
+    {"libelle": "Annuler", "raison": "Ferme la fenêtre sans rien changer : le mot suffit."},
+    {"libelle": "Fermer", "raison": "Ferme la fenêtre sans rien changer : le mot suffit."},
+    {"libelle": "Retour", "raison": "Revient à l'écran précédent : le mot suffit."},
+    {"composant": "serveur/AiProviderProfile", "raison": "Contrôle de la configuration au démarrage du serveur : lu par l'exploitant."},
+    {"composant": "serveur/E2eProfile", "raison": "Contrôle du banc de tests au démarrage du serveur : jamais en production."},
+    {"composant": "serveur/BenchTelemetry", "raison": "Contrôle du banc de charge au démarrage du serveur : jamais en production."},
+    {"composant": "serveur/ConnectionResultPropagation", "raison": "Garde de programmation : lue dans les journaux par un développeur."},
+    {"composant": "serveur/Untrusted*", "raison": "Consigne envoyée au modèle d'IA, pas un message au médecin."},
+    {"composant": "serveur/AiTextService", "raison": "Consigne envoyée au modèle d'IA, pas un message au médecin."},
+    {"composant": "serveur/AnnuaireQuery", "raison": "Garde de programmation sur les requêtes à l'annuaire : lue dans les journaux par un développeur."},
+    {"composant": "serveur/MailProcessingMetrics", "raison": "Description d'une mesure de supervision."},
+    {"composant": "serveur/MailRepository", "raison": "Garde de programmation sur la base : lue dans les journaux par un développeur."},
+    {"composant": "serveur/SemanticSearchRepository", "raison": "Configuration du modèle de recherche : lue dans les journaux par l'exploitant."},
+    {"nature": "erreur", "libelle": "*réessay*", "raison": "Panne passagère : le message dit lui-même quoi faire, réessayer."}
+  ],
+  "scenarios_ecartes": {}
+}

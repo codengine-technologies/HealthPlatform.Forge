@@ -24,6 +24,7 @@ avant la vitesse et avant l'autonomie. Une forge qui corrige les mêmes défauts
    | Règle ESLint corrigée à la main | `conventions/angular.md` | `/develop` avant tout code Angular / Ionic |
    | Règle Sonar corrigée à la main | `conventions/csharp.md` | `/develop` avant tout code C# |
    | Test e2e « vert qui ment », flaky, quarantaine, bug passé au travers du filet | `conventions/e2e.md` + scénario au catalogue | `/develop` avant tout test e2e, `/review` |
+   | Fiche d'aide fausse, imprécise ou mal rattachée à une application | `conventions/aide.md` ; fiche oubliée ou périmée : `Tools/aide/aide.py check` | `/develop` avant toute fiche `Api/Mail/docs/aide/`, `/review` |
    | Étape qui bloque à tort, ou qui laisse passer | le playbook de l'étape, par une task du plan de contrôle | toute la chaîne |
    | Piège d'environnement ou d'outillage (banc, Docker, poste) | la mémoire de session, ou le README de l'outil | les sessions suivantes |
 
@@ -515,6 +516,25 @@ l'applique à un périmètre d'api-mail. **Hors chaîne**, lancé par l'humain.
 - **Mesure et retrait** : après trois campagnes sans défaut critique ou majeur devenu task, la forge propose le retrait.
 - Playbook : `agents/epreuve.md`. Outil : `Tools/epreuve/` (tests : `python -m unittest Tools/epreuve/test_epreuve.py`).
 
+### Documentation du médecin — complète et à jour (`Tools/aide/`, task-631)
+
+Demande humaine du 2026-12-29 (EPIC E030) : une IA répond au médecin avec les seules fiches `Api/Mail/docs/aide/`. Une fiche
+fausse donne une réponse fausse. La documentation suit donc le code, dans la même livraison.
+
+- **`aide.py check --task {task-id}`** : refuse une fiche que **cette** task rend périmée (scénario monté, libellé cité
+  disparu) et un scénario qu'**elle** ajoute sans fiche. Un retard plus ancien est listé, jamais bloquant. Joué par `/develop`
+  (Step 6c), `/review` (étape 4d, les deux modes) et `/correctif`. Trace : `Aide : fiche mise à jour | sans objet`.
+- **`aide.py couverture`** : ce qui est expliqué, écarté ou manquant, relevé dans le code des deux clients, le catalogue e2e et
+  les messages du serveur. Rien n'est écrit à la main, sauf les mises à l'écart, chacune avec sa raison
+  (`Tools/aide/couverture.json`).
+- **Une source introuvable est une erreur (code 2)**, jamais un feu vert. L'outil dit qu'un sujet est abordé, pas qu'il l'est
+  bien : la relecture reste nécessaire.
+- **Une fiche n'est pas du code** : api-mail changé seulement sous `docs/aide/` ne déclenche ni `/sonar`, ni `/mutation`, ni
+  `/e2e` ; build et tests des fiches suffisent.
+- **La nuit constate** : nombre de contenus périmés et de manques dans le compte rendu e2e, sans rien bloquer.
+- **Mesure (règle d'or 5)** : durée du contrôle, et refus pour fiche oubliée, relus après 10 tasks.
+- Guide d'écriture : `conventions/aide.md`. Tests : `python -m unittest Tools/aide/test_aide.py`.
+
 ### Contre-analyse des fiches BugHunter — `/contre-analyse` (depuis le 2026-12-23)
 
 Décision humaine du 2026-12-23 : BugHunter (Codex) découvre et relit ses défauts avec le même modèle. Ses défauts de
@@ -702,6 +722,7 @@ boucle « le nettoyage d'aujourd'hui devient la prévention de demain » (règle
 | `conventions/angular.md` | `/lint-angular`, `/lint-mobile` (règles ESLint corrigées **manuellement**) | `/develop` avant tout code Angular/Ionic |
 | `conventions/csharp.md` | `/sonar` (règles corrigées manuellement, new-code en priorité) | `/develop` avant tout code C# |
 | `conventions/e2e.md` | `/review` (« verts qui mentent » trouvés en revue), `/e2e` (registre des flaky, quarantaines), toute task corrigeant un bug passé au travers du filet (« trous du filet ») | `/develop` avant tout test e2e, `/review` |
+| `conventions/aide.md` | toute task ou revue qui trouve un défaut dans une fiche d'aide | `/develop` avant de créer ou de modifier une fiche `Api/Mail/docs/aide/` (task-630) |
 
 Protocole : première correction manuelle d'une règle → entrée créée ;
 récidive → compteur incrémenté. `/develop` applique les « Consignes »

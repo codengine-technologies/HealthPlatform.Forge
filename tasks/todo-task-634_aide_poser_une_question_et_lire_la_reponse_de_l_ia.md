@@ -50,10 +50,20 @@ base de la documentation publiée.
 
 **L'accès**
 - **R11** — Toute personne connectée peut utiliser l'aide, quel que soit son rôle, même sans boîte ouverte.
-- **R12** — L'aide a son propre interrupteur. Éteinte, l'entrée « Aide » n'apparaît pas.
+- **R12** — L'aide dépend d'un feature flag à elle, `ai_help` (décision humaine du 2026-12-29). **Éteint, la personne ne voit
+  rien** : ni entrée « Aide », ni entrée grisée, ni message « indisponible », ni place vide, sur le web comme sur le mobile.
+  - L'adresse de la page d'aide, saisie ou gardée en favori, mène à la page d'arrivée habituelle, sans message.
+  - État du flag inconnu, en cours de lecture ou illisible : rien ne s'affiche. L'entrée n'apparaît jamais pour disparaître.
+  - Flag éteint pendant que l'aide est ouverte : la question suivante est refusée par le serveur, l'aide se ferme et
+    l'entrée disparaît. Ce refus n'est pas une panne : ni « indisponible », ni « Réessayer ».
+  - Le serveur refuse aussi la question, et n'appelle jamais l'IA. Masquer l'écran ne suffit pas.
+  - `ai_help` est indépendant de `ai_pipeline` : l'aide peut être allumée sans l'IA sur les messages, et l'inverse.
+  - Repli si Flagsmith n'a jamais répondu : **éteint**. Production : à créer éteint, allumé sur décision humaine.
 - **R13** — Le nombre de questions est limité comme pour les autres fonctions d'IA.
 
 ## Écran
+
+Seulement si `ai_help` est allumé (R12) :
 
 - **Web** : entrée « Aide » en bas du menu, avec « Paramètres » et « Comptes ». Elle ouvre un panneau à côté de l'écran en
   cours, sans le quitter.
@@ -71,6 +81,9 @@ base de la documentation publiée.
   obtient 94 / 100. L'aide a donc son propre réglage de modèle, sans changer celui de l'assistant.
 - L'assistant actuel (`api/v1/ai/conversations`) analyse des messages médicaux. L'aide est **séparée** de lui côté
   serveur ; l'apparence de la discussion peut être reprise dans les clients.
+- Les flags existent déjà : `FeatureFlags.cs` (déclaration, repli, description), `GET /api/v1/FeatureFlag/{nom}`, et un modèle
+  à suivre dans les deux clients, `ai_text_correction` (échec fermé). Le banc e2e allume ses flags par
+  `E2eProfile.ForcedFeatureFlags` : y ajouter `ai_help`.
 - Le banc e2e a déjà une IA simulée (profil e2e de l'AppHost).
 
 ## Hors de la task
@@ -87,7 +100,11 @@ base de la documentation publiée.
       l'IA simulée contient la fiche attendue et l'application de la personne. Vu rouge (règle 1b).
 - [ ] Test d'intégration : une question non couverte rend la réponse de R2, sans marqueur technique. Vu rouge (règle 1b).
 - [ ] Test d'intégration : IA en panne ou trop lente → erreur `ProblemDetails`, dans un délai borné. Vu rouge (règle 1b).
-- [ ] Test d'intégration : sans session, la route refuse ; interrupteur éteint, elle refuse. Vu rouge (règle 1b).
+- [ ] Test d'intégration : sans session, la route refuse. Vu rouge (règle 1b).
+- [ ] Test d'intégration : `ai_help` éteint, la route refuse avec un `ProblemDetails` que les clients distinguent d'une panne, et
+      l'IA simulée ne reçoit **aucune** demande. Même refus quand l'état du flag est inconnu. Vu rouge (règle 1b).
+- [ ] Test : `ai_help` allumé et `ai_pipeline` éteint, l'aide répond.
+- [ ] `ai_help` déclaré dans `FeatureFlags.All`, avec son repli éteint, sa description et sa contrainte de production.
 - [ ] Test d'intégration : une personne connectée **sans boîte ouverte** obtient une réponse, et aucune base de boîte n'est
       lue (R7, R11). Vu rouge (règle 1b).
 - [ ] Test : ni la question ni la réponse n'apparaît dans les journaux ou les traces, cas d'erreur compris (R8). Vu rouge.
@@ -105,6 +122,9 @@ base de la documentation publiée.
 **client-mobile et client-angular**
 - [ ] Build, tests et lint verts dans les deux clients.
 - [ ] Écran d'aide conforme à « Écran » : ouverture, attente, réponse, non couvert, panne puis « Réessayer ».
+- [ ] `ai_help` éteint, illisible ou pas encore lu : aucun élément d'aide dans la page, ni visible ni masqué, et l'adresse directe
+      mène à la page d'arrivée. Testé dans chaque client, vu rouge (R12).
+- [ ] `ai_help` éteint pendant l'usage : l'aide se ferme et l'entrée disparaît, sans message de panne. Testé dans chaque client.
 - [ ] La réponse est affichée comme du texte sûr : un contenu actif rendu par l'IA ne s'exécute pas. Test vu rouge.
 - [ ] Utilisable au clavier et au lecteur d'écran : l'arrivée de la réponse est annoncée. `data-testid` sur chaque élément
       interactif.
@@ -113,14 +133,16 @@ base de la documentation publiée.
 - [ ] Scénario E2E-HELP-001 : poser une question et lire la réponse.
 - [ ] Scénario E2E-HELP-002 : à une question sans réponse dans la documentation, l'aide dit qu'elle ne sait pas.
 - [ ] Scénario E2E-HELP-003 : IA indisponible, la question est gardée et « Réessayer » aboutit.
+- [ ] Scénario E2E-HELP-004 : `ai_help` éteint, aucune trace de l'aide dans le menu, les paramètres ni par l'adresse directe. Le
+      banc allume le flag : le parcours remplace la réponse de lecture du flag.
 
 **Documentation**
 - [ ] Une fiche « Utiliser l'aide » décrit l'aide elle-même.
-- [ ] `docs/feature-flags.md` et `docs/ia-fournisseurs.md` à jour.
+- [ ] `docs/feature-flags.md` (généré, jamais édité à la main) et `docs/ia-fournisseurs.md` à jour.
 
 ## Manual Test Plan
 
-Monter la task sur le poste : `/recette task-634`, interrupteur de l'aide allumé.
+Monter la task sur le poste : `/recette task-634`, flag `ai_help` allumé dans Flagsmith.
 
 1. Sur le web, ouvrir un message, puis « Aide » en bas du menu. **Attendu** : le message reste visible.
 2. Demander « Explique-moi les différents paramètres de l'application ». **Attendu** : les réglages du web, sans ceux du mobile.
@@ -131,6 +153,8 @@ Monter la task sur le poste : `/recette task-634`, interrupteur de l'aide allum�
 7. Poser vos propres questions, avec vos mots. Noter toute réponse fausse.
 8. Couper le réseau, poser une question, le rétablir, choisir « Réessayer ».
 9. Dans Seq, chercher un mot rare de vos questions. **Attendu** : aucun résultat.
+10. Éteindre `ai_help` dans Flagsmith, puis recharger le web et le mobile. **Attendu** : aucune trace de l'aide, ni dans le menu, ni
+    dans « Paramètres », ni par l'adresse directe de la page.
 
 ## Conformité santé / Ségur / ANS
 
@@ -139,7 +163,7 @@ Monter la task sur le poste : `/recette task-634`, interrupteur de l'aide allum�
 - **Exigences DSR honorées** : non applicable — aucune exigence visée
 - **INS** : non applicable — aucun patient manipulé ; l'écran demande de n'en citer aucun
 - **Authentification PS** : inchangée — PSC (e-CPS), niveau eIDAS substantiel
-- **Habilitations** : toute personne connectée ; aucun accès à une boîte, donc aucun verdict d'opérateur requis (règle 14)
+- **Habilitations** : toute personne connectée, si `ai_help` est allumé ; aucun accès à une boîte, donc aucun verdict d'opérateur requis (règle 14)
 - **Interop CI-SIS** : non applicable — aucun échange
 - **Tracé PGSSI-S** : aucun acte sur une boîte ni sur une donnée de santé, donc rien au journal d'audit ; compteurs
   techniques sans texte (R8)

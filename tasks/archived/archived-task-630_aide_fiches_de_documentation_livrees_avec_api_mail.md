@@ -333,3 +333,11 @@ Les deux PR se mergent ensemble.
 | /review | ok | 1 min 40 s | — | — | — | — |
 | /tech-writer | ok | 39 s | — | — | — | — |
 | **Total cycle** | | **55 min 47 s** | **7 (9 min 56 s)** | **9 (1 h 19 min)** | **2 (1 min 25 s)** | |
+
+## Merged
+
+- **Date** : 2026-12-29T12:56:27Z — `/merge task-630 --i-tested` (attestation humaine).
+- **api-mail** : PR #462, squash `2f2d51687cb60ace1eac6c392c838a4659f1b98e`. Branche de la task supprimée.
+- **CI `develop`** : verte — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/52525300137
+- **Nuit e2e** : 2026-12-29, verte.
+- **Plan de contrôle** : PR #3, squash `7adaae4d890464f37699de0cd9651937e4b5287a`, mergée à la demande de l'humain. Branche supprimée.
