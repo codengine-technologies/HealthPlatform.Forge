@@ -169,6 +169,21 @@ Web : `Client/Angular/front/libs/mss/src` (`b0b19c53`). Mobile : `Client/Mobile/
 
 Étape suivante : `/review task-632 --code`.
 
+### Reprise 1 après /review
+
+Textes seuls : aucune preuve rouge possible (règle 1b sans objet). Chaque phrase est relue dans le code des deux clients et du serveur.
+
+- **B1** (`conversation.md`) — l'effet de la réponse sur la pastille n'avait pas été suivi. La fiche dit de lire avant de répondre, que
+  répondre marque ces messages lus et que la réponse part à la liste mise à jour. Défaut 5 bis ajouté.
+- **B2** (`patient-opposition.md`, `conversation.md`) — la confirmation n'existe que dans l'envoi ordinaire (`DraftService`). Les deux
+  fiches disent le refus en vue conversation et la voie qui marche. Question d'essai corrigée, défaut 5 ter ajouté.
+- **S1** (`conversation.md`) — le dernier message venant de la boîte : celui du correspondant reste à traiter.
+- **S2** (`liste-des-messages.md`, `tableau-de-bord.md`) — « Pour moi » : attribués, et non traités depuis l'attribution.
+- **S3** (`liste-des-messages.md`) — « Non lus » dans la vue d'une étiquette porte sur toute la vue (critère envoyé au serveur).
+- **S4** (`message-traiter.md`) — la vue d'une seule étiquette laisse à traiter les messages attribués à une autre personne.
+
+Contrôles : tests des fiches 26/26, `aide.py check` sans fiche périmée.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -197,6 +212,6 @@ Aucun.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 45 s | — | — | — | — |
-| /develop | ok | 29 min 34 s | 1 (1 min 18 s) | 2 (1 min 02 s) | — | api-mail 1B/2T |
+| /develop | ok | 1 min 56 s | 1 (1 min 18 s) | 3 (1 min 37 s) | — | api-mail 1B/3T |
 | /review-code | changes | 7 min 02 s | — | — | — | reprise 1 |
-| **Total cycle** | | **37 min 22 s** | **1 (1 min 18 s)** | **2 (1 min 02 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **9 min 43 s** | **1 (1 min 18 s)** | **3 (1 min 37 s)** | **0 (0.0 s)** | |
