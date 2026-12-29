@@ -206,6 +206,19 @@ Aide : fiche mise à jour (22 fiches créées), aucune périmée. Relu à `93650
 
 Aucun.
 
+### Passage 2 (revue anticipée) — APPROVED
+
+Relecteur : `reviewer`. Serena : utilisé (7 recherches, serena-apimail) ; clients web et mobile lus par grep aux références d'intégration.
+Approved at : `api-mail` 87dc25fca41db53b5b7ef7a1a0d799c766a2fdfb.
+Contrats : api-mcp, client-mobile, client-angular — aucun impact. Aide : fiche mise à jour, aucune périmée. Règle 1b et e2e : sans objet.
+
+B1, B2 et S1 à S4 sont corrigés, sans récidive ni contradiction nouvelle.
+
+Suggestions (non bloquantes), appliquées ensuite dans un commit séparé, relu en validation finale :
+- défaut 5 ter : l'écran explique le refus, « sans explication » est faux ;
+- répondre au patient depuis un message envoyé par lui, « Vue email » pouvant ouvrir celui d'une autre personne ;
+- `message-traiter.md` : la vue de plusieurs étiquettes traite aussi les messages attribués à une autre personne.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-632 --sync` — ne pas éditer à la main)*
@@ -213,6 +226,6 @@ Aucun.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 45 s | — | — | — | — |
-| /develop | ok | 49 s | 1 (1 min 18 s) | 4 (2 min 08 s) | — | api-mail 1B/4T |
-| /review-code | changes | 7 min 02 s | — | — | — | reprise 1 |
-| **Total cycle** | | **8 min 37 s** | **1 (1 min 18 s)** | **4 (2 min 08 s)** | **0 (0.0 s)** | |
+| /develop | ok | 31 s | 1 (1 min 18 s) | 5 (2 min 39 s) | — | api-mail 1B/5T |
+| /review-code | ok | 2 min 27 s | — | — | — | — |
+| **Total cycle** | | **3 min 44 s** | **1 (1 min 18 s)** | **5 (2 min 39 s)** | **0 (0.0 s)** | |

@@ -13,7 +13,7 @@ Rien n'est corrigé ici (R3) : les fiches décrivent le comportement réel. Lect
 | 4 | web | Dans la corbeille, « Supprimer » efface définitivement sans question (`mail-list`) ; le mobile demande | Perte sans retour sur un clic |
 | 5 | serveur | Une réponse en vue conversation part à toutes les personnes vues dans l'échange (`ConversationParticipants`) | Une personne écartée reçoit de nouveau des données de santé |
 | 5 bis | web, mobile | Vue conversation : répondre alors qu'un nouveau message attend relit l'échange et envoie à la liste mise à jour (`mail-conversation`, `conversation-chat`) | La réponse part à une personne que l'écran n'a jamais montrée, et un message jamais lu devient lu |
-| 5 ter | web, mobile, serveur | Vue conversation : répondre à un patient opposé est toujours refusé, sans confirmation proposée (`ConversationService`) | « Réessayer » échoue sans fin et sans explication |
+| 5 ter | web, mobile, serveur | Vue conversation : répondre à un patient opposé est toujours refusé, sans confirmation proposée (`ConversationService`) | L'écran réclame une confirmation qu'il ne propose nulle part ; « Réessayer » échoue sans fin |
 | 6 | serveur | Export PDF et impression : le document médical remplace le texte de l'expéditeur (`MailExportService`) | Un message archivé en PDF est incomplet, sans avertissement |
 | 7 | serveur | ZIP des pièces jointes : une pièce illisible est sautée sans avis (`MailController`) | Le médecin croit avoir tout enregistré |
 | 8 | serveur | Synthèse IA : texte coupé à 15 000 caractères sans avis, et patients d'un même message mélangés (`EmailSummaryService`) | Une conclusion manque, ou est attribuée au mauvais patient |
