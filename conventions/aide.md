@@ -189,6 +189,11 @@ scenarios: {E2E-BIO-001: 5}
 - **Consigne** : pour un état calculé, chercher ce qu'il devient avec plusieurs personnes, plusieurs documents ou aucun texte.
 - **Origine** : task-633 (`/review`). **Occurrences** : 1
 
+### conseil-qui-detruit — « reconnectez-vous, puis réessayez » faisait perdre la réponse
+- **Piège** : le conseil était juste pour l'erreur, mais se reconnecter oblige à quitter l'écran, et ce qui devait être renvoyé disparaît.
+- **Consigne** : suivre chaque conseil geste par geste dans le code : où est le bouton, et qu'est-ce que l'écran perd en route.
+- **Origine** : task-633, validation finale. **Occurrences** : 1
+
 ### deux-fiches-un-sujet — deux tasks menées en parallèle ont écrit chacune leur fiche sur la conversation
 - **Piège** : task-632 et task-633 ont livré `conversation.md` et `vue-conversation.md`, pour les six mêmes scénarios, avec un nom de
   bouton différent. Git n'y voit aucun conflit, `check` et `couverture` non plus.
