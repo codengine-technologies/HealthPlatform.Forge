@@ -118,7 +118,12 @@ Une fiche regroupe plusieurs scénarios ou fonctions. Repère, à ajuster : 15 �
 | /start | ok | 1 min 00 s | — | — | — | — |
 | /develop | ok | 2 min 44 s | 2 (1 min 29 s) | 4 (1 min 11 s) | — | api-mail 2B/4T |
 | /review-code | ok | 4 min 41 s | — | 1 (29 s) | — | api-mail 0B/1T |
-| **Total cycle** | | **8 min 26 s** | **2 (1 min 29 s)** | **5 (1 min 40 s)** | **0 (0.0 s)** | |
+| /sonar | skipped | 0.1 s | — | — | — | aucun fichier analysé par Sonar |
+| /mutation | skipped | 0.1 s | — | — | — | aucun fichier de production modifié |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | skipped | 0.1 s | — | — | — | aucune voie touchée |
+| **Total cycle** | | **8 min 27 s** | **2 (1 min 29 s)** | **5 (1 min 40 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (18 s)
 
@@ -162,7 +167,7 @@ Web = `Client/Angular/front/libs/mss/src`, mobile = `Client/Mobile/src/app`, ser
 
 ### Questions d'essai
 
-84 questions, 4 par fiche dont une sans réponse : `Docs/audits/aide-ia/questions/task-633.json` (branche du plan de contrôle), pour task-634.
+84 questions, 4 par fiche dont une sans réponse : `Docs/audits/aide-ia/questions-task-633.json` (branche du plan de contrôle, même format que task-632), pour task-634.
 
 ### Défauts trouvés, non corrigés (R3), à trier par le PO
 
@@ -263,3 +268,32 @@ Aucun.
 - 9 suggestions d'une phrase, appliquées ensuite dans un commit séparé, à relire par la validation finale.
 - Contrat : api-mcp, client-mobile, client-angular, aucun impact. Aide : fiche mise à jour (21 fiches). Règle 1b : sans objet, aucun comportement modifié.
 - Serena : utilisé (3 recherches), sinon git grep et lecture directe.
+
+## Sonar log
+
+/sonar skipped : aucun fichier analysé par Sonar. api-mail n'est changé que sous `docs/aide/`.
+
+## Mutation log
+
+Sautée : aucun fichier de production modifié.
+
+## Lint log
+
+/lint-angular et /lint-mobile skipped : client-angular et client-mobile non touchés.
+
+## E2E log
+
+**E2E : skipped** : aucune voie touchée. api-mail n'est changé que sous `docs/aide/` (task-631, R6).
+
+### Passage 3 (validation finale) — APPROVED
+
+- Build d'api-mail : 0 erreur ; tests `HelpSheet` : 26 sur 26. Suite complète non jouée (`docs/aide/` seulement, task-631 R6).
+- Relecteur : `reviewer`, sur `7bf49bd2..6287509a` (neuf phrases) : aucun bloquant.
+- Après cette relecture, deux phrases précisées (`8666d693`) : destinataires d'une réponse en conversation (`ConversationParticipants`), brouillon sans texte. Vérifiées dans le code, sans nouveau relecteur ; dit dans la PR.
+- DoD : tenue. La couverture à 0 manque vaut avec les règles de la PR du plan de contrôle.
+- Serena : non utilisé pour ce passage (aucun code).
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/464 — awaiting-human-merge
+- plan de contrôle (HealthPlatform.Forge) : https://github.com/codengine-technologies/HealthPlatform.Forge/pull/5 — awaiting-human-merge, à merger avec la précédente
