@@ -26,7 +26,35 @@ Tous les parcours des domaines ci-dessous sont couverts par une fiche publiée, 
 - Assistant IA et messagerie dans Weda : `AI`, `WEDA`
 - Connexion, sécurité, erreurs : `AUTH`, `SESSION`, `SECURITY`, `ERROR`
 
-Une fiche regroupe plusieurs scénarios. Repère, à ajuster : 12 à 18 fiches, 30 fichiers au plus dans la PR.
+**Fonctions sans scénario** (relevées dans le code le 2026-12-29 ; liste à compléter par l'inventaire de task-631) :
+- Modèles de message : créer, modifier, utiliser (web)
+- Écrire à un patient sur Mon Espace Santé, et « Bloquer la réponse du patient »
+- Envois en attente : les retrouver, les valider, les abandonner
+- Travailler hors ligne : ce qui reste possible, ce qui part au retour du réseau
+- Importer et exporter le carnet de contacts (web)
+- Exporter le journal d'audit en CSV (web)
+- Post-it posé dans un dossier Weda à l'import d'un document (web)
+- Se connecter avec l'e-CPS sur le mobile, et le code de vérification
+- Relier un assistant IA externe (MCP) à sa boîte, et ce qu'il peut faire
+- Notifications : les recevoir et les régler
+- « Annule et remplace » : corriger un message déjà envoyé (web ; le mobile ne fait que reprendre un tel brouillon)
+- Avant l'envoi à un patient : identité (INS) non qualifiée, envoi bloqué ; confirmation de l'identité ; opposition
+- « Envoyer quand même ? » quand une pièce jointe semble oubliée
+- Modèles : générer, améliorer ou reformuler par l'IA, repérer les champs à compléter (web)
+- Recherche : « Résultats proches » (web) et « Recherches récentes »
+- Contacts favoris
+- Boîtes : « Toujours ouvrir cette messagerie », détacher puis rattacher
+- État d'un envoi dans une conversation : distribué, non distribué, lu
+- Actions proposées par l'assistant (écrire, répondre, appeler, SMS)
+
+Avant d'écrire, vérifier que chaque fonction est réellement accessible au médecin.
+
+**Documents d'EPIC : une piste, jamais une preuve.** `Docs/epics/` décrit bien les fonctions voulues (E009 § 5, E012 § 10,
+E020, E023, E024, E027 à E029), et a servi à compléter cette liste. Mais une partie est périmée. Exemples constatés le
+2026-12-29 : E009 réserve l'acquittement au médecin et le dit visible de lui seul ; E009 décrit des réglages « Avancé » et
+« Serveur » modifiables qui ne sont plus à l'écran ; E012 nomme encore « Clore le suivi ». La vérité est dans le code.
+
+Une fiche regroupe plusieurs scénarios ou fonctions. Repère, à ajuster : 15 à 20 fiches, 30 fichiers au plus dans la PR.
 
 ## Règles métier
 

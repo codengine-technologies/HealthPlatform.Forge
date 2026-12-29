@@ -21,9 +21,13 @@ dans la même livraison. Sans cela, `/review` refuse la PR.
 
 - **R1 — Complète, mesurée.** La documentation est complète quand chaque élément suivant est couvert par une fiche ou
   écarté avec une raison écrite :
+  - chaque écran et chaque action visible du web et du mobile (bouton, menu, case, onglet), **relevés dans le code des
+    clients** ;
   - chaque scénario e2e du catalogue ;
   - chaque réglage des écrans « Paramètres » du web et du mobile ;
   - chaque message d'erreur que le médecin peut lire.
+  Les scénarios seuls ne suffisent pas : le 2026-12-29, plus de vingt fonctions accessibles n'avaient aucun scénario
+  (documents en double, oppositions du patient, envois en attente, export du carnet…).
 - **R2 — Périmée.** Une fiche est périmée si :
   - un scénario cité a changé de version ;
   - un libellé cité entre guillemets n'existe plus dans l'application qu'elle décrit.
@@ -49,11 +53,15 @@ dans la même livraison. Sans cela, `/review` refuse la PR.
 
 ## Definition of Done
 
-- [ ] Tests de l'outil verts, chacun vu rouge : version de scénario changée, libellé disparu, scénario sans fiche, réglage sans
+- [ ] Tests de l'outil verts, chacun vu rouge : version de scénario changée, libellé disparu, scénario sans fiche, écran ou
+      action sans fiche, réglage sans
       fiche, message d'erreur sans fiche, élément écarté sans raison.
 - [ ] Un libellé composé à l'affichage (nombre, nom) ne donne pas de fausse alerte : cas testé.
 - [ ] Une source introuvable est une **erreur d'outil**, jamais un feu vert.
 - [ ] L'outil passe sur les deux fiches de task-630 sans fausse alerte.
+- [ ] Contrôle de l'inventaire : il retrouve toutes les fonctions listées sous « Fonctions sans scénario » dans task-632 et
+      task-633, sans qu'elles soient écrites dans l'outil. Une fonction non retrouvée est un défaut de l'outil.
+- [ ] La liste des fonctions sans scénario e2e est publiée : c'est aussi un trou du filet, à trier par l'humain.
 - [ ] `couverture` publie le premier état : nombre d'éléments couverts, écartés, manquants, par domaine.
 - [ ] `/develop`, `/review` et `/correctif` portent la règle et sa trace : une ligne `Aide : fiche mise à jour | sans objet`.
 - [ ] Preuve à blanc : une branche d'essai qui monte un scénario sans toucher la fiche est refusée ; avec la fiche, elle passe.
