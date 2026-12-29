@@ -1,6 +1,7 @@
 # task-630 — Aide : des fiches de documentation livrées avec api-mail
 
 **Repos**: api-mail
+**Couloir**: forge-1
 **Dependencies**: aucune
 **Type**: feat
 **Catégorie**: FEATURE
