@@ -2,7 +2,7 @@
 
 **Repos**: api-mail, client-mobile, client-angular
 **Couloir**: desktop-dev-x2c
-**Reprises**: 1
+**Reprises**: 2
 **Synchronisations**: 1
 **Dependencies**: task-630
 **Type**: fix
@@ -138,6 +138,24 @@ de cet écart de durée n'est pas établie. Les pages lues (+6 %) et l'usage des
 - api-mail `HEAD` : fiche et catalogue seulement, aucun code. Build vert, 73 tests des fiches et du catalogue verts. Vert complet non
   marqué : la suite entière sera rejouée par la suite de la chaîne.
 
+### Synchronisation 1
+
+- **api-mail** — tête avant fusion : 5810c089301f47830c7640bff74fe308e5605e4e ; base avant fusion : 2f2d51687cb60ace1eac6c392c838a4659f1b98e ; fusion : e384c8590b55b7d690fb63abdcc72c4e936d0124
+  - Conflit `docs/aide/biologie-acquitter-un-resultat.md`, ligne `scenarios` : les deux côtés gardés (`E2E-TRIAGE-006: 2` de la task,
+    `E2E-LIVE-002: 1` de task-635).
+  - Point 4, dans le commit de fusion : `docs/aide/message-traiter.md` (task-632) disait que le geste traite aussi un PDF ou un texte
+    non lu. La fiche décrit maintenant la règle de la task et cite `E2E-TRIAGE-006` v2, pour que `aide.py check` la suive.
+- **client-mobile** — tête avant fusion : 5045e3d1b1e634b6fb9a87bdca3c8f58cf95f491 ; base avant fusion : 8c9bcecfcd3669f5940acbeacf1a9cfff342f523 ; fusion : 45ae331f205fece1486ce772720938addbd4001a. Aucun conflit.
+- **client-angular** — tête avant fusion : 67cf10dc4c77d180e6daf62c4576d619b4cc7363 ; base avant fusion : b0b19c53590e5cb99f6c85139f50de065a9716d3 ; fusion : fd9c5dfc4a3cb197c0b750e721d03e4b3a8fe29b. Aucun conflit.
+- **Suites** : builds verts dans les trois dépôts.
+  - api-mail : application 5 240, infrastructure 780, api 1 588, domaine 432 ; intégration en trois lots parallèles, 1 889 cas dont 18 ignorés
+    (8 min), plus la classe des 3 cas à GUID aléatoire que le filtre ne joue pas.
+  - Un rouge au premier passage : `AnnuaireQuotaSharedRedisIntegrationTests.TwoInstances_SimultaneousSearches_…` (49 pour 48), instable
+    déjà consigné par task-377, 397 et 404, fichier non touché ; vert 3 fois sur 3 rejoué seul.
+  - client-mobile 2 617 ; client-angular 13 projets, sans cache.
+- Aide : fiche mise à jour (biologie-acquitter-un-resultat, message-traiter). Contrats : aucun impact.
+- Green marked : api-mail, client-mobile, client-angular.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -191,6 +209,26 @@ de cet écart de durée n'est pas établie. Les pages lues (+6 %) et l'usage des
 - Conflit : api-mail, `docs/aide/biologie-acquitter-un-resultat.md`. client-mobile et client-angular : en retard d'un commit, sans conflit.
 - Apporté par l'intégration : api-mail `e3ef746c` (task-632), `05af298b` (task-635) ; client-mobile `277f16a` ; client-angular `7e905474`.
 - À joindre, demandé par l'humain : `docs/aide/message-traiter.md` (task-632) décrit le comportement d'avant task-636.
+
+### Passage 5 (revue de la synchronisation) — CHANGES REQUESTED
+
+- La fusion du code est correcte dans les trois dépôts : un seul conflit, les deux côtés gardés ; client-mobile et client-angular
+  identiques à la fusion automatique rejouée ; aucun test perdu.
+- Contrats : aucun impact pour api-mcp, client-mobile et client-angular.
+- Aide : fiche mise à jour (biologie-acquitter-un-resultat, message-traiter) ; `liste-des-messages.md` déjà en retard, non bloquant.
+- Serena : utilisé (3 recherches), complété par git grep. Relecteur : `reviewer`.
+
+#### À corriger par la reprise
+
+- **B1** : `message-traiter.md` et `biologie-acquitter-un-resultat.md` ne disent pas qu'une seule valeur lue par compte rendu suffit
+  (`MailHandlingQueries.WithoutAnomaly`). Un compte rendu lu en partie, ou un PDF joint à côté de résultats lus, est traité même
+  s'il contient une anomalie. L'ancienne fiche disait « Lisez ces documents avant » ; la résolution a retiré cet avertissement.
+- **S1, S2, S3** (`message-traiter.md`, à vérifier dans le code) : le geste suit le filtre de la vue ; la limite de 2 000 messages ne
+  vaut pas pour la vue d'une seule étiquette ; l'import dans le dossier Weda traite aussi le message.
+
+#### Arbitrage humain
+
+- Aucun nouveau. S2 et S3 du passage 1 restent ouverts, à porter dans la PR.
 
 ## Sonar log
 - Phase 1 (code nouveau) : Quality Gate OK, new_coverage 97,7 %, aucune issue à corriger, aucun test à ajouter
@@ -285,8 +323,8 @@ Socle + 1 scénario créé — E2E-TRIAGE-006 (v2).
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 46 s | — | — | — | — |
-| /develop | ok | 47 s | 9 (5 min 18 s) | 17 (54 min 52 s) | — | api-mail 7B/12T, client-mobile 1B/2T, client-angular 1B/3T |
-| /review-code | ok | 1 min 00 s | — | — | — | — |
+| /develop | ok | 10 min 17 s | 12 (6 min 17 s) | 30 (1 h 21 min) | — | api-mail 8B/23T, client-mobile 2B/3T, client-angular 2B/4T, synchronisation 1 |
+| /review-code | changes | 4 min 14 s | — | — | — | reprise 2 |
 | /sonar | ok | 19 min 04 s | 1 (44 s) | 8 (47 min 13 s) | 1 (5.4 s) | 1 itération(s), api-mail 1B/8T |
 | /mutation | ok | 13 min 03 s | — | — | — | mutation ×1 (12 min 55 s) |
 | /lint-angular | ok | 1 min 07 s | — | — | — | — |
@@ -294,7 +332,7 @@ Socle + 1 scénario créé — E2E-TRIAGE-006 (v2).
 | /e2e | ok | 3 min 39 s | — | — | — | e2e ×2 (3 min 22 s) |
 | /review | ok | 1 min 05 s | — | — | — | — |
 | /tech-writer | ok | 28 s | — | — | — | — |
-| **Total cycle** | | **41 min 03 s** | **10 (6 min 03 s)** | **25 (1 h 42 min)** | **1 (5.4 s)** | |
+| **Total cycle** | | **53 min 47 s** | **13 (7 min 01 s)** | **38 (2 h 08 min)** | **1 (5.4 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 04 s)
 
