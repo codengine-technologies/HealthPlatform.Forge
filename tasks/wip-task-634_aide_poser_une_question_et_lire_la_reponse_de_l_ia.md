@@ -302,6 +302,29 @@ Validation : api-mail build + suite complète, 9 970 tests passés, 18 ignorés 
 2 646/2 646, lint propre. `contract_impact.py check` : aucun impact. Commits : api-mail `3d6fd73b`, client-mobile `132b92b`,
 client-angular `08e608aa`.
 
+## Sonar log
+
+- Phase 1 (code de la task) : Quality Gate OK. Un seul point, CA1861 dans `HelpServiceTests.cs`, corrigé (`f30f9859`). Aucune ligne ni
+  condition non couverte dans les fichiers de l'aide.
+- La fenêtre « nouveau code » de Sonar est de 30 jours. Les 25 points restants viennent d'autres tasks, dans des fichiers que celle-ci ne
+  touche pas (`HtmlDepthEstimator`, `HtmlBodySanitizer`…). Ils existaient déjà à la mesure de départ : laissés tels quels.
+- Phase 2 (dette ancienne) : non jouée.
+- Build et suite complète en Release : 9 970 tests passés, 18 ignorés, deux fois de suite.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 96,8 % | 96,9 % | +0,1 pt |
+| Bugs | 0 | 0 | 0 |
+| Vulnerabilities | 0 | 0 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 25 | 25 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,3 % | 0,3 % | 0 |
+| Reliability / Security / Maintainability | A/A/A | A/A/A | → |
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -354,4 +377,5 @@ Arbitrage S7 : inchangé, à trancher au merge.
 | /start | ok | 29 s | — | — | — | — |
 | /develop | ok | 42 min 01 s | 7 (1 min 39 s) | 9 (34 min 32 s) | — | api-mail 3B/2T, client-mobile 2B/5T, client-angular 2B/2T, e2e ×1 (1 min 23 s), reprise 1 |
 | /review-code | ok | 2 min 48 s | — | — | — | — |
-| **Total cycle** | | **45 min 19 s** | **7 (1 min 39 s)** | **9 (34 min 32 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 37 min 15 s | 2 (1 min 49 s) | 10 (31 min 18 s) | 4 (1 min 37 s) | 1 itération(s), api-mail 2B/10T |
+| **Total cycle** | | **1 h 22 min** | **9 (3 min 29 s)** | **19 (1 h 05 min)** | **4 (1 min 37 s)** | |
