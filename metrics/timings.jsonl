@@ -19775,3 +19775,9 @@
 {"ts":"2026-12-29T17:04:36+01:00","run_id":"-","type":"step_start","task":"task-633","step":"review-code"}
 {"ts":"2026-12-29T17:09:09+01:00","run_id":"-","type":"cmd","task":"task-633","step":"review-code","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.api.tests --filter FullyQualifiedName~HelpSheet","duration_ms":29410,"exit_code":0}
 {"ts":"2026-12-29T17:09:17+01:00","run_id":"-","type":"step","task":"task-633","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":281360}
+{"ts":"2026-12-29T17:11:38+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-635","step":"lint-angular"}
+{"ts":"2026-12-29T17:12:22+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-635","step":"lint-angular","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx nx run-many -t lint --projects=mss,mss-lib","duration_ms":43129,"exit_code":0}
+{"ts":"2026-12-29T17:12:48+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-635","step":"lint-angular","status":"ok","note":"","iterations":0,"duration_ms":70167}
+{"ts":"2026-12-29T17:12:49+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-635","step":"lint-mobile"}
+{"ts":"2026-12-29T17:13:12+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-635","step":"lint-mobile","repo":"client-mobile","kind":"lint","label":"","cwd":"Client/Mobile","cmd":"npx ng lint","duration_ms":22961,"exit_code":0}
+{"ts":"2026-12-29T17:13:17+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-635","step":"lint-mobile","status":"ok","note":"","iterations":0,"duration_ms":28484}
