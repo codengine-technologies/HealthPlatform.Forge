@@ -219,6 +219,26 @@ Suggestions (non bloquantes), appliquées ensuite dans un commit séparé, relu 
 - répondre au patient depuis un message envoyé par lui, « Vue email » pouvant ouvrir celui d'une autre personne ;
 - `message-traiter.md` : la vue de plusieurs étiquettes traite aussi les messages attribués à une autre personne.
 
+## Sonar log
+
+Sonar : sauté — api-mail n'est changé que sous `docs/aide/`, aucun fichier analysé par Sonar. Aucune dette introduite, pas de tableau de KPIs.
+
+## Mutation log
+
+Mutation : sautée — aucun fichier de production modifié (`docs/aide/` seulement).
+
+## Lint log
+
+- skipped — no angular change
+
+## Lint mobile log
+
+- skipped — no mobile change
+
+## E2E log
+
+**E2E : skipped** — aucune voie touchée : api-mail n'est changé que sous `docs/aide/` (task-631, R6), dtos-mss, client-mobile et client-angular ne le sont pas. Aucun parcours créé ni modifié.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-632 --sync` — ne pas éditer à la main)*
@@ -228,4 +248,9 @@ Suggestions (non bloquantes), appliquées ensuite dans un commit séparé, relu 
 | /start | ok | 45 s | — | — | — | — |
 | /develop | ok | 31 s | 1 (1 min 18 s) | 5 (2 min 39 s) | — | api-mail 1B/5T |
 | /review-code | ok | 2 min 27 s | — | — | — | — |
-| **Total cycle** | | **3 min 44 s** | **1 (1 min 18 s)** | **5 (2 min 39 s)** | **0 (0.0 s)** | |
+| /sonar | skipped | 0.1 s | — | — | — | aucun fichier analysé par Sonar |
+| /mutation | skipped | 0.1 s | — | — | — | aucun fichier de production modifié (docs/aide seulement) |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | skipped | 0.1 s | — | — | — | aucune voie touchée |
+| **Total cycle** | | **3 min 45 s** | **1 (1 min 18 s)** | **5 (2 min 39 s)** | **0 (0.0 s)** | |
