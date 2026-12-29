@@ -599,6 +599,9 @@ For each backend repo listed, in order :
    to adapt, other paths that read the same thing). Serena unavailable → `git grep`,
    never a reason to stop. Write the `Serena : …` line in the `## Develop log`.
 
+0c. **Before creating or changing a help sheet** (`Api/Mail/docs/aide/*.md`), read `conventions/aide.md`
+   (task-630) : writing rules, header format, and the checks against both clients' code.
+
 1. **Restore packages first** (especially after a DTO/interop bump) :
    ```bash
    cd {repo-path}
