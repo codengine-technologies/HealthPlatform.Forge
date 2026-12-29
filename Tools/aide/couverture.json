@@ -20,8 +20,8 @@
     "repondre-et-transferer": ["*reply*", "*quoted-body*", "*original-message*", "*on-behalf-of*", "*mail-compose*"],
     "brouillons": ["*draft*", "*mail-compose*"],
     "ecrire-a-un-patient": ["*mail-compose*"],
-    "accuses-de-lecture": ["*mail-compose*", "*receipt*"],
-    "annuler-et-remplacer": ["*mail-detail*"],
+    "accuses-de-lecture": ["*mail-compose*", "*mail-detail*", "*receipt*"],
+    "annuler-et-remplacer": ["*mail-detail*", "*mail-compose*"],
     "vue-conversation": ["*conversation*"],
     "envois-en-attente-et-hors-ligne": ["*pending-sends*", "*pending-emails*", "*offline*"],
     "signatures": ["*signatures*", "*mail-compose*"],
@@ -30,7 +30,7 @@
     "annuaire-sante": ["*contacts*", "*directory-search*"],
     "rechercher-un-message": ["*mail-search*", "*search-error*"],
     "rattacher-et-changer-de-boite": ["*mailbox*", "*attach-confirmation*", "*mss-probe*"],
-    "boite-partagee-et-acces-suspendu": ["*access-suspended*", "*mailbox-unavailable*", "mailbox/unavailable/*", "*psc-required*"],
+    "boite-partagee-et-acces-suspendu": ["*access-suspended*", "*mailbox-unavailable*", "mailbox/unavailable/*", "*psc-required*", "*outage*"],
     "se-connecter": ["login/*", "authentication/*", "*ciba*", "*psc-required*"],
     "journal-d-audit": ["*audit*"],
     "assistant-ia": ["*ai-chat*", "*mail-summary*"],
@@ -121,7 +121,6 @@
     {"composant": "*settings*", "libelle": "Supprimer la session locale*", "raison": "Question de la déconnexion, expliquée par la fiche « Se connecter et se déconnecter »."},
     {"composant": "*audit*", "libelle": "Première page", "raison": "Pagination ou en-tête de colonne : le mot suffit."},
     {"composant": "*audit*", "libelle": "Dernière page", "raison": "Pagination ou en-tête de colonne : le mot suffit."},
-    {"composant": "*audit*", "libelle": "Utilisateur*", "raison": "Pagination ou en-tête de colonne : le mot suffit."},
     {"composant": "*audit*", "libelle": "*Inconnu*", "raison": "Pagination ou en-tête de colonne : le mot suffit."},
     {"composant": "*audit*", "libelle": "✓ Copié", "raison": "Confirme la copie : le mot suffit."},
     {"composant": "*audit*", "libelle": "Date;Action;*", "raison": "En-têtes des colonnes du fichier exporté, dont la fiche dit le contenu et la limite."},
@@ -150,7 +149,12 @@
     {"composant": "serveur/MailServer*", "libelle": "L'email ne peut pas*", "raison": "Garde de programmation ou configuration du serveur : lue dans les journaux, pas par le médecin."},
     {"composant": "serveur/AccountController", "libelle": "Messagerie déjà rattachée", "raison": "Titre de l'erreur expliquée par la fiche des boîtes."},
     {"composant": "serveur/AccountController", "libelle": "The MSSanté server*", "raison": "Les deux applications affichent à la place « Le serveur MSSanté a refusé les identifiants fournis. », expliqué par la fiche des boîtes."},
-    {"composant": "serveur/MailSendRules", "libelle": "Un identifiant de message*", "raison": "En-tête technique fabriqué par l'application, que le médecin ne saisit pas."}
+    {"composant": "serveur/MailSendRules", "libelle": "Un identifiant de message*", "raison": "En-tête technique fabriqué par l'application, que le médecin ne saisit pas."},
+    {"composant": "serveur/PostgresTenantRegistryClient", "libelle": "Ce RPPS est déjà*", "raison": "Converti avant l'écran en « L'identité présentée n'est pas celle de ce compte. », expliqué par la fiche des boîtes."},
+    {"composant": "serveur/FolderActionService", "libelle": "Cette action a expiré*", "raison": "Les deux applications affichent à la place leur propre message, qui demande d'actualiser le dossier, expliqué par la fiche des erreurs."},
+    {"composant": "serveur/BackgroundSyncService", "libelle": "La synchronisation a échoué*", "raison": "État écrit par le serveur, qu'aucune des deux applications n'affiche."},
+    {"composant": "serveur/CdaParsingService", "libelle": "L'archive de documents*", "raison": "Cause interne interceptée avant l'écran, qui dit que le traitement des documents est indisponible, expliqué par la fiche des erreurs."},
+    {"composant": "serveur/MailController", "libelle": "La messagerie est momentanément indisponible :*", "raison": "Les deux applications affichent à la place « Messagerie momentanément indisponible. Les documents seront rattachés dès son rétablissement. », expliqué par les fiches des erreurs et de la boîte partagée."}
   ],
   "scenarios_ecartes": {}
 }

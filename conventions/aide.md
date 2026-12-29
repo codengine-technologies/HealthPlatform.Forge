@@ -130,3 +130,26 @@ scenarios: {E2E-BIO-001: 5}
   le texte de l'erreur.
 - **Consigne** : un texte d'exemple n'est pas une preuve. Lire la requête du serveur, et décrire ce qu'elle cherche.
 - **Origine** : task-633. **Occurrences** : 1
+
+### message-suivi-jusqu-a-l-ecran — un message du serveur que personne ne voit
+- **Piège** : quatre messages du serveur étaient expliqués alors que les clients en affichent un autre (action expirée, archive illisible,
+  RPPS déjà rattaché, messagerie indisponible). L'outil de couverture les liste tous : il ne sait pas lesquels arrivent à l'écran.
+- **Consigne** : pour chaque message du serveur, suivre l'exception jusqu'au texte affiché par **chaque** client. Remplacé en route : citer
+  le texte affiché, et écarter l'autre dans `couverture.json` avec cette raison.
+- **Origine** : task-633 (`/review`). **Occurrences** : 1
+
+### trace-et-son-emission — « chaque lecture est tracée » était faux
+- **Piège** : la règle du produit dit que tout acte est tracé ; le code ne trace que le passage de non lu à lu.
+- **Consigne** : pour une trace, une notification ou un état, lire la condition qui l'émet, dans le serveur **et** dans les clients qui
+  l'appellent. Une règle de `CLAUDE.md` ou d'EPIC n'est pas une preuve.
+- **Origine** : task-633 (`/review`). **Occurrences** : 1
+
+### complete-ou-remplace — « le contact est complété » écrasait des valeurs
+- **Piège** : importer un contact, un vCard ou un texte de l'IA était dit « compléter » ou « proposer » ; le code remplace.
+- **Consigne** : pour toute écriture, dire ce qui est remplacé, ce qui est ajouté, ce qui est fusionné, et avec quel critère.
+- **Origine** : task-633 (`/review`). **Occurrences** : 3
+
+### etat-de-plusieurs-destinataires — « lu » voulait dire « lu par au moins un »
+- **Piège** : « distribué » et « lu » étaient décrits comme si le message avait un seul destinataire.
+- **Consigne** : pour un état calculé, chercher ce qu'il devient avec plusieurs personnes, plusieurs documents ou aucun texte.
+- **Origine** : task-633 (`/review`). **Occurrences** : 1
