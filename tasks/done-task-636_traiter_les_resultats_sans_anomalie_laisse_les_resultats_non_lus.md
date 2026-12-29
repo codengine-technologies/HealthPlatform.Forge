@@ -48,17 +48,17 @@ médecin choisit de tout traiter.
 
 ## Definition of Done
 
-- [ ] Build et suites complètes verts dans les trois dépôts.
-- [ ] Test d'intégration de bout en bout pour `PUT /api/v1/mail/tags/emails/status/handled` avec `withoutAnomaly=true` : le
+- [x] Build et suites complètes verts dans les trois dépôts.
+- [x] Test d'intégration de bout en bout pour `PUT /api/v1/mail/tags/emails/status/handled` avec `withoutAnomaly=true` : le
       résultat lu et normal est dans `Handled` ; un compte rendu PDF seul, un message sans document reconnu et un message mixte
       n'y sont pas, et restent à traiter à la relecture. Vu rouge (règle 1b).
-- [ ] Cas d'échec : une vue où aucun résultat n'est lu ne traite rien et répond sans erreur.
-- [ ] La requête reste bornée : plan relu sur une base de plus de 10 000 messages, sans parcours complet par message.
-- [ ] Texte de confirmation (R4) testé sur les deux clients.
-- [ ] Scénario `E2E-TRIAGE-006` en **v2**, sur `mobile` et `angular` : un résultat PDF seul, ajouté au jeu de test, reste à
+- [x] Cas d'échec : une vue où aucun résultat n'est lu ne traite rien et répond sans erreur.
+- [x] La requête reste bornée : plan relu sur une base de plus de 10 000 messages, sans parcours complet par message.
+- [x] Texte de confirmation (R4) testé sur les deux clients.
+- [x] Scénario `E2E-TRIAGE-006` en **v2**, sur `mobile` et `angular` : un résultat PDF seul, ajouté au jeu de test, reste à
       traiter ; le résultat lu et normal est traité ; le résultat signalé reste à acquitter. Socle et scénario verts.
-- [ ] Trou du filet : v2 prouvée rouge sur le bug non corrigé, ligne ajoutée dans `conventions/e2e.md`.
-- [ ] Fiche `Api/Mail/docs/aide/biologie-acquitter-un-resultat.md` corrigée : elle prévient aujourd'hui que ce geste traite aussi
+- [x] Trou du filet : v2 prouvée rouge sur le bug non corrigé, ligne ajoutée dans `conventions/e2e.md`.
+- [x] Fiche `Api/Mail/docs/aide/biologie-acquitter-un-resultat.md` corrigée : elle prévient aujourd'hui que ce geste traite aussi
       les PDF. Version du scénario mise à jour dans son en-tête. `conventions/aide.md` lu avant.
 
 ## Manual Test Plan
@@ -177,6 +177,13 @@ de cet écart de durée n'est pas établie. Les pages lues (+6 %) et l'usage des
 - Contrats : aucun impact pour les trois consommateurs. Aide : fiche mise à jour (biologie-acquitter-un-resultat).
 - Serena : indisponible pour ce passage (réponse vide), repli git grep. S2 et S3 restent à porter dans la PR.
 
+### Passage 3 (validation finale) — APPROVED
+
+- Build et tests : verts réutilisés (api-mail `5810c089` par /sonar ; client-mobile `5045e3d` et client-angular `67cf10dc` par /develop).
+- Aucun commit depuis l'approbation du passage 2 : pas de nouveau diff à relire, le relecteur n'est pas relancé.
+- Verrou 1b : tenu (table du passage 1). E2E : vert, E2E-TRIAGE-006 v2 joué sur les deux clients. DOD : tous les critères tenus.
+- Contrats : aucun impact. Aide : fiche mise à jour (biologie-acquitter-un-resultat). Aucun retard sur les branches d'intégration.
+
 ## Sonar log
 - Phase 1 (code nouveau) : Quality Gate OK, new_coverage 97,7 %, aucune issue à corriger, aucun test à ajouter
 - `MailHandlingQueries.cs` : aucune ligne non couverte
@@ -280,3 +287,8 @@ Socle + 1 scénario créé — E2E-TRIAGE-006 (v2).
 | **Total cycle** | | **39 min 30 s** | **10 (6 min 03 s)** | **25 (1 h 42 min)** | **1 (5.4 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 04 s)
+
+## PRs
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/463 — `awaiting-human-merge`
+- `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/172 — `awaiting-human-merge`
+- `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12997 — `awaiting-human-merge`
