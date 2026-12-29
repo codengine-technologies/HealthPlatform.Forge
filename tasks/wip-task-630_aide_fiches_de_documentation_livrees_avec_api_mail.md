@@ -227,6 +227,19 @@ forge (task-631).
   Recommandation : une task api-mail.
 - Points des passages 1 et 2 toujours ouverts.
 
+### Passage 4 (revue anticipée) — APPROVED
+
+- Relecteur : `reviewer`. `approved at` : api-mail `5389be36`, forge `759dbcf4`. B7 et S11 à S14 traités, aucune récidive.
+- Règle 1b : sans objet. Consommateurs : api-mcp, client-mobile, client-angular — aucun impact.
+- Serena : utilisé (2 recherches).
+- Suggestions S15 à S18 (moment du bandeau mobile, état par défaut des notifications, avis d'attribution, phrase du guide) :
+  corrigées juste après l'approbation, à relire dans le diff de la validation finale.
+
+#### Arbitrage humain
+- Mobile : « Nouveaux messages » paraît activé alors que le serveur n'envoie rien tant qu'aucun choix n'est enregistré.
+  Recommandation : à joindre à la task de la notification de biologie anormale.
+- Points des passages 1 à 3 toujours ouverts.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-630 --sync` — ne pas éditer à la main)*
@@ -235,5 +248,5 @@ forge (task-631).
 |---|---|---|---|---|---|---|
 | /start | ok | 49 s | — | — | — | — |
 | /develop | ok | 16 min 14 s | 6 (8 min 04 s) | 5 (58 min 51 s) | — | api-mail 6B/5T |
-| /review-code | changes | 3 min 02 s | — | — | — | reprise 3 |
-| **Total cycle** | | **20 min 05 s** | **6 (8 min 04 s)** | **5 (58 min 51 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 3 min 03 s | — | — | — | — |
+| **Total cycle** | | **20 min 07 s** | **6 (8 min 04 s)** | **5 (58 min 51 s)** | **0 (0.0 s)** | |
