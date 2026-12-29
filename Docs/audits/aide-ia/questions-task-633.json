@@ -82,5 +82,10 @@
   {"fiche": "reglages", "app": "web", "question": "la densité d'affichage ne change rien", "attendu": "sans effet pour le moment"},
   {"fiche": "reglages", "app": "web", "question": "mes réglages n'ont pas été enregistrés", "attendu": "modifier de nouveau un réglage"},
   {"fiche": "reglages", "app": "mobile", "question": "le filtre choisi sur le web s'applique ici ?", "attendu": "oui, Non lus filtre aussi le mobile"},
-  {"fiche": "reglages", "app": "web", "question": "Comment changer la langue de l'application ?", "attendu": "NON_COUVERT"}
+  {"fiche": "reglages", "app": "web", "question": "Comment changer la langue de l'application ?", "attendu": "NON_COUVERT"},
+  {"fiche": "conversation", "app": "web", "question": "j'ai ouvert le PDF pendant que j'écrivais, où est ma réponse ?", "attendu": "perdue : la conversation s'est fermée, rien n'est gardé en brouillon"},
+  {"fiche": "conversation", "app": "web", "question": "non envoyé et pas de bouton réessayer, je renvoie ?", "attendu": "non : demander d'abord au destinataire, le message est peut-être parti"},
+  {"fiche": "conversation", "app": "mobile", "question": "message cité non disponible hors ligne, réessayer ne marche pas", "attendu": "recopier le texte, rejoindre les fichiers, décocher « Inclure le message d'origine », envoyer"},
+  {"fiche": "ecrire-a-un-patient", "app": "mobile", "question": "l'identité du patient est vérifiée quand je réponds en conversation ?", "attendu": "non, vérifier la ligne À"},
+  {"fiche": "liste-des-messages", "app": "mobile", "question": "une bio anormale s'affiche toute seule ?", "attendu": "pas toujours : avis actif, dossier affiché, message de moins de 10 minutes ; sinon actualiser"}
 ]

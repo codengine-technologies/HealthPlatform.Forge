@@ -145,7 +145,7 @@ scenarios: {E2E-BIO-001: 5}
   résultats lus, est encore traité avec son anomalie.
 - **Consigne** : avant de retirer un avertissement, lister les cas qu'il couvrait et vérifier dans la requête du serveur que **chacun** a
   disparu. « Lu » se définit : lu en entier, ou au moins une valeur lue.
-- **Origine** : task-636, revue de la synchronisation. **Occurrences** : 1
+- **Origine** : task-636, revue de la synchronisation. **Occurrences** : 2
 
 ### meme-geste-effet-oppose — la croix abandonne sur le web, enregistre sur le mobile
 - **Piège** : une phrase commune aux deux applications (« fermer garde votre brouillon ») aurait fait perdre un message sur le web.
@@ -171,7 +171,7 @@ scenarios: {E2E-BIO-001: 5}
   RPPS déjà rattaché, messagerie indisponible). L'outil de couverture les liste tous : il ne sait pas lesquels arrivent à l'écran.
 - **Consigne** : pour chaque message du serveur, suivre l'exception jusqu'au texte affiché par **chaque** client. Remplacé en route : citer
   le texte affiché, et écarter l'autre dans `couverture.json` avec cette raison.
-- **Origine** : task-633 (`/review`). **Occurrences** : 1
+- **Origine** : task-633 (`/review`). **Occurrences** : 2
 
 ### trace-et-son-emission — « chaque lecture est tracée » était faux
 - **Piège** : la règle du produit dit que tout acte est tracé ; le code ne trace que le passage de non lu à lu.
@@ -193,5 +193,6 @@ scenarios: {E2E-BIO-001: 5}
 - **Piège** : task-632 et task-633 ont livré `conversation.md` et `vue-conversation.md`, pour les six mêmes scénarios, avec un nom de
   bouton différent. Git n'y voit aucun conflit, `check` et `couverture` non plus.
 - **Consigne** : avant de créer une fiche, chercher ses scénarios dans l'en-tête des fiches publiées **et** dans les PR d'aide ouvertes.
-  Après une fusion qui apporte des fiches, refaire cette recherche ; deux fiches aux mêmes scénarios se fondent en une.
+  Après une fusion qui apporte des fiches, refaire cette recherche ; deux fiches aux mêmes scénarios se fondent en une. Comparer aussi
+  les fiches voisines : la revue a trouvé six contradictions entre les deux lots, dont une sur l'envoi à un patient.
 - **Origine** : task-633, synchronisation 1. **Occurrences** : 1

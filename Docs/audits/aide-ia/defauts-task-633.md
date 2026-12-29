@@ -36,9 +36,12 @@ Ajoutés par la relecture indépendante :
 27. **Assistant IA** : le texte du message n'est pas transmis à l'assistant quand un document médical est présent. Une réponse peut omettre ce que le confrère a écrit.
 28. **Modèles** (web) : une variable de patient sans patient laisse un blanc, sans avertissement.
 29. **Import de contacts** : une adresse partagée fusionne deux personnes (vCard), ou transforme une fiche de cabinet en praticien (annuaire, mobile). L'export vCard contient l'INS des patients, dans leur adresse.
-30. **Conversation** : avec plusieurs destinataires, « distribué » et « lu » valent dès qu'un seul a répondu. Sur le web, une réponse en échec disparaît en quittant la conversation.
+30. **Conversation** : avec plusieurs destinataires, « distribué » et « lu » valent dès qu'un seul a répondu. Une réponse en échec disparaît en quittant la conversation.
 31. **Annuler et remplacer** (web) : si la préparation échoue, une simple réponse s'ouvre sans le dire.
 32. **Identité du patient** (web, mobile) : si la vérification ne répond pas, l'envoi continue sans prévenir ; le blocage « INS non qualifiée » ne contrôle que la forme du numéro.
 33. **Contacts** (mobile) : la recherche ignore le RPPS. **Recherche** (mobile) : une recherche partielle n'est pas signalée.
 34. **Images placées dans le texte** d'un message : aucun code trouvé pour les afficher. Lu dans le code, à confirmer à l'écran.
 35. **Import Weda** : dans un message reconnu comme biologie, aucun autre document ne peut être importé.
+36. **Réponse à un patient en conversation** (web, mobile) : aucun contrôle du numéro ni de l'identité, contrairement à la rédaction. Seule l'opposition vers Mon Espace Santé est vérifiée, par le serveur. Risque d'envoi à la mauvaise personne.
+37. **Conversation** (web) : ouvrir « Vue email », « Lire le message complet » ou un document efface la réponse en cours d'écriture, sans prévenir.
+38. **Conversation** : quand le message cité n'est pas disponible, le web affiche seulement « Erreur lors de l'envoi du message ». Sur les deux applications, « Réessayer » ignore la case décochée depuis : la réponse échoue encore.
