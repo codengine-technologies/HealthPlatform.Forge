@@ -1,6 +1,7 @@
 # task-633 — Aide : fiches écrire, chercher, boîtes, réglages et sécurité
 
 **Repos**: api-mail
+**Couloir**: forge-4
 **Dependencies**: done-task-630, done-task-631
 **Type**: feat
 **Catégorie**: FEATURE
