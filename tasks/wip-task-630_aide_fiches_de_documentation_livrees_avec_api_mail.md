@@ -85,3 +85,18 @@ forge (task-631).
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : non — aucune donnée de santé dans les fiches
 - **AIPD / impact RGPD** : inchangé — aucun traitement de donnée personnelle
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` et `client-mobile` fix/hpf-task-628-… (task-628 en archived-) → develop @a816cb3e et @8c9bcecf ;
+> `client-angular` fix/hpf-task-628-… → feature/nova-mss-weda-integration @72f48c74, **non mis à jour** (branche locale divergée d'origin, réécrite à distance).
+
+- `api-mail` (pushed) : feat/hpf-task-630-aide-fiches-de-documentation-livrees — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-630-aide-fiches-de-documentation-livrees
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-630 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 49 s | — | — | — | — |
+| **Total cycle** | | **49 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
