@@ -154,6 +154,17 @@ forge (task-631).
   après avoir rendu le verrou, donc l'attente peut avoir déjà abouti. Non touché ici (règle 6) ; task de correction à ouvrir.
 - **Preuves** : suite complète rejouée sur api-mail `7f01c28b` ; forge `6e2910ee`.
 
+### Reprise 3 après /review
+- **B7** : la notification de biologie anormale est dite sans effet partout où elle est citée, et une question dédiée a été
+  ajoutée à la fiche de biologie. Vérifié : `HandleAbnormalBiologyAsync` n'a aucun appelant dans `src`.
+- **S11 à S14** : sens de « urgent », résultats en PDF et traitement groupé, retrait et copie, notifications du mobile. Ajouté : un
+  message envoyé plus de 10 minutes avant n'est pas notifié (`FreshnessWindowMinutes`).
+- **Au-delà du constat** : toutes les propriétés de `UserSettingsDto` cherchées dans l'API et les deux clients. Aucun autre
+  réglage affiché sans effet trouvé.
+- **Prévention** : `conventions/aide.md`, chercher l'émetteur d'une notification et dérouler tout le DTO des réglages.
+- **Vu rouge** : sans objet, comme à la reprise 1.
+- **Preuves** : suite complète rejouée sur api-mail `5389be36` ; forge `759dbcf4`.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -223,6 +234,6 @@ forge (task-631).
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 49 s | — | — | — | — |
-| /develop | ok | 18 min 25 s | 5 (6 min 46 s) | 4 (44 min 20 s) | — | api-mail 5B/4T |
+| /develop | ok | 16 min 14 s | 6 (8 min 04 s) | 5 (58 min 51 s) | — | api-mail 6B/5T |
 | /review-code | changes | 3 min 02 s | — | — | — | reprise 3 |
-| **Total cycle** | | **22 min 17 s** | **5 (6 min 46 s)** | **4 (44 min 20 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **20 min 05 s** | **6 (8 min 04 s)** | **5 (58 min 51 s)** | **0 (0.0 s)** | |
