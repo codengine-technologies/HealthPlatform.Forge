@@ -273,6 +273,34 @@ forge (task-631).
 ## Lint mobile log
 - skipped — no mobile change
 
+## E2E log
+
+Socle + 0 scénarios créés — aucun scénario ajouté ni monté de version par la task.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail touché | ✅ verte (jouée, avec angular) | 1 vert, 0 flaky, 0 rouge, 0 quarantaine | 3 min 28 s |
+| angular | api-mail touché | ✅ verte (jouée, avec mobile) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 3 min 25 s |
+
+- Phases : mobile — montage 149 s, suite 43 s, parité 1 s, démontage 2 s ; angular — montage commun 150 s, suite 54 s, parité 1 s.
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (inchangé).
+- ⚠️ **client-angular joué sur `72f48c74` (27/12), pas sur la tête distante `b0b19c53` (28/12)** : la branche d'intégration
+  distante a été réécrite, l'avance rapide est impossible, et l'étape ne fait aucun autre rattrapage. Sans effet sur la parité du
+  socle. La copie locale de forge-1 est à réaligner par l'humain.
+- Quarantaines : aucune. Divergences ouvertes : aucune. Parcours touchés sans spec e2e modifié : aucun.
+- Démontage : complet (ports libres, aucun conteneur `e2e-dovecot-*` ni `e2e-greenmail-*`).
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-630 --sync` — ne pas éditer à la main)*
@@ -286,4 +314,5 @@ forge (task-631).
 | /mutation | skipped | 6.5 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production modifié |
 | /lint-angular | skipped | 0.1 s | — | — | — | client non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client non touché |
-| **Total cycle** | | **49 min 28 s** | **7 (9 min 56 s)** | **9 (1 h 19 min)** | **2 (1 min 25 s)** | |
+| /e2e | ok | 3 min 59 s | — | — | — | e2e ×2 (3 min 29 s) |
+| **Total cycle** | | **53 min 27 s** | **7 (9 min 56 s)** | **9 (1 h 19 min)** | **2 (1 min 25 s)** | |
