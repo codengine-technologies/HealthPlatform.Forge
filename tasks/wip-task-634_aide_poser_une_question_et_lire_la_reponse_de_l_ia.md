@@ -1,6 +1,7 @@
 # task-634 — Aide : poser une question et lire la réponse de l'IA
 
 **Repos**: api-mail, client-mobile, client-angular
+**Couloir**: desktop-dev-x2c
 **Dependencies**: done-task-630, done-task-631, done-task-632, done-task-633
 **Type**: feat
 **Catégorie**: FEATURE
