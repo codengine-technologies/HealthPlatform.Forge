@@ -147,6 +147,24 @@ Le réglage fait ce qu'il annonce, sur le web et sur le mobile, et chaque écran
 - Next step : /review task-635 --code
 
 
+### Reprise 1 après /review
+
+- **B1** : la nature de l'avis sort des trois journaux restants (courtier, contrôleur du flux). Tests
+  `SseNotificationBrokerTests.Publish_ABiologyNotice_IsLoggedWithoutItsNature` et
+  `NotificationsControllerTests.Stream_ADeliveredBiologyNotice_IsLoggedWithoutItsNature`, rouges avant. La ligne Debug « aucun flux
+  ici » n'est atteignable que dans une course : corrigée, sans test. Prévention : `conventions/csharp.md`,
+  « valeur-devenue-sensible-tous-les-journaux ».
+- **S1** : le mobile ne refiltre plus ; il affiche l'avis choisi par le serveur et ajoute la ligne. 2 tests (un par nature), rouges avant.
+  Ils remplacent les deux tests qui figeaient le refiltrage local.
+- **S3** : `UserSettingsRepositoryCacheTests.GetSettingsAsync_CachedEntryWithoutNotificationPreferences_ServesWhatApplies`, rouge par
+  mutation (repli retiré), restauré.
+- **S4** : test sur dépôt simulé supprimé. **S6** : commentaire de `MailNoticeBroadcast` corrigé.
+- Relecture du correctif : couper un avis depuis le mobile enregistre le réglage, que le serveur relit à chaque réveil du flux ; le
+  retrait du filtre local ne rouvre donc rien. Les autres `{Kind}` journalisés d'api-mail ne parlent pas d'avis.
+- Commits : api-mail `0f1ea54b`, client-mobile `9a83d8a`. client-angular inchangé.
+- Tests : api-mail domaine 432, application 5239 (course connue rouge une fois, verte au rejeu), infrastructure 780, API 1588,
+  intégration 1868 ; mobile 2617. Green marked : api-mail, client-mobile.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -186,8 +204,8 @@ Le réglage fait ce qu'il annonce, sur le web et sur le mobile, et chaque écran
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 51 s | — | — | — | — |
-| /develop | ok | 1 h 14 min | 12 (5 min 58 s) | 17 (46 min 54 s) | — | api-mail 8B/13T, client-mobile 2B/2T, client-angular 2B/2T |
+| /develop | ok | 22 min 31 s | 13 (6 min 37 s) | 21 (1 h 06 min) | — | api-mail 8B/16T, client-mobile 3B/3T, client-angular 2B/2T |
 | /review-code | changes | 3 min 38 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 19 min** | **12 (5 min 58 s)** | **17 (46 min 54 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **27 min 01 s** | **13 (6 min 37 s)** | **21 (1 h 06 min)** | **0 (0.0 s)** | |
 
-Autres commandes mesurées : lint ×1 (32 s)
+Autres commandes mesurées : lint ×2 (33 s)
