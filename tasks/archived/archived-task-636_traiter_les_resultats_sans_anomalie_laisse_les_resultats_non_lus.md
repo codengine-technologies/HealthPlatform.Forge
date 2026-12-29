@@ -383,7 +383,8 @@ Socle + 1 scénario créé + 2 apportés par la synchronisation — E2E-TRIAGE-0
 | /e2e | ok | 2 min 43 s | — | — | — | e2e ×4 (5 min 43 s) |
 | /review | ok | 1 min 02 s | — | — | — | — |
 | /tech-writer | ok | 10 s | — | — | — | — |
-| **Total cycle** | | **17 min 34 s** | **15 (7 min 39 s)** | **47 (2 h 27 min)** | **3 (58 s)** | |
+| /merge | ok | 6 min 06 s | — | — | — | — |
+| **Total cycle** | | **23 min 41 s** | **15 (7 min 39 s)** | **47 (2 h 27 min)** | **3 (58 s)** | |
 
 Autres commandes mesurées : lint ×4 (1 min 42 s)
 
@@ -391,3 +392,15 @@ Autres commandes mesurées : lint ×4 (1 min 42 s)
 - `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/463 — `awaiting-human-merge`
 - `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/172 — `awaiting-human-merge`
 - `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12997 — `awaiting-human-merge`
+
+## Merged
+
+- **2026-12-29**, sur `/merge 636 --i-tested` de l'humain.
+- `api-mail` : `b4496f210733059efde964cc52a7f37be72388ef` (PR #463, squash).
+- `client-mobile` : `94e9bbf98e0d6b46f147f4b7574b05435d156acf` (PR #172, squash).
+- `client-angular` : `af6a02ec61e83b46ba651d7d75c5602fb9bd9db4` (PR 12997, squash) sur `feature/nova-mss-weda-integration`.
+- Branches distantes et locales supprimées. Aucune branche staging.
+- CI de `develop` verte : api-mail https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/52580089990 (compilation, sans les tests),
+  mobile https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/52580118073. CI d'Azure DevOps non vérifiée.
+- Nuit e2e du 2026-12-29 verte (avant ce merge).
+- **Reste ouvert** : ligne CDA signalée mais sans valeur exploitable, écartée à la lecture (`CdaParsingService`). Task de suite recommandée.
