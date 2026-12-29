@@ -173,3 +173,17 @@ Monter la task sur le poste : `/recette task-634`, flag `ai_help` allumé dans F
 - **Hébergement HDS** : inchangé — api-mail reste sur son environnement ; la question part vers le fournisseur d'IA configuré,
   comme pour l'assistant actuel
 - **AIPD / impact RGPD** : à mettre à jour — nouveau texte libre envoyé au fournisseur d'IA, non conservé par la plateforme
+
+## Branches
+- `api-mail` (pushed) : feat/hpf-task-634-aide-poser-une-question-et-lire-la — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-634-aide-poser-une-question-et-lire-la
+- `client-mobile` (pushed) : feat/hpf-task-634-aide-poser-une-question-et-lire-la — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/feat/hpf-task-634-aide-poser-une-question-et-lire-la
+- `client-angular` (pushed, TFS) : feat/hpf-task-634-aide-poser-une-question-et-lire-la — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-634 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 29 s | — | — | — | — |
+| **Total cycle** | | **29 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
