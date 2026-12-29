@@ -272,6 +272,15 @@ Changements non vus par `mss.mail.application.tests`, `mss.mail.infrastructure.t
 
 Autres survivants (reste des méthodes touchées) : 7.
 
+## Lint log
+
+- Lint clean sur `mss` et `mss-lib` : 0 erreur, aucun avertissement sur les lignes de la task. Aucune correction, aucun commit.
+  Restent des avertissements antérieurs dans les fichiers touchés : `max-lines` (3), `jsdoc/require-example` (2).
+
+## Lint mobile log
+
+- Lint clean : 0 erreur, 0 avertissement. Aucune correction, aucun commit.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-635 --sync` — ne pas éditer à la main)*
@@ -283,6 +292,8 @@ Autres survivants (reste des méthodes touchées) : 7.
 | /review-code | ok | 2 min 46 s | — | — | — | — |
 | /sonar | ok | 20 min 49 s | 1 (1 min 49 s) | 1 (16 min 58 s) | 2 (1 min 20 s) | 1 itération(s), api-mail 1B/1T |
 | /mutation | ok | 16 min 12 s | — | — | — | mutation ×1 (16 min 05 s) |
-| **Total cycle** | | **1 h 03 min** | **14 (8 min 26 s)** | **22 (1 h 23 min)** | **2 (1 min 20 s)** | |
+| /lint-angular | ok | 1 min 10 s | — | — | — | — |
+| /lint-mobile | ok | 28 s | — | — | — | — |
+| **Total cycle** | | **1 h 04 min** | **14 (8 min 26 s)** | **22 (1 h 23 min)** | **2 (1 min 20 s)** | |
 
-Autres commandes mesurées : lint ×2 (33 s)
+Autres commandes mesurées : lint ×4 (1 min 40 s)
