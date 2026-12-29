@@ -2,7 +2,8 @@
 
 **Repos**: api-mail
 **Reprises**: 1
-**Couloir**: forge-4
+**Synchronisations**: 1
+**Couloir**: desktop-dev-x2c
 **Dependencies**: done-task-630, done-task-631
 **Type**: feat
 **Catégorie**: FEATURE
@@ -294,6 +295,13 @@ Sautée : aucun fichier de production modifié.
 - Après cette relecture, deux phrases précisées (`8666d693`) : destinataires d'une réponse en conversation (`ConversationParticipants`), brouillon sans texte. Vérifiées dans le code, sans nouveau relecteur ; dit dans la PR.
 - DoD : tenue. La couverture à 0 manque vaut avec les règles de la PR du plan de contrôle.
 - Serena : non utilisé pour ce passage (aucun code).
+
+### Passage 4 (synchronisation, conflit constaté avant le merge) — CHANGES REQUESTED
+
+Demande humaine du 2026-12-29 : rattraper `develop` avant le merge. Aucun défaut du code de la task.
+
+- **api-mail** (PR #464) : conflit sur `docs/aide/reglages.md`. `develop` a apporté `e3ef746c` (task-632, 21 fiches), `05af298b` (task-635, la biologie anormale prévient), `b4496f21` (task-636, « sans anomalie ») et `73845fe9` (#456, plafond IMAP du banc).
+- **plan de contrôle** (PR Forge #5) : conflit sur `conventions/aide.md`. `develop` a apporté deux consignes au même endroit (task-632 et task-636).
 
 ## PRs
 
