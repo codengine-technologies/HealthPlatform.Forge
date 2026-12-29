@@ -19568,6 +19568,7 @@
 {"ts":"2026-12-28T17:54:03+01:00","run_id":"-","type":"step","task":"task-629","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":1644}
 {"ts":"2026-12-28T18:17:02+01:00","run_id":"-","type":"step_start","task":"task-629","step":"merge"}
 {"ts":"2026-12-28T18:22:57+01:00","run_id":"-","type":"step","task":"task-629","step":"merge","status":"ok","note":"","iterations":null,"duration_ms":355262}
+{"ts":"2026-12-29T14:48:20+01:00","run_id":"-","type":"step_start","task":"task-636","step":"start"}
 {"ts":"2026-12-29T11:40:06+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-630","step":"start"}
 {"ts":"2026-12-29T05:01:22+01:00","run_id":"-","type":"step_start","task":"e2e-nuit-2026-12-29","step":"e2e-nuit"}
 {"ts":"2026-12-29T05:02:06+01:00","run_id":"-","type":"cmd","task":"e2e-nuit-2026-12-29","step":"e2e-nuit","repo":"client-mobile","kind":"restore","label":"npm-ci","cwd":"/home/forge/e2e-nuit/ws/Client/Mobile","cmd":"npm ci --no-audit --no-fund","duration_ms":36268,"exit_code":0}

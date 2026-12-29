@@ -1,6 +1,7 @@
 # task-636 — « Traiter les résultats sans anomalie » laisse à traiter les résultats que l'application n'a pas lus
 
 **Repos**: api-mail, client-mobile, client-angular
+**Couloir**: forge-3
 **Dependencies**: task-630
 **Type**: fix
 **Catégorie**: BUG
