@@ -54,18 +54,18 @@ dans la même livraison. Sans cela, `/review` refuse la PR.
 
 ## Definition of Done
 
-- [ ] Tests de l'outil verts, chacun vu rouge : version de scénario changée, libellé disparu, scénario sans fiche, écran ou
+- [x] Tests de l'outil verts, chacun vu rouge : version de scénario changée, libellé disparu, scénario sans fiche, écran ou
       action sans fiche, réglage sans
       fiche, message d'erreur sans fiche, élément écarté sans raison.
-- [ ] Un libellé composé à l'affichage (nombre, nom) ne donne pas de fausse alerte : cas testé.
-- [ ] Une source introuvable est une **erreur d'outil**, jamais un feu vert.
-- [ ] L'outil passe sur les deux fiches de task-630 sans fausse alerte.
-- [ ] Contrôle de l'inventaire : il retrouve toutes les fonctions listées sous « Fonctions sans scénario » dans task-632 et
+- [x] Un libellé composé à l'affichage (nombre, nom) ne donne pas de fausse alerte : cas testé.
+- [x] Une source introuvable est une **erreur d'outil**, jamais un feu vert.
+- [x] L'outil passe sur les deux fiches de task-630 sans fausse alerte.
+- [x] Contrôle de l'inventaire : il retrouve toutes les fonctions listées sous « Fonctions sans scénario » dans task-632 et
       task-633, sans qu'elles soient écrites dans l'outil. Une fonction non retrouvée est un défaut de l'outil.
-- [ ] La liste des fonctions sans scénario e2e est publiée : c'est aussi un trou du filet, à trier par l'humain.
-- [ ] `couverture` publie le premier état : nombre d'éléments couverts, écartés, manquants, par domaine.
-- [ ] `/develop`, `/review` et `/correctif` portent la règle et sa trace : une ligne `Aide : fiche mise à jour | sans objet`.
-- [ ] Preuve à blanc : une branche d'essai qui monte un scénario sans toucher la fiche est refusée ; avec la fiche, elle passe.
+- [x] La liste des fonctions sans scénario e2e est publiée : c'est aussi un trou du filet, à trier par l'humain.
+- [x] `couverture` publie le premier état : nombre d'éléments couverts, écartés, manquants, par domaine.
+- [x] `/develop`, `/review` et `/correctif` portent la règle et sa trace : une ligne `Aide : fiche mise à jour | sans objet`.
+- [x] Preuve à blanc : une branche d'essai qui monte un scénario sans toucher la fiche est refusée ; avec la fiche, elle passe.
 - [ ] Mesure : durée du contrôle, et nombre de refus pour fiche oubliée, relus après 10 tasks (règle d'or 5).
 - [ ] Relecture humaine avant le push : plan de contrôle (règle d'or 7).
 
@@ -89,3 +89,22 @@ dans la même livraison. Sans cela, `/review` refuse la PR.
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : non — aucune donnée de santé dans les fiches
 - **AIPD / impact RGPD** : inchangé — aucun traitement de donnée personnelle
+
+## Develop log
+
+- Dépôt : `forge` seul, branche `feat/hpf-task-631-aide-documentation-complete-et-a-jour`, sans push avant la relecture humaine.
+- Outil `Tools/aide/` : `aide.py` (commande), `lecture.py` (dépôts et gabarits), `inventaire.py` (actions, réglages, titres,
+  erreurs), `fiches.py` (en-têtes et libellés cités), `couverture.json` (domaines, écrans par fiche, mises à l'écart).
+- Tests : 25 pour l'outil, 54 pour la nuit, verts. 16 défauts plantés dans l'outil, un par test visé : 15 rouges ; le 16e
+  (application nommée par la phrase) restait vert, test corrigé puis vu rouge.
+- Preuve à blanc sur le vrai code (copies jetables) : `E2E-BIO-001` monté sans la fiche → code 1 ; avec la fiche → code 0.
+- Fiches de task-630 : 0 alerte. Deux fausses alertes trouvées et corrigées (« sur le mobile : » suivi d'une liste).
+- Inventaire : fonctions de task-632 et 633 retrouvées. « Champs à compléter » s'appelle « Détecter variables » à l'écran,
+  « Annule et remplace » s'appelle « Annuler et remplacer ».
+- Premier état : 210 éléments couverts, 180 écartés, 1 590 manquants ; 513 actions et réglages sur 1 290 qu'aucun test e2e ne
+  nomme. Détail : `Docs/audits/aide-ia/etat-2026-12-29/`.
+- Mesure : `check` 2,6 s, `check --task` 14 s sur des copies neuves. Refus pour fiche oubliée : à relire après 10 tasks.
+- Limites : « couvert » veut dire que la fiche nomme l'élément, pas qu'elle l'explique bien. Un comportement changé sans
+  nouvelle version de scénario n'est pas vu par l'outil : `/review` 4d le juge. Certains boutons n'ont aucun libellé lisible
+  dans le code et sont comptés comme manquants.
+- Aide : sans objet (plan de contrôle)

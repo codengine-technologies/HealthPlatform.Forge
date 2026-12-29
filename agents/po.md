@@ -148,6 +148,18 @@ démarrage backend (AppHost, `.csproj`, lock file), demander depuis `Client/Mobi
 `node e2e/headless/run.mjs --serve-only`, la réussite de la sonde de santé et le démontage.
 Ce choix de preuve ne change pas les déclencheurs automatiques de la chaîne.
 
+### Documentation du médecin — un comportement change, sa fiche change (task-631)
+
+Toute US qui ajoute, change ou retire un geste, un réglage ou un message que le médecin voit porte cette ligne de DOD :
+
+```
+- [ ] Fiche d'aide Api/Mail/docs/aide/{sujet}.md écrite ou mise à jour, `python Tools/aide/aide.py check --task {task-id}` vert
+```
+
+`api-mail` figure alors dans les `**Repos**`, même si l'US ne touche qu'un client : les fiches y vivent. Pour savoir ce que la
+documentation dit déjà : `python Tools/aide/aide.py inventaire --cherche "{libellé}"`, puis les fiches. Une US sans effet
+visible pour le médecin ne porte pas la ligne.
+
 **Trou du filet (règle d'or)** — une US qui corrige un bug **visible du médecin** que `/e2e` n'a
 pas attrapé porte aussi cette ligne de DOD :
 
