@@ -1,6 +1,7 @@
 # task-634 — Aide : poser une question et lire la réponse de l'IA
 
 **Repos**: api-mail, client-mobile, client-angular
+**Reprises**: 1
 **Couloir**: desktop-dev-x2c
 **Dependencies**: done-task-630, done-task-631, done-task-632, done-task-633
 **Type**: feat
@@ -281,6 +282,30 @@ Joués aussi après « tout marquer lu » (E2E-MAIL-002), avec le socle : mobile
   test du focus dépendait d'une modale laissée par une autre spec. Corrigé, consigne `focus-de-test-vole-par-une-modale`.
 - Commits : api-mail `fc6feeff`, client-mobile `15b6b0ff`, client-angular `11e19268`.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+Relecteur : `reviewer` (Opus 5.6). 78 fichiers relus dans les trois dépôts, plus 3 du plan de contrôle. Serena : utilisé (10 recherches).
+Contrat : aucun impact pour api-mcp, client-mobile et client-angular. Aide : fiche mise à jour (utiliser-l-aide et 5 autres).
+
+**Règle 1b** : chaque comportement a son test d'intégration sur la vraie pile, lu dans la réponse, avec sa preuve rouge (table « Preuves
+rouges » du Develop log), **sauf la limite de débit** (B1).
+
+#### À corriger par la reprise
+- **B1 (bloquant)** — R13, limite de débit, sans aucun test : retirer `[EnableRateLimiting]` de `HelpController` laisse tout vert. Test
+  d'intégration avec le vrai limiteur : 200, puis 429 `problem+json` sans appel à l'IA ; ligne dans `SensitiveRateLimitBindingTests`.
+- **S1** — l'entrée « Aide » peut apparaître puis disparaître pendant une relecture du flag, et un échange se perdre (R12). Ne garder aucun
+  état ancien pendant la lecture, ne pas relire juste après la garde, ne fermer l'aide que sur un vrai `HELP_DISABLED`.
+- **S2** — R8 : une erreur du fournisseur reçue pendant l'annulation remonte brute au journal global.
+- **S3** — mobile : au-delà de la limite, l'intercepteur attend puis rejoue ; le Develop log dit le contraire.
+- **S4** — fiche `conversation` : « Elle est perdue » est faux sur le mobile quand on ouvre un document.
+- **S5** — fiche `biologie-acquitter-un-resultat` : le « Non » contredit la suite de la section pour le mobile.
+- **S6** — E2E-HELP-004 web : l'absence de message n'est pas affirmée.
+
+#### Arbitrage humain
+- **S7** — sur le mobile, « Aide » est dans « Paramètres », inaccessible sans boîte ouverte. « Écran » demande cet emplacement, R11 dit « même
+  sans boîte ouverte ». Recommandation : garder l'emplacement ; une personne sans boîte est déjà guidée par l'écran de rattachement.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-634 --sync` — ne pas éditer à la main)*
@@ -289,4 +314,5 @@ Joués aussi après « tout marquer lu » (E2E-MAIL-002), avec le socle : mobile
 |---|---|---|---|---|---|---|
 | /start | ok | 29 s | — | — | — | — |
 | /develop | ok | 1 h 13 min | 4 (53 s) | 6 (18 min 12 s) | — | api-mail 2B/1T, client-mobile 1B/4T, client-angular 1B/1T, e2e ×1 (1 min 23 s) |
-| **Total cycle** | | **1 h 13 min** | **4 (53 s)** | **6 (18 min 12 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 4 min 49 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 18 min** | **4 (53 s)** | **6 (18 min 12 s)** | **0 (0.0 s)** | |
