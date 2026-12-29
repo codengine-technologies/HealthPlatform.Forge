@@ -145,4 +145,59 @@ scenarios: {E2E-BIO-001: 5}
   résultats lus, est encore traité avec son anomalie.
 - **Consigne** : avant de retirer un avertissement, lister les cas qu'il couvrait et vérifier dans la requête du serveur que **chacun** a
   disparu. « Lu » se définit : lu en entier, ou au moins une valeur lue.
-- **Origine** : task-636, revue de la synchronisation. **Occurrences** : 1
+- **Origine** : task-636, revue de la synchronisation. **Occurrences** : 2
+
+### meme-geste-effet-oppose — la croix abandonne sur le web, enregistre sur le mobile
+- **Piège** : une phrase commune aux deux applications (« fermer garde votre brouillon ») aurait fait perdre un message sur le web.
+- **Consigne** : pour chaque geste qui ferme, supprime ou quitte, lire le code des **deux** clients jusqu'à l'appel au serveur, puis dire
+  l'effet de chacun.
+- **Origine** : task-633. **Occurrences** : 1
+
+### duree-de-vie-sur-le-serveur — ce qui expire sans que l'écran le dise
+- **Piège** : aucun écran ne dit qu'un brouillon disparaît 7 jours après son dernier enregistrement (`DraftService.DraftSlidingTtl`),
+  ni qu'une conversation avec l'assistant expire. Lire les seuls clients ne le montre pas.
+- **Consigne** : pour toute donnée gardée (brouillon, historique, conversation, envoi en attente), chercher dans api-mail sa durée de vie
+  **et** sa clé : boîte (partagée) ou personne.
+- **Origine** : task-633. **Occurrences** : 1
+
+### promesse-du-champ — un texte d'aide qui annonce plus que le serveur ne cherche
+- **Piège** : « Rechercher par nom, adresse MSSanté, spécialité… » et « Sujet, adresse, erreur... » : le serveur ignore la spécialité et
+  le texte de l'erreur.
+- **Consigne** : un texte d'exemple n'est pas une preuve. Lire la requête du serveur, et décrire ce qu'elle cherche.
+- **Origine** : task-633. **Occurrences** : 1
+
+### message-suivi-jusqu-a-l-ecran — un message du serveur que personne ne voit
+- **Piège** : quatre messages du serveur étaient expliqués alors que les clients en affichent un autre (action expirée, archive illisible,
+  RPPS déjà rattaché, messagerie indisponible). L'outil de couverture les liste tous : il ne sait pas lesquels arrivent à l'écran.
+- **Consigne** : pour chaque message du serveur, suivre l'exception jusqu'au texte affiché par **chaque** client. Remplacé en route : citer
+  le texte affiché, et écarter l'autre dans `couverture.json` avec cette raison.
+- **Origine** : task-633 (`/review`). **Occurrences** : 2
+
+### trace-et-son-emission — « chaque lecture est tracée » était faux
+- **Piège** : la règle du produit dit que tout acte est tracé ; le code ne trace que le passage de non lu à lu.
+- **Consigne** : pour une trace, une notification ou un état, lire la condition qui l'émet, dans le serveur **et** dans les clients qui
+  l'appellent. Une règle de `CLAUDE.md` ou d'EPIC n'est pas une preuve.
+- **Origine** : task-633 (`/review`). **Occurrences** : 1
+
+### complete-ou-remplace — « le contact est complété » écrasait des valeurs
+- **Piège** : importer un contact, un vCard ou un texte de l'IA était dit « compléter » ou « proposer » ; le code remplace.
+- **Consigne** : pour toute écriture, dire ce qui est remplacé, ce qui est ajouté, ce qui est fusionné, et avec quel critère.
+- **Origine** : task-633 (`/review`). **Occurrences** : 3
+
+### etat-de-plusieurs-destinataires — « lu » voulait dire « lu par au moins un »
+- **Piège** : « distribué » et « lu » étaient décrits comme si le message avait un seul destinataire.
+- **Consigne** : pour un état calculé, chercher ce qu'il devient avec plusieurs personnes, plusieurs documents ou aucun texte.
+- **Origine** : task-633 (`/review`). **Occurrences** : 1
+
+### conseil-qui-detruit — « reconnectez-vous, puis réessayez » faisait perdre la réponse
+- **Piège** : le conseil était juste pour l'erreur, mais se reconnecter oblige à quitter l'écran, et ce qui devait être renvoyé disparaît.
+- **Consigne** : suivre chaque conseil geste par geste dans le code : où est le bouton, et qu'est-ce que l'écran perd en route.
+- **Origine** : task-633, validation finale. **Occurrences** : 1
+
+### deux-fiches-un-sujet — deux tasks menées en parallèle ont écrit chacune leur fiche sur la conversation
+- **Piège** : task-632 et task-633 ont livré `conversation.md` et `vue-conversation.md`, pour les six mêmes scénarios, avec un nom de
+  bouton différent. Git n'y voit aucun conflit, `check` et `couverture` non plus.
+- **Consigne** : avant de créer une fiche, chercher ses scénarios dans l'en-tête des fiches publiées **et** dans les PR d'aide ouvertes.
+  Après une fusion qui apporte des fiches, refaire cette recherche ; deux fiches aux mêmes scénarios se fondent en une. Comparer aussi
+  les fiches voisines : la revue a trouvé six contradictions entre les deux lots, dont une sur l'envoi à un patient.
+- **Origine** : task-633, synchronisation 1. **Occurrences** : 1
