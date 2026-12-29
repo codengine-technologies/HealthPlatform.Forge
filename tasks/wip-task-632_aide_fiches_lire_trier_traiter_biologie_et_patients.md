@@ -99,3 +99,19 @@ Une fiche regroupe plusieurs scénarios ou fonctions. Repère, à ajuster : 15 �
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : non — aucune donnée de santé dans les fiches
 - **AIPD / impact RGPD** : inchangé — aucun traitement de donnée personnelle
+
+## Branches
+
+> **Pré-flight** : bascule d'`api-mail` (task-629 en archived-) → develop @2f2d5168 ; `client-mobile` (task-629 en archived-) → develop @8c9bcecf ;
+> `client-angular` (task-629 en archived-) → feature/nova-mss-weda-integration @72f48c74, non mis à jour (branche locale divergée d'origin).
+
+- `api-mail` (pushed) : feat/hpf-task-632-aide-fiches-lire-trier-traiter-biologie — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-632-aide-fiches-lire-trier-traiter-biologie
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-632 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 45 s | — | — | — | — |
+| **Total cycle** | | **45 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
