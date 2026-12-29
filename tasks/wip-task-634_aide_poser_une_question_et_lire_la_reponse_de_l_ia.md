@@ -326,6 +326,25 @@ rouges » du Develop log), **sauf la limite de débit** (B1).
 - **S7** — sur le mobile, « Aide » est dans « Paramètres », inaccessible sans boîte ouverte. « Écran » demande cet emplacement, R11 dit « même
   sans boîte ouverte ». Recommandation : garder l'emplacement ; une personne sans boîte est déjà guidée par l'écran de rattachement.
 
+### Passage 2 (revue anticipée) — APPROVED
+
+Approved at : api-mail `3d6fd73b`, client-mobile `132b92b`, client-angular `08e608aa`.
+Relecteur : agent `reviewer`, diff de la reprise lu en premier, puis diff complet. Aucun bloquant, aucune récidive.
+
+- B1 et S1 à S6 corrigés, chacun avec un test qui verrait le retour du défaut (S3, S4, S5 : journal et fiches, relus contre le code).
+- Règle 1b : 11 comportements de `POST /api/v1/help/questions` et du flag, chacun lu dans la vraie réponse par `HelpEndpointIntegrationTests` et
+  prouvé rouge (M1 à M19, puis attribut de limite retiré).
+- `contract_impact.py check` : api-mcp, client-mobile, client-angular, aucun impact. Aide : fiche mise à jour (conversation,
+  biologie-acquitter-un-resultat). Catalogue : E2E-HELP-001 à 004, version 1.
+- Serena : utilisé (9 recherches), `git grep` pour client-mobile.
+
+Suggestions :
+- **A (ouverte, non bloquante)** : web, `help.guard.ts:30`. La personne charge `/messagerie/help` puis change d'écran pendant la lecture du flag
+  (3 s au plus) : le panneau s'ouvre seul à son entrée suivante dans la messagerie. Aucune donnée en jeu.
+- **B (corrigée)** : la consigne `limite-de-debit-prouvee` citait une route inexistante.
+
+Arbitrage S7 : inchangé, à trancher au merge.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-634 --sync` — ne pas éditer à la main)*
@@ -334,5 +353,5 @@ rouges » du Develop log), **sauf la limite de débit** (B1).
 |---|---|---|---|---|---|---|
 | /start | ok | 29 s | — | — | — | — |
 | /develop | ok | 42 min 01 s | 7 (1 min 39 s) | 9 (34 min 32 s) | — | api-mail 3B/2T, client-mobile 2B/5T, client-angular 2B/2T, e2e ×1 (1 min 23 s), reprise 1 |
-| /review-code | changes | 4 min 49 s | — | — | — | reprise 1 |
-| **Total cycle** | | **47 min 20 s** | **7 (1 min 39 s)** | **9 (34 min 32 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 48 s | — | — | — | — |
+| **Total cycle** | | **45 min 19 s** | **7 (1 min 39 s)** | **9 (34 min 32 s)** | **0 (0.0 s)** | |

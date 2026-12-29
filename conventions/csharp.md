@@ -4769,7 +4769,7 @@ toujours « nouveau message », donc rien.
 
 ## limite-de-debit-prouvee — une limite de débit se prouve avec le vrai limiteur, dans la pile d'intégration
 
-**Occurrences : 1** (task-634, revue anticipée B1 — `POST /help/ask` portait `[EnableRateLimiting]`, et la règle métier R13 l'exigeait. La
+**Occurrences : 1** (task-634, revue anticipée B1 — `POST /api/v1/help/questions` portait `[EnableRateLimiting]`, et la règle métier R13 l'exigeait. La
 pile du test d'intégration ne montait pas le limiteur : retirer l'attribut laissait toute la suite verte.)
 
 Un attribut `[EnableRateLimiting]` est un comportement atteignable par un endpoint (règle 1b), pas une configuration.
