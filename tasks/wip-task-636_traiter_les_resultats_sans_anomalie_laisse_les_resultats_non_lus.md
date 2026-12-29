@@ -169,6 +169,14 @@ de cet écart de durée n'est pas établie. Les pages lues (+6 %) et l'usage des
 - **S3** : un message avec un compte rendu lu et normal, plus un PDF joint non reconnu comme document médical, est traité. Conforme à
   R1 et R2. Recommandation : garder ainsi.
 
+### Passage 2 (revue anticipée) — APPROVED
+
+- approved at : api-mail `5810c089`, client-mobile `5045e3d`, client-angular `67cf10dc`.
+- Relecteur : `reviewer`. Reprise relue en premier : rien de cassé. S1, S4 et S5 corrigés, aucune récidive.
+- Suggestion ouverte, préexistante : la fiche (l. 99) dit « tant qu'un compte rendu reste à acquitter » pour « n'est pas résolu ».
+- Contrats : aucun impact pour les trois consommateurs. Aide : fiche mise à jour (biologie-acquitter-un-resultat).
+- Serena : indisponible pour ce passage (réponse vide), repli git grep. S2 et S3 restent à porter dans la PR.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-636 --sync` — ne pas éditer à la main)*
@@ -177,5 +185,5 @@ de cet écart de durée n'est pas établie. Les pages lues (+6 %) et l'usage des
 |---|---|---|---|---|---|---|
 | /start | ok | 46 s | — | — | — | — |
 | /develop | ok | 47 s | 9 (5 min 18 s) | 17 (54 min 52 s) | — | api-mail 7B/12T, client-mobile 1B/2T, client-angular 1B/3T |
-| /review-code | changes | 3 min 05 s | — | — | — | reprise 1 |
-| **Total cycle** | | **4 min 40 s** | **9 (5 min 18 s)** | **17 (54 min 52 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 00 s | — | — | — | — |
+| **Total cycle** | | **2 min 35 s** | **9 (5 min 18 s)** | **17 (54 min 52 s)** | **0 (0.0 s)** | |
