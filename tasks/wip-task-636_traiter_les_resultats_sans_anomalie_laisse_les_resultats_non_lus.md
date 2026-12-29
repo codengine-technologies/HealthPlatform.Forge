@@ -275,38 +275,21 @@ Deux fiches d'aide seulement (`docs/aide/`), aucun code ni test modifié ; chaqu
 | Duplication | 0,2 % | 0,2 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
 
+### Synchronisation 1 et reprise 2
+
+- Analyse complète rejouée sur `6a5e32c1` : Quality Gate OK, new_coverage 96,8 %, coverage 97,5 %, 0 bug, 0 vulnérabilité, 0 hotspot.
+- 25 code smells, **aucun dans un fichier de la task** : ils viennent d'autres tasks. SonarQube du poste, dernière analyse du 2026-12-16 :
+  sa référence n'est pas celle de la VM, donc ces nombres ne se comparent pas au tableau ci-dessus.
+- Build et suite complète en Release, avec couverture : verts. Unitaires 8 040 ; intégration 1 871 verts et 18 ignorés en trois lots
+  parallèles, plus la classe à GUID aléatoire (9 sur 9). Vert marqué.
+
 ## Mutation log
 
-**Mutation : 0,0 %** — indicateur, non bloquant.
+**Mutation : outillage absent** — dotnet-stryker 5.2.0 introuvable. Non bloquant : la chaîne continue.
 
-- Stryker.NET 5.2.0, runner `mtp`, SHA muté `5810c089` (base `origin/develop`)
-- Projets de tests : `mss.mail.infrastructure.tests` (entier), `mss.mail.api.tests` (entier). Tests d'intégration non joués
-- Code muté : les méthodes que le correctif touche, pas le reste des fichiers
-- Filtre du bruit : `Log*`, `BeginScope`
-- Durée : 775 s
+Fichiers visés : `src/Api/Controllers/V1/MailHandlingController.cs`, `src/Application/Services/Interfaces/IMailHandlingService.cs`, `src/Application/Services/Repository/IMailHandlingRepository.cs`, `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs`.
 
-| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
-|---|---|---|---|---|---|
-| `src/Api/Controllers/V1/MailHandlingController.cs` | 0 | 0 | 7 | 0,0 % | 0 |
-| `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs` | 0 | 0 | 20 | 0,0 % | 5 |
-
-Sans mutant jouable (rien que Stryker sache muter, ou tout filtré, statique ou non compilable) : `src/Application/Services/Interfaces/IMailHandlingService.cs`, `src/Application/Services/Repository/IMailHandlingRepository.cs`.
-
-Mutants non compilables, retirés par Stryker avec ceux de leur méthode, donc jamais joués : `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs` (6).
-
-### Survivants sur les lignes modifiées
-
-Changements non vus par `mss.mail.infrastructure.tests`, `mss.mail.api.tests`, chacun joué contre le seul projet de tests de sa couche. Un test d'intégration peut les voir : il n'est pas joué ici.
-
-| Site | Statut | Mutateur | Avant → après |
-|---|---|---|---|
-| `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs:122` | NoCoverage | Equality mutation | `b.PrimaryValue.Trim() != string.Empty` → `b.PrimaryValue.Trim() == string.Empty` |
-| `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs:122` | NoCoverage | String mutation | `string.Empty` → `"Stryker was here!"` |
-| `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs:123` | NoCoverage | LogicalNotExpression to un-LogicalNotExpression mutation | `!readResults.Any(b => b.MedicalDocument…` → `readResults.Any(b => b.MedicalDocumentI…` |
-| `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs:123` | NoCoverage | Linq method mutation (Any() to All()) | `readResults.Any` → `readResults.All` |
-| `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs:123` | NoCoverage | Equality mutation | `b.MedicalDocumentId == d.Id` → `b.MedicalDocumentId != d.Id` |
-
-Autres survivants (reste des méthodes touchées) : 22.
+SHA muté : `6a5e32c1` (base `origin/develop`).
 
 ## Lint log
 - client-angular (`mss-lib` et fichiers de la task) : 0 erreur, aucun avertissement sur une ligne ajoutée. Rien à corriger, aucun commit.
@@ -349,14 +332,14 @@ Socle + 1 scénario créé — E2E-TRIAGE-006 (v2).
 | /start | ok | 46 s | — | — | — | — |
 | /develop | ok | 1 min 24 s | 13 (6 min 20 s) | 31 (1 h 21 min) | — | api-mail 9B/24T, client-mobile 2B/3T, client-angular 2B/4T, reprise 2, fiches d'aide |
 | /review-code | ok | 58 s | — | — | — | — |
-| /sonar | ok | 19 min 04 s | 1 (44 s) | 8 (47 min 13 s) | 1 (5.4 s) | 1 itération(s), api-mail 1B/8T |
-| /mutation | ok | 13 min 03 s | — | — | — | mutation ×1 (12 min 55 s) |
+| /sonar | ok | 9 min 43 s | 2 (1 min 19 s) | 16 (1 h 05 min) | 3 (58 s) | 1 itération(s), api-mail 2B/16T |
+| /mutation | ok | 8.3 s | — | — | — | mutation ×2 (12 min 56 s) |
 | /lint-angular | ok | 1 min 07 s | — | — | — | — |
 | /lint-mobile | ok | 0.1 s | — | — | — | — |
 | /e2e | ok | 3 min 39 s | — | — | — | e2e ×2 (3 min 22 s) |
 | /review | ok | 1 min 05 s | — | — | — | — |
 | /tech-writer | ok | 28 s | — | — | — | — |
-| **Total cycle** | | **41 min 38 s** | **14 (7 min 05 s)** | **39 (2 h 08 min)** | **1 (5.4 s)** | |
+| **Total cycle** | | **19 min 23 s** | **15 (7 min 39 s)** | **47 (2 h 27 min)** | **3 (58 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 04 s)
 
