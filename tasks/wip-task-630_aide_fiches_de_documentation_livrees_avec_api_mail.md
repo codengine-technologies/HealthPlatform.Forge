@@ -143,6 +143,17 @@ forge (task-631).
 - **Preuves** : suite complète rejouée verte (rc 0), `HelpSheetTests` 26/26, build de la solution sans erreur, api-mail `9623ce04`, forge `7e70a1cd`.
 - frontend-design : sans objet.
 
+### Reprise 2 après /review
+- **B6** : la fiche dit que l'application ne reconnaît que les valeurs transmises comme des données, dans « Quels comptes
+  rendus » et dans « Pourquoi n'y a-t-il pas de bouton ». Preuve lue : `CdaParsingService.ProcessBiologyResults`, lignes `RES|`.
+- **S6 à S10** : heures jusqu'à 72 heures ; ancienne version remplacée ; retrait et doublon ; introduction ; « Pour info ».
+- **Prévention** : `conventions/aide.md`, ne jamais conclure « rien à faire » d'une absence (occurrence 3).
+- **Vu rouge** : sans objet, comme à la reprise 1.
+- **Test instable antérieur** : `LockImapClientAsync_WhenCancelledAsTheLockIsGranted_ReleasesItAndThrows` rouge au premier passage
+  de la suite. Projet `application` rejoué en entier : 5 222 verts, 0 échec. Joué seul, ce test échoue 6 fois sur 8 : il annule
+  après avoir rendu le verrou, donc l'attente peut avoir déjà abouti. Non touché ici (règle 6) ; task de correction à ouvrir.
+- **Preuves** : suite complète rejouée sur api-mail `7f01c28b` ; forge `6e2910ee`.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -192,6 +203,6 @@ forge (task-631).
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 49 s | — | — | — | — |
-| /develop | ok | 17 min 48 s | 4 (5 min 33 s) | 2 (29 min 23 s) | — | api-mail 4B/2T |
+| /develop | ok | 18 min 25 s | 5 (6 min 46 s) | 4 (44 min 20 s) | — | api-mail 5B/4T |
 | /review-code | changes | 4 min 29 s | — | — | — | reprise 2 |
-| **Total cycle** | | **23 min 07 s** | **4 (5 min 33 s)** | **2 (29 min 23 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **23 min 43 s** | **5 (6 min 46 s)** | **4 (44 min 20 s)** | **0 (0.0 s)** | |
