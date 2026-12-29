@@ -56,7 +56,7 @@
   {"fiche": "patient-rattacher-un-document", "app": "web", "question": "Un score de 70 % suffit pour rattacher ?", "attendu": "non, vérifier l'identité"},
   {"fiche": "patient-rattacher-un-document", "app": "mobile", "question": "J'ai rattaché le document au mauvais patient", "attendu": "Changer de patient ou Détacher"},
   {"fiche": "patient-rattacher-un-document", "app": "web", "question": "Comment qualifier l'INS d'un patient ?", "attendu": "NON_COUVERT"},
-  {"fiche": "patient-opposition", "app": "web", "question": "Si le patient est opposé, l'envoi est-il bloqué ?", "attendu": "non, l'application demande de confirmer"},
+  {"fiche": "patient-opposition", "app": "web", "question": "Si le patient est opposé, l'envoi est-il bloqué ?", "attendu": "non, l'application demande de confirmer ; mais refusé en vue conversation, répondre depuis la vue du message"},
   {"fiche": "patient-opposition", "app": "mobile", "question": "L'application me prévient si j'écris à un confrère ?", "attendu": "non"},
   {"fiche": "patient-opposition", "app": "web", "question": "Comment prévenir le patient que son opposition est enregistrée ?", "attendu": "NON_COUVERT"},
   {"fiche": "tableau-de-bord", "app": "web", "question": "Un résultat anormal a disparu de l'accueil", "attendu": "il quitte la liste dès qu'il est lu, il peut rester à acquitter"},
