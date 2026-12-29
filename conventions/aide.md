@@ -111,3 +111,22 @@ scenarios: {E2E-BIO-001: 5}
   y garde un seul sens. Une condition « tant que… » se confronte à la requête du serveur, pas au souvenir de la règle.
 - **Origine** : task-636, revue anticipée
 - **Occurrences** : 1
+
+### meme-geste-effet-oppose — la croix abandonne sur le web, enregistre sur le mobile
+- **Piège** : une phrase commune aux deux applications (« fermer garde votre brouillon ») aurait fait perdre un message sur le web.
+- **Consigne** : pour chaque geste qui ferme, supprime ou quitte, lire le code des **deux** clients jusqu'à l'appel au serveur, puis dire
+  l'effet de chacun.
+- **Origine** : task-633. **Occurrences** : 1
+
+### duree-de-vie-sur-le-serveur — ce qui expire sans que l'écran le dise
+- **Piège** : aucun écran ne dit qu'un brouillon disparaît 7 jours après son dernier enregistrement (`DraftService.DraftSlidingTtl`),
+  ni qu'une conversation avec l'assistant expire. Lire les seuls clients ne le montre pas.
+- **Consigne** : pour toute donnée gardée (brouillon, historique, conversation, envoi en attente), chercher dans api-mail sa durée de vie
+  **et** sa clé : boîte (partagée) ou personne.
+- **Origine** : task-633. **Occurrences** : 1
+
+### promesse-du-champ — un texte d'aide qui annonce plus que le serveur ne cherche
+- **Piège** : « Rechercher par nom, adresse MSSanté, spécialité… » et « Sujet, adresse, erreur... » : le serveur ignore la spécialité et
+  le texte de l'erreur.
+- **Consigne** : un texte d'exemple n'est pas une preuve. Lire la requête du serveur, et décrire ce qu'elle cherche.
+- **Origine** : task-633. **Occurrences** : 1
