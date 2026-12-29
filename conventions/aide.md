@@ -56,11 +56,31 @@ scenarios: {E2E-BIO-001: 5}
 ### condition-d-affichage-lue-en-entier — un élément masqué dans deux cas, décrit pour un seul
 - **Piège** : la fiche disait le filtre « Bio à acquitter » masqué sur le mobile quand « À traiter » est actif. Le code le
   masque aussi avec « Pour moi » (`isServerFilteredInbox`).
-- **Consigne** : suivre la condition jusqu'à sa définition, et citer tous ses cas.
-- **Origine** : task-630. **Occurrences** : 1
+- **Consigne** : suivre la condition jusqu'à sa définition, et citer tous ses cas. Pour un bouton absent, chercher aussi ce qui
+  le replie : la fiche expliquait l'absence des boutons d'acquittement par une cause unique et rassurante (« rien à
+  acquitter »), alors que le panneau peut être fermé avec un résultat critique en attente.
+- **Origine** : task-630. **Occurrences** : 2 (la seconde trouvée par `/review`)
 
 ### chemin-d-un-reglage-par-application — un même réglage, deux emplacements
 - **Piège** : « Affichage de la liste » et « Seuils d'ancienneté » étaient cités sans dire où ils sont. Leur section n'est pas
   la même sur le web et sur le mobile.
 - **Consigne** : donner la section de chaque application.
 - **Origine** : task-630. **Occurrences** : 1
+
+### reglage-suivi-jusqu-au-serveur — un réglage affiché, sans effet ou non conservé
+- **Piège** : « Sensibilité de la recherche » et « Retour haptique » (mobile) étaient décrits comme des réglages ordinaires. Le
+  serveur ignore le premier (`SearchController`), et `UserSettingsDto` n'a pas de champ pour le second.
+- **Consigne** : pour chaque réglage, vérifier qu'il existe dans le DTO enregistré, puis suivre sa lecture jusqu'à son effet, sur
+  le serveur et dans **chaque** client : un réglage partagé peut être sans effet sur l'un et actif sur l'autre.
+- **Origine** : task-630 (`/review`). **Occurrences** : 1
+
+### droit-lu-dans-api-mail — « seul le titulaire » était faux
+- **Piège** : le texte de l'écran dit « Seul son titulaire la modifie », mais il ne s'affiche que s'il y a un titulaire. Sans
+  titulaire actif, toute personne de la boîte peut modifier (`MailboxSenderIdentityService.CanEditAsync`).
+- **Consigne** : lire la règle de droit en entier dans api-mail, avec le cas de la boîte organisationnelle.
+- **Origine** : task-630 (`/review`). **Occurrences** : 1
+
+### perimetre-d-un-compteur — ce qu'un nombre ne compte pas
+- **Piège** : la tuile « Bio à acquitter » était dite complète. Elle ne compte que la boîte de réception et ses sous-dossiers.
+- **Consigne** : lire la requête du compteur, et dire les dossiers et les cas qu'il laisse de côté.
+- **Origine** : task-630 (`/review`). **Occurrences** : 1
