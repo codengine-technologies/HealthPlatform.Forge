@@ -341,6 +341,7 @@ Label `awaiting-human-merge` sur les trois. Ordre de merge : api-mail d'abord.
 | /lint-mobile | ok | 28 s | — | — | — | — |
 | /e2e | ok | 4 min 24 s | — | — | — | e2e ×2 (4 min 04 s) |
 | /review | ok | 1 min 34 s | — | — | — | — |
-| **Total cycle** | | **1 h 10 min** | **14 (8 min 26 s)** | **22 (1 h 23 min)** | **2 (1 min 20 s)** | |
+| /tech-writer | ok | 22 s | — | — | — | — |
+| **Total cycle** | | **1 h 11 min** | **14 (8 min 26 s)** | **22 (1 h 23 min)** | **2 (1 min 20 s)** | |
 
 Autres commandes mesurées : lint ×4 (1 min 40 s)
