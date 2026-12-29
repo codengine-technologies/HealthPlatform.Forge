@@ -1,6 +1,7 @@
 # task-632 — Aide : fiches lire, trier, traiter, biologie et patients
 
 **Repos**: api-mail
+**Couloir**: forge-2
 **Dependencies**: done-task-630, done-task-631
 **Type**: feat
 **Catégorie**: FEATURE
