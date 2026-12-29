@@ -117,7 +117,7 @@ Une fiche regroupe plusieurs scénarios ou fonctions. Repère, à ajuster : 15 �
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | — |
-| /develop | ok | 5 min 15 s | 3 (1 min 50 s) | 5 (1 min 13 s) | — | api-mail 3B/5T, synchronisation 1 |
+| /develop | ok | 53 s | 4 (2 min 04 s) | 6 (1 min 16 s) | — | api-mail 4B/6T, reprise 2 |
 | /review-code | changes | 3 min 42 s | — | 1 (29 s) | — | api-mail 0B/1T, reprise 2 |
 | /sonar | skipped | 0.1 s | — | — | — | aucun fichier analysé par Sonar |
 | /mutation | skipped | 0.1 s | — | — | — | aucun fichier de production modifié |
@@ -126,7 +126,7 @@ Une fiche regroupe plusieurs scénarios ou fonctions. Repère, à ajuster : 15 �
 | /e2e | skipped | 0.1 s | — | — | — | aucune voie touchée |
 | /review | ok | 3 min 39 s | 1 (22 s) | 2 (35 s) | — | api-mail 1B/2T |
 | /tech-writer | ok | 1 min 03 s | — | — | — | — |
-| **Total cycle** | | **14 min 42 s** | **4 (2 min 12 s)** | **8 (2 min 18 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **10 min 20 s** | **5 (2 min 26 s)** | **9 (2 min 20 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (18 s)
 
@@ -208,12 +208,15 @@ Ajoutés par la relecture indépendante :
 27. **Assistant IA** : le texte du message n'est pas transmis à l'assistant quand un document médical est présent. Une réponse peut omettre ce que le confrère a écrit.
 28. **Modèles** (web) : une variable de patient sans patient laisse un blanc, sans avertissement.
 29. **Import de contacts** : une adresse partagée fusionne deux personnes (vCard), ou transforme une fiche de cabinet en praticien (annuaire, mobile). L'export vCard contient l'INS des patients, dans leur adresse.
-30. **Conversation** : avec plusieurs destinataires, « distribué » et « lu » valent dès qu'un seul a répondu. Sur le web, une réponse en échec disparaît en quittant la conversation.
+30. **Conversation** : avec plusieurs destinataires, « distribué » et « lu » valent dès qu'un seul a répondu. Une réponse en échec disparaît en quittant la conversation.
 31. **Annuler et remplacer** (web) : si la préparation échoue, une simple réponse s'ouvre sans le dire.
 32. **Identité du patient** (web, mobile) : si la vérification ne répond pas, l'envoi continue sans prévenir ; le blocage « INS non qualifiée » ne contrôle que la forme du numéro.
 33. **Contacts** (mobile) : la recherche ignore le RPPS. **Recherche** (mobile) : une recherche partielle n'est pas signalée.
 34. **Images placées dans le texte** d'un message : aucun code trouvé pour les afficher. Lu dans le code, à confirmer à l'écran.
 35. **Import Weda** : dans un message reconnu comme biologie, aucun autre document ne peut être importé.
+36. **Réponse à un patient en conversation** (web, mobile) : aucun contrôle du numéro ni de l'identité, contrairement à la rédaction. Seule l'opposition vers Mon Espace Santé est vérifiée, par le serveur. Risque d'envoi à la mauvaise personne.
+37. **Conversation** (web) : ouvrir « Vue email », « Lire le message complet » ou un document efface la réponse en cours d'écriture, sans prévenir.
+38. **Conversation** : quand le message cité n'est pas disponible, le web affiche seulement « Erreur lors de l'envoi du message ». Sur les deux applications, « Réessayer » ignore la case décochée depuis : la réponse échoue encore.
 
 ### Reprise 1 après /review
 
@@ -242,6 +245,13 @@ Ajoutés par la relecture indépendante :
   - `couverture.json` et questions d'essai : renvoient à `conversation`.
 - **Validation** (fiches seules, task-631 R6) : build 0 erreur, 26 tests `HelpSheet` verts, 25 tests de l'outil d'aide verts, 43 fiches à jour, 0 manque dans tous les domaines. Pas de marqueur vert : suite complète non jouée.
 - La livraison compte donc 19 fiches nouvelles et 3 complétées (`reglages`, `conversation`, `liste-des-messages`).
+
+### Reprise 2 après la revue de la synchronisation
+
+- B1 à B5 et toutes les suggestions corrigés, dans sept fiches : `conversation`, `liste-des-messages`, `ecrire-a-un-patient`, `repondre-et-transferer`, `rattacher-et-changer-de-boite`, `rechercher-un-message`, `message-lire`.
+- Preuve rouge : sans objet (texte seul). Le code cité par les relecteurs a été relu avant correction (`SendAndArchiveAsync`, `sendErrorMessage`, `retry` des deux clients, `RequireContent`, `mail-ring-panel`, `mail-outage-notifier`).
+- Défauts 36 à 38 ajoutés à la liste du PO ; le 36 (aucun contrôle d'identité en réponse à un patient) est le plus sérieux.
+- Prévention : deux consignes passent à 2 occurrences (`message-suivi-jusqu-a-l-ecran`, `avertissement-retire-trop-tot`) ; `deux-fiches-un-sujet` demande aussi de comparer les fiches voisines après une fusion. 5 questions d'essai de plus (89).
 
 ## Code Review Summary
 
