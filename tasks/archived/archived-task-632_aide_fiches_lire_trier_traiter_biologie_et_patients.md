@@ -276,3 +276,12 @@ Mutation : sautée — aucun fichier de production modifié (`docs/aide/` seulem
 | /review | ok | 2 min 43 s | 1 (33 s) | 1 (8.8 s) | — | api-mail 1B/1T |
 | /tech-writer | ok | 18 s | — | — | — | — |
 | **Total cycle** | | **6 min 47 s** | **2 (1 min 51 s)** | **6 (2 min 48 s)** | **0 (0.0 s)** | |
+
+## Merged
+
+- **2026-12-29 16:36 UTC**, sur `/merge 632 --i-tested` de l'humain.
+- `api-mail` : `e3ef746c709e02f295928cf49a63cf5ae08102ab` (PR #466, squash), branche distante et locale supprimées.
+- CI de `develop` verte : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/52565361211 (compilation, sans les tests).
+- Nuit e2e du 2026-12-29 verte. Aucune branche staging.
+- **À reprendre avec task-636** : `docs/aide/message-traiter.md`, section « Que fait « Traiter les résultats sans anomalie » ? », décrit
+  le comportement d'avant task-636. La fiche ne cite pas `E2E-TRIAGE-006` : `aide.py check` ne la signalera pas.
