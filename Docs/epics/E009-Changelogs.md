@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques, backlog, dette, audit qualité.
 > **Document frère (vue produit / direction)** : [`E009-messagerie-securisee-sante.md`](./E009-messagerie-securisee-sante.md)
-> **Dernière mise à jour** : 2026-12-26 (v1.129)
+> **Dernière mise à jour** : 2026-12-29 (v1.130)
 >
 > **Continuité de l'historique** : les sauts de numérotation entre task-094,
 > task-153 et task-175 ne sont **pas** un retard de documentation. Sur la plage
@@ -809,6 +809,17 @@
   - changement visible sur le CDA dans weda2 ;
   - conflit d'un fichier de test avec task-391 (#318) : résolu le 2026-10-27 par un merge de `develop` dans la branche, suites et e2e rejoués verts. Mergé le même jour (`api-mail` `3ef4d75e`, `client-mobile` `053ff53a`) ;
   - divergence E2E-MAILBOX-002 signalée « à retirer » par la porte.
+
+### v1.130 — « Traiter les résultats sans anomalie » ne traite que les résultats lus — task-636
+
+- PR (`awaiting-human-merge`) : [api-mail #463](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/463) (`5810c089`), [client-mobile #172](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/172) (`5045e3d`), [client-angular 12997](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12997) (`67cf10dc`). Aucun contrat modifié, aucun paquet, aucune migration.
+- **Défaut** : `MailHandlingQueries.WithoutAnomaly` ne regardait que l'absence d'indicateur. Un compte rendu reçu en PDF ou en texte n'en porte jamais : il quittait « À traiter » sans avoir été lu.
+- **Correctif** : le message doit porter au moins un document médical, chacun avec au moins une valeur non vide, et aucun résultat signalé par le laboratoire. Jamais de comparaison aux bornes. Confirmation identique sur les deux clients.
+- **Preuves** : deux tests d'intégration sur `PUT /api/v1/mail/tags/emails/status/handled` (`FolderOperationsEndToEndTests.Handling`), rouges sur le code d'avant. E2E-TRIAGE-006 passe en v2 (`--kind bio-pdf`), rouge sur le défaut réinjecté puis vert sur les deux clients.
+- **Tests** : intégration 1 869 cas (3 ignorés), application 5 222, api 1 585, infrastructure 779, domaine 432, mobile 2 612, suites Angular vertes, 0 rouge. Plan relu sur 12 000 messages : conditions servies par index, pages lues +6 %.
+- **Qualité** : Quality Gate OK, couverture du nouveau code 97,7 %, 0 issue nouvelle. Mutation 0 % sur les seuls tests unitaires : la requête n'est exercée que par les tests d'intégration, non joués par la mesure. Revue approuvée après une reprise (phrase inexacte de la fiche d'aide).
+- **Conventions** : « Trous du filet » (`conventions/e2e.md`), `mot-de-la-fiche-contredit-ailleurs` (`conventions/aide.md`).
+- **Reste ouvert** : une ligne CDA signalée mais sans valeur exploitable est écartée à la lecture (`CdaParsingService`), son signalement est donc perdu ; un PDF joint non reconnu comme document médical ne retient pas le message.
 
 ### v1.129 — Tests manquants du rattachement patient — task-614
 
@@ -2223,6 +2234,7 @@ Audit grep complémentaires pour les couches 2 / 2bis / 3 (tasks 021 / 022 / 023
 
 | Task | Apport principal | Règles touchées |
 |------|------------------|-----------------|
+| task-636 | « Traiter les résultats sans anomalie » laisse à traiter les résultats non lus (PDF, texte). [api-mail #463](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/463), [client-mobile #172](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/172), [client-angular 12997](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12997). | Aucune règle clôturée |
 | task-614 | Tests permanents du rattachement : adresse de la fiche, compteur « à intégrer » du message d'origine, clé d'INS. Aucun code de production. [api-mail #451](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/451). | Aucune règle clôturée |
 | task-613 | Fiche ouverte par un message : nom entier, comptes rendus suivants rangés, identité fixée par le premier document accordé. [api-mail #450](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/450). | Aucune règle clôturée |
 | task-612 | Prénom comparé au rangement automatique ; « Changer de patient » et « Détacher » pour tout document rattaché, avec une correction qui tient. [api-mail #449](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/449). | Aucune règle clôturée |

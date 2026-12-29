@@ -285,7 +285,8 @@ Socle + 1 scénario créé — E2E-TRIAGE-006 (v2).
 | /lint-mobile | ok | 0.1 s | — | — | — | — |
 | /e2e | ok | 3 min 39 s | — | — | — | e2e ×2 (3 min 22 s) |
 | /review | ok | 1 min 05 s | — | — | — | — |
-| **Total cycle** | | **40 min 35 s** | **10 (6 min 03 s)** | **25 (1 h 42 min)** | **1 (5.4 s)** | |
+| /tech-writer | ok | 28 s | — | — | — | — |
+| **Total cycle** | | **41 min 03 s** | **10 (6 min 03 s)** | **25 (1 h 42 min)** | **1 (5.4 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 04 s)
 
