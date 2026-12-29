@@ -112,6 +112,26 @@ scenarios: {E2E-BIO-001: 5}
 - **Origine** : task-636, revue anticipée
 - **Occurrences** : 1
 
+### geste-suivi-jusqu-a-son-effet — le nom du bouton ne dit pas ce qu'il fait
+- **Piège** : 22 fiches écrites à partir des écrans, puis relues contre le code : plus de 60 phrases fausses ou imprécises. « Annuler »
+  ne remet pas non lu, « Rattacher » marque aussi le message lu et traité, l'export PDF remplace le texte de l'expéditeur par le
+  document, une réponse en conversation repart aux personnes écartées, `[ANNULÉ]` ne vient pas d'une demande de suppression.
+- **Consigne** : pour chaque geste, lire la méthode du serveur et noter **tout** ce qu'elle écrit (lu, traité, fiche, corbeille).
+  Pour chaque « tous », « seul » ou « jamais », chercher le chemin qui le contredit (sélection, sous-dossier, étiquette).
+- **Consigne** : un filtre, un nombre ou une recherche a un périmètre : page affichée, messages chargés, limite, accents. Le dire.
+- **Origine** : task-632, relecture indépendante. **Occurrences** : 1
+
+### panne-qui-ressemble-a-rien — un écran vide n'est pas une absence
+- **Piège** : « Pas d'opposition », « Aucun patient trouvé. », un onglet Biologie absent ou un compteur à 0 s'affichent aussi quand la
+  lecture a échoué. La fiche disait « il n'a pas de fiche », « aucune valeur reçue ».
+- **Consigne** : lire la branche d'erreur du composant avant d'expliquer un écran vide, et dire au médecin que la lecture a pu échouer.
+- **Origine** : task-632, relecture indépendante. **Occurrences** : 1
+
+### difference-web-mobile-supposee — « sur le web » écrit pour les deux
+- **Piège** : dix libellés donnés pour le web seul existent aussi sur le mobile (« Répondre à tous », « Contraste renforcé »…).
+- **Consigne** : avant d'écrire « Sur le web » ou « Sur le mobile », chercher le libellé et sa condition dans l'autre client.
+- **Origine** : task-632, relecture indépendante. **Occurrences** : 1
+
 ### meme-geste-effet-oppose — la croix abandonne sur le web, enregistre sur le mobile
 - **Piège** : une phrase commune aux deux applications (« fermer garde votre brouillon ») aurait fait perdre un message sur le web.
 - **Consigne** : pour chaque geste qui ferme, supprime ou quitte, lire le code des **deux** clients jusqu'à l'appel au serveur, puis dire
