@@ -1,7 +1,7 @@
 # task-630 — Aide : des fiches de documentation livrées avec api-mail
 
 **Repos**: api-mail
-**Reprises**: 2
+**Reprises**: 3
 **Couloir**: forge-1
 **Dependencies**: aucune
 **Type**: feat
@@ -196,6 +196,26 @@ forge (task-631).
   « traité » (`ActiveMedicalDocuments` contre `MailHandlingQueries.PendingDocuments`). Lu dans le code, non reproduit.
   Recommandation : une task api-mail.
 
+### Passage 3 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : `reviewer`, sur api-mail 7f01c28b et la branche forge, diff de la reprise lu en premier : rien de cassé. B6 et S6 à
+  S10 corrigés, aucune récidive.
+- Règle 1b : sans objet. Consommateurs : api-mcp, client-mobile, client-angular — aucun impact.
+- Serena : utilisé (3 recherches).
+
+#### À corriger par la reprise
+- **B7** `reglages.md` : la notification « biologie anormale » n'est jamais émise (`HandleAbnormalBiologyAsync` sans appelant dans
+  `src`) ; la fiche la présente comme active et ne la cite pas parmi les réglages sans effet.
+- **S11** « urgent » veut dire marqué important à l'arrivée. **S12** « Traiter les résultats sans anomalie » traite aussi un résultat
+  en PDF. **S13** retrait et copie : message encore « À traiter ». **S14** mobile : bandeau dans « Messages » seulement.
+
+#### Arbitrage humain
+- Notification de biologie anormale proposée sur les deux clients, jamais émise. Recommandation : une task prioritaire pour la
+  brancher, ou retirer le réglage en attendant.
+- « Traiter les résultats sans anomalie » marque aussi comme traités des comptes rendus que l'application n'a pas pu lire.
+  Recommandation : une task api-mail.
+- Points des passages 1 et 2 toujours ouverts.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-630 --sync` — ne pas éditer à la main)*
@@ -204,5 +224,5 @@ forge (task-631).
 |---|---|---|---|---|---|---|
 | /start | ok | 49 s | — | — | — | — |
 | /develop | ok | 18 min 25 s | 5 (6 min 46 s) | 4 (44 min 20 s) | — | api-mail 5B/4T |
-| /review-code | changes | 4 min 29 s | — | — | — | reprise 2 |
-| **Total cycle** | | **23 min 43 s** | **5 (6 min 46 s)** | **4 (44 min 20 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 02 s | — | — | — | reprise 3 |
+| **Total cycle** | | **22 min 17 s** | **5 (6 min 46 s)** | **4 (44 min 20 s)** | **0 (0.0 s)** | |
