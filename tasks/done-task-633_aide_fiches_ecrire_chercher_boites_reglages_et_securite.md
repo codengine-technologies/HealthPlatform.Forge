@@ -1,7 +1,7 @@
 # task-633 — Aide : fiches écrire, chercher, boîtes, réglages et sécurité
 
 **Repos**: api-mail
-**Reprises**: 2
+**Reprises**: 3
 **Synchronisations**: 1
 **Couloir**: desktop-dev-x2c
 **Dependencies**: done-task-630, done-task-631
@@ -117,16 +117,16 @@ Une fiche regroupe plusieurs scénarios ou fonctions. Repère, à ajuster : 15 �
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | — |
-| /develop | ok | 53 s | 4 (2 min 04 s) | 6 (1 min 16 s) | — | api-mail 4B/6T, reprise 2 |
+| /develop | ok | 6.3 s | 4 (2 min 04 s) | 6 (1 min 16 s) | — | api-mail 4B/6T, reprise 3 |
 | /review-code | ok | 3 min 15 s | — | 1 (29 s) | — | api-mail 0B/1T |
 | /sonar | skipped | 0.8 s | — | — | — | aucun fichier analysé par Sonar |
 | /mutation | skipped | 0.8 s | — | — | — | aucun fichier de production modifié |
 | /lint-angular | skipped | 0.9 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.9 s | — | — | — | client-mobile non touché |
 | /e2e | skipped | 0.8 s | — | — | — | aucune voie touchée |
-| /review | ok | 3 min 39 s | 1 (22 s) | 2 (35 s) | — | api-mail 1B/2T |
+| /review | ok | 49 s | 3 (40 s) | 4 (39 s) | — | api-mail 3B/4T |
 | /tech-writer | ok | 1 min 03 s | — | — | — | — |
-| **Total cycle** | | **9 min 56 s** | **5 (2 min 26 s)** | **9 (2 min 20 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **6 min 19 s** | **7 (2 min 44 s)** | **11 (2 min 25 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (18 s)
 
@@ -253,6 +253,11 @@ Ajoutés par la relecture indépendante :
 - Défauts 36 à 38 ajoutés à la liste du PO ; le 36 (aucun contrôle d'identité en réponse à un patient) est le plus sérieux.
 - Prévention : deux consignes passent à 2 occurrences (`message-suivi-jusqu-a-l-ecran`, `avertissement-retire-trop-tot`) ; `deux-fiches-un-sujet` demande aussi de comparer les fiches voisines après une fusion. 5 questions d'essai de plus (89).
 
+### Reprise 3 après la validation finale
+
+- B6 et les deux précisions corrigés. Preuve rouge : sans objet (texte seul).
+- Prévention : consigne `conseil-qui-detruit` dans `conventions/aide.md`.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -361,6 +366,27 @@ Aucun.
 - 6 suggestions d'une phrase, appliquées ensuite dans un commit séparé, à relire par la validation finale.
 - Contrat : api-mcp, client-mobile, client-angular, aucun impact. Aide : fiche mise à jour. Règle 1b : sans objet.
 - Serena : utilisé (2 recherches), sinon git grep et lecture directe.
+
+### Passage 7 (validation finale) — CHANGES REQUESTED
+
+- Relecteur : un agent `reviewer`, sur `26ef092b..7edbb88b` (les phrases ajoutées après l'approbation).
+
+#### À corriger par la reprise
+
+- **B6** conversation : « Reconnectez-vous, puis choisissez « Réessayer » » fait perdre la réponse sur le mobile, car il faut quitter la conversation pour se reconnecter.
+- Deux précisions : erreurs-et-securite (« l'absence du message »), repondre-et-transferer (« Boucle fermée : résolu. »).
+
+#### Arbitrage humain
+
+Aucun.
+
+### Passage 8 (validation finale) — APPROVED
+
+- Build d'api-mail : 0 erreur ; tests `HelpSheet` : 26 sur 26. Suite complète non jouée (`docs/aide/` seulement, task-631 R6).
+- approved at : api-mail `a7d97d24e620f932d86109ab8b18b53ab78bec7c`. Le relecteur a confirmé B6 et les deux précisions, sans nouveau constat.
+- Plan de contrôle `968d326c` : fusion de `origin/develop` sans conflit et une consigne ajoutée (`conseil-qui-detruit`), sans relecteur.
+- `/sonar`, `/mutation`, lint et `/e2e` : sautés une fois après l'approbation du passage 6 ; la reprise 3 ne change que trois phrases de fiches, ils restent sans objet.
+- Fiches : 43 à jour, 0 manque dans tous les domaines, avec les règles de la PR du plan de contrôle.
 
 ## PRs
 

@@ -19919,3 +19919,13 @@
 {"ts":"2026-12-29T19:18:29+01:00","run_id":"-","type":"step","task":"task-633","step":"lint-mobile","status":"skipped","note":"client-mobile non touché","iterations":null,"duration_ms":921}
 {"ts":"2026-12-29T19:18:30+01:00","run_id":"-","type":"step_start","task":"task-633","step":"e2e"}
 {"ts":"2026-12-29T19:18:31+01:00","run_id":"-","type":"step","task":"task-633","step":"e2e","status":"skipped","note":"aucune voie touchée","iterations":null,"duration_ms":897}
+{"ts":"2026-12-29T19:18:37+01:00","run_id":"-","type":"step_start","task":"task-633","step":"review"}
+{"ts":"2026-12-29T19:18:48+01:00","run_id":"-","type":"cmd","task":"task-633","step":"review","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln -v q --nologo","duration_ms":9401,"exit_code":0}
+{"ts":"2026-12-29T19:18:52+01:00","run_id":"-","type":"cmd","task":"task-633","step":"review","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.api.tests --no-build --filter FullyQualifiedName~HelpSheet","duration_ms":2377,"exit_code":0}
+{"ts":"2026-12-29T19:20:57+01:00","run_id":"-","type":"step","task":"task-633","step":"review","status":"changes","note":"reprise 3","iterations":null,"duration_ms":140131}
+{"ts":"2026-12-29T19:20:58+01:00","run_id":"-","type":"step_start","task":"task-633","step":"develop"}
+{"ts":"2026-12-29T19:21:05+01:00","run_id":"-","type":"step","task":"task-633","step":"develop","status":"ok","note":"reprise 3","iterations":null,"duration_ms":6350}
+{"ts":"2026-12-29T19:21:06+01:00","run_id":"-","type":"step_start","task":"task-633","step":"review"}
+{"ts":"2026-12-29T19:21:17+01:00","run_id":"-","type":"cmd","task":"task-633","step":"review","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln -v q --nologo","duration_ms":8928,"exit_code":0}
+{"ts":"2026-12-29T19:21:20+01:00","run_id":"-","type":"cmd","task":"task-633","step":"review","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.api.tests --no-build --filter FullyQualifiedName~HelpSheet","duration_ms":2405,"exit_code":0}
+{"ts":"2026-12-29T19:21:56+01:00","run_id":"-","type":"step","task":"task-633","step":"review","status":"ok","note":"","iterations":null,"duration_ms":49794}
