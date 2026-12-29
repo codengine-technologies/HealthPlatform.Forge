@@ -182,7 +182,8 @@ Textes seuls : aucune preuve rouge possible (règle 1b sans objet). Chaque phras
 - **S3** (`liste-des-messages.md`) — « Non lus » dans la vue d'une étiquette porte sur toute la vue (critère envoyé au serveur).
 - **S4** (`message-traiter.md`) — la vue d'une seule étiquette laisse à traiter les messages attribués à une autre personne.
 
-Contrôles : tests des fiches 26/26, `aide.py check` sans fiche périmée.
+Contrôles : tests des fiches 26/26, `aide.py check` sans fiche périmée, 0 manque dans les domaines de la task (la première reformulation de S2
+avait fait disparaître un libellé mobile, rétabli).
 
 ## Code Review Summary
 
@@ -212,6 +213,6 @@ Aucun.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 45 s | — | — | — | — |
-| /develop | ok | 1 min 56 s | 1 (1 min 18 s) | 3 (1 min 37 s) | — | api-mail 1B/3T |
+| /develop | ok | 49 s | 1 (1 min 18 s) | 4 (2 min 08 s) | — | api-mail 1B/4T |
 | /review-code | changes | 7 min 02 s | — | — | — | reprise 1 |
-| **Total cycle** | | **9 min 43 s** | **1 (1 min 18 s)** | **3 (1 min 37 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **8 min 37 s** | **1 (1 min 18 s)** | **4 (2 min 08 s)** | **0 (0.0 s)** | |
