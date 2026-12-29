@@ -325,6 +325,11 @@ client-angular `08e608aa`.
 | Duplication | 0,3 % | 0,3 % | 0 |
 | Reliability / Security / Maintainability | A/A/A | A/A/A | → |
 
+## Lint log
+
+- client-angular (`tag:scope:mss`, base `origin/feature/nova-mss-weda-integration`) : 0 erreur, aucune correction, aucun commit.
+- client-mobile (`ng lint`) : 0 erreur, aucune correction, aucun commit.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -368,6 +373,14 @@ Suggestions :
 
 Arbitrage S7 : inchangé, à trancher au merge.
 
+## Mutation log
+
+**Mutation : outillage absent** — dotnet-stryker 5.2.0 introuvable. Non bloquant : la chaîne continue.
+
+Fichiers visés : `src/Api/Controllers/V1/FeatureFlagController.cs`, `src/Api/Controllers/V1/HelpController.cs`, `src/Api/DependencyInjection.cs`, `src/Api/Extensions/Ai/AiKernelFactory.cs`, `src/Api/Extensions/Ai/AiProviderStartupReport.cs`, `src/Api/Extensions/SemanticKernelExtensions.cs`, `src/Application/Configuration/AiProviderOptions.cs`, `src/Application/Configuration/AiProviderSelection.cs`, `src/Application/Configuration/HelpOptions.cs`, `src/Application/Configuration/OllamaOptions.cs`, `src/Application/Configuration/OpenAiOptions.cs`, `src/Application/Constants/FeatureFlags.Descriptions.cs`, `src/Application/Constants/FeatureFlags.cs`, `src/Application/Errors/ErrorCatalog.cs`, `src/Application/Exceptions/HelpErrorCodes.cs`, `src/Application/Services/Implementation/Help/HelpLibrary.cs`, `src/Application/Services/Implementation/Help/HelpService.cs`, `src/Application/Services/Interfaces/IHelpService.cs`, `src/Application/Telemetry/AiFeature.cs`.
+
+SHA muté : `f30f9859` (base `origin/develop`).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-634 --sync` — ne pas éditer à la main)*
@@ -378,4 +391,9 @@ Arbitrage S7 : inchangé, à trancher au merge.
 | /develop | ok | 42 min 01 s | 7 (1 min 39 s) | 9 (34 min 32 s) | — | api-mail 3B/2T, client-mobile 2B/5T, client-angular 2B/2T, e2e ×1 (1 min 23 s), reprise 1 |
 | /review-code | ok | 2 min 48 s | — | — | — | — |
 | /sonar | ok | 37 min 15 s | 2 (1 min 49 s) | 10 (31 min 18 s) | 4 (1 min 37 s) | 1 itération(s), api-mail 2B/10T |
-| **Total cycle** | | **1 h 22 min** | **9 (3 min 29 s)** | **19 (1 h 05 min)** | **4 (1 min 37 s)** | |
+| /mutation | skipped | 55 s | — | — | — | mutation ×1 (0.1 s), outillage absent |
+| /lint-angular | ok | 21 s | — | — | — | — |
+| /lint-mobile | ok | 8.8 s | — | — | — | — |
+| **Total cycle** | | **1 h 24 min** | **9 (3 min 29 s)** | **19 (1 h 05 min)** | **4 (1 min 37 s)** | |
+
+Autres commandes mesurées : lint ×2 (19 s)
