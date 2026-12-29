@@ -1,8 +1,9 @@
 # task-636 — « Traiter les résultats sans anomalie » laisse à traiter les résultats que l'application n'a pas lus
 
 **Repos**: api-mail, client-mobile, client-angular
-**Couloir**: forge-3
+**Couloir**: desktop-dev-x2c
 **Reprises**: 1
+**Synchronisations**: 1
 **Dependencies**: task-630
 **Type**: fix
 **Catégorie**: BUG
@@ -183,6 +184,13 @@ de cet écart de durée n'est pas établie. Les pages lues (+6 %) et l'usage des
 - Aucun commit depuis l'approbation du passage 2 : pas de nouveau diff à relire, le relecteur n'est pas relancé.
 - Verrou 1b : tenu (table du passage 1). E2E : vert, E2E-TRIAGE-006 v2 joué sur les deux clients. DOD : tous les critères tenus.
 - Contrats : aucun impact. Aide : fiche mise à jour (biologie-acquitter-un-resultat). Aucun retard sur les branches d'intégration.
+
+### Passage 4 (synchronisation, conflit constaté avant le merge) — CHANGES REQUESTED
+
+- Demande humaine du 2026-12-29 : rattraper `develop` après les merges de task-632 et task-635. Jouée sur le poste (couloir d'origine : forge-3).
+- Conflit : api-mail, `docs/aide/biologie-acquitter-un-resultat.md`. client-mobile et client-angular : en retard d'un commit, sans conflit.
+- Apporté par l'intégration : api-mail `e3ef746c` (task-632), `05af298b` (task-635) ; client-mobile `277f16a` ; client-angular `7e905474`.
+- À joindre, demandé par l'humain : `docs/aide/message-traiter.md` (task-632) décrit le comportement d'avant task-636.
 
 ## Sonar log
 - Phase 1 (code nouveau) : Quality Gate OK, new_coverage 97,7 %, aucune issue à corriger, aucun test à ajouter
