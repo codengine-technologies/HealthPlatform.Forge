@@ -831,6 +831,7 @@
 - **Qualité** : Quality Gate OK, couverture du nouveau code 97,7 %, 0 issue nouvelle. Mutation 0 % sur les seuls tests unitaires : la requête n'est exercée que par les tests d'intégration, non joués par la mesure. Revue approuvée après une reprise (phrase inexacte de la fiche d'aide).
 - **Conventions** : « Trous du filet » (`conventions/e2e.md`), `mot-de-la-fiche-contredit-ailleurs` (`conventions/aide.md`).
 - **Reste ouvert** : une ligne CDA signalée mais sans valeur exploitable est écartée à la lecture (`CdaParsingService`), son signalement est donc perdu ; un PDF joint non reconnu comme document médical ne retient pas le message.
+- **Synchronisation du 2026-12-29** : rattrapage de `develop` (task-632, task-635), seul l'en-tête d'une fiche d'aide était en conflit. Les fiches « Acquitter un résultat » et « Marquer un message comme traité » disent qu'un compte rendu lu en partie peut encore être traité avec une anomalie.
 
 ### v1.129 — Tests manquants du rattachement patient — task-614
 

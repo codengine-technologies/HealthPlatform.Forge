@@ -1027,7 +1027,7 @@ Les règles `RG-E009-084` à `RG-E009-089` sont propres à ENS Mon espace santé
 
 **Alerte de biologie anormale (E009-F005)** — Quand le laboratoire signale une valeur, le praticien connecté reçoit un avis distinct des autres, sans nom de patient ni valeur. Il est actif tant que le praticien ne l'a pas coupé (task-635).
 
-**Résultats à traiter en une fois (E009-F003)** — « Traiter les résultats sans anomalie » ne traite que les résultats que la messagerie a pu lire. Un résultat reçu seulement en PDF ou en texte reste à traiter : le praticien l'ouvre et le lit (task-636).
+**Résultats à traiter en une fois (E009-F003)** — « Traiter les résultats sans anomalie » ne traite que les résultats que la messagerie a pu lire. Un résultat reçu seulement en PDF ou en texte reste à traiter : le praticien l'ouvre et le lit. Une seule valeur lue suffit pour qu'un compte rendu compte comme lu ; l'aide en ligne le dit et invite à ouvrir les documents avant ce geste (task-636).
 
 **Patient qui écrit avant son premier compte rendu (E009-F002)** — Sa fiche garde son nom entier, et ses comptes rendus suivants s'y rangent seuls (task-613).
 

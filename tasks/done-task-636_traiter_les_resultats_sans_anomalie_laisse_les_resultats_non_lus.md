@@ -382,8 +382,8 @@ Socle + 1 scénario créé + 2 apportés par la synchronisation — E2E-TRIAGE-0
 | /lint-mobile | ok | 1.0 s | — | — | — | — |
 | /e2e | ok | 2 min 43 s | — | — | — | e2e ×4 (5 min 43 s) |
 | /review | ok | 1 min 02 s | — | — | — | — |
-| /tech-writer | ok | 28 s | — | — | — | — |
-| **Total cycle** | | **17 min 52 s** | **15 (7 min 39 s)** | **47 (2 h 27 min)** | **3 (58 s)** | |
+| /tech-writer | ok | 10 s | — | — | — | — |
+| **Total cycle** | | **17 min 34 s** | **15 (7 min 39 s)** | **47 (2 h 27 min)** | **3 (58 s)** | |
 
 Autres commandes mesurées : lint ×4 (1 min 42 s)
 
