@@ -1,7 +1,7 @@
 # task-630 — Aide : des fiches de documentation livrées avec api-mail
 
 **Repos**: api-mail
-**Reprises**: 1
+**Reprises**: 2
 **Couloir**: forge-1
 **Dependencies**: aucune
 **Type**: feat
@@ -166,6 +166,25 @@ forge (task-631).
 - Deux défauts du mobile révélés par la relecture, hors de cette task : « Sensibilité de la recherche » sans effet, et « Retour
   haptique » non conservé. Recommandation : une task mobile pour retirer le premier réglage et conserver le second.
 
+### Passage 2 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : `reviewer`, sur api-mail 9623ce04 et la branche forge 7e70a1cd, diff de la reprise lu en premier. B1 à B5 et S1 à
+  S5 corrigés, aucune régression, aucune récidive.
+- Règle 1b : sans objet. Consommateurs : api-mcp, client-mobile, client-angular — aucun impact.
+- Serena : utilisé (4 recherches).
+
+#### À corriger par la reprise
+- **B6** `biologie-…md` : bouton absent expliqué par « le laboratoire n'a rien signalé ». Un résultat reçu seulement en PDF ou en
+  texte n'a ni badge ni bouton, même anormal : la fiche rassure à tort.
+- **S6** compteur en heures jusqu'à 72 heures seulement. **S7** version remplacée : son message reste « À traiter ». **S8** retrait
+  et doublon non cités. **S9** phrase d'introduction trop absolue. **S10** « Pour info » et « À traiter ».
+
+#### Arbitrage humain
+- Les deux défauts du mobile du passage 1.
+- Un compte rendu remplacé par le laboratoire sort de « Bio à acquitter », mais son message reste « À traiter » et refuse
+  « traité » (`ActiveMedicalDocuments` contre `MailHandlingQueries.PendingDocuments`). Lu dans le code, non reproduit.
+  Recommandation : une task api-mail.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-630 --sync` — ne pas éditer à la main)*
@@ -174,5 +193,5 @@ forge (task-631).
 |---|---|---|---|---|---|---|
 | /start | ok | 49 s | — | — | — | — |
 | /develop | ok | 17 min 48 s | 4 (5 min 33 s) | 2 (29 min 23 s) | — | api-mail 4B/2T |
-| /review-code | changes | 3 min 31 s | — | — | — | reprise 1 |
-| **Total cycle** | | **22 min 09 s** | **4 (5 min 33 s)** | **2 (29 min 23 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 4 min 29 s | — | — | — | reprise 2 |
+| **Total cycle** | | **23 min 07 s** | **4 (5 min 33 s)** | **2 (29 min 23 s)** | **0 (0.0 s)** | |
