@@ -1,6 +1,7 @@
 # task-633 — Aide : fiches écrire, chercher, boîtes, réglages et sécurité
 
 **Repos**: api-mail
+**Reprises**: 1
 **Couloir**: forge-4
 **Dependencies**: done-task-630, done-task-631
 **Type**: feat
@@ -116,7 +117,8 @@ Une fiche regroupe plusieurs scénarios ou fonctions. Repère, à ajuster : 15 �
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | — |
 | /develop | ok | 22 min 31 s | 2 (1 min 29 s) | 2 (15 s) | — | api-mail 2B/2T |
-| **Total cycle** | | **23 min 32 s** | **2 (1 min 29 s)** | **2 (15 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 30 s | — | — | — | reprise 1 |
+| **Total cycle** | | **27 min 02 s** | **2 (1 min 29 s)** | **2 (15 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (18 s)
 
@@ -187,3 +189,43 @@ Les fiches décrivent le comportement réel. Effet pour le médecin :
 19. **Rédaction** (mobile) : un message envoyé depuis un brouillon ne porte pas le nom affiché à l'envoi.
 20. **Messages en anglais** : plusieurs refus du serveur (règles d'envoi, modèles par défaut).
 21. **Réglages** (web) : « Densité d'affichage », « Son des notifications » et « Filtre de la boîte de réception » s'enregistrent sans rien changer sur le web (connu à la rédaction de la task).
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteurs : quatre agents `reviewer` indépendants, un par groupe de fiches, au moins 5 affirmations attaquées par fiche. SHA relu : api-mail `2fdd80ca`.
+Contrat : api-mcp, client-mobile, client-angular, aucun impact. Aide : fiche mise à jour (21 fiches). Règle 1b : sans objet.
+Serena : utilisé (1 recherche, groupe 1), sinon git grep et lecture directe.
+
+#### À corriger par la reprise
+
+Bloquants :
+- **B1** ecrire-a-un-patient : « INS non qualifiée » veut dire numéro invalide dans l'adresse, pas identité à qualifier.
+- **B2** ecrire-a-un-patient : la seconde opposition vient du patient, pour l'envoi entre professionnels.
+- **B3** ecrire-et-envoyer : la position n'est pas retirée avec « Choisir un fichier », ni sur le web.
+- **B4** brouillons : la croix du mobile ne garde rien si aucun texte n'est écrit.
+- **B5** annuler-et-remplacer : il faut un document structuré, pas un simple PDF.
+- **B6** dossier-weda : une biologie reçue en PDF s'importe à la main.
+- **B7** assistant-ia : il ne lit ni les pièces ordinaires, ni le texte du message quand un document médical est présent.
+- **B8** contacts : l'import vCard remplace les valeurs et fusionne deux personnes qui partagent une adresse.
+- **B9** annuaire-sante : l'import remplace des valeurs du contact existant.
+- **B10** contacts : le mobile ne cherche pas par RPPS.
+- **B11, B12** journal-d-audit, boite-partagee : ouvrir un message déjà lu n'est pas tracé.
+- **B13** journal-d-audit : l'historique d'un message est borné à 3 mois et 100 traces.
+- **B14** journal-d-audit (et question d'essai) : « Utilisateur » porte l'adresse de la boîte.
+- **B15** rattacher : « Basculer dessus maintenant » n'apparaît pas après « Rattacher » d'une boîte détachée.
+- **B16** boite-partagee : les trois messages de panne existent aussi sur le web.
+- **B17** boite-partagee : sur le mobile, le bouton Pro Santé Connect mène à un écran d'échec.
+- **B18** vue-conversation : un état vaut pour au moins un destinataire, pas pour tous.
+- **B19** envois-en-attente : « Annuler » sur un message « Peut-être parti ».
+- **B20** envois-en-attente : « Réessayer » recharge la liste.
+- **B21** modeles : sans patient, la variable laisse un blanc.
+- **B22** modeles : « Améliorer » et « Reformuler » remplacent aussitôt.
+- **B23 à B26** erreurs-et-securite : trois messages mal expliqués, images intégrées non affichées.
+
+Suggestions reprises dans le même passage : celles des quatre relecteurs qui portent sur une phrase de fiche, une question d'essai ou une règle de couverture.
+
+#### Arbitrage humain
+
+Aucun.
