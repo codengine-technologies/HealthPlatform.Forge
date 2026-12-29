@@ -1,0 +1,138 @@
+# E030 — Aide en ligne
+
+> **Statut** : 🟡 En cours
+> **Modèle** : task-driven
+> **Version** : 0.1
+> **Audience** : médecins, équipes du cabinet, responsables produit et direction
+> **Dernière mise à jour** : 2026-12-29
+> **Vue ingénierie** : [Historique détaillé](E030-Changelogs.md)
+
+---
+
+<!-- toc:start — section générée par /tech-writer -->
+
+## Sommaire
+
+- [1. Vision](#1-vision)
+- [2. Objectifs métier](#2-objectifs-métier)
+- [3. Acteurs concernés](#3-acteurs-concernés)
+- [4. Features de l'EPIC](#4-features-de-lepic)
+- [5. Parcours du praticien](#5-parcours-du-praticien)
+- [6. Règles métier transverses](#6-règles-métier-transverses)
+- [7. Contraintes et hypothèses](#7-contraintes-et-hypothèses)
+- [8. Critères d'acceptation](#8-critères-dacceptation)
+- [9. Hors périmètre](#9-hors-périmètre)
+- [État de couverture (2026-12-29)](#état-de-couverture-2026-12-29)
+- [Synthèse fonctionnelle des changelogs](#synthèse-fonctionnelle-des-changelogs)
+
+<!-- toc:end -->
+
+---
+
+## 1. Vision
+
+Le médecin pose une question sur l'application avec ses propres mots, sur le web ou sur le mobile, et lit une réponse courte et juste. Cette réponse vient d'une documentation exacte, de la même version que l'application qu'il utilise.
+
+---
+
+## 2. Objectifs métier
+
+*À compléter.*
+
+---
+
+## 3. Acteurs concernés
+
+*À compléter.*
+
+---
+
+## 4. Features de l'EPIC
+
+| Fonctionnalité | Ce que le praticien peut faire | Tâche | Statut |
+|---|---|---|---|
+| Premières fiches | Rien de visible pour l'instant : les réponses sur l'acquittement d'un résultat et sur les paramètres sont écrites et livrées avec l'application. | task-630 | 🟡 En attente de validation humaine |
+| Documentation tenue à jour | Se fier à l'aide : elle change en même temps que l'application. | task-631 | ⬜ À faire |
+| Lire, trier, traiter | Obtenir une réponse sur la lecture, le tri, la biologie et les patients. | task-632 | ⬜ À faire |
+| Écrire, chercher, régler | Obtenir une réponse sur la rédaction, la recherche, les boîtes, les réglages et la sécurité. | task-633 | ⬜ À faire |
+| Poser une question | Ouvrir « Aide », écrire sa question et lire la réponse, sur le web et sur le mobile. | task-634 | ⬜ À faire |
+
+Le bilan d'avancement par feature (statut, couverture, tasks contributives) est consigné en fin de document, dans la section *État de couverture*.
+
+---
+
+## 5. Parcours du praticien
+
+Ce parcours sera complet quand l'écran d'aide sera livré.
+
+```mermaid
+flowchart TD
+    A["Ouvrir « Aide » sur le web ou le mobile"] --> B["Écrire sa question avec ses mots"]
+    B --> C{"La documentation contient-elle la réponse ?"}
+    C -->|Oui| D["Lire la réponse, pour l'application utilisée"]
+    C -->|Non| E["Lire que la réponse n'est pas dans la documentation"]
+    D --> F["Poser une autre question ou fermer"]
+    E --> F
+```
+
+---
+
+## 6. Règles métier transverses
+
+| Règle | Statut |
+|---|---|
+| Une fiche traite un sujet du médecin, avec les questions qu'il se pose. | 🟡 En attente de validation (task-630) |
+| Une fiche décrit l'état actuel et dit la vérité, même gênante : une limite, un réglage sans effet, une différence entre web et mobile. | 🟡 En attente de validation (task-630) |
+| Les mots de l'écran sont repris à l'identique, et rattachés à la bonne application. | 🟡 En attente de validation (task-630) |
+| Une fiche ne contient ni donnée de santé, ni conseil médical. | 🟡 En attente de validation (task-630) |
+| L'aide correspond toujours à la version de l'application en service. | 🟡 En attente de validation (task-630) |
+| Une évolution de l'application met l'aide à jour dans la même livraison. | ⬜ À faire (task-631) |
+| L'aide ne devine jamais : sans réponse dans la documentation, elle le dit. | ⬜ À faire (task-634) |
+| L'aide n'a aucun accès aux messages ni aux patients. | ⬜ À faire (task-634) |
+
+---
+
+## 7. Contraintes et hypothèses
+
+*À compléter.*
+
+---
+
+## 8. Critères d'acceptation
+
+- [ ] Toutes les fonctionnalités de l'EPIC sont livrées.
+- [ ] Un médecin comprend les fiches sans aide extérieure.
+- [ ] Trois affirmations prises au hasard se vérifient dans l'application, sur le web et sur le mobile.
+
+---
+
+## 9. Hors périmètre
+
+- Les conseils médicaux.
+- Les vérifications destinées à l'équipe qualité, tenues à part.
+
+---
+
+## État de couverture (2026-12-29)
+
+| Feature | Statut | Couverture | Tasks contributives |
+|---|---|---|---|
+| Premières fiches | 🟡 En attente de validation humaine | 100 % | task-630 |
+| Documentation tenue à jour | ⬜ À faire | 0 % | task-631 |
+| Lire, trier, traiter | ⬜ À faire | 0 % | task-632 |
+| Écrire, chercher, régler | ⬜ À faire | 0 % | task-633 |
+| Poser une question | ⬜ À faire | 0 % | task-634 |
+
+**Couverture EPIC consolidée : 20 %** (une fonctionnalité réalisée sur cinq, en attente de validation humaine).
+
+---
+
+## Synthèse fonctionnelle des changelogs
+
+### Fonctionnalités métier
+
+- v0.1 — Deux premières fiches écrites pour le médecin : « Acquitter un résultat de biologie » et « Régler l'application ». Elles disent aussi ce qui ne fonctionne pas encore, comme l'absence d'alerte propre aux résultats anormaux. (task-630)
+
+---
+
+*Documentation produit de l'EPIC E030 — Aide en ligne.*
