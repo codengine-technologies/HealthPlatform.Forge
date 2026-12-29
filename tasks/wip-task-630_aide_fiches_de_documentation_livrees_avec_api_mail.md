@@ -263,6 +263,16 @@ forge (task-631).
 | Duplication | 0,2 % | 0,2 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
 
+## Mutation log
+
+**Mutation : sautée** — aucun fichier de production d'api-mail modifié.
+
+## Lint log
+- skipped — no angular change
+
+## Lint mobile log
+- skipped — no mobile change
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-630 --sync` — ne pas éditer à la main)*
@@ -273,4 +283,7 @@ forge (task-631).
 | /develop | ok | 16 min 14 s | 6 (8 min 04 s) | 5 (58 min 51 s) | — | api-mail 6B/5T |
 | /review-code | ok | 3 min 03 s | — | — | — | — |
 | /sonar | ok | 29 min 13 s | 1 (1 min 52 s) | 4 (21 min 01 s) | 2 (1 min 25 s) | 1 itération(s), api-mail 1B/4T |
-| **Total cycle** | | **49 min 21 s** | **7 (9 min 56 s)** | **9 (1 h 19 min)** | **2 (1 min 25 s)** | |
+| /mutation | skipped | 6.5 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production modifié |
+| /lint-angular | skipped | 0.1 s | — | — | — | client non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client non touché |
+| **Total cycle** | | **49 min 28 s** | **7 (9 min 56 s)** | **9 (1 h 19 min)** | **2 (1 min 25 s)** | |
