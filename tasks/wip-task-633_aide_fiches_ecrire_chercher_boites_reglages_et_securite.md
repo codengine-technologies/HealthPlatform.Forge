@@ -104,3 +104,15 @@ Une fiche regroupe plusieurs scénarios ou fonctions. Repère, à ajuster : 15 �
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : non — aucune donnée de santé dans les fiches
 - **AIPD / impact RGPD** : inchangé — aucun traitement de donnée personnelle
+
+## Branches
+- `api-mail` (pushed) : feat/hpf-task-633-aide-fiches-ecrire-chercher-boites
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-633 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 00 s | — | — | — | — |
+| **Total cycle** | | **1 min 00 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
