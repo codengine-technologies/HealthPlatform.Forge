@@ -76,8 +76,9 @@ scenarios: {E2E-BIO-001: 5}
   le serveur et dans **chaque** client : un réglage partagé peut être sans effet sur l'un et actif sur l'autre.
 - **Notification** : chercher qui l'**émet** en production, pas seulement qui la filtre ou l'affiche. Celle de biologie anormale
   avait un réglage, un filtre et un affichage, mais aucun émetteur (`NewMailNotifier.HandleAbnormalBiologyAsync` sans appelant).
-- **Fiche de réglages** : dérouler **toutes** les propriétés du DTO, une par une, avant la première revue. Trois revues ont
-  trouvé chacune un réglage sans effet de plus.
+- **Fiche de réglages** : dérouler **toutes** les propriétés du DTO, une par une, avant la première revue, avec sa
+  **valeur par défaut réelle** (serveur) et celle que l'écran affiche. Deux revues sur trois ont trouvé des réglages sans effet
+  oubliés, et la quatrième un réglage affiché activé alors que le serveur n'envoyait rien.
 - **Origine** : task-630 (`/review`). **Occurrences** : 2
 
 ### droit-lu-dans-api-mail — « seul le titulaire » était faux
