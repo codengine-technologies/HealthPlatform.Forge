@@ -67,7 +67,7 @@ dans la même livraison. Sans cela, `/review` refuse la PR.
 - [x] `/develop`, `/review` et `/correctif` portent la règle et sa trace : une ligne `Aide : fiche mise à jour | sans objet`.
 - [x] Preuve à blanc : une branche d'essai qui monte un scénario sans toucher la fiche est refusée ; avec la fiche, elle passe.
 - [ ] Mesure : durée du contrôle, et nombre de refus pour fiche oubliée, relus après 10 tasks (règle d'or 5).
-- [ ] Relecture humaine avant le push : plan de contrôle (règle d'or 7).
+- [x] Relecture humaine avant le push : plan de contrôle (règle d'or 7).
 
 ## Manual Test Plan
 
@@ -108,3 +108,19 @@ dans la même livraison. Sans cela, `/review` refuse la PR.
   nouvelle version de scénario n'est pas vu par l'outil : `/review` 4d le juge. Certains boutons n'ont aucun libellé lisible
   dans le code et sont comptés comme manquants.
 - Aide : sans objet (plan de contrôle)
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-631 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /develop | ok | 12 min 41 s | — | — | — | outil et playbooks ; relecture humaine avant push |
+| **Total cycle** | | **12 min 41 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+
+## Merged
+
+- **Date** : 2026-12-29T13:37:48Z — mergée à la demande de l'humain (« merge la PR 4 »).
+- **Plan de contrôle** : PR #4, squash `2c2bb8b75eb543417d5fbefcb68930e7170f5073`. Branche supprimée.
+- **Nuit e2e** : 2026-12-29, verte.
+- **Reste à mesurer** : refus pour fiche oubliée, à relire après 10 tasks.
