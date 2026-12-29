@@ -144,6 +144,10 @@ Tools/audit/__pycache__/
 !Tools/mutation/
 !Tools/mutation/**
 Tools/mutation/__pycache__/
+# Documentation du médecin à jour et complète (Tools/aide/aide.py, task-631) : fiches contre code des clients.
+!Tools/aide/
+!Tools/aide/**
+Tools/aide/__pycache__/
 # Règles métier éprouvées sur des cas générés (Tools/epreuve/epreuve.py, /epreuve) : copie jetable, kit, carte.
 !Tools/epreuve/
 !Tools/epreuve/**

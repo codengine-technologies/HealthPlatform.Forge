@@ -27,6 +27,7 @@ Run **only** these steps of the playbook below, on the diff of every touched rep
   project, and every merge after the first was an add/add conflict ;
 - **4c** — impact on the contract consumers api-mcp, client-mobile, client-angular
   (`contract_impact.py check`), as written in step 4c below ;
+- **4d** — the doctor's help sheets (`aide.py check --task`), as written in step 4d below ;
 - **4b, DOD clause only** — the journey scenario is in the catalog diff, at the version the
   tests declare (the `## E2E log` does not exist yet : it is checked by the final mode) ;
 - **5** — the code review (5.1 to 5.6), by an **independent reviewer** (a sub-agent handed
@@ -119,6 +120,10 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
    « build + tests : vert de /{step} réutilisé ({sha}) » in the report and go on. Exit 1 — any
    change since, no marker, or a broken marker — replays build + test below, then marks the
    green (`green.py mark --by review`). The doubt always costs a build, never a regression.
+
+   **api-mail changed only under `docs/aide/`** (task-631, R6 : `git diff --name-only origin/develop...HEAD` lists nothing
+   else) : build, then `dotnet test tests/mss.mail.api.tests --filter "FullyQualifiedName~HelpSheet"`. No full suite, no
+   green marker : no executable code changed.
 
    **Pushed repos** (`api-mail`, `api-mcp`, `client-blazor`, `client-mobile`, `dtos-mss`,
    `sdk`, `host`, `interop-cda`) :
@@ -222,6 +227,18 @@ In autonomous mode (`/develop` upstream) this halts the chain ; in
         (Before 2026-12-10 : checked on the uncommitted working tree, files listed for the human.)
       The consumer PRs (api-mcp, client-mobile, client-angular) are opened with the others,
       cross-linked, and merged **after** the api-mail one, in the same US (rule 11).
+
+4d. **The doctor's help sheets follow the behaviour** (task-631 ; both modes, as soon as `api-mail`, `client-mobile` or
+    `client-angular` is touched). From the workspace root, repos on the task branches :
+    `python Tools/aide/aide.py check --task {task-id}`. Copy its verdict into the `## Code Review Summary` :
+    `Aide : fiche mise à jour ({fiches}) | sans objet`.
+    - **0** : nothing this task made stale. The lines « Déjà en retard » are older gaps : listed, **never blocking**.
+    - **1** : **CHANGES REQUESTED, corrigeable** : « fiche d'aide non mise à jour : {lignes de l'outil} ».
+    - **2** : tooling failure → validation FAILS, as in 4c. Never read as « à jour ».
+    - **To judge, the tool cannot** : (a) a behaviour the doctor sees changed, but its scenario kept its version
+      → corrigeable (otherwise the stale sheet goes unnoticed) ; (b) a version raised in the header while the sheet still
+      describes the old behaviour → corrigeable : read the sheet against the diff ; (c) an exclusion added to
+      `Tools/aide/couverture.json` whose reason does not hold → corrigeable.
 
 5. **Code Review** — review the diff on each repo like a second developer.
 

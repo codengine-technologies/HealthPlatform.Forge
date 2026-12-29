@@ -370,6 +370,17 @@ class ReportTests(unittest.TestCase):
         self.assertIn('09ea159', msg)
         self.assertNotIn('/merge bloqué', msg)
 
+    def test_documentation_constatee_sans_changer_le_verdict(self) -> None:
+        vert = {**self.META, 'verdict': 'vert', 'red': [], 'help': {'perimees': 2, 'couverts': 9, 'ecartes': 1, 'manquants': 40}}
+        text = nightly.render(vert, '', {}, {})
+        self.assertIn('2 contenu(s) périmé(s), 40 manque(s)', text)
+        self.assertEqual(nightly.merge_verdict([nightly.meta_of(text)], None)[0], 0)
+        self.assertIn('non mesurée', nightly.render({**vert, 'help': None}, '', {}, {}))
+
+    def test_documentation_illisible_ne_casse_pas_la_nuit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertIsNone(nightly.help_state(nightly.ROOT, Path(tmp), {'api-mail': {'sha': 'a' * 40}}))
+
     def test_vert_et_outillage(self) -> None:
         vert = {**self.META, 'verdict': 'vert', 'red': []}
         self.assertTrue(nightly.message(vert, '', 'u', {}).startswith('✅'))

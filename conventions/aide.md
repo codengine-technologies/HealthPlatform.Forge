@@ -20,6 +20,17 @@
 7. **Documentation publiée** = les fiches de la version d'api-mail en service. Le merge humain vaut validation.
 8. **Les vérifications de la QA restent dans `Docs/qa/`**, jamais dans une fiche (décision humaine du 2026-12-29).
 
+## Contrôle
+
+`python Tools/aide/aide.py check` dit si une fiche est périmée ; `couverture --detail` liste ce qu'aucune fiche n'explique ;
+`inventaire --cherche MOT` dit où une fonction apparaît, sur le web et sur le mobile (task-631). L'outil constate qu'un sujet
+est abordé, pas qu'il l'est bien : la relecture reste nécessaire.
+
+- Une fiche nouvelle déclare ses écrans dans `Tools/aide/couverture.json`, rubrique `fiches`.
+- Un élément qui ne mérite aucune explication s'écarte dans le même fichier, avec sa raison.
+- L'outil rattache un libellé à l'application que la phrase nomme (« sur le web », « sur le mobile »). Sans mention, le libellé
+  doit exister dans toutes les applications de la fiche.
+
 ## Format
 
 ```markdown
