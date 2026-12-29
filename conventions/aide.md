@@ -188,3 +188,10 @@ scenarios: {E2E-BIO-001: 5}
 - **Piège** : « distribué » et « lu » étaient décrits comme si le message avait un seul destinataire.
 - **Consigne** : pour un état calculé, chercher ce qu'il devient avec plusieurs personnes, plusieurs documents ou aucun texte.
 - **Origine** : task-633 (`/review`). **Occurrences** : 1
+
+### deux-fiches-un-sujet — deux tasks menées en parallèle ont écrit chacune leur fiche sur la conversation
+- **Piège** : task-632 et task-633 ont livré `conversation.md` et `vue-conversation.md`, pour les six mêmes scénarios, avec un nom de
+  bouton différent. Git n'y voit aucun conflit, `check` et `couverture` non plus.
+- **Consigne** : avant de créer une fiche, chercher ses scénarios dans l'en-tête des fiches publiées **et** dans les PR d'aide ouvertes.
+  Après une fusion qui apporte des fiches, refaire cette recherche ; deux fiches aux mêmes scénarios se fondent en une.
+- **Origine** : task-633, synchronisation 1. **Occurrences** : 1

@@ -22,7 +22,6 @@
     "ecrire-a-un-patient": ["*mail-compose*"],
     "accuses-de-lecture": ["*mail-compose*", "*mail-detail*", "*receipt*"],
     "annuler-et-remplacer": ["*mail-detail*", "*mail-compose*"],
-    "vue-conversation": ["*conversation*"],
     "envois-en-attente-et-hors-ligne": ["*pending-sends*", "*pending-emails*", "*offline*"],
     "signatures": ["*signatures*", "*mail-compose*"],
     "modeles-de-courrier": ["*templates/*", "*mail-compose*"],
