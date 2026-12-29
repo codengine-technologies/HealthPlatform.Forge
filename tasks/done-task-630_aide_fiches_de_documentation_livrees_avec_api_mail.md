@@ -331,4 +331,5 @@ Les deux PR se mergent ensemble.
 | /lint-mobile | skipped | 0.1 s | — | — | — | client non touché |
 | /e2e | ok | 3 min 59 s | — | — | — | e2e ×2 (3 min 29 s) |
 | /review | ok | 1 min 40 s | — | — | — | — |
-| **Total cycle** | | **55 min 08 s** | **7 (9 min 56 s)** | **9 (1 h 19 min)** | **2 (1 min 25 s)** | |
+| /tech-writer | ok | 39 s | — | — | — | — |
+| **Total cycle** | | **55 min 47 s** | **7 (9 min 56 s)** | **9 (1 h 19 min)** | **2 (1 min 25 s)** | |
