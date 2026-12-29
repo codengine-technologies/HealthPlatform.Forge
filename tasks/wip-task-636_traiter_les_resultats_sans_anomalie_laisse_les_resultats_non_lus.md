@@ -236,6 +236,33 @@ Autres survivants (reste des méthodes touchées) : 22.
 - client-mobile : 0 erreur, 0 avertissement. Rien à corriger, aucun commit.
 - Les deux lints ont été joués en même temps ; chacun est mesuré sous son étape.
 
+## E2E log
+
+Socle + 1 scénario créé — E2E-TRIAGE-006 (v2).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 2 verts, 0 flaky, 0 rouge, 0 sauté | 3 min 22 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 3 verts, 0 flaky, 0 rouge, 0 sauté | 3 min 11 s |
+
+- Phases : mobile — montage 118 s, suite 81 s, parité 1 s, démontage 2 s ; angular — attente du montage 118 s, suite 72 s, parité 1 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (`5810c089`)
+- Quarantaines : aucune. Divergences ouvertes : aucune sur ce périmètre
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+| E2E-TRIAGE-006 | 2 | headless | Dans la vue « Biologie », « Traiter les résultats sans anomalie » laisse à traiter le résultat anormal et le résultat non lu | ✅ | ✅ |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-636 --sync` — ne pas éditer à la main)*
@@ -249,6 +276,7 @@ Autres survivants (reste des méthodes touchées) : 22.
 | /mutation | ok | 13 min 03 s | — | — | — | mutation ×1 (12 min 55 s) |
 | /lint-angular | ok | 1 min 07 s | — | — | — | — |
 | /lint-mobile | ok | 0.1 s | — | — | — | — |
-| **Total cycle** | | **35 min 50 s** | **10 (6 min 03 s)** | **25 (1 h 42 min)** | **1 (5.4 s)** | |
+| /e2e | ok | 3 min 39 s | — | — | — | e2e ×2 (3 min 22 s) |
+| **Total cycle** | | **39 min 30 s** | **10 (6 min 03 s)** | **25 (1 h 42 min)** | **1 (5.4 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 04 s)
