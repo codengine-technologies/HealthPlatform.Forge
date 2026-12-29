@@ -115,4 +115,75 @@ Une fiche regroupe plusieurs scénarios ou fonctions. Repère, à ajuster : 15 �
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | — |
-| **Total cycle** | | **1 min 00 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 22 min 31 s | 2 (1 min 29 s) | 2 (15 s) | — | api-mail 2B/2T |
+| **Total cycle** | | **23 min 32 s** | **2 (1 min 29 s)** | **2 (15 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×1 (18 s)
+
+## Develop log
+
+- **Livré** : 20 fiches nouvelles et `reglages.md` complétée dans `Api/Mail/docs/aide/` (21 fichiers). Règles de couverture, consignes et questions d'essai sur une branche du plan de contrôle (`HealthPlatform.Forge`), avec sa PR.
+- **Règle 1b et scénario e2e : sans objet.** Aucune route, aucun écran, aucun comportement ne change : seules des fiches sont écrites.
+- **Validation légère** (fiches seules) : build d'api-mail, tests `HelpSheet`. Pas de marqueur vert : la suite complète n'a pas été jouée.
+- **Passe qualité `/simplify` : sans objet** (aucun code).
+- frontend-design : sans objet (aucun écran).
+- Serena : non utilisé, recherches par `git grep` et lecture directe des fichiers.
+- Aide : fiche mise à jour (21 fiches). `aide.py check` : 22 fiches à jour. `aide.py couverture` avec les règles de la branche : 0 manque dans les neuf domaines (954 au départ).
+
+### Code lu par fiche
+
+Web = `Client/Angular/front/libs/mss/src`, mobile = `Client/Mobile/src/app`, serveur = `Api/Mail/src`.
+
+| Fiche | Web | Mobile | Serveur |
+|---|---|---|---|
+| ecrire-et-envoyer-un-message | `mail-compose`, `ui/html-editor`, `problem-details` | `mail-compose`, `html-editor`, `attachment-reminder.util` | `OutgoingMailService`, `MailSendRules`, `SpellingCorrectionService` |
+| repondre-et-transferer | `mail-detail`, `mail-compose`, `reply-banner` | `mail-detail.page`, `mail-compose`, `reply-banner`, `reply-all-recipients.util` | `MailReplySummaries` |
+| brouillons | `mail-compose` | `mail-compose`, `mail-draft-list` | `DraftService` |
+| ecrire-a-un-patient | `mail-compose` | `mail-compose` | validation INS, opposition |
+| accuses-de-lecture | `mail-detail`, `mail-compose` | `mail-detail`, `mail-compose` | `MdnService` |
+| annuler-et-remplacer | `mail-detail`, `mail-compose` | `mail-compose` | `MailCancellationService`, `MailController` |
+| vue-conversation | `mail-conversation`, `chat-bubble`, `chat-composer` | `conversation-chat` | `ConversationService`, `ConversationDeliveryStates` |
+| signatures | `mss-signatures`, `mail-compose` | `signatures`, `mail-compose` | signatures (portée personne) |
+| modeles-de-courrier | `mss-templates`, `mail-compose` | absent, vérifié | modèles (portée boîte) |
+| envois-en-attente-et-hors-ligne | `mss-pending-sends`, `pending-sends-banner`, `offline-status-widget` | `pending-emails`, `pending-sends-banner` | envois en attente, actions hors ligne |
+| contacts | `mss-contacts` | `contacts` | `ContactRepository`, vCard, contacts tirés des CDA |
+| annuaire-sante | `mss-contacts`, `directory-search` | `contacts`, `directory-search` | `AnnuaireSanteService`, `DirectorySearchEngine` |
+| rechercher-un-message | `mail-search`, `-results`, `-bulk`, `-history` | `mail-search` | `SearchController`, recherche plein texte et historique |
+| rattacher-et-changer-de-boite | `mailbox-management`, `-onboarding`, `-select`, `mailbox-switcher`, `attach-*` | `mailbox/*` | `AccountController`, `MailboxQuotaService` |
+| boite-partagee-et-acces-suspendu | `mailbox-access-suspended`, `-unavailable`, `-psc-required` | `mailbox/*`, `mail-outage-notifier` | verdict de l'opérateur |
+| se-connecter | `mailbox-psc-required`, `problem-details` | `login`, `authentication`, `core/auth/ciba` | `PscTokenProvider` |
+| journal-d-audit | `audit-filter`, `audit-list`, `audit-timeline`, `mss-audit` | absent, vérifié | recherche d'audit, rétention |
+| assistant-ia | `ai-chat-panel`, `mail-summary` | `ai-chat`, `mail-summary` | `AiAction`, `AiConversationStateManager` ; outils d'`api-mcp` |
+| dossier-weda | `weda-import`, `weda-patient-panel`, `compose-intent` | absent, vérifié | `IheXdmEnvelopeService` |
+| erreurs-et-securite | `error-reference`, `problem-details`, `medical-html-frame`, `mss-layout` | `error-reference`, `medical-html-frame`, `tabs` | messages d'erreur des contrôleurs et services |
+| reglages (complétée) | `mss-settings` | `settings` | déjà vérifiée par task-630 |
+
+### Questions d'essai
+
+84 questions, 4 par fiche dont une sans réponse : `Docs/audits/aide-ia/questions/task-633.json` (branche du plan de contrôle), pour task-634.
+
+### Défauts trouvés, non corrigés (R3), à trier par le PO
+
+Les fiches décrivent le comportement réel. Effet pour le médecin :
+
+1. **Brouillons** (web, mobile) : un brouillon disparaît 7 jours après son dernier enregistrement, sans avertissement. Un message préparé peut être perdu.
+2. **Assistant IA** (web) : confirmer « répondre » n'ouvre rien. Les questions de confirmation sont en anglais.
+3. **Assistant IA** (mobile) : le destinataire, l'objet et le texte proposés peuvent être perdus ; la réponse s'ouvre sur le premier message choisi, pas forcément sur celui visé ; « Contacter un confrère » n'apparaît jamais.
+4. **Journal d'audit** (web) : l'export CSV ne dit pas qui a agi (ni nom, ni RPPS, ni rôle, ni « via l'assistant IA ») ; il ne donne qu'un identifiant technique.
+5. **Groupes de contacts** : on ne peut pas écrire à un groupe, alors que le web l'annonce (« pour écrire à plusieurs »). Sur le web, on ne peut pas y ajouter un contact.
+6. **Contacts récents** (web, mobile) : la vue « Récents » est toujours vide, et le tri « Dernière utilisation » est sans effet, car la date n'est jamais écrite.
+7. **Recherche de contacts** (web) : le champ annonce la spécialité, qui n'est pas cherchée.
+8. **Recherche dans le journal** (web) : le champ annonce « erreur », qui n'est pas cherchée.
+9. **Contacts** (web) : un enregistrement, un favori ou un import en échec peut ne rien afficher. Le médecin croit la fiche enregistrée.
+10. **Signatures et modèles** (web) : sans nom, « Enregistrer » ne fait rien et ne dit rien.
+11. **Contacts** : le mobile exige une adresse MSSanté pour enregistrer, le web non.
+12. **Import vCard** (web) : un fichier trop gros est dit « invalide ou illisible ».
+13. **Recherche** (mobile) : 50 résultats au plus, sans le dire. Un message peut paraître absent.
+14. **« Aujourd'hui »** : dernières 24 heures sur le web, depuis minuit sur le mobile.
+15. **Recherches récentes** : communes à toutes les personnes de la boîte ; un délégataire voit ce que le titulaire a cherché.
+16. **Envois en attente** (web) : « Annuler » est immédiat, sans confirmation.
+17. **Envois en attente** (mobile) : une panne de la messagerie est présentée comme une panne d'authentification.
+18. **Rédaction** (mobile) : un enregistrement automatique en échec n'est pas signalé ; une adresse mal écrite n'est pas bloquée ; l'opposition venant d'un professionnel n'est qu'un bandeau.
+19. **Rédaction** (mobile) : un message envoyé depuis un brouillon ne porte pas le nom affiché à l'envoi.
+20. **Messages en anglais** : plusieurs refus du serveur (règles d'envoi, modèles par défaut).
+21. **Réglages** (web) : « Densité d'affichage », « Son des notifications » et « Filtre de la boîte de réception » s'enregistrent sans rien changer sur le web (connu à la rédaction de la task).
