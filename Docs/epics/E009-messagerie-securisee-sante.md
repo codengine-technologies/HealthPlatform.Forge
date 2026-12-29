@@ -4,7 +4,7 @@
 > **Modèle** : hand-crafted
 > **Version** : 1.95
 > **Auteur** : Pascal Cabanel
-> **Dernière mise à jour** : 2026-12-26 (rattachement patient gardé par des tests permanents — task-614)
+> **Dernière mise à jour** : 2026-12-29 (les résultats non lus restent à traiter — task-636)
 > **Audience** : PO, médecin, direction produit, conformité.
 > **Document frère (vue ingénierie / dette / audit)** : [`E009-Changelogs.md`](./E009-Changelogs.md)
 
@@ -60,7 +60,7 @@
 - [Annexes](#annexes)
   - [A. Sources documentaires](#a-sources-documentaires)
   - [B. Table de correspondance REM Ségur ↔ Ref#2](#b-table-de-correspondance-rem-ségur--ref2)
-- [État de couverture (2026-12-25)](#état-de-couverture-2026-12-25)
+- [État de couverture (2026-12-29)](#état-de-couverture-2026-12-29)
 - [Synthèse fonctionnelle des changelogs](#synthèse-fonctionnelle-des-changelogs)
 
 <!-- toc:end -->
@@ -1003,7 +1003,7 @@ Les règles `RG-E009-084` à `RG-E009-089` sont propres à ENS Mon espace santé
 
 ---
 
-## État de couverture (2026-12-25)
+## État de couverture (2026-12-29)
 
 > Photographie de l'état actuel de l'EPIC, feature par feature. Le détail ingénierie de chaque task contributive (numéros de PR, NuGet, tests, audit grep) est dans [`E009-Changelogs.md`](./E009-Changelogs.md), annexe C.
 
@@ -1024,6 +1024,8 @@ Les règles `RG-E009-084` à `RG-E009-089` sont propres à ENS Mon espace santé
 | E009-F013 | 🟢 Implémenté | 100% — chat multi-emails avec contexte, résumés, tags, recherche sémantique, plugin 5 actions ; recherche exhaustive et fiable : pannes signalées, chaque filtre appliqué — task-338 | task-192, task-338 |
 | E009-F014 | 🟢 Implémenté | 100% — CRUD signatures HTML, signature par défaut, éditeurs sur les deux frontends | — |
 | E009-F015 | 🟢 Implémenté | 100% — CRUD modèles par catégorie, 4 endpoints IA, éditeurs sur les deux frontends | — |
+
+**Résultats à traiter en une fois (E009-F003)** — « Traiter les résultats sans anomalie » ne traite que les résultats que la messagerie a pu lire. Un résultat reçu seulement en PDF ou en texte reste à traiter : le praticien l'ouvre et le lit (task-636).
 
 **Patient qui écrit avant son premier compte rendu (E009-F002)** — Sa fiche garde son nom entier, et ses comptes rendus suivants s'y rangent seuls (task-613).
 
@@ -1062,6 +1064,7 @@ Cette synthèse digère l'historique des versions en langage produit. Le détail
 
 ### Fonctionnalités métier
 
+- **v1.130 — « Traiter les résultats sans anomalie » laisse à traiter ce qui n'a pas pu être lu** (task-636) : ce geste traitait aussi les résultats reçus seulement en PDF ou en texte, dont la messagerie ne connaît pas les valeurs. Un résultat anormal pouvait ainsi quitter « À traiter » sans avoir été lu. Désormais, seuls les messages dont chaque compte rendu a été lu, sans valeur signalée par le laboratoire, sont traités. La confirmation le rappelle, sur le web et sur le mobile, et « Annuler » remet les messages à traiter.
 - **v1.128 — Un patient qui vous écrit en premier retrouve ses comptes rendus dans sa fiche** (task-613).
   - **Son nom reste entier.** Quand un patient inconnu écrit depuis Mon espace santé, sa fiche garde tous les mots de son nom. « Marie LE GALL » n'est plus enregistrée sous « GALL ».
   - **Ses comptes rendus se rangent seuls.** Le nom du message est provisoire : il est comparé au nom de naissance et au nom d'usage du document. Le premier compte rendu qui concorde fixe le nom de naissance, le prénom et la date de naissance de la fiche.
