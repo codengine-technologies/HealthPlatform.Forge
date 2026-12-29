@@ -4746,3 +4746,21 @@ portaient les mots. Un message plus ancien n'était jamais lu : « Aucun résult
   côté, laissaient leur croisement sans test (synchronisation du 2026-12-28).
 
 **Preuve** : `SearchTypedCriteriaIntegrationTests`, 22 cas rouges sur l'ancien code, colonne construite et absente.
+
+---
+
+## valeur-devenue-sensible-tous-les-journaux — une valeur qui devient sensible se retire de tous les journaux du chemin
+
+**Occurrences : 1** (task-635)
+
+La nature d'un avis (« biologie anormale »), écrite à côté de l'uid, dit quel message porte un résultat anormal. Retirée des deux
+fichiers modifiés par la task, elle restait dans le courtier et dans le contrôleur du flux : avant la task, ces lignes disaient
+toujours « nouveau message », donc rien.
+
+**Consigne** :
+- Quand une énumération, un code ou un drapeau prend une valeur qui dit quelque chose de la santé d'un patient, chercher **tous**
+  les journaux qui l'écrivent, du producteur au flux (`git grep "{Kind}"`), pas ceux du seul fichier modifié.
+- Un identifiant de message et une nature médicale ne figurent jamais dans la même ligne.
+- Le test lit les lignes réellement journalisées de **chaque** maillon, et exige la présence de l'uid : une liste vide serait verte.
+
+**Preuve** : `SseNotificationBrokerTests` et `NotificationsControllerTests`, `*_IsLoggedWithoutItsNature`, rouges avant.

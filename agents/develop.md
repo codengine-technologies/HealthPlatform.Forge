@@ -599,6 +599,12 @@ For each backend repo listed, in order :
    to adapt, other paths that read the same thing). Serena unavailable → `git grep`,
    never a reason to stop. Write the `Serena : …` line in the `## Develop log`.
 
+0c. **Before creating or changing a help sheet** (`Api/Mail/docs/aide/*.md`), read `conventions/aide.md`
+   (task-630) : writing rules, header format, and the checks against both clients' code.
+   **api-mail changed only under `docs/aide/`** (task-631, R6) : build + the sheet tests are enough,
+   `dotnet test tests/mss.mail.api.tests --filter "FullyQualifiedName~HelpSheet"`. Do **not** mark the green for
+   api-mail then (the marker means the full suite) ; `/review` replays this light validation.
+
 1. **Restore packages first** (especially after a DTO/interop bump) :
    ```bash
    cd {repo-path}
@@ -1005,6 +1011,29 @@ Quand la task crée ou modifie un **parcours médecin** sur `client-mobile` ou `
    vérifie au moins en type-check (`npx tsc --noEmit -p e2e/…/tsconfig.json`), en plus de sa
    preuve par mutation.
 
+### Step 6c — La fiche d'aide suit le comportement (task-631)
+
+Dès que la task touche `api-mail`, `client-mobile` ou `client-angular`, depuis la racine du workspace :
+
+```bash
+Tools/timing/measure.sh --task {task-id} --step develop --repo api-mail --cwd . --kind lint \
+    -- python Tools/aide/aide.py check --task {task-id}
+```
+
+- **1** : la task rend une fiche périmée (scénario monté, libellé cité disparu) ou ajoute un scénario sans fiche. Corriger la
+  fiche **dans cette livraison** (`conventions/aide.md` d'abord), relire ce qu'elle dit du comportement changé, puis mettre
+  la nouvelle version dans son en-tête. Ne jamais monter la version sans relire le texte. Une task limitée à un client crée
+  alors la branche `$branch` d'api-mail depuis `origin/develop` et complète `**Repos**:`, comme pour dtos-mss.
+- **0** : lire quand même la liste « Nouveau à l'écran ». Une action, un réglage ou un message nouveau que le médecin
+  chercherait à comprendre va dans une fiche ; sinon, rien.
+- **2** : erreur d'outil. Jamais lu comme un feu vert : réparer l'outil, ou `questions/`.
+- **Écarter** un scénario ou un élément se fait dans `Tools/aide/couverture.json`, avec sa **raison**. « Pas le temps » n'en
+  est pas une.
+- **Un comportement qui change monte la version de son scénario** (Step 6b, point 1) : sans cela, la fiche périmée passe
+  inaperçue.
+
+Trace au `## Develop log` : `Aide : fiche mise à jour ({fiches})` ou `Aide : sans objet ({raison})`.
+
 ### Step 7 — Mark the green, hand off to the early code review (`/review --code`)
 
 > **Since 2026-11-12** (CLAUDE.md, « Revue anticipée et marqueur vert ») : `/develop` no longer
@@ -1037,6 +1066,7 @@ Append a `## Develop log` section to the task file with :
   - Rolled back (validation RED) : {repos, if any} — kept as developed
   - Skipped (contract/excluded) : dtos-mss, interop-cda, devops, psc-proxy-*
 - frontend-design : appliqué ({écrans ou composants}) | sans objet (aucun gabarit, style ni libellé Angular / Ionic touché)
+- Aide : fiche mise à jour ({fiches}) | sans objet ({raison})
 - DOD self-check : {N/M items verifiable via command} verified
 - Green marked : {repos} (`Tools/green/green.py`)
 - Next step : /review {task-id} --code

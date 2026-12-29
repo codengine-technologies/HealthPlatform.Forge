@@ -1,0 +1,211 @@
+# task-636 — « Traiter les résultats sans anomalie » laisse à traiter les résultats que l'application n'a pas lus
+
+**Repos**: api-mail, client-mobile, client-angular
+**Couloir**: forge-3
+**Reprises**: 1
+**Dependencies**: task-630
+**Type**: fix
+**Catégorie**: BUG
+**Priorité**: haute
+**Epic**: E009
+
+## 🩺 Explication métier — Point de vue du médecin
+
+Dans la vue « Biologie », « Traiter les résultats sans anomalie » vous débarrasse en un geste des résultats normaux. Mais un
+résultat reçu **seulement en PDF ou en texte** est traité lui aussi. L'application n'a pas su en lire les valeurs : elle ne sait
+pas s'il est normal. Un résultat anormal peut donc quitter « À traiter » sans avoir été lu.
+
+Après cette task, ce geste ne touche que les résultats que l'application a pu lire. Les autres restent à traiter.
+
+## Objectif
+
+L'absence de signalement ne vaut plus « sans anomalie » : il faut des résultats lus, et aucun signalé.
+
+## Ce qui est établi (lu dans le code, api-mail `a816cb3e`, non reproduit)
+
+- `MailHandlingQueries.WithoutAnomaly` garde tout message dont **aucun résultat n'est signalé**. Un message sans aucun résultat
+  lu remplit cette condition.
+- Le scénario `E2E-TRIAGE-006` (v1) décrit le message traité comme « sans résultat signalé », sans exiger qu'il ait été lu. Le
+  test d'intégration `HandlingTheBiologyViewWithoutAnomaly_…` ne couvre que des résultats lus : le défaut lui échappe.
+- Web et mobile demandent une confirmation dont le texte ne dit rien des résultats non lus.
+
+## Règles métier
+
+- **R1** — Un message est « sans anomalie » si **chacun** de ses documents médicaux porte au moins un résultat lu, et si aucun
+  résultat du message n'est signalé par le laboratoire.
+- **R2** — Au moindre doute, le message reste à traiter : aucun document médical reconnu, un document sans résultat lu, ou un
+  document lu à côté d'un autre qui ne l'est pas.
+- **R3** — Le signalement du laboratoire reste le seul critère d'anomalie. Jamais une comparaison aux bornes (garde de task-392).
+- **R4** — La confirmation le dit, avec le même texte sur le web et le mobile : « Traiter les résultats sans anomalie ? Les
+  messages dont les résultats n'ont pas pu être lus (PDF, texte) restent à traiter. »
+- **R5** — Inchangé : ce geste n'acquitte rien, et « Annuler » rend l'état d'avant.
+- **R6** — Les messages déjà traités par erreur ne sont pas rouverts : l'état enregistré ne dit pas si le médecin les a lus.
+
+**Hors de la task** : lire les valeurs dans un PDF ; les autres traitements groupés, comme « Tout marquer comme traité », où le
+médecin choisit de tout traiter.
+
+**Limite connue** : une valeur hors des bornes que le laboratoire ne signale pas compte comme « sans anomalie » (R3).
+
+## Definition of Done
+
+- [ ] Build et suites complètes verts dans les trois dépôts.
+- [ ] Test d'intégration de bout en bout pour `PUT /api/v1/mail/tags/emails/status/handled` avec `withoutAnomaly=true` : le
+      résultat lu et normal est dans `Handled` ; un compte rendu PDF seul, un message sans document reconnu et un message mixte
+      n'y sont pas, et restent à traiter à la relecture. Vu rouge (règle 1b).
+- [ ] Cas d'échec : une vue où aucun résultat n'est lu ne traite rien et répond sans erreur.
+- [ ] La requête reste bornée : plan relu sur une base de plus de 10 000 messages, sans parcours complet par message.
+- [ ] Texte de confirmation (R4) testé sur les deux clients.
+- [ ] Scénario `E2E-TRIAGE-006` en **v2**, sur `mobile` et `angular` : un résultat PDF seul, ajouté au jeu de test, reste à
+      traiter ; le résultat lu et normal est traité ; le résultat signalé reste à acquitter. Socle et scénario verts.
+- [ ] Trou du filet : v2 prouvée rouge sur le bug non corrigé, ligne ajoutée dans `conventions/e2e.md`.
+- [ ] Fiche `Api/Mail/docs/aide/biologie-acquitter-un-resultat.md` corrigée : elle prévient aujourd'hui que ce geste traite aussi
+      les PDF. Version du scénario mise à jour dans son en-tête. `conventions/aide.md` lu avant.
+
+## Manual Test Plan
+
+1. Prendre une boîte de test avec, à traiter dans la vue « Biologie » : un résultat normal lu par l'application, un résultat
+   signalé (⚠), et un résultat reçu seulement en PDF.
+2. Choisir « Traiter les résultats sans anomalie » et lire la confirmation, puis confirmer.
+3. **Attendu** : seul le résultat normal lu est traité. Le PDF et le résultat signalé restent « À traiter ».
+4. « Annuler » : le résultat normal revient à traiter.
+5. Refaire sur le mobile.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : médecine de ville — réception de biologie par MSSanté
+- **Vague Ségur** : hors Ségur — correction d'un traitement groupé
+- **Exigences DSR honorées** : non applicable — aucune exigence visée
+- **INS** : non applicable — aucune identité lue ni modifiée
+- **Authentification PS** : inchangée — PSC (e-CPS ou CPS)
+- **Habilitations** : inchangées — personnes rattachées à la boîte, accès ouvert par l'opérateur (règle 14)
+- **Interop CI-SIS** : lecture inchangée des comptes rendus CDA et HPRIM
+- **Tracé PGSSI-S** : inchangé — chaque traitement est tracé au nom de la personne qui l'a fait (règle 14)
+- **Consentement patient** : non applicable
+- **Référentiels métier** : code d'interprétation posé par le laboratoire (règle existante)
+- **Hébergement HDS** : inchangé
+- **AIPD / impact RGPD** : inchangé — aucune donnée nouvelle
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-627-bug-un-refus-de-rattachement-de-boite (task-627 en archived-) → develop @2f2d5168.
+
+- `api-mail` (pushed) : fix/hpf-task-636-traiter-les-resultats-sans-anomalie — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-636-traiter-les-resultats-sans-anomalie
+- `client-mobile` (pushed) : fix/hpf-task-636-traiter-les-resultats-sans-anomalie — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-636-traiter-les-resultats-sans-anomalie
+- `client-angular` (pushed, TFS) : fix/hpf-task-636-traiter-les-resultats-sans-anomalie — depuis feature/nova-mss-weda-integration
+
+## Develop log
+
+Commits (poussés) : api-mail `0d08fe1e` (correctif), `39aa5ea4` (passe qualité) ; client-mobile `5045e3d` ; client-angular `67cf10dc`.
+
+**Le correctif** : `MailHandlingQueries.WithoutAnomaly` ne garde un message que si trois conditions tiennent. Il porte au moins un
+document médical, chacun de ses documents a au moins une valeur lue (non vide), et aucun résultat n'est signalé par le
+laboratoire. Aucune comparaison aux bornes (R3). Un seul appelant : `GetTagViewUidsAsync`.
+
+**Preuves rouges**
+- Intégration, sur le code d'avant : `HandlingTheBiologyViewWithoutAnomaly_LeavesEveryReportItCouldNotRead_AndUndoRestoresTheReadOne`
+  et `…_WhenNoResultWasRead_HandlesNothing_WithoutError` rouges (les 5 messages non lus étaient traités), verts après.
+- Composants, avant le nouveau texte : mobile 1 rouge sur 9, Angular 1 rouge sur 20, sur le texte de confirmation. Verts après.
+- `E2E-TRIAGE-006` v2, défaut d'origine réinjecté puis api-mail recompilé : rouge sur les deux clients, sur l'assertion « le
+  résultat non lu (PDF) reste à traiter ». Correctif restauré et recompilé : vert sur les deux.
+
+**Suites complètes** (état final)
+- api-mail : api 1 585, application 5 222 (1 ignoré), domaine 432, infrastructure 779, intégration 1 869 cas (3 ignorés), 0 échec.
+  L'intégration en un seul processus a été coupée à 30 min, sans verdict. Elle a été rejouée en quatre lots parallèles
+  (1 866 cas). Les 3 cas à GUID aléatoire que le filtre ne joue pas ont été joués à part, avec leur classe (9 sur 9).
+- client-mobile : build vert, 2 612 tests. client-angular : build et tests de tous les projets verts.
+
+**Plan de la requête** (12 000 messages) : les conditions ajoutées passent par index (`IX_MailMedicalDocuments_MailId`,
+`IX_MailMedicalDocumentBiology_MedicalDocumentId`). 83 090 → 87 935 pages lues ; 309 → 477 ms, une seule mesure de chaque : la cause
+de cet écart de durée n'est pas établie. Les pages lues (+6 %) et l'usage des index, eux, le sont.
+
+- Passe qualité (`/simplify`) : les quatre angles relus dans la session, **sans** les quatre agents (consigne du worker : pas de
+  sous-agent). Une simplification appliquée : `FlaggedDocuments()` partagé avec `PendingDocuments()`.
+- Serena : utilisé (1 recherche)
+- frontend-design : appliqué (texte de confirmation, web et mobile)
+- Stitch : sans objet (libellé seul)
+- Aide : fiche mise à jour (biologie-acquitter-un-resultat)
+- Contrats : api-mcp, client-mobile, client-angular : aucun impact ; aucune branche sur `dtos-mss`
+- Prévention : `conventions/e2e.md`, « Trous du filet »
+
+**DOD** : tous les critères sont tenus, sauf « socle vert », joué par `/e2e` plus loin dans la chaîne.
+
+### Reprise 1 après /review
+- **S1** : la fiche dit maintenant que les résultats signalés restent à traiter même après « Pris connaissance », et qu'on les marque
+  comme résolus un par un. Pas de test automatique possible sur le sens d'une phrase : relecture contre `WithoutAnomaly`.
+  Prévention dans `conventions/aide.md` (`mot-de-la-fiche-contredit-ailleurs`).
+- **S5** : `origine` de E2E-TRIAGE-006 cite la v2.
+- **S4** : cause de l'écart de durée écrite « non établie ».
+- api-mail `HEAD` : fiche et catalogue seulement, aucun code. Build vert, 73 tests des fiches et du catalogue verts. Vert complet non
+  marqué : la suite entière sera rejouée par la suite de la chaîne.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : `reviewer`, verdict APPROVED sans bloquant (5 suggestions). La forge relève S1 en bloquant : la fiche que la task
+  corrige décrit un comportement faux (étape 4d, point b).
+- Relu : api-mail `39aa5ea4`, client-mobile `5045e3d`, client-angular `67cf10dc`.
+- Serena : utilisé (4 recherches : 3 api-mail, 1 client-angular, complétées par git grep)
+- Contrats : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact
+- Aide : fiche mise à jour (biologie-acquitter-un-resultat), une phrase inexacte (S1)
+- 4a bis : aucun nom de test générique. 4b : `E2E-TRIAGE-006` v2 au catalogue et dans les deux clients.
+
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| Résultat lu et normal : traité, seul dans `Handled` | `HandlingTheBiologyViewWithoutAnomaly_LeavesEveryReportItCouldNotRead_AndUndoRestoresTheReadOne` | code d'avant |
+| PDF seul, texte, sans document, mixte, valeur vide : restent à traiter | même test, relus « à traiter » | code d'avant (les 5 traités) |
+| Aucun résultat lu : rien de traité, 200 | `…_WhenNoResultWasRead_HandlesNothing_WithoutError` | code d'avant |
+| Annuler, aucun acquittement (R5) | premier test | inchangé |
+
+#### À corriger par la reprise
+- **S1** `Api/Mail/docs/aide/biologie-acquitter-un-resultat.md` : « les résultats signalés, tant qu'ils ne sont pas acquittés » est
+  faux. Le geste écarte tout résultat signalé, même après « Pris connaissance ».
+- **S5** `Api/Mail/e2e/scenarios.yml`, E2E-TRIAGE-006 : `origine` ne cite pas la v2 (task-636).
+- **S4** `## Develop log` : l'écart de durée est attribué au bruit sans preuve ; l'écrire « cause non établie ».
+
+#### Arbitrage humain
+- **S2** (préexistant, hors diff, `CdaParsingService.cs:367`) : une ligne CDA sans valeur exploitable est écartée avant la lecture de
+  son code d'interprétation. Un compte rendu avec un résultat normal lu et une ligne texte signalée par le laboratoire passerait donc
+  pour « sans anomalie ». Aucun cas dans les jeux de test ; fréquence réelle inconnue. Recommandation : une task de suite sur la lecture.
+- **S3** : un message avec un compte rendu lu et normal, plus un PDF joint non reconnu comme document médical, est traité. Conforme à
+  R1 et R2. Recommandation : garder ainsi.
+
+### Passage 2 (revue anticipée) — APPROVED
+
+- approved at : api-mail `5810c089`, client-mobile `5045e3d`, client-angular `67cf10dc`.
+- Relecteur : `reviewer`. Reprise relue en premier : rien de cassé. S1, S4 et S5 corrigés, aucune récidive.
+- Suggestion ouverte, préexistante : la fiche (l. 99) dit « tant qu'un compte rendu reste à acquitter » pour « n'est pas résolu ».
+- Contrats : aucun impact pour les trois consommateurs. Aide : fiche mise à jour (biologie-acquitter-un-resultat).
+- Serena : indisponible pour ce passage (réponse vide), repli git grep. S2 et S3 restent à porter dans la PR.
+
+## Sonar log
+- Phase 1 (code nouveau) : Quality Gate OK, new_coverage 97,7 %, aucune issue à corriger, aucun test à ajouter
+- `MailHandlingQueries.cs` : aucune ligne non couverte
+- Phase 2 (dette ancienne) : **non jouée**. 24 issues restantes, toutes préexistantes et hors du périmètre de ce correctif (session
+  IMAP, banc de charge, outils Python). L'étape est optionnelle.
+- Build et suite complète (Release, avec couverture) : verts sur `5810c089`, intégration en quatre lots parallèles
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 97,6 % | 97,7 % | +0,1 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-636 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 46 s | — | — | — | — |
+| /develop | ok | 47 s | 9 (5 min 18 s) | 17 (54 min 52 s) | — | api-mail 7B/12T, client-mobile 1B/2T, client-angular 1B/3T |
+| /review-code | ok | 1 min 00 s | — | — | — | — |
+| /sonar | ok | 19 min 04 s | 1 (44 s) | 8 (47 min 13 s) | 1 (5.4 s) | 1 itération(s), api-mail 1B/8T |
+| **Total cycle** | | **21 min 40 s** | **10 (6 min 03 s)** | **25 (1 h 42 min)** | **1 (5.4 s)** | |
