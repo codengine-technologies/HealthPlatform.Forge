@@ -2,7 +2,7 @@
 
 > **Statut** : 🟡 En cours
 > **Modèle** : task-driven
-> **Version** : 0.1
+> **Version** : 0.4
 > **Audience** : médecins, équipes du cabinet, responsables produit et direction
 > **Dernière mise à jour** : 2026-12-29
 > **Vue ingénierie** : [Historique détaillé](E030-Changelogs.md)
@@ -51,10 +51,10 @@ Le médecin pose une question sur l'application avec ses propres mots, sur le we
 
 | Fonctionnalité | Ce que le praticien peut faire | Tâche | Statut |
 |---|---|---|---|
-| Premières fiches | Rien de visible pour l'instant : les réponses sur l'acquittement d'un résultat et sur les paramètres sont écrites et livrées avec l'application. | task-630 | 🟡 En attente de validation humaine |
-| Documentation tenue à jour | Se fier à l'aide : elle change en même temps que l'application. | task-631 | ⬜ À faire |
-| Lire, trier, traiter | Obtenir une réponse sur la lecture, le tri, la biologie et les patients. | task-632 | ⬜ À faire |
-| Écrire, chercher, régler | Obtenir une réponse sur la rédaction, la recherche, les boîtes, les réglages et la sécurité. | task-633 | ⬜ À faire |
+| Premières fiches | Rien de visible pour l'instant : les réponses sur l'acquittement d'un résultat et sur les paramètres sont écrites et livrées avec l'application. | task-630 | ✅ Livrée |
+| Documentation tenue à jour | Se fier à l'aide : elle change en même temps que l'application. | task-631 | ✅ Livrée |
+| Lire, trier, traiter | Rien de visible pour l'instant : les réponses sur la lecture, le tri, le suivi du courrier, la biologie, les patients et le tableau de bord sont écrites. | task-632 | 🟡 En attente de validation humaine |
+| Écrire, chercher, régler | Rien de visible pour l'instant : les réponses sur la rédaction, la recherche, les boîtes, les réglages et la sécurité sont écrites. | task-633 | 🟡 En attente de validation humaine |
 | Poser une question | Ouvrir « Aide », écrire sa question et lire la réponse, sur le web et sur le mobile. | task-634 | ⬜ À faire |
 
 Le bilan d'avancement par feature (statut, couverture, tasks contributives) est consigné en fin de document, dans la section *État de couverture*.
@@ -81,12 +81,12 @@ flowchart TD
 
 | Règle | Statut |
 |---|---|
-| Une fiche traite un sujet du médecin, avec les questions qu'il se pose. | 🟡 En attente de validation (task-630) |
-| Une fiche décrit l'état actuel et dit la vérité, même gênante : une limite, un réglage sans effet, une différence entre web et mobile. | 🟡 En attente de validation (task-630) |
-| Les mots de l'écran sont repris à l'identique, et rattachés à la bonne application. | 🟡 En attente de validation (task-630) |
-| Une fiche ne contient ni donnée de santé, ni conseil médical. | 🟡 En attente de validation (task-630) |
-| L'aide correspond toujours à la version de l'application en service. | 🟡 En attente de validation (task-630) |
-| Une évolution de l'application met l'aide à jour dans la même livraison. | ⬜ À faire (task-631) |
+| Une fiche traite un sujet du médecin, avec les questions qu'il se pose. | ✅ Validée (task-630) |
+| Une fiche décrit l'état actuel et dit la vérité, même gênante : une limite, un réglage sans effet, une différence entre web et mobile. | ✅ Validée (task-630) |
+| Les mots de l'écran sont repris à l'identique, et rattachés à la bonne application. | ✅ Validée (task-630) |
+| Une fiche ne contient ni donnée de santé, ni conseil médical. | ✅ Validée (task-630) |
+| L'aide correspond toujours à la version de l'application en service. | ✅ Validée (task-630) |
+| Une évolution de l'application met l'aide à jour dans la même livraison. | ✅ Validée (task-631) |
 | L'aide ne devine jamais : sans réponse dans la documentation, elle le dit. | ⬜ À faire (task-634) |
 | L'aide n'a aucun accès aux messages ni aux patients. | ⬜ À faire (task-634) |
 
@@ -117,13 +117,13 @@ flowchart TD
 
 | Feature | Statut | Couverture | Tasks contributives |
 |---|---|---|---|
-| Premières fiches | 🟡 En attente de validation humaine | 100 % | task-630 |
-| Documentation tenue à jour | ⬜ À faire | 0 % | task-631 |
-| Lire, trier, traiter | ⬜ À faire | 0 % | task-632 |
-| Écrire, chercher, régler | ⬜ À faire | 0 % | task-633 |
+| Premières fiches | ✅ Livrée | 100 % | task-630 |
+| Documentation tenue à jour | ✅ Livrée | 100 % | task-631 |
+| Lire, trier, traiter | 🟡 En attente de validation humaine | 100 % | task-632 |
+| Écrire, chercher, régler | 🟡 En attente de validation humaine | 100 % | task-633 |
 | Poser une question | ⬜ À faire | 0 % | task-634 |
 
-**Couverture EPIC consolidée : 20 %** (une fonctionnalité réalisée sur cinq, en attente de validation humaine).
+**Couverture EPIC consolidée : 80 %** (quatre fonctionnalités réalisées sur cinq, dont deux en attente de validation humaine).
 
 ---
 
@@ -132,6 +132,9 @@ flowchart TD
 ### Fonctionnalités métier
 
 - v0.1 — Deux premières fiches écrites pour le médecin : « Acquitter un résultat de biologie » et « Régler l'application ». Elles disent aussi ce qui ne fonctionne pas encore, comme l'absence d'alerte propre aux résultats anormaux. (task-630)
+- v0.2 — L'aide suit l'application : une évolution qui rend une réponse fausse n'est plus livrée sans la réponse corrigée. Ce qui n'est pas encore expliqué est connu et compté. (task-631)
+- v0.3 — Vingt nouveaux sujets et des réglages complétés : écrire et envoyer, chercher, utiliser ses boîtes et celles d'un confrère, régler l'application, comprendre la sécurité. Les limites de l'application y sont dites. En attente de validation humaine. (task-633)
+- v0.4 — Vingt-deux sujets sur le travail quotidien : retrouver ce qui reste à traiter, comprendre l'anneau, suivre une conversation, lire un résultat de biologie, consulter la fiche d'un patient et noter son opposition. Les limites de l'application y sont dites. En attente de validation humaine. (task-632)
 
 ---
 

@@ -57,18 +57,18 @@ Le réglage fait ce qu'il annonce, sur le web et sur le mobile, et chaque écran
 
 ## Definition of Done
 
-- [ ] Build et suites complètes verts dans les trois dépôts.
-- [ ] Test d'intégration de bout en bout, du dépôt du message au flux d'avis lu par l'abonné : un compte rendu signalé donne
+- [x] Build et suites complètes verts dans les trois dépôts.
+- [x] Test d'intégration de bout en bout, du dépôt du message au flux d'avis lu par l'abonné : un compte rendu signalé donne
       **un** avis de biologie ; un compte rendu sans signalement donne un avis de nouveau message. Vu rouge (règle 1b).
-- [ ] Même test pour R2 (biologie coupée, nouveaux messages actifs), R3 et R7, et le cas « tout coupé » : aucun avis. Vu rouge.
-- [ ] Deux personnes sur la même boîte, aux réglages différents, reçoivent chacune le bon avis.
-- [ ] Test : le corps de l'avis ne contient ni objet, ni patient, ni valeur (R4). Aucune donnée de santé dans les logs.
-- [ ] Tests des deux clients : affichage distinct (R5), mise à jour de la liste et de la conversation (R6), état affiché (R8).
-- [ ] Nouveau scénario `E2E-LIVE-*` (numéro libre au catalogue), requis sur `mobile` et `angular` : un résultat signalé arrive,
+- [x] Même test pour R2 (biologie coupée, nouveaux messages actifs), R3 et R7, et le cas « tout coupé » : aucun avis. Vu rouge.
+- [x] Deux personnes sur la même boîte, aux réglages différents, reçoivent chacune le bon avis.
+- [x] Test : le corps de l'avis ne contient ni objet, ni patient, ni valeur (R4). Aucune donnée de santé dans les logs.
+- [x] Tests des deux clients : affichage distinct (R5), mise à jour de la liste et de la conversation (R6), état affiché (R8).
+- [x] Nouveau scénario `E2E-LIVE-*` (numéro libre au catalogue), requis sur `mobile` et `angular` : un résultat signalé arrive,
       l'avis de biologie s'affiche et la ligne apparaît sans recharger. Socle et scénario verts.
-- [ ] `E2E-LIVE-001` relu : son compte rendu de test est-il signalé ? Si l'attendu change, sa version monte sur les deux clients.
-- [ ] Trou du filet : le nouveau scénario est prouvé rouge sur le bug non corrigé, ligne ajoutée dans `conventions/e2e.md`.
-- [ ] Fiches `Api/Mail/docs/aide/reglages.md` et `biologie-acquitter-un-resultat.md` corrigées : elles disent aujourd'hui que le
+- [x] `E2E-LIVE-001` relu : son compte rendu de test est-il signalé ? Si l'attendu change, sa version monte sur les deux clients.
+- [x] Trou du filet : le nouveau scénario est prouvé rouge sur le bug non corrigé, ligne ajoutée dans `conventions/e2e.md`.
+- [x] Fiches `Api/Mail/docs/aide/reglages.md` et `biologie-acquitter-un-resultat.md` corrigées : elles disent aujourd'hui que le
       réglage est sans effet et qu'aucun avis ne part. `conventions/aide.md` lu avant.
 
 ## Manual Test Plan
@@ -209,12 +209,20 @@ Le réglage fait ce qu'il annonce, sur le web et sur le mobile, et chaque écran
   - N2 : `NotificationPreferencesFilter` a une raison qui nomme la biologie ; inatteignable aujourd'hui.
   - N3 : un commentaire et un titre de test du mobile parlent encore du filtrage local.
 
+### Passage 3 (validation finale) — APPROVED
+
+- Aucun commit depuis l'approbation : api-mail `0f1ea54b`, client-mobile `9a83d8a`, client-angular `234a5c62`. Rien à relire de neuf.
+- Build + tests : vert de /sonar réutilisé (api-mail), verts de /develop réutilisés (client-mobile, client-angular).
+- DOD : 10/10. E2E : vert, socle + E2E-LIVE-001 v2 et E2E-LIVE-002 v1 sur les deux clients. Branches à jour avec leur intégration.
+- Contrat : aucun impact pour les trois consommateurs. Aide : fiche mise à jour (reglages, biologie-acquitter-un-resultat).
+- Conflit attendu au merge, fiches d'aide seulement : PR api-mail 463 (task-636) et 464 (task-633).
+
 ## Sonar log
 
 - Analyse sur api-mail `0f1ea54b`, SonarQube 26.12.
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 98,8 % (cible 95 %), 0 anomalie, 0 hotspot, aucune correction nécessaire.
 - Phase 2 (legacy) : non jouée (optionnelle, hors du périmètre de ce correctif).
-- Build / tests : ✓ verts en Release avec couverture, du premier coup (9 906 réussis, 20 ignorés), 9 rapports.
+- Build / tests : ✓ verts en Release avec couverture, du premier coup (9 907 réussis, 20 ignorés), 9 rapports.
 - `conventions/csharp.md` : rien à ajouter au titre de Sonar.
 
 ### KPIs qualité (baseline → final)
@@ -233,6 +241,91 @@ La baseline est la dernière analyse du serveur de ce couloir, celle d'une task 
 | Duplication | 0,2 % | 0,2 % | 0 pt |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
 
+## Mutation log
+
+**Mutation : 84,6 %** — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `0f1ea54b` (base `origin/develop`)
+- Projets de tests : `mss.mail.application.tests` (en partie : 17 classes de tests liées aux fichiers mutés ; un test d'une autre classe peut voir un survivant), `mss.mail.infrastructure.tests` (entier), `mss.mail.api.tests` (entier). Tests d'intégration non joués
+- Code muté : les méthodes que le correctif touche, pas le reste des fichiers
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 964 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Api/Controllers/V1/NotificationsController.cs` | 5 | 0 | 1 | 83,3 % | 0 |
+| `src/Api/Helpers/SseSubscriberPreferences.cs` | 13 | 0 | 0 | 100,0 % | 0 |
+| `src/Application/Services/Implementation/NewMailNotifier.cs` | 32 | 3 | 0 | 91,4 % | 3 |
+| `src/Application/Services/Implementation/NotificationPreferencesFilter.cs` | 16 | 5 | 0 | 76,2 % | 2 |
+| `src/Application/Services/Implementation/SseNotificationBroker.cs` | 4 | 1 | 1 | 66,7 % | 0 |
+| `src/Infrastructure/Repositories/MailDb/UserSettingsRepository.cs` | 7 | 3 | 0 | 70,0 % | 2 |
+
+Sans mutant jouable (rien que Stryker sache muter, ou tout filtré, statique ou non compilable) : `src/Application/Models/MailNoticeBroadcast.cs`, `src/Application/Services/Implementation/SseBackplaneSerializer.cs`, `src/Application/Services/Interfaces/INewMailNotifier.cs`.
+
+Mutants non compilables, retirés par Stryker avec ceux de leur méthode, donc jamais joués : `src/Application/Services/Implementation/NotificationPreferencesFilter.cs` (3), `src/Application/Services/Implementation/SseNotificationBroker.cs` (8).
+
+### Survivants sur les lignes modifiées
+
+Changements non vus par `mss.mail.application.tests`, `mss.mail.infrastructure.tests`, `mss.mail.api.tests`, chacun joué contre le seul projet de tests de sa couche. Un test d'intégration peut les voir : il n'est pas joué ici.
+
+| Site | Statut | Mutateur | Avant → après |
+|---|---|---|---|
+| `src/Application/Services/Implementation/NewMailNotifier.cs:78` | Survived | String mutation | `"sse"` → `""` |
+| `src/Application/Services/Implementation/NewMailNotifier.cs:134` | Survived | Conditional (false) mutation | `mail.SentDate.HasValue ? new DateTimeOf…` → `(false?new DateTimeOffset(DateTime.Spec…` |
+| `src/Application/Services/Implementation/NewMailNotifier.cs:142` | Survived | Null coalescing mutation (remove right) | `document.BiologyResults ?? []` → `document.BiologyResults` |
+| `src/Application/Services/Implementation/NotificationPreferencesFilter.cs:35` | Survived | Boolean mutation | `false` → `true` |
+| `src/Application/Services/Implementation/NotificationPreferencesFilter.cs:74` | Survived | String mutation | `"EnableAbnormalBiology=false"` → `""` |
+| `src/Infrastructure/Repositories/MailDb/UserSettingsRepository.cs:111` | Survived | CoalesceAssignmentExpression to SimpleAssignmentExpression mutation | `…erences ??= NotificationPreferencesFil…` → `…erences = NotificationPreferencesFilte…` |
+| `src/Infrastructure/Repositories/MailDb/UserSettingsRepository.cs:144` | Survived | CoalesceAssignmentExpression to SimpleAssignmentExpression mutation | `…erences ??= NotificationPreferencesFil…` → `…erences = NotificationPreferencesFilte…` |
+
+Autres survivants (reste des méthodes touchées) : 7.
+
+## Lint log
+
+- Lint clean sur `mss` et `mss-lib` : 0 erreur, aucun avertissement sur les lignes de la task. Aucune correction, aucun commit.
+  Restent des avertissements antérieurs dans les fichiers touchés : `max-lines` (3), `jsdoc/require-example` (2).
+
+## Lint mobile log
+
+- Lint clean : 0 erreur, 0 avertissement. Aucune correction, aucun commit.
+
+## E2E log
+
+Socle + 2 scénarios créés ou montés de version — E2E-LIVE-001 (v2), E2E-LIVE-002 (v1).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 4 min 03 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 4 verts, 0 flaky, 0 rouge, 0 quarantaine | 4 min 01 s |
+
+- Phases : mobile — montage 127 s, suite 95 s, parité 1 s, démontage 2 s ; angular — suite 112 s, parité 1 s, même montage.
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (`0f1ea54b`)
+- Quarantaines : aucune dans ce périmètre (E2E-COMPOSE-002, posée côté Angular pour task-350, n'est pas joué ici)
+- Divergences ouvertes : aucune dans ce périmètre
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-LIVE-001 | 2 | headless | Recevoir un nouveau message en temps réel, sans recharger | ✅ | ✅ |
+| E2E-LIVE-002 | 1 | headless | Être prévenu d'un résultat biologique signalé par le laboratoire | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/465
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/173
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13003
+
+Label `awaiting-human-merge` sur les trois. Ordre de merge : api-mail d'abord.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-635 --sync` — ne pas éditer à la main)*
@@ -243,6 +336,25 @@ La baseline est la dernière analyse du serveur de ce couloir, celle d'une task 
 | /develop | ok | 22 min 31 s | 13 (6 min 37 s) | 21 (1 h 06 min) | — | api-mail 8B/16T, client-mobile 3B/3T, client-angular 2B/2T |
 | /review-code | ok | 2 min 46 s | — | — | — | — |
 | /sonar | ok | 20 min 49 s | 1 (1 min 49 s) | 1 (16 min 58 s) | 2 (1 min 20 s) | 1 itération(s), api-mail 1B/1T |
-| **Total cycle** | | **46 min 58 s** | **14 (8 min 26 s)** | **22 (1 h 23 min)** | **2 (1 min 20 s)** | |
+| /mutation | ok | 16 min 12 s | — | — | — | mutation ×1 (16 min 05 s) |
+| /lint-angular | ok | 1 min 10 s | — | — | — | — |
+| /lint-mobile | ok | 28 s | — | — | — | — |
+| /e2e | ok | 4 min 24 s | — | — | — | e2e ×2 (4 min 04 s) |
+| /review | ok | 1 min 34 s | — | — | — | — |
+| /tech-writer | ok | 22 s | — | — | — | — |
+| /merge | ok | 6 min 42 s | — | — | — | — |
+| **Total cycle** | | **1 h 17 min** | **14 (8 min 26 s)** | **22 (1 h 23 min)** | **2 (1 min 20 s)** | |
 
-Autres commandes mesurées : lint ×2 (33 s)
+Autres commandes mesurées : lint ×4 (1 min 40 s)
+
+## Merged
+
+- **2026-12-29 16:50 UTC**, sur `/merge 635 --i-tested` de l'humain.
+- `api-mail` : `05af298b7b76c4869a0c01892509dcc01c788e9a` (PR #465, squash).
+- `client-mobile` : `277f16a9f39294053f0259baadafbb27bceef3f9` (PR #173, squash).
+- `client-angular` : `7e9054740f65fafddb1d6625ae49f002900404b2` (PR 13003, squash) sur `feature/nova-mss-weda-integration`.
+- Branches distantes et locales supprimées. Aucune branche staging.
+- CI de `develop` verte : api-mail https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/52566852951 (compilation, sans les tests),
+  mobile https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/52566885331.
+- Nuit e2e du 2026-12-29 verte (avant ce merge).
+- **À reprendre** : `docs/aide/liste-des-messages.md` (task-632) cite `E2E-LIVE-001` en version 1, le catalogue est en version 2.

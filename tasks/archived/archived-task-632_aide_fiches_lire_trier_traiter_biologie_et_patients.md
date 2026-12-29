@@ -1,6 +1,7 @@
 # task-632 — Aide : fiches lire, trier, traiter, biologie et patients
 
 **Repos**: api-mail
+**Reprises**: 1
 **Couloir**: forge-2
 **Dependencies**: done-task-630, done-task-631
 **Type**: feat
@@ -68,16 +69,16 @@ Une fiche regroupe plusieurs scénarios ou fonctions. Repère, à ajuster : 15 �
 
 ## Definition of Done
 
-- [ ] Build et tests des fiches verts.
-- [ ] L'outil de couverture (task-631) ne liste plus aucun manque dans ces domaines ; chaque élément écarté a sa raison.
-- [ ] L'outil de contrôle ne signale aucune fiche périmée.
-- [ ] Le `## Develop log` donne, par fiche, les fichiers de code lus pour le web et pour le mobile.
-- [ ] Relecture par un agent qui n'a pas écrit les fiches : il cherche à réfuter au moins 5 affirmations par fiche, code à
+- [x] Build et tests des fiches verts.
+- [x] L'outil de couverture (task-631) ne liste plus aucun manque dans ces domaines ; chaque élément écarté a sa raison.
+- [x] L'outil de contrôle ne signale aucune fiche périmée.
+- [x] Le `## Develop log` donne, par fiche, les fichiers de code lus pour le web et pour le mobile.
+- [x] Relecture par un agent qui n'a pas écrit les fiches : il cherche à réfuter au moins 5 affirmations par fiche, code à
       l'appui. Les erreurs trouvées sont corrigées.
-- [ ] Au moins 3 questions d'essai par fiche, avec la réponse attendue, dont une question à laquelle elle ne répond pas.
+- [x] Au moins 3 questions d'essai par fiche, avec la réponse attendue, dont une question à laquelle elle ne répond pas.
       Elles servent au contrôle des réponses de task-634.
-- [ ] La liste des défauts trouvés est dans la PR, avec l'effet pour le médecin.
-- [ ] Aucune route ni écran modifié : règle 1b et scénario e2e sans objet, dit au `## Develop log`.
+- [x] La liste des défauts trouvés est dans la PR, avec l'effet pour le médecin.
+- [x] Aucune route ni écran modifié : règle 1b et scénario e2e sans objet, dit au `## Develop log`.
 
 ## Manual Test Plan
 
@@ -163,10 +164,100 @@ Web : `Client/Angular/front/libs/mss/src` (`b0b19c53`). Mobile : `Client/Mobile/
 - [x] Fichiers lus par fiche
 - [x] Relecture indépendante, erreurs corrigées
 - [x] Questions d'essai
-- [ ] Liste des défauts dans la PR : écrite, recopiée par `/review` à l'ouverture
+- [x] Liste des défauts dans la PR, avec l'effet pour le médecin
 - [x] Règle 1b et e2e : sans objet
 
 Étape suivante : `/review task-632 --code`.
+
+### Reprise 1 après /review
+
+Textes seuls : aucune preuve rouge possible (règle 1b sans objet). Chaque phrase est relue dans le code des deux clients et du serveur.
+
+- **B1** (`conversation.md`) — l'effet de la réponse sur la pastille n'avait pas été suivi. La fiche dit de lire avant de répondre, que
+  répondre marque ces messages lus et que la réponse part à la liste mise à jour. Défaut 5 bis ajouté.
+- **B2** (`patient-opposition.md`, `conversation.md`) — la confirmation n'existe que dans l'envoi ordinaire (`DraftService`). Les deux
+  fiches disent le refus en vue conversation et la voie qui marche. Question d'essai corrigée, défaut 5 ter ajouté.
+- **S1** (`conversation.md`) — le dernier message venant de la boîte : celui du correspondant reste à traiter.
+- **S2** (`liste-des-messages.md`, `tableau-de-bord.md`) — « Pour moi » : attribués, et non traités depuis l'attribution.
+- **S3** (`liste-des-messages.md`) — « Non lus » dans la vue d'une étiquette porte sur toute la vue (critère envoyé au serveur).
+- **S4** (`message-traiter.md`) — la vue d'une seule étiquette laisse à traiter les messages attribués à une autre personne.
+
+Contrôles : tests des fiches 26/26, `aide.py check` sans fiche périmée, 0 manque dans les domaines de la task (la première reformulation de S2
+avait fait disparaître un libellé mobile, rétabli).
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : `reviewer`. Serena : utilisé (9 recherches, serena-apimail) ; clients web et mobile lus par grep.
+Règle 1b et scénario e2e : sans objet (fiches seules). Contrats : api-mcp, client-mobile, client-angular — aucun impact.
+Aide : fiche mise à jour (22 fiches créées), aucune périmée. Relu à `93650ca3`.
+
+#### À corriger par la reprise
+
+- **B1** — `conversation.md` : « jusque-là, ils restent non lus » est faux si l'on répond sans lire. L'envoi marque ces messages lus et
+  part à la liste mise à jour, jamais montrée. À ajouter aussi à la liste des défauts.
+- **B2** — `patient-opposition.md` et `conversation.md` : en vue conversation, aucune confirmation n'est proposée et le serveur refuse
+  chaque essai. Corriger aussi la question d'essai et la liste des défauts.
+- **S1 à S4** (non bloquants, repris) : dernier message de l'échange venant de la boîte ; « Pour moi » et message déjà traité ; « Non lus »
+  dans la vue d'une étiquette ; traitement de la vue d'une seule étiquette.
+
+#### Arbitrage humain
+
+Aucun.
+
+### Passage 2 (revue anticipée) — APPROVED
+
+Relecteur : `reviewer`. Serena : utilisé (7 recherches, serena-apimail) ; clients web et mobile lus par grep aux références d'intégration.
+Approved at : `api-mail` 87dc25fca41db53b5b7ef7a1a0d799c766a2fdfb.
+Contrats : api-mcp, client-mobile, client-angular — aucun impact. Aide : fiche mise à jour, aucune périmée. Règle 1b et e2e : sans objet.
+
+B1, B2 et S1 à S4 sont corrigés, sans récidive ni contradiction nouvelle.
+
+Suggestions (non bloquantes), appliquées ensuite dans un commit séparé, relu en validation finale :
+- défaut 5 ter : l'écran explique le refus, « sans explication » est faux ;
+- répondre au patient depuis un message envoyé par lui, « Vue email » pouvant ouvrir celui d'une autre personne ;
+- `message-traiter.md` : la vue de plusieurs étiquettes traite aussi les messages attribués à une autre personne.
+
+### Passage 3 (validation finale) — APPROVED
+
+Relecteur : `reviewer`, diff `87dc25fc..97d61158`. Serena : utilisé (2 recherches, serena-apimail) ; clients lus par grep.
+Approved at : `api-mail` 97d61158. Build vert (0 avertissement), tests des fiches 26/26 (validation légère, suite complète non jouée).
+Contrats : api-mcp, client-mobile, client-angular — aucun impact. Aide : fiche mise à jour, aucune périmée. Aucun commit de `develop` à fusionner.
+DOD : tous les points vérifiés. Règle 1b et e2e : sans objet.
+
+Suggestion restante, non bloquante : lier `patient-opposition` à `conversation` et `liste-des-messages`.
+
+#### Amélioration continue
+
+- Un geste se suit jusqu'à son effet, une panne peut ressembler à « rien », une différence web / mobile ne se suppose pas : trois
+  consignes dans `conventions/aide.md`.
+- Une reformulation peut faire disparaître un libellé couvert : la couverture se recalcule après chaque retouche
+  (`conventions/aide.md`, libelle-perdu-a-la-reformulation).
+
+## Sonar log
+
+Sonar : sauté — api-mail n'est changé que sous `docs/aide/`, aucun fichier analysé par Sonar. Aucune dette introduite, pas de tableau de KPIs.
+
+## Mutation log
+
+Mutation : sautée — aucun fichier de production modifié (`docs/aide/` seulement).
+
+## Lint log
+
+- skipped — no angular change
+
+## Lint mobile log
+
+- skipped — no mobile change
+
+## E2E log
+
+**E2E : skipped** — aucune voie touchée : api-mail n'est changé que sous `docs/aide/` (task-631, R6), dtos-mss, client-mobile et client-angular ne le sont pas. Aucun parcours créé ni modifié.
+
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/466 — label `awaiting-human-merge`
 
 ## Timings
 
@@ -175,5 +266,22 @@ Web : `Client/Angular/front/libs/mss/src` (`b0b19c53`). Mobile : `Client/Mobile/
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 45 s | — | — | — | — |
-| /develop | ok | 29 min 34 s | 1 (1 min 18 s) | 2 (1 min 02 s) | — | api-mail 1B/2T |
-| **Total cycle** | | **30 min 20 s** | **1 (1 min 18 s)** | **2 (1 min 02 s)** | **0 (0.0 s)** | |
+| /develop | ok | 31 s | 1 (1 min 18 s) | 5 (2 min 39 s) | — | api-mail 1B/5T |
+| /review-code | ok | 2 min 27 s | — | — | — | — |
+| /sonar | skipped | 0.1 s | — | — | — | aucun fichier analysé par Sonar |
+| /mutation | skipped | 0.1 s | — | — | — | aucun fichier de production modifié (docs/aide seulement) |
+| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
+| /e2e | skipped | 0.1 s | — | — | — | aucune voie touchée |
+| /review | ok | 2 min 43 s | 1 (33 s) | 1 (8.8 s) | — | api-mail 1B/1T |
+| /tech-writer | ok | 18 s | — | — | — | — |
+| **Total cycle** | | **6 min 47 s** | **2 (1 min 51 s)** | **6 (2 min 48 s)** | **0 (0.0 s)** | |
+
+## Merged
+
+- **2026-12-29 16:36 UTC**, sur `/merge 632 --i-tested` de l'humain.
+- `api-mail` : `e3ef746c709e02f295928cf49a63cf5ae08102ab` (PR #466, squash), branche distante et locale supprimées.
+- CI de `develop` verte : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/52565361211 (compilation, sans les tests).
+- Nuit e2e du 2026-12-29 verte. Aucune branche staging.
+- **À reprendre avec task-636** : `docs/aide/message-traiter.md`, section « Que fait « Traiter les résultats sans anomalie » ? », décrit
+  le comportement d'avant task-636. La fiche ne cite pas `E2E-TRIAGE-006` : `aide.py check` ne la signalera pas.

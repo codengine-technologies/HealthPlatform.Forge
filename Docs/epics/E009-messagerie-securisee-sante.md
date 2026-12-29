@@ -4,7 +4,7 @@
 > **Modèle** : hand-crafted
 > **Version** : 1.95
 > **Auteur** : Pascal Cabanel
-> **Dernière mise à jour** : 2026-12-29 (les résultats non lus restent à traiter — task-636)
+> **Dernière mise à jour** : 2026-12-29 (un résultat signalé par le laboratoire prévient le praticien — task-635)
 > **Audience** : PO, médecin, direction produit, conformité.
 > **Document frère (vue ingénierie / dette / audit)** : [`E009-Changelogs.md`](./E009-Changelogs.md)
 
@@ -1025,7 +1025,9 @@ Les règles `RG-E009-084` à `RG-E009-089` sont propres à ENS Mon espace santé
 | E009-F014 | 🟢 Implémenté | 100% — CRUD signatures HTML, signature par défaut, éditeurs sur les deux frontends | — |
 | E009-F015 | 🟢 Implémenté | 100% — CRUD modèles par catégorie, 4 endpoints IA, éditeurs sur les deux frontends | — |
 
-**Résultats à traiter en une fois (E009-F003)** — « Traiter les résultats sans anomalie » ne traite que les résultats que la messagerie a pu lire. Un résultat reçu seulement en PDF ou en texte reste à traiter : le praticien l'ouvre et le lit (task-636).
+**Alerte de biologie anormale (E009-F005)** — Quand le laboratoire signale une valeur, le praticien connecté reçoit un avis distinct des autres, sans nom de patient ni valeur. Il est actif tant que le praticien ne l'a pas coupé (task-635).
+
+**Résultats à traiter en une fois (E009-F003)** — « Traiter les résultats sans anomalie » ne traite que les résultats que la messagerie a pu lire. Un résultat reçu seulement en PDF ou en texte reste à traiter : le praticien l'ouvre et le lit. Une seule valeur lue suffit pour qu'un compte rendu compte comme lu ; l'aide en ligne le dit et invite à ouvrir les documents avant ce geste (task-636).
 
 **Patient qui écrit avant son premier compte rendu (E009-F002)** — Sa fiche garde son nom entier, et ses comptes rendus suivants s'y rangent seuls (task-613).
 
@@ -1064,6 +1066,11 @@ Cette synthèse digère l'historique des versions en langage produit. Le détail
 
 ### Fonctionnalités métier
 
+- **v1.131 — Un résultat anormal prévient vraiment le praticien** (task-635) : le réglage existait, mais aucun avis ne partait.
+  - **Un avis qui se reconnaît.** « Résultat biologique anormal », ou « critique », s'affiche avec un signe distinctif et le nom de l'expéditeur, sur le web et sur le mobile. Il ne montre ni le patient, ni l'objet, ni la valeur.
+  - **Un seul avis par message.** Le praticien qui a coupé ces alertes reçoit l'avis ordinaire, s'il l'a activé. « Uniquement les messages urgents » ne retient jamais un résultat anormal.
+  - **Chacun ses réglages.** Deux personnes sur la même boîte reçoivent chacune l'avis qu'elles ont choisi.
+  - **À vérifier une fois.** Un praticien qui a déjà enregistré ses paramètres sur le web peut y trouver cette alerte sur « NON » : il lui suffit de l'activer.
 - **v1.130 — « Traiter les résultats sans anomalie » laisse à traiter ce qui n'a pas pu être lu** (task-636) : ce geste traitait aussi les résultats reçus seulement en PDF ou en texte, dont la messagerie ne connaît pas les valeurs. Un résultat anormal pouvait ainsi quitter « À traiter » sans avoir été lu. Désormais, seuls les messages dont chaque compte rendu a été lu, sans valeur signalée par le laboratoire, sont traités. La confirmation le rappelle, sur le web et sur le mobile, et « Annuler » remet les messages à traiter.
 - **v1.128 — Un patient qui vous écrit en premier retrouve ses comptes rendus dans sa fiche** (task-613).
   - **Son nom reste entier.** Quand un patient inconnu écrit depuis Mon espace santé, sa fiche garde tous les mots de son nom. « Marie LE GALL » n'est plus enregistrée sous « GALL ».

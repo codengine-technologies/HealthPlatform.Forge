@@ -132,6 +132,21 @@ scenarios: {E2E-BIO-001: 5}
 - **Consigne** : avant d'écrire « Sur le web » ou « Sur le mobile », chercher le libellé et sa condition dans l'autre client.
 - **Origine** : task-632, relecture indépendante. **Occurrences** : 1
 
+### libelle-perdu-a-la-reformulation — une phrase plus juste, un libellé qui n'est plus couvert
+- **Piège** : corriger « les messages qui vous sont attribués » a fait disparaître le libellé affiché par la tuile. `aide.py check`
+  restait vert ; seule `aide.py couverture --detail` a vu le manque.
+- **Consigne** : garder le libellé exact entre guillemets et mettre l'explication à côté. Rejouer `couverture --detail` après chaque
+  retouche d'une fiche, reprise de revue comprise.
+- **Origine** : task-632, reprise 1. **Occurrences** : 1
+
+### avertissement-retire-trop-tot — une règle change, une partie de l'ancien risque reste
+- **Piège** : « Traiter les résultats sans anomalie » laisse désormais les PDF seuls à traiter. La fiche a donc perdu « Lisez ces
+  documents avant ». Mais une seule valeur lue suffit à classer un compte rendu comme lu : un texte lu en partie, ou un PDF à côté de
+  résultats lus, est encore traité avec son anomalie.
+- **Consigne** : avant de retirer un avertissement, lister les cas qu'il couvrait et vérifier dans la requête du serveur que **chacun** a
+  disparu. « Lu » se définit : lu en entier, ou au moins une valeur lue.
+- **Origine** : task-636, revue de la synchronisation. **Occurrences** : 1
+
 ### meme-geste-effet-oppose — la croix abandonne sur le web, enregistre sur le mobile
 - **Piège** : une phrase commune aux deux applications (« fermer garde votre brouillon ») aurait fait perdre un message sur le web.
 - **Consigne** : pour chaque geste qui ferme, supprime ou quitte, lire le code des **deux** clients jusqu'à l'appel au serveur, puis dire

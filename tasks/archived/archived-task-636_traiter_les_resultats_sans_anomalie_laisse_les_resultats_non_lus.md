@@ -1,8 +1,9 @@
 # task-636 — « Traiter les résultats sans anomalie » laisse à traiter les résultats que l'application n'a pas lus
 
 **Repos**: api-mail, client-mobile, client-angular
-**Couloir**: forge-3
-**Reprises**: 1
+**Couloir**: desktop-dev-x2c
+**Reprises**: 2
+**Synchronisations**: 1
 **Dependencies**: task-630
 **Type**: fix
 **Catégorie**: BUG
@@ -137,6 +138,37 @@ de cet écart de durée n'est pas établie. Les pages lues (+6 %) et l'usage des
 - api-mail `HEAD` : fiche et catalogue seulement, aucun code. Build vert, 73 tests des fiches et du catalogue verts. Vert complet non
   marqué : la suite entière sera rejouée par la suite de la chaîne.
 
+### Synchronisation 1
+
+- **api-mail** — tête avant fusion : 5810c089301f47830c7640bff74fe308e5605e4e ; base avant fusion : 2f2d51687cb60ace1eac6c392c838a4659f1b98e ; fusion : e384c8590b55b7d690fb63abdcc72c4e936d0124
+  - Conflit `docs/aide/biologie-acquitter-un-resultat.md`, ligne `scenarios` : les deux côtés gardés (`E2E-TRIAGE-006: 2` de la task,
+    `E2E-LIVE-002: 1` de task-635).
+  - Point 4, dans le commit de fusion : `docs/aide/message-traiter.md` (task-632) disait que le geste traite aussi un PDF ou un texte
+    non lu. La fiche décrit maintenant la règle de la task et cite `E2E-TRIAGE-006` v2, pour que `aide.py check` la suive.
+- **client-mobile** — tête avant fusion : 5045e3d1b1e634b6fb9a87bdca3c8f58cf95f491 ; base avant fusion : 8c9bcecfcd3669f5940acbeacf1a9cfff342f523 ; fusion : 45ae331f205fece1486ce772720938addbd4001a. Aucun conflit.
+- **client-angular** — tête avant fusion : 67cf10dc4c77d180e6daf62c4576d619b4cc7363 ; base avant fusion : b0b19c53590e5cb99f6c85139f50de065a9716d3 ; fusion : fd9c5dfc4a3cb197c0b750e721d03e4b3a8fe29b. Aucun conflit.
+- **Suites** : builds verts dans les trois dépôts.
+  - api-mail : application 5 240, infrastructure 780, api 1 588, domaine 432 ; intégration en trois lots parallèles, 1 889 cas dont 18 ignorés
+    (8 min), plus la classe des 3 cas à GUID aléatoire que le filtre ne joue pas.
+  - Un rouge au premier passage : `AnnuaireQuotaSharedRedisIntegrationTests.TwoInstances_SimultaneousSearches_…` (49 pour 48), instable
+    déjà consigné par task-377, 397 et 404, fichier non touché ; vert 3 fois sur 3 rejoué seul.
+  - client-mobile 2 617 ; client-angular 13 projets, sans cache.
+- Aide : fiche mise à jour (biologie-acquitter-un-resultat, message-traiter). Contrats : aucun impact.
+- Green marked : api-mail, client-mobile, client-angular.
+
+### Reprise 2 après /review
+
+Deux fiches d'aide seulement (`docs/aide/`), aucun code ni test modifié ; chaque phrase vérifiée dans le code.
+
+- **B1** : les deux fiches disent maintenant qu'un message peut être traité avec une valeur anormale : valeur hors bornes non signalée,
+  compte rendu lu en partie (`WithoutAnomaly` : une valeur lue suffit), PDF joint à côté de résultats lus.
+- **S1** : le geste est dans « Plus d'actions sur la liste » et suit le filtre « Non lus » (`GetTagViewUidsAsync`).
+- **S2** : la limite de 2 000 messages ne vaut pas pour la vue d'une seule étiquette (`FolderActionService`, sans limite de nombre).
+- **S3** : sur le web, « Importer dans le dossier patient » traite aussi le message (`weda-import.component.ts`).
+- Prévention : `conventions/aide.md`, entrée `avertissement-retire-trop-tot`.
+- Validation : build vert, 26 tests des fiches verts, `aide.py check` à 0. Marqueur vert d'api-mail non posé : suite complète à rejouer
+  par l'étape suivante. Aide : fiche mise à jour (biologie-acquitter-un-resultat, message-traiter). Serena : sans objet, aucun code modifié.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -184,6 +216,55 @@ de cet écart de durée n'est pas établie. Les pages lues (+6 %) et l'usage des
 - Verrou 1b : tenu (table du passage 1). E2E : vert, E2E-TRIAGE-006 v2 joué sur les deux clients. DOD : tous les critères tenus.
 - Contrats : aucun impact. Aide : fiche mise à jour (biologie-acquitter-un-resultat). Aucun retard sur les branches d'intégration.
 
+### Passage 4 (synchronisation, conflit constaté avant le merge) — CHANGES REQUESTED
+
+- Demande humaine du 2026-12-29 : rattraper `develop` après les merges de task-632 et task-635. Jouée sur le poste (couloir d'origine : forge-3).
+- Conflit : api-mail, `docs/aide/biologie-acquitter-un-resultat.md`. client-mobile et client-angular : en retard d'un commit, sans conflit.
+- Apporté par l'intégration : api-mail `e3ef746c` (task-632), `05af298b` (task-635) ; client-mobile `277f16a` ; client-angular `7e905474`.
+- À joindre, demandé par l'humain : `docs/aide/message-traiter.md` (task-632) décrit le comportement d'avant task-636.
+
+### Passage 5 (revue de la synchronisation) — CHANGES REQUESTED
+
+- La fusion du code est correcte dans les trois dépôts : un seul conflit, les deux côtés gardés ; client-mobile et client-angular
+  identiques à la fusion automatique rejouée ; aucun test perdu.
+- Contrats : aucun impact pour api-mcp, client-mobile et client-angular.
+- Aide : fiche mise à jour (biologie-acquitter-un-resultat, message-traiter) ; `liste-des-messages.md` déjà en retard, non bloquant.
+- Serena : utilisé (3 recherches), complété par git grep. Relecteur : `reviewer`.
+
+#### À corriger par la reprise
+
+- **B1** : `message-traiter.md` et `biologie-acquitter-un-resultat.md` ne disent pas qu'une seule valeur lue par compte rendu suffit
+  (`MailHandlingQueries.WithoutAnomaly`). Un compte rendu lu en partie, ou un PDF joint à côté de résultats lus, est traité même
+  s'il contient une anomalie. L'ancienne fiche disait « Lisez ces documents avant » ; la résolution a retiré cet avertissement.
+- **S1, S2, S3** (`message-traiter.md`, à vérifier dans le code) : le geste suit le filtre de la vue ; la limite de 2 000 messages ne
+  vaut pas pour la vue d'une seule étiquette ; l'import dans le dossier Weda traite aussi le message.
+
+#### Arbitrage humain
+
+- Aucun nouveau. S2 et S3 du passage 1 restent ouverts, à porter dans la PR.
+
+### Passage 6 (revue anticipée, après la reprise 2) — APPROVED
+
+- B1, S1, S2 et S3 corrigés, aucune récidive. Règle 1b : sans objet, aucun comportement modifié.
+- **approved at** : api-mail `cacb4232fbb011ea2446a1887ff47186c85a9728`, client-mobile `45ae331f205fece1486ce772720938addbd4001a`,
+  client-angular `fd9c5dfc4a3cb197c0b750e721d03e4b3a8fe29b`.
+- Contrats : aucun impact pour api-mcp, client-mobile et client-angular. Aide : fiche mise à jour (biologie-acquitter-un-resultat, message-traiter).
+- Deux précisions non bloquantes, corrigées juste après l'approbation et à relire par la validation finale : **N1**, seul « Traiter les
+  messages de la vue » échappe à la limite de 2 000 messages ; **N2**, l'import n'existe que dans Weda.
+- Arbitrage humain : S2 et S3 du passage 1, à porter dans la PR.
+- Serena : utilisé (3 recherches au passage 5, aucune nouvelle), complété par git grep. Relecteur : `reviewer`.
+
+### Passage 7 (validation finale) — APPROVED
+
+- Build et tests : vert de /sonar réutilisé pour api-mail (`6a5e32c1`), vert de /develop pour client-mobile (`45ae331f`) et client-angular
+  (`fd9c5dfc`). Aucun retard sur les branches d'intégration.
+- Diff relu depuis l'approbation : deux phrases de `message-traiter.md` (N1, N2), exactes. Rien d'autre.
+- DOD : tous les critères tenus. Règle 1b : preuves du passage 2 inchangées, présentes dans le code fusionné.
+- E2E : vert, socle + E2E-TRIAGE-006 v2 + E2E-LIVE-001 v2 et E2E-LIVE-002 v1 apportés par la synchronisation, sur les deux clients.
+- Contrats : aucun impact pour api-mcp, client-mobile et client-angular. Aide : fiche mise à jour (biologie-acquitter-un-resultat, message-traiter).
+- Arbitrage humain, dans les PR : S2 et S3 du passage 1.
+- Serena : utilisé (3 recherches au passage 5), complété par git grep. Relecteur : `reviewer`.
+
 ## Sonar log
 - Phase 1 (code nouveau) : Quality Gate OK, new_coverage 97,7 %, aucune issue à corriger, aucun test à ajouter
 - `MailHandlingQueries.cs` : aucune ligne non couverte
@@ -204,6 +285,14 @@ de cet écart de durée n'est pas établie. Les pages lues (+6 %) et l'usage des
 | Coverage (projet) | 97,5 % | 97,5 % | 0 |
 | Duplication | 0,2 % | 0,2 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
+### Synchronisation 1 et reprise 2
+
+- Analyse complète rejouée sur `6a5e32c1` : Quality Gate OK, new_coverage 96,8 %, coverage 97,5 %, 0 bug, 0 vulnérabilité, 0 hotspot.
+- 25 code smells, **aucun dans un fichier de la task** : ils viennent d'autres tasks. SonarQube du poste, dernière analyse du 2026-12-16 :
+  sa référence n'est pas celle de la VM, donc ces nombres ne se comparent pas au tableau ci-dessus.
+- Build et suite complète en Release, avec couverture : verts. Unitaires 8 040 ; intégration 1 871 verts et 18 ignorés en trois lots
+  parallèles, plus la classe à GUID aléatoire (9 sur 9). Vert marqué.
 
 ## Mutation log
 
@@ -238,22 +327,28 @@ Changements non vus par `mss.mail.infrastructure.tests`, `mss.mail.api.tests`, c
 
 Autres survivants (reste des méthodes touchées) : 22.
 
+### Synchronisation 1 et reprise 2
+
+Mutation non rejouée : outillage absent sur ce poste (dotnet-stryker 5.2.0 introuvable). La mesure ci-dessus, faite sur la VM, reste valable :
+les quatre fichiers visés sont identiques entre `5810c089` et `6a5e32c1`.
+
 ## Lint log
 - client-angular (`mss-lib` et fichiers de la task) : 0 erreur, aucun avertissement sur une ligne ajoutée. Rien à corriger, aucun commit.
 - client-mobile : 0 erreur, 0 avertissement. Rien à corriger, aucun commit.
 - Les deux lints ont été joués en même temps ; chacun est mesuré sous son étape.
+- Après la synchronisation 1 et la reprise 2 : les deux lints rejoués en même temps, 0 erreur dans les deux clients. Aucun commit.
 
 ## E2E log
 
-Socle + 1 scénario créé — E2E-TRIAGE-006 (v2).
+Socle + 1 scénario créé + 2 apportés par la synchronisation — E2E-TRIAGE-006 (v2) ; E2E-LIVE-001 (v2), E2E-LIVE-002 (v1).
 
 | Voie | Déclencheur | Résultat | Tests | Durée |
 |---|---|---|---|---|
-| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 2 verts, 0 flaky, 0 rouge, 0 sauté | 3 min 22 s |
-| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 3 verts, 0 flaky, 0 rouge, 0 sauté | 3 min 11 s |
+| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 4 verts, 0 flaky, 0 rouge, 0 sauté | 2 min 20 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 5 verts, 0 flaky, 0 rouge, 0 sauté | 2 min 05 s |
 
-- Phases : mobile — montage 118 s, suite 81 s, parité 1 s, démontage 2 s ; angular — attente du montage 118 s, suite 72 s, parité 1 s
-- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (`5810c089`)
+- Phases : mobile — montage 40 s, suite 97 s, démontage 3 s ; angular — attente du montage 40 s, suite 84 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (`6a5e32c1`)
 - Quarantaines : aucune. Divergences ouvertes : aucune sur ce périmètre
 - Parcours touchés sans spec e2e modifié : aucun
 - Démontage : complet (ports libres, aucun conteneur e2e résiduel)
@@ -265,6 +360,8 @@ Socle + 1 scénario créé — E2E-TRIAGE-006 (v2).
 | Scénario | v | Mode | Titre | angular | mobile |
 |---|---|---|---|---|---|
 | E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-LIVE-001 | 2 | headless | Recevoir un nouveau message en temps réel, sans recharger | ✅ | ✅ |
+| E2E-LIVE-002 | 1 | headless | Être prévenu d'un résultat biologique signalé par le laboratoire | ✅ | ✅ |
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 | E2E-TRIAGE-006 | 2 | headless | Dans la vue « Biologie », « Traiter les résultats sans anomalie » laisse à traiter le résultat anormal et le résultat non lu | ✅ | ✅ |
 
@@ -277,20 +374,33 @@ Socle + 1 scénario créé — E2E-TRIAGE-006 (v2).
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 46 s | — | — | — | — |
-| /develop | ok | 47 s | 9 (5 min 18 s) | 17 (54 min 52 s) | — | api-mail 7B/12T, client-mobile 1B/2T, client-angular 1B/3T |
-| /review-code | ok | 1 min 00 s | — | — | — | — |
-| /sonar | ok | 19 min 04 s | 1 (44 s) | 8 (47 min 13 s) | 1 (5.4 s) | 1 itération(s), api-mail 1B/8T |
-| /mutation | ok | 13 min 03 s | — | — | — | mutation ×1 (12 min 55 s) |
-| /lint-angular | ok | 1 min 07 s | — | — | — | — |
-| /lint-mobile | ok | 0.1 s | — | — | — | — |
-| /e2e | ok | 3 min 39 s | — | — | — | e2e ×2 (3 min 22 s) |
-| /review | ok | 1 min 05 s | — | — | — | — |
-| /tech-writer | ok | 28 s | — | — | — | — |
-| **Total cycle** | | **41 min 03 s** | **10 (6 min 03 s)** | **25 (1 h 42 min)** | **1 (5.4 s)** | |
+| /develop | ok | 1 min 24 s | 13 (6 min 20 s) | 31 (1 h 21 min) | — | api-mail 9B/24T, client-mobile 2B/3T, client-angular 2B/4T, reprise 2, fiches d'aide |
+| /review-code | ok | 58 s | — | — | — | — |
+| /sonar | ok | 9 min 43 s | 2 (1 min 19 s) | 16 (1 h 05 min) | 3 (58 s) | 1 itération(s), api-mail 2B/16T |
+| /mutation | skipped | 0.8 s | — | — | — | mutation ×2 (12 min 56 s), outillage absent |
+| /lint-angular | ok | 42 s | — | — | — | — |
+| /lint-mobile | ok | 1.0 s | — | — | — | — |
+| /e2e | ok | 2 min 43 s | — | — | — | e2e ×4 (5 min 43 s) |
+| /review | ok | 1 min 02 s | — | — | — | — |
+| /tech-writer | ok | 10 s | — | — | — | — |
+| /merge | ok | 6 min 06 s | — | — | — | — |
+| **Total cycle** | | **23 min 41 s** | **15 (7 min 39 s)** | **47 (2 h 27 min)** | **3 (58 s)** | |
 
-Autres commandes mesurées : lint ×2 (1 min 04 s)
+Autres commandes mesurées : lint ×4 (1 min 42 s)
 
 ## PRs
 - `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/463 — `awaiting-human-merge`
 - `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/172 — `awaiting-human-merge`
 - `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12997 — `awaiting-human-merge`
+
+## Merged
+
+- **2026-12-29**, sur `/merge 636 --i-tested` de l'humain.
+- `api-mail` : `b4496f210733059efde964cc52a7f37be72388ef` (PR #463, squash).
+- `client-mobile` : `94e9bbf98e0d6b46f147f4b7574b05435d156acf` (PR #172, squash).
+- `client-angular` : `af6a02ec61e83b46ba651d7d75c5602fb9bd9db4` (PR 12997, squash) sur `feature/nova-mss-weda-integration`.
+- Branches distantes et locales supprimées. Aucune branche staging.
+- CI de `develop` verte : api-mail https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/52580089990 (compilation, sans les tests),
+  mobile https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/52580118073. CI d'Azure DevOps non vérifiée.
+- Nuit e2e du 2026-12-29 verte (avant ce merge).
+- **Reste ouvert** : ligne CDA signalée mais sans valeur exploitable, écartée à la lecture (`CdaParsingService`). Task de suite recommandée.
