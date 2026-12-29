@@ -455,6 +455,11 @@ def render(meta: dict, why: str, commits: dict[str, list[str]], phases: dict) ->
                        ('quarantine', 'En quarantaine (posée par l\'humain)')):
         if meta.get(key):
             lines += ['', f'**{title}** : ' + ', '.join(meta[key])]
+    if 'help' in meta:
+        found = meta['help']
+        lines += ['', '**Documentation du médecin** (constat, ne bloque rien) : '
+                  + (f'{found["perimees"]} contenu(s) périmé(s), {found["manquants"]} manque(s), {found["couverts"]} couvert(s), '
+                     f'{found["ecartes"]} écarté(s)' if found else 'non mesurée (outil en erreur)')]
     if meta['verdict'] == 'rouge':
         since = meta.get('since') or 'aucune nuit verte connue'
         lines += ['', '**Commits en cause** (branche d\'essai, absents de la branche de référence) :' if meta.get('essai')
@@ -467,6 +472,19 @@ def render(meta: dict, why: str, commits: dict[str, list[str]], phases: dict) ->
     if meta['verdict'] == 'outillage':
         lines += ['', 'Panne d\'outillage, pas une régression : aucun merge n\'est en cause, et `/merge` n\'est pas bloqué.']
     return '\n'.join(lines) + '\n'
+
+
+def help_state(root: Path, ws: Path, shas: dict[str, dict]) -> dict | None:
+    """L'état de la documentation du médecin aux SHA joués (task-631, R7). Un constat : une panne rend None, sans effet."""
+    names = {'api-mail': 'api-mail', 'client-mobile': 'mobile', 'client-angular': 'web'}
+    args = [sys.executable, str(root / 'Tools/aide/aide.py'), '--workspace', str(ws)]
+    for repo, info in shas.items():
+        args += ['--ref', f'{names[repo]}={info["sha"]}']
+    try:
+        done = subprocess.run([*args, 'couverture', '--json'], capture_output=True, text=True, encoding='utf-8', timeout=120)
+        return json.loads(done.stdout) if done.returncode == 0 else None
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
 
 
 def message(meta: dict, why: str, url: str, commits: dict[str, list[str]]) -> str:
@@ -696,7 +714,8 @@ class Night:
             since, commits = (None, self.commits_vs_reference(shas)) if self.essai else self.commits_since_green(shas)
         meta = {'date': self.date, 'lane': self.lane, 'state': 'fini', 'verdict': verdict, 'essai': self.essai,
                 'duration_min': round((datetime.datetime.now() - started).total_seconds() / 60),
-                'lanes': codes, 'gate': gate_code, 'shas': shas, 'since': since, **lists}
+                'lanes': codes, 'gate': gate_code, 'shas': shas, 'since': since, **lists,
+                'help': help_state(self.root, self.ws, shas)}
         self.step('end', 'ok' if verdict == 'vert' else 'failed', f'verdict {verdict}')
         rel = self.publish(render(meta, why, commits, phases))
         text = message(meta, why, self.url(rel), commits)

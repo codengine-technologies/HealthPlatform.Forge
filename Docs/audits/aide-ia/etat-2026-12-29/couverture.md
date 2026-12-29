@@ -1,0 +1,1548 @@
+# Documentation du médecin : premier état (2026-12-29, task-631)
+
+Lu dans le code : api-mail `2f2d51687c`, web `b0b19c5359`, mobile `8c9bcecfcd`. Deux fiches existent ; les autres sont l'objet de task-632 et task-633.
+
+« Couvert » veut dire que la fiche de l'écran nomme l'élément, pas qu'elle l'explique bien.
+
+Fiches périmées : 0
+
+| Domaine | couverts | écartés | manquants |
+|---|---|---|---|
+| Assistant IA | 0 | 4 | 35 |
+| Biologie | 75 | 1 | 45 |
+| Boîtes et accès | 0 | 20 | 154 |
+| Contacts | 0 | 8 | 159 |
+| Dossier Weda | 0 | 5 | 28 |
+| Général | 0 | 60 | 114 |
+| Lire et trier | 50 | 24 | 331 |
+| Patients | 1 | 15 | 167 |
+| Recherche | 0 | 5 | 128 |
+| Réglages | 55 | 1 | 38 |
+| Suivi du courrier | 23 | 1 | 69 |
+| Tableau de bord | 6 | 1 | 24 |
+| Traçabilité | 0 | 2 | 48 |
+| Écrire et envoyer | 0 | 33 | 250 |
+| **Total** | 210 | 180 | 1590 |
+
+| Nature | couverts | écartés | manquants |
+|---|---|---|---|
+| écrans | 28 | 1 | 118 |
+| actions | 109 | 52 | 1040 |
+| réglages | 53 | 1 | 35 |
+| messages d'erreur | 5 | 126 | 259 |
+| scénarios e2e | 15 | 0 | 138 |
+
+## Écartés, avec leur raison
+
+- 94 × Panne passagère : le message dit lui-même quoi faire, réessayer.
+- 50 × Ferme la fenêtre sans rien changer : le mot suffit.
+- 8 × Consigne envoyée au modèle d'IA, pas un message au médecin.
+- 6 × Contrôle de la configuration au démarrage du serveur : lu par l'exploitant.
+- 4 × Contrôle du banc de tests au démarrage du serveur : jamais en production.
+- 4 × Garde de programmation sur les requêtes à l'annuaire : lue dans les journaux par un développeur.
+- 3 × Revient à l'écran précédent : le mot suffit.
+- 2 × Contrôle du banc de charge au démarrage du serveur : jamais en production.
+- 2 × Garde de programmation : lue dans les journaux par un développeur.
+- 2 × Description d'une mesure de supervision.
+- 2 × Garde de programmation sur la base : lue dans les journaux par un développeur.
+- 2 × Configuration du modèle de recherche : lue dans les journaux par l'exploitant.
+
+## Assistant IA — 30 manquants
+- action · web · features/mail/components/ai-chat-panel/ai-chat-panel · « Confirmer »
+- action · web · features/mail/components/ai-chat-panel/ai-chat-panel · « Envoyer le message »
+- action · web · features/mail/components/ai-chat-panel/ai-chat-panel · « Fermer l'assistant »
+- action · web · features/mail/components/ai-chat-panel/ai-chat-panel · « Posez votre question... »
+- action · web · features/mail/components/mail-summary/mail-summary · « Revenir au message »
+- action · web · features/mail/components/mail-summary/mail-summary · « Réessayer »
+- erreur · web · features/mail/components/mail-summary/mail-summary · « La messagerie ne répond pas : la synthèse n'a pas pu être produite. »
+- erreur · web · features/mail/components/mail-summary/mail-summary · « La synthèse n'a pas pu être produite. »
+- action · web · ui/mail-summary/mail-summary · « Retirer de la liste »
+- action · mobile · features/mail/components/ai-chat/ai-chat · « (sans libellé lisible : ai-chat-citation-) »
+- action · mobile · features/mail/components/ai-chat/ai-chat · « Appeler »
+- action · mobile · features/mail/components/ai-chat/ai-chat · « Appeler ce numéro ? »
+- action · mobile · features/mail/components/ai-chat/ai-chat · « Appeler le patient »
+- action · mobile · features/mail/components/ai-chat/ai-chat · « Composer un email »
+- action · mobile · features/mail/components/ai-chat/ai-chat · « Contacter un confrère »
+- action · mobile · features/mail/components/ai-chat/ai-chat · « Envoyer »
+- action · mobile · features/mail/components/ai-chat/ai-chat · « Envoyer un SMS »
+- action · mobile · features/mail/components/ai-chat/ai-chat · « Envoyer un SMS à ce numéro ? »
+- action · mobile · features/mail/components/ai-chat/ai-chat · « Posez votre question... »
+- action · mobile · features/mail/components/ai-chat/ai-chat · « Rédiger »
+- action · mobile · features/mail/components/ai-chat/ai-chat · « Rédiger un message ? »
+- action · mobile · features/mail/components/ai-chat/ai-chat · « Répondre à cet email »
+- action · mobile · features/mail/components/ai-chat/ai-chat · « Supprimer »
+- action · mobile · features/mail/components/ai-chat/ai-chat · « Supprimer la conversation »
+- erreur · mobile · features/mail/components/ai-chat/ai-chat · « L'assistant IA n'est pas disponible pour le moment. »
+- erreur · mobile · features/mail/components/ai-chat/ai-chat · « Le numéro proposé par l'assistant n'est pas un numéro de téléphone valide : rien n'a été ouvert. »
+- action · mobile · features/mail/components/mail-summary/mail-summary · « Réessayer »
+- scénario E2E-AI-001
+- scénario E2E-AI-002
+- scénario E2E-AI-003
+
+## Biologie — 44 manquants
+- action · web · features/dashboard/components/biology-ack-pending-kpi-tile/biology-ack-pending-kpi-tile · « Sans acquittement »
+- action · web · features/dashboard/components/biology-ack-pending-kpi-tile/biology-ack-pending-kpi-tile · « Sans acquittement … »
+- action · web · features/dashboard/components/biology-ack-pending-kpi-tile/biology-ack-pending-kpi-tile · « Voir les comptes rendus à acquitter »
+- action · web · features/mail/components/biology-ack-confirm-dialog/biology-ack-confirm-dialog · « Ajouter une note clinique (max 500 caractères) »
+- action · web · features/mail/components/biology-ack-panel/biology-ack-panel · « Suite donnée »
+- action · web · features/mail/components/inbox-biology-ack-chip/inbox-biology-ack-chip · « Sans acquittement »
+- action · web · features/patient/components/biology-timeline/biology-timeline · « (sans libellé lisible : bio-sparkline-cell) »
+- action · web · features/patient/components/biology-timeline/biology-timeline · « … analyses · … dates »
+- action · web · features/patient/components/biology-timeline/biology-timeline · « Anormaux »
+- action · web · features/patient/components/biology-timeline/biology-timeline · « Effacer le filtre »
+- action · web · features/patient/components/biology-timeline/biology-timeline · « En baisse »
+- action · web · features/patient/components/biology-timeline/biology-timeline · « En hausse »
+- action · web · features/patient/components/biology-timeline/biology-timeline · « Filtrer biomarqueur... »
+- action · web · features/patient/components/biology-timeline/biology-timeline · « Stable »
+- erreur · web · features/patient/components/biology-timeline/biology-timeline · « Ce patient n'a pas encore de résultats de biologie disponibles »
+- action · web · ui/abnormal-biology-widget/abnormal-biology-widget · « Appeler »
+- action · web · ui/abnormal-biology-widget/abnormal-biology-widget · « Email à »
+- action · web · ui/abnormal-biology-widget/abnormal-biology-widget · « Voir les détails »
+- erreur · web · ui/abnormal-biology-widget/abnormal-biology-widget · « Indisponible : les résultats anormaux n'ont pas pu être lus »
+- action · web · ui/biology/biology · « …, né(e) le … »
+- action · web · ui/biology/biology · « Hors norme…, né(e) le … »
+- action · web · ui/biology/biology · « Réduire »
+- action · web · ui/biology/biology · « Tout déplier »
+- action · web · ui/biology/biology · « ▶ Analyses … »
+- action · mobile · features/dashboard/components/abnormal-biology-widget/abnormal-biology-widget · « … résultats anormaux »
+- erreur · mobile · features/dashboard/components/abnormal-biology-widget/abnormal-biology-widget · « Indisponible : les résultats anormaux n'ont pas pu être lus. »
+- action · mobile · features/dashboard/components/biology-ack-pending-tile/biology-ack-pending-tile · « (sans libellé lisible : ?) »
+- action · mobile · features/dashboard/components/biology-ack-pending-tile/biology-ack-pending-tile · « Sans acquittement »
+- action · mobile · features/mail/components/biology-ack-confirm-dialog/biology-ack-confirm-dialog · « Note clinique (optionnelle) »
+- action · mobile · features/mail/components/biology-ack-panel/biology-ack-panel · « Masquer »
+- action · mobile · features/mail/components/biology/biology · « Hors norme…, né(e) le … »
+- action · mobile · features/mail/components/biology/biology · « Hors normeDocument »
+- action · mobile · features/patient/components/biology-timeline/biology-timeline · « (sans libellé lisible : bio-sparkline-cell) »
+- action · mobile · features/patient/components/biology-timeline/biology-timeline · « 12 mois »
+- action · mobile · features/patient/components/biology-timeline/biology-timeline · « 3 mois »
+- action · mobile · features/patient/components/biology-timeline/biology-timeline · « 6 mois »
+- action · mobile · features/patient/components/biology-timeline/biology-timeline · « Anormaux »
+- action · mobile · features/patient/components/biology-timeline/biology-timeline · « En baisse »
+- action · mobile · features/patient/components/biology-timeline/biology-timeline · « En hausse »
+- action · mobile · features/patient/components/biology-timeline/biology-timeline · « Filtrer biomarqueur... »
+- action · mobile · features/patient/components/biology-timeline/biology-timeline · « Stable »
+- erreur · mobile · features/patient/components/biology-timeline/biology-timeline · « Ce patient n'a pas de résultats de biologie disponibles. »
+- scénario E2E-BIO-010
+- scénario E2E-BIO-011
+
+## Boîtes et accès — 131 manquants
+- erreur · web · core/models/mailbox · « Authentification à cette boîte en échec »
+- erreur · web · core/models/mailbox · « L'accès à cette messagerie est refusé par l'opérateur de messagerie. Aucune donnée de cette boîte n'est affichée. »
+- erreur · web · core/models/mss-probe · « Cette messagerie n'est pas publiée à votre nom dans l'Annuaire Santé. »
+- erreur · web · core/models/mss-probe · « Impossible de joindre le serveur MSSanté. »
+- erreur · web · core/models/mss-probe · « L'adresse fournie n'est pas un email valide. »
+- erreur · web · core/models/mss-probe · « L'identité présentée n'est pas celle de ce compte. »
+- erreur · web · core/models/mss-probe · « Le serveur MSSanté a refusé les identifiants fournis. »
+- action · web · features/mailbox-access-suspended/mss-mailbox-access-suspended · « (sans libellé lisible : mailbox-access-suspended-action) »
+- action · web · features/mailbox-access-suspended/mss-mailbox-access-suspended · « Changer de messagerie »
+- action · web · features/mailbox-management/mss-mailbox-management · « Afficher les messageries détachées »
+- action · web · features/mailbox-management/mss-mailbox-management · « Basculer dessus maintenant »
+- action · web · features/mailbox-management/mss-mailbox-management · « Définir par défaut »
+- action · web · features/mailbox-management/mss-mailbox-management · « Rattacher »
+- action · web · features/mailbox-management/mss-mailbox-management · « Ré-essayer l'authentification »
+- action · web · features/mailbox-management/mss-mailbox-management · « Supprimer »
+- erreur · web · features/mailbox-management/mss-mailbox-management · « La messagerie ne sera plus accessible depuis ce compte. Vos données ne sont pas supprimées immédiatement et restent soumises aux règles de conservation. »
+- action · web · features/mailbox-onboarding/mss-mailbox-onboarding · « Ouvrir ma messagerie »
+- action · web · features/mailbox-onboarding/mss-mailbox-onboarding · « Rattacher une autre messagerie »
+- erreur · web · features/mailbox-onboarding/mss-mailbox-onboarding · « La messagerie … n'est pas encore rattachée à votre compte. »
+- action · web · features/mailbox-psc-required/mss-mailbox-psc-required · « Se connecter avec Pro Santé Connect »
+- action · web · features/mailbox-select/mss-mailbox-select · « Ajouter une messagerie »
+- action · web · features/mailbox-select/mss-mailbox-select · « Ouvrir »
+- action · web · features/mailbox-select/mss-mailbox-select · « Toujours ouvrir cette messagerie »
+- action · web · features/mailbox-unavailable/mss-mailbox-unavailable · « Réessayer »
+- erreur · web · features/mailbox-unavailable/mss-mailbox-unavailable · « Le service est toujours indisponible. »
+- erreur · web · features/mailbox-unavailable/mss-mailbox-unavailable · « Service de messagerie momentanément indisponible »
+- action · web · ui/attach-confirmation/attach-confirmation · « Modifier »
+- action · web · ui/attach-confirmation/attach-confirmation · « Nom affiché à l'envoi »
+- action · web · ui/attach-confirmation/attach-confirmation · « Signatures »
+- action · web · ui/attach-mailbox-form/attach-mailbox-form · « (sans libellé lisible : attach-mailbox-select-) »
+- action · web · ui/attach-mailbox-form/attach-mailbox-form · « Adresse MSSanté déléguée »
+- action · web · ui/attach-mailbox-form/attach-mailbox-form · « Rattacher »
+- action · web · ui/attach-mailbox-form/attach-mailbox-form · « Rattacher la BAL déléguée »
+- action · web · ui/attach-mailbox-form/attach-mailbox-form · « Réessayer »
+- action · web · ui/attach-mailbox-form/attach-mailbox-form · « Toujours ouvrir cette messagerie »
+- action · web · ui/mailbox-list-item/mailbox-list-item · « Authentification à cette boîte en échec »
+- action · web · ui/mailbox-list-item/mailbox-list-item · « Cette boîte relève d'une autre identité Pro Santé Connect »
+- action · web · ui/mailbox-list-item/mailbox-list-item · « Cette messagerie a été détachée »
+- action · web · ui/mailbox-list-item/mailbox-list-item · « Courante »
+- action · web · ui/mailbox-list-item/mailbox-list-item · « Hors ligne — lecture locale »
+- action · web · ui/mailbox-list-item/mailbox-list-item · « Par défaut »
+- action · web · ui/mailbox-switcher/mailbox-switcher · « (sans libellé lisible : mailbox-switcher-avatar) »
+- action · web · ui/mailbox-switcher/mailbox-switcher · « Ajouter une messagerie »
+- action · web · ui/mailbox-switcher/mailbox-switcher · « Gérer mes messageries »
+- action · web · ui/offline-status-widget/offline-status-widget · « Voir »
+- action · mobile · authentication/authentication · « Réessayer »
+- erreur · mobile · authentication/authentication · « Échec de l'authentification »
+- erreur · mobile · authentication/authentication · « Échec de l'échange de token : … »
+- erreur · mobile · core/auth/ciba · « Demande de connexion invalide. Vérifiez le numéro RPPS saisi. »
+- erreur · mobile · core/auth/ciba · « Numéro RPPS invalide »
+- erreur · mobile · core/models/mailbox · « Authentification à cette boîte en échec »
+- erreur · mobile · core/models/mailbox · « Cette messagerie n'est pas publiée à votre nom dans l'Annuaire Santé. »
+- erreur · mobile · core/models/mailbox · « Impossible de joindre le serveur MSSanté. »
+- erreur · mobile · core/models/mailbox · « L'accès à cette messagerie est refusé par l'opérateur de messagerie. Aucune donnée de cette boîte n'est affichée. »
+- erreur · mobile · core/models/mailbox · « L'adresse fournie n'est pas un email valide. »
+- erreur · mobile · core/models/mailbox · « L'identité présentée n'est pas celle de ce compte. »
+- erreur · mobile · core/models/mailbox · « Le serveur MSSanté a refusé les identifiants fournis. »
+- erreur · mobile · core/services/mail-outage-notifier · « Analyse des documents momentanément indisponible. Les documents seront rattachés dès le rétablissement du service. »
+- erreur · mobile · core/services/mail-outage-notifier · « Messagerie momentanément indisponible. Les documents seront rattachés dès son rétablissement. »
+- erreur · mobile · core/services/mail-outage-notifier · « Traitement des documents momentanément indisponible. Votre messagerie fonctionne ; les documents seront analysés dès le rétablissement du service. »
+- action · mobile · login/login · « Application e-CPS »
+- action · mobile · login/login · « Autre moyen de connexion »
+- action · mobile · login/login · « Carte CPS »
+- action · mobile · login/login · « Numéro RPPS »
+- action · mobile · login/login · « S'identifier avec Pro Santé Connect »
+- erreur · mobile · login/login · « Numéro RPPS invalide : 12 chiffres commençant par 8. »
+- erreur · mobile · login/login · « Votre session a expiré. Veuillez vous reconnecter. »
+- action · mobile · mailbox/access-suspended/mailbox-access-suspended · « Accès momentanément non vérifié »
+- action · mobile · mailbox/access-suspended/mailbox-access-suspended · « Accès suspendu »
+- action · mobile · mailbox/access-suspended/mailbox-access-suspended · « Cette messagerie ne s'ouvre qu'avec une connexion Pro Santé Connect active. Aucune donnée de cette boîte n'est affichée. »
+- action · mobile · mailbox/access-suspended/mailbox-access-suspended · « Changer de messagerie »
+- action · mobile · mailbox/access-suspended/mailbox-access-suspended · « Connexion Pro Santé Connect requise »
+- action · mobile · mailbox/access-suspended/mailbox-access-suspended · « Gérer mes messageries »
+- action · mobile · mailbox/access-suspended/mailbox-access-suspended · « L'accès à cette messagerie est refusé par l'opérateur de messagerie. Aucune donnée de cette boîte n'est affichée. »
+- action · mobile · mailbox/access-suspended/mailbox-access-suspended · « L'opérateur de messagerie n'a pas pu confirmer votre accès. Aucune donnée de cette boîte n'est affichée : réessayez dans un instant. »
+- action · mobile · mailbox/access-suspended/mailbox-access-suspended · « Réessayer »
+- action · mobile · mailbox/access-suspended/mailbox-access-suspended · « Se connecter avec Pro Santé Connect »
+- action · mobile · mailbox/management/mailbox-management · « (sans libellé lisible : ?) »
+- action · mobile · mailbox/management/mailbox-management · « Afficher les messageries détachées »
+- action · mobile · mailbox/management/mailbox-management · « Basculer dessus maintenant »
+- action · mobile · mailbox/management/mailbox-management · « Définir par défaut »
+- action · mobile · mailbox/management/mailbox-management · « Rattacher »
+- action · mobile · mailbox/management/mailbox-management · « Ré-essayer l'authentification »
+- action · mobile · mailbox/management/mailbox-management · « Supprimer »
+- erreur · mobile · mailbox/management/mailbox-management · « La messagerie ne sera plus accessible depuis ce compte. Vos données ne sont pas supprimées immédiatement et restent soumises aux règles de conservation. »
+- action · mobile · mailbox/onboarding/mailbox-onboarding · « Ouvrir ma messagerie »
+- action · mobile · mailbox/onboarding/mailbox-onboarding · « Rattacher une autre messagerie »
+- action · mobile · mailbox/psc-required/mailbox-psc-required · « Se connecter avec Pro Santé Connect »
+- action · mobile · mailbox/select/mailbox-select · « Ajouter une messagerie »
+- action · mobile · mailbox/select/mailbox-select · « Ouvrir »
+- action · mobile · mailbox/select/mailbox-select · « Toujours ouvrir cette messagerie »
+- action · mobile · mailbox/shared/attach-confirmation · « Modifier »
+- action · mobile · mailbox/shared/attach-confirmation · « Nom affiché à l'envoi »
+- action · mobile · mailbox/shared/attach-confirmation · « Signatures »
+- action · mobile · mailbox/shared/attach-mailbox-form · « Adresse MSSanté déléguée »
+- action · mobile · mailbox/shared/attach-mailbox-form · « Rattacher »
+- action · mobile · mailbox/shared/attach-mailbox-form · « Rattacher cette messagerie »
+- action · mobile · mailbox/shared/attach-mailbox-form · « Rattacher la BAL déléguée »
+- action · mobile · mailbox/shared/attach-mailbox-form · « Réessayer »
+- action · mobile · mailbox/shared/attach-mailbox-form · « Toujours ouvrir cette messagerie »
+- action · mobile · mailbox/shared/mailbox-list-item · « Authentification à cette boîte en échec »
+- action · mobile · mailbox/shared/mailbox-list-item · « Cette boîte relève d'une autre identité Pro Santé Connect »
+- action · mobile · mailbox/shared/mailbox-list-item · « Cette messagerie a été détachée »
+- action · mobile · mailbox/shared/mailbox-list-item · « Courante »
+- action · mobile · mailbox/shared/mailbox-list-item · « Hors ligne — lecture locale »
+- action · mobile · mailbox/shared/mailbox-list-item · « Par défaut »
+- action · mobile · mailbox/switcher/mailbox-switcher · « Gérer mes messageries »
+- action · mobile · mailbox/switcher/mailbox-switcher · « Messagerie ouverte : …. Ouvrir le menu des messageries. »
+- action · mobile · mailbox/unavailable/mailbox-unavailable · « Réessayer »
+- erreur · mobile · mailbox/unavailable/mailbox-unavailable · « Le service est toujours indisponible. »
+- erreur · mobile · mailbox/unavailable/mailbox-unavailable · « Service de messagerie momentanément indisponible »
+- scénario E2E-AUTH-001
+- scénario E2E-AUTH-002
+- scénario E2E-SECURITY-001
+- scénario E2E-MAILBOX-001
+- scénario E2E-MAILBOX-002
+- scénario E2E-MAILBOX-003
+- scénario E2E-MAILBOX-006
+- scénario E2E-MAILBOX-004
+- scénario E2E-MAILBOX-005
+- scénario E2E-SHARED-001
+- scénario E2E-SHARED-002
+- scénario E2E-SHARED-004
+- scénario E2E-SHARED-005
+- scénario E2E-SESSION-001
+- scénario E2E-SESSION-002
+- scénario E2E-SESSION-003
+- scénario E2E-SESSION-004
+- scénario E2E-MAILBOX-007
+- scénario E2E-MAILBOX-008
+- scénario E2E-SHARED-003
+
+## Contacts — 157 manquants
+- erreur · web · core/utils/directory-search · « Les caractères , | $ \ ne sont pas acceptés dans une recherche de l'annuaire. »
+- action · web · features/contacts/mss-contacts · « (sans libellé lisible : dir-reset) »
+- action · web · features/contacts/mss-contacts · « (sans libellé lisible : dir-has-mss) »
+- action · web · features/contacts/mss-contacts · « (sans libellé lisible : edit-group-{{ group.id }}) »
+- action · web · features/contacts/mss-contacts · « (sans libellé lisible : delete-group-{{ group.id }}) »
+- action · web · features/contacts/mss-contacts · « (sans libellé lisible : contacts-index-) »
+- action · web · features/contacts/mss-contacts · « (sans libellé lisible : contact-write-address-) »
+- action · web · features/contacts/mss-contacts · « … Carnet d'adresses exporté »
+- action · web · features/contacts/mss-contacts · « … Modifier le nom du groupe : »
+- action · web · features/contacts/mss-contacts · « … Supprimer le groupe "…" ? »
+- action · web · features/contacts/mss-contacts · « … Échec de l'export du carnet d'adresses »
+- action · web · features/contacts/mss-contacts · « Abandonner »
+- action · web · features/contacts/mss-contacts · « Adresse par défaut : »
+- action · web · features/contacts/mss-contacts · « Ajouter une adresse »
+- action · web · features/contacts/mss-contacts · « Ajouter une adresse MSSanté »
+- action · web · features/contacts/mss-contacts · « Ajouter une étiquette puis Entrée (ou virgule)... »
+- action · web · features/contacts/mss-contacts · « Alphabétique »
+- action · web · features/contacts/mss-contacts · « Annuaire »
+- action · web · features/contacts/mss-contacts · « Annuaire … »
+- action · web · features/contacts/mss-contacts · « Aucune — proposer toutes les adresses »
+- action · web · features/contacts/mss-contacts · « Code postal »
+- action · web · features/contacts/mss-contacts · « Contacts … »
+- action · web · features/contacts/mss-contacts · « Continuer la saisie »
+- action · web · features/contacts/mss-contacts · « Copier l'adresse »
+- action · web · features/contacts/mss-contacts · « Créer un groupe »
+- action · web · features/contacts/mss-contacts · « Dernière utilisation »
+- action · web · features/contacts/mss-contacts · « Enregistrer le contact »
+- action · web · features/contacts/mss-contacts · « Enregistrer les modifications »
+- action · web · features/contacts/mss-contacts · « Ex. : joignable de préférence le mardi après-midi. »
+- action · web · features/contacts/mss-contacts · « Exporter (vCard) »
+- action · web · features/contacts/mss-contacts · « Favoris … »
+- action · web · features/contacts/mss-contacts · « Favoris en premier »
+- action · web · features/contacts/mss-contacts · « INS »
+- action · web · features/contacts/mss-contacts · « Importer (vCard) »
+- action · web · features/contacts/mss-contacts · « Importer le contact »
+- action · web · features/contacts/mss-contacts · « Importer ou exporter le carnet »
+- action · web · features/contacts/mss-contacts · « Modifier »
+- action · web · features/contacts/mss-contacts · « Nom »
+- action · web · features/contacts/mss-contacts · « Nom d'exercice »
+- action · web · features/contacts/mss-contacts · « Nouveau contact »
+- action · web · features/contacts/mss-contacts · « Numéro RPPS (11 chiffres) »
+- action · web · features/contacts/mss-contacts · « N° RPPS »
+- action · web · features/contacts/mss-contacts · « Organisation / cabinet / établissement »
+- action · web · features/contacts/mss-contacts · « Patient »
+- action · web · features/contacts/mss-contacts · « Patients … »
+- action · web · features/contacts/mss-contacts · « Plus d'actions »
+- action · web · features/contacts/mss-contacts · « Profession »
+- action · web · features/contacts/mss-contacts · « Professionnel »
+- action · web · features/contacts/mss-contacts · « Professionnels … »
+- action · web · features/contacts/mss-contacts · « Prénom »
+- action · web · features/contacts/mss-contacts · « RPPS … »
+- action · web · features/contacts/mss-contacts · « Rechercher »
+- action · web · features/contacts/mss-contacts · « Rechercher dans l'Annuaire santé »
+- action · web · features/contacts/mss-contacts · « Rechercher par nom, adresse MSSanté, spécialité... »
+- action · web · features/contacts/mss-contacts · « Retirer cette adresse »
+- action · web · features/contacts/mss-contacts · « Retirer des favoris »
+- action · web · features/contacts/mss-contacts · « Retirer l'étiquette »
+- action · web · features/contacts/mss-contacts · « Récents »
+- action · web · features/contacts/mss-contacts · « Réinitialiser »
+- action · web · features/contacts/mss-contacts · « Sans adresse MSSanté »
+- action · web · features/contacts/mss-contacts · « Sans adresse MSSanté … »
+- action · web · features/contacts/mss-contacts · « Spécialité »
+- action · web · features/contacts/mss-contacts · « Structure »
+- action · web · features/contacts/mss-contacts · « Structures … »
+- action · web · features/contacts/mss-contacts · « Supprimer le contact »
+- action · web · features/contacts/mss-contacts · « Supprimer le groupe "…" ? »
+- action · web · features/contacts/mss-contacts · « Tous »
+- action · web · features/contacts/mss-contacts · « Tous les contacts … »
+- action · web · features/contacts/mss-contacts · « Téléphone direct / secrétariat »
+- action · web · features/contacts/mss-contacts · « Ville »
+- action · web · features/contacts/mss-contacts · « prenom.nom@medecin.mssante.fr »
+- action · web · features/contacts/mss-contacts · « Écrire un message »
+- action · web · features/contacts/mss-contacts · « Établissement / Organisation »
+- action · web · features/contacts/mss-contacts · « Êtes-vous sûr de vouloir supprimer ce contact ? »
+- erreur · web · features/contacts/mss-contacts · « Adresse invalide : saisissez une adresse électronique complète (exemple : prenom.nom@medecin.mssante.fr). »
+- erreur · web · features/contacts/mss-contacts · « Aucune adresse MSSanté : ce contact ne peut pas recevoir de message. »
+- erreur · web · features/contacts/mss-contacts · « Copie impossible : sélectionnez l'adresse à la main »
+- erreur · web · features/contacts/mss-contacts · « Fichier vCard invalide ou illisible »
+- erreur · web · features/contacts/mss-contacts · « Les modifications de cette fiche ne sont pas enregistrées. »
+- erreur · web · features/contacts/mss-contacts · « Échec de l'export du carnet d'adresses »
+- action · mobile · contacts/contacts · « (sans libellé lisible : contacts-back) »
+- action · mobile · contacts/contacts · « (sans libellé lisible : contacts-alpha-) »
+- action · mobile · contacts/contacts · « (sans libellé lisible : ?) »
+- action · mobile · contacts/contacts · « (sans libellé lisible : group-delete-) »
+- action · mobile · contacts/contacts · « … … contact(s) »
+- action · mobile · contacts/contacts · « Abandonner »
+- action · mobile · contacts/contacts · « Abandonner les modifications ? »
+- action · mobile · contacts/contacts · « Adresse MSSanté »
+- action · mobile · contacts/contacts · « Adresse par défaut : … »
+- action · mobile · contacts/contacts · « Ajouter une adresse MSSanté »
+- action · mobile · contacts/contacts · « Annuaire »
+- action · mobile · contacts/contacts · « Annuaire national »
+- action · mobile · contacts/contacts · « Annuaire · … »
+- action · mobile · contacts/contacts · « Aucune — proposer toutes les adresses »
+- action · mobile · contacts/contacts · « Code postal »
+- action · mobile · contacts/contacts · « Contact sans nom »
+- action · mobile · contacts/contacts · « Contact sans nom Contact sans nom … … … »
+- action · mobile · contacts/contacts · « Continuer la saisie »
+- action · mobile · contacts/contacts · « Copier … »
+- action · mobile · contacts/contacts · « Créer »
+- action · mobile · contacts/contacts · « Créer un contact »
+- action · mobile · contacts/contacts · « Créer un groupe »
+- action · mobile · contacts/contacts · « Enregistrer »
+- action · mobile · contacts/contacts · « Favori »
+- action · mobile · contacts/contacts · « Favoris »
+- action · mobile · contacts/contacts · « Groupes »
+- action · mobile · contacts/contacts · « Importer dans mon carnet »
+- action · mobile · contacts/contacts · « Modifier »
+- action · mobile · contacts/contacts · « Nom »
+- action · mobile · contacts/contacts · « Nom du groupe »
+- action · mobile · contacts/contacts · « Notes »
+- action · mobile · contacts/contacts · « Nouveau contact »
+- action · mobile · contacts/contacts · « Nouveau groupe »
+- action · mobile · contacts/contacts · « Organisation »
+- action · mobile · contacts/contacts · « Par défaut »
+- action · mobile · contacts/contacts · « Patient »
+- action · mobile · contacts/contacts · « Possède une adresse MSSanté »
+- action · mobile · contacts/contacts · « Pro »
+- action · mobile · contacts/contacts · « Profession »
+- action · mobile · contacts/contacts · « Professionnel »
+- action · mobile · contacts/contacts · « Prénom »
+- action · mobile · contacts/contacts · « RPPS »
+- action · mobile · contacts/contacts · « Rechercher »
+- action · mobile · contacts/contacts · « Rechercher un contact »
+- action · mobile · contacts/contacts · « Renommer »
+- action · mobile · contacts/contacts · « Retirer … »
+- action · mobile · contacts/contacts · « Retirer des favoris »
+- action · mobile · contacts/contacts · « Retour au carnet »
+- action · mobile · contacts/contacts · « Récents »
+- action · mobile · contacts/contacts · « Réessayer »
+- action · mobile · contacts/contacts · « Réinitialiser »
+- action · mobile · contacts/contacts · « Sans adresse MSSanté »
+- action · mobile · contacts/contacts · « Sans adresse MSSanté · … »
+- action · mobile · contacts/contacts · « Spécialité »
+- action · mobile · contacts/contacts · « Structure »
+- action · mobile · contacts/contacts · « Structure / organisation »
+- action · mobile · contacts/contacts · « Supprimer »
+- action · mobile · contacts/contacts · « Supprimer le contact »
+- action · mobile · contacts/contacts · « Tous »
+- action · mobile · contacts/contacts · « Tous types »
+- action · mobile · contacts/contacts · « Toutes »
+- action · mobile · contacts/contacts · « Téléphone »
+- action · mobile · contacts/contacts · « Ville »
+- action · mobile · contacts/contacts · « Écrire un message »
+- action · mobile · contacts/contacts · « Écrire à quelle adresse ? »
+- erreur · mobile · contacts/contacts · « Adresse invalide : ce n'est pas une adresse électronique. »
+- erreur · mobile · contacts/contacts · « Impossible de charger le carnet de contacts. »
+- erreur · mobile · contacts/contacts · « Impossible de copier l'adresse. »
+- erreur · mobile · contacts/contacts · « Impossible de modifier le favori. »
+- erreur · mobile · contacts/contacts · « Les groupes système ne sont pas modifiables. »
+- erreur · mobile · contacts/contacts · « Supprimer le groupe « … » ? Les contacts ne sont pas supprimés. »
+- erreur · mobile · core/utils/directory-search · « Les caractères , | $ \ ne sont pas acceptés dans une recherche de l'annuaire. »
+- scénario E2E-CONTACT-001
+- scénario E2E-CONTACT-002
+- scénario E2E-CONTACT-003
+- scénario E2E-CONTACT-004
+- scénario E2E-CONTACT-005
+
+## Dossier Weda — 26 manquants
+- action · web · features/mail/components/weda-import/weda-import · « (sans libellé lisible : weda-import-postit-recipient-) »
+- action · web · features/mail/components/weda-import/weda-import · « …, naissance : … »
+- action · web · features/mail/components/weda-import/weda-import · « Ajouter un post-it »
+- action · web · features/mail/components/weda-import/weda-import · « Classification »
+- action · web · features/mail/components/weda-import/weda-import · « Commentaire »
+- action · web · features/mail/components/weda-import/weda-import · « Date de naissance (facultative) »
+- action · web · features/mail/components/weda-import/weda-import · « Destination »
+- action · web · features/mail/components/weda-import/weda-import · « Importer »
+- action · web · features/mail/components/weda-import/weda-import · « Importer dans le dossier patient »
+- action · web · features/mail/components/weda-import/weda-import · « Le message en PDF »
+- action · web · features/mail/components/weda-import/weda-import · « Message du post-it »
+- action · web · features/mail/components/weda-import/weda-import · « Niveau du post-it »
+- action · web · features/mail/components/weda-import/weda-import · « Nom »
+- action · web · features/mail/components/weda-import/weda-import · « Prénom »
+- action · web · features/mail/components/weda-import/weda-import · « Rechercher »
+- action · web · features/mail/components/weda-import/weda-import · « Sans classification »
+- action · web · features/mail/components/weda-import/weda-import · « Titre dans le dossier »
+- erreur · web · features/mail/components/weda-import/weda-imports · « L'import dans Weda a échoué. … »
+- erreur · web · features/mail/components/weda-import/weda-imports · « Weda a refusé l'import : vous n'avez pas accès à ce dossier patient. »
+- action · web · features/mail/components/weda-patient-panel/weda-patient-panel · « Ouvrir »
+- action · web · features/mail/components/weda-patient-panel/weda-patient-panel · « Ouvrir le dossier »
+- erreur · web · features/mail/components/weda-patient-panel/weda-patient-panel · « Le dossier n'a pas pu être ouvert dans Weda. »
+- scénario E2E-WEDA-001
+- scénario E2E-WEDA-002
+- scénario E2E-WEDA-003
+- scénario E2E-WEDA-004
+
+## Général — 110 manquants
+- erreur · web · core/utils/problem-detailss · « Accès refusé. Vous n'avez pas les droits nécessaires. »
+- erreur · web · core/utils/problem-detailss · « Erreur lors de l'envoi du message »
+- erreur · web · core/utils/problem-detailss · « Le document n'a pas pu partir avec ses données structurées. Rien n'est parti. »
+- erreur · web · core/utils/problem-detailss · « Service temporairement indisponible. Veuillez patienter. »
+- erreur · web · core/utils/problem-detailss · « Session expirée. Veuillez vous reconnecter. »
+- action · web · features/layout/mss-layout · « Comptes »
+- action · web · features/layout/mss-layout · « Contacts »
+- action · web · features/layout/mss-layout · « Journal d'audit »
+- action · web · features/layout/mss-layout · « Messagerie »
+- action · web · features/layout/mss-layout · « Modèles »
+- action · web · features/layout/mss-layout · « Paramètres »
+- action · web · features/layout/mss-layout · « Patient »
+- action · web · features/layout/mss-layout · « Réduire / Agrandir »
+- action · web · features/layout/mss-layout · « Tableau de bord »
+- action · web · ui/error-reference/error-reference · « Copier »
+- action · web · ui/error-reference/error-reference · « Copié »
+- erreur · mobile · core/utils/http-error · « L'envoi du message a échoué. »
+- action · mobile · shared/error-reference/error-reference · « Copier »
+- action · mobile · shared/error-reference/error-reference · « Copié »
+- action · mobile · tabs/tabs · « Accueil »
+- action · mobile · tabs/tabs · « Messages »
+- action · mobile · tabs/tabs · « Paramètres »
+- action · mobile · tabs/tabs · « Patients »
+- erreur · web · serveur/AccountController · « Messagerie déjà rattachée »
+- erreur · mobile · serveur/AccountController · « Messagerie déjà rattachée »
+- erreur · web · serveur/AccountController · « Cette messagerie est déjà rattachée à votre compte. »
+- erreur · mobile · serveur/AccountController · « Cette messagerie est déjà rattachée à votre compte. »
+- erreur · web · serveur/AccountController · « L'identité présentée n'est pas celle de ce compte. »
+- erreur · mobile · serveur/AccountController · « L'identité présentée n'est pas celle de ce compte. »
+- erreur · web · serveur/AccountController · « Cette messagerie n'est pas publiée à votre nom dans l'Annuaire Santé. »
+- erreur · mobile · serveur/AccountController · « Cette messagerie n'est pas publiée à votre nom dans l'Annuaire Santé. »
+- erreur · web · serveur/AccountController · « The MSSanté server refused the supplied credentials. »
+- erreur · mobile · serveur/AccountController · « The MSSanté server refused the supplied credentials. »
+- erreur · web · serveur/AssistantController · « L'assistant IA ne peut pas changer son propre accès. »
+- erreur · mobile · serveur/AssistantController · « L'assistant IA ne peut pas changer son propre accès. »
+- erreur · web · serveur/ContactController · « Requête invalide — champs refusés : …. »
+- erreur · mobile · serveur/ContactController · « Requête invalide — champs refusés : …. »
+- erreur · web · serveur/MailAssignmentController · « Cette personne n'est pas rattachée à la boîte, ou son accès a été retiré. »
+- erreur · mobile · serveur/MailAssignmentController · « Cette personne n'est pas rattachée à la boîte, ou son accès a été retiré. »
+- erreur · web · serveur/MailAssignmentController · « Ce message ne peut pas être attribué : il n'a pas d'identifiant. »
+- erreur · mobile · serveur/MailAssignmentController · « Ce message ne peut pas être attribué : il n'a pas d'identifiant. »
+- erreur · web · serveur/MailController · « La messagerie est momentanément indisponible : … message(s) sur … »
+- erreur · mobile · serveur/MailController · « La messagerie est momentanément indisponible : … message(s) sur … »
+- erreur · web · serveur/MailHandlingController · « Ce message ne peut pas être suivi : il n'a pas d'identifiant. »
+- erreur · mobile · serveur/MailHandlingController · « Ce message ne peut pas être suivi : il n'a pas d'identifiant. »
+- erreur · web · serveur/MailSendInvalidException · « Le message ne respecte pas les règles d'envoi : il n'est pas parti. »
+- erreur · mobile · serveur/MailSendInvalidException · « Le message ne respecte pas les règles d'envoi : il n'est pas parti. »
+- erreur · web · serveur/MailSendRefusedException · « Le serveur de messagerie a refusé le message, qui n'est pas parti : vérifiez les destinataires. »
+- erreur · mobile · serveur/MailSendRefusedException · « Le serveur de messagerie a refusé le message, qui n'est pas parti : vérifiez les destinataires. »
+- erreur · web · serveur/MailboxTrackingStartInFutureException · « La date de début du suivi ne peut pas être dans le futur. »
+- erreur · mobile · serveur/MailboxTrackingStartInFutureException · « La date de début du suivi ne peut pas être dans le futur. »
+- erreur · web · serveur/MailSendRules · « Une adresse ou un nom de destinataire est invalide. »
+- erreur · mobile · serveur/MailSendRules · « Une adresse ou un nom de destinataire est invalide. »
+- erreur · web · serveur/MailSendRules · « Un identifiant de message (Message-ID, In-Reply-To, References) est invalide. »
+- erreur · mobile · serveur/MailSendRules · « Un identifiant de message (Message-ID, In-Reply-To, References) est invalide. »
+- erreur · web · serveur/MailSendRules · « Le type d'une pièce jointe est invalide. »
+- erreur · mobile · serveur/MailSendRules · « Le type d'une pièce jointe est invalide. »
+- erreur · web · serveur/MailSendRules · « Une pièce jointe n'a pas de contenu : rien n'est parti. »
+- erreur · mobile · serveur/MailSendRules · « Une pièce jointe n'a pas de contenu : rien n'est parti. »
+- erreur · web · serveur/AiConversationStateManager · « La conversation n'a pas pu être créée. »
+- erreur · mobile · serveur/AiConversationStateManager · « La conversation n'a pas pu être créée. »
+- erreur · web · serveur/AnnuaireSanteService · « Les caractères , | $ \ ne sont pas acceptés dans une recherche de l'annuaire. »
+- erreur · mobile · serveur/AnnuaireSanteService · « Les caractères , | $ \ ne sont pas acceptés dans une recherche de l'annuaire. »
+- erreur · web · serveur/DirectorySearchEngine · « L'annuaire santé est momentanément indisponible. »
+- erreur · mobile · serveur/DirectorySearchEngine · « L'annuaire santé est momentanément indisponible. »
+- erreur · web · serveur/LdapAnnuaireSanteService · « L'annuaire santé est momentanément indisponible. »
+- erreur · mobile · serveur/LdapAnnuaireSanteService · « L'annuaire santé est momentanément indisponible. »
+- erreur · web · serveur/BackgroundSyncService · « La synchronisation a échoué. Elle reprendra au prochain cycle. »
+- erreur · mobile · serveur/BackgroundSyncService · « La synchronisation a échoué. Elle reprendra au prochain cycle. »
+- erreur · web · serveur/CdaParsingService · « L'archive de documents n'a pas pu être lue (cause technique). »
+- erreur · mobile · serveur/CdaParsingService · « L'archive de documents n'a pas pu être lue (cause technique). »
+- erreur · web · serveur/ConversationService · « Le message cité n'est pas disponible hors ligne : décochez « Inclure le message d'origine » pour répondre sans citation. »
+- erreur · mobile · serveur/ConversationService · « Le message cité n'est pas disponible hors ligne : décochez « Inclure le message d'origine » pour répondre sans citation. »
+- erreur · web · serveur/FolderActionService · « Cette action a expiré. Actualisez le dossier. »
+- erreur · mobile · serveur/FolderActionService · « Cette action a expiré. Actualisez le dossier. »
+- erreur · web · serveur/IheXdmEnvelopeService · « Le document n'a pas pu être préparé pour l'envoi : une donnée est manquante ou invalide. Rien n'est parti. »
+- erreur · mobile · serveur/IheXdmEnvelopeService · « Le document n'a pas pu être préparé pour l'envoi : une donnée est manquante ou invalide. Rien n'est parti. »
+- erreur · web · serveur/ImapConnectionService · « Erreur de communication avec le serveur de messagerie. Connexion interrompue. »
+- erreur · mobile · serveur/ImapConnectionService · « Erreur de communication avec le serveur de messagerie. Connexion interrompue. »
+- erreur · web · serveur/MailServerDiscovery · « L'email ne peut pas être vide ou null. »
+- erreur · mobile · serveur/MailServerDiscovery · « L'email ne peut pas être vide ou null. »
+- erreur · web · serveur/MailServerResolver · « L'email ne peut pas être vide ou null. »
+- erreur · mobile · serveur/MailServerResolver · « L'email ne peut pas être vide ou null. »
+- erreur · web · serveur/MailboxQuotaService · « Lecture du quota impossible : la boîte de messagerie est momentanément indisponible. »
+- erreur · mobile · serveur/MailboxQuotaService · « Lecture du quota impossible : la boîte de messagerie est momentanément indisponible. »
+- erreur · web · serveur/MdnService · « Adresse d'accusé de lecture invalide. »
+- erreur · mobile · serveur/MdnService · « Adresse d'accusé de lecture invalide. »
+- erreur · web · serveur/OutgoingMailService · « Une pièce jointe reprise d'un message n'a pas pu être relue : rien n'est parti. »
+- erreur · mobile · serveur/OutgoingMailService · « Une pièce jointe reprise d'un message n'a pas pu être relue : rien n'est parti. »
+- erreur · web · serveur/OutgoingMailService · « Le serveur de messagerie ne répond pas : la pièce jointe d'origine n'a pas pu être relue. »
+- erreur · mobile · serveur/OutgoingMailService · « Le serveur de messagerie ne répond pas : la pièce jointe d'origine n'a pas pu être relue. »
+- erreur · web · serveur/SpellingCorrectionService · « La correction n'est pas disponible pour le moment. »
+- erreur · mobile · serveur/SpellingCorrectionService · « La correction n'est pas disponible pour le moment. »
+- erreur · web · serveur/PscTokenProvider · « Le jeton Pro Santé Connect n'a pas pu être obtenu auprès du proxy d'authentification. »
+- erreur · mobile · serveur/PscTokenProvider · « Le jeton Pro Santé Connect n'a pas pu être obtenu auprès du proxy d'authentification. »
+- erreur · web · serveur/PscTokenProvider · « La session Pro Santé Connect a expiré. Reconnectez-vous. »
+- erreur · mobile · serveur/PscTokenProvider · « La session Pro Santé Connect a expiré. Reconnectez-vous. »
+- erreur · web · serveur/ContactRepository · « Ce contact existe déjà dans la boîte. »
+- erreur · mobile · serveur/ContactRepository · « Ce contact existe déjà dans la boîte. »
+- erreur · web · serveur/PostgresTenantRegistryClient · « Ce RPPS est déjà rattaché à un autre compte d'authentification. »
+- erreur · mobile · serveur/PostgresTenantRegistryClient · « Ce RPPS est déjà rattaché à un autre compte d'authentification. »
+- erreur · web · serveur/PostgresTenantRegistryClient · « La messagerie … est déjà rattachée à ce compte. »
+- erreur · mobile · serveur/PostgresTenantRegistryClient · « La messagerie … est déjà rattachée à ce compte. »
+- erreur · web · serveur/PostgresTenantRegistryClient · « Rattachement introuvable après une course perdue : la contrainte touchée »
+- erreur · mobile · serveur/PostgresTenantRegistryClient · « Rattachement introuvable après une course perdue : la contrainte touchée »
+- erreur · web · serveur/PostgresTenantRegistryClient · « Le registre des tenants n'est pas configuré (TenantRegistry:ConnectionString vide). »
+- erreur · mobile · serveur/PostgresTenantRegistryClient · « Le registre des tenants n'est pas configuré (TenantRegistry:ConnectionString vide). »
+- erreur · web · serveur/PostgresTenantRegistryClient · « Le registre n'a pas répondu dans le budget imparti (…). »
+- erreur · mobile · serveur/PostgresTenantRegistryClient · « Le registre n'a pas répondu dans le budget imparti (…). »
+- scénario E2E-ERROR-001
+
+## Lire et trier — 312 manquants
+- action · web · features/mail/components/duplicate-cleanup-dialog/duplicate-cleanup-dialog · « (en cours) »
+- action · web · features/mail/components/duplicate-cleanup-dialog/duplicate-cleanup-dialog · « Aucun doublon à nettoyer dans ce cluster. »
+- action · web · features/mail/components/duplicate-cleanup-dialog/duplicate-cleanup-dialog · « Chargement du cluster... »
+- action · web · features/mail/components/duplicate-cleanup-dialog/duplicate-cleanup-dialog · « DOUBLON »
+- action · web · features/mail/components/duplicate-cleanup-dialog/duplicate-cleanup-dialog · « Impossible de supprimer l'email actuellement consulté »
+- action · web · features/mail/components/duplicate-cleanup-dialog/duplicate-cleanup-dialog · « J'ai compris — supprimer définitivement »
+- action · web · features/mail/components/duplicate-cleanup-dialog/duplicate-cleanup-dialog · « Nettoyer les doublons »
+- action · web · features/mail/components/duplicate-cleanup-dialog/duplicate-cleanup-dialog · « ORIGINAL »
+- action · web · features/mail/components/duplicate-cleanup-dialog/duplicate-cleanup-dialog · « Supprimer tous les doublons (garder l'original) »
+- action · web · features/mail/components/duplicate-cleanup-dialog/duplicate-cleanup-dialog · « Supprimer tous les doublons listés »
+- erreur · web · features/mail/components/duplicate-cleanup-dialog/duplicate-cleanup-dialog · « Impossible de charger le cluster de doublons. »
+- erreur · web · features/mail/components/duplicate-cleanup-dialog/duplicate-cleanup-dialog · « Impossible de supprimer un email. Rafraîchis et réessaie. »
+- erreur · web · features/mail/components/duplicate-cleanup-dialog/duplicate-cleanup-dialog · « Impossible de supprimer un ou plusieurs emails. Rafraîchis et réessaie. »
+- action · web · features/mail/components/mail-attachment/mail-attachment · « … … Ko »
+- action · web · features/mail/components/mail-attachment/mail-attachment · « … … Mo »
+- action · web · features/mail/components/mail-attachment/mail-attachment · « Afficher les … pièces jointes »
+- action · web · features/mail/components/mail-attachment/mail-attachment · « Document médical »
+- action · web · features/mail/components/mail-attachment/mail-attachment · « Tout télécharger (ZIP) »
+- action · web · features/mail/components/mail-attachment/mail-attachment · « Télécharger »
+- action · web · features/mail/components/mail-body/mail-body · « … anomalie »
+- action · web · features/mail/components/mail-body/mail-body · « … anomalies »
+- action · web · features/mail/components/mail-body/mail-body · « Biologie »
+- action · web · features/mail/components/mail-body/mail-body · « CDA structuré »
+- action · web · features/mail/components/mail-body/mail-body · « Document »
+- action · web · features/mail/components/mail-body/mail-body · « Mail »
+- action · web · features/mail/components/mail-body/mail-body · « PDF »
+- action · web · features/mail/components/mail-body/mail-body · « Télécharger »
+- action · web · features/mail/components/mail-body/mail-body · « ✓ Rattaché »
+- erreur · web · features/mail/components/mail-body/mail-body · « Impossible de charger le PDF. »
+- action · web · features/mail/components/mail-detail/mail-detail · « (sans libellé lisible : move-to-) »
+- action · web · features/mail/components/mail-detail/mail-detail · « (sans libellé lisible : attachment-banner-trigger-) »
+- action · web · features/mail/components/mail-detail/mail-detail · « … attribués à une autre personne »
+- action · web · features/mail/components/mail-detail/mail-detail · « … et … … »
+- action · web · features/mail/components/mail-detail/mail-detail · « … ignorés »
+- action · web · features/mail/components/mail-detail/mail-detail · « … messages marqués comme lus »
+- action · web · features/mail/components/mail-detail/mail-detail · « … messages supprimés »
+- action · web · features/mail/components/mail-detail/mail-detail · « … restent à traiter : compte rendu à acquitter »
+- action · web · features/mail/components/mail-detail/mail-detail · « Accepter »
+- action · web · features/mail/components/mail-detail/mail-detail · « Accusé de lecture envoyé. »
+- action · web · features/mail/components/mail-detail/mail-detail · « Accusé de lecture non envoyé. »
+- action · web · features/mail/components/mail-detail/mail-detail · « Afficher le HTML »
+- action · web · features/mail/components/mail-detail/mail-detail · « Afficher le texte brut »
+- action · web · features/mail/components/mail-detail/mail-detail · « Annuler et remplacer »
+- action · web · features/mail/components/mail-detail/mail-detail · « Changer de patient »
+- action · web · features/mail/components/mail-detail/mail-detail · « Chargement du message... »
+- action · web · features/mail/components/mail-detail/mail-detail · « Consulter et nettoyer les doublons »
+- action · web · features/mail/components/mail-detail/mail-detail · « Conversation »
+- action · web · features/mail/components/mail-detail/mail-detail · « Corriger le patient »
+- action · web · features/mail/components/mail-detail/mail-detail · « Demande de suppression de « … » »
+- action · web · features/mail/components/mail-detail/mail-detail · « Demande reçue le …. »
+- action · web · features/mail/components/mail-detail/mail-detail · « Doublon »
+- action · web · features/mail/components/mail-detail/mail-detail · « Déplacer vers »
+- action · web · features/mail/components/mail-detail/mail-detail · « EML »
+- action · web · features/mail/components/mail-detail/mail-detail · « Envoyer l'accusé »
+- action · web · features/mail/components/mail-detail/mail-detail · « Exporter »
+- action · web · features/mail/components/mail-detail/mail-detail · « Format non prévisualisable. »
+- action · web · features/mail/components/mail-detail/mail-detail · « Imprimer »
+- action · web · features/mail/components/mail-detail/mail-detail · « L'accusé de lecture a déjà reçu une réponse. »
+- action · web · features/mail/components/mail-detail/mail-detail · « L'accusé de lecture n'a pas pu être traité. »
+- action · web · features/mail/components/mail-detail/mail-detail · « L'expéditeur a demandé un accusé de lecture. »
+- action · web · features/mail/components/mail-detail/mail-detail · « La messagerie est momentanément injoignable : le message n'a pas été …. Réessayez dans un instant. »
+- action · web · features/mail/components/mail-detail/mail-detail · « Le message d'origine n'a pas pu être chargé : réessayez. »
+- action · web · features/mail/components/mail-detail/mail-detail · « Le message n'a pas pu être …. Réessayez ; si l'échec se répète, contactez le support. »
+- action · web · features/mail/components/mail-detail/mail-detail · « Masquer »
+- action · web · features/mail/components/mail-detail/mail-detail · « Ne pas envoyer »
+- action · web · features/mail/components/mail-detail/mail-detail · « Plus d'actions »
+- action · web · features/mail/components/mail-detail/mail-detail · « Quitter le plein écran »
+- action · web · features/mail/components/mail-detail/mail-detail · « Refuser »
+- action · web · features/mail/components/mail-detail/mail-detail · « Rejeter »
+- action · web · features/mail/components/mail-detail/mail-detail · « Retirer le signalement »
+- action · web · features/mail/components/mail-detail/mail-detail · « Retour au message »
+- action · web · features/mail/components/mail-detail/mail-detail · « Répondre »
+- action · web · features/mail/components/mail-detail/mail-detail · « Répondre à tous »
+- action · web · features/mail/components/mail-detail/mail-detail · « Signaler »
+- action · web · features/mail/components/mail-detail/mail-detail · « Suppression refusée « … » — »
+- action · web · features/mail/components/mail-detail/mail-detail · « Suppression validée « … » — »
+- action · web · features/mail/components/mail-detail/mail-detail · « Supprimer »
+- action · web · features/mail/components/mail-detail/mail-detail · « Synthèse IA »
+- action · web · features/mail/components/mail-detail/mail-detail · « Transférer »
+- action · web · features/mail/components/mail-detail/mail-detail · « ce document n'est plus visible dans la consolidation patient. »
+- action · web · features/mail/components/mail-detail/mail-detail · « ce document reste visible dans la consolidation patient. »
+- action · web · features/mail/components/mail-detail/mail-detail · « destinataires »
+- action · web · features/mail/components/mail-detail/mail-detail · « reçue le … »
+- action · web · features/mail/components/mail-detail/mail-detail · « — accepter masque le document du dossier patient. »
+- erreur · web · features/mail/components/mail-detail/mail-detail · « L'accusé de lecture n'a pas pu être traité. »
+- erreur · web · features/mail/components/mail-detail/mail-detail · « Signalé à la réception comme déjà reçu : consultez l'original, puis confirmez ou rejetez. »
+- action · web · features/mail/components/mail-folder-item/mail-folder-item · « (sans libellé lisible : folder-action-) »
+- action · web · features/mail/components/mail-folder-item/mail-folder-item · « Créer un sous-dossier »
+- action · web · features/mail/components/mail-folder-item/mail-folder-item · « Options du dossier »
+- action · web · features/mail/components/mail-folder-item/mail-folder-item · « Renommer »
+- action · web · features/mail/components/mail-folder-item/mail-folder-item · « Réduire »
+- action · web · features/mail/components/mail-folder-item/mail-folder-item · « Supprimer »
+- action · web · features/mail/components/mail-folder-list/mail-folder-list · « Actualiser les dossiers »
+- action · web · features/mail/components/mail-folder-list/mail-folder-list · « Annuler la création »
+- action · web · features/mail/components/mail-folder-list/mail-folder-list · « Créer le dossier »
+- action · web · features/mail/components/mail-folder-list/mail-folder-list · « Nom du dossier »
+- action · web · features/mail/components/mail-folder-list/mail-folder-list · « Non lus »
+- action · web · features/mail/components/mail-folder-list/mail-folder-list · « Nouveau dossier »
+- action · web · features/mail/components/mail-folder-list/mail-folder-list · « Nouveau message »
+- action · web · features/mail/components/mail-folder-list/mail-folder-list · « À traiter »
+- action · web · features/mail/components/mail-header/mail-header · « … ans »
+- action · web · features/mail/components/mail-header/mail-header · « (sans objet) »
+- action · web · features/mail/components/mail-header/mail-header · « (sans objet) Inconnu »
+- action · web · features/mail/components/mail-header/mail-header · « Attente confrère »
+- action · web · features/mail/components/mail-header/mail-header · « Attente patient »
+- action · web · features/mail/components/mail-header/mail-header · « Brouillon »
+- action · web · features/mail/components/mail-header/mail-header · « DOUBLON »
+- action · web · features/mail/components/mail-header/mail-header · « Hier »
+- action · web · features/mail/components/mail-header/mail-header · « Inconnu »
+- action · web · features/mail/components/mail-header/mail-header · « Marquer non lu »
+- action · web · features/mail/components/mail-header/mail-header · « Ouvrir en conversation »
+- action · web · features/mail/components/mail-header/mail-header · « PATIENT Patient inconnu »
+- action · web · features/mail/components/mail-header/mail-header · « Patient inconnu »
+- action · web · features/mail/components/mail-header/mail-header · « Remettre à traiter »
+- action · web · features/mail/components/mail-header/mail-header · « Retirer le drapeau »
+- action · web · features/mail/components/mail-header/mail-header · « SUPPRESSION DEMANDÉE »
+- action · web · features/mail/components/mail-header/mail-header · « Supprimer »
+- action · web · features/mail/components/mail-header/mail-header · « Sélectionner le message »
+- action · web · features/mail/components/mail-header/mail-header · « [ANNULÉ] »
+- erreur · web · features/mail/components/mail-header/mail-header · « … documents médicaux font l'objet d'une demande de suppression — ouvrir le message pour accepter ou refuser. »
+- erreur · web · features/mail/components/mail-header/mail-header · « Doublon potentiel d'un document CDA déjà reçu — ouvrir le message pour confirmer ou rejeter le signalement. »
+- erreur · web · features/mail/components/mail-header/mail-header · « Une demande de suppression a été reçue pour ce document — ouvrir le message pour accepter ou refuser. »
+- action · web · features/mail/components/mail-list/mail-list · « Déplacer »
+- action · web · features/mail/components/mail-list/mail-list · « Déplacer vers »
+- action · web · features/mail/components/mail-list/mail-list · « Favori »
+- action · web · features/mail/components/mail-list/mail-list · « Fermer la recherche »
+- action · web · features/mail/components/mail-list/mail-list · « IA »
+- action · web · features/mail/components/mail-list/mail-list · « Lu »
+- action · web · features/mail/components/mail-list/mail-list · « Lus »
+- action · web · features/mail/components/mail-list/mail-list · « Mode sélection »
+- action · web · features/mail/components/mail-list/mail-list · « Non lu »
+- action · web · features/mail/components/mail-list/mail-list · « Non lus »
+- action · web · features/mail/components/mail-list/mail-list · « Page précédente »
+- action · web · features/mail/components/mail-list/mail-list · « Page suivante »
+- action · web · features/mail/components/mail-list/mail-list · « Plus d'actions sur la liste »
+- action · web · features/mail/components/mail-list/mail-list · « Rechercher »
+- action · web · features/mail/components/mail-list/mail-list · « Retirer le filtre « En retard » »
+- action · web · features/mail/components/mail-list/mail-list · « Retirer le filtre « Non affecté » »
+- action · web · features/mail/components/mail-list/mail-list · « Sans étoile »
+- action · web · features/mail/components/mail-list/mail-list · « Supprimer »
+- action · web · features/mail/components/mail-list/mail-list · « Traiter les … message… affiché… »
+- action · web · features/mail/components/mail-list/mail-list · « Traiter les … message… de la vue »
+- action · web · features/mail/components/mail-list/mail-list · « Traiter les messages de la vue »
+- erreur · web · features/mail/components/mail-list/mail-list · « Analyse des documents momentanément indisponible. Les documents seront rattachés dès le rétablissement du service. »
+- erreur · web · features/mail/components/mail-list/mail-list · « La liste des messages est momentanément indisponible. »
+- erreur · web · features/mail/components/mail-list/mail-list · « Messagerie momentanément indisponible. Les documents seront rattachés dès son rétablissement. »
+- erreur · web · features/mail/components/mail-list/mail-list · « Traitement des documents momentanément indisponible. Votre messagerie fonctionne ; les documents seront analysés dès le rétablissement du service. »
+- erreur · web · features/mail/components/mail-read-only-view/mail-read-only-view · « Impossible de charger le PDF. »
+- action · web · features/mail/components/mail-side-panel/mail-side-panel · « (sans libellé lisible : mail-rail-icon-) »
+- action · web · features/mail/components/mail-side-panel/mail-side-panel · « Afficher le panneau »
+- action · web · features/mail/components/mail-side-panel/mail-side-panel · « Doublon potentiel »
+- action · web · features/mail/components/mail-side-panel/mail-side-panel · « Masquer le panneau »
+- action · web · features/mail/components/mail-side-panel/mail-side-panel · « Patient »
+- action · web · features/mail/components/mail-side-panel/mail-side-panel · « Traitement »
+- action · web · features/mail/components/mail-tag/mail-tag · « Ajouter une étiquette »
+- action · web · features/mail/components/mail-tag/mail-tag · « Annuler l'ajout »
+- action · web · features/mail/components/mail-tag/mail-tag · « Créer le tag « … » »
+- action · web · features/mail/components/mail-tag/mail-tag · « Nom du tag... »
+- action · web · features/mail/components/mail-tag/mail-tag · « Retirer l'étiquette »
+- erreur · web · features/mail/components/mail-tag/mail-tag · « Le tag n'a pas pu être posé. »
+- action · web · features/mail/components/medical-html-frame/medical-html-frame · « Afficher les images »
+- action · web · features/mail/mss-mail · « Acquitter »
+- action · web · features/mail/mss-mail · « Confirmer »
+- action · web · features/mail/mss-mail · « Fermer l'avis »
+- action · web · features/mail/mss-mail · « Réessayer »
+- action · web · features/mail/mss-mail · « Voir les résultats à acquitter »
+- erreur · web · features/mail/mss-mail · « La messagerie est momentanément indisponible. »
+- erreur · web · features/mail/mss-mail · « Les dossiers de la messagerie sont momentanément indisponibles. »
+- action · web · features/mail/services/folder-actions · « Tout marquer comme lu »
+- action · web · features/mail/services/folder-actions · « Tout marquer comme traité »
+- erreur · web · features/mail/services/mail-state · « Le choix du compteur n'a pas pu être enregistré. »
+- erreur · web · features/mail/services/mail-state · « Le choix du filtre n'a pas pu être enregistré. »
+- action · mobile · features/mail/components/inbox-tag-chips/inbox-tag-chips · « (sans libellé lisible : inbox-tag-chip) »
+- action · mobile · features/mail/components/mail-attachment/mail-attachment · « … … Ko »
+- action · mobile · features/mail/components/mail-attachment/mail-attachment · « … … Mo »
+- action · mobile · features/mail/components/mail-attachment/mail-attachment · « Document médical »
+- action · mobile · features/mail/components/mail-attachment/mail-attachment · « Télécharger »
+- action · mobile · features/mail/components/mail-attachment/mail-attachment · « ZIP »
+- action · mobile · features/mail/components/mail-body/mail-body · « Afficher les images »
+- action · mobile · features/mail/components/mail-body/mail-body · « Biologie »
+- action · mobile · features/mail/components/mail-body/mail-body · « Doc … »
+- action · mobile · features/mail/components/mail-body/mail-body · « Document »
+- action · mobile · features/mail/components/mail-body/mail-body · « Mail »
+- action · mobile · features/mail/components/mail-body/mail-body · « OK »
+- action · mobile · features/mail/components/mail-body/mail-body · « Ouvrir »
+- action · mobile · features/mail/components/mail-body/mail-body · « Ouvrir le lien ? »
+- erreur · mobile · features/mail/components/mail-body/mail-body · « Ce lien n'est pas une adresse web sécurisée (https) ni une adresse de messagerie. »
+- action · mobile · features/mail/components/mail-detail/mail-detail · « Ajouter un tag »
+- action · mobile · features/mail/components/mail-detail/mail-detail · « Annuler l'ajout de tag »
+- action · mobile · features/mail/components/mail-detail/mail-detail · « Corriger le patient »
+- action · mobile · features/mail/components/mail-detail/mail-detail · « Créer le tag « … » »
+- action · mobile · features/mail/components/mail-detail/mail-detail · « Envoyer l'accusé »
+- action · mobile · features/mail/components/mail-detail/mail-detail · « Marquer comme lu »
+- action · mobile · features/mail/components/mail-detail/mail-detail · « Marquer comme non lu »
+- action · mobile · features/mail/components/mail-detail/mail-detail · « Ne pas envoyer »
+- action · mobile · features/mail/components/mail-detail/mail-detail · « Nom du tag... »
+- action · mobile · features/mail/components/mail-detail/mail-detail · « Ouvrir la comparaison visuelle »
+- action · mobile · features/mail/components/mail-detail/mail-detail · « Poser une question à l'IA »
+- action · mobile · features/mail/components/mail-detail/mail-detail · « Rattacher pour … »
+- action · mobile · features/mail/components/mail-detail/mail-detail · « Remettre à traiter »
+- action · mobile · features/mail/components/mail-detail/mail-detail · « Retirer l'attribution »
+- action · mobile · features/mail/components/mail-detail/mail-detail · « Retirer le marquage »
+- action · mobile · features/mail/components/mail-detail/mail-detail · « Retirer le tag »
+- action · mobile · features/mail/components/mail-detail/mail-detail · « Supprimer définitivement »
+- action · mobile · features/mail/components/mail-detail/mail-detail · « Synthèse IA »
+- action · mobile · features/mail/components/mail-detail/mail-detail · « Valider le tag »
+- action · mobile · features/mail/components/mail-detail/mail-detail · « Voir en conversation »
+- erreur · mobile · features/mail/components/mail-detail/mail-detail · « L'accusé de lecture a déjà reçu une réponse. »
+- erreur · mobile · features/mail/components/mail-detail/mail-detail · « La suppression n'a pas pu aboutir. »
+- erreur · mobile · features/mail/components/mail-detail/mail-detail · « Le déplacement n'a pas pu aboutir. »
+- erreur · mobile · features/mail/components/mail-detail/mail-detail · « Le marquage n'a pas pu être modifié. »
+- erreur · mobile · features/mail/components/mail-detail/mail-detail · « Le message n'a pas pu être marqué comme lu. »
+- erreur · mobile · features/mail/components/mail-detail/mail-detail · « Le statut lu/non lu n'a pas pu être modifié. »
+- action · mobile · features/mail/components/mail-folder-item/mail-folder-item · « (sans libellé lisible : folder-item-) »
+- action · mobile · features/mail/components/mail-folder-item/mail-folder-item · « (sans libellé lisible : folder-toggle-) »
+- action · mobile · features/mail/components/mail-folder-item/mail-folder-item · « Options du dossier »
+- action · mobile · features/mail/components/mail-folder-list/mail-folder-list · « Actualiser les dossiers »
+- action · mobile · features/mail/components/mail-folder-list/mail-folder-list · « Créer »
+- action · mobile · features/mail/components/mail-folder-list/mail-folder-list · « Nom du dossier »
+- action · mobile · features/mail/components/mail-folder-list/mail-folder-list · « Non lus »
+- action · mobile · features/mail/components/mail-folder-list/mail-folder-list · « Nouveau dossier »
+- action · mobile · features/mail/components/mail-folder-list/mail-folder-list · « Nouveau nom »
+- action · mobile · features/mail/components/mail-folder-list/mail-folder-list · « Nouveau sous-dossier »
+- action · mobile · features/mail/components/mail-folder-list/mail-folder-list · « Renommer »
+- action · mobile · features/mail/components/mail-folder-list/mail-folder-list · « Supprimer »
+- action · mobile · features/mail/components/mail-folder-list/mail-folder-list · « À traiter »
+- action · mobile · features/mail/components/mail-header/mail-header · « Biologie CRITIQUE »
+- action · mobile · features/mail/components/mail-header/mail-header · « Hier (sans objet) »
+- action · mobile · features/mail/components/mail-header/mail-header · « Inconnu »
+- action · mobile · features/mail/components/mail-header/mail-header · « Patient inconnu »
+- action · mobile · features/mail/components/mail-header/mail-header · « À rattacher (…) »
+- action · mobile · features/mail/components/mail-list/mail-list · « Déplacer vers un dossier »
+- action · mobile · features/mail/components/mail-list/mail-list · « Marquer comme non lu »
+- action · mobile · features/mail/components/mail-list/mail-list · « Remettre à traiter »
+- action · mobile · features/mail/components/mail-list/mail-list · « Restaurer »
+- action · mobile · features/mail/components/mail-list/mail-list · « Retirer le drapeau »
+- action · mobile · features/mail/components/mail-list/mail-list · « Supprimer »
+- action · mobile · features/mail/components/mail-list/mail-list · « Supprimer définitivement »
+- erreur · mobile · features/mail/components/mail-list/mail-list · « La suppression n'a pas pu aboutir. »
+- erreur · mobile · features/mail/components/mail-list/mail-list · « Le déplacement n'a pas pu aboutir. »
+- erreur · mobile · features/mail/components/mail-list/mail-list · « Le marquage n'a pas pu être modifié. »
+- erreur · mobile · features/mail/components/mail-list/mail-list · « Le statut lu/non lu n'a pas pu être modifié. »
+- action · mobile · features/mail/components/medical-html-frame/medical-html-frame · « Afficher les images »
+- action · mobile · features/mail/services/folder-action · « Confirmer »
+- action · mobile · features/mail/services/folder-action · « Voir les résultats à acquitter »
+- erreur · mobile · features/mail/services/folder-action · « Impossible de vérifier le dossier. »
+- action · mobile · features/mail/services/folder-actions · « Tout marquer comme lu »
+- action · mobile · features/mail/services/folder-actions · « Tout marquer comme traité »
+- action · mobile · features/mail/services/folder-actions · « Vider la Corbeille »
+- action · mobile · features/mail/services/folder-actions · « Vider les Indésirables »
+- action · mobile · features/mail/services/folder-actions · « Voir le résultat à acquitter »
+- action · mobile · features/mail/services/folder-actions · « Voir les … résultats à acquitter »
+- erreur · mobile · features/mail/services/mail-pending-delete · « La suppression n'a pas pu aboutir : le message est conservé. »
+- action · mobile · inbox/inbox · « (sans libellé lisible : compose-new) »
+- action · mobile · inbox/inbox · « Analyser avec l'IA »
+- action · mobile · inbox/inbox · « Annuler la sélection »
+- action · mobile · inbox/inbox · « Déconnecter »
+- action · mobile · inbox/inbox · « Déconnexion »
+- action · mobile · inbox/inbox · « Déplacer »
+- action · mobile · inbox/inbox · « Flag »
+- action · mobile · inbox/inbox · « Flaggés »
+- action · mobile · inbox/inbox · « Marquer lu »
+- action · mobile · inbox/inbox · « Marquer non lu »
+- action · mobile · inbox/inbox · « Non lus »
+- action · mobile · inbox/inbox · « Recherche avancée »
+- action · mobile · inbox/inbox · « Supprimer »
+- action · mobile · inbox/inbox · « Supprimer définitivement »
+- action · mobile · inbox/inbox · « Tout sélectionner »
+- action · mobile · inbox/inbox · « Vue conversation »
+- action · mobile · inbox/inbox · « Vue liste »
+- erreur · mobile · inbox/inbox · « Erreur de chargement »
+- erreur · mobile · inbox/inbox · « Erreur réseau MSS »
+- action · mobile · mail-detail/mail-detail · « (sans libellé lisible : ?) »
+- action · mobile · mail-detail/mail-detail · « Basculer texte brut / HTML »
+- action · mobile · mail-detail/mail-detail · « Plus d'actions »
+- action · mobile · mail-detail/mail-detail · « Restaurer »
+- action · mobile · mail-detail/mail-detail · « Répondre »
+- action · mobile · mail-detail/mail-detail · « Répondre à tous »
+- action · mobile · mail-detail/mail-detail · « Supprimer »
+- action · mobile · mail-detail/mail-detail · « Transférer »
+- erreur · mobile · mail-detail/mail-detail · « Erreur lors du chargement du mail »
+- scénario E2E-INBOX-001
+- scénario E2E-INBOX-002
+- scénario E2E-FOLDER-001
+- scénario E2E-MAIL-001
+- scénario E2E-MAIL-002
+- scénario E2E-DETAIL-001
+- scénario E2E-MAIL-003
+- scénario E2E-MAIL-004
+- scénario E2E-MAIL-005
+- scénario E2E-MAIL-006
+- scénario E2E-MAIL-007
+- scénario E2E-MAIL-008
+- scénario E2E-DETAIL-002
+- scénario E2E-DETAIL-003
+- scénario E2E-DETAIL-005
+- scénario E2E-DETAIL-006
+- scénario E2E-DETAIL-007
+- scénario E2E-DETAIL-009
+- scénario E2E-DETAIL-010
+- scénario E2E-FOLDER-002
+- scénario E2E-FOLDER-003
+- scénario E2E-FOLDER-005
+- scénario E2E-FOLDER-007
+- scénario E2E-FOLDER-010
+- scénario E2E-FOLDER-004
+- scénario E2E-FOLDER-008
+- scénario E2E-LIVE-001
+- scénario E2E-TAG-001
+- scénario E2E-TAG-002
+- scénario E2E-TAG-003
+- scénario E2E-TAG-004
+
+## Patients — 147 manquants
+- action · web · features/mail/components/manual-attachment-panel/manual-attachment-panel · « Changer de patient »
+- action · web · features/mail/components/manual-attachment-panel/manual-attachment-panel · « Confirmer le détachement »
+- action · web · features/mail/components/manual-attachment-panel/manual-attachment-panel · « Détacher »
+- action · web · features/mail/components/patient-attachment-dialog/patient-attachment-dialog · « Aucun candidat ne correspond au document : recherchez le patient par son nom. »
+- action · web · features/mail/components/patient-attachment-dialog/patient-attachment-dialog · « Aucun patient candidat dans votre base. »
+- action · web · features/mail/components/patient-attachment-dialog/patient-attachment-dialog · « Aucun patient trouvé. »
+- action · web · features/mail/components/patient-attachment-dialog/patient-attachment-dialog · « Ce document ne porte aucun trait d'identité exploitable : recherchez le patient. »
+- action · web · features/mail/components/patient-attachment-dialog/patient-attachment-dialog · « Chargement des patients candidats... »
+- action · web · features/mail/components/patient-attachment-dialog/patient-attachment-dialog · « Choisir »
+- action · web · features/mail/components/patient-attachment-dialog/patient-attachment-dialog · « Confirmer le rattachement »
+- action · web · features/mail/components/patient-attachment-dialog/patient-attachment-dialog · « Ignorer »
+- action · web · features/mail/components/patient-attachment-dialog/patient-attachment-dialog · « Nom du patient »
+- action · web · features/mail/components/patient-attachment-dialog/patient-attachment-dialog · « Patients candidats »
+- action · web · features/mail/components/patient-attachment-dialog/patient-attachment-dialog · « Rattachement patient — comparaison visuelle Traits d'identité extraits du CDA Nom … Prénom … Date de naissance »
+- action · web · features/mail/components/patient-attachment-dialog/patient-attachment-dialog · « Rattacher »
+- action · web · features/mail/components/patient-attachment-dialog/patient-attachment-dialog · « Rattacher à ce patient ? … Ce patient n'a pas été proposé par l'appariement. Vérifiez que les traits d'identité du document, ci-dessus, sont bien les siens avant de confirmer. »
+- action · web · features/mail/components/patient-attachment-dialog/patient-attachment-dialog · « Rechercher »
+- action · web · features/mail/components/patient-attachment-dialog/patient-attachment-dialog · « Rechercher un patient »
+- action · web · features/mail/components/patient-attachment-dialog/patient-attachment-dialog · « Réessayer »
+- action · web · features/mail/components/patient-attachment-dialog/patient-attachment-dialog · « Sexe … »
+- erreur · web · features/mail/components/patient-attachment-dialog/patient-attachment-dialog · « Ce patient n'a pas été proposé par l'appariement. Vérifiez que les traits d'identité du document, ci-dessus, sont bien les siens avant de confirmer. »
+- action · web · features/patient/components/clinical-synthesis/clinical-synthesis · « Allergies »
+- action · web · features/patient/components/clinical-synthesis/clinical-synthesis · « Antécédents »
+- action · web · features/patient/components/clinical-synthesis/clinical-synthesis · « Antécédents familiaux »
+- action · web · features/patient/components/clinical-synthesis/clinical-synthesis · « Mode de vie »
+- action · web · features/patient/components/clinical-synthesis/clinical-synthesis · « Problèmes actifs »
+- action · web · features/patient/components/clinical-synthesis/clinical-synthesis · « Traitements »
+- action · web · features/patient/components/clinical-synthesis/clinical-synthesis · « Vaccinations »
+- action · web · features/patient/components/medical-document-modal/medical-document-modal · « Aucun contenu disponible pour ce document. »
+- action · web · features/patient/components/medical-document-modal/medical-document-modal · « CDA structuré »
+- action · web · features/patient/components/medical-document-modal/medical-document-modal · « Chargement du PDF... »
+- action · web · features/patient/components/medical-document-modal/medical-document-modal · « Impossible de charger le PDF. »
+- action · web · features/patient/components/medical-document-modal/medical-document-modal · « PDF »
+- action · web · features/patient/components/medical-document-modal/medical-document-modal · « Télécharger PDF »
+- erreur · web · features/patient/components/medical-document-modal/medical-document-modal · « Impossible de charger le PDF. »
+- action · web · features/patient/components/patient-card/patient-card · « Fermer la fiche patient »
+- action · web · features/patient/components/patient-card/patient-card · « Modifier l'opposition »
+- action · web · features/patient/components/patient-card/patient-card · « Opposition envoi entre professionnels »
+- action · web · features/patient/components/patient-card/patient-card · « Opposition envoi vers Mon Espace Santé »
+- action · web · features/patient/components/patient-search/patient-search · « Effacer »
+- action · web · features/patient/components/patient-search/patient-search · « Rechercher un patient par nom »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « Aujourd'hui »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « Autres »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « Biologie »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « CR hospitalier »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « Charger plus de documents »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « Date inconnue »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « Documents »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « Hier »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « Imagerie »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « Médical »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « Ordonnances »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « Synthèse biologie »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « Synthèse clinique »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « Synthèse médicale »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « Tous »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « Tous Aujourd'hui »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « Tous Date inconnue »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « Tous Documents »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « Tous Hier »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « Tous Synthèse biologie »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « Tous Synthèse clinique »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « Tous compte-rendu d'hospit »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « Tous cr hospitalier »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « Tous synthese clinique »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « Tous synthese medicale »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « Tous synthèse clinique »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « Tous synthèse médicale »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « compte-rendu d'hospit »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « cr hospitalier »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « synthese clinique »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « synthese medicale »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « synthèse clinique »
+- action · web · features/patient/components/patient-timeline/patient-timeline · « synthèse médicale »
+- action · web · features/patient/components/timeline-document-group/timeline-document-group · « … … document… »
+- action · web · features/patient/components/timeline-document-group/timeline-document-group · « … Document sans titre »
+- action · web · features/patient/components/timeline-document-group/timeline-document-group · « … anormaux »
+- action · web · features/patient/components/timeline-document-group/timeline-document-group · « … bio »
+- action · web · features/patient/components/timeline-document-group/timeline-document-group · « Bio »
+- action · web · features/patient/components/timeline-document-group/timeline-document-group · « Document »
+- action · web · features/patient/components/timeline-document-group/timeline-document-group · « Voir le document »
+- action · web · ui/patient-widget/patient-widget · « Actions pour »
+- action · web · ui/patient-widget/patient-widget · « Email »
+- action · web · ui/patient-widget/patient-widget · « Filtrer mails sur ce patient »
+- action · web · ui/patient-widget/patient-widget · « Voir l'email »
+- action · web · ui/patient-widget/patient-widget · « Voir le dossier patient »
+- action · web · ui/patient-widget/patient-widget · « Voir plus »
+- action · mobile · conversation/patient-document-picker · « (sans libellé lisible : chat-picker-document-) »
+- action · mobile · conversation/patient-document-picker · « Changer de patient »
+- action · mobile · features/dashboard/components/patients-unread-widget/patients-unread-widget · « Voir le mail »
+- action · mobile · features/dashboard/components/patients-unread-widget/patients-unread-widget · « Voir patient »
+- action · mobile · features/dashboard/components/patients-unread-widget/patients-unread-widget · « Voir plus »
+- erreur · mobile · features/dashboard/components/patients-unread-widget/patients-unread-widget · « Patients indisponibles pour le moment. »
+- action · mobile · features/mail/components/manual-attachment-panel/manual-attachment-panel · « Changer de patient »
+- action · mobile · features/mail/components/manual-attachment-panel/manual-attachment-panel · « Confirmer le détachement »
+- action · mobile · features/mail/components/manual-attachment-panel/manual-attachment-panel · « Détacher »
+- action · mobile · features/mail/components/patient-attachment-dialog/patient-attachment-dialog · « Choisir »
+- action · mobile · features/mail/components/patient-attachment-dialog/patient-attachment-dialog · « Confirmer le rattachement »
+- action · mobile · features/mail/components/patient-attachment-dialog/patient-attachment-dialog · « Ignorer »
+- action · mobile · features/mail/components/patient-attachment-dialog/patient-attachment-dialog · « Nom du patient »
+- action · mobile · features/mail/components/patient-attachment-dialog/patient-attachment-dialog · « Rattacher »
+- action · mobile · features/mail/components/patient-attachment-dialog/patient-attachment-dialog · « Rechercher »
+- action · mobile · features/mail/components/patient-attachment-dialog/patient-attachment-dialog · « Réessayer »
+- erreur · mobile · features/mail/components/patient-attachment-dialog/patient-attachment-dialog · « Ce patient n'a pas été proposé par l'appariement. Vérifiez que les traits d'identité du document, ci-dessus, sont bien les siens avant de confirmer. »
+- action · mobile · features/patient/components/clinical-synthesis/clinical-synthesis · « Allergies »
+- action · mobile · features/patient/components/clinical-synthesis/clinical-synthesis · « Antécédents »
+- action · mobile · features/patient/components/clinical-synthesis/clinical-synthesis · « Antécédents familiaux »
+- action · mobile · features/patient/components/clinical-synthesis/clinical-synthesis · « Mode de vie »
+- action · mobile · features/patient/components/clinical-synthesis/clinical-synthesis · « Problèmes actifs »
+- action · mobile · features/patient/components/clinical-synthesis/clinical-synthesis · « Traitements »
+- action · mobile · features/patient/components/clinical-synthesis/clinical-synthesis · « Vaccinations »
+- action · mobile · features/patient/components/medical-document-modal/medical-document-modal · « Détail »
+- action · mobile · features/patient/components/medical-document-modal/medical-document-modal · « PDF »
+- action · mobile · features/patient/components/medical-document-modal/medical-document-modal · « Télécharger le PDF »
+- erreur · mobile · features/patient/components/medical-document-modal/medical-document-modal · « Impossible de charger le PDF. »
+- action · mobile · features/patient/components/patient-card/patient-card · « Fermer la fiche patient »
+- action · mobile · features/patient/components/patient-consent/patient-consent · « Opposition envoi entre professionnels »
+- action · mobile · features/patient/components/patient-consent/patient-consent · « Opposition envoi vers Mon Espace Santé »
+- erreur · mobile · features/patient/components/patient-consent/patient-consent · « L'opposition n'a pas pu être enregistrée. … »
+- action · mobile · features/patient/components/patient-search/patient-search · « … ans »
+- action · mobile · features/patient/components/patient-search/patient-search · « Rechercher un patient (nom...) »
+- action · mobile · features/patient/components/patient-search/patient-search · « Réessayer »
+- action · mobile · features/patient/components/patient-search/patient-search · « · Femme »
+- action · mobile · features/patient/components/patient-search/patient-search · « · Homme »
+- action · mobile · features/patient/components/patient-search/patient-search · « · INS … »
+- action · mobile · features/patient/components/patient-timeline/patient-timeline · « (sans libellé lisible : timeline-tab-) »
+- action · mobile · features/patient/components/patient-timeline/patient-timeline · « (sans libellé lisible : timeline-filter-) »
+- action · mobile · features/patient/components/patient-timeline/patient-timeline · « Biologie »
+- action · mobile · features/patient/components/patient-timeline/patient-timeline · « Documents »
+- action · mobile · features/patient/components/patient-timeline/patient-timeline · « Réessayer »
+- action · mobile · features/patient/components/patient-timeline/patient-timeline · « Synthèse »
+- action · mobile · features/patient/components/timeline-document-group/timeline-document-group · « … … document… »
+- action · mobile · features/patient/components/timeline-document-group/timeline-document-group · « Biologie »
+- action · mobile · features/patient/components/timeline-document-group/timeline-document-group · « Document »
+- action · mobile · features/patient/components/timeline-document-group/timeline-document-group · « Document sans titre »
+- action · mobile · features/patient/components/timeline-document-group/timeline-document-group · « Voir le document »
+- erreur · mobile · features/patient/components/timeline-document-group/timeline-document-group · « Aperçu indisponible — ouvrez le document. »
+- scénario E2E-PATIENT-001
+- scénario E2E-PATIENT-002
+- scénario E2E-PATIENT-003
+- scénario E2E-PATIENT-005
+- scénario E2E-PATIENT-006
+- scénario E2E-PATIENT-007
+- scénario E2E-PATIENT-008
+- scénario E2E-ATTACH-001
+- scénario E2E-ATTACH-002
+- scénario E2E-ATTACH-003
+
+## Recherche — 118 manquants
+- action · web · features/mail/components/mail-search-bulk/mail-search-bulk · « Confirmer »
+- action · web · features/mail/components/mail-search-bulk/mail-search-bulk · « Réessayer les échecs »
+- action · web · features/mail/components/mail-search-bulk/mail-search-bulk · « Sélectionner les … résultats de la recherche »
+- action · web · features/mail/components/mail-search-bulk/mail-search-bulk · « Tout sélectionner »
+- erreur · web · features/mail/components/mail-search-bulk/mail-search-bulk · « Le nombre de résultats n'a pas pu être obtenu : seuls les résultats affichés sont sélectionnés. »
+- action · web · features/mail/components/mail-search-history/mail-search-history · « Effacer »
+- action · web · features/mail/components/mail-search-history/mail-search-history · « Recherche filtrée il y a … h »
+- action · web · features/mail/components/mail-search-history/mail-search-history · « Recherche filtrée il y a … j »
+- action · web · features/mail/components/mail-search-history/mail-search-history · « Recherche filtrée il y a … min »
+- action · web · features/mail/components/mail-search-history/mail-search-history · « Recherche filtrée à l'instant »
+- erreur · web · features/mail/components/mail-search-history/mail-search-history · « L'historique n'a pas pu être chargé. »
+- erreur · web · features/mail/components/mail-search-history/mail-search-history · « L'historique n'a pas pu être effacé. »
+- action · web · features/mail/components/mail-search-results/mail-search-results · « …, … le … »
+- action · web · features/mail/components/mail-search-results/mail-search-results · « …, … le … … »
+- action · web · features/mail/components/mail-search-results/mail-search-results · « Retirer le critère »
+- action · web · features/mail/components/mail-search-results/mail-search-results · « Réessayer »
+- action · web · features/mail/components/mail-search-results/mail-search-results · « Voir plus »
+- erreur · web · features/mail/components/mail-search-results/mail-search-results · « Une partie de la recherche est momentanément indisponible : les résultats peuvent être incomplets. »
+- action · web · features/mail/components/mail-search/mail-search · « (sans libellé lisible : mail-search-from-suggestion-) »
+- action · web · features/mail/components/mail-search/mail-search · « Au »
+- action · web · features/mail/components/mail-search/mail-search · « Aujourd'hui »
+- action · web · features/mail/components/mail-search/mail-search · « Biologie »
+- action · web · features/mail/components/mail-search/mail-search · « Biologie anormale »
+- action · web · features/mail/components/mail-search/mail-search · « Destinataire... »
+- action · web · features/mail/components/mail-search/mail-search · « Documents médicaux »
+- action · web · features/mail/components/mail-search/mail-search · « Du »
+- action · web · features/mail/components/mail-search/mail-search · « Importants »
+- action · web · features/mail/components/mail-search/mail-search · « Lancer la recherche »
+- action · web · features/mail/components/mail-search/mail-search · « Mots-clés dans l'objet... »
+- action · web · features/mail/components/mail-search/mail-search · « Nom ou adresse d'un contact »
+- action · web · features/mail/components/mail-search/mail-search · « Non lus »
+- action · web · features/mail/components/mail-search/mail-search · « Pièces jointes »
+- action · web · features/mail/components/mail-search/mail-search · « Rechercher dans les messages... »
+- action · web · features/mail/components/mail-search/mail-search · « Retirer l'expéditeur »
+- action · web · features/mail/components/mail-search/mail-search · « Réinitialiser »
+- action · web · features/mail/components/mail-search/mail-search · « Tous les types »
+- action · web · features/mail/components/mail-search/mail-search · « Type de document »
+- action · web · features/mail/components/mail-search/mail-search · « compte rendu, échographie... »
+- action · web · features/mail/components/mail-search/mail-search-patient-picker/mail-search-patient-picker · « …, … le … »
+- action · web · features/mail/components/mail-search/mail-search-patient-picker/mail-search-patient-picker · « Enter »
+- action · web · features/mail/components/mail-search/mail-search-patient-picker/mail-search-patient-picker · « Escape »
+- action · web · features/mail/components/mail-search/mail-search-patient-picker/mail-search-patient-picker · « Nom du patient »
+- action · web · features/mail/components/mail-search/mail-search-patient-picker/mail-search-patient-picker · « Patient choisi »
+- action · web · features/mail/components/mail-search/mail-search-patient-picker/mail-search-patient-picker · « Retirer le patient »
+- action · web · features/mail/components/mail-search/mail-search-sender-picker/mail-search-sender-picker · « (sans libellé lisible : mail-search-sender-option-) »
+- action · web · features/mail/components/mail-search/mail-search-sender-picker/mail-search-sender-picker · « Retirer »
+- action · web · features/mail/components/mail-search/mail-search-sender-picker/mail-search-sender-picker · « Établissement, laboratoire, confrère... »
+- action · web · features/mail/services/mail-search-tags · « Anatomopathologie »
+- action · web · features/mail/services/mail-search-tags · « Biologie »
+- action · web · features/mail/services/mail-search-tags · « Biologie (type) »
+- action · web · features/mail/services/mail-search-tags · « Chirurgie »
+- action · web · features/mail/services/mail-search-tags · « Consultation »
+- action · web · features/mail/services/mail-search-tags · « De : … »
+- action · web · features/mail/services/mail-search-tags · « Génétique »
+- action · web · features/mail/services/mail-search-tags · « Histoire physique »
+- action · web · features/mail/services/mail-search-tags · « Hospitalisation »
+- action · web · features/mail/services/mail-search-tags · « Imagerie »
+- action · web · features/mail/services/mail-search-tags · « Importants »
+- action · web · features/mail/services/mail-search-tags · « Non lus »
+- action · web · features/mail/services/mail-search-tags · « Ordonnances »
+- action · web · features/mail/services/mail-search-tags · « Patient choisi »
+- action · web · features/mail/services/mail-search-tags · « Pharmacie »
+- action · web · features/mail/services/mail-search-tags · « Pièces jointes »
+- action · web · features/mail/services/mail-search-tags · « Procédure »
+- action · web · features/mail/services/mail-search-tags · « Synthèse »
+- action · web · features/mail/services/mail-search-tags · « Urgences »
+- action · web · features/mail/services/mail-search-tags · « Vaccination »
+- action · mobile · features/mail/components/mail-search-history/mail-search-history · « Effacer »
+- action · mobile · features/mail/components/mail-search-history/mail-search-history · « Recherche filtrée il y a … h »
+- action · mobile · features/mail/components/mail-search-history/mail-search-history · « Recherche filtrée il y a … j »
+- action · mobile · features/mail/components/mail-search-history/mail-search-history · « Recherche filtrée il y a … min »
+- action · mobile · features/mail/components/mail-search-history/mail-search-history · « Recherche filtrée à l'instant »
+- action · mobile · features/mail/components/mail-search/mail-search · « (sans libellé lisible : ?) »
+- action · mobile · features/mail/components/mail-search/mail-search · « Anatomopathologie »
+- action · mobile · features/mail/components/mail-search/mail-search · « Aujourd'hui »
+- action · mobile · features/mail/components/mail-search/mail-search · « Biologie »
+- action · mobile · features/mail/components/mail-search/mail-search · « Biologie (type) »
+- action · mobile · features/mail/components/mail-search/mail-search · « Chirurgie »
+- action · mobile · features/mail/components/mail-search/mail-search · « Consultation »
+- action · mobile · features/mail/components/mail-search/mail-search · « De »
+- action · mobile · features/mail/components/mail-search/mail-search · « Effacer les critères »
+- action · mobile · features/mail/components/mail-search/mail-search · « Génétique »
+- action · mobile · features/mail/components/mail-search/mail-search · « Histoire physique »
+- action · mobile · features/mail/components/mail-search/mail-search · « Hospitalisation »
+- action · mobile · features/mail/components/mail-search/mail-search · « Imagerie »
+- action · mobile · features/mail/components/mail-search/mail-search · « Importants »
+- action · mobile · features/mail/components/mail-search/mail-search · « Non lus »
+- action · mobile · features/mail/components/mail-search/mail-search · « Objet »
+- action · mobile · features/mail/components/mail-search/mail-search · « Ordonnances »
+- action · mobile · features/mail/components/mail-search/mail-search · « Pharmacie »
+- action · mobile · features/mail/components/mail-search/mail-search · « Pièces jointes »
+- action · mobile · features/mail/components/mail-search/mail-search · « Procédure »
+- action · mobile · features/mail/components/mail-search/mail-search · « Recherche avancée »
+- action · mobile · features/mail/components/mail-search/mail-search · « Rechercher un email... »
+- action · mobile · features/mail/components/mail-search/mail-search · « Synthèse »
+- action · mobile · features/mail/components/mail-search/mail-search · « Tous les documents »
+- action · mobile · features/mail/components/mail-search/mail-search · « Urgences »
+- action · mobile · features/mail/components/mail-search/mail-search · « Vaccination »
+- action · mobile · features/mail/components/mail-search/mail-search · « À ou Cc »
+- erreur · mobile · features/mail/components/mail-search/mail-search · « La recherche a échoué. »
+- action · mobile · mail-search/mail-search · « (sans libellé lisible : search-back) »
+- erreur · mobile · mail-search/mail-search · « Erreur de recherche »
+- scénario E2E-SEARCH-001
+- scénario E2E-SEARCH-002
+- scénario E2E-SEARCH-003
+- scénario E2E-SEARCH-004
+- scénario E2E-SEARCH-005
+- scénario E2E-SEARCH-006
+- scénario E2E-SEARCH-007
+- scénario E2E-SEARCH-009
+- scénario E2E-SEARCH-010
+- scénario E2E-SEARCH-012
+- scénario E2E-SEARCH-015
+- scénario E2E-SEARCH-016
+- scénario E2E-SEARCH-017
+- scénario E2E-SEARCH-018
+- scénario E2E-SEARCH-019
+- scénario E2E-SEARCH-008
+
+## Réglages — 38 manquants
+- erreur · web · features/settings/mss-settings · « L'identité n'a pas été enregistrée. Elle le sera à votre prochaine modification. »
+- erreur · web · features/settings/mss-settings · « La date n'a pas été enregistrée. »
+- erreur · web · features/settings/mss-settings · « Le choix n'a pas pu être enregistré. Il reste celui d'avant. »
+- erreur · web · features/settings/mss-settings · « Les seuils de la boîte n'ont pas pu être lus. »
+- erreur · web · features/settings/mss-settings · « Les seuils n'ont pas été enregistrés. »
+- erreur · web · features/settings/mss-settings · « Les seuils sont enregistrés, mais n'ont pas pu être relus. »
+- erreur · web · features/settings/mss-settings · « Vos derniers réglages n'ont pas été enregistrés. Ils le seront à votre prochaine modification. »
+- erreur · web · features/settings/mss-settings · « Vos paramètres n'ont pas pu être chargés. Rien n'est modifiable tant qu'ils ne sont pas lus : vos réglages enregistrés restent intacts. »
+- reglage · web · features/settings/mss-settings · « Archive »
+- reglage · web · features/settings/mss-settings · « Biologie (jours) »
+- reglage · web · features/settings/mss-settings · « Biologie critique (heures) »
+- reglage · web · features/settings/mss-settings · « Compact »
+- reglage · web · features/settings/mss-settings · « Courrier (jours) »
+- reglage · web · features/settings/mss-settings · « Drafts »
+- reglage · web · features/settings/mss-settings · « Gérer les modèles »
+- reglage · web · features/settings/mss-settings · « Gérer les signatures »
+- reglage · web · features/settings/mss-settings · « INBOX »
+- reglage · web · features/settings/mss-settings · « Normal »
+- reglage · web · features/settings/mss-settings · « Notifications bureau »
+- reglage · web · features/settings/mss-settings · « Notifications pour les nouveaux messages »
+- reglage · web · features/settings/mss-settings · « Sent »
+- reglage · web · features/settings/mss-settings · « Tous »
+- reglage · web · features/settings/mss-settings · « Trash »
+- erreur · mobile · settings/settings · « Impossible de charger les préférences. »
+- erreur · mobile · settings/settings · « La date n'a pas été enregistrée. »
+- erreur · mobile · settings/settings · « Les seuils de la boîte n'ont pas pu être lus. Revenez dans un instant. »
+- reglage · mobile · settings/settings · « (sans libellé lisible : ?) »
+- reglage · mobile · settings/settings · « Déconnecter »
+- reglage · mobile · settings/settings · « Supprimer la session locale et revenir à la connexion ? »
+- reglage · mobile · settings/settings · « Tous »
+- scénario E2E-SETTINGS-001
+- scénario E2E-SETTINGS-002
+- scénario E2E-SETTINGS-003
+- scénario E2E-SETTINGS-004
+- scénario E2E-SETTINGS-005
+- scénario E2E-SETTINGS-006
+- scénario E2E-SETTINGS-007
+- scénario E2E-SETTINGS-008
+
+## Suivi du courrier — 63 manquants
+- action · web · core/utils/mail-ring-steps · « Lu »
+- action · web · features/mail/components/mail-assignee-picker/mail-assignee-picker · « Retirer l'attribution »
+- action · web · features/mail/components/mail-assignee-picker/mail-assignee-picker · « À traiter par »
+- action · web · features/mail/components/mail-ring-panel/mail-ring-panel · « Marquer traité »
+- action · web · features/mail/components/mail-ring-panel/mail-ring-panel · « Remettre à traiter »
+- erreur · web · features/mail/services/mail-assignment · « L'attribution n'a pas pu être retirée. »
+- erreur · web · features/mail/services/mail-assignment · « Le message n'a pas pu être attribué. »
+- erreur · web · features/mail/services/mail-assignment · « Les messages n'ont pas pu être attribués. »
+- erreur · web · features/mail/services/mail-handling · « Le message n'a pas pu être marqué traité. »
+- erreur · web · features/mail/services/mail-handling · « Le message n'a pas pu être remis à traiter. »
+- erreur · web · features/mail/services/mail-handling · « Le traitement n'a pas pu être annulé. »
+- erreur · web · features/mail/services/mail-handling · « Les messages n'ont pas pu être traités. »
+- reglage · web · features/settings/ring-legend/ring-legend · « … : … …, … …, en retard à … …. »
+- reglage · web · features/settings/ring-legend/ring-legend · « Anneau vide : personne n'a été désigné. L'état en clair le dit, seulement si la boîte a plusieurs personnes. »
+- reglage · web · features/settings/ring-legend/ring-legend · « Après « Rappel patient », « Convocation » ou « Adressage confrère ». »
+- reglage · web · features/settings/ring-legend/ring-legend · « Couleur de l'anneau : ambre pour une valeur anormale, rouge pour une valeur critique, selon le laboratoire. Le badge ⚠ d'acquittement de la ligne reste toujours affiché. »
+- reglage · web · features/settings/ring-legend/ring-legend · « Depuis combien de temps ? »
+- reglage · web · features/settings/ring-legend/ring-legend · « Est-ce grave ? »
+- reglage · web · features/settings/ring-legend/ring-legend · « Il apparaît au premier seuil et passe en fond plein quand la boucle est en retard. Une valeur critique se compte en heures jusqu'à 72 h. … »
+- reglage · web · features/settings/ring-legend/ring-legend · « Où en est-il ? »
+- reglage · web · features/settings/ring-legend/ring-legend · « Reçu, lu, traité. Un segment plein par étape franchie, un trait fin par étape restante. »
+- reglage · web · features/settings/ring-legend/ring-legend · « Reçu, pris connaissance, suite donnée (rappel, convocation, adressage), résolu. »
+- reglage · web · features/settings/ring-legend/ring-legend · « Ses initiales barrées : son accès à la boîte a été retiré. »
+- reglage · web · features/settings/ring-legend/ring-legend · « Ses initiales dans l'anneau. Ici Cyril DELEGUE. »
+- reglage · web · features/settings/ring-legend/ring-legend · « Un cercle en pointillé : les messages « Pour info » (reçus en copie, automatiques), les accusés de lecture et les messages antérieurs au suivi n'ouvrent pas de boucle. »
+- reglage · web · features/settings/ring-legend/ring-legend · « Une coche : plus rien à faire. »
+- reglage · web · features/settings/ring-legend/ring-legend · « Vos initiales sur fond plein, dans l'anneau. »
+- reglage · web · features/settings/ring-legend/ring-legend · « À qui le tour ? »
+- action · mobile · core/utils/aging-thresholds · « Biologie »
+- action · mobile · core/utils/aging-thresholds · « Biologie critique »
+- action · mobile · core/utils/aging-thresholds · « Courrier »
+- action · mobile · features/dashboard/components/messaging-counters-widget/messaging-counters-widget · « (sans libellé lisible : messaging-tag) »
+- action · mobile · features/dashboard/components/messaging-counters-widget/messaging-counters-widget · « … Aujourd'hui »
+- action · mobile · features/dashboard/components/messaging-counters-widget/messaging-counters-widget · « … Non lus »
+- action · mobile · features/dashboard/components/messaging-counters-widget/messaging-counters-widget · « … Total INBOX »
+- erreur · mobile · features/dashboard/components/messaging-counters-widget/messaging-counters-widget · « Compteurs indisponibles pour le moment. »
+- action · mobile · features/mail/components/mail-handling-menu/mail-handling-menu · « Plus d'actions sur la liste »
+- action · mobile · features/mail/components/mail-handling-toast/mail-handling-toast · « Fermer l'avis »
+- action · mobile · features/mail/components/work-filter-bar/work-filter-bar · « Retirer le filtre « En retard » »
+- action · mobile · features/mail/components/work-filter-bar/work-filter-bar · « Retirer le filtre « Non affecté » »
+- erreur · mobile · features/mail/services/mail-assignment · « L'attribution n'a pas pu être retirée. »
+- erreur · mobile · features/mail/services/mail-assignment · « Le message n'a pas pu être attribué. »
+- erreur · mobile · features/mail/services/mail-assignment · « Les messages n'ont pas pu être attribués. »
+- erreur · mobile · features/mail/services/mail-handling · « Le message n'a pas pu être marqué traité. »
+- erreur · mobile · features/mail/services/mail-handling · « Le message n'a pas pu être remis à traiter. »
+- erreur · mobile · features/mail/services/mail-handling · « Le traitement n'a pas pu être annulé. »
+- erreur · mobile · features/mail/services/mail-handling · « Les messages n'ont pas pu être traités. »
+- action · mobile · treatment-ring-legend/treatment-ring-legend · « (sans libellé lisible : ring-legend-back) »
+- action · mobile · treatment-ring-legend/treatment-ring-legend · « Traits plus épais et plus sombres. Le contraste par défaut est déjà conforme. Contraste renforcé »
+- action · mobile · treatment-ring-legend/treatment-ring-legend · « Traits plus épais et plus sombres. Le contraste par défaut est déjà conforme. Traits plus épais et plus sombres. Le contraste par défaut est déjà conforme. »
+- erreur · mobile · treatment-ring-legend/treatment-ring-legend · « Les seuils de la boîte n'ont pas pu être lus : valeurs par défaut. »
+- erreur · mobile · treatment-ring-legend/treatment-ring-legend · « Traits plus épais et plus sombres. Le contraste par défaut est déjà conforme. »
+- scénario E2E-TRIAGE-001
+- scénario E2E-TRIAGE-007
+- scénario E2E-TRIAGE-008
+- scénario E2E-ASSIGN-001
+- scénario E2E-ASSIGN-002
+- scénario E2E-ASSIGN-003
+- scénario E2E-RING-001
+- scénario E2E-RING-003
+- scénario E2E-RING-004
+- scénario E2E-RING-005
+- scénario E2E-RING-006
+
+## Tableau de bord — 19 manquants
+- action · web · features/dashboard/components/to-handle-kpi-tile/to-handle-kpi-tile · « Fermer la légende »
+- action · web · features/dashboard/components/to-handle-kpi-tile/to-handle-kpi-tile · « Légende des anneaux »
+- action · web · features/dashboard/components/to-handle-kpi-tile/to-handle-kpi-tile · « dont … en retard que personne n'a pris »
+- action · web · ui/mail-widget/mail-widget · « non lus »
+- action · web · ui/sync-progress-widget/sync-progress-widget · « Arrêter la synchronisation »
+- action · web · ui/sync-progress-widget/sync-progress-widget · « Lancer la synchronisation »
+- action · mobile · features/dashboard/components/for-me-tile/for-me-tile · « Messages qui vous sont attribués, à traiter … »
+- action · mobile · features/dashboard/components/for-me-tile/for-me-tile · « dont … en retard »
+- erreur · mobile · features/dashboard/components/for-me-tile/for-me-tile · « Nombre de messages pour vous indisponible. »
+- action · mobile · features/dashboard/components/to-handle-tile/to-handle-tile · « Légende des anneaux de traitement »
+- action · mobile · features/dashboard/components/to-handle-tile/to-handle-tile · « Messages à traiter dans la Boîte de réception … »
+- action · mobile · features/dashboard/components/to-handle-tile/to-handle-tile · « dont … en retard que personne n'a pris »
+- erreur · mobile · features/dashboard/components/to-handle-tile/to-handle-tile · « Nombre de messages à traiter indisponible. »
+- action · mobile · features/dashboard/components/today-unread-summary-widget/today-unread-summary-widget · « Retirer cette synthèse »
+- erreur · mobile · features/dashboard/components/today-unread-summary-widget/today-unread-summary-widget · « Résumés indisponibles pour le moment. »
+- action · mobile · home/home · « Déconnecter »
+- action · mobile · home/home · « Déconnexion »
+- scénario E2E-DASH-001
+- scénario E2E-DASH-002
+
+## Traçabilité — 45 manquants
+- erreur · web · core/models/audit · « Accusé de lecture refusé »
+- erreur · web · core/models/audit · « Accès à la messagerie refusé »
+- erreur · web · core/models/audit · « Erreur de connexion »
+- erreur · web · core/models/audit · « Jeton refusé par la messagerie »
+- action · web · features/audit/components/audit-filter/audit-filter · « Action »
+- action · web · features/audit/components/audit-filter/audit-filter · « Aujourd'hui »
+- action · web · features/audit/components/audit-filter/audit-filter · « Date de début »
+- action · web · features/audit/components/audit-filter/audit-filter · « Date de fin »
+- action · web · features/audit/components/audit-filter/audit-filter · « Erreur »
+- action · web · features/audit/components/audit-filter/audit-filter · « Message-ID »
+- action · web · features/audit/components/audit-filter/audit-filter · « Personnalisé »
+- action · web · features/audit/components/audit-filter/audit-filter · « Personne (RPPS) »
+- action · web · features/audit/components/audit-filter/audit-filter · « Période »
+- action · web · features/audit/components/audit-filter/audit-filter · « Recherche »
+- action · web · features/audit/components/audit-filter/audit-filter · « Rechercher »
+- action · web · features/audit/components/audit-filter/audit-filter · « Réinitialiser »
+- action · web · features/audit/components/audit-filter/audit-filter · « Statut »
+- action · web · features/audit/components/audit-filter/audit-filter · « Succès »
+- action · web · features/audit/components/audit-filter/audit-filter · « Tous »
+- action · web · features/audit/components/audit-filter/audit-filter · « Toutes »
+- erreur · web · features/audit/components/audit-filter/audit-filter · « La plage ne peut pas dépasser 3 mois. »
+- action · web · features/audit/components/audit-list/audit-list · « (sans libellé lisible : ?) »
+- action · web · features/audit/components/audit-list/audit-list · « (sans libellé lisible : audit-page-) »
+- action · web · features/audit/components/audit-list/audit-list · « … Inconnu … … »
+- action · web · features/audit/components/audit-list/audit-list · « Acte système »
+- action · web · features/audit/components/audit-list/audit-list · « Action… »
+- action · web · features/audit/components/audit-list/audit-list · « Date… »
+- action · web · features/audit/components/audit-list/audit-list · « Dernière page »
+- action · web · features/audit/components/audit-list/audit-list · « Dossier… »
+- action · web · features/audit/components/audit-list/audit-list · « Page précédente »
+- action · web · features/audit/components/audit-list/audit-list · « Page suivante »
+- action · web · features/audit/components/audit-list/audit-list · « Première page »
+- action · web · features/audit/components/audit-list/audit-list · « RPPS … »
+- action · web · features/audit/components/audit-list/audit-list · « Sujet… »
+- action · web · features/audit/components/audit-list/audit-list · « Utilisateur… »
+- action · web · features/audit/components/audit-list/audit-list · « via l'assistant IA »
+- action · web · features/audit/components/audit-list/audit-list · « ⇩ CSV »
+- action · web · features/audit/components/audit-list/audit-list · « ✗ Erreurs »
+- action · web · features/audit/components/audit-timeline/audit-timeline · « Copier cette trace »
+- action · web · features/audit/components/audit-timeline/audit-timeline · « ⎘ Copier tout »
+- action · web · features/audit/components/audit-timeline/audit-timeline · « ✓ Copié »
+- erreur · web · features/audit/mss-audit · « Date;Action;Statut;Sujet;Dossier;Utilisateur;Destinataires;UIDL;Message-ID;Erreur;Durée (ms) »
+- erreur · web · features/audit/mss-audit · « Les actions groupées sont temporairement indisponibles. »
+- scénario E2E-AUDIT-001
+- scénario E2E-AUDIT-002
+
+## Écrire et envoyer — 232 manquants
+- erreur · web · core/utils/compose-intents · « Le document du dossier ne peut pas être préparé ici : l'intégration avec Weda est indisponible. Envoyez-le depuis l'ancien écran de messagerie. »
+- erreur · web · core/utils/compose-intents · « Le document à envoyer est introuvable dans le dossier. »
+- erreur · web · core/utils/compose-intents · « Weda refuse l'envoi de ces documents. »
+- action · web · features/mail/components/mail-compose/mail-compose · « (sans libellé lisible : compose-remove-to) »
+- action · web · features/mail/components/mail-compose/mail-compose · « (sans libellé lisible : compose-remove-cc) »
+- action · web · features/mail/components/mail-compose/mail-compose · « (sans libellé lisible : compose-remove-bcc) »
+- action · web · features/mail/components/mail-compose/mail-compose · « … (par défaut) »
+- action · web · features/mail/components/mail-compose/mail-compose · « Abandonner »
+- action · web · features/mail/components/mail-compose/mail-compose · « Accusé de lecture »
+- action · web · features/mail/components/mail-compose/mail-compose · « Ajouter un destinataire... »
+- action · web · features/mail/components/mail-compose/mail-compose · « Appliquer »
+- action · web · features/mail/components/mail-compose/mail-compose · « Aucune signature »
+- action · web · features/mail/components/mail-compose/mail-compose · « Bloquer la réponse du patient »
+- action · web · features/mail/components/mail-compose/mail-compose · « Cc... »
+- action · web · features/mail/components/mail-compose/mail-compose · « Cc/Cci »
+- action · web · features/mail/components/mail-compose/mail-compose · « Cci... »
+- action · web · features/mail/components/mail-compose/mail-compose · « Confirmer »
+- action · web · features/mail/components/mail-compose/mail-compose · « Continuer »
+- action · web · features/mail/components/mail-compose/mail-compose · « Corriger l'orthographe IA »
+- action · web · features/mail/components/mail-compose/mail-compose · « Envoi... »
+- action · web · features/mail/components/mail-compose/mail-compose · « Envoyer »
+- action · web · features/mail/components/mail-compose/mail-compose · « Envoyer quand même »
+- action · web · features/mail/components/mail-compose/mail-compose · « Fermer ce message »
+- action · web · features/mail/components/mail-compose/mail-compose · « Fermer et abandonner le brouillon »
+- action · web · features/mail/components/mail-compose/mail-compose · « Ignorer »
+- action · web · features/mail/components/mail-compose/mail-compose · « Inclure le message d'origine »
+- action · web · features/mail/components/mail-compose/mail-compose · « Joindre »
+- action · web · features/mail/components/mail-compose/mail-compose · « Mettre de côté — à confirmer avec votre carte »
+- action · web · features/mail/components/mail-compose/mail-compose · « Mise de côté... »
+- action · web · features/mail/components/mail-compose/mail-compose · « Modèle »
+- action · web · features/mail/components/mail-compose/mail-compose · « OK »
+- action · web · features/mail/components/mail-compose/mail-compose · « Objet du message... »
+- action · web · features/mail/components/mail-compose/mail-compose · « Propose des corrections sans rien modifier tant que vous ne les avez pas acceptées (F7) »
+- action · web · features/mail/components/mail-compose/mail-compose · « Quitter le plein écran »
+- action · web · features/mail/components/mail-compose/mail-compose · « Remettre la citation »
+- action · web · features/mail/components/mail-compose/mail-compose · « Signature »
+- action · web · features/mail/components/mail-compose/mail-compose · « Supprimer »
+- erreur · web · features/mail/components/mail-compose/mail-compose · « L'adresse « … » n'est pas valide : corrigez-la ou effacez-la. »
+- erreur · web · features/mail/components/mail-compose/mail-compose · « L'identité nationale (INS) du patient (…) n'est pas qualifiée. L'envoi vers Mon Espace Santé est impossible. »
+- erreur · web · features/mail/components/mail-compose/mail-compose · « La correction n'est pas disponible pour le moment »
+- erreur · web · features/mail/components/mail-compose/mail-compose · « Le fichier "…" n'a pas pu être lu : il n'est pas joint. »
+- erreur · web · features/mail/components/mail-compose/mail-compose · « Le fichier "…" ne peut pas être ajouté. Taille totale (… Mo + …) dépasse la limite de … Mo. »
+- action · web · features/mail/components/mail-conversation/chat-bubble · « Confirmer avec ma carte »
+- action · web · features/mail/components/mail-conversation/chat-bubble · « Lire le message complet »
+- action · web · features/mail/components/mail-conversation/chat-bubble · « Masquer le texte cité et la signature »
+- action · web · features/mail/components/mail-conversation/chat-bubble · « Ouvrir »
+- action · web · features/mail/components/mail-conversation/chat-bubble · « Réessayer »
+- action · web · features/mail/components/mail-conversation/chat-composer · « Entrée : envoyer · Maj+Entrée : nouvelle ligne »
+- action · web · features/mail/components/mail-conversation/chat-composer · « Envoyer »
+- action · web · features/mail/components/mail-conversation/chat-composer · « Inclure le message d'origine »
+- action · web · features/mail/components/mail-conversation/chat-composer · « Joindre »
+- action · web · features/mail/components/mail-conversation/chat-composer · « Retirer »
+- action · web · features/mail/components/mail-conversation/chat-composer · « Écrire une réponse... »
+- erreur · web · features/mail/components/mail-conversation/chat-composer · « Le fichier "…" n'a pas pu être lu : il n'est pas joint. »
+- action · web · features/mail/components/mail-conversation/mail-conversation · « … nouveau message »
+- action · web · features/mail/components/mail-conversation/mail-conversation · « … nouveaux messages »
+- action · web · features/mail/components/mail-conversation/mail-conversation · « Messages précédents »
+- action · web · features/mail/components/mail-conversation/mail-conversation · « Réessayer »
+- action · web · features/mail/components/mail-conversation/mail-conversation · « Vue email »
+- erreur · web · features/mail/components/mail-conversation/mail-conversation · « La conversation n'a pas pu être chargée. »
+- erreur · web · features/mail/components/mail-conversation/mail-conversation · « La pièce jointe n'a pas pu être téléchargée. »
+- action · web · features/mail/components/reply-banner/reply-banner · « Voir la réponse »
+- action · web · features/pending-sends/mss-pending-sends · « Envoyer »
+- action · web · features/pending-sends/mss-pending-sends · « Envoyer les … messages »
+- action · web · features/pending-sends/mss-pending-sends · « Revoir »
+- action · web · features/pending-sends/mss-pending-sends · « Réessayer »
+- action · web · features/pending-sends/mss-pending-sends · « Tout envoyer »
+- erreur · web · features/pending-sends/mss-pending-sends · « … action(s) faite(s) hors ligne n'ont pas pu être appliquées. »
+- erreur · web · features/pending-sends/mss-pending-sends · « Ce message a déjà été envoyé ou annulé. »
+- erreur · web · features/pending-sends/mss-pending-sends · « Cette messagerie n'est pas compatible avec votre session Pro Santé Connect : l'envoi est refusé. »
+- erreur · web · features/pending-sends/mss-pending-sends · « Votre carte n'est pas présente ou votre session Pro Santé Connect a expiré. Reconnectez-vous avec votre carte : le message reste prêt à partir. »
+- action · web · features/signatures/mss-signatures · « (sans libellé lisible : sig-default-toggle) »
+- action · web · features/signatures/mss-signatures · « Enregistrer »
+- action · web · features/signatures/mss-signatures · « Nom de la signature * »
+- action · web · features/signatures/mss-signatures · « Nouvelle »
+- action · web · features/signatures/mss-signatures · « Par défaut »
+- action · web · features/signatures/mss-signatures · « Rechercher une signature... »
+- action · web · features/signatures/mss-signatures · « Supprimer »
+- action · web · features/templates/mss-templates · « (sans libellé lisible : tpl-category-) »
+- action · web · features/templates/mss-templates · « (sans libellé lisible : tpl-placeholder-) »
+- action · web · features/templates/mss-templates · « Améliorer »
+- action · web · features/templates/mss-templates · « Catégorie »
+- action · web · features/templates/mss-templates · « Compte-rendu »
+- action · web · features/templates/mss-templates · « Demande de RDV »
+- action · web · features/templates/mss-templates · « Dupliquer »
+- action · web · features/templates/mss-templates · « Détecter variables »
+- action · web · features/templates/mss-templates · « Enregistrer »
+- action · web · features/templates/mss-templates · « Ex: Lettre de liaison pour un patient hospitalisé... »
+- action · web · features/templates/mss-templates · « Générer »
+- action · web · features/templates/mss-templates · « Générer avec l'IA »
+- action · web · features/templates/mss-templates · « Lettre de liaison »
+- action · web · features/templates/mss-templates · « Modèles de courrier »
+- action · web · features/templates/mss-templates · « Nom * »
+- action · web · features/templates/mss-templates · « Nouveau »
+- action · web · features/templates/mss-templates · « Objet »
+- action · web · features/templates/mss-templates · « Par défaut »
+- action · web · features/templates/mss-templates · « Rechercher un modèle... »
+- action · web · features/templates/mss-templates · « Reformuler »
+- action · web · features/templates/mss-templates · « Supprimer »
+- action · web · features/templates/mss-templates · « Toutes les catégories »
+- erreur · web · features/templates/mss-templates · « L'assistance n'a pas pu répondre. Votre texte n'a pas été modifié. »
+- action · web · ui/html-editor/html-editor · « (sans libellé lisible : ?) »
+- action · web · ui/html-editor/html-editor · « Aligner à droite »
+- action · web · ui/html-editor/html-editor · « Aligner à gauche »
+- action · web · ui/html-editor/html-editor · « Appliquer »
+- action · web · ui/html-editor/html-editor · « Barré »
+- action · web · ui/html-editor/html-editor · « Centrer »
+- action · web · ui/html-editor/html-editor · « Citation »
+- action · web · ui/html-editor/html-editor · « Code source HTML »
+- action · web · ui/html-editor/html-editor · « Gras »
+- action · web · ui/html-editor/html-editor · « Insérer un lien »
+- action · web · ui/html-editor/html-editor · « Insérer une image »
+- action · web · ui/html-editor/html-editor · « Italique »
+- action · web · ui/html-editor/html-editor · « Ligne horizontale »
+- action · web · ui/html-editor/html-editor · « Liste numérotée »
+- action · web · ui/html-editor/html-editor · « Liste à puces »
+- action · web · ui/html-editor/html-editor · « Rétablir »
+- action · web · ui/html-editor/html-editor · « Souligné »
+- action · web · ui/pending-sends-banner/pending-sends-banner · « Revoir et envoyer »
+- action · mobile · conversation/conversation-chat · « (sans libellé lisible : chat-back) »
+- action · mobile · conversation/conversation-chat · « … Fichier »
+- action · mobile · conversation/conversation-chat · « … nouveau message »
+- action · mobile · conversation/conversation-chat · « … nouveaux messages »
+- action · mobile · conversation/conversation-chat · « Choisir un fichier »
+- action · mobile · conversation/conversation-chat · « Confirmer avec ma carte »
+- action · mobile · conversation/conversation-chat · « Document du dossier patient »
+- action · mobile · conversation/conversation-chat · « Envoyer »
+- action · mobile · conversation/conversation-chat · « Inclure le message d'origine »
+- action · mobile · conversation/conversation-chat · « Joindre un fichier ou un document »
+- action · mobile · conversation/conversation-chat · « Les destinataires ont changé depuis votre dernier message. »
+- action · mobile · conversation/conversation-chat · « Lire le message complet »
+- action · mobile · conversation/conversation-chat · « Masquer le texte cité et la signature »
+- action · mobile · conversation/conversation-chat · « Messages précédents »
+- action · mobile · conversation/conversation-chat · « Retirer »
+- action · mobile · conversation/conversation-chat · « Réessayer »
+- action · mobile · conversation/conversation-chat · « Votre réponse »
+- action · mobile · conversation/conversation-chat · « Vue email »
+- erreur · mobile · conversation/conversation-chat · « Le fichier "…" n'a pas pu être lu. »
+- erreur · mobile · conversation/conversation-chat · « Le fichier "…" ne peut pas être ajouté : la limite de … est dépassée. »
+- action · mobile · features/mail/components/html-editor/html-editor · « Gras »
+- action · mobile · features/mail/components/html-editor/html-editor · « Italique »
+- action · mobile · features/mail/components/html-editor/html-editor · « Lien »
+- action · mobile · features/mail/components/html-editor/html-editor · « Liste »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « (sans libellé lisible : compose-to-chip-remove-) »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « (sans libellé lisible : compose-contact-) »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « (sans libellé lisible : ?) »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « (sans libellé lisible : compose-contact-cc-) »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « (sans libellé lisible : compose-contact-bcc-) »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « (sans libellé lisible : compose-att-) »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « … Ko / … Ko »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « Abandonner »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « Ajouter une pièce jointe »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « Appliquer »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « Aucune signature »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « Bloquer la réponse du patient »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « Cc »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « Cci »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « Choisir un fichier »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « Choisir une photo »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « Confirmer »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « Continuer »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « Corriger l'orthographe »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « Demander un accusé de lecture »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « Envoi... »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « Envoyer »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « Envoyer quand même »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « Inclure le message d'origine »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « Mettre de côté — à confirmer avec votre carte »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « Mise de côté... »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « Objet »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « Prendre une photo »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « Remettre la citation »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « Signature »
+- action · mobile · features/mail/components/mail-compose/mail-compose · « adresse@mssante.fr »
+- erreur · mobile · features/mail/components/mail-compose/mail-compose · « L'identité nationale (INS) du patient (…) n'est pas qualifiée. L'envoi vers Mon Espace Santé est impossible. »
+- erreur · mobile · features/mail/components/mail-compose/mail-compose · « La correction n'est pas disponible pour le moment »
+- erreur · mobile · features/mail/components/mail-compose/mail-compose · « Le fichier "…" n'a pas pu être lu. »
+- erreur · mobile · features/mail/components/mail-compose/mail-compose · « Le fichier "…" ne peut pas être ajouté. Taille totale (… + …) dépasse la limite de …. »
+- action · mobile · features/mail/components/mail-draft-list/mail-draft-list · « (Sans objet) (Sans destinataire) Hier »
+- action · mobile · features/mail/components/mail-draft-list/mail-draft-list · « Suppr »
+- action · mobile · features/mail/components/mail-draft-list/mail-draft-list · « Supprimer »
+- action · mobile · features/mail/components/pending-sends-banner/pending-sends-banner · « … messages prêts à partir Revoyez-les, puis confirmez l'envoi avec votre carte. »
+- action · mobile · features/mail/components/pending-sends-banner/pending-sends-banner · « 1 message prêt à partir Revoyez-les, puis confirmez l'envoi avec votre carte. »
+- action · mobile · features/mail/components/reply-banner/reply-banner · « Voir la réponse »
+- action · mobile · pending-emails/pending-emails · « (sans libellé lisible : pending-emails-back) »
+- action · mobile · pending-emails/pending-emails · « Annuler ce message ? »
+- action · mobile · pending-emails/pending-emails · « Annuler le message »
+- action · mobile · pending-emails/pending-emails · « Envoi …/…... »
+- action · mobile · pending-emails/pending-emails · « Envoyer »
+- action · mobile · pending-emails/pending-emails · « Envoyer le message »
+- action · mobile · pending-emails/pending-emails · « Envoyer les »
+- action · mobile · pending-emails/pending-emails · « Garder »
+- action · mobile · pending-emails/pending-emails · « Revoir »
+- action · mobile · pending-emails/pending-emails · « Réessayer »
+- action · mobile · pending-emails/pending-emails · « Tout envoyer »
+- action · mobile · pending-emails/pending-emails · « messages »
+- erreur · mobile · pending-emails/pending-emails · « Ce message a déjà été envoyé ou annulé. »
+- erreur · mobile · pending-emails/pending-emails · « Cette session ne peut pas envoyer depuis cette messagerie. Le message reste prêt à partir. »
+- erreur · mobile · pending-emails/pending-emails · « Votre carte n'est pas présentée ou la session Pro Santé Connect a expiré. Le message reste prêt à partir. »
+- action · mobile · signatures/signatures · « (sans libellé lisible : signatures-back) »
+- action · mobile · signatures/signatures · « Créer une signature »
+- action · mobile · signatures/signatures · « Enregistrer »
+- action · mobile · signatures/signatures · « Nom »
+- action · mobile · signatures/signatures · « Nouvelle signature »
+- action · mobile · signatures/signatures · « Par défaut »
+- action · mobile · signatures/signatures · « Réessayer »
+- action · mobile · signatures/signatures · « Signature par défaut »
+- action · mobile · signatures/signatures · « Supprimer »
+- erreur · mobile · signatures/signatures · « Impossible de charger les signatures. »
+- scénario E2E-COMPOSE-001
+- scénario E2E-COMPOSE-002
+- scénario E2E-COMPOSE-003
+- scénario E2E-COMPOSE-004
+- scénario E2E-COMPOSE-005
+- scénario E2E-COMPOSE-007
+- scénario E2E-DRAFT-001
+- scénario E2E-DRAFT-002
+- scénario E2E-DRAFT-003
+- scénario E2E-DRAFT-004
+- scénario E2E-SIGNATURE-001
+- scénario E2E-RECEIPT-001
+- scénario E2E-RECEIPT-002
+- scénario E2E-RECEIPT-003
+- scénario E2E-CONV-001
+- scénario E2E-CONV-002
+- scénario E2E-CONV-003
+- scénario E2E-CONV-004
+- scénario E2E-CONV-005
+- scénario E2E-CONV-006
+- scénario E2E-QUOTE-001
+- scénario E2E-QUOTE-002
+- scénario E2E-QUOTE-003
