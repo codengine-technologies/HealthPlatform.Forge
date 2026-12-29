@@ -243,6 +243,17 @@ Deux fiches d'aide seulement (`docs/aide/`), aucun code ni test modifié ; chaqu
 
 - Aucun nouveau. S2 et S3 du passage 1 restent ouverts, à porter dans la PR.
 
+### Passage 6 (revue anticipée, après la reprise 2) — APPROVED
+
+- B1, S1, S2 et S3 corrigés, aucune récidive. Règle 1b : sans objet, aucun comportement modifié.
+- **approved at** : api-mail `cacb4232fbb011ea2446a1887ff47186c85a9728`, client-mobile `45ae331f205fece1486ce772720938addbd4001a`,
+  client-angular `fd9c5dfc4a3cb197c0b750e721d03e4b3a8fe29b`.
+- Contrats : aucun impact pour api-mcp, client-mobile et client-angular. Aide : fiche mise à jour (biologie-acquitter-un-resultat, message-traiter).
+- Deux précisions non bloquantes, corrigées juste après l'approbation et à relire par la validation finale : **N1**, seul « Traiter les
+  messages de la vue » échappe à la limite de 2 000 messages ; **N2**, l'import n'existe que dans Weda.
+- Arbitrage humain : S2 et S3 du passage 1, à porter dans la PR.
+- Serena : utilisé (3 recherches au passage 5, aucune nouvelle), complété par git grep. Relecteur : `reviewer`.
+
 ## Sonar log
 - Phase 1 (code nouveau) : Quality Gate OK, new_coverage 97,7 %, aucune issue à corriger, aucun test à ajouter
 - `MailHandlingQueries.cs` : aucune ligne non couverte
@@ -337,7 +348,7 @@ Socle + 1 scénario créé — E2E-TRIAGE-006 (v2).
 |---|---|---|---|---|---|---|
 | /start | ok | 46 s | — | — | — | — |
 | /develop | ok | 1 min 24 s | 13 (6 min 20 s) | 31 (1 h 21 min) | — | api-mail 9B/24T, client-mobile 2B/3T, client-angular 2B/4T, reprise 2, fiches d'aide |
-| /review-code | changes | 4 min 14 s | — | — | — | reprise 2 |
+| /review-code | ok | 58 s | — | — | — | — |
 | /sonar | ok | 19 min 04 s | 1 (44 s) | 8 (47 min 13 s) | 1 (5.4 s) | 1 itération(s), api-mail 1B/8T |
 | /mutation | ok | 13 min 03 s | — | — | — | mutation ×1 (12 min 55 s) |
 | /lint-angular | ok | 1 min 07 s | — | — | — | — |
@@ -345,7 +356,7 @@ Socle + 1 scénario créé — E2E-TRIAGE-006 (v2).
 | /e2e | ok | 3 min 39 s | — | — | — | e2e ×2 (3 min 22 s) |
 | /review | ok | 1 min 05 s | — | — | — | — |
 | /tech-writer | ok | 28 s | — | — | — | — |
-| **Total cycle** | | **44 min 54 s** | **14 (7 min 05 s)** | **39 (2 h 08 min)** | **1 (5.4 s)** | |
+| **Total cycle** | | **41 min 38 s** | **14 (7 min 05 s)** | **39 (2 h 08 min)** | **1 (5.4 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 04 s)
 
