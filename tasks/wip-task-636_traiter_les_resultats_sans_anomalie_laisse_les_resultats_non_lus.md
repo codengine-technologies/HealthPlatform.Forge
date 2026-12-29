@@ -2,6 +2,7 @@
 
 **Repos**: api-mail, client-mobile, client-angular
 **Couloir**: forge-3
+**Reprises**: 1
 **Dependencies**: task-630
 **Type**: fix
 **Catégorie**: BUG
@@ -127,6 +128,38 @@ est surtout dans la partie « À traiter », qui n'a pas changé, donc à lire c
 
 **DOD** : tous les critères sont tenus, sauf « socle vert », joué par `/e2e` plus loin dans la chaîne.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : `reviewer`, verdict APPROVED sans bloquant (5 suggestions). La forge relève S1 en bloquant : la fiche que la task
+  corrige décrit un comportement faux (étape 4d, point b).
+- Relu : api-mail `39aa5ea4`, client-mobile `5045e3d`, client-angular `67cf10dc`.
+- Serena : utilisé (4 recherches : 3 api-mail, 1 client-angular, complétées par git grep)
+- Contrats : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact
+- Aide : fiche mise à jour (biologie-acquitter-un-resultat), une phrase inexacte (S1)
+- 4a bis : aucun nom de test générique. 4b : `E2E-TRIAGE-006` v2 au catalogue et dans les deux clients.
+
+| Comportement | Test d'intégration | Preuve rouge |
+|---|---|---|
+| Résultat lu et normal : traité, seul dans `Handled` | `HandlingTheBiologyViewWithoutAnomaly_LeavesEveryReportItCouldNotRead_AndUndoRestoresTheReadOne` | code d'avant |
+| PDF seul, texte, sans document, mixte, valeur vide : restent à traiter | même test, relus « à traiter » | code d'avant (les 5 traités) |
+| Aucun résultat lu : rien de traité, 200 | `…_WhenNoResultWasRead_HandlesNothing_WithoutError` | code d'avant |
+| Annuler, aucun acquittement (R5) | premier test | inchangé |
+
+#### À corriger par la reprise
+- **S1** `Api/Mail/docs/aide/biologie-acquitter-un-resultat.md` : « les résultats signalés, tant qu'ils ne sont pas acquittés » est
+  faux. Le geste écarte tout résultat signalé, même après « Pris connaissance ».
+- **S5** `Api/Mail/e2e/scenarios.yml`, E2E-TRIAGE-006 : `origine` ne cite pas la v2 (task-636).
+- **S4** `## Develop log` : l'écart de durée est attribué au bruit sans preuve ; l'écrire « cause non établie ».
+
+#### Arbitrage humain
+- **S2** (préexistant, hors diff, `CdaParsingService.cs:367`) : une ligne CDA sans valeur exploitable est écartée avant la lecture de
+  son code d'interprétation. Un compte rendu avec un résultat normal lu et une ligne texte signalée par le laboratoire passerait donc
+  pour « sans anomalie ». Aucun cas dans les jeux de test ; fréquence réelle inconnue. Recommandation : une task de suite sur la lecture.
+- **S3** : un message avec un compte rendu lu et normal, plus un PDF joint non reconnu comme document médical, est traité. Conforme à
+  R1 et R2. Recommandation : garder ainsi.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-636 --sync` — ne pas éditer à la main)*
@@ -135,4 +168,5 @@ est surtout dans la partie « À traiter », qui n'a pas changé, donc à lire c
 |---|---|---|---|---|---|---|
 | /start | ok | 46 s | — | — | — | — |
 | /develop | ok | 1 h 10 min | 8 (5 min 11 s) | 16 (54 min 42 s) | — | api-mail 6B/11T, client-mobile 1B/2T, client-angular 1B/3T |
-| **Total cycle** | | **1 h 10 min** | **8 (5 min 11 s)** | **16 (54 min 42 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 05 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 14 min** | **8 (5 min 11 s)** | **16 (54 min 42 s)** | **0 (0.0 s)** | |
