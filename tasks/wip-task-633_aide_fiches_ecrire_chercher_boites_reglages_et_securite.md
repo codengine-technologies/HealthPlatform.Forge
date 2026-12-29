@@ -1,7 +1,7 @@
 # task-633 — Aide : fiches écrire, chercher, boîtes, réglages et sécurité
 
 **Repos**: api-mail
-**Reprises**: 1
+**Reprises**: 2
 **Synchronisations**: 1
 **Couloir**: desktop-dev-x2c
 **Dependencies**: done-task-630, done-task-631
@@ -117,16 +117,16 @@ Une fiche regroupe plusieurs scénarios ou fonctions. Repère, à ajuster : 15 �
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | — |
-| /develop | ok | 2 min 44 s | 2 (1 min 29 s) | 4 (1 min 11 s) | — | api-mail 2B/4T |
-| /review-code | ok | 4 min 41 s | — | 1 (29 s) | — | api-mail 0B/1T |
-| /sonar | skipped | 0.1 s | — | — | — | aucun fichier analysé par Sonar |
-| /mutation | skipped | 0.1 s | — | — | — | aucun fichier de production modifié |
-| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
-| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
-| /e2e | skipped | 0.1 s | — | — | — | aucune voie touchée |
+| /develop | ok | 53 s | 4 (2 min 04 s) | 6 (1 min 16 s) | — | api-mail 4B/6T, reprise 2 |
+| /review-code | ok | 3 min 15 s | — | 1 (29 s) | — | api-mail 0B/1T |
+| /sonar | skipped | 0.8 s | — | — | — | aucun fichier analysé par Sonar |
+| /mutation | skipped | 0.8 s | — | — | — | aucun fichier de production modifié |
+| /lint-angular | skipped | 0.9 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.9 s | — | — | — | client-mobile non touché |
+| /e2e | skipped | 0.8 s | — | — | — | aucune voie touchée |
 | /review | ok | 3 min 39 s | 1 (22 s) | 2 (35 s) | — | api-mail 1B/2T |
 | /tech-writer | ok | 1 min 03 s | — | — | — | — |
-| **Total cycle** | | **13 min 10 s** | **3 (1 min 52 s)** | **7 (2 min 15 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **9 min 56 s** | **5 (2 min 26 s)** | **9 (2 min 20 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (18 s)
 
@@ -208,12 +208,15 @@ Ajoutés par la relecture indépendante :
 27. **Assistant IA** : le texte du message n'est pas transmis à l'assistant quand un document médical est présent. Une réponse peut omettre ce que le confrère a écrit.
 28. **Modèles** (web) : une variable de patient sans patient laisse un blanc, sans avertissement.
 29. **Import de contacts** : une adresse partagée fusionne deux personnes (vCard), ou transforme une fiche de cabinet en praticien (annuaire, mobile). L'export vCard contient l'INS des patients, dans leur adresse.
-30. **Conversation** : avec plusieurs destinataires, « distribué » et « lu » valent dès qu'un seul a répondu. Sur le web, une réponse en échec disparaît en quittant la conversation.
+30. **Conversation** : avec plusieurs destinataires, « distribué » et « lu » valent dès qu'un seul a répondu. Une réponse en échec disparaît en quittant la conversation.
 31. **Annuler et remplacer** (web) : si la préparation échoue, une simple réponse s'ouvre sans le dire.
 32. **Identité du patient** (web, mobile) : si la vérification ne répond pas, l'envoi continue sans prévenir ; le blocage « INS non qualifiée » ne contrôle que la forme du numéro.
 33. **Contacts** (mobile) : la recherche ignore le RPPS. **Recherche** (mobile) : une recherche partielle n'est pas signalée.
 34. **Images placées dans le texte** d'un message : aucun code trouvé pour les afficher. Lu dans le code, à confirmer à l'écran.
 35. **Import Weda** : dans un message reconnu comme biologie, aucun autre document ne peut être importé.
+36. **Réponse à un patient en conversation** (web, mobile) : aucun contrôle du numéro ni de l'identité, contrairement à la rédaction. Seule l'opposition vers Mon Espace Santé est vérifiée, par le serveur. Risque d'envoi à la mauvaise personne.
+37. **Conversation** (web) : ouvrir « Vue email », « Lire le message complet » ou un document efface la réponse en cours d'écriture, sans prévenir.
+38. **Conversation** : quand le message cité n'est pas disponible, le web affiche seulement « Erreur lors de l'envoi du message ». Sur les deux applications, « Réessayer » ignore la case décochée depuis : la réponse échoue encore.
 
 ### Reprise 1 après /review
 
@@ -223,6 +226,32 @@ Ajoutés par la relecture indépendante :
 - Questions d'essai : 7 réponses attendues ou questions corrigées.
 - Prévention : 4 consignes de plus dans `conventions/aide.md` (message suivi jusqu'à l'écran, trace et son émission, complète ou remplace, état de plusieurs destinataires).
 - Vérifié : 26 tests `HelpSheet` verts, `aide.py check` sans fiche périmée, couverture sans manque dans les neuf domaines.
+
+### Synchronisation 1
+
+- **api-mail**
+  - tête avant fusion : `8666d693f5ec55762f8d5f8532f5d88b45956f10`
+  - base avant fusion : `2f2d51687cb60ace1eac6c392c838a4659f1b98e`
+  - fusion : `26b0a3300495ffabfa4830342ec0aec209c31cdd`
+  - `docs/aide/reglages.md`, trois endroits : scénarios et fiches liées des deux côtés ; notifications selon task-635 (la biologie anormale prévient), avec les libellés exacts de task-633.
+- **plan de contrôle** (branche de la PR Forge #5)
+  - tête avant fusion : `9d7e1ac5b036a25011360bd6316b7d594396fb19`
+  - base avant fusion : `baece9bc6448587ac9fe0c567c8667f21ab6a720`
+  - fusion : `c889f8343dfa69746d03079c16960d4636b2949a`
+  - `conventions/aide.md` : consignes des deux côtés gardées.
+- **Retouches après la fusion** (commits à part, api-mail `84014060`, Forge `00daeb73`) :
+  - **Conflit que git ne voit pas** : task-632 et task-633 avaient chacune une fiche sur la conversation, pour les six mêmes scénarios. `vue-conversation.md` est fondue dans `conversation.md` (règle 1 : un sujet par fiche). Repris de la 633, relus dans le code des deux clients : texte non enregistré, réponse en échec qui disparaît, citation indisponible hors ligne, 50 messages du dossier patient, sens de « distribué » et « lu à ». Écarté : « Voir en conversation » comme nom du bouton web, qui affiche « Conversation ».
+  - `liste-des-messages.md` : relue contre E2E-LIVE-001 v2. Sur le mobile, une biologie signalée apparaît même si les avis de nouveaux messages sont coupés (`inbox.page.ts`, `NotificationPreferencesFilter`).
+  - `couverture.json` et questions d'essai : renvoient à `conversation`.
+- **Validation** (fiches seules, task-631 R6) : build 0 erreur, 26 tests `HelpSheet` verts, 25 tests de l'outil d'aide verts, 43 fiches à jour, 0 manque dans tous les domaines. Pas de marqueur vert : suite complète non jouée.
+- La livraison compte donc 19 fiches nouvelles et 3 complétées (`reglages`, `conversation`, `liste-des-messages`).
+
+### Reprise 2 après la revue de la synchronisation
+
+- B1 à B5 et toutes les suggestions corrigés, dans sept fiches : `conversation`, `liste-des-messages`, `ecrire-a-un-patient`, `repondre-et-transferer`, `rattacher-et-changer-de-boite`, `rechercher-un-message`, `message-lire`.
+- Preuve rouge : sans objet (texte seul). Le code cité par les relecteurs a été relu avant correction (`SendAndArchiveAsync`, `sendErrorMessage`, `retry` des deux clients, `RequireContent`, `mail-ring-panel`, `mail-outage-notifier`).
+- Défauts 36 à 38 ajoutés à la liste du PO ; le 36 (aucun contrôle d'identité en réponse à un patient) est le plus sérieux.
+- Prévention : deux consignes passent à 2 occurrences (`message-suivi-jusqu-a-l-ecran`, `avertissement-retire-trop-tot`) ; `deux-fiches-un-sujet` demande aussi de comparer les fiches voisines après une fusion. 5 questions d'essai de plus (89).
 
 ## Code Review Summary
 
@@ -274,19 +303,19 @@ Aucun.
 
 ## Sonar log
 
-/sonar skipped : aucun fichier analysé par Sonar. api-mail n'est changé que sous `docs/aide/`.
+/sonar skipped : aucun fichier analysé par Sonar. api-mail n'est changé que sous `docs/aide/`. Même skip après la synchronisation 1.
 
 ## Mutation log
 
-Sautée : aucun fichier de production modifié.
+Sautée : aucun fichier de production modifié. Même skip après la synchronisation 1.
 
 ## Lint log
 
-/lint-angular et /lint-mobile skipped : client-angular et client-mobile non touchés.
+/lint-angular et /lint-mobile skipped : client-angular et client-mobile non touchés. Même skip après la synchronisation 1.
 
 ## E2E log
 
-**E2E : skipped** : aucune voie touchée. api-mail n'est changé que sous `docs/aide/` (task-631, R6).
+**E2E : skipped** : aucune voie touchée. api-mail n'est changé que sous `docs/aide/` (task-631, R6). Même skip après la synchronisation 1.
 
 ### Passage 3 (validation finale) — APPROVED
 
@@ -302,6 +331,36 @@ Demande humaine du 2026-12-29 : rattraper `develop` avant le merge. Aucun défau
 
 - **api-mail** (PR #464) : conflit sur `docs/aide/reglages.md`. `develop` a apporté `e3ef746c` (task-632, 21 fiches), `05af298b` (task-635, la biologie anormale prévient), `b4496f21` (task-636, « sans anomalie ») et `73845fe9` (#456, plafond IMAP du banc).
 - **plan de contrôle** (PR Forge #5) : conflit sur `conventions/aide.md`. `develop` a apporté deux consignes au même endroit (task-632 et task-636).
+
+### Passage 5 (revue de la synchronisation) — CHANGES REQUESTED
+
+- Relecteurs : deux agents `reviewer`, l'un sur la résolution et les retouches, l'autre sur les contradictions entre les 43 fiches réunies par la fusion.
+- La fusion elle-même est propre : `reglages.md`, `conventions/aide.md` et `couverture.json` n'ont rien perdu.
+- Contrat : api-mcp, client-mobile, client-angular, aucun impact. Aide : `check` sans fiche périmée. Règle 1b : sans objet.
+- Serena : utilisé (8 recherches), sinon git grep et lecture directe.
+
+#### À corriger par la reprise
+
+Bloquants :
+- **B1** conversation : « vérifiez les envoyés avant de recommencer » peut faire envoyer deux fois ; un envoi incertain n'est pas rangé dans Envoyés.
+- **B2** conversation : les messages « cité indisponible » n'existent que sur le mobile, et « Réessayer » garde la case cochée.
+- **B3** conversation : sur le web, le texte est aussi perdu par « Vue email », « Lire le message complet », un document ouvert, un autre dossier.
+- **B4** liste-des-messages : une biologie signalée n'apparaît seule que si le message a moins de 10 minutes et si son dossier est affiché.
+- **B5** ecrire-a-un-patient : les contrôles avant envoi n'existent pas dans la vue en conversation.
+
+Suggestions reprises dans le même passage : documents proposés (50 messages avec document), « prêt à partir », icône du texte replié, opposition entre professionnels, pannes affichées aussi sur le mobile, bandeau « répondu », nom à l'envoi, sous-dossiers absents de la recherche, « Adresse d'accusé de lecture invalide », questions d'essai.
+
+#### Arbitrage humain
+
+Aucun.
+
+### Passage 6 (revue anticipée) — APPROVED
+
+- Relecteur : un agent `reviewer`, sur la reprise 2 : B1 à B5 corrigés, aucun bloquant, aucune récidive.
+- approved at : api-mail `26ef092b7064ef9d5734ec3c3d1634502e3b3605`, plan de contrôle `604ef2b9fd1a5bd1b9a2115aa669a4b86615763f`.
+- 6 suggestions d'une phrase, appliquées ensuite dans un commit séparé, à relire par la validation finale.
+- Contrat : api-mcp, client-mobile, client-angular, aucun impact. Aide : fiche mise à jour. Règle 1b : sans objet.
+- Serena : utilisé (2 recherches), sinon git grep et lecture directe.
 
 ## PRs
 

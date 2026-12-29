@@ -19897,3 +19897,25 @@
 {"ts":"2026-12-29T18:27:23+01:00","run_id":"-","type":"step","task":"task-636","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":10667}
 {"ts":"2026-12-29T18:56:05+01:00","run_id":"-","type":"step_start","task":"task-636","step":"merge"}
 {"ts":"2026-12-29T19:02:12+01:00","run_id":"-","type":"step","task":"task-636","step":"merge","status":"ok","note":"","iterations":null,"duration_ms":366851}
+{"ts":"2026-12-29T19:04:18+01:00","run_id":"-","type":"step_start","task":"task-633","step":"develop"}
+{"ts":"2026-12-29T19:08:44+01:00","run_id":"-","type":"cmd","task":"task-633","step":"develop","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln -v q --nologo","duration_ms":20511,"exit_code":0}
+{"ts":"2026-12-29T19:08:48+01:00","run_id":"-","type":"cmd","task":"task-633","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.api.tests --no-build --filter FullyQualifiedName~HelpSheet","duration_ms":2465,"exit_code":0}
+{"ts":"2026-12-29T19:09:33+01:00","run_id":"-","type":"step","task":"task-633","step":"develop","status":"ok","note":"synchronisation 1","iterations":null,"duration_ms":315004}
+{"ts":"2026-12-29T19:09:44+01:00","run_id":"-","type":"step_start","task":"task-633","step":"review-code"}
+{"ts":"2026-12-29T19:13:27+01:00","run_id":"-","type":"step","task":"task-633","step":"review-code","status":"changes","note":"reprise 2","iterations":null,"duration_ms":222921}
+{"ts":"2026-12-29T19:14:03+01:00","run_id":"-","type":"step_start","task":"task-633","step":"develop"}
+{"ts":"2026-12-29T19:14:40+01:00","run_id":"-","type":"cmd","task":"task-633","step":"develop","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln -v q --nologo","duration_ms":13746,"exit_code":0}
+{"ts":"2026-12-29T19:14:44+01:00","run_id":"-","type":"cmd","task":"task-633","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.api.tests --no-build --filter FullyQualifiedName~HelpSheet","duration_ms":2464,"exit_code":0}
+{"ts":"2026-12-29T19:14:56+01:00","run_id":"-","type":"step","task":"task-633","step":"develop","status":"ok","note":"reprise 2","iterations":null,"duration_ms":53595}
+{"ts":"2026-12-29T19:15:04+01:00","run_id":"-","type":"step_start","task":"task-633","step":"review-code"}
+{"ts":"2026-12-29T19:18:19+01:00","run_id":"-","type":"step","task":"task-633","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":195146}
+{"ts":"2026-12-29T19:18:21+01:00","run_id":"-","type":"step_start","task":"task-633","step":"sonar"}
+{"ts":"2026-12-29T19:18:22+01:00","run_id":"-","type":"step","task":"task-633","step":"sonar","status":"skipped","note":"aucun fichier analysé par Sonar","iterations":null,"duration_ms":885}
+{"ts":"2026-12-29T19:18:23+01:00","run_id":"-","type":"step_start","task":"task-633","step":"mutation"}
+{"ts":"2026-12-29T19:18:24+01:00","run_id":"-","type":"step","task":"task-633","step":"mutation","status":"skipped","note":"aucun fichier de production modifié","iterations":null,"duration_ms":876}
+{"ts":"2026-12-29T19:18:26+01:00","run_id":"-","type":"step_start","task":"task-633","step":"lint-angular"}
+{"ts":"2026-12-29T19:18:26+01:00","run_id":"-","type":"step","task":"task-633","step":"lint-angular","status":"skipped","note":"client-angular non touché","iterations":null,"duration_ms":921}
+{"ts":"2026-12-29T19:18:28+01:00","run_id":"-","type":"step_start","task":"task-633","step":"lint-mobile"}
+{"ts":"2026-12-29T19:18:29+01:00","run_id":"-","type":"step","task":"task-633","step":"lint-mobile","status":"skipped","note":"client-mobile non touché","iterations":null,"duration_ms":921}
+{"ts":"2026-12-29T19:18:30+01:00","run_id":"-","type":"step_start","task":"task-633","step":"e2e"}
+{"ts":"2026-12-29T19:18:31+01:00","run_id":"-","type":"step","task":"task-633","step":"e2e","status":"skipped","note":"aucune voie touchée","iterations":null,"duration_ms":897}
