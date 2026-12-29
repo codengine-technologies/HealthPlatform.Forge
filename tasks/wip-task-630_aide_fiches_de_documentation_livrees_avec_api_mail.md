@@ -240,6 +240,29 @@ forge (task-631).
   Recommandation : à joindre à la task de la notification de biologie anormale.
 - Points des passages 1 à 3 toujours ouverts.
 
+## Sonar log
+- Analyse sur api-mail `8388b161`, SonarQube 26.12. Seuls deux fichiers C# de tests sont dans le diff.
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 99,4 %, aucune anomalie nouvelle. Issues fixées : 0. Tests ajoutés : 0.
+- Phase 2 (legacy) : non jouée, optionnelle. Les 24 issues restantes sont antérieures et hors du sujet de la task.
+- Build / tests : ✓ Release, 9 899 tests sur ce commit, 0 échec. Un test est rouge **sous couverture seulement** :
+  `HtmlBodySanitizerAllowlistTests.Sanitize_AParseWithinTheBudget_IsAnalysed`, 3 fois sur 3 dans la suite instrumentée, vert sans
+  instrumentation et vert joué seul. Il mesure un budget de temps que l'instrumentation dépasse. Antérieur (task-470), non touché.
+- `conventions/csharp.md` : rien à ajouter, aucune règle corrigée.
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 98,5 % | 99,4 % | +0,9 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-630 --sync` — ne pas éditer à la main)*
@@ -249,4 +272,5 @@ forge (task-631).
 | /start | ok | 49 s | — | — | — | — |
 | /develop | ok | 16 min 14 s | 6 (8 min 04 s) | 5 (58 min 51 s) | — | api-mail 6B/5T |
 | /review-code | ok | 3 min 03 s | — | — | — | — |
-| **Total cycle** | | **20 min 07 s** | **6 (8 min 04 s)** | **5 (58 min 51 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 29 min 13 s | 1 (1 min 52 s) | 4 (21 min 01 s) | 2 (1 min 25 s) | 1 itération(s), api-mail 1B/4T |
+| **Total cycle** | | **49 min 21 s** | **7 (9 min 56 s)** | **9 (1 h 19 min)** | **2 (1 min 25 s)** | |
