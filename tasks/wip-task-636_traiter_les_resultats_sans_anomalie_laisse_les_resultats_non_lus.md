@@ -177,6 +177,27 @@ de cet écart de durée n'est pas établie. Les pages lues (+6 %) et l'usage des
 - Contrats : aucun impact pour les trois consommateurs. Aide : fiche mise à jour (biologie-acquitter-un-resultat).
 - Serena : indisponible pour ce passage (réponse vide), repli git grep. S2 et S3 restent à porter dans la PR.
 
+## Sonar log
+- Phase 1 (code nouveau) : Quality Gate OK, new_coverage 97,7 %, aucune issue à corriger, aucun test à ajouter
+- `MailHandlingQueries.cs` : aucune ligne non couverte
+- Phase 2 (dette ancienne) : **non jouée**. 24 issues restantes, toutes préexistantes et hors du périmètre de ce correctif (session
+  IMAP, banc de charge, outils Python). L'étape est optionnelle.
+- Build et suite complète (Release, avec couverture) : verts sur `5810c089`, intégration en quatre lots parallèles
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 97,6 % | 97,7 % | +0,1 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 |
+| Duplication | 0,2 % | 0,2 % | 0 |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-636 --sync` — ne pas éditer à la main)*
@@ -186,4 +207,5 @@ de cet écart de durée n'est pas établie. Les pages lues (+6 %) et l'usage des
 | /start | ok | 46 s | — | — | — | — |
 | /develop | ok | 47 s | 9 (5 min 18 s) | 17 (54 min 52 s) | — | api-mail 7B/12T, client-mobile 1B/2T, client-angular 1B/3T |
 | /review-code | ok | 1 min 00 s | — | — | — | — |
-| **Total cycle** | | **2 min 35 s** | **9 (5 min 18 s)** | **17 (54 min 52 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 19 min 04 s | 1 (44 s) | 8 (47 min 13 s) | 1 (5.4 s) | 1 itération(s), api-mail 1B/8T |
+| **Total cycle** | | **21 min 40 s** | **10 (6 min 03 s)** | **25 (1 h 42 min)** | **1 (5.4 s)** | |
