@@ -53,6 +53,9 @@ raison au `## Develop log`, retirer le champ `**Correctif léger**`, puis encha�
      (task-605 : « aucun impact », alors que l'encart weda2 perdait son message).
 4. **Corriger, test d'abord.** Règle 1b pour ce qu'un endpoint atteint, spec de composant pour un écran. Chaque test est
    vu rouge sur le code d'avant, ou par mutation ; la preuve va au `## Develop log`.
+   **Fiche d'aide** (task-631) : `python Tools/aide/aide.py check --task {task-id}`. Code 1 → la fiche se corrige dans ce
+   correctif (`conventions/aide.md`) ; code 2 → erreur d'outil, pas de PR. Un geste ou un message changé sans que l'outil le
+   voie se relit aussi dans la fiche. Trace au `## Develop log` : `Aide : fiche mise à jour ({fiches}) | sans objet`.
 5. **Valider chaque dépôt touché** : lint des fichiers touchés, build, suite **complète**, sous `measure.sh`
    (`--step correctif`). Les suites de dépôts différents peuvent tourner en même temps. Puis relire tout le diff en
    cherchant ce qu'il casse ailleurs. Commit, `Tools/green/green.py mark --by correctif`, push.

@@ -70,6 +70,9 @@ se mesure aussi (`--status skipped`) : sinon on ne distingue plus « gratuit » 
      diffère de `origin/feature/nova-mss-weda-integration`
      (`git -C Client/Angular diff --quiet origin/feature/nova-mss-weda-integration...HEAD` échoue),
      ou si l'arbre de travail est sale. Sa base n'est jamais `next` ni `master`.
+   - **Exception : une fiche d'aide n'est pas du code** (task-631, R6). `api-mail` dont **tous** les fichiers changés sont sous
+     `docs/aide/` compte comme **non touché** : `git -C Api/Mail diff --name-only origin/develop...HEAD -- ':!docs/aide'` et
+     `git -C Api/Mail status --porcelain -- ':!docs/aide'` sont vides.
 3. Si la tâche touche api-mail, dtos-mss, client-mobile ou client-angular, jouer les deux voies.
    Une suite manquante bloque. Sinon mesurer le skip « aucune voie touchée », le consigner et passer à `/review`.
 4. **Règle 2 — code testé** : chaque voie tourne sur l'état **courant** de ses repos. Il n'y a

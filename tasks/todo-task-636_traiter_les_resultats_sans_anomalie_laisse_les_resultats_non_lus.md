@@ -1,0 +1,84 @@
+# task-636 — « Traiter les résultats sans anomalie » laisse à traiter les résultats que l'application n'a pas lus
+
+**Repos**: api-mail, client-mobile, client-angular
+**Dependencies**: task-630
+**Type**: fix
+**Catégorie**: BUG
+**Priorité**: haute
+**Epic**: E009
+
+## 🩺 Explication métier — Point de vue du médecin
+
+Dans la vue « Biologie », « Traiter les résultats sans anomalie » vous débarrasse en un geste des résultats normaux. Mais un
+résultat reçu **seulement en PDF ou en texte** est traité lui aussi. L'application n'a pas su en lire les valeurs : elle ne sait
+pas s'il est normal. Un résultat anormal peut donc quitter « À traiter » sans avoir été lu.
+
+Après cette task, ce geste ne touche que les résultats que l'application a pu lire. Les autres restent à traiter.
+
+## Objectif
+
+L'absence de signalement ne vaut plus « sans anomalie » : il faut des résultats lus, et aucun signalé.
+
+## Ce qui est établi (lu dans le code, api-mail `a816cb3e`, non reproduit)
+
+- `MailHandlingQueries.WithoutAnomaly` garde tout message dont **aucun résultat n'est signalé**. Un message sans aucun résultat
+  lu remplit cette condition.
+- Le scénario `E2E-TRIAGE-006` (v1) décrit le message traité comme « sans résultat signalé », sans exiger qu'il ait été lu. Le
+  test d'intégration `HandlingTheBiologyViewWithoutAnomaly_…` ne couvre que des résultats lus : le défaut lui échappe.
+- Web et mobile demandent une confirmation dont le texte ne dit rien des résultats non lus.
+
+## Règles métier
+
+- **R1** — Un message est « sans anomalie » si **chacun** de ses documents médicaux porte au moins un résultat lu, et si aucun
+  résultat du message n'est signalé par le laboratoire.
+- **R2** — Au moindre doute, le message reste à traiter : aucun document médical reconnu, un document sans résultat lu, ou un
+  document lu à côté d'un autre qui ne l'est pas.
+- **R3** — Le signalement du laboratoire reste le seul critère d'anomalie. Jamais une comparaison aux bornes (garde de task-392).
+- **R4** — La confirmation le dit, avec le même texte sur le web et le mobile : « Traiter les résultats sans anomalie ? Les
+  messages dont les résultats n'ont pas pu être lus (PDF, texte) restent à traiter. »
+- **R5** — Inchangé : ce geste n'acquitte rien, et « Annuler » rend l'état d'avant.
+- **R6** — Les messages déjà traités par erreur ne sont pas rouverts : l'état enregistré ne dit pas si le médecin les a lus.
+
+**Hors de la task** : lire les valeurs dans un PDF ; les autres traitements groupés, comme « Tout marquer comme traité », où le
+médecin choisit de tout traiter.
+
+**Limite connue** : une valeur hors des bornes que le laboratoire ne signale pas compte comme « sans anomalie » (R3).
+
+## Definition of Done
+
+- [ ] Build et suites complètes verts dans les trois dépôts.
+- [ ] Test d'intégration de bout en bout pour `PUT /api/v1/mail/tags/emails/status/handled` avec `withoutAnomaly=true` : le
+      résultat lu et normal est dans `Handled` ; un compte rendu PDF seul, un message sans document reconnu et un message mixte
+      n'y sont pas, et restent à traiter à la relecture. Vu rouge (règle 1b).
+- [ ] Cas d'échec : une vue où aucun résultat n'est lu ne traite rien et répond sans erreur.
+- [ ] La requête reste bornée : plan relu sur une base de plus de 10 000 messages, sans parcours complet par message.
+- [ ] Texte de confirmation (R4) testé sur les deux clients.
+- [ ] Scénario `E2E-TRIAGE-006` en **v2**, sur `mobile` et `angular` : un résultat PDF seul, ajouté au jeu de test, reste à
+      traiter ; le résultat lu et normal est traité ; le résultat signalé reste à acquitter. Socle et scénario verts.
+- [ ] Trou du filet : v2 prouvée rouge sur le bug non corrigé, ligne ajoutée dans `conventions/e2e.md`.
+- [ ] Fiche `Api/Mail/docs/aide/biologie-acquitter-un-resultat.md` corrigée : elle prévient aujourd'hui que ce geste traite aussi
+      les PDF. Version du scénario mise à jour dans son en-tête. `conventions/aide.md` lu avant.
+
+## Manual Test Plan
+
+1. Prendre une boîte de test avec, à traiter dans la vue « Biologie » : un résultat normal lu par l'application, un résultat
+   signalé (⚠), et un résultat reçu seulement en PDF.
+2. Choisir « Traiter les résultats sans anomalie » et lire la confirmation, puis confirmer.
+3. **Attendu** : seul le résultat normal lu est traité. Le PDF et le résultat signalé restent « À traiter ».
+4. « Annuler » : le résultat normal revient à traiter.
+5. Refaire sur le mobile.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : médecine de ville — réception de biologie par MSSanté
+- **Vague Ségur** : hors Ségur — correction d'un traitement groupé
+- **Exigences DSR honorées** : non applicable — aucune exigence visée
+- **INS** : non applicable — aucune identité lue ni modifiée
+- **Authentification PS** : inchangée — PSC (e-CPS ou CPS)
+- **Habilitations** : inchangées — personnes rattachées à la boîte, accès ouvert par l'opérateur (règle 14)
+- **Interop CI-SIS** : lecture inchangée des comptes rendus CDA et HPRIM
+- **Tracé PGSSI-S** : inchangé — chaque traitement est tracé au nom de la personne qui l'a fait (règle 14)
+- **Consentement patient** : non applicable
+- **Référentiels métier** : code d'interprétation posé par le laboratoire (règle existante)
+- **Hébergement HDS** : inchangé
+- **AIPD / impact RGPD** : inchangé — aucune donnée nouvelle

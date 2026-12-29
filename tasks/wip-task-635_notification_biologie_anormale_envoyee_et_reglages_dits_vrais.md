@@ -1,0 +1,95 @@
+# task-635 — La notification « biologie anormale » est vraiment envoyée
+
+**Repos**: api-mail, client-mobile, client-angular
+**Couloir**: forge-1
+**Dependencies**: task-630
+**Type**: fix
+**Catégorie**: BUG
+**Priorité**: haute
+**Epic**: E009
+
+## 🩺 Explication métier — Point de vue du médecin
+
+Dans vos paramètres, vous pouvez activer « Résultats biologiques anormaux » (web) ou « Biologie anormale » (mobile). Vous
+pensez alors être prévenu quand un laboratoire signale une valeur anormale. Aujourd'hui, **aucune notification de ce type ne
+part jamais** : le résultat arrive comme un message ordinaire.
+
+Après cette task, un résultat signalé par le laboratoire vous prévient, avec un avis qui se distingue des autres.
+
+## Objectif
+
+Le réglage fait ce qu'il annonce, sur le web et sur le mobile, et chaque écran montre l'état réel du réglage.
+
+## Ce qui est établi (lu dans le code, api-mail `a816cb3e`, non reproduit)
+
+- `NewMailNotifier.HandleAbnormalBiologyAsync` n'a **aucun appelant** dans `src`. Son commentaire le dit :
+  « not yet wired ». Seul un test unitaire l'appelle.
+- Le point d'arrivée d'un nouveau message est `EnrichedMailPersistence.MaybeNotifyNewMailAsync`. Il n'appelle que
+  `HandleNewMailAsync`.
+- Le tri par personne existe déjà : `NotificationPreferencesFilter`. Mais avec « Uniquement les messages urgents », il
+  écarterait l'avis, car l'urgence ne vient que du marquage « important » (`DeriveUrgency`).
+- **Piège des clients** : l'ajout du nouveau message à la liste et la mise à jour d'une conversation ne réagissent qu'à l'avis
+  « nouveau message » (`inbox.page.ts` ; `mss-mail.component.ts`, `mail-conversation.component.ts`). Un avis de biologie qui le
+  remplace ferait disparaître cette mise à jour.
+- **Réglage jamais choisi** : le serveur n'envoie rien (`prefs=null`), le web affiche « NON », le mobile affiche activé.
+
+## Règles métier
+
+- **R1** — L'avis part quand un message nouveau porte au moins un résultat **signalé par le laboratoire**. Jamais sur une
+  comparaison aux bornes. La règle est celle qui existe (`BiologyInterpretation`), sans en écrire une seconde.
+- **R2** — **Un message donne un seul avis par personne.** Biologie anormale activée : avis de biologie. Désactivée, mais
+  « nouveaux messages » activé : avis de nouveau message, comme aujourd'hui.
+- **R3** — « Uniquement les messages urgents » ne retient jamais l'avis de biologie anormale : la personne l'a demandé à part.
+- **R4** — L'avis ne contient ni nom de patient, ni valeur, ni objet du message : il peut s'afficher sur le bureau du poste, à
+  la vue d'un tiers. Il dit « Résultat biologique anormal » et le nom ou l'adresse de l'expéditeur. Une valeur critique, au sens du laboratoire,
+  est dite « Résultat biologique critique ».
+- **R5** — L'avis se distingue à l'œil d'un nouveau message, sur le web et sur le mobile, et pas par la seule couleur.
+- **R6** — La liste, les compteurs et la conversation ouverte se mettent à jour comme pour un nouveau message.
+- **R7** — Une personne qui n'a **jamais enregistré** de choix reçoit l'avis de biologie anormale. (Décision humaine du 2026-12-29.) Celui des nouveaux messages
+  reste coupé, comme aujourd'hui. Un choix déjà enregistré n'est jamais modifié.
+- **R8** — Le web et le mobile montrent l'état réellement appliqué par le serveur, y compris quand rien n'a été choisi.
+- **R9** — Inchangé : pas d'avis à la première synchronisation, dans les envoyés, brouillons et corbeille, ni pour un message
+  envoyé plus de 10 minutes avant. « Bio à acquitter » reste la référence pour ne rien manquer.
+
+**Hors de la task** : notification quand l'application est fermée ; « Son des notifications » ; avis hors de la page
+« Messages » sur le mobile ; valeur anormale écrite seulement dans un PDF ou un texte, que l'application ne lit pas.
+
+## Definition of Done
+
+- [ ] Build et suites complètes verts dans les trois dépôts.
+- [ ] Test d'intégration de bout en bout, du dépôt du message au flux d'avis lu par l'abonné : un compte rendu signalé donne
+      **un** avis de biologie ; un compte rendu sans signalement donne un avis de nouveau message. Vu rouge (règle 1b).
+- [ ] Même test pour R2 (biologie coupée, nouveaux messages actifs), R3 et R7, et le cas « tout coupé » : aucun avis. Vu rouge.
+- [ ] Deux personnes sur la même boîte, aux réglages différents, reçoivent chacune le bon avis.
+- [ ] Test : le corps de l'avis ne contient ni objet, ni patient, ni valeur (R4). Aucune donnée de santé dans les logs.
+- [ ] Tests des deux clients : affichage distinct (R5), mise à jour de la liste et de la conversation (R6), état affiché (R8).
+- [ ] Nouveau scénario `E2E-LIVE-*` (numéro libre au catalogue), requis sur `mobile` et `angular` : un résultat signalé arrive,
+      l'avis de biologie s'affiche et la ligne apparaît sans recharger. Socle et scénario verts.
+- [ ] `E2E-LIVE-001` relu : son compte rendu de test est-il signalé ? Si l'attendu change, sa version monte sur les deux clients.
+- [ ] Trou du filet : le nouveau scénario est prouvé rouge sur le bug non corrigé, ligne ajoutée dans `conventions/e2e.md`.
+- [ ] Fiches `Api/Mail/docs/aide/reglages.md` et `biologie-acquitter-un-resultat.md` corrigées : elles disent aujourd'hui que le
+      réglage est sans effet et qu'aucun avis ne part. `conventions/aide.md` lu avant.
+
+## Manual Test Plan
+
+1. Prendre une boîte de test. Dans « Paramètres », « Notifications », activer la biologie anormale. Ouvrir « Messages ».
+2. Depuis une autre boîte de test, envoyer un compte rendu HPRIM (`.hpm`) dont une valeur est signalée.
+3. **Attendu** : un seul avis, « Résultat biologique anormal », sans patient ni valeur. Le message apparaît dans la liste.
+4. Couper la biologie anormale, garder les nouveaux messages, recommencer : avis ordinaire.
+5. Activer « Uniquement les messages urgents » (web) et la biologie anormale : l'avis de biologie arrive quand même.
+6. Refaire l'étape 3 sur le mobile.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : médecine de ville — réception de biologie par MSSanté
+- **Vague Ségur** : hors Ségur — correction d'un réglage existant
+- **Exigences DSR honorées** : non applicable — aucune exigence visée
+- **INS** : non applicable — aucune identité lue ni affichée par l'avis (R4)
+- **Authentification PS** : inchangée — PSC (e-CPS ou CPS)
+- **Habilitations** : inchangées — seules les personnes connectées à la boîte reçoivent l'avis (règle 14)
+- **Interop CI-SIS** : lecture inchangée des comptes rendus CDA et HPRIM ; aucun format modifié
+- **Tracé PGSSI-S** : aucun acte nouveau ; l'avis n'est pas une lecture du message. Réception tracée comme aujourd'hui
+- **Consentement patient** : non applicable
+- **Référentiels métier** : code d'interprétation posé par le laboratoire (règle existante)
+- **Hébergement HDS** : inchangé
+- **AIPD / impact RGPD** : inchangé — l'avis de biologie porte moins de données que l'avis actuel
