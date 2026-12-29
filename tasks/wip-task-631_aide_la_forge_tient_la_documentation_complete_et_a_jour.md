@@ -1,6 +1,7 @@
 # task-631 — Aide : la forge tient la documentation complète et à jour
 
 **Repos**: forge
+**Couloir**: desktop-dev-x2c
 **Dependencies**: done-task-630
 **Type**: feat
 **Catégorie**: FEATURE
