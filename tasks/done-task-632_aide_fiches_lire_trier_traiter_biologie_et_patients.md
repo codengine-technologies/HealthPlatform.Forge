@@ -69,16 +69,16 @@ Une fiche regroupe plusieurs scénarios ou fonctions. Repère, à ajuster : 15 �
 
 ## Definition of Done
 
-- [ ] Build et tests des fiches verts.
-- [ ] L'outil de couverture (task-631) ne liste plus aucun manque dans ces domaines ; chaque élément écarté a sa raison.
-- [ ] L'outil de contrôle ne signale aucune fiche périmée.
-- [ ] Le `## Develop log` donne, par fiche, les fichiers de code lus pour le web et pour le mobile.
-- [ ] Relecture par un agent qui n'a pas écrit les fiches : il cherche à réfuter au moins 5 affirmations par fiche, code à
+- [x] Build et tests des fiches verts.
+- [x] L'outil de couverture (task-631) ne liste plus aucun manque dans ces domaines ; chaque élément écarté a sa raison.
+- [x] L'outil de contrôle ne signale aucune fiche périmée.
+- [x] Le `## Develop log` donne, par fiche, les fichiers de code lus pour le web et pour le mobile.
+- [x] Relecture par un agent qui n'a pas écrit les fiches : il cherche à réfuter au moins 5 affirmations par fiche, code à
       l'appui. Les erreurs trouvées sont corrigées.
-- [ ] Au moins 3 questions d'essai par fiche, avec la réponse attendue, dont une question à laquelle elle ne répond pas.
+- [x] Au moins 3 questions d'essai par fiche, avec la réponse attendue, dont une question à laquelle elle ne répond pas.
       Elles servent au contrôle des réponses de task-634.
-- [ ] La liste des défauts trouvés est dans la PR, avec l'effet pour le médecin.
-- [ ] Aucune route ni écran modifié : règle 1b et scénario e2e sans objet, dit au `## Develop log`.
+- [x] La liste des défauts trouvés est dans la PR, avec l'effet pour le médecin.
+- [x] Aucune route ni écran modifié : règle 1b et scénario e2e sans objet, dit au `## Develop log`.
 
 ## Manual Test Plan
 
@@ -164,7 +164,7 @@ Web : `Client/Angular/front/libs/mss/src` (`b0b19c53`). Mobile : `Client/Mobile/
 - [x] Fichiers lus par fiche
 - [x] Relecture indépendante, erreurs corrigées
 - [x] Questions d'essai
-- [ ] Liste des défauts dans la PR : écrite, recopiée par `/review` à l'ouverture
+- [x] Liste des défauts dans la PR, avec l'effet pour le médecin
 - [x] Règle 1b et e2e : sans objet
 
 Étape suivante : `/review task-632 --code`.
@@ -219,6 +219,22 @@ Suggestions (non bloquantes), appliquées ensuite dans un commit séparé, relu 
 - répondre au patient depuis un message envoyé par lui, « Vue email » pouvant ouvrir celui d'une autre personne ;
 - `message-traiter.md` : la vue de plusieurs étiquettes traite aussi les messages attribués à une autre personne.
 
+### Passage 3 (validation finale) — APPROVED
+
+Relecteur : `reviewer`, diff `87dc25fc..97d61158`. Serena : utilisé (2 recherches, serena-apimail) ; clients lus par grep.
+Approved at : `api-mail` 97d61158. Build vert (0 avertissement), tests des fiches 26/26 (validation légère, suite complète non jouée).
+Contrats : api-mcp, client-mobile, client-angular — aucun impact. Aide : fiche mise à jour, aucune périmée. Aucun commit de `develop` à fusionner.
+DOD : tous les points vérifiés. Règle 1b et e2e : sans objet.
+
+Suggestion restante, non bloquante : lier `patient-opposition` à `conversation` et `liste-des-messages`.
+
+#### Amélioration continue
+
+- Un geste se suit jusqu'à son effet, une panne peut ressembler à « rien », une différence web / mobile ne se suppose pas : trois
+  consignes dans `conventions/aide.md`.
+- Une reformulation peut faire disparaître un libellé couvert : la couverture se recalcule après chaque retouche
+  (`conventions/aide.md`, libelle-perdu-a-la-reformulation).
+
 ## Sonar log
 
 Sonar : sauté — api-mail n'est changé que sous `docs/aide/`, aucun fichier analysé par Sonar. Aucune dette introduite, pas de tableau de KPIs.
@@ -239,6 +255,10 @@ Mutation : sautée — aucun fichier de production modifié (`docs/aide/` seulem
 
 **E2E : skipped** — aucune voie touchée : api-mail n'est changé que sous `docs/aide/` (task-631, R6), dtos-mss, client-mobile et client-angular ne le sont pas. Aucun parcours créé ni modifié.
 
+## PRs
+
+- `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/466 — label `awaiting-human-merge`
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-632 --sync` — ne pas éditer à la main)*
@@ -253,4 +273,5 @@ Mutation : sautée — aucun fichier de production modifié (`docs/aide/` seulem
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | skipped | 0.1 s | — | — | — | aucune voie touchée |
-| **Total cycle** | | **3 min 45 s** | **1 (1 min 18 s)** | **5 (2 min 39 s)** | **0 (0.0 s)** | |
+| /review | ok | 2 min 43 s | 1 (33 s) | 1 (8.8 s) | — | api-mail 1B/1T |
+| **Total cycle** | | **6 min 28 s** | **2 (1 min 51 s)** | **6 (2 min 48 s)** | **0 (0.0 s)** | |

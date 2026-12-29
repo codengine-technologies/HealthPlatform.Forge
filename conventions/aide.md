@@ -131,3 +131,10 @@ scenarios: {E2E-BIO-001: 5}
 - **Piège** : dix libellés donnés pour le web seul existent aussi sur le mobile (« Répondre à tous », « Contraste renforcé »…).
 - **Consigne** : avant d'écrire « Sur le web » ou « Sur le mobile », chercher le libellé et sa condition dans l'autre client.
 - **Origine** : task-632, relecture indépendante. **Occurrences** : 1
+
+### libelle-perdu-a-la-reformulation — une phrase plus juste, un libellé qui n'est plus couvert
+- **Piège** : corriger « les messages qui vous sont attribués » a fait disparaître le libellé affiché par la tuile. `aide.py check`
+  restait vert ; seule `aide.py couverture --detail` a vu le manque.
+- **Consigne** : garder le libellé exact entre guillemets et mettre l'explication à côté. Rejouer `couverture --detail` après chaque
+  retouche d'une fiche, reprise de revue comprise.
+- **Origine** : task-632, reprise 1. **Occurrences** : 1
