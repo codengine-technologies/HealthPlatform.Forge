@@ -1,6 +1,7 @@
-# task-632 — Aide : fiches lire, trier, traiter, biologie et patients
+# task-633 — Aide : fiches écrire, chercher, boîtes, réglages et sécurité
 
 **Repos**: api-mail
+**Couloir**: forge-4
 **Dependencies**: done-task-630, done-task-631
 **Type**: feat
 **Catégorie**: FEATURE
@@ -9,8 +10,8 @@
 
 ## 🩺 Explication métier — Point de vue du médecin
 
-Vous voulez savoir comment retrouver ce qui reste à traiter, ce que montre l'anneau ou comment rattacher un document à un
-patient. Ces questions portent sur votre travail quotidien : elles doivent avoir une réponse les premières.
+Vous voulez savoir comment écrire pour le compte d'un confrère, retrouver un ancien message, rattacher une boîte ou
+comprendre une erreur. Ces fiches complètent la documentation.
 
 ## Objectif
 
@@ -18,28 +19,34 @@ Tous les parcours des domaines ci-dessous sont couverts par une fiche publiée, 
 
 ## Domaines à couvrir
 
-- Boîte de réception, dossiers, messages : `INBOX`, `FOLDER`, `MAIL`, `LIVE`
-- Lecture et pièces jointes : `DETAIL`, `ATTACH`
-- Conversations : `CONV`
-- Traiter, attribuer, anneau, étiquettes : `TRIAGE`, `ASSIGN`, `RING`, `TAG`
-- Biologie : `BIO` (compléter la fiche existante : lecture d'un résultat, plusieurs patients, « Hors norme »)
-- Patients : `PATIENT`
-- Tableau de bord : `DASH`
+- Écrire et répondre : `COMPOSE`, `DRAFT`, `QUOTE`, `RECEIPT`, `SIGNATURE`, et les modèles
+- Contacts : `CONTACT`
+- Recherche : `SEARCH`
+- Boîtes, délégation, journal d'audit : `MAILBOX`, `SHARED`, `AUDIT`
+- Réglages : `SETTINGS` (compléter la fiche existante)
+- Assistant IA et messagerie dans Weda : `AI`, `WEDA`
+- Connexion, sécurité, erreurs : `AUTH`, `SESSION`, `SECURITY`, `ERROR`
 
 **Fonctions sans scénario** (relevées dans le code le 2026-12-29 ; liste à compléter par l'inventaire de task-631) :
-- Imprimer un message et l'exporter en PDF (web)
-- Synthèse d'un message par l'IA
-- Document reçu deux fois (« DOUBLON ») : confirmer, rejeter, nettoyer (web)
-- Nouvelle version d'un document (« REMPLACÉ ») : ouvrir la version précédente (web)
-- Demandes de suppression affichées dans un message (web)
-- Supprimer définitivement, restaurer
-- Fiche patient : chronologie des biologies, synthèse clinique, antécédents
-- Oppositions du patient : envoi vers Mon Espace Santé, envoi entre professionnels
-- Rattachement : score de correspondance, intégration en attente
-- Espace utilisé par la boîte
-- Avancement de la synchronisation, sur le tableau de bord (web)
-- Tableau de bord : résumé des non lus, patients avec messages non lus, résultats anormaux
-- Dossiers : créer un sous-dossier, renommer
+- Modèles de message : créer, modifier, utiliser (web)
+- Écrire à un patient sur Mon Espace Santé, et « Bloquer la réponse du patient »
+- Envois en attente : les retrouver, les valider, les abandonner
+- Travailler hors ligne : ce qui reste possible, ce qui part au retour du réseau
+- Importer et exporter le carnet de contacts (web)
+- Exporter le journal d'audit en CSV (web)
+- Post-it posé dans un dossier Weda à l'import d'un document (web)
+- Se connecter avec l'e-CPS sur le mobile, et le code de vérification
+- Relier un assistant IA externe (MCP) à sa boîte, et ce qu'il peut faire
+- Notifications : les recevoir et les régler
+- « Annule et remplace » : corriger un message déjà envoyé (web ; le mobile ne fait que reprendre un tel brouillon)
+- Avant l'envoi à un patient : identité (INS) non qualifiée, envoi bloqué ; confirmation de l'identité ; opposition
+- « Envoyer quand même ? » quand une pièce jointe semble oubliée
+- Modèles : générer, améliorer ou reformuler par l'IA, repérer les champs à compléter (web)
+- Recherche : « Résultats proches » (web) et « Recherches récentes »
+- Contacts favoris
+- Boîtes : « Toujours ouvrir cette messagerie », détacher puis rattacher
+- État d'un envoi dans une conversation : distribué, non distribué, lu
+- Actions proposées par l'assistant (écrire, répondre, appeler, SMS)
 
 Avant d'écrire, vérifier que chaque fonction est réellement accessible au médecin.
 
@@ -61,9 +68,8 @@ Une fiche regroupe plusieurs scénarios ou fonctions. Repère, à ajuster : 15 �
 
 ## Ce qui est établi
 
-- Défauts déjà relevés sur l'acquittement, à reprendre dans la liste du PO : la note clinique n'est jamais réaffichée sur le
-  mobile ; la confirmation du web parle toujours de « valeur critique » ; après « Marquer comme résolu », les boutons restent
-  sur le mobile et disparaissent sur le web ; le mobile perd la note quand l'enregistrement échoue.
+- Sur le web, trois réglages s'enregistrent sans rien changer : « Densité d'affichage », « Son des notifications » et
+  « Filtre de la boîte de réception ». Lu dans le code de client-angular `b0b19c53`. À porter à la liste du PO.
 
 ## Definition of Done
 
@@ -98,3 +104,15 @@ Une fiche regroupe plusieurs scénarios ou fonctions. Repère, à ajuster : 15 �
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : non — aucune donnée de santé dans les fiches
 - **AIPD / impact RGPD** : inchangé — aucun traitement de donnée personnelle
+
+## Branches
+- `api-mail` (pushed) : feat/hpf-task-633-aide-fiches-ecrire-chercher-boites
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-633 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 00 s | — | — | — | — |
+| **Total cycle** | | **1 min 00 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
