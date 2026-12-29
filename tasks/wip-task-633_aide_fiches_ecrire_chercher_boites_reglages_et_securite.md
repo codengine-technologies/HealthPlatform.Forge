@@ -1,7 +1,7 @@
 # task-633 — Aide : fiches écrire, chercher, boîtes, réglages et sécurité
 
 **Repos**: api-mail
-**Reprises**: 1
+**Reprises**: 2
 **Synchronisations**: 1
 **Couloir**: desktop-dev-x2c
 **Dependencies**: done-task-630, done-task-631
@@ -118,7 +118,7 @@ Une fiche regroupe plusieurs scénarios ou fonctions. Repère, à ajuster : 15 �
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | — |
 | /develop | ok | 5 min 15 s | 3 (1 min 50 s) | 5 (1 min 13 s) | — | api-mail 3B/5T, synchronisation 1 |
-| /review-code | ok | 4 min 41 s | — | 1 (29 s) | — | api-mail 0B/1T |
+| /review-code | changes | 3 min 42 s | — | 1 (29 s) | — | api-mail 0B/1T, reprise 2 |
 | /sonar | skipped | 0.1 s | — | — | — | aucun fichier analysé par Sonar |
 | /mutation | skipped | 0.1 s | — | — | — | aucun fichier de production modifié |
 | /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
@@ -126,7 +126,7 @@ Une fiche regroupe plusieurs scénarios ou fonctions. Repère, à ajuster : 15 �
 | /e2e | skipped | 0.1 s | — | — | — | aucune voie touchée |
 | /review | ok | 3 min 39 s | 1 (22 s) | 2 (35 s) | — | api-mail 1B/2T |
 | /tech-writer | ok | 1 min 03 s | — | — | — | — |
-| **Total cycle** | | **15 min 40 s** | **4 (2 min 12 s)** | **8 (2 min 18 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **14 min 42 s** | **4 (2 min 12 s)** | **8 (2 min 18 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (18 s)
 
@@ -321,6 +321,28 @@ Demande humaine du 2026-12-29 : rattraper `develop` avant le merge. Aucun défau
 
 - **api-mail** (PR #464) : conflit sur `docs/aide/reglages.md`. `develop` a apporté `e3ef746c` (task-632, 21 fiches), `05af298b` (task-635, la biologie anormale prévient), `b4496f21` (task-636, « sans anomalie ») et `73845fe9` (#456, plafond IMAP du banc).
 - **plan de contrôle** (PR Forge #5) : conflit sur `conventions/aide.md`. `develop` a apporté deux consignes au même endroit (task-632 et task-636).
+
+### Passage 5 (revue de la synchronisation) — CHANGES REQUESTED
+
+- Relecteurs : deux agents `reviewer`, l'un sur la résolution et les retouches, l'autre sur les contradictions entre les 43 fiches réunies par la fusion.
+- La fusion elle-même est propre : `reglages.md`, `conventions/aide.md` et `couverture.json` n'ont rien perdu.
+- Contrat : api-mcp, client-mobile, client-angular, aucun impact. Aide : `check` sans fiche périmée. Règle 1b : sans objet.
+- Serena : utilisé (8 recherches), sinon git grep et lecture directe.
+
+#### À corriger par la reprise
+
+Bloquants :
+- **B1** conversation : « vérifiez les envoyés avant de recommencer » peut faire envoyer deux fois ; un envoi incertain n'est pas rangé dans Envoyés.
+- **B2** conversation : les messages « cité indisponible » n'existent que sur le mobile, et « Réessayer » garde la case cochée.
+- **B3** conversation : sur le web, le texte est aussi perdu par « Vue email », « Lire le message complet », un document ouvert, un autre dossier.
+- **B4** liste-des-messages : une biologie signalée n'apparaît seule que si le message a moins de 10 minutes et si son dossier est affiché.
+- **B5** ecrire-a-un-patient : les contrôles avant envoi n'existent pas dans la vue en conversation.
+
+Suggestions reprises dans le même passage : documents proposés (50 messages avec document), « prêt à partir », icône du texte replié, opposition entre professionnels, pannes affichées aussi sur le mobile, bandeau « répondu », nom à l'envoi, sous-dossiers absents de la recherche, « Adresse d'accusé de lecture invalide », questions d'essai.
+
+#### Arbitrage humain
+
+Aucun.
 
 ## PRs
 
