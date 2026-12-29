@@ -4764,3 +4764,19 @@ toujours « nouveau message », donc rien.
 - Le test lit les lignes réellement journalisées de **chaque** maillon, et exige la présence de l'uid : une liste vide serait verte.
 
 **Preuve** : `SseNotificationBrokerTests` et `NotificationsControllerTests`, `*_IsLoggedWithoutItsNature`, rouges avant.
+
+---
+
+## limite-de-debit-prouvee — une limite de débit se prouve avec le vrai limiteur, dans la pile d'intégration
+
+**Occurrences : 1** (task-634, revue anticipée B1 — `POST /help/ask` portait `[EnableRateLimiting]`, et la règle métier R13 l'exigeait. La
+pile du test d'intégration ne montait pas le limiteur : retirer l'attribut laissait toute la suite verte.)
+
+Un attribut `[EnableRateLimiting]` est un comportement atteignable par un endpoint (règle 1b), pas une configuration.
+
+**Consignes** :
+- La pile du test appelle `AddMssRateLimiter` et `UseRateLimiter`, dans l'ordre de la production, avec une limite basse
+  (`RateLimitingOptions.SensitivePermitLimit`) supérieure au nombre de demandes des autres tests de la classe.
+- Le test lit : N réponses 200, puis 429 en `problem+json` avec `Retry-After`, et **aucun appel** au fournisseur coûteux.
+- Ajouter l'action à `SensitiveRateLimitBindingTests`.
+- Dire dans le journal ce que voit la personne **sur chaque client** : `client-mobile` attend `Retry-After` puis rejoue une fois, weda2 non.

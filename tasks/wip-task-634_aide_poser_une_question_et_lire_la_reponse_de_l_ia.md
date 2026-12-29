@@ -211,8 +211,9 @@ Monter la task sur le poste : `/recette task-634`, flag `ai_help` allumé dans F
 - **Adresse directe** : sur le web, `/messagerie/help` mène à la page d'arrivée, panneau ouvert si l'aide est allumée. Sur le mobile, `/help`
   ouvre la page, ou mène à l'Accueil si l'aide est éteinte.
 - **L'aide reste éteinte par défaut** (`ai_help`) : à allumer dans Flagsmith.
-- **Limite de débit** : celle des fonctions sensibles, 10 demandes par minute. Au-delà, la personne lit « L'aide est indisponible pour le
-  moment. » et peut réessayer.
+- **Limite de débit** : celle des fonctions sensibles, 10 demandes par minute et par personne. Au-delà, sur le web, la personne lit
+  « L'aide est indisponible pour le moment. » et « Réessayer ». Sur le mobile, l'intercepteur commun attend le délai donné par le serveur
+  puis rejoue une fois : elle voit « Recherche de la réponse… » jusqu'à une minute, puis la réponse (corrigé en reprise 1, S3).
 
 ### Preuves rouges
 **api-mail**, tests d'intégration de l'aide (vraie pile HTTP, IA simulée comme fournisseur externe), témoin 19/19, une mutation à la fois :
@@ -282,6 +283,25 @@ Joués aussi après « tout marquer lu » (E2E-MAIL-002), avec le socle : mobile
   test du focus dépendait d'une modale laissée par une autre spec. Corrigé, consigne `focus-de-test-vole-par-une-modale`.
 - Commits : api-mail `fc6feeff`, client-mobile `15b6b0ff`, client-angular `11e19268`.
 
+### Reprise 1 après /review
+
+| Constat | Correction | Preuve rouge |
+|---|---|---|
+| B1 | Le vrai limiteur dans la pile d'intégration, `Ask_BeyondTheSensitiveLimit_Is429ProblemJson_AndTheAiIsNotCalled` (429 `problem+json`, `Retry-After`, IA non appelée, flag toujours lisible), et ligne `HelpController` dans `SensitiveRateLimitBindingTests` | `[EnableRateLimiting]` retiré : les deux rouges, 19 et 10 autres verts |
+| S1 web | Flag lu une fois par passage (`ensureRead`), oublié en sortant (`forget`), lecture dépassée ignorée | 4 mutations, 4 rouges (relecture, lecture ancienne gardée, oubli sans effet, sortie sans oubli) |
+| S1 mobile | Rien d'affiché pendant la relecture ; la page ne se ferme que sur `HELP_DISABLED` | 3 mutations, 3 rouges |
+| S2 | Une erreur du fournisseur pendant l'abandon est traduite, son message reste hors du journal | ancien filtre : `Ask_WhenTheProviderFailsWhileThePersonGivesUp_KeepsItsMessageOut` rouge |
+| S3 | « Limite de débit » ci-dessus dit ce que fait le mobile | sans objet (journal) |
+| S4, S5 | Fiches `conversation` et `biologie-acquitter-un-resultat` corrigées | 209 questions rejouées : 198 au contrôle automatique. Lues : les réponses sur ces deux fiches sont justes, dont essai-07, compté faux par le contrôle |
+| S6 | E2E-HELP-004 web affirme « aucun message » | message provoqué par la garde quand l'aide est éteinte : « aucun message » rouge ; témoin 4/4 vert |
+
+Serena : non utilisé en reprise, appelants trouvés par `git grep` (noms propres à l'aide). frontend-design : sans objet (aucun gabarit).
+Aide : fiche mise à jour (conversation, biologie-acquitter-un-resultat).
+
+Validation : api-mail build + suite complète, 9 970 tests passés, 18 ignorés ; client-angular build + suite verts ; client-mobile build,
+2 646/2 646, lint propre. `contract_impact.py check` : aucun impact. Commits : api-mail `3d6fd73b`, client-mobile `132b92b`,
+client-angular `08e608aa`.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -313,6 +333,6 @@ rouges » du Develop log), **sauf la limite de débit** (B1).
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 29 s | — | — | — | — |
-| /develop | ok | 1 h 13 min | 4 (53 s) | 6 (18 min 12 s) | — | api-mail 2B/1T, client-mobile 1B/4T, client-angular 1B/1T, e2e ×1 (1 min 23 s) |
+| /develop | ok | 42 min 01 s | 7 (1 min 39 s) | 9 (34 min 32 s) | — | api-mail 3B/2T, client-mobile 2B/5T, client-angular 2B/2T, e2e ×1 (1 min 23 s), reprise 1 |
 | /review-code | changes | 4 min 49 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 18 min** | **4 (53 s)** | **6 (18 min 12 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **47 min 20 s** | **7 (1 min 39 s)** | **9 (34 min 32 s)** | **0 (0.0 s)** | |
