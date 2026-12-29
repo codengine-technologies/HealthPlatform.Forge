@@ -130,6 +130,19 @@ forge (task-631).
 - Green marked : api-mail (`Tools/green/green.py`)
 - Next step : /review task-630 --code
 
+### Reprise 1 après /review
+- **B1** : la fiche des réglages dit les deux cas, avec et sans titulaire dans l'application (règle lue dans `CanEditAsync`).
+- **B2** : « Sensibilité de la recherche » est annoncée sans effet, dans la liste et dans la section dédiée.
+- **B3** : « Retour haptique » est annoncé non conservé à la prochaine ouverture.
+- **B4** : la fiche de biologie fait d'abord ouvrir le bloc « Traitement » (web et mobile), puis donne les deux causes d'absence.
+- **B5** : périmètre de la tuile dit (boîte de réception et sous-dossiers), corbeille et compte rendu remplacé aussi.
+- **S1 à S4** : filtre partagé avec le mobile, libellés d'indisponibilité par application, date de suivi et « À traiter », « H+N ».
+- **S5** : `conventions/aide.md` porte une récidive et trois entrées nouvelles.
+- **Vu rouge** : sans objet. Ces constats portent sur la vérité du texte, qu'un test de format ne juge pas ; la prévention est
+  la consigne. Chaque affirmation corrigée a été relue dans le code, et chaque libellé cité recherché dans les deux clients.
+- **Preuves** : suite complète rejouée verte (rc 0), `HelpSheetTests` 26/26, build de la solution sans erreur, api-mail `9623ce04`, forge `7e70a1cd`.
+- frontend-design : sans objet.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -160,6 +173,6 @@ forge (task-631).
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 49 s | — | — | — | — |
-| /develop | ok | 23 min 55 s | 3 (4 min 24 s) | 1 (14 min 41 s) | — | api-mail 3B/1T |
+| /develop | ok | 17 min 48 s | 4 (5 min 33 s) | 2 (29 min 23 s) | — | api-mail 4B/2T |
 | /review-code | changes | 3 min 31 s | — | — | — | reprise 1 |
-| **Total cycle** | | **28 min 16 s** | **3 (4 min 24 s)** | **1 (14 min 41 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **22 min 09 s** | **4 (5 min 33 s)** | **2 (29 min 23 s)** | **0 (0.0 s)** | |
