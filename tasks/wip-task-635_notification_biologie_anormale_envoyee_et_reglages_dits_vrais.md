@@ -209,6 +209,30 @@ Le réglage fait ce qu'il annonce, sur le web et sur le mobile, et chaque écran
   - N2 : `NotificationPreferencesFilter` a une raison qui nomme la biologie ; inatteignable aujourd'hui.
   - N3 : un commentaire et un titre de test du mobile parlent encore du filtrage local.
 
+## Sonar log
+
+- Analyse sur api-mail `0f1ea54b`, SonarQube 26.12.
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 98,8 % (cible 95 %), 0 anomalie, 0 hotspot, aucune correction nécessaire.
+- Phase 2 (legacy) : non jouée (optionnelle, hors du périmètre de ce correctif).
+- Build / tests : ✓ verts en Release avec couverture, du premier coup (9 906 réussis, 20 ignorés), 9 rapports.
+- `conventions/csharp.md` : rien à ajouter au titre de Sonar.
+
+### KPIs qualité (baseline → final)
+
+La baseline est la dernière analyse du serveur de ce couloir, celle d'une task précédente.
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 99,4 % | 98,8 % | -0,6 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
+| Duplication | 0,2 % | 0,2 % | 0 pt |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-635 --sync` — ne pas éditer à la main)*
@@ -218,6 +242,7 @@ Le réglage fait ce qu'il annonce, sur le web et sur le mobile, et chaque écran
 | /start | ok | 51 s | — | — | — | — |
 | /develop | ok | 22 min 31 s | 13 (6 min 37 s) | 21 (1 h 06 min) | — | api-mail 8B/16T, client-mobile 3B/3T, client-angular 2B/2T |
 | /review-code | ok | 2 min 46 s | — | — | — | — |
-| **Total cycle** | | **26 min 09 s** | **13 (6 min 37 s)** | **21 (1 h 06 min)** | **0 (0.0 s)** | |
+| /sonar | ok | 20 min 49 s | 1 (1 min 49 s) | 1 (16 min 58 s) | 2 (1 min 20 s) | 1 itération(s), api-mail 1B/1T |
+| **Total cycle** | | **46 min 58 s** | **14 (8 min 26 s)** | **22 (1 h 23 min)** | **2 (1 min 20 s)** | |
 
 Autres commandes mesurées : lint ×2 (33 s)

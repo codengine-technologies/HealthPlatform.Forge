@@ -1,0 +1,257 @@
+# task-633 — Aide : fiches écrire, chercher, boîtes, réglages et sécurité
+
+**Repos**: api-mail
+**Reprises**: 1
+**Couloir**: forge-4
+**Dependencies**: done-task-630, done-task-631
+**Type**: feat
+**Catégorie**: FEATURE
+**Priorité**: moyenne
+**Epic**: E030
+
+## 🩺 Explication métier — Point de vue du médecin
+
+Vous voulez savoir comment écrire pour le compte d'un confrère, retrouver un ancien message, rattacher une boîte ou
+comprendre une erreur. Ces fiches complètent la documentation.
+
+## Objectif
+
+Tous les parcours des domaines ci-dessous sont couverts par une fiche publiée, exacte pour le web et pour le mobile.
+
+## Domaines à couvrir
+
+- Écrire et répondre : `COMPOSE`, `DRAFT`, `QUOTE`, `RECEIPT`, `SIGNATURE`, et les modèles
+- Contacts : `CONTACT`
+- Recherche : `SEARCH`
+- Boîtes, délégation, journal d'audit : `MAILBOX`, `SHARED`, `AUDIT`
+- Réglages : `SETTINGS` (compléter la fiche existante)
+- Assistant IA et messagerie dans Weda : `AI`, `WEDA`
+- Connexion, sécurité, erreurs : `AUTH`, `SESSION`, `SECURITY`, `ERROR`
+
+**Fonctions sans scénario** (relevées dans le code le 2026-12-29 ; liste à compléter par l'inventaire de task-631) :
+- Modèles de message : créer, modifier, utiliser (web)
+- Écrire à un patient sur Mon Espace Santé, et « Bloquer la réponse du patient »
+- Envois en attente : les retrouver, les valider, les abandonner
+- Travailler hors ligne : ce qui reste possible, ce qui part au retour du réseau
+- Importer et exporter le carnet de contacts (web)
+- Exporter le journal d'audit en CSV (web)
+- Post-it posé dans un dossier Weda à l'import d'un document (web)
+- Se connecter avec l'e-CPS sur le mobile, et le code de vérification
+- Relier un assistant IA externe (MCP) à sa boîte, et ce qu'il peut faire
+- Notifications : les recevoir et les régler
+- « Annule et remplace » : corriger un message déjà envoyé (web ; le mobile ne fait que reprendre un tel brouillon)
+- Avant l'envoi à un patient : identité (INS) non qualifiée, envoi bloqué ; confirmation de l'identité ; opposition
+- « Envoyer quand même ? » quand une pièce jointe semble oubliée
+- Modèles : générer, améliorer ou reformuler par l'IA, repérer les champs à compléter (web)
+- Recherche : « Résultats proches » (web) et « Recherches récentes »
+- Contacts favoris
+- Boîtes : « Toujours ouvrir cette messagerie », détacher puis rattacher
+- État d'un envoi dans une conversation : distribué, non distribué, lu
+- Actions proposées par l'assistant (écrire, répondre, appeler, SMS)
+
+Avant d'écrire, vérifier que chaque fonction est réellement accessible au médecin.
+
+**Documents d'EPIC : une piste, jamais une preuve.** `Docs/epics/` décrit bien les fonctions voulues (E009 § 5, E012 § 10,
+E020, E023, E024, E027 à E029), et a servi à compléter cette liste. Mais une partie est périmée. Exemples constatés le
+2026-12-29 : E009 réserve l'acquittement au médecin et le dit visible de lui seul ; E009 décrit des réglages « Avancé » et
+« Serveur » modifiables qui ne sont plus à l'écran ; E012 nomme encore « Clore le suivi ». La vérité est dans le code.
+
+Une fiche regroupe plusieurs scénarios ou fonctions. Repère, à ajuster : 15 à 20 fiches, 30 fichiers au plus dans la PR.
+
+## Règles métier
+
+- **R1** — Le format et l'écriture suivent `conventions/aide.md` (task-630).
+- **R2** — Chaque affirmation est **vérifiée dans le code actuel** ou par un scénario. Les documents d'EPIC et les anciennes
+  tasks expliquent le pourquoi ; ils ne prouvent jamais l'état actuel.
+- **R3** — Un défaut trouvé en écrivant n'est ni corrigé ni caché : la fiche décrit le comportement réel, et le défaut va
+  dans une liste pour le PO.
+- **R4** — Aucun conseil médical, aucune donnée de santé.
+
+## Ce qui est établi
+
+- Sur le web, trois réglages s'enregistrent sans rien changer : « Densité d'affichage », « Son des notifications » et
+  « Filtre de la boîte de réception ». Lu dans le code de client-angular `b0b19c53`. À porter à la liste du PO.
+
+## Definition of Done
+
+- [ ] Build et tests des fiches verts.
+- [ ] L'outil de couverture (task-631) ne liste plus aucun manque dans ces domaines ; chaque élément écarté a sa raison.
+- [ ] L'outil de contrôle ne signale aucune fiche périmée.
+- [ ] Le `## Develop log` donne, par fiche, les fichiers de code lus pour le web et pour le mobile.
+- [ ] Relecture par un agent qui n'a pas écrit les fiches : il cherche à réfuter au moins 5 affirmations par fiche, code à
+      l'appui. Les erreurs trouvées sont corrigées.
+- [ ] Au moins 3 questions d'essai par fiche, avec la réponse attendue, dont une question à laquelle elle ne répond pas.
+      Elles servent au contrôle des réponses de task-634.
+- [ ] La liste des défauts trouvés est dans la PR, avec l'effet pour le médecin.
+- [ ] Aucune route ni écran modifié : règle 1b et scénario e2e sans objet, dit au `## Develop log`.
+
+## Manual Test Plan
+
+1. Lire les fiches dans la PR. **Attendu** : compréhensibles sans aide, sans mot technique.
+2. Choisir une fiche par domaine et suivre ses gestes dans l'application, sur le web puis sur le mobile.
+3. Lire la liste des défauts et décider lesquels deviennent une task.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : hors couloir — documentation du logiciel
+- **Vague Ségur** : hors Ségur — aucune exigence visée
+- **Exigences DSR honorées** : non applicable — aucune exigence visée
+- **INS** : non applicable — aucun patient manipulé ; les exemples sont fictifs
+- **Authentification PS** : non applicable — aucun accès nouveau
+- **Habilitations** : non applicable — aucune donnée de boîte lue ni écrite
+- **Interop CI-SIS** : non applicable — aucun échange
+- **Tracé PGSSI-S** : non applicable — aucun acte sur une boîte
+- **Consentement patient** : non applicable
+- **Référentiels métier** : aucun
+- **Hébergement HDS** : non — aucune donnée de santé dans les fiches
+- **AIPD / impact RGPD** : inchangé — aucun traitement de donnée personnelle
+
+## Branches
+- `api-mail` (pushed) : feat/hpf-task-633-aide-fiches-ecrire-chercher-boites
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-633 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 1 min 00 s | — | — | — | — |
+| /develop | ok | 2 min 44 s | 2 (1 min 29 s) | 4 (1 min 11 s) | — | api-mail 2B/4T |
+| /review-code | changes | 3 min 30 s | — | — | — | reprise 1 |
+| **Total cycle** | | **7 min 15 s** | **2 (1 min 29 s)** | **4 (1 min 11 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×1 (18 s)
+
+## Develop log
+
+- **Livré** : 20 fiches nouvelles et `reglages.md` complétée dans `Api/Mail/docs/aide/` (21 fichiers). Règles de couverture, consignes et questions d'essai sur une branche du plan de contrôle (`HealthPlatform.Forge`), avec sa PR.
+- **Règle 1b et scénario e2e : sans objet.** Aucune route, aucun écran, aucun comportement ne change : seules des fiches sont écrites.
+- **Validation légère** (fiches seules) : build d'api-mail, tests `HelpSheet`. Pas de marqueur vert : la suite complète n'a pas été jouée.
+- **Passe qualité `/simplify` : sans objet** (aucun code).
+- frontend-design : sans objet (aucun écran).
+- Serena : non utilisé, recherches par `git grep` et lecture directe des fichiers.
+- Aide : fiche mise à jour (21 fiches). `aide.py check` : 22 fiches à jour. `aide.py couverture` avec les règles de la branche : 0 manque dans les neuf domaines (954 au départ).
+
+### Code lu par fiche
+
+Web = `Client/Angular/front/libs/mss/src`, mobile = `Client/Mobile/src/app`, serveur = `Api/Mail/src`.
+
+| Fiche | Web | Mobile | Serveur |
+|---|---|---|---|
+| ecrire-et-envoyer-un-message | `mail-compose`, `ui/html-editor`, `problem-details` | `mail-compose`, `html-editor`, `attachment-reminder.util` | `OutgoingMailService`, `MailSendRules`, `SpellingCorrectionService` |
+| repondre-et-transferer | `mail-detail`, `mail-compose`, `reply-banner` | `mail-detail.page`, `mail-compose`, `reply-banner`, `reply-all-recipients.util` | `MailReplySummaries` |
+| brouillons | `mail-compose` | `mail-compose`, `mail-draft-list` | `DraftService` |
+| ecrire-a-un-patient | `mail-compose` | `mail-compose` | validation INS, opposition |
+| accuses-de-lecture | `mail-detail`, `mail-compose` | `mail-detail`, `mail-compose` | `MdnService` |
+| annuler-et-remplacer | `mail-detail`, `mail-compose` | `mail-compose` | `MailCancellationService`, `MailController` |
+| vue-conversation | `mail-conversation`, `chat-bubble`, `chat-composer` | `conversation-chat` | `ConversationService`, `ConversationDeliveryStates` |
+| signatures | `mss-signatures`, `mail-compose` | `signatures`, `mail-compose` | signatures (portée personne) |
+| modeles-de-courrier | `mss-templates`, `mail-compose` | absent, vérifié | modèles (portée boîte) |
+| envois-en-attente-et-hors-ligne | `mss-pending-sends`, `pending-sends-banner`, `offline-status-widget` | `pending-emails`, `pending-sends-banner` | envois en attente, actions hors ligne |
+| contacts | `mss-contacts` | `contacts` | `ContactRepository`, vCard, contacts tirés des CDA |
+| annuaire-sante | `mss-contacts`, `directory-search` | `contacts`, `directory-search` | `AnnuaireSanteService`, `DirectorySearchEngine` |
+| rechercher-un-message | `mail-search`, `-results`, `-bulk`, `-history` | `mail-search` | `SearchController`, recherche plein texte et historique |
+| rattacher-et-changer-de-boite | `mailbox-management`, `-onboarding`, `-select`, `mailbox-switcher`, `attach-*` | `mailbox/*` | `AccountController`, `MailboxQuotaService` |
+| boite-partagee-et-acces-suspendu | `mailbox-access-suspended`, `-unavailable`, `-psc-required` | `mailbox/*`, `mail-outage-notifier` | verdict de l'opérateur |
+| se-connecter | `mailbox-psc-required`, `problem-details` | `login`, `authentication`, `core/auth/ciba` | `PscTokenProvider` |
+| journal-d-audit | `audit-filter`, `audit-list`, `audit-timeline`, `mss-audit` | absent, vérifié | recherche d'audit, rétention |
+| assistant-ia | `ai-chat-panel`, `mail-summary` | `ai-chat`, `mail-summary` | `AiAction`, `AiConversationStateManager` ; outils d'`api-mcp` |
+| dossier-weda | `weda-import`, `weda-patient-panel`, `compose-intent` | absent, vérifié | `IheXdmEnvelopeService` |
+| erreurs-et-securite | `error-reference`, `problem-details`, `medical-html-frame`, `mss-layout` | `error-reference`, `medical-html-frame`, `tabs` | messages d'erreur des contrôleurs et services |
+| reglages (complétée) | `mss-settings` | `settings` | déjà vérifiée par task-630 |
+
+### Questions d'essai
+
+84 questions, 4 par fiche dont une sans réponse : `Docs/audits/aide-ia/questions/task-633.json` (branche du plan de contrôle), pour task-634.
+
+### Défauts trouvés, non corrigés (R3), à trier par le PO
+
+Les fiches décrivent le comportement réel. Effet pour le médecin :
+
+1. **Brouillons** (web, mobile) : un brouillon disparaît 7 jours après son dernier enregistrement, sans avertissement. Un message préparé peut être perdu.
+2. **Assistant IA** (web) : confirmer « répondre » n'ouvre rien. Les questions de confirmation sont en anglais.
+3. **Assistant IA** (mobile) : le destinataire, l'objet et le texte proposés peuvent être perdus ; la réponse s'ouvre sur le premier message choisi, pas forcément sur celui visé ; « Contacter un confrère » n'apparaît jamais.
+4. **Journal d'audit** (web) : l'export CSV ne dit pas qui a agi (ni nom, ni RPPS, ni rôle, ni « via l'assistant IA ») ; il ne donne qu'un identifiant technique.
+5. **Groupes de contacts** : on ne peut pas écrire à un groupe, alors que le web l'annonce (« pour écrire à plusieurs »). Sur le web, on ne peut pas y ajouter un contact.
+6. **Contacts récents** (web, mobile) : la vue « Récents » est toujours vide, et le tri « Dernière utilisation » est sans effet, car la date n'est jamais écrite.
+7. **Recherche de contacts** (web) : le champ annonce la spécialité, qui n'est pas cherchée.
+8. **Recherche dans le journal** (web) : le champ annonce « erreur », qui n'est pas cherchée.
+9. **Contacts** (web) : un enregistrement, un favori ou un import en échec peut ne rien afficher. Le médecin croit la fiche enregistrée.
+10. **Signatures et modèles** (web) : sans nom, « Enregistrer » ne fait rien et ne dit rien.
+11. **Contacts** : le mobile exige une adresse MSSanté pour enregistrer, le web non.
+12. **Import vCard** (web) : un fichier trop gros est dit « invalide ou illisible ».
+13. **Recherche** (mobile) : 50 résultats au plus, sans le dire. Un message peut paraître absent.
+14. **« Aujourd'hui »** : dernières 24 heures sur le web, depuis minuit sur le mobile.
+15. **Recherches récentes** : communes à toutes les personnes de la boîte ; un délégataire voit ce que le titulaire a cherché.
+16. **Envois en attente** (web) : « Annuler » est immédiat, sans confirmation.
+17. **Envois en attente** (mobile) : une panne de la messagerie est présentée comme une panne d'authentification.
+18. **Rédaction** (mobile) : un enregistrement automatique en échec n'est pas signalé ; une adresse mal écrite n'est pas bloquée ; l'opposition venant d'un professionnel n'est qu'un bandeau.
+19. **Rédaction** (mobile) : un message envoyé depuis un brouillon ne porte pas le nom affiché à l'envoi.
+20. **Messages en anglais** : plusieurs refus du serveur (règles d'envoi, modèles par défaut).
+21. **Réglages** (web) : « Densité d'affichage », « Son des notifications » et « Filtre de la boîte de réception » s'enregistrent sans rien changer sur le web (connu à la rédaction de la task).
+
+Ajoutés par la relecture indépendante :
+
+22. **Traçabilité** (web, mobile) : ouvrir un message déjà lu ne laisse aucune trace. Le journal ne dit pas tous ceux qui ont lu (à rapprocher de la règle 14 de `CLAUDE.md`).
+23. **Accès suspendu** (mobile) : « Se connecter avec Pro Santé Connect » mène à un écran d'échec d'authentification. Sur le web, un écran intermédiaire dit à tort qu'aucune messagerie n'est rattachée.
+24. **Rédaction** (web) : passer à une autre page de l'application perd le texte non enregistré, sans question. La corbeille de la liste supprime un brouillon sans confirmation.
+25. **Rédaction** (mobile) : la croix perd destinataires, objet et pièces jointes si aucun texte n'est écrit.
+26. **Photos** : la position géographique reste dans une photo jointe par « Choisir un fichier » (mobile) ou « Joindre » (web).
+27. **Assistant IA** : le texte du message n'est pas transmis à l'assistant quand un document médical est présent. Une réponse peut omettre ce que le confrère a écrit.
+28. **Modèles** (web) : une variable de patient sans patient laisse un blanc, sans avertissement.
+29. **Import de contacts** : une adresse partagée fusionne deux personnes (vCard), ou transforme une fiche de cabinet en praticien (annuaire, mobile). L'export vCard contient l'INS des patients, dans leur adresse.
+30. **Conversation** : avec plusieurs destinataires, « distribué » et « lu » valent dès qu'un seul a répondu. Sur le web, une réponse en échec disparaît en quittant la conversation.
+31. **Annuler et remplacer** (web) : si la préparation échoue, une simple réponse s'ouvre sans le dire.
+32. **Identité du patient** (web, mobile) : si la vérification ne répond pas, l'envoi continue sans prévenir ; le blocage « INS non qualifiée » ne contrôle que la forme du numéro.
+33. **Contacts** (mobile) : la recherche ignore le RPPS. **Recherche** (mobile) : une recherche partielle n'est pas signalée.
+34. **Images placées dans le texte** d'un message : aucun code trouvé pour les afficher. Lu dans le code, à confirmer à l'écran.
+35. **Import Weda** : dans un message reconnu comme biologie, aucun autre document ne peut être importé.
+
+### Reprise 1 après /review
+
+- Les 26 bloquants B1 à B26 et les suggestions portant sur une phrase de fiche sont corrigés, fiche par fiche, dans le commit « corriger les fiches après relecture indépendante ».
+- Preuve rouge : sans objet (texte seul). Chaque correction s'appuie sur le `fichier:ligne` donné par le relecteur ; les messages du serveur et le critère de biologie ont été relus dans le code avant correction.
+- `couverture.json` : 5 messages du serveur jamais affichés sont écartés avec leur raison, une mise à l'écart fausse est retirée (« Utilisateur »), 3 rattachements sont complétés.
+- Questions d'essai : 7 réponses attendues ou questions corrigées.
+- Prévention : 4 consignes de plus dans `conventions/aide.md` (message suivi jusqu'à l'écran, trace et son émission, complète ou remplace, état de plusieurs destinataires).
+- Vérifié : 26 tests `HelpSheet` verts, `aide.py check` sans fiche périmée, couverture sans manque dans les neuf domaines.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteurs : quatre agents `reviewer` indépendants, un par groupe de fiches, au moins 5 affirmations attaquées par fiche. SHA relu : api-mail `2fdd80ca`.
+Contrat : api-mcp, client-mobile, client-angular, aucun impact. Aide : fiche mise à jour (21 fiches). Règle 1b : sans objet.
+Serena : utilisé (1 recherche, groupe 1), sinon git grep et lecture directe.
+
+#### À corriger par la reprise
+
+Bloquants :
+- **B1** ecrire-a-un-patient : « INS non qualifiée » veut dire numéro invalide dans l'adresse, pas identité à qualifier.
+- **B2** ecrire-a-un-patient : la seconde opposition vient du patient, pour l'envoi entre professionnels.
+- **B3** ecrire-et-envoyer : la position n'est pas retirée avec « Choisir un fichier », ni sur le web.
+- **B4** brouillons : la croix du mobile ne garde rien si aucun texte n'est écrit.
+- **B5** annuler-et-remplacer : il faut un document structuré, pas un simple PDF.
+- **B6** dossier-weda : une biologie reçue en PDF s'importe à la main.
+- **B7** assistant-ia : il ne lit ni les pièces ordinaires, ni le texte du message quand un document médical est présent.
+- **B8** contacts : l'import vCard remplace les valeurs et fusionne deux personnes qui partagent une adresse.
+- **B9** annuaire-sante : l'import remplace des valeurs du contact existant.
+- **B10** contacts : le mobile ne cherche pas par RPPS.
+- **B11, B12** journal-d-audit, boite-partagee : ouvrir un message déjà lu n'est pas tracé.
+- **B13** journal-d-audit : l'historique d'un message est borné à 3 mois et 100 traces.
+- **B14** journal-d-audit (et question d'essai) : « Utilisateur » porte l'adresse de la boîte.
+- **B15** rattacher : « Basculer dessus maintenant » n'apparaît pas après « Rattacher » d'une boîte détachée.
+- **B16** boite-partagee : les trois messages de panne existent aussi sur le web.
+- **B17** boite-partagee : sur le mobile, le bouton Pro Santé Connect mène à un écran d'échec.
+- **B18** vue-conversation : un état vaut pour au moins un destinataire, pas pour tous.
+- **B19** envois-en-attente : « Annuler » sur un message « Peut-être parti ».
+- **B20** envois-en-attente : « Réessayer » recharge la liste.
+- **B21** modeles : sans patient, la variable laisse un blanc.
+- **B22** modeles : « Améliorer » et « Reformuler » remplacent aussitôt.
+- **B23 à B26** erreurs-et-securite : trois messages mal expliqués, images intégrées non affichées.
+
+Suggestions reprises dans le même passage : celles des quatre relecteurs qui portent sur une phrase de fiche, une question d'essai ou une règle de couverture.
+
+#### Arbitrage humain
+
+Aucun.
