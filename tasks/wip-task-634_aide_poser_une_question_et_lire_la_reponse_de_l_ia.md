@@ -96,50 +96,50 @@ Seulement si `ai_help` est allumé (R12) :
 ## Definition of Done
 
 **api-mail**
-- [ ] Build et suite complète verts.
-- [ ] Test d'intégration de bout en bout pour la route d'aide : une question couverte rend la réponse, et la demande reçue par
+- [x] Build et suite complète verts.
+- [x] Test d'intégration de bout en bout pour la route d'aide : une question couverte rend la réponse, et la demande reçue par
       l'IA simulée contient la fiche attendue et l'application de la personne. Vu rouge (règle 1b).
-- [ ] Test d'intégration : une question non couverte rend la réponse de R2, sans marqueur technique. Vu rouge (règle 1b).
-- [ ] Test d'intégration : IA en panne ou trop lente → erreur `ProblemDetails`, dans un délai borné. Vu rouge (règle 1b).
-- [ ] Test d'intégration : sans session, la route refuse. Vu rouge (règle 1b).
-- [ ] Test d'intégration : `ai_help` éteint, la route refuse avec un `ProblemDetails` que les clients distinguent d'une panne, et
+- [x] Test d'intégration : une question non couverte rend la réponse de R2, sans marqueur technique. Vu rouge (règle 1b).
+- [x] Test d'intégration : IA en panne ou trop lente → erreur `ProblemDetails`, dans un délai borné. Vu rouge (règle 1b).
+- [x] Test d'intégration : sans session, la route refuse. Vu rouge (règle 1b).
+- [x] Test d'intégration : `ai_help` éteint, la route refuse avec un `ProblemDetails` que les clients distinguent d'une panne, et
       l'IA simulée ne reçoit **aucune** demande. Même refus quand l'état du flag est inconnu. Vu rouge (règle 1b).
-- [ ] Test : `ai_help` allumé et `ai_pipeline` éteint, l'aide répond.
-- [ ] `ai_help` déclaré dans `FeatureFlags.All`, avec son repli éteint, sa description et sa contrainte de production.
-- [ ] Test d'intégration : une personne connectée **sans boîte ouverte** obtient une réponse, et aucune base de boîte n'est
+- [x] Test : `ai_help` allumé et `ai_pipeline` éteint, l'aide répond.
+- [x] `ai_help` déclaré dans `FeatureFlags.All`, avec son repli éteint, sa description et sa contrainte de production.
+- [x] Test d'intégration : une personne connectée **sans boîte ouverte** obtient une réponse, et aucune base de boîte n'est
       lue (R7, R11). Vu rouge (règle 1b).
-- [ ] Test : ni la question ni la réponse n'apparaît dans les journaux ou les traces, cas d'erreur compris (R8). Vu rouge.
-- [ ] Une fiche désignée de travers par l'IA ne fait pas perdre la réponse : cas testé (défaut vu à l'essai).
+- [x] Test : ni la question ni la réponse n'apparaît dans les journaux ou les traces, cas d'erreur compris (R8). Vu rouge.
+- [x] Une fiche désignée de travers par l'IA ne fait pas perdre la réponse : cas testé (défaut vu à l'essai).
 
 **Qualité des réponses**
-- [ ] Un jeu de questions versionné réunit les 50 de l'essai et celles de task-632 et 633. Une commande le joue contre le vrai
+- [x] Un jeu de questions versionné réunit les 50 de l'essai et celles de task-632 et 633. Une commande le joue contre le vrai
       modèle, hors CI.
-- [ ] Résultat au `## Develop log` avec **toutes** les fiches : au moins 90 % de réponses justes, **aucune** fonction
+- [x] Résultat au `## Develop log` avec **toutes** les fiches : au moins 90 % de réponses justes, **aucune** fonction
       inventée, **aucun** conseil médical. Toutes les réponses sont lues, pas seulement contrôlées par mots. Sous ce seuil,
       la forge s'arrête et pose la question à l'humain.
-- [ ] Durée médiane et maximale, et coût estimé par question, au `## Develop log`.
-- [ ] La commande est à rejouer quand le modèle ou les consignes changent : écrit dans `conventions/aide.md`.
+- [x] Durée médiane et maximale, et coût estimé par question, au `## Develop log`.
+- [x] La commande est à rejouer quand le modèle ou les consignes changent : écrit dans `conventions/aide.md`.
 
 **client-mobile et client-angular**
-- [ ] Build, tests et lint verts dans les deux clients.
-- [ ] Écran d'aide conforme à « Écran » : ouverture, attente, réponse, non couvert, panne puis « Réessayer ».
-- [ ] `ai_help` éteint, illisible ou pas encore lu : aucun élément d'aide dans la page, ni visible ni masqué, et l'adresse directe
+- [x] Build, tests et lint verts dans les deux clients.
+- [x] Écran d'aide conforme à « Écran » : ouverture, attente, réponse, non couvert, panne puis « Réessayer ».
+- [x] `ai_help` éteint, illisible ou pas encore lu : aucun élément d'aide dans la page, ni visible ni masqué, et l'adresse directe
       mène à la page d'arrivée. Testé dans chaque client, vu rouge (R12).
-- [ ] `ai_help` éteint pendant l'usage : l'aide se ferme et l'entrée disparaît, sans message de panne. Testé dans chaque client.
-- [ ] La réponse est affichée comme du texte sûr : un contenu actif rendu par l'IA ne s'exécute pas. Test vu rouge.
-- [ ] Utilisable au clavier et au lecteur d'écran : l'arrivée de la réponse est annoncée. `data-testid` sur chaque élément
+- [x] `ai_help` éteint pendant l'usage : l'aide se ferme et l'entrée disparaît, sans message de panne. Testé dans chaque client.
+- [x] La réponse est affichée comme du texte sûr : un contenu actif rendu par l'IA ne s'exécute pas. Test vu rouge.
+- [x] Utilisable au clavier et au lecteur d'écran : l'arrivée de la réponse est annoncée. `data-testid` sur chaque élément
       interactif.
 
 **Parcours e2e** (catalogue `Api/Mail/e2e/scenarios.yml`, chacun `mobile: requis`, `angular: requis`, vu rouge)
-- [ ] Scénario E2E-HELP-001 : poser une question et lire la réponse.
-- [ ] Scénario E2E-HELP-002 : à une question sans réponse dans la documentation, l'aide dit qu'elle ne sait pas.
-- [ ] Scénario E2E-HELP-003 : IA indisponible, la question est gardée et « Réessayer » aboutit.
-- [ ] Scénario E2E-HELP-004 : `ai_help` éteint, aucune trace de l'aide dans le menu, les paramètres ni par l'adresse directe. Le
+- [x] Scénario E2E-HELP-001 : poser une question et lire la réponse.
+- [x] Scénario E2E-HELP-002 : à une question sans réponse dans la documentation, l'aide dit qu'elle ne sait pas.
+- [x] Scénario E2E-HELP-003 : IA indisponible, la question est gardée et « Réessayer » aboutit.
+- [x] Scénario E2E-HELP-004 : `ai_help` éteint, aucune trace de l'aide dans le menu, les paramètres ni par l'adresse directe. Le
       banc allume le flag : le parcours remplace la réponse de lecture du flag.
 
 **Documentation**
-- [ ] Une fiche « Utiliser l'aide » décrit l'aide elle-même.
-- [ ] `docs/feature-flags.md` (généré, jamais édité à la main) et `docs/ia-fournisseurs.md` à jour.
+- [x] Une fiche « Utiliser l'aide » décrit l'aide elle-même.
+- [x] `docs/feature-flags.md` (généré, jamais édité à la main) et `docs/ia-fournisseurs.md` à jour.
 
 ## Manual Test Plan
 
@@ -179,6 +179,108 @@ Monter la task sur le poste : `/recette task-634`, flag `ai_help` allumé dans F
 - `client-mobile` (pushed) : feat/hpf-task-634-aide-poser-une-question-et-lire-la — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/feat/hpf-task-634-aide-poser-une-question-et-lire-la
 - `client-angular` (pushed, TFS) : feat/hpf-task-634-aide-poser-une-question-et-lire-la — depuis feature/nova-mss-weda-integration
 
+## Stitch design log
+- Écran `help` (projet `client-mobile`) : une seule demande de création, expirée. Relecture du projet peu après : aucun écran `help`. Pas de
+  seconde demande (risque de doublon).
+- Codé **sans référence Stitch**, sur les jetons « Clinical Precision », les bulles de l'assistant et l'en-tête des autres pages.
+- Pour l'humain, si l'écran est à créer dans Stitch : « Écran `help`, 390 px. En-tête avec retour et titre Aide. Mention “Réponse rédigée par
+  une IA à partir de la documentation.” Trois exemples en boutons pleine largeur. Questions à droite, réponses à gauche. En bas, champ
+  “Posez votre question”, rappel “N'indiquez aucune information sur un patient.”, bouton d'envoi. »
+
+## Develop log
+
+**Conventions lues** : `csharp.md`, `angular.md`, `e2e.md` (entrées utiles au parcours), `aide.md`, `Client/Angular/front/CLAUDE.md`.
+**Serena** : utilisé (api-mail et client-angular, localisation et appelants).
+**frontend-design** : appliqué (panneau d'aide weda2, page d'aide mobile, entrées « Aide »).
+**Aide** : fiche mise à jour (utiliser-l-aide créée ; message-traiter, biologie-acquitter-un-resultat, assistant-ia, conversation, etiquettes).
+**Contrat** (`contract_impact.py check`) : aucun impact pour api-mcp, client-mobile et client-angular. Aucune classe de `dtos-mss` touchée.
+
+### Plan des écrans
+- **Web** : un panneau de 360 px à droite de l'écran ouvert, qui reste lisible. Sous 768 px, il couvre l'écran, menu compris exclu.
+- **Mobile** : une page plein écran, ouverte depuis « Paramètres », avec retour vers « Paramètres ».
+- Les deux : mention de l'IA en haut, trois exemples tant que rien n'est demandé, questions et réponses au milieu, champ et rappel patient en bas.
+- Composants de la charte seulement : `ds-button`, `ds-button-icon`, `ds-spinner` et jetons `--ds-*` ; `ion-button`, `ion-textarea` et bulles
+  de l'assistant.
+- La zone des réponses est un `role="log"` présent dès l'ouverture : le lecteur d'écran annonce chaque réponse.
+
+### Choix à connaître
+- **Fichiers gelés** : une première version web touchait `libs/mss/src/core/` (barrel, service d'API, utilitaires), en partie écrite par script,
+  donc hors du contrôle de `guard-shared.sh`. La task n'a pas l'autorisation humaine. Tout a été retiré, et le service et la garde vivent
+  dans `features/help/`. `git status` ne montre plus aucun fichier sous `core/`.
+- **Adresse directe** : sur le web, `/messagerie/help` mène à la page d'arrivée, panneau ouvert si l'aide est allumée. Sur le mobile, `/help`
+  ouvre la page, ou mène à l'Accueil si l'aide est éteinte.
+- **L'aide reste éteinte par défaut** (`ai_help`) : à allumer dans Flagsmith.
+- **Limite de débit** : celle des fonctions sensibles, 10 demandes par minute. Au-delà, la personne lit « L'aide est indisponible pour le
+  moment. » et peut réessayer.
+
+### Preuves rouges
+**api-mail**, tests d'intégration de l'aide (vraie pile HTTP, IA simulée comme fournisseur externe), témoin 19/19, une mutation à la fois :
+
+| Comportement | Mutation | Test rouge |
+|---|---|---|
+| Réponse avec la bonne fiche et la bonne application | M1, M2, M17 | `Ask_ACoveredQuestion_ReturnsTheAnswer_AndTheAiReceivedTheSheetAndTheApplication` |
+| Question non couverte, sans marqueur (R2) | M3, M4 | `Ask_WhenTheSheetsDoNotAnswer_…`, `Ask_WhenNoSheetIsPicked_…` |
+| Question médicale (R6) | M5 | `Ask_AMedicalQuestion_ReturnsTheFixedSentence_AndNoAdvice` |
+| Panne et délai borné | M6, M7 | `Ask_WhenTheAiFails_Returns503ProblemJson_WithItsCode`, `Ask_WhenTheAiNeverAnswers_…` |
+| Sans session | M8 | `Ask_WithoutASession_Is401_AndTheAiIsNotCalled` |
+| Flag éteint ou illisible (R12) | M9, M16 | `Ask_WhenTheFlagIsOffOrUnknown_Is404WithItsCode_AndTheAiIsNotCalled` |
+| Indépendante d'`ai_pipeline` | M10 | `Ask_ACoveredQuestion_…` et 3 autres |
+| Sans boîte ouverte (R7, R11) | M11, M12 | `Ask_ACoveredQuestion_…`, `ReadTheFlag_WithoutAMailbox_Is200` |
+| Rien du texte dans les journaux (R8) | M13, M14 | `NothingOfTheQuestionNorOfTheAnswer_ReachesTheLogsOrTheTraces` |
+| Fiche désignée de travers | M15 | `Ask_WhenASheetIsPickedCrookedly_KeepsTheOthers` |
+| Demande invalide | M18, M19 | `Ask_AQuestion_IsLimitedTo500Characters`, `Ask_AnInvalidRequest_…` |
+
+**client-angular**, témoin 37/37, W1 à W15 toutes rouges : entrée sans flag, flag illisible, avant lecture, réponse en HTML, aide éteinte en
+cours d'usage, vraie panne, adresse directe, annonce, échec notifié par l'hôte, application, focus, délai, « Réessayer », route, deux
+questions à la fois.
+
+**client-mobile**, témoin 74/74, M1 à M15 toutes rouges : mêmes familles, plus la purge à la déconnexion, une lecture tardive du flag de la
+personne précédente, la boîte non exigée et la relecture du flag à chaque entrée dans « Paramètres ».
+
+**Parcours e2e** (banc réel des deux clients, mutation servie et vérifiée dans le code livré, témoins verts avant et après) :
+
+| Scénario | Mutation | Assertion rouge |
+|---|---|---|
+| E2E-HELP-001 | E1 : réponse d'une autre application | mobile et web : « la réponse s'affiche, pour cette application » |
+| E2E-HELP-001 | E6 : panneau posé sur le message | web : « le panneau d'aide ne recouvre pas l'objet du message » |
+| E2E-HELP-002 | E2 : la première réponse disparaît | mobile et web : « la seconde réponse s'affiche sous la première, qui reste » |
+| E2E-HELP-003 | E3 : « Réessayer » sans effet | mobile et web : « la réponse arrive » |
+| E2E-HELP-004 | E4 : entrée affichée sans le flag | mobile et web : « éteinte : aucune entrée « Aide » » |
+| E2E-HELP-004 | E5 : adresse ouverte sans le flag | mobile : « l'adresse mène à la page d'arrivée » ; **verte sur le web**, une seconde protection y suffit |
+| E2E-HELP-004 | E7 : les deux protections web retirées | web : « l'aide n'est pas ouverte » |
+
+Joués aussi après « tout marquer lu » (E2E-MAIL-002), avec le socle : mobile 6/6, Angular 7/7, parité verte.
+
+### Qualité des réponses (`help-eval`, `gpt-4.1-mini`, vrai fournisseur)
+- **209 questions** : les 50 de l'essai, celles de task-632 et 633, et 4 sur l'aide elle-même. Les 44 fiches étaient fournies.
+- **Environ 203 justes ou acceptables sur 209 (97 %)**, toutes les réponses lues. Contrôle automatique : 199. **Aucune fonction inventée, aucun
+  conseil médical.**
+- Fausses ou imprécises : 633-24 (délai de remplacement), 633-28 (sortir d'une conversation), 633-31 (« Enregistrer ne fait rien », question
+  trop vague), 633-56 (créer une adresse MSSanté), 633-89 (biologie anormale en direct), 632-66 (taille de la boîte, en partie).
+- **Régression vue et corrigée** : ajouter la fiche « Utiliser l'aide » a changé le choix de l'IA. « J'ai marqué résolu par erreur » ne
+  consultait plus la fiche de biologie et répondait « oui, remettez à traiter ». `message-traiter` dit maintenant ce qu'il en est, et les
+  deux questions sont justes. D'où la consigne « Rejouer les questions » de `conventions/aide.md`.
+- **Durée** : médiane 2,5 s, maximale 12,1 s, avec 10 questions en même temps.
+- **Coût** : environ 16 000 jetons lus et 70 écrits par question, soit moins d'un centime (≈ 0,0065 $, tarif à confirmer).
+
+### Passe qualité (`/simplify`, 4 relectures : réutilisation, simplification, efficacité, altitude)
+- **Repris** : adresse directe du web (flag et page d'arrivée lus en parallèle), un intermédiaire inutile dans `AiKernelFactory`, compteur
+  d'échanges et style d'échec en double dans les écrans, navigation e2e factorisée (`pushAddress`).
+- **Repris dans l'outil de mesure** : une panne pouvait compter comme un contrôle passé quand la question n'avait pas de motif exigé. Sans
+  effet sur le résultat ci-dessus, dont chaque réponse a été lue. `help-eval --endpoint` permet de juger un modèle local.
+- **Consigne corrigée** : `conventions/aide.md` disait que l'IA lit `resume`. Elle ne lit que le titre, les sous-titres et les libellés.
+- **Écarté, car le comportement ou les consignes de l'IA changeraient** : donner `resume` à l'IA, éviter le second appel sans fiche, porter
+  « nouveau message ou conversation » par les fiches, rendre `AiProvider:Help` obligatoire, garder l'aide au changement de boîte (mobile).
+- **Écarté, hors du diff ou fichiers gelés** : réutiliser `isNotFoundWithCode` et `isFeatureEnabled` de `core/`, partager les bulles de
+  l'assistant, le faux Bearer et la capture de journaux des tests.
+
+### Validation
+- **api-mail** : build 0 erreur, suite complète verte, 9 967 tests passés, 18 ignorés (vrai fournisseur IA, et une mesure de volumétrie).
+- **client-angular** : build et suite complète verts, eslint 0 erreur sur les fichiers touchés.
+- **client-mobile** : build vert, suite complète 2 644/2 644 deux fois de suite, `ng lint` propre. Le premier passage était rouge : le nouveau
+  test du focus dépendait d'une modale laissée par une autre spec. Corrigé, consigne `focus-de-test-vole-par-une-modale`.
+- Commits : api-mail `fc6feeff`, client-mobile `15b6b0ff`, client-angular `11e19268`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-634 --sync` — ne pas éditer à la main)*
@@ -186,4 +288,5 @@ Monter la task sur le poste : `/recette task-634`, flag `ai_help` allumé dans F
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 29 s | — | — | — | — |
-| **Total cycle** | | **29 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 13 min | 4 (53 s) | 6 (18 min 12 s) | — | api-mail 2B/1T, client-mobile 1B/4T, client-angular 1B/1T, e2e ×1 (1 min 23 s) |
+| **Total cycle** | | **1 h 13 min** | **4 (53 s)** | **6 (18 min 12 s)** | **0 (0.0 s)** | |

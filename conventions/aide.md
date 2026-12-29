@@ -31,6 +31,18 @@ est abordé, pas qu'il l'est bien : la relecture reste nécessaire.
 - L'outil rattache un libellé à l'application que la phrase nomme (« sur le web », « sur le mobile »). Sans mention, le libellé
   doit exister dans toutes les applications de la fiche.
 
+## Rejouer les questions
+
+Une fiche, une consigne de l'aide (`HelpService`) ou son modèle change : rejouer le jeu de questions, puis **lire toutes les réponses**
+(task-634). Le contrôle automatique ne voit que des mots : sur 205 questions, il acceptait des réponses fausses et en refusait de justes.
+
+- Depuis `Api/Mail` : `OpenAi__ApiKey=… dotnet run --project tests/mss.mail.e2e -- help-eval --out rapport.md`.
+- Une fiche nouvelle apporte ses questions, écrites comme un médecin les poserait, dans `tests/mss.mail.e2e/Help/questions.json`.
+- **Le sommaire compte autant que la fiche** : l'IA choisit une fiche d'après son titre, ses sous-titres (`##`) et les libellés cités entre « ». Elle ne lit
+  pas l'en-tête, `resume` compris. Une réponse « Je n'ai pas la réponse » alors que la fiche existe se corrige donc dans les sous-titres,
+  avec les mots du médecin.
+- Seuil : 90 % de réponses justes, aucune fonction inventée, aucun conseil médical.
+
 ## Format
 
 ```markdown
