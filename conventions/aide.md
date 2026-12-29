@@ -102,3 +102,12 @@ scenarios: {E2E-BIO-001: 5}
 - **Piège** : la tuile « Bio à acquitter » était dite complète. Elle ne compte que la boîte de réception et ses sous-dossiers.
 - **Consigne** : lire la requête du compteur, et dire les dossiers et les cas qu'il laisse de côté.
 - **Origine** : task-630 (`/review`). **Occurrences** : 1
+
+### mot-de-la-fiche-contredit-ailleurs — « acquitté » employé pour « résolu »
+- **Piège** : la nouvelle question sur « Traiter les résultats sans anomalie » disait les résultats signalés à traiter « tant qu'ils ne
+  sont pas acquittés ». La même fiche explique plus haut que « Pris connaissance » acquitte sans rien retirer : seul « Marquer comme
+  résolu » clôt le compte rendu.
+- **Consigne** : après avoir ajouté une question, relire la fiche entière et vérifier que chaque mot métier (acquitté, résolu, traité)
+  y garde un seul sens. Une condition « tant que… » se confronte à la requête du serveur, pas au souvenir de la règle.
+- **Origine** : task-636, revue anticipée
+- **Occurrences** : 1
