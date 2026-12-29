@@ -281,6 +281,35 @@ Autres survivants (reste des méthodes touchées) : 7.
 
 - Lint clean : 0 erreur, 0 avertissement. Aucune correction, aucun commit.
 
+## E2E log
+
+Socle + 2 scénarios créés ou montés de version — E2E-LIVE-001 (v2), E2E-LIVE-002 (v1).
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 4 min 03 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 4 verts, 0 flaky, 0 rouge, 0 quarantaine | 4 min 01 s |
+
+- Phases : mobile — montage 127 s, suite 95 s, parité 1 s, démontage 2 s ; angular — suite 112 s, parité 1 s, même montage.
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (`0f1ea54b`)
+- Quarantaines : aucune dans ce périmètre (E2E-COMPOSE-002, posée côté Angular pour task-350, n'est pas joué ici)
+- Divergences ouvertes : aucune dans ce périmètre
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-LIVE-001 | 2 | headless | Recevoir un nouveau message en temps réel, sans recharger | ✅ | ✅ |
+| E2E-LIVE-002 | 1 | headless | Être prévenu d'un résultat biologique signalé par le laboratoire | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-635 --sync` — ne pas éditer à la main)*
@@ -294,6 +323,7 @@ Autres survivants (reste des méthodes touchées) : 7.
 | /mutation | ok | 16 min 12 s | — | — | — | mutation ×1 (16 min 05 s) |
 | /lint-angular | ok | 1 min 10 s | — | — | — | — |
 | /lint-mobile | ok | 28 s | — | — | — | — |
-| **Total cycle** | | **1 h 04 min** | **14 (8 min 26 s)** | **22 (1 h 23 min)** | **2 (1 min 20 s)** | |
+| /e2e | ok | 4 min 24 s | — | — | — | e2e ×2 (4 min 04 s) |
+| **Total cycle** | | **1 h 09 min** | **14 (8 min 26 s)** | **22 (1 h 23 min)** | **2 (1 min 20 s)** | |
 
 Autres commandes mesurées : lint ×4 (1 min 40 s)
