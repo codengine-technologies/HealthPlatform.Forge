@@ -102,6 +102,50 @@ Le réglage fait ce qu'il annonce, sur le web et sur le mobile, et chaque écran
 - `client-mobile` (pushed) : fix/hpf-task-635-notification-biologie-anormale-envoyee — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-635-notification-biologie-anormale-envoyee
 - `client-angular` (pushed, TFS) : fix/hpf-task-635-notification-biologie-anormale-envoyee — depuis feature/nova-mss-weda-integration
 
+## Develop log
+
+- Repos touched : api-mail, client-mobile, client-angular. DTOs published : no DTO change. Interop published : no interop change.
+- **Conception** : un message porteur d'un résultat signalé est diffusé **une** fois à la boîte, comme avis de biologie qui
+  transporte l'avis ordinaire (`MailNoticeBroadcast`, enveloppe interne aux réplicas). Les réglages de chaque personne
+  choisissent à la livraison (`NotificationPreferencesFilter`) : un seul avis par personne (R2). La règle de signalement est
+  l'existante (`IsFlagged` et `BiologyInterpretation`), sans seconde règle (R1).
+- **Jamais choisi (R7, R8)** : une seule source, `NotificationPreferencesFilter.NeverChosen()`, appliquée à la livraison et servie
+  par `GET settings`. Les replis des deux clients portent les mêmes valeurs.
+- **Sans patient ni valeur (R4)** : le corps est l'expéditeur seul. Une adresse patient, qui porte l'INS, devient
+  « Mon espace santé ». Le journal ne dit plus la nature de l'avis (elle dirait que ce message porte un résultat anormal).
+- **Clients** : avis de biologie distinct sans la couleur (mobile : icône et titre ; web : signe ⚠ et intitulé, plus longtemps à
+  l'écran) ; liste et fil ouvert suivent les deux avis.
+- **Preuves rouges** :
+  - Intégration (`FolderOperationsEndToEndTests.AbnormalBiologyNotice`, 7 cas, dépôt IMAP → flux SSE) : 6 rouges sur le code
+    d'avant. Le 7ᵉ, « tout coupé », était vert par défaut : prouvé par mutation (réglage de biologie ignoré → rouge). 7 verts.
+  - Unitaires clients : 4 rouges par client avant le code, puis verts.
+  - Non-fuite du journal : 2 tests rouges par mutation (`kind=AbnormalBiology`), puis verts.
+  - e2e : E2E-LIVE-002 rouge sur les **deux** clients sans le classement serveur (l'avis ordinaire arrive, celui de biologie
+    jamais) ; E2E-LIVE-001 v2 et E2E-LIVE-002 v1 verts avec le correctif.
+- **E2E-LIVE-001 relu** : son compte rendu porte un résultat signalé « L ». Il affirmait l'avis ordinaire, donc figeait le
+  défaut : version 2 sur les deux clients. L'avis ordinaire est désormais affirmé par la première moitié de E2E-LIVE-002.
+- Contrat (`contract_impact.py check`) : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Passe qualité (/simplify) : faite en ligne sur les quatre angles, sans les quatre sous-agents du skill (consigne du worker : pas
+  de sous-agent). Appliqué, api-mail : avis construit après le contrôle de fraîcheur. Rien à changer dans les deux clients.
+- frontend-design : appliqué (avis temps réel mobile et web) ; jetons existants, aucun écran créé, donc pas de référence Stitch.
+- Aide : fiche mise à jour (reglages, biologie-acquitter-un-resultat)
+- Serena : utilisé (4 recherches, appelants d'api-mail après le code) ; git grep avant.
+- **À savoir au merge** :
+  - une personne qui a déjà enregistré n'importe quel réglage sur le web a pu y enregistrer « biologie anormale : NON » sans l'avoir
+    choisi : l'écran enregistre tous ses réglages d'un bloc. R7 interdit d'y toucher ; la fiche d'aide le dit.
+  - constaté, hors périmètre (R9) : la fenêtre de 10 minutes lit une heure locale comme une heure UTC. Sur un serveur hors
+    UTC, elle est décalée d'autant.
+- Commits : api-mail `b684f905`, `56bdece0` ; client-mobile `558e7d7` ; client-angular `234a5c62`.
+- Local build : verts (0 erreur) dans les trois dépôts.
+- Local tests : api-mail domaine 432, application 5239 (1 ignoré), infrastructure 779, API 1587, intégration 1868 (19 ignorés, tous
+  préexistants : IA réelle, Annuaire réel, mesures) ; mobile 2617 ; Angular 13 lots.
+  - Instables connus, hors task : `MailClientSessionManagerCoverageTests.*_WhenCancelledAsTheLockIsGranted_*` (course entre
+    annulation et libération). Un rouge sur deux passages du projet application, vert au troisième, code identique.
+- Green marked : api-mail, client-mobile, client-angular.
+- DOD self-check : 10/10, scénario et preuves rouges ci-dessus ; socle rejoué par /e2e.
+- Next step : /review task-635 --code
+
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-635 --sync` — ne pas éditer à la main)*
@@ -109,4 +153,7 @@ Le réglage fait ce qu'il annonce, sur le web et sur le mobile, et chaque écran
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 51 s | — | — | — | — |
-| **Total cycle** | | **51 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 14 min | 12 (5 min 58 s) | 17 (46 min 54 s) | — | api-mail 8B/13T, client-mobile 2B/2T, client-angular 2B/2T |
+| **Total cycle** | | **1 h 15 min** | **12 (5 min 58 s)** | **17 (46 min 54 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×1 (32 s)
