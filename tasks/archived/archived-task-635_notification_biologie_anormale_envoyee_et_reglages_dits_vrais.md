@@ -342,6 +342,19 @@ Label `awaiting-human-merge` sur les trois. Ordre de merge : api-mail d'abord.
 | /e2e | ok | 4 min 24 s | — | — | — | e2e ×2 (4 min 04 s) |
 | /review | ok | 1 min 34 s | — | — | — | — |
 | /tech-writer | ok | 22 s | — | — | — | — |
-| **Total cycle** | | **1 h 11 min** | **14 (8 min 26 s)** | **22 (1 h 23 min)** | **2 (1 min 20 s)** | |
+| /merge | ok | 6 min 42 s | — | — | — | — |
+| **Total cycle** | | **1 h 17 min** | **14 (8 min 26 s)** | **22 (1 h 23 min)** | **2 (1 min 20 s)** | |
 
 Autres commandes mesurées : lint ×4 (1 min 40 s)
+
+## Merged
+
+- **2026-12-29 16:50 UTC**, sur `/merge 635 --i-tested` de l'humain.
+- `api-mail` : `05af298b7b76c4869a0c01892509dcc01c788e9a` (PR #465, squash).
+- `client-mobile` : `277f16a9f39294053f0259baadafbb27bceef3f9` (PR #173, squash).
+- `client-angular` : `7e9054740f65fafddb1d6625ae49f002900404b2` (PR 13003, squash) sur `feature/nova-mss-weda-integration`.
+- Branches distantes et locales supprimées. Aucune branche staging.
+- CI de `develop` verte : api-mail https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/52566852951 (compilation, sans les tests),
+  mobile https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/52566885331.
+- Nuit e2e du 2026-12-29 verte (avant ce merge).
+- **À reprendre** : `docs/aide/liste-des-messages.md` (task-632) cite `E2E-LIVE-001` en version 1, le catalogue est en version 2.
