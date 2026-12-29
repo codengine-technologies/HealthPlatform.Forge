@@ -1,6 +1,7 @@
 # task-635 — La notification « biologie anormale » est vraiment envoyée
 
 **Repos**: api-mail, client-mobile, client-angular
+**Reprises**: 1
 **Couloir**: forge-1
 **Dependencies**: task-630
 **Type**: fix
@@ -146,6 +147,38 @@ Le réglage fait ce qu'il annonce, sur le web et sur le mobile, et chaque écran
 - Next step : /review task-635 --code
 
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : `reviewer`. Serena : utilisé (4 recherches abouties), repli git grep pour un symbole et pour les clients mobile et Blazor.
+- Contrat : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+- Aide : fiche mise à jour (reglages, biologie-acquitter-un-resultat). E2E-LIVE-001 n'avait déjà aucune fiche (non bloquant).
+- Règle 1b : signalé / non signalé (`AFlaggedReport_…`), critique (`ACriticalValue_…`), R3 (`UrgentOnly_…`), R7 et R8
+  (`APersonWhoNeverChose_…`), deux personnes (`TwoPeopleOnOneMailbox_…`) : rouges avant ; tout coupé (`EverythingTurnedOff_…`) :
+  rouge par mutation. Clients : E2E-LIVE-002 rouge sur les deux.
+
+#### À corriger par la reprise
+
+- **B1 (bloquant)** : le journal dit encore quel message porte un résultat anormal. `SseNotificationBroker.cs` (publication, et
+  la ligne Debug) et `NotificationsController.cs` (écriture dans le flux) journalisent la nature de l'avis, avec l'uid. Retirer la
+  nature, tests vus rouges sur le courtier et le contrôleur, consigne dans `conventions/csharp.md`.
+- S1 : `inbox.page.ts` refiltre avec des réglages lus une fois par session : un avis choisi par le serveur est jeté, la ligne avec.
+- S3 : repli du cache des réglages (`UserSettingsRepository`) sans test.
+- S4 : `UserSettingsNotificationTests.…_WithoutNotificationPreferences_ReturnsNullPreferences` teste un dépôt simulé et affirme
+  l'ancien comportement : à supprimer.
+- S6 : commentaire inexact de `MailNoticeBroadcast`.
+
+#### Arbitrage humain
+
+- S2 : client-blazor (hors `**Repos**`) n'ajoute la ligne en temps réel que sur `NewMail` : un résultat signalé n'y apparaît
+  qu'à l'actualisation périodique. Recommandation : accepter l'écart ici, et ouvrir une petite task Blazor.
+
+#### À dire dans la PR
+
+- S5 : pendant un déploiement mêlant anciens et nouveaux réplicas, une personne qui a coupé la biologie ou n'a jamais choisi peut ne
+  recevoir aucun avis (le message arrive bien). Déployer les clients avec l'API, ou avant.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-635 --sync` — ne pas éditer à la main)*
@@ -154,6 +187,7 @@ Le réglage fait ce qu'il annonce, sur le web et sur le mobile, et chaque écran
 |---|---|---|---|---|---|---|
 | /start | ok | 51 s | — | — | — | — |
 | /develop | ok | 1 h 14 min | 12 (5 min 58 s) | 17 (46 min 54 s) | — | api-mail 8B/13T, client-mobile 2B/2T, client-angular 2B/2T |
-| **Total cycle** | | **1 h 15 min** | **12 (5 min 58 s)** | **17 (46 min 54 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 38 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 19 min** | **12 (5 min 58 s)** | **17 (46 min 54 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (32 s)

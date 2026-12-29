@@ -19698,6 +19698,8 @@
 {"ts":"2026-12-29T16:03:06+01:00","run_id":"-","type":"cmd","task":"task-636","step":"develop","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln","duration_ms":7092,"exit_code":0}
 {"ts":"2026-12-29T16:03:16+01:00","run_id":"-","type":"cmd","task":"task-636","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.api.tests --no-build --filter FullyQualifiedName~HelpSheet|FullyQualifiedName~Scenario|FullyQualifiedName~Catalog","duration_ms":9736,"exit_code":0}
 {"ts":"2026-12-29T16:03:46+01:00","run_id":"-","type":"step","task":"task-636","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":47665}
+{"ts":"2026-12-29T16:04:22+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-635","step":"review-code"}
+{"ts":"2026-12-29T16:08:01+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-635","step":"review-code","status":"changes","note":"reprise 1","iterations":null,"duration_ms":218191}
 {"ts":"2026-12-29T16:03:51+01:00","run_id":"-","type":"step_start","task":"task-636","step":"review-code"}
 {"ts":"2026-12-29T16:04:52+01:00","run_id":"-","type":"step","task":"task-636","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":60890}
 {"ts":"2026-12-29T16:05:01+01:00","run_id":"-","type":"step_start","task":"task-636","step":"sonar"}
