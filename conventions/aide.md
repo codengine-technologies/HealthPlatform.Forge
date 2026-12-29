@@ -59,7 +59,9 @@ scenarios: {E2E-BIO-001: 5}
 - **Consigne** : suivre la condition jusqu'à sa définition, et citer tous ses cas. Pour un bouton absent, chercher aussi ce qui
   le replie : la fiche expliquait l'absence des boutons d'acquittement par une cause unique et rassurante (« rien à
   acquitter »), alors que le panneau peut être fermé avec un résultat critique en attente.
-- **Origine** : task-630. **Occurrences** : 2 (la seconde trouvée par `/review`)
+- **Consigne** : remonter aussi jusqu'à la donnée reçue. Un badge ou un bouton absent peut vouloir dire « non reconnu » : un
+  résultat en PDF n'a ni l'un ni l'autre. **Ne jamais conclure « rien à faire » ou « tout est normal » d'une absence.**
+- **Origine** : task-630. **Occurrences** : 3 (deux trouvées par `/review`)
 
 ### chemin-d-un-reglage-par-application — un même réglage, deux emplacements
 - **Piège** : « Affichage de la liste » et « Seuils d'ancienneté » étaient cités sans dire où ils sont. Leur section n'est pas
