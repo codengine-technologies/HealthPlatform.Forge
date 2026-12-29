@@ -56,15 +56,15 @@ forge (task-631).
 
 ## Definition of Done
 
-- [ ] Build et suite complète d'api-mail verts.
-- [ ] Les deux fiches sont dans api-mail et retirées de `Docs/produit/`.
-- [ ] Test : toute fiche a un en-tête complet, au moins un sous-titre en forme de question, et des fiches liées qui
+- [x] Build et suite complète d'api-mail verts.
+- [x] Les deux fiches sont dans api-mail et retirées de `Docs/produit/`.
+- [x] Test : toute fiche a un en-tête complet, au moins un sous-titre en forme de question, et des fiches liées qui
       existent. Vu rouge sur une fiche fautive.
-- [ ] Test : aucune fiche ne contient d'image, de numéro de task ou d'EPIC. Vu rouge.
-- [ ] Test : chaque scénario cité existe au catalogue `e2e/scenarios.yml`. Vu rouge.
-- [ ] Preuve au `## Develop log` que les fiches sont dans la sortie publiée et dans l'image Docker.
-- [ ] `conventions/aide.md` écrit, et lu par `/develop` avant toute fiche.
-- [ ] Aucune route ajoutée : règle 1b et scénario e2e sans objet, dit au `## Develop log`.
+- [x] Test : aucune fiche ne contient d'image, de numéro de task ou d'EPIC. Vu rouge.
+- [x] Test : chaque scénario cité existe au catalogue `e2e/scenarios.yml`. Vu rouge.
+- [x] Preuve au `## Develop log` que les fiches sont dans la sortie publiée et dans l'image Docker.
+- [x] `conventions/aide.md` écrit, et lu par `/develop` avant toute fiche.
+- [x] Aucune route ajoutée : règle 1b et scénario e2e sans objet, dit au `## Develop log`.
 
 ## Manual Test Plan
 
@@ -301,6 +301,21 @@ Socle + 0 scénarios créés — aucun scénario ajouté ni monté de version pa
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
+### Passage 5 (validation finale) — APPROVED
+
+- Build et suite : vert de /sonar réutilisé (api-mail `8388b161`, `green.py check` confirmé). Rien à fusionner depuis `develop`.
+- Relecteur : `reviewer`, sur le seul diff postérieur au passage 4. S15 à S18 traitées, chaque phrase vérifiée dans le code.
+- DoD : 8/8. `conventions/aide.md` et sa lecture par `/develop` prennent effet au merge de la PR du plan de contrôle.
+- Serena : indisponible (appels sans résultat), repli git grep.
+- Deux précisions laissées pour la suite, non bloquantes : bandeau mobile « depuis le lancement » ; sur le web, la notification sur
+  le bureau suppose celle des nouveaux messages.
+
+## PRs
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/462 — `awaiting-human-merge`
+- plan de contrôle (relecture humaine, règle d'or 7) : https://github.com/codengine-technologies/HealthPlatform.Forge/pull/3 — `awaiting-human-merge`
+
+Les deux PR se mergent ensemble.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-630 --sync` — ne pas éditer à la main)*
@@ -315,4 +330,5 @@ Socle + 0 scénarios créés — aucun scénario ajouté ni monté de version pa
 | /lint-angular | skipped | 0.1 s | — | — | — | client non touché |
 | /lint-mobile | skipped | 0.1 s | — | — | — | client non touché |
 | /e2e | ok | 3 min 59 s | — | — | — | e2e ×2 (3 min 29 s) |
-| **Total cycle** | | **53 min 27 s** | **7 (9 min 56 s)** | **9 (1 h 19 min)** | **2 (1 min 25 s)** | |
+| /review | ok | 1 min 40 s | — | — | — | — |
+| **Total cycle** | | **55 min 08 s** | **7 (9 min 56 s)** | **9 (1 h 19 min)** | **2 (1 min 25 s)** | |
