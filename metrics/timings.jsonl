@@ -19827,3 +19827,5 @@
 {"ts":"2026-12-29T17:20:09+01:00","run_id":"-","type":"step","task":"task-632","step":"lint-mobile","status":"skipped","note":"client-mobile non touché","iterations":null,"duration_ms":174}
 {"ts":"2026-12-29T17:20:16+01:00","run_id":"-","type":"step_start","task":"task-632","step":"e2e"}
 {"ts":"2026-12-29T17:20:16+01:00","run_id":"-","type":"step","task":"task-632","step":"e2e","status":"skipped","note":"aucune voie touchée","iterations":null,"duration_ms":179}
+{"ts":"2026-12-29T17:19:43+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-635","step":"tech-writer"}
+{"ts":"2026-12-29T17:20:06+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-635","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":22928}

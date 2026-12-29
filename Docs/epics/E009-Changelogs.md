@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques, backlog, dette, audit qualité.
 > **Document frère (vue produit / direction)** : [`E009-messagerie-securisee-sante.md`](./E009-messagerie-securisee-sante.md)
-> **Dernière mise à jour** : 2026-12-29 (v1.130)
+> **Dernière mise à jour** : 2026-12-29 (v1.131)
 >
 > **Continuité de l'historique** : les sauts de numérotation entre task-094,
 > task-153 et task-175 ne sont **pas** un retard de documentation. Sur la plage
@@ -809,6 +809,17 @@
   - changement visible sur le CDA dans weda2 ;
   - conflit d'un fichier de test avec task-391 (#318) : résolu le 2026-10-27 par un merge de `develop` dans la branche, suites et e2e rejoués verts. Mergé le même jour (`api-mail` `3ef4d75e`, `client-mobile` `053ff53a`) ;
   - divergence E2E-MAILBOX-002 signalée « à retirer » par la porte.
+
+### v1.131 — La notification « biologie anormale » est vraiment envoyée — task-635
+
+- PR (`awaiting-human-merge`) : [api-mail #465](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/465) (`0f1ea54b`), [client-mobile #173](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/173) (`9a83d8a`), [client-angular 13003](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13003) (`234a5c62`). Aucun contrat modifié, aucun paquet, aucune migration.
+- **Défaut** : `NewMailNotifier.HandleAbnormalBiologyAsync` n'avait aucun appelant. Le réglage existait sur les deux clients, l'avis ne partait jamais.
+- **Correctif** : un message qui porte un résultat signalé (`BiologyInterpretation`, règle existante) est diffusé une fois, en `MailNoticeBroadcast`, avec l'avis ordinaire qu'il devient pour une personne qui a coupé la biologie. `NotificationPreferencesFilter` choisit à la livraison, par personne. `NeverChosen()` est la seule source des valeurs jamais choisies, servie aussi par `GET settings`. Le corps ne porte que l'expéditeur, et aucun journal ne dit la nature de l'avis. Liste et conversation des clients suivent les deux avis ; le mobile ne refiltre plus.
+- **Preuves** : 7 cas d'intégration du dépôt IMAP au flux SSE (`FolderOperationsEndToEndTests.AbnormalBiologyNotice`), 6 rouges sur le code d'avant, le 7ᵉ par mutation. E2E-LIVE-002 créé, rouge sur les deux clients sans le classement serveur ; E2E-LIVE-001 en v2, il figeait le défaut.
+- **Tests** : api-mail 9 907 réussis (20 ignorés), mobile 2 617, suites Angular vertes. E2E : 3 verts sur mobile, 4 sur Angular, parité verte.
+- **Qualité** : Quality Gate OK, couverture du nouveau code 98,8 %, 0 issue nouvelle. Mutation 84,6 %. Revue approuvée après une reprise (la nature de l'avis restait dans les journaux du courtier et du flux).
+- **Conventions** : « Trous du filet » (`conventions/e2e.md`), `valeur-devenue-sensible-tous-les-journaux` (`conventions/csharp.md`).
+- **Reste ouvert** : client-blazor n'ajoute la ligne en direct que pour `NewMail` (arbitrage au merge) ; sur le mobile, un réglage dont l'enregistrement échoue reste affiché ; la fenêtre de 10 minutes lit une heure locale comme une heure UTC sur un serveur hors UTC.
 
 ### v1.130 — « Traiter les résultats sans anomalie » ne traite que les résultats lus — task-636
 
@@ -2234,6 +2245,7 @@ Audit grep complémentaires pour les couches 2 / 2bis / 3 (tasks 021 / 022 / 023
 
 | Task | Apport principal | Règles touchées |
 |------|------------------|-----------------|
+| task-635 | La notification « biologie anormale » est envoyée, un seul avis par message et par personne, sans patient ni valeur ; réglages affichés tels qu'ils s'appliquent. [api-mail #465](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/465), [client-mobile #173](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/173), [client-angular 13003](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13003). | Aucune règle clôturée |
 | task-636 | « Traiter les résultats sans anomalie » laisse à traiter les résultats non lus (PDF, texte). [api-mail #463](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/463), [client-mobile #172](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/172), [client-angular 12997](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/12997). | Aucune règle clôturée |
 | task-614 | Tests permanents du rattachement : adresse de la fiche, compteur « à intégrer » du message d'origine, clé d'INS. Aucun code de production. [api-mail #451](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/451). | Aucune règle clôturée |
 | task-613 | Fiche ouverte par un message : nom entier, comptes rendus suivants rangés, identité fixée par le premier document accordé. [api-mail #450](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/450). | Aucune règle clôturée |
