@@ -118,15 +118,15 @@ Une fiche regroupe plusieurs scénarios ou fonctions. Repère, à ajuster : 15 �
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | — |
 | /develop | ok | 53 s | 4 (2 min 04 s) | 6 (1 min 16 s) | — | api-mail 4B/6T, reprise 2 |
-| /review-code | changes | 3 min 42 s | — | 1 (29 s) | — | api-mail 0B/1T, reprise 2 |
-| /sonar | skipped | 0.1 s | — | — | — | aucun fichier analysé par Sonar |
-| /mutation | skipped | 0.1 s | — | — | — | aucun fichier de production modifié |
-| /lint-angular | skipped | 0.1 s | — | — | — | client-angular non touché |
-| /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
-| /e2e | skipped | 0.1 s | — | — | — | aucune voie touchée |
+| /review-code | ok | 3 min 15 s | — | 1 (29 s) | — | api-mail 0B/1T |
+| /sonar | skipped | 0.8 s | — | — | — | aucun fichier analysé par Sonar |
+| /mutation | skipped | 0.8 s | — | — | — | aucun fichier de production modifié |
+| /lint-angular | skipped | 0.9 s | — | — | — | client-angular non touché |
+| /lint-mobile | skipped | 0.9 s | — | — | — | client-mobile non touché |
+| /e2e | skipped | 0.8 s | — | — | — | aucune voie touchée |
 | /review | ok | 3 min 39 s | 1 (22 s) | 2 (35 s) | — | api-mail 1B/2T |
 | /tech-writer | ok | 1 min 03 s | — | — | — | — |
-| **Total cycle** | | **10 min 20 s** | **5 (2 min 26 s)** | **9 (2 min 20 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **9 min 56 s** | **5 (2 min 26 s)** | **9 (2 min 20 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (18 s)
 
@@ -303,19 +303,19 @@ Aucun.
 
 ## Sonar log
 
-/sonar skipped : aucun fichier analysé par Sonar. api-mail n'est changé que sous `docs/aide/`.
+/sonar skipped : aucun fichier analysé par Sonar. api-mail n'est changé que sous `docs/aide/`. Même skip après la synchronisation 1.
 
 ## Mutation log
 
-Sautée : aucun fichier de production modifié.
+Sautée : aucun fichier de production modifié. Même skip après la synchronisation 1.
 
 ## Lint log
 
-/lint-angular et /lint-mobile skipped : client-angular et client-mobile non touchés.
+/lint-angular et /lint-mobile skipped : client-angular et client-mobile non touchés. Même skip après la synchronisation 1.
 
 ## E2E log
 
-**E2E : skipped** : aucune voie touchée. api-mail n'est changé que sous `docs/aide/` (task-631, R6).
+**E2E : skipped** : aucune voie touchée. api-mail n'est changé que sous `docs/aide/` (task-631, R6). Même skip après la synchronisation 1.
 
 ### Passage 3 (validation finale) — APPROVED
 
@@ -353,6 +353,14 @@ Suggestions reprises dans le même passage : documents proposés (50 messages av
 #### Arbitrage humain
 
 Aucun.
+
+### Passage 6 (revue anticipée) — APPROVED
+
+- Relecteur : un agent `reviewer`, sur la reprise 2 : B1 à B5 corrigés, aucun bloquant, aucune récidive.
+- approved at : api-mail `26ef092b7064ef9d5734ec3c3d1634502e3b3605`, plan de contrôle `604ef2b9fd1a5bd1b9a2115aa669a4b86615763f`.
+- 6 suggestions d'une phrase, appliquées ensuite dans un commit séparé, à relire par la validation finale.
+- Contrat : api-mcp, client-mobile, client-angular, aucun impact. Aide : fiche mise à jour. Règle 1b : sans objet.
+- Serena : utilisé (2 recherches), sinon git grep et lecture directe.
 
 ## PRs
 
