@@ -2,7 +2,7 @@
 
 **Question** : une IA peut-elle répondre au médecin avec les seules fiches de documentation et un simple sommaire ?
 
-**Montage** : deux fiches (`Docs/produit/`), 50 questions posées deux fois, sans donnée de santé. L'IA choisit d'abord les
+**Montage** : deux fiches (depuis dans `Api/Mail/docs/aide/`), 50 questions posées deux fois, sans donnée de santé. L'IA choisit d'abord les
 fiches dans un sommaire fait de leurs titres et de leurs sous-titres, puis répond avec ces seules fiches.
 Rejouer : `python essai.py gpt-4.1-mini` (lit la clé dans `Api/Mail/.env`).
 

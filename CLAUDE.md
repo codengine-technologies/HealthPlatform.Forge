@@ -24,6 +24,7 @@ avant la vitesse et avant l'autonomie. Une forge qui corrige les mêmes défauts
    | Règle ESLint corrigée à la main | `conventions/angular.md` | `/develop` avant tout code Angular / Ionic |
    | Règle Sonar corrigée à la main | `conventions/csharp.md` | `/develop` avant tout code C# |
    | Test e2e « vert qui ment », flaky, quarantaine, bug passé au travers du filet | `conventions/e2e.md` + scénario au catalogue | `/develop` avant tout test e2e, `/review` |
+   | Fiche d'aide fausse, imprécise ou mal rattachée à une application | `conventions/aide.md` | `/develop` avant toute fiche `Api/Mail/docs/aide/` |
    | Étape qui bloque à tort, ou qui laisse passer | le playbook de l'étape, par une task du plan de contrôle | toute la chaîne |
    | Piège d'environnement ou d'outillage (banc, Docker, poste) | la mémoire de session, ou le README de l'outil | les sessions suivantes |
 
@@ -702,6 +703,7 @@ boucle « le nettoyage d'aujourd'hui devient la prévention de demain » (règle
 | `conventions/angular.md` | `/lint-angular`, `/lint-mobile` (règles ESLint corrigées **manuellement**) | `/develop` avant tout code Angular/Ionic |
 | `conventions/csharp.md` | `/sonar` (règles corrigées manuellement, new-code en priorité) | `/develop` avant tout code C# |
 | `conventions/e2e.md` | `/review` (« verts qui mentent » trouvés en revue), `/e2e` (registre des flaky, quarantaines), toute task corrigeant un bug passé au travers du filet (« trous du filet ») | `/develop` avant tout test e2e, `/review` |
+| `conventions/aide.md` | toute task ou revue qui trouve un défaut dans une fiche d'aide | `/develop` avant de créer ou de modifier une fiche `Api/Mail/docs/aide/` (task-630) |
 
 Protocole : première correction manuelle d'une règle → entrée créée ;
 récidive → compteur incrémenté. `/develop` applique les « Consignes »

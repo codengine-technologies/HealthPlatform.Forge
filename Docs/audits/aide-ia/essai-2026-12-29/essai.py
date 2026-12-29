@@ -97,7 +97,7 @@ def chat(messages, **kw):
             time.sleep(4 * (i + 1))
 
 fiches = {}
-for p in sorted((ROOT / "Docs/produit").glob("*.md")):
+for p in sorted((ROOT / "Api/Mail/docs/aide").glob("*.md")):
     _, meta, texte = p.read_text(encoding="utf-8").split("---", 2)
     fiches[p.stem] = (re.search(r"^titre: (.+)$", meta, re.M)[1], re.search(r"^resume: (.+)$", meta, re.M)[1], texte.strip())
 ordre = list(fiches)
