@@ -285,28 +285,59 @@ Deux fiches d'aide seulement (`docs/aide/`), aucun code ni test modifié ; chaqu
 
 ## Mutation log
 
-**Mutation : outillage absent** — dotnet-stryker 5.2.0 introuvable. Non bloquant : la chaîne continue.
+**Mutation : 0,0 %** — indicateur, non bloquant.
 
-Fichiers visés : `src/Api/Controllers/V1/MailHandlingController.cs`, `src/Application/Services/Interfaces/IMailHandlingService.cs`, `src/Application/Services/Repository/IMailHandlingRepository.cs`, `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs`.
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `5810c089` (base `origin/develop`)
+- Projets de tests : `mss.mail.infrastructure.tests` (entier), `mss.mail.api.tests` (entier). Tests d'intégration non joués
+- Code muté : les méthodes que le correctif touche, pas le reste des fichiers
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 775 s
 
-SHA muté : `6a5e32c1` (base `origin/develop`).
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Api/Controllers/V1/MailHandlingController.cs` | 0 | 0 | 7 | 0,0 % | 0 |
+| `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs` | 0 | 0 | 20 | 0,0 % | 5 |
+
+Sans mutant jouable (rien que Stryker sache muter, ou tout filtré, statique ou non compilable) : `src/Application/Services/Interfaces/IMailHandlingService.cs`, `src/Application/Services/Repository/IMailHandlingRepository.cs`.
+
+Mutants non compilables, retirés par Stryker avec ceux de leur méthode, donc jamais joués : `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs` (6).
+
+### Survivants sur les lignes modifiées
+
+Changements non vus par `mss.mail.infrastructure.tests`, `mss.mail.api.tests`, chacun joué contre le seul projet de tests de sa couche. Un test d'intégration peut les voir : il n'est pas joué ici.
+
+| Site | Statut | Mutateur | Avant → après |
+|---|---|---|---|
+| `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs:122` | NoCoverage | Equality mutation | `b.PrimaryValue.Trim() != string.Empty` → `b.PrimaryValue.Trim() == string.Empty` |
+| `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs:122` | NoCoverage | String mutation | `string.Empty` → `"Stryker was here!"` |
+| `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs:123` | NoCoverage | LogicalNotExpression to un-LogicalNotExpression mutation | `!readResults.Any(b => b.MedicalDocument…` → `readResults.Any(b => b.MedicalDocumentI…` |
+| `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs:123` | NoCoverage | Linq method mutation (Any() to All()) | `readResults.Any` → `readResults.All` |
+| `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs:123` | NoCoverage | Equality mutation | `b.MedicalDocumentId == d.Id` → `b.MedicalDocumentId != d.Id` |
+
+Autres survivants (reste des méthodes touchées) : 22.
+
+### Synchronisation 1 et reprise 2
+
+Mutation non rejouée : outillage absent sur ce poste (dotnet-stryker 5.2.0 introuvable). La mesure ci-dessus, faite sur la VM, reste valable :
+les quatre fichiers visés sont identiques entre `5810c089` et `6a5e32c1`.
 
 ## Lint log
 - client-angular (`mss-lib` et fichiers de la task) : 0 erreur, aucun avertissement sur une ligne ajoutée. Rien à corriger, aucun commit.
 - client-mobile : 0 erreur, 0 avertissement. Rien à corriger, aucun commit.
 - Les deux lints ont été joués en même temps ; chacun est mesuré sous son étape.
+- Après la synchronisation 1 et la reprise 2 : les deux lints rejoués en même temps, 0 erreur dans les deux clients. Aucun commit.
 
 ## E2E log
 
-Socle + 1 scénario créé — E2E-TRIAGE-006 (v2).
+Socle + 1 scénario créé + 2 apportés par la synchronisation — E2E-TRIAGE-006 (v2) ; E2E-LIVE-001 (v2), E2E-LIVE-002 (v1).
 
 | Voie | Déclencheur | Résultat | Tests | Durée |
 |---|---|---|---|---|
-| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 2 verts, 0 flaky, 0 rouge, 0 sauté | 3 min 22 s |
-| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 3 verts, 0 flaky, 0 rouge, 0 sauté | 3 min 11 s |
+| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 4 verts, 0 flaky, 0 rouge, 0 sauté | 2 min 20 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 5 verts, 0 flaky, 0 rouge, 0 sauté | 2 min 05 s |
 
-- Phases : mobile — montage 118 s, suite 81 s, parité 1 s, démontage 2 s ; angular — attente du montage 118 s, suite 72 s, parité 1 s
-- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (`5810c089`)
+- Phases : mobile — montage 40 s, suite 97 s, démontage 3 s ; angular — attente du montage 40 s, suite 84 s
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task (`6a5e32c1`)
 - Quarantaines : aucune. Divergences ouvertes : aucune sur ce périmètre
 - Parcours touchés sans spec e2e modifié : aucun
 - Démontage : complet (ports libres, aucun conteneur e2e résiduel)
@@ -318,6 +349,8 @@ Socle + 1 scénario créé — E2E-TRIAGE-006 (v2).
 | Scénario | v | Mode | Titre | angular | mobile |
 |---|---|---|---|---|---|
 | E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-LIVE-001 | 2 | headless | Recevoir un nouveau message en temps réel, sans recharger | ✅ | ✅ |
+| E2E-LIVE-002 | 1 | headless | Être prévenu d'un résultat biologique signalé par le laboratoire | ✅ | ✅ |
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 | E2E-TRIAGE-006 | 2 | headless | Dans la vue « Biologie », « Traiter les résultats sans anomalie » laisse à traiter le résultat anormal et le résultat non lu | ✅ | ✅ |
 
@@ -333,15 +366,15 @@ Socle + 1 scénario créé — E2E-TRIAGE-006 (v2).
 | /develop | ok | 1 min 24 s | 13 (6 min 20 s) | 31 (1 h 21 min) | — | api-mail 9B/24T, client-mobile 2B/3T, client-angular 2B/4T, reprise 2, fiches d'aide |
 | /review-code | ok | 58 s | — | — | — | — |
 | /sonar | ok | 9 min 43 s | 2 (1 min 19 s) | 16 (1 h 05 min) | 3 (58 s) | 1 itération(s), api-mail 2B/16T |
-| /mutation | ok | 8.3 s | — | — | — | mutation ×2 (12 min 56 s) |
-| /lint-angular | ok | 1 min 07 s | — | — | — | — |
-| /lint-mobile | ok | 0.1 s | — | — | — | — |
-| /e2e | ok | 3 min 39 s | — | — | — | e2e ×2 (3 min 22 s) |
+| /mutation | skipped | 0.8 s | — | — | — | mutation ×2 (12 min 56 s), outillage absent |
+| /lint-angular | ok | 42 s | — | — | — | — |
+| /lint-mobile | ok | 1.0 s | — | — | — | — |
+| /e2e | ok | 2 min 43 s | — | — | — | e2e ×4 (5 min 43 s) |
 | /review | ok | 1 min 05 s | — | — | — | — |
 | /tech-writer | ok | 28 s | — | — | — | — |
-| **Total cycle** | | **19 min 23 s** | **15 (7 min 39 s)** | **47 (2 h 27 min)** | **3 (58 s)** | |
+| **Total cycle** | | **17 min 55 s** | **15 (7 min 39 s)** | **47 (2 h 27 min)** | **3 (58 s)** | |
 
-Autres commandes mesurées : lint ×2 (1 min 04 s)
+Autres commandes mesurées : lint ×4 (1 min 42 s)
 
 ## PRs
 - `api-mail` : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/463 — `awaiting-human-merge`
