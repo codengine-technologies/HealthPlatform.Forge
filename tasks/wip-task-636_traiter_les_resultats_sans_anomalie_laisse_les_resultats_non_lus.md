@@ -114,8 +114,8 @@ laboratoire. Aucune comparaison aux bornes (R3). Un seul appelant : `GetTagViewU
 - client-mobile : build vert, 2 612 tests. client-angular : build et tests de tous les projets verts.
 
 **Plan de la requête** (12 000 messages) : les conditions ajoutées passent par index (`IX_MailMedicalDocuments_MailId`,
-`IX_MailMedicalDocumentBiology_MedicalDocumentId`). 83 090 → 87 935 pages lues ; 309 → 477 ms, une seule mesure de chaque : l'écart
-est surtout dans la partie « À traiter », qui n'a pas changé, donc à lire comme du bruit.
+`IX_MailMedicalDocumentBiology_MedicalDocumentId`). 83 090 → 87 935 pages lues ; 309 → 477 ms, une seule mesure de chaque : la cause
+de cet écart de durée n'est pas établie. Les pages lues (+6 %) et l'usage des index, eux, le sont.
 
 - Passe qualité (`/simplify`) : les quatre angles relus dans la session, **sans** les quatre agents (consigne du worker : pas de
   sous-agent). Une simplification appliquée : `FlaggedDocuments()` partagé avec `PendingDocuments()`.
@@ -127,6 +127,15 @@ est surtout dans la partie « À traiter », qui n'a pas changé, donc à lire c
 - Prévention : `conventions/e2e.md`, « Trous du filet »
 
 **DOD** : tous les critères sont tenus, sauf « socle vert », joué par `/e2e` plus loin dans la chaîne.
+
+### Reprise 1 après /review
+- **S1** : la fiche dit maintenant que les résultats signalés restent à traiter même après « Pris connaissance », et qu'on les marque
+  comme résolus un par un. Pas de test automatique possible sur le sens d'une phrase : relecture contre `WithoutAnomaly`.
+  Prévention dans `conventions/aide.md` (`mot-de-la-fiche-contredit-ailleurs`).
+- **S5** : `origine` de E2E-TRIAGE-006 cite la v2.
+- **S4** : cause de l'écart de durée écrite « non établie ».
+- api-mail `HEAD` : fiche et catalogue seulement, aucun code. Build vert, 73 tests des fiches et du catalogue verts. Vert complet non
+  marqué : la suite entière sera rejouée par la suite de la chaîne.
 
 ## Code Review Summary
 
@@ -167,6 +176,6 @@ est surtout dans la partie « À traiter », qui n'a pas changé, donc à lire c
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 46 s | — | — | — | — |
-| /develop | ok | 1 h 10 min | 8 (5 min 11 s) | 16 (54 min 42 s) | — | api-mail 6B/11T, client-mobile 1B/2T, client-angular 1B/3T |
+| /develop | ok | 47 s | 9 (5 min 18 s) | 17 (54 min 52 s) | — | api-mail 7B/12T, client-mobile 1B/2T, client-angular 1B/3T |
 | /review-code | changes | 3 min 05 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 14 min** | **8 (5 min 11 s)** | **16 (54 min 42 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **4 min 40 s** | **9 (5 min 18 s)** | **17 (54 min 52 s)** | **0 (0.0 s)** | |
