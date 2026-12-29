@@ -91,6 +91,42 @@ médecin choisit de tout traiter.
 - `client-mobile` (pushed) : fix/hpf-task-636-traiter-les-resultats-sans-anomalie — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-636-traiter-les-resultats-sans-anomalie
 - `client-angular` (pushed, TFS) : fix/hpf-task-636-traiter-les-resultats-sans-anomalie — depuis feature/nova-mss-weda-integration
 
+## Develop log
+
+Commits (poussés) : api-mail `0d08fe1e` (correctif), `39aa5ea4` (passe qualité) ; client-mobile `5045e3d` ; client-angular `67cf10dc`.
+
+**Le correctif** : `MailHandlingQueries.WithoutAnomaly` ne garde un message que si trois conditions tiennent. Il porte au moins un
+document médical, chacun de ses documents a au moins une valeur lue (non vide), et aucun résultat n'est signalé par le
+laboratoire. Aucune comparaison aux bornes (R3). Un seul appelant : `GetTagViewUidsAsync`.
+
+**Preuves rouges**
+- Intégration, sur le code d'avant : `HandlingTheBiologyViewWithoutAnomaly_LeavesEveryReportItCouldNotRead_AndUndoRestoresTheReadOne`
+  et `…_WhenNoResultWasRead_HandlesNothing_WithoutError` rouges (les 5 messages non lus étaient traités), verts après.
+- Composants, avant le nouveau texte : mobile 1 rouge sur 9, Angular 1 rouge sur 20, sur le texte de confirmation. Verts après.
+- `E2E-TRIAGE-006` v2, défaut d'origine réinjecté puis api-mail recompilé : rouge sur les deux clients, sur l'assertion « le
+  résultat non lu (PDF) reste à traiter ». Correctif restauré et recompilé : vert sur les deux.
+
+**Suites complètes** (état final)
+- api-mail : api 1 585, application 5 222 (1 ignoré), domaine 432, infrastructure 779, intégration 1 869 cas (3 ignorés), 0 échec.
+  L'intégration en un seul processus a été coupée à 30 min, sans verdict. Elle a été rejouée en quatre lots parallèles
+  (1 866 cas). Les 3 cas à GUID aléatoire que le filtre ne joue pas ont été joués à part, avec leur classe (9 sur 9).
+- client-mobile : build vert, 2 612 tests. client-angular : build et tests de tous les projets verts.
+
+**Plan de la requête** (12 000 messages) : les conditions ajoutées passent par index (`IX_MailMedicalDocuments_MailId`,
+`IX_MailMedicalDocumentBiology_MedicalDocumentId`). 83 090 → 87 935 pages lues ; 309 → 477 ms, une seule mesure de chaque : l'écart
+est surtout dans la partie « À traiter », qui n'a pas changé, donc à lire comme du bruit.
+
+- Passe qualité (`/simplify`) : les quatre angles relus dans la session, **sans** les quatre agents (consigne du worker : pas de
+  sous-agent). Une simplification appliquée : `FlaggedDocuments()` partagé avec `PendingDocuments()`.
+- Serena : utilisé (1 recherche)
+- frontend-design : appliqué (texte de confirmation, web et mobile)
+- Stitch : sans objet (libellé seul)
+- Aide : fiche mise à jour (biologie-acquitter-un-resultat)
+- Contrats : api-mcp, client-mobile, client-angular : aucun impact ; aucune branche sur `dtos-mss`
+- Prévention : `conventions/e2e.md`, « Trous du filet »
+
+**DOD** : tous les critères sont tenus, sauf « socle vert », joué par `/e2e` plus loin dans la chaîne.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-636 --sync` — ne pas éditer à la main)*
@@ -98,4 +134,5 @@ médecin choisit de tout traiter.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 46 s | — | — | — | — |
-| **Total cycle** | | **46 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 10 min | 8 (5 min 11 s) | 16 (54 min 42 s) | — | api-mail 6B/11T, client-mobile 1B/2T, client-angular 1B/3T |
+| **Total cycle** | | **1 h 10 min** | **8 (5 min 11 s)** | **16 (54 min 42 s)** | **0 (0.0 s)** | |
