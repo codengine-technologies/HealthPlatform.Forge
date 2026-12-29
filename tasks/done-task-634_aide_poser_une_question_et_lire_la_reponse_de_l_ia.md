@@ -434,6 +434,7 @@ SHA muté : `f30f9859` (base `origin/develop`).
 | /lint-mobile | ok | 8.8 s | — | — | — | — |
 | /e2e | ok | 1 min 42 s | — | — | — | e2e ×2 (1 min 26 s) |
 | /review | ok | 49 s | — | — | — | — |
-| **Total cycle** | | **1 h 26 min** | **9 (3 min 29 s)** | **19 (1 h 05 min)** | **4 (1 min 37 s)** | |
+| /tech-writer | ok | 29 s | — | — | — | — |
+| **Total cycle** | | **1 h 27 min** | **9 (3 min 29 s)** | **19 (1 h 05 min)** | **4 (1 min 37 s)** | |
 
 Autres commandes mesurées : lint ×2 (19 s)

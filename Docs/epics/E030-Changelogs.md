@@ -2,7 +2,7 @@
 
 > **Audience** : équipes techniques, responsables du suivi et de la maintenance
 > **Vue produit** : [Aide en ligne](E030-aide-en-ligne.md)
-> **Dernière mise à jour** : 2026-12-29
+> **Dernière mise à jour** : 2026-12-30
 
 ---
 
@@ -92,6 +92,24 @@ Mêmes PR que v0.3, label `awaiting-human-merge`. À merger ensemble.
 - Deux reprises : 6 phrases trompeuses corrigées, dont une contradiction entre les deux lots sur les contrôles avant l'envoi à un patient.
 - Défaut le plus sérieux, non corrigé ici (n° 36) : une réponse à un patient en conversation part sans contrôle du numéro ni de l'identité, sur les deux clients.
 
+### v0.6 — task-634 — Poser une question et lire la réponse de l'IA
+
+[api-mail #467](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/467), [client-mobile #174](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/174) et [client-angular 13052](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13052) portent le label `awaiting-human-merge`. À merger ensemble, api-mail d'abord. Les PR de task-633 (v0.3 et v0.5) sont mergées depuis le 2026-12-29.
+
+#### Implémentation
+
+- `POST /api/v1/help/questions` (`HelpController`, `HelpService`, `HelpLibrary`) : deux appels à l'IA, choix de 3 à 6 fiches puis réponse. Flag `ai_help`, éteint par défaut, indépendant d'`ai_pipeline` ; éteint : 404 `HELP_DISABLED`. Politique de débit des fonctions sensibles.
+- Web : panneau dans `libs/mss/src/features/help/`. Mobile : page `src/app/help/`, ouverte depuis « Paramètres ».
+- `help-eval` dans `tests/mss.mail.e2e/Help/` : 209 questions contre le vrai modèle, hors CI, à rejouer quand le modèle, les consignes ou les fiches changent.
+
+#### Preuves et limites
+
+- 9 970 tests api-mail, 18 ignorés ; 2 646 tests mobiles ; suite Angular verte. Sonar : Quality Gate OK, new coverage 96,9 %. Mutation non mesurée, Stryker absent du poste. E2E-HELP-001 à 004 et socle verts sur les deux clients.
+- Réponses : 198 sur 209 au contrôle automatique au dernier passage. Au passage précédent, toutes lues : environ 97 % justes, aucune fonction inventée, aucun conseil médical. Médiane 2,5 s, maximum 12,1 s.
+- Une reprise : la limite de débit n'avait aucun test. Prévention : `limite-de-debit-prouvee` dans `conventions/csharp.md`.
+- Limite connue, web : changer d'écran pendant la lecture du flag, après avoir chargé l'adresse directe, ouvre le panneau à l'entrée suivante.
+- À trancher : sur le mobile, l'entrée dans « Paramètres » est inaccessible sans boîte ouverte.
+
 ---
 
 ## Annexe A — Cartographie des briques applicatives
@@ -101,13 +119,14 @@ Mêmes PR que v0.3, label `awaiting-human-merge`. À merger ensemble.
 | `Api/Mail/docs/aide/` | Fiches publiées, une par sujet |
 | `Api/Mail/tests/mss.mail.api.tests/Documentation/` | Contrôle du format et des scénarios cités |
 | `conventions/aide.md` | Guide d'écriture et défauts trouvés |
+| `Api/Mail/src/Application/Services/Implementation/Help/` | Choix des fiches et réponse de l'IA |
 | `Tools/aide/` | Contrôle des fiches périmées et mesure de couverture |
 
 ---
 
-## Annexe B — Inventaire fonctionnel daté (2026-12-29)
+## Annexe B — Inventaire fonctionnel daté (2026-12-30)
 
-Sur `develop` : 24 fiches, 26 tests de format. Avec api-mail #464, non mergée : 43 fiches.
+Sur `develop` : 43 fiches, 26 tests de format. Avec api-mail #467, non mergée : 44 fiches.
 
 ---
 
@@ -118,4 +137,5 @@ Sur `develop` : 24 fiches, 26 tests de format. Avec api-mail #464, non mergée :
 | task-630 | Fiches livrées avec api-mail, format contrôlé, guide d'écriture | Mergée, api-mail #462 et HealthPlatform.Forge #3 | Aucune |
 | task-631 | Contrôle des fiches périmées, couverture mesurée | Mergée, HealthPlatform.Forge #4 | Aucune |
 | task-632 | 22 fiches ajoutées, couverture de cinq domaines | Mergée, api-mail #466 | Aucune |
-| task-633 | 19 fiches ajoutées, quatre complétées, couverture des neuf domaines | Recette en attente, api-mail #464 et HealthPlatform.Forge #5 | Aucune |
+| task-633 | 19 fiches ajoutées, quatre complétées, couverture des neuf domaines | Mergée, api-mail #464 et HealthPlatform.Forge #5 | Aucune |
+| task-634 | Écran d'aide web et mobile, réponse de l'IA sur les fiches | Recette en attente, api-mail #467, client-mobile #174 et client-angular 13052 | Aucune |

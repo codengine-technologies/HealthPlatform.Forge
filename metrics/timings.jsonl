@@ -19993,3 +19993,5 @@
 {"ts":"2026-12-30T00:56:35+01:00","run_id":"-","type":"step","task":"task-634","step":"e2e","status":"ok","note":"","iterations":null,"duration_ms":102727}
 {"ts":"2026-12-30T00:56:41+01:00","run_id":"-","type":"step_start","task":"task-634","step":"review"}
 {"ts":"2026-12-30T00:57:31+01:00","run_id":"-","type":"step","task":"task-634","step":"review","status":"ok","note":"","iterations":null,"duration_ms":49957}
+{"ts":"2026-12-30T00:57:41+01:00","run_id":"-","type":"step_start","task":"task-634","step":"tech-writer"}
+{"ts":"2026-12-30T00:58:10+01:00","run_id":"-","type":"step","task":"task-634","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":29028}
