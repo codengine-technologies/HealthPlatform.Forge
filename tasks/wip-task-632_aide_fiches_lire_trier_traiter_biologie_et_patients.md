@@ -1,6 +1,7 @@
 # task-632 — Aide : fiches lire, trier, traiter, biologie et patients
 
 **Repos**: api-mail
+**Reprises**: 1
 **Couloir**: forge-2
 **Dependencies**: done-task-630, done-task-631
 **Type**: feat
@@ -168,6 +169,27 @@ Web : `Client/Angular/front/libs/mss/src` (`b0b19c53`). Mobile : `Client/Mobile/
 
 Étape suivante : `/review task-632 --code`.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : `reviewer`. Serena : utilisé (9 recherches, serena-apimail) ; clients web et mobile lus par grep.
+Règle 1b et scénario e2e : sans objet (fiches seules). Contrats : api-mcp, client-mobile, client-angular — aucun impact.
+Aide : fiche mise à jour (22 fiches créées), aucune périmée. Relu à `93650ca3`.
+
+#### À corriger par la reprise
+
+- **B1** — `conversation.md` : « jusque-là, ils restent non lus » est faux si l'on répond sans lire. L'envoi marque ces messages lus et
+  part à la liste mise à jour, jamais montrée. À ajouter aussi à la liste des défauts.
+- **B2** — `patient-opposition.md` et `conversation.md` : en vue conversation, aucune confirmation n'est proposée et le serveur refuse
+  chaque essai. Corriger aussi la question d'essai et la liste des défauts.
+- **S1 à S4** (non bloquants, repris) : dernier message de l'échange venant de la boîte ; « Pour moi » et message déjà traité ; « Non lus »
+  dans la vue d'une étiquette ; traitement de la vue d'une seule étiquette.
+
+#### Arbitrage humain
+
+Aucun.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-632 --sync` — ne pas éditer à la main)*
@@ -176,4 +198,5 @@ Web : `Client/Angular/front/libs/mss/src` (`b0b19c53`). Mobile : `Client/Mobile/
 |---|---|---|---|---|---|---|
 | /start | ok | 45 s | — | — | — | — |
 | /develop | ok | 29 min 34 s | 1 (1 min 18 s) | 2 (1 min 02 s) | — | api-mail 1B/2T |
-| **Total cycle** | | **30 min 20 s** | **1 (1 min 18 s)** | **2 (1 min 02 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 7 min 02 s | — | — | — | reprise 1 |
+| **Total cycle** | | **37 min 22 s** | **1 (1 min 18 s)** | **2 (1 min 02 s)** | **0 (0.0 s)** | |
