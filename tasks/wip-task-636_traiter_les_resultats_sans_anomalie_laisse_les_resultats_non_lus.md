@@ -198,6 +198,39 @@ de cet écart de durée n'est pas établie. Les pages lues (+6 %) et l'usage des
 | Duplication | 0,2 % | 0,2 % | 0 |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
 
+## Mutation log
+
+**Mutation : 0,0 %** — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `5810c089` (base `origin/develop`)
+- Projets de tests : `mss.mail.infrastructure.tests` (entier), `mss.mail.api.tests` (entier). Tests d'intégration non joués
+- Code muté : les méthodes que le correctif touche, pas le reste des fichiers
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 775 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Api/Controllers/V1/MailHandlingController.cs` | 0 | 0 | 7 | 0,0 % | 0 |
+| `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs` | 0 | 0 | 20 | 0,0 % | 5 |
+
+Sans mutant jouable (rien que Stryker sache muter, ou tout filtré, statique ou non compilable) : `src/Application/Services/Interfaces/IMailHandlingService.cs`, `src/Application/Services/Repository/IMailHandlingRepository.cs`.
+
+Mutants non compilables, retirés par Stryker avec ceux de leur méthode, donc jamais joués : `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs` (6).
+
+### Survivants sur les lignes modifiées
+
+Changements non vus par `mss.mail.infrastructure.tests`, `mss.mail.api.tests`, chacun joué contre le seul projet de tests de sa couche. Un test d'intégration peut les voir : il n'est pas joué ici.
+
+| Site | Statut | Mutateur | Avant → après |
+|---|---|---|---|
+| `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs:122` | NoCoverage | Equality mutation | `b.PrimaryValue.Trim() != string.Empty` → `b.PrimaryValue.Trim() == string.Empty` |
+| `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs:122` | NoCoverage | String mutation | `string.Empty` → `"Stryker was here!"` |
+| `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs:123` | NoCoverage | LogicalNotExpression to un-LogicalNotExpression mutation | `!readResults.Any(b => b.MedicalDocument…` → `readResults.Any(b => b.MedicalDocumentI…` |
+| `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs:123` | NoCoverage | Linq method mutation (Any() to All()) | `readResults.Any` → `readResults.All` |
+| `src/Infrastructure/Repositories/MailDb/MailHandlingQueries.cs:123` | NoCoverage | Equality mutation | `b.MedicalDocumentId == d.Id` → `b.MedicalDocumentId != d.Id` |
+
+Autres survivants (reste des méthodes touchées) : 22.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-636 --sync` — ne pas éditer à la main)*
@@ -208,4 +241,5 @@ de cet écart de durée n'est pas établie. Les pages lues (+6 %) et l'usage des
 | /develop | ok | 47 s | 9 (5 min 18 s) | 17 (54 min 52 s) | — | api-mail 7B/12T, client-mobile 1B/2T, client-angular 1B/3T |
 | /review-code | ok | 1 min 00 s | — | — | — | — |
 | /sonar | ok | 19 min 04 s | 1 (44 s) | 8 (47 min 13 s) | 1 (5.4 s) | 1 itération(s), api-mail 1B/8T |
-| **Total cycle** | | **21 min 40 s** | **10 (6 min 03 s)** | **25 (1 h 42 min)** | **1 (5.4 s)** | |
+| /mutation | ok | 13 min 03 s | — | — | — | mutation ×1 (12 min 55 s) |
+| **Total cycle** | | **34 min 43 s** | **10 (6 min 03 s)** | **25 (1 h 42 min)** | **1 (5.4 s)** | |
