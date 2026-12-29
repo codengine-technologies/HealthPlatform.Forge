@@ -254,6 +254,17 @@ Deux fiches d'aide seulement (`docs/aide/`), aucun code ni test modifié ; chaqu
 - Arbitrage humain : S2 et S3 du passage 1, à porter dans la PR.
 - Serena : utilisé (3 recherches au passage 5, aucune nouvelle), complété par git grep. Relecteur : `reviewer`.
 
+### Passage 7 (validation finale) — APPROVED
+
+- Build et tests : vert de /sonar réutilisé pour api-mail (`6a5e32c1`), vert de /develop pour client-mobile (`45ae331f`) et client-angular
+  (`fd9c5dfc`). Aucun retard sur les branches d'intégration.
+- Diff relu depuis l'approbation : deux phrases de `message-traiter.md` (N1, N2), exactes. Rien d'autre.
+- DOD : tous les critères tenus. Règle 1b : preuves du passage 2 inchangées, présentes dans le code fusionné.
+- E2E : vert, socle + E2E-TRIAGE-006 v2 + E2E-LIVE-001 v2 et E2E-LIVE-002 v1 apportés par la synchronisation, sur les deux clients.
+- Contrats : aucun impact pour api-mcp, client-mobile et client-angular. Aide : fiche mise à jour (biologie-acquitter-un-resultat, message-traiter).
+- Arbitrage humain, dans les PR : S2 et S3 du passage 1.
+- Serena : utilisé (3 recherches au passage 5), complété par git grep. Relecteur : `reviewer`.
+
 ## Sonar log
 - Phase 1 (code nouveau) : Quality Gate OK, new_coverage 97,7 %, aucune issue à corriger, aucun test à ajouter
 - `MailHandlingQueries.cs` : aucune ligne non couverte
@@ -370,9 +381,9 @@ Socle + 1 scénario créé + 2 apportés par la synchronisation — E2E-TRIAGE-0
 | /lint-angular | ok | 42 s | — | — | — | — |
 | /lint-mobile | ok | 1.0 s | — | — | — | — |
 | /e2e | ok | 2 min 43 s | — | — | — | e2e ×4 (5 min 43 s) |
-| /review | ok | 1 min 05 s | — | — | — | — |
+| /review | ok | 1 min 02 s | — | — | — | — |
 | /tech-writer | ok | 28 s | — | — | — | — |
-| **Total cycle** | | **17 min 55 s** | **15 (7 min 39 s)** | **47 (2 h 27 min)** | **3 (58 s)** | |
+| **Total cycle** | | **17 min 52 s** | **15 (7 min 39 s)** | **47 (2 h 27 min)** | **3 (58 s)** | |
 
 Autres commandes mesurées : lint ×4 (1 min 42 s)
 
