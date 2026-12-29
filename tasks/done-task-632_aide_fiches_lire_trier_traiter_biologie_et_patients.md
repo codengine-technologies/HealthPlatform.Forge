@@ -274,4 +274,5 @@ Mutation : sautée — aucun fichier de production modifié (`docs/aide/` seulem
 | /lint-mobile | skipped | 0.1 s | — | — | — | client-mobile non touché |
 | /e2e | skipped | 0.1 s | — | — | — | aucune voie touchée |
 | /review | ok | 2 min 43 s | 1 (33 s) | 1 (8.8 s) | — | api-mail 1B/1T |
-| **Total cycle** | | **6 min 28 s** | **2 (1 min 51 s)** | **6 (2 min 48 s)** | **0 (0.0 s)** | |
+| /tech-writer | ok | 18 s | — | — | — | — |
+| **Total cycle** | | **6 min 47 s** | **2 (1 min 51 s)** | **6 (2 min 48 s)** | **0 (0.0 s)** | |

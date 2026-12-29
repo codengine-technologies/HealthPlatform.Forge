@@ -19833,3 +19833,5 @@
 {"ts":"2026-12-29T17:21:04+01:00","run_id":"-","type":"cmd","task":"task-632","step":"review","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln -v q --nologo","duration_ms":33034,"exit_code":0}
 {"ts":"2026-12-29T17:21:13+01:00","run_id":"-","type":"cmd","task":"task-632","step":"review","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test tests/mss.mail.api.tests --no-build --filter FullyQualifiedName~HelpSheet -v q --nologo","duration_ms":8869,"exit_code":0}
 {"ts":"2026-12-29T17:23:13+01:00","run_id":"-","type":"step","task":"task-632","step":"review","status":"ok","note":"","iterations":null,"duration_ms":163195}
+{"ts":"2026-12-29T17:23:21+01:00","run_id":"-","type":"step_start","task":"task-632","step":"tech-writer"}
+{"ts":"2026-12-29T17:23:39+01:00","run_id":"-","type":"step","task":"task-632","step":"tech-writer","status":"ok","note":"","iterations":null,"duration_ms":18239}

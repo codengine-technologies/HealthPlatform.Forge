@@ -2,7 +2,7 @@
 
 > **Statut** : 🟡 En cours
 > **Modèle** : task-driven
-> **Version** : 0.3
+> **Version** : 0.4
 > **Audience** : médecins, équipes du cabinet, responsables produit et direction
 > **Dernière mise à jour** : 2026-12-29
 > **Vue ingénierie** : [Historique détaillé](E030-Changelogs.md)
@@ -53,7 +53,7 @@ Le médecin pose une question sur l'application avec ses propres mots, sur le we
 |---|---|---|---|
 | Premières fiches | Rien de visible pour l'instant : les réponses sur l'acquittement d'un résultat et sur les paramètres sont écrites et livrées avec l'application. | task-630 | ✅ Livrée |
 | Documentation tenue à jour | Se fier à l'aide : elle change en même temps que l'application. | task-631 | ✅ Livrée |
-| Lire, trier, traiter | Obtenir une réponse sur la lecture, le tri, la biologie et les patients. | task-632 | 🟡 En cours |
+| Lire, trier, traiter | Rien de visible pour l'instant : les réponses sur la lecture, le tri, le suivi du courrier, la biologie, les patients et le tableau de bord sont écrites. | task-632 | 🟡 En attente de validation humaine |
 | Écrire, chercher, régler | Rien de visible pour l'instant : les réponses sur la rédaction, la recherche, les boîtes, les réglages et la sécurité sont écrites. | task-633 | 🟡 En attente de validation humaine |
 | Poser une question | Ouvrir « Aide », écrire sa question et lire la réponse, sur le web et sur le mobile. | task-634 | ⬜ À faire |
 
@@ -119,11 +119,11 @@ flowchart TD
 |---|---|---|---|
 | Premières fiches | ✅ Livrée | 100 % | task-630 |
 | Documentation tenue à jour | ✅ Livrée | 100 % | task-631 |
-| Lire, trier, traiter | 🟡 En cours | 0 % | task-632 |
+| Lire, trier, traiter | 🟡 En attente de validation humaine | 100 % | task-632 |
 | Écrire, chercher, régler | 🟡 En attente de validation humaine | 100 % | task-633 |
 | Poser une question | ⬜ À faire | 0 % | task-634 |
 
-**Couverture EPIC consolidée : 60 %** (trois fonctionnalités réalisées sur cinq, dont une en attente de validation humaine).
+**Couverture EPIC consolidée : 80 %** (quatre fonctionnalités réalisées sur cinq, dont deux en attente de validation humaine).
 
 ---
 
@@ -134,6 +134,7 @@ flowchart TD
 - v0.1 — Deux premières fiches écrites pour le médecin : « Acquitter un résultat de biologie » et « Régler l'application ». Elles disent aussi ce qui ne fonctionne pas encore, comme l'absence d'alerte propre aux résultats anormaux. (task-630)
 - v0.2 — L'aide suit l'application : une évolution qui rend une réponse fausse n'est plus livrée sans la réponse corrigée. Ce qui n'est pas encore expliqué est connu et compté. (task-631)
 - v0.3 — Vingt nouveaux sujets et des réglages complétés : écrire et envoyer, chercher, utiliser ses boîtes et celles d'un confrère, régler l'application, comprendre la sécurité. Les limites de l'application y sont dites. En attente de validation humaine. (task-633)
+- v0.4 — Vingt-deux sujets sur le travail quotidien : retrouver ce qui reste à traiter, comprendre l'anneau, suivre une conversation, lire un résultat de biologie, consulter la fiche d'un patient et noter son opposition. Les limites de l'application y sont dites. En attente de validation humaine. (task-632)
 
 ---
 
