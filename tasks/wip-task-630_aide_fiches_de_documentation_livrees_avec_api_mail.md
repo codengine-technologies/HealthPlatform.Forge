@@ -1,6 +1,7 @@
 # task-630 — Aide : des fiches de documentation livrées avec api-mail
 
 **Repos**: api-mail
+**Reprises**: 1
 **Couloir**: forge-1
 **Dependencies**: aucune
 **Type**: feat
@@ -129,6 +130,29 @@ forge (task-631).
 - Green marked : api-mail (`Tools/green/green.py`)
 - Next step : /review task-630 --code
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+- Relecteur : `reviewer`, sur api-mail 6f35d1ab et la branche forge. Code, livraison et tests corrects ; cinq affirmations des
+  fiches fausses ou trompeuses.
+- Règle 1b : aucun comportement atteignable par un endpoint, sans objet. Rouges des tests de format consignés.
+- Consommateurs : api-mcp, client-mobile, client-angular — aucun impact.
+- Serena : indisponible (appels sans résultat), repli git grep.
+
+#### À corriger par la reprise
+- **B1** `reglages.md` : l'identité de l'expéditeur est modifiable par toute personne quand la boîte n'a pas de titulaire actif.
+- **B2** `reglages.md` : « Sensibilité de la recherche » (mobile) est sans effet, le serveur l'ignore ; la fiche ne le dit pas.
+- **B3** `reglages.md` : « Retour haptique » (mobile) n'est pas conservé d'une ouverture à l'autre.
+- **B4** `biologie-…md` : absence de boutons expliquée par une cause unique, alors que le bloc peut être replié ou fermé.
+- **B5** `biologie-…md` : la tuile ne compte que la Boîte de réception et ses sous-dossiers ; la Corbeille n'est pas comptée.
+- **S1 à S5** : filtre web appliqué par le mobile ; libellé d'indisponibilité par application ; date de suivi et « À traiter » ;
+  « H+N » pour la biologie critique ; leçons à porter dans `conventions/aide.md`.
+
+#### Arbitrage humain
+- Deux défauts du mobile révélés par la relecture, hors de cette task : « Sensibilité de la recherche » sans effet, et « Retour
+  haptique » non conservé. Recommandation : une task mobile pour retirer le premier réglage et conserver le second.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-630 --sync` — ne pas éditer à la main)*
@@ -137,4 +161,5 @@ forge (task-631).
 |---|---|---|---|---|---|---|
 | /start | ok | 49 s | — | — | — | — |
 | /develop | ok | 23 min 55 s | 3 (4 min 24 s) | 1 (14 min 41 s) | — | api-mail 3B/1T |
-| **Total cycle** | | **24 min 44 s** | **3 (4 min 24 s)** | **1 (14 min 41 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 31 s | — | — | — | reprise 1 |
+| **Total cycle** | | **28 min 16 s** | **3 (4 min 24 s)** | **1 (14 min 41 s)** | **0 (0.0 s)** | |
