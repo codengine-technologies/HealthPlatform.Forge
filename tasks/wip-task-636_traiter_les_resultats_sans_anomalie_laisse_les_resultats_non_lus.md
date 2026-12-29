@@ -83,3 +83,19 @@ médecin choisit de tout traiter.
 - **Référentiels métier** : code d'interprétation posé par le laboratoire (règle existante)
 - **Hébergement HDS** : inchangé
 - **AIPD / impact RGPD** : inchangé — aucune donnée nouvelle
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-627-bug-un-refus-de-rattachement-de-boite (task-627 en archived-) → develop @2f2d5168.
+
+- `api-mail` (pushed) : fix/hpf-task-636-traiter-les-resultats-sans-anomalie — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-636-traiter-les-resultats-sans-anomalie
+- `client-mobile` (pushed) : fix/hpf-task-636-traiter-les-resultats-sans-anomalie — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-636-traiter-les-resultats-sans-anomalie
+- `client-angular` (pushed, TFS) : fix/hpf-task-636-traiter-les-resultats-sans-anomalie — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-636 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 46 s | — | — | — | — |
+| **Total cycle** | | **46 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
