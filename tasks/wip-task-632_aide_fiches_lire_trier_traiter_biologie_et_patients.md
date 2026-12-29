@@ -107,6 +107,67 @@ Une fiche regroupe plusieurs scénarios ou fonctions. Repère, à ajuster : 15 �
 
 - `api-mail` (pushed) : feat/hpf-task-632-aide-fiches-lire-trier-traiter-biologie — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-632-aide-fiches-lire-trier-traiter-biologie
 
+## Develop log
+
+- **Dépôt** : `api-mail` seul, 22 fiches ajoutées sous `docs/aide/`, aucun code, aucune route, aucun écran. Règle 1b et scénario e2e :
+  **sans objet**. Plan de contrôle : `Tools/aide/couverture.json`, `conventions/aide.md`, `Docs/audits/aide-ia/`.
+- **22 fiches** au lieu des 15 à 20 du repère, qui était à ajuster : une fiche par sujet, 22 fichiers dans la PR (30 au plus).
+- **Vérifications** : build vert (0 avertissement) ; tests des fiches 26/26 ; tests de l'outil d'aide verts. Validation légère prévue
+  pour une fiche : la suite complète n'a pas été jouée, donc le vert **n'est pas marqué** (`green.py`).
+- **Aide : fiche mise à jour** (22 fiches créées), `aide.py check --task task-632` : aucune fiche périmée.
+- **Couverture** : 0 manque dans Biologie, Suivi du courrier, Patients, Tableau de bord, Lire et trier. Conversation, synthèse IA et
+  espace de la boîte couverts pour leur seule part ; le reste de « Assistant IA » (la discussion) n'est pas dans cette task.
+  Chaque élément écarté a sa raison.
+- **Relecture indépendante** : quatre agents qui n'ont pas écrit les fiches, au moins 5 affirmations par fiche, preuves
+  `fichier:ligne`. Plus de 60 phrases fausses ou imprécises, corrigées. Constats vérifiés par sondage dans le code avant correction.
+- **Questions d'essai** : 66 (3 par fiche, dont une sans réponse), `Docs/audits/aide-ia/questions-task-632.json`, pour task-634.
+- **Défauts pour le PO** : `Docs/audits/aide-ia/defauts-task-632.md`, repris dans la PR. Aucun n'est corrigé (R3).
+- **Passe qualité /simplify** : sans objet, aucun code dans le diff.
+- Serena : non utilisé, repli `git grep` (lecture de texte, aucun appelant à lister : aucun code modifié).
+- frontend-design : sans objet.
+
+### Fichiers de code lus, par fiche
+
+Web : `Client/Angular/front/libs/mss/src` (`b0b19c53`). Mobile : `Client/Mobile/src/app` (`8c9bcec`). Le serveur est lu dans tous les cas.
+
+| Fiche | Web | Mobile | Serveur |
+|---|---|---|---|
+| dossiers-organiser | mail-folder-list, mail-folder-item, mail-state | mail-folder-list, mail-folder-item | ImapFolderService, MailController |
+| dossiers-traiter-en-une-fois | folder-action(s), mss-mail | folder-action(s) | FolderActionService, FolderActionPolicy |
+| liste-des-messages | mail-list, mail-header, mail-state | inbox.page, mail-list, mail-header | MailHandlingQueries |
+| messages-selectionner-deplacer | mail-list, mail-header, mail-drop-rules | inbox.page, mail-list, mail-detail | MailController, MailHandlingRule |
+| messages-supprimer-restaurer | mail-list, mail-detail | mail-list, mail-pending-delete, mail-detail | ImapService, DocumentWorkStateRelinker |
+| message-lire | mail-detail, mail-body, mail-side-panel, medical-html-frame | mail-detail, mail-body | EmailBuildingService, OutgoingMailService |
+| pieces-jointes | mail-attachment, mail-detail, attachment-preview | mail-attachment, mail-detail | MailController |
+| message-imprimer-exporter | mail-detail | mail-detail (absence vérifiée) | MailExportService |
+| etiquettes | mail-tag, mail-folder-list | mail-detail, inbox-tag-chips | SystemTagRule, TagNameRule, MailRepository |
+| message-traiter | mail-ring-panel, mail-handling, mail-list | mail-detail, mail-handling, mail-handling-menu | MailHandlingService, MailHandlingRule |
+| message-attribuer | mail-assignee-picker, mail-assignment | mail-detail, mail-assignment | MailAssignmentService, MailAssignmentRepository |
+| anneau-et-retard | mail-ring, mail-aging, ring-legend | treatment-ring, treatment-ring-legend | MailboxDto (seuils), MailHandlingQueries |
+| conversation | mail-conversation, chat-composer, chat-bubble | conversation-chat.page, patient-document-picker | ConversationService, ConversationParticipants |
+| biologie-lire-un-resultat | ui/biology, mail-body | biology, mail-body | BiologyInterpretation |
+| documents-doublons-et-versions | duplicate-cleanup-dialog, mail-detail, mail-header | absence vérifiée | MailRepository, PatientRepository, MailCancellationService |
+| synthese-ia | mail-summary, mail-list | mail-summary, mail-detail | EmailSummaryService |
+| patient-consulter-une-fiche | patient-search, patient-card, patient-timeline, medical-document-modal | mêmes composants | PatientRepository, ActiveMedicalDocuments |
+| patient-biologie-et-synthese | biology-timeline, clinical-synthesis | mêmes composants, medical-history | BiologyRepository |
+| patient-rattacher-un-document | patient-attachment-dialog, manual-attachment-panel | mêmes composants | PatientRepository, PatientIdentityCheck, MedicalDocumentsController |
+| patient-opposition | patient-card, mail-compose | patient-consent, mail-compose | PatientOppositionGuard |
+| tableau-de-bord | dashboard, ui/*-widget, tuiles | home, widgets du tableau de bord | MailHandlingRepository, BiologyAckRepository, MailboxWorkCountersService |
+| synchronisation-et-espace | sync-progress-widget, mailbox-quota-widget | mailbox-quota-widget, mail-folder-list | BackgroundSyncManager, BackgroundImapService, MailboxQuotaService |
+
+### DOD
+
+- [x] Build et tests des fiches verts
+- [x] Aucun manque de couverture dans ces domaines, raisons données
+- [x] Aucune fiche périmée
+- [x] Fichiers lus par fiche
+- [x] Relecture indépendante, erreurs corrigées
+- [x] Questions d'essai
+- [ ] Liste des défauts dans la PR : écrite, recopiée par `/review` à l'ouverture
+- [x] Règle 1b et e2e : sans objet
+
+Étape suivante : `/review task-632 --code`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-632 --sync` — ne pas éditer à la main)*
@@ -114,4 +175,5 @@ Une fiche regroupe plusieurs scénarios ou fonctions. Repère, à ajuster : 15 �
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 45 s | — | — | — | — |
-| **Total cycle** | | **45 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 29 min 34 s | 1 (1 min 18 s) | 2 (1 min 02 s) | — | api-mail 1B/2T |
+| **Total cycle** | | **30 min 20 s** | **1 (1 min 18 s)** | **2 (1 min 02 s)** | **0 (0.0 s)** | |
