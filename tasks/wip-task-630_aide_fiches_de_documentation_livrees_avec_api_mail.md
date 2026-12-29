@@ -91,6 +91,43 @@ forge (task-631).
 > `client-angular` fix/hpf-task-628-… → feature/nova-mss-weda-integration @72f48c74, **non mis à jour** (branche locale divergée d'origin, réécrite à distance).
 
 - `api-mail` (pushed) : feat/hpf-task-630-aide-fiches-de-documentation-livrees — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/feat/hpf-task-630-aide-fiches-de-documentation-livrees
+- `forge` (plan de contrôle, relecture humaine avant `develop`, règle d'or 7) : feat/hpf-task-630-aide-fiches-de-documentation-livrees
+
+## Develop log
+
+- Repos touched : api-mail ; plan de contrôle (`HealthPlatform.Forge`), sur une branche à relire (règle d'or 7).
+- DTOs published : no DTO change. Interop published : no interop change.
+- Commits :
+  - api-mail : 6f35d1ab feat(aide): fiches de documentation livrées avec l'API, format contrôlé
+  - forge (branche `feat/hpf-task-630-aide-fiches-de-documentation-livrees`) : 9bccbe9a guide `conventions/aide.md`, lu par
+    `/develop` (Step 4, 0c), deux lignes de `CLAUDE.md`, retrait de `Docs/produit/`, chemin de l'essai mis à jour.
+- **Livré** : `docs/aide/*.md`, copié dans `aide/` à côté de l'API (sortie de build, publication, image Docker). Un build
+  sans aucune fiche échoue.
+- **Fiches relues contre le code** (client-angular `origin` b0b19c53, client-mobile 8c9bcecf, api-mail a816cb3e) : tous les
+  libellés entre guillemets sont cherchés dans les deux clients. Corrigé :
+  - sur le mobile, « Bio à acquitter » est aussi masqué par « Pour moi » ;
+  - message d'échec du web cité par sa partie exacte ;
+  - emplacement de « Seuils d'ancienneté » et d'« Affichage de la liste » donné pour chaque application (R5) ;
+  - « Icône classique » et version du serveur sur le mobile, ajoutées.
+- **Preuves rouges** (`HelpSheetTests`, 26 tests) :
+  - avant toute fiche : `DeliveredSheets_AllFollowTheFormat`, `SheetDirectory_HoldsOnlyFlatMarkdownFiles`,
+    `BuildOutput_ContainsEverySheet` rouges ;
+  - fiche réelle rendue fautive, puis restaurée : rouge, chaque défaut nommé (resume manquant, fiche liée `fantome`, scénario
+    `E2E-BIO-999` absent du catalogue, sous-titre sans question, image, « task-630 ») ;
+  - 21 cas permanents : une fiche fautive par règle, le défaut attendu nommé ;
+  - dossier des fiches retiré : build en erreur « Aucune fiche d'aide dans docs/aide ».
+- **Preuve de livraison** : `dotnet publish -c Release` → `aide/` contient les deux fiches. `docker build` du `Dockerfile` →
+  `/app/aide/` contient les deux fiches, lisibles par l'utilisateur `app`, md5 identiques aux sources.
+- **Aucune route ajoutée** : règle 1b et scénario e2e sans objet.
+- Consommateurs du contrat (`contract_impact.py check`) : api-mcp aucun impact ; client-mobile aucun impact (avertissement : 14
+  champs lus absents de develop, antérieurs) ; client-angular aucun impact (avertissement : 13 champs, antérieurs).
+- Local build / test : ✓ 9 899 tests, 0 échec, 20 ignorés (unitaires 8 019, intégration 1 880 en cinq parts parallèles).
+- Passe qualité (/simplify) : aucun changement. Diff relu sans sous-agents, vu sa taille.
+- Serena : non utilisé (aucun symbole existant modifié).
+- frontend-design : sans objet (aucun gabarit, style ni libellé Angular / Ionic touché)
+- DOD self-check : 8/8 vérifiés ; `conventions/aide.md` et sa lecture par `/develop` prennent effet au merge de la PR forge.
+- Green marked : api-mail (`Tools/green/green.py`)
+- Next step : /review task-630 --code
 
 ## Timings
 
@@ -99,4 +136,5 @@ forge (task-631).
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 49 s | — | — | — | — |
-| **Total cycle** | | **49 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 23 min 55 s | 3 (4 min 24 s) | 1 (14 min 41 s) | — | api-mail 3B/1T |
+| **Total cycle** | | **24 min 44 s** | **3 (4 min 24 s)** | **1 (14 min 41 s)** | **0 (0.0 s)** | |
