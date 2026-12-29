@@ -74,7 +74,11 @@ scenarios: {E2E-BIO-001: 5}
   serveur ignore le premier (`SearchController`), et `UserSettingsDto` n'a pas de champ pour le second.
 - **Consigne** : pour chaque réglage, vérifier qu'il existe dans le DTO enregistré, puis suivre sa lecture jusqu'à son effet, sur
   le serveur et dans **chaque** client : un réglage partagé peut être sans effet sur l'un et actif sur l'autre.
-- **Origine** : task-630 (`/review`). **Occurrences** : 1
+- **Notification** : chercher qui l'**émet** en production, pas seulement qui la filtre ou l'affiche. Celle de biologie anormale
+  avait un réglage, un filtre et un affichage, mais aucun émetteur (`NewMailNotifier.HandleAbnormalBiologyAsync` sans appelant).
+- **Fiche de réglages** : dérouler **toutes** les propriétés du DTO, une par une, avant la première revue. Trois revues ont
+  trouvé chacune un réglage sans effet de plus.
+- **Origine** : task-630 (`/review`). **Occurrences** : 2
 
 ### droit-lu-dans-api-mail — « seul le titulaire » était faux
 - **Piège** : le texte de l'écran dit « Seul son titulaire la modifie », mais il ne s'affiche que s'il y a un titulaire. Sans
