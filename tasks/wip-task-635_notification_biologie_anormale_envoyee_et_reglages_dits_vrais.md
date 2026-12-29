@@ -93,3 +93,20 @@ Le réglage fait ce qu'il annonce, sur le web et sur le mobile, et chaque écran
 - **Référentiels métier** : code d'interprétation posé par le laboratoire (règle existante)
 - **Hébergement HDS** : inchangé
 - **AIPD / impact RGPD** : inchangé — l'avis de biologie porte moins de données que l'avis actuel
+
+## Branches
+
+> **Pré-flight** : bascule de `api-mail` feat/hpf-task-630-aide-fiches-de-documentation-livrees (task-630 en done-) → develop @2f2d5168.
+
+- `api-mail` (pushed) : fix/hpf-task-635-notification-biologie-anormale-envoyee — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-635-notification-biologie-anormale-envoyee
+- `client-mobile` (pushed) : fix/hpf-task-635-notification-biologie-anormale-envoyee — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-635-notification-biologie-anormale-envoyee
+- `client-angular` (pushed, TFS) : fix/hpf-task-635-notification-biologie-anormale-envoyee — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-635 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 51 s | — | — | — | — |
+| **Total cycle** | | **51 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
