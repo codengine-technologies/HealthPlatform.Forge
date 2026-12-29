@@ -58,11 +58,11 @@
 - Couverture des neuf domaines de la task : 954 manques au départ, 0 à la fin, avec les règles de la PR #5.
 - Une reprise : la première revue a trouvé 26 affirmations fausses ou trompeuses, toutes corrigées. Deux phrases ont été affinées après la dernière relecture, vérifiées dans le code et signalées dans la PR.
 - 35 défauts du produit lus dans le code, non corrigés ici : `Docs/audits/aide-ia/defauts-task-633.md` (PR #5).
-- Les fiches `conversation` et `synthese-ia` de task-632 recoupent en partie celles-ci : à relire quand les deux seront mergées.
+- Recoupement avec les fiches de task-632 : traité en v0.5.
 
 ### v0.4 — task-632 — Fiches lire, trier, traiter, biologie et patients
 
-[api-mail #466](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/466) porte le label `awaiting-human-merge`.
+[api-mail #466](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/466), mergée le 2026-12-29 (squash `e3ef746c`).
 
 #### Implémentation
 
@@ -75,6 +75,22 @@
 - Couverture : 0 manque dans les cinq domaines de la task. La discussion avec l'IA reste hors de cette task.
 - Relecture par quatre agents avant la revue : plus de 60 phrases fausses ou imprécises corrigées. Une reprise ensuite, pour deux affirmations fausses sur la réponse en vue conversation et sur l'opposition du patient.
 - Défauts du produit lus dans le code, non corrigés ici : `Docs/audits/aide-ia/defauts-task-632.md`, repris dans la PR.
+
+### v0.5 — task-633 — Synchronisation avec develop, une seule fiche par sujet
+
+Mêmes PR que v0.3, label `awaiting-human-merge`. À merger ensemble.
+
+#### Implémentation
+
+- Conflits résolus : `docs/aide/reglages.md` (texte de task-635 et ajouts de task-633) et `conventions/aide.md` (consignes des deux côtés).
+- `vue-conversation.md` fondue dans `conversation.md` : task-632 et task-633 couvraient les mêmes six scénarios. `liste-des-messages.md` relue contre E2E-LIVE-001 v2.
+- La PR porte 19 fiches ajoutées et 4 complétées, 89 questions d'essai, 9 consignes, 38 défauts listés.
+
+#### Preuves et limites
+
+- Build 0 erreur, 26 tests de format sur 26, 43 fiches à jour, 0 manque dans tous les domaines avec les règles de la PR #5. Suite complète, Sonar, mutation, lint et e2e non joués (règle R6 de task-631).
+- Deux reprises : 6 phrases trompeuses corrigées, dont une contradiction entre les deux lots sur les contrôles avant l'envoi à un patient.
+- Défaut le plus sérieux, non corrigé ici (n° 36) : une réponse à un patient en conversation part sans contrôle du numéro ni de l'identité, sur les deux clients.
 
 ---
 
@@ -91,7 +107,7 @@
 
 ## Annexe B — Inventaire fonctionnel daté (2026-12-29)
 
-Sur `develop` : deux fiches, 26 tests de format. Avec api-mail #464, non mergée : 22 fiches. Avec api-mail #466, non mergée : 22 fiches de plus.
+Sur `develop` : 24 fiches, 26 tests de format. Avec api-mail #464, non mergée : 43 fiches.
 
 ---
 
@@ -101,5 +117,5 @@ Sur `develop` : deux fiches, 26 tests de format. Avec api-mail #464, non mergée
 |---|---|---|---|
 | task-630 | Fiches livrées avec api-mail, format contrôlé, guide d'écriture | Mergée, api-mail #462 et HealthPlatform.Forge #3 | Aucune |
 | task-631 | Contrôle des fiches périmées, couverture mesurée | Mergée, HealthPlatform.Forge #4 | Aucune |
-| task-632 | 22 fiches ajoutées, couverture de cinq domaines | Recette en attente, api-mail #466 | Aucune |
-| task-633 | 20 fiches ajoutées, une complétée, couverture des neuf domaines | Recette en attente, api-mail #464 et HealthPlatform.Forge #5 | Aucune |
+| task-632 | 22 fiches ajoutées, couverture de cinq domaines | Mergée, api-mail #466 | Aucune |
+| task-633 | 19 fiches ajoutées, quatre complétées, couverture des neuf domaines | Recette en attente, api-mail #464 et HealthPlatform.Forge #5 | Aucune |
