@@ -340,4 +340,4 @@ Les deux PR se mergent ensemble.
 - **api-mail** : PR #462, squash `2f2d51687cb60ace1eac6c392c838a4659f1b98e`. Branche de la task supprimée.
 - **CI `develop`** : verte — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/52525300137
 - **Nuit e2e** : 2026-12-29, verte.
-- **Plan de contrôle** : PR #3 encore ouverte à cette date, à relire et à merger par l'humain (règle d'or 7).
+- **Plan de contrôle** : PR #3, squash `7adaae4d890464f37699de0cd9651937e4b5287a`, mergée à la demande de l'humain. Branche supprimée.
