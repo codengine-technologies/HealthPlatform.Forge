@@ -26,7 +26,29 @@ Tous les parcours des domaines ci-dessous sont couverts par une fiche publiée, 
 - Patients : `PATIENT`
 - Tableau de bord : `DASH`
 
-Une fiche regroupe plusieurs scénarios. Repère, à ajuster : 12 à 18 fiches, 30 fichiers au plus dans la PR.
+**Fonctions sans scénario** (relevées dans le code le 2026-12-29 ; liste à compléter par l'inventaire de task-631) :
+- Imprimer un message et l'exporter en PDF (web)
+- Synthèse d'un message par l'IA
+- Document reçu deux fois (« DOUBLON ») : confirmer, rejeter, nettoyer (web)
+- Nouvelle version d'un document (« REMPLACÉ ») : ouvrir la version précédente (web)
+- Demandes de suppression affichées dans un message (web)
+- Supprimer définitivement, restaurer
+- Fiche patient : chronologie des biologies, synthèse clinique, antécédents
+- Oppositions du patient : envoi vers Mon Espace Santé, envoi entre professionnels
+- Rattachement : score de correspondance, intégration en attente
+- Espace utilisé par la boîte
+- Avancement de la synchronisation, sur le tableau de bord (web)
+- Tableau de bord : résumé des non lus, patients avec messages non lus, résultats anormaux
+- Dossiers : créer un sous-dossier, renommer
+
+Avant d'écrire, vérifier que chaque fonction est réellement accessible au médecin.
+
+**Documents d'EPIC : une piste, jamais une preuve.** `Docs/epics/` décrit bien les fonctions voulues (E009 § 5, E012 § 10,
+E020, E023, E024, E027 à E029), et a servi à compléter cette liste. Mais une partie est périmée. Exemples constatés le
+2026-12-29 : E009 réserve l'acquittement au médecin et le dit visible de lui seul ; E009 décrit des réglages « Avancé » et
+« Serveur » modifiables qui ne sont plus à l'écran ; E012 nomme encore « Clore le suivi ». La vérité est dans le code.
+
+Une fiche regroupe plusieurs scénarios ou fonctions. Repère, à ajuster : 15 à 20 fiches, 30 fichiers au plus dans la PR.
 
 ## Règles métier
 
