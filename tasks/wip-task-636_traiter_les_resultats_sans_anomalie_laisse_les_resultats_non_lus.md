@@ -231,6 +231,11 @@ Changements non vus par `mss.mail.infrastructure.tests`, `mss.mail.api.tests`, c
 
 Autres survivants (reste des méthodes touchées) : 22.
 
+## Lint log
+- client-angular (`mss-lib` et fichiers de la task) : 0 erreur, aucun avertissement sur une ligne ajoutée. Rien à corriger, aucun commit.
+- client-mobile : 0 erreur, 0 avertissement. Rien à corriger, aucun commit.
+- Les deux lints ont été joués en même temps ; chacun est mesuré sous son étape.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-636 --sync` — ne pas éditer à la main)*
@@ -242,4 +247,8 @@ Autres survivants (reste des méthodes touchées) : 22.
 | /review-code | ok | 1 min 00 s | — | — | — | — |
 | /sonar | ok | 19 min 04 s | 1 (44 s) | 8 (47 min 13 s) | 1 (5.4 s) | 1 itération(s), api-mail 1B/8T |
 | /mutation | ok | 13 min 03 s | — | — | — | mutation ×1 (12 min 55 s) |
-| **Total cycle** | | **34 min 43 s** | **10 (6 min 03 s)** | **25 (1 h 42 min)** | **1 (5.4 s)** | |
+| /lint-angular | ok | 1 min 07 s | — | — | — | — |
+| /lint-mobile | ok | 0.1 s | — | — | — | — |
+| **Total cycle** | | **35 min 50 s** | **10 (6 min 03 s)** | **25 (1 h 42 min)** | **1 (5.4 s)** | |
+
+Autres commandes mesurées : lint ×2 (1 min 04 s)
