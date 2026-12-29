@@ -117,8 +117,8 @@ Une fiche regroupe plusieurs scénarios ou fonctions. Repère, à ajuster : 15 �
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | — |
 | /develop | ok | 2 min 44 s | 2 (1 min 29 s) | 4 (1 min 11 s) | — | api-mail 2B/4T |
-| /review-code | changes | 3 min 30 s | — | — | — | reprise 1 |
-| **Total cycle** | | **7 min 15 s** | **2 (1 min 29 s)** | **4 (1 min 11 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 4 min 41 s | — | 1 (29 s) | — | api-mail 0B/1T |
+| **Total cycle** | | **8 min 26 s** | **2 (1 min 29 s)** | **5 (1 min 40 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (18 s)
 
@@ -255,3 +255,11 @@ Suggestions reprises dans le même passage : celles des quatre relecteurs qui po
 #### Arbitrage humain
 
 Aucun.
+
+### Passage 2 (revue anticipée) — APPROVED
+
+- Relecteurs : deux agents `reviewer` indépendants, sur le diff de la reprise (`2fdd80ca..7bf49bd2`) puis sur les constats B1 à B26 : tous corrigés, aucun bloquant.
+- approved at : api-mail `7bf49bd2`.
+- 9 suggestions d'une phrase, appliquées ensuite dans un commit séparé, à relire par la validation finale.
+- Contrat : api-mcp, client-mobile, client-angular, aucun impact. Aide : fiche mise à jour (21 fiches). Règle 1b : sans objet, aucun comportement modifié.
+- Serena : utilisé (3 recherches), sinon git grep et lecture directe.
