@@ -197,6 +197,18 @@ Le réglage fait ce qu'il annonce, sur le web et sur le mobile, et chaque écran
 - S5 : pendant un déploiement mêlant anciens et nouveaux réplicas, une personne qui a coupé la biologie ou n'a jamais choisi peut ne
   recevoir aucun avis (le message arrive bien). Déployer les clients avec l'API, ou avant.
 
+### Passage 2 (revue anticipée) — APPROVED
+
+- approved at : api-mail `0f1ea54b`, client-mobile `9a83d8a`, client-angular `234a5c62`.
+- Relecteur : `reviewer`. Serena : utilisé (4 recherches abouties), repli git grep pour un symbole, les journaux et le mobile.
+- B1, S1, S3, S4, S6 corrigés, aucune récidive. Règle 1b : aucun manque. Contrat : aucun impact pour les trois consommateurs.
+- Aide : fiche mise à jour (reglages, biologie-acquitter-un-resultat).
+- Suggestions non bloquantes, à dire dans la PR :
+  - N1 (ancien, rendu visible par S1) : sur le mobile, un réglage dont l'enregistrement échoue reste affiché comme enregistré. Une
+    coupure faite pendant une perte de réseau n'arrête donc pas les avis.
+  - N2 : `NotificationPreferencesFilter` a une raison qui nomme la biologie ; inatteignable aujourd'hui.
+  - N3 : un commentaire et un titre de test du mobile parlent encore du filtrage local.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-635 --sync` — ne pas éditer à la main)*
@@ -205,7 +217,7 @@ Le réglage fait ce qu'il annonce, sur le web et sur le mobile, et chaque écran
 |---|---|---|---|---|---|---|
 | /start | ok | 51 s | — | — | — | — |
 | /develop | ok | 22 min 31 s | 13 (6 min 37 s) | 21 (1 h 06 min) | — | api-mail 8B/16T, client-mobile 3B/3T, client-angular 2B/2T |
-| /review-code | changes | 3 min 38 s | — | — | — | reprise 1 |
-| **Total cycle** | | **27 min 01 s** | **13 (6 min 37 s)** | **21 (1 h 06 min)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 46 s | — | — | — | — |
+| **Total cycle** | | **26 min 09 s** | **13 (6 min 37 s)** | **21 (1 h 06 min)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×2 (33 s)
