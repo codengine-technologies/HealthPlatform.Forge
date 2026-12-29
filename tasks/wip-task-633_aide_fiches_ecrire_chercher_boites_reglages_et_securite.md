@@ -117,7 +117,7 @@ Une fiche regroupe plusieurs scénarios ou fonctions. Repère, à ajuster : 15 �
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 1 min 00 s | — | — | — | — |
-| /develop | ok | 2 min 44 s | 2 (1 min 29 s) | 4 (1 min 11 s) | — | api-mail 2B/4T |
+| /develop | ok | 5 min 15 s | 3 (1 min 50 s) | 5 (1 min 13 s) | — | api-mail 3B/5T, synchronisation 1 |
 | /review-code | ok | 4 min 41 s | — | 1 (29 s) | — | api-mail 0B/1T |
 | /sonar | skipped | 0.1 s | — | — | — | aucun fichier analysé par Sonar |
 | /mutation | skipped | 0.1 s | — | — | — | aucun fichier de production modifié |
@@ -126,7 +126,7 @@ Une fiche regroupe plusieurs scénarios ou fonctions. Repère, à ajuster : 15 �
 | /e2e | skipped | 0.1 s | — | — | — | aucune voie touchée |
 | /review | ok | 3 min 39 s | 1 (22 s) | 2 (35 s) | — | api-mail 1B/2T |
 | /tech-writer | ok | 1 min 03 s | — | — | — | — |
-| **Total cycle** | | **13 min 10 s** | **3 (1 min 52 s)** | **7 (2 min 15 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **15 min 40 s** | **4 (2 min 12 s)** | **8 (2 min 18 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×1 (18 s)
 
@@ -223,6 +223,25 @@ Ajoutés par la relecture indépendante :
 - Questions d'essai : 7 réponses attendues ou questions corrigées.
 - Prévention : 4 consignes de plus dans `conventions/aide.md` (message suivi jusqu'à l'écran, trace et son émission, complète ou remplace, état de plusieurs destinataires).
 - Vérifié : 26 tests `HelpSheet` verts, `aide.py check` sans fiche périmée, couverture sans manque dans les neuf domaines.
+
+### Synchronisation 1
+
+- **api-mail**
+  - tête avant fusion : `8666d693f5ec55762f8d5f8532f5d88b45956f10`
+  - base avant fusion : `2f2d51687cb60ace1eac6c392c838a4659f1b98e`
+  - fusion : `26b0a3300495ffabfa4830342ec0aec209c31cdd`
+  - `docs/aide/reglages.md`, trois endroits : scénarios et fiches liées des deux côtés ; notifications selon task-635 (la biologie anormale prévient), avec les libellés exacts de task-633.
+- **plan de contrôle** (branche de la PR Forge #5)
+  - tête avant fusion : `9d7e1ac5b036a25011360bd6316b7d594396fb19`
+  - base avant fusion : `baece9bc6448587ac9fe0c567c8667f21ab6a720`
+  - fusion : `c889f8343dfa69746d03079c16960d4636b2949a`
+  - `conventions/aide.md` : consignes des deux côtés gardées.
+- **Retouches après la fusion** (commits à part, api-mail `84014060`, Forge `00daeb73`) :
+  - **Conflit que git ne voit pas** : task-632 et task-633 avaient chacune une fiche sur la conversation, pour les six mêmes scénarios. `vue-conversation.md` est fondue dans `conversation.md` (règle 1 : un sujet par fiche). Repris de la 633, relus dans le code des deux clients : texte non enregistré, réponse en échec qui disparaît, citation indisponible hors ligne, 50 messages du dossier patient, sens de « distribué » et « lu à ». Écarté : « Voir en conversation » comme nom du bouton web, qui affiche « Conversation ».
+  - `liste-des-messages.md` : relue contre E2E-LIVE-001 v2. Sur le mobile, une biologie signalée apparaît même si les avis de nouveaux messages sont coupés (`inbox.page.ts`, `NotificationPreferencesFilter`).
+  - `couverture.json` et questions d'essai : renvoient à `conversation`.
+- **Validation** (fiches seules, task-631 R6) : build 0 erreur, 26 tests `HelpSheet` verts, 25 tests de l'outil d'aide verts, 43 fiches à jour, 0 manque dans tous les domaines. Pas de marqueur vert : suite complète non jouée.
+- La livraison compte donc 19 fiches nouvelles et 3 complétées (`reglages`, `conversation`, `liste-des-messages`).
 
 ## Code Review Summary
 
