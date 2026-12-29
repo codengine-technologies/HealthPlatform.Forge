@@ -138,3 +138,11 @@ scenarios: {E2E-BIO-001: 5}
 - **Consigne** : garder le libellé exact entre guillemets et mettre l'explication à côté. Rejouer `couverture --detail` après chaque
   retouche d'une fiche, reprise de revue comprise.
 - **Origine** : task-632, reprise 1. **Occurrences** : 1
+
+### avertissement-retire-trop-tot — une règle change, une partie de l'ancien risque reste
+- **Piège** : « Traiter les résultats sans anomalie » laisse désormais les PDF seuls à traiter. La fiche a donc perdu « Lisez ces
+  documents avant ». Mais une seule valeur lue suffit à classer un compte rendu comme lu : un texte lu en partie, ou un PDF à côté de
+  résultats lus, est encore traité avec son anomalie.
+- **Consigne** : avant de retirer un avertissement, lister les cas qu'il couvrait et vérifier dans la requête du serveur que **chacun** a
+  disparu. « Lu » se définit : lu en entier, ou au moins une valeur lue.
+- **Origine** : task-636, revue de la synchronisation. **Occurrences** : 1

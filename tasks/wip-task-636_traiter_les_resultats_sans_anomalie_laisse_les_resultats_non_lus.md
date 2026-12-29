@@ -156,6 +156,19 @@ de cet écart de durée n'est pas établie. Les pages lues (+6 %) et l'usage des
 - Aide : fiche mise à jour (biologie-acquitter-un-resultat, message-traiter). Contrats : aucun impact.
 - Green marked : api-mail, client-mobile, client-angular.
 
+### Reprise 2 après /review
+
+Deux fiches d'aide seulement (`docs/aide/`), aucun code ni test modifié ; chaque phrase vérifiée dans le code.
+
+- **B1** : les deux fiches disent maintenant qu'un message peut être traité avec une valeur anormale : valeur hors bornes non signalée,
+  compte rendu lu en partie (`WithoutAnomaly` : une valeur lue suffit), PDF joint à côté de résultats lus.
+- **S1** : le geste est dans « Plus d'actions sur la liste » et suit le filtre « Non lus » (`GetTagViewUidsAsync`).
+- **S2** : la limite de 2 000 messages ne vaut pas pour la vue d'une seule étiquette (`FolderActionService`, sans limite de nombre).
+- **S3** : sur le web, « Importer dans le dossier patient » traite aussi le message (`weda-import.component.ts`).
+- Prévention : `conventions/aide.md`, entrée `avertissement-retire-trop-tot`.
+- Validation : build vert, 26 tests des fiches verts, `aide.py check` à 0. Marqueur vert d'api-mail non posé : suite complète à rejouer
+  par l'étape suivante. Aide : fiche mise à jour (biologie-acquitter-un-resultat, message-traiter). Serena : sans objet, aucun code modifié.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -323,7 +336,7 @@ Socle + 1 scénario créé — E2E-TRIAGE-006 (v2).
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 46 s | — | — | — | — |
-| /develop | ok | 10 min 17 s | 12 (6 min 17 s) | 30 (1 h 21 min) | — | api-mail 8B/23T, client-mobile 2B/3T, client-angular 2B/4T, synchronisation 1 |
+| /develop | ok | 1 min 24 s | 13 (6 min 20 s) | 31 (1 h 21 min) | — | api-mail 9B/24T, client-mobile 2B/3T, client-angular 2B/4T, reprise 2, fiches d'aide |
 | /review-code | changes | 4 min 14 s | — | — | — | reprise 2 |
 | /sonar | ok | 19 min 04 s | 1 (44 s) | 8 (47 min 13 s) | 1 (5.4 s) | 1 itération(s), api-mail 1B/8T |
 | /mutation | ok | 13 min 03 s | — | — | — | mutation ×1 (12 min 55 s) |
@@ -332,7 +345,7 @@ Socle + 1 scénario créé — E2E-TRIAGE-006 (v2).
 | /e2e | ok | 3 min 39 s | — | — | — | e2e ×2 (3 min 22 s) |
 | /review | ok | 1 min 05 s | — | — | — | — |
 | /tech-writer | ok | 28 s | — | — | — | — |
-| **Total cycle** | | **53 min 47 s** | **13 (7 min 01 s)** | **38 (2 h 08 min)** | **1 (5.4 s)** | |
+| **Total cycle** | | **44 min 54 s** | **14 (7 min 05 s)** | **39 (2 h 08 min)** | **1 (5.4 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 04 s)
 
