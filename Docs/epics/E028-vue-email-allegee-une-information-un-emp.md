@@ -1,11 +1,11 @@
 # E028 — Vue email allégée : une information, un emplacement
 
-> **Statut** : 🟡 En cours — 1 feature livrée (task-542), 1 prête à valider (task-543), 1 à venir (task-544).
+> **Statut** : 🟡 En cours — 3 features livrées, 1 prête à valider (task-639).
 > **Modèle** : task-driven
-> **Version** : 0.2
+> **Version** : 0.4
 > **Auteur** : PO forge (task-542)
 > **Audience** : PO, médecins, secrétaires médicales, direction, conformité
-> **Dernière mise à jour** : 2026-12-19
+> **Dernière mise à jour** : 2026-12-30
 > **Vue ingénierie** : [E028-Changelogs.md](E028-Changelogs.md)
 
 ---
@@ -24,7 +24,7 @@
 - [8. Critères d'acceptation de l'EPIC](#8-critères-dacceptation-de-lepic)
 - [9. Hors périmètre](#9-hors-périmètre)
 - [Annexe — Sources documentaires](#annexe---sources-documentaires)
-- [État de couverture (2026-12-19)](#état-de-couverture-2026-12-19)
+- [État de couverture (2026-12-30)](#état-de-couverture-2026-12-30)
 - [Synthèse fonctionnelle des changelogs](#synthèse-fonctionnelle-des-changelogs)
 
 <!-- toc:end -->
@@ -70,7 +70,8 @@ l'emplacement des éléments et le nombre de fois où ils sont écrits.
 |---|---|---|---|
 | Vue email du poste allégée | Lire un message ouvert dans une colonne de lecture toujours visible, et trouver les gestes attendus dans un panneau qui s'ouvre seul quand il le faut | task-542 | ✅ Livrée (2026-12-19) |
 | Biologie : anomalies comptées une fois | Lire le nombre d'anomalies d'un compte rendu dans le seul bouton « Hors norme · N », et aller droit aux valeurs surlignées | task-543 | ✅ Livrée (2026-12-19) |
-| Vue email mobile allégée | Voir d'abord l'objet, l'expéditeur et le patient sur son téléphone, puis le contenu, avec l'état de traitement à un seul endroit | task-544 | 🟢 Prête à valider |
+| Vue email mobile allégée | Voir d'abord l'objet, l'expéditeur et le patient sur son téléphone, puis le contenu, avec l'état de traitement à un seul endroit | task-544 | ✅ Livrée (2026-12-20) |
+| Rouvrir un compte rendu résolu | Corriger un « Marquer comme résolu » choisi trop vite, sur le poste comme sur le téléphone, et lire une carte « Traitement » sans répétition | task-639 | 🟢 Prête à valider |
 
 > Le bilan d'avancement par feature (statut, couverture, tasks contributives) est consigné en fin de document, dans la
 > section *État de couverture*.
@@ -141,6 +142,28 @@ Si l’expéditeur demande un accusé de lecture, vous pouvez l’envoyer ou le 
 Vous retrouvez les pièces jointes après le corps du message. Si une réponse a déjà été envoyée,
 « Voir la réponse » permet de la relire dans le bloc « Traitement ».
 
+### Rouvrir un compte rendu résolu
+
+Vous avez choisi « Marquer comme résolu » un peu vite sur un résultat anormal ? Vous pouvez revenir en arrière, de la
+même façon sur le poste et sur le téléphone.
+
+1. Ouvrez le message. Un compte rendu résolu ne propose plus qu'un geste : **« Rouvrir »**, sur l'étape « Résolu ».
+2. Choisissez « Rouvrir ». « Pris connaissance », « Rappel patient », « Convocation » et « Adressage confrère »
+   apparaissent, et le bouton devient « Annuler ». À ce stade, rien n'est enregistré.
+3. Choisissez l'action voulue et confirmez-la, avec une note si vous le souhaitez. Le compte rendu revient dans « Bio à
+   acquitter » et son message dans « À traiter ». Si vous fermez la fenêtre sans confirmer, il reste résolu.
+
+Un compte rendu arrivé avant le début du suivi se rouvre aussi, mais ne réclame toujours rien. Si l'enregistrement
+échoue, le compte rendu reste résolu et la messagerie vous le dit.
+
+**Rien n'est effacé.** L'étape garde la trace de la première décision : « Auparavant résolu par … le … ». Toute personne
+qui peut acquitter peut rouvrir, et l'acte est à son nom. Si une autre personne agit pendant que vous lisez le message,
+la carte se met à jour.
+
+Sur le poste, la carte « Traitement » ne répète plus rien : « Reçu » n'y figure qu'une fois, chaque étape faite porte
+son auteur et sa date au format français, et la ligne sous « À traiter par » dit seulement qui a attribué le message et
+quand.
+
 ---
 
 ## 5. Workflow entre Features
@@ -157,6 +180,8 @@ flowchart TD
     D --> F["Acquitter le compte rendu si nécessaire"]
     E --> G["Relire les étapes dans Traitement"]
     F --> G
+    G -->|Résolu par erreur| H["Rouvrir et confirmer une nouvelle action"]
+    H --> G
 ```
 
 ---
@@ -165,9 +190,10 @@ flowchart TD
 
 | Règle | Énoncé | Statut |
 |---|---|---|
-| Rien n’est perdu | Le médecin garde accès aux gestes de traitement, aux documents et aux pièces jointes. | Poste livré, mobile à valider (task-544) |
-| Traitement | Un compte rendu en attente s’acquitte sur son étape. Le bouton « Traité » redevient disponible quand tous les comptes rendus sont acquittés. | Poste livré, mobile à valider (task-544) |
-| Une information, un emplacement | Dans Biologie, le filtre indique le nombre d’anomalies. Hors de cette vue, le nombre apparaît sur l’onglet. | Poste livré, mobile à valider (task-544) |
+| Rien n’est perdu | Le médecin garde accès aux gestes de traitement, aux documents et aux pièces jointes. | Livré sur le poste et le téléphone (task-544) |
+| Traitement | Un compte rendu en attente s’acquitte sur son étape. Le bouton « Traité » redevient disponible quand tous les comptes rendus sont acquittés. | Livré sur le poste et le téléphone (task-544) |
+| Une information, un emplacement | Dans Biologie, le filtre indique le nombre d’anomalies. Hors de cette vue, le nombre apparaît sur l’onglet. | Livré sur le poste et le téléphone (task-544) |
+| Revenir en arrière | Un compte rendu résolu se rouvre par une nouvelle action confirmée. L’ancienne résolution reste lisible, chaque acte garde son auteur. | À valider (task-639) |
 
 ---
 
@@ -204,16 +230,17 @@ flowchart TD
 
 ---
 
-## État de couverture (2026-12-19)
+## État de couverture (2026-12-30)
 
 | Feature | Statut | Couverture | Tasks contributives |
 |---|---|---|---|
 | Vue email du poste allégée | ✅ Livrée (2026-12-19) | 100 % | task-542 |
 | Biologie, anomalies comptées une fois | ✅ Livrée (2026-12-19) | 100 % | task-543 |
-| Vue email mobile allégée | 🟢 Prête à valider | 100 % (validation attendue) | task-544 |
+| Vue email mobile allégée | ✅ Livrée (2026-12-20) | 100 % | task-544 |
+| Rouvrir un compte rendu résolu | 🟢 Prête à valider | 100 % (validation attendue) | task-639 |
 
-**Couverture EPIC consolidée de 100 %** pour les trois fonctionnalités réalisées. Deux sont livrées.
-La lecture sur téléphone attend la validation du product owner.
+**Couverture EPIC consolidée de 100 %** pour les quatre fonctionnalités réalisées. Trois sont livrées.
+La réouverture d'un compte rendu résolu attend la validation du product owner.
 
 ---
 
@@ -221,6 +248,7 @@ La lecture sur téléphone attend la validation du product owner.
 
 **Fonctionnalités métier**
 
+- v0.4 — Un compte rendu marqué « résolu » par erreur se rouvre, sur le poste et sur le téléphone, sans effacer l'historique. Sur le poste, la carte « Traitement » n'écrit plus chaque information qu'une fois, et l'heure de réception affichée est exacte (task-639).
 - v0.3 — Sur téléphone, ouvrez le message sur son objet et le patient. Le bloc « Traitement » réunit les actions attendues et l’historique (task-544).
 - v0.2 — Sur le poste, le message reste visible pendant que vous agissez dans le panneau latéral (task-542).
 - v0.1 — Dans Biologie, le bouton « Hors norme · N » indique le nombre d’anomalies et permet de les isoler (task-543).

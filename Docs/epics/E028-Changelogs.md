@@ -2,11 +2,24 @@
 
 > **Audience** : équipes techniques, backlog, dette
 > **Vue produit** : [E028-vue-email-allegee-une-information-un-emp.md](E028-vue-email-allegee-une-information-un-emp.md)
-> **Dernière mise à jour** : 2026-12-19
+> **Dernière mise à jour** : 2026-12-30
 
 ---
 
 ## Historique détaillé des changelogs
+
+### v0.4 — task-639 — Rouvrir un acquittement résolu, carte « Traitement » sans répétition
+
+- **PR** : [API Mail #469](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/469), [Mobile #176](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/176), client-angular (Azure DevOps) [#13149](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13149), cible `feature/nova-mss-weda-integration`. Label `awaiting-human-merge` ; à merger ensemble, api-mail en premier.
+- **api-mail** (`a33ba477`) : aucun code de production, aucune publication NuGet. `FolderOperationsEndToEndTests.AckReopen.cs` (4 cas sur la vraie route, vus rouges par mutation, dont la réouverture par la délégataire tracée à son nom), `e2e/scenarios.yml` (E2E-BIO-013 v1), fiches `biologie-acquitter-un-resultat.md` et `message-traiter.md`.
+- **client-angular** (`9d7fbe73`) : `biology-ack-panel` (« Rouvrir » / « Annuler », focus), `mail-ring-panel` (« Reçu » une fois), `mail-assignment.util.ts` (phrase courte), `mail-handling.util.ts` (`isMailHandled` : « à traiter » prime sur `isHandled`), `server-date.util.ts` (`serverInstant`, dates sans fuseau lues en UTC). `libs/mss/vitest.config.ts` fixe Europe/Paris.
+- **client-mobile** (`3fdbd19`) : `biology-ack-panel`, `mail-state.service.ts`, `mail-detail.component.ts` et `inbox.page.ts` (l'évènement d'acquittement remet le message à traiter et relit les compteurs), `row-date.util.ts`. Test instable de `mail-compose` stabilisé.
+- **Tests** : api-mail 1 900 intégration et 8 079 unitaires (4 ignorés déjà connus), mobile 2 673, web suite complète. `/e2e` socle + E2E-BIO-013 vert sur les deux voies, parité verte.
+- **Sonar** : Quality Gate OK, new coverage 98,3 %, 0 finding nouveau. **Mutation** : sautée, aucun fichier de production. **Contrats** : aucun impact.
+- **Revue** : 3 reprises, APPROVED au passage 4. B1 (message rouvert encore dit « traité », récidive sur le mobile quand une autre personne rouvre), B2 (puce « À traiter » non relue, née du correctif de B1).
+- **Arbitrage ouvert** : le serveur laisse l'attribution close après une réouverture ; le message ne revient pas dans « Pour moi ». Recommandation : task dédiée.
+- **Reste** : d'autres écrans lisent `sentDate` sans fuseau en heure locale (mobile : synthèse, conversation, citation ; web : résumé des notifications, conversation).
+- **Conventions apprises** : `conventions/angular.md` (`geste-qui-ferme-un-suivi`, `aria-label-ds-button`, `etat-traite-brut`, `page-ionic-non-demontee`), `conventions/e2e.md` (trou du filet : aucun geste joué après « Résolu »).
 
 ### v0.3 — task-544 — Lecture et traitement sur mobile
 
@@ -126,15 +139,15 @@
 | Corps du message, onglets (weda2) | `Client/Angular/front/libs/mss/src/features/mail/components/mail-body/` | task-542, task-543 |
 | Détail d'un message, en-tête (weda2) | `Client/Angular/front/libs/mss/src/features/mail/components/mail-detail/`, `mail-attachment/`, `mail-tag/`, `mail-assignee-picker/` | task-542 |
 | Colonne des dossiers et étiquettes (weda2) | `Client/Angular/front/libs/mss/src/features/mail/components/mail-folder-item/` | task-542 |
-| Panneau latéral et cartes (weda2) | `Client/Angular/front/libs/mss/src/features/mail/components/mail-side-panel/`, `mail-ring-panel/`, `biology-ack-panel/` | task-542 |
-| Lecture et biologie mobiles | `Client/Mobile/src/app/features/mail/components/`, `Client/Mobile/e2e/specs/functional.spec.ts` | task-544 |
-| Catalogue e2e | `Api/Mail/e2e/scenarios.yml` | task-542, task-543, task-544 |
+| Panneau latéral et cartes (weda2) | `Client/Angular/front/libs/mss/src/features/mail/components/mail-side-panel/`, `mail-ring-panel/`, `biology-ack-panel/` | task-542, task-639 |
+| Lecture et biologie mobiles | `Client/Mobile/src/app/features/mail/components/`, `Client/Mobile/e2e/specs/functional.spec.ts` | task-544, task-639 |
+| Catalogue e2e | `Api/Mail/e2e/scenarios.yml` | task-542, task-543, task-544, task-639 |
 
 ---
 
 ## Annexe B — Inventaire fonctionnel daté
 
-Au 2026-12-19, trois fonctionnalités sur deux clients, avec un catalogue commun. Deux fonctionnalités sont livrées et la lecture mobile attend la recette.
+Au 2026-12-30, quatre fonctionnalités sur deux clients, avec un catalogue commun. Trois sont livrées et la réouverture d'un compte rendu résolu attend la recette.
 
 ---
 
@@ -144,4 +157,5 @@ Au 2026-12-19, trois fonctionnalités sur deux clients, avec un catalogue commun
 |---|---|---|
 | task-542 | archived (2026-12-19) | Lecture et panneau de traitement du poste |
 | task-543 | archived (2026-12-19) | Compteur et filtrage des anomalies sur le poste |
-| task-544 | done | Lecture mobile et levée de six divergences du catalogue |
+| task-544 | archived (2026-12-20) | Lecture mobile et levée de six divergences du catalogue |
+| task-639 | done | Réouverture d'un acquittement résolu, carte « Traitement » du poste sans répétition |
