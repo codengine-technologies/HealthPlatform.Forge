@@ -1,7 +1,7 @@
 # task-639 — Rouvrir un acquittement résolu, et ne rien répéter dans la carte « Traitement »
 
 **Repos**: api-mail, client-mobile, client-angular
-**Reprises**: 1
+**Reprises**: 2
 **Couloir**: forge-3
 **Dependencies**: aucune (voir « Avant de démarrer »)
 **Type**: fix
@@ -270,6 +270,21 @@ nettoyage de plus.
 - Anomalie d'outillage au `/start` : `pull.sh` n'a pas mis à jour le plan de contrôle, bloqué par sa propre mesure dans
   `metrics/timings.jsonl` ; la task n'est devenue visible qu'après `lane.sh claim`.
 
+### Reprise 1 après /review
+- Commits : client-mobile `4033af8`, client-angular `d43c7244`, api-mail `a33ba477` (fiche d'aide seule).
+- **B1** : un message rouvert était dit « traité par … » dans la phrase d'attribution. Désormais « Attribué à X par Y le … », ou « Attribué par Y le … » quand la liste montre déjà la personne (web). Tests : `mail-assignment.util.spec.ts` (web et mobile, le second créé), `mail-detail.ring.spec.ts` (web). Rouges sur l'ancien code (2 web, 1 mobile).
+- **S1** : en-tête web « reçu le … » lu par `formatServerInstant`. `mail-detail.header.spec.ts`, rouge sur l'ancien code à l'heure de Paris (09:30 au lieu de 10:30).
+- **S2** : reformatages sans rapport retirés.
+- **S3** : E2E-BIO-013 (web) mesure la carte rouverte : 320 px au plus, rien ne dépasse, le texte suit la puce. Vert, puis rouge quand le retour à la ligne est retiré de la feuille de style.
+- **S4** : un message rouvert reste dans « Pour moi ». `mail-handling.service.spec.ts` (web), `mail-state.for-me.spec.ts` (mobile), rouges sur l'ancien code.
+- **S5** : le détail mobile lit `isMailHandled` ; ni « Traité par » ni « Remettre à traiter » sur un message rouvert. `mail-detail.handling.spec.ts`, rouge sur l'ancien code.
+- **S6** : fiche corrigée, « Si le bouton « Rouvrir » est affiché ».
+- Validation : web suite complète et build verts, mobile 2 667 tests et build verts, api-mail build et 26 tests des fiches verts (aucun code changé, suite complète non rejouée et vert non marqué), E2E-BIO-013 vert sur les deux clients. Le premier tir mobile avait un rouge dans `mail-compose` (transfert, case « message d'origine »), hors de ce diff et vert au second tir : test instable, cause non cherchée.
+- Prévention : `conventions/angular.md`, `etat-traite-brut`.
+- frontend-design : appliqué (phrase d'attribution).
+- Aide : fiche mise à jour (`biologie-acquitter-un-resultat.md`).
+- Serena : non utilisé pour cette reprise, git grep.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -302,6 +317,22 @@ Aide : fiche mise à jour (`biologie-acquitter-un-resultat.md`, `message-traiter
 | Panneaux, carte, étapes (R1 à R15) | tests unitaires web et mobile | oui |
 | Phrase d'attribution après réouverture | aucun | **manque (B1)** |
 
+### Passage 2 (revue anticipée, après la reprise 1) — CHANGES REQUESTED
+
+Relecteur : reviewer (agent indépendant). Code relu : api-mail `a33ba477`, client-mobile `4033af8`, client-angular `d43c7244`.
+Serena : utilisé (3 recherches, client-angular) ; repli git grep pour client-mobile et api-mail.
+Consommateurs du contrat : aucun impact pour les trois. Aide : fiche mise à jour, aucune périmée.
+Constats du passage 1 : S1 à S6 corrigés ; B1 corrigé sur le web, en partie sur le mobile.
+
+#### À corriger par la reprise
+- **B1 (bloquant, récidive)** : mobile, quand une **autre personne** rouvre le compte rendu, seuls les compteurs de biologie changent (`biologyAckPatch`, `biologyAckChanged$`) ; `handling.isToHandle` reste faux et la phrase dit encore « traité par … ». Faire comme `applyBiologyAckProgress` du web, dans la liste et dans le détail. Test en direct vu rouge dans `mail-detail.ring.spec.ts`.
+- N1 : mobile, l'en-tête du détail (`displayDate`, `displayDateShort`) lit `sentDate` sans fuseau, la carte en UTC : une heure d'écart.
+- N2 : web, `documentDateMention` compare le jour du document au `sentDate` lu en heure locale.
+- N3 : web, le test de l'en-tête ne discrimine pas sur une machine en UTC.
+
+#### Arbitrage humain (non bloquant, à trancher au merge)
+- A1, inchangé (passage 1). Conséquence de S4 : la ligne rouverte reste dans « Pour moi » jusqu'à la relecture de la liste, puis en sort, car le serveur garde l'attribution close.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-639 --sync` — ne pas éditer à la main)*
@@ -309,6 +340,6 @@ Aide : fiche mise à jour (`biologie-acquitter-un-resultat.md`, `message-traiter
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 51 s | — | — | — | — |
-| /develop | ok | 1 h 01 min | 5 (2 min 38 s) | 10 (21 min 55 s) | — | api-mail 1B/5T, client-mobile 3B/2T, client-angular 1B/3T |
-| /review-code | changes | 4 min 33 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 07 min** | **5 (2 min 38 s)** | **10 (21 min 55 s)** | **0 (0.0 s)** | |
+| /develop | ok | 12 min 41 s | 7 (3 min 43 s) | 13 (26 min 57 s) | — | api-mail 1B/5T, client-mobile 4B/4T, client-angular 2B/4T, reprise 1 |
+| /review-code | changes | 2 min 18 s | — | — | — | reprise 2 |
+| **Total cycle** | | **15 min 52 s** | **7 (3 min 43 s)** | **13 (26 min 57 s)** | **0 (0.0 s)** | |

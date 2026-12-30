@@ -1679,6 +1679,15 @@ par lint sur du code frais est un échec de lecture de ce fichier.
 - **Origine** : task-639 (la refonte de la carte « Traitement » retirait tous les boutons d'un compte rendu résolu sur weda2)
 - **Occurrences** : 1
 
+### etat-traite-brut — « Traité » se lit par `isMailHandled`, jamais par `handling.isHandled` seul
+- **Règle** : convention projet
+- **Repos** : client-angular, client-mobile
+- **Consigne** : le serveur garde `isHandled: true` (la trace) sur un message rouvert, avec `isToHandle: true`. « À traiter » prime.
+  Tout libellé, bouton ou filtre qui dit « traité » passe par `isMailHandled(mail)`, ou teste aussi `!handling.isToHandle`.
+  En corrigeant un endroit, chercher tous les autres (`git grep isHandled`) : phrase d'attribution, liste, « Pour moi », détail.
+- **Origine** : task-639, reprise 1 (la carte était corrigée, la phrase d'attribution disait encore « traité par … »)
+- **Occurrences** : 1
+
 ### aria-label-ds-button — Le nom accessible d'un `ds-button` passe par son entrée `ariaLabel`
 - **Règle** : convention projet
 - **Repos** : client-angular
