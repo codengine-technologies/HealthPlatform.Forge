@@ -134,41 +134,41 @@ sinon la task repart de l'ancien style et finit en conflit.
 
 ## Definition of Done
 
-- [ ] Build et tests verts sur chaque dépôt touché.
-- [ ] Test d'intégration de bout en bout pour l'enregistrement d'un acquittement : sur un message résolu et traité, une nouvelle
+- [x] Build et tests verts sur chaque dépôt touché.
+- [x] Test d'intégration de bout en bout pour l'enregistrement d'un acquittement : sur un message résolu et traité, une nouvelle
       action « Rappel patient » remet le compte rendu parmi ceux à acquitter et le message « À traiter », lus dans les réponses
       réelles ; un compte rendu inconnu est refusé. Vu rouge par mutation (règle 1b).
-- [ ] Même test avec **deux personnes sur la même boîte** : le titulaire résout, la délégataire rouvre. L'historique garde les deux
+- [x] Même test avec **deux personnes sur la même boîte** : le titulaire résout, la délégataire rouvre. L'historique garde les deux
       actes, chacun à son auteur, et la trace d'audit de la réouverture porte la délégataire (règle 14).
-- [ ] Web et mobile, tests unitaires vus rouges, R1 à R3 : résolu → seul « Rouvrir » ; choisi → quatre actions, sans « Marquer
+- [x] Web et mobile, tests unitaires vus rouges, R1 à R3 : résolu → seul « Rouvrir » ; choisi → quatre actions, sans « Marquer
       comme résolu » ; « Annuler » → elles disparaissent ; confirmation fermée → toujours résolu, aucun appel au serveur.
-- [ ] Web et mobile, tests unitaires vus rouges, R5, R7, R8 et R9 : ancienne résolution lisible après réouverture ; échec → de
+- [x] Web et mobile, tests unitaires vus rouges, R5, R7, R8 et R9 : ancienne résolution lisible après réouverture ; échec → de
       nouveau résolu ; mise à jour reçue d'une autre personne ; deux comptes rendus indépendants.
-- [ ] Web : le test de task-542 qui affirme « plus aucun bouton » est inversé, pas supprimé.
-- [ ] Web, tests unitaires vus rouges, R10 : phrase courte quand la liste montre la personne ; phrase entière sans liste, avec
+- [x] Web : le test de task-542 qui affirme « plus aucun bouton » est inversé, pas supprimé.
+- [x] Web, tests unitaires vus rouges, R10 : phrase courte quand la liste montre la personne ; phrase entière sans liste, avec
       « accès retiré » et sur un message traité.
-- [ ] Web, tests unitaires vus rouges, R11 : une seule fois « Reçu » avec un et avec deux comptes rendus résolus, dans Envoyés
+- [x] Web, tests unitaires vus rouges, R11 : une seule fois « Reçu » avec un et avec deux comptes rendus résolus, dans Envoyés
       (pas d'étapes du message), et conservé quand il est l'étape en cours.
-- [ ] Web, tests unitaires vus rouges, R12 à R15 : auteur et date sur chaque étape faite, y compris identiques ; dates en
+- [x] Web, tests unitaires vus rouges, R12 à R15 : auteur et date sur chaque étape faite, y compris identiques ; dates en
       français ; note conservée.
-- [ ] « Rouvrir » s'utilise au clavier, a un nom explicite pour un lecteur d'écran (« Rouvrir ce compte rendu »), porte un
+- [x] « Rouvrir » s'utilise au clavier, a un nom explicite pour un lecteur d'écran (« Rouvrir ce compte rendu »), porte un
       `data-testid`, et dit s'il est ouvert ou fermé. Le focus n'est pas perdu quand les actions apparaissent ou disparaissent.
-- [ ] Les libellés de la carte tiennent dans 320 px, texte long aligné après la puce.
-- [ ] Scénario E2E-BIO-013 ajouté dans `Api/Mail/e2e/scenarios.yml`, `mobile: requis`, `angular: requis`, et implémenté dans les
+- [x] Les libellés de la carte tiennent dans 320 px, texte long aligné après la puce.
+- [x] Scénario E2E-BIO-013 ajouté dans `Api/Mail/e2e/scenarios.yml`, `mobile: requis`, `angular: requis`, et implémenté dans les
       deux clients : un compte rendu résolu quitte « Bio à acquitter » ; « Rouvrir » puis « Rappel patient » confirmé l'y
       ramène ; relus du serveur, le message est « À traiter » et l'historique garde les deux actes avec leur auteur. Prouvé rouge
       sur le code actuel. (E2E-BIO-012 est réservé par task-638.)
-- [ ] Les neuf scénarios cités dans « Ce qui est établi » sont relus ; ceux touchés sont adaptés, version montée si l'attendu
+- [x] Les neuf scénarios cités dans « Ce qui est établi » sont relus ; ceux touchés sont adaptés, version montée si l'attendu
       change. Aucun n'est affaibli pour passer.
-- [ ] Trou du filet : ligne ajoutée dans `conventions/e2e.md` : aucun parcours ne jouait un geste après « Résolu », donc la perte
+- [x] Trou du filet : ligne ajoutée dans `conventions/e2e.md` : aucun parcours ne jouait un geste après « Résolu », donc la perte
       des boutons du web n'a rien fait rougir.
-- [ ] Prévention : consigne ajoutée dans `conventions/angular.md` : un geste qui clôt un suivi clinique garde un chemin visible
+- [x] Prévention : consigne ajoutée dans `conventions/angular.md` : un geste qui clôt un suivi clinique garde un chemin visible
       pour revenir en arrière ; retirer ce chemin demande une décision humaine écrite.
-- [ ] Fiche d'aide de l'acquittement mise à jour dans `Api/Mail/docs/aide/` : « Peut-on annuler un acquittement, ou revenir sur
+- [x] Fiche d'aide de l'acquittement mise à jour dans `Api/Mail/docs/aide/` : « Peut-on annuler un acquittement, ou revenir sur
       “résolu” ? » décrit « Rouvrir », identique sur le web et le mobile ; « Pourquoi n'y a-t-il pas de bouton pour acquitter ? »
       ne cite plus « déjà résolu » comme une impasse. `message-attribuer.md` relue.
       `python Tools/aide/aide.py check --task task-639` vert.
-- [ ] Aucune donnée de santé ni nom de patient dans les journaux techniques.
+- [x] Aucune donnée de santé ni nom de patient dans les journaux techniques.
 
 ## Manual Test Plan
 
@@ -215,6 +215,60 @@ Monter la task sur le poste : `/recette task-639`, avec un message de test qui p
 - `client-mobile` (pushed) : fix/hpf-task-639-traitement-rouvrir-un-acquittement
 - `client-angular` (pushed, TFS) : fix/hpf-task-639-traitement-rouvrir-un-acquittement — depuis feature/nova-mss-weda-integration
 
+## Stitch design log
+
+- Projet : client-mobile (id 10088502293310567548), joignable.
+- Retouche d'un écran existant (`mail-detail`, un bouton et une ligne de texte) : aucune génération demandée. Codé sur les jetons du
+  thème « Clinical Precision », avec le contour des boutons d'action voisins.
+
+## Develop log
+
+**Commits** : api-mail `394c5426`, client-mobile `1fcdbc8`, client-angular `206e9b54` (branche `fix/hpf-task-639-…` des trois dépôts).
+
+**Ce qui change**
+- Web et mobile : un compte rendu résolu n'offre que « Rouvrir », sur la ligne « Résolu ». « Rouvrir » montre les quatre autres
+  actions et devient « Annuler » ; rien n'est enregistré avant une action confirmée. Une action d'une autre personne le referme.
+  Après réouverture, l'étape dit « Auparavant résolu par … le … ». Le focus revient à « Rouvrir » quand son bouton disparaît.
+- Web : une phrase d'attribution courte quand la liste dit déjà à qui (R10), « Reçu » une seule fois (R11), auteur et date sous chaque
+  étape, dates en français (R12 à R15).
+- **Trouvé par E2E-BIO-013, corrigé** : le serveur garde `IsHandled` sur un message remis à traiter par une réouverture. La carte du
+  web disait encore « Traité par … » et proposait « Remettre à traiter » ; la ligne aussi, sur les deux clients. `isMailHandled` : « à
+  traiter » prime.
+- Date « Reçu » : servie sans fuseau, elle s'affichait une à deux heures trop tôt. Elle est lue en UTC, sur les deux clients.
+- Mobile, écran étroit : les boutons passent sous le texte de l'étape au lieu de l'écraser (texte réduit à 67 px sur 320 px).
+- api-mail : **aucun code de production modifié**. Tests d'intégration, scénario, fiches d'aide.
+- Laissés en l'état : l'étape « Traité par … — geste » du message (lue telle quelle par plusieurs parcours), et la date du bandeau de
+  réponse, partagée avec la liste et déjà en français.
+
+**Preuves rouges (règle 1b)**
+- api-mail, `FolderOperationsEndToEndTests.AckReopen` (4 cas, route réelle, PostgreSQL et boîte IMAP) : résolution rendue définitive et
+  contrôle du document retiré → 4 rouges ; message rouvert non remis à traiter et réouverture tracée comme un simple acquittement →
+  2 rouges (message à traiter ; trace d'audit de la délégataire).
+- Web : ancien code → 25 rouges ; focus non suivi et « Rouvrir » non lié à sa résolution → 3 ; phrase courte partout → 2 ; « traité » lu
+  du serveur seul → 2.
+- Mobile : ancien code → 12 rouges ; « traité » lu du serveur seul → 1 ; ancienne feuille de style à 320 px → 1.
+- **E2E-BIO-013** : ancien code des deux clients → rouge sur « un compte rendu résolu offre « Rouvrir » » ; nouveau code → vert sur les deux.
+
+**Scénarios relus** : BIO-001, 003, 004, 007, RING-001, 002, DETAIL-004 (web), DETAIL-008 (mobile), ASSIGN-002 rejoués verts sur les deux clients
+concernés (8 et 8). Aucun attendu changé, aucune version montée.
+
+**Validation** : api-mail 0 avertissement, 1 900 tests d'intégration (4 lots, plus la classe à identifiants aléatoires jouée à part) et 8 079
+tests unitaires. Un test de durée (`HtmlBodySanitizerAllowlistTests`, corps plat) est tombé pendant que les lots tournaient, vert rejoué seul.
+client-mobile 2 662 tests ; un échec isolé sur huit passages complets, sous charge, non identifié (journal écrasé) ; les tests de focus
+attendent désormais le rendu. client-angular 3 105 tests, build, stylelint. Vert marqué sur les trois dépôts.
+
+**Passe qualité** : relecture du diff par l'agent qui a codé, sans le skill `/simplify` ni ses sous-agents (consigne du pilote : aucun
+sous-agent). Réutilisation faite pendant le code (`formatServerInstant` remplace trois formats de date, `stepOfAction` partagé). Aucun
+nettoyage de plus.
+
+- Serena : non utilisé (0 recherche), repli `git grep`.
+- frontend-design : appliqué (carte « Traitement » : panneau d'acquittement des deux clients, en-tête d'attribution du web).
+- Aide : fiche mise à jour (`biologie-acquitter-un-resultat.md`, `message-traiter.md`) ; `message-attribuer.md` et `anneau-et-retard.md` relues, justes.
+- Contrats (`contract_impact.py check`) : api-mcp, client-mobile et client-angular sans impact.
+- Prévention : `conventions/e2e.md` (trou du filet), `conventions/angular.md` (`geste-qui-ferme-un-suivi`, `aria-label-ds-button`).
+- Anomalie d'outillage au `/start` : `pull.sh` n'a pas mis à jour le plan de contrôle, bloqué par sa propre mesure dans
+  `metrics/timings.jsonl` ; la task n'est devenue visible qu'après `lane.sh claim`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-639 --sync` — ne pas éditer à la main)*
@@ -222,4 +276,5 @@ Monter la task sur le poste : `/recette task-639`, avec un message de test qui p
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 51 s | — | — | — | — |
-| **Total cycle** | | **51 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 1 h 01 min | 5 (2 min 38 s) | 10 (21 min 55 s) | — | api-mail 1B/5T, client-mobile 3B/2T, client-angular 1B/3T |
+| **Total cycle** | | **1 h 02 min** | **5 (2 min 38 s)** | **10 (21 min 55 s)** | **0 (0.0 s)** | |
