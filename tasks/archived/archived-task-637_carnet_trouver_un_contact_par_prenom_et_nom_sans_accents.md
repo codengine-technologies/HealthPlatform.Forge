@@ -405,6 +405,15 @@ Socle + 1 scénario créé — E2E-CONTACT-006.
 
 À merger ensemble, api-mail en premier.
 
+## Merged
+
+Le 2026-12-30, sur `/merge task-637 --i-tested` (recette faite par l'humain). Dernière nuit e2e complète : verte (2026-12-30).
+
+- api-mail : `d0eeb907d452652e825723a0ca378f35bdb52cbc` (PR #468) — CI develop verte : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/52853657181
+- client-mobile : `dd24232e86f587461659933cce5d7c9a551ca89d` (PR #175) — CI develop verte : https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/52853685344
+- client-angular : `b330ba428bae4457f3579204d7940daac1171d6c` (PR 13109, vers `feature/nova-mss-weda-integration`)
+- Staging : aucune branche
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-637 --sync` — ne pas éditer à la main)*
@@ -421,6 +430,7 @@ Socle + 1 scénario créé — E2E-CONTACT-006.
 | /e2e | ok | 3 min 17 s | — | — | — | e2e ×2 (2 min 59 s) |
 | /review | ok | 4 min 13 s | 1 (43 s) | 1 (2 min 14 s) | — | client-angular 1B/1T |
 | /tech-writer | ok | 25 s | — | — | — | — |
-| **Total cycle** | | **1 h 03 min** | **10 (6 min 11 s)** | **21 (57 min 58 s)** | **2 (1 min 25 s)** | |
+| /merge | ok | 6 min 16 s | — | — | — | — |
+| **Total cycle** | | **1 h 09 min** | **10 (6 min 11 s)** | **21 (57 min 58 s)** | **2 (1 min 25 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 08 s)
