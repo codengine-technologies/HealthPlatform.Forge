@@ -4728,9 +4728,10 @@ portaient les mots. Un message plus ancien n'était jamais lu : « Aucun résult
 
 ## texte-tape-compare-normalise — un texte tapé se compare par `search_normalize`, jamais par `ILike` sur le texte brut
 
-**Occurrences : 1** (task-629)
+**Occurrences : 2** (task-629 ; task-637 : la recherche du carnet)
 
-`ILike` ignore la casse, pas les accents ni les espaces : « resultat » ne trouvait pas « Résultat », sans un mot au médecin.
+`ILike` ignore la casse, pas les accents ni les espaces : « resultat » ne trouvait pas « Résultat », sans un mot au médecin. Dans le
+carnet, « lefevre » ne trouvait pas Lefèvre, et « Hélène Lefèvre » ne trouvait personne : chaque champ était comparé au texte entier.
 
 **Consigne** :
 - Un critère tapé (objet, nom, adresse, patient) passe par `public.search_normalize` **des deux côtés**, puis par la
@@ -4744,8 +4745,14 @@ portaient les mots. Un message plus ancien n'était jamais lu : « Aucun résult
 - Un critère nouveau s'ajoute dans `InScopeAsync` (`SemanticSearchRepository.Criteria.cs`), lu par les recherches par critères, par
   mots et par sens. Il se teste **avec des mots**, index construits et absents : task-628 et task-629, vertes chacune de leur
   côté, laissaient leur croisement sans test (synchronisation du 2026-12-28).
+- Un nom de personne se cherche **mot par mot, à travers les champs** de la fiche (`ContactSearch`), jamais texte entier contre
+  champ. Aucun mot n'est ignoré : « Li » et « Le » sont des noms, donc pas de `SearchTerms.Parse` ici. Une adresse reste entière.
+- **Un filtre d'écran suit la même règle que la route** : une liste chargée d'avance (carnet du mobile) ou des suggestions refiltrées
+  (rédaction) annulent sinon la réponse juste du serveur. Côté clients : `contact-search.util.ts` (`searchWords`, `missingWords`), dans
+  client-mobile et client-angular. Changer une règle, c'est changer les trois.
 
-**Preuve** : `SearchTypedCriteriaIntegrationTests`, 22 cas rouges sur l'ancien code, colonne construite et absente.
+**Preuve** : `SearchTypedCriteriaIntegrationTests`, 22 cas rouges sur l'ancien code, colonne construite et absente ;
+`ContactSearchEndpointIntegrationTests` (task-637), 33 cas rouges sur l'ancien code, dont une propriété sur des noms générés.
 
 ---
 
@@ -4764,6 +4771,21 @@ toujours « nouveau message », donc rien.
 - Le test lit les lignes réellement journalisées de **chaque** maillon, et exige la présence de l'uid : une liste vide serait verte.
 
 **Preuve** : `SseNotificationBrokerTests` et `NotificationsControllerTests`, `*_IsLoggedWithoutItsNature`, rouges avant.
+
+---
+
+## rouge-sur-l-assertion-visee — un rouge ne prouve que l'assertion sur laquelle il tombe
+
+**Occurrences : 1** (task-637, revue anticipée B1)
+
+Le test « le texte tapé n'est jamais journalisé » était rouge sur l'ancien code, mais dès sa première ligne : la recherche ne trouvait
+aucune fiche. L'assertion sur les journaux n'avait jamais échoué, donc rien ne prouvait qu'elle voyait le défaut.
+
+**Consigne** :
+- Lire **sur quelle assertion** chaque test échoue avant de consigner « vu rouge ». « 36 rouges sur 45 » ne suffit pas.
+- Un test qui passe d'abord par un autre comportement corrigé par la même task se prouve par une mutation propre à sa règle.
+
+**Preuve** : `TheTypedText_IsNeverWrittenInTheLogs`, rouge sur `Assert.DoesNotContain` quand le texte revient dans le journal.
 
 ---
 

@@ -1,0 +1,203 @@
+# task-638 — [BUG] Un résultat critique sans patient rattaché n'apparaît pas dans « Résultats anormaux »
+
+**Repos**: api-mail, dtos-mss, client-mobile, client-angular
+**Couloir**: desktop-dev-x2c
+**Dependencies**: aucune
+**Type**: fix
+**Catégorie**: BUGFIX
+**Priorité**: haute (majeur, occasionnel)
+**Epic**: E025
+**Origine**: constat de l'humain sur sa boîte de test, mail 8701, le 2026-12-30
+
+## 🩺 Explication métier — Point de vue du médecin
+
+### Imaginez la situation
+
+Le laboratoire vous envoie un INR à 1,0, signalé « critique bas ». L'identité du patient est incomplète dans le document :
+l'application ne le rattache à aucun dossier, et c'est normal.
+
+### Le problème
+
+Le tableau de bord affiche « Aucun résultat anormal non lu ».
+
+### Le risque pour vous
+
+Vous croyez qu'il n'y a rien d'urgent. Le résultat le plus délicat, critique et sans patient sûr, est celui qu'on ne vous
+montre pas.
+
+### Le comportement attendu
+
+Le résultat est dans « Résultats anormaux », avec la mention « Patient non rattaché » et le nom écrit sur le document. Vous
+ouvrez le message depuis cette ligne, puis vous rattachez le document vous-même.
+
+### Comment vérifier la correction
+
+Voir « Manual Test Plan ».
+
+## Objectif
+
+Tout message non lu de la boîte de réception qui porte une valeur signalée par le laboratoire peut figurer dans « Résultats
+anormaux », que son document soit rattaché à un patient ou non.
+
+## Règles métier
+
+- **R1** — Le bloc montre aussi les documents sans patient rattaché. Les autres conditions ne changent pas : message non lu,
+  dans la boîte de réception, valeur signalée par le laboratoire, document actif (règle de task-467 et task-612).
+- **R2** — Une telle entrée porte la mention « Patient non rattaché ». Le nom écrit sur le document est affiché, présenté comme
+  lu sur le document et non vérifié. S'il est incomplet, on montre ce qui existe ; s'il est absent, « Nom absent du document ».
+- **R3** — L'application ne rattache rien et ne propose aucun dossier : le contrôle d'identité de task-468 est inchangé.
+- **R4** — Une entrée sans patient ne donne ni INS, ni téléphone, ni adresse de messagerie du patient : ces données ne sont pas
+  vérifiées. Il n'y a donc ni « Appeler » ni « Email à ».
+- **R5** — Dans un même message, deux documents sans patient ne sont réunis que si l'identité écrite est la même (nom, prénom,
+  date de naissance, INS). Au moindre doute, deux entrées.
+- **R6** — L'ordre ne change pas : les critiques d'abord, puis les plus récents, dix entrées au plus, avec ou sans patient.
+- **R7** — L'entrée ouvre le message, sur le web comme sur le mobile. Sur le web, « Voir les détails » n'a aujourd'hui aucun
+  effet : il ouvre désormais le message, pour toutes les entrées.
+- **R8** — Une fois le document rattaché, et si le message est encore non lu, l'entrée devient une entrée ordinaire, sous le nom
+  du dossier, sans la mention.
+- **R9** — **Un doublon que le médecin n'a pas confirmé reste visible**, avec la mention « Doublon potentiel ». Le signalement est
+  automatique et peut se tromper. Seul un doublon **confirmé par le médecin** quitte le bloc, et seulement s'il est dans le même
+  dossier que l'original (borne de task-612). Un doublon rejeté reste visible, sans mention. Décision humaine du 2026-12-30.
+- **R10** — R9 ne vaut que pour ce bloc : la fiche du patient et « Bio à acquitter » gardent leur règle.
+
+## Ce qui est établi
+
+Révisions : api-mail `2ab636e0`, dtos-mss `5d39b2a`, client-mobile `22d4ea8`, client-angular `e85da1dd`.
+
+**Lu en base, boîte de test de l'humain** : la boîte de réception a cinq messages non lus avec une valeur signalée, tous
+critiques, tous sans patient. Le bloc est donc vide.
+
+| UID | Code | Identité écrite sur le document |
+|---|---|---|
+| 8701 | LL | nom, prénom, date de naissance, INS de 13 caractères (clé absente) |
+| 7785, 7789, 7791, 7797 | AA | prénom et date de naissance ; ni nom, ni INS |
+
+Le nom peut donc réellement manquer (R2). Le 8701 est en plus un doublon confirmé d'un document rattaché (mail 8422) : la règle
+de task-612 ne le masquait pas tant qu'il était sans patient. Rattaché à la main le 2026-12-30 au dossier du 8422, il est masqué
+comme copie : il ne peut plus servir à vérifier « Patient non rattaché » sans être détaché.
+
+**Lu dans le code** :
+- `BiologyRepository.cs`, `UnreadInboxDocumentsOfAPatient` : `Where(d => d.PatientId != null)`. Le même choix existait avant
+  task-467, sans justification trouvée dans sa fiche.
+- Le regroupement se fait par (message, patient), puis une entrée dont le patient est introuvable est ignorée.
+- `ActiveMedicalDocuments.NotHiddenInItsRecord` cache une copie du même dossier dès le signalement : il ne lit que
+  `DuplicateRejected`, jamais `DuplicateConfirmed`. Cette requête est partagée avec la fiche du patient et « Bio à acquitter ».
+- **Un test affirme le comportement actuel** : `LaboratoryFlagsEndToEndTests`,
+  `TheOutOfScaleReport_UnderAProductionNirInsWithAWrongKey_WaitsToBeIntegrated_AndIsNotInTheAbnormalUnread`. Il est à inverser
+  sur ce seul point. Ses autres assertions (document à intégrer, aucune fiche créée) restent.
+- `PatientAbnormalBiologyDto.PatientId` est obligatoire dans le contrat.
+- Web : dans `abnormal-biology-widget.component.html`, « Voir les détails » et « Email à » n'ont pas de gestionnaire de clic.
+- Les deux écrans suivent chaque ligne par message et patient : sans patient, deux entrées d'un même message auraient la même clé.
+
+## Périmètre
+
+Le bloc « Résultats anormaux » du tableau de bord, sur le web et le mobile, et sa route `GET /api/v1/biology/abnormal-unread`.
+
+**Hors de la task** :
+- « Patients avec mails non lus », qui liste des patients ;
+- le masquage des doublons ailleurs que dans ce bloc (fiche du patient, « Bio à acquitter ») ;
+- confirmer ou rejeter un doublon depuis le tableau de bord ou le mobile, et revenir sur un doublon confirmé ;
+- « Bio à acquitter » et la remise à traiter d'un compte rendu marqué « résolu » ;
+- les règles de rattachement et la file « à intégrer » ;
+- le bouton « Email à » du web ;
+- `client-blazor` : il lit aussi ce contrat. Il n'est pas adapté, mais il doit continuer à compiler.
+
+## Pistes de correction
+
+- **Ajouter** au contrat ce qui dit « non rattaché », sans changer le type de `PatientId` : les clients déjà installés et
+  `client-blazor` ne cassent pas. Aucun client ne doit lire un identifiant vide comme un vrai patient.
+- Le nom lu sur le document voyage dans un champ distinct, ou sous un indicateur sans ambiguïté.
+- **Piège** : ne pas changer la requête partagée pour R9, sinon les doublons reviennent dans la fiche du patient (R10).
+- Web : `patient-widget.component.ts`, `viewEmail`, ouvre déjà un message depuis le tableau de bord.
+- **Piège** : ouvrir le message le marque lu, donc le retire du bloc. C'est le comportement actuel ; il ne change pas.
+
+## Definition of Done
+
+- [ ] Build et suite complète verts sur api-mail, client-mobile et client-angular ; build de dtos-mss vert, paquet publié.
+- [ ] Test d'intégration de bout en bout pour `GET /api/v1/biology/abnormal-unread` : un compte rendu dont l'INS a une clé
+      fausse est rendu, marqué non rattaché, avec le nom du document et sa valeur signalée, lus dans la réponse réelle. Vu
+      rouge (règle 1b). Le test existant cité plus haut est inversé, et non supprimé.
+- [ ] Même test pour R4 : ni INS, ni téléphone, ni adresse dans une entrée non rattachée, alors que le document les porte.
+- [ ] Même test pour R2 : document sans nom de famille, puis sans aucun nom.
+- [ ] Même test pour R5 : un message à deux identités donne deux entrées ; deux documents de même identité en donnent une.
+- [ ] Même test pour R6 : un critique sans patient passe avant un non critique rattaché, et dix entrées au plus sont rendues.
+- [ ] Même test pour R8 : après rattachement, une seule entrée pour ce document, sous le nom du dossier.
+- [ ] Même test pour R9 : la copie non lue d'un document du même dossier, original lu, est rendue et marquée doublon potentiel
+      (vu rouge) ; confirmée, elle n'est plus rendue ; rejetée, elle est rendue sans la marque.
+- [ ] R10 : cette même copie non confirmée reste absente de la biologie de la fiche du patient et de « Bio à acquitter ».
+- [ ] Cas d'échec : message lu, message hors de la boîte de réception, document retiré ou valeur non signalée, sans patient →
+      aucune entrée. Preuve par mutation si déjà verts.
+- [ ] Boîte partagée : un délégataire voit les mêmes entrées que le titulaire ; sans verdict de l'opérateur, il ne voit rien
+      (règle 14).
+- [ ] Mobile et web, tests unitaires vus rouges : mention « Patient non rattaché », nom présent, incomplet et absent, aucun
+      bouton d'appel ni d'email, ouverture du message, deux entrées sans patient d'un même message toutes deux affichées.
+- [ ] Mobile et web, tests unitaires vus rouges : mention « Doublon potentiel », seule et avec « Patient non rattaché ».
+- [ ] Web : « Voir les détails » ouvre le message, pour une entrée rattachée et non rattachée.
+- [ ] Les mentions se lisent sans la couleur, au clavier et au lecteur d'écran.
+- [ ] Aucune donnée de santé ni nom de patient dans les journaux techniques ou dans l'adresse de la page.
+- [ ] Scénario E2E-BIO-012 ajouté dans `Api/Mail/e2e/scenarios.yml`, `mobile: requis`, `angular: requis`, et implémenté dans les
+      deux clients : un compte rendu critique à l'identité non sûre figure dans « Résultats anormaux », avec « Patient non
+      rattaché », et la ligne ouvre son message. Le parcours remet lui-même le message non lu (leçon de E2E-BIO-008).
+- [ ] Fiche d'aide `Api/Mail/docs/aide/documents-doublons-et-versions.md` mise à jour : un doublon signalé reste dans « Résultats
+      anormaux » tant qu'il n'est pas confirmé, et la mention existe aussi sur le mobile.
+- [ ] Trou du filet : ce scénario prouvé rouge sur le bug non corrigé, ligne ajoutée dans `conventions/e2e.md`.
+- [ ] Fiche d'aide `Api/Mail/docs/aide/tableau-de-bord.md` mise à jour (« et un patient connu », « un document qui n'est rattaché
+      à aucun patient n'y est pas » et « “Voir les détails” n'a pas d'effet » ne sont plus vrais),
+      `python Tools/aide/aide.py check --task task-638` vert.
+- [ ] Prévention : consigne ajoutée dans `conventions/csharp.md` : une liste qui alerte sur un résultat ne l'écarte pas parce que
+      son patient est inconnu ; elle le montre et le dit.
+- [ ] `python Tools/contracts/contract_impact.py check` joué ; `client-blazor` compile avec le nouveau paquet.
+
+## Manual Test Plan
+
+Monter la task sur le poste : `/recette task-638`, boîte de test de l'humain. Le mail 8701 doit être **non lu**, et son
+document **détaché** de son patient (il a été rattaché le 2026-12-30).
+
+1. Dans weda2, ouvrir **Tableau de bord**, bloc « Résultats anormaux ». **Attendu** : le mail 8701 y est, « Patient non
+   rattaché », avec le nom du document et l'INR à 1,0 en critique. Les mails 7785, 7789, 7791 et 7797 y sont aussi, avec un nom
+   incomplet.
+2. Vérifier ces entrées. **Attendu** : ni « Appeler », ni « Email à », ni INS.
+3. Sur mobile, ouvrir **Accueil**. **Attendu** : les mêmes entrées, dans le même ordre.
+4. Toucher la ligne du 8701. **Attendu** : le message s'ouvre. Le remettre non lu, puis revenir à l'accueil : il est de nouveau
+   dans le bloc.
+5. Dans weda2, choisir « Voir les détails » sur le 7797. **Attendu** : le message s'ouvre.
+6. Rattacher à la main le document du 7797 à un dossier de test, remettre le message non lu, recharger. **Attendu** : une seule
+   entrée, sous le nom du dossier, sans la mention.
+7. Rattacher le document du 8701 au dossier du mail 8422, remettre le message non lu. **Attendu** : il quitte le bloc, comme
+   doublon déjà confirmé du même dossier.
+8. S'envoyer deux fois le même compte rendu de test critique, à l'INS valide. Lire le premier, laisser le second non lu, sans
+   répondre à « Doublon potentiel ». **Attendu** : le second est dans le bloc, « Doublon potentiel », sur le web et le mobile.
+9. L'ouvrir dans weda2, choisir « Confirmer », le remettre non lu. **Attendu** : il a quitté le bloc.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : médecine de ville (messagerie MSSanté du praticien)
+- **Vague Ségur** : hors Ségur — correction d'un affichage existant
+- **Exigences DSR honorées** : non applicable — aucune exigence visée
+- **INS** : non vérifiée par définition pour ces documents ; elle n'est ni affichée ni rendue (R4). Aucun rattachement
+  automatique, aucune fiche créée (R3)
+- **Authentification PS** : inchangée — PSC (e-CPS), niveau eIDAS substantiel
+- **Habilitations** : inchangées — verdict de l'opérateur MSSanté (règle 14), même réponse pour titulaire, délégataire et
+  membre ; les documents appartiennent à la boîte
+- **Interop CI-SIS** : inchangée — CDA et HPRIM déjà reçus et lus ; aucun échange modifié
+- **Tracé PGSSI-S** : inchangé — la lecture du tableau de bord est exemptée de trace (`TraceExempt`) ; l'ouverture du message et
+  le rattachement restent tracés au nom de la personne réelle, 3 653 jours
+- **Consentement patient** : non applicable — aucune donnée nouvelle collectée ni partagée
+- **Référentiels métier** : code d'interprétation du laboratoire (table HL7 0078), jamais déduit des bornes
+- **Hébergement HDS** : oui — données lues dans la base de la boîte, inchangée
+- **AIPD / impact RGPD** : inchangé — mêmes données, mêmes personnes
+
+## Branches
+- `api-mail` (pushed) : fix/hpf-task-638-resultats-anormaux-montrer-aussi-ceux — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-638-resultats-anormaux-montrer-aussi-ceux
+- `client-mobile` (pushed) : fix/hpf-task-638-resultats-anormaux-montrer-aussi-ceux — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-638-resultats-anormaux-montrer-aussi-ceux
+- `client-angular` (pushed, TFS) : fix/hpf-task-638-resultats-anormaux-montrer-aussi-ceux — depuis feature/nova-mss-weda-integration
+- `dtos-mss` (paresseuse) : fix/hpf-task-638-resultats-anormaux-montrer-aussi-ceux — créée par /develop depuis origin/develop au moment de toucher le contrat
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-638 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 50 s | — | — | — | — |
+| **Total cycle** | | **50 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |

@@ -2,11 +2,38 @@
 
 > **Audience** : équipes techniques (backlog, dette, revue de PR).
 > **Vue produit** : [E022-recherche-fiable.md](E022-recherche-fiable.md)
-> **Dernière mise à jour** : 2026-12-28
+> **Dernière mise à jour** : 2026-12-30
 
 ---
 
 ## Historique détaillé des changelogs
+
+### v0.6 — task-637 : un contact du carnet se trouve par son prénom et son nom, sans accents (2026-12-30)
+
+- **PRs** : api-mail [#468](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/468), client-mobile
+  [#175](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/175), client-angular
+  [13109](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13109), label `awaiting-human-merge`. Ordre de
+  merge : api-mail d'abord.
+- **NuGet** : aucun (pas de changement de contrat). Aucune migration.
+- **Origine** : épreuve du 2026-12-30, constat E9 (`Docs/audits/epreuves/2026-12-30-contacts-annuaire/rapport.md`).
+- **Cause** : le texte tapé était cherché d'un seul bloc, brut, champ par champ. « Marie Durand » n'est dans aucun champ.
+- **Correctif** :
+  - api-mail : `ContactSearch` (`ContactSearch.cs`) normalise la fiche entière en une fois (`search_normalize`) et exige chaque
+    mot (`LIKE ALL`), jokers échappés, adresse d'un seul tenant, nom et organisation en tête ;
+  - `ContactController` n'écrit plus le texte tapé dans les journaux ;
+  - clients : même règle dans `contact-search.util.ts` (filtre du carnet mobile, suggestions de rédaction des deux clients).
+- **Règle 1b** : `ContactSearchEndpointIntegrationTests`, 45 cas dont 600 tirages générés (graine 637) ; 36 rouges sur l'ancien code, dont
+  3 par le montage du test ; les autres par mutation. Quatre graines de l'épreuve et 321 cas nouveaux sans écart.
+- **Coût** (2 000 fiches, médiane) : « durand » 120 → 111 ms, « zzz » 25 → 38 ms, « cabinet » (toutes les fiches) 294 → 334 ms.
+- **Revue** : 2 reprises, sur des preuves de test (assertion visée par le rouge, scénario vérifié sur la liste du texte précédent).
+- **Tests** : api-mail 10 022 réussis, 20 sautés ; client-mobile 2 671 ; client-angular verts, rejoués après la fusion de sa branche
+  d'intégration ; e2e socle + `E2E-CONTACT-006`, parité verte.
+- **Sonar** : Quality Gate OK, 0 issue nouvelle, nouveau code couvert à 100 %, projet 97,5 %.
+- **Mutation** : 54,5 %, 4 survivants sur lignes modifiées ; le SQL n'est joué que par les tests d'intégration, hors de cette mesure.
+- **Préventions** : `conventions/csharp.md` (`texte-tape-compare-normalise` occurrence 2, `rouge-sur-l-assertion-visee`),
+  `conventions/e2e.md` (`deux-saisies-memes-attendus`, trou du filet).
+- **Limites et suites** : weda2 envoie une requête par frappe à la rédaction sans annuler la précédente
+  (`mail-compose.component.ts:1146`) ; `HelpEndpointIntegrationTests.NothingOfTheQuestionNorOfTheAnswer…` instable. Sans task à ce jour.
 
 ### v0.5 — task-629 : De, À, Objet et patient ignorent accents, casse et espaces en trop (2026-12-28)
 

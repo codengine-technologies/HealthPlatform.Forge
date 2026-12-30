@@ -1,0 +1,163 @@
+using System.Net;
+using HealthPlatform.Dtos.Mss;
+using mss.mail.integration.tests.Api;
+using mss.mail.integration.tests.Fixtures;
+using Xunit;
+
+namespace Epreuves;
+
+/// <summary>
+/// Épreuve « contacts-annuaire » du 2026-12-30, règle R7 : vraie route de recherche, faux annuaire fidèle (task-386).
+/// L'attendu vient du monde généré, jamais du moteur de recherche.
+/// </summary>
+[Collection(DirectoryRedisCollection.Name)]
+public sealed class EpreuveAnnuaire(DirectoryRedisFixture redis)
+{
+    private sealed record Lieu(string Id, string Nom, string CodePostal, string Ville);
+
+    private sealed record Activite(Lieu? Lieu, string? Bal);
+
+    private sealed record Praticien(string Id, string Rpps, string Nom, string Prenom, string Specialite, string? Bal, List<Activite> Activites)
+    {
+        public HashSet<string> Bals => [.. Activites.Select(a => a.Bal).Append(Bal).OfType<string>()];
+    }
+
+    private static readonly string[] Noms = ["DUPONT", "DUPRE", "DUPUIS", "MARTIN", "MARTINEZ", "LE GOFF"];
+    private static readonly string[] Prenoms = ["Anne", "Annie", "Marc", "Paul", "Lea"];
+    private static readonly string[] Specialites = ["SM04", "SM26", "SM54"];
+
+    [Fact]
+    public async Task Epreuve_Annuaire() => await new Epreuve("annuaire").JouerAsync(async cas =>
+    {
+        var lieux = Enumerable.Range(0, cas.Hasard.Next(2, 7)).Select(i =>
+        {
+            var (cp, ville) = cas.Parmi(("18000", "Bourges"), ("18200", "Saint-Amand"), ("75020", "Paris"));
+            return new Lieu($"o{i}", cas.Parmi("Centre hospitalier", "Cabinet", "Clinique") + cas.Parmi(" des Lilas", " du Val", " Bourges"), cp, ville);
+        }).ToArray();
+        var monde = Enumerable.Range(0, cas.Hasard.Next(5, 40)).Select(i => new Praticien($"p{i}", "10" + (100000000 + cas.Hasard.Next(800000) * 1000 + i), cas.Parmi(Noms), cas.Parmi(Prenoms), cas.Parmi(Specialites),
+            cas.Hasard.Next(2) == 0 ? $"fiche{i}@essai.test" : null,
+            [.. Enumerable.Range(0, cas.Hasard.Next(0, 4)).Select(j => new Activite(cas.Hasard.Next(6) == 0 ? null : cas.Parmi(lieux), cas.Hasard.Next(2) == 0 ? $"act{i}-{j}@essai.test" : null))])).ToList();
+        var panne = cas.Hasard.Next(6) == 0 ? cas.Parmi("Organization", "Practitioner", "_page") : null;
+        await using var h = await DirectorySearchHarness.StartAsync(redis, a =>
+        {
+            foreach (var l in lieux) { a.AddOrganization(l.Id, l.Nom, l.CodePostal, l.Ville); }
+            foreach (var p in monde)
+            {
+                a.AddPractitioner(p.Id, p.Rpps, p.Nom, p.Prenom, p.Specialite, p.Bal);
+                foreach (var x in p.Activites) { a.AddRole(p.Id, x.Lieu?.Id, x.Bal); }
+            }
+
+            if (panne is not null) { a.FailWhen(appel => appel.Resource == panne, HttpStatusCode.GatewayTimeout); }
+        }, o => { if (cas.Hasard.Next(3) == 0) { (o.PageSize, o.MaxPractitionerPages, o.MaxOrganizationPages) = (cas.Parmi(3, 10), cas.Parmi(2, 50), cas.Parmi(1, 50)); } });
+
+        for (var n = 0; n < 8; n++) { await ChercherAsync(cas, h, monde, lieux, panne); }
+        h.Annuaire.AssertNoForbiddenCall();
+    });
+
+    private static async Task ChercherAsync(Cas cas, DirectorySearchHarness h, List<Praticien> monde, Lieu[] lieux, string? panne)
+    {
+        var q = new Dictionary<string, object> { ["pageSize"] = cas.Parmi(50, 200, 5) };
+        var cible = cas.Parmi(monde.ToArray());
+        var tests = new List<Func<Praticien, bool>>();
+        var formes = new List<string>();
+        var parQui = cas.Hasard.Next(4);
+        var parRpps = parQui == 0;
+        if (parRpps)
+        {
+            var (ecrit, forme) = cas.Parmi((cible.Rpps, "RPPS"), (cible.Rpps.Insert(2, " ").Insert(6, " "), "RPPS avec espaces"), ("8" + cible.Rpps, "RPPS sur 12 chiffres"),
+                (cible.Rpps.Insert(5, "."), "RPPS avec point"), ("" + cible.Rpps[..10], "RPPS incomplet"));
+            q["rpps"] = ecrit;
+            formes.Add(forme);
+            var num = forme == "RPPS incomplet" ? "aucun" : cible.Rpps;
+            tests.Add(p => p.Rpps == num);
+        }
+
+        if (parQui is 1 or 2 || (parRpps && cas.Hasard.Next(2) == 0))
+        {
+            var nom = cas.Hasard.Next(2) == 0 ? cible.Nom : cible.Nom[..5].ToLowerInvariant();
+            q["lastName"] = nom;
+            formes.Add("nom");
+            tests.Add(p => p.Nom.StartsWith(nom, StringComparison.OrdinalIgnoreCase));
+            if (cas.Hasard.Next(3) == 0)
+            {
+                q["firstName"] = cible.Prenom;
+                formes.Add("prénom");
+                tests.Add(p => p.Prenom.StartsWith(cible.Prenom, StringComparison.OrdinalIgnoreCase));
+            }
+        }
+
+        if (parQui == 3 || cas.Hasard.Next(4) == 0)
+        {
+            q["specialtyCode"] = cible.Specialite;
+            formes.Add("spécialité");
+            tests.Add(p => p.Specialite == cible.Specialite);
+        }
+
+        var lieu = cible.Activites.Select(a => a.Lieu).FirstOrDefault(l => l is not null) ?? cas.Parmi(lieux);
+        var surLieu = new List<Func<Lieu, bool>>();
+        if (parQui == 3 || cas.Hasard.Next(3) == 0)
+        {
+            var (ecrit, forme, attendu) = cas.Parmi<(string, string, string)>((lieu.CodePostal, "code postal", lieu.CodePostal), (lieu.CodePostal[..2], "département", lieu.CodePostal[..2]),
+                (lieu.CodePostal.Insert(2, " "), "code postal avec espace", lieu.CodePostal), ("F-" + lieu.CodePostal, "code postal précédé de F-", lieu.CodePostal));
+            if (cas.Hasard.Next(3) == 0)
+            {
+                q["city"] = lieu.Ville;
+                formes.Add("ville");
+                surLieu.Add(l => l.Ville.StartsWith(lieu.Ville, StringComparison.OrdinalIgnoreCase));
+            }
+            else
+            {
+                q["postalCode"] = ecrit;
+                formes.Add(forme);
+                surLieu.Add(l => l.CodePostal.StartsWith(attendu, StringComparison.Ordinal));
+            }
+        }
+
+        if (cas.Hasard.Next(4) == 0)
+        {
+            var org = lieu.Nom.Split(' ')[0];
+            q["organizationName"] = org;
+            formes.Add("organisation");
+            surLieu.Add(l => l.Nom.StartsWith(org, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (surLieu.Count > 0) { tests.Add(p => p.Activites.Any(a => a.Lieu is { } l && surLieu.All(t => t(l)))); }
+        if (cas.Hasard.Next(2) == 0)
+        {
+            q["hasMssAddress"] = true;
+            tests.Add(p => p.Bals.Count > 0);
+        }
+
+        var r = await h.SearchAsync(q);
+        var mal = formes.Where(f => f.StartsWith("RPPS ", StringComparison.Ordinal) || f is "code postal avec espace" or "code postal précédé de F-").ToList();
+        var genre = mal.Count > 0 ? string.Join(" + ", mal) + (formes.Count > mal.Count ? ", avec d'autres critères" : ", seul") : panne is not null ? "annuaire en panne partielle" : "critères bien écrits";
+        cas.Histoire.Clear();
+        cas.Raconter($"cherché : {string.Join(", ", q.Select(x => $"{x.Key}={x.Value}"))}{(panne is null ? "" : $" ; panne sur {panne}")} => {(int)r.Status} {r.Outcome}, {r.Practitioners.Count} résultat(s)");
+        if (r.Status == HttpStatusCode.BadRequest)
+        {
+            cas.Verifier("R7", mal.Count > 0 && r.Problem.TryGetProperty("detail", out var d) && !string.IsNullOrWhiteSpace(d.GetString()), genre + " : refusé", () => r.Body);
+            return;
+        }
+
+        if (r.Status == HttpStatusCode.ServiceUnavailable && panne is not null)
+        {
+            cas.Verifier("R7", true, "", () => "");
+            return;
+        }
+
+        if (!cas.Verifier("R7", r.Status == HttpStatusCode.OK, genre + " : erreur", () => r.Body)) { return; }
+        var attendus = monde.Where(p => tests.All(t => t(p))).ToList();
+        var rendus = r.Practitioners.Select(p => monde.Single(m => m.Id == p.SourceId)).ToList();
+        cas.Verifier("R7", rendus.All(attendus.Contains) && rendus.Distinct().Count() == rendus.Count, genre + " : critère ignoré, praticiens en trop",
+            () => $"{rendus.Count(p => !attendus.Contains(p))} praticien(s) hors critères sur {rendus.Count}, aucun message");
+        if (r.Outcome != "complete") { return; }
+        cas.Verifier("R7", attendus.All(rendus.Contains), genre + " : praticien absent d'une réponse dite complète",
+            () => $"{attendus.Count(p => !rendus.Contains(p))} manquant(s) sur {attendus.Count}");
+        var pivot = formes.Contains("RPPS") || formes.Contains("RPPS sur 12 chiffres") || q.ContainsKey("lastName") ? "par nom ou RPPS" : "par lieu ou organisation";
+        foreach (var p in r.Practitioners)
+        {
+            var vrai = monde.Single(m => m.Id == p.SourceId).Bals;
+            if (!cas.Verifier("R7", vrai.SetEquals(p.Emails), $"recherche {pivot} : adresses manquantes, réponse dite complète", () => $"{p.LastName} {p.SourceId} : {string.Join(',', p.Emails)} au lieu de {string.Join(',', vrai)}")) { break; }
+        }
+    }
+}

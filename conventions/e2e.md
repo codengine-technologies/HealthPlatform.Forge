@@ -1350,6 +1350,15 @@ task de stabilisation proposée)*
 |---|---|---|---|
 | rédaction — corriger l'orthographe, appliquer, envoyer (E2E-COMPOSE-002), `Client/Angular/front/e2e/mss-e2e/specs/live-ai.e2e.ts` | angular | task-350 | 2026-10-09 (choix de l'humain, `questions/task-356.md` ; rouge aux deux essais sur deux runs de task-356). task-506 (2026-12-10) : **62 jours**, verte, task-350 archivée → **à retirer**, signalé en tête du `## E2E log`. task-519 (2026-12-11) : **63 jours**, verte, toujours à retirer. Au 21 décembre 2026 (task-580), **73 jours**, toujours présente hors socle, retrait réservé à l’humain. |
 
+### deux-saisies-memes-attendus — La seconde saisie se vérifie sur la liste de la première
+- **Piège** : un test tape deux textes de suite dans un champ à suggestions, avec les mêmes attendus. La liste du premier texte reste
+  affichée pendant la frappe et la requête du second : les attendus sont déjà vrais, et le second texte n'est jamais vérifié.
+- **Consigne** : entre les deux, taper un texte que rien ne porte et attendre que la liste se vide. Une boucle `for` sur des textes est le
+  signe à chercher.
+- **Preuve** : E2E-CONTACT-006 v1. Réponse vide simulée pour le seul second texte : rouge sur les deux clients.
+- **Origine** : task-637 (revue anticipée B2)
+- **Occurrences** : 1
+
 ## Trous du filet
 
 *(un bug visible du médecin que `/e2e` n'a pas attrapé ; la task de correction ajoute le
@@ -1357,6 +1366,7 @@ scénario qui l'aurait attrapé, prouvé rouge sur le bug)*
 
 | Bug | Trouvé par | Scénario ajouté / durci | Task |
 |---|---|---|---|
+| Carnet : « lefevre » ne trouvait pas Lefèvre, et le nom suivi du prénom ne trouvait personne, ni dans le carnet, ni parmi les destinataires proposés | campagne `/epreuve` du 2026-12-30 (contacts et annuaire), non vu par `/e2e` : les parcours cherchaient « robert », un seul mot sans accent | **E2E-CONTACT-006 v1** sur les deux clients : contact au nom et au prénom accentués, cherché par « nom prénom » sans accents dans le carnet (un seul contact reste), puis proposé en rédaction avec sa seule adresse par défaut, l'autre adresse portant le nom tapé. Carnet et rédaction vus rouges séparément, sur les deux clients | task-637 |
 | La notification « biologie anormale » n'était **jamais envoyée** : réglage, filtre et affichage existaient, sans aucun émetteur. Un résultat signalé arrivait comme un message ordinaire, ou sans avis du tout | écriture de la fiche d'aide (task-630), non vu par `/e2e` : E2E-LIVE-001 remettait un compte rendu signalé « L » et **affirmait l'avis ordinaire**, donc figeait le défaut en attendu | **E2E-LIVE-002 v1** sur les deux clients (un résultat normal puis un résultat signalé, chacun son avis), et **E2E-LIVE-001 v2** (son compte rendu est signalé). Vu rouge sur les deux clients sans le classement serveur. **Consigne** : un parcours de notification affirme **quel** avis arrive pour la donnée remise, et lit d'abord ce que cette donnée porte | task-635 |
 | Des mots avec un critère (« Non lus », « Avec pièce jointe », une période) répondaient **« Aucun résultat »** pour un message ancien : seuls les messages les plus récents du critère étaient regardés. Sur weda2, « Voir plus » répétait un message et en sautait un autre | campagne `/epreuve` du 2026-12-27 (constats E1 et E7), non vu par `/e2e` : la boîte seedée tient sous la limite (10 fois la page). Une page d'**un** résultat (`pageSize` sur weda2, `maxResults` réduit dans la requête sur mobile) passe au-dessus sans remplir la boîte | **E2E-SEARCH-017 v1** sur les deux clients, **E2E-SEARCH-018 v1** (Angular requis, mobile non-applicable : pas de sélection de tous les résultats). Vus rouges sur l'ancien code : le message ancien absent des résultats, et « Voir plus » qui n'ajoute rien à la 3ᵉ page | task-628 |
 | Recherche : le champ Objet « resultat » ne trouvait pas « Résultat », et un espace en trop rendait zéro message ; De et À / Cc avaient le même défaut | campagne `/epreuve` du 2026-12-27 (constat E2), non vu par `/e2e` : les parcours tapaient sans accent dans la recherche principale, mais aucun ne tapait un **critère** du formulaire (Objet, De, À / Cc) | **E2E-SEARCH-019 v1** sur les deux clients : l'objet accentué d'un message du seed, tapé sans accent ni majuscule, puis avec un double espace. **Consigne** : une règle de lecture du texte tapé (accents, casse, espaces) se prouve sur **chaque champ** où le médecin tape, pas sur la seule recherche principale | task-629 |
