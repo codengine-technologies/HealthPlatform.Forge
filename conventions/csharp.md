@@ -4802,3 +4802,21 @@ Un attribut `[EnableRateLimiting]` est un comportement atteignable par un endpoi
 - Le test lit : N réponses 200, puis 429 en `problem+json` avec `Retry-After`, et **aucun appel** au fournisseur coûteux.
 - Ajouter l'action à `SensitiveRateLimitBindingTests`.
 - Dire dans le journal ce que voit la personne **sur chaque client** : `client-mobile` attend `Retry-After` puis rejoue une fois, weda2 non.
+
+---
+
+## liste-qui-alerte-montre-l-incertain — une liste qui alerte sur un résultat ne l'écarte pas parce qu'elle doute
+
+**Occurrences : 1** (task-638 — « Résultats anormaux » filtrait `PatientId != null` : cinq résultats critiques, dont l'identité n'était pas
+sûre, n'étaient montrés nulle part sur l'accueil. Une copie seulement **signalée** comme doublon disparaissait aussi, sur la foi d'un
+signalement automatique.)
+
+**Consignes** :
+- Une liste qui **alerte** (résultat anormal, critique, urgent) ne filtre jamais sur une donnée incertaine : patient inconnu, doublon non
+  confirmé, analyse partielle. Elle montre l'entrée et **dit** ce qui manque. Seule une décision du médecin l'en retire.
+- La donnée non vérifiée voyage dans un champ **distinct** (`DocumentPatientLastName`), jamais dans celui de la fiche : un client déjà
+  installé la présenterait comme sûre. Aucune coordonnée non vérifiée (INS, téléphone, adresse) ne sort.
+- Une ligne sans patient a sa propre clé (`DocumentId`) : `message + patient` se répète.
+- Ne pas changer pour cela le prédicat partagé `ActiveMedicalDocuments.Of` : la fiche du patient et « Bio à acquitter » gardent le leur.
+
+**Preuve** : `UnattachedAbnormalResultsEndToEndTests`, rouges avec `PatientId != null` remis, et avec `OfAlerts` ramené à `Of`.

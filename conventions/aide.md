@@ -213,3 +213,11 @@ scenarios: {E2E-BIO-001: 5}
   Après une fusion qui apporte des fiches, refaire cette recherche ; deux fiches aux mêmes scénarios se fondent en une. Comparer aussi
   les fiches voisines : la revue a trouvé six contradictions entre les deux lots, dont une sur l'envoi à un patient.
 - **Origine** : task-633, synchronisation 1. **Occurrences** : 1
+
+### exception-qui-efface-la-regle — « Non » devenu « Une seule » faisait inventer le geste sur le mobile
+- **Piège** : la fiche des doublons répondait « Non, seulement sur le web ». L'ajout d'une mention visible sur le mobile a remplacé ce
+  « Non » par l'exception. L'IA décrivait alors le nettoyage sur le mobile, où il n'existe pas : 3 réponses fausses sur 3, contre 3
+  justes avec l'ancienne fiche.
+- **Consigne** : garder la règle en tête de réponse, puis l'exception. Un geste propre à une application le dit sous **son** sous-titre
+  (« Sur le web seulement »), pas seulement en tête de fiche. Rejouer aussi les anciennes questions de la fiche, pas les nouvelles seules.
+- **Origine** : task-638 (`help-eval`, question 632-44). **Occurrences** : 1
