@@ -270,6 +270,21 @@ nettoyage de plus.
 - Anomalie d'outillage au `/start` : `pull.sh` n'a pas mis à jour le plan de contrôle, bloqué par sa propre mesure dans
   `metrics/timings.jsonl` ; la task n'est devenue visible qu'après `lane.sh claim`.
 
+### Reprise 1 après /review
+- Commits : client-mobile `4033af8`, client-angular `d43c7244`, api-mail `a33ba477` (fiche d'aide seule).
+- **B1** : un message rouvert était dit « traité par … » dans la phrase d'attribution. Désormais « Attribué à X par Y le … », ou « Attribué par Y le … » quand la liste montre déjà la personne (web). Tests : `mail-assignment.util.spec.ts` (web et mobile, le second créé), `mail-detail.ring.spec.ts` (web). Rouges sur l'ancien code (2 web, 1 mobile).
+- **S1** : en-tête web « reçu le … » lu par `formatServerInstant`. `mail-detail.header.spec.ts`, rouge sur l'ancien code à l'heure de Paris (09:30 au lieu de 10:30).
+- **S2** : reformatages sans rapport retirés.
+- **S3** : E2E-BIO-013 (web) mesure la carte rouverte : 320 px au plus, rien ne dépasse, le texte suit la puce. Vert, puis rouge quand le retour à la ligne est retiré de la feuille de style.
+- **S4** : un message rouvert reste dans « Pour moi ». `mail-handling.service.spec.ts` (web), `mail-state.for-me.spec.ts` (mobile), rouges sur l'ancien code.
+- **S5** : le détail mobile lit `isMailHandled` ; ni « Traité par » ni « Remettre à traiter » sur un message rouvert. `mail-detail.handling.spec.ts`, rouge sur l'ancien code.
+- **S6** : fiche corrigée, « Si le bouton « Rouvrir » est affiché ».
+- Validation : web suite complète et build verts, mobile 2 667 tests et build verts, api-mail build et 26 tests des fiches verts (aucun code changé, suite complète non rejouée et vert non marqué), E2E-BIO-013 vert sur les deux clients. Le premier tir mobile avait un rouge dans `mail-compose` (transfert, case « message d'origine »), hors de ce diff et vert au second tir : test instable, cause non cherchée.
+- Prévention : `conventions/angular.md`, `etat-traite-brut`.
+- frontend-design : appliqué (phrase d'attribution).
+- Aide : fiche mise à jour (`biologie-acquitter-un-resultat.md`).
+- Serena : non utilisé pour cette reprise, git grep.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -309,6 +324,6 @@ Aide : fiche mise à jour (`biologie-acquitter-un-resultat.md`, `message-traiter
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 51 s | — | — | — | — |
-| /develop | ok | 1 h 01 min | 5 (2 min 38 s) | 10 (21 min 55 s) | — | api-mail 1B/5T, client-mobile 3B/2T, client-angular 1B/3T |
+| /develop | ok | 12 min 41 s | 7 (3 min 43 s) | 13 (26 min 57 s) | — | api-mail 1B/5T, client-mobile 4B/4T, client-angular 2B/4T, reprise 1 |
 | /review-code | changes | 4 min 33 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 07 min** | **5 (2 min 38 s)** | **10 (21 min 55 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **18 min 06 s** | **7 (3 min 43 s)** | **13 (26 min 57 s)** | **0 (0.0 s)** | |
