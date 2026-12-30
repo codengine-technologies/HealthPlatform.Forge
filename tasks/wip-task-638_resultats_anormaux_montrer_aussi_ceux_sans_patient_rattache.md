@@ -1,6 +1,7 @@
 # task-638 — [BUG] Un résultat critique sans patient rattaché n'apparaît pas dans « Résultats anormaux »
 
 **Repos**: api-mail, dtos-mss, client-mobile, client-angular
+**Reprises**: 1
 **Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Type**: fix
@@ -259,6 +260,37 @@ document **détaché** de son patient (il a été rattaché le 2026-12-30).
   corrigée, question juste 3 fois sur 3, consigne ajoutée à `conventions/aide.md`. Les 7 autres ne portent pas sur ces fiches.
 - api-mail : suite complète verte en Release (432 + 790 + 5 267 + 1 600 + 1 906 d'intégration, 18 ignorés). Une fiche d'aide corrigée ensuite : solution recompilée, projets application et api rejoués, verts.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : `reviewer`. Serena : utilisé (7 recherches), complété par git grep. Code relu : api-mail 01ddc388, client-mobile 45bc9c55,
+client-angular 064a60e1, dtos-mss 30b7b55f.
+
+- Contrat : aucun impact pour api-mcp, client-mobile et client-angular.
+- Aide : fiche mise à jour (`tableau-de-bord.md`, `documents-doublons-et-versions.md`), inexacte sur le web à cause de B1.
+- Règle 1b : chaque comportement a son test d'intégration vu rouge, sauf S2 (preuve non consignée) et A1 (cas non testé).
+
+#### À corriger par la reprise
+
+- **B1 (bloquant)** — web, `abnormal-biology-widget.component.ts` `viewEmail` : la fenêtre en lecture seule ne montre ni la biologie,
+  ni le patient, ni « Rattacher », ni « Confirmer / Rejeter », et marque le message lu, donc l'entrée disparaît. Le médecin ne peut
+  pas faire ce que la task promet. Ouvrir le vrai message (`/messagerie/mail?folder=INBOX&uid=…`), retirer l'extraction de
+  `mail-preview-modal`, corriger la fiche et la question 632-62.
+- **S1** — E2E-BIO-012 web : lire l'onglet Biologie et la valeur dans le message ouvert, et l'absence de lien d'appel.
+- **S2** — preuve par mutation à consigner pour message lu, document retiré et valeur non signalée.
+- **S4** — boutons « Voir les détails » : même nom accessible pour toutes les entrées.
+- **A1, test seul** — copie confirmée quand l'original et la copie sont sans patient : écrire le test du choix actuel et le dire dans la fiche.
+- S3 (focus perdu à la fermeture) : sans objet si la fenêtre disparaît.
+
+#### Arbitrage humain
+
+- **A1** — R9 dit « dans le même dossier ». Original et copie sans patient n'ont pas de dossier. Recommandation : garder la copie
+  confirmée masquée, puisque le médecin a dit que c'était le même document.
+- **A2** — client-blazor : `@key="patient.EmailUid"` peut se répéter pour deux entrées d'un même message, et faire échouer le bloc. Le
+  défaut est antérieur, la task le rend plus fréquent. Le dépôt ne compile plus avec les paquets récents depuis task-530.
+  Recommandation : accepter l'écart ici, et décider du sort de client-blazor dans une task à part.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-638 --sync` — ne pas éditer à la main)*
@@ -267,6 +299,7 @@ document **détaché** de son patient (il a été rattaché le 2026-12-30).
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | — |
 | /develop | ok | 48 min 57 s | 17 (3 min 00 s) | 11 (21 min 18 s) | — | dtos-mss 1B/0T, api-mail 10B/7T, client-mobile 2B/2T, client-angular 2B/2T, client-blazor 2B/0T |
-| **Total cycle** | | **49 min 48 s** | **17 (3 min 00 s)** | **11 (21 min 18 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 08 s | — | — | — | reprise 1 |
+| **Total cycle** | | **52 min 56 s** | **17 (3 min 00 s)** | **11 (21 min 18 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×2 (42 s), nuget-wait ×1 (26 s), restore ×2 (13 s)
