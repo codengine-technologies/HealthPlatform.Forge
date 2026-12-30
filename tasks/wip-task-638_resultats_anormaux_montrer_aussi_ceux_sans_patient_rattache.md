@@ -383,6 +383,60 @@ Relecteur : `reviewer`. Serena : utilisé (4 recherches), complété par git gre
 | Duplication | 0,3 % | 0,3 % | 0 pt |
 | Reliability / Security / Maintainability | A/A/A | A/A/A | → |
 
+## Mutation log
+
+**Mutation : 60,0 %** — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `e9c18840` (base `origin/develop`)
+- Projets de tests : `mss.mail.infrastructure.tests` (entier). Tests d'intégration non joués
+- Code muté : les méthodes que le correctif touche, pas le reste des fichiers
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 81 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Infrastructure/Repositories/MailDb/ActiveMedicalDocuments.cs` | 26 | 7 | 0 | 78,8 % | 5 |
+| `src/Infrastructure/Repositories/MailDb/BiologyRepository.cs` | 72 | 47 | 3 | 59,0 % | 23 |
+| `src/Infrastructure/Repositories/MailDb/MailRepository.cs` | 1 | 3 | 1 | 20,0 % | 0 |
+| `src/Infrastructure/Repositories/MailDb/PatientRepository.cs` | 0 | 0 | 5 | 0,0 % | 0 |
+
+### Survivants sur les lignes modifiées
+
+Changements non vus par `mss.mail.infrastructure.tests`, chacun joué contre le seul projet de tests de sa couche. Un test d'intégration peut les voir : il n'est pas joué ici.
+
+| Site | Statut | Mutateur | Avant → après |
+|---|---|---|---|
+| `src/Infrastructure/Repositories/MailDb/ActiveMedicalDocuments.cs:33` | Survived | Logical mutation | `…== null \|\| !md.DuplicateConfirmed` → `…== null && !md.DuplicateConfirmed` |
+| `src/Infrastructure/Repositories/MailDb/ActiveMedicalDocuments.cs:74` | Survived | Logical mutation | `…!= null && d.DuplicateOf.Mail != null` → `…!= null \|\| d.DuplicateOf.Mail != null` |
+| `src/Infrastructure/Repositories/MailDb/ActiveMedicalDocuments.cs:76` | Survived | Equality mutation | `d.DuplicateOf.Mail.FolderPath == null` → `d.DuplicateOf.Mail.FolderPath != null` |
+| `src/Infrastructure/Repositories/MailDb/ActiveMedicalDocuments.cs:79` | Survived | Logical mutation | `…derPath && MailFolderNamingRule.SelfAc…` → `…derPath \|\| MailFolderNamingRule.Self…` |
+| `src/Infrastructure/Repositories/MailDb/ActiveMedicalDocuments.cs:79` | Survived | Equality mutation | `f.Path == d.DuplicateOf.Mail.FolderPath` → `f.Path != d.DuplicateOf.Mail.FolderPath` |
+| `src/Infrastructure/Repositories/MailDb/BiologyRepository.cs:227` | Survived | Logical mutation | `…nfirmed && signalled.Any(s => s.Id == …` → `…nfirmed \|\| signalled.Any(s => s.Id =…` |
+| `src/Infrastructure/Repositories/MailDb/BiologyRepository.cs:227` | Survived | Logical mutation | `…!= null && !d.DuplicateConfirmed` → `…!= null \|\| !d.DuplicateConfirmed` |
+| `src/Infrastructure/Repositories/MailDb/BiologyRepository.cs:227` | Survived | Equality mutation | `d.DuplicateOfId != null` → `d.DuplicateOfId == null` |
+| `src/Infrastructure/Repositories/MailDb/BiologyRepository.cs:227` | Survived | LogicalNotExpression to un-LogicalNotExpression mutation | `!d.DuplicateConfirmed` → `d.DuplicateConfirmed` |
+| `src/Infrastructure/Repositories/MailDb/BiologyRepository.cs:227` | Survived | Linq method mutation (Any() to All()) | `signalled.Any` → `signalled.All` |
+| `src/Infrastructure/Repositories/MailDb/BiologyRepository.cs:227` | Survived | Equality mutation | `s.Id == d.Id` → `s.Id != d.Id` |
+| `src/Infrastructure/Repositories/MailDb/BiologyRepository.cs:230` | Survived | String mutation | `string.Empty` → `"Stryker was here!"` |
+| `src/Infrastructure/Repositories/MailDb/BiologyRepository.cs:231` | Survived | Null coalescing mutation (remove left) | `b.Section ?? string.Empty` → `string.Empty` |
+| `src/Infrastructure/Repositories/MailDb/BiologyRepository.cs:232` | Survived | Null coalescing mutation (remove left) | `b.PrimaryValue ?? string.Empty` → `string.Empty` |
+| `src/Infrastructure/Repositories/MailDb/BiologyRepository.cs:232` | Survived | String mutation | `string.Empty` → `"Stryker was here!"` |
+| `src/Infrastructure/Repositories/MailDb/BiologyRepository.cs:233` | Survived | Null coalescing mutation (remove left) | `b.PrimaryUnit ?? string.Empty` → `string.Empty` |
+| `src/Infrastructure/Repositories/MailDb/BiologyRepository.cs:234` | Survived | Null coalescing mutation (remove left) | `b.PrimaryMinValue ?? string.Empty` → `string.Empty` |
+| `src/Infrastructure/Repositories/MailDb/BiologyRepository.cs:235` | Survived | Null coalescing mutation (remove left) | `b.PrimaryMaxValue ?? string.Empty` → `string.Empty` |
+| `src/Infrastructure/Repositories/MailDb/BiologyRepository.cs:236` | Survived | String mutation | `string.Empty` → `"Stryker was here!"` |
+| `src/Infrastructure/Repositories/MailDb/BiologyRepository.cs:265` | NoCoverage | Statement mutation | `continue;` → `;` |
+| `src/Infrastructure/Repositories/MailDb/BiologyRepository.cs:289` | Survived | Conditional (true) mutation | `first.PatientId is null ? first.Written…` → `(true?first.Written.LastName :null)` |
+| `src/Infrastructure/Repositories/MailDb/BiologyRepository.cs:289` | Survived | Conditional (false) mutation | `first.PatientId is null ? first.Written…` → `(false?first.Written.LastName :null)` |
+| `src/Infrastructure/Repositories/MailDb/BiologyRepository.cs:289` | Survived | Equality mutation | `first.PatientId is null` → `first.PatientId is not null` |
+| `src/Infrastructure/Repositories/MailDb/BiologyRepository.cs:290` | Survived | Conditional (true) mutation | `first.PatientId is null ? first.Written…` → `(true?first.Written.FirstName :null)` |
+| `src/Infrastructure/Repositories/MailDb/BiologyRepository.cs:290` | Survived | Conditional (false) mutation | `first.PatientId is null ? first.Written…` → `(false?first.Written.FirstName :null)` |
+| `src/Infrastructure/Repositories/MailDb/BiologyRepository.cs:290` | Survived | Equality mutation | `first.PatientId is null` → `first.PatientId is not null` |
+| `src/Infrastructure/Repositories/MailDb/BiologyRepository.cs:292` | Survived | Linq method mutation (Min() to Max()) | `entry.Min` → `entry.Max` |
+| `src/Infrastructure/Repositories/MailDb/BiologyRepository.cs:319` | Survived | Block removal mutation | `{ return new EntryKey(row.MailId, row.P…` → `{}` |
+
+Autres survivants (reste des méthodes touchées) : 38.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-638 --sync` — ne pas éditer à la main)*
@@ -393,6 +447,7 @@ Relecteur : `reviewer`. Serena : utilisé (4 recherches), complété par git gre
 | /develop | ok | 2 min 45 s | 20 (3 min 28 s) | 14 (37 min 21 s) | — | dtos-mss 1B/0T, api-mail 11B/8T, client-mobile 2B/2T, client-angular 4B/4T, client-blazor 2B/0T |
 | /review-code | ok | 2 min 14 s | — | — | — | — |
 | /sonar | ok | 18 min 08 s | 1 (1 min 01 s) | 5 (16 min 26 s) | 3 (56 s) | 1 itération(s), api-mail 1B/5T |
-| **Total cycle** | | **23 min 59 s** | **21 (4 min 30 s)** | **19 (53 min 47 s)** | **3 (56 s)** | |
+| /mutation | ok | 1 min 31 s | — | — | — | mutation ×1 (1 min 21 s) |
+| **Total cycle** | | **25 min 30 s** | **21 (4 min 30 s)** | **19 (53 min 47 s)** | **3 (56 s)** | |
 
 Autres commandes mesurées : lint ×2 (42 s), nuget-wait ×1 (26 s), restore ×2 (13 s)
