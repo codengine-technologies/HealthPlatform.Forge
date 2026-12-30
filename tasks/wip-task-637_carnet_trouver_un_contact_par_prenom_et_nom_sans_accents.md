@@ -1,6 +1,7 @@
 # task-637 — [BUG] « Marie Durand » ne trouve personne dans le carnet de contacts
 
 **Repos**: api-mail, client-mobile, client-angular
+**Reprises**: 1
 **Couloir**: forge-1
 **Dependencies**: aucune
 **Type**: fix
@@ -225,6 +226,26 @@ tests d'api-mail, étrangers à la task, sont tombés une fois puis ont été re
 
 Vert marqué sur les trois dépôts (`green.py mark`).
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : `reviewer`. Serena : utilisé (4 recherches). Code : api-mail `10444daa`, client-mobile `2151a0b`, client-angular `a4c0cf35`.
+Contrats : aucun impact (api-mcp, client-mobile, client-angular). Aide : fiche mise à jour (contacts), relue contre le diff : exacte.
+Règle 1b : R1 à R5 et R7 prouvés par `ContactSearchEndpointIntegrationTests` (rouge sur l'ancien code ou par mutation) ; R6 par les
+tests unitaires des clients. R8 : test présent, preuve rouge manquante (B1).
+
+#### À corriger par la reprise
+- **B1 (bloquant)** : `TheTypedText_IsNeverWrittenInTheLogs` était rouge sur l'ancien code parce qu'aucune fiche n'était trouvée, pas à
+  cause du journal. Remettre le texte tapé dans la ligne de journal, voir échouer l'assertion sur les journaux, retirer, consigner.
+- **S1** : les deux clients ne ramènent pas `ı ð þ ħ ŋ` comme la base (« yildiz » ne trouve pas Yıldız sur le mobile).
+- **S2** : à la rédaction, E2E-CONTACT-006 ne peut pas révéler une régression de R6. Mettre `lefevre` dans l'adresse non désignée et
+  taper aussi « lefevre » seul.
+- **S3** : ligne Serena du `## Develop log` sans raison.
+
+#### Arbitrage humain
+Aucun.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-637 --sync` — ne pas éditer à la main)*
@@ -233,4 +254,5 @@ Vert marqué sur les trois dépôts (`green.py mark`).
 |---|---|---|---|---|---|---|
 | /start | ok | 55 s | — | — | — | — |
 | /develop | ok | 1 h 02 min | 4 (2 min 33 s) | 14 (31 min 03 s) | — | api-mail 1B/5T, client-mobile 1B/5T, client-angular 2B/4T |
-| **Total cycle** | | **1 h 02 min** | **4 (2 min 33 s)** | **14 (31 min 03 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 3 min 38 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 06 min** | **4 (2 min 33 s)** | **14 (31 min 03 s)** | **0 (0.0 s)** | |
