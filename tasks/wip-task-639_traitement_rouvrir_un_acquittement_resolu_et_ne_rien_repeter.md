@@ -204,3 +204,22 @@ Monter la task sur le poste : `/recette task-639`, avec un message de test qui p
 - **Référentiels métier** : code d'interprétation du laboratoire (table HL7 0078), jamais déduit des bornes
 - **Hébergement HDS** : oui — données de la boîte, stockage inchangé
 - **AIPD / impact RGPD** : inchangé — mêmes données, mêmes personnes
+
+## Branches
+
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-636-… (task-636 en archived-) → develop @2ab636e0 ;
+> `client-mobile` fix/hpf-task-636-… (task-636 en archived-) → develop @22d4ea80 ;
+> `client-angular` fix/hpf-task-636-… (task-636 en archived-) → feature/nova-mss-weda-integration @1c5ae765.
+
+- `api-mail` (pushed) : fix/hpf-task-639-traitement-rouvrir-un-acquittement
+- `client-mobile` (pushed) : fix/hpf-task-639-traitement-rouvrir-un-acquittement
+- `client-angular` (pushed, TFS) : fix/hpf-task-639-traitement-rouvrir-un-acquittement — depuis feature/nova-mss-weda-integration
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-639 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 51 s | — | — | — | — |
+| **Total cycle** | | **51 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
