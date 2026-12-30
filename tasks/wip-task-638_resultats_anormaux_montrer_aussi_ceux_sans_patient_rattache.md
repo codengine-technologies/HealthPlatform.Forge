@@ -280,6 +280,19 @@ document **détaché** de son patient (il a été rattaché le 2026-12-30).
 - Validation : client-angular 3 094 tests verts, build et ESLint verts (ee1ef76c). api-mail (e9c18840) : suite complète verte en Release (432 + 790 + 5 267 + 1 600 + 1 906 d'intégration, 18 ignorés).
 - Serena : non utilisé dans la reprise, recherches par git grep.
 
+### Reprise 2 après /review
+
+- **B2** : l'adresse perd `folder` et `uid` dès que la demande est prise (`replaceUrl`). Un écran recréé par un changement de boîte,
+  un rechargement ou « Précédent » n'ouvre et ne marque plus rien. La demande vit dans l'écran, donc disparaît avec lui, même si les dossiers
+  ne sont pas encore arrivés. L'oublier quand l'adresse n'a plus d'`uid`, comme le proposait la revue, l'aurait annulée au nettoyage :
+  non fait. **Vu rouge** : 3 specs avec le vrai routeur. L'écran y est recréé en quittant puis en revenant, pas par le sélecteur de boîte.
+- **S5** : relire les dossiers après un échec ouvre le dossier du message affiché et le garde ouvert. **Vu rouge** : 1 spec.
+- **Preuve A1** : `AnUnattachedCopy_CarriesBothMentions_AndLeavesOnceConfirmed` rougit par la mutation d'`ActiveMedicalDocuments` qui rend
+  une copie confirmée sans patient, pas par le retrait de `!IsRead` joué dans le même lot.
+- E2E-BIO-012 web : l'adresse attendue après ouverture est `/messagerie/mail`, sans paramètre. Pas encore joué.
+- Leçon : `conventions/angular.md`, `entree-par-l-adresse-jamais-jouee` complétée. Aide : sans objet, comportement décrit inchangé.
+- Validation : client-angular 3 098 tests verts, build et ESLint verts (bad0855c). api-mail, client-mobile et dtos-mss inchangés.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -340,8 +353,8 @@ client-mobile 45bc9c55 et dtos-mss 30b7b55f inchangés.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | — |
-| /develop | ok | 21 min 15 s | 19 (3 min 26 s) | 13 (36 min 31 s) | — | dtos-mss 1B/0T, api-mail 11B/8T, client-mobile 2B/2T, client-angular 3B/3T, client-blazor 2B/0T |
+| /develop | ok | 2 min 45 s | 20 (3 min 28 s) | 14 (37 min 21 s) | — | dtos-mss 1B/0T, api-mail 11B/8T, client-mobile 2B/2T, client-angular 4B/4T, client-blazor 2B/0T |
 | /review-code | changes | 2 min 17 s | — | — | — | reprise 2 |
-| **Total cycle** | | **24 min 23 s** | **19 (3 min 26 s)** | **13 (36 min 31 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **5 min 53 s** | **20 (3 min 28 s)** | **14 (37 min 21 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×2 (42 s), nuget-wait ×1 (26 s), restore ×2 (13 s)

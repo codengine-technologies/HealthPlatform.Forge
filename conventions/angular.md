@@ -1657,6 +1657,8 @@ par lint sur du code frais est un échec de lecture de ce fichier.
 - **Consigne** : avant de s'appuyer sur une adresse existante, chercher qui l'utilise (`git grep queryParams`) et son test. Sans test,
   l'éprouver avec un dossier par défaut différent et les dossiers qui répondent en dernier. Une seconde porte vers la même vue refait
   tout ce que fait la première.
+- **Une adresse qui agit (ouvre, marque lu) ne sert qu'une fois** : la nettoyer dès sa lecture (`replaceUrl`). Un changement de boîte
+  recrée l'écran sur la même adresse, et le même numéro désigne un autre message. Spec avec le vrai routeur : écran recréé, rien ne s'ouvre.
 - **Origine** : task-638, reprise 1. **Occurrences** : 1
 
 ### alerte-qui-disparait-en-s-ouvrant — un aperçu qui marque lu doit suffire à agir
