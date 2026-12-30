@@ -419,6 +419,15 @@ SHA muté : `f30f9859` (base `origin/develop`).
 - `client-mobile` : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/174
 - `client-angular` : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13052 (cible `feature/nova-mss-weda-integration`)
 
+## Retours de recette
+
+### Recette du 2026-12-30 — **ok** (humain, poste)
+
+- Commits montés : api-mail `f30f9859`, client-mobile `132b92b`, client-angular `08e608aa`. `ai_help` allumé dans le Flagsmith local.
+- Verdict de l'humain : `/recette ok`, aucun écart signalé. Le détail des étapes jouées n'a pas été donné.
+- **S7** (« Aide » dans « Paramètres » sur le mobile, inaccessible sans boîte ouverte) : question posée pendant la recette, pas de
+  réponse explicite. Emplacement inchangé dans le code ; à trancher au merge.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-634 --sync` — ne pas éditer à la main)*
@@ -435,6 +444,7 @@ SHA muté : `f30f9859` (base `origin/develop`).
 | /e2e | ok | 1 min 42 s | — | — | — | e2e ×2 (1 min 26 s) |
 | /review | ok | 49 s | — | — | — | — |
 | /tech-writer | ok | 29 s | — | — | — | — |
-| **Total cycle** | | **1 h 27 min** | **9 (3 min 29 s)** | **19 (1 h 05 min)** | **4 (1 min 37 s)** | |
+| /recette | ok | 12 min 45 s | — | — | — | — |
+| **Total cycle** | | **1 h 39 min** | **9 (3 min 29 s)** | **19 (1 h 05 min)** | **4 (1 min 37 s)** | |
 
 Autres commandes mesurées : lint ×2 (19 s)
