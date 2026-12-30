@@ -20038,3 +20038,5 @@
 {"ts":"2026-12-30T16:16:32+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-637","step":"develop","repo":"client-mobile","kind":"test","label":"","cwd":"Client/Mobile","cmd":"npm test -- --watch=false --browsers=ChromeHeadless","duration_ms":114043,"exit_code":0}
 {"ts":"2026-12-30T16:17:15+01:00","run_id":"forge-20261212-458-521","type":"cmd","task":"task-637","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npm test","duration_ms":139436,"exit_code":0}
 {"ts":"2026-12-30T16:18:18+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-637","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":719787}
+{"ts":"2026-12-30T16:18:24+01:00","run_id":"forge-20261212-458-521","type":"step_start","task":"task-637","step":"review-code"}
+{"ts":"2026-12-30T16:19:41+01:00","run_id":"forge-20261212-458-521","type":"step","task":"task-637","step":"review-code","status":"changes","note":"reprise 2","iterations":null,"duration_ms":76820}

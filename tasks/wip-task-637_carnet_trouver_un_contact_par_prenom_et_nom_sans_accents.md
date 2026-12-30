@@ -1,7 +1,7 @@
 # task-637 — [BUG] « Marie Durand » ne trouve personne dans le carnet de contacts
 
 **Repos**: api-mail, client-mobile, client-angular
-**Reprises**: 1
+**Reprises**: 2
 **Couloir**: forge-1
 **Dependencies**: aucune
 **Type**: fix
@@ -259,6 +259,19 @@ tests unitaires des clients. R8 : test présent, preuve rouge manquante (B1).
 #### Arbitrage humain
 Aucun.
 
+### Passage 2 (revue anticipée, après la reprise 1) — CHANGES REQUESTED
+
+Relecteur : `reviewer`. Serena : utilisé (3 recherches). B1, S1 et S3 corrigés ; S2 corrigé, mais sa correction introduit B2. Contrats : aucun
+impact. Aide : fiche mise à jour (contacts).
+
+#### À corriger par la reprise
+- **B2 (bloquant)** : à la rédaction, E2E-CONTACT-006 tape deux textes aux mêmes attendus. La liste du premier est encore affichée quand le
+  second est vérifié : « nom prénom » n'est plus prouvé. Rattacher chaque texte à sa propre réponse et à sa propre liste, sur les deux
+  clients, preuve rouge comprise, et consigne dans `conventions/e2e.md`.
+
+#### Arbitrage humain
+Aucun.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-637 --sync` — ne pas éditer à la main)*
@@ -267,5 +280,5 @@ Aucun.
 |---|---|---|---|---|---|---|
 | /start | ok | 55 s | — | — | — | — |
 | /develop | ok | 11 min 59 s | 6 (3 min 49 s) | 16 (35 min 16 s) | — | api-mail 1B/5T, client-mobile 2B/6T, client-angular 3B/5T |
-| /review-code | changes | 3 min 38 s | — | — | — | reprise 1 |
-| **Total cycle** | | **16 min 33 s** | **6 (3 min 49 s)** | **16 (35 min 16 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 1 min 16 s | — | — | — | reprise 2 |
+| **Total cycle** | | **14 min 12 s** | **6 (3 min 49 s)** | **16 (35 min 16 s)** | **0 (0.0 s)** | |
