@@ -20171,3 +20171,9 @@
 {"ts":"2026-12-30T20:41:58+01:00","run_id":"-","type":"step_start","task":"task-638","step":"mutation"}
 {"ts":"2026-12-30T20:43:21+01:00","run_id":"-","type":"cmd","task":"task-638","step":"mutation","repo":"api-mail","kind":"mutation","label":"","cwd":".","cmd":"python Tools/mutation/mutation.py run --task task-638 --task-file tasks/wip-task-638_resultats_anormaux_montrer_aussi_ceux_sans_patient_rattache.md","duration_ms":81325,"exit_code":0}
 {"ts":"2026-12-30T20:43:29+01:00","run_id":"-","type":"step","task":"task-638","step":"mutation","status":"ok","note":"","iterations":null,"duration_ms":91342}
+{"ts":"2026-12-30T20:43:43+01:00","run_id":"-","type":"step_start","task":"task-638","step":"lint-angular"}
+{"ts":"2026-12-30T20:44:00+01:00","run_id":"-","type":"cmd","task":"task-638","step":"lint-angular","repo":"client-angular","kind":"lint","label":"","cwd":"Client/Angular/front","cmd":"npx nx run-many -t lint --projects=mss,mss-lib --skipNxCache","duration_ms":14062,"exit_code":0}
+{"ts":"2026-12-30T20:44:13+01:00","run_id":"-","type":"step","task":"task-638","step":"lint-angular","status":"ok","note":"","iterations":0,"duration_ms":29603}
+{"ts":"2026-12-30T20:44:15+01:00","run_id":"-","type":"step_start","task":"task-638","step":"lint-mobile"}
+{"ts":"2026-12-30T20:44:24+01:00","run_id":"-","type":"cmd","task":"task-638","step":"lint-mobile","repo":"client-mobile","kind":"lint","label":"","cwd":"Client/Mobile","cmd":"npx ng lint","duration_ms":7997,"exit_code":0}
+{"ts":"2026-12-30T20:44:32+01:00","run_id":"-","type":"step","task":"task-638","step":"lint-mobile","status":"ok","note":"","iterations":0,"duration_ms":17217}

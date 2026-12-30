@@ -437,6 +437,15 @@ Changements non vus par `mss.mail.infrastructure.tests`, chacun joué contre le 
 
 Autres survivants (reste des méthodes touchées) : 38.
 
+## Lint log
+
+- `mss` et `mss-lib` : 0 erreur. Aucun avertissement sur une ligne écrite par la task (30 anciens dans les fichiers touchés).
+- Aucune correction, aucun commit : le vert de `/develop` (bad0855c) reste valable.
+
+## Lint mobile log
+
+- `ng lint` : 0 erreur, 0 avertissement. Aucune correction, aucun commit : le vert de `/develop` (45bc9c55) reste valable.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-638 --sync` — ne pas éditer à la main)*
@@ -448,6 +457,8 @@ Autres survivants (reste des méthodes touchées) : 38.
 | /review-code | ok | 2 min 14 s | — | — | — | — |
 | /sonar | ok | 18 min 08 s | 1 (1 min 01 s) | 5 (16 min 26 s) | 3 (56 s) | 1 itération(s), api-mail 1B/5T |
 | /mutation | ok | 1 min 31 s | — | — | — | mutation ×1 (1 min 21 s) |
-| **Total cycle** | | **25 min 30 s** | **21 (4 min 30 s)** | **19 (53 min 47 s)** | **3 (56 s)** | |
+| /lint-angular | ok | 29 s | — | — | — | — |
+| /lint-mobile | ok | 17 s | — | — | — | — |
+| **Total cycle** | | **26 min 17 s** | **21 (4 min 30 s)** | **19 (53 min 47 s)** | **3 (56 s)** | |
 
-Autres commandes mesurées : lint ×2 (42 s), nuget-wait ×1 (26 s), restore ×2 (13 s)
+Autres commandes mesurées : lint ×4 (1 min 04 s), nuget-wait ×1 (26 s), restore ×2 (13 s)
