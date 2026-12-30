@@ -1,6 +1,7 @@
 # task-639 — Rouvrir un acquittement résolu, et ne rien répéter dans la carte « Traitement »
 
 **Repos**: api-mail, client-mobile, client-angular
+**Reprises**: 1
 **Couloir**: forge-3
 **Dependencies**: aucune (voir « Avant de démarrer »)
 **Type**: fix
@@ -252,7 +253,7 @@ Monter la task sur le poste : `/recette task-639`, avec un message de test qui p
 **Scénarios relus** : BIO-001, 003, 004, 007, RING-001, 002, DETAIL-004 (web), DETAIL-008 (mobile), ASSIGN-002 rejoués verts sur les deux clients
 concernés (8 et 8). Aucun attendu changé, aucune version montée.
 
-**Validation** : api-mail 0 avertissement, 1 900 tests d'intégration (4 lots, plus la classe à identifiants aléatoires jouée à part) et 8 079
+**Validation** : api-mail 0 avertissement, 1 900 tests d'intégration (4 lots, plus la classe à identifiants aléatoires jouée à part) et 8 078
 tests unitaires. Un test de durée (`HtmlBodySanitizerAllowlistTests`, corps plat) est tombé pendant que les lots tournaient, vert rejoué seul.
 client-mobile 2 662 tests ; un échec isolé sur huit passages complets, sous charge, non identifié (journal écrasé) ; les tests de focus
 attendent désormais le rendu. client-angular 3 105 tests, build, stylelint. Vert marqué sur les trois dépôts.
@@ -269,6 +270,38 @@ nettoyage de plus.
 - Anomalie d'outillage au `/start` : `pull.sh` n'a pas mis à jour le plan de contrôle, bloqué par sa propre mesure dans
   `metrics/timings.jsonl` ; la task n'est devenue visible qu'après `lane.sh claim`.
 
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : reviewer (agent indépendant). Code relu : api-mail `394c5426`, client-mobile `1fcdbc8`, client-angular `206e9b54`.
+Serena : utilisé (7 recherches de références dans client-angular) ; repli git grep pour client-mobile (hors périmètre) et api-mail (aucun symbole de production changé).
+Consommateurs du contrat : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+Aide : fiche mise à jour (`biologie-acquitter-un-resultat.md`, `message-traiter.md`) ; `aide.py check` : aucune fiche périmée.
+
+#### À corriger par la reprise
+- **B1 (bloquant)** : après réouverture, la phrase d'attribution dit encore « Attribué à X — traité par Y » sur les deux clients (attribution close, `isHandled` et `isToHandle` vrais). Web et mobile : `core/utils/mail-assignment.util.ts`. Attendu : jamais « traité » quand le message est à traiter ; un test vu rouge par client.
+- S1 : web, l'en-tête « reçu le … » lit une date sans fuseau, la carte la lit en UTC : une heure d'écart. Passer par `formatServerInstant`.
+- S2 : web, reformatage sans rapport dans `mail-detail.component.html` et `.scss` : à retirer.
+- S3 : web, preuve à 320 px absente (seul le mobile est mesuré).
+- S4 : la ligne quitte « Pour moi » à tort après une réouverture (`leavesForMe`, mobile et web) : ajouter `!isToHandle`.
+- S5 : mobile, `mail-detail.component.ts` `isHandled` lit l'état brut : utiliser `isMailHandled`.
+- S6 : fiche `biologie-acquitter-un-resultat.md`, « Si le seul bouton est « Rouvrir » » inexact sur le web.
+
+#### Arbitrage humain (non bloquant, à trancher au merge)
+- **A1 : une réouverture doit-elle rouvrir l'attribution ?** Aujourd'hui le serveur la laisse close : le message rouvert ne revient pas dans « Pour moi » de la personne attribuée, alors que « À traiter par » l'affiche toujours et que l'anneau peut dire « Non affecté ». Un changement du serveur est hors périmètre de la task. Recommandation de la forge : oui, par une task dédiée.
+
+#### Règle 1b : comportement, test, preuve rouge
+| Comportement | Test | Preuve rouge |
+|---|---|---|
+| Une action après « Résolu » remet le compte rendu à acquitter et le message à traiter | `AnActionAfterResolved_PutsTheReportBackToAcknowledge_…` | oui, mutation |
+| Compte rendu inconnu : 404 `problem+json` | `AnActionOnAnUnknownReport_IsRefusedWith404ProblemJson` | oui, contrôle retiré |
+| Deux personnes : historique et trace au nom de la délégataire | `TheDelegateReopensWhatTheHolderResolved_…` | oui, deux mutations |
+| Antérieur au suivi : rouvert, ne réclame rien | `AReportArrivedBeforeTheStart_…` | oui, résolution rendue définitive |
+| « Rouvrir », « Annuler », confirmation, historique | E2E-BIO-013 v1, web et mobile | oui, ancien code des deux clients |
+| Panneaux, carte, étapes (R1 à R15) | tests unitaires web et mobile | oui |
+| Phrase d'attribution après réouverture | aucun | **manque (B1)** |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-639 --sync` — ne pas éditer à la main)*
@@ -277,4 +310,5 @@ nettoyage de plus.
 |---|---|---|---|---|---|---|
 | /start | ok | 51 s | — | — | — | — |
 | /develop | ok | 1 h 01 min | 5 (2 min 38 s) | 10 (21 min 55 s) | — | api-mail 1B/5T, client-mobile 3B/2T, client-angular 1B/3T |
-| **Total cycle** | | **1 h 02 min** | **5 (2 min 38 s)** | **10 (21 min 55 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 4 min 33 s | — | — | — | reprise 1 |
+| **Total cycle** | | **1 h 07 min** | **5 (2 min 38 s)** | **10 (21 min 55 s)** | **0 (0.0 s)** | |
