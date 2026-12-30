@@ -1,7 +1,7 @@
 # task-638 — [BUG] Un résultat critique sans patient rattaché n'apparaît pas dans « Résultats anormaux »
 
 **Repos**: api-mail, dtos-mss, client-mobile, client-angular
-**Reprises**: 1
+**Reprises**: 2
 **Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Type**: fix
@@ -260,6 +260,39 @@ document **détaché** de son patient (il a été rattaché le 2026-12-30).
   corrigée, question juste 3 fois sur 3, consigne ajoutée à `conventions/aide.md`. Les 7 autres ne portent pas sur ces fiches.
 - api-mail : suite complète verte en Release (432 + 790 + 5 267 + 1 600 + 1 906 d'intégration, 18 ignorés). Une fiche d'aide corrigée ensuite : solution recompilée, projets application et api rejoués, verts.
 
+### Reprise 1 après /review
+
+- **B1** : web, « Voir les détails » ouvre le vrai message (`/messagerie/mail?folder=INBOX&uid=…`), avec sa biologie, son rattachement
+  et ses doublons. `mail-preview-modal` est retiré et « Patients avec mails non lus » rendu à l'identique. L'adresse n'avait
+  jamais été suivie par un écran : le dossier par défaut s'ouvrait après le message et le refermait, et le message n'était pas marqué lu.
+  `mss-mail.component` ouvre maintenant le dossier visé d'abord. **Vu rouge** : 5 specs sur le code d'avant.
+- **S1** : E2E-BIO-012 web lit l'absence de lien d'appel, l'adresse, l'onglet Biologie avec l'INR signalé, puis la sortie de la liste côté
+  serveur. Pas encore joué (ports tenus par le poste).
+- **S2, preuves par mutation** (témoin sans mutation : 13 verts) : `!IsRead` retiré → 4 rouges ; `SuppressionAccepted` retiré → 1 rouge ;
+  `IsFlagged` retiré → 1 rouge, chaque fois `AnUnattachedDocument_ReadMail_Withdrawn_OrWithoutAnyFlag_GivesNoEntry`. Sources restaurées, recompilées.
+- **S4** : nom accessible propre à chaque entrée (« Voir les détails : NOM, patient non rattaché »), vu rouge.
+- **A1, test seul** : `AnUnattachedCopy_CarriesBothMentions_AndLeavesOnceConfirmed`, choix actuel gardé et écrit dans la fiche. Vu rouge dans le
+  premier lot (copie confirmée sans patient rendue), joué avec le retrait de `!IsRead`.
+- **S3** : sans objet, la fenêtre n'existe plus. Les lignes ci-dessus qui parlent de `mail-preview-modal` ou de son titre sont caduques.
+- Leçons : `conventions/angular.md` (`entree-par-l-adresse-jamais-jouee`, `alerte-qui-disparait-en-s-ouvrant`).
+- Aide : fiches corrigées, `aide.py check` sans refus, 13 questions rejouées sur 13 (632-4x, 632-62, 638). La réponse à 632-62 ne dit pas que
+  le message devient lu et quitte la liste, ce que la fiche écrit.
+- Validation : client-angular 3 094 tests verts, build et ESLint verts (ee1ef76c). api-mail (e9c18840) : suite complète verte en Release (432 + 790 + 5 267 + 1 600 + 1 906 d'intégration, 18 ignorés).
+- Serena : non utilisé dans la reprise, recherches par git grep.
+
+### Reprise 2 après /review
+
+- **B2** : l'adresse perd `folder` et `uid` dès que la demande est prise (`replaceUrl`). Un écran recréé par un changement de boîte,
+  un rechargement ou « Précédent » n'ouvre et ne marque plus rien. La demande vit dans l'écran, donc disparaît avec lui, même si les dossiers
+  ne sont pas encore arrivés. L'oublier quand l'adresse n'a plus d'`uid`, comme le proposait la revue, l'aurait annulée au nettoyage :
+  non fait. **Vu rouge** : 3 specs avec le vrai routeur. L'écran y est recréé en quittant puis en revenant, pas par le sélecteur de boîte.
+- **S5** : relire les dossiers après un échec ouvre le dossier du message affiché et le garde ouvert. **Vu rouge** : 1 spec.
+- **Preuve A1** : `AnUnattachedCopy_CarriesBothMentions_AndLeavesOnceConfirmed` rougit par la mutation d'`ActiveMedicalDocuments` qui rend
+  une copie confirmée sans patient, pas par le retrait de `!IsRead` joué dans le même lot.
+- E2E-BIO-012 web : l'adresse attendue après ouverture est `/messagerie/mail`, sans paramètre. Pas encore joué.
+- Leçon : `conventions/angular.md`, `entree-par-l-adresse-jamais-jouee` complétée. Aide : sans objet, comportement décrit inchangé.
+- Validation : client-angular 3 098 tests verts, build et ESLint verts (bad0855c). api-mail, client-mobile et dtos-mss inchangés.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -291,6 +324,43 @@ client-angular 064a60e1, dtos-mss 30b7b55f.
   défaut est antérieur, la task le rend plus fréquent. Le dépôt ne compile plus avec les paquets récents depuis task-530.
   Recommandation : accepter l'écart ici, et décider du sort de client-blazor dans une task à part.
 
+### Passage 2 (revue anticipée, après la reprise 1) — CHANGES REQUESTED
+
+Relecteur : `reviewer`. Serena : utilisé (6 recherches), complété par git grep. Code relu : api-mail e9c18840, client-angular ee1ef76c ;
+client-mobile 45bc9c55 et dtos-mss 30b7b55f inchangés.
+
+- Contrat : aucun impact pour api-mcp, client-mobile et client-angular. Aide : fiche mise à jour, conforme au comportement.
+- Passage 1 : B1, S1, S2, S4 et A1 (test) corrigés, S3 sans objet. Règle 1b : complète côté serveur ; E2E-BIO-012 reste à jouer.
+
+#### À corriger par la reprise
+
+- **B2 (bloquant, né de la reprise 1)** — web, `mss-mail.component.ts` (`listenToQueryParams`, `openLinkedMail`) : `folder` et `uid`
+  restent dans l'adresse. Un changement de boîte recrée l'écran avec ces paramètres : le message de même numéro dans l'autre
+  boîte s'ouvre et passe lu, et une alerte peut disparaître. Même cause après « remettre non lu » puis rechargement. La demande ne sert
+  qu'une fois : la retirer de l'adresse dès qu'elle est prise, et l'oublier quand l'adresse n'a plus d'`uid`. Specs vues rouges, E2E-BIO-012
+  adapté si besoin, consigne `entree-par-l-adresse-jamais-jouee` complétée.
+- **S5** — « Réessayer » les dossiers ouvre le dossier par défaut et referme le message ouvert.
+- **Preuve A1** : nommer la mutation qui fait rougir le test (copie confirmée sans patient rendue).
+
+#### Arbitrage humain
+
+- A1 et A2 : inchangés (passage 1).
+
+### Passage 3 (revue anticipée, après la reprise 2) — APPROVED
+
+Relecteur : `reviewer`. Serena : utilisé (4 recherches), complété par git grep.
+
+- approved at : api-mail e9c18840, client-angular bad0855c, client-mobile 45bc9c55, dtos-mss 30b7b55f.
+- B2, S5 et la preuve A1 corrigés, aucune récidive. Contrat : aucun impact pour api-mcp, client-mobile et client-angular.
+- Aide : fiche mise à jour (`tableau-de-bord.md`, `documents-doublons-et-versions.md`).
+- Suggestion non retenue (théorique) : dossiers très lents, puis vue d'un patient ouverte depuis la recherche avant leur arrivée ; le
+  message demandé remplacerait cette vue.
+- Reste à prouver avant la PR : E2E-BIO-012, rouge puis vert, sur les deux clients.
+
+#### Arbitrage humain
+
+- A1 et A2 : inchangés (passage 1).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-638 --sync` — ne pas éditer à la main)*
@@ -298,8 +368,8 @@ client-angular 064a60e1, dtos-mss 30b7b55f.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | — |
-| /develop | ok | 48 min 57 s | 17 (3 min 00 s) | 11 (21 min 18 s) | — | dtos-mss 1B/0T, api-mail 10B/7T, client-mobile 2B/2T, client-angular 2B/2T, client-blazor 2B/0T |
-| /review-code | changes | 3 min 08 s | — | — | — | reprise 1 |
-| **Total cycle** | | **52 min 56 s** | **17 (3 min 00 s)** | **11 (21 min 18 s)** | **0 (0.0 s)** | |
+| /develop | ok | 2 min 45 s | 20 (3 min 28 s) | 14 (37 min 21 s) | — | dtos-mss 1B/0T, api-mail 11B/8T, client-mobile 2B/2T, client-angular 4B/4T, client-blazor 2B/0T |
+| /review-code | ok | 2 min 14 s | — | — | — | — |
+| **Total cycle** | | **5 min 50 s** | **20 (3 min 28 s)** | **14 (37 min 21 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×2 (42 s), nuget-wait ×1 (26 s), restore ×2 (13 s)

@@ -20132,6 +20132,12 @@
 {"ts":"2026-12-30T20:08:05+01:00","run_id":"-","type":"step","task":"task-639","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":3710795}
 {"ts":"2026-12-30T19:50:53+01:00","run_id":"-","type":"step_start","task":"task-638","step":"review-code"}
 {"ts":"2026-12-30T19:54:02+01:00","run_id":"-","type":"step","task":"task-638","step":"review-code","status":"changes","note":"reprise 1","iterations":null,"duration_ms":188322}
+{"ts":"2026-12-30T19:54:12+01:00","run_id":"-","type":"step_start","task":"task-638","step":"develop"}
+{"ts":"2026-12-30T19:57:59+01:00","run_id":"-","type":"cmd","task":"task-638","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front/libs/mss","cmd":"npx vitest run --pool=forks","duration_ms":54520,"exit_code":0}
+{"ts":"2026-12-30T19:59:11+01:00","run_id":"-","type":"cmd","task":"task-638","step":"develop","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npm run build","duration_ms":16780,"exit_code":0}
+{"ts":"2026-12-30T20:00:38+01:00","run_id":"-","type":"cmd","task":"task-638","step":"develop","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln -c Release --no-restore -v q","duration_ms":9390,"exit_code":0}
+{"ts":"2026-12-30T20:15:14+01:00","run_id":"-","type":"cmd","task":"task-638","step":"develop","repo":"api-mail","kind":"test","label":"","cwd":"Api/Mail","cmd":"dotnet test HealthPlatform.Api.Mail.sln -c Release --no-build","duration_ms":858445,"exit_code":0}
+{"ts":"2026-12-30T20:15:27+01:00","run_id":"-","type":"step","task":"task-638","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":1275076}
 {"ts":"2026-12-30T20:08:19+01:00","run_id":"-","type":"step_start","task":"task-639","step":"review-code"}
 {"ts":"2026-12-30T20:12:52+01:00","run_id":"-","type":"step","task":"task-639","step":"review-code","status":"changes","note":"reprise 1","iterations":null,"duration_ms":273397}
 {"ts":"2026-12-30T20:13:00+01:00","run_id":"-","type":"step_start","task":"task-639","step":"develop"}
@@ -20141,3 +20147,11 @@
 {"ts":"2026-12-30T20:19:56+01:00","run_id":"-","type":"cmd","task":"task-639","step":"develop","repo":"client-mobile","kind":"build","label":"","cwd":"Client/Mobile","cmd":"npm run build","duration_ms":24606,"exit_code":0}
 {"ts":"2026-12-30T20:20:11+01:00","run_id":"-","type":"cmd","task":"task-639","step":"develop","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npm run build","duration_ms":39529,"exit_code":0}
 {"ts":"2026-12-30T20:25:42+01:00","run_id":"-","type":"step","task":"task-639","step":"develop","status":"ok","note":"reprise 1","iterations":null,"duration_ms":761559}
+{"ts":"2026-12-30T20:15:55+01:00","run_id":"-","type":"step_start","task":"task-638","step":"review-code"}
+{"ts":"2026-12-30T20:18:12+01:00","run_id":"-","type":"step","task":"task-638","step":"review-code","status":"changes","note":"reprise 2","iterations":null,"duration_ms":137549}
+{"ts":"2026-12-30T20:18:23+01:00","run_id":"-","type":"step_start","task":"task-638","step":"develop"}
+{"ts":"2026-12-30T20:20:33+01:00","run_id":"-","type":"cmd","task":"task-638","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"-","cmd":"npx vitest run --pool=forks","duration_ms":50043,"exit_code":0}
+{"ts":"2026-12-30T20:21:06+01:00","run_id":"-","type":"cmd","task":"task-638","step":"develop","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npm run build","duration_ms":1991,"exit_code":0}
+{"ts":"2026-12-30T20:21:08+01:00","run_id":"-","type":"step","task":"task-638","step":"develop","status":"ok","note":"","iterations":null,"duration_ms":165096}
+{"ts":"2026-12-30T20:21:14+01:00","run_id":"-","type":"step_start","task":"task-638","step":"review-code"}
+{"ts":"2026-12-30T20:23:29+01:00","run_id":"-","type":"step","task":"task-638","step":"review-code","status":"ok","note":"","iterations":null,"duration_ms":134952}
