@@ -1,0 +1,575 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using HealthPlatform.Dtos.Mss;
+using HealthPlatform.Host.Sdk.Services;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using mss.mail.api.Controllers.V1;
+using mss.mail.api.ErrorHandling;
+using mss.mail.api.Helpers;
+using mss.mail.application.Messages;
+using mss.mail.application.Services.Implementation;
+using mss.mail.application.Services.Interfaces;
+using mss.mail.application.Services.Repository;
+using mss.mail.Domain.Entities.MailDb;
+using mss.mail.Infrastructure.Persistance;
+using mss.mail.Infrastructure.Repositories.MailDb;
+using mss.mail.integration.tests.Fixtures;
+using NSubstitute;
+using Xunit;
+
+namespace Epreuves;
+
+/// <summary>
+/// Épreuve « contacts-annuaire » du 2026-12-30, règles R1 à R6 : vraies routes, vrai dépôt, vraie base PostgreSQL.
+/// Chaque requête a son propre contexte de base, comme en production : deux clients HTTP sont deux personnes.
+/// </summary>
+[Collection("PostgreSql")]
+public sealed class EpreuveCarnet(PostgreSqlFixture fixture)
+{
+    private const string Route = "/api/v1/Contact";
+    private const string Boite = "cabinet-epreuve@essai.test";
+    private static readonly string[] Noms = ["Lefèvre", "Martin", "D'Artagnan", "Le Goff", "Müller", "Nuñez", "Saint-Éloi", "Durand", "Hébert", "O'Brien"];
+    private static readonly string[] Prenoms = ["Hélène", "Jean-Noël", "Inès", "Paul", "Zoé", "François", "Marie Claire", "Lucas", "Agnès", "Marc"];
+    private static readonly string[] Structures = ["Cabinet des Lilas", "CHU Saint-Éloi", "Laboratoire Bio-Santé", "Durand, Petit et associés", "Clinique du Val"];
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private sealed record Contexte(WebApplication App, HttpClient Http, string Base) : IAsyncDisposable
+    {
+        public ValueTask DisposeAsync() => App.DisposeAsync();
+    }
+
+    // ───────────── montage ─────────────
+
+    private async Task<Contexte> DemarrerAsync()
+    {
+        await using var modele = await fixture.CreateIsolatedContextAsync($"ep{Epreuve.Graine}", Ct);
+        // Réserve de connexions, comme en production : sans elle, chaque requête en ouvre une et épuise les ports du poste.
+        var chaine = new Npgsql.NpgsqlConnectionStringBuilder(modele.Database.GetConnectionString()!) { Pooling = true, MaxPoolSize = 10 }.ConnectionString;
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Production });
+        builder.WebHost.UseTestServer();
+        builder.Logging.ClearProviders();
+        var qui = new UserContextInfo { Email = Boite };
+        builder.Services.AddSingleton(qui);
+        builder.Services.AddScoped(_ => Ouvrir(chaine));
+        builder.Services.AddScoped<IContactRepository>(sp => new ContactRepository(
+            sp.GetRequiredService<MailDataContext>(), Substitute.For<IResilientCacheService>(), qui, NullLogger<ContactRepository>.Instance));
+        builder.Services.AddScoped<IVCardService>(sp => new VCardService(sp.GetRequiredService<IContactRepository>(), NullLogger<VCardService>.Instance));
+        builder.Services.AddScoped<IPractitionerContactService>(sp => new PractitionerContactService(
+            sp.GetRequiredService<IContactRepository>(), NullLogger<PractitionerContactService>.Instance));
+        builder.Services.AddScoped<IPatientContactService>(sp => new PatientContactService(
+            sp.GetRequiredService<IContactRepository>(), NullLogger<PatientContactService>.Instance));
+        builder.Services.AddSingleton(new ModelStateLogger(NullLogger<ModelStateLogger>.Instance));
+        builder.Services.AddMssProblemDetails();
+        builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+        builder.Services.AddControllers().AddApplicationPart(typeof(ContactController).Assembly);
+        builder.Services.AddApiVersioning(o => o.AssumeDefaultVersionWhenUnspecified = true);
+        var app = builder.Build();
+        app.UseExceptionHandler();
+        app.MapControllers();
+        await app.StartAsync(Ct);
+        var c = new Contexte(app, app.GetTestClient(), chaine);
+        await CreerAsync(c, new ContactDto { LastName = "Amorce" });
+        return c;
+    }
+
+    private static MailDataContext Ouvrir(string chaine) =>
+        new(new DbContextOptionsBuilder<MailDataContext>().UseNpgsql(chaine, o => o.UseVector()).Options);
+
+    private static async Task ViderAsync(Contexte c)
+    {
+        await using var db = Ouvrir(c.Base);
+        await db.Contacts.ExecuteDeleteAsync(Ct);
+    }
+
+    private static async Task<ContactDto> LireReponseAsync(HttpResponseMessage r) =>
+        (await r.Content.ReadFromJsonAsync<ContactDto>(JsonSerializerOptions.Web, Ct))!;
+
+    private static async Task<ContactDto> CreerAsync(Contexte c, ContactDto contact)
+    {
+        var r = await c.Http.PostAsJsonAsync(Route, contact, Ct);
+        r.EnsureSuccessStatusCode();
+        return await RelireAsync(c, (await LireReponseAsync(r)).Id) ?? throw new InvalidOperationException("créé mais illisible");
+    }
+
+    private static async Task<ContactDto?> RelireAsync(Contexte c, Guid id)
+    {
+        var r = await c.Http.GetAsync($"{Route}/{id}", Ct);
+        return r.StatusCode == HttpStatusCode.NotFound ? null : await LireReponseAsync(r);
+    }
+
+    private static Task<HttpResponseMessage> EnregistrerAsync(Contexte c, ContactDto contact) =>
+        c.Http.PutAsJsonAsync($"{Route}/{contact.Id}", contact, Ct);
+
+    private static async Task<List<ContactDto>> CarnetAsync(Contexte c) =>
+        (await c.Http.GetFromJsonAsync<List<ContactDto>>(Route, JsonSerializerOptions.Web, Ct))!;
+
+    private static async Task<string> ExporterAsync(Contexte c) => await c.Http.GetStringAsync($"{Route}/export/vcard", Ct);
+
+    private static async Task<HttpResponseMessage> ImporterAsync(Contexte c, string vcard)
+    {
+        using var form = new MultipartFormDataContent();
+        form.Add(new ByteArrayContent(Encoding.UTF8.GetBytes(vcard)), "file", "carnet.vcf");
+        return await c.Http.PostAsync($"{Route}/import/vcard", form, Ct);
+    }
+
+    private static async Task RecevoirAsync(Contexte c, CreatePractitionerContactMessage document)
+    {
+        await using var portee = c.App.Services.CreateAsyncScope();
+        await portee.ServiceProvider.GetRequiredService<IPractitionerContactService>().CreateOrUpdateContactAsync(document);
+    }
+
+    private static async Task RecevoirPatientAsync(Contexte c, CreatePatientContactMessage document)
+    {
+        await using var portee = c.App.Services.CreateAsyncScope();
+        await portee.ServiceProvider.GetRequiredService<IPatientContactService>().CreateOrUpdateContactAsync(document);
+    }
+
+    // ───────────── entrées ─────────────
+
+    private static ContactDto Copie(ContactDto c) => JsonSerializer.Deserialize<ContactDto>(JsonSerializer.Serialize(c))!;
+
+    private static string Chiffres(Cas cas, int n) => string.Concat(Enumerable.Range(0, n).Select(_ => cas.Hasard.Next(10)));
+
+    private static string Rpps(Cas cas) => "10" + Chiffres(cas, 9);
+
+    private static string Telephone(Cas cas) => "0" + cas.Hasard.Next(1, 10) + " " + string.Join(' ', Enumerable.Range(0, 4).Select(_ => Chiffres(cas, 2)));
+
+    private static string Adresse(Cas cas) => $"dr.{Chiffres(cas, 6)}@{cas.Parmi("cabinet", "clinique", "chu")}.essai.test";
+
+    private static ContactDto Professionnel(Cas cas) => new()
+    {
+        FirstName = cas.Parmi(Prenoms), LastName = cas.Parmi(Noms), CompanyName = cas.Hasard.Next(2) == 0 ? cas.Parmi(Structures) : null,
+        Type = ContactType.Professional, Rpps = Rpps(cas), Profession = "Médecin", Specialty = cas.Parmi("Cardiologie", "Médecine d'urgence", "Gériatrie"),
+        Phone = Telephone(cas), MssAddresses = [.. Enumerable.Range(0, cas.Hasard.Next(1, 4)).Select(_ => Adresse(cas))],
+        Notes = "Rappeler après 14 h", Tags = ["Secteur 1"],
+    };
+
+    private static CreatePractitionerContactMessage Document(Cas cas, string rpps, string? email = null, string? tel = null, string? specialite = null, string? structure = null) =>
+        new(new UserContextInfo { Email = Boite }.ToMessageIdentity(), Guid.NewGuid(), $"{cas.Parmi(Prenoms)} {cas.Parmi(Noms)}", rpps,
+            "1.2.250.1.71.4.2.1", specialite, structure, tel, email);
+
+    private static string Etat(ContactDto c) =>
+        $"{c.FirstName}|{c.LastName}|{c.CompanyName}|{c.Type}|{c.Source}|{c.Rpps}|{c.Profession}|{c.Specialty}|{c.Ins}|{c.Phone}|{c.Notes}|fav={c.IsFavorite}"
+        + $"|{string.Join(',', c.MssAddresses)}|défaut={c.DefaultMssAddress}|{string.Join(',', c.Tags.Order(StringComparer.Ordinal))}";
+
+    private static string Cle(string? rpps)
+    {
+        var n = new string([.. (rpps ?? "").Where(char.IsDigit)]);
+        return n.Length == 12 && n[0] == '8' ? n[1..] : n;
+    }
+
+    // ───────────── le tirage ─────────────
+
+    [Fact]
+    public async Task Epreuve_Carnet()
+    {
+        await using var c = await DemarrerAsync();
+        await new Epreuve("carnet").JouerAsync(async cas =>
+        {
+            await ViderAsync(c);
+            switch (cas.Hasard.Next(7))
+            {
+                case 0 or 1: await SaisieAsync(cas, c); break;
+                case 2: await DeuxPersonnesAsync(cas, c); break;
+                case 3: await DocumentApresSaisieAsync(cas, c); break;
+                case 4: await UneFicheAsync(cas, c); break;
+                case 5: await AdressePartageeAsync(cas, c); break;
+                default: await RefaireAsync(cas, c); break;
+            }
+        });
+    }
+
+    // ───────────── R1 : ce qui est saisi est gardé, ou refusé avec un motif ─────────────
+
+    private static async Task SaisieAsync(Cas cas, Contexte c)
+    {
+        var creation = cas.Hasard.Next(2) == 0;
+        var avant = creation ? null : await CreerAsync(c, Professionnel(cas));
+        var saisi = avant is null ? Professionnel(cas) : Copie(avant);
+        var tel = Telephone(cas);
+        string forme;
+        switch (cas.Hasard.Next(20))
+        {
+            case 0: forme = "téléphone avec poste"; saisi.Phone = tel + " poste 12"; break;
+            case 1: forme = "deux téléphones séparés par une barre"; saisi.Phone = tel + " / 06 11 22"; break;
+            case 2: forme = "téléphone ordinaire"; saisi.Phone = cas.Parmi(tel, tel.Replace(' ', '.'), tel.Replace(" ", ""), "+33 (0)" + tel[1..]); break;
+            case 3: forme = "adresse avec accent"; saisi.MssAddresses.Add("hélène.dupré@cabinet.essai.test"); break;
+            case 4: forme = "adresse avec apostrophe"; saisi.MssAddresses.Add("jean.d'arc@cabinet.essai.test"); break;
+            case 5: forme = "adresse ordinaire"; saisi.MssAddresses.Add(cas.Parmi("Paul.MARTIN@Cabinet.essai.test", "a_b-c+d@chu-lyon.essai.test")); break;
+            case 6: forme = "RPPS incomplet (10 chiffres)"; saisi.Rpps = saisi.Rpps![..10]; break;
+            case 7: forme = "numéro ADELI (9 chiffres)"; saisi.Rpps = "75" + Chiffres(cas, 7); break;
+            case 8: forme = "RPPS avec espaces"; saisi.Rpps = saisi.Rpps!.Insert(3, " ").Insert(7, " "); break;
+            case 9: forme = "étiquette longue"; saisi.Tags.Add(string.Concat(Enumerable.Repeat("à rappeler ", 14)).Trim()); break;
+            case 10: forme = "nom très long"; saisi.LastName = new string('x', 300); break;
+            case 11: forme = "nom avec chevrons ou guillemets"; saisi.LastName = "Martin <remplaçante> \"Zoé\""; break;
+            case 12: forme = "spécialité avec chevrons"; saisi.Specialty = "Médecine du sport <adulte>"; break;
+            case 13: forme = "spécialité avec signe inférieur"; saisi.Specialty = "Pédiatrie, enfants < 6 ans"; break;
+            case 14: forme = "notes sur plusieurs lignes"; saisi.Notes = "Absent le mardi\nTA <120 & suivi d'Inès\nSecrétariat : Zoé"; break;
+            case 15: forme = "patient avec profession"; saisi.Type = ContactType.Patient; saisi.Ins = "1850578006048" + "20"; saisi.Rpps = null; saisi.Profession = null; saisi.Specialty = null; break;
+            case 16: forme = "INS avec espaces"; saisi.Type = ContactType.Patient; saisi.Rpps = null; saisi.Profession = null; saisi.Specialty = null; saisi.Ins = "1 85 05 78 006 048 20"; break;
+            case 17: forme = "même adresse deux fois"; saisi.MssAddresses.Add(saisi.MssAddresses[0]); break;
+            case 18: forme = "adresse par défaut"; saisi.DefaultMssAddress = saisi.MssAddresses[^1]; break;
+            default:
+                // Deux praticiens connus par leurs documents ; le médecin tape sur l'un le RPPS de l'autre.
+                forme = "RPPS déjà porté par une autre fiche";
+                creation = false;
+                var (r1, r2) = (Rpps(cas), Rpps(cas));
+                await RecevoirAsync(c, Document(cas, r1, Adresse(cas)));
+                await RecevoirAsync(c, Document(cas, r2, Adresse(cas)));
+                avant = (await CarnetAsync(c)).Single(x => x.Rpps == r1);
+                saisi = Copie(avant);
+                saisi.Rpps = r2;
+                break;
+        }
+
+        var nombre = (await CarnetAsync(c)).Count;
+        var rep = creation ? await c.Http.PostAsJsonAsync(Route, saisi, Ct) : await EnregistrerAsync(c, saisi);
+        var corps = await rep.Content.ReadAsStringAsync(Ct);
+        cas.Raconter($"{(creation ? "création" : "modification")} [{forme}] tel « {saisi.Phone} » rpps « {saisi.Rpps} » adresses {string.Join(" ; ", saisi.MssAddresses)} => {(int)rep.StatusCode}");
+        if (rep.IsSuccessStatusCode)
+        {
+            var id = JsonSerializer.Deserialize<ContactDto>(corps, JsonSerializerOptions.Web)!.Id;
+            var relu = (await RelireAsync(c, id))!;
+            var perdu = Perdu(saisi, relu);
+            cas.Verifier("R1", perdu.Length == 0, $"{forme} : effacé sans message", () => $"perdu : {perdu}");
+            return;
+        }
+
+        cas.Verifier("R1", (int)rep.StatusCode is >= 400 and < 500, $"{forme} : erreur sans motif", () => $"{(int)rep.StatusCode} {corps[..Math.Min(160, corps.Length)]}");
+        var apres = await CarnetAsync(c);
+        cas.Verifier("R1", apres.Count == nombre && (avant is null || Etat(apres.Single(x => x.Id == avant.Id)) == Etat(avant)),
+            $"{forme} : refusé, mais enregistré en partie", () => $"{nombre} fiche(s) avant, {apres.Count} après ; {string.Join(" / ", apres.Select(Etat))}");
+    }
+
+    // Ce que la fiche relue n'a plus. Espaces, casse d'adresse et mise en forme du numéro ne comptent pas.
+    private static string Perdu(ContactDto saisi, ContactDto relu)
+    {
+        var p = new List<string>();
+        void Texte(string quoi, string? a, string? b) { if ((a ?? "").Trim() != (b ?? "").Trim()) { p.Add($"{quoi} « {a} » → « {b} »"); } }
+        static string N(string? s) => new([.. (s ?? "").Where(char.IsLetterOrDigit)]);
+        Texte("prénom", saisi.FirstName, relu.FirstName);
+        Texte("nom", saisi.LastName, relu.LastName);
+        Texte("organisation", saisi.CompanyName, relu.CompanyName);
+        Texte("profession", saisi.Profession, relu.Profession);
+        Texte("spécialité", saisi.Specialty, relu.Specialty);
+        Texte("téléphone", saisi.Phone, relu.Phone);
+        Texte("notes", saisi.Notes, relu.Notes);
+        Texte("RPPS", N(saisi.Rpps), N(relu.Rpps));
+        Texte("INS", N(saisi.Ins), N(relu.Ins));
+        Texte("défaut", saisi.DefaultMssAddress?.ToLowerInvariant(), relu.DefaultMssAddress);
+        p.AddRange(saisi.MssAddresses.Where(a => !relu.MssAddresses.Contains(a.Trim(), StringComparer.OrdinalIgnoreCase)).Select(a => $"adresse « {a} »"));
+        p.AddRange(saisi.Tags.Where(t => !relu.Tags.Contains(t.Trim())).Select(t => $"étiquette « {t} »"));
+        return string.Join(" ; ", p);
+    }
+
+    // ───────────── R2 : aucune modification du médecin ne disparaît sans signal ─────────────
+
+    private static readonly (string Nom, Action<ContactDto, string> Poser, Func<ContactDto, string?> Lire)[] Champs =
+    [
+        ("téléphone", (d, v) => d.Phone = "01 " + v, d => d.Phone is { } p ? p[3..] : null),
+        ("notes", (d, v) => d.Notes = v, d => d.Notes),
+        ("nom", (d, v) => d.LastName = v, d => d.LastName),
+        ("spécialité", (d, v) => d.Specialty = v, d => d.Specialty),
+        ("adresse ajoutée", (d, v) => d.MssAddresses.Add(v + "@essai.test"), d => string.Join(' ', d.MssAddresses)),
+        ("étiquette ajoutée", (d, v) => d.Tags.Add(v), d => string.Join(' ', d.Tags)),
+    ];
+
+    private static async Task DeuxPersonnesAsync(Cas cas, Contexte c)
+    {
+        var fiche = await CreerAsync(c, Professionnel(cas));
+        var (a, b) = (Copie(fiche), Copie(fiche));
+        var simultane = cas.Hasard.Next(2) == 0;
+        var quand = simultane ? "en même temps" : "l'une après l'autre, écran resté ouvert";
+        if (cas.Hasard.Next(4) == 0)
+        {
+            // L'une met en favori depuis la liste, l'autre enregistre la fiche ouverte avant.
+            var champ = cas.Parmi(Champs);
+            champ.Poser(b, "77777777");
+            var t1 = c.Http.PostAsync($"{Route}/{fiche.Id}/favorite", null, Ct);
+            if (!simultane) { await t1; }
+            var t2 = EnregistrerAsync(c, b);
+            await Task.WhenAll(t1, t2);
+            var relu = (await RelireAsync(c, fiche.Id))!;
+            cas.Raconter($"A met en favori ({(int)t1.Result.StatusCode}), B modifie {champ.Nom} ({(int)t2.Result.StatusCode}), {quand}");
+            if (t1.Result.IsSuccessStatusCode && t2.Result.IsSuccessStatusCode)
+            {
+                cas.Verifier("R2", relu.IsFavorite, $"favori perdu par la modification d'une autre personne, {quand}", () => "le favori de A a disparu");
+                cas.Verifier("R2", champ.Lire(relu)?.Contains("77777777") == true, $"modification perdue par un favori, {quand}", () => $"{champ.Nom} de B a disparu");
+            }
+
+            return;
+        }
+
+        var ca = cas.Parmi(Champs);
+        var cb = cas.Parmi(Champs);
+        ca.Poser(a, "11111111");
+        cb.Poser(b, "22222222");
+        var ra = EnregistrerAsync(c, a);
+        if (!simultane) { await ra; }
+        var rb = EnregistrerAsync(c, b);
+        await Task.WhenAll(ra, rb);
+        var fin = (await RelireAsync(c, fiche.Id))!;
+        cas.Raconter($"A modifie {ca.Nom} ({(int)ra.Result.StatusCode}), B modifie {cb.Nom} ({(int)rb.Result.StatusCode}), {quand}");
+        var memeChamp = ca.Nom == cb.Nom ? "le même champ" : "deux champs différents";
+        foreach (var (qui, champ, valeur, rep) in new[] { ("A", ca, "11111111", ra.Result), ("B", cb, "22222222", rb.Result) })
+        {
+            if (rep.IsSuccessStatusCode)
+            {
+                cas.Verifier("R2", champ.Lire(fin)?.Contains(valeur) == true, $"deux personnes, {memeChamp}, {quand}", () => $"{champ.Nom} de {qui} a disparu, enregistré sans message");
+            }
+            else
+            {
+                cas.Verifier("R2", (int)rep.StatusCode == 409, $"deux personnes, {quand} : erreur sans motif", () => $"{qui} reçoit {(int)rep.StatusCode}");
+            }
+        }
+
+        cas.Verifier("R2", fin.MssAddresses.Distinct().Count() == fin.MssAddresses.Count && fin.Tags.Distinct().Count() == fin.Tags.Count,
+            $"deux personnes, {quand} : adresses ou étiquettes en double", () => $"{string.Join(',', fin.MssAddresses)} ; {string.Join(',', fin.Tags)}");
+    }
+
+    private static async Task DocumentApresSaisieAsync(Cas cas, Contexte c)
+    {
+        var rpps = Rpps(cas);
+        var (mail, tel) = (Adresse(cas), Telephone(cas));
+        var doc = Document(cas, rpps, mail, tel, "Cardiologie", cas.Parmi(Structures));
+        await RecevoirAsync(c, doc);
+        var fiche = (await CarnetAsync(c)).Single();
+        var saisi = Copie(fiche);
+        var geste = cas.Hasard.Next(5);
+        var attendu = "corrige des champs";
+        switch (geste)
+        {
+            case 0: saisi.MssAddresses = [Adresse(cas)]; attendu = "remplace une adresse périmée"; break;
+            case 1: saisi.Phone = null; attendu = "vide le téléphone"; break;
+            case 2: saisi.Specialty = null; attendu = "vide la spécialité"; break;
+            default: saisi.LastName = "Corrigé"; saisi.Phone = Telephone(cas); saisi.Specialty = "Gériatrie"; saisi.CompanyName = "Cabinet corrigé"; saisi.Notes = "note du médecin"; saisi.IsFavorite = true; break;
+        }
+
+        var apport = Document(cas, rpps, cas.Parmi(mail, Adresse(cas)), tel, "Cardiologie", doc.OrganizationName);
+        var simultane = cas.Hasard.Next(2) == 0;
+        var t1 = EnregistrerAsync(c, saisi);
+        if (!simultane) { await t1; }
+        await Task.WhenAll(t1, RecevoirAsync(c, apport));
+        var fin = (await RelireAsync(c, fiche.Id))!;
+        cas.Raconter($"le médecin {attendu} ({(int)t1.Result.StatusCode}), un document du praticien arrive {(simultane ? "en même temps" : "ensuite")}");
+        if (!t1.Result.IsSuccessStatusCode) { return; }
+        var perdu = geste switch
+        {
+            0 => fin.MssAddresses.Contains(mail) ? $"l'adresse retirée {mail} est revenue" : fin.MssAddresses.Contains(saisi.MssAddresses[0]) ? "" : "adresse saisie perdue",
+            1 => fin.Phone is null ? "" : "téléphone revenu",
+            2 => fin.Specialty is null ? "" : "spécialité revenue",
+            _ => Perdu(saisi, fin) + (fin.IsFavorite ? "" : " favori"),
+        };
+        if (geste == 0 && apport.Email != mail && !simultane) { attendu += ", autre adresse au document"; }
+        cas.Verifier("R2", perdu.Length == 0, $"{attendu}, document reçu {(simultane ? "en même temps" : "ensuite")}", () => perdu);
+    }
+
+    // ───────────── R3 : une personne, une fiche ─────────────
+
+    private static async Task UneFicheAsync(Cas cas, Contexte c)
+    {
+        if (cas.Hasard.Next(4) == 0)
+        {
+            var ins = "1" + Chiffres(cas, 14);
+            var (prenom, nom) = (cas.Parmi(Prenoms), cas.Parmi(Noms));
+            var docs = Enumerable.Range(0, cas.Hasard.Next(2, 4)).Select(_ => new CreatePatientContactMessage(
+                new UserContextInfo { Email = Boite }.ToMessageIdentity(), Guid.NewGuid(), ins, prenom, nom, null, null, Telephone(cas), null, null, null)).ToList();
+            var ensemble = cas.Hasard.Next(2) == 0;
+            if (ensemble) { await Task.WhenAll(docs.Select(d => RecevoirPatientAsync(c, d))); }
+            else { foreach (var d in docs) { await RecevoirPatientAsync(c, d); } }
+            var n = (await CarnetAsync(c)).Count(x => x.Ins == ins);
+            cas.Raconter($"{docs.Count} documents du même patient, {(ensemble ? "en même temps" : "à la suite")}");
+            cas.Verifier("R3", n == 1, $"patient, documents {(ensemble ? "en même temps" : "à la suite")}", () => $"{n} fiches");
+            return;
+        }
+
+        var rpps = Rpps(cas);
+        var formes = new HashSet<string>();
+        string Numero()
+        {
+            var long12 = cas.Hasard.Next(3) > 0;
+            formes.Add(long12 ? "12 chiffres" : "11 chiffres");
+            return long12 ? "8" + rpps : rpps;
+        }
+
+        var mail = Adresse(cas);
+        var origine = "documents seuls";
+        if (cas.Hasard.Next(2) == 0)
+        {
+            origine = "déjà importé de l'annuaire";
+            formes.Add("11 chiffres");
+            var importe = Professionnel(cas);
+            (importe.Rpps, importe.Source, importe.SourceId, importe.MssAddresses) = (rpps, ContactSource.Fhir, "003-" + rpps, [mail]);
+            await CreerAsync(c, importe);
+        }
+
+        var lot = Enumerable.Range(0, cas.Hasard.Next(1, 4)).Select(_ => Document(cas, Numero(), mail)).ToList();
+        var simultanes = lot.Count > 1 && cas.Hasard.Next(2) == 0;
+        if (simultanes) { await Task.WhenAll(lot.Select(d => RecevoirAsync(c, d))); }
+        else { foreach (var d in lot) { await RecevoirAsync(c, d); } }
+        var fiches = (await CarnetAsync(c)).Where(x => Cle(x.Rpps) == rpps).ToList();
+        cas.Raconter($"{origine} ; documents : {string.Join(", ", lot.Select(d => d.Rpps))}{(simultanes ? " en même temps" : "")}");
+        var ecriture = formes.Count > 1 ? "numéro écrit sur 11 et 12 chiffres" : "même écriture du numéro";
+        cas.Verifier("R3", fiches.Count == 1, $"praticien {origine}, {ecriture}", () => $"{fiches.Count} fiches : {string.Join(", ", fiches.Select(f => f.Rpps))}");
+    }
+
+    // ───────────── R4 : deux RPPS, deux fiches ─────────────
+
+    private static async Task AdressePartageeAsync(Cas cas, Contexte c)
+    {
+        var secretariat = "secretariat@" + Chiffres(cas, 5) + ".essai.test";
+        var (a, b) = (Professionnel(cas), Professionnel(cas));
+        (a.LastName, b.LastName) = ("Alpha" + a.LastName, "Bravo" + b.LastName);
+        a.MssAddresses = [secretariat];
+        b.MssAddresses = cas.Hasard.Next(2) == 0 ? [secretariat] : [Adresse(cas), secretariat];
+        string porte;
+        switch (cas.Hasard.Next(4))
+        {
+            case 0:
+                porte = "import vCard, l'un déjà au carnet";
+                await CreerAsync(c, a);
+                (await ImporterAsync(c, VCard(b))).EnsureSuccessStatusCode();
+                break;
+            case 1:
+                porte = "import vCard, les deux dans le fichier";
+                (await ImporterAsync(c, VCard(a) + VCard(b))).EnsureSuccessStatusCode();
+                break;
+            case 2:
+                porte = "documents reçus";
+                await RecevoirAsync(c, Document(cas, a.Rpps!, secretariat) with { FullName = $"{a.FirstName} {a.LastName}" });
+                await RecevoirAsync(c, Document(cas, b.Rpps!, secretariat) with { FullName = $"{b.FirstName} {b.LastName}" });
+                break;
+            default:
+                porte = "création à la main";
+                await CreerAsync(c, a);
+                await CreerAsync(c, b);
+                break;
+        }
+
+        var carnet = await CarnetAsync(c);
+        cas.Raconter($"{porte} : {a.LastName} {a.Rpps} et {b.LastName} {b.Rpps}, adresse {secretariat}");
+        cas.Verifier("R4", new[] { a, b }.All(p => carnet.Count(x => x.Rpps == p.Rpps && (x.LastName ?? "").Contains(p.LastName!.Split(' ')[^1])) == 1), porte,
+            () => "carnet : " + string.Join(" ; ", carnet.Select(x => $"{x.LastName} {x.Rpps}")));
+    }
+
+    private static string VCard(ContactDto d) =>
+        $"BEGIN:VCARD\r\nVERSION:3.0\r\nFN:{d.FirstName} {d.LastName}\r\nN:{d.LastName};{d.FirstName};;;\r\n"
+        + string.Concat(d.MssAddresses.Select(m => $"EMAIL;TYPE=INTERNET:{m}\r\n")) + $"TEL:{d.Phone}\r\nX-RPPS:{d.Rpps}\r\nEND:VCARD\r\n";
+
+    // ───────────── R5 : refaire ne change rien ─────────────
+
+    private static async Task RefaireAsync(Cas cas, Contexte c)
+    {
+        if (cas.Hasard.Next(2) == 0)
+        {
+            var (mail, tel) = (Adresse(cas), Telephone(cas));
+            var forme = "document ordinaire";
+            switch (cas.Hasard.Next(6))
+            {
+                case 0: mail = mail.Replace("dr.", "Dr.Martin."); forme = "adresse avec majuscules"; break;
+                case 1: mail = mail + ";" + Adresse(cas); forme = "deux adresses dans le document"; break;
+                case 2: tel = tel + ";" + Telephone(cas); forme = "deux téléphones dans le document"; break;
+                case 3: mail = " " + mail + " "; forme = "adresse avec espaces"; break;
+                case 4: mail = ""; tel = ""; forme = "ni adresse ni téléphone"; break;
+            }
+
+            var doc = Document(cas, "8" + Rpps(cas), mail, tel, "Cardiologie", cas.Parmi(Structures));
+            await RecevoirAsync(c, doc);
+            var premier = string.Join('\n', (await CarnetAsync(c)).Select(Etat));
+            var fois = cas.Hasard.Next(1, 4);
+            for (var i = 0; i < fois; i++) { await RecevoirAsync(c, doc with { MedicalDocumentId = Guid.NewGuid() }); }
+            var ensuite = string.Join('\n', (await CarnetAsync(c)).Select(Etat));
+            cas.Raconter($"même praticien relu {fois} fois de plus [{forme}] adresse « {mail} »");
+            cas.Verifier("R5", premier == ensuite, $"document relu, {forme}", () => $"avant : {premier}\naprès : {ensuite}");
+            return;
+        }
+
+        // Le carnet, tel que l'application le laisse écrire, exporté puis réimporté.
+        var genre = "carnet ordinaire";
+        var partage = "secretariat@" + Chiffres(cas, 5) + ".essai.test";
+        var particulier = cas.Hasard.Next(8);
+        for (var i = 0; i < cas.Hasard.Next(2, 5); i++)
+        {
+            var p = Professionnel(cas);
+            if (cas.Hasard.Next(4) == 0) { (p.Rpps, p.Notes, p.IsFavorite) = (null, null, true); }
+            await CreerAsync(c, p);
+        }
+
+        async Task Ajouter(string nom, params ContactDto[] fiches)
+        {
+            genre = nom;
+            foreach (var f in fiches) { await CreerAsync(c, f); }
+        }
+
+        ContactDto Avec(Action<ContactDto> change) { var p = Professionnel(cas); change(p); return p; }
+        switch (particulier)
+        {
+            case 0: await Ajouter("adresse partagée, RPPS différents", Avec(p => p.MssAddresses = [partage]), Avec(p => p.MssAddresses = [partage])); break;
+            case 1: await Ajouter("adresse partagée, sans RPPS", Avec(p => (p.MssAddresses, p.Rpps) = ([partage], null)), Avec(p => (p.MssAddresses, p.Rpps) = ([partage], null))); break;
+            case 2: await Ajouter("structure sans nom de personne", Avec(p => (p.FirstName, p.LastName, p.CompanyName, p.Type, p.Rpps) = (null, null, cas.Parmi(Structures), ContactType.Structure, null))); break;
+            case 3: await Ajouter("contact sans adresse ni RPPS", Avec(p => (p.MssAddresses, p.Rpps) = ([], null))); break;
+            case 4: await Ajouter("patient", Avec(p => (p.Type, p.Ins, p.Rpps, p.MssAddresses) = (ContactType.Patient, "185057800604820", null, ["185057800604820@patient.essai.test"]))); break;
+            case 5: await Ajouter("point-virgule ou retour à la ligne dans un nom", Avec(p => p.CompanyName = "Cabinet A; Cabinet B")); break;
+            case 6: await Ajouter("adresse par défaut", Avec(p => { p.MssAddresses = [Adresse(cas), Adresse(cas)]; p.DefaultMssAddress = p.MssAddresses[1]; })); break;
+        }
+
+        var avant = (await CarnetAsync(c)).Select(Etat).Order(StringComparer.Ordinal).ToList();
+        var r = await ImporterAsync(c, await ExporterAsync(c));
+        var apres = (await CarnetAsync(c)).Select(Etat).Order(StringComparer.Ordinal).ToList();
+        cas.Raconter($"carnet de {avant.Count} contacts [{genre}] exporté puis réimporté => {(int)r.StatusCode} {await r.Content.ReadAsStringAsync(Ct)}");
+        cas.Verifier("R5", avant.SequenceEqual(apres), $"carnet réimporté, {genre}",
+            () => $"disparu : {string.Join(" / ", avant.Except(apres))}\napparu : {string.Join(" / ", apres.Except(avant))}");
+    }
+
+    // ───────────── R6 : la recherche du carnet ─────────────
+
+    [Fact]
+    public async Task Epreuve_Recherche()
+    {
+        await using var c = await DemarrerAsync();
+        await new Epreuve("recherche").JouerAsync(async cas =>
+        {
+            await ViderAsync(c);
+            var fiches = new List<ContactDto>();
+            for (var i = 0; i < 6; i++) { fiches.Add(await CreerAsync(c, Professionnel(cas))); }
+            for (var i = 0; i < 12; i++)
+            {
+                var f = cas.Parmi(fiches.ToArray());
+                var (texte, quoi) = cas.Hasard.Next(5) switch
+                {
+                    0 => (f.LastName!, "nom"),
+                    1 => (f.FirstName!, "prénom"),
+                    2 => ($"{f.FirstName} {f.LastName}", "prénom puis nom"),
+                    3 => ($"{f.LastName} {f.FirstName}", "nom puis prénom"),
+                    _ => (f.LastName![..Math.Max(3, f.LastName!.Length - 2)], "début du nom"),
+                };
+                var forme = "tel quel";
+                switch (cas.Hasard.Next(5))
+                {
+                    case 0 when SansAccent(texte) != texte: (texte, forme) = (SansAccent(texte), "sans accents"); break;
+                    case 1: (texte, forme) = (texte.ToUpper(CultureInfo.GetCultureInfo("fr-FR")), "en majuscules"); break;
+                    case 2 when texte.Normalize(NormalizationForm.FormD) != texte: (texte, forme) = (texte.Normalize(NormalizationForm.FormD), "accents écrits par un Mac"); break;
+                    case 3 when texte.Contains('\''): (texte, forme) = (texte.Replace('\'', '’'), "apostrophe d'un téléphone"); break;
+                }
+
+                var trouves = (await c.Http.GetFromJsonAsync<List<ContactDto>>($"{Route}/search?q={Uri.EscapeDataString(texte)}", JsonSerializerOptions.Web, Ct))!;
+                cas.Histoire.Clear();
+                cas.Raconter($"contact {f.FirstName} {f.LastName}, cherché « {texte} »");
+                cas.Verifier("R6", trouves.Any(x => x.Id == f.Id), $"{quoi}, {forme}", () => $"absent des {trouves.Count} résultats");
+            }
+        });
+    }
+
+    private static string SansAccent(string s) =>
+        new([.. s.Normalize(NormalizationForm.FormD).Where(ch => CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark)]);
+}
