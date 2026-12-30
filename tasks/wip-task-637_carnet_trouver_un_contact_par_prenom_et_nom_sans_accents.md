@@ -211,8 +211,9 @@ unitaires des deux clients.
 
 **Contrôles**
 - `contract_impact.py check` : aucun impact (api-mcp, client-mobile, client-angular).
-- Aide : fiche mise à jour (contacts). `aide.py check --task task-637` vert. Le jeu de questions (`help-eval`) n'a pas été rejoué : il
-  demande une clé OpenAI, absente de cette VM.
+- Aide : fiche mise à jour (contacts). `aide.py check --task task-637` vert. Questions rejouées contre le vrai modèle et relues : les 10 voisines
+  (`633-40` à `633-49`), justes pour les contacts ; trois questions propres à la task (nom et prénom ensemble, accents, RPPS sur mobile),
+  justes. `633-49` (message archivé, autre fiche, non touchée) reste sans réponse.
 - Passe qualité : relue sur les trois dépôts, sans agents, aucun changement à faire.
 - Serena : disponible mais oublié au premier passage, repli `git grep`. Les appelants ont été relus par Serena en revue.
 - frontend-design : sans objet (ni gabarit, ni style, ni libellé).
@@ -292,6 +293,31 @@ Suggestions, hors périmètre (tasks à part, règle 6) :
   remplacer la bonne liste. Défaut antérieur à la task.
 - api-mail : `HelpEndpointIntegrationTests.NothingOfTheQuestionNorOfTheAnswer…` instable (file de journaux recopiée pendant qu'elle se remplit).
 
+## Sonar log
+
+- Analyse sur api-mail `adda2a13`, SonarQube 26.12.
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 100 % (cible 95 %), 0 anomalie, 0 hotspot, aucune correction nécessaire.
+- Phase 2 (legacy) : non jouée (optionnelle, hors du périmètre de ce correctif).
+- Build / tests en Release avec couverture : 10 022 réussis, 19 ignorés, 9 rapports. Un rouge propre à la couverture, déjà connu
+  (`Sanitize_AParseWithinTheBudget_IsAnalysed`, budget de temps) : projet rejoué sans couverture, vert.
+- `conventions/csharp.md` : rien à ajouter au titre de Sonar.
+
+### KPIs qualité (baseline → final)
+
+La baseline est la dernière analyse du serveur de ce couloir, celle d'une task précédente.
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 98,8 % | 100 % | +1,2 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
+| Duplication | 0,2 % | 0,2 % | 0 pt |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-637 --sync` — ne pas éditer à la main)*
@@ -301,4 +327,5 @@ Suggestions, hors périmètre (tasks à part, règle 6) :
 | /start | ok | 55 s | — | — | — | — |
 | /develop | ok | 7 min 42 s | 8 (4 min 21 s) | 18 (37 min 01 s) | — | api-mail 1B/5T, client-mobile 3B/7T, client-angular 4B/6T |
 | /review-code | ok | 1 min 21 s | — | — | — | — |
-| **Total cycle** | | **9 min 59 s** | **8 (4 min 21 s)** | **18 (37 min 01 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 22 min 42 s | 1 (1 min 05 s) | 2 (18 min 41 s) | 2 (1 min 25 s) | api-mail 1B/2T |
+| **Total cycle** | | **32 min 42 s** | **9 (5 min 27 s)** | **20 (55 min 43 s)** | **2 (1 min 25 s)** | |
