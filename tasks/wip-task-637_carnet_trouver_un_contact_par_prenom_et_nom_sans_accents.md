@@ -109,34 +109,34 @@ clients. Aucun changement de contrat : `api-mcp` profite du correctif sans modif
 
 ## Definition of Done
 
-- [ ] Build et suite complète verts sur api-mail, client-mobile et client-angular.
-- [ ] Test d'intégration de bout en bout pour `GET /api/v1/Contact/search` : « Marie Durand » et « Durand Marie » rendent la
+- [x] Build et suite complète verts sur api-mail, client-mobile et client-angular.
+- [x] Test d'intégration de bout en bout pour `GET /api/v1/Contact/search` : « Marie Durand » et « Durand Marie » rendent la
       fiche de Marie Durand, lue dans la réponse réelle ; Marie Martin et Paul Durand n'y sont pas. Vu rouge (règle 1b).
-- [ ] Même test pour R2 : sans accents, en majuscules, accents écrits autrement dans le texte tapé puis dans la fiche, « œ »,
+- [x] Même test pour R2 : sans accents, en majuscules, accents écrits autrement dans le texte tapé puis dans la fiche, « œ »,
       espaces en trop. Vu rouge, ou prouvé par mutation si le cas passait déjà.
-- [ ] Même test pour R1 (deux mots de deux champs), R3 et R4 (nom de deux lettres, avec un prénom). Vu rouge.
-- [ ] Même test pour R5 et R7 : une adresse entière ne rend que sa fiche, « % » et « _ » sont littéraux, l'ordre de la liste est
+- [x] Même test pour R1 (deux mots de deux champs), R3 et R4 (nom de deux lettres, avec un prénom). Vu rouge.
+- [x] Même test pour R5 et R7 : une adresse entière ne rend que sa fiche, « % » et « _ » sont littéraux, l'ordre de la liste est
       gardé. Preuve par mutation si déjà verts.
-- [ ] Cas d'échec : un nom absent du carnet, un texte vide ou fait d'espaces rendent une liste vide.
-- [ ] Le prénom seul trouve la fiche : test joint à l'épreuve (`ContactsTestsAjoutes.cs.txt`, R6), ajouté à api-mail et vu rouge
+- [x] Cas d'échec : un nom absent du carnet, un texte vide ou fait d'espaces rendent une liste vide.
+- [x] Le prénom seul trouve la fiche : test joint à l'épreuve (`ContactsTestsAjoutes.cs.txt`, R6), ajouté à api-mail et vu rouge
       par mutation.
-- [ ] La règle devient un test permanent : cas générés, réduits, graine fixe. Les quatre graines du tableau rejouées ne montrent
+- [x] La règle devient un test permanent : cas générés, réduits, graine fixe. Les quatre graines du tableau rejouées ne montrent
       plus d'écart.
-- [ ] R8 : aucun texte tapé dans les journaux de la route, prouvé par un test vu rouge.
-- [ ] Mobile, liste des contacts : tests unitaires de R1 à R5 sur le filtre, vus rouges. Le RPPS y reste hors recherche.
-- [ ] Mobile et weda2, suggestions : tests unitaires de R6 sur un contact à deux adresses dont une par défaut, trouvé par
+- [x] R8 : aucun texte tapé dans les journaux de la route, prouvé par un test vu rouge.
+- [x] Mobile, liste des contacts : tests unitaires de R1 à R5 sur le filtre, vus rouges. Le RPPS y reste hors recherche.
+- [x] Mobile et weda2, suggestions : tests unitaires de R6 sur un contact à deux adresses dont une par défaut, trouvé par
       « lefevre » et par « durand marie ». Une adresse précise tapée reste proposée (task-379).
-- [ ] Vitesse : temps de la route mesuré avant et après sur un carnet de 2 000 fiches, au `## Develop log`. Un temps supérieur au
+- [x] Vitesse : temps de la route mesuré avant et après sur un carnet de 2 000 fiches, au `## Develop log`. Un temps supérieur au
       double d'avant est signalé en tête de la PR.
-- [ ] Scénario E2E-CONTACT-006 ajouté dans `Api/Mail/e2e/scenarios.yml`, `mobile: requis`, `angular: requis`, et implémenté dans
+- [x] Scénario E2E-CONTACT-006 ajouté dans `Api/Mail/e2e/scenarios.yml`, `mobile: requis`, `angular: requis`, et implémenté dans
       les deux clients : un contact au nom accentué est trouvé par « nom prénom » sans accents dans le carnet, puis proposé à la
       rédaction par le même texte.
-- [ ] Trou du filet : ce scénario prouvé rouge sur le bug non corrigé, ligne ajoutée dans `conventions/e2e.md`.
-- [ ] Fiche d'aide `Api/Mail/docs/aide/contacts.md` mise à jour (« tapez le nom ou le prénom, pas les deux ensemble » et « tient
+- [x] Trou du filet : ce scénario prouvé rouge sur le bug non corrigé, ligne ajoutée dans `conventions/e2e.md`.
+- [x] Fiche d'aide `Api/Mail/docs/aide/contacts.md` mise à jour (« tapez le nom ou le prénom, pas les deux ensemble » et « tient
       compte des accents » ne sont plus vrais), `python Tools/aide/aide.py check --task task-637` vert.
-- [ ] Prévention : `texte-tape-compare-normalise` (`conventions/csharp.md`) complétée, avec les filtres faits dans l'écran ;
+- [x] Prévention : `texte-tape-compare-normalise` (`conventions/csharp.md`) complétée, avec les filtres faits dans l'écran ;
       occurrence comptée.
-- [ ] `python Tools/contracts/contract_impact.py check` : aucun impact.
+- [x] `python Tools/contracts/contract_impact.py check` : aucun impact.
 
 ## Manual Test Plan
 
@@ -169,3 +169,68 @@ Lefèvre-Durand » avec deux adresses de test, la seconde par défaut.
 - **Référentiels métier** : aucun
 - **Hébergement HDS** : oui — données lues dans la base de la boîte, inchangée
 - **AIPD / impact RGPD** : inchangé — mêmes données, mêmes personnes ; moins de données dans les journaux
+
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-635-notification-biologie-anormale-envoyee (task-635 en archived-) → develop @2ab636e0 ;
+> `client-mobile` même branche → develop @22d4ea80 ; `client-angular` même branche → feature/nova-mss-weda-integration @e85da1dd.
+
+- `api-mail` (pushed) : fix/hpf-task-637-carnet-trouver-un-contact-par-prenom-et — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-637-carnet-trouver-un-contact-par-prenom-et
+- `client-mobile` (pushed) : fix/hpf-task-637-carnet-trouver-un-contact-par-prenom-et — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-637-carnet-trouver-un-contact-par-prenom-et
+- `client-angular` (pushed, TFS) : fix/hpf-task-637-carnet-trouver-un-contact-par-prenom-et — depuis feature/nova-mss-weda-integration
+
+## Develop log
+
+**Commits** : api-mail `10444daa`, client-mobile `2151a0b`, client-angular `02379a11` et `a4c0cf35` (branche `fix/hpf-task-637-…` des trois dépôts).
+
+**Ce qui change**
+- api-mail : `ContactSearch` (nouveau) lit la fiche entière, normalisée par la base (`search_normalize`), et exige **chaque** mot
+  tapé. Trait d'union et apostrophe séparent les mots ; une adresse reste entière ; jokers échappés après la normalisation.
+  `ContactController` n'écrit plus le texte tapé dans les journaux (R8).
+- client-mobile : filtre du carnet et suggestions de rédaction ; client-angular : suggestions de rédaction. Même règle dans les deux
+  (`contact-search.util.ts`). Le carnet de weda2 passe par la route : rien à changer dans son écran.
+
+**Preuves rouges (règle 1b)**
+- `ContactSearchEndpointIntegrationTests` (45 cas, route réelle et PostgreSQL) : 36 rouges sur l'ancien code, dont 3 par le montage du
+  test et non par le défaut (texte vide). Vert après.
+- Mutations, chacune posée puis retirée : prénom retiré → 22 rouges, dont `TheFirstNameAlone_FindsTheContact` ; jokers non échappés → 4 ;
+  adresse découpée → 3 ; tri « nom d'abord » retiré → 3 ; garde du texte vide retirée → 1 ; adresses retirées → 7.
+  Une septième (trait d'union de la fiche) restait **verte** : le code visé était inutile, il a été retiré.
+- Clients : 3 cas de liste et 3 cas de suggestion rouges sur l'ancien code mobile, 3 cas de suggestion sur weda2.
+- Épreuve du 2026-12-30 rejouée dans une copie jetable : graines 10000011, 10000070, 10000594 et 10000013 sans écart, puis 321 cas
+  nouveaux (3 852 vérifications), aucun écart. Test permanent : 600 tirages, graine 637, avec réduction.
+
+**Vitesse de la route, 2 000 fiches** (médiane de 20 appels, même machine, avant → après) : nom absent « Durand1999 » 54 → 42 ms ;
+« durand » (256 fiches) 120 → 111 ms ; « Marie Durand » 54 ms (0 fiche) → 53 ms (26 fiches) ; « zzz » 25 → 38 ms ; une adresse 53 → 42 ms ;
+« cabinet » (2 000 fiches) 294 → 334 ms. **Aucun cas ne double.**
+
+**E2E-CONTACT-006** : vu rouge sur les deux clients avec l'ancien code des trois dépôts (« la recherche ne garde qu'un contact » : 0 au
+lieu de 1), puis vert sur les deux avec le correctif. Le rouge prouve le carnet ; la règle R6 en rédaction est prouvée par les tests
+unitaires des deux clients.
+
+**Contrôles**
+- `contract_impact.py check` : aucun impact (api-mcp, client-mobile, client-angular).
+- Aide : fiche mise à jour (contacts). `aide.py check --task task-637` vert. Le jeu de questions (`help-eval`) n'a pas été rejoué : il
+  demande une clé OpenAI, absente de cette VM.
+- Passe qualité : relue sur les trois dépôts, sans agents, aucun changement à faire.
+- Serena : non utilisé, `git grep` à la place (recherche des appelants de la route et des filtres d'écran).
+- frontend-design : sans objet (ni gabarit, ni style, ni libellé).
+- Prévention : `conventions/csharp.md` (`texte-tape-compare-normalise`, occurrence 2) et `conventions/e2e.md` (trous du filet).
+
+**Suites complètes** : api-mail 10 042 cas (4 projets unitaires, intégration en 5 parts), client-mobile 2 670, client-angular vertes. Deux
+tests d'api-mail, étrangers à la task, sont tombés une fois puis ont été rejoués au vert :
+- `LockImapFolderAsync_WhenCancelledAsTheLockIsGranted…`, instable connu ; projet entier rejoué, vert ;
+- `HelpEndpointIntegrationTests.NothingOfTheQuestionNorOfTheAnswer…` (task-634) : le test recopie une file de journaux pendant qu'elle se
+  remplit encore. Classe rejouée, verte. **À corriger dans une task à part** (règle 6).
+
+Vert marqué sur les trois dépôts (`green.py mark`).
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-637 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 55 s | — | — | — | — |
+| /develop | ok | 1 h 02 min | 4 (2 min 33 s) | 14 (31 min 03 s) | — | api-mail 1B/5T, client-mobile 1B/5T, client-angular 2B/4T |
+| **Total cycle** | | **1 h 02 min** | **4 (2 min 33 s)** | **14 (31 min 03 s)** | **0 (0.0 s)** | |
