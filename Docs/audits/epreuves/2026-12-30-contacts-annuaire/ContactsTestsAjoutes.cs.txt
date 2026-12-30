@@ -1,0 +1,212 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using HealthPlatform.Dtos.Mss;
+using HealthPlatform.Host.Sdk.Services;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using mss.mail.api.Controllers.V1;
+using mss.mail.api.ErrorHandling;
+using mss.mail.api.Helpers;
+using mss.mail.application.Messages;
+using mss.mail.application.Services.Implementation;
+using mss.mail.application.Services.Interfaces;
+using mss.mail.application.Services.Repository;
+using mss.mail.Domain.Entities.MailDb;
+using mss.mail.Infrastructure.Persistance;
+using mss.mail.Infrastructure.Repositories.MailDb;
+using mss.mail.integration.tests.Fixtures;
+using Xunit;
+
+namespace Epreuves;
+
+/// <summary>
+/// Épreuve « contacts-annuaire » du 2026-12-30 : ce qu'aucun test existant ne garde. Vraies routes, vrai dépôt, vraie base,
+/// et un cache qui se souvient, comme en production. Chaque test est vert sur le code sain, rouge sur le défaut nommé.
+/// </summary>
+[Collection("PostgreSql")]
+public sealed class ContactsTestsAjoutes(PostgreSqlFixture fixture)
+{
+    private const string Route = "/api/v1/Contact";
+    private const string Boite = "cabinet-ajoutes@essai.test";
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    // S2 — une carte qui porte aussi une adresse inconnue du carnet désigne quand même la fiche existante.
+    [Fact]
+    public async Task ImporterUneCarteDontUneSeuleAdresseEstConnue_CompleteLaFiche_SansDoublon()
+    {
+        await using var app = await DemarrerAsync();
+        await CreerAsync(app, new ContactDto { LastName = "Durand", Type = ContactType.Professional, MssAddresses = ["paul.durand@chu.essai.test"] });
+
+        await ImporterAsync(app, "Durand", "paul.durand@cabinet.essai.test", "paul.durand@chu.essai.test");
+
+        var fiche = Assert.Single(await CarnetAsync(app));
+        Assert.Equal(["paul.durand@chu.essai.test", "paul.durand@cabinet.essai.test"], fiche.MssAddresses);
+    }
+
+    // S3 — le carnet déjà affiché une fois montre le contact ajouté ensuite.
+    [Fact]
+    public async Task UnContactAjouteApresUneLectureDuCarnet_ApparaitALaLectureSuivante()
+    {
+        await using var app = await DemarrerAsync();
+        Assert.Empty(await CarnetAsync(app));
+
+        await CreerAsync(app, new ContactDto { LastName = "Martin", Type = ContactType.Professional });
+
+        Assert.Equal("Martin", Assert.Single(await CarnetAsync(app)).LastName);
+    }
+
+    // S8 — le téléphone corrigé par le médecin résiste au document suivant, fixe compris.
+    [Fact]
+    public async Task LeTelephoneDUnPatientCorrigeParLeMedecin_NEstPasRemplaceParLeFixeDUnDocument()
+    {
+        await using var app = await DemarrerAsync();
+        await RecevoirPatientAsync(app, "0600000001", null);
+        var fiche = Assert.Single(await CarnetAsync(app));
+        fiche.Phone = "0600000002";
+        (await app.GetTestClient().PutAsJsonAsync($"{Route}/{fiche.Id}", fiche, Ct)).EnsureSuccessStatusCode();
+
+        await RecevoirPatientAsync(app, null, "0100000003");
+
+        Assert.Equal("0600000002", Assert.Single(await CarnetAsync(app)).Phone);
+    }
+
+    // S9 — une modification suit les mêmes règles de mise en forme et de refus qu'une création.
+    [Fact]
+    public async Task UneModification_NormaliseLesAdresses_EtRefuseUneAdresseParDefautEtrangere()
+    {
+        await using var app = await DemarrerAsync();
+        var fiche = await CreerAsync(app, new ContactDto { LastName = "Hébert", Type = ContactType.Professional, MssAddresses = ["zoe.hebert@chu.essai.test"] });
+
+        fiche.MssAddresses = [" Zoe.HEBERT@Cabinet.essai.test "];
+        (await app.GetTestClient().PutAsJsonAsync($"{Route}/{fiche.Id}", fiche, Ct)).EnsureSuccessStatusCode();
+        var relue = Assert.Single(await CarnetAsync(app));
+        Assert.Equal(["zoe.hebert@cabinet.essai.test"], relue.MssAddresses);
+
+        relue.DefaultMssAddress = "autre@chu.essai.test";
+        var refus = await app.GetTestClient().PutAsJsonAsync($"{Route}/{fiche.Id}", relue, Ct);
+        Assert.Equal(HttpStatusCode.BadRequest, refus.StatusCode);
+    }
+
+    // S10 — un patient venu d'un document est rangé dans le groupe des patients.
+    [Fact]
+    public async Task UnPatientVenuDUnDocument_EstDansLeGroupePatients()
+    {
+        await using var app = await DemarrerAsync();
+
+        await RecevoirPatientAsync(app, "0600000001", null);
+
+        var groupes = await app.GetTestClient().GetFromJsonAsync<List<ContactGroupDto>>($"{Route}/groups", JsonSerializerOptions.Web, Ct);
+        var groupe = Assert.Single(groupes!, g => g.Name == "Patients CDA");
+        Assert.Equal([groupe.Id], Assert.Single(await CarnetAsync(app)).GroupIds);
+    }
+
+    // R5 — exporter son carnet puis le réimporter ne change rien, adresses comprises.
+    [Fact]
+    public async Task ReimporterSonPropreCarnet_NAjouteAucuneAdresse()
+    {
+        await using var app = await DemarrerAsync();
+        await CreerAsync(app, new ContactDto { LastName = "Le Goff", Type = ContactType.Professional, Rpps = "10000000001", MssAddresses = ["dr.legoff@chu.essai.test"] });
+        var carnet = await app.GetTestClient().GetStringAsync($"{Route}/export/vcard", Ct);
+
+        await EnvoyerAsync(app, carnet);
+        await EnvoyerAsync(app, carnet);
+
+        Assert.Equal(["dr.legoff@chu.essai.test"], Assert.Single(await CarnetAsync(app)).MssAddresses);
+    }
+
+    // R6 — un contact se trouve par son prénom seul.
+    [Fact]
+    public async Task ChercherUnPrenom_TrouveLeContact()
+    {
+        await using var app = await DemarrerAsync();
+        await CreerAsync(app, new ContactDto { FirstName = "Marc", LastName = "Durand", Type = ContactType.Professional });
+
+        var trouves = await app.GetTestClient().GetFromJsonAsync<List<ContactDto>>($"{Route}/search?q=Marc", JsonSerializerOptions.Web, Ct);
+
+        Assert.Equal("Durand", Assert.Single(trouves!).LastName);
+    }
+
+    // ----- montage -----
+
+    private async Task<WebApplication> DemarrerAsync()
+    {
+        await using var modele = await fixture.CreateIsolatedContextAsync("ctaj", Ct);
+        var chaine = modele.Database.GetConnectionString()!;
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Production });
+        builder.WebHost.UseTestServer();
+        builder.Logging.ClearProviders();
+        var qui = new UserContextInfo { Email = Boite };
+        var cache = new CacheMemoire();
+        builder.Services.AddSingleton(qui);
+        builder.Services.AddScoped(_ => new MailDataContext(new DbContextOptionsBuilder<MailDataContext>().UseNpgsql(chaine, o => o.UseVector()).Options));
+        builder.Services.AddScoped<IContactRepository>(sp => new ContactRepository(sp.GetRequiredService<MailDataContext>(), cache, qui, NullLogger<ContactRepository>.Instance));
+        builder.Services.AddScoped<IVCardService>(sp => new VCardService(sp.GetRequiredService<IContactRepository>(), NullLogger<VCardService>.Instance));
+        builder.Services.AddScoped<IPractitionerContactService>(sp => new PractitionerContactService(sp.GetRequiredService<IContactRepository>(), NullLogger<PractitionerContactService>.Instance));
+        builder.Services.AddScoped<IPatientContactService>(sp => new PatientContactService(sp.GetRequiredService<IContactRepository>(), NullLogger<PatientContactService>.Instance));
+        builder.Services.AddSingleton(new ModelStateLogger(NullLogger<ModelStateLogger>.Instance));
+        builder.Services.AddMssProblemDetails();
+        builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+        builder.Services.AddControllers().AddApplicationPart(typeof(ContactController).Assembly);
+        builder.Services.AddApiVersioning(o => o.AssumeDefaultVersionWhenUnspecified = true);
+        var app = builder.Build();
+        app.UseExceptionHandler();
+        app.MapControllers();
+        await app.StartAsync(Ct);
+        return app;
+    }
+
+    private static async Task<ContactDto> CreerAsync(WebApplication app, ContactDto contact)
+    {
+        var r = await app.GetTestClient().PostAsJsonAsync(Route, contact, Ct);
+        r.EnsureSuccessStatusCode();
+        return (await r.Content.ReadFromJsonAsync<ContactDto>(JsonSerializerOptions.Web, Ct))!;
+    }
+
+    private static async Task<List<ContactDto>> CarnetAsync(WebApplication app) =>
+        (await app.GetTestClient().GetFromJsonAsync<List<ContactDto>>(Route, JsonSerializerOptions.Web, Ct))!;
+
+    private static async Task ImporterAsync(WebApplication app, string nom, params string[] adresses)
+    {
+        var carte = $"BEGIN:VCARD\r\nVERSION:3.0\r\nN:{nom};;;;\r\n{string.Concat(adresses.Select(a => $"EMAIL:{a}\r\n"))}END:VCARD\r\n";
+        await EnvoyerAsync(app, carte);
+    }
+
+    private static async Task EnvoyerAsync(WebApplication app, string carte)
+    {
+        using var form = new MultipartFormDataContent();
+        form.Add(new ByteArrayContent(Encoding.UTF8.GetBytes(carte)), "file", "carnet.vcf");
+        (await app.GetTestClient().PostAsync($"{Route}/import/vcard", form, Ct)).EnsureSuccessStatusCode();
+    }
+
+    private static async Task RecevoirPatientAsync(WebApplication app, string? mobile, string? fixe)
+    {
+        await using var portee = app.Services.CreateAsyncScope();
+        var id = await portee.ServiceProvider.GetRequiredService<IPatientContactService>().CreateOrUpdateContactAsync(new CreatePatientContactMessage(
+            new MessageUserIdentity { Email = Boite }, Guid.NewGuid(), "100000000000000", "Test", "Patient", null, null, mobile, fixe, null, null));
+        Assert.NotNull(id);
+    }
+
+    // Une copie par lecture, comme un cache distant.
+    private sealed class CacheMemoire : IResilientCacheService
+    {
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _entrees = new();
+        public bool IsAvailable => true;
+        public CacheHealthStatus GetHealthStatus() => new(true, 0, null, null, null, 0, 0, 0);
+        public Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default) =>
+            Task.FromResult(_entrees.TryGetValue(key, out var v) ? JsonSerializer.Deserialize<T>(v) : default);
+        public Task<bool> SetAsync<T>(string key, T item, TimeSpan? absoluteExpireTime = null, TimeSpan? slidingExpireTime = null, CancellationToken cancellationToken = default)
+        {
+            _entrees[key] = JsonSerializer.Serialize(item);
+            return Task.FromResult(true);
+        }
+
+        public Task<bool> RemoveAsync(string key, CancellationToken cancellationToken = default) => Task.FromResult(_entrees.TryRemove(key, out _));
+    }
+}
