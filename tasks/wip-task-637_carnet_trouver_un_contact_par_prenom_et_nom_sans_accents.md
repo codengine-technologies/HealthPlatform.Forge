@@ -1,6 +1,7 @@
 # task-637 — [BUG] « Marie Durand » ne trouve personne dans le carnet de contacts
 
 **Repos**: api-mail, client-mobile, client-angular
+**Couloir**: forge-1
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
