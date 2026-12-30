@@ -293,6 +293,14 @@ Suggestions, hors périmètre (tasks à part, règle 6) :
   remplacer la bonne liste. Défaut antérieur à la task.
 - api-mail : `HelpEndpointIntegrationTests.NothingOfTheQuestionNorOfTheAnswer…` instable (file de journaux recopiée pendant qu'elle se remplit).
 
+### Passage 4 (validation finale) — APPROVED
+
+- Aucun commit depuis l'approbation (`/sonar`, `/mutation` et les lints n'ont rien changé) : rien à relire.
+- Build + tests : vert de /sonar réutilisé (api-mail `adda2a13`), vert de /develop réutilisé (client-mobile `f9248772`).
+- client-angular : `feature/nova-mss-weda-integration` fusionnée sans conflit (`ea2ec71f`, 4 commits, aucun fichier commun avec la task).
+  Build et suite complète rejoués après la fusion, verts. `/e2e` a joué `1bb9d8b3`, avant cette fusion.
+- DoD : toutes les cases tenues. Verrous 1b et e2e tenus. Contrats : aucun impact. Aide : fiche mise à jour (contacts).
+
 ## Sonar log
 
 - Analyse sur api-mail `adda2a13`, SonarQube 26.12.
@@ -389,6 +397,14 @@ Socle + 1 scénario créé — E2E-CONTACT-006.
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
 
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/468 — `awaiting-human-merge`
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/175 — `awaiting-human-merge`
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13109 — `awaiting-human-merge`
+
+À merger ensemble, api-mail en premier.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-637 --sync` — ne pas éditer à la main)*
@@ -403,6 +419,7 @@ Socle + 1 scénario créé — E2E-CONTACT-006.
 | /lint-angular | ok | 1 min 19 s | — | — | — | — |
 | /lint-mobile | ok | 27 s | — | — | — | — |
 | /e2e | ok | 3 min 17 s | — | — | — | e2e ×2 (2 min 59 s) |
-| **Total cycle** | | **58 min 49 s** | **9 (5 min 27 s)** | **20 (55 min 43 s)** | **2 (1 min 25 s)** | |
+| /review | ok | 4 min 13 s | 1 (43 s) | 1 (2 min 14 s) | — | client-angular 1B/1T |
+| **Total cycle** | | **1 h 03 min** | **10 (6 min 11 s)** | **21 (57 min 58 s)** | **2 (1 min 25 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 08 s)
