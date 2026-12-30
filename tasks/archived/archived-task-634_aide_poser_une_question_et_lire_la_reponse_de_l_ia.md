@@ -448,3 +448,14 @@ SHA muté : `f30f9859` (base `origin/develop`).
 | **Total cycle** | | **1 h 39 min** | **9 (3 min 29 s)** | **19 (1 h 05 min)** | **4 (1 min 37 s)** | |
 
 Autres commandes mesurées : lint ×2 (19 s)
+
+## Merged
+
+- **2026-12-30 09:20 UTC**, sur `/merge 634 --i-tested` de l'humain. Recette humaine ok le même jour.
+- `api-mail` : `2ab636e00bcccdc0a9e049365ed65dc38f510586` (PR #467, squash).
+- `client-mobile` : `22d4ea80dffacf49bceeb08974cb50586a93061a` (PR #174, squash).
+- `client-angular` : `e85da1dde75f527d6f6bdb52a43b35c250567d58` (PR Azure 13052, squash, sur `feature/nova-mss-weda-integration`).
+- CI de `develop` vertes : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/52720015417 et
+  https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/52720050597. Nuit e2e du 2026-12-30 verte.
+- Branches de la task supprimées, distantes et locales. Aucune branche staging.
+- **S7** : mergé avec « Aide » dans « Paramètres » sur le mobile. L'humain a été prévenu que merger acceptait cet emplacement.
