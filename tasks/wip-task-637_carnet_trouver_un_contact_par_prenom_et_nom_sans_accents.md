@@ -298,7 +298,7 @@ Suggestions, hors périmètre (tasks à part, règle 6) :
 - Analyse sur api-mail `adda2a13`, SonarQube 26.12.
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 100 % (cible 95 %), 0 anomalie, 0 hotspot, aucune correction nécessaire.
 - Phase 2 (legacy) : non jouée (optionnelle, hors du périmètre de ce correctif).
-- Build / tests en Release avec couverture : 10 022 réussis, 19 ignorés, 9 rapports. Un rouge propre à la couverture, déjà connu
+- Build / tests en Release avec couverture : 10 022 réussis, 20 ignorés, 9 rapports. Un rouge propre à la couverture, déjà connu
   (`Sanitize_AParseWithinTheBudget_IsAnalysed`, budget de temps) : projet rejoué sans couverture, vert.
 - `conventions/csharp.md` : rien à ajouter au titre de Sonar.
 
@@ -318,6 +318,38 @@ La baseline est la dernière analyse du serveur de ce couloir, celle d'une task 
 | Duplication | 0,2 % | 0,2 % | 0 pt |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
 
+## Mutation log
+
+**Mutation : 54,5 %** — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `adda2a13` (base `origin/develop`)
+- Projets de tests : `mss.mail.infrastructure.tests` (entier), `mss.mail.api.tests` (entier). Tests d'intégration non joués
+- Code muté : les méthodes que le correctif touche, pas le reste des fichiers
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 661 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Api/Controllers/V1/ContactController.cs` | 4 | 1 | 0 | 80,0 % | 0 |
+| `src/Infrastructure/Repositories/MailDb/ContactSearch.cs` | 2 | 0 | 4 | 33,3 % | 4 |
+
+Sans mutant jouable (rien que Stryker sache muter, ou tout filtré, statique ou non compilable) : `src/Infrastructure/Repositories/MailDb/ContactRepository.cs`.
+
+Mutants non compilables, retirés par Stryker avec ceux de leur méthode, donc jamais joués : `src/Infrastructure/Repositories/MailDb/ContactRepository.cs` (8).
+
+### Survivants sur les lignes modifiées
+
+Changements non vus par `mss.mail.infrastructure.tests`, `mss.mail.api.tests`, chacun joué contre le seul projet de tests de sa couche. Un test d'intégration peut les voir : il n'est pas joué ici.
+
+| Site | Statut | Mutateur | Avant → après |
+|---|---|---|---|
+| `src/Infrastructure/Repositories/MailDb/ContactSearch.cs:49` | NoCoverage | String mutation | `"""SELECT public.search_normalize({0}) …` → `""` |
+| `src/Infrastructure/Repositories/MailDb/ContactSearch.cs:54` | NoCoverage | Conditional (true) mutation | `patterns.Length == 0 ? [] : await db.Da…` → `(true?[] :await db.Database.SqlQueryRaw…` |
+| `src/Infrastructure/Repositories/MailDb/ContactSearch.cs:54` | NoCoverage | Conditional (false) mutation | `patterns.Length == 0 ? [] : await db.Da…` → `(false?[] :await db.Database.SqlQueryRa…` |
+| `src/Infrastructure/Repositories/MailDb/ContactSearch.cs:54` | NoCoverage | Equality mutation | `patterns.Length == 0` → `patterns.Length != 0` |
+
+Autres survivants (reste des méthodes touchées) : 1.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-637 --sync` — ne pas éditer à la main)*
@@ -328,4 +360,5 @@ La baseline est la dernière analyse du serveur de ce couloir, celle d'une task 
 | /develop | ok | 7 min 42 s | 8 (4 min 21 s) | 18 (37 min 01 s) | — | api-mail 1B/5T, client-mobile 3B/7T, client-angular 4B/6T |
 | /review-code | ok | 1 min 21 s | — | — | — | — |
 | /sonar | ok | 22 min 42 s | 1 (1 min 05 s) | 2 (18 min 41 s) | 2 (1 min 25 s) | api-mail 1B/2T |
-| **Total cycle** | | **32 min 42 s** | **9 (5 min 27 s)** | **20 (55 min 43 s)** | **2 (1 min 25 s)** | |
+| /mutation | ok | 21 min 02 s | — | — | — | mutation ×1 (11 min 02 s) |
+| **Total cycle** | | **53 min 44 s** | **9 (5 min 27 s)** | **20 (55 min 43 s)** | **2 (1 min 25 s)** | |
