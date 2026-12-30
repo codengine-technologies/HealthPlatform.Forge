@@ -359,6 +359,36 @@ Autres survivants (reste des méthodes touchées) : 1.
 
 - client-mobile `f9248772` : lint propre, 0 erreur et 0 avertissement. 0 itération, aucun commit.
 
+## E2E log
+
+Socle + 1 scénario créé — E2E-CONTACT-006.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 2 verts, 0 flaky, 0 rouge, 0 sauté | 2 min 58 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 3 verts, 0 flaky, 0 rouge, 0 sauté | 2 min 55 s |
+
+- Phases : mobile — montage (build, reset, apphost, seed) 101 s, suite 67 s, parité 0,4 s, démontage 2 s ;
+  angular — attente du backend commun 102 s, suite 72 s, parité 0,7 s
+- Code joué : api-mail `adda2a13`, client-mobile `f9248772`, client-angular `1bb9d8b3`
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task
+- Quarantaines : aucune
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-CONTACT-006 | 1 | headless | Un contact au nom accentué se trouve par son nom et son prénom tapés sans accents | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-637 --sync` — ne pas éditer à la main)*
@@ -372,6 +402,7 @@ Autres survivants (reste des méthodes touchées) : 1.
 | /mutation | ok | 21 min 02 s | — | — | — | mutation ×1 (11 min 02 s) |
 | /lint-angular | ok | 1 min 19 s | — | — | — | — |
 | /lint-mobile | ok | 27 s | — | — | — | — |
-| **Total cycle** | | **55 min 32 s** | **9 (5 min 27 s)** | **20 (55 min 43 s)** | **2 (1 min 25 s)** | |
+| /e2e | ok | 3 min 17 s | — | — | — | e2e ×2 (2 min 59 s) |
+| **Total cycle** | | **58 min 49 s** | **9 (5 min 27 s)** | **20 (55 min 43 s)** | **2 (1 min 25 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 08 s)
