@@ -370,6 +370,22 @@ Constats du passage 2 : B1, N1, N2, N3 corrigés.
 #### Arbitrage humain (non bloquant, à trancher au merge)
 - A1, inchangé (passages 1 et 2).
 
+### Passage 4 (revue anticipée) — APPROVED
+
+Relecteur : reviewer (agent indépendant). approved at :
+- api-mail `a33ba477c6ca5634d35fe6353ad0d3a78378cea3`
+- client-mobile `3fdbd1904b0f3e64ca188b5a789192dbfae5203f`
+- client-angular `9d7fbe7386beccdeb8e9d754fa7c704598535429`
+
+Serena : utilisé (3 recherches, client-angular) ; repli git grep pour client-mobile et api-mail.
+Consommateurs du contrat : api-mcp aucun impact ; client-mobile aucun impact ; client-angular aucun impact.
+Aide : fiche mise à jour (`biologie-acquitter-un-resultat.md`, `message-traiter.md`), aucune périmée.
+Constats du passage 3 (B2, S1) corrigés, aucune récidive. Règle 1b : aucun manque.
+
+Suggestions non bloquantes, laissées à une task dédiée : d'autres écrans lisent encore `sentDate` sans fuseau comme une heure locale. Mobile : synthèse (`mail-summary.component.html:36`, visible sur le même écran que l'en-tête corrigé), conversation, citation d'une réponse. Web : résumé des notifications, conversation.
+
+Arbitrage humain ouvert (non bloquant) : A1, voir le passage 1.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-639 --sync` — ne pas éditer à la main)*
@@ -378,5 +394,5 @@ Constats du passage 2 : B1, N1, N2, N3 corrigés.
 |---|---|---|---|---|---|---|
 | /start | ok | 51 s | — | — | — | — |
 | /develop | ok | 5 min 46 s | 11 (5 min 51 s) | 23 (43 min 15 s) | — | api-mail 1B/5T, client-mobile 6B/12T, client-angular 4B/6T, reprise 3 |
-| /review-code | changes | 2 min 15 s | — | — | — | reprise 3 |
-| **Total cycle** | | **8 min 53 s** | **11 (5 min 51 s)** | **23 (43 min 15 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 55 s | — | — | — | — |
+| **Total cycle** | | **8 min 33 s** | **11 (5 min 51 s)** | **23 (43 min 15 s)** | **0 (0.0 s)** | |
