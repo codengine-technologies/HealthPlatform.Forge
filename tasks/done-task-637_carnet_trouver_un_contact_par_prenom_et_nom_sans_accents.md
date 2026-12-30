@@ -420,6 +420,7 @@ Socle + 1 scénario créé — E2E-CONTACT-006.
 | /lint-mobile | ok | 27 s | — | — | — | — |
 | /e2e | ok | 3 min 17 s | — | — | — | e2e ×2 (2 min 59 s) |
 | /review | ok | 4 min 13 s | 1 (43 s) | 1 (2 min 14 s) | — | client-angular 1B/1T |
+| /tech-writer | ok | 25 s | — | — | — | — |
 | **Total cycle** | | **1 h 03 min** | **10 (6 min 11 s)** | **21 (57 min 58 s)** | **2 (1 min 25 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 08 s)
