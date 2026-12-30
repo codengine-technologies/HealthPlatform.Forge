@@ -412,6 +412,14 @@ La baseline est la dernière analyse du serveur de ce couloir, celle d'une task 
 
 **Mutation : sautée** — aucun fichier de production d'api-mail modifié.
 
+## Lint log
+
+- client-angular `9d7fbe73`, projets `mss` et `mss-lib` : 0 erreur, stylelint propre. 32 avertissements dans les fichiers touchés, acceptés. 0 itération, aucun commit.
+
+## Lint mobile log
+
+- client-mobile `3fdbd19` : lint propre, 0 erreur et 0 avertissement. 0 itération, aucun commit.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-639 --sync` — ne pas éditer à la main)*
@@ -423,4 +431,8 @@ La baseline est la dernière analyse du serveur de ce couloir, celle d'une task 
 | /review-code | ok | 1 min 55 s | — | — | — | — |
 | /sonar | ok | 15 min 44 s | 1 (1 min 31 s) | — | — | 1 itération(s), api-mail 1B/0T |
 | /mutation | skipped | 3.2 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production modifié |
-| **Total cycle** | | **24 min 21 s** | **12 (7 min 22 s)** | **23 (43 min 15 s)** | **0 (0.0 s)** | |
+| /lint-angular | ok | 1 min 15 s | — | — | — | — |
+| /lint-mobile | ok | 27 s | — | — | — | — |
+| **Total cycle** | | **26 min 04 s** | **12 (7 min 22 s)** | **23 (43 min 15 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×2 (1 min 01 s)
