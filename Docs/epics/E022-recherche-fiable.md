@@ -1,10 +1,10 @@
 # E022 — Recherche fiable
 
-> **Statut** : 🟡 En cours (5 features livrées ; une reprise par l'EPIC E023)
-> **Version** : 0.5
-> **Auteur** : PO forge (tasks 438 à 440, 628 et 629)
+> **Statut** : 🟡 En cours (6 features livrées ; une reprise par l'EPIC E023)
+> **Version** : 0.6
+> **Auteur** : PO forge (tasks 438 à 440, 628, 629 et 637)
 > **Modèle** : task-driven
-> **Dernière mise à jour** : 2026-12-28
+> **Dernière mise à jour** : 2026-12-30
 > **Vue ingénierie** : [E022-Changelogs.md](E022-Changelogs.md)
 
 ---
@@ -79,6 +79,7 @@ de corriger.
 | E022-F004 | Applications fidèles au serveur | Voir dans weda2 et sur le mobile les mêmes résultats, dans le même ordre, en trois parties titrées, avec « Voir plus » jusqu'au dernier résultat et un avertissement si une partie de la recherche est indisponible | task-441 (retirée) | ↪ Reprise par l'EPIC E023 : task-445 pour weda2, task-450 pour le mobile |
 | E022-F005 | Des mots et un critère sur tout l'historique | Ajouter « Non lus », « Avec pièce jointe » ou une période à des mots sans perdre un message ancien ; dans weda2, « Voir plus » et « Sélectionner tous les résultats » portent sur les mêmes messages | task-628 | ✅ Livré |
 | E022-F006 | De et Objet sans tenir compte des accents | Retrouver un message par son expéditeur, son destinataire, son objet ou le nom du patient, sans se soucier des accents, des majuscules ni d'un espace en trop | task-629 | ✅ Livré |
+| E022-F007 | Un contact par son nom et son prénom | Trouver un contact du carnet en tapant son nom, son prénom ou les deux, dans l'ordre voulu, avec ou sans accents ; à la rédaction, se voir proposer son adresse par défaut | task-637 | ✅ Livré |
 
 ---
 
@@ -91,6 +92,7 @@ graph LR
     F003 --> F004[E022-F004<br>Applications fidèles]
     F003 --> F005[E022-F005<br>Mots et critère]
     F003 --> F006[E022-F006<br>De et Objet sans accents]
+    F006 --> F007[E022-F007<br>Contact par nom et prénom]
 ```
 
 **Description du workflow** :
@@ -108,6 +110,8 @@ graph LR
    praticien tape ses mots, coche son critère, et retrouve aussi les messages les plus anciens (task-628).
 6. **E022-F006** étend cette tolérance aux champs du formulaire de recherche. Le praticien tape « resultat » dans
    « Objet » et retrouve « Résultat de biologie » (task-629).
+7. **E022-F007** applique la même tolérance au carnet de contacts. Le praticien tape « marie durand » ou « durand marie »
+   dans le carnet, ou dans le champ des destinataires, et trouve sa consœur (task-637).
 
 ---
 
@@ -115,12 +119,13 @@ graph LR
 
 | ID | Règle | Description | Statut |
 |----|-------|-------------|--------|
-| RG-E022-01 | Tapée comme un médecin | La recherche trouve le même message que le praticien mette les accents ou non, en majuscules ou en minuscules, avec ou sans ponctuation | ✅ Corrigée, étendue aux champs du formulaire (task-629) |
+| RG-E022-01 | Tapée comme un médecin | La recherche trouve le même message que le praticien mette les accents ou non, en majuscules ou en minuscules, avec ou sans ponctuation | ✅ Corrigée, étendue aux champs du formulaire et au carnet de contacts (task-637) |
 | RG-E022-02 | Tous les mots d'abord | Les messages qui contiennent tous les mots cherchés passent devant ceux qui n'en contiennent qu'une partie | ✅ Corrigée (task-439), vérifiée par les requêtes de référence |
 | RG-E022-03 | Tout l'historique | Aucun message n'est écarté parce qu'il est ancien, y compris quand un critère s'ajoute aux mots cherchés | ✅ Corrigée, étendue aux critères (task-628) |
 | RG-E022-04 | Exacts d'abord, proches ensuite | Les résultats trouvés par le sens forment une partie à part, après les correspondances exactes, selon un seuil unique fixé par le serveur | ✅ Corrigée (task-440) : seuil 0,45 calibré sur le corpus de référence |
 | RG-E022-05 | Le dossier courant | Une recherche dans un dossier ne rend que des messages de ce dossier | ✅ Vérifiée en continu (task-438) |
 | RG-E022-06 | Même boîte, même trace | La recherche respecte la boîte partagée : même base pour toutes les personnes de la boîte, accès ouvert par l'opérateur, chaque recherche tracée au nom de la personne qui l'a faite (règle 14 de la plateforme) | ✅ Inchangée |
+| RG-E022-07 | Chaque mot compte | Dans le carnet, chaque mot tapé doit se trouver dans la fiche du contact, même un mot de deux lettres ; l'ordre des mots est libre. Une adresse se cherche d'un seul tenant | ✅ Appliquée (task-637) |
 
 ---
 
@@ -159,6 +164,11 @@ graph LR
 
 ### Ce qui change pour le praticien
 
+- **v0.6 — Un contact par son nom et son prénom.** « Marie Durand » et « durand marie » trouvent la même fiche, dans le
+  carnet comme dans le champ des destinataires. Les accents, les majuscules, les traits d'union et les apostrophes ne
+  comptent plus : « lefevre » trouve « Lefèvre ». À la rédaction, un contact trouvé par son nom n'est proposé qu'avec
+  son adresse par défaut ; taper le début d'une autre adresse la propose aussi. Le temps de réponse reste du même ordre,
+  même avec 2 000 contacts (task-637).
 - **v0.5 — Les champs du formulaire lisent comme la recherche principale.** « resultat » dans « Objet » trouve
   « Résultat », et « Lefevre » dans « De » trouve « Lefèvre ». Les majuscules et les espaces en trop ne comptent plus, et
   « œ » vaut « oe ». La règle est la même pour l'expéditeur, le destinataire, l'objet et le nom du patient. Les premières

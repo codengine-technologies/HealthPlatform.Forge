@@ -293,12 +293,20 @@ Suggestions, hors périmètre (tasks à part, règle 6) :
   remplacer la bonne liste. Défaut antérieur à la task.
 - api-mail : `HelpEndpointIntegrationTests.NothingOfTheQuestionNorOfTheAnswer…` instable (file de journaux recopiée pendant qu'elle se remplit).
 
+### Passage 4 (validation finale) — APPROVED
+
+- Aucun commit depuis l'approbation (`/sonar`, `/mutation` et les lints n'ont rien changé) : rien à relire.
+- Build + tests : vert de /sonar réutilisé (api-mail `adda2a13`), vert de /develop réutilisé (client-mobile `f9248772`).
+- client-angular : `feature/nova-mss-weda-integration` fusionnée sans conflit (`ea2ec71f`, 4 commits, aucun fichier commun avec la task).
+  Build et suite complète rejoués après la fusion, verts. `/e2e` a joué `1bb9d8b3`, avant cette fusion.
+- DoD : toutes les cases tenues. Verrous 1b et e2e tenus. Contrats : aucun impact. Aide : fiche mise à jour (contacts).
+
 ## Sonar log
 
 - Analyse sur api-mail `adda2a13`, SonarQube 26.12.
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 100 % (cible 95 %), 0 anomalie, 0 hotspot, aucune correction nécessaire.
 - Phase 2 (legacy) : non jouée (optionnelle, hors du périmètre de ce correctif).
-- Build / tests en Release avec couverture : 10 022 réussis, 19 ignorés, 9 rapports. Un rouge propre à la couverture, déjà connu
+- Build / tests en Release avec couverture : 10 022 réussis, 20 ignorés, 9 rapports. Un rouge propre à la couverture, déjà connu
   (`Sanitize_AParseWithinTheBudget_IsAnalysed`, budget de temps) : projet rejoué sans couverture, vert.
 - `conventions/csharp.md` : rien à ajouter au titre de Sonar.
 
@@ -318,6 +326,85 @@ La baseline est la dernière analyse du serveur de ce couloir, celle d'une task 
 | Duplication | 0,2 % | 0,2 % | 0 pt |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
 
+## Mutation log
+
+**Mutation : 54,5 %** — indicateur, non bloquant.
+
+- Stryker.NET 5.2.0, runner `mtp`, SHA muté `adda2a13` (base `origin/develop`)
+- Projets de tests : `mss.mail.infrastructure.tests` (entier), `mss.mail.api.tests` (entier). Tests d'intégration non joués
+- Code muté : les méthodes que le correctif touche, pas le reste des fichiers
+- Filtre du bruit : `Log*`, `BeginScope`
+- Durée : 661 s
+
+| Fichier | Tués | Survivants | Sans couverture | Score | Survivants sur lignes modifiées |
+|---|---|---|---|---|---|
+| `src/Api/Controllers/V1/ContactController.cs` | 4 | 1 | 0 | 80,0 % | 0 |
+| `src/Infrastructure/Repositories/MailDb/ContactSearch.cs` | 2 | 0 | 4 | 33,3 % | 4 |
+
+Sans mutant jouable (rien que Stryker sache muter, ou tout filtré, statique ou non compilable) : `src/Infrastructure/Repositories/MailDb/ContactRepository.cs`.
+
+Mutants non compilables, retirés par Stryker avec ceux de leur méthode, donc jamais joués : `src/Infrastructure/Repositories/MailDb/ContactRepository.cs` (8).
+
+### Survivants sur les lignes modifiées
+
+Changements non vus par `mss.mail.infrastructure.tests`, `mss.mail.api.tests`, chacun joué contre le seul projet de tests de sa couche. Un test d'intégration peut les voir : il n'est pas joué ici.
+
+| Site | Statut | Mutateur | Avant → après |
+|---|---|---|---|
+| `src/Infrastructure/Repositories/MailDb/ContactSearch.cs:49` | NoCoverage | String mutation | `"""SELECT public.search_normalize({0}) …` → `""` |
+| `src/Infrastructure/Repositories/MailDb/ContactSearch.cs:54` | NoCoverage | Conditional (true) mutation | `patterns.Length == 0 ? [] : await db.Da…` → `(true?[] :await db.Database.SqlQueryRaw…` |
+| `src/Infrastructure/Repositories/MailDb/ContactSearch.cs:54` | NoCoverage | Conditional (false) mutation | `patterns.Length == 0 ? [] : await db.Da…` → `(false?[] :await db.Database.SqlQueryRa…` |
+| `src/Infrastructure/Repositories/MailDb/ContactSearch.cs:54` | NoCoverage | Equality mutation | `patterns.Length == 0` → `patterns.Length != 0` |
+
+Autres survivants (reste des méthodes touchées) : 1.
+
+## Lint log
+
+- client-angular `1bb9d8b3`, projets `mss` et `mss-lib` : 0 erreur. Aucun avertissement sur une ligne de la task : 0 itération, aucun commit.
+  Les 8 avertissements de `functional.e2e.ts` sont antérieurs.
+
+## Lint mobile log
+
+- client-mobile `f9248772` : lint propre, 0 erreur et 0 avertissement. 0 itération, aucun commit.
+
+## E2E log
+
+Socle + 1 scénario créé — E2E-CONTACT-006.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail et client-mobile touchés | ✅ verte (jouée, avec angular) | 2 verts, 0 flaky, 0 rouge, 0 sauté | 2 min 58 s |
+| angular | api-mail et client-angular touchés | ✅ verte (jouée, avec mobile) | 3 verts, 0 flaky, 0 rouge, 0 sauté | 2 min 55 s |
+
+- Phases : mobile — montage (build, reset, apphost, seed) 101 s, suite 67 s, parité 0,4 s, démontage 2 s ;
+  angular — attente du backend commun 102 s, suite 72 s, parité 0,7 s
+- Code joué : api-mail `adda2a13`, client-mobile `f9248772`, client-angular `1bb9d8b3`
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task
+- Quarantaines : aucune
+- Divergences ouvertes : aucune
+- Parcours touchés sans spec e2e modifié : aucun
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel)
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-CONTACT-006 | 1 | headless | Un contact au nom accentué se trouve par son nom et son prénom tapés sans accents | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/468 — `awaiting-human-merge`
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/175 — `awaiting-human-merge`
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13109 — `awaiting-human-merge`
+
+À merger ensemble, api-mail en premier.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-637 --sync` — ne pas éditer à la main)*
@@ -328,4 +415,12 @@ La baseline est la dernière analyse du serveur de ce couloir, celle d'une task 
 | /develop | ok | 7 min 42 s | 8 (4 min 21 s) | 18 (37 min 01 s) | — | api-mail 1B/5T, client-mobile 3B/7T, client-angular 4B/6T |
 | /review-code | ok | 1 min 21 s | — | — | — | — |
 | /sonar | ok | 22 min 42 s | 1 (1 min 05 s) | 2 (18 min 41 s) | 2 (1 min 25 s) | api-mail 1B/2T |
-| **Total cycle** | | **32 min 42 s** | **9 (5 min 27 s)** | **20 (55 min 43 s)** | **2 (1 min 25 s)** | |
+| /mutation | ok | 21 min 02 s | — | — | — | mutation ×1 (11 min 02 s) |
+| /lint-angular | ok | 1 min 19 s | — | — | — | — |
+| /lint-mobile | ok | 27 s | — | — | — | — |
+| /e2e | ok | 3 min 17 s | — | — | — | e2e ×2 (2 min 59 s) |
+| /review | ok | 4 min 13 s | 1 (43 s) | 1 (2 min 14 s) | — | client-angular 1B/1T |
+| /tech-writer | ok | 25 s | — | — | — | — |
+| **Total cycle** | | **1 h 03 min** | **10 (6 min 11 s)** | **21 (57 min 58 s)** | **2 (1 min 25 s)** | |
+
+Autres commandes mesurées : lint ×2 (1 min 08 s)
