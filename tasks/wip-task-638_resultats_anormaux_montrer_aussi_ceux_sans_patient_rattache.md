@@ -361,6 +361,28 @@ Relecteur : `reviewer`. Serena : utilisé (4 recherches), complété par git gre
 
 - A1 et A2 : inchangés (passage 1).
 
+## Sonar log
+
+- Phase 1 (code nouveau) : Quality Gate OK, new_coverage = 97,0 %. Aucune issue ne vient de cette task : les 25 ouvertes datent
+  toutes d'analyses antérieures (du 2026-12-16 au 2026-12-29) et portent sur des lignes que la task n'a pas écrites.
+- Le compteur « nouveau code » de SonarQube couvre toute la période depuis la version précédente, pas seulement cette task.
+- Phase 2 (dette ancienne) : non jouée, 0 itération. Aucun code changé par cette étape.
+- Suites avec couverture vertes : 432 + 5 267 + 790 + 1 600 + 1 906 d'intégration, 18 ignorés (e9c18840).
+
+### KPIs qualité (baseline → final)
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 96,9 % | 97,0 % | +0,1 pt |
+| Bugs | 0 | 0 | 0 |
+| Vulnerabilities | 0 | 0 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 25 | 25 | 0 |
+| Coverage (projet) | 97,5 % | 97,5 % | 0 pt |
+| Duplication | 0,3 % | 0,3 % | 0 pt |
+| Reliability / Security / Maintainability | A/A/A | A/A/A | → |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-638 --sync` — ne pas éditer à la main)*
@@ -370,6 +392,7 @@ Relecteur : `reviewer`. Serena : utilisé (4 recherches), complété par git gre
 | /start | ok | 50 s | — | — | — | — |
 | /develop | ok | 2 min 45 s | 20 (3 min 28 s) | 14 (37 min 21 s) | — | dtos-mss 1B/0T, api-mail 11B/8T, client-mobile 2B/2T, client-angular 4B/4T, client-blazor 2B/0T |
 | /review-code | ok | 2 min 14 s | — | — | — | — |
-| **Total cycle** | | **5 min 50 s** | **20 (3 min 28 s)** | **14 (37 min 21 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 18 min 08 s | 1 (1 min 01 s) | 5 (16 min 26 s) | 3 (56 s) | 1 itération(s), api-mail 1B/5T |
+| **Total cycle** | | **23 min 59 s** | **21 (4 min 30 s)** | **19 (53 min 47 s)** | **3 (56 s)** | |
 
 Autres commandes mesurées : lint ×2 (42 s), nuget-wait ×1 (26 s), restore ×2 (13 s)
