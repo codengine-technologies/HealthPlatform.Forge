@@ -1650,3 +1650,18 @@ par lint sur du code frais est un échec de lecture de ce fichier.
 - **Consigne** : avant d’ajouter un composant Weda, chercher l’import existant dans tout le fichier. Un commentaire entre les imports peut empêcher leur regroupement automatique.
 - **Origine** : task-568
 - **Occurrences** : 1
+
+### entree-par-l-adresse-jamais-jouee — une adresse prévue pour ouvrir un message ne l'ouvrait pas toujours
+- **Piège** : `/messagerie/mail?folder=…&uid=…` existait, sans appelant ni test. Le message arrivait avant les dossiers, puis le
+  dossier par défaut s'ouvrait et le refermait. Et il restait non lu : seul le clic dans la liste marquait lu.
+- **Consigne** : avant de s'appuyer sur une adresse existante, chercher qui l'utilise (`git grep queryParams`) et son test. Sans test,
+  l'éprouver avec un dossier par défaut différent et les dossiers qui répondent en dernier. Une seconde porte vers la même vue refait
+  tout ce que fait la première.
+- **Origine** : task-638, reprise 1. **Occurrences** : 1
+
+### alerte-qui-disparait-en-s-ouvrant — un aperçu qui marque lu doit suffire à agir
+- **Piège** : « Voir les détails » ouvrait un aperçu sans biologie ni rattachement, et le marquait lu : l'alerte quittait la liste avant
+  que le médecin ait pu lire le résultat.
+- **Consigne** : ce qui retire une entrée d'une liste d'alertes ouvre un écran où le résultat se lit et où l'action attendue se fait.
+  Réutiliser un aperçu voisin demande de vérifier ce qu'il montre, pas seulement qu'il s'ouvre.
+- **Origine** : task-638, reprise 1 (`/review --code`). **Occurrences** : 1

@@ -260,6 +260,26 @@ document **détaché** de son patient (il a été rattaché le 2026-12-30).
   corrigée, question juste 3 fois sur 3, consigne ajoutée à `conventions/aide.md`. Les 7 autres ne portent pas sur ces fiches.
 - api-mail : suite complète verte en Release (432 + 790 + 5 267 + 1 600 + 1 906 d'intégration, 18 ignorés). Une fiche d'aide corrigée ensuite : solution recompilée, projets application et api rejoués, verts.
 
+### Reprise 1 après /review
+
+- **B1** : web, « Voir les détails » ouvre le vrai message (`/messagerie/mail?folder=INBOX&uid=…`), avec sa biologie, son rattachement
+  et ses doublons. `mail-preview-modal` est retiré et « Patients avec mails non lus » rendu à l'identique. L'adresse n'avait
+  jamais été suivie par un écran : le dossier par défaut s'ouvrait après le message et le refermait, et le message n'était pas marqué lu.
+  `mss-mail.component` ouvre maintenant le dossier visé d'abord. **Vu rouge** : 5 specs sur le code d'avant.
+- **S1** : E2E-BIO-012 web lit l'absence de lien d'appel, l'adresse, l'onglet Biologie avec l'INR signalé, puis la sortie de la liste côté
+  serveur. Pas encore joué (ports tenus par le poste).
+- **S2, preuves par mutation** (témoin sans mutation : 13 verts) : `!IsRead` retiré → 4 rouges ; `SuppressionAccepted` retiré → 1 rouge ;
+  `IsFlagged` retiré → 1 rouge, chaque fois `AnUnattachedDocument_ReadMail_Withdrawn_OrWithoutAnyFlag_GivesNoEntry`. Sources restaurées, recompilées.
+- **S4** : nom accessible propre à chaque entrée (« Voir les détails : NOM, patient non rattaché »), vu rouge.
+- **A1, test seul** : `AnUnattachedCopy_CarriesBothMentions_AndLeavesOnceConfirmed`, choix actuel gardé et écrit dans la fiche. Vu rouge dans le
+  premier lot (copie confirmée sans patient rendue), joué avec le retrait de `!IsRead`.
+- **S3** : sans objet, la fenêtre n'existe plus. Les lignes ci-dessus qui parlent de `mail-preview-modal` ou de son titre sont caduques.
+- Leçons : `conventions/angular.md` (`entree-par-l-adresse-jamais-jouee`, `alerte-qui-disparait-en-s-ouvrant`).
+- Aide : fiches corrigées, `aide.py check` sans refus, 13 questions rejouées sur 13 (632-4x, 632-62, 638). La réponse à 632-62 ne dit pas que
+  le message devient lu et quitte la liste, ce que la fiche écrit.
+- Validation : client-angular 3 094 tests verts, build et ESLint verts (ee1ef76c). api-mail (e9c18840) : suite complète verte en Release (432 + 790 + 5 267 + 1 600 + 1 906 d'intégration, 18 ignorés).
+- Serena : non utilisé dans la reprise, recherches par git grep.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -298,8 +318,8 @@ client-angular 064a60e1, dtos-mss 30b7b55f.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | — |
-| /develop | ok | 48 min 57 s | 17 (3 min 00 s) | 11 (21 min 18 s) | — | dtos-mss 1B/0T, api-mail 10B/7T, client-mobile 2B/2T, client-angular 2B/2T, client-blazor 2B/0T |
+| /develop | ok | 21 min 15 s | 19 (3 min 26 s) | 13 (36 min 31 s) | — | dtos-mss 1B/0T, api-mail 11B/8T, client-mobile 2B/2T, client-angular 3B/3T, client-blazor 2B/0T |
 | /review-code | changes | 3 min 08 s | — | — | — | reprise 1 |
-| **Total cycle** | | **52 min 56 s** | **17 (3 min 00 s)** | **11 (21 min 18 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **25 min 14 s** | **19 (3 min 26 s)** | **13 (36 min 31 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×2 (42 s), nuget-wait ×1 (26 s), restore ×2 (13 s)
