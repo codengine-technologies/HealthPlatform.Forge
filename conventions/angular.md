@@ -1687,8 +1687,10 @@ par lint sur du code frais est un échec de lecture de ce fichier.
   En corrigeant un endroit, chercher tous les autres (`git grep isHandled`) : phrase d'attribution, liste, « Pour moi », détail.
   Une réouverture par une **autre personne** n'arrive que par l'évènement d'acquittement (`MailBiologyAckChanged`) : il doit
   aussi poser `isToHandle`, dans la liste et dans le détail, sur les deux clients.
-- **Origine** : task-639, reprise 1 (la carte était corrigée, la phrase d'attribution disait encore « traité par … ») ; reprise 2 (le mobile, quand une autre personne rouvre)
-- **Occurrences** : 2
+  Un état posé par l'évènement efface l'écart que la relecture guettait : relire les compteurs à l'évènement, sans condition,
+  et tester l'**ordre réel** (l'évènement arrive à son auteur aussi, avant la réponse de la relecture).
+- **Origine** : task-639, reprise 1 (la carte était corrigée, la phrase d'attribution disait encore « traité par … ») ; reprise 2 (le mobile, quand une autre personne rouvre) ; reprise 3 (compteurs)
+- **Occurrences** : 3
 
 ### aria-label-ds-button — Le nom accessible d'un `ds-button` passe par son entrée `ariaLabel`
 - **Règle** : convention projet

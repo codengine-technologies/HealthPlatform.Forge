@@ -298,6 +298,16 @@ nettoyage de plus.
 - Aide : sans objet (aucune fiche périmée).
 - Serena : non utilisé pour cette reprise, git grep.
 
+### Reprise 3 après /review
+- Commits : client-mobile `3fdbd19`, client-angular `9d7fbe73`. api-mail inchangé (`a33ba477`).
+- **B2** : l'évènement en direct posait l'état avant la relecture, qui ne relisait alors plus les compteurs. `inbox.page.ts` relit les compteurs à chaque évènement d'acquittement, et le détail après son propre acquittement. Tests : `inbox.page.chip-counters.spec.ts` (la puce « À traiter » revient avec 1) et `mail-detail.ring.spec.ts` (évènement, puis relecture), rouges sur l'ancien code.
+- **S1** : web, la date de la liste, la mention « Document du … » de la ligne et l'aperçu en lecture seule passent par `serverInstant`. `mail-header.light-row.spec.ts` et `mail-read-only-view.component.spec.ts`, rouges sur l'ancien code.
+- Validation : mobile 2 673 tests, build, eslint verts ; web suite complète, build, eslint verts.
+- Prévention : `conventions/angular.md`, `etat-traite-brut` (l'ordre réel évènement puis relecture se teste).
+- frontend-design : appliqué (l'aperçu écrit la date comme le détail, « 16/12/2026 à 10:30 »).
+- Aide : sans objet (aucune fiche périmée).
+- Serena : non utilisé pour cette reprise, git grep.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -367,6 +377,6 @@ Constats du passage 2 : B1, N1, N2, N3 corrigés.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 51 s | — | — | — | — |
-| /develop | ok | 17 min 21 s | 9 (4 min 45 s) | 21 (39 min 40 s) | — | api-mail 1B/5T, client-mobile 5B/11T, client-angular 3B/5T, reprise 2 |
+| /develop | ok | 5 min 46 s | 11 (5 min 51 s) | 23 (43 min 15 s) | — | api-mail 1B/5T, client-mobile 6B/12T, client-angular 4B/6T, reprise 3 |
 | /review-code | changes | 2 min 15 s | — | — | — | reprise 3 |
-| **Total cycle** | | **20 min 28 s** | **9 (4 min 45 s)** | **21 (39 min 40 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **8 min 53 s** | **11 (5 min 51 s)** | **23 (43 min 15 s)** | **0 (0.0 s)** | |

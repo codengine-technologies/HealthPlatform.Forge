@@ -20193,3 +20193,9 @@
 {"ts":"2026-12-30T20:44:57+01:00","run_id":"-","type":"step","task":"task-638","step":"e2e","status":"failed","note":"outillage : ports tenus par le poste","iterations":null,"duration_ms":11311}
 {"ts":"2026-12-30T20:45:45+01:00","run_id":"-","type":"step_start","task":"task-639","step":"review-code"}
 {"ts":"2026-12-30T20:48:00+01:00","run_id":"-","type":"step","task":"task-639","step":"review-code","status":"changes","note":"reprise 3","iterations":null,"duration_ms":135447}
+{"ts":"2026-12-30T20:48:05+01:00","run_id":"-","type":"step_start","task":"task-639","step":"develop"}
+{"ts":"2026-12-30T20:52:15+01:00","run_id":"-","type":"cmd","task":"task-639","step":"develop","repo":"client-mobile","kind":"test","label":"","cwd":"Client/Mobile","cmd":"npm test -- --watch=false --browsers=ChromeHeadless","duration_ms":97189,"exit_code":0}
+{"ts":"2026-12-30T20:52:36+01:00","run_id":"-","type":"cmd","task":"task-639","step":"develop","repo":"client-angular","kind":"test","label":"","cwd":"Client/Angular/front","cmd":"npm test","duration_ms":118178,"exit_code":0}
+{"ts":"2026-12-30T20:53:03+01:00","run_id":"-","type":"cmd","task":"task-639","step":"develop","repo":"client-mobile","kind":"build","label":"","cwd":"Client/Mobile","cmd":"npm run build","duration_ms":26390,"exit_code":0}
+{"ts":"2026-12-30T20:53:16+01:00","run_id":"-","type":"cmd","task":"task-639","step":"develop","repo":"client-angular","kind":"build","label":"","cwd":"Client/Angular/front","cmd":"npm run build","duration_ms":39292,"exit_code":0}
+{"ts":"2026-12-30T20:53:52+01:00","run_id":"-","type":"step","task":"task-639","step":"develop","status":"ok","note":"reprise 3","iterations":null,"duration_ms":346262}
