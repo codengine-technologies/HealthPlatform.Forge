@@ -466,6 +466,18 @@ Socle + 1 scénario créé — E2E-BIO-013.
 
 À merger ensemble, api-mail en premier.
 
+## Merged
+
+Le 2026-12-30, sur `/merge 639 --i-tested` (recette faite par l'humain). Dernière nuit e2e complète : verte (2026-12-30).
+
+- api-mail : `5569b90d3bbbef8f5dba5bb025b5b556c33ac2d4` (PR #469) — CI develop verte : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/actions/runs/52857597312
+- client-mobile : `3ea7b5edc296ad4487402987eaeeb21293149038` (PR #176) — CI develop verte : https://github.com/codengine-technologies/HealthPlatform.Mobile/actions/runs/52857623951
+- client-angular : `225f9032ffdb24171a456dd317426ba4ff96dfaf` (PR 13149, vers `feature/nova-mss-weda-integration`)
+- Staging : aucune branche
+- Avant le merge : branches d'intégration (task-637) fusionnées dans les trois branches, sans conflit. Build et tests unitaires rejoués sur les trois dépôts ; intégration api-mail limitée aux 92 tests liés aux deux tasks ; e2e non rejoués sur la fusion.
+- client-mobile : 2 échecs de `html-editor.component.spec.ts` (sélection de texte) quand les trois dépôts étaient testés en même temps, fichier non touché ; deux rejeux complets verts (2698/2698), CI verte. Test instable à surveiller.
+- Arbitrage A1 (rouvrir aussi l'attribution) : toujours ouvert, à trancher par l'humain.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-639 --sync` — ne pas éditer à la main)*
@@ -482,6 +494,7 @@ Socle + 1 scénario créé — E2E-BIO-013.
 | /e2e | ok | 4 min 21 s | — | — | — | e2e ×2 (3 min 22 s) |
 | /review | ok | 1 min 17 s | — | — | — | — |
 | /tech-writer | ok | 33 s | — | — | — | — |
-| **Total cycle** | | **32 min 16 s** | **12 (7 min 22 s)** | **23 (43 min 15 s)** | **0 (0.0 s)** | |
+| /merge | ok | 21 min 40 s | 3 (2 min 42 s) | 9 (12 min 24 s) | — | client-mobile 1B/3T, client-angular 1B/1T, api-mail 1B/5T |
+| **Total cycle** | | **53 min 57 s** | **15 (10 min 04 s)** | **32 (55 min 40 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 01 s)
