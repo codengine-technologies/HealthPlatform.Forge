@@ -278,6 +278,20 @@ impact. Aide : fiche mise à jour (contacts).
 #### Arbitrage humain
 Aucun.
 
+### Passage 3 (revue anticipée, après la reprise 2) — APPROVED
+
+Relecteur : `reviewer`. Serena : sans résultat (3 appels), repli `git grep` ; aucun code de production dans la reprise. B2 corrigé et prouvé.
+Contrats : aucun impact. Aide : fiche mise à jour (contacts).
+
+- `approved at` api-mail : `adda2a13`
+- `approved at` client-mobile : `f9248772`
+- `approved at` client-angular : `1bb9d8b3`
+
+Suggestions, hors périmètre (tasks à part, règle 6) :
+- weda2, rédaction (`mail-compose.component.ts:1146`) : une requête par frappe, sans annuler la précédente. Une réponse en retard peut
+  remplacer la bonne liste. Défaut antérieur à la task.
+- api-mail : `HelpEndpointIntegrationTests.NothingOfTheQuestionNorOfTheAnswer…` instable (file de journaux recopiée pendant qu'elle se remplit).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-637 --sync` — ne pas éditer à la main)*
@@ -286,5 +300,5 @@ Aucun.
 |---|---|---|---|---|---|---|
 | /start | ok | 55 s | — | — | — | — |
 | /develop | ok | 7 min 42 s | 8 (4 min 21 s) | 18 (37 min 01 s) | — | api-mail 1B/5T, client-mobile 3B/7T, client-angular 4B/6T |
-| /review-code | changes | 1 min 16 s | — | — | — | reprise 2 |
-| **Total cycle** | | **9 min 54 s** | **8 (4 min 21 s)** | **18 (37 min 01 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 1 min 21 s | — | — | — | — |
+| **Total cycle** | | **9 min 59 s** | **8 (4 min 21 s)** | **18 (37 min 01 s)** | **0 (0.0 s)** | |
