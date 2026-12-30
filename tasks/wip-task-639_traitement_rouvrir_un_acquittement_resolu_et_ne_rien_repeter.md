@@ -386,6 +386,28 @@ Suggestions non bloquantes, laissées à une task dédiée : d'autres écrans li
 
 Arbitrage humain ouvert (non bloquant) : A1, voir le passage 1.
 
+## Sonar log
+- Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 98,3 %, 0 finding nouveau. Rien à corriger : la task n'ajoute à api-mail qu'un fichier de test, un scénario et deux fiches d'aide.
+- Phase 1 — Tests ajoutés : 0
+- Phase 2 (legacy) : non jouée, aucun fichier de production touché ; 11 bugs, 4 vulnérabilités et 9 code smells anciens restent.
+- Build / tests : ✓ verts (1 900 tests d'intégration en 4 lots parallèles, 8 079 tests unitaires, 4 tests ignorés déjà connus) ; vert marqué sur `a33ba477`.
+
+### KPIs qualité (baseline → final)
+
+La baseline est la dernière analyse du serveur de ce couloir, celle d'une task précédente.
+
+| Métrique | Baseline | Final | Δ |
+|---|---|---|---|
+| Quality Gate (new code) | OK | OK | → |
+| New coverage | 97,7 % | 98,3 % | +0,6 pt |
+| Bugs | 11 | 11 | 0 |
+| Vulnerabilities | 4 | 4 | 0 |
+| Security hotspots | 0 | 0 | 0 |
+| Code smells | 9 | 9 | 0 |
+| Coverage (projet) | 97,5 % | 97,8 % | +0,3 pt |
+| Duplication | 0,2 % | 0,2 % | 0 pt |
+| Reliability / Security / Maintainability | C/D/A | C/D/A | → |
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-639 --sync` — ne pas éditer à la main)*
@@ -395,4 +417,5 @@ Arbitrage humain ouvert (non bloquant) : A1, voir le passage 1.
 | /start | ok | 51 s | — | — | — | — |
 | /develop | ok | 5 min 46 s | 11 (5 min 51 s) | 23 (43 min 15 s) | — | api-mail 1B/5T, client-mobile 6B/12T, client-angular 4B/6T, reprise 3 |
 | /review-code | ok | 1 min 55 s | — | — | — | — |
-| **Total cycle** | | **8 min 33 s** | **11 (5 min 51 s)** | **23 (43 min 15 s)** | **0 (0.0 s)** | |
+| /sonar | ok | 15 min 44 s | 1 (1 min 31 s) | — | — | 1 itération(s), api-mail 1B/0T |
+| **Total cycle** | | **24 min 17 s** | **12 (7 min 22 s)** | **23 (43 min 15 s)** | **0 (0.0 s)** | |
