@@ -232,8 +232,7 @@ document **détaché** de son patient (il a été rattaché le 2026-12-30).
   verrou 403 et la boîte partagée) ; INS rendue, identité toujours suffisante, `Of` = `OfAlerts` → 3 rouges ; mention jamais posée,
   filtre INBOX, tri critique et confirmation retirés → 7 rouges. Tests unitaires d'infrastructure : 18 rouges sur ces trois lots.
 - Web : 8 specs rouges sur l'ancien code. Mobile : 5.
-- **E2E-BIO-012 : PAS ENCORE JOUÉ, ni rouge ni vert.** Les ports 5052, 8100 et 4200 sont tenus par l'environnement de dev de
-  l'humain (démarré le 2026-12-30 à 16:12). La preuve rouge se fera avant `/e2e`, ports libres.
+- **E2E-BIO-012** : vu rouge sur les deux clients avec le défaut remis, puis vert (détail au `## E2E log`).
 
 ### client-blazor
 
@@ -448,7 +447,35 @@ Autres survivants (reste des méthodes touchées) : 38.
 
 ## E2E log
 
-**E2E : non joué — outillage.** Ports 5052, 8100 et 4200 tenus par l'environnement de dev du poste. Voir `questions/task-638.md`.
+Socle + 1 scénario créé — E2E-BIO-012.
+
+| Voie | Déclencheur | Résultat | Tests | Durée |
+|---|---|---|---|---|
+| mobile | api-mail, dtos-mss et client-mobile touchés | ✅ verte (jouée, avec angular) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 1 min 39 s |
+| angular | api-mail, dtos-mss et client-angular touchés | ✅ verte (jouée, avec mobile) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 1 min 36 s |
+
+- Phases : mobile — montage 53 s, suite 32 s, parité 0 s, démontage 3 s ; angular — attente du montage 54 s, suite 41 s, parité 0 s.
+- Code joué : api-mail e9c18840, client-mobile 45bc9c55, client-angular bad0855c.
+- **E2E-BIO-012 vu rouge** : `PatientId != null` remis dans `BiologyRepository.UnreadInboxDocuments`, mêmes voies rejouées. Il échoue sur
+  les deux clients, aux deux essais, sur « le résultat critique sans patient est dans les résultats anormaux » (1 ligne attendue, 0
+  reçue). Le socle reste vert. Source restaurée, arbre propre.
+- Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task.
+- Quarantaines : aucune. Divergences ouvertes : aucune (périmètre joué).
+- Parcours touchés sans spec e2e modifié : aucun.
+- Démontage : complet (ports libres, aucun conteneur e2e résiduel).
+- Premier passage du 2026-12-30 non joué : ports tenus par l'environnement de dev du poste, libérés depuis.
+
+**E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
+
+### Matrice de parité
+
+| Scénario | v | Mode | Titre | angular | mobile |
+|---|---|---|---|---|---|
+| E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
+| E2E-BIO-012 | 1 | headless | Un résultat critique sans patient rattaché figure dans les résultats anormaux | ✅ | ✅ |
+| E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
+
+**Parité : verte** — aucun écart entre le catalogue et les suites.
 
 ## Timings
 
@@ -463,7 +490,7 @@ Autres survivants (reste des méthodes touchées) : 38.
 | /mutation | ok | 1 min 31 s | — | — | — | mutation ×1 (1 min 21 s) |
 | /lint-angular | ok | 29 s | — | — | — | — |
 | /lint-mobile | ok | 17 s | — | — | — | — |
-| /e2e | failed | 11 s | — | — | — | outillage : ports tenus par le poste |
-| **Total cycle** | | **26 min 28 s** | **21 (4 min 30 s)** | **19 (53 min 47 s)** | **3 (56 s)** | |
+| /e2e | ok | 5 min 02 s | — | — | — | e2e ×3 (4 min 04 s) |
+| **Total cycle** | | **31 min 20 s** | **21 (4 min 30 s)** | **19 (53 min 47 s)** | **3 (56 s)** | |
 
 Autres commandes mesurées : lint ×4 (1 min 04 s), nuget-wait ×1 (26 s), restore ×2 (13 s)
