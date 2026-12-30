@@ -239,6 +239,12 @@ Vert marqué sur les trois dépôts (`green.py mark`).
 - Prévention : `conventions/csharp.md`, une preuve rouge se lit sur l'assertion visée.
 - Passe qualité : sans objet, quelques lignes.
 
+### Reprise 2 après /review
+- **B2** : dans E2E-CONTACT-006, un nom que personne ne porte est tapé entre les deux textes, et la liste doit se vider. Preuve : réponse vide
+  simulée pour le seul « nom prénom » en rédaction → rouge sur ce texte, sur les deux clients ; simulation retirée → vert sur les deux.
+- Commits : client-mobile et client-angular, spec e2e seule. Builds et suites complètes rejoués, vert marqué.
+- Prévention : `conventions/e2e.md`, `deux-saisies-memes-attendus`. Serena : sans objet (specs e2e seules).
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -279,6 +285,6 @@ Aucun.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 55 s | — | — | — | — |
-| /develop | ok | 11 min 59 s | 6 (3 min 49 s) | 16 (35 min 16 s) | — | api-mail 1B/5T, client-mobile 2B/6T, client-angular 3B/5T |
+| /develop | ok | 7 min 42 s | 8 (4 min 21 s) | 18 (37 min 01 s) | — | api-mail 1B/5T, client-mobile 3B/7T, client-angular 4B/6T |
 | /review-code | changes | 1 min 16 s | — | — | — | reprise 2 |
-| **Total cycle** | | **14 min 12 s** | **6 (3 min 49 s)** | **16 (35 min 16 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **9 min 54 s** | **8 (4 min 21 s)** | **18 (37 min 01 s)** | **0 (0.0 s)** | |

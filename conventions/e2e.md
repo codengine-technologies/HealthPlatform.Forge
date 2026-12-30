@@ -1350,6 +1350,15 @@ task de stabilisation proposée)*
 |---|---|---|---|
 | rédaction — corriger l'orthographe, appliquer, envoyer (E2E-COMPOSE-002), `Client/Angular/front/e2e/mss-e2e/specs/live-ai.e2e.ts` | angular | task-350 | 2026-10-09 (choix de l'humain, `questions/task-356.md` ; rouge aux deux essais sur deux runs de task-356). task-506 (2026-12-10) : **62 jours**, verte, task-350 archivée → **à retirer**, signalé en tête du `## E2E log`. task-519 (2026-12-11) : **63 jours**, verte, toujours à retirer. Au 21 décembre 2026 (task-580), **73 jours**, toujours présente hors socle, retrait réservé à l’humain. |
 
+### deux-saisies-memes-attendus — La seconde saisie se vérifie sur la liste de la première
+- **Piège** : un test tape deux textes de suite dans un champ à suggestions, avec les mêmes attendus. La liste du premier texte reste
+  affichée pendant la frappe et la requête du second : les attendus sont déjà vrais, et le second texte n'est jamais vérifié.
+- **Consigne** : entre les deux, taper un texte que rien ne porte et attendre que la liste se vide. Une boucle `for` sur des textes est le
+  signe à chercher.
+- **Preuve** : E2E-CONTACT-006 v1. Réponse vide simulée pour le seul second texte : rouge sur les deux clients.
+- **Origine** : task-637 (revue anticipée B2)
+- **Occurrences** : 1
+
 ## Trous du filet
 
 *(un bug visible du médecin que `/e2e` n'a pas attrapé ; la task de correction ajoute le
