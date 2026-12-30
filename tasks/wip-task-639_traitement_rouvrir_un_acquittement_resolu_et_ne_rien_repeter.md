@@ -1,7 +1,7 @@
 # task-639 — Rouvrir un acquittement résolu, et ne rien répéter dans la carte « Traitement »
 
 **Repos**: api-mail, client-mobile, client-angular
-**Reprises**: 1
+**Reprises**: 2
 **Couloir**: forge-3
 **Dependencies**: aucune (voir « Avant de démarrer »)
 **Type**: fix
@@ -317,6 +317,22 @@ Aide : fiche mise à jour (`biologie-acquitter-un-resultat.md`, `message-traiter
 | Panneaux, carte, étapes (R1 à R15) | tests unitaires web et mobile | oui |
 | Phrase d'attribution après réouverture | aucun | **manque (B1)** |
 
+### Passage 2 (revue anticipée, après la reprise 1) — CHANGES REQUESTED
+
+Relecteur : reviewer (agent indépendant). Code relu : api-mail `a33ba477`, client-mobile `4033af8`, client-angular `d43c7244`.
+Serena : utilisé (3 recherches, client-angular) ; repli git grep pour client-mobile et api-mail.
+Consommateurs du contrat : aucun impact pour les trois. Aide : fiche mise à jour, aucune périmée.
+Constats du passage 1 : S1 à S6 corrigés ; B1 corrigé sur le web, en partie sur le mobile.
+
+#### À corriger par la reprise
+- **B1 (bloquant, récidive)** : mobile, quand une **autre personne** rouvre le compte rendu, seuls les compteurs de biologie changent (`biologyAckPatch`, `biologyAckChanged$`) ; `handling.isToHandle` reste faux et la phrase dit encore « traité par … ». Faire comme `applyBiologyAckProgress` du web, dans la liste et dans le détail. Test en direct vu rouge dans `mail-detail.ring.spec.ts`.
+- N1 : mobile, l'en-tête du détail (`displayDate`, `displayDateShort`) lit `sentDate` sans fuseau, la carte en UTC : une heure d'écart.
+- N2 : web, `documentDateMention` compare le jour du document au `sentDate` lu en heure locale.
+- N3 : web, le test de l'en-tête ne discrimine pas sur une machine en UTC.
+
+#### Arbitrage humain (non bloquant, à trancher au merge)
+- A1, inchangé (passage 1). Conséquence de S4 : la ligne rouverte reste dans « Pour moi » jusqu'à la relecture de la liste, puis en sort, car le serveur garde l'attribution close.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-639 --sync` — ne pas éditer à la main)*
@@ -325,5 +341,5 @@ Aide : fiche mise à jour (`biologie-acquitter-un-resultat.md`, `message-traiter
 |---|---|---|---|---|---|---|
 | /start | ok | 51 s | — | — | — | — |
 | /develop | ok | 12 min 41 s | 7 (3 min 43 s) | 13 (26 min 57 s) | — | api-mail 1B/5T, client-mobile 4B/4T, client-angular 2B/4T, reprise 1 |
-| /review-code | changes | 4 min 33 s | — | — | — | reprise 1 |
-| **Total cycle** | | **18 min 06 s** | **7 (3 min 43 s)** | **13 (26 min 57 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 2 min 18 s | — | — | — | reprise 2 |
+| **Total cycle** | | **15 min 52 s** | **7 (3 min 43 s)** | **13 (26 min 57 s)** | **0 (0.0 s)** | |
