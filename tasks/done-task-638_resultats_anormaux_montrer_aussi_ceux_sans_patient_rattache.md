@@ -114,40 +114,41 @@ Le bloc « Résultats anormaux » du tableau de bord, sur le web et le mobile, e
 
 ## Definition of Done
 
-- [ ] Build et suite complète verts sur api-mail, client-mobile et client-angular ; build de dtos-mss vert, paquet publié.
-- [ ] Test d'intégration de bout en bout pour `GET /api/v1/biology/abnormal-unread` : un compte rendu dont l'INS a une clé
+- [x] Build et suite complète verts sur api-mail, client-mobile et client-angular ; build de dtos-mss vert, paquet publié.
+- [x] Test d'intégration de bout en bout pour `GET /api/v1/biology/abnormal-unread` : un compte rendu dont l'INS a une clé
       fausse est rendu, marqué non rattaché, avec le nom du document et sa valeur signalée, lus dans la réponse réelle. Vu
       rouge (règle 1b). Le test existant cité plus haut est inversé, et non supprimé.
-- [ ] Même test pour R4 : ni INS, ni téléphone, ni adresse dans une entrée non rattachée, alors que le document les porte.
-- [ ] Même test pour R2 : document sans nom de famille, puis sans aucun nom.
-- [ ] Même test pour R5 : un message à deux identités donne deux entrées ; deux documents de même identité en donnent une.
-- [ ] Même test pour R6 : un critique sans patient passe avant un non critique rattaché, et dix entrées au plus sont rendues.
-- [ ] Même test pour R8 : après rattachement, une seule entrée pour ce document, sous le nom du dossier.
-- [ ] Même test pour R9 : la copie non lue d'un document du même dossier, original lu, est rendue et marquée doublon potentiel
+- [x] Même test pour R4 : ni INS, ni téléphone, ni adresse dans une entrée non rattachée, alors que le document les porte.
+- [x] Même test pour R2 : document sans nom de famille, puis sans aucun nom.
+- [x] Même test pour R5 : un message à deux identités donne deux entrées ; deux documents de même identité en donnent une.
+- [x] Même test pour R6 : un critique sans patient passe avant un non critique rattaché, et dix entrées au plus sont rendues.
+- [x] Même test pour R8 : après rattachement, une seule entrée pour ce document, sous le nom du dossier.
+- [x] Même test pour R9 : la copie non lue d'un document du même dossier, original lu, est rendue et marquée doublon potentiel
       (vu rouge) ; confirmée, elle n'est plus rendue ; rejetée, elle est rendue sans la marque.
-- [ ] R10 : cette même copie non confirmée reste absente de la biologie de la fiche du patient et de « Bio à acquitter ».
-- [ ] Cas d'échec : message lu, message hors de la boîte de réception, document retiré ou valeur non signalée, sans patient →
+- [x] R10 : cette même copie non confirmée reste absente de la biologie de la fiche du patient et de « Bio à acquitter ».
+- [x] Cas d'échec : message lu, message hors de la boîte de réception, document retiré ou valeur non signalée, sans patient →
       aucune entrée. Preuve par mutation si déjà verts.
-- [ ] Boîte partagée : un délégataire voit les mêmes entrées que le titulaire ; sans verdict de l'opérateur, il ne voit rien
+- [x] Boîte partagée : un délégataire voit les mêmes entrées que le titulaire ; sans verdict de l'opérateur, il ne voit rien
       (règle 14).
-- [ ] Mobile et web, tests unitaires vus rouges : mention « Patient non rattaché », nom présent, incomplet et absent, aucun
+- [x] Mobile et web, tests unitaires vus rouges : mention « Patient non rattaché », nom présent, incomplet et absent, aucun
       bouton d'appel ni d'email, ouverture du message, deux entrées sans patient d'un même message toutes deux affichées.
-- [ ] Mobile et web, tests unitaires vus rouges : mention « Doublon potentiel », seule et avec « Patient non rattaché ».
-- [ ] Web : « Voir les détails » ouvre le message, pour une entrée rattachée et non rattachée.
-- [ ] Les mentions se lisent sans la couleur, au clavier et au lecteur d'écran.
-- [ ] Aucune donnée de santé ni nom de patient dans les journaux techniques ou dans l'adresse de la page.
-- [ ] Scénario E2E-BIO-012 ajouté dans `Api/Mail/e2e/scenarios.yml`, `mobile: requis`, `angular: requis`, et implémenté dans les
+- [x] Mobile et web, tests unitaires vus rouges : mention « Doublon potentiel », seule et avec « Patient non rattaché ».
+- [x] Web : « Voir les détails » ouvre le message, pour une entrée rattachée et non rattachée.
+- [x] Les mentions se lisent sans la couleur, au clavier et au lecteur d'écran.
+- [x] Aucune donnée de santé ni nom de patient dans les journaux techniques ou dans l'adresse de la page.
+- [x] Scénario E2E-BIO-012 ajouté dans `Api/Mail/e2e/scenarios.yml`, `mobile: requis`, `angular: requis`, et implémenté dans les
       deux clients : un compte rendu critique à l'identité non sûre figure dans « Résultats anormaux », avec « Patient non
       rattaché », et la ligne ouvre son message. Le parcours remet lui-même le message non lu (leçon de E2E-BIO-008).
-- [ ] Fiche d'aide `Api/Mail/docs/aide/documents-doublons-et-versions.md` mise à jour : un doublon signalé reste dans « Résultats
+- [x] Fiche d'aide `Api/Mail/docs/aide/documents-doublons-et-versions.md` mise à jour : un doublon signalé reste dans « Résultats
       anormaux » tant qu'il n'est pas confirmé, et la mention existe aussi sur le mobile.
-- [ ] Trou du filet : ce scénario prouvé rouge sur le bug non corrigé, ligne ajoutée dans `conventions/e2e.md`.
-- [ ] Fiche d'aide `Api/Mail/docs/aide/tableau-de-bord.md` mise à jour (« et un patient connu », « un document qui n'est rattaché
+- [x] Trou du filet : ce scénario prouvé rouge sur le bug non corrigé, ligne ajoutée dans `conventions/e2e.md`.
+- [x] Fiche d'aide `Api/Mail/docs/aide/tableau-de-bord.md` mise à jour (« et un patient connu », « un document qui n'est rattaché
       à aucun patient n'y est pas » et « “Voir les détails” n'a pas d'effet » ne sont plus vrais),
       `python Tools/aide/aide.py check --task task-638` vert.
-- [ ] Prévention : consigne ajoutée dans `conventions/csharp.md` : une liste qui alerte sur un résultat ne l'écarte pas parce que
+- [x] Prévention : consigne ajoutée dans `conventions/csharp.md` : une liste qui alerte sur un résultat ne l'écarte pas parce que
       son patient est inconnu ; elle le montre et le dit.
-- [ ] `python Tools/contracts/contract_impact.py check` joué ; `client-blazor` compile avec le nouveau paquet.
+- [ ] `python Tools/contracts/contract_impact.py check` joué (fait, aucun impact) ; `client-blazor` compile avec le nouveau paquet (non : échec
+      antérieur à la task, arbitrage A2).
 
 ## Manual Test Plan
 
@@ -360,6 +361,25 @@ Relecteur : `reviewer`. Serena : utilisé (4 recherches), complété par git gre
 
 - A1 et A2 : inchangés (passage 1).
 
+### Passage 4 (validation finale) — APPROVED
+
+- Aucun commit depuis l'approbation (passage 3), hors la fusion des branches d'intégration, qui apporte task-637 (approuvée dans son cycle).
+  Fusion sans conflit sur api-mail, client-mobile et client-angular.
+- Suites complètes rejouées sur le code fusionné : api-mail 8 098 unitaires et 1 951 d'intégration (18 ignorés connus), client-mobile 2 677,
+  client-angular 3 113. Builds verts, dtos-mss compris.
+- Au premier passage d'intégration, joué en quatre lots parallèles, `TheHprimText_IsServedWithoutItsTechnicalLines` a échoué : le client
+  du test n'a pas pu se connecter au serveur de messagerie en conteneur (délai réseau, avant tout code de l'application). Vert seul, puis lot
+  entier rejoué vert (677 tests). Effet de charge probable, non prouvé.
+- Règle 1b : comportements, tests et preuves rouges au `## Develop log` ; E2E-BIO-012 rouge puis vert sur les deux clients.
+- Contrat : aucun impact pour api-mcp, client-mobile et client-angular. Aide : fiche mise à jour (`tableau-de-bord.md`,
+  `documents-doublons-et-versions.md`).
+- DoD : remplie, sauf « `client-blazor` compile avec le nouveau paquet ». Écart antérieur à la task (A2).
+- Au merge : task-639 ajoute un scénario au même endroit de `e2e/scenarios.yml`. La seconde des deux tasks mergée demandera une synchronisation.
+
+#### Arbitrage humain
+
+- A1 et A2 : inchangés (passage 1).
+
 ## Sonar log
 
 - Phase 1 (code nouveau) : Quality Gate OK, new_coverage = 97,0 %. Aucune issue ne vient de cette task : les 25 ouvertes datent
@@ -447,15 +467,16 @@ Autres survivants (reste des méthodes touchées) : 38.
 
 ## E2E log
 
-Socle + 1 scénario créé — E2E-BIO-012.
+Socle + 1 scénario créé + 1 apporté par la fusion avec les branches d'intégration — E2E-BIO-012, puis E2E-CONTACT-006 (task-637).
 
 | Voie | Déclencheur | Résultat | Tests | Durée |
 |---|---|---|---|---|
-| mobile | api-mail, dtos-mss et client-mobile touchés | ✅ verte (jouée, avec angular) | 2 verts, 0 flaky, 0 rouge, 0 quarantaine | 1 min 39 s |
-| angular | api-mail, dtos-mss et client-angular touchés | ✅ verte (jouée, avec mobile) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 1 min 36 s |
+| mobile | api-mail, dtos-mss et client-mobile touchés | ✅ verte (jouée, avec angular) | 3 verts, 0 flaky, 0 rouge, 0 quarantaine | 1 min 54 s |
+| angular | api-mail, dtos-mss et client-angular touchés | ✅ verte (jouée, avec mobile) | 4 verts, 0 flaky, 0 rouge, 0 quarantaine | 1 min 51 s |
 
-- Phases : mobile — montage 53 s, suite 32 s, parité 0 s, démontage 3 s ; angular — attente du montage 54 s, suite 41 s, parité 0 s.
-- Code joué : api-mail e9c18840, client-mobile 45bc9c55, client-angular bad0855c.
+- Phases : mobile — montage 68 s, suite 40 s, parité 0 s, démontage 3 s ; angular — attente du montage 68 s, suite 42 s, parité 0 s.
+- Code joué : api-mail dcbe42e3, client-mobile f8017aa3, client-angular 31567c2a, soit le code des PR. Un premier passage, avant la fusion de
+  task-637 (e9c18840, 45bc9c55, bad0855c), était vert aussi.
 - **E2E-BIO-012 vu rouge** : `PatientId != null` remis dans `BiologyRepository.UnreadInboxDocuments`, mêmes voies rejouées. Il échoue sur
   les deux clients, aux deux essais, sur « le résultat critique sans patient est dans les résultats anormaux » (1 ligne attendue, 0
   reçue). Le socle reste vert. Source restaurée, arbre propre.
@@ -463,7 +484,6 @@ Socle + 1 scénario créé — E2E-BIO-012.
 - Quarantaines : aucune. Divergences ouvertes : aucune (périmètre joué).
 - Parcours touchés sans spec e2e modifié : aucun.
 - Démontage : complet (ports libres, aucun conteneur e2e résiduel).
-- Premier passage du 2026-12-30 non joué : ports tenus par l'environnement de dev du poste, libérés depuis.
 
 **E2E : vert** — aucun parcours rouge hors quarantaine, parité verte.
 
@@ -473,9 +493,19 @@ Socle + 1 scénario créé — E2E-BIO-012.
 |---|---|---|---|---|---|
 | E2E-COMPOSE-001 | 1 | headless | Envoyer un message, le recevoir, le lire, le supprimer | ✅ | ✅ |
 | E2E-BIO-012 | 1 | headless | Un résultat critique sans patient rattaché figure dans les résultats anormaux | ✅ | ✅ |
+| E2E-CONTACT-006 | 1 | headless | Un contact au nom accentué se trouve par son nom et son prénom tapés sans accents | ✅ | ✅ |
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- dtos-mss : https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/88 — `awaiting-human-merge`
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/470 — `awaiting-human-merge`
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/177 — `awaiting-human-merge`
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13155 — `awaiting-human-merge`
+
+À merger ensemble, dtos-mss puis api-mail en premier.
 
 ## Timings
 
@@ -490,7 +520,9 @@ Socle + 1 scénario créé — E2E-BIO-012.
 | /mutation | ok | 1 min 31 s | — | — | — | mutation ×1 (1 min 21 s) |
 | /lint-angular | ok | 29 s | — | — | — | — |
 | /lint-mobile | ok | 17 s | — | — | — | — |
-| /e2e | ok | 5 min 02 s | — | — | — | e2e ×3 (4 min 04 s) |
-| **Total cycle** | | **31 min 20 s** | **21 (4 min 30 s)** | **19 (53 min 47 s)** | **3 (56 s)** | |
+| /e2e | ok | 5 min 02 s | — | — | — | e2e ×5 (6 min 01 s) |
+| /review | ok | 21 min 11 s | 4 (40 s) | 14 (32 min 37 s) | — | dtos-mss 1B/0T, api-mail 1B/12T, client-mobile 1B/1T, client-angular 1B/1T |
+| /tech-writer | ok | 51 s | — | — | — | — |
+| **Total cycle** | | **53 min 23 s** | **25 (5 min 11 s)** | **33 (1 h 26 min)** | **3 (56 s)** | |
 
 Autres commandes mesurées : lint ×4 (1 min 04 s), nuget-wait ×1 (26 s), restore ×2 (13 s)
