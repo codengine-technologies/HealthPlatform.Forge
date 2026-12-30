@@ -1,7 +1,7 @@
 # task-638 — [BUG] Un résultat critique sans patient rattaché n'apparaît pas dans « Résultats anormaux »
 
 **Repos**: api-mail, dtos-mss, client-mobile, client-angular
-**Reprises**: 1
+**Reprises**: 2
 **Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Type**: fix
@@ -311,6 +311,28 @@ client-angular 064a60e1, dtos-mss 30b7b55f.
   défaut est antérieur, la task le rend plus fréquent. Le dépôt ne compile plus avec les paquets récents depuis task-530.
   Recommandation : accepter l'écart ici, et décider du sort de client-blazor dans une task à part.
 
+### Passage 2 (revue anticipée, après la reprise 1) — CHANGES REQUESTED
+
+Relecteur : `reviewer`. Serena : utilisé (6 recherches), complété par git grep. Code relu : api-mail e9c18840, client-angular ee1ef76c ;
+client-mobile 45bc9c55 et dtos-mss 30b7b55f inchangés.
+
+- Contrat : aucun impact pour api-mcp, client-mobile et client-angular. Aide : fiche mise à jour, conforme au comportement.
+- Passage 1 : B1, S1, S2, S4 et A1 (test) corrigés, S3 sans objet. Règle 1b : complète côté serveur ; E2E-BIO-012 reste à jouer.
+
+#### À corriger par la reprise
+
+- **B2 (bloquant, né de la reprise 1)** — web, `mss-mail.component.ts` (`listenToQueryParams`, `openLinkedMail`) : `folder` et `uid`
+  restent dans l'adresse. Un changement de boîte recrée l'écran avec ces paramètres : le message de même numéro dans l'autre
+  boîte s'ouvre et passe lu, et une alerte peut disparaître. Même cause après « remettre non lu » puis rechargement. La demande ne sert
+  qu'une fois : la retirer de l'adresse dès qu'elle est prise, et l'oublier quand l'adresse n'a plus d'`uid`. Specs vues rouges, E2E-BIO-012
+  adapté si besoin, consigne `entree-par-l-adresse-jamais-jouee` complétée.
+- **S5** — « Réessayer » les dossiers ouvre le dossier par défaut et referme le message ouvert.
+- **Preuve A1** : nommer la mutation qui fait rougir le test (copie confirmée sans patient rendue).
+
+#### Arbitrage humain
+
+- A1 et A2 : inchangés (passage 1).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-638 --sync` — ne pas éditer à la main)*
@@ -319,7 +341,7 @@ client-angular 064a60e1, dtos-mss 30b7b55f.
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | — |
 | /develop | ok | 21 min 15 s | 19 (3 min 26 s) | 13 (36 min 31 s) | — | dtos-mss 1B/0T, api-mail 11B/8T, client-mobile 2B/2T, client-angular 3B/3T, client-blazor 2B/0T |
-| /review-code | changes | 3 min 08 s | — | — | — | reprise 1 |
-| **Total cycle** | | **25 min 14 s** | **19 (3 min 26 s)** | **13 (36 min 31 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 2 min 17 s | — | — | — | reprise 2 |
+| **Total cycle** | | **24 min 23 s** | **19 (3 min 26 s)** | **13 (36 min 31 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×2 (42 s), nuget-wait ×1 (26 s), restore ×2 (13 s)
