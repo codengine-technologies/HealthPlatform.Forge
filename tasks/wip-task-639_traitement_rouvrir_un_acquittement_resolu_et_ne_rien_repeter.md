@@ -386,6 +386,14 @@ Suggestions non bloquantes, laissées à une task dédiée : d'autres écrans li
 
 Arbitrage humain ouvert (non bloquant) : A1, voir le passage 1.
 
+### Passage 5 (validation finale) — APPROVED
+
+- Build et tests : vert de /sonar réutilisé (api-mail `a33ba477`), vert de /develop réutilisé (client-mobile `3fdbd19`, client-angular `9d7fbe73`).
+- Aucun commit depuis l'approbation du passage 4 : pas de nouveau code à relire, relecteur non relancé. Branches d'intégration inchangées, aucune fusion.
+- DOD : tous les points cochés. Règle 1b : table du passage 1, complétée par les reprises. Verrou e2e : vert, socle + E2E-BIO-013.
+- Consommateurs du contrat : api-mcp, client-mobile et client-angular sans impact. Aide : fiche mise à jour, aucune périmée.
+- Arbitrage humain ouvert : A1 (passage 1), recopié dans les PR.
+
 ## Sonar log
 - Phase 1 (new code) : ✓ Quality Gate OK, new_coverage = 98,3 %, 0 finding nouveau. Rien à corriger : la task n'ajoute à api-mail qu'un fichier de test, un scénario et deux fiches d'aide.
 - Phase 1 — Tests ajoutés : 0
@@ -434,7 +442,7 @@ Socle + 1 scénario créé — E2E-BIO-013.
 - Code joué : api-mail `a33ba477`, client-mobile `3fdbd19`, client-angular `9d7fbe73`
 - Catalogue : `Api/Mail/e2e/scenarios.yml` @ branche de la task
 - Quarantaines : aucune
-- Divergences ouvertes : aucune
+- Divergences ouvertes : aucune sur le périmètre joué
 - Parcours touchés sans spec e2e modifié : aucun
 - Démontage : complet (ports libres, aucun conteneur e2e résiduel)
 
@@ -449,6 +457,14 @@ Socle + 1 scénario créé — E2E-BIO-013.
 | E2E-WEDA-001 | 2 | headless | Dans Weda, la messagerie s'ouvre sur la boîte que Weda désigne | ✅ | — |
 
 **Parité : verte** — aucun écart entre le catalogue et les suites.
+
+## PRs
+
+- api-mail : https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/469 — `awaiting-human-merge`
+- client-mobile : https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/176 — `awaiting-human-merge`
+- client-angular : https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13149 — `awaiting-human-merge`
+
+À merger ensemble, api-mail en premier.
 
 ## Timings
 
