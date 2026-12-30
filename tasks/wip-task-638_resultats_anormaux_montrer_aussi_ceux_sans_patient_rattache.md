@@ -1,6 +1,7 @@
 # task-638 — [BUG] Un résultat critique sans patient rattaché n'apparaît pas dans « Résultats anormaux »
 
 **Repos**: api-mail, dtos-mss, client-mobile, client-angular
+**Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Type**: fix
 **Catégorie**: BUGFIX
