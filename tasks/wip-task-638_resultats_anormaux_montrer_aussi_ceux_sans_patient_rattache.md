@@ -446,6 +446,10 @@ Autres survivants (reste des méthodes touchées) : 38.
 
 - `ng lint` : 0 erreur, 0 avertissement. Aucune correction, aucun commit : le vert de `/develop` (45bc9c55) reste valable.
 
+## E2E log
+
+**E2E : non joué — outillage.** Ports 5052, 8100 et 4200 tenus par l'environnement de dev du poste. Voir `questions/task-638.md`.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-638 --sync` — ne pas éditer à la main)*
@@ -459,6 +463,7 @@ Autres survivants (reste des méthodes touchées) : 38.
 | /mutation | ok | 1 min 31 s | — | — | — | mutation ×1 (1 min 21 s) |
 | /lint-angular | ok | 29 s | — | — | — | — |
 | /lint-mobile | ok | 17 s | — | — | — | — |
-| **Total cycle** | | **26 min 17 s** | **21 (4 min 30 s)** | **19 (53 min 47 s)** | **3 (56 s)** | |
+| /e2e | failed | 11 s | — | — | — | outillage : ports tenus par le poste |
+| **Total cycle** | | **26 min 28 s** | **21 (4 min 30 s)** | **19 (53 min 47 s)** | **3 (56 s)** | |
 
 Autres commandes mesurées : lint ×4 (1 min 04 s), nuget-wait ×1 (26 s), restore ×2 (13 s)
