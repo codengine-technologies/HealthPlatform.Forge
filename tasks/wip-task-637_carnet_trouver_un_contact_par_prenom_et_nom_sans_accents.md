@@ -214,7 +214,7 @@ unitaires des deux clients.
 - Aide : fiche mise à jour (contacts). `aide.py check --task task-637` vert. Le jeu de questions (`help-eval`) n'a pas été rejoué : il
   demande une clé OpenAI, absente de cette VM.
 - Passe qualité : relue sur les trois dépôts, sans agents, aucun changement à faire.
-- Serena : non utilisé, `git grep` à la place (recherche des appelants de la route et des filtres d'écran).
+- Serena : disponible mais oublié au premier passage, repli `git grep`. Les appelants ont été relus par Serena en revue.
 - frontend-design : sans objet (ni gabarit, ni style, ni libellé).
 - Prévention : `conventions/csharp.md` (`texte-tape-compare-normalise`, occurrence 2) et `conventions/e2e.md` (trous du filet).
 
@@ -225,6 +225,19 @@ tests d'api-mail, étrangers à la task, sont tombés une fois puis ont été re
   remplit encore. Classe rejouée, verte. **À corriger dans une task à part** (règle 6).
 
 Vert marqué sur les trois dépôts (`green.py mark`).
+
+### Reprise 1 après /review
+- **B1** (R8) : texte tapé remis dans la ligne « Found » de `ContactController.SearchAsync` → `TheTypedText_IsNeverWrittenInTheLogs` échoue
+  sur `Assert.DoesNotContain` (1 rouge, 44 verts). Mutation retirée. Le code de production était juste.
+- **S1** : `ı ð þ ħ ŋ` lus comme en base sur les deux clients. Test « lit les lettres étrangères comme la base », rouge avec les anciennes
+  tables.
+- **S2** : dans E2E-CONTACT-006, l'adresse non désignée porte « lefevre », et « lefevre » seul est tapé aussi. Avec les anciennes suggestions et
+  le serveur corrigé : 2 adresses au lieu d'une, rouge sur les deux clients. Vert avec le correctif. Version 1 gardée : jamais livrée.
+- **S3** : ligne Serena corrigée.
+- Commits : api-mail `adda2a13` (catalogue seul), client-mobile `cbabaaa`, client-angular `abc31a35`. Suites complètes des deux clients
+  rejouées, vert marqué. api-mail : aucun code changé, vert non remarqué ; `/sonar` rejoue la suite.
+- Prévention : `conventions/csharp.md`, une preuve rouge se lit sur l'assertion visée.
+- Passe qualité : sans objet, quelques lignes.
 
 ## Code Review Summary
 
@@ -253,6 +266,6 @@ Aucun.
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 55 s | — | — | — | — |
-| /develop | ok | 1 h 02 min | 4 (2 min 33 s) | 14 (31 min 03 s) | — | api-mail 1B/5T, client-mobile 1B/5T, client-angular 2B/4T |
+| /develop | ok | 11 min 59 s | 6 (3 min 49 s) | 16 (35 min 16 s) | — | api-mail 1B/5T, client-mobile 2B/6T, client-angular 3B/5T |
 | /review-code | changes | 3 min 38 s | — | — | — | reprise 1 |
-| **Total cycle** | | **1 h 06 min** | **4 (2 min 33 s)** | **14 (31 min 03 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **16 min 33 s** | **6 (3 min 49 s)** | **16 (35 min 16 s)** | **0 (0.0 s)** | |

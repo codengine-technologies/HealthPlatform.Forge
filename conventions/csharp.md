@@ -4774,6 +4774,21 @@ toujours « nouveau message », donc rien.
 
 ---
 
+## rouge-sur-l-assertion-visee — un rouge ne prouve que l'assertion sur laquelle il tombe
+
+**Occurrences : 1** (task-637, revue anticipée B1)
+
+Le test « le texte tapé n'est jamais journalisé » était rouge sur l'ancien code, mais dès sa première ligne : la recherche ne trouvait
+aucune fiche. L'assertion sur les journaux n'avait jamais échoué, donc rien ne prouvait qu'elle voyait le défaut.
+
+**Consigne** :
+- Lire **sur quelle assertion** chaque test échoue avant de consigner « vu rouge ». « 36 rouges sur 45 » ne suffit pas.
+- Un test qui passe d'abord par un autre comportement corrigé par la même task se prouve par une mutation propre à sa règle.
+
+**Preuve** : `TheTypedText_IsNeverWrittenInTheLogs`, rouge sur `Assert.DoesNotContain` quand le texte revient dans le journal.
+
+---
+
 ## limite-de-debit-prouvee — une limite de débit se prouve avec le vrai limiteur, dans la pile d'intégration
 
 **Occurrences : 1** (task-634, revue anticipée B1 — `POST /api/v1/help/questions` portait `[EnableRateLimiting]`, et la règle métier R13 l'exigeait. La
