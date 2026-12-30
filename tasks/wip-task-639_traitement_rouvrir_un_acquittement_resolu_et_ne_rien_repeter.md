@@ -1,7 +1,7 @@
 # task-639 — Rouvrir un acquittement résolu, et ne rien répéter dans la carte « Traitement »
 
 **Repos**: api-mail, client-mobile, client-angular
-**Reprises**: 2
+**Reprises**: 3
 **Couloir**: forge-3
 **Dependencies**: aucune (voir « Avant de démarrer »)
 **Type**: fix
@@ -346,6 +346,20 @@ Constats du passage 1 : S1 à S6 corrigés ; B1 corrigé sur le web, en partie s
 #### Arbitrage humain (non bloquant, à trancher au merge)
 - A1, inchangé (passage 1). Conséquence de S4 : la ligne rouverte reste dans « Pour moi » jusqu'à la relecture de la liste, puis en sort, car le serveur garde l'attribution close.
 
+### Passage 3 (revue anticipée, après la reprise 2) — CHANGES REQUESTED
+
+Relecteur : reviewer (agent indépendant). Code relu : api-mail `a33ba477`, client-mobile `44b0f7e`, client-angular `0d927b12`.
+Serena : utilisé (4 recherches, client-angular) ; repli git grep pour client-mobile et api-mail.
+Consommateurs du contrat : aucun impact pour les trois. Aide : aucune fiche périmée.
+Constats du passage 2 : B1, N1, N2, N3 corrigés.
+
+#### À corriger par la reprise
+- **B2 (bloquant, nouveau, né du correctif de B1)** : mobile, l'évènement d'acquittement pose déjà « à traiter » avant la relecture, qui ne voit plus d'écart et ne relit plus les compteurs : la puce « À traiter » reste absente ou trop basse. Relire les compteurs à la réception de l'évènement (`inbox.page.ts`), comme le web. Tests : évènement seul, et ordre réel évènement puis relecture.
+- S1 : web, la liste et la vue en lecture seule lisent encore `sentDate` sans fuseau comme une heure locale.
+
+#### Arbitrage humain (non bloquant, à trancher au merge)
+- A1, inchangé (passages 1 et 2).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-639 --sync` — ne pas éditer à la main)*
@@ -354,5 +368,5 @@ Constats du passage 1 : S1 à S6 corrigés ; B1 corrigé sur le web, en partie s
 |---|---|---|---|---|---|---|
 | /start | ok | 51 s | — | — | — | — |
 | /develop | ok | 17 min 21 s | 9 (4 min 45 s) | 21 (39 min 40 s) | — | api-mail 1B/5T, client-mobile 5B/11T, client-angular 3B/5T, reprise 2 |
-| /review-code | changes | 2 min 18 s | — | — | — | reprise 2 |
-| **Total cycle** | | **20 min 32 s** | **9 (4 min 45 s)** | **21 (39 min 40 s)** | **0 (0.0 s)** | |
+| /review-code | changes | 2 min 15 s | — | — | — | reprise 3 |
+| **Total cycle** | | **20 min 28 s** | **9 (4 min 45 s)** | **21 (39 min 40 s)** | **0 (0.0 s)** | |
