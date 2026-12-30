@@ -285,6 +285,19 @@ nettoyage de plus.
 - Aide : fiche mise à jour (`biologie-acquitter-un-resultat.md`).
 - Serena : non utilisé pour cette reprise, git grep.
 
+### Reprise 2 après /review
+- Commits : client-mobile `a67ca84` (test instable) puis `44b0f7e`, client-angular `0d927b12`. api-mail inchangé (`a33ba477`).
+- **B1 (récidive)** : cause, la reprise 1 ne corrigeait que le geste de la personne elle-même. Une réouverture par une autre personne n'arrive que par l'évènement d'acquittement, que le mobile lisait sans remettre le message à traiter. `withBiologyAckProgress` le fait dans la liste et dans le détail, comme `applyBiologyAckProgress` du web. Tests : `mail-detail.ring.spec.ts` (acquittement en direct, attribution close) et `mail-state.service.spec.ts`, rouges sur l'ancien code.
+- **N1** : l'en-tête du détail mobile et la date de la ligne passent par `serverInstant`. `mail-detail.handling.spec.ts` et `row-date.util.spec.ts`, rouges sur l'ancien code (09:30 au lieu de 10:30).
+- **N2** : `documentDateMention` compare la réception lue en UTC. `mail-detail-header.util.spec.ts`, rouge sur l'ancien code.
+- **N3** : les tests de `libs/mss` tournent au fuseau Europe/Paris partout (`vitest.config.ts`) ; vus rouges sur l'ancien code même lancés avec `TZ=UTC`.
+- **Test instable** `MailComposeComponent`, « a forward is unchanged… » (2 rouges sur 3 suites, non modifié par la task) : il lisait tout le document, donc la fenêtre laissée par un autre test. Ces fenêtres sont retirées avant chaque test du bloc ; 3 suites complètes vertes sur 3 ensuite.
+- Validation : mobile 2 671 tests, build, eslint verts ; web suite complète, build, eslint verts.
+- Prévention : `conventions/angular.md`, `etat-traite-brut` complétée (Occurrences 2) et `page-ionic-non-demontee` (Occurrences 9).
+- frontend-design : sans objet (aucun gabarit, style ni libellé nouveau).
+- Aide : sans objet (aucune fiche périmée).
+- Serena : non utilisé pour cette reprise, git grep.
+
 ## Code Review Summary
 
 ### Passage 1 (revue anticipée) — CHANGES REQUESTED
@@ -340,6 +353,6 @@ Constats du passage 1 : S1 à S6 corrigés ; B1 corrigé sur le web, en partie s
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 51 s | — | — | — | — |
-| /develop | ok | 12 min 41 s | 7 (3 min 43 s) | 13 (26 min 57 s) | — | api-mail 1B/5T, client-mobile 4B/4T, client-angular 2B/4T, reprise 1 |
+| /develop | ok | 17 min 21 s | 9 (4 min 45 s) | 21 (39 min 40 s) | — | api-mail 1B/5T, client-mobile 5B/11T, client-angular 3B/5T, reprise 2 |
 | /review-code | changes | 2 min 18 s | — | — | — | reprise 2 |
-| **Total cycle** | | **15 min 52 s** | **7 (3 min 43 s)** | **13 (26 min 57 s)** | **0 (0.0 s)** | |
+| **Total cycle** | | **20 min 32 s** | **9 (4 min 45 s)** | **21 (39 min 40 s)** | **0 (0.0 s)** | |
