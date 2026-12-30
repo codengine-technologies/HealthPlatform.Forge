@@ -1,0 +1,284 @@
+# task-637 — [BUG] « Marie Durand » ne trouve personne dans le carnet de contacts
+
+**Repos**: api-mail, client-mobile, client-angular
+**Reprises**: 2
+**Couloir**: forge-1
+**Dependencies**: aucune
+**Type**: fix
+**Catégorie**: BUGFIX
+**Priorité**: haute (majeur, courant)
+**Epic**: E022
+**Origine**: épreuve du 2026-12-30, constat E9 (`Docs/audits/epreuves/2026-12-30-contacts-annuaire/rapport.md`), règle R6 validée par l'humain le 2026-12-30
+
+## 🩺 Explication métier — Point de vue du médecin
+
+### Imaginez la situation
+
+Vous écrivez à une consœur qui est dans votre carnet. Dans le champ des destinataires, vous tapez « Marie Durand ».
+
+### Le problème
+
+L'application ne propose personne. « Durand » seul la trouve, « Marie » seul aussi, mais pas les deux ensemble. De même,
+« Lefevre » ne trouve pas « Lefèvre ».
+
+### Le risque pour vous
+
+Vous croyez le contact absent. Vous le créez une seconde fois, ou vous tapez l'adresse à la main, avec un risque d'erreur de
+destinataire.
+
+### Le comportement attendu
+
+Vous tapez le nom, le prénom ou les deux, dans l'ordre que vous voulez, avec ou sans accents : le contact apparaît, dans le
+carnet comme à la rédaction.
+
+### Comment vérifier la correction
+
+Voir « Manual Test Plan ».
+
+## Objectif
+
+Un contact du carnet se trouve par son nom, son prénom ou les deux, dans n'importe quel ordre, avec ou sans accents, partout
+où l'application cherche dans le carnet.
+
+## Règles métier
+
+- **R1** — Chaque mot tapé doit se trouver dans la fiche : nom, prénom, organisation, adresse MSSanté ou RPPS. L'ordre des
+  mots ne compte pas, et deux mots peuvent venir de deux champs (« Durand CHU »). Un mot de plus réduit la liste.
+- **R2** — Les accents, les majuscules et les espaces en trop sont sans effet, dans le texte tapé comme dans la fiche. Un
+  accent écrit autrement par un Mac ou un iPhone, « œ » et « oe » se valent (étend RG-E022-01 au carnet).
+- **R3** — Le trait d'union et l'apostrophe, droite ou courbe, valent un espace : « jean pierre » trouve « Jean-Pierre »,
+  « d’arcy » trouve « D'Arcy ».
+- **R4** — Un début ou un morceau de mot suffit, comme aujourd'hui. **Aucun mot tapé n'est ignoré**, même court : « Li » ou
+  « Le » sont des noms.
+- **R5** — Une adresse tapée se cherche d'un seul tenant : elle ne rend que les fiches qui la portent. « % » et « _ » restent
+  des caractères ordinaires.
+- **R6** — À la rédaction, un contact trouvé par son nom et qui a une adresse par défaut n'est proposé qu'avec celle-ci, même
+  si le nom est tapé sans accents ou dans l'autre ordre (règle de task-379).
+- **R7** — Les contacts trouvés par leur nom ou leur organisation restent en tête de liste, comme aujourd'hui.
+- **R8** — Le texte tapé n'est pas écrit dans les journaux techniques : le carnet contient aussi des patients.
+
+## Ce qui est établi
+
+Révision `2ab636e0` d'api-mail, `22d4ea80` de client-mobile, `e85da1dd` de client-angular.
+
+**Exécuté par l'épreuve**, sur la vraie route et une vraie base PostgreSQL :
+
+| Cas | Graine |
+|---|---|
+| Prénom puis nom | 10000011 |
+| Nom puis prénom | 10000070 |
+| Sans accents | 10000594 |
+| Accents écrits par un Mac | 10000013 |
+
+Un nom ou un prénom seul, écrit avec ses accents, est trouvé. Aucun test existant ne rougit quand le prénom est retiré de la
+recherche (défaut volontaire R6 du rapport).
+
+**Lu dans le code, non exécuté** :
+- `ContactRepository.cs`, `SearchAsync` (l. 315-346) : le texte entier est comparé à chaque champ séparément par `ILike`, qui
+  n'ignore que la casse. Le tri `MatchesName` (l. 348) a la même limite.
+- `ContactController.cs` (l. 119 et 125) écrit le texte tapé dans les journaux techniques.
+- **Écrans qui lisent `GET /api/v1/Contact/search`** : le carnet de weda2 ; la rédaction, sur weda2 et mobile ; le champ « De »
+  de la recherche de messages, dans weda2 ; l'assistant IA du mobile, qui vérifie qu'une adresse est au carnet ; l'outil
+  `search_contacts` d'`api-mcp`.
+- **La liste des contacts du mobile n'appelle pas cette route** : elle filtre sur place (`contacts.page.ts`, `matchesTerm`,
+  l. 1025). Le texte y est cherché d'un seul tenant et les accents comptent. Corriger le serveur ne la corrige pas.
+- **Suggestions de destinataires** (`contactRecipientSuggestions`, un fichier par client) : `matchesName` compare lui aussi le
+  texte entier, accents compris. Si seul le serveur est corrigé, « lefevre » trouvera Lefèvre, mais l'écran croira que le
+  médecin tape une adresse et proposera ses autres adresses en plus de l'adresse par défaut. D'où R6.
+
+## Périmètre
+
+La recherche dans le carnet : la route ci-dessus, la liste des contacts du mobile et les suggestions de destinataires des deux
+clients. Aucun changement de contrat : `api-mcp` profite du correctif sans modification.
+
+**Hors de la task** :
+- la recherche dans l'annuaire national (E10, E11) et les autres constats de l'épreuve ;
+- chercher par spécialité, alors que le champ de weda2 l'annonce, et par RPPS dans la liste du mobile : la fiche d'aide dit déjà
+  ces deux limites ;
+- ignorer un titre tapé (« Dr Durand ») ;
+- tolérer une faute de frappe ;
+- `client-blazor`, non examiné.
+
+## Pistes de correction
+
+- La normalisation existe : `search_normalize` en base, `SearchTerms.Normalize` en C#. Lire d'abord
+  `texte-tape-compare-normalise` dans `conventions/csharp.md` : ordre entre normalisation et jokers, espaces insécables.
+- **Piège** : `SearchTerms.Parse` écarte les mots de moins de trois lettres et les mots courants. L'employer ici violerait R4.
+- **Piège** : découper une adresse sur ses points et son « @ » violerait R5.
+- Côté mobile, une seule règle partagée par la liste et les suggestions ; `normalize` existe dans
+  `attachment-reminder.util.ts`.
+
+## Definition of Done
+
+- [x] Build et suite complète verts sur api-mail, client-mobile et client-angular.
+- [x] Test d'intégration de bout en bout pour `GET /api/v1/Contact/search` : « Marie Durand » et « Durand Marie » rendent la
+      fiche de Marie Durand, lue dans la réponse réelle ; Marie Martin et Paul Durand n'y sont pas. Vu rouge (règle 1b).
+- [x] Même test pour R2 : sans accents, en majuscules, accents écrits autrement dans le texte tapé puis dans la fiche, « œ »,
+      espaces en trop. Vu rouge, ou prouvé par mutation si le cas passait déjà.
+- [x] Même test pour R1 (deux mots de deux champs), R3 et R4 (nom de deux lettres, avec un prénom). Vu rouge.
+- [x] Même test pour R5 et R7 : une adresse entière ne rend que sa fiche, « % » et « _ » sont littéraux, l'ordre de la liste est
+      gardé. Preuve par mutation si déjà verts.
+- [x] Cas d'échec : un nom absent du carnet, un texte vide ou fait d'espaces rendent une liste vide.
+- [x] Le prénom seul trouve la fiche : test joint à l'épreuve (`ContactsTestsAjoutes.cs.txt`, R6), ajouté à api-mail et vu rouge
+      par mutation.
+- [x] La règle devient un test permanent : cas générés, réduits, graine fixe. Les quatre graines du tableau rejouées ne montrent
+      plus d'écart.
+- [x] R8 : aucun texte tapé dans les journaux de la route, prouvé par un test vu rouge.
+- [x] Mobile, liste des contacts : tests unitaires de R1 à R5 sur le filtre, vus rouges. Le RPPS y reste hors recherche.
+- [x] Mobile et weda2, suggestions : tests unitaires de R6 sur un contact à deux adresses dont une par défaut, trouvé par
+      « lefevre » et par « durand marie ». Une adresse précise tapée reste proposée (task-379).
+- [x] Vitesse : temps de la route mesuré avant et après sur un carnet de 2 000 fiches, au `## Develop log`. Un temps supérieur au
+      double d'avant est signalé en tête de la PR.
+- [x] Scénario E2E-CONTACT-006 ajouté dans `Api/Mail/e2e/scenarios.yml`, `mobile: requis`, `angular: requis`, et implémenté dans
+      les deux clients : un contact au nom accentué est trouvé par « nom prénom » sans accents dans le carnet, puis proposé à la
+      rédaction par le même texte.
+- [x] Trou du filet : ce scénario prouvé rouge sur le bug non corrigé, ligne ajoutée dans `conventions/e2e.md`.
+- [x] Fiche d'aide `Api/Mail/docs/aide/contacts.md` mise à jour (« tapez le nom ou le prénom, pas les deux ensemble » et « tient
+      compte des accents » ne sont plus vrais), `python Tools/aide/aide.py check --task task-637` vert.
+- [x] Prévention : `texte-tape-compare-normalise` (`conventions/csharp.md`) complétée, avec les filtres faits dans l'écran ;
+      occurrence comptée.
+- [x] `python Tools/contracts/contract_impact.py check` : aucun impact.
+
+## Manual Test Plan
+
+Monter la task sur le poste : `/recette task-637`. Dans le carnet de la boîte de test, créer un contact fictif « Hélène
+Lefèvre-Durand » avec deux adresses de test, la seconde par défaut.
+
+1. Dans weda2, menu **Contacts**, taper « Hélène Lefèvre », puis « lefevre helene ». **Attendu** : la fiche apparaît les deux fois.
+2. Taper « lefevre durand », sans trait d'union. **Attendu** : la fiche apparaît.
+3. Taper « Hélène Martin ». **Attendu** : la fiche n'apparaît pas.
+4. Ouvrir **Nouveau message**, taper « lefevre helene » dans « À ». **Attendu** : une seule proposition, l'adresse par défaut.
+5. Taper le début de l'autre adresse. **Attendu** : elle est proposée aussi.
+6. Sur mobile, **Paramètres**, **Contacts** : refaire les étapes 1 à 3. Puis, à la rédaction, les étapes 4 et 5.
+7. Dans weda2, recherche de messages, champ **De** : taper « lefevre helene ». **Attendu** : le contact est proposé.
+8. Supprimer le contact de test.
+
+## Conformité santé / Ségur / ANS
+
+- **Couloir Ségur** : médecine de ville (messagerie MSSanté du praticien)
+- **Vague Ségur** : hors Ségur — correction d'une recherche existante
+- **Exigences DSR honorées** : non applicable — aucune exigence visée
+- **INS** : non applicable — l'INS n'est ni cherchée ni affichée par cette recherche. Le nom sert à trouver une fiche, jamais à
+  identifier ou à rattacher un patient
+- **Authentification PS** : inchangée — PSC (e-CPS), niveau eIDAS substantiel
+- **Habilitations** : inchangées — verdict de l'opérateur MSSanté (règle 14), même réponse pour titulaire, délégataire et
+  membre ; le carnet appartient à la boîte
+- **Interop CI-SIS** : non applicable — aucun échange modifié
+- **Tracé PGSSI-S** : inchangé — la lecture du carnet à la frappe est exemptée de trace (`TraceExempt`), ses modifications restent
+  tracées au nom de la personne réelle, 3 653 jours. Le texte tapé sort des journaux techniques (R8)
+- **Consentement patient** : non applicable — aucune donnée nouvelle collectée ni partagée
+- **Référentiels métier** : aucun
+- **Hébergement HDS** : oui — données lues dans la base de la boîte, inchangée
+- **AIPD / impact RGPD** : inchangé — mêmes données, mêmes personnes ; moins de données dans les journaux
+
+
+## Branches
+> **Pré-flight** : bascule de `api-mail` fix/hpf-task-635-notification-biologie-anormale-envoyee (task-635 en archived-) → develop @2ab636e0 ;
+> `client-mobile` même branche → develop @22d4ea80 ; `client-angular` même branche → feature/nova-mss-weda-integration @e85da1dd.
+
+- `api-mail` (pushed) : fix/hpf-task-637-carnet-trouver-un-contact-par-prenom-et — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-637-carnet-trouver-un-contact-par-prenom-et
+- `client-mobile` (pushed) : fix/hpf-task-637-carnet-trouver-un-contact-par-prenom-et — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-637-carnet-trouver-un-contact-par-prenom-et
+- `client-angular` (pushed, TFS) : fix/hpf-task-637-carnet-trouver-un-contact-par-prenom-et — depuis feature/nova-mss-weda-integration
+
+## Develop log
+
+**Commits** : api-mail `10444daa`, client-mobile `2151a0b`, client-angular `02379a11` et `a4c0cf35` (branche `fix/hpf-task-637-…` des trois dépôts).
+
+**Ce qui change**
+- api-mail : `ContactSearch` (nouveau) lit la fiche entière, normalisée par la base (`search_normalize`), et exige **chaque** mot
+  tapé. Trait d'union et apostrophe séparent les mots ; une adresse reste entière ; jokers échappés après la normalisation.
+  `ContactController` n'écrit plus le texte tapé dans les journaux (R8).
+- client-mobile : filtre du carnet et suggestions de rédaction ; client-angular : suggestions de rédaction. Même règle dans les deux
+  (`contact-search.util.ts`). Le carnet de weda2 passe par la route : rien à changer dans son écran.
+
+**Preuves rouges (règle 1b)**
+- `ContactSearchEndpointIntegrationTests` (45 cas, route réelle et PostgreSQL) : 36 rouges sur l'ancien code, dont 3 par le montage du
+  test et non par le défaut (texte vide). Vert après.
+- Mutations, chacune posée puis retirée : prénom retiré → 22 rouges, dont `TheFirstNameAlone_FindsTheContact` ; jokers non échappés → 4 ;
+  adresse découpée → 3 ; tri « nom d'abord » retiré → 3 ; garde du texte vide retirée → 1 ; adresses retirées → 7.
+  Une septième (trait d'union de la fiche) restait **verte** : le code visé était inutile, il a été retiré.
+- Clients : 3 cas de liste et 3 cas de suggestion rouges sur l'ancien code mobile, 3 cas de suggestion sur weda2.
+- Épreuve du 2026-12-30 rejouée dans une copie jetable : graines 10000011, 10000070, 10000594 et 10000013 sans écart, puis 321 cas
+  nouveaux (3 852 vérifications), aucun écart. Test permanent : 600 tirages, graine 637, avec réduction.
+
+**Vitesse de la route, 2 000 fiches** (médiane de 20 appels, même machine, avant → après) : nom absent « Durand1999 » 54 → 42 ms ;
+« durand » (256 fiches) 120 → 111 ms ; « Marie Durand » 54 ms (0 fiche) → 53 ms (26 fiches) ; « zzz » 25 → 38 ms ; une adresse 53 → 42 ms ;
+« cabinet » (2 000 fiches) 294 → 334 ms. **Aucun cas ne double.**
+
+**E2E-CONTACT-006** : vu rouge sur les deux clients avec l'ancien code des trois dépôts (« la recherche ne garde qu'un contact » : 0 au
+lieu de 1), puis vert sur les deux avec le correctif. Le rouge prouve le carnet ; la règle R6 en rédaction est prouvée par les tests
+unitaires des deux clients.
+
+**Contrôles**
+- `contract_impact.py check` : aucun impact (api-mcp, client-mobile, client-angular).
+- Aide : fiche mise à jour (contacts). `aide.py check --task task-637` vert. Le jeu de questions (`help-eval`) n'a pas été rejoué : il
+  demande une clé OpenAI, absente de cette VM.
+- Passe qualité : relue sur les trois dépôts, sans agents, aucun changement à faire.
+- Serena : disponible mais oublié au premier passage, repli `git grep`. Les appelants ont été relus par Serena en revue.
+- frontend-design : sans objet (ni gabarit, ni style, ni libellé).
+- Prévention : `conventions/csharp.md` (`texte-tape-compare-normalise`, occurrence 2) et `conventions/e2e.md` (trous du filet).
+
+**Suites complètes** : api-mail 10 042 cas (4 projets unitaires, intégration en 5 parts), client-mobile 2 670, client-angular vertes. Deux
+tests d'api-mail, étrangers à la task, sont tombés une fois puis ont été rejoués au vert :
+- `LockImapFolderAsync_WhenCancelledAsTheLockIsGranted…`, instable connu ; projet entier rejoué, vert ;
+- `HelpEndpointIntegrationTests.NothingOfTheQuestionNorOfTheAnswer…` (task-634) : le test recopie une file de journaux pendant qu'elle se
+  remplit encore. Classe rejouée, verte. **À corriger dans une task à part** (règle 6).
+
+Vert marqué sur les trois dépôts (`green.py mark`).
+
+### Reprise 1 après /review
+- **B1** (R8) : texte tapé remis dans la ligne « Found » de `ContactController.SearchAsync` → `TheTypedText_IsNeverWrittenInTheLogs` échoue
+  sur `Assert.DoesNotContain` (1 rouge, 44 verts). Mutation retirée. Le code de production était juste.
+- **S1** : `ı ð þ ħ ŋ` lus comme en base sur les deux clients. Test « lit les lettres étrangères comme la base », rouge avec les anciennes
+  tables.
+- **S2** : dans E2E-CONTACT-006, l'adresse non désignée porte « lefevre », et « lefevre » seul est tapé aussi. Avec les anciennes suggestions et
+  le serveur corrigé : 2 adresses au lieu d'une, rouge sur les deux clients. Vert avec le correctif. Version 1 gardée : jamais livrée.
+- **S3** : ligne Serena corrigée.
+- Commits : api-mail `adda2a13` (catalogue seul), client-mobile `cbabaaa`, client-angular `abc31a35`. Suites complètes des deux clients
+  rejouées, vert marqué. api-mail : aucun code changé, vert non remarqué ; `/sonar` rejoue la suite.
+- Prévention : `conventions/csharp.md`, une preuve rouge se lit sur l'assertion visée.
+- Passe qualité : sans objet, quelques lignes.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : `reviewer`. Serena : utilisé (4 recherches). Code : api-mail `10444daa`, client-mobile `2151a0b`, client-angular `a4c0cf35`.
+Contrats : aucun impact (api-mcp, client-mobile, client-angular). Aide : fiche mise à jour (contacts), relue contre le diff : exacte.
+Règle 1b : R1 à R5 et R7 prouvés par `ContactSearchEndpointIntegrationTests` (rouge sur l'ancien code ou par mutation) ; R6 par les
+tests unitaires des clients. R8 : test présent, preuve rouge manquante (B1).
+
+#### À corriger par la reprise
+- **B1 (bloquant)** : `TheTypedText_IsNeverWrittenInTheLogs` était rouge sur l'ancien code parce qu'aucune fiche n'était trouvée, pas à
+  cause du journal. Remettre le texte tapé dans la ligne de journal, voir échouer l'assertion sur les journaux, retirer, consigner.
+- **S1** : les deux clients ne ramènent pas `ı ð þ ħ ŋ` comme la base (« yildiz » ne trouve pas Yıldız sur le mobile).
+- **S2** : à la rédaction, E2E-CONTACT-006 ne peut pas révéler une régression de R6. Mettre `lefevre` dans l'adresse non désignée et
+  taper aussi « lefevre » seul.
+- **S3** : ligne Serena du `## Develop log` sans raison.
+
+#### Arbitrage humain
+Aucun.
+
+### Passage 2 (revue anticipée, après la reprise 1) — CHANGES REQUESTED
+
+Relecteur : `reviewer`. Serena : utilisé (3 recherches). B1, S1 et S3 corrigés ; S2 corrigé, mais sa correction introduit B2. Contrats : aucun
+impact. Aide : fiche mise à jour (contacts).
+
+#### À corriger par la reprise
+- **B2 (bloquant)** : à la rédaction, E2E-CONTACT-006 tape deux textes aux mêmes attendus. La liste du premier est encore affichée quand le
+  second est vérifié : « nom prénom » n'est plus prouvé. Rattacher chaque texte à sa propre réponse et à sa propre liste, sur les deux
+  clients, preuve rouge comprise, et consigne dans `conventions/e2e.md`.
+
+#### Arbitrage humain
+Aucun.
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-637 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 55 s | — | — | — | — |
+| /develop | ok | 11 min 59 s | 6 (3 min 49 s) | 16 (35 min 16 s) | — | api-mail 1B/5T, client-mobile 2B/6T, client-angular 3B/5T |
+| /review-code | changes | 1 min 16 s | — | — | — | reprise 2 |
+| **Total cycle** | | **14 min 12 s** | **6 (3 min 49 s)** | **16 (35 min 16 s)** | **0 (0.0 s)** | |
