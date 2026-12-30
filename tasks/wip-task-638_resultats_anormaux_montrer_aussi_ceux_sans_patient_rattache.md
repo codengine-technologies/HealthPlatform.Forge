@@ -1,6 +1,7 @@
 # task-638 — [BUG] Un résultat critique sans patient rattaché n'apparaît pas dans « Résultats anormaux »
 
 **Repos**: api-mail, dtos-mss, client-mobile, client-angular
+**Reprises**: 1
 **Couloir**: desktop-dev-x2c
 **Dependencies**: aucune
 **Type**: fix
@@ -193,6 +194,103 @@ document **détaché** de son patient (il a été rattaché le 2026-12-30).
 - `client-angular` (pushed, TFS) : fix/hpf-task-638-resultats-anormaux-montrer-aussi-ceux — depuis feature/nova-mss-weda-integration
 - `dtos-mss` (paresseuse) : fix/hpf-task-638-resultats-anormaux-montrer-aussi-ceux — créée par /develop depuis origin/develop au moment de toucher le contrat
 
+## Stitch design log
+
+- Projet `client-mobile` lu : aucune maquette ne porte le nom de l'accueil ni du bloc « Résultats anormaux ». Aucune génération :
+  la retouche (deux mentions, un nom) reprend le thème et les classes du bloc existant.
+
+## Develop log
+
+- **Contrat** : dtos-mss 683.0.0 publié (`DocumentId`, `IsUnattached`, `DocumentPatientFirstName`, `DocumentPatientLastName`,
+  `IsPotentialDuplicate` sur `PatientAbnormalBiologyDto`). Ajouts seulement. `contract_impact.py check` : 0 impact pour api-mcp,
+  client-mobile et client-angular.
+- **api-mail** : `ActiveMedicalDocuments.OfAlerts` (une copie ne sort que confirmée, dans la même fiche),
+  `WithActiveDuplicateSignal` (règle du signal, jusque-là écrite dans deux dépôts), `BiologyRepository` (entrée par message puis
+  par fiche ou par identité écrite, ordre total, coupe à 10 après le tri). `Of` n'a pas changé : fiche patient et « à acquitter »
+  gardent leur règle (R10).
+- **client-mobile, client-angular** : mentions « Patient non rattaché » et « Doublon potentiel », nom écrit dit non vérifié, clé
+  d'entrée par document. Web : « Voir les détails » ouvre le message dans `mail-preview-modal`, fenêtre extraite de
+  « Patients avec mails non lus », qui l'utilise aussi.
+- Serena : non utilisé, recherches par git grep.
+- frontend-design : appliqué (blocs « Résultats anormaux » web et mobile, fenêtre de message).
+- Aide : fiche mise à jour (`tableau-de-bord.md`, `documents-doublons-et-versions.md`, 3 questions). `aide.py check` sans refus.
+- **Conventions** : `csharp.md` (`liste-qui-alerte-montre-l-incertain`), `e2e.md` (« Trous du filet »).
+
+### Choix faits
+
+- Nom non vérifié rendu dans des champs à part : aucun client ne peut le prendre pour celui d'une fiche.
+- Identité écrite incomplète (ni INS, ni nom + prénom + date de naissance) : une entrée par document.
+- Une copie signalée a sa propre entrée, séparée des documents nouveaux du même message.
+- Doublon confirmé entre deux documents sans patient : masqué. Mention absente quand l'original est à la corbeille, envoyé ou
+  brouillon, comme dans le message ouvert. Ancienne version reçue après la nouvelle : visible, « Doublon potentiel ».
+- La fenêtre s'intitule « Patient non rattaché », jamais du nom non vérifié.
+- Seed e2e réutilisé (`cr-bio-critique-hors-bornes`) : aucune donnée nouvelle.
+
+### Preuves rouges
+
+- Intégration, par mutation puis restauration : `PatientId != null` remis et refus de l'opérateur ignoré → 14 rouges (dont le
+  verrou 403 et la boîte partagée) ; INS rendue, identité toujours suffisante, `Of` = `OfAlerts` → 3 rouges ; mention jamais posée,
+  filtre INBOX, tri critique et confirmation retirés → 7 rouges. Tests unitaires d'infrastructure : 18 rouges sur ces trois lots.
+- Web : 8 specs rouges sur l'ancien code. Mobile : 5.
+- **E2E-BIO-012 : PAS ENCORE JOUÉ, ni rouge ni vert.** Les ports 5052, 8100 et 4200 sont tenus par l'environnement de dev de
+  l'humain (démarré le 2026-12-30 à 16:12). La preuve rouge se fera avant `/e2e`, ports libres.
+
+### client-blazor
+
+- Il reste au paquet 533.0.0 et n'est pas modifié. Compilé temporairement avec 683.0.0 : **il échoue**, avec les mêmes 8 erreurs
+  qu'avec 675.0.0 (types de `ManagementDtos`, retirés par task-530). Ces types remis par un bouchon temporaire, il ne reste que
+  des erreurs sur `UserSettingsDto.SenderIdentity`, elles aussi antérieures. Aucune erreur ne vient de `PatientAbnormalBiologyDto`.
+  Le critère de la DoD n'est donc pas rempli à la lettre : l'écart existait avant la task. Audit NuGet coupé pour l'essai (NU1903 sur
+  `Microsoft.Extensions.Validation` 10.0.3).
+- Défaut antérieur noté : `@key="patient.EmailUid"` de son bloc peut se répéter pour deux entrées d'un même message.
+
+### Passe qualité (/simplify)
+
+- Appliqué : signal de doublon calculé seulement pour les candidats, identité écrite normalisée une seule fois, archive de test
+  partagée (`Fixtures/OutOfScaleArchive.cs`), `documentPatientName` réutilisé dans les deux clients, lecture e2e mise en commun,
+  `markRead` web remplacé par `setInboxStatus`, commentaire d'`ActiveMedicalDocuments` remis d'accord avec le code.
+- Écarté : marquer lu dans la fenêtre elle-même (une fermeture rapide annulerait l'appel) ; lecture SQL en deux temps (à
+  décider sur mesure) ; `ActorNames.Blank` (parle d'acteurs, pas de patients).
+
+### Validation
+
+- client-mobile : 2 652 tests verts, build et ESLint verts. client-angular : 3 089 tests verts, build et ESLint verts.
+- Aide rejouée contre le vrai modèle : 203 contrôles passés sur 211 (96 %). Lus : les 8 échecs et les réponses tirées d'abord des deux
+  fiches modifiées, pas les 211 réponses. Un échec venait de cette task (632-44, nettoyage des doublons décrit sur le mobile) : fiche
+  corrigée, question juste 3 fois sur 3, consigne ajoutée à `conventions/aide.md`. Les 7 autres ne portent pas sur ces fiches.
+- api-mail : suite complète verte en Release (432 + 790 + 5 267 + 1 600 + 1 906 d'intégration, 18 ignorés). Une fiche d'aide corrigée ensuite : solution recompilée, projets application et api rejoués, verts.
+
+## Code Review Summary
+
+### Passage 1 (revue anticipée) — CHANGES REQUESTED
+
+Relecteur : `reviewer`. Serena : utilisé (7 recherches), complété par git grep. Code relu : api-mail 01ddc388, client-mobile 45bc9c55,
+client-angular 064a60e1, dtos-mss 30b7b55f.
+
+- Contrat : aucun impact pour api-mcp, client-mobile et client-angular.
+- Aide : fiche mise à jour (`tableau-de-bord.md`, `documents-doublons-et-versions.md`), inexacte sur le web à cause de B1.
+- Règle 1b : chaque comportement a son test d'intégration vu rouge, sauf S2 (preuve non consignée) et A1 (cas non testé).
+
+#### À corriger par la reprise
+
+- **B1 (bloquant)** — web, `abnormal-biology-widget.component.ts` `viewEmail` : la fenêtre en lecture seule ne montre ni la biologie,
+  ni le patient, ni « Rattacher », ni « Confirmer / Rejeter », et marque le message lu, donc l'entrée disparaît. Le médecin ne peut
+  pas faire ce que la task promet. Ouvrir le vrai message (`/messagerie/mail?folder=INBOX&uid=…`), retirer l'extraction de
+  `mail-preview-modal`, corriger la fiche et la question 632-62.
+- **S1** — E2E-BIO-012 web : lire l'onglet Biologie et la valeur dans le message ouvert, et l'absence de lien d'appel.
+- **S2** — preuve par mutation à consigner pour message lu, document retiré et valeur non signalée.
+- **S4** — boutons « Voir les détails » : même nom accessible pour toutes les entrées.
+- **A1, test seul** — copie confirmée quand l'original et la copie sont sans patient : écrire le test du choix actuel et le dire dans la fiche.
+- S3 (focus perdu à la fermeture) : sans objet si la fenêtre disparaît.
+
+#### Arbitrage humain
+
+- **A1** — R9 dit « dans le même dossier ». Original et copie sans patient n'ont pas de dossier. Recommandation : garder la copie
+  confirmée masquée, puisque le médecin a dit que c'était le même document.
+- **A2** — client-blazor : `@key="patient.EmailUid"` peut se répéter pour deux entrées d'un même message, et faire échouer le bloc. Le
+  défaut est antérieur, la task le rend plus fréquent. Le dépôt ne compile plus avec les paquets récents depuis task-530.
+  Recommandation : accepter l'écart ici, et décider du sort de client-blazor dans une task à part.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-638 --sync` — ne pas éditer à la main)*
@@ -200,4 +298,8 @@ document **détaché** de son patient (il a été rattaché le 2026-12-30).
 | Étape | Statut | Durée | Builds | Tests | Scans | Détail |
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | — |
-| **Total cycle** | | **50 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
+| /develop | ok | 48 min 57 s | 17 (3 min 00 s) | 11 (21 min 18 s) | — | dtos-mss 1B/0T, api-mail 10B/7T, client-mobile 2B/2T, client-angular 2B/2T, client-blazor 2B/0T |
+| /review-code | changes | 3 min 08 s | — | — | — | reprise 1 |
+| **Total cycle** | | **52 min 56 s** | **17 (3 min 00 s)** | **11 (21 min 18 s)** | **0 (0.0 s)** | |
+
+Autres commandes mesurées : lint ×2 (42 s), nuget-wait ×1 (26 s), restore ×2 (13 s)
