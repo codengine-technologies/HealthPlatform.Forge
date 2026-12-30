@@ -186,3 +186,18 @@ document **détaché** de son patient (il a été rattaché le 2026-12-30).
 - **Référentiels métier** : code d'interprétation du laboratoire (table HL7 0078), jamais déduit des bornes
 - **Hébergement HDS** : oui — données lues dans la base de la boîte, inchangée
 - **AIPD / impact RGPD** : inchangé — mêmes données, mêmes personnes
+
+## Branches
+- `api-mail` (pushed) : fix/hpf-task-638-resultats-anormaux-montrer-aussi-ceux — https://github.com/codengine-technologies/HealthPlatform.Api.Mail/tree/fix/hpf-task-638-resultats-anormaux-montrer-aussi-ceux
+- `client-mobile` (pushed) : fix/hpf-task-638-resultats-anormaux-montrer-aussi-ceux — https://github.com/codengine-technologies/HealthPlatform.Mobile/tree/fix/hpf-task-638-resultats-anormaux-montrer-aussi-ceux
+- `client-angular` (pushed, TFS) : fix/hpf-task-638-resultats-anormaux-montrer-aussi-ceux — depuis feature/nova-mss-weda-integration
+- `dtos-mss` (paresseuse) : fix/hpf-task-638-resultats-anormaux-montrer-aussi-ceux — créée par /develop depuis origin/develop au moment de toucher le contrat
+
+## Timings
+
+*(généré par `tools/timing/report.sh --task task-638 --sync` — ne pas éditer à la main)*
+
+| Étape | Statut | Durée | Builds | Tests | Scans | Détail |
+|---|---|---|---|---|---|---|
+| /start | ok | 50 s | — | — | — | — |
+| **Total cycle** | | **50 s** | **0 (0.0 s)** | **0 (0.0 s)** | **0 (0.0 s)** | |
