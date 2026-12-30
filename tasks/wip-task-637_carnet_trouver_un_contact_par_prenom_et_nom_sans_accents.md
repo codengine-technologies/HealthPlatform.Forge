@@ -350,6 +350,15 @@ Changements non vus par `mss.mail.infrastructure.tests`, `mss.mail.api.tests`, c
 
 Autres survivants (reste des méthodes touchées) : 1.
 
+## Lint log
+
+- client-angular `1bb9d8b3`, projets `mss` et `mss-lib` : 0 erreur. Aucun avertissement sur une ligne de la task : 0 itération, aucun commit.
+  Les 8 avertissements de `functional.e2e.ts` sont antérieurs.
+
+## Lint mobile log
+
+- client-mobile `f9248772` : lint propre, 0 erreur et 0 avertissement. 0 itération, aucun commit.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-637 --sync` — ne pas éditer à la main)*
@@ -361,4 +370,8 @@ Autres survivants (reste des méthodes touchées) : 1.
 | /review-code | ok | 1 min 21 s | — | — | — | — |
 | /sonar | ok | 22 min 42 s | 1 (1 min 05 s) | 2 (18 min 41 s) | 2 (1 min 25 s) | api-mail 1B/2T |
 | /mutation | ok | 21 min 02 s | — | — | — | mutation ×1 (11 min 02 s) |
-| **Total cycle** | | **53 min 44 s** | **9 (5 min 27 s)** | **20 (55 min 43 s)** | **2 (1 min 25 s)** | |
+| /lint-angular | ok | 1 min 19 s | — | — | — | — |
+| /lint-mobile | ok | 27 s | — | — | — | — |
+| **Total cycle** | | **55 min 32 s** | **9 (5 min 27 s)** | **20 (55 min 43 s)** | **2 (1 min 25 s)** | |
+
+Autres commandes mesurées : lint ×2 (1 min 08 s)
