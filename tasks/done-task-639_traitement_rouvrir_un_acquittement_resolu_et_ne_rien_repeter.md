@@ -480,6 +480,7 @@ Socle + 1 scénario créé — E2E-BIO-013.
 | /lint-angular | ok | 1 min 15 s | — | — | — | — |
 | /lint-mobile | ok | 27 s | — | — | — | — |
 | /e2e | ok | 4 min 21 s | — | — | — | e2e ×2 (3 min 22 s) |
-| **Total cycle** | | **30 min 25 s** | **12 (7 min 22 s)** | **23 (43 min 15 s)** | **0 (0.0 s)** | |
+| /review | ok | 1 min 17 s | — | — | — | — |
+| **Total cycle** | | **31 min 43 s** | **12 (7 min 22 s)** | **23 (43 min 15 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×2 (1 min 01 s)
