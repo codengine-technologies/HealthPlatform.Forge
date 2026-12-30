@@ -20004,3 +20004,5 @@
 {"ts":"2026-12-30T03:28:01+01:00","run_id":"-","type":"step","task":"e2e-nuit-2026-12-30","step":"e2e-nuit","status":"ok","note":"verdict vert","iterations":null,"duration_ms":6292579}
 {"ts":"2026-12-30T10:04:06+01:00","run_id":"-","type":"step_start","task":"task-634","step":"recette"}
 {"ts":"2026-12-30T10:16:51+01:00","run_id":"-","type":"step","task":"task-634","step":"recette","status":"ok","note":"","iterations":null,"duration_ms":765028}
+{"ts":"2026-12-30T11:07:01+01:00","run_id":"-","type":"step_start","task":"epreuve-2026-12-30-contacts-annuaire","step":"epreuve"}
+{"ts":"2026-12-30T11:09:37+01:00","run_id":"-","type":"step","task":"epreuve-2026-12-30-contacts-annuaire","step":"epreuve","status":"ok","note":"règles proposées","iterations":null,"duration_ms":156209}
