@@ -408,6 +408,10 @@ La baseline est la dernière analyse du serveur de ce couloir, celle d'une task 
 | Duplication | 0,2 % | 0,2 % | 0 pt |
 | Reliability / Security / Maintainability | C/D/A | C/D/A | → |
 
+## Mutation log
+
+**Mutation : sautée** — aucun fichier de production d'api-mail modifié.
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-639 --sync` — ne pas éditer à la main)*
@@ -418,4 +422,5 @@ La baseline est la dernière analyse du serveur de ce couloir, celle d'une task 
 | /develop | ok | 5 min 46 s | 11 (5 min 51 s) | 23 (43 min 15 s) | — | api-mail 1B/5T, client-mobile 6B/12T, client-angular 4B/6T, reprise 3 |
 | /review-code | ok | 1 min 55 s | — | — | — | — |
 | /sonar | ok | 15 min 44 s | 1 (1 min 31 s) | — | — | 1 itération(s), api-mail 1B/0T |
-| **Total cycle** | | **24 min 17 s** | **12 (7 min 22 s)** | **23 (43 min 15 s)** | **0 (0.0 s)** | |
+| /mutation | skipped | 3.2 s | — | — | — | mutation ×1 (0.2 s), aucun fichier de production modifié |
+| **Total cycle** | | **24 min 21 s** | **12 (7 min 22 s)** | **23 (43 min 15 s)** | **0 (0.0 s)** | |

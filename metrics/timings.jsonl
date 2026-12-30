@@ -20204,3 +20204,6 @@
 {"ts":"2026-12-30T20:56:00+01:00","run_id":"-","type":"step_start","task":"task-639","step":"sonar"}
 {"ts":"2026-12-30T20:58:02+01:00","run_id":"-","type":"cmd","task":"task-639","step":"sonar","repo":"api-mail","kind":"build","label":"","cwd":"Api/Mail","cmd":"dotnet build HealthPlatform.Api.Mail.sln --configuration Release --verbosity quiet","duration_ms":91288,"exit_code":0}
 {"ts":"2026-12-30T21:11:44+01:00","run_id":"-","type":"step","task":"task-639","step":"sonar","status":"ok","note":"","iterations":1,"duration_ms":944555}
+{"ts":"2026-12-30T21:11:52+01:00","run_id":"-","type":"step_start","task":"task-639","step":"mutation"}
+{"ts":"2026-12-30T21:11:52+01:00","run_id":"-","type":"cmd","task":"task-639","step":"mutation","repo":"api-mail","kind":"mutation","label":"","cwd":".","cmd":"python Tools/mutation/mutation.py run --task task-639 --task-file tasks/wip-task-639_traitement_rouvrir_un_acquittement_resolu_et_ne_rien_repeter.md","duration_ms":237,"exit_code":3}
+{"ts":"2026-12-30T21:11:55+01:00","run_id":"-","type":"step","task":"task-639","step":"mutation","status":"skipped","note":"aucun fichier de production modifié","iterations":null,"duration_ms":3267}
