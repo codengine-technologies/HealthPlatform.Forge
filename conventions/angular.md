@@ -1665,3 +1665,23 @@ par lint sur du code frais est un échec de lecture de ce fichier.
 - **Consigne** : ce qui retire une entrée d'une liste d'alertes ouvre un écran où le résultat se lit et où l'action attendue se fait.
   Réutiliser un aperçu voisin demande de vérifier ce qu'il montre, pas seulement qu'il s'ouvre.
 - **Origine** : task-638, reprise 1 (`/review --code`). **Occurrences** : 1
+
+### geste-qui-ferme-un-suivi — Un geste qui clôt un suivi clinique garde un retour visible
+- **Règle** : convention projet
+- **Repos** : client-angular, client-mobile
+- **Consigne** : un geste qui sort un élément d'un suivi clinique (« Marquer comme résolu », « Traité », suppression) laisse à
+  l'écran un moyen de revenir dessus, nommé par ce qu'il fait (« Rouvrir », « Remettre à traiter »). Rouvrir n'enregistre rien
+  avant l'action confirmée, et l'acte passé reste lisible avec son auteur et sa date. Retirer ce retour, même pour alléger une
+  carte, demande une **décision humaine écrite dans le task file** ; un test affirme le bouton **après** la clôture, pas
+  seulement avant.
+- **Origine** : task-639 (la refonte de la carte « Traitement » retirait tous les boutons d'un compte rendu résolu sur weda2)
+- **Occurrences** : 1
+
+### aria-label-ds-button — Le nom accessible d'un `ds-button` passe par son entrée `ariaLabel`
+- **Règle** : convention projet
+- **Repos** : client-angular
+- **Consigne** : `ds-button` pose lui-même `aria-label` sur l'hôte depuis son entrée `ariaLabel`. Un `[attr.aria-label]` du gabarit
+  est écrasé, et le contrôle intérieur reste sans nom. Écrire `[ariaLabel]="…"` ; le test lit l'attribut sur le `<button>`
+  intérieur.
+- **Origine** : task-639
+- **Occurrences** : 1
