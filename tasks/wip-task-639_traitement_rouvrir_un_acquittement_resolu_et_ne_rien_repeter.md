@@ -1,6 +1,7 @@
 # task-639 — Rouvrir un acquittement résolu, et ne rien répéter dans la carte « Traitement »
 
 **Repos**: api-mail, client-mobile, client-angular
+**Couloir**: forge-3
 **Dependencies**: aucune (voir « Avant de démarrer »)
 **Type**: fix
 **Catégorie**: BUGFIX + ergonomie
