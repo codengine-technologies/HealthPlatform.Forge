@@ -522,6 +522,7 @@ Socle + 1 scénario créé + 1 apporté par la fusion avec les branches d'intég
 | /lint-mobile | ok | 17 s | — | — | — | — |
 | /e2e | ok | 5 min 02 s | — | — | — | e2e ×5 (6 min 01 s) |
 | /review | ok | 21 min 11 s | 4 (40 s) | 14 (32 min 37 s) | — | dtos-mss 1B/0T, api-mail 1B/12T, client-mobile 1B/1T, client-angular 1B/1T |
-| **Total cycle** | | **52 min 31 s** | **25 (5 min 11 s)** | **33 (1 h 26 min)** | **3 (56 s)** | |
+| /tech-writer | ok | 51 s | — | — | — | — |
+| **Total cycle** | | **53 min 23 s** | **25 (5 min 11 s)** | **33 (1 h 26 min)** | **3 (56 s)** | |
 
 Autres commandes mesurées : lint ×4 (1 min 04 s), nuget-wait ×1 (26 s), restore ×2 (13 s)

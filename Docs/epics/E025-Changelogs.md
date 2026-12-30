@@ -2,11 +2,40 @@
 
 > **Audience** : équipes techniques (ingénierie, backlog, dette)
 > **Vue produit** : [E025-audit-2026-11-securite-et-fiabilite.md](E025-audit-2026-11-securite-et-fiabilite.md)
-> **Dernière mise à jour** : 2026-12-17
+> **Dernière mise à jour** : 2026-12-30
 
 ---
 
 ## Historique détaillé des changelogs
+
+### v0.15 — task-638 : résultats anormaux sans patient rattaché (api-mail, dtos-mss, client-mobile, client-angular)
+
+- **État** : `done`. PR ouvertes le 2026-12-30, en attente du merge humain (HAG). Deux reprises, APPROVED au passage 3, validation finale au
+  passage 4.
+- **PR** : dtos-mss [#88](https://github.com/codengine-technologies/HealthPlatform.Dtos.Mss/pull/88), api-mail
+  [#470](https://github.com/codengine-technologies/HealthPlatform.Api.Mail/pull/470), client-mobile
+  [#177](https://github.com/codengine-technologies/HealthPlatform.Mobile/pull/177), client-angular
+  [!13155](https://dev.azure.com/wedafr/WD/_git/weda2-frontend/pullrequest/13155). À merger ensemble, dtos-mss puis api-mail en premier.
+- **Diagnostic** : `BiologyRepository` filtrait `PatientId != null` ; cinq critiques non lus de la boîte de test étaient invisibles. Sur weda2,
+  « Voir les détails » n'avait pas de gestionnaire de clic.
+- **dtos-mss** (683.0.0) : ajouts seuls sur `PatientAbnormalBiologyDto` (`DocumentId`, `IsUnattached`, `DocumentPatientFirstName`,
+  `DocumentPatientLastName`, `IsPotentialDuplicate`).
+- **api-mail** (`dcbe42e3`) : `ActiveMedicalDocuments.OfAlerts` (une copie ne sort que confirmée ; `Of` inchangé),
+  `WithActiveDuplicateSignal`, entrée par message puis par fiche ou par identité écrite complète (`EntryKey`), ordre total avant la coupe à 10.
+  Ni INS, ni téléphone, ni adresse sur une entrée sans patient.
+- **client-angular** (`31567c2a`) : mentions du bloc, ouverture du vrai message par `/messagerie/mail?folder=…&uid=…`, demande retirée de
+  l'adresse dès qu'elle est prise. **client-mobile** (`f8017aa3`) : mêmes mentions.
+- **Tests** : api-mail 8 098 unitaires et 1 951 d'intégration (18 ignorés), mobile 2 677, web 3 113, sur le code fusionné avec task-637.
+  `UnattachedAbnormalResultsEndToEndTests` vu rouge par mutation. Un échec de connexion au conteneur de messagerie pendant la suite
+  découpée en lots parallèles (`TheHprimText_IsServedWithoutItsTechnicalLines`), lot rejoué vert.
+- **E2E** : E2E-BIO-012 v1, vu rouge sur les deux clients avec le filtre remis, puis vert. Socle vert, parité verte.
+- **Sonar** : Quality Gate OK, new coverage 97,0 %, aucune issue de la task. **Mutation** : 60,0 %, 28 survivants sur lignes modifiées, tests
+  d'intégration non joués par l'outil. **Contrats** : aucun impact.
+- **Arbitrages ouverts** : A1, copie confirmée quand original et copie sont sans patient (masquée aujourd'hui) ; A2, client-blazor ne compile
+  plus depuis task-530.
+- **Au merge** : conflit prévu avec task-639 dans `e2e/scenarios.yml` ; la seconde mergée demandera une synchronisation.
+- **Conventions apprises** : `csharp.md` (`liste-qui-alerte-montre-l-incertain`), `angular.md` (`entree-par-l-adresse-jamais-jouee`,
+  `alerte-qui-disparait-en-s-ouvrant`), `e2e.md` (trou du filet), `aide.md`.
 
 ### v0.14 — task-541 : nuit e2e du 17, clé de session du harnais weda2 alignée sur task-471 (client-angular)
 
@@ -670,14 +699,15 @@
 | task-467 | archived (PR api-mail #401, mobile #148, angular !12452) | api-mail, client-angular, client-mobile | Biologie : l'anomalie du laboratoire n'est jamais perdue — règle unique HL7 0078, gravité du seul code du laboratoire, documents actifs seulement, panne visible |
 | task-468 | archived (PR api-mail #402, mobile #149, angular !12453) | api-mail, client-angular, client-mobile | HPRIM et INS : chaque document au bon patient — PDF par appariement univoque, dates bornées, rattachement automatique sur identité sûre, aucune date déduite de l'INS |
 | task-469 | archived (PR api-mail #403, mobile #150, angular !12454) | api-mail, client-mobile, client-angular | Rédaction sans script : citations, brouillons, modèles, signatures — assainissement serveur à l'écriture et à la lecture, saisie contrôlée, citation échappée, éditeur assaini, CSP mobile |
-| task-470 | done (PR api-mail #413, mobile #157, angular !12564) | api-mail, client-angular, client-mobile | Pièces jointes et contenus distants : types en liste blanche et aperçus typés, PDF par identifiant de pièce, copies plafonnées, assainisseur par liste blanche (profondeur et taille bornées), contenus distants décidés sur l'URL analysée, liens mobiles et de l'assistant isolés, export CSV neutralisé ; scénarios E2E-DETAIL-007 et E2E-ATTACH-003 |
+| task-470 | archived (PR api-mail #413, mobile #157, angular !12564) | api-mail, client-angular, client-mobile | Pièces jointes et contenus distants : types en liste blanche et aperçus typés, PDF par identifiant de pièce, copies plafonnées, assainisseur par liste blanche (profondeur et taille bornées), contenus distants décidés sur l'URL analysée, liens mobiles et de l'assistant isolés, export CSV neutralisé ; scénarios E2E-DETAIL-007 et E2E-ATTACH-003 |
 | task-471 | archived (PR api-mail #408, mobile #154) | api-mail, client-mobile | Accès à l'API : audience, `azp` et type du jeton exigés, `?token=` limité aux flux SSE, flux fermés à l'échéance et en échec fermé, journaux sans adresse (pseudonymes, `OfKey` sur les clés composées), clés de session attachées à la personne, en-têtes transférés des seuls proxys déclarés ; flux mobiles rouverts avec le jeton frais |
-| task-472 | done (reprise 3 après la recette du 2026-12-16 : synchronisation avec develop ; PR api-mail #412) | api-mail | Règle 14 : chaque personne son accès, chaque acte sa trace exacte — connexions de fond, plafond de sessions, préférences, réglages et signatures par personne ; journal sans perte (quarantaine), patient et acte système dans la trace ; recherches échappées, bornées et tracées ; lecture du journal bornée, rétention garantie |
+| task-472 | archived (reprise 3 après la recette du 2026-12-16 : synchronisation avec develop ; PR api-mail #412) | api-mail | Règle 14 : chaque personne son accès, chaque acte sa trace exacte — connexions de fond, plafond de sessions, préférences, réglages et signatures par personne ; journal sans perte (quarantaine), patient et acte système dans la trace ; recherches échappées, bornées et tracées ; lecture du journal bornée, rétention garantie |
 | task-473 | archived (PR #394 mergée) | api-mail | Envoi et synchronisation : jamais deux fois, jamais perdu |
-| task-474 | done (PR api-mail #409) | api-mail | Entrées bornées, erreurs propres, assistant IA borné : envoi validé avant le MIME, contacts stockés tels que saisis (migration de décodage), pages et listes bornées, erreurs typées sans fuite, chemins de dossier limités à l'espace personnel, contenu des mails hors du message système de l'IA |
-| task-476 | done (PR mobile #156, api-mail #411) | client-mobile, api-mail | Mobile : une liste montre ce qui existe, une panne se voit — recherche à liste propre, réponses vérifiées contre l'affiché, pannes « Indisponible », flux rouverts à la reprise, écritures détachées de la page, envoi hors ligne « non parti » ; scénario E2E-SEARCH-016 |
-| task-537 | done (PR api-mail #415, mobile #159, angular !12576) | api-mail, client-mobile, client-angular | Nuit e2e du 2026-12-16 : E2E-BIO-008 v2 pose lui-même le « non lu » qu'il lit, E2E-BIO-002 v2 compte au serveur, INS de fixture à clé juste gardées par un test, intégration `abnormal-unread` sous NIR de production |
-| task-541 | done (PR angular !12616) | client-angular | Nuit e2e du 2026-12-17 : clé de session du harnais weda2 alignée sur `ProxySessionPoolKey.Derive` (personne + session, task-471) ; E2E-SESSION-001/002/003 vus rouges puis verts |
-| task-538 | done (PR api-mail #414, mobile #158, angular !12571) | api-mail, client-mobile, client-angular | Recherche de patients : deux lettres au moins sur les deux clients, indication sans erreur, panne qui n'arrête jamais la recherche suivante ; scénario E2E-PATIENT-006 |
-| task-530 | done (PR api-mail #404, dtos-mss #83) | api-mail, dtos-mss | Routes de diagnostic IA supprimées avec le code rattaché et `ManagementDtos` ; client-blazor sorti du périmètre (décision B), task séparée à ouvrir |
+| task-474 | archived (PR api-mail #409) | api-mail | Entrées bornées, erreurs propres, assistant IA borné : envoi validé avant le MIME, contacts stockés tels que saisis (migration de décodage), pages et listes bornées, erreurs typées sans fuite, chemins de dossier limités à l'espace personnel, contenu des mails hors du message système de l'IA |
+| task-476 | archived (PR mobile #156, api-mail #411) | client-mobile, api-mail | Mobile : une liste montre ce qui existe, une panne se voit — recherche à liste propre, réponses vérifiées contre l'affiché, pannes « Indisponible », flux rouverts à la reprise, écritures détachées de la page, envoi hors ligne « non parti » ; scénario E2E-SEARCH-016 |
+| task-537 | archived (PR api-mail #415, mobile #159, angular !12576) | api-mail, client-mobile, client-angular | Nuit e2e du 2026-12-16 : E2E-BIO-008 v2 pose lui-même le « non lu » qu'il lit, E2E-BIO-002 v2 compte au serveur, INS de fixture à clé juste gardées par un test, intégration `abnormal-unread` sous NIR de production |
+| task-541 | archived (PR angular !12616) | client-angular | Nuit e2e du 2026-12-17 : clé de session du harnais weda2 alignée sur `ProxySessionPoolKey.Derive` (personne + session, task-471) ; E2E-SESSION-001/002/003 vus rouges puis verts |
+| task-538 | archived (PR api-mail #414, mobile #158, angular !12571) | api-mail, client-mobile, client-angular | Recherche de patients : deux lettres au moins sur les deux clients, indication sans erreur, panne qui n'arrête jamais la recherche suivante ; scénario E2E-PATIENT-006 |
+| task-530 | archived (PR api-mail #404, dtos-mss #83) | api-mail, dtos-mss | Routes de diagnostic IA supprimées avec le code rattaché et `ManagementDtos` ; client-blazor sorti du périmètre (décision B), task séparée à ouvrir |
+| task-638 | done (PR dtos-mss #88, api-mail #470, mobile #177, angular !13155) | api-mail, dtos-mss, client-mobile, client-angular | Résultats anormaux : documents sans patient rattaché et doublons non confirmés visibles, message ouvert depuis le bloc web ; scénario E2E-BIO-012 |
 | task-477 | abandonnée (2026-12-13) | client-mobile, client-angular, api-mail | Mobile : session, stockage et écran protégés |
