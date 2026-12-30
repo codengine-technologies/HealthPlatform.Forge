@@ -346,6 +346,21 @@ client-mobile 45bc9c55 et dtos-mss 30b7b55f inchangés.
 
 - A1 et A2 : inchangés (passage 1).
 
+### Passage 3 (revue anticipée, après la reprise 2) — APPROVED
+
+Relecteur : `reviewer`. Serena : utilisé (4 recherches), complété par git grep.
+
+- approved at : api-mail e9c18840, client-angular bad0855c, client-mobile 45bc9c55, dtos-mss 30b7b55f.
+- B2, S5 et la preuve A1 corrigés, aucune récidive. Contrat : aucun impact pour api-mcp, client-mobile et client-angular.
+- Aide : fiche mise à jour (`tableau-de-bord.md`, `documents-doublons-et-versions.md`).
+- Suggestion non retenue (théorique) : dossiers très lents, puis vue d'un patient ouverte depuis la recherche avant leur arrivée ; le
+  message demandé remplacerait cette vue.
+- Reste à prouver avant la PR : E2E-BIO-012, rouge puis vert, sur les deux clients.
+
+#### Arbitrage humain
+
+- A1 et A2 : inchangés (passage 1).
+
 ## Timings
 
 *(généré par `tools/timing/report.sh --task task-638 --sync` — ne pas éditer à la main)*
@@ -354,7 +369,7 @@ client-mobile 45bc9c55 et dtos-mss 30b7b55f inchangés.
 |---|---|---|---|---|---|---|
 | /start | ok | 50 s | — | — | — | — |
 | /develop | ok | 2 min 45 s | 20 (3 min 28 s) | 14 (37 min 21 s) | — | dtos-mss 1B/0T, api-mail 11B/8T, client-mobile 2B/2T, client-angular 4B/4T, client-blazor 2B/0T |
-| /review-code | changes | 2 min 17 s | — | — | — | reprise 2 |
-| **Total cycle** | | **5 min 53 s** | **20 (3 min 28 s)** | **14 (37 min 21 s)** | **0 (0.0 s)** | |
+| /review-code | ok | 2 min 14 s | — | — | — | — |
+| **Total cycle** | | **5 min 50 s** | **20 (3 min 28 s)** | **14 (37 min 21 s)** | **0 (0.0 s)** | |
 
 Autres commandes mesurées : lint ×2 (42 s), nuget-wait ×1 (26 s), restore ×2 (13 s)
